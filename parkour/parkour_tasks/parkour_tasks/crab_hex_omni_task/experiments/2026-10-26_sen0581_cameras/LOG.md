@@ -219,3 +219,16 @@ step-7 frames and metric code; S1 / S2 anchors reproduce step 7 exactly (0 of 20
   This also inflates the step-7 / 8 tibia differences between S2 / S3 / S4 (not re-scored).
 - Leg clearance is set by y (middle hip plate): 80.8 mm at every side-face height vs S2 122.3 mm. H184's box bottom
   equals S2's (table margin should match, not rerun in Isaac); z −0.234 would likely sink into the 0.635 m table.
+
+## 2026-10-27 — lower-tibia re-score with the own-tibia rule (`probe_cpu/tibia_rescore/`, user request)
+
+Re-cast the step-8 camera set on the step-7 frames (CPU); strict scores reproduce step 7 exactly (0 of 2.6 M values);
+reviewed (independent per-link cast agreed on 44,430 / 44,430 points). Own-tibia rule = first hit on the leg's own
+tibia / footpad (in effect a ~9 cm tolerance instead of 4 cm).
+- Walking: S3 94 > S2 90 (94 at toe 10 / pitch 50) > S4 88 > S1 81 > C0 74 % (strict: S4 69 > S3 66 > S2 62 > S1 29 >
+  C0 8). 1.35 m stance: S2 / S3 / S4 all 100 % (the strict S2 lead was the plate artefact). 0.72 m: S3 leads.
+- The only real other-leg occlusion: far (front-row) tibia hidden by the middle leg's hip / femur — S1 28–39 %,
+  C0 67.5 %, S2 3–8 %, S3 / S4 0. S4's deficit is out of frame.
+- REPORT / yaml updated: S2 stays the recommendation (clearance call; S3 now has a slightly better lower-leg view:
+  +1 to +4 points walking, better at 0.72 m, 26 mm less leg clearance); S2 facing widened to toe 10–20 / pitch 50–60
+  (toe 10 / pitch 50 keeps the rear tibia in frame); S4 is last on lower tibia, not first.

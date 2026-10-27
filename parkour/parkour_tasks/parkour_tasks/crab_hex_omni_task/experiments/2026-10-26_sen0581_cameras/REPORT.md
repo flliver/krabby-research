@@ -6,26 +6,27 @@ Plan: `PLAN.md` (audited). Execution record: `LOG.md`. Sensor spec: `cameras_s81
 ## Recommendation (STOP-C)
 
 1. **Side cameras: S2 — the belly edge in the rear-leg (hardware M–R) gap**, one per side. Sim body frame lens
-   (0.146, ±0.55, −0.184) m, toe 20° toward the hardware F-row legs (sim −x), pitch 60° down (the CPU top angle
-   toe 10° / pitch 50–60° is within noise).
-   **This is a clearance / floor-strike call between visibility equals**, not a visibility win. S2, S3 and S4 all
-   see the feet 99–100 % of the time; at walking height S2 sees the *least* lower tibia of the three (59–60 % vs S3 62,
-   S4 66–68) but the most at the tall 1.35 m stance (31 % vs 17–19 / 12) — on the strict step-7 tibia rule, which the
-   follow-up below shows mostly scores the near tibias' own plate, so these tibia gaps are likely overstated; the
-   learned probe does not separate them.
+   (0.146, ±0.55, −0.184) m, toe 10–20° toward the hardware F-row legs (sim −x), pitch 50–60° down. Toe 10° /
+   pitch 50° keeps the rear tibia in frame (lower tibia 94 % vs 90 % at the nominal toe 20° / pitch 60°) for ~3 points
+   less foot-ring ground coverage; Phase C used the nominal pose.
+   **This is a clearance / floor-strike call between near-equals on visibility**, not a visibility win. S2, S3 and S4
+   all see the feet 99–100 % of the time. Lower tibia, re-scored with the own-tibia rule (CPU, below): at walking
+   height S3 94 % ≥ S2 90–94 % > S4 88 %; at the tall 1.35 m stance all three see 100 %; at the low 0.72 m stance S3
+   leads (69–80 % vs S2 59–77, S4 52–63). The learned probe does not separate them.
    What decides it: S2 has the largest leg clearance (123 mm walking vs S3 97 / S4 20; ≥ 29 mm in limp side falls vs
    S3 ≥ 20 / S4 contact) and no floor strike on any table the stand net supports (≥ 40.8 mm over the lowest one,
    0.635 m; it sinks only on the 0.457 m table, outside the stand net's range). Weak corroboration: in the geometric
    reconstruction S2 is the best side mount on pit cells (0.55–0.59 cm better than S3 / S4, ~5 %, one deterministic
    predictor, 52 episodes, a secondary analysis); on all-cell geometric error the order differs (S4 ≈ S2 > S3) and
    every rig is worse than predicting flat ground there. S2 is your "between the two rear legs" spot moved from the
-   side face (S1) to the belly edge: S1 loses the far foot on forward / backward walking (worst foot 57–70 %) and sees
-   only ~28 % of the lower tibia.
-   - S3 (belly under the middle hip) is an equal-visibility fallback if the belly edge is mechanically awkward
-     (97 mm walking clearance; ≥ 40.8 mm over the 0.635 m table; sinks only on the 0.457 m table).
-   - **S4 (80 mm bracket under the hip) is not recommended** as built: it has the most lower tibia at walking height,
-     but it is 20 mm from the middle femur while walking, a limp leg touches it in 10–11 / 225 side falls, and it
-     sinks into the supported 0.635 m stand table (−43 mm). It would need a shorter or compliant bracket.
+   side face (S1) to the belly edge: S1 loses the far foot on forward / backward walking (worst foot 57–70 %) and its
+   far (front-row) tibia, which the middle leg's hip / femur hides (58 % vs 92 %; lower tibia overall 81 vs 90 %).
+   - S3 (belly under the middle hip) is a fallback with a slightly better lower-leg view (+1 to +4 points walking,
+     clearly better at 0.72 m stance), at 26 mm less walking leg clearance (97 mm; limp falls ≥ 20 mm); same table
+     margin (≥ 40.8 mm over 0.635 m; sinks only on the 0.457 m table).
+   - **S4 (80 mm bracket under the hip) is not recommended** as built: the least lower tibia of the three (88 %; its
+     front / rear tibias leave the frame), 20 mm from the middle femur while walking, a limp leg touches it in
+     10–11 / 225 side falls, and it sinks into the supported 0.635 m stand table (−43 mm).
 2. **End cameras: E1 — bottom of each end face** (lens (±0.381, 0, −0.133) m, pitch 60–70°). At the sim far limit
    1.5 m its leading-face ground band is 95–97 % vs E2's 92–95 %, and at the 1.35 m stance 93–95 % vs 63–66 % (an
    at-1.5 m figure: the CPU probe shows E2's deficit there vanishes at ≥ 2.0 m). **The E1 / E2 choice depends on the
@@ -64,18 +65,22 @@ Candidates (+y = hardware right; mirrored on the left): S1 side face low in the 
 rear-leg gap; S3 belly under the middle hip; S4 an 80 mm bracket under the middle hip; E1 / E2 bottom / top of the
 end faces; C0 = v0-like outward control.
 
-**Visibility** (Isaac, sensor on, T* suite / field_hard; rig = side pair + end pair):
+**Visibility** (Isaac, sensor on, T* suite / field_hard; rig = side pair + end pair; the last tibia column is the
+CPU re-score on step-7 frames, nominal sensor, nominal angles — see "Lower-tibia re-score" below):
 
-| rig | all 6 feet visible % (worst foot) | lower tibia % | leading-face ground band % |
-|---|---|---|---|
-| R_S1_E1 | 95–97 (83–89) | 27–28 | 95–96 |
-| R_S2_E1 | 99–100 (97–98) | 59–60 | 95–96 |
-| R_S3_E1 | 100 (100) | 62 | 95–96 |
-| R_S4_E1 | 100 (98) | 66–68 | 95–96 |
-| C0 | 72–73 (15–19) | 7–8 | 84–85 |
+| rig | all 6 feet visible % (worst foot) | lower tibia %, strict rule (Isaac) | lower tibia %, own-tibia rule (CPU) | leading-face ground band % |
+|---|---|---|---|---|
+| R_S1_E1 | 95–97 (83–89) | 27–28 | 81 | 95–96 |
+| R_S2_E1 | 99–100 (97–98) | 59–60 | 90 (94 at toe 10 / pitch 50) | 95–96 |
+| R_S3_E1 | 100 (100) | 62 | 94 | 95–96 |
+| R_S4_E1 | 100 (98) | 66–68 | 88 | 95–96 |
+| C0 | 72–73 (15–19) | 7–8 | 74 | 84–85 |
 
 - S1 loses the far foot when walking forwards / backwards (worst foot 57–70 %).
-- Lower-tibia order flips with stance height: at 1.35 m S2 31 % > S3 17–19 % > S4 12 %; at 0.72 m S3 leads.
+- Lower tibia by stance height (own-tibia rule, CPU): at 1.35 m S2 / S3 / S4 all 100 %; at 0.72 m S3 leads
+  (69 % vs S2 59, S4 52 at nominal angles; 80 / 77 / 63 at their best angles). The strict rule's 1.35 m order
+  (S2 31 > S3 17–19 > S4 12) was the tibia plate hiding its own centreline (shown on CPU; expected to carry to Isaac,
+  not re-run).
 - End mounts: E1 ≥ E2 at the sim far limit 1.5 m (95–97 vs 92–95) and far better at 1.35 m stance at that limit
   (surround band 93–95 vs 63–66); E2 better only at 0.72 m stance; tie at far ≥ 2.0 m.
 
@@ -144,7 +149,8 @@ reproduce step 7 exactly). The 4th corner (inboard at S1's height) is inside the
 | H184: side face, 50 mm lower | 99.6 / 99.5 | 79 | 80.8 mm | ~46 mm drop plate below the side wall |
 | S2 belly edge | 99.9 / 99.7 | 88 | 122.3 mm | flush on the belly |
 
-\* Counting any first hit on the leg's own tibia (the near M / R tibias are 87–100 % at every position on that rule).
+\* Own-tibia rule (any first hit on the leg's own tibia or footpad; see the re-score below). The near M / R tibias
+are 87–100 % at every position on that rule.
 
 - **Feet: lowering is the whole effect.** The middle leg's femur and hip plate hide S1's front foot in 13 % of frames;
   50 mm lower that is 0.2 %. A side-face camera dropped to belly height matches the belly edge on the feet.
@@ -155,8 +161,32 @@ reproduce step 7 exactly). The 4th corner (inboard at S1's height) is inside the
   S1's 81 mm (S2 122 mm). Its box bottom equals S2's, so its table margin should equal S2's (≥ 40.8 mm over the 0.635 m
   table, not rerun in Isaac). Going lower than that costs table margin about 1 mm per mm (z −0.234 would likely sink
   into that table).
-- **The strict tibia rule affects the step-7 / step-8 tibia numbers above as well** (S2 vs S3 vs S4); they were not
-  re-scored. The recommendation does not rest on them.
+## Lower-tibia re-score (CPU, `probe_cpu/tibia_rescore/`)
+
+The campaign's lower-tibia metric samples 7 points on the distal 0.30 m of each tibia axis and counted a point only if
+the first hit lay within 4 cm of it. The tibia mesh reaches 6.5 cm from its axis, so the camera often sees the tibia's
+own surface just in front of the point (rejected hits sit 4.1–8.7 cm out, median 4.5 cm). The re-score counts a point
+as visible when the first hit is that leg's own tibia or footpad ("own-tibia rule"; in effect a ~9 cm tolerance). It
+re-casts the step-8 camera set on the step-7 frames (8928, walking + stand net), nominal sensor; the strict scores
+reproduce step 7 exactly (0 of 2.6 M per-frame values differ, every rig matches). Independently reviewed.
+
+| side mount (rig) | walking, nominal angle | walking, best angle | 0.72 m stance | 1.09 m | 1.35 m |
+|---|---|---|---|---|---|
+| S1 | 81 (strict 29) | 84 | 56 | 82 | 99 |
+| S2 | 90 (strict 62) | 94 (toe 10 / pitch 50) | 59 (77 at t10 / p50) | 91 | 100 |
+| S3 | 94 (strict 66) | 95 | 69 (80 at pitch 40) | 95 | 100 |
+| S4 | 88 (strict 69) | 88 | 52 (63 at pitch 40) | 90 | 100 |
+| C0 | 74 (strict 8) | — | 70 | 76 | 70 |
+
+- The walking order is S3 > S2 > S4 (the strict order S4 > S3 > S2 reverses). S3 leads S2 by 4 points at nominal
+  angles, 1.2 at their best angles; S4 trails S2 by 2–5 and S3 by 6–7, purely because its front / rear tibias leave the
+  frame. S2's nominal deficit is mostly its rear tibia leaving the frame at toe 20°.
+- The only real occlusion by another leg is on the far (front-row) tibia from side-face or high mounts: the same-side
+  middle leg's hip / femur hides it for S1 (28–39 % of samples; 58 % vs S2's 92 % visible) and C0 (68 %); S2 3–8 %,
+  S3 / S4 0. Body occlusion and near-invalid never occur. End cameras never see any lower tibia, so E1 vs E2 doesn't
+  affect it.
+- Geometric visibility on flat ground only (no pixel count, noise or mixed pixels). Isaac was not re-run; the Isaac
+  strict numbers tracked the CPU strict numbers within 1–5 points, so the own-tibia picture is expected to carry over.
 
 ## Caveats
 

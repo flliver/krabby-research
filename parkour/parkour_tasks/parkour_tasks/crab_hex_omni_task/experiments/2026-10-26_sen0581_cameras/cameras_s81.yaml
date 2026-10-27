@@ -121,9 +121,10 @@ metrics:
 
 recommendation:   # STOP-C, 2026-10-27 (REPORT.md); sim evidence only, pre-bench
   rig: R_S2_E1
-  side: {candidate: S2, toe_deg: 20, pitch_deg: 60, note: "belly edge in the hardware M-R (rear-leg) gap; a clearance / floor-strike call among visibility equals (S2 / S3 / S4)"}
-  side_fallback: S3
-  side_not_recommended: {S4: "20 mm from the middle femur walking; limp-leg contact in 10-11 / 225 side falls; sinks into the supported 0.635 m stand table", S1: "loses the far foot on fwd / back walking; ~28 % lower tibia"}
+  side: {candidate: S2, toe_deg: [10, 20], pitch_deg: [50, 60], note: "belly edge in the hardware M-R (rear-leg) gap; a clearance / floor-strike call among near-equals on visibility (S2 / S3 / S4); toe 10 / pitch 50 keeps the rear tibia in frame (own-tibia 94 vs 90 %) for ~3 points less foot-ring coverage"}
+  side_fallback: {S3: "slightly better lower-leg view (own-tibia 94-95 % walking, best at 0.72 m stance), 26 mm less walking leg clearance"}
+  side_not_recommended: {S4: "least lower tibia of the three on the own-tibia rule (88 %); 20 mm from the middle femur walking; limp-leg contact in 10-11 / 225 side falls; sinks into the supported 0.635 m stand table", S1: "loses the far foot on fwd / back walking and its far tibia (middle leg hides it; own-tibia 58 vs S2 92 %); 81 vs 90 % lower tibia overall"}
+  tibia_metric: "lower-tibia figures here use the own-tibia rule (probe_cpu/tibia_rescore/); the step 7 / 8 strict rule (first hit within 4 cm of the axis point) mostly scored the tibia plate hiding its own centreline"
   end: {candidate: E1, pitch_deg: [60, 70], conditional_on: "benched far limit: at >= 2.0 m E1 and E2 tie on the travel band and E2 is better at 0.72 m stance"}
   end_protection: "both end mounts are landed on in falls and ground starts (sink 13-39 mm in sim): recess or add a bumper"
   device: {UNIT: 0, BINN: 1, FPS: 19, ANTIMMI: "bench decides (four cameras)", far_limit: "bench decides (1.5 / 2.0 / 2.5)"}

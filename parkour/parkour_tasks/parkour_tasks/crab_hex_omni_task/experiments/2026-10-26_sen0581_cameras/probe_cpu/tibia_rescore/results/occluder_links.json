@@ -1,0 +1,1795 @@
+{
+"S0 t20 p70|walk|all|all|F": {
+"MR_Hip": 16950,
+"ML_Femur": 15874,
+"MR_Femur": 15381,
+"ML_Hip": 14482,
+"MR_Tibia": 21
+},
+"S0 t20 p70|walk|all|all|M": {},
+"S0 t20 p70|walk|all|all|R": {},
+"S0 t0 p80|walk|all|all|F": {
+"ML_Femur": 13415,
+"MR_Femur": 13138,
+"MR_Hip": 10125,
+"ML_Hip": 9326,
+"MR_Tibia": 20
+},
+"S0 t0 p80|walk|all|all|M": {},
+"S0 t0 p80|walk|all|all|R": {},
+"S0 t0 p60|walk|all|all|F": {
+"ML_Femur": 14369,
+"MR_Femur": 14279,
+"MR_Hip": 11298,
+"ML_Hip": 9828,
+"MR_Tibia": 20
+},
+"S0 t0 p60|walk|all|all|M": {},
+"S0 t0 p60|walk|all|all|R": {},
+"S0 t10 p80|walk|all|all|F": {
+"MR_Hip": 14975,
+"ML_Femur": 14929,
+"MR_Femur": 13815,
+"ML_Hip": 12808,
+"MR_Tibia": 17
+},
+"S0 t10 p80|walk|all|all|M": {},
+"S0 t10 p80|walk|all|all|R": {},
+"S1 t20 p70|walk|all|all|F": {
+"MR_Femur": 11304,
+"ML_Femur": 9277,
+"MR_Hip": 5244,
+"ML_Hip": 3767,
+"MR_Tibia": 28
+},
+"S1 t20 p70|walk|all|all|M": {},
+"S1 t20 p70|walk|all|all|R": {},
+"S1 t10 p70|walk|all|all|F": {
+"MR_Femur": 9117,
+"ML_Femur": 7052,
+"MR_Hip": 3038,
+"ML_Hip": 1867,
+"MR_Tibia": 27
+},
+"S1 t10 p70|walk|all|all|M": {},
+"S1 t10 p70|walk|all|all|R": {},
+"S1 t10 p60|walk|all|all|F": {
+"MR_Femur": 10154,
+"ML_Femur": 7638,
+"MR_Hip": 3658,
+"ML_Hip": 2219,
+"MR_Tibia": 27
+},
+"S1 t10 p60|walk|all|all|M": {},
+"S1 t10 p60|walk|all|all|R": {},
+"S1 t10 p50|walk|all|all|F": {
+"MR_Femur": 10235,
+"ML_Femur": 7624,
+"MR_Hip": 3827,
+"ML_Hip": 2223,
+"MR_Tibia": 27
+},
+"S1 t10 p50|walk|all|all|M": {},
+"S1 t10 p50|walk|all|all|R": {},
+"S2 t20 p60|walk|all|all|F": {
+"MR_Hip": 2203,
+"MR_Femur": 1585,
+"ML_Hip": 1139,
+"ML_Femur": 742,
+"MR_Tibia": 7
+},
+"S2 t20 p60|walk|all|all|M": {},
+"S2 t20 p60|walk|all|all|R": {},
+"S2 t10 p50|walk|all|all|F": {
+"MR_Hip": 1151,
+"MR_Femur": 1013,
+"ML_Hip": 440,
+"ML_Femur": 372,
+"MR_Tibia": 7
+},
+"S2 t10 p50|walk|all|all|M": {},
+"S2 t10 p50|walk|all|all|R": {},
+"S2 t10 p60|walk|all|all|F": {
+"MR_Hip": 932,
+"MR_Femur": 839,
+"ML_Hip": 361,
+"ML_Femur": 297,
+"MR_Tibia": 7
+},
+"S2 t10 p60|walk|all|all|M": {},
+"S2 t10 p60|walk|all|all|R": {},
+"S2 t10 p70|walk|all|all|F": {
+"MR_Hip": 230,
+"MR_Femur": 167,
+"ML_Hip": 113,
+"ML_Femur": 73,
+"MR_Tibia": 6
+},
+"S2 t10 p70|walk|all|all|M": {},
+"S2 t10 p70|walk|all|all|R": {},
+"S3 t0 p60|walk|all|all|F": {},
+"S3 t0 p60|walk|all|all|M": {
+"own_Hip": 1662,
+"own_Femur": 136
+},
+"S3 t0 p60|walk|all|all|R": {},
+"S3 t0 p50|walk|all|all|F": {},
+"S3 t0 p50|walk|all|all|M": {
+"own_Hip": 1669,
+"own_Femur": 137
+},
+"S3 t0 p50|walk|all|all|R": {},
+"S3 t0 p40|walk|all|all|F": {},
+"S3 t0 p40|walk|all|all|M": {
+"own_Hip": 1722,
+"own_Femur": 141
+},
+"S3 t0 p40|walk|all|all|R": {},
+"S4 t0 p60|walk|all|all|F": {},
+"S4 t0 p60|walk|all|all|M": {},
+"S4 t0 p60|walk|all|all|R": {},
+"S4 t0 p50|walk|all|all|F": {},
+"S4 t0 p50|walk|all|all|M": {
+"own_Hip": 1
+},
+"S4 t0 p50|walk|all|all|R": {},
+"S4 t0 p40|walk|all|all|F": {},
+"S4 t0 p40|walk|all|all|M": {
+"own_Hip": 1,
+"own_Femur": 1
+},
+"S4 t0 p40|walk|all|all|R": {},
+"E1 t0 p60|walk|all|all|F": {},
+"E1 t0 p60|walk|all|all|M": {},
+"E1 t0 p60|walk|all|all|R": {},
+"E1 t0 p70|walk|all|all|F": {},
+"E1 t0 p70|walk|all|all|M": {},
+"E1 t0 p70|walk|all|all|R": {},
+"E2 t0 p60|walk|all|all|F": {},
+"E2 t0 p60|walk|all|all|M": {},
+"E2 t0 p60|walk|all|all|R": {},
+"E2 t0 p70|walk|all|all|F": {},
+"E2 t0 p70|walk|all|all|M": {},
+"E2 t0 p70|walk|all|all|R": {},
+"C0s t0 p54|walk|all|all|F": {
+"MR_Hip": 15565,
+"ML_Hip": 13213,
+"ML_Femur": 12228,
+"MR_Femur": 9974,
+"MR_Tibia": 20
+},
+"C0s t0 p54|walk|all|all|M": {},
+"C0s t0 p54|walk|all|all|R": {},
+"C0e t0 p55|walk|all|all|F": {},
+"C0e t0 p55|walk|all|all|M": {},
+"C0e t0 p55|walk|all|all|R": {},
+"S0 t20 p70|walk|stand|all|F": {
+"ML_Femur": 4207,
+"MR_Femur": 3639,
+"MR_Hip": 2929,
+"ML_Hip": 2310
+},
+"S0 t20 p70|walk|stand|all|M": {},
+"S0 t20 p70|walk|stand|all|R": {},
+"S0 t0 p80|walk|stand|all|F": {
+"ML_Femur": 3359,
+"MR_Femur": 3115,
+"MR_Hip": 2466,
+"ML_Hip": 2251
+},
+"S0 t0 p80|walk|stand|all|M": {},
+"S0 t0 p80|walk|stand|all|R": {},
+"S0 t0 p60|walk|stand|all|F": {
+"ML_Femur": 3736,
+"MR_Femur": 3272,
+"MR_Hip": 2724,
+"ML_Hip": 2371
+},
+"S0 t0 p60|walk|stand|all|M": {},
+"S0 t0 p60|walk|stand|all|R": {},
+"S0 t10 p80|walk|stand|all|F": {
+"ML_Femur": 3783,
+"MR_Femur": 3341,
+"MR_Hip": 3131,
+"ML_Hip": 2700
+},
+"S0 t10 p80|walk|stand|all|M": {},
+"S0 t10 p80|walk|stand|all|R": {},
+"S1 t20 p70|walk|stand|all|F": {
+"MR_Femur": 2046,
+"ML_Femur": 1772,
+"MR_Hip": 536,
+"ML_Hip": 290
+},
+"S1 t20 p70|walk|stand|all|M": {},
+"S1 t20 p70|walk|stand|all|R": {},
+"S1 t10 p70|walk|stand|all|F": {
+"MR_Femur": 1775,
+"ML_Femur": 1604,
+"MR_Hip": 344,
+"ML_Hip": 154
+},
+"S1 t10 p70|walk|stand|all|M": {},
+"S1 t10 p70|walk|stand|all|R": {},
+"S1 t10 p60|walk|stand|all|F": {
+"MR_Femur": 1934,
+"ML_Femur": 1725,
+"MR_Hip": 448,
+"ML_Hip": 249
+},
+"S1 t10 p60|walk|stand|all|M": {},
+"S1 t10 p60|walk|stand|all|R": {},
+"S1 t10 p50|walk|stand|all|F": {
+"MR_Femur": 1972,
+"ML_Femur": 1771,
+"MR_Hip": 515,
+"ML_Hip": 276
+},
+"S1 t10 p50|walk|stand|all|M": {},
+"S1 t10 p50|walk|stand|all|R": {},
+"S2 t20 p60|walk|stand|all|F": {
+"MR_Hip": 232,
+"MR_Femur": 144,
+"ML_Hip": 115,
+"ML_Femur": 92
+},
+"S2 t20 p60|walk|stand|all|M": {},
+"S2 t20 p60|walk|stand|all|R": {},
+"S2 t10 p50|walk|stand|all|F": {
+"MR_Hip": 176,
+"MR_Femur": 137,
+"ML_Femur": 88,
+"ML_Hip": 87
+},
+"S2 t10 p50|walk|stand|all|M": {},
+"S2 t10 p50|walk|stand|all|R": {},
+"S2 t10 p60|walk|stand|all|F": {
+"MR_Hip": 153,
+"MR_Femur": 101,
+"ML_Hip": 93,
+"ML_Femur": 70
+},
+"S2 t10 p60|walk|stand|all|M": {},
+"S2 t10 p60|walk|stand|all|R": {},
+"S2 t10 p70|walk|stand|all|F": {
+"MR_Hip": 26,
+"MR_Femur": 18,
+"ML_Hip": 16,
+"ML_Femur": 10
+},
+"S2 t10 p70|walk|stand|all|M": {},
+"S2 t10 p70|walk|stand|all|R": {},
+"S3 t0 p60|walk|stand|all|F": {},
+"S3 t0 p60|walk|stand|all|M": {
+"own_Hip": 516,
+"own_Femur": 33
+},
+"S3 t0 p60|walk|stand|all|R": {},
+"S3 t0 p50|walk|stand|all|F": {},
+"S3 t0 p50|walk|stand|all|M": {
+"own_Hip": 517,
+"own_Femur": 32
+},
+"S3 t0 p50|walk|stand|all|R": {},
+"S3 t0 p40|walk|stand|all|F": {},
+"S3 t0 p40|walk|stand|all|M": {
+"own_Hip": 531,
+"own_Femur": 39
+},
+"S3 t0 p40|walk|stand|all|R": {},
+"S4 t0 p60|walk|stand|all|F": {},
+"S4 t0 p60|walk|stand|all|M": {},
+"S4 t0 p60|walk|stand|all|R": {},
+"S4 t0 p50|walk|stand|all|F": {},
+"S4 t0 p50|walk|stand|all|M": {},
+"S4 t0 p50|walk|stand|all|R": {},
+"S4 t0 p40|walk|stand|all|F": {},
+"S4 t0 p40|walk|stand|all|M": {},
+"S4 t0 p40|walk|stand|all|R": {},
+"E1 t0 p60|walk|stand|all|F": {},
+"E1 t0 p60|walk|stand|all|M": {},
+"E1 t0 p60|walk|stand|all|R": {},
+"E1 t0 p70|walk|stand|all|F": {},
+"E1 t0 p70|walk|stand|all|M": {},
+"E1 t0 p70|walk|stand|all|R": {},
+"E2 t0 p60|walk|stand|all|F": {},
+"E2 t0 p60|walk|stand|all|M": {},
+"E2 t0 p60|walk|stand|all|R": {},
+"E2 t0 p70|walk|stand|all|F": {},
+"E2 t0 p70|walk|stand|all|M": {},
+"E2 t0 p70|walk|stand|all|R": {},
+"C0s t0 p54|walk|stand|all|F": {
+"MR_Hip": 3443,
+"ML_Hip": 2569,
+"ML_Femur": 2367,
+"MR_Femur": 1724
+},
+"C0s t0 p54|walk|stand|all|M": {},
+"C0s t0 p54|walk|stand|all|R": {},
+"C0e t0 p55|walk|stand|all|F": {},
+"C0e t0 p55|walk|stand|all|M": {},
+"C0e t0 p55|walk|stand|all|R": {},
+"S0 t20 p70|walk|fwd|all|F": {
+"MR_Hip": 2933,
+"ML_Hip": 2677,
+"MR_Femur": 1562,
+"ML_Femur": 1094
+},
+"S0 t20 p70|walk|fwd|all|M": {},
+"S0 t20 p70|walk|fwd|all|R": {},
+"S0 t0 p80|walk|fwd|all|F": {
+"MR_Femur": 1400,
+"MR_Hip": 1357,
+"ML_Hip": 1332,
+"ML_Femur": 996
+},
+"S0 t0 p80|walk|fwd|all|M": {},
+"S0 t0 p80|walk|fwd|all|R": {},
+"S0 t0 p60|walk|fwd|all|F": {
+"MR_Hip": 1504,
+"MR_Femur": 1453,
+"ML_Hip": 1411,
+"ML_Femur": 1022
+},
+"S0 t0 p60|walk|fwd|all|M": {},
+"S0 t0 p60|walk|fwd|all|R": {},
+"S0 t10 p80|walk|fwd|all|F": {
+"MR_Hip": 2342,
+"ML_Hip": 2224,
+"MR_Femur": 1485,
+"ML_Femur": 1074
+},
+"S0 t10 p80|walk|fwd|all|M": {},
+"S0 t10 p80|walk|fwd|all|R": {},
+"S1 t20 p70|walk|fwd|all|F": {
+"MR_Femur": 1604,
+"ML_Femur": 1442,
+"MR_Hip": 980,
+"ML_Hip": 857
+},
+"S1 t20 p70|walk|fwd|all|M": {},
+"S1 t20 p70|walk|fwd|all|R": {},
+"S1 t10 p70|walk|fwd|all|F": {
+"MR_Femur": 986,
+"ML_Femur": 882,
+"MR_Hip": 467,
+"ML_Hip": 407
+},
+"S1 t10 p70|walk|fwd|all|M": {},
+"S1 t10 p70|walk|fwd|all|R": {},
+"S1 t10 p60|walk|fwd|all|F": {
+"MR_Femur": 1153,
+"ML_Femur": 1007,
+"MR_Hip": 518,
+"ML_Hip": 453
+},
+"S1 t10 p60|walk|fwd|all|M": {},
+"S1 t10 p60|walk|fwd|all|R": {},
+"S1 t10 p50|walk|fwd|all|F": {
+"MR_Femur": 1141,
+"ML_Femur": 951,
+"MR_Hip": 525,
+"ML_Hip": 463
+},
+"S1 t10 p50|walk|fwd|all|M": {},
+"S1 t10 p50|walk|fwd|all|R": {},
+"S2 t20 p60|walk|fwd|all|F": {
+"MR_Hip": 361,
+"MR_Femur": 199,
+"ML_Hip": 171,
+"ML_Femur": 75
+},
+"S2 t20 p60|walk|fwd|all|M": {},
+"S2 t20 p60|walk|fwd|all|R": {},
+"S2 t10 p50|walk|fwd|all|F": {
+"MR_Hip": 101,
+"MR_Femur": 44,
+"ML_Hip": 40,
+"ML_Femur": 26
+},
+"S2 t10 p50|walk|fwd|all|M": {},
+"S2 t10 p50|walk|fwd|all|R": {},
+"S2 t10 p60|walk|fwd|all|F": {
+"MR_Hip": 50,
+"MR_Femur": 36,
+"ML_Hip": 23,
+"ML_Femur": 16
+},
+"S2 t10 p60|walk|fwd|all|M": {},
+"S2 t10 p60|walk|fwd|all|R": {},
+"S2 t10 p70|walk|fwd|all|F": {
+"MR_Hip": 8,
+"MR_Femur": 4,
+"ML_Femur": 4,
+"ML_Hip": 3
+},
+"S2 t10 p70|walk|fwd|all|M": {},
+"S2 t10 p70|walk|fwd|all|R": {},
+"S3 t0 p60|walk|fwd|all|F": {},
+"S3 t0 p60|walk|fwd|all|M": {
+"own_Hip": 208,
+"own_Femur": 19
+},
+"S3 t0 p60|walk|fwd|all|R": {},
+"S3 t0 p50|walk|fwd|all|F": {},
+"S3 t0 p50|walk|fwd|all|M": {
+"own_Hip": 209,
+"own_Femur": 19
+},
+"S3 t0 p50|walk|fwd|all|R": {},
+"S3 t0 p40|walk|fwd|all|F": {},
+"S3 t0 p40|walk|fwd|all|M": {
+"own_Hip": 215,
+"own_Femur": 18
+},
+"S3 t0 p40|walk|fwd|all|R": {},
+"S4 t0 p60|walk|fwd|all|F": {},
+"S4 t0 p60|walk|fwd|all|M": {},
+"S4 t0 p60|walk|fwd|all|R": {},
+"S4 t0 p50|walk|fwd|all|F": {},
+"S4 t0 p50|walk|fwd|all|M": {},
+"S4 t0 p50|walk|fwd|all|R": {},
+"S4 t0 p40|walk|fwd|all|F": {},
+"S4 t0 p40|walk|fwd|all|M": {},
+"S4 t0 p40|walk|fwd|all|R": {},
+"E1 t0 p60|walk|fwd|all|F": {},
+"E1 t0 p60|walk|fwd|all|M": {},
+"E1 t0 p60|walk|fwd|all|R": {},
+"E1 t0 p70|walk|fwd|all|F": {},
+"E1 t0 p70|walk|fwd|all|M": {},
+"E1 t0 p70|walk|fwd|all|R": {},
+"E2 t0 p60|walk|fwd|all|F": {},
+"E2 t0 p60|walk|fwd|all|M": {},
+"E2 t0 p60|walk|fwd|all|R": {},
+"E2 t0 p70|walk|fwd|all|F": {},
+"E2 t0 p70|walk|fwd|all|M": {},
+"E2 t0 p70|walk|fwd|all|R": {},
+"C0s t0 p54|walk|fwd|all|F": {
+"ML_Hip": 2302,
+"MR_Hip": 2267,
+"MR_Femur": 1818,
+"ML_Femur": 1198
+},
+"C0s t0 p54|walk|fwd|all|M": {},
+"C0s t0 p54|walk|fwd|all|R": {},
+"C0e t0 p55|walk|fwd|all|F": {},
+"C0e t0 p55|walk|fwd|all|M": {},
+"C0e t0 p55|walk|fwd|all|R": {},
+"S0 t20 p70|walk|back|all|F": {
+"ML_Hip": 2242,
+"MR_Hip": 2122,
+"ML_Femur": 1344,
+"MR_Femur": 1015
+},
+"S0 t20 p70|walk|back|all|M": {},
+"S0 t20 p70|walk|back|all|R": {},
+"S0 t0 p80|walk|back|all|F": {
+"ML_Femur": 1225,
+"ML_Hip": 952,
+"MR_Femur": 856,
+"MR_Hip": 657
+},
+"S0 t0 p80|walk|back|all|M": {},
+"S0 t0 p80|walk|back|all|R": {},
+"S0 t0 p60|walk|back|all|F": {
+"ML_Femur": 1286,
+"ML_Hip": 1106,
+"MR_Femur": 968,
+"MR_Hip": 838
+},
+"S0 t0 p60|walk|back|all|M": {},
+"S0 t0 p60|walk|back|all|R": {},
+"S0 t10 p80|walk|back|all|F": {
+"ML_Hip": 1665,
+"MR_Hip": 1439,
+"ML_Femur": 1328,
+"MR_Femur": 857
+},
+"S0 t10 p80|walk|back|all|M": {},
+"S0 t10 p80|walk|back|all|R": {},
+"S1 t20 p70|walk|back|all|F": {
+"MR_Femur": 1266,
+"ML_Femur": 1160,
+"ML_Hip": 935,
+"MR_Hip": 879
+},
+"S1 t20 p70|walk|back|all|M": {},
+"S1 t20 p70|walk|back|all|R": {},
+"S1 t10 p70|walk|back|all|F": {
+"MR_Femur": 909,
+"ML_Femur": 778,
+"ML_Hip": 460,
+"MR_Hip": 392
+},
+"S1 t10 p70|walk|back|all|M": {},
+"S1 t10 p70|walk|back|all|R": {},
+"S1 t10 p60|walk|back|all|F": {
+"MR_Femur": 1067,
+"ML_Femur": 923,
+"ML_Hip": 528,
+"MR_Hip": 493
+},
+"S1 t10 p60|walk|back|all|M": {},
+"S1 t10 p60|walk|back|all|R": {},
+"S1 t10 p50|walk|back|all|F": {
+"MR_Femur": 1077,
+"ML_Femur": 927,
+"MR_Hip": 560,
+"ML_Hip": 548
+},
+"S1 t10 p50|walk|back|all|M": {},
+"S1 t10 p50|walk|back|all|R": {},
+"S2 t20 p60|walk|back|all|F": {
+"MR_Hip": 566,
+"ML_Hip": 441,
+"MR_Femur": 395,
+"ML_Femur": 247
+},
+"S2 t20 p60|walk|back|all|M": {},
+"S2 t20 p60|walk|back|all|R": {},
+"S2 t10 p50|walk|back|all|F": {
+"MR_Hip": 224,
+"MR_Femur": 199,
+"ML_Hip": 150,
+"ML_Femur": 90
+},
+"S2 t10 p50|walk|back|all|M": {},
+"S2 t10 p50|walk|back|all|R": {},
+"S2 t10 p60|walk|back|all|F": {
+"MR_Hip": 168,
+"MR_Femur": 122,
+"ML_Hip": 100,
+"ML_Femur": 71
+},
+"S2 t10 p60|walk|back|all|M": {},
+"S2 t10 p60|walk|back|all|R": {},
+"S2 t10 p70|walk|back|all|F": {
+"ML_Hip": 41,
+"MR_Hip": 26,
+"MR_Femur": 26,
+"ML_Femur": 22
+},
+"S2 t10 p70|walk|back|all|M": {},
+"S2 t10 p70|walk|back|all|R": {},
+"S3 t0 p60|walk|back|all|F": {},
+"S3 t0 p60|walk|back|all|M": {
+"own_Hip": 65,
+"own_Femur": 8
+},
+"S3 t0 p60|walk|back|all|R": {},
+"S3 t0 p50|walk|back|all|F": {},
+"S3 t0 p50|walk|back|all|M": {
+"own_Hip": 65,
+"own_Femur": 11
+},
+"S3 t0 p50|walk|back|all|R": {},
+"S3 t0 p40|walk|back|all|F": {},
+"S3 t0 p40|walk|back|all|M": {
+"own_Hip": 69,
+"own_Femur": 13
+},
+"S3 t0 p40|walk|back|all|R": {},
+"S4 t0 p60|walk|back|all|F": {},
+"S4 t0 p60|walk|back|all|M": {},
+"S4 t0 p60|walk|back|all|R": {},
+"S4 t0 p50|walk|back|all|F": {},
+"S4 t0 p50|walk|back|all|M": {
+"own_Hip": 1
+},
+"S4 t0 p50|walk|back|all|R": {},
+"S4 t0 p40|walk|back|all|F": {},
+"S4 t0 p40|walk|back|all|M": {
+"own_Hip": 1,
+"own_Femur": 1
+},
+"S4 t0 p40|walk|back|all|R": {},
+"E1 t0 p60|walk|back|all|F": {},
+"E1 t0 p60|walk|back|all|M": {},
+"E1 t0 p60|walk|back|all|R": {},
+"E1 t0 p70|walk|back|all|F": {},
+"E1 t0 p70|walk|back|all|M": {},
+"E1 t0 p70|walk|back|all|R": {},
+"E2 t0 p60|walk|back|all|F": {},
+"E2 t0 p60|walk|back|all|M": {},
+"E2 t0 p60|walk|back|all|R": {},
+"E2 t0 p70|walk|back|all|F": {},
+"E2 t0 p70|walk|back|all|M": {},
+"E2 t0 p70|walk|back|all|R": {},
+"C0s t0 p54|walk|back|all|F": {
+"ML_Femur": 1653,
+"ML_Hip": 1517,
+"MR_Hip": 1256,
+"MR_Femur": 991
+},
+"C0s t0 p54|walk|back|all|M": {},
+"C0s t0 p54|walk|back|all|R": {},
+"C0e t0 p55|walk|back|all|F": {},
+"C0e t0 p55|walk|back|all|M": {},
+"C0e t0 p55|walk|back|all|R": {},
+"S0 t20 p70|walk|side|all|F": {
+"ML_Femur": 3757,
+"MR_Femur": 3300,
+"MR_Hip": 1965,
+"ML_Hip": 1709
+},
+"S0 t20 p70|walk|side|all|M": {},
+"S0 t20 p70|walk|side|all|R": {},
+"S0 t0 p80|walk|side|all|F": {
+"ML_Femur": 3411,
+"MR_Femur": 2669,
+"ML_Hip": 1647,
+"MR_Hip": 1549
+},
+"S0 t0 p80|walk|side|all|M": {},
+"S0 t0 p80|walk|side|all|R": {},
+"S0 t0 p60|walk|side|all|F": {
+"ML_Femur": 3567,
+"MR_Femur": 3104,
+"ML_Hip": 1681,
+"MR_Hip": 1675
+},
+"S0 t0 p60|walk|side|all|M": {},
+"S0 t0 p60|walk|side|all|R": {},
+"S0 t10 p80|walk|side|all|F": {
+"ML_Femur": 3532,
+"MR_Femur": 2846,
+"MR_Hip": 2030,
+"ML_Hip": 1755
+},
+"S0 t10 p80|walk|side|all|M": {},
+"S0 t10 p80|walk|side|all|R": {},
+"S1 t20 p70|walk|side|all|F": {
+"MR_Femur": 1847,
+"ML_Femur": 1501,
+"MR_Hip": 395,
+"ML_Hip": 181
+},
+"S1 t20 p70|walk|side|all|M": {},
+"S1 t20 p70|walk|side|all|R": {},
+"S1 t10 p70|walk|side|all|F": {
+"MR_Femur": 1809,
+"ML_Femur": 1460,
+"MR_Hip": 243,
+"ML_Hip": 105
+},
+"S1 t10 p70|walk|side|all|M": {},
+"S1 t10 p70|walk|side|all|R": {},
+"S1 t10 p60|walk|side|all|F": {
+"MR_Femur": 2034,
+"ML_Femur": 1514,
+"MR_Hip": 334,
+"ML_Hip": 151
+},
+"S1 t10 p60|walk|side|all|M": {},
+"S1 t10 p60|walk|side|all|R": {},
+"S1 t10 p50|walk|side|all|F": {
+"MR_Femur": 2068,
+"ML_Femur": 1555,
+"MR_Hip": 356,
+"ML_Hip": 138
+},
+"S1 t10 p50|walk|side|all|M": {},
+"S1 t10 p50|walk|side|all|R": {},
+"S2 t20 p60|walk|side|all|F": {
+"MR_Hip": 258,
+"MR_Femur": 241,
+"ML_Femur": 32,
+"ML_Hip": 17
+},
+"S2 t20 p60|walk|side|all|M": {},
+"S2 t20 p60|walk|side|all|R": {},
+"S2 t10 p50|walk|side|all|F": {
+"MR_Femur": 248,
+"MR_Hip": 206,
+"ML_Femur": 27,
+"ML_Hip": 11
+},
+"S2 t10 p50|walk|side|all|M": {},
+"S2 t10 p50|walk|side|all|R": {},
+"S2 t10 p60|walk|side|all|F": {
+"MR_Femur": 239,
+"MR_Hip": 200,
+"ML_Femur": 23,
+"ML_Hip": 15
+},
+"S2 t10 p60|walk|side|all|M": {},
+"S2 t10 p60|walk|side|all|R": {},
+"S2 t10 p70|walk|side|all|F": {
+"MR_Hip": 29,
+"MR_Femur": 20,
+"ML_Femur": 6,
+"ML_Hip": 2
+},
+"S2 t10 p70|walk|side|all|M": {},
+"S2 t10 p70|walk|side|all|R": {},
+"S3 t0 p60|walk|side|all|F": {},
+"S3 t0 p60|walk|side|all|M": {
+"own_Hip": 454,
+"own_Femur": 30
+},
+"S3 t0 p60|walk|side|all|R": {},
+"S3 t0 p50|walk|side|all|F": {},
+"S3 t0 p50|walk|side|all|M": {
+"own_Hip": 455,
+"own_Femur": 31
+},
+"S3 t0 p50|walk|side|all|R": {},
+"S3 t0 p40|walk|side|all|F": {},
+"S3 t0 p40|walk|side|all|M": {
+"own_Hip": 459,
+"own_Femur": 36
+},
+"S3 t0 p40|walk|side|all|R": {},
+"S4 t0 p60|walk|side|all|F": {},
+"S4 t0 p60|walk|side|all|M": {},
+"S4 t0 p60|walk|side|all|R": {},
+"S4 t0 p50|walk|side|all|F": {},
+"S4 t0 p50|walk|side|all|M": {},
+"S4 t0 p50|walk|side|all|R": {},
+"S4 t0 p40|walk|side|all|F": {},
+"S4 t0 p40|walk|side|all|M": {},
+"S4 t0 p40|walk|side|all|R": {},
+"E1 t0 p60|walk|side|all|F": {},
+"E1 t0 p60|walk|side|all|M": {},
+"E1 t0 p60|walk|side|all|R": {},
+"E1 t0 p70|walk|side|all|F": {},
+"E1 t0 p70|walk|side|all|M": {},
+"E1 t0 p70|walk|side|all|R": {},
+"E2 t0 p60|walk|side|all|F": {},
+"E2 t0 p60|walk|side|all|M": {},
+"E2 t0 p60|walk|side|all|R": {},
+"E2 t0 p70|walk|side|all|F": {},
+"E2 t0 p70|walk|side|all|M": {},
+"E2 t0 p70|walk|side|all|R": {},
+"C0s t0 p54|walk|side|all|F": {
+"MR_Hip": 2309,
+"ML_Hip": 2194,
+"ML_Femur": 1720,
+"MR_Femur": 1162
+},
+"C0s t0 p54|walk|side|all|M": {},
+"C0s t0 p54|walk|side|all|R": {},
+"C0e t0 p55|walk|side|all|F": {},
+"C0e t0 p55|walk|side|all|M": {},
+"C0e t0 p55|walk|side|all|R": {},
+"S0 t20 p70|walk|diag|all|F": {
+"ML_Femur": 2578,
+"MR_Femur": 2181,
+"MR_Hip": 2032,
+"ML_Hip": 649
+},
+"S0 t20 p70|walk|diag|all|M": {},
+"S0 t20 p70|walk|diag|all|R": {},
+"S0 t0 p80|walk|diag|all|F": {
+"ML_Femur": 2151,
+"MR_Femur": 1856,
+"MR_Hip": 1102,
+"ML_Hip": 776
+},
+"S0 t0 p80|walk|diag|all|M": {},
+"S0 t0 p80|walk|diag|all|R": {},
+"S0 t0 p60|walk|diag|all|F": {
+"ML_Femur": 2382,
+"MR_Femur": 2138,
+"MR_Hip": 1310,
+"ML_Hip": 802
+},
+"S0 t0 p60|walk|diag|all|M": {},
+"S0 t0 p60|walk|diag|all|R": {},
+"S0 t10 p80|walk|diag|all|F": {
+"ML_Femur": 2419,
+"MR_Hip": 1847,
+"MR_Femur": 1775,
+"ML_Hip": 790
+},
+"S0 t10 p80|walk|diag|all|M": {},
+"S0 t10 p80|walk|diag|all|R": {},
+"S1 t20 p70|walk|diag|all|F": {
+"MR_Femur": 1649,
+"ML_Femur": 921,
+"MR_Hip": 860,
+"ML_Hip": 30
+},
+"S1 t20 p70|walk|diag|all|M": {},
+"S1 t20 p70|walk|diag|all|R": {},
+"S1 t10 p70|walk|diag|all|F": {
+"MR_Femur": 1499,
+"ML_Femur": 906,
+"MR_Hip": 585,
+"ML_Hip": 17
+},
+"S1 t10 p70|walk|diag|all|M": {},
+"S1 t10 p70|walk|diag|all|R": {},
+"S1 t10 p60|walk|diag|all|F": {
+"MR_Femur": 1646,
+"ML_Femur": 925,
+"MR_Hip": 706,
+"ML_Hip": 34
+},
+"S1 t10 p60|walk|diag|all|M": {},
+"S1 t10 p60|walk|diag|all|R": {},
+"S1 t10 p50|walk|diag|all|F": {
+"MR_Femur": 1695,
+"ML_Femur": 938,
+"MR_Hip": 715,
+"ML_Hip": 34
+},
+"S1 t10 p50|walk|diag|all|M": {},
+"S1 t10 p50|walk|diag|all|R": {},
+"S2 t20 p60|walk|diag|all|F": {
+"MR_Hip": 318,
+"MR_Femur": 260,
+"ML_Femur": 53,
+"ML_Hip": 38
+},
+"S2 t20 p60|walk|diag|all|M": {},
+"S2 t20 p60|walk|diag|all|R": {},
+"S2 t10 p50|walk|diag|all|F": {
+"MR_Hip": 252,
+"MR_Femur": 196,
+"ML_Hip": 43,
+"ML_Femur": 39
+},
+"S2 t10 p50|walk|diag|all|M": {},
+"S2 t10 p50|walk|diag|all|R": {},
+"S2 t10 p60|walk|diag|all|F": {
+"MR_Hip": 182,
+"MR_Femur": 181,
+"ML_Femur": 51,
+"ML_Hip": 32
+},
+"S2 t10 p60|walk|diag|all|M": {},
+"S2 t10 p60|walk|diag|all|R": {},
+"S2 t10 p70|walk|diag|all|F": {
+"MR_Hip": 41,
+"MR_Femur": 28,
+"ML_Hip": 10,
+"ML_Femur": 7
+},
+"S2 t10 p70|walk|diag|all|M": {},
+"S2 t10 p70|walk|diag|all|R": {},
+"S3 t0 p60|walk|diag|all|F": {},
+"S3 t0 p60|walk|diag|all|M": {
+"own_Hip": 38,
+"own_Femur": 2
+},
+"S3 t0 p60|walk|diag|all|R": {},
+"S3 t0 p50|walk|diag|all|F": {},
+"S3 t0 p50|walk|diag|all|M": {
+"own_Hip": 37,
+"own_Femur": 3
+},
+"S3 t0 p50|walk|diag|all|R": {},
+"S3 t0 p40|walk|diag|all|F": {},
+"S3 t0 p40|walk|diag|all|M": {
+"own_Hip": 37,
+"own_Femur": 3
+},
+"S3 t0 p40|walk|diag|all|R": {},
+"S4 t0 p60|walk|diag|all|F": {},
+"S4 t0 p60|walk|diag|all|M": {},
+"S4 t0 p60|walk|diag|all|R": {},
+"S4 t0 p50|walk|diag|all|F": {},
+"S4 t0 p50|walk|diag|all|M": {},
+"S4 t0 p50|walk|diag|all|R": {},
+"S4 t0 p40|walk|diag|all|F": {},
+"S4 t0 p40|walk|diag|all|M": {},
+"S4 t0 p40|walk|diag|all|R": {},
+"E1 t0 p60|walk|diag|all|F": {},
+"E1 t0 p60|walk|diag|all|M": {},
+"E1 t0 p60|walk|diag|all|R": {},
+"E1 t0 p70|walk|diag|all|F": {},
+"E1 t0 p70|walk|diag|all|M": {},
+"E1 t0 p70|walk|diag|all|R": {},
+"E2 t0 p60|walk|diag|all|F": {},
+"E2 t0 p60|walk|diag|all|M": {},
+"E2 t0 p60|walk|diag|all|R": {},
+"E2 t0 p70|walk|diag|all|F": {},
+"E2 t0 p70|walk|diag|all|M": {},
+"E2 t0 p70|walk|diag|all|R": {},
+"C0s t0 p54|walk|diag|all|F": {
+"ML_Femur": 2367,
+"MR_Hip": 1821,
+"MR_Femur": 1149,
+"ML_Hip": 728
+},
+"C0s t0 p54|walk|diag|all|M": {},
+"C0s t0 p54|walk|diag|all|R": {},
+"C0e t0 p55|walk|diag|all|F": {},
+"C0e t0 p55|walk|diag|all|M": {},
+"C0e t0 p55|walk|diag|all|R": {},
+"S0 t20 p70|walk|turn|all|F": {
+"ML_Hip": 2689,
+"MR_Hip": 2658,
+"MR_Femur": 1660,
+"ML_Femur": 1540
+},
+"S0 t20 p70|walk|turn|all|M": {},
+"S0 t20 p70|walk|turn|all|R": {},
+"S0 t0 p80|walk|turn|all|F": {
+"MR_Femur": 1409,
+"ML_Hip": 1271,
+"MR_Hip": 1225,
+"ML_Femur": 1214
+},
+"S0 t0 p80|walk|turn|all|M": {},
+"S0 t0 p80|walk|turn|all|R": {},
+"S0 t0 p60|walk|turn|all|F": {
+"MR_Femur": 1482,
+"ML_Hip": 1367,
+"MR_Hip": 1341,
+"ML_Femur": 1303
+},
+"S0 t0 p60|walk|turn|all|M": {},
+"S0 t0 p60|walk|turn|all|R": {},
+"S0 t10 p80|walk|turn|all|F": {
+"ML_Hip": 2016,
+"MR_Hip": 1946,
+"MR_Femur": 1590,
+"ML_Femur": 1489
+},
+"S0 t10 p80|walk|turn|all|M": {},
+"S0 t10 p80|walk|turn|all|R": {},
+"S1 t20 p70|walk|turn|all|F": {
+"MR_Femur": 1518,
+"ML_Femur": 1389,
+"ML_Hip": 944,
+"MR_Hip": 827,
+"MR_Tibia": 7
+},
+"S1 t20 p70|walk|turn|all|M": {},
+"S1 t20 p70|walk|turn|all|R": {},
+"S1 t10 p70|walk|turn|all|F": {
+"MR_Femur": 970,
+"ML_Femur": 880,
+"ML_Hip": 481,
+"MR_Hip": 458,
+"MR_Tibia": 6
+},
+"S1 t10 p70|walk|turn|all|M": {},
+"S1 t10 p70|walk|turn|all|R": {},
+"S1 t10 p60|walk|turn|all|F": {
+"MR_Femur": 1069,
+"ML_Femur": 936,
+"ML_Hip": 561,
+"MR_Hip": 532,
+"MR_Tibia": 6
+},
+"S1 t10 p60|walk|turn|all|M": {},
+"S1 t10 p60|walk|turn|all|R": {},
+"S1 t10 p50|walk|turn|all|F": {
+"MR_Femur": 1023,
+"ML_Femur": 952,
+"MR_Hip": 538,
+"ML_Hip": 523,
+"MR_Tibia": 6
+},
+"S1 t10 p50|walk|turn|all|M": {},
+"S1 t10 p50|walk|turn|all|R": {},
+"S2 t20 p60|walk|turn|all|F": {
+"MR_Hip": 336,
+"ML_Hip": 272,
+"MR_Femur": 223,
+"ML_Femur": 175
+},
+"S2 t20 p60|walk|turn|all|M": {},
+"S2 t20 p60|walk|turn|all|R": {},
+"S2 t10 p50|walk|turn|all|F": {
+"MR_Femur": 112,
+"MR_Hip": 99,
+"ML_Femur": 92,
+"ML_Hip": 90
+},
+"S2 t10 p50|walk|turn|all|M": {},
+"S2 t10 p50|walk|turn|all|R": {},
+"S2 t10 p60|walk|turn|all|F": {
+"MR_Hip": 100,
+"MR_Femur": 95,
+"ML_Hip": 89,
+"ML_Femur": 53
+},
+"S2 t10 p60|walk|turn|all|M": {},
+"S2 t10 p60|walk|turn|all|R": {},
+"S2 t10 p70|walk|turn|all|F": {
+"MR_Hip": 66,
+"MR_Femur": 37,
+"ML_Hip": 35,
+"ML_Femur": 18
+},
+"S2 t10 p70|walk|turn|all|M": {},
+"S2 t10 p70|walk|turn|all|R": {},
+"S3 t0 p60|walk|turn|all|F": {},
+"S3 t0 p60|walk|turn|all|M": {
+"own_Hip": 136,
+"own_Femur": 13
+},
+"S3 t0 p60|walk|turn|all|R": {},
+"S3 t0 p50|walk|turn|all|F": {},
+"S3 t0 p50|walk|turn|all|M": {
+"own_Hip": 140,
+"own_Femur": 10
+},
+"S3 t0 p50|walk|turn|all|R": {},
+"S3 t0 p40|walk|turn|all|F": {},
+"S3 t0 p40|walk|turn|all|M": {
+"own_Hip": 148,
+"own_Femur": 6
+},
+"S3 t0 p40|walk|turn|all|R": {},
+"S4 t0 p60|walk|turn|all|F": {},
+"S4 t0 p60|walk|turn|all|M": {},
+"S4 t0 p60|walk|turn|all|R": {},
+"S4 t0 p50|walk|turn|all|F": {},
+"S4 t0 p50|walk|turn|all|M": {},
+"S4 t0 p50|walk|turn|all|R": {},
+"S4 t0 p40|walk|turn|all|F": {},
+"S4 t0 p40|walk|turn|all|M": {},
+"S4 t0 p40|walk|turn|all|R": {},
+"E1 t0 p60|walk|turn|all|F": {},
+"E1 t0 p60|walk|turn|all|M": {},
+"E1 t0 p60|walk|turn|all|R": {},
+"E1 t0 p70|walk|turn|all|F": {},
+"E1 t0 p70|walk|turn|all|M": {},
+"E1 t0 p70|walk|turn|all|R": {},
+"E2 t0 p60|walk|turn|all|F": {},
+"E2 t0 p60|walk|turn|all|M": {},
+"E2 t0 p60|walk|turn|all|R": {},
+"E2 t0 p70|walk|turn|all|F": {},
+"E2 t0 p70|walk|turn|all|M": {},
+"E2 t0 p70|walk|turn|all|R": {},
+"C0s t0 p54|walk|turn|all|F": {
+"ML_Hip": 2029,
+"MR_Hip": 1897,
+"ML_Femur": 1702,
+"MR_Femur": 1555
+},
+"C0s t0 p54|walk|turn|all|M": {},
+"C0s t0 p54|walk|turn|all|R": {},
+"C0e t0 p55|walk|turn|all|F": {},
+"C0e t0 p55|walk|turn|all|M": {},
+"C0e t0 p55|walk|turn|all|R": {},
+"S0 t20 p70|walk|move_turn|all|F": {
+"MR_Hip": 2311,
+"ML_Hip": 2206,
+"MR_Femur": 2024,
+"ML_Femur": 1354,
+"MR_Tibia": 21
+},
+"S0 t20 p70|walk|move_turn|all|M": {},
+"S0 t20 p70|walk|move_turn|all|R": {},
+"S0 t0 p80|walk|move_turn|all|F": {
+"MR_Femur": 1833,
+"MR_Hip": 1769,
+"ML_Hip": 1097,
+"ML_Femur": 1059,
+"MR_Tibia": 20
+},
+"S0 t0 p80|walk|move_turn|all|M": {},
+"S0 t0 p80|walk|move_turn|all|R": {},
+"S0 t0 p60|walk|move_turn|all|F": {
+"MR_Hip": 1906,
+"MR_Femur": 1862,
+"ML_Hip": 1090,
+"ML_Femur": 1073,
+"MR_Tibia": 20
+},
+"S0 t0 p60|walk|move_turn|all|M": {},
+"S0 t0 p60|walk|move_turn|all|R": {},
+"S0 t10 p80|walk|move_turn|all|F": {
+"MR_Hip": 2240,
+"MR_Femur": 1921,
+"ML_Hip": 1658,
+"ML_Femur": 1304,
+"MR_Tibia": 17
+},
+"S0 t10 p80|walk|move_turn|all|M": {},
+"S0 t10 p80|walk|move_turn|all|R": {},
+"S1 t20 p70|walk|move_turn|all|F": {
+"MR_Femur": 1374,
+"ML_Femur": 1092,
+"MR_Hip": 767,
+"ML_Hip": 530,
+"MR_Tibia": 21
+},
+"S1 t20 p70|walk|move_turn|all|M": {},
+"S1 t20 p70|walk|move_turn|all|R": {},
+"S1 t10 p70|walk|move_turn|all|F": {
+"MR_Femur": 1169,
+"MR_Hip": 549,
+"ML_Femur": 542,
+"ML_Hip": 243,
+"MR_Tibia": 21
+},
+"S1 t10 p70|walk|move_turn|all|M": {},
+"S1 t10 p70|walk|move_turn|all|R": {},
+"S1 t10 p60|walk|move_turn|all|F": {
+"MR_Femur": 1251,
+"MR_Hip": 627,
+"ML_Femur": 608,
+"ML_Hip": 243,
+"MR_Tibia": 21
+},
+"S1 t10 p60|walk|move_turn|all|M": {},
+"S1 t10 p60|walk|move_turn|all|R": {},
+"S1 t10 p50|walk|move_turn|all|F": {
+"MR_Femur": 1259,
+"MR_Hip": 618,
+"ML_Femur": 530,
+"ML_Hip": 241,
+"MR_Tibia": 21
+},
+"S1 t10 p50|walk|move_turn|all|M": {},
+"S1 t10 p50|walk|move_turn|all|R": {},
+"S2 t20 p60|walk|move_turn|all|F": {
+"MR_Hip": 132,
+"MR_Femur": 123,
+"ML_Hip": 85,
+"ML_Femur": 68,
+"MR_Tibia": 7
+},
+"S2 t20 p60|walk|move_turn|all|M": {},
+"S2 t20 p60|walk|move_turn|all|R": {},
+"S2 t10 p50|walk|move_turn|all|F": {
+"MR_Hip": 93,
+"MR_Femur": 77,
+"ML_Hip": 19,
+"ML_Femur": 10,
+"MR_Tibia": 7
+},
+"S2 t10 p50|walk|move_turn|all|M": {},
+"S2 t10 p50|walk|move_turn|all|R": {},
+"S2 t10 p60|walk|move_turn|all|F": {
+"MR_Hip": 79,
+"MR_Femur": 65,
+"ML_Femur": 13,
+"ML_Hip": 9,
+"MR_Tibia": 7
+},
+"S2 t10 p60|walk|move_turn|all|M": {},
+"S2 t10 p60|walk|move_turn|all|R": {},
+"S2 t10 p70|walk|move_turn|all|F": {
+"MR_Hip": 34,
+"MR_Femur": 34,
+"MR_Tibia": 6,
+"ML_Hip": 6,
+"ML_Femur": 6
+},
+"S2 t10 p70|walk|move_turn|all|M": {},
+"S2 t10 p70|walk|move_turn|all|R": {},
+"S3 t0 p60|walk|move_turn|all|F": {},
+"S3 t0 p60|walk|move_turn|all|M": {
+"own_Hip": 245,
+"own_Femur": 31
+},
+"S3 t0 p60|walk|move_turn|all|R": {},
+"S3 t0 p50|walk|move_turn|all|F": {},
+"S3 t0 p50|walk|move_turn|all|M": {
+"own_Hip": 246,
+"own_Femur": 31
+},
+"S3 t0 p50|walk|move_turn|all|R": {},
+"S3 t0 p40|walk|move_turn|all|F": {},
+"S3 t0 p40|walk|move_turn|all|M": {
+"own_Hip": 263,
+"own_Femur": 26
+},
+"S3 t0 p40|walk|move_turn|all|R": {},
+"S4 t0 p60|walk|move_turn|all|F": {},
+"S4 t0 p60|walk|move_turn|all|M": {},
+"S4 t0 p60|walk|move_turn|all|R": {},
+"S4 t0 p50|walk|move_turn|all|F": {},
+"S4 t0 p50|walk|move_turn|all|M": {},
+"S4 t0 p50|walk|move_turn|all|R": {},
+"S4 t0 p40|walk|move_turn|all|F": {},
+"S4 t0 p40|walk|move_turn|all|M": {},
+"S4 t0 p40|walk|move_turn|all|R": {},
+"E1 t0 p60|walk|move_turn|all|F": {},
+"E1 t0 p60|walk|move_turn|all|M": {},
+"E1 t0 p60|walk|move_turn|all|R": {},
+"E1 t0 p70|walk|move_turn|all|F": {},
+"E1 t0 p70|walk|move_turn|all|M": {},
+"E1 t0 p70|walk|move_turn|all|R": {},
+"E2 t0 p60|walk|move_turn|all|F": {},
+"E2 t0 p60|walk|move_turn|all|M": {},
+"E2 t0 p60|walk|move_turn|all|R": {},
+"E2 t0 p70|walk|move_turn|all|F": {},
+"E2 t0 p70|walk|move_turn|all|M": {},
+"E2 t0 p70|walk|move_turn|all|R": {},
+"C0s t0 p54|walk|move_turn|all|F": {
+"MR_Hip": 2572,
+"ML_Hip": 1874,
+"MR_Femur": 1575,
+"ML_Femur": 1221,
+"MR_Tibia": 20
+},
+"C0s t0 p54|walk|move_turn|all|M": {},
+"C0s t0 p54|walk|move_turn|all|R": {},
+"C0e t0 p55|walk|move_turn|all|F": {},
+"C0e t0 p55|walk|move_turn|all|M": {},
+"C0e t0 p55|walk|move_turn|all|R": {},
+"S0 t20 p70|stand|all|all|F": {
+"MR_Femur": 11329,
+"ML_Femur": 10973,
+"MR_Hip": 10359,
+"ML_Hip": 10255,
+"MR_Tibia": 17
+},
+"S0 t20 p70|stand|all|all|M": {},
+"S0 t20 p70|stand|all|all|R": {},
+"S0 t0 p80|stand|all|all|F": {
+"MR_Femur": 7806,
+"ML_Femur": 7701,
+"ML_Hip": 7450,
+"MR_Hip": 7375,
+"MR_Tibia": 17
+},
+"S0 t0 p80|stand|all|all|M": {},
+"S0 t0 p80|stand|all|all|R": {},
+"S0 t0 p60|stand|all|all|F": {
+"MR_Femur": 8893,
+"ML_Femur": 8593,
+"ML_Hip": 7766,
+"MR_Hip": 7724,
+"MR_Tibia": 17
+},
+"S0 t0 p60|stand|all|all|M": {},
+"S0 t0 p60|stand|all|all|R": {},
+"S0 t10 p80|stand|all|all|F": {
+"MR_Hip": 9532,
+"ML_Hip": 9439,
+"MR_Femur": 9404,
+"ML_Femur": 9293,
+"MR_Tibia": 16
+},
+"S0 t10 p80|stand|all|all|M": {},
+"S0 t10 p80|stand|all|all|R": {},
+"S1 t20 p70|stand|all|all|F": {
+"MR_Femur": 6756,
+"ML_Femur": 6455,
+"MR_Hip": 2464,
+"ML_Hip": 2191,
+"MR_Tibia": 24
+},
+"S1 t20 p70|stand|all|all|M": {},
+"S1 t20 p70|stand|all|all|R": {},
+"S1 t10 p70|stand|all|all|F": {
+"MR_Femur": 5083,
+"ML_Femur": 4752,
+"MR_Hip": 1179,
+"ML_Hip": 1036,
+"MR_Tibia": 24
+},
+"S1 t10 p70|stand|all|all|M": {},
+"S1 t10 p70|stand|all|all|R": {},
+"S1 t10 p60|stand|all|all|F": {
+"MR_Femur": 5756,
+"ML_Femur": 5372,
+"MR_Hip": 1648,
+"ML_Hip": 1349,
+"MR_Tibia": 24
+},
+"S1 t10 p60|stand|all|all|M": {},
+"S1 t10 p60|stand|all|all|R": {},
+"S1 t10 p50|stand|all|all|F": {
+"MR_Femur": 6053,
+"ML_Femur": 5644,
+"MR_Hip": 1771,
+"ML_Hip": 1424,
+"MR_Tibia": 24
+},
+"S1 t10 p50|stand|all|all|M": {},
+"S1 t10 p50|stand|all|all|R": {},
+"S2 t20 p60|stand|all|all|F": {
+"MR_Hip": 1708,
+"MR_Femur": 1307,
+"ML_Hip": 1288,
+"ML_Femur": 1099,
+"MR_Tibia": 7
+},
+"S2 t20 p60|stand|all|all|M": {},
+"S2 t20 p60|stand|all|all|R": {},
+"S2 t10 p50|stand|all|all|F": {
+"MR_Hip": 1095,
+"MR_Femur": 949,
+"ML_Hip": 915,
+"ML_Femur": 828,
+"MR_Tibia": 7
+},
+"S2 t10 p50|stand|all|all|M": {},
+"S2 t10 p50|stand|all|all|R": {},
+"S2 t10 p60|stand|all|all|F": {
+"MR_Hip": 681,
+"MR_Femur": 648,
+"ML_Hip": 568,
+"ML_Femur": 508,
+"MR_Tibia": 7
+},
+"S2 t10 p60|stand|all|all|M": {},
+"S2 t10 p60|stand|all|all|R": {},
+"S2 t10 p70|stand|all|all|F": {
+"MR_Hip": 92,
+"ML_Hip": 89,
+"MR_Femur": 85,
+"ML_Femur": 75,
+"MR_Tibia": 5
+},
+"S2 t10 p70|stand|all|all|M": {},
+"S2 t10 p70|stand|all|all|R": {},
+"S3 t0 p60|stand|all|all|F": {},
+"S3 t0 p60|stand|all|all|M": {
+"own_Hip": 2182,
+"own_Femur": 730
+},
+"S3 t0 p60|stand|all|all|R": {},
+"S3 t0 p50|stand|all|all|F": {},
+"S3 t0 p50|stand|all|all|M": {
+"own_Hip": 2231,
+"own_Femur": 1629
+},
+"S3 t0 p50|stand|all|all|R": {},
+"S3 t0 p40|stand|all|all|F": {},
+"S3 t0 p40|stand|all|all|M": {
+"own_Hip": 2261,
+"own_Femur": 1633
+},
+"S3 t0 p40|stand|all|all|R": {},
+"S4 t0 p60|stand|all|all|F": {},
+"S4 t0 p60|stand|all|all|M": {},
+"S4 t0 p60|stand|all|all|R": {},
+"S4 t0 p50|stand|all|all|F": {},
+"S4 t0 p50|stand|all|all|M": {
+"own_Hip": 523,
+"own_Femur": 67
+},
+"S4 t0 p50|stand|all|all|R": {},
+"S4 t0 p40|stand|all|all|F": {},
+"S4 t0 p40|stand|all|all|M": {
+"own_Hip": 832,
+"own_Femur": 60
+},
+"S4 t0 p40|stand|all|all|R": {},
+"E1 t0 p60|stand|all|all|F": {},
+"E1 t0 p60|stand|all|all|M": {},
+"E1 t0 p60|stand|all|all|R": {},
+"E1 t0 p70|stand|all|all|F": {},
+"E1 t0 p70|stand|all|all|M": {},
+"E1 t0 p70|stand|all|all|R": {},
+"E2 t0 p60|stand|all|all|F": {},
+"E2 t0 p60|stand|all|all|M": {},
+"E2 t0 p60|stand|all|all|R": {},
+"E2 t0 p70|stand|all|all|F": {},
+"E2 t0 p70|stand|all|all|M": {},
+"E2 t0 p70|stand|all|all|R": {},
+"C0s t0 p54|stand|all|all|F": {
+"MR_Hip": 10532,
+"ML_Hip": 10458,
+"ML_Femur": 5470,
+"MR_Femur": 5147,
+"MR_Tibia": 16
+},
+"C0s t0 p54|stand|all|all|M": {},
+"C0s t0 p54|stand|all|all|R": {},
+"C0e t0 p55|stand|all|all|F": {},
+"C0e t0 p55|stand|all|all|M": {},
+"C0e t0 p55|stand|all|all|R": {},
+"S0 t20 p70|stand|all|0.72|F": {
+"ML_Hip": 1855,
+"MR_Hip": 1730,
+"MR_Femur": 1648,
+"ML_Femur": 1460
+},
+"S0 t20 p70|stand|all|0.72|M": {},
+"S0 t20 p70|stand|all|0.72|R": {},
+"S0 t0 p80|stand|all|0.72|F": {
+"MR_Hip": 546,
+"ML_Hip": 531,
+"MR_Femur": 330,
+"ML_Femur": 293
+},
+"S0 t0 p80|stand|all|0.72|M": {},
+"S0 t0 p80|stand|all|0.72|R": {},
+"S0 t0 p60|stand|all|0.72|F": {
+"ML_Hip": 709,
+"MR_Hip": 702,
+"MR_Femur": 550,
+"ML_Femur": 505
+},
+"S0 t0 p60|stand|all|0.72|M": {},
+"S0 t0 p60|stand|all|0.72|R": {},
+"S0 t10 p80|stand|all|0.72|F": {
+"ML_Hip": 1239,
+"MR_Hip": 1166,
+"MR_Femur": 942,
+"ML_Femur": 795
+},
+"S0 t10 p80|stand|all|0.72|M": {},
+"S0 t10 p80|stand|all|0.72|R": {},
+"S1 t20 p70|stand|all|0.72|F": {
+"ML_Femur": 1188,
+"MR_Femur": 1121,
+"MR_Hip": 441,
+"ML_Hip": 428
+},
+"S1 t20 p70|stand|all|0.72|M": {},
+"S1 t20 p70|stand|all|0.72|R": {},
+"S1 t10 p70|stand|all|0.72|F": {
+"ML_Femur": 527,
+"MR_Femur": 466,
+"ML_Hip": 117,
+"MR_Hip": 105
+},
+"S1 t10 p70|stand|all|0.72|M": {},
+"S1 t10 p70|stand|all|0.72|R": {},
+"S1 t10 p60|stand|all|0.72|F": {
+"ML_Femur": 772,
+"MR_Femur": 725,
+"MR_Hip": 270,
+"ML_Hip": 264
+},
+"S1 t10 p60|stand|all|0.72|M": {},
+"S1 t10 p60|stand|all|0.72|R": {},
+"S1 t10 p50|stand|all|0.72|F": {
+"ML_Femur": 953,
+"MR_Femur": 891,
+"MR_Hip": 354,
+"ML_Hip": 336
+},
+"S1 t10 p50|stand|all|0.72|M": {},
+"S1 t10 p50|stand|all|0.72|R": {},
+"S2 t20 p60|stand|all|0.72|F": {
+"MR_Hip": 673,
+"ML_Hip": 658,
+"ML_Femur": 639,
+"MR_Femur": 624
+},
+"S2 t20 p60|stand|all|0.72|M": {},
+"S2 t20 p60|stand|all|0.72|R": {},
+"S2 t10 p50|stand|all|0.72|F": {
+"ML_Hip": 583,
+"MR_Hip": 560,
+"ML_Femur": 547,
+"MR_Femur": 523
+},
+"S2 t10 p50|stand|all|0.72|M": {},
+"S2 t10 p50|stand|all|0.72|R": {},
+"S2 t10 p60|stand|all|0.72|F": {
+"ML_Hip": 312,
+"MR_Hip": 271,
+"ML_Femur": 267,
+"MR_Femur": 261
+},
+"S2 t10 p60|stand|all|0.72|M": {},
+"S2 t10 p60|stand|all|0.72|R": {},
+"S2 t10 p70|stand|all|0.72|F": {
+"ML_Femur": 19,
+"MR_Femur": 13,
+"ML_Hip": 12,
+"MR_Hip": 8
+},
+"S2 t10 p70|stand|all|0.72|M": {},
+"S2 t10 p70|stand|all|0.72|R": {},
+"S3 t0 p60|stand|all|0.72|F": {},
+"S3 t0 p60|stand|all|0.72|M": {
+"own_Hip": 1546,
+"own_Femur": 690
+},
+"S3 t0 p60|stand|all|0.72|R": {},
+"S3 t0 p50|stand|all|0.72|F": {},
+"S3 t0 p50|stand|all|0.72|M": {
+"own_Hip": 1594,
+"own_Femur": 1589
+},
+"S3 t0 p50|stand|all|0.72|R": {},
+"S3 t0 p40|stand|all|0.72|F": {},
+"S3 t0 p40|stand|all|0.72|M": {
+"own_Hip": 1601,
+"own_Femur": 1599
+},
+"S3 t0 p40|stand|all|0.72|R": {},
+"S4 t0 p60|stand|all|0.72|F": {},
+"S4 t0 p60|stand|all|0.72|M": {},
+"S4 t0 p60|stand|all|0.72|R": {},
+"S4 t0 p50|stand|all|0.72|F": {},
+"S4 t0 p50|stand|all|0.72|M": {
+"own_Hip": 523,
+"own_Femur": 67
+},
+"S4 t0 p50|stand|all|0.72|R": {},
+"S4 t0 p40|stand|all|0.72|F": {},
+"S4 t0 p40|stand|all|0.72|M": {
+"own_Hip": 832,
+"own_Femur": 60
+},
+"S4 t0 p40|stand|all|0.72|R": {},
+"E1 t0 p60|stand|all|0.72|F": {},
+"E1 t0 p60|stand|all|0.72|M": {},
+"E1 t0 p60|stand|all|0.72|R": {},
+"E1 t0 p70|stand|all|0.72|F": {},
+"E1 t0 p70|stand|all|0.72|M": {},
+"E1 t0 p70|stand|all|0.72|R": {},
+"E2 t0 p60|stand|all|0.72|F": {},
+"E2 t0 p60|stand|all|0.72|M": {},
+"E2 t0 p60|stand|all|0.72|R": {},
+"E2 t0 p70|stand|all|0.72|F": {},
+"E2 t0 p70|stand|all|0.72|M": {},
+"E2 t0 p70|stand|all|0.72|R": {},
+"C0s t0 p54|stand|all|0.72|F": {
+"ML_Hip": 1830,
+"MR_Hip": 1805,
+"MR_Femur": 68,
+"ML_Femur": 5
+},
+"C0s t0 p54|stand|all|0.72|M": {},
+"C0s t0 p54|stand|all|0.72|R": {},
+"C0e t0 p55|stand|all|0.72|F": {},
+"C0e t0 p55|stand|all|0.72|M": {},
+"C0e t0 p55|stand|all|0.72|R": {},
+"S0 t20 p70|stand|all|1.09|F": {
+"MR_Hip": 8383,
+"ML_Hip": 8098,
+"MR_Femur": 7643,
+"ML_Femur": 7513,
+"MR_Tibia": 17
+},
+"S0 t20 p70|stand|all|1.09|M": {},
+"S0 t20 p70|stand|all|1.09|R": {},
+"S0 t0 p80|stand|all|1.09|F": {
+"MR_Hip": 6198,
+"ML_Hip": 6162,
+"ML_Femur": 5921,
+"MR_Femur": 5871,
+"MR_Tibia": 17
+},
+"S0 t0 p80|stand|all|1.09|M": {},
+"S0 t0 p80|stand|all|1.09|R": {},
+"S0 t0 p60|stand|all|1.09|F": {
+"MR_Femur": 6649,
+"ML_Femur": 6497,
+"MR_Hip": 6457,
+"ML_Hip": 6384,
+"MR_Tibia": 17
+},
+"S0 t0 p60|stand|all|1.09|M": {},
+"S0 t0 p60|stand|all|1.09|R": {},
+"S0 t10 p80|stand|all|1.09|F": {
+"MR_Hip": 7848,
+"ML_Hip": 7640,
+"ML_Femur": 6792,
+"MR_Femur": 6721,
+"MR_Tibia": 16
+},
+"S0 t10 p80|stand|all|1.09|M": {},
+"S0 t10 p80|stand|all|1.09|R": {},
+"S1 t20 p70|stand|all|1.09|F": {
+"MR_Femur": 5575,
+"ML_Femur": 5173,
+"MR_Hip": 2023,
+"ML_Hip": 1763,
+"MR_Tibia": 24
+},
+"S1 t20 p70|stand|all|1.09|M": {},
+"S1 t20 p70|stand|all|1.09|R": {},
+"S1 t10 p70|stand|all|1.09|F": {
+"MR_Femur": 4568,
+"ML_Femur": 4145,
+"MR_Hip": 1074,
+"ML_Hip": 919,
+"MR_Tibia": 24
+},
+"S1 t10 p70|stand|all|1.09|M": {},
+"S1 t10 p70|stand|all|1.09|R": {},
+"S1 t10 p60|stand|all|1.09|F": {
+"MR_Femur": 4973,
+"ML_Femur": 4511,
+"MR_Hip": 1378,
+"ML_Hip": 1085,
+"MR_Tibia": 24
+},
+"S1 t10 p60|stand|all|1.09|M": {},
+"S1 t10 p60|stand|all|1.09|R": {},
+"S1 t10 p50|stand|all|1.09|F": {
+"MR_Femur": 5099,
+"ML_Femur": 4584,
+"MR_Hip": 1417,
+"ML_Hip": 1088,
+"MR_Tibia": 24
+},
+"S1 t10 p50|stand|all|1.09|M": {},
+"S1 t10 p50|stand|all|1.09|R": {},
+"S2 t20 p60|stand|all|1.09|F": {
+"MR_Hip": 1035,
+"MR_Femur": 683,
+"ML_Hip": 630,
+"ML_Femur": 460,
+"MR_Tibia": 7
+},
+"S2 t20 p60|stand|all|1.09|M": {},
+"S2 t20 p60|stand|all|1.09|R": {},
+"S2 t10 p50|stand|all|1.09|F": {
+"MR_Hip": 535,
+"MR_Femur": 426,
+"ML_Hip": 332,
+"ML_Femur": 281,
+"MR_Tibia": 7
+},
+"S2 t10 p50|stand|all|1.09|M": {},
+"S2 t10 p50|stand|all|1.09|R": {},
+"S2 t10 p60|stand|all|1.09|F": {
+"MR_Hip": 410,
+"MR_Femur": 387,
+"ML_Hip": 256,
+"ML_Femur": 241,
+"MR_Tibia": 7
+},
+"S2 t10 p60|stand|all|1.09|M": {},
+"S2 t10 p60|stand|all|1.09|R": {},
+"S2 t10 p70|stand|all|1.09|F": {
+"MR_Hip": 84,
+"ML_Hip": 77,
+"MR_Femur": 72,
+"ML_Femur": 56,
+"MR_Tibia": 5
+},
+"S2 t10 p70|stand|all|1.09|M": {},
+"S2 t10 p70|stand|all|1.09|R": {},
+"S3 t0 p60|stand|all|1.09|F": {},
+"S3 t0 p60|stand|all|1.09|M": {
+"own_Hip": 636,
+"own_Femur": 40
+},
+"S3 t0 p60|stand|all|1.09|R": {},
+"S3 t0 p50|stand|all|1.09|F": {},
+"S3 t0 p50|stand|all|1.09|M": {
+"own_Hip": 637,
+"own_Femur": 40
+},
+"S3 t0 p50|stand|all|1.09|R": {},
+"S3 t0 p40|stand|all|1.09|F": {},
+"S3 t0 p40|stand|all|1.09|M": {
+"own_Hip": 660,
+"own_Femur": 34
+},
+"S3 t0 p40|stand|all|1.09|R": {},
+"S4 t0 p60|stand|all|1.09|F": {},
+"S4 t0 p60|stand|all|1.09|M": {},
+"S4 t0 p60|stand|all|1.09|R": {},
+"S4 t0 p50|stand|all|1.09|F": {},
+"S4 t0 p50|stand|all|1.09|M": {},
+"S4 t0 p50|stand|all|1.09|R": {},
+"S4 t0 p40|stand|all|1.09|F": {},
+"S4 t0 p40|stand|all|1.09|M": {},
+"S4 t0 p40|stand|all|1.09|R": {},
+"E1 t0 p60|stand|all|1.09|F": {},
+"E1 t0 p60|stand|all|1.09|M": {},
+"E1 t0 p60|stand|all|1.09|R": {},
+"E1 t0 p70|stand|all|1.09|F": {},
+"E1 t0 p70|stand|all|1.09|M": {},
+"E1 t0 p70|stand|all|1.09|R": {},
+"E2 t0 p60|stand|all|1.09|F": {},
+"E2 t0 p60|stand|all|1.09|M": {},
+"E2 t0 p60|stand|all|1.09|R": {},
+"E2 t0 p70|stand|all|1.09|F": {},
+"E2 t0 p70|stand|all|1.09|M": {},
+"E2 t0 p70|stand|all|1.09|R": {},
+"C0s t0 p54|stand|all|1.09|F": {
+"MR_Hip": 7782,
+"ML_Hip": 7698,
+"ML_Femur": 4492,
+"MR_Femur": 4140,
+"MR_Tibia": 16
+},
+"C0s t0 p54|stand|all|1.09|M": {},
+"C0s t0 p54|stand|all|1.09|R": {},
+"C0e t0 p55|stand|all|1.09|F": {},
+"C0e t0 p55|stand|all|1.09|M": {},
+"C0e t0 p55|stand|all|1.09|R": {},
+"S0 t20 p70|stand|all|1.35|F": {
+"MR_Femur": 2038,
+"ML_Femur": 2000,
+"ML_Hip": 302,
+"MR_Hip": 246
+},
+"S0 t20 p70|stand|all|1.35|M": {},
+"S0 t20 p70|stand|all|1.35|R": {},
+"S0 t0 p80|stand|all|1.35|F": {
+"MR_Femur": 1605,
+"ML_Femur": 1487,
+"ML_Hip": 757,
+"MR_Hip": 631
+},
+"S0 t0 p80|stand|all|1.35|M": {},
+"S0 t0 p80|stand|all|1.35|R": {},
+"S0 t0 p60|stand|all|1.35|F": {
+"MR_Femur": 1694,
+"ML_Femur": 1591,
+"ML_Hip": 673,
+"MR_Hip": 565
+},
+"S0 t0 p60|stand|all|1.35|M": {},
+"S0 t0 p60|stand|all|1.35|R": {},
+"S0 t10 p80|stand|all|1.35|F": {
+"MR_Femur": 1741,
+"ML_Femur": 1706,
+"ML_Hip": 560,
+"MR_Hip": 518
+},
+"S0 t10 p80|stand|all|1.35|M": {},
+"S0 t10 p80|stand|all|1.35|R": {},
+"S1 t20 p70|stand|all|1.35|F": {
+"ML_Femur": 94,
+"MR_Femur": 60
+},
+"S1 t20 p70|stand|all|1.35|M": {},
+"S1 t20 p70|stand|all|1.35|R": {},
+"S1 t10 p70|stand|all|1.35|F": {
+"ML_Femur": 80,
+"MR_Femur": 49
+},
+"S1 t10 p70|stand|all|1.35|M": {},
+"S1 t10 p70|stand|all|1.35|R": {},
+"S1 t10 p60|stand|all|1.35|F": {
+"ML_Femur": 89,
+"MR_Femur": 58
+},
+"S1 t10 p60|stand|all|1.35|M": {},
+"S1 t10 p60|stand|all|1.35|R": {},
+"S1 t10 p50|stand|all|1.35|F": {
+"ML_Femur": 107,
+"MR_Femur": 63
+},
+"S1 t10 p50|stand|all|1.35|M": {},
+"S1 t10 p50|stand|all|1.35|R": {},
+"S2 t20 p60|stand|all|1.35|F": {},
+"S2 t20 p60|stand|all|1.35|M": {},
+"S2 t20 p60|stand|all|1.35|R": {},
+"S2 t10 p50|stand|all|1.35|F": {},
+"S2 t10 p50|stand|all|1.35|M": {},
+"S2 t10 p50|stand|all|1.35|R": {},
+"S2 t10 p60|stand|all|1.35|F": {},
+"S2 t10 p60|stand|all|1.35|M": {},
+"S2 t10 p60|stand|all|1.35|R": {},
+"S2 t10 p70|stand|all|1.35|F": {},
+"S2 t10 p70|stand|all|1.35|M": {},
+"S2 t10 p70|stand|all|1.35|R": {},
+"S3 t0 p60|stand|all|1.35|F": {},
+"S3 t0 p60|stand|all|1.35|M": {},
+"S3 t0 p60|stand|all|1.35|R": {},
+"S3 t0 p50|stand|all|1.35|F": {},
+"S3 t0 p50|stand|all|1.35|M": {},
+"S3 t0 p50|stand|all|1.35|R": {},
+"S3 t0 p40|stand|all|1.35|F": {},
+"S3 t0 p40|stand|all|1.35|M": {},
+"S3 t0 p40|stand|all|1.35|R": {},
+"S4 t0 p60|stand|all|1.35|F": {},
+"S4 t0 p60|stand|all|1.35|M": {},
+"S4 t0 p60|stand|all|1.35|R": {},
+"S4 t0 p50|stand|all|1.35|F": {},
+"S4 t0 p50|stand|all|1.35|M": {},
+"S4 t0 p50|stand|all|1.35|R": {},
+"S4 t0 p40|stand|all|1.35|F": {},
+"S4 t0 p40|stand|all|1.35|M": {},
+"S4 t0 p40|stand|all|1.35|R": {},
+"E1 t0 p60|stand|all|1.35|F": {},
+"E1 t0 p60|stand|all|1.35|M": {},
+"E1 t0 p60|stand|all|1.35|R": {},
+"E1 t0 p70|stand|all|1.35|F": {},
+"E1 t0 p70|stand|all|1.35|M": {},
+"E1 t0 p70|stand|all|1.35|R": {},
+"E2 t0 p60|stand|all|1.35|F": {},
+"E2 t0 p60|stand|all|1.35|M": {},
+"E2 t0 p60|stand|all|1.35|R": {},
+"E2 t0 p70|stand|all|1.35|F": {},
+"E2 t0 p70|stand|all|1.35|M": {},
+"E2 t0 p70|stand|all|1.35|R": {},
+"C0s t0 p54|stand|all|1.35|F": {
+"ML_Femur": 973,
+"MR_Hip": 945,
+"MR_Femur": 939,
+"ML_Hip": 930
+},
+"C0s t0 p54|stand|all|1.35|M": {},
+"C0s t0 p54|stand|all|1.35|R": {},
+"C0e t0 p55|stand|all|1.35|F": {},
+"C0e t0 p55|stand|all|1.35|M": {},
+"C0e t0 p55|stand|all|1.35|R": {}
+}

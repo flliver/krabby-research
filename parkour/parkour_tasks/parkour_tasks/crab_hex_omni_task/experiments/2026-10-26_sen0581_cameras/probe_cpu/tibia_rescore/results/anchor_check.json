@@ -1,0 +1,44 @@
+{
+ "per_frame_cameras": {
+  "cameras": 48,
+  "frames": 8928,
+  "entries": 2571264,
+  "differ": 0
+ },
+ "per_frame_rigs": {
+  "rigs": 17,
+  "entries_per_rig": 53568,
+  "differ": {
+   "R_S1_E1": 0,
+   "R_S1_E2": 0,
+   "R_S2_E1": 0,
+   "R_S2_E2": 0,
+   "R_S3_E1": 0,
+   "R_S3_E2": 0,
+   "R_S4_E1": 0,
+   "R_S4_E2": 0,
+   "C0": 0,
+   "R*_S1_E1": 0,
+   "R*_S1_E2": 0,
+   "R*_S2_E1": 0,
+   "R*_S2_E2": 0,
+   "R*_S3_E1": 0,
+   "R*_S3_E2": 0,
+   "R*_S4_E1": 0,
+   "R*_S4_E2": 0
+  }
+ },
+ "singles_csv": {
+  "values_compared": 20196,
+  "mismatches": 0,
+  "max_abs_diff": 0.0,
+  "examples": []
+ },
+ "rigs_csv": {
+  "values_compared": 5950,
+  "mismatches": 0,
+  "max_abs_diff": 0.0,
+  "examples": []
+ },
+ "PASS": true
+}
