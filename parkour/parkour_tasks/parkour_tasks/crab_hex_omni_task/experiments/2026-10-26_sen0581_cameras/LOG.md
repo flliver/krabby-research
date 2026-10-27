@@ -207,3 +207,15 @@ direction (S2 limp legs 29 mm, S3 20 mm; terrain minima to 0.1 mm), the E1 / E2 
 clearance / strike call between visibility equals (S2 is last of the three on walking-height tibia), the geometric
 all-cell caveat, the holes survivor bias, the direction of the D3 and 50 px biases, and the 1.35 m E2 figure marked as
 far-1.5 m only.
+
+## 2026-10-27 — follow-up: side face lowered vs belly edge (`probe_cpu/height_inboard/`, user request)
+
+CPU sweep at x 0.146: side-face y 0.640 at z −0.134 … −0.234, belly height z −0.184 at y 0.640 … 0.55; 9 facings,
+step-7 frames and metric code; S1 / S2 anchors reproduce step 7 exactly (0 of 208 M entries differ). Reviewed.
+- Feet: lowering the side-face mount 50 mm (H184, ~46 mm drop plate) matches S2 (99.6 / 99.5 vs 99.9 / 99.7 %);
+  the occluder of S1's front foot is the same-side middle femur / hip plate; 98 % of the S1 → S2 feet gain is height.
+- Tibia: the review showed the step-7 tibia rule (first hit within 4 cm of the axis point) mostly scores the near
+  tibias' own wide plate; counting own-tibia hits, mean S1 84 / H184 90 / S2 93 %, real gap = far tibia 79 vs 88 %.
+  This also inflates the step-7 / 8 tibia differences between S2 / S3 / S4 (not re-scored).
+- Leg clearance is set by y (middle hip plate): 80.8 mm at every side-face height vs S2 122.3 mm. H184's box bottom
+  equals S2's (table margin should match, not rerun in Isaac); z −0.234 would likely sink into the 0.635 m table.

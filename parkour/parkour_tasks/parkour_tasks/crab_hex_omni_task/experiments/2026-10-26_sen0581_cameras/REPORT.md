@@ -10,7 +10,9 @@ Plan: `PLAN.md` (audited). Execution record: `LOG.md`. Sensor spec: `cameras_s81
    toe 10° / pitch 50–60° is within noise).
    **This is a clearance / floor-strike call between visibility equals**, not a visibility win. S2, S3 and S4 all
    see the feet 99–100 % of the time; at walking height S2 sees the *least* lower tibia of the three (59–60 % vs S3 62,
-   S4 66–68) but the most at the tall 1.35 m stance (31 % vs 17–19 / 12); the learned probe does not separate them.
+   S4 66–68) but the most at the tall 1.35 m stance (31 % vs 17–19 / 12) — on the strict step-7 tibia rule, which the
+   follow-up below shows mostly scores the near tibias' own plate, so these tibia gaps are likely overstated; the
+   learned probe does not separate them.
    What decides it: S2 has the largest leg clearance (123 mm walking vs S3 97 / S4 20; ≥ 29 mm in limp side falls vs
    S3 ≥ 20 / S4 contact) and no floor strike on any table the stand net supports (≥ 40.8 mm over the lowest one,
    0.635 m; it sinks only on the 0.457 m table, outside the stand net's range). Weak corroboration: in the geometric
@@ -128,6 +130,33 @@ secondary analysis.
   all-cell ring MAE every rig's geometric reconstruction is worse than predicting flat ground (2.4–2.8 vs 1.23 cm:
   ~2 cm open-ground ripple, ±2° mount jitter and a +1.4 cm foot-reference bias); there S4 ≈ S2 > S3 and C0 looks
   best only because it covers fewer cells.
+
+## Follow-up: side face lowered vs belly edge (CPU sweep, `probe_cpu/height_inboard/`)
+
+S1 (side face) and S2 (belly edge) differ in two ways: S2 is 50 mm lower and 90 mm further inboard. A CPU sweep at the
+same x (rear-leg gap) separated them: side-face y 0.640 at z −0.134 (S1) / −0.159 / −0.184 / −0.209 / −0.234, and
+belly height z −0.184 at y 0.640 / 0.61 / 0.58 / 0.55 (S2), 9 facings each, step-7 frames and code (the S1 / S2 anchors
+reproduce step 7 exactly). The 4th corner (inboard at S1's height) is inside the chassis. Independently reviewed.
+
+| position (toe 10 / pitch 60) | front foot / worst foot % | far (F) tibia %* | walking leg clearance | mount |
+|---|---|---|---|---|
+| S1 side face | 86.5 / 83.0 | 58 | 80.8 mm | flush on the side wall |
+| H184: side face, 50 mm lower | 99.6 / 99.5 | 79 | 80.8 mm | ~46 mm drop plate below the side wall |
+| S2 belly edge | 99.9 / 99.7 | 88 | 122.3 mm | flush on the belly |
+
+\* Counting any first hit on the leg's own tibia (the near M / R tibias are 87–100 % at every position on that rule).
+
+- **Feet: lowering is the whole effect.** The middle leg's femur and hip plate hide S1's front foot in 13 % of frames;
+  50 mm lower that is 0.2 %. A side-face camera dropped to belly height matches the belly edge on the feet.
+- **Lower legs: close.** The strict step-7 tibia rule scored the near tibias low because the camera sees the wide
+  tibia plate's face before its centreline point; counting own-tibia hits, the mean is S1 84 %, lowered side face 90 %,
+  S2 93 %. The real gap is the far (front-row) tibia, which the middle leg partly hides: 79 % vs 88 %.
+- **Costs:** leg clearance depends on how far outboard the camera is, not its height — the lowered side face keeps
+  S1's 81 mm (S2 122 mm). Its box bottom equals S2's, so its table margin should equal S2's (≥ 40.8 mm over the 0.635 m
+  table, not rerun in Isaac). Going lower than that costs table margin about 1 mm per mm (z −0.234 would likely sink
+  into that table).
+- **The strict tibia rule affects the step-7 / step-8 tibia numbers above as well** (S2 vs S3 vs S4); they were not
+  re-scored. The recommendation does not rest on them.
 
 ## Caveats
 

@@ -1,0 +1,1376 @@
+{
+ "S1|t10|p60": {
+  "hwright|FR": {
+   "leg_occluded_share": 0.1676,
+   "foot_occluder_share_of_occluded_frames": {
+    "any": {
+     "MR_Femur": 0.6641,
+     "MR_Hip": 0.3359
+    },
+    "excl_own_tibia": {
+     "MR_Femur": 0.6641,
+     "MR_Hip": 0.3359
+    }
+   },
+   "tibia_point_outcome": {
+    "unoccluded": 0.5209,
+    "MR_Femur": 0.2687,
+    "outside FOV / range pre-gate": 0.1124,
+    "MR_Hip": 0.0968,
+    "MR_Tibia": 0.0007,
+    "own FR_Tibia": 0.0005
+   },
+   "tibpt_valid": 0.5209
+  },
+  "hwright|MR": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own MR_Tibia": 0.9118,
+    "unoccluded": 0.0882
+   },
+   "tibpt_valid": 0.0882
+  },
+  "hwright|RR": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own RR_Tibia": 0.6976,
+    "unoccluded": 0.219,
+    "outside FOV / range pre-gate": 0.0834
+   },
+   "tibpt_valid": 0.2189
+  },
+  "hwleft|FL": {
+   "leg_occluded_share": 0.1004,
+   "foot_occluder_share_of_occluded_frames": {
+    "any": {
+     "ML_Femur": 0.7472,
+     "ML_Hip": 0.2528
+    },
+    "excl_own_tibia": {
+     "ML_Femur": 0.7472,
+     "ML_Hip": 0.2528
+    }
+   },
+   "tibia_point_outcome": {
+    "unoccluded": 0.6278,
+    "ML_Femur": 0.2021,
+    "outside FOV / range pre-gate": 0.1096,
+    "ML_Hip": 0.0587,
+    "own FL_Tibia": 0.0017,
+    "own FL_Footpad": 0.0001
+   },
+   "tibpt_valid": 0.6278
+  },
+  "hwleft|ML": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own ML_Tibia": 0.9089,
+    "unoccluded": 0.0911
+   },
+   "tibpt_valid": 0.0911
+  },
+  "hwleft|RL": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own RL_Tibia": 0.7616,
+    "unoccluded": 0.1975,
+    "outside FOV / range pre-gate": 0.0409
+   },
+   "tibpt_valid": 0.1975
+  }
+ },
+ "S1|t20|p70": {
+  "hwright|FR": {
+   "leg_occluded_share": 0.1684,
+   "foot_occluder_share_of_occluded_frames": {
+    "any": {
+     "MR_Femur": 0.6645,
+     "MR_Hip": 0.3344,
+     "none": 0.0011
+    },
+    "excl_own_tibia": {
+     "MR_Femur": 0.6645,
+     "MR_Hip": 0.3344,
+     "none": 0.0011
+    }
+   },
+   "tibia_point_outcome": {
+    "unoccluded": 0.52,
+    "MR_Femur": 0.2991,
+    "MR_Hip": 0.1388,
+    "outside FOV / range pre-gate": 0.0409,
+    "MR_Tibia": 0.0007,
+    "own FR_Tibia": 0.0005
+   },
+   "tibpt_valid": 0.5199
+  },
+  "hwright|MR": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own MR_Tibia": 0.915,
+    "unoccluded": 0.085
+   },
+   "tibpt_valid": 0.085
+  },
+  "hwright|RR": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own RR_Tibia": 0.5997,
+    "unoccluded": 0.2033,
+    "outside FOV / range pre-gate": 0.1971
+   },
+   "tibpt_valid": 0.2032
+  },
+  "hwleft|FL": {
+   "leg_occluded_share": 0.1021,
+   "foot_occluder_share_of_occluded_frames": {
+    "any": {
+     "ML_Femur": 0.7405,
+     "ML_Hip": 0.2595
+    },
+    "excl_own_tibia": {
+     "ML_Femur": 0.7405,
+     "ML_Hip": 0.2595
+    }
+   },
+   "tibia_point_outcome": {
+    "unoccluded": 0.6327,
+    "ML_Femur": 0.2455,
+    "ML_Hip": 0.0997,
+    "outside FOV / range pre-gate": 0.0202,
+    "own FL_Tibia": 0.0019,
+    "own FL_Footpad": 0.0001
+   },
+   "tibpt_valid": 0.6327
+  },
+  "hwleft|ML": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own ML_Tibia": 0.9125,
+    "unoccluded": 0.0873,
+    "outside FOV / range pre-gate": 0.0001
+   },
+   "tibpt_valid": 0.0873
+  },
+  "hwleft|RL": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own RL_Tibia": 0.6954,
+    "unoccluded": 0.1893,
+    "outside FOV / range pre-gate": 0.1153
+   },
+   "tibpt_valid": 0.1893
+  }
+ },
+ "H159|t10|p60": {
+  "hwright|FR": {
+   "leg_occluded_share": 0.0659,
+   "foot_occluder_share_of_occluded_frames": {
+    "any": {
+     "MR_Femur": 0.5365,
+     "MR_Hip": 0.4635
+    },
+    "excl_own_tibia": {
+     "MR_Femur": 0.5365,
+     "MR_Hip": 0.4635
+    }
+   },
+   "tibia_point_outcome": {
+    "unoccluded": 0.6586,
+    "MR_Femur": 0.1553,
+    "outside FOV / range pre-gate": 0.1411,
+    "MR_Hip": 0.0441,
+    "MR_Tibia": 0.0007,
+    "own FR_Tibia": 0.0002,
+    "own FR_Footpad": 0.0
+   },
+   "tibpt_valid": 0.6585
+  },
+  "hwright|MR": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own MR_Tibia": 0.8851,
+    "unoccluded": 0.1149
+   },
+   "tibpt_valid": 0.1149
+  },
+  "hwright|RR": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own RR_Tibia": 0.6308,
+    "unoccluded": 0.2686,
+    "outside FOV / range pre-gate": 0.1006
+   },
+   "tibpt_valid": 0.2685
+  },
+  "hwleft|FL": {
+   "leg_occluded_share": 0.0287,
+   "foot_occluder_share_of_occluded_frames": {
+    "any": {
+     "ML_Femur": 0.8194,
+     "ML_Hip": 0.1806
+    },
+    "excl_own_tibia": {
+     "ML_Femur": 0.8194,
+     "ML_Hip": 0.1806
+    }
+   },
+   "tibia_point_outcome": {
+    "unoccluded": 0.7451,
+    "outside FOV / range pre-gate": 0.134,
+    "ML_Femur": 0.0967,
+    "ML_Hip": 0.0224,
+    "own FL_Tibia": 0.0017,
+    "own FL_Footpad": 0.0001
+   },
+   "tibpt_valid": 0.745
+  },
+  "hwleft|ML": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own ML_Tibia": 0.8825,
+    "unoccluded": 0.1175
+   },
+   "tibpt_valid": 0.1175
+  },
+  "hwleft|RL": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own RL_Tibia": 0.7054,
+    "unoccluded": 0.2427,
+    "outside FOV / range pre-gate": 0.0519
+   },
+   "tibpt_valid": 0.2426
+  }
+ },
+ "H159|t20|p70": {
+  "hwright|FR": {
+   "leg_occluded_share": 0.0683,
+   "foot_occluder_share_of_occluded_frames": {
+    "any": {
+     "MR_Femur": 0.5745,
+     "MR_Hip": 0.4255
+    },
+    "excl_own_tibia": {
+     "MR_Femur": 0.5745,
+     "MR_Hip": 0.4255
+    }
+   },
+   "tibia_point_outcome": {
+    "unoccluded": 0.6535,
+    "MR_Femur": 0.2001,
+    "MR_Hip": 0.0833,
+    "outside FOV / range pre-gate": 0.0619,
+    "MR_Tibia": 0.0007,
+    "own FR_Tibia": 0.0005
+   },
+   "tibpt_valid": 0.6535
+  },
+  "hwright|MR": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own MR_Tibia": 0.8894,
+    "unoccluded": 0.1102,
+    "outside FOV / range pre-gate": 0.0004
+   },
+   "tibpt_valid": 0.1102
+  },
+  "hwright|RR": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own RR_Tibia": 0.5311,
+    "unoccluded": 0.2411,
+    "outside FOV / range pre-gate": 0.2278
+   },
+   "tibpt_valid": 0.241
+  },
+  "hwleft|FL": {
+   "leg_occluded_share": 0.0293,
+   "foot_occluder_share_of_occluded_frames": {
+    "any": {
+     "ML_Femur": 0.8734,
+     "ML_Hip": 0.1266
+    },
+    "excl_own_tibia": {
+     "ML_Femur": 0.8734,
+     "ML_Hip": 0.1266
+    }
+   },
+   "tibia_point_outcome": {
+    "unoccluded": 0.7652,
+    "ML_Femur": 0.1491,
+    "ML_Hip": 0.0501,
+    "outside FOV / range pre-gate": 0.0329,
+    "own FL_Tibia": 0.0027,
+    "own FL_Footpad": 0.0001
+   },
+   "tibpt_valid": 0.7651
+  },
+  "hwleft|ML": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own ML_Tibia": 0.8865,
+    "unoccluded": 0.1127,
+    "outside FOV / range pre-gate": 0.0007
+   },
+   "tibpt_valid": 0.1127
+  },
+  "hwleft|RL": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own RL_Tibia": 0.6317,
+    "unoccluded": 0.2289,
+    "outside FOV / range pre-gate": 0.1395
+   },
+   "tibpt_valid": 0.2288
+  }
+ },
+ "H184|t10|p60": {
+  "hwright|FR": {
+   "leg_occluded_share": 0.0019,
+   "foot_occluder_share_of_occluded_frames": {
+    "any": {
+     "MR_Femur": 1.0
+    },
+    "excl_own_tibia": {
+     "MR_Femur": 1.0
+    }
+   },
+   "tibia_point_outcome": {
+    "unoccluded": 0.7712,
+    "outside FOV / range pre-gate": 0.1752,
+    "MR_Femur": 0.0477,
+    "MR_Hip": 0.0046,
+    "MR_Tibia": 0.0008,
+    "own FR_Footpad": 0.0005,
+    "own FR_Tibia": 0.0
+   },
+   "tibpt_valid": 0.7711
+  },
+  "hwright|MR": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own MR_Tibia": 0.8532,
+    "unoccluded": 0.1468
+   },
+   "tibpt_valid": 0.1467
+  },
+  "hwright|RR": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own RR_Tibia": 0.559,
+    "unoccluded": 0.3221,
+    "outside FOV / range pre-gate": 0.1189
+   },
+   "tibpt_valid": 0.3221
+  },
+  "hwleft|FL": {
+   "leg_occluded_share": 0.0024,
+   "foot_occluder_share_of_occluded_frames": {
+    "any": {
+     "ML_Femur": 0.9231,
+     "ML_Hip": 0.0769
+    },
+    "excl_own_tibia": {
+     "ML_Femur": 0.9231,
+     "ML_Hip": 0.0769
+    }
+   },
+   "tibia_point_outcome": {
+    "unoccluded": 0.8114,
+    "outside FOV / range pre-gate": 0.1617,
+    "ML_Femur": 0.0224,
+    "ML_Hip": 0.0033,
+    "own FL_Tibia": 0.001,
+    "own FL_Footpad": 0.0002
+   },
+   "tibpt_valid": 0.8114
+  },
+  "hwleft|ML": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own ML_Tibia": 0.8486,
+    "unoccluded": 0.1513,
+    "outside FOV / range pre-gate": 0.0
+   },
+   "tibpt_valid": 0.1513
+  },
+  "hwleft|RL": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own RL_Tibia": 0.6426,
+    "unoccluded": 0.2931,
+    "outside FOV / range pre-gate": 0.0643
+   },
+   "tibpt_valid": 0.2931
+  }
+ },
+ "H184|t20|p70": {
+  "hwright|FR": {
+   "leg_occluded_share": 0.0024,
+   "foot_occluder_share_of_occluded_frames": {
+    "any": {
+     "MR_Femur": 0.9231,
+     "none": 0.0769
+    },
+    "excl_own_tibia": {
+     "MR_Femur": 0.9231,
+     "none": 0.0769
+    }
+   },
+   "tibia_point_outcome": {
+    "unoccluded": 0.7806,
+    "outside FOV / range pre-gate": 0.0921,
+    "MR_Femur": 0.0908,
+    "MR_Hip": 0.0348,
+    "MR_Tibia": 0.0007,
+    "own FR_Tibia": 0.0005,
+    "own FR_Footpad": 0.0005
+   },
+   "tibpt_valid": 0.7805
+  },
+  "hwright|MR": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own MR_Tibia": 0.8575,
+    "unoccluded": 0.1408,
+    "outside FOV / range pre-gate": 0.0016
+   },
+   "tibpt_valid": 0.1408
+  },
+  "hwright|RR": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own RR_Tibia": 0.4581,
+    "unoccluded": 0.2787,
+    "outside FOV / range pre-gate": 0.2632
+   },
+   "tibpt_valid": 0.2786
+  },
+  "hwleft|FL": {
+   "leg_occluded_share": 0.0026,
+   "foot_occluder_share_of_occluded_frames": {
+    "any": {
+     "ML_Femur": 0.9286,
+     "ML_Hip": 0.0714
+    },
+    "excl_own_tibia": {
+     "ML_Femur": 0.9286,
+     "ML_Hip": 0.0714
+    }
+   },
+   "tibia_point_outcome": {
+    "unoccluded": 0.8668,
+    "ML_Femur": 0.0625,
+    "outside FOV / range pre-gate": 0.0509,
+    "ML_Hip": 0.0164,
+    "own FL_Tibia": 0.0032,
+    "own FL_Footpad": 0.0002
+   },
+   "tibpt_valid": 0.8668
+  },
+  "hwleft|ML": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own ML_Tibia": 0.8511,
+    "unoccluded": 0.1461,
+    "outside FOV / range pre-gate": 0.0028
+   },
+   "tibpt_valid": 0.146
+  },
+  "hwleft|RL": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own RL_Tibia": 0.5614,
+    "unoccluded": 0.2699,
+    "outside FOV / range pre-gate": 0.1687
+   },
+   "tibpt_valid": 0.2699
+  }
+ },
+ "H209|t10|p60": {
+  "hwright|FR": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "unoccluded": 0.7815,
+    "outside FOV / range pre-gate": 0.2131,
+    "MR_Femur": 0.0036,
+    "own FR_Footpad": 0.001,
+    "MR_Tibia": 0.0008
+   },
+   "tibpt_valid": 0.7815
+  },
+  "hwright|MR": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own MR_Tibia": 0.8128,
+    "unoccluded": 0.1872
+   },
+   "tibpt_valid": 0.1872
+  },
+  "hwright|RR": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own RR_Tibia": 0.4872,
+    "unoccluded": 0.3723,
+    "outside FOV / range pre-gate": 0.1405
+   },
+   "tibpt_valid": 0.3722
+  },
+  "hwleft|FL": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "unoccluded": 0.8048,
+    "outside FOV / range pre-gate": 0.1934,
+    "ML_Femur": 0.001,
+    "own FL_Footpad": 0.0006,
+    "own FL_Tibia": 0.0003
+   },
+   "tibpt_valid": 0.8047
+  },
+  "hwleft|ML": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own ML_Tibia": 0.8102,
+    "unoccluded": 0.1897,
+    "outside FOV / range pre-gate": 0.0
+   },
+   "tibpt_valid": 0.1897
+  },
+  "hwleft|RL": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own RL_Tibia": 0.5728,
+    "unoccluded": 0.3477,
+    "outside FOV / range pre-gate": 0.0795
+   },
+   "tibpt_valid": 0.3476
+  }
+ },
+ "H209|t20|p70": {
+  "hwright|FR": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "unoccluded": 0.8494,
+    "outside FOV / range pre-gate": 0.1301,
+    "MR_Femur": 0.0168,
+    "MR_Hip": 0.0016,
+    "own FR_Footpad": 0.0011,
+    "MR_Tibia": 0.0007,
+    "own FR_Tibia": 0.0004
+   },
+   "tibpt_valid": 0.8494
+  },
+  "hwright|MR": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own MR_Tibia": 0.814,
+    "unoccluded": 0.1816,
+    "outside FOV / range pre-gate": 0.0044
+   },
+   "tibpt_valid": 0.1816
+  },
+  "hwright|RR": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own RR_Tibia": 0.3821,
+    "unoccluded": 0.3171,
+    "outside FOV / range pre-gate": 0.3008
+   },
+   "tibpt_valid": 0.3171
+  },
+  "hwleft|FL": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "unoccluded": 0.9048,
+    "outside FOV / range pre-gate": 0.0801,
+    "ML_Femur": 0.0113,
+    "own FL_Tibia": 0.0023,
+    "ML_Hip": 0.001,
+    "own FL_Footpad": 0.0005,
+    "ML_Tibia": 0.0
+   },
+   "tibpt_valid": 0.9047
+  },
+  "hwleft|ML": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own ML_Tibia": 0.8063,
+    "unoccluded": 0.1843,
+    "outside FOV / range pre-gate": 0.0095
+   },
+   "tibpt_valid": 0.1842
+  },
+  "hwleft|RL": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own RL_Tibia": 0.4856,
+    "unoccluded": 0.3149,
+    "outside FOV / range pre-gate": 0.1996
+   },
+   "tibpt_valid": 0.3148
+  }
+ },
+ "H234|t10|p60": {
+  "hwright|FR": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "unoccluded": 0.7426,
+    "outside FOV / range pre-gate": 0.2546,
+    "own FR_Footpad": 0.0019,
+    "MR_Tibia": 0.0009,
+    "MR_Femur": 0.0
+   },
+   "tibpt_valid": 0.7426
+  },
+  "hwright|MR": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own MR_Tibia": 0.763,
+    "unoccluded": 0.237
+   },
+   "tibpt_valid": 0.237
+  },
+  "hwright|RR": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "unoccluded": 0.419,
+    "own RR_Tibia": 0.4188,
+    "outside FOV / range pre-gate": 0.1623
+   },
+   "tibpt_valid": 0.4189
+  },
+  "hwleft|FL": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "unoccluded": 0.7701,
+    "outside FOV / range pre-gate": 0.2288,
+    "own FL_Footpad": 0.001,
+    "own FL_Tibia": 0.0001,
+    "ML_Tibia": 0.0
+   },
+   "tibpt_valid": 0.77
+  },
+  "hwleft|ML": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own ML_Tibia": 0.7601,
+    "unoccluded": 0.2398,
+    "outside FOV / range pre-gate": 0.0001
+   },
+   "tibpt_valid": 0.2398
+  },
+  "hwleft|RL": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own RL_Tibia": 0.503,
+    "unoccluded": 0.4008,
+    "outside FOV / range pre-gate": 0.0962
+   },
+   "tibpt_valid": 0.4008
+  }
+ },
+ "H234|t20|p70": {
+  "hwright|FR": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "unoccluded": 0.8201,
+    "outside FOV / range pre-gate": 0.177,
+    "own FR_Footpad": 0.002,
+    "MR_Tibia": 0.0007,
+    "own FR_Tibia": 0.0002
+   },
+   "tibpt_valid": 0.82
+  },
+  "hwright|MR": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own MR_Tibia": 0.7605,
+    "unoccluded": 0.2303,
+    "outside FOV / range pre-gate": 0.0092
+   },
+   "tibpt_valid": 0.2302
+  },
+  "hwright|RR": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "unoccluded": 0.3515,
+    "outside FOV / range pre-gate": 0.3384,
+    "own RR_Tibia": 0.3101
+   },
+   "tibpt_valid": 0.3514
+  },
+  "hwleft|FL": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "unoccluded": 0.8796,
+    "outside FOV / range pre-gate": 0.1182,
+    "own FL_Tibia": 0.0012,
+    "own FL_Footpad": 0.0011,
+    "ML_Tibia": 0.0
+   },
+   "tibpt_valid": 0.8795
+  },
+  "hwleft|ML": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own ML_Tibia": 0.7449,
+    "unoccluded": 0.2339,
+    "outside FOV / range pre-gate": 0.0212
+   },
+   "tibpt_valid": 0.2338
+  },
+  "hwleft|RL": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own RL_Tibia": 0.4072,
+    "unoccluded": 0.3565,
+    "outside FOV / range pre-gate": 0.2363
+   },
+   "tibpt_valid": 0.3564
+  }
+ },
+ "S2|t10|p60": {
+  "hwright|FR": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "unoccluded": 0.8589,
+    "outside FOV / range pre-gate": 0.0895,
+    "MR_Hip": 0.0247,
+    "MR_Femur": 0.0222,
+    "own FR_Tibia": 0.0046,
+    "MR_Tibia": 0.0002
+   },
+   "tibpt_valid": 0.8588
+  },
+  "hwright|MR": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own MR_Tibia": 0.556,
+    "unoccluded": 0.444
+   },
+   "tibpt_valid": 0.4439
+  },
+  "hwright|RR": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "unoccluded": 0.6,
+    "own RR_Tibia": 0.2994,
+    "outside FOV / range pre-gate": 0.1006
+   },
+   "tibpt_valid": 0.5999
+  },
+  "hwleft|FL": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "unoccluded": 0.8847,
+    "outside FOV / range pre-gate": 0.0899,
+    "ML_Hip": 0.0096,
+    "own FL_Tibia": 0.008,
+    "ML_Femur": 0.0079,
+    "own FL_Footpad": 0.0001
+   },
+   "tibpt_valid": 0.8846
+  },
+  "hwleft|ML": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own ML_Tibia": 0.5683,
+    "unoccluded": 0.4317,
+    "outside FOV / range pre-gate": 0.0001
+   },
+   "tibpt_valid": 0.4316
+  },
+  "hwleft|RL": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "unoccluded": 0.591,
+    "own RL_Tibia": 0.3572,
+    "outside FOV / range pre-gate": 0.0519
+   },
+   "tibpt_valid": 0.5909
+  }
+ },
+ "S2|t20|p60": {
+  "hwright|FR": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "unoccluded": 0.8872,
+    "MR_Hip": 0.0583,
+    "MR_Femur": 0.0419,
+    "own FR_Tibia": 0.0098,
+    "outside FOV / range pre-gate": 0.0026,
+    "MR_Tibia": 0.0002
+   },
+   "tibpt_valid": 0.8872
+  },
+  "hwright|MR": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own MR_Tibia": 0.5552,
+    "unoccluded": 0.4448
+   },
+   "tibpt_valid": 0.4447
+  },
+  "hwright|RR": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "unoccluded": 0.5085,
+    "outside FOV / range pre-gate": 0.2675,
+    "own RR_Tibia": 0.2239
+   },
+   "tibpt_valid": 0.5085
+  },
+  "hwleft|FL": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "unoccluded": 0.9254,
+    "ML_Hip": 0.0301,
+    "own FL_Tibia": 0.0237,
+    "ML_Femur": 0.0196,
+    "outside FOV / range pre-gate": 0.0011,
+    "own FL_Footpad": 0.0001
+   },
+   "tibpt_valid": 0.9254
+  },
+  "hwleft|ML": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own ML_Tibia": 0.5674,
+    "unoccluded": 0.4325,
+    "outside FOV / range pre-gate": 0.0001
+   },
+   "tibpt_valid": 0.4324
+  },
+  "hwleft|RL": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "unoccluded": 0.5371,
+    "own RL_Tibia": 0.2859,
+    "outside FOV / range pre-gate": 0.177
+   },
+   "tibpt_valid": 0.537
+  }
+ },
+ "B580|t10|p60": {
+  "hwright|FR": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "unoccluded": 0.8293,
+    "outside FOV / range pre-gate": 0.1138,
+    "MR_Femur": 0.0313,
+    "MR_Hip": 0.0236,
+    "own FR_Tibia": 0.0016,
+    "MR_Tibia": 0.0004,
+    "own FR_Footpad": 0.0001
+   },
+   "tibpt_valid": 0.8292
+  },
+  "hwright|MR": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own MR_Tibia": 0.6564,
+    "unoccluded": 0.3436
+   },
+   "tibpt_valid": 0.3436
+  },
+  "hwright|RR": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "unoccluded": 0.5198,
+    "own RR_Tibia": 0.3734,
+    "outside FOV / range pre-gate": 0.1068
+   },
+   "tibpt_valid": 0.5197
+  },
+  "hwleft|FL": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "unoccluded": 0.8625,
+    "outside FOV / range pre-gate": 0.1108,
+    "ML_Femur": 0.0139,
+    "ML_Hip": 0.0081,
+    "own FL_Tibia": 0.0045,
+    "own FL_Footpad": 0.0002
+   },
+   "tibpt_valid": 0.8625
+  },
+  "hwleft|ML": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own ML_Tibia": 0.6623,
+    "unoccluded": 0.3377,
+    "outside FOV / range pre-gate": 0.0001
+   },
+   "tibpt_valid": 0.3376
+  },
+  "hwleft|RL": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "unoccluded": 0.5045,
+    "own RL_Tibia": 0.4397,
+    "outside FOV / range pre-gate": 0.0558
+   },
+   "tibpt_valid": 0.5045
+  }
+ },
+ "B580|t20|p60": {
+  "hwright|FR": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "unoccluded": 0.8482,
+    "MR_Femur": 0.0761,
+    "MR_Hip": 0.0679,
+    "outside FOV / range pre-gate": 0.0045,
+    "own FR_Tibia": 0.0029,
+    "MR_Tibia": 0.0004,
+    "own FR_Footpad": 0.0001
+   },
+   "tibpt_valid": 0.8481
+  },
+  "hwright|MR": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own MR_Tibia": 0.6555,
+    "unoccluded": 0.3445
+   },
+   "tibpt_valid": 0.3445
+  },
+  "hwright|RR": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "unoccluded": 0.4438,
+    "own RR_Tibia": 0.2898,
+    "outside FOV / range pre-gate": 0.2663
+   },
+   "tibpt_valid": 0.4438
+  },
+  "hwleft|FL": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "unoccluded": 0.8986,
+    "ML_Femur": 0.0465,
+    "ML_Hip": 0.0386,
+    "own FL_Tibia": 0.0121,
+    "outside FOV / range pre-gate": 0.0041,
+    "own FL_Footpad": 0.0002
+   },
+   "tibpt_valid": 0.8986
+  },
+  "hwleft|ML": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own ML_Tibia": 0.6617,
+    "unoccluded": 0.3382,
+    "outside FOV / range pre-gate": 0.0001
+   },
+   "tibpt_valid": 0.3382
+  },
+  "hwleft|RL": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "unoccluded": 0.4615,
+    "own RL_Tibia": 0.3621,
+    "outside FOV / range pre-gate": 0.1765
+   },
+   "tibpt_valid": 0.4614
+  }
+ },
+ "B610|t10|p60": {
+  "hwright|FR": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "unoccluded": 0.8027,
+    "outside FOV / range pre-gate": 0.1438,
+    "MR_Femur": 0.0366,
+    "MR_Hip": 0.0157,
+    "own FR_Tibia": 0.0007,
+    "MR_Tibia": 0.0005,
+    "own FR_Footpad": 0.0
+   },
+   "tibpt_valid": 0.8026
+  },
+  "hwright|MR": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own MR_Tibia": 0.7602,
+    "unoccluded": 0.2398
+   },
+   "tibpt_valid": 0.2398
+  },
+  "hwright|RR": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own RR_Tibia": 0.4625,
+    "unoccluded": 0.4243,
+    "outside FOV / range pre-gate": 0.1132
+   },
+   "tibpt_valid": 0.4243
+  },
+  "hwleft|FL": {
+   "leg_occluded_share": 0.0004,
+   "foot_occluder_share_of_occluded_frames": {
+    "any": {
+     "ML_Femur": 1.0
+    },
+    "excl_own_tibia": {
+     "ML_Femur": 1.0
+    }
+   },
+   "tibia_point_outcome": {
+    "unoccluded": 0.8389,
+    "outside FOV / range pre-gate": 0.1359,
+    "ML_Femur": 0.0176,
+    "ML_Hip": 0.0051,
+    "own FL_Tibia": 0.0023,
+    "own FL_Footpad": 0.0001
+   },
+   "tibpt_valid": 0.8389
+  },
+  "hwleft|ML": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own ML_Tibia": 0.7626,
+    "unoccluded": 0.2373,
+    "outside FOV / range pre-gate": 0.0
+   },
+   "tibpt_valid": 0.2373
+  },
+  "hwleft|RL": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own RL_Tibia": 0.5394,
+    "unoccluded": 0.4003,
+    "outside FOV / range pre-gate": 0.0604
+   },
+   "tibpt_valid": 0.4002
+  }
+ },
+ "B610|t20|p60": {
+  "hwright|FR": {
+   "leg_occluded_share": 0.0004,
+   "foot_occluder_share_of_occluded_frames": {
+    "any": {
+     "MR_Femur": 1.0
+    },
+    "excl_own_tibia": {
+     "MR_Femur": 1.0
+    }
+   },
+   "tibia_point_outcome": {
+    "unoccluded": 0.8275,
+    "MR_Femur": 0.0994,
+    "MR_Hip": 0.0627,
+    "outside FOV / range pre-gate": 0.0084,
+    "own FR_Tibia": 0.0015,
+    "MR_Tibia": 0.0005,
+    "own FR_Footpad": 0.0
+   },
+   "tibpt_valid": 0.8275
+  },
+  "hwright|MR": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own MR_Tibia": 0.7594,
+    "unoccluded": 0.2406
+   },
+   "tibpt_valid": 0.2405
+  },
+  "hwright|RR": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own RR_Tibia": 0.3692,
+    "unoccluded": 0.3653,
+    "outside FOV / range pre-gate": 0.2655
+   },
+   "tibpt_valid": 0.3652
+  },
+  "hwleft|FL": {
+   "leg_occluded_share": 0.0004,
+   "foot_occluder_share_of_occluded_frames": {
+    "any": {
+     "ML_Femur": 1.0
+    },
+    "excl_own_tibia": {
+     "ML_Femur": 1.0
+    }
+   },
+   "tibia_point_outcome": {
+    "unoccluded": 0.8861,
+    "ML_Femur": 0.0657,
+    "ML_Hip": 0.0315,
+    "outside FOV / range pre-gate": 0.0089,
+    "own FL_Tibia": 0.0077,
+    "own FL_Footpad": 0.0001
+   },
+   "tibpt_valid": 0.886
+  },
+  "hwleft|ML": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own ML_Tibia": 0.7622,
+    "unoccluded": 0.2378,
+    "outside FOV / range pre-gate": 0.0
+   },
+   "tibpt_valid": 0.2378
+  },
+  "hwleft|RL": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own RL_Tibia": 0.4552,
+    "unoccluded": 0.3691,
+    "outside FOV / range pre-gate": 0.1757
+   },
+   "tibpt_valid": 0.369
+  }
+ },
+ "B640|t10|p60": {
+  "hwright|FR": {
+   "leg_occluded_share": 0.0015,
+   "foot_occluder_share_of_occluded_frames": {
+    "any": {
+     "MR_Femur": 1.0
+    },
+    "excl_own_tibia": {
+     "MR_Femur": 1.0
+    }
+   },
+   "tibia_point_outcome": {
+    "unoccluded": 0.7703,
+    "outside FOV / range pre-gate": 0.1789,
+    "MR_Femur": 0.0461,
+    "MR_Hip": 0.0034,
+    "MR_Tibia": 0.0008,
+    "own FR_Footpad": 0.0005,
+    "own FR_Tibia": 0.0
+   },
+   "tibpt_valid": 0.7703
+  },
+  "hwright|MR": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own MR_Tibia": 0.8596,
+    "unoccluded": 0.1404
+   },
+   "tibpt_valid": 0.1403
+  },
+  "hwright|RR": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own RR_Tibia": 0.5656,
+    "unoccluded": 0.3152,
+    "outside FOV / range pre-gate": 0.1192
+   },
+   "tibpt_valid": 0.3151
+  },
+  "hwleft|FL": {
+   "leg_occluded_share": 0.0024,
+   "foot_occluder_share_of_occluded_frames": {
+    "any": {
+     "ML_Femur": 0.9231,
+     "ML_Hip": 0.0769
+    },
+    "excl_own_tibia": {
+     "ML_Femur": 0.9231,
+     "ML_Hip": 0.0769
+    }
+   },
+   "tibia_point_outcome": {
+    "unoccluded": 0.8097,
+    "outside FOV / range pre-gate": 0.1648,
+    "ML_Femur": 0.0223,
+    "ML_Hip": 0.0022,
+    "own FL_Tibia": 0.0008,
+    "own FL_Footpad": 0.0002
+   },
+   "tibpt_valid": 0.8096
+  },
+  "hwleft|ML": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own ML_Tibia": 0.8544,
+    "unoccluded": 0.1456,
+    "outside FOV / range pre-gate": 0.0
+   },
+   "tibpt_valid": 0.1456
+  },
+  "hwleft|RL": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own RL_Tibia": 0.65,
+    "unoccluded": 0.2856,
+    "outside FOV / range pre-gate": 0.0644
+   },
+   "tibpt_valid": 0.2855
+  }
+ },
+ "B640|t20|p60": {
+  "hwright|FR": {
+   "leg_occluded_share": 0.0026,
+   "foot_occluder_share_of_occluded_frames": {
+    "any": {
+     "MR_Femur": 1.0
+    },
+    "excl_own_tibia": {
+     "MR_Femur": 1.0
+    }
+   },
+   "tibia_point_outcome": {
+    "unoccluded": 0.8116,
+    "MR_Femur": 0.1264,
+    "MR_Hip": 0.0446,
+    "outside FOV / range pre-gate": 0.0157,
+    "MR_Tibia": 0.0008,
+    "own FR_Tibia": 0.0005,
+    "own FR_Footpad": 0.0005
+   },
+   "tibpt_valid": 0.8115
+  },
+  "hwright|MR": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own MR_Tibia": 0.8592,
+    "unoccluded": 0.1408
+   },
+   "tibpt_valid": 0.1408
+  },
+  "hwright|RR": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own RR_Tibia": 0.4645,
+    "unoccluded": 0.2709,
+    "outside FOV / range pre-gate": 0.2647
+   },
+   "tibpt_valid": 0.2708
+  },
+  "hwleft|FL": {
+   "leg_occluded_share": 0.0026,
+   "foot_occluder_share_of_occluded_frames": {
+    "any": {
+     "ML_Femur": 0.8571,
+     "ML_Hip": 0.1429
+    },
+    "excl_own_tibia": {
+     "ML_Femur": 0.8571,
+     "ML_Hip": 0.1429
+    }
+   },
+   "tibia_point_outcome": {
+    "unoccluded": 0.8805,
+    "ML_Femur": 0.0761,
+    "ML_Hip": 0.0228,
+    "outside FOV / range pre-gate": 0.0171,
+    "own FL_Tibia": 0.0033,
+    "own FL_Footpad": 0.0002
+   },
+   "tibpt_valid": 0.8805
+  },
+  "hwleft|ML": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own ML_Tibia": 0.8539,
+    "unoccluded": 0.1461,
+    "outside FOV / range pre-gate": 0.0
+   },
+   "tibpt_valid": 0.146
+  },
+  "hwleft|RL": {
+   "leg_occluded_share": 0.0,
+   "foot_occluder_share_of_occluded_frames": {},
+   "tibia_point_outcome": {
+    "own RL_Tibia": 0.5607,
+    "unoccluded": 0.2645,
+    "outside FOV / range pre-gate": 0.1748
+   },
+   "tibpt_valid": 0.2644
+  }
+ }
+}

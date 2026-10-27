@@ -1,0 +1,44 @@
+{
+ "per_frame": {
+  "cameras": 36,
+  "frames": 8928,
+  "variants": 12,
+  "metrics": 54,
+  "max_abs_diff_M": 0.0,
+  "n_entries_differing": 0,
+  "n_entries": 208272384,
+  "max_abs_diff_CLR_m": 0.0
+ },
+ "csv": {
+  "rows_compared": 1944,
+  "cells_compared": 192456,
+  "worst_diff_over_rounding_tol": 0.08333333335978448,
+  "worst_cell": [
+   "S1|hwright|t0|p60|70x60",
+   "walk",
+   "stand",
+   "all",
+   "FR_padpx",
+   "28.29688",
+   28.296875
+  ],
+  "pass_": true
+ },
+ "brief_quote_t10p60": {
+  "S1": {
+   "F_visible": 0.8646971661418781,
+   "F_leg_occluded": 0.13400629746249304,
+   "tib_F": 0.5743355070093998,
+   "tib_M": 0.08963843040233144,
+   "tib_R": 0.20821810625376228
+  },
+  "S2": {
+   "F_visible": 0.9987034636043712,
+   "F_leg_occluded": 0.0,
+   "tib_F": 0.8717206519364118,
+   "tib_M": 0.4377779648864373,
+   "tib_R": 0.5953709644219416
+  }
+ },
+ "pass": true
+}
