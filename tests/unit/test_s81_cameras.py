@@ -20,7 +20,10 @@ What is pinned here, and why each failure would be silent otherwise:
   (age in [L, L + 1/fps + dt], repeats on drops, an all-invalid frame before the first delivery, ring cleared and draws
   refreshed at reset), sensor-off / timing-off modes, the loud failures;
 * **the rig builder and the tripwire** -- ``apply_s81_rig`` / ``add_probe_cameras`` / ``check_s81_scene_cameras`` on
-  stand-in cfg classes, with every drift edit caught.
+  stand-in cfg classes, with every drift edit caught;
+* **the mixed student rig** ``M_ZED_S2_E1`` (experiments/2026-10-27_s81_student/DESIGN.md step 1) -- the rotated S2 / E1
+  poses equal the probe's ``cams.json`` literals, ``student_layout`` for v0 / mixed / BINN 2 / refused rigs, the v0 ZED
+  kept (same object, ``update_period`` 0.02, v0 tripwire on it alone), the three s81 cameras and their event, drifts caught.
 
 The Isaac-side modules (``omni_s81_camera`` / ``omni_s81_depth`` / ``omni_s81_rig``) import ``isaaclab``; this file loads
 them by path against minimal stand-ins of the IsaacLab classes they subclass (sensor base clock, ``reset``, ``update``,
@@ -375,7 +378,8 @@ def test_every_lens_is_outside_the_body_cube_by_more_than_5mm(usda):
 
 
 def test_rig_cameras_layout():
-    assert len(s81.RIGS) == 9 and s81.RIG_CHOICES == ("v0",) + s81.RIGS
+    assert len(s81.RIGS) == 9 and s81.RIG_CHOICES == ("v0",) + s81.RIGS + s81.MIXED_RIGS
+    assert s81.MIXED_RIGS == ("M_ZED_S2_E1",) and not set(s81.MIXED_RIGS) & set(s81.RIGS)
     for rig in s81.RIGS:
         cams = s81.rig_cameras(rig)
         side, end = s81.rig_mounts(rig)
@@ -512,6 +516,7 @@ def test_s81_knob_under_v0_is_refused_and_accepted_with_a_rig(var, val):
     assert s81.parse_camera_knobs({var: "", s81.CAMERA_RIG_VAR: "v0"})["rig"] == "v0"      # blank = unset
     k = s81.parse_camera_knobs({var: val, s81.CAMERA_RIG_VAR: "R_S1_E1"})
     assert k["rig"] == "R_S1_E1"
+    assert s81.parse_camera_knobs({var: val, s81.CAMERA_RIG_VAR: "M_ZED_S2_E1"})["rig"] == "M_ZED_S2_E1"
 
 
 def test_knob_parsers_values_and_bounds():
@@ -2158,3 +2163,353 @@ def test_add_probe_cameras_and_registry_rows(isl):
 
 def axes_ok(cam, yaw, pitch):
     return s81.axis_errors("probe", cam.offset.rot, yaw, pitch) == []
+
+
+# =========================================================================================== 9. the mixed student rig
+MIXED = "M_ZED_S2_E1"
+#: experiments/2026-10-27_s81_student/probes/cams.json (the CPU probe's own poses; lens error 0):
+#: S2rot|hwright -> s81_left, S2rot|hwleft -> s81_right, E1|hwfront -> s81_rear. (lens, yaw, pitch)
+PROBE_CAMS = {
+    "s81_left": ((-0.146, 0.55, -0.184), 70.0, 60.0),
+    "s81_right": ((-0.146, -0.55, -0.184), -70.0, 60.0),
+    "s81_rear": ((-0.381, 0.0, -0.133), 180.0, 60.0),
+}
+PROBE_CAMS_JSON = OMNI / "experiments/2026-10-27_s81_student/probes/cams.json"
+_RZ180 = np.diag([-1.0, -1.0, 1.0])
+
+
+def test_yaml_parity_mixed_rig(yml):
+    assert yml["version"] == s81.SPEC_VERSION == "s81-v2"
+    m = yml["mixed_rigs"]
+    assert tuple(k for k in m if k.startswith("M_")) == s81.MIXED_RIGS
+    assert "(x, y, z) -> (-x, -y, z)" in m["side_rotation_rule"] and "(-180, 180]" in m["side_rotation_rule"]
+    rig = m[MIXED]
+    assert rig["k_order"] == ["front", *s81.MIXED_ROLES]
+    assert "(0.37, 0, 0.10), yaw 0, pitch 55, 58 x 87, 2 m" in rig["front"]
+    cams = s81.mixed_rig_cameras(MIXED)
+    assert tuple(rig["cameras"]) == tuple(cams) == s81.MIXED_ROLES
+    for role, c in cams.items():
+        y = rig["cameras"][role]
+        assert tuple(y["lens"]) == c["pos"] and float(y["yaw_deg"]) == c["yaw_deg"], role
+        assert float(y["pitch_deg"]) == c["pitch_down_deg"] and float(y["toe_deg"]) == c["toe_deg"], role
+        assert (y["sim_side"], y["hw"]) == s81.MIXED_ROLE_MOUNTS[role][1:] and y["hw"] == c["hw"], role
+    assert MIXED in yml["knob"]["values"]
+
+
+def test_wrap_yaw_lands_in_the_half_open_interval():
+    for raw, want in ((0.0, 0.0), (70.0, 70.0), (180.0, 180.0), (-180.0, 180.0), (290.0, -70.0), (-290.0, 70.0),
+                      (540.0, 180.0), (-540.0, 180.0), (360.0, 0.0), (-360.0, 0.0), (179.5, 179.5), (-179.5, -179.5)):
+        got = s81.wrap_yaw(raw)
+        assert got == want and -180.0 < got <= 180.0, (raw, got)
+    assert math.copysign(1.0, s81.wrap_yaw(-360.0)) == 1.0                      # no signed zero
+
+
+@pytest.mark.parametrize("cand", SIDE_CANDS)
+@pytest.mark.parametrize("sim_side", ("+y", "-y"))
+def test_rotated_side_pose_is_the_opposite_pose_turned_180_about_z(cand, sim_side):
+    p = s81.rotated_side_pose(cand, sim_side)
+    src = s81.side_pose(cand, "hwleft" if sim_side == "+y" else "hwright")
+    sgn = 1.0 if sim_side == "+y" else -1.0
+    toe, pitch = p["toe_deg"], p["pitch_down_deg"]
+    assert (toe, pitch) == (src["toe_deg"], src["pitch_down_deg"])
+    # the lens: (x, y, z) -> (-x, -y, z), on its own side
+    assert np.array_equal(_RZ180 @ np.array(src["lens"]), np.array(p["lens"])) and p["lens"][1] * sgn > 0.0
+    # the yaw: +-(90 - toe), in (-180, 180]
+    assert p["yaw_deg"] == pytest.approx(sgn * (90.0 - toe), abs=1e-12) and -180.0 < p["yaw_deg"] <= 180.0
+    # every body-frame camera axis is the source axis turned 180 deg about z (independent of the yaw arithmetic)
+    got = composed_axes(s81.camera_spec(p["lens"], p["yaw_deg"], pitch)["rot"])
+    ref = composed_axes(s81.camera_spec(src["lens"], src["yaw_deg"], pitch)["rot"])
+    for axis in ("forward", "right", "down"):
+        assert np.abs(got[axis] - _RZ180 @ ref[axis]).max() <= 1e-6, (cand, sim_side, axis)
+        assert np.abs(got[axis] - closed_form_axes(p["yaw_deg"], pitch)[axis]).max() <= 1e-6
+    # looks outward on its side; the toe now turns the axis toward +x (the ZED end); roll 0
+    assert got["forward"][1] * sgn > 0.0 and abs(got["right"][2]) < 1e-6 and got["down"][2] < 0.0
+    assert got["forward"][0] > 0.05 if toe > 0 else abs(got["forward"][0]) < 1e-6
+
+
+def test_rotated_side_pose_refusals():
+    for bad in ("left", "+x", "hwright", "y", ""):
+        with pytest.raises(ValueError, match="sim side"):
+            s81.rotated_side_pose("S2", bad)
+    with pytest.raises(ValueError):
+        s81.rotated_side_pose("S9", "+y")
+    with pytest.raises(ValueError, match="mixed rig"):
+        s81.mixed_rig_cameras("R_S2_E1")
+    with pytest.raises(ValueError):
+        s81.rig_cameras(MIXED)                                                 # a mixed rig is not a four-camera rig
+    assert s81.mixed_rig_mounts(MIXED) == ("S2", "E1")
+    for bad in ("m_zed_s2_e1", "M_ZED_S2_E2", "M_ZED_S2", "M_S2_E1", "ZED"):
+        with pytest.raises(ValueError, match="KRABBY_OMNI_CAMERA_RIG"):
+            s81.parse_camera_knobs({s81.CAMERA_RIG_VAR: bad})
+
+
+def test_mixed_rig_cameras_match_the_probe_literals_and_layout():
+    cams = s81.mixed_rig_cameras(MIXED)
+    assert tuple(cams) == s81.MIXED_ROLES == ("s81_left", "s81_right", "s81_rear")
+    assert set(cams["s81_left"]) == set(s81.rig_cameras("R_S2_E1")["side_hwleft"])    # the same spec keys
+    for role, (lens, yaw, pitch) in PROBE_CAMS.items():
+        c = cams[role]
+        assert c["pos"] == lens and c["yaw_deg"] == yaw and c["pitch_down_deg"] == pitch, role    # exact (lens error 0)
+        assert c["rot"] == s81.camera_quat(yaw, pitch)
+        got, want = composed_axes(c["rot"]), closed_form_axes(yaw, pitch)
+        for axis in ("forward", "right", "down"):
+            assert np.abs(got[axis] - want[axis]).max() <= 1e-6, (role, axis)
+        assert (c["hfov_deg"], c["vfov_deg"], c["height"], c["width"]) == (70.0, 60.0, 100, 100)
+    assert [c["attr"] for c in cams.values()] == list(s81.MIXED_CAMERA_ATTRS) == [
+        "depth_camera_s81_left", "depth_camera_s81_right", "depth_camera_s81_rear"]
+    assert [c["group"] for c in cams.values()] == list(s81.MIXED_DEPTH_GROUPS) == [
+        "depth_s81_left", "depth_s81_right", "depth_s81_rear"]
+    assert [c["hw"] for c in cams.values()] == ["hwright", "hwleft", "hwfront"]
+    assert [c["candidate"] for c in cams.values()] == ["S2", "S2", "E1"]
+    assert [c["toe_deg"] for c in cams.values()] == [20.0, 20.0, 0.0]
+    # v0's names: left = +y, right = -y, rear = -x (omni_student_spec); every optical axis leaves through that face
+    v0 = SPEC.camera_specs()
+    for role, name in (("s81_left", "left"), ("s81_right", "right"), ("s81_rear", "rear")):
+        f = composed_axes(cams[role]["rot"])["forward"]
+        v0_f = np.array(SPEC.YAML_OPTICAL_AXES[name])
+        assert float(f[:2] @ v0_f[:2]) > 0.0 and float(np.sign(cams[role]["pos"][:2]) @ np.sign(v0[name]["pos"][:2])) > 0
+    # the ray targets follow the hardware label: full = 26; culled = the camera's own side / end row
+    for role, c in cams.items():
+        assert c["targets"] == s81.FULL_TARGETS
+    culled = s81.mixed_rig_cameras(MIXED, targets="culled_side")
+    for role, axis, sgn, n in (("s81_left", 1, 1.0, 14), ("s81_right", 1, -1.0, 14), ("s81_rear", 0, -1.0, 10)):
+        t = culled[role]["targets"]
+        legs = {x.split("/")[-2][len("Leg_"):] for x in t[2:]}
+        assert len(t) == n and all(s81.LEG_AXES_XY[g][axis] * sgn > 0 for g in legs), (role, legs)
+        assert all(s81.LEG_AXES_XY[g][axis] * cams[role]["pos"][axis] > 0 for g in legs)
+    assert s81.mixed_rig_cameras(MIXED, fov="alt")["s81_rear"]["hfov_deg"] == 66.6
+    # the probe file itself, when present (it is a campaign artefact, the literals above are the pin)
+    if PROBE_CAMS_JSON.is_file():
+        import json
+        rows = {r["name"].split("|t")[0]: r for r in json.loads(PROBE_CAMS_JSON.read_text())}
+        for role, key in (("s81_left", "S2rot|hwright"), ("s81_right", "S2rot|hwleft"), ("s81_rear", "E1|hwfront")):
+            r = rows[key]
+            assert (tuple(r["lens"]), float(r["yaw"]), float(r["pitch"])) == PROBE_CAMS[role] and r["spec_err_mm"] == 0.0
+
+
+def test_mixed_rig_lenses_are_outside_the_body_cube(usda):
+    half = [s / 2 for s in _attr_floats(usda["/krabby/chassis/body"], "xformOp:scale")]
+    for role, c in s81.mixed_rig_cameras(MIXED).items():
+        assert _outside_margin(c["pos"], half) > 0.005, (role, c["pos"])
+
+
+def test_the_v0_front_spec_is_untouched():
+    front = SPEC.camera_specs()["front"]
+    assert front["pos"] == (0.37, 0.0, 0.10) and (front["yaw_deg"], front["pitch_down_deg"]) == (0.0, 55.0)
+    assert (front["hfov_deg"], front["vfov_deg"], front["height"], front["width"]) == (110.0, 70.0, 58, 87)
+    assert front["sensor"] == "ZED 2i (2.1 mm)" and SPEC.MAX_DISTANCE_M == 2.0 and SPEC.MESH_PRIM_PATHS == ("/World/ground",)
+    assert SPEC.UPDATE_PERIOD_S == 0.02 and SPEC.CAMERA_NAMES == ("front", "left", "right", "rear")
+    assert (s81.V0_FRONT_NAME, s81.V0_FRONT_ATTR, s81.V0_FRONT_GROUP) == ("front", "depth_camera_front", "depth_front")
+    assert s81.V0_UPDATE_PERIOD_S == 0.02
+    import inspect
+    assert inspect.signature(SPEC.check_scene_cameras).parameters["names"].default == SPEC.CAMERA_NAMES
+
+
+def _v0_camera(name: str):
+    """A stand-in of the v0 student scene's ``RayCasterCameraCfg`` for ``name`` (crab_hex_omni_scene_cfg._student_camera)."""
+    c = SPEC.camera_specs()[name]
+    return SimpleNamespace(
+        prim_path=SPEC.CAMERA_PRIM_PATH, data_types=["distance_to_camera"], depth_clipping_behavior="max",
+        offset=SimpleNamespace(pos=tuple(c["pos"]), rot=tuple(c["rot"]), convention="ros"),
+        pattern_cfg=SimpleNamespace(height=58, width=87, focal_length=SPEC.FOCAL_LENGTH,
+                                    horizontal_aperture=c["horizontal_aperture"], vertical_aperture=c["vertical_aperture"]),
+        max_distance=2.0, mesh_prim_paths=["/World/ground"], update_period=0.0)
+
+
+def _snap_v0_camera(cam) -> tuple:
+    """Every field of a v0 camera stand-in but ``update_period``."""
+    p = cam.pattern_cfg
+    return (cam.prim_path, list(cam.data_types), cam.depth_clipping_behavior, tuple(cam.offset.pos), tuple(cam.offset.rot),
+            cam.offset.convention, p.height, p.width, p.focal_length, p.horizontal_aperture, p.vertical_aperture,
+            cam.max_distance, list(cam.mesh_prim_paths))
+
+
+def test_check_scene_cameras_names_subset():
+    full = SimpleNamespace(**{f"depth_camera_{n}": _v0_camera(n) for n in SPEC.CAMERA_NAMES})
+    SPEC.check_scene_cameras(full)                                              # default: all four
+    SPEC.check_scene_cameras(full, names=SPEC.CAMERA_NAMES)
+    zed_only = SimpleNamespace(depth_camera_front=_v0_camera("front"), depth_camera_left=None)
+    with pytest.raises(ValueError, match="depth_camera_left is missing"):
+        SPEC.check_scene_cameras(zed_only)                                      # default unchanged: all four required
+    SPEC.check_scene_cameras(zed_only, names=("front",))
+    zed_only.depth_camera_front.offset.pos = (0.37, 0.0, 0.11)
+    with pytest.raises(ValueError, match="drifted"):
+        SPEC.check_scene_cameras(zed_only, names=("front",))
+    with pytest.raises(ValueError, match="missing"):
+        SPEC.check_scene_cameras(SimpleNamespace(), names=("front",))
+    for bad in ((), ("zed",), ("front", "s81_left")):
+        with pytest.raises(ValueError, match="subset"):
+            SPEC.check_scene_cameras(full, names=bad)
+
+
+def test_student_layout_v0_mixed_binn2_and_refused():
+    for env in ({}, {s81.CAMERA_RIG_VAR: "v0"}, {s81.CAMERA_RIG_VAR: " "}):
+        lay = s81.student_layout(env)
+        assert lay == {"rig": "v0", "depth_groups": ["depth_front", "depth_left", "depth_right", "depth_rear"],
+                       "s81_groups": [], "s81_shape": None, "camera_knobs": s81.parse_camera_knobs(env)}
+        assert lay["depth_groups"] == list(SPEC.DEPTH_GROUPS)
+    with pytest.raises(ValueError, match=s81.S81_BINN_VAR):
+        s81.student_layout({s81.S81_BINN_VAR: "2"})                             # a stray s81 knob under v0
+    lay = s81.student_layout({s81.CAMERA_RIG_VAR: MIXED})
+    assert lay["rig"] == MIXED and lay["depth_groups"] == ["depth_front"]
+    assert lay["s81_groups"] == ["depth_s81_left", "depth_s81_right", "depth_s81_rear"]
+    assert lay["s81_groups"] == [c["group"] for c in s81.mixed_rig_cameras(MIXED).values()]   # the builder's groups
+    assert lay["s81_shape"] == [s81.S81_CHANNELS, 100, 100] == [2, 100, 100]
+    assert set(lay["camera_knobs"]) == {"rig", "far_run", "binn", "targets", "sensor", "timing", "grazing", "fov",
+                                        "extrinsics"} and lay["camera_knobs"]["rig"] == MIXED
+    env2 = {s81.CAMERA_RIG_VAR: MIXED, s81.S81_BINN_VAR: "2", s81.S81_FAR_RUN_VAR: "2.0", s81.S81_SENSOR_VAR: "off"}
+    lay2 = s81.student_layout(env2)
+    assert lay2["s81_shape"] == [2, 50, 50] and lay2["camera_knobs"] == s81.parse_camera_knobs(env2)
+    assert (lay2["camera_knobs"]["far_run"], lay2["camera_knobs"]["sensor"]) == (2.0, False)
+    # plain types only: it round-trips through yaml (params/agent.yaml) unchanged
+    for one in (lay, lay2, s81.student_layout({})):
+        assert yaml.safe_load(yaml.safe_dump(one)) == one
+    for rig in s81.RIGS:                                                         # the four-camera probe rigs and C0
+        with pytest.raises(ValueError, match="no depth-student layout"):
+            s81.student_layout({s81.CAMERA_RIG_VAR: rig})
+    torch.manual_seed(5)
+    before = torch.get_rng_state().clone()
+    s81.student_layout({s81.CAMERA_RIG_VAR: MIXED})
+    s81.mixed_rig_cameras(MIXED)
+    assert torch.equal(before, torch.get_rng_state())
+
+
+# ----------------------------------------------------------------------------------- the mixed rig builder
+def _fake_student_cfg(dt=0.005, decimation=4, events=None):
+    """``_fake_env_cfg`` with a real-looking v0 front camera (it is kept, and its tripwire runs)."""
+    cfg = _fake_env_cfg(dt=dt, decimation=decimation, events=events)
+    cfg.scene.depth_camera_front = _v0_camera("front")
+    return cfg
+
+
+def _mixed_tripwires(scene, **kw):
+    """The two tripwires ``apply_s81_rig`` runs for a mixed rig."""
+    s81.check_v0_scene_cameras(scene, names=("front",))
+    s81.check_s81_scene_cameras(scene, MIXED, **kw)
+
+
+def test_apply_mixed_rig_keeps_the_zed_and_swaps_the_rest(isl, capsys):
+    cfg = _fake_student_cfg()
+    front, front_group, policy = cfg.scene.depth_camera_front, cfg.observations.depth_front, cfg.observations.policy
+    snap = _snap_v0_camera(front)
+    knobs = isl.rig.apply_s81_rig(cfg, _env(MIXED))
+    assert knobs == s81.parse_camera_knobs(_env(MIXED))
+    # the ZED: the same object, every field as built, refreshed every policy step exactly as the v0 path sets it
+    assert cfg.scene.depth_camera_front is front and cfg.observations.depth_front is front_group
+    assert cfg.observations.policy is policy
+    assert _snap_v0_camera(front) == snap
+    assert front.update_period == cfg.sim.dt * cfg.decimation == pytest.approx(0.02, abs=1e-12)
+    # v0 left / right / rear and their groups are gone; no four-camera rig attr appears
+    for a in s81.V0_CAMERA_ATTRS[1:]:
+        assert getattr(cfg.scene, a) is None
+    for g in s81.V0_DEPTH_GROUPS[1:]:
+        assert getattr(cfg.observations, g) is None
+    assert all(getattr(cfg.scene, a, None) is None for a in s81.CAMERA_ATTRS)
+    assert all(getattr(cfg.observations, g, None) is None for g in s81.DEPTH_GROUPS)
+    live = [g for g, v in vars(cfg.observations).items() if v is not None and g.startswith("depth_")]
+    assert live == ["depth_front", *s81.MIXED_DEPTH_GROUPS]
+    # the three phased s81 cameras + groups: the R_* builder, term and knobs
+    for role, spec in s81.mixed_rig_cameras(MIXED).items():
+        cam = getattr(cfg.scene, spec["attr"])
+        assert type(cam).__name__ == "PhasedMultiMeshRayCasterCameraCfg"
+        assert tuple(cam.offset.pos) == PROBE_CAMS[role][0] and tuple(cam.offset.rot) == spec["rot"]
+        assert cam.rng_salt == spec["attr"] and cam.update_period == 0.0 and cam.capture_on_physics_step is True
+        assert cam.data_types == ["distance_to_camera", "normals"] and cam.max_distance == 3.4
+        assert cam.depth_clipping_behavior == "none" and cam.update_mesh_ids is False
+        assert (cam.pattern_cfg.height, cam.pattern_cfg.width) == (100, 100)
+        assert [r.prim_expr for r in cam.mesh_prim_paths] == list(s81.FULL_TARGETS)
+        assert (tuple(cam.fps_range), tuple(cam.frame_drop_range)) == (s81.FPS_RANGE, s81.FRAME_DROP_RANGE)
+        term = getattr(cfg.observations, spec["group"]).depth_image
+        assert term.func is isl.depth.s81_depth_image and term.params["sensor_cfg"].name == spec["attr"]
+        assert (term.params["far_run"], term.params["binn"], term.params["sensor_model"], term.params["timing"],
+                term.params["grazing"], term.params["ranges"]) == (1.5, 1, True, True, True, None)
+    # the extrinsic event names the three s81 cameras only; no other event names any camera (the ZED included)
+    ev = cfg.events.s81_extrinsics
+    assert ev.mode == "reset" and ev.func is isl.depth.s81_extrinsic_jitter
+    assert ev.params == dict(sensor_names=s81.MIXED_CAMERA_ATTRS, pos_jitter_m=0.005, rot_jitter_deg=2.0)
+    assert "depth_camera_front" not in ev.params["sensor_names"]
+    cameras = set(s81.V0_CAMERA_ATTRS) | set(s81.CAMERA_ATTRS) | set(s81.MIXED_CAMERA_ATTRS)
+    for name, term in vars(cfg.events).items():
+        if term is not None and name != "s81_extrinsics":
+            assert getattr((getattr(term, "params", None) or {}).get("sensor_cfg"), "name", None) not in cameras
+    out = capsys.readouterr().out
+    assert "[KNOB] KRABBY_OMNI_CAMERA_RIG=M_ZED_S2_E1 consumed" in out
+    assert "[S81] rig M_ZED_S2_E1: front=v0, s81_left=S2@hwright, s81_right=S2@hwleft, s81_rear=E1@hwfront;" in out
+    _mixed_tripwires(cfg.scene)
+
+
+def test_apply_mixed_rig_knob_variants(isl, capsys):
+    cfg = _fake_student_cfg()
+    env = _env(MIXED, KRABBY_OMNI_S81_BINN=2, KRABBY_OMNI_S81_FAR_RUN=2.0, KRABBY_OMNI_S81_TARGETS="culled_side",
+               KRABBY_OMNI_S81_SENSOR="off", KRABBY_OMNI_S81_TIMING="off", KRABBY_OMNI_S81_GRAZING="off",
+               KRABBY_OMNI_S81_FOV="alt", KRABBY_OMNI_S81_EXTRINSICS="off")
+    isl.rig.apply_s81_rig(cfg, env)
+    assert not hasattr(cfg.events, "s81_extrinsics")
+    assert [len(getattr(cfg.scene, a).mesh_prim_paths) for a in s81.MIXED_CAMERA_ATTRS] == [14, 14, 10]
+    left = cfg.scene.depth_camera_s81_left
+    assert {r.prim_expr.split("/")[-2] for r in left.mesh_prim_paths[2:]} == {"Leg_FR", "Leg_MR", "Leg_RR"}   # +y legs
+    assert {r.prim_expr.split("/")[-2] for r in cfg.scene.depth_camera_s81_rear.mesh_prim_paths[2:]} == {"Leg_FL", "Leg_FR"}
+    assert left.data_types == ["distance_to_camera"] and left.pattern_cfg.vertical_aperture == pytest.approx(s81.aperture(66.6))
+    p = cfg.observations.depth_s81_rear.depth_image.params
+    assert (p["binn"], p["far_run"], p["sensor_model"], p["timing"], p["grazing"]) == (2, 2.0, False, False, False)
+    assert cfg.scene.depth_camera_front.update_period == pytest.approx(0.02, abs=1e-12)
+    _mixed_tripwires(cfg.scene, fov="alt", targets="culled_side", grazing=False)
+    out = capsys.readouterr().out
+    assert all(f"[KNOB] {v}=" in out for v in s81.CAMERA_VARS)
+    # the R_* rigs are unchanged by the mixed branch: their event still names the four rig cameras in K order
+    c = _fake_env_cfg()
+    isl.rig.apply_s81_rig(c, _env("R_S2_E1"))
+    assert c.events.s81_extrinsics.params["sensor_names"] == s81.CAMERA_ATTRS and c.scene.depth_camera_front is None
+
+
+def test_apply_mixed_rig_refusals(isl):
+    with pytest.raises(ValueError, match="0.02 s refreshes"):
+        isl.rig.apply_s81_rig(_fake_student_cfg(dt=0.005, decimation=2), _env(MIXED))       # 0.01 s policy step
+    with pytest.raises(ValueError, match="fps_max"):
+        isl.rig.apply_s81_rig(_fake_student_cfg(dt=0.01, decimation=6), _env(MIXED))
+    with pytest.raises(ValueError, match="random_camera_position"):
+        isl.rig.apply_s81_rig(_fake_student_cfg(events=SimpleNamespace(random_camera_position=object())), _env(MIXED))
+    for cam in ("depth_camera_front", "depth_camera_s81_rear", "depth_camera_left", "depth_camera_side_hwleft"):
+        evs = SimpleNamespace(random_camera_position=None, nudge=SimpleNamespace(params={"sensor_cfg": SimpleNamespace(name=cam)}))
+        with pytest.raises(ValueError, match="targets camera"):
+            isl.rig.apply_s81_rig(_fake_student_cfg(events=evs), _env(MIXED))
+    no_front = _fake_student_cfg()
+    no_front.scene.depth_camera_front = None
+    with pytest.raises(ValueError, match="keeps the v0 ZED"):
+        isl.rig.apply_s81_rig(no_front, _env(MIXED))
+    no_group = _fake_student_cfg()
+    no_group.observations.depth_front = None
+    with pytest.raises(ValueError, match="keeps the v0 ZED"):
+        isl.rig.apply_s81_rig(no_group, _env(MIXED))
+    drifted = _fake_student_cfg()
+    drifted.scene.depth_camera_front.offset.rot = SPEC.camera_quat(0.0, 50.0)
+    with pytest.raises(ValueError, match="omni student cameras drifted"):
+        isl.rig.apply_s81_rig(drifted, _env(MIXED))                           # the v0 tripwire on the ZED
+
+
+@pytest.mark.parametrize("label", ["yaw_unrotated", "pos_unrotated", "swap", "rear_yaw", "rear_pos", "salt", "v0_leftover",
+                                   "four_cam_leftover", "missing", "culled_wrong", "front_pitch", "front_grid", "front_missing"])
+def test_mixed_tripwire_catches_every_drift(isl, label):
+    cfg = _fake_student_cfg()
+    isl.rig.apply_s81_rig(cfg, _env(MIXED))
+    scene = cfg.scene
+    _mixed_tripwires(scene)                                                     # the clean build passes
+    L, R, B, F = scene.depth_camera_s81_left, scene.depth_camera_s81_right, scene.depth_camera_s81_rear, scene.depth_camera_front
+    edits = {
+        "yaw_unrotated": lambda: setattr(L.offset, "rot", s81.camera_quat(110.0, 60.0)),      # the campaign S2 hwright yaw
+        "pos_unrotated": lambda: setattr(L.offset, "pos", (0.146, 0.55, -0.184)),
+        "swap": lambda: setattr(L.offset, "rot", tuple(R.offset.rot)),
+        "rear_yaw": lambda: setattr(B.offset, "rot", s81.camera_quat(0.0, 60.0)),
+        "rear_pos": lambda: setattr(B.offset, "pos", (0.381, 0.0, -0.133)),
+        "salt": lambda: setattr(L, "rng_salt", "depth_camera_s81_right"),
+        "v0_leftover": lambda: setattr(scene, "depth_camera_left", object()),
+        "four_cam_leftover": lambda: setattr(scene, "depth_camera_end_hwfront", object()),
+        "missing": lambda: delattr(scene, "depth_camera_s81_rear"),
+        "culled_wrong": lambda: setattr(L, "mesh_prim_paths", isl.rig.ray_targets(s81.targets_for("hwleft", "culled_side"))),
+        "front_pitch": lambda: setattr(F.offset, "rot", SPEC.camera_quat(0.0, 57.0)),
+        "front_grid": lambda: setattr(F.pattern_cfg, "width", 100),
+        "front_missing": lambda: setattr(scene, "depth_camera_front", None),
+    }
+    edits[label]()
+    with pytest.raises(ValueError, match="drifted"):
+        _mixed_tripwires(scene)

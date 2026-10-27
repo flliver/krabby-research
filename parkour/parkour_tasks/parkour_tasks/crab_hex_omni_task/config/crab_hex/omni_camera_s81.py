@@ -18,6 +18,9 @@ What lives here, each used by exactly one Isaac-side module:
    front = sim -x, hardware left = sim -y; the yaml ``frames`` block). The ROS-convention rotation is composed by
    ``omni_student_spec.camera_quat`` (``q_z(yaw) (x) q_fwd(pitch)``), never typed in, and
    :func:`check_s81_scene_cameras` re-derives the three body-frame camera axes from it (<= :data:`AXIS_TOL`).
+   The MIXED student rig ``M_ZED_S2_E1`` (:data:`MIXED_RIGS`, yaml ``mixed_rigs``, spec ``s81-v2``) keeps the v0
+   ZED front camera and adds three SEN0581: the S2 side pair rotated 180 deg about z (:func:`rotated_side_pose`)
+   and E1 on the sim -x end (:func:`mixed_rig_cameras`).
 3. **The ray targets**: ground + ``chassis/body`` + the 24 leg LINK prims (Hip / Femur / Tibia / Footpad per leg).
    One ``RaycastTargetCfg`` per link prim, because the link Mesh / Cube prims ARE the rigid bodies (identity
    mesh-to-body offset); never ``{ENV_REGEX_NS}/Robot`` (merged at the spawn pose and tracked through the
@@ -34,7 +37,8 @@ What lives here, each used by exactly one Isaac-side module:
    scene class body would be an outage of every task).
 
 Camera order (every K-indexed tensor, scene attr and observation group): :data:`CAMERA_ROLES` =
-``side_hwleft, side_hwright, end_hwfront, end_hwrear`` (cameras_s81.yaml ``rigs``).
+``side_hwleft, side_hwright, end_hwfront, end_hwrear`` (cameras_s81.yaml ``rigs``); a mixed rig: the v0
+``depth_front`` then :data:`MIXED_ROLES` = ``s81_left, s81_right, s81_rear`` (cameras_s81.yaml ``mixed_rigs``).
 """
 
 from __future__ import annotations
@@ -45,7 +49,7 @@ import sys
 from pathlib import Path
 
 #: cameras_s81.yaml ``version``.
-SPEC_VERSION = "s81-v1"
+SPEC_VERSION = "s81-v2"
 
 _STUDENT_SPEC_PY = Path(__file__).resolve().parent / "omni_student_spec.py"
 _STUDENT_SPEC_NAME = "crab_hex_omni_student_spec_for_s81"
@@ -81,6 +85,13 @@ AXIS_TOL = _ss.AXIS_TOL
 #: The v0 rig's scene attrs and groups -- REMOVED (set to None) when an s81 rig is selected.
 V0_CAMERA_ATTRS = _ss.CAMERA_ATTRS
 V0_DEPTH_GROUPS = _ss.DEPTH_GROUPS
+#: A mixed rig KEEPS the v0 front camera (the ZED 2i) exactly as the v0 path builds it: refreshed every policy step
+#: (cameras.yaml v0 ``update.proposal_period_s``), checked by the v0 tripwire restricted to it.
+V0_FRONT_NAME = _ss.CAMERA_NAMES[0]
+V0_FRONT_ATTR = _ss.CAMERA_ATTRS[0]
+V0_FRONT_GROUP = _ss.DEPTH_GROUPS[0]
+V0_UPDATE_PERIOD_S = _ss.UPDATE_PERIOD_S
+check_v0_scene_cameras = _ss.check_scene_cameras
 
 # ---------------------------------------------------------------------------------------------- sensor
 #: Native ray grid (cameras_s81.yaml ``sensor.grid``); BINN 2 -> 50 x 50 is a TERM-side 2x2 binning of the raw cast.
@@ -244,7 +255,28 @@ V0_RIG = "v0"
 SIDE_RIG_MOUNTS = ("S1", "S2", "S3", "S4")
 END_RIG_MOUNTS = ("E1", "E2")
 RIGS = tuple(f"R_{s}_{e}" for s in SIDE_RIG_MOUNTS for e in END_RIG_MOUNTS) + ("C0",)
-RIG_CHOICES = (V0_RIG,) + RIGS
+#: Student rigs that KEEP the v0 front camera (the ZED 2i) and replace v0 left / right / rear with SEN0581 cameras
+#: (experiments/2026-10-27_s81_student/DESIGN.md). ``M_ZED_S2_E1``: the S2 side pair rotated 180 deg about z + E1 on
+#: the sim -x end.
+MIXED_RIGS = ("M_ZED_S2_E1",)
+RIG_CHOICES = (V0_RIG,) + RIGS + MIXED_RIGS
+#: A mixed rig's SEN0581 roles in K order (after the ZED). Named in the sim body frame with v0's convention
+#: (``omni_student_spec._CAMERAS``: left = +y, right = -y, rear = -x), NOT the campaign's hardware labels.
+MIXED_ROLES = ("s81_left", "s81_right", "s81_rear")
+MIXED_CAMERA_ATTRS = tuple(f"depth_camera_{r}" for r in MIXED_ROLES)
+MIXED_DEPTH_GROUPS = tuple(f"depth_{r}" for r in MIXED_ROLES)
+#: Mixed role -> (mount kind, sim side / end, hardware label). The sim side is v0's word for it; the hardware label
+#: (the campaign's, what :func:`targets_for` culls by) is the opposite word on the sides: s81_left sits on +y =
+#: hwright, s81_rear on -x = hwfront.
+MIXED_ROLE_MOUNTS = {
+    "s81_left": ("side", "+y", "hwright"),
+    "s81_right": ("side", "-y", "hwleft"),
+    "s81_rear": ("end", "-x", "hwfront"),
+}
+#: Sim side -> the hardware side whose S pose lands there after the 180 deg turn about z.
+_ROTATED_SOURCE_HW = {"+y": "hwleft", "-y": "hwright"}
+#: Channels of every s81 image (``depth_norm``, ``valid``).
+S81_CHANNELS = 2
 
 
 def side_yaw(hw: str, toe_deg: float) -> float:
@@ -292,6 +324,33 @@ def end_pose(candidate: str, hw: str, *, pitch_deg: float | None = None) -> dict
     return {"lens": lens, "yaw_deg": end_yaw(hw), "pitch_down_deg": pitch, "toe_deg": 0.0}
 
 
+def wrap_yaw(yaw_deg: float) -> float:
+    """``yaw_deg`` wrapped into (-180, 180] (``180`` stays, ``-180`` becomes ``180``)."""
+    y = math.fmod(float(yaw_deg), 360.0)
+    if y <= -180.0:
+        y += 360.0
+    elif y > 180.0:
+        y -= 360.0
+    return y + 0.0          # -0.0 -> 0.0
+
+
+def rotated_side_pose(candidate: str, sim_side: str) -> dict:
+    """A side candidate turned 180 deg about body z so that it lands on ``sim_side`` (``"+y"`` / ``"-y"``).
+
+    The mixed rig's side mount: the candidate's pose on the OTHER side (``+y`` comes from hwleft = -y), rotated
+    ``(x, y, z) -> (-x, -y, z)``, ``yaw -> wrap(yaw + 180)``: S2 moves to the gap away from the ZED end (x = +0.146
+    -> -0.146) and its toe turns the axis toward +x. Same keys as :func:`side_pose` (``toe_deg`` the candidate's;
+    the yaw is ``+-(90 - toe)``, not :func:`side_yaw`'s rule).
+    """
+    src_hw = _ROTATED_SOURCE_HW.get(sim_side)
+    if src_hw is None:
+        raise ValueError(f"rotated side pose: sim side {sim_side!r} is not '+y' / '-y'")
+    p = side_pose(candidate, src_hw)
+    x, y, z = p["lens"]
+    return {"lens": (-x + 0.0, -y + 0.0, z), "yaw_deg": wrap_yaw(p["yaw_deg"] + 180.0),
+            "pitch_down_deg": p["pitch_down_deg"], "toe_deg": p["toe_deg"]}
+
+
 def camera_spec(lens, yaw_deg: float, pitch_down_deg: float, *, fov="nominal", grid=(GRID_ROWS, GRID_COLS)) -> dict:
     """Everything a camera cfg needs from a pose: ``pos`` (= lens), the composed ROS ``rot``, apertures, grid.
 
@@ -336,6 +395,32 @@ def rig_cameras(rig: str, *, fov="nominal", targets: str = "full") -> dict:
         pose = side_pose(side, hw) if role.startswith("side_") else end_pose(end, hw)
         spec = camera_spec(pose["lens"], pose["yaw_deg"], pose["pitch_down_deg"], fov=fov)
         spec.update(role=role, hw=hw, candidate=side if role.startswith("side_") else end, attr=attr, group=group,
+                    toe_deg=pose["toe_deg"], targets=targets_for(hw, targets))
+        out[role] = spec
+    return out
+
+
+def mixed_rig_mounts(rig: str) -> tuple[str, str]:
+    """``(side candidate, end candidate)`` of a mixed rig: ``M_ZED_S2_E1`` -> ``("S2", "E1")``."""
+    if rig not in MIXED_RIGS:
+        raise ValueError(f"unknown mixed rig {rig!r}; expected one of {MIXED_RIGS}")
+    _m, _zed, s, e = rig.split("_")
+    return (s, e)
+
+
+def mixed_rig_cameras(rig: str, *, fov="nominal", targets: str = "full") -> dict:
+    """``role -> spec`` for the three SEN0581 cameras of a mixed rig, in :data:`MIXED_ROLES` order (the ZED is v0's).
+
+    Same keys as :func:`rig_cameras` entries; ``hw`` is the hardware label (:data:`MIXED_ROLE_MOUNTS`; what
+    :func:`targets_for` culls by), ``candidate`` the registry candidate (the sides are :func:`rotated_side_pose`).
+    """
+    side, end = mixed_rig_mounts(rig)
+    out = {}
+    for role, attr, group in zip(MIXED_ROLES, MIXED_CAMERA_ATTRS, MIXED_DEPTH_GROUPS):
+        kind, sim_side, hw = MIXED_ROLE_MOUNTS[role]
+        pose = rotated_side_pose(side, sim_side) if kind == "side" else end_pose(end, hw)
+        spec = camera_spec(pose["lens"], pose["yaw_deg"], pose["pitch_down_deg"], fov=fov)
+        spec.update(role=role, hw=hw, candidate=side if kind == "side" else end, attr=attr, group=group,
                     toe_deg=pose["toe_deg"], targets=targets_for(hw, targets))
         out[role] = spec
     return out
@@ -499,6 +584,31 @@ def parse_camera_knobs(environ) -> dict:
     }
 
 
+def student_layout(environ) -> dict:
+    """The depth student's camera layout under ``environ``'s knobs -- the one source the student side reads.
+
+    ``{"rig", "depth_groups", "s81_groups", "s81_shape", "camera_knobs"}``, plain types only (dumped into
+    ``params/agent.yaml`` and the checkpoint). ``depth_groups`` = the 1-channel 58 x 87 images (v0: all four;
+    mixed: the ZED ``depth_front``), ``s81_groups`` = the ``(2, H, W)`` SEN0581 images in K order, ``s81_shape`` =
+    ``[2, H, W]`` (100 / BINN) or None, ``camera_knobs`` = :func:`parse_camera_knobs` (all nine values). The four-camera
+    probe rigs (``R_*`` / ``C0``) have no student layout and raise.
+    """
+    knobs = parse_camera_knobs(environ)
+    rig = knobs["rig"]
+    if rig == V0_RIG:
+        return {"rig": rig, "depth_groups": list(V0_DEPTH_GROUPS), "s81_groups": [], "s81_shape": None,
+                "camera_knobs": knobs}
+    if rig in MIXED_RIGS:
+        front = V0_DEPTH_GROUPS[0]
+        if front != "depth_front":
+            raise ValueError(f"student_layout: the v0 group order changed ({V0_DEPTH_GROUPS}); the ZED is 'depth_front'")
+        binn = int(knobs["binn"])
+        return {"rig": rig, "depth_groups": [front], "s81_groups": list(MIXED_DEPTH_GROUPS),
+                "s81_shape": [S81_CHANNELS, GRID_ROWS // binn, GRID_COLS // binn], "camera_knobs": knobs}
+    raise ValueError(f"{CAMERA_RIG_VAR}={rig!r}: a four-SEN0581 probe rig has no depth-student layout (student rigs: "
+                     f"{(V0_RIG,) + MIXED_RIGS})")
+
+
 def refuse_rig_off_student(cfg, environ) -> None:
     """Raise when an s81 rig is selected on an env cfg that has no student cameras (teacher / walk tasks).
 
@@ -595,12 +705,22 @@ def check_s81_scene_cameras(scene, rig: str, *, fov="nominal", targets: str = "f
     spec), prim path, offset pos (1e-9) and convention ``ros``, the three body-frame axes (<= :data:`AXIS_TOL`),
     the grid, apertures and focal length, the cast length, clipping ``none``, the data types, the target rows and
     ``update_mesh_ids``. Raises ``ValueError`` listing every mismatch.
+
+    A mixed rig (:data:`MIXED_RIGS`): its three cameras (:func:`mixed_rig_cameras`), the same checks; the v0 left /
+    right / rear and every four-camera rig attr must be gone. The kept v0 front camera is checked by the v0 tripwire
+    (``check_v0_scene_cameras(scene, names=("front",))``, run next to this one by ``apply_s81_rig``), not here.
     """
-    specs = rig_cameras(rig, fov=fov, targets=targets)
+    if rig in MIXED_RIGS:
+        specs = mixed_rig_cameras(rig, fov=fov, targets=targets)
+        gone = V0_CAMERA_ATTRS[1:] + CAMERA_ATTRS
+    else:
+        specs = rig_cameras(rig, fov=fov, targets=targets)
+        gone = V0_CAMERA_ATTRS
     errs = []
-    for attr in V0_CAMERA_ATTRS:
+    for attr in gone:
         if getattr(scene, attr, None) is not None:
-            errs.append(f"scene.{attr} (the v0 camera) is still present under rig {rig!r}")
+            what = "the v0 camera" if attr in V0_CAMERA_ATTRS else "a four-camera rig's camera"
+            errs.append(f"scene.{attr} ({what}) is still present under rig {rig!r}")
     want_types = data_types_for(grazing)
     for role, spec in specs.items():
         cam = getattr(scene, spec["attr"], None)

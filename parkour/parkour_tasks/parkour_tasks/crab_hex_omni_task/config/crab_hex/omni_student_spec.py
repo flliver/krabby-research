@@ -180,14 +180,19 @@ def camera_rotation_errors(name: str, rot) -> list[str]:
     return errs
 
 
-def check_scene_cameras(scene) -> None:
+def check_scene_cameras(scene, names=CAMERA_NAMES) -> None:
     """The tripwire: the built scene's four cameras are exactly the spec (pose, rotation, grid, clip, target).
 
-    Raises ``ValueError`` listing every mismatch. Called from the student ENV cfg's ``__post_init__``.
+    ``names`` (default all four) picks which cameras are checked: a mixed SEN0581 rig keeps the ZED alone and
+    passes ``("front",)`` (``omni_s81_rig.apply_s81_rig``). Raises ``ValueError`` listing every mismatch. Called
+    from the student ENV cfg's ``__post_init__``.
     """
+    unknown = [n for n in names if n not in CAMERA_NAMES]
+    if unknown or not names:
+        raise ValueError(f"check_scene_cameras: names {tuple(names)!r} must be a non-empty subset of {CAMERA_NAMES}")
     specs = camera_specs()
     errs = []
-    for name in CAMERA_NAMES:
+    for name in names:
         spec = specs[name]
         cam = getattr(scene, spec["attr"], None)
         if cam is None:

@@ -18,6 +18,14 @@ Runtime contract (also written to ``omni_student_io.json``): encode every ``DEPT
 and hold the latent in between; camera order front, left, right, rear; images normalised
 ``clip(d, 2 m) / 2 - 0.5``; raw actions are clipped to +-1 (``clip_actions``) before the action term, as in
 training.
+
+The camera layout drives the encoder graph (``omni_student_step.camera_layout``; experiments/
+2026-10-27_s81_student/DESIGN.md step 2). v0: everything above, byte for byte. A mixed rig (ZED + SEN0581,
+``RecurrentMixedDepthBackbone``): ``depth_latest`` takes ``(depth_image (1, K_a, 58, 87), depth_s81 (1, K_b, c, r,
+w), proprioception (1, 89), h_in (1, 1, 512))``; ``depth_image`` is the ZED alone (``camera_groups``), ``depth_s81``
+the SEN0581 groups (``s81_camera_groups``) with channel 0 = ``clip((d - 0.15) / (far_run - 0.15), 0, 1)`` on valid
+pixels else 0 and channel 1 = the validity mask (``s81_normalisation``); the io json also records
+``camera_rig`` and every ``camera_knobs`` value the student was trained under.
 """
 
 from __future__ import annotations
@@ -31,16 +39,20 @@ import torch
 import torch.nn as nn
 
 from .omni_student_step import (
-    DEPTH_GROUPS,
     DEPTH_PERIOD,
     FIELD_TILE_FLAGS,
     OBS_WIDTH,
     TILE_FLAG_COLS,
     OmniStudentObsPrep,
+    camera_layout,
     is_omni_student,
+    normalise_layout,
+    v0_layout,
 )
 
 ONNX_OPSET = 17
+#: The SEN0581 depth channel's normalisation floor (m; ``omni_camera_s81.DEPTH_NORM_FLOOR_M``, pinned by a unit test).
+S81_DEPTH_NORM_FLOOR_M = 0.15
 
 
 class OmniDepthEncoderExport(nn.Module):
@@ -70,6 +82,15 @@ class OmniDepthEncoderExport(nn.Module):
         return self.encoder.step(depth_image, prop, h_in)
 
 
+class OmniMixedDepthEncoderExport(OmniDepthEncoderExport):
+    """``(depth_image, depth_s81, proprio, h_in) -> (latent, h_out)``: ``RecurrentMixedDepthBackbone.step`` with
+    the field pair (the two image inputs of a mixed rig, ZED first)."""
+
+    def forward(self, depth_image, depth_s81, proprioception, h_in):
+        prop = torch.where(self.flag_mask, self.flag_fill, proprioception)
+        return self.encoder.step((depth_image, depth_s81), prop, h_in)
+
+
 class OmniDeployPolicyExport(nn.Module):
     """``(obs, depth_latent) -> actions``: the sim step's observation prep + the depth actor."""
 
@@ -86,16 +107,21 @@ class OmniDeployPolicyExport(nn.Module):
 
 def dummy_inputs(encoder_export: OmniDepthEncoderExport, *, image_shape=(58, 87), num_cameras=None,
                  obs_width=OBS_WIDTH, latent_dim=None, seed: int | None = None):
-    """``(encoder_inputs, policy_inputs)`` for batch 1 (zeros, or seeded normals when ``seed`` is given)."""
+    """``(encoder_inputs, policy_inputs)`` for batch 1 (zeros, or seeded normals when ``seed`` is given).
+
+    A mixed-rig encoder export gets two image inputs, ``(1, K_a, *image_shape)`` and ``(1, K_b, *s81_shape)``
+    (``num_cameras`` then overrides ``K_a``)."""
     enc = encoder_export.encoder
-    k = int(enc.num_cameras if num_cameras is None else num_cameras)
+    mixed = isinstance(encoder_export, OmniMixedDepthEncoderExport)
+    k = int((enc.num_mono if mixed else enc.num_cameras) if num_cameras is None else num_cameras)
     latent = int(enc.latent_dim if latent_dim is None else latent_dim)
     gen = None if seed is None else torch.Generator().manual_seed(int(seed))
 
     def t(*shape):
         return torch.zeros(*shape) if gen is None else torch.randn(*shape, generator=gen)
 
-    encoder_inputs = (t(1, k, *image_shape), t(1, int(enc.num_prop)), t(1, 1, int(enc.recurrent_size)))
+    images = (t(1, k, *image_shape), t(1, int(enc.num_s81), *enc.s81_shape)) if mixed else (t(1, k, *image_shape),)
+    encoder_inputs = (*images, t(1, int(enc.num_prop)), t(1, 1, int(enc.recurrent_size)))
     policy_inputs = (t(1, obs_width), t(1, latent))
     return encoder_inputs, policy_inputs
 
@@ -110,13 +136,24 @@ def _onnx_export(module, inputs, path, input_names, output_names) -> None:
 
 def export_omni_student(depth_actor, estimator, depth_encoder, *, num_prop: int, num_scan: int,
                         num_priv_explicit: int, path: str, image_shape=(58, 87), onnx: bool = True,
-                        zero_depth: bool = False) -> dict:
-    """Write ``policy.{pt,onnx}``, ``depth_latest.{pt,onnx}`` and ``omni_student_io.json`` under ``path``."""
+                        zero_depth: bool = False, layout=None) -> dict:
+    """Write ``policy.{pt,onnx}``, ``depth_latest.{pt,onnx}`` and ``omni_student_io.json`` under ``path``.
+
+    ``layout`` = ``omni_student_step.camera_layout`` of the run's cfg (None: the v0 layout, today's files)."""
+    layout = v0_layout() if layout is None else normalise_layout(layout)
+    mixed = bool(layout["s81_groups"])
+    enc_s81 = (int(getattr(depth_encoder, "num_s81", 0)), list(getattr(depth_encoder, "s81_shape", None) or []) or None)
+    if enc_s81 != (len(layout["s81_groups"]), layout["s81_shape"]):
+        raise ValueError(f"export_omni_student: the encoder takes {enc_s81[0]} s81 images of shape {enc_s81[1]}; the "
+                         f"layout ({layout['rig']}) has {layout['s81_groups']} of shape {layout['s81_shape']}")
     os.makedirs(path, exist_ok=True)
-    enc = OmniDepthEncoderExport(depth_encoder)
+    enc = (OmniMixedDepthEncoderExport if mixed else OmniDepthEncoderExport)(depth_encoder)
     pol = OmniDeployPolicyExport(depth_actor, estimator, num_prop=num_prop, num_scan=num_scan,
                                  num_priv_explicit=num_priv_explicit)
     enc_in, pol_in = dummy_inputs(enc, image_shape=image_shape)
+    enc_names = ["depth_image", "proprioception", "h_in"]
+    if mixed:
+        enc_names.insert(1, "depth_s81")
     files = {}
     with torch.no_grad():
         files["depth_jit"] = os.path.join(path, "depth_latest.pt")
@@ -125,15 +162,14 @@ def export_omni_student(depth_actor, estimator, depth_encoder, *, num_prop: int,
         torch.jit.trace(pol, pol_in, check_trace=False).save(files["policy_jit"])
         if onnx:
             files["depth_onnx"] = os.path.join(path, "depth_latest.onnx")
-            _onnx_export(enc, enc_in, files["depth_onnx"], ["depth_image", "proprioception", "h_in"],
-                         ["depth_latent", "h_out"])
+            _onnx_export(enc, enc_in, files["depth_onnx"], enc_names, ["depth_latent", "h_out"])
             files["policy_onnx"] = os.path.join(path, "policy.onnx")
             _onnx_export(pol, pol_in, files["policy_onnx"], ["obs", "depth_latent"], ["actions"])
     e = enc.encoder
     io = {
         "kind": "omni_depth_student",
-        "camera_groups": list(DEPTH_GROUPS),
-        "depth_image": [1, int(e.num_cameras), *[int(v) for v in image_shape]],
+        "camera_groups": list(layout["depth_groups"]),
+        "depth_image": [1, int(e.num_mono if mixed else e.num_cameras), *[int(v) for v in image_shape]],
         "depth_normalisation": "clip(distance, 2.0 m) / 2.0 - 0.5",
         "proprioception": [1, int(e.num_prop)],
         "gru_hidden": [1, 1, int(e.recurrent_size)],
@@ -148,6 +184,22 @@ def export_omni_student(depth_actor, estimator, depth_encoder, *, num_prop: int,
         # a zeroed-depth diagnostic student (depth_encoder.zero_depth) was trained on all-zero images
         "trained_on_zero_depth": bool(zero_depth),
     }
+    if mixed:
+        far_run = float(layout["camera_knobs"]["far_run"])
+        io.update({
+            "camera_rig": layout["rig"],
+            "s81_camera_groups": list(layout["s81_groups"]),
+            "depth_s81": [1, int(e.num_s81), *[int(v) for v in e.s81_shape]],
+            "s81_normalisation": {
+                "channels": ["depth_norm", "valid"],
+                "depth_norm": (f"clip((distance - {S81_DEPTH_NORM_FLOOR_M}) / ({far_run} - {S81_DEPTH_NORM_FLOOR_M}), "
+                               "0, 1) on valid pixels, 0 on invalid"),
+                "valid": "1.0 valid, 0.0 invalid",
+                "floor_m": S81_DEPTH_NORM_FLOOR_M,
+                "far_run_m": far_run,
+            },
+            "camera_knobs": dict(layout["camera_knobs"]),
+        })
     files["io"] = os.path.join(path, "omni_student_io.json")
     with open(files["io"], "w") as fh:
         json.dump(io, fh, indent=1)
@@ -163,4 +215,5 @@ def export_omni_student_from_runner(runner, path: str, onnx: bool = True) -> dic
     return export_omni_student(runner.alg.depth_actor, runner.alg.estimator, runner.alg.depth_encoder,
                                num_prop=int(est["num_prop"]), num_scan=int(est["num_scan"]),
                                num_priv_explicit=int(est["num_priv_explicit"]), path=path,
-                               image_shape=shape, onnx=onnx, zero_depth=bool(de.get("zero_depth", False)))
+                               image_shape=shape, onnx=onnx, zero_depth=bool(de.get("zero_depth", False)),
+                               layout=camera_layout(de))

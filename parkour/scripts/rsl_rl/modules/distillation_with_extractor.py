@@ -6,6 +6,7 @@ import torch.nn as nn
 import torch.optim as optim
 from .feature_extractors import DepthOnlyFCBackbone58x87, RecurrentDepthBackbone
 from .feature_extractors import RecurrentMultiDepthBackbone  # noqa: F401  (omni student, Task 4 M1b; resolved by eval below)
+from .feature_extractors import RecurrentMixedDepthBackbone  # noqa: F401  (omni student on a mixed ZED + SEN0581 rig)
 from .actor_critic_with_encoder import ActorCriticRMA
 from copy import deepcopy  
 

@@ -63,6 +63,7 @@ from parkour_tasks.crab_hex_forward_task.config.crab_hex.agents.rsl_rl_ppo_cfg i
     CrabHexStudentPPORunnerCfg,
     CrabHexTeacherPPORunnerCfg,
 )
+from parkour_tasks.crab_hex_omni_task.config.crab_hex import omni_camera_s81 as _camera_s81
 from parkour_tasks.crab_hex_omni_task.config.crab_hex import omni_knobs as _knobs
 from parkour_tasks.crab_hex_omni_task.config.crab_hex import omni_student_spec as _student_spec
 
@@ -142,6 +143,13 @@ class CrabHexOmniRslRlDepthEncoderCfg(CrabHexParkourRslRlDepthEncoderCfg):
     ``params/agent.yaml``. ``grad_checkpoint`` recomputes the shared conv in the backward pass: at 192 envs x
     K = 4 x 24 encodes per 120-step rollout the stored conv activations alone are ~23 GB (vs ~6 GB at the
     forward K = 1) -- more than the 16 GB card; the recompute is mathematically the same gradient.
+
+    The camera layout (``camera_rig`` ... ``camera_knobs``; experiments/2026-10-27_s81_student/DESIGN.md step 2):
+    ``omni_camera_s81.student_layout`` of the launch env, written by :func:`_apply_camera_layout` from the runner's
+    ``__post_init__``. The defaults below ARE the v0 layout (the values every v0 run writes); a mixed rig
+    (``M_ZED_S2_E1``) also selects ``RecurrentMixedDepthBackbone`` (ZED conv + one shared SEN0581 conv, the same
+    K = 4 tail). The layout lands in ``params/agent.yaml``, a non-v0 student checkpoint carries it, and
+    ``OnPolicyRunnerWithExtractor.load`` refuses a checkpoint trained on another layout.
     """
 
     encoder_class_name: str = "RecurrentMultiDepthBackbone"
@@ -154,6 +162,39 @@ class CrabHexOmniRslRlDepthEncoderCfg(CrabHexParkourRslRlDepthEncoderCfg):
     #: DEFAULT OFF diagnostic: all-zero images into the same step (the step-8 depth vs zeroed-depth pilot).
     #: No KRABBY knob sets it; a pilot passes the Hydra override ``agent.depth_encoder.zero_depth=true``.
     zero_depth: bool = False
+    #: ``KRABBY_OMNI_CAMERA_RIG`` (parsed).
+    camera_rig: str = _camera_s81.V0_RIG
+    #: The 1-channel 58 x 87 image groups, in encoder order (v0: the four; a mixed rig: the ZED ``depth_front``).
+    depth_groups: tuple[str, ...] = _student_spec.DEPTH_GROUPS
+    #: The SEN0581 ``(2, H, W)`` image groups of a mixed rig, in encoder order (v0: none).
+    s81_groups: tuple[str, ...] = ()
+    #: ``(2, H, W)`` of every s81 group (100 / BINN; v0: None).
+    s81_shape: tuple[int, int, int] | None = None
+    #: Every camera knob, parsed (``omni_camera_s81.parse_camera_knobs``; v0: the defaults).
+    camera_knobs: dict = _camera_s81.parse_camera_knobs({})
+
+
+def _apply_camera_layout(depth_encoder, environ) -> None:
+    """The student encoder's camera layout from ``environ``'s camera knobs (v0: rewrites the defaults unchanged).
+
+    A four-SEN0581 probe rig (``R_*`` / ``C0``) has no student layout (``student_layout`` raises): only
+    ``camera_rig`` / ``camera_knobs`` are recorded and the v0 groups stay. The student task still runs under one
+    for teacher-role eval rows (the 2026-10-26 campaign's T* rows); a student checkpoint then fails the runner's
+    layout check on ``rig``.
+    """
+    knobs = _camera_s81.parse_camera_knobs(environ)
+    if knobs["rig"] in _camera_s81.RIGS:
+        depth_encoder.camera_rig, depth_encoder.camera_knobs = knobs["rig"], knobs
+        return
+    layout = _camera_s81.student_layout(environ)
+    depth_encoder.camera_rig = layout["rig"]
+    depth_encoder.depth_groups = tuple(layout["depth_groups"])
+    depth_encoder.s81_groups = tuple(layout["s81_groups"])
+    depth_encoder.s81_shape = None if layout["s81_shape"] is None else tuple(layout["s81_shape"])
+    depth_encoder.camera_knobs = dict(layout["camera_knobs"])
+    if layout["s81_groups"]:
+        depth_encoder.encoder_class_name = "RecurrentMixedDepthBackbone"
+        depth_encoder.num_cameras = len(layout["depth_groups"]) + len(layout["s81_groups"])
 
 
 @configclass
@@ -166,7 +207,8 @@ class CrabHexOmniStudentPPORunnerCfg(CrabHexStudentPPORunnerCfg):
     * ``experiment_name`` -> ``crab_hex_omni_student``;
     * the omni K = 4 depth encoder (:class:`CrabHexOmniRslRlDepthEncoderCfg`);
     * ONLY ``KRABBY_STD_PARAM`` / ``KRABBY_INIT_STD`` applied (``soft`` is needed to load the teacher's
-      ``std_raw``); every other runner knob is REFUSED (``omni_student_spec.apply_student_runner_knobs``).
+      ``std_raw``); every other runner knob is REFUSED (``omni_student_spec.apply_student_runner_knobs``);
+    * the encoder's camera layout from the camera knobs (:func:`_apply_camera_layout`; DEFAULT v0).
     """
 
     experiment_name = "crab_hex_omni_student"
@@ -179,3 +221,4 @@ class CrabHexOmniStudentPPORunnerCfg(CrabHexStudentPPORunnerCfg):
     def __post_init__(self):
         # (the forward student runner has no __post_init__ of its own; configclass adds its own after this)
         _student_spec.apply_student_runner_knobs(self)
+        _apply_camera_layout(self.depth_encoder, os.environ)

@@ -160,3 +160,144 @@ class RecurrentMultiDepthBackbone(nn.Module):
 
     def detach_hidden_states(self):
         self.hidden_states = self.hidden_states.detach().clone()
+
+
+class S81DepthStem(nn.Module):
+    """One SEN0581 ``(c, r, w)`` image -> a 32-d feature: the s81 branch of :class:`RecurrentMixedDepthBackbone`.
+
+    The ``s81_depth_image`` term's 2-channel image (``depth_norm``, ``valid``) at the rig's grid (100 x 100, or
+    50 x 50 under BINN 2): ``DepthOnlyFCBackbone58x87``'s two convs plus a second pool, so the flat width stays
+    below the ZED conv's 64 x 25 x 39 (64 x 23 x 23 at 100 x 100, 64 x 10 x 10 at 50 x 50; found by a no-grad
+    dummy pass at init). Input ``(M, c, r, w)`` (the camera axis folded into the batch by the caller).
+    """
+
+    def __init__(self, channels: int, rows: int, cols: int, out: int = 32):
+        super().__init__()
+        self.image_shape = (int(channels), int(rows), int(cols))
+        activation = nn.ELU()
+        convs = [
+            nn.Conv2d(in_channels=self.image_shape[0], out_channels=32, kernel_size=5),
+            nn.MaxPool2d(kernel_size=2, stride=2),
+            activation,
+            nn.Conv2d(in_channels=32, out_channels=64, kernel_size=3),
+            nn.MaxPool2d(kernel_size=2, stride=2),
+            activation,
+            nn.Flatten(),
+        ]
+        with torch.no_grad():
+            flat = nn.Sequential(*convs)(torch.zeros(1, *self.image_shape)).shape[-1]
+        self.image_compression = nn.Sequential(
+            *convs,
+            nn.Linear(flat, 128),
+            activation,
+            nn.Linear(128, out),
+            activation,
+        )
+
+    def forward(self, images: torch.Tensor):
+        return self.image_compression(images)
+
+
+class RecurrentMixedDepthBackbone(nn.Module):
+    """Two image branches -> one 32-d depth latent: the omni student on a mixed rig (ZED + SEN0581; DEFAULT OFF).
+
+    Selected only by ``CrabHexOmniStudentPPORunnerCfg`` under a mixed ``KRABBY_OMNI_CAMERA_RIG``
+    (``omni_camera_s81.MIXED_RIGS``; experiments/2026-10-27_s81_student/DESIGN.md step 2);
+    :class:`RecurrentMultiDepthBackbone` above is untouched. Per encode, ``depth = (mono, s81)``:
+
+        mono (N, K_a, 58, 87) --``base_backbone`` (the 1-channel ZED conv)--> (N, 32 K_a)
+        s81  (N, K_b, c, r, w) --``s81_backbone`` (one shared :class:`S81DepthStem`)--> (N, 32 K_b)
+        cat (group order: ``depth_groups`` then ``s81_groups``), cat proprio (N, num_prop)
+        -> combination_mlp(32 K + num_prop -> 128 -> 32) -> GRU(32 -> 512) -> output_mlp(512 -> latent_dim, tanh)
+
+    ``K = K_a + K_b`` (``num_cameras``); the tail is :class:`RecurrentMultiDepthBackbone`'s, shape for shape.
+    :meth:`step`, :meth:`forward`, :meth:`reset`, :meth:`detach_hidden_states` and ``grad_checkpoint`` (now on
+    both stems) behave as there.
+    """
+
+    def __init__(self, base_backbone, depth_cfg) -> None:
+        super().__init__()
+        activation = nn.ELU()
+        last_activation = nn.Tanh()
+        self.base_backbone = base_backbone
+        self.depth_groups = tuple(depth_cfg["depth_groups"])
+        self.s81_groups = tuple(depth_cfg["s81_groups"])
+        self.s81_shape = tuple(int(v) for v in depth_cfg["s81_shape"] or ())
+        self.num_mono = len(self.depth_groups)
+        self.num_s81 = len(self.s81_groups)
+        self.num_cameras = int(depth_cfg["num_cameras"])
+        self.num_prop = int(depth_cfg["num_prop"])
+        self.latent_dim = int(depth_cfg.get("latent_dim", 32))
+        self.grad_checkpoint = bool(depth_cfg.get("grad_checkpoint", True))
+        if self.num_mono < 1 or self.num_s81 < 1 or self.num_cameras != self.num_mono + self.num_s81:
+            raise ValueError(f"RecurrentMixedDepthBackbone: num_cameras={self.num_cameras} must equal {self.num_mono} "
+                             f"mono {self.depth_groups} + {self.num_s81} s81 {self.s81_groups} (>= 1 each)")
+        if len(self.s81_shape) != 3:
+            raise ValueError("RecurrentMixedDepthBackbone: s81_shape must be (c, r, w), got "
+                             f"{depth_cfg['s81_shape']!r}")
+        feat = 32
+        self.s81_backbone = S81DepthStem(*self.s81_shape, out=feat)
+        self.combination_mlp = nn.Sequential(
+            nn.Linear(feat * self.num_cameras + self.num_prop, 128),
+            activation,
+            nn.Linear(128, 32),
+        )
+        self.recurrent_size = 512
+        self.rnn = nn.GRU(input_size=32, hidden_size=512, batch_first=True)
+        self.output_mlp = nn.Sequential(
+            nn.Linear(512, self.latent_dim),
+            last_activation,
+        )
+        self.hidden_states = torch.zeros(1, 0, 512)
+        self.rnn.flatten_parameters()
+
+    def _stem(self, stem: nn.Module, flat: torch.Tensor) -> torch.Tensor:
+        if self.grad_checkpoint and torch.is_grad_enabled() and self.training:
+            return _checkpoint(stem, flat, use_reentrant=False)
+        return stem(flat)
+
+    def image_features(self, depth) -> torch.Tensor:
+        """``(mono (N, K_a, H, W), s81 (N, K_b, c, r, w))`` -> ``(N, 32 K)``: mono cameras first, camera-major."""
+        if not isinstance(depth, (tuple, list)) or len(depth) != 2:
+            raise ValueError("expected depth = (mono (N, K_a, H, W), s81 (N, K_b, c, r, w)), got "
+                             f"{type(depth).__name__}")
+        mono, s81 = depth
+        if mono.dim() != 4 or mono.shape[1] != self.num_mono:
+            raise ValueError(f"expected (N, {self.num_mono}, H, W) mono depth images, got {tuple(mono.shape)}")
+        if s81.dim() != 5 or s81.shape[1] != self.num_s81 or tuple(s81.shape[2:]) != self.s81_shape:
+            raise ValueError(f"expected (N, {self.num_s81}, {', '.join(map(str, self.s81_shape))}) s81 images, "
+                             f"got {tuple(s81.shape)}")
+        n, ka, h, w = mono.shape
+        kb = s81.shape[1]
+        f_mono = self._stem(self.base_backbone, mono.reshape(n * ka, h, w))
+        f_s81 = self._stem(self.s81_backbone, s81.reshape(n * kb, *self.s81_shape))
+        return torch.cat((f_mono.reshape(n, ka * f_mono.shape[-1]), f_s81.reshape(n, kb * f_s81.shape[-1])), dim=-1)
+
+    def step(self, depth, proprioception, hidden_states):
+        """One stateless encode: ``(latent (N, latent_dim), hidden_out (1, N, 512))``."""
+        feats = self.image_features(depth)
+        latent = self.combination_mlp(torch.cat((feats, proprioception), dim=-1))
+        latent, hidden_out = self.rnn(latent[:, None, :], hidden_states)
+        return self.output_mlp(latent.squeeze(1)), hidden_out
+
+    def forward(self, depth, proprioception):
+        mono = depth[0]
+        n = mono.shape[0]
+        if self.hidden_states.dim() != 3 or self.hidden_states.shape[1] != n:
+            self.hidden_states = torch.zeros(1, n, self.recurrent_size, device=mono.device)
+        latent, self.hidden_states = self.step(depth, proprioception, self.hidden_states)
+        return latent
+
+    def reset(self, dones=None):
+        """Zero the GRU state of the done rows (all rows when ``dones`` is None); out of place (autograd-safe)."""
+        h = self.hidden_states
+        if dones is None or h.dim() != 3 or h.shape[1] == 0:
+            self.hidden_states = torch.zeros(1, 0, self.recurrent_size)
+            return
+        done = torch.as_tensor(dones, device=h.device).reshape(-1).bool()
+        if done.numel() != h.shape[1]:
+            raise ValueError(f"reset: {done.numel()} done flags for a GRU state of batch {h.shape[1]}")
+        self.hidden_states = torch.where(done[None, :, None], torch.zeros_like(h), h)
+
+    def detach_hidden_states(self):
+        self.hidden_states = self.hidden_states.detach().clone()

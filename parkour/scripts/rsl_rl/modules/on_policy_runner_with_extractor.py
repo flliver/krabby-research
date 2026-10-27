@@ -24,7 +24,14 @@ from parkour_isaaclab.utils.nonfinite_logging import warn_if_nonfinite
 
 from .ppo_with_extractor import PPOWithExtractor, updates_through_iteration
 from .distillation_with_extractor import DistillationWithExtractor 
-from .omni_student_step import OmniStudentStep, is_omni_student
+from .omni_student_step import (
+    LAYOUT_KEY as OMNI_LAYOUT_KEY,
+    V0_RIG as OMNI_V0_RIG,
+    OmniStudentStep,
+    camera_layout,
+    check_checkpoint_layout,
+    is_omni_student,
+)
 from copy import copy 
 import warnings
 
@@ -869,6 +876,12 @@ class OnPolicyRunnerWithExtractor(OnPolicyRunner):
         if self.depth_encoder_cfg is not None :
             saved_dict['depth_encoder_state_dict'] = self.alg.depth_encoder.state_dict()
             saved_dict['depth_actor_state_dict'] = self.alg.depth_actor.state_dict()
+        # -- the omni student's camera layout, for a non-v0 rig only (v0 checkpoints are unchanged; load() reads
+        #    a checkpoint without it as the v0 layout -- omni_student_step.check_checkpoint_layout)
+        if is_omni_student(self.cfg):
+            layout = camera_layout(self.cfg["depth_encoder"])
+            if layout["rig"] != OMNI_V0_RIG:
+                saved_dict[OMNI_LAYOUT_KEY] = layout
         # save model
         torch.save(saved_dict, path)
 
@@ -878,6 +891,10 @@ class OnPolicyRunnerWithExtractor(OnPolicyRunner):
 
     def load(self, path: str, load_optimizer: bool = True):
         loaded_dict = torch.load(path, weights_only=False)
+        if is_omni_student(self.cfg):
+            # a student checkpoint must have been trained on this cfg's camera layout (rig, groups, shape and every
+            # camera knob); a teacher checkpoint (no depth encoder) is not checked
+            check_checkpoint_layout(loaded_dict, self.cfg, source=str(path))
         resumed_training = self.alg.policy.load_state_dict(loaded_dict["model_state_dict"])
         self.alg.estimator.load_state_dict(loaded_dict['estimator_state_dict'])
         if self.alg.rnd:

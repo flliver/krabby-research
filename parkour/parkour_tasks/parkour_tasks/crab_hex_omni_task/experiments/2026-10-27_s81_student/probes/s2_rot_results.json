@@ -1,0 +1,1298 @@
+{
+ "walk_all/all": {
+  "n": 5399,
+  "S2|hwright|t20|p60|70x60": {
+   "feet": {
+    "FR": 99.76,
+    "MR": 99.83,
+    "RR": 97.35
+   },
+   "ss_visible": 98.98,
+   "worst_foot": 97.35,
+   "all3": 97.0,
+   "own_tib": {
+    "FR": 89.7,
+    "MR": 100.0,
+    "RR": 73.25
+   },
+   "own_tib_mean": 87.65,
+   "strict_tib_mean": 61.35
+  },
+  "S2|hwleft|t20|p60|70x60": {
+   "feet": {
+    "FL": 100.0,
+    "ML": 99.89,
+    "RL": 99.37
+   },
+   "ss_visible": 99.75,
+   "worst_foot": 99.37,
+   "all3": 99.28,
+   "own_tib": {
+    "FL": 94.91,
+    "ML": 99.99,
+    "RL": 82.3
+   },
+   "own_tib_mean": 92.4,
+   "strict_tib_mean": 63.17
+  },
+  "E1|hwrear|t0|p60|70x60": {
+   "ground_valid": 80.1,
+   "band_own": 99.69,
+   "leg_valid": 0.0
+  },
+  "E1|hwfront|t0|p60|70x60": {
+   "ground_valid": 71.58,
+   "band_own": 97.98,
+   "leg_valid": 0.0
+  },
+  "S2rot|hwright|t20|p60|70x60": {
+   "feet": {
+    "FR": 99.7,
+    "MR": 99.83,
+    "RR": 99.85
+   },
+   "ss_visible": 99.8,
+   "worst_foot": 99.7,
+   "all3": 99.44,
+   "own_tib": {
+    "FR": 83.74,
+    "MR": 100.0,
+    "RR": 84.05
+   },
+   "own_tib_mean": 89.26,
+   "strict_tib_mean": 62.08
+  },
+  "S2rot|hwleft|t20|p60|70x60": {
+   "feet": {
+    "FL": 100.0,
+    "ML": 99.89,
+    "RL": 99.74
+   },
+   "ss_visible": 99.88,
+   "worst_foot": 99.74,
+   "all3": 99.65,
+   "own_tib": {
+    "FL": 86.98,
+    "ML": 100.0,
+    "RL": 89.23
+   },
+   "own_tib_mean": 92.07,
+   "strict_tib_mean": 60.79
+  }
+ },
+ "walk_all/stand": {
+  "n": 960,
+  "S2|hwright|t20|p60|70x60": {
+   "feet": {
+    "FR": 99.69,
+    "MR": 99.79,
+    "RR": 99.9
+   },
+   "ss_visible": 99.79,
+   "worst_foot": 99.69,
+   "all3": 99.38,
+   "own_tib": {
+    "FR": 94.39,
+    "MR": 100.0,
+    "RR": 95.28
+   },
+   "own_tib_mean": 96.56,
+   "strict_tib_mean": 69.78
+  },
+  "S2|hwleft|t20|p60|70x60": {
+   "feet": {
+    "FL": 100.0,
+    "ML": 99.79,
+    "RL": 99.9
+   },
+   "ss_visible": 99.9,
+   "worst_foot": 99.79,
+   "all3": 99.69,
+   "own_tib": {
+    "FL": 96.92,
+    "ML": 100.0,
+    "RL": 93.79
+   },
+   "own_tib_mean": 96.9,
+   "strict_tib_mean": 67.16
+  },
+  "E1|hwrear|t0|p60|70x60": {
+   "ground_valid": 75.76,
+   "band_own": 99.87,
+   "leg_valid": 0.0
+  },
+  "E1|hwfront|t0|p60|70x60": {
+   "ground_valid": 75.82,
+   "band_own": 99.86,
+   "leg_valid": 0.0
+  },
+  "S2rot|hwright|t20|p60|70x60": {
+   "feet": {
+    "FR": 99.69,
+    "MR": 99.79,
+    "RR": 99.9
+   },
+   "ss_visible": 99.79,
+   "worst_foot": 99.69,
+   "all3": 99.38,
+   "own_tib": {
+    "FR": 94.75,
+    "MR": 100.0,
+    "RR": 96.13
+   },
+   "own_tib_mean": 96.96,
+   "strict_tib_mean": 71.32
+  },
+  "S2rot|hwleft|t20|p60|70x60": {
+   "feet": {
+    "FL": 100.0,
+    "ML": 99.79,
+    "RL": 99.9
+   },
+   "ss_visible": 99.9,
+   "worst_foot": 99.79,
+   "all3": 99.69,
+   "own_tib": {
+    "FL": 96.18,
+    "ML": 100.0,
+    "RL": 95.01
+   },
+   "own_tib_mean": 97.06,
+   "strict_tib_mean": 66.78
+  }
+ },
+ "walk_all/fwd": {
+  "n": 800,
+  "S2|hwright|t20|p60|70x60": {
+   "feet": {
+    "FR": 100.0,
+    "MR": 100.0,
+    "RR": 93.88
+   },
+   "ss_visible": 97.96,
+   "worst_foot": 93.88,
+   "all3": 93.88,
+   "own_tib": {
+    "FR": 90.0,
+    "MR": 100.0,
+    "RR": 60.54
+   },
+   "own_tib_mean": 83.51,
+   "strict_tib_mean": 52.74
+  },
+  "S2|hwleft|t20|p60|70x60": {
+   "feet": {
+    "FL": 100.0,
+    "ML": 100.0,
+    "RL": 97.62
+   },
+   "ss_visible": 99.21,
+   "worst_foot": 97.62,
+   "all3": 97.62,
+   "own_tib": {
+    "FL": 95.61,
+    "ML": 100.0,
+    "RL": 64.79
+   },
+   "own_tib_mean": 86.8,
+   "strict_tib_mean": 54.95
+  },
+  "E1|hwrear|t0|p60|70x60": {
+   "ground_valid": 88.07,
+   "band_own": 99.97,
+   "leg_valid": 0.0
+  },
+  "E1|hwfront|t0|p60|70x60": {
+   "ground_valid": 63.03,
+   "band_own": 96.96,
+   "leg_valid": 0.0
+  },
+  "S2rot|hwright|t20|p60|70x60": {
+   "feet": {
+    "FR": 100.0,
+    "MR": 100.0,
+    "RR": 99.88
+   },
+   "ss_visible": 99.96,
+   "worst_foot": 99.88,
+   "all3": 99.88,
+   "own_tib": {
+    "FR": 76.41,
+    "MR": 100.0,
+    "RR": 74.55
+   },
+   "own_tib_mean": 83.65,
+   "strict_tib_mean": 53.94
+  },
+  "S2rot|hwleft|t20|p60|70x60": {
+   "feet": {
+    "FL": 100.0,
+    "ML": 100.0,
+    "RL": 100.0
+   },
+   "ss_visible": 100.0,
+   "worst_foot": 100.0,
+   "all3": 100.0,
+   "own_tib": {
+    "FL": 81.21,
+    "ML": 100.0,
+    "RL": 76.75
+   },
+   "own_tib_mean": 85.99,
+   "strict_tib_mean": 54.36
+  }
+ },
+ "walk_all/back": {
+  "n": 640,
+  "S2|hwright|t20|p60|70x60": {
+   "feet": {
+    "FR": 99.69,
+    "MR": 100.0,
+    "RR": 100.0
+   },
+   "ss_visible": 99.9,
+   "worst_foot": 99.69,
+   "all3": 99.69,
+   "own_tib": {
+    "FR": 78.39,
+    "MR": 100.0,
+    "RR": 75.54
+   },
+   "own_tib_mean": 84.64,
+   "strict_tib_mean": 56.78
+  },
+  "S2|hwleft|t20|p60|70x60": {
+   "feet": {
+    "FL": 100.0,
+    "ML": 99.53,
+    "RL": 99.22
+   },
+   "ss_visible": 99.58,
+   "worst_foot": 99.22,
+   "all3": 98.75,
+   "own_tib": {
+    "FL": 84.6,
+    "ML": 99.96,
+    "RL": 81.63
+   },
+   "own_tib_mean": 88.73,
+   "strict_tib_mean": 59.2
+  },
+  "E1|hwrear|t0|p60|70x60": {
+   "ground_valid": 67.35,
+   "band_own": 99.21,
+   "leg_valid": 0.0
+  },
+  "E1|hwfront|t0|p60|70x60": {
+   "ground_valid": 81.73,
+   "band_own": 99.91,
+   "leg_valid": 0.0
+  },
+  "S2rot|hwright|t20|p60|70x60": {
+   "feet": {
+    "FR": 99.53,
+    "MR": 100.0,
+    "RR": 100.0
+   },
+   "ss_visible": 99.84,
+   "worst_foot": 99.53,
+   "all3": 99.53,
+   "own_tib": {
+    "FR": 68.62,
+    "MR": 100.0,
+    "RR": 87.1
+   },
+   "own_tib_mean": 85.24,
+   "strict_tib_mean": 56.53
+  },
+  "S2rot|hwleft|t20|p60|70x60": {
+   "feet": {
+    "FL": 100.0,
+    "ML": 99.53,
+    "RL": 99.22
+   },
+   "ss_visible": 99.58,
+   "worst_foot": 99.22,
+   "all3": 98.75,
+   "own_tib": {
+    "FL": 74.26,
+    "ML": 99.98,
+    "RL": 94.8
+   },
+   "own_tib_mean": 89.68,
+   "strict_tib_mean": 58.1
+  }
+ },
+ "walk_all/side": {
+  "n": 800,
+  "S2|hwright|t20|p60|70x60": {
+   "feet": {
+    "FR": 100.0,
+    "MR": 100.0,
+    "RR": 100.0
+   },
+   "ss_visible": 100.0,
+   "worst_foot": 100.0,
+   "all3": 100.0,
+   "own_tib": {
+    "FR": 90.93,
+    "MR": 100.0,
+    "RR": 88.23
+   },
+   "own_tib_mean": 93.05,
+   "strict_tib_mean": 66.68
+  },
+  "S2|hwleft|t20|p60|70x60": {
+   "feet": {
+    "FL": 100.0,
+    "ML": 99.88,
+    "RL": 99.38
+   },
+   "ss_visible": 99.75,
+   "worst_foot": 99.38,
+   "all3": 99.38,
+   "own_tib": {
+    "FL": 99.12,
+    "ML": 100.0,
+    "RL": 96.66
+   },
+   "own_tib_mean": 98.6,
+   "strict_tib_mean": 67.72
+  },
+  "E1|hwrear|t0|p60|70x60": {
+   "ground_valid": 76.46,
+   "band_own": 99.67,
+   "leg_valid": 0.0
+  },
+  "E1|hwfront|t0|p60|70x60": {
+   "ground_valid": 76.96,
+   "band_own": 99.59,
+   "leg_valid": 0.0
+  },
+  "S2rot|hwright|t20|p60|70x60": {
+   "feet": {
+    "FR": 100.0,
+    "MR": 100.0,
+    "RR": 100.0
+   },
+   "ss_visible": 100.0,
+   "worst_foot": 100.0,
+   "all3": 100.0,
+   "own_tib": {
+    "FR": 89.91,
+    "MR": 100.0,
+    "RR": 91.45
+   },
+   "own_tib_mean": 93.79,
+   "strict_tib_mean": 67.53
+  },
+  "S2rot|hwleft|t20|p60|70x60": {
+   "feet": {
+    "FL": 100.0,
+    "ML": 99.88,
+    "RL": 99.38
+   },
+   "ss_visible": 99.75,
+   "worst_foot": 99.38,
+   "all3": 99.38,
+   "own_tib": {
+    "FL": 98.61,
+    "ML": 100.0,
+    "RL": 97.64
+   },
+   "own_tib_mean": 98.75,
+   "strict_tib_mean": 68.32
+  }
+ },
+ "walk_all/diag": {
+  "n": 640,
+  "S2|hwright|t20|p60|70x60": {
+   "feet": {
+    "FR": 99.69,
+    "MR": 99.69,
+    "RR": 99.69
+   },
+   "ss_visible": 99.69,
+   "worst_foot": 99.69,
+   "all3": 99.38,
+   "own_tib": {
+    "FR": 87.05,
+    "MR": 100.0,
+    "RR": 74.96
+   },
+   "own_tib_mean": 87.34,
+   "strict_tib_mean": 62.12
+  },
+  "S2|hwleft|t20|p60|70x60": {
+   "feet": {
+    "FL": 100.0,
+    "ML": 100.0,
+    "RL": 100.0
+   },
+   "ss_visible": 100.0,
+   "worst_foot": 100.0,
+   "all3": 100.0,
+   "own_tib": {
+    "FL": 97.97,
+    "ML": 100.0,
+    "RL": 89.22
+   },
+   "own_tib_mean": 95.73,
+   "strict_tib_mean": 67.38
+  },
+  "E1|hwrear|t0|p60|70x60": {
+   "ground_valid": 82.16,
+   "band_own": 99.64,
+   "leg_valid": 0.0
+  },
+  "E1|hwfront|t0|p60|70x60": {
+   "ground_valid": 70.26,
+   "band_own": 99.3,
+   "leg_valid": 0.0
+  },
+  "S2rot|hwright|t20|p60|70x60": {
+   "feet": {
+    "FR": 99.69,
+    "MR": 99.69,
+    "RR": 99.69
+   },
+   "ss_visible": 99.69,
+   "worst_foot": 99.69,
+   "all3": 99.38,
+   "own_tib": {
+    "FR": 81.34,
+    "MR": 100.0,
+    "RR": 80.94
+   },
+   "own_tib_mean": 87.43,
+   "strict_tib_mean": 60.52
+  },
+  "S2rot|hwleft|t20|p60|70x60": {
+   "feet": {
+    "FL": 100.0,
+    "ML": 100.0,
+    "RL": 99.84
+   },
+   "ss_visible": 99.95,
+   "worst_foot": 99.84,
+   "all3": 99.84,
+   "own_tib": {
+    "FL": 96.54,
+    "ML": 100.0,
+    "RL": 91.56
+   },
+   "own_tib_mean": 96.03,
+   "strict_tib_mean": 61.6
+  }
+ },
+ "walk_all/turn": {
+  "n": 800,
+  "S2|hwright|t20|p60|70x60": {
+   "feet": {
+    "FR": 99.38,
+    "MR": 99.5,
+    "RR": 99.38
+   },
+   "ss_visible": 99.42,
+   "worst_foot": 99.38,
+   "all3": 98.38,
+   "own_tib": {
+    "FR": 88.7,
+    "MR": 100.0,
+    "RR": 78.21
+   },
+   "own_tib_mean": 88.97,
+   "strict_tib_mean": 64.58
+  },
+  "S2|hwleft|t20|p60|70x60": {
+   "feet": {
+    "FL": 100.0,
+    "ML": 100.0,
+    "RL": 99.88
+   },
+   "ss_visible": 99.96,
+   "worst_foot": 99.88,
+   "all3": 99.88,
+   "own_tib": {
+    "FL": 91.41,
+    "ML": 100.0,
+    "RL": 72.59
+   },
+   "own_tib_mean": 88.0,
+   "strict_tib_mean": 61.21
+  },
+  "E1|hwrear|t0|p60|70x60": {
+   "ground_valid": 76.13,
+   "band_own": 99.83,
+   "leg_valid": 0.0
+  },
+  "E1|hwfront|t0|p60|70x60": {
+   "ground_valid": 75.2,
+   "band_own": 99.82,
+   "leg_valid": 0.0
+  },
+  "S2rot|hwright|t20|p60|70x60": {
+   "feet": {
+    "FR": 99.12,
+    "MR": 99.5,
+    "RR": 99.75
+   },
+   "ss_visible": 99.46,
+   "worst_foot": 99.12,
+   "all3": 98.5,
+   "own_tib": {
+    "FR": 77.32,
+    "MR": 100.0,
+    "RR": 89.21
+   },
+   "own_tib_mean": 88.85,
+   "strict_tib_mean": 65.21
+  },
+  "S2rot|hwleft|t20|p60|70x60": {
+   "feet": {
+    "FL": 100.0,
+    "ML": 100.0,
+    "RL": 99.88
+   },
+   "ss_visible": 99.96,
+   "worst_foot": 99.88,
+   "all3": 99.88,
+   "own_tib": {
+    "FL": 77.82,
+    "ML": 100.0,
+    "RL": 89.16
+   },
+   "own_tib_mean": 88.99,
+   "strict_tib_mean": 60.93
+  }
+ },
+ "walk_all/move_turn": {
+  "n": 759,
+  "S2|hwright|t20|p60|70x60": {
+   "feet": {
+    "FR": 99.87,
+    "MR": 99.87,
+    "RR": 88.67
+   },
+   "ss_visible": 96.14,
+   "worst_foot": 88.67,
+   "all3": 88.41,
+   "own_tib": {
+    "FR": 94.97,
+    "MR": 100.0,
+    "RR": 34.37
+   },
+   "own_tib_mean": 76.45,
+   "strict_tib_mean": 53.94
+  },
+  "S2|hwleft|t20|p60|70x60": {
+   "feet": {
+    "FL": 100.0,
+    "ML": 100.0,
+    "RL": 99.6
+   },
+   "ss_visible": 99.87,
+   "worst_foot": 99.6,
+   "all3": 99.6,
+   "own_tib": {
+    "FL": 97.03,
+    "ML": 100.0,
+    "RL": 76.02
+   },
+   "own_tib_mean": 91.02,
+   "strict_tib_mean": 63.82
+  },
+  "E1|hwrear|t0|p60|70x60": {
+   "ground_valid": 94.2,
+   "band_own": 99.51,
+   "leg_valid": 0.0
+  },
+  "E1|hwfront|t0|p60|70x60": {
+   "ground_valid": 58.27,
+   "band_own": 90.26,
+   "leg_valid": 0.0
+  },
+  "S2rot|hwright|t20|p60|70x60": {
+   "feet": {
+    "FR": 99.87,
+    "MR": 99.87,
+    "RR": 99.74
+   },
+   "ss_visible": 99.82,
+   "worst_foot": 99.74,
+   "all3": 99.47,
+   "own_tib": {
+    "FR": 92.6,
+    "MR": 100.0,
+    "RR": 65.58
+   },
+   "own_tib_mean": 86.06,
+   "strict_tib_mean": 55.94
+  },
+  "S2rot|hwleft|t20|p60|70x60": {
+   "feet": {
+    "FL": 100.0,
+    "ML": 100.0,
+    "RL": 99.87
+   },
+   "ss_visible": 99.96,
+   "worst_foot": 99.87,
+   "all3": 99.87,
+   "own_tib": {
+    "FL": 81.52,
+    "ML": 100.0,
+    "RL": 79.63
+   },
+   "own_tib_mean": 87.05,
+   "strict_tib_mean": 53.48
+  }
+ },
+ "tstar/all": {
+  "n": 2707,
+  "S2|hwright|t20|p60|70x60": {
+   "feet": {
+    "FR": 99.89,
+    "MR": 99.89,
+    "RR": 97.38
+   },
+   "ss_visible": 99.05,
+   "worst_foot": 97.38,
+   "all3": 97.19,
+   "own_tib": {
+    "FR": 89.21,
+    "MR": 100.0,
+    "RR": 73.36
+   },
+   "own_tib_mean": 87.52,
+   "strict_tib_mean": 60.89
+  },
+  "S2|hwleft|t20|p60|70x60": {
+   "feet": {
+    "FL": 100.0,
+    "ML": 99.82,
+    "RL": 99.56
+   },
+   "ss_visible": 99.79,
+   "worst_foot": 99.56,
+   "all3": 99.41,
+   "own_tib": {
+    "FL": 95.31,
+    "ML": 99.99,
+    "RL": 82.41
+   },
+   "own_tib_mean": 92.57,
+   "strict_tib_mean": 63.49
+  },
+  "E1|hwrear|t0|p60|70x60": {
+   "ground_valid": 80.15,
+   "band_own": 99.69,
+   "leg_valid": 0.0
+  },
+  "E1|hwfront|t0|p60|70x60": {
+   "ground_valid": 71.49,
+   "band_own": 97.92,
+   "leg_valid": 0.0
+  },
+  "S2rot|hwright|t20|p60|70x60": {
+   "feet": {
+    "FR": 99.82,
+    "MR": 99.89,
+    "RR": 99.89
+   },
+   "ss_visible": 99.86,
+   "worst_foot": 99.82,
+   "all3": 99.63,
+   "own_tib": {
+    "FR": 83.04,
+    "MR": 100.0,
+    "RR": 84.08
+   },
+   "own_tib_mean": 89.04,
+   "strict_tib_mean": 61.82
+  },
+  "S2rot|hwleft|t20|p60|70x60": {
+   "feet": {
+    "FL": 100.0,
+    "ML": 99.82,
+    "RL": 99.7
+   },
+   "ss_visible": 99.84,
+   "worst_foot": 99.7,
+   "all3": 99.56,
+   "own_tib": {
+    "FL": 87.72,
+    "ML": 99.99,
+    "RL": 89.33
+   },
+   "own_tib_mean": 92.35,
+   "strict_tib_mean": 60.99
+  }
+ },
+ "tstar/stand": {
+  "n": 480,
+  "S2|hwright|t20|p60|70x60": {
+   "feet": {
+    "FR": 100.0,
+    "MR": 100.0,
+    "RR": 99.79
+   },
+   "ss_visible": 99.93,
+   "worst_foot": 99.79,
+   "all3": 99.79,
+   "own_tib": {
+    "FR": 94.17,
+    "MR": 100.0,
+    "RR": 96.07
+   },
+   "own_tib_mean": 96.75,
+   "strict_tib_mean": 69.5
+  },
+  "S2|hwleft|t20|p60|70x60": {
+   "feet": {
+    "FL": 100.0,
+    "ML": 99.79,
+    "RL": 100.0
+   },
+   "ss_visible": 99.93,
+   "worst_foot": 99.79,
+   "all3": 99.79,
+   "own_tib": {
+    "FL": 97.5,
+    "ML": 100.0,
+    "RL": 93.69
+   },
+   "own_tib_mean": 97.06,
+   "strict_tib_mean": 67.54
+  },
+  "E1|hwrear|t0|p60|70x60": {
+   "ground_valid": 75.92,
+   "band_own": 99.87,
+   "leg_valid": 0.0
+  },
+  "E1|hwfront|t0|p60|70x60": {
+   "ground_valid": 75.63,
+   "band_own": 99.84,
+   "leg_valid": 0.0
+  },
+  "S2rot|hwright|t20|p60|70x60": {
+   "feet": {
+    "FR": 100.0,
+    "MR": 100.0,
+    "RR": 99.79
+   },
+   "ss_visible": 99.93,
+   "worst_foot": 99.79,
+   "all3": 99.79,
+   "own_tib": {
+    "FR": 94.38,
+    "MR": 100.0,
+    "RR": 96.58
+   },
+   "own_tib_mean": 96.98,
+   "strict_tib_mean": 71.26
+  },
+  "S2rot|hwleft|t20|p60|70x60": {
+   "feet": {
+    "FL": 100.0,
+    "ML": 99.79,
+    "RL": 100.0
+   },
+   "ss_visible": 99.93,
+   "worst_foot": 99.79,
+   "all3": 99.79,
+   "own_tib": {
+    "FL": 96.55,
+    "ML": 100.0,
+    "RL": 95.03
+   },
+   "own_tib_mean": 97.19,
+   "strict_tib_mean": 66.97
+  }
+ },
+ "tstar/fwd": {
+  "n": 400,
+  "S2|hwright|t20|p60|70x60": {
+   "feet": {
+    "FR": 100.0,
+    "MR": 100.0,
+    "RR": 92.5
+   },
+   "ss_visible": 97.5,
+   "worst_foot": 92.5,
+   "all3": 92.5,
+   "own_tib": {
+    "FR": 89.36,
+    "MR": 100.0,
+    "RR": 59.04
+   },
+   "own_tib_mean": 82.8,
+   "strict_tib_mean": 52.19
+  },
+  "S2|hwleft|t20|p60|70x60": {
+   "feet": {
+    "FL": 100.0,
+    "ML": 100.0,
+    "RL": 99.25
+   },
+   "ss_visible": 99.75,
+   "worst_foot": 99.25,
+   "all3": 99.25,
+   "own_tib": {
+    "FL": 95.32,
+    "ML": 100.0,
+    "RL": 66.46
+   },
+   "own_tib_mean": 87.26,
+   "strict_tib_mean": 55.93
+  },
+  "E1|hwrear|t0|p60|70x60": {
+   "ground_valid": 88.36,
+   "band_own": 99.96,
+   "leg_valid": 0.0
+  },
+  "E1|hwfront|t0|p60|70x60": {
+   "ground_valid": 62.91,
+   "band_own": 96.86,
+   "leg_valid": 0.0
+  },
+  "S2rot|hwright|t20|p60|70x60": {
+   "feet": {
+    "FR": 100.0,
+    "MR": 100.0,
+    "RR": 99.75
+   },
+   "ss_visible": 99.92,
+   "worst_foot": 99.75,
+   "all3": 99.75,
+   "own_tib": {
+    "FR": 76.54,
+    "MR": 100.0,
+    "RR": 73.93
+   },
+   "own_tib_mean": 83.49,
+   "strict_tib_mean": 53.52
+  },
+  "S2rot|hwleft|t20|p60|70x60": {
+   "feet": {
+    "FL": 100.0,
+    "ML": 100.0,
+    "RL": 100.0
+   },
+   "ss_visible": 100.0,
+   "worst_foot": 100.0,
+   "all3": 100.0,
+   "own_tib": {
+    "FL": 81.46,
+    "ML": 100.0,
+    "RL": 77.86
+   },
+   "own_tib_mean": 86.44,
+   "strict_tib_mean": 55.33
+  }
+ },
+ "tstar/back": {
+  "n": 320,
+  "S2|hwright|t20|p60|70x60": {
+   "feet": {
+    "FR": 99.69,
+    "MR": 100.0,
+    "RR": 100.0
+   },
+   "ss_visible": 99.9,
+   "worst_foot": 99.69,
+   "all3": 99.69,
+   "own_tib": {
+    "FR": 77.77,
+    "MR": 100.0,
+    "RR": 76.16
+   },
+   "own_tib_mean": 84.64,
+   "strict_tib_mean": 56.49
+  },
+  "S2|hwleft|t20|p60|70x60": {
+   "feet": {
+    "FL": 100.0,
+    "ML": 99.06,
+    "RL": 98.75
+   },
+   "ss_visible": 99.27,
+   "worst_foot": 98.75,
+   "all3": 97.81,
+   "own_tib": {
+    "FL": 85.49,
+    "ML": 99.91,
+    "RL": 81.65
+   },
+   "own_tib_mean": 89.02,
+   "strict_tib_mean": 59.26
+  },
+  "E1|hwrear|t0|p60|70x60": {
+   "ground_valid": 67.32,
+   "band_own": 99.14,
+   "leg_valid": 0.0
+  },
+  "E1|hwfront|t0|p60|70x60": {
+   "ground_valid": 81.82,
+   "band_own": 99.92,
+   "leg_valid": 0.0
+  },
+  "S2rot|hwright|t20|p60|70x60": {
+   "feet": {
+    "FR": 99.69,
+    "MR": 100.0,
+    "RR": 100.0
+   },
+   "ss_visible": 99.9,
+   "worst_foot": 99.69,
+   "all3": 99.69,
+   "own_tib": {
+    "FR": 67.32,
+    "MR": 100.0,
+    "RR": 87.23
+   },
+   "own_tib_mean": 84.85,
+   "strict_tib_mean": 56.38
+  },
+  "S2rot|hwleft|t20|p60|70x60": {
+   "feet": {
+    "FL": 100.0,
+    "ML": 99.06,
+    "RL": 98.75
+   },
+   "ss_visible": 99.27,
+   "worst_foot": 98.75,
+   "all3": 97.81,
+   "own_tib": {
+    "FL": 76.03,
+    "ML": 99.96,
+    "RL": 95.18
+   },
+   "own_tib_mean": 90.39,
+   "strict_tib_mean": 57.92
+  }
+ },
+ "tstar/side": {
+  "n": 400,
+  "S2|hwright|t20|p60|70x60": {
+   "feet": {
+    "FR": 100.0,
+    "MR": 100.0,
+    "RR": 100.0
+   },
+   "ss_visible": 100.0,
+   "worst_foot": 100.0,
+   "all3": 100.0,
+   "own_tib": {
+    "FR": 90.0,
+    "MR": 100.0,
+    "RR": 89.11
+   },
+   "own_tib_mean": 93.04,
+   "strict_tib_mean": 66.33
+  },
+  "S2|hwleft|t20|p60|70x60": {
+   "feet": {
+    "FL": 100.0,
+    "ML": 99.75,
+    "RL": 99.25
+   },
+   "ss_visible": 99.67,
+   "worst_foot": 99.25,
+   "all3": 99.25,
+   "own_tib": {
+    "FL": 99.39,
+    "ML": 100.0,
+    "RL": 96.36
+   },
+   "own_tib_mean": 98.58,
+   "strict_tib_mean": 67.9
+  },
+  "E1|hwrear|t0|p60|70x60": {
+   "ground_valid": 76.18,
+   "band_own": 99.67,
+   "leg_valid": 0.0
+  },
+  "E1|hwfront|t0|p60|70x60": {
+   "ground_valid": 77.12,
+   "band_own": 99.57,
+   "leg_valid": 0.0
+  },
+  "S2rot|hwright|t20|p60|70x60": {
+   "feet": {
+    "FR": 100.0,
+    "MR": 100.0,
+    "RR": 100.0
+   },
+   "ss_visible": 100.0,
+   "worst_foot": 100.0,
+   "all3": 100.0,
+   "own_tib": {
+    "FR": 88.39,
+    "MR": 100.0,
+    "RR": 92.04
+   },
+   "own_tib_mean": 93.48,
+   "strict_tib_mean": 67.61
+  },
+  "S2rot|hwleft|t20|p60|70x60": {
+   "feet": {
+    "FL": 100.0,
+    "ML": 99.75,
+    "RL": 99.25
+   },
+   "ss_visible": 99.67,
+   "worst_foot": 99.25,
+   "all3": 99.25,
+   "own_tib": {
+    "FL": 98.75,
+    "ML": 100.0,
+    "RL": 97.36
+   },
+   "own_tib_mean": 98.7,
+   "strict_tib_mean": 68.42
+  }
+ },
+ "tstar/diag": {
+  "n": 320,
+  "S2|hwright|t20|p60|70x60": {
+   "feet": {
+    "FR": 100.0,
+    "MR": 100.0,
+    "RR": 100.0
+   },
+   "ss_visible": 100.0,
+   "worst_foot": 100.0,
+   "all3": 100.0,
+   "own_tib": {
+    "FR": 87.37,
+    "MR": 100.0,
+    "RR": 75.18
+   },
+   "own_tib_mean": 87.51,
+   "strict_tib_mean": 62.22
+  },
+  "S2|hwleft|t20|p60|70x60": {
+   "feet": {
+    "FL": 100.0,
+    "ML": 100.0,
+    "RL": 100.0
+   },
+   "ss_visible": 100.0,
+   "worst_foot": 100.0,
+   "all3": 100.0,
+   "own_tib": {
+    "FL": 98.62,
+    "ML": 100.0,
+    "RL": 88.84
+   },
+   "own_tib_mean": 95.82,
+   "strict_tib_mean": 67.34
+  },
+  "E1|hwrear|t0|p60|70x60": {
+   "ground_valid": 81.86,
+   "band_own": 99.72,
+   "leg_valid": 0.0
+  },
+  "E1|hwfront|t0|p60|70x60": {
+   "ground_valid": 70.17,
+   "band_own": 99.32,
+   "leg_valid": 0.0
+  },
+  "S2rot|hwright|t20|p60|70x60": {
+   "feet": {
+    "FR": 100.0,
+    "MR": 100.0,
+    "RR": 100.0
+   },
+   "ss_visible": 100.0,
+   "worst_foot": 100.0,
+   "all3": 100.0,
+   "own_tib": {
+    "FR": 81.07,
+    "MR": 100.0,
+    "RR": 81.03
+   },
+   "own_tib_mean": 87.37,
+   "strict_tib_mean": 60.45
+  },
+  "S2rot|hwleft|t20|p60|70x60": {
+   "feet": {
+    "FL": 100.0,
+    "ML": 100.0,
+    "RL": 99.69
+   },
+   "ss_visible": 99.9,
+   "worst_foot": 99.69,
+   "all3": 99.69,
+   "own_tib": {
+    "FL": 97.5,
+    "ML": 100.0,
+    "RL": 91.56
+   },
+   "own_tib_mean": 96.35,
+   "strict_tib_mean": 61.37
+  }
+ },
+ "tstar/turn": {
+  "n": 400,
+  "S2|hwright|t20|p60|70x60": {
+   "feet": {
+    "FR": 99.75,
+    "MR": 99.25,
+    "RR": 99.5
+   },
+   "ss_visible": 99.5,
+   "worst_foot": 99.25,
+   "all3": 98.75,
+   "own_tib": {
+    "FR": 87.86,
+    "MR": 100.0,
+    "RR": 78.14
+   },
+   "own_tib_mean": 88.67,
+   "strict_tib_mean": 63.68
+  },
+  "S2|hwleft|t20|p60|70x60": {
+   "feet": {
+    "FL": 100.0,
+    "ML": 100.0,
+    "RL": 100.0
+   },
+   "ss_visible": 100.0,
+   "worst_foot": 100.0,
+   "all3": 100.0,
+   "own_tib": {
+    "FL": 91.68,
+    "ML": 100.0,
+    "RL": 74.07
+   },
+   "own_tib_mean": 88.58,
+   "strict_tib_mean": 61.4
+  },
+  "E1|hwrear|t0|p60|70x60": {
+   "ground_valid": 76.43,
+   "band_own": 99.84,
+   "leg_valid": 0.0
+  },
+  "E1|hwfront|t0|p60|70x60": {
+   "ground_valid": 75.01,
+   "band_own": 99.81,
+   "leg_valid": 0.0
+  },
+  "S2rot|hwright|t20|p60|70x60": {
+   "feet": {
+    "FR": 99.25,
+    "MR": 99.25,
+    "RR": 99.75
+   },
+   "ss_visible": 99.42,
+   "worst_foot": 99.25,
+   "all3": 98.5,
+   "own_tib": {
+    "FR": 76.18,
+    "MR": 100.0,
+    "RR": 89.04
+   },
+   "own_tib_mean": 88.4,
+   "strict_tib_mean": 64.45
+  },
+  "S2rot|hwleft|t20|p60|70x60": {
+   "feet": {
+    "FL": 100.0,
+    "ML": 100.0,
+    "RL": 100.0
+   },
+   "ss_visible": 100.0,
+   "worst_foot": 100.0,
+   "all3": 100.0,
+   "own_tib": {
+    "FL": 78.0,
+    "ML": 100.0,
+    "RL": 90.32
+   },
+   "own_tib_mean": 89.44,
+   "strict_tib_mean": 61.86
+  }
+ },
+ "tstar/move_turn": {
+  "n": 387,
+  "S2|hwright|t20|p60|70x60": {
+   "feet": {
+    "FR": 99.74,
+    "MR": 100.0,
+    "RR": 90.18
+   },
+   "ss_visible": 96.64,
+   "worst_foot": 90.18,
+   "all3": 89.92,
+   "own_tib": {
+    "FR": 94.46,
+    "MR": 100.0,
+    "RR": 34.96
+   },
+   "own_tib_mean": 76.47,
+   "strict_tib_mean": 53.25
+  },
+  "S2|hwleft|t20|p60|70x60": {
+   "feet": {
+    "FL": 100.0,
+    "ML": 100.0,
+    "RL": 99.48
+   },
+   "ss_visible": 99.83,
+   "worst_foot": 99.48,
+   "all3": 99.48,
+   "own_tib": {
+    "FL": 97.53,
+    "ML": 100.0,
+    "RL": 74.42
+   },
+   "own_tib_mean": 90.65,
+   "strict_tib_mean": 64.22
+  },
+  "E1|hwrear|t0|p60|70x60": {
+   "ground_valid": 94.1,
+   "band_own": 99.49,
+   "leg_valid": 0.0
+  },
+  "E1|hwfront|t0|p60|70x60": {
+   "ground_valid": 58.29,
+   "band_own": 90.18,
+   "leg_valid": 0.0
+  },
+  "S2rot|hwright|t20|p60|70x60": {
+   "feet": {
+    "FR": 99.74,
+    "MR": 100.0,
+    "RR": 100.0
+   },
+   "ss_visible": 99.91,
+   "worst_foot": 99.74,
+   "all3": 99.74,
+   "own_tib": {
+    "FR": 91.92,
+    "MR": 100.0,
+    "RR": 65.67
+   },
+   "own_tib_mean": 85.86,
+   "strict_tib_mean": 55.6
+  },
+  "S2rot|hwleft|t20|p60|70x60": {
+   "feet": {
+    "FL": 100.0,
+    "ML": 100.0,
+    "RL": 100.0
+   },
+   "ss_visible": 100.0,
+   "worst_foot": 100.0,
+   "all3": 100.0,
+   "own_tib": {
+    "FL": 83.46,
+    "ML": 100.0,
+    "RL": 78.15
+   },
+   "own_tib_mean": 87.2,
+   "strict_tib_mean": 53.09
+  }
+ }
+}

@@ -20,6 +20,18 @@ or by a probe script; the v0 path never imports this module, so nothing about a 
   ``KRABBY_OMNI_S81_EXTRINSICS=off``; the v0 rule stands that no OTHER event may name a camera;
 * the tripwire ``omni_camera_s81.check_s81_scene_cameras`` replaces the v0 one.
 
+A MIXED rig (``omni_camera_s81.MIXED_RIGS``, ``M_ZED_S2_E1``; experiments/2026-10-27_s81_student/DESIGN.md) differs:
+
+* the v0 ``depth_camera_front`` / ``depth_front`` (the ZED 2i) are KEPT as built, the camera's ``update_period``
+  set to the policy step exactly as the v0 path sets it (with the same 0.02 s check); only v0 left / right / rear
+  and their groups are set to None;
+* three phased s81 cameras + groups are added as ``depth_camera_s81_<left|right|rear>`` / ``depth_s81_<...>``
+  (``omni_camera_s81.mixed_rig_cameras``: the S2 pair rotated 180 deg about z, E1 on the sim -x end), the same
+  builder, term and knobs as the ``R_*`` rigs;
+* the extrinsic event names the three s81 cameras only (never the ZED); no other event may name any camera;
+* tripwires: the v0 one on the front camera alone (``check_scene_cameras(scene, names=("front",))``), then the
+  s81 one on the three (and the v0 left / right / rear gone).
+
 :func:`add_probe_cameras` adds many candidate cameras to any scene cfg instance (the step-5 smoke, the step-8 probe).
 """
 
@@ -129,6 +141,20 @@ def _check_no_camera_events(events, camera_names) -> None:
             raise ValueError(f"omni student (s81 rig): event {name!r} targets camera {sensor.name!r}")
 
 
+def _keep_v0_front(cfg) -> None:
+    """A mixed rig's ZED: the v0 ``depth_camera_front`` / ``depth_front`` stay as built, and the camera refreshes
+    every policy step exactly as the v0 path sets it (``crab_hex_omni_env_cfg._apply_student_sensors``, step 1)."""
+    front = getattr(cfg.scene, s81.V0_FRONT_ATTR, None)
+    if front is None or getattr(cfg.observations, s81.V0_FRONT_GROUP, None) is None:
+        raise ValueError(f"omni student (mixed s81 rig): scene.{s81.V0_FRONT_ATTR} / observations."
+                         f"{s81.V0_FRONT_GROUP} is missing (the mixed rig keeps the v0 ZED camera)")
+    period = cfg.sim.dt * cfg.decimation
+    if abs(period - s81.V0_UPDATE_PERIOD_S) > 1e-9:
+        raise ValueError(f"omni student cameras: the policy step is {period} s, but cameras.yaml v0 specifies "
+                         f"{s81.V0_UPDATE_PERIOD_S} s refreshes (re-approve the camera spec first)")
+    front.update_period = period
+
+
 def apply_s81_rig(cfg, environ=None) -> dict:
     """Swap the built student env cfg ``cfg`` to the s81 rig the knobs select (see the module docstring).
 
@@ -139,16 +165,24 @@ def apply_s81_rig(cfg, environ=None) -> dict:
     rig = knobs["rig"]
     if rig == s81.V0_RIG:
         raise ValueError("apply_s81_rig called for the v0 rig (the caller must leave the v0 path untouched)")
+    mixed = rig in s81.MIXED_RIGS
     step = float(cfg.sim.dt) * float(cfg.decimation)
     if not s81.FPS_RANGE[1] * step < 1.0:
         raise ValueError(f"omni s81 rig: fps_max {s81.FPS_RANGE[1]} x policy step {step} s >= 1")
-    camera_names = set(s81.V0_CAMERA_ATTRS) | set(s81.CAMERA_ATTRS) | {"depth_camera"}
+    if mixed:
+        _keep_v0_front(cfg)
+    camera_names = set(s81.V0_CAMERA_ATTRS) | set(s81.CAMERA_ATTRS) | set(s81.MIXED_CAMERA_ATTRS) | {"depth_camera"}
     _check_no_camera_events(cfg.events, camera_names)
-    cams = s81.rig_cameras(rig, fov=knobs["fov"], targets=knobs["targets"])
+    if mixed:
+        cams = s81.mixed_rig_cameras(rig, fov=knobs["fov"], targets=knobs["targets"])
+        removed_attrs, removed_groups = s81.V0_CAMERA_ATTRS[1:], s81.V0_DEPTH_GROUPS[1:]
+    else:
+        cams = s81.rig_cameras(rig, fov=knobs["fov"], targets=knobs["targets"])
+        removed_attrs, removed_groups = s81.V0_CAMERA_ATTRS, s81.V0_DEPTH_GROUPS
     data_types = s81.data_types_for(knobs["grazing"])
-    for attr in s81.V0_CAMERA_ATTRS:
+    for attr in removed_attrs:
         setattr(cfg.scene, attr, None)
-    for group in s81.V0_DEPTH_GROUPS:
+    for group in removed_groups:
         setattr(cfg.observations, group, None)
     for role, spec in cams.items():
         setattr(cfg.scene, spec["attr"], s81_camera_cfg(spec, targets=spec["targets"], data_types=data_types,
@@ -159,15 +193,18 @@ def apply_s81_rig(cfg, environ=None) -> dict:
     if knobs["extrinsics"]:
         setattr(cfg.events, S81_EXTRINSICS_EVENT, EventTerm(
             func=s81_extrinsic_jitter, mode="reset",
-            params={"sensor_names": tuple(s81.CAMERA_ATTRS), "pos_jitter_m": s81.POS_JITTER_M,
+            params={"sensor_names": tuple(c["attr"] for c in cams.values()), "pos_jitter_m": s81.POS_JITTER_M,
                     "rot_jitter_deg": s81.ROT_JITTER_DEG}))
+    if mixed:
+        s81.check_v0_scene_cameras(cfg.scene, names=(s81.V0_FRONT_NAME,))
     s81.check_s81_scene_cameras(cfg.scene, rig, fov=knobs["fov"], targets=knobs["targets"],
                                 grazing=knobs["grazing"], update_mesh_ids=False)
     for var in s81.CAMERA_VARS:
         raw = env.get(var)
         if raw is not None and str(raw).strip() != "":
             print(f"[KNOB] {var}={str(raw).strip()} consumed", flush=True)
-    mounts = ", ".join(f"{r}={c['candidate']}" for r, c in cams.items())
+    mounts = ", ".join(([f"{s81.V0_FRONT_NAME}=v0"] if mixed else [])
+                       + [f"{r}={c['candidate']}" + (f"@{c['hw']}" if mixed else "") for r, c in cams.items()])
     print(f"[S81] rig {rig}: {mounts}; far_run={knobs['far_run']} binn={knobs['binn']} targets={knobs['targets']} "
           f"sensor={knobs['sensor']} timing={knobs['timing']} grazing={knobs['grazing']} fov={knobs['fov']} "
           f"extrinsics={knobs['extrinsics']}", flush=True)

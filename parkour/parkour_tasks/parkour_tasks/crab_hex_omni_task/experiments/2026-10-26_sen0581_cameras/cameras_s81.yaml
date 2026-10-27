@@ -1,7 +1,7 @@
 # SEN0581 x4 depth-camera spec (PLAN.md step 1, D1-D7). Campaign 2026-10-26_sen0581_cameras.
 # The code mirrors this file in config/crab_hex/omni_camera_s81.py (pure Python); a unit test pins the two equal.
 # GUESS = a randomisation range chosen before the bench (PLAN step 6); bench data narrows it.
-version: s81-v1
+version: s81-v2       # s81-v2 (2026-10-27): + mixed_rigs (M_ZED_S2_E1, experiments/2026-10-27_s81_student); v1 numbers unchanged
 created: 2026-10-27
 
 frames:
@@ -102,10 +102,24 @@ rigs:   # 4 cameras each: a side pair + an end pair. K order: side_hwleft, side_
   control: "C0 = v0-like outward poses moved off the mid hip plate (x = 0 sits inside its swept volume), with the
     SEN0581 sensor: sides (0.146, +-0.645, 0.10) yaw +-90 pitch 54 (toe 0); ends at the E2 lenses, pitch 55."
 
+mixed_rigs:   # added s81-v2 (2026-10-27, experiments/2026-10-27_s81_student/DESIGN.md): depth-student rigs
+  rule: "Keep the v0 ZED 2i front camera (depth_camera_front / depth_front) bitwise, update period 0.02 s, v0 tripwire on
+    it alone; replace v0 left / right / rear with SEN0581 cameras. Roles are named in the sim body frame with v0's
+    convention (left = +y, right = -y, rear = -x); hw = the campaign's hardware label (ray-target culling)."
+  side_rotation_rule: "the candidate's opposite-side pose rotated 180 deg about z: (x, y, z) -> (-x, -y, z),
+    yaw -> wrap(yaw + 180) into (-180, 180]"
+  M_ZED_S2_E1:
+    k_order: [front, s81_left, s81_right, s81_rear]
+    front: "v0 exactly (omni_student_spec / cameras.yaml v0): lens (0.37, 0, 0.10), yaw 0, pitch 55, 58 x 87, 2 m, ground only"
+    cameras:
+      s81_left: {sim_side: "+y", hw: hwright, source: "S2 hwleft rotated 180 deg", lens: [-0.146, 0.55, -0.184], yaw_deg: 70, pitch_deg: 60, toe_deg: 20}
+      s81_right: {sim_side: "-y", hw: hwleft, source: "S2 hwright rotated 180 deg", lens: [-0.146, -0.55, -0.184], yaw_deg: -70, pitch_deg: 60, toe_deg: 20}
+      s81_rear: {sim_side: "-x", hw: hwfront, source: "E1 hwfront", lens: [-0.381, 0.0, -0.133], yaw_deg: 180, pitch_deg: 60, toe_deg: 0}
+
 knob:
   name: KRABBY_OMNI_CAMERA_RIG
   default: v0
-  values: "v0 | R_<S>_<E> | C0"
+  values: "v0 | R_<S>_<E> | C0 | M_ZED_S2_E1"
   rule: "Read in the student env cfg __post_init__, set in the launch env before Kit starts (memory: eval-process-state-sensitivity).
     v0 leaves every v0 code path, cfg and RNG draw untouched (step 5 replays an F19 student row bitwise)."
 

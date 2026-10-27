@@ -18,7 +18,12 @@ What is pinned here, and why each failure would be silent otherwise:
 * **the runner knob policy** -- only ``KRABBY_STD_PARAM`` / ``KRABBY_INIT_STD`` apply, every other runner knob
   ``apply_exploration_knobs`` reads is refused;
 * **the export round trip** -- TorchScript and ONNX (onnxruntime when installed, else the ONNX reference
-  evaluator) match torch on a dummy ``(1, 4, 58, 87)`` depth + proprio input, GRU state fed back.
+  evaluator) match torch on a dummy ``(1, 4, 58, 87)`` depth + proprio input, GRU state fed back;
+* **the mixed ZED + SEN0581 rig** (experiments/2026-10-27_s81_student/DESIGN.md step 2, DEFAULT OFF) -- the v0
+  encoder's state_dict and a seeded forward are pinned (recorded on the pre-change code); the two-branch encoder
+  trains both stems; the step feeds it ``(mono, s81)`` (``zero_depth`` zeroes both); the runner's save / load
+  refuses a checkpoint trained on another camera layout (every knob); the v0 export is the pre-change exporter's
+  (ONNX + io json byte for byte, TorchScript weights and outputs), and the mixed export round-trips.
 """
 
 from __future__ import annotations
@@ -29,6 +34,7 @@ import importlib
 import importlib.util
 import json
 import math
+import os
 import subprocess
 import sys
 import textwrap
@@ -67,8 +73,11 @@ OMNI_KNOBS_PY = OMNI / "config/crab_hex/omni_knobs.py"
 PLAY_PY = RSL / "play.py"
 PSV_PY = RSL / "play_stream_video.py"
 RUNNER_PY = MODULES / "on_policy_runner_with_extractor.py"
+S81_PY = OMNI / "config/crab_hex/omni_camera_s81.py"
 #: HEAD before the M1b code (2026-10-16): the forward-identity baseline.
 BASELINE = "5f0b45b8"
+#: HEAD before the mixed-rig student code (2026-10-27, experiments/2026-10-27_s81_student): the v0 export baseline.
+PRE_MIXED = "88c89179"
 
 if str(REPO / "parkour") not in sys.path:
     sys.path.insert(0, str(REPO / "parkour"))  # parkour_isaaclab.utils.nonfinite_logging
@@ -102,6 +111,7 @@ fe = importlib.import_module(f"{PKG}.feature_extractors")
 acm = importlib.import_module(f"{PKG}.actor_critic_with_encoder")
 runner_mod = importlib.import_module(f"{PKG}.on_policy_runner_with_extractor")
 spec = _load(SPEC_PY, "omni_student_spec__t4_test")
+s81 = _load(S81_PY, "omni_camera_s81__t4_test")
 
 NUM_PROP, NUM_SCAN, NUM_PRIV_EXPLICIT, NUM_PRIV_LATENT, NUM_HIST = 75, 132, 9, 41, 10
 EST0, EST1 = NUM_PROP + NUM_SCAN, NUM_PROP + NUM_SCAN + NUM_PRIV_EXPLICIT  # 207, 216
@@ -383,12 +393,13 @@ def test_grad_checkpoint_gives_the_same_gradient():
 class FakeVecEnv:
     """A deterministic stand-in for ``ParkourRslRlVecEnvWrapper``: 1149-wide obs, image groups, done rows."""
 
-    def __init__(self, n: int, groups, *, seed: int, delta_yaw: bool):
+    def __init__(self, n: int, groups, *, seed: int, delta_yaw: bool, shapes=None):
         self.num_envs, self.num_actions, self.device, self.cfg = n, 18, "cpu", None
         self.unwrapped = SimpleNamespace(common_step_counter=0, step_dt=0.02)
         self.episode_length_buf = torch.zeros(n, dtype=torch.long)
         self.g = torch.Generator().manual_seed(seed)
         self.groups, self.delta_yaw = tuple(groups), delta_yaw
+        self.shapes = dict(shapes or {})  # per-group image shape (default 58 x 87; the s81 groups (2, H, W))
         self.received, self.emitted, self.dones = [], [], []
         self._obs = self._draw()
 
@@ -398,7 +409,7 @@ class FakeVecEnv:
     def _extras(self, obs):
         d = {"policy": obs}
         for gname in self.groups:
-            d[gname] = torch.rand(self.num_envs, 58, 87, generator=self.g) - 0.5
+            d[gname] = torch.rand(self.num_envs, *self.shapes.get(gname, (58, 87)), generator=self.g) - 0.5
         if self.delta_yaw:
             d["delta_yaw_ok"] = torch.rand(self.num_envs, 1, generator=self.g) > 0.3
         return d
@@ -998,3 +1009,566 @@ def test_exporter_entry_point_delegates(tmp_path, monkeypatch):
     assert sorted(Path(f).name for f in files.values()) == ["depth_latest.pt", "omni_student_io.json", "policy.pt"]
     with pytest.raises(ValueError, match="omni student"):
         exporter.export_omni_student_deploy(SimpleNamespace(cfg=_train_cfg(omni=False, steps=10)), str(tmp_path))
+
+
+# =============================================================== mixed ZED + SEN0581 rig (DESIGN step 2)
+MIXED_RIG = "M_ZED_S2_E1"
+#: ``RecurrentMultiDepthBackbone`` (v0) as built by ``_v0_pinned_encoder``, recorded on the unedited code
+#: (2026-10-27, before RecurrentMixedDepthBackbone existed): every key / shape and a seeded two-encode forward.
+V0_ENCODER_STATE = [
+    ("base_backbone.image_compression.0.weight", (32, 1, 5, 5)), ("base_backbone.image_compression.0.bias", (32,)),
+    ("base_backbone.image_compression.3.weight", (64, 32, 3, 3)), ("base_backbone.image_compression.3.bias", (64,)),
+    ("base_backbone.image_compression.6.weight", (128, 62400)), ("base_backbone.image_compression.6.bias", (128,)),
+    ("base_backbone.image_compression.8.weight", (32, 128)), ("base_backbone.image_compression.8.bias", (32,)),
+    ("combination_mlp.0.weight", (128, 217)), ("combination_mlp.0.bias", (128,)),
+    ("combination_mlp.2.weight", (32, 128)), ("combination_mlp.2.bias", (32,)),
+    ("rnn.weight_ih_l0", (1536, 32)), ("rnn.weight_hh_l0", (1536, 512)), ("rnn.bias_ih_l0", (1536,)),
+    ("rnn.bias_hh_l0", (1536,)), ("output_mlp.0.weight", (32, 512)), ("output_mlp.0.bias", (32,)),
+]
+V0_FORWARD_FIRST_ROW0 = [-3.655720502138138e-05, -0.046925127506256104, -0.023208603262901306,
+                         0.017848577350378036, 0.03171836957335472, 0.03686755150556564]
+V0_FORWARD_SECOND_ROW2 = [-0.016936391592025757, -0.0414743535220623, -0.034985363483428955,
+                          0.0338176004588604, 0.021967418491840363, 0.027211293578147888]
+V0_FORWARD_SUMS = (0.31415101885795593, 2.8778953552246094, -2.7063369750976562)
+
+
+def _v0_pinned_encoder():
+    torch.manual_seed(0)
+    return fe.RecurrentMultiDepthBackbone(fe.DepthOnlyFCBackbone58x87(32, 512),
+                                          dict(num_prop=89, num_cameras=4, latent_dim=32, grad_checkpoint=True))
+
+
+def _mixed_layout(binn: int = 2, **knobs) -> dict:
+    """``omni_camera_s81.student_layout`` of the mixed rig (BINN 2 by default: 50 x 50, cheap on CPU)."""
+    environ = {"KRABBY_OMNI_CAMERA_RIG": MIXED_RIG, "KRABBY_OMNI_S81_BINN": str(binn)}
+    environ.update({f"KRABBY_OMNI_S81_{k.upper()}": v for k, v in knobs.items()})
+    return s81.student_layout(environ)
+
+
+def _layout_cfg(layout: dict) -> dict:
+    """The depth_encoder cfg keys ``rsl_rl_ppo_cfg._apply_camera_layout`` writes for ``layout``."""
+    return dict(camera_rig=layout["rig"], depth_groups=list(layout["depth_groups"]),
+                s81_groups=list(layout["s81_groups"]), s81_shape=layout["s81_shape"],
+                camera_knobs=dict(layout["camera_knobs"]))
+
+
+def _mixed_encoder(layout: dict, seed: int = 0):
+    torch.manual_seed(seed)
+    k = len(layout["depth_groups"]) + len(layout["s81_groups"])
+    cfg = dict(num_prop=89, num_cameras=k, latent_dim=32, grad_checkpoint=True, **_layout_cfg(layout))
+    return fe.RecurrentMixedDepthBackbone(fe.DepthOnlyFCBackbone58x87(32, 512), cfg)
+
+
+def _mixed_obs_groups(n: int, layout: dict, gen=None) -> dict:
+    d = {g: torch.rand(n, 58, 87, generator=gen) - 0.5 for g in layout["depth_groups"]}
+    d.update({g: torch.rand(n, *layout["s81_shape"], generator=gen) for g in layout["s81_groups"]})
+    return d
+
+
+def _mixed_input(n: int, layout: dict, gen=None):
+    d = _mixed_obs_groups(n, layout, gen)
+    return (torch.stack([d[g] for g in layout["depth_groups"]], dim=1),
+            torch.stack([d[g] for g in layout["s81_groups"]], dim=1))
+
+
+def _mixed_step(depth_actor, est, enc, layout, teacher=None, **kw):
+    return step_mod.OmniStudentStep(enc, depth_actor, est, num_prop=NUM_PROP, num_scan=NUM_SCAN,
+                                    num_priv_explicit=NUM_PRIV_EXPLICIT, teacher=teacher,
+                                    groups=layout["depth_groups"], s81_groups=layout["s81_groups"],
+                                    s81_shape=layout["s81_shape"], **kw)
+
+
+def test_v0_multi_depth_encoder_is_pinned():
+    """The v0 encoder class is not edited: keys, shapes and a seeded two-encode forward as on the pre-change code."""
+    enc = _v0_pinned_encoder()
+    assert [(k, tuple(v.shape)) for k, v in enc.state_dict().items()] == V0_ENCODER_STATE
+    enc.eval()
+    g = torch.Generator().manual_seed(7)
+    depth = torch.rand(3, 4, 58, 87, generator=g) - 0.5
+    prop = torch.randn(3, 89, generator=g)
+    with torch.no_grad():
+        a = enc(depth, prop)
+        b = enc(depth, prop)
+    assert a[0, :6].tolist() == pytest.approx(V0_FORWARD_FIRST_ROW0, abs=1e-6)
+    assert b[2, :6].tolist() == pytest.approx(V0_FORWARD_SECOND_ROW2, abs=1e-6)
+    sums = (float(a.sum()), float(b.abs().sum()), float(enc.hidden_states.sum()))
+    assert sums == pytest.approx(V0_FORWARD_SUMS, rel=1e-5, abs=1e-5)
+
+
+def test_layout_helpers_match_the_spec_module():
+    # the v0 layout / knobs the modules package hard-codes == the spec's (omni_camera_s81 is pure: path-loaded)
+    assert step_mod.v0_layout() == s81.student_layout({})
+    assert step_mod.V0_CAMERA_KNOBS == s81.parse_camera_knobs({}) and step_mod.V0_RIG == s81.V0_RIG
+    assert tuple(step_mod.DEPTH_GROUPS) == tuple(s81.V0_DEPTH_GROUPS)
+    assert export_mod.S81_DEPTH_NORM_FLOOR_M == s81.DEPTH_NORM_FLOOR_M
+    mixed = _mixed_layout(binn=1)
+    assert mixed["depth_groups"] == ["depth_front"] and mixed["s81_groups"] == list(s81.MIXED_DEPTH_GROUPS)
+    assert mixed["s81_shape"] == [s81.S81_CHANNELS, 100, 100] and _mixed_layout()["s81_shape"] == [2, 50, 50]
+    # camera_layout: absent keys = v0; a cfg dict or a cfg object (tuples) reads back the layout it carries
+    assert step_mod.camera_layout({}) == step_mod.camera_layout(SimpleNamespace()) == step_mod.v0_layout()
+    assert step_mod.camera_layout(_layout_cfg(mixed)) == mixed
+    obj = SimpleNamespace(camera_rig=MIXED_RIG, depth_groups=("depth_front",), s81_groups=tuple(mixed["s81_groups"]),
+                          s81_shape=tuple(mixed["s81_shape"]), camera_knobs=dict(mixed["camera_knobs"]))
+    assert step_mod.camera_layout(obj) == mixed
+    assert step_mod.camera_layout(dict(_layout_cfg(step_mod.v0_layout()), s81_shape=())) == step_mod.v0_layout()
+    # differences name every field (each knob on its own)
+    diff = step_mod.layout_differences(step_mod.v0_layout(), mixed)
+    assert [d.split(":")[0] for d in diff] == ["rig", "depth_groups", "s81_groups", "s81_shape", "camera_knobs.rig"]
+    diff = step_mod.layout_differences(mixed, _mixed_layout(binn=1, far_run="2.0", sensor="off"))
+    assert [d.split(":")[0] for d in diff] == ["camera_knobs.far_run", "camera_knobs.sensor"]
+    assert step_mod.layout_differences(mixed, json.loads(json.dumps(mixed))) == []
+
+
+def _apply_camera_layout_fn():
+    """``rsl_rl_ppo_cfg._apply_camera_layout`` (the module imports isaaclab: its source, exec'd on the spec module)."""
+    src = RUNNER_CFG_PY.read_text()
+    node = [n for n in ast.parse(src).body if isinstance(n, ast.FunctionDef) and n.name == "_apply_camera_layout"][0]
+    ns = {"_camera_s81": s81}
+    exec(compile(ast.get_source_segment(src, node), str(RUNNER_CFG_PY), "exec"), ns)
+    return ns["_apply_camera_layout"]
+
+
+def test_agent_cfg_fills_the_layout_from_the_camera_knobs():
+    tree = ast.parse(RUNNER_CFG_PY.read_text())
+    rc = {n.name: n for n in tree.body if isinstance(n, ast.ClassDef)}
+    enc = {n.target.id: ast.unparse(n.value) for n in rc["CrabHexOmniRslRlDepthEncoderCfg"].body
+           if isinstance(n, ast.AnnAssign)}
+    assert enc["camera_rig"] == "_camera_s81.V0_RIG" and enc["depth_groups"] == "_student_spec.DEPTH_GROUPS"
+    assert enc["s81_groups"] == "()" and enc["s81_shape"] == "None"
+    assert enc["camera_knobs"] == "_camera_s81.parse_camera_knobs({})"  # never os.environ at import
+    post = [n for n in rc["CrabHexOmniStudentPPORunnerCfg"].body
+            if isinstance(n, ast.FunctionDef) and n.name == "__post_init__"][0]
+    assert [ast.unparse(s) for s in post.body] == ["_student_spec.apply_student_runner_knobs(self)",
+                                                   "_apply_camera_layout(self.depth_encoder, os.environ)"]
+    apply = _apply_camera_layout_fn()
+
+    def v0_cfg():  # the class defaults
+        return SimpleNamespace(encoder_class_name="RecurrentMultiDepthBackbone", num_cameras=4,
+                               camera_rig=s81.V0_RIG, depth_groups=spec.DEPTH_GROUPS, s81_groups=(), s81_shape=None,
+                               camera_knobs=s81.parse_camera_knobs({}))
+
+    de = v0_cfg()
+    apply(de, {"KRABBY_OMNI_CAMERA_RIG": " "})
+    assert vars(de) == vars(v0_cfg())  # v0 rewrites today's values
+    de = v0_cfg()
+    apply(de, {"KRABBY_OMNI_CAMERA_RIG": MIXED_RIG, "KRABBY_OMNI_S81_FAR_RUN": "2.0"})
+    assert de.encoder_class_name == "RecurrentMixedDepthBackbone" and de.num_cameras == 4
+    assert (de.camera_rig, de.depth_groups, de.s81_groups, de.s81_shape) == (
+        MIXED_RIG, ("depth_front",), s81.MIXED_DEPTH_GROUPS, (2, 100, 100))
+    assert de.camera_knobs == dict(s81.parse_camera_knobs({"KRABBY_OMNI_CAMERA_RIG": MIXED_RIG}), far_run=2.0)
+    assert step_mod.camera_layout(de) == _mixed_layout(binn=1, far_run="2.0")
+    # a four-SEN0581 probe rig (teacher-role rows on the student task): rig + knobs recorded, v0 groups kept
+    de = v0_cfg()
+    apply(de, {"KRABBY_OMNI_CAMERA_RIG": "R_S2_E1"})
+    assert de.camera_rig == "R_S2_E1" and de.camera_knobs["rig"] == "R_S2_E1"
+    assert (de.encoder_class_name, de.depth_groups, de.s81_groups) == (
+        "RecurrentMultiDepthBackbone", spec.DEPTH_GROUPS, ())
+    with pytest.raises(ValueError, match="KRABBY_OMNI_S81_BINN"):
+        apply(v0_cfg(), {"KRABBY_OMNI_S81_BINN": "2"})  # an s81 knob under v0 is refused (as the env cfg does)
+
+
+def test_mixed_encoder_shapes_and_gradients_into_both_stems(monkeypatch):
+    for binn, flat in ((1, 64 * 23 * 23), (2, 64 * 10 * 10)):
+        layout = _mixed_layout(binn=binn)
+        enc = _mixed_encoder(layout)
+        assert enc.s81_backbone.image_compression[7].in_features == flat
+        assert (enc.num_mono, enc.num_s81, enc.num_cameras, enc.s81_shape) == (1, 3, 4, tuple(layout["s81_shape"]))
+        keys = {k: tuple(v.shape) for k, v in enc.state_dict().items()}
+        assert {k: s for k, s in keys.items() if not k.startswith("s81_backbone.")} == dict(V0_ENCODER_STATE)
+    calls = []
+    db = importlib.import_module(f"{PKG}.feature_extractors.depth_backbone")
+    orig = db._checkpoint
+    monkeypatch.setattr(db, "_checkpoint", lambda fn, *a, **k: (calls.append(fn), orig(fn, *a, **k))[1])
+    layout = _mixed_layout()
+    enc = _mixed_encoder(layout)
+    plain = copy.deepcopy(enc)
+    plain.grad_checkpoint = False
+    g = torch.Generator().manual_seed(3)
+    depth, prop = _mixed_input(3, layout, g), torch.randn(3, 89, generator=g)
+    for m in (enc, plain):
+        m.train()
+        out = m(depth, prop)
+        assert out.shape == (3, 32) and m.hidden_states.shape == (1, 3, 512)
+        out.pow(2).sum().backward()
+    assert calls == [enc.base_backbone, enc.s81_backbone]  # both stems checkpointed, once each
+    for name in ("base_backbone", "s81_backbone", "combination_mlp", "rnn", "output_mlp"):
+        grads = [p.grad for p in getattr(enc, name).parameters()]
+        assert grads and all(gr is not None for gr in grads) and any(gr.abs().sum() > 0 for gr in grads), name
+    for (name, p), q in zip(enc.named_parameters(), plain.parameters()):
+        assert torch.allclose(p.grad, q.grad, rtol=0, atol=1e-6), name
+    enc.eval()
+    with torch.no_grad():
+        enc(depth, prop)
+    assert len(calls) == 2  # inference takes the plain path
+
+
+def test_mixed_encoder_step_equals_forward_and_resets_done_rows():
+    layout = _mixed_layout()
+    enc = _mixed_encoder(layout)
+    enc.eval()
+    g = torch.Generator().manual_seed(4)
+    depth, prop = _mixed_input(4, layout, g), torch.randn(4, 89, generator=g)
+    with torch.no_grad():
+        a = enc(depth, prop)
+        sa, h1 = enc.step(depth, prop, torch.zeros(1, 4, 512))
+        assert torch.equal(a, sa) and torch.equal(h1, enc.hidden_states)
+        b = enc(depth, prop)
+        sb, h2 = enc.step(depth, prop, h1)
+        assert torch.equal(b, sb) and torch.equal(h2, enc.hidden_states)
+    enc.reset(torch.tensor([0, 1, 0, 1]))
+    assert torch.equal(enc.hidden_states[:, [0, 2]], h2[:, [0, 2]]) and torch.all(enc.hidden_states[:, [1, 3]] == 0)
+    enc.reset()
+    assert enc.hidden_states.shape == (1, 0, 512)
+
+
+def test_mixed_encoder_refuses_mismatched_inputs():
+    layout = _mixed_layout()
+    cfg = dict(num_prop=89, num_cameras=4, latent_dim=32, **_layout_cfg(layout))
+    with pytest.raises(ValueError, match="num_cameras=3"):
+        fe.RecurrentMixedDepthBackbone(fe.DepthOnlyFCBackbone58x87(32, 512), dict(cfg, num_cameras=3))
+    with pytest.raises(ValueError, match="s81_shape"):
+        fe.RecurrentMixedDepthBackbone(fe.DepthOnlyFCBackbone58x87(32, 512), dict(cfg, s81_shape=None))
+    enc = _mixed_encoder(layout)
+    mono, s = _mixed_input(2, layout)
+    prop = torch.zeros(2, 89)
+    with pytest.raises(ValueError, match="expected depth"):
+        enc.step(mono, prop, torch.zeros(1, 2, 512))
+    with pytest.raises(ValueError, match="s81 images"):
+        enc((mono, s[:, :, :, :40]), prop)
+    with pytest.raises(ValueError, match="s81 images"):
+        enc((mono, s[:, :2]), prop)
+    with pytest.raises(ValueError, match="mono depth"):
+        enc((torch.cat([mono, mono], dim=1), s), prop)
+
+
+class _MixedSpyEncoder(_SpyEncoder):
+    num_s81 = 3
+    s81_shape = (2, 50, 50)
+
+    def forward(self, depth, prop):
+        self.calls.append((tuple(d.clone() for d in depth), prop.clone()))
+        return torch.full((depth[0].shape[0], 32), float(len(self.calls)))
+
+
+def test_mixed_student_step_feeds_both_inputs_and_zeroes_both():
+    layout = _mixed_layout()
+    _p, _a, est, _e = _nets()
+    enc = _MixedSpyEncoder()
+    st = _mixed_step(_SpyActor(), est, enc, layout)
+    assert (st.groups, st.s81_groups, st.s81_shape) == (("depth_front",), s81.MIXED_DEPTH_GROUPS, (2, 50, 50))
+    obs, groups = _obs(3), _mixed_obs_groups(3, layout, torch.Generator().manual_seed(2))
+    st.act(obs, groups, 0)
+    (d, prop), = enc.calls
+    mono, s = d
+    assert mono.shape == (3, 1, 58, 87) and s.shape == (3, 3, 2, 50, 50)
+    assert torch.equal(mono[:, 0], groups["depth_front"])
+    for k, gname in enumerate(layout["s81_groups"]):
+        assert torch.equal(s[:, k], groups[gname]), gname
+    assert torch.equal(prop, st.student_obs(obs)[:, :89])
+    st.act(obs, (mono, s), 5)  # depth_images()' tuple form, as the trainer passes it
+    assert all(torch.equal(x, y) for x, y in zip(enc.calls[1][0], (mono, s)))
+    # zero_depth zeroes BOTH image inputs, on the Mapping and the tuple path; proprio untouched
+    enc_z = _MixedSpyEncoder()
+    stz = _mixed_step(_SpyActor(), est, enc_z, layout, zero_depth=True)
+    stz.act(obs, groups, 0)
+    stz.act(obs, (mono, s), 5)
+    assert len(enc_z.calls) == 2
+    for depth, p in enc_z.calls:
+        assert [t.shape for t in depth] == [mono.shape, s.shape] and all(torch.all(t == 0) for t in depth)
+        assert torch.equal(p, prop)
+    assert all(torch.all(t == 0) for t in stz.depth_images(groups))
+    # the s81 stack is checked against s81_shape; a missing group raises
+    with pytest.raises(ValueError, match="stack to"):
+        st.depth_images(dict(groups, **{g: torch.rand(3, 2, 100, 100) for g in layout["s81_groups"]}))  # BINN 1
+    with pytest.raises(KeyError, match="depth_s81_left"):
+        st.depth_images({k: v for k, v in groups.items() if k != "depth_s81_left"})
+
+
+def test_mixed_student_step_refuses_a_mismatched_encoder():
+    layout = _mixed_layout()
+    _p, actor, est, v0_enc = _nets()
+    with pytest.raises(ValueError, match="s81 images"):  # K = 4 both, but the v0 encoder takes no s81 input
+        _mixed_step(actor, est, v0_enc, layout)
+    with pytest.raises(ValueError, match="s81 images"):  # the v0 step on the mixed encoder
+        step_mod.OmniStudentStep(_mixed_encoder(layout), actor, est, num_prop=NUM_PROP, num_scan=NUM_SCAN,
+                                 num_priv_explicit=NUM_PRIV_EXPLICIT)
+    with pytest.raises(ValueError, match="s81 images"):  # a BINN 1 step on a BINN 2 encoder
+        _mixed_step(actor, est, _mixed_encoder(layout), _mixed_layout(binn=1))
+    with pytest.raises(ValueError, match="K=4"):
+        _mixed_step(actor, est, _mixed_encoder(layout), dict(layout, s81_groups=layout["s81_groups"][:2]))
+    with pytest.raises(ValueError, match="need s81_shape"):
+        _mixed_step(actor, est, _MixedSpyEncoder(), dict(layout, s81_shape=None))
+
+
+def test_mixed_student_step_end_to_end_with_real_nets():
+    layout = _mixed_layout()
+    policy, depth_actor, est, v0_enc = _nets()
+    enc = _mixed_encoder(layout, seed=1)
+    enc.eval()
+    st = _mixed_step(depth_actor, est, enc, layout, teacher=policy)
+    g = torch.Generator().manual_seed(8)
+    obs = _obs(3)
+    before = obs.clone()
+    with torch.no_grad():
+        st.reset()
+        a0 = st.act(obs, _mixed_obs_groups(3, layout, g), 0)
+        a1 = st.act(obs, _mixed_obs_groups(3, layout, g), 1)  # the held latent
+        a5 = st.act(obs, _mixed_obs_groups(3, layout, g), 5)
+    assert torch.equal(a0, a1) and a0.shape == (3, 18) and torch.isfinite(a0).all()
+    assert not torch.equal(a0, a5) and torch.equal(obs, before)
+    assert st.teacher_actions(obs).shape == (3, 18)
+    # from_runner: the layout from runner.cfg["depth_encoder"]; absent keys = v0
+    cfg = _train_cfg(omni=True, steps=10)
+    alg = SimpleNamespace(depth_encoder=enc, depth_actor=depth_actor, estimator=est, policy=policy)
+    with pytest.raises(ValueError, match="s81 images"):  # a v0 cfg on the mixed encoder
+        step_mod.OmniStudentStep.from_runner(SimpleNamespace(cfg=cfg, alg=alg, device="cpu"))
+    cfg["depth_encoder"].update(_layout_cfg(layout))
+    other = step_mod.OmniStudentStep.from_runner(SimpleNamespace(cfg=cfg, alg=alg, device="cpu"))
+    assert (other.groups, other.s81_groups, other.s81_shape) == (st.groups, st.s81_groups, st.s81_shape)
+    v0_alg = SimpleNamespace(depth_encoder=v0_enc, depth_actor=depth_actor, estimator=est, policy=policy)
+    v0 = step_mod.OmniStudentStep.from_runner(SimpleNamespace(cfg=_train_cfg(omni=True, steps=10), alg=v0_alg,
+                                                              device="cpu"))
+    assert (v0.groups, v0.s81_groups, v0.s81_shape) == (step_mod.DEPTH_GROUPS, (), None)
+
+
+def _mixed_train_cfg(layout: dict, steps: int = 10) -> dict:
+    cfg = _train_cfg(omni=True, steps=steps)
+    cfg["depth_encoder"].update(encoder_class_name="RecurrentMixedDepthBackbone", **_layout_cfg(layout))
+    return cfg
+
+
+def _mixed_env(layout: dict, n: int = 4, seed: int = 13) -> FakeVecEnv:
+    shapes = {g: tuple(layout["s81_shape"]) for g in layout["s81_groups"]}
+    return FakeVecEnv(n, tuple(layout["depth_groups"]) + tuple(layout["s81_groups"]), seed=seed, delta_yaw=False,
+                      shapes=shapes)
+
+
+def test_mixed_trainer_runs_the_shared_step(tmp_path, monkeypatch):
+    """The trainer's omni branch, unchanged, distils the mixed encoder (resolved by DistillationWithExtractor's
+    eval) through the shared step; the checkpoints it writes carry the layout."""
+    layout = _mixed_layout()
+    acts = []
+    orig_act = step_mod.OmniStudentStep.act
+
+    def act(self, obs, depth, counter):
+        assert isinstance(depth, tuple) and len(depth) == 2
+        out = orig_act(self, obs, depth, counter)
+        acts.append(out.detach().clone())
+        return out
+
+    monkeypatch.setattr(step_mod.OmniStudentStep, "act", act)
+    env = _mixed_env(layout)
+    runner, losses = _run(runner_mod, _mixed_train_cfg(layout), env, tmp_path / "mixed", 2, monkeypatch)
+    assert isinstance(runner.alg.depth_encoder, fe.RecurrentMixedDepthBackbone)
+    de = runner.cfg["depth_encoder"]
+    assert "encoder_class_name" not in de and "backbone_class_name" not in de  # popped by the algorithm ...
+    assert step_mod.camera_layout(de) == layout  # ... the layout keys stay for from_runner / save / load
+    step = runner.omni_student_step
+    assert (step.groups, step.s81_groups, step.s81_shape) == (("depth_front",), s81.MIXED_DEPTH_GROUPS, (2, 50, 50))
+    assert len(acts) == len(env.received) == 20 and all(torch.equal(a, b) for a, b in zip(acts, env.received))
+    assert len(losses) == 2 and all(math.isfinite(d["depth_actor_loss"]) and d["yaw_loss"] == 0.0 for d in losses)
+    saved = sorted((tmp_path / "mixed").glob("model_*.pt"))
+    assert saved
+    for path in saved:
+        assert torch.load(path, weights_only=False)[step_mod.LAYOUT_KEY] == layout
+
+
+def _bare_runner(cfg: dict, env: FakeVecEnv):
+    torch.manual_seed(0)
+    runner = runner_mod.OnPolicyRunnerWithExtractor(env, copy.deepcopy(cfg), log_dir=None, device="cpu")
+    runner.logger_type = "tensorboard"  # (set by the writer init in learn; save() reads it)
+    return runner
+
+
+def test_save_load_asserts_the_camera_layout(tmp_path):
+    mixed = _mixed_layout()
+    m_cfg, v_cfg = _mixed_train_cfg(mixed), _train_cfg(omni=True, steps=10)
+
+    def m_env():
+        return _mixed_env(mixed)
+
+    def v_env():
+        return FakeVecEnv(4, step_mod.DEPTH_GROUPS, seed=1, delta_yaw=False)
+
+    # mixed: the checkpoint carries the layout; the same layout loads
+    m_path = tmp_path / "mixed.pt"
+    _bare_runner(m_cfg, m_env()).save(str(m_path))
+    ckpt = torch.load(m_path, weights_only=False)
+    assert ckpt[step_mod.LAYOUT_KEY] == mixed
+    _bare_runner(m_cfg, m_env()).load(str(m_path))
+    # one knob differs (the same tensor shapes): refused, naming that knob only
+    far = _mixed_train_cfg(_mixed_layout(far_run="2.0"))
+    with pytest.raises(ValueError, match=r"camera_knobs\.far_run: checkpoint 1\.5 != cfg 2\.0") as exc:
+        _bare_runner(far, m_env()).load(str(m_path))
+    assert "rig:" not in str(exc.value) and "s81_shape" not in str(exc.value)
+    # v0: no layout key (v0 checkpoints unchanged); loads under the v0 cfg, with or without the explicit v0 keys
+    v_path = tmp_path / "v0.pt"
+    _bare_runner(v_cfg, v_env()).save(str(v_path))
+    v_ckpt = torch.load(v_path, weights_only=False)
+    assert step_mod.LAYOUT_KEY not in v_ckpt and "depth_encoder_state_dict" in v_ckpt
+    _bare_runner(v_cfg, v_env()).load(str(v_path))
+    v_cfg_explicit = copy.deepcopy(v_cfg)
+    v_cfg_explicit["depth_encoder"].update(_layout_cfg(s81.student_layout({})))
+    _bare_runner(v_cfg_explicit, v_env()).load(str(v_path))
+    # a v0 checkpoint under the mixed rig, and the mixed checkpoint under v0: refused before any weight loads
+    with pytest.raises(ValueError, match=r"rig: checkpoint 'v0' != cfg 'M_ZED_S2_E1'.*s81_groups"):
+        _bare_runner(m_cfg, m_env()).load(str(v_path))
+    with pytest.raises(ValueError, match=r"rig: checkpoint 'M_ZED_S2_E1' != cfg 'v0'"):
+        _bare_runner(v_cfg, v_env()).load(str(m_path))
+    # a teacher checkpoint (no depth encoder): not checked -- the distillation start and the teacher-role rows
+    teacher = {k: v for k, v in ckpt.items()
+               if k not in ("depth_encoder_state_dict", "depth_actor_state_dict", "alg_state", step_mod.LAYOUT_KEY)}
+    t_path = tmp_path / "teacher.pt"
+    torch.save(teacher, t_path)
+    r = _bare_runner(m_cfg, m_env())
+    with pytest.warns(UserWarning, match="depth_encoder_state_dict"):
+        r.load(str(t_path))
+    for p, q in zip(r.alg.depth_actor.parameters(), r.alg.policy.actor.parameters()):
+        assert torch.equal(p, q)
+
+
+def test_mixed_export_round_trip_and_onnx(tmp_path):
+    layout = _mixed_layout()
+    policy, depth_actor, est, _e = _nets(seed=6)
+    enc = _mixed_encoder(layout, seed=6)
+    enc.eval()
+    depth_actor.eval()
+    files = export_mod.export_omni_student(depth_actor, est, enc, num_prop=NUM_PROP, num_scan=NUM_SCAN,
+                                           num_priv_explicit=NUM_PRIV_EXPLICIT, path=str(tmp_path), layout=layout)
+    io = json.loads(Path(files["io"]).read_text())
+    assert io["camera_groups"] == ["depth_front"] and io["depth_image"] == [1, 1, 58, 87]
+    assert io["s81_camera_groups"] == list(s81.MIXED_DEPTH_GROUPS) and io["depth_s81"] == [1, 3, 2, 50, 50]
+    assert io["camera_rig"] == MIXED_RIG and io["camera_knobs"] == layout["camera_knobs"]
+    norm = io["s81_normalisation"]
+    assert norm["channels"] == ["depth_norm", "valid"] and (norm["floor_m"], norm["far_run_m"]) == (0.15, 1.5)
+    assert "clip((distance - 0.15) / (1.5 - 0.15), 0, 1)" in norm["depth_norm"]
+    assert io["proprioception"] == [1, 89] and io["gru_hidden"] == [1, 1, 512] and io["encode_every_policy_steps"] == 5
+    assert io["trained_on_zero_depth"] is False
+    E = export_mod.OmniMixedDepthEncoderExport(enc)
+    P = export_mod.OmniDeployPolicyExport(depth_actor, est, num_prop=NUM_PROP, num_scan=NUM_SCAN,
+                                          num_priv_explicit=NUM_PRIV_EXPLICIT)
+    jit_e, jit_p = torch.jit.load(files["depth_jit"]), torch.jit.load(files["policy_jit"])
+    st = _mixed_step(depth_actor, est, enc, layout, teacher=policy)
+    g = torch.Generator().manual_seed(9)
+    h = torch.zeros(1, 1, 512)
+    st.reset()
+    for counter in (0, 5):  # two encodes: the exported GRU state is fed back
+        obs = torch.randn(1, W, generator=g)
+        groups = _mixed_obs_groups(1, layout, g)
+        mono, s = st.depth_images(groups)
+        with torch.no_grad():
+            a_sim = st.act(obs, groups, counter)
+            latent, h_new = E(mono, s, obs[:, :89], h)
+            a_exp = P(obs, latent)
+            jl, jh = jit_e(mono, s, obs[:, :89], h)
+            ja = jit_p(obs, latent)
+        assert torch.equal(a_sim, a_exp), "the exported graphs differ from the sim step"
+        assert torch.equal(latent, st.depth_latent) and torch.equal(h_new, enc.hidden_states)
+        assert torch.equal(jl, latent) and torch.equal(jh, h_new) and torch.equal(ja, a_exp)
+        h = h_new
+    # ONNX: the two image inputs by name, the checked model, numerics vs torch
+    onnx = pytest.importorskip("onnx")
+    model = onnx.load(files["depth_onnx"])
+    assert [i.name for i in model.graph.input] == ["depth_image", "depth_s81", "proprioception", "h_in"]
+    assert [d.dim_value for d in model.graph.input[1].type.tensor_type.shape.dim] == [1, 3, 2, 50, 50]
+    run_e, _label = _onnx_runner(files["depth_onnx"])
+    run_p, _ = _onnx_runner(files["policy_onnx"])
+    (d, ds, prop, h), (obs, _lat) = export_mod.dummy_inputs(E, seed=1)
+    assert d.shape == (1, 1, 58, 87) and ds.shape == (1, 3, 2, 50, 50)
+    for _ in range(2):
+        with torch.no_grad():
+            t_lat, t_h = E(d, ds, prop, h)
+            t_act = P(obs, t_lat)
+        o_lat, o_h = run_e({"depth_image": d.numpy(), "depth_s81": ds.numpy(), "proprioception": prop.numpy(),
+                            "h_in": h.numpy()})
+        (o_act,) = run_p({"obs": obs.numpy(), "depth_latent": t_lat.numpy()})
+        assert abs(o_lat - t_lat.numpy()).max() < 1e-5 and abs(o_h - t_h.numpy()).max() < 1e-5
+        assert abs(o_act - t_act.numpy()).max() < 1e-5
+        h = t_h
+    # the runner entry point passes the cfg's layout; a layout the encoder does not take is refused
+    runner = SimpleNamespace(cfg=_mixed_train_cfg(layout),
+                             alg=SimpleNamespace(depth_actor=depth_actor, estimator=est, depth_encoder=enc))
+    out = export_mod.export_omni_student_from_runner(runner, str(tmp_path / "runner"), onnx=False)
+    assert json.loads(Path(out["io"]).read_text()) == dict(io, onnx_opset=None)
+    with pytest.raises(ValueError, match="s81 images"):
+        export_mod.export_omni_student(depth_actor, est, enc, num_prop=NUM_PROP, num_scan=NUM_SCAN,
+                                       num_priv_explicit=NUM_PRIV_EXPLICIT, path=str(tmp_path / "bad"), onnx=False)
+
+
+#: Exports the v0 omni student (seeded nets) with the modules package at argv[1] into argv[2]; the package is loaded
+#: under the test's own name, so the TorchScript qualified names agree between the two exporters.
+_V0_EXPORT_SCRIPT = textwrap.dedent("""
+    import copy, importlib, importlib.util, sys
+    from pathlib import Path
+    import torch
+    pkg_dir, out, parkour = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
+    sys.path.insert(0, parkour)
+    spec = importlib.util.spec_from_file_location("_t4_rsl_modules", pkg_dir / "__init__.py",
+                                                  submodule_search_locations=[str(pkg_dir)])
+    pkg = importlib.util.module_from_spec(spec)
+    sys.modules["_t4_rsl_modules"] = pkg
+    spec.loader.exec_module(pkg)
+    fe = importlib.import_module("_t4_rsl_modules.feature_extractors")
+    acm = importlib.import_module("_t4_rsl_modules.actor_critic_with_encoder")
+    ex = importlib.import_module("_t4_rsl_modules.omni_student_export")
+    torch.manual_seed(3)
+    actor = dict(class_name="Actor", num_prop=75, num_scan=132, num_hist=10, num_priv_latent=41,
+                 num_priv_explicit=9, state_history_encoder=dict(class_name="StateHistoryEncoder", channel_size=10))
+    policy = acm.ActorCriticRMA(1149, 18, init_noise_std=0.8, actor_hidden_dims=[64, 32], critic_hidden_dims=[32],
+                                activation="elu", scan_encoder_dims=[128, 64, 32], priv_encoder_dims=[64, 20],
+                                tanh_encoder_output=False, actor=actor)
+    est = fe.DefaultEstimator(num_prop=75, num_priv_explicit=9, hidden_dims=[128, 64])
+    enc = fe.RecurrentMultiDepthBackbone(fe.DepthOnlyFCBackbone58x87(32, 512),
+                                         dict(num_prop=89, num_cameras=4, latent_dim=32, grad_checkpoint=True))
+    ex.export_omni_student(copy.deepcopy(policy.actor), est, enc, num_prop=75, num_scan=132, num_priv_explicit=9,
+                           path=out, zero_depth=True)
+""")
+
+
+def _modules_at(commit: str, root: Path) -> Path:
+    """``parkour/scripts/rsl_rl/modules`` at ``commit``, written under ``root`` (skip when git cannot show it)."""
+    try:
+        files = subprocess.run(["git", "-C", str(REPO), "ls-tree", "-r", "--name-only", commit,
+                                "parkour/scripts/rsl_rl/modules"], check=True, capture_output=True, text=True)
+    except (OSError, subprocess.CalledProcessError) as exc:
+        pytest.skip(f"commit {commit} unavailable: {exc}")
+    for rel in files.stdout.split():
+        if rel.endswith(".py"):
+            dst = root / Path(rel).relative_to("parkour/scripts/rsl_rl/modules")
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            dst.write_text(subprocess.run(["git", "-C", str(REPO), "show", f"{commit}:{rel}"], check=True,
+                                          capture_output=True, text=True).stdout)
+    return root
+
+
+def test_v0_export_is_the_pre_change_exporters(tmp_path):
+    """v0 export identity: ``omni_student_io.json`` and both ONNX graphs byte for byte as the pre-change exporter
+    writes them; the TorchScript files hold the same weights and compute the same outputs (a TorchScript archive is
+    not byte-reproducible even from one exporter: a random serialization id, per-process mangled class names)."""
+    import zipfile  # noqa: PLC0415
+
+    base = _modules_at(PRE_MIXED, tmp_path / "pre_modules")
+    env = dict(os.environ, CUDA_VISIBLE_DEVICES="")
+    outs = {}
+    for tag, pkg_dir in (("pre", base), ("cur", MODULES)):
+        outs[tag] = tmp_path / tag
+        subprocess.run([sys.executable, "-c", _V0_EXPORT_SCRIPT, str(pkg_dir), str(outs[tag]), str(REPO / "parkour")],
+                       check=True, capture_output=True, text=True, env=env)
+    for name in ("omni_student_io.json", "depth_latest.onnx", "policy.onnx"):
+        assert (outs["pre"] / name).read_bytes() == (outs["cur"] / name).read_bytes(), name
+    io = json.loads((outs["cur"] / "omni_student_io.json").read_text())
+    assert "camera_rig" not in io and "depth_s81" not in io and io["trained_on_zero_depth"] is True
+    g = torch.Generator().manual_seed(11)
+    enc_in = (torch.randn(1, 4, 58, 87, generator=g), torch.randn(1, 89, generator=g),
+              torch.randn(1, 1, 512, generator=g))
+    pol_in = (torch.randn(1, W, generator=g), torch.randn(1, 32, generator=g))
+    for name, inputs in (("depth_latest.pt", enc_in), ("policy.pt", pol_in)):
+        data = []
+        for tag in ("pre", "cur"):
+            with zipfile.ZipFile(outs[tag] / name) as z:
+                data.append({n.split("/", 1)[1]: z.read(n) for n in z.namelist() if "/data/" in n})
+        assert data[0] and data[0] == data[1], name
+        with torch.no_grad():
+            a, b = (torch.jit.load(str(outs[tag] / name))(*inputs) for tag in ("pre", "cur"))
+        for x, y in zip(a if isinstance(a, tuple) else (a,), b if isinstance(b, tuple) else (b,)):
+            assert torch.equal(x, y), name
