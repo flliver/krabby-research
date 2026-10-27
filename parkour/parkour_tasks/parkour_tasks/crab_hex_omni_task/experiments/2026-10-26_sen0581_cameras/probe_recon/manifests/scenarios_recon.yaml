@@ -1,0 +1,49 @@
+# SEN0581 campaign, PLAN step 11 -- the reconstruction probe's OWN shakedown row (a new manifest; every data row of the
+# full collection uses its step-8 manifest unchanged: scenarios_omni.yaml suite__omni, scenarios_p2.yaml
+# field_hard__omni, probe_isaac/manifests/scenarios_s81p8.yaml holes__omni, scenarios_sh.yaml hwalkstop__omni /
+# hraise__omni). The header (speed_ellipse, ang_vel_max, defaults) is scenarios_s81p8.yaml's VERBATIM.
+#
+#   recon_shake__omni   holes__omni's terrain (the env block VERBATIM: pits only, walled, DIFF 4:6, SIZE_SCALE 0.6; the
+#                       launch env is probe_isaac/envs/p3b.holes.env, which carries the same values) on a SHORT
+#                       stand / fwd / lat_l / back schedule so a few hundred steps cover four command categories.
+manifest_version: 2
+
+speed_ellipse: {fwd: 0.35, lat: 0.25, back: 0.25}
+ang_vel_max: 0.3
+
+defaults:
+  prologue_s: 1.5
+  settle_s: 1.0
+  min_window_s: 1.0
+  fall_exclusion_s: 0.5
+  contact_force_threshold: 1.0
+  slip_speed_threshold: 0.02
+  min_cycles: 2
+  lin_vel_clip: 0.2
+
+scenarios:
+  - id: recon_shake__omni
+    role: teacher
+    task: Isaac-Crab-Hex-Omni-Walk-Play-v0
+    terrain_label: field_holes
+    checkpoint: SUPPLIED-PER-RUN--pass---checkpoint
+    episodes: 8
+    env_seed: 1
+    episode_length_s: 14.0
+    spawn_yaw: first_face
+    schedule:
+      - {speed: 0.00, dir: 0.0000000, face: 0.0000000, hold_s: 2.0, label: stand}
+      - {speed: 0.25, dir: 0.0000000, face: 0.0000000, hold_s: 3.0, label: fwd}
+      - {speed: 0.22, dir: 1.5707963, face: 0.0000000, hold_s: 3.0, label: lat_l}
+      - {speed: 0.22, dir: 3.1415927, face: 0.0000000, hold_s: 2.0, label: back}
+    env:
+      KRABBY_FLAT_TERRAIN_MODE: "light"
+      KRABBY_FLAT_TERRAIN_FLAT_FRAC: "0.0"
+      KRABBY_FLAT_TERRAIN_GEOM: "field"
+      KRABBY_FLAT_TERRAIN_DIFF: "4.0:6.0"
+      KRABBY_FIELD_PAD_R: "1.7"
+      KRABBY_FIELD_BLOCKS: "14:28"
+      KRABBY_FIELD_KINDS: "0:0:1"
+      KRABBY_FIELD_EDGES: "wall"
+      KRABBY_FIELD_SIZE_SCALE: "0.6"
+    notes: SEN0581 step-11 reconstruction-probe shakedown only (hole field, four categories in ~600 steps).

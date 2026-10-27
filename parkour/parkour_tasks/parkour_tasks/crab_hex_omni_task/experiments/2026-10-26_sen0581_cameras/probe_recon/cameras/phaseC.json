@@ -1,0 +1,2 @@
+{"pose_source": "step8_set", "rigs": ["R_S2_E1", "R_S3_E1", "R_S4_E1", "C0"],
+ "note": "PLAN step 10 finalists (LOG.md, 2026-10-27): S2 / S3 / S4 side mounts at nominal angles, each with the E1 end pair, plus the C0 control. 3 side pairs + 1 shared E1 pair + 4 C0 cameras = 12 distinct cameras."}

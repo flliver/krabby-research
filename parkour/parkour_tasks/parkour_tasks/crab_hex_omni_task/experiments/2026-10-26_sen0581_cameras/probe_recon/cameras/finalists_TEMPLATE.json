@@ -1,0 +1,2 @@
+{"pose_source": "step8_set", "rigs": ["<finalist 1>", "<finalist 2>", "<finalist 3>", "C0"],
+ "note": "Copy, then fill with the step-10 finalists by their step-8 rig names (R_<S>_<E> = nominal angles, R*_<S>_<E> = CPU pass-2 top-1 angles) plus C0. Alternatively pose_source 'explicit' with rigs = {NAME: [4 x {lens: [x, y, z], yaw_deg, pitch_deg}]} in the K order side_hwleft, side_hwright, end_hwfront, end_hwrear, or 'registry' (omni_camera_s81.rig_cameras; nominal R_<S>_<E> / C0 only). Cameras shared by two rigs are attached once."}

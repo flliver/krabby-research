@@ -1,0 +1,110 @@
+
+### cfg fov=70x60 near=0.15 far=1.5 radial grid=100
+rank: F4b_drop_inboard > F2_y500 > F3_y550 > F3_y590 > F1_bot > F2_y550 > F1_mid > F1_top
+   F4b_drop_inboard {'minFeetVis': 3, 'minPad': 14, 'minPadOfVisible': 14, 'ground': 0.815, 'leg': 0.069, 'maxFarW': 0.307, 'maxNearInv': 0.0, 'mixed': 0.017}
+   F2_y500 {'minFeetVis': 3, 'minPad': 14, 'minPadOfVisible': 14, 'ground': 0.752, 'leg': 0.076, 'maxFarW': 0.3616, 'maxNearInv': 0.031, 'mixed': 0.02}
+   F3_y550 {'minFeetVis': 3, 'minPad': 14, 'minPadOfVisible': 14, 'ground': 0.751, 'leg': 0.106, 'maxFarW': 0.3366, 'maxNearInv': 0.0, 'mixed': 0.016}
+   F3_y590 {'minFeetVis': 3, 'minPad': 14, 'minPadOfVisible': 14, 'ground': 0.74, 'leg': 0.122, 'maxFarW': 0.3024, 'maxNearInv': 0.013, 'mixed': 0.016}
+   F1_bot {'minFeetVis': 2, 'minPad': 0, 'minPadOfVisible': 12, 'ground': 0.807, 'leg': 0.126, 'maxFarW': 0.1955, 'maxNearInv': 0.075, 'mixed': 0.015}
+   F2_y550 {'minFeetVis': 2, 'minPad': 0, 'minPadOfVisible': 14, 'ground': 0.687, 'leg': 0.07, 'maxFarW': 0.2902, 'maxNearInv': 0.133, 'mixed': 0.019}
+   F1_mid {'minFeetVis': 2, 'minPad': 0, 'minPadOfVisible': 6, 'ground': 0.553, 'leg': 0.294, 'maxFarW': 0.2424, 'maxNearInv': 0.098, 'mixed': 0.019}
+   F1_top {'minFeetVis': 2, 'minPad': 0, 'minPadOfVisible': 8, 'ground': 0.323, 'leg': 0.386, 'maxFarW': 0.3921, 'maxNearInv': 0.12, 'mixed': 0.023}
+
+### cfg fov=70x60 near=0.15 far=1.5 planar grid=100
+rank: F4b_drop_inboard > F3_y550 > F2_y500 > F3_y590 > F1_bot > F2_y550 > F1_mid > F1_top
+   F4b_drop_inboard {'minFeetVis': 3, 'minPad': 14, 'minPadOfVisible': 14, 'ground': 0.897, 'leg': 0.068, 'maxFarW': 0.2136, 'maxNearInv': 0.0, 'mixed': 0.017}
+   F3_y550 {'minFeetVis': 3, 'minPad': 14, 'minPadOfVisible': 14, 'ground': 0.839, 'leg': 0.091, 'maxFarW': 0.2355, 'maxNearInv': 0.04, 'mixed': 0.016}
+   F2_y500 {'minFeetVis': 3, 'minPad': 14, 'minPadOfVisible': 14, 'ground': 0.838, 'leg': 0.07, 'maxFarW': 0.2572, 'maxNearInv': 0.037, 'mixed': 0.02}
+   F3_y590 {'minFeetVis': 3, 'minPad': 14, 'minPadOfVisible': 14, 'ground': 0.827, 'leg': 0.1, 'maxFarW': 0.2032, 'maxNearInv': 0.09, 'mixed': 0.016}
+   F1_bot {'minFeetVis': 2, 'minPad': 0, 'minPadOfVisible': 12, 'ground': 0.848, 'leg': 0.112, 'maxFarW': 0.0846, 'maxNearInv': 0.139, 'mixed': 0.015}
+   F2_y550 {'minFeetVis': 2, 'minPad': 0, 'minPadOfVisible': 14, 'ground': 0.761, 'leg': 0.067, 'maxFarW': 0.1956, 'maxNearInv': 0.135, 'mixed': 0.019}
+   F1_mid {'minFeetVis': 2, 'minPad': 0, 'minPadOfVisible': 6, 'ground': 0.632, 'leg': 0.276, 'maxFarW': 0.1735, 'maxNearInv': 0.152, 'mixed': 0.019}
+   F1_top {'minFeetVis': 2, 'minPad': 0, 'minPadOfVisible': 9, 'ground': 0.396, 'leg': 0.365, 'maxFarW': 0.2935, 'maxNearInv': 0.155, 'mixed': 0.023}
+
+### cfg fov=70x60 near=0.15 far=2.0 radial grid=100
+rank: F4b_drop_inboard > F3_y550 > F2_y500 > F3_y590 > F1_bot > F2_y550 > F1_mid > F1_top
+   F4b_drop_inboard {'minFeetVis': 3, 'minPad': 14, 'minPadOfVisible': 14, 'ground': 0.919, 'leg': 0.067, 'maxFarW': 0.0848, 'maxNearInv': 0.0, 'mixed': 0.017}
+   F3_y550 {'minFeetVis': 3, 'minPad': 14, 'minPadOfVisible': 14, 'ground': 0.882, 'leg': 0.103, 'maxFarW': 0.0784, 'maxNearInv': 0.0, 'mixed': 0.016}
+   F2_y500 {'minFeetVis': 3, 'minPad': 14, 'minPadOfVisible': 14, 'ground': 0.879, 'leg': 0.073, 'maxFarW': 0.109, 'maxNearInv': 0.03, 'mixed': 0.02}
+   F3_y590 {'minFeetVis': 3, 'minPad': 14, 'minPadOfVisible': 14, 'ground': 0.866, 'leg': 0.119, 'maxFarW': 0.0696, 'maxNearInv': 0.013, 'mixed': 0.016}
+   F1_bot {'minFeetVis': 2, 'minPad': 0, 'minPadOfVisible': 12, 'ground': 0.86, 'leg': 0.125, 'maxFarW': 0.0114, 'maxNearInv': 0.075, 'mixed': 0.015}
+   F2_y550 {'minFeetVis': 2, 'minPad': 0, 'minPadOfVisible': 14, 'ground': 0.791, 'leg': 0.068, 'maxFarW': 0.0938, 'maxNearInv': 0.133, 'mixed': 0.019}
+   F1_mid {'minFeetVis': 2, 'minPad': 0, 'minPadOfVisible': 6, 'ground': 0.653, 'leg': 0.291, 'maxFarW': 0.0513, 'maxNearInv': 0.098, 'mixed': 0.019}
+   F1_top {'minFeetVis': 2, 'minPad': 0, 'minPadOfVisible': 9, 'ground': 0.481, 'leg': 0.383, 'maxFarW': 0.1339, 'maxNearInv': 0.119, 'mixed': 0.023}
+
+### cfg fov=70x60 near=0.15 far=2.5 radial grid=100
+rank: F4b_drop_inboard > F2_y500 > F3_y550 > F3_y590 > F1_bot > F2_y550 > F1_mid > F1_top
+   F4b_drop_inboard {'minFeetVis': 3, 'minPad': 14, 'minPadOfVisible': 14, 'ground': 0.933, 'leg': 0.067, 'maxFarW': 0.0, 'maxNearInv': 0.0, 'mixed': 0.017}
+   F2_y500 {'minFeetVis': 3, 'minPad': 14, 'minPadOfVisible': 14, 'ground': 0.898, 'leg': 0.073, 'maxFarW': 0.004, 'maxNearInv': 0.03, 'mixed': 0.02}
+   F3_y550 {'minFeetVis': 3, 'minPad': 14, 'minPadOfVisible': 14, 'ground': 0.896, 'leg': 0.103, 'maxFarW': 0.0053, 'maxNearInv': 0.0, 'mixed': 0.016}
+   F3_y590 {'minFeetVis': 3, 'minPad': 14, 'minPadOfVisible': 14, 'ground': 0.878, 'leg': 0.119, 'maxFarW': 0.0053, 'maxNearInv': 0.013, 'mixed': 0.016}
+   F1_bot {'minFeetVis': 2, 'minPad': 0, 'minPadOfVisible': 12, 'ground': 0.862, 'leg': 0.125, 'maxFarW': 0.0, 'maxNearInv': 0.075, 'mixed': 0.015}
+   F2_y550 {'minFeetVis': 2, 'minPad': 0, 'minPadOfVisible': 14, 'ground': 0.808, 'leg': 0.068, 'maxFarW': 0.0064, 'maxNearInv': 0.133, 'mixed': 0.019}
+   F1_mid {'minFeetVis': 2, 'minPad': 0, 'minPadOfVisible': 6, 'ground': 0.661, 'leg': 0.291, 'maxFarW': 0.0, 'maxNearInv': 0.098, 'mixed': 0.019}
+   F1_top {'minFeetVis': 2, 'minPad': 0, 'minPadOfVisible': 9, 'ground': 0.51, 'leg': 0.382, 'maxFarW': 0.0052, 'maxNearInv': 0.119, 'mixed': 0.023}
+
+### cfg fov=70x60 near=0.2 far=1.5 radial grid=100
+rank: F4b_drop_inboard > F2_y500 > F3_y550 > F3_y590 > F1_bot > F2_y550 > F1_mid > F1_top
+   F4b_drop_inboard {'minFeetVis': 3, 'minPad': 14, 'minPadOfVisible': 14, 'ground': 0.815, 'leg': 0.069, 'maxFarW': 0.307, 'maxNearInv': 0.0, 'mixed': 0.017}
+   F2_y500 {'minFeetVis': 3, 'minPad': 14, 'minPadOfVisible': 14, 'ground': 0.752, 'leg': 0.068, 'maxFarW': 0.3616, 'maxNearInv': 0.042, 'mixed': 0.02}
+   F3_y550 {'minFeetVis': 3, 'minPad': 14, 'minPadOfVisible': 14, 'ground': 0.751, 'leg': 0.081, 'maxFarW': 0.3366, 'maxNearInv': 0.077, 'mixed': 0.016}
+   F3_y590 {'minFeetVis': 3, 'minPad': 14, 'minPadOfVisible': 14, 'ground': 0.74, 'leg': 0.085, 'maxFarW': 0.3024, 'maxNearInv': 0.133, 'mixed': 0.016}
+   F1_bot {'minFeetVis': 2, 'minPad': 0, 'minPadOfVisible': 12, 'ground': 0.807, 'leg': 0.092, 'maxFarW': 0.1955, 'maxNearInv': 0.217, 'mixed': 0.015}
+   F2_y550 {'minFeetVis': 2, 'minPad': 0, 'minPadOfVisible': 14, 'ground': 0.687, 'leg': 0.068, 'maxFarW': 0.2902, 'maxNearInv': 0.138, 'mixed': 0.019}
+   F1_mid {'minFeetVis': 2, 'minPad': 0, 'minPadOfVisible': 6, 'ground': 0.553, 'leg': 0.254, 'maxFarW': 0.2424, 'maxNearInv': 0.235, 'mixed': 0.019}
+   F1_top {'minFeetVis': 2, 'minPad': 0, 'minPadOfVisible': 8, 'ground': 0.323, 'leg': 0.346, 'maxFarW': 0.3921, 'maxNearInv': 0.21, 'mixed': 0.023}
+
+### cfg fov=66.6sq near=0.15 far=1.5 radial grid=100
+rank: F4b_drop_inboard > F2_y500 > F3_y550 > F3_y590 > F1_bot > F2_y550 > F1_mid > F1_top
+   F4b_drop_inboard {'minFeetVis': 3, 'minPad': 18, 'minPadOfVisible': 18, 'ground': 0.791, 'leg': 0.056, 'maxFarW': 0.3252, 'maxNearInv': 0.011, 'mixed': 0.017}
+   F2_y500 {'minFeetVis': 3, 'minPad': 14, 'minPadOfVisible': 14, 'ground': 0.734, 'leg': 0.071, 'maxFarW': 0.3512, 'maxNearInv': 0.044, 'mixed': 0.02}
+   F3_y550 {'minFeetVis': 3, 'minPad': 13, 'minPadOfVisible': 13, 'ground': 0.734, 'leg': 0.115, 'maxFarW': 0.3104, 'maxNearInv': 0.0, 'mixed': 0.015}
+   F3_y590 {'minFeetVis': 3, 'minPad': 13, 'minPadOfVisible': 13, 'ground': 0.726, 'leg': 0.126, 'maxFarW': 0.2827, 'maxNearInv': 0.016, 'mixed': 0.016}
+   F1_bot {'minFeetVis': 2, 'minPad': 0, 'minPadOfVisible': 12, 'ground': 0.789, 'leg': 0.124, 'maxFarW': 0.1913, 'maxNearInv': 0.088, 'mixed': 0.014}
+   F2_y550 {'minFeetVis': 2, 'minPad': 0, 'minPadOfVisible': 14, 'ground': 0.672, 'leg': 0.058, 'maxFarW': 0.2822, 'maxNearInv': 0.152, 'mixed': 0.018}
+   F1_mid {'minFeetVis': 2, 'minPad': 0, 'minPadOfVisible': 5, 'ground': 0.542, 'leg': 0.274, 'maxFarW': 0.2492, 'maxNearInv': 0.111, 'mixed': 0.018}
+   F1_top {'minFeetVis': 2, 'minPad': 0, 'minPadOfVisible': 7, 'ground': 0.309, 'leg': 0.356, 'maxFarW': 0.4156, 'maxNearInv': 0.124, 'mixed': 0.022}
+
+### cfg fov=66.6sq near=0.2 far=2.5 planar grid=100
+rank: F4b_drop_inboard > F2_y500 > F3_y550 > F3_y590 > F1_bot > F2_y550 > F1_mid > F1_top
+   F4b_drop_inboard {'minFeetVis': 3, 'minPad': 18, 'minPadOfVisible': 18, 'ground': 0.94, 'leg': 0.055, 'maxFarW': 0.0, 'maxNearInv': 0.01, 'mixed': 0.017}
+   F2_y500 {'minFeetVis': 3, 'minPad': 14, 'minPadOfVisible': 14, 'ground': 0.892, 'leg': 0.058, 'maxFarW': 0.0, 'maxNearInv': 0.061, 'mixed': 0.02}
+   F3_y550 {'minFeetVis': 3, 'minPad': 13, 'minPadOfVisible': 13, 'ground': 0.888, 'leg': 0.065, 'maxFarW': 0.0, 'maxNearInv': 0.108, 'mixed': 0.015}
+   F3_y590 {'minFeetVis': 3, 'minPad': 13, 'minPadOfVisible': 13, 'ground': 0.874, 'leg': 0.071, 'maxFarW': 0.0, 'maxNearInv': 0.158, 'mixed': 0.016}
+   F1_bot {'minFeetVis': 2, 'minPad': 0, 'minPadOfVisible': 12, 'ground': 0.863, 'leg': 0.065, 'maxFarW': 0.0, 'maxNearInv': 0.231, 'mixed': 0.014}
+   F2_y550 {'minFeetVis': 2, 'minPad': 0, 'minPadOfVisible': 14, 'ground': 0.803, 'leg': 0.053, 'maxFarW': 0.0, 'maxNearInv': 0.158, 'mixed': 0.018}
+   F1_mid {'minFeetVis': 2, 'minPad': 0, 'minPadOfVisible': 5, 'ground': 0.662, 'leg': 0.198, 'maxFarW': 0.0, 'maxNearInv': 0.257, 'mixed': 0.018}
+   F1_top {'minFeetVis': 2, 'minPad': 0, 'minPadOfVisible': 8, 'ground': 0.513, 'leg': 0.291, 'maxFarW': 0.0, 'maxNearInv': 0.218, 'mixed': 0.022}
+
+### cfg fov=70x60 near=0.15 far=1.5 radial grid=50
+rank: F4b_drop_inboard > F2_y500 > F3_y550 > F3_y590 > F1_bot > F2_y550 > F1_mid > F1_top
+   F4b_drop_inboard {'minFeetVis': 3, 'minPad': 3, 'minPadOfVisible': 3, 'ground': 0.812, 'leg': 0.071, 'maxFarW': 0.308, 'maxNearInv': 0.0, 'mixed': 0.051}
+   F2_y500 {'minFeetVis': 3, 'minPad': 3, 'minPadOfVisible': 3, 'ground': 0.75, 'leg': 0.077, 'maxFarW': 0.3608, 'maxNearInv': 0.032, 'mixed': 0.065}
+   F3_y550 {'minFeetVis': 3, 'minPad': 3, 'minPadOfVisible': 3, 'ground': 0.75, 'leg': 0.107, 'maxFarW': 0.3368, 'maxNearInv': 0.0, 'mixed': 0.05}
+   F3_y590 {'minFeetVis': 3, 'minPad': 3, 'minPadOfVisible': 3, 'ground': 0.739, 'leg': 0.122, 'maxFarW': 0.3036, 'maxNearInv': 0.013, 'mixed': 0.051}
+   F1_bot {'minFeetVis': 2, 'minPad': 0, 'minPadOfVisible': 2, 'ground': 0.806, 'leg': 0.127, 'maxFarW': 0.1948, 'maxNearInv': 0.074, 'mixed': 0.05}
+   F2_y550 {'minFeetVis': 2, 'minPad': 0, 'minPadOfVisible': 2, 'ground': 0.687, 'leg': 0.068, 'maxFarW': 0.2928, 'maxNearInv': 0.135, 'mixed': 0.064}
+   F1_mid {'minFeetVis': 2, 'minPad': 0, 'minPadOfVisible': 1, 'ground': 0.552, 'leg': 0.294, 'maxFarW': 0.2452, 'maxNearInv': 0.098, 'mixed': 0.06}
+   F1_top {'minFeetVis': 1, 'minPad': 0, 'minPadOfVisible': 1, 'ground': 0.322, 'leg': 0.385, 'maxFarW': 0.3936, 'maxNearInv': 0.119, 'mixed': 0.071}
+
+### cfg fov=70x60 near=0.15 far=2.5 radial grid=50
+rank: F4b_drop_inboard > F2_y500 > F3_y550 > F3_y590 > F1_bot > F2_y550 > F1_mid > F1_top
+   F4b_drop_inboard {'minFeetVis': 3, 'minPad': 3, 'minPadOfVisible': 3, 'ground': 0.929, 'leg': 0.071, 'maxFarW': 0.0, 'maxNearInv': 0.0, 'mixed': 0.051}
+   F2_y500 {'minFeetVis': 3, 'minPad': 3, 'minPadOfVisible': 3, 'ground': 0.896, 'leg': 0.075, 'maxFarW': 0.004, 'maxNearInv': 0.031, 'mixed': 0.065}
+   F3_y550 {'minFeetVis': 3, 'minPad': 3, 'minPadOfVisible': 3, 'ground': 0.894, 'leg': 0.105, 'maxFarW': 0.0052, 'maxNearInv': 0.0, 'mixed': 0.05}
+   F3_y590 {'minFeetVis': 3, 'minPad': 3, 'minPadOfVisible': 3, 'ground': 0.877, 'leg': 0.12, 'maxFarW': 0.0052, 'maxNearInv': 0.013, 'mixed': 0.051}
+   F1_bot {'minFeetVis': 2, 'minPad': 0, 'minPadOfVisible': 2, 'ground': 0.861, 'leg': 0.127, 'maxFarW': 0.0, 'maxNearInv': 0.074, 'mixed': 0.05}
+   F2_y550 {'minFeetVis': 2, 'minPad': 0, 'minPadOfVisible': 2, 'ground': 0.807, 'leg': 0.067, 'maxFarW': 0.0056, 'maxNearInv': 0.134, 'mixed': 0.064}
+   F1_mid {'minFeetVis': 2, 'minPad': 0, 'minPadOfVisible': 1, 'ground': 0.66, 'leg': 0.293, 'maxFarW': 0.0, 'maxNearInv': 0.098, 'mixed': 0.06}
+   F1_top {'minFeetVis': 1, 'minPad': 0, 'minPadOfVisible': 2, 'ground': 0.51, 'leg': 0.382, 'maxFarW': 0.0052, 'maxNearInv': 0.119, 'mixed': 0.071}
+
+### cfg fov=66.6sq near=0.2 far=1.5 radial grid=50
+rank: F4b_drop_inboard > F2_y500 > F3_y550 > F3_y590 > F1_bot > F2_y550 > F1_mid > F1_top
+   F4b_drop_inboard {'minFeetVis': 3, 'minPad': 3, 'minPadOfVisible': 3, 'ground': 0.788, 'leg': 0.059, 'maxFarW': 0.3296, 'maxNearInv': 0.01, 'mixed': 0.048}
+   F2_y500 {'minFeetVis': 3, 'minPad': 3, 'minPadOfVisible': 3, 'ground': 0.733, 'leg': 0.063, 'maxFarW': 0.3536, 'maxNearInv': 0.058, 'mixed': 0.061}
+   F3_y550 {'minFeetVis': 3, 'minPad': 2, 'minPadOfVisible': 2, 'ground': 0.733, 'leg': 0.09, 'maxFarW': 0.3116, 'maxNearInv': 0.088, 'mixed': 0.048}
+   F3_y590 {'minFeetVis': 3, 'minPad': 3, 'minPadOfVisible': 3, 'ground': 0.724, 'leg': 0.092, 'maxFarW': 0.2848, 'maxNearInv': 0.148, 'mixed': 0.048}
+   F1_bot {'minFeetVis': 2, 'minPad': 0, 'minPadOfVisible': 2, 'ground': 0.788, 'leg': 0.094, 'maxFarW': 0.1916, 'maxNearInv': 0.224, 'mixed': 0.047}
+   F2_y550 {'minFeetVis': 2, 'minPad': 0, 'minPadOfVisible': 3, 'ground': 0.67, 'leg': 0.055, 'maxFarW': 0.2848, 'maxNearInv': 0.158, 'mixed': 0.058}
+   F1_mid {'minFeetVis': 2, 'minPad': 0, 'minPadOfVisible': 1, 'ground': 0.541, 'leg': 0.238, 'maxFarW': 0.252, 'maxNearInv': 0.234, 'mixed': 0.056}
+   F1_top {'minFeetVis': 2, 'minPad': 0, 'minPadOfVisible': 1, 'ground': 0.307, 'leg': 0.32, 'maxFarW': 0.4192, 'maxNearInv': 0.201, 'mixed': 0.067}

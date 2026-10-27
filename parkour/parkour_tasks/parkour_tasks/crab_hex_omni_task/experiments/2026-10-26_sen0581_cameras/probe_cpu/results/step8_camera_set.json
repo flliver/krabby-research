@@ -1,0 +1,780 @@
+{
+ "selection": {
+  "S0": [
+   [
+    20,
+    70
+   ],
+   [
+    0,
+    80
+   ],
+   [
+    0,
+    60
+   ],
+   [
+    10,
+    80
+   ]
+  ],
+  "S1": [
+   [
+    20,
+    70
+   ],
+   [
+    10,
+    70
+   ],
+   [
+    10,
+    60
+   ],
+   [
+    10,
+    50
+   ]
+  ],
+  "S2": [
+   [
+    20,
+    60
+   ],
+   [
+    10,
+    50
+   ],
+   [
+    10,
+    60
+   ],
+   [
+    10,
+    70
+   ]
+  ],
+  "S3": [
+   [
+    0,
+    60
+   ],
+   [
+    0,
+    50
+   ],
+   [
+    0,
+    40
+   ]
+  ],
+  "S4": [
+   [
+    0,
+    60
+   ],
+   [
+    0,
+    50
+   ],
+   [
+    0,
+    40
+   ]
+  ],
+  "E1": [
+   [
+    0,
+    60
+   ],
+   [
+    0,
+    70
+   ]
+  ],
+  "E2": [
+   [
+    0,
+    60
+   ],
+   [
+    0,
+    70
+   ]
+  ]
+ },
+ "cameras": [
+  {
+   "name": "S0|hwright|t20|p70",
+   "mount": "S0",
+   "side": "hwright",
+   "role": "nominal",
+   "lens": [
+    0.146,
+    0.64,
+    -0.005
+   ],
+   "yaw_deg": 110.0,
+   "pitch_deg": 70,
+   "toe_deg": 20
+  },
+  {
+   "name": "S0|hwleft|t20|p70",
+   "mount": "S0",
+   "side": "hwleft",
+   "role": "nominal",
+   "lens": [
+    0.146,
+    -0.64,
+    -0.005
+   ],
+   "yaw_deg": -110.0,
+   "pitch_deg": 70,
+   "toe_deg": 20
+  },
+  {
+   "name": "S0|hwright|t0|p80",
+   "mount": "S0",
+   "side": "hwright",
+   "role": "top-angle",
+   "lens": [
+    0.14661,
+    0.63267,
+    -0.00524
+   ],
+   "yaw_deg": 90.0,
+   "pitch_deg": 80,
+   "toe_deg": 0
+  },
+  {
+   "name": "S0|hwleft|t0|p80",
+   "mount": "S0",
+   "side": "hwleft",
+   "role": "top-angle",
+   "lens": [
+    0.14661,
+    -0.63267,
+    -0.00524
+   ],
+   "yaw_deg": -90.0,
+   "pitch_deg": 80,
+   "toe_deg": 0
+  },
+  {
+   "name": "S0|hwright|t0|p60",
+   "mount": "S0",
+   "side": "hwright",
+   "role": "top-angle",
+   "lens": [
+    0.14661,
+    0.63472,
+    -0.00461
+   ],
+   "yaw_deg": 90.0,
+   "pitch_deg": 60,
+   "toe_deg": 0
+  },
+  {
+   "name": "S0|hwleft|t0|p60",
+   "mount": "S0",
+   "side": "hwleft",
+   "role": "top-angle",
+   "lens": [
+    0.14661,
+    -0.63472,
+    -0.00461
+   ],
+   "yaw_deg": -90.0,
+   "pitch_deg": 60,
+   "toe_deg": 0
+  },
+  {
+   "name": "S0|hwright|t10|p80",
+   "mount": "S0",
+   "side": "hwright",
+   "role": "top-angle",
+   "lens": [
+    0.14646,
+    0.636,
+    -0.00524
+   ],
+   "yaw_deg": 100.0,
+   "pitch_deg": 80,
+   "toe_deg": 10
+  },
+  {
+   "name": "S0|hwleft|t10|p80",
+   "mount": "S0",
+   "side": "hwleft",
+   "role": "top-angle",
+   "lens": [
+    0.14646,
+    -0.636,
+    -0.00524
+   ],
+   "yaw_deg": -100.0,
+   "pitch_deg": 80,
+   "toe_deg": 10
+  },
+  {
+   "name": "S1|hwright|t20|p70",
+   "mount": "S1",
+   "side": "hwright",
+   "role": "nominal",
+   "lens": [
+    0.146,
+    0.64,
+    -0.134
+   ],
+   "yaw_deg": 110.0,
+   "pitch_deg": 70,
+   "toe_deg": 20
+  },
+  {
+   "name": "S1|hwleft|t20|p70",
+   "mount": "S1",
+   "side": "hwleft",
+   "role": "nominal",
+   "lens": [
+    0.146,
+    -0.64,
+    -0.134
+   ],
+   "yaw_deg": -110.0,
+   "pitch_deg": 70,
+   "toe_deg": 20
+  },
+  {
+   "name": "S1|hwright|t10|p70",
+   "mount": "S1",
+   "side": "hwright",
+   "role": "top-angle",
+   "lens": [
+    0.1463,
+    0.63723,
+    -0.134
+   ],
+   "yaw_deg": 100.0,
+   "pitch_deg": 70,
+   "toe_deg": 10
+  },
+  {
+   "name": "S1|hwleft|t10|p70",
+   "mount": "S1",
+   "side": "hwleft",
+   "role": "top-angle",
+   "lens": [
+    0.1463,
+    -0.63723,
+    -0.134
+   ],
+   "yaw_deg": -100.0,
+   "pitch_deg": 70,
+   "toe_deg": 10
+  },
+  {
+   "name": "S1|hwright|t10|p60",
+   "mount": "S1",
+   "side": "hwright",
+   "role": "top-angle",
+   "lens": [
+    0.14616,
+    0.63802,
+    -0.13361
+   ],
+   "yaw_deg": 100.0,
+   "pitch_deg": 60,
+   "toe_deg": 10
+  },
+  {
+   "name": "S1|hwleft|t10|p60",
+   "mount": "S1",
+   "side": "hwleft",
+   "role": "top-angle",
+   "lens": [
+    0.14616,
+    -0.63802,
+    -0.13361
+   ],
+   "yaw_deg": -100.0,
+   "pitch_deg": 60,
+   "toe_deg": 10
+  },
+  {
+   "name": "S1|hwright|t10|p50",
+   "mount": "S1",
+   "side": "hwright",
+   "role": "top-angle",
+   "lens": [
+    0.14603,
+    0.63835,
+    -0.13309
+   ],
+   "yaw_deg": 100.0,
+   "pitch_deg": 50,
+   "toe_deg": 10
+  },
+  {
+   "name": "S1|hwleft|t10|p50",
+   "mount": "S1",
+   "side": "hwleft",
+   "role": "top-angle",
+   "lens": [
+    0.14603,
+    -0.63835,
+    -0.13309
+   ],
+   "yaw_deg": -100.0,
+   "pitch_deg": 50,
+   "toe_deg": 10
+  },
+  {
+   "name": "S2|hwright|t20|p60",
+   "mount": "S2",
+   "side": "hwright",
+   "role": "nominal",
+   "lens": [
+    0.146,
+    0.55,
+    -0.184
+   ],
+   "yaw_deg": 110.0,
+   "pitch_deg": 60,
+   "toe_deg": 20
+  },
+  {
+   "name": "S2|hwleft|t20|p60",
+   "mount": "S2",
+   "side": "hwleft",
+   "role": "nominal",
+   "lens": [
+    0.146,
+    -0.55,
+    -0.184
+   ],
+   "yaw_deg": -110.0,
+   "pitch_deg": 60,
+   "toe_deg": 20
+  },
+  {
+   "name": "S2|hwright|t10|p50",
+   "mount": "S2",
+   "side": "hwright",
+   "role": "top-angle",
+   "lens": [
+    0.14631,
+    0.55086,
+    -0.18461
+   ],
+   "yaw_deg": 100.0,
+   "pitch_deg": 50,
+   "toe_deg": 10
+  },
+  {
+   "name": "S2|hwleft|t10|p50",
+   "mount": "S2",
+   "side": "hwleft",
+   "role": "top-angle",
+   "lens": [
+    0.14631,
+    -0.55086,
+    -0.18461
+   ],
+   "yaw_deg": -100.0,
+   "pitch_deg": 50,
+   "toe_deg": 10
+  },
+  {
+   "name": "S2|hwright|t10|p60",
+   "mount": "S2",
+   "side": "hwright",
+   "role": "top-angle",
+   "lens": [
+    0.14644,
+    0.55012,
+    -0.184
+   ],
+   "yaw_deg": 100.0,
+   "pitch_deg": 60,
+   "toe_deg": 10
+  },
+  {
+   "name": "S2|hwleft|t10|p60",
+   "mount": "S2",
+   "side": "hwleft",
+   "role": "top-angle",
+   "lens": [
+    0.14644,
+    -0.55012,
+    -0.184
+   ],
+   "yaw_deg": -100.0,
+   "pitch_deg": 60,
+   "toe_deg": 10
+  },
+  {
+   "name": "S2|hwright|t10|p70",
+   "mount": "S2",
+   "side": "hwright",
+   "role": "top-angle",
+   "lens": [
+    0.14659,
+    0.5493,
+    -0.18294
+   ],
+   "yaw_deg": 100.0,
+   "pitch_deg": 70,
+   "toe_deg": 10
+  },
+  {
+   "name": "S2|hwleft|t10|p70",
+   "mount": "S2",
+   "side": "hwleft",
+   "role": "top-angle",
+   "lens": [
+    0.14659,
+    -0.5493,
+    -0.18294
+   ],
+   "yaw_deg": -100.0,
+   "pitch_deg": 70,
+   "toe_deg": 10
+  },
+  {
+   "name": "S3|hwright|t0|p60",
+   "mount": "S3",
+   "side": "hwright",
+   "role": "nominal",
+   "lens": [
+    0.0,
+    0.5,
+    -0.184
+   ],
+   "yaw_deg": 90.0,
+   "pitch_deg": 60,
+   "toe_deg": 0
+  },
+  {
+   "name": "S3|hwleft|t0|p60",
+   "mount": "S3",
+   "side": "hwleft",
+   "role": "nominal",
+   "lens": [
+    0.0,
+    -0.5,
+    -0.184
+   ],
+   "yaw_deg": -90.0,
+   "pitch_deg": 60,
+   "toe_deg": 0
+  },
+  {
+   "name": "S3|hwright|t0|p50",
+   "mount": "S3",
+   "side": "hwright",
+   "role": "top-angle",
+   "lens": [
+    0.0,
+    0.50075,
+    -0.18461
+   ],
+   "yaw_deg": 90.0,
+   "pitch_deg": 50,
+   "toe_deg": 0
+  },
+  {
+   "name": "S3|hwleft|t0|p50",
+   "mount": "S3",
+   "side": "hwleft",
+   "role": "top-angle",
+   "lens": [
+    0.0,
+    -0.50075,
+    -0.18461
+   ],
+   "yaw_deg": -90.0,
+   "pitch_deg": 50,
+   "toe_deg": 0
+  },
+  {
+   "name": "S3|hwright|t0|p40",
+   "mount": "S3",
+   "side": "hwright",
+   "role": "top-angle",
+   "lens": [
+    0.0,
+    0.5014,
+    -0.18475
+   ],
+   "yaw_deg": 90.0,
+   "pitch_deg": 40,
+   "toe_deg": 0
+  },
+  {
+   "name": "S3|hwleft|t0|p40",
+   "mount": "S3",
+   "side": "hwleft",
+   "role": "top-angle",
+   "lens": [
+    0.0,
+    -0.5014,
+    -0.18475
+   ],
+   "yaw_deg": -90.0,
+   "pitch_deg": 40,
+   "toe_deg": 0
+  },
+  {
+   "name": "S4|hwright|t0|p60",
+   "mount": "S4",
+   "side": "hwright",
+   "role": "nominal",
+   "lens": [
+    0.0,
+    0.573,
+    -0.264
+   ],
+   "yaw_deg": 90.0,
+   "pitch_deg": 60,
+   "toe_deg": 0
+  },
+  {
+   "name": "S4|hwleft|t0|p60",
+   "mount": "S4",
+   "side": "hwleft",
+   "role": "nominal",
+   "lens": [
+    0.0,
+    -0.573,
+    -0.264
+   ],
+   "yaw_deg": -90.0,
+   "pitch_deg": 60,
+   "toe_deg": 0
+  },
+  {
+   "name": "S4|hwright|t0|p50",
+   "mount": "S4",
+   "side": "hwright",
+   "role": "top-angle",
+   "lens": [
+    0.0,
+    0.57375,
+    -0.26461
+   ],
+   "yaw_deg": 90.0,
+   "pitch_deg": 50,
+   "toe_deg": 0
+  },
+  {
+   "name": "S4|hwleft|t0|p50",
+   "mount": "S4",
+   "side": "hwleft",
+   "role": "top-angle",
+   "lens": [
+    0.0,
+    -0.57375,
+    -0.26461
+   ],
+   "yaw_deg": -90.0,
+   "pitch_deg": 50,
+   "toe_deg": 0
+  },
+  {
+   "name": "S4|hwright|t0|p40",
+   "mount": "S4",
+   "side": "hwright",
+   "role": "top-angle",
+   "lens": [
+    0.0,
+    0.5744,
+    -0.26475
+   ],
+   "yaw_deg": 90.0,
+   "pitch_deg": 40,
+   "toe_deg": 0
+  },
+  {
+   "name": "S4|hwleft|t0|p40",
+   "mount": "S4",
+   "side": "hwleft",
+   "role": "top-angle",
+   "lens": [
+    0.0,
+    -0.5744,
+    -0.26475
+   ],
+   "yaw_deg": -90.0,
+   "pitch_deg": 40,
+   "toe_deg": 0
+  },
+  {
+   "name": "E1|hwrear|t0|p60",
+   "mount": "E1",
+   "side": "hwrear",
+   "role": "nominal",
+   "lens": [
+    0.381,
+    0.0,
+    -0.133
+   ],
+   "yaw_deg": 0.0,
+   "pitch_deg": 60,
+   "toe_deg": 0
+  },
+  {
+   "name": "E1|hwfront|t0|p60",
+   "mount": "E1",
+   "side": "hwfront",
+   "role": "nominal",
+   "lens": [
+    -0.381,
+    0.0,
+    -0.133
+   ],
+   "yaw_deg": 180.0,
+   "pitch_deg": 60,
+   "toe_deg": 0
+  },
+  {
+   "name": "E1|hwrear|t0|p70",
+   "mount": "E1",
+   "side": "hwrear",
+   "role": "top-angle",
+   "lens": [
+    0.3802,
+    0.0,
+    -0.13339
+   ],
+   "yaw_deg": 0.0,
+   "pitch_deg": 70,
+   "toe_deg": 0
+  },
+  {
+   "name": "E1|hwfront|t0|p70",
+   "mount": "E1",
+   "side": "hwfront",
+   "role": "top-angle",
+   "lens": [
+    -0.3802,
+    -0.0,
+    -0.13339
+   ],
+   "yaw_deg": 180.0,
+   "pitch_deg": 70,
+   "toe_deg": 0
+  },
+  {
+   "name": "E2|hwrear|t0|p60",
+   "mount": "E2",
+   "side": "hwrear",
+   "role": "nominal",
+   "lens": [
+    0.381,
+    0.0,
+    0.124
+   ],
+   "yaw_deg": 0.0,
+   "pitch_deg": 60,
+   "toe_deg": 0
+  },
+  {
+   "name": "E2|hwfront|t0|p60",
+   "mount": "E2",
+   "side": "hwfront",
+   "role": "nominal",
+   "lens": [
+    -0.381,
+    0.0,
+    0.124
+   ],
+   "yaw_deg": 180.0,
+   "pitch_deg": 60,
+   "toe_deg": 0
+  },
+  {
+   "name": "E2|hwrear|t0|p70",
+   "mount": "E2",
+   "side": "hwrear",
+   "role": "top-angle",
+   "lens": [
+    0.3802,
+    0.0,
+    0.12361
+   ],
+   "yaw_deg": 0.0,
+   "pitch_deg": 70,
+   "toe_deg": 0
+  },
+  {
+   "name": "E2|hwfront|t0|p70",
+   "mount": "E2",
+   "side": "hwfront",
+   "role": "top-angle",
+   "lens": [
+    -0.3802,
+    -0.0,
+    0.12361
+   ],
+   "yaw_deg": 180.0,
+   "pitch_deg": 70,
+   "toe_deg": 0
+  },
+  {
+   "name": "C0s|hwright|t0|p54",
+   "mount": "C0",
+   "side": "hwright",
+   "role": "control",
+   "lens": [
+    0.146,
+    0.645,
+    0.1
+   ],
+   "yaw_deg": 90.0,
+   "pitch_deg": 54.0,
+   "toe_deg": 0
+  },
+  {
+   "name": "C0s|hwleft|t0|p54",
+   "mount": "C0",
+   "side": "hwleft",
+   "role": "control",
+   "lens": [
+    0.146,
+    -0.645,
+    0.1
+   ],
+   "yaw_deg": -90.0,
+   "pitch_deg": 54.0,
+   "toe_deg": 0
+  },
+  {
+   "name": "C0e|hwrear|t0|p55",
+   "mount": "C0",
+   "side": "hwrear",
+   "role": "control",
+   "lens": [
+    0.381,
+    0.0,
+    0.124
+   ],
+   "yaw_deg": 0.0,
+   "pitch_deg": 55.0,
+   "toe_deg": 0
+  },
+  {
+   "name": "C0e|hwfront|t0|p55",
+   "mount": "C0",
+   "side": "hwfront",
+   "role": "control",
+   "lens": [
+    -0.381,
+    0.0,
+    0.124
+   ],
+   "yaw_deg": 180.0,
+   "pitch_deg": 55.0,
+   "toe_deg": 0
+  }
+ ]
+}

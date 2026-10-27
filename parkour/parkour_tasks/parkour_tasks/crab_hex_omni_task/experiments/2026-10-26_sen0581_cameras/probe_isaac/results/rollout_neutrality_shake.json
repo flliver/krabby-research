@@ -1,0 +1,15 @@
+{
+ "a": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-26_sen0581_cameras/probe_isaac/runs/shake_on/s81shake__omni/seed001/2026-10-27_07-48-20",
+ "b": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-26_sen0581_cameras/probe_isaac/runs/shake_off/s81shake__omni/seed001/2026-10-27_07-49-24",
+ "meta_equal": {
+  "n_steps_per_env": true,
+  "termination_reason": true,
+  "num_envs": true,
+  "n_steps_planned": true
+ },
+ "episodes": 16,
+ "arrays_differ": {},
+ "max_abs_diff": {},
+ "files_equal": true,
+ "bitwise_equal": true
+}

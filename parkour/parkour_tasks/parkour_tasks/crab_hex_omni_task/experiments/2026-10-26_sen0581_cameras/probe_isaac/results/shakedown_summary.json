@@ -1,0 +1,29 @@
+{
+ "shake_on": {
+  "scenario": "s81shake__omni",
+  "kept": 824,
+  "episodes": 16,
+  "align_mismatch": 0,
+  "xcheck_pass": true,
+  "xcheck_gate": true,
+  "hole_row_counts": null
+ },
+ "shake_stand": {
+  "scenario": "hraise__omni",
+  "kept": 378,
+  "episodes": 2,
+  "align_mismatch": 0,
+  "xcheck_pass": true,
+  "xcheck_gate": false,
+  "hole_row_counts": null
+ },
+ "shake_cost": {
+  "scenario": "s81shake__omni",
+  "kept": 2472,
+  "episodes": 48,
+  "align_mismatch": 0,
+  "xcheck_pass": true,
+  "xcheck_gate": true,
+  "hole_row_counts": null
+ }
+}

@@ -1,0 +1,9 @@
+OPENED (2026-10-26):
+- SEN0581 DataSheet.pdf (raw.githubusercontent DFRobotdl/DFROBOTDL/main/SEN0581/DataSheet.pdf) -> text in sen0581_datasheet.txt; title page "Sipeed MaixSense A010 DataSheet Rev 1.0"
+- https://wiki.dfrobot.com/sen0581/ ; https://wiki.sipeed.com/hardware/en/maixsense/maixsense-a010/maixsense-a010.html ; https://en.wiki.sipeed.com/hardware/en/maixsense/maixsense-a010/at_command_en.html
+- Extreme Parkour ar5iv 2309.14341 ; Robot Parkour Learning arXiv 2309.05665 (rpl.txt) ; Agarwal arXiv html 2211.07638v1
+- Song et al. arXiv 2512.07464 ; Ghost Robotics US20240053761A1 ; RPL humanoid arXiv 2602.03002v1 ; DPL arXiv 2510.07152v1 ; Miki arXiv 2201.08117v1
+- Hou et al. arXiv 2312.02144 ; Hsu et al. arXiv 2203.12677 ; Rahem & Suleiman arXiv 2511.22744 (abstract)
+- Mask-ToF ar5iv 2103.16693 ; SPUMIC (Kirmani/Benedetti/Chou, microsoft.com PDF; ms_mpi.txt) ; e-con flying pixels (edge-ai-vision) ; Wild ToFu arXiv 2112.03750 (abstract) ; Schelling arXiv 2210.05298 (abstract)
+- Brandao IJRR 2019: abstract only via Semantic Scholar API (PDF > fetch limit)
+NOT OPENED: Jenelten RA-L 2020 (papercept 404), Meister VMV 2013 (403), Schelling WACV PDF (403), Spot specs (no content), ANYmal Parkour 2306.14874 PDF (too large), TI SBAU219 (not fetched)

@@ -1,0 +1,84 @@
+{
+ "complete": true,
+ "files": {
+  "floor_a_pooled.json": {
+   "part": "a_pooled",
+   "reader_sha": "57224323809928ea",
+   "run": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-26_sen0581_cameras/probe_floor/runs/full_20261027T081458Z;/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-26_sen0581_cameras/probe_floor/runs/full_20261027T081458Z_a2",
+   "seeds": [
+    1,
+    2
+   ]
+  },
+  "floor_a_s1.json": {
+   "part": "a",
+   "reader_sha": "603c5cc951c22c9d",
+   "run": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-26_sen0581_cameras/probe_floor/runs/full_20261027T081458Z",
+   "seed": 1,
+   "values": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-26_sen0581_cameras/probe_floor/runs/full_20261027T081458Z/results/floor_a_values.npz",
+   "written_at": "2026-10-27T05:37:00"
+  },
+  "floor_a_s2.json": {
+   "part": "a",
+   "reader_sha": "f72b98c9a1951552",
+   "run": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-26_sen0581_cameras/probe_floor/runs/full_20261027T081458Z_a2",
+   "seed": 2,
+   "values": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-26_sen0581_cameras/probe_floor/runs/full_20261027T081458Z_a2/results/floor_a_values.npz",
+   "written_at": "2026-10-27T05:58:39"
+  },
+  "floor_b.json": {
+   "part": "b",
+   "reader_sha": "603c5cc951c22c9d",
+   "run": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-26_sen0581_cameras/probe_floor/runs/full_20261027T081458Z",
+   "seed": null,
+   "values": null,
+   "written_at": "2026-10-27T05:37:32"
+  },
+  "floor_c_s1.json": {
+   "part": "c_s1",
+   "reader_sha": "57224323809928ea",
+   "run": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-26_sen0581_cameras/probe_floor/runs/full_20261027T094752Z_c",
+   "seed": null,
+   "values": null,
+   "written_at": "2026-10-27T06:03:33"
+  },
+  "floor_c_s2.json": {
+   "part": "c_s2",
+   "reader_sha": "57224323809928ea",
+   "run": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-26_sen0581_cameras/probe_floor/runs/full_20261027T094752Z_c",
+   "seed": null,
+   "values": null,
+   "written_at": "2026-10-27T06:05:01"
+  },
+  "floor_checks__full_20261027T081458Z.json": {
+   "part": "checks",
+   "reader_sha": "603c5cc951c22c9d",
+   "run": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-26_sen0581_cameras/probe_floor/runs/full_20261027T081458Z"
+  },
+  "floor_checks__full_20261027T081458Z_a2.json": {
+   "part": "checks",
+   "reader_sha": "f72b98c9a1951552",
+   "run": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-26_sen0581_cameras/probe_floor/runs/full_20261027T081458Z_a2"
+  },
+  "floor_checks__full_20261027T094752Z_c.json": {
+   "part": "checks",
+   "reader_sha": "57224323809928ea",
+   "run": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-26_sen0581_cameras/probe_floor/runs/full_20261027T094752Z_c"
+  },
+  "summary__full_20261027T081458Z.md": {
+   "part": "summary",
+   "reader_sha": "603c5cc951c22c9d",
+   "run": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-26_sen0581_cameras/probe_floor/runs/full_20261027T081458Z"
+  },
+  "summary__full_20261027T081458Z_a2.md": {
+   "part": "summary",
+   "reader_sha": "f72b98c9a1951552",
+   "run": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-26_sen0581_cameras/probe_floor/runs/full_20261027T081458Z_a2"
+  },
+  "summary__full_20261027T094752Z_c.md": {
+   "part": "summary",
+   "reader_sha": "57224323809928ea",
+   "run": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-26_sen0581_cameras/probe_floor/runs/full_20261027T094752Z_c"
+  }
+ }
+}

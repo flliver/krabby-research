@@ -237,6 +237,21 @@ def _terrain_knobs():
     return mod
 
 
+_CAMERA_S81_PY = Path(__file__).resolve().parent / "omni_camera_s81.py"
+_CAMERA_S81_NAME = "crab_hex_omni_camera_s81"
+
+
+def _camera_s81():
+    """``omni_camera_s81.py`` (pure), by path -- the same object for every loader of this module."""
+    mod = sys.modules.get(_CAMERA_S81_NAME)
+    if mod is None:
+        spec = importlib.util.spec_from_file_location(_CAMERA_S81_NAME, _CAMERA_S81_PY)
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[_CAMERA_S81_NAME] = mod
+        spec.loader.exec_module(mod)
+    return mod
+
+
 _mk = _motion_knobs()
 # Re-exported so ``dir(omni_knobs)`` -- the ladder's knob whitelist -- names every motion knob.
 ACTION_STD_MAX_VAR = _mk.ACTION_STD_MAX_VAR
@@ -342,6 +357,22 @@ PAYLOAD_COM_XY_VAR = _pk.PAYLOAD_COM_XY_VAR
 PAYLOAD_COM_Z_VAR = _pk.PAYLOAD_COM_Z_VAR
 PAYLOAD_KNOB_PARSERS = _pk.PAYLOAD_KNOB_PARSERS
 
+_cs = _camera_s81()
+# NOTE(SEN0581 campaign 2026-10-27, PLAN step 2): the camera-rig knobs (omni_camera_s81.py, default v0 / off),
+# re-exported for the same whitelist reason; applied ONLY by the student env cfgs' ``_apply_student_sensors``
+# (``apply_omni_knobs`` only refuses a rig on a task without student cameras). CAMERA_KNOB_PARSERS is for the
+# driver's round-trip table.
+CAMERA_RIG_VAR = _cs.CAMERA_RIG_VAR
+S81_FAR_RUN_VAR = _cs.S81_FAR_RUN_VAR
+S81_BINN_VAR = _cs.S81_BINN_VAR
+S81_TARGETS_VAR = _cs.S81_TARGETS_VAR
+S81_SENSOR_VAR = _cs.S81_SENSOR_VAR
+S81_TIMING_VAR = _cs.S81_TIMING_VAR
+S81_GRAZING_VAR = _cs.S81_GRAZING_VAR
+S81_FOV_VAR = _cs.S81_FOV_VAR
+S81_EXTRINSICS_VAR = _cs.S81_EXTRINSICS_VAR
+CAMERA_KNOB_PARSERS = _cs.CAMERA_KNOB_PARSERS
+
 __all__ = [
     "SLOTS_VAR",
     "DIR_BAND_VAR",
@@ -421,6 +452,9 @@ __all__ = [
     "parse_body_envelope_knob", "parse_body_cap_knob", "BODY_KNOB_PARSERS", "body_frame_env_refusals",
     # payload knobs (payload_knobs.py, 2026-10-16)
     "PAYLOAD_KG_VAR", "PAYLOAD_ZERO_FRAC_VAR", "PAYLOAD_COM_XY_VAR", "PAYLOAD_COM_Z_VAR", "PAYLOAD_KNOB_PARSERS",
+    # SEN0581 camera-rig knobs (omni_camera_s81.py, 2026-10-27)
+    "CAMERA_RIG_VAR", "S81_FAR_RUN_VAR", "S81_BINN_VAR", "S81_TARGETS_VAR", "S81_SENSOR_VAR", "S81_TIMING_VAR",
+    "S81_GRAZING_VAR", "S81_FOV_VAR", "S81_EXTRINSICS_VAR", "CAMERA_KNOB_PARSERS",
 ]
 
 SLOTS_VAR = "KRABBY_OMNI_SLOTS"
@@ -1690,6 +1724,9 @@ def apply_omni_knobs(cfg, environ=None) -> None:
     # knob is applied) and APPLIED LAST (:func:`_apply_command_frame`, below), so every command /
     # observation / reward knob in between carries over into the body cfg.
     frame = _bk.parse_command_frame(env.get(COMMAND_FRAME_VAR))
+    # NOTE(SEN0581 campaign 2026-10-27): an s81 camera rig on a task without student cameras is refused here (the
+    # student cfgs apply it later, in ``_apply_student_sensors``). Unset / v0 reads the knob and writes nothing.
+    _cs.refuse_rig_off_student(cfg, env)
 
     _apply_command_knobs(cfg.commands.base_velocity, env)
 

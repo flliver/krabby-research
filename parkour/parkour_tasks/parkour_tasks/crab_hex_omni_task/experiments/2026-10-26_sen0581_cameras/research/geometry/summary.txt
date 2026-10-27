@@ -1,0 +1,694 @@
+{"hip_default_deg": 1.56, "knee_default_deg": 17.77, "hip_lim_deg": [-45.0, 60.0], "knee_lim_deg": [-50.0, 85.0], "reachable_frac_of_box": 0.914}
+{"mid_outer_edge_dx": 0.0537, "outer_row_max_total_yaw_deg": 40.0, "outer_outer_edge_dx": 0.0816, "plate_z_span": [-0.3048, 0.3048]}
+{"plate_bottom_z": -0.3048, "body_bottom_z": -0.15875}
+0.72 -37.1 47.9 True {'rear-left (FR)': [-0.389, 0.971, -0.7], 'mid-left (MR)': [0.0, 0.984, -0.7], 'front-left (RR)': [0.389, 0.971, -0.7]}
+1.09 4.8 14.4 True {'rear-left (FR)': [-0.389, 0.971, -1.07], 'mid-left (MR)': [0.0, 0.984, -1.07], 'front-left (RR)': [0.389, 0.971, -1.07]}
+1.35 29.5 -15.6 True {'rear-left (FR)': [-0.389, 0.971, -1.33], 'mid-left (MR)': [0.0, 0.984, -1.33], 'front-left (RR)': [0.389, 0.971, -1.33]}
+
+===== F1_top [-0.14604999999999999, 0.6095999999999999, 0.12875]  lowest_z 0.1169 skid 0.4217
+ clearance min(box ROM)= (0.0651, 'MR', 'hip_act', [25, -45, None])  min(reachable)= (0.0651, 'MR', 'hip_act')
+ yaw-20 pitch70 POR score=[1, 1.3685] lens=[-0.1454, 0.6449, 0.1238]
+   H0.72 nfeet=3 lensH=0.844 area=1.516 near=-0.27 far=1.21 covFeet=0.986 covNear=1.0 covF=0.0 covR=0.0 beyond1.5=0.002 <0.15=0.0 tib=1.0 occLeg=0.321 occBody=0.046 underbody=0.12
+      feet in range: {'rear-left': (0.919, 6.2, 1.0), 'mid-left': (0.903, 6.3, 1.0), 'front-left': (1.035, 5.5, 1.0)}
+   H1.09 nfeet=3 lensH=1.214 area=1.53 near=-0.41 far=0.91 covFeet=0.969 covNear=1.0 covF=0.06 covR=0.003 beyond1.5=0.513 <0.15=0.0 tib=1.0 occLeg=0.302 occBody=0.101 underbody=0.172
+      feet in range: {'rear-left': (1.261, 4.5, 1.0), 'mid-left': (1.249, 4.6, 1.0), 'front-left': (1.348, 4.3, 1.0)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 0.167}  MC tib vis: {'rear-left': 0.999, 'mid-left': 1.0, 'front-left': 0.104}
+   H1.35 nfeet=1 lensH=1.474 area=0.242 near=-0.23 far=0.31 covFeet=0.093 covNear=0.61 covF=0.0 covR=0.0 beyond1.5=0.945 <0.15=0.0 tib=0.81 occLeg=0.0 occBody=0.119 underbody=0.093
+      feet in range: {'mid-left': (1.5, 3.8, 1.0)}
+ yaw-30 pitch70 POR score=[1, 1.3499] lens=[-0.1452, 0.6451, 0.1238]
+   H0.72 nfeet=3 lensH=0.844 area=1.515 near=-0.33 far=1.25 covFeet=0.957 covNear=0.987 covF=0.001 covR=0.0 beyond1.5=0.002 <0.15=0.0 tib=0.953 occLeg=0.347 occBody=0.067 underbody=0.142
+      feet in range: {'rear-left': (0.919, 6.2, 0.86), 'mid-left': (0.902, 6.3, 1.0), 'front-left': (1.035, 5.5, 1.0)}
+   H1.09 nfeet=3 lensH=1.214 area=1.531 near=-0.51 far=0.91 covFeet=0.969 covNear=1.0 covF=0.078 covR=0.0 beyond1.5=0.512 <0.15=0.0 tib=1.0 occLeg=0.268 occBody=0.142 underbody=0.207
+      feet in range: {'rear-left': (1.261, 4.5, 1.0), 'mid-left': (1.249, 4.6, 1.0), 'front-left': (1.348, 4.3, 1.0)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 0.167}  MC tib vis: {'rear-left': 0.999, 'mid-left': 1.0, 'front-left': 0.102}
+   H1.35 nfeet=1 lensH=1.474 area=0.243 near=-0.23 far=0.31 covFeet=0.093 covNear=0.61 covF=0.0 covR=0.0 beyond1.5=0.945 <0.15=0.0 tib=0.81 occLeg=0.0 occBody=0.086 underbody=0.094
+      feet in range: {'mid-left': (1.5, 3.8, 1.0)}
+ yaw-20 pitch80 POR score=[1, 1.3206] lens=[-0.1457, 0.6441, 0.1236]
+   H0.72 nfeet=3 lensH=0.844 area=1.23 near=-0.43 far=0.91 covFeet=0.912 covNear=1.0 covF=0.0 covR=0.031 beyond1.5=0.0 <0.15=0.0 tib=0.857 occLeg=0.29 occBody=0.191 underbody=0.232
+      feet in range: {'rear-left': (0.919, 6.2, 1.0), 'mid-left': (0.903, 6.3, 1.0), 'front-left': (1.035, 5.5, 0.57)}
+   H1.09 nfeet=3 lensH=1.214 area=1.926 near=-0.63 far=0.91 covFeet=0.969 covNear=1.0 covF=0.085 covR=0.122 beyond1.5=0.244 <0.15=0.0 tib=1.0 occLeg=0.273 occBody=0.237 underbody=0.342
+      feet in range: {'rear-left': (1.261, 4.5, 1.0), 'mid-left': (1.25, 4.6, 1.0), 'front-left': (1.348, 4.3, 1.0)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 0.167}  MC tib vis: {'rear-left': 0.999, 'mid-left': 1.0, 'front-left': 0.104}
+   H1.35 nfeet=1 lensH=1.474 area=0.247 near=-0.23 far=0.31 covFeet=0.094 covNear=0.613 covF=0.0 covR=0.0 beyond1.5=0.934 <0.15=0.0 tib=0.81 occLeg=0.0 occBody=0.129 underbody=0.097
+      feet in range: {'mid-left': (1.5, 3.8, 1.0)}
+ yaw-30 pitch80 POR score=[1, 1.2872] lens=[-0.1456, 0.6443, 0.1236]
+   H0.72 nfeet=3 lensH=0.844 area=1.229 near=-0.49 far=0.97 covFeet=0.859 covNear=1.0 covF=0.001 covR=0.01 beyond1.5=0.0 <0.15=0.0 tib=0.763 occLeg=0.29 occBody=0.199 underbody=0.253
+      feet in range: {'rear-left': (0.919, 6.2, 0.86), 'mid-left': (0.903, 6.3, 1.0), 'front-left': (1.035, 5.5, 0.43)}
+   H1.09 nfeet=3 lensH=1.214 area=1.926 near=-0.71 far=0.91 covFeet=0.969 covNear=1.0 covF=0.09 covR=0.068 beyond1.5=0.244 <0.15=0.0 tib=1.0 occLeg=0.269 occBody=0.246 underbody=0.39
+      feet in range: {'rear-left': (1.261, 4.5, 1.0), 'mid-left': (1.249, 4.6, 1.0), 'front-left': (1.348, 4.3, 1.0)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 0.167}  MC tib vis: {'rear-left': 0.999, 'mid-left': 1.0, 'front-left': 0.104}
+   H1.35 nfeet=1 lensH=1.474 area=0.247 near=-0.23 far=0.31 covFeet=0.094 covNear=0.613 covF=0.0 covR=0.0 beyond1.5=0.934 <0.15=0.0 tib=0.81 occLeg=0.0 occBody=0.129 underbody=0.097
+      feet in range: {'mid-left': (1.5, 3.8, 1.0)}
+ yaw+20 pitch80 POR score=[1, 1.2212] lens=[-0.1464, 0.6441, 0.1236]
+   H0.72 nfeet=2 lensH=0.844 area=1.231 near=-0.43 far=0.91 covFeet=0.765 covNear=0.987 covF=0.0 covR=0.084 beyond1.5=0.0 <0.15=0.0 tib=0.62 occLeg=0.287 occBody=0.192 underbody=0.168
+      feet in range: {'rear-left': (0.919, 6.2, 0.86), 'mid-left': (0.903, 6.3, 1.0)}
+   H1.09 nfeet=3 lensH=1.214 area=1.929 near=-0.63 far=0.91 covFeet=0.963 covNear=1.0 covF=0.04 covR=0.288 beyond1.5=0.242 <0.15=0.0 tib=0.953 occLeg=0.274 occBody=0.236 underbody=0.268
+      feet in range: {'rear-left': (1.261, 4.5, 1.0), 'mid-left': (1.25, 4.6, 1.0), 'front-left': (1.348, 4.2, 0.86)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 0.167}  MC tib vis: {'rear-left': 0.999, 'mid-left': 1.0, 'front-left': 0.104}
+   H1.35 nfeet=1 lensH=1.474 area=0.248 near=-0.23 far=0.31 covFeet=0.094 covNear=0.613 covF=0.0 covR=0.0 beyond1.5=0.934 <0.15=0.0 tib=0.81 occLeg=0.0 occBody=0.131 underbody=0.097
+      feet in range: {'mid-left': (1.5, 3.8, 1.0)}
+
+===== F1_mid [-0.14604999999999999, 0.6095999999999999, 0.0]  lowest_z -0.0119 skid 0.2929
+ clearance min(box ROM)= (0.0651, 'MR', 'hip_act', [25, -45, None])  min(reachable)= (0.0651, 'MR', 'hip_act')
+ yaw-20 pitch70 POR score=[3, 1.5935] lens=[-0.1454, 0.6449, -0.0049]
+   H0.72 nfeet=3 lensH=0.715 area=1.091 near=-0.23 far=1.05 covFeet=0.897 covNear=0.968 covF=0.0 covR=0.0 beyond1.5=0.0 <0.15=0.0 tib=0.807 occLeg=0.232 occBody=0.021 underbody=0.093
+      feet in range: {'rear-left': (0.805, 7.1, 0.71), 'mid-left': (0.787, 7.3, 1.0), 'front-left': (0.935, 6.1, 0.71)}
+   H1.09 nfeet=3 lensH=1.085 area=1.722 near=-0.35 far=1.07 covFeet=1.0 covNear=1.0 covF=0.023 covR=0.001 beyond1.5=0.314 <0.15=0.0 tib=1.0 occLeg=0.219 occBody=0.023 underbody=0.155
+      feet in range: {'rear-left': (1.14, 5.0, 1.0), 'mid-left': (1.127, 5.1, 1.0), 'front-left': (1.235, 4.6, 1.0)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 0.4}  MC tib vis: {'rear-left': 0.999, 'mid-left': 1.0, 'front-left': 0.249}
+   H1.35 nfeet=3 lensH=1.345 area=1.0 near=-0.39 far=0.69 covFeet=0.738 covNear=1.0 covF=0.002 covR=0.009 beyond1.5=0.738 <0.15=0.0 tib=1.0 occLeg=0.014 occBody=0.026 underbody=0.19
+      feet in range: {'rear-left': (1.386, 4.1, 1.0), 'mid-left': (1.375, 4.2, 1.0), 'front-left': (1.466, 3.9, 1.0)}
+ yaw-20 pitch70 LAN score=[3, 1.5934] lens=[-0.1454, 0.6402, -0.0049]
+   H0.72 nfeet=3 lensH=0.715 area=1.09 near=-0.23 far=1.05 covFeet=0.899 covNear=0.975 covF=0.0 covR=0.0 beyond1.5=0.0 <0.15=0.0 tib=0.807 occLeg=0.234 occBody=0.022 underbody=0.095
+      feet in range: {'rear-left': (0.807, 6.1, 0.71), 'mid-left': (0.789, 6.2, 1.0), 'front-left': (0.937, 5.2, 0.71)}
+   H1.09 nfeet=3 lensH=1.085 area=1.722 near=-0.37 far=1.05 covFeet=1.0 covNear=1.0 covF=0.025 covR=0.001 beyond1.5=0.314 <0.15=0.0 tib=1.0 occLeg=0.216 occBody=0.039 underbody=0.158
+      feet in range: {'rear-left': (1.142, 4.3, 1.0), 'mid-left': (1.129, 4.4, 1.0), 'front-left': (1.237, 4.0, 1.0)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 0.383}  MC tib vis: {'rear-left': 0.999, 'mid-left': 1.0, 'front-left': 0.244}
+   H1.35 nfeet=3 lensH=1.345 area=0.999 near=-0.39 far=0.69 covFeet=0.734 covNear=1.0 covF=0.002 covR=0.01 beyond1.5=0.738 <0.15=0.0 tib=1.0 occLeg=0.012 occBody=0.046 underbody=0.192
+      feet in range: {'rear-left': (1.387, 3.5, 1.0), 'mid-left': (1.377, 3.6, 1.0), 'front-left': (1.467, 3.3, 1.0)}
+ yaw-10 pitch70 POR score=[3, 1.5829] lens=[-0.1457, 0.644, -0.0049]
+   H0.72 nfeet=3 lensH=0.715 area=1.091 near=-0.15 far=0.97 covFeet=0.879 covNear=0.911 covF=0.0 covR=0.0 beyond1.5=0.0 <0.15=0.0 tib=0.81 occLeg=0.197 occBody=0.006 underbody=0.075
+      feet in range: {'rear-left': (0.806, 7.1, 1.0), 'mid-left': (0.787, 7.3, 1.0), 'front-left': (0.936, 6.1, 0.43)}
+   H1.09 nfeet=3 lensH=1.085 area=1.72 near=-0.25 far=1.05 covFeet=1.0 covNear=1.0 covF=0.013 covR=0.02 beyond1.5=0.315 <0.15=0.0 tib=1.0 occLeg=0.208 occBody=0.009 underbody=0.13
+      feet in range: {'rear-left': (1.14, 5.0, 1.0), 'mid-left': (1.127, 5.1, 1.0), 'front-left': (1.236, 4.6, 1.0)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 0.408}  MC tib vis: {'rear-left': 0.999, 'mid-left': 1.0, 'front-left': 0.251}
+   H1.35 nfeet=3 lensH=1.345 area=1.0 near=-0.29 far=0.69 covFeet=0.737 covNear=1.0 covF=0.002 covR=0.037 beyond1.5=0.741 <0.15=0.0 tib=1.0 occLeg=0.012 occBody=0.007 underbody=0.163
+      feet in range: {'rear-left': (1.386, 4.1, 1.0), 'mid-left': (1.376, 4.2, 1.0), 'front-left': (1.466, 3.9, 1.0)}
+ yaw-10 pitch70 LAN score=[3, 1.5815] lens=[-0.1457, 0.6374, -0.0049]
+   H0.72 nfeet=3 lensH=0.715 area=1.091 near=-0.17 far=0.97 covFeet=0.881 covNear=0.914 covF=0.0 covR=0.001 beyond1.5=0.0 <0.15=0.0 tib=0.81 occLeg=0.199 occBody=0.015 underbody=0.079
+      feet in range: {'rear-left': (0.808, 6.1, 1.0), 'mid-left': (0.79, 6.2, 1.0), 'front-left': (0.938, 5.2, 0.43)}
+   H1.09 nfeet=3 lensH=1.085 area=1.723 near=-0.27 far=1.05 covFeet=1.0 covNear=1.0 covF=0.014 covR=0.023 beyond1.5=0.314 <0.15=0.0 tib=1.0 occLeg=0.204 occBody=0.024 underbody=0.135
+      feet in range: {'rear-left': (1.142, 4.3, 1.0), 'mid-left': (1.129, 4.3, 1.0), 'front-left': (1.238, 4.0, 1.0)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 0.392}  MC tib vis: {'rear-left': 0.999, 'mid-left': 1.0, 'front-left': 0.246}
+   H1.35 nfeet=3 lensH=1.345 area=0.999 near=-0.31 far=0.69 covFeet=0.73 covNear=1.0 covF=0.002 covR=0.039 beyond1.5=0.741 <0.15=0.0 tib=1.0 occLeg=0.011 occBody=0.027 underbody=0.167
+      feet in range: {'rear-left': (1.388, 3.5, 1.0), 'mid-left': (1.377, 3.6, 1.0), 'front-left': (1.467, 3.3, 1.0)}
+ yaw-30 pitch70 POR score=[3, 1.5772] lens=[-0.1452, 0.6451, -0.0049]
+   H0.72 nfeet=3 lensH=0.715 area=1.091 near=-0.27 far=1.09 covFeet=0.871 covNear=0.971 covF=0.0 covR=0.0 beyond1.5=0.0 <0.15=0.0 tib=0.76 occLeg=0.269 occBody=0.029 underbody=0.11
+      feet in range: {'rear-left': (0.806, 7.1, 0.57), 'mid-left': (0.787, 7.3, 1.0), 'front-left': (0.935, 6.1, 0.71)}
+   H1.09 nfeet=3 lensH=1.085 area=1.724 near=-0.45 far=1.07 covFeet=1.0 covNear=1.0 covF=0.045 covR=0.0 beyond1.5=0.313 <0.15=0.0 tib=1.0 occLeg=0.234 occBody=0.047 underbody=0.189
+      feet in range: {'rear-left': (1.14, 5.0, 1.0), 'mid-left': (1.127, 5.1, 1.0), 'front-left': (1.235, 4.6, 1.0)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 0.392}  MC tib vis: {'rear-left': 0.985, 'mid-left': 1.0, 'front-left': 0.246}
+   H1.35 nfeet=3 lensH=1.345 area=0.998 near=-0.47 far=0.69 covFeet=0.738 covNear=1.0 covF=0.002 covR=0.0 beyond1.5=0.737 <0.15=0.0 tib=1.0 occLeg=0.014 occBody=0.054 underbody=0.222
+      feet in range: {'rear-left': (1.386, 4.1, 1.0), 'mid-left': (1.375, 4.2, 1.0), 'front-left': (1.465, 3.9, 1.0)}
+
+===== F1_bot [-0.14604999999999999, 0.6095999999999999, -0.12875]  lowest_z -0.1406 skid 0.1642
+ clearance min(box ROM)= (0.0651, 'MR', 'hip_act', [25, 40, None])  min(reachable)= (0.0651, 'MR', 'hip_act')
+ yaw-20 pitch70 POR score=[3, 1.5524] lens=[-0.1454, 0.6449, -0.1337]
+   H0.72 nfeet=3 lensH=0.586 area=0.733 near=-0.17 far=0.87 covFeet=0.717 covNear=0.851 covF=0.0 covR=0.0 beyond1.5=0.0 <0.15=0.0 tib=0.523 occLeg=0.055 occBody=0.0 underbody=0.059
+      feet in range: {'rear-left': (0.697, 8.2, 0.43), 'mid-left': (0.676, 8.5, 0.71), 'front-left': (0.844, 6.8, 0.43)}
+   H1.09 nfeet=3 lensH=0.956 area=1.77 near=-0.31 far=1.19 covFeet=1.0 covNear=1.0 covF=0.003 covR=0.0 beyond1.5=0.092 <0.15=0.0 tib=1.0 occLeg=0.08 occBody=0.0 underbody=0.139
+      feet in range: {'rear-left': (1.021, 5.6, 1.0), 'mid-left': (1.006, 5.7, 1.0), 'front-left': (1.126, 5.1, 1.0)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 0.95}  MC tib vis: {'rear-left': 0.955, 'mid-left': 1.0, 'front-left': 0.705}
+   H1.35 nfeet=3 lensH=1.216 area=1.523 near=-0.41 far=0.91 covFeet=0.966 covNear=1.0 covF=0.06 covR=0.003 beyond1.5=0.517 <0.15=0.0 tib=1.0 occLeg=0.022 occBody=0.0 underbody=0.172
+      feet in range: {'rear-left': (1.264, 4.5, 1.0), 'mid-left': (1.252, 4.6, 1.0), 'front-left': (1.35, 4.2, 1.0)}
+ yaw-20 pitch70 LAN score=[3, 1.5519] lens=[-0.1454, 0.6402, -0.1337]
+   H0.72 nfeet=3 lensH=0.586 area=0.732 near=-0.17 far=0.87 covFeet=0.715 covNear=0.857 covF=0.0 covR=0.0 beyond1.5=0.0 <0.15=0.0 tib=0.523 occLeg=0.06 occBody=0.0 underbody=0.061
+      feet in range: {'rear-left': (0.7, 7.0, 0.43), 'mid-left': (0.678, 7.2, 0.71), 'front-left': (0.846, 5.8, 0.43)}
+   H1.09 nfeet=3 lensH=0.956 area=1.771 near=-0.31 far=1.17 covFeet=1.0 covNear=1.0 covF=0.004 covR=0.0 beyond1.5=0.092 <0.15=0.0 tib=1.0 occLeg=0.079 occBody=0.0 underbody=0.141
+      feet in range: {'rear-left': (1.022, 4.8, 1.0), 'mid-left': (1.008, 4.9, 1.0), 'front-left': (1.128, 4.4, 1.0)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 0.95}  MC tib vis: {'rear-left': 0.955, 'mid-left': 1.0, 'front-left': 0.71}
+   H1.35 nfeet=3 lensH=1.216 area=1.523 near=-0.41 far=0.89 covFeet=0.965 covNear=1.0 covF=0.063 covR=0.004 beyond1.5=0.517 <0.15=0.0 tib=1.0 occLeg=0.022 occBody=0.0 underbody=0.176
+      feet in range: {'rear-left': (1.265, 3.9, 1.0), 'mid-left': (1.253, 3.9, 1.0), 'front-left': (1.351, 3.6, 1.0)}
+ yaw-10 pitch70 LAN score=[3, 1.5498] lens=[-0.1457, 0.6374, -0.1337]
+   H0.72 nfeet=3 lensH=0.586 area=0.734 near=-0.13 far=0.79 covFeet=0.732 covNear=0.813 covF=0.0 covR=0.0 beyond1.5=0.0 <0.15=0.0 tib=0.52 occLeg=0.021 occBody=0.0 underbody=0.053
+      feet in range: {'rear-left': (0.701, 7.0, 0.71), 'mid-left': (0.68, 7.2, 0.71), 'front-left': (0.847, 5.8, 0.14)}
+   H1.09 nfeet=3 lensH=0.956 area=1.772 near=-0.23 far=1.17 covFeet=0.99 covNear=1.0 covF=0.0 covR=0.012 beyond1.5=0.091 <0.15=0.0 tib=1.0 occLeg=0.051 occBody=0.0 underbody=0.118
+      feet in range: {'rear-left': (1.023, 4.8, 1.0), 'mid-left': (1.009, 4.9, 1.0), 'front-left': (1.129, 4.4, 1.0)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 0.95}  MC tib vis: {'rear-left': 0.994, 'mid-left': 1.0, 'front-left': 0.677}
+   H1.35 nfeet=3 lensH=1.216 area=1.527 near=-0.31 far=0.89 covFeet=0.964 covNear=1.0 covF=0.044 covR=0.037 beyond1.5=0.516 <0.15=0.0 tib=1.0 occLeg=0.021 occBody=0.0 underbody=0.152
+      feet in range: {'rear-left': (1.266, 3.9, 1.0), 'mid-left': (1.254, 3.9, 1.0), 'front-left': (1.352, 3.6, 1.0)}
+ yaw-10 pitch70 POR score=[3, 1.5498] lens=[-0.1457, 0.644, -0.1337]
+   H0.72 nfeet=3 lensH=0.586 area=0.734 near=-0.11 far=0.81 covFeet=0.733 covNear=0.81 covF=0.0 covR=0.0 beyond1.5=0.0 <0.15=0.0 tib=0.52 occLeg=0.02 occBody=0.0 underbody=0.048
+      feet in range: {'rear-left': (0.698, 8.2, 0.71), 'mid-left': (0.676, 8.5, 0.71), 'front-left': (0.845, 6.8, 0.14)}
+   H1.09 nfeet=3 lensH=0.956 area=1.77 near=-0.23 far=1.17 covFeet=0.989 covNear=1.0 covF=0.0 covR=0.011 beyond1.5=0.093 <0.15=0.0 tib=1.0 occLeg=0.052 occBody=0.0 underbody=0.114
+      feet in range: {'rear-left': (1.021, 5.6, 1.0), 'mid-left': (1.007, 5.7, 1.0), 'front-left': (1.127, 5.1, 1.0)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 0.95}  MC tib vis: {'rear-left': 0.994, 'mid-left': 1.0, 'front-left': 0.67}
+   H1.35 nfeet=3 lensH=1.216 area=1.525 near=-0.29 far=0.91 covFeet=0.965 covNear=1.0 covF=0.043 covR=0.034 beyond1.5=0.517 <0.15=0.0 tib=1.0 occLeg=0.022 occBody=0.0 underbody=0.146
+      feet in range: {'rear-left': (1.264, 4.5, 1.0), 'mid-left': (1.252, 4.6, 1.0), 'front-left': (1.351, 4.2, 1.0)}
+ yaw-20 pitch60 LAN score=[3, 1.5488] lens=[-0.1452, 0.641, -0.1333]
+   H0.72 nfeet=3 lensH=0.587 area=1.082 near=-0.07 far=1.21 covFeet=0.797 covNear=0.638 covF=0.0 covR=0.0 beyond1.5=0.0 <0.15=0.0 tib=0.713 occLeg=0.114 occBody=0.0 underbody=0.014
+      feet in range: {'rear-left': (0.7, 7.0, 0.43), 'mid-left': (0.678, 7.2, 1.0), 'front-left': (0.846, 5.8, 0.71)}
+   H1.09 nfeet=3 lensH=0.957 area=1.563 near=-0.15 far=1.17 covFeet=0.989 covNear=0.781 covF=0.0 covR=0.0 beyond1.5=0.449 <0.15=0.0 tib=1.0 occLeg=0.097 occBody=0.0 underbody=0.03
+      feet in range: {'rear-left': (1.023, 4.8, 1.0), 'mid-left': (1.008, 4.9, 1.0), 'front-left': (1.128, 4.4, 1.0)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 0.95}  MC tib vis: {'rear-left': 0.945, 'mid-left': 1.0, 'front-left': 0.706}
+   H1.35 nfeet=3 lensH=1.217 area=1.164 near=-0.21 far=0.89 covFeet=0.954 covNear=0.781 covF=0.033 covR=0.0 beyond1.5=0.706 <0.15=0.0 tib=1.0 occLeg=0.029 occBody=0.0 underbody=0.03
+      feet in range: {'rear-left': (1.265, 3.9, 1.0), 'mid-left': (1.253, 3.9, 1.0), 'front-left': (1.351, 3.6, 1.0)}
+
+===== F2_y550 [0.0, 0.55, -0.15875]  lowest_z -0.1895 skid 0.1153
+ clearance min(box ROM)= (0.0, 'MR', 'tibia', [-25, 40, 85])  min(reachable)= (0.0131, 'MR', 'tibia')
+ yaw+0 pitch60 LAN score=[3, 1.5703] lens=[0.0, 0.5526, -0.1837]
+   H0.72 nfeet=3 lensH=0.536 area=0.919 near=-0.05 far=0.87 covFeet=0.75 covNear=0.822 covF=0.0 covR=0.0 beyond1.5=0.0 <0.15=0.0 tib=0.523 occLeg=0.012 occBody=0.0 underbody=0.04
+      feet in range: {'rear-left': (0.77, 6.4, 0.43), 'mid-left': (0.673, 7.3, 0.71), 'front-left': (0.77, 6.4, 0.43)}
+   H1.09 nfeet=3 lensH=0.906 area=1.59 near=-0.05 far=1.13 covFeet=0.997 covNear=1.0 covF=0.003 covR=0.003 beyond1.5=0.391 <0.15=0.0 tib=1.0 occLeg=0.025 occBody=0.0 underbody=0.042
+      feet in range: {'rear-left': (1.055, 4.7, 1.0), 'mid-left': (0.986, 5.0, 1.0), 'front-left': (1.055, 4.7, 1.0)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 1.0}  MC tib vis: {'rear-left': 0.948, 'mid-left': 1.0, 'front-left': 0.943}
+   H1.35 nfeet=3 lensH=1.166 area=1.291 near=-0.05 far=0.87 covFeet=0.997 covNear=1.0 covF=0.01 covR=0.01 beyond1.5=0.664 <0.15=0.0 tib=1.0 occLeg=0.015 occBody=0.0 underbody=0.042
+      feet in range: {'rear-left': (1.281, 3.8, 1.0), 'mid-left': (1.225, 4.0, 1.0), 'front-left': (1.281, 3.8, 1.0)}
+ yaw+0 pitch60 POR score=[3, 1.569] lens=[0.0, 0.5526, -0.188]
+   H0.72 nfeet=3 lensH=0.532 area=0.889 near=-0.05 far=0.85 covFeet=0.748 covNear=0.822 covF=0.0 covR=0.0 beyond1.5=0.0 <0.15=0.0 tib=0.523 occLeg=0.013 occBody=0.0 underbody=0.04
+      feet in range: {'rear-left': (0.767, 7.5, 0.43), 'mid-left': (0.669, 8.6, 0.71), 'front-left': (0.767, 7.5, 0.43)}
+   H1.09 nfeet=3 lensH=0.902 area=1.592 near=-0.05 far=1.13 covFeet=0.995 covNear=1.0 covF=0.003 covR=0.003 beyond1.5=0.377 <0.15=0.0 tib=1.0 occLeg=0.025 occBody=0.0 underbody=0.042
+      feet in range: {'rear-left': (1.051, 5.5, 1.0), 'mid-left': (0.982, 5.8, 1.0), 'front-left': (1.051, 5.5, 1.0)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 1.0}  MC tib vis: {'rear-left': 0.945, 'mid-left': 1.0, 'front-left': 0.939}
+   H1.35 nfeet=3 lensH=1.162 area=1.301 near=-0.05 far=0.89 covFeet=0.997 covNear=1.0 covF=0.01 covR=0.01 beyond1.5=0.66 <0.15=0.0 tib=1.0 occLeg=0.015 occBody=0.0 underbody=0.042
+      feet in range: {'rear-left': (1.277, 4.5, 1.0), 'mid-left': (1.221, 4.7, 1.0), 'front-left': (1.277, 4.5, 1.0)}
+ yaw+0 pitch70 LAN score=[3, 1.4818] lens=[0.0, 0.5518, -0.1826]
+   H0.72 nfeet=3 lensH=0.537 area=0.619 near=-0.15 far=0.57 covFeet=0.57 covNear=0.848 covF=0.0 covR=0.0 beyond1.5=0.0 <0.15=0.0 tib=0.337 occLeg=0.01 occBody=0.0 underbody=0.11
+      feet in range: {'rear-left': (0.771, 6.4, 0.29), 'mid-left': (0.674, 7.3, 0.43), 'front-left': (0.771, 6.4, 0.29)}
+   H1.09 nfeet=3 lensH=0.907 area=1.691 near=-0.21 far=1.01 covFeet=1.0 covNear=1.0 covF=0.022 covR=0.022 beyond1.5=0.035 <0.15=0.0 tib=1.0 occLeg=0.024 occBody=0.0 underbody=0.154
+      feet in range: {'rear-left': (1.056, 4.7, 1.0), 'mid-left': (0.987, 5.0, 1.0), 'front-left': (1.056, 4.7, 1.0)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 1.0}  MC tib vis: {'rear-left': 0.931, 'mid-left': 1.0, 'front-left': 0.924}
+   H1.35 nfeet=3 lensH=1.167 area=1.616 near=-0.25 far=0.87 covFeet=0.995 covNear=1.0 covF=0.074 covR=0.074 beyond1.5=0.446 <0.15=0.0 tib=1.0 occLeg=0.012 occBody=0.0 underbody=0.182
+      feet in range: {'rear-left': (1.282, 3.8, 1.0), 'mid-left': (1.226, 4.0, 1.0), 'front-left': (1.282, 3.8, 1.0)}
+ yaw+0 pitch70 POR score=[3, 1.4812] lens=[0.0, 0.5518, -0.1856]
+   H0.72 nfeet=3 lensH=0.534 area=0.615 near=-0.15 far=0.57 covFeet=0.566 covNear=0.848 covF=0.0 covR=0.0 beyond1.5=0.0 <0.15=0.0 tib=0.337 occLeg=0.009 occBody=0.0 underbody=0.11
+      feet in range: {'rear-left': (0.769, 7.4, 0.29), 'mid-left': (0.672, 8.5, 0.43), 'front-left': (0.769, 7.4, 0.29)}
+   H1.09 nfeet=3 lensH=0.904 area=1.688 near=-0.21 far=1.01 covFeet=1.0 covNear=1.0 covF=0.021 covR=0.021 beyond1.5=0.034 <0.15=0.0 tib=1.0 occLeg=0.023 occBody=0.0 underbody=0.154
+      feet in range: {'rear-left': (1.053, 5.4, 1.0), 'mid-left': (0.984, 5.8, 1.0), 'front-left': (1.053, 5.4, 1.0)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 1.0}  MC tib vis: {'rear-left': 0.926, 'mid-left': 1.0, 'front-left': 0.921}
+   H1.35 nfeet=3 lensH=1.164 area=1.622 near=-0.25 far=0.87 covFeet=0.997 covNear=1.0 covF=0.073 covR=0.073 beyond1.5=0.434 <0.15=0.0 tib=1.0 occLeg=0.012 occBody=0.0 underbody=0.182
+      feet in range: {'rear-left': (1.279, 4.5, 1.0), 'mid-left': (1.223, 4.7, 1.0), 'front-left': (1.279, 4.5, 1.0)}
+ yaw+0 pitch50 LAN score=[3, 1.4375] lens=[0.0, 0.5534, -0.1843]
+   H0.72 nfeet=3 lensH=0.536 area=1.469 near=0.05 far=1.33 covFeet=0.765 covNear=0.562 covF=0.0 covR=0.0 beyond1.5=0.17 <0.15=0.0 tib=0.713 occLeg=0.011 occBody=0.0 underbody=0.0
+      feet in range: {'rear-left': (0.769, 6.4, 0.57), 'mid-left': (0.672, 7.3, 1.0), 'front-left': (0.769, 6.4, 0.57)}
+   H1.09 nfeet=3 lensH=0.906 area=1.388 near=0.11 far=1.13 covFeet=0.982 covNear=0.286 covF=0.0 covR=0.0 beyond1.5=0.565 <0.15=0.0 tib=1.0 occLeg=0.029 occBody=0.0 underbody=0.0
+      feet in range: {'rear-left': (1.054, 4.7, 1.0), 'mid-left': (0.985, 5.0, 1.0), 'front-left': (1.054, 4.7, 1.0)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 1.0}  MC tib vis: {'rear-left': 0.944, 'mid-left': 1.0, 'front-left': 0.939}
+   H1.35 nfeet=3 lensH=1.166 area=0.974 near=0.15 far=0.87 covFeet=0.997 covNear=0.0 covF=0.0 covR=0.0 beyond1.5=0.73 <0.15=0.0 tib=1.0 occLeg=0.021 occBody=0.0 underbody=0.0
+      feet in range: {'rear-left': (1.28, 3.8, 1.0), 'mid-left': (1.224, 4.0, 1.0), 'front-left': (1.28, 3.8, 1.0)}
+
+===== F2_y590 [0.0, 0.59, -0.15875]  lowest_z -0.1895 skid 0.1153
+ clearance min(box ROM)= (0.0, 'MR', 'tibia', [-25, 45, 85])  min(reachable)= (0.0056, 'MR', 'plate')
+ yaw+0 pitch60 LAN score=[3, 1.5532] lens=[0.0, 0.5926, -0.1837]
+   H0.72 nfeet=3 lensH=0.536 area=0.919 near=-0.01 far=0.91 covFeet=0.73 covNear=0.79 covF=0.0 covR=0.0 beyond1.5=0.0 <0.15=0.0 tib=0.48 occLeg=0.008 occBody=0.0 underbody=0.013
+      feet in range: {'rear-left': (0.749, 6.6, 0.29), 'mid-left': (0.648, 7.6, 0.86), 'front-left': (0.749, 6.6, 0.29)}
+   H1.09 nfeet=3 lensH=0.906 area=1.59 near=-0.01 far=1.17 covFeet=0.992 covNear=1.0 covF=0.0 covR=0.0 beyond1.5=0.391 <0.15=0.0 tib=1.0 occLeg=0.029 occBody=0.0 underbody=0.014
+      feet in range: {'rear-left': (1.039, 4.7, 1.0), 'mid-left': (0.969, 5.1, 1.0), 'front-left': (1.039, 4.7, 1.0)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 1.0}  MC tib vis: {'rear-left': 0.935, 'mid-left': 1.0, 'front-left': 0.926}
+   H1.35 nfeet=3 lensH=1.166 area=1.291 near=-0.01 far=0.91 covFeet=1.0 covNear=1.0 covF=0.0 covR=0.0 beyond1.5=0.654 <0.15=0.0 tib=1.0 occLeg=0.019 occBody=0.0 underbody=0.014
+      feet in range: {'rear-left': (1.268, 3.9, 1.0), 'mid-left': (1.211, 4.1, 1.0), 'front-left': (1.268, 3.9, 1.0)}
+ yaw+0 pitch60 POR score=[3, 1.5517] lens=[0.0, 0.5926, -0.188]
+   H0.72 nfeet=3 lensH=0.532 area=0.889 near=-0.01 far=0.89 covFeet=0.728 covNear=0.784 covF=0.0 covR=0.0 beyond1.5=0.0 <0.15=0.0 tib=0.48 occLeg=0.008 occBody=0.0 underbody=0.013
+      feet in range: {'rear-left': (0.746, 7.7, 0.29), 'mid-left': (0.644, 8.9, 0.86), 'front-left': (0.746, 7.7, 0.29)}
+   H1.09 nfeet=3 lensH=0.902 area=1.592 near=-0.01 far=1.17 covFeet=0.991 covNear=1.0 covF=0.0 covR=0.0 beyond1.5=0.377 <0.15=0.0 tib=1.0 occLeg=0.03 occBody=0.0 underbody=0.014
+      feet in range: {'rear-left': (1.036, 5.5, 1.0), 'mid-left': (0.965, 5.9, 1.0), 'front-left': (1.036, 5.5, 1.0)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 1.0}  MC tib vis: {'rear-left': 0.93, 'mid-left': 1.0, 'front-left': 0.924}
+   H1.35 nfeet=3 lensH=1.162 area=1.301 near=-0.01 far=0.93 covFeet=1.0 covNear=1.0 covF=0.0 covR=0.0 beyond1.5=0.651 <0.15=0.0 tib=1.0 occLeg=0.018 occBody=0.0 underbody=0.014
+      feet in range: {'rear-left': (1.264, 4.5, 1.0), 'mid-left': (1.207, 4.7, 1.0), 'front-left': (1.264, 4.5, 1.0)}
+ yaw+0 pitch70 LAN score=[3, 1.5044] lens=[0.0, 0.5918, -0.1826]
+   H0.72 nfeet=3 lensH=0.537 area=0.619 near=-0.11 far=0.61 covFeet=0.614 covNear=0.835 covF=0.0 covR=0.0 beyond1.5=0.0 <0.15=0.0 tib=0.383 occLeg=0.008 occBody=0.0 underbody=0.082
+      feet in range: {'rear-left': (0.75, 6.5, 0.29), 'mid-left': (0.649, 7.6, 0.57), 'front-left': (0.75, 6.5, 0.29)}
+   H1.09 nfeet=3 lensH=0.907 area=1.691 near=-0.17 far=1.05 covFeet=0.999 covNear=1.0 covF=0.017 covR=0.017 beyond1.5=0.035 <0.15=0.0 tib=1.0 occLeg=0.027 occBody=0.0 underbody=0.126
+      feet in range: {'rear-left': (1.04, 4.7, 1.0), 'mid-left': (0.97, 5.1, 1.0), 'front-left': (1.04, 4.7, 1.0)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 1.0}  MC tib vis: {'rear-left': 0.918, 'mid-left': 1.0, 'front-left': 0.911}
+   H1.35 nfeet=3 lensH=1.167 area=1.616 near=-0.21 far=0.91 covFeet=1.0 covNear=1.0 covF=0.061 covR=0.061 beyond1.5=0.446 <0.15=0.0 tib=1.0 occLeg=0.015 occBody=0.0 underbody=0.154
+      feet in range: {'rear-left': (1.27, 3.9, 1.0), 'mid-left': (1.213, 4.1, 1.0), 'front-left': (1.27, 3.9, 1.0)}
+ yaw+0 pitch70 POR score=[3, 1.5029] lens=[0.0, 0.5918, -0.1856]
+   H0.72 nfeet=3 lensH=0.534 area=0.615 near=-0.11 far=0.61 covFeet=0.611 covNear=0.829 covF=0.0 covR=0.0 beyond1.5=0.0 <0.15=0.0 tib=0.383 occLeg=0.007 occBody=0.0 underbody=0.082
+      feet in range: {'rear-left': (0.748, 7.7, 0.29), 'mid-left': (0.647, 8.9, 0.57), 'front-left': (0.748, 7.7, 0.29)}
+   H1.09 nfeet=3 lensH=0.904 area=1.688 near=-0.17 far=1.05 covFeet=0.999 covNear=1.0 covF=0.016 covR=0.016 beyond1.5=0.034 <0.15=0.0 tib=1.0 occLeg=0.027 occBody=0.0 underbody=0.126
+      feet in range: {'rear-left': (1.038, 5.5, 1.0), 'mid-left': (0.967, 5.9, 1.0), 'front-left': (1.038, 5.5, 1.0)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 1.0}  MC tib vis: {'rear-left': 0.914, 'mid-left': 1.0, 'front-left': 0.905}
+   H1.35 nfeet=3 lensH=1.164 area=1.622 near=-0.21 far=0.91 covFeet=1.0 covNear=1.0 covF=0.06 covR=0.06 beyond1.5=0.434 <0.15=0.0 tib=1.0 occLeg=0.015 occBody=0.0 underbody=0.154
+      feet in range: {'rear-left': (1.267, 4.5, 1.0), 'mid-left': (1.21, 4.7, 1.0), 'front-left': (1.267, 4.5, 1.0)}
+ yaw+0 pitch80 LAN score=[3, 1.3772] lens=[0.0, 0.5909, -0.1811]
+   H0.72 nfeet=3 lensH=0.539 area=0.512 near=-0.21 far=0.43 covFeet=0.349 covNear=0.854 covF=0.0 covR=0.0 beyond1.5=0.0 <0.15=0.0 tib=0.14 occLeg=0.003 occBody=0.0 underbody=0.154
+      feet in range: {'rear-left': (0.752, 6.5, 0.14), 'mid-left': (0.651, 7.5, 0.14), 'front-left': (0.752, 6.5, 0.14)}
+   H1.09 nfeet=3 lensH=0.909 area=1.411 near=-0.33 far=0.73 covFeet=1.0 covNear=1.0 covF=0.045 covR=0.045 beyond1.5=0.0 <0.15=0.0 tib=1.0 occLeg=0.019 occBody=0.0 underbody=0.238
+      feet in range: {'rear-left': (1.042, 4.7, 1.0), 'mid-left': (0.972, 5.1, 1.0), 'front-left': (1.042, 4.7, 1.0)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 1.0}  MC tib vis: {'rear-left': 0.889, 'mid-left': 1.0, 'front-left': 0.868}
+   H1.35 nfeet=3 lensH=1.169 area=1.98 near=-0.43 far=0.91 covFeet=0.999 covNear=1.0 covF=0.145 covR=0.145 beyond1.5=0.158 <0.15=0.0 tib=1.0 occLeg=0.012 occBody=0.0 underbody=0.308
+      feet in range: {'rear-left': (1.271, 3.9, 1.0), 'mid-left': (1.214, 4.0, 1.0), 'front-left': (1.271, 3.9, 1.0)}
+
+===== F2_y450 [0.0, 0.45, -0.15875]  lowest_z -0.1917 skid 0.1131
+ clearance min(box ROM)= (0.0, 'MR', 'tibia', [-10, 25, 85])  min(reachable)= (0.0, 'MR', 'tibia')
+ yaw+0 pitch50 LAN score=[3, 1.6136] lens=[0.0, 0.4534, -0.1843]
+   H0.72 nfeet=3 lensH=0.536 area=1.469 near=-0.05 far=1.23 covFeet=0.835 covNear=0.867 covF=0.0 covR=0.0 beyond1.5=0.17 <0.15=0.0 tib=0.807 occLeg=0.028 occBody=0.0 underbody=0.041
+      feet in range: {'rear-left': (0.828, 5.9, 0.71), 'mid-left': (0.74, 6.6, 1.0), 'front-left': (0.828, 5.9, 0.71)}
+   H1.09 nfeet=3 lensH=0.906 area=1.388 near=0.01 far=1.03 covFeet=0.998 covNear=1.0 covF=0.0 covR=0.0 beyond1.5=0.599 <0.15=0.0 tib=1.0 occLeg=0.018 occBody=0.0 underbody=0.0
+      feet in range: {'rear-left': (1.097, 4.5, 1.0), 'mid-left': (1.032, 4.8, 1.0), 'front-left': (1.097, 4.5, 1.0)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 1.0}  MC tib vis: {'rear-left': 0.985, 'mid-left': 1.0, 'front-left': 0.98}
+   H1.35 nfeet=3 lensH=1.166 area=0.974 near=0.05 far=0.77 covFeet=0.959 covNear=0.714 covF=0.0 covR=0.0 beyond1.5=0.751 <0.15=0.0 tib=1.0 occLeg=0.011 occBody=0.0 underbody=0.0
+      feet in range: {'rear-left': (1.316, 3.7, 1.0), 'mid-left': (1.263, 3.9, 1.0), 'front-left': (1.316, 3.7, 1.0)}
+ yaw+0 pitch50 POR score=[3, 1.6122] lens=[0.0, 0.4534, -0.1899]
+   H0.72 nfeet=3 lensH=0.53 area=1.465 near=-0.05 far=1.23 covFeet=0.83 covNear=0.854 covF=0.0 covR=0.0 beyond1.5=0.15 <0.15=0.0 tib=0.807 occLeg=0.027 occBody=0.0 underbody=0.041
+      feet in range: {'rear-left': (0.824, 7.0, 0.71), 'mid-left': (0.736, 7.8, 1.0), 'front-left': (0.824, 7.0, 0.71)}
+   H1.09 nfeet=3 lensH=0.9 area=1.392 near=0.01 far=1.03 covFeet=0.997 covNear=1.0 covF=0.0 covR=0.0 beyond1.5=0.596 <0.15=0.0 tib=1.0 occLeg=0.019 occBody=0.0 underbody=0.0
+      feet in range: {'rear-left': (1.093, 5.2, 1.0), 'mid-left': (1.028, 5.6, 1.0), 'front-left': (1.093, 5.2, 1.0)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 1.0}  MC tib vis: {'rear-left': 0.981, 'mid-left': 1.0, 'front-left': 0.979}
+   H1.35 nfeet=3 lensH=1.16 area=0.986 near=0.05 far=0.79 covFeet=0.964 covNear=0.714 covF=0.0 covR=0.0 beyond1.5=0.747 <0.15=0.0 tib=1.0 occLeg=0.011 occBody=0.0 underbody=0.0
+      feet in range: {'rear-left': (1.311, 4.4, 1.0), 'mid-left': (1.257, 4.6, 1.0), 'front-left': (1.311, 4.4, 1.0)}
+ yaw+0 pitch60 LAN score=[3, 1.5908] lens=[0.0, 0.4526, -0.1837]
+   H0.72 nfeet=3 lensH=0.536 area=0.919 near=-0.15 far=0.77 covFeet=0.805 covNear=0.898 covF=0.0 covR=0.0 beyond1.5=0.0 <0.15=0.0 tib=0.57 occLeg=0.023 occBody=0.0 underbody=0.11
+      feet in range: {'rear-left': (0.829, 5.9, 0.57), 'mid-left': (0.741, 6.6, 0.57), 'front-left': (0.829, 5.9, 0.57)}
+   H1.09 nfeet=3 lensH=0.906 area=1.59 near=-0.15 far=1.03 covFeet=1.0 covNear=1.0 covF=0.014 covR=0.014 beyond1.5=0.391 <0.15=0.0 tib=1.0 occLeg=0.016 occBody=0.0 underbody=0.112
+      feet in range: {'rear-left': (1.098, 4.5, 1.0), 'mid-left': (1.033, 4.8, 1.0), 'front-left': (1.098, 4.5, 1.0)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 1.0}  MC tib vis: {'rear-left': 0.977, 'mid-left': 1.0, 'front-left': 0.979}
+   H1.35 nfeet=3 lensH=1.166 area=1.291 near=-0.15 far=0.77 covFeet=0.958 covNear=1.0 covF=0.04 covR=0.04 beyond1.5=0.686 <0.15=0.0 tib=1.0 occLeg=0.009 occBody=0.0 underbody=0.112
+      feet in range: {'rear-left': (1.317, 3.7, 1.0), 'mid-left': (1.263, 3.9, 1.0), 'front-left': (1.317, 3.7, 1.0)}
+ yaw+0 pitch60 POR score=[3, 1.5908] lens=[0.0, 0.4526, -0.188]
+   H0.72 nfeet=3 lensH=0.532 area=0.889 near=-0.15 far=0.75 covFeet=0.802 covNear=0.898 covF=0.0 covR=0.0 beyond1.5=0.0 <0.15=0.0 tib=0.57 occLeg=0.023 occBody=0.0 underbody=0.11
+      feet in range: {'rear-left': (0.826, 6.9, 0.57), 'mid-left': (0.738, 7.8, 0.57), 'front-left': (0.826, 6.9, 0.57)}
+   H1.09 nfeet=3 lensH=0.902 area=1.592 near=-0.15 far=1.03 covFeet=1.0 covNear=1.0 covF=0.013 covR=0.013 beyond1.5=0.377 <0.15=0.0 tib=1.0 occLeg=0.016 occBody=0.0 underbody=0.112
+      feet in range: {'rear-left': (1.095, 5.2, 1.0), 'mid-left': (1.03, 5.6, 1.0), 'front-left': (1.095, 5.2, 1.0)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 1.0}  MC tib vis: {'rear-left': 0.976, 'mid-left': 1.0, 'front-left': 0.976}
+   H1.35 nfeet=3 lensH=1.162 area=1.301 near=-0.15 far=0.79 covFeet=0.961 covNear=1.0 covF=0.04 covR=0.04 beyond1.5=0.683 <0.15=0.0 tib=1.0 occLeg=0.009 occBody=0.0 underbody=0.112
+      feet in range: {'rear-left': (1.313, 4.4, 1.0), 'mid-left': (1.259, 4.5, 1.0), 'front-left': (1.313, 4.4, 1.0)}
+ yaw-10 pitch50 LAN score=[3, 1.5427] lens=[0.0006, 0.4533, -0.1843]
+   H0.72 nfeet=3 lensH=0.536 area=1.47 near=-0.11 far=1.23 covFeet=0.799 covNear=0.86 covF=0.0 covR=0.0 beyond1.5=0.166 <0.15=0.0 tib=0.667 occLeg=0.016 occBody=0.0 underbody=0.043
+      feet in range: {'rear-left': (0.828, 5.9, 0.14), 'mid-left': (0.74, 6.6, 1.0), 'front-left': (0.828, 5.9, 0.86)}
+   H1.09 nfeet=3 lensH=0.906 area=1.385 near=-0.09 far=1.03 covFeet=0.961 covNear=0.838 covF=0.01 covR=0.0 beyond1.5=0.612 <0.15=0.0 tib=1.0 occLeg=0.018 occBody=0.0 underbody=0.009
+      feet in range: {'rear-left': (1.097, 4.5, 1.0), 'mid-left': (1.032, 4.8, 1.0), 'front-left': (1.097, 4.5, 1.0)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 1.0}  MC tib vis: {'rear-left': 0.81, 'mid-left': 1.0, 'front-left': 1.0}
+   H1.35 nfeet=3 lensH=1.166 area=0.963 near=-0.07 far=0.77 covFeet=0.956 covNear=0.616 covF=0.013 covR=0.0 beyond1.5=0.76 <0.15=0.0 tib=1.0 occLeg=0.012 occBody=0.0 underbody=0.0
+      feet in range: {'rear-left': (1.316, 3.7, 1.0), 'mid-left': (1.263, 3.9, 1.0), 'front-left': (1.316, 3.7, 1.0)}
+
+===== F2_y500 [0.0, 0.5, -0.15875]  lowest_z -0.1895 skid 0.1153
+ clearance min(box ROM)= (0.0, 'MR', 'tibia', [-15, 30, 85])  min(reachable)= (0.0, 'MR', 'tibia')
+ yaw+0 pitch60 LAN score=[3, 1.5951] lens=[0.0, 0.5026, -0.1837]
+   H0.72 nfeet=3 lensH=0.536 area=0.899 near=-0.09 far=0.81 covFeet=0.779 covNear=0.867 covF=0.0 covR=0.0 beyond1.5=0.0 <0.15=0.0 tib=0.617 occLeg=0.017 occBody=0.0 underbody=0.068
+      feet in range: {'rear-left': (0.798, 6.2, 0.57), 'mid-left': (0.706, 7.0, 0.71), 'front-left': (0.798, 6.2, 0.57)}
+   H1.09 nfeet=3 lensH=0.906 area=1.576 near=-0.09 far=1.07 covFeet=0.999 covNear=1.0 covF=0.007 covR=0.007 beyond1.5=0.387 <0.15=0.0 tib=1.0 occLeg=0.02 occBody=0.0 underbody=0.07
+      feet in range: {'rear-left': (1.075, 4.6, 1.0), 'mid-left': (1.009, 4.9, 1.0), 'front-left': (1.075, 4.6, 1.0)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 1.0}  MC tib vis: {'rear-left': 0.967, 'mid-left': 1.0, 'front-left': 0.964}
+   H1.35 nfeet=3 lensH=1.166 area=1.278 near=-0.09 far=0.83 covFeet=0.982 covNear=1.0 covF=0.022 covR=0.022 beyond1.5=0.677 <0.15=0.0 tib=1.0 occLeg=0.011 occBody=0.0 underbody=0.07
+      feet in range: {'rear-left': (1.298, 3.8, 1.0), 'mid-left': (1.243, 4.0, 1.0), 'front-left': (1.298, 3.8, 1.0)}
+ yaw+0 pitch60 POR score=[3, 1.5777] lens=[0.0, 0.5026, -0.188]
+   H0.72 nfeet=3 lensH=0.532 area=0.894 near=-0.09 far=0.81 covFeet=0.774 covNear=0.854 covF=0.0 covR=0.0 beyond1.5=0.0 <0.15=0.0 tib=0.523 occLeg=0.016 occBody=0.0 underbody=0.068
+      feet in range: {'rear-left': (0.796, 7.2, 0.43), 'mid-left': (0.703, 8.2, 0.71), 'front-left': (0.796, 7.2, 0.43)}
+   H1.09 nfeet=3 lensH=0.902 area=1.582 near=-0.09 far=1.09 covFeet=0.999 covNear=1.0 covF=0.007 covR=0.007 beyond1.5=0.384 <0.15=0.0 tib=1.0 occLeg=0.02 occBody=0.0 underbody=0.07
+      feet in range: {'rear-left': (1.072, 5.3, 1.0), 'mid-left': (1.005, 5.7, 1.0), 'front-left': (1.072, 5.3, 1.0)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 1.0}  MC tib vis: {'rear-left': 0.964, 'mid-left': 1.0, 'front-left': 0.962}
+   H1.35 nfeet=3 lensH=1.162 area=1.29 near=-0.09 far=0.83 covFeet=0.985 covNear=1.0 covF=0.022 covR=0.022 beyond1.5=0.673 <0.15=0.0 tib=1.0 occLeg=0.011 occBody=0.0 underbody=0.07
+      feet in range: {'rear-left': (1.294, 4.4, 1.0), 'mid-left': (1.239, 4.6, 1.0), 'front-left': (1.294, 4.4, 1.0)}
+ yaw+0 pitch50 LAN score=[3, 1.5151] lens=[0.0, 0.5034, -0.1843]
+   H0.72 nfeet=3 lensH=0.536 area=1.475 near=-0.01 far=1.29 covFeet=0.799 covNear=0.81 covF=0.0 covR=0.0 beyond1.5=0.16 <0.15=0.0 tib=0.713 occLeg=0.018 occBody=0.0 underbody=0.013
+      feet in range: {'rear-left': (0.798, 6.2, 0.57), 'mid-left': (0.705, 7.0, 1.0), 'front-left': (0.798, 6.2, 0.57)}
+   H1.09 nfeet=3 lensH=0.906 area=1.375 near=0.07 far=1.07 covFeet=0.991 covNear=0.571 covF=0.0 covR=0.0 beyond1.5=0.585 <0.15=0.0 tib=1.0 occLeg=0.023 occBody=0.0 underbody=0.0
+      feet in range: {'rear-left': (1.075, 4.6, 1.0), 'mid-left': (1.008, 4.9, 1.0), 'front-left': (1.075, 4.6, 1.0)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 1.0}  MC tib vis: {'rear-left': 0.971, 'mid-left': 1.0, 'front-left': 0.967}
+   H1.35 nfeet=3 lensH=1.166 area=0.959 near=0.11 far=0.83 covFeet=0.982 covNear=0.286 covF=0.0 covR=0.0 beyond1.5=0.744 <0.15=0.0 tib=1.0 occLeg=0.015 occBody=0.0 underbody=0.0
+      feet in range: {'rear-left': (1.297, 3.8, 1.0), 'mid-left': (1.242, 4.0, 1.0), 'front-left': (1.297, 3.8, 1.0)}
+ yaw+0 pitch50 POR score=[3, 1.5144] lens=[0.0, 0.5034, -0.1899]
+   H0.72 nfeet=3 lensH=0.53 area=1.473 near=-0.01 far=1.29 covFeet=0.794 covNear=0.81 covF=0.0 covR=0.0 beyond1.5=0.139 <0.15=0.0 tib=0.713 occLeg=0.017 occBody=0.0 underbody=0.013
+      feet in range: {'rear-left': (0.794, 7.2, 0.57), 'mid-left': (0.701, 8.2, 1.0), 'front-left': (0.794, 7.2, 0.57)}
+   H1.09 nfeet=3 lensH=0.9 area=1.381 near=0.07 far=1.09 covFeet=0.99 covNear=0.571 covF=0.0 covR=0.0 beyond1.5=0.582 <0.15=0.0 tib=1.0 occLeg=0.023 occBody=0.0 underbody=0.0
+      feet in range: {'rear-left': (1.07, 5.4, 1.0), 'mid-left': (1.003, 5.7, 1.0), 'front-left': (1.07, 5.4, 1.0)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 1.0}  MC tib vis: {'rear-left': 0.969, 'mid-left': 1.0, 'front-left': 0.965}
+   H1.35 nfeet=3 lensH=1.16 area=0.972 near=0.11 far=0.83 covFeet=0.986 covNear=0.286 covF=0.0 covR=0.0 beyond1.5=0.739 <0.15=0.0 tib=1.0 occLeg=0.015 occBody=0.0 underbody=0.0
+      feet in range: {'rear-left': (1.292, 4.4, 1.0), 'mid-left': (1.237, 4.6, 1.0), 'front-left': (1.292, 4.4, 1.0)}
+ yaw+0 pitch70 LAN score=[3, 1.4575] lens=[0.0, 0.5018, -0.1826]
+   H0.72 nfeet=3 lensH=0.537 area=0.622 near=-0.19 far=0.53 covFeet=0.525 covNear=0.886 covF=0.0 covR=0.0 beyond1.5=0.0 <0.15=0.0 tib=0.29 occLeg=0.013 occBody=0.0 underbody=0.138
+      feet in range: {'rear-left': (0.8, 6.1, 0.29), 'mid-left': (0.707, 6.9, 0.29), 'front-left': (0.8, 6.1, 0.29)}
+   H1.09 nfeet=3 lensH=0.907 area=1.69 near=-0.25 far=0.97 covFeet=1.0 covNear=1.0 covF=0.029 covR=0.029 beyond1.5=0.039 <0.15=0.0 tib=1.0 occLeg=0.018 occBody=0.0 underbody=0.182
+      feet in range: {'rear-left': (1.077, 4.6, 1.0), 'mid-left': (1.01, 4.9, 1.0), 'front-left': (1.077, 4.6, 1.0)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 1.0}  MC tib vis: {'rear-left': 0.948, 'mid-left': 1.0, 'front-left': 0.94}
+   H1.35 nfeet=3 lensH=1.167 area=1.631 near=-0.31 far=0.83 covFeet=0.981 covNear=1.0 covF=0.094 covR=0.094 beyond1.5=0.439 <0.15=0.0 tib=1.0 occLeg=0.008 occBody=0.0 underbody=0.224
+      feet in range: {'rear-left': (1.299, 3.8, 1.0), 'mid-left': (1.245, 3.9, 1.0), 'front-left': (1.299, 3.8, 1.0)}
+
+===== F3_y550 [-0.14604999999999999, 0.55, -0.15875]  lowest_z -0.1895 skid 0.1153
+ clearance min(box ROM)= (0.0397, 'FR', 'tibia', [25, 30, 85])  min(reachable)= (0.0397, 'FR', 'tibia')
+ yaw-20 pitch60 LAN score=[3, 1.5759] lens=[-0.1452, 0.5525, -0.1837]
+   H0.72 nfeet=3 lensH=0.536 area=0.91 near=-0.15 far=1.03 covFeet=0.794 covNear=0.867 covF=0.0 covR=0.0 beyond1.5=0.0 <0.15=0.0 tib=0.523 occLeg=0.078 occBody=0.0 underbody=0.051
+      feet in range: {'rear-left': (0.708, 6.9, 0.29), 'mid-left': (0.688, 7.1, 0.71), 'front-left': (0.853, 5.8, 0.57)}
+   H1.09 nfeet=3 lensH=0.906 area=1.585 near=-0.23 far=1.13 covFeet=1.0 covNear=0.971 covF=0.003 covR=0.0 beyond1.5=0.388 <0.15=0.0 tib=1.0 occLeg=0.029 occBody=0.0 underbody=0.078
+      feet in range: {'rear-left': (1.01, 4.9, 1.0), 'mid-left': (0.996, 4.9, 1.0), 'front-left': (1.116, 4.4, 1.0)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 1.0}  MC tib vis: {'rear-left': 0.9, 'mid-left': 1.0, 'front-left': 1.0}
+   H1.35 nfeet=3 lensH=1.166 area=1.289 near=-0.29 far=0.87 covFeet=0.97 covNear=0.971 covF=0.048 covR=0.0 beyond1.5=0.67 <0.15=0.0 tib=1.0 occLeg=0.02 occBody=0.0 underbody=0.078
+      feet in range: {'rear-left': (1.245, 3.9, 1.0), 'mid-left': (1.233, 4.0, 1.0), 'front-left': (1.332, 3.7, 1.0)}
+ yaw-20 pitch60 POR score=[3, 1.5756] lens=[-0.1452, 0.5525, -0.188]
+   H0.72 nfeet=3 lensH=0.532 area=0.894 near=-0.15 far=1.01 covFeet=0.791 covNear=0.863 covF=0.0 covR=0.0 beyond1.5=0.0 <0.15=0.0 tib=0.523 occLeg=0.068 occBody=0.0 underbody=0.05
+      feet in range: {'rear-left': (0.705, 8.1, 0.29), 'mid-left': (0.685, 8.4, 0.71), 'front-left': (0.85, 6.7, 0.57)}
+   H1.09 nfeet=3 lensH=0.902 area=1.587 near=-0.23 far=1.13 covFeet=1.0 covNear=0.971 covF=0.003 covR=0.0 beyond1.5=0.381 <0.15=0.0 tib=1.0 occLeg=0.029 occBody=0.0 underbody=0.078
+      feet in range: {'rear-left': (1.006, 5.7, 1.0), 'mid-left': (0.992, 5.8, 1.0), 'front-left': (1.113, 5.1, 1.0)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 1.0}  MC tib vis: {'rear-left': 0.898, 'mid-left': 1.0, 'front-left': 1.0}
+   H1.35 nfeet=3 lensH=1.162 area=1.3 near=-0.29 far=0.89 covFeet=0.973 covNear=0.971 covF=0.047 covR=0.0 beyond1.5=0.666 <0.15=0.0 tib=1.0 occLeg=0.019 occBody=0.0 underbody=0.078
+      feet in range: {'rear-left': (1.24, 4.6, 1.0), 'mid-left': (1.229, 4.7, 1.0), 'front-left': (1.328, 4.3, 1.0)}
+ yaw-10 pitch60 LAN score=[3, 1.5725] lens=[-0.1456, 0.5526, -0.1837]
+   H0.72 nfeet=3 lensH=0.536 area=0.906 near=-0.11 far=0.95 covFeet=0.77 covNear=0.81 covF=0.0 covR=0.0 beyond1.5=0.0 <0.15=0.0 tib=0.57 occLeg=0.042 occBody=0.0 underbody=0.039
+      feet in range: {'rear-left': (0.708, 6.9, 0.71), 'mid-left': (0.688, 7.1, 0.71), 'front-left': (0.853, 5.8, 0.29)}
+   H1.09 nfeet=3 lensH=0.906 area=1.588 near=-0.15 far=1.13 covFeet=0.99 covNear=1.0 covF=0.0 covR=0.0 beyond1.5=0.386 <0.15=0.0 tib=1.0 occLeg=0.03 occBody=0.0 underbody=0.058
+      feet in range: {'rear-left': (1.01, 4.9, 1.0), 'mid-left': (0.996, 4.9, 1.0), 'front-left': (1.116, 4.4, 1.0)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 1.0}  MC tib vis: {'rear-left': 0.987, 'mid-left': 1.0, 'front-left': 0.913}
+   H1.35 nfeet=3 lensH=1.166 area=1.288 near=-0.17 far=0.87 covFeet=0.97 covNear=1.0 covF=0.02 covR=0.0 beyond1.5=0.669 <0.15=0.0 tib=1.0 occLeg=0.019 occBody=0.0 underbody=0.058
+      feet in range: {'rear-left': (1.244, 3.9, 1.0), 'mid-left': (1.233, 4.0, 1.0), 'front-left': (1.332, 3.7, 1.0)}
+ yaw-10 pitch60 POR score=[3, 1.5718] lens=[-0.1456, 0.5526, -0.188]
+   H0.72 nfeet=3 lensH=0.532 area=0.892 near=-0.11 far=0.95 covFeet=0.767 covNear=0.806 covF=0.0 covR=0.0 beyond1.5=0.0 <0.15=0.0 tib=0.57 occLeg=0.036 occBody=0.0 underbody=0.039
+      feet in range: {'rear-left': (0.705, 8.1, 0.71), 'mid-left': (0.685, 8.4, 0.71), 'front-left': (0.85, 6.7, 0.29)}
+   H1.09 nfeet=3 lensH=0.902 area=1.59 near=-0.15 far=1.13 covFeet=0.989 covNear=1.0 covF=0.0 covR=0.0 beyond1.5=0.38 <0.15=0.0 tib=1.0 occLeg=0.031 occBody=0.0 underbody=0.058
+      feet in range: {'rear-left': (1.006, 5.7, 1.0), 'mid-left': (0.993, 5.8, 1.0), 'front-left': (1.113, 5.1, 1.0)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 1.0}  MC tib vis: {'rear-left': 0.985, 'mid-left': 1.0, 'front-left': 0.908}
+   H1.35 nfeet=3 lensH=1.162 area=1.297 near=-0.17 far=0.89 covFeet=0.973 covNear=1.0 covF=0.02 covR=0.0 beyond1.5=0.666 <0.15=0.0 tib=1.0 occLeg=0.02 occBody=0.0 underbody=0.058
+      feet in range: {'rear-left': (1.24, 4.6, 1.0), 'mid-left': (1.229, 4.7, 1.0), 'front-left': (1.329, 4.3, 1.0)}
+ yaw-10 pitch70 LAN score=[3, 1.4727] lens=[-0.1457, 0.5518, -0.1826]
+   H0.72 nfeet=3 lensH=0.537 area=0.615 near=-0.19 far=0.65 covFeet=0.566 covNear=0.816 covF=0.0 covR=0.0 beyond1.5=0.0 <0.15=0.0 tib=0.38 occLeg=0.014 occBody=0.0 underbody=0.094
+      feet in range: {'rear-left': (0.709, 6.9, 0.57), 'mid-left': (0.69, 7.1, 0.43), 'front-left': (0.854, 5.8, 0.14)}
+   H1.09 nfeet=3 lensH=0.907 area=1.692 near=-0.29 far=1.09 covFeet=0.99 covNear=1.0 covF=0.0 covR=0.034 beyond1.5=0.036 <0.15=0.0 tib=1.0 occLeg=0.026 occBody=0.0 underbody=0.172
+      feet in range: {'rear-left': (1.011, 4.9, 1.0), 'mid-left': (0.998, 4.9, 1.0), 'front-left': (1.118, 4.4, 1.0)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 1.0}  MC tib vis: {'rear-left': 0.985, 'mid-left': 1.0, 'front-left': 0.869}
+   H1.35 nfeet=3 lensH=1.167 area=1.622 near=-0.37 far=0.87 covFeet=0.968 covNear=1.0 covF=0.05 covR=0.072 beyond1.5=0.442 <0.15=0.0 tib=1.0 occLeg=0.015 occBody=0.0 underbody=0.205
+      feet in range: {'rear-left': (1.246, 3.9, 1.0), 'mid-left': (1.235, 4.0, 1.0), 'front-left': (1.334, 3.7, 1.0)}
+
+===== F3_y590 [-0.14604999999999999, 0.59, -0.15875]  lowest_z -0.1895 skid 0.1153
+ clearance min(box ROM)= (0.0654, 'FR', 'tibia', [25, 35, 85])  min(reachable)= (0.0663, 'FR', 'tibia')
+ yaw-20 pitch60 LAN score=[3, 1.5642] lens=[-0.1452, 0.5925, -0.1837]
+   H0.72 nfeet=3 lensH=0.536 area=0.91 near=-0.11 far=1.07 covFeet=0.783 covNear=0.765 covF=0.0 covR=0.0 beyond1.5=0.0 <0.15=0.0 tib=0.573 occLeg=0.069 occBody=0.0 underbody=0.03
+      feet in range: {'rear-left': (0.685, 7.2, 0.29), 'mid-left': (0.664, 7.4, 0.86), 'front-left': (0.834, 5.9, 0.57)}
+   H1.09 nfeet=3 lensH=0.906 area=1.585 near=-0.19 far=1.17 covFeet=0.999 covNear=0.908 covF=0.0 covR=0.0 beyond1.5=0.387 <0.15=0.0 tib=1.0 occLeg=0.034 occBody=0.0 underbody=0.054
+      feet in range: {'rear-left': (0.994, 4.9, 1.0), 'mid-left': (0.98, 5.0, 1.0), 'front-left': (1.102, 4.5, 1.0)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 1.0}  MC tib vis: {'rear-left': 0.9, 'mid-left': 1.0, 'front-left': 0.967}
+   H1.35 nfeet=3 lensH=1.166 area=1.289 near=-0.25 far=0.91 covFeet=0.979 covNear=0.908 covF=0.036 covR=0.0 beyond1.5=0.665 <0.15=0.0 tib=1.0 occLeg=0.024 occBody=0.0 underbody=0.054
+      feet in range: {'rear-left': (1.232, 4.0, 1.0), 'mid-left': (1.22, 4.0, 1.0), 'front-left': (1.32, 3.7, 1.0)}
+ yaw-10 pitch60 LAN score=[3, 1.5578] lens=[-0.1456, 0.5926, -0.1837]
+   H0.72 nfeet=3 lensH=0.536 area=0.906 near=-0.07 far=0.99 covFeet=0.749 covNear=0.756 covF=0.0 covR=0.0 beyond1.5=0.0 <0.15=0.0 tib=0.57 occLeg=0.024 occBody=0.0 underbody=0.017
+      feet in range: {'rear-left': (0.685, 7.2, 0.71), 'mid-left': (0.664, 7.4, 0.86), 'front-left': (0.834, 5.9, 0.14)}
+   H1.09 nfeet=3 lensH=0.906 area=1.588 near=-0.11 far=1.17 covFeet=0.984 covNear=0.971 covF=0.0 covR=0.0 beyond1.5=0.386 <0.15=0.0 tib=1.0 occLeg=0.038 occBody=0.0 underbody=0.031
+      feet in range: {'rear-left': (0.994, 4.9, 1.0), 'mid-left': (0.98, 5.0, 1.0), 'front-left': (1.102, 4.5, 1.0)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 1.0}  MC tib vis: {'rear-left': 0.985, 'mid-left': 1.0, 'front-left': 0.875}
+   H1.35 nfeet=3 lensH=1.166 area=1.288 near=-0.13 far=0.91 covFeet=0.981 covNear=0.971 covF=0.013 covR=0.0 beyond1.5=0.662 <0.15=0.0 tib=1.0 occLeg=0.024 occBody=0.0 underbody=0.031
+      feet in range: {'rear-left': (1.231, 4.0, 1.0), 'mid-left': (1.22, 4.0, 1.0), 'front-left': (1.32, 3.7, 1.0)}
+ yaw-20 pitch60 POR score=[3, 1.5557] lens=[-0.1452, 0.5925, -0.188]
+   H0.72 nfeet=3 lensH=0.532 area=0.894 near=-0.11 far=1.05 covFeet=0.781 covNear=0.762 covF=0.0 covR=0.0 beyond1.5=0.0 <0.15=0.0 tib=0.523 occLeg=0.063 occBody=0.0 underbody=0.029
+      feet in range: {'rear-left': (0.682, 8.4, 0.29), 'mid-left': (0.661, 8.7, 0.71), 'front-left': (0.831, 6.9, 0.57)}
+   H1.09 nfeet=3 lensH=0.902 area=1.587 near=-0.19 far=1.17 covFeet=0.999 covNear=0.908 covF=0.0 covR=0.0 beyond1.5=0.381 <0.15=0.0 tib=1.0 occLeg=0.034 occBody=0.0 underbody=0.054
+      feet in range: {'rear-left': (0.99, 5.8, 1.0), 'mid-left': (0.976, 5.9, 1.0), 'front-left': (1.098, 5.2, 1.0)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 1.0}  MC tib vis: {'rear-left': 0.898, 'mid-left': 1.0, 'front-left': 0.979}
+   H1.35 nfeet=3 lensH=1.162 area=1.3 near=-0.25 far=0.93 covFeet=0.981 covNear=0.908 covF=0.036 covR=0.0 beyond1.5=0.66 <0.15=0.0 tib=1.0 occLeg=0.025 occBody=0.0 underbody=0.054
+      feet in range: {'rear-left': (1.228, 4.7, 1.0), 'mid-left': (1.216, 4.7, 1.0), 'front-left': (1.316, 4.4, 1.0)}
+ yaw-10 pitch60 POR score=[3, 1.5483] lens=[-0.1456, 0.5926, -0.188]
+   H0.72 nfeet=3 lensH=0.532 area=0.892 near=-0.07 far=0.99 covFeet=0.745 covNear=0.752 covF=0.0 covR=0.0 beyond1.5=0.0 <0.15=0.0 tib=0.523 occLeg=0.023 occBody=0.0 underbody=0.017
+      feet in range: {'rear-left': (0.682, 8.4, 0.57), 'mid-left': (0.661, 8.7, 0.86), 'front-left': (0.831, 6.9, 0.14)}
+   H1.09 nfeet=3 lensH=0.902 area=1.59 near=-0.11 far=1.17 covFeet=0.983 covNear=0.971 covF=0.0 covR=0.0 beyond1.5=0.38 <0.15=0.0 tib=1.0 occLeg=0.038 occBody=0.0 underbody=0.031
+      feet in range: {'rear-left': (0.99, 5.8, 1.0), 'mid-left': (0.976, 5.9, 1.0), 'front-left': (1.099, 5.2, 1.0)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 1.0}  MC tib vis: {'rear-left': 0.981, 'mid-left': 1.0, 'front-left': 0.873}
+   H1.35 nfeet=3 lensH=1.162 area=1.297 near=-0.13 far=0.93 covFeet=0.982 covNear=0.971 covF=0.013 covR=0.0 beyond1.5=0.658 <0.15=0.0 tib=1.0 occLeg=0.026 occBody=0.0 underbody=0.031
+      feet in range: {'rear-left': (1.227, 4.7, 1.0), 'mid-left': (1.216, 4.7, 1.0), 'front-left': (1.316, 4.4, 1.0)}
+ yaw-20 pitch70 LAN score=[3, 1.4832] lens=[-0.1454, 0.5917, -0.1826]
+   H0.72 nfeet=3 lensH=0.537 area=0.616 near=-0.21 far=0.75 covFeet=0.587 covNear=0.86 covF=0.0 covR=0.0 beyond1.5=0.0 <0.15=0.0 tib=0.337 occLeg=0.017 occBody=0.0 underbody=0.08
+      feet in range: {'rear-left': (0.686, 7.2, 0.29), 'mid-left': (0.665, 7.4, 0.43), 'front-left': (0.835, 5.9, 0.29)}
+   H1.09 nfeet=3 lensH=0.907 area=1.694 near=-0.35 far=1.17 covFeet=1.0 covNear=1.0 covF=0.003 covR=0.003 beyond1.5=0.037 <0.15=0.0 tib=1.0 occLeg=0.028 occBody=0.0 underbody=0.169
+      feet in range: {'rear-left': (0.995, 4.9, 1.0), 'mid-left': (0.981, 5.0, 1.0), 'front-left': (1.103, 4.5, 1.0)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 1.0}  MC tib vis: {'rear-left': 0.91, 'mid-left': 1.0, 'front-left': 0.958}
+   H1.35 nfeet=3 lensH=1.167 area=1.623 near=-0.45 far=0.91 covFeet=0.979 covNear=1.0 covF=0.06 covR=0.014 beyond1.5=0.442 <0.15=0.0 tib=1.0 occLeg=0.019 occBody=0.0 underbody=0.204
+      feet in range: {'rear-left': (1.233, 4.0, 1.0), 'mid-left': (1.221, 4.0, 1.0), 'front-left': (1.321, 3.7, 1.0)}
+
+===== F4a_under_pivot [0.0, 0.6730999999999999, -0.32875] body-fixed bracket ~0.17 m below the body bottom at the pivot's (x, y) lowest_z -0.3595 skid -0.0547
+ clearance min(box ROM)= (0.0, 'MR', 'femur', [-25, 40, None])  min(reachable)= (0.0, 'MR', 'femur')
+ yaw-10 pitch60 LAN score=[2, 1.2375] lens=[0.0005, 0.6757, -0.3537]
+   H0.72 nfeet=2 lensH=0.366 area=0.423 near=0.03 far=0.75 covFeet=0.521 covNear=0.286 covF=0.0 covR=0.0 beyond1.5=0.0 <0.15=0.0 tib=0.237 occLeg=0.001 occBody=0.0 underbody=0.0
+      feet in range: {'mid-left': (0.464, 10.6, 0.57), 'front-left': (0.598, 8.2, 0.14)}
+   H1.09 nfeet=3 lensH=0.736 area=1.584 near=-0.01 far=1.37 covFeet=0.852 covNear=0.527 covF=0.0 covR=0.0 beyond1.5=0.074 <0.15=0.0 tib=0.81 occLeg=0.029 occBody=0.0 underbody=0.0
+      feet in range: {'rear-left': (0.867, 5.7, 0.43), 'mid-left': (0.78, 6.3, 1.0), 'front-left': (0.867, 5.7, 1.0)}
+      MC toe vis: {'rear-left': 0.692, 'mid-left': 1.0, 'front-left': 1.0}  MC tib vis: {'rear-left': 0.433, 'mid-left': 1.0, 'front-left': 0.852}
+   H1.35 nfeet=3 lensH=0.996 area=1.529 near=-0.03 far=1.17 covFeet=0.981 covNear=0.527 covF=0.001 covR=0.0 beyond1.5=0.498 <0.15=0.0 tib=1.0 occLeg=0.032 occBody=0.0 underbody=0.0
+      feet in range: {'rear-left': (1.092, 4.5, 1.0), 'mid-left': (1.024, 4.8, 1.0), 'front-left': (1.092, 4.5, 1.0)}
+ yaw+10 pitch60 LAN score=[2, 1.2375] lens=[-0.0005, 0.6757, -0.3537]
+   H0.72 nfeet=2 lensH=0.366 area=0.423 near=0.03 far=0.75 covFeet=0.521 covNear=0.286 covF=0.0 covR=0.0 beyond1.5=0.0 <0.15=0.0 tib=0.237 occLeg=0.001 occBody=0.0 underbody=0.0
+      feet in range: {'rear-left': (0.598, 8.2, 0.14), 'mid-left': (0.464, 10.6, 0.57)}
+   H1.09 nfeet=3 lensH=0.736 area=1.584 near=-0.01 far=1.37 covFeet=0.852 covNear=0.527 covF=0.0 covR=0.0 beyond1.5=0.074 <0.15=0.0 tib=0.81 occLeg=0.029 occBody=0.0 underbody=0.0
+      feet in range: {'rear-left': (0.867, 5.7, 1.0), 'mid-left': (0.78, 6.3, 1.0), 'front-left': (0.867, 5.7, 0.43)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 0.667}  MC tib vis: {'rear-left': 0.873, 'mid-left': 1.0, 'front-left': 0.421}
+   H1.35 nfeet=3 lensH=0.996 area=1.529 near=-0.03 far=1.17 covFeet=0.981 covNear=0.527 covF=0.0 covR=0.001 beyond1.5=0.498 <0.15=0.0 tib=1.0 occLeg=0.032 occBody=0.0 underbody=0.0
+      feet in range: {'rear-left': (1.092, 4.5, 1.0), 'mid-left': (1.024, 4.8, 1.0), 'front-left': (1.092, 4.5, 1.0)}
+ yaw-10 pitch60 POR score=[2, 1.2329] lens=[0.0005, 0.6757, -0.358]
+   H0.72 nfeet=2 lensH=0.362 area=0.412 near=0.05 far=0.75 covFeet=0.512 covNear=0.283 covF=0.0 covR=0.0 beyond1.5=0.0 <0.15=0.0 tib=0.237 occLeg=0.0 occBody=0.0 underbody=0.0
+      feet in range: {'mid-left': (0.46, 12.4, 0.57), 'front-left': (0.596, 9.6, 0.14)}
+   H1.09 nfeet=3 lensH=0.732 area=1.575 near=0.01 far=1.37 covFeet=0.85 covNear=0.527 covF=0.0 covR=0.0 beyond1.5=0.067 <0.15=0.0 tib=0.81 occLeg=0.029 occBody=0.0 underbody=0.0
+      feet in range: {'rear-left': (0.864, 6.6, 0.43), 'mid-left': (0.776, 7.4, 1.0), 'front-left': (0.863, 6.6, 1.0)}
+      MC toe vis: {'rear-left': 0.683, 'mid-left': 1.0, 'front-left': 1.0}  MC tib vis: {'rear-left': 0.423, 'mid-left': 1.0, 'front-left': 0.848}
+   H1.35 nfeet=3 lensH=0.992 area=1.536 near=-0.03 far=1.19 covFeet=0.979 covNear=0.527 covF=0.001 covR=0.0 beyond1.5=0.492 <0.15=0.0 tib=1.0 occLeg=0.032 occBody=0.0 underbody=0.0
+      feet in range: {'rear-left': (1.088, 5.3, 1.0), 'mid-left': (1.02, 5.6, 1.0), 'front-left': (1.088, 5.3, 1.0)}
+ yaw+10 pitch60 POR score=[2, 1.2329] lens=[-0.0005, 0.6757, -0.358]
+   H0.72 nfeet=2 lensH=0.362 area=0.412 near=0.05 far=0.75 covFeet=0.512 covNear=0.283 covF=0.0 covR=0.0 beyond1.5=0.0 <0.15=0.0 tib=0.237 occLeg=0.0 occBody=0.0 underbody=0.0
+      feet in range: {'rear-left': (0.596, 9.6, 0.14), 'mid-left': (0.46, 12.4, 0.57)}
+   H1.09 nfeet=3 lensH=0.732 area=1.575 near=0.01 far=1.37 covFeet=0.85 covNear=0.527 covF=0.0 covR=0.0 beyond1.5=0.067 <0.15=0.0 tib=0.81 occLeg=0.029 occBody=0.0 underbody=0.0
+      feet in range: {'rear-left': (0.863, 6.6, 1.0), 'mid-left': (0.776, 7.4, 1.0), 'front-left': (0.864, 6.6, 0.43)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 0.642}  MC tib vis: {'rear-left': 0.87, 'mid-left': 1.0, 'front-left': 0.411}
+   H1.35 nfeet=3 lensH=0.992 area=1.536 near=-0.03 far=1.19 covFeet=0.979 covNear=0.527 covF=0.0 covR=0.001 beyond1.5=0.492 <0.15=0.0 tib=1.0 occLeg=0.032 occBody=0.0 underbody=0.0
+      feet in range: {'rear-left': (1.088, 5.3, 1.0), 'mid-left': (1.02, 5.6, 1.0), 'front-left': (1.088, 5.3, 1.0)}
+ yaw-20 pitch70 LAN score=[2, 1.21] lens=[0.0006, 0.6748, -0.3526]
+   H0.72 nfeet=2 lensH=0.367 area=0.287 near=-0.05 far=0.57 covFeet=0.306 covNear=0.502 covF=0.0 covR=0.0 beyond1.5=0.0 <0.15=0.0 tib=0.143 occLeg=0.0 occBody=0.0 underbody=0.009
+      feet in range: {'mid-left': (0.465, 10.6, 0.29), 'front-left': (0.599, 8.2, 0.14)}
+   H1.09 nfeet=3 lensH=0.737 area=1.159 near=-0.21 far=1.11 covFeet=0.833 covNear=0.911 covF=0.0 covR=0.0 beyond1.5=0.0 <0.15=0.0 tib=0.763 occLeg=0.018 occBody=0.0 underbody=0.055
+      feet in range: {'rear-left': (0.868, 5.7, 0.29), 'mid-left': (0.781, 6.3, 1.0), 'front-left': (0.868, 5.7, 1.0)}
+      MC toe vis: {'rear-left': 0.633, 'mid-left': 1.0, 'front-left': 1.0}  MC tib vis: {'rear-left': 0.276, 'mid-left': 1.0, 'front-left': 0.971}
+   H1.35 nfeet=3 lensH=0.997 area=1.768 near=-0.29 far=1.17 covFeet=0.963 covNear=0.981 covF=0.042 covR=0.0 beyond1.5=0.167 <0.15=0.0 tib=0.953 occLeg=0.023 occBody=0.0 underbody=0.085
+      feet in range: {'rear-left': (1.093, 4.5, 0.86), 'mid-left': (1.025, 4.8, 1.0), 'front-left': (1.093, 4.5, 1.0)}
+
+===== F4b_drop_inboard [0.0, 0.57, -0.23875000000000002] 80 mm drop bracket inboard of the wall line under the mid hip lowest_z -0.2695 skid 0.0353
+ clearance min(box ROM)= (0.0, 'MR', 'tibia', [-25, 5, 85])  min(reachable)= (0.0, 'MR', 'tibia')
+ yaw+0 pitch60 LAN score=[3, 1.4847] lens=[0.0, 0.5726, -0.2637]
+   H0.72 nfeet=3 lensH=0.456 area=0.666 near=-0.03 far=0.75 covFeet=0.667 covNear=0.702 covF=0.0 covR=0.0 beyond1.5=0.0 <0.15=0.0 tib=0.283 occLeg=0.002 occBody=0.0 underbody=0.022
+      feet in range: {'rear-left': (0.707, 6.9, 0.14), 'mid-left': (0.6, 8.2, 0.57), 'front-left': (0.707, 6.9, 0.14)}
+   H1.09 nfeet=3 lensH=0.826 area=1.608 near=-0.03 far=1.21 covFeet=0.97 covNear=1.0 covF=0.0 covR=0.0 beyond1.5=0.257 <0.15=0.0 tib=1.0 occLeg=0.03 occBody=0.0 underbody=0.028
+      feet in range: {'rear-left': (0.98, 5.0, 1.0), 'mid-left': (0.905, 5.4, 1.0), 'front-left': (0.98, 5.0, 1.0)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 1.0}  MC tib vis: {'rear-left': 0.869, 'mid-left': 1.0, 'front-left': 0.852}
+   H1.35 nfeet=3 lensH=1.086 area=1.432 near=-0.03 far=0.99 covFeet=1.0 covNear=1.0 covF=0.004 covR=0.004 beyond1.5=0.603 <0.15=0.0 tib=1.0 occLeg=0.021 occBody=0.0 underbody=0.028
+      feet in range: {'rear-left': (1.203, 4.1, 1.0), 'mid-left': (1.143, 4.3, 1.0), 'front-left': (1.203, 4.1, 1.0)}
+ yaw+0 pitch60 POR score=[3, 1.4816] lens=[0.0, 0.5726, -0.268]
+   H0.72 nfeet=3 lensH=0.452 area=0.639 near=-0.03 far=0.73 covFeet=0.663 covNear=0.689 covF=0.0 covR=0.0 beyond1.5=0.0 <0.15=0.0 tib=0.283 occLeg=0.001 occBody=0.0 underbody=0.022
+      feet in range: {'rear-left': (0.705, 8.1, 0.14), 'mid-left': (0.596, 9.6, 0.57), 'front-left': (0.705, 8.1, 0.14)}
+   H1.09 nfeet=3 lensH=0.822 area=1.61 near=-0.03 far=1.21 covFeet=0.968 covNear=1.0 covF=0.0 covR=0.0 beyond1.5=0.241 <0.15=0.0 tib=1.0 occLeg=0.03 occBody=0.0 underbody=0.028
+      feet in range: {'rear-left': (0.976, 5.9, 1.0), 'mid-left': (0.901, 6.4, 1.0), 'front-left': (0.976, 5.9, 1.0)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 1.0}  MC tib vis: {'rear-left': 0.867, 'mid-left': 1.0, 'front-left': 0.844}
+   H1.35 nfeet=3 lensH=1.082 area=1.439 near=-0.03 far=0.99 covFeet=1.0 covNear=1.0 covF=0.004 covR=0.004 beyond1.5=0.6 <0.15=0.0 tib=1.0 occLeg=0.022 occBody=0.0 underbody=0.028
+      feet in range: {'rear-left': (1.199, 4.8, 1.0), 'mid-left': (1.139, 5.0, 1.0), 'front-left': (1.199, 4.8, 1.0)}
+ yaw+0 pitch50 LAN score=[3, 1.3261] lens=[0.0, 0.5734, -0.2643]
+   H0.72 nfeet=3 lensH=0.456 area=1.277 near=0.05 far=1.21 covFeet=0.685 covNear=0.479 covF=0.0 covR=0.0 beyond1.5=0.006 <0.15=0.0 tib=0.38 occLeg=0.003 occBody=0.0 underbody=0.0
+      feet in range: {'rear-left': (0.707, 6.9, 0.14), 'mid-left': (0.599, 8.2, 0.86), 'front-left': (0.707, 6.9, 0.14)}
+   H1.09 nfeet=3 lensH=0.826 area=1.454 near=0.11 far=1.21 covFeet=0.949 covNear=0.286 covF=0.0 covR=0.0 beyond1.5=0.518 <0.15=0.0 tib=1.0 occLeg=0.034 occBody=0.0 underbody=0.0
+      feet in range: {'rear-left': (0.979, 5.0, 1.0), 'mid-left': (0.904, 5.4, 1.0), 'front-left': (0.979, 5.0, 1.0)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 1.0}  MC tib vis: {'rear-left': 0.863, 'mid-left': 1.0, 'front-left': 0.849}
+   H1.35 nfeet=3 lensH=1.086 area=1.128 near=0.17 far=0.99 covFeet=0.963 covNear=0.0 covF=0.0 covR=0.0 beyond1.5=0.669 <0.15=0.0 tib=1.0 occLeg=0.028 occBody=0.0 underbody=0.0
+      feet in range: {'rear-left': (1.202, 4.1, 1.0), 'mid-left': (1.142, 4.3, 1.0), 'front-left': (1.202, 4.1, 1.0)}
+ yaw+0 pitch50 POR score=[3, 1.3232] lens=[0.0, 0.5734, -0.2699]
+   H0.72 nfeet=3 lensH=0.45 area=1.242 near=0.05 far=1.19 covFeet=0.681 covNear=0.473 covF=0.0 covR=0.0 beyond1.5=0.003 <0.15=0.0 tib=0.38 occLeg=0.003 occBody=0.0 underbody=0.0
+      feet in range: {'rear-left': (0.703, 8.1, 0.14), 'mid-left': (0.595, 9.6, 0.86), 'front-left': (0.703, 8.1, 0.14)}
+   H1.09 nfeet=3 lensH=0.82 area=1.457 near=0.11 far=1.21 covFeet=0.946 covNear=0.286 covF=0.0 covR=0.0 beyond1.5=0.515 <0.15=0.0 tib=1.0 occLeg=0.035 occBody=0.0 underbody=0.0
+      feet in range: {'rear-left': (0.975, 5.9, 1.0), 'mid-left': (0.899, 6.4, 1.0), 'front-left': (0.975, 5.9, 1.0)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 1.0}  MC tib vis: {'rear-left': 0.856, 'mid-left': 1.0, 'front-left': 0.842}
+   H1.35 nfeet=3 lensH=1.08 area=1.138 near=0.17 far=0.99 covFeet=0.963 covNear=0.0 covF=0.0 covR=0.0 beyond1.5=0.665 <0.15=0.0 tib=1.0 occLeg=0.028 occBody=0.0 underbody=0.0
+      feet in range: {'rear-left': (1.197, 4.8, 1.0), 'mid-left': (1.137, 5.0, 1.0), 'front-left': (1.197, 4.8, 1.0)}
+ yaw+0 pitch40 LAN score=[3, 1.1008] lens=[0.0, 0.574, -0.2644]
+   H0.72 nfeet=3 lensH=0.456 area=1.426 near=0.13 far=1.39 covFeet=0.683 covNear=0.092 covF=0.0 covR=0.0 beyond1.5=0.426 <0.15=0.0 tib=0.527 occLeg=0.002 occBody=0.0 underbody=0.0
+      feet in range: {'rear-left': (0.706, 7.0, 0.29), 'mid-left': (0.598, 8.2, 1.0), 'front-left': (0.706, 7.0, 0.29)}
+   H1.09 nfeet=3 lensH=0.826 area=1.259 near=0.27 far=1.21 covFeet=0.74 covNear=0.0 covF=0.0 covR=0.0 beyond1.5=0.567 <0.15=0.0 tib=1.0 occLeg=0.039 occBody=0.0 underbody=0.0
+      feet in range: {'rear-left': (0.979, 5.0, 1.0), 'mid-left': (0.904, 5.4, 1.0), 'front-left': (0.979, 5.0, 1.0)}
+      MC toe vis: {'rear-left': 1.0, 'mid-left': 1.0, 'front-left': 1.0}  MC tib vis: {'rear-left': 0.821, 'mid-left': 1.0, 'front-left': 0.802}
+   H1.35 nfeet=3 lensH=1.086 area=0.822 near=0.37 far=0.99 covFeet=0.593 covNear=0.0 covF=0.0 covR=0.0 beyond1.5=0.737 <0.15=0.0 tib=1.0 occLeg=0.038 occBody=0.0 underbody=0.0
+      feet in range: {'rear-left': (1.202, 4.1, 1.0), 'mid-left': (1.142, 4.3, 1.0), 'front-left': (1.202, 4.1, 1.0)}
+
+===== F5_front_top [0.35559999999999997, 0.0, 0.12875]  lowest_z 0.1169 skid 0.4217
+ clearance min(box ROM)= (0.35, 'RL', 'femur', [-20, 30, None])  min(reachable)= (0.35, 'RL', 'femur')
+ yaw-30 pitch70 POR score=[0.082, 0.6367] lens=[0.3911, -0.0009, 0.1238]
+   H0.72 nfeet=0 lensH=0.844 area=1.516 near=-0.336 far=1.264 covFeet=0.0 covNear=0.0 covF=0.865 covR=0.0 beyond1.5=0.002 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.074 underbody=0.158
+      feet in range: {}
+   H1.09 nfeet=0 lensH=1.214 area=1.53 near=-0.516 far=0.904 covFeet=0.0 covNear=0.0 covF=0.963 covR=0.0 beyond1.5=0.513 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.138 underbody=0.266
+      feet in range: {}
+      MC toe vis: {'front-right': 0.0, 'front-left': 0.0}  MC tib vis: {'front-right': 0.256, 'front-left': 0.0}
+   H1.35 nfeet=0 lensH=1.474 area=0.242 near=-0.236 far=0.304 covFeet=0.0 covNear=0.0 covF=0.082 covR=0.0 beyond1.5=0.947 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.111 underbody=0.097
+      feet in range: {}
+ yaw+30 pitch70 POR score=[0.082, 0.631] lens=[0.3911, 0.0009, 0.1238]
+   H0.72 nfeet=0 lensH=0.844 area=1.516 near=-0.336 far=1.264 covFeet=0.044 covNear=0.137 covF=0.848 covR=0.0 beyond1.5=0.002 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.074 underbody=0.158
+      feet in range: {}
+   H1.09 nfeet=0 lensH=1.214 area=1.53 near=-0.516 far=0.904 covFeet=0.092 covNear=0.527 covF=0.963 covR=0.0 beyond1.5=0.513 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.138 underbody=0.266
+      feet in range: {}
+      MC toe vis: {'front-right': 0.0, 'front-left': 0.017}  MC tib vis: {'front-right': 0.0, 'front-left': 0.255}
+   H1.35 nfeet=0 lensH=1.474 area=0.242 near=-0.236 far=0.304 covFeet=0.0 covNear=0.0 covF=0.082 covR=0.0 beyond1.5=0.947 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.111 underbody=0.097
+      feet in range: {}
+ yaw-20 pitch80 POR score=[0.082, 0.614] lens=[0.3901, -0.0003, 0.1236]
+   H0.72 nfeet=0 lensH=0.844 area=1.23 near=-0.436 far=0.924 covFeet=0.0 covNear=0.0 covF=0.797 covR=0.0 beyond1.5=0.0 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.186 underbody=0.302
+      feet in range: {}
+   H1.09 nfeet=0 lensH=1.214 area=1.924 near=-0.636 far=0.904 covFeet=0.056 covNear=0.311 covF=0.963 covR=0.0 beyond1.5=0.244 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.249 underbody=0.522
+      feet in range: {}
+      MC toe vis: {'front-right': 0.0, 'front-left': 0.0}  MC tib vis: {'front-right': 0.024, 'front-left': 0.0}
+   H1.35 nfeet=0 lensH=1.474 area=0.247 near=-0.236 far=0.304 covFeet=0.0 covNear=0.0 covF=0.082 covR=0.0 beyond1.5=0.934 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.123 underbody=0.101
+      feet in range: {}
+ yaw+20 pitch80 POR score=[0.082, 0.6103] lens=[0.3901, 0.0003, 0.1236]
+   H0.72 nfeet=0 lensH=0.844 area=1.23 near=-0.436 far=0.924 covFeet=0.001 covNear=0.038 covF=0.786 covR=0.0 beyond1.5=0.0 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.186 underbody=0.302
+      feet in range: {}
+   H1.09 nfeet=0 lensH=1.214 area=1.924 near=-0.636 far=0.904 covFeet=0.087 covNear=0.622 covF=0.963 covR=0.0 beyond1.5=0.244 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.249 underbody=0.522
+      feet in range: {}
+      MC toe vis: {'front-right': 0.0, 'front-left': 0.017}  MC tib vis: {'front-right': 0.0, 'front-left': 0.026}
+   H1.35 nfeet=0 lensH=1.474 area=0.247 near=-0.236 far=0.304 covFeet=0.0 covNear=0.0 covF=0.082 covR=0.0 beyond1.5=0.934 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.123 underbody=0.101
+      feet in range: {}
+ yaw-30 pitch80 POR score=[0.082, 0.6007] lens=[0.3903, -0.0005, 0.1236]
+   H0.72 nfeet=0 lensH=0.844 area=1.23 near=-0.496 far=0.964 covFeet=0.0 covNear=0.003 covF=0.757 covR=0.0 beyond1.5=0.0 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.193 underbody=0.302
+      feet in range: {}
+   H1.09 nfeet=0 lensH=1.214 area=1.926 near=-0.716 far=0.904 covFeet=0.043 covNear=0.197 covF=0.963 covR=0.0 beyond1.5=0.244 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.258 underbody=0.55
+      feet in range: {}
+      MC toe vis: {'front-right': 0.0, 'front-left': 0.0}  MC tib vis: {'front-right': 0.176, 'front-left': 0.0}
+   H1.35 nfeet=0 lensH=1.474 area=0.247 near=-0.236 far=0.304 covFeet=0.0 covNear=0.0 covF=0.082 covR=0.0 beyond1.5=0.934 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.123 underbody=0.101
+      feet in range: {}
+
+===== F5_front_bot [0.35559999999999997, 0.0, -0.12875]  lowest_z -0.1391 skid 0.1657
+ clearance min(box ROM)= (0.3034, 'RL', 'tibia', [-20, 60, 65])  min(reachable)= (0.35, 'RL', 'femur')
+ yaw+0 pitch60 LAN score=[0.855, 0.9363] lens=[0.3809, 0.0, -0.1333]
+   H0.72 nfeet=0 lensH=0.587 area=1.068 near=0.044 far=1.024 covFeet=0.0 covNear=0.0 covF=0.855 covR=0.0 beyond1.5=0.0 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.0 underbody=0.0
+      feet in range: {}
+   H1.09 nfeet=0 lensH=0.957 area=1.55 near=0.044 far=1.164 covFeet=0.0 covNear=0.0 covF=1.0 covR=0.0 beyond1.5=0.457 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.0 underbody=0.0
+      feet in range: {}
+      MC toe vis: {'front-right': 0.0, 'front-left': 0.0}  MC tib vis: {'front-right': 0.0, 'front-left': 0.0}
+   H1.35 nfeet=0 lensH=1.217 area=1.152 near=0.044 far=0.884 covFeet=0.014 covNear=0.067 covF=0.954 covR=0.0 beyond1.5=0.739 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.0 underbody=0.0
+      feet in range: {}
+ yaw+0 pitch60 POR score=[0.851, 0.9363] lens=[0.3885, 0.0, -0.1333]
+   H0.72 nfeet=0 lensH=0.587 area=1.091 near=0.044 far=1.044 covFeet=0.0 covNear=0.0 covF=0.851 covR=0.0 beyond1.5=0.0 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.0 underbody=0.0
+      feet in range: {}
+   H1.09 nfeet=0 lensH=0.957 area=1.56 near=0.044 far=1.184 covFeet=0.0 covNear=0.0 covF=1.0 covR=0.0 beyond1.5=0.461 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.0 underbody=0.0
+      feet in range: {}
+      MC toe vis: {'front-right': 0.0, 'front-left': 0.0}  MC tib vis: {'front-right': 0.0, 'front-left': 0.0}
+   H1.35 nfeet=0 lensH=1.217 area=1.165 near=0.044 far=0.904 covFeet=0.013 covNear=0.067 covF=0.958 covR=0.0 beyond1.5=0.736 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.0 underbody=0.0
+      feet in range: {}
+ yaw-10 pitch60 LAN score=[0.826, 0.927] lens=[0.3842, -0.0005, -0.1333]
+   H0.72 nfeet=0 lensH=0.587 area=1.084 near=-0.016 far=1.144 covFeet=0.0 covNear=0.0 covF=0.826 covR=0.0 beyond1.5=0.0 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.0 underbody=0.002
+      feet in range: {}
+   H1.09 nfeet=0 lensH=0.957 area=1.558 near=-0.056 far=1.164 covFeet=0.0 covNear=0.0 covF=0.999 covR=0.0 beyond1.5=0.46 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.0 underbody=0.014
+      feet in range: {}
+      MC toe vis: {'front-right': 0.0, 'front-left': 0.0}  MC tib vis: {'front-right': 0.0, 'front-left': 0.0}
+   H1.35 nfeet=0 lensH=1.217 area=1.168 near=-0.096 far=0.904 covFeet=0.0 covNear=0.0 covF=0.956 covR=0.0 beyond1.5=0.735 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.0 underbody=0.015
+      feet in range: {}
+ yaw-10 pitch60 POR score=[0.823, 0.9277] lens=[0.3901, -0.0005, -0.1333]
+   H0.72 nfeet=0 lensH=0.587 area=1.084 near=-0.016 far=1.144 covFeet=0.0 covNear=0.0 covF=0.823 covR=0.0 beyond1.5=0.0 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.0 underbody=0.001
+      feet in range: {}
+   H1.09 nfeet=0 lensH=0.957 area=1.564 near=-0.056 far=1.184 covFeet=0.0 covNear=0.0 covF=0.999 covR=0.0 beyond1.5=0.458 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.0 underbody=0.012
+      feet in range: {}
+      MC toe vis: {'front-right': 0.0, 'front-left': 0.0}  MC tib vis: {'front-right': 0.0, 'front-left': 0.0}
+   H1.35 nfeet=0 lensH=1.217 area=1.168 near=-0.076 far=0.904 covFeet=0.0 covNear=0.0 covF=0.961 covR=0.0 beyond1.5=0.734 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.0 underbody=0.013
+      feet in range: {}
+ yaw+10 pitch60 LAN score=[0.816, 0.922] lens=[0.3842, 0.0005, -0.1333]
+   H0.72 nfeet=0 lensH=0.587 area=1.084 near=-0.016 far=1.144 covFeet=0.0 covNear=0.0 covF=0.816 covR=0.0 beyond1.5=0.0 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.0 underbody=0.002
+      feet in range: {}
+   H1.09 nfeet=0 lensH=0.957 area=1.558 near=-0.056 far=1.164 covFeet=0.001 covNear=0.019 covF=0.994 covR=0.0 beyond1.5=0.46 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.0 underbody=0.014
+      feet in range: {}
+      MC toe vis: {'front-right': 0.0, 'front-left': 0.0}  MC tib vis: {'front-right': 0.0, 'front-left': 0.0}
+   H1.35 nfeet=0 lensH=1.217 area=1.168 near=-0.096 far=0.904 covFeet=0.039 covNear=0.203 covF=0.956 covR=0.0 beyond1.5=0.735 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.0 underbody=0.015
+      feet in range: {}
+
+===== F5_rear_top [-0.35559999999999997, 0.0, 0.12875]  lowest_z 0.1169 skid 0.4217
+ clearance min(box ROM)= (0.35, 'FL', 'femur', [20, 30, None])  min(reachable)= (0.35, 'FL', 'femur')
+ yaw+30 pitch70 POR score=[0.082, 0.6367] lens=[-0.3911, -0.0009, 0.1238]
+   H0.72 nfeet=0 lensH=0.844 area=1.516 near=-0.336 far=1.264 covFeet=0.0 covNear=0.0 covF=0.0 covR=0.865 beyond1.5=0.002 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.074 underbody=0.158
+      feet in range: {}
+   H1.09 nfeet=0 lensH=1.214 area=1.53 near=-0.516 far=0.904 covFeet=0.0 covNear=0.0 covF=0.0 covR=0.963 beyond1.5=0.513 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.138 underbody=0.266
+      feet in range: {}
+      MC toe vis: {'rear-right': 0.017, 'rear-left': 0.0}  MC tib vis: {'rear-right': 0.193, 'rear-left': 0.0}
+   H1.35 nfeet=0 lensH=1.474 area=0.242 near=-0.236 far=0.304 covFeet=0.0 covNear=0.0 covF=0.0 covR=0.082 beyond1.5=0.947 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.111 underbody=0.097
+      feet in range: {}
+ yaw-30 pitch70 POR score=[0.082, 0.631] lens=[-0.3911, 0.0009, 0.1238]
+   H0.72 nfeet=0 lensH=0.844 area=1.516 near=-0.336 far=1.264 covFeet=0.044 covNear=0.137 covF=0.0 covR=0.848 beyond1.5=0.002 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.074 underbody=0.158
+      feet in range: {}
+   H1.09 nfeet=0 lensH=1.214 area=1.53 near=-0.516 far=0.904 covFeet=0.092 covNear=0.527 covF=0.0 covR=0.963 beyond1.5=0.513 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.138 underbody=0.266
+      feet in range: {}
+      MC toe vis: {'rear-right': 0.0, 'rear-left': 0.008}  MC tib vis: {'rear-right': 0.0, 'rear-left': 0.224}
+   H1.35 nfeet=0 lensH=1.474 area=0.242 near=-0.236 far=0.304 covFeet=0.0 covNear=0.0 covF=0.0 covR=0.082 beyond1.5=0.947 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.111 underbody=0.097
+      feet in range: {}
+ yaw+20 pitch80 POR score=[0.082, 0.614] lens=[-0.3901, -0.0003, 0.1236]
+   H0.72 nfeet=0 lensH=0.844 area=1.23 near=-0.436 far=0.924 covFeet=0.0 covNear=0.0 covF=0.0 covR=0.797 beyond1.5=0.0 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.186 underbody=0.302
+      feet in range: {}
+   H1.09 nfeet=0 lensH=1.214 area=1.924 near=-0.636 far=0.904 covFeet=0.056 covNear=0.311 covF=0.0 covR=0.963 beyond1.5=0.244 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.249 underbody=0.522
+      feet in range: {}
+      MC toe vis: {'rear-right': 0.008, 'rear-left': 0.0}  MC tib vis: {'rear-right': 0.025, 'rear-left': 0.0}
+   H1.35 nfeet=0 lensH=1.474 area=0.247 near=-0.236 far=0.304 covFeet=0.0 covNear=0.0 covF=0.0 covR=0.082 beyond1.5=0.934 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.123 underbody=0.101
+      feet in range: {}
+ yaw-20 pitch80 POR score=[0.082, 0.6103] lens=[-0.3901, 0.0003, 0.1236]
+   H0.72 nfeet=0 lensH=0.844 area=1.23 near=-0.436 far=0.924 covFeet=0.001 covNear=0.038 covF=0.0 covR=0.786 beyond1.5=0.0 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.186 underbody=0.302
+      feet in range: {}
+   H1.09 nfeet=0 lensH=1.214 area=1.924 near=-0.636 far=0.904 covFeet=0.087 covNear=0.622 covF=0.0 covR=0.963 beyond1.5=0.244 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.249 underbody=0.522
+      feet in range: {}
+      MC toe vis: {'rear-right': 0.0, 'rear-left': 0.0}  MC tib vis: {'rear-right': 0.0, 'rear-left': 0.019}
+   H1.35 nfeet=0 lensH=1.474 area=0.247 near=-0.236 far=0.304 covFeet=0.0 covNear=0.0 covF=0.0 covR=0.082 beyond1.5=0.934 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.123 underbody=0.101
+      feet in range: {}
+ yaw+30 pitch80 POR score=[0.082, 0.6007] lens=[-0.3903, -0.0005, 0.1236]
+   H0.72 nfeet=0 lensH=0.844 area=1.23 near=-0.496 far=0.964 covFeet=0.0 covNear=0.003 covF=0.0 covR=0.757 beyond1.5=0.0 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.193 underbody=0.302
+      feet in range: {}
+   H1.09 nfeet=0 lensH=1.214 area=1.926 near=-0.716 far=0.904 covFeet=0.043 covNear=0.197 covF=0.0 covR=0.963 beyond1.5=0.244 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.258 underbody=0.55
+      feet in range: {}
+      MC toe vis: {'rear-right': 0.008, 'rear-left': 0.0}  MC tib vis: {'rear-right': 0.132, 'rear-left': 0.0}
+   H1.35 nfeet=0 lensH=1.474 area=0.247 near=-0.236 far=0.304 covFeet=0.0 covNear=0.0 covF=0.0 covR=0.082 beyond1.5=0.934 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.123 underbody=0.101
+      feet in range: {}
+
+===== F5F6_rear_bot [-0.35559999999999997, 0.0, -0.12875]  lowest_z -0.1391 skid 0.1657
+ clearance min(box ROM)= (0.3034, 'FL', 'tibia', [20, 60, 65])  min(reachable)= (0.35, 'FL', 'femur')
+ yaw+0 pitch60 LAN score=[0.855, 0.9363] lens=[-0.3809, 0.0, -0.1333]
+   H0.72 nfeet=0 lensH=0.587 area=1.068 near=0.044 far=1.024 covFeet=0.0 covNear=0.0 covF=0.0 covR=0.855 beyond1.5=0.0 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.0 underbody=0.0
+      feet in range: {}
+   H1.09 nfeet=0 lensH=0.957 area=1.55 near=0.044 far=1.164 covFeet=0.0 covNear=0.0 covF=0.0 covR=1.0 beyond1.5=0.457 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.0 underbody=0.0
+      feet in range: {}
+      MC toe vis: {'rear-right': 0.0, 'rear-left': 0.0}  MC tib vis: {'rear-right': 0.0, 'rear-left': 0.0}
+   H1.35 nfeet=0 lensH=1.217 area=1.152 near=0.044 far=0.884 covFeet=0.014 covNear=0.067 covF=0.0 covR=0.954 beyond1.5=0.739 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.0 underbody=0.0
+      feet in range: {}
+ yaw+0 pitch60 POR score=[0.851, 0.9363] lens=[-0.3885, 0.0, -0.1333]
+   H0.72 nfeet=0 lensH=0.587 area=1.091 near=0.044 far=1.044 covFeet=0.0 covNear=0.0 covF=0.0 covR=0.851 beyond1.5=0.0 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.0 underbody=0.0
+      feet in range: {}
+   H1.09 nfeet=0 lensH=0.957 area=1.56 near=0.044 far=1.184 covFeet=0.0 covNear=0.0 covF=0.0 covR=1.0 beyond1.5=0.461 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.0 underbody=0.0
+      feet in range: {}
+      MC toe vis: {'rear-right': 0.0, 'rear-left': 0.0}  MC tib vis: {'rear-right': 0.0, 'rear-left': 0.0}
+   H1.35 nfeet=0 lensH=1.217 area=1.165 near=0.044 far=0.904 covFeet=0.013 covNear=0.067 covF=0.0 covR=0.958 beyond1.5=0.736 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.0 underbody=0.0
+      feet in range: {}
+ yaw+10 pitch60 LAN score=[0.826, 0.927] lens=[-0.3842, -0.0005, -0.1333]
+   H0.72 nfeet=0 lensH=0.587 area=1.084 near=-0.016 far=1.144 covFeet=0.0 covNear=0.0 covF=0.0 covR=0.826 beyond1.5=0.0 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.0 underbody=0.002
+      feet in range: {}
+   H1.09 nfeet=0 lensH=0.957 area=1.558 near=-0.056 far=1.164 covFeet=0.0 covNear=0.0 covF=0.0 covR=0.999 beyond1.5=0.46 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.0 underbody=0.014
+      feet in range: {}
+      MC toe vis: {'rear-right': 0.0, 'rear-left': 0.0}  MC tib vis: {'rear-right': 0.0, 'rear-left': 0.0}
+   H1.35 nfeet=0 lensH=1.217 area=1.168 near=-0.096 far=0.904 covFeet=0.0 covNear=0.0 covF=0.0 covR=0.956 beyond1.5=0.735 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.0 underbody=0.015
+      feet in range: {}
+ yaw+10 pitch60 POR score=[0.823, 0.9277] lens=[-0.3901, -0.0005, -0.1333]
+   H0.72 nfeet=0 lensH=0.587 area=1.084 near=-0.016 far=1.144 covFeet=0.0 covNear=0.0 covF=0.0 covR=0.823 beyond1.5=0.0 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.0 underbody=0.001
+      feet in range: {}
+   H1.09 nfeet=0 lensH=0.957 area=1.564 near=-0.056 far=1.184 covFeet=0.0 covNear=0.0 covF=0.0 covR=0.999 beyond1.5=0.458 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.0 underbody=0.012
+      feet in range: {}
+      MC toe vis: {'rear-right': 0.0, 'rear-left': 0.0}  MC tib vis: {'rear-right': 0.0, 'rear-left': 0.0}
+   H1.35 nfeet=0 lensH=1.217 area=1.168 near=-0.076 far=0.904 covFeet=0.0 covNear=0.0 covF=0.0 covR=0.961 beyond1.5=0.734 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.0 underbody=0.013
+      feet in range: {}
+ yaw-10 pitch60 LAN score=[0.816, 0.922] lens=[-0.3842, 0.0005, -0.1333]
+   H0.72 nfeet=0 lensH=0.587 area=1.084 near=-0.016 far=1.144 covFeet=0.0 covNear=0.0 covF=0.0 covR=0.816 beyond1.5=0.0 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.0 underbody=0.002
+      feet in range: {}
+   H1.09 nfeet=0 lensH=0.957 area=1.558 near=-0.056 far=1.164 covFeet=0.001 covNear=0.019 covF=0.0 covR=0.994 beyond1.5=0.46 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.0 underbody=0.014
+      feet in range: {}
+      MC toe vis: {'rear-right': 0.0, 'rear-left': 0.0}  MC tib vis: {'rear-right': 0.0, 'rear-left': 0.0}
+   H1.35 nfeet=0 lensH=1.217 area=1.168 near=-0.096 far=0.904 covFeet=0.039 covNear=0.203 covF=0.0 covR=0.956 beyond1.5=0.735 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.0 underbody=0.015
+      feet in range: {}
+
+===== F6_rear_bot_y300 [-0.35559999999999997, 0.3, -0.12875] rear face, between centre and the rear-left leg lowest_z -0.1435 skid 0.1613
+ clearance min(box ROM)= (0.0722, 'FR', 'tibia', [-25, 60, 75])  min(reachable)= (0.1281, 'FR', 'tibia')
+ yaw+20 pitch60 POR score=[0.837, 0.9023] lens=[-0.3911, 0.2991, -0.1333]
+   H0.72 nfeet=0 lensH=0.587 area=1.088 near=-0.076 far=1.224 covFeet=0.0 covNear=0.0 covF=0.0 covR=0.884 beyond1.5=0.0 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.0 underbody=0.012
+      feet in range: {}
+   H1.09 nfeet=0 lensH=0.957 area=1.561 near=-0.156 far=1.184 covFeet=0.011 covNear=0.0 covF=0.0 covR=0.986 beyond1.5=0.459 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.0 underbody=0.044
+      feet in range: {}
+      MC toe vis: {'rear-right': 0.0, 'rear-left': 0.0}  MC tib vis: {'rear-right': 0.0, 'rear-left': 0.0}
+   H1.35 nfeet=0 lensH=1.217 area=1.167 near=-0.196 far=0.904 covFeet=0.018 covNear=0.0 covF=0.0 covR=0.837 beyond1.5=0.733 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.0 underbody=0.079
+      feet in range: {}
+ yaw+20 pitch60 LAN score=[0.834, 0.9017] lens=[-0.387, 0.2991, -0.1333]
+   H0.72 nfeet=0 lensH=0.587 area=1.088 near=-0.076 far=1.224 covFeet=0.0 covNear=0.0 covF=0.0 covR=0.885 beyond1.5=0.0 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.0 underbody=0.013
+      feet in range: {}
+   H1.09 nfeet=0 lensH=0.957 area=1.56 near=-0.156 far=1.184 covFeet=0.011 covNear=0.0 covF=0.0 covR=0.986 beyond1.5=0.459 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.0 underbody=0.047
+      feet in range: {}
+      MC toe vis: {'rear-right': 0.0, 'rear-left': 0.0}  MC tib vis: {'rear-right': 0.0, 'rear-left': 0.0}
+   H1.35 nfeet=0 lensH=1.217 area=1.168 near=-0.216 far=0.904 covFeet=0.019 covNear=0.0 covF=0.0 covR=0.834 beyond1.5=0.733 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.0 underbody=0.083
+      feet in range: {}
+ yaw+30 pitch60 POR score=[0.832, 0.908] lens=[-0.3912, 0.2987, -0.1333]
+   H0.72 nfeet=0 lensH=0.587 area=1.084 near=-0.136 far=1.264 covFeet=0.0 covNear=0.0 covF=0.0 covR=0.9 beyond1.5=0.0 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.0 underbody=0.027
+      feet in range: {}
+   H1.09 nfeet=0 lensH=0.957 area=1.562 near=-0.236 far=1.184 covFeet=0.0 covNear=0.0 covF=0.0 covR=0.992 beyond1.5=0.458 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.0 underbody=0.09
+      feet in range: {}
+      MC toe vis: {'rear-right': 0.0, 'rear-left': 0.0}  MC tib vis: {'rear-right': 0.0, 'rear-left': 0.0}
+   H1.35 nfeet=0 lensH=1.217 area=1.168 near=-0.316 far=0.904 covFeet=0.0 covNear=0.0 covF=0.0 covR=0.832 beyond1.5=0.733 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.0 underbody=0.146
+      feet in range: {}
+ yaw+30 pitch60 LAN score=[0.831, 0.908] lens=[-0.389, 0.2987, -0.1333]
+   H0.72 nfeet=0 lensH=0.587 area=1.085 near=-0.136 far=1.264 covFeet=0.0 covNear=0.0 covF=0.0 covR=0.901 beyond1.5=0.0 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.0 underbody=0.028
+      feet in range: {}
+   H1.09 nfeet=0 lensH=0.957 area=1.562 near=-0.236 far=1.184 covFeet=0.0 covNear=0.0 covF=0.0 covR=0.992 beyond1.5=0.458 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.0 underbody=0.091
+      feet in range: {}
+      MC toe vis: {'rear-right': 0.0, 'rear-left': 0.0}  MC tib vis: {'rear-right': 0.0, 'rear-left': 0.0}
+   H1.35 nfeet=0 lensH=1.217 area=1.166 near=-0.316 far=0.904 covFeet=0.0 covNear=0.0 covF=0.0 covR=0.831 beyond1.5=0.734 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.0 underbody=0.147
+      feet in range: {}
+ yaw+10 pitch60 LAN score=[0.776, 0.85] lens=[-0.3842, 0.2995, -0.1333]
+   H0.72 nfeet=0 lensH=0.587 area=1.084 near=-0.016 far=1.144 covFeet=0.0 covNear=0.0 covF=0.0 covR=0.776 beyond1.5=0.0 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.0 underbody=0.002
+      feet in range: {}
+   H1.09 nfeet=0 lensH=0.957 area=1.558 near=-0.056 far=1.164 covFeet=0.033 covNear=0.0 covF=0.0 covR=0.943 beyond1.5=0.46 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.0 underbody=0.014
+      feet in range: {}
+      MC toe vis: {'rear-right': 0.0, 'rear-left': 0.0}  MC tib vis: {'rear-right': 0.0, 'rear-left': 0.0}
+   H1.35 nfeet=0 lensH=1.217 area=1.168 near=-0.096 far=0.904 covFeet=0.066 covNear=0.0 covF=0.0 covR=0.831 beyond1.5=0.735 <0.15=0.0 tib=0.0 occLeg=0.0 occBody=0.0 underbody=0.028
+      feet in range: {}

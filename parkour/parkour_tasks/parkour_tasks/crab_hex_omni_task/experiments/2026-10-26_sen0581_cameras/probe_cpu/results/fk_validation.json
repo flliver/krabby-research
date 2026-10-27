@@ -1,0 +1,524 @@
+{
+ "conventions": {
+  "usd": "assets/crab.usda (worktree)",
+  "revolute": "child-prim pivot (child translate + R_child0 @ localPos1), axis R_child0 @ localRot1 @ e_axis",
+  "sign": "USD-R legs (FR, MR, RR) Hip_Femur angle negated; yaw and knee use +q on all legs",
+  "frame": "body frame = chassis/body = root (root_pos_w, root_quat_w wxyz)"
+ },
+ "groups": {
+  "tstar": {
+   "n_frames": 1354,
+   "n_link_samples": 33850,
+   "max_mm": 0.0133,
+   "p99_mm": 0.0083,
+   "per_kind": {
+    "Hip": {
+     "max_mm": 0.009,
+     "p99_mm": 0.0064
+    },
+    "Femur": {
+     "max_mm": 0.008,
+     "p99_mm": 0.0065
+    },
+    "Tibia": {
+     "max_mm": 0.0133,
+     "p99_mm": 0.0095
+    },
+    "Footpad": {
+     "max_mm": 0.0131,
+     "p99_mm": 0.0096
+    }
+   },
+   "foot_pos_w_max_mm": 0.0131,
+   "per_link": {
+    "body": {
+     "max_mm": 0.0,
+     "p99_mm": 0.0
+    },
+    "FL_Hip": {
+     "max_mm": 0.0076,
+     "p99_mm": 0.0065
+    },
+    "FL_Femur": {
+     "max_mm": 0.0077,
+     "p99_mm": 0.0065
+    },
+    "FL_Tibia": {
+     "max_mm": 0.0132,
+     "p99_mm": 0.0099
+    },
+    "FL_Footpad": {
+     "max_mm": 0.0125,
+     "p99_mm": 0.0101
+    },
+    "FR_Hip": {
+     "max_mm": 0.0077,
+     "p99_mm": 0.0067
+    },
+    "FR_Femur": {
+     "max_mm": 0.0077,
+     "p99_mm": 0.0061
+    },
+    "FR_Tibia": {
+     "max_mm": 0.0128,
+     "p99_mm": 0.009
+    },
+    "FR_Footpad": {
+     "max_mm": 0.013,
+     "p99_mm": 0.0093
+    },
+    "ML_Hip": {
+     "max_mm": 0.009,
+     "p99_mm": 0.0063
+    },
+    "ML_Femur": {
+     "max_mm": 0.008,
+     "p99_mm": 0.0066
+    },
+    "ML_Tibia": {
+     "max_mm": 0.0133,
+     "p99_mm": 0.0096
+    },
+    "ML_Footpad": {
+     "max_mm": 0.0131,
+     "p99_mm": 0.0095
+    },
+    "MR_Hip": {
+     "max_mm": 0.0075,
+     "p99_mm": 0.0062
+    },
+    "MR_Femur": {
+     "max_mm": 0.0078,
+     "p99_mm": 0.0065
+    },
+    "MR_Tibia": {
+     "max_mm": 0.0113,
+     "p99_mm": 0.009
+    },
+    "MR_Footpad": {
+     "max_mm": 0.0126,
+     "p99_mm": 0.01
+    },
+    "RL_Hip": {
+     "max_mm": 0.0077,
+     "p99_mm": 0.0065
+    },
+    "RL_Femur": {
+     "max_mm": 0.0074,
+     "p99_mm": 0.0063
+    },
+    "RL_Tibia": {
+     "max_mm": 0.0116,
+     "p99_mm": 0.009
+    },
+    "RL_Footpad": {
+     "max_mm": 0.012,
+     "p99_mm": 0.0096
+    },
+    "RR_Hip": {
+     "max_mm": 0.0076,
+     "p99_mm": 0.0061
+    },
+    "RR_Femur": {
+     "max_mm": 0.0076,
+     "p99_mm": 0.0064
+    },
+    "RR_Tibia": {
+     "max_mm": 0.011,
+     "p99_mm": 0.0094
+    },
+    "RR_Footpad": {
+     "max_mm": 0.0123,
+     "p99_mm": 0.0096
+    }
+   }
+  },
+  "c28000": {
+   "n_frames": 1352,
+   "n_link_samples": 33800,
+   "max_mm": 0.0141,
+   "p99_mm": 0.0084,
+   "per_kind": {
+    "Hip": {
+     "max_mm": 0.0092,
+     "p99_mm": 0.0064
+    },
+    "Femur": {
+     "max_mm": 0.009,
+     "p99_mm": 0.0064
+    },
+    "Tibia": {
+     "max_mm": 0.013,
+     "p99_mm": 0.0097
+    },
+    "Footpad": {
+     "max_mm": 0.0141,
+     "p99_mm": 0.0094
+    }
+   },
+   "foot_pos_w_max_mm": 0.0141,
+   "per_link": {
+    "body": {
+     "max_mm": 0.0,
+     "p99_mm": 0.0
+    },
+    "FL_Hip": {
+     "max_mm": 0.008,
+     "p99_mm": 0.0063
+    },
+    "FL_Femur": {
+     "max_mm": 0.0081,
+     "p99_mm": 0.0063
+    },
+    "FL_Tibia": {
+     "max_mm": 0.0121,
+     "p99_mm": 0.0098
+    },
+    "FL_Footpad": {
+     "max_mm": 0.0135,
+     "p99_mm": 0.0101
+    },
+    "FR_Hip": {
+     "max_mm": 0.0077,
+     "p99_mm": 0.0063
+    },
+    "FR_Femur": {
+     "max_mm": 0.0073,
+     "p99_mm": 0.0063
+    },
+    "FR_Tibia": {
+     "max_mm": 0.0125,
+     "p99_mm": 0.0098
+    },
+    "FR_Footpad": {
+     "max_mm": 0.0117,
+     "p99_mm": 0.0089
+    },
+    "ML_Hip": {
+     "max_mm": 0.0092,
+     "p99_mm": 0.0063
+    },
+    "ML_Femur": {
+     "max_mm": 0.009,
+     "p99_mm": 0.0061
+    },
+    "ML_Tibia": {
+     "max_mm": 0.013,
+     "p99_mm": 0.0091
+    },
+    "ML_Footpad": {
+     "max_mm": 0.0122,
+     "p99_mm": 0.0094
+    },
+    "MR_Hip": {
+     "max_mm": 0.0077,
+     "p99_mm": 0.0063
+    },
+    "MR_Femur": {
+     "max_mm": 0.0073,
+     "p99_mm": 0.0065
+    },
+    "MR_Tibia": {
+     "max_mm": 0.0129,
+     "p99_mm": 0.0096
+    },
+    "MR_Footpad": {
+     "max_mm": 0.0124,
+     "p99_mm": 0.0088
+    },
+    "RL_Hip": {
+     "max_mm": 0.0072,
+     "p99_mm": 0.0063
+    },
+    "RL_Femur": {
+     "max_mm": 0.0078,
+     "p99_mm": 0.0063
+    },
+    "RL_Tibia": {
+     "max_mm": 0.0123,
+     "p99_mm": 0.0097
+    },
+    "RL_Footpad": {
+     "max_mm": 0.0141,
+     "p99_mm": 0.0091
+    },
+    "RR_Hip": {
+     "max_mm": 0.0076,
+     "p99_mm": 0.0066
+    },
+    "RR_Femur": {
+     "max_mm": 0.0084,
+     "p99_mm": 0.0066
+    },
+    "RR_Tibia": {
+     "max_mm": 0.0125,
+     "p99_mm": 0.0097
+    },
+    "RR_Footpad": {
+     "max_mm": 0.012,
+     "p99_mm": 0.0096
+    }
+   }
+  },
+  "s19": {
+   "n_frames": 682,
+   "n_link_samples": 17050,
+   "max_mm": 0.0139,
+   "p99_mm": 0.0087,
+   "per_kind": {
+    "Hip": {
+     "max_mm": 0.0081,
+     "p99_mm": 0.0066
+    },
+    "Femur": {
+     "max_mm": 0.0088,
+     "p99_mm": 0.007
+    },
+    "Tibia": {
+     "max_mm": 0.0139,
+     "p99_mm": 0.0101
+    },
+    "Footpad": {
+     "max_mm": 0.0135,
+     "p99_mm": 0.0096
+    }
+   },
+   "foot_pos_w_max_mm": 0.0135,
+   "per_link": {
+    "body": {
+     "max_mm": 0.0,
+     "p99_mm": 0.0
+    },
+    "FL_Hip": {
+     "max_mm": 0.0079,
+     "p99_mm": 0.0065
+    },
+    "FL_Femur": {
+     "max_mm": 0.0088,
+     "p99_mm": 0.0069
+    },
+    "FL_Tibia": {
+     "max_mm": 0.0131,
+     "p99_mm": 0.0095
+    },
+    "FL_Footpad": {
+     "max_mm": 0.0116,
+     "p99_mm": 0.0095
+    },
+    "FR_Hip": {
+     "max_mm": 0.0078,
+     "p99_mm": 0.0063
+    },
+    "FR_Femur": {
+     "max_mm": 0.0084,
+     "p99_mm": 0.007
+    },
+    "FR_Tibia": {
+     "max_mm": 0.0139,
+     "p99_mm": 0.0101
+    },
+    "FR_Footpad": {
+     "max_mm": 0.0113,
+     "p99_mm": 0.0099
+    },
+    "ML_Hip": {
+     "max_mm": 0.0074,
+     "p99_mm": 0.0068
+    },
+    "ML_Femur": {
+     "max_mm": 0.0084,
+     "p99_mm": 0.0071
+    },
+    "ML_Tibia": {
+     "max_mm": 0.0121,
+     "p99_mm": 0.0103
+    },
+    "ML_Footpad": {
+     "max_mm": 0.0109,
+     "p99_mm": 0.009
+    },
+    "MR_Hip": {
+     "max_mm": 0.0081,
+     "p99_mm": 0.0067
+    },
+    "MR_Femur": {
+     "max_mm": 0.0082,
+     "p99_mm": 0.007
+    },
+    "MR_Tibia": {
+     "max_mm": 0.0118,
+     "p99_mm": 0.0106
+    },
+    "MR_Footpad": {
+     "max_mm": 0.0125,
+     "p99_mm": 0.0098
+    },
+    "RL_Hip": {
+     "max_mm": 0.0073,
+     "p99_mm": 0.0065
+    },
+    "RL_Femur": {
+     "max_mm": 0.0088,
+     "p99_mm": 0.007
+    },
+    "RL_Tibia": {
+     "max_mm": 0.0129,
+     "p99_mm": 0.0099
+    },
+    "RL_Footpad": {
+     "max_mm": 0.0135,
+     "p99_mm": 0.0094
+    },
+    "RR_Hip": {
+     "max_mm": 0.0075,
+     "p99_mm": 0.0062
+    },
+    "RR_Femur": {
+     "max_mm": 0.0083,
+     "p99_mm": 0.0074
+    },
+    "RR_Tibia": {
+     "max_mm": 0.0116,
+     "p99_mm": 0.0092
+    },
+    "RR_Footpad": {
+     "max_mm": 0.0127,
+     "p99_mm": 0.0092
+    }
+   }
+  },
+  "s19z": {
+   "n_frames": 845,
+   "n_link_samples": 21125,
+   "max_mm": 0.0132,
+   "p99_mm": 0.008,
+   "per_kind": {
+    "Hip": {
+     "max_mm": 0.0082,
+     "p99_mm": 0.0062
+    },
+    "Femur": {
+     "max_mm": 0.0089,
+     "p99_mm": 0.0062
+    },
+    "Tibia": {
+     "max_mm": 0.0132,
+     "p99_mm": 0.0091
+    },
+    "Footpad": {
+     "max_mm": 0.0122,
+     "p99_mm": 0.0091
+    }
+   },
+   "foot_pos_w_max_mm": 0.0122,
+   "per_link": {
+    "body": {
+     "max_mm": 0.0,
+     "p99_mm": 0.0
+    },
+    "FL_Hip": {
+     "max_mm": 0.0071,
+     "p99_mm": 0.0061
+    },
+    "FL_Femur": {
+     "max_mm": 0.0075,
+     "p99_mm": 0.0064
+    },
+    "FL_Tibia": {
+     "max_mm": 0.0113,
+     "p99_mm": 0.0087
+    },
+    "FL_Footpad": {
+     "max_mm": 0.0118,
+     "p99_mm": 0.0091
+    },
+    "FR_Hip": {
+     "max_mm": 0.0082,
+     "p99_mm": 0.006
+    },
+    "FR_Femur": {
+     "max_mm": 0.0075,
+     "p99_mm": 0.0059
+    },
+    "FR_Tibia": {
+     "max_mm": 0.0119,
+     "p99_mm": 0.0087
+    },
+    "FR_Footpad": {
+     "max_mm": 0.011,
+     "p99_mm": 0.0088
+    },
+    "ML_Hip": {
+     "max_mm": 0.0073,
+     "p99_mm": 0.0062
+    },
+    "ML_Femur": {
+     "max_mm": 0.0072,
+     "p99_mm": 0.0059
+    },
+    "ML_Tibia": {
+     "max_mm": 0.0114,
+     "p99_mm": 0.0101
+    },
+    "ML_Footpad": {
+     "max_mm": 0.0119,
+     "p99_mm": 0.0092
+    },
+    "MR_Hip": {
+     "max_mm": 0.0074,
+     "p99_mm": 0.0062
+    },
+    "MR_Femur": {
+     "max_mm": 0.0089,
+     "p99_mm": 0.0061
+    },
+    "MR_Tibia": {
+     "max_mm": 0.0119,
+     "p99_mm": 0.0088
+    },
+    "MR_Footpad": {
+     "max_mm": 0.0113,
+     "p99_mm": 0.0092
+    },
+    "RL_Hip": {
+     "max_mm": 0.0069,
+     "p99_mm": 0.0061
+    },
+    "RL_Femur": {
+     "max_mm": 0.0072,
+     "p99_mm": 0.0063
+    },
+    "RL_Tibia": {
+     "max_mm": 0.0113,
+     "p99_mm": 0.0091
+    },
+    "RL_Footpad": {
+     "max_mm": 0.0122,
+     "p99_mm": 0.0092
+    },
+    "RR_Hip": {
+     "max_mm": 0.0069,
+     "p99_mm": 0.0062
+    },
+    "RR_Femur": {
+     "max_mm": 0.0076,
+     "p99_mm": 0.0063
+    },
+    "RR_Tibia": {
+     "max_mm": 0.0132,
+     "p99_mm": 0.0087
+    },
+    "RR_Footpad": {
+     "max_mm": 0.012,
+     "p99_mm": 0.0087
+    }
+   }
+  }
+ },
+ "overall": {
+  "max_mm": 0.0141,
+  "p99_mm": 0.0083,
+  "n": 105825,
+  "pass_le_5mm": true
+ }
+}

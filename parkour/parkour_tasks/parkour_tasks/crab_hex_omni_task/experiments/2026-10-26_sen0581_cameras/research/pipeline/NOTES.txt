@@ -1,0 +1,4 @@
+pipeline-domain scratch notes (2026-10-26). Script: encoder_and_cost.py (python3 -I). Output recorded in the StructuredOutput details.
+Key: Linear(64*25*39) hard-wired (depth_backbone.py:18); 100x100 -> 135424 flat / 17.33M params; 50x50 -> 28224 / 3.61M.
+20 Hz on 0.02 s grid: new-frame steps k mod 5 in {0,3}. Student timing 1.918 h/1k (C4_timing_check.json), fwd K=1 1.97.
+A010 AT: BINN 1/2/4 -> 100/50/25 px; FPS 1-19; UNIT 0 auto d=(p/5.1)^2 (8-bit) -> 15 mm step at 1.5 m.

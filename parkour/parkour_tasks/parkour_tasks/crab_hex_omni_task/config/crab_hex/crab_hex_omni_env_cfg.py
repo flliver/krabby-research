@@ -60,6 +60,7 @@ from parkour_tasks.crab_hex_forward_task.config.crab_hex.crab_hex_env_cfg import
     CrabHexTeacherEnvCfg,
     _crab_hex_teacher_mode,
 )
+from parkour_tasks.crab_hex_omni_task.config.crab_hex import omni_camera_s81 as _camera_s81
 from parkour_tasks.crab_hex_omni_task.config.crab_hex import omni_student_spec as _student_spec
 from parkour_tasks.crab_hex_omni_task.config.crab_hex.crab_hex_omni_scene_cfg import (
     CrabHexOmniStudentSceneCfg,
@@ -434,7 +435,17 @@ def _apply_student_sensors(cfg) -> None:
        no other event may name a camera (the forward event has a frame bug for a turned camera);
     3. the camera tripwire (``omni_student_spec.check_scene_cameras``): raises on any drift of a camera's
        pose, composed rotation, grid, clip or ray-cast target.
+
+    NOTE(SEN0581 campaign 2026-10-27, PLAN step 2): ``KRABBY_OMNI_CAMERA_RIG`` (launch env, default ``v0``) selects
+    the rig. Unset / ``v0`` -> everything below runs exactly as before (the only addition is that a stray
+    ``KRABBY_OMNI_S81_*`` knob raises); any other rig -> ``omni_s81_rig.apply_s81_rig`` (imported here, never on
+    the v0 path) swaps in the SEN0581 cameras, depth terms and extrinsic event and runs the s81 tripwire instead.
     """
+    if _camera_s81.parse_camera_knobs(os.environ)["rig"] != _camera_s81.V0_RIG:
+        from parkour_tasks.crab_hex_omni_task.config.crab_hex.omni_s81_rig import apply_s81_rig  # noqa: PLC0415
+
+        apply_s81_rig(cfg, os.environ)
+        return
     period = cfg.sim.dt * cfg.decimation
     if abs(period - _student_spec.UPDATE_PERIOD_S) > 1e-9:
         raise ValueError(f"omni student cameras: the policy step is {period} s, but cameras.yaml v0 specifies "

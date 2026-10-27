@@ -1,0 +1,1478 @@
+{
+ "run": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-26_sen0581_cameras/probe_isaac/runs/holes",
+ "stamp": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-26_sen0581_cameras/probe_isaac/runs/holes/holes__omni/seed001/2026-10-27_08-15-09",
+ "scenario": "holes__omni",
+ "frames": 1200,
+ "join": {
+  "samples": 30406,
+  "align_mismatch": 0,
+  "beyond_raw": 0,
+  "invalid_step": 21,
+  "cat_neg": 0,
+  "suite": false,
+  "waves_with_samples": [
+   0
+  ],
+  "kept": 30385,
+  "episodes": 100
+ },
+ "gate_applies": false,
+ "tol": 0.05,
+ "cpu_seconds": 17.501702785491943,
+ "cpu_setting": "near 0.20 m, far 1.5 m, radial, 70x60, 100 px; flat plane at the median foot terrain_z; no actuator capsules",
+ "isaac_setting": "g15: the same geometric setting on the Isaac terrain and the 26 link meshes",
+ "per_camera": {
+  "S1|hwright|t20|p70": {
+   "kind": "side",
+   "mount": "S1",
+   "side": "hwright",
+   "role": "nominal",
+   "frames": 1200,
+   "feet": [
+    {
+     "foot": "FR",
+     "cpu": 0.8141666666666667,
+     "isaac": 0.835,
+     "diff": 0.02083333333333326,
+     "occl_cpu": 0.1625,
+     "occl_isaac": 0.1625,
+     "frame_agree": 0.9791666666666666
+    },
+    {
+     "foot": "MR",
+     "cpu": 0.9558333333333333,
+     "isaac": 0.9941666666666666,
+     "diff": 0.03833333333333333,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0025,
+     "frame_agree": 0.9558333333333333
+    },
+    {
+     "foot": "RR",
+     "cpu": 0.97,
+     "isaac": 0.9925,
+     "diff": 0.022500000000000075,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.9775
+    }
+   ],
+   "pass": true,
+   "tib_cpu": 0.2703174650669098,
+   "tib_isaac": 0.26956349206349206,
+   "ring_cpu": 0.8439168930053711,
+   "ring_isaac": 0.8368450080023871,
+   "leg_near_px_cpu": 0.0395595021545887,
+   "leg_near_px_isaac": 0.03956247051556905
+  },
+  "S1|hwleft|t20|p70": {
+   "kind": "side",
+   "mount": "S1",
+   "side": "hwleft",
+   "role": "nominal",
+   "frames": 1200,
+   "feet": [
+    {
+     "foot": "FL",
+     "cpu": 0.9325,
+     "isaac": 0.9333333333333333,
+     "diff": 0.0008333333333333526,
+     "occl_cpu": 0.06666666666666667,
+     "occl_isaac": 0.06666666666666667,
+     "frame_agree": 0.9991666666666666
+    },
+    {
+     "foot": "ML",
+     "cpu": 0.9866666666666667,
+     "isaac": 0.9966666666666667,
+     "diff": 0.010000000000000009,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0008333333333333334,
+     "frame_agree": 0.9833333333333333
+    },
+    {
+     "foot": "RL",
+     "cpu": 0.9816666666666667,
+     "isaac": 0.9941666666666666,
+     "diff": 0.012499999999999956,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.9808333333333333
+    }
+   ],
+   "pass": true,
+   "tib_cpu": 0.3207143247127533,
+   "tib_isaac": 0.3205952380952381,
+   "ring_cpu": 0.8799982070922852,
+   "ring_isaac": 0.8746250745985243,
+   "leg_near_px_cpu": 0.021846000105142593,
+   "leg_near_px_isaac": 0.021847222248713175
+  },
+  "S1|hwright|t10|p70": {
+   "kind": "side",
+   "mount": "S1",
+   "side": "hwright",
+   "role": "top-angle",
+   "frames": 1200,
+   "feet": [
+    {
+     "foot": "FR",
+     "cpu": 0.8191666666666667,
+     "isaac": 0.84,
+     "diff": 0.02083333333333326,
+     "occl_cpu": 0.1575,
+     "occl_isaac": 0.15833333333333333,
+     "frame_agree": 0.9783333333333334
+    },
+    {
+     "foot": "MR",
+     "cpu": 0.9566666666666667,
+     "isaac": 0.9958333333333333,
+     "diff": 0.03916666666666668,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0008333333333333334,
+     "frame_agree": 0.9566666666666667
+    },
+    {
+     "foot": "RR",
+     "cpu": 0.9708333333333333,
+     "isaac": 0.9933333333333333,
+     "diff": 0.022499999999999964,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.9775
+    }
+   ],
+   "pass": true,
+   "tib_cpu": 0.27884921431541443,
+   "tib_isaac": 0.27817460317460313,
+   "ring_cpu": 0.8549570441246033,
+   "ring_isaac": 0.8472859170701769,
+   "leg_near_px_cpu": 0.018806250765919685,
+   "leg_near_px_isaac": 0.018810434341430662
+  },
+  "S1|hwleft|t10|p70": {
+   "kind": "side",
+   "mount": "S1",
+   "side": "hwleft",
+   "role": "top-angle",
+   "frames": 1200,
+   "feet": [
+    {
+     "foot": "FL",
+     "cpu": 0.9375,
+     "isaac": 0.9383333333333334,
+     "diff": 0.0008333333333333526,
+     "occl_cpu": 0.06166666666666667,
+     "occl_isaac": 0.06166666666666667,
+     "frame_agree": 0.9991666666666666
+    },
+    {
+     "foot": "ML",
+     "cpu": 0.9866666666666667,
+     "isaac": 0.9966666666666667,
+     "diff": 0.010000000000000009,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.9833333333333333
+    },
+    {
+     "foot": "RL",
+     "cpu": 0.9816666666666667,
+     "isaac": 0.9941666666666666,
+     "diff": 0.012499999999999956,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.9808333333333333
+    }
+   ],
+   "pass": true,
+   "tib_cpu": 0.3256745934486389,
+   "tib_isaac": 0.32559523809523805,
+   "ring_cpu": 0.884869396686554,
+   "ring_isaac": 0.8789785427517361,
+   "leg_near_px_cpu": 0.008713250048458576,
+   "leg_near_px_isaac": 0.00871522307395935
+  },
+  "S1|hwright|t10|p60": {
+   "kind": "side",
+   "mount": "S1",
+   "side": "hwright",
+   "role": "top-angle",
+   "frames": 1200,
+   "feet": [
+    {
+     "foot": "FR",
+     "cpu": 0.8141666666666667,
+     "isaac": 0.835,
+     "diff": 0.02083333333333326,
+     "occl_cpu": 0.16166666666666665,
+     "occl_isaac": 0.1625,
+     "frame_agree": 0.9783333333333334
+    },
+    {
+     "foot": "MR",
+     "cpu": 0.9558333333333333,
+     "isaac": 0.9966666666666667,
+     "diff": 0.04083333333333339,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0008333333333333334,
+     "frame_agree": 0.955
+    },
+    {
+     "foot": "RR",
+     "cpu": 0.9625,
+     "isaac": 0.9866666666666667,
+     "diff": 0.02416666666666667,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.9758333333333333
+    }
+   ],
+   "pass": true,
+   "tib_cpu": 0.27468255162239075,
+   "tib_isaac": 0.274047619047619,
+   "ring_cpu": 0.8388599753379822,
+   "ring_isaac": 0.8319955931769477,
+   "leg_near_px_cpu": 0.032677579671144485,
+   "leg_near_px_isaac": 0.032675384283065795
+  },
+  "S1|hwleft|t10|p60": {
+   "kind": "side",
+   "mount": "S1",
+   "side": "hwleft",
+   "role": "top-angle",
+   "frames": 1200,
+   "feet": [
+    {
+     "foot": "FL",
+     "cpu": 0.935,
+     "isaac": 0.9358333333333333,
+     "diff": 0.0008333333333332416,
+     "occl_cpu": 0.06416666666666666,
+     "occl_isaac": 0.06416666666666666,
+     "frame_agree": 0.9991666666666666
+    },
+    {
+     "foot": "ML",
+     "cpu": 0.9866666666666667,
+     "isaac": 0.9966666666666667,
+     "diff": 0.010000000000000009,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0008333333333333334,
+     "frame_agree": 0.9833333333333333
+    },
+    {
+     "foot": "RL",
+     "cpu": 0.9816666666666667,
+     "isaac": 0.9941666666666666,
+     "diff": 0.012499999999999956,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.9808333333333333
+    }
+   ],
+   "pass": true,
+   "tib_cpu": 0.32380950450897217,
+   "tib_isaac": 0.3237698412698413,
+   "ring_cpu": 0.8717980980873108,
+   "ring_isaac": 0.8659949747721354,
+   "leg_near_px_cpu": 0.015310999937355518,
+   "leg_near_px_isaac": 0.015309792359670003
+  },
+  "S1|hwright|t10|p50": {
+   "kind": "side",
+   "mount": "S1",
+   "side": "hwright",
+   "role": "top-angle",
+   "frames": 1200,
+   "feet": [
+    {
+     "foot": "FR",
+     "cpu": 0.8108333333333333,
+     "isaac": 0.8316666666666667,
+     "diff": 0.02083333333333337,
+     "occl_cpu": 0.16166666666666665,
+     "occl_isaac": 0.16166666666666665,
+     "frame_agree": 0.9791666666666666
+    },
+    {
+     "foot": "MR",
+     "cpu": 0.9525,
+     "isaac": 0.99,
+     "diff": 0.03749999999999998,
+     "occl_cpu": 0.0016666666666666668,
+     "occl_isaac": 0.0025,
+     "frame_agree": 0.9583333333333334
+    },
+    {
+     "foot": "RR",
+     "cpu": 0.9425,
+     "isaac": 0.9633333333333334,
+     "diff": 0.02083333333333337,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.9791666666666666
+    }
+   ],
+   "pass": true,
+   "tib_cpu": 0.26547619700431824,
+   "tib_isaac": 0.26496031746031745,
+   "ring_cpu": 0.7339063882827759,
+   "ring_isaac": 0.7270520793067085,
+   "leg_near_px_cpu": 0.04916391521692276,
+   "leg_near_px_isaac": 0.04915983478228251
+  },
+  "S1|hwleft|t10|p50": {
+   "kind": "side",
+   "mount": "S1",
+   "side": "hwleft",
+   "role": "top-angle",
+   "frames": 1200,
+   "feet": [
+    {
+     "foot": "FL",
+     "cpu": 0.9316666666666666,
+     "isaac": 0.9325,
+     "diff": 0.0008333333333333526,
+     "occl_cpu": 0.0675,
+     "occl_isaac": 0.0675,
+     "frame_agree": 0.9991666666666666
+    },
+    {
+     "foot": "ML",
+     "cpu": 0.9866666666666667,
+     "isaac": 0.9966666666666667,
+     "diff": 0.010000000000000009,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.9833333333333333
+    },
+    {
+     "foot": "RL",
+     "cpu": 0.9816666666666667,
+     "isaac": 0.9941666666666666,
+     "diff": 0.012499999999999956,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.9808333333333333
+    }
+   ],
+   "pass": true,
+   "tib_cpu": 0.32111111283302307,
+   "tib_isaac": 0.32095238095238093,
+   "ring_cpu": 0.752578854560852,
+   "ring_isaac": 0.7474061754014757,
+   "leg_near_px_cpu": 0.02326749823987484,
+   "leg_near_px_isaac": 0.023264106512069702
+  },
+  "S2|hwright|t20|p60": {
+   "kind": "side",
+   "mount": "S2",
+   "side": "hwright",
+   "role": "nominal",
+   "frames": 1200,
+   "feet": [
+    {
+     "foot": "FR",
+     "cpu": 0.9766666666666667,
+     "isaac": 0.9975,
+     "diff": 0.02083333333333337,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.9791666666666666
+    },
+    {
+     "foot": "MR",
+     "cpu": 0.9558333333333333,
+     "isaac": 0.9933333333333333,
+     "diff": 0.03749999999999998,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0025,
+     "frame_agree": 0.9566666666666667
+    },
+    {
+     "foot": "RR",
+     "cpu": 0.9433333333333334,
+     "isaac": 0.9658333333333333,
+     "diff": 0.022499999999999964,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.9775
+    }
+   ],
+   "pass": true,
+   "tib_cpu": 0.6192857623100281,
+   "tib_isaac": 0.6176984126984126,
+   "ring_cpu": 0.8844426870346069,
+   "ring_isaac": 0.875146993001302,
+   "leg_near_px_cpu": 0.02641783468425274,
+   "leg_near_px_isaac": 0.02641980806986491
+  },
+  "S2|hwleft|t20|p60": {
+   "kind": "side",
+   "mount": "S2",
+   "side": "hwleft",
+   "role": "nominal",
+   "frames": 1200,
+   "feet": [
+    {
+     "foot": "FL",
+     "cpu": 0.9991666666666666,
+     "isaac": 1.0,
+     "diff": 0.0008333333333333526,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.9991666666666666
+    },
+    {
+     "foot": "ML",
+     "cpu": 0.9866666666666667,
+     "isaac": 0.995,
+     "diff": 0.008333333333333304,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.9816666666666667
+    },
+    {
+     "foot": "RL",
+     "cpu": 0.9791666666666666,
+     "isaac": 0.9916666666666667,
+     "diff": 0.012500000000000067,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.9808333333333333
+    }
+   ],
+   "pass": true,
+   "tib_cpu": 0.6343254446983337,
+   "tib_isaac": 0.6333730158730158,
+   "ring_cpu": 0.8985260725021362,
+   "ring_isaac": 0.8929812961154514,
+   "leg_near_px_cpu": 0.020173082128167152,
+   "leg_near_px_isaac": 0.020174691677093504
+  },
+  "S2|hwright|t10|p50": {
+   "kind": "side",
+   "mount": "S2",
+   "side": "hwright",
+   "role": "top-angle",
+   "frames": 1200,
+   "feet": [
+    {
+     "foot": "FR",
+     "cpu": 0.9758333333333333,
+     "isaac": 0.9966666666666667,
+     "diff": 0.02083333333333337,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.9791666666666666
+    },
+    {
+     "foot": "MR",
+     "cpu": 0.9558333333333333,
+     "isaac": 0.9941666666666666,
+     "diff": 0.03833333333333333,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0008333333333333334,
+     "frame_agree": 0.9575
+    },
+    {
+     "foot": "RR",
+     "cpu": 0.9591666666666666,
+     "isaac": 0.9816666666666667,
+     "diff": 0.022500000000000075,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.9775
+    }
+   ],
+   "pass": true,
+   "tib_cpu": 0.6289286017417908,
+   "tib_isaac": 0.6273015873015872,
+   "ring_cpu": 0.8482457399368286,
+   "ring_isaac": 0.8388182576497396,
+   "leg_near_px_cpu": 0.015867916867136955,
+   "leg_near_px_isaac": 0.015873476465543112
+  },
+  "S2|hwleft|t10|p50": {
+   "kind": "side",
+   "mount": "S2",
+   "side": "hwleft",
+   "role": "top-angle",
+   "frames": 1200,
+   "feet": [
+    {
+     "foot": "FL",
+     "cpu": 0.9991666666666666,
+     "isaac": 1.0,
+     "diff": 0.0008333333333333526,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.9991666666666666
+    },
+    {
+     "foot": "ML",
+     "cpu": 0.9866666666666667,
+     "isaac": 0.9958333333333333,
+     "diff": 0.009166666666666656,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.9825
+    },
+    {
+     "foot": "RL",
+     "cpu": 0.9816666666666667,
+     "isaac": 0.9941666666666666,
+     "diff": 0.012499999999999956,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.9808333333333333
+    }
+   ],
+   "pass": true,
+   "tib_cpu": 0.6452381014823914,
+   "tib_isaac": 0.6446031746031746,
+   "ring_cpu": 0.8598518967628479,
+   "ring_isaac": 0.8535791015625,
+   "leg_near_px_cpu": 0.00748924957588315,
+   "leg_near_px_isaac": 0.007492339809735616
+  },
+  "S2|hwright|t10|p60": {
+   "kind": "side",
+   "mount": "S2",
+   "side": "hwright",
+   "role": "top-angle",
+   "frames": 1200,
+   "feet": [
+    {
+     "foot": "FR",
+     "cpu": 0.9766666666666667,
+     "isaac": 0.9975,
+     "diff": 0.02083333333333337,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.9791666666666666
+    },
+    {
+     "foot": "MR",
+     "cpu": 0.9566666666666667,
+     "isaac": 0.9941666666666666,
+     "diff": 0.03749999999999998,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0008333333333333334,
+     "frame_agree": 0.9583333333333334
+    },
+    {
+     "foot": "RR",
+     "cpu": 0.9691666666666666,
+     "isaac": 0.9916666666666667,
+     "diff": 0.022500000000000075,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.9775
+    }
+   ],
+   "pass": true,
+   "tib_cpu": 0.6307142972946167,
+   "tib_isaac": 0.6290873015873015,
+   "ring_cpu": 0.8901673555374146,
+   "ring_isaac": 0.8803543768988715,
+   "leg_near_px_cpu": 0.0059279161505401134,
+   "leg_near_px_isaac": 0.0059300472338994345
+  },
+  "S2|hwleft|t10|p60": {
+   "kind": "side",
+   "mount": "S2",
+   "side": "hwleft",
+   "role": "top-angle",
+   "frames": 1200,
+   "feet": [
+    {
+     "foot": "FL",
+     "cpu": 0.9991666666666666,
+     "isaac": 1.0,
+     "diff": 0.0008333333333333526,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.9991666666666666
+    },
+    {
+     "foot": "ML",
+     "cpu": 0.9866666666666667,
+     "isaac": 0.995,
+     "diff": 0.008333333333333304,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.9816666666666667
+    },
+    {
+     "foot": "RL",
+     "cpu": 0.9816666666666667,
+     "isaac": 0.9941666666666666,
+     "diff": 0.012499999999999956,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.9808333333333333
+    }
+   ],
+   "pass": true,
+   "tib_cpu": 0.6456348896026611,
+   "tib_isaac": 0.6448015873015873,
+   "ring_cpu": 0.9042446613311768,
+   "ring_isaac": 0.8978657362196181,
+   "leg_near_px_cpu": 0.00273491651751101,
+   "leg_near_px_isaac": 0.0027360634009043375
+  },
+  "S2|hwright|t10|p70": {
+   "kind": "side",
+   "mount": "S2",
+   "side": "hwright",
+   "role": "top-angle",
+   "frames": 1200,
+   "feet": [
+    {
+     "foot": "FR",
+     "cpu": 0.9766666666666667,
+     "isaac": 0.9975,
+     "diff": 0.02083333333333337,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.9791666666666666
+    },
+    {
+     "foot": "MR",
+     "cpu": 0.9558333333333333,
+     "isaac": 0.9941666666666666,
+     "diff": 0.03833333333333333,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0008333333333333334,
+     "frame_agree": 0.9575
+    },
+    {
+     "foot": "RR",
+     "cpu": 0.9725,
+     "isaac": 0.995,
+     "diff": 0.022499999999999964,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.9775
+    }
+   ],
+   "pass": true,
+   "tib_cpu": 0.6102381944656372,
+   "tib_isaac": 0.6085317460317461,
+   "ring_cpu": 0.8929653167724609,
+   "ring_isaac": 0.8826648796929254,
+   "leg_near_px_cpu": 0.0008654999546706676,
+   "leg_near_px_isaac": 0.0008650355537732443
+  },
+  "S2|hwleft|t10|p70": {
+   "kind": "side",
+   "mount": "S2",
+   "side": "hwleft",
+   "role": "top-angle",
+   "frames": 1200,
+   "feet": [
+    {
+     "foot": "FL",
+     "cpu": 0.9991666666666666,
+     "isaac": 1.0,
+     "diff": 0.0008333333333333526,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.9991666666666666
+    },
+    {
+     "foot": "ML",
+     "cpu": 0.9866666666666667,
+     "isaac": 0.995,
+     "diff": 0.008333333333333304,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.9816666666666667
+    },
+    {
+     "foot": "RL",
+     "cpu": 0.9816666666666667,
+     "isaac": 0.9933333333333333,
+     "diff": 0.011666666666666603,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0008333333333333334,
+     "frame_agree": 0.98
+    }
+   ],
+   "pass": true,
+   "tib_cpu": 0.6341666579246521,
+   "tib_isaac": 0.633452380952381,
+   "ring_cpu": 0.9057667255401611,
+   "ring_isaac": 0.8993547227647569,
+   "leg_near_px_cpu": 0.00033891666680574417,
+   "leg_near_px_isaac": 0.00033874253431955974
+  },
+  "S3|hwright|t0|p60": {
+   "kind": "side",
+   "mount": "S3",
+   "side": "hwright",
+   "role": "nominal",
+   "frames": 1200,
+   "feet": [
+    {
+     "foot": "FR",
+     "cpu": 0.9766666666666667,
+     "isaac": 0.9975,
+     "diff": 0.02083333333333337,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.9791666666666666
+    },
+    {
+     "foot": "MR",
+     "cpu": 0.9558333333333333,
+     "isaac": 0.9975,
+     "diff": 0.04166666666666674,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.9583333333333334
+    },
+    {
+     "foot": "RR",
+     "cpu": 0.9725,
+     "isaac": 0.995,
+     "diff": 0.022499999999999964,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.9775
+    }
+   ],
+   "pass": true,
+   "tib_cpu": 0.6713492274284363,
+   "tib_isaac": 0.6699603174603174,
+   "ring_cpu": 0.902448296546936,
+   "ring_isaac": 0.8921386040581597,
+   "leg_near_px_cpu": 0.02629583328962326,
+   "leg_near_px_isaac": 0.026296552022298178
+  },
+  "S3|hwleft|t0|p60": {
+   "kind": "side",
+   "mount": "S3",
+   "side": "hwleft",
+   "role": "nominal",
+   "frames": 1200,
+   "feet": [
+    {
+     "foot": "FL",
+     "cpu": 0.9991666666666666,
+     "isaac": 0.9991666666666666,
+     "diff": 0.0,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 1.0
+    },
+    {
+     "foot": "ML",
+     "cpu": 0.9866666666666667,
+     "isaac": 0.995,
+     "diff": 0.008333333333333304,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.9816666666666667
+    },
+    {
+     "foot": "RL",
+     "cpu": 0.9816666666666667,
+     "isaac": 0.9966666666666667,
+     "diff": 0.015000000000000013,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0008333333333333334,
+     "frame_agree": 0.9825
+    }
+   ],
+   "pass": true,
+   "tib_cpu": 0.6588492393493652,
+   "tib_isaac": 0.6575396825396824,
+   "ring_cpu": 0.9144619703292847,
+   "ring_isaac": 0.9076169840494792,
+   "leg_near_px_cpu": 0.026609249413013458,
+   "leg_near_px_isaac": 0.026609344482421873
+  },
+  "S3|hwright|t0|p50": {
+   "kind": "side",
+   "mount": "S3",
+   "side": "hwright",
+   "role": "top-angle",
+   "frames": 1200,
+   "feet": [
+    {
+     "foot": "FR",
+     "cpu": 0.9766666666666667,
+     "isaac": 0.9975,
+     "diff": 0.02083333333333337,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.9791666666666666
+    },
+    {
+     "foot": "MR",
+     "cpu": 0.9558333333333333,
+     "isaac": 0.9975,
+     "diff": 0.04166666666666674,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.9583333333333334
+    },
+    {
+     "foot": "RR",
+     "cpu": 0.9683333333333334,
+     "isaac": 0.9908333333333333,
+     "diff": 0.022499999999999964,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.9775
+    }
+   ],
+   "pass": true,
+   "tib_cpu": 0.673730194568634,
+   "tib_isaac": 0.6723412698412697,
+   "ring_cpu": 0.8797143697738647,
+   "ring_isaac": 0.8698018222384982,
+   "leg_near_px_cpu": 0.0548451691865921,
+   "leg_near_px_isaac": 0.054848251342773435
+  },
+  "S3|hwleft|t0|p50": {
+   "kind": "side",
+   "mount": "S3",
+   "side": "hwleft",
+   "role": "top-angle",
+   "frames": 1200,
+   "feet": [
+    {
+     "foot": "FL",
+     "cpu": 0.9991666666666666,
+     "isaac": 0.9991666666666666,
+     "diff": 0.0,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 1.0
+    },
+    {
+     "foot": "ML",
+     "cpu": 0.9866666666666667,
+     "isaac": 0.995,
+     "diff": 0.008333333333333304,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.9816666666666667
+    },
+    {
+     "foot": "RL",
+     "cpu": 0.9816666666666667,
+     "isaac": 0.9966666666666667,
+     "diff": 0.015000000000000013,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0008333333333333334,
+     "frame_agree": 0.9825
+    }
+   ],
+   "pass": true,
+   "tib_cpu": 0.6604762077331543,
+   "tib_isaac": 0.6594047619047618,
+   "ring_cpu": 0.8895145654678345,
+   "ring_isaac": 0.8830753580729167,
+   "leg_near_px_cpu": 0.055507417768239975,
+   "leg_near_px_isaac": 0.05551073710123698
+  },
+  "S3|hwright|t0|p40": {
+   "kind": "side",
+   "mount": "S3",
+   "side": "hwright",
+   "role": "top-angle",
+   "frames": 1200,
+   "feet": [
+    {
+     "foot": "FR",
+     "cpu": 0.9733333333333334,
+     "isaac": 0.9933333333333333,
+     "diff": 0.019999999999999907,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.98
+    },
+    {
+     "foot": "MR",
+     "cpu": 0.9525,
+     "isaac": 0.9916666666666667,
+     "diff": 0.03916666666666668,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.9608333333333333
+    },
+    {
+     "foot": "RR",
+     "cpu": 0.95,
+     "isaac": 0.9708333333333333,
+     "diff": 0.02083333333333337,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.9791666666666666
+    }
+   ],
+   "pass": true,
+   "tib_cpu": 0.6620238423347473,
+   "tib_isaac": 0.6606746031746031,
+   "ring_cpu": 0.729937732219696,
+   "ring_isaac": 0.7194579633076986,
+   "leg_near_px_cpu": 0.08315366506576538,
+   "leg_near_px_isaac": 0.08316121419270833
+  },
+  "S3|hwleft|t0|p40": {
+   "kind": "side",
+   "mount": "S3",
+   "side": "hwleft",
+   "role": "top-angle",
+   "frames": 1200,
+   "feet": [
+    {
+     "foot": "FL",
+     "cpu": 0.9991666666666666,
+     "isaac": 0.9991666666666666,
+     "diff": 0.0,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 1.0
+    },
+    {
+     "foot": "ML",
+     "cpu": 0.9866666666666667,
+     "isaac": 0.995,
+     "diff": 0.008333333333333304,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.9816666666666667
+    },
+    {
+     "foot": "RL",
+     "cpu": 0.9816666666666667,
+     "isaac": 0.9966666666666667,
+     "diff": 0.015000000000000013,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0008333333333333334,
+     "frame_agree": 0.9825
+    }
+   ],
+   "pass": true,
+   "tib_cpu": 0.6543651223182678,
+   "tib_isaac": 0.6534126984126984,
+   "ring_cpu": 0.7201507091522217,
+   "ring_isaac": 0.7153491380479601,
+   "leg_near_px_cpu": 0.08424008637666702,
+   "leg_near_px_isaac": 0.08424585978190104
+  },
+  "S4|hwright|t0|p60": {
+   "kind": "side",
+   "mount": "S4",
+   "side": "hwright",
+   "role": "nominal",
+   "frames": 1200,
+   "feet": [
+    {
+     "foot": "FR",
+     "cpu": 0.975,
+     "isaac": 0.9958333333333333,
+     "diff": 0.02083333333333337,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.9791666666666666
+    },
+    {
+     "foot": "MR",
+     "cpu": 0.9566666666666667,
+     "isaac": 0.9983333333333333,
+     "diff": 0.04166666666666663,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.9583333333333334
+    },
+    {
+     "foot": "RR",
+     "cpu": 0.9591666666666666,
+     "isaac": 0.9816666666666667,
+     "diff": 0.022500000000000075,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.9775
+    }
+   ],
+   "pass": true,
+   "tib_cpu": 0.694960355758667,
+   "tib_isaac": 0.6938888888888889,
+   "ring_cpu": 0.8554003834724426,
+   "ring_isaac": 0.8480284796820746,
+   "leg_near_px_cpu": 0.0,
+   "leg_near_px_isaac": 0.0
+  },
+  "S4|hwleft|t0|p60": {
+   "kind": "side",
+   "mount": "S4",
+   "side": "hwleft",
+   "role": "nominal",
+   "frames": 1200,
+   "feet": [
+    {
+     "foot": "FL",
+     "cpu": 0.9991666666666666,
+     "isaac": 0.9991666666666666,
+     "diff": 0.0,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 1.0
+    },
+    {
+     "foot": "ML",
+     "cpu": 0.9866666666666667,
+     "isaac": 0.995,
+     "diff": 0.008333333333333304,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.9816666666666667
+    },
+    {
+     "foot": "RL",
+     "cpu": 0.98,
+     "isaac": 0.9966666666666667,
+     "diff": 0.01666666666666672,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0008333333333333334,
+     "frame_agree": 0.9825
+    }
+   ],
+   "pass": true,
+   "tib_cpu": 0.7038888931274414,
+   "tib_isaac": 0.703095238095238,
+   "ring_cpu": 0.8728400468826294,
+   "ring_isaac": 0.8662036810980903,
+   "leg_near_px_cpu": 0.0,
+   "leg_near_px_isaac": 0.0
+  },
+  "S4|hwright|t0|p50": {
+   "kind": "side",
+   "mount": "S4",
+   "side": "hwright",
+   "role": "top-angle",
+   "frames": 1200,
+   "feet": [
+    {
+     "foot": "FR",
+     "cpu": 0.9733333333333334,
+     "isaac": 0.9941666666666666,
+     "diff": 0.02083333333333326,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.9791666666666666
+    },
+    {
+     "foot": "MR",
+     "cpu": 0.9558333333333333,
+     "isaac": 0.9966666666666667,
+     "diff": 0.04083333333333339,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0008333333333333334,
+     "frame_agree": 0.9583333333333334
+    },
+    {
+     "foot": "RR",
+     "cpu": 0.9491666666666667,
+     "isaac": 0.9725,
+     "diff": 0.023333333333333317,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.9766666666666667
+    }
+   ],
+   "pass": true,
+   "tib_cpu": 0.7001984119415283,
+   "tib_isaac": 0.699047619047619,
+   "ring_cpu": 0.8063757419586182,
+   "ring_isaac": 0.7992538028293186,
+   "leg_near_px_cpu": 0.03838208690285683,
+   "leg_near_px_isaac": 0.038385747273763024
+  },
+  "S4|hwleft|t0|p50": {
+   "kind": "side",
+   "mount": "S4",
+   "side": "hwleft",
+   "role": "top-angle",
+   "frames": 1200,
+   "feet": [
+    {
+     "foot": "FL",
+     "cpu": 0.9991666666666666,
+     "isaac": 0.9991666666666666,
+     "diff": 0.0,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 1.0
+    },
+    {
+     "foot": "ML",
+     "cpu": 0.9866666666666667,
+     "isaac": 0.995,
+     "diff": 0.008333333333333304,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.9816666666666667
+    },
+    {
+     "foot": "RL",
+     "cpu": 0.9775,
+     "isaac": 0.9941666666666666,
+     "diff": 0.016666666666666607,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0008333333333333334,
+     "frame_agree": 0.9825
+    }
+   ],
+   "pass": true,
+   "tib_cpu": 0.7083333134651184,
+   "tib_isaac": 0.7075,
+   "ring_cpu": 0.8144882321357727,
+   "ring_isaac": 0.8084366183810764,
+   "leg_near_px_cpu": 0.03862908482551575,
+   "leg_near_px_isaac": 0.0386328125
+  },
+  "S4|hwright|t0|p40": {
+   "kind": "side",
+   "mount": "S4",
+   "side": "hwright",
+   "role": "top-angle",
+   "frames": 1200,
+   "feet": [
+    {
+     "foot": "FR",
+     "cpu": 0.9516666666666667,
+     "isaac": 0.9708333333333333,
+     "diff": 0.019166666666666665,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.9808333333333333
+    },
+    {
+     "foot": "MR",
+     "cpu": 0.9475,
+     "isaac": 0.9866666666666667,
+     "diff": 0.03916666666666668,
+     "occl_cpu": 0.0008333333333333334,
+     "occl_isaac": 0.0008333333333333334,
+     "frame_agree": 0.9608333333333333
+    },
+    {
+     "foot": "RR",
+     "cpu": 0.8983333333333333,
+     "isaac": 0.9166666666666666,
+     "diff": 0.018333333333333313,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.9816666666666667
+    }
+   ],
+   "pass": true,
+   "tib_cpu": 0.6804365515708923,
+   "tib_isaac": 0.679563492063492,
+   "ring_cpu": 0.6330301761627197,
+   "ring_isaac": 0.6244923241933187,
+   "leg_near_px_cpu": 0.11080849915742874,
+   "leg_near_px_isaac": 0.11082361857096354
+  },
+  "S4|hwleft|t0|p40": {
+   "kind": "side",
+   "mount": "S4",
+   "side": "hwleft",
+   "role": "top-angle",
+   "frames": 1200,
+   "feet": [
+    {
+     "foot": "FL",
+     "cpu": 0.9933333333333333,
+     "isaac": 0.9933333333333333,
+     "diff": 0.0,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 1.0
+    },
+    {
+     "foot": "ML",
+     "cpu": 0.9833333333333333,
+     "isaac": 0.9916666666666667,
+     "diff": 0.008333333333333415,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.9816666666666667
+    },
+    {
+     "foot": "RL",
+     "cpu": 0.9533333333333334,
+     "isaac": 0.97,
+     "diff": 0.016666666666666607,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0008333333333333334,
+     "frame_agree": 0.9825
+    }
+   ],
+   "pass": true,
+   "tib_cpu": 0.6930158138275146,
+   "tib_isaac": 0.6922222222222222,
+   "ring_cpu": 0.6250841021537781,
+   "ring_isaac": 0.620770263671875,
+   "leg_near_px_cpu": 0.11125267297029495,
+   "leg_near_px_isaac": 0.11126154581705729
+  },
+  "E1|hwrear|t0|p60": {
+   "kind": "end",
+   "mount": "E1",
+   "side": "hwrear",
+   "role": "nominal",
+   "frames": 1200,
+   "band_own_cpu": 0.9776812791824341,
+   "band_own_isaac": 0.9595823415120442,
+   "band_own_diff": -0.018098937670389836,
+   "band_lead_cpu": 0.4955288792401552,
+   "band_lead_isaac": 0.48560333251953125,
+   "band_lead_diff": -0.009925546720623957,
+   "pass": true,
+   "leg_near_px_cpu": 0.0,
+   "leg_near_px_isaac": 0.0
+  },
+  "E1|hwfront|t0|p60": {
+   "kind": "end",
+   "mount": "E1",
+   "side": "hwfront",
+   "role": "nominal",
+   "frames": 1200,
+   "band_own_cpu": 0.9608681201934814,
+   "band_own_isaac": 0.9592671712239583,
+   "band_own_diff": -0.0016009489695231194,
+   "band_lead_cpu": 0.13462758306413888,
+   "band_lead_isaac": 0.13397623697916666,
+   "band_lead_diff": -0.0006513460849722208,
+   "pass": true,
+   "leg_near_px_cpu": 0.0,
+   "leg_near_px_isaac": 0.0
+  },
+  "E1|hwrear|t0|p70": {
+   "kind": "end",
+   "mount": "E1",
+   "side": "hwrear",
+   "role": "top-angle",
+   "frames": 1200,
+   "band_own_cpu": 0.9580301642417908,
+   "band_own_isaac": 0.9408443705240885,
+   "band_own_diff": -0.017185793717702236,
+   "band_lead_cpu": 0.47896934285759923,
+   "band_lead_isaac": 0.4699840195973714,
+   "band_lead_diff": -0.008985323260227829,
+   "pass": true,
+   "leg_near_px_cpu": 0.0,
+   "leg_near_px_isaac": 0.0
+  },
+  "E1|hwfront|t0|p70": {
+   "kind": "end",
+   "mount": "E1",
+   "side": "hwfront",
+   "role": "top-angle",
+   "frames": 1200,
+   "band_own_cpu": 0.9842978715896606,
+   "band_own_isaac": 0.9810927327473958,
+   "band_own_diff": -0.0032051388422648097,
+   "band_lead_cpu": 0.13390286250660816,
+   "band_lead_isaac": 0.13258574803670248,
+   "band_lead_diff": -0.001317114469905678,
+   "pass": true,
+   "leg_near_px_cpu": 0.0,
+   "leg_near_px_isaac": 0.0
+  },
+  "E2|hwrear|t0|p60": {
+   "kind": "end",
+   "mount": "E2",
+   "side": "hwrear",
+   "role": "nominal",
+   "frames": 1200,
+   "band_own_cpu": 0.9461483955383301,
+   "band_own_isaac": 0.9141904703776041,
+   "band_own_diff": -0.03195792516072593,
+   "band_lead_cpu": 0.488838289797762,
+   "band_lead_isaac": 0.4678431868553162,
+   "band_lead_diff": -0.02099510294244583,
+   "pass": true,
+   "leg_near_px_cpu": 0.0,
+   "leg_near_px_isaac": 0.0
+  },
+  "E2|hwfront|t0|p60": {
+   "kind": "end",
+   "mount": "E2",
+   "side": "hwfront",
+   "role": "nominal",
+   "frames": 1200,
+   "band_own_cpu": 0.874424934387207,
+   "band_own_isaac": 0.8773218282063802,
+   "band_own_diff": 0.0028968938191731297,
+   "band_lead_cpu": 0.12721238127274168,
+   "band_lead_isaac": 0.12646798928578695,
+   "band_lead_diff": -0.0007443919869547233,
+   "pass": true,
+   "leg_near_px_cpu": 0.0,
+   "leg_near_px_isaac": 0.0
+  },
+  "E2|hwrear|t0|p70": {
+   "kind": "end",
+   "mount": "E2",
+   "side": "hwrear",
+   "role": "top-angle",
+   "frames": 1200,
+   "band_own_cpu": 0.9406529664993286,
+   "band_own_isaac": 0.9084392293294271,
+   "band_own_diff": -0.0322137371699015,
+   "band_lead_cpu": 0.48656790528038985,
+   "band_lead_isaac": 0.465583815574646,
+   "band_lead_diff": -0.020984089705743836,
+   "pass": true,
+   "leg_near_px_cpu": 0.0,
+   "leg_near_px_isaac": 0.0
+  },
+  "E2|hwfront|t0|p70": {
+   "kind": "end",
+   "mount": "E2",
+   "side": "hwfront",
+   "role": "top-angle",
+   "frames": 1200,
+   "band_own_cpu": 0.8964702486991882,
+   "band_own_isaac": 0.8987765502929688,
+   "band_own_diff": 0.0023063015937805353,
+   "band_lead_cpu": 0.12931440527594532,
+   "band_lead_isaac": 0.12846456289291383,
+   "band_lead_diff": -0.000849842383031485,
+   "pass": true,
+   "leg_near_px_cpu": 0.0,
+   "leg_near_px_isaac": 0.0
+  },
+  "C0s|hwright|t0|p54": {
+   "kind": "side",
+   "mount": "C0",
+   "side": "hwright",
+   "role": "control",
+   "frames": 1200,
+   "feet": [
+    {
+     "foot": "FR",
+     "cpu": 0.13916666666666666,
+     "isaac": 0.145,
+     "diff": 0.005833333333333329,
+     "occl_cpu": 0.8325,
+     "occl_isaac": 0.8491666666666666,
+     "frame_agree": 0.9766666666666667
+    },
+    {
+     "foot": "MR",
+     "cpu": 0.9516666666666667,
+     "isaac": 0.99,
+     "diff": 0.03833333333333333,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0025,
+     "frame_agree": 0.9575
+    },
+    {
+     "foot": "RR",
+     "cpu": 0.9525,
+     "isaac": 0.975,
+     "diff": 0.022499999999999964,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0,
+     "frame_agree": 0.9775
+    }
+   ],
+   "pass": true,
+   "tib_cpu": 0.07444444298744202,
+   "tib_isaac": 0.07428571428571427,
+   "ring_cpu": 0.6106720566749573,
+   "ring_isaac": 0.6019619284735785,
+   "leg_near_px_cpu": 0.003218666650354862,
+   "leg_near_px_isaac": 0.0032189847032229107
+  },
+  "C0s|hwleft|t0|p54": {
+   "kind": "side",
+   "mount": "C0",
+   "side": "hwleft",
+   "role": "control",
+   "frames": 1200,
+   "feet": [
+    {
+     "foot": "FL",
+     "cpu": 0.18416666666666667,
+     "isaac": 0.18416666666666667,
+     "diff": 0.0,
+     "occl_cpu": 0.8058333333333333,
+     "occl_isaac": 0.8066666666666666,
+     "frame_agree": 0.9991666666666666
+    },
+    {
+     "foot": "ML",
+     "cpu": 0.9866666666666667,
+     "isaac": 0.9966666666666667,
+     "diff": 0.010000000000000009,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0008333333333333334,
+     "frame_agree": 0.9833333333333333
+    },
+    {
+     "foot": "RL",
+     "cpu": 0.9816666666666667,
+     "isaac": 0.995,
+     "diff": 0.013333333333333308,
+     "occl_cpu": 0.0,
+     "occl_isaac": 0.0008333333333333334,
+     "frame_agree": 0.9808333333333333
+    }
+   ],
+   "pass": true,
+   "tib_cpu": 0.08440477401018143,
+   "tib_isaac": 0.08436507936507935,
+   "ring_cpu": 0.6310961842536926,
+   "ring_isaac": 0.6219760661655002,
+   "leg_near_px_cpu": 0.0012612499995157123,
+   "leg_near_px_isaac": 0.0012610908349355062
+  },
+  "C0e|hwrear|t0|p55": {
+   "kind": "end",
+   "mount": "C0",
+   "side": "hwrear",
+   "role": "control",
+   "frames": 1200,
+   "band_own_cpu": 0.9318656325340271,
+   "band_own_isaac": 0.9001236979166667,
+   "band_own_diff": -0.03174193461736041,
+   "band_lead_cpu": 0.48735315274476304,
+   "band_lead_isaac": 0.4663401222229004,
+   "band_lead_diff": -0.021013030521862652,
+   "pass": true,
+   "leg_near_px_cpu": 0.0,
+   "leg_near_px_isaac": 0.0
+  },
+  "C0e|hwfront|t0|p55": {
+   "kind": "end",
+   "mount": "C0",
+   "side": "hwfront",
+   "role": "control",
+   "frames": 1200,
+   "band_own_cpu": 0.8099542856216431,
+   "band_own_isaac": 0.8132265377044677,
+   "band_own_diff": 0.003272252082824667,
+   "band_lead_cpu": 0.12558044534972093,
+   "band_lead_isaac": 0.12486976703008015,
+   "band_lead_diff": -0.0007106783196407784,
+   "pass": true,
+   "leg_near_px_cpu": 0.0,
+   "leg_near_px_isaac": 0.0
+  }
+ },
+ "pass_all": true,
+ "n_fail": 0
+}

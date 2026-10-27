@@ -1,0 +1,72 @@
+# SEN0581 campaign, PLAN step 8 -- the probe's OWN rows (a new manifest: scenarios_p2.yaml's shape is frozen).
+# The header (speed_ellipse, ang_vel_max, defaults) is scenarios_p2.yaml's / scenarios_omni.yaml's VERBATIM.
+#
+#   holes__omni      the T* HOLE field (research/FACTS.md "Primary candidate, knob-only HOLE row"): field_hard__omni's
+#                    8-hold schedule and env-block shape, plus KRABBY_FIELD_SIZE_SCALE; pits only (KINDS 0:0:1),
+#                    SIZE_SCALE 0.6 (holes 0.36-0.72 m square), DIFF 4.0:6.0 (0.26-0.38 m deep), walled edges, pad
+#                    1.7 m, 14/28 blocks per tile. The launch env (envs/p3b.holes.env) carries the SAME values before
+#                    Kit starts; the harness re-writes them from this block (as it does on every field row).
+#                    Checklist item 12: T* episode lengths are read on this row before it counts as a data row.
+#   s81shake__omni   the step-8 SHAKEDOWN row only (flat, no env block, like suite__omni / slow__omni): a short
+#                    stand / fwd / lat_l / back schedule so a few hundred steps cover four command categories.
+manifest_version: 2
+
+speed_ellipse: {fwd: 0.35, lat: 0.25, back: 0.25}
+ang_vel_max: 0.3
+
+defaults:
+  prologue_s: 1.5
+  settle_s: 1.0
+  min_window_s: 1.0
+  fall_exclusion_s: 0.5
+  contact_force_threshold: 1.0
+  slip_speed_threshold: 0.02
+  min_cycles: 2
+  lin_vel_clip: 0.2
+
+scenarios:
+  - id: holes__omni
+    role: teacher
+    task: Isaac-Crab-Hex-Omni-Walk-Play-v0
+    terrain_label: field_holes
+    checkpoint: SUPPLIED-PER-RUN--pass---checkpoint
+    episodes: 100
+    env_seed: 1
+    episode_length_s: 80.0
+    spawn_yaw: first_face
+    schedule:
+      - {speed: 0.00, dir: 0.0000000, face: 0.0000000, hold_s: 8.0, label: stand}
+      - {speed: 0.25, dir: 0.0000000, face: 0.0000000, hold_s: 8.0, label: fwd}
+      - {speed: 0.22, dir: 1.5707963, face: 0.0000000, hold_s: 8.0, label: lat_l}
+      - {speed: 0.25, dir: 0.7853982, face: 0.0000000, hold_s: 8.0, label: diag}
+      - {speed: 0.22, dir: 3.1415927, face: 0.0000000, hold_s: 8.0, label: back}
+      - {speed: 0.00, dir: 0.0000000, face: 1.5707963, hold_s: 12.0, label: turn_l90}
+      - {speed: 0.00, dir: 0.0000000, face: 0.0000000, hold_s: 12.0, label: turn_r90}
+      - {speed: 0.22, dir: 0.0000000, face: 1.5707963, hold_s: 8.0, label: move_turn}
+    env:
+      KRABBY_FLAT_TERRAIN_MODE: "light"
+      KRABBY_FLAT_TERRAIN_FLAT_FRAC: "0.0"
+      KRABBY_FLAT_TERRAIN_GEOM: "field"
+      KRABBY_FLAT_TERRAIN_DIFF: "4.0:6.0"
+      KRABBY_FIELD_PAD_R: "1.7"
+      KRABBY_FIELD_BLOCKS: "14:28"
+      KRABBY_FIELD_KINDS: "0:0:1"
+      KRABBY_FIELD_EDGES: "wall"
+      KRABBY_FIELD_SIZE_SCALE: "0.6"
+    notes: SEN0581 step-8 hole field (pits only, walled, 0.26-0.38 m deep, 0.36-0.72 m square) at field_hard's schedule.
+
+  - id: s81shake__omni
+    role: teacher
+    task: Isaac-Crab-Hex-Omni-Walk-Play-v0
+    terrain_label: flat
+    checkpoint: SUPPLIED-PER-RUN--pass---checkpoint
+    episodes: 16
+    env_seed: 1
+    episode_length_s: 12.0
+    spawn_yaw: first_face
+    schedule:
+      - {speed: 0.00, dir: 0.0000000, face: 0.0000000, hold_s: 2.0, label: stand}
+      - {speed: 0.25, dir: 0.0000000, face: 0.0000000, hold_s: 2.0, label: fwd}
+      - {speed: 0.22, dir: 1.5707963, face: 0.0000000, hold_s: 2.0, label: lat_l}
+      - {speed: 0.22, dir: 3.1415927, face: 0.0000000, hold_s: 2.0, label: back}
+    notes: SEN0581 step-8 shakedown only (flat; four categories in ~475 steps; a turn hold would need >= 6.24 s).

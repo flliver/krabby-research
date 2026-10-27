@@ -1,0 +1,84 @@
+=== A1 feet in range (n target feet at H .72/1.09/1.35) at the ORIGINAL best orientation, per config
+cand | 70x60|0.15|1.5|radial | 70x60|0.15|1.5|planar | 70x60|0.15|2.0|radial | 70x60|0.15|2.0|planar | 70x60|0.15|2.5|radial | 70x60|0.15|2.5|planar | 66.6sq|0.15|1.5|radial | 66.6sq|0.15|1.5|planar | 66.6sq|0.15|2.0|radial | 66.6sq|0.15|2.0|planar | 66.6sq|0.15|2.5|radial | 66.6sq|0.15|2.5|planar
+F1_top | 3/3/1 | 3/3/2 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/1 | 3/3/2 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3
+F1_mid | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3
+F1_bot | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3
+F2_y500 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3
+F2_y550 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3
+F3_y550 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3
+F3_y590 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3
+F4b_drop_inboard | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 3/3/3 | 1/3/3 | 1/3/3 | 1/3/3 | 1/3/3 | 1/3/3 | 1/3/3
+F4a_under_pivot | 2/3/3 | 2/3/3 | 2/3/3 | 2/3/3 | 2/3/3 | 2/3/3 | 2/2/3 | 2/2/3 | 2/2/3 | 2/2/3 | 2/2/3 | 2/2/3
+
+(near 0.20 identical for feet? check) True
+
+=== A2 analytic edge-on 1-in leg width (px) at the toe depth (planar z), min..max over 3 feet; f: 100px 70x60 fx71.4/fy86.6, 66.6sq f76.1; 50x50 = half
+{'70x60': [71.4, 86.6], '66.6sq': [76.1, 76.1]}
+F1_top H0.72: toe radial 0.90-1.03 m, planar 0.85-0.94 m; 100px: fx 1.93-2.13 fy 2.34-2.59 f66 2.05-2.27; pad(6cm) lin 4.6-6.1; 50px: fx 0.96-1.07 fy 1.17-1.29 f66 1.03-1.14; pad(6cm) lin 2.3-3.1;
+F1_top H1.09: toe radial 1.25-1.35 m, planar 1.20-1.29 m; 100px: fx 1.41-1.51 fy 1.71-1.84 f66 1.50-1.61; pad(6cm) lin 3.3-4.3; 50px: fx 0.70-0.76 fy 0.85-0.92 f66 0.75-0.81; pad(6cm) lin 1.7-2.2;
+F1_top H1.35: toe radial 1.50-1.58 m, planar 1.44-1.53 m; 100px: fx 1.18-1.26 fy 1.43-1.53 f66 1.26-1.34; pad(6cm) lin 2.8-3.6; 50px: fx 0.59-0.63 fy 0.72-0.76 f66 0.63-0.67; pad(6cm) lin 1.4-1.8;
+F1_mid H0.72: toe radial 0.79-0.94 m, planar 0.73-0.82 m; 100px: fx 2.21-2.49 fy 2.68-3.02 f66 2.36-2.65; pad(6cm) lin 5.2-7.1; 50px: fx 1.11-1.24 fy 1.34-1.51 f66 1.18-1.33; pad(6cm) lin 2.6-3.6;
+F1_mid H1.09: toe radial 1.13-1.24 m, planar 1.08-1.17 m; 100px: fx 1.55-1.68 fy 1.88-2.04 f66 1.66-1.80; pad(6cm) lin 3.7-4.8; 50px: fx 0.78-0.84 fy 0.94-1.02 f66 0.83-0.90; pad(6cm) lin 1.8-2.4;
+F1_mid H1.35: toe radial 1.38-1.47 m, planar 1.32-1.41 m; 100px: fx 1.28-1.37 fy 1.56-1.67 f66 1.37-1.46; pad(6cm) lin 3.0-3.9; 50px: fx 0.64-0.69 fy 0.78-0.83 f66 0.68-0.73; pad(6cm) lin 1.5-2.0;
+F1_bot H0.72: toe radial 0.68-0.84 m, planar 0.61-0.70 m; 100px: fx 2.59-2.98 fy 3.14-3.61 f66 2.76-3.17; pad(6cm) lin 6.1-8.5; 50px: fx 1.30-1.49 fy 1.57-1.81 f66 1.38-1.59; pad(6cm) lin 3.1-4.3;
+F1_bot H1.09: toe radial 1.01-1.13 m, planar 0.96-1.05 m; 100px: fx 1.73-1.90 fy 2.10-2.30 f66 1.85-2.02; pad(6cm) lin 4.1-5.4; 50px: fx 0.87-0.95 fy 1.05-1.15 f66 0.92-1.01; pad(6cm) lin 2.0-2.7;
+F1_bot H1.35: toe radial 1.25-1.35 m, planar 1.20-1.29 m; 100px: fx 1.40-1.51 fy 1.70-1.83 f66 1.50-1.61; pad(6cm) lin 3.3-4.3; 50px: fx 0.70-0.76 fy 0.85-0.92 f66 0.75-0.80; pad(6cm) lin 1.7-2.2;
+F2_y500 H0.72: toe radial 0.71-0.80 m, planar 0.68-0.69 m; 100px: fx 2.64-2.66 fy 3.20-3.23 f66 2.81-2.84; pad(6cm) lin 6.2-7.6; 50px: fx 1.32-1.33 fy 1.60-1.62 f66 1.41-1.42; pad(6cm) lin 3.1-3.8;
+F2_y500 H1.09: toe radial 1.01-1.07 m, planar 1.00-1.01 m; 100px: fx 1.80-1.81 fy 2.18-2.20 f66 1.92-1.93; pad(6cm) lin 4.3-5.2; 50px: fx 0.90-0.91 fy 1.09-1.10 f66 0.96-0.96; pad(6cm) lin 2.1-2.6;
+F2_y500 H1.35: toe radial 1.24-1.30 m, planar 1.23-1.23 m; 100px: fx 1.47-1.48 fy 1.78-1.79 f66 1.57-1.58; pad(6cm) lin 3.5-4.2; 50px: fx 0.74-0.74 fy 0.89-0.90 f66 0.78-0.79; pad(6cm) lin 1.7-2.1;
+F2_y550 H0.72: toe radial 0.67-0.77 m, planar 0.66-0.66 m; 100px: fx 2.74-2.76 fy 3.32-3.35 f66 2.92-2.95; pad(6cm) lin 6.5-7.9; 50px: fx 1.37-1.38 fy 1.66-1.68 f66 1.46-1.47; pad(6cm) lin 3.2-4.0;
+F2_y550 H1.09: toe radial 0.99-1.05 m, planar 0.98-0.98 m; 100px: fx 1.85-1.86 fy 2.24-2.25 f66 1.97-1.98; pad(6cm) lin 4.4-5.3; 50px: fx 0.92-0.93 fy 1.12-1.13 f66 0.98-0.99; pad(6cm) lin 2.2-2.7;
+F2_y550 H1.35: toe radial 1.23-1.28 m, planar 1.20-1.21 m; 100px: fx 1.50-1.51 fy 1.82-1.83 f66 1.60-1.61; pad(6cm) lin 3.5-4.3; 50px: fx 0.75-0.75 fy 0.91-0.92 f66 0.80-0.80; pad(6cm) lin 1.8-2.2;
+F3_y550 H0.72: toe radial 0.69-0.85 m, planar 0.60-0.73 m; 100px: fx 2.47-3.01 fy 2.99-3.65 f66 2.63-3.21; pad(6cm) lin 5.8-8.6; 50px: fx 1.23-1.51 fy 1.50-1.83 f66 1.32-1.61; pad(6cm) lin 2.9-4.3;
+F3_y550 H1.09: toe radial 1.00-1.12 m, planar 0.92-1.06 m; 100px: fx 1.72-1.97 fy 2.08-2.38 f66 1.83-2.09; pad(6cm) lin 4.1-5.6; 50px: fx 0.86-0.98 fy 1.04-1.19 f66 0.92-1.05; pad(6cm) lin 2.0-2.8;
+F3_y550 H1.35: toe radial 1.23-1.33 m, planar 1.15-1.28 m; 100px: fx 1.42-1.58 fy 1.72-1.92 f66 1.51-1.68; pad(6cm) lin 3.3-4.5; 50px: fx 0.71-0.79 fy 0.86-0.96 f66 0.75-0.84; pad(6cm) lin 1.7-2.3;
+F3_y590 H0.72: toe radial 0.66-0.83 m, planar 0.58-0.72 m; 100px: fx 2.53-3.11 fy 3.07-3.77 f66 2.70-3.32; pad(6cm) lin 6.0-8.9; 50px: fx 1.27-1.56 fy 1.54-1.89 f66 1.35-1.66; pad(6cm) lin 3.0-4.5;
+F3_y590 H1.09: toe radial 0.98-1.10 m, planar 0.90-1.04 m; 100px: fx 1.75-2.01 fy 2.12-2.43 f66 1.86-2.14; pad(6cm) lin 4.1-5.7; 50px: fx 0.87-1.00 fy 1.06-1.22 f66 0.93-1.07; pad(6cm) lin 2.1-2.9;
+F3_y590 H1.35: toe radial 1.22-1.32 m, planar 1.13-1.26 m; 100px: fx 1.44-1.61 fy 1.74-1.95 f66 1.53-1.71; pad(6cm) lin 3.4-4.6; 50px: fx 0.72-0.80 fy 0.87-0.97 f66 0.77-0.86; pad(6cm) lin 1.7-2.3;
+F4b_drop_inboard H0.72: toe radial 0.60-0.71 m, planar 0.58-0.58 m; 100px: fx 3.11-3.14 fy 3.77-3.81 f66 3.32-3.35; pad(6cm) lin 7.3-9.0; 50px: fx 1.56-1.57 fy 1.89-1.91 f66 1.66-1.68; pad(6cm) lin 3.7-4.5;
+F4b_drop_inboard H1.09: toe radial 0.91-0.98 m, planar 0.90-0.90 m; 100px: fx 2.01-2.02 fy 2.43-2.45 f66 2.14-2.15; pad(6cm) lin 4.7-5.8; 50px: fx 1.00-1.01 fy 1.22-1.22 f66 1.07-1.08; pad(6cm) lin 2.4-2.9;
+F4b_drop_inboard H1.35: toe radial 1.14-1.20 m, planar 1.12-1.13 m; 100px: fx 1.61-1.62 fy 1.95-1.96 f66 1.71-1.72; pad(6cm) lin 3.8-4.6; 50px: fx 0.80-0.81 fy 0.97-0.98 f66 0.86-0.86; pad(6cm) lin 1.9-2.3;
+
+=== A3 per-foot pad px at 100 (yaw0, 70x60, near .15, far 2.5 radial) for side-face cams
+F1_top -20,70,POR 0.72 {'rear-left': (29, 33, 121), 'mid-left': (24, 30, 99), 'front-left': (0, 0, 0)}
+F1_top -20,70,POR 1.09 {'rear-left': (15, 19, 43), 'mid-left': (14, 18, 41), 'front-left': (0, 0, 0)}
+F1_top -20,70,POR 1.35 {'rear-left': (9, 13, 23), 'mid-left': (9, 12, 25), 'front-left': (0, 0, 0)}
+F1_top -20,50,POR 0.72 {'rear-left': (38, 47, 141), 'mid-left': (27, 33, 97), 'front-left': (0, 0, 0)}
+F1_top -20,50,POR 1.09 {'rear-left': (13, 16, 62), 'mid-left': (18, 21, 49), 'front-left': (0, 0, 0)}
+F1_top -20,50,POR 1.35 {'rear-left': (1, 2, 22), 'mid-left': (11, 15, 28), 'front-left': (0, 0, 0)}
+F1_top -20,40,POR 0.72 {'rear-left': (0, 0, 102), 'mid-left': (35, 38, 114), 'front-left': (0, 0, 0)}
+F1_top -20,40,POR 1.09 {'rear-left': (0, 0, 0), 'mid-left': (0, 0, 38), 'front-left': (0, 0, 0)}
+F1_top -20,40,POR 1.35 {'rear-left': (0, 0, 0), 'mid-left': (0, 0, 1), 'front-left': (0, 0, 0)}
+F1_mid -20,70,POR 0.72 {'rear-left': (40, 50, 152), 'mid-left': (35, 37, 163), 'front-left': (0, 0, 0)}
+F1_mid -20,70,POR 1.09 {'rear-left': (18, 24, 60), 'mid-left': (17, 21, 58), 'front-left': (0, 0, 0)}
+F1_mid -20,70,POR 1.35 {'rear-left': (10, 17, 28), 'mid-left': (11, 13, 29), 'front-left': (6, 6, 0)}
+F1_mid -20,50,POR 0.72 {'rear-left': (51, 60, 168), 'mid-left': (35, 39, 148), 'front-left': (0, 0, 0)}
+F1_mid -20,50,POR 1.09 {'rear-left': (26, 31, 82), 'mid-left': (20, 25, 61), 'front-left': (0, 0, 0)}
+F1_mid -20,50,POR 1.35 {'rear-left': (5, 5, 37), 'mid-left': (16, 18, 35), 'front-left': (6, 8, 0)}
+F1_bot -20,70,POR 0.72 {'rear-left': (63, 70, 96), 'mid-left': (52, 58, 196), 'front-left': (26, 27, 0)}
+F1_bot -20,70,POR 1.09 {'rear-left': (24, 29, 88), 'mid-left': (21, 26, 80), 'front-left': (21, 28, 78)}
+F1_bot -20,70,POR 1.35 {'rear-left': (13, 19, 40), 'mid-left': (14, 18, 37), 'front-left': (12, 15, 59)}
+F1_bot -20,50,POR 0.72 {'rear-left': (71, 84, 96), 'mid-left': (49, 53, 232), 'front-left': (17, 19, 0)}
+F1_bot -20,50,POR 1.09 {'rear-left': (30, 40, 110), 'mid-left': (26, 30, 81), 'front-left': (25, 26, 71)}
+F1_bot -20,50,POR 1.35 {'rear-left': (11, 15, 54), 'mid-left': (17, 20, 45), 'front-left': (14, 19, 63)}
+F2_y500 0,60,LAN 0.72 {'rear-left': (56, 64, 129), 'mid-left': (48, 54, 46), 'front-left': (56, 64, 129)}
+F2_y500 0,60,LAN 1.09 {'rear-left': (24, 31, 105), 'mid-left': (20, 20, 52), 'front-left': (24, 31, 105)}
+F2_y500 0,60,LAN 1.35 {'rear-left': (16, 20, 55), 'mid-left': (14, 18, 28), 'front-left': (16, 20, 55)}
+F2_y500 0,50,LAN 0.72 {'rear-left': (53, 56, 166), 'mid-left': (44, 44, 44), 'front-left': (53, 56, 166)}
+F2_y500 0,50,LAN 1.09 {'rear-left': (25, 29, 105), 'mid-left': (20, 20, 46), 'front-left': (25, 29, 105)}
+F2_y500 0,50,LAN 1.35 {'rear-left': (17, 23, 58), 'mid-left': (18, 18, 30), 'front-left': (17, 23, 58)}
+F2_y550 0,60,LAN 0.72 {'rear-left': (58, 64, 105), 'mid-left': (0, 0, 0), 'front-left': (58, 64, 105)}
+F2_y550 0,60,LAN 1.09 {'rear-left': (23, 30, 110), 'mid-left': (16, 16, 30), 'front-left': (23, 30, 110)}
+F2_y550 0,60,LAN 1.35 {'rear-left': (15, 19, 58), 'mid-left': (14, 14, 28), 'front-left': (15, 19, 58)}
+F3_y550 -20,60,LAN 0.72 {'rear-left': (68, 78, 56), 'mid-left': (46, 54, 189), 'front-left': (53, 55, 13)}
+F3_y550 -20,60,LAN 1.09 {'rear-left': (27, 35, 97), 'mid-left': (23, 29, 83), 'front-left': (23, 28, 109)}
+F3_y550 -20,60,LAN 1.35 {'rear-left': (18, 21, 46), 'mid-left': (14, 21, 44), 'front-left': (14, 20, 59)}
+F3_y550 -20,50,LAN 0.72 {'rear-left': (74, 79, 57), 'mid-left': (46, 50, 238), 'front-left': (46, 50, 11)}
+F3_y550 -20,50,LAN 1.09 {'rear-left': (30, 39, 110), 'mid-left': (26, 30, 83), 'front-left': (23, 26, 103)}
+F3_y550 -20,50,LAN 1.35 {'rear-left': (20, 26, 54), 'mid-left': (17, 21, 47), 'front-left': (15, 16, 61)}
+F3_y590 -20,60,LAN 0.72 {'rear-left': (70, 82, 61), 'mid-left': (53, 59, 230), 'front-left': (43, 52, 11)}
+F3_y590 -20,60,LAN 1.09 {'rear-left': (27, 36, 100), 'mid-left': (24, 28, 84), 'front-left': (22, 25, 113)}
+F3_y590 -20,60,LAN 1.35 {'rear-left': (16, 23, 46), 'mid-left': (14, 19, 42), 'front-left': (15, 17, 64)}
+F4b_drop_inboard 0,60,LAN 0.72 {'rear-left': (63, 65, 22), 'mid-left': (62, 64, 138), 'front-left': (63, 65, 22)}
+F4b_drop_inboard 0,60,LAN 1.09 {'rear-left': (31, 35, 144), 'mid-left': (34, 34, 86), 'front-left': (31, 35, 144)}
+F4b_drop_inboard 0,60,LAN 1.35 {'rear-left': (18, 23, 68), 'mid-left': (14, 14, 32), 'front-left': (18, 23, 68)}

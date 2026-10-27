@@ -1,0 +1,1161 @@
+{
+ "source": "probe_cpu/cameras.build() (cameras_s81.yaml) x probe_cpu/results/step8_camera_set.json",
+ "n_cameras": 48,
+ "K": 18,
+ "corner_self_check_max_abs_m": 0.0,
+ "corner_self_check_pass": true,
+ "cameras": [
+  {
+   "name": "S0|hwright|t20|p70",
+   "probe_cpu_name": "S0|hwright|t20|p70|70x60",
+   "role": "nominal",
+   "lens": [
+    0.146,
+    0.64,
+    -0.005
+   ],
+   "S": [
+    0.14661,
+    0.6094,
+    -7e-05
+   ],
+   "n": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "n_corners": 13,
+   "n_dense": 486,
+   "env_zmin_body": -0.00898,
+   "post_zmin_body": null
+  },
+  {
+   "name": "S0|hwleft|t20|p70",
+   "probe_cpu_name": "S0|hwleft|t20|p70|70x60",
+   "role": "nominal",
+   "lens": [
+    0.146,
+    -0.64,
+    -0.005
+   ],
+   "S": [
+    0.14661,
+    -0.6094,
+    -7e-05
+   ],
+   "n": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "n_corners": 13,
+   "n_dense": 486,
+   "env_zmin_body": -0.00898,
+   "post_zmin_body": null
+  },
+  {
+   "name": "S0|hwright|t0|p80",
+   "probe_cpu_name": "S0|hwright|t0|p80|70x60",
+   "role": "top-angle",
+   "lens": [
+    0.14661,
+    0.63267,
+    -0.00524
+   ],
+   "S": [
+    0.14661,
+    0.6094,
+    -7e-05
+   ],
+   "n": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "n_corners": 10,
+   "n_dense": 486,
+   "env_zmin_body": -0.00726,
+   "post_zmin_body": null
+  },
+  {
+   "name": "S0|hwleft|t0|p80",
+   "probe_cpu_name": "S0|hwleft|t0|p80|70x60",
+   "role": "top-angle",
+   "lens": [
+    0.14661,
+    -0.63267,
+    -0.00524
+   ],
+   "S": [
+    0.14661,
+    -0.6094,
+    -7e-05
+   ],
+   "n": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "n_corners": 10,
+   "n_dense": 486,
+   "env_zmin_body": -0.00726,
+   "post_zmin_body": null
+  },
+  {
+   "name": "S0|hwright|t0|p60",
+   "probe_cpu_name": "S0|hwright|t0|p60|70x60",
+   "role": "top-angle",
+   "lens": [
+    0.14661,
+    0.63472,
+    -0.00461
+   ],
+   "S": [
+    0.14661,
+    0.6094,
+    -7e-05
+   ],
+   "n": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "n_corners": 10,
+   "n_dense": 486,
+   "env_zmin_body": -0.01043,
+   "post_zmin_body": null
+  },
+  {
+   "name": "S0|hwleft|t0|p60",
+   "probe_cpu_name": "S0|hwleft|t0|p60|70x60",
+   "role": "top-angle",
+   "lens": [
+    0.14661,
+    -0.63472,
+    -0.00461
+   ],
+   "S": [
+    0.14661,
+    -0.6094,
+    -7e-05
+   ],
+   "n": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "n_corners": 10,
+   "n_dense": 486,
+   "env_zmin_body": -0.01043,
+   "post_zmin_body": null
+  },
+  {
+   "name": "S0|hwright|t10|p80",
+   "probe_cpu_name": "S0|hwright|t10|p80|70x60",
+   "role": "top-angle",
+   "lens": [
+    0.14646,
+    0.636,
+    -0.00524
+   ],
+   "S": [
+    0.14661,
+    0.6094,
+    -7e-05
+   ],
+   "n": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "n_corners": 13,
+   "n_dense": 486,
+   "env_zmin_body": -0.00726,
+   "post_zmin_body": null
+  },
+  {
+   "name": "S0|hwleft|t10|p80",
+   "probe_cpu_name": "S0|hwleft|t10|p80|70x60",
+   "role": "top-angle",
+   "lens": [
+    0.14646,
+    -0.636,
+    -0.00524
+   ],
+   "S": [
+    0.14661,
+    -0.6094,
+    -7e-05
+   ],
+   "n": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "n_corners": 13,
+   "n_dense": 486,
+   "env_zmin_body": -0.00726,
+   "post_zmin_body": null
+  },
+  {
+   "name": "S1|hwright|t20|p70",
+   "probe_cpu_name": "S1|hwright|t20|p70|70x60",
+   "role": "nominal",
+   "lens": [
+    0.146,
+    0.64,
+    -0.134
+   ],
+   "S": [
+    0.14661,
+    0.6094,
+    -0.12907
+   ],
+   "n": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "n_corners": 13,
+   "n_dense": 486,
+   "env_zmin_body": -0.13798,
+   "post_zmin_body": null
+  },
+  {
+   "name": "S1|hwleft|t20|p70",
+   "probe_cpu_name": "S1|hwleft|t20|p70|70x60",
+   "role": "nominal",
+   "lens": [
+    0.146,
+    -0.64,
+    -0.134
+   ],
+   "S": [
+    0.14661,
+    -0.6094,
+    -0.12907
+   ],
+   "n": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "n_corners": 13,
+   "n_dense": 486,
+   "env_zmin_body": -0.13798,
+   "post_zmin_body": null
+  },
+  {
+   "name": "S1|hwright|t10|p70",
+   "probe_cpu_name": "S1|hwright|t10|p70|70x60",
+   "role": "top-angle",
+   "lens": [
+    0.1463,
+    0.63723,
+    -0.134
+   ],
+   "S": [
+    0.14661,
+    0.6094,
+    -0.12907
+   ],
+   "n": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "n_corners": 13,
+   "n_dense": 486,
+   "env_zmin_body": -0.13798,
+   "post_zmin_body": null
+  },
+  {
+   "name": "S1|hwleft|t10|p70",
+   "probe_cpu_name": "S1|hwleft|t10|p70|70x60",
+   "role": "top-angle",
+   "lens": [
+    0.1463,
+    -0.63723,
+    -0.134
+   ],
+   "S": [
+    0.14661,
+    -0.6094,
+    -0.12907
+   ],
+   "n": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "n_corners": 13,
+   "n_dense": 486,
+   "env_zmin_body": -0.13798,
+   "post_zmin_body": null
+  },
+  {
+   "name": "S1|hwright|t10|p60",
+   "probe_cpu_name": "S1|hwright|t10|p60|70x60",
+   "role": "top-angle",
+   "lens": [
+    0.14616,
+    0.63802,
+    -0.13361
+   ],
+   "S": [
+    0.14661,
+    0.6094,
+    -0.12907
+   ],
+   "n": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "n_corners": 13,
+   "n_dense": 486,
+   "env_zmin_body": -0.13943,
+   "post_zmin_body": null
+  },
+  {
+   "name": "S1|hwleft|t10|p60",
+   "probe_cpu_name": "S1|hwleft|t10|p60|70x60",
+   "role": "top-angle",
+   "lens": [
+    0.14616,
+    -0.63802,
+    -0.13361
+   ],
+   "S": [
+    0.14661,
+    -0.6094,
+    -0.12907
+   ],
+   "n": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "n_corners": 13,
+   "n_dense": 486,
+   "env_zmin_body": -0.13943,
+   "post_zmin_body": null
+  },
+  {
+   "name": "S1|hwright|t10|p50",
+   "probe_cpu_name": "S1|hwright|t10|p50|70x60",
+   "role": "top-angle",
+   "lens": [
+    0.14603,
+    0.63835,
+    -0.13309
+   ],
+   "S": [
+    0.14661,
+    0.6094,
+    -0.12907
+   ],
+   "n": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "n_corners": 13,
+   "n_dense": 486,
+   "env_zmin_body": -0.14056,
+   "post_zmin_body": null
+  },
+  {
+   "name": "S1|hwleft|t10|p50",
+   "probe_cpu_name": "S1|hwleft|t10|p50|70x60",
+   "role": "top-angle",
+   "lens": [
+    0.14603,
+    -0.63835,
+    -0.13309
+   ],
+   "S": [
+    0.14661,
+    -0.6094,
+    -0.12907
+   ],
+   "n": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "n_corners": 13,
+   "n_dense": 486,
+   "env_zmin_body": -0.14056,
+   "post_zmin_body": null
+  },
+  {
+   "name": "S2|hwright|t20|p60",
+   "probe_cpu_name": "S2|hwright|t20|p60|70x60",
+   "role": "nominal",
+   "lens": [
+    0.146,
+    0.55,
+    -0.184
+   ],
+   "S": [
+    0.1469,
+    0.54753,
+    -0.15909
+   ],
+   "n": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "n_corners": 10,
+   "n_dense": 486,
+   "env_zmin_body": -0.18981,
+   "post_zmin_body": null
+  },
+  {
+   "name": "S2|hwleft|t20|p60",
+   "probe_cpu_name": "S2|hwleft|t20|p60|70x60",
+   "role": "nominal",
+   "lens": [
+    0.146,
+    -0.55,
+    -0.184
+   ],
+   "S": [
+    0.1469,
+    -0.54753,
+    -0.15909
+   ],
+   "n": [
+    0.0,
+    -0.0,
+    -1.0
+   ],
+   "n_corners": 10,
+   "n_dense": 486,
+   "env_zmin_body": -0.18981,
+   "post_zmin_body": null
+  },
+  {
+   "name": "S2|hwright|t10|p50",
+   "probe_cpu_name": "S2|hwright|t10|p50|70x60",
+   "role": "top-angle",
+   "lens": [
+    0.14631,
+    0.55086,
+    -0.18461
+   ],
+   "S": [
+    0.1469,
+    0.54753,
+    -0.15909
+   ],
+   "n": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "n_corners": 10,
+   "n_dense": 486,
+   "env_zmin_body": -0.19208,
+   "post_zmin_body": null
+  },
+  {
+   "name": "S2|hwleft|t10|p50",
+   "probe_cpu_name": "S2|hwleft|t10|p50|70x60",
+   "role": "top-angle",
+   "lens": [
+    0.14631,
+    -0.55086,
+    -0.18461
+   ],
+   "S": [
+    0.1469,
+    -0.54753,
+    -0.15909
+   ],
+   "n": [
+    0.0,
+    -0.0,
+    -1.0
+   ],
+   "n_corners": 10,
+   "n_dense": 486,
+   "env_zmin_body": -0.19208,
+   "post_zmin_body": null
+  },
+  {
+   "name": "S2|hwright|t10|p60",
+   "probe_cpu_name": "S2|hwright|t10|p60|70x60",
+   "role": "top-angle",
+   "lens": [
+    0.14644,
+    0.55012,
+    -0.184
+   ],
+   "S": [
+    0.1469,
+    0.54753,
+    -0.15909
+   ],
+   "n": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "n_corners": 10,
+   "n_dense": 486,
+   "env_zmin_body": -0.18981,
+   "post_zmin_body": null
+  },
+  {
+   "name": "S2|hwleft|t10|p60",
+   "probe_cpu_name": "S2|hwleft|t10|p60|70x60",
+   "role": "top-angle",
+   "lens": [
+    0.14644,
+    -0.55012,
+    -0.184
+   ],
+   "S": [
+    0.1469,
+    -0.54753,
+    -0.15909
+   ],
+   "n": [
+    0.0,
+    -0.0,
+    -1.0
+   ],
+   "n_corners": 10,
+   "n_dense": 486,
+   "env_zmin_body": -0.18981,
+   "post_zmin_body": null
+  },
+  {
+   "name": "S2|hwright|t10|p70",
+   "probe_cpu_name": "S2|hwright|t10|p70|70x60",
+   "role": "top-angle",
+   "lens": [
+    0.14659,
+    0.5493,
+    -0.18294
+   ],
+   "S": [
+    0.1469,
+    0.54753,
+    -0.15909
+   ],
+   "n": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "n_corners": 10,
+   "n_dense": 486,
+   "env_zmin_body": -0.18691,
+   "post_zmin_body": null
+  },
+  {
+   "name": "S2|hwleft|t10|p70",
+   "probe_cpu_name": "S2|hwleft|t10|p70|70x60",
+   "role": "top-angle",
+   "lens": [
+    0.14659,
+    -0.5493,
+    -0.18294
+   ],
+   "S": [
+    0.1469,
+    -0.54753,
+    -0.15909
+   ],
+   "n": [
+    0.0,
+    -0.0,
+    -1.0
+   ],
+   "n_corners": 10,
+   "n_dense": 486,
+   "env_zmin_body": -0.18691,
+   "post_zmin_body": null
+  },
+  {
+   "name": "S3|hwright|t0|p60",
+   "probe_cpu_name": "S3|hwright|t0|p60|70x60",
+   "role": "nominal",
+   "lens": [
+    0.0,
+    0.5,
+    -0.184
+   ],
+   "S": [
+    -0.0,
+    0.49738,
+    -0.15909
+   ],
+   "n": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "n_corners": 10,
+   "n_dense": 486,
+   "env_zmin_body": -0.18981,
+   "post_zmin_body": null
+  },
+  {
+   "name": "S3|hwleft|t0|p60",
+   "probe_cpu_name": "S3|hwleft|t0|p60|70x60",
+   "role": "nominal",
+   "lens": [
+    0.0,
+    -0.5,
+    -0.184
+   ],
+   "S": [
+    -0.0,
+    -0.49738,
+    -0.15909
+   ],
+   "n": [
+    0.0,
+    -0.0,
+    -1.0
+   ],
+   "n_corners": 10,
+   "n_dense": 486,
+   "env_zmin_body": -0.18981,
+   "post_zmin_body": null
+  },
+  {
+   "name": "S3|hwright|t0|p50",
+   "probe_cpu_name": "S3|hwright|t0|p50|70x60",
+   "role": "top-angle",
+   "lens": [
+    0.0,
+    0.50075,
+    -0.18461
+   ],
+   "S": [
+    -0.0,
+    0.49738,
+    -0.15909
+   ],
+   "n": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "n_corners": 10,
+   "n_dense": 486,
+   "env_zmin_body": -0.19208,
+   "post_zmin_body": null
+  },
+  {
+   "name": "S3|hwleft|t0|p50",
+   "probe_cpu_name": "S3|hwleft|t0|p50|70x60",
+   "role": "top-angle",
+   "lens": [
+    0.0,
+    -0.50075,
+    -0.18461
+   ],
+   "S": [
+    -0.0,
+    -0.49738,
+    -0.15909
+   ],
+   "n": [
+    0.0,
+    -0.0,
+    -1.0
+   ],
+   "n_corners": 10,
+   "n_dense": 486,
+   "env_zmin_body": -0.19208,
+   "post_zmin_body": null
+  },
+  {
+   "name": "S3|hwright|t0|p40",
+   "probe_cpu_name": "S3|hwright|t0|p40|70x60",
+   "role": "top-angle",
+   "lens": [
+    0.0,
+    0.5014,
+    -0.18475
+   ],
+   "S": [
+    -0.0,
+    0.49738,
+    -0.15909
+   ],
+   "n": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "n_corners": 10,
+   "n_dense": 486,
+   "env_zmin_body": -0.19365,
+   "post_zmin_body": null
+  },
+  {
+   "name": "S3|hwleft|t0|p40",
+   "probe_cpu_name": "S3|hwleft|t0|p40|70x60",
+   "role": "top-angle",
+   "lens": [
+    0.0,
+    -0.5014,
+    -0.18475
+   ],
+   "S": [
+    -0.0,
+    -0.49738,
+    -0.15909
+   ],
+   "n": [
+    0.0,
+    -0.0,
+    -1.0
+   ],
+   "n_corners": 10,
+   "n_dense": 486,
+   "env_zmin_body": -0.19365,
+   "post_zmin_body": null
+  },
+  {
+   "name": "S4|hwright|t0|p60",
+   "probe_cpu_name": "S4|hwright|t0|p60|70x60",
+   "role": "nominal",
+   "lens": [
+    0.0,
+    0.573,
+    -0.264
+   ],
+   "S": [
+    -0.0,
+    0.57038,
+    -0.23909
+   ],
+   "n": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "n_corners": 18,
+   "n_dense": 906,
+   "env_zmin_body": -0.26981,
+   "post_zmin_body": -0.23875
+  },
+  {
+   "name": "S4|hwleft|t0|p60",
+   "probe_cpu_name": "S4|hwleft|t0|p60|70x60",
+   "role": "nominal",
+   "lens": [
+    0.0,
+    -0.573,
+    -0.264
+   ],
+   "S": [
+    -0.0,
+    -0.57038,
+    -0.23909
+   ],
+   "n": [
+    0.0,
+    -0.0,
+    -1.0
+   ],
+   "n_corners": 18,
+   "n_dense": 906,
+   "env_zmin_body": -0.26981,
+   "post_zmin_body": -0.23875
+  },
+  {
+   "name": "S4|hwright|t0|p50",
+   "probe_cpu_name": "S4|hwright|t0|p50|70x60",
+   "role": "top-angle",
+   "lens": [
+    0.0,
+    0.57375,
+    -0.26461
+   ],
+   "S": [
+    -0.0,
+    0.57038,
+    -0.23909
+   ],
+   "n": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "n_corners": 18,
+   "n_dense": 906,
+   "env_zmin_body": -0.27208,
+   "post_zmin_body": -0.23875
+  },
+  {
+   "name": "S4|hwleft|t0|p50",
+   "probe_cpu_name": "S4|hwleft|t0|p50|70x60",
+   "role": "top-angle",
+   "lens": [
+    0.0,
+    -0.57375,
+    -0.26461
+   ],
+   "S": [
+    -0.0,
+    -0.57038,
+    -0.23909
+   ],
+   "n": [
+    0.0,
+    -0.0,
+    -1.0
+   ],
+   "n_corners": 18,
+   "n_dense": 906,
+   "env_zmin_body": -0.27208,
+   "post_zmin_body": -0.23875
+  },
+  {
+   "name": "S4|hwright|t0|p40",
+   "probe_cpu_name": "S4|hwright|t0|p40|70x60",
+   "role": "top-angle",
+   "lens": [
+    0.0,
+    0.5744,
+    -0.26475
+   ],
+   "S": [
+    -0.0,
+    0.57038,
+    -0.23909
+   ],
+   "n": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "n_corners": 18,
+   "n_dense": 906,
+   "env_zmin_body": -0.27365,
+   "post_zmin_body": -0.23875
+  },
+  {
+   "name": "S4|hwleft|t0|p40",
+   "probe_cpu_name": "S4|hwleft|t0|p40|70x60",
+   "role": "top-angle",
+   "lens": [
+    0.0,
+    -0.5744,
+    -0.26475
+   ],
+   "S": [
+    -0.0,
+    -0.57038,
+    -0.23909
+   ],
+   "n": [
+    0.0,
+    -0.0,
+    -1.0
+   ],
+   "n_corners": 18,
+   "n_dense": 906,
+   "env_zmin_body": -0.27365,
+   "post_zmin_body": -0.23875
+  },
+  {
+   "name": "E1|hwrear|t0|p60",
+   "probe_cpu_name": "E1|hwrear|t0|p60|70x60",
+   "role": "nominal",
+   "lens": [
+    0.381,
+    0.0,
+    -0.133
+   ],
+   "S": [
+    0.35568,
+    0.0,
+    -0.12845
+   ],
+   "n": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "n_corners": 10,
+   "n_dense": 486,
+   "env_zmin_body": -0.13881,
+   "post_zmin_body": null
+  },
+  {
+   "name": "E1|hwfront|t0|p60",
+   "probe_cpu_name": "E1|hwfront|t0|p60|70x60",
+   "role": "nominal",
+   "lens": [
+    -0.381,
+    0.0,
+    -0.133
+   ],
+   "S": [
+    -0.35568,
+    -0.0,
+    -0.12845
+   ],
+   "n": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "n_corners": 10,
+   "n_dense": 486,
+   "env_zmin_body": -0.13881,
+   "post_zmin_body": null
+  },
+  {
+   "name": "E1|hwrear|t0|p70",
+   "probe_cpu_name": "E1|hwrear|t0|p70|70x60",
+   "role": "top-angle",
+   "lens": [
+    0.3802,
+    0.0,
+    -0.13339
+   ],
+   "S": [
+    0.35568,
+    0.0,
+    -0.12845
+   ],
+   "n": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "n_corners": 10,
+   "n_dense": 486,
+   "env_zmin_body": -0.13736,
+   "post_zmin_body": null
+  },
+  {
+   "name": "E1|hwfront|t0|p70",
+   "probe_cpu_name": "E1|hwfront|t0|p70|70x60",
+   "role": "top-angle",
+   "lens": [
+    -0.3802,
+    -0.0,
+    -0.13339
+   ],
+   "S": [
+    -0.35568,
+    -0.0,
+    -0.12845
+   ],
+   "n": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "n_corners": 10,
+   "n_dense": 486,
+   "env_zmin_body": -0.13736,
+   "post_zmin_body": null
+  },
+  {
+   "name": "E2|hwrear|t0|p60",
+   "probe_cpu_name": "E2|hwrear|t0|p60|70x60",
+   "role": "nominal",
+   "lens": [
+    0.381,
+    0.0,
+    0.124
+   ],
+   "S": [
+    0.35568,
+    0.0,
+    0.12855
+   ],
+   "n": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "n_corners": 10,
+   "n_dense": 486,
+   "env_zmin_body": 0.11819,
+   "post_zmin_body": null
+  },
+  {
+   "name": "E2|hwfront|t0|p60",
+   "probe_cpu_name": "E2|hwfront|t0|p60|70x60",
+   "role": "nominal",
+   "lens": [
+    -0.381,
+    0.0,
+    0.124
+   ],
+   "S": [
+    -0.35568,
+    -0.0,
+    0.12855
+   ],
+   "n": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "n_corners": 10,
+   "n_dense": 486,
+   "env_zmin_body": 0.11819,
+   "post_zmin_body": null
+  },
+  {
+   "name": "E2|hwrear|t0|p70",
+   "probe_cpu_name": "E2|hwrear|t0|p70|70x60",
+   "role": "top-angle",
+   "lens": [
+    0.3802,
+    0.0,
+    0.12361
+   ],
+   "S": [
+    0.35568,
+    0.0,
+    0.12855
+   ],
+   "n": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "n_corners": 10,
+   "n_dense": 486,
+   "env_zmin_body": 0.11964,
+   "post_zmin_body": null
+  },
+  {
+   "name": "E2|hwfront|t0|p70",
+   "probe_cpu_name": "E2|hwfront|t0|p70|70x60",
+   "role": "top-angle",
+   "lens": [
+    -0.3802,
+    -0.0,
+    0.12361
+   ],
+   "S": [
+    -0.35568,
+    -0.0,
+    0.12855
+   ],
+   "n": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "n_corners": 10,
+   "n_dense": 486,
+   "env_zmin_body": 0.11964,
+   "post_zmin_body": null
+  },
+  {
+   "name": "C0s|hwright|t0|p54",
+   "probe_cpu_name": "C0s|hwright|t0|p54|70x60",
+   "role": "control",
+   "lens": [
+    0.146,
+    0.645,
+    0.1
+   ],
+   "S": [
+    0.146,
+    0.61942,
+    0.10425
+   ],
+   "n": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "n_corners": 10,
+   "n_dense": 486,
+   "env_zmin_body": 0.09317,
+   "post_zmin_body": null
+  },
+  {
+   "name": "C0s|hwleft|t0|p54",
+   "probe_cpu_name": "C0s|hwleft|t0|p54|70x60",
+   "role": "control",
+   "lens": [
+    0.146,
+    -0.645,
+    0.1
+   ],
+   "S": [
+    0.146,
+    -0.61942,
+    0.10425
+   ],
+   "n": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "n_corners": 10,
+   "n_dense": 486,
+   "env_zmin_body": 0.09317,
+   "post_zmin_body": null
+  },
+  {
+   "name": "C0e|hwrear|t0|p55",
+   "probe_cpu_name": "C0e|hwrear|t0|p55|70x60",
+   "role": "control",
+   "lens": [
+    0.381,
+    0.0,
+    0.124
+   ],
+   "S": [
+    0.35545,
+    0.0,
+    0.1283
+   ],
+   "n": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "n_corners": 10,
+   "n_dense": 486,
+   "env_zmin_body": 0.11733,
+   "post_zmin_body": null
+  },
+  {
+   "name": "C0e|hwfront|t0|p55",
+   "probe_cpu_name": "C0e|hwfront|t0|p55|70x60",
+   "role": "control",
+   "lens": [
+    -0.381,
+    0.0,
+    0.124
+   ],
+   "S": [
+    -0.35545,
+    -0.0,
+    0.1283
+   ],
+   "n": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "n_corners": 10,
+   "n_dense": 486,
+   "env_zmin_body": 0.11733,
+   "post_zmin_body": null
+  }
+ ]
+}

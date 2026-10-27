@@ -1,0 +1,129 @@
+# SEN0581 x4 depth-camera spec (PLAN.md step 1, D1-D7). Campaign 2026-10-26_sen0581_cameras.
+# The code mirrors this file in config/crab_hex/omni_camera_s81.py (pure Python); a unit test pins the two equal.
+# GUESS = a randomisation range chosen before the bench (PLAN step 6); bench data narrows it.
+version: s81-v1
+created: 2026-10-27
+
+frames:
+  body: "crab.usda chassis/body: sim x, y, z (origin body centre, z up). v0 calls +x 'front' and +y 'left'."
+  hardware_labels: "Hardware leg tags are rotated 180 deg yaw in crab.usda: hardware F row at sim -x, R row at sim +x,
+    hardware L legs at sim -y. Hardware front = sim -x face; hardware left = sim -y side. Every mount below is named
+    by hardware side (hwleft/hwright/hwfront/hwrear) and given in sim body coordinates."
+  legs:   # hardware tag = USD prim name; yaw-axis position in sim body x, y (m)
+    FL: [-0.2921, -0.6096]
+    ML: [0.0, -0.6096]
+    RL: [0.2921, -0.6096]
+    FR: [-0.2921, 0.6096]
+    MR: [0.0, 0.6096]
+    RR: [0.2921, 0.6096]
+  hardware_label_status: "PENDING confirmation by the hardware team (which physical end carries FL/FR; are the L legs on the
+    left facing the F end). The sim mapping (generate_crab.py LEFT = {FL, ML, RL} -> -y, row F -> -x) is verified; the
+    physical tagging is not."
+  frame_tripwire: "Leg_RR yaw axis has x > 0 and y > 0 in the body frame (test); a regenerated or relabelled plant trips it."
+  rotation_rule: "ROS-convention offset: q_z(yaw) (x) q_fwd(pitch_down), q_fwd = forward_euler_quat(180, 90 - pitch, -90)
+    exactly as omni_student_spec.camera_quat. yaw = optical-axis azimuth in the body frame (0 = +x, 90 = +y).
+    Roll 0 = landscape (the 70 deg axis horizontal). Tripwire on the body-frame camera axes (<= 1e-6)."
+
+sensor:
+  name: "DFRobot SEN0581 = Sipeed MaixSense-A010 (research/FACTS.md sensor F1)"
+  grid: {rows: 100, cols: 100}                  # native; BINN 2 -> 50x50 is a term-side 2x2 binning of the raw cast
+  fov_deg: {h: 70.0, v: 60.0}                   # datasheet; measured alternative 66.6 x 66.6 (fx = fy = 76.1 px)
+  fov_alt_deg: {h: 66.6, v: 66.6}
+  focal_length: 11.041                          # aperture/focal ratio only matters (omni_student_spec.FOCAL_LENGTH)
+  depth_type: radial                            # 'distance_to_camera'; planar ('distance_to_image_plane') is a probe flag
+  cast_max_distance_m: 3.4                      # radial ray length; 2.5 m planar at the 42.2 deg half-diagonal needs 3.38 m.
+                                                # The far GATE and the UNIT=0 2.5 m ceiling are applied in the term (D5).
+  depth_clipping_behavior: none                 # misses come back as inf; the term maps them to invalid
+  near_gate_m: [0.15, 0.20]                     # per-episode U(lo, hi); below -> invalid
+  far_gate_m: {default: 1.5, probe_values: [1.5, 2.0, 2.5]}   # sim default until benched; beyond -> invalid
+  quantisation: {unit: 0, rule: "p = round(5.1 * sqrt(d_mm)), p in 0..255; d_mm = (p / 5.1)^2; p = 255 -> invalid"}
+  noise:
+    scale_err: [-0.01, 0.01]                    # per episode, multiplicative (accuracy spec <= 1 %)
+    bias_m: [-0.01, 0.01]                       # per episode, additive (<= 1 cm)
+    sigma0_m: [0.003, 0.016]                    # GUESS, per episode; per-pixel sigma = sigma0 + k * d^2 (16 mm: FACTS sensor F11)
+    k_per_m: [0.002, 0.010]                     # GUESS (m^-1), per episode
+  mixed_pixels:                                 # flying pixels at depth edges (iToF)
+    edge_jump_m: 0.05                           # 3x3 neighbourhood depth range above this marks an edge pixel
+    p_mix: [0.3, 1.0]                           # GUESS, per episode: probability an edge pixel is corrupted
+    rule: "corrupted edge pixel = a * fg + (1 - a) * bg, a ~ U(0, 1) (fg/bg = min/max of the 3x3 window); 20 % (GUESS) of corrupted pixels go invalid instead"
+  dropout:
+    random: [0.0, 0.03]                         # GUESS, per episode, per pixel per frame
+    grazing_deg: 78.0                           # GUESS; incidence above this -> invalid (needs 'normals'). Not 70: far ground at
+                                                # 2.5 m from a 0.78-0.93 m lens is at 68-72 deg incidence
+  invalid_value: 0.0                            # depth channel value for invalid pixels; plus a validity channel (1 valid / 0 invalid)
+  output: "2 channels per camera: depth_norm = clip((d - 0.15) / (FAR_RUN - 0.15), 0, 1) on valid pixels, 0 on invalid,
+    with FAR_RUN the run's fixed far gate (default 1.5; a knob, never per episode); plus the valid mask. The drawn near
+    gate and the far gate decide validity only. This is the deploy contract: a pure function of decoded depth."
+  timing:
+    fps: [10.0, 19.0]                           # per (env, camera), drawn at reset; AT+FPS max 19, measured ~15 Hz over USB;
+                                                # the 7.7 Hz direct-USB case is excluded pending bench 6.3
+    phase: "U(0, 1/fps) per (env, camera) at reset"
+    latency_s: [0.05, 0.30]                     # GUESS, per (env, camera) per episode (prior art 0.08-0.26 s)
+    frame_drop: [0.0, 0.05]                     # GUESS, probability a capture is lost (previous delivered frame repeats)
+    rule: "captures on the physics-step grid at t_k = phase + k / fps; the term returns the newest captured frame
+      with t_capture + latency <= now; until the first such frame of an episode it returns an all-invalid frame.
+      The ring is cleared at reset. The encoder cadence (every 5th policy step) is unchanged."
+  rng: "every s81 draw (schedule, drops, per-episode term draws, per-frame noise, extrinsics) uses a private
+    generator seeded ONCE, at object build, from torch.initial_seed() + a per-object salt: no global-stream draws
+    beyond v0's. A driver that reseeds between rows does not reseed these, so camera draws depend on the row's
+    position in the process -- compare rows across processes only with that in mind (within-process pairing holds)."
+  extrinsics:
+    pos_jitter_m: 0.005                         # per axis, independent, per episode, body frame
+    rot_jitter_deg: 2.0                         # per axis (roll, pitch, yaw), independent, per episode
+  physical: {box_mm: [23.25, 40.70, 10.50], mass_g: 10, bracket_mm: 10}
+  device_settings_to_bench: {UNIT: 0, BINN: 1, FPS: 19, ANTIMMI: "bench decides", DISP: "USB only"}
+
+ray_targets:
+  ground: "/World/ground (static, track_mesh_transforms False)"
+  robot: "one RaycastTargetCfg per link prim, track_mesh_transforms True, is_shared True:
+    {ENV_REGEX_NS}/Robot/chassis/body and {ENV_REGEX_NS}/Robot/Leg_<tag>/<tag>_<Hip|Femur|Tibia|Footpad> for the 6 tags.
+    Never {ENV_REGEX_NS}/Robot or a child mesh (0.54.4 offset bug). CamShaft cubes excluded."
+  lists:
+    full: "ground + body + all 24 leg links (26 meshes) -- the default, for correctness"
+    culled_side: "ground + body + the 3 same-side legs x 4 links (14 meshes) -- only if the step-5 benchmark needs it.
+      For an END camera (added at implementation, 2026-10-27): ground + body + that end row's 2 legs x 4 links (10 meshes)"
+  footpads_note: "Footpads are Cube prims with purpose=guide; step 5 checks the multi-mesh caster hits them."
+
+candidates:   # +y (hardware RIGHT) side given; the hwleft mirror is y -> -y, yaw -> -yaw. Lens points (landscape box,
+              # at the CPU-optimum pitch; they move ~1 mm across the pitch sweep), not surface points.
+  S0: {spot: "side face mid, looking through the legs (CPU reference only)", lens: [0.146, 0.640, -0.005], toe_deg: 20, pitch_deg: 70}
+  S1: {spot: "between the rear legs (hardware M-R gap), side face low", lens: [0.146, 0.640, -0.134], toe_deg: 20, pitch_deg: 70}
+  S2: {spot: "between the rear legs, belly edge", lens: [0.146, 0.55, -0.184], toe_deg: 20, pitch_deg: 60}
+  S3: {spot: "below the centre hip, belly edge", lens: [0.0, 0.50, -0.184], toe_deg: 0, pitch_deg: 60}
+  S4: {spot: "below the centre hip, 80 mm bracket", lens: [0.0, 0.573, -0.264], toe_deg: 0, pitch_deg: 60}
+  E1: {spot: "end faces, bottom", lens_hwrear: [0.381, 0.0, -0.133], lens_hwfront: [-0.381, 0.0, -0.133], pitch_deg: 60}
+  E2: {spot: "end faces, top", lens_hwrear: [0.381, 0.0, 0.124], lens_hwfront: [-0.381, 0.0, 0.124], pitch_deg: 60}
+  side_yaw_rule: "hwright (+y): yaw = 90 + toe (toe turns the axis toward -x, the far M/F legs); hwleft (-y): yaw = -(90 + toe)"
+  end_yaw_rule: "hwrear (+x face): yaw 0; hwfront (-x face): yaw 180"
+  sweeps: {toe_deg: [0, 10, 20, 30], pitch_deg: [40, 50, 60, 70, 80]}
+
+rigs:   # 4 cameras each: a side pair + an end pair. K order: side_hwleft, side_hwright, end_hwfront, end_hwrear.
+  rule: "R_<S>_<E> for S in S1..S4 and E in E1, E2 (8 rigs); v0 (Task 4) stays the default rig."
+  control: "C0 = v0-like outward poses moved off the mid hip plate (x = 0 sits inside its swept volume), with the
+    SEN0581 sensor: sides (0.146, +-0.645, 0.10) yaw +-90 pitch 54 (toe 0); ends at the E2 lenses, pitch 55."
+
+knob:
+  name: KRABBY_OMNI_CAMERA_RIG
+  default: v0
+  values: "v0 | R_<S>_<E> | C0"
+  rule: "Read in the student env cfg __post_init__, set in the launch env before Kit starts (memory: eval-process-state-sensitivity).
+    v0 leaves every v0 code path, cfg and RNG draw untouched (step 5 replays an F19 student row bitwise)."
+
+metrics:
+  travel_direction_ground_band: "per leading body face (the face the commanded travel direction exits): the share of the
+    zone 0.14-0.84 m outward from that face, lateral extent the face's own half-width (|y| <= 0.6 for the x faces,
+    |x| <= 0.36 for the y faces), that is in view, valid and unoccluded, per far limit (cam_geometry cov_front for the
+    x faces). Used by steps 7, 8 and 10."
+  foot_visible: "footpad in FOV, valid range, first-hit mesh id = that footpad (Isaac) / unoccluded ray (CPU), >= 2 px"
+  lower_tibia_visible: "distal 0.30 m of the tibia: share of its sample points visible"
+  near_invalid: "share of pixels whose first hit is closer than the near gate"
+  envelope_floor_clearance: "lowest point of camera box + bracket above the terrain directly below (step 9)"
+
+recommendation:   # STOP-C, 2026-10-27 (REPORT.md); sim evidence only, pre-bench
+  rig: R_S2_E1
+  side: {candidate: S2, toe_deg: 20, pitch_deg: 60, note: "belly edge in the hardware M-R (rear-leg) gap; a clearance / floor-strike call among visibility equals (S2 / S3 / S4)"}
+  side_fallback: S3
+  side_not_recommended: {S4: "20 mm from the middle femur walking; limp-leg contact in 10-11 / 225 side falls; sinks into the supported 0.635 m stand table", S1: "loses the far foot on fwd / back walking; ~28 % lower tibia"}
+  end: {candidate: E1, pitch_deg: [60, 70], conditional_on: "benched far limit: at >= 2.0 m E1 and E2 tie on the travel band and E2 is better at 0.72 m stance"}
+  end_protection: "both end mounts are landed on in falls and ground starts (sink 13-39 mm in sim): recess or add a bumper"
+  device: {UNIT: 0, BINN: 1, FPS: 19, ANTIMMI: "bench decides (four cameras)", far_limit: "bench decides (1.5 / 2.0 / 2.5)"}

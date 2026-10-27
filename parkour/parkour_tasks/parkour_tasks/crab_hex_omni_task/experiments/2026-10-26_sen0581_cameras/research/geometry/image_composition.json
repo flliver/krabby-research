@@ -1,0 +1,562 @@
+{
+ "F1_top": {
+  "0.72": {
+   "all_yaw0": {
+    "ground": 0.502,
+    "leg": 0.406,
+    "leg_near_invalid": 0.0,
+    "body": 0.09,
+    "far": 0.002,
+    "none": 0.0
+   },
+   "mid_yaw+25": {
+    "ground": 0.362,
+    "leg": 0.425,
+    "leg_near_invalid": 0.122,
+    "body": 0.089,
+    "far": 0.002,
+    "none": 0.0
+   },
+   "mid_yaw-25": {
+    "ground": 0.604,
+    "leg": 0.305,
+    "leg_near_invalid": 0.0,
+    "body": 0.089,
+    "far": 0.002,
+    "none": 0.0
+   },
+   "rear_yaw+25_mid-25": {
+    "ground": 0.662,
+    "leg": 0.247,
+    "leg_near_invalid": 0.0,
+    "body": 0.089,
+    "far": 0.002,
+    "none": 0.0
+   }
+  },
+  "1.09": {
+   "all_yaw0": {
+    "ground": 0.304,
+    "leg": 0.451,
+    "leg_near_invalid": 0.0,
+    "body": 0.09,
+    "far": 0.155,
+    "none": 0.0
+   },
+   "mid_yaw+25": {
+    "ground": 0.229,
+    "leg": 0.454,
+    "leg_near_invalid": 0.118,
+    "body": 0.089,
+    "far": 0.111,
+    "none": 0.0
+   },
+   "mid_yaw-25": {
+    "ground": 0.343,
+    "leg": 0.357,
+    "leg_near_invalid": 0.0,
+    "body": 0.089,
+    "far": 0.21,
+    "none": 0.0
+   },
+   "rear_yaw+25_mid-25": {
+    "ground": 0.39,
+    "leg": 0.284,
+    "leg_near_invalid": 0.0,
+    "body": 0.089,
+    "far": 0.237,
+    "none": 0.0
+   }
+  }
+ },
+ "F1_mid": {
+  "0.72": {
+   "all_yaw0": {
+    "ground": 0.684,
+    "leg": 0.283,
+    "leg_near_invalid": 0.0,
+    "body": 0.033,
+    "far": 0.0,
+    "none": 0.0
+   },
+   "mid_yaw+25": {
+    "ground": 0.542,
+    "leg": 0.33,
+    "leg_near_invalid": 0.094,
+    "body": 0.033,
+    "far": 0.0,
+    "none": 0.0
+   },
+   "mid_yaw-25": {
+    "ground": 0.779,
+    "leg": 0.188,
+    "leg_near_invalid": 0.0,
+    "body": 0.033,
+    "far": 0.0,
+    "none": 0.0
+   },
+   "rear_yaw+25_mid-25": {
+    "ground": 0.815,
+    "leg": 0.152,
+    "leg_near_invalid": 0.0,
+    "body": 0.033,
+    "far": 0.0,
+    "none": 0.0
+   }
+  },
+  "1.09": {
+   "all_yaw0": {
+    "ground": 0.533,
+    "leg": 0.337,
+    "leg_near_invalid": 0.0,
+    "body": 0.033,
+    "far": 0.097,
+    "none": 0.0
+   },
+   "mid_yaw+25": {
+    "ground": 0.422,
+    "leg": 0.417,
+    "leg_near_invalid": 0.09,
+    "body": 0.033,
+    "far": 0.038,
+    "none": 0.0
+   },
+   "mid_yaw-25": {
+    "ground": 0.596,
+    "leg": 0.239,
+    "leg_near_invalid": 0.0,
+    "body": 0.033,
+    "far": 0.133,
+    "none": 0.0
+   },
+   "rear_yaw+25_mid-25": {
+    "ground": 0.634,
+    "leg": 0.195,
+    "leg_near_invalid": 0.0,
+    "body": 0.033,
+    "far": 0.139,
+    "none": 0.0
+   }
+  }
+ },
+ "F1_bot": {
+  "0.72": {
+   "all_yaw0": {
+    "ground": 0.906,
+    "leg": 0.094,
+    "leg_near_invalid": 0.0,
+    "body": 0.0,
+    "far": 0.0,
+    "none": 0.0
+   },
+   "mid_yaw+25": {
+    "ground": 0.786,
+    "leg": 0.164,
+    "leg_near_invalid": 0.05,
+    "body": 0.0,
+    "far": 0.0,
+    "none": 0.0
+   },
+   "mid_yaw-25": {
+    "ground": 0.956,
+    "leg": 0.044,
+    "leg_near_invalid": 0.0,
+    "body": 0.0,
+    "far": 0.0,
+    "none": 0.0
+   },
+   "rear_yaw+25_mid-25": {
+    "ground": 0.968,
+    "leg": 0.032,
+    "leg_near_invalid": 0.0,
+    "body": 0.0,
+    "far": 0.0,
+    "none": 0.0
+   }
+  },
+  "1.09": {
+   "all_yaw0": {
+    "ground": 0.818,
+    "leg": 0.148,
+    "leg_near_invalid": 0.0,
+    "body": 0.0,
+    "far": 0.034,
+    "none": 0.0
+   },
+   "mid_yaw+25": {
+    "ground": 0.679,
+    "leg": 0.237,
+    "leg_near_invalid": 0.062,
+    "body": 0.0,
+    "far": 0.022,
+    "none": 0.0
+   },
+   "mid_yaw-25": {
+    "ground": 0.876,
+    "leg": 0.076,
+    "leg_near_invalid": 0.0,
+    "body": 0.0,
+    "far": 0.048,
+    "none": 0.0
+   },
+   "rear_yaw+25_mid-25": {
+    "ground": 0.89,
+    "leg": 0.062,
+    "leg_near_invalid": 0.0,
+    "body": 0.0,
+    "far": 0.048,
+    "none": 0.0
+   }
+  }
+ },
+ "F2_y550": {
+  "0.72": {
+   "all_yaw0": {
+    "ground": 0.836,
+    "leg": 0.026,
+    "leg_near_invalid": 0.138,
+    "body": 0.0,
+    "far": 0.0,
+    "none": 0.0
+   },
+   "mid_yaw+25": {
+    "ground": 0.811,
+    "leg": 0.04,
+    "leg_near_invalid": 0.149,
+    "body": 0.0,
+    "far": 0.0,
+    "none": 0.0
+   },
+   "mid_yaw-25": {
+    "ground": 0.811,
+    "leg": 0.04,
+    "leg_near_invalid": 0.149,
+    "body": 0.0,
+    "far": 0.0,
+    "none": 0.0
+   },
+   "rear_yaw+25_mid-25": {
+    "ground": 0.824,
+    "leg": 0.027,
+    "leg_near_invalid": 0.149,
+    "body": 0.0,
+    "far": 0.0,
+    "none": 0.0
+   }
+  },
+  "1.09": {
+   "all_yaw0": {
+    "ground": 0.68,
+    "leg": 0.07,
+    "leg_near_invalid": 0.138,
+    "body": 0.0,
+    "far": 0.112,
+    "none": 0.0
+   },
+   "mid_yaw+25": {
+    "ground": 0.665,
+    "leg": 0.087,
+    "leg_near_invalid": 0.148,
+    "body": 0.0,
+    "far": 0.099,
+    "none": 0.0
+   },
+   "mid_yaw-25": {
+    "ground": 0.665,
+    "leg": 0.087,
+    "leg_near_invalid": 0.148,
+    "body": 0.0,
+    "far": 0.099,
+    "none": 0.0
+   },
+   "rear_yaw+25_mid-25": {
+    "ground": 0.675,
+    "leg": 0.061,
+    "leg_near_invalid": 0.148,
+    "body": 0.0,
+    "far": 0.115,
+    "none": 0.0
+   }
+  }
+ },
+ "F2_y500": {
+  "0.72": {
+   "all_yaw0": {
+    "ground": 0.928,
+    "leg": 0.041,
+    "leg_near_invalid": 0.031,
+    "body": 0.0,
+    "far": 0.0,
+    "none": 0.0
+   },
+   "mid_yaw+25": {
+    "ground": 0.901,
+    "leg": 0.064,
+    "leg_near_invalid": 0.035,
+    "body": 0.0,
+    "far": 0.0,
+    "none": 0.0
+   },
+   "mid_yaw-25": {
+    "ground": 0.901,
+    "leg": 0.064,
+    "leg_near_invalid": 0.035,
+    "body": 0.0,
+    "far": 0.0,
+    "none": 0.0
+   },
+   "rear_yaw+25_mid-25": {
+    "ground": 0.916,
+    "leg": 0.049,
+    "leg_near_invalid": 0.035,
+    "body": 0.0,
+    "far": 0.0,
+    "none": 0.0
+   }
+  },
+  "1.09": {
+   "all_yaw0": {
+    "ground": 0.751,
+    "leg": 0.079,
+    "leg_near_invalid": 0.031,
+    "body": 0.0,
+    "far": 0.138,
+    "none": 0.0
+   },
+   "mid_yaw+25": {
+    "ground": 0.748,
+    "leg": 0.098,
+    "leg_near_invalid": 0.035,
+    "body": 0.0,
+    "far": 0.118,
+    "none": 0.0
+   },
+   "mid_yaw-25": {
+    "ground": 0.748,
+    "leg": 0.098,
+    "leg_near_invalid": 0.035,
+    "body": 0.0,
+    "far": 0.118,
+    "none": 0.0
+   },
+   "rear_yaw+25_mid-25": {
+    "ground": 0.755,
+    "leg": 0.076,
+    "leg_near_invalid": 0.035,
+    "body": 0.0,
+    "far": 0.134,
+    "none": 0.0
+   }
+  }
+ },
+ "F3_y550": {
+  "0.72": {
+   "all_yaw0": {
+    "ground": 0.923,
+    "leg": 0.077,
+    "leg_near_invalid": 0.0,
+    "body": 0.0,
+    "far": 0.0,
+    "none": 0.0
+   },
+   "mid_yaw+25": {
+    "ground": 0.869,
+    "leg": 0.131,
+    "leg_near_invalid": 0.0,
+    "body": 0.0,
+    "far": 0.0,
+    "none": 0.0
+   },
+   "mid_yaw-25": {
+    "ground": 0.944,
+    "leg": 0.056,
+    "leg_near_invalid": 0.0,
+    "body": 0.0,
+    "far": 0.0,
+    "none": 0.0
+   },
+   "rear_yaw+25_mid-25": {
+    "ground": 0.951,
+    "leg": 0.049,
+    "leg_near_invalid": 0.0,
+    "body": 0.0,
+    "far": 0.0,
+    "none": 0.0
+   }
+  },
+  "1.09": {
+   "all_yaw0": {
+    "ground": 0.754,
+    "leg": 0.112,
+    "leg_near_invalid": 0.0,
+    "body": 0.0,
+    "far": 0.134,
+    "none": 0.0
+   },
+   "mid_yaw+25": {
+    "ground": 0.742,
+    "leg": 0.17,
+    "leg_near_invalid": 0.0,
+    "body": 0.0,
+    "far": 0.088,
+    "none": 0.0
+   },
+   "mid_yaw-25": {
+    "ground": 0.757,
+    "leg": 0.09,
+    "leg_near_invalid": 0.0,
+    "body": 0.0,
+    "far": 0.154,
+    "none": 0.0
+   },
+   "rear_yaw+25_mid-25": {
+    "ground": 0.77,
+    "leg": 0.076,
+    "leg_near_invalid": 0.0,
+    "body": 0.0,
+    "far": 0.154,
+    "none": 0.0
+   }
+  }
+ },
+ "F3_y590": {
+  "0.72": {
+   "all_yaw0": {
+    "ground": 0.917,
+    "leg": 0.083,
+    "leg_near_invalid": 0.0,
+    "body": 0.0,
+    "far": 0.0,
+    "none": 0.0
+   },
+   "mid_yaw+25": {
+    "ground": 0.84,
+    "leg": 0.156,
+    "leg_near_invalid": 0.004,
+    "body": 0.0,
+    "far": 0.0,
+    "none": 0.0
+   },
+   "mid_yaw-25": {
+    "ground": 0.946,
+    "leg": 0.054,
+    "leg_near_invalid": 0.0,
+    "body": 0.0,
+    "far": 0.0,
+    "none": 0.0
+   },
+   "rear_yaw+25_mid-25": {
+    "ground": 0.954,
+    "leg": 0.046,
+    "leg_near_invalid": 0.0,
+    "body": 0.0,
+    "far": 0.0,
+    "none": 0.0
+   }
+  },
+  "1.09": {
+   "all_yaw0": {
+    "ground": 0.742,
+    "leg": 0.128,
+    "leg_near_invalid": 0.0,
+    "body": 0.0,
+    "far": 0.131,
+    "none": 0.0
+   },
+   "mid_yaw+25": {
+    "ground": 0.7,
+    "leg": 0.222,
+    "leg_near_invalid": 0.004,
+    "body": 0.0,
+    "far": 0.074,
+    "none": 0.0
+   },
+   "mid_yaw-25": {
+    "ground": 0.751,
+    "leg": 0.086,
+    "leg_near_invalid": 0.0,
+    "body": 0.0,
+    "far": 0.163,
+    "none": 0.0
+   },
+   "rear_yaw+25_mid-25": {
+    "ground": 0.765,
+    "leg": 0.072,
+    "leg_near_invalid": 0.0,
+    "body": 0.0,
+    "far": 0.163,
+    "none": 0.0
+   }
+  }
+ },
+ "F4b_drop_inboard": {
+  "0.72": {
+   "all_yaw0": {
+    "ground": 0.979,
+    "leg": 0.021,
+    "leg_near_invalid": 0.0,
+    "body": 0.0,
+    "far": 0.0,
+    "none": 0.0
+   },
+   "mid_yaw+25": {
+    "ground": 0.97,
+    "leg": 0.025,
+    "leg_near_invalid": 0.006,
+    "body": 0.0,
+    "far": 0.0,
+    "none": 0.0
+   },
+   "mid_yaw-25": {
+    "ground": 0.97,
+    "leg": 0.025,
+    "leg_near_invalid": 0.006,
+    "body": 0.0,
+    "far": 0.0,
+    "none": 0.0
+   },
+   "rear_yaw+25_mid-25": {
+    "ground": 0.974,
+    "leg": 0.021,
+    "leg_near_invalid": 0.006,
+    "body": 0.0,
+    "far": 0.0,
+    "none": 0.0
+   }
+  },
+  "1.09": {
+   "all_yaw0": {
+    "ground": 0.814,
+    "leg": 0.081,
+    "leg_near_invalid": 0.0,
+    "body": 0.0,
+    "far": 0.106,
+    "none": 0.0
+   },
+   "mid_yaw+25": {
+    "ground": 0.816,
+    "leg": 0.079,
+    "leg_near_invalid": 0.006,
+    "body": 0.0,
+    "far": 0.099,
+    "none": 0.0
+   },
+   "mid_yaw-25": {
+    "ground": 0.816,
+    "leg": 0.079,
+    "leg_near_invalid": 0.006,
+    "body": 0.0,
+    "far": 0.099,
+    "none": 0.0
+   },
+   "rear_yaw+25_mid-25": {
+    "ground": 0.832,
+    "leg": 0.055,
+    "leg_near_invalid": 0.006,
+    "body": 0.0,
+    "far": 0.107,
+    "none": 0.0
+   }
+  }
+ }
+}

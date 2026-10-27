@@ -1,0 +1,26 @@
+{
+ "ring_mae": {
+  "ZERO": {
+   "val_pooled_main_cm": 1.1657778802147543,
+   "val_pooled_alt_cm": 1.1508026565007878,
+   "chosen": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-26_sen0581_cameras/probe_recon/train/phaseC_b02"
+  },
+  "SHUF": {
+   "val_pooled_main_cm": 1.1688682467138012,
+   "val_pooled_alt_cm": 1.1575498912162412,
+   "chosen": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-26_sen0581_cameras/probe_recon/train/phaseC_b02"
+  }
+ },
+ "hazard_mae": {
+  "ZERO": {
+   "val_pooled_main_cm": 16.661554887031784,
+   "val_pooled_alt_cm": 17.19945017877396,
+   "chosen": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-26_sen0581_cameras/probe_recon/train/phaseC"
+  },
+  "SHUF": {
+   "val_pooled_main_cm": 16.6767134122759,
+   "val_pooled_alt_cm": 18.000234093697422,
+   "chosen": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-26_sen0581_cameras/probe_recon/train/phaseC"
+  }
+ }
+}

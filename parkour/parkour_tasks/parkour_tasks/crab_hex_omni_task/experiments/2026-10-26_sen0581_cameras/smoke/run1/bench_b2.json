@@ -1,0 +1,119 @@
+{
+ "tool": "s81_smoke.py",
+ "task": "Isaac-Crab-Hex-Omni-Student-Play-v0",
+ "checks": [
+  "d"
+ ],
+ "mode": "bench",
+ "spec_version": "s81-v1",
+ "seed": 1,
+ "krabby_env": {
+  "KRABBY_ACTION_LPF_HZ": "0",
+  "KRABBY_ACTION_LPF_OBS": "0",
+  "KRABBY_APEX_W": "1.0",
+  "KRABBY_CLOCK_W": "1.0",
+  "KRABBY_FLAT_TERRAIN_GEOM": "ring",
+  "KRABBY_INIT_STD": "0.8",
+  "KRABBY_LIN_VEL_X": "0.0:0.35",
+  "KRABBY_OMNI_ANG_VEL_CLIP": "0.2",
+  "KRABBY_OMNI_ANG_VEL_MAX": "0.3",
+  "KRABBY_OMNI_CAMERA_RIG": "R_S1_E1",
+  "KRABBY_OMNI_CLOCK_HIDE": "1",
+  "KRABBY_OMNI_CLOCK_TURN_R": "1.2",
+  "KRABBY_OMNI_CMD_OBS": "0",
+  "KRABBY_OMNI_COMMAND_FRAME": "world",
+  "KRABBY_OMNI_FACING_OBS_CLIP": "0.6",
+  "KRABBY_OMNI_FACING_OBS_ENCODING": "raw",
+  "KRABBY_OMNI_RELAY_HYST": "0",
+  "KRABBY_OMNI_S81_BINN": "2",
+  "KRABBY_OMNI_SPEED_ELLIPSE": "0.35:0.35:0.25",
+  "KRABBY_OMNI_STAND_HOLD": "0",
+  "KRABBY_OMNI_STAND_OBS": "0",
+  "KRABBY_OMNI_STAND_PARK": "0",
+  "KRABBY_OMNI_YAW_RANGE": "-3.14159:3.14159",
+  "KRABBY_PLANT": "A15+B",
+  "KRABBY_PLAY_DEBUG_VIS": "0",
+  "KRABBY_RSI_FRAC": "0",
+  "KRABBY_STD_PARAM": "soft",
+  "KRABBY_TRACK_L1_W": "-1.0",
+  "KRABBY_TRACK_SIGMA2": "0.1"
+ },
+ "d_cost": {
+  "num_envs": 192,
+  "steps": 120,
+  "rig": "R_S1_E1",
+  "binn": 2,
+  "env_step_ms_untimed_all_cameras": 314.98405714131275,
+  "per_config": {
+   "100x100_full": {
+    "ms_per_policy_step_4cams": 57.67661820476254,
+    "cast_calls_per_step_4cams": 16.0,
+    "meshes_per_camera": {
+     "side_hwleft": 26,
+     "side_hwright": 26,
+     "end_hwfront": 26,
+     "end_hwrear": 26
+    }
+   },
+   "50x50_culled_side": {
+    "ms_per_policy_step_4cams": 38.17936931154691,
+    "cast_calls_per_step_4cams": 16.0,
+    "meshes_per_camera": {
+     "side_hwleft": 14,
+     "side_hwright": 14,
+     "end_hwfront": 10,
+     "end_hwrear": 10
+    }
+   },
+   "50x50_full": {
+    "ms_per_policy_step_4cams": 51.89173798329041,
+    "cast_calls_per_step_4cams": 16.0,
+    "meshes_per_camera": {
+     "side_hwleft": 26,
+     "side_hwright": 26,
+     "end_hwfront": 26,
+     "end_hwrear": 26
+    }
+   },
+   "100x100_culled_side": {
+    "ms_per_policy_step_4cams": 43.387432788343474,
+    "cast_calls_per_step_4cams": 16.0,
+    "meshes_per_camera": {
+     "side_hwleft": 14,
+     "side_hwright": 14,
+     "end_hwfront": 10,
+     "end_hwrear": 10
+    }
+   }
+  },
+  "rig_cast_ms_per_step": {
+   "depth_camera_side_hwleft": 15.428062991122715,
+   "depth_camera_side_hwright": 14.920591971410127,
+   "depth_camera_end_hwfront": 14.899651370554542,
+   "depth_camera_end_hwrear": 14.900468771035474
+  },
+  "rig_term_ms_per_step": {
+   "depth_side_hwleft": 0.878555232581372,
+   "depth_side_hwright": 0.7810748686703542,
+   "depth_end_hwfront": 0.7730976639625926,
+   "depth_end_hwrear": 0.7583192840684205
+  },
+  "gpu": "NVIDIA GeForce RTX 5080",
+  "pass": true,
+  "note": "recorded, not gated (PLAN step 5)"
+ },
+ "rig_knobs": {
+  "rig": "R_S1_E1",
+  "far_run": 1.5,
+  "binn": 2,
+  "targets": "full",
+  "sensor": true,
+  "timing": true,
+  "grazing": true,
+  "fov": "nominal",
+  "extrinsics": true
+ },
+ "wall_s": 100.35117530822754,
+ "all_pass": true,
+ "complete": true
+}

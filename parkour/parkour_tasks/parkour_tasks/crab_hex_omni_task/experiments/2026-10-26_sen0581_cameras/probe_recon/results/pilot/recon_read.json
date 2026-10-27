@@ -1,0 +1,279 @@
+{
+ "tool": "s81_recon_read.py",
+ "written_utc": "2026-10-27T10:13:10.978714+00:00",
+ "train": "train/pilot",
+ "rows": [
+  "holes"
+ ],
+ "boot": 10000,
+ "n_seeds": {
+  "R_S2_E1@100": 2,
+  "ZERO@100": 2
+ },
+ "summary": {
+  "R_S2_E1@100": {
+   "1": {
+    "pooled": 0.02219118917927487,
+    "per_row": {
+     "holes": 0.02219118917927487
+    },
+    "episodes": 25,
+    "samples": 4116,
+    "best_epoch": 4,
+    "epochs_run": 9,
+    "wall_s": 26.52137589454651,
+    "n_params": 4053528
+   },
+   "2": {
+    "pooled": 0.022197537950013335,
+    "per_row": {
+     "holes": 0.022197537950013335
+    },
+    "episodes": 25,
+    "samples": 4116,
+    "best_epoch": 4,
+    "epochs_run": 9,
+    "wall_s": 26.28771734237671,
+    "n_params": 4053528
+   }
+  },
+  "ZERO@100": {
+   "1": {
+    "pooled": 0.022199949177242984,
+    "per_row": {
+     "holes": 0.022199949177242984
+    },
+    "episodes": 25,
+    "samples": 4116,
+    "best_epoch": 4,
+    "epochs_run": 9,
+    "wall_s": 0.8071715831756592,
+    "n_params": 4053528
+   },
+   "2": {
+    "pooled": 0.022198578166870396,
+    "per_row": {
+     "holes": 0.022198578166870396
+    },
+    "episodes": 25,
+    "samples": 4116,
+    "best_epoch": 4,
+    "epochs_run": 9,
+    "wall_s": 0.7870826721191406,
+    "n_params": 4053528
+   }
+  }
+ },
+ "flat_prior": {
+  "pooled": 0.022288576184675012,
+  "per_row": {
+   "holes": 0.022288576184675012
+  }
+ },
+ "rule": {
+  "vs_zero": {
+   "R_S2_E1@100": {
+    "pooled": {
+     "n_episodes": 25,
+     "rows": [
+      "holes"
+     ],
+     "D": 4.90010741258675e-06,
+     "ci95": [
+      -2.287323705798887e-06,
+      1.2171732765958284e-05
+     ],
+     "mae_X": 0.022194363564644107,
+     "mae_Y": 0.022199263672056695,
+     "seed_means_X": {
+      "1": 0.02219118917927487,
+      "2": 0.022197537950013335
+     },
+     "seed_means_Y": {
+      "1": 0.022199949177242984,
+      "2": 0.022198578166870396
+     },
+     "spread_X": 6.348770738465875e-06,
+     "spread_Y": 1.3710103725882161e-06,
+     "verdict": "none",
+     "n_seeds_X": 2,
+     "n_seeds_Y": 2
+    },
+    "per_row": {
+     "holes": {
+      "n_episodes": 25,
+      "rows": [
+       "holes"
+      ],
+      "D": 4.90010741258675e-06,
+      "ci95": [
+       -2.287323705798887e-06,
+       1.2171732765958284e-05
+      ],
+      "mae_X": 0.022194363564644107,
+      "mae_Y": 0.022199263672056695,
+      "seed_means_X": {
+       "1": 0.02219118917927487,
+       "2": 0.022197537950013335
+      },
+      "seed_means_Y": {
+       "1": 0.022199949177242984,
+       "2": 0.022198578166870396
+      },
+      "spread_X": 6.348770738465875e-06,
+      "spread_Y": 1.3710103725882161e-06,
+      "verdict": "none",
+      "n_seeds_X": 2,
+      "n_seeds_Y": 2
+     }
+    }
+   }
+  },
+  "vs_shuffled": {},
+  "pairwise": {},
+  "resolution": {},
+  "secondary": {
+   "R_S2_E1@100": {
+    "feet_mae": {
+     "n_episodes": 25,
+     "rows": [
+      "holes"
+     ],
+     "D": 3.3241252175077174e-06,
+     "ci95": [
+      -7.626544040231087e-06,
+      1.3641547205803346e-05
+     ],
+     "mae_X": 0.020948883708879533,
+     "mae_Y": 0.020952207834097042,
+     "seed_means_X": {
+      "1": 0.02093945697524124,
+      "2": 0.020958310442517825
+     },
+     "seed_means_Y": {
+      "1": 0.02094915776707483,
+      "2": 0.020955257901119254
+     },
+     "spread_X": 1.8853467276584712e-05,
+     "spread_Y": 6.100134044423333e-06,
+     "verdict": "none",
+     "n_seeds_X": 2,
+     "n_seeds_Y": 2
+    },
+    "anchor_mae": {
+     "n_episodes": 25,
+     "rows": [
+      "holes"
+     ],
+     "D": 6.476025745997121e-06,
+     "ci95": [
+      -2.9970723491341307e-07,
+      1.635453329435525e-05
+     ],
+     "mae_X": 0.02343984341325315,
+     "mae_Y": 0.02344631943899915,
+     "seed_means_X": {
+      "1": 0.023442921367601625,
+      "2": 0.02343676545890467
+     },
+     "seed_means_Y": {
+      "1": 0.023450740535403178,
+      "2": 0.023441898342595108
+     },
+     "spread_X": 6.155908696955231e-06,
+     "spread_Y": 8.842192808070082e-06,
+     "verdict": "none",
+     "n_seeds_X": 2,
+     "n_seeds_Y": 2
+    },
+    "hazard_mae": {
+     "n_episodes": 22,
+     "rows": [
+      "holes"
+     ],
+     "D": -0.00013614633208090682,
+     "ci95": [
+      -0.00022108930614968356,
+      -5.363021699488803e-05
+     ],
+     "mae_X": 0.30350385219544074,
+     "mae_Y": 0.3033677058633598,
+     "seed_means_X": {
+      "1": 0.30331495701436756,
+      "2": 0.3036927473765139
+     },
+     "seed_means_Y": {
+      "1": 0.30319421423435716,
+      "2": 0.3035411974923625
+     },
+     "spread_X": 0.0003777903621463574,
+     "spread_Y": 0.00034698325800536223,
+     "verdict": "none",
+     "n_seeds_X": 2,
+     "n_seeds_Y": 2
+    }
+   }
+  }
+ },
+ "useful": [],
+ "useful_vs_shuffled": null,
+ "useful_rows": {
+  "R_S2_E1@100": []
+ },
+ "beaten_by": {
+  "R_S2_E1@100": []
+ },
+ "top": [],
+ "winner": [],
+ "verdict": "UNINFORMATIVE: no rig beats the zero-depth net by the STOP-C rule; the recommendation rests on Phase B",
+ "train_meta": {
+  "rows": [
+   "holes"
+  ],
+  "n_samples": 15221,
+  "split_counts": {
+   "train": 9853,
+   "val": 1252,
+   "test": 4116
+  },
+  "split_episodes": {
+   "holes": {
+    "train": 66,
+    "test": 25,
+    "val": 9
+   }
+  },
+  "rig_cameras": {
+   "R_S2_E1": [
+    "S2|hwleft|t20|p60",
+    "S2|hwright|t20|p60",
+    "E1|hwfront|t0|p60",
+    "E1|hwrear|t0|p60"
+   ]
+  },
+  "args": {
+   "data": "runs/phaseC",
+   "out": "train/pilot",
+   "rigs": "R_S2_E1",
+   "rows": null,
+   "seeds": "1,2",
+   "zero_seeds": "1,2",
+   "shuffle_seeds": "",
+   "res_rig": null,
+   "res_seeds": "1,2",
+   "pilot": true,
+   "device": "cuda",
+   "max_epochs": 30,
+   "patience": 4,
+   "batch": 256,
+   "lr": 0.0005,
+   "latent": 32,
+   "scan_weight": 0.5,
+   "max_minutes": 0.0,
+   "max_train_samples": 0,
+   "only": null,
+   "force": false
+  }
+ },
+ "rule_text": "The STOP-C rule (PLAN step 12, checklist 13), for nets X and Y given as ``{seed: {(row, episode): MAE}}``.\n\n    * POOLING THE SEEDS: per held-out episode e, ``m_X(e)`` = the mean of X's per-episode MAE over X's seeds (same\n      for Y); the paired difference is ``d(e) = m_Y(e) - m_X(e)`` (> 0: X reconstructs better).\n    * STATISTIC: the ROW-BALANCED mean ``D`` of d over the common held-out episodes (each row weighs equally, so\n      the flat rows' many episodes do not dilute the hazard rows); restricted to one row it is that row's mean.\n    * CI: 95 % percentile bootstrap of D, resampling episodes within each row (10 000 draws, fixed seed).\n    * SEED SPREAD of a net: ``spread_X = max_s A_X,s - min_s A_X,s`` where ``A_X,s`` is the same row-balanced mean\n      of seed s's per-episode MAE over the same episodes (2 seeds: |A_1 - A_2|).\n    * VERDICT (CONSERVATIVE -- the CI bound, not the point estimate, must clear the spread): X beats Y iff\n      ``ci_lo > 0`` and ``ci_lo > max(spread_X, spread_Y)``; Y beats X iff ``ci_hi < 0`` and\n      ``-ci_hi > max(spread_X, spread_Y)``; else no separation.\n    "
+}

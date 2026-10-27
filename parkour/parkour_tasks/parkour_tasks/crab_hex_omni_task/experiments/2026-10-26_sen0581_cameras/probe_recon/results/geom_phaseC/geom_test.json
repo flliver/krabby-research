@@ -1,0 +1,476 @@
+{
+ "tool": "s81_recon_geom.py",
+ "written_utc": "2026-10-27T11:28:02.060032+00:00",
+ "argv": [
+  "s81_recon_geom.py",
+  "--data",
+  "runs/phaseC",
+  "--rigs",
+  "R_S2_E1,R_S3_E1,R_S4_E1,C0",
+  "--out",
+  "results/geom_phaseC",
+  "--res",
+  "100",
+  "--oracle",
+  "--threads",
+  "12",
+  "--include-test"
+ ],
+ "data": "runs/phaseC",
+ "rows": [
+  "field_hard",
+  "holes",
+  "hraise",
+  "hwalkstop",
+  "suite"
+ ],
+ "res": 100,
+ "splits": [
+  "train",
+  "val",
+  "test"
+ ],
+ "primary": {
+  "stat": "median",
+  "ref": "median6",
+  "n_min": 1,
+  "tau": 0.0
+ },
+ "self_margin_m": 0.03,
+ "self_dilate_px": null,
+ "usd": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/assets/crab.usda",
+ "rigs": {
+  "R_S2_E1": {
+   "primary": {
+    "variant": {
+     "stat": "median",
+     "ref": "median6",
+     "n_min": 1,
+     "tau": 0.0
+    },
+    "splits": {
+     "test": {
+      "ring_mae": {
+       "pooled": 0.026341606190743654,
+       "per_row": {
+        "field_hard": 0.035202158097593444,
+        "holes": 0.03419697682266537,
+        "hraise": 0.016119984726285282,
+        "hwalkstop": 0.018106979943642406,
+        "suite": 0.028081931363531765
+       },
+       "episodes": 234
+      },
+      "flat_ring_mae": {
+       "pooled": 0.012267703201376944,
+       "per_row": {
+        "field_hard": 0.015242824726830858,
+        "holes": 0.022288576184675012,
+        "hraise": 0.007905902905255523,
+        "hwalkstop": 0.0077765998248098284,
+        "suite": 0.008124612365313501
+       },
+       "episodes": 234
+      },
+      "feet_mae": {
+       "pooled": 0.026246751409124608,
+       "per_row": {
+        "field_hard": 0.035216082713285406,
+        "holes": 0.033737197515750966,
+        "hraise": 0.016004539751098026,
+        "hwalkstop": 0.018054159818241215,
+        "suite": 0.028221777247247424
+       },
+       "episodes": 234
+      },
+      "flat_feet_mae": {
+       "pooled": 0.011994592833591685,
+       "per_row": {
+        "field_hard": 0.015096915732187431,
+        "holes": 0.021061089975494454,
+        "hraise": 0.007903299447889651,
+        "hwalkstop": 0.007779844629677717,
+        "suite": 0.008131814382709171
+       },
+       "episodes": 234
+      },
+      "anchor_mae": {
+       "pooled": 0.026436460972362703,
+       "per_row": {
+        "field_hard": 0.03518823348190149,
+        "holes": 0.03465675612957978,
+        "hraise": 0.016235429701472535,
+        "hwalkstop": 0.018159800069043584,
+        "suite": 0.027942085479816102
+       },
+       "episodes": 234
+      },
+      "flat_anchor_mae": {
+       "pooled": 0.012540813545991607,
+       "per_row": {
+        "field_hard": 0.015388733724317791,
+        "holes": 0.023516062276180427,
+        "hraise": 0.00790850636240943,
+        "hwalkstop": 0.007773355017295113,
+        "suite": 0.008117410349755282
+       },
+       "episodes": 234
+      },
+      "hazard_mae": {
+       "pooled": 0.11318740595609561,
+       "per_row": {
+        "field_hard": 0.05233510512669618,
+        "holes": 0.17403970678549505
+       },
+       "episodes": 52
+      },
+      "flat_hazard_mae": {
+       "pooled": 0.18673361993651533,
+       "per_row": {
+        "field_hard": 0.0690101654032553,
+        "holes": 0.3044570744697754
+       },
+       "episodes": 52
+      },
+      "coverage": {
+       "pooled": 0.8245711764595232,
+       "per_row": {
+        "field_hard": 0.8260796533955256,
+        "holes": 0.8245385876801605,
+        "hraise": 0.8191481700779338,
+        "hwalkstop": 0.821564849176896,
+        "suite": 0.8315246219670999
+       },
+       "episodes": 234
+      },
+      "samples": 23935
+     }
+    }
+   }
+  },
+  "R_S3_E1": {
+   "primary": {
+    "variant": {
+     "stat": "median",
+     "ref": "median6",
+     "n_min": 1,
+     "tau": 0.0
+    },
+    "splits": {
+     "test": {
+      "ring_mae": {
+       "pooled": 0.028219934170590877,
+       "per_row": {
+        "field_hard": 0.03596717334749995,
+        "holes": 0.03685212658509507,
+        "hraise": 0.01981332401921588,
+        "hwalkstop": 0.0193218689937778,
+        "suite": 0.029145177907365667
+       },
+       "episodes": 234
+      },
+      "flat_ring_mae": {
+       "pooled": 0.012267703201376944,
+       "per_row": {
+        "field_hard": 0.015242824726830858,
+        "holes": 0.022288576184675012,
+        "hraise": 0.007905902905255523,
+        "hwalkstop": 0.0077765998248098284,
+        "suite": 0.008124612365313501
+       },
+       "episodes": 234
+      },
+      "feet_mae": {
+       "pooled": 0.028207397765996726,
+       "per_row": {
+        "field_hard": 0.03605227713546559,
+        "holes": 0.03626185842631278,
+        "hraise": 0.019909119378356148,
+        "hwalkstop": 0.0194366658870521,
+        "suite": 0.029377068002797012
+       },
+       "episodes": 234
+      },
+      "flat_feet_mae": {
+       "pooled": 0.011994592833591685,
+       "per_row": {
+        "field_hard": 0.015096915732187431,
+        "holes": 0.021061089975494454,
+        "hraise": 0.007903299447889651,
+        "hwalkstop": 0.007779844629677717,
+        "suite": 0.008131814382709171
+       },
+       "episodes": 234
+      },
+      "anchor_mae": {
+       "pooled": 0.02823247057518501,
+       "per_row": {
+        "field_hard": 0.035882069559534296,
+        "holes": 0.03744239474387736,
+        "hraise": 0.019717528660075607,
+        "hwalkstop": 0.01920707210050349,
+        "suite": 0.028913287811934307
+       },
+       "episodes": 234
+      },
+      "flat_anchor_mae": {
+       "pooled": 0.012540813545991607,
+       "per_row": {
+        "field_hard": 0.015388733724317791,
+        "holes": 0.023516062276180427,
+        "hraise": 0.00790850636240943,
+        "hwalkstop": 0.007773355017295113,
+        "suite": 0.008117410349755282
+       },
+       "episodes": 234
+      },
+      "hazard_mae": {
+       "pooled": 0.11867580077886108,
+       "per_row": {
+        "field_hard": 0.05382795900797452,
+        "holes": 0.18352364254974765
+       },
+       "episodes": 52
+      },
+      "flat_hazard_mae": {
+       "pooled": 0.18673361993651533,
+       "per_row": {
+        "field_hard": 0.0690101654032553,
+        "holes": 0.3044570744697754
+       },
+       "episodes": 52
+      },
+      "coverage": {
+       "pooled": 0.832674220876702,
+       "per_row": {
+        "field_hard": 0.8360615925346156,
+        "holes": 0.835042189323104,
+        "hraise": 0.826625263824211,
+        "hwalkstop": 0.8252456888804305,
+        "suite": 0.8403963698211485
+       },
+       "episodes": 234
+      },
+      "samples": 23935
+     }
+    }
+   }
+  },
+  "R_S4_E1": {
+   "primary": {
+    "variant": {
+     "stat": "median",
+     "ref": "median6",
+     "n_min": 1,
+     "tau": 0.0
+    },
+    "splits": {
+     "test": {
+      "ring_mae": {
+       "pooled": 0.02540834215501208,
+       "per_row": {
+        "field_hard": 0.03427365037733363,
+        "holes": 0.034073978436923384,
+        "hraise": 0.013685601244482915,
+        "hwalkstop": 0.01795610360371231,
+        "suite": 0.027052377112608165
+       },
+       "episodes": 234
+      },
+      "flat_ring_mae": {
+       "pooled": 0.012267703201376944,
+       "per_row": {
+        "field_hard": 0.015242824726830858,
+        "holes": 0.022288576184675012,
+        "hraise": 0.007905902905255523,
+        "hwalkstop": 0.0077765998248098284,
+        "suite": 0.008124612365313501
+       },
+       "episodes": 234
+      },
+      "feet_mae": {
+       "pooled": 0.025355642040668046,
+       "per_row": {
+        "field_hard": 0.03434809960082453,
+        "holes": 0.03356111618276411,
+        "hraise": 0.013664981838987091,
+        "hwalkstop": 0.01795530038382275,
+        "suite": 0.027248712196941766
+       },
+       "episodes": 234
+      },
+      "flat_feet_mae": {
+       "pooled": 0.011994592833591685,
+       "per_row": {
+        "field_hard": 0.015096915732187431,
+        "holes": 0.021061089975494454,
+        "hraise": 0.007903299447889651,
+        "hwalkstop": 0.007779844629677717,
+        "suite": 0.008131814382709171
+       },
+       "episodes": 234
+      },
+      "anchor_mae": {
+       "pooled": 0.02546104226935611,
+       "per_row": {
+        "field_hard": 0.034199201153842736,
+        "holes": 0.03458684069108265,
+        "hraise": 0.013706220649978737,
+        "hwalkstop": 0.017956906823601865,
+        "suite": 0.02685604202827456
+       },
+       "episodes": 234
+      },
+      "flat_anchor_mae": {
+       "pooled": 0.012540813545991607,
+       "per_row": {
+        "field_hard": 0.015388733724317791,
+        "holes": 0.023516062276180427,
+        "hraise": 0.00790850636240943,
+        "hwalkstop": 0.007773355017295113,
+        "suite": 0.008117410349755282
+       },
+       "episodes": 234
+      },
+      "hazard_mae": {
+       "pooled": 0.11909243629970111,
+       "per_row": {
+        "field_hard": 0.05309562718693228,
+        "holes": 0.18508924541246993
+       },
+       "episodes": 52
+      },
+      "flat_hazard_mae": {
+       "pooled": 0.18673361993651533,
+       "per_row": {
+        "field_hard": 0.0690101654032553,
+        "holes": 0.3044570744697754
+       },
+       "episodes": 52
+      },
+      "coverage": {
+       "pooled": 0.803670535855543,
+       "per_row": {
+        "field_hard": 0.810789206960346,
+        "holes": 0.8082354218104193,
+        "hraise": 0.788852393576825,
+        "hwalkstop": 0.7956072044068047,
+        "suite": 0.8148684525233197
+       },
+       "episodes": 234
+      },
+      "samples": 23935
+     }
+    }
+   }
+  },
+  "C0": {
+   "primary": {
+    "variant": {
+     "stat": "median",
+     "ref": "median6",
+     "n_min": 1,
+     "tau": 0.0
+    },
+    "splits": {
+     "test": {
+      "ring_mae": {
+       "pooled": 0.02384081103529589,
+       "per_row": {
+        "field_hard": 0.02949857409934448,
+        "holes": 0.03474372683925468,
+        "hraise": 0.015781448009087085,
+        "hwalkstop": 0.01608676052866265,
+        "suite": 0.023093545700130575
+       },
+       "episodes": 234
+      },
+      "flat_ring_mae": {
+       "pooled": 0.012267703201376944,
+       "per_row": {
+        "field_hard": 0.015242824726830858,
+        "holes": 0.022288576184675012,
+        "hraise": 0.007905902905255523,
+        "hwalkstop": 0.0077765998248098284,
+        "suite": 0.008124612365313501
+       },
+       "episodes": 234
+      },
+      "feet_mae": {
+       "pooled": 0.023659689102635526,
+       "per_row": {
+        "field_hard": 0.029628909534841444,
+        "holes": 0.03359568357828463,
+        "hraise": 0.015604197936339062,
+        "hwalkstop": 0.016035979967620306,
+        "suite": 0.02343367449609218
+       },
+       "episodes": 234
+      },
+      "flat_feet_mae": {
+       "pooled": 0.011994592833591685,
+       "per_row": {
+        "field_hard": 0.015096915732187431,
+        "holes": 0.021061089975494454,
+        "hraise": 0.007903299447889651,
+        "hwalkstop": 0.007779844629677717,
+        "suite": 0.008131814382709171
+       },
+       "episodes": 234
+      },
+      "anchor_mae": {
+       "pooled": 0.024021932967956256,
+       "per_row": {
+        "field_hard": 0.02936823866384751,
+        "holes": 0.03589177010022473,
+        "hraise": 0.015958698081835105,
+        "hwalkstop": 0.016137541089704992,
+        "suite": 0.02275341690416896
+       },
+       "episodes": 234
+      },
+      "flat_anchor_mae": {
+       "pooled": 0.012540813545991607,
+       "per_row": {
+        "field_hard": 0.015388733724317791,
+        "holes": 0.023516062276180427,
+        "hraise": 0.00790850636240943,
+        "hwalkstop": 0.007773355017295113,
+        "suite": 0.008117410349755282
+       },
+       "episodes": 234
+      },
+      "hazard_mae": {
+       "pooled": 0.1534055757789814,
+       "per_row": {
+        "field_hard": 0.057737119253883494,
+        "holes": 0.2490740323040793
+       },
+       "episodes": 52
+      },
+      "flat_hazard_mae": {
+       "pooled": 0.18673361993651533,
+       "per_row": {
+        "field_hard": 0.0690101654032553,
+        "holes": 0.3044570744697754
+       },
+       "episodes": 52
+      },
+      "coverage": {
+       "pooled": 0.5624170524032149,
+       "per_row": {
+        "field_hard": 0.5779893587344344,
+        "holes": 0.5813854771194444,
+        "hraise": 0.5380349163675029,
+        "hwalkstop": 0.5374151520918578,
+        "suite": 0.5772603577028357
+       },
+       "episodes": 234
+      },
+      "samples": 23935
+     }
+    }
+   }
+  }
+ }
+}

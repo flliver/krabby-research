@@ -1,0 +1,47 @@
+{
+ "holes": {
+  "scenario": "holes__omni",
+  "kept": 30385,
+  "episodes": 100,
+  "align_mismatch": 0,
+  "xcheck_pass": true,
+  "xcheck_gate": false,
+  "hole_row_counts": false
+ },
+ "suite": {
+  "scenario": "suite__omni",
+  "kept": 74500,
+  "episodes": 500,
+  "align_mismatch": 0,
+  "xcheck_pass": true,
+  "xcheck_gate": true,
+  "hole_row_counts": null
+ },
+ "field_hard": {
+  "scenario": "field_hard__omni",
+  "kept": 68294,
+  "episodes": 100,
+  "align_mismatch": 0,
+  "xcheck_pass": true,
+  "xcheck_gate": false,
+  "hole_row_counts": null
+ },
+ "hwalkstop": {
+  "scenario": "hwalkstop__omni",
+  "kept": 74450,
+  "episodes": 50,
+  "align_mismatch": 0,
+  "xcheck_pass": true,
+  "xcheck_gate": false,
+  "hole_row_counts": null
+ },
+ "hraise": {
+  "scenario": "hraise__omni",
+  "kept": 47450,
+  "episodes": 50,
+  "align_mismatch": 0,
+  "xcheck_pass": true,
+  "xcheck_gate": false,
+  "hole_row_counts": null
+ }
+}
