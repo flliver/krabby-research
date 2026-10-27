@@ -36,6 +36,53 @@ finite, one frame per camera saved, every SEN0581 delivers).
 | depth_s81_right (−y) | (16, 2, 100, 100) | 97.0 % | 83.6 % | 0.45 / 0.65 / 0.94 | 0.080–0.320 |
 | depth_s81_rear (−x) | (16, 2, 100, 100) | 96.6 % | 75.5 % | 0.58 / 0.71 / 0.95 | 0.085–0.310 |
 
+## 2026-10-27 — code review, commit, step 3 launched
+
+- Independent review (fable keystone + opus runtime lens, each finding adversarially verified): no blocking or major
+  finding. Fable: v0 classes AST-identical to 88c89179, pins reproduce on the pre-change module, poses = cams.json,
+  layout assert compares checkpoint vs the eval process cfg before any episode, eval_sha pathspecs untouched. Opus
+  runtime: configclass / Hydra round trip keeps tuples and the knob dict's types (zero_depth override works); s81
+  activations 1.2 GiB with grad checkpoint (55.9 GiB without); same RayCaster global-RNG draws as v0 (4 cameras
+  either way); T* `model_25992` has no depth encoder state, so the load check skips it and the encoder starts from
+  scratch. One minor finding, fixed: `parkour_isaaclab` is a namespace package, so the `[OMNI_STUDENT]` line printed
+  the cwd; it now names a loaded submodule's file, and `queue_step3.sh` enforces both paths (plus the harness's
+  `run_meta` module path; baselines under the clean checkout).
+- Committed locally `810aaf90` (not pushed). `scripts/queue_step3.sh` launched detached.
+
+## 2026-10-27 — step 3 results (`scripts/queue_step3.sh`, code `810aaf90`; all stages rc 0)
+
+- **3a v0 neutrality: PASS.** F19 c28000, field_light__omni seed 1, interleaved base / edit / base / edit:
+  base1 = base2 = class B; edit1 = edit2 = saved 2026-10-23 row = class A (every array of 100 episodes bitwise).
+  Every edited launch equals a known v0 class. Module paths: baselines from the clean checkout (`v0base`, run_meta),
+  edits from the worktree (run_meta + the `[OMNI_STUDENT]` line, both paths).
+- **3b smoke distill** (`S81ST_smoke`, 20 its, 192 envs, BINN 1): rc 0, no NaN, GPU peak 11.8 GB of 16 (nvidia-smi
+  sampler, whole card), **12.9 s/it** (F19 v0: 7.1) → ≈ 3.6 GPU-h per 1009-it run; BINN 1 kept. depth_actor_loss
+  1.86 → 1.16 over 20 its. `[OMNI_STUDENT]` paths under the worktree.
+- **Frames:** identical to the early dump (same seed): PASS; SEN0581 delivered 96.6 / 97.0 / 96.6 %, valid 83.6 /
+  83.6 / 75.5 %.
+- **Eval path:** a student field_hard@1 row on the smoke checkpoint (model_26011) with `envs/s81.field_hard.env`
+  ran through gate_row.sh (rc 0): the cfg-driven layout, the load-time layout / knob assert and the mixed step all
+  work in the harness.
+- **T* anchor:** T* field_hard@1 on the new-rig env vs the saved F19 row: 100 episodes, every array bitwise equal
+  except ONE float32 element (`leg_contact_force`, episode 49, step 1720, joint 11, |d| = 3.1e-5); scenario metrics
+  identical. Not bitwise, so by PLAN step 6 T* field_hard@2 is run on the new env too (`--tstar-es2`); the pairing
+  uses the new-env T* rows (es1 = this anchor row).
+
+## 2026-10-27 — steps 4–6 launched; read-out pre-registered (before any result)
+
+- `scripts/queue_train_eval.sh --tstar-es2` launched detached after step 3 (knob parity re-checked). `S81ST_rig`
+  started 15:37 local: 12.3–12.8 s/it, `[OMNI_STUDENT]` paths under the worktree, no NaN.
+- `scripts/readout.py` written (opus) and adversarially verified (opus): it reproduces F19's recorded `sel` numbers
+  (per-checkpoint, windows, pooled c28000 = `gates/sel.json`, suite floors via `gate_read.floor_reads`) to ~1e-15.
+  Accepted with 11 minor robustness items, fixed before any row was read.
+- **Decision (pre-registered, 2026-10-27, before any step-6 row exists):** the no-regression verdict = the field_hard
+  rule (window clears AND ≥ 2 of 3 checkpoints clear) AND the suite floors at +1008 (survival ≥ 0.9, tracking ratio
+  ≥ 0.7 per translate category). PLAN step 6 lists the floors under "No regression (the result)" and PLAN v0 joined
+  them with "and"; the step-6 pass sentence names only the field_hard rule, so this records the reading taken. A
+  slot with more than one stamp is BAD (ambiguous), never "newest wins".
+
+## Frame dump notes
+
 The side frames show the three same-side legs as thin diagonal streaks over the ground, a far-range invalid band at
 the top and sparse dropout; the rear frame is ground plus the far band. Undelivered steps = the reset / latency
 window (ring cleared at reset).
