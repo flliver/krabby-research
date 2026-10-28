@@ -81,6 +81,27 @@ finite, one frame per camera saved, every SEN0581 delivers).
   them with "and"; the step-6 pass sentence names only the field_hard rule, so this records the reading taken. A
   slot with more than one stamp is BAD (ambiguous), never "newest wins".
 
+## 2026-10-27 — step 4 done (`S81ST_rig`, run `2026-10-27_15-37-30_S81ST_rig`)
+
+rc 0, 1009 its (25992 → 27000), 12.83 s/it mean (3.60 GPU-h), no NaN, checkpoints every 100 incl. 26800 / 26900 /
+27000. depth_actor_loss every 100 its: 1.83, 0.80, 0.71, 0.70, 0.70, 0.68, 0.66, 0.65, 0.64, 0.61, 0.62; last-100 mean
+0.634 — F19's v0 student at the same offsets: 1.96, 0.78, 0.73, 0.68, 0.71, 0.70, 0.68, 0.65, 0.61, 0.62, 0.64;
+last-100 mean 0.631 (context only: a different camera rig, same recipe). `S81ST_zero` started 19:15 with
+`zero_depth: true`, `camera_rig: M_ZED_S2_E1` in its `params/agent.yaml`.
+
+## 2026-10-28 — steps 5–6 done; read-out (`results/readout.md`)
+
+- `S81ST_zero` (run `2026-10-27_19-16-05_S81ST_zero`): rc 0, 1009 its, 13.09 s/it, no NaN, last-100 loss 0.637.
+- 14 eval rows, all rc 0, one stamp per slot, code_sha f1a7c68b / eval_sha 9fe964d7 on every row incl. both T\*
+  rows. T\* field_hard es2 on the new env 0.86 (pooled T\* 0.870).
+- **No regression: PASS** (pre-registered rule): new rig es1 0.900 / 0.930 / 0.860 (repeat 0.860) at +808 / +908 /
+  +1008, all clear (lines 0.79–0.80); window 0.897 vs line 0.808; suite floors PASS (survival 1.0, ratios 0.98–1.05).
+- **Camera use: not detectable** — window rig − zero −0.007 (SE 0.025); per checkpoint −0.02 / +0.03 / −0.03;
+  readable_as_use NO (≤ 0.04, inside 2 SE, not in both launch pairs). Zero-depth also passes (window 0.903).
+- holes@1: rig ≈ T\* (fraction survived 0.423 vs 0.421; falls 88 vs 89).
+- Noise: both students' +1008 launches in two classes (26 / 21 episodes flip), completion unchanged.
+- REPORT.md written; closed.
+
 ## Frame dump notes
 
 The side frames show the three same-side legs as thin diagonal streaks over the ground, a far-range invalid band at
