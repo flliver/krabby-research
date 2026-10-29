@@ -1,0 +1,378 @@
+{
+ "t3_bands": {
+  "F0.09_env12": {
+   "band_mean_w1": [
+    18.4,
+    41.2,
+    97.5
+   ],
+   "band_mean_w2": [
+    18.3,
+    43.8,
+    94.9
+   ],
+   "band_p10_w1": [
+    11.0,
+    33.900000000000006,
+    87.0
+   ],
+   "band_p10_w2": [
+    11.0,
+    37.0,
+    85.0
+   ],
+   "p_any_band_ge20_both": 1.0,
+   "p_any_band_ge10_both": 1.0,
+   "p_all_bands_ge20_both": 0.1875
+  },
+  "F0.09_env13": {
+   "band_mean_w1": [
+    20.0,
+    44.5,
+    105.8
+   ],
+   "band_mean_w2": [
+    20.0,
+    47.4,
+    102.8
+   ],
+   "band_p10_w1": [
+    12.0,
+    37.0,
+    95.0
+   ],
+   "band_p10_w2": [
+    12.0,
+    40.0,
+    92.0
+   ],
+   "p_any_band_ge20_both": 1.0,
+   "p_any_band_ge10_both": 1.0,
+   "p_all_bands_ge20_both": 0.2825
+  },
+  "F0.15_env12": {
+   "band_mean_w1": [
+    19.0,
+    43.5,
+    99.6
+   ],
+   "band_mean_w2": [
+    19.6,
+    46.2,
+    96.2
+   ],
+   "band_p10_w1": [
+    11.0,
+    34.0,
+    87.0
+   ],
+   "band_p10_w2": [
+    11.0,
+    37.0,
+    83.0
+   ],
+   "p_any_band_ge20_both": 1.0,
+   "p_any_band_ge10_both": 1.0,
+   "p_all_bands_ge20_both": 0.2
+  },
+  "F0.15_env13": {
+   "band_mean_w1": [
+    20.6,
+    47.0,
+    107.9
+   ],
+   "band_mean_w2": [
+    21.3,
+    50.0,
+    104.3
+   ],
+   "band_p10_w1": [
+    12.0,
+    37.0,
+    95.0
+   ],
+   "band_p10_w2": [
+    12.900000000000006,
+    41.0,
+    92.0
+   ],
+   "p_any_band_ge20_both": 1.0,
+   "p_any_band_ge10_both": 1.0,
+   "p_all_bands_ge20_both": 0.3175
+  },
+  "F0.24_env12": {
+   "band_mean_w1": [
+    21.0,
+    49.9,
+    99.6
+   ],
+   "band_mean_w2": [
+    23.3,
+    53.0,
+    94.0
+   ],
+   "band_p10_w1": [
+    10.900000000000006,
+    37.0,
+    84.0
+   ],
+   "band_p10_w2": [
+    11.900000000000006,
+    42.0,
+    78.0
+   ],
+   "p_any_band_ge20_both": 1.0,
+   "p_any_band_ge10_both": 1.0,
+   "p_all_bands_ge20_both": 0.3525
+  },
+  "F0.24_env13": {
+   "band_mean_w1": [
+    22.9,
+    54.0,
+    107.8
+   ],
+   "band_mean_w2": [
+    25.3,
+    57.3,
+    101.8
+   ],
+   "band_p10_w1": [
+    12.0,
+    41.0,
+    94.0
+   ],
+   "band_p10_w2": [
+    14.0,
+    46.0,
+    85.0
+   ],
+   "p_any_band_ge20_both": 1.0,
+   "p_any_band_ge10_both": 1.0,
+   "p_all_bands_ge20_both": 0.4575
+  },
+  "F0.35_env12": {
+   "band_mean_w1": [
+    33.9,
+    66.6,
+    81.2
+   ],
+   "band_mean_w2": [
+    30.7,
+    61.1,
+    90.1
+   ],
+   "band_p10_w1": [
+    18.0,
+    51.0,
+    62.0
+   ],
+   "band_p10_w2": [
+    15.0,
+    46.0,
+    70.0
+   ],
+   "p_any_band_ge20_both": 1.0,
+   "p_any_band_ge10_both": 1.0,
+   "p_all_bands_ge20_both": 0.6925
+  },
+  "F0.35_env13": {
+   "band_mean_w1": [
+    36.9,
+    72.0,
+    87.8
+   ],
+   "band_mean_w2": [
+    33.6,
+    66.0,
+    97.5
+   ],
+   "band_p10_w1": [
+    19.0,
+    55.0,
+    68.0
+   ],
+   "band_p10_w2": [
+    16.900000000000006,
+    50.0,
+    76.0
+   ],
+   "p_any_band_ge20_both": 1.0,
+   "p_any_band_ge10_both": 1.0,
+   "p_all_bands_ge20_both": 0.7725
+  },
+  "F0.45_env12": {
+   "band_mean_w1": [
+    71.2,
+    74.6,
+    47.5
+   ],
+   "band_mean_w2": [
+    58.5,
+    72.4,
+    63.0
+   ],
+   "band_p10_w1": [
+    45.0,
+    57.0,
+    26.0
+   ],
+   "band_p10_w2": [
+    35.0,
+    56.0,
+    41.0
+   ],
+   "p_any_band_ge20_both": 1.0,
+   "p_any_band_ge10_both": 1.0,
+   "p_all_bands_ge20_both": 0.9475
+  },
+  "F0.45_env13": {
+   "band_mean_w1": [
+    76.6,
+    81.1,
+    51.8
+   ],
+   "band_mean_w2": [
+    62.9,
+    78.1,
+    68.9
+   ],
+   "band_p10_w1": [
+    52.0,
+    61.900000000000006,
+    30.900000000000006
+   ],
+   "band_p10_w2": [
+    37.900000000000006,
+    61.0,
+    47.0
+   ],
+   "p_any_band_ge20_both": 1.0,
+   "p_any_band_ge10_both": 1.0,
+   "p_all_bands_ge20_both": 0.9675
+  },
+  "stuck_pup0.05_pdown0.55_env12": {
+   "band_mean_w1": [
+    206.6,
+    0.2,
+    0.0
+   ],
+   "band_mean_w2": [
+    206.5,
+    0.1,
+    0.0
+   ],
+   "band_p10_w1": [
+    199.0,
+    0.0,
+    0.0
+   ],
+   "band_p10_w2": [
+    199.0,
+    0.0,
+    0.0
+   ],
+   "p_any_band_ge20_both": 1.0,
+   "p_any_band_ge10_both": 1.0,
+   "p_all_bands_ge20_both": 0.0
+  },
+  "stuck_pup0.05_pdown0.55_env13": {
+   "band_mean_w1": [
+    223.8,
+    0.2,
+    0.0
+   ],
+   "band_mean_w2": [
+    223.6,
+    0.1,
+    0.0
+   ],
+   "band_p10_w1": [
+    216.0,
+    0.0,
+    0.0
+   ],
+   "band_p10_w2": [
+    216.0,
+    0.0,
+    0.0
+   ],
+   "p_any_band_ge20_both": 1.0,
+   "p_any_band_ge10_both": 1.0,
+   "p_all_bands_ge20_both": 0.0
+  }
+ },
+ "r4_refusal": {
+  "site_straddle__omni/seed001/2026-10-29_04-48-45": {
+   "all": {
+    "n_holds": 390,
+    "share_lt_0.10": 0.244,
+    "se": 0.022,
+    "cf_full_refusal_share_lt_0.10": 0.51,
+    "mean_ratio": 0.493,
+    "cf_mean_ratio": 0.423
+   },
+   "completed": {
+    "n_holds": 336,
+    "share_lt_0.10": 0.25,
+    "se": 0.024,
+    "cf_full_refusal_share_lt_0.10": 0.503,
+    "mean_ratio": 0.495,
+    "cf_mean_ratio": 0.428
+   }
+  },
+  "site_straddle__omni/seed002/2026-10-29_04-53-28": {
+   "all": {
+    "n_holds": 392,
+    "share_lt_0.10": 0.25,
+    "se": 0.022,
+    "cf_full_refusal_share_lt_0.10": 0.51,
+    "mean_ratio": 0.495,
+    "cf_mean_ratio": 0.425
+   },
+   "completed": {
+    "n_holds": 332,
+    "share_lt_0.10": 0.259,
+    "se": 0.024,
+    "cf_full_refusal_share_lt_0.10": 0.5,
+    "mean_ratio": 0.499,
+    "cf_mean_ratio": 0.433
+   }
+  },
+  "site_ledge_up__omni/seed001/2026-10-29_04-22-57": {
+   "all": {
+    "n_holds": 349,
+    "share_lt_0.10": 0.169,
+    "se": 0.02,
+    "cf_full_refusal_share_lt_0.10": 0.693,
+    "mean_ratio": 0.368,
+    "cf_mean_ratio": 0.221
+   },
+   "completed": {
+    "n_holds": 208,
+    "share_lt_0.10": 0.231,
+    "se": 0.029,
+    "cf_full_refusal_share_lt_0.10": 0.635,
+    "mean_ratio": 0.406,
+    "cf_mean_ratio": 0.283
+   }
+  },
+  "site_ledge_up__omni/seed002/2026-10-29_04-27-11": {
+   "all": {
+    "n_holds": 349,
+    "share_lt_0.10": 0.172,
+    "se": 0.02,
+    "cf_full_refusal_share_lt_0.10": 0.67,
+    "mean_ratio": 0.361,
+    "cf_mean_ratio": 0.227
+   },
+   "completed": {
+    "n_holds": 184,
+    "share_lt_0.10": 0.228,
+    "se": 0.031,
+    "cf_full_refusal_share_lt_0.10": 0.603,
+    "mean_ratio": 0.408,
+    "cf_mean_ratio": 0.304
+   }
+  }
+ }
+}

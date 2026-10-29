@@ -1,0 +1,149 @@
+{
+ "variant": "GB_w1.4_lead0.5",
+ "knee": {
+  "kx": 0.6991992220108582,
+  "ky": 1.2278764677178204,
+  "kr": 1.2990228371775552,
+  "kx_max": 0.9309408645038494,
+  "ky_max": 1.3878509932213656,
+  "kr_max": 1.4333188041749607,
+  "n": 1157268
+ },
+ "rows": {
+  "pilot_es1": {
+   "crash_bodysteps": 54094,
+   "share_raw_planar": 0.630402632454616,
+   "share_latched_planar": 0.7418382815099641,
+   "share_yaw": 0.4876326394794247,
+   "share_raw_or_yaw": 0.896199208784708,
+   "share_latched_or_yaw": 0.9609753392243132,
+   "moving_hold_bodysteps": 42039,
+   "moving_share_raw_planar": 0.8111753371868978,
+   "moving_share_latched_planar": 0.9545659982397298,
+   "first_crash_move_n_rawyaw_latyaw": [
+    82,
+    65,
+    78
+   ],
+   "first_crash_turn_n_rawyaw_latyaw": [
+    5,
+    5,
+    5
+   ],
+   "yaw_margin": {
+    "0.0": {
+     "R_yaw": 1.459022837177555,
+     "turn_bodystep_share": 0.9468270427208627,
+     "turn_step_exposure": 0.37562356481114895,
+     "onset_precision": 0.4636363636363636,
+     "onsets": 110
+    },
+    "0.15": {
+     "R_yaw": 1.609022837177555,
+     "turn_bodystep_share": 0.9468270427208627,
+     "turn_step_exposure": 0.42012431704806397,
+     "onset_precision": 0.48936170212765956,
+     "onsets": 94
+    },
+    "0.3": {
+     "R_yaw": 1.7590228371775551,
+     "turn_bodystep_share": 0.9468270427208627,
+     "turn_step_exposure": 0.4475512708844722,
+     "onset_precision": 0.4946236559139785,
+     "onsets": 93
+    }
+   },
+   "turn_hold_bodysteps": 12055
+  },
+  "tstar_es1": {
+   "crash_bodysteps": 56914,
+   "share_raw_planar": 0.6287029553361212,
+   "share_latched_planar": 0.720683838774291,
+   "share_yaw": 0.46584320202410656,
+   "share_raw_or_yaw": 0.9084935165337176,
+   "share_latched_or_yaw": 0.9634712021646695,
+   "moving_hold_bodysteps": 43021,
+   "moving_share_raw_planar": 0.8317333395318566,
+   "moving_share_latched_planar": 0.9534180981381186,
+   "first_crash_move_n_rawyaw_latyaw": [
+    79,
+    67,
+    77
+   ],
+   "first_crash_turn_n_rawyaw_latyaw": [
+    7,
+    6,
+    6
+   ],
+   "yaw_margin": {
+    "0.0": {
+     "R_yaw": 1.459022837177555,
+     "turn_bodystep_share": 0.9486072122651695,
+     "turn_step_exposure": 0.3532388461922348,
+     "onset_precision": 0.3064516129032258,
+     "onsets": 186
+    },
+    "0.15": {
+     "R_yaw": 1.609022837177555,
+     "turn_bodystep_share": 0.948823148348089,
+     "turn_step_exposure": 0.4278470905279968,
+     "onset_precision": 0.44,
+     "onsets": 125
+    },
+    "0.3": {
+     "R_yaw": 1.7590228371775551,
+     "turn_bodystep_share": 0.948823148348089,
+     "turn_step_exposure": 0.44470506038526797,
+     "onset_precision": 0.4330708661417323,
+     "onsets": 127
+    }
+   },
+   "turn_hold_bodysteps": 13893
+  },
+  "tstar_es2": {
+   "crash_bodysteps": 49403,
+   "share_raw_planar": 0.6234236787239641,
+   "share_latched_planar": 0.7138635305548247,
+   "share_yaw": 0.4507216160961885,
+   "share_raw_or_yaw": 0.8948849260166387,
+   "share_latched_or_yaw": 0.9633423071473393,
+   "moving_hold_bodysteps": 37388,
+   "moving_share_raw_planar": 0.8237669840590564,
+   "moving_share_latched_planar": 0.9432705680967155,
+   "first_crash_move_n_rawyaw_latyaw": [
+    76,
+    65,
+    71
+   ],
+   "first_crash_turn_n_rawyaw_latyaw": [
+    6,
+    6,
+    6
+   ],
+   "yaw_margin": {
+    "0.0": {
+     "R_yaw": 1.459022837177555,
+     "turn_bodystep_share": 0.9577195172700791,
+     "turn_step_exposure": 0.3389032339993227,
+     "onset_precision": 0.3353658536585366,
+     "onsets": 164
+    },
+    "0.15": {
+     "R_yaw": 1.609022837177555,
+     "turn_bodystep_share": 0.9577195172700791,
+     "turn_step_exposure": 0.3968527768371148,
+     "onset_precision": 0.3591549295774648,
+     "onsets": 142
+    },
+    "0.3": {
+     "R_yaw": 1.7590228371775551,
+     "turn_bodystep_share": 0.9577195172700791,
+     "turn_step_exposure": 0.41572130037250254,
+     "onset_precision": 0.3591549295774648,
+     "onsets": 142
+    }
+   },
+   "turn_hold_bodysteps": 12015
+  }
+ }
+}

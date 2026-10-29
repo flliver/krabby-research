@@ -324,3 +324,32 @@ stage B 20 rows (14 T*-`flat` site twins + suite / field_light / field_hard flat
   f996a87d; side22@1 and field_hard@1 ran through `gate_row.sh`; FAIL halts only (50-it walkers miss the floors by
   design); queue PARKED. No product-code fix needed for the v2 paths.
 - Spent ≈ 6.9 GPU-h (step 6 3.4, step 7 1.8, preflight try 1 ≈ 1.05, try 2 ≈ 0.62).
+
+## 2026-10-29 — re-plan: obstacle-avoidance review (U5), probes G / K / F, PLAN_rev1 audited (3 passes)
+
+- **Literature review** `../lit-review-obstacle-avoidance.md` (user request "run a literature review on obstacle
+  avoidance as part of the planning"): 12 / 12 claims held after per-citation verification, 81 references. The
+  sub-workflow call failed (scriptPath outside the readable dirs) and was re-run top-level with the script inline.
+  One mapping corrected against the code after writing: the site blocker term already counts the tibia
+  (`site_rewards.py:18-19`, as a −0.5 indicator above 50 N); only F19's `reward_collision` leaves it out (appendix
+  note). E2DRL, SEA-Nav and REASAN spot-checked on arXiv.
+- **CPU probes of the review's alternatives** (`results/replan/probe_graded.md`, `probe_stand.md`, `probe_force.md`;
+  0 GPU-h, obedient T* / pilot-1 trajectories only):
+  - *G (rec 1, 9, 10):* four two-field / debounced variants all fail C3 (crash body-steps 0.82–0.88 vs line 0.95,
+    stop − push +0.47 to +0.52 vs +1.0, false-safe 0.02–0.04 → 0.12–0.20); the hold-long latch is only 8–11 % of
+    GB's TRUE steps and covers knees still pushing beside the chassis. Swept yaw covers 0.54–0.79 of turn-hold crash
+    body-steps (GB 0.95–0.96). T*'s stop from 0.21–0.24 m/s: p90 0.067–0.074 m within 0.48 s.
+  - *K (rec 7, 8):* real defect in today's slack view: `effective_command` keeps the raw wz column and
+    `heading_target` passes through (`site_rewards.py:264-291`), so on yaw-blocked holds a march beats a quiet stand
+    by 0.09–0.12 per s. Fix inside B1: one effective-command tensor read by every twin + facing interception (stand
+    wins by +0.17 to +0.30). Predicate → a critic-only obs group (never the 20 reserved actor channels).
+  - *F (rec 2, 3):* a force-proportional blocker term equals the indicator where GB acts and is worse on GB-missed
+    steps, turn holds and 50–150 N contacts; an ungated tibia term fires on 0.20–0.39 of hazard-row steps. TTC /
+    approach terms are redundant with GB.
+- **PLAN_rev1.md** (amendment to PLAN.md; 13 steps R0–R11 + R3b; 9,559 words): review integrated (decision per
+  recommendation: rec 1, 2, 9 rejected; 4 metrics, 7, 8 defect fix adopted; 3, 10 deferred; 5 → new Q5). Audit
+  passes 1–2 (9 + 9 blocking, all fixed) and pass 3 (the cap; opus + fable; 6 blocking, all fixed, not re-audited;
+  the six fixes read by the main thread). No frozen gate overruled. Budget 55.3–59.0 GPU-h without the +3000
+  extension, 59.2–62.9 with it (Q1).
+- **Awaiting the user:** approve / change PLAN_rev1 and answer Q1–Q5 (Q3 informational). No GPU until then.
+  Spent ≈ 6.9 GPU-h.
