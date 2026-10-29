@@ -103,8 +103,11 @@ def compare(a_json: str, b_json: str, out_path: str | None) -> int:
     err = float(np.abs(o1[:, l1 + 1:l1 + 53] - o2[:, l2 + 1:l2 + 53]).max())
     check(out, "priv_latent_sans_mass", err <= EQ_TOL, max_abs=err)
     m2 = o2[:, l2] * d2["mass_scale_kg"] + d2["mass_ref_kg"]
-    err = float(np.abs(o1[:, l1] - m2).max())
-    check(out, "mass_denormalised", err <= MASS_TOL, max_abs=err)
+    # v1's mass column is the raw mass clipped by the term's ±100 (bug b); v2 carries the unclipped normalised mass,
+    # so v2 de-normalised and then clipped must equal v1, and v2 de-normalised must exceed the clip (bug b live).
+    err = float(np.abs(o1[:, l1] - np.clip(m2, -100.0, 100.0)).max())
+    check(out, "mass_denormalised", err <= MASS_TOL, max_abs=err, v2_mass_kg=[float(m2.min()), float(m2.max())],
+          v1_column=[float(o1[:, l1].min()), float(o1[:, l1].max())])
     out["pass"] = all(c["pass"] for c in out["checks"].values())
     out_write(out, out_path or str(Path(p2).with_name(Path(p2).stem.replace("_v2", "") + "_compare.json")))
     return 0
