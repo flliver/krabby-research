@@ -268,8 +268,13 @@ def v2_channel_checks(out: dict, u, term, obs: torch.Tensor, label: str) -> None
     soil = obs[:, cols["soil_sinkage"].start:cols["soil_stiffness"].stop]
     check(out, f"{label}_soil_zeros", bool((soil == 0).all()))
     h0 = sl["history"].start
-    flags = [obs[:, list(ol.TILE_FLAG_COLS)]] + [
-        obs[:, [h0 + j * ol.N_PROP + c for c in ol.TILE_FLAG_COLS]] for j in range(ol.OBS_HISTORY_FRAMES)]
+    # The history buffer is all zeros right after a reset in BOTH layouts (the shipped pipeline; confirmed on the
+    # first smoke, 2026-10-28), so only FILLED history frames (a non-zero prop row) must carry the pair.
+    flags = [obs[:, list(ol.TILE_FLAG_COLS)]]
+    for j in range(ol.OBS_HISTORY_FRAMES):
+        frame = obs[:, h0 + j * ol.N_PROP:h0 + (j + 1) * ol.N_PROP]
+        filled = (frame != 0).any(dim=1)
+        flags.append(frame[filled][:, list(ol.TILE_FLAG_COLS)])
     pair = torch.tensor(ol.TILE_FLAG_PAIR, device=obs.device, dtype=obs.dtype)
     check(out, f"{label}_tile_flags_constant", all(bool((f == pair).all()) for f in flags))
 
