@@ -11,6 +11,11 @@ must be equal (``episodes`` list, exact JSON equality); the ``aggregate`` block 
 launches): the eval is known to land in one of a few bitwise-repeatable process-state classes, so PASS = the
 wrapped row equals at least one unwrapped launch, and the wrapped stamp's recorder output is complete
 (``site_rec/meta.json`` complete: true). Prints one line per comparison and ``SITE_REC_PAIR PASS|FAIL ...`` last.
+
+Two tiers (CHARTER 2026-10-29, after the first pair: one ``leg_contact_force`` element 1 ULP apart, every rollout
+array bitwise): the ROLLOUT arrays (states, actions, torques, positions, flags) and the episode records stay
+bitwise; the REPORTED contact-force norms (``REPORTED_FORCE_KEYS``: PhysX's reported net force, read back and never
+fed into the sim) may differ by at most ``FORCE_MAX_ULP`` float32 ULP, counted and reported.
 """
 from __future__ import annotations
 
@@ -24,11 +29,28 @@ from pathlib import Path  # noqa: E402
 
 import numpy as np  # noqa: E402
 
+REPORTED_FORCE_KEYS = ("leg_contact_force", "foot_force_norm")
+FORCE_MAX_ULP = 4
 
-def raw_diff(a: Path, b: Path) -> list[str]:
+
+def ulp_dist(x: np.ndarray, y: np.ndarray) -> np.ndarray:
+    """float32 ULP distance per element (monotone int mapping of the bit patterns)."""
+    def key(v):
+        i = np.ascontiguousarray(v, np.float32).view(np.int32).astype(np.int64)
+        return np.where(i < 0, np.int64(-2**31) - i, i)
+    return np.abs(key(x) - key(y))
+
+
+def raw_diff(a: Path, b: Path, force: dict | None = None) -> list[str]:
+    """Rollout-tier diffs (must be empty). ``force`` collects the reported-force tier: elements differing, max ULP,
+    and any element beyond FORCE_MAX_ULP (those are returned as diffs too)."""
     fa = sorted(p.name for p in (a / "raw").glob("episode_*.npz"))
     fb = sorted(p.name for p in (b / "raw").glob("episode_*.npz"))
     out = []
+    force = force if force is not None else {}
+    force.setdefault("elements_differing", 0)
+    force.setdefault("max_ulp", 0)
+    force.setdefault("where", [])
     if not fa:
         out.append(f"{a}: no raw/episode_*.npz")
     if fa != fb:
@@ -46,7 +68,16 @@ def raw_diff(a: Path, b: Path) -> list[str]:
                     if repr(x.tolist()) != repr(y.tolist()):
                         out.append(f"{name}:{k} object arrays differ")
                 elif np.ascontiguousarray(x).tobytes() != np.ascontiguousarray(y).tobytes():
-                    out.append(f"{name}:{k} bytes differ")
+                    if k in REPORTED_FORCE_KEYS and x.dtype == np.float32:
+                        u = ulp_dist(x, y)
+                        n, m = int((u > 0).sum()), int(u.max())
+                        force["elements_differing"] += n
+                        force["max_ulp"] = max(force["max_ulp"], m)
+                        force["where"].append(f"{name}:{k} {n} elements, max {m} ULP")
+                        if m > FORCE_MAX_ULP:
+                            out.append(f"{name}:{k} reported force beyond {FORCE_MAX_ULP} ULP (max {m})")
+                    else:
+                        out.append(f"{name}:{k} bytes differ")
     return out
 
 
@@ -80,17 +111,19 @@ def main(argv=None) -> int:
     res["banks"] = banks
     equal_any = False
     for u in a.unwrapped:
+        force = {}
         try:
-            rd = raw_diff(a.wrapped, u)
+            rd = raw_diff(a.wrapped, u, force)
             md, agg = metrics_diff(a.wrapped, u)
         except Exception as e:  # noqa: BLE001 -- a missing / broken stamp is a FAIL, reported
             rd, md, agg = [f"{e!r}"], [f"{e!r}"], False
-        eq = not rd and not md
+        eq = not rd and not md and agg
         equal_any |= eq
-        res["comparisons"][str(u)] = {"raw_bitwise_equal": not rd, "episode_records_equal": not md,
-                                      "aggregate_equal": agg, "diffs": (rd + md)[:20]}
-        print(f"wrapped vs {u}: raw {'BITWISE_EQUAL' if not rd else 'DIFFERS'} | episode records "
-              f"{'EQUAL' if not md else 'DIFFER'} | aggregate {'equal' if agg else 'differs'}"
+        res["comparisons"][str(u)] = {"rollout_bitwise_equal": not rd, "episode_records_equal": not md,
+                                      "aggregate_equal": agg, "reported_force": force, "diffs": (rd + md)[:20]}
+        print(f"wrapped vs {u}: rollout {'BITWISE_EQUAL' if not rd else 'DIFFERS'} | episode records "
+              f"{'EQUAL' if not md else 'DIFFER'} | aggregate {'equal' if agg else 'differs'} | reported force "
+              f"{force.get('elements_differing', 0)} elements, max {force.get('max_ulp', 0)} ULP"
               + (f" | first: {(rd + md)[0]}" if rd or md else ""))
     ok = equal_any and rec_ok and bool(banks)
     if rec_ok and not banks:

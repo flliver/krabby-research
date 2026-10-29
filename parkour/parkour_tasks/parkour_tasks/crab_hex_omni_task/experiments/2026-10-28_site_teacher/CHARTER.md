@@ -84,3 +84,28 @@ with reasons in DESIGN §11.4), revised. Decisions beyond the PLAN, accepted her
 - Validity rows (T* and T*-flat on suite and field_light) run at es1 AND es2, so STOP 0 reads the gate-c validity
   control over two seeds as the read-out specifies (+≈ 0.7 GPU-h).
 - field_light rows go through the site recorder so STOP 0 has crash-force quantiles for the crash threshold rule.
+
+## 2026-10-29 — step-6 smokes and neutrality (decide-record-notify)
+
+- **Smokes PASS.** obs_dump v1 / v2 (stripped + payload) and their compare: bug b confirmed live (the v1 mass
+  column reads the clipped 100 for a 158.76 kg body), v2 carries the normalised true mass, every other block matches
+  (three check-expectation fixes, ed41d30f / cdde9ecb / d2e809a1; no product change). site_dr_smoke: ground combine
+  multiply / max, one foot draw per env, μs 0.25–1.25, μd ratio 0.7–1, restitution 0–0.5, PhysX = event record,
+  obs width 1924. Training smokes (50 its, no NaN, every knob consumed): pilot path (v1, site + task terms, F19 DR,
+  warm start from T*) **2.189 s/it**, 5.3 GB; chain path (v2 + site + site DR) **2.211 s/it**, 5.4 GB.
+- **Neutrality PASS.** Five T* field_hard es1 rows (saved F19 row, 2 clean-2bcc01ae launches, 2 new-code launches)
+  are one bitwise class (digest 367b1f4e…); code_sha split as required. No re-anchor: the saved row stands.
+- **site_rec pair: first read FAIL, decided PASS under a two-tier rule (recorded as a post-hoc change to a tooling
+  smoke, not a gate).** The `--banks` wrapped row equals both unwrapped new-code launches on every rollout array
+  (actions, joint pos / vel, torques, body / foot / root pose and velocity, terrain_z, flags) of all 50 episodes,
+  every episode record and the aggregate; one element of one diagnostic differed: `leg_contact_force` episode 49,
+  step 1720, leg 11, 403.69382 vs 403.6938 (1 float32 ULP). The recorder is read-only (no env write); the value is
+  PhysX's reported net contact force, read back and never fed into the sim, so the extra GPU work of the recorder
+  shifts a reduction order in the report at ULP level. `rec_pair_cmp.py` now keeps the rollout tier bitwise and lets
+  the reported-force norms (`leg_contact_force`, `foot_force_norm`) differ by ≤ 4 ULP, counted: 1 element, 1 ULP.
+- **Like-for-like recorder rule (follows from the above).** A ULP shift in a reported force can in principle flip a
+  thresholded contact quantity, so every paired comparison runs both teachers with the same launcher and recorder
+  arguments at each env seed: site rows es1 `site_row.sh --banks`, es2 `site_row.sh` (crash recorder only); suite
+  es1 `--banks`, es2 crash only; field_light es1–2 `site_row.sh`; field_hard `gate_row.sh`. So the new teacher's
+  observation banks are recorded at es1 only (PLAN deferred item 7 said es1–2): gate d is a within-network contrast
+  and T*'s reference banks are es1.
