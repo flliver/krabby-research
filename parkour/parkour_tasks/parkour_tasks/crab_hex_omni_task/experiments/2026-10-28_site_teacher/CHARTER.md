@@ -470,3 +470,39 @@ stage B 20 rows (14 T*-`flat` site twins + suite / field_light / field_hard flat
   `compare.json` and the dump scripts are committed.
 - Kit use: 21 config-dump launches (no physics), ≈ 0.1 GPU-h. Campaign total ≈ 7.0 / 60 GPU-h.
 - Next: commit the code move (code_sha moves), then R3b.
+
+## 2026-10-29 — Code move committed; R3b chain-spec edit PASS; PF2 next
+
+- **Code move committed locally** as 23e8d9e9: code_sha `794c4816a5191d87…` (was f996a87d), eval_sha
+  `4f04a278f439078d…` (was 7c561db4). eval_sha moved only through `experiments/tools/run_phases.py` (EVAL_CARRY carries
+  `KRABBY_SITE_CRITIC_OBS`), which is the planned change; R4's bitwise T* field_hard row is its GPU check. code_sha is
+  fixed from here to R10 unless PF2 forces a product fix.
+- **R3b spec edit** (`chain/pipeline_site.yaml`, `chain/spec_audit.py`, `chain/make_preflight.py`, `chain/offline_checks.sh`;
+  record `results/r3b/R3B_SPEC.md`):
+  - the p2a overlay adds SLACK_GEOM corridor, PROMOTE_RULE loc and LADDER b4; payload.training adds MAX_INIT '9'
+    (p3a / p3b only); every stage s1–p3b trains with CRITIC_OBS '1';
+  - row_strip is the 19 eval strip keys; p2a is 8000 its with no `site_extension` (Q1 a);
+  - carry_env forbidden prefixes are narrowed per decision 4, to full keys: the 19 strip keys plus MIX / DIFF /
+    LADDER, with KRABBY_P2R_ / SH_ / SN_STAND_ unchanged. Matching is `startswith`; the only overlaps (SLACK →
+    SLACK_GEOM / HALFW, PROMOTE → PROMOTE_RULE) are all forbidden; nothing prefixes CRITIC_OBS;
+  - the LADDER open item needed no deviation: gen composes row envs from the eval env plus overlay keys in EVAL_CARRY
+    only, so no row carries LADDER; pipeline.py would refuse a non-strip `row_strip` key anyway;
+  - the preflight run name is PF2 (try 2's `chain/preflight/PF` stays as recorded). `offline_checks.sh` drops the two
+    `site_ext_trigger` steps (they read the removed block; nothing is pre-registered for them under Q1 a);
+  - the spec's budget / seed_b / preflight / pin_blockers prose uses PLAN_rev1's no-extension column.
+- **Generated envs** (chain A, 64 files; PF2 byte-identical): the committed A envs gain exactly CRITIC_OBS=1 (64), the
+  three keys (p2a / p3a / p3b train + distill) and MAX_INIT=9 (p3a / p3b train + distill); no removals. Every eval and
+  row env carries CRITIC_OBS=1, OBS_LAYOUT v2 and HIST_FRAMES 10, and no other site key and no MAX_INIT.
+- **C2's spec part (decision 3):** `offline_checks.sh` OFFLINE_CHECKS fail=0, SPEC_AUDIT PASS (279 lines, 0 failing),
+  regen byte-identical. Locks re-written at code_sha 794c4816 / eval_sha 4f04a278 / tools_sha 909d400c:
+  `pipeline_site.lock.json` sha256 `84463a93…`, `pipeline_preflight.lock.json` `405d3061…`. They are written now
+  because PF2's guard needs them; PLAN_rev1's R7 re-lock after the M1 estimate still applies.
+- **Acceptance record** `results/stop1b/acceptance.json` (sha256 `5d6c8c78…`): C1–C5, C6a, C6b, C7 all PASS,
+  c3_t4_value 0.9958617081156502. `readout.acceptance_read` gives PASS.
+- **Independent check** (fable · high, `results/r3b/R3B_CHECK.md`): PASS, no finding. It re-ran offline_checks and
+  `pipeline.preflight()` (PF2 and A both clean), tabulated all 96 generated env files (0 violations), and ran 14
+  scratch mutations; spec_audit refused every one (e.g. CRITIC dropped from c5, LADDER on a row, the extension
+  restored, 11000 its, the old prefix restored, SLACK_HALFW set).
+- **What PF2 tests first.** The critic group on the Omni-Walk stages and across the Walk → Teacher resume has not run
+  on the GPU. PF2 is that check (per R3b, a load failure unarms the group: a blank knob, no code move).
+- Next: commit, then PF2 (`pipeline.py run --spec chain/preflight/pipeline_preflight.yaml --run PF2`, ≈ 0.62 GPU-h).

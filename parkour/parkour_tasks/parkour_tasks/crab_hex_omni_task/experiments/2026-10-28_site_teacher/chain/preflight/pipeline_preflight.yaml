@@ -3,6 +3,7 @@
 # chain's own overlays byte for byte, two gate rows. A GPU pass (~0.7 GPU-h), main's call, before the step-8 pin; its
 # outputs are a smoke, never a gate input. PASS = heads model_49 / 98 / 147 / 196, no DRIVER / GUARD / CRASH / INFRA /
 # LIVE / INVALID halt (gates/<stage>.json gate0 empty), both rows rc 0, the queue parked on FAIL halts only.
+# PLAN_rev1 R3b: run PF2 (the site stage's B1 / B3loc / B4 keys, p3a's M1 = 9, KRABBY_SITE_CRITIC_OBS=1 on every stage).
 schema: 1
 name: site_teacher_preflight
 notes: 'REDUCED preflight of site_teacher_chain (chain/pipeline_site.yaml): the chain''s stages s1, c6x, p2a (the site stage),
@@ -16,8 +17,8 @@ thresholds:
 lock: pipeline_preflight.lock.json
 N_p: 3000
 runs:
-  PF:
-    dir: PF
+  PF2:
+    dir: PF2
     walker_seed: 19
     dagger_seed: 19
     x_replay: false
@@ -29,8 +30,12 @@ runs:
 chain_name: '{run}_{stage}'
 carry_env:
   notes: 'Gate 0''s NAMED carry-env checks (F19''s, stated independently of gen''s composition), plus two for this chain:
-    every walker / payload row runs observation layout v2 (KRABBY_OMNI_OBS_LAYOUT), and no stage row carries a KRABBY_SITE_*
-    key (DESIGN 8.6, belt and braces beside gen''s refusal and the row_strip)'
+    every walker / payload row runs observation layout v2 (KRABBY_OMNI_OBS_LAYOUT), and no stage row carries a site training
+    key (DESIGN 8.6, belt and braces beside gen''s refusal and the row_strip). CHARTER 2026-10-29 decision 4 (F5''): the former
+    prefix KRABBY_SITE_ is narrowed to FULL keys -- the 19 site_keys.EVAL_STRIP_KEYS plus KRABBY_SITE_MIX / KRABBY_SITE_DIFF
+    / KRABBY_SITE_LADDER -- so the one site key an eval row must CARRY (KRABBY_SITE_CRITIC_OBS, run_phases.EVAL_CARRY) passes.
+    gate_read.carry_problems matches by str.startswith: a full key also refuses any longer key it prefixes (KRABBY_SITE_SLACK
+    -> _SLACK_GEOM / _SLACK_HALFW, KRABBY_SITE_PROMOTE -> _PROMOTE_RULE, all forbidden themselves); no entry prefixes KRABBY_SITE_CRITIC_OBS'
   common:
     KRABBY_STD_PARAM: soft
     KRABBY_INIT_STD: '0.8'
@@ -53,7 +58,28 @@ carry_env:
   - KRABBY_P2R_
   - KRABBY_SH_
   - KRABBY_SN_STAND_
-  - KRABBY_SITE_
+  - KRABBY_SITE_GROUND_COMBINE
+  - KRABBY_SITE_FOOT_FRICTION
+  - KRABBY_SITE_FOOT_DYN_RATIO
+  - KRABBY_SITE_FOOT_RESTITUTION
+  - KRABBY_SITE_ACTION_DELAY
+  - KRABBY_SITE_PROP_NOISE
+  - KRABBY_SITE_ROD_SCALE
+  - KRABBY_SITE_CAM_SCALE
+  - KRABBY_SITE_PROMOTE
+  - KRABBY_SITE_CRASH_N
+  - KRABBY_SITE_VOID_W
+  - KRABBY_SITE_EDGE_W
+  - KRABBY_SITE_BLOCKER_W
+  - KRABBY_SITE_SLACK
+  - KRABBY_SITE_IMPACT
+  - KRABBY_SITE_SLACK_GEOM
+  - KRABBY_SITE_SLACK_HALFW
+  - KRABBY_SITE_PROMOTE_RULE
+  - KRABBY_MAX_INIT_TERRAIN_LEVEL
+  - KRABBY_SITE_MIX
+  - KRABBY_SITE_DIFF
+  - KRABBY_SITE_LADDER
 row_timeout_s: 5400
 row_timeout_note: 'gate_row.sh''s SIGTERM bound per row (TP_ROW_TIMEOUT); a family''s timeout_s overrides it (the 16-wave
   body rows: 10800 s)'
@@ -70,6 +96,7 @@ payload:
     KRABBY_PAYLOAD_ZERO_FRAC: '0.25'
     KRABBY_PAYLOAD_COM_XY: '0.10'
     KRABBY_PAYLOAD_COM_Z: '0.309'
+    KRABBY_MAX_INIT_TERRAIN_LEVEL: '9'
   level_env:
     KRABBY_PAYLOAD_ZERO_FRAC: '0'
     KRABBY_PAYLOAD_COM_XY: '0'
@@ -218,6 +245,7 @@ stages:
     KRABBY_ACTION_RATE_W: '0'
     KRABBY_PPO_HAND_DIAG: '1'
     KRABBY_OMNI_OBS_LAYOUT: v2
+    KRABBY_SITE_CRITIC_OBS: '1'
   gate:
     class: walker
     rows:
@@ -264,6 +292,7 @@ stages:
     KRABBY_ACTION_RATE_W: '0'
     KRABBY_PPO_HAND_DIAG: '1'
     KRABBY_OMNI_OBS_LAYOUT: v2
+    KRABBY_SITE_CRITIC_OBS: '1'
   gate:
     class: walker
     rows: []
@@ -275,7 +304,7 @@ stages:
   kind: driver
   lineage: site
   base: 2a
-  iters: 11000
+  iters: 8000
   resume: c6x
   eval:
   - suite
@@ -333,6 +362,10 @@ stages:
     KRABBY_SITE_PROP_NOISE: '1.0'
     KRABBY_SITE_ROD_SCALE: 0.8:1.2
     KRABBY_SITE_CAM_SCALE: 0.8:1.2
+    KRABBY_SITE_SLACK_GEOM: corridor
+    KRABBY_SITE_PROMOTE_RULE: loc
+    KRABBY_SITE_LADDER: b4
+    KRABBY_SITE_CRITIC_OBS: '1'
   row_strip:
   - KRABBY_SITE_GROUND_COMBINE
   - KRABBY_SITE_FOOT_FRICTION
@@ -349,6 +382,10 @@ stages:
   - KRABBY_SITE_BLOCKER_W
   - KRABBY_SITE_SLACK
   - KRABBY_SITE_IMPACT
+  - KRABBY_SITE_SLACK_GEOM
+  - KRABBY_SITE_SLACK_HALFW
+  - KRABBY_SITE_PROMOTE_RULE
+  - KRABBY_MAX_INIT_TERRAIN_LEVEL
   gate:
     class: walker
     rows:
@@ -395,6 +432,10 @@ stages:
   - KRABBY_SITE_BLOCKER_W
   - KRABBY_SITE_SLACK
   - KRABBY_SITE_IMPACT
+  - KRABBY_SITE_SLACK_GEOM
+  - KRABBY_SITE_SLACK_HALFW
+  - KRABBY_SITE_PROMOTE_RULE
+  - KRABBY_MAX_INIT_TERRAIN_LEVEL
   gate:
     class: walker
     rows: []

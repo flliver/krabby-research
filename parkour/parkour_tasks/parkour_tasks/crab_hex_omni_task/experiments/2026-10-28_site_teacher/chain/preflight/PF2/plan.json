@@ -1,0 +1,169 @@
+{
+ "dagger_seed": 19,
+ "levels": {
+  "0": "envs/levels/L000.env",
+  "135": "envs/levels/L135.env",
+  "180": "envs/levels/L180.env",
+  "225": "envs/levels/L225.env",
+  "270": "envs/levels/L270.env",
+  "45": "envs/levels/L045.env",
+  "90": "envs/levels/L090.env"
+ },
+ "order": [
+  "s1",
+  "c6x",
+  "p2a",
+  "p3a"
+ ],
+ "run": "PF2",
+ "spec": "pipeline_preflight.yaml",
+ "spec_sha256": "cceac95b8d44790e59e86624b9088aa68b1215b2a880a6ee1d5e5b433d012c02",
+ "stages": {
+  "c6x": {
+   "after": [
+    "s1"
+   ],
+   "base": "1a",
+   "chain": "PF2_c6x",
+   "distill_env": "envs/c6x.distill.env",
+   "env": "envs/c6x.env",
+   "gate_rows": [],
+   "iters": 50,
+   "kind": "driver",
+   "needs": [],
+   "overlay_sha256": "487e9327a1de2184ca1a630804f65fd76e4a37d5733f7c1530fd883f6460e4b4",
+   "row_env": {
+    "field_hard": "envs/c6x.field_hard.env",
+    "field_light": "envs/c6x.field_light.env",
+    "field_suite": "envs/c6x.field_suite.env",
+    "field_turn": "envs/c6x.field_turn.env",
+    "ring_obst": "envs/c6x.ring_obst.env"
+   },
+   "seed": 19,
+   "settled": [],
+   "train_env": "envs/c6x.train.env",
+   "trained": [
+    "stand",
+    "fwd",
+    "side",
+    "back",
+    "diag",
+    "turn",
+    "move_turn"
+   ],
+   "trained_csv": "stand,fwd,side,back,diag,turn,move_turn",
+   "when": null
+  },
+  "p2a": {
+   "after": [
+    "c6x"
+   ],
+   "base": "2a",
+   "chain": "PF2_p2a",
+   "distill_env": "envs/p2a.distill.env",
+   "env": "envs/p2a.env",
+   "gate_rows": [
+    "suite@1:driver",
+    "field_hard@1"
+   ],
+   "iters": 50,
+   "kind": "driver",
+   "needs": [],
+   "overlay_sha256": "336bc0f49d02c80df23d1e933f60ad3220dd4f23f646088365d28ce4a03098d3",
+   "row_env": {
+    "field_hard": "envs/p2a.field_hard.env",
+    "field_light": "envs/p2a.field_light.env",
+    "field_suite": "envs/p2a.field_suite.env",
+    "field_turn": "envs/p2a.field_turn.env",
+    "ring_obst": "envs/p2a.ring_obst.env"
+   },
+   "seed": 19,
+   "settled": [],
+   "train_env": "envs/p2a.train.env",
+   "trained": [
+    "stand",
+    "fwd",
+    "side",
+    "back",
+    "diag",
+    "turn",
+    "move_turn"
+   ],
+   "trained_csv": "stand,fwd,side,back,diag,turn,move_turn",
+   "when": null
+  },
+  "p3a": {
+   "after": [
+    "p2a"
+   ],
+   "base": "2a",
+   "chain": "PF2_p3a",
+   "distill_env": "envs/p3a.distill.env",
+   "env": "envs/p3a.env",
+   "gate_rows": [],
+   "iters": 50,
+   "kind": "driver",
+   "needs": [],
+   "overlay_sha256": "e4751657b0717b8afc012521f7e2834e7f16c220b4a76d9fd3840298521068ae",
+   "row_env": {
+    "field_hard": "envs/p3a.field_hard.env",
+    "field_light": "envs/p3a.field_light.env",
+    "field_suite": "envs/p3a.field_suite.env",
+    "field_turn": "envs/p3a.field_turn.env",
+    "ring_obst": "envs/p3a.ring_obst.env"
+   },
+   "seed": 19,
+   "settled": [],
+   "train_env": "envs/p3a.train.env",
+   "trained": [
+    "stand",
+    "fwd",
+    "side",
+    "back",
+    "diag",
+    "turn",
+    "move_turn"
+   ],
+   "trained_csv": "stand,fwd,side,back,diag,turn,move_turn",
+   "when": null
+  },
+  "s1": {
+   "after": [],
+   "base": "1b",
+   "chain": "PF2_s1",
+   "distill_env": "envs/s1.distill.env",
+   "env": "envs/s1.env",
+   "gate_rows": [
+    "suite@1:driver",
+    "side22@1"
+   ],
+   "iters": 50,
+   "kind": "driver",
+   "needs": [],
+   "overlay_sha256": "c33889aac00328eb919f6d39dc386dc9d3bd23e369a9f29a48accfce0bd89a51",
+   "row_env": {
+    "field_hard": "envs/s1.field_hard.env",
+    "field_light": "envs/s1.field_light.env",
+    "field_suite": "envs/s1.field_suite.env",
+    "field_turn": "envs/s1.field_turn.env",
+    "ring_obst": "envs/s1.ring_obst.env"
+   },
+   "seed": 19,
+   "settled": [],
+   "train_env": "envs/s1.train.env",
+   "trained": [
+    "stand",
+    "fwd",
+    "side",
+    "back"
+   ],
+   "trained_csv": "stand,fwd,side,back",
+   "when": null
+  }
+ },
+ "thresholds": {
+  "file": "../../../2026-10-16_task4_pipeline/thresholds_v1_2.json",
+  "version": "v1.2"
+ },
+ "walker_seed": 19
+}

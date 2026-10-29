@@ -1,0 +1,13 @@
+{
+ "checks": {
+  "C1": "PASS",
+  "C2": "PASS",
+  "C3": "PASS",
+  "C4": "PASS",
+  "C5": "PASS",
+  "C6a": "PASS",
+  "C6b": "PASS",
+  "C7": "PASS"
+ },
+ "c3_t4_value": 0.9958617081156502
+}

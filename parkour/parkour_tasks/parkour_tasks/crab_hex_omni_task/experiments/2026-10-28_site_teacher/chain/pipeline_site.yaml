@@ -18,12 +18,14 @@
 # (PLAN deferred item 2) hold with the frozen tools; every other name in this file says "site stage".
 schema: 1
 name: site_teacher_chain
-notes: 'Construction-site teacher (2026-10-28_site_teacher) PLAN step 8: F19''s teacher chain s1 6000 -> c4 1500 -> c5
-  1500 -> c6 2000 -> c6x 4000 -> SITE stage 11000 (8000 + the one +3000 extension, spent up front: CHARTER 2026-10-29
-  pre-pin; id p2a, replaces F19''s p2a: site terrain, default mix flat 0.2 / legacy
-  field 0.2 / hazards 0.6) -> p3a 3000 -> p3b 3000, from scratch on observation layout v2 (KRABBY_OMNI_OBS_LAYOUT=v2 from
-  s1; 10-frame history), site DR from the site stage onward only, F19''s v1.2 stage gates unchanged. PLAN and CHARTER
-  win over this file.'
+notes: 'Construction-site teacher (2026-10-28_site_teacher) PLAN step 8 as amended by PLAN_rev1 "Step 8 changes"
+  (R3b, 2026-10-29): F19''s teacher chain s1 6000 -> c4 1500 -> c5 1500 -> c6 2000 -> c6x 4000 -> SITE stage 8000 (no
+  +3000 extension: user decision Q1 a, CHARTER 2026-10-29; id p2a, replaces F19''s p2a: site terrain, default mix flat
+  0.2 / legacy field 0.2 / hazards 0.6, B1 corridor slack, B2 / B3loc promotion, B4 ladder) -> p3a 3000 -> p3b 3000
+  (M1: initial terrain levels U{0..9}), from scratch on observation layout v2 (KRABBY_OMNI_OBS_LAYOUT=v2 from s1;
+  10-frame history) with the critic-only site group (KRABBY_SITE_CRITIC_OBS=1 from s1: one critic width for every
+  resume), site DR from the site stage onward only, F19''s v1.2 stage gates unchanged. PLAN, PLAN_rev1 and CHARTER win
+  over this file.'
 plant: A15+B
 # F19's committed thresholds v1.2, referenced in place (not copied): the stage gates are F19's, unchanged (PLAN step 8)
 thresholds:
@@ -49,7 +51,12 @@ chain_name: '{run}_{stage}'
 carry_env:
   notes: 'Gate 0''s NAMED carry-env checks (F19''s, stated independently of gen''s composition), plus two for this
     chain: every walker / payload row runs observation layout v2 (KRABBY_OMNI_OBS_LAYOUT), and no stage row carries a
-    KRABBY_SITE_* key (DESIGN 8.6, belt and braces beside gen''s refusal and the row_strip)'
+    site training key (DESIGN 8.6, belt and braces beside gen''s refusal and the row_strip). CHARTER 2026-10-29
+    decision 4 (F5''): the former prefix KRABBY_SITE_ is narrowed to FULL keys -- the 19 site_keys.EVAL_STRIP_KEYS plus
+    KRABBY_SITE_MIX / KRABBY_SITE_DIFF / KRABBY_SITE_LADDER -- so the one site key an eval row must CARRY
+    (KRABBY_SITE_CRITIC_OBS, run_phases.EVAL_CARRY) passes. gate_read.carry_problems matches by str.startswith: a full
+    key also refuses any longer key it prefixes (KRABBY_SITE_SLACK -> _SLACK_GEOM / _SLACK_HALFW, KRABBY_SITE_PROMOTE
+    -> _PROMOTE_RULE, all forbidden themselves); no entry prefixes KRABBY_SITE_CRITIC_OBS'
   common:
     KRABBY_STD_PARAM: soft
     KRABBY_INIT_STD: '0.8'
@@ -72,7 +79,28 @@ carry_env:
   - KRABBY_P2R_
   - KRABBY_SH_
   - KRABBY_SN_STAND_
-  - KRABBY_SITE_
+  - KRABBY_SITE_GROUND_COMBINE
+  - KRABBY_SITE_FOOT_FRICTION
+  - KRABBY_SITE_FOOT_DYN_RATIO
+  - KRABBY_SITE_FOOT_RESTITUTION
+  - KRABBY_SITE_ACTION_DELAY
+  - KRABBY_SITE_PROP_NOISE
+  - KRABBY_SITE_ROD_SCALE
+  - KRABBY_SITE_CAM_SCALE
+  - KRABBY_SITE_PROMOTE
+  - KRABBY_SITE_CRASH_N
+  - KRABBY_SITE_VOID_W
+  - KRABBY_SITE_EDGE_W
+  - KRABBY_SITE_BLOCKER_W
+  - KRABBY_SITE_SLACK
+  - KRABBY_SITE_IMPACT
+  - KRABBY_SITE_SLACK_GEOM
+  - KRABBY_SITE_SLACK_HALFW
+  - KRABBY_SITE_PROMOTE_RULE
+  - KRABBY_MAX_INIT_TERRAIN_LEVEL
+  - KRABBY_SITE_MIX
+  - KRABBY_SITE_DIFF
+  - KRABBY_SITE_LADDER
 # the campaign's outputs root (LOG.md), absolute: a worktree-relative root would vanish with the worktree
 row_out: /home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/chain
 row_timeout_s: 5400
@@ -96,16 +124,29 @@ base_spec:
   audit: chain/spec_audit.py
   deltas:
     all_driver_stages: 'append KRABBY_OMNI_OBS_LAYOUT=v2 (CHARTER 2026-10-28 settled 1-2 / 2026-10-29: v2 from s1; the
-      10-frame history is the default, KRABBY_OMNI_HIST_FRAMES unset)'
-    p2a: 'the SITE stage: iters 5000 -> 11000 (PLAN 8000 + the settled-10 +3000 extension applied unconditionally,
-      CHARTER 2026-10-29 pre-pin); KRABBY_FLAT_TERRAIN_GEOM field -> site in place (KRABBY_SITE_MIX /
-      KRABBY_SITE_DIFF unset = the default mix flat 0.2 / legacy field 0.2 / hazards 0.6, site d 0:1); appended: v2, the
-      STOP-0 task doses (KRABBY_SITE_PROMOTE 1, KRABBY_SITE_CRASH_N 50, KRABBY_SITE_VOID_W -1.0, KRABBY_SITE_BLOCKER_W
-      -0.5, KRABBY_SITE_SLACK 1) and site DR (scripts/step6_envs.SITE_DR); KRABBY_SITE_EDGE_W and KRABBY_SITE_IMPACT
-      unset (offline replays FAIL); the legacy KRABBY_EDGE_W keeps the 2a preset''s -0.3 (not in the overlay, as in
-      F19); F19''s FIELD_* / DIFF / PROMOTE keys stay (they configure the legacy field columns); row_strip'
-    p3a_p3b: 'overlay_from the site stage (so site DR and the task terms carry, as PLAN step 5 / DESIGN 6.1 stage
-      them); payload rule unchanged; row_strip'
+      10-frame history is the default, KRABBY_OMNI_HIST_FRAMES unset), then KRABBY_SITE_CRITIC_OBS=1 as the LAST
+      overlay key (PLAN_rev1 Step 8 changes / CHARTER 2026-10-29: the critic-only group from s1, one critic width for
+      every resume; probe K 4). It is an EVAL_CARRY key, so every stage eval / row env carries it too (the eval
+      runner refuses a critic-armed checkpoint otherwise)'
+    p2a: 'the SITE stage: iters 5000 -> 8000 (PLAN 8000; PLAN_rev1 Q1 a, CHARTER 2026-10-29: NO +3000 extension and no
+      site_extension block: a field_hard miss at the 8000 head is the site gate''s plain FAIL -> HALT);
+      KRABBY_FLAT_TERRAIN_GEOM field -> site in place (KRABBY_SITE_MIX / KRABBY_SITE_DIFF unset = the default mix flat
+      0.2 / legacy field 0.2 / hazards 0.6, site d 0:1); appended: v2, the STOP-0 task doses (KRABBY_SITE_PROMOTE 1,
+      KRABBY_SITE_CRASH_N 50, KRABBY_SITE_VOID_W -1.0, KRABBY_SITE_BLOCKER_W -0.5, KRABBY_SITE_SLACK 1), site DR
+      (scripts/step6_envs.SITE_DR), the three PLAN_rev1 keys (scripts/step6_envs.PILOT2_DELTA: KRABBY_SITE_SLACK_GEOM
+      corridor, KRABBY_SITE_PROMOTE_RULE loc, KRABBY_SITE_LADDER b4; KRABBY_SITE_SLACK_HALFW unset = 1.4 m, as
+      pilot-2), then KRABBY_SITE_CRITIC_OBS 1; KRABBY_SITE_EDGE_W and KRABBY_SITE_IMPACT unset (offline replays FAIL);
+      the legacy KRABBY_EDGE_W keeps the 2a preset''s -0.3 (not in the overlay, as in F19); F19''s FIELD_* / DIFF /
+      PROMOTE keys stay (they configure the legacy field columns); row_strip = the 19 eval-strip keys'
+    p3a_p3b: 'overlay_from the site stage (so site DR, the task terms, the three PLAN_rev1 keys and the critic group
+      carry, as PLAN step 5 / DESIGN 6.1 stage them); payload rule unchanged except payload.training gains
+      KRABBY_MAX_INIT_TERRAIN_LEVEL 9 (PLAN_rev1 M1: Spec.overlay applies payload.training to overlay_from stages only,
+      so it reaches p3a / p3b and no earlier stage); row_strip = the 19 eval-strip keys'
+    rows: 'KRABBY_SITE_LADDER is NOT a strip key (lowband eval rows set it) and is not added to row_strip (pipeline.py
+      graph_problems refuses a row_strip key outside site_keys.eval_strip_keys()). No stage row can carry it: gen
+      composes every eval / row env as run_phases.eval_env_for(carry_overlay=overlay), which keeps only EVAL_CARRY keys
+      of the overlay, plus the manifest env block (F19''s manifests carry no site key); spec_audit checks the generated
+      row envs (no KRABBY_SITE_* key but KRABBY_SITE_CRITIC_OBS=1, no KRABBY_MAX_INIT_TERRAIN_LEVEL)'
     removed: 'p3c (PLAN step 8 ends at p3b; payload stays 0-180 kg, settled 3) and every student / stand / bundle stage
       (st, sel, sn, sh, sn_ref, sh_ref, bundle: not in phase 1); runs R18 (no replay_of lineage to replay) and dry
       (replaced by the reduced preflight spec)'
@@ -114,6 +155,7 @@ payload:
     KRABBY_PAYLOAD_ZERO_FRAC: '0.25'
     KRABBY_PAYLOAD_COM_XY: '0.10'
     KRABBY_PAYLOAD_COM_Z: '0.309'
+    KRABBY_MAX_INIT_TERRAIN_LEVEL: '9'
   level_env:
     KRABBY_PAYLOAD_ZERO_FRAC: '0'
     KRABBY_PAYLOAD_COM_XY: '0'
@@ -262,6 +304,7 @@ stages:
     KRABBY_ACTION_RATE_W: '0'
     KRABBY_PPO_HAND_DIAG: '1'
     KRABBY_OMNI_OBS_LAYOUT: v2
+    KRABBY_SITE_CRITIC_OBS: '1'
   gate:
     class: walker
     rows:
@@ -304,6 +347,7 @@ stages:
     KRABBY_ACTION_RATE_W: '0'
     KRABBY_PPO_HAND_DIAG: '1'
     KRABBY_OMNI_OBS_LAYOUT: v2
+    KRABBY_SITE_CRITIC_OBS: '1'
   gate:
     class: walker
     rows:
@@ -348,6 +392,7 @@ stages:
     KRABBY_ACTION_RATE_W: '0'
     KRABBY_PPO_HAND_DIAG: '1'
     KRABBY_OMNI_OBS_LAYOUT: v2
+    KRABBY_SITE_CRITIC_OBS: '1'
   gate:
     class: walker
     rows:
@@ -392,6 +437,7 @@ stages:
     KRABBY_ACTION_RATE_W: '0'
     KRABBY_PPO_HAND_DIAG: '1'
     KRABBY_OMNI_OBS_LAYOUT: v2
+    KRABBY_SITE_CRITIC_OBS: '1'
   gate:
     class: walker
     rows:
@@ -440,6 +486,7 @@ stages:
     KRABBY_ACTION_RATE_W: '0'
     KRABBY_PPO_HAND_DIAG: '1'
     KRABBY_OMNI_OBS_LAYOUT: v2
+    KRABBY_SITE_CRITIC_OBS: '1'
   gate:
     class: walker
     rows:
@@ -454,13 +501,13 @@ stages:
     - ring_obst@2
   needs:
   - c6
-# ---- the SITE stage (id p2a; see the header). Replaces F19's p2a: 11000 iterations on the site terrain (PLAN's 8000
-# plus the one +3000 extension, applied unconditionally; see site_extension).
+# ---- the SITE stage (id p2a; see the header). Replaces F19's p2a: 8000 iterations on the site terrain (PLAN's 8000;
+# no extension: PLAN_rev1 Q1 a, CHARTER 2026-10-29).
 - id: p2a
   kind: driver
   lineage: site
   base: 2a
-  iters: 11000
+  iters: 8000
   resume: c6x
   eval:
   - suite
@@ -518,7 +565,11 @@ stages:
     KRABBY_SITE_PROP_NOISE: '1.0'
     KRABBY_SITE_ROD_SCALE: '0.8:1.2'
     KRABBY_SITE_CAM_SCALE: '0.8:1.2'
-  # DESIGN 8.6: TP_STRIP_KEYS of every gate / payload-level row = refused U these (site_keys.eval_strip_keys(), 15)
+    KRABBY_SITE_SLACK_GEOM: corridor
+    KRABBY_SITE_PROMOTE_RULE: loc
+    KRABBY_SITE_LADDER: b4
+    KRABBY_SITE_CRITIC_OBS: '1'
+  # DESIGN 8.6: TP_STRIP_KEYS of every gate / payload-level row = refused U these (site_keys.eval_strip_keys(), 19)
   row_strip:
   - KRABBY_SITE_GROUND_COMBINE
   - KRABBY_SITE_FOOT_FRICTION
@@ -535,6 +586,10 @@ stages:
   - KRABBY_SITE_BLOCKER_W
   - KRABBY_SITE_SLACK
   - KRABBY_SITE_IMPACT
+  - KRABBY_SITE_SLACK_GEOM
+  - KRABBY_SITE_SLACK_HALFW
+  - KRABBY_SITE_PROMOTE_RULE
+  - KRABBY_MAX_INIT_TERRAIN_LEVEL
   gate:
     class: walker
     rows:
@@ -563,8 +618,9 @@ stages:
   needs:
   - c6x
   notes: 'the SITE stage. Its decisive lines are F19''s p2a v1.2 lines (floors es1-2, side22 FAST/FAST, field_hard >= 0.635
-    pooled es1-4), read once, on the 11000-iteration head (the +3000 extension is already in `iters`; see
-    `site_extension`): a miss is the gate''s FAIL HALT = settled 10''s "then HALT"'
+    pooled es1-4), read once, on the 8000-iteration head: a miss is the gate''s plain FAIL -> HALT (PLAN_rev1 Q1 a, no
+    extension; settled 10 superseded, CHARTER 2026-10-29). The early site-stage reads at its 3000 / 6000 (PLAN_rev1
+    Step 8 changes) are CPU, record and ask only, outside this file'
 - id: p3a
   kind: driver
   lineage: site
@@ -603,6 +659,10 @@ stages:
   - KRABBY_SITE_BLOCKER_W
   - KRABBY_SITE_SLACK
   - KRABBY_SITE_IMPACT
+  - KRABBY_SITE_SLACK_GEOM
+  - KRABBY_SITE_SLACK_HALFW
+  - KRABBY_SITE_PROMOTE_RULE
+  - KRABBY_MAX_INIT_TERRAIN_LEVEL
   gate:
     class: payload
     top_level: 90
@@ -649,6 +709,10 @@ stages:
   - KRABBY_SITE_BLOCKER_W
   - KRABBY_SITE_SLACK
   - KRABBY_SITE_IMPACT
+  - KRABBY_SITE_SLACK_GEOM
+  - KRABBY_SITE_SLACK_HALFW
+  - KRABBY_SITE_PROMOTE_RULE
+  - KRABBY_MAX_INIT_TERRAIN_LEVEL
   gate:
     class: payload
     top_level: 180
@@ -671,71 +735,11 @@ stages:
     only. It names the new teacher''s payload head; it does not touch the campaign''s T* (F19 p3b model_25992)'
 # ---------------------------------------------------------------------------- declared, NOT executable by pipeline.py
 # Blocks pipeline.py ignores. They pre-register the rules main applies; chain/spec_audit.py checks their numbers against
-# the frozen files (thresholds_site_v1.json, thresholds_v1_2.json, site_raster.SITE_KIND_POLICY, the reader's sha256).
+# the frozen files (thresholds_site_v1.json, thresholds_v1_2.json) and the step-9 fill.
 #
-# PLAN step 8 / settled 10: the site stage's one +3000-iteration extension, declared before lock.
-site_extension:
-  stage: p2a
-  iters: 3000
-  max_extensions: 1
-  trigger_any:
-    slope:
-      rule: 'any TRIGGER kind''s curriculum level still rising at the end of the site stage: the OLS slope of
-        Metrics/base_parkour/site_level/<kind> over the last slope_window iterations > slope_threshold
-        (readout.tf_scalars + readout.stall_and_slope, the STOP-1 code path, through `reader`)'
-      thresholds_file: ../thresholds_site_v1.json
-      slope_threshold: 0.0005
-      slope_window: 1000
-      # the hazard columns: site_raster.SITE_KIND_POLICY cross (1) or void (2), one curriculum column each (PLAN 2-3)
-      kinds:
-      - pits
-      - trench
-      - ledge_down
-      - ledge_up
-      - terraces
-      - snags
-      - straddle
-      - rubble
-      - ramps
-      ignored_kinds:
-        chests: blocker (PLAN step 3 exempts blockers from the slope rule)
-        walls: blocker (PLAN step 3 exempts blockers from the slope rule)
-        flat: legacy promotion; a flat column has no difficulty, its level is only a row index
-        field_sparse: legacy field column (TERRAIN_PROMOTE rule); the legacy field's capability is the field_hard trigger
-        field_dense: legacy field column (TERRAIN_PROMOTE rule); the legacy field's capability is the field_hard trigger
-      ignored_note: 'readout.stall_and_slope sets `rising` on EVERY logged kind (it nulls only `stalled` on chests /
-        walls); `rising` on an ignored kind never triggers. Evidence (SITE7_pilot tfevents, its 25992-27076, read
-        2026-10-29): flat 4.1e-3, field_sparse 5.0e-3, field_dense 4.9e-3 levels/it, 8-10x the threshold, against
-        |slope| <= 4e-4 on 8 of the 9 hazard kinds (ramps 1.4e-3)'
-      noise_note: 'NOT characterised before the freeze (for main, before the pin): on the live pilot (its 25992-27546,
-        read 2026-10-29, 1000-it windows ending every 10 its) the any-of-9 rule fires in 55 of 56 windows, and single
-        kinds swing across 5e-4 within ~200 its (ramps 1.4e-3 -> 3.3e-4, ledge_down -1.7e-4 -> 5.0e-4); the naive OLS
-        SE (1e-5 to 2.5e-5) ignores the series'' autocorrelation, and a mastered kind under loop-back has an oscillating
-        mean level. The rule may therefore fire at the end of a converged site stage. The threshold is frozen
-        (thresholds_site_v1.json stop1); this block does not re-specify it'
-    field_hard:
-      rule: 'the site stage''s inherited line missed: p2a.capability.field_hard (thresholds_v1_2.json, field_hard
-        completion pooled es1-4, n 400) < 0.635, read by gate_read.field_hard_line (the gate''s own function)'
-      line_id: p2a.capability.field_hard
-      line: 0.635
-      fires: 'on the field_hard value alone (settled 10''s wording); another failed decisive line of the site stage
-        (floors, side22) is F19''s HALT as before, and if the extension runs the whole gate is re-read on the extended
-        head'
-  reader: site_ext_trigger.py
-  reader_sha256: c7ef21ce5cb250f0b7710f030837f40fbc814a63694f827a503a42d20d8e422d
-  applied: unconditional
-  applied_reason: 'CHARTER 2026-10-29 (pre-pin, before any chain number): the site stage trains 8000 + 3000 = 11000
-    iterations outright. (1) pipeline.py cannot extend a stage conditionally, and a TP edit or re-lock mid-chain
-    GUARD-halts the queue (both reviews, 2026-10-29). (2) The frozen slope rule would fire on nearly every outcome: on
-    the live pilot the any-of-9 rule fires in 55 of 56 sliding 1000-it windows (noise_note), so the conditional plan
-    is, in practice, the unconditional one. (3) The field_hard reading of settled 10 is kept: field_hard < 0.635 on the
-    11000-iteration head is the site gate''s own FAIL HALT (pipeline.py, natively), the outcome "one +3000 extension,
-    then HALT" names. The only case that differs from the PLAN wording is "slopes flat AND field_hard met at 8000",
-    where this spends 2.06 GPU-h the conditional rule would not (inside the cap; budget below)'
-  report_only: 'the trigger_any rules above are READ AND REPORTED on the 11000-iteration head (site_ext_trigger.py: the
-    slope over the 9 hazard kinds; --field-hard on field_hard@1-4), never acted on: the one extension is spent, so a
-    rising slope never extends again (settled 10), and the field_hard line is the stage gate''s'
-  max_extensions_left: 0
+# NO site_extension block (PLAN_rev1 Q1 a, CHARTER 2026-10-29 user decision): the site stage trains 8000 iterations
+# and its field_hard line (p2a.capability.field_hard >= 0.635, F19 v1.2) is read once on the 8000 head; a miss is the
+# gate's plain FAIL -> HALT. chain/site_ext_trigger.py (the settled-10 trigger reader) is no longer pre-registered.
 # PLAN step 8 / settled 7: SEED B, declared here so it is fixed before lock; deliberately NOT a `runs:` entry, so
 # pipeline.py can never start it (a run here would train s1-c6x at seed B, and pipeline.py cannot resume one run's
 # first stage from another run's head).
@@ -766,12 +770,13 @@ seed_b:
     it gets its own spec and lock (chain/pipeline_site_B.yaml, run B), so nothing in A''s lock waits on it. The executor
     (RECOMMENDED: a TP edit letting a spec''s FIRST driver stage take resume {checkpoint, sha256, iteration} plus a
     `gate: {class: none}`; alternative: a campaign queue as scripts/queue_step7.sh) is built then, when no pinned run is
-    live. B''s site stage is A''s exactly (11000 iterations, the extension spent up front; no trigger read); B''s
-    field_hard is read by its replication rows (gate a''s line), not by F19''s p2a stage line'
+    live. B''s site stage is A''s exactly (8000 iterations, no extension: PLAN_rev1 Q1 a, R10); B''s field_hard is
+    read by its replication rows (gate a''s line), not by F19''s p2a stage line'
   cost_gpu_h:
-    training: 11.03
+    training: 9.2
     replication_rows: 2.4
-    total: 13.43
+    total: 11.6
+    note: 'PLAN_rev1 Budget, R10 seed B "without the extension" (approx. 11.6; 13.43 - 3000 x 2.211 s = 1.84 h)'
 # PLAN step 9: the frozen thresholds_site_v1.json leaves gate_a.payload.stage_read null ("the new chain's p3b stage
 # read"); this is the fill and the teacher identities, for main to record in CHARTER before any new-teacher number.
 step9_handoff:
@@ -789,44 +794,54 @@ step9_handoff:
   tstar_pick: 'reported, not the step-9 teacher: on a p3a / p3b max_stable tie F19''s rule picks p3a (the earlier
     stage) while the pre-registered new teacher stays p3b'
   new_teacher_b: SITE9_newB (names.new_b) = seed B's p3b head
-# review 2026-10-29 F3: the three v2 paths no smoke has run, exercised before the pin by a REDUCED spec (~0.7 GPU-h)
+# review 2026-10-29 F3: the three v2 paths no smoke has run, exercised before the pin by a REDUCED spec (~0.7 GPU-h).
+# PLAN_rev1 R3b: re-run as PF2 at the new code_sha with the new knobs and M1 = 9 (run PF = preflight try 2, PASS at
+# code_sha f996a87d; its run dir chain/preflight/PF is kept as the record and is no longer a run of the preflight spec).
 preflight:
   spec: preflight/pipeline_preflight.yaml
-  run: PF
+  run: PF2
   covers: 's1 from scratch on Omni-Walk under v2 (base 1b) through launch_candidates.sh (the driver''s overlay audit +
     head recording live); the Walk 1b -> 1a resume with CLOCK_HIDE 0 -> 1 (c6x overlay); the Walk -> Teacher resume
-    into the site stage under v2 + site + site DR; a p3a payload window under v2 (overlay_from the site stage); the
+    into the site stage under v2 + site + site DR + the PLAN_rev1 keys (B1 corridor, B3loc, B4 ladder); a p3a payload
+    window under v2 (overlay_from the site stage) with M1 KRABBY_MAX_INIT_TERRAIN_LEVEL 9; the critic-only group
+    (KRABBY_SITE_CRITIC_OBS 1) on every stage, so each resume and each gate_row.sh load checks the critic record; the
     driver''s suite eval on a Walk and on a Teacher head; side22@1 on the v2 Walk head and field_hard@1 on the v2 site
-    head through gate_row.sh (TP_STRIP_KEYS = the 15 site keys) with Gate 0''s carry checks'
+    head through gate_row.sh (TP_STRIP_KEYS = the 19 site keys) with Gate 0''s carry checks'
   pass: 'heads model_49 / model_98 / model_147 / model_196; no DRIVER / GUARD / CRASH / INFRA / LIVE / INVALID halt
     (every gates/<stage>.json gate0 empty); both rows rc 0; the queue ends `parked` with FAIL halts only (50-iteration
     walkers miss the floors by design; stages are ordered by `after:`, so a FAIL never blocks the next one)'
-  cost_gpu_h: 0.7
-  after: 'its run dir and rows are a smoke, never a gate input; a product-code fix it forces moves code_sha (T*''s rows
-    then re-run as SITE9_tstar, CHARTER 2026-10-29) BEFORE the pin, which is the point of running it first'
+  cost_gpu_h: 0.62
+  after: 'its run dir and rows are a smoke, never a gate input; a product-code fix it forces moves code_sha before any
+    T* row or pilot-2 is spent (back to R2-R3, PLAN_rev1 R3b), which is the point of running it first. A critic-record
+    load failure unarms the group (blank knob, no code move)'
 pin_blockers:
   notes: 'what must be closed, and recorded in CHARTER, before `pipeline.py lock` is re-run at the step-8 pin. The lock
     written now (pipeline_site.lock.json) is PROVISIONAL: it validates the guard path offline, nothing more'
   items:
-  - 'CLOSED 2026-10-29 (CHARTER): the extension is applied unconditionally (site stage 11000); no executor needed'
+  - 'CLOSED 2026-10-29 (CHARTER, user decision Q1 a): no extension; site stage 8000; no executor needed'
   - 'CLOSED 2026-10-29 (CHARTER): seed B''s executor is decided after seed A''s step 9 (own spec + lock)'
-  - 'the preflight run passing (preflight.pass), or main waiving it in CHARTER'
+  - 'the preflight run PF2 passing (preflight.pass) at the R3b code_sha, or main waiving it in CHARTER'
+  - 'PLAN_rev1 R7: the M1 re-sort estimate (a lower M1 cap or a later p3a / p3b collapse `after` is a spec delta) and
+    the re-lock'
   - 'CHARTER records: the extension decision, the step-9 fill and teacher identities (step9_handoff), seed B''s row
     set, and the re-price (budget)'
   - 're-gen + re-lock (both specs) after any TP / spec edit; the pin = the lock''s sha at the first `run`'
 budget:
-  notes: 'the PLAN step-7 re-price, from the measured chain s/it (2.211, v2 + site + site DR, 256 envs) and F19''s
-    measured stage / row walls (F19/pipeline_state.json). GPU-h. Seed A: s1-c6x 6.52 + site 11000 x 2.211 s + 0.22 =
-    6.98 + p3a / p3b 4.05 = 17.55 training + 7.23 stage rows (+0.7 if p3b holds 180 kg). Seed B: 6.98 + 4.05 + 2.4
-    replication rows. Worst case = upper + T*''s rows re-run as SITE9_tstar (3.4) if the preflight forces a code fix'
-  spent: 5.9
-  preflight: 0.7
-  seed_a_chain_and_stage_rows: 24.78
-  seed_a_upper: 25.48
-  step9: '8-10'
-  seed_b: 13.43
-  base_case: '52.8-55.5'
-  worst_case: 58.9
+  notes: 'PLAN_rev1 Budget, column "without the extension" (Q1 a), copied, not re-derived: spent 6.9 at the plan
+    (CHARTER 2026-10-29 R3 adds about 0.1 of config dumps), R4 T* rows 0.45-0.65, R5 pilot-2 1.64-1.88, R3b PF2 0.62,
+    R8 seed A chain + stage rows 22.7-23.4, R9 SITE9_tstar remainder 3.0-3.4, R9 step 9 + U2 rows 8.4-10.5, R10 seed B
+    about 11.6; total 55.3-59.0. Superseded figures (11000-iteration site stage, 52.8-55.5 / 58.9) are in the pre-R3b
+    spec and CHARTER 2026-10-29'
+  spent: 6.9
+  preflight: 0.62
+  r4_tstar_rows: '0.45-0.65'
+  r5_pilot2: '1.64-1.88'
+  seed_a_chain_and_stage_rows: '22.7-23.4'
+  tstar_remainder: '3.0-3.4'
+  step9: '8.4-10.5'
+  seed_b: 11.6
+  base_case: '55.3-59.0'
+  worst_case: 59.0
   cap: 60
 # F19's, verbatim: no stand stage uses it here, but pipeline.lock_files reads bundled_s1.ckpt (and the stand block)
 bundled_s1:

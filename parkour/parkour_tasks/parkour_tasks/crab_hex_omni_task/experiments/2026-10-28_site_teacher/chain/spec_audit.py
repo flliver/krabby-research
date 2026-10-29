@@ -17,11 +17,18 @@ terrain / task / DR keys), so this script carries that guarantee transitively:
    scripts/ (review 2026-10-29 F4 / F5).
 4. The generated env files differ from F19's generated files by exactly the declared keys, the site stage's training
    process env differs from the smoked chain path (``envs/smoke_chain.train.env``) only in the CHARTER 2026-10-29
-   edge decision, and p3b's from the pilot's (``envs/pilot.train.env``) only in v2 + site DR.
-5. The declared-but-not-executable blocks (``site_extension``, ``seed_b``, ``step9_handoff``, ``preflight``,
-   ``pin_blockers``, ``budget``) carry the frozen numbers: the slope rule = thresholds_site_v1.json stop1 over exactly
-   the hazard columns (site_raster.SITE_KIND_POLICY cross / void), the field_hard line = thresholds_v1_2.json's, the
-   reader's sha256, the step-9 payload read = the file gate_payload writes.
+   edge decision plus the PLAN_rev1 keys, and p3b's from pilot-2's (``envs/pilot2.train.env``) only in v2 + site DR +
+   the critic group + M1.
+5. The declared-but-not-executable blocks (``seed_b``, ``step9_handoff``, ``preflight``, ``pin_blockers``, ``budget``)
+   carry the declared numbers (the step-9 payload read = the file gate_payload writes); ``site_extension`` is ABSENT
+   (PLAN_rev1 Q1 a: no extension; the site stage trains 8000).
+
+PLAN_rev1 R3b (2026-10-29, "Step 8 changes"): the site stage adds KRABBY_SITE_SLACK_GEOM corridor /
+KRABBY_SITE_PROMOTE_RULE loc / KRABBY_SITE_LADDER b4 (step6_envs.PILOT2_DELTA); payload.training adds
+KRABBY_MAX_INIT_TERRAIN_LEVEL 9 (p3a / p3b only); every stage from s1 ends its overlay with KRABBY_SITE_CRITIC_OBS 1,
+which every eval / row env carries (run_phases.EVAL_CARRY); row_strip = the 19 eval-strip keys; the carry prefix
+KRABBY_SITE_ is narrowed to full keys (CHARTER 2026-10-29 decision 4). KRABBY_SITE_LADDER never reaches a row env (gen
+filters the overlay to EVAL_CARRY), so it is NOT in row_strip (pipeline.py refuses a non-strip row_strip key).
 6. The reduced preflight spec (``preflight/pipeline_preflight.yaml``, derived by make_preflight.py) trains exactly the
    chain's stages (base, overlay / overlay_from, payload, row_strip byte for byte, generated env files byte-equal) and
    differs only in the declared reductions.
@@ -49,15 +56,19 @@ F19_SPEC = T4 / "pipeline.yaml"
 F19_ENVS = T4 / "F19" / "envs"
 SPEC = HERE / "pipeline_site.yaml"
 PRE_SPEC = HERE / "preflight" / "pipeline_preflight.yaml"
-SITE_TH = CAMP / "thresholds_site_v1.json"
-READER = HERE / "site_ext_trigger.py"
-SITE_RASTER = EXPS.parent / "mdp" / "site_raster.py"
 STEP6 = CAMP / "scripts" / "step6_envs.py"
 TSTAR_CKPT = Path("/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_teacher/"
                   "2026-10-22_11-14-00_seed19_X08_p3b_A15pB/model_25992.pt")
 
 V2 = {"KRABBY_OMNI_OBS_LAYOUT": "v2"}
-EVAL_ADD = {"KRABBY_OMNI_OBS_LAYOUT": "v2", "KRABBY_OMNI_HIST_FRAMES": "10"}   # run_phases.EVAL_CARRY under v2
+CRITIC_VAR = "KRABBY_SITE_CRITIC_OBS"
+CRITIC = {CRITIC_VAR: "1"}                                  # PLAN_rev1 Step 8 changes: every stage from s1
+MAX_INIT_VAR = "KRABBY_MAX_INIT_TERRAIN_LEVEL"
+MAX_INIT = {MAX_INIT_VAR: "9"}                              # PLAN_rev1 M1: payload.training -> p3a / p3b only
+LADDER_VAR = "KRABBY_SITE_LADDER"
+# run_phases.EVAL_CARRY under v2 + the critic group (an EVAL_CARRY key: the eval runner refuses a critic-armed head
+# unless the row builds the group)
+EVAL_ADD = {"KRABBY_OMNI_OBS_LAYOUT": "v2", "KRABBY_OMNI_HIST_FRAMES": "10", **CRITIC}
 GEOM = "KRABBY_FLAT_TERRAIN_GEOM"
 PHASE1 = ("s1", "c4", "c5", "c6", "c6x")
 SITE = "p2a"
@@ -68,8 +79,10 @@ FREE_FIELDS = {"lineage", "notes", "row_strip"}
 FORBIDDEN_IN_SITE_OVERLAY = ("KRABBY_EDGE_W", "KRABBY_SITE_EDGE_W", "KRABBY_SITE_IMPACT", "KRABBY_SITE_MIX",
                              "KRABBY_SITE_DIFF", "KRABBY_OMNI_HIST_FRAMES", "KRABBY_OMNI_SCAN_ABLATE")
 #: top-level blocks that must equal F19's verbatim
-SAME_TOP = ("plant", "N_p", "chain_name", "row_timeout_s", "paths", "decision_rule_source", "payload", "row_lists",
+SAME_TOP = ("plant", "N_p", "chain_name", "row_timeout_s", "paths", "decision_rule_source", "row_lists",
             "rows", "bundled_s1", "x_rule", "live")
+#: CHARTER 2026-10-29 decision 4: the carry prefix KRABBY_SITE_ narrowed to these full keys (+ the 19 strip keys)
+FORBIDDEN_EXTRA = ("KRABBY_SITE_MIX", "KRABBY_SITE_DIFF", LADDER_VAR)
 
 
 def _load(path: Path, name: str):
@@ -85,7 +98,6 @@ def _load(path: Path, name: str):
 P = _load(PIPE / "pipeline.py", "tp_pipeline")              # loads tp_lib / tp_gate_read under pipeline.py's names
 L, GR = P.L, P.GR
 S6 = _load(STEP6, "site_teacher_step6_envs")
-SR = _load(SITE_RASTER, "site_teacher_site_raster")
 MP = _load(HERE / "make_preflight.py", "site_teacher_make_preflight")
 
 
@@ -111,10 +123,17 @@ def env_diff(a: dict, b: dict) -> dict:
 
 def site_overlay_want(f19_ov: dict) -> list:
     """The site stage's overlay as declared: F19 p2a's, GEOM field -> site in place, then v2, the STOP-0 task doses
-    (step6_envs.PILOT_TASK: no 5 cm edge term) and site DR (step6_envs.SITE_DR), in that order."""
+    (step6_envs.PILOT_TASK: no 5 cm edge term), site DR (step6_envs.SITE_DR), the three PLAN_rev1 keys
+    (step6_envs.PILOT2_DELTA) and the critic group, in that order."""
     items = [(k, ("site" if k == GEOM else v)) for k, v in f19_ov.items()]
     assert dict(f19_ov).get(GEOM) == "field"
-    return items + list(V2.items()) + list(S6.PILOT_TASK.items()) + list(S6.SITE_DR.items())
+    return (items + list(V2.items()) + list(S6.PILOT_TASK.items()) + list(S6.SITE_DR.items())
+            + list(S6.PILOT2_DELTA.items()) + list(CRITIC.items()))
+
+
+def is_site_key(k: str) -> bool:
+    """A site TRAINING key a row env must not carry: KRABBY_SITE_* other than the carried critic flag, or M1."""
+    return (k.startswith("KRABBY_SITE_") and k != CRITIC_VAR) or k == MAX_INIT_VAR
 
 
 def audit_spec(a: Audit, spec, f19) -> None:
@@ -129,28 +148,38 @@ def audit_spec(a: Audit, spec, f19) -> None:
     ids = [s["id"] for s in d["stages"]]
     a.rep(ids == ORDER, "stage order s1 c4 c5 c6 c6x p2a(site) p3a p3b tstar", ids)
     strip = list(P.eval_strip_keys())
-    a.rep(len(strip) == 15, "site_keys.eval_strip_keys() has 15 keys", len(strip))
+    a.rep(len(strip) == 19 and tuple(strip[-4:]) == tuple(S6.STRIP_REV1) and LADDER_VAR not in strip
+          and CRITIC_VAR not in strip,
+          "site_keys.eval_strip_keys() has 19 keys (15 + the PLAN_rev1 four, last); KRABBY_SITE_LADDER and "
+          "KRABBY_SITE_CRITIC_OBS are not strip keys", len(strip))
     for sid in ORDER:
         if sid not in spec._by_id:
             continue
         st, fs = copy.deepcopy(spec.stage(sid)), copy.deepcopy(f19.stage(sid))
         if sid in PHASE1:
             ov, fov = st.pop("overlay"), fs.pop("overlay")
-            a.rep(list(ov.items()) == list(fov.items()) + list(V2.items()),
-                  f"{sid}: overlay = F19's VERBATIM (order kept) + KRABBY_OMNI_OBS_LAYOUT=v2 appended",
-                  env_diff(fov, ov) if list(ov.items()) != list(fov.items()) + list(V2.items()) else "")
+            want = list(fov.items()) + list(V2.items()) + list(CRITIC.items())
+            a.rep(list(ov.items()) == want,
+                  f"{sid}: overlay = F19's VERBATIM (order kept) + KRABBY_OMNI_OBS_LAYOUT=v2 + KRABBY_SITE_CRITIC_OBS=1 "
+                  "appended", env_diff(dict(want), ov) if list(ov.items()) != want else "")
             a.rep("row_strip" not in st, f"{sid}: no row_strip (F19's DR stage)")
         elif sid == SITE:
             ov, fov = st.pop("overlay"), fs.pop("overlay")
             want = site_overlay_want(fov)
             a.rep(list(ov.items()) == want, f"{sid}: overlay = F19 p2a's with GEOM field->site in place + v2 + "
-                  f"STOP-0 task doses {sorted(S6.PILOT_TASK)} + site DR (8 keys), in that order",
+                  f"STOP-0 task doses {sorted(S6.PILOT_TASK)} + site DR (8 keys) + PLAN_rev1 {S6.PILOT2_DELTA} + "
+                  "KRABBY_SITE_CRITIC_OBS=1, in that order",
                   env_diff(dict(want), ov) if list(ov.items()) != want else "")
+            a.rep(all(ov.get(k) == v for k, v in S6.PILOT2_DELTA.items()) and "KRABBY_SITE_SLACK_HALFW" not in ov
+                  and MAX_INIT_VAR not in ov,
+                  f"{sid}: the three PLAN_rev1 keys present (SLACK_GEOM corridor, PROMOTE_RULE loc, LADDER b4); "
+                  "SLACK_HALFW unset (1.4 m = pilot-2); no M1 key in the site overlay",
+                  {k: ov.get(k) for k in (*S6.PILOT2_DELTA, "KRABBY_SITE_SLACK_HALFW", MAX_INIT_VAR)})
             bad = sorted(k for k in FORBIDDEN_IN_SITE_OVERLAY if k in ov)
             a.rep(not bad, f"{sid}: no legacy EDGE_W override, no 5 cm edge term, no impact, no SITE_MIX / SITE_DIFF "
                   "(default mix), no history / ablation knob", bad or "")
-            a.rep(st.pop("iters") == 8000 + 3000 and fs.pop("iters") == 5000,
-                  f"{sid}: iters 11000 = PLAN 8000 + the one +3000 extension, applied unconditionally (F19 p2a: 5000)")
+            a.rep(st.pop("iters") == 8000 and fs.pop("iters") == 5000,
+                  f"{sid}: iters 8000 = PLAN 8000, no extension (PLAN_rev1 Q1 a; F19 p2a: 5000)")
         else:
             a.rep("overlay" not in st and st.get("overlay_from") == SITE if sid in PAYLOAD else True,
                   f"{sid}: overlay_from the site stage" if sid in PAYLOAD else f"{sid}: no overlay")
@@ -160,7 +189,7 @@ def audit_spec(a: Audit, spec, f19) -> None:
             a.rep(c == [x for x in fc if x != "p3c"] and se == [x for x in fse if x != "p3c"],
                   "tstar: F19's candidates / settled minus p3c", {"candidates": c, "settled": se})
         if sid in (SITE, *PAYLOAD):
-            a.rep(st.get("row_strip") == strip, f"{sid}: row_strip = site_keys.eval_strip_keys() (15, in order)")
+            a.rep(st.get("row_strip") == strip, f"{sid}: row_strip = site_keys.eval_strip_keys() (19, in order)")
         rest = {k: v for k, v in st.items() if k not in FREE_FIELDS}
         frest = {k: v for k, v in fs.items() if k not in FREE_FIELDS}
         diff = sorted(k for k in set(rest) | set(frest) if rest.get(k) != frest.get(k))
@@ -172,13 +201,32 @@ def audit_spec(a: Audit, spec, f19) -> None:
     # 3. top-level blocks
     for k in SAME_TOP:
         a.rep(d.get(k) == fd.get(k), f"top-level `{k}` = F19's")
+    fpay = copy.deepcopy(fd["payload"])
+    fpay["training"] = {**fpay["training"], **MAX_INIT}
+    a.rep(d.get("payload") == fpay and list(d["payload"]["training"])[-1] == MAX_INIT_VAR,
+          "top-level `payload` = F19's + payload.training KRABBY_MAX_INIT_TERRAIN_LEVEL '9' (appended; PLAN_rev1 M1)",
+          env_diff(fpay.get("training") or {}, (d.get("payload") or {}).get("training") or {}) or "")
+    with_ov = [s["id"] for s in d["stages"] if "overlay" in s and MAX_INIT_VAR in s["overlay"]]
+    a.rep(not with_ov, "no stage overlay sets KRABBY_MAX_INIT_TERRAIN_LEVEL (it reaches p3a / p3b via "
+          "payload.training only)", with_ov or "")
     st_d = {k: v for k, v in (d.get("stand") or {}).items() if k != "notes"}
     a.rep(st_d == fd.get("stand"), "top-level `stand` = F19's (+ a notes line)")
     ce, fce = copy.deepcopy(d["carry_env"]), copy.deepcopy(fd["carry_env"])
     ce.pop("notes"), fce.pop("notes")
     fce["common"] = {**fce["common"], **V2}
-    fce["forbidden_prefixes"] = fce["forbidden_prefixes"] + ["KRABBY_SITE_"]
-    a.rep(ce == fce, "carry_env = F19's + common KRABBY_OMNI_OBS_LAYOUT=v2 + forbidden prefix KRABBY_SITE_")
+    fce["forbidden_prefixes"] = fce["forbidden_prefixes"] + strip + list(FORBIDDEN_EXTRA)
+    a.rep(ce == fce, "carry_env = F19's + common KRABBY_OMNI_OBS_LAYOUT=v2 + forbidden full keys = the 19 strip keys + "
+          "KRABBY_SITE_MIX / KRABBY_SITE_DIFF / KRABBY_SITE_LADDER (CHARTER 2026-10-29 decision 4; was the prefix "
+          "KRABBY_SITE_)", env_diff({"fp": fce.get("forbidden_prefixes")}, {"fp": ce.get("forbidden_prefixes")}) or "")
+    # gate_read.carry_problems matches forbidden entries by str.startswith: the carried critic flag must pass, every
+    # strip / mix / diff / ladder key must still be refused (a full key also refuses any longer key it prefixes)
+    fb = [p for p in d["carry_env"]["forbidden_prefixes"] if CRITIC_VAR.startswith(p)]
+    refused = [k for k in (*strip, *FORBIDDEN_EXTRA)
+               if any("forbidden on walker rows" in m for m in GR.carry_problems({k: "x"}, "p2a", d["carry_env"]))]
+    a.rep(not fb and not any("forbidden" in m for m in GR.carry_problems(CRITIC, "p2a", d["carry_env"]))
+          and len(refused) == len(strip) + len(FORBIDDEN_EXTRA),
+          "carry_problems (startswith) passes KRABBY_SITE_CRITIC_OBS and refuses all 22 forbidden keys",
+          {"critic_prefixed_by": fb, "refused": len(refused)})
     th = spec.thresholds_path().resolve()
     a.rep(th == (T4 / "thresholds_v1_2.json").resolve() and d["thresholds"] == {**fd["thresholds"], "file":
           d["thresholds"]["file"]}, "thresholds = F19's committed thresholds_v1_2.json (version v1.2), in place", th)
@@ -210,39 +258,10 @@ def audit_spec(a: Audit, spec, f19) -> None:
                      and "2026-10-28_site_teacher/chain/" not in k)
         a.rep(not bad, f"{spec.lock_path().name} (written): no campaign file outside chain/", bad[:6] or "")
     # 5. declared blocks
-    s1th = json.loads(SITE_TH.read_text())["stop1"]
-    ext = d.get("site_extension") or {}
-    sl = ((ext.get("trigger_any") or {}).get("slope") or {})
-    fh = ((ext.get("trigger_any") or {}).get("field_hard") or {})
-    fh_line = (GR.Thresholds.load(th).by_id("p2a.capability.field_hard") or {}).get("line")
-    a.rep(ext.get("stage") == SITE and ext.get("iters") == 3000 and ext.get("max_extensions") == 1,
-          "site_extension: the site stage, +3000 iterations, once (settled 10)")
-    a.rep((HERE / str(sl.get("thresholds_file"))).resolve() == SITE_TH.resolve()
-          and sl.get("slope_threshold") == s1th["slope_threshold"] and sl.get("slope_window") == s1th["slope_window"],
-          "site_extension slope rule = thresholds_site_v1.json stop1 (frozen file, resolved from chain/)",
-          {"spec": [sl.get("slope_threshold"), sl.get("slope_window")],
-           "frozen": [s1th["slope_threshold"], s1th["slope_window"]]})
-    hazard = [k for k, p in zip(SR.SITE_KINDS, SR.SITE_KIND_POLICY) if p in (SR.POLICY_CROSS, SR.POLICY_VOID)]
-    other = [k for k in SR.SITE_KINDS if k not in hazard]
-    a.rep(sl.get("kinds") == hazard and len(hazard) == 9,
-          "site_extension slope kinds = the 9 hazard columns (site_raster.SITE_KIND_POLICY cross / void), in "
-          "SITE_KINDS order (review F3: flat / legacy field / blockers never trigger)", sl.get("kinds"))
-    a.rep(sorted(sl.get("ignored_kinds") or {}) == sorted(other)
-          and sorted(k for k, p in zip(SR.SITE_KINDS, SR.SITE_KIND_POLICY) if p == SR.POLICY_BLOCKER)
-          == ["chests", "walls"],
-          "site_extension ignored kinds = every other logged kind (chests / walls blockers; flat / field_sparse / "
-          "field_dense legacy)", sorted(sl.get("ignored_kinds") or {}))
-    a.rep(fh.get("line_id") == "p2a.capability.field_hard" and fh.get("line") == fh_line == 0.635,
-          "site_extension field_hard rule = thresholds_v1_2.json p2a.capability.field_hard (0.635)", fh_line)
-    a.rep(ext.get("reader") == READER.name and ext.get("reader_sha256") == sha256(READER),
-          "site_extension reader = chain/site_ext_trigger.py at its recorded sha256 (the pre-registered read)",
-          {"spec": str(ext.get("reader_sha256"))[:12], "file": sha256(READER)[:12]})
-    site_iters = next(s for s in d["stages"] if s["id"] == SITE)["iters"]
-    a.rep(ext.get("applied") == "unconditional" and ext.get("max_extensions_left") == 0
-          and site_iters == 8000 + ext.get("iters", 0) and bool(ext.get("applied_reason"))
-          and bool(ext.get("report_only")) and "read_points" not in ext,
-          "site_extension applied unconditionally (CHARTER 2026-10-29): site iters = 8000 + 3000, none left, trigger "
-          "rules report-only, no read points", {"site_iters": site_iters, "applied": ext.get("applied")})
+    site_iters = next(st_["iters"] for st_ in d["stages"] if st_["id"] == SITE)
+    a.rep("site_extension" not in d and site_iters == 8000,
+          "no site_extension block; the site stage trains 8000 (PLAN_rev1 Q1 a: a field_hard miss at the 8000 head is "
+          "the gate's plain FAIL -> HALT)", {"site_extension": "site_extension" in d, "site_iters": site_iters})
     sb = d.get("seed_b") or {}
     a.rep(isinstance(sb.get("walker_seed"), int) and sb["walker_seed"] != runs["A"]["walker_seed"]
           and sb.get("stages") == [SITE, *PAYLOAD] and sb.get("rows") == "replication"
@@ -256,8 +275,8 @@ def audit_spec(a: Audit, spec, f19) -> None:
           "step9_handoff: gate_a.payload.stage_read fill = <run A>/gates/p3b.json (gate_payload's file, has "
           "max_stable); SITE9_new = the p3b head; p3b's 0-kg PASS is a precondition", h9.get("payload_stage_read"))
     pf = d.get("preflight") or {}
-    a.rep((HERE / str(pf.get("spec"))).resolve() == PRE_SPEC.resolve() and pf.get("run") == "PF",
-          "preflight block names chain/preflight/pipeline_preflight.yaml run PF")
+    a.rep((HERE / str(pf.get("spec"))).resolve() == PRE_SPEC.resolve() and pf.get("run") == MP.RUN == "PF2",
+          "preflight block names chain/preflight/pipeline_preflight.yaml run PF2 (PLAN_rev1 R3b)")
     pb = d.get("pin_blockers") or {}
     a.rep(len(pb.get("items") or []) >= 5, "pin_blockers listed (the lock written now is provisional)",
           len(pb.get("items") or []))
@@ -275,10 +294,14 @@ def audit_preflight(a: Audit, spec) -> None:
     pd, d = pre.d, spec.d
     ids = [s["id"] for s in pd["stages"]]
     a.rep(ids == list(MP.STAGES), "preflight stages s1 c6x p2a(site) p3a", ids)
-    a.rep(sorted(pd["runs"]) == ["PF"] and not pre.official("PF") and pd["runs"]["PF"].get("iters_override") == 50
-          and pd["runs"]["PF"]["walker_seed"] == d["runs"]["A"]["walker_seed"],
-          "preflight run PF: dry, 50 iterations per driver stage, seed A's walker seed")
-    a.rep(pre.run_dir("PF").parent == PRE_SPEC.parent and pre.lock_path().parent == PRE_SPEC.parent
+    R = MP.RUN
+    a.rep(sorted(pd["runs"]) == [R] and not pre.official(R) and pd["runs"][R].get("iters_override") == 50
+          and pd["runs"][R]["walker_seed"] == d["runs"]["A"]["walker_seed"],
+          f"preflight run {R}: dry, 50 iterations per driver stage, seed A's walker seed")
+    a.rep(pre.run_dir(R).name == "PF2" and pre.run_dir(R) != PRE_SPEC.parent / "PF",
+          "preflight run dir chain/preflight/PF2 (try 2's chain/preflight/PF is a record, not a run of this spec)",
+          pre.run_dir(R).name)
+    a.rep(pre.run_dir(R).parent == PRE_SPEC.parent and pre.lock_path().parent == PRE_SPEC.parent
           and pre.lock_path() != spec.lock_path() and pd["row_out"] != d["row_out"],
           "preflight: own run dir, own lock, own row output root")
     a.rep(pre.thresholds_path().resolve() == spec.thresholds_path().resolve(), "preflight thresholds = the chain's")
@@ -299,26 +322,26 @@ def audit_preflight(a: Audit, spec) -> None:
               f"preflight {sid}: reduced eval {st['eval']} / gate rows {st['gate']['rows']}")
         prev = sid
     # the generated files: every env file of a preflight stage is the chain's, byte for byte
-    rd, rda = pre.run_dir("PF"), spec.run_dir("A")
-    drift = P.gen(pre, "PF", check=True)
-    a.rep(not drift, "PF: gen --check byte-identical", drift[:3] or "")
+    rd, rda = pre.run_dir(R), spec.run_dir("A")
+    drift = P.gen(pre, R, check=True)
+    a.rep(not drift, f"{R}: gen --check byte-identical", drift[:3] or "")
     plan = json.loads((rd / "plan.json").read_text())
     for sid in MP.STAGES:
         files = sorted(p.name for p in (rd / "envs").glob(f"{sid}.*env"))
         same = [n for n in files if (rd / "envs" / n).read_bytes() == (rda / "envs" / n).read_bytes()]
-        a.rep(files and same == files, f"PF envs/{sid}.*.env ({len(files)} files) = chain A's, byte for byte",
+        a.rep(files and same == files, f"{R} envs/{sid}.*.env ({len(files)} files) = chain A's, byte for byte",
               sorted(set(files) - set(same)) or "")
-        a.rep(plan["stages"][sid]["iters"] == 50 and plan["stages"][sid]["chain"] == f"PF_{sid}",
-              f"PF plan {sid}: 50 iterations, chain PF_{sid}")
+        a.rep(plan["stages"][sid]["iters"] == 50 and plan["stages"][sid]["chain"] == f"{R}_{sid}",
+              f"{R} plan {sid}: 50 iterations, chain {R}_{sid}")
     for n in sorted(p.name for p in (rda / "envs" / "levels").glob("*.env")):
         a.rep((rd / "envs" / "levels" / n).read_bytes() == (rda / "envs" / "levels" / n).read_bytes(),
-              f"PF envs/levels/{n} = chain A's")
+              f"{R} envs/levels/{n} = chain A's")
     its, last = [], None                      # pipeline.planned_last_iteration: previous head + iters - 1
     for sid in MP.STAGES:
         n = int(plan["stages"][sid]["iters"])
         last = n - 1 if last is None else last + n - 1
         its.append(last)
-    a.rep(its == [49, 98, 147, 196], "PF heads the queue will require: model_49 / 98 / 147 / 196", its)
+    a.rep(its == [49, 98, 147, 196], f"{R} heads the queue will require: model_49 / 98 / 147 / 196", its)
 
 
 def audit_generated(a: Audit, spec, f19) -> None:
@@ -342,18 +365,22 @@ def audit_generated(a: Audit, spec, f19) -> None:
             dif = env_diff(fe, e)
             a.rep(dif == {k: (None, v) for k, v in EVAL_ADD.items()}, f"{rel} = F19 {Path(frel).name} + {EVAL_ADD}",
                   dif if dif != {k: (None, v) for k, v in EVAL_ADD.items()} else "")
-            bad = sorted(k for k in e if k in strip or k.startswith("KRABBY_SITE_"))
+            bad = sorted(k for k in e if k in strip or is_site_key(k))
             cp = GR.carry_problems(e, sid, spec.d["carry_env"])
-            a.rep(not bad and not cp, f"{rel}: no site key; Gate-0 carry checks pass", (bad + cp) or "")
+            a.rep(not bad and not cp and e.get(CRITIC_VAR) == "1" and LADDER_VAR not in e and MAX_INIT_VAR not in e,
+                  f"{rel}: no site key but KRABBY_SITE_CRITIC_OBS=1 (no LADDER, no M1); Gate-0 carry checks pass",
+                  (bad + cp) or "")
         # training record + the driver's training-process env
         for kind in ("train", "distill"):
             e = L.read_env_file(rd / f"envs/{sid}.{kind}.env", resolve=False)
             fe = L.read_env_file(F19_ENVS / f"{sid}.{kind}.env", resolve=False)
             dif = env_diff(fe, e)
-            want = {k: (None, v) for k, v in V2.items()}
+            want = {k: (None, v) for k, v in {**V2, **CRITIC}.items()}
             if sid in (SITE, *PAYLOAD):
                 want.update({GEOM: ("field", "site")})
-                want.update({k: (None, v) for k, v in {**S6.PILOT_TASK, **S6.SITE_DR}.items()})
+                want.update({k: (None, v) for k, v in {**S6.PILOT_TASK, **S6.SITE_DR, **S6.PILOT2_DELTA}.items()})
+            if sid in PAYLOAD:
+                want.update({k: (None, v) for k, v in MAX_INIT.items()})
             a.rep(dif == want, f"envs/{sid}.{kind}.env = F19's + exactly the declared delta ({len(want)} keys)",
                   {k: v for k, v in dif.items() if want.get(k) != v} or "")
     for kg in spec.d["payload"]["levels"]:
@@ -363,15 +390,19 @@ def audit_generated(a: Audit, spec, f19) -> None:
     site = L.read_env_file(rd / f"envs/{SITE}.distill.env", resolve=False)
     smoke = S6.read_env(CAMP / "envs" / "smoke_chain.train.env")
     dif = env_diff(smoke, site)
-    a.rep(dif == {"KRABBY_EDGE_W": ("0", None), "KRABBY_SITE_EDGE_W": ("-0.3", None)},
+    want = {"KRABBY_EDGE_W": ("0", None), "KRABBY_SITE_EDGE_W": ("-0.3", None),
+            **{k: (None, v) for k, v in {**S6.PILOT2_DELTA, **CRITIC}.items()}}
+    a.rep(dif == want,
           "site-stage training env = the smoked chain path (envs/smoke_chain.train.env) except the CHARTER edge "
-          "decision: no 5 cm term, legacy KRABBY_EDGE_W left to the 2a preset (-0.3)", dif)
+          "decision (no 5 cm term, legacy KRABBY_EDGE_W left to the 2a preset -0.3) + the three PLAN_rev1 keys + "
+          "KRABBY_SITE_CRITIC_OBS=1", {k: v for k, v in dif.items() if want.get(k) != v} or "")
     p3b = L.read_env_file(rd / "envs/p3b.distill.env", resolve=False)
-    pilot = S6.read_env(CAMP / "envs" / "pilot.train.env")
+    pilot = S6.read_env(CAMP / "envs" / "pilot2.train.env")
     dif = env_diff(pilot, p3b)
-    want = {k: (None, v) for k, v in {**V2, **S6.SITE_DR}.items()}
-    a.rep(dif == want, "p3b training env = the pilot's (envs/pilot.train.env: T*'s env + site + task doses) + v2 + "
-          "site DR only", {k: v for k, v in dif.items() if want.get(k) != v} or "")
+    want = {k: (None, v) for k, v in {**V2, **S6.SITE_DR, **CRITIC, **MAX_INIT}.items()}
+    a.rep(dif == want, "p3b training env = pilot-2's (envs/pilot2.train.env: T*'s env + site + task doses + the three "
+          "PLAN_rev1 keys) + v2 + site DR + KRABBY_SITE_CRITIC_OBS=1 + KRABBY_MAX_INIT_TERRAIN_LEVEL=9 only",
+          {k: v for k, v in dif.items() if want.get(k) != v} or "")
     # the preset-expanded site-stage env through the pure parsers (step6_envs' own path)
     ol, sdk, stk, otk, _ph = S6._knob_modules()
     full = S6.expand(site)
@@ -387,9 +418,23 @@ def audit_generated(a: Audit, spec, f19) -> None:
           {k: round(v, 3) for k, v in share.items()})
     task = {k: v for k, v in stk.parse_site_task_knobs(full).items() if v is not None}
     dr = {k: v for k, v in sdk.parse_site_dr_knobs(full).items() if v is not None}
-    a.rep(set(task) == set(S6.PILOT_TASK) and "KRABBY_SITE_IMPACT" not in task and "KRABBY_SITE_EDGE_W" not in task,
-          "site stage: task knobs armed = PROMOTE / CRASH_N / VOID_W / BLOCKER_W / SLACK; impact and 5 cm edge OFF",
-          sorted(task))
+    task_want = set(S6.PILOT_TASK) | {k for k in S6.PILOT2_DELTA if k in stk.SITE_TASK_VARS}
+    a.rep(set(task) == task_want and "KRABBY_SITE_IMPACT" not in task and "KRABBY_SITE_EDGE_W" not in task
+          and task.get("KRABBY_SITE_SLACK_GEOM") == "corridor" and task.get("KRABBY_SITE_PROMOTE_RULE") == "loc",
+          "site stage: task knobs armed = PROMOTE / CRASH_N / VOID_W / BLOCKER_W / SLACK + SLACK_GEOM corridor / "
+          "PROMOTE_RULE loc (SLACK_HALFW and M1 unset); impact and 5 cm edge OFF", sorted(task))
+    a.rep(otk.parse_site_ladder(full.get(otk.SITE_LADDER_VAR)) == "b4"
+          and stk.parse_site_critic_obs(full.get(CRITIC_VAR)) is True,
+          "site stage: B4 ladder armed (KRABBY_SITE_LADDER b4) and the critic group armed",
+          {"ladder": full.get(otk.SITE_LADDER_VAR), "critic": full.get(CRITIC_VAR)})
+    for sid in PAYLOAD:
+        pe_ = S6.expand(L.read_env_file(rd / f"envs/{sid}.distill.env", resolve=False))
+        pt = {k: v for k, v in stk.parse_site_task_knobs(pe_).items() if v is not None}
+        a.rep(pt.get(MAX_INIT_VAR) == 9 and set(pt) == task_want | {MAX_INIT_VAR}
+              and otk.parse_site_ladder(pe_.get(otk.SITE_LADDER_VAR)) == "b4"
+              and stk.parse_site_critic_obs(pe_.get(CRITIC_VAR)) is True,
+              f"{sid}: M1 KRABBY_MAX_INIT_TERRAIN_LEVEL parses to 9; the site task knobs, B4 ladder and critic group "
+              "carry from the site stage", {"max_init": pt.get(MAX_INIT_VAR), "task": sorted(pt)})
     a.rep(set(dr) == set(S6.SITE_DR), "site stage: site DR armed (8 knobs, PLAN doses)", sorted(dr))
     a.rep(str(full.get("KRABBY_EDGE_W")) == "-0.3", "site stage: legacy KRABBY_EDGE_W = -0.3 (the 2a preset; CHARTER "
           "2026-10-29: no edge term would otherwise remain)", full.get("KRABBY_EDGE_W"))
@@ -401,9 +446,11 @@ def audit_generated(a: Audit, spec, f19) -> None:
           "site stage: no knob the slack applier refuses is set")
     for sid in PHASE1:
         e = S6.expand(L.read_env_file(rd / f"envs/{sid}.distill.env", resolve=False))
-        bad = sorted(k for k in e if k.startswith("KRABBY_SITE_"))
-        a.rep(not bad and e.get(GEOM) == "ring" and ol.parse_layout(e.get(ol.OBS_LAYOUT_VAR)) == "v2",
-              f"{sid}: ring geometry, layout v2, no site knob (F19's DR)", bad or "")
+        bad = sorted(k for k in e if is_site_key(k))
+        a.rep(not bad and e.get(GEOM) == "ring" and ol.parse_layout(e.get(ol.OBS_LAYOUT_VAR)) == "v2"
+              and e.get(CRITIC_VAR) == "1" and stk.parse_site_critic_obs(e.get(CRITIC_VAR)) is True,
+              f"{sid}: ring geometry, layout v2, no site knob but the critic group (KRABBY_SITE_CRITIC_OBS=1; F19's DR)",
+              bad or "")
 
 
 def row_dry(a: Audit, spec) -> None:
@@ -412,18 +459,19 @@ def row_dry(a: Audit, spec) -> None:
     if not TSTAR_CKPT.is_file():
         a.rep(False, "row dry: a stand-in checkpoint file is needed (gate_row.sh tests -f)", TSTAR_CKPT)
         return
-    ctxs = {"A": P.Ctx(spec, "A"), "PF": P.Ctx(P.Spec(PRE_SPEC), "PF")}    # read plan.json; write nothing
+    R = MP.RUN
+    ctxs = {"A": P.Ctx(spec, "A"), R: P.Ctx(P.Spec(PRE_SPEC), R)}      # read plan.json; write nothing
     strip = list(P.eval_strip_keys())
     for run, sid, key, level in (("A", SITE, "field_hard@1", None), ("A", "p3b", "suite@1", 135),
-                                 ("A", "c6x", "field_hard@1", None), ("PF", "s1", "side22@1", None),
-                                 ("PF", SITE, "field_hard@1", None)):
+                                 ("A", "c6x", "field_hard@1", None), (R, "s1", "side22@1", None),
+                                 (R, SITE, "field_hard@1", None)):
         ctx = ctxs[run]
         job = P.row_job(ctx, sid, key, ckpt=str(TSTAR_CKPT), name=f"T4{run}_{sid}_DRY", level=level)
         env, cmd = P.row_launch(ctx, job)
         want_strip = strip if sid in (SITE, *PAYLOAD) else []
         sid = f"{run}:{sid}"
         a.rep(job["strip"] == want_strip, f"row dry {sid} {key}{'@L%03d' % level if level else ''}: TP_STRIP_KEYS = "
-              f"{'the 15 site keys' if want_strip else 'none (a pre-site stage)'}", len(job["strip"]))
+              f"{'the 19 site keys' if want_strip else 'none (a pre-site stage)'}", len(job["strip"]))
         full = {**{k: v for k, v in os.environ.items() if not k.startswith(("KRABBY_", "TP_"))}, **env,
                 "TP_ROW_DRY": "1"}
         r = subprocess.run(cmd, env=full, capture_output=True, text=True, timeout=120)
@@ -431,9 +479,10 @@ def row_dry(a: Audit, spec) -> None:
         kv = dict(ln.split("=", 1) for ln in out if ln.startswith("KRABBY_"))
         ok = (r.returncode == 0 and out and out[-1].startswith("TPROW END") and "rc=0" in out[-1]
               and out[0] == "# stripped: none" and kv.get("KRABBY_OMNI_OBS_LAYOUT") == "v2"
-              and not any(k.startswith("KRABBY_SITE_") for k in kv)
+              and not any(is_site_key(k) for k in kv) and kv.get(CRITIC_VAR) == "1"
               and (level is None or kv.get("KRABBY_PAYLOAD_KG") == f"{level}:{level}"))
-        a.rep(ok, f"row dry {sid} {key}: gate_row.sh TP_ROW_DRY=1 rc 0, composed env v2, no site key "
+        a.rep(ok, f"row dry {sid} {key}: gate_row.sh TP_ROW_DRY=1 rc 0, composed env v2 + KRABBY_SITE_CRITIC_OBS=1, "
+              "no other site key "
               f"(nothing to strip: the composed file carries none){', payload level ' + str(level) if level else ''}",
               "" if ok else (r.returncode, out[:2], out[-1:] if out else r.stderr[-300:]))
         if sid.endswith(":" + SITE):

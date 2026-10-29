@@ -258,6 +258,7 @@ chains:
         KRABBY_ACTION_RATE_W: '0'
         KRABBY_PPO_HAND_DIAG: '1'
         KRABBY_OMNI_OBS_LAYOUT: v2
+        KRABBY_SITE_CRITIC_OBS: '1'
       eval:
       - suite
       categories:
@@ -294,6 +295,7 @@ chains:
         KRABBY_ACTION_RATE_W: '0'
         KRABBY_PPO_HAND_DIAG: '1'
         KRABBY_OMNI_OBS_LAYOUT: v2
+        KRABBY_SITE_CRITIC_OBS: '1'
       eval:
       - suite
       categories:
@@ -332,6 +334,7 @@ chains:
         KRABBY_ACTION_RATE_W: '0'
         KRABBY_PPO_HAND_DIAG: '1'
         KRABBY_OMNI_OBS_LAYOUT: v2
+        KRABBY_SITE_CRITIC_OBS: '1'
       eval:
       - suite
       categories:
@@ -371,6 +374,7 @@ chains:
         KRABBY_ACTION_RATE_W: '0'
         KRABBY_PPO_HAND_DIAG: '1'
         KRABBY_OMNI_OBS_LAYOUT: v2
+        KRABBY_SITE_CRITIC_OBS: '1'
       eval:
       - suite
       categories:
@@ -413,6 +417,7 @@ chains:
         KRABBY_ACTION_RATE_W: '0'
         KRABBY_PPO_HAND_DIAG: '1'
         KRABBY_OMNI_OBS_LAYOUT: v2
+        KRABBY_SITE_CRITIC_OBS: '1'
       eval:
       - suite
       categories:
@@ -431,7 +436,7 @@ chains:
     stages:
     - stage: p2a
       base: 2a
-      iters: 11000
+      iters: 8000
       from_scratch: false
       resume_from:
         reference: A_c6x
@@ -477,6 +482,10 @@ chains:
         KRABBY_SITE_PROP_NOISE: '1.0'
         KRABBY_SITE_ROD_SCALE: 0.8:1.2
         KRABBY_SITE_CAM_SCALE: 0.8:1.2
+        KRABBY_SITE_SLACK_GEOM: corridor
+        KRABBY_SITE_PROMOTE_RULE: loc
+        KRABBY_SITE_LADDER: b4
+        KRABBY_SITE_CRITIC_OBS: '1'
       eval:
       - suite
       categories:
@@ -541,10 +550,15 @@ chains:
         KRABBY_SITE_PROP_NOISE: '1.0'
         KRABBY_SITE_ROD_SCALE: 0.8:1.2
         KRABBY_SITE_CAM_SCALE: 0.8:1.2
+        KRABBY_SITE_SLACK_GEOM: corridor
+        KRABBY_SITE_PROMOTE_RULE: loc
+        KRABBY_SITE_LADDER: b4
+        KRABBY_SITE_CRITIC_OBS: '1'
         KRABBY_PAYLOAD_KG: 0:90
         KRABBY_PAYLOAD_ZERO_FRAC: '0.25'
         KRABBY_PAYLOAD_COM_XY: '0.10'
         KRABBY_PAYLOAD_COM_Z: '0.309'
+        KRABBY_MAX_INIT_TERRAIN_LEVEL: '9'
       eval:
       - suite
       categories:
@@ -609,10 +623,15 @@ chains:
         KRABBY_SITE_PROP_NOISE: '1.0'
         KRABBY_SITE_ROD_SCALE: 0.8:1.2
         KRABBY_SITE_CAM_SCALE: 0.8:1.2
+        KRABBY_SITE_SLACK_GEOM: corridor
+        KRABBY_SITE_PROMOTE_RULE: loc
+        KRABBY_SITE_LADDER: b4
+        KRABBY_SITE_CRITIC_OBS: '1'
         KRABBY_PAYLOAD_KG: 0:180
         KRABBY_PAYLOAD_ZERO_FRAC: '0.25'
         KRABBY_PAYLOAD_COM_XY: '0.10'
         KRABBY_PAYLOAD_COM_Z: '0.309'
+        KRABBY_MAX_INIT_TERRAIN_LEVEL: '9'
       eval:
       - suite
       categories:

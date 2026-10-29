@@ -51,3 +51,5 @@ R3 (CPU acceptance C1–C7, binding): records under `results/r3/` (`c1_tests.md`
 `c3_c7.md`, `R3_AUDIT.md`). C2 started Kit 21 times for config dumps only (`scripts/c2_dump.py` via `isaac_gate.sh` /
 `kit_run.sh`, ≈ 10–15 s each, no physics); the pre-move tree was a `git archive HEAD` export in the session scratchpad.
 Re-frozen `pilot2_lines.json` sha256 `5762766f…`; `results/replan/v_calibration.json` (V on T*, 1.000 / 1.000).
+R3b (CPU): spec edit + re-lock at code_sha 794c4816; `chain/offline_checks.sh` fail=0; records `results/r3b/`;
+`results/stop1b/acceptance.json`. PF2's generated files: `chain/preflight/PF2/` (41, locked).
