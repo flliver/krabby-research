@@ -1,0 +1,42 @@
+# PLAN step 6 manifest spec (make_site_manifest.py --spec this file -> scenarios_site.yaml). CHARTER 2026-10-28
+# "step-6 design (frozen now)": site rows read the UPPER ladder, KRABBY_SITE_DIFF 0.6:1.0 on every kind, blockers
+# too, one row per kind; every row and field_hard / field_light / suite get a _flat twin (DESIGN 8.4).
+# No _zero / _freeze / _sitedr rows at step 6 (report-only rows of later steps; adding them later appends scenarios
+# and leaves every row below byte-identical).
+schema: 1
+base_manifest: experiments/2026-10-07_omni_phase2/scenarios_p2.yaml
+base_scenario: field_hard__omni
+episodes: 100
+episode_length_s: 80.0
+site_count: 20
+legacy_diff: "0.20:1.0"
+kinds:
+  pits: "0.6:1.0"
+  trench: "0.6:1.0"
+  ledge_down: "0.6:1.0"
+  ledge_up: "0.6:1.0"
+  terraces: "0.6:1.0"
+  snags: "0.6:1.0"
+  straddle: "0.6:1.0"
+  rubble: "0.6:1.0"
+  ramps: "0.6:1.0"
+blockers:
+  id: site_blockers__omni
+  mix: "chests=10,walls=10"
+  diff: "0.6:1.0"
+legacy_twins:
+  - {manifest: experiments/2026-10-07_omni_phase2/scenarios_p2.yaml, id: field_hard__omni}
+  - {manifest: experiments/2026-10-07_omni_phase2/scenarios_p2.yaml, id: field_light__omni}
+  - {manifest: experiments/eval/scenarios_omni.yaml, id: suite__omni}
+report_twins: {zero: [], freeze: []}
+sitedr:
+  kinds: []
+  env:
+    KRABBY_SITE_GROUND_COMBINE: multiply
+    KRABBY_SITE_FOOT_FRICTION: "0.25:1.25"
+    KRABBY_SITE_FOOT_DYN_RATIO: "0.7:1.0"
+    KRABBY_SITE_FOOT_RESTITUTION: "0:0.5"
+    KRABBY_SITE_ACTION_DELAY: "0:2"
+    KRABBY_SITE_PROP_NOISE: "1.0"
+    KRABBY_SITE_ROD_SCALE: "0.8:1.2"
+    KRABBY_SITE_CAM_SCALE: "0.8:1.2"

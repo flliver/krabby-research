@@ -74,3 +74,13 @@ with reasons in DESIGN §11.4), revised. Decisions beyond the PLAN, accepted her
   - Kit smokes before any row: obs_dump v1 / v2, site_dr_smoke, and 50-iteration training smokes of the pilot path
     (v1 + site terrain + site task knobs + F19 DR, warm start from T*) and the chain path (v2 + site + site DR), which
     also give the s/it the re-pricing needs.
+
+## 2026-10-28 — step-6 queue accepted (`scripts/queue_step6.sh`, dry-run validated)
+
+- Smokes use placeholder task-term doses (CRASH_N 50, VOID_W −1.0, BLOCKER_W −0.5, SITE_EDGE_W −0.3) that only
+  exercise plumbing; the pilot's real doses are decided before step 7 and recorded here.
+- The chain smoke sets `KRABBY_EDGE_W=0` (site stages use `SITE_EDGE_W`); the pilot keeps T*'s −0.3.
+- The first new-code neutrality launch (edit1) is T*'s field_hard es1 row of record at the new code.
+- Validity rows (T* and T*-flat on suite and field_light) run at es1 AND es2, so STOP 0 reads the gate-c validity
+  control over two seeds as the read-out specifies (+≈ 0.7 GPU-h).
+- field_light rows go through the site recorder so STOP 0 has crash-force quantiles for the crash threshold rule.
