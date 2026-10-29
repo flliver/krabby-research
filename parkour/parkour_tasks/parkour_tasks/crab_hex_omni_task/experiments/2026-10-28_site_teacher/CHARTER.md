@@ -311,3 +311,16 @@ stage B 20 rows (14 T*-`flat` site twins + suite / field_light / field_hard flat
     step 8 without the +3000 extension (the cap requires it). Revised steps audited first (settled 4).
 - **Awaiting the user** (pre-registered stop-and-ask). Spent ≈ 6.3 GPU-h (step 6 3.4, step 7 1.8, preflight try 1
   ≈ 1.05) + preflight try 2 ≈ 0.7.
+
+## 2026-10-29 — user decision at STOP 1: full re-plan first; preflight PASS
+
+- **User (STOP-1 question):** route = **"Full re-plan first"**: write and audit a revised PLAN covering the
+  site-task fixes, then decide again; **no GPU until then**. Report-only easier trench / ledge_down rows (d 0–0.3 and
+  0.3–0.6): **yes** (manifest addition, gates unchanged). Gate e (stop in ~89 % of the row's approaches, turn holds
+  included): no preference → **gate e stays as frozen**. GPU cap: no preference → **stays 60 GPU-h**.
+- **Preflight try 2 PASS** (06:08–06:45, ≈ 0.62 GPU-h; driver PYTHONPATH = this worktree): heads model_49 / 98 / 147
+  / 196 (s1 Walk v2 from scratch → c6x Walk resume → site stage Walk→Teacher resume under v2 + site + site DR → p3a
+  payload window); Gate 0 empty on every stage; every head carries the v2 layout record (width 1924) at code_sha
+  f996a87d; side22@1 and field_hard@1 ran through `gate_row.sh`; FAIL halts only (50-it walkers miss the floors by
+  design); queue PARKED. No product-code fix needed for the v2 paths.
+- Spent ≈ 6.9 GPU-h (step 6 3.4, step 7 1.8, preflight try 1 ≈ 1.05, try 2 ≈ 0.62).

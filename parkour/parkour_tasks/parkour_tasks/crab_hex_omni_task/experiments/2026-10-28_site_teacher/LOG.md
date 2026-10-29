@@ -40,3 +40,6 @@ STOP-1 read: `results/stop1/stop1_read.json`. CPU diagnosis: `results/stop1/diag
 
 `pipeline.py run --spec chain/preflight/pipeline_preflight.yaml --run PF` (50 its per stage; ~0.7 GPU-h).
 Queue log: `chain/preflight/PF/pipeline_queue.log`.
+Try 1 (05:01–06:05, ≈ 1.05 GPU-h): driver without PYTHONPATH → mixed tree; s1 eval hung 3600 s; stopped
+(`chain/preflight/PF.try1_mixedtree`). Launcher fixed (792c45fa). Try 2 (06:08–06:45, ≈ 0.62 GPU-h): PASS; queue PARKED
+with FAIL halts only; heads under `<worktree>/parkour/logs/rsl_rl/crab_hex_omni_{flat_walk,teacher}/2026-10-29_06-*_seed19_X0{1..4}_*`.
