@@ -188,3 +188,25 @@ stage B 20 rows (14 T*-`flat` site twins + suite / field_light / field_hard flat
   step) — the split is wrong for this term (completion is not "healthy" there); armed because the PLAN (step 7, item
   14) requires the blocker terms in the pilot → `KRABBY_SITE_BLOCKER_W=-0.5`, `KRABBY_SITE_CRASH_N=50` (= the gate).
   Impact termination stays dropped (replay FAIL again). `SITE_SLACK=1`, `SITE_PROMOTE=1`.
+
+## 2026-10-29 — step 7 pilot design and STOP-1 defaults (before any pilot number)
+
+- **Pilot** (`scripts/queue_step7.sh`, dry run clean): `envs/pilot.train.env` = F19 `p3b.distill.env` (T*'s training
+  env: F19 DR, payload 0–180 kg, phase 2a preset) + GEOM site with the DEFAULT mix (flat 4, legacy field 4, pits 2,
+  one column per other kind: flat 0.2 / field 0.2 / hazards 0.6), site d 0:1 on the curriculum, + the STOP-0 task
+  doses; obs v1; no site DR; impact off. Resume T* `model_25992`, 2000 iterations, 256 envs, seed 19 (final
+  `model_27991.pt`), audited by `step6_envs.py check` (6 intended keys vs F19's p3b record).
+- **STOP-1 rows** (NAME `SITE7_pilot`, T*'s launchers and recorder args per seed, so they pair): trench / ledge_down
+  es1 `--banks` + es2, their `_flat` twins es1–2, field_hard es1–2, blockers es1 `--banks`, suite es1 `--banks` (the
+  pilot's own gate-d reference); CPU probes on its es1 banks; `readout.py --stop1`.
+- **STOP-1 rules** (PLAN step 7, on the frozen statistics: gain and gap on completed AND crossed, pooled es1–2):
+  continue if any of gain ≥ 0.10, ablation gap ≥ 0.10, saliency ratio (pilot contrast ÷ T*'s, mean over the two rows)
+  ≥ 2; re-plan if all three are below half (0.05, 0.05, 1.0) or field_hard is below T* − 0.10; stop on a stalled
+  non-blocker kind (last-100-iteration level < 2.0 and track p50 < 0.4); stop and ask before step 8 if the pilot's
+  blocker crash rate (es1, live episodes) is not ≥ 0.10 below T*'s.
+- **Default for the band (PLAN deferred item 9), fixed now:** none of the three reaches its line but not all are below
+  half → **continue to step 8**, recorded. The pilot is warm-started on v1 (the mis-sliced 0.3 m scan, mass clipped);
+  the from-scratch v2 rebuild is the test it cannot run, and step 9's gates decide acceptance.
+- History rule: no history-rule row (STOP 0) → 10 frames, whatever the pilot reads.
+- Re-price before step 8 from the measured chain s/it (2.211, smoke) and the measured row costs; stop and ask if the
+  projection to the end of seed B exceeds the 60 GPU-h cap.
