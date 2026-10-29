@@ -19,7 +19,9 @@ reset observation and the final one (each check recorded with its numbers; ``pas
   ``obs_layout.blocks`` is finite;
 * the agent cfg (``rsl_rl_cfg_entry_point``): v1 has no ``obs_layout`` record; v2 has ``layout_record("v2", H)`` and
   the actor / its history encoder / the estimator carry ``network_sizes("v2", H)``;
-* mass column: v1 = the raw ``get_masses()[:, body_id]`` read; v2 = ``(m - 158.76) / 100`` of the same read;
+* mass column: v1 = the raw ``get_masses()[:, body_id]`` read clipped by the term's ±100 (bug b: the 158.76 kg body
+  reads 100, so payload mass is invisible to v1 -- confirmed live on the first smoke, 2026-10-28); v2 =
+  ``(m - 158.76) / 100`` of the same read;
 * payload channel (v2): ``payload_kg / 100`` of the live payload term (0 when the payload is off);
 * flat readings (final obs, alive envs, on the spawn pad): the median of the scan rays within ``--inner-m`` of the
   body centre equals ``flat_reading(z_s, level_under(x_s, y_s), layout)`` within ``--flat-tol`` on >= 95 % of envs;
@@ -277,7 +279,8 @@ def mass_checks(out: dict, term, obs: torch.Tensor, layout: str, label: str) -> 
     m = term.asset.root_physx_view.get_masses()[:, term.body_id].detach().cpu().double().reshape(obs.shape[0], -1)
     m = m[:, 0]
     got = obs[:, col].cpu().double()
-    want = m if layout == "v1" else (m - ol.MASS_REF_KG) / ol.MASS_SCALE_KG
+    # v1 keeps the shipped term's whole-group clip (bug b, bitwise by design); v2 normalises before it.
+    want = m.clamp(-100.0, 100.0) if layout == "v1" else (m - ol.MASS_REF_KG) / ol.MASS_SCALE_KG
     err = float((got - want).abs().max())
     check(out, f"{label}_mass_column", err <= EQ_TOL, col=col, max_abs=err, mass_kg=[float(m.min()), float(m.max())],
           column=[float(got.min()), float(got.max())])
