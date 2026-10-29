@@ -1,0 +1,67 @@
+{
+ "weights": {
+  "track": 1.25,
+  "std": 0.2,
+  "l1": -2.0,
+  "blocker": -0.5
+ },
+ "rows": {
+  "pilot_es1": {
+   "crash_steps": 46229,
+   "moving_cmd_share": 0.7603236063942547,
+   "bodies_per_crash_step": 1.1701313028618399,
+   "blocked_share": 0.07203270674252092,
+   "per_second_moving_cmd": {
+    "push_as_done_slack_as_computed": -0.4484828787530261,
+    "stop_slack_as_computed": -0.022759789051037798,
+    "push_as_done_no_slack": -0.5231516271695652,
+    "stop_no_slack": -0.15060620717615578,
+    "share_steps_push_beats_stop_slack_as_computed": 0.2533500241827648,
+    "blocker_term_mean": -0.5980113232239893
+   },
+   "per_second_zero_planar_cmd (turn holds)": {
+    "push_as_done": 0.009328966315106576,
+    "stop": 1.25
+   },
+   "blocker_w_breakeven_mean": -0.14405097933026034
+  },
+  "tstar_es1": {
+   "crash_steps": 50186,
+   "moving_cmd_share": 0.7526800302873311,
+   "bodies_per_crash_step": 1.1340612919937831,
+   "blocked_share": 0.08874985055593193,
+   "per_second_moving_cmd": {
+    "push_as_done_slack_as_computed": -0.3824679737315891,
+    "stop_slack_as_computed": 0.009317157098156097,
+    "push_as_done_no_slack": -0.4807211580229575,
+    "stop_no_slack": -0.15281394753634558,
+    "share_steps_push_beats_stop_slack_as_computed": 0.2563932863874623,
+    "blocker_term_mean": -0.569452533488643
+   },
+   "per_second_zero_planar_cmd (turn holds)": {
+    "push_as_done": 0.0236179992749029,
+    "stop": 1.25
+   },
+   "blocker_w_breakeven_mean": -0.1559984302558566
+  },
+  "tstar_es2": {
+   "crash_steps": 43857,
+   "moving_cmd_share": 0.7558656542855189,
+   "bodies_per_crash_step": 1.1264564379688533,
+   "blocked_share": 0.08425108876576146,
+   "per_second_moving_cmd": {
+    "push_as_done_slack_as_computed": -0.4089418562580237,
+    "stop_slack_as_computed": 0.0007463618771394935,
+    "push_as_done_no_slack": -0.4988729971292592,
+    "stop_no_slack": -0.15245478448151958,
+    "share_steps_push_beats_stop_slack_as_computed": 0.2368024132730015,
+    "blocker_term_mean": -0.563921568627451
+   },
+   "per_second_zero_planar_cmd (turn holds)": {
+    "push_as_done": -0.006810754737696272,
+    "stop": 1.25
+   },
+   "blocker_w_breakeven_mean": -0.13675071062424676
+  }
+ }
+}

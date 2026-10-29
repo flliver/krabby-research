@@ -23,3 +23,20 @@ CPU products (campaign dir): `results/stop0/stop0_read.json` (the STOP-0 read), 
 (the draft it read), `thresholds_site_v1.json` (frozen), `results/probes/SITE6_tstar.site_{trench,ledge_down}__omni.es1.json`
 (T*'s gate-d reference, IG report), `results/replay/replay_site_tstar_es1.json` (pilot task-term replay),
 `results/stop0/review{1,2}_findings.md` (the two independent reviews).
+
+## Step 7 — pilot + STOP-1 rows (2026-10-29 03:14 → 05:00, ≈ 1.8 GPU-h)
+
+| Queue run (`scripts/queue_step7.sh`) | Log | Result |
+|---|---|---|
+| P.check, P.train (03:14–04:28) | `logs/queue_step7.log`, `logs/P.train.gate.log` | `SITE7_pilot` model_27991.pt (resume T* 25992, 2000 its, 2.148 s/it, 0 NaN) |
+| 12 rows + probes + read (04:28–05:00) | `logs/queue_step7.log` | all rc 0; `QUEUE_STEP7_DONE fail=0` |
+
+Run dir: `<worktree>/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-29_03-14-29_SITE7_pilot`. Rows:
+`rows/lr/SITE7_pilot/<scenario>/seed00k/<stamp>` (trench / ledge_down es1 banks + es2, their `_flat` twins es1–2,
+field_hard es1–2, blockers es1 banks, suite es1 banks). Probes: `results/probes/SITE7_pilot.site_{trench,ledge_down}__omni.es1.json`.
+STOP-1 read: `results/stop1/stop1_read.json`. CPU diagnosis: `results/stop1/diag/`.
+
+## Step 8 prep — preflight (2026-10-29 05:03 →)
+
+`pipeline.py run --spec chain/preflight/pipeline_preflight.yaml --run PF` (50 its per stage; ~0.7 GPU-h).
+Queue log: `chain/preflight/PF/pipeline_queue.log`.

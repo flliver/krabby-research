@@ -1,0 +1,18 @@
+{
+ "run": "PF",
+ "stage": "s1",
+ "class": "DRIVER",
+ "why": "the driver recorded no head for PF_s1 (see parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-28_site_teacher/chain/preflight/PF/notify.log / orchestrator.log)",
+ "at": "2026-10-29T06:05:43",
+ "status": "open",
+ "lines": [],
+ "chance_rate_sum": null,
+ "chance_rate_unmodelled": [],
+ "chance_rate_note": "each failed decisive line's chance-HALT rate from thresholds.json (PLAN Rule; reported, not capped), summed over the lines WITH a modelled rate; chance_rate_unmodelled lists the rest -- degenerate fixed-t lines (sigma_hat 0: rate None, 'degenerate/unvalidated', CHARTER 2026-10-21 decision C), live-kill and drift lines (unvalidated, no rate)",
+ "gate": null,
+ "subtree": [],
+ "options": [
+  "retry",
+  "abort"
+ ]
+}

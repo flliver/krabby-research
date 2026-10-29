@@ -1,0 +1,2527 @@
+{
+ "files": [
+  "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-29_03-14-29_SITE7_pilot/events.out.tfevents.1793258078.fractal-ubuntu.610443.0"
+ ],
+ "series": {
+  "Metrics/base_parkour/far_from_current_goal": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 3.3364415645599363,
+   "mid100": 3.520265288352966,
+   "last100": 3.5251847219467165,
+   "min": 2.923659086227417,
+   "max": 3.748422384262085
+  },
+  "Metrics/base_parkour/how_far_from_start_point": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 1.5178090990521014,
+   "mid100": 1.9107177114486695,
+   "last100": 1.8060829079151153,
+   "min": 0.017185280099511147,
+   "max": 2.128253698348999
+  },
+  "Metrics/base_parkour/terrain_levels": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 1.0940836584568023,
+   "mid100": 2.8522054076194765,
+   "last100": 2.7122233080863953,
+   "min": 1.0369466543197632,
+   "max": 2.9637043476104736
+  },
+  "Metrics/base_parkour/current_goal_idx": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.0,
+   "mid100": 0.0,
+   "last100": 0.0,
+   "min": 0.0,
+   "max": 0.0
+  },
+  "Metrics/base_parkour/reach_edge_frac": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.45983781045535577,
+   "mid100": 0.9190433764457703,
+   "last100": 0.9170068359375,
+   "min": 0.0,
+   "max": 0.9443359375
+  },
+  "Metrics/base_parkour/reach_obst_frac": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.5188016501069069,
+   "mid100": 0.7890710455179214,
+   "last100": 0.7776102709770203,
+   "min": 0.0,
+   "max": 0.80859375
+  },
+  "Metrics/base_parkour/field_frac_mean": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.15950131291072467,
+   "mid100": 0.4449822163581848,
+   "last100": 0.4220572999119759,
+   "min": 0.0,
+   "max": 0.47332942485809326
+  },
+  "Metrics/base_parkour/field_steps_mean": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 155.01955391399562,
+   "mid100": 783.8892370605469,
+   "last100": 729.0069555664063,
+   "min": 0.0,
+   "max": 848.1357421875
+  },
+  "Metrics/base_parkour/goals_passed_mean": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.5921467453823425,
+   "mid100": 1.5565592455863952,
+   "last100": 1.4980598962306977,
+   "min": 0.0,
+   "max": 1.6322427988052368
+  },
+  "Metrics/base_parkour/obst_coverage_1": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.04688221044838428,
+   "mid100": 0.19957112580537795,
+   "last100": 0.19614013716578482,
+   "min": 0.0,
+   "max": 0.2105712890625
+  },
+  "Metrics/base_parkour/obst_coverage_2": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.06848616066388785,
+   "mid100": 0.1891935220360756,
+   "last100": 0.18202392533421516,
+   "min": 0.0,
+   "max": 0.2236328125
+  },
+  "Metrics/base_parkour/obst_coverage_3": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.09344733489910141,
+   "mid100": 0.2032344563305378,
+   "last100": 0.15804524779319762,
+   "min": 0.0,
+   "max": 0.2335612028837204
+  },
+  "Metrics/base_parkour/obst_coverage_4": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.08063453576527536,
+   "mid100": 0.20540568023920058,
+   "last100": 0.1976790365576744,
+   "min": 0.0,
+   "max": 0.2128092497587204
+  },
+  "Metrics/base_parkour/obst_coverage_5": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.0630450555961579,
+   "mid100": 0.19617268905043603,
+   "last100": 0.18995401993393898,
+   "min": 0.0,
+   "max": 0.21142578125
+  },
+  "Metrics/base_parkour/obst_coverage_6": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.08144222210161388,
+   "mid100": 0.18295043885707854,
+   "last100": 0.20074666380882264,
+   "min": 0.0,
+   "max": 0.20703125
+  },
+  "Metrics/base_parkour/reach_edge_frac_rsi": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.0,
+   "mid100": 0.0,
+   "last100": 0.0,
+   "min": 0.0,
+   "max": 0.0
+  },
+  "Metrics/base_parkour/reach_obst_frac_rsi": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.0,
+   "mid100": 0.0,
+   "last100": 0.0,
+   "min": 0.0,
+   "max": 0.0
+  },
+  "Metrics/base_parkour/field_frac_mean_rsi": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.0,
+   "mid100": 0.0,
+   "last100": 0.0,
+   "min": 0.0,
+   "max": 0.0
+  },
+  "Metrics/base_parkour/field_steps_mean_rsi": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.0,
+   "mid100": 0.0,
+   "last100": 0.0,
+   "min": 0.0,
+   "max": 0.0
+  },
+  "Metrics/base_parkour/goals_passed_mean_rsi": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.0,
+   "mid100": 0.0,
+   "last100": 0.0,
+   "min": 0.0,
+   "max": 0.0
+  },
+  "Metrics/base_parkour/obst_coverage_1_rsi": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.0,
+   "mid100": 0.0,
+   "last100": 0.0,
+   "min": 0.0,
+   "max": 0.0
+  },
+  "Metrics/base_parkour/obst_coverage_2_rsi": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.0,
+   "mid100": 0.0,
+   "last100": 0.0,
+   "min": 0.0,
+   "max": 0.0
+  },
+  "Metrics/base_parkour/obst_coverage_3_rsi": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.0,
+   "mid100": 0.0,
+   "last100": 0.0,
+   "min": 0.0,
+   "max": 0.0
+  },
+  "Metrics/base_parkour/obst_coverage_4_rsi": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.0,
+   "mid100": 0.0,
+   "last100": 0.0,
+   "min": 0.0,
+   "max": 0.0
+  },
+  "Metrics/base_parkour/obst_coverage_5_rsi": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.0,
+   "mid100": 0.0,
+   "last100": 0.0,
+   "min": 0.0,
+   "max": 0.0
+  },
+  "Metrics/base_parkour/obst_coverage_6_rsi": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.0,
+   "mid100": 0.0,
+   "last100": 0.0,
+   "min": 0.0,
+   "max": 0.0
+  },
+  "Metrics/base_parkour/crab_failure_flat": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.07926625691354275,
+   "mid100": 0.22938466280698777,
+   "last100": 0.2265775555372238,
+   "min": 0.0,
+   "max": 0.24218611419200897
+  },
+  "Metrics/base_parkour/crab_failure_obst": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.2576066080480814,
+   "mid100": 0.4112634262442589,
+   "last100": 0.4665515151619911,
+   "min": 0.0,
+   "max": 0.4778645932674408
+  },
+  "Metrics/base_parkour/crab_failure_obst_rsi": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.0,
+   "mid100": 0.0,
+   "last100": 0.0,
+   "min": 0.0,
+   "max": 0.0
+  },
+  "Metrics/base_parkour/crab_failure_obst_spread": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.0,
+   "mid100": 0.0,
+   "last100": 0.0,
+   "min": 0.0,
+   "max": 0.0
+  },
+  "Metrics/base_parkour/ep_steps_flat": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 580.9760986709595,
+   "mid100": 1699.0860656738282,
+   "last100": 1776.160167236328,
+   "min": 0.0,
+   "max": 1782.4111328125
+  },
+  "Metrics/base_parkour/ep_steps_obst": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 518.698569111824,
+   "mid100": 1540.7788354492188,
+   "last100": 1509.79099609375,
+   "min": 2.125,
+   "max": 1622.2623291015625
+  },
+  "Metrics/base_parkour/ep_steps_obst_spread": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.0,
+   "mid100": 0.0,
+   "last100": 0.0,
+   "min": 0.0,
+   "max": 0.0
+  },
+  "Metrics/base_parkour/spread_frac_actual": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.0,
+   "mid100": 0.0,
+   "last100": 0.0,
+   "min": 0.0,
+   "max": 0.0
+  },
+  "Metrics/base_parkour/rsi_frac_actual": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.0,
+   "mid100": 0.0,
+   "last100": 0.0,
+   "min": 0.0,
+   "max": 0.0
+  },
+  "Metrics/base_parkour/crab_failure_hazard_flat": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.20742107547819613,
+   "mid100": 0.1350084899365902,
+   "last100": 0.1275728464871645,
+   "min": 0.0,
+   "max": 1.9550237655639648
+  },
+  "Metrics/base_parkour/crab_failure_hazard_obst": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.47606867089867594,
+   "mid100": 0.2669340595602989,
+   "last100": 0.3090428212285042,
+   "min": 0.0,
+   "max": 1.0771890878677368
+  },
+  "Metrics/base_parkour/obst_coverage_7": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.07271936911158264,
+   "mid100": 0.1872277833521366,
+   "last100": 0.18735799163579941,
+   "min": 0.0,
+   "max": 0.2153727263212204
+  },
+  "Metrics/base_parkour/obst_coverage_8": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.08548984819091857,
+   "mid100": 0.192803548425436,
+   "last100": 0.1861128744482994,
+   "min": 0.0,
+   "max": 0.2118733674287796
+  },
+  "Metrics/base_parkour/obst_coverage_7_rsi": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.0,
+   "mid100": 0.0,
+   "last100": 0.0,
+   "min": 0.0,
+   "max": 0.0
+  },
+  "Metrics/base_parkour/obst_coverage_8_rsi": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.0,
+   "mid100": 0.0,
+   "last100": 0.0,
+   "min": 0.0,
+   "max": 0.0
+  },
+  "Metrics/base_parkour/track_ratio_mean": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.7390040823817253,
+   "mid100": 0.8112859296798706,
+   "last100": 0.7973529642820358,
+   "min": 0.0,
+   "max": 0.8156943321228027
+  },
+  "Metrics/base_parkour/track_ratio_move_mean": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.7575881299376488,
+   "mid100": 0.8294635266065598,
+   "last100": 0.8093341076374054,
+   "min": 0.0,
+   "max": 0.8392603993415833
+  },
+  "Metrics/base_parkour/heading_err_rms_mean": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.17712594650882238,
+   "mid100": 0.20925792008638383,
+   "last100": 0.20662182718515396,
+   "min": 6.184001540532336e-05,
+   "max": 0.2269890308380127
+  },
+  "Metrics/base_parkour/block_steps_mean": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 163.49336990833282,
+   "mid100": 534.3408569335937,
+   "last100": 515.9128540039062,
+   "min": 0.0,
+   "max": 585.62353515625
+  },
+  "Metrics/base_parkour/r_max_mean": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 1.502850458320754,
+   "mid100": 3.2049988746643066,
+   "last100": 3.0569315218925475,
+   "min": 0.0004840340989176184,
+   "max": 3.312514543533325
+  },
+  "Metrics/base_parkour/off_tile_frac_mean": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.002954585941042751,
+   "mid100": 0.04522667448967695,
+   "last100": 0.03266162427142263,
+   "min": 0.0,
+   "max": 0.05154699459671974
+  },
+  "Metrics/base_parkour/off_tile_block_steps_mean": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.3947091203927994,
+   "mid100": 3.57437459230423,
+   "last100": 2.7313252782821653,
+   "min": 0.0,
+   "max": 5.1943359375
+  },
+  "Metrics/base_parkour/promote_count": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.22499999977648258,
+   "mid100": 0.30750000089406965,
+   "last100": 0.29958333358168604,
+   "min": 0.0,
+   "max": 1.5833333730697632
+  },
+  "Metrics/base_parkour/demote_count": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.32333333276212217,
+   "mid100": 0.4108333321660757,
+   "last100": 0.40791666593402626,
+   "min": 0.0,
+   "max": 2.0
+  },
+  "Metrics/base_parkour/terrain_levels_obst": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 1.0201246309280396,
+   "mid100": 2.137042531967163,
+   "last100": 1.9985907518863677,
+   "min": 0.9264705777168274,
+   "max": 2.2077207565307617
+  },
+  "Metrics/base_parkour/site_level/flat": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 1.3864503729343414,
+   "mid100": 5.657844843864441,
+   "last100": 5.511859230995178,
+   "min": 1.0,
+   "max": 6.307692050933838
+  },
+  "Metrics/base_parkour/site_level/field_sparse": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 1.3158833074569702,
+   "mid100": 6.323166456222534,
+   "last100": 5.912433066368103,
+   "min": 1.159999966621399,
+   "max": 6.519999980926514
+  },
+  "Metrics/base_parkour/site_level/field_dense": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 1.4514583599567414,
+   "mid100": 6.086234245300293,
+   "last100": 5.9407534551620484,
+   "min": 1.1538461446762085,
+   "max": 6.92307710647583
+  },
+  "Metrics/base_parkour/site_level/pits": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.47947117298841474,
+   "mid100": 0.04258012949023396,
+   "last100": 0.008253205438377336,
+   "min": 0.0,
+   "max": 0.8076923489570618
+  },
+  "Metrics/base_parkour/site_level/trench": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.8923611325025559,
+   "mid100": 0.366875005364418,
+   "last100": 0.1409027806483209,
+   "min": 0.0,
+   "max": 1.1666667461395264
+  },
+  "Metrics/base_parkour/site_level/ledge_down": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 1.154262873530388,
+   "mid100": 1.0325961935520171,
+   "last100": 1.2021474683284759,
+   "min": 0.692307710647583,
+   "max": 1.769230842590332
+  },
+  "Metrics/base_parkour/site_level/ledge_up": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 1.0874679744243623,
+   "mid100": 0.9809295189380646,
+   "last100": 0.6916987389326096,
+   "min": 0.2467948943376541,
+   "max": 1.384615421295166
+  },
+  "Metrics/base_parkour/site_level/terraces": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.7684936219453812,
+   "mid100": 0.38939103424549104,
+   "last100": 0.21330128774046897,
+   "min": 0.07692307978868484,
+   "max": 1.0
+  },
+  "Metrics/base_parkour/site_level/snags": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.9922756570577621,
+   "mid100": 0.9902884721755981,
+   "last100": 0.7070192617177963,
+   "min": 0.4615384638309479,
+   "max": 1.6923078298568726
+  },
+  "Metrics/base_parkour/site_level/straddle": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.7493055528402328,
+   "mid100": 0.0,
+   "last100": 0.0,
+   "min": 0.0,
+   "max": 0.9166666865348816
+  },
+  "Metrics/base_parkour/site_level/chests": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 1.1759936153888702,
+   "mid100": 1.2115385246276855,
+   "last100": 0.9144551599025726,
+   "min": 0.5384615659713745,
+   "max": 1.5384615659713745
+  },
+  "Metrics/base_parkour/site_level/walls": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 1.1938461911678315,
+   "mid100": 1.178814128637314,
+   "last100": 1.2869551920890807,
+   "min": 0.7692307829856873,
+   "max": 1.6923078298568726
+  },
+  "Metrics/base_parkour/site_level/rubble": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.8188462007045746,
+   "mid100": 0.7992948979139328,
+   "last100": 0.8154166907072067,
+   "min": 0.692307710647583,
+   "max": 1.384615421295166
+  },
+  "Metrics/base_parkour/site_level/ramps": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.984895858168602,
+   "mid100": 2.3790626192092894,
+   "last100": 2.31114590883255,
+   "min": 0.9166666865348816,
+   "max": 3.25
+  },
+  "Metrics/base_parkour/site_promote/flat": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.14041666686534882,
+   "mid100": 0.1520833343267441,
+   "last100": 0.1333333330601454,
+   "min": 0.0,
+   "max": 1.0
+  },
+  "Metrics/base_parkour/site_demote/flat": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.0170833333581686,
+   "mid100": 0.02750000011175871,
+   "last100": 0.06166666653007269,
+   "min": 0.0,
+   "max": 1.0
+  },
+  "Metrics/base_parkour/site_promote/field_sparse": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.0670833333581686,
+   "mid100": 0.05458333358168602,
+   "last100": 0.05583333365619183,
+   "min": 0.0,
+   "max": 1.0833333730697632
+  },
+  "Metrics/base_parkour/site_demote/field_sparse": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.019583333395421506,
+   "mid100": 0.028750000074505806,
+   "last100": 0.03500000007450581,
+   "min": 0.0,
+   "max": 1.6666666269302368
+  },
+  "Metrics/base_parkour/site_promote/field_dense": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.07458333358168602,
+   "mid100": 0.05250000011175871,
+   "last100": 0.0679166667163372,
+   "min": 0.0,
+   "max": 1.0
+  },
+  "Metrics/base_parkour/site_demote/field_dense": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.010833333209156991,
+   "mid100": 0.0341666666418314,
+   "last100": 0.04083333339542151,
+   "min": 0.0,
+   "max": 1.0
+  },
+  "Metrics/base_parkour/site_promote/pits": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.004166666567325592,
+   "mid100": 0.003749999962747097,
+   "last100": 0.00625,
+   "min": 0.0,
+   "max": 0.75
+  },
+  "Metrics/base_parkour/site_demote/pits": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.10583333432674408,
+   "mid100": 0.0487499999254942,
+   "last100": 0.11041666626930237,
+   "min": 0.0,
+   "max": 1.0
+  },
+  "Metrics/base_parkour/site_promote/trench": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.001666666679084301,
+   "mid100": 0.021666667088866234,
+   "last100": 0.02708333320915699,
+   "min": 0.0,
+   "max": 1.0
+  },
+  "Metrics/base_parkour/site_demote/trench": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.03708333358168602,
+   "mid100": 0.031666666828095914,
+   "last100": 0.036666666865348814,
+   "min": 0.0,
+   "max": 1.0
+  },
+  "Metrics/base_parkour/site_promote/ledge_down": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.02041666701436043,
+   "mid100": 0.02958333380520344,
+   "last100": 0.025833333134651183,
+   "min": 0.0,
+   "max": 1.0
+  },
+  "Metrics/base_parkour/site_demote/ledge_down": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.029166666716337206,
+   "mid100": 0.008749999962747097,
+   "last100": 0.016249999813735486,
+   "min": 0.0,
+   "max": 1.0
+  },
+  "Metrics/base_parkour/site_promote/ledge_up": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.015833333283662796,
+   "mid100": 0.01875000011175871,
+   "last100": 0.029166666939854622,
+   "min": 0.0,
+   "max": 1.25
+  },
+  "Metrics/base_parkour/site_demote/ledge_up": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.029583333469927312,
+   "mid100": 0.0341666666418314,
+   "last100": 0.016250000149011613,
+   "min": 0.0,
+   "max": 1.0
+  },
+  "Metrics/base_parkour/site_promote/terraces": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.009166666492819785,
+   "mid100": 0.012083333507180214,
+   "last100": 0.017499999888241292,
+   "min": 0.0,
+   "max": 0.9583333134651184
+  },
+  "Metrics/base_parkour/site_demote/terraces": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.01458333358168602,
+   "mid100": 0.026666666939854623,
+   "last100": 0.01125000011175871,
+   "min": 0.0,
+   "max": 1.0
+  },
+  "Metrics/base_parkour/site_promote/snags": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.003333333246409893,
+   "mid100": 0.02124999973922968,
+   "last100": 0.020416666641831397,
+   "min": 0.0,
+   "max": 1.0
+  },
+  "Metrics/base_parkour/site_demote/snags": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.003333333432674408,
+   "mid100": 0.027083333507180216,
+   "last100": 0.02041666682809591,
+   "min": 0.0,
+   "max": 0.9166666865348816
+  },
+  "Metrics/base_parkour/site_promote/straddle": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.0,
+   "mid100": 0.0,
+   "last100": 0.0,
+   "min": 0.0,
+   "max": 0.0
+  },
+  "Metrics/base_parkour/site_demote/straddle": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.018333333432674407,
+   "mid100": 0.07291666705161333,
+   "last100": 0.02958333369344473,
+   "min": 0.0,
+   "max": 1.0
+  },
+  "Metrics/base_parkour/site_promote/chests": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.020833332985639573,
+   "mid100": 0.03499999962747097,
+   "last100": 0.015833333395421506,
+   "min": 0.0,
+   "max": 1.0
+  },
+  "Metrics/base_parkour/site_demote/chests": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.02041666690260172,
+   "mid100": 0.026250000298023223,
+   "last100": 0.04166666626930237,
+   "min": 0.0,
+   "max": 1.0
+  },
+  "Metrics/base_parkour/site_promote/walls": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.004999999962747097,
+   "mid100": 0.018333333283662795,
+   "last100": 0.017083333618938924,
+   "min": 0.0,
+   "max": 0.9166666865348816
+  },
+  "Metrics/base_parkour/site_demote/walls": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.02291666645556688,
+   "mid100": 0.03250000026077032,
+   "last100": 0.021666666753590108,
+   "min": 0.0,
+   "max": 1.0
+  },
+  "Metrics/base_parkour/site_promote/rubble": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.002916666679084301,
+   "mid100": 0.01624999977648258,
+   "last100": 0.004583333283662796,
+   "min": 0.0,
+   "max": 0.7083333134651184
+  },
+  "Metrics/base_parkour/site_demote/rubble": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.004583333283662796,
+   "mid100": 0.020000000037252903,
+   "last100": 0.023333333246409894,
+   "min": 0.0,
+   "max": 1.0
+  },
+  "Metrics/base_parkour/site_promote/ramps": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.0,
+   "mid100": 0.023750000298023224,
+   "last100": 0.012083333618938923,
+   "min": 0.0,
+   "max": 0.9166666865348816
+  },
+  "Metrics/base_parkour/site_demote/ramps": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.007083333246409893,
+   "mid100": 0.019166667014360428,
+   "last100": 0.004583333432674408,
+   "min": 0.0,
+   "max": 0.875
+  },
+  "Payload/kg_mean": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 57.44110538482666,
+   "mid100": 59.71581970214844,
+   "last100": 57.70570495605469,
+   "min": 49.94804763793945,
+   "max": 68.12862396240234
+  },
+  "Payload/loaded_frac": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.6789583337306976,
+   "mid100": 0.7300960290431976,
+   "last100": 0.7423583978414535,
+   "min": 0.6285807490348816,
+   "max": 0.79150390625
+  },
+  "Metrics/clock_hidden_frac": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 1.0,
+   "mid100": 1.0,
+   "last100": 1.0,
+   "min": 1.0,
+   "max": 1.0
+  },
+  "Episode_Reward/track_lin_vel_xy_exp": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.5008861700864509,
+   "mid100": 0.7729451455175876,
+   "last100": 0.7790476532280445,
+   "min": 0.004141997080296278,
+   "max": 1.1657034158706665
+  },
+  "Episode_Reward/track_ang_vel_z_exp": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.4685456332587637,
+   "mid100": 0.7320413447916507,
+   "last100": 0.7431130847334861,
+   "min": 0.003479526611045003,
+   "max": 0.9765871167182922
+  },
+  "Episode_Reward/penalty_lin_vel_y": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": -0.0056034020791526015,
+   "mid100": -0.008793695045169444,
+   "last100": -0.009938273783773184,
+   "min": -0.02619212679564953,
+   "max": -2.085130518025835e-06
+  },
+  "Episode_Reward/reward_forward_progress_along_command": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.04876730765245156,
+   "mid100": 0.07591859653592109,
+   "last100": 0.0748930330760777,
+   "min": 0.0003342483250889927,
+   "max": 0.1356177181005478
+  },
+  "Episode_Reward/reward_orientation": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": -0.0009479732780755513,
+   "mid100": -0.0010627491926425137,
+   "last100": -0.0010689182610803983,
+   "min": -0.016023829579353333,
+   "max": 0.0
+  },
+  "Episode_Reward/penalty_base_pitch_forward_linear": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.0,
+   "mid100": 0.0,
+   "last100": 0.0,
+   "min": 0.0,
+   "max": 0.0
+  },
+  "Episode_Reward/reward_clock_schedule": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.00010679023833262135,
+   "mid100": 0.00016960410059255082,
+   "last100": 0.00017239966175111476,
+   "min": 3.4827220929400937e-07,
+   "max": 0.0003313821798656136
+  },
+  "Episode_Reward/reward_clock_swing_apex": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 3.579919804648279e-05,
+   "mid100": 4.607017242960865e-05,
+   "last100": 4.239445996063296e-05,
+   "min": 6.852168277227122e-10,
+   "max": 0.00013596005737781525
+  },
+  "Episode_Reward/reward_tripod_schedule": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.0,
+   "mid100": 0.0,
+   "last100": 0.0,
+   "min": 0.0,
+   "max": 0.0
+  },
+  "Episode_Reward/reward_lin_vel_z": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": -0.0005084396616712183,
+   "mid100": -0.0007736229001602624,
+   "last100": -0.0007772450463380665,
+   "min": -0.001824655570089817,
+   "max": -1.2993175005249213e-05
+  },
+  "Episode_Reward/reward_ang_vel_xy": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.0,
+   "mid100": 0.0,
+   "last100": 0.0,
+   "min": 0.0,
+   "max": 0.0
+  },
+  "Episode_Reward/reward_dof_error": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.0,
+   "mid100": 0.0,
+   "last100": 0.0,
+   "min": 0.0,
+   "max": 0.0
+  },
+  "Episode_Reward/reward_feet_air_time_positive": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.000442644885952177,
+   "mid100": 0.00044344273041133417,
+   "last100": 0.0004639236988077755,
+   "min": 0.0,
+   "max": 0.0014400128275156021
+  },
+  "Episode_Reward/reward_stride_length": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 4.269987979554912e-05,
+   "mid100": 3.80097364836729e-05,
+   "last100": 6.14298531206714e-05,
+   "min": 0.0,
+   "max": 0.0010101660154759884
+  },
+  "Episode_Reward/penalty_tibia_deviation_in_stance": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": -0.009816588749362153,
+   "mid100": -0.017879841858521105,
+   "last100": -0.017396918637678026,
+   "min": -0.04737743362784386,
+   "max": -1.672366011007398e-06
+  },
+  "Episode_Reward/penalty_foot_idle_when_forward": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": -0.0834961486606062,
+   "mid100": -0.10763894532992709,
+   "last100": -0.34890561327221803,
+   "min": -22.69624900817871,
+   "max": 0.0
+  },
+  "Episode_Reward/penalty_excess_feet_contact_forward": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": -0.0036777700278616977,
+   "mid100": -0.00622927816817537,
+   "last100": -0.005499602017225698,
+   "min": -0.03760405257344246,
+   "max": -9.583334758644924e-05
+  },
+  "Episode_Reward/reward_stance_support_feet_when_forward": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.0,
+   "mid100": 0.0,
+   "last100": 0.0,
+   "min": 0.0,
+   "max": 0.0
+  },
+  "Episode_Reward/feet_slide": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.0,
+   "mid100": 0.0,
+   "last100": 0.0,
+   "min": 0.0,
+   "max": 0.0
+  },
+  "Episode_Reward/reward_collision": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": -0.0022183323489662144,
+   "mid100": -0.009241114842443493,
+   "last100": -0.003992082159857091,
+   "min": -0.50187748670578,
+   "max": 0.0
+  },
+  "Episode_Reward/reward_tracking_goal_vel": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.0,
+   "mid100": 0.0,
+   "last100": 0.0,
+   "min": 0.0,
+   "max": 0.0
+  },
+  "Episode_Reward/reward_tracking_yaw": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.0892878427679534,
+   "mid100": 0.13998990572988987,
+   "last100": 0.1423585744202137,
+   "min": 0.0004677206452470273,
+   "max": 0.19511036574840546
+  },
+  "Episode_Reward/reward_feet_edge": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.0,
+   "mid100": -0.003869340842647944,
+   "last100": -0.004628823310995358,
+   "min": -0.07575028389692307,
+   "max": 0.0
+  },
+  "Episode_Reward/reward_feet_stumble": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": -0.015732716105376313,
+   "mid100": -0.029033284140750765,
+   "last100": -0.028428234700113533,
+   "min": -0.4428805410861969,
+   "max": 0.0
+  },
+  "Episode_Reward/penalty_motor_direction_reversal": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.0,
+   "mid100": 0.0,
+   "last100": 0.0,
+   "min": 0.0,
+   "max": 0.0
+  },
+  "Episode_Reward/reward_action_rate": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": -0.06498995304864366,
+   "mid100": -0.10269802182912827,
+   "last100": -0.10599797654896975,
+   "min": -0.14428089559078217,
+   "max": -0.0005292909336276352
+  },
+  "Episode_Reward/reward_delta_torques": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": -0.05633934200159274,
+   "mid100": -0.09232163673266769,
+   "last100": -0.09530232463032007,
+   "min": -0.1485569328069687,
+   "max": -0.0011215665144845843
+  },
+  "Episode_Reward/reward_one_direction_spin": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.0,
+   "mid100": 0.0,
+   "last100": 0.0,
+   "min": 0.0,
+   "max": 0.0
+  },
+  "Episode_Reward/penalty_cam_contact_schedule": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.0,
+   "mid100": 0.0,
+   "last100": 0.0,
+   "min": 0.0,
+   "max": 0.0
+  },
+  "Episode_Reward/reward_cam_phase_lock": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.0,
+   "mid100": 0.0,
+   "last100": 0.0,
+   "min": 0.0,
+   "max": 0.0
+  },
+  "Episode_Reward/penalty_mechanical_power": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.0,
+   "mid100": 0.0,
+   "last100": 0.0,
+   "min": 0.0,
+   "max": 0.0
+  },
+  "Episode_Reward/penalty_tracking_error_l1": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": -0.09283431593154091,
+   "mid100": -0.14660807989537716,
+   "last100": -0.15133412510156632,
+   "min": -0.40542998909950256,
+   "max": -0.0006452259258367121
+  },
+  "Episode_Reward/reward_obstacle_clearance": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.0,
+   "mid100": 0.0,
+   "last100": 0.0,
+   "min": 0.0,
+   "max": 0.0
+  },
+  "Episode_Reward/reward_foot_clearance": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.0,
+   "mid100": 0.0,
+   "last100": 0.0,
+   "min": 0.0,
+   "max": 0.0
+  },
+  "Episode_Reward/penalty_swing_min_clearance": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.0,
+   "mid100": 0.0,
+   "last100": 0.0,
+   "min": 0.0,
+   "max": 0.0
+  },
+  "Episode_Reward/reward_yaw_progress": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.008655116670088319,
+   "mid100": 0.01171420025980069,
+   "last100": 0.011707714234144078,
+   "min": -0.0032629140187054873,
+   "max": 0.044912755489349365
+  },
+  "Episode_Reward/reward_facing_turn": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.0,
+   "mid100": 0.0,
+   "last100": 0.0,
+   "min": 0.0,
+   "max": 0.0
+  },
+  "Episode_Reward/penalty_site_void": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": -0.022828391266521066,
+   "mid100": -0.025138146308017896,
+   "last100": -0.04062250304326881,
+   "min": -0.8511120676994324,
+   "max": 0.0
+  },
+  "Episode_Reward/penalty_site_blocker_contact": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": -0.002307190188212189,
+   "mid100": -0.004472108281042893,
+   "last100": -0.0033079245322733186,
+   "min": -0.17080359160900116,
+   "max": 0.0
+  },
+  "Metrics/base_velocity/error_vel_xy": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.18427454973105342,
+   "mid100": 0.2891871203482151,
+   "last100": 0.29949119344353675,
+   "min": 0.0011041825637221336,
+   "max": 0.8110251426696777
+  },
+  "Metrics/base_velocity/error_vel_yaw": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.20899024406448008,
+   "mid100": 0.31267619378864764,
+   "last100": 0.3116045543551445,
+   "min": 0.0026869354769587517,
+   "max": 0.823218584060669
+  },
+  "Metrics/base_velocity/stand_frac_actual": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.06930671673326287,
+   "mid100": 0.10760169797111302,
+   "last100": 0.11630533313378692,
+   "min": 0.0,
+   "max": 0.7291787266731262
+  },
+  "Metrics/base_velocity/move_frac_actual": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.26513785423474473,
+   "mid100": 0.4509493671730161,
+   "last100": 0.4347736045345664,
+   "min": 0.0,
+   "max": 1.0000187158584595
+  },
+  "Metrics/base_velocity/turn_frac_actual": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.04950593122281134,
+   "mid100": 0.08206927726510913,
+   "last100": 0.07415764506906271,
+   "min": 0.0,
+   "max": 0.4999953508377075
+  },
+  "Metrics/base_velocity/move_turn_frac_actual": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.12061227071622853,
+   "mid100": 0.1440886958129704,
+   "last100": 0.17003132275305688,
+   "min": 0.0,
+   "max": 0.7916814684867859
+  },
+  "Metrics/base_velocity/facing_err_abs": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.07337970656051766,
+   "mid100": 0.10687309653498232,
+   "last100": 0.10287921657785773,
+   "min": 0.0005148302880115807,
+   "max": 0.44999971985816956
+  },
+  "Metrics/base_velocity/recap_frac": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.005396133221074706,
+   "mid100": 0.007260025896684965,
+   "last100": 0.005351249754749005,
+   "min": 0.0,
+   "max": 0.2070823758840561
+  },
+  "Metrics/base_velocity/yaw_progress": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.037466370621987155,
+   "mid100": 0.053538797972723845,
+   "last100": 0.0528111657872796,
+   "min": 0.00014258900773711503,
+   "max": 0.07054948061704636
+  },
+  "Metrics/base_velocity/pool_stand_frac": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.06930671673326287,
+   "mid100": 0.10760169797111302,
+   "last100": 0.11630533313378692,
+   "min": 0.0,
+   "max": 0.7291787266731262
+  },
+  "Metrics/base_velocity/pool_stand_draws": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.1285620052507147,
+   "mid100": 0.14921298518776893,
+   "last100": 0.14426812782883644,
+   "min": 0.0,
+   "max": 0.75
+  },
+  "Metrics/base_velocity/pool_fwd_frac": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.07128292407429399,
+   "mid100": 0.10938352204626427,
+   "last100": 0.10192439282080158,
+   "min": 0.0,
+   "max": 0.625005841255188
+  },
+  "Metrics/base_velocity/pool_fwd_draws": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.14283581491094083,
+   "mid100": 0.13713591612875461,
+   "last100": 0.13852187797427176,
+   "min": 0.0,
+   "max": 0.7083333134651184
+  },
+  "Metrics/base_velocity/pool_side_l_frac": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.039921439581084996,
+   "mid100": 0.08184128204826266,
+   "last100": 0.06932192117208615,
+   "min": 0.0,
+   "max": 0.5529828071594238
+  },
+  "Metrics/base_velocity/pool_side_l_draws": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.0757777789933607,
+   "mid100": 0.08921845532953739,
+   "last100": 0.09296416554600001,
+   "min": 0.0,
+   "max": 0.75
+  },
+  "Metrics/base_velocity/pool_side_r_frac": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.047356594838202,
+   "mid100": 0.0763261878117919,
+   "last100": 0.05639860898256302,
+   "min": 0.0,
+   "max": 0.6250048875808716
+  },
+  "Metrics/base_velocity/pool_side_r_draws": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.08057142925914378,
+   "mid100": 0.08687518946826459,
+   "last100": 0.08875185154378414,
+   "min": 0.0,
+   "max": 0.375
+  },
+  "Metrics/base_velocity/pool_back_frac": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.04178520430403296,
+   "mid100": 0.0665200093074236,
+   "last100": 0.08685715563595295,
+   "min": 0.0,
+   "max": 0.7500069737434387
+  },
+  "Metrics/base_velocity/pool_back_draws": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.08519742071628571,
+   "mid100": 0.09449730794876814,
+   "last100": 0.08993427634239197,
+   "min": 0.0,
+   "max": 0.5833333134651184
+  },
+  "Metrics/base_velocity/pool_omni_frac": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.06479091591885662,
+   "mid100": 0.11687465069349855,
+   "last100": 0.12026865108637139,
+   "min": 0.0,
+   "max": 0.7500069737434387
+  },
+  "Metrics/base_velocity/pool_omni_draws": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.15023760039824993,
+   "mid100": 0.1387183701992035,
+   "last100": 0.14386312060058118,
+   "min": 0.0,
+   "max": 1.0
+  },
+  "Metrics/base_velocity/pool_turn_frac": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.04950593122281134,
+   "mid100": 0.08206927726510913,
+   "last100": 0.07415764506906271,
+   "min": 0.0,
+   "max": 0.4999953508377075
+  },
+  "Metrics/base_velocity/pool_turn_draws": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.08081150917336345,
+   "mid100": 0.10546437244862318,
+   "last100": 0.10240221492946149,
+   "min": 0.0,
+   "max": 0.4375
+  },
+  "Metrics/base_velocity/pool_fwd_turn_frac": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.035548662079963836,
+   "mid100": 0.03601837918628007,
+   "last100": 0.03421500832308084,
+   "min": 0.0,
+   "max": 0.4999953508377075
+  },
+  "Metrics/base_velocity/pool_fwd_turn_draws": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.0790441482886672,
+   "mid100": 0.06053879210725427,
+   "last100": 0.05800143476575613,
+   "min": 0.0,
+   "max": 0.6666666865348816
+  },
+  "Metrics/base_velocity/pool_side_l_turn_frac": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.017425535903894344,
+   "mid100": 0.030128162819892168,
+   "last100": 0.01967540128156543,
+   "min": 0.0,
+   "max": 0.37499651312828064
+  },
+  "Metrics/base_velocity/pool_side_l_turn_draws": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.04384275815449655,
+   "mid100": 0.03520352897234261,
+   "last100": 0.03396834940649569,
+   "min": 0.0,
+   "max": 0.5833333134651184
+  },
+  "Metrics/base_velocity/pool_side_r_turn_frac": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.020205299993976952,
+   "mid100": 0.031354178828187286,
+   "last100": 0.03412156227976084,
+   "min": 0.0,
+   "max": 0.5312549471855164
+  },
+  "Metrics/base_velocity/pool_side_r_turn_draws": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.032312500192783776,
+   "mid100": 0.035109968408942226,
+   "last100": 0.03510243066586554,
+   "min": 0.0,
+   "max": 0.5833333134651184
+  },
+  "Metrics/base_velocity/pool_omni_turn_frac": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.04743279010988772,
+   "mid100": 0.04658806232735515,
+   "last100": 0.08201927514281124,
+   "min": 0.0,
+   "max": 0.45832908153533936
+  },
+  "Metrics/base_velocity/pool_omni_turn_draws": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.10039037813898176,
+   "mid100": 0.06802511271089315,
+   "last100": 0.07222215622663498,
+   "min": 0.0,
+   "max": 0.5
+  },
+  "Episode_Termination/total_terminates": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.4694303388800472,
+   "mid100": 0.6200732433795929,
+   "last100": 0.5596077483892441,
+   "min": 0.008626301772892475,
+   "max": 0.71630859375
+  },
+  "Episode_Termination/crab_failure": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.18689615844981744,
+   "mid100": 0.37992675840854645,
+   "last100": 0.44039225310087204,
+   "min": 0.0,
+   "max": 0.4853515625
+  },
+  "Loss/value_function": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.010085349271539598,
+   "mid100": 0.011483468404039741,
+   "last100": 0.01176471050363034,
+   "min": 0.0022578928619623184,
+   "max": 0.06772373616695404
+  },
+  "Loss/surrogate": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": -0.017109577264636754,
+   "mid100": -0.01681481335312128,
+   "last100": -0.017420370811596513,
+   "min": -0.024895021691918373,
+   "max": -0.008344524540007114
+  },
+  "Loss/priv_reg": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.0004909928097913507,
+   "mid100": 0.00045519678562413904,
+   "last100": 0.0004934738880547229,
+   "min": 0.00016702539869584143,
+   "max": 0.0014821450458839536
+  },
+  "Loss/entropy": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 20.811313610076905,
+   "mid100": 21.088216381072996,
+   "last100": 21.283324947357176,
+   "min": 20.794858932495117,
+   "max": 21.30198860168457
+  },
+  "Loss/estimator": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.014317126739770173,
+   "mid100": 0.01405194403603673,
+   "last100": 0.01403068250976503,
+   "min": 0.012192538008093834,
+   "max": 0.016447141766548157
+  },
+  "Loss/priv_reg_coef": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.10000000149011612,
+   "mid100": 0.10000000149011612,
+   "last100": 0.10000000149011612,
+   "min": 0.10000000149011612,
+   "max": 0.10000000149011612
+  },
+  "Loss/symmetry": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.025595221258699893,
+   "mid100": 0.025350106805562975,
+   "last100": 0.02705501137301326,
+   "min": 0.019460614770650864,
+   "max": 0.03940775990486145
+  },
+  "Loss/action_bound": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 6.878228764533997,
+   "mid100": 6.304235000610351,
+   "last100": 5.189665026664734,
+   "min": 4.050319194793701,
+   "max": 13.256169319152832
+  },
+  "Loss/action_bound_coef": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.0010000000474974513,
+   "mid100": 0.0010000000474974513,
+   "last100": 0.0010000000474974513,
+   "min": 0.0010000000474974513,
+   "max": 0.0010000000474974513
+  },
+  "Loss/hist_latent": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.0002452033950248733,
+   "mid100": 0.00024985550378914923,
+   "last100": 0.0002439846989000216,
+   "min": 0.0,
+   "max": 0.00034815171966329217
+  },
+  "Loss/learning_rate": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 1.2924999718961772e-05,
+   "mid100": 1.2687499747698894e-05,
+   "last100": 1.2424999731592834e-05,
+   "min": 9.999999747378752e-06,
+   "max": 3.3749998692655936e-05
+  },
+  "PPO/sat1_cam": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.4508856919407844,
+   "mid100": 0.4330303320288658,
+   "last100": 0.43137668490409853,
+   "min": 0.3619791567325592,
+   "max": 0.5318739414215088
+  },
+  "PPO/sat15_cam": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.24974094197154045,
+   "mid100": 0.23412814855575562,
+   "last100": 0.22889458641409874,
+   "min": 0.1539984792470932,
+   "max": 0.3306477963924408
+  },
+  "PPO/mu_med_cam": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.902562090754509,
+   "mid100": 0.8689563715457916,
+   "last100": 0.8665945500135421,
+   "min": 0.7435005903244019,
+   "max": 1.072303056716919
+  },
+  "PPO/lock_cam": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.005556911929743364,
+   "mid100": 0.004875759601127357,
+   "last100": 0.0034163411729969083,
+   "min": 0.00027126737404614687,
+   "max": 0.015380859375
+  },
+  "PPO/sat1_rod": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.5252440094947814,
+   "mid100": 0.5184110587835312,
+   "last100": 0.48478136092424395,
+   "min": 0.4632839560508728,
+   "max": 0.599107563495636
+  },
+  "PPO/sat15_rod": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.314582793712616,
+   "mid100": 0.3071603775024414,
+   "last100": 0.26823052525520324,
+   "min": 0.2468397319316864,
+   "max": 0.4028998613357544
+  },
+  "PPO/mu_med_rod": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 1.058709797859192,
+   "mid100": 1.0423653709888459,
+   "last100": 0.9685525584220886,
+   "min": 0.9243800640106201,
+   "max": 1.2472081184387207
+  },
+  "PPO/lock_rod": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.08941677644848824,
+   "mid100": 0.07931572891771793,
+   "last100": 0.055375705920159814,
+   "min": 0.0398084856569767,
+   "max": 0.169704869389534
+  },
+  "PPO/effective_std": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.8022120755910873,
+   "mid100": 0.8140967875719071,
+   "last100": 0.8226861530542373,
+   "min": 0.8015646934509277,
+   "max": 0.8233006596565247
+  },
+  "PPO/exec_action_rate": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 2.589846959114075,
+   "mid100": 2.6258867383003235,
+   "last100": 2.6716082072257996,
+   "min": 2.4944841861724854,
+   "max": 2.7273430824279785
+  },
+  "PPO/explained_var": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.9716477221250535,
+   "mid100": 0.9668920493125915,
+   "last100": 0.9677965581417084,
+   "min": 0.8580368161201477,
+   "max": 0.9872744679450989
+  },
+  "PPO/exec_change": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.010386847406625748,
+   "mid100": 0.01071551970206201,
+   "last100": 0.011302459640428425,
+   "min": 0.00820260588079691,
+   "max": 0.015223939903080463
+  },
+  "PPO/kl_mean": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.01279302273876965,
+   "mid100": 0.01276975842192769,
+   "last100": 0.012610492557287216,
+   "min": 0.008889789693057537,
+   "max": 0.01691480539739132
+  },
+  "PPO/kl_mb0": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.0003594140481436625,
+   "mid100": 0.00035250121174613014,
+   "last100": 0.00034383216494461523,
+   "min": 0.00027138119912706316,
+   "max": 0.0005707141826860607
+  },
+  "PPO/clip_frac": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.18442025259137154,
+   "mid100": 0.18462305188179015,
+   "last100": 0.1824212296307087,
+   "min": 0.1204427108168602,
+   "max": 0.2509765625
+  },
+  "PPO/lr_applied": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 2.01529492460395e-05,
+   "mid100": 2.0147402392467483e-05,
+   "last100": 2.0771914223587372e-05,
+   "min": 1.2554687600641046e-05,
+   "max": 5.046093792770989e-05
+  },
+  "PPO/grad_norm": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 12.38836838722229,
+   "mid100": 11.09971905708313,
+   "last100": 11.541831970214844,
+   "min": 8.800698280334473,
+   "max": 15.931941032409668
+  },
+  "PPO/grad_clip_share": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 1.0,
+   "mid100": 1.0,
+   "last100": 1.0,
+   "min": 1.0,
+   "max": 1.0
+  },
+  "PPO/skipped_updates": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.0,
+   "mid100": 0.0,
+   "last100": 0.0,
+   "min": 0.0,
+   "max": 0.0
+  },
+  "Policy/mean_noise_std": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.8022190564870835,
+   "mid100": 0.8141000461578369,
+   "last100": 0.8226796048879623,
+   "min": 0.8015645742416382,
+   "max": 0.8233007192611694
+  },
+  "Perf/total_fps": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 2845.92,
+   "mid100": 2875.96,
+   "last100": 2893.31,
+   "min": 2550.0,
+   "max": 3000.0
+  },
+  "Perf/collection time": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 1.8346961951255798,
+   "mid100": 1.8184229397773743,
+   "last100": 1.8045088052749634,
+   "min": 1.7383637428283691,
+   "max": 2.011343479156494
+  },
+  "Perf/learning_time": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 0.325484471321106,
+   "mid100": 0.31832595109939577,
+   "last100": 0.31926512479782104,
+   "min": 0.29816722869873047,
+   "max": 0.48478198051452637
+  },
+  "Train/mean_reward": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 25.948605528026818,
+   "mid100": 53.27706562042236,
+   "last100": 49.387756156921384,
+   "min": 0.21901310980319977,
+   "max": 60.34740447998047
+  },
+  "Train/mean_episode_length": {
+   "n": 2000,
+   "first_step": 25992,
+   "last_step": 27991,
+   "first100": 786.8044684743882,
+   "mid100": 1597.4342993164062,
+   "last100": 1513.9905004882812,
+   "min": 7.333333492279053,
+   "max": 1776.3399658203125
+  },
+  "Train/mean_episode_length/time": {
+   "n": 2000,
+   "first_step": 2,
+   "last_step": 4296,
+   "first100": 786.8044684743882,
+   "mid100": 1597.4342993164062,
+   "last100": 1513.9905004882812,
+   "min": 7.333333492279053,
+   "max": 1776.3399658203125
+  },
+  "Metrics/base_parkour/site_crossed_frac/terraces": {
+   "n": 1999,
+   "first_step": 25993,
+   "last_step": 27991,
+   "first100": 0.009008651757612824,
+   "mid100": 0.1874409793317318,
+   "last100": 0.16262441903352737,
+   "min": 0.0,
+   "max": 0.20000003278255463
+  },
+  "Metrics/base_parkour/site_fail_frac/terraces": {
+   "n": 1999,
+   "first_step": 25993,
+   "last_step": 27991,
+   "first100": 0.268238547295332,
+   "mid100": 0.3909206634759903,
+   "last100": 0.4322404402494431,
+   "min": 0.0,
+   "max": 0.4355669319629669
+  },
+  "Metrics/base_parkour/site_fail_frac/field_sparse": {
+   "n": 1999,
+   "first_step": 25993,
+   "last_step": 27991,
+   "first100": 0.20375275000929832,
+   "mid100": 0.21586031273007392,
+   "last100": 0.24594700306653977,
+   "min": 0.0,
+   "max": 0.32500001788139343
+  },
+  "Metrics/base_parkour/site_crossed_frac/ledge_up": {
+   "n": 1998,
+   "first_step": 25994,
+   "last_step": 27991,
+   "first100": 0.024943423345685004,
+   "mid100": 0.35983594954013826,
+   "last100": 0.3563466703891754,
+   "min": 0.0,
+   "max": 0.3672727346420288
+  },
+  "Metrics/base_parkour/site_fail_frac/ledge_up": {
+   "n": 1998,
+   "first_step": 25994,
+   "last_step": 27991,
+   "first100": 0.28609979309141637,
+   "mid100": 0.3831440454721451,
+   "last100": 0.40875995218753813,
+   "min": 0.0,
+   "max": 0.46341463923454285
+  },
+  "Metrics/base_parkour/site_fail_frac/field_dense": {
+   "n": 1998,
+   "first_step": 25994,
+   "last_step": 27991,
+   "first100": 0.14215152031742037,
+   "mid100": 0.2775210949778557,
+   "last100": 0.31363108843564985,
+   "min": 0.0,
+   "max": 0.3157181441783905
+  },
+  "Metrics/base_parkour/site_fail_frac/flat": {
+   "n": 1997,
+   "first_step": 25995,
+   "last_step": 27991,
+   "first100": 0.08273623570799828,
+   "mid100": 0.2293366189301014,
+   "last100": 0.2265775555372238,
+   "min": 0.0,
+   "max": 0.24218611419200897
+  },
+  "Metrics/base_parkour/site_crossed_frac/ramps": {
+   "n": 1997,
+   "first_step": 25995,
+   "last_step": 27991,
+   "first100": 0.0005092592537403106,
+   "mid100": 0.33183153182268144,
+   "last100": 0.32855205148458483,
+   "min": 0.0,
+   "max": 0.3673872649669647
+  },
+  "Metrics/base_parkour/site_fail_frac/ramps": {
+   "n": 1997,
+   "first_step": 25995,
+   "last_step": 27991,
+   "first100": 0.12537492550909518,
+   "mid100": 0.250306721329689,
+   "last100": 0.27799675524234774,
+   "min": 0.0,
+   "max": 0.2806669771671295
+  },
+  "Metrics/base_parkour/site_crossed_frac/pits": {
+   "n": 1997,
+   "first_step": 25995,
+   "last_step": 27991,
+   "first100": 0.001233239099383354,
+   "mid100": 0.0921581283211708,
+   "last100": 0.09393447808921337,
+   "min": 0.0,
+   "max": 0.10245310515165329
+  },
+  "Metrics/base_parkour/site_fail_frac/pits": {
+   "n": 1997,
+   "first_step": 25995,
+   "last_step": 27991,
+   "first100": 0.39959705792367456,
+   "mid100": 0.6344048774242401,
+   "last100": 0.638034645318985,
+   "min": 0.0,
+   "max": 0.6574048399925232
+  },
+  "Metrics/base_parkour/site_crossed_frac/ledge_down": {
+   "n": 1996,
+   "first_step": 25996,
+   "last_step": 27991,
+   "first100": 0.08570051912218332,
+   "mid100": 0.43371088057756424,
+   "last100": 0.4234191316366196,
+   "min": 0.0,
+   "max": 0.4491569697856903
+  },
+  "Metrics/base_parkour/site_fail_frac/ledge_down": {
+   "n": 1996,
+   "first_step": 25996,
+   "last_step": 27991,
+   "first100": 0.3899183914065361,
+   "mid100": 0.46357342034578325,
+   "last100": 0.44399681985378264,
+   "min": 0.0,
+   "max": 0.5
+  },
+  "Metrics/base_parkour/site_crossed_frac/rubble": {
+   "n": 1995,
+   "first_step": 25997,
+   "last_step": 27991,
+   "first100": 0.045155111365020276,
+   "mid100": 0.2586718872189522,
+   "last100": 0.2573935797810554,
+   "min": 0.0,
+   "max": 0.28125
+  },
+  "Metrics/base_parkour/site_fail_frac/rubble": {
+   "n": 1995,
+   "first_step": 25997,
+   "last_step": 27991,
+   "first100": 0.07750816456973553,
+   "mid100": 0.2947766390442848,
+   "last100": 0.29346062123775485,
+   "min": 0.0,
+   "max": 0.3016760051250458
+  },
+  "Metrics/base_parkour/site_fail_frac/chests": {
+   "n": 1995,
+   "first_step": 25997,
+   "last_step": 27991,
+   "first100": 0.120799340759404,
+   "mid100": 0.18951647609472275,
+   "last100": 0.23617475226521492,
+   "min": 0.0,
+   "max": 0.29411765933036804
+  },
+  "Metrics/base_parkour/site_crash_frac/chests": {
+   "n": 1995,
+   "first_step": 25997,
+   "last_step": 27991,
+   "first100": 0.3537035912275314,
+   "mid100": 0.5724293011426925,
+   "last100": 0.5507787925004959,
+   "min": 0.0,
+   "max": 0.666666567325592
+  },
+  "Metrics/base_parkour/site_crossed_frac/straddle": {
+   "n": 1994,
+   "first_step": 25998,
+   "last_step": 27991,
+   "first100": 0.012530654333531857,
+   "mid100": 0.00468409676104784,
+   "last100": 0.006984811443835497,
+   "min": 0.0,
+   "max": 0.0625
+  },
+  "Metrics/base_parkour/site_fail_frac/straddle": {
+   "n": 1994,
+   "first_step": 25998,
+   "last_step": 27991,
+   "first100": 0.5739606073498726,
+   "mid100": 0.6186239409446717,
+   "last100": 0.6593133354187012,
+   "min": 0.4305554926395416,
+   "max": 1.0
+  },
+  "Metrics/base_parkour/track_ratio_mean_norsi": {
+   "n": 1992,
+   "first_step": 26000,
+   "last_step": 27991,
+   "first100": 0.8001288676261902,
+   "mid100": 0.8113537126779556,
+   "last100": 0.7973529642820358,
+   "min": 0.780602216720581,
+   "max": 0.8156943321228027
+  },
+  "Metrics/base_parkour/track_ratio_move_mean_norsi": {
+   "n": 1992,
+   "first_step": 26000,
+   "last_step": 27991,
+   "first100": 0.8204390889406205,
+   "mid100": 0.829493693113327,
+   "last100": 0.8093341076374054,
+   "min": 0.780602216720581,
+   "max": 0.8392603993415833
+  },
+  "Metrics/base_parkour/track_ratio_obst_p50": {
+   "n": 1992,
+   "first_step": 26000,
+   "last_step": 27991,
+   "first100": 0.8039984780550004,
+   "mid100": 0.8078136754035949,
+   "last100": 0.7935558009147644,
+   "min": 0.7834998965263367,
+   "max": 0.8411915302276611
+  },
+  "Metrics/base_parkour/site_crossed_frac/snags": {
+   "n": 1992,
+   "first_step": 26000,
+   "last_step": 27991,
+   "first100": 0.06640189746394753,
+   "mid100": 0.359922422170639,
+   "last100": 0.3522471648454666,
+   "min": 0.0,
+   "max": 0.3928571045398712
+  },
+  "Metrics/base_parkour/site_fail_frac/snags": {
+   "n": 1992,
+   "first_step": 26000,
+   "last_step": 27991,
+   "first100": 0.14353630878031254,
+   "mid100": 0.34031725555658343,
+   "last100": 0.35394147217273714,
+   "min": 0.0,
+   "max": 0.35958003997802734
+  },
+  "Metrics/base_parkour/site_track_p50/snags": {
+   "n": 1992,
+   "first_step": 26000,
+   "last_step": 27991,
+   "first100": 0.8194109499454498,
+   "mid100": 0.7937267881631851,
+   "last100": 0.7922497308254242,
+   "min": 0.7913994789123535,
+   "max": 0.8333836197853088
+  },
+  "PPO/hand_frac_l": {
+   "n": 80,
+   "first_step": 26000,
+   "last_step": 27975,
+   "first100": 0.2312957763671875,
+   "mid100": 0.2312957763671875,
+   "last100": 0.2312957763671875,
+   "min": 0.19482421875,
+   "max": 0.29931640625
+  },
+  "PPO/hand_frac_r": {
+   "n": 80,
+   "first_step": 26000,
+   "last_step": 27975,
+   "first100": 0.2331573486328125,
+   "mid100": 0.2331573486328125,
+   "last100": 0.2331573486328125,
+   "min": 0.172119140625,
+   "max": 0.299072265625
+  },
+  "PPO/hand_adv_mean_l": {
+   "n": 80,
+   "first_step": 26000,
+   "last_step": 27975,
+   "first100": 0.006473256285244133,
+   "mid100": 0.006473256285244133,
+   "last100": 0.006473256285244133,
+   "min": -0.35534366965293884,
+   "max": 0.3252720236778259
+  },
+  "PPO/hand_adv_mean_r": {
+   "n": 80,
+   "first_step": 26000,
+   "last_step": 27975,
+   "first100": -0.009458686108700931,
+   "mid100": -0.009458686108700931,
+   "last100": -0.009458686108700931,
+   "min": -0.30694499611854553,
+   "max": 0.3200837969779968
+  },
+  "PPO/hand_grad_cos": {
+   "n": 80,
+   "first_step": 26000,
+   "last_step": 27975,
+   "first100": 0.003174101131298812,
+   "mid100": 0.003174101131298812,
+   "last100": 0.003174101131298812,
+   "min": -0.13365143537521362,
+   "max": 0.15781095623970032
+  },
+  "Metrics/base_parkour/site_track_p50/flat": {
+   "n": 1991,
+   "first_step": 26001,
+   "last_step": 27991,
+   "first100": 0.8247600185871125,
+   "mid100": 0.8419799840450287,
+   "last100": 0.833609322309494,
+   "min": 0.7501135468482971,
+   "max": 0.8538932204246521
+  },
+  "Metrics/base_parkour/site_track_p50/field_dense": {
+   "n": 1990,
+   "first_step": 26002,
+   "last_step": 27991,
+   "first100": 0.8146301138401032,
+   "mid100": 0.8131426131725311,
+   "last100": 0.8032645481824875,
+   "min": 0.7946288585662842,
+   "max": 0.8724696040153503
+  },
+  "Metrics/base_parkour/site_track_p50/field_sparse": {
+   "n": 1990,
+   "first_step": 26002,
+   "last_step": 27991,
+   "first100": 0.8183897393941879,
+   "mid100": 0.8211130791902542,
+   "last100": 0.8170353055000306,
+   "min": 0.815849781036377,
+   "max": 0.8483706116676331
+  },
+  "Metrics/base_parkour/site_track_p50/ledge_down": {
+   "n": 1988,
+   "first_step": 26004,
+   "last_step": 27991,
+   "first100": 0.8664742702245712,
+   "mid100": 0.8453967171907425,
+   "last100": 0.8375439375638962,
+   "min": 0.8244867920875549,
+   "max": 0.9134487509727478
+  },
+  "Metrics/base_parkour/site_track_p50/ledge_up": {
+   "n": 1988,
+   "first_step": 26004,
+   "last_step": 27991,
+   "first100": 0.7547111803293228,
+   "mid100": 0.7804206871986389,
+   "last100": 0.7840807217359543,
+   "min": 0.7390236854553223,
+   "max": 0.826659619808197
+  },
+  "Metrics/base_parkour/site_track_p50/rubble": {
+   "n": 1988,
+   "first_step": 26004,
+   "last_step": 27991,
+   "first100": 0.7840133398771286,
+   "mid100": 0.8092356622219086,
+   "last100": 0.795471847653389,
+   "min": 0.7636542916297913,
+   "max": 0.815419614315033
+  },
+  "Metrics/base_parkour/site_track_p50/pits": {
+   "n": 1986,
+   "first_step": 26006,
+   "last_step": 27991,
+   "first100": 0.7689533042907715,
+   "mid100": 0.7832521653175354,
+   "last100": 0.7826007235050202,
+   "min": 0.5744786858558655,
+   "max": 0.8127883076667786
+  },
+  "Metrics/base_parkour/site_crossed_frac/trench": {
+   "n": 1986,
+   "first_step": 26006,
+   "last_step": 27991,
+   "first100": 0.0836581465601921,
+   "mid100": 0.3329045742750168,
+   "last100": 0.318151892721653,
+   "min": 0.0,
+   "max": 0.3513512909412384
+  },
+  "Metrics/base_parkour/site_fail_frac/trench": {
+   "n": 1986,
+   "first_step": 26006,
+   "last_step": 27991,
+   "first100": 0.4762152922898531,
+   "mid100": 0.5345739471912384,
+   "last100": 0.5548639178276062,
+   "min": 0.0,
+   "max": 0.6363635659217834
+  },
+  "Metrics/base_parkour/site_track_p50/trench": {
+   "n": 1986,
+   "first_step": 26006,
+   "last_step": 27991,
+   "first100": 0.8269636470079422,
+   "mid100": 0.8092027735710144,
+   "last100": 0.8015994209051133,
+   "min": 0.7802905440330505,
+   "max": 0.8626223206520081
+  },
+  "Metrics/base_parkour/site_fail_frac/walls": {
+   "n": 1986,
+   "first_step": 26006,
+   "last_step": 27991,
+   "first100": 0.24125223413109778,
+   "mid100": 0.21801112130284309,
+   "last100": 0.24092523127794266,
+   "min": 0.0,
+   "max": 0.5
+  },
+  "Metrics/base_parkour/site_track_p50/walls": {
+   "n": 1986,
+   "first_step": 26006,
+   "last_step": 27991,
+   "first100": 0.7944932222366333,
+   "mid100": 0.8098301881551743,
+   "last100": 0.8009386575222015,
+   "min": 0.7403655648231506,
+   "max": 0.8144717812538147
+  },
+  "Metrics/base_parkour/site_crash_frac/walls": {
+   "n": 1986,
+   "first_step": 26006,
+   "last_step": 27991,
+   "first100": 0.38733763933181764,
+   "mid100": 0.48209752023220065,
+   "last100": 0.4716277503967285,
+   "min": 0.0,
+   "max": 0.64705890417099
+  },
+  "Metrics/base_parkour/site_track_p50/terraces": {
+   "n": 1985,
+   "first_step": 26007,
+   "last_step": 27991,
+   "first100": 0.7611814826726914,
+   "mid100": 0.7969175010919571,
+   "last100": 0.7980308485031128,
+   "min": 0.754258394241333,
+   "max": 0.8127298355102539
+  },
+  "Metrics/base_parkour/site_track_p50/ramps": {
+   "n": 1981,
+   "first_step": 26011,
+   "last_step": 27991,
+   "first100": 0.7559806895256043,
+   "mid100": 0.8199220299720764,
+   "last100": 0.8123453056812286,
+   "min": 0.5950520634651184,
+   "max": 0.8336567878723145
+  },
+  "Metrics/base_parkour/site_track_p50/straddle": {
+   "n": 1979,
+   "first_step": 26013,
+   "last_step": 27991,
+   "first100": 0.8031491583585739,
+   "mid100": 0.7097508680820465,
+   "last100": 0.7024660110473633,
+   "min": 0.6902446150779724,
+   "max": 0.8877921104431152
+  },
+  "Metrics/base_parkour/site_track_p50/chests": {
+   "n": 1966,
+   "first_step": 26026,
+   "last_step": 27991,
+   "first100": 0.7454157638549804,
+   "mid100": 0.799555304646492,
+   "last100": 0.7897509330511093,
+   "min": 0.5842945575714111,
+   "max": 0.8014069199562073
+  }
+ }
+}

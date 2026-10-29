@@ -1,0 +1,61 @@
+{
+ "schema": 1,
+ "run": "PF",
+ "created": "2026-10-29T05:01:40",
+ "status": "stopped",
+ "pin": {
+  "lock_sha256": "c755dbbf844a4660da535f847238724f4352e923dfdf338d07823bce7cbeb97a",
+  "at": "2026-10-29T05:01:40",
+  "code_sha": "f996a87d2b6d6d27a3f3dab9b84a0b92c70df8cc419de9809fc7e8d984d38dd6",
+  "eval_sha": "7c561db4d00f954e6cf724c80399d7e0fc4ca71110233e1aa4e809673a2615df"
+ },
+ "stages": {
+  "s1": {
+   "status": "halt",
+   "history": [
+    {
+     "at": "2026-10-29T05:01:40",
+     "from": "pending",
+     "to": "training",
+     "why": "launch"
+    },
+    {
+     "at": "2026-10-29T06:05:43",
+     "from": "training",
+     "to": "halt",
+     "why": "DRIVER: the driver recorded no head for PF_s1 (see parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-28_site_teacher/chain/preflight/PF/notify.log / orchestrator.log)"
+    }
+   ],
+   "unit": "cands-PF-1793264500",
+   "live_resolve": {
+    "state": "ok",
+    "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-10-29_05-01-52_seed19_X01_s1_A15pB",
+    "why": "the driver is evaluating the window it just trained (seed19_X01_s1_A15pB_suite__omni): 2026-10-29_05-01-52_seed19_X01_s1_A15pB as resolved during training",
+    "window": {
+     "started": "2026-10-29T05:01:41",
+     "resume": null,
+     "target_final": 49,
+     "phase": "1b"
+    },
+    "tag": "seed19_X01_s1_A15pB",
+    "log": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-28_site_teacher/chain/preflight/PF/logs/seed19_X01_s1_A15pB_train.log",
+    "at": "2026-10-29T05:05:41"
+   },
+   "live": {
+    "last_rc": 0,
+    "last": 49,
+    "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-10-29_05-01-52_seed19_X01_s1_A15pB"
+   }
+  }
+ },
+ "halts": {
+  "s1": {
+   "class": "DRIVER",
+   "status": "open",
+   "record": "parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-28_site_teacher/chain/preflight/PF/halts/s1.1.json"
+  }
+ },
+ "accepted": [],
+ "amendments": [],
+ "injected": []
+}

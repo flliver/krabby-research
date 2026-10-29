@@ -1,0 +1,182 @@
+{
+ "SITE7_pilot/site_trench__omni": {
+  "n": 200,
+  "fall_frac": 1.0,
+  "crossed_frac": 0.0,
+  "crossed_not_fall_frac": 0.0,
+  "r_fall_p10_50_90": [
+   1.859117829799652,
+   1.986734926700592,
+   2.298424220085144
+  ],
+  "t_fall_p10_50_90": [
+   16.26,
+   16.770000000000003,
+   18.061999999999998
+  ],
+  "r_max_p10_50_90": [
+   1.859117829799652,
+   1.986734926700592,
+   2.298424220085144
+  ],
+  "len_s_p10_50_90": [
+   16.28,
+   16.79,
+   18.082
+  ],
+  "dirs": [
+   "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE7_pilot/site_trench__omni/seed001/2026-10-29_08-28-24/",
+   "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE7_pilot/site_trench__omni/seed002/2026-10-29_08-29-44/"
+  ]
+ },
+ "SITE7_pilot/site_ledge_down__omni": {
+  "n": 200,
+  "fall_frac": 1.0,
+  "crossed_frac": 0.0,
+  "crossed_not_fall_frac": 0.0,
+  "r_fall_p10_50_90": [
+   1.3973025798797607,
+   1.655031681060791,
+   1.923596203327179
+  ],
+  "t_fall_p10_50_90": [
+   14.198,
+   15.4,
+   16.12
+  ],
+  "r_max_p10_50_90": [
+   1.3973025798797607,
+   1.655031681060791,
+   1.923596203327179
+  ],
+  "len_s_p10_50_90": [
+   14.218,
+   15.42,
+   16.14
+  ],
+  "dirs": [
+   "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE7_pilot/site_ledge_down__omni/seed001/2026-10-29_08-33-55/",
+   "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE7_pilot/site_ledge_down__omni/seed002/2026-10-29_08-35-11/"
+  ]
+ },
+ "SITE6_tstar/site_trench__omni": {
+  "n": 200,
+  "fall_frac": 1.0,
+  "crossed_frac": 0.0,
+  "crossed_not_fall_frac": 0.0,
+  "r_fall_p10_50_90": [
+   1.8878479838371276,
+   2.0210726261138916,
+   2.1946215867996215
+  ],
+  "t_fall_p10_50_90": [
+   16.038,
+   16.56,
+   17.5
+  ],
+  "r_max_p10_50_90": [
+   1.8878479838371276,
+   2.0222116708755493,
+   2.1946215867996215
+  ],
+  "len_s_p10_50_90": [
+   16.058,
+   16.580000000000002,
+   17.52
+  ],
+  "dirs": [
+   "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE6_tstar/site_trench__omni/seed001/2026-10-29_04-17-01/",
+   "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE6_tstar/site_trench__omni/seed002/2026-10-29_04-18-44/"
+  ]
+ },
+ "SITE6_tstar/site_ledge_down__omni": {
+  "n": 200,
+  "fall_frac": 1.0,
+  "crossed_frac": 0.0,
+  "crossed_not_fall_frac": 0.0,
+  "r_fall_p10_50_90": [
+   1.3049970865249634,
+   1.4333478212356567,
+   1.6135993599891663
+  ],
+  "t_fall_p10_50_90": [
+   13.597999999999999,
+   14.34,
+   15.302000000000001
+  ],
+  "r_max_p10_50_90": [
+   1.3049970865249634,
+   1.4333478212356567,
+   1.6135993599891663
+  ],
+  "len_s_p10_50_90": [
+   13.618,
+   14.36,
+   15.322000000000001
+  ],
+  "dirs": [
+   "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE6_tstar/site_ledge_down__omni/seed001/2026-10-29_04-20-14/",
+   "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE6_tstar/site_ledge_down__omni/seed002/2026-10-29_04-21-35/"
+  ]
+ },
+ "SITE6_tstar/site_pits__omni": {
+  "n": 200,
+  "fall_frac": 0.995,
+  "crossed_frac": 0.0,
+  "crossed_not_fall_frac": 0.0,
+  "r_fall_p10_50_90": [
+   1.968270754814148,
+   2.269639492034912,
+   2.7218088150024418
+  ],
+  "t_fall_p10_50_90": [
+   16.42,
+   18.32,
+   24.51200000000001
+  ],
+  "r_max_p10_50_90": [
+   1.9941192865371704,
+   2.2967575788497925,
+   2.7316744327545166
+  ],
+  "len_s_p10_50_90": [
+   16.44,
+   18.34,
+   24.986
+  ],
+  "dirs": [
+   "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE6_tstar/site_pits__omni/seed001/2026-10-29_04-09-43/",
+   "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE6_tstar/site_pits__omni/seed002/2026-10-29_04-12-47/"
+  ]
+ },
+ "SITE6_tstar/site_ramps__omni": {
+  "n": 200,
+  "fall_frac": 0.13,
+  "crossed_frac": 0.775,
+  "crossed_not_fall_frac": 0.77,
+  "r_fall_p10_50_90": [
+   3.55070960521698,
+   3.701336979866028,
+   3.902236580848694
+  ],
+  "t_fall_p10_50_90": [
+   49.46,
+   51.38,
+   54.08
+  ],
+  "r_max_p10_50_90": [
+   3.91032452583313,
+   4.460098505020142,
+   4.701674175262451
+  ],
+  "len_s_p10_50_90": [
+   53.002,
+   73.5,
+   73.5
+  ],
+  "dirs": [
+   "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE6_tstar/site_ramps__omni/seed001/2026-10-29_05-06-43/",
+   "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE6_tstar/site_ramps__omni/seed002/2026-10-29_05-10-51/"
+  ]
+ }
+}

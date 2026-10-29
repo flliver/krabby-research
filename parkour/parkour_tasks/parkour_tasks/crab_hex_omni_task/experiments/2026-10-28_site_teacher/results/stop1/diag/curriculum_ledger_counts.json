@@ -1,0 +1,578 @@
+{
+ "pits": {
+  "n_total": 1024,
+  "k_fail_total": 660,
+  "k_cross_total": 96,
+  "resolved_iterations": 90,
+  "windows": [
+   {
+    "win": "0-20",
+    "episodes": 1,
+    "fail_rate": 0.0,
+    "cross_rate": 0.0,
+    "mean_level": 0.8076923489570618
+   },
+   {
+    "win": "20-100",
+    "episodes": 1019,
+    "fail_rate": 0.6280667320902846,
+    "cross_rate": 0.019627085377821395,
+    "mean_level": 0.397415878996253
+   },
+   {
+    "win": "100-300",
+    "episodes": 4,
+    "fail_rate": -4.0,
+    "cross_rate": 13.0,
+    "mean_level": 0.1504166701808572
+   },
+   {
+    "win": "300-600",
+    "episodes": 0,
+    "fail_rate": null,
+    "cross_rate": null,
+    "mean_level": 0.12030983228236437
+   },
+   {
+    "win": "600-1000",
+    "episodes": 0,
+    "fail_rate": null,
+    "cross_rate": null,
+    "mean_level": 0.07937900808406993
+   },
+   {
+    "win": "1000-1500",
+    "episodes": 0,
+    "fail_rate": null,
+    "cross_rate": null,
+    "mean_level": 0.09186538722924888
+   },
+   {
+    "win": "1500-1900",
+    "episodes": 0,
+    "fail_rate": null,
+    "cross_rate": null,
+    "mean_level": 0.07844551481772215
+   },
+   {
+    "win": "1900-2000",
+    "episodes": 0,
+    "fail_rate": null,
+    "cross_rate": null,
+    "mean_level": 0.008253205438377336
+   }
+  ]
+ },
+ "trench": {
+  "n_total": 1024,
+  "k_fail_total": 576,
+  "k_cross_total": 256,
+  "resolved_iterations": 61,
+  "windows": [
+   {
+    "win": "0-20",
+    "episodes": 12,
+    "fail_rate": 0.25,
+    "cross_rate": 0.0,
+    "mean_level": 1.1611111879348754
+   },
+   {
+    "win": "20-100",
+    "episodes": 1012,
+    "fail_rate": 0.5029644268774703,
+    "cross_rate": 0.12648221343873517,
+    "mean_level": 0.8251736186444759
+   },
+   {
+    "win": "100-300",
+    "episodes": 0,
+    "fail_rate": null,
+    "cross_rate": null,
+    "mean_level": 0.6179514043033123
+   },
+   {
+    "win": "300-600",
+    "episodes": 0,
+    "fail_rate": null,
+    "cross_rate": null,
+    "mean_level": 0.5380439923206966
+   },
+   {
+    "win": "600-1000",
+    "episodes": 0,
+    "fail_rate": null,
+    "cross_rate": null,
+    "mean_level": 0.49330729968845843
+   },
+   {
+    "win": "1000-1500",
+    "episodes": 0,
+    "fail_rate": null,
+    "cross_rate": null,
+    "mean_level": 0.3965208359956741
+   },
+   {
+    "win": "1500-1900",
+    "episodes": 0,
+    "fail_rate": null,
+    "cross_rate": null,
+    "mean_level": 0.2347222239151597
+   },
+   {
+    "win": "1900-2000",
+    "episodes": 0,
+    "fail_rate": null,
+    "cross_rate": null,
+    "mean_level": 0.1409027806483209
+   }
+  ]
+ },
+ "straddle": {
+  "n_total": 1024,
+  "k_fail_total": 544,
+  "k_cross_total": 8,
+  "resolved_iterations": 75,
+  "windows": [
+   {
+    "win": "0-20",
+    "episodes": 48,
+    "fail_rate": 0.5,
+    "cross_rate": 0.0,
+    "mean_level": 0.8559027701616287
+   },
+   {
+    "win": "20-100",
+    "episodes": 976,
+    "fail_rate": 0.5,
+    "cross_rate": 0.06557377049180328,
+    "mean_level": 0.7226562485098839
+   },
+   {
+    "win": "100-300",
+    "episodes": 0,
+    "fail_rate": null,
+    "cross_rate": null,
+    "mean_level": 0.2515972275286913
+   },
+   {
+    "win": "300-600",
+    "episodes": 0,
+    "fail_rate": null,
+    "cross_rate": null,
+    "mean_level": 0.14680555991828442
+   },
+   {
+    "win": "600-1000",
+    "episodes": 0,
+    "fail_rate": null,
+    "cross_rate": null,
+    "mean_level": 0.011406250335276126
+   },
+   {
+    "win": "1000-1500",
+    "episodes": 0,
+    "fail_rate": null,
+    "cross_rate": null,
+    "mean_level": 0.0
+   },
+   {
+    "win": "1500-1900",
+    "episodes": 0,
+    "fail_rate": null,
+    "cross_rate": null,
+    "mean_level": 0.0
+   },
+   {
+    "win": "1900-2000",
+    "episodes": 0,
+    "fail_rate": null,
+    "cross_rate": null,
+    "mean_level": 0.0
+   }
+  ]
+ },
+ "terraces": {
+  "n_total": 1024,
+  "k_fail_total": 400,
+  "k_cross_total": 200,
+  "resolved_iterations": 141,
+  "windows": [
+   {
+    "win": "0-20",
+    "episodes": 360,
+    "fail_rate": 0.16666666666666666,
+    "cross_rate": 0.0,
+    "mean_level": 0.97772436439991
+   },
+   {
+    "win": "20-100",
+    "episodes": 652,
+    "fail_rate": 0.5153374233128835,
+    "cross_rate": 0.13496932515337423,
+    "mean_level": 0.716185936331749
+   },
+   {
+    "win": "100-300",
+    "episodes": 11,
+    "fail_rate": 0.6363636363636364,
+    "cross_rate": 0.45454545454545453,
+    "mean_level": 0.5868269453942776
+   },
+   {
+    "win": "300-600",
+    "episodes": 1,
+    "fail_rate": -83.0,
+    "cross_rate": 67.0,
+    "mean_level": 0.551976511379083
+   },
+   {
+    "win": "600-1000",
+    "episodes": 0,
+    "fail_rate": null,
+    "cross_rate": null,
+    "mean_level": 0.3472756484150887
+   },
+   {
+    "win": "1000-1500",
+    "episodes": 0,
+    "fail_rate": null,
+    "cross_rate": null,
+    "mean_level": 0.44662180623412134
+   },
+   {
+    "win": "1500-1900",
+    "episodes": 0,
+    "fail_rate": null,
+    "cross_rate": null,
+    "mean_level": 0.18737981205806137
+   },
+   {
+    "win": "1900-2000",
+    "episodes": 0,
+    "fail_rate": null,
+    "cross_rate": null,
+    "mean_level": 0.21330128774046897
+   }
+  ]
+ },
+ "ledge_up": {
+  "n_total": 1024,
+  "k_fail_total": 408,
+  "k_cross_total": 360,
+  "resolved_iterations": 62,
+  "windows": [
+   {
+    "win": "0-20",
+    "episodes": 448,
+    "fail_rate": 0.125,
+    "cross_rate": 0.0,
+    "mean_level": 1.3735577404499053
+   },
+   {
+    "win": "20-100",
+    "episodes": 572,
+    "fail_rate": 0.6153846153846154,
+    "cross_rate": 0.08916083916083917,
+    "mean_level": 1.0159455329179763
+   },
+   {
+    "win": "100-300",
+    "episodes": 4,
+    "fail_rate": 2.0,
+    "cross_rate": 35.25,
+    "mean_level": 0.9446474647521973
+   },
+   {
+    "win": "300-600",
+    "episodes": 0,
+    "fail_rate": null,
+    "cross_rate": null,
+    "mean_level": 0.7902350692947706
+   },
+   {
+    "win": "600-1000",
+    "episodes": 0,
+    "fail_rate": null,
+    "cross_rate": null,
+    "mean_level": 0.8865945738554001
+   },
+   {
+    "win": "1000-1500",
+    "episodes": 0,
+    "fail_rate": null,
+    "cross_rate": null,
+    "mean_level": 0.6192115609645843
+   },
+   {
+    "win": "1500-1900",
+    "episodes": 0,
+    "fail_rate": null,
+    "cross_rate": null,
+    "mean_level": 0.5017307847365737
+   },
+   {
+    "win": "1900-2000",
+    "episodes": 0,
+    "fail_rate": null,
+    "cross_rate": null,
+    "mean_level": 0.6916987389326096
+   }
+  ]
+ },
+ "snags": {
+  "n_total": 1024,
+  "k_fail_total": 332,
+  "k_cross_total": 360,
+  "resolved_iterations": 100,
+  "windows": [
+   {
+    "win": "0-20",
+    "episodes": 1,
+    "fail_rate": 0.0,
+    "cross_rate": 0.0,
+    "mean_level": 1.076923131942749
+   },
+   {
+    "win": "20-100",
+    "episodes": 1023,
+    "fail_rate": 0.187683284457478,
+    "cross_rate": 0.187683284457478,
+    "mean_level": 0.9711137883365154
+   },
+   {
+    "win": "100-300",
+    "episodes": 0,
+    "fail_rate": null,
+    "cross_rate": null,
+    "mean_level": 0.9663942617177963
+   },
+   {
+    "win": "300-600",
+    "episodes": 0,
+    "fail_rate": null,
+    "cross_rate": null,
+    "mean_level": 0.9597329390048981
+   },
+   {
+    "win": "600-1000",
+    "episodes": 0,
+    "fail_rate": null,
+    "cross_rate": null,
+    "mean_level": 0.793133034184575
+   },
+   {
+    "win": "1000-1500",
+    "episodes": 0,
+    "fail_rate": null,
+    "cross_rate": null,
+    "mean_level": 1.1195577248334885
+   },
+   {
+    "win": "1500-1900",
+    "episodes": 0,
+    "fail_rate": null,
+    "cross_rate": null,
+    "mean_level": 1.2482372443377971
+   },
+   {
+    "win": "1900-2000",
+    "episodes": 0,
+    "fail_rate": null,
+    "cross_rate": null,
+    "mean_level": 0.7070192617177963
+   }
+  ]
+ },
+ "rubble": {
+  "n_total": 1024,
+  "k_fail_total": 280,
+  "k_cross_total": 288,
+  "resolved_iterations": 164,
+  "windows": [
+   {
+    "win": "0-20",
+    "episodes": 1,
+    "fail_rate": 0.0,
+    "cross_rate": 0.0,
+    "mean_level": 0.8461539149284363
+   },
+   {
+    "win": "20-100",
+    "episodes": 917,
+    "fail_rate": 0.11123227917121047,
+    "cross_rate": 0.11123227917121047,
+    "mean_level": 0.8120192721486091
+   },
+   {
+    "win": "100-300",
+    "episodes": 106,
+    "fail_rate": 1.4528301886792452,
+    "cross_rate": 0.8490566037735849,
+    "mean_level": 0.7815224641561508
+   },
+   {
+    "win": "300-600",
+    "episodes": 0,
+    "fail_rate": null,
+    "cross_rate": null,
+    "mean_level": 0.9975000313917796
+   },
+   {
+    "win": "600-1000",
+    "episodes": 0,
+    "fail_rate": null,
+    "cross_rate": null,
+    "mean_level": 0.9412420091032981
+   },
+   {
+    "win": "1000-1500",
+    "episodes": 0,
+    "fail_rate": null,
+    "cross_rate": null,
+    "mean_level": 1.0984359332323075
+   },
+   {
+    "win": "1500-1900",
+    "episodes": 0,
+    "fail_rate": null,
+    "cross_rate": null,
+    "mean_level": 1.19038465321064
+   },
+   {
+    "win": "1900-2000",
+    "episodes": 0,
+    "fail_rate": null,
+    "cross_rate": null,
+    "mean_level": 0.8154166907072067
+   }
+  ]
+ },
+ "ledge_down": {
+  "n_total": 1024,
+  "k_fail_total": 460,
+  "k_cross_total": 456,
+  "resolved_iterations": 65,
+  "windows": [
+   {
+    "win": "0-20",
+    "episodes": 1008,
+    "fail_rate": 0.26091269841269843,
+    "cross_rate": 0.0,
+    "mean_level": 1.43108988404274
+   },
+   {
+    "win": "20-100",
+    "episodes": 16,
+    "fail_rate": 11.5625,
+    "cross_rate": 12.0,
+    "mean_level": 1.0850561209023
+   },
+   {
+    "win": "100-300",
+    "episodes": 0,
+    "fail_rate": null,
+    "cross_rate": null,
+    "mean_level": 1.231009658575058
+   },
+   {
+    "win": "300-600",
+    "episodes": 0,
+    "fail_rate": null,
+    "cross_rate": null,
+    "mean_level": 1.014722253481547
+   },
+   {
+    "win": "600-1000",
+    "episodes": 0,
+    "fail_rate": null,
+    "cross_rate": null,
+    "mean_level": 0.96976765319705
+   },
+   {
+    "win": "1000-1500",
+    "episodes": 0,
+    "fail_rate": null,
+    "cross_rate": null,
+    "mean_level": 1.3998782939910888
+   },
+   {
+    "win": "1500-1900",
+    "episodes": 0,
+    "fail_rate": null,
+    "cross_rate": null,
+    "mean_level": 1.2256010074913501
+   },
+   {
+    "win": "1900-2000",
+    "episodes": 0,
+    "fail_rate": null,
+    "cross_rate": null,
+    "mean_level": 1.2021474683284759
+   }
+  ]
+ },
+ "ramps": {
+  "n_total": 1024,
+  "k_fail_total": 252,
+  "k_cross_total": 336,
+  "resolved_iterations": 178,
+  "windows": [
+   {
+    "win": "0-20",
+    "episodes": 1,
+    "fail_rate": 0.0,
+    "cross_rate": 0.0,
+    "mean_level": 1.0833333730697632
+   },
+   {
+    "win": "20-100",
+    "episodes": 959,
+    "fail_rate": 0.18769551616266944,
+    "cross_rate": 0.0,
+    "mean_level": 0.9602864794433117
+   },
+   {
+    "win": "100-300",
+    "episodes": 63,
+    "fail_rate": 0.09523809523809523,
+    "cross_rate": 3.9365079365079363,
+    "mean_level": 1.4004861268401145
+   },
+   {
+    "win": "300-600",
+    "episodes": 1,
+    "fail_rate": 38.0,
+    "cross_rate": 88.0,
+    "mean_level": 1.8915046588579814
+   },
+   {
+    "win": "600-1000",
+    "episodes": 0,
+    "fail_rate": null,
+    "cross_rate": null,
+    "mean_level": 2.3306424701213837
+   },
+   {
+    "win": "1000-1500",
+    "episodes": 0,
+    "fail_rate": null,
+    "cross_rate": null,
+    "mean_level": 2.3103750886917114
+   },
+   {
+    "win": "1500-1900",
+    "episodes": 0,
+    "fail_rate": null,
+    "cross_rate": null,
+    "mean_level": 2.8070139145851134
+   },
+   {
+    "win": "1900-2000",
+    "episodes": 0,
+    "fail_rate": null,
+    "cross_rate": null,
+    "mean_level": 2.31114590883255
+   }
+  ]
+ }
+}

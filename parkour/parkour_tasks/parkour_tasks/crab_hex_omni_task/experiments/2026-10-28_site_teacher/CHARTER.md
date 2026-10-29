@@ -252,3 +252,62 @@ stage B 20 rows (14 T*-`flat` site twins + suite / field_light / field_hard flat
 - **Re-price** (measured 2.211 s/it on the chain path; F19's stage and row walls): seed A 24.8 GPU-h (25.5 if p3b holds
   180 kg), seed B 13.4, step 9 8–10, preflight 0.7, spent ≈ 5.9 → **52.8–55.5 GPU-h; worst case 58.9** (preflight forces a
   code fix and T*'s rows re-run). Under the 60 cap: no stop-and-ask. Re-checked at STOP 1 with the pilot's measured cost.
+
+## 2026-10-29 — STOP 1 read: the blocker stop-and-ask fired
+
+- **Read** (`results/stop1/stop1_read.json`, frozen `thresholds_site_v1.json` sha 98f2ea0a; pilot `SITE7_pilot`
+  model_27991 vs T*, paired, all 16 rows OK): primary-row success (completed AND crossed) **0/200 vs 0/200** on trench
+  and on ledge_down (gain 0.0; completion also 0 vs 0); flat-scan ablation gap 0.0; scan-saliency contrast 1.03 / 1.00
+  vs T*'s 0.99 / 1.01 (ratio 1.01); field_hard **0.935 vs 0.87** (+0.065, SE 0.031); blocker row es1 crash-episode
+  rate **0.916 vs 0.905** (reset-frame deaths {13, 22, 27, 28, 78} excluded from both), fall rate 0.147 vs 0.158.
+  Curriculum (mean level, last 100 its): pits 0.008, straddle 0.0, trench 0.14, terraces 0.21, ledge_up 0.69, snags
+  0.71, rubble 0.82, ledge_down 1.20, ramps 2.31 (blockers walls 1.29, chests 0.91; legacy 5.5–5.9); track p50 0.70–0.84
+  on every kind, so no kind is "stalled" by the rule; no slope above 5e-4.
+- **Rules:** continue-any: none. All-below-half: no, by 0.012 (saliency ratio 1.012 against the 1.0 half line, which
+  is also the no-effect value). field_hard drop: no (it rose). Stall: none. **Blocker: the crash rate is not ≥ 0.10
+  below T*'s (it is 0.011 above) → stop and ask before step 8** (pre-registered). The band default (continue) does not
+  override it. History: 10 frames (no history-rule row).
+- **Meanwhile** (reversible, inside the cap): the step-8 preflight (`chain/preflight`, ~0.7 GPU-h) runs, because any
+  rebuild needs the three untested v2 paths checked; and a CPU diagnosis (`results/stop1/diag/`) asks why the blocker
+  term, the hazard curriculum and the primary rows show no movement. Nothing of step 8 launches before the user answers.
+- Spent so far ≈ 5.2 GPU-h (step 6 3.4, step 7 1.8) + the preflight 0.7.
+
+## 2026-10-29 — preflight try 1: the driver ran a mixed tree (fixed); STOP-1 diagnosis (awaiting the user)
+
+- **Preflight try 1 found a launch bug, not a v2 bug.** `tools/launch_candidates.sh` starts the driver as a systemd
+  *service* unit, which starts from the user manager's environment: the caller's PYTHONPATH never reached it. In the
+  driver, `train.py` inserts THIS checkout's `parkour_tasks`, but `scripts.*` (runner, PPO, actor) and
+  `parkour_isaaclab.*` (env, terrain, actions) resolved through the editable `.pth` to the MAIN checkout (branch
+  main, no site-teacher code). The 50-it s1 head was v2-shaped but saved by main's runner without its layout record;
+  the driver's suite eval (worktree code) refused it and Kit hung after the exception until the driver's 3600-s
+  timeout. The chain would have trained on a mixed tree under this checkout's code_sha. Steps 6–7 are unaffected:
+  every row and the pilot ran through `--scope` launchers (`gate_row.sh`, `site_row.sh`, `kit_run.sh`) that inherit
+  PYTHONPATH. **Fix:** `launch_candidates.sh` passes `--setenv=PYTHONPATH=<this checkout>/parkour/parkour_tasks:<this
+  checkout>/parkour` (outside code_sha / eval_sha; identical to the `.pth` in the main checkout; TP tests 87 pass).
+  Both chain locks re-written (only the launcher drifted; code_sha f996a87d / eval_sha 7c561db4 unchanged). Try 1's
+  run dir kept as `chain/preflight/PF.try1_mixedtree`; the driver was stopped with no Kit alive (`systemctl --user
+  stop`); the preflight re-runs from scratch (try 2), driver PYTHONPATH verified in `/proc`. Cost of try 1 ≈ 1.05 GPU-h
+  (mostly the hung eval). `launch_phases.sh` has the same pattern but is not on this path; not changed.
+- **STOP-1 diagnosis** (`results/stop1/diag/`: three investigations, each re-derived by an independent fable
+  verifier, a synthesis and a fable critic). All three problems are real behaviour, not read-out bugs:
+  - *Blockers (crash 0.92 / 0.91):* the eval schedule brings the path within knee reach of a blocker in 91–94 % of
+    episodes; both teachers walk and turn into it at command speed (tibia 82–86 % of crash body-steps, 500–600 N,
+    threshold-flat). The blocked-path slack probes 1.5–2.8 m out, so it is off at contact (blocked at 6–8 % of crash
+    steps), mostly outside the v1 scan, unlatched, and has no yaw twin; stopping before contact costs ~1.3–1.5 per s
+    of tracking. Blocker columns stayed at level ~1 (d ≈ 0.11) under the crash-demoting promotion. The CHARTER
+    2026-10-28 "slack envelope" reasoning is overturned. Gate e needs ~89 % refusals of the row's approaches.
+  - *Curriculum:* the CROSS rule's break-even fall rate (≈ 0.21–0.29, crossing reachable in only ~40–65 % of training
+    episodes) equals the recipe's flat-ground fall rate (0.23), so competence alone cannot climb; pits / straddle /
+    trench / terraces also genuinely fail their level-0/1 geometry (fail 0.43–0.66 vs flat 0.23), unchanged over the
+    pilot. The stall monitor cannot fire (track p50 includes fallen episodes).
+  - *Primaries 0/200:* the eval band (d 0.6–1 = levels 5.4–9) is 4–5 levels above anything trained; both teachers
+    walk off the rim at full speed. 0/200 and the 0.0 gap are floor effects that hide a real blind gain (ledge_down:
+    pilot survives +0.87 s, body off the pad 81 vs 7 of 200).
+  - *Prognosis of step 8 as specified:* gate e fails its 0.10 line; gate b reads 0/200; gate c 0 by floor → a
+    predictable HALT after ≈ 34–36 GPU-h. p3a / p3b also restart terrain levels at U{0,1,2} (critic).
+  - *Recommendation (synthesis + critic):* fix the site task in one code_sha move (slack inside the scan, latched,
+    yaw twin, telemetry; blocker promotion off the crash flag; CROSS demotes only on failed ∧ ¬crossed; easy bottom
+    rung; level carry-over for p3a / p3b; monitor fixes), CPU replays, a 2000-it v1 pilot-2, T*'s rows re-run, then
+    step 8 without the +3000 extension (the cap requires it). Revised steps audited first (settled 4).
+- **Awaiting the user** (pre-registered stop-and-ask). Spent ≈ 6.3 GPU-h (step 6 3.4, step 7 1.8, preflight try 1
+  ≈ 1.05) + preflight try 2 ≈ 0.7.

@@ -1,0 +1,97 @@
+{
+ "scan_v1": {
+  "n": 108,
+  "x_min": -1.2,
+  "x_max": 1.2,
+  "y_min": -1.7,
+  "y_max": 1.5999999999999999
+ },
+ "scan_v2": {
+  "n": 713,
+  "x_min": -1.65,
+  "x_max": 1.65,
+  "y_min": -2.25,
+  "y_max": 2.25
+ },
+ "pilot_es1": {
+  "tibia_bodyframe_y_mean": {
+   "FL_Tibia": -1.105853340568502,
+   "FR_Tibia": 1.149627432050372,
+   "ML_Tibia": -1.1699649222345267,
+   "MR_Tibia": 1.1510724986587046,
+   "RL_Tibia": -1.107872540960633,
+   "RR_Tibia": 1.146653523389487
+  },
+  "blocked_trigger_in_scan": {
+   "blocked_steps": 25706,
+   "trigger_in_v1": 809,
+   "trigger_in_v2": 9562,
+   "share_v1": 0.03147125184781763,
+   "share_v2": 0.3719754143001634
+  },
+  "first_crash_tibia_side_by_hold": {
+   "fwd:L": 9,
+   "diag:L": 11,
+   "turn_l90:R": 6,
+   "lat_l:R": 35,
+   "fwd:R": 3,
+   "diag:R": 6,
+   "back:L": 2
+  }
+ },
+ "tstar_es1": {
+  "tibia_bodyframe_y_mean": {
+   "FL_Tibia": -1.1191557906191785,
+   "FR_Tibia": 1.1271023067941142,
+   "ML_Tibia": -1.1691154455318138,
+   "MR_Tibia": 1.1570424803680535,
+   "RL_Tibia": -1.1304033612397402,
+   "RR_Tibia": 1.123960967787531
+  },
+  "blocked_trigger_in_scan": {
+   "blocked_steps": 25679,
+   "trigger_in_v1": 1432,
+   "trigger_in_v2": 10228,
+   "share_v1": 0.05576541142567857,
+   "share_v2": 0.3983021145683243
+  },
+  "first_crash_tibia_side_by_hold": {
+   "lat_l:L": 2,
+   "diag:L": 9,
+   "turn_l90:R": 5,
+   "lat_l:R": 31,
+   "fwd:L": 9,
+   "fwd:R": 9,
+   "diag:R": 6,
+   "move_turn:L": 1
+  }
+ },
+ "tstar_es2": {
+  "tibia_bodyframe_y_mean": {
+   "FL_Tibia": -1.1196077634171968,
+   "FR_Tibia": 1.1280117964992746,
+   "ML_Tibia": -1.170156494943445,
+   "MR_Tibia": 1.1570509112294627,
+   "RL_Tibia": -1.1315387691355436,
+   "RR_Tibia": 1.1234638173531717
+  },
+  "blocked_trigger_in_scan": {
+   "blocked_steps": 27301,
+   "trigger_in_v1": 1078,
+   "trigger_in_v2": 10755,
+   "share_v1": 0.039485733123328814,
+   "share_v2": 0.39394161386029813
+  },
+  "first_crash_tibia_side_by_hold": {
+   "diag:L": 1,
+   "lat_l:R": 37,
+   "back:R": 1,
+   "lat_l:L": 9,
+   "turn_l90:R": 7,
+   "fwd:L": 3,
+   "diag:R": 6,
+   "fwd:R": 4,
+   "move_turn:L": 1
+  }
+ }
+}

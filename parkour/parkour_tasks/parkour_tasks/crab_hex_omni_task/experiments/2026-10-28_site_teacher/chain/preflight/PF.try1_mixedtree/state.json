@@ -1,0 +1,192 @@
+{
+  "campaign": "PF",
+  "plant": "A15+B",
+  "phase": "run",
+  "run_no": 0,
+  "keys": {},
+  "current": {
+    "tag": "seed19_X01_s1_A15pB_suite__omni",
+    "phase": "1b",
+    "iters": 1000,
+    "kind": "eval",
+    "log": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-28_site_teacher/chain/preflight/PF/logs/seed19_X01_s1_A15pB_suite__omni_eval.log",
+    "resume": null,
+    "target_final": 49,
+    "started": "2026-10-29T05:01:41",
+    "extra_env": {
+      "KRABBY_OMNI_CMD_POOL": "stand:0.2,fwd:0.2,side_l:0.2,side_r:0.2,back:0.2",
+      "KRABBY_OMNI_DIR_BAND": "",
+      "KRABBY_OMNI_SLOTS": "0.2:0.8:0:0",
+      "KRABBY_OMNI_MIRROR_IMAGES": "fa",
+      "KRABBY_RSI_FRAC": "0",
+      "KRABBY_OMNI_SPEED_ELLIPSE": "0.35:0.35:0.25",
+      "KRABBY_ACTION_BOUND_LOSS": "0.001",
+      "KRABBY_ACTION_BOUND_RAMP": "0.0001:0.001:500",
+      "KRABBY_ACTION_BOUND": "1.1",
+      "KRABBY_STD_PARAM": "soft",
+      "KRABBY_INIT_STD": "0.8",
+      "KRABBY_ENTROPY_COEF": "0.0025",
+      "KRABBY_ACTION_RATE_W": "0",
+      "KRABBY_PPO_HAND_DIAG": "1",
+      "KRABBY_OMNI_OBS_LAYOUT": "v2"
+    }
+  },
+  "ladder": {
+    "candidates_sha256": "b4c3a5eeaccb14c0f18decb27628c033332fe0a0b8fa3c6e5674cb3b4969d4b6",
+    "code_sha": "f996a87d2b6d6d27a3f3dab9b84a0b92c70df8cc419de9809fc7e8d984d38dd6",
+    "unit": "cands-PF-1793264500",
+    "resolution_ids": [
+      "D01"
+    ],
+    "pending": [],
+    "user_choice": {},
+    "experiments": {
+      "X01": {
+        "xid": "X01",
+        "kind": "reference",
+        "candidate": "PF_s1",
+        "seed": "19",
+        "label": "ref:PF_s1 s19",
+        "chain": "PF_s1",
+        "base_recipe_id": "30c460a95efb",
+        "recipe_id": "30c460a95efb",
+        "base_rank": {
+          "upto": null,
+          "inclusive": false
+        },
+        "code_sha": "f996a87d2b6d6d27a3f3dab9b84a0b92c70df8cc419de9809fc7e8d984d38dd6",
+        "tools_sha": "66fa2b40b8fc60d88e9edaf383662e3f2ecc404ea340a00617d622e53c9b16a5",
+        "overlay_by_stage": {
+          "s1": {
+            "KRABBY_OMNI_CMD_POOL": "stand:0.2,fwd:0.2,side_l:0.2,side_r:0.2,back:0.2",
+            "KRABBY_OMNI_DIR_BAND": "",
+            "KRABBY_OMNI_SLOTS": "0.2:0.8:0:0",
+            "KRABBY_OMNI_MIRROR_IMAGES": "fa",
+            "KRABBY_RSI_FRAC": "0",
+            "KRABBY_OMNI_SPEED_ELLIPSE": "0.35:0.35:0.25",
+            "KRABBY_ACTION_BOUND_LOSS": "0.001",
+            "KRABBY_ACTION_BOUND_RAMP": "0.0001:0.001:500",
+            "KRABBY_ACTION_BOUND": "1.1",
+            "KRABBY_STD_PARAM": "soft",
+            "KRABBY_INIT_STD": "0.8",
+            "KRABBY_ENTROPY_COEF": "0.0025",
+            "KRABBY_ACTION_RATE_W": "0",
+            "KRABBY_PPO_HAND_DIAG": "1",
+            "KRABBY_OMNI_OBS_LAYOUT": "v2"
+          }
+        },
+        "started": "2026-10-29T05:01:41",
+        "inflight": {
+          "stage": "s1",
+          "iters": 50,
+          "tag": "seed19_X01_s1_A15pB",
+          "resume": null,
+          "started": "2026-10-29T05:01:41"
+        },
+        "status": "running",
+        "ckpt": null,
+        "eval_dirs": [],
+        "recs": [],
+        "decision": null,
+        "eligibility": null,
+        "stages": [
+          "s1"
+        ],
+        "eval_carry": [],
+        "adopted": [],
+        "anchor": null,
+        "stage_specs": [
+          {
+            "stage": "s1",
+            "base": "1b",
+            "iters": 50,
+            "from_scratch": true,
+            "resume_from": "scratch",
+            "overlay": {
+              "KRABBY_OMNI_CMD_POOL": "stand:0.2,fwd:0.2,side_l:0.2,side_r:0.2,back:0.2",
+              "KRABBY_OMNI_DIR_BAND": "",
+              "KRABBY_OMNI_SLOTS": "0.2:0.8:0:0",
+              "KRABBY_OMNI_MIRROR_IMAGES": "fa",
+              "KRABBY_RSI_FRAC": "0",
+              "KRABBY_OMNI_SPEED_ELLIPSE": "0.35:0.35:0.25",
+              "KRABBY_ACTION_BOUND_LOSS": "0.001",
+              "KRABBY_ACTION_BOUND_RAMP": "0.0001:0.001:500",
+              "KRABBY_ACTION_BOUND": "1.1",
+              "KRABBY_STD_PARAM": "soft",
+              "KRABBY_INIT_STD": "0.8",
+              "KRABBY_ENTROPY_COEF": "0.0025",
+              "KRABBY_ACTION_RATE_W": "0",
+              "KRABBY_PPO_HAND_DIAG": "1",
+              "KRABBY_OMNI_OBS_LAYOUT": "v2"
+            },
+            "eval": [
+              "suite"
+            ],
+            "categories": [
+              "back",
+              "fwd",
+              "side",
+              "stand"
+            ],
+            "floor": {
+              "kind": "none"
+            },
+            "previous_holds": [],
+            "previous_categories": []
+          }
+        ],
+        "supersedes": [],
+        "trained_categories_by_stage": {
+          "s1": {
+            "decisive": [
+              "stand",
+              "fwd",
+              "side",
+              "back"
+            ],
+            "present": [
+              "stand",
+              "fwd",
+              "side",
+              "back"
+            ],
+            "watch": {},
+            "hands": {
+              "side": [
+                "l",
+                "r"
+              ]
+            },
+            "demand": {
+              "stand": 1.0,
+              "fwd": 1.0,
+              "side": 1.0,
+              "back": 1.0
+            },
+            "source": "pool",
+            "facing_band_hi": 0.6,
+            "encoding": "raw",
+            "notes": [
+              "turn: demand 1.571 rad > FACING band 0.600; encoding raw clips at 0.6"
+            ]
+          }
+        },
+        "interrupt": "sigterm"
+      }
+    },
+    "squashed": {},
+    "applied_overrides": [],
+    "stage_trace": {},
+    "d03": null,
+    "eval_sha_history": [
+      {
+        "from": null,
+        "to": "7c561db4d00f954e6cf724c80399d7e0fc4ca71110233e1aa4e809673a2615df",
+        "why": null,
+        "at": "2026-10-29T05:01:41",
+        "alias": null
+      }
+    ],
+    "eval_sha": "7c561db4d00f954e6cf724c80399d7e0fc4ca71110233e1aa4e809673a2615df"
+  }
+}
