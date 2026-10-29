@@ -128,12 +128,19 @@ def test_deep_diff_compares_to_the_tolerance(RO):
     assert RO.deep_diff({"a": float("nan")}, {"a": float("nan")}) == []
 
 
+CROSS_R = 3.0                     # the synthetic site tile's crossing radius (one tile, origin (0, 0))
+
+
 def _stamp(root: Path, name: str, scenario: str, es: int, completed, *, t="2026-10-28_12-00-00", rc=0, dirty=False,
            role="teacher", task="Isaac-Crab-Hex-Omni-Student-Play-v0", env_vars=None, code_sha="c",
-           eval_sha="e") -> Path:
+           eval_sha="e", crossed=None, n_steps=10, rec_args=(), tile_d=0.5) -> Path:
+    """A synthetic eval stamp. SITE rows (``site_*``) also get ``site_rec/layers.npz`` (one tile at the origin,
+    ``tile_cross_r`` = :data:`CROSS_R`) and ``raw/episode_XX.npz`` root paths: a crossed episode (default: the
+    completed ones) walks out to r = CROSS_R + 0.5, the others stay within 1 m of the spawn."""
     st = root / name / scenario / f"seed{es:03d}" / t
     (st / "raw").mkdir(parents=True)
-    eps = [{"env_index": i, "termination_reason": "schedule_complete" if c else "fall", "n_steps": 10}
+    ns = list(n_steps) if hasattr(n_steps, "__len__") else [n_steps] * len(completed)
+    eps = [{"env_index": i, "termination_reason": "schedule_complete" if c else "fall", "n_steps": ns[i]}
            for i, c in enumerate(completed)]
     (st / "scenario_metrics.json").write_text(json.dumps({"episodes": eps, "aggregate": {}}))
     (st / "run_meta.json").write_text(json.dumps({"role": role, "scenario_id": scenario, "task": task,
@@ -141,8 +148,20 @@ def _stamp(root: Path, name: str, scenario: str, es: int, completed, *, t="2026-
                                                    "env_vars": {"KRABBY_PLANT": "A15+B", **(env_vars or {})}}))
     (st / "summary.md").write_text("x\n")
     (st / "tp_row.json").write_text(json.dumps({"rc": rc, "env_seed": es, "env_file": "/e/x.env",
-                                                 "stripped_keys": []}))
+                                                 "stripped_keys": [], "by": "site_row.sh",
+                                                 "rec_args": list(rec_args)}))
     (st / "code_state.json").write_text(json.dumps({"code_sha": code_sha, "eval_sha": eval_sha, "dirty": str(dirty)}))
+    if scenario.startswith("site_"):
+        cro = list(completed) if crossed is None else list(crossed)
+        for i, c in enumerate(cro):
+            r = np.linspace(0.0, CROSS_R + 0.5 if c else 0.9, 12)
+            np.savez_compressed(st / "raw" / f"episode_{i:02d}.npz",
+                                root_pos_w=np.stack([r, np.zeros_like(r), np.full_like(r, 1.05)], 1).astype(np.float32))
+        (st / "site_rec").mkdir()
+        k = np.zeros((126, 126), np.int8)
+        np.savez_compressed(st / "site_rec" / "layers.npz", kind=k, level=k.astype(np.int16),
+                            tile_d=np.full((1, 1), tile_d, np.float32), terrain_origins=np.zeros((1, 1, 3), np.float32),
+                            tile_cross_r=np.full((1, 1), CROSS_R, np.float32))
     return st
 
 
@@ -192,13 +211,186 @@ def test_gate_c_on_synthetic_rows_and_incomplete_elsewhere(RO, tmp_path):
     g = RO.ablation_gap(ctx, "new", ["site_pits__omni"], (1, 2))
     assert g["status"] == "OK" and g["pooled"]["n"] == 200 and set(g["per_es"]) == {"es1", "es2"}
     c = RO.gate_c(ctx)
-    # every effect line holds; the suite validity row is missing -> that condition fails, the gate FAILs (not crash)
+    # every effect line holds; the suite validity row is missing -> gate c is INCOMPLETE (never a gap FAIL)
     assert c["conditions"]["pooled gap >= 0.2"] and c["conditions"]["gap >= T* gap + 0.2"]
-    assert c["validity_suite"]["status"] == "INCOMPLETE" and c["status"] == "FAIL"
+    assert c["validity_suite"]["status"] == "INCOMPLETE" and c["status"] == "INCOMPLETE"
     res = RO.gates_mode(ctx, "es12")
-    assert res["verdicts"]["c"] == "FAIL" and res["verdicts"]["d"] == "INCOMPLETE"
+    assert res["verdicts"]["c"] == "INCOMPLETE" and res["verdicts"]["d"] == "INCOMPLETE"
     assert res["verdicts"]["e"] == "INCOMPLETE" and res["verdicts"]["a"] == "INCOMPLETE"
+    assert res["verdicts"]["secondary"] == "REPORT"
     assert RO.replication_mode(ctx)["verdicts"]["b"] == "INCOMPLETE"
+
+
+def _suite_stamp(root: Path, name: str, scenario: str, es: int, surv, t="2026-10-28_12-00-00"):
+    """The minimum gate c's suite validity read needs: a stamp the row() checks accept + a monkeypatched
+    ``suite_surv`` (the suite episode parser is pipeline code, exercised elsewhere)."""
+    st = _stamp(root, name, scenario, es, surv, t=t)
+    return st
+
+
+def test_gate_c_validity_is_its_own_verdict(RO, tmp_path, monkeypatch):
+    th = RO.thresholds_template()
+    th["primary"] = ["site_pits__omni"]
+    th["names"] = {"tstar": "TST", "pilot": "PIL", "new": "NEW", "new_b": "NEWB"}
+    rng = np.random.default_rng(14)
+    for es in (1, 2):
+        t = f"2026-10-28_1{es}-00-00"
+        _stamp(tmp_path, "NEW", "site_pits__omni", es, rng.random(100) < 0.9, t=t)
+        _stamp(tmp_path, "NEW", "site_pits__omni_flat", es, rng.random(100) < 0.3, t=t)
+        _stamp(tmp_path, "TST", "site_pits__omni", es, rng.random(100) < 0.4, t=t)
+        _stamp(tmp_path, "TST", "site_pits__omni_flat", es, rng.random(100) < 0.35, t=t)
+        _suite_stamp(tmp_path, "NEW", "suite__omni", es, [True] * 20, t=t)
+        _suite_stamp(tmp_path, "NEW", "suite__omni_flat", es, [True] * 20, t=t)
+    ctx = RO.Ctx(th, tmp_path)
+    # the suite flat twin survives 20 % less -> validity fails -> ABLATION_INVALID, whatever the gap conditions say
+    monkeypatch.setattr(RO, "suite_surv", lambda r: {i: (i % 5 != 0 if r["scenario"].endswith("_flat") else True)
+                                                     for i in range(20)})
+    c = RO.gate_c(ctx)
+    assert c["status"] == "ABLATION_INVALID" and c["validity_pass"] is False
+    assert c["conditions"]["pooled gap >= 0.2"]
+    monkeypatch.setattr(RO, "suite_surv", lambda r: {i: True for i in range(20)})
+    RO._CACHE.clear()
+    c = RO.gate_c(ctx)
+    assert c["validity_pass"] is True and c["status"] in ("PASS", "FAIL")
+
+
+def test_gate_b_counts_only_crossed_completions(RO, tmp_path, monkeypatch):
+    """A completion that never crosses its tile's hazard is not a gain (CHARTER 2026-10-29 STOP 0)."""
+    monkeypatch.setattr(RO, "track_ratio_median", lambda stamps, keep=None: None)    # no hold metrics here
+    th = RO.thresholds_template()
+    th["primary"] = ["site_pits__omni"]
+    th["names"] = {"tstar": "TST", "pilot": "PIL", "new": "NEW", "new_b": "NEWB"}
+    th["gate_b"]["track_line"] = {"site_pits__omni": 0.70}
+    comp = [True] * 90 + [False] * 10
+    cro = [True] * 50 + [False] * 50                 # 40 of the 90 completions stayed inside the ring (refusals)
+    for es in (1, 2):
+        t = f"2026-10-28_1{es}-00-00"
+        _stamp(tmp_path, "NEW", "site_pits__omni", es, comp, crossed=cro, t=t)
+        _stamp(tmp_path, "TST", "site_pits__omni", es, [False] * 100, t=t)
+    ctx = RO.Ctx(th, tmp_path)
+    r = ctx.r("new", "site_pits__omni", 1)
+    assert sum(RO.crossed_of(r).values()) == 50 and sum(RO.success_of(r).values()) == 50
+    b = RO.gate_b(ctx)
+    assert b["statistic"] == "completed_and_crossed"
+    assert abs(b["pooled"]["diff"] - 0.50) < 1e-12                       # not the 0.90 plain-completion gain
+    assert abs(b["completion_report"]["pooled"]["diff"] - 0.90) < 1e-12
+    # the co-gate runs on the confirmation path too (no tracking metrics here -> its condition fails closed)
+    bc = RO.gate_b(ctx, ess=(1, 2), confirm=True)
+    assert "site_pits__omni track ratio >= line" in bc["conditions"]
+
+
+def test_pairing_checks_terrain_spawns_and_recorders(RO, tmp_path):
+    th = RO.thresholds_template()
+    th["names"] = {"tstar": "TST", "pilot": "PIL", "new": "NEW", "new_b": "NEWB"}
+    comp = [True] * 10
+    _stamp(tmp_path, "NEW", "site_pits__omni", 1, comp, rec_args=("--banks",))
+    _stamp(tmp_path, "TST", "site_pits__omni", 1, comp, rec_args=("--banks",))
+    _stamp(tmp_path, "NEW", "site_pits__omni", 2, comp, rec_args=())
+    _stamp(tmp_path, "TST", "site_pits__omni", 2, comp, rec_args=("--banks",))       # recorder mismatch at es2
+    _stamp(tmp_path, "NEW", "site_trench__omni", 1, comp)
+    _stamp(tmp_path, "TST", "site_trench__omni", 1, comp, tile_d=0.9)               # a different terrain draw
+    ctx = RO.Ctx(th, tmp_path)
+    assert RO.compare(ctx, "new", "tstar", ["site_pits__omni"], (1,))["status"] == "OK"
+    c = RO.compare(ctx, "new", "tstar", ["site_pits__omni"], (2,))
+    assert c["status"] == "INVALID" and "launcher / recorder differ" in c["why"][0]
+    c = RO.compare(ctx, "new", "tstar", ["site_trench__omni"], (1,))
+    assert c["status"] == "INVALID" and "layers tile_d differ" in c["why"][0]
+
+
+def test_gate_e_drops_step0_deaths_and_requires_equal_sets(RO, tmp_path, monkeypatch):
+    th = RO.thresholds_template()
+    th["names"] = {"tstar": "TST", "pilot": "PIL", "new": "NEW", "new_b": "NEWB"}
+    th["gate_e"]["crash_n"] = 50.0
+    ns = [1, 1] + [10] * 18                                                   # envs 0, 1 die at the reset frame
+    for es in (1, 2):
+        t = f"2026-10-28_1{es}-00-00"
+        _stamp(tmp_path, "NEW", "site_blockers__omni", es, [False, False] + [True] * 18, n_steps=ns, t=t)
+        _stamp(tmp_path, "TST", "site_blockers__omni", es, [False, False] + [True] * 18, n_steps=ns, t=t)
+    monkeypatch.setattr(RO, "attribution_of", lambda ctx, r, crash_n: {"crash": {"per_episode": {
+        i: {"crash": (r["name"] == "TST" and i % 2 == 0)} for i in range(20)}}})
+    ctx = RO.Ctx(th, tmp_path)
+    e = RO.gate_e(ctx)
+    assert e["step0_dead"] == {"es1": [0, 1], "es2": [0, 1]}
+    assert e["crash"]["n"] == 36 and e["falls"]["n"] == 36 and e["falls"]["a"] == 0.0
+    assert e["crash"]["a"] == 0.0 and abs(e["crash"]["b"] - 0.5) < 1e-12
+    assert e["status"] == "PASS"
+    # one extra step-0 death on the new arm: the UNION {0, 1, 2} is left out of both arms (asymmetry 1 <= 2)
+    sm = tmp_path / "NEW" / "site_blockers__omni" / "seed001"
+    for st in sorted(sm.glob("2026-10-28_1[0-8]*")):
+        (st / "summary.md").unlink()                                          # only the newest stamp is complete
+    _stamp(tmp_path, "NEW", "site_blockers__omni", 1, [False] * 3 + [True] * 17, n_steps=[1] * 3 + [10] * 17,
+           t="2026-10-28_19-00-00")
+    RO._CACHE.clear()
+    e = RO.gate_e(RO.Ctx(th, tmp_path))
+    assert e["step0_dead"]["es1"] == [0, 1, 2] and e["step0_asymmetric"]["es1"] == [2] and e["crash"]["n"] == 35
+    # more than STEP0_ASYM_MAX asymmetric deaths: an invalid pairing
+    (sm / "2026-10-28_19-00-00" / "summary.md").unlink()
+    _stamp(tmp_path, "NEW", "site_blockers__omni", 1, [False] * 5 + [True] * 15, n_steps=[1] * 5 + [10] * 15,
+           t="2026-10-28_20-00-00")
+    RO._CACHE.clear()
+    assert RO.gate_e(RO.Ctx(th, tmp_path))["status"] == "INVALID"
+
+
+def test_gate_e_refuses_unlike_recorders(RO, tmp_path, monkeypatch):
+    th = RO.thresholds_template()
+    th["names"] = {"tstar": "TST", "pilot": "PIL", "new": "NEW", "new_b": "NEWB"}
+    th["gate_e"]["crash_n"] = 50.0
+    for es in (1, 2):
+        t = f"2026-10-28_1{es}-00-00"
+        _stamp(tmp_path, "NEW", "site_blockers__omni", es, [True] * 10, t=t, rec_args=())
+        _stamp(tmp_path, "TST", "site_blockers__omni", es, [True] * 10, t=t, rec_args=("--banks",) if es == 1 else ())
+    monkeypatch.setattr(RO, "attribution_of", lambda ctx, r, crash_n: {"crash": {"per_episode": {
+        i: {"crash": False, "fall": False} for i in range(10)}}})
+    e = RO.gate_e(RO.Ctx(th, tmp_path))
+    assert e["status"] == "INVALID" and "launcher / recorder differ" in e["why"][0]
+
+
+def test_gate_c_reads_the_gap_on_the_gain_statistic(RO, tmp_path, monkeypatch):
+    """A rim refusal that needs the scan is not perception-dependent crossing: the teacher crosses blind in 40 %,
+    stops at the rim with the scan in the other 60 % (completes) and falls there without it."""
+    th = RO.thresholds_template()
+    th["primary"] = ["site_pits__omni"]
+    th["names"] = {"tstar": "TST", "pilot": "PIL", "new": "NEW", "new_b": "NEWB"}
+    cro = [True] * 40 + [False] * 60
+    for es in (1, 2):
+        t = f"2026-10-28_1{es}-00-00"
+        _stamp(tmp_path, "NEW", "site_pits__omni", es, [True] * 100, crossed=cro, t=t)
+        _stamp(tmp_path, "NEW", "site_pits__omni_flat", es, cro, crossed=cro, t=t)
+        _stamp(tmp_path, "TST", "site_pits__omni", es, [False] * 100, t=t)
+        _stamp(tmp_path, "TST", "site_pits__omni_flat", es, [False] * 100, t=t)
+        _stamp(tmp_path, "NEW", "suite__omni", es, [True] * 20, t=t)
+        _stamp(tmp_path, "NEW", "suite__omni_flat", es, [True] * 20, t=t)
+    monkeypatch.setattr(RO, "suite_surv", lambda r: {i: True for i in range(20)})
+    c = RO.gate_c(RO.Ctx(th, tmp_path))
+    assert c["statistic"] == "completed_and_crossed" and abs(c["new_gap"]["diff"]) < 1e-12
+    assert abs(c["completion_gap_report"]["pooled"]["diff"] - 0.60) < 1e-12        # what completion would have said
+    assert c["status"] == "FAIL"
+
+
+def test_stop1_and_secondary_report_run(RO, tmp_path, monkeypatch):
+    """guarded() passes a statistic on as fn= (positional-only callable); STOP 1 and the secondary report run."""
+    th = RO.thresholds_template()
+    th["primary"] = ["site_pits__omni"]
+    th["secondary"] = ["site_snags__omni"]
+    th["names"] = {"tstar": "TST", "pilot": "PIL", "new": "NEW", "new_b": "NEWB"}
+    th["gate_e"]["crash_n"] = 50.0
+    monkeypatch.setattr(RO, "track_ratio_median", lambda stamps, keep=None: 0.9)
+    monkeypatch.setattr(RO, "attribution_of", lambda ctx, r, crash_n: {"crash": {"crash_rate": 0.5, "fall_rate": 0.0,
+                        "per_episode": {i: {"crash": i % 2 == 0, "fall": False} for i in range(100)}}})
+    rng = np.random.default_rng(21)
+    for es in (1, 2):
+        t = f"2026-10-28_1{es}-00-00"
+        for who, p in (("PIL", 0.7), ("TST", 0.2), ("NEW", 0.6)):
+            for sc in ("site_pits__omni", "site_pits__omni_flat", "site_snags__omni", "field_hard__omni",
+                       "site_blockers__omni"):
+                _stamp(tmp_path, who, sc, es, rng.random(100) < p, t=t)
+    ctx = RO.Ctx(th, tmp_path)
+    s1 = RO.stop1_mode(ctx, None)
+    assert s1["gain"]["status"] == "OK" and s1["ablation_gap"]["status"] == "OK"
+    assert s1["blocker_crash_es1"]["pilot"]["crash_rate"] == 0.5
+    sec = RO.secondary_report(ctx)
+    assert sec["rows"]["site_snags__omni"]["success"]["status"] == "OK"
+    assert sec["rows"]["site_snags__omni"]["completion"]["status"] == "OK"
 
 
 def test_episode_count_assertion_is_invalid_not_a_number(RO, tmp_path):
@@ -713,6 +905,28 @@ def _layers_npz(path: Path, kind: np.ndarray, *, size=10.0, hs=0.08, origins=Non
     return origins
 
 
+def _ref_bank(d: Path, lay, n: int, rng, n_stand: int = 5) -> None:
+    """A suite-style (non-site) reference bank: ``n`` states, the last ``n_stand`` at a zero command."""
+    d.mkdir()
+    root = np.zeros((n, 3), np.float32)
+    root[:, 0] = np.linspace(-20.0, 20.0, n)
+    force = np.zeros((n, 6), np.float32)
+    force[::2, [0, 3, 4]] = 50.0
+    force[1::2] = 50.0
+    cmd = np.zeros((n, 3), np.float32)
+    cmd[: n - n_stand, 1] = 0.22
+    np.savez_compressed(d / "bank_w00.npz", obs=rng.standard_normal((n, lay.width)).astype(np.float32),
+                        root_pos_w=root, root_quat_w=np.tile(np.array([[1, 0, 0, 0]], np.float32), (n, 1)),
+                        foot_pos_w=np.repeat(root[:, None], 6, 1), foot_force=force,
+                        scan_z=np.full(n, 0.55, np.float32), level_root=np.zeros(n, np.float32),
+                        alive=np.ones(n, bool), vel_command_b=cmd)
+    (d / "meta.json").write_text(json.dumps({"complete": True}))
+    np.savez_compressed(d / "layers.npz", height_field=np.zeros((126, 126), np.int16),
+                        vs=np.float64(0.005), hs=np.float64(0.08), size_xy=np.array([10.0, 10.0]),
+                        tile_px=np.array([126, 126]), grid_rc=np.array([1, 1]),
+                        terrain_origins=np.zeros((1, 1, 3), np.float32), site=np.bool_(False))
+
+
 def test_probe_row_end_to_end_on_a_synthetic_bank(PB, TL, AT, tmp_path):
     torch.manual_seed(5)
     lay = TL.Layout("v1", 10, None)
@@ -728,22 +942,31 @@ def test_probe_row_end_to_end_on_a_synthetic_bank(PB, TL, AT, tmp_path):
     root = np.zeros((n, 3), np.float32)
     root[:20, 0] = -3.0                                         # the v1 rays (|x| <= 1.2 m) on ground only
     root[20:30, 0] = 0.0                                        # likewise
-    root[30:, 0] = 1.5                                          # the front rays reach 2.7 m: on the pit
+    root[30:, 0] = 1.9                                          # the front rays reach 3.1 m; the feet 0.3 m from the pit
     feet = np.repeat(root[:, None], 6, 1)
     force = np.zeros((n, 6), np.float32)
     force[::2, [0, 3, 4]] = 50.0
     force[1::2] = 50.0
+    cmd = np.zeros((n, 3), np.float32)
+    cmd[:, 0] = 0.25
+    cmd[35:, 0] = 0.0                                           # 5 hazard states at a stand command: out of gate d
     bank = {"obs": rng.standard_normal((n, lay.width)).astype(np.float32), "root_pos_w": root,
             "root_quat_w": np.tile(np.array([[1, 0, 0, 0]], np.float32), (n, 1)), "foot_pos_w": feet,
             "foot_force": force, "scan_z": np.full(n, 0.55, np.float32), "level_root": np.zeros(n, np.float32),
-            "alive": np.ones(n, bool)}
+            "alive": np.ones(n, bool), "vel_command_b": cmd}
     np.savez_compressed(tmp_path / "bank_w00.npz", **bank)
     (tmp_path / "meta.json").write_text(json.dumps({"complete": True}))
     cls = PB.hazard_classes(bank, "v1", "pits", AT.Raster.from_dump(tmp_path / "layers.npz"))
     assert (cls[:30] == 0).all() and (cls[30:] == 1).all()
-    out = PB.probe_row(ck, tmp_path, "pits", ig=True, ig_steps=16, ig_max_states=6)
-    assert out["layout"] == "v1" and out["terrain_slice"] == [89, 197] and out["n_hazard"] == 10
+    ref = tmp_path / "ref"
+    _ref_bank(ref, lay, 25, rng)
+    with pytest.raises(ValueError, match="ref-bank-dir"):
+        PB.probe_row(ck, tmp_path, "pits")
+    out = PB.probe_row(ck, tmp_path, "pits", ref_bank_dir=ref, ig=True, ig_steps=16, ig_max_states=6)
+    assert out["layout"] == "v1" and out["terrain_slice"] == [89, 197] and out["n_hazard"] == 5
     assert out["saliency"]["contrast"] is not None and out["saliency"]["contrast"] > 0
+    assert out["saliency"]["n_ref"] == 20                       # the suite's 20 moving states only, never the row's own
+    assert out["saliency_legacy_report"]["n_hazard"] == 10
     assert out["ig"]["report_only"] and set(out["ig"]["all"]) == {"prop", "scan", "priv_explicit", "priv_latent",
                                                                  "history"}
     assert out["flat_counterfactual"]["hazard_mean"] > 0
@@ -768,30 +991,71 @@ def test_probe_row_pools_a_non_site_reference_bank(PB, TL, AT, tmp_path):
         force = np.zeros((n, 6), np.float32)
         force[::2, [0, 3, 4]] = 50.0
         force[1::2] = 50.0
+        cmd = np.zeros((n, 3), np.float32)
+        cmd[:, 0] = 0.25
         np.savez_compressed(d / "bank_w00.npz", obs=rng.standard_normal((n, lay.width)).astype(np.float32),
                             root_pos_w=root, root_quat_w=np.tile(np.array([[1, 0, 0, 0]], np.float32), (n, 1)),
                             foot_pos_w=np.repeat(root[:, None], 6, 1), foot_force=force,
                             scan_z=np.full(n, 0.55, np.float32), level_root=np.zeros(n, np.float32),
-                            alive=np.ones(n, bool))
+                            alive=np.ones(n, bool), vel_command_b=cmd)
         (d / "meta.json").write_text(json.dumps({"complete": True}))
         return n
 
     sr = AT.site_raster()
     kind = np.zeros((126, 126), np.int8)
     kind[90:110, 30:100] = sr.KIND_PIT
-    bank(tmp_path / "row", [-3.0] * 6 + [1.5] * 4)              # 6 no-hazard + 4 hazard states (< 2000 reference)
+    bank(tmp_path / "row", [-3.0] * 6 + [1.9] * 4)              # 6 far + 4 near-hazard states
     _layers_npz(tmp_path / "row" / "layers.npz", kind)
-    n_ref = bank(tmp_path / "ref", np.linspace(-20.0, 20.0, 25))
-    np.savez_compressed(tmp_path / "ref" / "layers.npz", height_field=np.zeros((126, 126), np.int16),
-                        vs=np.float64(0.005), hs=np.float64(0.08), size_xy=np.array([10.0, 10.0]),
-                        tile_px=np.array([126, 126]), grid_rc=np.array([1, 1]),
-                        terrain_origins=np.zeros((1, 1, 3), np.float32), site=np.bool_(False))
+    _ref_bank(tmp_path / "ref", lay, 25, rng, n_stand=5)
     with pytest.raises(ValueError, match="not a site generator"):
         AT.Raster.from_dump(tmp_path / "ref" / "layers.npz")
     out = PB.probe_row(ck, tmp_path / "row", "pits", ref_bank_dir=tmp_path / "ref")
     ref = out["reference_pool"]
-    assert ref["used"] is True and ref["n"] == n_ref and ref["site_raster"] is False
-    assert out["n_no_hazard"] == 6 and out["n_hazard"] == 4 and out["saliency"]["n_ref"] == 6 + n_ref
+    assert ref["used"] is True and ref["n"] == 20 and ref["site_raster"] is False
+    # gate d's reference is ALWAYS the suite's moving states: the row's own 6 no-hazard states are not in it
+    assert out["n_no_hazard"] == 6 and out["n_hazard"] == 4 and out["saliency"]["n_ref"] == 20
+    # the pre-STOP-0 definition (own pool + suite top-up below 2000) is still reported
+    assert out["saliency_legacy_report"]["n_ref"] == 6 + 25
+
+
+def test_gate_d_drop_kind_hazard_is_the_drop_not_the_pad(PB, AT, tmp_path):
+    """ledge_down: a state is a hazard state when a window point lies > LEDGE_DROP_M below the root's cell (the
+    edge of the raised pad), not merely when the window sees pad pixels (the robot spawns ON the pad)."""
+    sr = AT.site_raster()
+    size, hs = 10.0, 0.08
+    tile = int(round(size / hs)) + 1
+    kind = np.zeros((tile, tile), np.int8)
+    lv = np.zeros((tile, tile), np.int16)
+    c = tile // 2
+    yy, xx = np.mgrid[:tile, :tile]
+    pad = np.hypot(yy - c, xx - c) * hs <= 1.7
+    kind[pad] = sr.KIND_LEDGE
+    lv[pad] = 60                                                # 0.30 m at vs 0.005
+    np.savez_compressed(tmp_path / "layers.npz", height_field=lv, vs=np.float64(0.005), hs=np.float64(hs),
+                        size_xy=np.array([size, size]), tile_px=np.array([tile, tile]), grid_rc=np.array([1, 1]),
+                        terrain_origins=np.zeros((1, 1, 3), np.float32), site=np.bool_(True), kind=kind, level=lv,
+                        surface0=lv, material=np.zeros_like(kind), tile_kind=np.zeros((1, 1), np.int8),
+                        tile_cross_r=np.full((1, 1), 3.2, np.float32), tile_d=np.zeros((1, 1), np.float32),
+                        tile_centre_level_m=np.zeros((1, 1), np.float32), terrain_names=np.array([["site_ledge_down"]]),
+                        mix=np.str_("ledge_down=1"), site_d_range=np.array([0.0, 1.0]), gen_d_range=np.array([0.0, 1.0]))
+    R = AT.Raster.from_dump(tmp_path / "layers.npz")
+    root = np.array([[0.0, 0.0, 1.35], [1.2, 0.0, 1.35], [3.5, 0.0, 1.05]], np.float32)
+    bank = {"root_pos_w": root, "root_quat_w": np.tile(np.array([[1, 0, 0, 0]], np.float32), (3, 1)),
+            "foot_pos_w": np.repeat(root[:, None], 6, 1)}
+    cls = PB.hazard_classes(bank, "v1", "ledge_down", R)
+    # on the pad the v1 window's far points (corner radius 2.08 m > 1.7) lie below the pad: hazard, centre included;
+    # off the pad (root level 0) the pad is a rise, not a drop: never a hazard state
+    assert cls[0] == 1 and cls[1] == 1 and cls[2] != 1
+    # gate d's own classes are foot-distance based: the drop within D_NEAR of a foot (the edge, not the pad centre)
+    root = np.array([[0.0, 0.0, 1.35], [1.35, 0.0, 1.35], [0.9, 0.0, 1.35], [3.5, 0.0, 1.05], [1.35, 0.0, 1.35]],
+                    np.float32)
+    cmd = np.tile(np.array([[0.25, 0.0, 0.0]], np.float32), (5, 1))
+    cmd[4] = 0.0                                                           # at the edge but commanded to stand
+    bank = {"root_pos_w": root, "root_quat_w": np.tile(np.array([[1, 0, 0, 0]], np.float32), (5, 1)),
+            "foot_pos_w": np.repeat(root[:, None], 6, 1), "vel_command_b": cmd}
+    gcls, d = PB.gate_d_classes(bank, "ledge_down", R)
+    assert gcls.tolist() == [0, 1, -1, 0, -1], (gcls, d)       # centre far; edge near; 0.8 m between; off-pad no drop
+    assert d[1] <= PB.D_NEAR_M and not np.isfinite(d[0]) and not np.isfinite(d[3])
 
 
 def test_phase_bins_and_contrast(PB):

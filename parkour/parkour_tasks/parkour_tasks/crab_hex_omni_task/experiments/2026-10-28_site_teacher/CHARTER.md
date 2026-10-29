@@ -109,3 +109,82 @@ with reasons in DESIGN §11.4), revised. Decisions beyond the PLAN, accepted her
   es1 `--banks`, es2 crash only; field_light es1–2 `site_row.sh`; field_hard `gate_row.sh`. So the new teacher's
   observation banks are recorded at es1 only (PLAN deferred item 7 said es1–2): gate d is a within-network contrast
   and T*'s reference banks are es1.
+
+## 2026-10-29 — STOP 0 (decide-record-notify): frozen `thresholds_site_v1.json`
+
+Frozen 03:07 by `scripts/make_thresholds.py --freeze` (sha256 `98f2ea0a…`) from `results/stop0/stop0_read.json`, a
+`readout.py --stop0` read of `results/stop0/thresholds_draft.json` (sha `6342bfac…`); attribution rules `a7a00911`
+(unchanged since frozen). No new-teacher number exists. Step 6 cost ≈ 3.4 GPU-h (budget 6–8): stage A 25 T* rows,
+stage B 20 rows (14 T*-`flat` site twins + suite / field_light / field_hard flat es1–2), all rc 0.
+
+- **T* on the site rows (pooled es1–2, n 200).** Completion: trench 0.000, ledge_down 0.000, pits 0.005, terraces
+  0.36, snags 0.42, rubble 0.46, ledge_up 0.49, blockers 0.775, straddle 0.835, ramps 0.87. On trench / ledge_down T*
+  tracks at full speed (0.92–1.08) until it walks off the edge; trench falls are late in the fwd hold on a near-radial
+  approach (179 / 200 in fwd), ledge_down falls all in fwd (drop 0.23–0.35 m). On ledge_up, terraces, snags, rubble
+  and straddle every T* completion is a STUCK one: completed episodes never get past the first hazard (root r_max
+  1.2–2.1 m vs tile crossing radius 3.2–4.1 m), so completed-and-crossed is 0.00 on all seven candidates (ramps, free
+  walking: completion 0.85–0.89, crossed 0.75–0.79).
+- **Qualification (rules frozen before the rows were read).** Hazard-caused (fall-window rate − base ≥ 0.70, base ≤
+  0.10): trench 0.995 / 0.029, ledge_down 1.000 / 0.068 qualify. pits 0.990 / 0.891 (base from its single completed
+  episode's 64 windows; the fallback would read 0.196, also failing), ledge_up 1.000 / 0.672, terraces 1.000 / 0.771,
+  snags 0.974 / 0.394, rubble 0.870 / 0.534 fail: their event rules fire during routine contact, so step-up and
+  clutter kinds cannot qualify under these rules (a structural property, recorded, not changed post hoc; for a later
+  campaign MIN_WINDOWS should count episodes, not windows). All rows scan-visible (share 1.0) and within the FK caps
+  (fk_reach caps are dicts: `readout.traversable` fixed to read them; it raised before).
+- **Primary rows: `site_trench__omni`, `site_ledge_down__omni`** (rule fixed before the twins were read: one row per
+  hazard family void / step / clutter, lowest T* completion first; clutter has none). Gates b–d certify void and drop
+  crossing only; the verdict text must say so. **Secondary rows** (pits, ledge_up, terraces, snags, rubble):
+  REPORT ONLY for the new teacher es1–2 (`readout.secondary_report`, flagged when new < T* − max(0.05, 2 SE) on
+  success or completion); their 4.0–4.1 m crossing radii need ≥ 0.86–0.88 tracking, so their success column
+  understates every teacher (paired, so comparable).
+- **Validity control PASS.** T* vs T*-`flat`: suite own-hold survival 1.000 vs 1.000 (n 2000), field_light 1.000 vs
+  1.000 (n 200): gap 0.000 on both (≤ 0.05). The knob acts on site rows (ledge_up +0.06, terraces +0.05, snags −0.05).
+- **History rule: vacuous → keep T*'s 10-frame history** (trench depth 0.31–0.45 m, ledge 0.23–0.35 m > 0.21 m).
+- **Frozen lines (beyond the PLAN defaults).**
+  - gate b `statistic` = completed AND crossed (root reaches the tile's `tile_cross_r`, the curriculum's own rule);
+    the PLAN's lines apply to it; plain completion is reported. Co-gate `track_line` = max(0.70, T* median − 0.10)
+    → 0.70 on both primaries (T* completes nothing there), read over the SUCCESS episodes, on es1–2 and on the es3–4
+    confirmation. "Gain lines pass, co-gate fails" reads *gain present but poorly tracked* (HALT, the user decides),
+    never "no gain over T*" (`fail_kind`). Calibration: T* stuck rows read 0.34–0.59 on this statistic, free
+    field_hard 0.95 (p10 0.87); trench / ledge_down crossing needs ≈ 0.66–0.69 uniform tracking.
+  - gate c `statistic` = the same (the scan-ablation gap on completed-and-crossed); completion gap reported. A rim
+    refusal that needs the scan is not perception-dependent crossing. T*'s gap: 0.000 on both primaries. A missing
+    validity row → INCOMPLETE; a failed new-teacher suite validity → `ABLATION_INVALID` (its own PLAN row).
+  - gate d: hazard state = a moving-command state (|cmd_xy| > 0.05) with a hazard cell within 0.5 m of a foot (trench
+    pixels; on ledge_down a cell > 0.05 m below the root's cell, the drop); reference = the teacher's OWN suite es1
+    bank's moving states (width checked); within-row far reference (> 1.2 m) and the pre-STOP-0 definition reported.
+    T* contrast 0.988 (trench, 1906 hazard states) / 1.012 (ledge_down, 2396) vs 42 000 suite states; line for the new
+    teacher = 2 ×. Residual confound, recorded: a site-trained network may carry a general site-vs-flat saliency
+    shift (the rows leave no usable within-row far reference: the 2 m-wide robot has the drop within 0.5 m of a foot
+    on 96 % of moving pad states); gate d sets only the "terrain-responsive" label, gate c is the decisive test.
+  - gate e `crash_n` = 50 N: the registered rule max(50 N, 3 × p99) over non-foot |F_xy| (body × step) on T*
+    field_light es1–2 gives the floor (99.78 % zeros, p99 0, p99.9 92 N; nonzero p50 83 / p99 608 N). T*'s blocker
+    crash rate is insensitive (0.86 / 0.82 at 50 N, 0.85 / 0.78 at 500 N); gate e reports the new teacher's rate at
+    100 / 250 / 500 N too. Reset-frame deaths (n_steps ≤ 1: T* blockers es1 5, es2 9 envs; contact spike in the reset
+    state, no blocker within 1.85 m; no other row has any) are left out as the UNION of both arms per seed; INVALID if
+    the sets differ by > 2 envs or the union exceeds 15 %. Cause not found; the blocker column may see the same at
+    training resets — watched at STOP 1.
+  - `stop1.slope_threshold` 5e-4 levels / it; gate a suite trained translate [fwd, side, back, diag] with R / Rg from
+    the v1.2 resolution file; gate d `env_seeds` [1].
+  - Pairing (INVALID otherwise): paired site rows share terrain (layers kind / level / tile_d / origins) and spawns;
+    cross-teacher pairs share launcher and recorder args (gate e, the suite line and STOP 1's blocker read included);
+    a teacher vs its own `_flat` twin is exempt (rollout bitwise under the recorder). So every site row and site twin of
+    the pilot and the new teacher runs through `site_row.sh` with T*'s per-seed recorder args.
+  - T* rows pair only at their step-6 code_sha / eval_sha; if either moves before step 9, the T* rows step 9 needs are
+    re-run as `SITE9_tstar` (the one pre-registered edit of the frozen file).
+- **Independent review before the freeze** (two rounds, 15 agents; `results/stop0/review{1,2}_findings.md`). Round 1
+  (3 lenses + skeptics): the co-gate median let up to half a gain be refusals; gate d compared unlike pools; freeze did
+  not enforce the validity control; gate c merged validity into FAIL; reset deaths; one finding refuted (oblique
+  trench crossing). Round 2 on the fixes: a `guarded(fn=)` collision that would have crashed STOP 1; gate c still on
+  completion; co-gate still pooling refusers; gate d's window class still degenerate; pairing missing from gate e /
+  suite / STOP 1; freeze guards bypassable. All fixed in `readout.py` / `probes.py` / `make_thresholds.py` (campaign
+  scripts, outside code_sha); `tests/unit/test_site_teacher_tools.py` 50 pass; every read-out mode runs on the frozen
+  file (INCOMPLETE without new rows).
+- **Pilot task terms (offline replay on T*'s es1 site rows, `results/replay/`).** Void penalty: PASS (fallen
+  trench / pits 0.023–0.053 per step, on 91–96 % of falls; completed 0; exactly 0 on all 131 legal-descent episodes) →
+  `KRABBY_SITE_VOID_W=-1.0`. 5 cm edge term: FAIL (0.10×: it fires 0.36–0.67 per step on healthy terrace / rubble /
+  snag walking) → not armed (`SITE_EDGE_W` unset; T*'s `EDGE_W −0.3` stays in the pilot). Blocker contact: the
+  fall-based 3× reading fails (0.70×: T* completes 90 % of its blocker episodes while pushing walls, 0.17 bodies per
+  step) — the split is wrong for this term (completion is not "healthy" there); armed because the PLAN (step 7, item
+  14) requires the blocker terms in the pilot → `KRABBY_SITE_BLOCKER_W=-0.5`, `KRABBY_SITE_CRASH_N=50` (= the gate).
+  Impact termination stays dropped (replay FAIL again). `SITE_SLACK=1`, `SITE_PROMOTE=1`.

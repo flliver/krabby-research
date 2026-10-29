@@ -55,10 +55,14 @@ THRESHOLDS FILE (``CAMP/thresholds_site_v1.json``; main fills it at STOP 0, befo
                         "Rg": {...}, "se_mult": 3.0},
               "side22": {"scenario": "side22_25lr__omni", "env_seed": 1},
               "payload": {"line_kg": 135, "stage_read": "<pipeline run>/stage_reads/<stage>.json"}},
-   "gate_b": {"pooled_min": 0.20, "se_mult": 3.0, "ci_lb": 0.10, "per_row_min": 0.10, "track_line": {row: x}},
-   "gate_c": {"pooled_min": 0.20, "ci_lb": 0.10, "per_seed_min": 0.15, "over_tstar": 0.20, "suite_gap_max": 0.05,
+   "secondary": [non-primary candidates, REPORT ONLY],                       # secondary_report (CHARTER STOP 0)
+   "gate_b": {"statistic": "completed_and_crossed",                          # per-episode success (success_of)
+              "pooled_min": 0.20, "se_mult": 3.0, "ci_lb": 0.10, "per_row_min": 0.10, "track_line": {row: x}},
+   "gate_c": {"statistic": "completed_and_crossed",                          # the primary-row gap (= b's gain)
+              "pooled_min": 0.20, "ci_lb": 0.10, "per_seed_min": 0.15, "over_tstar": 0.20, "suite_gap_max": 0.05,
               "suite_scenario": "suite__omni"},
-   "gate_d": {"contrast_mult": 2.0, "probes_dir": "CAMP/results/probes"},       # <name>.<scenario>.es<k>.json
+   "gate_d": {"contrast_mult": 2.0, "env_seeds": [1],                          # the seeds with banks (es1 only)
+              "probes_dir": "CAMP/results/probes"},                            # <name>.<scenario>.es<k>.json
    "gate_e": {"crash_n": <N>, "crash_floor": 0.04, "se_mult": 2.0, "abs_line": 0.10, "falls_floor": 0.05},
    "confirm": {"min": 0.15, "ci_lb": 0.05}}
 
@@ -253,6 +257,64 @@ def falls_of(r: dict) -> dict:
     return {int(e["env_index"]): e["termination_reason"] == "fall" for e in episode_list(Path(r["stamp"]))}
 
 
+SPAWN_TOL_M = 0.5                                      # a spawn this far from its nearest tile origin is not a site spawn
+STEP0_ASYM_MAX = 2                                     # gate e: step-0 death sets may differ by <= 2 envs per seed
+STEP0_UNION_MAX = 0.15                                 # gate e: their union may be <= 15 % of a seed's episodes
+_CACHE: dict = {}
+
+
+def _layers(st: Path) -> dict:
+    """A site row's ``site_rec/layers.npz`` arrays (cached per stamp)."""
+    key = ("layers", str(st))
+    if key not in _CACHE:
+        with np.load(Path(st) / "site_rec" / "layers.npz", allow_pickle=True) as z:
+            _CACHE[key] = {k: z[k] for k in z.files}
+    return _CACHE[key]
+
+
+def _root_xy(st: Path, env_index: int) -> np.ndarray:
+    key = ("root", str(st), int(env_index))
+    if key not in _CACHE:
+        with np.load(Path(st) / "raw" / f"episode_{int(env_index):02d}.npz", allow_pickle=True) as z:
+            _CACHE[key] = np.asarray(z["root_pos_w"], np.float64)[:, :2]
+    return _CACHE[key]
+
+
+def crossed_of(r: dict) -> dict:
+    """{env_index: crossed} on a SITE row: the episode's largest root distance from its tile centre reaches the
+    tile's ``tile_cross_r`` (``site_rec/layers.npz``) -- the training curriculum's own "crossed" rule
+    (``ep_r_max >= tile_cross_r``, DESIGN 7.2). The tile is the origin nearest the spawn (spawns are at the tile
+    centre; one farther than ``SPAWN_TOL_M`` raises). Read on the raw ``root_pos_w`` (every policy step)."""
+    st = Path(r["stamp"])
+    lay = _layers(st)
+    org = np.asarray(lay["terrain_origins"], np.float64).reshape(-1, 3)[:, :2]
+    cr = np.asarray(lay["tile_cross_r"], np.float64).reshape(-1)
+    out = {}
+    for e in episode_list(st):
+        i = int(e["env_index"])
+        xy = _root_xy(st, i)
+        k = int(np.argmin(np.linalg.norm(org - xy[0], axis=1)))
+        if np.linalg.norm(org[k] - xy[0]) > SPAWN_TOL_M:
+            raise KeySetError(f"{st}: env {i} spawn {xy[0]} is {np.linalg.norm(org[k] - xy[0]):.2f} m from its tile")
+        if not np.isfinite(cr[k]):
+            raise KeySetError(f"{st}: env {i} tile {k} has no crossing radius (a blocker tile?)")
+        out[i] = bool(np.linalg.norm(xy - org[k], axis=1).max() >= cr[k] - EPS)
+    return out
+
+
+def success_of(r: dict) -> dict:
+    """{env_index: completed AND crossed} -- gate b's per-episode success on site rows (CHARTER 2026-10-29 STOP 0:
+    "a gain cannot come from refusing to move"; a completion that never crossed its tile's hazard is not a gain)."""
+    comp, cro = eps(r), crossed_of(r)
+    assert_keys(f"{r['label']} completion vs crossed", comp, cro)
+    return {i: bool(comp[i] and cro[i]) for i in comp}
+
+
+def step0_dead(r: dict) -> set:
+    """env_index of episodes that end at step 0 or 1 (a reset-frame transient, CHARTER 2026-10-29 STOP 0)."""
+    return {int(e["env_index"]) for e in episode_list(Path(r["stamp"])) if int(e["n_steps"]) <= 1}
+
+
 def suite_surv(r: dict) -> dict:
     """{env_index: own-hold survival} of a suite row (``thresholds.suite_episodes``, in env_index_map order)."""
     st = Path(r["stamp"])
@@ -275,9 +337,11 @@ def assert_keys(name: str, *ds) -> None:
                           f"{sorted(set.union(*ks) - set.intersection(*ks), key=str)[:10]})")
 
 
-def guarded(section: str, fn, *args, **kw) -> dict:
+def guarded(section: str, func, /, *args, **kw) -> dict:
+    """``func(*args, **kw)``, with KeySetError -> INVALID and any other error -> INCOMPLETE (``func`` positional-only,
+    so a statistic passed on as ``fn=`` reaches ``func``)."""
     try:
-        return fn(*args, **kw)
+        return func(*args, **kw)
     except KeySetError as e:
         return {"status": "INVALID", "why": [f"{section}: {e}"], "guarded": True}
     except Exception as e:  # noqa: BLE001
@@ -544,10 +608,12 @@ def thresholds_template() -> dict:
                                  "Rg": {}, "se_mult": 3.0},
                        "side22": {"scenario": "side22_25lr__omni", "env_seed": 1},
                        "payload": {"line_kg": 135, "stage_read": None}},
-            "gate_b": {"pooled_min": 0.20, "se_mult": 3.0, "ci_lb": 0.10, "per_row_min": 0.10, "track_line": {}},
-            "gate_c": {"pooled_min": 0.20, "ci_lb": 0.10, "per_seed_min": 0.15, "over_tstar": 0.20,
-                       "suite_gap_max": 0.05, "suite_scenario": "suite__omni"},
-            "gate_d": {"contrast_mult": 2.0, "probes_dir": str(CAMP / "results" / "probes")},
+            "secondary": [],
+            "gate_b": {"statistic": "completed_and_crossed", "pooled_min": 0.20, "se_mult": 3.0, "ci_lb": 0.10,
+                       "per_row_min": 0.10, "track_line": {}},
+            "gate_c": {"statistic": "completed_and_crossed", "pooled_min": 0.20, "ci_lb": 0.10, "per_seed_min": 0.15,
+                       "over_tstar": 0.20, "suite_gap_max": 0.05, "suite_scenario": "suite__omni"},
+            "gate_d": {"contrast_mult": 2.0, "env_seeds": [1], "probes_dir": str(CAMP / "results" / "probes")},
             "gate_e": {"crash_n": None, "crash_floor": 0.04, "se_mult": 2.0, "abs_line": 0.10, "falls_floor": 0.05},
             "confirm": {"min": 0.15, "ci_lb": 0.05}}
 
@@ -577,13 +643,52 @@ def _per(ctx, who, scenarios, ess, ablated=False) -> dict:
     return {(sc, es): ctx.r(who, sc, es, ablated=ablated) for sc in scenarios for es in ess}
 
 
+def _tp(st: Path) -> dict:
+    p = Path(st) / "tp_row.json"
+    return json.loads(p.read_text()) if p.is_file() else {}
+
+
+def pairing_problems(A: dict, B: dict, cross_teacher: bool) -> list:
+    """Per paired slot (scenario, es): on SITE rows the two arms saw the same terrain (layers kind / level /
+    tile_d / terrain_origins identical) and the same spawns (raw ``root_pos_w[0]`` per env_index within 1e-4 m);
+    between two DIFFERENT teachers also the same launcher and recorder arguments (``tp_row.json`` ``by`` /
+    ``rec_args``: CHARTER 2026-10-29 like-for-like rule; a teacher vs its own ``_flat`` twin is exempt, its rollout
+    is bitwise under the recorder). Any problem makes the comparison INVALID."""
+    out = []
+    for key in A:
+        ra, rb = A[key], B[key]
+        sa, sb = Path(ra["stamp"]), Path(rb["stamp"])
+        if cross_teacher:
+            ta, tb = _tp(sa), _tp(sb)
+            if (ta.get("by"), ta.get("rec_args")) != (tb.get("by"), tb.get("rec_args")):
+                out.append(f"{ra['label']} vs {rb['label']}: launcher / recorder differ "
+                           f"({ta.get('by')} {ta.get('rec_args')} vs {tb.get('by')} {tb.get('rec_args')})")
+        if not str(key[0]).startswith("site_"):
+            continue
+        miss = [str(s) for s in (sa, sb) if not (s / "site_rec" / "layers.npz").is_file()]
+        if miss:                                   # a site row must run through site_row.sh (it writes the dump)
+            out.append(f"{ra['label']} vs {rb['label']}: no site_rec/layers.npz in {miss}")
+            continue
+        la, lb = _layers(sa), _layers(sb)
+        for k in ("kind", "level", "tile_d", "terrain_origins"):
+            if np.asarray(la[k]).shape != np.asarray(lb[k]).shape or not np.array_equal(la[k], lb[k]):
+                out.append(f"{ra['label']} vs {rb['label']}: layers {k} differ")
+        ea = {int(e["env_index"]) for e in episode_list(sa)}
+        for i in sorted(ea):
+            if not np.allclose(_root_xy(sa, i)[0], _root_xy(sb, i)[0], atol=1e-4):
+                out.append(f"{ra['label']} vs {rb['label']}: env {i} spawn differs")
+                break
+    return out
+
+
 def compare(ctx: Ctx, who_a: str, who_b: str, scenarios, ess, *, abl_a=False, abl_b=False, fn=eps) -> dict:
     """Pooled paired ``who_a - who_b`` over scenarios x env seeds (keys (scenario, es, env_index)) + per scenario
-    + per env seed; status INCOMPLETE when a row is not OK, INVALID when the rows are not at one build."""
+    + per env seed; status INCOMPLETE when a row is not OK, INVALID when the rows are not at one build or the pairing
+    checks fail (:func:`pairing_problems`)."""
     A, B = _per(ctx, who_a, scenarios, ess, abl_a), _per(ctx, who_b, scenarios, ess, abl_b)
     if not ok(*A.values(), *B.values()):
         return {"status": "INCOMPLETE", "why": not_ok(*A.values(), *B.values())}
-    bp = build_problems(*A.values(), *B.values())
+    bp = build_problems(*A.values(), *B.values()) + pairing_problems(A, B, cross_teacher=who_a != who_b)
     if bp:
         return {"status": "INVALID", "why": bp}
     a, b = keyed(A, fn), keyed(B, fn)
@@ -597,16 +702,20 @@ def compare(ctx: Ctx, who_a: str, who_b: str, scenarios, ess, *, abl_a=False, ab
     return out
 
 
-def track_ratio_median(stamps: list) -> float | None:
+def track_ratio_median(stamps: list, keep: list | None = None) -> float | None:
     """Median over COMPLETED episodes of each episode's median translate tracking ratio (``holds[label].tracking.vx
-    .ratio`` over the holds with speed > 0, move_turn excluded) -- the gate-b co-gate statistic."""
+    .ratio`` over the holds with speed > 0, move_turn excluded) -- the gate-b co-gate statistic. ``keep`` (one
+    ``{env_index: bool}`` per stamp): only those episodes -- gate b passes its SUCCESS episodes (CHARTER 2026-10-29
+    STOP 0: a refusal is not a gain, so it must not veto one either)."""
     vals = []
-    for st in stamps:
+    for j, st in enumerate(stamps):
         st = Path(st)
         rm = GR.run_meta(st)
         labels = [lab for lab, sp in zip(rm["hold_labels"], rm["hold_speeds"]) if float(sp) > 0 and lab != "move_turn"]
         for e in json.loads((st / "scenario_metrics.json").read_text())["episodes"]:
             if e["termination_reason"] != "schedule_complete":
+                continue
+            if keep is not None and not keep[j].get(int(e["env_index"])):
                 continue
             ep = json.loads((st / "metrics" / f"episode_{int(e['env_index']):02d}.json").read_text())
             rs = [((ep["holds"].get(lab) or {}).get("tracking") or {}).get("vx", {}).get("ratio") for lab in labels]
@@ -651,7 +760,8 @@ def gate_a_suite(ctx: Ctx, who: str) -> list:
     B = {es: ctx.r("tstar", s["scenario"], es) for es in s["env_seeds"]}
     if not ok(*A.values(), *B.values()):
         return [{"id": "a.suite", "status": "INCOMPLETE", "why": not_ok(*A.values(), *B.values())}]
-    bp = build_problems(*A.values(), *B.values())
+    bp = build_problems(*A.values(), *B.values()) + pairing_problems(
+        {(s["scenario"], es): r for es, r in A.items()}, {(s["scenario"], es): r for es, r in B.items()}, True)
     if bp:
         return [{"id": "a.suite", "status": "INVALID", "why": bp}]
     rows = TH.zero_kg_suite_rows({es: TH.suite_episodes(Path(r["stamp"])) for es, r in A.items()},
@@ -693,15 +803,29 @@ def gate_a_payload(ctx: Ctx) -> dict:
 
 
 # ---- gate b / confirmation
+#: gate b's per-episode success statistic (thresholds ``gate_b.statistic``): "completed_and_crossed" (CHARTER
+#: 2026-10-29 STOP 0) or "completed" (the pre-STOP-0 reading, kept for the report)
+SUCCESS_FNS = {"completed_and_crossed": success_of, "completed": eps}
+
+
+def gate_b_fn(ctx: Ctx):
+    return SUCCESS_FNS[(ctx.th.get("gate_b") or {}).get("statistic", "completed_and_crossed")]
+
+
 def gate_b(ctx: Ctx, who: str = "new", ess=(1, 2), *, confirm: bool = False) -> dict:
+    """Gate b (and its es3-4 confirmation): the pooled paired gain on the primary rows in ``gate_b.statistic``
+    (completed AND crossed), its lines, and the tracking co-gate -- on the confirmation path too. Plain completion
+    is reported beside it (``completion_report``), never gated."""
     g, cf = ctx.th["gate_b"], ctx.th.get("confirm") or {}
     prim = ctx.th["primary"]
-    c = compare(ctx, who, "tstar", prim, ess)
-    out = {"rows": prim, "env_seeds": list(ess)}
+    c = compare(ctx, who, "tstar", prim, ess, fn=gate_b_fn(ctx))
+    out = {"rows": prim, "env_seeds": list(ess), "statistic": g.get("statistic", "completed_and_crossed")}
     if c["status"] != "OK":
         return {**out, "status": c["status"], "why": c["why"]}         # INCOMPLETE or INVALID
     p = c["pooled"]
     out.update(pooled=p, per_row=c["per_row"])
+    cc = compare(ctx, who, "tstar", prim, ess)
+    out["completion_report"] = {"pooled": cc.get("pooled"), "per_row": cc.get("per_row"), "report_only": True}
     conds = {}
     if confirm:
         conds["pooled >= confirm.min"] = p["diff"] >= cf["min"] - EPS
@@ -712,30 +836,77 @@ def gate_b(ctx: Ctx, who: str = "new", ess=(1, 2), *, confirm: bool = False) -> 
         conds[f"CI lower >= {g['ci_lb']}"] = p["ci95"][0] >= g["ci_lb"] - EPS
         for sc, pr in c["per_row"].items():
             conds[f"{sc} >= {g['per_row_min']}"] = pr["diff"] >= g["per_row_min"] - EPS
-        # co-gate: the new teacher's completed-episode median translate tracking ratio >= the frozen line
-        track = {}
-        for sc in prim:
-            st = [ctx.r(who, sc, es)["stamp"] for es in ess]
-            v = track_ratio_median(st)
-            line = (g.get("track_line") or {}).get(sc)
-            track[sc] = {"value": v, "line": line}
-            conds[f"{sc} track ratio >= line"] = v is not None and line is not None and v >= line - EPS
-        out["track"] = track
+    # co-gate (both paths): the median translate tracking ratio over the teacher's SUCCESS episodes >= the frozen line
+    # (a refusal is not in the gain, so it is not in the co-gate either); the refusal share is reported beside it
+    track, gain_ok = {}, all(conds.values())
+    fn = gate_b_fn(ctx)
+    for sc in prim:
+        rows = [ctx.r(who, sc, es) for es in ess]
+        keep = [fn(r) for r in rows]
+        comp = [eps(r) for r in rows]
+        v = track_ratio_median([r["stamp"] for r in rows], keep)
+        line = (g.get("track_line") or {}).get(sc)
+        n_comp = sum(sum(c.values()) for c in comp)
+        n_succ = sum(sum(k.values()) for k in keep)
+        n_all = sum(len(c) for c in comp)
+        track[sc] = {"value": v, "line": line, "over": "success episodes", "n_success": n_succ,
+                     "refusal_share": (n_comp - n_succ) / n_all if n_all else None,
+                     "completed_not_succeeded": n_comp - n_succ}
+        conds[f"{sc} track ratio >= line"] = v is not None and line is not None and v >= line - EPS
+    out["track"] = track
     out["conditions"] = conds
     out["status"] = "PASS" if all(conds.values()) else "FAIL"
+    if out["status"] == "FAIL":
+        # CHARTER 2026-10-29 STOP 0: "gain lines pass, co-gate fails" reads "gain present but poorly tracked"
+        # (HALT, the user decides) -- never "no gain over T*"
+        out["fail_kind"] = "co-gate only (gain present, poorly tracked)" if gain_ok else "gain"
+    return out
+
+
+def secondary_report(ctx: Ctx, who: str = "new", ess=(1, 2)) -> dict:
+    """REPORT ONLY (CHARTER 2026-10-29 STOP 0): the non-primary candidate rows (``secondary``), new vs T* on the
+    gate-b statistic and on plain completion; a row is FLAGGED when new < T* - max(0.05, 2 SE) on either. The close
+    names every flagged row; nothing here gates."""
+    out = {"rows": {}, "report_only": True, "flagged": []}
+    for sc in ctx.th.get("secondary") or []:
+        rec = {}
+        for name, fn in (("success", gate_b_fn(ctx)), ("completion", eps)):
+            c = guarded(f"{sc} {name}", compare, ctx, who, "tstar", [sc], ess, fn=fn)
+            if c.get("status") != "OK":
+                rec[name] = {"status": c.get("status"), "why": c.get("why")}
+                continue
+            p = c["pooled"]
+            flag = p["a"] < p["b"] - max(0.05, 2.0 * p["se"]) - EPS
+            rec[name] = {"status": "OK", **p, "flag": bool(flag)}
+            if flag:
+                out["flagged"].append(f"{sc} {name}")
+        out["rows"][sc] = rec
+    out["status"] = "REPORT"
     return out
 
 
 # ---- gate c
-def ablation_gap(ctx: Ctx, who: str, scenarios, ess) -> dict:
-    return compare(ctx, who, who, scenarios, ess, abl_b=True)
+def gate_c_fn(ctx: Ctx):
+    """Gate c's per-episode statistic on the primary rows (``gate_c.statistic``, default gate b's): the scan-ablation
+    gap must be measured on the same quantity as b's gain (PLAN "a and b, but c fails -> the gain came from a blind
+    strategy"; CHARTER 2026-10-29 STOP 0: a rim refusal that needs the scan is not perception-dependent crossing)."""
+    g = ctx.th.get("gate_c") or {}
+    return SUCCESS_FNS[g.get("statistic") or (ctx.th.get("gate_b") or {}).get("statistic", "completed_and_crossed")]
+
+
+def ablation_gap(ctx: Ctx, who: str, scenarios, ess, fn=None) -> dict:
+    """``who - who_flat`` on the primary-row statistic (:func:`gate_c_fn`) unless ``fn`` is given."""
+    return compare(ctx, who, who, scenarios, ess, abl_b=True, fn=fn or gate_c_fn(ctx))
 
 
 def gate_c(ctx: Ctx, who: str = "new", ess=(1, 2), *, confirm: bool = False) -> dict:
     g, cf = ctx.th["gate_c"], ctx.th.get("confirm") or {}
     prim = ctx.th["primary"]
     new, tst = ablation_gap(ctx, who, prim, ess), ablation_gap(ctx, "tstar", prim, ess)
-    out = {"rows": prim, "env_seeds": list(ess)}
+    out = {"rows": prim, "env_seeds": list(ess),
+           "statistic": (g.get("statistic") or (ctx.th.get("gate_b") or {}).get("statistic", "completed_and_crossed"))}
+    nc = guarded("c completion gap (report)", ablation_gap, ctx, who, prim, ess, fn=eps)
+    out["completion_gap_report"] = {"pooled": nc.get("pooled"), "per_es": nc.get("per_es"), "report_only": True}
     if new["status"] != "OK" or tst["status"] != "OK":
         return {**out, "status": status_of(*(x["status"] for x in (new, tst) if x["status"] != "OK")),
                 "why": (new.get("why") or []) + (tst.get("why") or [])}
@@ -753,12 +924,17 @@ def gate_c(ctx: Ctx, who: str = "new", ess=(1, 2), *, confirm: bool = False) -> 
         conds[f"gap >= T* gap + {g['over_tstar']}"] = p["diff"] >= pt["diff"] + g["over_tstar"] - EPS
         sv = suite_gap(ctx, who, g["suite_scenario"], ess)
         out["validity_suite"] = sv
-        conds[f"validity: suite gap <= {g['suite_gap_max']}"] = sv.get("status") == "OK" and \
-            sv["pooled"]["diff"] <= g["suite_gap_max"] + EPS
+        if sv.get("status") != "OK":                    # a missing / invalid validity row is never a gap FAIL
+            return {**out, "conditions": conds, "status": sv.get("status"), "why": sv.get("why")}
+        out["validity_pass"] = bool(sv["pooled"]["diff"] <= g["suite_gap_max"] + EPS)
+        out["conditions"] = conds
+        # PLAN decision rules keep "suite validity fails" (HALT, never re-specify) apart from "c fails" (blind
+        # strategy): a failed validity line is its own verdict, read before the gap conditions
+        out["status"] = "ABLATION_INVALID" if not out["validity_pass"] else \
+            ("PASS" if all(conds.values()) else "FAIL")
+        return out
     out["conditions"] = conds
     out["status"] = "PASS" if all(conds.values()) else "FAIL"
-    if (out.get("validity_suite") or {}).get("status") == "INVALID":     # an invalid pairing is never a FAIL
-        out["status"] = "INVALID"
     return out
 
 
@@ -773,9 +949,13 @@ def probes_file(ctx: Ctx, who: str, scenario: str, es: int) -> Path:
         f"{ctx.names[who]}.{scenario}.es{es}.json"
 
 
-def gate_d(ctx: Ctx, who: str = "new", ess=(1, 2)) -> dict:
+def gate_d(ctx: Ctx, who: str = "new", ess=None) -> dict:
+    """``ess`` default: ``gate_d.env_seeds`` (the seeds with observation banks; CHARTER 2026-10-29 like-for-like
+    recorder rule: banks at es1 only), else (1,)."""
     g = ctx.th["gate_d"]
-    out = {"rows": {}, "rule": "per primary row: contrast(new) >= contrast_mult x contrast(T*) (probes.py, eval forward)"}
+    ess = tuple(ess if ess is not None else g.get("env_seeds") or (1,))
+    out = {"rows": {}, "env_seeds": list(ess),
+           "rule": "per primary row: contrast(new) >= contrast_mult x contrast(T*) (probes.py, eval forward)"}
     sts = []
     for sc in ctx.th["primary"]:
         for es in ess:
@@ -784,11 +964,24 @@ def gate_d(ctx: Ctx, who: str = "new", ess=(1, 2)) -> dict:
             if not (fa.is_file() and fb.is_file()):
                 rec.update(status="INCOMPLETE", why=["probe output missing"])
             else:
-                ca = json.loads(fa.read_text())["saliency"].get("contrast")
-                cb = json.loads(fb.read_text())["saliency"].get("contrast")
+                ja, jb = json.loads(fa.read_text()), json.loads(fb.read_text())
+                ca, cb = ja["saliency"].get("contrast"), jb["saliency"].get("contrast")
                 rec.update(contrast_new=ca, contrast_tstar=cb)
-                rec["status"] = ("INCOMPLETE" if ca is None or cb is None else
-                                 "PASS" if ca >= g["contrast_mult"] * cb - EPS else "FAIL")
+                # both files must carry the SAME frozen definition, and each its own teacher's bank / suite bank
+                bad = []
+                if ja["saliency"].get("definition") != jb["saliency"].get("definition") or \
+                        ja["saliency"].get("definition") is None:
+                    bad.append("probe files differ in (or lack) the gate-d definition")
+                for w, j in ((who, ja), ("tstar", jb)):
+                    own = f"/{ctx.names[w]}/"
+                    if own not in str(j.get("bank")) or own not in str((j.get("reference_pool") or {}).get("dir")):
+                        bad.append(f"{w}: bank / reference not under {own} ({j.get('bank')}, "
+                                   f"{(j.get('reference_pool') or {}).get('dir')})")
+                if bad:
+                    rec.update(status="INVALID", why=bad)
+                else:
+                    rec["status"] = ("INCOMPLETE" if ca is None or cb is None else
+                                     "PASS" if ca >= g["contrast_mult"] * cb - EPS else "FAIL")
             out["rows"][f"{sc} es{es}"] = rec
             sts.append(rec["status"])
     out["status"] = status_of(*sts) if sts else "INCOMPLETE"
@@ -812,27 +1005,51 @@ def gate_e(ctx: Ctx, who: str = "new", ess=(1, 2)) -> dict:
         return {"status": "INVALID", "why": bp}
     if g.get("crash_n") is None:
         return {"status": "INCOMPLETE", "why": ["gate_e.crash_n not frozen"]}
+    pp = pairing_problems({(sc, es): A[es] for es in ess}, {(sc, es): B[es] for es in ess}, cross_teacher=True)
+    if pp:
+        return {"status": "INVALID", "why": pp}
+    # episodes that end at step 0 / 1 are a reset-frame transient (CHARTER 2026-10-29 STOP 0; the contact spike is in
+    # the reset state, before any action): the UNION of both teachers' sets is left out of every gate-e rate at each
+    # env seed; INVALID only when the sets differ by more than STEP0_ASYM_MAX envs or the union exceeds STEP0_UNION_MAX
+    dead, asym = {}, {}
+    for es in ess:
+        da, db = step0_dead(A[es]), step0_dead(B[es])
+        n = len(falls_of(A[es]))
+        u, x = da | db, da ^ db
+        if len(x) > STEP0_ASYM_MAX or len(u) > STEP0_UNION_MAX * n + EPS:
+            return {"status": "INVALID", "why": [f"es{es}: step-0 death sets {sorted(da)} (new) vs {sorted(db)} (T*): "
+                                                 f"union {len(u)} / {n}, asymmetric {len(x)}"]}
+        dead[es], asym[es] = sorted(u), sorted(x)
     ca, cb, fa, fb = {}, {}, {}, {}
     for es in ess:
         xa, xb = attribution_of(ctx, A[es], g["crash_n"]), attribution_of(ctx, B[es], g["crash_n"])
         for d, x in ((ca, xa), (cb, xb)):
-            d.update({(es, int(e)): v["crash"] for e, v in x["crash"]["per_episode"].items()})
-        fa.update({(es, e): v for e, v in falls_of(A[es]).items()})
-        fb.update({(es, e): v for e, v in falls_of(B[es]).items()})
+            d.update({(es, int(e)): v["crash"] for e, v in x["crash"]["per_episode"].items()
+                      if int(e) not in dead[es]})
+        fa.update({(es, e): v for e, v in falls_of(A[es]).items() if e not in dead[es]})
+        fb.update({(es, e): v for e, v in falls_of(B[es]).items() if e not in dead[es]})
     pc, pf = paired(ca, cb, "crash new vs T*"), paired(fa, fb, "falls new vs T*")
+    sens = {}
+    for thr in (100.0, 250.0, 500.0):                    # REPORT ONLY: crash rate at other force thresholds
+        sa = [v["crash"] for es in ess for e, v in attribution_of(ctx, A[es], thr)["crash"]["per_episode"].items()
+              if int(e) not in dead[es]]
+        sens[f"{thr:g} N"] = float(np.mean(sa)) if sa else None
     conds = {"crash <= T* + max(floor, se_mult SE)": pc["a"] <= pc["b"] + max(g["crash_floor"],
                                                                               g["se_mult"] * pc["se"]) + EPS,
              f"crash <= {g['abs_line']} (absolute)": pc["a"] <= g["abs_line"] + EPS,
              "falls <= T* + max(falls_floor, se_mult SE)": pf["a"] <= pf["b"] + max(g["falls_floor"],
                                                                                     g["se_mult"] * pf["se"]) + EPS}
     return {"status": "PASS" if all(conds.values()) else "FAIL", "crash": pc, "falls": pf, "conditions": conds,
+            "step0_dead": {f"es{es}": v for es, v in dead.items()},
+            "step0_asymmetric": {f"es{es}": v for es, v in asym.items()}, "crash_rate_at_report_only": sens,
             "rules_sha256": AT.rules_sha256(), "note": "completion is not gated (stopping is acceptable)"}
 
 
 def gates_mode(ctx: Ctx, which: str) -> dict:
     if which == "es12":
         res = {"mode": "gates es12", "a": guarded("a", gate_a, ctx), "b": guarded("b", gate_b, ctx),
-               "c": guarded("c", gate_c, ctx), "d": guarded("d", gate_d, ctx), "e": guarded("e", gate_e, ctx)}
+               "c": guarded("c", gate_c, ctx), "d": guarded("d", gate_d, ctx), "e": guarded("e", gate_e, ctx),
+               "secondary": guarded("secondary", secondary_report, ctx)}
     else:
         res = {"mode": "gates es34 (confirmation)",
                "b": guarded("b", gate_b, ctx, ess=(3, 4), confirm=True),
@@ -908,6 +1125,8 @@ def stop0_row(ctx: Ctx, sc: str, ess, s0: dict, fk) -> dict:
     gap = compare(ctx, "tstar", "tstar", [sc], ess, abl_b=True)
     trav = traversable(kind, sc, fk, s0.get("ladders") or {})
     tr = track_ratio_median([r["stamp"] for r in per.values()])
+    succ = guarded("success", lambda: rate(keyed(per, success_of)))
+    dead0 = {f"es{es}": sorted(step0_dead(r)) for es, r in per.items()}
     conds = {f"T* pooled completion <= {s0['completion_max']}": rate(comp) <= s0["completion_max"] + EPS,
              "falls hazard-caused": bool(hazard), "traversable": trav.get("traversable") is True,
              "scan-visible": vn > 0 and vv > 0, "flat gap measured": gap["status"] == "OK"}
@@ -917,6 +1136,7 @@ def stop0_row(ctx: Ctx, sc: str, ess, s0: dict, fk) -> dict:
             "attribution": {f"es{es}": a["falls"] for es, a in attr.items()},
             "scan_visibility": {"n": vn, "visible": vv, "share": vv / vn if vn else None},
             "traversability": trav, "tstar_flat_gap": gap.get("pooled", gap), "tstar_track_ratio_median": tr,
+            "tstar_success_completed_and_crossed": succ, "step0_dead": dead0,
             "conditions": conds, "qualifies": all(conds.values())}
 
 
@@ -941,11 +1161,13 @@ def traversable(kind: str, sc: str, fk, ladders: dict) -> dict:
         return {"traversable": True, "why": f"{kind}: no kinematic cap (scatter: crossable between features)",
                 "ladder": lad}
     caps = (fk or {}).get("caps") or {}
-    cap = caps.get(cap_key)
+    cap, limit = caps.get(cap_key), None
+    if isinstance(cap, dict):                    # fk_reach.json: {"cap", "ladder_top", "limit", "limit_keys", ...}
+        cap, limit = cap.get("cap"), cap.get("limit")
     if lad.get("top_m") is None or cap is None:
         return {"traversable": None, "why": f"ladder top or {cap_key} missing (fk_reach.json / thresholds ladders)"}
     return {"traversable": bool(lad["top_m"] <= float(cap) + 1e-9), "top_m": lad["top_m"], "cap_key": cap_key,
-            "cap_m": cap}
+            "cap_m": float(cap), "fk_limit_m": limit}
 
 
 # ---- STOP 1
@@ -997,21 +1219,42 @@ def stall_and_slope(sc: dict, s1: dict) -> dict:
     return out
 
 
+def blocker_crash_live(ctx: Ctx, r: dict, crash_n, dead=None) -> dict:
+    """STOP 1's blocker read: the crash attribution with the crash and fall rates over the episodes outside ``dead``
+    (default: the row's own step-0 deaths; STOP 1 passes the union of both arms', as gate e)."""
+    x = attribution_of(ctx, r, crash_n)["crash"]
+    dead = step0_dead(r) if dead is None else set(dead)
+    live = {int(e): v for e, v in x["per_episode"].items() if int(e) not in dead}
+    return {**{k: v for k, v in x.items() if k != "per_episode"}, "crash_rate_all": x.get("crash_rate"),
+            "fall_rate_all": x.get("fall_rate"),
+            "crash_rate": float(np.mean([v["crash"] for v in live.values()])) if live else None,
+            "fall_rate": float(np.mean([v["fall"] for v in live.values()])) if live else None,
+            "step0_dead": sorted(dead)}
+
+
 def stop1_mode(ctx: Ctx, pilot_run: Path | None) -> dict:
     s1 = ctx.th["stop1"]
     ess = s1["env_seeds"]
     prim = ctx.th["primary"]
     res = {"mode": "stop1"}
-    res["gain"] = guarded("gain", compare, ctx, "pilot", "tstar", prim, ess)
+    res["gain"] = guarded("gain", compare, ctx, "pilot", "tstar", prim, ess, fn=gate_b_fn(ctx))   # gate b's statistic
+    res["gain_completion_report"] = guarded("gain (completion, report)", compare, ctx, "pilot", "tstar", prim, ess)
     res["ablation_gap"] = guarded("ablation gap", ablation_gap, ctx, "pilot", prim, ess)
-    res["saliency"] = guarded("saliency", gate_d, ctx, "pilot", ess)
+    res["saliency"] = guarded("saliency", gate_d, ctx, "pilot")              # gate_d.env_seeds (bank seeds)
     res["field_hard"] = guarded("field_hard", compare, ctx, "pilot", "tstar", ["field_hard__omni"], ess)
     blk = {}
-    for who in ("pilot", "tstar"):
-        r = ctx.r(who, ctx.th["blocker_row"], 1)
-        crash_n = (ctx.th.get("gate_e") or {}).get("crash_n")
-        blk[who] = guarded(f"blocker {who}", lambda rr: attribution_of(ctx, rr, crash_n)["crash"], r) \
-            if ok(r) else {"status": "INCOMPLETE", "why": not_ok(r)}
+    br = {who: ctx.r(who, ctx.th["blocker_row"], 1) for who in ("pilot", "tstar")}
+    crash_n = (ctx.th.get("gate_e") or {}).get("crash_n")
+    pp = guarded("blocker pairing", lambda: pairing_problems({(ctx.th["blocker_row"], 1): br["pilot"]},
+                                                              {(ctx.th["blocker_row"], 1): br["tstar"]}, True)) \
+        if ok(*br.values()) else []
+    if isinstance(pp, dict) or pp:
+        blk = {who: {"status": "INVALID", "why": pp if isinstance(pp, list) else pp.get("why")} for who in br}
+    else:
+        dead = (step0_dead(br["pilot"]) | step0_dead(br["tstar"])) if ok(*br.values()) else None
+        for who, r in br.items():
+            blk[who] = guarded(f"blocker {who}", lambda rr: blocker_crash_live(ctx, rr, crash_n, dead), r) \
+                if ok(r) else {"status": "INCOMPLETE", "why": not_ok(r)}
     res["blocker_crash_es1"] = blk
     if pilot_run is not None:
         res["curriculum"] = guarded("tfevents", lambda: stall_and_slope(tf_scalars(pilot_run), s1))
@@ -1033,7 +1276,7 @@ def stop1_mode(ctx: Ctx, pilot_run: Path | None) -> dict:
         if "crash_rate" in blk["pilot"] and "crash_rate" in blk["tstar"] else None}
     hr = ctx.th.get("history_rule_rows") or []
     if hr:
-        gh = guarded("history gain", compare, ctx, "pilot", "tstar", hr, ess)
+        gh = guarded("history gain", compare, ctx, "pilot", "tstar", hr, ess, fn=gate_b_fn(ctx))
         ah = guarded("history gap", ablation_gap, ctx, "pilot", hr, ess)
         short = (gh.get("status") == "OK" and ah.get("status") == "OK" and gh["pooled"]["diff"] >= 0.10 - EPS
                  and ah["pooled"]["ci95"][1] < 0.10)

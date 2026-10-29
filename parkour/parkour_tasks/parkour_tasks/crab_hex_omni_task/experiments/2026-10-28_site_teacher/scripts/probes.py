@@ -13,9 +13,15 @@ network offsets, ``hist_encoding=True``) -- the network the harness runs.
   row's hazard kind. NO-HAZARD state: every sample point is ``KIND_GROUND``. Phase bins from the foot forces
   (> 1 N = stance): tripod A {FL, MR, RL}, tripod B {FR, ML, RR}, all six, other. ``contrast = sum_b w_b
   mean_haz,b(S) / sum_b w_b mean_nohaz,b(S)``, ``w_b`` the hazard states' bin shares; a bin with no reference
-  state is dropped (listed). The reference pool is the row's own no-hazard states, pooled with the suite-row bank
-  (``--ref-bank-dir``) when the row alone gives < 2000 (recorded). A non-site reference bank (its ``layers.npz``
-  has ``site`` False) has no kind raster: every one of its states is a no-hazard state.
+  state is dropped (listed). GATE-D DEFINITION (CHARTER 2026-10-29 STOP 0, before any new-teacher number; layout-
+  free, the same for every network): a HAZARD state is a MOVING-command state with a hazard cell within
+  ``D_NEAR_M`` of a foot (:func:`gate_d_classes`; on ``DROP_KINDS`` the hazard cell is one more than
+  ``LEDGE_DROP_M`` below the root's cell -- the drop, not the pad); the reference pool is ALWAYS the suite bank's
+  (``--ref-bank-dir``, required, the teacher's own: its width is checked) moving states. Report only: the within-row
+  contrast against the row's moving states with no hazard within ``D_FAR_M`` of any foot
+  (``saliency_within_row_report``) and the pre-STOP-0 definition (own scan window, own no-hazard pool topped up from
+  the suite below 2000 states; ``saliency_legacy_report``). A non-site reference bank (its ``layers.npz`` has
+  ``site`` False) has no kind raster: every one of its states is a no-hazard state.
 * IG SHARES (report-only, ``--ig``): baseline = the ``flat`` terrain block (``obs_layout.flat_reading`` from the
   bank's ``scan_z`` = scanner z and ``level_root``) with the bank's per-column means elsewhere; ``--ig-steps``
   midpoint Riemann steps; ``|IG|`` summed over the action dims; group shares over the TRUE blocks
@@ -100,14 +106,84 @@ def sample_points(layout_name: str, root_xy, yaw, foot_xy=None) -> np.ndarray:
     return np.concatenate(pts, 1)
 
 
-def hazard_classes(bank: dict, layout_name: str, kind: str, R) -> np.ndarray:
-    """(n,) int: 1 hazard, 0 no-hazard (every point KIND_GROUND), -1 neither (other features in the window)."""
-    yaw = AT.quat_yaw(bank["root_quat_w"])
-    pts = sample_points(layout_name, np.asarray(bank["root_pos_w"], np.float64)[:, :2], yaw,
-                        np.asarray(bank["foot_pos_w"], np.float64)[..., :2])
-    k = R.kind_at(pts[..., 0], pts[..., 1])
+#: gate d (CHARTER 2026-10-29 STOP 0): MOVING-command states only (|cmd_xy| > MOVING_CMD); the reference pool is
+#: always the suite bank's moving states (``probe_row``). GATE_D_WINDOW is the window ``hazard_classes`` uses for
+#: the network-independent window reads (tests, reports); gate d's own classes are foot-distance based
+GATE_D_WINDOW = "v1"
+MOVING_CMD = 0.05
+#: kinds whose hazard state is "a window point on a cell more than LEDGE_DROP_M below the root's cell" (the drop the
+#: attribution's ledge_down rule reads) instead of "a window point on the kind's pixels" (the pad disc itself)
+DROP_KINDS = ("ledge_down",)
+
+
+#: gate d's hazard state (CHARTER 2026-10-29 STOP 0, second review): a hazard cell within D_NEAR of a foot (about
+#: two steps ahead at 0.25 m/s); the report-only within-row reference: no hazard cell within D_FAR of any foot
+D_NEAR_M = 0.5
+D_FAR_M = 1.2
+
+
+def moving_mask(bank: dict) -> np.ndarray:
+    return np.linalg.norm(np.asarray(bank["vel_command_b"], np.float64)[:, :2], axis=1) > MOVING_CMD
+
+
+def _disc_offsets(radius: float, pitch: float) -> tuple[np.ndarray, np.ndarray]:
+    """(P, 2) offsets on a ``pitch`` grid within ``radius`` (centre included) and their radii, nearest first."""
+    k = int(np.ceil(radius / pitch))
+    g = np.arange(-k, k + 1) * pitch
+    xx, yy = np.meshgrid(g, g, indexing="ij")
+    off = np.stack([xx.ravel(), yy.ravel()], 1)
+    r = np.linalg.norm(off, axis=1)
+    keep = r <= radius + 1e-9
+    o = np.argsort(r[keep], kind="stable")
+    return off[keep][o], r[keep][o]
+
+
+def hazard_foot_distance(bank: dict, kind: str, R, *, radius: float = D_FAR_M, batch: int = 256) -> np.ndarray:
+    """(n,) the smallest distance (m, on the raster pitch) from any foot to a HAZARD cell within ``radius``, inf when
+    none: a cell of the kind's hazard pixels, or on :data:`DROP_KINDS` a cell more than ``LEDGE_DROP_M`` below the
+    root's cell (the drop; the pad itself is not the hazard). Layout-free: it reads only the raster and the feet."""
+    off, rad = _disc_offsets(radius, float(R.hs))
+    feet = np.asarray(bank["foot_pos_w"], np.float64)[..., :2]                       # (n, 6, 2)
+    root = np.asarray(bank["root_pos_w"], np.float64)[:, :2]
     hk = [R.K[n] for n in AT.HAZARD_PIXEL_KINDS[kind]]
-    haz = np.isin(k, hk).any(1)
+    out = np.full(len(feet), np.inf)
+    for i in range(0, len(feet), batch):
+        f = feet[i:i + batch]
+        px = f[:, :, None, 0] + off[None, None, :, 0]                                # (b, 6, P)
+        py = f[:, :, None, 1] + off[None, None, :, 1]
+        if kind in DROP_KINDS:
+            lr = R.level_at(root[i:i + batch, 0], root[i:i + batch, 1])[:, None, None]
+            hit = R.level_at(px, py) < lr - AT.LEDGE_DROP_M
+        else:
+            hit = np.isin(R.kind_at(px, py), hk)
+        any_hit = hit.any(axis=(1))                                                  # (b, P): any foot
+        first = np.where(any_hit.any(1), np.argmax(any_hit, axis=1), -1)
+        out[i:i + batch] = np.where(first >= 0, rad[np.clip(first, 0, None)], np.inf)
+    return out
+
+
+def gate_d_classes(bank: dict, kind: str, R) -> tuple[np.ndarray, np.ndarray]:
+    """(cls, dist): 1 = moving and a hazard cell within D_NEAR_M of a foot; 0 = moving and none within D_FAR_M
+    (the report-only within-row reference); -1 otherwise."""
+    d = hazard_foot_distance(bank, kind, R)
+    mov = moving_mask(bank)
+    cls = np.where(mov & (d <= D_NEAR_M + 1e-9), 1, np.where(mov & ~np.isfinite(d), 0, -1))
+    return cls, d
+
+
+def hazard_classes(bank: dict, layout_name: str, kind: str, R) -> np.ndarray:
+    """(n,) int: 1 hazard, 0 no-hazard (every point KIND_GROUND), -1 neither (other features in the window).
+    ``layout_name`` picks the window (gate d passes :data:`GATE_D_WINDOW` for every network)."""
+    yaw = AT.quat_yaw(bank["root_quat_w"])
+    root = np.asarray(bank["root_pos_w"], np.float64)[:, :2]
+    pts = sample_points(layout_name, root, yaw, np.asarray(bank["foot_pos_w"], np.float64)[..., :2])
+    k = R.kind_at(pts[..., 0], pts[..., 1])
+    if kind in DROP_KINDS:
+        lv = R.level_at(pts[..., 0], pts[..., 1])
+        haz = (lv < R.level_at(root[:, 0], root[:, 1])[:, None] - AT.LEDGE_DROP_M).any(1)
+    else:
+        hk = [R.K[n] for n in AT.HAZARD_PIXEL_KINDS[kind]]
+        haz = np.isin(k, hk).any(1)
     clean = (k == R.K.get("KIND_GROUND", 0)).all(1)
     return np.where(haz, 1, np.where(clean, 0, -1))
 
@@ -233,27 +309,48 @@ def probe_row(ckpt: Path, bank_dir: Path, kind: str, *, layers: Path | None = No
     if x.shape[1] != layout.width:
         raise ValueError(f"bank obs width {x.shape[1]} != the checkpoint's layout width {layout.width}")
     ts = ol.terrain_slice(layout.name)
-    cls = hazard_classes(bank, layout.name, kind, R)
+    mov = moving_mask(bank)
+    cls_own = hazard_classes(bank, layout.name, kind, R)                         # the network's own window (report)
+    cls, dist = gate_d_classes(bank, kind, R)                                    # gate d: near a foot, moving only
     bins = phase_bins(bank["foot_force"])
     S = saliency(actor, est, layout, x, ts)
-    ref_S = ref_bins = None
-    ref = {"used": False}
-    if (cls == 0).sum() < REF_MIN_STATES and ref_bank_dir is not None:
-        rb = load_bank(ref_bank_dir)
-        # the suite-row pool (DESIGN 8.3) is a ring / field bank: site_rec.py writes its layers.npz with site False
-        # (no kind raster; Raster.from_dump refuses it), so every one of its states is a no-hazard state
-        lp = Path(ref_bank_dir) / "layers.npz"
-        Rr = AT.Raster.from_dump(lp) if lp.is_file() and AT.site_raster().load_layers_dump(lp)["site"] else None
-        rx = torch.as_tensor(np.asarray(rb["obs"], np.float32))
-        rcls = hazard_classes(rb, layout.name, kind, Rr) if (Rr is not None and Rr.K) else np.zeros(len(rx), int)
-        keep = rcls == 0
-        ref_S = saliency(actor, est, layout, rx[keep], ts)
-        ref_bins = phase_bins(rb["foot_force"])[keep]
-        ref = {"used": True, "dir": str(ref_bank_dir), "n": int(keep.sum()), "site_raster": Rr is not None}
+    if ref_bank_dir is None:
+        raise ValueError("gate d needs --ref-bank-dir (the suite es1 bank: the common reference pool)")
+    rb = load_bank(ref_bank_dir)
+    if np.asarray(rb["obs"]).shape[1] != layout.width:
+        raise ValueError(f"reference bank obs width {np.asarray(rb['obs']).shape[1]} != the checkpoint's "
+                         f"{layout.width} (each teacher is read against ITS OWN suite es1 bank)")
+    # the suite-row pool (DESIGN 8.3) is a ring / field bank: site_rec.py writes its layers.npz with site False
+    # (no kind raster; Raster.from_dump refuses it), so every one of its states is a no-hazard state
+    lp = Path(ref_bank_dir) / "layers.npz"
+    Rr = AT.Raster.from_dump(lp) if lp.is_file() and AT.site_raster().load_layers_dump(lp)["site"] else None
+    rx = torch.as_tensor(np.asarray(rb["obs"], np.float32))
+    rcls = hazard_classes(rb, GATE_D_WINDOW, kind, Rr) if (Rr is not None and Rr.K) else np.zeros(len(rx), int)
+    rkeep = (rcls == 0) & moving_mask(rb)
+    ref_S_all = saliency(actor, est, layout, rx[(rcls == 0)], ts)               # every no-hazard suite state
+    ref_mov = moving_mask(rb)[rcls == 0]
+    ref_bins_all = phase_bins(rb["foot_force"])[rcls == 0]
+    ref = {"used": True, "dir": str(ref_bank_dir), "n": int(rkeep.sum()), "site_raster": Rr is not None,
+           "rule": "always the suite bank's moving no-hazard states (CHARTER 2026-10-29 STOP 0)"}
+    # gate d: hazard pool = the row's moving states with a hazard within D_NEAR of a foot; reference = the suite's
+    # moving states ONLY; the within-row far reference (no hazard within D_FAR of any foot) is REPORT ONLY
+    sal = contrast(S, np.where(cls == 1, 1, -1), bins, ref_S_all[ref_mov], ref_bins_all[ref_mov])
+    sal["definition"] = {"hazard": f"moving, hazard cell within {D_NEAR_M} m of a foot", "moving_cmd": MOVING_CMD,
+                         "drop_kinds": list(DROP_KINDS), "reference": "suite bank moving states",
+                         "within_row_far_m": D_FAR_M}
+    sal_row = contrast(S, cls, bins)
+    sal_row["report_only"] = True
+    # the pre-STOP-0 definition (own window, every command, own no-hazard pool + suite top-up): REPORT ONLY
+    legacy_ref = (cls_own == 0).sum() < REF_MIN_STATES
+    sal_legacy = contrast(S, cls_own, bins, ref_S_all if legacy_ref else None, ref_bins_all if legacy_ref else None)
     out = {"ckpt": str(ckpt), "bank": str(bank_dir), "kind": kind, "layout": layout.name,
            "hist_frames": layout.hist_frames, "terrain_slice": [ts.start, ts.stop], "n_states": int(len(x)),
-           "n_hazard": int((cls == 1).sum()), "n_no_hazard": int((cls == 0).sum()), "reference_pool": ref,
-           "saliency": contrast(S, cls, bins, ref_S, ref_bins),
+           "n_moving": int(mov.sum()), "n_hazard": int((cls == 1).sum()), "n_no_hazard": int((cls == 0).sum()),
+           "reference_pool": ref, "saliency": sal, "saliency_within_row_report": sal_row,
+           "saliency_legacy_report": sal_legacy,
+           "hazard_distance_m": {"p10": float(np.quantile(dist[mov & np.isfinite(dist)], 0.1))
+                                 if (mov & np.isfinite(dist)).any() else None,
+                                 "n_moving_within_far": int((mov & np.isfinite(dist)).sum())},
            "saliency_means": {"hazard": float(S[cls == 1].mean()) if (cls == 1).any() else None,
                               "no_hazard": float(S[cls == 0].mean()) if (cls == 0).any() else None}}
     fv = ol.flat_reading(torch.as_tensor(np.asarray(bank["scan_z"], np.float32)),
