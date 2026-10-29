@@ -136,7 +136,10 @@ PRESET_EMULATION_KEYS = ("KRABBY_OMNI_DIR_BAND", "KRABBY_OMNI_RSI_SOURCE", "KRAB
 #: an overlay is a window whose record lies), the next two raise at config import (one task per
 #: process), and the USD path is the plant's business.
 FORBIDDEN_OVERLAY_KEYS = ("KRABBY_OMNI_PHASE", "KRABBY_PLANT", "KRABBY_PHASE", "KRABBY_SIDE_PHASE",
-                          "KRABBY_HEX_USD_PATH")
+                          "KRABBY_HEX_USD_PATH",
+                          # construction-site teacher DESIGN §1.2: the scan ablation is eval-only (training cfgs refuse
+                          # it); only an ablated twin row's manifest env block may set it, never a recipe
+                          "KRABBY_OMNI_SCAN_ABLATE")
 #: Overlaying one of these moves the DENOMINATOR every speed ratio and every facing fraction is
 #: measured against, so the candidate has to be scored in absolute units (decision 5). The validator
 #: refuses such a candidate unless it declares ``absolute_units: true``.
@@ -2350,7 +2353,10 @@ TERRAIN_GEOM_VAR = "KRABBY_FLAT_TERRAIN_GEOM"
 TERRAIN_PROMOTE_VAR = "KRABBY_TERRAIN_PROMOTE"
 #: The dumped ``function`` leaf of each omni sub-terrain kind (``parkour_isaaclab/terrains/omni``).
 OMNI_SUB_TERRAIN_KINDS = {"omni_flat_terrain": "flat", "omni_ring_terrain": "ring",
-                          "omni_field_terrain": "field"}
+                          "omni_field_terrain": "field",
+                          # construction-site teacher (DESIGN §3.1): the site generator's legacy-field columns and its
+                          # hazard columns; a dump of flat + these two IS the ``site`` geometry
+                          "omni_site_field_terrain": "site_field", "omni_site_terrain": "site"}
 #: The two generators' obstacle sub-terrain KEYS, in generator order (``config/omni_ring.py`` /
 #: ``config/omni_field.py``; ``tests/unit/test_omni_phase2_tooling.py`` pins them to those files).
 RING_SUB_TERRAIN_KEYS = ("omni_ring_sparse", "omni_ring_dense")
@@ -2364,8 +2370,9 @@ _PARKOUR_MDP_CFG = rp.FWD_PKG / "config/crab_hex/agents/parkour_mdp_cfg.py"
 
 
 def parse_terrain_geom(text) -> str:
-    """``KRABBY_FLAT_TERRAIN_GEOM`` -> ``ring`` / ``field`` (read as ``strip().lower()``, like the
-    knob block); anything else is refused -- ``require_omni_geom`` raises on it at config build."""
+    """``KRABBY_FLAT_TERRAIN_GEOM`` -> ``ring`` / ``field`` / ``site`` (``omni_terrain_knobs.OMNI_GEOMS``; read as
+    ``strip().lower()``, like the knob block); anything else is refused -- ``require_omni_geom`` raises on it at
+    config build."""
     value = str(text).strip().lower()
     if value not in _terrain().OMNI_GEOMS:
         raise ValueError(f"{TERRAIN_GEOM_VAR} must be one of {_terrain().OMNI_GEOMS}, got {text!r}")
@@ -2474,18 +2481,24 @@ def _sub_terrains(txt: str) -> dict[str, tuple[str | None, dict]]:
 
 def dump_terrain_geom(txt: str) -> str | None:
     """The omni geometry a dump's generator IS: ``ring`` (flat + ring sub-terrains, at least one
-    ring), ``field`` (flat + field, at least one field), else ``None`` (no generator, an unknown
+    ring), ``field`` (flat + field, at least one field), ``site`` (flat + the site generator's
+    hazard columns, at least one, + its legacy-field columns), else ``None`` (no generator, an unknown
     sub-terrain function, or ring and field mixed -- neither guard would have built that)."""
     kinds = [kind for kind, _c in _sub_terrains(txt).values()]
     if not kinds or None in kinds:
         return None
     obstacle = set(kinds) - {"flat"}
+    if "site" in obstacle and obstacle <= {"site", "site_field"}:
+        return "site"
+    if "site_field" in obstacle:
+        return None
     return obstacle.pop() if len(obstacle) == 1 else None
 
 
 def _field_cfgs(txt: str) -> list[dict]:
-    """The FIELD sub-terrains' cfgs, in generator order (empty on a ring dump)."""
-    return [cfg for kind, cfg in _sub_terrains(txt).values() if kind == "field"]
+    """The FIELD sub-terrains' cfgs, in generator order (empty on a ring dump; the legacy-field columns of a site
+    dump, which the ``KRABBY_FIELD_*`` knobs configure under ``site``)."""
+    return [cfg for kind, cfg in _sub_terrains(txt).values() if kind in ("field", "site_field")]
 
 
 def _parkour_cfg(txt: str) -> dict:
@@ -2522,7 +2535,7 @@ def _field_pad_r_ok(txt: str, value) -> bool:
     carry the pad so their sector anchors match) and the parkour term's ``clear_radius_m``, all equal
     to the knob; the dump must be a field dump."""
     pad = _terrain().parse_field_pad_r(value)
-    if dump_terrain_geom(txt) != "field":
+    if dump_terrain_geom(txt) not in ("field", "site"):
         return False
     return (all(_same(cfg.get("clear_radius"), pad) for _kind, cfg in _sub_terrains(txt).values())
             and _same(_parkour_cfg(txt).get("clear_radius_m"), pad))
@@ -2810,6 +2823,214 @@ def _check_field_geom_composition(env: dict, where: str, reasons: list) -> None:
         reasons.append(f"{where}: {exc}")
 
 
+# ---- construction-site teacher knobs (DESIGN §1.2 / §8.7 / §9, 2026-10-28). Every check PINS the dumped location
+# the DESIGN §9 inventory names ("lands in"); every knob is default off, and its off spelling is audited as the
+# ABSENCE (or the class default) the applier leaves. The parsed values come from the round-trip table
+# (:func:`knob_parsers`), so a check reads a knob exactly as its own module does.
+def _site_parse(var: str, value):
+    return knob_parsers()[var]("" if value is None else str(value))
+
+
+def _site_raster():
+    """``mdp/site_raster.py`` (pure; SITE_KINDS / SITE_SUBTERRAIN_KEYS), loaded by path."""
+    if "crab_hex_omni_site_raster_ladder" in sys.modules:
+        return sys.modules["crab_hex_omni_site_raster_ladder"]
+    return _load(rp.PKG / "mdp/site_raster.py", "crab_hex_omni_site_raster_ladder")
+
+
+def _site_dr():
+    """``config/crab_hex/site_dr_knobs.py`` as ``omni_knobs`` loaded it (event / attribute names)."""
+    return knobs()._sdr
+
+
+def _site_cfgs(txt: str) -> list[dict]:
+    """The site generator's hazard sub-terrains' cfgs (``omni_site_terrain``), in dump order."""
+    return [cfg for kind, cfg in _sub_terrains(txt).values() if kind == "site"]
+
+
+def _site_mix_ok(txt: str, value) -> bool:
+    """``KRABBY_SITE_MIX``: a site dump whose ``num_cols`` is the mix total and whose every sub-terrain's
+    ``proportion`` is ``count / total`` in ``SITE_SUBTERRAIN_KEYS`` order (blank = ``DEFAULT_SITE_MIX``)."""
+    mix = _site_parse(knobs().SITE_MIX_VAR, value)
+    if mix is None:
+        mix = _site_parse(knobs().SITE_MIX_VAR, _terrain().DEFAULT_SITE_MIX)
+    if dump_terrain_geom(txt) != "site":
+        return False
+    tg = _dig(_dump_doc(txt), "scene", "terrain", "terrain_generator") or {}
+    subs = tg.get("sub_terrains") if isinstance(tg.get("sub_terrains"), dict) else {}
+    total = sum(mix.values())
+    if tg.get("num_cols") != total:
+        return False
+    sr = _site_raster()
+    return all(isinstance(subs.get(key), dict) and _same(subs[key].get("proportion"), mix.get(kind, 0) / total)
+               for kind, key in zip(sr.SITE_KINDS, sr.SITE_SUBTERRAIN_KEYS))
+
+
+def _site_diff_ok(txt: str, value) -> bool:
+    """``KRABBY_SITE_DIFF``: every hazard sub-terrain's ``site_d_range`` is the band (blank = 0:1) and its
+    ``gen_d_range`` the generator's ``difficulty_range`` (the applier writes both, DESIGN §3.2)."""
+    band = _site_parse(knobs().SITE_DIFF_VAR, value)
+    band = (0.0, 1.0) if band is None else band
+    gen = _dig(_dump_doc(txt), "scene", "terrain", "terrain_generator", "difficulty_range")
+    cfgs = _site_cfgs(txt)
+    if not cfgs or not isinstance(gen, list) or len(gen) != 2:
+        return False
+    for cfg in cfgs:
+        s, g = cfg.get("site_d_range"), cfg.get("gen_d_range")
+        if not (isinstance(s, list) and len(s) == 2 and all(_same(a, b) for a, b in zip(s, band))):
+            return False
+        if not (isinstance(g, list) and len(g) == 2 and all(_same(a, b) for a, b in zip(g, gen))):
+            return False
+    return True
+
+
+def _obs_layout_ok(txt: str, value) -> bool:
+    """``KRABBY_OMNI_OBS_LAYOUT`` (env side): off = NO ``obs_layout`` obs-term param; ``v2`` = every omni obs term's
+    ``params.obs_layout`` is ``v2`` and the height scanner's grid is v2's (0.15 m over 3.3 x 4.5 m)."""
+    layout = _site_parse(knobs().OBS_LAYOUT_VAR, value)
+    got = re.findall(r"^\s*obs_layout:\s*(\S+)\s*$", txt, re.M)
+    if layout is None:
+        return not got
+    if not got or any(g.strip("'\"") != layout for g in got):
+        return False
+    pat = _dig(_dump_doc(txt), "scene", "height_scanner", "pattern_cfg") or {}
+    size = pat.get("size")
+    return (_same(pat.get("resolution"), 0.15) and isinstance(size, list) and len(size) == 2
+            and _same(size[0], 3.3) and _same(size[1], 4.5))
+
+
+def _hist_frames_ok(txt: str, value) -> bool:
+    """``KRABBY_OMNI_HIST_FRAMES`` (runner side, ``params/agent.yaml``): ``policy.actor.num_hist`` and its
+    ``state_history_encoder.num_hist`` (when dumped) are 3 when armed, 10 when off."""
+    h = _site_parse(knobs().OBS_HIST_FRAMES_VAR, value)
+    want = 10 if h is None else int(h)
+    actor = _dig(_dump_doc(txt), "policy", "actor") or {}
+    she = actor.get("state_history_encoder") if isinstance(actor.get("state_history_encoder"), dict) else {}
+    return actor.get("num_hist") == want and she.get("num_hist", want) == want
+
+
+def _ground_combine_ok(txt: str, value) -> bool:
+    """``KRABBY_SITE_GROUND_COMBINE``: ``multiply`` = the terrain's AND sim's physics material at friction ``multiply``
+    / restitution ``max``; off (blank / ``average``) = both at the ``average`` default."""
+    mode = _site_parse(knobs().SITE_GROUND_COMBINE_VAR, value)
+    doc = _dump_doc(txt)
+    want = ((_site_dr().GROUND_FRICTION_COMBINE, _site_dr().GROUND_RESTITUTION_COMBINE) if mode is not None
+            else (_site_dr().GROUND_COMBINE_OFF, _site_dr().GROUND_COMBINE_OFF))
+    for path in (("scene", "terrain", "physics_material"), ("sim", "physics_material")):
+        pm = _dig(doc, *path)
+        if not isinstance(pm, dict) or (pm.get("friction_combine_mode"), pm.get("restitution_combine_mode")) != want:
+            return False
+    return True
+
+
+def _site_foot_ok(param: str, var_attr: str):
+    """The three foot-material knobs: off = ``events.site_foot_material`` ABSENT; armed = the term present (startup)
+    with ``params.<param>`` the parsed range."""
+    def ok(txt: str, value) -> bool:
+        rng = _site_parse(getattr(knobs(), var_attr), value)
+        term = _dig(_dump_doc(txt), "events", _site_dr().SITE_FOOT_EVENT)
+        if rng is None:
+            return term is None
+        if not isinstance(term, dict) or term.get("mode") != "startup":
+            return False
+        got = (term.get("params") or {}).get(param)
+        return isinstance(got, list) and len(got) == 2 and all(_same(a, b) for a, b in zip(got, rng))
+    return ok
+
+
+def _site_action_attr_ok(attr_name: str, var_attr: str):
+    """An action-term knob (delay / rod scale / cam scale): off = the ``actions.joint_pos`` attribute ABSENT;
+    armed = it equals the parsed ``(lo, hi)``."""
+    def ok(txt: str, value) -> bool:
+        rng = _site_parse(getattr(knobs(), var_attr), value)
+        jp = _dig(_dump_doc(txt), "actions", "joint_pos") or {}
+        attr = getattr(_site_dr(), attr_name)
+        if rng is None:
+            return attr not in jp
+        got = jp.get(attr)
+        return isinstance(got, list) and len(got) == 2 and all(_same(a, b) for a, b in zip(got, rng))
+    return ok
+
+
+def _prop_noise_ok(txt: str, value) -> bool:
+    """``KRABBY_SITE_PROP_NOISE``: off (blank / 0) = NO ``prop_noise`` obs-term param; armed = every one equals it."""
+    lvl = _site_parse(knobs().SITE_PROP_NOISE_VAR, value)
+    got = re.findall(rf"^\s*{re.escape(_site_dr().PROP_NOISE_PARAM)}:\s*(\S+)\s*$", txt, re.M)
+    if lvl is None:
+        return not got
+    return bool(got) and all(_same(g, lvl) for g in got)
+
+
+def _site_parkour_attr_ok(attr: str, var_attr: str, flag: bool = False):
+    """A ``parkours.base_parkour`` instance attribute (``site_promote`` / ``site_crash_n``): absent when off."""
+    def ok(txt: str, value) -> bool:
+        v = _site_parse(getattr(knobs(), var_attr), value)
+        pk = _parkour_cfg(txt)
+        if v is None or v is False:
+            return attr not in pk
+        return pk.get(attr) is True if flag else _same(pk.get(attr), v)
+    return ok
+
+
+def _site_term_ok(term: str, var_attr: str):
+    """An ADDED reward term (void / edge / blocker contact): absent when off (blank / 0), else at that weight."""
+    def ok(txt: str, value) -> bool:
+        w = _site_parse(getattr(knobs(), var_attr), value)
+        if w is None or w == 0.0:
+            return _yaml_block(txt, term) == ""
+        return _weight_ok(txt, term, w)
+    return ok
+
+
+#: ``KRABBY_SITE_SLACK``: reward term -> the twin its func becomes (DESIGN §7.4); the last two only at weight != 0
+SITE_SLACK_TWINS = {"track_lin_vel_xy_exp": "track_lin_vel_xy_exp_slack",
+                    "penalty_tracking_error_l1": "penalty_tracking_error_l1_slack",
+                    "penalty_lin_vel_y": "penalty_cross_command_vel_l2_slack",
+                    "reward_forward_progress_along_command": "reward_forward_progress_along_command_slack",
+                    "reward_stride_length": "RewardStrideLengthSlack",
+                    "reward_feet_air_time_positive": "reward_feet_air_time_positive_slack",
+                    "penalty_excess_feet_contact_forward": "penalty_excess_feet_in_contact_forward_slack",
+                    "penalty_foot_idle_when_forward": "PenaltyFootIdleWhenForwardSlack",
+                    "reward_tracking_goal_vel": "reward_tracking_command_vel_on_obstacle_slack",
+                    "reward_obstacle_clearance": "reward_obstacle_clearance_omni_slack"}
+SITE_SLACK_MODULE = "site_rewards"
+
+
+def _site_slack_ok(txt: str, value) -> bool:
+    """``KRABBY_SITE_SLACK``: armed = every :data:`SITE_SLACK_TWINS` term present at a non-zero weight has its twin's
+    func, from ``site_rewards`` (the dumped ``module:name`` -- why the twins never use ``functools.wraps``), and at
+    least ``track_lin_vel_xy_exp`` was swapped; off = none of those terms' funcs is a ``site_rewards`` twin (the
+    site penalty terms live in ``site_rewards`` too, so the module alone does not mark a swap)."""
+    on = _site_parse(knobs().SITE_SLACK_VAR, value)
+    rewards = _dig(_dump_doc(txt), "rewards") or {}
+    funcs = {k: str((v or {}).get("func") or "") for k, v in rewards.items() if isinstance(v, dict)}
+    if not on:
+        twins = set(SITE_SLACK_TWINS.values())
+        return not any(funcs.get(term, "").rsplit(":", 1)[0].endswith(SITE_SLACK_MODULE)
+                       or funcs.get(term, "").rsplit(":", 1)[-1] in twins for term in SITE_SLACK_TWINS)
+    if not _func_swapped_ok(txt, "track_lin_vel_xy_exp", SITE_SLACK_TWINS["track_lin_vel_xy_exp"]):
+        return False
+    for term, twin in SITE_SLACK_TWINS.items():
+        t = rewards.get(term)
+        if not isinstance(t, dict) or not _num(t.get("weight")):
+            continue
+        f = funcs[term]
+        if f.rsplit(":", 1)[-1] != twin or not f.rsplit(":", 1)[0].endswith(SITE_SLACK_MODULE):
+            return False
+    return True
+
+
+def _site_impact_ok(txt: str, value) -> bool:
+    """``KRABBY_SITE_IMPACT``: off = ``terminations.site_impact`` ABSENT; armed = present, ``time_out`` false,
+    ``params.ang_rate_limit`` the knob."""
+    lim = _site_parse(knobs().SITE_IMPACT_VAR, value)
+    term = _dig(_dump_doc(txt), "terminations", "site_impact")
+    if lim is None:
+        return term is None
+    return (isinstance(term, dict) and term.get("time_out") is False
+            and _same((term.get("params") or {}).get("ang_rate_limit"), lim))
+
+
 #: Overlay keys audited against ``params/agent.yaml`` (the RUNNER cfg) instead of ``env.yaml``.
 AGENT_DUMP_KEYS = frozenset({"KRABBY_ACTION_STD_MAX", "KRABBY_ACTION_STD_RESET", "KRABBY_ENTROPY_COEF",
                             # side-speed-bisection plan step 1a (2026-09-28): the symmetry loss's
@@ -2829,7 +3050,9 @@ AGENT_DUMP_KEYS = frozenset({"KRABBY_ACTION_STD_MAX", "KRABBY_ACTION_STD_RESET",
                             "KRABBY_STAND_PRIOR_TARGET", "KRABBY_RESTANCE",
                             # p2r Z2c (P2R_Z2C_PLAN step 1, 2026-10-10): the clean-state cloning term
                             # (motion_knobs.BC_KNOBS).
-                            "KRABBY_BC_W", "KRABBY_BC_BANK", "KRABBY_BC_BATCH"})
+                            "KRABBY_BC_W", "KRABBY_BC_BANK", "KRABBY_BC_BATCH",
+                            # construction-site teacher (DESIGN §9): the history-encoder length is runner-only
+                            "KRABBY_OMNI_HIST_FRAMES"})
 
 
 #: ``KRABBY_*`` -> what the config DUMP must show for it. Every overlay key a recipe may carry needs
@@ -3002,6 +3225,27 @@ OVERLAY_DUMP_CHECKS = {
     "KRABBY_PAYLOAD_ZERO_FRAC": _payload_param_ok("zero_frac", lambda v: _payload().parse_payload_zero_frac(v)),
     "KRABBY_PAYLOAD_COM_XY": _payload_param_ok("com_xy", lambda v: _payload().parse_payload_com_xy(v)),
     "KRABBY_PAYLOAD_COM_Z": _payload_param_ok("com_z", lambda v: _payload().parse_payload_com_z(v)),
+    # ---- construction-site teacher (DESIGN §1.2 / §8.7 / §9, 2026-10-28). One entry per knob of the four §1.2
+    # tables except KRABBY_OMNI_SCAN_ABLATE (eval-only: FORBIDDEN_OVERLAY_KEYS). Env side unless AGENT_DUMP_KEYS.
+    "KRABBY_SITE_MIX": _site_mix_ok,
+    "KRABBY_SITE_DIFF": _site_diff_ok,
+    "KRABBY_OMNI_OBS_LAYOUT": _obs_layout_ok,
+    "KRABBY_OMNI_HIST_FRAMES": _hist_frames_ok,
+    "KRABBY_SITE_GROUND_COMBINE": _ground_combine_ok,
+    "KRABBY_SITE_FOOT_FRICTION": _site_foot_ok("friction_range", "SITE_FOOT_FRICTION_VAR"),
+    "KRABBY_SITE_FOOT_DYN_RATIO": _site_foot_ok("dyn_ratio_range", "SITE_FOOT_DYN_RATIO_VAR"),
+    "KRABBY_SITE_FOOT_RESTITUTION": _site_foot_ok("restitution_range", "SITE_FOOT_RESTITUTION_VAR"),
+    "KRABBY_SITE_ACTION_DELAY": _site_action_attr_ok("SITE_DELAY_ATTR", "SITE_ACTION_DELAY_VAR"),
+    "KRABBY_SITE_PROP_NOISE": _prop_noise_ok,
+    "KRABBY_SITE_ROD_SCALE": _site_action_attr_ok("SITE_ROD_ATTR", "SITE_ROD_SCALE_VAR"),
+    "KRABBY_SITE_CAM_SCALE": _site_action_attr_ok("SITE_CAM_ATTR", "SITE_CAM_SCALE_VAR"),
+    "KRABBY_SITE_PROMOTE": _site_parkour_attr_ok("site_promote", "SITE_PROMOTE_VAR", flag=True),
+    "KRABBY_SITE_CRASH_N": _site_parkour_attr_ok("site_crash_n", "SITE_CRASH_N_VAR"),
+    "KRABBY_SITE_VOID_W": _site_term_ok("penalty_site_void", "SITE_VOID_W_VAR"),
+    "KRABBY_SITE_EDGE_W": _site_term_ok("penalty_site_edge", "SITE_EDGE_W_VAR"),
+    "KRABBY_SITE_BLOCKER_W": _site_term_ok("penalty_site_blocker_contact", "SITE_BLOCKER_W_VAR"),
+    "KRABBY_SITE_SLACK": _site_slack_ok,
+    "KRABBY_SITE_IMPACT": _site_impact_ok,
 }
 
 
@@ -3289,6 +3533,10 @@ def knob_parsers() -> dict:
         # NOTE(M18 Task 4 pipeline step 6, 2026-10-16): the four M1a payload knobs' own parsers (re-exported by
         # omni_knobs from payload_knobs.py); the KG-needs-its-companions rule is _check_payload_composition.
         **k.PAYLOAD_KNOB_PARSERS,
+        # NOTE(construction-site teacher DESIGN §1.2 / §8.7, 2026-10-28): the four site-teacher tables (site terrain,
+        # observation layout, site physics DR, site curriculum / rewards / terminations), re-exported by omni_knobs
+        # under these exact names.
+        **k.SITE_KNOB_PARSERS, **k.OBS_LAYOUT_KNOB_PARSERS, **k.SITE_DR_KNOB_PARSERS, **k.SITE_TASK_KNOB_PARSERS,
     }
     _KNOB_PARSERS_CACHE = table
     return table

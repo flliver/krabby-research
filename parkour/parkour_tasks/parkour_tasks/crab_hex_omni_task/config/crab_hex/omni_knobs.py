@@ -129,6 +129,16 @@ five things the forward block cannot know about:
     (:func:`_apply_body_reward_set`) and writes ``omni_clock_turn_floor``; it skips the clock-radius
     rule (10.). World (unset) refuses the envelope knobs and the ``none`` encoding and writes nothing.
 
+16. **the CONSTRUCTION-SITE TEACHER knobs** (site teacher DESIGN §1.1-§1.2, 2026-10-28; all DEFAULT OFF, set by no
+    preset) -- three more pure modules, path-loaded and re-exported here (their ``*_VAR`` names and parser tables,
+    under the exact names of DESIGN §1.2) for the driver's whitelist / round-trip table: ``obs_layout.py``
+    (observation layout v2, the short-history branch, the eval-only scan ablation), ``site_dr_knobs.py`` (site
+    physics DR) and ``site_task_knobs.py`` (site curriculum / rewards / terminations); the site terrain knobs live
+    in ``mdp/omni_terrain_knobs.py`` with the field knobs. :func:`apply_omni_knobs` applies them after the payload
+    knobs and before the last three calls: :func:`_refuse_v2_head_extensions` (reads the motion knobs' ENVIRONMENT,
+    because their params are written later), then ``obs_layout.apply_obs_layout_knobs``,
+    ``site_dr_knobs.apply_site_dr_knobs`` and ``site_task_knobs.apply_site_task_knobs``.
+
 Every parser is pure and lives at module scope with no Isaac import (the Isaac-touching bits
 are lazy imports inside :func:`apply_omni_knobs`), so this module can be path-loaded and
 unit-tested without booting Kit -- see ``tests/unit/test_crab_hex_omni_phases.py``.
@@ -252,6 +262,44 @@ def _camera_s81():
     return mod
 
 
+_OBS_LAYOUT_PY = Path(__file__).resolve().parent / "obs_layout.py"
+_OBS_LAYOUT_NAME = "crab_hex_omni_obs_layout"
+_SITE_DR_KNOBS_PY = Path(__file__).resolve().parent / "site_dr_knobs.py"
+_SITE_DR_KNOBS_NAME = "crab_hex_omni_site_dr_knobs"
+_SITE_TASK_KNOBS_PY = Path(__file__).resolve().parent / "site_task_knobs.py"
+_SITE_TASK_KNOBS_NAME = "crab_hex_omni_site_task_knobs"
+
+
+def _path_loaded(name: str, path: Path):
+    """A pure knob module by path under ``name`` -- the same object for every loader (site teacher, 2026-10-28)."""
+    mod = sys.modules.get(name)
+    if mod is None:
+        spec = importlib.util.spec_from_file_location(name, path)
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[name] = mod
+        try:
+            spec.loader.exec_module(mod)
+        except BaseException:
+            sys.modules.pop(name, None)
+            raise
+    return mod
+
+
+def _obs_layout():
+    """``obs_layout.py`` (pure), by path -- the same object the omni obs term and mirror load."""
+    return _path_loaded(_OBS_LAYOUT_NAME, _OBS_LAYOUT_PY)
+
+
+def _site_dr_knobs():
+    """``site_dr_knobs.py`` (pure), by path."""
+    return _path_loaded(_SITE_DR_KNOBS_NAME, _SITE_DR_KNOBS_PY)
+
+
+def _site_task_knobs():
+    """``site_task_knobs.py`` (pure), by path."""
+    return _path_loaded(_SITE_TASK_KNOBS_NAME, _SITE_TASK_KNOBS_PY)
+
+
 _mk = _motion_knobs()
 # Re-exported so ``dir(omni_knobs)`` -- the ladder's knob whitelist -- names every motion knob.
 ACTION_STD_MAX_VAR = _mk.ACTION_STD_MAX_VAR
@@ -373,6 +421,41 @@ S81_FOV_VAR = _cs.S81_FOV_VAR
 S81_EXTRINSICS_VAR = _cs.S81_EXTRINSICS_VAR
 CAMERA_KNOB_PARSERS = _cs.CAMERA_KNOB_PARSERS
 
+# NOTE(site teacher DESIGN §1.2, 2026-10-28): the four site-teacher knob tables, re-exported under DESIGN §1.2's exact
+# names (the driver's whitelist reads ``dir(omni_knobs)``; its round-trip table spreads the four parser dicts).
+# Site terrain (W1, ``mdp/omni_terrain_knobs.py``; applied by ``apply_omni_ring_knobs`` / the generator install):
+SITE_GEOM = _tk.SITE_GEOM
+SITE_MIX_VAR = _tk.SITE_MIX_VAR
+SITE_DIFF_VAR = _tk.SITE_DIFF_VAR
+SITE_KNOB_PARSERS = _tk.SITE_KNOB_PARSERS
+# Observation layout v2 / short history / scan ablation (``obs_layout.py``):
+_ol = _obs_layout()
+OBS_LAYOUT_VAR = _ol.OBS_LAYOUT_VAR
+OBS_HIST_FRAMES_VAR = _ol.OBS_HIST_FRAMES_VAR
+SCAN_ABLATE_VAR = _ol.SCAN_ABLATE_VAR
+OBS_LAYOUT_KNOB_PARSERS = _ol.OBS_LAYOUT_KNOB_PARSERS
+# Site physics DR (``site_dr_knobs.py``):
+_sdr = _site_dr_knobs()
+SITE_GROUND_COMBINE_VAR = _sdr.SITE_GROUND_COMBINE_VAR
+SITE_FOOT_FRICTION_VAR = _sdr.SITE_FOOT_FRICTION_VAR
+SITE_FOOT_DYN_RATIO_VAR = _sdr.SITE_FOOT_DYN_RATIO_VAR
+SITE_FOOT_RESTITUTION_VAR = _sdr.SITE_FOOT_RESTITUTION_VAR
+SITE_ACTION_DELAY_VAR = _sdr.SITE_ACTION_DELAY_VAR
+SITE_PROP_NOISE_VAR = _sdr.SITE_PROP_NOISE_VAR
+SITE_ROD_SCALE_VAR = _sdr.SITE_ROD_SCALE_VAR
+SITE_CAM_SCALE_VAR = _sdr.SITE_CAM_SCALE_VAR
+SITE_DR_KNOB_PARSERS = _sdr.SITE_DR_KNOB_PARSERS
+# Site curriculum / rewards / terminations (``site_task_knobs.py``):
+_stk = _site_task_knobs()
+SITE_PROMOTE_VAR = _stk.SITE_PROMOTE_VAR
+SITE_CRASH_N_VAR = _stk.SITE_CRASH_N_VAR
+SITE_VOID_W_VAR = _stk.SITE_VOID_W_VAR
+SITE_EDGE_W_VAR = _stk.SITE_EDGE_W_VAR
+SITE_BLOCKER_W_VAR = _stk.SITE_BLOCKER_W_VAR
+SITE_SLACK_VAR = _stk.SITE_SLACK_VAR
+SITE_IMPACT_VAR = _stk.SITE_IMPACT_VAR
+SITE_TASK_KNOB_PARSERS = _stk.SITE_TASK_KNOB_PARSERS
+
 __all__ = [
     "SLOTS_VAR",
     "DIR_BAND_VAR",
@@ -455,6 +538,14 @@ __all__ = [
     # SEN0581 camera-rig knobs (omni_camera_s81.py, 2026-10-27)
     "CAMERA_RIG_VAR", "S81_FAR_RUN_VAR", "S81_BINN_VAR", "S81_TARGETS_VAR", "S81_SENSOR_VAR", "S81_TIMING_VAR",
     "S81_GRAZING_VAR", "S81_FOV_VAR", "S81_EXTRINSICS_VAR", "CAMERA_KNOB_PARSERS",
+    # construction-site teacher knobs (DESIGN §1.2, 2026-10-28)
+    "SITE_GEOM", "SITE_MIX_VAR", "SITE_DIFF_VAR", "SITE_KNOB_PARSERS",
+    "OBS_LAYOUT_VAR", "OBS_HIST_FRAMES_VAR", "SCAN_ABLATE_VAR", "OBS_LAYOUT_KNOB_PARSERS",
+    "SITE_GROUND_COMBINE_VAR", "SITE_FOOT_FRICTION_VAR", "SITE_FOOT_DYN_RATIO_VAR", "SITE_FOOT_RESTITUTION_VAR",
+    "SITE_ACTION_DELAY_VAR", "SITE_PROP_NOISE_VAR", "SITE_ROD_SCALE_VAR", "SITE_CAM_SCALE_VAR",
+    "SITE_DR_KNOB_PARSERS",
+    "SITE_PROMOTE_VAR", "SITE_CRASH_N_VAR", "SITE_VOID_W_VAR", "SITE_EDGE_W_VAR", "SITE_BLOCKER_W_VAR",
+    "SITE_SLACK_VAR", "SITE_IMPACT_VAR", "SITE_TASK_KNOB_PARSERS",
 ]
 
 SLOTS_VAR = "KRABBY_OMNI_SLOTS"
@@ -1711,6 +1802,30 @@ def _apply_command_frame(cfg, env, *, body_api=None, reward_funcs=None) -> str:
     return frame
 
 
+def _refuse_v2_head_extensions(env) -> None:
+    """Refuse the observation head extensions under ``KRABBY_OMNI_OBS_LAYOUT=v2`` (site teacher DESIGN §4.2, B5).
+
+    The four extension knobs write their obs params in ``motion_knobs.apply_motion_knobs``, which runs AFTER the
+    obs-layout applier, so this reads their ENVIRONMENT, through the motion module's own parsers: the ``"0"``
+    defaults every eval row carries (``motion_knobs.EVAL_CARRY_DEFAULTS``) count as off. v1 / unset: reads the
+    layout knob and nothing else.
+    """
+    if _ol.parse_layout(env.get(OBS_LAYOUT_VAR)) != "v2":
+        return
+    armed = []
+    if _mk.parse_stand_obs(env.get(STAND_OBS_VAR)) is not None:
+        armed.append(f"{STAND_OBS_VAR}={env.get(STAND_OBS_VAR)!r}")
+    if _mk.parse_flag(env.get(ACTION_LPF_OBS_VAR), ACTION_LPF_OBS_VAR):
+        armed.append(f"{ACTION_LPF_OBS_VAR}={env.get(ACTION_LPF_OBS_VAR)!r}")
+    if _mk.parse_stand_proxy(env.get(_mk.STAND_PROXY_VAR)) is not None:
+        armed.append(f"{_mk.STAND_PROXY_VAR}={env.get(_mk.STAND_PROXY_VAR)!r}")
+    if _mk.parse_stand_mask(env.get(_mk.STAND_MASK_VAR)) is not None:
+        armed.append(f"{_mk.STAND_MASK_VAR}={env.get(_mk.STAND_MASK_VAR)!r}")
+    if armed:
+        raise ValueError(f"{OBS_LAYOUT_VAR}=v2 refuses the observation head extensions ({', '.join(armed)}): they "
+                         "assume the v1 widths / offsets and no F19 stage uses them (site teacher DESIGN §4.2)")
+
+
 def apply_omni_knobs(cfg, environ=None) -> None:
     """Apply every omni knob to a built omni env cfg. Call LAST in ``__post_init__``.
 
@@ -1775,6 +1890,12 @@ def apply_omni_knobs(cfg, environ=None) -> None:
     # armed, they add ``events.payload_reset``). Here, before the motion / stroke knobs and the command frame,
     # which stay the last three calls (pinned by the clock-hide and motion-knob suites) and never touch events.
     _pk.apply_payload_knobs(cfg, env)
+    # NOTE(site teacher DESIGN §1.1, 2026-10-28): the construction-site teacher knobs, all default off (unset writes
+    # nothing). Here, after the payload knobs and before the last three calls.
+    _refuse_v2_head_extensions(env)
+    _ol.apply_obs_layout_knobs(cfg, env)
+    _sdr.apply_site_dr_knobs(cfg, env)
+    _stk.apply_site_task_knobs(cfg, env)
     # The motion-quality knobs (all default off; each one unset writes nothing).
     _mk.apply_motion_knobs(cfg, env)
     # NOTE(stride/posture plan step 3, 2026-09-25): the stroke/posture knobs, all default off. Last

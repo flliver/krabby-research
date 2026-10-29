@@ -45,6 +45,13 @@ Neither forward RL runner's ``__post_init__`` calls its own ``super()``:
 ``super().__post_init__()`` from the classes below therefore lands on the forward body and
 runs exactly it, once.
 
+A SIXTH, DEFAULT-OFF delta (construction-site teacher DESIGN §4.4, 2026-10-28): ``KRABBY_OMNI_OBS_LAYOUT=v2`` (and
+``KRABBY_OMNI_HIST_FRAMES=3``, v2 only) -> :func:`_apply_obs_layout`, called LAST in all three runners (the student
+runner included, so a v2 teacher builds on Student-Play under ``--policy-role teacher``). Unset / ``v1``, it writes
+nothing; v2 writes ``obs_layout.network_sizes("v2", H)`` into ``policy.actor``, its ``state_history_encoder`` and
+``estimator``, and the instance attribute ``obs_layout`` (the layout record, in ``agent.yaml`` for v2 only), which
+``OnPolicyRunnerWithExtractor`` checks against the observation width and saves into / checks against checkpoints.
+
 NOTE (plan caveat 13): with ``use_mirror_loss=True`` the fork runs ``act_inference`` on the
 augmented batch -- four images here against the forward two -- so the symmetry-loss forward
 pass per PPO update roughly doubles. Expect omni windows to be somewhat slower than the
@@ -105,6 +112,39 @@ def _repoint_symmetry(cfg) -> None:
     sym.data_augmentation_func = FA_MIRROR if mode == "fa" else OMNI_MIRROR
 
 
+#: The network-size keys :func:`_apply_obs_layout` writes (``obs_layout.network_sizes``).
+OBS_LAYOUT_SIZE_KEYS = ("num_prop", "num_scan", "num_priv_explicit", "num_priv_latent")
+
+
+def _apply_obs_layout(cfg, environ) -> None:
+    """Observation layout v2's network slices onto an omni runner cfg (no-op for v1; DESIGN §4.4).
+
+    ``num_prop`` / ``num_scan`` / ``num_priv_explicit`` / ``num_priv_latent`` go into ``policy.actor``, its
+    ``state_history_encoder`` and ``estimator`` (the estimator's input and write slice ALWAYS come from these
+    network sizes, never from the true layout: B2); ``num_hist`` into the actor and its encoder; the layout record
+    into ``cfg.obs_layout`` (an instance attribute, so a v1 cfg and its ``agent.yaml`` are unchanged).
+    ``KRABBY_OMNI_HIST_FRAMES=3`` under v1 raises.
+    """
+    ol = _knobs._ol
+    layout = ol.parse_layout(environ.get(ol.OBS_LAYOUT_VAR))
+    hist = ol.parse_hist_frames(environ.get(ol.OBS_HIST_FRAMES_VAR), layout=layout or ol.LAYOUTS[0])
+    if layout is None:
+        return
+    frames = ol.OBS_HISTORY_FRAMES if hist is None else hist
+    sizes = ol.network_sizes(layout, frames)
+    actor = cfg.policy.actor
+    for target in (actor, actor.state_history_encoder, cfg.estimator):
+        for key in OBS_LAYOUT_SIZE_KEYS:
+            setattr(target, key, sizes[key])
+    actor.num_hist = sizes["num_hist"]
+    actor.state_history_encoder.num_hist = sizes["num_hist"]
+    cfg.obs_layout = ol.layout_record(layout, frames)
+    print(f"[KNOB] {ol.OBS_LAYOUT_VAR}={str(environ.get(ol.OBS_LAYOUT_VAR)).strip()} consumed", flush=True)
+    if hist is not None:
+        print(f"[KNOB] {ol.OBS_HIST_FRAMES_VAR}={str(environ.get(ol.OBS_HIST_FRAMES_VAR)).strip()} consumed",
+              flush=True)
+
+
 @configclass
 class CrabHexOmniFlatWalkPPORunnerCfg(CrabHexFlatWalkPPORunnerCfg):
     """Phase-1 stages 1a / 1b / 1c (``Isaac-Crab-Hex-Omni-Walk-v0``)."""
@@ -115,6 +155,7 @@ class CrabHexOmniFlatWalkPPORunnerCfg(CrabHexFlatWalkPPORunnerCfg):
         super().__post_init__()
         _repoint_symmetry(self)
         _apply_exploration_knobs(self)
+        _apply_obs_layout(self, os.environ)
 
 
 @configclass
@@ -127,6 +168,7 @@ class CrabHexOmniTeacherPPORunnerCfg(CrabHexTeacherPPORunnerCfg):
         super().__post_init__()
         _repoint_symmetry(self)
         _apply_exploration_knobs(self)
+        _apply_obs_layout(self, os.environ)
 
 
 # ---------------------------------------------------------------------------- omni depth student
@@ -222,3 +264,6 @@ class CrabHexOmniStudentPPORunnerCfg(CrabHexStudentPPORunnerCfg):
         # (the forward student runner has no __post_init__ of its own; configclass adds its own after this)
         _student_spec.apply_student_runner_knobs(self)
         _apply_camera_layout(self.depth_encoder, os.environ)
+        # NOTE(site teacher DESIGN §4.4): a v2 teacher on Student-Play (--policy-role teacher); the omni student
+        # itself refuses a v2 runner (omni_student_step.OmniStudentStep.from_runner).
+        _apply_obs_layout(self, os.environ)

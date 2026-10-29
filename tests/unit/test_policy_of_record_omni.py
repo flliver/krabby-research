@@ -348,7 +348,14 @@ def test_obs_contract_current_head_is_clock_hidden():
     assert m["obs_contract"]["width"] == 1149
     rp = _load(RUN_PHASES, "omni_run_phases_policy_test")
     carry = m["obs_contract"]["eval_env"]["carry"]
-    assert set(carry) | {HIDE} == set(rp.EVAL_CARRY) - set(rp.EVAL_CARRY_BODY_ONLY)
+    # NOTE(construction-site teacher campaign, 2026-10-28): run_phases.EVAL_CARRY gained the two v2-observation-layout
+    # keys (DESIGN §8.7), whose EVAL_CARRY_DEFAULTS ("v1" / "10") are the off spellings that write nothing. Every head
+    # here is a v1-layout head that predates them, so the manifest's carried block does not list them; they are the
+    # only keys the driver carries that it does not.
+    v2_layout_keys = {"KRABBY_OMNI_OBS_LAYOUT", "KRABBY_OMNI_HIST_FRAMES"}
+    assert {k: rp.EVAL_CARRY_DEFAULTS[k] for k in v2_layout_keys} == {"KRABBY_OMNI_OBS_LAYOUT": "v1",
+                                                                       "KRABBY_OMNI_HIST_FRAMES": "10"}
+    assert set(carry) | {HIDE} == set(rp.EVAL_CARRY) - set(rp.EVAL_CARRY_BODY_ONLY) - v2_layout_keys
     assert carry[rp.COMMAND_FRAME_VAR] == "world"
     plan = json.loads((F19 / "plan.json").read_text())
     sel_rows = json.loads((F19 / "stage_reads/sel.rows.json").read_text())
@@ -357,6 +364,10 @@ def test_obs_contract_current_head_is_clock_hidden():
         assert base == s["phase"], f"{s['dir']}: chain base {base} != manifest phase {s['phase']}"
         want = rp.eval_env_for(rp.ph.PHASES[s["phase"]], m["plant"], keep=rp.CANARY_KEYS,
                                keep_source=rp.ph.FORMATION, carry_overlay=ov)
+        # NOTE(construction-site teacher campaign, 2026-10-28): the driver now adds the two v2-layout keys at their
+        # defaults; the manifest / F19 env files record what these v1 heads were actually evaluated with (without them).
+        added = {k: want.pop(k) for k in v2_layout_keys}
+        assert added == {"KRABBY_OMNI_OBS_LAYOUT": "v1", "KRABBY_OMNI_HIST_FRAMES": "10"}, s["dir"]
         assert tool.eval_env(m, s) == want, s["dir"]
         # the tracked env file the pipeline evaluated the stage with (the student: the sel rows' env file)
         if s["kind"] == "distill":

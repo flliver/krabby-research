@@ -783,7 +783,11 @@ def test_every_motion_knob_is_registered_with_the_ladder(rc):
     # AGENT_DUMP_KEYS member that is NOT a motion-quality knob: the symmetry loss's
     # data_augmentation_func lives on the runner cfg for a reason unrelated to motion_knobs.py, so
     # it is asserted here explicitly rather than folded into mk.AGENT_KNOBS.
-    assert rc.AGENT_DUMP_KEYS == set(mk.AGENT_KNOBS) | {"KRABBY_OMNI_MIRROR_IMAGES"}
+    # NOTE(construction-site teacher campaign, 2026-10-28): KRABBY_OMNI_HIST_FRAMES (DESIGN §8.7 / §9) is the second
+    # such member: the history-encoder length is runner-side only (audited in ``params/agent.yaml``). Its sibling
+    # KRABBY_OMNI_OBS_LAYOUT is env-side (``env.yaml``) and is deliberately NOT an agent-dump key.
+    assert rc.AGENT_DUMP_KEYS == set(mk.AGENT_KNOBS) | {"KRABBY_OMNI_MIRROR_IMAGES", "KRABBY_OMNI_HIST_FRAMES"}
+    assert "KRABBY_OMNI_OBS_LAYOUT" not in rc.AGENT_DUMP_KEYS
     reasons = []
     rc._check_knob("KRABBY_JOINT_VEL_W", "0.1", "t", whitelist, parsers, reasons, set())
     assert reasons and "round-trip" in reasons[0]

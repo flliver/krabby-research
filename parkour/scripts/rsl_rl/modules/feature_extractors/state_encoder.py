@@ -33,8 +33,14 @@ class StateHistoryEncoder(nn.Module):
                 nn.Conv1d(in_channels = 3 * channel_size, out_channels = 2 * channel_size, kernel_size = 6, stride = 2), self.activation_fn,
                 nn.Conv1d(in_channels = 2 * channel_size, out_channels = channel_size, kernel_size = 4, stride = 2), self.activation_fn,
                 nn.Flatten())
+        elif tsteps == 3:
+            # NOTE(site teacher DESIGN §4.4, 2026-10-28): the short-history branch (KRABBY_OMNI_HIST_FRAMES=3, layout
+            # v2 only). A pointwise conv per frame, flattened: 3 frames x channel_size = the 3c linear_output input.
+            self.conv_layers = nn.Sequential(
+                nn.Conv1d(in_channels = 3 * channel_size, out_channels = channel_size, kernel_size = 1), self.activation_fn,
+                nn.Flatten())
         else:
-            raise(ValueError("tsteps must be 10, 20 or 50"))
+            raise(ValueError("tsteps must be 3, 10, 20 or 50"))
 
         self.linear_output = nn.Sequential(
                 nn.Linear(channel_size * 3, output_size), self.activation_fn

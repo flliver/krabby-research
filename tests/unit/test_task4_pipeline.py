@@ -167,9 +167,22 @@ def test_committed_run_dirs_are_what_gen_writes_and_gen_is_idempotent(P, S):
     twice gives identical files. The placeholders (N_p, x_rule, the manifest-shape split) are the spec's own. gen is
     checkout-independent (a path inside the checkout is written ``$REPO/...``), so this holds on ANY checkout."""
     lagging = []
+    # construction-site teacher DESIGN §8.7 / §11.3 item 4 (2026-10-28): EVAL_CARRY gained KRABBY_OMNI_OBS_LAYOUT /
+    # KRABBY_OMNI_HIST_FRAMES with write-nothing defaults, so every composed eval / row env file gen writes now carries
+    # those two lines more than the committed (pre-campaign) run dirs -- and NOTHING else differs. Until main
+    # regenerates the committed run dirs at the milestone re-pin, exactly that drift is accepted here.
+    carry_added = {"KRABBY_OMNI_OBS_LAYOUT=v1", "KRABBY_OMNI_HIST_FRAMES=10"}
+    carry_lag = []
     for run in ("R18", "F19", "dry"):
-        assert P.gen_files(S, run) == P.gen_files(S, run), run
+        files = P.gen_files(S, run)
+        assert files == P.gen_files(S, run), run
         drift = P.gen(S, run, check=True)
+        for p in [d for d in drift if d.endswith(".env")]:
+            have = set(Path(p).read_text().splitlines())
+            want = set(files[str(Path(p).relative_to(S.run_dir(run)))].splitlines())
+            assert have <= want and want - have == carry_added, (run, p, sorted(want ^ have))
+            drift.remove(p)
+            carry_lag.append(p)
         if drift:
             # CHARTER 2026-10-22 (thresholds v1.2): the spec points at thresholds_v1_2.json before the re-pin's
             # `pipeline.py gen` rewrites the committed run dirs. Until then a run's plan.json may lag the spec by
@@ -184,7 +197,7 @@ def test_committed_run_dirs_are_what_gen_writes_and_gen_is_idempotent(P, S):
             lagging.append(run)
     cli = subprocess.run([sys.executable, "-B", str(TP / "pipeline.py"), "gen", "--spec", str(SPEC), "--check"],
                          capture_output=True, text=True, timeout=300)
-    if lagging:
+    if lagging or carry_lag:
         assert cli.returncode == 1 and all(f"{r}/plan.json" in cli.stdout for r in lagging), cli.stdout + cli.stderr
     else:
         assert cli.returncode == 0 and "byte-identical" in cli.stdout, cli.stdout + cli.stderr

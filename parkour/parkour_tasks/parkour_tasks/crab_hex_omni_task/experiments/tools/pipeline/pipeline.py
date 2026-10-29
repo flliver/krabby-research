@@ -12,6 +12,9 @@ Everything a run is comes from the spec (``--spec <campaign>/pipeline.yaml``; no
            compares bytes. Checkout-independent: a path inside the checkout (the training env's KRABBY_RSI_BANK) is
            written ``$REPO/<repo-relative path>`` and resolved against the reading checkout by
            ``tp_lib.read_env_file``; the files the launchers read verbatim (gate_row.sh, distill.sh) refuse it.
+           gen REFUSES a composed eval / row env carrying a ``site_keys.eval_strip_keys()`` key unless the row family
+           declares ``site_dr_report: true``; a stage's optional ``row_strip`` (a subset of those keys) joins every
+           gate / payload-level row's ``TP_STRIP_KEYS`` (construction-site teacher DESIGN §8.6).
   check    the spec (overlays verbatim against the shipped lineage files by sha256, key counts, stage names, the
            dependency graph, row manifests), the PLACEHOLDERs an official run refuses (N_p, x_rule, the student
            manifest-shape split), the driver's own validator on the generated candidates, gen byte equality, and the
@@ -102,6 +105,17 @@ def RR():
 
 def SS():
     return L.load_by_path(HERE / "select_student.py", "tp_select_student")
+
+
+def eval_strip_keys() -> tuple:
+    """The site-DR / impact / reward / curriculum keys no eval row may carry (construction-site teacher DESIGN §8.6):
+    ``config/crab_hex/site_keys.eval_strip_keys()``, path-loaded (pure)."""
+    return tuple(L.load_by_path(L.OMNI / "config/crab_hex/site_keys.py", "tp_site_keys").eval_strip_keys())
+
+
+def stage_row_strip(spec: "Spec", sid: str) -> tuple:
+    """A stage's declared ``row_strip`` (DESIGN §8.6; empty when absent -- every pre-site spec)."""
+    return tuple(spec.stage(sid).get("row_strip") or ())
 
 
 PLACEHOLDER = "PLACEHOLDER"
@@ -337,6 +351,19 @@ def graph_problems(spec: Spec) -> list[str]:
                 and st["judged"] != f"model_{st.get('iters')}.pt":
             out.append(f"stage {st['id']}: judged {st['judged']} is not the final checkpoint model_{st.get('iters')}.pt "
                        "(the queue expects model_<launched iterations>.pt)")
+        # construction-site teacher DESIGN §8.6: a stage's row_strip is a list of eval-strip keys (site_keys)
+        rs = st.get("row_strip")
+        if rs is not None:
+            if not isinstance(rs, list) or not all(isinstance(k, str) for k in rs):
+                out.append(f"stage {st['id']}: row_strip must be a list of KRABBY_* names, got {rs!r}")
+            else:
+                bad = sorted(set(rs) - set(eval_strip_keys()))
+                if bad:
+                    out.append(f"stage {st['id']}: row_strip {bad} not in site_keys.eval_strip_keys() (only the "
+                               "site-DR / impact / reward / curriculum keys are stripped from stage rows)")
+    for fam, r in spec.d["rows"].items():
+        if "site_dr_report" in r and not isinstance(r["site_dr_report"], bool):
+            out.append(f"row family {fam}: site_dr_report must be true / false, got {r['site_dr_report']!r}")
     return out
 
 
@@ -441,6 +468,24 @@ def launcher_env_text(env: dict, rel: str) -> str:
     return L.env_file_text(env)
 
 
+def site_key_refusals(spec: Spec, sid: str, ce: dict) -> list[str]:
+    """gen's refusal (construction-site teacher DESIGN §8.6): a composed eval / row env that carries a key of
+    ``site_keys.eval_strip_keys()`` -- unless its row family declares ``site_dr_report: true`` (the report-only rows
+    under site DR). Composition (``run_phases.eval_env_for`` + the manifest env block) never adds one by itself; this
+    makes it exact."""
+    keys = set(eval_strip_keys())
+    out = []
+    bad = sorted(keys & set(ce["eval"]))
+    if bad:
+        out.append(f"stage {sid}: the composed eval env carries {bad}")
+    for fam, env in sorted(ce["rows"].items()):
+        bad = sorted(keys & set(env))
+        if bad and not spec.row(fam).get("site_dr_report"):
+            out.append(f"stage {sid} row family {fam}: the composed row env carries {bad} "
+                       "(declare site_dr_report: true on a report-only site-DR row family)")
+    return out
+
+
 def gen_files(spec: Spec, run: str) -> dict:
     """{path relative to the run dir: text} -- every file gen writes (byte-stable and checkout-independent: a path
     inside the checkout is written ``$REPO/<repo-relative path>``, tp_lib.REPO_TOKEN, resolved when read)."""
@@ -460,6 +505,9 @@ def gen_files(spec: Spec, run: str) -> dict:
              "iters": spec.iters(run, sid)}
         if st["kind"] in DRIVER_KINDS:
             ce = composed_envs(spec, run, sid)
+            refused = site_key_refusals(spec, sid, ce)
+            if refused:
+                raise ValueError("gen refused (DESIGN 8.6, site keys in an eval row): " + "; ".join(refused))
             e.update({"chain": spec.chain(run, sid), "base": st["base"], "overlay_sha256": L.sha256_obj(spec.overlay(sid)),
                       "trained_csv": ce["csv"], "trained": ce["csv"].split(",") if ce["csv"] else [],
                       "env": f"envs/{sid}.env", "train_env": f"envs/{sid}.train.env",
@@ -1307,11 +1355,29 @@ def row_job(ctx: Ctx, sid: str, key: str, *, ckpt: str, name: str, env_stage: st
     args = list(spec_r.get("args") or []) + list(extra_args)
     if spec_r.get("trained_categories") and pe.get("trained_csv"):
         args += ["--trained-categories", pe["trained_csv"]]
+    # DESIGN §8.6: the stage's row_strip joins the refused keys (TP_STRIP_KEYS = refused U row_strip), except on a
+    # report-only site-DR row family; empty for every pre-site spec, so those jobs are unchanged
+    if not spec_r.get("site_dr_report"):
+        strip = tuple(strip) + tuple(k for k in stage_row_strip(ctx.spec, sid) if k not in strip)
     return {"key": key + (f"@L{level:03d}" if level is not None else ""), "row": r["key"], "family": fam,
             "es": r["es"], "name": name, "ckpt": ckpt, "env_file": str(ctx.env_file(env_rel)),
             "level_file": (str(ctx.env_file(ctx.plan["levels"][str(level)])) if level is not None else None),
             "manifest": str(ctx.spec.manifest(fam)), "scenario": spec_r["scenario"], "args": args,
             "strip": list(strip), "level": level}
+
+
+def row_launch(ctx: Ctx, job: dict) -> tuple[dict, list]:
+    """The launcher env (``TP_*``) and command of one row job: gate_row.sh, ``TP_STRIP_KEYS`` = the job's strip."""
+    out_root = L.REPO / ctx.spec.d["row_out"] / ctx.run
+    tmo = (ctx.spec.d["rows"].get(job["family"]) or {}).get("timeout_s") or ctx.spec.d.get("row_timeout_s") or 5400
+    env = {"TP_OUT": str(out_root), "TP_ROW_TIMEOUT": str(int(tmo))}
+    if job.get("level_file"):
+        env["TP_LEVEL_FILE"] = job["level_file"]
+    if job.get("strip"):
+        env["TP_STRIP_KEYS"] = " ".join(job["strip"])
+    cmd = [str(HERE / "gate_row.sh"), job["name"], job["ckpt"], job["env_file"], job["manifest"], job["scenario"],
+           str(job["es"]), *job["args"]]
+    return env, cmd
 
 
 def run_row(ctx: Ctx, sid: str, job: dict) -> Path:
@@ -1322,15 +1388,7 @@ def run_row(ctx: Ctx, sid: str, job: dict) -> Path:
         if stamp_ckpt_sha(Path(have["stamp"])) == ckpt_sha(job["ckpt"]):
             return Path(have["stamp"])
         ctx.say("ROW", f"stage={sid} row={job['key']}: the recorded stamp is of another checkpoint -- rerun")
-    out_root = L.REPO / ctx.spec.d["row_out"] / ctx.run
-    tmo = (ctx.spec.d["rows"].get(job["family"]) or {}).get("timeout_s") or ctx.spec.d.get("row_timeout_s") or 5400
-    env = {"TP_OUT": str(out_root), "TP_ROW_TIMEOUT": str(int(tmo))}
-    if job.get("level_file"):
-        env["TP_LEVEL_FILE"] = job["level_file"]
-    if job.get("strip"):
-        env["TP_STRIP_KEYS"] = " ".join(job["strip"])
-    cmd = [str(HERE / "gate_row.sh"), job["name"], job["ckpt"], job["env_file"], job["manifest"], job["scenario"],
-           str(job["es"]), *job["args"]]
+    env, cmd = row_launch(ctx, job)
     last = None
     for attempt in (1, 2):
         pre_launch(ctx, sid, f"row {job['key']}")

@@ -577,6 +577,9 @@ def test_eval_carry_names_the_obs_and_command_knobs(drv):
         "KRABBY_OMNI_COMMAND_FRAME",        # world vs robot-frame command: the command TERM + obs cols 6-7
         "KRABBY_OMNI_BODY_ENVELOPE",        # body only (no default): the measured yaw-rate envelope
         "KRABBY_OMNI_BODY_CAP",             # body only (no default): the coupled move+turn cap
+        # construction-site teacher DESIGN §8.7 (2026-10-28), default off (v1 / 10 write nothing):
+        "KRABBY_OMNI_OBS_LAYOUT",           # the observation layout (env + runner sizes)
+        "KRABBY_OMNI_HIST_FRAMES",          # the history-encoder length (runner)
     }
     assert drv.EVAL_CARRY_BODY_ONLY == ("KRABBY_OMNI_BODY_ENVELOPE", "KRABBY_OMNI_BODY_CAP")
     # The hide RAMP is keyed on the env step counter, which restarts at 0 in an eval process: carried,
@@ -646,7 +649,9 @@ def test_eval_carry_defaults_stand_in_only_for_keys_no_preset_sets(drv):
                                        # PPO-construction plan step 2: each knob's off spelling
                                        "KRABBY_STD_PARAM": "0", "KRABBY_INIT_STD": "0",
                                        # robot-frame velocity commands step 2: body_knobs' off value
-                                       "KRABBY_OMNI_COMMAND_FRAME": "world"}
+                                       "KRABBY_OMNI_COMMAND_FRAME": "world",
+                                       # construction-site teacher DESIGN §8.7: obs_layout's off spellings
+                                       "KRABBY_OMNI_OBS_LAYOUT": "v1", "KRABBY_OMNI_HIST_FRAMES": "10"}
     # The five keys the presets DO set keep the preset's value, bitwise -- the defaults changed
     # nothing about the rows that already ran.
     ev = _eval_envs(drv)["canary"]

@@ -109,6 +109,17 @@ train the -y branch through the shared weights (the scoping workflow's finding: 
 first genuinely one-direction omni run: it keeps the ``M_x`` image (which ties forward travel
 to backward travel and removes the lead-row preference) and drops both images that touch the
 handedness the sampler is trying not to train.
+
+OBSERVATION LAYOUT v2 (construction-site teacher DESIGN §4.7, 2026-10-28; DEFAULT OFF). When the observation
+term's params carry ``obs_layout = "v2"`` (``KRABBY_OMNI_OBS_LAYOUT=v2``), :func:`build_mirrors` returns two
+:class:`OmniMirrorV2` maps over the 1924 columns of ``config/crab_hex/obs_layout.py`` instead -- dispatched BEFORE
+``_fwd._resolve_layout``, which infers a history length from the v1 widths and cannot parse 1924. Every per-step,
+priv_explicit and priv_latent rule is the shipped one, read off a ``_fwd.CrabHexMirror`` built with a 1-ray scan and
+no history (so the head tables and the joint / action / contact rules cannot diverge); the v2-only blocks are:
+the 23 x 31 scan (``build_scan_permutation``; exact, the v2 grid is symmetric about both planes), the six 5 x 5
+foot patches (``M_y``: ``out[f, i, j] = in[LR(f), i, 4 - j]``; ``M_x``: ``out[f, i, j] = in[FA(f), 4 - i, j]``;
+signs +1), and the reserved channels (per-foot mu_eff and both soil blocks permuted by the plane's leg swap,
+payload and delay invariant). Without the param, everything above is today's code, byte for byte.
 """
 
 from __future__ import annotations
@@ -146,6 +157,10 @@ def _load_once(path: Path, name: str):
 _fwd = _load_once(_FWD_MIRROR_PY, _FWD_MODULE_NAME)
 #: The sideways (fore-aft) mirror module: the ``x = 0`` plane's joint/leg/vec3 constants.
 _side = _load_once(_SIDE_MIRROR_PY, _SIDE_MODULE_NAME)
+#: The observation-layout module (pure; ``omni_knobs``' module name, so one object per process): the v2 column map.
+_OBS_LAYOUT_NAME = "crab_hex_omni_obs_layout"
+_OBS_LAYOUT_PY = _TASKS_DIR / "crab_hex_omni_task" / "config" / "crab_hex" / "obs_layout.py"
+_ol = _load_once(_OBS_LAYOUT_PY, _OBS_LAYOUT_NAME)
 
 
 # ------------------------------------------------------------------------- the two planes
@@ -346,6 +361,13 @@ def build_mirrors(env, obs_dim: int) -> tuple[object, object]:
         rod_leg_names=_rod_leg_names(env) if lpf_obs else None,
         stand_bit_clock=bool(params.get(OBS_STAND_CLOCK_PARAM, False)),
     )
+    # NOTE(site teacher DESIGN §4.7 B4, 2026-10-28): layout v2 dispatches HERE, before _resolve_layout (which
+    # cannot parse the 1924 width); absent / v1 is today's path below, byte for byte.
+    if str(params.get(OBS_LAYOUT_PARAM, "v1")).strip().lower() == "v2":
+        if lr_perm is not None or fa_perm is not None or len(lr_signs) != N_HEAD:
+            raise ValueError("crab_hex_omni_mirror: observation layout v2 refuses the head extensions "
+                             "(stand_obs / lpf_obs; DESIGN §4.2)")
+        return build_v2_mirrors(_v2_names(env), lr_signs, fa_signs)
     layout = _fwd._resolve_layout(env, obs_dim, n_head=len(lr_signs))
     lr = _fwd.CrabHexMirror(
         **layout,
@@ -365,6 +387,139 @@ def build_mirrors(env, obs_dim: int) -> tuple[object, object]:
         scan_axis=SCAN_AXIS_FA,
         vec3_signs=VEC3_SIGNS_FA,
     )
+    return lr, fa
+
+
+# ------------------------------------------------------------------------ observation layout v2 (2026-10-28)
+#: The observation-term param that selects the layout (``obs_layout.OBS_LAYOUT_PARAM``).
+OBS_LAYOUT_PARAM = "obs_layout"
+#: The per-foot reserved blocks (FEET order, permuted by the plane's leg swap); payload and delay are invariant.
+V2_PER_FOOT_RESERVED = ("mu_eff", "soil_sinkage", "soil_stiffness")
+
+
+class OmniMirrorV2:
+    """One plane's mirror over the v2 observation: ``out = x[..., perm] * sign`` (DESIGN §4.7).
+
+    Duck-types ``_fwd.CrabHexMirror`` in full: ``obs_dim``, ``n_prop``, ``obs_perm``, ``obs_sign``, ``act_perm``,
+    ``act_sign`` (device tensors) and ``mirror_obs`` / ``mirror_actions`` -- what the symmetry augmentation and the
+    harness's ``--canon`` path read.
+    """
+
+    def __init__(self, perm, sign, act_perm, act_sign, obs_dim: int = 1924, *, n_prop: int = 89,
+                 device: torch.device | str = "cpu"):
+        if len(perm) != obs_dim or len(sign) != obs_dim:
+            raise ValueError(f"OmniMirrorV2: perm / sign length {len(perm)} / {len(sign)} != obs_dim {obs_dim}")
+        if sorted(perm) != list(range(obs_dim)):
+            raise ValueError("OmniMirrorV2: perm is not a permutation of the observation columns")
+        self.n_prop = int(n_prop)
+        self.obs_dim = int(obs_dim)
+        self.obs_perm = torch.tensor(list(perm), dtype=torch.long, device=device)
+        self.obs_sign = torch.tensor(list(sign), dtype=torch.float32, device=device)
+        self.act_perm = torch.as_tensor(act_perm, dtype=torch.long, device=device).clone()
+        self.act_sign = torch.as_tensor(act_sign, dtype=torch.float32, device=device).clone()
+
+    def mirror_obs(self, obs: torch.Tensor) -> torch.Tensor:
+        if obs.shape[-1] != self.obs_dim:
+            raise ValueError(f"obs dim {obs.shape[-1]} != expected {self.obs_dim}")
+        return obs[..., self.obs_perm] * self.obs_sign
+
+    def mirror_actions(self, actions: torch.Tensor) -> torch.Tensor:
+        return actions[..., self.act_perm] * self.act_sign
+
+
+def _v2_names(env) -> dict:
+    """The name kwargs ``_resolve_layout`` would build (same expressions), without its v1 width inference.
+
+    Also checks the live scanner carries the v2 grid (``obs_layout.SCAN["v2"]``): the scan permutation below is
+    built for 23 x 31 ``xy`` rays, and a v1 scanner under a v2 param would mirror the wrong grid silently.
+    """
+    uenv = getattr(env, "unwrapped", env)
+    robot = uenv.scene["robot"]
+    action_term = uenv.action_manager.get_term("joint_pos")
+    action_names = list(getattr(action_term, "_joint_names", None) or action_term.joint_names)
+    sensor = uenv.scene.sensors["contact_forces"]
+    pat = uenv.scene.sensors["height_scanner"].cfg.pattern_cfg
+    want = _ol.SCAN["v2"]
+    if (abs(float(pat.resolution) - want["resolution"]) > 1e-9
+            or any(abs(float(a) - b) > 1e-9 for a, b in zip(pat.size, want["size"]))
+            or getattr(pat, "ordering", "xy") != "xy"):
+        raise ValueError(f"crab_hex_omni_mirror: obs_layout v2 needs the v2 scan grid {want}, the scanner has "
+                         f"resolution {pat.resolution}, size {list(pat.size)}, ordering {getattr(pat, 'ordering', 'xy')}")
+    return dict(
+        joint_names=list(robot.joint_names),
+        action_joint_names=action_names,
+        contact_body_names=[n for n in sensor.body_names if n.endswith("_Footpad")],
+        device=uenv.device,
+    )
+
+
+def _v2_plane(names: dict, head: list, *, joint_sign_rules, leg_swap, scan_axis: str, vec3_signs) -> OmniMirrorV2:
+    """One plane's :class:`OmniMirrorV2` from the shipped per-step / priv rules plus the v2-only blocks."""
+    # The shipped maps: a CrabHexMirror over prop | 1 scan ray | priv (9 + 53) with no history (obs_dim 152):
+    # obs_perm[:89] is the step map and obs_perm[90:152] - 90 the 62-column priv map in local indices.
+    base = _fwd.CrabHexMirror(
+        **{k: v for k, v in names.items() if k != "device"},
+        scan_nx=1, scan_ny=1, scan_ordering="xy", history_length=0, device="cpu",
+        head_signs=list(head), joint_sign_rules=joint_sign_rules, leg_swap=leg_swap, scan_axis=scan_axis,
+        vec3_signs=vec3_signs,
+    )
+    n_prop = _ol.N_PROP
+    sl = _ol.block_slices("v2")
+    n_priv = (sl["priv_explicit"].stop - sl["priv_explicit"].start) + (sl["priv_latent"].stop - sl["priv_latent"].start)
+    if base.n_prop != n_prop or base.obs_dim != n_prop + 1 + n_priv:
+        raise ValueError(f"crab_hex_omni_mirror v2: the shipped step map is {base.n_prop} wide (obs_dim "
+                         f"{base.obs_dim}); layout v2 needs {n_prop} (obs_dim {n_prop + 1 + n_priv})")
+    bp, bs = base.obs_perm.tolist(), base.obs_sign.tolist()
+    step_perm, step_sign = bp[:n_prop], bs[:n_prop]
+    priv_perm = [p - (n_prop + 1) for p in bp[n_prop + 1:]]
+    priv_sign = bs[n_prop + 1:]
+
+    width = _ol.total_width("v2")
+    perm, sign = list(range(width)), [1.0] * width
+
+    def put(dst0: int, src0: int, local_perm, local_sign=None) -> None:
+        for k, p in enumerate(local_perm):
+            perm[dst0 + k] = src0 + p
+            sign[dst0 + k] = 1.0 if local_sign is None else float(local_sign[k])
+
+    put(0, 0, step_perm, step_sign)
+    grid = _ol.SCAN["v2"]
+    s0 = sl["scan"].start
+    put(s0, s0, _fwd.build_scan_permutation(grid["nx"], grid["ny"], "xy", scan_axis))
+    feet = list(_ol.FEET)
+    foot_perm = [feet.index(leg_swap[f]) for f in feet]
+    n = _ol.PATCH_N
+    patch = []
+    for f in range(len(feet)):
+        for i in range(n):
+            for j in range(n):
+                si, sj = (i, n - 1 - j) if scan_axis == "y" else (n - 1 - i, j)
+                patch.append(foot_perm[f] * n * n + si * n + sj)
+    put(sl["foot_patches"].start, sl["foot_patches"].start, patch)
+    put(sl["priv_explicit"].start, sl["priv_explicit"].start, priv_perm, priv_sign)
+    r = sl["reserved"].start
+    for name, w in _ol.RESERVED_V2:
+        if name in V2_PER_FOOT_RESERVED:
+            assert w == len(feet), (name, w)
+            put(r, r, foot_perm)
+        else:
+            put(r, r, list(range(w)))
+        r += w
+    assert r == sl["reserved"].stop
+    h0 = sl["history"].start
+    for t in range(_ol.OBS_HISTORY_FRAMES):
+        put(h0 + t * n_prop, h0 + t * n_prop, step_perm, step_sign)
+    return OmniMirrorV2(perm, sign, base.act_perm.tolist(), base.act_sign.tolist(), obs_dim=width, n_prop=n_prop,
+                        device=names.get("device", "cpu"))
+
+
+def build_v2_mirrors(names: dict, lr_signs: list, fa_signs: list) -> tuple[OmniMirrorV2, OmniMirrorV2]:
+    """``(lr, fa)`` over observation layout v2 from resolved ``names`` (``joint_names``, ``action_joint_names``,
+    ``contact_body_names``, ``device``) and the two 17-slot head tables (:func:`head_signs`)."""
+    lr = _v2_plane(names, lr_signs, joint_sign_rules=JOINT_SIGN_RULES_LR, leg_swap=LEG_SWAP_LR,
+                   scan_axis=SCAN_AXIS_LR, vec3_signs=VEC3_SIGNS_LR)
+    fa = _v2_plane(names, fa_signs, joint_sign_rules=JOINT_SIGN_RULES_FA, leg_swap=LEG_SWAP_FA,
+                   scan_axis=SCAN_AXIS_FA, vec3_signs=VEC3_SIGNS_FA)
     return lr, fa
 
 

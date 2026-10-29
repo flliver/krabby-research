@@ -289,6 +289,10 @@ class OmniStudentStep:
         if cfg.get("empirical_normalization"):
             raise ValueError("OmniStudentStep: empirical_normalization is not supported (the omni student "
                              "runner never sets it)")
+        if cfg.get("obs_layout") is not None:
+            # NOTE(site teacher DESIGN §4.4, 2026-10-28): every column offset this step uses is layout v1's (1149)
+            raise ValueError("OmniStudentStep: the omni student is v1-only until P4; this runner cfg carries the "
+                             f"observation layout {cfg['obs_layout'].get('layout')!r} (KRABBY_OMNI_OBS_LAYOUT)")
         est, de = cfg["estimator"], cfg["depth_encoder"]
         alg = runner.alg
         layout = camera_layout(de)  # (absent keys: the v0 layout)

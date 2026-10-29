@@ -27,6 +27,14 @@ if TYPE_CHECKING:
 _LEFT_LEGS = ("FL", "ML", "RL")
 
 
+def _first_delay_steps(action_delay_steps) -> float:
+    """The FIRST scheduled delay of ``cfg.action_delay_steps`` (an int or a list; the base term pops it at its first
+    ``process_actions``), as a float. An empty list (a fully consumed schedule) reads 0.0."""
+    if isinstance(action_delay_steps, (list, tuple)):
+        return float(action_delay_steps[0]) if len(action_delay_steps) else 0.0
+    return float(action_delay_steps)
+
+
 class CrabHexDelayedJointPositionAction(DelayedJointPositionAction):
     """Clip policy actions before the delay buffer so ``last_action`` obs matches applied commands.
 
@@ -182,6 +190,118 @@ class CrabHexDelayedJointPositionAction(DelayedJointPositionAction):
         if self._stand_park:
             self.clock_parked = torch.zeros(self.num_envs, dtype=torch.bool, device=self.device)
 
+        # NOTE(site teacher DR, 2026-10-28; site_teacher DESIGN §6.3): three OPTIONAL, DEFAULT-OFF knobs of the
+        # construction-site teacher (``omni/config/crab_hex/site_dr_knobs.py``), read off action-cfg INSTANCE
+        # attributes the shipped cfgs do not carry (``getattr`` -> None -> today's code, bitwise; no buffer, no draw):
+        #
+        # ``site_delay_range`` (``KRABBY_SITE_ACTION_DELAY``): a per-env action delay U{lo..hi} policy steps, re-drawn
+        # at every reset, replacing the scalar ``self.delay`` index in ``process_actions``;
+        # ``site_rod_scale`` (``KRABBY_SITE_ROD_SCALE``): a per-env scale U(lo, hi) on both linear actuators' rod
+        # speed (the slew limit in ``_apply_pitch_linkage``);
+        # ``site_cam_scale`` (``KRABBY_SITE_CAM_SCALE``): a per-env scale U(lo, hi) on the cam motor's effort limit
+        # and saturation effort (the cam actuator's rows, written at reset from the captured nominal tensors).
+        #
+        # All three draw from ONE private generator (``site_dr.SITE_ACT_SALT``), never the global stream.
+        # ``nominal_delay_steps`` is read here, before the base term's first ``pop(0)`` of ``_action_delay_steps``
+        # (which ALIASES ``cfg.action_delay_steps`` and so mutates the cfg list itself): ``realised_delay_steps``
+        # falls back on it until the first ``process_actions`` creates ``self.delay``.
+        self.nominal_delay_steps = _first_delay_steps(cfg.action_delay_steps) if cfg.use_delay else 0.0
+        site_delay = getattr(cfg, "site_delay_range", None)
+        site_rod = getattr(cfg, "site_rod_scale", None)
+        site_cam = getattr(cfg, "site_cam_scale", None)
+        if site_delay is not None or site_rod is not None or site_cam is not None:
+            from parkour_tasks.crab_hex_omni_task.mdp import site_dr  # noqa: PLC0415 - armed path only
+
+            self._site_dr_setup(env, site_dr, site_delay, site_rod, site_cam)
+
+    def _site_dr_setup(self, env, site_dr, delay_range, rod_range, cam_range) -> None:
+        """Armed site DR (see the ``__init__`` NOTE): buffers, the private generator and the cam nominals.
+
+        Buffers hold nominal values (delay = lo, scales = 1) until the first reset draws them; the RL env resets every
+        env before its first step. Raises ``ValueError`` for a delay the term cannot apply and ``RuntimeError`` when the
+        cam actuator cannot be scaled per env.
+        """
+        n = self.num_envs
+        self._site_ranges = (
+            None if delay_range is None else (int(delay_range[0]), int(delay_range[1])),
+            None if rod_range is None else (float(rod_range[0]), float(rod_range[1])),
+            None if cam_range is None else (float(cam_range[0]), float(cam_range[1])),
+        )
+        self._site_draw = site_dr.draw_site_actions
+        self._site_gen = site_dr.make_generator(getattr(env.cfg, "seed", None), site_dr.SITE_ACT_SALT)
+        delay_r, rod_r, cam_r = self._site_ranges
+        if delay_r is not None:
+            hist = int(self._action_history_buf.shape[1])
+            if not self._use_delay:
+                raise ValueError("site_delay_range needs use_delay=True (the undelayed path reads no history slot)")
+            if not 0 <= delay_r[0] <= delay_r[1] <= hist - 1:
+                raise ValueError(f"site_delay_range {delay_r} needs 0 <= lo <= hi <= history_length - 1 = {hist - 1}")
+            self._site_delay = torch.full((n,), delay_r[0], dtype=torch.long, device=self.device)
+            self._site_rows = torch.arange(n, device=self.device)
+        if rod_r is not None:
+            self._rod_scale = torch.ones((n, 1), device=self.device)
+        if cam_r is not None:
+            actuator = self._cam_actuator()
+            n_cam = len(self._cam_shaft_joint_ids)
+            nominal = {"effort_limit": actuator.effort_limit,
+                       "_saturation_effort": getattr(actuator, "_saturation_effort", None)}
+            for name, value in nominal.items():
+                if not isinstance(value, torch.Tensor) or tuple(value.shape) != (n, n_cam):
+                    raise RuntimeError(f"site_cam_scale scales the cam actuator's {name} per env, which needs an "
+                                       f"({n}, {n_cam}) tensor; got {type(value).__name__} "
+                                       f"{tuple(getattr(value, 'shape', ()))}")
+            self._cam_actuator_ref = actuator
+            self._cam_nom_effort = actuator.effort_limit.clone()
+            self._cam_nom_sat = actuator._saturation_effort.clone()
+            self._cam_scale = torch.ones((n, 1), device=self.device)
+
+    def _cam_actuator(self):
+        """The ONE actuator group that owns exactly the ``*_Body_CamShaft_RevoluteJoint`` joints."""
+        names = list(self._asset.joint_names)
+        shaft = {names[i] for i in self._cam_shaft_joint_ids}
+        if not shaft:
+            raise RuntimeError("site_cam_scale: this articulation has no *_Body_CamShaft_RevoluteJoint")
+        owners = [a for a in self._asset.actuators.values() if shaft & set(a.joint_names)]
+        if len(owners) != 1 or set(owners[0].joint_names) != shaft:
+            raise RuntimeError(f"site_cam_scale: the cam shaft joints must be exactly one actuator group, got "
+                               f"{[sorted(a.joint_names) for a in owners]}")
+        return owners[0]
+
+    def _site_dr_reset(self, env_ids) -> None:
+        """Re-draw the armed site DR for the resetting rows (private generator, one draw block per reset)."""
+        ids = torch.as_tensor(env_ids, device=self.device).to(torch.long).reshape(-1)
+        if ids.numel() == 0:
+            return
+        delay_r, rod_r, cam_r = self._site_ranges
+        delay, rod, cam = self._site_draw(int(ids.numel()), self._site_gen, delay_r, rod_r, cam_r)
+        if delay is not None:
+            self._site_delay[ids] = delay.to(self.device)
+        if rod is not None:
+            self._rod_scale[ids] = rod.to(self.device).unsqueeze(1)
+        if cam is not None:
+            scale = cam.to(self.device).unsqueeze(1)
+            self._cam_scale[ids] = scale
+            actuator = self._cam_actuator_ref
+            actuator.effort_limit[ids] = self._cam_nom_effort[ids] * scale
+            actuator._saturation_effort[ids] = self._cam_nom_sat[ids] * scale
+
+    def realised_delay_steps(self) -> torch.Tensor:
+        """``(N,)`` float32: the action delay in policy steps this term applies now.
+
+        Per env when ``site_delay_range`` is armed; else the scalar ``self.delay`` when it exists and ``use_delay``
+        is on; else ``nominal_delay_steps`` (``self.delay`` is created by the first ``process_actions``, and the
+        observation manager's dimension probe calls the observation term before any step). 1.0 in every phase mode.
+        """
+        site = getattr(self, "_site_delay", None)
+        if site is not None:
+            return site.to(torch.float32)
+        delay = getattr(self, "delay", None)
+        if delay is not None and self._use_delay:
+            value = float(delay)
+        else:
+            value = float(getattr(self, "nominal_delay_steps", 0.0))
+        return torch.full((self.num_envs,), value, dtype=torch.float32, device=self.device)
+
     @property
     def rod_cmd_filtered(self) -> torch.Tensor:
         """``(N, 12)`` low-passed rod-length command, [hip x6 | knee x6] in leg order, each in
@@ -217,6 +337,9 @@ class CrabHexDelayedJointPositionAction(DelayedJointPositionAction):
         staged = self.rsi_clock_staged[env_ids]
         self.clock_phase[env_ids] = torch.where(torch.isfinite(staged), staged, fresh)
         self.rsi_clock_staged[env_ids] = float("nan")
+        # Site DR (default off: no generator, nothing drawn): after the clock draw, which keeps its global stream.
+        if getattr(self, "_site_gen", None) is not None:
+            self._site_dr_reset(env_ids)
 
     def _cam_raw_bounds(self, env_ids, like: torch.Tensor):
         """``(scale, lo, hi)`` shaped like ``like`` (``(k, n_cam)``) for the cam columns of
@@ -341,6 +464,9 @@ class CrabHexDelayedJointPositionAction(DelayedJointPositionAction):
             self._hip_rod_cmd_lpf = linkage.lpf_step(self._hip_rod_cmd_lpf, lam_h_cmd, self._lpf_alpha)
             lam_h_cmd = self._hip_rod_cmd_lpf
         max_step_h = linkage.HIP_SPEED_M_S * dt
+        rod_scale = getattr(self, "_rod_scale", None)   # site DR (default off): per-env (N, 1) rod-speed scale
+        if rod_scale is not None:
+            max_step_h = max_step_h * rod_scale
         dlam_h = (lam_h_cmd - self._hip_rod_len).clamp(-max_step_h, max_step_h)
         self._hip_rod_len += dlam_h
         self.hip_rod_speed = dlam_h / dt
@@ -370,6 +496,8 @@ class CrabHexDelayedJointPositionAction(DelayedJointPositionAction):
             self._knee_rod_cmd_lpf = linkage.lpf_step(self._knee_rod_cmd_lpf, lam_k_cmd, self._lpf_alpha)
             lam_k_cmd = self._knee_rod_cmd_lpf
         max_step_k = linkage.KNEE_SPEED_M_S * dt
+        if rod_scale is not None:
+            max_step_k = max_step_k * rod_scale
         dlam_k = (lam_k_cmd - self._knee_rod_len).clamp(-max_step_k, max_step_k)
         self._knee_rod_len += dlam_k
         self.knee_rod_speed = dlam_k / dt
@@ -461,7 +589,11 @@ class CrabHexDelayedJointPositionAction(DelayedJointPositionAction):
             [self._action_history_buf[:, 1:].clone(), clipped_actions[:, None, :].clone()], dim=1
         )
         indices = -1 - self.delay
-        if self._use_delay:
+        site_delay = getattr(self, "_site_delay", None)   # site DR (default off): per-env delay, (N,) long
+        if self._use_delay and site_delay is not None:
+            last = self._action_history_buf.shape[1] - 1
+            self._raw_actions[:] = self._action_history_buf[self._site_rows, last - site_delay]
+        elif self._use_delay:
             self._raw_actions[:] = self._action_history_buf[:, indices.long()]
         else:
             self._raw_actions[:] = clipped_actions

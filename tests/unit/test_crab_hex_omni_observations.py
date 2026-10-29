@@ -186,7 +186,7 @@ exec(
 )
 _FWD_HOOK_NS = dict(_FWD_CALL_NS)
 for _hook in ("_steering_channels", "_command_channels", "_extra_head_dim", "_extra_head_channels",
-              "_clock_channels"):
+              "_clock_channels", "_obs_buf_hook"):
     exec(
         compile(
             "from __future__ import annotations\n"
@@ -208,6 +208,8 @@ class _StubForwardObservations:
     _extra_head_dim = _FWD_HOOK_NS["_extra_head_dim"]
     _extra_head_channels = _FWD_HOOK_NS["_extra_head_channels"]
     _clock_channels = _FWD_HOOK_NS["_clock_channels"]
+    # the per-step row hook (site teacher DESIGN §4.9): the forward one returns its argument
+    _obs_buf_hook = _FWD_HOOK_NS["_obs_buf_hook"]
 
     def __init__(self, cfg, env):
         g = torch.Generator().manual_seed(20260916)

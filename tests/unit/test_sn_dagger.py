@@ -196,11 +196,18 @@ def test_eval_carry_matches_run_phases(SPEC):
     # NOTE(robot-frame velocity commands campaign step 2, 2026-10-15): run_phases grew exactly the three
     # command-frame keys after this (closed, world-frame) campaign froze its copy; the frame's off value
     # ("world") is what an absent key builds, so the frozen copy is run_phases' carry minus those three.
+    # NOTE(construction-site teacher campaign, 2026-10-28): ... and, after those three, exactly the two v2-layout keys
+    # (DESIGN §8.7; their defaults "v1" / "10" are the off spellings that write nothing, so an absent key builds the
+    # same cfg): the frozen copy is run_phases' carry minus those five.
+    layout = ("KRABBY_OMNI_OBS_LAYOUT", "KRABBY_OMNI_HIST_FRAMES")
     frame = ("KRABBY_OMNI_COMMAND_FRAME", "KRABBY_OMNI_BODY_ENVELOPE", "KRABBY_OMNI_BODY_CAP")
-    assert tuple(ns["EVAL_CARRY"][-3:]) == frame
-    assert tuple(k for k in ns["EVAL_CARRY"] if k not in frame) == SPEC.EVAL_CARRY
-    assert {k: v for k, v in ns["EVAL_CARRY_DEFAULTS"].items() if k not in frame} == SPEC.EVAL_CARRY_DEFAULTS
+    later = frame + layout
+    assert tuple(ns["EVAL_CARRY"][-5:]) == later
+    assert tuple(k for k in ns["EVAL_CARRY"] if k not in later) == SPEC.EVAL_CARRY
+    assert {k: v for k, v in ns["EVAL_CARRY_DEFAULTS"].items() if k not in later} == SPEC.EVAL_CARRY_DEFAULTS
     assert ns["EVAL_CARRY_DEFAULTS"]["KRABBY_OMNI_COMMAND_FRAME"] == "world"
+    assert (ns["EVAL_CARRY_DEFAULTS"]["KRABBY_OMNI_OBS_LAYOUT"], ns["EVAL_CARRY_DEFAULTS"]["KRABBY_OMNI_HIST_FRAMES"]) \
+        == ("v1", "10")
 
 
 def _effective_trainer_env(SPEC):

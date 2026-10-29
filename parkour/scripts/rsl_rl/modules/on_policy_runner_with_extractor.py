@@ -59,6 +59,50 @@ ALG_CFG_IGNORED_KEYS = ("share_cnn_encoders",)
 #: The algorithm-cfg keys the distillation runner passes to ``DistillationWithExtractor``.
 DISTILLATION_ALG_CFG_KEYS = ("learning_rate", "max_grad_norm")
 
+#: NOTE(site teacher DESIGN §4.4, 2026-10-28): the checkpoint key of the omni observation-layout record. Written for
+#: layout v2 only (``train_cfg["obs_layout"]``, from the omni runner cfgs' ``_apply_obs_layout``); a checkpoint or
+#: cfg without one is layout v1 (T*), so every v1 checkpoint and cfg is unchanged.
+OBS_LAYOUT_CKPT_KEY = "omni_obs_layout"
+#: The record a checkpoint / cfg WITHOUT one stands for.
+OBS_LAYOUT_V1_RECORD = {"layout": "v1"}
+#: The history frames the observation carries in every layout (only the encoder input may be shorter).
+OBS_HISTORY_FRAMES = 10
+
+
+def obs_layout_record(train_cfg) -> dict | None:
+    """The cfg's observation-layout record (``train_cfg["obs_layout"]``), or None (layout v1)."""
+    record = train_cfg.get("obs_layout") if hasattr(train_cfg, "get") else None
+    return dict(record) if isinstance(record, dict) else None
+
+
+def check_obs_layout_width(record: dict | None, num_obs: int, policy_cfg: dict) -> None:
+    """A v2 record must match the live observation width, and the actor's network slices must tile it."""
+    if record is None:
+        return
+    actor_cfg = policy_cfg["actor"]
+    width = int(record["width"])
+    if int(num_obs) != width:
+        raise ValueError(f"observation layout {record.get('layout')}: the env's policy observation is {num_obs} "
+                         f"wide, the agent cfg's layout record declares {width}")
+    tiled = (int(actor_cfg["num_prop"]) + int(actor_cfg["num_scan"]) + int(actor_cfg["num_priv_explicit"])
+             + int(actor_cfg["num_priv_latent"]) + OBS_HISTORY_FRAMES * int(actor_cfg["num_prop"]))
+    if tiled != width:
+        raise ValueError(f"observation layout {record.get('layout')}: the actor's network slices tile {tiled} "
+                         f"columns, the layout record declares {width}")
+
+
+def check_checkpoint_obs_layout(checkpoint, train_cfg, source: str = "the checkpoint") -> None:
+    """The checkpoint's layout record (absent = v1) must equal the cfg's (absent = v1); raise naming the fields."""
+    saved = checkpoint.get(OBS_LAYOUT_CKPT_KEY) if hasattr(checkpoint, "get") else None
+    saved = dict(OBS_LAYOUT_V1_RECORD) if saved is None else dict(saved)
+    current = obs_layout_record(train_cfg)
+    current = dict(OBS_LAYOUT_V1_RECORD) if current is None else current
+    differ = sorted(k for k in set(saved) | set(current) if saved.get(k) != current.get(k))
+    if differ:
+        raise ValueError(f"{source} was trained on observation layout {saved.get('layout')!r}, this cfg builds "
+                         f"{current.get('layout')!r}; differing fields {differ}: "
+                         + "; ".join(f"{k}: {saved.get(k)!r} != {current.get(k)!r}" for k in differ))
+
 
 def filter_ppo_alg_cfg(alg_class, alg_cfg: dict) -> dict:
     """The algorithm-cfg keys ``alg_class.__init__`` accepts; raise on any other unknown key.
@@ -127,6 +171,8 @@ class OnPolicyRunnerWithExtractor(OnPolicyRunner):
 
         obs, extras = self.env.get_observations()
         num_obs = obs.shape[1]
+        # NOTE(site teacher DESIGN §4.4): a layout-v2 cfg must match the live width (v1: no record, no check)
+        check_obs_layout_width(obs_layout_record(train_cfg), num_obs, self.policy_cfg)
         
         if self.training_type == "rl":
             if "critic" in extras["observations"]:
@@ -882,6 +928,10 @@ class OnPolicyRunnerWithExtractor(OnPolicyRunner):
             layout = camera_layout(self.cfg["depth_encoder"])
             if layout["rig"] != OMNI_V0_RIG:
                 saved_dict[OMNI_LAYOUT_KEY] = layout
+        # -- the omni observation-layout record, for layout v2 only (v1 checkpoints are unchanged)
+        obs_record = obs_layout_record(self.cfg)
+        if obs_record is not None:
+            saved_dict[OBS_LAYOUT_CKPT_KEY] = obs_record
         # save model
         torch.save(saved_dict, path)
 
@@ -891,6 +941,8 @@ class OnPolicyRunnerWithExtractor(OnPolicyRunner):
 
     def load(self, path: str, load_optimizer: bool = True):
         loaded_dict = torch.load(path, weights_only=False)
+        # the checkpoint's observation layout (absent = v1) must be this cfg's (absent = v1), before any shape error
+        check_checkpoint_obs_layout(loaded_dict, self.cfg, source=str(path))
         if is_omni_student(self.cfg):
             # a student checkpoint must have been trained on this cfg's camera layout (rig, groups, shape and every
             # camera knob); a teacher checkpoint (no depth encoder) is not checked

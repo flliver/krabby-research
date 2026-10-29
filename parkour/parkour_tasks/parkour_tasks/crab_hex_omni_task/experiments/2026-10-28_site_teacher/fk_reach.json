@@ -1,0 +1,118 @@
+{
+  "h0": 1.05,
+  "grid": {
+    "yaw": 11,
+    "hip_rod": 41,
+    "knee_rod": 41,
+    "rod_window_m": [
+      0.45,
+      0.65
+    ]
+  },
+  "per_leg": {
+    "FL": {
+      "rise_max": 0.8215846371822335,
+      "drop_max": 0.4601908410024467,
+      "step_over_max": 1.1327000512794172,
+      "gap_lateral_max": 1.0486306111906767,
+      "gap_fore_aft_max": 0.922705181626627,
+      "rho0": 0.374233746323763
+    },
+    "FR": {
+      "rise_max": 0.8215846371822335,
+      "drop_max": 0.4601908410024467,
+      "step_over_max": 1.1327000512794172,
+      "gap_lateral_max": 1.0486306111906767,
+      "gap_fore_aft_max": 0.922705181626627,
+      "rho0": 0.374233746323763
+    },
+    "ML": {
+      "rise_max": 0.8215846371822335,
+      "drop_max": 0.4601908410024467,
+      "step_over_max": 1.1327000512794172,
+      "gap_lateral_max": 1.0486306111906767,
+      "gap_fore_aft_max": 0.8799294924445176,
+      "rho0": 0.37423374632376305
+    },
+    "MR": {
+      "rise_max": 0.8215846371822335,
+      "drop_max": 0.4601908410024467,
+      "step_over_max": 1.1327000512794172,
+      "gap_lateral_max": 1.0486306111906767,
+      "gap_fore_aft_max": 0.8799294924445176,
+      "rho0": 0.37423374632376305
+    },
+    "RL": {
+      "rise_max": 0.8215846371822335,
+      "drop_max": 0.4601908410024467,
+      "step_over_max": 1.1327000512794172,
+      "gap_lateral_max": 1.0486306111906767,
+      "gap_fore_aft_max": 0.922705181626627,
+      "rho0": 0.374233746323763
+    },
+    "RR": {
+      "rise_max": 0.8215846371822335,
+      "drop_max": 0.4601908410024467,
+      "step_over_max": 1.1327000512794172,
+      "gap_lateral_max": 1.0486306111906767,
+      "gap_fore_aft_max": 0.922705181626627,
+      "rho0": 0.374233746323763
+    }
+  },
+  "min": {
+    "rise_max": 0.8215846371822335,
+    "drop_max": 0.4601908410024467,
+    "step_over_max": 1.1327000512794172,
+    "gap_lateral_max": 1.0486306111906767,
+    "gap_fore_aft_max": 0.8799294924445176
+  },
+  "toe_envelope": [
+    1.1814935985173498,
+    1.9932508126705648
+  ],
+  "caps": {
+    "DROP_CAP_M": {
+      "cap": 0.35,
+      "ladder_top": 0.35,
+      "limit": 0.4601908410024467,
+      "limit_keys": [
+        "drop_max"
+      ],
+      "clamped": false
+    },
+    "RISE_CAP_M": {
+      "cap": 0.3,
+      "ladder_top": 0.3,
+      "limit": 0.8215846371822335,
+      "limit_keys": [
+        "rise_max"
+      ],
+      "clamped": false
+    },
+    "GAP_CAP_M": {
+      "cap": 0.45,
+      "ladder_top": 0.45,
+      "limit": 0.8799294924445176,
+      "limit_keys": [
+        "gap_lateral_max",
+        "gap_fore_aft_max"
+      ],
+      "clamped": false
+    },
+    "STRADDLE_CAP_M": {
+      "cap": 0.7,
+      "ladder_top": 0.7,
+      "limit": 1.0827000512794172,
+      "limit_keys": [
+        "step_over_max"
+      ],
+      "clamped": false
+    }
+  },
+  "inputs_sha256": {
+    "crab_hex_foot_fk.py": "634c243b3b69eb39f35b1fab181382735149b0588fd5f318f2165f172394c6e5",
+    "crab_hex_linkage.py": "4fee0d0eb05bd48af2d2ab44aba210da9d4aba8d150a11fa6ae54a84c786f68d",
+    "crab_hex_dimensions.py": "cdcceaa0ffa35d2484268ed8983a0f52331138405bd69cebb5bd7093c1ab219c",
+    "all": "d424d3bd2faf9db64aba8f287488a9acb133c09a59140b94151e13114f08004f"
+  }
+}

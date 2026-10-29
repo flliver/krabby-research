@@ -1,0 +1,1241 @@
+"""The construction-site teacher's measurement and campaign tooling (site teacher DESIGN §8, §10.2 W4; CPU only).
+
+* the read-out: ``readout.py --f19`` reproduces F19's recorded ``sel`` numbers from F19's saved rows (skipped when the
+  rows are not on this machine); row resolution, pairing and CI on synthetic stamps;
+* the knob tables: every §1.2 parser round-trips ``parse(format(v)) == v`` (blank / off = None, malformed raises);
+  the driver's ``knob_parsers()`` spreads all four, the whitelist / forbidden split, one dump check per var, each
+  audited both ways on a synthetic config dump;
+* the CPU eval forward (``teacher_load``) equals the harness's estimator write at the NETWORK offsets (v1 ``0:75 ->
+  207:216``, v2 ``0:89 -> 952:961``); scan saliency = finite differences; IG completeness; the flat counterfactual;
+* attribution: the per-kind hazard rules, the base-rate fallback, the hazard-caused verdict, scan visibility, the
+  crash rule through W5's ``site_task_math`` (skipped until it lands);
+* the manifest generator is deterministic and writes the DESIGN §8.4 rows; ``EVAL_CARRY`` gains the two layout keys
+  with write-nothing defaults; the pipeline's ``row_strip`` reaches ``TP_STRIP_KEYS`` (``TP_ROW_DRY``) and ``gen``
+  refuses a composed row env carrying a site key; ``site_row.sh`` keeps ``gate_row.sh``'s contract.
+
+Tests that import ``omni_knobs`` (the driver, the pipeline's ``gen``) need W5's ``site_task_knobs.py``: skipped with a
+message until it exists.
+"""
+
+from __future__ import annotations
+
+import copy
+import importlib.util
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+torch = pytest.importorskip("torch")
+yaml = pytest.importorskip("yaml")
+
+REPO = Path(__file__).resolve().parents[2]
+OMNI = REPO / "parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task"
+CAMP = OMNI / "experiments/2026-10-28_site_teacher"
+SCRIPTS = CAMP / "scripts"
+TOOLS = OMNI / "experiments/tools"
+TP = TOOLS / "pipeline"
+PL = OMNI / "experiments/2026-10-16_task4_pipeline"
+F19_LR = Path("/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/task4/F19/lr")
+SITE_TASK_KNOBS_PY = OMNI / "config/crab_hex/site_task_knobs.py"
+SITE_TASK_MATH_PY = OMNI / "mdp/site_task_math.py"
+PY = sys.executable
+
+#: W5's modules: a test that imports omni_knobs (or W5's math) waits for them (a stub registered under the loader's
+#: module name -- a local pre-landing check -- counts too).
+HAVE_W5_KNOBS = SITE_TASK_KNOBS_PY.is_file() or "crab_hex_omni_site_task_knobs" in sys.modules
+HAVE_W5_MATH = SITE_TASK_MATH_PY.is_file() or "site_teacher_site_task_math" in sys.modules
+needs_w5_knobs = pytest.mark.skipif(not HAVE_W5_KNOBS, reason="site_task_knobs.py (W5) not landed: omni_knobs cannot "
+                                    "import, so the driver / pipeline halves are unchecked")
+needs_w5_math = pytest.mark.skipif(not HAVE_W5_MATH, reason="site_task_math.py (W5) not landed: the crash rule is "
+                                   "unchecked")
+
+
+def _load(path: Path, name: str):
+    if name in sys.modules:
+        return sys.modules[name]
+    spec = importlib.util.spec_from_file_location(name, str(path))
+    mod = importlib.util.module_from_spec(spec)
+    old = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True
+    sys.modules[name] = mod
+    try:
+        spec.loader.exec_module(mod)
+    finally:
+        sys.dont_write_bytecode = old
+    return mod
+
+
+# The script modules are loaded under the names the scripts give each other (one identity per module).
+@pytest.fixture(scope="module")
+def AT():
+    return _load(SCRIPTS / "attribution.py", "site_teacher_attribution")
+
+
+@pytest.fixture(scope="module")
+def TL():
+    return _load(SCRIPTS / "teacher_load.py", "site_teacher_teacher_load")
+
+
+@pytest.fixture(scope="module")
+def PB():
+    return _load(SCRIPTS / "probes.py", "site_teacher_probes")
+
+
+@pytest.fixture(scope="module")
+def RO():
+    return _load(SCRIPTS / "readout.py", "site_teacher_readout")
+
+
+@pytest.fixture(scope="module")
+def MM():
+    return _load(SCRIPTS / "make_site_manifest.py", "site_teacher_make_site_manifest")
+
+
+@pytest.fixture(scope="module")
+def OL():
+    return _load(OMNI / "config/crab_hex/obs_layout.py", "site_teacher_obs_layout")
+
+
+# ============================================================================== read-out
+@pytest.mark.skipif(not F19_LR.is_dir(), reason=f"F19's saved rows are not on this machine ({F19_LR})")
+def test_readout_f19_reproduces_the_recorded_sel_numbers(tmp_path):
+    out = tmp_path / "f19.json"
+    r = subprocess.run([PY, str(SCRIPTS / "readout.py"), "--f19", "--out", str(out)], capture_output=True, text=True,
+                       timeout=900, env={**os.environ, "CUDA_VISIBLE_DEVICES": ""})
+    assert r.returncode == 0, r.stdout[-4000:] + r.stderr[-4000:]
+    assert r.stdout.strip().splitlines()[-1].startswith("F19CHECK OK")
+    res = json.loads(out.read_text())
+    assert res["self_check_ok"] and len(res["self_check"]) >= 90
+    names = [c["check"] for c in res["self_check"]]
+    assert any(n.startswith("sel.json block c28000 recomputed == recorded") for n in names)
+    assert any(n.startswith("ranking == pipeline_state") for n in names)
+    assert sum(n.startswith("prescreen c") for n in names) == 5
+    assert res["roots"]["f19_lr"] == str(F19_LR)
+
+
+def test_deep_diff_compares_to_the_tolerance(RO):
+    assert RO.deep_diff({"a": [1.0, {"b": True}]}, {"a": [1.0 + 5e-13, {"b": True}]}) == []
+    assert RO.deep_diff({"a": 1.0}, {"a": 1.0 + 1e-9})
+    assert RO.deep_diff({"a": 1}, {"a": 1, "c": 2}) == ["/c: recomputed only"]
+    assert RO.deep_diff({"a": [1, 2]}, {"a": [1]})[0] == "/a: length 2 != 1"
+    assert RO.deep_diff({"a": True}, {"a": 1})                       # a bool is never a number
+    assert RO.deep_diff({"a": float("nan")}, {"a": float("nan")}) == []
+
+
+def _stamp(root: Path, name: str, scenario: str, es: int, completed, *, t="2026-10-28_12-00-00", rc=0, dirty=False,
+           role="teacher", task="Isaac-Crab-Hex-Omni-Student-Play-v0", env_vars=None, code_sha="c",
+           eval_sha="e") -> Path:
+    st = root / name / scenario / f"seed{es:03d}" / t
+    (st / "raw").mkdir(parents=True)
+    eps = [{"env_index": i, "termination_reason": "schedule_complete" if c else "fall", "n_steps": 10}
+           for i, c in enumerate(completed)]
+    (st / "scenario_metrics.json").write_text(json.dumps({"episodes": eps, "aggregate": {}}))
+    (st / "run_meta.json").write_text(json.dumps({"role": role, "scenario_id": scenario, "task": task,
+                                                   "checkpoint": f"/ck/{name}/model_1.pt", "num_envs": len(completed),
+                                                   "env_vars": {"KRABBY_PLANT": "A15+B", **(env_vars or {})}}))
+    (st / "summary.md").write_text("x\n")
+    (st / "tp_row.json").write_text(json.dumps({"rc": rc, "env_seed": es, "env_file": "/e/x.env",
+                                                 "stripped_keys": []}))
+    (st / "code_state.json").write_text(json.dumps({"code_sha": code_sha, "eval_sha": eval_sha, "dirty": str(dirty)}))
+    return st
+
+
+def test_row_resolution_and_paired_ci_on_synthetic_stamps(RO, tmp_path):
+    rng = np.random.default_rng(0)
+    a = rng.random(100) < 0.8
+    b = rng.random(100) < 0.6
+    _stamp(tmp_path, "NEW", "site_pits__omni", 1, a)
+    _stamp(tmp_path, "TST", "site_pits__omni", 1, b)
+    ra = RO.row(tmp_path, "NEW", "site_pits__omni", 1, ckpt="model_1.pt")
+    rb = RO.row(tmp_path, "TST", "site_pits__omni", 1)
+    assert ra["status"] == rb["status"] == "OK", (ra["problems"], rb["problems"])
+    assert RO.row(tmp_path, "NEW", "site_pits__omni", 1, ckpt="model_2.pt")["status"] == "BAD"
+    assert RO.row(tmp_path, "NEW", "site_pits__omni", 2)["status"] == "MISSING"
+    p = RO.paired(RO.eps(ra), RO.eps(rb), "x")
+    assert p["n"] == 100 and abs(p["diff"] - (a.mean() - b.mean())) < 1e-12
+    se = RO.TH.paired_completion_se(RO.eps(ra), RO.eps(rb))
+    assert p["se"] == se and p["ci95"] == [p["diff"] - 1.96 * se, p["diff"] + 1.96 * se]
+    assert RO.paired({0: True, 1: True}, {0: False, 1: True}, "n")["le_noise"] is False
+    assert RO.paired({i: True for i in range(100)}, {**{i: True for i in range(96)}, 96: 0, 97: 0, 98: 0, 99: 0},
+                     "n")["le_noise"] is True                                   # 0.04 is never an effect
+    with pytest.raises(RO.KeySetError):
+        RO.paired({0: True}, {1: True}, "keys")
+    # pooled keys carry the row and the env seed
+    k = RO.keyed({("s", 1): ra, ("s", 2): ra})
+    assert len(k) == 200 and ("s", 2, 99) in k
+    # a second complete stamp makes the slot ambiguous; a dirty or failed row is BAD
+    _stamp(tmp_path, "NEW", "site_pits__omni", 1, a, t="2026-10-28_13-00-00")
+    assert RO.row(tmp_path, "NEW", "site_pits__omni", 1)["status"] == "BAD"
+    _stamp(tmp_path, "D", "site_pits__omni", 1, a, dirty=True)
+    assert "code_state dirty True" in RO.row(tmp_path, "D", "site_pits__omni", 1)["problems"]
+    _stamp(tmp_path, "F", "site_pits__omni", 1, a, rc=8)
+    assert RO.row(tmp_path, "F", "site_pits__omni", 1)["status"] == "BAD"
+
+
+def test_gate_c_on_synthetic_rows_and_incomplete_elsewhere(RO, tmp_path):
+    th = RO.thresholds_template()
+    th["primary"] = ["site_pits__omni"]
+    th["names"] = {"tstar": "TST", "pilot": "PIL", "new": "NEW", "new_b": "NEWB"}
+    rng = np.random.default_rng(4)
+    for es in (1, 2):
+        _stamp(tmp_path, "NEW", "site_pits__omni", es, rng.random(100) < 0.9, t=f"2026-10-28_1{es}-00-00")
+        _stamp(tmp_path, "NEW", "site_pits__omni_flat", es, rng.random(100) < 0.3, t=f"2026-10-28_1{es}-00-00")
+        _stamp(tmp_path, "TST", "site_pits__omni", es, rng.random(100) < 0.4, t=f"2026-10-28_1{es}-00-00")
+        _stamp(tmp_path, "TST", "site_pits__omni_flat", es, rng.random(100) < 0.35, t=f"2026-10-28_1{es}-00-00")
+    ctx = RO.Ctx(th, tmp_path)
+    g = RO.ablation_gap(ctx, "new", ["site_pits__omni"], (1, 2))
+    assert g["status"] == "OK" and g["pooled"]["n"] == 200 and set(g["per_es"]) == {"es1", "es2"}
+    c = RO.gate_c(ctx)
+    # every effect line holds; the suite validity row is missing -> that condition fails, the gate FAILs (not crash)
+    assert c["conditions"]["pooled gap >= 0.2"] and c["conditions"]["gap >= T* gap + 0.2"]
+    assert c["validity_suite"]["status"] == "INCOMPLETE" and c["status"] == "FAIL"
+    res = RO.gates_mode(ctx, "es12")
+    assert res["verdicts"]["c"] == "FAIL" and res["verdicts"]["d"] == "INCOMPLETE"
+    assert res["verdicts"]["e"] == "INCOMPLETE" and res["verdicts"]["a"] == "INCOMPLETE"
+    assert RO.replication_mode(ctx)["verdicts"]["b"] == "INCOMPLETE"
+
+
+def test_episode_count_assertion_is_invalid_not_a_number(RO, tmp_path):
+    st = _stamp(tmp_path, "N", "site_pits__omni", 1, [True] * 10)
+    sm = json.loads((st / "scenario_metrics.json").read_text())
+    sm["episodes"][1]["env_index"] = 0                                   # duplicate env_index
+    (st / "scenario_metrics.json").write_text(json.dumps(sm))
+    r = RO.row(tmp_path, "N", "site_pits__omni", 1)
+    out = RO.guarded("x", RO.eps, r)
+    assert out["status"] == "INVALID"
+
+
+def _gate_th(RO, primary=("site_pits__omni",)):
+    th = RO.thresholds_template()
+    th["primary"] = list(primary)
+    th["names"] = {"tstar": "TST", "pilot": "PIL", "new": "NEW", "new_b": "NEWB"}
+    return th
+
+
+def test_a_leaked_site_key_makes_the_row_bad_and_the_gate_incomplete(RO, tmp_path):
+    rng = np.random.default_rng(7)
+    leak = {"KRABBY_SITE_FOOT_FRICTION": "0.25:1.25"}
+    for es in (1, 2):
+        _stamp(tmp_path, "NEW", "site_pits__omni", es, rng.random(100) < 0.9, env_vars=leak if es == 1 else None)
+        _stamp(tmp_path, "TST", "site_pits__omni", es, rng.random(100) < 0.4)
+    r = RO.row(tmp_path, "NEW", "site_pits__omni", 1)
+    assert r["status"] == "BAD"
+    assert "training-only site keys in the eval env: ['KRABBY_SITE_FOOT_FRICTION']" in r["problems"]
+    assert RO.row(tmp_path, "NEW", "site_pits__omni", 2)["status"] == "OK"     # KRABBY_PLANT is not a site key
+    assert RO.SITE_STRIP_KEYS == frozenset(_load(OMNI / "config/crab_hex/site_keys.py",
+                                                 "site_teacher_site_keys").eval_strip_keys())
+    ctx = RO.Ctx(_gate_th(RO), tmp_path)
+    assert RO.compare(ctx, "new", "tstar", ["site_pits__omni"], (1, 2))["status"] == "INCOMPLETE"
+    b = RO.gate_b(ctx)
+    assert b["status"] == "INCOMPLETE" and any("training-only site keys" in w for w in b["why"])
+    # a report-only site-DR row is allowed its keys (recorded in its notes)
+    _stamp(tmp_path, "NEW", "site_pits__omni_sitedr", 1, [True] * 10,
+           env_vars={**leak, "KRABBY_SITE_GROUND_COMBINE": "multiply"})
+    d = RO.row(tmp_path, "NEW", "site_pits__omni_sitedr", 1)
+    assert d["status"] == "OK", d["problems"]
+    assert any("report-only site-DR row" in n and "KRABBY_SITE_GROUND_COMBINE" in n for n in d["notes"])
+
+
+def test_paired_rows_at_different_builds_are_invalid(RO, tmp_path):
+    rng = np.random.default_rng(8)
+    for es in (1, 2):
+        _stamp(tmp_path, "NEW", "site_pits__omni", es, rng.random(100) < 0.9, code_sha="c_new")
+        _stamp(tmp_path, "NEW", "site_pits__omni_flat", es, rng.random(100) < 0.3, code_sha="c_new")
+        _stamp(tmp_path, "TST", "site_pits__omni", es, rng.random(100) < 0.4)
+        _stamp(tmp_path, "TST", "site_pits__omni_flat", es, rng.random(100) < 0.35,
+               eval_sha="e_other" if es == 2 else "e")
+    ctx = RO.Ctx(_gate_th(RO), tmp_path)
+    c = RO.compare(ctx, "new", "tstar", ["site_pits__omni"], (1, 2))
+    assert c["status"] == "INVALID" and "pooled" not in c
+    assert "2 builds" in c["why"][0] and "c_new" in c["why"][0]
+    assert RO.gate_b(ctx)["status"] == "INVALID"
+    for es in (1, 2):
+        _stamp(tmp_path, "NEW", "field_hard__omni", es, rng.random(100) < 0.8, code_sha="c_new")
+        _stamp(tmp_path, "TST", "field_hard__omni", es, rng.random(100) < 0.8)
+    a = RO.gate_a(ctx, only=("field_hard__omni",), ess_override=(1, 2))
+    assert a["status"] == "INVALID" and a["lines"][0]["status"] == "INVALID"
+    # the same teacher at one build: its ablation gap pairs; T*'s twin at another eval_sha does not
+    assert RO.ablation_gap(ctx, "new", ["site_pits__omni"], (1, 2))["status"] == "OK"
+    g = RO.ablation_gap(ctx, "tstar", ["site_pits__omni"], (1, 2))
+    assert g["status"] == "INVALID" and "e_other" in g["why"][0]
+    assert RO.gate_c(ctx)["status"] == "INVALID"
+    # one build everywhere -> the pairing is valid
+    assert RO.compare(ctx, "new", "new", ["site_pits__omni"], (1, 2))["status"] == "OK"
+
+
+def _attr_stamp(root: Path, name: str, scenario: str, es: int, spec) -> Path:
+    """A stamp ``attribution.attribute_row`` can read: ``spec`` = [(reason, n_steps, event_steps)] per episode; a
+    field-rule event = a foot with ``terrain_z < -0.05``; prologue 10 steps; no holds with speed (track ratio None)."""
+    st = _stamp(root, name, scenario, es, [r == "schedule_complete" for r, _n, _e in spec])
+    sm = json.loads((st / "scenario_metrics.json").read_text())
+    (st / "metrics").mkdir()
+    for i, (reason, n, evs) in enumerate(spec):
+        sm["episodes"][i].update(termination_reason=reason, n_steps=n)
+        tz = np.zeros((n, 6), np.float32)
+        tz[list(evs), 0] = -0.10
+        seg = np.ones(n, np.int16)
+        seg[:10] = 0
+        np.savez_compressed(st / "raw" / f"episode_{i:02d}.npz", terrain_z=tz, segment_id=seg, dt=np.float64(0.02),
+                            foot_pos_w=np.zeros((n, 6, 3), np.float32), foot_force_norm=np.zeros((n, 6), np.float32),
+                            root_pos_w=np.zeros((n, 3), np.float32),
+                            root_quat_w=np.tile(np.array([[1, 0, 0, 0]], np.float32), (n, 1)))
+        (st / "metrics" / f"episode_{i:02d}.json").write_text(json.dumps({"holds": {}}))
+    (st / "scenario_metrics.json").write_text(json.dumps(sm))
+    rm = json.loads((st / "run_meta.json").read_text())
+    rm.update(hold_labels=["walk"], hold_speeds=[0.0])
+    (st / "run_meta.json").write_text(json.dumps(rm))
+    return st
+
+
+def test_stop0_row_takes_one_base_source_per_row(RO, tmp_path):
+    # es1: 10 completed episodes (5 event-free windows each = 50) + 2 falls; es2: no completed episode, 8 falls
+    # whose 5 fallback windows each hold 3 events (40 windows, 24 hits). Per seed the sources differ.
+    es1 = [("schedule_complete", 300, [])] * 10 + [("fall", 200, range(180, 200))] * 2
+    es2 = [("fall", 400, [30, 80, 130, *range(380, 400)])] * 8
+    _attr_stamp(tmp_path, "TST", "field_hard__omni", 1, es1)
+    _attr_stamp(tmp_path, "TST", "field_hard__omni", 2, es2)
+    th = _gate_th(RO)
+    ctx = RO.Ctx(th, tmp_path)
+    res = RO.stop0_row(ctx, "field_hard__omni", (1, 2), th["stop0"], None)
+    assert res["status"] == "OK" and res["base_sources_per_seed"] == ["completed", "fallback_falling_ge2s"]
+    a2 = res["attribution"]["es2"]["base"]
+    assert (a2["windows"], a2["hits"]) == (40, 24)               # the old cross-source sum: 24 / 90 = 0.27 > 0.10
+    # pooled completed windows = 50 >= 20 -> the completed-episode base, for BOTH seeds (es2 contributes none)
+    assert res["base_source"] == "completed" and res["base"]["windows"] == 50 and res["base_rate"] == 0.0
+    assert res["base"]["counts"]["fallback"]["windows"] == 40 + 2 * 1
+    assert res["fall_window_rate"] == 1.0 and res["conditions"]["falls hazard-caused"] is True
+    # the source rule on pooled counts: pooled completed >= 20 even when neither seed alone reaches it; else both
+    # seeds' fallback windows; else undefined
+    cnt = lambda c, ch, f, fh: {"counts": {"completed": {"windows": c, "hits": ch},  # noqa: E731
+                                           "fallback": {"windows": f, "hits": fh}}}
+    p = RO.pooled_base_rate([cnt(12, 0, 30, 9), cnt(10, 1, 5, 5)])
+    assert (p["source"], p["windows"], p["hits"]) == ("completed", 22, 1)
+    p = RO.pooled_base_rate([cnt(10, 0, 15, 3), cnt(0, 0, 10, 1)])
+    assert (p["source"], p["windows"], p["hits"], p["completed_windows"]) == ("fallback_falling_ge2s", 25, 4, 10)
+    p = RO.pooled_base_rate([cnt(5, 0, 5, 0), cnt(5, 0, 5, 0)])
+    assert p["source"] == "undefined" and p["rate"] is None
+
+
+def test_thresholds_template_names_every_gate(RO):
+    t = RO.thresholds_template()
+    assert {"stop0", "stop1", "gate_a", "gate_b", "gate_c", "gate_d", "gate_e", "confirm"} <= set(t)
+    assert t["effect"] == 0.04 and t["ablate_suffix"] == "_flat"
+
+
+def test_stall_and_slope_rules(RO):
+    pre = "Metrics/base_parkour/"
+    st = np.arange(2000)
+    sc = {pre + "site_level/pits": (st, np.full(2000, 1.0)), pre + "site_track_p50/pits": (st, np.full(2000, 0.2)),
+          pre + "site_level/trench": (st, st / 200.0), pre + "site_level/chests": (st, np.full(2000, 9.0))}
+    s1 = {"level_window": 100, "slope_window": 1000, "stall_level": 2.0, "stall_track": 0.4, "slope_threshold": 1e-4}
+    out = RO.stall_and_slope(sc, s1)
+    assert out["pits"]["stalled"] is True and out["trench"]["stalled"] is False
+    assert abs(out["trench"]["slope_per_it"] - 1 / 200.0) < 1e-9 and out["trench"]["rising"] is True
+    assert out["chests"]["stalled"] is None and "uninformative" in out["chests"]["tag"]
+
+
+# ============================================================================== knob tables (§1.2)
+def _fmt(v) -> str:
+    """The inverse a recipe writer applies: None -> blank, ranges -> ``lo:hi``, a mix -> ``k=n,...``, a flag -> 1."""
+    if v is None:
+        return ""
+    if isinstance(v, bool):
+        return "1" if v else "0"
+    if isinstance(v, dict):
+        return ",".join(f"{k}={n}" for k, n in v.items() if n)
+    if isinstance(v, (tuple, list)):
+        return ":".join(_fmt(x) for x in v)
+    if isinstance(v, float):
+        return repr(v)
+    return str(v)
+
+
+#: per var: sample spellings (the first ones armed); blank always parses to None.
+SAMPLES = {
+    "KRABBY_SITE_MIX": ["pits=20", "chests=10,walls=10", "flat=4,field_sparse=2,pits=2,ramps=1"],
+    "KRABBY_SITE_DIFF": ["0:1", "0.2:0.6", "0.5:0.5"],
+    "KRABBY_OMNI_OBS_LAYOUT": ["v2", "v1"],
+    "KRABBY_OMNI_HIST_FRAMES": ["3", "10"],
+    "KRABBY_OMNI_SCAN_ABLATE": ["flat", "zero", "freeze", "off"],
+    "KRABBY_SITE_GROUND_COMBINE": ["multiply", "average"],
+    "KRABBY_SITE_FOOT_FRICTION": ["0.25:1.25"],
+    "KRABBY_SITE_FOOT_DYN_RATIO": ["0.7:1.0"],
+    "KRABBY_SITE_FOOT_RESTITUTION": ["0:0.5"],
+    "KRABBY_SITE_ACTION_DELAY": ["0:2", "1:1"],
+    "KRABBY_SITE_PROP_NOISE": ["1.0", "0"],
+    "KRABBY_SITE_ROD_SCALE": ["0.8:1.2"],
+    "KRABBY_SITE_CAM_SCALE": ["0.8:1.2"],
+    "KRABBY_SITE_PROMOTE": ["1", "0"],
+    "KRABBY_SITE_CRASH_N": ["120"],
+    "KRABBY_SITE_VOID_W": ["-1.0"],
+    "KRABBY_SITE_EDGE_W": ["-0.3"],
+    "KRABBY_SITE_BLOCKER_W": ["-0.5"],
+    "KRABBY_SITE_SLACK": ["1"],
+    "KRABBY_SITE_IMPACT": ["2.0"],
+}
+#: §1.2: module (path, loader name) -> its parser table name and its *_VAR names
+TABLES = {
+    "terrain": ("mdp/omni_terrain_knobs.py", "site_teacher_omni_terrain_knobs", "SITE_KNOB_PARSERS",
+                ("SITE_MIX_VAR", "SITE_DIFF_VAR")),
+    "obs_layout": ("config/crab_hex/obs_layout.py", "site_teacher_obs_layout", "OBS_LAYOUT_KNOB_PARSERS",
+                   ("OBS_LAYOUT_VAR", "OBS_HIST_FRAMES_VAR", "SCAN_ABLATE_VAR")),
+    "site_dr": ("config/crab_hex/site_dr_knobs.py", "site_teacher_site_dr_knobs", "SITE_DR_KNOB_PARSERS",
+                ("SITE_GROUND_COMBINE_VAR", "SITE_FOOT_FRICTION_VAR", "SITE_FOOT_DYN_RATIO_VAR",
+                 "SITE_FOOT_RESTITUTION_VAR", "SITE_ACTION_DELAY_VAR", "SITE_PROP_NOISE_VAR", "SITE_ROD_SCALE_VAR",
+                 "SITE_CAM_SCALE_VAR")),
+    "site_task": ("config/crab_hex/site_task_knobs.py", "site_teacher_site_task_knobs", "SITE_TASK_KNOB_PARSERS",
+                  ("SITE_PROMOTE_VAR", "SITE_CRASH_N_VAR", "SITE_VOID_W_VAR", "SITE_EDGE_W_VAR", "SITE_BLOCKER_W_VAR",
+                   "SITE_SLACK_VAR", "SITE_IMPACT_VAR")),
+}
+
+
+def _table(which: str):
+    rel, name, table, var_names = TABLES[which]
+    if which == "site_task" and not (OMNI / rel).is_file():
+        if "crab_hex_omni_site_task_knobs" in sys.modules:
+            return sys.modules["crab_hex_omni_site_task_knobs"], table, var_names
+        pytest.skip("site_task_knobs.py (W5) not landed: its parser table is unchecked")
+    return _load(OMNI / rel, name), table, var_names
+
+
+@pytest.mark.parametrize("which", list(TABLES))
+def test_every_site_parser_round_trips(which):
+    mod, table, var_names = _table(which)
+    parsers = getattr(mod, table)
+    assert set(parsers) == {getattr(mod, n) for n in var_names}          # the §1.2 names, exactly
+    for var, parse in parsers.items():
+        assert parse("") is None, var
+        with pytest.raises(ValueError):
+            parse("not a value!")
+        samples = SAMPLES[var]
+        assert parse(samples[0]) is not None, var                        # the first sample is armed
+        for text in samples:
+            v = parse(text)
+            assert parse(_fmt(v)) == v, (var, text, v)
+
+
+@pytest.fixture(scope="module")
+def RC():
+    if not HAVE_W5_KNOBS:
+        pytest.skip("site_task_knobs.py (W5) not landed: omni_knobs cannot import")
+    if str(TOOLS) not in sys.path:
+        sys.path.insert(0, str(TOOLS))
+    return _load(TOOLS / "run_candidates.py", "run_candidates__site_teacher")
+
+
+SITE_VARS = [v for v in SAMPLES if v != "KRABBY_OMNI_SCAN_ABLATE"]
+
+
+@needs_w5_knobs
+def test_driver_tables_whitelist_and_dump_checks(RC):
+    k = RC.knobs()
+    kp = RC.knob_parsers()
+    for table in ("SITE_KNOB_PARSERS", "OBS_LAYOUT_KNOB_PARSERS", "SITE_DR_KNOB_PARSERS", "SITE_TASK_KNOB_PARSERS"):
+        assert getattr(k, table).items() <= kp.items(), table
+    wl = RC.knob_whitelist()
+    for var in SITE_VARS:
+        assert var in wl and var in kp and var in RC.OVERLAY_DUMP_CHECKS, var
+    # the ablation is eval-only: never in a recipe, and no dump check (a training cfg refuses it)
+    assert "KRABBY_OMNI_SCAN_ABLATE" in RC.FORBIDDEN_OVERLAY_KEYS and "KRABBY_OMNI_SCAN_ABLATE" not in wl
+    assert "KRABBY_OMNI_SCAN_ABLATE" not in RC.OVERLAY_DUMP_CHECKS
+    with pytest.raises(ValueError, match="must not set"):
+        RC.stage_env({"overlay_by_stage": {"s": {"KRABBY_OMNI_SCAN_ABLATE": "flat"}}}, "s")
+    assert "KRABBY_OMNI_HIST_FRAMES" in RC.AGENT_DUMP_KEYS and "KRABBY_OMNI_OBS_LAYOUT" not in RC.AGENT_DUMP_KEYS
+    if "site" in RC._terrain().OMNI_GEOMS:                          # W1's install adds the value
+        assert RC.parse_terrain_geom(" Site ") == "site"
+    else:
+        with pytest.raises(ValueError):
+            RC.parse_terrain_geom("site")
+
+
+# ---- synthetic config dumps (the shape IsaacLab's dump_yaml writes; tuples as lists, which the loader yields)
+SITE_KINDS = ("flat", "field_sparse", "field_dense", "pits", "trench", "ledge_down", "ledge_up", "terraces", "snags",
+              "straddle", "chests", "walls", "rubble", "ramps")
+SITE_KEYS = ("parkour_flat", "site_field_sparse", "site_field_dense", "site_pits", "site_trench", "site_ledge_down",
+             "site_ledge_up", "site_terraces", "site_snags", "site_straddle", "site_chests", "site_walls",
+             "site_rubble", "site_ramps")
+SITE_FN = "parkour_isaaclab.terrains.omni.site_terrains:"
+
+
+def _site_generator(mix: dict, band=(0.0, 1.0), gen=(0.2, 1.0)) -> dict:
+    total = sum(mix.values())
+    subs = {}
+    for kind, key in zip(SITE_KINDS, SITE_KEYS):
+        fn = ("parkour_isaaclab.terrains.omni.omni_terrains:omni_flat_terrain" if kind == "flat" else
+              SITE_FN + ("omni_site_field_terrain" if kind.startswith("field") else "omni_site_terrain"))
+        s = {"function": fn, "proportion": mix.get(kind, 0) / total, "clear_radius": 1.7}
+        if not kind.startswith("field") and kind != "flat":
+            s.update(kind=kind, site_d_range=list(band), gen_d_range=list(gen))
+        subs[key] = s
+    return {"num_cols": total, "difficulty_range": list(gen), "sub_terrains": subs}
+
+
+def _env_dump(*, mix=None, band=(0.0, 1.0), obs_layout=None, combine="average", foot=None, joint=None,
+              prop_noise=None, parkour=None, rewards=None, terminations=None, scanner=(0.3, (2.4, 3.4))) -> str:
+    params = {"history_length": 10}
+    if obs_layout is not None:
+        params["obs_layout"] = obs_layout
+    if prop_noise is not None:
+        params["prop_noise"] = prop_noise
+    pm = {"friction_combine_mode": combine, "restitution_combine_mode": "max" if combine == "multiply" else combine}
+    d = {"sim": {"dt": 0.005, "physics_material": dict(pm)},
+         "scene": {"terrain": {"physics_material": dict(pm),
+                               "terrain_generator": _site_generator(mix or {"pits": 20}, band)},
+                   "height_scanner": {"pattern_cfg": {"resolution": scanner[0], "size": list(scanner[1])}}},
+         "observations": {"policy": {"obs": {"func": "x:ObsOmni", "params": params}}},
+         "actions": {"joint_pos": {"use_delay": True, "history_length": 8, **(joint or {})}},
+         "events": {"physics_material": {"func": "x:randomize", "mode": "startup"}},
+         "rewards": rewards if rewards is not None else {"track_lin_vel_xy_exp": {"func": "isaaclab.envs.mdp:"
+                                                                                  "track_lin_vel_xy_exp",
+                                                                                  "weight": 1.25}},
+         "terminations": terminations or {"time_out": {"func": "x:time_out", "time_out": True}},
+         "parkours": {"base_parkour": {"clear_radius_m": 1.7, **(parkour or {})}}}
+    if foot is not None:
+        d["events"]["site_foot_material"] = {"func": "parkour_tasks.crab_hex_omni_task.mdp.site_dr:site_foot_material",
+                                             "mode": "startup", "params": foot}
+    return yaml.dump(d, sort_keys=False)
+
+
+@needs_w5_knobs
+def test_site_dump_checks_both_directions(RC):
+    c = RC.OVERLAY_DUMP_CHECKS
+    off = _env_dump()
+    # terrain: the mix's columns and the d band
+    assert c["KRABBY_SITE_MIX"](off, "pits=20") and not c["KRABBY_SITE_MIX"](off, "chests=10,walls=10")
+    two = _env_dump(mix={"chests": 10, "walls": 10})
+    assert c["KRABBY_SITE_MIX"](two, "chests=10,walls=10") and not c["KRABBY_SITE_MIX"](two, "")
+    assert c["KRABBY_SITE_DIFF"](off, "") and c["KRABBY_SITE_DIFF"](off, "0:1")
+    banded = _env_dump(band=(0.2, 0.6))
+    assert c["KRABBY_SITE_DIFF"](banded, "0.2:0.6") and not c["KRABBY_SITE_DIFF"](banded, "")
+    # observation layout (env) and history frames (agent)
+    assert c["KRABBY_OMNI_OBS_LAYOUT"](off, "") and c["KRABBY_OMNI_OBS_LAYOUT"](off, "v1")
+    v2 = _env_dump(obs_layout="v2", scanner=(0.15, (3.3, 4.5)))
+    assert c["KRABBY_OMNI_OBS_LAYOUT"](v2, "v2") and not c["KRABBY_OMNI_OBS_LAYOUT"](v2, "")
+    assert not c["KRABBY_OMNI_OBS_LAYOUT"](_env_dump(obs_layout="v2"), "v2")          # the v1 scanner grid
+    agent = lambda h: yaml.dump({"policy": {"actor": {"num_hist": h, "state_history_encoder": {"num_hist": h}}}})  # noqa: E731
+    assert c["KRABBY_OMNI_HIST_FRAMES"](agent(10), "") and c["KRABBY_OMNI_HIST_FRAMES"](agent(3), "3")
+    assert not c["KRABBY_OMNI_HIST_FRAMES"](agent(10), "3") and not c["KRABBY_OMNI_HIST_FRAMES"](agent(3), "10")
+    # site physics DR
+    assert c["KRABBY_SITE_GROUND_COMBINE"](off, "") and not c["KRABBY_SITE_GROUND_COMBINE"](off, "multiply")
+    mult = _env_dump(combine="multiply")
+    assert c["KRABBY_SITE_GROUND_COMBINE"](mult, "multiply") and not c["KRABBY_SITE_GROUND_COMBINE"](mult, "")
+    foot = _env_dump(foot={"friction_range": [0.25, 1.25], "dyn_ratio_range": [0.7, 1.0],
+                           "restitution_range": [0.0, 0.5]})
+    for var, val in (("KRABBY_SITE_FOOT_FRICTION", "0.25:1.25"), ("KRABBY_SITE_FOOT_DYN_RATIO", "0.7:1.0"),
+                     ("KRABBY_SITE_FOOT_RESTITUTION", "0:0.5")):
+        assert c[var](foot, val) and c[var](off, "") and not c[var](off, val) and not c[var](foot, ""), var
+    assert not c["KRABBY_SITE_FOOT_FRICTION"](foot, "0.3:1.25")
+    jp = _env_dump(joint={"site_delay_range": [0, 2], "site_rod_scale": [0.8, 1.2], "site_cam_scale": [0.8, 1.2]})
+    for var, val in (("KRABBY_SITE_ACTION_DELAY", "0:2"), ("KRABBY_SITE_ROD_SCALE", "0.8:1.2"),
+                     ("KRABBY_SITE_CAM_SCALE", "0.8:1.2")):
+        assert c[var](jp, val) and c[var](off, "") and not c[var](off, val) and not c[var](jp, ""), var
+    assert c["KRABBY_SITE_PROP_NOISE"](off, "") and c["KRABBY_SITE_PROP_NOISE"](off, "0")
+    pn = _env_dump(prop_noise=1.0)
+    assert c["KRABBY_SITE_PROP_NOISE"](pn, "1.0") and not c["KRABBY_SITE_PROP_NOISE"](pn, "0.5")
+    assert not c["KRABBY_SITE_PROP_NOISE"](pn, "")
+    # curriculum / rewards / terminations
+    pk = _env_dump(parkour={"site_promote": True, "site_crash_n": 120.0})
+    assert c["KRABBY_SITE_PROMOTE"](pk, "1") and c["KRABBY_SITE_PROMOTE"](off, "") and \
+        not c["KRABBY_SITE_PROMOTE"](off, "1")
+    assert c["KRABBY_SITE_CRASH_N"](pk, "120") and not c["KRABBY_SITE_CRASH_N"](pk, "150") and \
+        c["KRABBY_SITE_CRASH_N"](off, "")
+    rw = {"track_lin_vel_xy_exp": {"func": "isaaclab.envs.mdp:track_lin_vel_xy_exp", "weight": 1.25},
+          "penalty_site_void": {"func": "x.site_rewards:penalty_site_void", "weight": -1.0},
+          "penalty_site_edge": {"func": "x.site_rewards:penalty_site_edge", "weight": -0.3},
+          "penalty_site_blocker_contact": {"func": "x.site_rewards:penalty_site_blocker_contact", "weight": -0.5}}
+    terms = _env_dump(rewards=rw)
+    for var, val in (("KRABBY_SITE_VOID_W", "-1.0"), ("KRABBY_SITE_EDGE_W", "-0.3"), ("KRABBY_SITE_BLOCKER_W", "-0.5")):
+        assert c[var](terms, val) and c[var](off, "") and not c[var](off, val) and not c[var](terms, "-2.0"), var
+    slack = copy.deepcopy(rw)
+    slack["track_lin_vel_xy_exp"]["func"] = "parkour_tasks.crab_hex_omni_task.mdp.site_rewards:" \
+                                            "track_lin_vel_xy_exp_slack"
+    slack["reward_stride_length"] = {"func": "parkour_tasks.crab_hex_omni_task.mdp.site_rewards:"
+                                             "RewardStrideLengthSlack", "weight": 0.5}
+    slack["reward_obstacle_clearance"] = {"func": "x.omni_rewards:reward_obstacle_clearance_omni", "weight": 0.0}
+    st = _env_dump(rewards=slack)
+    assert c["KRABBY_SITE_SLACK"](st, "1") and not c["KRABBY_SITE_SLACK"](st, "") and c["KRABBY_SITE_SLACK"](off, "")
+    assert not c["KRABBY_SITE_SLACK"](off, "1")
+    assert c["KRABBY_SITE_SLACK"](terms, "")                  # the site penalties live in site_rewards too: not a swap
+    half = copy.deepcopy(slack)
+    half["reward_stride_length"]["func"] = "x.rewards:RewardStrideLength"                 # one reader left unswapped
+    assert not c["KRABBY_SITE_SLACK"](_env_dump(rewards=half), "1")
+    imp = _env_dump(terminations={"site_impact": {"func": "x.site_rewards:terminate_site_impact", "time_out": False,
+                                                  "params": {"ang_rate_limit": 2.0}}})
+    assert c["KRABBY_SITE_IMPACT"](imp, "2.0") and not c["KRABBY_SITE_IMPACT"](imp, "3.0")
+    assert c["KRABBY_SITE_IMPACT"](off, "") and not c["KRABBY_SITE_IMPACT"](off, "2.0")
+
+
+@needs_w5_knobs
+def test_site_dump_is_the_site_geometry(RC):
+    assert RC.dump_terrain_geom(_env_dump()) == "site"
+    assert RC.dump_terrain_geom(_env_dump(mix=SITE_KINDS_MIX)) == "site"
+    assert len(RC._field_cfgs(_env_dump())) == 2                         # the legacy-field columns
+
+
+SITE_KINDS_MIX = {"flat": 4, "field_sparse": 2, "field_dense": 2, "pits": 2, "trench": 1, "ledge_down": 1,
+                  "ledge_up": 1, "terraces": 1, "snags": 1, "straddle": 1, "chests": 1, "walls": 1, "rubble": 1,
+                  "ramps": 1}
+
+
+# ============================================================================== run_phases EVAL_CARRY
+def test_eval_carry_gains_the_layout_keys_with_write_nothing_defaults(OL):
+    rp = _load(TOOLS / "run_phases.py", "run_phases__site_teacher")
+    assert {"KRABBY_OMNI_OBS_LAYOUT", "KRABBY_OMNI_HIST_FRAMES"} <= set(rp.EVAL_CARRY)
+    assert "KRABBY_OMNI_SCAN_ABLATE" not in rp.EVAL_CARRY                 # a twin row's manifest sets it
+    assert rp.EVAL_CARRY_DEFAULTS["KRABBY_OMNI_OBS_LAYOUT"] == "v1"
+    assert rp.EVAL_CARRY_DEFAULTS["KRABBY_OMNI_HIST_FRAMES"] == "10"
+    assert {k: rp.EVAL_CARRY_DEFAULTS[k] for k in OL.EVAL_CARRY_VARS} == OL.EVAL_CARRY_DEFAULTS
+    for var in OL.EVAL_CARRY_VARS:                                       # the defaults write nothing
+        assert OL.OBS_LAYOUT_KNOB_PARSERS[var](rp.EVAL_CARRY_DEFAULTS[var]) is None
+    res = _load(TOOLS / "resolution.py", "resolution__site_teacher")
+    assert not {"KRABBY_OMNI_OBS_LAYOUT", "KRABBY_OMNI_HIST_FRAMES"} & set(res.required_carry_keys())
+    keys = _load(OMNI / "config/crab_hex/site_keys.py", "site_teacher_site_keys").eval_strip_keys()
+    assert not set(keys) & set(rp.EVAL_CARRY)                            # no site-DR / task key is carried
+
+
+# ============================================================================== the CPU eval forward (§8.3)
+@pytest.mark.parametrize("layout,hist", [("v1", 10), ("v2", 10), ("v2", 3)])
+def test_eval_forward_equals_the_harness_write_at_network_offsets(TL, OL, layout, hist):
+    torch.manual_seed(0)
+    lay = TL.Layout(layout, hist, OL.layout_record(layout, hist))
+    actor_critic, est = TL.build(lay)
+    actor = actor_critic.actor
+    x = torch.randn(7, lay.width)
+    est_in, est_out = lay.estimator_io()
+    want = {"v1": (slice(0, 75), slice(207, 216)), "v2": (slice(0, 89), slice(952, 961))}[layout]
+    assert (est_in, est_out) == want
+    a = TL.eval_forward(actor, est, lay, x)
+    b = TL.harness_forward(actor, est, lay, x)
+    assert torch.equal(a, b)
+    # the harness reads the network slices, never the TRUE priv_explicit block (v1: 197:206)
+    if layout == "v1":
+        x2 = x.clone()
+        x2[:, 197:206] += 1.0
+        assert not torch.equal(TL.eval_forward(actor, est, lay, x2), a)       # the true columns are actor inputs
+        x3 = x.clone()
+        x3[:, 207:216] += 1.0                                                 # overwritten: no effect
+        assert torch.equal(TL.eval_forward(actor, est, lay, x3), a)
+    # gradient: the overwritten columns carry none; the estimator inputs do
+    xg = x.clone().requires_grad_(True)
+    TL.eval_forward(actor, est, lay, xg).sum().backward()
+    assert float(xg.grad[:, est_out].abs().sum()) == 0.0 and float(xg.grad[:, est_in].abs().sum()) > 0.0
+
+
+def test_checkpoint_round_trip_reads_the_layout_record(TL, OL, tmp_path):
+    torch.manual_seed(1)
+    for layout, hist in (("v1", 10), ("v2", 3)):
+        rec = OL.layout_record(layout, hist)
+        lay = TL.Layout(layout, hist, rec)
+        ac, est = TL.build(lay)
+        ck = {"model_state_dict": ac.state_dict(), "estimator_state_dict": est.state_dict()}
+        if rec is not None:
+            ck["omni_obs_layout"] = rec
+        p = tmp_path / f"model_{layout}.pt"
+        torch.save(ck, p)
+        actor, e2, got = TL.load(p)
+        assert (got.name, got.hist_frames) == (layout, hist) and (rec is None) == (got.record is None)
+        x = torch.randn(3, lay.width)
+        assert torch.equal(TL.eval_forward(actor, e2, got, x), TL.eval_forward(ac.actor, est, lay, x))
+
+
+# ============================================================================== probes (§8.3)
+@pytest.fixture(scope="module")
+def tiny(TL):
+    """A v1 teacher-shaped network in float64 (finite differences need the precision)."""
+    torch.manual_seed(2)
+    lay = TL.Layout("v1", 10, None)
+    ac, est = TL.build(lay)
+    return ac.actor.double(), est.double(), lay
+
+
+def test_scan_saliency_equals_finite_differences(PB, OL, tiny):
+    actor, est, lay = tiny
+    x = torch.randn(3, lay.width, dtype=torch.float64)
+    ts = OL.terrain_slice("v1")
+    S = PB.saliency(actor, est, lay, x, ts)
+    h = 1e-6
+    fd = np.zeros(3)
+    with torch.no_grad():
+        for i in range(ts.start, ts.stop):
+            xp, xm = x.clone(), x.clone()
+            xp[:, i] += h
+            xm[:, i] -= h
+            g = (PB.TL.eval_forward(actor, est, lay, xp) - PB.TL.eval_forward(actor, est, lay, xm)) / (2 * h)
+            fd += g.abs().sum(1).numpy()
+    assert np.allclose(S, fd, rtol=1e-5, atol=1e-8), (S, fd)
+
+
+def test_ig_completeness_and_group_shares(PB, OL, tiny):
+    actor, est, lay = tiny
+    torch.manual_seed(3)
+    x = torch.randn(4, lay.width, dtype=torch.float64)
+    base = torch.zeros_like(x)
+    att, comp = PB.integrated_gradients(actor, est, lay, x, base, steps=64)
+    assert att.shape == (4, lay.width) and comp <= PB.IG_COMPLETENESS_TOL
+    sh = PB.ig_shares(att, "v1", np.array([0, 1, 2, 3]), np.array([1, 0, 1, -1]))
+    assert set(sh["blocks"]) == {"prop", "scan", "priv_explicit", "priv_latent", "history"}
+    assert abs(sum(sh["all"].values()) - 1.0) < 1e-9
+    assert set(sh["by_class"]) == {"hazard", "no_hazard"}
+
+
+def test_flat_counterfactual_is_zero_on_a_flat_block(PB, OL, tiny):
+    actor, est, lay = tiny
+    x = torch.randn(5, lay.width, dtype=torch.float64)
+    ts = OL.terrain_slice("v1")
+    fv = torch.linspace(-0.2, 0.2, 5, dtype=torch.float64)
+    x[:, ts] = fv[:, None]
+    assert np.allclose(PB.flat_counterfactual(actor, est, lay, x, fv), 0.0)
+    x[0, ts.start] += 0.5
+    cf = PB.flat_counterfactual(actor, est, lay, x, fv)
+    assert cf[0] > 0 and np.allclose(cf[1:], 0.0)
+
+
+def _layers_npz(path: Path, kind: np.ndarray, *, size=10.0, hs=0.08, origins=None):
+    """A one-column ``dump_site_layers`` npz (rows of tiles along x) for the stand-in rasters below."""
+    tile = int(round(size / hs)) + 1
+    rows = kind.shape[0] // tile
+    origins = (np.array([[[size * r, 0.0, 0.0]] for r in range(rows)], np.float32) if origins is None else origins)
+    z = np.zeros(kind.shape, np.int16)
+    np.savez_compressed(path, height_field=z, vs=np.float64(0.005), hs=np.float64(hs), size_xy=np.array([size, size]),
+                        tile_px=np.array([tile, tile]), grid_rc=np.array([rows, 1]), terrain_origins=origins,
+                        site=np.bool_(True), kind=kind.astype(np.int8), level=z, surface0=z,
+                        material=np.zeros(kind.shape, np.int8), tile_kind=np.zeros((rows, 1), np.int8),
+                        tile_cross_r=np.zeros((rows, 1), np.float32), tile_d=np.zeros((rows, 1), np.float32),
+                        tile_centre_level_m=np.zeros((rows, 1), np.float32),
+                        terrain_names=np.array([["site_pits"]] * rows), mix=np.str_("pits=1"),
+                        site_d_range=np.array([0.0, 1.0]), gen_d_range=np.array([0.0, 1.0]))
+    return origins
+
+
+def test_probe_row_end_to_end_on_a_synthetic_bank(PB, TL, AT, tmp_path):
+    torch.manual_seed(5)
+    lay = TL.Layout("v1", 10, None)
+    ac, est = TL.build(lay)
+    ck = tmp_path / "model_1.pt"
+    torch.save({"model_state_dict": ac.state_dict(), "estimator_state_dict": est.state_dict()}, ck)
+    sr = AT.site_raster()
+    kind = np.zeros((126, 126), np.int8)
+    kind[90:110, 30:100] = sr.KIND_PIT                          # x 2.2 - 3.8 m, y -2.6 - 3.0 m (the tile is +-5 m)
+    origins = _layers_npz(tmp_path / "layers.npz", kind)
+    n = 40
+    rng = np.random.default_rng(6)
+    root = np.zeros((n, 3), np.float32)
+    root[:20, 0] = -3.0                                         # the v1 rays (|x| <= 1.2 m) on ground only
+    root[20:30, 0] = 0.0                                        # likewise
+    root[30:, 0] = 1.5                                          # the front rays reach 2.7 m: on the pit
+    feet = np.repeat(root[:, None], 6, 1)
+    force = np.zeros((n, 6), np.float32)
+    force[::2, [0, 3, 4]] = 50.0
+    force[1::2] = 50.0
+    bank = {"obs": rng.standard_normal((n, lay.width)).astype(np.float32), "root_pos_w": root,
+            "root_quat_w": np.tile(np.array([[1, 0, 0, 0]], np.float32), (n, 1)), "foot_pos_w": feet,
+            "foot_force": force, "scan_z": np.full(n, 0.55, np.float32), "level_root": np.zeros(n, np.float32),
+            "alive": np.ones(n, bool)}
+    np.savez_compressed(tmp_path / "bank_w00.npz", **bank)
+    (tmp_path / "meta.json").write_text(json.dumps({"complete": True}))
+    cls = PB.hazard_classes(bank, "v1", "pits", AT.Raster.from_dump(tmp_path / "layers.npz"))
+    assert (cls[:30] == 0).all() and (cls[30:] == 1).all()
+    out = PB.probe_row(ck, tmp_path, "pits", ig=True, ig_steps=16, ig_max_states=6)
+    assert out["layout"] == "v1" and out["terrain_slice"] == [89, 197] and out["n_hazard"] == 10
+    assert out["saliency"]["contrast"] is not None and out["saliency"]["contrast"] > 0
+    assert out["ig"]["report_only"] and set(out["ig"]["all"]) == {"prop", "scan", "priv_explicit", "priv_latent",
+                                                                 "history"}
+    assert out["flat_counterfactual"]["hazard_mean"] > 0
+    assert origins.shape == (1, 1, 3)
+
+
+def test_probe_row_pools_a_non_site_reference_bank(PB, TL, AT, tmp_path):
+    """The suite-row pool (DESIGN 8.3) is a ring / field bank: its layers.npz has site False (site_rec.py always
+    writes one), which Raster.from_dump refuses; every one of its states is a no-hazard reference state."""
+    torch.manual_seed(9)
+    lay = TL.Layout("v1", 10, None)
+    ac, est = TL.build(lay)
+    ck = tmp_path / "model_1.pt"
+    torch.save({"model_state_dict": ac.state_dict(), "estimator_state_dict": est.state_dict()}, ck)
+    rng = np.random.default_rng(10)
+
+    def bank(d: Path, root_x) -> int:
+        d.mkdir()
+        n = len(root_x)
+        root = np.zeros((n, 3), np.float32)
+        root[:, 0] = root_x
+        force = np.zeros((n, 6), np.float32)
+        force[::2, [0, 3, 4]] = 50.0
+        force[1::2] = 50.0
+        np.savez_compressed(d / "bank_w00.npz", obs=rng.standard_normal((n, lay.width)).astype(np.float32),
+                            root_pos_w=root, root_quat_w=np.tile(np.array([[1, 0, 0, 0]], np.float32), (n, 1)),
+                            foot_pos_w=np.repeat(root[:, None], 6, 1), foot_force=force,
+                            scan_z=np.full(n, 0.55, np.float32), level_root=np.zeros(n, np.float32),
+                            alive=np.ones(n, bool))
+        (d / "meta.json").write_text(json.dumps({"complete": True}))
+        return n
+
+    sr = AT.site_raster()
+    kind = np.zeros((126, 126), np.int8)
+    kind[90:110, 30:100] = sr.KIND_PIT
+    bank(tmp_path / "row", [-3.0] * 6 + [1.5] * 4)              # 6 no-hazard + 4 hazard states (< 2000 reference)
+    _layers_npz(tmp_path / "row" / "layers.npz", kind)
+    n_ref = bank(tmp_path / "ref", np.linspace(-20.0, 20.0, 25))
+    np.savez_compressed(tmp_path / "ref" / "layers.npz", height_field=np.zeros((126, 126), np.int16),
+                        vs=np.float64(0.005), hs=np.float64(0.08), size_xy=np.array([10.0, 10.0]),
+                        tile_px=np.array([126, 126]), grid_rc=np.array([1, 1]),
+                        terrain_origins=np.zeros((1, 1, 3), np.float32), site=np.bool_(False))
+    with pytest.raises(ValueError, match="not a site generator"):
+        AT.Raster.from_dump(tmp_path / "ref" / "layers.npz")
+    out = PB.probe_row(ck, tmp_path / "row", "pits", ref_bank_dir=tmp_path / "ref")
+    ref = out["reference_pool"]
+    assert ref["used"] is True and ref["n"] == n_ref and ref["site_raster"] is False
+    assert out["n_no_hazard"] == 6 and out["n_hazard"] == 4 and out["saliency"]["n_ref"] == 6 + n_ref
+
+
+def test_phase_bins_and_contrast(PB):
+    f = np.zeros((5, 6))
+    f[0, [0, 3, 4]] = 10.0          # tripod A {FL, MR, RL}
+    f[1, [1, 2, 5]] = 10.0          # tripod B
+    f[2] = 10.0                     # all six
+    f[3, [0, 1]] = 10.0             # other
+    f[4, [0, 3, 4]] = 0.5           # below the 1 N stance line -> no foot loaded: other
+    assert PB.phase_bins(f).tolist() == [0, 1, 2, 3, 3]
+    S = np.array([4.0, 2.0, 1.0, 1.0, 2.0, 2.0])
+    cls = np.array([1, 0, 1, 0, 1, 0])
+    bins = np.array([0, 0, 1, 1, 2, 3])
+    c = PB.contrast(S, cls, bins)
+    # hazard bins tripod_a (S 4 vs ref 2), tripod_b (1 vs 1), all_six (no reference -> dropped), w = 1/3 each
+    assert c["dropped_bins"] == ["all_six"] and c["n_hazard"] == 3 and c["n_ref"] == 3
+    assert abs(c["contrast"] - (4.0 / 3 + 1.0 / 3) / (2.0 / 3 + 1.0 / 3)) < 1e-12
+    # an extra reference pool fills the dropped bin
+    c2 = PB.contrast(S, cls, bins, ref_S=np.array([1.0]), ref_bins=np.array([2]))
+    assert c2["dropped_bins"] == [] and abs(c2["contrast"] - (7.0 / 3) / (4.0 / 3)) < 1e-12
+    assert PB.contrast(S, np.zeros(6, int), bins)["contrast"] is None
+
+
+def test_sample_points_rotate_the_scan_grid_and_add_v2_patches(PB, OL):
+    root = np.array([[10.0, 20.0]])
+    grid = OL.scan_grid_points("v1")
+    p0 = PB.sample_points("v1", root, np.array([0.0]))
+    assert np.allclose(p0[0], root + grid)
+    p90 = PB.sample_points("v1", root, np.array([np.pi / 2]))
+    assert np.allclose(p90[0], root + np.stack([-grid[:, 1], grid[:, 0]], 1))
+    feet = np.zeros((1, 6, 2)) + root[:, None]
+    p2 = PB.sample_points("v2", root, np.array([0.0]), feet)
+    assert p2.shape == (1, len(OL.scan_grid_points("v2")) + 150, 2)
+    with pytest.raises(ValueError):
+        PB.sample_points("v2", root, np.array([0.0]))
+
+
+# ============================================================================== attribution (§8.5)
+HS = 0.08
+
+
+def _raster(AT, kind, level=None, surface0=None):
+    kind = np.asarray(kind, np.int8)
+    level = np.zeros(kind.shape) if level is None else np.asarray(level, float)
+    surface0 = level.copy() if surface0 is None else np.asarray(surface0, float)
+    sr = AT.site_raster()
+    consts = {n: int(getattr(sr, n)) for n in dir(sr) if n.startswith("KIND_") and isinstance(getattr(sr, n), int)}
+    consts["VOID_KINDS"] = tuple(int(k) for k in sr.VOID_KINDS)
+    consts["BLOCKER_KINDS"] = tuple(int(k) for k in sr.BLOCKER_KINDS)
+
+    def to_pixel(x, y):
+        gx = np.rint(np.asarray(x) / HS).astype(np.int64)
+        gy = np.rint(np.asarray(y) / HS).astype(np.int64)
+        on = (gx >= 0) & (gy >= 0) & (gx < kind.shape[0]) & (gy < kind.shape[1])
+        return gx, gy, on
+    return AT.Raster(kind, level, surface0, HS, to_pixel, consts)
+
+
+def _ep(n, *, feet=None, root=None, reason="schedule_complete", ei=0, prologue=10, quat=None, force=None):
+    root = np.tile([[1.0, 1.0, 0.5]], (n, 1)) if root is None else root
+    feet = np.tile(np.array([[1.0, 1.0, 0.0]] * 6)[None], (n, 1, 1)) if feet is None else feet
+    seg = np.ones(n, np.int16)
+    seg[:prologue] = 0
+    return {"env_index": ei, "n_steps": n, "reason": reason, "dt": 0.02, "foot_pos_w": feet,
+            "foot_force_norm": np.full((n, 6), 100.0) if force is None else force, "root_pos_w": root,
+            "root_quat_w": np.tile([[1.0, 0, 0, 0]], (n, 1)) if quat is None else quat, "segment_id": seg,
+            "terrain_z": np.zeros((n, 6)), "leg_pos_w": None}
+
+
+def test_void_rule_base_rate_and_hazard_verdict(AT):
+    sr = AT.site_raster()
+    k = np.zeros((60, 60), np.int8)
+    k[40:50, 40:50] = sr.KIND_PIT
+    R = _raster(AT, k)
+    eps, ev = [], {}
+    for i in range(10):                                       # completed, no event: 10 x (300 - 10) / 50 windows
+        e = _ep(300, ei=i)
+        eps.append(e)
+    for i in range(10, 15):                                   # falls with a foot in the pit at the end
+        e = _ep(200, ei=i, reason="fall")
+        e["foot_pos_w"] = e["foot_pos_w"].copy()
+        e["foot_pos_w"][-20:, 0, :2] = [3.6, 3.6]             # pixel (45, 45)
+        eps.append(e)
+    for e in eps:
+        ev[e["env_index"]] = AT.events(e, "pits", R)
+    assert ev[10][-20:].all() and not ev[10][:-20].any() and not ev[0].any()
+    fa = AT.fall_attribution(eps, ev)
+    assert fa["base"]["source"] == "completed" and fa["base"]["windows"] == 10 * 5 and fa["base"]["rate"] == 0.0
+    assert fa["n_falls"] == 5 and fa["fall_window_rate"] == 1.0 and fa["hazard_caused"] is True
+    # base rate above 0.10 -> not hazard-caused
+    for e in eps[:10]:
+        ev[e["env_index"]] = np.zeros(300, bool)
+        ev[e["env_index"]][100] = True                        # one event in one window of each completed episode
+    for e in eps[:3]:
+        ev[e["env_index"]][[30, 200, 250]] = True
+    fa = AT.fall_attribution(eps, ev)
+    assert fa["base"]["rate"] > 0.10 and fa["hazard_caused"] is False
+
+
+def test_base_rate_fallback_and_undefined(AT):
+    eps = [_ep(400, ei=i, reason="fall") for i in range(4)]   # no completed episode
+    ev = {e["env_index"]: np.zeros(400, bool) for e in eps}
+    b = AT.base_rate(eps, ev)
+    # windows after the prologue ending >= 2.0 s (100 steps) before the fall: [10, 300] -> 5 per episode = 20
+    assert b["source"] == "fallback_falling_ge2s" and b["windows"] == 20 and b["rate"] == 0.0
+    b = AT.base_rate(eps[:3], ev)
+    assert b["source"] == "undefined" and b["rate"] is None
+    fa = AT.fall_attribution(eps[:3], ev)
+    assert fa["eligible"] is False and fa["hazard_caused"] is None
+
+
+def test_ledge_rules(AT):
+    lv = np.zeros((60, 60))
+    lv[30:, :] = -0.20                                        # a 0.20 m drop at x = 2.4 m
+    R = _raster(AT, np.zeros((60, 60), np.int8), level=lv)
+    e = _ep(10)
+    e["foot_pos_w"] = e["foot_pos_w"].copy()
+    e["foot_pos_w"][5:, 2, 0] = 2.6                            # one foot over the lower level
+    assert AT._ledge_down(e, R).tolist() == [False] * 5 + [True] * 5
+    # ledge_up: riser contact (force > 50 N, within 0.15 m of the riser, z below the upper level + 0.10)
+    up = np.zeros((60, 60))
+    up[30:, :] = 0.20
+    Ru = _raster(AT, np.zeros((60, 60), np.int8), level=up)
+    e = _ep(6)
+    feet = e["foot_pos_w"].copy()
+    feet[0, 0] = [2.3, 1.0, 0.05]                              # at the riser, low, loaded -> event
+    feet[1, 0] = [2.3, 1.0, 0.45]                              # above the upper level + 0.10 -> none
+    feet[2, 0] = [1.0, 1.0, 0.05]                              # far from the riser
+    e["foot_pos_w"] = feet
+    force = np.full((6, 6), 100.0)
+    force[3:] = 10.0
+    feet[3, 0] = [2.3, 1.0, 0.05]                              # at the riser but unloaded
+    e["foot_force_norm"] = force
+    got = AT._ledge_up(e, Ru)
+    assert got[:4].tolist() == [True, False, False, False]
+    # pitch > 0.25 rad while the root is within 1.5 m of a riser
+    e = _ep(3)
+    th = 0.3
+    e["root_quat_w"] = np.tile([[np.cos(th / 2), 0.0, np.sin(th / 2), 0.0]], (3, 1))
+    e["foot_force_norm"] = np.zeros((3, 6))
+    assert AT._ledge_up(e, Ru).all()                           # root (1, 1) is 1.4 m from the riser at 2.4
+    assert abs(AT.quat_pitch(e["root_quat_w"][0]) - th) < 1e-12
+    e["root_pos_w"] = np.tile([[0.2, 1.0, 0.5]], (3, 1))       # 2.2 m away
+    assert not AT._ledge_up(e, Ru).any()
+
+
+def test_rubble_and_body_rules(AT):
+    sr = AT.site_raster()
+    k = np.zeros((60, 60), np.int8)
+    k[10:30, 10:30] = sr.KIND_RUBBLE
+    s0 = np.zeros((60, 60))
+    s0[20, 20] = 0.15                                          # a 0.15 m step at pixel (20, 20) and its neighbours
+    R = _raster(AT, k, surface0=s0)
+    e = _ep(2)
+    feet = e["foot_pos_w"].copy()
+    feet[0, 0, :2] = [20 * HS, 20 * HS]
+    feet[1, 0, :2] = [15 * HS, 15 * HS]                        # rubble but flat
+    e["foot_pos_w"] = feet
+    assert AT.events(e, "rubble", R).tolist() == [True, False]
+    ks = np.zeros((60, 60), np.int8)
+    ks[40, 40] = sr.KIND_SNAG
+    Rs = _raster(AT, ks)
+    e = _ep(3)
+    e["crash"] = {"f_xy": np.array([[60.0, 0.0], [60.0, 0.0], [40.0, 0.0]], np.float16),
+                  "xy": np.array([[[40 * HS + 0.1, 40 * HS], [0, 0]], [[1.0, 1.0], [0, 0]],
+                                  [[40 * HS, 40 * HS], [0, 0]]], np.float32),
+                  "heading": np.zeros(3, np.float32), "body_names": ["body", "FL_Hip"]}
+    assert AT.events(e, "snags", Rs).tolist() == [True, False, False]
+
+
+def test_field_rows_use_terrain_z_and_rules_are_frozen(AT):
+    e = _ep(4)
+    e["terrain_z"] = np.zeros((4, 6))
+    e["terrain_z"][2, 3] = -0.06
+    assert AT.events(e, "field", None).tolist() == [False, False, True, False]
+    assert AT.kind_of_scenario("site_ledge_up__omni_flat") == "ledge_up"
+    assert AT.kind_of_scenario("field_hard__omni") == "field"
+    with pytest.raises(ValueError):
+        AT.kind_of_scenario("site_lava__omni")
+    assert (AT.FALL_WINDOW_S, AT.HAZARD_RATE_MIN, AT.BASE_MAX, AT.MIN_WINDOWS) == (1.0, 0.70, 0.10, 20)
+    assert len(AT.rules_sha256()) == 64
+
+
+def test_scan_visibility_reads_the_v1_rays_before_the_first_event(AT):
+    sr = AT.site_raster()
+    k = np.zeros((200, 200), np.int8)
+    k[100:110, 50:150] = sr.KIND_TRENCH                       # x 8.0 - 8.8 m
+    R = _raster(AT, k)
+    n = 200
+    root = np.zeros((n, 3))
+    root[:, 0] = np.linspace(4.0, 8.2, n)                     # walking +x into the trench
+    root[:, 1] = 8.0
+    e = _ep(n, root=root, reason="fall")
+    feet = np.tile(root[:, None], (1, 6, 1))
+    e["foot_pos_w"] = feet
+    ev = {0: AT.events(e, "trench", R)}
+    vis = AT.scan_visibility([e], ev, "trench", R)
+    assert vis["n"] == 1 and vis["visible"] == 1
+    far = _ep(n, root=root - [3.0, 0, 0], reason="fall")       # event never inside the fall window
+    far["foot_pos_w"] = np.tile((root - [3.0, 0, 0])[:, None], (1, 6, 1))
+    ev2 = {0: np.zeros(n, bool)}
+    assert AT.scan_visibility([far], ev2, "trench", R)["falls_without_event"] == 1
+
+
+def test_layers_dump_round_trip_through_world_pixel(AT, tmp_path):
+    sr = AT.site_raster()
+    tile_px = (126, 126)
+    kind = np.zeros((2 * tile_px[0], 1 * tile_px[1]), np.int8)
+    kind[tile_px[0] + 58:tile_px[0] + 68, 58:68] = sr.KIND_PIT  # a pit around the centre of tile (1, 0)
+    origins = np.array([[[0.0, 0.0, 0.0]], [[10.0, 0.0, 0.0]]], np.float32)
+    np.savez_compressed(tmp_path / "layers.npz", height_field=np.zeros(kind.shape, np.int16), vs=np.float64(0.005),
+                        hs=np.float64(0.08), size_xy=np.array([10.0, 10.0]), tile_px=np.array(tile_px),
+                        grid_rc=np.array([2, 1]), terrain_origins=origins, site=np.bool_(True), kind=kind,
+                        level=np.zeros(kind.shape, np.int16), surface0=np.zeros(kind.shape, np.int16),
+                        material=np.zeros(kind.shape, np.int8), tile_kind=np.zeros((2, 1), np.int8),
+                        tile_cross_r=np.zeros((2, 1), np.float32), tile_d=np.zeros((2, 1), np.float32),
+                        tile_centre_level_m=np.zeros((2, 1), np.float32), terrain_names=np.array([["a"], ["b"]]),
+                        mix=np.str_("pits=1"), site_d_range=np.array([0.0, 1.0]), gen_d_range=np.array([0.0, 1.0]))
+    R = AT.Raster.from_dump(tmp_path / "layers.npz")
+    gx, gy, on = sr.world_pixel(np.array([10.0]), np.array([0.0]), sr.load_layers_dump(tmp_path / "layers.npz")
+                                ["frame"], origins)
+    assert R.kind_at(np.array([10.0]), np.array([0.0]))[0] == kind[gx[0], gy[0]] == sr.KIND_PIT and on[0]
+    assert R.kind_at(np.array([0.0]), np.array([0.0]))[0] == sr.KIND_GROUND           # tile (0, 0)'s centre
+    assert R.kind_at(np.array([500.0]), np.array([0.0]))[0] == sr.KIND_GROUND        # off-terrain
+
+
+@needs_w5_math
+def test_crash_rule_drops_the_fall_window_and_needs_horizontal_force(AT):
+    sr = AT.site_raster()
+    k = np.zeros((100, 100), np.int8)
+    k[50:52, 0:100] = sr.KIND_BLOCKER_WALL                     # a wall at x 4.0 - 4.1 m
+    R = _raster(AT, k)
+    n = 200
+    xy = np.zeros((n, 2, 2), np.float32)
+    xy[:, 0] = [3.95, 2.0]                                     # the chassis right at the wall
+    xy[:, 1] = [1.0, 2.0]                                      # a hip far from it
+    f = np.zeros((n, 2), np.float16)
+    f[20, 0] = 300.0                                           # one crash step, early
+    f[190, 0] = 300.0                                          # and one in the last 1.0 s of a fall
+    f[30, 1] = 300.0                                           # far from a blocker: never a crash
+    crash = {"f_xy": f[:, None], "xy": xy[:, None], "heading": np.zeros((n, 1), np.float32),
+             "body_names": np.array(["body", "FL_Hip"])}
+    e = _ep(n, reason="schedule_complete")
+    AT.attach_crash([e], crash)
+    out = AT.crash_attribution([e], R, 120.0)
+    assert out["per_episode"][0]["crash"] and out["per_episode"][0]["crash_steps"] == 2
+    e2 = _ep(n, reason="fall")
+    f2 = f.copy()
+    f2[20, 0] = 0.0
+    AT.attach_crash([e2], {**crash, "f_xy": f2[:, None]})
+    out = AT.crash_attribution([e2], R, 120.0)
+    assert not out["per_episode"][0]["crash"]                  # only a fall-window contact
+    assert AT.crash_attribution([e], R, 400.0)["crash_rate"] == 0.0
+    q = AT.crash_force_quantiles([e2])
+    assert q["n"] == 2 * (n - 50)
+
+
+# ============================================================================== manifests (§8.4)
+def test_manifest_generator_is_deterministic_and_writes_the_rows(MM, tmp_path):
+    a = MM.render(MM.DEFAULT_SPEC, "DEFAULT_SPEC")
+    assert a == MM.render(copy.deepcopy(MM.DEFAULT_SPEC), "DEFAULT_SPEC")
+    doc = yaml.safe_load(a)
+    ids = [s["id"] for s in doc["scenarios"]]
+    for kind in MM.HAZARD_KINDS:
+        assert f"site_{kind}__omni" in ids and f"site_{kind}__omni_flat" in ids
+    assert {"site_blockers__omni", "field_hard__omni_flat", "field_light__omni_flat", "suite__omni_flat"} <= set(ids)
+    by = {s["id"]: s for s in doc["scenarios"]}
+    p = by["site_pits__omni"]
+    assert p["env"] == {"KRABBY_FLAT_TERRAIN_MODE": "light", "KRABBY_FLAT_TERRAIN_FLAT_FRAC": "0.0",
+                        "KRABBY_FLAT_TERRAIN_GEOM": "site", "KRABBY_SITE_MIX": "pits=20", "KRABBY_SITE_DIFF": "0:1",
+                        "KRABBY_FLAT_TERRAIN_DIFF": "0.20:1.0"}
+    base = {s["id"]: s for s in yaml.safe_load((OMNI / MM.DEFAULT_SPEC["base_manifest"]).read_text())["scenarios"]}
+    fh = base["field_hard__omni"]
+    assert p["schedule"] == fh["schedule"] and p["episode_length_s"] == 80.0 and p["episodes"] == 100
+    assert p["role"] == "teacher"
+    assert by["site_blockers__omni"]["env"]["KRABBY_SITE_MIX"] == "chests=10,walls=10"
+    t = by["field_hard__omni_flat"]
+    assert t["env"] == {**fh["env"], "KRABBY_OMNI_SCAN_ABLATE": "flat"} and t["schedule"] == fh["schedule"]
+    assert by["suite__omni_flat"]["env"] == {"KRABBY_OMNI_SCAN_ABLATE": "flat"}
+    keys = set(_load(OMNI / "config/crab_hex/site_keys.py", "site_teacher_site_keys").eval_strip_keys())
+    assert not any(keys & set(s.get("env") or {}) for s in doc["scenarios"])     # no site-DR key by default
+    # report twins and the site-DR report rows
+    spec = copy.deepcopy(MM.DEFAULT_SPEC)
+    spec["report_twins"] = {"zero": ["site_pits__omni"], "freeze": ["field_hard__omni"]}
+    spec["sitedr"]["kinds"] = ["pits"]
+    spec["kinds"]["pits"] = "0.2:0.6"
+    by = {s["id"]: s for s in yaml.safe_load(MM.render(spec, "s"))["scenarios"]}
+    assert by["site_pits__omni_zero"]["env"]["KRABBY_OMNI_SCAN_ABLATE"] == "zero"
+    assert by["field_hard__omni_freeze"]["env"]["KRABBY_OMNI_SCAN_ABLATE"] == "freeze"
+    dr = by["site_pits__omni_sitedr"]["env"]
+    assert set(MM.SITE_DR_KEYS) <= set(dr) and dr["KRABBY_SITE_DIFF"] == "0.2:0.6"
+    assert set(MM.SITE_DR_KEYS) <= keys
+    for bad in ({"kinds": {"lava": "0:1"}}, {"sitedr": {"kinds": [], "env": {"KRABBY_SITE_PROMOTE": "1"}}},
+                {"kinds": {"pits": "0.6:0.2"}}):
+        with pytest.raises(ValueError):
+            MM.build({**copy.deepcopy(MM.DEFAULT_SPEC), **bad})
+    out = tmp_path / "s.yaml"
+    assert MM.main(["--out", str(out)]) == 0 and out.read_text() == a
+    assert MM.main(["--out", str(out), "--check"]) == 0
+    out.write_text(a + "# edited\n")
+    assert MM.main(["--out", str(out), "--check"]) == 1
+
+
+# ============================================================================== site_rec.py / site_row.sh (§8.2)
+def test_site_rec_argument_split():
+    sr = _load(SCRIPTS / "site_rec.py", "site_teacher_site_rec")
+    o, rest = sr.parse(["--rec-out", "/tmp/x", "--banks", "--cadence", "5", "--", "--headless", "--scenario", "s"])
+    assert o.banks and o.crash and o.cadence == 5 and rest == ["--headless", "--scenario", "s"]
+    o, _ = sr.parse(["--rec-out", "/tmp/x", "--no-crash", "--"])
+    assert not o.crash and not o.banks
+    for bad in (["--rec-out", "/tmp/x"], ["--rec-out", "rel", "--"], ["--rec-out", "/x", "--cadence", "0", "--"]):
+        with pytest.raises(SystemExit):
+            sr.parse(bad)
+
+
+def _row_files(tmp_path):
+    ck = tmp_path / "model_1.pt"
+    ck.write_bytes(b"x")
+    envf = tmp_path / "row.env"
+    envf.write_text("KRABBY_OMNI_PHASE=2a\nKRABBY_SITE_PROMOTE=1\nKRABBY_PLANT=A15+B\n")
+    man = tmp_path / "m.yaml"
+    man.write_text("scenarios: []\n")
+    return ck, envf, man
+
+
+def _clean_env():
+    return {k: v for k, v in os.environ.items() if not k.startswith(("KRABBY_", "TP_"))}
+
+
+def test_site_row_dry_run_keeps_the_gate_row_contract(tmp_path):
+    sh = str(SCRIPTS / "site_row.sh")
+    ck, envf, man = _row_files(tmp_path)
+    args = ["bash", sh, "N", str(ck), str(envf), str(man), "site_pits__omni", "1", "--policy-role", "teacher"]
+    env = {**_clean_env(), "TP_OUT": str(tmp_path / "out"), "TP_ROW_DRY": "1", "TP_STRIP_KEYS": "KRABBY_SITE_PROMOTE",
+           "TP_REC_ARGS": "--banks --cadence 10"}
+    r = subprocess.run(args, capture_output=True, text=True, env=env, timeout=60)
+    assert r.returncode == 0, r.stdout + r.stderr
+    lines = r.stdout.splitlines()
+    assert lines[0] == "# stripped: KRABBY_SITE_PROMOTE"
+    assert "KRABBY_SITE_PROMOTE=1" not in lines and "KRABBY_OMNI_PHASE=2a" in lines
+    cmd = next(ln for ln in lines if "site_rec.py" in ln)
+    assert "--rec-out " + str(tmp_path / "out" / "site_rec_staging") in cmd and " --banks --cadence 10 -- --headless" \
+        in cmd
+    assert "--scenario site_pits__omni --env-seed 1 --checkpoint " + str(ck) in cmd and cmd.endswith("teacher")
+    assert lines[-1].startswith("TPROW END name=N rc=0")
+    r = subprocess.run(args, capture_output=True, text=True, env={**env, "TP_REC_ARGS": "--evil"}, timeout=60)
+    assert r.returncode == 2 and "not a recorder option" in r.stdout
+    r = subprocess.run(["bash", sh, "N", "rel/ck.pt", "/a", "/b", "s", "1"], capture_output=True, text=True,
+                       env={**_clean_env(), "TP_OUT": str(tmp_path)}, timeout=60)
+    assert r.returncode == 2 and "relative path refused" in r.stdout
+
+
+def test_site_row_differs_from_gate_row_only_where_it_must():
+    """The shared contract lines (validation, strip, level file, waits, cap, stamp checks) are gate_row.sh's."""
+    gate = (TP / "gate_row.sh").read_text().splitlines()
+    site = (SCRIPTS / "site_row.sh").read_text()
+    for ln in gate:
+        s = ln.strip()
+        if s.startswith(("case ", "for k in", "envs=", "dropped=", "level_envs=", "unset_args=", "[ -f \"$d/$f\" ]",
+                         "[ -d \"$d/raw\" ]", "CAP=", "NONKIT_PAT=", "PY=", "PYP=", "TOOLS=")):
+            assert s in site, s
+
+
+# ============================================================================== pipeline row strip / gen refusal (§8.6)
+@pytest.fixture(scope="module")
+def P():
+    if not HAVE_W5_KNOBS:
+        pytest.skip("site_task_knobs.py (W5) not landed: the pipeline's gen composes through omni_knobs")
+    return _load(TP / "pipeline.py", "tp_pipeline")
+
+
+def _tspec(P, tmp_path, mutate=None):
+    d = tmp_path / "camp"
+    d.mkdir(parents=True, exist_ok=True)
+    for n in ("thresholds_v0.json", "thresholds_v1.json", "thresholds_v1_1.json", "thresholds_v1_2.json",
+              "threshold_inputs.yaml", "threshold_inputs_v1.yaml", "threshold_inputs_v1_1.yaml",
+              "threshold_inputs_v1_2.yaml"):
+        if (PL / n).is_file():
+            shutil.copy(PL / n, d / n)
+    doc = yaml.safe_load((PL / "pipeline.yaml").read_text())
+    doc["N_p"] = 2500
+    doc["x_rule"] = "report_only"
+    for st in doc["stages"]:
+        if st["id"] == "sel":
+            st["completion_margin"]["manifest_shape_split"] = 0.03
+    if mutate:
+        mutate(doc)
+    (d / "pipeline.yaml").write_text(yaml.safe_dump(doc, sort_keys=False))
+    return P.Spec(d / "pipeline.yaml")
+
+
+def _stage(doc, sid):
+    return next(s for s in doc["stages"] if s["id"] == sid)
+
+
+@needs_w5_knobs
+def test_row_strip_is_validated_and_reaches_tp_strip_keys(P, tmp_path):
+    spec = _tspec(P, tmp_path, lambda d: _stage(d, "p2a").__setitem__("row_strip", ["KRABBY_SITE_PROMOTE"]))
+    assert not [x for x in P.graph_problems(spec) if "row_strip" in x]
+    assert P.stage_row_strip(spec, "p2a") == ("KRABBY_SITE_PROMOTE",) and P.stage_row_strip(spec, "s1") == ()
+    P.gen(spec, "R18")
+    ctx = P.Ctx(spec, "R18")
+    job = P.row_job(ctx, "p2a", "suite@1", ckpt=str(tmp_path / "model_1.pt"), name="N", strip=("KRABBY_X",))
+    assert job["strip"] == ["KRABBY_X", "KRABBY_SITE_PROMOTE"]
+    plain = P.row_job(ctx, "s1", "suite@1", ckpt=str(tmp_path / "model_1.pt"), name="N")
+    assert plain["strip"] == []                                  # a pre-site stage's job is unchanged
+    env, cmd = P.row_launch(ctx, job)
+    assert env["TP_STRIP_KEYS"] == "KRABBY_X KRABBY_SITE_PROMOTE" and cmd[0].endswith("gate_row.sh")
+    assert "TP_STRIP_KEYS" not in P.row_launch(ctx, plain)[0]
+    # the launcher's dry view: a leaked key is dropped and recorded
+    ck, envf, man = _row_files(tmp_path)
+    r = subprocess.run(["bash", cmd[0], "N", str(ck), str(envf), str(man), job["scenario"], "1"], capture_output=True,
+                       text=True, env={**_clean_env(), **env, "TP_OUT": str(tmp_path / "o"), "TP_ROW_DRY": "1"},
+                       timeout=60)
+    assert r.returncode == 0 and r.stdout.splitlines()[0] == "# stripped: KRABBY_SITE_PROMOTE"
+    assert "KRABBY_SITE_PROMOTE=1" not in r.stdout.splitlines()
+    # a report-only site-DR family keeps its keys
+    spec2 = _tspec(P, tmp_path / "b", lambda d: (_stage(d, "p2a").__setitem__("row_strip", ["KRABBY_SITE_PROMOTE"]),
+                                                  d["rows"]["suite"].__setitem__("site_dr_report", True)))
+    P.gen(spec2, "R18")
+    assert P.row_job(P.Ctx(spec2, "R18"), "p2a", "suite@1", ckpt="/c.pt", name="N")["strip"] == []
+    bad = _tspec(P, tmp_path / "c", lambda d: (_stage(d, "p2a").__setitem__("row_strip", ["KRABBY_OMNI_PHASE"]),
+                                               d["rows"]["suite"].__setitem__("site_dr_report", "yes")))
+    probs = P.graph_problems(bad)
+    assert any("row_strip ['KRABBY_OMNI_PHASE'] not in site_keys" in x for x in probs)
+    assert any("site_dr_report must be true / false" in x for x in probs)
+
+
+@needs_w5_knobs
+def test_gen_refuses_a_composed_row_env_with_a_site_key(P, tmp_path, monkeypatch):
+    spec = _tspec(P, tmp_path)
+    real = P.composed_envs
+
+    def leaky(sp, run, sid):
+        ce = real(sp, run, sid)
+        if sid == "p2a":
+            ce["rows"]["field_hard"] = {**ce["rows"].get("field_hard", ce["eval"]), "KRABBY_SITE_FOOT_FRICTION": "0.3:1"}
+        return ce
+    monkeypatch.setattr(P, "composed_envs", leaky)
+    with pytest.raises(ValueError, match="gen refused .*p2a row family field_hard.*KRABBY_SITE_FOOT_FRICTION"):
+        P.gen_files(spec, "R18")
+    spec2 = _tspec(P, tmp_path / "b", lambda d: d["rows"]["field_hard"].__setitem__("site_dr_report", True))
+    P.gen_files(spec2, "R18")                                    # a report-only site-DR family may carry it
+    ce = {"eval": {"KRABBY_SITE_IMPACT": "2.0"}, "rows": {}}
+    assert P.site_key_refusals(spec2, "p2a", ce) == ["stage p2a: the composed eval env carries ['KRABBY_SITE_IMPACT']"]
+    monkeypatch.setattr(P, "composed_envs", real)
+    assert P.gen_files(spec, "R18")                              # the shipped F19 spec composes no site key

@@ -115,10 +115,21 @@ omni run, ring and field alike (telemetry only: no cfg field, so no config dump 
     out) and non-finite ratios dropped. ABSENT (never 0.0, never NaN) until the window holds one
     episode, exactly like :data:`OMNI_SPAWN_SPLIT_KEYS`. A per-reset-call median would be a median
     of the 1-5 episodes one step ends, and its iteration mean would be a MEAN in all but name.
+
+SITE MODE (construction-site teacher, 2026-10-28; ``experiments/2026-10-28_site_teacher/DESIGN.md`` §7.2-§7.3)
+-------------------------------------------------------------------------------------------------------------
+Only a site generator reaches it. :func:`promotion_mask_site` is the fall-aware, per-kind promotion rule
+``KRABBY_SITE_PROMOTE`` switches on (``promotion_mask`` itself is unchanged); :func:`site_level_extras` /
+:func:`site_count_extras` are the per-reset-call ``site_level`` / ``site_promote`` / ``site_demote`` keys and
+:class:`SiteKindLedger` the per-kind lazy window keys (:data:`SITE_LEDGER_STEMS`), all ``<stem>/<kind>``. The
+promotion arithmetic lives in ``site_task_math`` (path-loaded here), which the offline tools share.
 """
 from __future__ import annotations
 
+import importlib.util
 import math
+import sys
+from pathlib import Path
 
 import torch
 
@@ -157,6 +168,15 @@ __all__ = [
     "obstacle_level_mean",
     "obstacle_promotion_counts",
     "terrain_window_extras",
+    # site mode (construction-site teacher, DESIGN §7.2-§7.3)
+    "promotion_mask_site",
+    "site_crossed",
+    "SITE_WINDOW_STEMS",
+    "SITE_LEDGER_STEMS",
+    "site_key",
+    "site_level_extras",
+    "site_count_extras",
+    "SiteKindLedger",
 ]
 
 TWO_PI = 2.0 * math.pi
@@ -551,6 +571,170 @@ def promotion_mask(
 def tracking_ratio(track: torch.Tensor, cmd: torch.Tensor) -> torch.Tensor:
     """``track / cmd`` with the same guard :func:`promotion_mask` uses (telemetry)."""
     return track / torch.clamp(cmd, min=1e-6)
+
+
+# ------------------------------------------------------- site mode (construction-site teacher, 2026-10-28)
+#
+# SITE MODE (``experiments/2026-10-28_site_teacher/DESIGN.md`` §7.2-§7.3): only a site generator (``KRABBY_FLAT_
+# TERRAIN_GEOM=site``) reaches anything below, and only through the parkour term's ``site_mode``; ring / field runs
+# call none of it. ``promotion_mask`` above is unchanged and stays the rule everywhere ``KRABBY_SITE_PROMOTE`` is off.
+
+_SITE_TASK_MATH_PY = Path(__file__).resolve().with_name("site_task_math.py")
+_SITE_TASK_MATH_NAME = "crab_hex_omni_site_task_math"
+
+
+def _site_task_math():
+    """``site_task_math.py`` (pure torch), by path: this module is path-loaded by the CPU tests, so a relative
+    import would not resolve there."""
+    mod = sys.modules.get(_SITE_TASK_MATH_NAME)
+    if mod is None:
+        spec = importlib.util.spec_from_file_location(_SITE_TASK_MATH_NAME, _SITE_TASK_MATH_PY)
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[_SITE_TASK_MATH_NAME] = mod
+        try:
+            spec.loader.exec_module(mod)
+        except BaseException:
+            sys.modules.pop(_SITE_TASK_MATH_NAME, None)
+            raise
+    return mod
+
+
+def promotion_mask_site(
+    track: torch.Tensor,
+    cmd: torch.Tensor,
+    failed: torch.Tensor,
+    crossed: torch.Tensor,
+    crash: torch.Tensor,
+    policy_cls: torch.Tensor,
+    up_frac: float,
+    down_frac: float,
+    min_cmd: float,
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Fall-aware, per-kind terrain promotion of the site generator (``KRABBY_SITE_PROMOTE``; DESIGN §7.2).
+
+    All ``(n,)`` and aligned over the resetting envs. ``active = cmd >= min_cmd``, ``ratio = track / max(cmd,
+    1e-6)`` -- :func:`promotion_mask`'s arithmetic -- and the column's policy class (``site_raster.SITE_KIND_POLICY``)
+    picks the row of the table (``site_task_math.promotion_site``, which this calls):
+
+    * LEGACY (flat, legacy field): up ``active & ratio > up & ~failed``; down ``failed | (active & ratio < down)``;
+    * CROSS (ledges, terraces, snags, straddle, rubble, ramps): up additionally needs ``crossed``; down as LEGACY;
+    * VOID (pits, trench): up as CROSS; down only ``failed & ~crossed`` (stopping at the rim holds, and so does a
+      fall after a crossing);
+    * BLOCKER (chests, walls): up ``active & ~failed & ~crash`` (no movement term: correct stopping must never
+      net-demote); down ``failed | crash``.
+
+    ``failed`` = the episode ended on ``crab_failure`` or ``site_impact``; ``crossed`` = ``ep_r_max >= tile_cross_r``
+    (False where NaN); ``crash`` = any crash step this episode. Returns disjoint ``(up, down)`` masks.
+    """
+    return _site_task_math().promotion_site(track, cmd, failed, crossed, crash, policy_cls, up_frac, down_frac,
+                                            min_cmd)
+
+
+def site_crossed(r_max: torch.Tensor, cross_r: torch.Tensor) -> torch.Tensor:
+    """``r_max >= cross_r``, False where ``cross_r`` is NaN (``site_task_math.crossed``): the site columns'
+    "crossed the hazard" input of :func:`promotion_mask_site`."""
+    return _site_task_math().crossed(r_max, cross_r)
+
+
+#: Per-reset-call site keys (``<stem>/<kind>``, absent for a kind with no env / not in the grid).
+SITE_WINDOW_STEMS = ("site_level", "site_promote", "site_demote")
+#: Per-kind ledger keys (``<stem>/<kind>``; lazy: absent until that kind's window holds an episode).
+SITE_LEDGER_STEMS = ("site_crossed_frac", "site_fail_frac", "site_track_p50", "site_crash_frac")
+
+
+def site_key(stem: str, kind: str) -> str:
+    """``"<stem>/<kind>"`` -- logged as ``Metrics/base_parkour/<stem>/<kind>``."""
+    return f"{stem}/{kind}"
+
+
+def site_level_extras(levels: torch.Tensor, tile_kind: torch.Tensor, kinds: tuple[str, ...]) -> dict[str, float]:
+    """``site_level/<kind>``: the mean ``terrain_levels`` of the envs whose CURRENT tile is of that kind
+    (``tile_kind`` ``(n,)`` int, an index into ``kinds``, -1 = not a site key); absent for a kind with no env."""
+    lv = levels.reshape(-1).float()
+    tk = tile_kind.reshape(-1).to(lv.device).long()
+    out = {}
+    for i, name in enumerate(kinds):
+        m = tk == i
+        if bool(m.any()):
+            out[site_key("site_level", name)] = float(lv[m].mean())
+    return out
+
+
+def site_count_extras(up: dict[str, int], down: dict[str, int], kinds: tuple[str, ...]) -> dict[str, float]:
+    """``site_promote/<kind>`` / ``site_demote/<kind>``: the APPLIED decisions of one reset call, for every kind
+    in ``kinds`` (the kinds present in the grid -- a stable tag set, 0 when nothing moved)."""
+    out = {}
+    for name in kinds:
+        out[site_key("site_promote", name)] = float(up.get(name, 0))
+        out[site_key("site_demote", name)] = float(down.get(name, 0))
+    return out
+
+
+class SiteKindLedger:
+    """Per-kind rolling windows over the last ``capacity`` finished episodes OF THAT KIND (site mode).
+
+    Keys (:data:`SITE_LEDGER_STEMS`, all lazy -- absent until the kind's window holds one episode, never 0.0 /
+    NaN before that):
+
+    * ``site_crossed_frac/<kind>`` -- share of episodes with ``crossed`` (crossing kinds: CROSS and VOID);
+    * ``site_fail_frac/<kind>`` -- share that ended on ``crab_failure`` / ``site_impact``;
+    * ``site_track_p50/<kind>`` -- the median promotion ratio, :data:`OMNI_OBST_RATIO_KEY`'s rule (valid =
+      ``ep_cmd_dist >= min_cmd_dist``, non-finite ratios dropped);
+    * ``site_crash_frac/<kind>`` -- share with a crash step (blocker kinds only).
+    """
+
+    def __init__(self, kinds: tuple[str, ...], policy: tuple[int, ...], capacity: int = 1024, device="cpu"):
+        if len(kinds) != len(policy):
+            raise ValueError(f"SiteKindLedger: {len(kinds)} kinds but {len(policy)} policy classes")
+        stm = _site_task_math()
+        self.kinds = tuple(kinds)
+        self.policy = tuple(int(p) for p in policy)
+        self._rings: dict[str, RingMean] = {}
+        for name, pc in zip(self.kinds, self.policy):
+            stems = ["site_fail_frac", "site_track_p50"]
+            if pc in (stm.POLICY_CROSS, stm.POLICY_VOID):
+                stems.insert(0, "site_crossed_frac")
+            if pc == stm.POLICY_BLOCKER:
+                stems.append("site_crash_frac")
+            for stem in stems:
+                self._rings[site_key(stem, name)] = RingMean(capacity, device)
+
+    def keys(self) -> list[str]:
+        """Every key this ledger can report (in kind order)."""
+        return list(self._rings)
+
+    def push(self, tile_kind, crossed, failed, ratio, ratio_valid, crash) -> None:
+        """One batch of finished episodes, all ``(n,)``; ``tile_kind`` indexes ``kinds`` (-1 = not a site key:
+        skipped). ``ratio_valid`` is the promotion rule's ``ep_cmd_dist >= min_cmd_dist``."""
+        tk = torch.as_tensor(tile_kind).reshape(-1).long().cpu()
+        crossed = torch.as_tensor(crossed).reshape(-1).float().cpu()
+        failed = torch.as_tensor(failed).reshape(-1).float().cpu()
+        ratio = torch.as_tensor(ratio).reshape(-1).float().cpu()
+        valid = torch.as_tensor(ratio_valid).reshape(-1).bool().cpu()
+        crash = torch.as_tensor(crash).reshape(-1).float().cpu()
+        for i, name in enumerate(self.kinds):
+            m = tk == i
+            if not bool(m.any()):
+                continue
+            for stem, vals in (("site_crossed_frac", crossed[m]), ("site_fail_frac", failed[m]),
+                               ("site_crash_frac", crash[m])):
+                ring = self._rings.get(site_key(stem, name))
+                if ring is not None:
+                    ring.push(vals)
+            r = ratio[m & valid]
+            self._rings[site_key("site_track_p50", name)].push(r[torch.isfinite(r)])
+
+    def means(self) -> dict[str, float]:
+        """Every non-empty key: the window mean, or the interpolated median for ``site_track_p50``."""
+        out = {}
+        for key, ring in self._rings.items():
+            if ring.n == 0:
+                continue
+            if key.startswith("site_track_p50/"):
+                out[key] = float(torch.quantile(ring.buf[: ring.n], 0.5))
+            else:
+                out[key] = ring.mean()
+        return out
 
 
 # ------------------------------------------------------- obstacle-tile curriculum telemetry

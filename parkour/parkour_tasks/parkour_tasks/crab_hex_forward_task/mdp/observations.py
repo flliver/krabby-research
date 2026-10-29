@@ -198,6 +198,16 @@ class CrabHexParkourObservations(ExtremeParkourObservations):
         """
         return torch.cat([0 * commands[:, 0:2], commands[:, 0:1]], dim=-1)
 
+    def _obs_buf_hook(self, env: ParkourManagerBasedRLEnv, obs_buf: torch.Tensor) -> torch.Tensor:
+        """The per-step proprio vector right after ``__call__``'s ``torch.cat`` (hook; site teacher DESIGN §4.9).
+
+        Returns its argument -- the same object -- so the forward and sideways terms are bitwise what they were.
+        Whatever a sibling returns is what the current step, the history push and (through the observation) the
+        estimator all see: the omni term's layout v2 writes its constant tile-flag pair here, and the default-off
+        proprioceptive noise is applied here.
+        """
+        return obs_buf
+
     def __call__(
         self,
         env: ParkourManagerBasedRLEnv,
@@ -265,6 +275,7 @@ class CrabHexParkourObservations(ExtremeParkourObservations):
             ),
             dim=-1,
         )
+        obs_buf = self._obs_buf_hook(env, obs_buf)
         priv_explicit = self._get_priv_explicit()
         priv_latent = self._get_priv_latent()
         warn_if_nonfinite("observations.history_buffer", self._obs_history_buffer)

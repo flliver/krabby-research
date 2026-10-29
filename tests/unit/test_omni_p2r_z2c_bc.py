@@ -555,7 +555,9 @@ def test_bc_knobs_are_registered_with_the_ladder(rc):
         assert var in whitelist and var in parsers and var in rc.OVERLAY_DUMP_CHECKS, var
         assert parsers[var] is rc.knobs()._mk.MOTION_KNOB_PARSERS[var], var
     assert set(BC_KNOBS) <= rc.AGENT_DUMP_KEYS
-    assert rc.AGENT_DUMP_KEYS == set(mk.AGENT_KNOBS) | {"KRABBY_OMNI_MIRROR_IMAGES"}
+    # NOTE(construction-site teacher campaign, 2026-10-28): the runner also dumps the history-encoder length
+    # (KRABBY_OMNI_HIST_FRAMES, agent.yaml; DESIGN §9); KRABBY_OMNI_OBS_LAYOUT is env-side (env.yaml).
+    assert rc.AGENT_DUMP_KEYS == set(mk.AGENT_KNOBS) | {"KRABBY_OMNI_MIRROR_IMAGES", "KRABBY_OMNI_HIST_FRAMES"}
     # NOTE(p2r Z2d, 2026-10-11): + the bank rows' stand-row mask (pinned by test_omni_p2r_z2d_mask.py)
     assert set(rc.BC_ALG_FIELDS) == {"bc_coef", "bc_bank", "bc_batch_size", "bc_seed", "bc_stand_mask"}
     reasons = []

@@ -1138,8 +1138,11 @@ def test_agent_cfg_fills_the_layout_from_the_camera_knobs():
     assert enc["camera_knobs"] == "_camera_s81.parse_camera_knobs({})"  # never os.environ at import
     post = [n for n in rc["CrabHexOmniStudentPPORunnerCfg"].body
             if isinstance(n, ast.FunctionDef) and n.name == "__post_init__"][0]
+    # (site teacher DESIGN §4.4, 2026-10-28: the observation layout applier runs last, so a v2 teacher loads on
+    # Student-Play; tests/unit/test_site_network_v2.py pins its behaviour)
     assert [ast.unparse(s) for s in post.body] == ["_student_spec.apply_student_runner_knobs(self)",
-                                                   "_apply_camera_layout(self.depth_encoder, os.environ)"]
+                                                   "_apply_camera_layout(self.depth_encoder, os.environ)",
+                                                   "_apply_obs_layout(self, os.environ)"]
     apply = _apply_camera_layout_fn()
 
     def v0_cfg():  # the class defaults

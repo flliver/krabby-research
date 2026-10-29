@@ -147,11 +147,43 @@ write is a single constant column index (``YAW_RATE_OBS_SLOT``), pinned by
 ``tests/unit/test_crab_hex_omni_observations.py`` against the real forward ``__call__``.
 The returned observation's history BLOCK needs no patching: it is the buffer as of the
 previous step, which this same code patched then.
+
+OBSERVATION LAYOUT v2 (``params["obs_layout"] = "v2"``, ``KRABBY_OMNI_OBS_LAYOUT=v2``; construction-site teacher
+DESIGN §4, 2026-10-28; DEFAULT OFF, WIDTH-CHANGING 1149 -> 1924, from-scratch heads only). The column map lives in
+``config/crab_hex/obs_layout.py`` (path-loaded below as ``_ol``); this term fills it through three overrides of the
+forward term's own methods, so the concatenation order (prop | heights | priv_explicit | priv_latent | history) is
+the forward ``__call__``'s, unchanged:
+
+* :meth:`_get_heights` returns the 863-wide terrain block: the 23 x 31 scan (``clip(z_s - z_hit - 1.05, -1, 1)``,
+  the scanner's pattern is the v2 grid the knob installed) and the six 5 x 5 foot patches (nearest-pixel samples
+  of the cached height field, ``site_raster.surface_under``, at ``foot_xy + R(psi) @ offset``), refreshed with the
+  scan (every 5th step: the same 0.1 s staleness);
+* :meth:`_get_priv_latent` normalises the mass column (``(m - 158.76) / 100``, bug (b)) and appends the 20 reserved
+  channels (per-foot static mu_eff, payload / 100, the realised action delay in policy steps, 12 soil zeros);
+* :meth:`_obs_buf_hook` writes the constant field tile-flag pair (1, 0) into columns 11-12 (DESIGN §4.10), so the
+  current step and every history row carry it.
+
+The head extensions (``stand_obs``, ``lpf_obs``, ``stand_bit_clock``, ``stand_proxy_hold``, ``stand_mask``) are
+refused under v2 (they assume v1 offsets), and the first call asserts the 1924 width.
+
+THE SCAN-ABLATION KNOB (``params["scan_ablate"]``, ``KRABBY_OMNI_SCAN_ABLATE``; DESIGN §5; DEFAULT OFF, EVAL ONLY,
+both layouts). Inside :meth:`_get_heights`, after the real block has been computed and clipped: ``flat`` writes the
+layout's own flat-ground reading at the scanner height above the NOMINAL ground under the body
+(``site_raster.level_under``) into every terrain column, ``zero`` writes zeros, ``freeze`` holds each env's first
+post-reset capture until its next reset. The terrain block is never in the history and never feeds the estimator.
+
+THE PROPRIOCEPTIVE NOISE (``params["prop_noise"]``, written by the site-DR knob ``KRABBY_SITE_PROP_NOISE``; DEFAULT
+OFF, both layouts): ``site_dr.apply_prop_noise_`` on ``obs_buf`` in :meth:`_obs_buf_hook`, from a PRIVATE generator
+(``env.cfg.seed + site_dr.PROP_NOISE_SALT``), so the noisy row is what the current step, the history and the
+estimator see. All three params are construction-time.
 """
 
 from __future__ import annotations
 
+import importlib.util
 import os
+import sys
+from pathlib import Path
 
 import torch
 import torch.nn.functional as F
@@ -177,6 +209,49 @@ FACING_OBS_ENCODINGS = ("raw", "sincos", "none")
 #: Widths of the two optional head extensions (see the module docstring).
 STAND_OBS_DIM = 1
 LPF_OBS_DIM = 12
+
+#: ``config/crab_hex/obs_layout.py`` (pure), by path under ``omni_knobs``' module name -- the same object for every
+#: loader (importing the config package here would run its gym registrations, which import this module).
+_OBS_LAYOUT_PY = Path(__file__).resolve().parents[1] / "config" / "crab_hex" / "obs_layout.py"
+_OBS_LAYOUT_NAME = "crab_hex_omni_obs_layout"
+
+
+def _obs_layout_module():
+    mod = sys.modules.get(_OBS_LAYOUT_NAME)
+    if mod is None:
+        spec = importlib.util.spec_from_file_location(_OBS_LAYOUT_NAME, _OBS_LAYOUT_PY)
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[_OBS_LAYOUT_NAME] = mod
+        spec.loader.exec_module(mod)
+    return mod
+
+
+_ol = _obs_layout_module()
+
+#: Head-extension params refused under layout v2 (they assume v1 widths / offsets; DESIGN §4.2).
+V2_REFUSED_PARAMS = ("stand_obs", "lpf_obs", "stand_bit_clock", "stand_proxy_hold", "stand_mask")
+
+
+# The site producers, imported lazily (never on a knob-off path; the unit tests substitute stubs for these three).
+def _site_raster():
+    """``mdp/site_raster.py``: ``level_under`` / ``surface_under`` (DESIGN §2.3)."""
+    from parkour_tasks.crab_hex_omni_task.mdp import site_raster  # noqa: PLC0415
+
+    return site_raster
+
+
+def _site_dr():
+    """``mdp/site_dr.py``: ``foot_mu_eff`` / ``action_delay_steps`` / ``apply_prop_noise_`` (DESIGN §6.4)."""
+    from parkour_tasks.crab_hex_omni_task.mdp import site_dr  # noqa: PLC0415
+
+    return site_dr
+
+
+def _payload_term(env):
+    """The live payload event term (``omni_events.payload_term``), or None when the payload is off."""
+    from parkour_tasks.crab_hex_omni_task.mdp.omni_events import payload_term  # noqa: PLC0415
+
+    return payload_term(env)
 
 
 def _check_facing_obs_encoding(value) -> str:
@@ -318,6 +393,41 @@ class CrabHexOmniParkourObservations(CrabHexParkourObservations):
     #: Off unless ``params["stand_mask"]`` (``KRABBY_OMNI_STAND_MASK=1``); see the module docstring.
     stand_mask: bool = False
 
+    #: NOTE(site teacher DESIGN §4-§5, 2026-10-28): the observation layout (``"v1"`` = T*'s, the default), the
+    #: scan-ablation mode (``"off"``) and the proprioceptive-noise level (0.0 = off); see the module docstring.
+    obs_layout: str = "v1"
+    scan_ablate: str = "off"
+    prop_noise: float = 0.0
+
+    @staticmethod
+    def _check_site_params(params) -> tuple[str, str, float]:
+        """``(obs_layout, scan_ablate, prop_noise)`` from the term's params, each validated; the knob parsers
+        refuse the same at config build, this guards what the built cfg carries. The defaults touch no new name,
+        so a knob-off term is exactly the pre-v2 one."""
+        if not isinstance(params, dict):
+            return "v1", "off", 0.0
+        layout, ablate, noise = "v1", "off", 0.0
+        if params.get("obs_layout") is not None:
+            layout = str(params["obs_layout"]).strip().lower()
+            if layout not in _ol.LAYOUTS:
+                raise ValueError(f"obs_layout must be one of {_ol.LAYOUTS}, got {params['obs_layout']!r}")
+        if params.get("scan_ablate") is not None:
+            ablate = str(params["scan_ablate"]).strip().lower()
+            if ablate not in _ol.ABLATE_MODES:
+                raise ValueError(f"scan_ablate must be one of {_ol.ABLATE_MODES}, got {params['scan_ablate']!r}")
+        if params.get("prop_noise") is not None:
+            noise = float(params["prop_noise"])
+            if not 0.0 <= noise < float("inf"):
+                raise ValueError(f"prop_noise must be a finite level >= 0, got {params['prop_noise']!r}")
+        if layout == "v2":
+            armed = [k for k in V2_REFUSED_PARAMS if params.get(k)]
+            if armed:
+                raise ValueError(f"obs_layout v2 refuses the head extensions {armed}: they assume the v1 widths / "
+                                 "offsets (DESIGN §4.2)")
+        if noise > 0.0 and (params.get("stand_obs") or params.get("lpf_obs")):
+            raise ValueError("prop_noise scales the 89-wide proprio vector; stand_obs / lpf_obs widen it")
+        return layout, ablate, noise
+
     @staticmethod
     def _check_clock_hide_ramp(ramp, clock_hide: bool) -> tuple[int, int] | None:
         """``None`` or ``(t0, t1)`` env steps, ``0 <= t0 < t1``; a ramp without the hide flag raises.
@@ -388,6 +498,9 @@ class CrabHexOmniParkourObservations(CrabHexParkourObservations):
         clip = None
         encoding = "raw"
         params = getattr(cfg, "params", None)
+        # NOTE(site teacher DESIGN §4-§5, 2026-10-28): layout v2 / scan ablation / proprio noise (all default off);
+        # first, so a head extension under v2 is refused as such before its own pairing checks run.
+        self.obs_layout, self.scan_ablate, self.prop_noise = self._check_site_params(params)
         if isinstance(params, dict) and params.get("facing_obs_clip") is not None:
             clip = float(params["facing_obs_clip"])
             if not clip > 0.0:
@@ -419,6 +532,8 @@ class CrabHexOmniParkourObservations(CrabHexParkourObservations):
         self.stand_mask = bool(params.get("stand_mask", False)) if isinstance(params, dict) else False
         self._check_stand_mask(self.stand_mask, self.stand_bit_clock, self.stand_proxy_hold, self.lpf_obs)
         super().__init__(cfg, env)
+        if self.obs_layout != "v1" or self.scan_ablate != "off" or self.prop_noise > 0.0:
+            self._init_site(env)
         # The per-episode latch (ramp mode). All-False before the first reset is the draw at
         # t = 0, where p(0) = 0 for every legal t0 >= 0; rows are forced hidden from t1 on anyway.
         self._clock_hidden = (
@@ -493,6 +608,8 @@ class CrabHexOmniParkourObservations(CrabHexParkourObservations):
         (1e-3) would hide 0.1 % of episodes BEFORE ``t0``. Knob off: the base reset, nothing else.
         """
         super().reset(env_ids)
+        if self.obs_layout != "v1" or self.scan_ablate != "off":
+            self._reset_site(env_ids)
         if self.stand_proxy_hold:
             self._reset_stand_proxy(env_ids)
         if self.stand_mask:
@@ -582,6 +699,125 @@ class CrabHexOmniParkourObservations(CrabHexParkourObservations):
         self._stand_proxy_n_total += stand.sum() * 6
         self._stand_proxy_n_live += ((self._stand_proxy_held == live) & stand).sum()
 
+    # ------------------------------------- layout v2 / scan ablation / proprio noise (site teacher, 2026-10-28)
+    def _init_site(self, env: ParkourManagerBasedRLEnv) -> None:
+        """Buffers of the three site params (called only when one of them is armed)."""
+        self._v2_width_checked = False
+        n_terrain = _ol.terrain_width(self.obs_layout)
+        if self.obs_layout == "v2":
+            # the forward __init__ sizes the stale-scan buffer for Go2 (132); v2's terrain block is 863 wide
+            self.measured_heights = torch.zeros(self.num_envs, n_terrain, device=self.device)
+            ids, _names = self.asset.find_bodies([f"{leg}_Footpad" for leg in _ol.FEET], preserve_order=True)
+            self._foot_ids = list(ids)
+            self._patch_offsets = torch.as_tensor(_ol.patch_offsets(), dtype=torch.float32, device=self.device)
+            # mu_eff: refreshed once, on the first call after the first reset (startup material events run after
+            # the observation manager's dimension probe and before the first reset), cached by site_dr after that
+            self._mu_seen_reset = False
+            self._mu_refresh = False
+        if self.scan_ablate == "freeze":
+            self._frozen = torch.zeros(self.num_envs, n_terrain, device=self.device)
+            self._frozen_valid = torch.zeros(self.num_envs, dtype=torch.bool, device=self.device)
+        self._noise_gen = None
+        if self.prop_noise > 0.0:
+            sdr = _site_dr()
+            seed = getattr(getattr(env, "cfg", None), "seed", None)
+            self._noise_gen = torch.Generator(device=self.device)
+            self._noise_gen.manual_seed((int(seed or 0) + int(sdr.PROP_NOISE_SALT)) % (1 << 63))
+
+    def _reset_site(self, env_ids=None) -> None:
+        """Per-env site bookkeeping at reset: the freeze capture is cleared; the first reset arms the mu_eff refresh."""
+        if self.scan_ablate == "freeze":
+            if env_ids is None:
+                self._frozen_valid[:] = False
+            else:
+                ids = torch.as_tensor(env_ids, device=self.device, dtype=torch.long).reshape(-1)
+                self._frozen_valid[ids] = False
+        if self.obs_layout == "v2" and not self._mu_seen_reset:
+            self._mu_seen_reset = True
+            self._mu_refresh = True
+
+    def _obs_buf_hook(self, env: ParkourManagerBasedRLEnv, obs_buf: torch.Tensor) -> torch.Tensor:
+        """v2: the constant field tile-flag pair in columns 11-12; armed noise: ``site_dr.apply_prop_noise_``.
+
+        Both in place on the freshly concatenated row, so the current step, the history push and the estimator see
+        the same values. Knob off: the argument itself, untouched (the forward hook's contract).
+        """
+        if self.obs_layout == "v2":
+            for col, value in zip(_ol.TILE_FLAG_COLS, _ol.TILE_FLAG_PAIR):
+                obs_buf[:, col] = value
+        if self.prop_noise > 0.0:
+            _site_dr().apply_prop_noise_(obs_buf, self.prop_noise, self._noise_gen)
+        return obs_buf
+
+    def _get_heights(self):
+        """The terrain block at the 5-step refresh: v1 the forward scan (``super()``'s tensor, untouched when the
+        ablation is off), v2 the scan + foot patches; then the scan ablation, after the clip."""
+        block = super()._get_heights() if self.obs_layout == "v1" else self._v2_terrain()
+        if self.scan_ablate == "off":
+            return block
+        return self._ablate_terrain(block)
+
+    def _v2_terrain(self) -> torch.Tensor:
+        """``(N, 863)``: the 23 x 31 scan re-centred at 1.05 m, then the six 5 x 5 foot patches (DESIGN §4.2)."""
+        offset = _ol.SCAN["v2"]["offset_m"]
+        clip = _ol.SCAN_CLIP
+        rays = self.ray_sensor.data
+        z_s = rays.pos_w[:, 2]
+        scan = z_s.unsqueeze(1) - rays.ray_hits_w[..., 2] - offset
+        scan = torch.clip(torch.nan_to_num(scan, nan=0.0, posinf=1.0, neginf=-1.0), -clip, clip)
+        n = self.num_envs
+        feet = self.asset.data.body_pos_w[:, self._foot_ids, :2]                  # (N, 6, 2)
+        psi = self.asset.data.heading_w
+        c, s = torch.cos(psi)[:, None], torch.sin(psi)[:, None]                   # (N, 1)
+        dx, dy = self._patch_offsets[:, 0][None, :], self._patch_offsets[:, 1][None, :]   # (1, 25)
+        rot = torch.stack((c * dx - s * dy, s * dx + c * dy), dim=-1)            # (N, 25, 2)
+        pts = (feet[:, :, None, :] + rot[:, None, :, :]).reshape(n, -1, 2)       # (N, 150, 2): foot major, i, j
+        surface = _site_raster().surface_under(self._env, pts[..., 0], pts[..., 1])
+        patch = z_s.unsqueeze(1) - surface.to(z_s.dtype) - offset
+        patch = torch.clip(torch.nan_to_num(patch, nan=0.0, posinf=1.0, neginf=-1.0), -clip, clip)
+        return torch.cat((scan, patch), dim=-1).to(self.device)
+
+    def _ablate_terrain(self, block: torch.Tensor) -> torch.Tensor:
+        """The scan ablation (DESIGN §5) on the clipped live block, which was computed with the same reads."""
+        mode = self.scan_ablate
+        if mode == "flat":
+            pos = self.ray_sensor.data.pos_w
+            level = _site_raster().level_under(self._env, pos[:, 0], pos[:, 1])
+            flat = _ol.flat_reading(pos[:, 2], level, self.obs_layout)
+            return _ol.ablate_terrain(block, "flat", flat_value=flat)
+        if mode == "freeze":
+            capture = ~self._frozen_valid
+            self._frozen[capture] = block[capture]
+            self._frozen_valid[:] = True
+            return _ol.ablate_terrain(block, "freeze", frozen=self._frozen)
+        return _ol.ablate_terrain(block, mode)
+
+    def _get_priv_latent(self):
+        """v1: ``super()``'s tensor, untouched. v2: the mass column normalised, then the 20 reserved channels."""
+        latent = super()._get_priv_latent()
+        if self.obs_layout == "v1":
+            return latent
+        latent = latent.clone()
+        col = _ol.MASS_COL_IN_LATENT
+        latent[:, col] = (latent[:, col] - _ol.MASS_REF_KG) / _ol.MASS_SCALE_KG
+        return torch.cat((latent, self._reserved_channels()), dim=-1)
+
+    def _reserved_channels(self) -> torch.Tensor:
+        """``(N, 20)``: mu_eff (6, FL..RR) | payload_kg / 100 | realised delay (policy steps) | soil zeros (12)."""
+        env = self._env
+        n = self.num_envs
+        sdr = _site_dr()
+        mu = sdr.foot_mu_eff(env, refresh=self._mu_refresh)
+        self._mu_refresh = False
+        term = _payload_term(env)
+        if term is None:
+            payload = torch.zeros(n, 1, device=self.device)
+        else:
+            payload = (term.payload_kg.to(device=self.device, dtype=torch.float32) / 100.0).reshape(n, 1)
+        delay = sdr.action_delay_steps(env).to(device=self.device, dtype=torch.float32).reshape(n, 1)
+        soil = torch.zeros(n, 12, device=self.device)
+        return torch.cat((mu.to(device=self.device, dtype=torch.float32).reshape(n, 6), payload, delay, soil), dim=-1)
+
     # ------------------------------------------------------------------ the two hooks
     def _steering_channels(
         self, env: ParkourManagerBasedRLEnv, on_flat: torch.Tensor
@@ -659,6 +895,9 @@ class CrabHexOmniParkourObservations(CrabHexParkourObservations):
         stand_bit_clock: bool = False,
         stand_proxy_hold: bool = False,
         stand_mask: bool = False,
+        obs_layout: str = "v1",
+        scan_ablate: str = "off",
+        prop_noise: float = 0.0,
     ) -> torch.Tensor:
         # The observation manager validates the term's ``params`` against THIS signature and
         # passes them as keyword arguments, so the clip must be an optional parameter here
@@ -710,9 +949,25 @@ class CrabHexOmniParkourObservations(CrabHexParkourObservations):
                 "stand_mask changed after the observation term was built (built "
                 f"{self.stand_mask}, called {stand_mask}); it is construction-time only"
             )
+        # NOTE(site teacher DESIGN §4.9, 2026-10-28): the layout fixes the width and the ablation / noise their
+        # buffers and generator at construction, so all three are construction-time only.
+        if (str(obs_layout).strip().lower() != self.obs_layout
+                or str(scan_ablate).strip().lower() != self.scan_ablate
+                or float(prop_noise) != self.prop_noise):
+            raise ValueError(
+                "obs_layout / scan_ablate / prop_noise changed after the observation term was built (built "
+                f"{self.obs_layout}/{self.scan_ablate}/{self.prop_noise}, called {obs_layout}/{scan_ablate}/"
+                f"{prop_noise}); they are construction-time only"
+            )
         observations = super().__call__(
             env, asset_cfg, sensor_cfg, parkour_name, history_length
         )
+        if self.obs_layout == "v2" and not self._v2_width_checked:
+            width = _ol.total_width("v2")
+            assert observations.shape[-1] == width, (
+                f"omni observation layout v2: the term produced {observations.shape[-1]} columns, the layout "
+                f"declares total_width('v2') = {width}")
+            self._v2_width_checked = True
         slot = self.YAW_RATE_OBS_SLOT
         wz = self._yaw_rate_channel(env)
         # The current step, as the policy reads it...
