@@ -1,0 +1,881 @@
+# Construction-site teacher, PLAN step 8: the from-scratch teacher chain on observation layout v2, run through
+# TP/pipeline.py (experiments/tools/pipeline). Hand-maintained. Derived from F19's spec
+# (2026-10-16_task4_pipeline/pipeline.yaml) by EXACTLY the PLAN step-8 / CHARTER changes; chain/spec_audit.py checks
+# every stage overlay, gate, row family, payload rule and top-level block against F19's spec (and F19's overlays
+# against their shipped lineage sha256s) and exits 1 on any undeclared difference. Offline commands only here
+# (gen / gen --check / check / lock); the queue (`run`) is main's, after the `pin_blockers` below are closed.
+#
+# THIS FILE LIVES UNDER chain/ ON PURPOSE (review 2026-10-29, F4/F5): pipeline.lock_files pins <spec dir>/scripts and
+# <spec dir>/rows (rglob) and <spec dir>/threshold_inputs.yaml. With the spec here, the campaign's own scripts/
+# (readout.py, probes.py, the queue scripts, ...) stay outside the lock, so STOP-1 / step-9 work on them during the
+# ~23-h chain cannot GUARD-halt the queue. chain/ has no scripts/ or rows/ dir; keep it that way.
+#
+# THE SITE STAGE IS NAMED `p2a`. It REPLACES F19's p2a (PLAN step 8) and keeps the id on purpose: TP/gate_read.py
+# keys the v1.2 floor lines and the inherited capability line `p2a.capability.field_hard` (>= 0.635, field_hard es1-4)
+# on the literal stage id "p2a" (walker_decisive: th_stage == "p2a"), and TP/pipeline.py keys the paired 0-kg check's
+# reference on it (p2a_zero_kg_stamps, its_past_p2a: its-past and the side22 reference). Keeping the id is how
+# "F19's v1.2 stage gates unchanged" and "zero_kg_judge re-based on the site stage (its_past, side22 reference)"
+# (PLAN deferred item 2) hold with the frozen tools; every other name in this file says "site stage".
+schema: 1
+name: site_teacher_chain
+notes: 'Construction-site teacher (2026-10-28_site_teacher) PLAN step 8: F19''s teacher chain s1 6000 -> c4 1500 -> c5
+  1500 -> c6 2000 -> c6x 4000 -> SITE stage 11000 (8000 + the one +3000 extension, spent up front: CHARTER 2026-10-29
+  pre-pin; id p2a, replaces F19''s p2a: site terrain, default mix flat 0.2 / legacy
+  field 0.2 / hazards 0.6) -> p3a 3000 -> p3b 3000, from scratch on observation layout v2 (KRABBY_OMNI_OBS_LAYOUT=v2 from
+  s1; 10-frame history), site DR from the site stage onward only, F19''s v1.2 stage gates unchanged. PLAN and CHARTER
+  win over this file.'
+plant: A15+B
+# F19's committed thresholds v1.2, referenced in place (not copied): the stage gates are F19's, unchanged (PLAN step 8)
+thresholds:
+  file: ../../2026-10-16_task4_pipeline/thresholds_v1_2.json
+  version: v1.2
+# this chain's own lock (PLAN step 8: "It has its own lock"), beside this file. PROVISIONAL until the pin
+lock: pipeline_site.lock.json
+# p3a / p3b iterations: PLAN step 8 (3000 each) = F19's N_p
+N_p: 3000
+# ONE run. F19's 20-iteration full-graph `dry` run is NOT carried (review F3: its rows run at full length, ~9 GPU-h);
+# the three never-run v2 paths are exercised by the reduced preflight spec (`preflight` below) instead.
+runs:
+  A:
+    dir: A
+    walker_seed: 19
+    dagger_seed: 19
+    x_replay: false
+    p_live: false
+    notes: 'seed A: the official from-scratch chain s1 -> p3b (+ the T* pick), walker seed 19 throughout (F19''s seed;
+      the v2 / site code makes it a new sample, not a replay). dagger_seed is unused (no DAgger stage) but plan.json
+      records it'
+chain_name: '{run}_{stage}'
+carry_env:
+  notes: 'Gate 0''s NAMED carry-env checks (F19''s, stated independently of gen''s composition), plus two for this
+    chain: every walker / payload row runs observation layout v2 (KRABBY_OMNI_OBS_LAYOUT), and no stage row carries a
+    KRABBY_SITE_* key (DESIGN 8.6, belt and braces beside gen''s refusal and the row_strip)'
+  common:
+    KRABBY_STD_PARAM: soft
+    KRABBY_INIT_STD: '0.8'
+    KRABBY_OMNI_SPEED_ELLIPSE: 0.35:0.35:0.25
+    KRABBY_OMNI_FACING_OBS_CLIP: '0.6'
+    KRABBY_RSI_FRAC: '0'
+    KRABBY_OMNI_STAND_OBS: '0'
+    KRABBY_PLANT: A15+B
+    KRABBY_OMNI_OBS_LAYOUT: v2
+  clock_hide:
+    s1: '0'
+    c4: '0'
+    c5: '0'
+    c6: '0'
+    default: '1'
+  command_frame_allowed:
+  - world
+  - null
+  forbidden_prefixes:
+  - KRABBY_P2R_
+  - KRABBY_SH_
+  - KRABBY_SN_STAND_
+  - KRABBY_SITE_
+# the campaign's outputs root (LOG.md), absolute: a worktree-relative root would vanish with the worktree
+row_out: /home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/chain
+row_timeout_s: 5400
+row_timeout_note: 'gate_row.sh''s SIGTERM bound per row (TP_ROW_TIMEOUT); a family''s timeout_s overrides it (the 16-wave
+  body rows: 10800 s)'
+# F19's, verbatim
+paths:
+  notes: every dated path the TP tools read (TP itself carries none; relative to the omni task dir)
+  side22_classify: experiments/2026-10-01_ppo_construction/scripts/side22_classify.py
+  sh_kin: experiments/2026-10-13_stand_height/scripts/sh_kin.py
+  p2_scripts: experiments/2026-10-07_omni_phase2/scripts
+decision_rule_source:
+  file: 2026-10-07_omni_phase2/candidates.yaml
+  key: decision_rule
+# No `lineage` block: every overlay here differs from its shipped lineage overlay by the declared PLAN changes (v2 on
+# every stage; the site stage's terrain / task / DR keys), so pipeline.py's VERBATIM lineage check cannot hold. Its job
+# moves to chain/spec_audit.py: F19's overlays are checked against F19's lineage sha256s, and each overlay here against
+# F19's + exactly its declared delta (`base_spec`).
+base_spec:
+  file: 2026-10-16_task4_pipeline/pipeline.yaml
+  audit: chain/spec_audit.py
+  deltas:
+    all_driver_stages: 'append KRABBY_OMNI_OBS_LAYOUT=v2 (CHARTER 2026-10-28 settled 1-2 / 2026-10-29: v2 from s1; the
+      10-frame history is the default, KRABBY_OMNI_HIST_FRAMES unset)'
+    p2a: 'the SITE stage: iters 5000 -> 11000 (PLAN 8000 + the settled-10 +3000 extension applied unconditionally,
+      CHARTER 2026-10-29 pre-pin); KRABBY_FLAT_TERRAIN_GEOM field -> site in place (KRABBY_SITE_MIX /
+      KRABBY_SITE_DIFF unset = the default mix flat 0.2 / legacy field 0.2 / hazards 0.6, site d 0:1); appended: v2, the
+      STOP-0 task doses (KRABBY_SITE_PROMOTE 1, KRABBY_SITE_CRASH_N 50, KRABBY_SITE_VOID_W -1.0, KRABBY_SITE_BLOCKER_W
+      -0.5, KRABBY_SITE_SLACK 1) and site DR (scripts/step6_envs.SITE_DR); KRABBY_SITE_EDGE_W and KRABBY_SITE_IMPACT
+      unset (offline replays FAIL); the legacy KRABBY_EDGE_W keeps the 2a preset''s -0.3 (not in the overlay, as in
+      F19); F19''s FIELD_* / DIFF / PROMOTE keys stay (they configure the legacy field columns); row_strip'
+    p3a_p3b: 'overlay_from the site stage (so site DR and the task terms carry, as PLAN step 5 / DESIGN 6.1 stage
+      them); payload rule unchanged; row_strip'
+    removed: 'p3c (PLAN step 8 ends at p3b; payload stays 0-180 kg, settled 3) and every student / stand / bundle stage
+      (st, sel, sn, sh, sn_ref, sh_ref, bundle: not in phase 1); runs R18 (no replay_of lineage to replay) and dry
+      (replaced by the reduced preflight spec)'
+payload:
+  training:
+    KRABBY_PAYLOAD_ZERO_FRAC: '0.25'
+    KRABBY_PAYLOAD_COM_XY: '0.10'
+    KRABBY_PAYLOAD_COM_Z: '0.309'
+  level_env:
+    KRABBY_PAYLOAD_ZERO_FRAC: '0'
+    KRABBY_PAYLOAD_COM_XY: '0'
+    KRABBY_PAYLOAD_COM_Z: '0.309'
+  levels:
+  - 0
+  - 45
+  - 90
+  - 135
+  - 180
+  - 225
+  - 270
+  level_rows:
+  - suite@1
+  - suite@2
+  - field_light@1
+  - field_light@2
+  zero_kg_rows: unarmed
+  zero_kg_rows_note: 'PLAN left-for-implementation item 7, chosen once: the 0-kg CHECK rows carry no payload (their env
+    is the p2a rows'' env exactly, so the pair is real); the curve''s level 0 is armed at 0:0 (a level row: its run_meta
+    payload must read 0 kg)'
+row_lists:
+  zero_kg:
+  - suite@1:driver
+  - suite@2
+  - side22@1
+  - field_hard@1
+  - field_hard@2
+  - field_light@1
+  - field_light@2
+  - ring_obst@1
+  - ring_obst@2
+  - field_turn@1
+  - field_turn@2
+rows:
+  suite:
+    manifest: experiments/eval/scenarios_omni.yaml
+    scenario: suite__omni
+    trained_categories: true
+    kind: suite
+  side22:
+    manifest: experiments/2026-09-28_side_bisect/scenarios_side_lr.yaml
+    scenario: side22_25lr__omni
+    kind: lr
+  turn_band:
+    manifest: experiments/2026-10-01_ppo_construction/scenarios_turn_band.yaml
+    scenario: turn_band__omni
+    kind: turn
+  field_hard:
+    manifest: experiments/2026-10-07_omni_phase2/scenarios_p2.yaml
+    scenario: field_hard__omni
+    kind: field
+  field_light:
+    manifest: experiments/2026-10-07_omni_phase2/scenarios_p2.yaml
+    scenario: field_light__omni
+    kind: field
+  ring_obst:
+    manifest: experiments/2026-10-07_omni_phase2/scenarios_p2.yaml
+    scenario: ring_obst__omni
+    kind: field
+  field_turn:
+    manifest: experiments/2026-10-07_omni_phase2/scenarios_p2.yaml
+    scenario: field_turn__omni
+    kind: field
+  field_suite:
+    manifest: experiments/2026-10-07_omni_phase2/scenarios_p2.yaml
+    scenario: field_suite__omni
+    trained_categories: true
+    kind: suite
+  walkstop:
+    manifest: experiments/2026-10-07_omni_phase2/scenarios_p2s.yaml
+    scenario: walkstop__omni
+    kind: stand
+  suite_body:
+    manifest: experiments/eval/scenarios_omni_body.yaml
+    scenario: suite__omni_body
+    trained_categories: true
+    kind: body
+    args:
+    - --command-adapter
+    - body_hold
+  turnlevels_body:
+    manifest: experiments/eval/scenarios_omni_body.yaml
+    scenario: turnlevels__omni_body
+    kind: body
+    args:
+    - --command-adapter
+    - body_hold
+  grid_body:
+    manifest: experiments/eval/scenarios_omni_body.yaml
+    scenario: grid__omni_body
+    kind: body
+    args:
+    - --command-adapter
+    - body_hold
+    timeout_s: 10800
+  hwalkstop:
+    manifest: experiments/2026-10-13_stand_height/scenarios_sh.yaml
+    scenario: hwalkstop__omni
+    kind: stand
+  hraise:
+    manifest: experiments/2026-10-13_stand_height/scenarios_sh.yaml
+    scenario: hraise__omni
+    kind: stand
+  dirsweep_body:
+    manifest: experiments/2026-10-16_task4_pipeline/rows/scenarios_pl_body.yaml
+    scenario: dirsweep__omni_body
+    kind: body
+    args:
+    - --command-adapter
+    - body_hold
+    timeout_s: 10800
+dependency_notes: 'needs: every listed stage passed (or its HALT was accepted as chance); settled: every listed stage is
+  terminal without an open HALT (pass / accepted / ceiling / skipped); after: ordering only; when: a condition on the
+  records'
+stages:
+- id: s1
+  kind: driver
+  lineage: s1
+  base: 1b
+  iters: 6000
+  resume: scratch
+  eval:
+  - suite
+  categories:
+  - back
+  - fwd
+  - side
+  - stand
+  floor:
+    kind: none
+  chain_keys: {}
+  overlay:
+    KRABBY_OMNI_CMD_POOL: stand:0.2,fwd:0.2,side_l:0.2,side_r:0.2,back:0.2
+    KRABBY_OMNI_DIR_BAND: ''
+    KRABBY_OMNI_SLOTS: 0.2:0.8:0:0
+    KRABBY_OMNI_MIRROR_IMAGES: fa
+    KRABBY_RSI_FRAC: '0'
+    KRABBY_OMNI_SPEED_ELLIPSE: 0.35:0.35:0.25
+    KRABBY_ACTION_BOUND_LOSS: '0.001'
+    KRABBY_ACTION_BOUND_RAMP: 0.0001:0.001:500
+    KRABBY_ACTION_BOUND: '1.1'
+    KRABBY_STD_PARAM: soft
+    KRABBY_INIT_STD: '0.8'
+    KRABBY_ENTROPY_COEF: '0.0025'
+    KRABBY_ACTION_RATE_W: '0'
+    KRABBY_PPO_HAND_DIAG: '1'
+    KRABBY_OMNI_OBS_LAYOUT: v2
+  gate:
+    class: walker
+    rows:
+    - suite@1:driver
+    - side22@1
+  needs: []
+- id: c4
+  kind: driver
+  lineage: c4
+  base: 1a
+  iters: 1500
+  resume: s1
+  eval:
+  - suite
+  categories:
+  - back
+  - fwd
+  - move_turn
+  - side
+  - stand
+  - turn
+  floor:
+    kind: none
+  chain_keys: {}
+  overlay:
+    KRABBY_OMNI_CMD_POOL: stand:0.15,fwd:0.22,side_l:0.14,side_r:0.14,back:0.1,turn:0.15,fwd_turn:0.05,side_l_turn:0.025,side_r_turn:0.025
+    KRABBY_OMNI_SLOTS: 0.15:0.6:0.15:0.1
+    KRABBY_OMNI_DIR_BAND: ''
+    KRABBY_OMNI_FACING: 0.2:0.6
+    KRABBY_YAW_W: '0.2'
+    KRABBY_OMNI_MIRROR_IMAGES: fa
+    KRABBY_RSI_FRAC: '0'
+    KRABBY_OMNI_SPEED_ELLIPSE: 0.35:0.35:0.25
+    KRABBY_ACTION_BOUND_LOSS: '0.001'
+    KRABBY_ACTION_BOUND_RAMP: 0.0001:0.001:500
+    KRABBY_ACTION_BOUND: '1.1'
+    KRABBY_STD_PARAM: soft
+    KRABBY_INIT_STD: '0.8'
+    KRABBY_ENTROPY_COEF: '0.0025'
+    KRABBY_ACTION_RATE_W: '0'
+    KRABBY_PPO_HAND_DIAG: '1'
+    KRABBY_OMNI_OBS_LAYOUT: v2
+  gate:
+    class: walker
+    rows:
+    - suite@1:driver
+    - side22@1
+  needs:
+  - s1
+- id: c5
+  kind: driver
+  lineage: c5
+  base: 1a
+  iters: 1500
+  resume: c4
+  eval:
+  - suite
+  categories:
+  - back
+  - diag
+  - fwd
+  - move_turn
+  - side
+  - stand
+  - turn
+  floor:
+    kind: none
+  chain_keys: {}
+  overlay:
+    KRABBY_OMNI_CMD_POOL: stand:0.15,fwd:0.15,side_l:0.1,side_r:0.1,back:0.1,omni:0.15,turn:0.1,fwd_turn:0.07,side_l_turn:0.04,side_r_turn:0.04
+    KRABBY_OMNI_SLOTS: 0.15:0.6:0.1:0.15
+    KRABBY_OMNI_DIR_BAND: ''
+    KRABBY_OMNI_FACING: 0.2:0.6
+    KRABBY_YAW_W: '0.2'
+    KRABBY_OMNI_MIRROR_IMAGES: fa
+    KRABBY_RSI_FRAC: '0'
+    KRABBY_OMNI_SPEED_ELLIPSE: 0.35:0.35:0.25
+    KRABBY_ACTION_BOUND_LOSS: '0.001'
+    KRABBY_ACTION_BOUND_RAMP: 0.0001:0.001:500
+    KRABBY_ACTION_BOUND: '1.1'
+    KRABBY_STD_PARAM: soft
+    KRABBY_INIT_STD: '0.8'
+    KRABBY_ENTROPY_COEF: '0.0025'
+    KRABBY_ACTION_RATE_W: '0'
+    KRABBY_PPO_HAND_DIAG: '1'
+    KRABBY_OMNI_OBS_LAYOUT: v2
+  gate:
+    class: walker
+    rows:
+    - suite@1:driver
+    - side22@1
+  needs:
+  - c4
+- id: c6
+  kind: driver
+  lineage: c6
+  base: 1a
+  iters: 2000
+  resume: c5
+  eval:
+  - suite
+  categories:
+  - back
+  - diag
+  - fwd
+  - move_turn
+  - side
+  - stand
+  - turn
+  floor:
+    kind: none
+  chain_keys: {}
+  overlay:
+    KRABBY_OMNI_CMD_POOL: stand:0.15,fwd:0.14,side_l:0.09,side_r:0.09,back:0.09,omni:0.14,turn:0.1,fwd_turn:0.06,side_l_turn:0.035,side_r_turn:0.035,omni_turn:0.07
+    KRABBY_OMNI_SLOTS: 0.15:0.55:0.1:0.2
+    KRABBY_OMNI_DIR_BAND: ''
+    KRABBY_OMNI_FACING: 0.2:0.6
+    KRABBY_YAW_W: '0.2'
+    KRABBY_OMNI_MIRROR_IMAGES: fa
+    KRABBY_RSI_FRAC: '0'
+    KRABBY_OMNI_SPEED_ELLIPSE: 0.35:0.35:0.25
+    KRABBY_ACTION_BOUND_LOSS: '0.001'
+    KRABBY_ACTION_BOUND_RAMP: 0.0001:0.001:500
+    KRABBY_ACTION_BOUND: '1.1'
+    KRABBY_STD_PARAM: soft
+    KRABBY_INIT_STD: '0.8'
+    KRABBY_ENTROPY_COEF: '0.0025'
+    KRABBY_ACTION_RATE_W: '0'
+    KRABBY_PPO_HAND_DIAG: '1'
+    KRABBY_OMNI_OBS_LAYOUT: v2
+  gate:
+    class: walker
+    rows:
+    - suite@1:driver
+    - side22@1
+    - turn_band@1
+  needs:
+  - c5
+- id: c6x
+  kind: driver
+  lineage: c6x
+  base: 1a
+  iters: 4000
+  resume: c6
+  eval:
+  - suite
+  categories:
+  - back
+  - diag
+  - fwd
+  - move_turn
+  - side
+  - stand
+  - turn
+  floor:
+    kind: none
+  chain_keys: {}
+  overlay:
+    KRABBY_OMNI_CMD_POOL: stand:0.15,fwd:0.14,side_l:0.09,side_r:0.09,back:0.09,omni:0.14,turn:0.1,fwd_turn:0.06,side_l_turn:0.035,side_r_turn:0.035,omni_turn:0.07
+    KRABBY_OMNI_SLOTS: 0.15:0.55:0.1:0.2
+    KRABBY_OMNI_DIR_BAND: ''
+    KRABBY_OMNI_FACING: 0.2:0.6
+    KRABBY_YAW_W: '0.2'
+    KRABBY_CLOCK_W: '0.001'
+    KRABBY_APEX_W: '0.001'
+    KRABBY_OMNI_CLOCK_HIDE: '1'
+    KRABBY_OMNI_MIRROR_IMAGES: fa
+    KRABBY_RSI_FRAC: '0'
+    KRABBY_OMNI_SPEED_ELLIPSE: 0.35:0.35:0.25
+    KRABBY_ACTION_BOUND_LOSS: '0.001'
+    KRABBY_ACTION_BOUND_RAMP: 0.0001:0.001:500
+    KRABBY_ACTION_BOUND: '1.1'
+    KRABBY_STD_PARAM: soft
+    KRABBY_INIT_STD: '0.8'
+    KRABBY_ENTROPY_COEF: '0.0025'
+    KRABBY_ACTION_RATE_W: '0'
+    KRABBY_PPO_HAND_DIAG: '1'
+    KRABBY_OMNI_OBS_LAYOUT: v2
+  gate:
+    class: walker
+    rows:
+    - suite@1:driver
+    - side22@1
+    - turn_band@1
+    - field_hard@1
+    - field_hard@2
+    - field_light@1
+    - field_light@2
+    - ring_obst@1
+    - ring_obst@2
+  needs:
+  - c6
+# ---- the SITE stage (id p2a; see the header). Replaces F19's p2a: 11000 iterations on the site terrain (PLAN's 8000
+# plus the one +3000 extension, applied unconditionally; see site_extension).
+- id: p2a
+  kind: driver
+  lineage: site
+  base: 2a
+  iters: 11000
+  resume: c6x
+  eval:
+  - suite
+  categories:
+  - back
+  - diag
+  - fwd
+  - move_turn
+  - side
+  - stand
+  - turn
+  floor:
+    kind: none
+  chain_keys:
+    absolute_units: true
+  overlay:
+    KRABBY_OMNI_CMD_POOL: stand:0.15,fwd:0.14,side_l:0.09,side_r:0.09,back:0.09,omni:0.14,turn:0.1,fwd_turn:0.06,side_l_turn:0.035,side_r_turn:0.035,omni_turn:0.07
+    KRABBY_OMNI_SLOTS: 0.15:0.55:0.1:0.2
+    KRABBY_OMNI_DIR_BAND: ''
+    KRABBY_OMNI_FACING: 0.2:1.2
+    KRABBY_YAW_W: '0.2'
+    KRABBY_CLOCK_W: '0.001'
+    KRABBY_APEX_W: '0.001'
+    KRABBY_OMNI_CLOCK_HIDE: '1'
+    KRABBY_OMNI_MIRROR_IMAGES: fa
+    KRABBY_RSI_FRAC: '0'
+    KRABBY_OMNI_SPEED_ELLIPSE: 0.35:0.35:0.25
+    KRABBY_ACTION_BOUND_LOSS: '0.001'
+    KRABBY_ACTION_BOUND_RAMP: 0.0001:0.001:500
+    KRABBY_ACTION_BOUND: '1.1'
+    KRABBY_STD_PARAM: soft
+    KRABBY_INIT_STD: '0.8'
+    KRABBY_ENTROPY_COEF: '0.0025'
+    KRABBY_ACTION_RATE_W: '-0.05'
+    KRABBY_PPO_HAND_DIAG: '1'
+    KRABBY_PHASEOUT: ''
+    KRABBY_FLAT_TERRAIN_GEOM: site
+    KRABBY_FIELD_PAD_R: '1.7'
+    KRABBY_FIELD_BLOCKS: '14:28'
+    KRABBY_FIELD_KINDS: 0.4:0.4:0.2
+    KRABBY_FIELD_EDGES: wall
+    KRABBY_FLAT_TERRAIN_DIFF: 0.20:1.0
+    KRABBY_TERRAIN_PROMOTE: 0.7:0.4
+    KRABBY_OMNI_OBS_LAYOUT: v2
+    KRABBY_SITE_PROMOTE: '1'
+    KRABBY_SITE_CRASH_N: '50'
+    KRABBY_SITE_VOID_W: '-1.0'
+    KRABBY_SITE_BLOCKER_W: '-0.5'
+    KRABBY_SITE_SLACK: '1'
+    KRABBY_SITE_GROUND_COMBINE: multiply
+    KRABBY_SITE_FOOT_FRICTION: '0.25:1.25'
+    KRABBY_SITE_FOOT_DYN_RATIO: '0.7:1.0'
+    KRABBY_SITE_FOOT_RESTITUTION: '0:0.5'
+    KRABBY_SITE_ACTION_DELAY: '0:2'
+    KRABBY_SITE_PROP_NOISE: '1.0'
+    KRABBY_SITE_ROD_SCALE: '0.8:1.2'
+    KRABBY_SITE_CAM_SCALE: '0.8:1.2'
+  # DESIGN 8.6: TP_STRIP_KEYS of every gate / payload-level row = refused U these (site_keys.eval_strip_keys(), 15)
+  row_strip:
+  - KRABBY_SITE_GROUND_COMBINE
+  - KRABBY_SITE_FOOT_FRICTION
+  - KRABBY_SITE_FOOT_DYN_RATIO
+  - KRABBY_SITE_FOOT_RESTITUTION
+  - KRABBY_SITE_ACTION_DELAY
+  - KRABBY_SITE_PROP_NOISE
+  - KRABBY_SITE_ROD_SCALE
+  - KRABBY_SITE_CAM_SCALE
+  - KRABBY_SITE_PROMOTE
+  - KRABBY_SITE_CRASH_N
+  - KRABBY_SITE_VOID_W
+  - KRABBY_SITE_EDGE_W
+  - KRABBY_SITE_BLOCKER_W
+  - KRABBY_SITE_SLACK
+  - KRABBY_SITE_IMPACT
+  gate:
+    class: walker
+    rows:
+    - suite@1:driver
+    - suite@2
+    - side22@1
+    - field_hard@1
+    - field_hard@2
+    - field_hard@3
+    - field_hard@4
+    - field_light@1
+    - field_light@2
+    - ring_obst@1
+    - ring_obst@2
+    - field_turn@1
+    - field_turn@2
+    - field_suite@1
+    - suite_body@1
+    - suite_body@2
+    - turnlevels_body@1
+    - turnlevels_body@2
+    - grid_body@1
+    - grid_body@2
+    - dirsweep_body@1
+    - dirsweep_body@2
+  needs:
+  - c6x
+  notes: 'the SITE stage. Its decisive lines are F19''s p2a v1.2 lines (floors es1-2, side22 FAST/FAST, field_hard >= 0.635
+    pooled es1-4), read once, on the 11000-iteration head (the +3000 extension is already in `iters`; see
+    `site_extension`): a miss is the gate''s FAIL HALT = settled 10''s "then HALT"'
+- id: p3a
+  kind: driver
+  lineage: site
+  base: 2a
+  iters: N_p
+  resume: p2a
+  eval:
+  - suite
+  categories:
+  - back
+  - diag
+  - fwd
+  - move_turn
+  - side
+  - stand
+  - turn
+  floor:
+    kind: none
+  chain_keys:
+    absolute_units: true
+  overlay_from: p2a
+  payload_kg: 0:90
+  row_strip:
+  - KRABBY_SITE_GROUND_COMBINE
+  - KRABBY_SITE_FOOT_FRICTION
+  - KRABBY_SITE_FOOT_DYN_RATIO
+  - KRABBY_SITE_FOOT_RESTITUTION
+  - KRABBY_SITE_ACTION_DELAY
+  - KRABBY_SITE_PROP_NOISE
+  - KRABBY_SITE_ROD_SCALE
+  - KRABBY_SITE_CAM_SCALE
+  - KRABBY_SITE_PROMOTE
+  - KRABBY_SITE_CRASH_N
+  - KRABBY_SITE_VOID_W
+  - KRABBY_SITE_EDGE_W
+  - KRABBY_SITE_BLOCKER_W
+  - KRABBY_SITE_SLACK
+  - KRABBY_SITE_IMPACT
+  gate:
+    class: payload
+    top_level: 90
+    required_level: 90
+    ceiling_on_fail: false
+    rows: zero_kg
+  needs:
+  - p2a
+- id: p3b
+  kind: driver
+  lineage: site
+  base: 2a
+  iters: N_p
+  resume: p3a
+  eval:
+  - suite
+  categories:
+  - back
+  - diag
+  - fwd
+  - move_turn
+  - side
+  - stand
+  - turn
+  floor:
+    kind: none
+  chain_keys:
+    absolute_units: true
+  overlay_from: p2a
+  payload_kg: 0:180
+  row_strip:
+  - KRABBY_SITE_GROUND_COMBINE
+  - KRABBY_SITE_FOOT_FRICTION
+  - KRABBY_SITE_FOOT_DYN_RATIO
+  - KRABBY_SITE_FOOT_RESTITUTION
+  - KRABBY_SITE_ACTION_DELAY
+  - KRABBY_SITE_PROP_NOISE
+  - KRABBY_SITE_ROD_SCALE
+  - KRABBY_SITE_CAM_SCALE
+  - KRABBY_SITE_PROMOTE
+  - KRABBY_SITE_CRASH_N
+  - KRABBY_SITE_VOID_W
+  - KRABBY_SITE_EDGE_W
+  - KRABBY_SITE_BLOCKER_W
+  - KRABBY_SITE_SLACK
+  - KRABBY_SITE_IMPACT
+  gate:
+    class: payload
+    top_level: 180
+    required_level: null
+    ceiling_on_fail: true
+    rows: zero_kg
+  needs:
+  - p3a
+- id: tstar
+  kind: tstar
+  candidates:
+  - p3a
+  - p3b
+  needs:
+  - p3a
+  settled:
+  - p3b
+  notes: 'F19''s payload pick, unchanged except p3c: the trained head with the highest max_stable that passes its paired
+    0-kg check (vs the site stage), tried in descending order (ties to the earlier stage); HALT only if none passes. CPU
+    only. It names the new teacher''s payload head; it does not touch the campaign''s T* (F19 p3b model_25992)'
+# ---------------------------------------------------------------------------- declared, NOT executable by pipeline.py
+# Blocks pipeline.py ignores. They pre-register the rules main applies; chain/spec_audit.py checks their numbers against
+# the frozen files (thresholds_site_v1.json, thresholds_v1_2.json, site_raster.SITE_KIND_POLICY, the reader's sha256).
+#
+# PLAN step 8 / settled 10: the site stage's one +3000-iteration extension, declared before lock.
+site_extension:
+  stage: p2a
+  iters: 3000
+  max_extensions: 1
+  trigger_any:
+    slope:
+      rule: 'any TRIGGER kind''s curriculum level still rising at the end of the site stage: the OLS slope of
+        Metrics/base_parkour/site_level/<kind> over the last slope_window iterations > slope_threshold
+        (readout.tf_scalars + readout.stall_and_slope, the STOP-1 code path, through `reader`)'
+      thresholds_file: ../thresholds_site_v1.json
+      slope_threshold: 0.0005
+      slope_window: 1000
+      # the hazard columns: site_raster.SITE_KIND_POLICY cross (1) or void (2), one curriculum column each (PLAN 2-3)
+      kinds:
+      - pits
+      - trench
+      - ledge_down
+      - ledge_up
+      - terraces
+      - snags
+      - straddle
+      - rubble
+      - ramps
+      ignored_kinds:
+        chests: blocker (PLAN step 3 exempts blockers from the slope rule)
+        walls: blocker (PLAN step 3 exempts blockers from the slope rule)
+        flat: legacy promotion; a flat column has no difficulty, its level is only a row index
+        field_sparse: legacy field column (TERRAIN_PROMOTE rule); the legacy field's capability is the field_hard trigger
+        field_dense: legacy field column (TERRAIN_PROMOTE rule); the legacy field's capability is the field_hard trigger
+      ignored_note: 'readout.stall_and_slope sets `rising` on EVERY logged kind (it nulls only `stalled` on chests /
+        walls); `rising` on an ignored kind never triggers. Evidence (SITE7_pilot tfevents, its 25992-27076, read
+        2026-10-29): flat 4.1e-3, field_sparse 5.0e-3, field_dense 4.9e-3 levels/it, 8-10x the threshold, against
+        |slope| <= 4e-4 on 8 of the 9 hazard kinds (ramps 1.4e-3)'
+      noise_note: 'NOT characterised before the freeze (for main, before the pin): on the live pilot (its 25992-27546,
+        read 2026-10-29, 1000-it windows ending every 10 its) the any-of-9 rule fires in 55 of 56 windows, and single
+        kinds swing across 5e-4 within ~200 its (ramps 1.4e-3 -> 3.3e-4, ledge_down -1.7e-4 -> 5.0e-4); the naive OLS
+        SE (1e-5 to 2.5e-5) ignores the series'' autocorrelation, and a mastered kind under loop-back has an oscillating
+        mean level. The rule may therefore fire at the end of a converged site stage. The threshold is frozen
+        (thresholds_site_v1.json stop1); this block does not re-specify it'
+    field_hard:
+      rule: 'the site stage''s inherited line missed: p2a.capability.field_hard (thresholds_v1_2.json, field_hard
+        completion pooled es1-4, n 400) < 0.635, read by gate_read.field_hard_line (the gate''s own function)'
+      line_id: p2a.capability.field_hard
+      line: 0.635
+      fires: 'on the field_hard value alone (settled 10''s wording); another failed decisive line of the site stage
+        (floors, side22) is F19''s HALT as before, and if the extension runs the whole gate is re-read on the extended
+        head'
+  reader: site_ext_trigger.py
+  reader_sha256: c7ef21ce5cb250f0b7710f030837f40fbc814a63694f827a503a42d20d8e422d
+  applied: unconditional
+  applied_reason: 'CHARTER 2026-10-29 (pre-pin, before any chain number): the site stage trains 8000 + 3000 = 11000
+    iterations outright. (1) pipeline.py cannot extend a stage conditionally, and a TP edit or re-lock mid-chain
+    GUARD-halts the queue (both reviews, 2026-10-29). (2) The frozen slope rule would fire on nearly every outcome: on
+    the live pilot the any-of-9 rule fires in 55 of 56 sliding 1000-it windows (noise_note), so the conditional plan
+    is, in practice, the unconditional one. (3) The field_hard reading of settled 10 is kept: field_hard < 0.635 on the
+    11000-iteration head is the site gate''s own FAIL HALT (pipeline.py, natively), the outcome "one +3000 extension,
+    then HALT" names. The only case that differs from the PLAN wording is "slopes flat AND field_hard met at 8000",
+    where this spends 2.06 GPU-h the conditional rule would not (inside the cap; budget below)'
+  report_only: 'the trigger_any rules above are READ AND REPORTED on the 11000-iteration head (site_ext_trigger.py: the
+    slope over the 9 hazard kinds; --field-hard on field_hard@1-4), never acted on: the one extension is spent, so a
+    rising slope never extends again (settled 10), and the field_hard line is the stage gate''s'
+  max_extensions_left: 0
+# PLAN step 8 / settled 7: SEED B, declared here so it is fixed before lock; deliberately NOT a `runs:` entry, so
+# pipeline.py can never start it (a run here would train s1-c6x at seed B, and pipeline.py cannot resume one run's
+# first stage from another run's head).
+seed_b:
+  walker_seed: 20
+  source: 'seed A''s c6x head: A/stage_reads/c6x.json (ckpt, sha256; model_14995.pt when A runs as planned)'
+  stages:
+  - p2a
+  - p3a
+  - p3b
+  same_as_seed_a: 'every training field of p2a / p3a / p3b above (base, overlay, iters, payload rule); only the training
+    seed differs. Seed B''s teacher for the replication read (thresholds_site_v1.json names.new_b SITE9_newB) is its
+    p3b head'
+  rows: replication
+  rows_note: 'the PLAN''s seed-B budget line ("site stage onward + about 20 replication rows", 15-17 GPU-h) and its
+    Gates "replication" row: F19''s v1.2 stage rows / gates, the payload curve, the paired 0-kg check and the tstar pick
+    are seed A''s only. The replication rows are step-9 rows (site_row.sh / gate_row.sh with T*''s per-seed launcher and
+    recorder args, CHARTER 2026-10-29 like-for-like rule), read by readout.py --replication: site_trench__omni and
+    site_ledge_down__omni es1 (--banks) + es2 and their _flat twins es1-2 (gates b, c); suite__omni es1 (--banks) + es2
+    and suite _flat es1-2 (a''s suite line, c''s validity); field_hard__omni es1-2 (a); the blocker row es1 (--banks) +
+    es2 (e): 16 rows, 4 with banks, budgeted at the PLAN''s 20 x 0.12 GPU-h'
+  launch_only_after: 'seed A''s step-9 es1-2 gate read and es3-4 confirmation pass gates a, b, c and e (PLAN step 8);
+    otherwise the decision rows HALT without it'
+  replication: 'PLAN Gates "replication": b, c, e and a''s field_hard / suite lines pass for seed B too
+    (scripts/readout.py --replication, names.new_b SITE9_newB)'
+  executable_by_pipeline_py: false
+  open: 'decided AFTER seed A''s step-9 read, not before A''s pin (CHARTER 2026-10-29): seed B launches only then, and
+    it gets its own spec and lock (chain/pipeline_site_B.yaml, run B), so nothing in A''s lock waits on it. The executor
+    (RECOMMENDED: a TP edit letting a spec''s FIRST driver stage take resume {checkpoint, sha256, iteration} plus a
+    `gate: {class: none}`; alternative: a campaign queue as scripts/queue_step7.sh) is built then, when no pinned run is
+    live. B''s site stage is A''s exactly (11000 iterations, the extension spent up front; no trigger read); B''s
+    field_hard is read by its replication rows (gate a''s line), not by F19''s p2a stage line'
+  cost_gpu_h:
+    training: 11.03
+    replication_rows: 2.4
+    total: 13.43
+# PLAN step 9: the frozen thresholds_site_v1.json leaves gate_a.payload.stage_read null ("the new chain's p3b stage
+# read"); this is the fill and the teacher identities, for main to record in CHARTER before any new-teacher number.
+step9_handoff:
+  new_teacher: 'SITE9_new (names.new) = seed A''s p3b head: A/stage_reads/p3b.json ckpt (the pre-registered "the new
+    chain''s p3b stage read")'
+  payload_stage_read: /home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-28_site_teacher/chain/A/gates/p3b.json
+  payload_stage_read_note: 'the file gate_payload writes; readout.gate_a_payload reads its top-level max_stable.
+    A/stage_reads/p3b.json (record_head: stage, chain, ckpt, sha256, iteration, ...) has no max_stable, so the
+    template''s "<pipeline run>/stage_reads/<stage>.json" would read None and FAIL (F19''s own records: stage_reads/p3b
+    has no max_stable, gates/p3b max_stable 135)'
+  zero_kg_precondition: 'p3b''s paired 0-kg check (A/pipeline_state.json stages.p3b.zero_kg.verdict) must be PASS. p3b''s
+    stage gate does not make it decisive (required_level null; only the tstar pick reads it), so on a FAIL -- the tstar
+    pick then names p3a, or HALTs -- main stops and asks before step 9 (PLAN gate a: zero_kg_judge stays the p3a / p3b
+    stage gate, judged against the site stage)'
+  tstar_pick: 'reported, not the step-9 teacher: on a p3a / p3b max_stable tie F19''s rule picks p3a (the earlier
+    stage) while the pre-registered new teacher stays p3b'
+  new_teacher_b: SITE9_newB (names.new_b) = seed B's p3b head
+# review 2026-10-29 F3: the three v2 paths no smoke has run, exercised before the pin by a REDUCED spec (~0.7 GPU-h)
+preflight:
+  spec: preflight/pipeline_preflight.yaml
+  run: PF
+  covers: 's1 from scratch on Omni-Walk under v2 (base 1b) through launch_candidates.sh (the driver''s overlay audit +
+    head recording live); the Walk 1b -> 1a resume with CLOCK_HIDE 0 -> 1 (c6x overlay); the Walk -> Teacher resume
+    into the site stage under v2 + site + site DR; a p3a payload window under v2 (overlay_from the site stage); the
+    driver''s suite eval on a Walk and on a Teacher head; side22@1 on the v2 Walk head and field_hard@1 on the v2 site
+    head through gate_row.sh (TP_STRIP_KEYS = the 15 site keys) with Gate 0''s carry checks'
+  pass: 'heads model_49 / model_98 / model_147 / model_196; no DRIVER / GUARD / CRASH / INFRA / LIVE / INVALID halt
+    (every gates/<stage>.json gate0 empty); both rows rc 0; the queue ends `parked` with FAIL halts only (50-iteration
+    walkers miss the floors by design; stages are ordered by `after:`, so a FAIL never blocks the next one)'
+  cost_gpu_h: 0.7
+  after: 'its run dir and rows are a smoke, never a gate input; a product-code fix it forces moves code_sha (T*''s rows
+    then re-run as SITE9_tstar, CHARTER 2026-10-29) BEFORE the pin, which is the point of running it first'
+pin_blockers:
+  notes: 'what must be closed, and recorded in CHARTER, before `pipeline.py lock` is re-run at the step-8 pin. The lock
+    written now (pipeline_site.lock.json) is PROVISIONAL: it validates the guard path offline, nothing more'
+  items:
+  - 'CLOSED 2026-10-29 (CHARTER): the extension is applied unconditionally (site stage 11000); no executor needed'
+  - 'CLOSED 2026-10-29 (CHARTER): seed B''s executor is decided after seed A''s step 9 (own spec + lock)'
+  - 'the preflight run passing (preflight.pass), or main waiving it in CHARTER'
+  - 'CHARTER records: the extension decision, the step-9 fill and teacher identities (step9_handoff), seed B''s row
+    set, and the re-price (budget)'
+  - 're-gen + re-lock (both specs) after any TP / spec edit; the pin = the lock''s sha at the first `run`'
+budget:
+  notes: 'the PLAN step-7 re-price, from the measured chain s/it (2.211, v2 + site + site DR, 256 envs) and F19''s
+    measured stage / row walls (F19/pipeline_state.json). GPU-h. Seed A: s1-c6x 6.52 + site 11000 x 2.211 s + 0.22 =
+    6.98 + p3a / p3b 4.05 = 17.55 training + 7.23 stage rows (+0.7 if p3b holds 180 kg). Seed B: 6.98 + 4.05 + 2.4
+    replication rows. Worst case = upper + T*''s rows re-run as SITE9_tstar (3.4) if the preflight forces a code fix'
+  spent: 5.9
+  preflight: 0.7
+  seed_a_chain_and_stage_rows: 24.78
+  seed_a_upper: 25.48
+  step9: '8-10'
+  seed_b: 13.43
+  base_case: '52.8-55.5'
+  worst_case: 58.9
+  cap: 60
+# F19's, verbatim: no stand stage uses it here, but pipeline.lock_files reads bundled_s1.ckpt (and the stand block)
+bundled_s1:
+  ckpt: parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/policy/6_p2a_field/model_19994.pt
+  sha256: 968cc550989919cdc3fa36ae047379febabee5659cde0ed4d099195acb13c23c
+  notes: 'X runs with SN_WALKER_SPEC unset: the stand tools'' own S1 constants (the X08 run dir file, byte-identical to
+    this bundled copy)'
+x_rule: report_only
+stand:
+  notes: 'F19''s, unchanged: no stand stage here; pipeline.lock_files reads sn_scripts / sh_scripts'
+  sn_scripts: experiments/2026-10-11_stand_network/scripts
+  sh_scripts: experiments/2026-10-13_stand_height/scripts
+  p2_run_arm: experiments/2026-10-07_omni_phase2/scripts/run_arm.sh
+  sn_runs: parkour/outputs/omni_plan/stand_network/runs
+  sh_runs: parkour/outputs/omni_plan/stand_height/runs
+  p2_lr: parkour/outputs/omni_plan/phase2/lr
+  sh_table_out: parkour/logs/videos/sh_table
+  sh_manifest: experiments/2026-10-13_stand_height/scenarios_sh.yaml
+live:
+  poll_s: 120
+  progress_watchdog_min: 30
+  term_grace_s: 120
+  collapse:
+    after: 300
+    roll: 200
+    ep_len_frac: 0.5
+    crab_failure_max: 0.6
+  dead_walker:
+    stages:
+    - s1
+    window:
+    - 800
+    - 1000
+    track_min: 0.35
+    tag: Metrics/base_parkour/track_ratio_mean
+  resume:
+    std_tol: 0.02
+    priv_rel: 0.05
+    bound_rel: 0.02
+    min_points: 5
+  p_live:
+    at: 200
+    reference_run: parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-10-04_10-01-39_seed18_X43_s1_A15pB
+  student:
+    loss_at: 250
+    loss_roll: 50
+    loss_frac: 0.5
+    from: 250
+    ep_len_frac: 0.8
+    crab_failure_margin: 0.1
+    roll: 50
+    loss_rule: kill

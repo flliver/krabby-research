@@ -210,3 +210,45 @@ stage B 20 rows (14 T*-`flat` site twins + suite / field_light / field_hard flat
 - History rule: no history-rule row (STOP 0) → 10 frames, whatever the pilot reads.
 - Re-price before step 8 from the measured chain s/it (2.211, smoke) and the measured row costs; stop and ask if the
   projection to the end of seed B exceeds the 60 GPU-h cap.
+
+## 2026-10-29 — step-8 chain spec and pre-pin decisions (before any chain number)
+
+- **Spec** `chain/pipeline_site.yaml` (with `chain/threshold_inputs.yaml` and its own lock beside it; the spec dir is
+  `chain/`, so the lock pins none of the campaign's `scripts/` and STOP-1 / step-9 script work cannot GUARD-halt the
+  queue). F19's chain through `pipeline.py`: s1 6000 → c4 1500 → c5 1500 → c6 2000 → c6x 4000 → **site stage (id
+  `p2a`, kept so F19's v1.2 p2a lines and the 0-kg reference key on it) 11000** → p3a 3000 → p3b 3000 → tstar pick;
+  v2 on every stage; site terrain / task doses / site DR from the site stage on; `row_strip` = the 15 site keys on
+  the site stage, p3a and p3b; seed A = walker seed 19. Drafted, then reviewed independently (fable·high + opus),
+  then fixed; `chain/spec_audit.py` checks every stage against F19's spec plus exactly the declared delta;
+  `chain/offline_checks.sh` 0 failing. The lock is provisional until the pin.
+- **The settled-10 extension is applied unconditionally: the site stage trains 8000 + 3000 = 11000 iterations.**
+  (1) `pipeline.py` cannot extend a stage conditionally, and a TP edit or re-lock mid-chain GUARD-halts the queue
+  (both reviews). (2) The frozen slope rule would fire on nearly every outcome: on the live pilot the any-of-9-hazard-
+  kinds rule fires in 55 of 56 sliding 1000-iteration windows (single kinds swing across 5e-4 within ~200 its; loop-back
+  levels oscillate), so the conditional rule is in practice the unconditional one. (3) Settled 10's outcome is kept:
+  field_hard < 0.635 on the 11000-iteration head is the site gate's own FAIL HALT. Only "slopes flat AND field_hard met
+  at 8000" differs from the PLAN wording; it costs 2.06 GPU-h inside the cap. The trigger rules are read and reported on
+  the head (`chain/site_ext_trigger.py`), never acted on; no second extension.
+- **Seed B** (walker seed 20; site → p3a → p3b from seed A's c6x head; site stage = A's 11000) runs the PLAN's
+  replication rows only (16 rows, 4 with banks), not F19's stage rows. Its executor (a TP first-stage checkpoint resume,
+  or a campaign queue) is built after seed A's step-9 read, when it is allowed to launch and no pinned run is live; it
+  gets its own spec and lock.
+- **Preflight before the pin** (`chain/preflight/pipeline_preflight.yaml`, run PF, ~0.7 GPU-h): 50-iteration s1 v2 on
+  Omni-Walk through the driver, the Walk 1b → 1a resume, the Walk → Teacher resume into the site stage under v2 + site
+  DR, a p3a payload window, the driver's suite eval on both tasks, side22@1 and field_hard@1 through `gate_row.sh`.
+  These three v2 paths have never run. Pass = heads 49/98/147/196, no DRIVER / GUARD / CRASH / INFRA / LIVE / INVALID
+  halt, both rows rc 0. A product-code fix it forces moves code_sha before the pin (T*'s rows then re-run as
+  `SITE9_tstar`).
+- **Step-9 fill and identities** (the frozen file is not edited; the fill is applied to a copy whose only differences
+  are the pre-registered null fills): `SITE9_new` = seed A's **p3b** head; `gate_a.payload.stage_read` =
+  `chain/A/gates/p3b.json` (its `max_stable`; `stage_reads/p3b.json` has none); p3b's paired 0-kg PASS is a
+  precondition — on a FAIL, stop and ask before step 9. `SITE9_newB` = seed B's p3b head.
+- **Live collapse line unchanged** (crab_failure > 0.6 over 200 its after +300, or episode length < 0.5 × the c6x tail).
+  Reference: crab_failure at +300..500 = 0.323 (F19 c6x → p2a), 0.360 (this pilot, episode length ~1610 vs T*'s ~1790).
+  The site stage starts from a ring walker under site DR, which neither covers; a LIVE kill is read against these and
+  the resume path is `continue --accept-chance`.
+- **The worktree holds the chain heads** (`parkour/logs/rsl_rl` under this worktree); it must not be cleaned up before
+  the heads are bundled. Rows go to the absolute `parkour/outputs/site_teacher/chain`.
+- **Re-price** (measured 2.211 s/it on the chain path; F19's stage and row walls): seed A 24.8 GPU-h (25.5 if p3b holds
+  180 kg), seed B 13.4, step 9 8–10, preflight 0.7, spent ≈ 5.9 → **52.8–55.5 GPU-h; worst case 58.9** (preflight forces a
+  code fix and T*'s rows re-run). Under the 60 cap: no stop-and-ask. Re-checked at STOP 1 with the pilot's measured cost.

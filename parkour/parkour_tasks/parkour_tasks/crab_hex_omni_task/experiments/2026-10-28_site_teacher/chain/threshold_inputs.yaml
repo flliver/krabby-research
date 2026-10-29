@@ -1,0 +1,10 @@
+# Construction-site teacher, PLAN step 8: the ONE input TP/pipeline.py reads from a spec dir's threshold_inputs.yaml
+# (pipeline.resolution_files: ``<spec dir>/threshold_inputs.yaml`` -> ``resolution_files``, the R / R-guard inputs of
+# the paired 0-kg check, gate_read.zero_kg_check). The path is fixed by pipeline.py (spec dir, this name), so this file
+# sits beside pipeline_site.yaml (both under chain/, so the lock does not pin the campaign's scripts/). Hand-maintained,
+# NOT a thresholds input of its own: the thresholds are F19's committed thresholds_v1_2.json unchanged
+# (pipeline_site.yaml `thresholds`). The list below is VERBATIM ``resolution_files`` of
+# 2026-10-16_task4_pipeline/threshold_inputs_v1_2.yaml (the inputs thresholds_v1_2.json was built from);
+# chain/spec_audit.py checks the equality.
+resolution_files:
+- parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-09-23_clock_deprecation/resolution.36e5a8af7000.json

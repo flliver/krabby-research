@@ -1,0 +1,390 @@
+{
+ "dagger_seed": 19,
+ "levels": {
+  "0": "envs/levels/L000.env",
+  "135": "envs/levels/L135.env",
+  "180": "envs/levels/L180.env",
+  "225": "envs/levels/L225.env",
+  "270": "envs/levels/L270.env",
+  "45": "envs/levels/L045.env",
+  "90": "envs/levels/L090.env"
+ },
+ "order": [
+  "s1",
+  "c4",
+  "c5",
+  "c6",
+  "c6x",
+  "p2a",
+  "p3a",
+  "p3b",
+  "tstar"
+ ],
+ "run": "A",
+ "spec": "pipeline_site.yaml",
+ "spec_sha256": "a7bb0212319e3f09a390a254cb4640a9d352c219d0d9dc971ce09fa38686d147",
+ "stages": {
+  "c4": {
+   "after": [],
+   "base": "1a",
+   "chain": "A_c4",
+   "distill_env": "envs/c4.distill.env",
+   "env": "envs/c4.env",
+   "gate_rows": [
+    "suite@1:driver",
+    "side22@1"
+   ],
+   "iters": 1500,
+   "kind": "driver",
+   "needs": [
+    "s1"
+   ],
+   "overlay_sha256": "6ec8544405bf7a61b9292f8f15c7b127acd94babaf5c2d3b5c23f2970e5d90bd",
+   "row_env": {
+    "field_hard": "envs/c4.field_hard.env",
+    "field_light": "envs/c4.field_light.env",
+    "field_suite": "envs/c4.field_suite.env",
+    "field_turn": "envs/c4.field_turn.env",
+    "ring_obst": "envs/c4.ring_obst.env"
+   },
+   "seed": 19,
+   "settled": [],
+   "train_env": "envs/c4.train.env",
+   "trained": [
+    "stand",
+    "fwd",
+    "side",
+    "back",
+    "turn",
+    "move_turn"
+   ],
+   "trained_csv": "stand,fwd,side,back,turn,move_turn",
+   "when": null
+  },
+  "c5": {
+   "after": [],
+   "base": "1a",
+   "chain": "A_c5",
+   "distill_env": "envs/c5.distill.env",
+   "env": "envs/c5.env",
+   "gate_rows": [
+    "suite@1:driver",
+    "side22@1"
+   ],
+   "iters": 1500,
+   "kind": "driver",
+   "needs": [
+    "c4"
+   ],
+   "overlay_sha256": "4d685a17e45051619c95c21b74e726373762f7dac49b319e5682904c6f4f7afe",
+   "row_env": {
+    "field_hard": "envs/c5.field_hard.env",
+    "field_light": "envs/c5.field_light.env",
+    "field_suite": "envs/c5.field_suite.env",
+    "field_turn": "envs/c5.field_turn.env",
+    "ring_obst": "envs/c5.ring_obst.env"
+   },
+   "seed": 19,
+   "settled": [],
+   "train_env": "envs/c5.train.env",
+   "trained": [
+    "stand",
+    "fwd",
+    "side",
+    "back",
+    "diag",
+    "turn",
+    "move_turn"
+   ],
+   "trained_csv": "stand,fwd,side,back,diag,turn,move_turn",
+   "when": null
+  },
+  "c6": {
+   "after": [],
+   "base": "1a",
+   "chain": "A_c6",
+   "distill_env": "envs/c6.distill.env",
+   "env": "envs/c6.env",
+   "gate_rows": [
+    "suite@1:driver",
+    "side22@1",
+    "turn_band@1"
+   ],
+   "iters": 2000,
+   "kind": "driver",
+   "needs": [
+    "c5"
+   ],
+   "overlay_sha256": "ff9013ae2884a842b9c9d1da857759244f7b8cd7357a3257d6118772ca2be1e7",
+   "row_env": {
+    "field_hard": "envs/c6.field_hard.env",
+    "field_light": "envs/c6.field_light.env",
+    "field_suite": "envs/c6.field_suite.env",
+    "field_turn": "envs/c6.field_turn.env",
+    "ring_obst": "envs/c6.ring_obst.env"
+   },
+   "seed": 19,
+   "settled": [],
+   "train_env": "envs/c6.train.env",
+   "trained": [
+    "stand",
+    "fwd",
+    "side",
+    "back",
+    "diag",
+    "turn",
+    "move_turn"
+   ],
+   "trained_csv": "stand,fwd,side,back,diag,turn,move_turn",
+   "when": null
+  },
+  "c6x": {
+   "after": [],
+   "base": "1a",
+   "chain": "A_c6x",
+   "distill_env": "envs/c6x.distill.env",
+   "env": "envs/c6x.env",
+   "gate_rows": [
+    "suite@1:driver",
+    "side22@1",
+    "turn_band@1",
+    "field_hard@1",
+    "field_hard@2",
+    "field_light@1",
+    "field_light@2",
+    "ring_obst@1",
+    "ring_obst@2"
+   ],
+   "iters": 4000,
+   "kind": "driver",
+   "needs": [
+    "c6"
+   ],
+   "overlay_sha256": "dcf0c2a07bbbe4d6019cefdedf2f55934e350e57cf6ab9dd6d131ac7d7b34c35",
+   "row_env": {
+    "field_hard": "envs/c6x.field_hard.env",
+    "field_light": "envs/c6x.field_light.env",
+    "field_suite": "envs/c6x.field_suite.env",
+    "field_turn": "envs/c6x.field_turn.env",
+    "ring_obst": "envs/c6x.ring_obst.env"
+   },
+   "seed": 19,
+   "settled": [],
+   "train_env": "envs/c6x.train.env",
+   "trained": [
+    "stand",
+    "fwd",
+    "side",
+    "back",
+    "diag",
+    "turn",
+    "move_turn"
+   ],
+   "trained_csv": "stand,fwd,side,back,diag,turn,move_turn",
+   "when": null
+  },
+  "p2a": {
+   "after": [],
+   "base": "2a",
+   "chain": "A_p2a",
+   "distill_env": "envs/p2a.distill.env",
+   "env": "envs/p2a.env",
+   "gate_rows": [
+    "suite@1:driver",
+    "suite@2",
+    "side22@1",
+    "field_hard@1",
+    "field_hard@2",
+    "field_hard@3",
+    "field_hard@4",
+    "field_light@1",
+    "field_light@2",
+    "ring_obst@1",
+    "ring_obst@2",
+    "field_turn@1",
+    "field_turn@2",
+    "field_suite@1",
+    "suite_body@1",
+    "suite_body@2",
+    "turnlevels_body@1",
+    "turnlevels_body@2",
+    "grid_body@1",
+    "grid_body@2",
+    "dirsweep_body@1",
+    "dirsweep_body@2"
+   ],
+   "iters": 11000,
+   "kind": "driver",
+   "needs": [
+    "c6x"
+   ],
+   "overlay_sha256": "c698ba0e2becabf4087799c0174346378f62c42e06e0cf540da0114e19635936",
+   "row_env": {
+    "field_hard": "envs/p2a.field_hard.env",
+    "field_light": "envs/p2a.field_light.env",
+    "field_suite": "envs/p2a.field_suite.env",
+    "field_turn": "envs/p2a.field_turn.env",
+    "ring_obst": "envs/p2a.ring_obst.env"
+   },
+   "seed": 19,
+   "settled": [],
+   "train_env": "envs/p2a.train.env",
+   "trained": [
+    "stand",
+    "fwd",
+    "side",
+    "back",
+    "diag",
+    "turn",
+    "move_turn"
+   ],
+   "trained_csv": "stand,fwd,side,back,diag,turn,move_turn",
+   "when": null
+  },
+  "p3a": {
+   "after": [],
+   "base": "2a",
+   "chain": "A_p3a",
+   "distill_env": "envs/p3a.distill.env",
+   "env": "envs/p3a.env",
+   "gate_rows": [
+    "suite@1:driver",
+    "suite@2",
+    "side22@1",
+    "field_hard@1",
+    "field_hard@2",
+    "field_light@1",
+    "field_light@2",
+    "ring_obst@1",
+    "ring_obst@2",
+    "field_turn@1",
+    "field_turn@2"
+   ],
+   "iters": 3000,
+   "kind": "driver",
+   "needs": [
+    "p2a"
+   ],
+   "overlay_sha256": "c66b1c69731460fd565e7b17945c030af185ce8ea0adc7ace639726c48ea6b2e",
+   "row_env": {
+    "field_hard": "envs/p3a.field_hard.env",
+    "field_light": "envs/p3a.field_light.env",
+    "field_suite": "envs/p3a.field_suite.env",
+    "field_turn": "envs/p3a.field_turn.env",
+    "ring_obst": "envs/p3a.ring_obst.env"
+   },
+   "seed": 19,
+   "settled": [],
+   "train_env": "envs/p3a.train.env",
+   "trained": [
+    "stand",
+    "fwd",
+    "side",
+    "back",
+    "diag",
+    "turn",
+    "move_turn"
+   ],
+   "trained_csv": "stand,fwd,side,back,diag,turn,move_turn",
+   "when": null
+  },
+  "p3b": {
+   "after": [],
+   "base": "2a",
+   "chain": "A_p3b",
+   "distill_env": "envs/p3b.distill.env",
+   "env": "envs/p3b.env",
+   "gate_rows": [
+    "suite@1:driver",
+    "suite@2",
+    "side22@1",
+    "field_hard@1",
+    "field_hard@2",
+    "field_light@1",
+    "field_light@2",
+    "ring_obst@1",
+    "ring_obst@2",
+    "field_turn@1",
+    "field_turn@2"
+   ],
+   "iters": 3000,
+   "kind": "driver",
+   "needs": [
+    "p3a"
+   ],
+   "overlay_sha256": "b582ccbad90c4ffe5f0f28c3797d5efe498972994b9a3557ff4e58f008888589",
+   "row_env": {
+    "field_hard": "envs/p3b.field_hard.env",
+    "field_light": "envs/p3b.field_light.env",
+    "field_suite": "envs/p3b.field_suite.env",
+    "field_turn": "envs/p3b.field_turn.env",
+    "ring_obst": "envs/p3b.ring_obst.env"
+   },
+   "seed": 19,
+   "settled": [],
+   "train_env": "envs/p3b.train.env",
+   "trained": [
+    "stand",
+    "fwd",
+    "side",
+    "back",
+    "diag",
+    "turn",
+    "move_turn"
+   ],
+   "trained_csv": "stand,fwd,side,back,diag,turn,move_turn",
+   "when": null
+  },
+  "s1": {
+   "after": [],
+   "base": "1b",
+   "chain": "A_s1",
+   "distill_env": "envs/s1.distill.env",
+   "env": "envs/s1.env",
+   "gate_rows": [
+    "suite@1:driver",
+    "side22@1"
+   ],
+   "iters": 6000,
+   "kind": "driver",
+   "needs": [],
+   "overlay_sha256": "502255b04b06c4b760065c187b91f0639c9a64b668998f89a4ca89ca5a00d25c",
+   "row_env": {
+    "field_hard": "envs/s1.field_hard.env",
+    "field_light": "envs/s1.field_light.env",
+    "field_suite": "envs/s1.field_suite.env",
+    "field_turn": "envs/s1.field_turn.env",
+    "ring_obst": "envs/s1.ring_obst.env"
+   },
+   "seed": 19,
+   "settled": [],
+   "train_env": "envs/s1.train.env",
+   "trained": [
+    "stand",
+    "fwd",
+    "side",
+    "back"
+   ],
+   "trained_csv": "stand,fwd,side,back",
+   "when": null
+  },
+  "tstar": {
+   "after": [],
+   "iters": null,
+   "kind": "tstar",
+   "needs": [
+    "p3a"
+   ],
+   "seed": 19,
+   "settled": [
+    "p3b"
+   ],
+   "when": null
+  }
+ },
+ "thresholds": {
+  "file": "../../2026-10-16_task4_pipeline/thresholds_v1_2.json",
+  "version": "v1.2"
+ },
+ "walker_seed": 19
+}
