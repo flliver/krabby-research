@@ -1,0 +1,485 @@
+{
+ "mode": "product",
+ "protocol": "rho 0.8; N=200000; L_REACH 1.2 m (product 1.2); flat (hazard-independent) falls U(0,40 s)",
+ "kinds": {
+  "trench": {
+   "q0.7": {
+    "R": 2.975,
+    "r_haz": 2.3249999999999997,
+    "r_haz_product": 2.3249999999999997,
+    "LOC": {
+     "F_star": 0.5085,
+     "at_F0.227": {
+      "p_up": 0.3627,
+      "p_down": 0.1027,
+      "vote_frac": 0.4654
+     }
+    },
+    "B3loc_F_star": 0.5085,
+    "LOC_minus_B3loc": 0.0,
+    "votes_equal_at_F0.227": true
+   },
+   "q0.85": {
+    "R": 2.975,
+    "r_haz": 2.3249999999999997,
+    "r_haz_product": 2.3249999999999997,
+    "LOC": {
+     "F_star": 0.5577,
+     "at_F0.227": {
+      "p_up": 0.4412,
+      "p_down": 0.1027,
+      "vote_frac": 0.5439
+     }
+    },
+    "B3loc_F_star": 0.5577,
+    "LOC_minus_B3loc": 0.0,
+    "votes_equal_at_F0.227": true
+   },
+   "q1.0": {
+    "R": 2.975,
+    "r_haz": 2.3249999999999997,
+    "r_haz_product": 2.3249999999999997,
+    "LOC": {
+     "F_star": 0.5971,
+     "at_F0.227": {
+      "p_up": 0.5196,
+      "p_down": 0.1027,
+      "vote_frac": 0.6223
+     }
+    },
+    "B3loc_F_star": 0.5971,
+    "LOC_minus_B3loc": 0.0,
+    "votes_equal_at_F0.227": true
+   }
+  },
+  "ledge_down": {
+   "q0.7": {
+    "R": 3.2,
+    "r_haz": 1.7,
+    "r_haz_product": 1.7,
+    "LOC": {
+     "F_star": 0.4227,
+     "at_F0.227": {
+      "p_up": 0.3396,
+      "p_down": 0.135,
+      "vote_frac": 0.4746
+     }
+    },
+    "B3loc_F_star": 0.4227,
+    "LOC_minus_B3loc": 0.0,
+    "votes_equal_at_F0.227": true
+   },
+   "q0.85": {
+    "R": 3.2,
+    "r_haz": 1.7,
+    "r_haz_product": 1.7,
+    "LOC": {
+     "F_star": 0.4718,
+     "at_F0.227": {
+      "p_up": 0.4131,
+      "p_down": 0.135,
+      "vote_frac": 0.5481
+     }
+    },
+    "B3loc_F_star": 0.4718,
+    "LOC_minus_B3loc": 0.0,
+    "votes_equal_at_F0.227": true
+   },
+   "q1.0": {
+    "R": 3.2,
+    "r_haz": 1.7,
+    "r_haz_product": 1.7,
+    "LOC": {
+     "F_star": 0.5126,
+     "at_F0.227": {
+      "p_up": 0.4863,
+      "p_down": 0.135,
+      "vote_frac": 0.6213
+     }
+    },
+    "B3loc_F_star": 0.5126,
+    "LOC_minus_B3loc": 0.0,
+    "votes_equal_at_F0.227": true
+   }
+  },
+  "ledge_up": {
+   "q0.7": {
+    "R": 3.2,
+    "r_haz": 1.7,
+    "r_haz_product": 1.7,
+    "LOC": {
+     "F_star": 0.4227,
+     "at_F0.227": {
+      "p_up": 0.3396,
+      "p_down": 0.135,
+      "vote_frac": 0.4746
+     }
+    },
+    "B3loc_F_star": 0.4227,
+    "LOC_minus_B3loc": 0.0,
+    "votes_equal_at_F0.227": true
+   },
+   "q0.85": {
+    "R": 3.2,
+    "r_haz": 1.7,
+    "r_haz_product": 1.7,
+    "LOC": {
+     "F_star": 0.4718,
+     "at_F0.227": {
+      "p_up": 0.4131,
+      "p_down": 0.135,
+      "vote_frac": 0.5481
+     }
+    },
+    "B3loc_F_star": 0.4718,
+    "LOC_minus_B3loc": 0.0,
+    "votes_equal_at_F0.227": true
+   },
+   "q1.0": {
+    "R": 3.2,
+    "r_haz": 1.7,
+    "r_haz_product": 1.7,
+    "LOC": {
+     "F_star": 0.5126,
+     "at_F0.227": {
+      "p_up": 0.4863,
+      "p_down": 0.135,
+      "vote_frac": 0.6213
+     }
+    },
+    "B3loc_F_star": 0.5126,
+    "LOC_minus_B3loc": 0.0,
+    "votes_equal_at_F0.227": true
+   }
+  },
+  "straddle": {
+   "q0.7": {
+    "R": 3.275,
+    "r_haz": 2.4250000000000003,
+    "r_haz_product": 2.4250000000000003,
+    "LOC": {
+     "F_star": 0.4752,
+     "at_F0.227": {
+      "p_up": 0.3312,
+      "p_down": 0.1069,
+      "vote_frac": 0.4381
+     }
+    },
+    "B3loc_F_star": 0.4752,
+    "LOC_minus_B3loc": 0.0,
+    "votes_equal_at_F0.227": true
+   },
+   "q0.85": {
+    "R": 3.275,
+    "r_haz": 2.4250000000000003,
+    "r_haz_product": 2.4250000000000003,
+    "LOC": {
+     "F_star": 0.5243,
+     "at_F0.227": {
+      "p_up": 0.4028,
+      "p_down": 0.1069,
+      "vote_frac": 0.5097
+     }
+    },
+    "B3loc_F_star": 0.5243,
+    "LOC_minus_B3loc": 0.0,
+    "votes_equal_at_F0.227": true
+   },
+   "q1.0": {
+    "R": 3.275,
+    "r_haz": 2.4250000000000003,
+    "r_haz_product": 2.4250000000000003,
+    "LOC": {
+     "F_star": 0.5655,
+     "at_F0.227": {
+      "p_up": 0.4742,
+      "p_down": 0.1069,
+      "vote_frac": 0.5811
+     }
+    },
+    "B3loc_F_star": 0.5655,
+    "LOC_minus_B3loc": 0.0,
+    "votes_equal_at_F0.227": true
+   }
+  },
+  "snags": {
+   "q0.7": {
+    "R": 3.5,
+    "r_haz": 2.12,
+    "r_haz_product": 2.12,
+    "LOC": {
+     "F_star": 0.4076,
+     "at_F0.227": {
+      "p_up": 0.3027,
+      "p_down": 0.1283,
+      "vote_frac": 0.431
+     }
+    },
+    "B3loc_F_star": 0.4076,
+    "LOC_minus_B3loc": 0.0,
+    "votes_equal_at_F0.227": true
+   },
+   "q0.85": {
+    "R": 3.5,
+    "r_haz": 2.12,
+    "r_haz_product": 2.12,
+    "LOC": {
+     "F_star": 0.4563,
+     "at_F0.227": {
+      "p_up": 0.3679,
+      "p_down": 0.1283,
+      "vote_frac": 0.4961
+     }
+    },
+    "B3loc_F_star": 0.4563,
+    "LOC_minus_B3loc": 0.0,
+    "votes_equal_at_F0.227": true
+   },
+   "q1.0": {
+    "R": 3.5,
+    "r_haz": 2.12,
+    "r_haz_product": 2.12,
+    "LOC": {
+     "F_star": 0.4973,
+     "at_F0.227": {
+      "p_up": 0.4334,
+      "p_down": 0.1283,
+      "vote_frac": 0.5617
+     }
+    },
+    "B3loc_F_star": 0.4973,
+    "LOC_minus_B3loc": 0.0,
+    "votes_equal_at_F0.227": true
+   }
+  },
+  "terraces": {
+   "q0.7": {
+    "R": 4.0,
+    "r_haz": 1.7,
+    "r_haz_product": 1.7,
+    "LOC": {
+     "F_star": 0.2971,
+     "at_F0.227": {
+      "p_up": 0.2312,
+      "p_down": 0.1602,
+      "vote_frac": 0.3914
+     }
+    },
+    "B3loc_F_star": 0.2971,
+    "LOC_minus_B3loc": 0.0,
+    "votes_equal_at_F0.227": true
+   },
+   "q0.85": {
+    "R": 4.0,
+    "r_haz": 1.7,
+    "r_haz_product": 1.7,
+    "LOC": {
+     "F_star": 0.339,
+     "at_F0.227": {
+      "p_up": 0.2809,
+      "p_down": 0.1602,
+      "vote_frac": 0.4411
+     }
+    },
+    "B3loc_F_star": 0.339,
+    "LOC_minus_B3loc": 0.0,
+    "votes_equal_at_F0.227": true
+   },
+   "q1.0": {
+    "R": 4.0,
+    "r_haz": 1.7,
+    "r_haz_product": 1.7,
+    "LOC": {
+     "F_star": 0.3756,
+     "at_F0.227": {
+      "p_up": 0.3308,
+      "p_down": 0.1602,
+      "vote_frac": 0.4909
+     }
+    },
+    "B3loc_F_star": 0.3756,
+    "LOC_minus_B3loc": 0.0,
+    "votes_equal_at_F0.227": true
+   }
+  },
+  "pits": {
+   "q0.7": {
+    "R": 4.1,
+    "r_haz": 2.0,
+    "r_haz_product": 2.0,
+    "LOC": {
+     "F_star": 0.2953,
+     "at_F0.227": {
+      "p_up": 0.217,
+      "p_down": 0.1517,
+      "vote_frac": 0.3687
+     }
+    },
+    "B3loc_F_star": 0.2953,
+    "LOC_minus_B3loc": 0.0,
+    "votes_equal_at_F0.227": true
+   },
+   "q0.85": {
+    "R": 4.1,
+    "r_haz": 2.0,
+    "r_haz_product": 2.0,
+    "LOC": {
+     "F_star": 0.337,
+     "at_F0.227": {
+      "p_up": 0.2639,
+      "p_down": 0.1517,
+      "vote_frac": 0.4156
+     }
+    },
+    "B3loc_F_star": 0.337,
+    "LOC_minus_B3loc": 0.0,
+    "votes_equal_at_F0.227": true
+   },
+   "q1.0": {
+    "R": 4.1,
+    "r_haz": 2.0,
+    "r_haz_product": 2.0,
+    "LOC": {
+     "F_star": 0.3737,
+     "at_F0.227": {
+      "p_up": 0.3106,
+      "p_down": 0.1517,
+      "vote_frac": 0.4623
+     }
+    },
+    "B3loc_F_star": 0.3737,
+    "LOC_minus_B3loc": 0.0,
+    "votes_equal_at_F0.227": true
+   }
+  },
+  "rubble": {
+   "q0.7": {
+    "R": 4.1,
+    "r_haz": 2.0,
+    "r_haz_product": 2.0,
+    "LOC": {
+     "F_star": 0.2953,
+     "at_F0.227": {
+      "p_up": 0.217,
+      "p_down": 0.1517,
+      "vote_frac": 0.3687
+     }
+    },
+    "B3loc_F_star": 0.2953,
+    "LOC_minus_B3loc": 0.0,
+    "votes_equal_at_F0.227": true
+   },
+   "q0.85": {
+    "R": 4.1,
+    "r_haz": 2.0,
+    "r_haz_product": 2.0,
+    "LOC": {
+     "F_star": 0.337,
+     "at_F0.227": {
+      "p_up": 0.2639,
+      "p_down": 0.1517,
+      "vote_frac": 0.4156
+     }
+    },
+    "B3loc_F_star": 0.337,
+    "LOC_minus_B3loc": 0.0,
+    "votes_equal_at_F0.227": true
+   },
+   "q1.0": {
+    "R": 4.1,
+    "r_haz": 2.0,
+    "r_haz_product": 2.0,
+    "LOC": {
+     "F_star": 0.3737,
+     "at_F0.227": {
+      "p_up": 0.3106,
+      "p_down": 0.1517,
+      "vote_frac": 0.4623
+     }
+    },
+    "B3loc_F_star": 0.3737,
+    "LOC_minus_B3loc": 0.0,
+    "votes_equal_at_F0.227": true
+   }
+  },
+  "ramps": {
+   "q0.7": {
+    "R": 4.1,
+    "r_haz": 2.0,
+    "r_haz_product": 2.0,
+    "LOC": {
+     "F_star": 0.2953,
+     "at_F0.227": {
+      "p_up": 0.217,
+      "p_down": 0.1517,
+      "vote_frac": 0.3687
+     }
+    },
+    "B3loc_F_star": 0.2953,
+    "LOC_minus_B3loc": 0.0,
+    "votes_equal_at_F0.227": true
+   },
+   "q0.85": {
+    "R": 4.1,
+    "r_haz": 2.0,
+    "r_haz_product": 2.0,
+    "LOC": {
+     "F_star": 0.337,
+     "at_F0.227": {
+      "p_up": 0.2639,
+      "p_down": 0.1517,
+      "vote_frac": 0.4156
+     }
+    },
+    "B3loc_F_star": 0.337,
+    "LOC_minus_B3loc": 0.0,
+    "votes_equal_at_F0.227": true
+   },
+   "q1.0": {
+    "R": 4.1,
+    "r_haz": 2.0,
+    "r_haz_product": 2.0,
+    "LOC": {
+     "F_star": 0.3737,
+     "at_F0.227": {
+      "p_up": 0.3106,
+      "p_down": 0.1517,
+      "vote_frac": 0.4623
+     }
+    },
+    "B3loc_F_star": 0.3737,
+    "LOC_minus_B3loc": 0.0,
+    "votes_equal_at_F0.227": true
+   }
+  }
+ },
+ "c4": {
+  "F_star_q0.85": {
+   "trench": 0.5577,
+   "ledge_down": 0.4718,
+   "ledge_up": 0.4718,
+   "straddle": 0.5243,
+   "snags": 0.4563,
+   "terraces": 0.339,
+   "pits": 0.337,
+   "rubble": 0.337,
+   "ramps": 0.337
+  },
+  "B3loc_F_star_q0.85": {
+   "trench": 0.5577,
+   "ledge_down": 0.4718,
+   "ledge_up": 0.4718,
+   "straddle": 0.5243,
+   "snags": 0.4563,
+   "terraces": 0.339,
+   "pits": 0.337,
+   "rubble": 0.337,
+   "ramps": 0.337
+  },
+  "F_star_min": 0.337,
+  "line": 0.337,
+  "LOC_vs_B3loc_max_abs": 0.0,
+  "tol": 0.01,
+  "pass": true
+ }
+}

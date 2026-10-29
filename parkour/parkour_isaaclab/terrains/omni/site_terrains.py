@@ -30,6 +30,16 @@ Site difficulty (DESIGN §3.2, :func:`site_difficulty`): the generator hands eac
 and ``d_site = lo + (hi - lo) u`` inside ``site_d_range`` (``KRABBY_SITE_DIFF``), so in curriculum mode
 every kind spans its whole ladder over the 10 levels whatever the legacy band is.
 
+Bottom rung (PLAN_rev1 B4, ``results/replan/probe_curriculum.md`` §2; knob ``KRABBY_SITE_LADDER``): a named ladder
+(:data:`SITE_LADDER_BOTTOMS`, today only ``b4``) replaces the ladder BELOW the knee :data:`LADDER_KNEE_D` = 0.6 by a
+straight line from its own value at ``d_site = 0`` to today's value at the knee; at and above the knee today's
+expression runs verbatim, so every ``d_site >= 0.6`` layout (the eval band, training levels 6-9) is byte-identical.
+The pits' cover target ramps the same way (:data:`SITE_LADDER_PIT_COVER0` -> :data:`PIT_COVER`). The ladder reaches
+the body as the sub-terrain's ``function`` (:data:`SITE_LADDER_BODIES`: ``omni_site_terrain_b4``, written by the site
+applier only when the knob is set), so the config dump records it and a blank knob leaves the cfg untouched.
+:func:`primary_metres` is the ladder's primary hazard parameter in metres per kind (:data:`PRIMARY_PARAM`), the
+telemetry's ``d -> metres`` reading.
+
 Geometry (DESIGN §3.3; radii are the table's literals, tile-centre frame, metres):
 
 =========== ================================================================== ================
@@ -84,6 +94,8 @@ __all__ = [
     "CROSS_R", "PIT_COVER", "PIT_MAX_COUNT", "PIT_GAP_PX", "BLOCKER_CLEARANCE_M", "WALL_COVER_MAX",
     "SiteLayout", "site_difficulty", "ladder_value", "ramp_cap_deg", "site_layout", "site_height_field",
     "site_field_height_field", "omni_site_field_terrain", "omni_site_terrain",
+    "LADDER_KNEE_D", "SITE_LADDER_BOTTOMS", "SITE_LADDER_PIT_COVER0", "PRIMARY_PARAM", "SITE_LADDER_BODIES",
+    "pit_cover", "primary_metres", "ladder_of", "omni_site_terrain_b4",
 ]
 
 #: Spawn pad radius (m): toe reach from the pad centre is <= 1.46 m (``KRABBY_FIELD_PAD_R`` may only lower it).
@@ -126,6 +138,41 @@ CAPS = {
     ("ledge_up", "height_m"): RISE_CAP_M,
     ("trench", "width_m"): GAP_CAP_M,
     ("straddle", "height_m"): STRADDLE_CAP_M,
+}
+#: Bottom rungs (PLAN_rev1 B4): below this ``d_site`` a named ladder runs linearly from its d = 0 value to today's
+#: value here; at and above it, today's expression verbatim.
+LADDER_KNEE_D = 0.6
+#: ``{ladder: {(kind, parameter): value at d_site = 0}}`` (m). Parameters a ladder does not name (pits side, walls,
+#: ramps) keep today's ladder at every d. ``b4`` = PLAN_rev1's B4 table (probe C §2) plus the chests floor (0.85 m
+#: at d 0 -> today's 0.96 m at the knee, so every training chest stays above the 0.70 m straddle cap; the +-0.05 m
+#: jitter is unchanged).
+SITE_LADDER_BOTTOMS = {
+    "b4": {
+        ("pits", "depth_m"): 0.03,
+        ("trench", "width_m"): 0.05,
+        ("trench", "depth_m"): 0.03,
+        ("ledge_down", "height_m"): 0.02,
+        ("ledge_up", "height_m"): 0.02,
+        ("terraces", "riser_m"): 0.02,
+        ("snags", "height_m"): 0.02,
+        ("straddle", "height_m"): 0.04,
+        ("chests", "height_m"): 0.85,
+        ("rubble", "height_max_m"): 0.02,
+    },
+}
+#: The pits' cover target at ``d_site = 0`` per ladder (linear to :data:`PIT_COVER` at the knee).
+SITE_LADDER_PIT_COVER0 = {"b4": 0.05}
+#: Each metres-tagged hazard kind's primary ladder parameter (PLAN_rev1 Telemetry / T1): pit and trench depth,
+#: straddle height, terrace riser, ledge drop / rise, snag height, rubble max. Chests, walls and ramps have none.
+PRIMARY_PARAM = {
+    "pits": "depth_m",
+    "trench": "depth_m",
+    "ledge_down": "height_m",
+    "ledge_up": "height_m",
+    "terraces": "riser_m",
+    "snags": "height_m",
+    "straddle": "height_m",
+    "rubble": "height_max_m",
 }
 
 #: Fixed crossing radii (m) of the kinds whose ``R_cross`` does not depend on the draw (DESIGN §3.3).
@@ -221,13 +268,48 @@ def site_difficulty(difficulty: float, cfg) -> float:
     return lo + (hi - lo) * u
 
 
-def ladder_value(kind: str, param: str, d_site: float) -> float:
+def _check_ladder(ladder: str | None) -> None:
+    if ladder is not None and ladder not in SITE_LADDER_BOTTOMS:
+        raise ValueError(f"unknown site ladder {ladder!r}; valid: None (today's), {', '.join(SITE_LADDER_BOTTOMS)}")
+
+
+def ladder_value(kind: str, param: str, d_site: float, ladder: str | None = None) -> float:
     """``lo + (hi - lo) * d_site`` of :data:`LADDERS` ``[kind][param]``, clamped to its plant cap
-    (:data:`CAPS`) where one applies."""
+    (:data:`CAPS`) where one applies.
+
+    ``ladder`` (``KRABBY_SITE_LADDER``; None = today's): below :data:`LADDER_KNEE_D`, a parameter the ladder names
+    in :data:`SITE_LADDER_BOTTOMS` is ``bottom + (today(knee) - bottom) * d_site / knee``; every other case runs
+    today's expression unchanged (so ``d_site >= knee`` is byte-identical)."""
+    if ladder is not None:
+        _check_ladder(ladder)
+        bottom = SITE_LADDER_BOTTOMS[ladder].get((kind, param))
+        d = float(d_site)
+        if bottom is not None and d < LADDER_KNEE_D:
+            knee = ladder_value(kind, param, LADDER_KNEE_D)
+            return bottom + (knee - bottom) * (d / LADDER_KNEE_D)
     lo, hi = LADDERS[kind][param]
     value = lo + (hi - lo) * float(d_site)
     cap = CAPS.get((kind, param))
     return value if cap is None else min(value, cap)
+
+
+def pit_cover(d_site: float, ladder: str | None = None) -> float:
+    """The pits' cover target: :data:`PIT_COVER` at every d (today's), or under ``ladder`` below the knee
+    ``cover0 + (PIT_COVER - cover0) * d_site / knee`` (:data:`SITE_LADDER_PIT_COVER0`)."""
+    if ladder is not None:
+        _check_ladder(ladder)
+        cover0 = SITE_LADDER_PIT_COVER0.get(ladder)
+        d = float(d_site)
+        if cover0 is not None and d < LADDER_KNEE_D:
+            return cover0 + (PIT_COVER - cover0) * (d / LADDER_KNEE_D)
+    return PIT_COVER
+
+
+def primary_metres(kind: str, d_site: float, ladder: str | None = None) -> float:
+    """The primary hazard parameter (m, :data:`PRIMARY_PARAM`) of ``kind`` at ``d_site`` on ``ladder`` -- exactly
+    the value the layout stamps from (before the vertical-scale rounding). ``KeyError`` for a kind without one
+    (chests, walls, ramps, the flat / legacy-field columns)."""
+    return ladder_value(kind, PRIMARY_PARAM[kind], d_site, ladder)
 
 
 def ramp_cap_deg(mu_floor: float | None) -> float:
@@ -312,12 +394,12 @@ def _band(c: _Canvas) -> np.ndarray:
     return (c.r >= BAND_R_IN_M) & (c.r <= BAND_R_OUT_M)
 
 
-def _layout_pits(rng, d, c: _Canvas, cfg, pad_r):
+def _layout_pits(rng, d, c: _Canvas, cfg, pad_r, ladder=None):
     sr = _site_raster()
-    side = ladder_value("pits", "side_m", d)
-    depth_px = c.px(ladder_value("pits", "depth_m", d))
+    side = ladder_value("pits", "side_m", d, ladder)
+    depth_px = c.px(ladder_value("pits", "depth_m", d, ladder))
     area = math.pi * (BAND_R_OUT_M ** 2 - BAND_R_IN_M ** 2)
-    n = min(PIT_MAX_COUNT, int(round(PIT_COVER * area / (side * side))))
+    n = min(PIT_MAX_COUNT, int(round(pit_cover(d, ladder) * area / (side * side))))
     max_tries = int(getattr(cfg, "max_tries", 64))
     near = np.zeros((c.w, c.ell), dtype=bool)       # pixels within PIT_GAP_PX of a stamped pit
     placed = 0
@@ -381,28 +463,28 @@ def _widest_open_run(covered: np.ndarray) -> tuple[int, int]:
     return start + best_lo, start + best_lo + best
 
 
-def _layout_trench(rng, d, c, cfg, pad_r):
+def _layout_trench(rng, d, c, cfg, pad_r, ladder=None):
     sr = _site_raster()
-    w = ladder_value("trench", "width_m", d)
+    w = ladder_value("trench", "width_m", d, ladder)
     mask = _ring(c, TRENCH_R_M, w)
-    c.feature[mask] = -c.px(ladder_value("trench", "depth_m", d))
+    c.feature[mask] = -c.px(ladder_value("trench", "depth_m", d, ladder))
     c.kind[mask] = sr.KIND_TRENCH
     return TRENCH_R_M + 0.5 * w + 0.5, 0, 0
 
 
 def _layout_ledge(sign: int, kind: str):
-    def layout(rng, d, c, cfg, pad_r):
+    def layout(rng, d, c, cfg, pad_r, ladder=None):
         sr = _site_raster()
         pad = c.r <= pad_r
-        c.level[pad] = sign * c.px(ladder_value(kind, "height_m", d))
+        c.level[pad] = sign * c.px(ladder_value(kind, "height_m", d, ladder))
         c.kind[pad] = sr.KIND_LEDGE
         return pad_r + 1.5, 0, 0
     return layout
 
 
-def _layout_terraces(rng, d, c, cfg, pad_r):
+def _layout_terraces(rng, d, c, cfg, pad_r, ladder=None):
     sr = _site_raster()
-    a_px = c.px(ladder_value("terraces", "riser_m", d))
+    a_px = c.px(ladder_value("terraces", "riser_m", d, ladder))
     sign = -1 if rng.uniform(0.0, 1.0) < 0.5 else 1     # down variant with p = 0.5
     for (r0, r1), steps in zip(zip(TERRACE_RISER_R_M[:-1], TERRACE_RISER_R_M[1:]), TERRACE_STEPS):
         c.level[(c.r >= r0) & (c.r < r1)] = sign * steps * a_px
@@ -410,9 +492,9 @@ def _layout_terraces(rng, d, c, cfg, pad_r):
     return CROSS_R["terraces"], 0, 0
 
 
-def _layout_snags(rng, d, c, cfg, pad_r):
+def _layout_snags(rng, d, c, cfg, pad_r, ladder=None):
     sr = _site_raster()
-    h_px = c.px(ladder_value("snags", "height_m", d))
+    h_px = c.px(ladder_value("snags", "height_m", d, ladder))
     for r_c in SNAG_R_M:
         mask = _ring(c, r_c, SNAG_WIDTH_M)
         c.feature[mask] = h_px
@@ -420,11 +502,11 @@ def _layout_snags(rng, d, c, cfg, pad_r):
     return CROSS_R["snags"], 0, 0
 
 
-def _layout_straddle(rng, d, c, cfg, pad_r):
+def _layout_straddle(rng, d, c, cfg, pad_r, ladder=None):
     sr = _site_raster()
     w = rng.uniform(*STRADDLE_WIDTH_M)
     mask = _ring(c, STRADDLE_R_M, w)
-    c.feature[mask] = c.px(ladder_value("straddle", "height_m", d))
+    c.feature[mask] = c.px(ladder_value("straddle", "height_m", d, ladder))
     c.kind[mask] = sr.KIND_STRADDLE
     return STRADDLE_R_M + 0.5 * w + 0.5, 0, 0
 
@@ -444,10 +526,10 @@ def _inside_half(c: _Canvas, si, sj, mask, half: float) -> bool:
     return bool((np.maximum(np.abs(c.dx[si, sj][mask]), np.abs(c.dy[si, sj][mask])) <= half).all())
 
 
-def _layout_chests(rng, d, c, cfg, pad_r):
+def _layout_chests(rng, d, c, cfg, pad_r, ladder=None):
     sr = _site_raster()
     half = float(cfg.ring_outer_radius)
-    h_lad = ladder_value("chests", "height_m", d)
+    h_lad = ladder_value("chests", "height_m", d, ladder)
     lo_h, hi_h = LADDERS["chests"]["height_m"]
     n = 4 + int(round(3.0 * d))
     max_tries = int(getattr(cfg, "max_tries", 64))
@@ -480,11 +562,11 @@ def _wrap(a: float) -> float:
     return (a + math.pi) % (2.0 * math.pi) - math.pi
 
 
-def _layout_walls(rng, d, c, cfg, pad_r):
+def _layout_walls(rng, d, c, cfg, pad_r, ladder=None):
     sr = _site_raster()
     half = float(cfg.ring_outer_radius)
-    l_lad = ladder_value("walls", "length_m", d)
-    h_px = c.px(ladder_value("walls", "height_m", d))
+    l_lad = ladder_value("walls", "length_m", d, ladder)
+    h_px = c.px(ladder_value("walls", "height_m", d, ladder))
     k = 2 + int(round(2.0 * d))
     max_tries = int(getattr(cfg, "max_tries", 64))
     stamped: list[np.ndarray] = []
@@ -517,9 +599,9 @@ def _layout_walls(rng, d, c, cfg, pad_r):
     return math.nan, len(stamped), k - len(stamped)
 
 
-def _layout_rubble(rng, d, c, cfg, pad_r):
+def _layout_rubble(rng, d, c, cfg, pad_r, ladder=None):
     sr = _site_raster()
-    h_max = ladder_value("rubble", "height_max_m", d)
+    h_max = ladder_value("rubble", "height_max_m", d, ladder)
     n_i = -(-c.w // RUBBLE_CELL_PX)
     n_j = -(-c.ell // RUBBLE_CELL_PX)
     cells = np.rint(rng.uniform(0.0, h_max, size=(n_i, n_j)) / c.vs).astype(np.int32)
@@ -530,9 +612,9 @@ def _layout_rubble(rng, d, c, cfg, pad_r):
     return CROSS_R["rubble"], 0, 0
 
 
-def _layout_ramps(rng, d, c, cfg, pad_r):
+def _layout_ramps(rng, d, c, cfg, pad_r, ladder=None):
     sr = _site_raster()
-    alpha = min(ladder_value("ramps", "slope_deg", d), float(getattr(cfg, "ramp_max_deg", RAMP_MAX_DEG)))
+    alpha = min(ladder_value("ramps", "slope_deg", d, ladder), float(getattr(cfg, "ramp_max_deg", RAMP_MAX_DEG)))
     t = math.tan(math.radians(alpha))
     r = c.r
     up = (r >= BAND_R_IN_M) & (r < RAMP_PLATEAU_M[0])
@@ -564,12 +646,14 @@ _LAYOUTS = {
 }
 
 
-def site_layout(rng, d_site: float, cfg: "omni_terrains_cfg.OmniSiteTerrainCfg") -> SiteLayout:
+def site_layout(rng, d_site: float, cfg: "omni_terrains_cfg.OmniSiteTerrainCfg",
+                ladder: str | None = None) -> SiteLayout:
     """Pure body: dispatch on ``cfg.kind`` to the kind's layout (DESIGN §3.3) at site difficulty
     ``d_site``. ``rng`` is ``np.random`` (or a seeded ``RandomState``); ``cfg.size`` is the decorator's
-    already-reduced tile size, as for every terrain body.
+    already-reduced tile size, as for every terrain body. ``ladder`` is the bottom rung
+    (:data:`SITE_LADDER_BOTTOMS`; None = today's ladder): it moves values only, never a draw.
 
-    Raises ``ValueError`` for an unknown kind, a ``d_site`` outside [0, 1], a pad above :data:`PAD_R_M`,
+    Raises ``ValueError`` for an unknown kind or ladder, a ``d_site`` outside [0, 1], a pad above :data:`PAD_R_M`,
     a half-width outside the tile, and -- a construction check, never expected to fire -- a feature
     pixel outside the +-``ring_outer_radius`` square or a non-zero level at ``max(|x|, |y|) >=``
     :data:`SEAM_R_M`.
@@ -580,9 +664,10 @@ def site_layout(rng, d_site: float, cfg: "omni_terrains_cfg.OmniSiteTerrainCfg")
     d = float(d_site)
     if not 0.0 <= d <= 1.0:
         raise ValueError(f"site difficulty must be in [0, 1], got {d_site!r}")
+    _check_ladder(ladder)
     pad_r, half = _check_cfg(cfg)
     c = _Canvas(cfg)
-    cross_r, n_placed, n_skipped = _LAYOUTS[kind](rng, d, c, cfg, pad_r)
+    cross_r, n_placed, n_skipped = _LAYOUTS[kind](rng, d, c, cfg, pad_r, ladder)
 
     cheb = np.maximum(np.abs(c.dx), np.abs(c.dy))
     if ((c.kind != 0) & (cheb > half + 1e-9)).any():
@@ -636,13 +721,15 @@ def site_field_height_field(rng, difficulty: float, cfg: "omni_terrains_cfg.Omni
     return height_field_raw, goals, goal_heights, stamped, layers
 
 
-def site_height_field(rng, difficulty: float, cfg: "omni_terrains_cfg.OmniSiteTerrainCfg", num_goals: int):
-    """Pure body of :func:`omni_site_terrain`: :func:`site_difficulty`, :func:`site_layout`, then padding +
-    roughness (at the GENERATOR difficulty, as the field) and the sector anchors. Returns
-    ``(z, goals, goal_heights, riser, layers)``; ``layers["tile"]`` carries ``cross_r``, ``d`` (= d_site)
-    and ``centre_level_m`` (the pad's level, m: what the spawn adds under ``spawn_level_z``)."""
+def site_height_field(rng, difficulty: float, cfg: "omni_terrains_cfg.OmniSiteTerrainCfg", num_goals: int,
+                      ladder: str | None = None):
+    """Pure body of :func:`omni_site_terrain` (``ladder`` None) and :func:`omni_site_terrain_b4` (``"b4"``):
+    :func:`site_difficulty`, :func:`site_layout` on ``ladder``, then padding + roughness (at the GENERATOR
+    difficulty, as the field) and the sector anchors. Returns ``(z, goals, goal_heights, riser, layers)``;
+    ``layers["tile"]`` carries ``cross_r``, ``d`` (= d_site) and ``centre_level_m`` (the pad's level, m: what
+    the spawn adds under ``spawn_level_z``)."""
     d_site = site_difficulty(difficulty, cfg)
-    lay = site_layout(rng, d_site, cfg)
+    lay = site_layout(rng, d_site, cfg, ladder)
     height_field_raw, goals, goal_heights = _finish(lay.raw, difficulty, cfg, num_goals)
     w, ell = lay.level.shape
     layers = {
@@ -664,3 +751,25 @@ def omni_site_field_terrain(difficulty: float, cfg: "omni_terrains_cfg.OmniSiteF
 @parkour_field_to_mesh_xy
 def omni_site_terrain(difficulty: float, cfg: "omni_terrains_cfg.OmniSiteTerrainCfg", num_goals: int):
     return site_height_field(np.random, difficulty, cfg, num_goals)
+
+
+@parkour_field_to_mesh_xy
+def omni_site_terrain_b4(difficulty: float, cfg: "omni_terrains_cfg.OmniSiteTerrainCfg", num_goals: int):
+    """:func:`omni_site_terrain` on the ``b4`` bottom rung (``KRABBY_SITE_LADDER=b4``; PLAN_rev1 B4)."""
+    return site_height_field(np.random, difficulty, cfg, num_goals, "b4")
+
+
+#: ``{ladder: decorated body}`` -- what the site applier writes into every hazard sub-terrain's ``function`` when
+#: ``KRABBY_SITE_LADDER`` is set (the dump then names the ladder); a blank knob leaves :func:`omni_site_terrain`.
+SITE_LADDER_BODIES = {"b4": omni_site_terrain_b4}
+_LADDER_OF_BODY = {"omni_site_terrain": None, **{fn.__name__: name for name, fn in SITE_LADDER_BODIES.items()}}
+
+
+def ladder_of(function) -> str | None:
+    """The ladder a hazard sub-terrain's ``function`` stamps on: None for :func:`omni_site_terrain` (today's),
+    its :data:`SITE_LADDER_BODIES` name otherwise (matched by ``__name__``, so a path-loaded twin of this module
+    reads the same). ``ValueError`` for any other function (not a site hazard body)."""
+    name = getattr(function, "__name__", None)
+    if name not in _LADDER_OF_BODY:
+        raise ValueError(f"{function!r} is not a site hazard body (one of {', '.join(_LADDER_OF_BODY)})")
+    return _LADDER_OF_BODY[name]

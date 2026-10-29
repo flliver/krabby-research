@@ -21,9 +21,20 @@ Rules (one vote per episode):
                                                  ratio, which integrates only until the fall)
 Common random numbers: the fall draw u and time are fixed per episode, so F only moves the mask (bisection is exact
 to the MC). Writes ../fstar_rules.json.
+
+PRODUCT MODE (PLAN_rev1 C4; ``--product [--out PATH]``): one more rule, ``LOC`` -- the PRODUCT rule
+``site_task_math.promotion_site_rule("loc", ...)`` (path-loaded from this checkout) on the same episodes: ``cmd`` =
+2 m where the episode is active (else 0.5 m: below MIN_CMD), ``track`` = 0.9 / 0.5 x ``cmd`` for q / not q (ratio
+above / below the 0.7 up line, never below the 0.4 down line), ``failed`` = the flat fall, ``crossed`` as above,
+``policy_cls`` CROSS (VOID for trench / pits), ``r_end`` = the root radius at the fall time, ``r_haz`` =
+``site_task_math.hazard_inner_radius(kind, R)``. Its F* (bisection through the product rule) sits beside B3loc's;
+C4 reads F* >= 0.337 (the lowest B3loc F*, probe C; CHARTER 2026-10-29 R2 entry, decision 2) on every CROSS /
+VOID kind and LOC within +-0.01 of B3loc. Writes ../fstar_rules_product.json; the default run is unchanged.
 """
+import importlib.util
 import json
 import math
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -142,9 +153,41 @@ def votes(P, F, q, R, rh):
     }
 
 
-def fstar(P, rule, q, R, rh):
+#: PRODUCT MODE (module docstring): the path-loaded product module, set by ``--product``
+STM = None
+SITE_TASK_MATH_PY = Path(__file__).resolve().parents[5] / "mdp" / "site_task_math.py"
+
+
+def load_stm():
+    spec = importlib.util.spec_from_file_location("fstar_rules_site_task_math", str(SITE_TASK_MATH_PY))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def votes_product(P, F, q, R, rh, kind):
+    """``(up, down)`` of the PRODUCT rule ``loc`` on the episodes (module docstring, PRODUCT MODE)."""
+    import torch  # noqa: PLC0415 (product mode only)
+
+    fall = P["u"] < F
+    g_causal = np.where(fall, P["g_tf"], P["g_full"])
+    act = np.where(fall, P["act_tf"], P["act_full"])
+    qq = P["qd"] < q
+    crossed = g_causal * RHO >= R
+    cmd = np.where(act, 2.0, 0.5)
+    track = np.where(qq, 0.9, 0.5) * cmd
+    pc = STM.POLICY_VOID if kind in VOID else STM.POLICY_CROSS
+    T = lambda a, dt=torch.float64: torch.as_tensor(a, dtype=dt)  # noqa: E731
+    up, down = STM.promotion_site_rule("loc", T(track), T(cmd), T(fall, torch.bool), T(crossed, torch.bool),
+                                       torch.zeros(N, dtype=torch.bool), torch.full((N,), pc, dtype=torch.long),
+                                       T(P["r_tf"]), torch.full((N,), float(rh), dtype=torch.float64), 0.7, 0.4,
+                                       MIN_CMD)
+    return up.numpy(), down.numpy()
+
+
+def fstar(P, rule, q, R, rh, kind=None):
     def dr(F):
-        u, d = votes(P, F, q, R, rh)[rule]
+        u, d = votes_product(P, F, q, R, rh, kind) if rule == "LOC" else votes(P, F, q, R, rh)[rule]
         return u.mean() - d.mean()
     if dr(1.0) > 0:
         return 1.0
@@ -177,5 +220,47 @@ def main():
     OUT.write_text(json.dumps(out, indent=1))
 
 
+def product_main(out_path=None):
+    """PRODUCT MODE (module docstring): F* of the product rule ``loc`` beside B3loc's, facing model, q 0.85 (the
+    probe C table) and q 0.7 / 1.0; C4's lines on it."""
+    global STM
+    STM = load_stm()
+    out = {"mode": "product", "protocol": f"rho {RHO}; N={N}; L_REACH {L_REACH} m (product {STM.L_REACH_M}); flat "
+                                          "(hazard-independent) falls U(0,40 s)", "kinds": {}, "c4": {}}
+    pts, sp = ghost_paths(np.random.default_rng(0), "facing")
+    P = precompute(pts, sp, np.random.default_rng(1))
+    worst = 0.0
+    for kind, (R, rh) in KINDS.items():
+        rh_p = float(STM.hazard_inner_radius(kind, R))
+        for q in (0.7, 0.85, 1.0):
+            fl = fstar(P, "LOC", q, R, rh_p, kind)
+            fb = fstar(P, "B3loc", q, R, rh)
+            u, d = votes_product(P, 0.227, q, R, rh_p, kind)
+            ub, db = votes(P, 0.227, q, R, rh)["B3loc"]
+            rec = {"R": R, "r_haz": rh, "r_haz_product": rh_p, "LOC": {"F_star": round(fl, 4), "at_F0.227": {
+                "p_up": round(float(u.mean()), 4), "p_down": round(float(d.mean()), 4),
+                "vote_frac": round(float((u | d).mean()), 4)}}, "B3loc_F_star": round(fb, 4),
+                "LOC_minus_B3loc": round(fl - fb, 6), "votes_equal_at_F0.227": bool(np.array_equal(u, ub)
+                                                                                     and np.array_equal(d, db))}
+            worst = max(worst, abs(fl - fb))
+            out["kinds"].setdefault(kind, {})[f"q{q}"] = rec
+            print("facing", kind, q, {"LOC": rec["LOC"]["F_star"], "B3loc": rec["B3loc_F_star"]}, flush=True)
+    fs = {k: v["q0.85"]["LOC"]["F_star"] for k, v in out["kinds"].items()}
+    # C4 line 0.337 = "the lowest B3loc F*" (probe C; the plan's 0.34 was it rounded): CHARTER 2026-10-29 R2 entry, decision 2
+    line = 0.337
+    out["c4"] = {"F_star_q0.85": fs, "B3loc_F_star_q0.85": {k: v["q0.85"]["B3loc_F_star"]
+                                                           for k, v in out["kinds"].items()},
+                 "F_star_min": min(fs.values()), "line": line,
+                 "LOC_vs_B3loc_max_abs": worst, "tol": 0.01,
+                 "pass": min(fs.values()) >= line - 1e-12 and worst <= 0.01}
+    print("FSTAR_RULES_PRODUCT C4", "PASS" if out["c4"]["pass"] else "FAIL", json.dumps(out["c4"]), flush=True)
+    (out_path or OUT.parent / "fstar_rules_product.json").write_text(json.dumps(out, indent=1))
+    return out
+
+
 if __name__ == "__main__":
-    main()
+    if "--product" in sys.argv[1:]:
+        a = sys.argv[1:]
+        product_main(Path(a[a.index("--out") + 1]) if "--out" in a else None)
+    else:
+        main()

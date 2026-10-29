@@ -30,6 +30,12 @@ standard-schedule T* row. Writes ../probe_graded.json.
 
 Run:
   CUDA_VISIBLE_DEVICES= PYTHONPATH=<wt>/parkour/parkour_tasks:<wt>/parkour <venv>/python probe_graded.py
+
+PRODUCT MODE (PLAN_rev1 C3; ``--product [--out PATH] [LABEL ...]``): probe S's PRODUCT MODE (``PS.use_product``: GB
+through ``site_task_math``'s corridor, latch, distance field and discs), GB only (the two-field variants are not
+product functions, so :data:`VARIANTS` is emptied); the rec-4 FS / FU labels, T4 and the yaw comparison of GB on the
+three blocker rows, every numeric leaf compared with ``probe_graded.json`` (C3: within +-0.005). Writes
+``../probe_graded_product.json``; the default run (no flag) is unchanged.
 """
 from __future__ import annotations
 
@@ -817,8 +823,42 @@ def main():
     print("done", f"{time.time() - t0:.0f}s", flush=True)
 
 
+def product_main(labels=None, out_path=None) -> dict:
+    """PRODUCT MODE (module docstring): GB's rec-4 labels, T4 and yaw comparison through the product functions."""
+    global VARIANTS
+    t0 = time.time()
+    PS.use_product()
+    VARIANTS = {}
+    GRID = PointSet(grid_disc(GRID_R))
+    RAYS = {k: PointSet(OL.scan_grid_points(k)) for k in ("v1", "v2")}
+    sref = json.loads((REPLAN / "probe_slack.json").read_text())
+    gref = json.loads((REPLAN / "probe_graded.json").read_text())
+    out = {"mode": "product", "knee": dict(PS.KNEE), "blocker_rows": {}, "compare": {}}
+    for label, stamp in PS.BLOCKER_STAMPS.items():
+        if labels and label not in labels:
+            continue
+        r = blocker_row(label, stamp, GRID, RAYS, sref["blocker_rows"][label])
+        mine = {"GB": r["GB"], "yaw_compare_GB": r["yaw_compare"]["GB_disc1.61"]}
+        out["blocker_rows"][label] = mine
+        ref = gref["blocker_rows"][label]
+        out["compare"][label] = {"GB": PS.leaf_compare(mine["GB"], ref["GB"]),
+                                 "yaw_compare_GB": PS.leaf_compare(mine["yaw_compare_GB"],
+                                                                   ref["yaw_compare"]["GB_disc1.61"])}
+        print(label, f"{time.time() - t0:.0f}s", json.dumps({k: [c["leaves"], c["max_abs_diff"], len(c["over_tol"])]
+                                                            for k, c in out["compare"][label].items()}), flush=True)
+    out["field_check"] = dict(PS.FIELD_CHECK)
+    out["max_abs_diff_all_rows"] = max((c["max_abs_diff"] for r in out["compare"].values() for c in r.values()),
+                                       default=0.0)
+    (out_path or REPLAN / "probe_graded_product.json").write_text(json.dumps(out, indent=1, default=float))
+    print("PROBE_GRADED_PRODUCT", f"max |product - reference| {out['max_abs_diff_all_rows']:.3g}",
+          f"{time.time() - t0:.0f}s", flush=True)
+    return out
+
+
 if __name__ == "__main__":
-    if len(sys.argv) > 1 and sys.argv[1] == "--smoke":
+    if "--product" in sys.argv[1:]:
+        product_main(*PS.product_args(sys.argv[1:]))
+    elif len(sys.argv) > 1 and sys.argv[1] == "--smoke":
         PS.measure_knee = lambda: PS.KNEE.update(kx=0.6991992220108582, ky=1.2278764677178204,
                                                  kr=1.2990228371775552)
         PS.measure_knee()

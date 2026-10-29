@@ -20,7 +20,14 @@ Pinned here:
 * every twin passes the manager's signature check with the F19 params and dumps as ``...site_rewards:<twin>``;
 * twins are bitwise their originals on unblocked rows; on blocked rows a standing robot pays 0 on every swapped
   penalty, the full exp, and no gated income;
-* the void / edge / blocker-contact terms on a stand-in env, the impact termination, the per-step cache.
+* the void / edge / blocker-contact terms on a stand-in env, the impact termination, the per-step cache;
+* the corridor geometry (PLAN_rev1 B1): ``KRABBY_SITE_SLACK_GEOM`` / ``_HALFW`` parsers and parent refusals; the
+  applier writes the parkour-term attributes and swaps the yaw set only when armed (blank = today's cfg); the yaw set
+  pinned against F19; the yaw twins' signatures / dump names; every planar and yaw twin bitwise its original on
+  unblocked rows (also inside a blocked batch); blank geometry = HEAD's ladder expressions, no latch state; the
+  latch set / hold / clear truth table (resample, episode reset, slow, out of reach; 1.96 m edge; per env, once per
+  physics step, no RNG); the yaw-blocked turn hold (excess feet / foot idle 0 for a six-foot stand, facing at its
+  maximum, yaw-rate target 0); the T4 / nearest-blocker / cross-track producers and the critic columns.
 """
 from __future__ import annotations
 
@@ -335,11 +342,12 @@ def _place_feet(env, xy):
 def test_var_names_and_strip_order():
     assert stk.SITE_TASK_VARS == ("KRABBY_SITE_PROMOTE", "KRABBY_SITE_CRASH_N", "KRABBY_SITE_VOID_W",
                                   "KRABBY_SITE_EDGE_W", "KRABBY_SITE_BLOCKER_W", "KRABBY_SITE_SLACK",
-                                  "KRABBY_SITE_IMPACT")
+                                  "KRABBY_SITE_IMPACT", "KRABBY_SITE_SLACK_GEOM", "KRABBY_SITE_SLACK_HALFW",
+                                  "KRABBY_SITE_PROMOTE_RULE", "KRABBY_MAX_INIT_TERRAIN_LEVEL")
     assert stk.EVAL_STRIP_VARS == stk.SITE_TASK_VARS
     assert list(stk.SITE_TASK_KNOB_PARSERS) == list(stk.SITE_TASK_VARS)
     sk = _path_load("_t_srew_site_keys", OMNI / "config/crab_hex/site_keys.py")
-    assert sk.EVAL_STRIP_KEYS[-7:] == stk.EVAL_STRIP_VARS
+    assert sk.EVAL_STRIP_KEYS[-len(stk.EVAL_STRIP_VARS):] == stk.EVAL_STRIP_VARS
     assert set(stk.__all__) <= set(dir(stk))
 
 
@@ -927,3 +935,459 @@ def test_impact_termination():
     env.scene.robot.data.root_ang_vel_b[:] = torch.tensor([[0.0, 0.0, 9.0], [1.2, 1.2, 0.0], [0.5, 0.0, 0.0]])
     assert rew.terminate_site_impact(env, 1.5).tolist() == [False, True, False]
     assert rew.terminate_site_impact(env, 1.5, SceneEntityCfg("robot")).tolist() == [False, True, False]
+
+
+# ============================================================================ corridor geometry (PLAN_rev1 B1)
+GEOM = dict(SITE, KRABBY_SITE_SLACK="1", KRABBY_SITE_SLACK_GEOM="corridor")
+
+
+def test_slack_geom_parsers():
+    for off in ("", "  ", None):
+        assert stk.parse_site_slack_geom(off) is None and stk.parse_site_slack_halfw(off) is None
+    assert stk.parse_site_slack_geom(" corridor ") == "corridor"
+    for bad in ("0", "1", "Corridor", "GB", "ladder"):
+        with pytest.raises(ValueError):
+            stk.parse_site_slack_geom(bad)
+    assert stk.parse_site_slack_halfw("1.2") == 1.2 and stk.parse_site_slack_halfw(" 1.4 ") == 1.4
+    for bad in ("0", "-1.4", "x", "inf"):
+        with pytest.raises(ValueError):
+            stk.parse_site_slack_halfw(bad)
+    assert stk.SLACK_HALFW_DEFAULT_M == stm.CORRIDOR_HALFW_M
+    assert stk.SITE_TASK_KNOB_PARSERS[stk.SITE_SLACK_GEOM_VAR] is stk.parse_site_slack_geom
+    assert stk.SITE_TASK_KNOB_PARSERS[stk.SITE_SLACK_HALFW_VAR] is stk.parse_site_slack_halfw
+
+
+def test_slack_geom_and_halfw_are_refused_without_their_parents():
+    with pytest.raises(ValueError, match="KRABBY_SITE_SLACK=1"):
+        stk.parse_site_task_knobs(dict(SITE, KRABBY_SITE_SLACK_GEOM="corridor"))
+    with pytest.raises(ValueError, match="KRABBY_SITE_SLACK=1"):
+        stk.parse_site_task_knobs(dict(SITE, KRABBY_SITE_SLACK="0", KRABBY_SITE_SLACK_GEOM="corridor"))
+    with pytest.raises(ValueError, match="KRABBY_SITE_SLACK_GEOM"):
+        stk.parse_site_task_knobs(dict(SITE, KRABBY_SITE_SLACK="1", KRABBY_SITE_SLACK_HALFW="1.2"))
+    with pytest.raises(ValueError, match="KRABBY_FLAT_TERRAIN_GEOM=site"):        # the parent's own refusal
+        stk.parse_site_task_knobs({"KRABBY_SITE_SLACK": "1", "KRABBY_SITE_SLACK_GEOM": "corridor"})
+    spec = stk.parse_site_task_knobs(dict(GEOM, KRABBY_SITE_SLACK_HALFW="1.2"))
+    assert spec[stk.SITE_SLACK_GEOM_VAR] == "corridor" and spec[stk.SITE_SLACK_HALFW_VAR] == 1.2
+
+
+def _corridor_cfg():
+    """``_f19_like_cfg`` with the three yaw / facing readers carrying their F19 funcs."""
+    cfg = _f19_like_cfg()
+    for name, (orig, _twin) in stk.SLACK_YAW_SWAP.items():
+        mod, _, fname = orig.partition(":")
+        getattr(cfg.rewards, name).func.__module__ = mod
+        getattr(cfg.rewards, name).func.__name__ = fname
+    return cfg
+
+
+@pytest.mark.parametrize("halfw,want", [(None, 1.4), ("1.2", 1.2)])
+def test_corridor_applier_writes_the_geometry_and_swaps_the_yaw_set(originals, halfw, want):
+    cfg = _corridor_cfg()
+    before = {n: (t.weight, dict(t.params), t.func) for n, t in vars(cfg.rewards).items()}
+    env = dict(GEOM) if halfw is None else dict(GEOM, KRABBY_SITE_SLACK_HALFW=halfw)
+    buf = io.StringIO()
+    with redirect_stdout(buf):
+        stk.apply_site_task_knobs(cfg, env, api=_api())
+    bp = cfg.parkours.base_parkour
+    assert bp.site_slack_geom == "corridor" and bp.site_slack_halfw == want
+    for name, term in vars(cfg.rewards).items():
+        w, params, func = before[name]
+        assert term.weight == w and term.params == params, name
+        if name in SWAP_LIVE_F19:
+            assert term.func is getattr(rew, stk.SLACK_SWAP[name][1]), name
+        elif name in stk.SLACK_YAW_SWAP:
+            assert term.func is getattr(rew, stk.SLACK_YAW_SWAP[name][1]), name
+        else:
+            assert term.func is func, name                     # the clock pair and the command-free terms
+    text = buf.getvalue()
+    assert "KRABBY_SITE_SLACK_GEOM=corridor consumed" in text
+    assert ("KRABBY_SITE_SLACK_HALFW=1.2 consumed" in text) is (halfw is not None)
+    assert "track_ang_vel_z_exp" in text and "reward_tracking_yaw" in text
+
+
+def test_blank_geometry_applier_is_today(originals):
+    """GEOM blank: the yaw readers keep their funcs, the parkour term gains no attribute (same dump)."""
+    cfg = _corridor_cfg()
+    base_before = _snapshot(cfg.parkours)
+    stk.apply_site_task_knobs(cfg, dict(SITE, KRABBY_SITE_SLACK="1", KRABBY_SITE_SLACK_GEOM="",
+                                        KRABBY_SITE_SLACK_HALFW=""), api=_api())
+    assert _snapshot(cfg.parkours) == base_before
+    for name, (orig, _twin) in stk.SLACK_YAW_SWAP.items():
+        assert stk.func_spec(getattr(cfg.rewards, name).func) == orig
+
+
+@pytest.mark.parametrize("stage", list(F19_STAGES))
+def test_yaw_swap_set_pinned_against_f19(stage):
+    terms = _f19_rewards(stage)
+    for name, (orig, _twin) in stk.SLACK_YAW_SWAP.items():
+        assert name in stk.SLACK_KEEP and name not in stk.SLACK_SWAP
+        assert terms[name]["func"] == orig and float(terms[name]["weight"]) != 0.0, name
+
+
+def _wrap_to_pi():
+    if ISAACLAB is not None:
+        return _lift(ISAACLAB / "utils/math.py", ("wrap_to_pi",), {"torch": torch})["wrap_to_pi"]
+
+    def wrap_to_pi(angles):                          # IsaacLab's arithmetic, restated
+        wrapped = (angles + torch.pi) % (2 * torch.pi)
+        return torch.where((wrapped == 0) & (angles > 0), torch.pi, wrapped - torch.pi)
+
+    return wrap_to_pi
+
+
+def _yaw_originals() -> dict:
+    """``{"module:name": shipped original}`` for the SLACK_YAW_SWAP funcs, lifted from their sources."""
+    base = {"torch": torch, "SceneEntityCfg": SceneEntityCfg, "wrap_to_pi": _wrap_to_pi()}
+    omni = _lift(OMNI_MDP / "crab_hex_omni_rewards.py",
+                 ("_facing_error", "reward_facing_exp", "_yaw_progress_clip", "reward_yaw_progress"), dict(base))
+    out = {}
+    for _name, (orig, _twin) in stk.SLACK_YAW_SWAP.items():
+        mod, _, fn = orig.partition(":")
+        if not mod.startswith("isaaclab"):
+            out[orig] = omni[fn]
+    if ISAACLAB is not None:
+        il = _lift(ISAACLAB / "envs/mdp/rewards.py", ("track_ang_vel_z_exp",), dict(base))
+        out["isaaclab.envs.mdp.rewards:track_ang_vel_z_exp"] = il["track_ang_vel_z_exp"]
+    return out
+
+
+YAW_ORIGINALS = _yaw_originals()
+
+
+@pytest.fixture
+def yaw_originals(originals):
+    rew._ORIGINALS.update(YAW_ORIGINALS)
+    yield {**originals, **YAW_ORIGINALS}
+
+
+@needs_isaaclab_src
+def test_yaw_twin_signatures_dump_names_and_f19_params(yaw_originals):
+    ns = _lift(ISAACLAB / "utils/string.py", ("callable_to_string",), {"inspect": inspect, "re": re})
+    for _name, (orig, twin) in stk.SLACK_YAW_SWAP.items():
+        t, o = getattr(rew, twin), yaw_originals[orig]
+        assert t is rew.YAW_TWINS[twin] and t.__module__ == rew.__name__ and not hasattr(t, "__wrapped__")
+        assert _param_spec(t) == _param_spec(o), twin
+        assert ns["callable_to_string"](t) == f"{rew.__name__}:{twin}"
+    for stage in F19_STAGES:
+        if not (F19_ROOT / F19_STAGES[stage] / "params" / "env.yaml").is_file():
+            continue
+        terms = _f19_rewards(stage)
+        for name, (_orig, twin) in stk.SLACK_YAW_SWAP.items():
+            _signature_check(getattr(rew, twin), terms[name]["params"])
+
+
+YAW_PARAMS = {
+    "track_ang_vel_z_exp": {"std": 0.5, "command_name": "base_velocity"},
+    "reward_yaw_progress": {"command_name": "base_velocity", "asset_cfg": SceneEntityCfg("robot"), "clip": None},
+    "reward_tracking_yaw": {"asset_cfg": SceneEntityCfg("robot"), "parkour_name": "base_parkour",
+                            "command_name": "base_velocity"},
+}
+TERM_PARAMS.update(YAW_PARAMS)
+
+
+class _CmdTerm:
+    """The omni command term's attributes the slack reads: ``heading_target``, ``command_counter``, ``cfg``."""
+
+    def __init__(self, n):
+        self.heading_target = torch.zeros(n)
+        self.command_counter = torch.ones(n, dtype=torch.long)
+        self.cfg = types.SimpleNamespace(ang_vel_max=0.3)
+
+
+class _TermCommands(_Commands):
+    def __init__(self, cmd, term):
+        super().__init__(cmd)
+        self.term = term
+
+    def get_term(self, name):
+        assert name == "base_velocity", name
+        return self.term
+
+
+def _corridor_env(n=4, *, kind=None, halfw=1.4, armed=True, seed=0):
+    """A stand-in env with the omni command term's counters and, ``armed``, the corridor geometry on the cfg."""
+    env = _env(n=n, kind=kind, seed=seed)
+    env.command_manager = _TermCommands(torch.zeros(n, 4), _CmdTerm(n))
+    env.episode_length_buf = torch.zeros(n, dtype=torch.long)
+    if armed:
+        env.cfg.parkours = types.SimpleNamespace(base_parkour=types.SimpleNamespace(
+            site_slack_geom="corridor", site_slack_halfw=halfw))
+    return env
+
+
+def _advance(env, steps=1):
+    """One env step: the physics counter by the decimation, the common / episode counters by one."""
+    env._sim_step_counter += 4 * steps
+    env.common_step_counter += steps
+    env.episode_length_buf += steps
+
+
+def _kind_with(cells):
+    kind = np.zeros(TILE_PX, np.int8)
+    for (x, y), k in cells.items():
+        ix, iy = _px(x, y)
+        kind[ix, iy] = k
+    return kind
+
+
+def _all_twins():
+    return {**{n: t for n, (_o, t) in stk.SLACK_SWAP.items()}, **{n: t for n, (_o, t) in stk.SLACK_YAW_SWAP.items()}}
+
+
+def _all_origs():
+    return {**{n: o for n, (o, _t) in stk.SLACK_SWAP.items()}, **{n: o for n, (o, _t) in stk.SLACK_YAW_SWAP.items()}}
+
+
+@needs_isaaclab_src
+@pytest.mark.parametrize("seed", [0, 1, 2])
+def test_corridor_twins_bitwise_their_originals_on_unblocked_rows(yaw_originals, seed):
+    """Corridor armed, no blocker anywhere: every planar and yaw twin is bitwise its original."""
+    env = _corridor_env(n=16, seed=seed)
+    inst = {}
+    for step in range(3):
+        _advance(env)
+        _randomise(env, seed * 10 + step)
+        env.command_manager.term.heading_target = torch.rand(16) * 6.0 - 3.0
+        assert rew.corridor_armed(env) and not bool(rew.blocked_now(env).any())
+        assert not bool(rew.yaw_blocked_now(env).any())
+        for name, twin in _all_twins().items():
+            a = _call_term(env, name, yaw_originals[_all_origs()[name]], inst)
+            b = _call_term(env, name, getattr(rew, twin), inst)
+            assert a.dtype == b.dtype and torch.equal(a, b), (name, step)
+        assert torch.equal(rew.effective_command(env), env.command_manager.cmd)
+        assert torch.equal(rew.effective_heading_target(env), env.command_manager.term.heading_target)
+
+
+@needs_isaaclab_src
+def test_corridor_twins_bitwise_on_unblocked_rows_of_a_blocked_batch(yaw_originals):
+    """Rows 1-3 stand far from the wall: bitwise their originals while row 0 is planar- and yaw-blocked."""
+    env = _corridor_env(n=4, kind=_kind_with({(1.0, y): sr.KIND_BLOCKER_WALL for y in (-0.08, 0.0, 0.08)}))
+    env.scene.robot.data.root_pos_w[1:, 0] = -2.5                       # > 1.96 m (latch) and 1.61 m (yaw) away
+    _advance(env)
+    _randomise(env, 5)
+    env.command_manager.cmd[0] = torch.tensor([0.3, 0.0, 0.2, 0.0])
+    env.scene.robot.data.heading_w[:] = 0.0
+    assert rew.blocked_now(env).tolist() == [True, False, False, False]
+    assert rew.yaw_blocked_now(env).tolist() == [True, False, False, False]
+    inst = {}
+    for name, twin in _all_twins().items():
+        a = _call_term(env, name, yaw_originals[_all_origs()[name]], inst)
+        b = _call_term(env, name, getattr(rew, twin), inst)
+        assert torch.equal(a[1:], b[1:]), name
+
+
+def test_blank_geometry_is_today_bitwise():
+    """``site_slack_geom`` absent: blocked_now / c_eff are HEAD's probe-ladder expressions, get_term passes the
+    command term through, no latch / field state is created and the producers are constants."""
+    ax = stm.ENVELOPE_AX_M
+    cells = {(ax + 0.3, y): sr.KIND_BLOCKER_WALL for y in (-0.08, 0.0, 0.08)}
+    cells[(1.0, 0.0)] = sr.KIND_BLOCKER_CHEST
+    env = _corridor_env(n=4, kind=_kind_with(cells), armed=False)
+    _advance(env)
+    env.command_manager.cmd = torch.tensor([[0.6, 0.0, 0.3, 0.1], [-0.6, 0.0, 0.3, 0.1], [0.0, 0.6, 0.0, 0.0],
+                                            [0.03, 0.0, 0.3, 0.0]])
+    robot = env.scene.robot
+    pts, active = stm.blocked_probe_points(robot.data.root_pos_w[:, :2], robot.data.heading_w,
+                                           env.command_manager.cmd[:, :2])
+    centre, rc = torch.zeros(4, 2), torch.zeros(4, dtype=torch.long)
+    kinds = sr.layer_under(sr.site_layers(env).kind, pts[..., 0], pts[..., 1], centre, rc, rc, FRAME, 0)
+    head_blocked = stm.blocked_from_kinds(kinds, active)
+    assert torch.equal(rew.blocked_now(env), head_blocked) and head_blocked.tolist() == [True, False, False, False]
+    cmd = env.command_manager.cmd
+    head_ceff = torch.cat((torch.where(head_blocked[:, None], torch.zeros_like(cmd[:, :2]), cmd[:, :2]), cmd[:, 2:]), 1)
+    assert torch.equal(rew.effective_command(env), head_ceff)
+    assert float(rew.effective_command(env)[0, 2]) == pytest.approx(0.3)           # the raw yaw kept (today)
+    assert rew._SlackEnv(env).command_manager.get_term("base_velocity") is env.command_manager.term
+    assert not hasattr(env, rew.SLACK_LATCH_ATTR) and not hasattr(env, rew.BLOCKER_FIELD_ATTR)
+    s = rew.slack_state(env)
+    assert not any(bool(t.any()) for t in (s.raw, s.latched, s.yaw, s.blocked, s.t4, s.near_any))
+    assert s.dist_m.tolist() == [2.5] * 4
+    assert rew.slack_critic_features(env).tolist() == [[0.0, 0.0, 0.0, 2.5]] * 4
+
+
+def test_corridor_blocks_at_contact_range_where_the_ladder_does_not():
+    """A wall 1.0 m ahead: inside the chassis-to-knee corridor, inside today's 1.43 m envelope (no probe there)."""
+    kind = _kind_with({(1.0, y): sr.KIND_BLOCKER_WALL for y in (-0.08, 0.0, 0.08)})
+    cmd = torch.tensor([[0.3, 0.0, 0.0, 0.1], [-0.3, 0.0, 0.0, 0.1], [0.03, 0.0, 0.0, 0.0], [0.0, 0.3, 0.0, 0.0]])
+    today = _corridor_env(n=4, kind=kind, armed=False)
+    today.command_manager.cmd = cmd.clone()
+    corr = _corridor_env(n=4, kind=kind)
+    corr.command_manager.cmd = cmd.clone()
+    _advance(today)
+    _advance(corr)
+    assert rew.blocked_now(today).tolist() == [False, False, False, False]
+    assert rew.blocked_now(corr).tolist() == [True, False, False, False]
+    ceff = rew.effective_command(corr)
+    assert ceff[0].tolist() == [0.0, 0.0, 0.0, pytest.approx(0.1)] and torch.equal(ceff[1:], cmd[1:])
+
+
+WALL = {(1.2, y): sr.KIND_BLOCKER_WALL for y in (-0.08, 0.0, 0.08)}
+
+
+def _latch_env(kind_cells):
+    env = _corridor_env(n=1, kind=_kind_with(kind_cells))
+    env.command_manager.cmd = torch.tensor([[0.3, 0.0, 0.0, 0.0]])
+    return env
+
+
+def _flags(env):
+    _advance(env)
+    s = rew.slack_state(env)
+    return bool(s.raw[0]), bool(s.latched[0])
+
+
+def test_latch_sets_holds_and_clears_on_each_condition():
+    rng = torch.get_rng_state()
+    for clear in ("resample", "reset", "slow", "far"):
+        env = _latch_env(WALL)
+        assert _flags(env) == (True, True)                              # set by a raw hit
+        env.scene.robot.data.heading_w[:] = math.pi / 2                 # the corridor now points along world +y
+        assert _flags(env) == (False, True)                             # held: same hold, moving, wall in reach
+        assert _flags(env) == (False, True)
+        if clear == "resample":
+            env.command_manager.term.command_counter += 1
+        elif clear == "reset":
+            env.episode_length_buf[:] = -1                              # the reset row's counter restarts (0 next)
+        elif clear == "slow":
+            env.command_manager.cmd[0, :2] = torch.tensor([0.03, 0.0])
+        else:
+            env.scene.robot.data.root_pos_w[0, 0] = -1.0                # the wall 2.2 m away (> 1.96)
+        assert _flags(env) == (False, False), clear
+        if clear in ("resample", "reset"):
+            assert _flags(env) == (False, False), clear                 # stays clear without a new raw hit
+        env.scene.robot.data.heading_w[:] = 0.0
+        env.scene.robot.data.root_pos_w[0, 0] = 0.0
+        env.command_manager.cmd[0, :2] = torch.tensor([0.3, 0.0])
+        assert _flags(env) == (True, True), clear                        # re-armed by the next raw hit
+    assert torch.equal(torch.get_rng_state(), rng)                       # no RNG touched
+
+
+def test_latch_in_reach_edge_is_1p96m():
+    for x_wall, held in ((1.88, True), (2.04, False)):
+        env = _latch_env({(x_wall, y): sr.KIND_BLOCKER_WALL for y in (-0.08, 0.0, 0.08)})
+        env.scene.robot.data.root_pos_w[0, 0] = x_wall - 1.2           # raw: the wall inside the corridor
+        assert _flags(env) == (True, True)
+        env.scene.robot.data.root_pos_w[0, 0] = 0.0                     # back off, corridor turned away
+        env.scene.robot.data.heading_w[:] = math.pi / 2
+        assert _flags(env) == (False, held), x_wall
+
+
+def test_latch_is_per_env_and_advances_once_per_physics_step():
+    env = _corridor_env(n=2, kind=_kind_with(WALL))
+    env.command_manager.cmd = torch.tensor([[0.3, 0.0, 0.0, 0.0], [0.3, 0.0, 0.0, 0.0]])
+    env.scene.robot.data.root_pos_w[1, 0] = -3.0
+    _advance(env)
+    assert rew.latched_now(env).tolist() == [True, False]
+    env.scene.robot.data.heading_w[:] = math.pi / 2
+    env.command_manager.term.command_counter[0] += 1                    # a resample, read at the NEXT step
+    assert rew.latched_now(env).tolist() == [True, False]              # same physics step: cached
+    env.common_step_counter += 1                                         # the reward manager's later counters ...
+    env.episode_length_buf += 1
+    assert rew.latched_now(env).tolist() == [True, False]              # ... same physics state, still shared
+    env._sim_step_counter += 4
+    assert rew.latched_now(env).tolist() == [False, False]
+
+
+def _six_feet_stand(env):
+    env.scene.sensors["contact_forces"].data.net_forces_w_history[:, :, FEET, 2] = 200.0
+
+
+@needs_isaaclab_src
+def test_yaw_blocked_turn_hold_one_effective_command(yaw_originals):
+    """Probe K's C1 rows: on a yaw-blocked turn hold the excess-feet and foot-idle twins pay 0 for a six-foot stand,
+    the facing twin pays its maximum (1, i.e. 0.2 at F19's weight) at any heading error, the yaw-rate target is 0
+    and yaw progress pays nothing. Without the corridor (blank geometry) the stand is charged."""
+    kind = _kind_with({(0.0, -1.4 + 0.08 * k): sr.KIND_BLOCKER_CHEST for k in range(-2, 3)})   # beside, 1.4 m
+    for armed in (True, False):
+        env = _corridor_env(n=3, kind=kind, armed=armed)
+        env.command_manager.cmd = torch.tensor([[0.0, 0.0, 0.3, 0.0], [0.0, 0.0, -0.3, 0.0], [0.0, 0.0, 0.3, 0.0]])
+        env.command_manager.term.heading_target = torch.tensor([1.0, -2.5, 0.4])
+        env.scene.robot.data.root_pos_w[2, 1] = 2.0                     # row 2: 3.4 m from the chest
+        _six_feet_stand(env)
+        _advance(env)
+        inst = {}
+        out = {name: _call_term(env, name, getattr(rew, twin), inst) for name, twin in _all_twins().items()}
+        if armed:
+            assert rew.yaw_blocked_now(env).tolist() == [True, True, False]
+            assert rew.effective_command(env)[:2].abs().sum() == 0.0
+            assert out["penalty_excess_feet_contact_forward"][:2].tolist() == [0.0, 0.0]
+            assert out["penalty_foot_idle_when_forward"][:2].tolist() == [0.0, 0.0]
+            assert out["reward_tracking_yaw"][:2].tolist() == [1.0, 1.0]
+            assert out["track_ang_vel_z_exp"][:2].tolist() == [1.0, 1.0]
+            assert out["reward_yaw_progress"][:2].tolist() == [0.0, 0.0]
+            assert 0.2 * float(out["reward_tracking_yaw"][0]) == pytest.approx(0.2)
+            # the unblocked row keeps its true targets
+            assert float(out["penalty_excess_feet_contact_forward"][2]) == 2.0
+            assert float(out["reward_tracking_yaw"][2]) == pytest.approx(math.exp(-0.4))
+        else:
+            assert out["penalty_excess_feet_contact_forward"].tolist() == [2.0, 2.0, 2.0]   # probe K's defect
+            assert float(out["reward_tracking_yaw"][0]) == pytest.approx(math.exp(-1.0))
+    # a marching foot (airborne 8 steps) is charged under the raw turn, not under the yaw-blocked target
+    for armed, want in ((True, 0.0), (False, 5.0)):
+        env = _corridor_env(n=1, kind=kind, armed=armed)
+        env.command_manager.cmd = torch.tensor([[0.0, 0.0, 0.3, 0.0]])
+        _six_feet_stand(env)
+        env.scene.sensors["contact_forces"].data.net_forces_w_history[:, 0, FEET[0], 2] = 0.0
+        params = TERM_PARAMS["penalty_foot_idle_when_forward"]
+        twin = rew.PenaltyFootIdleWhenForwardSlack(types.SimpleNamespace(params=params), env)
+        for _ in range(8):
+            _advance(env)
+            got = twin(env, **params)
+        assert float(got[0]) == want, armed
+
+
+def test_slack_state_t4_nearest_and_critic_columns():
+    """T4: moving, a non-foot link in the 2 px near mask, and the command pointing at the nearest blocker cell."""
+    kind = _kind_with({(1.0, y): sr.KIND_BLOCKER_CHEST for y in (-0.08, 0.0, 0.08)})
+    env = _corridor_env(n=4, kind=kind)
+    env.command_manager.cmd = torch.tensor([[0.3, 0.0, 0.0, 0.0], [-0.3, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0],
+                                            [0.3, 0.0, 0.0, 0.0]])
+    d = env.scene.robot.data
+    d.body_pos_w[:, :, 0] = -3.0
+    tib = BODY_NAMES.index("FR_Tibia")
+    d.body_pos_w[:3, tib, 0] = 0.9                                      # rows 0-2: a tibia 0.1 m from the chest
+    d.root_lin_vel_b[0, :2] = torch.tensor([0.1, 0.05])
+    _advance(env)
+    s = rew.slack_state(env)
+    assert s.moving.tolist() == [True, True, False, True]
+    assert s.near_any.tolist() == [True, True, True, False]
+    assert s.points_at.tolist() == [True, False, False, True]           # row 2: no planar command
+    assert s.t4.tolist() == [True, False, False, False]
+    assert s.dist_m.tolist() == pytest.approx([1.04] * 4, abs=1e-5)     # root pixel -> nearest cell (13 px)
+    assert s.to_blocker_w[0].tolist() == pytest.approx([1.04, 0.0], abs=1e-5)
+    assert s.raw.tolist() == [True, False, False, True] and torch.equal(s.blocked, s.latched | s.yaw)
+    assert s.cross_track.tolist() == pytest.approx([0.05, 0.0, 0.0, 0.0])
+    crit = rew.slack_critic_features(env)
+    assert crit.shape == (4, 4) and crit.dtype == torch.float32
+    assert crit[:, 0].tolist() == [1.0, 0.0, 0.0, 1.0]
+    assert crit[:, 3].tolist() == pytest.approx([1.04] * 4, abs=1e-5)
+    far = _corridor_env(n=1, kind=kind)
+    far.scene.robot.data.root_pos_w[0, 0] = -3.0
+    _advance(far)
+    assert rew.slack_state(far).dist_m.tolist() == [2.5]
+    assert rew.slack_state(far).to_blocker_w.tolist() == [[0.0, 0.0]]
+
+
+def test_blocker_contact_unchanged_by_the_near_mask_split():
+    """``blocker_contact_bodies`` = ``blocker_near_bodies`` & |F_xy| > threshold (the T4 split moves nothing)."""
+    env = _blocker_env(n=4)
+    d = env.scene.robot.data
+    hist = env.scene.sensors["contact_forces"].data.net_forces_w_history
+    tib = BODY_NAMES.index("FL_Tibia")
+    d.body_pos_w[:, :, 0] = -3.0
+    d.body_pos_w[:2, tib, 0] = 1.9
+    hist[0, 0, tib, 0] = 120.0
+    near = rew.blocker_near_bodies(env)
+    assert near.any(dim=-1).tolist() == [True, True, False, False]
+    f_xy = torch.norm(hist[:, 0, rew._nonfoot(env)[0], :2], dim=-1)
+    assert torch.equal(rew.blocker_contact_bodies(env, 50.0), near & (f_xy > 50.0))
+
+
+def test_slack_geometry_reads_and_validates_the_cfg():
+    env = _corridor_env(n=1, halfw=1.2)
+    assert rew.slack_geometry(env) == ("corridor", 1.2) and rew.corridor_armed(env)
+    bad = _corridor_env(n=1)
+    bad.cfg.parkours.base_parkour.site_slack_geom = "ladder"
+    with pytest.raises(RuntimeError, match="site_slack_geom"):
+        rew.slack_geometry(bad)
+    assert rew.slack_geometry(_env(n=1)) == (None, None)

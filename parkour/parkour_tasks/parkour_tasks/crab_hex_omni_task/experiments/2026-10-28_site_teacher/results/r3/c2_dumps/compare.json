@@ -1,0 +1,1042 @@
+{
+ "diffs": {},
+ "rows": {
+  "chainA_c4": {
+   "agent.yaml": {
+    "bytes_new": 2523,
+    "bytes_premove": 2523,
+    "identical_normalised": true,
+    "identical_raw": true,
+    "lines": 129,
+    "new_has_export_path": false,
+    "premove_has_export_path": false,
+    "sha_new": "7c5f724f9ecfc9f7",
+    "sha_premove": "7c5f724f9ecfc9f7"
+   },
+   "env.yaml": {
+    "bytes_new": 73147,
+    "bytes_premove": 73186,
+    "identical_normalised": true,
+    "identical_raw": false,
+    "lines": 2542,
+    "new_has_export_path": false,
+    "premove_has_export_path": true,
+    "sha_new": "c78c6c01aa906dbc",
+    "sha_premove": "c47f38f56af12387"
+   },
+   "environ_at_build_diff_raw": [],
+   "environ_at_build_equal": true,
+   "environ_at_build_equal_normalised": true,
+   "environ_at_start_equal": true,
+   "knob_lines_equal": true,
+   "modules_outside_root": [
+    [],
+    []
+   ],
+   "n_checkout_modules": [
+    134,
+    134
+   ],
+   "n_krabby_at_build": 40,
+   "probes_new": {
+    "agent_critic_obs": 0,
+    "agent_critic_obs_any": [
+     "critic_obs_normalization"
+    ],
+    "b4_functions": 0,
+    "critic_group": false,
+    "max_init_terrain_level": [
+     "2"
+    ],
+    "obs_groups": [
+     "policy"
+    ],
+    "site_promote_rule_attrs": 0,
+    "site_slack_attrs": 0,
+    "site_terrain_functions": []
+   },
+   "probes_premove": {
+    "agent_critic_obs": 0,
+    "agent_critic_obs_any": [
+     "critic_obs_normalization"
+    ],
+    "b4_functions": 0,
+    "critic_group": false,
+    "max_init_terrain_level": [
+     "2"
+    ],
+    "obs_groups": [
+     "policy"
+    ],
+    "site_promote_rule_attrs": 0,
+    "site_slack_attrs": 0,
+    "site_terrain_functions": []
+   },
+   "roots": [
+    "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras",
+    "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove"
+   ],
+   "sample_modules": [
+    {
+     "crab_hex_omni_site_task_knobs": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/site_task_knobs.py",
+     "parkour_isaaclab.terrains.omni.site_terrains": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_isaaclab/terrains/omni/site_terrains.py",
+     "parkour_tasks.crab_hex_forward_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_forward_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py",
+     "parkour_tasks.crab_hex_omni_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py",
+     "parkour_tasks.crab_hex_omni_task.config.crab_hex.crab_hex_omni_env_cfg": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/crab_hex_omni_env_cfg.py",
+     "parkour_tasks.crab_hex_sideways_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_sideways_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py"
+    },
+    {
+     "crab_hex_omni_site_task_knobs": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/site_task_knobs.py",
+     "parkour_isaaclab.terrains.omni.site_terrains": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_isaaclab/terrains/omni/site_terrains.py",
+     "parkour_tasks.crab_hex_forward_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_tasks/parkour_tasks/crab_hex_forward_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py",
+     "parkour_tasks.crab_hex_omni_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py",
+     "parkour_tasks.crab_hex_omni_task.config.crab_hex.crab_hex_omni_env_cfg": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/crab_hex_omni_env_cfg.py",
+     "parkour_tasks.crab_hex_sideways_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_tasks/parkour_tasks/crab_hex_sideways_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py"
+    }
+   ],
+   "tasks": [
+    "Isaac-Crab-Hex-Omni-Walk-v0",
+    "Isaac-Crab-Hex-Omni-Walk-v0"
+   ]
+  },
+  "chainA_c5": {
+   "agent.yaml": {
+    "bytes_new": 2523,
+    "bytes_premove": 2523,
+    "identical_normalised": true,
+    "identical_raw": true,
+    "lines": 129,
+    "new_has_export_path": false,
+    "premove_has_export_path": false,
+    "sha_new": "7c5f724f9ecfc9f7",
+    "sha_premove": "7c5f724f9ecfc9f7"
+   },
+   "env.yaml": {
+    "bytes_new": 73152,
+    "bytes_premove": 73191,
+    "identical_normalised": true,
+    "identical_raw": false,
+    "lines": 2542,
+    "new_has_export_path": false,
+    "premove_has_export_path": true,
+    "sha_new": "1ec4066ef851760a",
+    "sha_premove": "c38718d56acf8917"
+   },
+   "environ_at_build_diff_raw": [],
+   "environ_at_build_equal": true,
+   "environ_at_build_equal_normalised": true,
+   "environ_at_start_equal": true,
+   "knob_lines_equal": true,
+   "modules_outside_root": [
+    [],
+    []
+   ],
+   "n_checkout_modules": [
+    134,
+    134
+   ],
+   "n_krabby_at_build": 40,
+   "probes_new": {
+    "agent_critic_obs": 0,
+    "agent_critic_obs_any": [
+     "critic_obs_normalization"
+    ],
+    "b4_functions": 0,
+    "critic_group": false,
+    "max_init_terrain_level": [
+     "2"
+    ],
+    "obs_groups": [
+     "policy"
+    ],
+    "site_promote_rule_attrs": 0,
+    "site_slack_attrs": 0,
+    "site_terrain_functions": []
+   },
+   "probes_premove": {
+    "agent_critic_obs": 0,
+    "agent_critic_obs_any": [
+     "critic_obs_normalization"
+    ],
+    "b4_functions": 0,
+    "critic_group": false,
+    "max_init_terrain_level": [
+     "2"
+    ],
+    "obs_groups": [
+     "policy"
+    ],
+    "site_promote_rule_attrs": 0,
+    "site_slack_attrs": 0,
+    "site_terrain_functions": []
+   },
+   "roots": [
+    "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras",
+    "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove"
+   ],
+   "sample_modules": [
+    {
+     "crab_hex_omni_site_task_knobs": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/site_task_knobs.py",
+     "parkour_isaaclab.terrains.omni.site_terrains": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_isaaclab/terrains/omni/site_terrains.py",
+     "parkour_tasks.crab_hex_forward_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_forward_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py",
+     "parkour_tasks.crab_hex_omni_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py",
+     "parkour_tasks.crab_hex_omni_task.config.crab_hex.crab_hex_omni_env_cfg": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/crab_hex_omni_env_cfg.py",
+     "parkour_tasks.crab_hex_sideways_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_sideways_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py"
+    },
+    {
+     "crab_hex_omni_site_task_knobs": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/site_task_knobs.py",
+     "parkour_isaaclab.terrains.omni.site_terrains": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_isaaclab/terrains/omni/site_terrains.py",
+     "parkour_tasks.crab_hex_forward_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_tasks/parkour_tasks/crab_hex_forward_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py",
+     "parkour_tasks.crab_hex_omni_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py",
+     "parkour_tasks.crab_hex_omni_task.config.crab_hex.crab_hex_omni_env_cfg": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/crab_hex_omni_env_cfg.py",
+     "parkour_tasks.crab_hex_sideways_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_tasks/parkour_tasks/crab_hex_sideways_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py"
+    }
+   ],
+   "tasks": [
+    "Isaac-Crab-Hex-Omni-Walk-v0",
+    "Isaac-Crab-Hex-Omni-Walk-v0"
+   ]
+  },
+  "chainA_c6": {
+   "agent.yaml": {
+    "bytes_new": 2523,
+    "bytes_premove": 2523,
+    "identical_normalised": true,
+    "identical_raw": true,
+    "lines": 129,
+    "new_has_export_path": false,
+    "premove_has_export_path": false,
+    "sha_new": "7c5f724f9ecfc9f7",
+    "sha_premove": "7c5f724f9ecfc9f7"
+   },
+   "env.yaml": {
+    "bytes_new": 73172,
+    "bytes_premove": 73211,
+    "identical_normalised": true,
+    "identical_raw": false,
+    "lines": 2542,
+    "new_has_export_path": false,
+    "premove_has_export_path": true,
+    "sha_new": "91603dfc3332c525",
+    "sha_premove": "82e17e97a7a214b6"
+   },
+   "environ_at_build_diff_raw": [],
+   "environ_at_build_equal": true,
+   "environ_at_build_equal_normalised": true,
+   "environ_at_start_equal": true,
+   "knob_lines_equal": true,
+   "modules_outside_root": [
+    [],
+    []
+   ],
+   "n_checkout_modules": [
+    134,
+    134
+   ],
+   "n_krabby_at_build": 40,
+   "probes_new": {
+    "agent_critic_obs": 0,
+    "agent_critic_obs_any": [
+     "critic_obs_normalization"
+    ],
+    "b4_functions": 0,
+    "critic_group": false,
+    "max_init_terrain_level": [
+     "2"
+    ],
+    "obs_groups": [
+     "policy"
+    ],
+    "site_promote_rule_attrs": 0,
+    "site_slack_attrs": 0,
+    "site_terrain_functions": []
+   },
+   "probes_premove": {
+    "agent_critic_obs": 0,
+    "agent_critic_obs_any": [
+     "critic_obs_normalization"
+    ],
+    "b4_functions": 0,
+    "critic_group": false,
+    "max_init_terrain_level": [
+     "2"
+    ],
+    "obs_groups": [
+     "policy"
+    ],
+    "site_promote_rule_attrs": 0,
+    "site_slack_attrs": 0,
+    "site_terrain_functions": []
+   },
+   "roots": [
+    "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras",
+    "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove"
+   ],
+   "sample_modules": [
+    {
+     "crab_hex_omni_site_task_knobs": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/site_task_knobs.py",
+     "parkour_isaaclab.terrains.omni.site_terrains": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_isaaclab/terrains/omni/site_terrains.py",
+     "parkour_tasks.crab_hex_forward_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_forward_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py",
+     "parkour_tasks.crab_hex_omni_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py",
+     "parkour_tasks.crab_hex_omni_task.config.crab_hex.crab_hex_omni_env_cfg": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/crab_hex_omni_env_cfg.py",
+     "parkour_tasks.crab_hex_sideways_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_sideways_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py"
+    },
+    {
+     "crab_hex_omni_site_task_knobs": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/site_task_knobs.py",
+     "parkour_isaaclab.terrains.omni.site_terrains": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_isaaclab/terrains/omni/site_terrains.py",
+     "parkour_tasks.crab_hex_forward_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_tasks/parkour_tasks/crab_hex_forward_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py",
+     "parkour_tasks.crab_hex_omni_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py",
+     "parkour_tasks.crab_hex_omni_task.config.crab_hex.crab_hex_omni_env_cfg": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/crab_hex_omni_env_cfg.py",
+     "parkour_tasks.crab_hex_sideways_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_tasks/parkour_tasks/crab_hex_sideways_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py"
+    }
+   ],
+   "tasks": [
+    "Isaac-Crab-Hex-Omni-Walk-v0",
+    "Isaac-Crab-Hex-Omni-Walk-v0"
+   ]
+  },
+  "chainA_c6x": {
+   "agent.yaml": {
+    "bytes_new": 2523,
+    "bytes_premove": 2523,
+    "identical_normalised": true,
+    "identical_raw": true,
+    "lines": 129,
+    "new_has_export_path": false,
+    "premove_has_export_path": false,
+    "sha_new": "7c5f724f9ecfc9f7",
+    "sha_premove": "7c5f724f9ecfc9f7"
+   },
+   "env.yaml": {
+    "bytes_new": 73201,
+    "bytes_premove": 73240,
+    "identical_normalised": true,
+    "identical_raw": false,
+    "lines": 2543,
+    "new_has_export_path": false,
+    "premove_has_export_path": true,
+    "sha_new": "08f4b15419dd7b59",
+    "sha_premove": "72aaf7d005692f53"
+   },
+   "environ_at_build_diff_raw": [],
+   "environ_at_build_equal": true,
+   "environ_at_build_equal_normalised": true,
+   "environ_at_start_equal": true,
+   "knob_lines_equal": true,
+   "modules_outside_root": [
+    [],
+    []
+   ],
+   "n_checkout_modules": [
+    134,
+    134
+   ],
+   "n_krabby_at_build": 41,
+   "probes_new": {
+    "agent_critic_obs": 0,
+    "agent_critic_obs_any": [
+     "critic_obs_normalization"
+    ],
+    "b4_functions": 0,
+    "critic_group": false,
+    "max_init_terrain_level": [
+     "2"
+    ],
+    "obs_groups": [
+     "policy"
+    ],
+    "site_promote_rule_attrs": 0,
+    "site_slack_attrs": 0,
+    "site_terrain_functions": []
+   },
+   "probes_premove": {
+    "agent_critic_obs": 0,
+    "agent_critic_obs_any": [
+     "critic_obs_normalization"
+    ],
+    "b4_functions": 0,
+    "critic_group": false,
+    "max_init_terrain_level": [
+     "2"
+    ],
+    "obs_groups": [
+     "policy"
+    ],
+    "site_promote_rule_attrs": 0,
+    "site_slack_attrs": 0,
+    "site_terrain_functions": []
+   },
+   "roots": [
+    "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras",
+    "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove"
+   ],
+   "sample_modules": [
+    {
+     "crab_hex_omni_site_task_knobs": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/site_task_knobs.py",
+     "parkour_isaaclab.terrains.omni.site_terrains": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_isaaclab/terrains/omni/site_terrains.py",
+     "parkour_tasks.crab_hex_forward_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_forward_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py",
+     "parkour_tasks.crab_hex_omni_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py",
+     "parkour_tasks.crab_hex_omni_task.config.crab_hex.crab_hex_omni_env_cfg": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/crab_hex_omni_env_cfg.py",
+     "parkour_tasks.crab_hex_sideways_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_sideways_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py"
+    },
+    {
+     "crab_hex_omni_site_task_knobs": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/site_task_knobs.py",
+     "parkour_isaaclab.terrains.omni.site_terrains": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_isaaclab/terrains/omni/site_terrains.py",
+     "parkour_tasks.crab_hex_forward_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_tasks/parkour_tasks/crab_hex_forward_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py",
+     "parkour_tasks.crab_hex_omni_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py",
+     "parkour_tasks.crab_hex_omni_task.config.crab_hex.crab_hex_omni_env_cfg": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/crab_hex_omni_env_cfg.py",
+     "parkour_tasks.crab_hex_sideways_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_tasks/parkour_tasks/crab_hex_sideways_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py"
+    }
+   ],
+   "tasks": [
+    "Isaac-Crab-Hex-Omni-Walk-v0",
+    "Isaac-Crab-Hex-Omni-Walk-v0"
+   ]
+  },
+  "chainA_p2a": {
+   "agent.yaml": {
+    "bytes_new": 2518,
+    "bytes_premove": 2518,
+    "identical_normalised": true,
+    "identical_raw": true,
+    "lines": 129,
+    "new_has_export_path": false,
+    "premove_has_export_path": false,
+    "sha_new": "8b928bf286ee65e6",
+    "sha_premove": "8b928bf286ee65e6"
+   },
+   "env.yaml": {
+    "bytes_new": 93158,
+    "bytes_premove": 93197,
+    "identical_normalised": true,
+    "identical_raw": false,
+    "lines": 3270,
+    "new_has_export_path": false,
+    "premove_has_export_path": true,
+    "sha_new": "cf51107c6c7ae56c",
+    "sha_premove": "11df04a507799961"
+   },
+   "environ_at_build_diff_raw": [],
+   "environ_at_build_equal": true,
+   "environ_at_build_equal_normalised": true,
+   "environ_at_start_equal": true,
+   "knob_lines_equal": true,
+   "modules_outside_root": [
+    [],
+    []
+   ],
+   "n_checkout_modules": [
+    137,
+    137
+   ],
+   "n_krabby_at_build": 69,
+   "probes_new": {
+    "agent_critic_obs": 0,
+    "agent_critic_obs_any": [
+     "critic_obs_normalization"
+    ],
+    "b4_functions": 0,
+    "critic_group": false,
+    "max_init_terrain_level": [
+     "2"
+    ],
+    "obs_groups": [
+     "policy"
+    ],
+    "site_promote_rule_attrs": 0,
+    "site_slack_attrs": 0,
+    "site_terrain_functions": [
+     "parkour_isaaclab.terrains.omni.site_terrains:omni_site_field_terrain",
+     "parkour_isaaclab.terrains.omni.site_terrains:omni_site_terrain"
+    ]
+   },
+   "probes_premove": {
+    "agent_critic_obs": 0,
+    "agent_critic_obs_any": [
+     "critic_obs_normalization"
+    ],
+    "b4_functions": 0,
+    "critic_group": false,
+    "max_init_terrain_level": [
+     "2"
+    ],
+    "obs_groups": [
+     "policy"
+    ],
+    "site_promote_rule_attrs": 0,
+    "site_slack_attrs": 0,
+    "site_terrain_functions": [
+     "parkour_isaaclab.terrains.omni.site_terrains:omni_site_field_terrain",
+     "parkour_isaaclab.terrains.omni.site_terrains:omni_site_terrain"
+    ]
+   },
+   "roots": [
+    "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras",
+    "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove"
+   ],
+   "sample_modules": [
+    {
+     "crab_hex_omni_site_task_knobs": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/site_task_knobs.py",
+     "parkour_isaaclab.terrains.omni.site_terrains": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_isaaclab/terrains/omni/site_terrains.py",
+     "parkour_tasks.crab_hex_forward_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_forward_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py",
+     "parkour_tasks.crab_hex_omni_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py",
+     "parkour_tasks.crab_hex_omni_task.config.crab_hex.crab_hex_omni_env_cfg": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/crab_hex_omni_env_cfg.py",
+     "parkour_tasks.crab_hex_sideways_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_sideways_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py"
+    },
+    {
+     "crab_hex_omni_site_task_knobs": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/site_task_knobs.py",
+     "parkour_isaaclab.terrains.omni.site_terrains": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_isaaclab/terrains/omni/site_terrains.py",
+     "parkour_tasks.crab_hex_forward_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_tasks/parkour_tasks/crab_hex_forward_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py",
+     "parkour_tasks.crab_hex_omni_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py",
+     "parkour_tasks.crab_hex_omni_task.config.crab_hex.crab_hex_omni_env_cfg": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/crab_hex_omni_env_cfg.py",
+     "parkour_tasks.crab_hex_sideways_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_tasks/parkour_tasks/crab_hex_sideways_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py"
+    }
+   ],
+   "tasks": [
+    "Isaac-Crab-Hex-Omni-Teacher-v0",
+    "Isaac-Crab-Hex-Omni-Teacher-v0"
+   ]
+  },
+  "chainA_p3a": {
+   "agent.yaml": {
+    "bytes_new": 2518,
+    "bytes_premove": 2518,
+    "identical_normalised": true,
+    "identical_raw": true,
+    "lines": 129,
+    "new_has_export_path": false,
+    "premove_has_export_path": false,
+    "sha_new": "8b928bf286ee65e6",
+    "sha_premove": "8b928bf286ee65e6"
+   },
+   "env.yaml": {
+    "bytes_new": 94164,
+    "bytes_premove": 94203,
+    "identical_normalised": true,
+    "identical_raw": false,
+    "lines": 3310,
+    "new_has_export_path": false,
+    "premove_has_export_path": true,
+    "sha_new": "90f130bfba8aa0a8",
+    "sha_premove": "f4523295a8c5ea08"
+   },
+   "environ_at_build_diff_raw": [],
+   "environ_at_build_equal": true,
+   "environ_at_build_equal_normalised": true,
+   "environ_at_start_equal": true,
+   "knob_lines_equal": true,
+   "modules_outside_root": [
+    [],
+    []
+   ],
+   "n_checkout_modules": [
+    137,
+    137
+   ],
+   "n_krabby_at_build": 73,
+   "probes_new": {
+    "agent_critic_obs": 0,
+    "agent_critic_obs_any": [
+     "critic_obs_normalization"
+    ],
+    "b4_functions": 0,
+    "critic_group": false,
+    "max_init_terrain_level": [
+     "2"
+    ],
+    "obs_groups": [
+     "policy"
+    ],
+    "site_promote_rule_attrs": 0,
+    "site_slack_attrs": 0,
+    "site_terrain_functions": [
+     "parkour_isaaclab.terrains.omni.site_terrains:omni_site_field_terrain",
+     "parkour_isaaclab.terrains.omni.site_terrains:omni_site_terrain"
+    ]
+   },
+   "probes_premove": {
+    "agent_critic_obs": 0,
+    "agent_critic_obs_any": [
+     "critic_obs_normalization"
+    ],
+    "b4_functions": 0,
+    "critic_group": false,
+    "max_init_terrain_level": [
+     "2"
+    ],
+    "obs_groups": [
+     "policy"
+    ],
+    "site_promote_rule_attrs": 0,
+    "site_slack_attrs": 0,
+    "site_terrain_functions": [
+     "parkour_isaaclab.terrains.omni.site_terrains:omni_site_field_terrain",
+     "parkour_isaaclab.terrains.omni.site_terrains:omni_site_terrain"
+    ]
+   },
+   "roots": [
+    "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras",
+    "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove"
+   ],
+   "sample_modules": [
+    {
+     "crab_hex_omni_site_task_knobs": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/site_task_knobs.py",
+     "parkour_isaaclab.terrains.omni.site_terrains": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_isaaclab/terrains/omni/site_terrains.py",
+     "parkour_tasks.crab_hex_forward_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_forward_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py",
+     "parkour_tasks.crab_hex_omni_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py",
+     "parkour_tasks.crab_hex_omni_task.config.crab_hex.crab_hex_omni_env_cfg": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/crab_hex_omni_env_cfg.py",
+     "parkour_tasks.crab_hex_sideways_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_sideways_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py"
+    },
+    {
+     "crab_hex_omni_site_task_knobs": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/site_task_knobs.py",
+     "parkour_isaaclab.terrains.omni.site_terrains": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_isaaclab/terrains/omni/site_terrains.py",
+     "parkour_tasks.crab_hex_forward_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_tasks/parkour_tasks/crab_hex_forward_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py",
+     "parkour_tasks.crab_hex_omni_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py",
+     "parkour_tasks.crab_hex_omni_task.config.crab_hex.crab_hex_omni_env_cfg": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/crab_hex_omni_env_cfg.py",
+     "parkour_tasks.crab_hex_sideways_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_tasks/parkour_tasks/crab_hex_sideways_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py"
+    }
+   ],
+   "tasks": [
+    "Isaac-Crab-Hex-Omni-Teacher-v0",
+    "Isaac-Crab-Hex-Omni-Teacher-v0"
+   ]
+  },
+  "chainA_p3b": {
+   "agent.yaml": {
+    "bytes_new": 2518,
+    "bytes_premove": 2518,
+    "identical_normalised": true,
+    "identical_raw": true,
+    "lines": 129,
+    "new_has_export_path": false,
+    "premove_has_export_path": false,
+    "sha_new": "8b928bf286ee65e6",
+    "sha_premove": "8b928bf286ee65e6"
+   },
+   "env.yaml": {
+    "bytes_new": 94165,
+    "bytes_premove": 94204,
+    "identical_normalised": true,
+    "identical_raw": false,
+    "lines": 3310,
+    "new_has_export_path": false,
+    "premove_has_export_path": true,
+    "sha_new": "1c0d9c0de180502e",
+    "sha_premove": "d304e98317c0154d"
+   },
+   "environ_at_build_diff_raw": [],
+   "environ_at_build_equal": true,
+   "environ_at_build_equal_normalised": true,
+   "environ_at_start_equal": true,
+   "knob_lines_equal": true,
+   "modules_outside_root": [
+    [],
+    []
+   ],
+   "n_checkout_modules": [
+    137,
+    137
+   ],
+   "n_krabby_at_build": 73,
+   "probes_new": {
+    "agent_critic_obs": 0,
+    "agent_critic_obs_any": [
+     "critic_obs_normalization"
+    ],
+    "b4_functions": 0,
+    "critic_group": false,
+    "max_init_terrain_level": [
+     "2"
+    ],
+    "obs_groups": [
+     "policy"
+    ],
+    "site_promote_rule_attrs": 0,
+    "site_slack_attrs": 0,
+    "site_terrain_functions": [
+     "parkour_isaaclab.terrains.omni.site_terrains:omni_site_field_terrain",
+     "parkour_isaaclab.terrains.omni.site_terrains:omni_site_terrain"
+    ]
+   },
+   "probes_premove": {
+    "agent_critic_obs": 0,
+    "agent_critic_obs_any": [
+     "critic_obs_normalization"
+    ],
+    "b4_functions": 0,
+    "critic_group": false,
+    "max_init_terrain_level": [
+     "2"
+    ],
+    "obs_groups": [
+     "policy"
+    ],
+    "site_promote_rule_attrs": 0,
+    "site_slack_attrs": 0,
+    "site_terrain_functions": [
+     "parkour_isaaclab.terrains.omni.site_terrains:omni_site_field_terrain",
+     "parkour_isaaclab.terrains.omni.site_terrains:omni_site_terrain"
+    ]
+   },
+   "roots": [
+    "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras",
+    "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove"
+   ],
+   "sample_modules": [
+    {
+     "crab_hex_omni_site_task_knobs": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/site_task_knobs.py",
+     "parkour_isaaclab.terrains.omni.site_terrains": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_isaaclab/terrains/omni/site_terrains.py",
+     "parkour_tasks.crab_hex_forward_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_forward_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py",
+     "parkour_tasks.crab_hex_omni_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py",
+     "parkour_tasks.crab_hex_omni_task.config.crab_hex.crab_hex_omni_env_cfg": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/crab_hex_omni_env_cfg.py",
+     "parkour_tasks.crab_hex_sideways_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_sideways_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py"
+    },
+    {
+     "crab_hex_omni_site_task_knobs": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/site_task_knobs.py",
+     "parkour_isaaclab.terrains.omni.site_terrains": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_isaaclab/terrains/omni/site_terrains.py",
+     "parkour_tasks.crab_hex_forward_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_tasks/parkour_tasks/crab_hex_forward_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py",
+     "parkour_tasks.crab_hex_omni_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py",
+     "parkour_tasks.crab_hex_omni_task.config.crab_hex.crab_hex_omni_env_cfg": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/crab_hex_omni_env_cfg.py",
+     "parkour_tasks.crab_hex_sideways_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_tasks/parkour_tasks/crab_hex_sideways_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py"
+    }
+   ],
+   "tasks": [
+    "Isaac-Crab-Hex-Omni-Teacher-v0",
+    "Isaac-Crab-Hex-Omni-Teacher-v0"
+   ]
+  },
+  "chainA_s1": {
+   "agent.yaml": {
+    "bytes_new": 2523,
+    "bytes_premove": 2523,
+    "identical_normalised": true,
+    "identical_raw": true,
+    "lines": 129,
+    "new_has_export_path": false,
+    "premove_has_export_path": false,
+    "sha_new": "7c5f724f9ecfc9f7",
+    "sha_premove": "7c5f724f9ecfc9f7"
+   },
+   "env.yaml": {
+    "bytes_new": 73081,
+    "bytes_premove": 73120,
+    "identical_normalised": true,
+    "identical_raw": false,
+    "lines": 2542,
+    "new_has_export_path": false,
+    "premove_has_export_path": true,
+    "sha_new": "9fcbbb1412b77113",
+    "sha_premove": "3a3769b3ac53cfea"
+   },
+   "environ_at_build_diff_raw": [],
+   "environ_at_build_equal": true,
+   "environ_at_build_equal_normalised": true,
+   "environ_at_start_equal": true,
+   "knob_lines_equal": true,
+   "modules_outside_root": [
+    [],
+    []
+   ],
+   "n_checkout_modules": [
+    134,
+    134
+   ],
+   "n_krabby_at_build": 38,
+   "probes_new": {
+    "agent_critic_obs": 0,
+    "agent_critic_obs_any": [
+     "critic_obs_normalization"
+    ],
+    "b4_functions": 0,
+    "critic_group": false,
+    "max_init_terrain_level": [
+     "2"
+    ],
+    "obs_groups": [
+     "policy"
+    ],
+    "site_promote_rule_attrs": 0,
+    "site_slack_attrs": 0,
+    "site_terrain_functions": []
+   },
+   "probes_premove": {
+    "agent_critic_obs": 0,
+    "agent_critic_obs_any": [
+     "critic_obs_normalization"
+    ],
+    "b4_functions": 0,
+    "critic_group": false,
+    "max_init_terrain_level": [
+     "2"
+    ],
+    "obs_groups": [
+     "policy"
+    ],
+    "site_promote_rule_attrs": 0,
+    "site_slack_attrs": 0,
+    "site_terrain_functions": []
+   },
+   "roots": [
+    "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras",
+    "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove"
+   ],
+   "sample_modules": [
+    {
+     "crab_hex_omni_site_task_knobs": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/site_task_knobs.py",
+     "parkour_isaaclab.terrains.omni.site_terrains": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_isaaclab/terrains/omni/site_terrains.py",
+     "parkour_tasks.crab_hex_forward_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_forward_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py",
+     "parkour_tasks.crab_hex_omni_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py",
+     "parkour_tasks.crab_hex_omni_task.config.crab_hex.crab_hex_omni_env_cfg": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/crab_hex_omni_env_cfg.py",
+     "parkour_tasks.crab_hex_sideways_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_sideways_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py"
+    },
+    {
+     "crab_hex_omni_site_task_knobs": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/site_task_knobs.py",
+     "parkour_isaaclab.terrains.omni.site_terrains": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_isaaclab/terrains/omni/site_terrains.py",
+     "parkour_tasks.crab_hex_forward_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_tasks/parkour_tasks/crab_hex_forward_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py",
+     "parkour_tasks.crab_hex_omni_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py",
+     "parkour_tasks.crab_hex_omni_task.config.crab_hex.crab_hex_omni_env_cfg": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/crab_hex_omni_env_cfg.py",
+     "parkour_tasks.crab_hex_sideways_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_tasks/parkour_tasks/crab_hex_sideways_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py"
+    }
+   ],
+   "tasks": [
+    "Isaac-Crab-Hex-Omni-Walk-v0",
+    "Isaac-Crab-Hex-Omni-Walk-v0"
+   ]
+  },
+  "pilot": {
+   "agent.yaml": {
+    "bytes_new": 2278,
+    "bytes_premove": 2278,
+    "identical_normalised": true,
+    "identical_raw": true,
+    "lines": 110,
+    "new_has_export_path": false,
+    "premove_has_export_path": false,
+    "sha_new": "610c9a47d1fa712c",
+    "sha_premove": "610c9a47d1fa712c"
+   },
+   "env.yaml": {
+    "bytes_new": 92693,
+    "bytes_premove": 92732,
+    "identical_normalised": true,
+    "identical_raw": false,
+    "lines": 3253,
+    "new_has_export_path": false,
+    "premove_has_export_path": true,
+    "sha_new": "a8d87ff7fea283eb",
+    "sha_premove": "bc1f681cffa8c6e4"
+   },
+   "environ_at_build_diff_raw": [
+    "KRABBY_RSI_BANK"
+   ],
+   "environ_at_build_equal": false,
+   "environ_at_build_equal_normalised": true,
+   "environ_at_start_equal": true,
+   "knob_lines_equal": true,
+   "modules_outside_root": [
+    [],
+    []
+   ],
+   "n_checkout_modules": [
+    136,
+    136
+   ],
+   "n_krabby_at_build": 65,
+   "probes_new": {
+    "agent_critic_obs": 0,
+    "agent_critic_obs_any": [
+     "critic_obs_normalization"
+    ],
+    "b4_functions": 0,
+    "critic_group": false,
+    "max_init_terrain_level": [
+     "2"
+    ],
+    "obs_groups": [
+     "policy"
+    ],
+    "site_promote_rule_attrs": 0,
+    "site_slack_attrs": 0,
+    "site_terrain_functions": [
+     "parkour_isaaclab.terrains.omni.site_terrains:omni_site_field_terrain",
+     "parkour_isaaclab.terrains.omni.site_terrains:omni_site_terrain"
+    ]
+   },
+   "probes_premove": {
+    "agent_critic_obs": 0,
+    "agent_critic_obs_any": [
+     "critic_obs_normalization"
+    ],
+    "b4_functions": 0,
+    "critic_group": false,
+    "max_init_terrain_level": [
+     "2"
+    ],
+    "obs_groups": [
+     "policy"
+    ],
+    "site_promote_rule_attrs": 0,
+    "site_slack_attrs": 0,
+    "site_terrain_functions": [
+     "parkour_isaaclab.terrains.omni.site_terrains:omni_site_field_terrain",
+     "parkour_isaaclab.terrains.omni.site_terrains:omni_site_terrain"
+    ]
+   },
+   "roots": [
+    "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras",
+    "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove"
+   ],
+   "sample_modules": [
+    {
+     "crab_hex_omni_site_task_knobs": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/site_task_knobs.py",
+     "parkour_isaaclab.terrains.omni.site_terrains": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_isaaclab/terrains/omni/site_terrains.py",
+     "parkour_tasks.crab_hex_forward_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_forward_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py",
+     "parkour_tasks.crab_hex_omni_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py",
+     "parkour_tasks.crab_hex_omni_task.config.crab_hex.crab_hex_omni_env_cfg": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/crab_hex_omni_env_cfg.py",
+     "parkour_tasks.crab_hex_sideways_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_sideways_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py"
+    },
+    {
+     "crab_hex_omni_site_task_knobs": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/site_task_knobs.py",
+     "parkour_isaaclab.terrains.omni.site_terrains": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_isaaclab/terrains/omni/site_terrains.py",
+     "parkour_tasks.crab_hex_forward_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_tasks/parkour_tasks/crab_hex_forward_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py",
+     "parkour_tasks.crab_hex_omni_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py",
+     "parkour_tasks.crab_hex_omni_task.config.crab_hex.crab_hex_omni_env_cfg": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/crab_hex_omni_env_cfg.py",
+     "parkour_tasks.crab_hex_sideways_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_tasks/parkour_tasks/crab_hex_sideways_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py"
+    }
+   ],
+   "tasks": [
+    "Isaac-Crab-Hex-Omni-Teacher-v0",
+    "Isaac-Crab-Hex-Omni-Teacher-v0"
+   ]
+  },
+  "tstar_field_hard_es1": {
+   "agent.yaml": {
+    "bytes_new": 2578,
+    "bytes_premove": 2578,
+    "identical_normalised": true,
+    "identical_raw": true,
+    "lines": 129,
+    "new_has_export_path": false,
+    "premove_has_export_path": false,
+    "sha_new": "3e12432d550bd811",
+    "sha_premove": "3e12432d550bd811"
+   },
+   "env.yaml": {
+    "bytes_new": 86788,
+    "bytes_premove": 86827,
+    "identical_normalised": true,
+    "identical_raw": false,
+    "lines": 3044,
+    "new_has_export_path": false,
+    "premove_has_export_path": true,
+    "sha_new": "ef08071b6d3a2dc1",
+    "sha_premove": "d78b23ba745407d0"
+   },
+   "environ_at_build_diff_raw": [],
+   "environ_at_build_equal": true,
+   "environ_at_build_equal_normalised": true,
+   "environ_at_start_equal": true,
+   "eval_meta_equal": true,
+   "eval_new": {
+    "applied_overrides": {
+     "episode_length_s": 80.0,
+     "freeze_terrain_levels": true,
+     "seed": 1,
+     "spawn_yaw_pin": 0.0
+    },
+    "env_seed": 1,
+    "episodes": 100,
+    "scenario": "field_hard__omni",
+    "scenario_env_block": {
+     "KRABBY_FIELD_BLOCKS": "14:28",
+     "KRABBY_FIELD_EDGES": "wall",
+     "KRABBY_FIELD_KINDS": "0.4:0.4:0.2",
+     "KRABBY_FIELD_PAD_R": "1.7",
+     "KRABBY_FLAT_TERRAIN_DIFF": "0.70:1.0",
+     "KRABBY_FLAT_TERRAIN_FLAT_FRAC": "0.0",
+     "KRABBY_FLAT_TERRAIN_GEOM": "field",
+     "KRABBY_FLAT_TERRAIN_MODE": "light"
+    },
+    "student_runner_knob_refusals": []
+   },
+   "knob_lines_equal": true,
+   "modules_outside_root": [
+    [],
+    []
+   ],
+   "n_checkout_modules": [
+    136,
+    136
+   ],
+   "n_krabby_at_build": 34,
+   "probes_new": {
+    "agent_critic_obs": 0,
+    "agent_critic_obs_any": [
+     "critic_obs_normalization"
+    ],
+    "b4_functions": 0,
+    "critic_group": false,
+    "max_init_terrain_level": [
+     "null"
+    ],
+    "obs_groups": [
+     "depth_front",
+     "depth_left",
+     "depth_rear",
+     "depth_right",
+     "policy"
+    ],
+    "site_promote_rule_attrs": 0,
+    "site_slack_attrs": 0,
+    "site_terrain_functions": []
+   },
+   "probes_premove": {
+    "agent_critic_obs": 0,
+    "agent_critic_obs_any": [
+     "critic_obs_normalization"
+    ],
+    "b4_functions": 0,
+    "critic_group": false,
+    "max_init_terrain_level": [
+     "null"
+    ],
+    "obs_groups": [
+     "depth_front",
+     "depth_left",
+     "depth_rear",
+     "depth_right",
+     "policy"
+    ],
+    "site_promote_rule_attrs": 0,
+    "site_slack_attrs": 0,
+    "site_terrain_functions": []
+   },
+   "roots": [
+    "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras",
+    "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove"
+   ],
+   "sample_modules": [
+    {
+     "crab_hex_omni_site_task_knobs": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/site_task_knobs.py",
+     "parkour_isaaclab.terrains.omni.site_terrains": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_isaaclab/terrains/omni/site_terrains.py",
+     "parkour_tasks.crab_hex_forward_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_forward_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py",
+     "parkour_tasks.crab_hex_omni_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py",
+     "parkour_tasks.crab_hex_omni_task.config.crab_hex.crab_hex_omni_env_cfg": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/crab_hex_omni_env_cfg.py",
+     "parkour_tasks.crab_hex_sideways_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_sideways_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py"
+    },
+    {
+     "crab_hex_omni_site_task_knobs": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/site_task_knobs.py",
+     "parkour_isaaclab.terrains.omni.site_terrains": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_isaaclab/terrains/omni/site_terrains.py",
+     "parkour_tasks.crab_hex_forward_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_tasks/parkour_tasks/crab_hex_forward_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py",
+     "parkour_tasks.crab_hex_omni_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py",
+     "parkour_tasks.crab_hex_omni_task.config.crab_hex.crab_hex_omni_env_cfg": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/crab_hex_omni_env_cfg.py",
+     "parkour_tasks.crab_hex_sideways_task.config.crab_hex.agents.rsl_rl_ppo_cfg": "/tmp/claude-1000/-home-nickmagus-krabby-krabby-research/f57d7025-4aef-4989-b72c-be2878927e96/scratchpad/premove/parkour/parkour_tasks/parkour_tasks/crab_hex_sideways_task/config/crab_hex/agents/rsl_rl_ppo_cfg.py"
+    }
+   ],
+   "tasks": [
+    "Isaac-Crab-Hex-Omni-Student-Play-v0",
+    "Isaac-Crab-Hex-Omni-Student-Play-v0"
+   ]
+  }
+ }
+}

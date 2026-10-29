@@ -2356,7 +2356,9 @@ OMNI_SUB_TERRAIN_KINDS = {"omni_flat_terrain": "flat", "omni_ring_terrain": "rin
                           "omni_field_terrain": "field",
                           # construction-site teacher (DESIGN §3.1): the site generator's legacy-field columns and its
                           # hazard columns; a dump of flat + these two IS the ``site`` geometry
-                          "omni_site_field_terrain": "site_field", "omni_site_terrain": "site"}
+                          "omni_site_field_terrain": "site_field", "omni_site_terrain": "site",
+                          # KRABBY_SITE_LADDER=b4 (PLAN_rev1 B4): the same hazard columns on the bottom rung
+                          "omni_site_terrain_b4": "site"}
 #: The two generators' obstacle sub-terrain KEYS, in generator order (``config/omni_ring.py`` /
 #: ``config/omni_field.py``; ``tests/unit/test_omni_phase2_tooling.py`` pins them to those files).
 RING_SUB_TERRAIN_KEYS = ("omni_ring_sparse", "omni_ring_dense")
@@ -2884,6 +2886,17 @@ def _site_diff_ok(txt: str, value) -> bool:
     return True
 
 
+def _site_ladder_ok(txt: str, value) -> bool:
+    """``KRABBY_SITE_LADDER`` (PLAN_rev1 B4): every hazard sub-terrain's dumped ``function`` leaf is the ladder's body,
+    ``omni_site_terrain`` when blank and ``omni_site_terrain_<ladder>`` when set (``site_terrains.SITE_LADDER_BODIES``;
+    the site applier writes it)."""
+    ladder = _site_parse(knobs().SITE_LADDER_VAR, value)
+    want = "omni_site_terrain" if ladder is None else f"omni_site_terrain_{ladder}"
+    cfgs = _site_cfgs(txt)
+    return bool(cfgs) and all(str(cfg.get("function")).strip().rsplit(":", 1)[-1].rsplit(".", 1)[-1] == want
+                              for cfg in cfgs)
+
+
 def _obs_layout_ok(txt: str, value) -> bool:
     """``KRABBY_OMNI_OBS_LAYOUT`` (env side): off = NO ``obs_layout`` obs-term param; ``v2`` = every omni obs term's
     ``params.obs_layout`` is ``v2`` and the height scanner's grid is v2's (0.15 m over 3.3 x 4.5 m)."""
@@ -3029,6 +3042,106 @@ def _site_impact_ok(txt: str, value) -> bool:
         return term is None
     return (isinstance(term, dict) and term.get("time_out") is False
             and _same((term.get("params") or {}).get("ang_rate_limit"), lim))
+
+
+def _site_promote_rule_ok(txt: str, value) -> bool:
+    """``KRABBY_SITE_PROMOTE_RULE`` (PLAN_rev1 B2 + B3loc): off = ``parkours.base_parkour.site_promote_rule`` ABSENT;
+    armed = the rule's name there."""
+    rule = _site_parse(knobs().SITE_PROMOTE_RULE_VAR, value)
+    pk = _parkour_cfg(txt)
+    if rule is None:
+        return "site_promote_rule" not in pk
+    return str(pk.get("site_promote_rule")).strip().strip("'\"") == rule
+
+
+#: ``KRABBY_SITE_SLACK_GEOM=corridor`` (PLAN_rev1 B1): the three yaw / facing readers the corridor geometry swaps too
+#: (``site_task_knobs.SLACK_YAW_SWAP``; a blank geometry keeps their originals), term -> the twin's func leaf
+SITE_SLACK_YAW_TWINS = {"track_ang_vel_z_exp": "track_ang_vel_z_exp_slack",
+                        "reward_yaw_progress": "reward_yaw_progress_slack",
+                        "reward_tracking_yaw": "reward_facing_exp_slack"}
+#: ``parkours.base_parkour.site_slack_halfw`` when the corridor is armed and ``KRABBY_SITE_SLACK_HALFW`` is blank
+#: (``site_task_knobs.SLACK_HALFW_DEFAULT_M``; pinned by the tests).
+SITE_SLACK_HALFW_DEFAULT_M = 1.4
+
+
+def _site_slack_geom_ok(txt: str, value) -> bool:
+    """``KRABBY_SITE_SLACK_GEOM`` (PLAN_rev1 B1): off = ``parkours.base_parkour`` has neither ``site_slack_geom`` nor
+    ``site_slack_halfw`` and no :data:`SITE_SLACK_YAW_TWINS` term carries a ``site_rewards`` twin; armed = the
+    geometry's name there, a half-width written beside it (:func:`_site_slack_halfw_ok` pins its value), and every
+    yaw term present at a non-zero weight on its twin's func from ``site_rewards``."""
+    geom = _site_parse(knobs().SITE_SLACK_GEOM_VAR, value)
+    pk = _parkour_cfg(txt)
+    rewards = _dig(_dump_doc(txt), "rewards") or {}
+    funcs = {k: str((v or {}).get("func") or "") for k, v in rewards.items() if isinstance(v, dict)}
+    if geom is None:
+        twins = set(SITE_SLACK_YAW_TWINS.values())
+        return ("site_slack_geom" not in pk and "site_slack_halfw" not in pk
+                and not any(funcs.get(term, "").rsplit(":", 1)[0].endswith(SITE_SLACK_MODULE)
+                            or funcs.get(term, "").rsplit(":", 1)[-1] in twins for term in SITE_SLACK_YAW_TWINS))
+    if str(pk.get("site_slack_geom")).strip().strip("'\"") != geom or _num(pk.get("site_slack_halfw")) is None:
+        return False
+    for term, twin in SITE_SLACK_YAW_TWINS.items():
+        t = rewards.get(term)
+        if not isinstance(t, dict) or not _num(t.get("weight")):
+            continue
+        f = funcs[term]
+        if f.rsplit(":", 1)[-1] != twin or not f.rsplit(":", 1)[0].endswith(SITE_SLACK_MODULE):
+            return False
+    return True
+
+
+def _site_slack_halfw_ok(txt: str, value) -> bool:
+    """``KRABBY_SITE_SLACK_HALFW`` (PLAN_rev1 B1): armed = ``parkours.base_parkour.site_slack_halfw`` is the knob's
+    metres; blank = absent without the corridor, :data:`SITE_SLACK_HALFW_DEFAULT_M` with it."""
+    w = _site_parse(knobs().SITE_SLACK_HALFW_VAR, value)
+    pk = _parkour_cfg(txt)
+    if w is not None:
+        return _same(pk.get("site_slack_halfw"), w)
+    if "site_slack_geom" not in pk:
+        return "site_slack_halfw" not in pk
+    return _same(pk.get("site_slack_halfw"), SITE_SLACK_HALFW_DEFAULT_M)
+
+
+#: ``KRABBY_SITE_CRITIC_OBS=1`` (PLAN_rev1 rec 7): the critic-only group, its one added term and that term's func leaf
+#: (``site_task_knobs.CRITIC_GROUP`` / ``CRITIC_TERM``; ``site_rewards.slack_critic_features``).
+SITE_CRITIC_GROUP = "critic"
+SITE_CRITIC_TERM = "site_critic_obs"
+SITE_CRITIC_FUNC = "slack_critic_features"
+
+
+def _site_critic_obs_ok(txt: str, value) -> bool:
+    """``KRABBY_SITE_CRITIC_OBS`` (PLAN_rev1 rec 7), env side: off (blank / 0) = NO ``observations.critic`` group;
+    armed = the group's terms are the policy group's, in order, then :data:`SITE_CRITIC_TERM` on
+    ``site_rewards.slack_critic_features`` (and the policy group does not carry it). The runner-side record
+    (``params/agent.yaml`` ``critic_obs``) is not read here: ``OnPolicyRunnerWithExtractor`` refuses a record whose
+    env has no matching critic group at construction (``check_critic_obs_width``)."""
+    on = _site_parse(knobs().SITE_CRITIC_OBS_VAR, value)
+    obs = _dig(_dump_doc(txt), "observations") or {}
+    critic = obs.get(SITE_CRITIC_GROUP) if isinstance(obs, dict) else None
+    if not on:
+        return critic is None
+    policy = obs.get("policy")
+    if not isinstance(critic, dict) or not isinstance(policy, dict):
+        return False
+    terms = lambda g: [k for k, v in g.items() if isinstance(v, dict) and "func" in v]  # noqa: E731
+    if SITE_CRITIC_TERM in terms(policy) or terms(critic) != terms(policy) + [SITE_CRITIC_TERM]:
+        return False
+    f = str(critic[SITE_CRITIC_TERM].get("func") or "").strip().strip("'\"")
+    return f.rsplit(":", 1)[-1] == SITE_CRITIC_FUNC and f.rsplit(":", 1)[0].endswith(SITE_SLACK_MODULE)
+
+
+#: ``scene.terrain.max_init_terrain_level`` of every training cfg while ``KRABBY_MAX_INIT_TERRAIN_LEVEL`` is blank
+#: (``parkour_tasks/default_cfg.py``).
+MAX_INIT_TERRAIN_LEVEL_BASE = 2
+
+
+def _max_init_terrain_level_ok(txt: str, value) -> bool:
+    """``KRABBY_MAX_INIT_TERRAIN_LEVEL`` (PLAN_rev1 M1): ``scene.terrain.max_init_terrain_level`` is the knob's integer
+    (:data:`MAX_INIT_TERRAIN_LEVEL_BASE` when blank)."""
+    n = _site_parse(knobs().MAX_INIT_TERRAIN_LEVEL_VAR, value)
+    got = _dig(_dump_doc(txt), "scene", "terrain", "max_init_terrain_level")
+    want = MAX_INIT_TERRAIN_LEVEL_BASE if n is None else n
+    return isinstance(got, int) and not isinstance(got, bool) and got == want
 
 
 #: Overlay keys audited against ``params/agent.yaml`` (the RUNNER cfg) instead of ``env.yaml``.
@@ -3229,6 +3342,7 @@ OVERLAY_DUMP_CHECKS = {
     # tables except KRABBY_OMNI_SCAN_ABLATE (eval-only: FORBIDDEN_OVERLAY_KEYS). Env side unless AGENT_DUMP_KEYS.
     "KRABBY_SITE_MIX": _site_mix_ok,
     "KRABBY_SITE_DIFF": _site_diff_ok,
+    "KRABBY_SITE_LADDER": _site_ladder_ok,
     "KRABBY_OMNI_OBS_LAYOUT": _obs_layout_ok,
     "KRABBY_OMNI_HIST_FRAMES": _hist_frames_ok,
     "KRABBY_SITE_GROUND_COMBINE": _ground_combine_ok,
@@ -3246,6 +3360,11 @@ OVERLAY_DUMP_CHECKS = {
     "KRABBY_SITE_BLOCKER_W": _site_term_ok("penalty_site_blocker_contact", "SITE_BLOCKER_W_VAR"),
     "KRABBY_SITE_SLACK": _site_slack_ok,
     "KRABBY_SITE_IMPACT": _site_impact_ok,
+    "KRABBY_SITE_PROMOTE_RULE": _site_promote_rule_ok,
+    "KRABBY_MAX_INIT_TERRAIN_LEVEL": _max_init_terrain_level_ok,
+    "KRABBY_SITE_SLACK_GEOM": _site_slack_geom_ok,
+    "KRABBY_SITE_SLACK_HALFW": _site_slack_halfw_ok,
+    "KRABBY_SITE_CRITIC_OBS": _site_critic_obs_ok,
 }
 
 
@@ -3537,6 +3656,8 @@ def knob_parsers() -> dict:
         # observation layout, site physics DR, site curriculum / rewards / terminations), re-exported by omni_knobs
         # under these exact names.
         **k.SITE_KNOB_PARSERS, **k.OBS_LAYOUT_KNOB_PARSERS, **k.SITE_DR_KNOB_PARSERS, **k.SITE_TASK_KNOB_PARSERS,
+        # PLAN_rev1 rec 7 (2026-10-29): the eval-carried critic-group flag (its own table: it is never stripped)
+        **k.SITE_CRITIC_KNOB_PARSERS,
     }
     _KNOB_PARSERS_CACHE = table
     return table

@@ -52,6 +52,15 @@ nothing; v2 writes ``obs_layout.network_sizes("v2", H)`` into ``policy.actor``, 
 ``estimator``, and the instance attribute ``obs_layout`` (the layout record, in ``agent.yaml`` for v2 only), which
 ``OnPolicyRunnerWithExtractor`` checks against the observation width and saves into / checks against checkpoints.
 
+A SEVENTH, DEFAULT-OFF delta (site teacher PLAN_rev1 rec 7, 2026-10-29): ``KRABBY_SITE_CRITIC_OBS=1`` ->
+:func:`_apply_critic_obs` in all three runners, before ``_apply_obs_layout``. The student runner needs it for the
+same reason it needs the layout: a critic-armed teacher evaluated on Student-Play (``--policy-role teacher``, every
+paired gate row) is loaded through it, and ``runner.load`` refuses a checkpoint whose critic record the cfg lacks. Unset / ``0``, it writes nothing; armed, it writes the instance attribute ``critic_obs``
+(``site_task_knobs.critic_obs_record()``, in ``agent.yaml`` only when armed), which ``OnPolicyRunnerWithExtractor``
+checks against the env's ``critic`` group (critic width = policy width + 4) and saves into / checks against
+checkpoints. The runner itself needs no switch: it sizes the critic from the env's ``critic`` group whenever one
+exists. ``obs_groups`` is NOT written (the runner never reads it).
+
 NOTE (plan caveat 13): with ``use_mirror_loss=True`` the fork runs ``act_inference`` on the
 augmented batch -- four images here against the forward two -- so the symmetry-loss forward
 pass per PPO update roughly doubles. Expect omni windows to be somewhat slower than the
@@ -145,6 +154,21 @@ def _apply_obs_layout(cfg, environ) -> None:
               flush=True)
 
 
+def _apply_critic_obs(cfg, environ) -> None:
+    """The critic-only observation group's record onto an omni RL runner cfg (no-op while the knob is off).
+
+    ``KRABBY_SITE_CRITIC_OBS=1`` writes ``cfg.critic_obs = site_task_knobs.critic_obs_record()`` (an instance
+    attribute, so a knob-off cfg and its ``agent.yaml`` are unchanged); the env side (the group itself) is
+    ``site_task_knobs.apply_site_critic_obs``, from the env cfgs.
+    """
+    stk = _knobs._stk
+    if not stk.parse_site_critic_obs(environ.get(stk.SITE_CRITIC_OBS_VAR)):
+        return
+    cfg.critic_obs = stk.critic_obs_record()
+    print(f"[KNOB] {stk.SITE_CRITIC_OBS_VAR}={str(environ.get(stk.SITE_CRITIC_OBS_VAR)).strip()} consumed (runner "
+          f"record: critic = policy + {stk.CRITIC_EXTRA_DIM})", flush=True)
+
+
 @configclass
 class CrabHexOmniFlatWalkPPORunnerCfg(CrabHexFlatWalkPPORunnerCfg):
     """Phase-1 stages 1a / 1b / 1c (``Isaac-Crab-Hex-Omni-Walk-v0``)."""
@@ -155,6 +179,7 @@ class CrabHexOmniFlatWalkPPORunnerCfg(CrabHexFlatWalkPPORunnerCfg):
         super().__post_init__()
         _repoint_symmetry(self)
         _apply_exploration_knobs(self)
+        _apply_critic_obs(self, os.environ)
         _apply_obs_layout(self, os.environ)
 
 
@@ -168,6 +193,7 @@ class CrabHexOmniTeacherPPORunnerCfg(CrabHexTeacherPPORunnerCfg):
         super().__post_init__()
         _repoint_symmetry(self)
         _apply_exploration_knobs(self)
+        _apply_critic_obs(self, os.environ)
         _apply_obs_layout(self, os.environ)
 
 
@@ -265,5 +291,7 @@ class CrabHexOmniStudentPPORunnerCfg(CrabHexStudentPPORunnerCfg):
         _student_spec.apply_student_runner_knobs(self)
         _apply_camera_layout(self.depth_encoder, os.environ)
         # NOTE(site teacher DESIGN §4.4): a v2 teacher on Student-Play (--policy-role teacher); the omni student
-        # itself refuses a v2 runner (omni_student_step.OmniStudentStep.from_runner).
+        # itself refuses a v2 runner (omni_student_step.OmniStudentStep.from_runner). The critic record follows the
+        # same route: a critic-armed teacher checkpoint loads here only if this cfg carries its record.
+        _apply_critic_obs(self, os.environ)
         _apply_obs_layout(self, os.environ)

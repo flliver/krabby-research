@@ -171,7 +171,9 @@ def test_committed_run_dirs_are_what_gen_writes_and_gen_is_idempotent(P, S):
     # KRABBY_OMNI_HIST_FRAMES with write-nothing defaults, so every composed eval / row env file gen writes now carries
     # those two lines more than the committed (pre-campaign) run dirs -- and NOTHING else differs. Until main
     # regenerates the committed run dirs at the milestone re-pin, exactly that drift is accepted here.
-    carry_added = {"KRABBY_OMNI_OBS_LAYOUT=v1", "KRABBY_OMNI_HIST_FRAMES=10"}
+    # Site teacher PLAN_rev1 rec 7 (2026-10-29): EVAL_CARRY gained KRABBY_SITE_CRITIC_OBS with its write-nothing
+    # default "0" (site_task_knobs.parse_site_critic_obs("0") -> None: no critic group), one more line of that drift.
+    carry_added = {"KRABBY_OMNI_OBS_LAYOUT=v1", "KRABBY_OMNI_HIST_FRAMES=10", "KRABBY_SITE_CRITIC_OBS=0"}
     carry_lag = []
     for run in ("R18", "F19", "dry"):
         files = P.gen_files(S, run)

@@ -552,6 +552,7 @@ def _fmt(v) -> str:
 SAMPLES = {
     "KRABBY_SITE_MIX": ["pits=20", "chests=10,walls=10", "flat=4,field_sparse=2,pits=2,ramps=1"],
     "KRABBY_SITE_DIFF": ["0:1", "0.2:0.6", "0.5:0.5"],
+    "KRABBY_SITE_LADDER": ["b4"],
     "KRABBY_OMNI_OBS_LAYOUT": ["v2", "v1"],
     "KRABBY_OMNI_HIST_FRAMES": ["3", "10"],
     "KRABBY_OMNI_SCAN_ABLATE": ["flat", "zero", "freeze", "off"],
@@ -570,11 +571,15 @@ SAMPLES = {
     "KRABBY_SITE_BLOCKER_W": ["-0.5"],
     "KRABBY_SITE_SLACK": ["1"],
     "KRABBY_SITE_IMPACT": ["2.0"],
+    "KRABBY_SITE_SLACK_GEOM": ["corridor"],
+    "KRABBY_SITE_SLACK_HALFW": ["1.4", "1.2"],
+    "KRABBY_SITE_PROMOTE_RULE": ["loc"],
+    "KRABBY_MAX_INIT_TERRAIN_LEVEL": ["9", "0"],
 }
 #: §1.2: module (path, loader name) -> its parser table name and its *_VAR names
 TABLES = {
     "terrain": ("mdp/omni_terrain_knobs.py", "site_teacher_omni_terrain_knobs", "SITE_KNOB_PARSERS",
-                ("SITE_MIX_VAR", "SITE_DIFF_VAR")),
+                ("SITE_MIX_VAR", "SITE_DIFF_VAR", "SITE_LADDER_VAR")),
     "obs_layout": ("config/crab_hex/obs_layout.py", "site_teacher_obs_layout", "OBS_LAYOUT_KNOB_PARSERS",
                    ("OBS_LAYOUT_VAR", "OBS_HIST_FRAMES_VAR", "SCAN_ABLATE_VAR")),
     "site_dr": ("config/crab_hex/site_dr_knobs.py", "site_teacher_site_dr_knobs", "SITE_DR_KNOB_PARSERS",
@@ -583,7 +588,8 @@ TABLES = {
                  "SITE_CAM_SCALE_VAR")),
     "site_task": ("config/crab_hex/site_task_knobs.py", "site_teacher_site_task_knobs", "SITE_TASK_KNOB_PARSERS",
                   ("SITE_PROMOTE_VAR", "SITE_CRASH_N_VAR", "SITE_VOID_W_VAR", "SITE_EDGE_W_VAR", "SITE_BLOCKER_W_VAR",
-                   "SITE_SLACK_VAR", "SITE_IMPACT_VAR")),
+                   "SITE_SLACK_VAR", "SITE_IMPACT_VAR", "SITE_SLACK_GEOM_VAR", "SITE_SLACK_HALFW_VAR",
+                   "SITE_PROMOTE_RULE_VAR", "MAX_INIT_TERRAIN_LEVEL_VAR")),
 }
 
 
@@ -705,6 +711,11 @@ def test_site_dump_checks_both_directions(RC):
     assert c["KRABBY_SITE_DIFF"](off, "") and c["KRABBY_SITE_DIFF"](off, "0:1")
     banded = _env_dump(band=(0.2, 0.6))
     assert c["KRABBY_SITE_DIFF"](banded, "0.2:0.6") and not c["KRABBY_SITE_DIFF"](banded, "")
+    # the bottom rung (PLAN_rev1 B4): the hazard columns' dumped body; a b4 dump is still the site geometry
+    b4 = off.replace(SITE_FN + "omni_site_terrain\n", SITE_FN + "omni_site_terrain_b4\n")
+    assert b4 != off and RC.dump_terrain_geom(b4) == "site" and c["KRABBY_SITE_MIX"](b4, "pits=20")
+    assert c["KRABBY_SITE_LADDER"](off, "") and not c["KRABBY_SITE_LADDER"](off, "b4")
+    assert c["KRABBY_SITE_LADDER"](b4, "b4") and not c["KRABBY_SITE_LADDER"](b4, "")
     # observation layout (env) and history frames (agent)
     assert c["KRABBY_OMNI_OBS_LAYOUT"](off, "") and c["KRABBY_OMNI_OBS_LAYOUT"](off, "v1")
     v2 = _env_dump(obs_layout="v2", scanner=(0.15, (3.3, 4.5)))
@@ -761,6 +772,77 @@ def test_site_dump_checks_both_directions(RC):
                                                   "params": {"ang_rate_limit": 2.0}}})
     assert c["KRABBY_SITE_IMPACT"](imp, "2.0") and not c["KRABBY_SITE_IMPACT"](imp, "3.0")
     assert c["KRABBY_SITE_IMPACT"](off, "") and not c["KRABBY_SITE_IMPACT"](off, "2.0")
+
+
+@needs_w5_knobs
+def test_rule_and_max_init_dump_checks(RC):
+    """PLAN_rev1 B2 + B3loc / M1: the rule on the parkour term (absent when blank), the scene's first-level cap (the
+    base cfg's 2 when blank)."""
+    c = RC.OVERLAY_DUMP_CHECKS
+    off = _env_dump()
+    loc = _env_dump(parkour={"site_promote": True, "site_promote_rule": "loc"})
+    assert c["KRABBY_SITE_PROMOTE_RULE"](loc, "loc") and not c["KRABBY_SITE_PROMOTE_RULE"](loc, "")
+    assert c["KRABBY_SITE_PROMOTE_RULE"](off, "") and not c["KRABBY_SITE_PROMOTE_RULE"](off, "loc")
+
+    def with_cap(cap):
+        d = yaml.safe_load(off)
+        d["scene"]["terrain"]["max_init_terrain_level"] = cap
+        return yaml.dump(d, sort_keys=False)
+
+    assert c["KRABBY_MAX_INIT_TERRAIN_LEVEL"](with_cap(9), "9") and not c["KRABBY_MAX_INIT_TERRAIN_LEVEL"](with_cap(2), "9")
+    assert c["KRABBY_MAX_INIT_TERRAIN_LEVEL"](with_cap(2), "") and not c["KRABBY_MAX_INIT_TERRAIN_LEVEL"](with_cap(9), "")
+    assert not c["KRABBY_MAX_INIT_TERRAIN_LEVEL"](off, "") and not c["KRABBY_MAX_INIT_TERRAIN_LEVEL"](with_cap(None), "")
+
+
+@needs_w5_knobs
+def test_corridor_and_critic_dump_checks(RC):
+    """PLAN_rev1 B1 / rec 7: the corridor geometry + half-width on the parkour term with the three yaw twins (all absent
+    when blank), and the critic-only group (policy terms + the one critic term; absent when blank / 0). The step-8
+    overlay's keys pass the driver's knob check (whitelist, round trip, a dump check)."""
+    c = RC.OVERLAY_DUMP_CHECKS
+    stk = RC.knobs()._stk
+    assert RC.SITE_SLACK_HALFW_DEFAULT_M == stk.SLACK_HALFW_DEFAULT_M
+    assert RC.SITE_SLACK_YAW_TWINS == {k: twin for k, (_, twin) in stk.SLACK_YAW_SWAP.items()}
+    assert (RC.SITE_CRITIC_GROUP, RC.SITE_CRITIC_TERM) == (stk.CRITIC_GROUP, stk.CRITIC_TERM)
+    sr = "parkour_tasks.crab_hex_omni_task.mdp.site_rewards:"
+    orig = {"track_ang_vel_z_exp": "isaaclab.envs.mdp.rewards:track_ang_vel_z_exp",
+            "reward_yaw_progress": "parkour_tasks.crab_hex_omni_task.mdp.crab_hex_omni_rewards:reward_yaw_progress",
+            "reward_tracking_yaw": "parkour_tasks.crab_hex_omni_task.mdp.crab_hex_omni_rewards:reward_facing_exp"}
+    rw = {"track_lin_vel_xy_exp": {"func": sr + "track_lin_vel_xy_exp_slack", "weight": 1.25},
+          **{k: {"func": f, "weight": 0.5} for k, f in orig.items()}}
+    yaw = copy.deepcopy(rw)
+    for k, twin in RC.SITE_SLACK_YAW_TWINS.items():
+        yaw[k]["func"] = sr + twin
+    blank = _env_dump(rewards=rw)
+    cor = _env_dump(rewards=yaw, parkour={"site_slack_geom": "corridor", "site_slack_halfw": 1.4})
+    g, h = c["KRABBY_SITE_SLACK_GEOM"], c["KRABBY_SITE_SLACK_HALFW"]
+    assert g(blank, "") and not g(blank, "corridor") and g(cor, "corridor") and not g(cor, "")
+    assert not g(_env_dump(rewards=rw, parkour={"site_slack_geom": "corridor", "site_slack_halfw": 1.4}), "corridor")
+    assert not g(_env_dump(rewards=yaw), "")                       # yaw twins without the corridor: not today's path
+    half = copy.deepcopy(yaw)
+    half["reward_yaw_progress"]["func"] = orig["reward_yaw_progress"]                  # one yaw reader left unswapped
+    assert not g(_env_dump(rewards=half, parkour={"site_slack_geom": "corridor", "site_slack_halfw": 1.4}), "corridor")
+    assert h(blank, "") and h(cor, "") and h(cor, "1.4") and not h(cor, "1.2") and not h(blank, "1.4")
+    narrow = _env_dump(rewards=yaw, parkour={"site_slack_geom": "corridor", "site_slack_halfw": 1.2})
+    assert h(narrow, "1.2") and not h(narrow, "")
+    # the critic group: env side
+    o = c["KRABBY_SITE_CRITIC_OBS"]
+    off = _env_dump()
+    d = yaml.safe_load(off)
+    d["observations"]["critic"] = {**copy.deepcopy(d["observations"]["policy"]), "concatenate_terms": True,
+                                   "site_critic_obs": {"func": sr + "slack_critic_features", "params": {}}}
+    crit = yaml.dump(d, sort_keys=False)
+    assert o(off, "") and o(off, "0") and not o(off, "1") and o(crit, "1") and not o(crit, "") and not o(crit, "0")
+    d["observations"]["critic"].pop("obs")                                              # not the policy's terms
+    assert not o(yaml.dump(d, sort_keys=False), "1")
+    # the step-8 spec's new overlay keys pass the driver's own knob check
+    wl, kp = RC.knob_whitelist(), RC.knob_parsers()
+    for key, val in (("KRABBY_SITE_SLACK_GEOM", "corridor"), ("KRABBY_SITE_SLACK_HALFW", "1.2"),
+                     ("KRABBY_SITE_PROMOTE_RULE", "loc"), ("KRABBY_MAX_INIT_TERRAIN_LEVEL", "9"),
+                     ("KRABBY_SITE_CRITIC_OBS", "1")):
+        reasons = []
+        RC._check_knob(key, val, "t", wl, kp, reasons, set())
+        assert reasons == [], (key, reasons)
 
 
 @needs_w5_knobs
@@ -1503,3 +1585,504 @@ def test_gen_refuses_a_composed_row_env_with_a_site_key(P, tmp_path, monkeypatch
     assert P.site_key_refusals(spec2, "p2a", ce) == ["stage p2a: the composed eval env carries ['KRABBY_SITE_IMPACT']"]
     monkeypatch.setattr(P, "composed_envs", real)
     assert P.gen_files(spec, "R18")                              # the shipped F19 spec composes no site key
+
+
+# ============================================================================== STOP 1b (PLAN_rev1), monitors, queues
+@pytest.fixture(scope="module")
+def SMON():
+    return _load(CAMP / "results/replan/scripts/stall_monitor.py", "site_teacher_stall_monitor")
+
+
+@pytest.fixture(scope="module")
+def S6():
+    return _load(SCRIPTS / "step6_envs.py", "site_teacher_step6_envs_tests")
+
+
+PRE = "Metrics/base_parkour/"
+FIRST = 25992                       # pilot-2 resumes T* at model_25992: tfevents steps start there
+
+
+def _lines(RO, **over):
+    """A frozen, valid pilot2_lines.json built from the template (the null replay's p95 and T2's escape lines filled)."""
+    ln = RO.stop1b_lines_template()
+    ln["frozen_at"] = "2026-10-29T12:00:00"
+    ln["t1"]["null_p95_m"] = {"trench": 0.10, "ledge_down": 0.10}
+    ln["t2"]["escape_m"] = {k: 0.5 for k in ln["t2"]["kinds"]}
+    for k, v in over.items():
+        ln[k] = v
+    return ln
+
+
+def _decide_base(RO, **over):
+    s = {"acceptance": "PASS", "neutrality": "PASS", "t4": "MET", "t4_replay": None, "r1": "MET",
+         "r4": {"straddle": "MET", "ledge_up": "MET"}, "t1": {"trench": True, "ledge_down": True},
+         "m": {"trench": True, "ledge_down": True}, "t2": "MET", "r2": "MET", "v": 0.9, "t3": "MET"}
+    s.update(over)
+    return RO.stop1b_decide(s)
+
+
+def test_stop1b_decision_table_rows_and_precedence(RO):
+    d = _decide_base(RO)
+    assert d["verdict"] == "CONTINUE" and {r["row"] for r in d["rows"]} == {"r2_met", "every_line_met"}
+    # the hard lines: HALT for a defect / a T4 replay mismatch; stop and ask otherwise
+    assert _decide_base(RO, acceptance="FAIL")["verdict"] == "HALT"
+    assert _decide_base(RO, neutrality="FAIL", r1="FAIL")["verdict"] == "HALT"            # HALT beats stop-and-ask
+    assert _decide_base(RO, t4="FAIL", t4_replay="MISMATCH")["verdict"] == "HALT"
+    for rep in ("MATCH", None):
+        assert _decide_base(RO, t4="FAIL", t4_replay=rep)["verdict"] == "STOP_AND_ASK"
+    assert _decide_base(RO, r1="FAIL")["verdict"] == "STOP_AND_ASK"
+    assert _decide_base(RO, r4={"straddle": "MET", "ledge_up": "FAIL"})["verdict"] == "STOP_AND_ASK"
+    # precedence: C1-C7 / neutrality, T4, R1, R4 and T1 override "R2 met"
+    for over in ({"r1": "FAIL"}, {"t4": "FAIL", "t4_replay": "MATCH"}, {"t1": {"trench": False, "ledge_down": True}}):
+        d = _decide_base(RO, r2="MET", **over)
+        assert d["verdict"] == "STOP_AND_ASK" and any(r["row"] == "r2_met" for r in d["rows"])
+        assert all(r["action"] == "STOP_AND_ASK" for r in d["acting"])
+    # T1 read with M: both are stop and ask, with different readings
+    d = _decide_base(RO, t1={"trench": False, "ledge_down": True}, m={"trench": True, "ledge_down": True})
+    assert [r["row"] for r in d["acting"]] == ["t1_fail_m_met:trench"]
+    d = _decide_base(RO, t1={"trench": True, "ledge_down": False}, m={"trench": True, "ledge_down": False})
+    assert [r["row"] for r in d["acting"]] == ["t1_fail_m_missed:ledge_down"]
+    # T1 met, T2 at 0 kinds: continue (recorded), never the catch-all
+    d = _decide_base(RO, t2="BELOW_HALF")
+    assert d["verdict"] == "CONTINUE" and "t1_met_t2_zero" in {r["row"] for r in d["rows"]}
+    # R2 below half: V >= 0.80 (or not computable) is stop and ask; V < 0.80 excuses it and T3 decides
+    assert [r["row"] for r in _decide_base(RO, r2="BELOW_HALF", v=0.85)["acting"]] == ["r2_below_v_ge"]
+    assert [r["row"] for r in _decide_base(RO, r2="BELOW_HALF", v=None)["acting"]] == ["r2_below_v_ge"]
+    for t3, want in (("RISING", "STOP_AND_ASK"), ("UNREADABLE", "STOP_AND_ASK"), ("BAND", "CONTINUE"),
+                     ("MET", "CONTINUE")):
+        assert _decide_base(RO, r2="BELOW_HALF", v=0.70, t3=t3)["verdict"] == want, t3
+    # R2 in the band: T3 rising stops, UNREADABLE is the band default, not rising continues by default
+    assert [r["row"] for r in _decide_base(RO, r2="BAND", t3="RISING")["acting"]] == ["r2_band_t3_rising"]
+    d = _decide_base(RO, r2="BAND", t3="UNREADABLE")
+    assert d["verdict"] == "CONTINUE" and "r2_band_t3_unreadable" in {r["row"] for r in d["rows"]}
+    d = _decide_base(RO, r2="BAND", t3="BAND", t2="BAND")
+    assert d["verdict"] == "CONTINUE" and [r["row"] for r in d["acting"]] == ["band_default"]
+    # R2 met: T3 rising recorded, never a stop
+    d = _decide_base(RO, t3="RISING")
+    assert d["verdict"] == "CONTINUE" and "T3 rising recorded" in d["acting"][0]["why"]
+    # a below-half line no row covers: T2 at 0 kinds while T1 is not computable -> the catch-all, never CONTINUE
+    d = _decide_base(RO, t1={"trench": None, "ledge_down": True}, t2="BELOW_HALF")
+    assert d["verdict"] == "STOP_AND_ASK" and d["acting"][0]["row"] == "below_half_unlisted"
+    # not computable binding inputs: INCOMPLETE unless a HALT / stop row acts
+    d = _decide_base(RO, acceptance="INCOMPLETE")
+    assert d["verdict"] == "INCOMPLETE" and d["not_computable"] == ["acceptance"]
+    assert _decide_base(RO, acceptance="INCOMPLETE", r1="FAIL")["verdict"] == "STOP_AND_ASK"
+    assert _decide_base(RO, r2="INVALID")["verdict"] == "INCOMPLETE"
+    assert "t3" in _decide_base(RO, r2="BAND", t3="INCOMPLETE")["not_computable"]
+
+
+def test_t3_statistic_bins_se_and_rising_line(RO):
+    assert RO.t3_stat([], -0.05, 0.05, 2.0)["status"] == "UNREADABLE"
+    bins = [(40, 20, 50, 10), (20, 10, 40, 30)]                   # 0.5 -> 0.2 (w 40) and 0.5 -> 0.75 (w 20)
+    r = RO.t3_stat(bins, -0.05, 0.05, 2.0)
+    want = (40 * (0.2 - 0.5) + 20 * (0.75 - 0.5)) / 60
+    var = [0.25 / 40 + 0.16 / 50, 0.25 / 20 + 0.1875 / 40]
+    se = float(np.sqrt(40 ** 2 * var[0] + 20 ** 2 * var[1])) / 60
+    assert abs(r["t3"] - want) < 1e-12 and abs(r["se_diff"] - se) < 1e-12 and r["status"] == "MET"
+    # rising is > +max(0.05, 2 SE): a +0.06 change reads BAND when 2 SE > 0.06, RISING when the bins are large
+    small = RO.t3_stat([(20, 10, 20, 11)], -0.05, 0.05, 2.0)       # +0.05, SE ~ 0.16
+    assert small["status"] == "BAND" and small["rise_threshold"] > 0.05
+    big = RO.t3_stat([(4000, 2000, 4000, 2400)], -0.05, 0.05, 2.0)  # +0.10, SE ~ 0.011
+    assert big["status"] == "RISING" and abs(big["rise_threshold"] - 0.05) < 1e-12
+    assert RO.t3_stat([(20, 10, 20, 10)], -0.05, 0.05, 2.0)["status"] == "BAND"   # no change: not rising
+
+
+def _series(n=2000, first=FIRST):
+    return np.arange(first, first + n)
+
+
+def _count_tag(n, events, first=FIRST, num_steps=24):
+    """A zero-filled count tag as the runner logs it: ``count / num_steps`` at the iteration of each event."""
+    v = np.zeros(n)
+    for it, c in events.items():
+        v[it] += c / num_steps
+    return (_series(n, first), v)
+
+
+def test_telemetry_reads_windowed_counts_and_the_lines(RO):
+    n = 2000
+    ln = _lines(RO)
+    sc = {PRE + "site_level/trench": (_series(n), np.full(n, 1.5)),
+          PRE + "site_metres/trench": (_series(n), np.linspace(0.05, 0.25, n)),
+          PRE + "site_level/ledge_down": (_series(n), np.full(n, 0.5)),
+          PRE + "site_metres/ledge_down": (_series(n), np.full(n, 0.08))}
+    # trench votes in the last 300 its: 6 up, 4 down (share 0.6); ledge_down: 9 up, 1 down (share 0.9)
+    sc[PRE + "site_cnt_up/trench"] = _count_tag(n, {1700 + 10 * i: 1 for i in range(6)})
+    sc[PRE + "site_cnt_down/trench"] = _count_tag(n, {1800 + 10 * i: 1 for i in range(4)})
+    sc[PRE + "site_cnt_up/ledge_down"] = _count_tag(n, {1750 + 10 * i: 1 for i in range(9)})
+    sc[PRE + "site_cnt_down/ledge_down"] = _count_tag(n, {1990: 1})
+    for k, (x, f) in {"trench": (3, 5), "ledge_down": (2, 1), "pits": (0, 4)}.items():  # T2: crossed - failed
+        sc[PRE + f"site_cnt_crossed/{k}"] = _count_tag(n, {1900: x})
+        sc[PRE + f"site_cnt_failed/{k}"] = _count_tag(n, {1950: f})
+    sc[PRE + "site_metres/pits"] = (_series(n), np.full(n, 0.6))                         # pits escapes in metres
+    tel = RO.Telemetry(sc, 24)
+    assert tel.first == FIRST and tel.n_its == n and tel.last(100) == (1900, 2000)
+    assert abs(tel.count("site_cnt_up", "trench", 1700, 2000) - 6.0) < 1e-9
+    t1 = RO.t1_read(tel, ln)
+    assert t1["kinds"]["trench"]["met"] is True and t1["kinds"]["ledge_down"]["met"] is False
+    assert t1["kinds"]["trench"]["line_m"] == 0.198 and t1["status"] == "FAIL"
+    m = RO.m_read(tel, ln)
+    assert m["kinds"]["trench"]["met"] is True and abs(m["kinds"]["trench"]["up_share"] - 0.6) < 1e-9
+    assert m["kinds"]["ledge_down"]["met"] is False                                       # level 0.5 < 1, share 0.9
+    t2 = RO.t2_read(tel, ln)
+    assert t2["kinds"]["trench"]["counts"] is False and t2["kinds"]["ledge_down"]["counts"] is True
+    assert t2["kinds"]["pits"]["escaped"] is True and t2["n_kinds"] == 2 and t2["status"] == "MET"
+    # T3: level-banded ends / crash per window; band 0-2 qualifies, 3-5 has 10 ends only
+    for k in ("chests", "walls"):
+        for lv in range(10):
+            early = {600: 30, 700: 10} if (lv == 1 and k == "chests") else ({800: 10} if lv == 4 else {})
+            late = {1300: 40} if (lv == 1 and k == "chests") else ({1400: 30} if lv == 4 else {})
+            sc[PRE + f"site_cnt_end_l{lv}/{k}"] = _count_tag(n, {**early, **late})
+            crash_e = {600: 20} if (lv == 1 and k == "chests") else {}
+            crash_l = {1300: 10} if (lv == 1 and k == "chests") else {}
+            sc[PRE + f"site_cnt_crash_l{lv}/{k}"] = _count_tag(n, {**crash_e, **crash_l})
+    t3 = RO.t3_read(RO.Telemetry(sc, 24), ln)
+    assert t3["bins"]["chests 0-2"]["qualifies"] is True and t3["bins"]["chests 3-5"]["qualifies"] is False
+    assert t3["n_bins"] == 1 and abs(t3["t3"] - (10 / 40 - 20 / 40)) < 1e-12 and t3["status"] == "MET"
+    assert t3["unbinned"]["chests"]["early"] == 20 / 50                       # every band: 40 + 10 early ends
+    # T4: pooled over the blocker kinds and the whole run; the C3 fallback lowers the line
+    for k, (stp, blk) in {"chests": (100, 90), "walls": (100, 60)}.items():
+        sc[PRE + f"site_blk_t4_steps/{k}"] = _count_tag(n, {10: stp})
+        sc[PRE + f"site_blk_t4_blocked/{k}"] = _count_tag(n, {10: blk})
+    tel = RO.Telemetry(sc, 24)
+    t4 = RO.t4_read(tel, ln, None)
+    assert abs(t4["value"] - 0.75) < 1e-12 and t4["line"] == 0.80 and t4["status"] == "FAIL"
+    t4c = RO.t4_read(tel, ln, 0.84)                                  # C3 read 0.84 < 0.90 -> line 0.74
+    assert abs(t4c["line"] - 0.74) < 1e-12 and t4c["status"] == "MET"
+    assert RO.t4_read(tel, ln, 0.95)["line"] == 0.80
+
+
+def test_vote_clause_truth_table(SMON):
+    #      up down ends   -> clause, share, rate                    (up-share < 0.5 OR rate < 0.3)
+    table = [((3, 1, 10), (False, 0.75, 0.4)),
+             ((1, 3, 10), (True, 0.25, 0.4)),
+             ((2, 2, 10), (False, 0.5, 0.4)),                    # share exactly 0.5 is not < 0.5
+             ((2, 0, 10), (True, 1.0, 0.2)),                     # rate 0.2 < 0.3 (a rim that holds)
+             ((3, 0, 10), (False, 1.0, 0.3)),                    # rate exactly 0.3 is not < 0.3
+             ((0, 0, 10), (True, None, 0.0)),                    # no applied vote: the rate decides
+             ((0, 0, 0), (None, None, None))]                    # no episode ended: no evidence
+    for args, want in table:
+        assert SMON.vote_clause(*args) == want, args
+    # rule cond: False when the level or slope clause fails; None with no evidence; else the vote clause
+    assert SMON.rule_cond(True, 1e-4, True) is True and SMON.rule_cond(True, 1e-4, False) is False
+    assert SMON.rule_cond(False, 1e-4, True) is False and SMON.rule_cond(True, 6e-4, True) is False
+    assert SMON.rule_cond(True, 1e-4, None) is None and SMON.rule_cond(True, float("nan"), True) is None
+    assert SMON.first_fire([True, True, None, True, True, True], list(range(6))) == 5
+    assert SMON.first_fire([True, True, False], [0, 1, 2]) is None
+
+
+def _c6b_stream(n=2000, first=FIRST, ns=24):
+    """C6b's synthetic windowed-count stream in A2's tag format (``Metrics/base_parkour/site_cnt_*/<kind>`` logged
+    as count / num_steps_per_env; ``site_metres`` / ``site_level`` per iteration). One episode ends at every relative
+    it = 5 mod 10. Kinds and their fixed outcome:
+      trench    metres 0.05 (< 0.1778), level flat; its < 1000 every end votes up, from 1000 every end holds
+                -> the vote clause turns on at the read 1100 -> fires at rel it 1300 (3 reads);
+      ledge_down metres low, level flat, 6 up / 4 down per 100 its (share 0.6, rate 1.0) -> never;
+      pits      metres 0.30 (above its 0.1667 line), votes stop from 1000 -> never (level clause);
+      straddle  metres low, votes stop from 1000, level rising 1e-3 / it -> never (slope clause);
+      walls     no metres tag: level 1.0 < 2.0, votes stop from 1500 -> fires at rel it 1800;
+      snags     metres low, ends stop altogether from 1000 (no evidence: cond None) -> never."""
+    s = np.arange(first, first + n)
+    rel = s - first
+    end = (rel % 10 == 5).astype(float)
+    sc = {}
+
+    def put(stem, k, v):
+        sc[PRE + f"{stem}/{k}"] = (s, np.asarray(v, float))
+
+    for k, metres in (("trench", 0.05), ("ledge_down", 0.05), ("pits", 0.30), ("straddle", 0.05), ("snags", 0.01)):
+        put("site_metres", k, np.full(n, metres))
+    for k in ("trench", "ledge_down", "pits", "snags", "walls"):
+        put("site_level", k, np.full(n, 1.0))
+    put("site_level", "straddle", 0.2 + 1e-3 * rel)
+    for k, stop_at in (("trench", 1000), ("pits", 1000), ("straddle", 1000), ("walls", 1500)):
+        up = end * (rel < stop_at)
+        put("site_cnt_end", k, end / ns)
+        put("site_cnt_up", k, up / ns)
+        put("site_cnt_down", k, np.zeros(n))
+        put("site_cnt_held", k, (end - up) / ns)
+    j = (rel // 10) % 10                                              # ledge_down: 6 up then 4 down per 100 its
+    put("site_cnt_end", "ledge_down", end / ns)
+    put("site_cnt_up", "ledge_down", end * (j < 6) / ns)
+    put("site_cnt_down", "ledge_down", end * (j >= 6) / ns)
+    sn = end * (rel < 1000)                                           # snags: every end votes up, then no ends
+    put("site_cnt_end", "snags", sn / ns)
+    put("site_cnt_up", "snags", sn / ns)
+    put("site_cnt_down", "snags", np.zeros(n))
+    for k in ("trench", "ledge_down", "pits", "straddle", "walls", "snags"):
+        put("site_cnt_crossed", k, np.zeros(n))
+        put("site_cnt_failed", k, np.zeros(n))
+    return sc
+
+
+C6B_FIRES = {"trench": 1300, "ledge_down": None, "pits": None, "straddle": None, "walls": 1800, "snags": None}
+
+
+def test_c6b_rule_on_a_synthetic_windowed_count_stream(SMON, RO):
+    sc = _c6b_stream()
+    level2 = {k: RO.ladder_m(k, 2.0 / 9) for k in ("trench", "ledge_down", "pits", "straddle", "snags")}
+    reads = SMON.read_steps(FIRST, FIRST + 1999)
+    got = {}
+    for k in C6B_FIRES:
+        rows = SMON.rule_reads(sc, k, reads, FIRST, level2_m=level2, num_steps=24)
+        f = SMON.first_fire([r["cond"] for r in rows], reads)
+        got[k] = None if f is None else f - FIRST
+    assert got == C6B_FIRES
+    rows = SMON.rule_reads(sc, "trench", reads, FIRST, level2_m=level2, num_steps=24)
+    r = next(x for x in rows if x["rel_it"] == 1000)
+    assert r["counts"]["end"] == pytest.approx(10.0) and r["up_share"] == 1.0 and r["vote"] is False
+    assert r["level_clause"] == "metres"
+    r = next(x for x in rows if x["rel_it"] == 1100)
+    assert r["vote_rate"] == 0.0 and r["vote"] is True and r["cond"] is True
+    w = SMON.rule_reads(sc, "walls", reads, FIRST, level2_m=level2, num_steps=24)
+    assert w[0]["level_clause"] == "level"                           # no metres tag: L < 2.0
+    sn = SMON.rule_reads(sc, "snags", reads, FIRST, level2_m=level2, num_steps=24)
+    assert next(x for x in sn if x["rel_it"] == 1500)["cond"] is None
+    # the same through readout's stall report (the lines' stall block, A2's tags)
+    rep = RO.stall_report(sc, _lines(RO), 24)
+    assert {k: rep["kinds"][k]["rule"]["fires_at_rel_it"] for k in C6B_FIRES} == C6B_FIRES
+
+
+def test_old_ladder_conversion_and_template_lines(RO):
+    # site_terrains' literals read by AST: the old ladder at level 2 (d = 2/9) and one B4 level
+    assert abs(RO.ladder_m("trench", 2 / 9) - (0.10 + 0.35 * 2 / 9)) < 1e-12
+    assert abs(RO.ladder_m("ledge_up", 2 / 9) - (0.05 + 0.25 * 2 / 9)) < 1e-12
+    assert abs(RO.ladder_m("trench", 0.0, "b4") - 0.03) < 1e-12 and RO.ladder_m("trench", 0.7, "b4") == \
+        RO.ladder_m("trench", 0.7)
+    assert abs(RO.b4_level_step_m("trench") - 0.052) < 5e-4 and abs(RO.b4_level_step_m("ledge_down") - 0.039) < 5e-4
+    f = RO.level_to_m("trench")
+    assert f(1.17) < f(2.0) and abs(f(2.0) - RO.ladder_m("trench", 2 / 9)) < 1e-15
+    t = RO.stop1b_lines_template()
+    assert t["schema"] == RO.LINES_SCHEMA and t["names"] == {"tstar": "SITE9_tstar", "pilot2": "SITE7b_pilot2"}
+    assert t["t1"]["line_m"] == {"trench": 0.198, "ledge_down": 0.148}
+    assert t["t3"]["bands"] == [[0, 2], [3, 5], [6, 9]] and t["t3"]["windows"] == [[500, 1250], [1250, 2000]]
+    assert t["r2"]["line"] == -0.10 and t["r2"]["half"] == -0.05 and t["r4"]["line"] == 0.10
+    assert t["neutrality_record"]["digest"].startswith("367b1f4e")
+    # the template is not frozen; filled, it validates
+    pr = RO.validate_lines(t)
+    assert "not frozen (frozen_at empty)" in pr and any("t1.null_p95_m.trench" in p for p in pr)
+    assert RO.validate_lines(t, frozen=False) == []
+    assert RO.validate_lines(_lines(RO)) == []
+    bad = _lines(RO, r2={"line": -0.05, "half": -0.10, "crash_n": 50.0})
+    assert any("r2.line must be <=" in p for p in RO.validate_lines(bad))
+    bad = _lines(RO)
+    del bad["t3"]["min_ends"]
+    assert "missing t3.min_ends" in RO.validate_lines(bad)
+    # V (CHARTER 2026-10-29 R2 entry, decision 1): line 0.80 on v1's rectangle, a 0.5-s lead, required once frozen
+    assert {k: t["v"][k] for k in ("line", "rect", "lead_s")} == {"line": 0.80, "rect": "v1", "lead_s": 0.5}
+    assert t["v"]["decision"] == "CHARTER 2026-10-29 R2 entry, decision 1" and "lead_s" in t["v"]["statistic"]
+    bad = _lines(RO)
+    del bad["v"]["lead_s"]
+    assert "missing v.lead_s" in RO.validate_lines(bad)
+    bad["v"]["lead_s"] = 0.0
+    assert "bad v.lead_s: 0.0" in RO.validate_lines(bad)
+
+
+def test_v_counts_a_trigger_in_rect_at_least_lead_s_before_the_crash(RO):
+    # run [on, t] = [50, 150], dt 0.02 s, lead 0.5 s -> k = 25: s <= 125 counts
+    def ve(steps):
+        trig = np.zeros(200, bool)
+        trig[list(steps)] = True
+        return RO.v_crash_episode(trig, 50, 150, 0.02, 0.5)
+    late = ve(range(136, 151))                                           # in rect only over the run's last 0.3 s
+    assert not late["counted"] and late["any_step_in_rect"] and not late["onset_in_rect"]
+    assert late["lead_s"] == pytest.approx(0.28)
+    assert ve([126])["counted"] is False                                 # 0.48 s before the crash: too late
+    edge = ve([125])                                                     # exactly 0.5 s before
+    assert edge["counted"] and edge["lead_s"] == pytest.approx(0.5)
+    early = ve(range(100, 111))                                          # >= 0.5 s before (0.8-1.0 s)
+    assert early["counted"] and early["lead_s"] == pytest.approx(1.0)
+    onset = ve([50])                                                     # the as-written case: in rect at the onset
+    assert onset["counted"] and onset["onset_in_rect"] and onset["lead_s"] == pytest.approx(2.0)
+    before = ve([40, 49])                                                # outside the run: never counted
+    assert not before["counted"] and not before["any_step_in_rect"] and before["lead_s"] is None
+    short = RO.v_crash_episode(np.ones(200, bool), 140, 150, 0.02, 0.5)  # run shorter than the lead
+    assert not short["counted"] and short["onset_in_rect"]
+    for lead in (None, 0.0, -0.5, float("nan")):
+        with pytest.raises(ValueError, match="lead_s"):
+            RO.v_crash_episode(np.ones(200, bool), 50, 150, 0.02, lead)
+
+
+def test_episode_probe_v_value_and_report_fields(RO, tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    n, dt = 200, 0.02
+    run = np.zeros(n, bool)
+    run[50:151] = True                                                   # the GB TRUE run [50, 150]
+    spec = {0: (run, range(136, 151), 150),                              # in rect only the last 0.3 s: not counted
+            1: (run, range(120, 126), 150),                              # last in-rect step 0.5 s before: counted
+            2: (run, [50], 150),                                         # in rect at the onset only: counted
+            3: (run, [60], 30),                                          # first crash outside the run: not in n
+            4: (run, [60], None)}                                        # no crash
+    (tmp_path / "raw").mkdir()
+    for i in spec:
+        np.savez(tmp_path / "raw" / f"episode_{i:02d}.npz", foot_force_norm=np.ones((n, 6)))
+
+    def predicate(R, A, variant):
+        P, steps, _t = spec[A["i"]]
+        trig = np.zeros(n, bool)
+        trig[list(steps)] = True
+        return {"P": P.copy(), "trig_v1": trig}
+
+    def bodysteps(ep, R, crash, nn):
+        t = spec[ep["env_index"]][2]
+        hit = np.zeros((nn, 1), bool)
+        if t is not None:
+            hit[t:, 0] = True
+        return hit
+
+    rises = lambda x: [i for i in range(len(x)) if x[i] and (i == 0 or not x[i - 1])]
+    AT = SimpleNamespace(load_episodes=lambda st: [{"env_index": i, "n_steps": n, "dt": dt} for i in spec],
+                         load_crash=lambda p: None, is_fall=lambda ep: False, fall_window=lambda ep: (n, n))
+    PS = SimpleNamespace(CRASH_N=50.0, MIN_SPEED=0.1, AT=AT, Ras=lambda p: None, predicate=predicate,
+                         crash_bodysteps=bodysteps,
+                         episode_arrays=lambda st, ep, crash: {"i": ep["env_index"], "seg": np.zeros(n, int),
+                                                               "cmd": np.tile([0.5, 0.0, 0.0], (n, 1)),
+                                                               "vb": np.zeros((n, 3)), "wb": np.zeros(n)})
+    PG = SimpleNamespace(onsets=rises, crash_events=rises)
+    monkeypatch.setattr(RO, "probes", lambda: (PS, PG))
+    monkeypatch.setattr(RO.GR, "run_meta", lambda st: {"hold_labels": ["fwd"]})
+    ln = _lines(RO)
+    v = RO.episode_probe(tmp_path, ln)["v"]
+    assert v["n_first_crash_gb_true"] == 3 and v["trigger_in_rect"] == 2 and v["lead_s"] == 0.5
+    assert v["value"] == pytest.approx(2 / 3)
+    assert v["report_onset_as_written"] == pytest.approx(1 / 3) and v["report_any_step_of_run_in_rect"] == 1.0
+    assert v["report_n_with_lead"] == 3 and v["report_lead_s_quantiles"]["p50"] == pytest.approx(0.6)
+    # a lines file without v.lead_s: refused, never a silent fallback
+    del ln["v"]["lead_s"]
+    with pytest.raises(ValueError, match="lead_s"):
+        RO.episode_probe(tmp_path, ln)
+
+
+def test_acceptance_and_neutrality_records(RO, tmp_path):
+    p = tmp_path / "acc.json"
+    assert RO.acceptance_read(p)["status"] == "INCOMPLETE"
+    p.write_text(json.dumps({"checks": {c: "PASS" for c in RO.ACCEPTANCE_CHECKS}, "c3_t4_value": 0.9963}))
+    a = RO.acceptance_read(p)
+    assert a["status"] == "PASS" and a["c3_t4_value"] == 0.9963
+    p.write_text(json.dumps({"checks": {**{c: "PASS" for c in RO.ACCEPTANCE_CHECKS}, "C4": "FAIL"}}))
+    assert RO.acceptance_read(p)["status"] == "FAIL"
+    p.write_text(json.dumps({"checks": {c: "PASS" for c in RO.ACCEPTANCE_CHECKS if c != "C6b"}}))
+    assert RO.acceptance_read(p)["status"] == "INCOMPLETE"
+    dg = "367b1f4ea5942ebb244b0bd63616ccd92b4fb4dac79f27209d4ac618c771914f"
+    fh, tr = tmp_path / "fh.json", tmp_path / "tr.json"
+    rec = {"field_hard_classes": str(fh), "trench_rec_pair": str(tr), "digest": dg}
+    assert RO.neutrality_read(rec)["status"] == "INCOMPLETE"
+    fh.write_text(json.dumps({"rows": {"saved": {"digest": dg}, "edit1": {"digest": dg}}, "pass": False}))
+    tr.write_text(json.dumps({"pass": True}))
+    assert RO.neutrality_read(rec)["status"] == "PASS"                 # v0_classes' own pass needs >= 2 bases
+    fh.write_text(json.dumps({"rows": {"saved": {"digest": dg}, "edit1": {"digest": "ab" * 32}}}))
+    assert RO.neutrality_read(rec)["status"] == "FAIL"
+    fh.write_text(json.dumps({"rows": {"saved": {"digest": dg}, "edit1": {"digest": dg}}}))
+    tr.write_text(json.dumps({"pass": False}))
+    assert RO.neutrality_read(rec)["status"] == "FAIL"
+
+
+def _holds_stamp(st: Path, ratios_per_ep):
+    rm = json.loads((st / "run_meta.json").read_text())
+    rm.update(hold_labels=["stand", "fwd", "lat_l", "move_turn"], hold_speeds=[0.0, 0.25, 0.25, 0.25])
+    (st / "run_meta.json").write_text(json.dumps(rm))
+    (st / "metrics").mkdir()
+    for i, rs in enumerate(ratios_per_ep):
+        holds = {lab: {"tracking": {"vx": {"ratio": r}}} for lab, r in zip(("fwd", "lat_l", "move_turn"), rs)}
+        (st / "metrics" / f"episode_{i:02d}.json").write_text(json.dumps({"holds": holds}))
+
+
+def test_r4_stop_share_counts_moving_holds_without_move_turn(RO, tmp_path):
+    st = _stamp(tmp_path, "P2", "site_straddle__omni", 1, [True] * 4)
+    _holds_stamp(st, [(0.05, 0.9, 0.0), (0.5, 0.08, 0.0), (0.2, None, 0.0), (0.09, 0.09, 0.0)])
+    s = RO.stop_share(st, 0.10)
+    assert s["n_holds"] == 7 and abs(s["share"] - 4 / 7) < 1e-12
+
+
+def test_stop1b_mode_wires_the_lines_rows_and_verdict(RO, tmp_path, monkeypatch):
+    ln = _lines(RO, ckpts={"tstar": "model_1.pt", "pilot2": "model_1.pt"})       # _stamp's checkpoint basename
+    acc, fh, tr = tmp_path / "acc.json", tmp_path / "fh.json", tmp_path / "tr.json"
+    acc.write_text(json.dumps({"checks": {c: "PASS" for c in RO.ACCEPTANCE_CHECKS}, "c3_t4_value": 0.99}))
+    dg = ln["neutrality_record"]["digest"]
+    fh.write_text(json.dumps({"rows": {"saved": {"digest": dg}, "edit1": {"digest": dg}}}))
+    tr.write_text(json.dumps({"pass": True}))
+    ln["acceptance_record"] = str(acc)
+    ln["neutrality_record"] = {"field_hard_classes": str(fh), "trench_rec_pair": str(tr), "digest": dg}
+    rng = np.random.default_rng(3)
+    rows = [ln["rows"]["field_hard"], ln["rows"]["blockers"], *ln["rows"]["primary"], *ln["rows"]["r4"].values(),
+            *ln["rows"]["lowband"]]
+    same = rng.random(100) < 0.8                                    # field_hard: equal arms (R1 diff 0, MET)
+    for who, p in (("SITE7b_pilot2", 0.8), ("SITE9_tstar", 0.75)):
+        for sc in rows:
+            _stamp(tmp_path, who, sc, 1, same if sc == ln["rows"]["field_hard"] else rng.random(100) < p)
+    monkeypatch.setattr(RO, "attribution_of", lambda ctx, r, crash_n: {"crash": {"crash_rate": None, "per_episode": {
+        i: {"crash": (i % 10 < (2 if r["name"] == "SITE7b_pilot2" else 9)), "fall": False} for i in range(100)}}})
+    monkeypatch.setattr(RO, "stop_share", lambda st, ratio: {"n_holds": 300, "share": 0.25, "se": 0.025})
+    monkeypatch.setattr(RO, "episode_probe", lambda st, LN: {"v": {"value": 0.9, "n_first_crash_gb_true": 10},
+                                                             "rec4": {}, "crash_episode_rate_by_first_crash_hold": {}})
+    n = 2000
+    sc = {}
+    for k in ("trench", "ledge_down"):
+        sc[PRE + f"site_level/{k}"] = (_series(n), np.full(n, 3.0))
+        sc[PRE + f"site_metres/{k}"] = (_series(n), np.full(n, 0.30))
+        sc[PRE + f"site_cnt_up/{k}"] = _count_tag(n, {1800: 5})
+        sc[PRE + f"site_cnt_down/{k}"] = _count_tag(n, {1850: 5})
+        sc[PRE + f"site_cnt_crossed/{k}"] = _count_tag(n, {1900: 5})
+        sc[PRE + f"site_cnt_failed/{k}"] = _count_tag(n, {1900: 1})
+        sc[PRE + f"site_cnt_end/{k}"] = _count_tag(n, {1900: 6})
+    for k in ("chests", "walls"):
+        sc[PRE + f"site_blk_t4_steps/{k}"] = _count_tag(n, {5: 100})
+        sc[PRE + f"site_blk_t4_blocked/{k}"] = _count_tag(n, {5: 95})
+        for lv in range(10):
+            sc[PRE + f"site_cnt_end_l{lv}/{k}"] = _count_tag(n, {600: 30, 1300: 30} if lv == 0 else {})
+            sc[PRE + f"site_cnt_crash_l{lv}/{k}"] = _count_tag(n, {600: 15, 1300: 3} if lv == 0 else {})
+    monkeypatch.setattr(RO, "tf_scalars", lambda run, prefix="": sc)
+    monkeypatch.setattr(RO, "run_num_steps", lambda run: 24)
+    ctx = RO.stop1b_ctx(ln, tmp_path)
+    res = RO.stop1b_mode(ctx, ln, tmp_path / "run")
+    st = res["statuses"]
+    assert st["acceptance"] == st["neutrality"] == "PASS" and st["t4"] == "MET" and st["t1"] == {
+        "trench": True, "ledge_down": True}
+    assert st["r2"] == "MET" and abs(res["r2"]["diff"] - (0.2 - 0.9)) < 1e-12 and st["t3"] == "MET", res["r2"]
+    assert st["r4"] == {"straddle": "MET", "ledge_up": "MET"} and st["t2"] == "MET"
+    assert st["r1"] == "MET" and res["r1"]["diff"] == 0.0
+    assert res["decision"]["verdict"] == "CONTINUE" and "every_line_met" in {r["row"] for r in res["decision"]["rows"]}
+    assert res["report"]["lowband"]["status"] == "REPORT" and len(res["report"]["lowband"]["scenarios"]) == 4
+    # a different num_steps_per_env in the run than in the lines: refused, never a silently rescaled count
+    monkeypatch.setattr(RO, "run_num_steps", lambda run: 48)
+    with pytest.raises(ValueError, match="num_steps_per_env"):
+        RO.stop1b_mode(ctx, ln, tmp_path / "run")
+    # CLI: one verdict line; INCOMPLETE (no run dir) exits 2
+    lp = tmp_path / "lines.json"
+    lp.write_text(json.dumps(ln))
+    assert RO.main(["--stop1b", "--lines", str(lp), "--rows-root", str(tmp_path), "--thresholds",
+                    str(tmp_path / "none.json")]) == 2
+
+
+def test_pilot2_env_is_the_pilot_plus_exactly_three_keys(S6):
+    built = S6.build_envs()
+    p1, p2 = built["pilot.train.env"][0], built["pilot2.train.env"][0]
+    assert {k: p2[k] for k in set(p2) - set(p1)} == {"KRABBY_SITE_SLACK_GEOM": "corridor",
+                                                      "KRABBY_SITE_PROMOTE_RULE": "loc", "KRABBY_SITE_LADDER": "b4"}
+    assert all(p1[k] == p2[k] for k in p1) and not set(S6.PILOT2_ABSENT) & set(p2)
+    disk = S6.read_env(S6.ENVD / "pilot2.train.env")
+    assert disk == p2 and (S6.ENVD / "pilot2.train.env").read_text() == built["pilot2.train.env"][1]
+
+
+QUEUES = {"queue_r4.sh": ("R.check", "R.field_hard.es1", "R.neutral_fh", "R.site_trench.es1", "R.neutral_trench",
+                          "R.site_blockers.es1", "R.site_ledge_down.es1", "R.site_trench_d00_03.es1",
+                          "R.site_trench_d03_06.es1", "R.site_ledge_down_d00_03.es1", "R.site_ledge_down_d03_06.es1",
+                          "R.site_straddle.es1", "R.site_ledge_up.es1"),
+          "queue_step7b.sh": ("P2.check", "P2.train", "P2.field_hard.es1", "P2.site_trench.es1",
+                              "P2.site_blockers.es1", "P2.site_ledge_down.es1", "P2.site_trench_d00_03.es1",
+                              "P2.site_trench_d03_06.es1", "P2.site_ledge_down_d00_03.es1",
+                              "P2.site_ledge_down_d03_06.es1", "P2.site_straddle.es1", "P2.site_ledge_up.es1",
+                              "P2.read")}
+
+
+@pytest.mark.parametrize("name", sorted(QUEUES))
+def test_queue_scripts_parse_and_list_their_rows(name):
+    q = SCRIPTS / name
+    assert subprocess.run(["bash", "-n", str(q)], capture_output=True).returncode == 0
+    r = subprocess.run(["bash", str(q), "--list"], capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0, r.stderr
+    assert tuple(r.stdout.split()) == QUEUES[name]
+    text = q.read_text()
+    assert "PYTHONPATH=$W/parkour/parkour_tasks:$W/parkour" in text and "isaac_gate.sh" in text
+    assert "kill -9" not in text and "-KILL" not in text
+    assert ("QUEUE_STEP7B_DONE" if name == "queue_step7b.sh" else "QUEUE_R4_DONE") in text

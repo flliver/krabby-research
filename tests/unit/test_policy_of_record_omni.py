@@ -352,9 +352,11 @@ def test_obs_contract_current_head_is_clock_hidden():
     # keys (DESIGN §8.7), whose EVAL_CARRY_DEFAULTS ("v1" / "10") are the off spellings that write nothing. Every head
     # here is a v1-layout head that predates them, so the manifest's carried block does not list them; they are the
     # only keys the driver carries that it does not.
-    v2_layout_keys = {"KRABBY_OMNI_OBS_LAYOUT", "KRABBY_OMNI_HIST_FRAMES"}
+    # NOTE(site teacher PLAN_rev1 rec 7, 2026-10-29): the critic-group key joins them on the same terms (default "0").
+    v2_layout_keys = {"KRABBY_OMNI_OBS_LAYOUT", "KRABBY_OMNI_HIST_FRAMES", "KRABBY_SITE_CRITIC_OBS"}
     assert {k: rp.EVAL_CARRY_DEFAULTS[k] for k in v2_layout_keys} == {"KRABBY_OMNI_OBS_LAYOUT": "v1",
-                                                                       "KRABBY_OMNI_HIST_FRAMES": "10"}
+                                                                       "KRABBY_OMNI_HIST_FRAMES": "10",
+                                                                       "KRABBY_SITE_CRITIC_OBS": "0"}
     assert set(carry) | {HIDE} == set(rp.EVAL_CARRY) - set(rp.EVAL_CARRY_BODY_ONLY) - v2_layout_keys
     assert carry[rp.COMMAND_FRAME_VAR] == "world"
     plan = json.loads((F19 / "plan.json").read_text())
@@ -367,7 +369,8 @@ def test_obs_contract_current_head_is_clock_hidden():
         # NOTE(construction-site teacher campaign, 2026-10-28): the driver now adds the two v2-layout keys at their
         # defaults; the manifest / F19 env files record what these v1 heads were actually evaluated with (without them).
         added = {k: want.pop(k) for k in v2_layout_keys}
-        assert added == {"KRABBY_OMNI_OBS_LAYOUT": "v1", "KRABBY_OMNI_HIST_FRAMES": "10"}, s["dir"]
+        assert added == {"KRABBY_OMNI_OBS_LAYOUT": "v1", "KRABBY_OMNI_HIST_FRAMES": "10",
+                         "KRABBY_SITE_CRITIC_OBS": "0"}, s["dir"]
         assert tool.eval_env(m, s) == want, s["dir"]
         # the tracked env file the pipeline evaluated the stage with (the student: the sel rows' env file)
         if s["kind"] == "distill":

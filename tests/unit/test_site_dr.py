@@ -96,7 +96,7 @@ def test_salts_are_the_ascii_names_and_seeds_are_private():
 
 def test_site_keys_literal_is_the_two_knob_modules_concatenated():
     assert keys.eval_strip_keys() is keys.EVAL_STRIP_KEYS
-    assert len(keys.EVAL_STRIP_KEYS) == 15 == len(set(keys.EVAL_STRIP_KEYS))
+    assert len(keys.EVAL_STRIP_KEYS) == 19 == len(set(keys.EVAL_STRIP_KEYS))     # 15 + PLAN_rev1's four
     assert keys.EVAL_STRIP_KEYS[:8] == sk.EVAL_STRIP_VARS
     if not SITE_TASK_KNOBS_PY.exists():
         pytest.skip("site_task_knobs.py (W5) not present yet: the W5 half of the pin is unchecked")

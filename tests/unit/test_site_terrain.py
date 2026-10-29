@@ -330,6 +330,164 @@ class TestLadderValues:
         assert lay_capped.surface0.max() == px(0.6 * math.tan(math.radians(min(alpha, 11.0))))
 
 
+# ============================================================================== bottom rung (PLAN_rev1 B4)
+#: PLAN_rev1's B4 table at d_site = 0 (probe C §2), plus the chests floor; pits side / walls / ramps keep today's.
+B4_AT_D0 = {
+    ("pits", "depth_m"): 0.03, ("trench", "width_m"): 0.05, ("trench", "depth_m"): 0.03,
+    ("straddle", "height_m"): 0.04, ("terraces", "riser_m"): 0.02, ("ledge_down", "height_m"): 0.02,
+    ("ledge_up", "height_m"): 0.02, ("snags", "height_m"): 0.02, ("rubble", "height_max_m"): 0.02,
+    ("chests", "height_m"): 0.85,
+}
+#: ... and at d_site = 0.5: ``bottom + (today(0.6) - bottom) * 0.5 / 0.6``, written out.
+B4_AT_D05 = {
+    ("pits", "depth_m"): 0.03 + (0.28 - 0.03) * 5 / 6, ("trench", "width_m"): 0.05 + (0.33 - 0.05) * 5 / 6,
+    ("trench", "depth_m"): 0.03 + (0.31 - 0.03) * 5 / 6, ("straddle", "height_m"): 0.04 + (0.48 - 0.04) * 5 / 6,
+    ("terraces", "riser_m"): 0.02 + (0.14 - 0.02) * 5 / 6, ("ledge_down", "height_m"): 0.02 + (0.23 - 0.02) * 5 / 6,
+    ("ledge_up", "height_m"): 0.02 + (0.20 - 0.02) * 5 / 6, ("snags", "height_m"): 0.02 + (0.132 - 0.02) * 5 / 6,
+    ("rubble", "height_max_m"): 0.02 + (0.17 - 0.02) * 5 / 6, ("chests", "height_m"): 0.85 + (0.96 - 0.85) * 5 / 6,
+}
+KNEE_DS = (0.6, 0.6 + 1e-9, 0.65, 6 / 9, 0.75, 7 / 9, 8 / 9, 0.93, 1.0)
+
+
+class TestBottomRung:
+    def test_the_b4_table_is_the_plan_table(self):
+        assert st.LADDER_KNEE_D == 0.6 and set(st.SITE_LADDER_BOTTOMS) == {"b4"}
+        assert st.SITE_LADDER_BOTTOMS["b4"] == B4_AT_D0 and st.SITE_LADDER_PIT_COVER0 == {"b4": 0.05}
+
+    @pytest.mark.parametrize("kind,param", [(k, p) for k in st.LADDERS for p in st.LADDERS[k]])
+    def test_values_at_d0_and_d05(self, kind, param):
+        today = st.ladder_value(kind, param, 0.0), st.ladder_value(kind, param, 0.5)
+        assert (st.ladder_value(kind, param, 0.0, None), st.ladder_value(kind, param, 0.5, None)) == today
+        b4 = st.ladder_value(kind, param, 0.0, "b4"), st.ladder_value(kind, param, 0.5, "b4")
+        if (kind, param) in B4_AT_D0:
+            assert b4[0] == pytest.approx(B4_AT_D0[(kind, param)], abs=1e-12)
+            assert b4[1] == pytest.approx(B4_AT_D05[(kind, param)], abs=1e-12)
+        else:                                                    # pits side, walls, ramps: today's ladder
+            assert b4 == today
+
+    def test_pit_cover(self):
+        assert st.pit_cover(0.0) == st.pit_cover(0.3, None) == st.PIT_COVER == 0.40
+        assert st.pit_cover(0.0, "b4") == pytest.approx(0.05, abs=1e-12)
+        assert st.pit_cover(0.5, "b4") == pytest.approx(0.05 + 0.35 * 5 / 6, abs=1e-12)
+        assert all(st.pit_cover(d, "b4") == 0.40 for d in KNEE_DS)
+
+    @pytest.mark.parametrize("kind,param", [(k, p) for k in st.LADDERS for p in st.LADDERS[k]])
+    def test_linear_below_the_knee_continuous_at_it_and_todays_above(self, kind, param):
+        knee = st.ladder_value(kind, param, 0.6)
+        bottom = B4_AT_D0.get((kind, param))
+        for d in np.linspace(0.0, 0.6, 13)[:-1]:
+            want = st.ladder_value(kind, param, d) if bottom is None else bottom + (knee - bottom) * d / 0.6
+            assert st.ladder_value(kind, param, d, "b4") == pytest.approx(want, abs=1e-12)
+        assert st.ladder_value(kind, param, 0.6 - 1e-12, "b4") == pytest.approx(knee, abs=1e-9)
+        for d in KNEE_DS:                                        # today's expression, bit for bit
+            assert st.ladder_value(kind, param, d, "b4") == st.ladder_value(kind, param, d)
+
+    def test_stamped_levels_match_the_probe_table(self):
+        """probe C §2's "B4 L0 / L1 / L2 / L5 (stamped)" column (training level L -> d_site = L / 9)."""
+        table = {("pits", K.KIND_PIT): (0.03, 0.075, 0.125, 0.26), ("trench", K.KIND_TRENCH): (0.03, 0.08, 0.135, 0.29),
+                 ("straddle", K.KIND_STRADDLE): (0.04, 0.12, 0.205, 0.445)}
+        for (kind, kid), metres in table.items():
+            for level, want in zip((0, 1, 2, 5), metres):
+                lay = st.site_layout(np.random.RandomState(0), level / 9, site_cfg(kind), "b4")
+                assert np.abs(lay.surface0[lay.kind == kid]).max() == px(want), (kind, level)
+        for kind, want in (("terraces", (0.02, 0.04, 0.065, 0.13)), ("ledge_down", (0.02, 0.06, 0.10, 0.215)),
+                           ("snags", (0.02, 0.04, 0.06, 0.125)), ("rubble", (0.02, 0.05, 0.075, 0.16))):
+            for level, m in zip((0, 1, 2, 5), want):
+                assert px(st.primary_metres(kind, level / 9, "b4")) == px(m), (kind, level)
+
+    @pytest.mark.parametrize("kind", HAZARDS)
+    def test_layouts_byte_identical_at_and_above_the_knee(self, kind):
+        """Every d >= 0.6 tile (the eval band, training levels 6-9): heights, goals, riser, layers, tile record."""
+        for d in KNEE_DS:
+            for seed in (0, 1):
+                outs = []
+                for ladder in (None, "b4"):
+                    np.random.seed(1000 + seed)                  # the roughness draws from the global stream
+                    outs.append(st.site_height_field(np.random.RandomState(seed), 0.2 + 0.8 * d,
+                                                     site_cfg(kind, apply_roughness=True, gen_d_range=(0.2, 1.0)),
+                                                     8, ladder))
+                a, b = outs
+                for i in range(4):
+                    assert np.array_equal(a[i], b[i]), (kind, d, seed, i)
+                for key in ("kind", "level", "surface0", "material"):
+                    assert np.array_equal(a[4][key], b[4][key]), (kind, d, seed, key)
+                ta, tb = a[4]["tile"], b[4]["tile"]
+                assert all(ta[k] == tb[k] or (math.isnan(ta[k]) and math.isnan(tb[k])) for k in ta)
+
+    @pytest.mark.parametrize("kind", HAZARDS)
+    def test_decorated_b4_body_equals_todays_at_and_above_the_knee(self, kind):
+        for d in (0.6, 7 / 9, 1.0):
+            np.random.seed(5)
+            a = st.omni_site_terrain(d, site_cfg(kind, size=(10.0, 10.0), apply_roughness=True), 8)
+            np.random.seed(5)
+            b = st.omni_site_terrain_b4(d, site_cfg(kind, size=(10.0, 10.0), apply_roughness=True), 8)
+            assert len(a) == len(b) == 8
+            assert np.array_equal(a[0][0].vertices, b[0][0].vertices) and np.array_equal(a[0][0].faces, b[0][0].faces)
+            for i in range(1, 7):
+                assert np.array_equal(a[i], b[i]), (kind, d, i)
+            for key in sr.LAYER_DTYPES:
+                assert np.array_equal(a[7][key], b[7][key]), (kind, d, key)
+
+    @pytest.mark.parametrize("kind", ("trench", "ledge_down", "straddle", "chests", "pits"))
+    def test_below_the_knee_b4_is_shallower(self, kind):
+        """d 0 / 0.3: the primary feature (chests: the box heights) is lower on b4 except the chests, which rise to
+        the 0.85 m floor; ledge / straddle / chest draws are unchanged (same footprint)."""
+        for d in (0.0, 0.3):
+            a = st.site_layout(np.random.RandomState(4), d, site_cfg(kind))
+            b = st.site_layout(np.random.RandomState(4), d, site_cfg(kind), "b4")
+            ha, hb = np.abs(a.surface0).max(), np.abs(b.surface0).max()
+            if kind == "chests":
+                assert np.array_equal(a.kind, b.kind) and hb > ha
+                h_b4 = st.ladder_value("chests", "height_m", d, "b4")
+                chest = b.surface0[b.kind == K.KIND_BLOCKER_CHEST]
+                assert chest.min() >= px(h_b4 - 0.05) - 1 and chest.max() <= px(h_b4 + 0.05) + 1
+                assert chest.min() * VS > 0.70                    # every training chest above the straddle cap
+            else:
+                assert hb < ha
+            if kind in ("ledge_down", "straddle"):
+                assert np.array_equal(a.kind, b.kind) and a.cross_r == b.cross_r
+
+    def test_pits_count_follows_the_cover_ramp(self):
+        area = math.pi * (3.6 ** 2 - 2.0 ** 2)
+        for d, cover in ((0.0, 0.05), (0.3, 0.05 + 0.35 * 0.5)):
+            side = st.ladder_value("pits", "side_m", d)
+            lay = st.site_layout(np.random.RandomState(0), d, site_cfg("pits"), "b4")
+            assert lay.n_placed + lay.n_skipped == min(120, round(cover * area / side ** 2))
+
+    @pytest.mark.parametrize("ladder", (None, "b4"))
+    @pytest.mark.parametrize("d", DS)
+    def test_primary_metres_is_what_the_layout_stamps(self, ladder, d):
+        kids = {"pits": K.KIND_PIT, "trench": K.KIND_TRENCH, "snags": K.KIND_SNAG, "straddle": K.KIND_STRADDLE}
+        assert set(st.PRIMARY_PARAM) == {"pits", "trench", "ledge_down", "ledge_up", "terraces", "snags", "straddle",
+                                         "rubble"}
+        for kind, kid in kids.items():
+            lay = st.site_layout(np.random.RandomState(2), d, site_cfg(kind), ladder)
+            assert np.abs(lay.surface0[lay.kind == kid]).max() == px(st.primary_metres(kind, d, ladder)), kind
+        for kind in ("ledge_down", "ledge_up"):
+            lay = st.site_layout(np.random.RandomState(2), d, site_cfg(kind), ladder)
+            assert abs(int(lay.level[62, 62])) == px(st.primary_metres(kind, d, ladder)), kind
+        lay = st.site_layout(np.random.RandomState(2), d, site_cfg("terraces"), ladder)
+        assert np.abs(lay.level).max() == 2 * px(st.primary_metres("terraces", d, ladder))
+        lay = st.site_layout(np.random.RandomState(2), d, site_cfg("rubble"), ladder)
+        assert lay.surface0.max() <= px(st.primary_metres("rubble", d, ladder))
+        for kind in ("chests", "walls", "ramps"):
+            with pytest.raises(KeyError):
+                st.primary_metres(kind, d, ladder)
+
+    def test_refusals_and_ladder_of(self):
+        for bad in ("b5", "B4", ""):
+            with pytest.raises(ValueError, match="unknown site ladder"):
+                st.ladder_value("trench", "depth_m", 0.1, bad)
+            with pytest.raises(ValueError, match="unknown site ladder"):
+                st.site_layout(np.random.RandomState(0), 0.1, site_cfg("trench"), bad)
+        assert st.ladder_of(st.omni_site_terrain) is None and st.ladder_of(st.omni_site_terrain_b4) == "b4"
+        assert st.SITE_LADDER_BODIES == {"b4": st.omni_site_terrain_b4}
+        assert st.omni_site_terrain_b4.__name__ == "omni_site_terrain_b4"            # the dumped function leaf
+        assert tuple(st.SITE_LADDER_BODIES) == tuple(st.SITE_LADDER_BOTTOMS) == tk.SITE_LADDERS
+        with pytest.raises(ValueError, match="not a site hazard body"):
+            st.ladder_of(st.omni_site_field_terrain)
+
+
 # ============================================================================== raster, seams, crossing
 @pytest.mark.parametrize("kind", HAZARDS)
 @pytest.mark.parametrize("d", DS)
@@ -634,12 +792,23 @@ def test_column_map_random_mixes():
 # ============================================================================== knob names and parsers (§1.2)
 def test_site_knob_names_are_the_contract():
     assert tk.SITE_MIX_VAR == "KRABBY_SITE_MIX" and tk.SITE_DIFF_VAR == "KRABBY_SITE_DIFF"
-    assert tk.SITE_GEOM == "site" and tk.SITE_VARS == (tk.SITE_MIX_VAR, tk.SITE_DIFF_VAR)
-    assert tk.SITE_KNOB_PARSERS == {tk.SITE_MIX_VAR: tk.parse_site_mix, tk.SITE_DIFF_VAR: tk.parse_site_diff}
+    assert tk.SITE_LADDER_VAR == "KRABBY_SITE_LADDER"                     # PLAN_rev1 B4
+    assert tk.SITE_GEOM == "site" and tk.SITE_VARS == (tk.SITE_MIX_VAR, tk.SITE_DIFF_VAR, tk.SITE_LADDER_VAR)
+    assert tk.SITE_KNOB_PARSERS == {tk.SITE_MIX_VAR: tk.parse_site_mix, tk.SITE_DIFF_VAR: tk.parse_site_diff,
+                                    tk.SITE_LADDER_VAR: tk.parse_site_ladder}
     for name in ("SITE_GEOM", "SITE_MIX_VAR", "SITE_DIFF_VAR", "SITE_KNOB_PARSERS", "parse_site_mix",
-                 "parse_site_diff", "DEFAULT_SITE_MIX", "apply_omni_site_knobs"):
+                 "parse_site_diff", "DEFAULT_SITE_MIX", "apply_omni_site_knobs", "SITE_LADDER_VAR", "SITE_LADDERS",
+                 "parse_site_ladder"):
         assert name in tk.__all__
     assert tk.OMNI_GEOMS == ("ring", "field", "site")
+
+
+def test_parse_site_ladder():
+    assert tk.parse_site_ladder(None) is None and tk.parse_site_ladder("") is None and tk.parse_site_ladder(" ") is None
+    assert tk.parse_site_ladder("b4") == "b4" and tk.parse_site_ladder(" B4 ") == "b4"
+    for bad in ("b5", "b4,b4", "0", "off", "today", "b 4"):
+        with pytest.raises(ValueError, match=tk.SITE_LADDER_VAR):
+            tk.parse_site_ladder(bad)
 
 
 def test_column_kinds_restated_equal_to_site_raster():
@@ -878,6 +1047,50 @@ class TestSiteApplier:
             assert _same(a, b)
 
 
+class TestSiteLadderKnob:
+    """``KRABBY_SITE_LADDER`` (PLAN_rev1 B4): blank writes nothing; ``b4`` swaps every hazard column's body."""
+
+    def test_blank_writes_nothing(self, capsys):
+        for env in (SITE_ENV, dict(SITE_ENV, **{tk.SITE_LADDER_VAR: ""}), dict(SITE_ENV, **{tk.SITE_LADDER_VAR: " "})):
+            a, b = _env_cfg(), _env_cfg()
+            tk.apply_omni_site_knobs(a, SITE_ENV, classes=CLASSES)
+            tk.apply_omni_site_knobs(b, env, classes=CLASSES, ladder_bodies={"b4": "never used"})
+            assert _same(a, b)
+            assert not any(hasattr(s, "function") for s in b.scene.terrain.terrain_generator.sub_terrains.values())
+        assert tk.SITE_LADDER_VAR not in capsys.readouterr().out
+
+    def test_b4_swaps_every_hazard_body_and_nothing_else(self, capsys):
+        a, b = _env_cfg(), _env_cfg()
+        tk.apply_omni_site_knobs(a, SITE_ENV, classes=CLASSES)
+        tk.apply_omni_site_knobs(b, dict(SITE_ENV, **{tk.SITE_LADDER_VAR: "B4"}), classes=CLASSES)   # real bodies
+        subs = b.scene.terrain.terrain_generator.sub_terrains
+        for key in sr.SITE_SUBTERRAIN_KEYS[3:]:
+            assert subs[key].function is st.omni_site_terrain_b4 and st.ladder_of(subs[key].function) == "b4"
+            del subs[key].function
+        assert _same(a, b)                                                # the body is the only write
+        assert f"[KNOB] {tk.SITE_LADDER_VAR}=B4 consumed" in capsys.readouterr().out
+
+    def test_injected_bodies_and_refusal(self):
+        cfg = _env_cfg()
+        tk.apply_omni_site_knobs(cfg, dict(SITE_ENV, **{tk.SITE_LADDER_VAR: "b4"}), classes=CLASSES,
+                                 ladder_bodies={"b4": "body-b4"})
+        assert {cfg.scene.terrain.terrain_generator.sub_terrains[k].function
+                for k in sr.SITE_SUBTERRAIN_KEYS[3:]} == {"body-b4"}
+        with pytest.raises(ValueError, match=tk.SITE_LADDER_VAR):
+            tk.apply_omni_site_knobs(_env_cfg(), dict(SITE_ENV, **{tk.SITE_LADDER_VAR: "b5"}), classes=CLASSES)
+
+    @pytest.mark.parametrize("geom", ["ring", "field"])
+    def test_ignored_with_a_print_under_ring_and_field(self, geom, capsys, monkeypatch):
+        monkeypatch.setattr(tk, "apply_ring_geometry", lambda *a, **k: None)
+        monkeypatch.setattr(tk, "assert_ring_generator", lambda *a, **k: None)
+        monkeypatch.setattr(tk, "apply_omni_field_knobs", lambda *a, **k: None)
+        a, b = _env_cfg(), _env_cfg()
+        tk.apply_omni_ring_knobs(a, {tk.GEOM_VAR: geom}, classes=(object, object))
+        tk.apply_omni_ring_knobs(b, {tk.GEOM_VAR: geom, tk.SITE_LADDER_VAR: "b4"}, classes=(object, object))
+        assert _same(a, b)
+        assert f"[KNOB] {tk.SITE_LADDER_VAR}=b4 ignored (geometry is {geom})" in capsys.readouterr().out
+
+
 def test_real_site_cfg_keys_and_classes():
     """Under Kit: OMNI_SITE_TERRAINS_CFG carries SITE_SUBTERRAIN_KEYS in order, with the right classes and the
     default-mix proportions, and the site applier accepts it with its real classes (skipped without pxr)."""
@@ -1019,3 +1232,43 @@ def test_spawn_level_z_off_is_todays_spawn_and_on_adds_the_pad_level():
 def test_spawn_level_z_without_site_layers_is_zero():
     ev, env, robot, _ = _spawn_env(with_layers=False)
     assert torch.equal(_spawn(ev, env, robot, spawn_level_z=True), _spawn(ev, env, robot))
+
+
+# ============================================================================== U2 lower-band manifest (PLAN_rev1 U2)
+CAMP = OMNI_MDP.parent / "experiments" / "2026-10-28_site_teacher"
+LOWBAND_IDS = ("site_trench_d00_03__omni", "site_trench_d03_06__omni", "site_ledge_down_d00_03__omni",
+               "site_ledge_down_d03_06__omni")
+
+
+def test_lowband_manifest_is_generated_validates_and_leaves_the_site_manifest_alone():
+    yaml = pytest.importorskip("yaml")
+    mm = _load(CAMP / "scripts" / "make_site_manifest.py", "site_terrain_test_make_site_manifest")
+    man = CAMP / "manifests"
+    for spec_name, out in (("site_step6.spec.yaml", "scenarios_site.yaml"),
+                           ("site_lowband.spec.yaml", "scenarios_site_lowband.yaml")):
+        assert mm.main(["--spec", str(man / spec_name), "--out", str(man / out), "--check"]) == 0, out
+    doc = yaml.safe_load((man / "scenarios_site_lowband.yaml").read_text())
+    base = {s["id"]: s for s in yaml.safe_load((CAMP.parents[1] / mm.DEFAULT_SPEC["base_manifest"]).read_text())
+            ["scenarios"]}["field_hard__omni"]
+    assert [s["id"] for s in doc["scenarios"]] == list(LOWBAND_IDS)                     # no _flat twins, nothing else
+    for sc in doc["scenarios"]:
+        kind = "trench" if sc["id"].startswith("site_trench") else "ledge_down"
+        band = "0:0.3" if "_d00_03_" in sc["id"] else "0.3:0.6"
+        assert sc["env"] == {"KRABBY_FLAT_TERRAIN_MODE": "light", "KRABBY_FLAT_TERRAIN_FLAT_FRAC": "0.0",
+                             "KRABBY_FLAT_TERRAIN_GEOM": "site", "KRABBY_SITE_MIX": f"{kind}=20",
+                             "KRABBY_SITE_DIFF": band, "KRABBY_FLAT_TERRAIN_DIFF": "0.20:1.0",
+                             "KRABBY_SITE_LADDER": "b4"}
+        assert sc["schedule"] == base["schedule"] and sc["episodes"] == 100 and sc["episode_length_s"] == 80.0
+        assert tk.parse_site_diff(sc["env"]["KRABBY_SITE_DIFF"]) and tk.parse_site_ladder("b4") == "b4"
+    sys.path.insert(0, str(REPO / "parkour/parkour_tasks/parkour_tasks/crab_hex_forward_task/scripts"))
+    from gait_eval import schedule as S  # noqa: PLC0415  (the harness's own manifest loader / validator)
+
+    parsed, _hdr = S.load_manifest(man / "scenarios_site_lowband.yaml")
+    assert tuple(s.id for s in parsed) == LOWBAND_IDS
+    # extra rows refuse a non-hazard kind and a non-geometry env key
+    spec = yaml.safe_load((man / "site_lowband.spec.yaml").read_text())
+    for patch in ({"kind": "chests"}, {"env": {"KRABBY_OMNI_SCAN_ABLATE": "flat"}}):
+        bad = copy.deepcopy(spec)
+        bad["extra_rows"][0].update(patch)
+        with pytest.raises(ValueError, match="extra row"):
+            mm.build(bad)

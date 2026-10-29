@@ -21,6 +21,13 @@ Also a RAW-keyed counterfactual (no swap at all) for the gait terms, to show wha
 
 Writes ../probe_stand.json. Run:
   CUDA_VISIBLE_DEVICES= PYTHONPATH=<wt>/parkour/parkour_tasks:<wt>/parkour <venv>/python probe_stand.py
+
+PRODUCT MODE (PLAN_rev1 C3; ``--product [--out PATH] [LABEL ...]``): GB through probe S's PRODUCT MODE
+(``PS.use_product``), and the 'one' reading's effective command is the product's ONE tensor,
+``site_task_math.effective_command_corridor(cmd, latched, yaw)`` (cols 0-1 zeroed when planar-blocked, col 2 when
+yaw-blocked), not this probe's np.where; 'today' keeps the raw wz in col 2 as before. Writes
+``../probe_stand_product.json`` (C3: quiet stand - march >= +0.15 per s on the moving, move_turn and turn holds under
+'one'), with each context's stand - march / stand - push beside ``probe_stand.json``'s. The default run is unchanged.
 """
 from __future__ import annotations
 
@@ -213,8 +220,13 @@ def row(label, stamp):
         seg = A["seg"]
         cmd = A["cmd"]
         lat, yaw = pr["lat"], pr["yaw"]
-        cxy_eff = np.where(lat[:, None], 0.0, cmd[:, :2])
-        cwz_eff = np.where(yaw, 0.0, cmd[:, 2])
+        if PRODUCT:                                         # the product's one effective-command tensor
+            ce = PS.stm.effective_command_corridor(PS.torch.as_tensor(cmd), PS.torch.as_tensor(lat),
+                                                   PS.torch.as_tensor(yaw)).numpy()
+            cxy_eff, cwz_eff = ce[:, :2], ce[:, 2]
+        else:
+            cxy_eff = np.where(lat[:, None], 0.0, cmd[:, :2])
+            cwz_eff = np.where(yaw, 0.0, cmd[:, 2])
         he_eff = np.where(yaw, 0.0, A["he"])
         # ---- march: the stand hold (zero command), steady steps
         ms = (seg == STAND_SEG) & steady & valid
@@ -322,6 +334,8 @@ def row(label, stamp):
 
 
 MARCH_EXCESS, MARCH_IDLE, MARCH_WZ = {}, {}, {}
+#: PRODUCT MODE (module docstring): set by :func:`product_main`
+PRODUCT = False
 
 
 def collect_march_raw(label, stamp):
@@ -363,5 +377,39 @@ def main():
     print("done", f"{time.time() - t0:.0f}s")
 
 
+def product_main(labels=None, out_path=None) -> dict:
+    """PRODUCT MODE (module docstring): the stand / march / push payoffs with GB and the effective command through
+    the product functions."""
+    global PRODUCT
+    t0 = time.time()
+    PS.use_product()
+    PRODUCT = True
+    ref = json.loads((REPLAN / "probe_stand.json").read_text())
+    out = {"mode": "product", "weights": W, "clock_pair_bound_per_s": CLOCK_BOUND, "variant": "GB_w1.4_lead0.5",
+           "rows": {}, "c3": {}}
+    for label, stamp in STAMPS.items():
+        if labels and label not in labels:
+            continue
+        collect_march_raw(label, stamp)
+        out["rows"][label] = r = row(label, stamp)
+        rr = ref["rows"].get(label) or {}
+        out["c3"][label] = {ck: {g: {"stand_minus_march": (r[ck] or {}).get(g, {}).get("stand_minus_march"),
+                                     "stand_minus_push": (r[ck] or {}).get(g, {}).get("stand_minus_push"),
+                                     "reference_stand_minus_march": ((rr.get(ck) or {}).get(g) or {}).get(
+                                         "stand_minus_march")} for g in ("one", "today")}
+                            for ck in ("mov", "mt", "turn")}
+        out["c3"][label]["compare_one_today"] = PS.leaf_compare({ck: r[ck] for ck in ("mov", "mt", "turn")},
+                                                                {ck: rr.get(ck) for ck in ("mov", "mt", "turn")})
+        print(label, f"{time.time() - t0:.0f}s", json.dumps({ck: v["one"]["stand_minus_march"] for ck, v in
+                                                            out["c3"][label].items() if ck != "compare_one_today"}),
+              flush=True)
+    (out_path or REPLAN / "probe_stand_product.json").write_text(json.dumps(out, indent=1, default=float))
+    print("PROBE_STAND_PRODUCT", f"{time.time() - t0:.0f}s", flush=True)
+    return out
+
+
 if __name__ == "__main__":
-    main()
+    if "--product" in sys.argv[1:]:
+        product_main(*PS.product_args(sys.argv[1:]))
+    else:
+        main()

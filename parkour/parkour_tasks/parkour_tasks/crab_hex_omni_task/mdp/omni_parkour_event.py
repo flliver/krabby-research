@@ -62,6 +62,13 @@ term adds, with no cfg field: the per-kind telemetry (per reset call ``site_leve
 attributes the site task knobs write -- the per-episode crash flag (``site_crash_n``) and the fall-aware per-kind
 promotion (``site_promote``, ``omni_exposure.promotion_mask_site``). The site generator's legacy-field sub-terrains
 switch ``field_mode`` on too; its block-based keys then mark every site feature and are not read on site stages.
+
+PLAN_rev1 (2026-10-29), site mode only, each behind its cfg INSTANCE attribute (absent = today's path): the
+``site_promote_rule`` ``"loc"`` (``KRABBY_SITE_PROMOTE_RULE``; needs ``site_promote``) promotes by
+``omni_exposure.promotion_mask_site_rule`` -- B2 for the blockers, B3loc for CROSS / VOID, reading the root's end
+radius and the tile's hazard inner radius -- and logs the curriculum counts and metres; ``site_slack_geom``
+(``KRABBY_SITE_SLACK_GEOM``) logs the blocker-column step counts. Both are the counts of ``omni_exposure``'s SITE
+CURRICULUM TELEMETRY section, zero-filled between reset calls (:meth:`OmniParkourEvent._site_log_zero_fill`).
 """
 from __future__ import annotations
 
@@ -79,8 +86,11 @@ from parkour_isaaclab.envs.mdp.parkours.parkour_events_cfg import ParkourEventsC
 from . import site_raster as _site_raster
 from .crab_hex_omni_command_math import SLOT_MOVE, wrap_to_pi
 from .omni_exposure import (
+    SITE_ONSET_WINDOW_S,
     SPAWN_PLATFORM,
     OmniExposureLedger,
+    SiteBlockerSteps,
+    SiteCurriculumTally,
     SiteKindLedger,
     block_mask_from_height_field,
     episode_exposure_omni,
@@ -91,10 +101,16 @@ from .omni_exposure import (
     obstacle_promotion_counts,
     promotion_mask,
     promotion_mask_site,
+    promotion_mask_site_rule,
     sector_index,
     site_count_extras,
     site_crossed,
+    site_hazard_inner_r_table,
     site_level_extras,
+    site_log_key,
+    site_metres_extras,
+    site_primary_metres_table,
+    site_zero_filled_log,
     terrain_window_extras,
     tile_pixel_index,
     tracking_ratio,
@@ -113,6 +129,13 @@ def _load_site_rewards():
     from . import site_rewards  # noqa: PLC0415
 
     return site_rewards
+
+
+def _load_site_terrains():
+    """``site_terrains`` (the ``d -> metres`` ladder of the metres telemetry), imported only when that telemetry runs."""
+    from parkour_isaaclab.terrains.omni import site_terrains  # noqa: PLC0415
+
+    return site_terrains
 
 
 class OmniParkourEvent(ParkourEvent):
@@ -137,6 +160,15 @@ class OmniParkourEvent(ParkourEvent):
     site_mode: bool = False
     _site_promote: bool = False
     _site_crash_n: float | None = None
+    #: PLAN_rev1, site mode only: the cfg INSTANCE attributes ``site_promote_rule`` (``KRABBY_SITE_PROMOTE_RULE``) and
+    #: ``site_slack_geom`` (``KRABBY_SITE_SLACK_GEOM``), and the telemetry they arm. Class-level None / empty: every
+    #: path below reads exactly as it did before they existed.
+    _site_promote_rule: str | None = None
+    _site_slack_geom: str | None = None
+    _site_tally: SiteCurriculumTally | None = None
+    _site_blk_steps: SiteBlockerSteps | None = None
+    _site_log_keys: frozenset = frozenset()
+    _site_log_zeroed: dict | None = None
 
     def __init__(self, cfg: OmniParkourEventsCfg, env: ParkourManagerBasedRLEnv):
         # NOTE: the base __init__ calls self._platform_start_xy(slice(None)) and
@@ -212,6 +244,13 @@ class OmniParkourEvent(ParkourEvent):
                 "OmniParkourEventsCfg carries site_promote / site_crash_n (KRABBY_SITE_PROMOTE / KRABBY_SITE_CRASH_N) "
                 "but the terrain generator has no site layers: the site promotion would silently never run"
             )
+        self._site_promote_rule = getattr(cfg, "site_promote_rule", None)
+        self._site_slack_geom = getattr(cfg, "site_slack_geom", None)
+        if self._site_promote_rule is not None and not self._site_promote:
+            raise RuntimeError(
+                f"OmniParkourEventsCfg carries site_promote_rule={self._site_promote_rule!r} (KRABBY_SITE_PROMOTE_RULE) "
+                "without site_promote (KRABBY_SITE_PROMOTE=1): the rule would silently never run"
+            )
         if self.site_mode:
             self._init_site_mode(capacity=int(getattr(cfg, "exposure_window", 1024)))
         # First targets: the base __init__ derived them from the corridor goals.
@@ -232,7 +271,51 @@ class OmniParkourEvent(ParkourEvent):
         self._site_win_up: dict[str, int] = {}
         self._site_win_down: dict[str, int] = {}
         self.ep_crash = torch.zeros(n, dtype=torch.bool, device=dev)
-        self._site_rew = _load_site_rewards() if self._site_crash_n is not None else None
+        need_rew = self._site_crash_n is not None or self._site_slack_geom is not None
+        self._site_rew = _load_site_rewards() if need_rew else None
+        if self._site_promote_rule is not None:
+            self._init_site_rule()
+        if self._site_slack_geom is not None:
+            self._site_blk_steps = SiteBlockerSteps(
+                self._site_kinds, tuple(_site_raster.SITE_KIND_POLICY), self._site_present, n,
+                window_steps=int(round(SITE_ONSET_WINDOW_S / float(self.simulation_time))),
+                crash=self._site_crash_n is not None, device=dev,
+            )
+        log_keys = [] if self._site_tally is None else self._site_tally.keys()
+        log_keys += [] if self._site_blk_steps is None else self._site_blk_steps.keys()
+        self._site_log_keys = frozenset(site_log_key(_site_raster.TERRAIN_TERM_NAME, k) for k in log_keys)
+
+    def _init_site_rule(self) -> None:
+        """Rule ``loc`` (PLAN_rev1 B2 + B3loc): every tile's hazard inner radius (refusing a CROSS / VOID tile without
+        one: it would never demote), the per-kind tally, and the primary-metres table of the metres telemetry (on
+        the ladder each hazard column stamps, ``site_terrains.ladder_of``; ``KRABBY_SITE_LADDER`` honoured)."""
+        dev = self.device
+        lay = self._site
+        self._site_r_haz = site_hazard_inner_r_table(lay.tile_kind, lay.tile_cross_r, self._site_kinds).to(dev)
+        tk = lay.tile_kind.long().to(dev)
+        cv = (tk >= 0) & ((self._site_policy_lut[tk] == _site_raster.POLICY_CROSS)
+                          | (self._site_policy_lut[tk] == _site_raster.POLICY_VOID))
+        if bool((cv & ~torch.isfinite(self._site_r_haz)).any()):
+            raise RuntimeError("site_promote_rule 'loc': a CROSS / VOID tile has no finite hazard inner radius "
+                               "(site_task_math.hazard_inner_radius): its falls would silently never demote")
+        self._site_tally = SiteCurriculumTally(
+            self._site_kinds, tuple(_site_raster.SITE_KIND_POLICY), self._site_present,
+            n_levels=int(lay.tile_kind.shape[0]), crash=self._site_crash_n is not None,
+        )
+        st = _load_site_terrains()
+        subs = getattr(self.terrain.cfg.terrain_generator, "sub_terrains", None) or {}
+        ladders = {}
+        for name in self._site_present:
+            if name not in st.PRIMARY_PARAM:
+                continue
+            key = _site_raster.SITE_SUBTERRAIN_KEYS[self._site_kinds.index(name)]
+            if key not in subs:
+                raise RuntimeError(f"site metres telemetry: the grid carries kind {name!r} but the generator has no "
+                                   f"sub-terrain {key!r}")
+            ladders[name] = st.ladder_of(subs[key].function)
+        self._site_metres_kinds = tuple(ladders)
+        self._site_metres = site_primary_metres_table(
+            lay.tile_kind, lay.tile_d, self._site_kinds, ladders, st.primary_metres).to(dev)
 
     # ------------------------------------------------------------------ construction
 
@@ -382,6 +465,8 @@ class OmniParkourEvent(ParkourEvent):
         episode (which is also what keeps ``terminate_episode``'s goal cutoff inert -- see
         the omni terminations, which drop it outright).
         """
+        if self._site_log_keys:
+            self._site_log_zero_fill()
         self._write_targets()
         self.cur_goals = self._gather_cur_goals()
         self.next_goals = self._gather_cur_goals(future=1)
@@ -437,6 +522,16 @@ class OmniParkourEvent(ParkourEvent):
         # with the blocker penalty through the per-physics-step cache).
         if self.site_mode and self._site_crash_n is not None:
             self.ep_crash |= self._site_rew.crash_now(self.env, self._site_crash_n)
+        if self._site_blk_steps is not None:
+            self._site_blocker_step()
+
+    def _site_blocker_step(self) -> None:
+        """KRABBY_SITE_SLACK_GEOM telemetry: one step of the blocker-column counts (``site_rewards.slack_state``, the
+        physics-step cached producers the slack twins read: calling them here first changes no value)."""
+        s = self._site_rew.slack_state(self.env)
+        crash = None if self._site_crash_n is None else self._site_rew.crash_now(self.env, self._site_crash_n)
+        tk = self._site.tile_kind[self.terrain.terrain_levels, self.terrain.terrain_types]
+        self._site_blk_steps.step(tk, s.raw, s.latched, s.yaw, s.t4, crash, s.cross_track, self.simulation_time)
 
     def _feet_over_block(self) -> torch.Tensor:
         """``(N,)`` bool: at least one foot standing over a raised block pixel."""
@@ -483,6 +578,8 @@ class OmniParkourEvent(ParkourEvent):
             self.ep_off_tile_block_steps[env_ids] = 0.0
         if self.site_mode:
             self.ep_crash[env_ids] = False
+        if self._site_blk_steps is not None:
+            self._site_blk_steps.begin_episodes(env_ids)
 
     # ------------------------------------------------------------------ site mode (DESIGN §7.2-§7.3)
 
@@ -529,10 +626,43 @@ class OmniParkourEvent(ParkourEvent):
         """:func:`omni_exposure.promotion_mask_site` on the ending episodes (``KRABBY_SITE_PROMOTE``)."""
         ids = torch.as_tensor(env_ids, device=self.device, dtype=torch.long).reshape(-1)
         ep = self._site_episode(ids)
+        if self._site_promote_rule is not None:
+            # KRABBY_SITE_PROMOTE_RULE (PLAN_rev1 B2 + B3loc): the root has not moved yet (the reset events run after
+            # the parkour manager), so its distance from the old tile centre is where the episode ENDED.
+            lv, ty = self.terrain.terrain_levels[ids], self.terrain.terrain_types[ids]
+            r_end = torch.norm(self.robot.data.root_pos_w[ids, :2] - self.env_origins[ids, :2], dim=1)
+            return promotion_mask_site_rule(
+                self._site_promote_rule, self.ep_track_dist[ids], self.ep_cmd_dist[ids], ep["failed"], ep["crossed"],
+                ep["crash"], ep["policy"], r_end, self._site_r_haz[lv, ty],
+                self.cfg.move_up_frac, self.cfg.move_down_frac, self.min_cmd_dist,
+            )
         return promotion_mask_site(
             self.ep_track_dist[ids], self.ep_cmd_dist[ids], ep["failed"], ep["crossed"], ep["crash"], ep["policy"],
             self.cfg.move_up_frac, self.cfg.move_down_frac, self.min_cmd_dist,
         )
+
+    def _site_tally_episodes(self, env_ids, move_up: torch.Tensor, move_down: torch.Tensor) -> None:
+        """Rule ``loc`` telemetry: the ending episodes that ran (``ep_steps > 0``, the exposure ledger's population)
+        into the per-kind tally, on the tile they ENDED on; up / down are the APPLIED masks (none when frozen)."""
+        ids = torch.as_tensor(env_ids, device=self.device, dtype=torch.long).reshape(-1)
+        ran = self.ep_steps[ids] > 0
+        ep = self._site_episode(ids)
+        applied = not self.cfg.freeze_terrain_levels
+        up = move_up.bool().to(ran.device) & ran if applied else torch.zeros_like(ran)
+        down = move_down.bool().to(ran.device) & ran if applied else torch.zeros_like(ran)
+        tk = torch.where(ran, ep["tile_kind"].to(ran.device), torch.full_like(ep["tile_kind"].to(ran.device), -1))
+        self._site_tally.add(tk, self.terrain.terrain_levels[ids], ep["crossed"], ep["failed"], up, down, ep["crash"])
+
+    def _site_log_zero_fill(self) -> None:
+        """Every env step (before this step's resets): replace an ``extras["log"]`` the runner has already appended by
+        a copy whose count keys are 0 (``omni_exposure.site_zero_filled_log``; module docstring of ``omni_exposure``),
+        so each reset call's counts are logged once. A dict this term made itself is left alone."""
+        extras = getattr(self.env, "extras", None)
+        log = extras.get("log") if isinstance(extras, dict) else None
+        if log is None or log is self._site_log_zeroed:
+            return
+        self._site_log_zeroed = site_zero_filled_log(log, self._site_log_keys)
+        extras["log"] = self._site_log_zeroed
 
     def _site_count(self, env_ids, move_up: torch.Tensor, move_down: torch.Tensor) -> None:
         """Accumulate the APPLIED promotions / demotions per kind of the tile each episode ended on."""
@@ -623,6 +753,8 @@ class OmniParkourEvent(ParkourEvent):
                 self.ep_track_dist[env_ids], self.ep_cmd_dist[env_ids],
                 self.cfg.move_up_frac, self.cfg.move_down_frac, self.min_cmd_dist,
             )
+        if self._site_tally is not None:
+            self._site_tally_episodes(env_ids, move_up, move_down)
 
         if not self.cfg.freeze_terrain_levels:
             # CHARTER 8 telemetry: the APPLIED decisions on episodes that ended on an obstacle tile
@@ -685,6 +817,10 @@ class OmniParkourEvent(ParkourEvent):
             # site_level/<kind>: read before any tile moves, like terrain_levels_obst
             tk = self._site.tile_kind[self.terrain.terrain_levels, self.terrain.terrain_types]
             site_lv = site_level_extras(self.terrain.terrain_levels, tk, self._site_kinds)
+            if self._site_tally is not None:
+                # site_metres/<kind> (KRABBY_SITE_PROMOTE_RULE): each env's own tile, read with site_level
+                metres = self._site_metres[self.terrain.terrain_levels, self.terrain.terrain_types]
+                site_lv.update(site_metres_extras(metres, tk, self._site_kinds, self._site_metres_kinds))
         extras = super().reset(env_ids)
         extras.update(terrain_window_extras(level_obst, self._win_promote, self._win_demote))
         self._win_promote = 0
@@ -694,6 +830,11 @@ class OmniParkourEvent(ParkourEvent):
             extras.update(site_count_extras(self._site_win_up, self._site_win_down, self._site_present))
             self._site_win_up = {}
             self._site_win_down = {}
+            # PLAN_rev1 counts: booked once per reset call, zero-filled on the steps that re-append this dict
+            for tel in (self._site_tally, self._site_blk_steps):
+                if tel is not None:
+                    extras.update(tel.extras())
+                    tel.clear()
         return extras
 
     # ------------------------------------------------------------- debug visualisation

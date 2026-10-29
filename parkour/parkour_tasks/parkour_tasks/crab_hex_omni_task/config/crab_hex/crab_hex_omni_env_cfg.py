@@ -24,6 +24,11 @@ exactly this list -- plan Appendix A):
 The omni plans were teacher-only. The Task 4 pipeline (step 4 / M1b, 2026-10-16) adds the depth-student
 cfgs at the end of this module (``CrabHexOmniStudentEnvCfg`` / ``...PLAY``); every class above is unchanged.
 
+NOTE(site teacher PLAN_rev1 rec 7, 2026-10-29): ``KRABBY_SITE_CRITIC_OBS=1`` adds a critic-only observation group
+(``observations.critic`` = the final policy group + 4 corridor columns; ``site_task_knobs.apply_site_critic_obs``),
+applied by :func:`_apply_site_critic_obs` right AFTER ``apply_omni_knobs`` in both train cfgs (so the PLAY and
+student cfgs inherit it, and the copy carries every obs knob). Unset / ``0``: nothing is written, no ``critic`` group.
+
 **KNOB TIMING (the pillar that makes this file look redundant).** ``import_packages`` imports
 the forward package FIRST, so every forward cfg class body -- and with it every cfg object
 those bodies construct -- is evaluated BEFORE the omni activation
@@ -61,6 +66,7 @@ from parkour_tasks.crab_hex_forward_task.config.crab_hex.crab_hex_env_cfg import
     _crab_hex_teacher_mode,
 )
 from parkour_tasks.crab_hex_omni_task.config.crab_hex import omni_camera_s81 as _camera_s81
+from parkour_tasks.crab_hex_omni_task.config.crab_hex import omni_knobs as _omni_knobs
 from parkour_tasks.crab_hex_omni_task.config.crab_hex import omni_student_spec as _student_spec
 from parkour_tasks.crab_hex_omni_task.config.crab_hex.crab_hex_omni_scene_cfg import (
     CrabHexOmniStudentSceneCfg,
@@ -206,6 +212,12 @@ def _install_omni_total_terminates(cfg) -> None:
     cfg.terminations.total_terminates = CrabHexOmniFlatWalkTerminationsCfg().total_terminates
 
 
+def _apply_site_critic_obs(cfg) -> None:
+    """``KRABBY_SITE_CRITIC_OBS`` (PLAN_rev1 rec 7): the critic-only group, from the policy group as the omni knobs
+    left it. Through ``omni_knobs``' path-loaded ``site_task_knobs`` (one module object per process). Off: no-op."""
+    _omni_knobs._stk.apply_site_critic_obs(cfg, os.environ)
+
+
 PLAY_EPISODE_S_VAR = "KRABBY_PLAY_EPISODE_S"
 PLAY_EPISODE_S_DEFAULT = 60.0
 
@@ -307,6 +319,7 @@ class CrabHexOmniTeacherEnvCfg(CrabHexTeacherEnvCfg):
         super().__post_init__()
         _install_omni_total_terminates(self)
         apply_omni_knobs(self)
+        _apply_site_critic_obs(self)
         _check_omni(self)
 
 
@@ -345,6 +358,7 @@ class CrabHexOmniFlatWalkEnvCfg(CrabHexFlatWalkEnvCfg):
         install_omni_terrain_generator(self, os.environ)
         super().__post_init__()
         apply_omni_knobs(self)
+        _apply_site_critic_obs(self)
         _check_omni(self)
 
 

@@ -123,6 +123,35 @@ Only a site generator reaches it. :func:`promotion_mask_site` is the fall-aware,
 :func:`site_count_extras` are the per-reset-call ``site_level`` / ``site_promote`` / ``site_demote`` keys and
 :class:`SiteKindLedger` the per-kind lazy window keys (:data:`SITE_LEDGER_STEMS`), all ``<stem>/<kind>``. The
 promotion arithmetic lives in ``site_task_math`` (path-loaded here), which the offline tools share.
+
+SITE CURRICULUM TELEMETRY (PLAN_rev1 "Telemetry", 2026-10-29)
+-----------------------------------------------------------
+Logged only with its parent knob; blank, nothing below runs and every log is today's. All keys are
+``Metrics/base_parkour/<stem>/<kind>`` (:func:`site_key`), for the kinds present in the grid, emitted on EVERY reset
+call (0 when nothing happened: a stable tag set).
+
+* ``KRABBY_SITE_PROMOTE_RULE=loc`` -> :class:`SiteCurriculumTally`: per kind, the episode COUNTS of the reset call
+  (:data:`SITE_COUNT_STEMS`: ends, crossed, failed, applied up, applied down, held = ends - up - down); for the
+  blocker kinds also ends and crash episodes per level of the tile the episode ended on (:func:`site_level_stem`;
+  crash only with ``KRABBY_SITE_CRASH_N``; T3); and per hazard kind :data:`SITE_METRES_STEM` -- the mean over the
+  kind's envs of the primary ladder parameter in metres at each env's own tile (``site_terrains.primary_metres`` at
+  the tile's ``d``, on the ladder the column stamps: ``KRABBY_SITE_LADDER`` honoured; read before tiles move, like
+  ``site_level``; a MEAN, so not zero-filled);
+* ``KRABBY_SITE_SLACK_GEOM=corridor`` -> :class:`SiteBlockerSteps`: per blocker kind, per-env-step COUNTS between
+  reset calls (:data:`SITE_BLOCKER_STEMS`; shares are ratios of two of them: blocked / latched-only / yaw-blocked
+  over ``site_blk_steps``; T4 = ``site_blk_t4_blocked / site_blk_t4_steps``; crash given blocked =
+  ``site_blk_blocked_crash / site_blk_blocked`` (with ``KRABBY_SITE_CRASH_N``); the mean cross-track deviation in the
+  2 s before a planar-block onset = ``site_blk_onset_xtrack_m / site_blk_onsets``).
+
+Why counts, and the zero fill. The per-kind rings above never fill for a single-column kind (12-13 envs, ~400 episodes
+in 2000 its: a cumulative mean in practice), and the runner appends ``extras["log"]`` on every env step while the env
+replaces it only on a reset step, so a reset call's dict is re-appended (stale) until the next one and a per-reset-call
+count is averaged with its own repeats (``diag/curriculum_verify.md`` items 4 and 12). Each count key is therefore
+emitted once: on every step the parkour term replaces a dict it has already seen by a copy whose count keys are 0
+(:func:`site_zero_filled_log`; every other key keeps its value object, so its logged mean is unchanged). The runner's
+per-iteration ``nanmean`` over its ``num_steps_per_env`` appends is then ``sum of the iteration's counts /
+num_steps_per_env``: exact, and :func:`site_counts_from_logged` undoes the scale (shares need no scale). Step counts
+accrue between reset calls and are booked at the next one.
 """
 from __future__ import annotations
 
@@ -177,6 +206,22 @@ __all__ = [
     "site_level_extras",
     "site_count_extras",
     "SiteKindLedger",
+    # site curriculum telemetry and rule loc (PLAN_rev1 B2, B3, Telemetry)
+    "promotion_mask_site_rule",
+    "site_hazard_inner_r_table",
+    "SITE_COUNT_STEMS",
+    "SITE_LEVEL_COUNT_STEMS",
+    "SITE_METRES_STEM",
+    "SITE_BLOCKER_STEMS",
+    "SITE_ONSET_WINDOW_S",
+    "site_level_stem",
+    "site_log_key",
+    "site_zero_filled_log",
+    "site_counts_from_logged",
+    "site_primary_metres_table",
+    "site_metres_extras",
+    "SiteCurriculumTally",
+    "SiteBlockerSteps",
 ]
 
 TWO_PI = 2.0 * math.pi
@@ -630,6 +675,36 @@ def promotion_mask_site(
                                             min_cmd)
 
 
+def promotion_mask_site_rule(
+    rule: str | None,
+    track: torch.Tensor,
+    cmd: torch.Tensor,
+    failed: torch.Tensor,
+    crossed: torch.Tensor,
+    crash: torch.Tensor,
+    policy_cls: torch.Tensor,
+    r_end: torch.Tensor | None,
+    r_haz: torch.Tensor | None,
+    up_frac: float,
+    down_frac: float,
+    min_cmd: float,
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """:func:`promotion_mask_site` under ``KRABBY_SITE_PROMOTE_RULE`` (``site_task_math.promotion_site_rule``):
+    ``rule`` None is that table; ``"loc"`` is PLAN_rev1 B2 + B3loc (``site_task_math.promotion_site_loc``: blockers
+    up ``active & ~failed`` / down ``failed``; CROSS / VOID down only on ``failed & ~crossed & r_end >= r_haz -
+    1.2``), reading ``r_end`` (the root's distance from the tile centre at the episode's end) and ``r_haz``
+    (:func:`site_hazard_inner_r_table` at the tile)."""
+    return _site_task_math().promotion_site_rule(rule, track, cmd, failed, crossed, crash, policy_cls, r_end, r_haz,
+                                                 up_frac, down_frac, min_cmd)
+
+
+def site_hazard_inner_r_table(tile_kind: torch.Tensor, tile_cross_r: torch.Tensor,
+                              kinds: tuple[str, ...]) -> torch.Tensor:
+    """``(R, C)`` float32: every tile's hazard inner radius (``site_task_math.hazard_inner_radius_table``; NaN where
+    the kind has none) -- rule ``loc``'s ``r_haz``, built once per process."""
+    return _site_task_math().hazard_inner_radius_table(tile_kind, tile_cross_r, kinds)
+
+
 def site_crossed(r_max: torch.Tensor, cross_r: torch.Tensor) -> torch.Tensor:
     """``r_max >= cross_r``, False where ``cross_r`` is NaN (``site_task_math.crossed``): the site columns'
     "crossed the hazard" input of :func:`promotion_mask_site`."""
@@ -735,6 +810,208 @@ class SiteKindLedger:
             else:
                 out[key] = ring.mean()
         return out
+
+
+# ------------------------------------------------------- site curriculum telemetry (PLAN_rev1, 2026-10-29)
+#
+# SITE CURRICULUM TELEMETRY (module docstring): only the parkour term's site mode with ``KRABBY_SITE_PROMOTE_RULE`` /
+# ``KRABBY_SITE_SLACK_GEOM`` reaches anything below.
+
+#: Per-kind episode counts of one reset call (rule ``loc``): ends, crossed, failed, applied up, applied down, held.
+SITE_COUNT_STEMS = ("site_cnt_end", "site_cnt_crossed", "site_cnt_failed", "site_cnt_up", "site_cnt_down",
+                    "site_cnt_held")
+#: Per-level stems of the blocker kinds (T3): :func:`site_level_stem` appends ``_l<level>``.
+SITE_LEVEL_COUNT_STEMS = ("site_cnt_end", "site_cnt_crash")
+#: Per hazard kind: the mean primary ladder parameter (m) over the kind's envs, per reset call (a mean of state).
+SITE_METRES_STEM = "site_metres"
+#: Per blocker kind, per-env-step counts between reset calls (corridor geometry), in :class:`SiteBlockerSteps`' column
+#: order: steps on the kind, blocked (latched | yaw), latched-only (latched & ~raw), yaw-blocked, T4's denominator
+#: (moving & a non-foot link near a blocker & the command points at it) and its blocked steps, blocked steps with a
+#: crash (``KRABBY_SITE_CRASH_N`` only), planar-block onsets, and the summed |cross-track deviation| (m) over the
+#: :data:`SITE_ONSET_WINDOW_S` before each onset.
+SITE_BLOCKER_STEMS = ("site_blk_steps", "site_blk_blocked", "site_blk_latched_only", "site_blk_yaw",
+                      "site_blk_t4_steps", "site_blk_t4_blocked", "site_blk_blocked_crash", "site_blk_onsets",
+                      "site_blk_onset_xtrack_m")
+#: The cross-track watch's window before a planar-block onset (the "steer into a blocker to park" watch), seconds.
+SITE_ONSET_WINDOW_S = 2.0
+
+
+def site_level_stem(stem: str, level: int) -> str:
+    """``"<stem>_l<level>"`` (e.g. ``site_cnt_crash_l3``): a :data:`SITE_LEVEL_COUNT_STEMS` stem at one level."""
+    return f"{stem}_l{int(level)}"
+
+
+def site_log_key(term: str, key: str) -> str:
+    """``"Metrics/<term>/<key>"`` -- the key a parkour term's reset-log entry carries in ``extras["log"]``."""
+    return f"Metrics/{term}/{key}"
+
+
+def site_zero_filled_log(log: dict, keys) -> dict:
+    """A copy of ``log`` with every key in ``keys`` (full ``extras["log"]`` keys) set to 0.0 and every other value the
+    SAME object (module docstring: the zero fill)."""
+    return {k: (0.0 if k in keys else v) for k, v in log.items()}
+
+
+def site_counts_from_logged(value: float, num_steps_per_env: int) -> float:
+    """The iteration's count from a zero-filled count tag's logged value (the runner's mean over its
+    ``num_steps_per_env`` appends): ``value * num_steps_per_env``."""
+    return float(value) * int(num_steps_per_env)
+
+
+def site_primary_metres_table(tile_kind: torch.Tensor, tile_d: torch.Tensor, kinds: tuple[str, ...],
+                              ladders: dict, primary_metres) -> torch.Tensor:
+    """``(R, C)`` float32: each tile's primary ladder parameter in metres, ``primary_metres(kind, d, ladder)``
+    (``site_terrains.primary_metres``) at the tile's ``d`` (``SiteLayers.tile_d``) on its column's ladder, for the
+    kinds in ``ladders`` (``{kind: ladder | None}``, ``site_terrains.ladder_of`` of the column's body); NaN elsewhere
+    and where ``d`` is NaN."""
+    tk = tile_kind.detach().cpu().long()
+    d = tile_d.detach().cpu().to(torch.float64)
+    out = torch.full(tuple(tk.shape), math.nan, dtype=torch.float64)
+    for r, row in enumerate(tk.tolist()):
+        for c, k in enumerate(row):
+            d_rc = float(d[r, c])
+            if k < 0 or kinds[k] not in ladders or not math.isfinite(d_rc):
+                continue
+            out[r, c] = float(primary_metres(kinds[k], d_rc, ladders[kinds[k]]))
+    return out.to(torch.float32)
+
+
+def site_metres_extras(metres: torch.Tensor, tile_kind: torch.Tensor, kinds: tuple[str, ...],
+                       metres_kinds) -> dict[str, float]:
+    """``site_metres/<kind>``: the mean of ``metres`` (``(n,)``, each env's current tile) over the envs whose CURRENT
+    tile is of that kind, for the kinds in ``metres_kinds`` with at least one env (absent otherwise)."""
+    m_all = metres.reshape(-1).double()
+    tk = tile_kind.reshape(-1).to(m_all.device).long()
+    out = {}
+    for i, name in enumerate(kinds):
+        if name not in metres_kinds:
+            continue
+        m = (tk == i) & torch.isfinite(m_all)
+        if bool(m.any()):
+            out[site_key(SITE_METRES_STEM, name)] = float(m_all[m].mean())
+    return out
+
+
+class SiteCurriculumTally:
+    """Rule ``loc``'s per-kind episode counts of one reset call (module docstring).
+
+    :meth:`add` takes the ending episodes (aligned ``(n,)``, on the tile they ENDED on); :meth:`extras` reports every
+    :meth:`keys` key (0.0 when nothing happened) and :meth:`clear` starts the next reset call. ``present`` are the kinds
+    in the grid; the blocker kinds among them also get :data:`SITE_LEVEL_COUNT_STEMS` per level ``0 .. n_levels - 1``
+    (the crash stem only with ``crash``).
+    """
+
+    def __init__(self, kinds: tuple[str, ...], policy: tuple[int, ...], present: tuple[str, ...], n_levels: int,
+                 crash: bool):
+        stm = _site_task_math()
+        self.kinds = tuple(kinds)
+        self.present = tuple(k for k in self.kinds if k in set(present))
+        self.blockers = tuple(k for k in self.present if int(policy[self.kinds.index(k)]) == stm.POLICY_BLOCKER)
+        self.n_levels = int(n_levels)
+        self.level_stems = SITE_LEVEL_COUNT_STEMS if crash else SITE_LEVEL_COUNT_STEMS[:1]
+        self.clear()
+
+    def keys(self) -> list[str]:
+        """Every key :meth:`extras` reports (kind order; the per-level keys after the per-kind ones)."""
+        out = [site_key(stem, name) for name in self.present for stem in SITE_COUNT_STEMS]
+        out += [site_key(site_level_stem(stem, lv), name)
+                for name in self.blockers for stem in self.level_stems for lv in range(self.n_levels)]
+        return out
+
+    def clear(self) -> None:
+        self._counts = {name: [0] * len(SITE_COUNT_STEMS) for name in self.present}
+        self._levels = {name: {stem: [0] * self.n_levels for stem in self.level_stems} for name in self.blockers}
+
+    def add(self, tile_kind, levels, crossed, failed, up, down, crash) -> None:
+        """One batch of ending episodes: ``tile_kind`` indexes ``kinds`` (-1 skipped), ``levels`` the level of the
+        tile it ended on, ``up`` / ``down`` the APPLIED decision masks (all False under a frozen curriculum)."""
+        tk = torch.as_tensor(tile_kind).reshape(-1).long().cpu()
+        lv = torch.as_tensor(levels).reshape(-1).long().cpu()
+        flags = [torch.as_tensor(t).reshape(-1).bool().cpu() for t in (crossed, failed, up, down, crash)]
+        crossed, failed, up, down, crash = flags
+        for name in self.present:
+            m = tk == self.kinds.index(name)
+            if not bool(m.any()):
+                continue
+            c = self._counts[name]
+            for j, t in enumerate((m, m & crossed, m & failed, m & up, m & down, m & ~up & ~down)):
+                c[j] += int(t.sum())
+            if name in self._levels:
+                for stem, sel in zip(SITE_LEVEL_COUNT_STEMS, (m, m & crash)):
+                    if stem not in self._levels[name]:
+                        continue
+                    hist = torch.bincount(lv[sel].clamp(0, self.n_levels - 1), minlength=self.n_levels).tolist()
+                    acc = self._levels[name][stem]
+                    for i, v in enumerate(hist):
+                        acc[i] += int(v)
+
+    def extras(self) -> dict[str, float]:
+        out = {site_key(stem, name): float(self._counts[name][j])
+               for name in self.present for j, stem in enumerate(SITE_COUNT_STEMS)}
+        for name in self.blockers:
+            for stem in self.level_stems:
+                for lv in range(self.n_levels):
+                    out[site_key(site_level_stem(stem, lv), name)] = float(self._levels[name][stem][lv])
+        return out
+
+
+class SiteBlockerSteps:
+    """Corridor geometry's per-blocker-kind step counts between reset calls (:data:`SITE_BLOCKER_STEMS`; module
+    docstring). On the env's device, no host sync per step: :meth:`step` adds one column vector per kind.
+
+    ``window_steps`` = the onset window in env steps; the cross-track deviation before an onset is ``|sum of
+    cross_track * dt|`` over the last ``window_steps`` steps of the episode BEFORE the onset step (fewer early in an
+    episode: :meth:`begin_episodes` clears it). ``crash`` False drops ``site_blk_blocked_crash``.
+    """
+
+    def __init__(self, kinds: tuple[str, ...], policy: tuple[int, ...], present: tuple[str, ...], num_envs: int,
+                 window_steps: int, crash: bool, device="cpu"):
+        stm = _site_task_math()
+        self.kinds = tuple(kinds)
+        self.blockers = tuple(k for k in self.kinds if k in set(present)
+                              and int(policy[self.kinds.index(k)]) == stm.POLICY_BLOCKER)
+        self._idx = tuple(self.kinds.index(k) for k in self.blockers)
+        self.crash = bool(crash)
+        self.stems = tuple(s for s in SITE_BLOCKER_STEMS if self.crash or s != "site_blk_blocked_crash")
+        self._acc = torch.zeros(len(self._idx), len(SITE_BLOCKER_STEMS), dtype=torch.float64, device=device)
+        self._prev_latched = torch.zeros(int(num_envs), dtype=torch.bool, device=device)
+        self._xt = torch.zeros(int(num_envs), max(1, int(window_steps)), dtype=torch.float64, device=device)
+        self._xt_pos = 0
+
+    def keys(self) -> list[str]:
+        return [site_key(stem, name) for name in self.blockers for stem in self.stems]
+
+    def begin_episodes(self, env_ids) -> None:
+        """New episodes: no onset carries over and the deviation window restarts."""
+        self._prev_latched[env_ids] = False
+        self._xt[env_ids] = 0.0
+
+    def step(self, tile_kind_now, raw, latched, yaw, t4, crash_now, cross_track, dt: float) -> None:
+        """One env step, all ``(N,)`` on the env's device: the current tile's kind index, the corridor flags
+        (``site_rewards.SlackState``), the crash flag (None without ``KRABBY_SITE_CRASH_N``) and the cross-track
+        speed (m/s)."""
+        raw, latched, yaw, t4 = raw.bool(), latched.bool(), yaw.bool(), t4.bool()
+        blocked = latched | yaw
+        onset = latched & ~self._prev_latched
+        dev = self._xt.sum(dim=1).abs()                      # the window BEFORE this step
+        self._xt[:, self._xt_pos] = cross_track.to(self._xt.dtype) * float(dt)
+        self._xt_pos = (self._xt_pos + 1) % self._xt.shape[1]
+        self._prev_latched = latched.clone()
+        crash = torch.zeros_like(blocked) if crash_now is None else crash_now.bool()
+        cols = (torch.ones_like(blocked), blocked, latched & ~raw, yaw, t4, t4 & blocked, blocked & crash, onset)
+        stats = torch.cat((torch.stack(cols, dim=1).to(torch.float64), (onset.to(torch.float64) * dev).unsqueeze(1)),
+                          dim=1)                                                          # (N, S)
+        tk = tile_kind_now.long()
+        for j, i in enumerate(self._idx):
+            self._acc[j] += (stats * (tk == i).unsqueeze(1)).sum(dim=0)
+
+    def extras(self) -> dict[str, float]:
+        acc = self._acc.cpu().tolist()
+        return {site_key(stem, name): float(acc[j][SITE_BLOCKER_STEMS.index(stem)])
+                for j, name in enumerate(self.blockers) for stem in self.stems}
+
+    def clear(self) -> None:
+        self._acc.zero_()
 
 
 # ------------------------------------------------------- obstacle-tile curriculum telemetry

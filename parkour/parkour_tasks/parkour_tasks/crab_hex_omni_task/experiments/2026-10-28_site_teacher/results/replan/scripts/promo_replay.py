@@ -23,6 +23,13 @@ Rules (up, down):
   F19   omni_exposure.promotion_mask (KRABBY_SITE_PROMOTE=0): up = active & ratio > 0.7; down = active & ratio < 0.4
 INDICATIVE ONLY: the eval schedules (scenarios_site.yaml, 80 s, fixed holds, d_site 0.6-1) are not the training
 pool (40 s, random 10-s segments, d_site = level/9). Writes ../promo_replay.json.
+
+PRODUCT MODE (PLAN_rev1 C4; ``--product [--out PATH]``): every rule above, plus ``LOC`` -- the PRODUCT rule,
+``site_task_math.promotion_site_rule("loc", ...)`` (B2 for the blocker kinds, B3loc for CROSS / VOID, today's row for
+LEGACY) on the same per-episode records, ``r_end`` = the root's last distance from the tile centre and ``r_haz`` =
+``site_task_math.hazard_inner_radius(kind, R)`` (checked equal to :func:`r_haz`). Writes ../promo_replay_product.json
+with a C4 block: LOC drift on trench / ledge_down / pits (T* and pilot; line <= -0.99), on T*'s chests / walls (line >
+0), and |LOC - B3loc| on the CROSS / VOID kinds (exactly 0 expected; C4's +-0.01). The default run is unchanged.
 """
 from __future__ import annotations
 
@@ -115,7 +122,7 @@ def episode_records(stamp: Path) -> list[dict]:
             "env": ei, "n": n, "t_s": n * dt, "kind": kind, "cls": int(sr.SITE_KIND_POLICY[kind_i]) if kind_i >= 0 else 0,
             "R": float(cr[k]), "d": float(td[k]), "row": int(k // nc),
             "failed": bool(fell), "crab_failure_any": bool(cf.any()),
-            "r_max": float(r.max()), "r_fall": float(r[-1]) if fell else None,
+            "r_max": float(r.max()), "r_fall": float(r[-1]) if fell else None, "r_end": float(r[-1]),
             "track": track, "cmd": cmd_d, "ratio": track / max(cmd_d, 1e-6),
             "ghost_rmax": float(np.linalg.norm(ghost, axis=1).max()),
             "crash": bool(crash_per[ei]["crash"]) if crash_per is not None else False,
@@ -144,10 +151,18 @@ def rules(recs: list[dict]) -> dict:
     rf = torch.as_tensor([r["r_fall"] if r["r_fall"] is not None else -1.0 for r in recs], dtype=torch.float64)
     dn_b3loc = torch.where(is_cv, failed & ~crossed & (rf >= rh - L_REACH), dn_c)
     up_f, dn_f = active & (ratio > UP), active & (ratio < DOWN)
+    table = {"CUR": (up_c, dn_c), "B3": (up_b3, dn_b3), "B3h": (up_b3, dn_b3h), "B3loc": (up_b3, dn_b3loc),
+             "F19": (up_f, dn_f)}
+    if PRODUCT:
+        # the PRODUCT rule loc: r_haz through site_task_math (checked against this probe's r_haz), r_end every episode
+        rh_p = torch.as_tensor([float(stm.hazard_inner_radius(r["kind"], r["R"])) for r in recs], dtype=torch.float64)
+        same = (rh_p == rh) | (torch.isnan(rh_p) & torch.isnan(rh))
+        if not bool(same.all()):
+            raise AssertionError(f"hazard_inner_radius != r_haz on {int((~same).sum())} episodes")
+        table["LOC"] = stm.promotion_site_rule("loc", track, cmd, failed, crossed, crash, pc, t("r_end"), rh_p, UP, DOWN,
+                                               MIN_CMD)
     out = {}
-    for name, (u, d) in {"CUR": (up_c, dn_c), "B3": (up_b3, dn_b3), "B3h": (up_b3, dn_b3h),
-                         "B3loc": (up_b3, dn_b3loc),
-                         "F19": (up_f, dn_f)}.items():
+    for name, (u, d) in table.items():
         u, d = u.numpy().astype(float), d.numpy().astype(float)
         n = len(u)
         diff = u - d
@@ -172,7 +187,48 @@ def rules(recs: list[dict]) -> dict:
     return out
 
 
+#: PRODUCT MODE (module docstring): set by ``--product``
+PRODUCT = False
+#: C4's kinds: the drift lines on the CROSS / VOID primaries and pits, and the blocker kinds
+C4_LOC_KINDS = ("trench", "ledge_down", "pits")
+C4_BLOCKER_KINDS = ("chests", "walls")
+
+
+def c4_block(res: dict) -> dict:
+    """PLAN_rev1 C4's read on the product replay: LOC drift per arm on trench / ledge_down / pits (line <= -0.99), on
+    T*'s blocker kinds (line > 0), and the largest |LOC - B3loc| drift / up / down difference on CROSS / VOID kinds
+    (exact agreement expected; C4 allows +-0.01). F* is fstar_rules.py --product's."""
+    out = {"loc_drift": {}, "blocker_drift_tstar": {}, "loc_vs_b3loc_max_abs": 0.0, "lines": {
+        "loc_drift_max": -0.99, "blocker_drift_min_exclusive": 0.0, "vs_probe_c_tol": 0.01}}
+    for key, v in res.items():
+        arm = key.split("/")[0]
+        for kind, r in v["kinds"].items():
+            if "LOC" not in r:
+                continue
+            if kind in C4_LOC_KINDS:
+                out["loc_drift"].setdefault(kind, {}).setdefault(arm, []).append(
+                    {"row": key, "drift": r["LOC"]["drift"], "pass": r["LOC"]["drift"] <= -0.99 + 1e-12})
+            if kind in C4_BLOCKER_KINDS and arm == "SITE6_tstar":
+                f = r["facts"]["failed"]
+                out["blocker_drift_tstar"].setdefault(kind, []).append(
+                    {"row": key, "drift": r["LOC"]["drift"], "one_minus_2F": 1.0 - 2.0 * f,
+                     "pass": r["LOC"]["drift"] > 0.0})
+            if set(r["facts"]["classes"]) <= {"CROSS", "VOID"}:
+                for q in ("drift", "p_up", "p_down"):
+                    out["loc_vs_b3loc_max_abs"] = max(out["loc_vs_b3loc_max_abs"], abs(r["LOC"][q] - r["B3loc"][q]))
+    oks = [x["pass"] for d in out["loc_drift"].values() for a in d.values() for x in a] + \
+          [x["pass"] for a in out["blocker_drift_tstar"].values() for x in a]
+    out["pass"] = bool(oks) and all(oks) and out["loc_vs_b3loc_max_abs"] <= 0.01
+    return out
+
+
 def main():
+    global PRODUCT
+    out_path = OUT
+    if "--product" in sys.argv[1:]:
+        PRODUCT = True
+        args = sys.argv[1:]
+        out_path = Path(args[args.index("--out") + 1]) if "--out" in args else HERE.parent / "promo_replay_product.json"
     res = {}
     for arm in ("SITE6_tstar", "SITE7_pilot"):
         for sd in sorted(glob.glob(str(ROWS / arm / "*"))):
@@ -196,8 +252,14 @@ def main():
             for k, v in res[f"{arm}/{scen}"]["kinds"].items():
                 print(f"{arm:12s} {scen:28s} {k:12s} n={v['facts']['n']:3d} F={v['facts']['failed']:.2f} "
                       f"X={v['facts']['crossed']:.2f} " +
-                      " ".join(f"{nm}={v[nm]['drift']:+.2f}" for nm in ("CUR", "B3", "B3h", "B3loc", "F19")))
-    OUT.write_text(json.dumps(res, indent=1))
+                      " ".join(f"{nm}={v[nm]['drift']:+.2f}" for nm in ("CUR", "B3", "B3h", "B3loc", "F19")
+                               + (("LOC",) if PRODUCT else ())))
+    if PRODUCT:
+        c4 = c4_block(res)
+        res = {"mode": "product", "c4": c4, "rows": res}
+        print("PROMO_REPLAY_PRODUCT C4", "PASS" if c4["pass"] else "FAIL", json.dumps(
+            {"loc_vs_b3loc_max_abs": c4["loc_vs_b3loc_max_abs"]}))
+    out_path.write_text(json.dumps(res, indent=1))
 
 
 if __name__ == "__main__":

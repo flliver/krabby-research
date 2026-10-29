@@ -1,0 +1,843 @@
+{
+ "schema": "site_stop1b_v1",
+ "frozen_at": "2026-10-29T16:01:18-04:00",
+ "plan": "PLAN_rev1.md STOP 1b (approved 2026-10-29)",
+ "names": {
+  "tstar": "SITE9_tstar",
+  "pilot2": "SITE7b_pilot2"
+ },
+ "ckpts": {
+  "tstar": "model_25992.pt",
+  "pilot2": "model_27991.pt"
+ },
+ "rows_root": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr",
+ "env_seed": 1,
+ "rows": {
+  "field_hard": "field_hard__omni",
+  "blockers": "site_blockers__omni",
+  "primary": [
+   "site_trench__omni",
+   "site_ledge_down__omni"
+  ],
+  "r4": {
+   "straddle": "site_straddle__omni",
+   "ledge_up": "site_ledge_up__omni"
+  },
+  "lowband": [
+   "site_trench_d00_03__omni",
+   "site_trench_d03_06__omni",
+   "site_ledge_down_d00_03__omni",
+   "site_ledge_down_d03_06__omni"
+  ]
+ },
+ "acceptance_record": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-28_site_teacher/results/stop1b/acceptance.json",
+ "neutrality_record": {
+  "field_hard_classes": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/r4/neutrality_field_hard.json",
+  "trench_rec_pair": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/r4/rec_pair_trench.json",
+  "digest": "367b1f4ea5942ebb244b0bd63616ccd92b4fb4dac79f27209d4ac618c771914f"
+ },
+ "telemetry": {
+  "num_steps_per_env": 24,
+  "its": 2000
+ },
+ "t1": {
+  "kinds": [
+   "trench",
+   "ledge_down"
+  ],
+  "window": 100,
+  "line_m": {
+   "trench": 0.198,
+   "ledge_down": 0.148
+  },
+  "null_p95_m": {
+   "trench": 0.102513,
+   "ledge_down": 0.096063
+  },
+  "pilot1_realised_max_m": {
+   "trench": 0.146,
+   "ledge_down": 0.109
+  },
+  "b4_level_step_m": {
+   "trench": 0.051852,
+   "ledge_down": 0.038889
+  },
+  "null_model": {
+   "flat_share": 0.227,
+   "flat_fall_time": "U(0, 40 s), hazard-independent; one uniform u per episode, u < flat_share",
+   "rest": "a localised rim fall that always votes down: u >= flat_share episodes whose root first reaches r_haz - rim_offset_m within the horizon fall there (rounded up to the next policy step) with conditional probability p_c(L) = min(1, (F(x) - flat) / ((1 - flat) P_reach(L)))",
+   "fail_vs_depth": "F(x) = flat + (F_pool - flat) (x - x0) / (x_bar - x0), clipped to [flat, 1]; x = B4 primary metres at the env's level; x0 = B4 level 0; x_bar = pilot-1's whole-run mean realised depth (old ladder)",
+   "pilot1_pooled_fail": {
+    "trench": 0.555,
+    "ledge_down": 0.444
+   },
+   "x0_m": {
+    "trench": 0.03,
+    "ledge_down": 0.02
+   },
+   "x_bar_m": {
+    "trench": 0.117068,
+    "ledge_down": 0.089406
+   },
+   "x_bar_source": {
+    "trench": {
+     "mean_level": 0.438901,
+     "its": 2000,
+     "first_step": 25992,
+     "last_step": 27991
+    },
+    "ledge_down": {
+     "mean_level": 1.182173,
+     "its": 2000,
+     "first_step": 25992,
+     "last_step": 27991
+    }
+   },
+   "rim_offset_m": 0.2,
+   "rule": "site_task_math.promotion_site_rule('loc') (PRODUCT), up 0.7 / down 0.4, MIN_CMD 1.0",
+   "ladder": "site_terrains.primary_metres(kind, L / 9, 'b4') (PRODUCT); trench R = TRENCH_R_M + w / 2 + 0.5 with the B4 width; ledge_down R = PAD_R_M + 1.5; r_haz = site_task_math.hazard_inner_radius",
+   "episodes": "fstar_rules.py ghost paths (facing yaw model, rho 0.8, 4 x 10-s segments, the command pool), N 200000; cmd 2 m where active else 0.5; track 0.9 / 0.5 x cmd for q / not q",
+   "yaw_model": "facing",
+   "q": 0.85,
+   "pool_seeds": [
+    0,
+    1
+   ],
+   "chain_seed": 20261029,
+   "chain": "start U{0,1,2} (M1 unset); level += up - down; >= 10 -> U{0..9}; clip 0; first episode horizon 40 s - U{0..1999} steps (init_at_random_ep_len)",
+   "policy_dt_s": 0.02,
+   "num_steps_per_env": 24,
+   "its": 2000,
+   "envs_per_column": [
+    12,
+    13
+   ],
+   "replicas_per_column_size": 4000,
+   "statistic": "per replica: mean over its 1900-1999 of the per-iteration column mean of B4 primary metres (each env's level at the end of the iteration)",
+   "p95_rule": "null_p95_m[kind] = the larger of the p95 at 12 and at 13 envs per column",
+   "sensitivity_report_only": "rim fall at the vote-zone edge (r_haz - L_REACH 1.2 m)"
+  },
+  "slope_record_pilot1": {
+   "ledge_down": 0.26,
+   "snags": 0.43,
+   "ramps": 0.63,
+   "window_its": 1000,
+   "slope": 0.0005,
+   "max_ledge_down": 0.00076
+  },
+  "null_model_sha256": "0542ca7ea0a642e92a0116b7ce4cc843504c9859d5736446daf359da074351fb",
+  "fix1_slope": {
+   "script": "results/replan/scripts/fix1_slope.py",
+   "window_its": 1000,
+   "slope_line": 0.0005,
+   "kinds": {
+    "flat": {
+     "n_win": 1001,
+     "frac_slope_ge_5e-4": 0.428,
+     "max_slope": 0.00512,
+     "frac_slope_ge_1.5e-3": 0.321,
+     "last100_level": 5.51,
+     "first500_level": 2.96,
+     "max_roll100_level": 6.12
+    },
+    "field_sparse": {
+     "n_win": 1001,
+     "frac_slope_ge_5e-4": 0.394,
+     "max_slope": 0.00592,
+     "frac_slope_ge_1.5e-3": 0.322,
+     "last100_level": 5.91,
+     "first500_level": 2.86,
+     "max_roll100_level": 6.37
+    },
+    "field_dense": {
+     "n_win": 1001,
+     "frac_slope_ge_5e-4": 0.789,
+     "max_slope": 0.00526,
+     "frac_slope_ge_1.5e-3": 0.614,
+     "last100_level": 5.94,
+     "first500_level": 2.57,
+     "max_roll100_level": 6.75
+    },
+    "pits": {
+     "n_win": 1001,
+     "frac_slope_ge_5e-4": 0.0,
+     "max_slope": 6.01e-05,
+     "frac_slope_ge_1.5e-3": 0.0,
+     "last100_level": 0.01,
+     "first500_level": 0.21,
+     "max_roll100_level": 0.48
+    },
+    "trench": {
+     "n_win": 1001,
+     "frac_slope_ge_5e-4": 0.0,
+     "max_slope": -0.000106,
+     "frac_slope_ge_1.5e-3": 0.0,
+     "last100_level": 0.14,
+     "first500_level": 0.61,
+     "max_roll100_level": 0.89
+    },
+    "ledge_down": {
+     "n_win": 1001,
+     "frac_slope_ge_5e-4": 0.256,
+     "max_slope": 0.000756,
+     "frac_slope_ge_1.5e-3": 0.0,
+     "last100_level": 1.2,
+     "first500_level": 1.15,
+     "max_roll100_level": 1.55
+    },
+    "ledge_up": {
+     "n_win": 1001,
+     "frac_slope_ge_5e-4": 0.0,
+     "max_slope": 4.28e-05,
+     "frac_slope_ge_1.5e-3": 0.0,
+     "last100_level": 0.69,
+     "first500_level": 0.94,
+     "max_roll100_level": 1.1
+    },
+    "terraces": {
+     "n_win": 1001,
+     "frac_slope_ge_5e-4": 0.0,
+     "max_slope": 0.00015,
+     "frac_slope_ge_1.5e-3": 0.0,
+     "last100_level": 0.21,
+     "first500_level": 0.65,
+     "max_roll100_level": 0.77
+    },
+    "snags": {
+     "n_win": 1001,
+     "frac_slope_ge_5e-4": 0.425,
+     "max_slope": 0.000717,
+     "frac_slope_ge_1.5e-3": 0.0,
+     "last100_level": 0.71,
+     "first500_level": 1.0,
+     "max_roll100_level": 1.55
+    },
+    "straddle": {
+     "n_win": 1001,
+     "frac_slope_ge_5e-4": 0.0,
+     "max_slope": 0.0,
+     "frac_slope_ge_1.5e-3": 0.0,
+     "last100_level": 0.0,
+     "first500_level": 0.32,
+     "max_roll100_level": 0.75
+    },
+    "chests": {
+     "n_win": 1001,
+     "frac_slope_ge_5e-4": 0.0,
+     "max_slope": 0.0004,
+     "frac_slope_ge_1.5e-3": 0.0,
+     "last100_level": 0.91,
+     "first500_level": 1.17,
+     "max_roll100_level": 1.36
+    },
+    "walls": {
+     "n_win": 1001,
+     "frac_slope_ge_5e-4": 0.0,
+     "max_slope": 0.000384,
+     "frac_slope_ge_1.5e-3": 0.0,
+     "last100_level": 1.29,
+     "first500_level": 1.04,
+     "max_roll100_level": 1.5
+    },
+    "rubble": {
+     "n_win": 1001,
+     "frac_slope_ge_5e-4": 0.0,
+     "max_slope": 0.000494,
+     "frac_slope_ge_1.5e-3": 0.0,
+     "last100_level": 0.82,
+     "first500_level": 0.86,
+     "max_roll100_level": 1.32
+    },
+    "ramps": {
+     "n_win": 1001,
+     "frac_slope_ge_5e-4": 0.626,
+     "max_slope": 0.0016,
+     "frac_slope_ge_1.5e-3": 0.05,
+     "last100_level": 2.31,
+     "first500_level": 1.48,
+     "max_roll100_level": 3.08
+    }
+   }
+  },
+  "read": "per kind: last-100 mean site_metres/<kind> >= max(line_m, null_p95_m)",
+  "effective_line_m": {
+   "trench": 0.198,
+   "ledge_down": 0.148
+  },
+  "null_replay": {
+   "file": "results/replan/t1_null_replay.json",
+   "sha256": "25b4a427c51dd5b72660c4afad1073bbc723759030654cf368e543e8ea43c811",
+   "kinds": {
+    "trench": {
+     "null_p95_m": 0.10251282051282053,
+     "per_column_size": {
+      "12": {
+       "p50": 0.0825432098765432,
+       "p95": 0.10229228395061726,
+       "mean_level": 1.0192547916666668,
+       "share_meeting_plan_line": 0.0,
+       "share_meeting_M": 0.525
+      },
+      "13": {
+       "p50": 0.08312820512820512,
+       "p95": 0.10251282051282053,
+       "mean_level": 1.0280746153846152,
+       "share_meeting_plan_line": 0.0,
+       "share_meeting_M": 0.54325
+      }
+     },
+     "sensitivity_zone_edge_p95_m": 0.10155555555555551
+    },
+    "ledge_down": {
+     "null_p95_m": 0.09606342592592589,
+     "per_column_size": {
+      "12": {
+       "p50": 0.07528703703703704,
+       "p95": 0.09606342592592589,
+       "mean_level": 1.4356983333333333,
+       "share_meeting_plan_line": 0.0,
+       "share_meeting_M": 0.92325
+      },
+      "13": {
+       "p50": 0.07605982905982907,
+       "p95": 0.09544594017094016,
+       "mean_level": 1.4448740384615384,
+       "share_meeting_plan_line": 0.0,
+       "share_meeting_M": 0.94275
+      }
+     },
+     "sensitivity_zone_edge_p95_m": 0.09460347222222217
+    }
+   }
+  }
+ },
+ "m": {
+  "kinds": [
+   "trench",
+   "ledge_down"
+  ],
+  "level_window": 100,
+  "level_min": 1.0,
+  "vote_window": 300,
+  "up_share": [
+   0.3,
+   0.7
+  ]
+ },
+ "t2": {
+  "kinds": [
+   "pits",
+   "trench",
+   "ledge_down",
+   "ledge_up",
+   "terraces",
+   "snags",
+   "straddle",
+   "rubble"
+  ],
+  "window": 300,
+  "metres_window": 100,
+  "escape_m": {
+   "pits": 0.173219,
+   "trench": 0.197222,
+   "ledge_down": 0.147863,
+   "ledge_up": 0.121795,
+   "terraces": 0.088889,
+   "snags": 0.082707,
+   "straddle": 0.2875,
+   "rubble": 0.108547
+  },
+  "line_kinds": 2,
+  "half_kinds": 1
+ },
+ "t3": {
+  "kinds": [
+   "chests",
+   "walls"
+  ],
+  "bands": [
+   [
+    0,
+    2
+   ],
+   [
+    3,
+    5
+   ],
+   [
+    6,
+    9
+   ]
+  ],
+  "windows": [
+   [
+    500,
+    1250
+   ],
+   [
+    1250,
+    2000
+   ]
+  ],
+  "min_ends": 20,
+  "line": -0.05,
+  "rise_floor": 0.05,
+  "rise_se_mult": 2.0,
+  "expected_band_counts": {
+   "source": "results/replan/fix2_checks.json (sha256 050c94baed17759879b019002cd6b98f700c891423e3e7590582a50648326ebe)",
+   "model": "B2 column model: up = not failed, down = failed, loop-back, start U{0,1,2}, 12-13 envs, ~60 its per episode, falls half as long; 400 runs per case",
+   "bands": [
+    [
+     0,
+     2
+    ],
+    [
+     3,
+     5
+    ],
+    [
+     6,
+     9
+    ]
+   ],
+   "windows": [
+    [
+     500,
+     1250
+    ],
+    [
+     1250,
+     2000
+    ]
+   ],
+   "cases": {
+    "F0.09_env12": {
+     "band_mean_w1": [
+      18.4,
+      41.2,
+      97.5
+     ],
+     "band_mean_w2": [
+      18.3,
+      43.8,
+      94.9
+     ],
+     "band_p10_w1": [
+      11.0,
+      33.900000000000006,
+      87.0
+     ],
+     "band_p10_w2": [
+      11.0,
+      37.0,
+      85.0
+     ],
+     "p_any_band_ge20_both": 1.0,
+     "p_all_bands_ge20_both": 0.1875
+    },
+    "F0.09_env13": {
+     "band_mean_w1": [
+      20.0,
+      44.5,
+      105.8
+     ],
+     "band_mean_w2": [
+      20.0,
+      47.4,
+      102.8
+     ],
+     "band_p10_w1": [
+      12.0,
+      37.0,
+      95.0
+     ],
+     "band_p10_w2": [
+      12.0,
+      40.0,
+      92.0
+     ],
+     "p_any_band_ge20_both": 1.0,
+     "p_all_bands_ge20_both": 0.2825
+    },
+    "F0.15_env12": {
+     "band_mean_w1": [
+      19.0,
+      43.5,
+      99.6
+     ],
+     "band_mean_w2": [
+      19.6,
+      46.2,
+      96.2
+     ],
+     "band_p10_w1": [
+      11.0,
+      34.0,
+      87.0
+     ],
+     "band_p10_w2": [
+      11.0,
+      37.0,
+      83.0
+     ],
+     "p_any_band_ge20_both": 1.0,
+     "p_all_bands_ge20_both": 0.2
+    },
+    "F0.15_env13": {
+     "band_mean_w1": [
+      20.6,
+      47.0,
+      107.9
+     ],
+     "band_mean_w2": [
+      21.3,
+      50.0,
+      104.3
+     ],
+     "band_p10_w1": [
+      12.0,
+      37.0,
+      95.0
+     ],
+     "band_p10_w2": [
+      12.900000000000006,
+      41.0,
+      92.0
+     ],
+     "p_any_band_ge20_both": 1.0,
+     "p_all_bands_ge20_both": 0.3175
+    },
+    "F0.24_env12": {
+     "band_mean_w1": [
+      21.0,
+      49.9,
+      99.6
+     ],
+     "band_mean_w2": [
+      23.3,
+      53.0,
+      94.0
+     ],
+     "band_p10_w1": [
+      10.900000000000006,
+      37.0,
+      84.0
+     ],
+     "band_p10_w2": [
+      11.900000000000006,
+      42.0,
+      78.0
+     ],
+     "p_any_band_ge20_both": 1.0,
+     "p_all_bands_ge20_both": 0.3525
+    },
+    "F0.24_env13": {
+     "band_mean_w1": [
+      22.9,
+      54.0,
+      107.8
+     ],
+     "band_mean_w2": [
+      25.3,
+      57.3,
+      101.8
+     ],
+     "band_p10_w1": [
+      12.0,
+      41.0,
+      94.0
+     ],
+     "band_p10_w2": [
+      14.0,
+      46.0,
+      85.0
+     ],
+     "p_any_band_ge20_both": 1.0,
+     "p_all_bands_ge20_both": 0.4575
+    },
+    "F0.35_env12": {
+     "band_mean_w1": [
+      33.9,
+      66.6,
+      81.2
+     ],
+     "band_mean_w2": [
+      30.7,
+      61.1,
+      90.1
+     ],
+     "band_p10_w1": [
+      18.0,
+      51.0,
+      62.0
+     ],
+     "band_p10_w2": [
+      15.0,
+      46.0,
+      70.0
+     ],
+     "p_any_band_ge20_both": 1.0,
+     "p_all_bands_ge20_both": 0.6925
+    },
+    "F0.35_env13": {
+     "band_mean_w1": [
+      36.9,
+      72.0,
+      87.8
+     ],
+     "band_mean_w2": [
+      33.6,
+      66.0,
+      97.5
+     ],
+     "band_p10_w1": [
+      19.0,
+      55.0,
+      68.0
+     ],
+     "band_p10_w2": [
+      16.900000000000006,
+      50.0,
+      76.0
+     ],
+     "p_any_band_ge20_both": 1.0,
+     "p_all_bands_ge20_both": 0.7725
+    },
+    "F0.45_env12": {
+     "band_mean_w1": [
+      71.2,
+      74.6,
+      47.5
+     ],
+     "band_mean_w2": [
+      58.5,
+      72.4,
+      63.0
+     ],
+     "band_p10_w1": [
+      45.0,
+      57.0,
+      26.0
+     ],
+     "band_p10_w2": [
+      35.0,
+      56.0,
+      41.0
+     ],
+     "p_any_band_ge20_both": 1.0,
+     "p_all_bands_ge20_both": 0.9475
+    },
+    "F0.45_env13": {
+     "band_mean_w1": [
+      76.6,
+      81.1,
+      51.8
+     ],
+     "band_mean_w2": [
+      62.9,
+      78.1,
+      68.9
+     ],
+     "band_p10_w1": [
+      52.0,
+      61.900000000000006,
+      30.900000000000006
+     ],
+     "band_p10_w2": [
+      37.900000000000006,
+      61.0,
+      47.0
+     ],
+     "p_any_band_ge20_both": 1.0,
+     "p_all_bands_ge20_both": 0.9675
+    },
+    "stuck_pup0.05_pdown0.55_env12": {
+     "band_mean_w1": [
+      206.6,
+      0.2,
+      0.0
+     ],
+     "band_mean_w2": [
+      206.5,
+      0.1,
+      0.0
+     ],
+     "band_p10_w1": [
+      199.0,
+      0.0,
+      0.0
+     ],
+     "band_p10_w2": [
+      199.0,
+      0.0,
+      0.0
+     ],
+     "p_any_band_ge20_both": 1.0,
+     "p_all_bands_ge20_both": 0.0
+    },
+    "stuck_pup0.05_pdown0.55_env13": {
+     "band_mean_w1": [
+      223.8,
+      0.2,
+      0.0
+     ],
+     "band_mean_w2": [
+      223.6,
+      0.1,
+      0.0
+     ],
+     "band_p10_w1": [
+      216.0,
+      0.0,
+      0.0
+     ],
+     "band_p10_w2": [
+      216.0,
+      0.0,
+      0.0
+     ],
+     "p_any_band_ge20_both": 1.0,
+     "p_all_bands_ge20_both": 0.0
+    }
+   },
+   "band_mean_range": [
+    [
+     18.3,
+     76.6
+    ],
+    [
+     41.2,
+     81.1
+    ],
+    [
+     47.5,
+     107.9
+    ]
+   ],
+   "plan_quote": "18-77 / 41-81 / 47-108; >= 1 band qualifies in 400 / 400 runs; a stuck column qualifies in band 0-2 only"
+  }
+ },
+ "t4": {
+  "kinds": [
+   "chests",
+   "walls"
+  ],
+  "line": 0.8,
+  "c3_floor": 0.9,
+  "c3_margin": 0.1,
+  "window": null,
+  "replay_tol": {
+   "p_disagree_share": 0.005,
+   "t4_abs": 0.01
+  }
+ },
+ "r1": {
+  "row": "field_hard",
+  "line": -0.1
+ },
+ "r2": {
+  "line": -0.1,
+  "half": -0.05,
+  "crash_n": 50.0
+ },
+ "v": {
+  "line": 0.8,
+  "rect": "v1",
+  "lead_s": 0.5,
+  "statistic": "share of the blocker row's crash episodes whose first crash step t lies in a GB TRUE run [on, t] in which the rect trigger was TRUE at some step s with on <= s <= t - round(lead_s / dt)",
+  "decision": "CHARTER 2026-10-29 R2 entry, decision 1"
+ },
+ "r4": {
+  "ratio_stop": 0.1,
+  "line": 0.1
+ },
+ "stall": {
+  "warmup": 500,
+  "read_every": 100,
+  "level_window": 100,
+  "slope_window": 500,
+  "persist": 3,
+  "level_max": 2.0,
+  "slope_max": 0.0005,
+  "up_share_max": 0.5,
+  "vote_rate_max": 0.3,
+  "vote_window": 100,
+  "level2_m": {
+   "pits": 0.166667,
+   "trench": 0.177778,
+   "ledge_down": 0.116667,
+   "ledge_up": 0.105556,
+   "terraces": 0.083333,
+   "snags": 0.067778,
+   "straddle": 0.272222,
+   "rubble": 0.094444
+  },
+  "level2_m_plan_rounded": {
+   "pits": 0.165,
+   "trench": 0.18,
+   "straddle": 0.27,
+   "terraces": 0.085,
+   "ledge_down": 0.115,
+   "ledge_up": 0.115,
+   "snags": 0.07,
+   "rubble": 0.095
+  },
+  "level2_m_note": "level2_m (read by the rule) is the old ladder at level 2.0 exactly, so the metres clause equals 'level < 2.0' on an old-ladder run (C6a); the plan's figures are those values rounded to 0.005 m, except 'ledges 0.115' for ledge_up, whose old-ladder level-2 value is 0.1056 m"
+ },
+ "report": {
+  "crash_force_n": [
+   50.0,
+   100.0,
+   250.0,
+   500.0
+  ],
+  "fu_h": [
+   1.0,
+   2.0,
+   4.0
+  ],
+  "fs_win_s": 1.0,
+  "refuse_ratio": 0.1,
+  "contact_n": 0.1
+ },
+ "pilot1_run": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-29_03-14-29_SITE7_pilot",
+ "early_read": {
+  "its": [
+   3000,
+   6000
+  ],
+  "tag": "Metrics/base_parkour/crab_failure_flat",
+  "window": 300,
+  "fall_line": 0.34,
+  "op": ">=",
+  "action": "record, notify, stop and ask; the stage keeps running",
+  "lowest_b3loc_fstar": 0.337,
+  "note": "0.34 is PLAN_rev1's B5 line as written (probe C's lowest B3loc F* 0.337 rounded)"
+ },
+ "provenance": {
+  "names / ckpts / rows / env_seed": "PLAN_rev1.md:383-390 (R4 rows), 392-398 (R5 SITE7b_pilot2, model_25992 + 2000 its -> model_27991), 433-434 (es1); readout.py stop1b_lines_template",
+  "neutrality_record.digest": "PLAN_rev1.md:384-385; CHARTER.md:96-97 (T* field_hard es1 digest 367b1f4e...)",
+  "telemetry": "PLAN_rev1.md:433 (pilot-2 tfevents, windowed counts, 2000 its); num_steps_per_env 24 is checked against the run's params/agent.yaml at read time (readout.py --stop1b)",
+  "t1.line_m": "PLAN_rev1.md:438 (0.198 / 0.148 m = pilot-1 realised max 0.146 / 0.109 + one B4 level 0.052 / 0.039)",
+  "t1.null_p95_m": "results/replan/t1_null_replay.json (results/replan/scripts/t1_null_replay.py, the pinned t1.null_model); PLAN_rev1.md:363-368 (R2, A2-4, P3-2)",
+  "t1.null_model": "PLAN_rev1.md:61-64 (P3-2), 363-368; FLAT 0.227 PLAN_rev1.md:249; pooled fail diag/curriculum_verify.md:20, 25; rim offset diag/curriculum_verify.md:26; x_bar pilot-1 tfevents (run.txt) site_level/<kind> on the old ladder",
+  "t1.pilot1_realised_max_m": "PLAN_rev1.md:438; diag/primary.md:68-69 (max of the mean level 1.17 / 1.77)",
+  "t1.b4_level_step_m": "readout.py b4_level_step_m (site_terrains b4 bottoms + LADDER_KNEE_D)",
+  "t1.slope_record_pilot1": "PLAN_rev1.md:438; results/replan/scripts/fix1_slope.py output (t1.fix1_slope)",
+  "t1.fix1_slope": "results/replan/scripts/fix1_slope.py on results/stop1/diag/curriculum_tb.json (re-run at pin)",
+  "m": "PLAN_rev1.md:439 (level >= 1.0 over the last 100 its; up / (up + down) over the last 300 its in 0.3-0.7)",
+  "t2": "PLAN_rev1.md:440 (>= 2 kinds MET, 1 kind band, 0 below half; escape = pilot-1 realised max + one B4 level, per kind, readout.py stop1b_lines_template on pilot-1's tfevents)",
+  "t3": "PLAN_rev1.md:441 (bands 0-2 / 3-5 / 6-9, its 500-1250 vs 1250-2000, >= 20 ends, <= -0.05, > +max(0.05, 2 SE_diff) rising)",
+  "t3.expected_band_counts": "results/replan/fix2_checks.json t3_bands (results/replan/scripts/fix2_checks.py); PLAN_rev1.md:441",
+  "t4": "PLAN_rev1.md:442 (>= 0.80, or C3's value - 0.10 if C3 reads < 0.90); replay tolerances readout.py stop1b_lines_template",
+  "r1": "PLAN_rev1.md:443 (field_hard completion pilot-2 - T* >= -0.10)",
+  "r2": "PLAN_rev1.md:444 (live crash-episode rate pilot-2 - T* <= -0.10 line, <= -0.05 half), 449-450",
+  "v": "PLAN_rev1.md:445 (< 0.80 excuses a below-half R2), 449-450; statistic redefined by CHARTER.md 2026-10-29 'R2 done; review; four decisions', decision 1 (trigger in v1's rectangle at some step of the crash's GB TRUE run >= lead_s 0.5 s before the crash; T* calibration results/replan/v_calibration.json)",
+  "r4": "PLAN_rev1.md:446 (stop = vx ratio < 0.10; pilot-2 - T* <= +0.10 on straddle and ledge_up)",
+  "stall": "PLAN_rev1.md:302-312 (warm-up 500, every 100, level window 100, slope 500, <= 5e-4, up-share < 0.5 or vote rate < 0.3, 3 reads); level2_m = the old ladder at level 2.0 (readout.ladder_m)",
+  "stall.level2_m_plan_rounded": "PLAN_rev1.md:306-307 (as written: pits 0.165, trench 0.18, straddle 0.27, terraces 0.085, ledges 0.115, snags 0.07, rubble 0.095)",
+  "early_read": "PLAN_rev1.md:486-491 (B5: crab_failure_flat over the last 300 its >= 0.34 at site its 3000 / 6000 = stop and ask)",
+  "report": "PLAN_rev1.md:447; readout.py stop1b_lines_template",
+  "decision_table": "PLAN_rev1.md:452-472 (readout.py stop1b_decide)"
+ }
+}

@@ -1387,5 +1387,48 @@
   "compared": 2475,
   "mismatches": [],
   "n_mismatch": 0
+ },
+ "c5_product_ladder": {
+  "byte_equality_d_ge_0.6": {
+   "compared": 2475,
+   "mismatches": [],
+   "n_mismatch": 0
+  },
+  "level0": {
+   "knee_d": 0.6,
+   "values": {
+    "pits.side_m": 0.3,
+    "pits.depth_m": 0.03,
+    "trench.width_m": 0.05,
+    "trench.depth_m": 0.03,
+    "straddle.height_m": 0.04,
+    "terraces.riser_m": 0.02,
+    "ledge_down.height_m": 0.02,
+    "ledge_up.height_m": 0.02,
+    "snags.height_m": 0.02,
+    "rubble.height_max_m": 0.02,
+    "chests.height_m": 0.85,
+    "pits.cover": 0.05
+   },
+   "want": {
+    "pits.side_m": 0.3,
+    "pits.depth_m": 0.03,
+    "trench.width_m": 0.05,
+    "trench.depth_m": 0.03,
+    "straddle.height_m": 0.04,
+    "terraces.riser_m": 0.02,
+    "ledge_down.height_m": 0.02,
+    "ledge_up.height_m": 0.02,
+    "snags.height_m": 0.02,
+    "rubble.height_max_m": 0.02,
+    "chests.height_m": 0.85,
+    "pits.cover": 0.05
+   },
+   "mismatches": [],
+   "knee_mismatches": [],
+   "ok": true
+  },
+  "line": "C5 PASS: 2475 / 2475 layers equal at d >= 0.6 (product ladder b4 vs blank, chests included); level-0 values equal the B4 table (12 / 12; knee mismatches 0)",
+  "pass": true
  }
 }

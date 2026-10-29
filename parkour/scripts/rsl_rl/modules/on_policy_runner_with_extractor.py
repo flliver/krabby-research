@@ -104,6 +104,50 @@ def check_checkpoint_obs_layout(checkpoint, train_cfg, source: str = "the checkp
                          + "; ".join(f"{k}: {saved.get(k)!r} != {current.get(k)!r}" for k in differ))
 
 
+#: NOTE(site teacher PLAN_rev1 rec 7, 2026-10-29): the checkpoint key of the critic-only observation group's record
+#: (``train_cfg["critic_obs"]``, from the omni runner cfgs' ``_apply_critic_obs`` under ``KRABBY_SITE_CRITIC_OBS=1``).
+#: Written only with the record; a checkpoint or cfg without one has no such group (the critic reads the policy
+#: observation, or whatever ``critic`` group another task's env declares), so every existing checkpoint is unchanged.
+CRITIC_OBS_CKPT_KEY = "omni_critic_obs"
+
+
+def _plain_record(record) -> dict:
+    """A record as plain data (sequences -> lists), so a tuple / list round trip through a cfg dump compares equal."""
+    return {k: (list(v) if isinstance(v, (list, tuple)) else v) for k, v in dict(record).items()}
+
+
+def critic_obs_record(train_cfg) -> dict | None:
+    """The cfg's critic-group record (``train_cfg["critic_obs"]``), or None (no critic-only group)."""
+    record = train_cfg.get("critic_obs") if hasattr(train_cfg, "get") else None
+    return _plain_record(record) if isinstance(record, dict) else None
+
+
+def check_critic_obs_width(record: dict | None, num_obs: int, num_critic_obs: int | None) -> None:
+    """A critic-group record needs the env's ``critic`` group (``num_critic_obs``, None = absent) to be exactly the
+    policy observation + ``extra_dim`` columns. No record: nothing is checked."""
+    if record is None:
+        return
+    want = int(num_obs) + int(record["extra_dim"])
+    if num_critic_obs is None:
+        raise ValueError(f"the agent cfg records a critic observation group ({record.get('group')!r}, policy + "
+                         f"{record['extra_dim']}) but the env has none: the env and runner cfgs disagree on "
+                         "KRABBY_SITE_CRITIC_OBS")
+    if int(num_critic_obs) != want:
+        raise ValueError(f"the env's critic observation is {num_critic_obs} wide; the agent cfg's critic record "
+                         f"declares policy {num_obs} + {record['extra_dim']} = {want}")
+
+
+def check_checkpoint_critic_obs(checkpoint, train_cfg, source: str = "the checkpoint") -> None:
+    """The checkpoint's critic-group record (absent = none) must equal the cfg's (absent = none): the critic load is
+    strict, so a mismatch is refused here with the knob's name instead of a tensor-shape error."""
+    saved = checkpoint.get(CRITIC_OBS_CKPT_KEY) if hasattr(checkpoint, "get") else None
+    saved = None if saved is None else _plain_record(saved)
+    current = critic_obs_record(train_cfg)
+    if saved != current:
+        raise ValueError(f"{source} was trained with critic observation group {saved!r}, this cfg builds "
+                         f"{current!r}: an eval / resume must carry the training run's KRABBY_SITE_CRITIC_OBS")
+
+
 def filter_ppo_alg_cfg(alg_class, alg_cfg: dict) -> dict:
     """The algorithm-cfg keys ``alg_class.__init__`` accepts; raise on any other unknown key.
 
@@ -189,6 +233,9 @@ class OnPolicyRunnerWithExtractor(OnPolicyRunner):
             num_privileged_obs = extras["observations"][self.privileged_obs_type].shape[1]
         else:
             num_privileged_obs = num_obs
+        # NOTE(site teacher PLAN_rev1 rec 7): a critic-group record must match the env's critic group (no record: no-op)
+        check_critic_obs_width(critic_obs_record(train_cfg), num_obs,
+                               num_privileged_obs if self.privileged_obs_type == "critic" else None)
         estimator_class = eval(self.estimator_cfg.pop("class_name"))
         estimator: DefaultEstimator = estimator_class(**self.estimator_cfg).to(self.device)
         policy_class = self._resolve_policy_class(self.policy_cfg.pop("class_name"))
@@ -932,6 +979,10 @@ class OnPolicyRunnerWithExtractor(OnPolicyRunner):
         obs_record = obs_layout_record(self.cfg)
         if obs_record is not None:
             saved_dict[OBS_LAYOUT_CKPT_KEY] = obs_record
+        # -- the critic-only observation group's record, only with one (every other checkpoint is unchanged)
+        critic_record = critic_obs_record(self.cfg)
+        if critic_record is not None:
+            saved_dict[CRITIC_OBS_CKPT_KEY] = critic_record
         # save model
         torch.save(saved_dict, path)
 
@@ -943,6 +994,8 @@ class OnPolicyRunnerWithExtractor(OnPolicyRunner):
         loaded_dict = torch.load(path, weights_only=False)
         # the checkpoint's observation layout (absent = v1) must be this cfg's (absent = v1), before any shape error
         check_checkpoint_obs_layout(loaded_dict, self.cfg, source=str(path))
+        # ... and its critic-group record (absent = none) this cfg's (absent = none), before the strict critic load
+        check_checkpoint_critic_obs(loaded_dict, self.cfg, source=str(path))
         if is_omni_student(self.cfg):
             # a student checkpoint must have been trained on this cfg's camera layout (rig, groups, shape and every
             # camera knob); a teacher checkpoint (no depth encoder) is not checked

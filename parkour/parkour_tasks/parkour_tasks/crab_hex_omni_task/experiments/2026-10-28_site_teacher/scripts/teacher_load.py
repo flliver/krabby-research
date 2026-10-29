@@ -104,12 +104,15 @@ def layout_of(ckpt_dict: dict) -> Layout:
     return Layout(str(rec["layout"]), int(rec.get("hist_frames", 10)), dict(rec))
 
 
-def build(layout: Layout, num_actions: int = NUM_ACTIONS):
-    """An untrained (actor-critic, estimator) pair of the omni teacher's shape for ``layout`` (CPU, eval mode)."""
+def build(layout: Layout, num_actions: int = NUM_ACTIONS, critic_extra: int = 0):
+    """An untrained (actor-critic, estimator) pair of the omni teacher's shape for ``layout`` (CPU, eval mode).
+    ``critic_extra``: the critic-only group's extra columns (PLAN_rev1 rec 7; 0 = no group), so a critic-armed
+    checkpoint's critic (policy width + 4) loads strictly too."""
     crab, est = modules()
     s = layout.sizes
     policy = crab.CrabHexActorCriticRMA(
-        layout.width, num_actions, actor_hidden_dims=list(ACTOR_HIDDEN), critic_hidden_dims=list(CRITIC_HIDDEN),
+        layout.width + int(critic_extra), num_actions, actor_hidden_dims=list(ACTOR_HIDDEN),
+        critic_hidden_dims=list(CRITIC_HIDDEN),
         activation=ACTIVATION, init_noise_std=INIT_STD, noise_std_type=STD_TYPE,
         priv_encoder_dims=list(PRIV_ENCODER), scan_encoder_dims=list(SCAN_ENCODER), tanh_encoder_output=False,
         actor={"num_prop": s["num_prop"], "num_scan": s["num_scan"], "num_priv_explicit": s["num_priv_explicit"],
@@ -128,7 +131,8 @@ def load(ckpt):
     layout = layout_of(d)
     msd = d["model_state_dict"]
     n_act = int(msd["actor.actor_backbone.6.bias"].shape[0]) if "actor.actor_backbone.6.bias" in msd else NUM_ACTIONS
-    policy, estimator = build(layout, n_act)
+    crec = d.get("omni_critic_obs")                    # the runner's CRITIC_OBS_CKPT_KEY (absent = no critic group)
+    policy, estimator = build(layout, n_act, critic_extra=int(crec["extra_dim"]) if crec else 0)
     policy.load_state_dict(msd, strict=True)
     estimator.load_state_dict(d["estimator_state_dict"], strict=True)
     return policy.actor.eval(), estimator.eval(), layout

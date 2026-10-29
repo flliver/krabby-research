@@ -28,6 +28,27 @@ commanded direction, looked up on the kind raster. On a blocked row every swappe
 the command with cols 0-1 replaced by ``torch.where(blocked[:, None], 0, cmd[:, :2])`` (yaw rate and facing
 untouched); on an unblocked row ``c_eff`` holds the command's values exactly, so each twin is bitwise its original.
 
+Corridor geometry (``KRABBY_SITE_SLACK_GEOM=corridor``, PLAN_rev1 B1)
+--------------------------------------------------------------------
+Armed by the ``parkours.base_parkour`` instance attributes ``site_slack_geom`` / ``site_slack_halfw``
+(:func:`slack_geometry`); absent, every path above runs unchanged. Armed:
+
+* :func:`corridor_now` -- ``site_task_math.corridor_flags`` on the kind raster (raw corridor hit, ``|c_xy| >= 0.05``,
+  yaw twin); :func:`nearest_blocker` -- the root's nearest blocker cell (``site_task_math.blocker_distance_field``,
+  built once per process); :func:`latched_now` -- the per-env latch (:data:`SLACK_LATCH_ATTR`), cleared by a command
+  resample (the command term's ``command_counter`` moved), an episode start (``common_step_counter -
+  episode_length_buf`` moved), ``|c_xy| < 0.05`` or no blocker cell within 1.96 m. It reads no RNG;
+* :func:`blocked_now` is the latched planar flag, :func:`yaw_blocked_now` the yaw flag, and :func:`effective_command`
+  the ONE effective-command tensor (``site_task_math.effective_command_corridor``: cols 0-1 zeroed where latched,
+  col 2 where yaw-blocked) that every twin reads, the ``_cmd_gate`` twins and the yaw swap set
+  (``track_ang_vel_z_exp_slack``, ``reward_yaw_progress_slack``, ``reward_facing_exp_slack``) included; the clock pair
+  stays on the raw command (``SLACK_KEEP``);
+* the view's ``get_term("base_velocity")`` returns a command-term view whose ``heading_target`` is the robot's own
+  heading on yaw-blocked rows (:func:`effective_heading_target`), so the facing error reads exactly 0 there;
+* :func:`slack_state` -- the per-step producers the telemetry and the critic group read (raw / latched / yaw flags,
+  nearest blocker distance and direction, T4's moving / near / pointing masks, cross-track speed);
+  :func:`slack_critic_features` -- the critic group's four columns.
+
 No kernel is re-implemented. :class:`_SlackEnv` is an attribute-delegating view of the env whose
 ``command_manager.get_command("base_velocity")`` returns ``c_eff``; each twin calls its ORIGINAL with that view:
 
@@ -47,10 +68,12 @@ into :data:`_ORIGINALS`.
 
 Per-step caches
 ---------------
-The blocked mask, ``c_eff`` and the per-body blocker contacts are cached on the env keyed by the PHYSICS step
+The blocked mask, ``c_eff``, the corridor flags, the latch and the per-body blocker contacts are cached on the env
+keyed by the PHYSICS step
 (``env._sim_step_counter``; ``common_step_counter`` on a stand-in without it): the parkour term computes the crash
 flag before ``common_step_counter`` is incremented and the reward manager after, on the same physics state, so a
-physics-step key lets both share one evaluation.
+physics-step key lets both share one evaluation. The latch advances once per physics step, in whichever caller
+asks first; an observation computed after the step's resets reads that same (pre-reset) value.
 """
 
 from __future__ import annotations
@@ -60,6 +83,7 @@ import importlib.util
 import inspect
 import sys
 from pathlib import Path
+from typing import NamedTuple
 
 import torch
 
@@ -74,6 +98,10 @@ __all__ = [
     "reward_forward_progress_along_command_slack", "reward_feet_air_time_positive_slack",
     "penalty_excess_feet_in_contact_forward_slack", "reward_tracking_command_vel_on_obstacle_slack",
     "reward_obstacle_clearance_omni_slack", "FUNC_TWINS", "CLASS_TWINS", "make_slack_class",
+    "SLACK_GEOM_ATTR", "SLACK_LATCH_ATTR", "BLOCKER_FIELD_ATTR", "slack_geometry", "corridor_armed",
+    "corridor_now", "nearest_blocker", "latched_now", "yaw_blocked_now", "effective_heading_target",
+    "blocker_near_bodies", "SlackState", "slack_state", "slack_critic_features",
+    "track_ang_vel_z_exp_slack", "reward_yaw_progress_slack", "reward_facing_exp_slack", "YAW_TWINS",
 ]   # the two CLASS_TWINS are module attributes too, built on first access (kept out of ``*``: their bases are Isaac)
 
 # ------------------------------------------------------------------------------ the knob tables (pure, by path)
@@ -96,13 +124,18 @@ def _knobs():
 
 
 SLACK_COMMAND = _knobs().SLACK_COMMAND
-#: twin name -> the original's ``module:name`` (from ``site_task_knobs.SLACK_SWAP``).
-_TWIN_ORIGINAL = {twin: orig for orig, twin in _knobs().SLACK_SWAP.values()}
+#: twin name -> the original's ``module:name`` (from ``site_task_knobs.SLACK_SWAP`` and ``SLACK_YAW_SWAP``).
+_TWIN_ORIGINAL = {twin: orig for orig, twin in (*_knobs().SLACK_SWAP.values(), *_knobs().SLACK_YAW_SWAP.values())}
 
 #: env attributes this module caches on (absent until a site term runs).
 STEP_CACHE_ATTR = "_krabby_site_step_cache"
 NONFOOT_ATTR = "_krabby_site_nonfoot"
 BLOCKER_NEAR_ATTR = "_krabby_site_blocker_near"
+#: corridor geometry: ``(geom | None, halfw | None)`` read once from the parkour term cfg; the per-env latch memory
+#: (``{"latch", "counter", "stamp"}``); the kind raster's ``(dist_m, off_x, off_y)`` blocker distance field.
+SLACK_GEOM_ATTR = "_krabby_site_slack_geom"
+SLACK_LATCH_ATTR = "_krabby_site_slack_latch"
+BLOCKER_FIELD_ATTR = "_krabby_site_blocker_field"
 
 
 # ============================================================================ helpers
@@ -204,18 +237,16 @@ def _blocker_near_mask(env, layers):
     return mask
 
 
-def blocker_contact_bodies(env, crash_force_n: float) -> torch.Tensor:
-    """``(N, B)`` bool, B = the non-foot bodies of :func:`_nonfoot` in sensor order: pushing a blocker this
-    physics step (module docstring). All False without site layers. Cached per physics step and threshold."""
+def blocker_near_bodies(env) -> torch.Tensor:
+    """``(N, B)`` bool, B = the non-foot bodies of :func:`_nonfoot` in sensor order: on the blocker raster dilated by
+    2 px (the chassis by any of its 9 footprint points, a link by its origin) -- the crash recorder's near mask, any
+    force. All False without site layers. Cached per physics step."""
     def compute():
         layers = _sr.site_layers(env)
-        sids, bids, _names, ci = _nonfoot(env)
+        _sids, bids, _names, ci = _nonfoot(env)
         if layers is None:
-            return torch.zeros(env.num_envs, len(sids), dtype=torch.bool, device=env.device)
-        k = _knobs()
-        sensor = env.scene.sensors[k.CONTACT_SENSOR]
-        robot = env.scene[k.ROBOT]
-        f_xy = torch.norm(sensor.data.net_forces_w_history[:, 0, sids, :2], dim=-1)          # (N, B)
+            return torch.zeros(env.num_envs, len(bids), dtype=torch.bool, device=env.device)
+        robot = env.scene[_knobs().ROBOT]
         near_mask = _blocker_near_mask(env, layers)
         pos = robot.data.body_pos_w[:, bids, :2]
         near = _under(env, layers, near_mask, pos[..., 0], pos[..., 1], False)
@@ -223,7 +254,22 @@ def blocker_contact_bodies(env, crash_force_n: float) -> torch.Tensor:
             pts = stm.chassis_points(pos[:, ci], robot.data.heading_w)                       # (N, 9, 2)
             near = near.clone()
             near[:, ci] = _under(env, layers, near_mask, pts[..., 0], pts[..., 1], False).any(dim=-1)
-        return stm.blocker_contact(f_xy, near, crash_force_n)
+        return near
+
+    return _cached(env, "blocker_near", compute)
+
+
+def blocker_contact_bodies(env, crash_force_n: float) -> torch.Tensor:
+    """``(N, B)`` bool, B = the non-foot bodies of :func:`_nonfoot` in sensor order: pushing a blocker this
+    physics step (module docstring). All False without site layers. Cached per physics step and threshold."""
+    def compute():
+        layers = _sr.site_layers(env)
+        sids, _bids, _names, _ci = _nonfoot(env)
+        if layers is None:
+            return torch.zeros(env.num_envs, len(sids), dtype=torch.bool, device=env.device)
+        sensor = env.scene.sensors[_knobs().CONTACT_SENSOR]
+        f_xy = torch.norm(sensor.data.net_forces_w_history[:, 0, sids, :2], dim=-1)          # (N, B)
+        return stm.blocker_contact(f_xy, blocker_near_bodies(env), crash_force_n)
 
     return _cached(env, ("blocker_contact", float(crash_force_n)), compute)
 
@@ -245,10 +291,187 @@ def terminate_site_impact(env, ang_rate_limit: float, asset_cfg=None) -> torch.T
     return stm.impact(asset.data.root_ang_vel_b[:, :2], ang_rate_limit)
 
 
+# ============================================================================ corridor geometry (PLAN_rev1 B1)
+def slack_geometry(env) -> tuple[str | None, float | None]:
+    """``(geom, halfw)``: the ``parkours.base_parkour`` instance attributes ``KRABBY_SITE_SLACK_GEOM`` writes
+    (``("corridor", 1.4)`` armed, ``(None, None)`` otherwise), read once and cached on the env."""
+    cached = getattr(env, SLACK_GEOM_ATTR, None)
+    if cached is None:
+        k = _knobs()
+        term = getattr(getattr(getattr(env, "cfg", None), "parkours", None), k.PARKOUR_TERM, None)
+        geom = getattr(term, k.SITE_SLACK_GEOM_ATTR, None)
+        halfw = getattr(term, k.SITE_SLACK_HALFW_ATTR, None)
+        if geom is not None and (geom != k.SLACK_GEOM_CORRIDOR or halfw is None or not float(halfw) > 0.0):
+            raise RuntimeError(f"parkours.{k.PARKOUR_TERM} carries {k.SITE_SLACK_GEOM_ATTR}={geom!r} / "
+                               f"{k.SITE_SLACK_HALFW_ATTR}={halfw!r}: only ({k.SLACK_GEOM_CORRIDOR!r}, w > 0) exists")
+        cached = (geom, None if halfw is None else float(halfw))
+        setattr(env, SLACK_GEOM_ATTR, cached)
+    return cached
+
+
+def corridor_armed(env) -> bool:
+    """Is the corridor geometry armed (:func:`slack_geometry`)?"""
+    return slack_geometry(env)[0] is not None
+
+
+def _robot(env):
+    return env.scene[_knobs().ROBOT]
+
+
+def corridor_now(env) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    """``(raw, active, yaw)``, ``(N,)`` bool: ``site_task_math.corridor_flags`` on the kind raster for the TRUE
+    command at this physics step (``raw`` / ``yaw`` all False without site layers; ``active`` = ``|c_xy| >= 0.05``).
+    Cached per physics step."""
+    def compute():
+        cmd = env.command_manager.get_command(SLACK_COMMAND)
+        layers = _sr.site_layers(env)
+        if layers is None:
+            none = torch.zeros(env.num_envs, dtype=torch.bool, device=env.device)
+            return none, torch.linalg.norm(cmd[:, :2], dim=-1) >= stm.BLOCKED_MIN_SPEED, none
+        robot = _robot(env)
+
+        def kind_at(x, y):
+            return _under(env, layers, layers.kind, x, y, _sr.KIND_GROUND)
+
+        return stm.corridor_flags(kind_at, robot.data.root_pos_w[:, :2], robot.data.heading_w, cmd,
+                                  halfw=slack_geometry(env)[1] or stm.CORRIDOR_HALFW_M)
+
+    return _cached(env, "slack_corridor", compute)
+
+
+def _blocker_field(env, layers):
+    field = getattr(env, BLOCKER_FIELD_ATTR, None)
+    if field is None:
+        field = stm.blocker_distance_field(layers.kind, layers.frame.hs)
+        setattr(env, BLOCKER_FIELD_ATTR, field)
+    return field
+
+
+def nearest_blocker(env) -> tuple[torch.Tensor, torch.Tensor]:
+    """``(dist_m (N,), to_blocker_w (N, 2))``: the distance from the root's pixel to the nearest blocker pixel
+    (metres, float32; +inf past 2.56 m or without site layers) and the world vector to it (0 where none). Cached
+    per physics step; the distance field is built once."""
+    def compute():
+        layers = _sr.site_layers(env)
+        if layers is None:
+            return (torch.full((env.num_envs,), float("inf"), device=env.device),
+                    torch.zeros(env.num_envs, 2, device=env.device))
+        dist, off_x, off_y = _blocker_field(env, layers)
+        root = _robot(env).data.root_pos_w[:, :2]
+        d = _under(env, layers, dist, root[:, 0], root[:, 1], float("inf"))
+        ox = _under(env, layers, off_x, root[:, 0], root[:, 1], 0)
+        oy = _under(env, layers, off_y, root[:, 0], root[:, 1], 0)
+        return d, torch.stack((ox, oy), dim=-1).to(root.dtype) * float(layers.frame.hs)
+
+    return _cached(env, "slack_nearest", compute)
+
+
+def _new_hold(env, state: dict) -> torch.Tensor:
+    """``(N,)`` bool: a new hold since the last latch step -- the command term's ``command_counter`` moved (a
+    resample) or the episode-start stamp ``common_step_counter - episode_length_buf`` moved (a reset; the stamp is
+    the same before and after the post-physics counter increment). All True on the first call. Updates ``state``."""
+    term = env.command_manager.get_term(SLACK_COMMAND)
+    counter = getattr(term, "command_counter", None)
+    buf = getattr(env, "episode_length_buf", None)
+    stamp = None if buf is None else int(env.common_step_counter) - buf
+    first = "latch" not in state
+    new = torch.full((env.num_envs,), first, dtype=torch.bool, device=env.device)
+    for key, now in (("counter", counter), ("stamp", stamp)):
+        if now is None:
+            continue
+        prev = state.get(key)
+        if prev is not None:
+            new = new | (now != prev)
+        state[key] = now.clone()
+    return new
+
+
+def latched_now(env) -> torch.Tensor:
+    """``(N,)`` bool: the latched planar corridor flag (``site_task_math.latch_update`` on :func:`corridor_now`,
+    in reach = a blocker cell within ``LATCH_RADIUS_M`` of the root). Advances the per-env latch once per physics
+    step; all False on the first step. Cached per physics step."""
+    def compute():
+        raw, active, _yaw = corridor_now(env)
+        dist, _to = nearest_blocker(env)
+        state = getattr(env, SLACK_LATCH_ATTR, None)
+        if state is None:
+            state = {}
+            setattr(env, SLACK_LATCH_ATTR, state)
+        new_hold = _new_hold(env, state)
+        prev = state.get("latch", torch.zeros_like(raw))
+        latch = stm.latch_update(prev, raw, active, dist <= stm.LATCH_RADIUS_M, new_hold)
+        state["latch"] = latch
+        return latch
+
+    return _cached(env, "slack_latched", compute)
+
+
+def yaw_blocked_now(env) -> torch.Tensor:
+    """``(N,)`` bool: the yaw twin (corridor geometry only; all False otherwise)."""
+    if not corridor_armed(env):
+        return torch.zeros(env.num_envs, dtype=torch.bool, device=env.device)
+    return corridor_now(env)[2]
+
+
+class SlackState(NamedTuple):
+    """The per-physics-step corridor producers (all ``(N,)`` unless noted) the telemetry and the critic read."""
+
+    raw: torch.Tensor           # bool: the unlatched corridor hit
+    latched: torch.Tensor       # bool: planar-blocked (raw, or held by the latch); latched-only = latched & ~raw
+    yaw: torch.Tensor           # bool: yaw-blocked
+    blocked: torch.Tensor       # bool: latched | yaw (probe S's P)
+    moving: torch.Tensor        # bool: |c_xy| >= 0.05 (TRUE command)
+    dist_m: torch.Tensor        # float32: root -> nearest blocker cell, metres, clipped at BLOCKER_DIST_CLIP_M
+    to_blocker_w: torch.Tensor  # (N, 2) float: root -> nearest blocker cell, world metres (0 where none)
+    near_any: torch.Tensor      # bool: a non-foot link in the crash recorder's 2 px near mask
+    points_at: torch.Tensor     # bool: c_hat . (nearest blocker cell - root) > 0
+    t4: torch.Tensor            # bool: moving & near_any & points_at (T4's denominator)
+    cross_track: torch.Tensor   # float: body velocity across the TRUE planar command, m/s (0 when not moving)
+
+
+def slack_state(env) -> SlackState:
+    """:class:`SlackState` at this physics step. Without the corridor geometry (or site layers) every flag is False,
+    ``dist_m`` is the clip and the vectors 0 -- a constant, so the critic group needs no parent knob. Cached per
+    physics step."""
+    def compute():
+        n, dev = env.num_envs, env.device
+        if not corridor_armed(env) or _sr.site_layers(env) is None:
+            off = torch.zeros(n, dtype=torch.bool, device=dev)
+            zero = torch.zeros(n, device=dev)
+            return SlackState(off, off, off, off, off, torch.full((n,), stm.BLOCKER_DIST_CLIP_M, device=dev),
+                              torch.zeros(n, 2, device=dev), off, off, off, zero)
+        robot = _robot(env)
+        cmd = env.command_manager.get_command(SLACK_COMMAND)
+        raw, moving, yaw = corridor_now(env)
+        latched = latched_now(env)
+        dist, to_blocker = nearest_blocker(env)
+        near_any = blocker_near_bodies(env).any(dim=-1)
+        points_at = stm.points_at_blocker(cmd[:, :2], robot.data.heading_w, to_blocker)
+        return SlackState(
+            raw=raw, latched=latched, yaw=yaw, blocked=latched | yaw, moving=moving,
+            dist_m=torch.clamp(dist, max=stm.BLOCKER_DIST_CLIP_M), to_blocker_w=to_blocker,
+            near_any=near_any, points_at=points_at, t4=moving & near_any & points_at,
+            cross_track=stm.cross_track_speed(robot.data.root_lin_vel_b[:, :2], cmd[:, :2]),
+        )
+
+    return _cached(env, "slack_state", compute)
+
+
+def slack_critic_features(env) -> torch.Tensor:
+    """``(N, 4)`` float32: the critic group's columns -- raw, latched and yaw flags (0 / 1) and the nearest blocker
+    distance clipped at 2.5 m (mirror-invariant scalars, no bearing; PLAN_rev1 "critic group", probe K §4)."""
+    s = slack_state(env)
+    return torch.stack((s.raw.float(), s.latched.float(), s.yaw.float(), s.dist_m.float()), dim=-1)
+
+
 # ============================================================================ blocked-path slack
 def blocked_now(env) -> torch.Tensor:
     """``(N,)`` bool: a blocker cell among the probes beyond the leg envelope along the TRUE planar command
-    (and ``|c_xy| >= 0.05``). All False without site layers. Cached per physics step."""
+    (and ``|c_xy| >= 0.05``); under the corridor geometry, :func:`latched_now`. All False without site layers.
+    Cached per physics step."""
+    if corridor_armed(env):
+        return latched_now(env)
+
     def compute():
         layers = _sr.site_layers(env)
         if layers is None:
@@ -264,9 +487,12 @@ def blocked_now(env) -> torch.Tensor:
 
 def effective_command(env) -> torch.Tensor:
     """``c_eff``: the slack command's planar cols zeroed on blocked rows, every other value the command's own
-    (``torch.where`` copies them exactly). Cached per physics step."""
+    (``torch.where`` copies them exactly); under the corridor geometry also col 2 on yaw-blocked rows (the ONE
+    effective-command tensor). Cached per physics step."""
     def compute():
         cmd = env.command_manager.get_command(SLACK_COMMAND)
+        if corridor_armed(env):
+            return stm.effective_command_corridor(cmd, latched_now(env), yaw_blocked_now(env))
         blocked = blocked_now(env)
         planar = torch.where(blocked[:, None], torch.zeros_like(cmd[:, :2]), cmd[:, :2])
         return torch.cat((planar, cmd[:, 2:]), dim=1)
@@ -274,8 +500,40 @@ def effective_command(env) -> torch.Tensor:
     return _cached(env, "c_eff", compute)
 
 
+def effective_heading_target(env) -> torch.Tensor:
+    """``(N,)``: the command term's ``heading_target`` with the robot's own heading on yaw-blocked rows (facing
+    error exactly 0 there), every other value the term's own. Cached per physics step."""
+    def compute():
+        term = env.command_manager.get_term(SLACK_COMMAND)
+        return torch.where(yaw_blocked_now(env), _robot(env).data.heading_w, term.heading_target)
+
+    return _cached(env, "heading_target_eff", compute)
+
+
+class _SlackCommandTerm:
+    """Command-term view (corridor geometry): ``heading_target`` -> :func:`effective_heading_target`; all else the
+    term's own."""
+
+    __slots__ = ("_env", "_term")
+
+    def __init__(self, env, term):
+        object.__setattr__(self, "_env", env)
+        object.__setattr__(self, "_term", term)
+
+    @property
+    def heading_target(self):
+        return effective_heading_target(self._env)
+
+    def __getattr__(self, name):
+        return getattr(self._term, name)
+
+    def __setattr__(self, name, value):
+        setattr(self._term, name, value)
+
+
 class _SlackCommands:
-    """``command_manager`` view: ``get_command(SLACK_COMMAND)`` -> :func:`effective_command`; all else delegated."""
+    """``command_manager`` view: ``get_command(SLACK_COMMAND)`` -> :func:`effective_command` (and, under the corridor
+    geometry, ``get_term(SLACK_COMMAND)`` -> :class:`_SlackCommandTerm`); all else delegated."""
 
     __slots__ = ("_env",)
 
@@ -286,6 +544,12 @@ class _SlackCommands:
         if name == SLACK_COMMAND:
             return effective_command(self._env)
         return self._env.command_manager.get_command(name)
+
+    def get_term(self, name: str):
+        term = self._env.command_manager.get_term(name)
+        if name == SLACK_COMMAND and corridor_armed(self._env):
+            return _SlackCommandTerm(self._env, term)
+        return term
 
     def __getattr__(self, name):
         return getattr(self._env.command_manager, name)
@@ -391,6 +655,27 @@ def reward_obstacle_clearance_omni_slack(env, parkour_name, sensor_cfg, asset_cf
                  asset_cfg=asset_cfg, command_name=command_name, min_goal_progress=min_goal_progress,
                  min_forward_speed=min_forward_speed, min_forward_speed_cmd=min_forward_speed_cmd,
                  max_tilt_gravity_xy_sq=max_tilt_gravity_xy_sq)
+
+
+#: -- the yaw swap set (``site_task_knobs.SLACK_YAW_SWAP``; swapped only under the corridor geometry).
+def track_ang_vel_z_exp_slack(env, std, command_name, asset_cfg=_UNSET):
+    """Slack twin of IsaacLab ``track_ang_vel_z_exp`` (yaw-rate target 0 on yaw-blocked rows)."""
+    return _call("track_ang_vel_z_exp_slack", env, std=std, command_name=command_name, asset_cfg=asset_cfg)
+
+
+def reward_yaw_progress_slack(env, command_name="base_velocity", asset_cfg=_UNSET, clip=None):
+    """Slack twin of the omni ``reward_yaw_progress`` (no rotation income on yaw-blocked rows)."""
+    return _call("reward_yaw_progress_slack", env, command_name=command_name, asset_cfg=asset_cfg, clip=clip)
+
+
+def reward_facing_exp_slack(env, asset_cfg=_UNSET, parkour_name=None, command_name="base_velocity"):
+    """Slack twin of the omni ``reward_facing_exp`` (facing error 0, i.e. the full exp, on yaw-blocked rows)."""
+    return _call("reward_facing_exp_slack", env, asset_cfg=asset_cfg, parkour_name=parkour_name,
+                 command_name=command_name)
+
+
+#: The yaw twins by name (``site_task_knobs.SLACK_YAW_SWAP``'s twin names).
+YAW_TWINS = {f.__name__: f for f in (track_ang_vel_z_exp_slack, reward_yaw_progress_slack, reward_facing_exp_slack)}
 
 
 #: The function twins by name (``site_task_knobs.SLACK_SWAP``'s twin names, minus the two classes).

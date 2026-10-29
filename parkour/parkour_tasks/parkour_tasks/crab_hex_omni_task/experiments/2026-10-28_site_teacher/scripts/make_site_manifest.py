@@ -19,7 +19,11 @@ validator's speed / facing rules are the ones the omni rows pass):
   verbatim from their own manifests) adding ``KRABBY_OMNI_SCAN_ABLATE: flat`` (gate c, STOP 0 / 1);
 * report-only ``_zero`` / ``_freeze`` twins of the ``report_twins`` rows;
 * report-only ``_sitedr`` rows (the ``sitedr.kinds`` rows with the site-DR keys in their env block): the only rows
-  a pipeline spec may run under site DR (its row family must declare ``site_dr_report: true``, DESIGN §8.6).
+  a pipeline spec may run under site DR (its row family must declare ``site_dr_report: true``, DESIGN §8.6);
+* the optional ``extra_rows`` list (PLAN_rev1 U2, 2026-10-29): one site row per entry ``{id, kind, diff, env}`` --
+  ``site_row``'s env block with the entry's ``env`` appended (keys from :data:`EXTRA_ROW_ENV_KEYS` only), no twins,
+  written after every row above. A spec without the key writes exactly what it wrote before (``scenarios_site.yaml``
+  stays byte-identical); ``manifests/site_lowband.spec.yaml`` uses it alone for the U2 lower-band rows.
 """
 from __future__ import annotations
 
@@ -43,6 +47,8 @@ ABLATE_VAR = "KRABBY_OMNI_SCAN_ABLATE"
 SITE_DR_KEYS = ("KRABBY_SITE_GROUND_COMBINE", "KRABBY_SITE_FOOT_FRICTION", "KRABBY_SITE_FOOT_DYN_RATIO",
                 "KRABBY_SITE_FOOT_RESTITUTION", "KRABBY_SITE_ACTION_DELAY", "KRABBY_SITE_PROP_NOISE",
                 "KRABBY_SITE_ROD_SCALE", "KRABBY_SITE_CAM_SCALE")
+#: the env keys an ``extra_rows`` entry may add to its row (terrain geometry only: the bottom-rung ladder, PLAN_rev1 B4)
+EXTRA_ROW_ENV_KEYS = ("KRABBY_SITE_LADDER",)
 #: the hazard kinds (DESIGN §2.1 SITE_KINDS minus flat / legacy field / blockers), in SITE_KINDS order
 HAZARD_KINDS = ("pits", "trench", "ledge_down", "ledge_up", "terraces", "snags", "straddle", "rubble", "ramps")
 DEFAULT_SPEC = {
@@ -145,6 +151,19 @@ def build(spec: dict) -> dict:
         t["env"] = {**t["env"], **{k: str(v) for k, v in dr["env"].items()}}
         t["notes"] = f"REPORT ONLY: {sid} under the site DR (its row family declares site_dr_report: true)."
         out.append(t)
+    for ex in spec.get("extra_rows") or []:
+        if ex.get("kind") not in HAZARD_KINDS:
+            raise ValueError(f"extra row {ex.get('id')}: kind {ex.get('kind')!r} is not a hazard kind {HAZARD_KINDS}")
+        env = {str(k): str(v) for k, v in (ex.get("env") or {}).items()}
+        bad = sorted(set(env) - set(EXTRA_ROW_ENV_KEYS))
+        if bad:
+            raise ValueError(f"extra row {ex.get('id')}: env keys {bad} are not extra-row keys {EXTRA_ROW_ENV_KEYS}")
+        row = site_row(str(ex["id"]), base, spec, f"{ex['kind']}={int(spec['site_count'])}", ex["diff"],
+                       f"site_{ex['kind']}")
+        row["env"].update(env)
+        if ex.get("notes"):
+            row["notes"] = str(ex["notes"])
+        out.append(row)
     ids = [s["id"] for s in out]
     if len(ids) != len(set(ids)):
         raise ValueError(f"duplicate scenario ids {sorted({i for i in ids if ids.count(i) > 1})}")

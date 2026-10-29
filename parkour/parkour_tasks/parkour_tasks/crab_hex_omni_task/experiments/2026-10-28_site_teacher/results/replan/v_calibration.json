@@ -1,0 +1,58 @@
+{
+ "what": "V calibration on T* (CHARTER 2026-10-29 R2 entry, decision 1); T* data only",
+ "tstar": "SITE6_tstar",
+ "row": "site_blockers__omni",
+ "v_block": {
+  "line": 0.8,
+  "rect": "v1",
+  "lead_s": 0.5,
+  "statistic": "share of the blocker row's crash episodes whose first crash step t lies in a GB TRUE run [on, t] in which the rect trigger was TRUE at some step s with on <= s <= t - round(lead_s / dt)",
+  "decision": "CHARTER 2026-10-29 R2 entry, decision 1"
+ },
+ "v_block_source": "lines file (pilot2_lines.json)",
+ "readout_sha256": "cf26634c3386e7f3e9ded5c0c310fa53cbf50a2254eda00737d6494bdac6e3cc",
+ "lines_file": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-28_site_teacher/pilot2_lines.json",
+ "lines_sha256": "5762766fc332a28d9c1a6f3ee7c96236c40768ea013726405c858df71fb0cae7",
+ "rows": {
+  "es1": {
+   "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE6_tstar/site_blockers__omni/seed001/2026-10-29_05-14-56",
+   "n_live": 95,
+   "crash_episodes": 86,
+   "v": {
+    "n_first_crash_gb_true": 83,
+    "trigger_in_rect": 83,
+    "lead_s": 0.5,
+    "value": 1.0,
+    "report_onset_as_written": 0.07228915662650602,
+    "report_any_step_of_run_in_rect": 1.0,
+    "report_lead_s_quantiles": {
+     "p10": 1.688,
+     "p50": 3.22,
+     "p90": 11.012
+    },
+    "report_n_with_lead": 83,
+    "first_crash_gb_true_share": 0.9651162790697675
+   }
+  },
+  "es2": {
+   "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE6_tstar/site_blockers__omni/seed002/2026-10-29_05-20-42",
+   "n_live": 91,
+   "crash_episodes": 82,
+   "v": {
+    "n_first_crash_gb_true": 77,
+    "trigger_in_rect": 77,
+    "lead_s": 0.5,
+    "value": 1.0,
+    "report_onset_as_written": 0.05194805194805195,
+    "report_any_step_of_run_in_rect": 1.0,
+    "report_lead_s_quantiles": {
+     "p10": 1.752,
+     "p50": 3.24,
+     "p90": 6.544
+    },
+    "report_n_with_lead": 77,
+    "first_crash_gb_true_share": 0.9390243902439024
+   }
+  }
+ }
+}

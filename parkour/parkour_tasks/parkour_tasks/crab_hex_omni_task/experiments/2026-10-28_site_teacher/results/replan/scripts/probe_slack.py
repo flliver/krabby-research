@@ -17,6 +17,18 @@ Today's predicate (G0) is the product function, unlatched, planar only.
 
 Writes ../probe_slack.json. Run:
   CUDA_VISIBLE_DEVICES= PYTHONPATH=<wt>/parkour/parkour_tasks:<wt>/parkour <venv>/python probe_slack.py
+
+PRODUCT MODE (PLAN_rev1 C3; ``--product``, or :func:`use_product` from probe_graded / probe_stand / readout.py):
+:data:`predicate` becomes :func:`product_predicate`, whose raw / active / yaw come from
+``site_task_math.corridor_flags`` (the function the env term calls), the latch from ``latch_sequence`` (``latch_update``
+scanned from a cleared latch, a new hold at every ``segment_id`` change), the in-reach test from
+``blocker_distance_field`` (the product's nearest-blocker field, not scipy's EDT) and the yaw / latched-only trigger
+discs from ``disc_points``; the knee extents are the product's constants (``KNEE_AX_M`` / ``KNEE_AY_M`` / ``KNEE_R_M``,
+probe S's p99 at full precision) instead of a re-measurement. The scan containment read-outs (trig / ray) keep this
+probe's arithmetic on the product's own sample points. Only the variants the product expresses run (GB, and GA through
+the half-width knob); the output is ``../probe_slack_product.json`` with every numeric leaf compared with
+``probe_slack.json`` (C3: within +-0.005), T4 through the product's nearest-cell direction, and the distance field's
+agreement with the EDT. The default run (no flag) is unchanged and still writes ``../probe_slack.json``.
 """
 from __future__ import annotations
 
@@ -298,6 +310,167 @@ def predicate(R, A, v, shadow_h=None, floor=None):
     out["active"], out["yact"] = active, yact
     out["shadow"] = sh
     return out
+
+
+# ------------------------------------------------------------------------------------------------ product mode (C3)
+#: The product's own figures for the PRODUCT MODE comparison: the distance field's worst |field - EDT| (m) and its
+#: in-reach decision mismatches (pixels), over every raster the product predicate read.
+FIELD_CHECK = {}
+PRODUCT_VARIANTS = ("GB_w1.4_lead0.5", "GA_w1.2_lead0.5")
+
+
+def product_field(R):
+    """``(dist_m, off_x, off_y)`` of ``stm.blocker_distance_field`` on the raster (cached on ``R``; float64 / int16),
+    with its agreement with this probe's scipy EDT recorded in :data:`FIELD_CHECK`."""
+    f = getattr(R, "_product_field", None)
+    if f is None:
+        d, ox, oy = stm.blocker_distance_field(torch.as_tensor(R.kind), R.d["hs"])
+        f = (d.numpy().astype(np.float64), ox.numpy(), oy.numpy())
+        R._product_field = f
+        fin = np.isfinite(f[0])
+        FIELD_CHECK["in_reach_pixel_mismatch"] = FIELD_CHECK.get("in_reach_pixel_mismatch", 0) + int(
+            ((f[0] <= stm.LATCH_RADIUS_M) != (R.dist_blk <= stm.LATCH_RADIUS_M)).sum())
+        FIELD_CHECK["max_abs_dist_diff_m"] = max(FIELD_CHECK.get("max_abs_dist_diff_m", 0.0), float(
+            np.abs(f[0][fin] - R.dist_blk[fin]).max()) if fin.any() else 0.0)
+    return f
+
+
+def product_predicate(R, A, v, shadow_h=None, floor=None):
+    """:func:`predicate` through the PRODUCT functions (module docstring, PRODUCT MODE): same keys, same scan
+    read-outs. Only a fixed half-width with the product's lead and yaw margin is expressible (GB, GA)."""
+    if v["w"][0] != "fixed" or v["lead"] != stm.CORRIDOR_LEAD_M or v["yaw_margin"] != stm.YAW_MARGIN_M:
+        raise ValueError(f"the product predicate takes a fixed half-width, lead {stm.CORRIDOR_LEAD_M} and yaw margin "
+                         f"{stm.YAW_MARGIN_M}; got {v}")
+    halfw = v["w"][1]
+    n = A["n"]
+    cmd = A["cmd"]
+    out = {k: np.zeros(n, bool) for k in ("raw", "yaw", "trig_v1", "trig_v2", "ray_v1", "ray_v2")}
+    sh = {h: np.zeros(n, bool) for h in (shadow_h or ())}
+    active_all = np.zeros(n, bool)
+    disc_y = stm.disc_points(stm.YAW_RADIUS_M, dtype=torch.float64).numpy()
+    disc_rel = stm.disc_points(stm.LATCH_RADIUS_M, dtype=torch.float64).numpy()
+    rays = {k: OL.scan_grid_points(k) for k in ("v1", "v2")}
+    yact = np.abs(cmd[:, 2]) >= stm.YAW_MIN_RATE
+
+    def kind_at(x, y):
+        return torch.as_tensor(R.at(R.kind, x.numpy(), y.numpy(), 0))
+
+    CH = 800
+    for s0 in range(0, n, CH):
+        sl = slice(s0, min(n, s0 + CH))
+        root, hd = A["root"][sl], A["hd"][sl]
+        c_t = torch.as_tensor(cmd[sl])
+        raw, active, yaw = stm.corridor_flags(kind_at, torch.as_tensor(root), torch.as_tensor(hd), c_t, halfw=halfw,
+                                              lead=v["lead"])
+        raw, active, yaw = raw.numpy(), active.numpy(), yaw.numpy()
+        out["raw"][sl], out["yaw"][sl], active_all[sl] = raw, yaw, active
+        pl = stm.corridor_points(c_t[:, :2], halfw=halfw, lead=v["lead"])[0].numpy()     # the product's samples
+        pw = to_world(pl, root, hd)
+        hitc = np.isin(R.at(R.kind, pw[..., 0], pw[..., 1], 0), (7, 8)) & active[:, None]
+        dy = to_world(disc_y, root, hd)
+        hity = np.isin(R.at(R.kind, dy[..., 0], dy[..., 1], 0), (7, 8)) & yact[sl, None]
+        if not (np.array_equal(hitc.any(1), raw) and np.array_equal(hity.any(1), yaw)):
+            raise AssertionError("product samples disagree with corridor_flags")       # the read-outs share its points
+        if shadow_h:
+            fl = floor[sl][:, None]
+            hc = R.at(R.hf, pw[..., 0], pw[..., 1], 0.0) - fl
+            hy = R.at(R.hf, dy[..., 0], dy[..., 1], 0.0) - fl
+            for h in shadow_h:
+                sh[h][sl] = ((hc >= h) & active[:, None]).any(1) | ((hy >= h) & yact[sl, None]).any(1)
+        dl = np.broadcast_to(disc_y[None], (len(hd),) + disc_y.shape)
+        out["trig_v1"][sl] = (hitc & in_rect(pl, V1)).any(1) | (hity & in_rect(dl, V1)).any(1)
+        out["trig_v2"][sl] = (hitc & in_rect(pl, V2)).any(1) | (hity & in_rect(dl, V2)).any(1)
+        _p, c, nrm, a0, a1, w = corridor_local(cmd[sl, :2], v)          # this probe's ray-in-corridor bounds
+        for key in ("v1", "v2"):
+            rl = rays[key]
+            rw = to_world(rl, root, hd)
+            rk = np.isin(R.at(R.kind, rw[..., 0], rw[..., 1], 0), (7, 8))
+            ra = rl[None, :, 0] * c[:, None, 0] + rl[None, :, 1] * c[:, None, 1]
+            rb = rl[None, :, 0] * nrm[:, None, 0] + rl[None, :, 1] * nrm[:, None, 1]
+            inc = (ra >= a0[:, None]) & (ra <= a1[:, None]) & (np.abs(rb) <= w[:, None]) & active[:, None]
+            iny = (np.hypot(rl[:, 0], rl[:, 1])[None] <= stm.YAW_RADIUS_M) & yact[sl, None]
+            out[f"ray_{key}"][sl] = (rk & (inc | iny)).any(1)
+    dist = product_field(R)[0]
+    inreach = R.at(dist, A["root"][:, 0], A["root"][:, 1], np.inf) <= stm.LATCH_RADIUS_M
+    out["lat"] = stm.latch_sequence(torch.as_tensor(out["raw"]), torch.as_tensor(active_all), torch.as_tensor(inreach),
+                                    stm.hold_starts(torch.as_tensor(A["seg"]))).numpy()
+    out["P"] = out["lat"] | out["yaw"]
+    lo = out["lat"] & ~out["raw"]
+    if lo.any():
+        idx = np.where(lo)[0]
+        dw = to_world(disc_rel, A["root"][idx], A["hd"][idx])
+        kk = np.isin(R.at(R.kind, dw[..., 0], dw[..., 1], 0), (7, 8))
+        dl = np.broadcast_to(disc_rel[None], (len(idx),) + disc_rel.shape)
+        out["trig_v1"][idx] |= (kk & in_rect(dl, V1)).any(1)
+        out["trig_v2"][idx] |= (kk & in_rect(dl, V2)).any(1)
+        for key in ("v1", "v2"):
+            rl = rays[key]
+            rw = to_world(rl, A["root"][idx], A["hd"][idx])
+            rk = np.isin(R.at(R.kind, rw[..., 0], rw[..., 1], 0), (7, 8))
+            out[f"ray_{key}"][idx] |= (rk & (np.hypot(rl[:, 0], rl[:, 1])[None] <= stm.LATCH_RADIUS_M)).any(1)
+    out["active"], out["yact"] = active_all, yact
+    out["shadow"] = sh
+    return out
+
+
+def product_knee() -> dict:
+    """The product's knee extents (``site_task_math`` constants) in :data:`KNEE`'s keys."""
+    return {"kx": stm.KNEE_AX_M, "ky": stm.KNEE_AY_M, "kr": stm.KNEE_R_M}
+
+
+def use_product() -> None:
+    """Switch this module to PRODUCT MODE (module docstring): :data:`predicate` -> :func:`product_predicate` and the
+    knee extents -> the product's (``measure_knee`` then sets them too, so a caller's re-measure cannot drift)."""
+    global predicate, measure_knee
+    predicate = product_predicate
+    measure_knee = lambda: KNEE.update(product_knee())  # noqa: E731
+    KNEE.update(product_knee())
+
+
+def t4_product(R, A, crash, ep, pr):
+    """``(denominator, TRUE)`` step counts of T4 on one episode through the product: moving command, a non-foot link
+    within the crash recorder's 2-px near mask of a blocker, and the command pointing at the nearest blocker cell
+    (``stm.points_at_blocker`` with ``blocker_distance_field``'s offset at the root); TRUE = GB's ``P``."""
+    n = A["n"]
+    ei = ep["env_index"]
+    names = [str(s) for s in crash["body_names"]]
+    xy = crash["xy"][:n, ei].astype(np.float64)
+    near = R.at(R.near, xy[..., 0], xy[..., 1], False).astype(bool)
+    ci = names.index("body")
+    pts = stm.chassis_points(torch.as_tensor(xy[:, ci], dtype=torch.float32),
+                             torch.as_tensor(A["hd"], dtype=torch.float32)).numpy()
+    near[:, ci] = R.at(R.near, pts[..., 0], pts[..., 1], False).astype(bool).any(1)
+    _d, ox, oy = product_field(R)
+    to = np.stack([R.at(ox, A["root"][:, 0], A["root"][:, 1], 0), R.at(oy, A["root"][:, 0], A["root"][:, 1], 0)],
+                  -1).astype(np.float64) * R.d["hs"]
+    at = stm.points_at_blocker(torch.as_tensor(A["cmd"][:, :2]), torch.as_tensor(A["hd"]), torch.as_tensor(to)).numpy()
+    m4 = (np.linalg.norm(A["cmd"][:, :2], axis=1) >= MIN_SPEED) & near.any(1) & at
+    return int(m4.sum()), int((m4 & pr["P"]).sum())
+
+
+def numeric_leaves(d, prefix=""):
+    """``{path: float}`` of every int / float leaf (bools and None skipped)."""
+    out = {}
+    if isinstance(d, dict):
+        for k, v in d.items():
+            out.update(numeric_leaves(v, f"{prefix}/{k}"))
+    elif isinstance(d, (list, tuple)):
+        for i, v in enumerate(d):
+            out.update(numeric_leaves(v, f"{prefix}[{i}]"))
+    elif isinstance(d, (int, float)) and not isinstance(d, bool):
+        out[prefix] = float(d)
+    return out
+
+
+def leaf_compare(mine, ref, tol=0.005) -> dict:
+    """Every numeric leaf both trees hold (finite in both): the worst |difference| and the leaves beyond ``tol``.
+    Counts (step / body-step / episode numbers) are compared like shares, so a count off by one shows here."""
+    a, b = numeric_leaves(mine), numeric_leaves(ref)
+    rows = [(k, a[k], b[k], abs(a[k] - b[k])) for k in sorted(set(a) & set(b))
+            if np.isfinite(a[k]) and np.isfinite(b[k])]
+    return {"leaves": len(rows), "max_abs_diff": max((r[3] for r in rows), default=0.0),
+            "over_tol": [{"key": k, "product": x, "reference": y, "abs_diff": d} for k, x, y, d in rows if d > tol],
+            "tol": tol}
 
 
 # ------------------------------------------------------------------------------------------------ helpers
@@ -625,7 +798,67 @@ def check_nrec():
             "root_pos_bitwise_equal_sampled_eps": f"{sum(same)}/{len(same)}"}
 
 
+def product_args(argv):
+    """``--product [--out PATH] [LABEL ...]`` -> ``(labels or None, out path)`` (shared by the three probes)."""
+    rest = [a for a in argv if a != "--product"]
+    out = None
+    if "--out" in rest:
+        i = rest.index("--out")
+        out = Path(rest[i + 1])
+        rest = rest[:i] + rest[i + 2:]
+    return (rest or None), out
+
+
+def product_main(labels=None, out_path=None) -> dict:
+    """PRODUCT MODE (module docstring): probe S's GB / GA numbers through the product functions, compared leaf by
+    leaf with ``probe_slack.json``; T4 through the product. ``labels``: the blocker rows to run (default all three,
+    then the 9 false-positive rows). Writes ``out_path`` (default ``../probe_slack_product.json``)."""
+    t0 = time.time()
+    use_product()
+    ref = json.loads((REPLAN / "probe_slack.json").read_text())
+    V = {k: v for k, v in variants().items() if k in PRODUCT_VARIANTS}
+    out = {"mode": "product", "knee": dict(KNEE), "variants": sorted(V), "blocker_rows": {}, "t4_product": {},
+           "compare": {}, "fp_rows": {}}
+    for label, stamp in BLOCKER_STAMPS.items():
+        if labels and label not in labels:
+            continue
+        res = blocker_row(label, stamp, V)
+        out["blocker_rows"][label] = res
+        out["compare"][label] = {k: leaf_compare(res[k], ref["blocker_rows"][label][k]) for k in V}
+        eps = AT.load_episodes(stamp)
+        R = Ras(stamp / "site_rec" / "layers.npz")
+        crash = AT.load_crash(stamp / "site_rec")
+        n4 = t4 = 0
+        for ep in eps:
+            if ep["n_steps"] <= 1:
+                continue
+            A = episode_arrays(stamp, ep, crash)
+            a, b = t4_product(R, A, crash, ep, predicate(R, A, V["GB_w1.4_lead0.5"]))
+            n4, t4 = n4 + a, t4 + b
+        out["t4_product"][label] = {"n": n4, "P_true": t4 / max(1, n4)}
+        print(label, f"{time.time() - t0:.0f}s", json.dumps({k: [c["leaves"], c["max_abs_diff"], len(c["over_tol"])]
+                                                            for k, c in out["compare"][label].items()}),
+              json.dumps(out["t4_product"][label]), flush=True)
+    if not labels:
+        for label, stamp in FP_STAMPS.items():
+            r = fp_row(label, stamp, {"GB_w1.4_lead0.5": V["GB_w1.4_lead0.5"]})
+            out["fp_rows"][label] = {"blocker_cells_in_raster": r["blocker_cells_in_raster"],
+                                     **{k: r["GB_w1.4_lead0.5"][k] for k in ("d_share_steps_P_true",
+                                                                             "d_share_moving_steps_P_true")}}
+            print("fp", label, json.dumps(out["fp_rows"][label]), flush=True)
+    out["field_check"] = dict(FIELD_CHECK)
+    out["max_abs_diff_all_rows"] = max((c["max_abs_diff"] for r in out["compare"].values() for c in r.values()),
+                                       default=0.0)
+    (out_path or REPLAN / "probe_slack_product.json").write_text(json.dumps(out, indent=1, default=float))
+    print("PROBE_SLACK_PRODUCT", f"max |product - reference| {out['max_abs_diff_all_rows']:.3g}",
+          f"field {out['field_check']}", f"{time.time() - t0:.0f}s", flush=True)
+    return out
+
+
 def main():
+    if "--product" in sys.argv[1:]:
+        product_main(*product_args(sys.argv[1:]))
+        return
     t0 = time.time()
     measure_knee()
     V = variants()

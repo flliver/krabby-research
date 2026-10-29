@@ -1,0 +1,38 @@
+# PLAN_rev1 U2 manifest spec (make_site_manifest.py --spec this file --out scenarios_site_lowband.yaml). Report-only
+# lower-band rows (user decision 2026-10-29): trench and ledge_down at site d 0-0.3 and 0.3-0.6, field_hard's
+# schedule, 80 s, 100 episodes, on the B4 bottom rung (KRABBY_SITE_LADDER b4: terrain geometry, never stripped from
+# an eval row). No _flat twins, no other rows; gates unchanged. scenarios_site.yaml (site_step6.spec.yaml) is not
+# touched.
+schema: 1
+base_manifest: experiments/2026-10-07_omni_phase2/scenarios_p2.yaml
+base_scenario: field_hard__omni
+episodes: 100
+episode_length_s: 80.0
+site_count: 20
+legacy_diff: "0.20:1.0"
+kinds: {}
+blockers: null
+legacy_twins: []
+report_twins: {zero: [], freeze: []}
+sitedr: {kinds: [], env: {}}
+extra_rows:
+  - id: site_trench_d00_03__omni
+    kind: trench
+    diff: "0.0:0.3"
+    env: {KRABBY_SITE_LADDER: b4}
+    notes: "REPORT ONLY (PLAN_rev1 U2): site_trench, trench=20, site d 0:0.3 on the B4 bottom rung (field_hard__omni's schedule)."
+  - id: site_trench_d03_06__omni
+    kind: trench
+    diff: "0.3:0.6"
+    env: {KRABBY_SITE_LADDER: b4}
+    notes: "REPORT ONLY (PLAN_rev1 U2): site_trench, trench=20, site d 0.3:0.6 on the B4 bottom rung (field_hard__omni's schedule)."
+  - id: site_ledge_down_d00_03__omni
+    kind: ledge_down
+    diff: "0.0:0.3"
+    env: {KRABBY_SITE_LADDER: b4}
+    notes: "REPORT ONLY (PLAN_rev1 U2): site_ledge_down, ledge_down=20, site d 0:0.3 on the B4 bottom rung (field_hard__omni's schedule)."
+  - id: site_ledge_down_d03_06__omni
+    kind: ledge_down
+    diff: "0.3:0.6"
+    env: {KRABBY_SITE_LADDER: b4}
+    notes: "REPORT ONLY (PLAN_rev1 U2): site_ledge_down, ledge_down=20, site d 0.3:0.6 on the B4 bottom rung (field_hard__omni's schedule)."

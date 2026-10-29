@@ -55,6 +55,11 @@ installs it like the field; :func:`require_omni_geom` accepts it, refusing ``KRA
 ``KRABBY_SITE_DIFF`` (the site-difficulty band), the pad / roughness / ramp caps, the radius sync and the
 pad-level spawn. ``KRABBY_SITE_*`` under ring / field are IGNORED with a ``[KNOB] ... ignored`` line, never
 refused (a row's geometry is its own, DESIGN §3.7).
+
+``KRABBY_SITE_LADDER`` (PLAN_rev1 B4, 2026-10-29) is terrain geometry like ``KRABBY_SITE_DIFF`` (never stripped
+from an eval row): blank = today's ladder, ``b4`` = the bottom rung (``site_terrains.SITE_LADDER_BOTTOMS``), which
+the site applier arms by writing ``site_terrains.SITE_LADDER_BODIES["b4"]`` into every hazard sub-terrain's
+``function``. Its parent is the site geometry itself; under ring / field it is ignored like every site knob.
 """
 from __future__ import annotations
 
@@ -121,6 +126,10 @@ __all__ = [
     "assert_site_sub_terrains",
     "apply_site_mix",
     "apply_omni_site_knobs",
+    # site bottom rung (PLAN_rev1 B4, 2026-10-29)
+    "SITE_LADDER_VAR",
+    "SITE_LADDERS",
+    "parse_site_ladder",
 ]
 
 GEOM_VAR = "KRABBY_FLAT_TERRAIN_GEOM"
@@ -159,7 +168,11 @@ FIELD_BLOCKS_MAX = 60
 SITE_GEOM = "site"
 SITE_MIX_VAR = "KRABBY_SITE_MIX"
 SITE_DIFF_VAR = "KRABBY_SITE_DIFF"
-SITE_VARS = (SITE_MIX_VAR, SITE_DIFF_VAR)
+#: The bottom-rung ladder (PLAN_rev1 B4): blank = today's ladder.
+SITE_LADDER_VAR = "KRABBY_SITE_LADDER"
+SITE_VARS = (SITE_MIX_VAR, SITE_DIFF_VAR, SITE_LADDER_VAR)
+#: ``site_terrains.SITE_LADDER_BOTTOMS``' names restated (standalone, torch-free module; a test pins the two equal).
+SITE_LADDERS = ("b4",)
 #: Upper bound on the total column count of a mix.
 SITE_MIX_MAX_COLS = 40
 #: The mix when KRABBY_SITE_MIX is unset under ``site``: 20 columns, flat 0.2, legacy field 0.2,
@@ -840,9 +853,21 @@ def parse_site_diff(text) -> tuple[float, float] | None:
     return lo, hi
 
 
+def parse_site_ladder(text) -> str | None:
+    """``KRABBY_SITE_LADDER`` -> a :data:`SITE_LADDERS` name (read as ``strip().lower()``); None when blank
+    (today's ladder). Anything else is refused."""
+    if _is_blank(text):
+        return None
+    value = str(text).strip().lower()
+    if value not in SITE_LADDERS:
+        raise ValueError(f"{SITE_LADDER_VAR} must be blank (today's ladder) or one of {SITE_LADDERS}, got {text!r}")
+    return value
+
+
 SITE_KNOB_PARSERS = {
     SITE_MIX_VAR: parse_site_mix,
     SITE_DIFF_VAR: parse_site_diff,
+    SITE_LADDER_VAR: parse_site_ladder,
 }
 """``{KRABBY_SITE_*: parser}`` -- for the campaign driver's value round-trip table (DESIGN §1.2)."""
 
@@ -901,7 +926,7 @@ def apply_site_mix(tg, mix: dict[str, int]) -> None:
         tg.sub_terrains[key].proportion = int(mix[name]) / total
 
 
-def apply_omni_site_knobs(cfg, environ=None, classes=None) -> None:
+def apply_omni_site_knobs(cfg, environ=None, classes=None, ladder_bodies=None) -> None:
     """The ``site`` branch of :func:`apply_omni_ring_knobs` (DESIGN §3.1), in this order:
 
     1. refuse ``KRABBY_RSI_FRAC > 0`` (RSI frames are flat-ground absolute z; every F19 stage sets 0);
@@ -914,7 +939,10 @@ def apply_omni_site_knobs(cfg, environ=None, classes=None) -> None:
     5. the mix (``KRABBY_SITE_MIX`` or :data:`DEFAULT_SITE_MIX`, :func:`apply_site_mix`; a set
        ``KRABBY_FLAT_TERRAIN_FLAT_FRAC`` is superseded and reported ``ignored``);
     6. the d mapping: ``site_d_range`` (``KRABBY_SITE_DIFF`` or 0:1) and ``gen_d_range`` (the generator's
-       ``difficulty_range`` as the forward block left it) into every site hazard sub-terrain;
+       ``difficulty_range`` as the forward block left it) into every site hazard sub-terrain; with
+       ``KRABBY_SITE_LADDER`` set (PLAN_rev1 B4), also that ladder's body into every hazard sub-terrain's
+       ``function`` (``ladder_bodies`` = ``{ladder: body}``, default ``site_terrains.SITE_LADDER_BODIES``,
+       imported lazily); blank writes nothing (today's ``omni_site_terrain``, today's dump);
     7. the roughness cap (any sub-terrain with ``noise_range[1] > 0.03`` refused) and the ramp cap
        (:func:`site_ramp_cap_deg` of ``site_dr_knobs.parse_friction_floor``) on every hazard sub-terrain;
     8. the parkour-term radius sync (``clear_radius_m`` = pad, ``ring_outer_radius_m`` = 4.80) and
@@ -995,6 +1023,16 @@ def apply_omni_site_knobs(cfg, environ=None, classes=None) -> None:
     else:
         print(f"[KNOB] {SITE_DIFF_VAR}={raw_diff} consumed", flush=True)
     gen_d = tuple(float(v) for v in tg.difficulty_range)
+    raw_ladder = env.get(SITE_LADDER_VAR)
+    ladder = parse_site_ladder(raw_ladder)
+    body = None
+    if ladder is not None:
+        if ladder_bodies is None:
+            from parkour_isaaclab.terrains.omni.site_terrains import SITE_LADDER_BODIES  # noqa: PLC0415
+
+            ladder_bodies = SITE_LADDER_BODIES
+        body = ladder_bodies[ladder]
+        print(f"[KNOB] {SITE_LADDER_VAR}={raw_ladder} consumed", flush=True)
     # 7. roughness cap, ramp cap
     rough = [f"{k}={tuple(subs[k].noise_range)}" for k in _SITE_SUBTERRAIN_KEYS
              if float(subs[k].noise_range[1]) > SITE_NOISE_MAX + 1e-12]
@@ -1009,6 +1047,8 @@ def apply_omni_site_knobs(cfg, environ=None, classes=None) -> None:
         sub.site_d_range = tuple(site_d)
         sub.gen_d_range = gen_d
         sub.ramp_max_deg = float(ramp_deg)
+        if body is not None:
+            sub.function = body
     # 8. the parkour-term radius sync and the pad-level spawn
     _sync_parkour_radii(cfg, subs["parkour_flat"], note="site geometry")
     events = getattr(cfg, "events", None)

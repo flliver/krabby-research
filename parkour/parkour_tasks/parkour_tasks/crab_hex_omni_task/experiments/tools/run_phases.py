@@ -219,7 +219,10 @@ EVAL_CARRY = ("KRABBY_OMNI_FACING_OBS_CLIP", "KRABBY_OMNI_SPEED_ELLIPSE", "KRABB
               # history-encoder length are env- AND runner-side, so a v2 head's eval rows must build v2.
               # KRABBY_OMNI_SCAN_ABLATE is deliberately NOT carried: an ablated twin row sets it in its own
               # manifest env block.
-              "KRABBY_OMNI_OBS_LAYOUT", "KRABBY_OMNI_HIST_FRAMES")
+              "KRABBY_OMNI_OBS_LAYOUT", "KRABBY_OMNI_HIST_FRAMES",
+              # site teacher PLAN_rev1 rec 7 (2026-10-29; default off): the critic-only observation group (env +
+              # runner record). An eval acts on the actor only, but the checkpoint load is strict on the critic.
+              "KRABBY_SITE_CRITIC_OBS")
 #: The :data:`EVAL_CARRY` keys that exist only in a BODY-frame eval: no default (the knob refuses them in
 #: world mode), so a world eval never carries them and ``resolution.required_carry_keys`` never asks a
 #: world stamp for them.
@@ -261,7 +264,9 @@ EVAL_CARRY_DEFAULTS = {"KRABBY_OMNI_FACING_OBS_ENCODING": "raw", "KRABBY_OMNI_AN
                        "KRABBY_OMNI_COMMAND_FRAME": "world",
                        # construction-site teacher DESIGN §8.7: obs_layout's off spellings (parse_layout /
                        # parse_hist_frames -> None: nothing is written, a T* row's cfg is unchanged).
-                       "KRABBY_OMNI_OBS_LAYOUT": "v1", "KRABBY_OMNI_HIST_FRAMES": "10"}
+                       "KRABBY_OMNI_OBS_LAYOUT": "v1", "KRABBY_OMNI_HIST_FRAMES": "10",
+                       # site teacher PLAN_rev1 rec 7: site_task_knobs.parse_site_critic_obs("0") -> None (no group)
+                       "KRABBY_SITE_CRITIC_OBS": "0"}
 # Evals never carry RSI resets: set explicitly (not merely omitted) so a preset that later grows a
 # different default, or a leaked parent value, cannot re-arm reference-state resets inside an eval.
 # apply_omni_knobs / the forward knob block build events.rsi_reference_reset only for RSI_FRAC > 0.

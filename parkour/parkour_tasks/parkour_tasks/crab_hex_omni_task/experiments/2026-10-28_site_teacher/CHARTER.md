@@ -371,3 +371,102 @@ stage B 20 rows (14 T*-`flat` site twins + suite / field_light / field_hard flat
     only), `KRABBY_SITE_CRITIC_OBS` (`1` in every v2 chain stage from s1, blank in pilot-2).
   - `pilot2_lines.json` sha256 is recorded here before pilot-2 trains.
 - Next: R2 (the one code_sha move, CPU), R3 (C1–C7 binding), then R3b PF2 on the GPU.
+
+## 2026-10-29 — R2 done; review; four decisions before any pilot-2 number (decide-record-notify)
+
+- **R2** (workflow wf_d24b3d29-8e9, CPU only, uncommitted at this entry): B1 GB corridor + latch + yaw twins + one
+  effective-command tensor with `heading_target` interception; the critic group (`KRABBY_SITE_CRITIC_OBS`, EVAL_CARRY
+  default `0`, critic width + 4, actor unchanged); B2 / B3loc (`KRABBY_SITE_PROMOTE_RULE=loc`); telemetry (zero-filled
+  count tags, metres, T3 bins, blocker step counts); M1 (`KRABBY_MAX_INIT_TERRAIN_LEVEL`); B4
+  (`KRABBY_SITE_LADDER=b4`, which swaps the hazard sub-terrain `function` so the dump names the ladder); strip list
+  15 → 19. Scripts: `readout.py --stop1b / --lowband / --stall / --check-lines`, product modes of the probes,
+  `envs/pilot2.train.env` (pilot + exactly the 3 keys), `queue_r4.sh`, `queue_step7b.sh`, the lowband manifest.
+  Through the product code: probes S / G max diff 0.0; C5 2475 / 2475; C4 LOC = B3loc exactly.
+- **T1 null replay** (null model pinned first, sha256 `0542ca7e…`): p95 trench 0.1025 m, ledge_down 0.0961 m, so the
+  T1 lines stay 0.198 / 0.148 m.
+- **Independent review (fable · high):** 6 findings, 4 blocking. F1 (driver whitelist / dump checks for SLACK_GEOM,
+  SLACK_HALFW, CRITIC_OBS) fixed by the fixer, who also found that the chain spec's carry prefix `KRABBY_SITE_`
+  refuses the new carry key (F5').
+- **Decisions:**
+  1. **V redefined (F3).** As written (trigger inside v1's rectangle *at the onset* of the TRUE run) V reads
+     0.072 / 0.052 on T*'s own blocker rows: at onset the hit cells sit at the corridor's far end (1.36–1.89 m), beyond
+     v1's 1.2 / 1.6 m. V < 0.80 would then excuse any below-half R2 and void your Q5 answer. PLAN_rev1 says V on T*
+     "would equal C3's v1 share and could never fire": the intent is "the blocker was visible in time". **New V:** share
+     of pilot-2's crash episodes (first crash in a GB TRUE run) in which a trigger cell lay inside v1's rectangle at
+     some step of that run **at least 0.5 s before the crash** (≥ T*'s p90 stop time 0.48 s, probe K). T* calibration
+     (CPU, T* data only): 1.000 / 1.000 on es1 / es2, n 83 / 77, lead p10 1.69 / 1.75 s. Line 0.80 and one-sided use
+     unchanged. Rejected: the pooled step share (0.77 / 0.79 on T*, so it would fire on T* itself). Your alternative,
+     open until pilot-2 trains: drop V and make R2 binding.
+  2. **C4 line (F4).** "F\* ≥ 0.34" reads "F\* ≥ 0.337": the plan defines it as "the lowest B3loc F\*", which probe C
+     gives as 0.337 (0.34 was that value rounded). The step-8 early-read fall line stays 0.34 as frozen (0.003 apart,
+     below the 0.04 floor).
+  3. **Sequencing (F2).** C2's `spec_audit.py` / `offline_checks.sh` parts need the R3b spec edit (19 strip keys, the
+     overlays, the carry default) and a re-lock at the new code_sha. They run right after the R3b spec edit and before
+     PF2. C1, C2's dump and step-6 parts, and C3–C7 run at R3 before the code commit. All stay binding before any GPU.
+  4. **Chain carry prefix (F5').** The spec's `carry_env.forbidden_prefixes` `KRABBY_SITE_` is narrowed in the spec
+     (the 19 strip keys plus `KRABBY_SITE_MIX` / `DIFF` / `LADDER` as full keys). No pipeline-tool change (tools_sha
+     unchanged). `spec_audit.py` allows `KRABBY_SITE_CRITIC_OBS` in EVAL_ADD and the row envs.
+  5. **Critic group on the Student-Play eval path (found on CPU before the commit).** R2 applied the critic record
+     to the two RL runners only. Every paired gate row evaluates a teacher on Student-Play (`--policy-role
+     teacher`), which builds the runner from the student cfg, so `runner.load` would refuse every critic-armed
+     chain checkpoint (`check_checkpoint_critic_obs`) and PF2 would unarm the group. Fixed inside this one code move:
+     `CrabHexOmniStudentPPORunnerCfg.__post_init__` calls `_apply_critic_obs` before `_apply_obs_layout`, as the
+     layout record already does on that runner. It writes nothing with the knob blank, and the student runner does
+     not refuse the knob. The CPU loader `scripts/teacher_load.py` (gate d's saliency) builds the critic at policy
+     width + the record's `extra_dim`: T* loads unchanged; a synthetic armed copy loads with an identical actor
+     forward. Tests: `test_site_critic_obs` + `test_site_network_v2` 42 passed. PF2's `gate_row.sh` rows still
+     confirm it on the GPU.
+- **Notes:**
+  - B4's grid above the knee is a re-draw, not a replay, of pilot-1's grid: the pits draw count depends on the cover,
+    and there is one global RNG stream. Training only; eval rows are unaffected (review F5).
+  - C7 runs with `--spec manifests/site_step6.spec.yaml` (review F6).
+  - The stall clause uses the exact old-ladder level-2 metres (ledge_up 0.1056 m; the plan's 0.115 is ledge_down's).
+  - Stall vote window: 100 its.
+  - Null-model rim falls sit at r_haz − 0.2 m (moves p95 by ≤ 0.0015 m).
+- `pilot2_lines.json` is re-pinned with the new V block and re-frozen at R3; the sha256 goes in the next entry.
+
+## 2026-10-29 — R3 CPU acceptance: PASS after one test-fix round; lines re-frozen
+
+- **`pilot2_lines.json` re-frozen: sha256 `5762766fc332a28d9c1a6f3ee7c96236c40768ea013726405c858df71fb0cae7`.** This is
+  the binding STOP-1b lines file from here on. Old frozen copy `565f146b…` moved to the session scratchpad. Key diff:
+  `frozen_at`, `provenance.v`, and the new keys `v.lead_s` 0.5, `v.statistic`, `v.decision`. Nothing else changed:
+  v.line 0.80, rect v1, the T1 null model `0542ca7e…` and its p95 (trench 0.102513 / ledge_down 0.096063), and
+  early_read.fall_line 0.34. V calibration through `readout.episode_probe` on T* (`results/replan/v_calibration.json`,
+  sha256 `3ad62e28…`): 1.000 / 1.000, n 83 / 77, lead p10 1.69 / 1.75 s, equal to the scratch replay.
+- **C1 (tests).** The first run FAILED on two test defects, not product code:
+  - `test_task4_student.py` expected the student runner's `__post_init__` without decision 5's `_apply_critic_obs`;
+  - the new M1 test in `test_site_curriculum.py` called `find_spec("isaaclab")`, which raises once
+    `test_crab_hex_omni_rsi.py` has stubbed `isaaclab`.
+
+  Both fixed in tests/ (outside code_sha). Re-run:
+  - `test_site_*` 665 passed, 1 skipped; `test_task4_*` 283 passed, 18 skipped;
+  - whole `tests/unit`: 6206 passed, 211 skipped, 10 failed, 43 collection errors. The failures are 7 `test_mcu_port`
+    (no `serial`) and 3 dose-smoke checkpoints not on disk; the errors are missing `zmq` / `serial` / `aiortc`. All
+    are pre-existing and identical on the pre-move export.
+  - Main-thread re-run of the touched files with the polluter first: 203 passed.
+- **C2 (Kit config dumps, new code vs a `git archive HEAD` export).** 10 pairs: pilot, chain/A s1–p3b, and T*'s
+  field_hard es1 Student-Play teacher-role eval cfg.
+  - agent.yaml is byte-identical in 10 / 10;
+  - env.yaml is identical in 10 / 10 after one normalisation (the checkout-local `usd_path`);
+  - absence probes are clean (no critic group, no slack / promote / `_b4` attributes, max_init 2);
+  - a positive control with all six new knobs set flips every probe;
+  - `step6_envs.py check`: 0 failing.
+
+  `spec_audit` / `offline_checks` are deferred to R3b (decision 3), still binding before PF2.
+- **C3–C7 PASS.**
+  - C3 values: crash body-steps 0.961 / 0.964 / 0.963; first crash 0.954 / 0.965 / 0.939; v1 0.856–0.869;
+    v2 0.991–0.996; FP 0 on 9 rows; stop−push +1.13–1.21 / s; stand−march min +0.172 / s; GB within 0.0.
+  - C3's T4 pooled reading is 0.99586 (≥ 0.90), so the T4 line stays 0.80.
+  - C4: loc drift ≤ −0.995; blocker drift +0.52 / +0.82; F\* min 0.3370.
+  - C5: 2475 / 2475 layers equal and 12 / 12 level-0 rungs equal B4.
+  - C6a fire iterations equal probe C's. C6b: 2 passed.
+  - C7: both manifests unchanged.
+- **Independent audit** (`results/r3/R3_AUDIT.md`): every line PASS after the fix round. Two caveats are recorded,
+  neither a defect:
+  - C4's F\* min is 0.336959 unrounded (pits / rubble / ramps), which is decision 2's "lowest B3loc F\*" exactly
+    (LOC − B3loc = 0); it reads 0.3370 at the script's 4 dp.
+  - The pilot has no pits row, so the pilot half of the pits drift line is unread.
+- Raw C2 dumps (≈ 2.4 MB of yaml / logs under `results/r3/c2_dumps/{new,premove,control,envs,logs}`) stay untracked;
+  `compare.json` and the dump scripts are committed.
+- Kit use: 21 config-dump launches (no physics), ≈ 0.1 GPU-h. Campaign total ≈ 7.0 / 60 GPU-h.
+- Next: commit the code move (code_sha moves), then R3b.

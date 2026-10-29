@@ -249,10 +249,13 @@ def test_apply_obs_layout_is_last_in_all_three_runners():
         calls = [ast.unparse(s.value.func) for s in post.body if isinstance(s, ast.Expr) and isinstance(s.value, ast.Call)]
         assert calls[-1] == "_apply_obs_layout", (name, calls)
         if name != "CrabHexOmniStudentPPORunnerCfg":
+            # PLAN_rev1 rec 7 (2026-10-29): the critic-group record, before the layout (test_site_critic_obs.py)
             assert calls == ["super().__post_init__", "_repoint_symmetry", "_apply_exploration_knobs",
-                             "_apply_obs_layout"]
+                             "_apply_critic_obs", "_apply_obs_layout"]
         else:
-            assert calls == ["_student_spec.apply_student_runner_knobs", "_apply_camera_layout", "_apply_obs_layout"]
+            # the critic record too: a critic-armed teacher on Student-Play loads through this runner
+            assert calls == ["_student_spec.apply_student_runner_knobs", "_apply_camera_layout",
+                             "_apply_critic_obs", "_apply_obs_layout"]
 
 
 # ------------------------------------------------------------------------------------------- the runner record

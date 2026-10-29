@@ -18,12 +18,19 @@ Pinned here:
   failure, the fall-aware per-kind promotion (``site_promote``), freeze, loop-back, the site_promote-without-layers
   refusal;
 * off site mode the class is HEAD's on the ring / field: same reset log, same levels, same metric keys;
+* PLAN_rev1 (2026-10-29): rule ``loc`` in the term (B2 + B3loc against the root's end radius); the curriculum
+  counts, T3's per-level blocker counts and the metres tag (on the column's own ladder, ``b4`` honoured); counts
+  equal episode ends under a stale-dict runner replay (the zero fill), every other key logged as without it; the
+  blocker step counts and the onset cross-track window; with the new attributes blank, site mode is the pre-revision
+  class (``4ab498bc``) and logs no new key; the hazard radii = ``site_terrains``'; the ``KRABBY_SITE_PROMOTE_RULE``
+  / ``KRABBY_MAX_INIT_TERRAIN_LEVEL`` knobs; M1 unset gives 2 and 9 draws U{0..9} (IsaacLab's own draw);
 * ``replay_site_rewards.py`` on synthetic npz: layers-mode void (interior / rim / ledge), proxy mode, edge, the
   omega_lim rule and the acceptance verdicts.
 """
 from __future__ import annotations
 
 import ast
+import copy
 import importlib.util
 import json
 import math
@@ -182,7 +189,21 @@ def _compile_class(src: str, label: str, extra_ns: dict):
     return ns["OmniParkourEvent"]
 
 
-SITE_NS = {"_site_raster": sr, "_load_site_rewards": lambda: None, "SITE_IMPACT_TERM": "site_impact"}
+def _site_terrains():
+    """``site_terrains`` through the golden loader's inert package stubs (``test_site_terrain.py``'s loader)."""
+    pytest.importorskip("trimesh", reason="the terrain mesh utilities (terrains/utils.py) import trimesh")
+    fixtures = str(REPO / "tests/unit/fixtures")
+    if fixtures not in sys.path:
+        sys.path.insert(0, fixtures)
+    import gen_omni_ring_golden as golden  # noqa: PLC0415
+
+    golden.load_terrain_modules()
+    return golden._load_real_module("parkour_isaaclab.terrains.omni.site_terrains",
+                                    golden.LIB / "terrains" / "omni" / "site_terrains.py")
+
+
+SITE_NS = {"_site_raster": sr, "_load_site_rewards": lambda: None, "SITE_IMPACT_TERM": "site_impact",
+           "_load_site_terrains": _site_terrains}
 OmniParkourEvent = _compile_class(OMNI_EVENT_PY.read_text(), str(OMNI_EVENT_PY), SITE_NS)
 
 #: 10 levels x 4 columns: flat, pits, ledge_down, walls (the site generator's own sub-terrain names)
@@ -196,12 +217,23 @@ def _layers():
     shape = frame.global_shape
     tile_kind = np.array([[sr.SITE_SUBTERRAIN_KEYS.index(c) for c in COLS]] * N_LEVELS, np.int8)
     cross = np.array([[CROSS_R.get(c, math.nan) for c in COLS]] * N_LEVELS, np.float32)
+    # d_site = level / 9 on the hazard columns (curriculum mode, full band); NaN on flat
+    tile_d = np.array([[math.nan if c == "parkour_flat" else lv / 9 for c in COLS] for lv in range(N_LEVELS)],
+                      np.float32)
     return sr.make_test_layers(np.zeros(shape, np.int8), np.zeros(shape, np.float32), np.zeros(shape, np.float32),
-                               frame, tile_kind=tile_kind, tile_cross_r=cross)
+                               frame, tile_kind=tile_kind, tile_cross_r=cross, tile_d=tile_d)
+
+
+def _subs(ladder=None):
+    """The generator's ``sub_terrains`` as the metres telemetry reads them (``function`` per column key)."""
+    st = _site_terrains()
+    body = st.omni_site_terrain if ladder is None else st.SITE_LADDER_BODIES[ladder]
+    return {c: types.SimpleNamespace(function=(print if c == "parkour_flat" else body)) for c in COLS}
 
 
 def _term(levels, types_, *, track, cmd, r_max=None, cls=OmniParkourEvent, site=True, promote=False, crash_n=None,
-          ep_crash=None, crab_failure=None, impact=None, freeze=False, max_level=N_LEVELS, up=0.7, down=0.4):
+          ep_crash=None, crab_failure=None, impact=None, freeze=False, max_level=N_LEVELS, up=0.7, down=0.4,
+          rule=None, slack_geom=None, root_xy=None, subs=None, ep_steps=None):
     n = len(levels)
     ev = object.__new__(cls)
     ev.num_envs, ev.device, ev.simulation_time = n, "cpu", 0.1
@@ -214,6 +246,7 @@ def _term(levels, types_, *, track, cmd, r_max=None, cls=OmniParkourEvent, site=
     ev.terrain = types.SimpleNamespace(
         terrain_levels=torch.tensor(levels, dtype=torch.long), terrain_types=torch.tensor(types_, dtype=torch.long),
         max_terrain_level=max_level, terrain_origins=torch.zeros(N_LEVELS, len(COLS), 3),
+        cfg=types.SimpleNamespace(terrain_generator=types.SimpleNamespace(sub_terrains=subs)),
     )
     ev.terrain_class = torch.zeros(N_LEVELS, len(COLS))
     ev.terrain_goals = torch.zeros(N_LEVELS, len(COLS), 3, 3)
@@ -227,13 +260,16 @@ def _term(levels, types_, *, track, cmd, r_max=None, cls=OmniParkourEvent, site=
     ev.dis_to_start_pos = torch.zeros(n)
     ev.reach_goal_timer = torch.zeros(n)
     ev.cur_goal_idx = torch.zeros(n, dtype=torch.long)
-    ev.robot = types.SimpleNamespace(data=types.SimpleNamespace(root_pos_w=torch.zeros(n, 3)))
+    root = torch.zeros(n, 3)
+    if root_xy is not None:
+        root[:, :2] = torch.tensor(root_xy, dtype=torch.float32)
+    ev.robot = types.SimpleNamespace(data=types.SimpleNamespace(root_pos_w=root))
     ev._cmd_term_cache = types.SimpleNamespace(travel_dir_w=torch.zeros(n), heading_target=torch.zeros(n))
     for name in ("ep_field_steps", "ep_block_steps", "ep_track_dist_move", "ep_cmd_dist_move",
                  "ep_head_err_sq", "ep_off_tile_steps", "ep_off_tile_block_steps"):
         setattr(ev, name, torch.zeros(n))
     ev.ep_r_max = torch.zeros(n) if r_max is None else torch.tensor(r_max, dtype=torch.float32)
-    ev.ep_steps = torch.full((n,), 10.0)
+    ev.ep_steps = torch.full((n,), 10.0) if ep_steps is None else torch.tensor(ep_steps, dtype=torch.float32)
     ev.ep_track_dist = torch.tensor(track, dtype=torch.float32)
     ev.ep_cmd_dist = torch.tensor(cmd, dtype=torch.float32)
     ev.ep_sector_seen = torch.zeros(n, N_SECT, dtype=torch.bool)
@@ -246,12 +282,16 @@ def _term(levels, types_, *, track, cmd, r_max=None, cls=OmniParkourEvent, site=
     terms = {"crab_failure": torch.tensor(crab_failure if crab_failure is not None else [False] * n)}
     if impact is not None:
         terms["site_impact"] = torch.tensor(impact)
-    ev.env = types.SimpleNamespace(termination_manager=_Terms(terms))
+    ev.env = types.SimpleNamespace(termination_manager=_Terms(terms), extras={})
     if site:
         setattr(ev.env, sr.SITE_LAYERS_ATTR, _layers())
         ev.site_mode = True
         ev._site_promote = promote
         ev._site_crash_n = crash_n
+        if rule is not None:
+            ev._site_promote_rule = rule
+        if slack_geom is not None:
+            ev._site_slack_geom = slack_geom
         ev._init_site_mode(capacity=64)
         if ep_crash is not None:
             ev.ep_crash = torch.tensor(ep_crash)
@@ -353,6 +393,419 @@ def test_begin_episodes_clears_the_crash_flag():
 def test_init_refuses_site_promote_without_site_layers():
     src = OMNI_EVENT_PY.read_text()
     assert "site_promote / site_crash_n" in src and "has no site layers" in src
+
+
+# ============================================================================ rule loc + telemetry (PLAN_rev1)
+PREFIX = f"Metrics/{sr.TERRAIN_TERM_NAME}/"
+
+
+def test_init_refuses_a_rule_without_site_promote():
+    src = OMNI_EVENT_PY.read_text()
+    assert "without site_promote (KRABBY_SITE_PROMOTE=1)" in src
+
+
+def test_loc_rule_in_the_term():
+    """B2 + B3loc through the parkour term: the root's end radius (tile centre at the origin) against the tile's
+    hazard inner radius (pits 2.0, ledge_down 1.7; reach 1.2)."""
+    # 0 pits fell far from the hazard (r 0.5 < 0.8) -> hold; 1 pits fell at the hazard (r 2.2) -> down;
+    # 2 ledge low ratio, no fall -> hold (CUR: down); 3 walls crash, stopped -> up (CUR: down);
+    # 4 walls fell -> down; 5 flat low ratio -> down (LEGACY unchanged); 6 ledge fell at r 1.0 (>= 0.5) -> down;
+    # 7 pits crossed + tracking -> up; 8 pits fell after crossing -> hold
+    ev = _term([4] * 9, [P, P, L, W, W, F, L, P, P], track=[0.9, 0.9, 0.1, 0.0, 0.0, 0.1, 0.9, 0.9, 0.9],
+               cmd=[1] * 9, r_max=[0.5, 2.2, 1.0, 0, 0, 0, 1.0, 4.5, 4.5], promote=True, crash_n=60.0, rule="loc",
+               crab_failure=[True, True, False, False, True, False, True, False, True],
+               ep_crash=[False, False, False, True, True, False, False, False, False],
+               root_xy=[[0.5, 0], [0, 2.2], [1, 0], [3, 0], [3, 0], [0, 0], [0, 1.0], [4.5, 0], [4.6, 0]],
+               subs=_subs())
+    ev.reset(torch.arange(9))
+    assert ev.terrain.terrain_levels.tolist() == [4, 3, 4, 5, 3, 3, 3, 5, 4]
+    # the same episodes under the blank rule (DESIGN §7.2): every fall and the crash demote, the low ratio too
+    ev0 = _term([4] * 9, [P, P, L, W, W, F, L, P, P], track=[0.9, 0.9, 0.1, 0.0, 0.0, 0.1, 0.9, 0.9, 0.9],
+                cmd=[1] * 9, r_max=[0.5, 2.2, 1.0, 0, 0, 0, 1.0, 4.5, 4.5], promote=True, crash_n=60.0,
+                crab_failure=[True, True, False, False, True, False, True, False, True],
+                ep_crash=[False, False, False, True, True, False, False, False, False])
+    ev0.reset(torch.arange(9))
+    assert ev0.terrain.terrain_levels.tolist() == [3, 3, 3, 3, 3, 3, 3, 5, 4]
+
+
+def test_loc_counts_metres_and_t3():
+    st = _site_terrains()
+    ev = _term([4, 4, 2, 2, 7, 4, 0], [P, P, L, W, W, F, W], track=[0.9, 0.9, 0.1, 0.0, 0.0, 0.1, 0.0],
+               cmd=[1] * 7, r_max=[4.5, 2.2, 1.0, 0, 0, 0, 0], promote=True, crash_n=60.0, rule="loc",
+               crab_failure=[False, True, False, False, True, False, False],
+               ep_crash=[False, False, False, True, True, False, False],
+               root_xy=[[4.5, 0], [0, 2.2], [1, 0], [3, 0], [3, 0], [0, 0], [3, 0]], subs=_subs("b4"))
+    assert set(ev._site_metres_kinds) == {"pits", "ledge_down"}
+    ex = ev.reset(torch.arange(7))
+    # per kind, the reset call's counts (applied up / down, held = ends - up - down)
+    assert [ex[f"{s}/pits"] for s in ox.SITE_COUNT_STEMS] == [2.0, 1.0, 1.0, 1.0, 1.0, 0.0]
+    assert [ex[f"{s}/ledge_down"] for s in ox.SITE_COUNT_STEMS] == [1.0, 0.0, 0.0, 0.0, 0.0, 1.0]
+    assert [ex[f"{s}/walls"] for s in ox.SITE_COUNT_STEMS] == [3.0, 0.0, 1.0, 2.0, 1.0, 0.0]
+    assert [ex[f"{s}/flat"] for s in ox.SITE_COUNT_STEMS] == [1.0, 0.0, 0.0, 0.0, 1.0, 0.0]
+    # T3: blocker ends and crash episodes per level of the tile they ENDED on
+    assert ex["site_cnt_end_l2/walls"] == 1.0 and ex["site_cnt_end_l7/walls"] == 1.0
+    assert ex["site_cnt_end_l0/walls"] == 1.0 and ex["site_cnt_crash_l2/walls"] == 1.0
+    assert ex["site_cnt_crash_l7/walls"] == 1.0 and ex["site_cnt_crash_l0/walls"] == 0.0
+    assert not any(k.startswith("site_cnt_end_l") and not k.endswith("/walls") for k in ex)
+    # metres: each env's own tile (read before tiles move), on the ladder its column stamps (b4 here)
+    d4, d2 = float(np.float32(4 / 9)), float(np.float32(2 / 9))
+    assert ex["site_metres/pits"] == pytest.approx(st.primary_metres("pits", d4, "b4"), rel=1e-6)
+    assert ex["site_metres/ledge_down"] == pytest.approx(st.primary_metres("ledge_down", d2, "b4"), rel=1e-6)
+    assert st.primary_metres("pits", d4, "b4") != st.primary_metres("pits", d4, None)
+    assert "site_metres/walls" not in ex and "site_metres/flat" not in ex
+    # the next reset call starts from 0 (counts, not running totals), with the full stable tag set
+    ev.ep_steps[:] = 10.0
+    ex2 = ev.reset(torch.tensor([5]))
+    assert ex2["site_cnt_end/flat"] == 1.0 and ex2["site_cnt_end/pits"] == 0.0
+    assert set(k for k in ex2 if k.startswith("site_cnt")) == set(k for k in ex if k.startswith("site_cnt"))
+
+
+def test_loc_metres_on_todays_ladder():
+    st = _site_terrains()
+    ev = _term([3], [P], track=[0.0], cmd=[1.0], promote=True, rule="loc", subs=_subs())
+    ex = ev.reset(torch.arange(1))
+    assert ex["site_metres/pits"] == pytest.approx(st.primary_metres("pits", float(np.float32(3 / 9)), None),
+                                                  rel=1e-6)
+
+
+def test_loc_counts_frozen_and_unrun_episodes():
+    ev = _term([4, 4, 4], [P, P, W], track=[0.9, 0.9, 0.0], cmd=[1] * 3, r_max=[4.5, 4.5, 0], promote=True,
+               crash_n=60.0, rule="loc", freeze=True, ep_steps=[10, 0, 10], subs=_subs())
+    ex = ev.reset(torch.arange(3))
+    assert ev.terrain.terrain_levels.tolist() == [4, 4, 4]
+    assert [ex[f"{s}/pits"] for s in ox.SITE_COUNT_STEMS] == [1.0, 1.0, 0.0, 0.0, 0.0, 1.0]   # the 0-step one: out
+    assert [ex[f"{s}/walls"] for s in ox.SITE_COUNT_STEMS] == [1.0, 0.0, 0.0, 0.0, 0.0, 1.0]
+
+
+def _runner_means(ep_infos: list) -> dict:
+    """``OnPolicyRunnerWithExtractor.log``'s ep_infos reduction, statement for statement (keys of the first dict,
+    in-place tensor conversion, ``nanmean`` over every append)."""
+    out = {}
+    for key in ep_infos[0]:
+        infotensor = torch.tensor([])
+        for ep_info in ep_infos:
+            if key not in ep_info:
+                continue
+            if not isinstance(ep_info[key], torch.Tensor):
+                ep_info[key] = torch.Tensor([ep_info[key]])
+            if len(ep_info[key].shape) == 0:
+                ep_info[key] = ep_info[key].unsqueeze(0)
+            infotensor = torch.cat((infotensor, ep_info[key]))
+        out[key] = torch.nanmean(infotensor) if infotensor.numel() > 0 else torch.tensor(float("nan"))
+    return out
+
+
+def test_counts_equal_episode_ends_under_a_stale_dict_replay():
+    """The runner appends ``extras["log"]`` every step and the env replaces it only on a reset step. With the zero fill
+    the iteration's logged count x ``num_steps_per_env`` is the exact number of ends (applied up / down too); every
+    other key logs exactly what it logs without the fill; without it the stale repeats over-count."""
+    steps_per_it, n_it = 24, 4
+    kinds_of = [P, L, W, F] * 3
+    n = len(kinds_of)
+    ev = _term([1] * n, kinds_of, track=[0.5] * n, cmd=[1] * n, promote=True, crash_n=60.0, rule="loc",
+               subs=_subs(), root_xy=[[2.0, 0.0]] * n)
+    gen = torch.Generator().manual_seed(7)
+    seq, truth = [], []          # per step: the reset dict (or None); per iteration: the true counts
+    log = {f"{PREFIX}{k}": v for k, v in ev.reset(torch.arange(n)).items()}   # the env's construction reset
+    for _ in range(n_it):
+        tally = {}
+        for step in range(steps_per_it):
+            ids = torch.nonzero(torch.rand(n, generator=gen) < 0.15).reshape(-1)
+            if step % 6 == 5 or ids.numel() == 0:
+                seq.append(None)
+                continue
+            ev.ep_steps[ids] = 10.0
+            ev.ep_track_dist[ids] = torch.rand(ids.numel(), generator=gen)
+            ev.env.termination_manager.terms["crab_failure"][ids] = torch.rand(ids.numel(), generator=gen) < 0.4
+            torch.manual_seed(step)
+            ex = ev.reset(ids)
+            for i in ids.tolist():
+                name = sr.SITE_KINDS[sr.SITE_SUBTERRAIN_KEYS.index(COLS[kinds_of[i]])]
+                tally[name] = tally.get(name, 0) + 1
+            d = {f"{PREFIX}{k}": v for k, v in ex.items()}
+            d["Episode_Reward/other_manager"] = float(step)
+            seq.append(d)
+        truth.append(tally)
+
+    def replay(fill: bool) -> list[dict]:
+        env = types.SimpleNamespace(extras={"log": copy.deepcopy(log)})
+        filler = types.SimpleNamespace(env=env, _site_log_keys=ev._site_log_keys, _site_log_zeroed=None)
+        means, k = [], 0
+        for _ in range(n_it):
+            ep_infos = []
+            for _s in range(steps_per_it):
+                if fill:
+                    OmniParkourEvent._site_log_zero_fill(filler)        # _update_command's first statement
+                if seq[k] is not None:
+                    env.extras["log"] = copy.deepcopy(seq[k])          # _reset_idx: a fresh dict
+                ep_infos.append(env.extras["log"])
+                k += 1
+            means.append(_runner_means(ep_infos))
+        return means
+
+    filled, stale = replay(True), replay(False)
+    over = 0
+    for it in range(n_it):
+        for name in ("pits", "ledge_down", "walls", "flat"):
+            key = f"{PREFIX}site_cnt_end/{name}"
+            got = ox.site_counts_from_logged(float(filled[it][key]), steps_per_it)
+            assert got == pytest.approx(truth[it].get(name, 0), abs=1e-4), (it, name)
+            parts = sum(ox.site_counts_from_logged(float(filled[it][f"{PREFIX}{s}/{name}"]), steps_per_it)
+                        for s in ("site_cnt_up", "site_cnt_down", "site_cnt_held"))
+            assert parts == pytest.approx(got, abs=1e-4)
+            over += abs(float(stale[it][key]) * steps_per_it - truth[it].get(name, 0)) > 0.5
+        for key, val in filled[it].items():
+            if key not in ev._site_log_keys:
+                assert torch.equal(val, stale[it][key]) or (val.isnan() and stale[it][key].isnan()), key
+    assert over > 0                                                    # the stale re-count the fill removes
+
+
+def test_blank_rule_and_geom_add_no_key_and_no_fill():
+    ev = _term([3, 5], [P, W], track=[0.9, 0.0], cmd=[1, 1], r_max=[5.0, 0], promote=True, crash_n=60.0)
+    assert ev._site_tally is None and ev._site_blk_steps is None and ev._site_log_keys == frozenset()
+    ex = ev.reset(torch.arange(2))
+    assert not any(k.startswith(("site_cnt", "site_blk", "site_metres")) for k in ex)
+    src = OMNI_EVENT_PY.read_text()
+    assert "if self._site_log_keys:\n            self._site_log_zero_fill()" in src
+
+
+PRE_REV1 = "4ab498bc"    # HEAD before PLAN_rev1's code move (the pilot-1 / T* site-mode code)
+
+
+@pytest.mark.parametrize("freeze", [False, True])
+def test_blank_rule_is_the_pre_rev1_site_mode(freeze):
+    """Site mode with every PLAN_rev1 attribute absent = the pre-revision class: same reset logs, levels, metrics."""
+    try:
+        out = subprocess.run(["git", "-C", str(REPO), "show", f"{PRE_REV1}:{OMNI_EVENT_PY.relative_to(REPO)}"],
+                             capture_output=True, text=True, timeout=30, check=True)
+    except Exception:  # noqa: BLE001 -- no git / shallow clone
+        pytest.skip(f"git show {PRE_REV1} unavailable")
+    Old = _compile_class(out.stdout, f"{PRE_REV1}:omni_parkour_event.py", SITE_NS)
+    kw = dict(track=[0.9, 0.1, 0.5, 0.95, 0.0, 0.0], cmd=[1, 1, 1, 1, 0.5, 1], r_max=[5, 0, 0, 3, 0, 0],
+              freeze=freeze, crab_failure=[False, True, False, False, False, True], promote=True, crash_n=60.0,
+              ep_crash=[False, False, False, False, True, False])
+    levels, types_ = [0, 3, 9, 2, 1, 4], [P, W, F, L, W, P]
+    old, new = _term(levels, types_, cls=Old, **kw), _term(levels, types_, **kw)
+    for _ in range(3):
+        torch.manual_seed(1)
+        a = old.reset(torch.arange(6))
+        torch.manual_seed(1)
+        b = new.reset(torch.arange(6))
+        assert a == b
+        assert torch.equal(old.terrain.terrain_levels, new.terrain.terrain_levels)
+        assert set(old.metrics) == set(new.metrics)
+        for ev in (old, new):
+            ev.ep_steps[:] = 10.0
+            ev.ep_track_dist[:] = torch.tensor([0.9, 0.1, 0.5, 0.95, 0.0, 0.0])
+
+
+# ---------------------------------------------------------------------------- blocker step counts (corridor)
+def test_blocker_steps_counts_onsets_and_window():
+    kinds, policy = tuple(sr.SITE_KINDS), tuple(sr.SITE_KIND_POLICY)
+    ch, wa = kinds.index("chests"), kinds.index("walls")
+    bs = ox.SiteBlockerSteps(kinds, policy, ("pits", "chests", "walls"), num_envs=3, window_steps=3, crash=True)
+    assert bs.blockers == ("chests", "walls")
+    assert bs.keys() == [f"{s}/{k}" for k in ("chests", "walls") for s in ox.SITE_BLOCKER_STEMS]
+    f = torch.tensor
+    tk = f([ch, wa, kinds.index("pits")])
+    xt = f([0.5, -1.0, 0.0])                                 # cross-track speed, m/s
+    off = f([False, False, False])
+    # steps 1-4: env 0 drifts at 0.5 m/s, latches at step 5 (an onset: window = the 3 steps before, 0.15 m)
+    for _ in range(4):
+        bs.step(tk, off, off, off, off, off, xt, dt=0.1)
+    raw5, lat5 = f([True, False, False]), f([True, True, False])        # env 1: latched with no raw hit
+    bs.step(tk, raw5, lat5, f([False, True, False]), f([True, False, False]), f([True, False, False]), xt, dt=0.1)
+    bs.step(tk, off, lat5, off, f([True, False, False]), off, xt, dt=0.1)   # held: no new onset
+    ex = bs.extras()
+    assert ex["site_blk_steps/chests"] == 6.0 and ex["site_blk_steps/walls"] == 6.0
+    assert ex["site_blk_blocked/chests"] == 2.0 and ex["site_blk_latched_only/chests"] == 1.0
+    assert ex["site_blk_blocked/walls"] == 2.0 and ex["site_blk_latched_only/walls"] == 2.0
+    assert ex["site_blk_yaw/walls"] == 1.0 and ex["site_blk_yaw/chests"] == 0.0
+    assert ex["site_blk_t4_steps/chests"] == 2.0 and ex["site_blk_t4_blocked/chests"] == 2.0
+    assert ex["site_blk_blocked_crash/chests"] == 1.0
+    assert ex["site_blk_onsets/chests"] == 1.0 and ex["site_blk_onsets/walls"] == 1.0
+    assert ex["site_blk_onset_xtrack_m/chests"] == pytest.approx(0.15)
+    assert ex["site_blk_onset_xtrack_m/walls"] == pytest.approx(0.30)
+    bs.clear()
+    assert set(bs.extras().values()) == {0.0}
+    # a new episode: no carried onset state, an empty window
+    bs.begin_episodes(torch.tensor([0]))
+    bs.step(tk, raw5, lat5, off, off, off, xt, dt=0.1)
+    ex = bs.extras()
+    assert ex["site_blk_onsets/chests"] == 1.0 and ex["site_blk_onset_xtrack_m/chests"] == 0.0
+    assert ex["site_blk_onsets/walls"] == 0.0                                    # env 1 still latched
+    no_crash = ox.SiteBlockerSteps(kinds, policy, ("walls",), num_envs=1, window_steps=1, crash=False)
+    assert "site_blk_blocked_crash/walls" not in no_crash.keys()
+
+
+class _FakeSlack:
+    """``site_rewards`` stand-in: ``slack_state`` / ``crash_now`` from fixed tensors."""
+
+    def __init__(self, n):
+        z = torch.zeros(n, dtype=torch.bool)
+        self.state = types.SimpleNamespace(raw=z.clone(), latched=z.clone(), yaw=z.clone(), t4=z.clone(),
+                                           cross_track=torch.zeros(n))
+        self.crash = z.clone()
+
+    def slack_state(self, env):
+        return self.state
+
+    def crash_now(self, env, force):
+        return self.crash
+
+
+def test_blocker_steps_through_the_term():
+    ev = _term([1, 2], [W, P], track=[0.0, 0.0], cmd=[1, 1], promote=True, crash_n=60.0, slack_geom="corridor")
+    assert ev._site_tally is None and ev._site_blk_steps is not None
+    assert ev._site_log_keys == frozenset(PREFIX + k for k in ev._site_blk_steps.keys())
+    ev._site_rew = _FakeSlack(2)
+    ev._site_rew.state.latched = torch.tensor([True, True])
+    ev._site_rew.crash = torch.tensor([True, False])
+    for _ in range(3):
+        ev._site_blocker_step()
+    ex = ev.reset(torch.arange(2))
+    assert ex["site_blk_steps/walls"] == 3.0 and ex["site_blk_blocked/walls"] == 3.0
+    assert ex["site_blk_onsets/walls"] == 1.0 and ex["site_blk_blocked_crash/walls"] == 3.0
+    assert "site_blk_steps/pits" not in ex and not any(k.startswith("site_cnt") for k in ex)
+    ex2 = ev.reset(torch.arange(2))
+    assert ex2["site_blk_steps/walls"] == 0.0
+
+
+# ---------------------------------------------------------------------------- constants, knobs, M1
+def test_hazard_radii_are_site_terrains():
+    st = _site_terrains()
+    stm = ox._site_task_math()
+    assert stm._HAZARD_CENTRE_R_M == {"trench": st.TRENCH_R_M, "straddle": st.STRADDLE_R_M}
+    assert stm.HAZARD_INNER_R_M["pits"] == stm.HAZARD_INNER_R_M["rubble"] == stm.HAZARD_INNER_R_M["ramps"] == (
+        st.BAND_R_IN_M)
+    assert stm.HAZARD_INNER_R_M["ledge_down"] == stm.HAZARD_INNER_R_M["ledge_up"] == st.PAD_R_M
+    assert stm.HAZARD_INNER_R_M["terraces"] == st.TERRACE_RISER_R_M[0]
+    assert stm.HAZARD_INNER_R_M["snags"] == pytest.approx(st.SNAG_R_M[0] - 0.5 * st.SNAG_WIDTH_M, abs=1e-12)
+    # R_cross = centre + w / 2 + 0.5 (site_terrains' trench / straddle layouts) -> inner radius centre - w / 2
+    for kind, centre in (("trench", st.TRENCH_R_M), ("straddle", st.STRADDLE_R_M)):
+        for w in (0.05, 0.15, 0.33, 0.45):
+            assert stm.hazard_inner_radius(kind, centre + 0.5 * w + 0.5) == pytest.approx(centre - 0.5 * w,
+                                                                                         abs=1e-12)
+    # every CROSS / VOID kind has one; no other kind does
+    for kind, pc in zip(sr.SITE_KINDS, sr.SITE_KIND_POLICY):
+        has = math.isfinite(stm.hazard_inner_radius(kind, 3.0))
+        assert has == (pc in (sr.POLICY_CROSS, sr.POLICY_VOID)), kind
+    assert set(st.PRIMARY_PARAM) <= set(stm.HAZARD_INNER_R_M) | set(stm._HAZARD_CENTRE_R_M)
+
+
+KNOBS_PY = OMNI / "config/crab_hex/site_task_knobs.py"
+
+
+def _stk():
+    name = "crab_hex_omni_site_task_knobs"
+    if name not in sys.modules:
+        spec = importlib.util.spec_from_file_location(name, KNOBS_PY)
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[name] = mod
+        spec.loader.exec_module(mod)
+    return sys.modules[name]
+
+
+def _knob_cfg():
+    return types.SimpleNamespace(
+        parkours=types.SimpleNamespace(base_parkour=types.SimpleNamespace(move_up_frac=0.7, move_down_frac=0.4)),
+        scene=types.SimpleNamespace(terrain=types.SimpleNamespace(max_init_terrain_level=2)),
+    )
+
+
+SITE_ENV = {"KRABBY_FLAT_TERRAIN_GEOM": "site", "KRABBY_SITE_MIX": "pits=1,flat=1"}
+
+
+def test_promote_rule_knob():
+    stk = _stk()
+    assert stk.PROMOTE_RULE_LOC == ox._site_task_math().PROMOTE_RULE_LOC
+    p = stk.SITE_TASK_KNOB_PARSERS["KRABBY_SITE_PROMOTE_RULE"]
+    assert p("loc") == "loc" and p(" loc ") == "loc" and p("") is None and p(None) is None
+    for bad in ("LOC", "1", "b3", "window"):
+        with pytest.raises(ValueError, match="KRABBY_SITE_PROMOTE_RULE"):
+            p(bad)
+    with pytest.raises(ValueError, match="KRABBY_SITE_PROMOTE=1 is not"):
+        stk.parse_site_task_knobs(dict(SITE_ENV, KRABBY_SITE_PROMOTE_RULE="loc"))
+    with pytest.raises(ValueError, match="KRABBY_SITE_PROMOTE=1 is not"):
+        stk.parse_site_task_knobs(dict(SITE_ENV, KRABBY_SITE_PROMOTE="0", KRABBY_SITE_PROMOTE_RULE="loc"))
+    cfg = _knob_cfg()
+    stk.apply_site_task_knobs(cfg, dict(SITE_ENV, KRABBY_SITE_PROMOTE="1", KRABBY_SITE_PROMOTE_RULE="loc"),
+                              api={"rewards": None})
+    assert cfg.parkours.base_parkour.site_promote is True
+    assert cfg.parkours.base_parkour.site_promote_rule == "loc"
+    cfg = _knob_cfg()
+    stk.apply_site_task_knobs(cfg, dict(SITE_ENV, KRABBY_SITE_PROMOTE="1", KRABBY_SITE_PROMOTE_RULE=""),
+                              api={"rewards": None})
+    assert not hasattr(cfg.parkours.base_parkour, "site_promote_rule")
+
+
+def test_max_init_terrain_level_knob():
+    stk = _stk()
+    p = stk.SITE_TASK_KNOB_PARSERS["KRABBY_MAX_INIT_TERRAIN_LEVEL"]
+    assert p("9") == 9 and p(" 0 ") == 0 and p("") is None and p(None) is None
+    for bad in ("-1", "1.5", "nine", "9e0", "²"):
+        with pytest.raises(ValueError, match="KRABBY_MAX_INIT_TERRAIN_LEVEL"):
+            p(bad)
+    # unset / blank: nothing written (the cfg's own 2 stays); set: any geometry, no parent
+    for env in ({}, {"KRABBY_MAX_INIT_TERRAIN_LEVEL": ""}):
+        cfg = _knob_cfg()
+        stk.apply_site_task_knobs(cfg, env, api={"boom": None})
+        assert cfg.scene.terrain.max_init_terrain_level == 2
+    for geom in ("site", "field", None):
+        cfg = _knob_cfg()
+        env = {"KRABBY_MAX_INIT_TERRAIN_LEVEL": "9"}
+        if geom is not None:
+            env["KRABBY_FLAT_TERRAIN_GEOM"] = geom
+        stk.apply_site_task_knobs(cfg, env, api={"rewards": None})
+        assert cfg.scene.terrain.max_init_terrain_level == 9
+    with pytest.raises(RuntimeError, match="scene.terrain.max_init_terrain_level"):
+        stk.apply_site_task_knobs(types.SimpleNamespace(), {"KRABBY_MAX_INIT_TERRAIN_LEVEL": "9"},
+                                  api={"rewards": None})
+    assert stk.SITE_TASK_VARS[-2:] == ("KRABBY_SITE_PROMOTE_RULE", "KRABBY_MAX_INIT_TERRAIN_LEVEL")
+
+
+def _isaaclab_curriculum_draw():
+    """IsaacLab's ``TerrainImporter._compute_env_origins_curriculum`` (compiled from its source)."""
+    import ast
+
+    try:
+        spec = importlib.util.find_spec("isaaclab")      # located, not imported
+    except ValueError:
+        # an earlier test stubbed ``sys.modules["isaaclab"]`` (``__spec__`` None): ask the finders directly
+        # (PathFinder alone misses the editable install, so walk every meta-path finder)
+        spec = next((s for f in sys.meta_path if hasattr(f, "find_spec")
+                     for s in [f.find_spec("isaaclab", None)] if s is not None), None)
+    locs = list(getattr(spec, "submodule_search_locations", None) or []) if spec is not None else []
+    path = next((Path(p) / "terrains" / "terrain_importer.py" for p in locs
+                 if (Path(p) / "terrains" / "terrain_importer.py").exists()), None)
+    if path is None:
+        pytest.skip("IsaacLab's terrain_importer.py not found")
+    src = path.read_text()
+    cls = next(n for n in ast.parse(src).body if isinstance(n, ast.ClassDef) and n.name == "TerrainImporter")
+    fn = next(n for n in cls.body if isinstance(n, ast.FunctionDef) and n.name == "_compute_env_origins_curriculum")
+    ns = {"torch": torch}
+    exec(compile("from __future__ import annotations\n" + textwrap.dedent(ast.get_source_segment(src, fn)),  # noqa: S102
+                 str(path), "exec"), ns)
+    return ns["_compute_env_origins_curriculum"]
+
+
+def test_m1_unset_gives_2_and_9_draws_every_level():
+    """M1: the base cfg's 2 while the knob is blank (U{0,1,2}); 9 draws U{0..9} on the 10-row grid; IsaacLab caps
+    a larger value at the last row."""
+    default_cfg = (REPO / "parkour/parkour_tasks/parkour_tasks/default_cfg.py").read_text()
+    assert default_cfg.count("max_init_terrain_level=2,") == 1
+    draw = _isaaclab_curriculum_draw()
+    origins = torch.zeros(N_LEVELS, 20, 3)
+    for cap, want in ((2, {0, 1, 2}), (9, set(range(10))), (14, set(range(10)))):
+        me = types.SimpleNamespace(cfg=types.SimpleNamespace(max_init_terrain_level=cap), device="cpu")
+        torch.manual_seed(0)
+        draw(me, 4096, origins)
+        assert set(me.terrain_levels.tolist()) == want and me.max_terrain_level == N_LEVELS
+    cfg = _knob_cfg()
+    _stk().apply_site_task_knobs(cfg, {"KRABBY_MAX_INIT_TERRAIN_LEVEL": "9"}, api={"rewards": None})
+    me = types.SimpleNamespace(cfg=cfg.scene.terrain, device="cpu")
+    draw(me, 4096, origins)
+    assert set(me.terrain_levels.tolist()) == set(range(10))
 
 
 # ============================================================================ ring / field = HEAD

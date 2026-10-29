@@ -199,10 +199,11 @@ def test_eval_carry_matches_run_phases(SPEC):
     # NOTE(construction-site teacher campaign, 2026-10-28): ... and, after those three, exactly the two v2-layout keys
     # (DESIGN §8.7; their defaults "v1" / "10" are the off spellings that write nothing, so an absent key builds the
     # same cfg): the frozen copy is run_phases' carry minus those five.
+    # NOTE(site teacher PLAN_rev1 rec 7, 2026-10-29): ... and then the critic-group key (default "0": no group).
     layout = ("KRABBY_OMNI_OBS_LAYOUT", "KRABBY_OMNI_HIST_FRAMES")
     frame = ("KRABBY_OMNI_COMMAND_FRAME", "KRABBY_OMNI_BODY_ENVELOPE", "KRABBY_OMNI_BODY_CAP")
-    later = frame + layout
-    assert tuple(ns["EVAL_CARRY"][-5:]) == later
+    later = frame + layout + ("KRABBY_SITE_CRITIC_OBS",)
+    assert tuple(ns["EVAL_CARRY"][-6:]) == later
     assert tuple(k for k in ns["EVAL_CARRY"] if k not in later) == SPEC.EVAL_CARRY
     assert {k: v for k, v in ns["EVAL_CARRY_DEFAULTS"].items() if k not in later} == SPEC.EVAL_CARRY_DEFAULTS
     assert ns["EVAL_CARRY_DEFAULTS"]["KRABBY_OMNI_COMMAND_FRAME"] == "world"

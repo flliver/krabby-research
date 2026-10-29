@@ -43,3 +43,11 @@ Queue log: `chain/preflight/PF/pipeline_queue.log`.
 Try 1 (05:01–06:05, ≈ 1.05 GPU-h): driver without PYTHONPATH → mixed tree; s1 eval hung 3600 s; stopped
 (`chain/preflight/PF.try1_mixedtree`). Launcher fixed (792c45fa). Try 2 (06:08–06:45, ≈ 0.62 GPU-h): PASS; queue PARKED
 with FAIL halts only; heads under `<worktree>/parkour/logs/rsl_rl/crab_hex_omni_{flat_walk,teacher}/2026-10-29_06-*_seed19_X0{1..4}_*`.
+
+## PLAN_rev1 R2 / R3 — code move + CPU acceptance (2026-10-29, ≈ 0.1 GPU-h)
+
+R2 (code move, CPU only): R2 workflow report in the session; decisions in CHARTER "R2 done; review; four decisions".
+R3 (CPU acceptance C1–C7, binding): records under `results/r3/` (`c1_tests.md`, `c2_dumps.md` + `c2_dumps/compare.json`,
+`c3_c7.md`, `R3_AUDIT.md`). C2 started Kit 21 times for config dumps only (`scripts/c2_dump.py` via `isaac_gate.sh` /
+`kit_run.sh`, ≈ 10–15 s each, no physics); the pre-move tree was a `git archive HEAD` export in the session scratchpad.
+Re-frozen `pilot2_lines.json` sha256 `5762766f…`; `results/replan/v_calibration.json` (V on T*, 1.000 / 1.000).
