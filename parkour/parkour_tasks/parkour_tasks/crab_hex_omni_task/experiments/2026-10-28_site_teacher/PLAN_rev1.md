@@ -2,7 +2,7 @@
 
 > **What this is.** An amendment to `PLAN.md`, not a rewrite. Everything in PLAN.md stays in force unless the
 > table "What this revision changes" says otherwise.
-> **Status.** Draft by the plan drafter, 2026-10-29. Audited in 3 passes (the cap; see Audit trail); R0 was folded in
+> **Status.** APPROVED by you 2026-10-29 (Q1 a, Q2 no window, Q4 a, Q5 a; CHARTER). Audited in 3 passes (the cap; see Audit trail); R0 was folded in
 > after pass 2 and audited in pass 3. Settled 4 applies. No GPU until you decide (U1).
 > **Size.** 13 steps (R0–R11 and R3b), one product-code change, one 2000-iteration pilot, then PLAN steps 8–10.
 

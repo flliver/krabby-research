@@ -353,3 +353,21 @@ stage B 20 rows (14 T*-`flat` site twins + suite / field_light / field_hard flat
   extension, 59.2–62.9 with it (Q1).
 - **Awaiting the user:** approve / change PLAN_rev1 and answer Q1–Q5 (Q3 informational). No GPU until then.
   Spent ≈ 6.9 GPU-h.
+
+## 2026-10-29 — user decision: PLAN_rev1 approved (R1 closed)
+
+- **User (AskUserQuestion):** approve PLAN_rev1, keep its size; **Q1 (a)** drop the +3000 site extension for seeds A
+  and B (settled 10 superseded: a field_hard miss at the 8000-iteration site head is the site gate's FAIL → HALT);
+  **Q5 (a)** if pilot-2 does not learn to stop (R2 below half, V ≥ 0.80): stop and ask, no pre-approved remedy;
+  **Q2** no promotion vote window; **Q4 (a)** pilot-2 is an exact replica of step 7 plus the three declared keys, no
+  site DR. Q3: no frozen gate overruled. Cap stays 60 GPU-h (U4).
+- **Recorded before any number (PLAN_rev1 R2):**
+  - The CHARTER 2026-10-28 "Slack envelope" decision (FK toe envelope, probes beyond it) is **reversed**: B1 (GB:
+    kind-raster corridor from the chassis edge to knee ellipse + 0.16 m + 0.5 m lead, half-width 1.4 m, latched,
+    yaw twin within 1.61 m, one effective-command tensor).
+  - PLAN step 4's "computed from the height field" now reads "computed from the kind raster".
+  - New default-off knobs: `KRABBY_SITE_SLACK_GEOM` (`corridor`), `KRABBY_SITE_SLACK_HALFW` (1.4),
+    `KRABBY_SITE_PROMOTE_RULE` (`loc`), `KRABBY_SITE_LADDER` (`b4`), `KRABBY_MAX_INIT_TERRAIN_LEVEL` (9, p3a / p3b
+    only), `KRABBY_SITE_CRITIC_OBS` (`1` in every v2 chain stage from s1, blank in pilot-2).
+  - `pilot2_lines.json` sha256 is recorded here before pilot-2 trains.
+- Next: R2 (the one code_sha move, CPU), R3 (C1–C7 binding), then R3b PF2 on the GPU.
