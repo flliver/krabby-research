@@ -617,3 +617,39 @@ stage B 20 rows (14 T*-`flat` site twins + suite / field_light / field_hard flat
     default site mix) plus the three keys corridor / loc / b4;
   - then the same ten rows at es1 and the STOP-1b read (`results/stop1b/stop1b_read.json`) against `pilot2_lines.json`
     (`5762766f…`, with the redefined V of decision 1).
+
+## 2026-10-29 — STOP 1b read: STOP AND ASK (stopping not learned; T1 fails on both primaries)
+
+- **Pilot-2** (SITE7b_pilot2, `model_27991.pt`; 21:14–23:07 with rows, ≈ 1.9 GPU-h).
+  - Training ran normally: 2.1 s/it, no NaN; corridor / loc / b4 consumed, no critic knob.
+  - All ten es1 rows rc 0. Read `results/stop1b/stop1b_read.json` against `pilot2_lines.json` `5762766f…`.
+  - Campaign total ≈ 11.9 / 60 GPU-h. This is ≈ 2 h above PLAN_rev1's 9.6–10.0 projection for this point: the hung
+    Student-Play row (1.5), the class rule (0.25), and the config dumps.
+- **The read's HALT row does not act.** It literally checks R4's first bitwise record; its own text is "neutrality
+  failed: … HALT if the class rule fails". The class rule PASSED (above), so neutrality stands and the next rows by
+  precedence act.
+- **Acting rows (all stop-and-ask):**
+
+  | Row | Reading |
+  |---|---|
+  | **R2 below half, V ≥ 0.80 (Q5)** | blocker crash-episode rate pilot-2 0.926 vs T* 0.905 (+0.021; line −0.10, half −0.05); V = 1.00 (86 / 86, lead p10 1.84 s) |
+  | **T1 fail, M missed: trench** | last-100 mean trench depth 0.075 m vs line 0.198 m; level 0.87; up / down 20 / 20 |
+  | **T1 fail, M met: ledge_down** | 0.063 m vs 0.148 m; level 1.11; up share 0.49 |
+  | **below half, unlisted: T2** | no kind escapes its level band |
+
+- **Met:**
+  - R1 field_hard 0.92 vs 0.88 (+0.04);
+  - R4 over-refusal (straddle −0.014, ledge_up −0.049);
+  - T3 not rising (−0.057);
+  - T4 0.996 (line 0.80);
+  - acceptance PASS.
+- **Report rows.**
+  - **Low-band completion, pilot-2 vs T*:** trench d 0–0.3 **0.62 vs 0.82 (−0.20, SE 0.042; falls 38 vs 18)**;
+    trench d 0.3–0.6 0.01 vs 0.01; ledge_down d 0–0.3 0.93 vs 0.97; ledge_down d 0.3–0.6 0.19 vs 0.27.
+    Primaries (d 0.6–1) are 0.00 vs 0.00.
+  - **Blocked gait:** six-down share 0.001 vs 0.0016, touchdowns 5.6 vs 5.4 / s. Pilot-2 keeps stepping when blocked,
+    like T*.
+  - **Training crash-given-blocked:** 0.25 (run) → 0.27 (last 500 its) on chests, 0.31 on walls. No downward trend.
+- **Per Q5 (a), this is a stop and ask.** Nothing further runs on the GPU until you answer. A CPU-only diagnosis
+  (why stopping is not learned, why the curriculum does not climb, why shallow trenches regressed) runs first, so the
+  question carries evidence.
