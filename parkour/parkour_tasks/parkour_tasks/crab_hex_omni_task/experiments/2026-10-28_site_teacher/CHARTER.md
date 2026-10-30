@@ -564,3 +564,56 @@ stage B 20 rows (14 T*-`flat` site twins + suite / field_light / field_hard flat
 - **No PF2 re-run.** The change is gated on `training_type == "distillation"`. Every path PF2 exercised (RL
   construction, resumes, RL-runner rows) is bitwise unchanged per the 6-case test. The Student-Play check row is
   re-run instead (1800-s cap).
+- **Student-Play load check, try 2 (code_sha 525161a7): PASS** (20:17–20:18, ≈ 0.02 GPU-h).
+  - `scripts/queue_pf2_splay.sh`: gate_row.sh rc 0 with a complete stamp,
+    `outputs/site_teacher/preflight/PF2/lr/T4PF2_p3a_splay/field_hard__omni/seed001/2026-10-30_00-17-31`.
+  - task Student-Play, policy role teacher, checkpoint PF2 p3a `model_196.pt`; the critic group was built 1928 wide
+    and the runner record applied; 100 episodes scored (all fall, as expected after 50 its).
+  - So step 9's paired-row path loads a critic-armed v2 teacher. GPU spent ≈ 9.1 / 60 h. Next: R4.
+
+## 2026-10-29 — R4 neutrality 1 FAIL by digest (1 ULP in a reported force); step-6 class rule running
+
+- **R4 run** (`scripts/queue_r4.sh`, 20:18–20:22). T* field_hard es1 (SITE9_tstar) at code_sha 525161a7 has raw
+  digest `0c3793b0…` against the saved F19 row's `367b1f4e…`. `v0_classes` puts them in two classes. The queue
+  stopped by design: no further R4 row ran.
+- **What differs.** 99 / 100 episodes are byte-identical. In episode 49 all 29 arrays (actions, joint pos / vel,
+  torques, body / foot / root pose and velocity, terrain_z, flags) are identical except one element: `leg_contact_force`
+  at step 1720, leg 11, 403.693787 vs 403.693817, which is 1 float32 ULP.
+  - This is the element the `--banks` recorder shifted at step 6 (CHARTER "step-6 smokes and neutrality").
+  - It is PhysX's reported net contact force, read back and never fed into the sim. Extra GPU work in the process
+    shifts a reduction order in that report.
+  - So T*'s motion at the new code is bitwise unchanged; only a reported diagnostic moved by 1 ULP.
+- **Rule applied as pre-registered** (PLAN step 6 / PLAN_rev1 R4: apply the step-6 class rule, HALT if no class
+  matches). `scripts/queue_r4_classes.sh` runs T* field_hard es1 as base1 (clean checkout 2bcc01ae) → edit2 →
+  base2 → edit3, then `v0_classes` over saved + 2 bases + 3 edits.
+  - If the same-day bases fall in the new code's class: re-anchor and continue.
+  - Otherwise HALT and ask you, with the diagnosis. A read-only CPU investigation of which off-path runtime ops the
+    R2 move added is running for that report.
+- The two-tier rule (rollout bitwise, reported force ≤ 4 ULP) is NOT applied here on my own. It was recorded at step
+  6 as a post-hoc rule for a tooling smoke, not a gate, and R4's line is "bitwise".
+- **Class rule: PASS, code cleared** (`scripts/queue_r4_classes.sh`, 20:25–20:40, ≈ 0.25 GPU-h; `outputs/site_teacher/r4/classes.json`).
+  - V0REPLAY PASS: class A = {saved, base1, edit2, edit3}, class B = {base2, edit1}, no orphans.
+  - The clean 2bcc01ae checkout produced BOTH classes on the same day. Its class-B row (base2) differs from the saved
+    row in exactly the same single element (episode 49, step 1720, `leg_contact_force`, 1 ULP).
+  - Two of three new-code launches are bitwise identical to the saved row (digest `367b1f4e…`).
+  - So the flip is process state (the known eval class sensitivity), not the code move. A read-only CPU
+    investigation agrees: no changed code path launches GPU work in this env with the knobs off; every new GPU-capable
+    path sits behind site mode, a knob or a record.
+  - No re-anchor: the saved row's class contains new-code launches, so the saved row stands.
+- **Consequence for rows.** Like step 6's like-for-like rule, paired rows are read at the episode level and never by
+  digest. A class flip moves at most a reported force by ULPs, below every read's resolution.
+- Next: R4 resumes at the trench neutrality pair (`queue_r4.sh --from R.site_trench.es1`).
+
+## 2026-10-29 — R4 complete; R5 pilot-2 launched
+
+- **R4** (`queue_r4.sh --from R.site_trench.es1`, 20:41–21:13): `QUEUE_R4_DONE fail=0`.
+  - Neutrality 2: T* trench es1 `--banks` vs its SITE6_tstar row is rollout BITWISE_EQUAL, episode records equal,
+    aggregate equal, reported-force differences 0 (`outputs/site_teacher/r4/rec_pair_trench.json`).
+  - Then T* es1 SITE9_tstar rows, all rc 0, with T*'s step-6 launchers and recorder args: blockers `--banks`,
+    ledge_down `--banks`, the four U2 rows (trench / ledge_down d 0–0.3 / 0.3–0.6, LADDER b4), straddle, ledge_up.
+- R4 GPU ≈ 0.6 h plus the class rule's 0.25. **Campaign total ≈ 10.0 / 60 GPU-h.**
+- **R5 pilot-2** (`scripts/queue_step7b.sh`, SITE7b_pilot2) launched as specified:
+  - an exact replica of step 7 (T* `model_25992`, seed 19, 2000 its, 256 envs, obs v1, F19 DR, payload 0–180 kg,
+    default site mix) plus the three keys corridor / loc / b4;
+  - then the same ten rows at es1 and the STOP-1b read (`results/stop1b/stop1b_read.json`) against `pilot2_lines.json`
+    (`5762766f…`, with the redefined V of decision 1).
