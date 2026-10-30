@@ -233,14 +233,30 @@ class OnPolicyRunnerWithExtractor(OnPolicyRunner):
             num_privileged_obs = extras["observations"][self.privileged_obs_type].shape[1]
         else:
             num_privileged_obs = num_obs
-        # NOTE(site teacher PLAN_rev1 rec 7): a critic-group record must match the env's critic group (no record: no-op)
-        check_critic_obs_width(critic_obs_record(train_cfg), num_obs,
-                               num_privileged_obs if self.privileged_obs_type == "critic" else None)
+        # NOTE(site teacher CHARTER 2026-10-29, the Student-Play load fix): the policy's critic input width. It is
+        # num_privileged_obs everywhere EXCEPT a distillation runner whose cfg carries a critic record on an env with
+        # a ``critic`` group (a critic-armed teacher on Student-Play, ``--policy-role teacher``): there the critic is
+        # sized from that group, so the strict load of the teacher's critic (policy + extra_dim wide) succeeds.
+        # num_privileged_obs itself is NOT changed: in a distillation runner it sizes only the privileged-obs
+        # normalizer (empirical_normalization is off in every omni cfg; the distillation loops never apply it) and
+        # init_storage, which the distillation branch never reaches (depth_encoder_cfg is set, and
+        # DistillationWithExtractor has no storage) -- so passing the width to the policy constructor alone keeps
+        # every other consumer byte-for-byte. The RL branch and a distillation cfg without a record are unchanged.
+        num_policy_critic_obs = num_privileged_obs
+        critic_record = critic_obs_record(train_cfg)
+        if self.training_type == "distillation" and critic_record is not None and "critic" in extras["observations"]:
+            num_policy_critic_obs = extras["observations"]["critic"].shape[1]
+            check_critic_obs_width(critic_record, num_obs, num_policy_critic_obs)
+        else:
+            # NOTE(site teacher PLAN_rev1 rec 7): a critic-group record must match the env's critic group (no record:
+            # no-op)
+            check_critic_obs_width(critic_record, num_obs,
+                                   num_privileged_obs if self.privileged_obs_type == "critic" else None)
         estimator_class = eval(self.estimator_cfg.pop("class_name"))
         estimator: DefaultEstimator = estimator_class(**self.estimator_cfg).to(self.device)
         policy_class = self._resolve_policy_class(self.policy_cfg.pop("class_name"))
         policy: ActorCriticRMA = policy_class(
-                                             num_privileged_obs, self.env.num_actions, **self.policy_cfg
+                                             num_policy_critic_obs, self.env.num_actions, **self.policy_cfg
                                             ).to(self.device)
 
         if "rnd_cfg" in self.alg_cfg and self.alg_cfg["rnd_cfg"] is not None:

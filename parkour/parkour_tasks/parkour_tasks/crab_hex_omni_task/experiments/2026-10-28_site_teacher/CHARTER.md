@@ -506,3 +506,45 @@ stage B 20 rows (14 T*-`flat` site twins + suite / field_light / field_hard flat
 - **What PF2 tests first.** The critic group on the Omni-Walk stages and across the Walk → Teacher resume has not run
   on the GPU. PF2 is that check (per R3b, a load failure unarms the group: a blank knob, no code move).
 - Next: commit, then PF2 (`pipeline.py run --spec chain/preflight/pipeline_preflight.yaml --run PF2`, ≈ 0.62 GPU-h).
+
+## 2026-10-29 — PF2 PASS; the Student-Play load check FAILS; decision: product fix before R4 (decide-record-notify)
+
+- **PF2** (`chain/preflight/PF2`, 17:34–18:11, ≈ 0.61 GPU-h) PASS, the same pattern as try 2:
+  - heads model_49 / 98 / 147 / 196; the queue PARKED on FAIL halts only (50-it floors);
+  - both stage rows (s1 side22@1, p2a field_hard@1) rc 0;
+  - all four heads carry `omni_critic_obs` (extra_dim 4), critic input 1928 = 1924 + 4, the critic group in env.yaml
+    and `critic_obs` in agent.yaml;
+  - p2a / p3a train with corridor / loc / b4 (11 `_b4` fns); max_init_terrain_level is 9 on p3a only.
+
+  The critic group therefore survives the from-scratch start, every RL resume and the Walk → Teacher handover.
+- **Correction to decision 5's note.** PF2's stage rows run on Omni-Walk-Play (an RL-type runner), so they never
+  exercised the Student-Play teacher-role load. I added one check row: Student-Play `--policy-role teacher`,
+  field_hard es1, on PF2's p3a head (`scripts/queue_pf2_splay.sh`).
+- **It FAILED:** rc 124, no stamp, ≈ 1.5 GPU-h; log `outputs/site_teacher/preflight/PF2/lr/T4PF2_p3a_splay.field_hard__omni.seed001.log`.
+  - Runner construction raised `ValueError: the agent cfg records a critic observation group ('critic', policy + 4)
+    but the env has none`. The env did build the 1928-wide critic group.
+  - Kit then hung after the exception until the 5400-s row timeout. That hang is the harness's pre-existing
+    behaviour; it is why the row cost 1.5 h.
+  - **Cause.** Student-Play's runner is built from the student cfg (`DistillationWithExtractor`, training_type
+    "distillation"). That branch never takes a `critic` group, so `check_critic_obs_width` sees none. Without the
+    check, the ActorCriticRMA critic would be built at the policy width (1924), and the strict load of a 1928-wide
+    critic would fail anyway.
+  - Decision 5's cfg fix was necessary but not sufficient.
+- **Why it matters.** Every step-9 paired gate row evaluates the new teacher this way. A failure there, after ≈ 20
+  GPU-h of chain, would force a code_sha move after T*'s rows, breaking the same-code_sha pairing.
+- **Decision: product fix now, before R4** (PLAN_rev1 R3b: "a PF2-forced product fix moves code_sha before any row
+  is spent (back to R2–R3)").
+  - Not R3b's alternative ("a load failure unarms it, blank knob, no code move"). The group itself works (training,
+    resumes and RL-runner rows all pass); only the distillation runner's eval-side load is missing.
+  - The fix keeps both choices open: with it, arming or unarming the critic group stays a spec-only choice at R7.
+    Unarming now without it would make re-arming a code move after R4 / R5's rows.
+  - Scope: in the distillation branch only, and only when the cfg carries a critic record and the env has a
+    `critic` group, the policy's critic is sized from that group. No record means byte-for-byte the old path, so
+    T* / pilot-2 / every existing checkpoint are unchanged; R4's bitwise row checks that on the GPU.
+- **Sequence:**
+  1. the fix with CPU tests (a critic-armed checkpoint loads strictly through a distillation runner from the student
+     cfg) and an independent check;
+  2. C1 re-run (C2–C7 do not import the runner, to be verified);
+  3. commit (code_sha moves), re-lock both specs, offline_checks;
+  4. the Student-Play check row again on the GPU (timeout 1800 s), then R4.
+- GPU spent ≈ 7.6 + 1.5 = 9.1 / 60 h.

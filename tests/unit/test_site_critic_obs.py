@@ -14,7 +14,12 @@ record in checkpoints. Pinned here:
 * the agent applier: blank writes nothing, armed writes the record; its place in the two RL runners;
 * the runner: width check, save writes the record only with one, strict save -> load round trip (the eval runner's
   ``runner.load`` path) and the refusals of a mismatched record; the critic-armed policy's actor is the blank one's;
-* mirror invariance of the four columns (mirrored scene + mirrored command, several steps, latch included).
+* mirror invariance of the four columns (mirrored scene + mirrored command, several steps, latch included);
+* the Student-Play load fix (CHARTER 2026-10-29, results/r3/R3_fix2_distill_critic.md): the REAL runner constructor
+  on a stand-in env -- a distillation runner from the omni student train dict carrying the critic record sizes its
+  critic from the env's ``critic`` group and strictly loads a critic-armed teacher (synthetic, and PF2's real p3a
+  head when present), actor forward = the RL runner's; without the record (T*) and on the RL branch the seeded
+  construction is bitwise the pre-fix module's (``PRE_FIX`` loaded from git); record without the group raises.
 
 The stand-in env and the site modules come from ``test_site_rewards.py`` (path-loaded as helpers); the policy and
 runner modules from ``test_site_network_v2.py``'s package load.
@@ -442,3 +447,278 @@ def test_columns_are_mirror_invariant():
 
 def stm_clip() -> float:
     return float(H.stm.BLOCKER_DIST_CLIP_M)
+
+
+# ============================================================================ the Student-Play load fix (real runner)
+#: The commit before the fix (CHARTER 2026-10-29 "PF2 PASS; the Student-Play load check FAILS"): its runner module is
+#: loaded from git to pin the unchanged paths bitwise.
+PRE_FIX = "1bdd3c6e"
+TSTAR_CKPT = OMNI / "policy/f19_8_p3b_payload180/model_25992.pt"
+#: PF2's p3a head (critic-armed, layout v2; untracked run dir: the test skips without it).
+PF2_P3A_CKPT = REPO / ("parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-29_18-05-28_seed19_X04_p3a_A15pB/"
+                       "model_196.pt")
+CRAB_RUNNER_PY = REPO / "parkour/scripts/rsl_rl/crab_on_policy_runner.py"
+SIZE_KEYS = ("num_prop", "num_scan", "num_hist", "num_priv_latent", "num_priv_explicit")
+
+
+def _crab_runner_cls(runner_module, crab_module):
+    """``crab_on_policy_runner.OnPolicyRunnerCrabHex`` on a module copy (its body is the resolver only, pinned below)."""
+    class _CrabRunner(runner_module.OnPolicyRunnerWithExtractor):
+        def _resolve_policy_class(self, class_name):
+            if class_name == "CrabHexActorCriticRMA":
+                return crab_module.CrabHexActorCriticRMA
+            return super()._resolve_policy_class(class_name)
+    return _CrabRunner
+
+
+Runner = _crab_runner_cls(runner_mod, NV2.cacm)
+
+
+def test_crab_runner_only_resolves_the_policy_class():
+    """The eval's ``make_on_policy_runner`` builds ``OnPolicyRunnerCrabHex``: it inherits ``__init__`` / ``load``."""
+    node = next(n for n in ast.parse(CRAB_RUNNER_PY.read_text()).body
+                if isinstance(n, ast.ClassDef) and n.name == "OnPolicyRunnerCrabHex")
+    assert [n.name for n in node.body if isinstance(n, ast.FunctionDef)] == ["_resolve_policy_class"]
+
+
+class _GroupsEnv:
+    """The ``VecEnv`` surface the runner's constructor reads: ``policy`` (+ a ``critic`` = policy + extra) groups."""
+
+    def __init__(self, width, critic_extra=None, n=4, seed=3):
+        self.num_envs, self.num_actions, self.device, self.cfg = n, 18, "cpu", None
+        self.unwrapped = types.SimpleNamespace(common_step_counter=0, step_dt=0.02)
+        self.episode_length_buf = torch.zeros(n, dtype=torch.long)
+        g = torch.Generator().manual_seed(seed)
+        self.obs = torch.randn(n, width, generator=g) * 0.5
+        self.groups = {"policy": self.obs}
+        if critic_extra is not None:
+            self.groups["critic"] = torch.cat([self.obs, torch.rand(n, critic_extra, generator=g)], dim=1)
+
+    def get_observations(self):
+        return self.obs, {"observations": dict(self.groups)}
+
+
+def _blocks(sizes):
+    return {k: sizes[k] for k in SIZE_KEYS}
+
+
+def _train_dict(kind, *, v2, critic):
+    """The train dict ``agent_cfg_to_train_dict`` gives for the omni STUDENT (``kind="student"``: Student-Play's cfg,
+    DistillationWithExtractor + the K = 4 v0 encoder) or TEACHER (``"teacher"``: PPOWithExtractor) runner cfg --
+    the fields of the runs' ``agent.yaml`` dumps; v2 sizes / record as ``_apply_obs_layout`` writes them, the critic
+    record from the cfgs' own ``_apply_critic_obs`` (armed with ``KRABBY_SITE_CRITIC_OBS=1``)."""
+    sizes = ol.network_sizes("v2", 10) if v2 else ol.network_sizes("v1")
+    b = _blocks(sizes)
+    cfg = dict(
+        policy=dict(class_name="CrabHexActorCriticRMA", init_noise_std=0.8, noise_std_type="soft",
+                    actor_hidden_dims=[512, 256, 128], critic_hidden_dims=[512, 256, 128], activation="elu",
+                    tanh_encoder_output=False, scan_encoder_dims=[128, 64, 32], priv_encoder_dims=[64, 20],
+                    actor=dict(class_name="Actor", **b,
+                               state_history_encoder=dict(class_name="StateHistoryEncoder", channel_size=10, **b))),
+        estimator=dict(class_name="DefaultEstimator", **b, hidden_dims=[128, 64], learning_rate=1e-4,
+                       train_with_estimated_states=True),
+        num_steps_per_env=24, save_interval=100, empirical_normalization=False, logger="tensorboard",
+        resume_alg_state=True,
+    )
+    if kind == "student":
+        cfg["algorithm"] = dict(class_name="DistillationWithExtractor", learning_rate=2e-4, max_grad_norm=1.0,
+                                schedule="adaptive", entropy_coef=0.01)
+        cfg["depth_encoder"] = dict(backbone_class_name="DepthOnlyFCBackbone58x87",
+                                    encoder_class_name="RecurrentMultiDepthBackbone", **dict(b, num_prop=89),
+                                    depth_shape=(58, 87), hidden_dims=512, learning_rate=1e-3, num_steps_per_env=120,
+                                    num_cameras=4, latent_dim=32, grad_checkpoint=True, omni_student=True)
+    else:
+        cfg["algorithm"] = dict(class_name="PPOWithExtractor", learning_rate=3e-4, schedule="adaptive",
+                                num_learning_epochs=5, num_mini_batches=4, entropy_coef=0.0025, desired_kl=0.01,
+                                max_grad_norm=1.0, dagger_update_freq=20)
+        cfg["depth_encoder"] = None
+    if v2:
+        cfg["obs_layout"] = ol.layout_record("v2", 10)
+    if critic:
+        ns = types.SimpleNamespace()
+        _apply_critic_obs_fn()(ns, {VAR: "1"})
+        cfg["critic_obs"] = dict(ns.critic_obs)
+    return cfg
+
+
+def _build(cls, kind, env, *, v2, critic, seed=0):
+    torch.manual_seed(seed)
+    return cls(env, copy.deepcopy(_train_dict(kind, v2=v2, critic=critic)), log_dir=None, device="cpu")
+
+
+def _perturbed_save(runner, path):
+    with torch.no_grad():
+        for p in runner.alg.policy.parameters():
+            p.add_(0.1 * torch.randn_like(p))
+        for p in runner.alg.estimator.parameters():
+            p.add_(0.1 * torch.randn_like(p))
+    runner.logger_type = "tensorboard"                     # (set by learn(); save() reads it)
+    runner.save(str(path))
+    return path
+
+
+def _cpu_copy(src: Path, dst: Path) -> Path:
+    """A CPU copy of a (cuda-saved) checkpoint; ``runner.load`` uses ``torch.load`` without ``map_location``."""
+    torch.save(torch.load(str(src), weights_only=False, map_location="cpu"), str(dst))
+    return dst
+
+
+def _assert_same_policy(a, b):
+    sa, sb = a.alg.policy.state_dict(), b.alg.policy.state_dict()
+    assert sa.keys() == sb.keys()
+    for k in sa:
+        assert torch.equal(sa[k], sb[k]), k
+
+
+def _actor_out(runner, obs):
+    with torch.no_grad():
+        return runner.get_inference_policy(device="cpu")(obs.clone(), hist_encoding=True)
+
+
+def _loaded_pair(ckpt, *, v2, critic_extra):
+    """(the Student-Play teacher-role runner, the RL runner) after ``runner.load(ckpt)`` -- the eval's call."""
+    width = 1924 if v2 else 1149
+    env = _GroupsEnv(width, critic_extra)
+    armed = critic_extra is not None
+    st = _build(Runner, "student", env, v2=v2, critic=armed, seed=1)
+    rl = _build(Runner, "teacher", env, v2=v2, critic=armed, seed=2)
+    assert (st.training_type, rl.training_type) == ("distillation", "rl")
+    st.load(str(ckpt))
+    rl.load(str(ckpt))
+    return st, rl, env
+
+
+def test_distillation_runner_sizes_the_critic_from_the_critic_group():
+    env = _GroupsEnv(1924, critic_extra=4)
+    st = _build(Runner, "student", env, v2=True, critic=True)
+    assert st.training_type == "distillation" and st.privileged_obs_type is None
+    sd = st.alg.policy.state_dict()
+    assert tuple(sd["critic.0.weight"].shape) == (512, 1928)                  # the critic group's width
+    blank = _build(Runner, "student", _GroupsEnv(1924), v2=True, critic=False).alg.policy.state_dict()
+    assert {k for k in sd if sd[k].shape != blank[k].shape} == {"critic.0.weight"}   # the actor is untouched
+    # the privileged-obs normaliser is not the critic's: still the pre-fix one (Identity, no empirical norm)
+    assert isinstance(st.privileged_obs_normalizer, torch.nn.Identity)
+
+
+def test_distillation_runner_strictly_loads_a_critic_armed_teacher(tmp_path):
+    """Synthetic: the RL runner's critic-armed save -> Student-Play's distillation runner, strict, actor = RL's."""
+    env = _GroupsEnv(1924, critic_extra=4)
+    ck = _perturbed_save(_build(Runner, "teacher", env, v2=True, critic=True, seed=9), tmp_path / "armed.pt")
+    saved = torch.load(str(ck), weights_only=False)
+    assert saved["omni_critic_obs"] == REC and tuple(saved["model_state_dict"]["critic.0.weight"].shape) == (512, 1928)
+    st, rl, env = _loaded_pair(ck, v2=True, critic_extra=4)
+    _assert_same_policy(st, rl)
+    for k, v in saved["model_state_dict"].items():
+        assert torch.equal(st.alg.policy.state_dict()[k], v), k
+    assert torch.equal(_actor_out(st, env.obs), _actor_out(rl, env.obs))
+    # the student's depth actor is the loaded actor (no depth_actor_state_dict in a teacher checkpoint)
+    for k, v in st.alg.policy.actor.state_dict().items():
+        assert torch.equal(st.alg.depth_actor.state_dict()[k], v), k
+
+
+def test_pre_fix_module_reproduces_the_pf2_failure(tmp_path):
+    """The defect as PF2's Student-Play row hit it: the pre-fix constructor refuses the critic-armed student cfg."""
+    head = _pre_fix_modules(tmp_path / "pre_fix")
+    with pytest.raises(ValueError, match="but the env has none"):
+        _build(head.Runner, "student", _GroupsEnv(1924, critic_extra=4), v2=True, critic=True)
+
+
+@pytest.mark.skipif(not PF2_P3A_CKPT.is_file(), reason="PF2's p3a head (untracked run dir) is not on this machine")
+def test_distillation_runner_strictly_loads_the_real_pf2_p3a_head(tmp_path):
+    ck = _cpu_copy(PF2_P3A_CKPT, tmp_path / "model_196.pt")
+    saved = torch.load(str(ck), weights_only=False)
+    assert saved["omni_critic_obs"] == REC and saved["omni_obs_layout"] == ol.layout_record("v2", 10)
+    st, rl, env = _loaded_pair(ck, v2=True, critic_extra=4)
+    for k, v in saved["model_state_dict"].items():
+        assert torch.equal(st.alg.policy.state_dict()[k], v), k
+    for k, v in saved["estimator_state_dict"].items():
+        assert torch.equal(st.alg.estimator.state_dict()[k], v), k
+    _assert_same_policy(st, rl)
+    assert torch.equal(_actor_out(st, env.obs), _actor_out(rl, env.obs))
+
+
+def test_record_without_a_critic_group_still_raises():
+    with pytest.raises(ValueError, match="the env has none: the env and runner cfgs disagree on " + VAR):
+        _build(Runner, "student", _GroupsEnv(1924), v2=True, critic=True)
+    with pytest.raises(ValueError, match="1924 \\+ 4 = 1928"):                 # a wrong-width group: the same check
+        _build(Runner, "student", _GroupsEnv(1924, critic_extra=5), v2=True, critic=True)
+
+
+def test_distillation_with_a_critic_group_but_no_record_is_unchanged():
+    """No record: the env's critic group is ignored by a distillation runner exactly as before (critic = policy)."""
+    st = _build(Runner, "student", _GroupsEnv(1924, critic_extra=4), v2=True, critic=False)
+    assert tuple(st.alg.policy.state_dict()["critic.0.weight"].shape) == (512, 1924)
+
+
+def test_distillation_without_the_record_loads_tstar_as_before(tmp_path):
+    """T*-like (v1, no records, no critic group): critic = the policy width; a synthetic and the real T* load."""
+    env = _GroupsEnv(1149)
+    st = _build(Runner, "student", env, v2=False, critic=False)
+    assert tuple(st.alg.policy.state_dict()["critic.0.weight"].shape) == (512, 1149)
+    ck = _perturbed_save(_build(Runner, "teacher", env, v2=False, critic=False, seed=9), tmp_path / "tstar_like.pt")
+    assert "omni_critic_obs" not in torch.load(str(ck), weights_only=False)
+    paths = [ck] + ([_cpu_copy(TSTAR_CKPT, tmp_path / "tstar.pt")] if TSTAR_CKPT.is_file() else [])
+    for path in paths:
+        st, rl, env = _loaded_pair(path, v2=False, critic_extra=None)
+        _assert_same_policy(st, rl)
+        assert torch.equal(_actor_out(st, env.obs), _actor_out(rl, env.obs))
+
+
+def _pre_fix_modules(tmp: Path):
+    """The ``PRE_FIX`` commit's ``modules`` package (read via ``git show``), under a private name."""
+    name = "_site_critic_pre_fix_modules"
+    if name not in sys.modules:
+        try:
+            files = NV2.subprocess.run(["git", "-C", str(REPO), "ls-tree", "-r", "--name-only", PRE_FIX,
+                                        "parkour/scripts/rsl_rl/modules"], check=True, capture_output=True, text=True)
+        except (OSError, NV2.subprocess.CalledProcessError) as exc:
+            pytest.skip(f"commit {PRE_FIX} unavailable: {exc}")
+        for rel in files.stdout.split():
+            if rel.endswith(".py"):
+                dst = tmp / Path(rel).relative_to("parkour/scripts/rsl_rl/modules")
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                dst.write_text(NV2.subprocess.run(["git", "-C", str(REPO), "show", f"{PRE_FIX}:{rel}"], check=True,
+                                                  capture_output=True, text=True).stdout)
+        NV2._load_pkg(name, tmp)
+    rm = importlib.import_module(f"{name}.on_policy_runner_with_extractor")
+    crab = importlib.import_module(f"{name}.crab_actor_critic_with_encoder")
+    return types.SimpleNamespace(Runner=_crab_runner_cls(rm, crab), runner_mod=rm)
+
+
+def _nets_sd(runner) -> dict:
+    out = {f"policy.{k}": v for k, v in runner.alg.policy.state_dict().items()}
+    out.update({f"estimator.{k}": v for k, v in runner.alg.estimator.state_dict().items()})
+    if runner.depth_encoder_cfg is not None:
+        out.update({f"depth_actor.{k}": v for k, v in runner.alg.depth_actor.state_dict().items()})
+        out.update({f"depth_encoder.{k}": v for k, v in runner.alg.depth_encoder.state_dict().items()})
+    return out
+
+
+@pytest.mark.parametrize("kind,v2,critic,critic_extra", [
+    ("student", False, False, None),        # T* on Student-Play (every existing teacher-role row)
+    ("student", True, False, None),         # a blank v2 teacher on Student-Play (pilot-2's arm)
+    ("student", True, False, 4),            # a critic group in the env, no record in the cfg
+    ("teacher", False, False, None),        # the RL branch: T*'s training / eval runner
+    ("teacher", True, True, 4),             # the RL branch: a critic-armed teacher (PF2's stage rows)
+    ("teacher", True, False, 4),            # the RL branch: another task's own critic group, no record
+], ids=["student-v1", "student-v2", "student-v2-group-no-record", "rl-v1", "rl-v2-armed", "rl-v2-group-no-record"])
+def test_unchanged_paths_are_bitwise_the_pre_fix_runner(kind, v2, critic, critic_extra, tmp_path):
+    """Seeded construction on the same env: every network bitwise the pre-fix module's, the same privileged-obs type,
+    and (RL) the same rollout-storage shapes."""
+    head = _pre_fix_modules(tmp_path / "pre_fix")
+    width = 1924 if v2 else 1149
+    cur = _build(Runner, kind, _GroupsEnv(width, critic_extra), v2=v2, critic=critic)
+    old = _build(head.Runner, kind, _GroupsEnv(width, critic_extra), v2=v2, critic=critic)
+    a, b = _nets_sd(cur), _nets_sd(old)
+    assert a.keys() == b.keys()
+    for k in a:
+        assert a[k].shape == b[k].shape and torch.equal(a[k], b[k]), k
+    assert cur.privileged_obs_type == old.privileged_obs_type and cur.training_type == old.training_type
+    assert type(cur.privileged_obs_normalizer) is type(old.privileged_obs_normalizer)
+    if kind == "teacher":
+        sa, sb = cur.alg.storage, old.alg.storage
+        shapes = {k: tuple(v.shape) for k, v in sa.observations.items()}
+        assert shapes == {k: tuple(v.shape) for k, v in sb.observations.items()}
+        assert shapes["critic"][-1] == width + (4 if critic_extra else 0)     # the RL critic group, as before
+        for attr in ("actions", "values"):
+            assert getattr(sa, attr).shape == getattr(sb, attr).shape, attr
