@@ -60,3 +60,4 @@ R6 pre-check rows: `scripts/queue_r6_checks.sh` (01:58–02:24, six rows rc 0); 
 R7 (CPU): M1 '9' → '3' in `chain/pipeline_site.yaml`, chain re-locked (`2bf81c47…`), preflight lock unchanged; step-9
 shallow gate `thresholds_site_v1_2.json` + `scripts/readout_v1_2.py`; `scripts/early_watch.py`; records `results/r7/`.
 Step 8 seed A launched after this commit; watcher logs `results/step8/early_watch_{3000,6000}.log`.
+Launched 2026-10-30 13:57:07: queue pid 1566890 (`pipeline.py run --spec chain/pipeline_site.yaml --run A`, unit cands-A-1793383027, s1 seed 19); early watchers (`scripts/launch_early_watch.sh A 3000 6000`) both "frozen OK"; sentinel waits via `scripts/wait_sentinel.sh`.
