@@ -1,0 +1,185 @@
+{
+ "ckpt": {
+  "tstar": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-22_11-14-00_seed19_X08_p3b_A15pB/model_25992.pt",
+  "pilot1": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-29_03-14-29_SITE7_pilot/model_27991.pt",
+  "pilot2": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-29_21-14-18_SITE7b_pilot2/model_27991.pt"
+ },
+ "std_params": {
+  "tstar": {
+   "std_raw": [
+    0.9065753817558289,
+    1.0267390012741089,
+    0.7622438073158264,
+    0.6555141806602478,
+    0.8366705179214478,
+    0.945767343044281,
+    0.4551341235637665,
+    0.38818737864494324,
+    0.406717449426651,
+    0.39656373858451843,
+    0.4081308841705322,
+    0.3806087374687195,
+    0.37419620156288147,
+    0.3897415101528168,
+    0.441405713558197,
+    0.4331285357475281,
+    0.3312249481678009,
+    0.3797440528869629
+   ]
+  },
+  "pilot1": {
+   "std_raw": [
+    0.9051541686058044,
+    1.0688118934631348,
+    0.7777116298675537,
+    0.7122910618782043,
+    0.8591176271438599,
+    0.9663894772529602,
+    0.4543114900588989,
+    0.43472713232040405,
+    0.4354441463947296,
+    0.3848841190338135,
+    0.42293205857276917,
+    0.4237113296985626,
+    0.3987659215927124,
+    0.4214266538619995,
+    0.45222988724708557,
+    0.4302622675895691,
+    0.3443751633167267,
+    0.37780895829200745
+   ]
+  },
+  "pilot2": {
+   "std_raw": [
+    0.937262773513794,
+    1.0466878414154053,
+    0.7652851939201355,
+    0.6763131618499756,
+    0.8673600554466248,
+    0.9662708640098572,
+    0.4624878764152527,
+    0.4101857542991638,
+    0.40763238072395325,
+    0.41583144664764404,
+    0.41736337542533875,
+    0.37033015489578247,
+    0.38066738843917847,
+    0.3568538427352905,
+    0.4540676176548004,
+    0.4338623583316803,
+    0.3318983316421509,
+    0.3845283091068268
+   ]
+  }
+ },
+ "rows": {
+  "pilot2_es1": {
+   "n": {
+    "lat": 3027,
+    "free": 4950,
+    "stand": 3800
+   },
+   "hist_cmd_corr": {
+    "0": 0.9658857045497531,
+    "9": 0.999998879252165
+   },
+   "own_forward_vs_recorded_action_max_abs": 4.65008544921875,
+   "lat": {
+    "rms_mu_pilot2-tstar": 0.4475788474082947,
+    "rms_mu_pilot1-tstar": 0.40581732988357544,
+    "rms_mu_pilot2-pilot1": 0.41338881850242615,
+    "rms_follow_cmd_tstar": 1.366290807723999,
+    "rms_follow_cmd_pilot1": 1.201111912727356,
+    "rms_follow_cmd_pilot2": 1.2275214195251465,
+    "proj_pilot1_on_tstar_stopdir": 0.03574381768703461,
+    "cos_pilot1_vs_tstar_stopdir": 0.12034104019403458,
+    "proj_pilot2_on_tstar_stopdir": 0.03853481635451317,
+    "cos_pilot2_vs_tstar_stopdir": 0.1176324337720871,
+    "rms_action_mu_tstar": 1.2886050939559937
+   },
+   "free": {
+    "rms_mu_pilot2-tstar": 0.4447389841079712,
+    "rms_mu_pilot1-tstar": 0.41463175415992737,
+    "rms_mu_pilot2-pilot1": 0.40680795907974243,
+    "rms_follow_cmd_tstar": 1.386986255645752,
+    "rms_follow_cmd_pilot1": 1.1121577024459839,
+    "rms_follow_cmd_pilot2": 1.2342755794525146,
+    "proj_pilot1_on_tstar_stopdir": 0.055173780769109726,
+    "cos_pilot1_vs_tstar_stopdir": 0.18456228077411652,
+    "proj_pilot2_on_tstar_stopdir": 0.014456469565629959,
+    "cos_pilot2_vs_tstar_stopdir": 0.04508477821946144,
+    "rms_action_mu_tstar": 1.3178036212921143
+   },
+   "stand": {
+    "rms_mu_pilot2-tstar": 0.4136638641357422,
+    "rms_mu_pilot1-tstar": 0.39242762327194214,
+    "rms_mu_pilot2-pilot1": 0.4362418055534363,
+    "rms_follow_cmd_tstar": 0.0,
+    "rms_follow_cmd_pilot1": 0.0,
+    "rms_follow_cmd_pilot2": 0.0,
+    "proj_pilot1_on_tstar_stopdir": NaN,
+    "cos_pilot1_vs_tstar_stopdir": NaN,
+    "proj_pilot2_on_tstar_stopdir": NaN,
+    "cos_pilot2_vs_tstar_stopdir": NaN,
+    "rms_action_mu_tstar": 0.9750107526779175
+   },
+   "conditioning_ratio_tstar": 0.9850788370558744,
+   "conditioning_ratio_pilot1": 1.0799834502658516,
+   "conditioning_ratio_pilot2": 0.9945278347560241
+  },
+  "tstar9_es1": {
+   "n": {
+    "lat": 2712,
+    "free": 5185,
+    "stand": 3800
+   },
+   "hist_cmd_corr": {
+    "0": 0.9660100005144651,
+    "9": 0.9999989682603077
+   },
+   "own_forward_vs_recorded_action_max_abs": 5.066395282745361,
+   "lat": {
+    "rms_mu_pilot2-tstar": 0.46335211396217346,
+    "rms_mu_pilot1-tstar": 0.40740182995796204,
+    "rms_mu_pilot2-pilot1": 0.39473047852516174,
+    "rms_follow_cmd_tstar": 1.3168504238128662,
+    "rms_follow_cmd_pilot1": 1.135552167892456,
+    "rms_follow_cmd_pilot2": 1.1582058668136597,
+    "proj_pilot1_on_tstar_stopdir": 0.062136780470609665,
+    "cos_pilot1_vs_tstar_stopdir": 0.2008456438779831,
+    "proj_pilot2_on_tstar_stopdir": 0.07411103695631027,
+    "cos_pilot2_vs_tstar_stopdir": 0.21062415838241577,
+    "rms_action_mu_tstar": 1.3127434253692627
+   },
+   "free": {
+    "rms_mu_pilot2-tstar": 0.47258052229881287,
+    "rms_mu_pilot1-tstar": 0.4296856224536896,
+    "rms_mu_pilot2-pilot1": 0.40609210729599,
+    "rms_follow_cmd_tstar": 1.3563523292541504,
+    "rms_follow_cmd_pilot1": 1.0755119323730469,
+    "rms_follow_cmd_pilot2": 1.1820752620697021,
+    "proj_pilot1_on_tstar_stopdir": 0.0801820456981659,
+    "cos_pilot1_vs_tstar_stopdir": 0.25310438871383667,
+    "proj_pilot2_on_tstar_stopdir": 0.0551249124109745,
+    "cos_pilot2_vs_tstar_stopdir": 0.15821409225463867,
+    "rms_action_mu_tstar": 1.320438265800476
+   },
+   "stand": {
+    "rms_mu_pilot2-tstar": 0.43487510085105896,
+    "rms_mu_pilot1-tstar": 0.39114776253700256,
+    "rms_mu_pilot2-pilot1": 0.37381547689437866,
+    "rms_follow_cmd_tstar": 0.0,
+    "rms_follow_cmd_pilot1": 0.0,
+    "rms_follow_cmd_pilot2": 0.0,
+    "proj_pilot1_on_tstar_stopdir": NaN,
+    "cos_pilot1_vs_tstar_stopdir": NaN,
+    "proj_pilot2_on_tstar_stopdir": NaN,
+    "cos_pilot2_vs_tstar_stopdir": NaN,
+    "rms_action_mu_tstar": 0.9689712524414062
+   },
+   "conditioning_ratio_tstar": 0.9708763684853138,
+   "conditioning_ratio_pilot1": 1.0558247972079067,
+   "conditioning_ratio_pilot2": 0.9798072119246879
+  }
+ }
+}

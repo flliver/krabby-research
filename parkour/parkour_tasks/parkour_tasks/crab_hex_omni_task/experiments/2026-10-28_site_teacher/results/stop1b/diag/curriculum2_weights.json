@@ -1,0 +1,30 @@
+{
+ "checkpoints": {
+  "tstar": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-22_11-14-00_seed19_X08_p3b_A15pB/model_25992.pt",
+  "pilot1": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-29_03-14-29_SITE7_pilot/model_27991.pt",
+  "pilot2": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-29_21-14-18_SITE7b_pilot2/model_27991.pt"
+ },
+ "modules": {
+  "actor.priv_encoder": {
+   "pilot1": 0.008695975285194679,
+   "pilot2": 0.008684833559977574
+  },
+  "actor.history_encoder": {
+   "pilot1": 0.028951725476219884,
+   "pilot2": 0.03170847874315777
+  },
+  "actor.scan_encoder": {
+   "pilot1": 0.06287920600007356,
+   "pilot2": 0.05790186772337103
+  },
+  "actor.actor_backbone": {
+   "pilot1": 0.10117692408629939,
+   "pilot2": 0.09985324561879196
+  }
+ },
+ "scan_encoder_first_layer_true_scan_cols": {
+  "param": "actor.scan_encoder.0.weight",
+  "pilot1": 0.032283585518598557,
+  "pilot2": 0.03359931707382202
+ }
+}

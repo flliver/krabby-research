@@ -1,0 +1,152 @@
+{
+ "bank_of_pilot2": {
+  "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE7b_pilot2/site_trench_d00_03__omni/seed001/2026-10-30_02-41-30",
+  "n_alive": 27454,
+  "n_drop": 3246,
+  "n_clean": 4827,
+  "own_net_vs_bank_action_max_abs": 1.817941665649414e-06,
+  "mean_abs_diff_drop": {
+   "camshaft": 0.17997050285339355,
+   "hip_femur": 0.11487209051847458,
+   "femur_tibia": 0.19813144207000732
+  },
+  "mean_abs_action_drop": {
+   "pilot2": {
+    "camshaft": 0.7287083268165588,
+    "hip_femur": 0.8430659770965576,
+    "femur_tibia": 0.6723675727844238
+   },
+   "tstar": {
+    "camshaft": 0.7133273482322693,
+    "hip_femur": 0.8476601839065552,
+    "femur_tibia": 0.6743490695953369
+   }
+  },
+  "mean_abs_diff_clean": {
+   "camshaft": 0.14106744527816772,
+   "hip_femur": 0.13586921989917755,
+   "femur_tibia": 0.23164749145507812
+  },
+  "mean_abs_action_clean": {
+   "pilot2": {
+    "camshaft": 0.8050405979156494,
+    "hip_femur": 0.8111689686775208,
+    "femur_tibia": 0.6482522487640381
+   },
+   "tstar": {
+    "camshaft": 0.7718527913093567,
+    "hip_femur": 0.8187710642814636,
+    "femur_tibia": 0.6408719420433044
+   }
+  },
+  "one_void_foot_states": 2885,
+  "signed_diff_dropped_leg": {
+   "camshaft": {
+    "mean": -0.015696318820118904,
+    "se": 0.004189367170422578
+   },
+   "hip_femur": {
+    "mean": 0.002541234949603677,
+    "se": 0.004703942515684287
+   },
+   "femur_tibia": {
+    "mean": 0.07707258313894272,
+    "se": 0.0045357679672125934
+   }
+  },
+  "signed_diff_other_legs": {
+   "camshaft": {
+    "mean": 0.04906046917807291,
+    "se": 0.0025000904790223
+   },
+   "hip_femur": {
+    "mean": 0.02322516998498857,
+    "se": 0.001924859149941852
+   },
+   "femur_tibia": {
+    "mean": 0.06317078324012212,
+    "se": 0.002513802562872649
+   }
+  },
+  "signed_diff_clean_per_group": {
+   "camshaft": 0.03380874916911125,
+   "hip_femur": 0.03293539956212044,
+   "femur_tibia": 0.05959073081612587
+  }
+ },
+ "bank_of_tstar": {
+  "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE9_tstar/site_trench_d00_03__omni/seed001/2026-10-30_00-49-44",
+  "n_alive": 32680,
+  "n_drop": 3254,
+  "n_clean": 6848,
+  "own_net_vs_bank_action_max_abs": 1.6987323760986328e-06,
+  "mean_abs_diff_drop": {
+   "camshaft": 0.1829787939786911,
+   "hip_femur": 0.11796461045742035,
+   "femur_tibia": 0.2267952412366867
+  },
+  "mean_abs_action_drop": {
+   "pilot2": {
+    "camshaft": 0.7144896388053894,
+    "hip_femur": 0.8379439115524292,
+    "femur_tibia": 0.652172863483429
+   },
+   "tstar": {
+    "camshaft": 0.6717750430107117,
+    "hip_femur": 0.8677178025245667,
+    "femur_tibia": 0.6583158373832703
+   }
+  },
+  "mean_abs_diff_clean": {
+   "camshaft": 0.15199001133441925,
+   "hip_femur": 0.13922955095767975,
+   "femur_tibia": 0.2511272132396698
+  },
+  "mean_abs_action_clean": {
+   "pilot2": {
+    "camshaft": 0.7976303100585938,
+    "hip_femur": 0.8170811533927917,
+    "femur_tibia": 0.6477042436599731
+   },
+   "tstar": {
+    "camshaft": 0.7639132738113403,
+    "hip_femur": 0.8505532145500183,
+    "femur_tibia": 0.6286615133285522
+   }
+  },
+  "one_void_foot_states": 3016,
+  "signed_diff_dropped_leg": {
+   "camshaft": {
+    "mean": 0.025582078844308853,
+    "se": 0.0048352281304035105
+   },
+   "hip_femur": {
+    "mean": -0.04070315510034561,
+    "se": 0.00558890375062195
+   },
+   "femur_tibia": {
+    "mean": 0.10704941302537918,
+    "se": 0.004982153397495854
+   }
+  },
+  "signed_diff_other_legs": {
+   "camshaft": {
+    "mean": 0.02288368519417823,
+    "se": 0.0024112648342492216
+   },
+   "hip_femur": {
+    "mean": 0.005547338003658292,
+    "se": 0.002037263150382873
+   },
+   "femur_tibia": {
+    "mean": 0.10765371940571775,
+    "se": 0.002667916580182141
+   }
+  },
+  "signed_diff_clean_per_group": {
+   "camshaft": 0.017225118353962898,
+   "hip_femur": 0.0002740517084021121,
+   "femur_tibia": 0.08077707886695862
+  }
+ }
+}

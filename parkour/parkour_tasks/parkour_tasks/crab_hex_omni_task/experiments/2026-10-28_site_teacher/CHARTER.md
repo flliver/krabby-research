@@ -653,3 +653,41 @@ stage B 20 rows (14 T*-`flat` site twins + suite / field_light / field_hard flat
 - **Per Q5 (a), this is a stop and ask.** Nothing further runs on the GPU until you answer. A CPU-only diagnosis
   (why stopping is not learned, why the curriculum does not climb, why shallow trenches regressed) runs first, so the
   question carries evidence.
+
+## 2026-10-30 — STOP 1b CPU diagnosis, memo and critique (before the question)
+
+Records: `results/stop1b/diag/` (`blockers2.md`, `curriculum2.md`, `trench_regression.md`, `MEMO.md`, an independent
+fable critique `MEMO_CRITIQUE.md`; CPU only, 0 GPU-h).
+
+- **Blockers: the incentive was right and pilot-2 ignored it.**
+  - GB is TRUE on 0.952 of crash body-steps, with lead p10 2.9 s. Realised stop − push is +1.18 / s at contact and
+    +1.33 / s before it (T* +1.14 / +1.35).
+  - No training tag moved. Crash-given-blocked by quarter: chests 0.251 / 0.250 / 0.237 / 0.267; walls 0.335 / 0.347 /
+    0.280 / 0.275.
+  - The robot kept 0.956 of its commanded speed while latched (T* 0.973, pilot-1 0.957) and never decelerated.
+  - The actor changed equally on latched and free states (RMS 0.448 vs 0.445).
+  - Ranked cause: the PPO update. Latched samples are 3.5 % of a batch, every minibatch is clipped, and the LR is near
+    its floor. The critique adds that F19's own p2a stage learned under the same optimiser numbers, so the
+    pilot-specific parts are the 3.5 % share and v1's under-used scan.
+  - It also corrects the memo's n: only pilot-2 had the verified incentive (n = 1).
+- **T1: a skill ceiling, not the mechanism.**
+  - Trench 0.075 m / ledge_down 0.063 m sit inside the no-skill-gain null band (null means 0.083 / 0.076 m).
+  - Both teachers fall off a cliff at 0.12–0.17 m. Loc and B4 behave as replayed.
+  - The primaries need about 0.25 m of skill shift (extrapolated).
+- **Shallow trench: real, 21 : 1 discordant falls (McNemar p 1.1e-5).**
+  - Pilot-2 drops a foot as often as T* but falls 3–4× as often per drop on 0.12–0.17 m slots. The gait changed:
+    higher cadence, 1.6 cm taller stance.
+  - The corridor slack cannot fire on trench tiles. B4 + loc kept the trench column below the lost band.
+  - Pilot-1 also shared the posture shift; its low-band rows do not exist, so B4 / loc versus site training in
+    general is not separated.
+- **Critique, verdict "supports with caveats":**
+  - option (d) is a budget choice, not a result;
+  - gate e's relative falls line is live: pilot-2 es1 +0.084, which passes only via 2·SE 0.115 and could fail pooled
+    over es1–2;
+  - run the eval-only discriminators before locking step 8, about 0.15 GPU-h: pilot-1 on the low-band trench /
+    ledge_down rows, es2 of the trench pair, es2 of the blocker rows;
+  - re-pin any early-read null for the c6x walker;
+  - pilot-2 shows a run-wide degradation (crab_failure 0.26 → 0.38 by quarter), which may be one phenomenon rather
+    than three.
+- **Budget re-price** (PLAN_rev1 R6). 11.9 spent + 45.7–48.9 remaining = 57.6–60.8 projected. The top end crosses
+  the 60 cap: a stop and ask naming the trims, asked together with Q5.

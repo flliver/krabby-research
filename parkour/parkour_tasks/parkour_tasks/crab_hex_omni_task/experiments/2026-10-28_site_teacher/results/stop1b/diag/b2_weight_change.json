@@ -1,0 +1,408 @@
+{
+ "groups": [
+  "actor.actor_backbone",
+  "actor.history_encoder",
+  "actor.priv_encoder",
+  "actor.scan_encoder",
+  "critic",
+  "std_raw"
+ ],
+ "end": {
+  "pilot1": {
+   "std_raw": 0.04554508826056744,
+   "actor.priv_encoder": 0.008643644318927612,
+   "actor.history_encoder": 0.08659924779827785,
+   "actor.scan_encoder": 0.06272288496469786,
+   "actor.actor_backbone": 0.10112957476443428,
+   "critic": 0.17148668562660008
+  },
+  "pilot2": {
+   "std_raw": 0.029450991591764952,
+   "actor.priv_encoder": 0.0086285901062662,
+   "actor.history_encoder": 0.10188704111404102,
+   "actor.scan_encoder": 0.05775490646449006,
+   "actor.actor_backbone": 0.09980532228087916,
+   "critic": 0.1585678902521084
+  }
+ },
+ "pilot2_path": {
+  "26000": {
+   "from_tstar": {
+    "std_raw": 0.0024429824188883114,
+    "actor.priv_encoder": 0.0013128753220716066,
+    "actor.history_encoder": 0.01534686733564966,
+    "actor.scan_encoder": 0.005366463632923571,
+    "actor.actor_backbone": 0.009239197740323685,
+    "critic": 0.009417256132362167
+   },
+   "step": {
+    "std_raw": 0.0024429824188883114,
+    "actor.priv_encoder": 0.0013128753220716066,
+    "actor.history_encoder": 0.01534686733564966,
+    "actor.scan_encoder": 0.005366463632923571,
+    "actor.actor_backbone": 0.009239197740323685,
+    "critic": 0.009417256132362167
+   }
+  },
+  "26100": {
+   "from_tstar": {
+    "std_raw": 0.006802218027770006,
+    "actor.priv_encoder": 0.0018589431048881614,
+    "actor.history_encoder": 0.021829675091262758,
+    "actor.scan_encoder": 0.017433545504309547,
+    "actor.actor_backbone": 0.027748731766993932,
+    "critic": 0.03617306189203788
+   },
+   "step": {
+    "std_raw": 0.006976988462578693,
+    "actor.priv_encoder": 0.0017772296285872096,
+    "actor.history_encoder": 0.020884173678133656,
+    "actor.scan_encoder": 0.01656756119837217,
+    "actor.actor_backbone": 0.026696223733895533,
+    "critic": 0.03535920655986213
+   }
+  },
+  "26200": {
+   "from_tstar": {
+    "std_raw": 0.008253890959286655,
+    "actor.priv_encoder": 0.0018782276441509293,
+    "actor.history_encoder": 0.02182209964231708,
+    "actor.scan_encoder": 0.023948547322844713,
+    "actor.actor_backbone": 0.037041195115632655,
+    "critic": 0.04859019313296409
+   },
+   "step": {
+    "std_raw": 0.005640866721073282,
+    "actor.priv_encoder": 0.0015395714986662567,
+    "actor.history_encoder": 0.01996030442972124,
+    "actor.scan_encoder": 0.01702776150269798,
+    "actor.actor_backbone": 0.026418744358266202,
+    "critic": 0.0369172537620695
+   }
+  },
+  "26300": {
+   "from_tstar": {
+    "std_raw": 0.00968301061239091,
+    "actor.priv_encoder": 0.002523684678464542,
+    "actor.history_encoder": 0.02475704177307647,
+    "actor.scan_encoder": 0.026438597839111604,
+    "actor.actor_backbone": 0.04339062981845744,
+    "critic": 0.05825188990109104
+   },
+   "step": {
+    "std_raw": 0.005899842867475915,
+    "actor.priv_encoder": 0.0020984039225330356,
+    "actor.history_encoder": 0.017981154419134733,
+    "actor.scan_encoder": 0.01583774566779177,
+    "actor.actor_backbone": 0.026608478267062537,
+    "critic": 0.036160966836998404
+   }
+  },
+  "26400": {
+   "from_tstar": {
+    "std_raw": 0.013718851167333743,
+    "actor.priv_encoder": 0.002957455439927898,
+    "actor.history_encoder": 0.031223104630755328,
+    "actor.scan_encoder": 0.02990690505116822,
+    "actor.actor_backbone": 0.04907366168519431,
+    "critic": 0.06537704747659155
+   },
+   "step": {
+    "std_raw": 0.007490451418638342,
+    "actor.priv_encoder": 0.0028619542637936452,
+    "actor.history_encoder": 0.02196221689803304,
+    "actor.scan_encoder": 0.018238030737042363,
+    "actor.actor_backbone": 0.026568489680369015,
+    "critic": 0.034581699467436715
+   }
+  },
+  "26500": {
+   "from_tstar": {
+    "std_raw": 0.017126327406526833,
+    "actor.priv_encoder": 0.0023786849092141144,
+    "actor.history_encoder": 0.0323305635316584,
+    "actor.scan_encoder": 0.033835547035141376,
+    "actor.actor_backbone": 0.054463461391933365,
+    "critic": 0.07498807496095694
+   },
+   "step": {
+    "std_raw": 0.005718810993854452,
+    "actor.priv_encoder": 0.0023240902178644387,
+    "actor.history_encoder": 0.017727940483481402,
+    "actor.scan_encoder": 0.017522236392379452,
+    "actor.actor_backbone": 0.027358715144814822,
+    "critic": 0.03816713977389012
+   }
+  },
+  "26600": {
+   "from_tstar": {
+    "std_raw": 0.016605737065560466,
+    "actor.priv_encoder": 0.003013587732158741,
+    "actor.history_encoder": 0.03551102104890938,
+    "actor.scan_encoder": 0.03645147577451106,
+    "actor.actor_backbone": 0.05877464090909209,
+    "critic": 0.08217251218747473
+   },
+   "step": {
+    "std_raw": 0.004822114100591985,
+    "actor.priv_encoder": 0.0017695699996361422,
+    "actor.history_encoder": 0.01739319153760283,
+    "actor.scan_encoder": 0.016961038504520572,
+    "actor.actor_backbone": 0.027751757879133938,
+    "critic": 0.03687200760520034
+   }
+  },
+  "26700": {
+   "from_tstar": {
+    "std_raw": 0.017244187640608737,
+    "actor.priv_encoder": 0.004020215606886194,
+    "actor.history_encoder": 0.03884406046024575,
+    "actor.scan_encoder": 0.03745339681609494,
+    "actor.actor_backbone": 0.06348124813872309,
+    "critic": 0.08957971029734883
+   },
+   "step": {
+    "std_raw": 0.005589359235468844,
+    "actor.priv_encoder": 0.0032506651351935194,
+    "actor.history_encoder": 0.020121659224953282,
+    "actor.scan_encoder": 0.017184192162802647,
+    "actor.actor_backbone": 0.02890165469631679,
+    "critic": 0.037093540462096425
+   }
+  },
+  "26800": {
+   "from_tstar": {
+    "std_raw": 0.01695019344367639,
+    "actor.priv_encoder": 0.0038650567579923993,
+    "actor.history_encoder": 0.053011473322582686,
+    "actor.scan_encoder": 0.039448714536756246,
+    "actor.actor_backbone": 0.0673919164882951,
+    "critic": 0.09648608733780138
+   },
+   "step": {
+    "std_raw": 0.009685183947980645,
+    "actor.priv_encoder": 0.003304636479056488,
+    "actor.history_encoder": 0.04013927982672323,
+    "actor.scan_encoder": 0.017221308727348554,
+    "actor.actor_backbone": 0.028284677899531267,
+    "critic": 0.03715988116174963
+   }
+  },
+  "26900": {
+   "from_tstar": {
+    "std_raw": 0.018353365298327345,
+    "actor.priv_encoder": 0.003981713296506053,
+    "actor.history_encoder": 0.0495709890273572,
+    "actor.scan_encoder": 0.042872734439883556,
+    "actor.actor_backbone": 0.07139816614990029,
+    "critic": 0.10427036863374817
+   },
+   "step": {
+    "std_raw": 0.006806554371229924,
+    "actor.priv_encoder": 0.00234449315336974,
+    "actor.history_encoder": 0.020576001100765944,
+    "actor.scan_encoder": 0.018223115561188417,
+    "actor.actor_backbone": 0.028000925301907276,
+    "critic": 0.03747545730513744
+   }
+  },
+  "27000": {
+   "from_tstar": {
+    "std_raw": 0.018749369632581094,
+    "actor.priv_encoder": 0.004304536936295796,
+    "actor.history_encoder": 0.050130599896558305,
+    "actor.scan_encoder": 0.04488504610998812,
+    "actor.actor_backbone": 0.07540070945109895,
+    "critic": 0.1098941171085137
+   },
+   "step": {
+    "std_raw": 0.0039086424729440124,
+    "actor.priv_encoder": 0.0015640452248482633,
+    "actor.history_encoder": 0.014722648073908858,
+    "actor.scan_encoder": 0.016766085996597797,
+    "actor.actor_backbone": 0.02736640001551244,
+    "critic": 0.03602853769165406
+   }
+  },
+  "27100": {
+   "from_tstar": {
+    "std_raw": 0.01846855784866432,
+    "actor.priv_encoder": 0.0063305911490708,
+    "actor.history_encoder": 0.05163047817338567,
+    "actor.scan_encoder": 0.04739111229912156,
+    "actor.actor_backbone": 0.07762488663264104,
+    "critic": 0.11553873948367546
+   },
+   "step": {
+    "std_raw": 0.007005810601575094,
+    "actor.priv_encoder": 0.004486673093757245,
+    "actor.history_encoder": 0.01825993526848925,
+    "actor.scan_encoder": 0.016940439851422188,
+    "actor.actor_backbone": 0.027446149290905757,
+    "critic": 0.03514906981210374
+   }
+  },
+  "27200": {
+   "from_tstar": {
+    "std_raw": 0.018900337918513126,
+    "actor.priv_encoder": 0.005496789757814792,
+    "actor.history_encoder": 0.052675325404592556,
+    "actor.scan_encoder": 0.049705038198994994,
+    "actor.actor_backbone": 0.08028419521291782,
+    "critic": 0.12132457216422916
+   },
+   "step": {
+    "std_raw": 0.004252357250051141,
+    "actor.priv_encoder": 0.004568470130362096,
+    "actor.history_encoder": 0.018954594803892857,
+    "actor.scan_encoder": 0.01722419939119258,
+    "actor.actor_backbone": 0.02860055452279962,
+    "critic": 0.036218128484883656
+   }
+  },
+  "27300": {
+   "from_tstar": {
+    "std_raw": 0.019687845284007365,
+    "actor.priv_encoder": 0.005558016918085893,
+    "actor.history_encoder": 0.05459475439311488,
+    "actor.scan_encoder": 0.04989111622913176,
+    "actor.actor_backbone": 0.08266062889827777,
+    "critic": 0.12570278017965028
+   },
+   "step": {
+    "std_raw": 0.005729368802059574,
+    "actor.priv_encoder": 0.002591190691369004,
+    "actor.history_encoder": 0.018820737658953656,
+    "actor.scan_encoder": 0.01662969777141086,
+    "actor.actor_backbone": 0.027323797301801962,
+    "critic": 0.03404249105600134
+   }
+  },
+  "27400": {
+   "from_tstar": {
+    "std_raw": 0.021110187109911065,
+    "actor.priv_encoder": 0.006234048844634621,
+    "actor.history_encoder": 0.05707627136912335,
+    "actor.scan_encoder": 0.05214092218595901,
+    "actor.actor_backbone": 0.08536210163592803,
+    "critic": 0.13053299584165318
+   },
+   "step": {
+    "std_raw": 0.005564930159071055,
+    "actor.priv_encoder": 0.002822713416221383,
+    "actor.history_encoder": 0.019138152586206693,
+    "actor.scan_encoder": 0.01667901039496202,
+    "actor.actor_backbone": 0.028240506201570467,
+    "critic": 0.035198248858273405
+   }
+  },
+  "27500": {
+   "from_tstar": {
+    "std_raw": 0.019697332139943277,
+    "actor.priv_encoder": 0.006463437216209996,
+    "actor.history_encoder": 0.06647208786034488,
+    "actor.scan_encoder": 0.05435072293445743,
+    "actor.actor_backbone": 0.08834625817049759,
+    "critic": 0.1360639070803714
+   },
+   "step": {
+    "std_raw": 0.006304042523300985,
+    "actor.priv_encoder": 0.0029188795298391197,
+    "actor.history_encoder": 0.028746878232488823,
+    "actor.scan_encoder": 0.015902797198380347,
+    "actor.actor_backbone": 0.02734337572980296,
+    "critic": 0.03542492731855356
+   }
+  },
+  "27600": {
+   "from_tstar": {
+    "std_raw": 0.02145819012497467,
+    "actor.priv_encoder": 0.0067422085577906994,
+    "actor.history_encoder": 0.06781375595279356,
+    "actor.scan_encoder": 0.05515131674646801,
+    "actor.actor_backbone": 0.09037324258850873,
+    "critic": 0.14071431543234666
+   },
+   "step": {
+    "std_raw": 0.0057411439715700984,
+    "actor.priv_encoder": 0.002088326694275878,
+    "actor.history_encoder": 0.021984184794732846,
+    "actor.scan_encoder": 0.018048704585096095,
+    "actor.actor_backbone": 0.027295653953327306,
+    "critic": 0.03404502563662352
+   }
+  },
+  "27700": {
+   "from_tstar": {
+    "std_raw": 0.025156045920738848,
+    "actor.priv_encoder": 0.007171746768332136,
+    "actor.history_encoder": 0.0703430638961391,
+    "actor.scan_encoder": 0.05600834380909037,
+    "actor.actor_backbone": 0.09338443671417296,
+    "critic": 0.1451237362402949
+   },
+   "step": {
+    "std_raw": 0.0063366469524105224,
+    "actor.priv_encoder": 0.0014405519741282349,
+    "actor.history_encoder": 0.022855831940365445,
+    "actor.scan_encoder": 0.016014872177532394,
+    "actor.actor_backbone": 0.02729533485570461,
+    "critic": 0.03531111681290599
+   }
+  },
+  "27800": {
+   "from_tstar": {
+    "std_raw": 0.027692838011158603,
+    "actor.priv_encoder": 0.007796643933839718,
+    "actor.history_encoder": 0.07486805907467767,
+    "actor.scan_encoder": 0.05612628275177626,
+    "actor.actor_backbone": 0.09545725303468841,
+    "critic": 0.1506819561785841
+   },
+   "step": {
+    "std_raw": 0.004918038126801425,
+    "actor.priv_encoder": 0.0019111267773170902,
+    "actor.history_encoder": 0.02463594812506807,
+    "actor.scan_encoder": 0.018217518184144556,
+    "actor.actor_backbone": 0.028363232008555908,
+    "critic": 0.035762026334296176
+   }
+  },
+  "27900": {
+   "from_tstar": {
+    "std_raw": 0.02951292341651641,
+    "actor.priv_encoder": 0.008210927033316322,
+    "actor.history_encoder": 0.0821934957955084,
+    "actor.scan_encoder": 0.05691069120329667,
+    "actor.actor_backbone": 0.09817540268336784,
+    "critic": 0.15471788676515946
+   },
+   "step": {
+    "std_raw": 0.007936171009950954,
+    "actor.priv_encoder": 0.0023564722750562947,
+    "actor.history_encoder": 0.031066548640816195,
+    "actor.scan_encoder": 0.01906518827277651,
+    "actor.actor_backbone": 0.02783233828906671,
+    "critic": 0.033832912346663316
+   }
+  },
+  "27991": {
+   "from_tstar": {
+    "std_raw": 0.029450991591764952,
+    "actor.priv_encoder": 0.0086285901062662,
+    "actor.history_encoder": 0.10188704111404102,
+    "actor.scan_encoder": 0.05775490646449006,
+    "actor.actor_backbone": 0.09980532228087916,
+    "critic": 0.1585678902521084
+   },
+   "step": {
+    "std_raw": 0.005881011844526298,
+    "actor.priv_encoder": 0.002556119227113215,
+    "actor.history_encoder": 0.06147888124600338,
+    "actor.scan_encoder": 0.01761519122155132,
+    "actor.actor_backbone": 0.02528951030712402,
+    "critic": 0.0326996170184801
+   }
+  }
+ }
+}

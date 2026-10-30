@@ -1,0 +1,136 @@
+{
+ "f19_p2a_X06": {
+  "tags_with_terrain": [
+   "Metrics/base_parkour/terrain_levels",
+   "Metrics/base_parkour/terrain_levels_obst"
+  ],
+  "Episode_Termination/crab_failure": [
+   0.2842,
+   0.2224,
+   0.1947,
+   0.1916,
+   0.1882,
+   0.2429,
+   0.181,
+   0.2771,
+   0.1965,
+   0.2023
+  ],
+  "Train/mean_reward": [
+   53.5108,
+   62.2393,
+   63.2475,
+   63.5326,
+   63.2306,
+   61.9286,
+   63.7657,
+   60.1205,
+   64.5302,
+   64.0634
+  ],
+  "Train/mean_episode_length": [
+   1536.4244,
+   1805.7841,
+   1826.8858,
+   1829.4038,
+   1824.091,
+   1784.8404,
+   1830.7592,
+   1724.3665,
+   1821.3178,
+   1811.1715
+  ],
+  "Episode_Reward/reward_collision": [
+   -0.0013,
+   -0.0024,
+   -0.0025,
+   -0.0027,
+   -0.0021,
+   -0.0022,
+   -0.0021,
+   -0.0021,
+   -0.0011,
+   -0.002
+  ],
+  "Metrics/base_parkour/terrain_levels": [
+   4.1081,
+   6.2893,
+   6.0979,
+   5.813,
+   6.0578,
+   5.9842,
+   5.9886,
+   6.0498,
+   6.1329,
+   5.9628
+  ],
+  "Episode_Reward/track_lin_vel_xy_exp": [
+   0.813,
+   0.9301,
+   0.9264,
+   0.9414,
+   0.9275,
+   0.9053,
+   0.9301,
+   0.8708,
+   0.9337,
+   0.9362
+  ]
+ },
+ "pilot2": {
+  "tags_with_terrain": [
+   "Metrics/base_parkour/terrain_levels",
+   "Metrics/base_parkour/terrain_levels_obst",
+   "Metrics/base_parkour/site_level/flat",
+   "Metrics/base_parkour/site_level/field_sparse",
+   "Metrics/base_parkour/site_level/field_dense",
+   "Metrics/base_parkour/site_level/pits",
+   "Metrics/base_parkour/site_level/trench",
+   "Metrics/base_parkour/site_level/ledge_down",
+   "Metrics/base_parkour/site_level/ledge_up",
+   "Metrics/base_parkour/site_level/terraces",
+   "Metrics/base_parkour/site_level/snags",
+   "Metrics/base_parkour/site_level/straddle",
+   "Metrics/base_parkour/site_level/chests",
+   "Metrics/base_parkour/site_level/walls",
+   "Metrics/base_parkour/site_level/rubble",
+   "Metrics/base_parkour/site_level/ramps"
+  ],
+  "Episode_Termination/crab_failure": [
+   0.2598,
+   0.2724,
+   0.3669,
+   0.3818
+  ],
+  "Train/mean_reward": [
+   52.4784,
+   58.1129,
+   52.8945,
+   53.7866
+  ],
+  "Train/mean_episode_length": [
+   1525.4233,
+   1734.7175,
+   1579.1604,
+   1593.5122
+  ],
+  "Episode_Reward/reward_collision": [
+   -0.0077,
+   -0.0103,
+   -0.0107,
+   -0.012
+  ],
+  "Metrics/base_parkour/terrain_levels": [
+   1.8876,
+   3.3323,
+   3.0839,
+   3.1099
+  ],
+  "Episode_Reward/track_lin_vel_xy_exp": [
+   0.7728,
+   0.8508,
+   0.773,
+   0.8001
+  ]
+ }
+}

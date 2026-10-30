@@ -1,0 +1,68 @@
+{
+ "schema": "stop1b_diag_curriculum2_v1",
+ "written": "2026-10-29",
+ "cpu_only": true,
+ "report": "results/stop1b/diag/curriculum2.md",
+ "supporting": {
+  "telemetry": "results/stop1b/diag/curriculum2_telemetry.json (scripts/cur2_telemetry.py, cur2_tables.py; tfevents via cur2_tb_dump.py)",
+  "eval_depth": "results/stop1b/diag/curriculum2_eval_depth.json (scripts/cur2_eval_depth.py)",
+  "null_shift": "results/stop1b/diag/curriculum2_null_shift.json (scripts/cur2_null_shift.py, 400 replicas)",
+  "weights": "results/stop1b/diag/curriculum2_weights.json (scripts/cur2_weight_change.py)",
+  "null_replay": "results/replan/t1_null_replay.json",
+  "fstar": "results/replan/fstar_rules_product.json",
+  "read": "results/stop1b/stop1b_read.json"
+ },
+ "verdict": "skill (no gain, slight regression) under v1 in 2000 its from T*; mechanism behaves as replayed; v1 obs secondary (trench only)",
+ "t1": {
+  "real_last100_m": {"trench": 0.0751, "ledge_down": 0.0631},
+  "line_m": {"trench": 0.198, "ledge_down": 0.148},
+  "null_mean_p05_p95_m": {"trench": [0.0829, 0.0637, 0.1023], "ledge_down": [0.0762, 0.0583, 0.0954]},
+  "null_share_meeting_line": {"trench": 0.0, "ledge_down": 0.0},
+  "z_vs_null": {"trench": -0.66, "ledge_down": -1.15}
+ },
+ "m": {
+  "real_level_last100": {"trench": 0.870, "ledge_down": 1.108},
+  "null_level_mean_p05_p95": {"trench": [1.019, 0.649, 1.394], "ledge_down": [1.445, 0.985, 1.940]},
+  "null_share_meeting_M": {"trench": [0.525, 0.543], "ledge_down": [0.923, 0.943]},
+  "real_votes_upshare_last300": {"trench": [40, 0.50], "ledge_down": [41, 0.49]},
+  "null_votes_upshare_last300": {"trench": [36.0, 0.48], "ledge_down": [40.4, 0.48]},
+  "reading": "trench's M miss is a ~0.47-probability outcome under the working null mechanism; not evidence the mechanism fails"
+ },
+ "whole_run_rates_pilot2": {
+  "trench": {"ends": 382, "fail": 0.42, "crossed": 0.38, "up": 0.31, "down": 0.33, "held": 0.36, "drift": -0.016, "down_per_fall": 0.78},
+  "ledge_down": {"ends": 424, "fail": 0.42, "crossed": 0.35, "up": 0.33, "down": 0.40, "held": 0.27, "drift": -0.068, "down_per_fall": 0.95},
+  "flat": {"ends": 1397, "fail": 0.21}
+ },
+ "other_kinds_last100_level_pilot2_vs_pilot1": {
+  "pits": [0.63, 0.01], "ledge_up": [1.06, 0.69], "terraces": [0.55, 0.21], "snags": [0.89, 0.71], "straddle": [0.25, 0.00],
+  "rubble": [1.06, 0.82], "ramps": [2.16, 2.31], "chests": [5.22, 0.91], "walls": [5.16, 1.29], "flat": [5.86, 5.51]
+ },
+ "eval_fall_by_depth_es1": {
+  "trench": {"0.080-0.123 m": {"tstar": 0.06, "pilot2": 0.24, "paired_diff": 0.18, "se": 0.08},
+             "0.125-0.168 m": {"tstar": 0.47, "pilot2": 0.85, "paired_diff": 0.38, "se": 0.08},
+             ">=0.171 m": {"tstar": "0.97-1.00", "pilot2": "0.97-1.00"}},
+  "ledge_down": {"0.091-0.124 m": {"tstar": 0.06, "pilot2": 0.21, "paired_diff": 0.15, "se": 0.07},
+                 "0.126-0.158 m": {"tstar": 0.30, "pilot2": 0.58, "paired_diff": 0.27, "se": 0.11},
+                 ">=0.163 m": {"tstar": "0.88-1.00", "pilot2": "0.85-1.00"}}
+ },
+ "skill_shift_needed_for_t1_null_chain": {
+  "share_meeting_line_2000its": {"0.05": [0.0, 0.01], "0.075": [0.0, 0.31], "0.10": [0.04, 0.84], "0.125": [0.37, 1.0], "0.15": [0.90, 1.0]},
+  "order": ["trench", "ledge_down"],
+  "its_8000_vs_2000": "same within ~0.05 at every shift (stationary chain)"
+ },
+ "weights_rel_change_vs_tstar": {"scan_encoder_first_layer_true_scan": {"pilot1": 0.032, "pilot2": 0.034}, "backbone": {"pilot1": 0.101, "pilot2": 0.100}},
+ "b4_bottom_rung": "trench / ledge_down about right (live frontier at levels 1-1.4, few clipped downs); pits / straddle / snags still fail 0.40-0.46 near level 0 vs flat 0.21 (ecological), 25-35 % of downs clipped",
+ "step8_prediction": {
+  "mechanism": "blockers saturate at loop-back; hazard columns reach their frontier in ~10-20 decisions and then track skill; 8000 vs 2000 its changes nothing by itself (null 0.083/0.082 m trench, 0.077/0.077 m ledge_down)",
+  "geometry_no_skill_gain": "trench and ledge_down at ~0.06-0.10 m; ~0 exposure at levels >= 5.4; gate b 0/200 by floor",
+  "needed": "fall-vs-depth curve ~0.10 m (ledge) / 0.13-0.15 m (trench) deeper for T1-type metres; ~0.25 m (extrapolated) for the primary band",
+  "confidence": "medium (v2 pitch, slicing fix, no payload, c6x start untested here)"
+ },
+ "not_checked": [
+  "exact per-level hazard outcomes (no per-level tags)",
+  "cause of the pilot-2 fall-rate rise after it 1000 on every column",
+  "cause of pilot-2's eval regression below T* at 0.08-0.17 m",
+  "U2 rows for pilot-1, pits, straddle",
+  "step-8 site-stage baseline fall rate (site DR, no payload)"
+ ]
+}
