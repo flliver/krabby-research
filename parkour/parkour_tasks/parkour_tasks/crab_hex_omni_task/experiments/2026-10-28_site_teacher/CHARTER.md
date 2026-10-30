@@ -548,3 +548,19 @@ stage B 20 rows (14 T*-`flat` site twins + suite / field_light / field_hard flat
   3. commit (code_sha moves), re-lock both specs, offline_checks;
   4. the Student-Play check row again on the GPU (timeout 1800 s), then R4.
 - GPU spent ≈ 7.6 + 1.5 = 9.1 / 60 h.
+- **Fix committed** (f38af425).
+  - CPU record: `results/r3/R3_fix2_distill_critic.md`, plus an independent fable check `R3_fix2_check.md`, PASS,
+    no finding.
+  - With no critic record, runner construction is bitwise the pre-fix runner in 6 seeded cases (student v1 / v2 /
+    v2 group without record; RL v1 / v2 armed / v2 group without record), RL storage shapes included.
+  - PF2's real p3a head loads strictly through a distillation runner built from the student cfg; its actor forward
+    equals the RL runner's and teacher_load's bitwise. T* loads as before.
+  - The new tests fail on the pre-fix code. Whole tests/unit: only the known pre-existing failures. C2–C7 do not
+    build a runner, so they need no re-run.
+- **New hashes and locks.** code_sha `525161a72c9b749f603873bd74a978ec240f13b977d3a30c5f5245a5f650b7cf` (fixed from
+  here to R10); eval_sha unchanged at `4f04a278…`. Both specs re-locked: `pipeline_site.lock.json` sha256
+  `417e16f6…`, `pipeline_preflight.lock.json` `3cab2b93…`. offline_checks fail=0, SPEC_AUDIT 279 / 0 failing, regen
+  byte-identical.
+- **No PF2 re-run.** The change is gated on `training_type == "distillation"`. Every path PF2 exercised (RL
+  construction, resumes, RL-runner rows) is bitwise unchanged per the 6-case test. The Student-Play check row is
+  re-run instead (1800-s cap).
