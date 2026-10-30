@@ -1,0 +1,149 @@
+{
+ "ok": true,
+ "problems": [],
+ "v1": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-28_site_teacher/thresholds_site_v1.json",
+ "v1_sha256": "98f2ea0ac0cd42e53e3ead95becef71dc3715216ae0b29f4f3e1478a3007f612",
+ "v1_1": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-28_site_teacher/thresholds_site_v1_1.json",
+ "v1_1_sha256": "dcb068d558f5f4f22fcd17841fa86b662e96b15a96cbb6f60b3edd228e2dd95b",
+ "v1_1_sha256_pinned": "dcb068d558f5f4f22fcd17841fa86b662e96b15a96cbb6f60b3edd228e2dd95b",
+ "v1_2": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-28_site_teacher/thresholds_site_v1_2.json",
+ "v1_2_sha256": "5ff06a2aad8fb2de1468b2430c0057f15d515cee261e32745c16044ccfb5cb3d",
+ "diff_v1_1_to_v1_2": [
+  {
+   "path": [
+    "gate_a",
+    "shallow_rows"
+   ],
+   "op": "added",
+   "v1": null,
+   "v1_1": {
+    "rows": {
+     "site_trench_d00_03__omni": [
+      1,
+      2
+     ],
+     "site_ledge_down_d00_03__omni": [
+      1,
+      2
+     ]
+    },
+    "statistic": "completion",
+    "floor": 0.05,
+    "se_mult": 2.0,
+    "pooling": "per row, pooled over its env seeds, paired on (env seed, env_index)",
+    "teachers": [
+     "new",
+     "tstar"
+    ],
+    "manifest": "scenarios_site_lowband.yaml",
+    "launcher": {
+     "1": {
+      "by": "site_row.sh",
+      "rec_args": [
+       "--banks"
+      ]
+     },
+     "2": {
+      "by": "site_row.sh",
+      "rec_args": []
+     }
+    },
+    "replication": false,
+    "replication_note": "PLAN Gates 'replication': seed B replicates b, c, e and a's field_hard / suite lines only; the shallow line is gate a's but neither of those, so seed B does not read it",
+    "source": "CHARTER.md 2026-10-30 'Trench-rung decision', user decision 2 ('Gate the shallow rows at step 9')"
+   }
+  }
+ ],
+ "diff_v1_to_v1_2": [
+  {
+   "path": [
+    "gate_a",
+    "shallow_rows"
+   ],
+   "op": "added",
+   "v1": null,
+   "v1_1": {
+    "rows": {
+     "site_trench_d00_03__omni": [
+      1,
+      2
+     ],
+     "site_ledge_down_d00_03__omni": [
+      1,
+      2
+     ]
+    },
+    "statistic": "completion",
+    "floor": 0.05,
+    "se_mult": 2.0,
+    "pooling": "per row, pooled over its env seeds, paired on (env seed, env_index)",
+    "teachers": [
+     "new",
+     "tstar"
+    ],
+    "manifest": "scenarios_site_lowband.yaml",
+    "launcher": {
+     "1": {
+      "by": "site_row.sh",
+      "rec_args": [
+       "--banks"
+      ]
+     },
+     "2": {
+      "by": "site_row.sh",
+      "rec_args": []
+     }
+    },
+    "replication": false,
+    "replication_note": "PLAN Gates 'replication': seed B replicates b, c, e and a's field_hard / suite lines only; the shallow line is gate a's but neither of those, so seed B does not read it",
+    "source": "CHARTER.md 2026-10-30 'Trench-rung decision', user decision 2 ('Gate the shallow rows at step 9')"
+   }
+  },
+  {
+   "path": [
+    "gate_e",
+    "abs_line"
+   ],
+   "op": "changed",
+   "v1": 0.1,
+   "v1_1": null
+  }
+ ],
+ "n_v1_1_leaves_compared": 411,
+ "shallow_rows": {
+  "rows": {
+   "site_trench_d00_03__omni": [
+    1,
+    2
+   ],
+   "site_ledge_down_d00_03__omni": [
+    1,
+    2
+   ]
+  },
+  "statistic": "completion",
+  "floor": 0.05,
+  "se_mult": 2.0,
+  "pooling": "per row, pooled over its env seeds, paired on (env seed, env_index)",
+  "teachers": [
+   "new",
+   "tstar"
+  ],
+  "manifest": "scenarios_site_lowband.yaml",
+  "launcher": {
+   "1": {
+    "by": "site_row.sh",
+    "rec_args": [
+     "--banks"
+    ]
+   },
+   "2": {
+    "by": "site_row.sh",
+    "rec_args": []
+   }
+  },
+  "replication": false,
+  "replication_note": "PLAN Gates 'replication': seed B replicates b, c, e and a's field_hard / suite lines only; the shallow line is gate a's but neither of those, so seed B does not read it",
+  "source": "CHARTER.md 2026-10-30 'Trench-rung decision', user decision 2 ('Gate the shallow rows at step 9')"
+ }
+}

@@ -15,7 +15,8 @@ Everything a stage TRAINS on is the chain's, byte for byte (base, overlay / over
 categories, chain_keys; chain/spec_audit.py checks it and the generated env files); only the run (PF, 50 its), the
 graph edges (``after:`` ordering, no ``needs``: a 50-iteration walker FAILs the v1.2 floors by design, and a FAIL must
 not block the next stage), c6x's resume (s1 instead of c6), the gate rows / evals (reduced), the lock and the row
-output root differ.
+output root differ -- plus, since R7, :data:`PF2_RAN` (payload.training M1 held at the 9 PF2 ran with; the chain
+carries 3), so the derivation keeps reproducing what PF2 ran.
 """
 from __future__ import annotations
 
@@ -36,6 +37,11 @@ OUT = HERE / "preflight" / "pipeline_preflight.yaml"
 #: code_sha f996a87d) keeps its run dir chain/preflight/PF as the record; it is no longer a run of this spec, so gen
 #: never rewrites it.
 RUN = "PF2"
+#: R7 (CHARTER 2026-10-30): the chain's payload.training M1 cap moved 9 -> 3 AFTER PF2 ran. PF2 ran with M1 = 9, and its
+#: generated files (committed at 1bdd3c6e) are the record of what ran (PLAN_rev1 R7: a spec value, PF2 is not re-run).
+#: The derivation therefore pins these payload.training values to PF2's, so the preflight spec, PF2's run dir and the
+#: preflight lock stay byte-identical; chain/spec_audit.py declares this as the ONLY preflight-vs-chain difference.
+PF2_RAN = {"KRABBY_MAX_INIT_TERRAIN_LEVEL": "9"}
 STAGES = ("s1", "c6x", "p2a", "p3a")
 #: top-level blocks copied verbatim from the chain spec
 COPY = ("plant", "N_p", "chain_name", "carry_env", "row_timeout_s", "row_timeout_note", "paths",
@@ -80,6 +86,11 @@ def derive() -> str:
         if k in ("plant", "N_p"):
             continue
         d[k] = copy.deepcopy(src[k])
+    tr = d["payload"]["training"]
+    missing = sorted(set(PF2_RAN) - set(tr))
+    if missing:
+        raise SystemExit(f"make_preflight: PF2_RAN keys absent from the chain's payload.training: {missing}")
+    tr.update(PF2_RAN)                                     # in place: key order (M1 last) is the chain's
     d["row_out"] = "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/preflight"
     by_id = {s["id"]: s for s in src["stages"]}
     stages = []

@@ -773,3 +773,47 @@ fable critique `MEMO_CRITIQUE.md`; CPU only, 0 GPU-h).
     M1 = 2. B5 catches only the 0.34 case.
 - **Next:** the R7 spec delta (M1 '3') with spec_audit and re-lock, then the step-9 shallow-gate plumbing, then a
   step-8 launch dry check.
+
+## 2026-10-30 — R7 spec delta locked, shallow gate built (thresholds v1.2), early-read watcher; step 8 seed A launches
+
+Pre-launch CPU round (workflow wf_c9fa27c4-61b: three builders, an independent fable check, one fix round; 0 GPU-h).
+Records `results/r7/` (`R7_SPEC.md`, `shallow_gate.md`, `early_watch.md`, `CHECK.md`). code_sha `525161a7…` and
+eval_sha `4f04a278…` unchanged (dirty []).
+
+- **R7 spec delta.** `chain/pipeline_site.yaml` payload.training `KRABBY_MAX_INIT_TERRAIN_LEVEL` '9' → '3' (the R7
+  rule in the entry above). Generated chain/A differs from 557efc92 by 9 lines only: the p3a / p3b M1 value in
+  candidates.yaml and the four p3a / p3b train / distill envs, plus plan.json's spec and two overlay shas. No eval,
+  row or levels env moved.
+  - Chain lock re-written: `chain/pipeline_site.lock.json` sha256 `2bf81c47…` (157 files; spec `857bd33c…`).
+  - **PF2 stays the record.** The preflight spec keeps M1 at the 9 PF2 actually ran (`make_preflight.PF2_RAN`), so
+    the preflight spec (`cceac95b…`), PF2's files and the preflight lock (`3cab2b93…`) are byte-identical. spec_audit
+    declares that M1 line as the only chain-vs-preflight difference (mutation-tested). M1 = 3 is not GPU-smoked; it
+    uses the same parse and draw path PF2 ran at 9 (PLAN_rev1 R7: "a spec value, PF2 is not re-run"). Reading of
+    the pin_blockers line "re-lock both specs after a spec edit": only the edited spec is re-locked.
+  - spec_audit PASS (281 lines, 0 failing); `offline_checks` fail=0; `pipeline.py check --run A` clean;
+    `pipeline.preflight(A)` == [] (also re-run by me after the fix round).
+- **Shallow-row gate (decision "Gate them").** `thresholds_site_v1_2.json` sha256 `5ff06a2a…`, built from v1.1 by
+  `scripts/make_thresholds_v1_2.py`. The only change from v1.1 (411 leaves) is the added `gate_a.shallow_rows` block:
+  site_trench_d00_03 and site_ledge_down_d00_03, es1–2 pooled, completion, new ≥ T* − max(0.05, 2·SE), es1
+  `site_row.sh --banks` / es2 plain from `manifests/scenarios_site_lowband.yaml`, seed A only (replication false:
+  PLAN's replication names a's field_hard / suite lines only).
+  - **The gate code lives in `scripts/readout_v1_2.py`, not `readout.py`.** The check found the builder's first
+    version had edited `readout.py`, a file `step8_early_lines.json` pins, so the frozen site-it-3000 read would have
+    returned INCOMPLETE and the watcher refused to start (blocking finding B1). Fix: `readout.py` restored to its
+    frozen bytes `d9d1ee7e…`; the shallow lines and step-9 decision inputs moved to the new module, which loads
+    readout unchanged. **Step 9 runs `readout_v1_2.py --gates es12|es34 / --replication`** (it refuses a thresholds
+    file without the shallow block). `readout.py` must not change until the 6000 read is done.
+  - Check on real rows: pilot-2 vs SITE9_tstar trench 0.64 vs 0.80 (−0.160, SE 0.031) FAIL, as the pre-check.
+  - Step-9 rows this adds: the new teacher's four (trench / ledge_down × es1–2) and T*'s ledge_down d 0–0.3 es2;
+    the step-9 fill applies the pre-registered `TSTAR_RERUN` switch (names.tstar → SITE9_tstar).
+- **Early-read watcher** `scripts/early_watch.py` (`fdf1389d…`). It follows `chain/A/pipeline_queue.log` for the p2a
+  LIVE run dir, polls tfevents every 60 s, re-checks the frozen file at start and at read time, runs
+  `early_read.py` as frozen at site its 3000 and 6000, and prints one `EARLY_READ it=N verdict=…` line. It never
+  calls pipeline.py, signals a process or uses pgrep. 21 unit tests; dry run on pilot-2 reproduces the frozen
+  validation read exactly (`parity=PASS frozen=OK`).
+  - **Decided: the 6000 mapping.** At 6000 an NS-only fire is written REPORT (the frozen `read_its` says 6000 is
+    report-only) and B5 keeps STOP_AND_ASK (PLAN_rev1 Step 8 names 3000 and 6000 for B5).
+- Tests: `test_site_teacher_tools.py` + `test_site_teacher_early_watch.py` + `test_site_critic_obs.py`, 156 passed.
+- **Launch.** Step 8 seed A (`pipeline.py run --spec chain/pipeline_site.yaml --run A`, ≈ 23 GPU-h) with a
+  sentinel watcher and the two early-read watchers. At the 3000 read: STOP_AND_ASK on a fire or B5, the stage keeps
+  running. GPU ≈ 12.3 / 60 h before launch.

@@ -133,7 +133,7 @@ CROSS_R = 3.0                     # the synthetic site tile's crossing radius (o
 
 def _stamp(root: Path, name: str, scenario: str, es: int, completed, *, t="2026-10-28_12-00-00", rc=0, dirty=False,
            role="teacher", task="Isaac-Crab-Hex-Omni-Student-Play-v0", env_vars=None, code_sha="c",
-           eval_sha="e", crossed=None, n_steps=10, rec_args=(), tile_d=0.5) -> Path:
+           eval_sha="e", crossed=None, n_steps=10, rec_args=(), tile_d=0.5, manifest=None) -> Path:
     """A synthetic eval stamp. SITE rows (``site_*``) also get ``site_rec/layers.npz`` (one tile at the origin,
     ``tile_cross_r`` = :data:`CROSS_R`) and ``raw/episode_XX.npz`` root paths: a crossed episode (default: the
     completed ones) walks out to r = CROSS_R + 0.5, the others stay within 1 m of the spawn."""
@@ -149,7 +149,8 @@ def _stamp(root: Path, name: str, scenario: str, es: int, completed, *, t="2026-
     (st / "summary.md").write_text("x\n")
     (st / "tp_row.json").write_text(json.dumps({"rc": rc, "env_seed": es, "env_file": "/e/x.env",
                                                  "stripped_keys": [], "by": "site_row.sh",
-                                                 "rec_args": list(rec_args)}))
+                                                 "rec_args": list(rec_args),
+                                                 **({"manifest": manifest} if manifest is not None else {})}))
     (st / "code_state.json").write_text(json.dumps({"code_sha": code_sha, "eval_sha": eval_sha, "dirty": str(dirty)}))
     if scenario.startswith("site_"):
         cro = list(completed) if crossed is None else list(crossed)
@@ -427,6 +428,238 @@ def test_gate_e_absent_abs_line_key_is_not_a_silent_drop(RO, tmp_path, monkeypat
     del th["gate_e"]["abs_line"]                                               # only an explicit null drops it
     e = RO.guarded("e", RO.gate_e, RO.Ctx(th, tmp_path))
     assert e["status"] == "INCOMPLETE" and "abs_line" in e["why"][0]
+
+
+# ---- thresholds v1.2 (CHARTER 2026-10-30 "Trench-rung decision": gate the shallow rows at step 9, a gate-a line)
+V1_1_SHA256_FROZEN = "dcb068d558f5f4f22fcd17841fa86b662e96b15a96cbb6f60b3edd228e2dd95b"
+SHALLOW = ("site_trench_d00_03__omni", "site_ledge_down_d00_03__omni")
+LOWBAND_MANIFEST = "/m/manifests/scenarios_site_lowband.yaml"
+
+
+@pytest.fixture(scope="module")
+def MK12():
+    return _load(SCRIPTS / "make_thresholds_v1_2.py", "site_teacher_make_thresholds_v1_2")
+
+
+@pytest.fixture(scope="module")
+def R12(RO):
+    """The step-9 shallow gate lives in ``readout_v1_2.py`` on top of readout.py (results/r7/CHECK.md B1: readout.py
+    is pinned by the frozen step-8 early line, so it keeps its frozen bytes)."""
+    return _load(SCRIPTS / "readout_v1_2.py", "site_teacher_readout_v1_2")
+
+
+def test_thresholds_v1_2_is_v1_1_plus_the_shallow_line_and_v1_1_is_unchanged(RO, R12, MK11, MK12, tmp_path):
+    import hashlib
+    v1p, v11p, v12p = (CAMP / f"thresholds_site_{v}.json" for v in ("v1", "v1_1", "v1_2"))
+    # v1 and v1.1 byte for byte as frozen / built; readout_v1_2 defaults to v1.2 and still names v1 / v1.1
+    assert hashlib.sha256(v1p.read_bytes()).hexdigest() == V1_SHA256_FROZEN == MK12.V1_SHA256
+    assert hashlib.sha256(v11p.read_bytes()).hexdigest() == V1_1_SHA256_FROZEN == MK12.V1_1_SHA256
+    assert MK11.check()["ok"]
+    assert R12.THRESHOLDS == v12p and R12.THRESHOLDS_V1_1 == v11p and R12.THRESHOLDS_V1 == v1p
+    assert RO.THRESHOLDS == v11p                                   # readout.py itself stays at v1.1 (frozen)
+    proof = MK12.check()
+    assert proof["ok"], proof["problems"]
+    v11, v12 = json.loads(v11p.read_text()), json.loads(v12p.read_text())
+    b11 = {k: v for k, v in v11.items() if k != "provenance"}
+    b12 = {k: v for k, v in v12.items() if k != "provenance"}
+    d = MK12.leaf_diff(b11, b12)
+    assert [(x["op"], x["path"]) for x in d] == [("added", ["gate_a", "shallow_rows"])]
+    sh = d[0]["v1_1"]
+    assert sh["rows"] == {SHALLOW[0]: [1, 2], SHALLOW[1]: [1, 2]} and sh["statistic"] == "completion"
+    assert (sh["floor"], sh["se_mult"], sh["replication"]) == (0.05, 2.0, False)
+    assert sh["manifest"] == "scenarios_site_lowband.yaml" and sh["teachers"] == ["new", "tstar"]
+    assert sh["launcher"] == {"1": {"by": "site_row.sh", "rec_args": ["--banks"]},
+                              "2": {"by": "site_row.sh", "rec_args": []}}
+    # every v1.1 leaf is v1.2's (the gate a field / suite / payload lines, gate e's v1.1 null, version, frozen_at)
+    del b12["gate_a"]["shallow_rows"]
+    assert b12 == b11 and MK12.leaf_diff(b11, b12) == []
+    assert v12["provenance"]["previous"] == v11["provenance"]
+    assert v12["provenance"]["derived_from"]["sha256"] == V1_1_SHA256_FROZEN
+    assert "Trench-rung decision" in v12["provenance"]["charter_entry"]
+    # the diff is key-by-key: another moved leaf would be listed; the builder refuses to overwrite
+    other = json.loads(v12p.read_text())                                       # fresh (b12 above was edited)
+    other.pop("provenance")
+    other["gate_a"]["floor"] = 0.06
+    assert len(MK12.leaf_diff(b11, other)) == 2
+    assert MK12.main(["--out", str(v12p)]) == 1
+    out = tmp_path / "v12.json"
+    assert MK12.main(["--out", str(out)]) == 0 and out.read_bytes() == v12p.read_bytes()      # deterministic
+
+
+def _shallow_th(RO, R12, path: Path | None = None) -> dict:
+    th = RO.thresholds_template()
+    th["names"] = {"tstar": "TST", "pilot": "PIL", "new": "NEW", "new_b": "NEWB"}
+    th["gate_a"]["shallow_rows"] = json.loads((path or R12.THRESHOLDS).read_text())["gate_a"]["shallow_rows"]
+    return th
+
+
+def _shallow_rows(tmp_path, comp_new, comp_tst, *, skip=(), banks=None, manifest=LOWBAND_MANIFEST, who="NEW",
+                  with_tstar=True):
+    """Both shallow rows, es1-2, for ``who`` and T* (unless ``with_tstar`` False): ``comp_*[scenario]`` = per-episode
+    completion (both seeds alike); es1 ``--banks``, es2 none (``banks`` overrides per es); ``skip`` = (name, scenario,
+    es) slots left out."""
+    arms = ((who, comp_new), ("TST", comp_tst)) if with_tstar else ((who, comp_new),)
+    for sc in SHALLOW:
+        for es in (1, 2):
+            ra = ("--banks",) if (banks or {}).get(es, es == 1) else ()
+            for name, comp in arms:
+                if (name, sc, es) not in skip:
+                    _stamp(tmp_path, name, sc, es, comp[sc], t=f"2026-10-30_1{es}-00-00", rec_args=ra,
+                           manifest=manifest)
+    sys.modules["site_teacher_readout"]._CACHE.clear()                       # the RO fixture's module
+
+
+def _line(a: dict, sc: str) -> dict:
+    return next(x for x in a["lines"] if x["id"] == f"a.shallow.{sc}")
+
+
+def test_shallow_line_passes_on_no_regression_and_fails_on_a_regression(RO, R12, tmp_path):
+    n = 100
+    tst = {SHALLOW[0]: [i < 80 for i in range(n)], SHALLOW[1]: [i < 97 for i in range(n)]}
+    # trench: new completes 60 of T*'s 80 (-0.20, far below max(0.05, 2 SE)); ledge_down: identical to T*
+    new = {SHALLOW[0]: [i < 60 for i in range(n)], SHALLOW[1]: list(tst[SHALLOW[1]])}
+    _shallow_rows(tmp_path, new, tst)
+    ctx = RO.Ctx(_shallow_th(RO, R12), tmp_path)
+    a = R12.gate_a(ctx, only=("shallow",))
+    tr, ld = _line(a, SHALLOW[0]), _line(a, SHALLOW[1])
+    assert tr["status"] == "FAIL" and ld["status"] == "PASS" and a["status"] == "FAIL"
+    assert a["fail_lines"] == [f"a.shallow.{SHALLOW[0]}"]
+    assert tr["env_seeds"] == [1, 2] and tr["n"] == 2 * n and set(tr["per_es"]) == {"es1", "es2"}   # pooled es1-2
+    assert abs(tr["diff"] + 0.20) < 1e-12 and abs(tr["new"] - 0.60) < 1e-12 and abs(tr["tstar"] - 0.80) < 1e-12
+    # the line is readout.paired's: SE = thresholds.paired_completion_se on (scenario, es, env_index) keys
+    k_new = {(SHALLOW[0], es, i): v for es in (1, 2) for i, v in enumerate(new[SHALLOW[0]])}
+    k_tst = {(SHALLOW[0], es, i): v for es in (1, 2) for i, v in enumerate(tst[SHALLOW[0]])}
+    assert tr["se"] == RO.TH.paired_completion_se(k_new, k_tst)
+    assert tr["margin"] == max(0.05, 2.0 * tr["se"]) and abs(tr["line"] - (0.80 - tr["margin"])) < 1e-12
+    assert len(tr["slots"]) == 4 and "new site_trench_d00_03__omni es1 (site_row.sh --banks)" in tr["slots"]
+    di = R12.a_decision_inputs(ctx, a, "new")
+    assert di["a_fails_includes_shallow"] is True and di["shallow_rows_not_ok"] == []
+    assert len(di["shallow_rows_required"]) == 8                                 # 2 rows x es1-2 x {new, T*}
+
+
+def test_shallow_line_floor_and_se_margins(RO, R12, tmp_path):
+    n = 100
+    every = [True] * n
+    # floor binds (paired, low SE): -0.04 passes, -0.06 fails (2 SE < 0.05 in both)
+    _shallow_rows(tmp_path / "f", {SHALLOW[0]: [i >= 4 for i in range(n)], SHALLOW[1]: [i >= 6 for i in range(n)]},
+                  {SHALLOW[0]: every, SHALLOW[1]: every})
+    a = R12.gate_a(RO.Ctx(_shallow_th(RO, R12), tmp_path / "f"), only=("shallow",))
+    l4, l6 = _line(a, SHALLOW[0]), _line(a, SHALLOW[1])
+    assert l4["margin"] == l6["margin"] == 0.05 and 2 * l4["se"] < 0.05 and 2 * l6["se"] < 0.05
+    assert (l4["status"], l6["status"]) == ("PASS", "FAIL")
+    # SE binds: -0.08 on 96 discordant pairs (2 SE ~ 0.097 > 0.08) passes although the floor alone would fail it
+    tst = [i < 60 for i in range(n)]
+    new = [28 <= i < 80 for i in range(n)]                                    # 52 vs 60 per seed
+    _shallow_rows(tmp_path / "s", {SHALLOW[0]: new, SHALLOW[1]: every}, {SHALLOW[0]: tst, SHALLOW[1]: every})
+    ls = _line(R12.gate_a(RO.Ctx(_shallow_th(RO, R12), tmp_path / "s"), only=("shallow",)), SHALLOW[0])
+    assert abs(ls["diff"] + 0.08) < 1e-12 and ls["margin"] > 0.08 and ls["status"] == "PASS"
+
+
+def test_shallow_line_incomplete_and_invalid(RO, R12, tmp_path):
+    n = 50
+    same = {sc: [i % 3 != 0 for i in range(n)] for sc in SHALLOW}
+    # a missing T* row (ledge_down es2): that line INCOMPLETE, never a PASS; the other line still reads
+    _shallow_rows(tmp_path / "m", same, same, skip={("TST", SHALLOW[1], 2)})
+    ctx = RO.Ctx(_shallow_th(RO, R12), tmp_path / "m")
+    a = R12.gate_a(ctx, only=("shallow",))
+    assert _line(a, SHALLOW[1])["status"] == "INCOMPLETE" and _line(a, SHALLOW[0])["status"] == "PASS"
+    assert a["status"] == "INCOMPLETE"
+    assert R12.a_decision_inputs(ctx, a, "new")["shallow_rows_not_ok"] == [
+        f"TST {SHALLOW[1]} es2: MISSING"]
+    # like-for-like launcher rule: es2 with --banks on BOTH arms (alike, so pairing_problems passes) is INVALID
+    _shallow_rows(tmp_path / "b", same, same, banks={1: True, 2: True})
+    a = R12.gate_a(RO.Ctx(_shallow_th(RO, R12), tmp_path / "b"), only=("shallow",))
+    ln = _line(a, SHALLOW[0])
+    assert ln["status"] == "INVALID" and any("!= declared site_row.sh []" in w for w in ln["why"])
+    # ... es1 without banks on both arms: INVALID too
+    _shallow_rows(tmp_path / "nb", same, same, banks={1: False, 2: False})
+    assert _line(R12.gate_a(RO.Ctx(_shallow_th(RO, R12), tmp_path / "nb"), only=("shallow",)), SHALLOW[1])["status"] == \
+        "INVALID"
+    # a row from another manifest: INVALID
+    _shallow_rows(tmp_path / "x", same, same, manifest="/m/manifests/scenarios_site.yaml")
+    ln = _line(R12.gate_a(RO.Ctx(_shallow_th(RO, R12), tmp_path / "x"), only=("shallow",)), SHALLOW[0])
+    assert ln["status"] == "INVALID" and any("is not scenarios_site_lowband.yaml" in w for w in ln["why"])
+    # unlike arms at es1 (new without banks, T* with): the pairing check's INVALID
+    _shallow_rows(tmp_path / "u", same, same, skip={("NEW", sc, 1) for sc in SHALLOW})
+    for sc in SHALLOW:
+        _stamp(tmp_path / "u", "NEW", sc, 1, same[sc], t="2026-10-30_11-00-00", manifest=LOWBAND_MANIFEST)
+    RO._CACHE.clear()
+    ln = _line(R12.gate_a(RO.Ctx(_shallow_th(RO, R12), tmp_path / "u"), only=("shallow",)), SHALLOW[0])
+    assert ln["status"] == "INVALID" and "launcher / recorder differ" in ln["why"][0]
+
+
+def test_shallow_line_is_gate_a_for_seed_a_and_not_replicated_by_seed_b(RO, R12, tmp_path, monkeypatch):
+    n = 100
+    tst = {sc: [i < 90 for i in range(n)] for sc in SHALLOW}
+    bad = {sc: [i < 60 for i in range(n)] for sc in SHALLOW}
+    _shallow_rows(tmp_path, bad, tst)
+    _shallow_rows(tmp_path, bad, tst, who="NEWB", with_tstar=False)
+    th = _shallow_th(RO, R12)
+    th["gate_a"]["field_rows"] = {}
+    # every other gate-a line passes: "a fails" is the shallow line alone (gates_mode, seed A)
+    ok_line = lambda name: (lambda ctx, who: {"id": name, "status": "PASS"})  # noqa: E731
+    monkeypatch.setattr(RO, "gate_a_suite", lambda ctx, who: [{"id": "a.suite.x", "status": "PASS"}])
+    monkeypatch.setattr(RO, "gate_a_side22", ok_line("a.side22"))
+    monkeypatch.setattr(RO, "gate_a_payload", lambda ctx: {"id": "a.payload", "status": "PASS"})
+    ctx = RO.Ctx(th, tmp_path)
+    res = R12.gates_mode(ctx, "es12")
+    assert res["verdicts"]["a"] == "FAIL" and res["decision_inputs"]["a_status"] == "FAIL"
+    assert res["decision_inputs"]["a_fail_lines"] == [f"a.shallow.{sc}" for sc in SHALLOW]
+    assert res["decision_inputs"]["a_fails_includes_shallow"] is True
+    # seed B: b, c, e and a's field_hard / suite lines only (PLAN Gates "replication"); v1.2 says replication false
+    assert R12.replication_lines(th) == ("field_hard__omni", "suite")
+    rep = R12.replication_mode(ctx)
+    assert not any(x["id"].startswith("a.shallow.") for x in rep["a"]["lines"]) and rep["a"]["status"] == "PASS"
+    # the flag is honoured if a future file sets it
+    th2 = copy.deepcopy(th)
+    th2["gate_a"]["shallow_rows"]["replication"] = True
+    rep2 = R12.replication_mode(RO.Ctx(th2, tmp_path))
+    assert rep2["a"]["status"] == "FAIL" and _line(rep2["a"], SHALLOW[0])["slots"][0].startswith("new_b ")
+
+
+def test_readout_default_is_v1_2_and_v1_v1_1_have_no_shallow_line(RO, R12, tmp_path):
+    """readout_v1_2's CLI defaults to v1.2 (gate a carries the shallow lines, INCOMPLETE without rows); v1 and v1.1
+    still read gate a without them, but only with --allow-no-shallow. readout.py stays frozen (B1)."""
+    assert R12.shallow_row_slots(json.loads(R12.THRESHOLDS.read_text())) and len(
+        R12.shallow_row_slots(json.loads(R12.THRESHOLDS.read_text()))) == 8
+    for path, want in ((None, True), (R12.THRESHOLDS_V1_1, False), (R12.THRESHOLDS_V1, False)):
+        out = tmp_path / f"g{want}{path.name if path else ''}.json"
+        argv = ["--gates", "es12", "--rows-root", str(tmp_path / "empty"), "--out", str(out)]
+        if path is not None:
+            with pytest.raises(SystemExit, match="no gate_a.shallow_rows"):
+                R12.main(argv + ["--thresholds", str(path)])
+            argv += ["--thresholds", str(path), "--allow-no-shallow"]
+        assert R12.main(argv) == 0
+        res = json.loads(out.read_text())
+        assert res["roots"]["thresholds"] == str(path or R12.THRESHOLDS)
+        ids = [x["id"] for x in res["a"]["lines"]]
+        assert any(i.startswith("a.shallow.") for i in ids) is want, ids
+        assert "a.field_hard__omni" in ids and res["verdicts"]["a"] == "INCOMPLETE"
+        assert bool(res["decision_inputs"]["shallow_rows_required"]) is want
+
+
+def test_shallow_gate_leaves_readout_frozen_and_only_adds_lines(RO, R12, tmp_path):
+    """results/r7/CHECK.md B1: the shallow gate is NOT in readout.py (pinned by step8_early_lines.json); readout_v1_2's
+    gate a = readout's gate a, line for line, with the shallow lines inserted after the suite lines."""
+    import hashlib
+    frozen = json.loads((CAMP / "step8_early_lines.json").read_text())["sha256"]["readout.py"]
+    assert hashlib.sha256((SCRIPTS / "readout.py").read_bytes()).hexdigest() == frozen
+    assert not any(hasattr(RO, f) for f in ("gate_a_shallow", "shallow_row_slots", "a_decision_inputs",
+                                             "replication_lines", "THRESHOLDS_V1_1"))
+    assert R12.RO is RO                                       # one shared readout instance (early_read's name)
+    th = _shallow_th(RO, R12)
+    ctx = RO.Ctx(th, tmp_path / "empty")
+    base, ext = RO.gate_a(ctx), R12.gate_a(ctx)
+    ids_b, ids_e = [x["id"] for x in base["lines"]], [x["id"] for x in ext["lines"]]
+    sh = [f"a.shallow.{sc}" for sc in SHALLOW]
+    assert ids_e == ids_b[:-2] + sh + ids_b[-2:] and ids_b[-2:] == ["a.side22", "a.payload"]
+    assert [x for x in ext["lines"] if not x["id"].startswith("a.shallow.")] == base["lines"]
+    # without the block (v1.1) the two are identical apart from fail_lines
+    th11 = json.loads(R12.THRESHOLDS_V1_1.read_text())
+    th11["names"] = th["names"]
+    c11 = RO.Ctx(th11, tmp_path / "empty")
+    e11 = R12.gate_a(c11)
+    assert {k: v for k, v in e11.items() if k != "fail_lines"} == RO.gate_a(c11)
 
 
 def test_gate_c_reads_the_gap_on_the_gain_statistic(RO, tmp_path, monkeypatch):

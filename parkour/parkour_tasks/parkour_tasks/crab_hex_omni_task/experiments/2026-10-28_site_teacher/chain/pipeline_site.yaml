@@ -22,8 +22,8 @@ notes: 'Construction-site teacher (2026-10-28_site_teacher) PLAN step 8 as amend
   (R3b, 2026-10-29): F19''s teacher chain s1 6000 -> c4 1500 -> c5 1500 -> c6 2000 -> c6x 4000 -> SITE stage 8000 (no
   +3000 extension: user decision Q1 a, CHARTER 2026-10-29; id p2a, replaces F19''s p2a: site terrain, default mix flat
   0.2 / legacy field 0.2 / hazards 0.6, B1 corridor slack, B2 / B3loc promotion, B4 ladder) -> p3a 3000 -> p3b 3000
-  (M1: initial terrain levels U{0..9}), from scratch on observation layout v2 (KRABBY_OMNI_OBS_LAYOUT=v2 from s1;
-  10-frame history) with the critic-only site group (KRABBY_SITE_CRITIC_OBS=1 from s1: one critic width for every
+  (M1: initial terrain levels U{0..3}; cap lowered 9 -> 3 at R7, CHARTER 2026-10-30), from scratch on observation
+  layout v2 (KRABBY_OMNI_OBS_LAYOUT=v2 from s1; 10-frame history) with the critic-only site group (KRABBY_SITE_CRITIC_OBS=1 from s1: one critic width for every
   resume), site DR from the site stage onward only, F19''s v1.2 stage gates unchanged. PLAN, PLAN_rev1 and CHARTER win
   over this file.'
 plant: A15+B
@@ -140,8 +140,10 @@ base_spec:
       PROMOTE keys stay (they configure the legacy field columns); row_strip = the 19 eval-strip keys'
     p3a_p3b: 'overlay_from the site stage (so site DR, the task terms, the three PLAN_rev1 keys and the critic group
       carry, as PLAN step 5 / DESIGN 6.1 stage them); payload rule unchanged except payload.training gains
-      KRABBY_MAX_INIT_TERRAIN_LEVEL 9 (PLAN_rev1 M1: Spec.overlay applies payload.training to overlay_from stages only,
-      so it reaches p3a / p3b and no earlier stage); row_strip = the 19 eval-strip keys'
+      KRABBY_MAX_INIT_TERRAIN_LEVEL 3 (PLAN_rev1 M1, cap lowered from 9 at R7: results/stop1b/r6/r7_m1.md, CHARTER
+      2026-10-30 -- the pre-registered 0.2 margin rule fired on p3b at 9; Spec.overlay applies payload.training to
+      overlay_from stages only, so it reaches p3a / p3b and no earlier stage; live.collapse unchanged); row_strip = the
+      19 eval-strip keys'
     rows: 'KRABBY_SITE_LADDER is NOT a strip key (lowband eval rows set it) and is not added to row_strip (pipeline.py
       graph_problems refuses a row_strip key outside site_keys.eval_strip_keys()). No stage row can carry it: gen
       composes every eval / row env as run_phases.eval_env_for(carry_overlay=overlay), which keeps only EVAL_CARRY keys
@@ -155,7 +157,7 @@ payload:
     KRABBY_PAYLOAD_ZERO_FRAC: '0.25'
     KRABBY_PAYLOAD_COM_XY: '0.10'
     KRABBY_PAYLOAD_COM_Z: '0.309'
-    KRABBY_MAX_INIT_TERRAIN_LEVEL: '9'
+    KRABBY_MAX_INIT_TERRAIN_LEVEL: '3'
   level_env:
     KRABBY_PAYLOAD_ZERO_FRAC: '0'
     KRABBY_PAYLOAD_COM_XY: '0'
@@ -797,13 +799,19 @@ step9_handoff:
 # review 2026-10-29 F3: the three v2 paths no smoke has run, exercised before the pin by a REDUCED spec (~0.7 GPU-h).
 # PLAN_rev1 R3b: re-run as PF2 at the new code_sha with the new knobs and M1 = 9 (run PF = preflight try 2, PASS at
 # code_sha f996a87d; its run dir chain/preflight/PF is kept as the record and is no longer a run of the preflight spec).
+# R7 (CHARTER 2026-10-30): the chain's M1 cap is now 3, but PF2 RAN with M1 = 9 and its generated files (committed at
+# 1bdd3c6e) are the record of what ran. PLAN_rev1 R7: a spec value, PF2 is not re-run. So make_preflight.py pins the
+# preflight spec's payload.training M1 to PF2's '9' (make_preflight.PF2_RAN) -- the preflight spec, PF2's files and the
+# preflight lock stay byte-identical -- and spec_audit declares that one value as the only preflight-vs-chain difference
+# (p3a's train / distill env: the M1 line only).
 preflight:
   spec: preflight/pipeline_preflight.yaml
   run: PF2
   covers: 's1 from scratch on Omni-Walk under v2 (base 1b) through launch_candidates.sh (the driver''s overlay audit +
     head recording live); the Walk 1b -> 1a resume with CLOCK_HIDE 0 -> 1 (c6x overlay); the Walk -> Teacher resume
     into the site stage under v2 + site + site DR + the PLAN_rev1 keys (B1 corridor, B3loc, B4 ladder); a p3a payload
-    window under v2 (overlay_from the site stage) with M1 KRABBY_MAX_INIT_TERRAIN_LEVEL 9; the critic-only group
+    window under v2 (overlay_from the site stage) with M1 KRABBY_MAX_INIT_TERRAIN_LEVEL 9 (as run; the chain carries 3
+    since R7, the same parse / draw path with a smaller cap); the critic-only group
     (KRABBY_SITE_CRITIC_OBS 1) on every stage, so each resume and each gate_row.sh load checks the critic record; the
     driver''s suite eval on a Walk and on a Teacher head; side22@1 on the v2 Walk head and field_hard@1 on the v2 site
     head through gate_row.sh (TP_STRIP_KEYS = the 19 site keys) with Gate 0''s carry checks'
@@ -822,7 +830,9 @@ pin_blockers:
   - 'CLOSED 2026-10-29 (CHARTER): seed B''s executor is decided after seed A''s step 9 (own spec + lock)'
   - 'the preflight run PF2 passing (preflight.pass) at the R3b code_sha, or main waiving it in CHARTER'
   - 'PLAN_rev1 R7: the M1 re-sort estimate (a lower M1 cap or a later p3a / p3b collapse `after` is a spec delta) and
-    the re-lock'
+    the re-lock. DONE 2026-10-30 (CHARTER; results/stop1b/r6/r7_m1.md, results/r7/R7_SPEC.md): the rule fired on p3b
+    at M1 9; payload.training M1 9 -> 3, live.collapse unchanged; spec_audit + re-lock of this spec (the preflight spec
+    and its lock unchanged: PF2 is the record)'
   - 'CHARTER records: the extension decision, the step-9 fill and teacher identities (step9_handoff), seed B''s row
     set, and the re-price (budget)'
   - 're-gen + re-lock (both specs) after any TP / spec edit; the pin = the lock''s sha at the first `run`'

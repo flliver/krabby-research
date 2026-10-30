@@ -53,3 +53,10 @@ R3 (CPU acceptance C1–C7, binding): records under `results/r3/` (`c1_tests.md`
 Re-frozen `pilot2_lines.json` sha256 `5762766f…`; `results/replan/v_calibration.json` (V on T*, 1.000 / 1.000).
 R3b (CPU): spec edit + re-lock at code_sha 794c4816; `chain/offline_checks.sh` fail=0; records `results/r3b/`;
 `results/stop1b/acceptance.json`. PF2's generated files: `chain/preflight/PF2/` (41, locked).
+
+## PLAN_rev1 R6 / R7 — pre-checks, spec delta, step-9 shallow gate, early watcher (2026-10-30, ≈ 0.44 GPU-h)
+
+R6 pre-check rows: `scripts/queue_r6_checks.sh` (01:58–02:24, six rows rc 0); read `results/stop1b/r6_precheck_read.json`.
+R7 (CPU): M1 '9' → '3' in `chain/pipeline_site.yaml`, chain re-locked (`2bf81c47…`), preflight lock unchanged; step-9
+shallow gate `thresholds_site_v1_2.json` + `scripts/readout_v1_2.py`; `scripts/early_watch.py`; records `results/r7/`.
+Step 8 seed A launched after this commit; watcher logs `results/step8/early_watch_{3000,6000}.log`.

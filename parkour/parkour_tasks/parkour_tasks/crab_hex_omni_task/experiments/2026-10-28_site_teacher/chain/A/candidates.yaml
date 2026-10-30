@@ -558,7 +558,7 @@ chains:
         KRABBY_PAYLOAD_ZERO_FRAC: '0.25'
         KRABBY_PAYLOAD_COM_XY: '0.10'
         KRABBY_PAYLOAD_COM_Z: '0.309'
-        KRABBY_MAX_INIT_TERRAIN_LEVEL: '9'
+        KRABBY_MAX_INIT_TERRAIN_LEVEL: '3'
       eval:
       - suite
       categories:
@@ -631,7 +631,7 @@ chains:
         KRABBY_PAYLOAD_ZERO_FRAC: '0.25'
         KRABBY_PAYLOAD_COM_XY: '0.10'
         KRABBY_PAYLOAD_COM_Z: '0.309'
-        KRABBY_MAX_INIT_TERRAIN_LEVEL: '9'
+        KRABBY_MAX_INIT_TERRAIN_LEVEL: '3'
       eval:
       - suite
       categories:

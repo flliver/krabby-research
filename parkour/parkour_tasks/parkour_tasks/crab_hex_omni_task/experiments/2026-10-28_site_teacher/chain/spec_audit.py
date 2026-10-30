@@ -25,13 +25,18 @@ terrain / task / DR keys), so this script carries that guarantee transitively:
 
 PLAN_rev1 R3b (2026-10-29, "Step 8 changes"): the site stage adds KRABBY_SITE_SLACK_GEOM corridor /
 KRABBY_SITE_PROMOTE_RULE loc / KRABBY_SITE_LADDER b4 (step6_envs.PILOT2_DELTA); payload.training adds
-KRABBY_MAX_INIT_TERRAIN_LEVEL 9 (p3a / p3b only); every stage from s1 ends its overlay with KRABBY_SITE_CRITIC_OBS 1,
-which every eval / row env carries (run_phases.EVAL_CARRY); row_strip = the 19 eval-strip keys; the carry prefix
+KRABBY_MAX_INIT_TERRAIN_LEVEL (p3a / p3b only; 9 at R3b, 3 since R7); every stage from s1 ends its overlay with
+KRABBY_SITE_CRITIC_OBS 1, which every eval / row env carries (run_phases.EVAL_CARRY); row_strip = the 19 eval-strip keys; the carry prefix
 KRABBY_SITE_ is narrowed to full keys (CHARTER 2026-10-29 decision 4). KRABBY_SITE_LADDER never reaches a row env (gen
 filters the overlay to EVAL_CARRY), so it is NOT in row_strip (pipeline.py refuses a non-strip row_strip key).
 6. The reduced preflight spec (``preflight/pipeline_preflight.yaml``, derived by make_preflight.py) trains exactly the
    chain's stages (base, overlay / overlay_from, payload, row_strip byte for byte, generated env files byte-equal) and
    differs only in the declared reductions.
+
+PLAN_rev1 R7 (CHARTER 2026-10-30): the M1 re-sort rule fired on p3b at 9, so payload.training M1 is 3 (:data:`MAX_INIT`).
+PF2 RAN with M1 = 9 and its generated files are the record, so make_preflight.PF2_RAN holds the preflight spec's M1 at 9
+(:data:`PF2_MAX_INIT`): check 6 declares exactly that one preflight-vs-chain difference (payload.training M1; p3a's
+composed overlay; the M1 line of PF2's envs/p3a.train.env / p3a.distill.env) and nothing else.
 """
 from __future__ import annotations
 
@@ -64,7 +69,9 @@ V2 = {"KRABBY_OMNI_OBS_LAYOUT": "v2"}
 CRITIC_VAR = "KRABBY_SITE_CRITIC_OBS"
 CRITIC = {CRITIC_VAR: "1"}                                  # PLAN_rev1 Step 8 changes: every stage from s1
 MAX_INIT_VAR = "KRABBY_MAX_INIT_TERRAIN_LEVEL"
-MAX_INIT = {MAX_INIT_VAR: "9"}                              # PLAN_rev1 M1: payload.training -> p3a / p3b only
+MAX_INIT = {MAX_INIT_VAR: "3"}                              # PLAN_rev1 M1: payload.training -> p3a / p3b only
+MAX_INIT_INT = 3                                            # R7 (CHARTER 2026-10-30, r7_m1.md): cap 9 -> 3
+PF2_MAX_INIT = {MAX_INIT_VAR: "9"}                          # what PF2 RAN with (R3b); the preflight spec keeps it
 LADDER_VAR = "KRABBY_SITE_LADDER"
 # run_phases.EVAL_CARRY under v2 + the critic group (an EVAL_CARRY key: the eval runner refuses a critic-armed head
 # unless the row builds the group)
@@ -204,7 +211,8 @@ def audit_spec(a: Audit, spec, f19) -> None:
     fpay = copy.deepcopy(fd["payload"])
     fpay["training"] = {**fpay["training"], **MAX_INIT}
     a.rep(d.get("payload") == fpay and list(d["payload"]["training"])[-1] == MAX_INIT_VAR,
-          "top-level `payload` = F19's + payload.training KRABBY_MAX_INIT_TERRAIN_LEVEL '9' (appended; PLAN_rev1 M1)",
+          f"top-level `payload` = F19's + payload.training KRABBY_MAX_INIT_TERRAIN_LEVEL '{MAX_INIT[MAX_INIT_VAR]}' "
+          "(appended; PLAN_rev1 M1, cap lowered 9 -> 3 at R7)",
           env_diff(fpay.get("training") or {}, (d.get("payload") or {}).get("training") or {}) or "")
     with_ov = [s["id"] for s in d["stages"] if "overlay" in s and MAX_INIT_VAR in s["overlay"]]
     a.rep(not with_ov, "no stage overlay sets KRABBY_MAX_INIT_TERRAIN_LEVEL (it reaches p3a / p3b via "
@@ -305,7 +313,19 @@ def audit_preflight(a: Audit, spec) -> None:
           and pre.lock_path() != spec.lock_path() and pd["row_out"] != d["row_out"],
           "preflight: own run dir, own lock, own row output root")
     a.rep(pre.thresholds_path().resolve() == spec.thresholds_path().resolve(), "preflight thresholds = the chain's")
+    # R7: the one declared historical value (PF2 ran M1 = 9; the chain carries 3)
+    a.rep(MP.PF2_RAN == PF2_MAX_INIT and MP.PF2_RAN != MAX_INIT and d["payload"]["training"].get(MAX_INIT_VAR)
+          == MAX_INIT[MAX_INIT_VAR] and pd["payload"]["training"].get(MAX_INIT_VAR) == PF2_MAX_INIT[MAX_INIT_VAR],
+          "R7: make_preflight.PF2_RAN = {KRABBY_MAX_INIT_TERRAIN_LEVEL: '9'} (what PF2 ran); chain payload.training M1 "
+          "'3', preflight's '9'", {"chain": d["payload"]["training"].get(MAX_INIT_VAR),
+                                   "preflight": pd["payload"]["training"].get(MAX_INIT_VAR)})
+    pay_hist = copy.deepcopy(d.get("payload"))
+    pay_hist["training"].update(PF2_MAX_INIT)
     for k in (*MP.COPY, *MP.TAIL):
+        if k == "payload":
+            a.rep(pd.get(k) == pay_hist and list(pd[k]["training"]) == list(d[k]["training"]),
+                  "preflight top-level `payload` = the chain's except payload.training M1 '9' (PF2_RAN, key order kept)")
+            continue
         a.rep(pd.get(k) == d.get(k), f"preflight top-level `{k}` = the chain's")
     trained = ("kind", "lineage", "base", "iters", "categories", "floor", "chain_keys", "overlay", "overlay_from",
                "payload_kg", "row_strip")
@@ -314,7 +334,12 @@ def audit_preflight(a: Audit, spec) -> None:
         st, cs = pre.stage(sid), spec.stage(sid)
         diff = [k for k in trained if st.get(k) != cs.get(k)]
         a.rep(not diff, f"preflight {sid}: every training field = the chain's ({', '.join(trained)})", diff or "")
-        a.rep(pre.overlay(sid) == spec.overlay(sid), f"preflight {sid}: composed training overlay = the chain's")
+        if "overlay_from" in cs:              # payload.training reaches overlay_from stages only (Spec.overlay)
+            a.rep(pre.overlay(sid) == {**spec.overlay(sid), **PF2_MAX_INIT},
+                  f"preflight {sid}: composed training overlay = the chain's except M1 '9' (PF2_RAN; chain '3')",
+                  env_diff({**spec.overlay(sid), **PF2_MAX_INIT}, pre.overlay(sid)) or "")
+        else:
+            a.rep(pre.overlay(sid) == spec.overlay(sid), f"preflight {sid}: composed training overlay = the chain's")
         want_resume = "scratch" if prev is None else prev
         a.rep(st["resume"] == want_resume and st.get("needs") == [] and (st.get("after") or []) == ([prev] if prev
               else []), f"preflight {sid}: resume {want_resume}, ordered by after: only (a FAIL never blocks)")
@@ -326,13 +351,29 @@ def audit_preflight(a: Audit, spec) -> None:
     drift = P.gen(pre, R, check=True)
     a.rep(not drift, f"{R}: gen --check byte-identical", drift[:3] or "")
     plan = json.loads((rd / "plan.json").read_text())
+    chain_m1 = f"{MAX_INIT_VAR}={MAX_INIT[MAX_INIT_VAR]}\n"
+    pf2_m1 = f"{MAX_INIT_VAR}={PF2_MAX_INIT[MAX_INIT_VAR]}\n"
+    hist = []                                 # (stage, file) that differ from chain A's by the M1 line only
     for sid in MP.STAGES:
         files = sorted(p.name for p in (rd / "envs").glob(f"{sid}.*env"))
-        same = [n for n in files if (rd / "envs" / n).read_bytes() == (rda / "envs" / n).read_bytes()]
-        a.rep(files and same == files, f"{R} envs/{sid}.*.env ({len(files)} files) = chain A's, byte for byte",
-              sorted(set(files) - set(same)) or "")
+        same, m1_only = [], []
+        for n in files:
+            pb, cb = (rd / "envs" / n).read_text(), (rda / "envs" / n).read_text()
+            if pb == cb:
+                same.append(n)
+            elif (cb.count(chain_m1) == 1 and pb.count(pf2_m1) == 1 and cb.replace(chain_m1, pf2_m1) == pb):
+                m1_only.append(n)
+        want_hist = ([f"{sid}.distill.env", f"{sid}.train.env"] if "overlay_from" in spec.stage(sid) else [])
+        a.rep(files and sorted(same + m1_only) == files and m1_only == want_hist,
+              f"{R} envs/{sid}.*.env ({len(files)} files) = chain A's, byte for byte"
+              + (" except the M1 line of the train / distill env (PF2 ran 9, chain 3)" if want_hist else ""),
+              {"neither": sorted(set(files) - set(same) - set(m1_only)), "m1_only": m1_only} if
+              (sorted(same + m1_only) != files or m1_only != want_hist) else "")
+        hist += [(sid, n) for n in m1_only]
         a.rep(plan["stages"][sid]["iters"] == 50 and plan["stages"][sid]["chain"] == f"{R}_{sid}",
               f"{R} plan {sid}: 50 iterations, chain {R}_{sid}")
+    a.rep(hist == [("p3a", "p3a.distill.env"), ("p3a", "p3a.train.env")],
+          f"{R}: the only env files that differ from chain A's are p3a's train / distill env, by the M1 line (R7)", hist)
     for n in sorted(p.name for p in (rda / "envs" / "levels").glob("*.env")):
         a.rep((rd / "envs" / "levels" / n).read_bytes() == (rda / "envs" / "levels" / n).read_bytes(),
               f"{R} envs/levels/{n} = chain A's")
@@ -401,7 +442,8 @@ def audit_generated(a: Audit, spec, f19) -> None:
     dif = env_diff(pilot, p3b)
     want = {k: (None, v) for k, v in {**V2, **S6.SITE_DR, **CRITIC, **MAX_INIT}.items()}
     a.rep(dif == want, "p3b training env = pilot-2's (envs/pilot2.train.env: T*'s env + site + task doses + the three "
-          "PLAN_rev1 keys) + v2 + site DR + KRABBY_SITE_CRITIC_OBS=1 + KRABBY_MAX_INIT_TERRAIN_LEVEL=9 only",
+          f"PLAN_rev1 keys) + v2 + site DR + KRABBY_SITE_CRITIC_OBS=1 + KRABBY_MAX_INIT_TERRAIN_LEVEL="
+          f"{MAX_INIT[MAX_INIT_VAR]} only",
           {k: v for k, v in dif.items() if want.get(k) != v} or "")
     # the preset-expanded site-stage env through the pure parsers (step6_envs' own path)
     ol, sdk, stk, otk, _ph = S6._knob_modules()
@@ -430,10 +472,11 @@ def audit_generated(a: Audit, spec, f19) -> None:
     for sid in PAYLOAD:
         pe_ = S6.expand(L.read_env_file(rd / f"envs/{sid}.distill.env", resolve=False))
         pt = {k: v for k, v in stk.parse_site_task_knobs(pe_).items() if v is not None}
-        a.rep(pt.get(MAX_INIT_VAR) == 9 and set(pt) == task_want | {MAX_INIT_VAR}
+        a.rep(pt.get(MAX_INIT_VAR) == MAX_INIT_INT and set(pt) == task_want | {MAX_INIT_VAR}
               and otk.parse_site_ladder(pe_.get(otk.SITE_LADDER_VAR)) == "b4"
               and stk.parse_site_critic_obs(pe_.get(CRITIC_VAR)) is True,
-              f"{sid}: M1 KRABBY_MAX_INIT_TERRAIN_LEVEL parses to 9; the site task knobs, B4 ladder and critic group "
+              f"{sid}: M1 KRABBY_MAX_INIT_TERRAIN_LEVEL parses to {MAX_INIT_INT} (R7); the site task knobs, B4 ladder "
+              "and critic group "
               "carry from the site stage", {"max_init": pt.get(MAX_INIT_VAR), "task": sorted(pt)})
     a.rep(set(dr) == set(S6.SITE_DR), "site stage: site DR armed (8 knobs, PLAN doses)", sorted(dr))
     a.rep(str(full.get("KRABBY_EDGE_W")) == "-0.3", "site stage: legacy KRABBY_EDGE_W = -0.3 (the 2a preset; CHARTER "

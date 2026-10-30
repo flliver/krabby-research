@@ -1,0 +1,123 @@
+{
+ "schema": "site_step8_early_watch_v1",
+ "started": "2026-10-30T13:49:40-04:00",
+ "pid": 1557513,
+ "run": "A",
+ "spec": null,
+ "queue_log": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-28_site_teacher/results/r7/early_watch_dry/A/pipeline_queue.log",
+ "read_it": 2000,
+ "binding": true,
+ "margin": 0,
+ "poll_s": 1.0,
+ "dry_run": true,
+ "frozen_at_start": {
+  "file": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-28_site_teacher/step8_early_lines.json",
+  "sha256": "3eef9e309aaad2d59c3a9786f56071b0593de0f2767e0021788fddd2bcf11957",
+  "tool_sha256": "0df740ce81747a4e4dc0ad91b5919621c243bbdf6bfb02f50f88cea112508c0e",
+  "tool_sha256_frozen": "0df740ce81747a4e4dc0ad91b5919621c243bbdf6bfb02f50f88cea112508c0e",
+  "binding_read_it": 3000,
+  "read_its": {
+   "3000": "binding (decision 4)",
+   "6000": "the same computation is a REPORT only (PLAN_rev1 reads at 6000 too; decision 4 names 3000)"
+  },
+  "check_frozen": {
+   "rc": 0,
+   "stdout": "step8_early_lines.json sha256 3eef9e309aaad2d59c3a9786f56071b0593de0f2767e0021788fddd2bcf11957 problems []",
+   "stderr": ""
+  }
+ },
+ "out": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-28_site_teacher/results/r7/early_watch_dry/early_2000.json",
+ "follow": {
+  "action": "READ",
+  "why": "n_its 2000 >= 2000 + margin 0",
+  "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-29_21-14-18_SITE7b_pilot2",
+  "prog": {
+   "first": 25992,
+   "last": 27991,
+   "n_its": 2000,
+   "lagging_tag_used": true
+  }
+ },
+ "queue_state": {
+  "started": true,
+  "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-29_21-14-18_SITE7b_pilot2",
+  "live_lines": 1,
+  "stage_end": null,
+  "run_end": null,
+  "n_events": 6,
+  "other_run_lines": 0,
+  "last_event": "T4PIPE LIVE run=A stage=p2a run_dir=/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-29_21-14-18_SITE7b_pilot2 2026-10-30T13:49:43-04:00"
+ },
+ "followed_until": "2026-10-30T13:49:58-04:00",
+ "confirm": {
+  "first": 25992,
+  "n_its": 2000,
+  "ok": true
+ },
+ "frozen_at_read": {
+  "file": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-28_site_teacher/step8_early_lines.json",
+  "sha256": "3eef9e309aaad2d59c3a9786f56071b0593de0f2767e0021788fddd2bcf11957",
+  "tool_sha256": "0df740ce81747a4e4dc0ad91b5919621c243bbdf6bfb02f50f88cea112508c0e",
+  "tool_sha256_frozen": "0df740ce81747a4e4dc0ad91b5919621c243bbdf6bfb02f50f88cea112508c0e",
+  "binding_read_it": 3000,
+  "read_its": {
+   "3000": "binding (decision 4)",
+   "6000": "the same computation is a REPORT only (PLAN_rev1 reads at 6000 too; decision 4 names 3000)"
+  },
+  "check_frozen": {
+   "rc": 0,
+   "stdout": "step8_early_lines.json sha256 3eef9e309aaad2d59c3a9786f56071b0593de0f2767e0021788fddd2bcf11957 problems []",
+   "stderr": ""
+  }
+ },
+ "frozen_problems_at_read": [],
+ "command": [
+  "/home/nickmagus/krabby/isaac_venv/bin/python",
+  "-B",
+  "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-28_site_teacher/scripts/early_read.py",
+  "--run",
+  "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-29_21-14-18_SITE7b_pilot2",
+  "--read-it",
+  "2000",
+  "--validation",
+  "--window",
+  "667",
+  "1333",
+  "--label",
+  "early_watch_dry_pilot2",
+  "--out",
+  "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-28_site_teacher/results/r7/early_watch_dry/early_2000.json"
+ ],
+ "rc": 0,
+ "read_s": 17.3,
+ "read_log": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-28_site_teacher/results/r7/early_watch_dry/early_2000.read.log",
+ "tool_action": "STOP_AND_ASK",
+ "tool_events": [
+  {
+   "item": "decision-4 NS line",
+   "action": "STOP_AND_ASK"
+  },
+  {
+   "item": "stall on ledge_down",
+   "action": "RECORD_NOTIFY"
+  }
+ ],
+ "ns_verdict": "FIRE",
+ "verdict": "STOP_AND_ASK",
+ "verdict_note": null,
+ "out_sha256": "b41f0b9ddd8ed9950082b607b4bf03f17981934cea1983addcaaeabba89899ba",
+ "finished": "2026-10-30T13:50:23-04:00",
+ "dry_parity": {
+  "record": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-28_site_teacher/results/stop1b/r6/early_line_validation.json",
+  "verdict": [
+   "FIRE",
+   "FIRE"
+  ],
+  "action": [
+   "STOP_AND_ASK",
+   "STOP_AND_ASK"
+  ],
+  "diffs": [],
+  "pass": true
+ }
+}

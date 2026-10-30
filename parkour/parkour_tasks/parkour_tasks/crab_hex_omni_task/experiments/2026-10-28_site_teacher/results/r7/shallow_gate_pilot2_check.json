@@ -1,0 +1,187 @@
+{
+ "what": "pilot-2 (SITE7b_pilot2 model_27991) read as 'new' vs SITE9_tstar under thresholds v1.2 gate_a.shallow_rows on the existing pre-check rows: a validation of the line's code on real rows, NOT a gate read",
+ "thresholds": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-28_site_teacher/thresholds_site_v1_2.json",
+ "thresholds_sha256": "5ff06a2aad8fb2de1468b2430c0057f15d515cee261e32745c16044ccfb5cb3d",
+ "a": {
+  "lines": [
+   {
+    "id": "a.shallow.site_trench_d00_03__omni",
+    "rows": "site_trench_d00_03__omni",
+    "env_seeds": [
+     1,
+     2
+    ],
+    "statistic": "completion",
+    "slots": [
+     "new site_trench_d00_03__omni es1 (site_row.sh --banks)",
+     "tstar site_trench_d00_03__omni es1 (site_row.sh --banks)",
+     "new site_trench_d00_03__omni es2 (site_row.sh )",
+     "tstar site_trench_d00_03__omni es2 (site_row.sh )"
+    ],
+    "new": 0.64,
+    "tstar": 0.8,
+    "diff": -0.16000000000000003,
+    "se": 0.030539850375165562,
+    "n": 200,
+    "margin": 0.061079700750331124,
+    "line": 0.738920299249669,
+    "per_es": {
+     "es1": {
+      "a": 0.62,
+      "b": 0.82,
+      "diff": -0.19999999999999996,
+      "se": 0.04194624864037307,
+      "n": 100
+     },
+     "es2": {
+      "a": 0.66,
+      "b": 0.78,
+      "diff": -0.12,
+      "se": 0.0448045393208099,
+      "n": 100
+     }
+    },
+    "status": "FAIL"
+   },
+   {
+    "id": "a.shallow.site_ledge_down_d00_03__omni",
+    "rows": "site_ledge_down_d00_03__omni",
+    "env_seeds": [
+     1,
+     2
+    ],
+    "statistic": "completion",
+    "slots": [
+     "new site_ledge_down_d00_03__omni es1 (site_row.sh --banks)",
+     "tstar site_ledge_down_d00_03__omni es1 (site_row.sh --banks)",
+     "new site_ledge_down_d00_03__omni es2 (site_row.sh )",
+     "tstar site_ledge_down_d00_03__omni es2 (site_row.sh )"
+    ],
+    "status": "INCOMPLETE",
+    "why": [
+     "SITE7b_pilot2 site_ledge_down_d00_03__omni es2: MISSING (no stamp in slot)",
+     "SITE9_tstar site_ledge_down_d00_03__omni es2: MISSING (no stamp in slot)"
+    ]
+   }
+  ],
+  "status": "INCOMPLETE",
+  "fail_lines": [
+   "a.shallow.site_trench_d00_03__omni"
+  ]
+ },
+ "decision_inputs": {
+  "a_status": "INCOMPLETE",
+  "a_fail_lines": [
+   "a.shallow.site_trench_d00_03__omni"
+  ],
+  "a_fails_includes_shallow": true,
+  "shallow_rows_required": [
+   "new site_trench_d00_03__omni es1",
+   "tstar site_trench_d00_03__omni es1",
+   "new site_trench_d00_03__omni es2",
+   "tstar site_trench_d00_03__omni es2",
+   "new site_ledge_down_d00_03__omni es1",
+   "tstar site_ledge_down_d00_03__omni es1",
+   "new site_ledge_down_d00_03__omni es2",
+   "tstar site_ledge_down_d00_03__omni es2"
+  ],
+  "shallow_rows_not_ok": [
+   "SITE7b_pilot2 site_ledge_down_d00_03__omni es2: MISSING",
+   "SITE9_tstar site_ledge_down_d00_03__omni es2: MISSING"
+  ]
+ },
+ "rows": [
+  {
+   "label": "SITE7b_pilot2 site_trench_d00_03__omni es1",
+   "status": "OK",
+   "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE7b_pilot2/site_trench_d00_03__omni/seed001/2026-10-30_02-41-30",
+   "problems": [],
+   "notes": [],
+   "checkpoint": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-29_21-14-18_SITE7b_pilot2/model_27991.pt",
+   "code_sha": "525161a72c9b749f603873bd74a978ec240f13b977d3a30c5f5245a5f650b7cf",
+   "eval_sha": "4f04a278f439078dbf6a6fe8abe67dbbecce1e841d552ff5300f588dfad220c5",
+   "stripped_keys": []
+  },
+  {
+   "label": "SITE7b_pilot2 site_trench_d00_03__omni es2",
+   "status": "OK",
+   "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE7b_pilot2/site_trench_d00_03__omni/seed002/2026-10-30_06-06-00",
+   "problems": [],
+   "notes": [],
+   "checkpoint": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-29_21-14-18_SITE7b_pilot2/model_27991.pt",
+   "code_sha": "525161a72c9b749f603873bd74a978ec240f13b977d3a30c5f5245a5f650b7cf",
+   "eval_sha": "4f04a278f439078dbf6a6fe8abe67dbbecce1e841d552ff5300f588dfad220c5",
+   "stripped_keys": []
+  },
+  {
+   "label": "SITE9_tstar site_trench_d00_03__omni es1",
+   "status": "OK",
+   "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE9_tstar/site_trench_d00_03__omni/seed001/2026-10-30_00-49-44",
+   "problems": [],
+   "notes": [],
+   "checkpoint": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-22_11-14-00_seed19_X08_p3b_A15pB/model_25992.pt",
+   "code_sha": "525161a72c9b749f603873bd74a978ec240f13b977d3a30c5f5245a5f650b7cf",
+   "eval_sha": "4f04a278f439078dbf6a6fe8abe67dbbecce1e841d552ff5300f588dfad220c5",
+   "stripped_keys": []
+  },
+  {
+   "label": "SITE9_tstar site_trench_d00_03__omni es2",
+   "status": "OK",
+   "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE9_tstar/site_trench_d00_03__omni/seed002/2026-10-30_06-09-51",
+   "problems": [],
+   "notes": [],
+   "checkpoint": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-22_11-14-00_seed19_X08_p3b_A15pB/model_25992.pt",
+   "code_sha": "525161a72c9b749f603873bd74a978ec240f13b977d3a30c5f5245a5f650b7cf",
+   "eval_sha": "4f04a278f439078dbf6a6fe8abe67dbbecce1e841d552ff5300f588dfad220c5",
+   "stripped_keys": []
+  },
+  {
+   "label": "SITE7b_pilot2 site_ledge_down_d00_03__omni es1",
+   "status": "OK",
+   "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE7b_pilot2/site_ledge_down_d00_03__omni/seed001/2026-10-30_02-48-57",
+   "problems": [],
+   "notes": [],
+   "checkpoint": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-29_21-14-18_SITE7b_pilot2/model_27991.pt",
+   "code_sha": "525161a72c9b749f603873bd74a978ec240f13b977d3a30c5f5245a5f650b7cf",
+   "eval_sha": "4f04a278f439078dbf6a6fe8abe67dbbecce1e841d552ff5300f588dfad220c5",
+   "stripped_keys": []
+  },
+  {
+   "label": "SITE7b_pilot2 site_ledge_down_d00_03__omni es2",
+   "status": "MISSING",
+   "stamp": null,
+   "problems": [
+    "no stamp in slot"
+   ],
+   "notes": [],
+   "checkpoint": null,
+   "code_sha": null,
+   "eval_sha": null,
+   "stripped_keys": null
+  },
+  {
+   "label": "SITE9_tstar site_ledge_down_d00_03__omni es1",
+   "status": "OK",
+   "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE9_tstar/site_ledge_down_d00_03__omni/seed001/2026-10-30_00-57-32",
+   "problems": [],
+   "notes": [],
+   "checkpoint": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-22_11-14-00_seed19_X08_p3b_A15pB/model_25992.pt",
+   "code_sha": "525161a72c9b749f603873bd74a978ec240f13b977d3a30c5f5245a5f650b7cf",
+   "eval_sha": "4f04a278f439078dbf6a6fe8abe67dbbecce1e841d552ff5300f588dfad220c5",
+   "stripped_keys": []
+  },
+  {
+   "label": "SITE9_tstar site_ledge_down_d00_03__omni es2",
+   "status": "MISSING",
+   "stamp": null,
+   "problems": [
+    "no stamp in slot"
+   ],
+   "notes": [],
+   "checkpoint": null,
+   "code_sha": null,
+   "eval_sha": null,
+   "stripped_keys": null
+  }
+ ]
+}
