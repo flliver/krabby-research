@@ -1,0 +1,1048 @@
+{
+ "mapping": "pilot its 0..1999 = site its; read_it 3000 -> 2000; calib_window [1000, 2000) x 2/3 -> [667, 1333); everything else frozen",
+ "reads": {
+  "pilot2": {
+   "run": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-29_21-14-18_SITE7b_pilot2",
+   "window": [
+    667,
+    1333
+   ],
+   "legacy_levels": false,
+   "want": "FIRE",
+   "verdict": "FIRE",
+   "pass": true,
+   "overall": {
+    "action": "STOP_AND_ASK",
+    "events": [
+     {
+      "item": "decision-4 NS line",
+      "action": "STOP_AND_ASK"
+     },
+     {
+      "item": "stall on ledge_down",
+      "action": "RECORD_NOTIFY"
+     }
+    ],
+    "stage": "keeps running (PLAN_rev1 A2-2: record and ask only; a kill loses the stage)"
+   },
+   "kinds": {
+    "trench": {
+     "W_obs": 0.10178262698981497,
+     "T_obs": 0.0751093140244484,
+     "D_obs": -0.02667331296536657,
+     "flat_share": 0.18859649065096953,
+     "s_fit": 3.0655940912653556,
+     "calibration_bound": null,
+     "q_D": 0.027902842657472223,
+     "line_m": 0.1296854696472872,
+     "status": "AT_OR_BELOW",
+     "why_unreadable": [],
+     "window_counts": {
+      "end": 129.000004,
+      "failed": 54.000002,
+      "up": 43.000001,
+      "down": 44.000001,
+      "held": 42.000001,
+      "crossed": 52.000002
+     },
+     "window_shares_obs": {
+      "failed": 0.41860465368667743,
+      "up": 0.3333333307493541,
+      "down": 0.34108526849348003,
+      "held": 0.32558139300522815,
+      "crossed": 0.40310077819842555
+     },
+     "window_shares_sim": {
+      "failed": 0.4283906256018577,
+      "up": 0.3121295995685884,
+      "down": 0.32543145746321905,
+      "crossed": 0.4198265916098513,
+      "rim": 0.2404165910045544,
+      "held": 0.36243894296819257
+     }
+    },
+    "ledge_down": {
+     "W_obs": 0.07832509822382762,
+     "T_obs": 0.06307443123310805,
+     "D_obs": -0.015250666990719572,
+     "flat_share": 0.18859649065096953,
+     "s_fit": 3.3440648851654613,
+     "calibration_bound": null,
+     "q_D": 0.02554749888777667,
+     "line_m": 0.10387259711160429,
+     "status": "AT_OR_BELOW",
+     "why_unreadable": [],
+     "window_counts": {
+      "end": 150.000004,
+      "failed": 67.000002,
+      "up": 49.000001,
+      "down": 65.000002,
+      "held": 36.000001,
+      "crossed": 52.000002
+     },
+     "window_shares_obs": {
+      "failed": 0.44666666808888883,
+      "up": 0.32666666462222227,
+      "down": 0.43333333511111105,
+      "held": 0.24000000026666665,
+      "crossed": 0.34666667075555546
+     },
+     "window_shares_sim": {
+      "failed": 0.40604668071899697,
+      "up": 0.3171140548972132,
+      "down": 0.32994561139277456,
+      "crossed": 0.4209054977802213,
+      "rim": 0.2172965441654474,
+      "held": 0.3529403337100122
+     }
+    }
+   },
+   "other": {
+    "b5": {
+     "value": 0.20589491084218026,
+     "line": 0.34,
+     "op": ">=",
+     "window": [
+      1700,
+      2000
+     ],
+     "coverage": 1.0,
+     "status": "MET",
+     "action": "CONTINUE_RECORDED"
+    },
+    "stall_event": {
+     "fires_on_primaries": [
+      "ledge_down"
+     ],
+     "action": "RECORD_NOTIFY"
+    },
+    "t4_event": {
+     "status": "MET",
+     "action": "CONTINUE_RECORDED"
+    },
+    "hold_shares": {
+     "status": "REPORT",
+     "shares": {
+      "stand_frac_actual": {
+       "last300": 0.12848407454555855,
+       "run": 0.12465749492971735
+      },
+      "move_frac_actual": {
+       "last300": 0.4329281334330638,
+       "run": 0.4370901873396924
+      },
+      "turn_frac_actual": {
+       "last300": 0.09024061650969088,
+       "run": 0.08419650215568254
+      },
+      "move_turn_frac_actual": {
+       "last300": 0.15067405733202274,
+       "run": 0.16037863783213105
+      }
+     }
+    }
+   }
+  },
+  "pilot1_strict": {
+   "run": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-29_03-14-29_SITE7_pilot",
+   "window": [
+    667,
+    1333
+   ],
+   "legacy_levels": false,
+   "want": "UNREADABLE",
+   "verdict": "UNREADABLE",
+   "pass": true,
+   "overall": {
+    "action": "REPORT",
+    "events": [
+     {
+      "item": "decision-4 NS line UNREADABLE",
+      "action": "REPORT"
+     }
+    ],
+    "stage": "keeps running (PLAN_rev1 A2-2: record and ask only; a kill loses the stage)"
+   },
+   "kinds": {
+    "trench": {
+     "W_obs": null,
+     "T_obs": null,
+     "D_obs": null,
+     "flat_share": null,
+     "s_fit": null,
+     "calibration_bound": null,
+     "q_D": null,
+     "line_m": null,
+     "status": "UNREADABLE",
+     "why_unreadable": [
+      "site_metres/trench: window coverage 0.00 < 0.9",
+      "site_metres/trench: read-window coverage 0.00 < 0.9",
+      "no site_cnt_* tags for trench",
+      "no site_cnt_end / site_cnt_failed tag for flat"
+     ],
+     "window_counts": {
+      "end": null,
+      "failed": null,
+      "up": null,
+      "down": null,
+      "held": null,
+      "crossed": null
+     },
+     "window_shares_obs": null,
+     "window_shares_sim": null
+    },
+    "ledge_down": {
+     "W_obs": null,
+     "T_obs": null,
+     "D_obs": null,
+     "flat_share": null,
+     "s_fit": null,
+     "calibration_bound": null,
+     "q_D": null,
+     "line_m": null,
+     "status": "UNREADABLE",
+     "why_unreadable": [
+      "site_metres/ledge_down: window coverage 0.00 < 0.9",
+      "site_metres/ledge_down: read-window coverage 0.00 < 0.9",
+      "no site_cnt_* tags for ledge_down",
+      "no site_cnt_end / site_cnt_failed tag for flat"
+     ],
+     "window_counts": {
+      "end": null,
+      "failed": null,
+      "up": null,
+      "down": null,
+      "held": null,
+      "crossed": null
+     },
+     "window_shares_obs": null,
+     "window_shares_sim": null
+    }
+   },
+   "other": {
+    "b5": {
+     "value": 0.22613403325279555,
+     "line": 0.34,
+     "op": ">=",
+     "window": [
+      1700,
+      2000
+     ],
+     "coverage": 1.0,
+     "status": "MET",
+     "action": "CONTINUE_RECORDED"
+    },
+    "stall_event": {
+     "fires_on_primaries": [],
+     "action": "CONTINUE_RECORDED"
+    },
+    "t4_event": {
+     "status": "INCOMPLETE",
+     "action": "REPORT"
+    },
+    "hold_shares": {
+     "status": "REPORT",
+     "shares": {
+      "stand_frac_actual": {
+       "last300": 0.12288579137374957,
+       "run": 0.11967712931256393
+      },
+      "move_frac_actual": {
+       "last300": 0.4161319941903154,
+       "run": 0.42592291626962653
+      },
+      "turn_frac_actual": {
+       "last300": 0.07358325811413427,
+       "run": 0.08204860600247048
+      },
+      "move_turn_frac_actual": {
+       "last300": 0.16364591797833175,
+       "run": 0.1566526034351482
+      }
+     }
+    }
+   }
+  },
+  "pilot1_legacy_levels": {
+   "run": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-29_03-14-29_SITE7_pilot",
+   "window": [
+    667,
+    1333
+   ],
+   "legacy_levels": true,
+   "want": "FIRE",
+   "verdict": "FIRE",
+   "pass": true,
+   "overall": {
+    "action": "STOP_AND_ASK",
+    "events": [
+     {
+      "item": "decision-4 NS line",
+      "action": "STOP_AND_ASK"
+     }
+    ],
+    "stage": "keeps running (PLAN_rev1 A2-2: record and ask only; a kill loses the stage)"
+   },
+   "kinds": {
+    "trench": {
+     "W_obs": 0.11633285500723244,
+     "T_obs": 0.10547955258076805,
+     "D_obs": -0.010853302426464387,
+     "flat_share": 0.2220042877055861,
+     "s_fit": 2.333192156637909,
+     "calibration_bound": null,
+     "q_D": 0.033065466253290314,
+     "line_m": 0.14939832126052274,
+     "status": "AT_OR_BELOW",
+     "why_unreadable": [],
+     "window_counts": {
+      "end": null,
+      "failed": null,
+      "up": null,
+      "down": null,
+      "held": null,
+      "crossed": null
+     },
+     "window_shares_obs": null,
+     "window_shares_sim": {
+      "failed": 0.43671603583836166,
+      "up": 0.3087858840738709,
+      "down": 0.31581824830864874,
+      "crossed": 0.42515267873468643,
+      "rim": 0.21547083561894315,
+      "held": 0.37539586761748034
+     }
+    },
+    "ledge_down": {
+     "W_obs": 0.0899920773398769,
+     "T_obs": 0.09007158227761591,
+     "D_obs": 7.950493773901945e-05,
+     "flat_share": 0.2220042877055861,
+     "s_fit": 2.45981505053739,
+     "calibration_bound": null,
+     "q_D": 0.03110716049382715,
+     "line_m": 0.12109923783370405,
+     "status": "AT_OR_BELOW",
+     "why_unreadable": [],
+     "window_counts": {
+      "end": null,
+      "failed": null,
+      "up": null,
+      "down": null,
+      "held": null,
+      "crossed": null
+     },
+     "window_shares_obs": null,
+     "window_shares_sim": {
+      "failed": 0.40911387471399596,
+      "up": 0.31545432235992116,
+      "down": 0.31985535594419223,
+      "crossed": 0.4273603903368532,
+      "rim": 0.1874003045897782,
+      "held": 0.3646903216958866
+     }
+    }
+   },
+   "other": {
+    "b5": {
+     "value": 0.22613403325279555,
+     "line": 0.34,
+     "op": ">=",
+     "window": [
+      1700,
+      2000
+     ],
+     "coverage": 1.0,
+     "status": "MET",
+     "action": "CONTINUE_RECORDED"
+    },
+    "stall_event": {
+     "fires_on_primaries": [],
+     "action": "CONTINUE_RECORDED"
+    },
+    "t4_event": {
+     "status": "INCOMPLETE",
+     "action": "REPORT"
+    },
+    "hold_shares": {
+     "status": "REPORT",
+     "shares": {
+      "stand_frac_actual": {
+       "last300": 0.12288579137374957,
+       "run": 0.11967712931256393
+      },
+      "move_frac_actual": {
+       "last300": 0.4161319941903154,
+       "run": 0.42592291626962653
+      },
+      "turn_frac_actual": {
+       "last300": 0.07358325811413427,
+       "run": 0.08204860600247048
+      },
+      "move_turn_frac_actual": {
+       "last300": 0.16364591797833175,
+       "run": 0.1566526034351482
+      }
+     }
+    }
+   }
+  },
+  "pilot2_window_333_1000": {
+   "run": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-29_21-14-18_SITE7b_pilot2",
+   "window": [
+    333,
+    1000
+   ],
+   "legacy_levels": false,
+   "want": null,
+   "verdict": "FIRE",
+   "pass": null,
+   "overall": {
+    "action": "STOP_AND_ASK",
+    "events": [
+     {
+      "item": "decision-4 NS line",
+      "action": "STOP_AND_ASK"
+     },
+     {
+      "item": "stall on ledge_down",
+      "action": "RECORD_NOTIFY"
+     }
+    ],
+    "stage": "keeps running (PLAN_rev1 A2-2: record and ask only; a kill loses the stage)"
+   },
+   "kinds": {
+    "trench": {
+     "W_obs": 0.10166502026827082,
+     "T_obs": 0.0751093140244484,
+     "D_obs": -0.02655570624382242,
+     "flat_share": 0.14159292101965695,
+     "s_fit": 3.3111323954230576,
+     "calibration_bound": null,
+     "q_D": 0.028585791826309083,
+     "line_m": 0.1302508120945799,
+     "status": "AT_OR_BELOW",
+     "why_unreadable": [],
+     "window_counts": {
+      "end": 122.000004,
+      "failed": 47.000001,
+      "up": 44.000001,
+      "down": 40.000001,
+      "held": 38.000001,
+      "crossed": 49.000001
+     },
+     "window_shares_obs": {
+      "failed": 0.38524589720505253,
+      "up": 0.36065573407686113,
+      "down": 0.32786884990593934,
+      "held": 0.3114754078204784,
+      "crossed": 0.40163933929051343
+     },
+     "window_shares_sim": {
+      "failed": 0.40118047824979974,
+      "up": 0.3268411985422432,
+      "down": 0.3236372556854189,
+      "crossed": 0.4241693257781734,
+      "rim": 0.26042628794228445,
+      "held": 0.3495215457723379
+     }
+    },
+    "ledge_down": {
+     "W_obs": 0.08237407434692626,
+     "T_obs": 0.06307443123310805,
+     "D_obs": -0.01929964311381821,
+     "flat_share": 0.14159292101965695,
+     "s_fit": 3.356402345503814,
+     "calibration_bound": null,
+     "q_D": 0.029609959742351043,
+     "line_m": 0.1119840340892773,
+     "status": "AT_OR_BELOW",
+     "why_unreadable": [],
+     "window_counts": {
+      "end": 138.000004,
+      "failed": 54.000002,
+      "up": 50.000001,
+      "down": 51.000002,
+      "held": 37.000001,
+      "crossed": 54.000002
+     },
+     "window_shares_obs": {
+      "failed": 0.39130435097668553,
+      "up": 0.3623188373240917,
+      "down": 0.3695652211720226,
+      "held": 0.26811594150388574,
+      "crossed": 0.39130435097668553
+     },
+     "window_shares_sim": {
+      "failed": 0.3742821092934215,
+      "up": 0.33386993850794755,
+      "down": 0.31685991704374056,
+      "crossed": 0.4287656630699617,
+      "rim": 0.23255489325907877,
+      "held": 0.3492701444483119
+     }
+    }
+   },
+   "other": {
+    "b5": {
+     "value": 0.20589491084218026,
+     "line": 0.34,
+     "op": ">=",
+     "window": [
+      1700,
+      2000
+     ],
+     "coverage": 1.0,
+     "status": "MET",
+     "action": "CONTINUE_RECORDED"
+    },
+    "stall_event": {
+     "fires_on_primaries": [
+      "ledge_down"
+     ],
+     "action": "RECORD_NOTIFY"
+    },
+    "t4_event": {
+     "status": "MET",
+     "action": "CONTINUE_RECORDED"
+    },
+    "hold_shares": {
+     "status": "REPORT",
+     "shares": {
+      "stand_frac_actual": {
+       "last300": 0.12848407454555855,
+       "run": 0.12465749492971735
+      },
+      "move_frac_actual": {
+       "last300": 0.4329281334330638,
+       "run": 0.4370901873396924
+      },
+      "turn_frac_actual": {
+       "last300": 0.09024061650969088,
+       "run": 0.08419650215568254
+      },
+      "move_turn_frac_actual": {
+       "last300": 0.15067405733202274,
+       "run": 0.16037863783213105
+      }
+     }
+    }
+   }
+  },
+  "pilot2_window_1000_1667": {
+   "run": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-29_21-14-18_SITE7b_pilot2",
+   "window": [
+    1000,
+    1667
+   ],
+   "legacy_levels": false,
+   "want": null,
+   "verdict": "FIRE",
+   "pass": null,
+   "overall": {
+    "action": "STOP_AND_ASK",
+    "events": [
+     {
+      "item": "decision-4 NS line",
+      "action": "STOP_AND_ASK"
+     },
+     {
+      "item": "stall on ledge_down",
+      "action": "RECORD_NOTIFY"
+     }
+    ],
+    "stage": "keeps running (PLAN_rev1 A2-2: record and ask only; a kill loses the stage)"
+   },
+   "kinds": {
+    "trench": {
+     "W_obs": 0.0990046210910963,
+     "T_obs": 0.0751093140244484,
+     "D_obs": -0.0238953070666479,
+     "flat_share": 0.24261603343036195,
+     "s_fit": 2.8057864514669877,
+     "calibration_bound": null,
+     "q_D": 0.0272004067410739,
+     "line_m": 0.1262050278321702,
+     "status": "AT_OR_BELOW",
+     "why_unreadable": [],
+     "window_counts": {
+      "end": 130.000004,
+      "failed": 58.000002,
+      "up": 37.000001,
+      "down": 42.000001,
+      "held": 51.000002,
+      "crossed": 52.000002
+     },
+     "window_shares_obs": {
+      "failed": 0.44615384781065087,
+      "up": 0.2846153835502959,
+      "down": 0.32307692082840245,
+      "held": 0.39230769562130174,
+      "crossed": 0.400000003076923
+     },
+     "window_shares_sim": {
+      "failed": 0.45469136628101386,
+      "up": 0.2986203618183823,
+      "down": 0.3209027927144693,
+      "crossed": 0.42026096182452766,
+      "rim": 0.21107578520806636,
+      "held": 0.38047684546714844
+     }
+    },
+    "ledge_down": {
+     "W_obs": 0.056547004478177926,
+     "T_obs": 0.06307443123310805,
+     "D_obs": 0.006527426754930121,
+     "flat_share": 0.24261603343036195,
+     "s_fit": 4.649101038486032,
+     "calibration_bound": null,
+     "q_D": 0.01777231453717584,
+     "line_m": 0.07431931901535377,
+     "status": "AT_OR_BELOW",
+     "why_unreadable": [],
+     "window_counts": {
+      "end": 151.000004,
+      "failed": 70.000002,
+      "up": 44.000001,
+      "down": 68.000002,
+      "held": 39.000001,
+      "crossed": 46.000001
+     },
+     "window_shares_obs": {
+      "failed": 0.4635761599052673,
+      "up": 0.2913907273803781,
+      "down": 0.4503311271435463,
+      "held": 0.25827814547607564,
+      "crossed": 0.3046357601420991
+     },
+     "window_shares_sim": {
+      "failed": 0.44038751935926757,
+      "up": 0.2988842381721687,
+      "down": 0.34313499716093376,
+      "crossed": 0.41212342818568726,
+      "rim": 0.1981193603223351,
+      "held": 0.35798076466689754
+     }
+    }
+   },
+   "other": {
+    "b5": {
+     "value": 0.20589491084218026,
+     "line": 0.34,
+     "op": ">=",
+     "window": [
+      1700,
+      2000
+     ],
+     "coverage": 1.0,
+     "status": "MET",
+     "action": "CONTINUE_RECORDED"
+    },
+    "stall_event": {
+     "fires_on_primaries": [
+      "ledge_down"
+     ],
+     "action": "RECORD_NOTIFY"
+    },
+    "t4_event": {
+     "status": "MET",
+     "action": "CONTINUE_RECORDED"
+    },
+    "hold_shares": {
+     "status": "REPORT",
+     "shares": {
+      "stand_frac_actual": {
+       "last300": 0.12848407454555855,
+       "run": 0.12465749492971735
+      },
+      "move_frac_actual": {
+       "last300": 0.4329281334330638,
+       "run": 0.4370901873396924
+      },
+      "turn_frac_actual": {
+       "last300": 0.09024061650969088,
+       "run": 0.08419650215568254
+      },
+      "move_turn_frac_actual": {
+       "last300": 0.15067405733202274,
+       "run": 0.16037863783213105
+      }
+     }
+    }
+   }
+  }
+ },
+ "synthetic": {
+  "negative_fixed_curve": {
+   "n_rep": 40,
+   "fire_rate": 0.9,
+   "pass_line": [
+    ">=",
+    0.75
+   ],
+   "pass": true,
+   "verdict": "fire_rate 0.900",
+   "want": "fire_rate >= 0.75",
+   "per_kind_at_or_below_rate": {
+    "trench": 0.95,
+    "ledge_down": 0.95
+   },
+   "verdicts": [
+    "NOT_FIRED",
+    "FIRE",
+    "FIRE",
+    "FIRE",
+    "FIRE",
+    "FIRE",
+    "FIRE",
+    "FIRE",
+    "FIRE",
+    "FIRE",
+    "FIRE",
+    "FIRE",
+    "FIRE",
+    "FIRE",
+    "FIRE",
+    "FIRE",
+    "FIRE",
+    "FIRE",
+    "FIRE",
+    "FIRE",
+    "FIRE",
+    "FIRE",
+    "FIRE",
+    "FIRE",
+    "FIRE",
+    "FIRE",
+    "FIRE",
+    "NOT_FIRED",
+    "FIRE",
+    "NOT_FIRED",
+    "FIRE",
+    "NOT_FIRED",
+    "FIRE",
+    "FIRE",
+    "FIRE",
+    "FIRE",
+    "FIRE",
+    "FIRE",
+    "FIRE",
+    "FIRE"
+   ],
+   "first": {
+    "want": "FIRE",
+    "verdict": "NOT_FIRED",
+    "pass": false,
+    "seed": 4242,
+    "kinds": {
+     "trench": {
+      "W_obs": 0.10483019943019943,
+      "T_obs": 0.07802279202279201,
+      "D_obs": -0.02680740740740742,
+      "line_m": 0.13200402659069327,
+      "status": "AT_OR_BELOW",
+      "why_unreadable": [],
+      "flat_share": 0.17410714285714285,
+      "s_fit": 3.049725844169582,
+      "window_shares_obs": {
+       "failed": 0.4158415841584158,
+       "up": 0.31683168316831684,
+       "down": 0.3069306930693069,
+       "held": 0.37623762376237624,
+       "crossed": 0.4207920792079208
+      }
+     },
+     "ledge_down": {
+      "W_obs": 0.060097435897435894,
+      "T_obs": 0.0815641025641026,
+      "D_obs": 0.021466666666666703,
+      "line_m": 0.07726833867521365,
+      "status": "ABOVE",
+      "why_unreadable": [],
+      "flat_share": 0.17410714285714285,
+      "s_fit": 5.072097211056096,
+      "window_shares_obs": {
+       "failed": 0.3869346733668342,
+       "up": 0.2914572864321608,
+       "down": 0.32160804020100503,
+       "held": 0.3869346733668342,
+       "crossed": 0.4120603015075377
+      }
+     }
+    }
+   }
+  },
+  "positive_gain_0.15m_by_R": {
+   "n_rep": 40,
+   "fire_rate": 0.0,
+   "pass_line": [
+    "<=",
+    0.1
+   ],
+   "pass": true,
+   "verdict": "fire_rate 0.000",
+   "want": "fire_rate <= 0.1",
+   "per_kind_at_or_below_rate": {
+    "trench": 0.1,
+    "ledge_down": 0.075
+   },
+   "verdicts": [
+    "NOT_FIRED",
+    "NOT_FIRED",
+    "NOT_FIRED",
+    "NOT_FIRED",
+    "NOT_FIRED",
+    "NOT_FIRED",
+    "NOT_FIRED",
+    "NOT_FIRED",
+    "NOT_FIRED",
+    "NOT_FIRED",
+    "NOT_FIRED",
+    "NOT_FIRED",
+    "NOT_FIRED",
+    "NOT_FIRED",
+    "NOT_FIRED",
+    "NOT_FIRED",
+    "NOT_FIRED",
+    "NOT_FIRED",
+    "NOT_FIRED",
+    "NOT_FIRED",
+    "NOT_FIRED",
+    "NOT_FIRED",
+    "NOT_FIRED",
+    "NOT_FIRED",
+    "NOT_FIRED",
+    "NOT_FIRED",
+    "NOT_FIRED",
+    "NOT_FIRED",
+    "NOT_FIRED",
+    "NOT_FIRED",
+    "NOT_FIRED",
+    "NOT_FIRED",
+    "NOT_FIRED",
+    "NOT_FIRED",
+    "NOT_FIRED",
+    "NOT_FIRED",
+    "NOT_FIRED",
+    "NOT_FIRED",
+    "NOT_FIRED",
+    "NOT_FIRED"
+   ],
+   "first": {
+    "want": "NOT_FIRED",
+    "verdict": "NOT_FIRED",
+    "pass": true,
+    "seed": 504242,
+    "kinds": {
+     "trench": {
+      "W_obs": 0.1489641025641026,
+      "T_obs": 0.22855270655270665,
+      "D_obs": 0.07958860398860404,
+      "line_m": 0.18973037416904087,
+      "status": "ABOVE",
+      "why_unreadable": [],
+      "flat_share": 0.20029239766081872,
+      "s_fit": 1.7729898012416738,
+      "window_shares_obs": {
+       "failed": 0.36787564766839376,
+       "up": 0.3471502590673575,
+       "down": 0.23316062176165803,
+       "held": 0.41968911917098445,
+       "crossed": 0.48704663212435234
+      }
+     },
+     "ledge_down": {
+      "W_obs": 0.12539777777777777,
+      "T_obs": 0.19581794871794866,
+      "D_obs": 0.07042017094017089,
+      "line_m": 0.16539767592592586,
+      "status": "ABOVE",
+      "why_unreadable": [],
+      "flat_share": 0.20029239766081872,
+      "s_fit": 1.7167513027159664,
+      "window_shares_obs": {
+       "failed": 0.3299492385786802,
+       "up": 0.3299492385786802,
+       "down": 0.28426395939086296,
+       "held": 0.38578680203045684,
+       "crossed": 0.45685279187817257
+      }
+     }
+    }
+   }
+  },
+  "unreadable_no_count_tags": {
+   "want": "UNREADABLE",
+   "verdict": "UNREADABLE",
+   "pass": true,
+   "seed": 4273,
+   "kinds": {
+    "trench": {
+     "W_obs": 0.09624273504273503,
+     "T_obs": 0.13202849002849004,
+     "D_obs": null,
+     "line_m": null,
+     "status": "UNREADABLE",
+     "why_unreadable": [
+      "no site_cnt_* tags for trench",
+      "no site_cnt_end / site_cnt_failed tag for flat"
+     ],
+     "flat_share": null,
+     "s_fit": null,
+     "window_shares_obs": null
+    },
+    "ledge_down": {
+     "W_obs": 0.07740299145299145,
+     "T_obs": 0.06361538461538462,
+     "D_obs": null,
+     "line_m": null,
+     "status": "UNREADABLE",
+     "why_unreadable": [
+      "no site_cnt_* tags for ledge_down",
+      "no site_cnt_end / site_cnt_failed tag for flat"
+     ],
+     "flat_share": null,
+     "s_fit": null,
+     "window_shares_obs": null
+    }
+   }
+  },
+  "positive_trench_ledge_unreadable": {
+   "want": "NOT_FIRED",
+   "verdict": "NOT_FIRED",
+   "pass": true,
+   "seed": 4304,
+   "kinds": {
+    "trench": {
+     "W_obs": 0.14392250712250715,
+     "T_obs": 0.22368660968660975,
+     "D_obs": 0.0797641025641026,
+     "line_m": 0.183554422245964,
+     "status": "ABOVE",
+     "why_unreadable": [],
+     "flat_share": 0.21137026239067055,
+     "s_fit": 1.8058085529718062,
+     "window_shares_obs": {
+      "failed": 0.4010152284263959,
+      "up": 0.3401015228426396,
+      "down": 0.29949238578680204,
+      "held": 0.3604060913705584,
+      "crossed": 0.45685279187817257
+     }
+    },
+    "ledge_down": {
+     "W_obs": 0.08236282051282051,
+     "T_obs": 0.07776495726495729,
+     "D_obs": null,
+     "line_m": null,
+     "status": "UNREADABLE",
+     "why_unreadable": [
+      "no site_cnt_* tags for ledge_down"
+     ],
+     "flat_share": 0.21137026239067055,
+     "s_fit": null,
+     "window_shares_obs": null
+    }
+   }
+  },
+  "few_ends_flat_column": {
+   "want": "UNREADABLE",
+   "verdict": "UNREADABLE",
+   "pass": true,
+   "seed": 4335,
+   "kinds": {
+    "trench": {
+     "W_obs": 0.0941766381766382,
+     "T_obs": 0.12201709401709403,
+     "D_obs": null,
+     "line_m": null,
+     "status": "UNREADABLE",
+     "why_unreadable": [
+      "flat: 38 window ends < 100"
+     ],
+     "flat_share": 0.15789473684210525,
+     "s_fit": null,
+     "window_shares_obs": {
+      "failed": 0.4563106796116505,
+      "up": 0.2961165048543689,
+      "down": 0.3300970873786408,
+      "held": 0.3737864077669903,
+      "crossed": 0.4223300970873786
+     }
+    },
+    "ledge_down": {
+     "W_obs": 0.07820769230769231,
+     "T_obs": 0.08829487179487178,
+     "D_obs": null,
+     "line_m": null,
+     "status": "UNREADABLE",
+     "why_unreadable": [
+      "flat: 38 window ends < 100"
+     ],
+     "flat_share": 0.15789473684210525,
+     "s_fit": null,
+     "window_shares_obs": {
+      "failed": 0.4479638009049774,
+      "up": 0.2986425339366516,
+      "down": 0.38461538461538464,
+      "held": 0.3167420814479638,
+      "crossed": 0.38461538461538464
+     }
+    }
+   }
+  }
+ },
+ "summary": {
+  "pilot2": {
+   "verdict": "FIRE",
+   "want": "FIRE",
+   "pass": true
+  },
+  "pilot1_strict": {
+   "verdict": "UNREADABLE",
+   "want": "UNREADABLE",
+   "pass": true
+  },
+  "pilot1_legacy_levels": {
+   "verdict": "FIRE",
+   "want": "FIRE",
+   "pass": true
+  },
+  "pilot2_window_333_1000": {
+   "verdict": "FIRE",
+   "want": null,
+   "pass": null
+  },
+  "pilot2_window_1000_1667": {
+   "verdict": "FIRE",
+   "want": null,
+   "pass": null
+  },
+  "synthetic.negative_fixed_curve": {
+   "verdict": "fire_rate 0.900",
+   "want": "fire_rate >= 0.75",
+   "pass": true
+  },
+  "synthetic.positive_gain_0.15m_by_R": {
+   "verdict": "fire_rate 0.000",
+   "want": "fire_rate <= 0.1",
+   "pass": true
+  },
+  "synthetic.unreadable_no_count_tags": {
+   "verdict": "UNREADABLE",
+   "want": "UNREADABLE",
+   "pass": true
+  },
+  "synthetic.positive_trench_ledge_unreadable": {
+   "verdict": "NOT_FIRED",
+   "want": "NOT_FIRED",
+   "pass": true
+  },
+  "synthetic.few_ends_flat_column": {
+   "verdict": "UNREADABLE",
+   "want": "UNREADABLE",
+   "pass": true
+  }
+ },
+ "all_pass": true
+}

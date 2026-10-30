@@ -1,0 +1,35 @@
+{
+ "ok": true,
+ "problems": [],
+ "v1": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-28_site_teacher/thresholds_site_v1.json",
+ "v1_sha256": "98f2ea0ac0cd42e53e3ead95becef71dc3715216ae0b29f4f3e1478a3007f612",
+ "v1_sha256_pinned": "98f2ea0ac0cd42e53e3ead95becef71dc3715216ae0b29f4f3e1478a3007f612",
+ "v1_1": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-28_site_teacher/thresholds_site_v1_1.json",
+ "v1_1_sha256": "dcb068d558f5f4f22fcd17841fa86b662e96b15a96cbb6f60b3edd228e2dd95b",
+ "diff_v1_to_v1_1": [
+  {
+   "path": [
+    "gate_e",
+    "abs_line"
+   ],
+   "op": "changed",
+   "v1": 0.1,
+   "v1_1": null
+  }
+ ],
+ "n_keys_compared": 411,
+ "gate_e_v1": {
+  "crash_n": 50.0,
+  "crash_floor": 0.04,
+  "se_mult": 2.0,
+  "abs_line": 0.1,
+  "falls_floor": 0.05
+ },
+ "gate_e_v1_1": {
+  "crash_n": 50.0,
+  "crash_floor": 0.04,
+  "se_mult": 2.0,
+  "abs_line": null,
+  "falls_floor": 0.05
+ }
+}

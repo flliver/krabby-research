@@ -1,0 +1,701 @@
+{
+ "schema": 1,
+ "version": "site_v1",
+ "frozen_at": "2026-10-29T03:07:06-04:00",
+ "rows_root": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr",
+ "names": {
+  "tstar": "SITE6_tstar",
+  "pilot": "SITE7_pilot",
+  "new": "SITE9_new",
+  "new_b": "SITE9_newB"
+ },
+ "ckpts": {
+  "tstar": "model_25992.pt"
+ },
+ "ablate_suffix": "_flat",
+ "primary": [
+  "site_trench__omni",
+  "site_ledge_down__omni"
+ ],
+ "blocker_row": "site_blockers__omni",
+ "candidates": [
+  "site_pits__omni",
+  "site_trench__omni",
+  "site_ledge_down__omni",
+  "site_ledge_up__omni",
+  "site_terraces__omni",
+  "site_snags__omni",
+  "site_rubble__omni"
+ ],
+ "history_rule_rows": [],
+ "effect": 0.04,
+ "stop0": {
+  "completion_max": 0.6,
+  "env_seeds": [
+   1,
+   2
+  ],
+  "validity_gap_max": 0.05,
+  "validity_rows": [
+   "suite__omni",
+   "field_light__omni"
+  ],
+  "crash_force_rows": [
+   "field_light__omni"
+  ],
+  "fk_reach": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-28_site_teacher/fk_reach.json",
+  "ladders": {
+   "pits": {
+    "param": null,
+    "d_hi": 1.0,
+    "top_m": null
+   },
+   "trench": {
+    "param": "width_m",
+    "d_hi": 1.0,
+    "top_m": 0.45000000000000007
+   },
+   "ledge_down": {
+    "param": "height_m",
+    "d_hi": 1.0,
+    "top_m": 0.35
+   },
+   "ledge_up": {
+    "param": "height_m",
+    "d_hi": 1.0,
+    "top_m": 0.3
+   },
+   "terraces": {
+    "param": "riser_m",
+    "d_hi": 1.0,
+    "top_m": 0.2
+   },
+   "snags": {
+    "param": "height_m",
+    "d_hi": 1.0,
+    "top_m": 0.2
+   },
+   "rubble": {
+    "param": "height_max_m",
+    "d_hi": 1.0,
+    "top_m": 0.25
+   }
+  }
+ },
+ "stop1": {
+  "gain": 0.1,
+  "ablation_gap": 0.1,
+  "saliency_mult": 2.0,
+  "field_hard_drop": 0.1,
+  "blocker_crash_drop": 0.1,
+  "stall_level": 2.0,
+  "stall_track": 0.4,
+  "level_window": 100,
+  "slope_window": 1000,
+  "slope_threshold": 0.0005,
+  "env_seeds": [
+   1,
+   2
+  ]
+ },
+ "gate_a": {
+  "field_rows": {
+   "field_hard__omni": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "field_light__omni": [
+    1,
+    2
+   ],
+   "ring_obst__omni": [
+    1,
+    2
+   ],
+   "field_turn__omni": [
+    1,
+    2
+   ]
+  },
+  "floor": 0.05,
+  "se_mult": 2.0,
+  "suite": {
+   "scenario": "suite__omni",
+   "env_seeds": [
+    1
+   ],
+   "trained_translate": [
+    "fwd",
+    "side",
+    "back",
+    "diag"
+   ],
+   "R": {
+    "cat.back.foot_slip": 0.006572399341057614,
+    "cat.back.ratio": 0.05257237576823355,
+    "cat.back.steps_per_m": 2.0324147724472406,
+    "cat.back.support_feet": 0.029593749999999905,
+    "cat.back.survival": 0.10499999999999998,
+    "cat.diag.foot_slip": 0.009797392745838707,
+    "cat.diag.ratio": 0.02550172235255771,
+    "cat.diag.steps_per_m": 1.622672695378993,
+    "cat.diag.support_feet": 0.07426458629102269,
+    "cat.diag.survival": 0.14004999999999998,
+    "cat.fwd.foot_slip": 0.0073620144505028955,
+    "cat.fwd.ratio": 0.04100570989921172,
+    "cat.fwd.steps_per_m": 1.6353911839283743,
+    "cat.fwd.support_feet": 0.030000000000000027,
+    "cat.fwd.survival": 0.11000000000000004,
+    "cat.move_turn.facing_closed": 0.040328893414174234,
+    "cat.move_turn.ratio": 0.03667322787953111,
+    "cat.move_turn.survival": 0.10000000000000003,
+    "cat.move_turn.yaw_progress": 0.005961678674989076,
+    "cat.side.foot_slip": 0.005312637079588366,
+    "cat.side.ratio": 0.017928643218214097,
+    "cat.side.steps_per_m": 1.3766856356730623,
+    "cat.side.support_feet": 0.027510416666666725,
+    "cat.side.survival": 0.044999999999999984,
+    "cat.stand.steps_per_s": 0.3125,
+    "cat.stand.survival": 0.030000000000000027,
+    "cat.turn.facing_closed": 0.049717408672830365,
+    "cat.turn.foot_slip": 0.003882522325820038,
+    "cat.turn.steps_per_rad": 3.898204566827602,
+    "cat.turn.support_feet": 0.0216666666666665,
+    "cat.turn.survival": 0.057524999999999916,
+    "cat.turn.yaw_progress": 0.006605850985229938
+   },
+   "Rg": {
+    "cat.back.foot_slip": 0.006572399341057614,
+    "cat.back.ratio": 0.06167028713341018,
+    "cat.back.steps_per_m": 2.395491641043314,
+    "cat.back.survival": 0.10499999999999998,
+    "cat.diag.foot_slip": 0.009797392745838707,
+    "cat.diag.ratio": 0.02906521009413416,
+    "cat.diag.steps_per_m": 2.024262526177057,
+    "cat.diag.survival": 0.14004999999999998,
+    "cat.fwd.foot_slip": 0.0073620144505028955,
+    "cat.fwd.ratio": 0.05080366659411929,
+    "cat.fwd.steps_per_m": 1.9329655435517799,
+    "cat.fwd.survival": 0.11000000000000004,
+    "cat.move_turn.ratio": 0.03667322787953111,
+    "cat.move_turn.survival": 0.10000000000000003,
+    "cat.side.foot_slip": 0.005312637079588366,
+    "cat.side.ratio": 0.021192113444669265,
+    "cat.side.steps_per_m": 1.568711099327156,
+    "cat.side.survival": 0.044999999999999984,
+    "cat.stand.steps_per_s": 0.3125,
+    "cat.stand.survival": 0.030000000000000027,
+    "cat.turn.foot_slip": 0.003882522325820038,
+    "cat.turn.steps_per_rad": 4.40162075315814,
+    "cat.turn.survival": 0.057524999999999916
+   },
+   "se_mult": 3.0
+  },
+  "side22": {
+   "scenario": "side22_25lr__omni",
+   "env_seed": 1
+  },
+  "payload": {
+   "line_kg": 135,
+   "stage_read": null
+  }
+ },
+ "secondary": [
+  "site_pits__omni",
+  "site_ledge_up__omni",
+  "site_terraces__omni",
+  "site_snags__omni",
+  "site_rubble__omni"
+ ],
+ "gate_b": {
+  "statistic": "completed_and_crossed",
+  "pooled_min": 0.2,
+  "se_mult": 3.0,
+  "ci_lb": 0.1,
+  "per_row_min": 0.1,
+  "track_line": {
+   "site_pits__omni": 0.7,
+   "site_trench__omni": 0.7,
+   "site_ledge_down__omni": 0.7,
+   "site_ledge_up__omni": 0.7,
+   "site_terraces__omni": 0.7,
+   "site_snags__omni": 0.7,
+   "site_rubble__omni": 0.7
+  }
+ },
+ "gate_c": {
+  "statistic": "completed_and_crossed",
+  "pooled_min": 0.2,
+  "ci_lb": 0.1,
+  "per_seed_min": 0.15,
+  "over_tstar": 0.2,
+  "suite_gap_max": 0.05,
+  "suite_scenario": "suite__omni"
+ },
+ "gate_d": {
+  "contrast_mult": 2.0,
+  "env_seeds": [
+   1
+  ],
+  "probes_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-28_site_teacher/results/probes"
+ },
+ "gate_e": {
+  "crash_n": 50.0,
+  "crash_floor": 0.04,
+  "se_mult": 2.0,
+  "abs_line": null,
+  "falls_floor": 0.05
+ },
+ "confirm": {
+  "min": 0.15,
+  "ci_lb": 0.05
+ },
+ "decisions": {
+  "rules": "Build ``thresholds_site_v1.json`` (PLAN step 6, STOP 0) from its recorded sources -- never hand-typed (CPU).\n\n    make_thresholds.py --draft  --out J                       every line except the primary rows (no gap read)\n    make_thresholds.py --freeze --stop0 STOP0.json --out J    + primary rows / history-rule rows, frozen_at\n\nEvery value is either a PLAN default (``readout.thresholds_template()``), read from a recorded source, or computed\nby one of the rules below; the inputs of each rule are written into the file's ``decisions`` block (readout.py\nignores that block). The rules were fixed before any T* flat-twin number was read (CHARTER 2026-10-29 STOP 0):\n\n* ``stop0.ladders[kind].top_m`` = the kind's KINEMATIC ladder parameter (``site_terrains.LADDERS``; the one\n  ``readout.KIND_CAP`` holds to its ``fk_reach.json`` cap) at the row's upper site difficulty (the manifest row's\n  ``KRABBY_SITE_DIFF`` hi; eval rows draw ``d_site ~ U(lo, hi)``, DESIGN 3.2).\n* ``gate_a.suite``: ``trained_translate`` = F19 p3b's trained categories that are translate categories\n  (``gate_read.TRANSLATE``); ``R`` / ``Rg`` = ``thresholds.resolution_R`` / ``resolution_R_guard`` over the v1.2\n  ``resolution_files`` (the inputs ``zero_kg_check`` reads).\n* ``gate_e.crash_n`` = ``max(CRASH_FLOOR_N, CRASH_P99_MULT x p99)`` of the non-foot |F_xy| samples (body x step)\n  outside fall windows on T*'s field_light rows, env seeds 1-2 POOLED (DESIGN 11.3 item 1, literally).\n* ``gate_b.track_line[row]`` = ``max(TRACK_ANCHOR, m - TRACK_MARGIN)``, ``m`` = T*'s completed-episode median\n  translate tracking ratio on the row (``readout.track_ratio_median``, es1-2) when T* completes at least\n  ``TRACK_MIN_COMPLETED`` episodes there, else ``TRACK_ANCHOR``. The v1.2 0.70 tracking floor is the anchor (PLAN\n  item 6): T*'s STUCK rows read 0.34-0.59 on this statistic (straddle 0.53, snags 0.59, ledge_up 0.34: full ratio on\n  the holds away from the hazard, ~0.0-0.2 on the holds into it) and its free-walking field_hard rows 0.95 (p10\n  0.87), so a row where T* completes by being stuck must never pull the line below the floor.\n* ``stop1.slope_threshold`` = ``SLOPE_THRESHOLD`` levels per iteration (still gaining >= half a level per 1000 its).\n* PRIMARY ROWS (``--freeze``): one per hazard family, in ``FAMILIES`` order; within a family the qualifying row\n  (``readout --stop0`` ``qualifies``) with the lowest T* pooled completion (ties: the family's listed order). A\n  family with no qualifying row contributes none (<= 3 primaries; none at all = HALT).\n* HISTORY-RULE ROWS (settled 6): primary rows whose hazard the old 0.3 m scan resolves at the row's upper difficulty:\n  max vertical extent <= ``HIST_DEPTH_MAX`` AND min lateral extent >= ``HIST_SIDE_MIN`` (``hazard_extent``).\n* SECONDARY ROWS (``--freeze``): every candidate that is not primary -- REPORT ONLY (``readout.secondary_report``).\n\nRead-out definitions fixed with these lines (CHARTER 2026-10-29 STOP 0, after the independent review; no new-teacher\nnumber exists): gate b's gain is on ``gate_b.statistic`` = completed AND crossed (``readout.success_of``: root\nreaches the tile's ``tile_cross_r``), the co-gate runs on the confirmation path too; gate e drops reset-frame deaths\n(n_steps <= 1; equal sets per env seed or INVALID); gate c's validity is its own verdict (ABLATION_INVALID) and a\nmissing validity row is INCOMPLETE; paired site rows must share terrain and spawns, cross-teacher pairs the launcher\nand recorder; gate d's classes use the v1 window for every network, moving-command states, the suite bank's moving\nstates as the one reference, and the drop (not the pad) on ledge_down (``probes.py``).\n\n``--freeze`` REFUSES (exit 1) unless the STOP-0 read has every candidate OK, both validity rows OK and passing (a\nfailing T* validity is a HALT: the PLAN has no rule for it), the frozen attribution rules, and >= 1 primary row.\n",
+  "ladders": {
+   "pits": {
+    "site_diff": [
+     0.6,
+     1.0
+    ],
+    "ladder": {
+     "side_m": [
+      0.3,
+      0.7
+     ],
+     "depth_m": [
+      0.1,
+      0.4
+     ]
+    },
+    "extent_at_d_hi": {
+     "vertical_m": 0.4,
+     "lateral_m": 0.63
+    }
+   },
+   "trench": {
+    "site_diff": [
+     0.6,
+     1.0
+    ],
+    "ladder": {
+     "width_m": [
+      0.15,
+      0.45
+     ],
+     "depth_m": [
+      0.1,
+      0.45
+     ]
+    },
+    "extent_at_d_hi": {
+     "vertical_m": 0.44999999999999996,
+     "lateral_m": 0.45000000000000007
+    }
+   },
+   "ledge_down": {
+    "site_diff": [
+     0.6,
+     1.0
+    ],
+    "ladder": {
+     "height_m": [
+      0.05,
+      0.35
+     ]
+    },
+    "extent_at_d_hi": {
+     "vertical_m": 0.35,
+     "lateral_m": 1.7
+    }
+   },
+   "ledge_up": {
+    "site_diff": [
+     0.6,
+     1.0
+    ],
+    "ladder": {
+     "height_m": [
+      0.05,
+      0.3
+     ]
+    },
+    "extent_at_d_hi": {
+     "vertical_m": 0.3,
+     "lateral_m": 1.7
+    }
+   },
+   "terraces": {
+    "site_diff": [
+     0.6,
+     1.0
+    ],
+    "ladder": {
+     "riser_m": [
+      0.05,
+      0.2
+     ]
+    },
+    "extent_at_d_hi": {
+     "vertical_m": 0.4,
+     "lateral_m": 0.6
+    }
+   },
+   "snags": {
+    "site_diff": [
+     0.6,
+     1.0
+    ],
+    "ladder": {
+     "height_m": [
+      0.03,
+      0.2
+     ]
+    },
+    "extent_at_d_hi": {
+     "vertical_m": 0.2,
+     "lateral_m": 0.16
+    }
+   },
+   "rubble": {
+    "site_diff": [
+     0.6,
+     1.0
+    ],
+    "ladder": {
+     "height_max_m": [
+      0.05,
+      0.25
+     ]
+    },
+    "extent_at_d_hi": {
+     "vertical_m": 0.25,
+     "lateral_m": 0.32
+    }
+   }
+  },
+  "track": {
+   "site_pits__omni": {
+    "line": 0.7,
+    "tstar_median": 0.6133717318898739,
+    "tstar_completed": 1,
+    "median_used": false,
+    "rule": "max(0.7, m - 0.1) if T* completes >= 20 else 0.7"
+   },
+   "site_trench__omni": {
+    "line": 0.7,
+    "tstar_median": null,
+    "tstar_completed": 0,
+    "median_used": false,
+    "rule": "max(0.7, m - 0.1) if T* completes >= 20 else 0.7"
+   },
+   "site_ledge_down__omni": {
+    "line": 0.7,
+    "tstar_median": null,
+    "tstar_completed": 0,
+    "median_used": false,
+    "rule": "max(0.7, m - 0.1) if T* completes >= 20 else 0.7"
+   },
+   "site_ledge_up__omni": {
+    "line": 0.7,
+    "tstar_median": 0.33655916513427203,
+    "tstar_completed": 98,
+    "median_used": true,
+    "rule": "max(0.7, m - 0.1) if T* completes >= 20 else 0.7"
+   },
+   "site_terraces__omni": {
+    "line": 0.7,
+    "tstar_median": 0.42538787183144633,
+    "tstar_completed": 72,
+    "median_used": true,
+    "rule": "max(0.7, m - 0.1) if T* completes >= 20 else 0.7"
+   },
+   "site_snags__omni": {
+    "line": 0.7,
+    "tstar_median": 0.5864783033353858,
+    "tstar_completed": 84,
+    "median_used": true,
+    "rule": "max(0.7, m - 0.1) if T* completes >= 20 else 0.7"
+   },
+   "site_rubble__omni": {
+    "line": 0.7,
+    "tstar_median": 0.5553512533459258,
+    "tstar_completed": 92,
+    "median_used": true,
+    "rule": "max(0.7, m - 0.1) if T* completes >= 20 else 0.7"
+   }
+  },
+  "suite": {
+   "resolution_files": [
+    "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-09-23_clock_deprecation/resolution.36e5a8af7000.json"
+   ],
+   "trained_from": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-16_task4_pipeline/F19/plan.json stages.p3b.trained"
+  },
+  "crash": {
+   "crash_n": 50.0,
+   "n_samples": 13965000,
+   "nonzero_share": 0.00224296455424275,
+   "quantiles": {
+    "p50": 0.0,
+    "p90": 0.0,
+    "p99": 0.0,
+    "p99.9": 92.25,
+    "p99.99": 347.5
+   },
+   "nonzero_quantiles": {
+    "p50": 82.75,
+    "p90": 224.375,
+    "p99": 608.0
+   },
+   "rule": "max(50.0 N, 3.0 x p99 of non-foot |F_xy| (body x step) outside fall windows, T* field_light es1-2 pooled)",
+   "stamps": [
+    "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE6_tstar/field_light__omni/seed001/2026-10-29_05-41-02",
+    "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE6_tstar/field_light__omni/seed002/2026-10-29_05-44-40"
+   ]
+  },
+  "payload_stage_read": "filled at step 8 with the new chain's p3b stage read (a path, not a line)",
+  "families": {
+   "void": {
+    "rows": [
+     "site_trench__omni",
+     "site_pits__omni"
+    ],
+    "qualifying": [
+     "site_trench__omni"
+    ],
+    "picked": "site_trench__omni"
+   },
+   "step": {
+    "rows": [
+     "site_ledge_down__omni",
+     "site_terraces__omni",
+     "site_ledge_up__omni"
+    ],
+    "qualifying": [
+     "site_ledge_down__omni"
+    ],
+    "picked": "site_ledge_down__omni"
+   },
+   "clutter": {
+    "rows": [
+     "site_snags__omni",
+     "site_rubble__omni"
+    ],
+    "qualifying": [],
+    "picked": null
+   }
+  },
+  "history_rule": {
+   "site_trench__omni": {
+    "vertical_m": 0.44999999999999996,
+    "lateral_m": 0.45000000000000007,
+    "resolved_by_old_scan": false
+   },
+   "site_ledge_down__omni": {
+    "vertical_m": 0.35,
+    "lateral_m": 1.7,
+    "resolved_by_old_scan": false
+   }
+  },
+  "qualifying": [
+   "site_ledge_down__omni",
+   "site_trench__omni"
+  ],
+  "stop0_rules_sha256": "a7a009115e97540ec8a223a09bc282bc6532488cee110d805ede353ae155d02c",
+  "validity_control": {
+   "suite__omni": {
+    "pass": true,
+    "gap": 0.0,
+    "se": 0.0,
+    "n": 2000
+   },
+   "field_light__omni": {
+    "pass": true,
+    "gap": 0.0,
+    "se": 0.0,
+    "n": 200
+   }
+  },
+  "candidates": {
+   "site_pits__omni": {
+    "completion": 0.005,
+    "falls": 199,
+    "fall_window_rate": 0.9899497487437185,
+    "base_rate": 0.890625,
+    "base_source": "completed",
+    "tstar_success_completed_and_crossed": 0.0,
+    "step0_dead": {
+     "es1": [],
+     "es2": []
+    },
+    "conditions": {
+     "T* pooled completion <= 0.6": true,
+     "falls hazard-caused": false,
+     "traversable": true,
+     "scan-visible": true,
+     "flat gap measured": true
+    },
+    "tstar_flat_gap": 0.005,
+    "scan_visible_share": 1.0
+   },
+   "site_trench__omni": {
+    "completion": 0.0,
+    "falls": 200,
+    "fall_window_rate": 0.995,
+    "base_rate": 0.028955532574974147,
+    "base_source": "fallback_falling_ge2s",
+    "tstar_success_completed_and_crossed": 0.0,
+    "step0_dead": {
+     "es1": [],
+     "es2": []
+    },
+    "conditions": {
+     "T* pooled completion <= 0.6": true,
+     "falls hazard-caused": true,
+     "traversable": true,
+     "scan-visible": true,
+     "flat gap measured": true
+    },
+    "tstar_flat_gap": 0.0,
+    "scan_visible_share": 1.0
+   },
+   "site_ledge_down__omni": {
+    "completion": 0.0,
+    "falls": 200,
+    "fall_window_rate": 1.0,
+    "base_rate": 0.06772908366533864,
+    "base_source": "fallback_falling_ge2s",
+    "tstar_success_completed_and_crossed": 0.0,
+    "step0_dead": {
+     "es1": [],
+     "es2": []
+    },
+    "conditions": {
+     "T* pooled completion <= 0.6": true,
+     "falls hazard-caused": true,
+     "traversable": true,
+     "scan-visible": true,
+     "flat gap measured": true
+    },
+    "tstar_flat_gap": 0.0,
+    "scan_visible_share": 1.0
+   },
+   "site_ledge_up__omni": {
+    "completion": 0.49,
+    "falls": 102,
+    "fall_window_rate": 1.0,
+    "base_rate": 0.6715561224489796,
+    "base_source": "completed",
+    "tstar_success_completed_and_crossed": 0.0,
+    "step0_dead": {
+     "es1": [],
+     "es2": []
+    },
+    "conditions": {
+     "T* pooled completion <= 0.6": true,
+     "falls hazard-caused": false,
+     "traversable": true,
+     "scan-visible": true,
+     "flat gap measured": true
+    },
+    "tstar_flat_gap": 0.06,
+    "scan_visible_share": 1.0
+   },
+   "site_terraces__omni": {
+    "completion": 0.36,
+    "falls": 128,
+    "fall_window_rate": 1.0,
+    "base_rate": 0.7706163194444444,
+    "base_source": "completed",
+    "tstar_success_completed_and_crossed": 0.0,
+    "step0_dead": {
+     "es1": [],
+     "es2": []
+    },
+    "conditions": {
+     "T* pooled completion <= 0.6": true,
+     "falls hazard-caused": false,
+     "traversable": true,
+     "scan-visible": true,
+     "flat gap measured": true
+    },
+    "tstar_flat_gap": 0.04999999999999999,
+    "scan_visible_share": 1.0
+   },
+   "site_snags__omni": {
+    "completion": 0.42,
+    "falls": 116,
+    "fall_window_rate": 0.9741379310344828,
+    "base_rate": 0.3943452380952381,
+    "base_source": "completed",
+    "tstar_success_completed_and_crossed": 0.0,
+    "step0_dead": {
+     "es1": [],
+     "es2": []
+    },
+    "conditions": {
+     "T* pooled completion <= 0.6": true,
+     "falls hazard-caused": false,
+     "traversable": true,
+     "scan-visible": true,
+     "flat gap measured": true
+    },
+    "tstar_flat_gap": -0.04999999999999999,
+    "scan_visible_share": 1.0
+   },
+   "site_rubble__omni": {
+    "completion": 0.46,
+    "falls": 108,
+    "fall_window_rate": 0.8703703703703703,
+    "base_rate": 0.5339673913043478,
+    "base_source": "completed",
+    "tstar_success_completed_and_crossed": 0.0,
+    "step0_dead": {
+     "es1": [],
+     "es2": []
+    },
+    "conditions": {
+     "T* pooled completion <= 0.6": true,
+     "falls hazard-caused": false,
+     "traversable": true,
+     "scan-visible": true,
+     "flat gap measured": true
+    },
+    "tstar_flat_gap": 0.0050000000000000044,
+    "scan_visible_share": 1.0
+   }
+  },
+  "tstar_rerun": {
+   "name": "SITE9_tstar",
+   "when": "code_sha or eval_sha differs from T*'s step-6 rows at step 9"
+  }
+ },
+ "provenance": {
+  "version": "site_v1.1",
+  "derived_from": {
+   "file": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-28_site_teacher/thresholds_site_v1.json",
+   "sha256": "98f2ea0ac0cd42e53e3ead95becef71dc3715216ae0b29f4f3e1478a3007f612",
+   "version": "site_v1",
+   "frozen_at": "2026-10-29T03:07:06-04:00"
+  },
+  "charter_entry": "CHARTER.md 2026-10-30 \"STOP 1b decisions (user, all four recommended options)\", decision 1",
+  "decision": "Blockers: relative lines only. Gate e drops its absolute line (crash <= 10 % of blocker-row episodes; reopens settled 9) and keeps its relative lines: crash <= T* + max(0.04, 2 SE) and falls <= T* + max(0.05, 2 SE). The step-9 decision row \"e fails\" now reads the relative lines only.",
+  "reopens": "PLAN.md Settled 9 (\"Gate e's absolute crash line: a crash in <= 10 % of blocker-row episodes\")",
+  "change": "gate_e.abs_line 0.1 -> null (dropped). readout.gate_e drops the absolute condition when it is null; the relative crash and falls lines (crash_floor, se_mult, falls_floor) and crash_n are unchanged",
+  "diff_v1_to_v1_1": [
+   {
+    "path": [
+     "gate_e",
+     "abs_line"
+    ],
+    "op": "changed",
+    "v1": 0.1,
+    "v1_1": null
+   }
+  ],
+  "diff_scope": "every key except this provenance block; version and frozen_at are v1's (the other lines were frozen at STOP 0 and are not re-decided)",
+  "built_by": "scripts/make_thresholds_v1_1.py (deterministic from v1; --check re-derives it)"
+ }
+}

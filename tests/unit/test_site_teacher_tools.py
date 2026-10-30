@@ -345,6 +345,90 @@ def test_gate_e_refuses_unlike_recorders(RO, tmp_path, monkeypatch):
     assert e["status"] == "INVALID" and "launcher / recorder differ" in e["why"][0]
 
 
+# ---- thresholds v1.1 (CHARTER 2026-10-30 "STOP 1b decisions", decision 1: gate e reads its relative lines only)
+V1_SHA256_FROZEN = "98f2ea0ac0cd42e53e3ead95becef71dc3715216ae0b29f4f3e1478a3007f612"
+
+
+@pytest.fixture(scope="module")
+def MK11():
+    return _load(SCRIPTS / "make_thresholds_v1_1.py", "site_teacher_make_thresholds_v1_1")
+
+
+def test_thresholds_v1_stays_byte_identical_and_v1_1_differs_only_in_gate_e_abs_line(RO, MK11):
+    import hashlib
+    v1p, v11p = CAMP / "thresholds_site_v1.json", CAMP / "thresholds_site_v1_1.json"
+    assert hashlib.sha256(v1p.read_bytes()).hexdigest() == V1_SHA256_FROZEN == MK11.V1_SHA256
+    assert RO.THRESHOLDS_V1 == v1p and RO.THRESHOLDS == v11p                  # the read-out defaults to v1.1
+    proof = MK11.check()
+    assert proof["ok"], proof["problems"]
+    v1, v11 = json.loads(v1p.read_text()), json.loads(v11p.read_text())
+    body = {k: v for k, v in v11.items() if k != "provenance"}
+    assert MK11.leaf_diff(v1, body) == [{"path": ["gate_e", "abs_line"], "op": "changed", "v1": 0.1, "v1_1": None}]
+    assert set(v11) - set(v1) == {"provenance"} and v11["provenance"]["derived_from"]["sha256"] == V1_SHA256_FROZEN
+    assert {k: v for k, v in v11["gate_e"].items() if k != "abs_line"} == \
+        {k: v for k, v in v1["gate_e"].items() if k != "abs_line"}                      # relative lines + crash_n kept
+    # the diff is key-by-key: any other moved leaf would be listed
+    other = copy.deepcopy(body)
+    other["gate_e"]["falls_floor"] = 0.06
+    assert len(MK11.leaf_diff(v1, other)) == 2
+
+
+def _gate_e_rows(RO, tmp_path, monkeypatch, *, crash_new, crash_tst, fall_new=(), fall_tst=(), n=100):
+    """Blocker rows es1-2, ``n`` envs; crash / fall = env indices in the given sets (both seeds alike)."""
+    for es in (1, 2):
+        t = f"2026-10-28_1{es}-00-00"
+        _stamp(tmp_path, "NEW", "site_blockers__omni", es, [i not in fall_new for i in range(n)], t=t)
+        _stamp(tmp_path, "TST", "site_blockers__omni", es, [i not in fall_tst for i in range(n)], t=t)
+    monkeypatch.setattr(RO, "attribution_of", lambda ctx, r, crash_n: {"crash": {"per_episode": {
+        i: {"crash": i in (crash_new if r["name"] == "NEW" else crash_tst)} for i in range(n)}}})
+    RO._CACHE.clear()
+
+
+def _th_with_gate_e(RO, path: Path) -> dict:
+    th = RO.thresholds_template()
+    th["names"] = {"tstar": "TST", "pilot": "PIL", "new": "NEW", "new_b": "NEWB"}
+    th["gate_e"] = json.loads(path.read_text())["gate_e"]
+    return th
+
+
+ABS_CRASH = "crash <= 0.1 (absolute)"
+REL_CRASH = "crash <= T* + max(floor, se_mult SE)"
+REL_FALLS = "falls <= T* + max(falls_floor, se_mult SE)"
+
+
+def test_gate_e_v1_1_passes_a_case_v1_fails_only_on_the_absolute_line(RO, tmp_path, monkeypatch):
+    half = set(range(0, 100, 2))                                               # both arms crash in 50 % (> 10 %)
+    _gate_e_rows(RO, tmp_path, monkeypatch, crash_new=half, crash_tst=half)
+    e1 = RO.gate_e(RO.Ctx(_th_with_gate_e(RO, RO.THRESHOLDS_V1), tmp_path))
+    assert e1["conditions"] == {REL_CRASH: True, ABS_CRASH: False, REL_FALLS: True} and e1["status"] == "FAIL"
+    assert "absolute_line" not in e1                                           # v1's output is unchanged
+    e11 = RO.gate_e(RO.Ctx(_th_with_gate_e(RO, RO.THRESHOLDS), tmp_path))
+    assert e11["conditions"] == {REL_CRASH: True, REL_FALLS: True} and e11["status"] == "PASS"
+    assert "dropped" in e11["absolute_line"]
+    assert e11["crash"] == e1["crash"] and e11["falls"] == e1["falls"]          # same numbers, one condition fewer
+
+
+def test_gate_e_v1_1_still_fails_on_either_relative_line(RO, tmp_path, monkeypatch):
+    v11 = _th_with_gate_e(RO, RO.THRESHOLDS)
+    # crash: new 0.50 vs T* 0.20 (+0.30, far above max(0.04, 2 SE))
+    _gate_e_rows(RO, tmp_path / "c", monkeypatch, crash_new=set(range(0, 100, 2)), crash_tst=set(range(0, 100, 5)))
+    e = RO.gate_e(RO.Ctx(v11, tmp_path / "c"))
+    assert e["conditions"] == {REL_CRASH: False, REL_FALLS: True} and e["status"] == "FAIL"
+    # falls: crash equal (0.0) but new falls in 30 % vs T* 0 %
+    _gate_e_rows(RO, tmp_path / "f", monkeypatch, crash_new=set(), crash_tst=set(), fall_new=set(range(30)))
+    e = RO.gate_e(RO.Ctx(v11, tmp_path / "f"))
+    assert e["conditions"] == {REL_CRASH: True, REL_FALLS: False} and e["status"] == "FAIL"
+    assert abs(e["falls"]["diff"] - 0.30) < 1e-12
+
+
+def test_gate_e_absent_abs_line_key_is_not_a_silent_drop(RO, tmp_path, monkeypatch):
+    _gate_e_rows(RO, tmp_path, monkeypatch, crash_new=set(), crash_tst=set())
+    th = _th_with_gate_e(RO, RO.THRESHOLDS)
+    del th["gate_e"]["abs_line"]                                               # only an explicit null drops it
+    e = RO.guarded("e", RO.gate_e, RO.Ctx(th, tmp_path))
+    assert e["status"] == "INCOMPLETE" and "abs_line" in e["why"][0]
+
+
 def test_gate_c_reads_the_gap_on_the_gain_statistic(RO, tmp_path, monkeypatch):
     """A rim refusal that needs the scan is not perception-dependent crossing: the teacher crosses blind in 40 %,
     stops at the rim with the scan in the other 60 % (completes) and falls there without it."""
@@ -2086,3 +2170,138 @@ def test_queue_scripts_parse_and_list_their_rows(name):
     assert "PYTHONPATH=$W/parkour/parkour_tasks:$W/parkour" in text and "isaac_gate.sh" in text
     assert "kill -9" not in text and "-KILL" not in text
     assert ("QUEUE_STEP7B_DONE" if name == "queue_step7b.sh" else "QUEUE_R4_DONE") in text
+
+
+# ---- step 8's early read: the decision-4 no-skill-gain line (scripts/early_read.py; CHARTER 2026-10-30 decision 4)
+@pytest.fixture(scope="module")
+def ER():
+    return _load(SCRIPTS / "early_read.py", "site_teacher_early_read")
+
+
+@pytest.fixture(scope="module")
+def er_small(ER):
+    """The frozen rule with a smaller null (pool, replicas, grid) so a whole read runs in ~1.5 s on CPU."""
+    r = copy.deepcopy(ER.DEFAULT_RULE)
+    r["null"].update({"pool_n": 30000, "replicas": 600, "fit_envs": 2600, "grid_n": 12})
+    return r
+
+
+def test_early_line_kind_status_and_truth_table(ER):
+    A, B, U = ER.AT_OR_BELOW, ER.ABOVE, ER.UNREADABLE
+    assert ER.kind_status(0.10, 0.10, True) == A                    # "at or below": equality fires
+    assert ER.kind_status(0.10 + 1e-9, 0.10, True) == B
+    assert ER.kind_status(0.05, 0.10, False) == U                   # minimum-count rule failed
+    assert ER.kind_status(None, 0.10, True) == U and ER.kind_status(0.1, float("nan"), True) == U
+    want = {(A, A): ER.FIRE, (A, B): ER.NOT_FIRED, (B, A): ER.NOT_FIRED, (B, B): ER.NOT_FIRED,
+            (A, U): U, (U, A): U, (B, U): ER.NOT_FIRED, (U, B): ER.NOT_FIRED, (U, U): U}
+    for (t, l), v in want.items():
+        assert ER.line_verdict({"trench": t, "ledge_down": l}) == v, (t, l)
+    assert ER.line_verdict({}) == U
+    assert {v: ER.line_action(v) for v in (ER.FIRE, ER.NOT_FIRED, U)} == {
+        ER.FIRE: "STOP_AND_ASK", ER.NOT_FIRED: "CONTINUE_RECORDED", U: "REPORT"}
+
+
+def test_early_line_overall_event_table(ER):
+    ns = lambda v: {"verdict": v}  # noqa: E731
+    oth = lambda b5, st, t4: {"b5": {"status": b5}, "stall_event": {"action": st, "fires_on_primaries": ["trench"]},  # noqa: E731
+                              "t4_event": {"action": t4}}
+    C, RN = "CONTINUE_RECORDED", "RECORD_NOTIFY"
+    assert ER.overall(ns(ER.NOT_FIRED), oth("MET", C, C))["action"] == C
+    assert ER.overall(ns(ER.FIRE), oth("MET", C, C))["action"] == "STOP_AND_ASK"
+    assert ER.overall(ns(ER.NOT_FIRED), oth("FIRE", C, C))["action"] == "STOP_AND_ASK"      # B5
+    assert ER.overall(ns(ER.NOT_FIRED), oth("MET", RN, C))["action"] == RN                    # stall on a primary
+    assert ER.overall(ns(ER.NOT_FIRED), oth("MET", C, RN))["action"] == RN                    # T4 below its line
+    assert ER.overall(ns(ER.UNREADABLE), oth("MET", RN, C))["action"] == "REPORT"             # never silent
+
+
+def test_early_line_b5_and_holds(ER):
+    pre = "Metrics/base_parkour/"
+    st = np.arange(3000) + 14000
+    base = {pre + "site_level/trench": (st, np.ones(3000))}
+    for v, want in ((0.34, "FIRE"), (0.339, "MET")):
+        sc = {**base, pre + "crab_failure_flat": (st, np.r_[np.zeros(2700), np.full(300, v)])}
+        r = ER.b5_read(sc, 14000, 3000, {"tag": pre + "crab_failure_flat", "window": 300, "fall_line": 0.34})
+        assert r["status"] == want and r["window"] == [2700, 3000]
+    assert ER.b5_read(base, 14000, 3000, {"tag": pre + "crab_failure_flat", "window": 300,
+                                          "fall_line": 0.34})["status"] == "INCOMPLETE"
+    h = ER.hold_shares({"Metrics/base_velocity/stand_frac_actual": (st, np.full(3000, 0.15))}, 14000, 3000)
+    assert h["shares"]["stand_frac_actual"]["last300"] == pytest.approx(0.15)
+    assert h["shares"]["turn_frac_actual"]["last300"] is None
+
+
+def test_early_line_envs_per_column_and_env_yaml(ER, tmp_path):
+    assert ER.envs_per_column(256, "trench") == [12, 13] and ER.envs_per_column(256, "ledge_down") == [12, 13]
+    (tmp_path / "params").mkdir()
+    (tmp_path / "params" / "env.yaml").write_text("seed: 19\nscene:\n  num_envs: 256\n  env_spacing: 2.5\n"
+                                                  "terrain:\n  num_envs: 999\n")
+    assert ER.run_num_envs(tmp_path) == 256
+
+
+def test_early_line_null_matches_t1_null_replay(ER, er_small):
+    """The NS null's episodes / chain are t1_null_replay's (same draws): with the pinned R2 model as a slope, the
+    rim probabilities and the per-replica T1 statistic are equal."""
+    TN, FR = ER.TN, ER.FR
+    nm = json.loads((CAMP / "pilot2_lines.json").read_text())["t1"]["null_model"]
+    STM, ST = ER.product()
+    nl = er_small["null"]
+    for kind in ("trench", "ledge_down"):
+        col_tn = TN.Column(kind, nm, ER.pool(nl), ST, STM, float(nm["rim_offset_m"]))
+        s = (nm["pilot1_pooled_fail"][kind] - nm["flat_share"]) / (nm["x_bar_m"][kind] - nm["x0_m"][kind])
+        col = ER.NullColumn(kind, nm["flat_share"], nl)
+        assert np.abs(col.pc_levels(s) - col_tn.p_c).max() < 1e-12
+        r_tn = TN.chain(col_tn, nm, 13, 20, 77, [g["x_m"] for g in col_tn.geo])
+        r = ER.run_chain(col, 13 * 20, 77, int(nm["its"]), [500, 1000], 100, ER.fixed_curve(col, s))
+        assert np.abs(ER.group(r["T_env"], 13) - r_tn["t1_m"]).max() < 1e-12
+
+
+def test_early_line_invert_and_interp(ER):
+    g = {"s": [0.0, 0.5, 1.0, 2.0, 4.0], "EW_iso": [0.30, 0.20, 0.15, 0.10, 0.05]}
+    assert ER.invert(g, 0.35) == (0.0, "high") and ER.invert(g, 0.30) == (0.0, None)
+    assert ER.invert(g, 0.01) == (4.0, "low")
+    assert ER.invert(g, 0.25)[0] == pytest.approx(0.25)              # first segment linear in s
+    assert ER.invert(g, 0.125)[0] == pytest.approx(2 ** 0.5)         # log-linear between 1 and 2
+    assert ER.interp_on_s(g, [1, 2, 3, 4, 5], 2 ** 0.5) == pytest.approx(3.5)
+    assert ER.interp_on_s(g, [1, 2, 3, 4, 5], 0.0) == 1 and ER.interp_on_s(g, [1, 2, 3, 4, 5], 9.0) == 5
+
+
+@pytest.mark.parametrize("seed", [11, 12, 13, 14])
+def test_early_line_negative_control_fires(ER, er_small, seed):
+    """A fixed fail-vs-depth curve (no skill gain) read end to end from synthetic telemetry: FIRE (stop and ask).
+    Under the null the conjunction fires ~0.90 of runs (OC); these seeds are fixed, so the outcome is too."""
+    r = ER.synthetic_case(er_small, "negative_fixed_curve", seed)
+    assert r["verdict"] == ER.FIRE, r
+
+
+@pytest.mark.parametrize("seed", [11, 12, 13, 14])
+def test_early_line_positive_control_does_not_fire(ER, er_small, seed):
+    """Fall rates that improve with the iterations (the curve moves 0.15 m right over its 0..3000): NOT_FIRED."""
+    r = ER.synthetic_case(er_small, "positive_gain_0.15m_by_R", seed)
+    assert r["verdict"] == ER.NOT_FIRED, r
+    assert r["kinds"]["trench"]["status"] == ER.ABOVE
+
+
+@pytest.mark.parametrize("case,want", [("unreadable_no_count_tags", "UNREADABLE"),
+                                       ("positive_trench_ledge_unreadable", "NOT_FIRED"),
+                                       ("few_ends_flat_column", "UNREADABLE")])
+def test_early_line_minimum_count_rule(ER, er_small, case, want):
+    r = ER.synthetic_case(er_small, case, 11)
+    assert r["verdict"] == want
+    if case == "positive_trench_ledge_unreadable":
+        assert r["kinds"]["ledge_down"]["status"] == ER.UNREADABLE and r["kinds"]["trench"]["status"] == ER.ABOVE
+        assert any("no site_cnt_" in w for w in r["kinds"]["ledge_down"]["why_unreadable"])
+    if case == "few_ends_flat_column":
+        assert all(any("flat:" in w for w in v["why_unreadable"]) for v in r["kinds"].values())
+
+
+def test_early_line_frozen_file(ER):
+    """step8_early_lines.json (frozen before step 8): schema, the rule == DEFAULT_RULE, every dependency's sha256
+    (the tool's included) equal to today's file, decision 4 cited."""
+    if not ER.FROZEN.is_file():
+        pytest.skip("step8_early_lines.json not frozen yet")
+    doc, problems = ER.load_frozen()
+    assert problems == []
+    assert doc["schema"] == ER.SCHEMA and doc["frozen_at"]
+    assert doc["sha256"]["early_read.py"] == ER.sha256_file(SCRIPTS / "early_read.py")
+    assert "decision 4" in doc["decision"] and doc["rule"]["read_it"] == 3000
+    assert doc["rule"]["calib_window"] == [1000, 2000] and doc["rule"]["quantile"] == 0.95
+    assert doc["b5"]["block"]["fall_line"] == 0.34

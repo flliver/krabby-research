@@ -40,7 +40,9 @@ in the rows' ``run_meta.json``. Every root is printed in the JSON.
   Every resolved row's stamp must be the one ``F19/stage_reads/sel.rows.json`` recorded.
 
 THRESHOLDS FILE (``CAMP/thresholds_site_v1.json``; main fills it at STOP 0, before any new-teacher number;
-``--template`` prints this skeleton)::
+``--template`` prints this skeleton). The default is ``thresholds_site_v1_1.json``: v1 with ``gate_e.abs_line`` null
+(dropped by CHARTER 2026-10-30 "STOP 1b decisions" decision 1; ``make_thresholds_v1_1.py --check`` proves it is the
+only difference); ``--thresholds thresholds_site_v1.json`` still reads v1 as frozen::
 
   {"schema": 1, "version": "site_v1", "frozen_at": "<iso>", "rows_root": "<TP_OUT>/lr",
    "names": {"tstar": NAME, "pilot": NAME, "new": NAME, "new_b": NAME},    # gate_row / site_row NAMEs
@@ -71,6 +73,7 @@ THRESHOLDS FILE (``CAMP/thresholds_site_v1.json``; main fills it at STOP 0, befo
    "gate_d": {"contrast_mult": 2.0, "env_seeds": [1],                          # the seeds with banks (es1 only)
               "probes_dir": "CAMP/results/probes"},                            # <name>.<scenario>.es<k>.json
    "gate_e": {"crash_n": <N>, "crash_floor": 0.04, "se_mult": 2.0, "abs_line": 0.10, "falls_floor": 0.05},
+                                                                           # abs_line null = dropped (v1.1)
    "confirm": {"min": 0.15, "ci_lb": 0.05}}
 
 PAIRING is on (row, es, env_index); "pooled" concatenates keys. ``CI95 = diff +- 1.96 SE``. Differences <= 0.04 are
@@ -140,7 +143,10 @@ F19_DIR = T4 / "F19"
 S81_READOUT = EXPS / "2026-10-27_s81_student" / "scripts" / "readout.py"
 MAIN = Path("/home/nickmagus/krabby/krabby-research")      # the main checkout (F19's rows live there)
 F19_LR = MAIN / "parkour/outputs/omni_plan/task4/F19/lr"
-THRESHOLDS = CAMP / "thresholds_site_v1.json"
+THRESHOLDS_V1 = CAMP / "thresholds_site_v1.json"           # frozen at STOP 0; still loadable with --thresholds
+#: v1.1 = v1 with gate e's absolute crash line dropped (``gate_e.abs_line`` null; CHARTER 2026-10-30 "STOP 1b
+#: decisions", decision 1: relative lines only). Built and proved by ``make_thresholds_v1_1.py`` (--check)
+THRESHOLDS = CAMP / "thresholds_site_v1_1.json"
 SPLAY = "Isaac-Crab-Hex-Omni-Student-Play-v0"
 EXPECT_EPISODES = 100
 NOISE_EFFECT = 0.04
@@ -1074,11 +1080,16 @@ def gate_e(ctx: Ctx, who: str = "new", ess=(1, 2)) -> dict:
               if int(e) not in dead[es]]
         sens[f"{thr:g} N"] = float(np.mean(sa)) if sa else None
     conds = {"crash <= T* + max(floor, se_mult SE)": pc["a"] <= pc["b"] + max(g["crash_floor"],
-                                                                              g["se_mult"] * pc["se"]) + EPS,
-             f"crash <= {g['abs_line']} (absolute)": pc["a"] <= g["abs_line"] + EPS,
-             "falls <= T* + max(falls_floor, se_mult SE)": pf["a"] <= pf["b"] + max(g["falls_floor"],
-                                                                                    g["se_mult"] * pf["se"]) + EPS}
-    return {"status": "PASS" if all(conds.values()) else "FAIL", "crash": pc, "falls": pf, "conditions": conds,
+                                                                              g["se_mult"] * pc["se"]) + EPS}
+    # the absolute line is read strictly (a missing key raises); null = dropped (thresholds v1.1, CHARTER 2026-10-30
+    # "STOP 1b decisions" decision 1: gate e and the step-9 row "e fails" read the relative lines only)
+    if g["abs_line"] is not None:
+        conds[f"crash <= {g['abs_line']} (absolute)"] = pc["a"] <= g["abs_line"] + EPS
+    conds["falls <= T* + max(falls_floor, se_mult SE)"] = pf["a"] <= pf["b"] + max(g["falls_floor"],
+                                                                                   g["se_mult"] * pf["se"]) + EPS
+    extra = {} if g["abs_line"] is not None else {
+        "absolute_line": "dropped (thresholds v1.1; CHARTER 2026-10-30 STOP 1b decisions, decision 1)"}
+    return {"status": "PASS" if all(conds.values()) else "FAIL", "crash": pc, "falls": pf, "conditions": conds, **extra,
             "step0_dead": {f"es{es}": v for es, v in dead.items()},
             "step0_asymmetric": {f"es{es}": v for es, v in asym.items()}, "crash_rate_at_report_only": sens,
             "rules_sha256": AT.rules_sha256(), "note": "completion is not gated (stopping is acceptable)"}

@@ -691,3 +691,85 @@ fable critique `MEMO_CRITIQUE.md`; CPU only, 0 GPU-h).
     than three.
 - **Budget re-price** (PLAN_rev1 R6). 11.9 spent + 45.7–48.9 remaining = 57.6–60.8 projected. The top end crosses
   the 60 cap: a stop and ask naming the trims, asked together with Q5.
+
+## 2026-10-30 — STOP 1b decisions (user, all four recommended options)
+
+1. **Blockers: relative lines only.** Gate e drops its absolute line (crash ≤ 10 % of blocker-row episodes;
+   **reopens settled 9**) and keeps its relative lines: crash ≤ T* + max(0.04, 2·SE) and falls ≤ T* + max(0.05, 2·SE).
+   The blocker terms (corridor slack, latch, yaw twin, BLOCKER_W, B2) stay in the v2 chain as a free second test of
+   stopping. Refusal moves to the command / safety layer you plan. The step-9 decision row "e fails" now reads the
+   relative lines only.
+2. **Eval-only pre-checks before step 8** (`scripts/queue_r6_checks.sh`, six rows, no training; my estimate of
+   ≈ 0.15 GPU-h was low, about 0.4 at measured row times):
+   - pilot-1 on trench / ledge_down d 0–0.3 es1;
+   - es2 of the pilot-2 / T* trench d 0–0.3 pair;
+   - es2 of the pilot-2 / T* blocker rows.
+
+   If pilot-1 shows no shallow-trench regression, B4 / loc are implicated, and I come back with a trench-rung spec
+   change before the R7 re-lock.
+3. **Cap stays 60 GPU-h**, no trims. Reaching 60 means stop, record, ask (settled 5).
+4. **New pre-registered stop-and-ask at site-stage iteration 3000:** trench and ledge_down metres at or below a
+   no-skill-gain null, re-pinned on CPU for the v2 c6x walker. It is frozen before step 8 launches; the stage keeps
+   running while you decide (PLAN_rev1 A2-2).
+
+## 2026-10-30 — Pre-check rows: pilot-1 does not regress; pilot-2's shallow-trench loss replicates; gate e relative lines pass pooled
+
+`scripts/queue_r6_checks.sh` (01:58–02:24, ≈ 0.44 GPU-h, all rc 0). Read with `results/stop1b/r6_precheck_read.py`
+(readout's `eps` / `falls_of` / `paired` / `gate_e`), output `results/stop1b/r6_precheck_read.json`.
+
+| Shallow-row pair (d 0–0.3) | completion | falls | discordant falls (exact p) |
+|---|---|---|---|
+| pilot-1 vs T*, trench es1 | 0.81 vs 0.82 (−0.01, SE 0.046) | 19 vs 18 | 11 : 10 (1.0) |
+| pilot-1 vs T*, ledge_down es1 | 1.00 vs 0.97 | 0 vs 3 | 0 : 3 (0.25) |
+| pilot-2 vs pilot-1, trench es1 | 0.62 vs 0.81 (−0.19, SE 0.049) | 38 vs 19 | 23 : 4 (3.1e-4) |
+| pilot-2 vs pilot-1, ledge_down es1 | 0.93 vs 1.00 (−0.07, SE 0.026) | 7 vs 0 | 7 : 0 (0.016) |
+| pilot-2 vs T*, trench es2 | 0.66 vs 0.78 (−0.12, SE 0.045) | 34 vs 22 | 17 : 5 (0.017) |
+| pilot-2 vs T*, trench es1–2 | 0.64 vs 0.80 (−0.16, SE 0.031) | 72 vs 40 | 38 : 6 (9.4e-7) |
+
+- **The shallow-trench loss is caused by pilot-2's three keys, not by site training in general.** Pilot-1 (same
+  warm start and mix, without corridor / loc / b4) keeps T*'s shallow skill. The most plausible mechanism is
+  training depth:
+  - B4 + loc held pilot-2's trench column at depth ≤ 0.10 m (B4 levels ≤ 1.3);
+  - pilot-1's old ladder held it at 0.146 → 0.105 m, inside T*'s 0.12–0.17 m cliff band, so it kept the skill.
+
+  The corridor's indirect effect is not excluded: the three keys are not separable without another pilot.
+- **Gate e.** Pilot-2's es1 falls rise (+0.084) does not replicate: es2 −0.033. Pooled es1–2: crash +0.022
+  (SE 0.017), falls +0.027 (SE 0.038). Both relative lines pass; the absolute line (dropped by decision 1) fails.
+- Per decision 2, I come back with a trench-rung spec change before the R7 re-lock (the question follows).
+  `KRABBY_SITE_LADDER` is global (blank = old ladder, or `b4`), so any per-kind rung is a code move.
+- GPU ≈ 12.3 / 60 h.
+
+## 2026-10-30 — Trench-rung decision; CPU deliverables done (gate e v1.1, early line frozen, R7 M1)
+
+**User decisions (both recommended):**
+- **Keep B4 + loc** in the site stage: no spec or code change for the trench rung.
+- **Gate the shallow rows at step 9.** trench and ledge_down d 0–0.3, es1–2: new ≥ T* − max(0.05, 2·SE) per row, as
+  a gate-a line, ≈ 0.3 GPU-h of rows.
+
+**Deliverables** (records `results/stop1b/r6/`; fable check `CHECK.md` PASS, no finding; code_sha / eval_sha unchanged):
+- **Gate e v1.1.** `thresholds_site_v1_1.json` sha256 `dcb068d558f5f4f2…`.
+  - It is built from v1 (`98f2ea0a…`, untouched) by `scripts/make_thresholds_v1_1.py`. The only value change in 411
+    leaves is `gate_e.abs_line` 0.1 → null.
+  - `readout.py` now defaults to v1.1; `--thresholds thresholds_site_v1.json` still reads v1.
+  - Pilot-2 vs T* pooled es1–2: crash +0.0215 (SE 0.017), falls +0.027 (SE 0.038). v1 FAIL on the absolute line
+    only; v1.1 PASS.
+- **Site-it-3000 stop-and-ask, frozen.** `step8_early_lines.json` sha256 `3eef9e309aaad2d5…`; tool
+  `scripts/early_read.py` `0df740ce…`.
+  - Calibration: a no-skill-gain null fitted from the site stage's own window, relative its [1000, 2000) (window mean
+    metres and flat fail share), on t1_null_replay's chain (B4, loc, start U{0,1,2}, 4000 replicas, 12 / 13 envs).
+  - Line: window mean + p95 of (T − W). FIRE (stop and ask; the stage keeps running) iff trench AND ledge_down are at
+    or below their lines; UNREADABLE is reported by name.
+  - Operating characteristics: a no-gain run fires 0.88–0.90; an on-track walker (+0.25 m by 8000) is asked
+    0.04–0.26. It fires on pilot-2, as wanted. The 6000 read is report-only.
+  - It also carries B5 (crab_failure_flat over the last 300 its ≥ 0.34: stop and ask), the stall monitor, T3, T4,
+    blocker telemetry and the hold shares.
+- **R7 M1 estimate** (`r7_m1.md`): the pre-registered margin rule FIRES on p3b. With starting levels drawn
+  U{0..9}, the rolling-200 crab_failure p95 is 0.436 over its 300–500, 0.164 from the LIVE 0.6 line (rule: within
+  0.2). The ratio line is never close (p05 ≥ 0.87).
+  - **Decision (R7's own rule): lower M1's cap to 3** (payload.training `KRABBY_MAX_INIT_TERRAIN_LEVEL` '9' → '3';
+    p3b p95 0.368; worst case 0.387 over four fall tables and the payload-start variant).
+  - Rejected: `after` 600, a global value that delays every stage's kill.
+  - Residual risk: a site head with a flat fall rate ≈ 0.23 leaves p3b's baseline about 0.11 from the line even at
+    M1 = 2. B5 catches only the 0.34 case.
+- **Next:** the R7 spec delta (M1 '3') with spec_audit and re-lock, then the step-9 shallow-gate plumbing, then a
+  step-8 launch dry check.

@@ -1,0 +1,332 @@
+{
+ "schema": "site_step8_early_v1",
+ "frozen_at": "2026-10-30T02:46:16-04:00",
+ "decision": "CHARTER.md 2026-10-30 'STOP 1b decisions (user, all four recommended options)', decision 4: a new pre-registered stop-and-ask at site-stage iteration 3000 -- trench and ledge_down metres at or below a no-skill-gain null, re-pinned on CPU for the v2 c6x walker; frozen before step 8 launches; the stage keeps running while the user decides (PLAN_rev1 A2-2)",
+ "rule": {
+  "read_it": 3000,
+  "kinds": [
+   "trench",
+   "ledge_down"
+  ],
+  "flat_kind": "flat",
+  "calib_window": [
+   1000,
+   2000
+  ],
+  "read_window": 100,
+  "quantile": 0.95,
+  "statistic": "D = T - W per replica; T = mean over relative its [read_it - 100, read_it) of the column-mean B4 primary metres (each env's level at the end of the iteration, A2's site_metres/<kind>); W = the same over calib_window",
+  "line": "line_m[kind] = W_obs[kind] + max over envs_per_column of the quantile of the null D",
+  "kind_status": "AT_OR_BELOW iff T_obs <= line_m (1e-12), else ABOVE; UNREADABLE when min_counts fail",
+  "verdict": "FIRE (stop and ask) iff every kind AT_OR_BELOW; NOT_FIRED iff any kind ABOVE; else UNREADABLE (report)",
+  "min_counts": {
+   "kind_ends": 100,
+   "kind_votes": 30,
+   "flat_ends": 100,
+   "tag_coverage": 0.9
+  },
+  "envs_per_column": "floor / ceil(num_envs / mix columns): spec num_envs 256 (run_phases NUM_ENVS rl; no KRABBY_NUM_ENVS in the p2a overlay), KRABBY_SITE_MIX unset = DEFAULT_SITE_MIX (20 columns, trench 1, ledge_down 1) -> [12, 13]",
+  "num_envs_spec": 256,
+  "null": {
+   "family": "t1_null_replay.py pinned family (P3-2) with f and s from the run: F_s(x) = clip(f + s (x - x0), f, 1), x0 = B4 level 0; flat fall U(0, 40 s); rim fall at r_haz - rim_offset_m (always a down vote, asserted by the product rule in t1_null_replay)",
+   "calibration": "s such that E_null[W] = W_obs (position matching; grid of 0 and grid_n log-spaced s up to s_cap, isotonic, log-linear interpolation); s_cap = the slope at which F at B4 level 1 reaches its rim-reach cap",
+   "rim_offset_m": 0.2,
+   "q": 0.85,
+   "policy_dt_s": 0.02,
+   "num_steps_per_env": 24,
+   "yaw_model": "facing",
+   "pool_n": 200000,
+   "pool_seeds": [
+    0,
+    1
+   ],
+   "start_levels": [
+    0,
+    1,
+    2
+   ],
+   "replicas": 4000,
+   "fit_envs": 13000,
+   "grid_n": 24,
+   "grid_lo_frac": 0.002,
+   "chain_seed": 20261030
+  }
+ },
+ "actions": {
+  "NS FIRE": "record, notify, STOP AND ASK; the stage keeps running (a kill loses it, PLAN_rev1 A2-2)",
+  "NS NOT_FIRED": "continue, recorded",
+  "NS UNREADABLE": "record and notify as UNREADABLE (the decision-4 guard could not be read); neither a stop-and-ask nor a pass is recorded",
+  "B5 FIRE": "record, notify, STOP AND ASK (pilot2_lines.json early_read; PLAN_rev1 B5)",
+  "stall on trench / ledge_down, or T4 below its line": "record, notify (PLAN_rev1 Step-8 event table)"
+ },
+ "read_its": {
+  "3000": "binding (decision 4)",
+  "6000": "the same computation is a REPORT only (PLAN_rev1 reads at 6000 too; decision 4 names 3000)"
+ },
+ "b5": {
+  "source": "pilot2_lines.json early_read",
+  "block": {
+   "its": [
+    3000,
+    6000
+   ],
+   "tag": "Metrics/base_parkour/crab_failure_flat",
+   "window": 300,
+   "fall_line": 0.34,
+   "op": ">=",
+   "action": "record, notify, stop and ask; the stage keeps running",
+   "lowest_b3loc_fstar": 0.337,
+   "note": "0.34 is PLAN_rev1's B5 line as written (probe C's lowest B3loc F* 0.337 rounded)"
+  }
+ },
+ "pilot2_lines_sha256": "5762766fc332a28d9c1a6f3ee7c96236c40768ea013726405c858df71fb0cae7",
+ "tool": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-28_site_teacher/scripts/early_read.py",
+ "command": "early_read.py --run <p2a site-stage run dir> --read-it 3000 --out results/step8/early_read_3000.json",
+ "sha256": {
+  "early_read.py": "0df740ce81747a4e4dc0ad91b5919621c243bbdf6bfb02f50f88cea112508c0e",
+  "readout.py": "d9d1ee7e1791bbeeba1e83655efaa0f102a91423435930d62ed41075e52e4c83",
+  "t1_null_replay.py": "fc42c3576f2e4a2eaadad653dcf88a87eb2c9e4b7e64ffcf89cd3664539c6257",
+  "fstar_rules.py": "4db6bed84f9658affcaef3f06d5286188d785c92cc5dcb459bcead6a38721dbd",
+  "stall_monitor.py": "ae8c3fae8c651b5acd435b48ff5e37f255ea4bd3f583e86c77f6b2f062df242a",
+  "site_task_math.py": "7a1096af2e3903d1964c60857e62e0862eb58de42dc82cb77da4265a802402bd",
+  "site_terrains.py": "0bd5b5d809916a2723e92011bdca35dd16e15c9abd33447cf3402d46154c209d",
+  "omni_terrain_knobs.py": "2a32568d6be4acb249807c728671f934f3a8a63a8e06905b4bbc211c85205e74",
+  "pilot2_lines.json": "5762766fc332a28d9c1a6f3ee7c96236c40768ea013726405c858df71fb0cae7"
+ },
+ "code_sha": "525161a72c9b749f603873bd74a978ec240f13b977d3a30c5f5245a5f650b7cf",
+ "eval_sha": "4f04a278f439078dbf6a6fe8abe67dbbecce1e841d552ff5300f588dfad220c5",
+ "validation": {
+  "file": "results/stop1b/r6/early_line_validation.json",
+  "sha256": "7f376082618a40560e523ca92774498d15194212a21182359b79ea6784d3e585",
+  "summary": {
+   "pilot2": {
+    "verdict": "FIRE",
+    "want": "FIRE",
+    "pass": true
+   },
+   "pilot1_strict": {
+    "verdict": "UNREADABLE",
+    "want": "UNREADABLE",
+    "pass": true
+   },
+   "pilot1_legacy_levels": {
+    "verdict": "FIRE",
+    "want": "FIRE",
+    "pass": true
+   },
+   "pilot2_window_333_1000": {
+    "verdict": "FIRE",
+    "want": null,
+    "pass": null
+   },
+   "pilot2_window_1000_1667": {
+    "verdict": "FIRE",
+    "want": null,
+    "pass": null
+   },
+   "synthetic.negative_fixed_curve": {
+    "verdict": "fire_rate 0.900",
+    "want": "fire_rate >= 0.75",
+    "pass": true
+   },
+   "synthetic.positive_gain_0.15m_by_R": {
+    "verdict": "fire_rate 0.000",
+    "want": "fire_rate <= 0.1",
+    "pass": true
+   },
+   "synthetic.unreadable_no_count_tags": {
+    "verdict": "UNREADABLE",
+    "want": "UNREADABLE",
+    "pass": true
+   },
+   "synthetic.positive_trench_ledge_unreadable": {
+    "verdict": "NOT_FIRED",
+    "want": "NOT_FIRED",
+    "pass": true
+   },
+   "synthetic.few_ends_flat_column": {
+    "verdict": "UNREADABLE",
+    "want": "UNREADABLE",
+    "pass": true
+   }
+  }
+ },
+ "oc": {
+  "file": "results/stop1b/r6/early_line_oc.json",
+  "sha256": "ef78ddbc452bacc013b3c398b501ed8a1a8e95476ae3d1608acacde862f998c7",
+  "conjunction_fire_rate": {
+   "pilot2_like": {
+    "H0_fixed_curve": 0.8948999999999999,
+    "on_track_0.25m_by_8000": 0.14938125000000002,
+    "late_gain_0.02m_by_R": 0.6793355,
+    "late_gain_0.04m_by_R": 0.34398199999999995,
+    "late_gain_0.06m_by_R": 0.104104,
+    "late_gain_0.08m_by_R": 0.0205485,
+    "early_gain_0.05m_plateau_by_1000": 0.9467227500000001,
+    "transient_-0.03m_recovering_by_1500": 0.7939165
+   },
+   "weak": {
+    "H0_fixed_curve": 0.8953709999999999,
+    "on_track_0.25m_by_8000": 0.0413515,
+    "late_gain_0.02m_by_R": 0.47705,
+    "late_gain_0.04m_by_R": 0.05725,
+    "late_gain_0.06m_by_R": 0.001425,
+    "late_gain_0.08m_by_R": 2.2499999999999998e-05,
+    "early_gain_0.05m_plateau_by_1000": 0.9716980000000001,
+    "transient_-0.03m_recovering_by_1500": 0.8194095
+   },
+   "strong": {
+    "H0_fixed_curve": 0.8812125,
+    "on_track_0.25m_by_8000": 0.259642,
+    "late_gain_0.02m_by_R": 0.7237755,
+    "late_gain_0.04m_by_R": 0.505869,
+    "late_gain_0.06m_by_R": 0.2967385,
+    "late_gain_0.08m_by_R": 0.134688,
+    "early_gain_0.05m_plateau_by_1000": 0.9201005,
+    "transient_-0.03m_recovering_by_1500": 0.7853709999999999
+   }
+  },
+  "per_kind_fire_rate": {
+   "pilot2_like": {
+    "trench": {
+     "H0_fixed_curve": 0.95,
+     "on_track_0.25m_by_8000": 0.3855,
+     "late_gain_0.02m_by_R": 0.8315,
+     "late_gain_0.04m_by_R": 0.586,
+     "late_gain_0.06m_by_R": 0.308,
+     "late_gain_0.08m_by_R": 0.133,
+     "early_gain_0.05m_plateau_by_1000": 0.9705,
+     "transient_-0.03m_recovering_by_1500": 0.9115
+    },
+    "ledge_down": {
+     "H0_fixed_curve": 0.942,
+     "on_track_0.25m_by_8000": 0.3875,
+     "late_gain_0.02m_by_R": 0.817,
+     "late_gain_0.04m_by_R": 0.587,
+     "late_gain_0.06m_by_R": 0.338,
+     "late_gain_0.08m_by_R": 0.1545,
+     "early_gain_0.05m_plateau_by_1000": 0.9755,
+     "transient_-0.03m_recovering_by_1500": 0.871
+    }
+   },
+   "weak": {
+    "trench": {
+     "H0_fixed_curve": 0.942,
+     "on_track_0.25m_by_8000": 0.2165,
+     "late_gain_0.02m_by_R": 0.7,
+     "late_gain_0.04m_by_R": 0.25,
+     "late_gain_0.06m_by_R": 0.03,
+     "late_gain_0.08m_by_R": 0.003,
+     "early_gain_0.05m_plateau_by_1000": 0.988,
+     "transient_-0.03m_recovering_by_1500": 0.9135
+    },
+    "ledge_down": {
+     "H0_fixed_curve": 0.9505,
+     "on_track_0.25m_by_8000": 0.191,
+     "late_gain_0.02m_by_R": 0.6815,
+     "late_gain_0.04m_by_R": 0.229,
+     "late_gain_0.06m_by_R": 0.0475,
+     "late_gain_0.08m_by_R": 0.0075,
+     "early_gain_0.05m_plateau_by_1000": 0.9835,
+     "transient_-0.03m_recovering_by_1500": 0.897
+    }
+   },
+   "strong": {
+    "trench": {
+     "H0_fixed_curve": 0.9325,
+     "on_track_0.25m_by_8000": 0.524,
+     "late_gain_0.02m_by_R": 0.851,
+     "late_gain_0.04m_by_R": 0.7085,
+     "late_gain_0.06m_by_R": 0.541,
+     "late_gain_0.08m_by_R": 0.368,
+     "early_gain_0.05m_plateau_by_1000": 0.9515,
+     "transient_-0.03m_recovering_by_1500": 0.8945
+    },
+    "ledge_down": {
+     "H0_fixed_curve": 0.945,
+     "on_track_0.25m_by_8000": 0.4955,
+     "late_gain_0.02m_by_R": 0.8505,
+     "late_gain_0.04m_by_R": 0.714,
+     "late_gain_0.06m_by_R": 0.5485,
+     "late_gain_0.08m_by_R": 0.366,
+     "early_gain_0.05m_plateau_by_1000": 0.967,
+     "transient_-0.03m_recovering_by_1500": 0.878
+    }
+   }
+  }
+ },
+ "oc_windows": {
+  "file": "results/stop1b/r6/early_line_oc_windows.json",
+  "sha256": "2e7d4fa209dc99b89836e54a78cb703be6446f0343032ae6a47f72354e961c9d",
+  "conjunction_fire_rate": {
+   "[500, 1500]": {
+    "H0_fixed_curve": 0.8667610000000001,
+    "on_track_0.25m_by_8000": 0.026180000000000002,
+    "late_gain_0.02m_by_R": 0.6261300000000001,
+    "late_gain_0.04m_by_R": 0.26923,
+    "late_gain_0.06m_by_R": 0.050589,
+    "late_gain_0.08m_by_R": 0.005324999999999999,
+    "early_gain_0.05m_plateau_by_1000": 0.80899,
+    "transient_-0.03m_recovering_by_1500": 0.592116
+   },
+   "[750, 1750]": {
+    "H0_fixed_curve": 0.880762,
+    "on_track_0.25m_by_8000": 0.059311,
+    "late_gain_0.02m_by_R": 0.6357659999999999,
+    "late_gain_0.04m_by_R": 0.268836,
+    "late_gain_0.06m_by_R": 0.066276,
+    "late_gain_0.08m_by_R": 0.008881,
+    "early_gain_0.05m_plateau_by_1000": 0.9139109999999999,
+    "transient_-0.03m_recovering_by_1500": 0.70308
+   },
+   "[1000, 1500]": {
+    "H0_fixed_curve": 0.868524,
+    "on_track_0.25m_by_8000": 0.08091,
+    "late_gain_0.02m_by_R": 0.6046590000000001,
+    "late_gain_0.04m_by_R": 0.28634000000000004,
+    "late_gain_0.06m_by_R": 0.06678,
+    "late_gain_0.08m_by_R": 0.008888,
+    "early_gain_0.05m_plateau_by_1000": 0.9120159999999999,
+    "transient_-0.03m_recovering_by_1500": 0.716568
+   },
+   "[1000, 2000]": {
+    "H0_fixed_curve": 0.9072539999999999,
+    "on_track_0.25m_by_8000": 0.150375,
+    "late_gain_0.02m_by_R": 0.6585320000000001,
+    "late_gain_0.04m_by_R": 0.34142999999999996,
+    "late_gain_0.06m_by_R": 0.10354000000000001,
+    "late_gain_0.08m_by_R": 0.016146,
+    "early_gain_0.05m_plateau_by_1000": 0.9516,
+    "transient_-0.03m_recovering_by_1500": 0.8035800000000001
+   },
+   "[1250, 2250]": {
+    "H0_fixed_curve": 0.8986999999999999,
+    "on_track_0.25m_by_8000": 0.28112000000000004,
+    "late_gain_0.02m_by_R": 0.715491,
+    "late_gain_0.04m_by_R": 0.426393,
+    "late_gain_0.06m_by_R": 0.192698,
+    "late_gain_0.08m_by_R": 0.05905200000000001,
+    "early_gain_0.05m_plateau_by_1000": 0.9603959999999999,
+    "transient_-0.03m_recovering_by_1500": 0.852642
+   },
+   "[1500, 2500]": {
+    "H0_fixed_curve": 0.9148799999999999,
+    "on_track_0.25m_by_8000": 0.447744,
+    "late_gain_0.02m_by_R": 0.794766,
+    "late_gain_0.04m_by_R": 0.57525,
+    "late_gain_0.06m_by_R": 0.369,
+    "late_gain_0.08m_by_R": 0.193764,
+    "early_gain_0.05m_plateau_by_1000": 0.97121,
+    "transient_-0.03m_recovering_by_1500": 0.8986549999999999
+   }
+  }
+ },
+ "provenance": {
+  "decision": "CHARTER.md:711-713 (2026-10-30 decision 4)",
+  "critique": "results/stop1b/diag/MEMO_CRITIQUE.md 2.4 (re-pin for the c6x walker), 2.7 (a null has no skill gain by construction: the line tests the run against it, it forecasts nothing)",
+  "null_family": "results/replan/scripts/t1_null_replay.py (P3-2 family; PLAN_rev1.md:61-64, 363-368)",
+  "chain": "chain/pipeline_site.yaml p2a (8000 its, resume c6x, overlay B4 / loc / corridor, site DR, no payload; MAX_INIT only in payload.training -> p2a starts U{0,1,2})",
+  "window": "F19's own c6x -> p2a stage (main checkout 2026-10-21_23-06-12_seed19_X06_p2a_A15pB): crab_failure_flat by 250-it bin 0.273 0.247 0.213 0.147 0.098 ...; the first bin within 20 % of the its 1000-5000 median (0.11) is [1000, 1250)",
+  "early_read_items": "PLAN_rev1.md:486-508 (Step 8 changes)"
+ }
+}
