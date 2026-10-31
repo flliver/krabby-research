@@ -843,3 +843,13 @@ eval_sha `4f04a278…` unchanged (dirty []).
   while the field kinds climbed to 5.6–6.0, ramps to 3.9. Pits (0.49) and straddle (0.58) stay at the bottom.
   Blocker crash learning flattened (T3 in band; walls crash given blocked 0.27). Gate b (step 9) remains the risk;
   the site gate at 8000 reads field_hard ≥ 0.635 only.
+
+## 2026-10-31 05:12 — step 8 seed A, site-stage gate PASS; p3a launched
+
+- **Site gate PASS** (`chain/A/gates/p2a.json`): field_hard 0.725 pooled es1–4 ≥ 0.635 (F19 p2a 0.772), every
+  floor met, no watch flags. Q1 a (no extension) is moot. Head `model_22994.pt`.
+- **Watches.** field_light (c6x) cleared at 0.98 / 0.98. New: side ratio 1.14 (F19 p2a 1.06), the largest
+  |ratio − 1| in the suite, carried to p3a / p3b as a step-9 gate-a track_err risk against T*.
+- **Next.** p3a 3000 its (decisive move_turn stable90 ≥ 0.885 at 90 kg; the 0-kg judge against this head), then
+  p3b 3000. Projection: step 8 ends ≈ 11:30 at ≈ 34 GPU-h; step 9 (8–10) and seed B (15–17) fit the 60 h cap with
+  little margin, so the cap check is re-read after step 9.
