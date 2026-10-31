@@ -832,3 +832,14 @@ eval_sha `4f04a278…` unchanged (dirty []).
   Blocker learning reads positive (T3 crash share falling, T4 0.998). A low primary level at the site head is a
   gate-b risk (step 9), not a gate failure here; the 6000 read (report-only for NS) and the field_hard ≥ 0.635
   site gate at 8000 come next.
+
+## 2026-10-31 01:32 — step 8 seed A, site-stage early read at it 6000 (report)
+
+- **RECORD_NOTIFY again** (`results/step8/early_6000.json`). NS NOT_FIRED, now with both primaries above their
+  no-skill nulls (trench 0.110 m, ledge_down 0.062 m); B5 0.170. The stall monitor still fires on trench and
+  ledge_down, so the same step-8 event row applies (record, notify, continue). The user did not answer the 3000
+  keep / kill question; the default (continue) stands, and with 2000 its left a kill would now lose ≈ 3.7 GPU-h.
+- **Reading.** Between 3000 and 6000 the primaries rose slowly (ledge_down level 0.76 → 1.08, trench 1.45 → 1.54)
+  while the field kinds climbed to 5.6–6.0, ramps to 3.9. Pits (0.49) and straddle (0.58) stay at the bottom.
+  Blocker crash learning flattened (T3 in band; walls crash given blocked 0.27). Gate b (step 9) remains the risk;
+  the site gate at 8000 reads field_hard ≥ 0.635 only.
