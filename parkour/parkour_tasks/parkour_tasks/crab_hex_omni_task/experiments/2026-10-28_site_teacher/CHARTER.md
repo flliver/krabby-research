@@ -889,3 +889,24 @@ eval_sha `4f04a278…` unchanged (dirty []).
   0.715 / 0.732), and gate a's payload line (max_stable ≥ 135 at p3b) is judged on the same move_turn line. F19's
   p3b lifted its curve one level (135 kg 0.82 → 0.99); one level here would clear 90 and leave 135 near or below
   the line (≈ 1 in 3 by an n = 1 analogy). Budget 31.5 / 60; p3b ≈ 4; step 9 + seed B 23–27 → cap at risk.
+
+## 2026-10-31 — user decision on the seed A p3a HALT: accept and disclose (not chance); run p3b
+
+- **Decision 1 (user): accept, disclose, run p3b** from `model_25993.pt`. Mechanism: `pipeline.py continue --run A
+  --accept-chance p3a` (the CLI's only accept path; its auto-text says "as chance", which this entry overrides).
+- **Disclosure (for the REPORT).** p3a (model_25993) failed two decisive lines, both reflecting one real move_turn
+  regression. (1) stable_at_90: max_stable 45. At 90 kg every line passes except move_turn survival es2 0.825
+  (165 / 200) vs 0.885; es1 0.885 (177 / 200), exactly on the line; pooled 0.855 (95 % CI 0.82–0.89);
+  P(≤ 165 / 200 | true 0.885) ≈ 0.008, not sampling noise. The loss is the right-hand move_turn hold (0.79 / 0.69 at
+  90 kg, 0.93 / 0.95 at 45 kg; left 0.98 / 0.96), all falls; translate and turn survival 1.000 at 90 kg. No
+  precedent: F19 and R18 both read 0.98 at 90 kg. (2) zero_kg_paired use 1.80: move_turn ratio 0.787 → 0.715 (es1)
+  and 0.791 → 0.732 (es2), the R18 (1.66) / F19 (2.71) continuation-drift class; move_turn facing_closed also fell
+  0.73 → 0.59 (unjudged). Every other 0-kg statistic held or improved (field_hard 0.74 → 0.895, survival 1.0,
+  side22 FAST/FAST). Accepted so that p3b, the pre-registered step-9 teacher, can run from this head. p3a stays
+  tstar-eligible at max_stable 45. No threshold, spec or line changes.
+- **Binding reads unchanged:** p3b's paired 0-kg PASS before step 9 (stop and ask on FAIL); gate a payload
+  max_stable ≥ 135 at p3b (at real risk; a T\*-equivalent fails it about 20 % of the time, PLAN deferred 15).
+- **Decision 2 (user, pre-registered before p3b's result): if p3b passes its 0-kg check but reads max_stable
+  < 135, step 9 still runs** for gates b / c / d / e and the rest of gate a. The payload miss is disclosed as a
+  gate-a failure; by PLAN's decision rules seed A then cannot be accepted as the head and seed B does not launch
+  until the user decides.
