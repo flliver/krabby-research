@@ -948,3 +948,37 @@ eval_sha `4f04a278…` unchanged (dirty []).
   run step 9 as pre-registered on p3b `model_28992` (the converse of decision 2, with the same consequence); (5) a
   report-only partial read; (4) stop at step 8 and close; (3) a remedy fine-tune (not pre-registered, over the cap).
   Recommendation (1), plus one rule fixed before any step-9 number: es3–4 run only if b and c both pass at es1–2.
+
+## 2026-10-31 — user decision on the p3b 0-kg FAIL: override the precondition, run step 9 on p3b
+
+- **Decision 3 (user): override the CHARTER step-9 precondition and run step 9 as pre-registered** with
+  `SITE9_new` = seed A p3b `model_28992.pt` (26bef775…). No threshold, spec, line or identity change.
+  Recorded before any step-9 number exists.
+- **Rule fixed now, before any step-9 number:** the es3–4 confirmation rows run only if gates b and c both pass
+  at es1–2. field_hard es1–4 still runs, since it is gate a's own field line. With gate a projected to fail,
+  es3–4 cannot change any decision row.
+- **Disclosure (for the REPORT).**
+  - p3b (model_28992) failed its paired 0-kg check (zero_kg_paired use 2.08). `track_err back` worsened by
+    0.118 (es1) and 0.128 (es2) against a margin of 0.0617; R binds, about 20 SE.
+  - **Back.** The back hold (cmd 0.22 m/s) runs at 1.130 / 1.132 × command, about 0.249 m/s, which is the
+    training back semi-axis of 0.25. The site p2a ran 1.012 / 1.004 and T\* 0.993 / 0.988. All 100 episodes per
+    seed are above 1.0, and survival is 1.0.
+  - **fwd** also overshoots: 1.064 / 1.062 against p2a's 0.973. It passes against p2a (use 0.71 / 0.57).
+  - The overshoot does not depend on load (back 1.127–1.145 from 0 to 180 kg). It has no precedent for back in
+    F19, R18 or site A; the earlier maximum |r − 1| was 0.061.
+  - **Other 0-kg reads held or improved:**
+    - survival 1.0;
+    - field_hard 0.74 → 0.87; field_turn 0.97 → 0.995;
+    - side22 FAST/FAST;
+    - side |r − 1| 0.141 → 0.040 (the side WATCH is the known one-sided artefact).
+  - The move_turn ratio fell 0.787 → 0.728, as large a drop as p3a's FAIL. It passes only because the
+    scaled-drift margin doubled (its_past 5998).
+  - **Payload** is a CEILING at 135 kg: 180 kg fails field_light at 0.655.
+  - **Projected step-9 outcome.** The user overrode the step-9 precondition, and step 9 ran on this head with no
+    spec change.
+    - Gate a's suite back line is projected to FAIL against T\* (use about 1.9–2.0), and fwd to be marginal
+      (use 1.01–1.06).
+    - By PLAN's decision rules, seed A therefore cannot be accepted as the head, and seed B does not launch.
+    - Step 9 is read for gates b / c / d / e, the shallow rows and the rest of gate a.
+  - The pipeline's tstar pick (p3a, with the auto-text "accepted as chance") is reported only: p3a was "accepted
+    and disclosed, not chance". F19 remains the omni policy of record.
