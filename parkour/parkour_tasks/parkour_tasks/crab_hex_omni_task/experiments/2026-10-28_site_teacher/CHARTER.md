@@ -853,3 +853,39 @@ eval_sha `4f04a278…` unchanged (dirty []).
 - **Next.** p3a 3000 its (decisive move_turn stable90 ≥ 0.885 at 90 kg; the 0-kg judge against this head), then
   p3b 3000. Projection: step 8 ends ≈ 11:30 at ≈ 34 GPU-h; step 9 (8–10) and seed B (15–17) fit the 60 h cap with
   little margin, so the cap check is re-read after step 9.
+
+## 2026-10-31 09:05 — step 8 seed A, p3a HALT (FAIL): stable_at_90 and the paired 0-kg check
+
+- **The HALT** (`chain/A/halts/p3a.1.json`, chain PARKED, options accept-chance / amend / abort). p3a head
+  `model_25993.pt`. Diagnosis workflow `wf_87be7398-943` (opus re-derivation, independent fable re-derivation,
+  training telemetry, options read, opus·xhigh synthesis; result `results/step8/p3a_halt_diagnosis.json`). Both
+  re-derivations reproduce the gate to every digit.
+- **stable_at_90 = 45 (line 90).** Per-level reads (recomputed from the stamps; the gate files keep only the curve):
+
+  | move_turn survival (es1 / es2, n 200 each) | 0 kg | 45 kg | 90 kg | 135 kg |
+  |---|---|---|---|---|
+  | site A p3a | 1.00 / 1.00 | 0.965 / 0.975 | 0.885 / **0.825** | not read |
+  | — right hand (move_turn_r) | 1.00 / 1.00 | 0.93 / 0.95 | 0.79 / 0.69 | |
+  | — left hand (move_turn_l) | 1.00 / 1.00 | 1.00 / 1.00 | 0.98 / 0.96 | |
+  | F19 p3a | 1.00 / 1.00 | 1.00 / 1.00 | 0.98 / 0.975 | 0.835 / 0.805 |
+  | R18 p3a | 1.00 / 1.00 | 0.99 / 1.00 | 0.98 / 0.985 | 0.89 / 0.89 |
+
+  Every other 90-kg line passes with room (translate and turn survival 1.000, turn facing_closed 0.95, h_meas 1.105,
+  roll / pitch ≤ 0.08, field_light 0.95). es1 sits exactly on 0.885 (177 / 200). Pooled 0.855 (95 % CI 0.82–0.89);
+  P(≤ 165 / 200 | true 0.885) = 0.008. All misses are falls; right vs left hand Fisher p 1.5e-11, dose-response
+  with load. **Reading: real, not chance; no precedent** (F19 and R18 both read 0.98 at 90 kg).
+- **zero_kg_paired use 1.80.** move_turn ratio p2a → p3a 0.787 → 0.715 (es1, 3·SE binds, use 1.80) and
+  0.791 → 0.732 (es2, scaled drift binds, use 1.59); the R18 (1.66) / F19 (2.71) continuation-drift class, not an
+  overshoot artefact (under v1.2 translates are judged on track_err). Unjudged: move_turn facing_closed
+  0.73 → 0.59 and yaw_progress 0.094 → 0.076 also fell (R18's rose). Everything else held or improved
+  (field_hard 0.74 → 0.895, survival 1.0, side22 FAST/FAST; side |r − 1| improved, back / diag overshoot grew within
+  margin, uses 0.60–0.77).
+- **Telemetry.** No payload- or category-conditional tag; aggregates plateau after +750 (track_ratio_move
+  −0.011 / 1k over the last 1500). M1 transient over by +750 (levels ≈ 3.0–3.3); LIVE never near (rolling max 0.43 vs
+  0.6). The R7 cap is not implicated; site terrain + site DR (absent in F19's p3a) remain an untested confound.
+- **What comes next is the user's.** No document pre-registers a stable_at_90 FAIL. F19's PLAN makes a HALT a
+  prompt (accept with disclosure, amend, abort); `--retry` would re-gate the same stamps to the same FAIL. Downstream
+  from p3b: the p3b 0-kg PASS is a step-9 precondition (needs move_turn ratio ≥ 0.719 / 0.717; p3a reads
+  0.715 / 0.732), and gate a's payload line (max_stable ≥ 135 at p3b) is judged on the same move_turn line. F19's
+  p3b lifted its curve one level (135 kg 0.82 → 0.99); one level here would clear 90 and leave 135 near or below
+  the line (≈ 1 in 3 by an n = 1 analogy). Budget 31.5 / 60; p3b ≈ 4; step 9 + seed B 23–27 → cap at risk.
