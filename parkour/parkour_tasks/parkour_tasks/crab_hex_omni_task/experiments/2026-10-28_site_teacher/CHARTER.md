@@ -982,3 +982,70 @@ eval_sha `4f04a278…` unchanged (dirty []).
     - Step 9 is read for gates b / c / d / e, the shallow rows and the rest of gate a.
   - The pipeline's tstar pick (p3a, with the auto-text "accepted as chance") is reported only: p3a was "accepted
     and disclosed, not chance". F19 remains the omni policy of record.
+
+## 2026-10-31 16:15 — step 9 launch: fill, identities, launchers and the relaunch rule (before any step-9 number)
+
+- **Design.** Workflow `wf_b989f5e8-bbd`: four inventories (spec rows from `readout_v1_2.py`, existing rows,
+  launch tooling, fill / CPU gates), an opus·xhigh design and an independent fable review. Verdict READY, 0 blocking.
+  Its non-blocking notes are applied below.
+- **Fill copy** `thresholds_site_v1_2_fill9.json` **0c983169…**, written by `scripts/make_step9_fill.py`. The proof
+  is `results/step9/fill_check.json` (STEP9_FILL OK). The diff against v1.2 (5ff06a2a…, never edited) is exactly
+  the two pre-registered leaves:
+  - `names.tstar` SITE6_tstar → **SITE9_tstar** (TSTAR_RERUN). Condition on disk: 46 SITE6_tstar stamps at
+    f996a87d / 7c561db4, 12 SITE9_tstar stamps at the p3b head's 525161a7 / 4f04a278.
+  - `gate_a.payload.stage_read` null → `chain/A/gates/p3b.json` (max_stable 135).
+  - Every other null stays null. The provenance block stays v1.2's verbatim. `ckpts` keeps `tstar` only.
+- **SITE9_new identity.** The frozen file has no `ckpts.new`, so after every SITE9_new / SITE9_newrl row
+  `step9_envs.py idcheck` checks the stamp ran `model_28992.pt` (26bef775…, path and sha256), Student-Play, role
+  teacher, rc 0, clean, at 525161a7 / 4f04a278. A FAIL stops the queue.
+- **Eval env.** `envs/site9_new.site_eval.env` **c515782b…** is `tstar.site_eval.env` plus exactly
+  KRABBY_OMNI_OBS_LAYOUT=v2, KRABBY_OMNI_HIST_FRAMES=10 and KRABBY_SITE_CRITIC_OBS=1. `step9_envs.py check` PASS
+  proves that delta for every launched scenario's composed env. Every row strips the same 19
+  `site_keys.eval_strip_keys()`, and none of the three layout keys is among them.
+- **Site-DR report rows** (PLAN Gates, report only, SITE9_new es1–2). `manifests/site_sitedr.spec.yaml` →
+  `scenarios_site_sitedr.yaml` **0fdd8b4e…**: the two primaries plus exactly `step6_envs.SITE_DR` (8 keys). That is
+  4 rows; PLAN's "≈ 6" assumed 3 primaries. Only `step9_envs.py sitedr` reads them.
+- **Launchers** (the 2026-10-29 like-for-like rule, extended to the rows it did not name).
+  - Unchanged from that rule:
+    - site rows: es1 `site_row.sh --banks`, es2 `site_row.sh`;
+    - suite: es1 `--banks`, es2 crash only, both with `--trained-categories stand,fwd,side,back,diag,turn,move_turn`;
+    - field_light: `site_row.sh`;
+    - field_hard: `gate_row.sh`.
+  - New:
+    - ring_obst / field_turn: `gate_row.sh`, both teachers;
+    - side22 (SITE9_new only; gate a reads the new teacher's FAST/FAST): `gate_row.sh`;
+    - new suite_flat validity twins: `gate_row.sh`;
+    - es3–4 primaries and twins: `site_row.sh`, no recorder args;
+    - _sitedr: `site_row.sh` (crash recorder).
+  - Banks are recorded at es1 only.
+- **Relaunch rule (PLAN deferred 9, fixed now).**
+  - The PLAN step-9 class check relaunches SITE9_new trench es1, ledge_down es1 and field_hard es1 under the
+    separate name SITE9_newrl, with the same launcher and arguments.
+  - T*'s three class checks are already on record (`r4/classes.json`; trench BITWISE; ledge_down digest-equal).
+  - The original slot row counts.
+  - A relaunch that differs from it by more than 0.04 on completion or completed_and_crossed is disclosed beside the
+    gate it touches.
+  - If it would flip a gate verdict, that decision row is reported as process-state-sensitive and the user decides.
+- **Order** (a reorder only, against PLAN_rev1 R9; nothing added or dropped):
+  1. pre-launch audits;
+  2. the SITE9_new canary (`N.site_trench.es1`, then `N.canary`: readout.compare against T*'s existing trench es1 row
+     on build, launcher, layers and spawns; a FAIL stops the queue);
+  3. the SITE9_tstar remainder (28 rows);
+  4. SITE9_new (49 more);
+  5. the 3 relaunches;
+  6. CPU: gate-d probes, classes, `readout_v1_2.py --gates es12` on the fill, lowband, sitedr.
+  - Canary first bounds a failed canary to one row instead of the 28 T* rows a code move would force to re-run.
+- **Queue** `scripts/queue_step9.sh` (one Isaac process at a time through `isaac_gate.sh`; MemoryMax 48G; SIGTERM-only
+  timeouts at 2400 s).
+  - Pre-launch adds `scripts/build_check.py`: the live code_sha / eval_sha must be the p3b head's and the tree clean.
+    It read BUILD_CHECK OK at launch.
+  - Kit DerivedDataCache stop line raised 80 → **110 GB**: 69 GiB at launch, +0 over the last 24 h of rows, 188 GB
+    disk free. A corrupt DDC balloons about 2.4 GB/s and still trips it.
+  - Dry run: fail=0, 89 composes OK, 11 present slots skipped, 78 rows to run.
+- **es3–4** (decision 3) run as `queue_step9.sh --block es34`, which refuses unless `results/step9/gates_es12.json`
+  was read on the pinned fill sha with b == PASS and c == PASS.
+- **Gate d disclosure, fixed now.** T*'s reference contrast is recomputed from the fresh SITE9_tstar suite es1 bank.
+  T*'s trench / ledge_down banks are bitwise-equal to SITE6, so any move against the SITE6 probes (0.988 / 1.012)
+  will be disclosed.
+- **Budget** (measured walls): es12 block 78 rows ≈ 4.5–5.7 GPU-h, bringing the campaign to ≈ 40.6–41.8 / 60
+  (CHARTER's +11.4–13.9 priced rows at 0.12 GPU-h). es3–4, if allowed, adds +0.4–0.9.

@@ -1,0 +1,32 @@
+# PLAN step 9 site-DR report manifest spec (make_site_manifest.py --spec this file --out scenarios_site_sitedr.yaml).
+# PLAN Gates "the new teacher also gets a report-only row under site DR on each primary kind": the frozen primaries
+# (thresholds primary = site_trench__omni, site_ledge_down__omni) with the 8 site-DR keys at the PLAN doses
+# (= step6_envs.SITE_DR = make_site_manifest.DEFAULT_SPEC sitedr.env) in their env block. REPORT ONLY: no gate reads a
+# _sitedr row; only SITE9_new runs them (es1-2, site_row.sh crash recorder only). `kinds` lists the primaries because
+# build() looks each _sitedr row up by id; the file therefore also holds those two rows and their _flat twins, which
+# are identical to scenarios_site.yaml's and are never launched from this file. scenarios_site.yaml
+# (site_step6.spec.yaml) is not touched (step6_envs.py check keeps it byte-identical and _sitedr-free).
+schema: 1
+base_manifest: experiments/2026-10-07_omni_phase2/scenarios_p2.yaml
+base_scenario: field_hard__omni
+episodes: 100
+episode_length_s: 80.0
+site_count: 20
+legacy_diff: "0.20:1.0"
+kinds:
+  trench: "0.6:1.0"
+  ledge_down: "0.6:1.0"
+blockers: null
+legacy_twins: []
+report_twins: {zero: [], freeze: []}
+sitedr:
+  kinds: [trench, ledge_down]
+  env:
+    KRABBY_SITE_GROUND_COMBINE: multiply
+    KRABBY_SITE_FOOT_FRICTION: "0.25:1.25"
+    KRABBY_SITE_FOOT_DYN_RATIO: "0.7:1.0"
+    KRABBY_SITE_FOOT_RESTITUTION: "0:0.5"
+    KRABBY_SITE_ACTION_DELAY: "0:2"
+    KRABBY_SITE_PROP_NOISE: "1.0"
+    KRABBY_SITE_ROD_SCALE: "0.8:1.2"
+    KRABBY_SITE_CAM_SCALE: "0.8:1.2"
