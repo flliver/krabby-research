@@ -817,3 +817,18 @@ eval_sha `4f04a278…` unchanged (dirty []).
 - **Launch.** Step 8 seed A (`pipeline.py run --spec chain/pipeline_site.yaml --run A`, ≈ 23 GPU-h) with a
   sentinel watcher and the two early-read watchers. At the 3000 read: STOP_AND_ASK on a fire or B5, the stage keeps
   running. GPU ≈ 12.3 / 60 h before launch.
+
+## 2026-10-30 23:35 — step 8 seed A, site-stage early read at it 3000
+
+- **Flat stages s1 → c6x all PASS** (F19 v1.2 gates, `chain/A/gates/`). c6x head `model_14995.pt`; field_light
+  0.87 pooled vs F19 0.965 carried as a watch into the site stage.
+- **Early read at site it 3000: RECORD_NOTIFY** (`results/step8/early_3000.json`, frozen lines and tool verified at
+  start and at read). Binding NS line NOT_FIRED (trench 0.105 m above its 0.078 m null; ledge_down 0.049 m at or
+  below its 0.057 m null; a fire needs both). B5 0.189 < 0.34. The stall monitor fires on trench and ledge_down,
+  so the PLAN_rev1 step-8 event row applies: record, notify, the stage continues, the user may kill (the site
+  stage is lost, ≈ 1.8 GPU-h at this point). Not a stop-and-ask; no action taken.
+- **Reading.** The primaries are near the bottom of their ladders after 3000 its (trench level 1.45, ledge_down
+  0.76; pits, straddle and terraces lower still), while field, flat and blocker columns sit at levels 4–6.
+  Blocker learning reads positive (T3 crash share falling, T4 0.998). A low primary level at the site head is a
+  gate-b risk (step 9), not a gate failure here; the 6000 read (report-only for NS) and the field_hard ≥ 0.635
+  site gate at 8000 come next.
