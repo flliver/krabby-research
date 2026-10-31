@@ -910,3 +910,41 @@ eval_sha `4f04a278…` unchanged (dirty []).
   < 135, step 9 still runs** for gates b / c / d / e and the rest of gate a. The payload miss is disclosed as a
   gate-a failure; by PLAN's decision rules seed A then cannot be accepted as the head and seed B does not launch
   until the user decides.
+
+## 2026-10-31 14:32 — step 8 seed A, p3b CEILING (max_stable 135); paired 0-kg FAIL fires the step-9 precondition
+
+- **The read** (`chain/A/gates/p3b.json`, v1.2; a ceiling stage never HALTs). max_stable **135** (0 / 45 / 90 / 135
+  stable; 180 fails only field_light 0.655 vs 0.85), so gate a's payload line is met. Paired 0-kg check **FAIL**,
+  use 2.08: `track_err back` worse by 0.118 / 0.128 vs R 0.0617 (≈ 20 SE; R binds). Pipeline END; its tstar pick is
+  p3a (max_stable 45; auto-text "accepted as chance", overridden by the 303f64de entry: not chance) with p3b
+  excluded. That pick is reported only; per the step-9 fill it is not the step-9 teacher.
+- **Diagnosis** `wf_47169094-fd0` (opus re-derivation, independent fable re-derivation, telemetry, options,
+  opus·xhigh synthesis; `results/step8/p3b_zero_kg_diagnosis.json`). Both re-derivations reproduce the gate to
+  float precision.
+  - **Pure speed overshoot, not a capability loss.** Back hold (cmd 0.22 m/s): 1.130 / 1.132 × command
+    (≈ 0.249 m/s, the training back semi-axis 0.25); all 100 episodes per seed > 1.0, 86–90 % > 1.10; survival 1.0.
+    fwd flipped 0.97 → 1.06 (passes vs p2a, use 0.71 / 0.57). Side |r − 1| improved 0.141 → 0.040 (the side WATCH
+    is the known one-sided artefact).
+  - **Load-independent.** Back 1.130 / 1.141 / 1.142 / 1.141 / 1.127 at 0 / 45 / 90 / 135 / 180 kg (T* 0.993 →
+    1.037, rising with load). It drifted up through both payload stages (p2a 1.01 → p3a 1.05 → p3b 1.13).
+    **Unprecedented**: the earlier maximum back |r − 1| at any stage of F19, R18 or site A was 0.061.
+  - **Mechanism (supported, not proven).** The reward pays for overshoot (progress term w 0.6, clamp 1.05 m/s,
+    one-sided: net overshoot cost 1.4 vs undershoot 2.6 per m/s), and promotion's track_ratio is uncapped at 1.
+    Training logs no per-category tracking tag. F19 ran the same weights and ended at 0.99, so the reward permits
+    the drift rather than forcing it.
+  - **Everything else held or improved.** field_hard 0.74 → 0.87, field_turn 0.97 → 0.995, side22 FAST/FAST,
+    p3a's right-hand move_turn loss gone (move_turn_r survival ≥ 0.97 up to 135 kg). The move_turn ratio drop
+    0.787 → 0.728 passes only because the scaled-drift margin doubled (its_past 5998). Unexplained:
+    `penalty_foot_idle_when_forward` −0.96 (p3a −0.16, F19 −0.09): a foot airborne > 1.8 s under a move command,
+    category unknown. LIVE never near (rolling max 0.485 vs 0.6).
+- **Step-9 projection (gate a against T*, es1).** p3b: suite back track_err +0.123 vs 0.0617 (use 1.9–2.0) is a
+  FAIL whatever SITE9_tstar reads. fwd +0.054 vs 0.0508 (use 1.01–1.06) is marginal. side / diag / field rows /
+  side22 / payload pass. p3a as a swap: side use 2.75 and payload 45 both FAIL. By PLAN's decision rules **seed A
+  cannot be accepted as the head and seed B cannot launch**, whatever b / c / d / e read. Gate b is itself expected
+  near its floor: primaries trained to levels ≈ 1.1–1.5 against an eval band of 5.4–9, and STOP 1 read 0/200 vs 0/200.
+- **Budget.** ≈ 36.1 / 60 GPU-h (step 8 seed A 23.75: s1–c6x 7.6, p2a 7.6, p3a 3.9, p3b 4.6). Full step 9
+  +11.4–13.9 (≈ 47.5–50.0); report-only b/c/d/e read +2.5–4; remedy + step 9 + seed B 61.5–66.8 (over the cap).
+- **What comes next is the user's** (the precondition: stop and ask). Options: (1) override the precondition and
+  run step 9 as pre-registered on p3b `model_28992` (the converse of decision 2, with the same consequence); (5) a
+  report-only partial read; (4) stop at step 8 and close; (3) a remedy fine-tune (not pre-registered, over the cap).
+  Recommendation (1), plus one rule fixed before any step-9 number: es3–4 run only if b and c both pass at es1–2.
