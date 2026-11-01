@@ -1,0 +1,351 @@
+{
+ "mode": "lowband",
+ "scenarios": {
+  "site_trench_d00_03__omni": {
+   "completed_and_crossed": {
+    "a": 0.885,
+    "b": 0.785,
+    "diff": 0.09999999999999998,
+    "se": 0.03229369072957596,
+    "ci95": [
+     0.03670436617003109,
+     0.16329563382996887
+    ],
+    "n": 200,
+    "le_noise": false
+   },
+   "completion": {
+    "a": 0.885,
+    "b": 0.8,
+    "diff": 0.08499999999999996,
+    "se": 0.03147446971356309,
+    "ci95": [
+     0.02331003936141631,
+     0.1466899606385836
+    ],
+    "n": 200,
+    "le_noise": false
+   },
+   "fall_time_s": {
+    "a_mean": 27.939999999999994,
+    "b_mean": 31.5365,
+    "a_falls": 23,
+    "b_falls": 40
+   },
+   "root_r_max_m": {
+    "a_mean": 4.617451351303649,
+    "b_mean": 4.20483148926773,
+    "diff": 0.4126198620359189,
+    "se": 0.05968183282666068,
+    "n": 200
+   }
+  },
+  "site_trench_d03_06__omni": {
+   "completed_and_crossed": {
+    "a": 0.08,
+    "b": 0.015,
+    "diff": 0.065,
+    "se": 0.01927708447710649,
+    "ci95": [
+     0.027216914424871286,
+     0.10278308557512872
+    ],
+    "n": 200,
+    "le_noise": false
+   },
+   "completion": {
+    "a": 0.08,
+    "b": 0.02,
+    "diff": 0.06,
+    "se": 0.020007829561199286,
+    "ci95": [
+     0.020784654060049396,
+     0.0992153459399506
+    ],
+    "n": 200,
+    "le_noise": false
+   },
+   "fall_time_s": {
+    "a_mean": 23.386521739130433,
+    "b_mean": 19.916632653061225,
+    "a_falls": 184,
+    "b_falls": 196
+   },
+   "root_r_max_m": {
+    "a_mean": 2.6257639862697357,
+    "b_mean": 2.3187435470568545,
+    "diff": 0.3070204392128816,
+    "se": 0.04775116095169653,
+    "n": 200
+   }
+  },
+  "site_ledge_down_d00_03__omni": {
+   "completed_and_crossed": {
+    "a": 0.995,
+    "b": 0.98,
+    "diff": 0.015000000000000013,
+    "se": 0.011380010915526411,
+    "ci95": [
+     -0.007304821394431751,
+     0.03730482139443178
+    ],
+    "n": 200,
+    "le_noise": true
+   },
+   "completion": {
+    "a": 0.995,
+    "b": 0.98,
+    "diff": 0.015000000000000013,
+    "se": 0.011380010915526411,
+    "ci95": [
+     -0.007304821394431751,
+     0.03730482139443178
+    ],
+    "n": 200,
+    "le_noise": true
+   },
+   "fall_time_s": {
+    "a_mean": 18.3,
+    "b_mean": 17.43,
+    "a_falls": 1,
+    "b_falls": 4
+   },
+   "root_r_max_m": {
+    "a_mean": 4.875791897268783,
+    "b_mean": 4.5514666856139945,
+    "diff": 0.3243252116547889,
+    "se": 0.035013898089266214,
+    "n": 200
+   }
+  },
+  "site_ledge_down_d03_06__omni": {
+   "completed_and_crossed": {
+    "a": 0.59,
+    "b": 0.29,
+    "diff": 0.3,
+    "se": 0.03442350069356689,
+    "ci95": [
+     0.2325299386406089,
+     0.3674700613593911
+    ],
+    "n": 200,
+    "le_noise": false
+   },
+   "completion": {
+    "a": 0.59,
+    "b": 0.29,
+    "diff": 0.3,
+    "se": 0.03442350069356689,
+    "ci95": [
+     0.2325299386406089,
+     0.3674700613593911
+    ],
+    "n": 200,
+    "le_noise": false
+   },
+   "fall_time_s": {
+    "a_mean": 16.277317073170728,
+    "b_mean": 16.37887323943662,
+    "a_falls": 82,
+    "b_falls": 142
+   },
+   "root_r_max_m": {
+    "a_mean": 3.35489609085786,
+    "b_mean": 2.533293509679754,
+    "diff": 0.821602581178106,
+    "se": 0.08997834710692483,
+    "n": 200
+   }
+  }
+ },
+ "report_only": true,
+ "who": "new",
+ "env_seeds": [
+  1,
+  2
+ ],
+ "status": "REPORT",
+ "roots": {
+  "rows_root": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr",
+  "lines": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-28_site_teacher/pilot2_lines.json",
+  "lines_sha256": "5762766fc332a28d9c1a6f3ee7c96236c40768ea013726405c858df71fb0cae7"
+ },
+ "rows": [
+  {
+   "label": "SITE9_new site_trench_d00_03__omni es1",
+   "status": "OK",
+   "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE9_new/site_trench_d00_03__omni/seed001/2026-10-31_23-30-51",
+   "problems": [],
+   "notes": [],
+   "checkpoint": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-31_09-56-26_seed19_X08_p3b_A15pB/model_28992.pt",
+   "code_sha": "525161a72c9b749f603873bd74a978ec240f13b977d3a30c5f5245a5f650b7cf",
+   "eval_sha": "4f04a278f439078dbf6a6fe8abe67dbbecce1e841d552ff5300f588dfad220c5",
+   "stripped_keys": []
+  },
+  {
+   "label": "SITE9_new site_trench_d00_03__omni es2",
+   "status": "OK",
+   "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE9_new/site_trench_d00_03__omni/seed002/2026-10-31_23-34-55",
+   "problems": [],
+   "notes": [],
+   "checkpoint": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-31_09-56-26_seed19_X08_p3b_A15pB/model_28992.pt",
+   "code_sha": "525161a72c9b749f603873bd74a978ec240f13b977d3a30c5f5245a5f650b7cf",
+   "eval_sha": "4f04a278f439078dbf6a6fe8abe67dbbecce1e841d552ff5300f588dfad220c5",
+   "stripped_keys": []
+  },
+  {
+   "label": "SITE9_tstar site_trench_d00_03__omni es1",
+   "status": "OK",
+   "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE9_tstar/site_trench_d00_03__omni/seed001/2026-10-30_00-49-44",
+   "problems": [],
+   "notes": [],
+   "checkpoint": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-22_11-14-00_seed19_X08_p3b_A15pB/model_25992.pt",
+   "code_sha": "525161a72c9b749f603873bd74a978ec240f13b977d3a30c5f5245a5f650b7cf",
+   "eval_sha": "4f04a278f439078dbf6a6fe8abe67dbbecce1e841d552ff5300f588dfad220c5",
+   "stripped_keys": []
+  },
+  {
+   "label": "SITE9_tstar site_trench_d00_03__omni es2",
+   "status": "OK",
+   "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE9_tstar/site_trench_d00_03__omni/seed002/2026-10-30_06-09-51",
+   "problems": [],
+   "notes": [],
+   "checkpoint": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-22_11-14-00_seed19_X08_p3b_A15pB/model_25992.pt",
+   "code_sha": "525161a72c9b749f603873bd74a978ec240f13b977d3a30c5f5245a5f650b7cf",
+   "eval_sha": "4f04a278f439078dbf6a6fe8abe67dbbecce1e841d552ff5300f588dfad220c5",
+   "stripped_keys": []
+  },
+  {
+   "label": "SITE9_new site_trench_d03_06__omni es1",
+   "status": "OK",
+   "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE9_new/site_trench_d03_06__omni/seed001/2026-10-31_23-46-46",
+   "problems": [],
+   "notes": [],
+   "checkpoint": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-31_09-56-26_seed19_X08_p3b_A15pB/model_28992.pt",
+   "code_sha": "525161a72c9b749f603873bd74a978ec240f13b977d3a30c5f5245a5f650b7cf",
+   "eval_sha": "4f04a278f439078dbf6a6fe8abe67dbbecce1e841d552ff5300f588dfad220c5",
+   "stripped_keys": []
+  },
+  {
+   "label": "SITE9_new site_trench_d03_06__omni es2",
+   "status": "OK",
+   "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE9_new/site_trench_d03_06__omni/seed002/2026-10-31_23-50-53",
+   "problems": [],
+   "notes": [],
+   "checkpoint": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-31_09-56-26_seed19_X08_p3b_A15pB/model_28992.pt",
+   "code_sha": "525161a72c9b749f603873bd74a978ec240f13b977d3a30c5f5245a5f650b7cf",
+   "eval_sha": "4f04a278f439078dbf6a6fe8abe67dbbecce1e841d552ff5300f588dfad220c5",
+   "stripped_keys": []
+  },
+  {
+   "label": "SITE9_tstar site_trench_d03_06__omni es1",
+   "status": "OK",
+   "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE9_tstar/site_trench_d03_06__omni/seed001/2026-10-30_00-53-40",
+   "problems": [],
+   "notes": [],
+   "checkpoint": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-22_11-14-00_seed19_X08_p3b_A15pB/model_25992.pt",
+   "code_sha": "525161a72c9b749f603873bd74a978ec240f13b977d3a30c5f5245a5f650b7cf",
+   "eval_sha": "4f04a278f439078dbf6a6fe8abe67dbbecce1e841d552ff5300f588dfad220c5",
+   "stripped_keys": []
+  },
+  {
+   "label": "SITE9_tstar site_trench_d03_06__omni es2",
+   "status": "OK",
+   "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE9_tstar/site_trench_d03_06__omni/seed002/2026-10-31_21-10-38",
+   "problems": [],
+   "notes": [],
+   "checkpoint": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-22_11-14-00_seed19_X08_p3b_A15pB/model_25992.pt",
+   "code_sha": "525161a72c9b749f603873bd74a978ec240f13b977d3a30c5f5245a5f650b7cf",
+   "eval_sha": "4f04a278f439078dbf6a6fe8abe67dbbecce1e841d552ff5300f588dfad220c5",
+   "stripped_keys": []
+  },
+  {
+   "label": "SITE9_new site_ledge_down_d00_03__omni es1",
+   "status": "OK",
+   "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE9_new/site_ledge_down_d00_03__omni/seed001/2026-10-31_23-38-55",
+   "problems": [],
+   "notes": [],
+   "checkpoint": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-31_09-56-26_seed19_X08_p3b_A15pB/model_28992.pt",
+   "code_sha": "525161a72c9b749f603873bd74a978ec240f13b977d3a30c5f5245a5f650b7cf",
+   "eval_sha": "4f04a278f439078dbf6a6fe8abe67dbbecce1e841d552ff5300f588dfad220c5",
+   "stripped_keys": []
+  },
+  {
+   "label": "SITE9_new site_ledge_down_d00_03__omni es2",
+   "status": "OK",
+   "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE9_new/site_ledge_down_d00_03__omni/seed002/2026-10-31_23-42-56",
+   "problems": [],
+   "notes": [],
+   "checkpoint": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-31_09-56-26_seed19_X08_p3b_A15pB/model_28992.pt",
+   "code_sha": "525161a72c9b749f603873bd74a978ec240f13b977d3a30c5f5245a5f650b7cf",
+   "eval_sha": "4f04a278f439078dbf6a6fe8abe67dbbecce1e841d552ff5300f588dfad220c5",
+   "stripped_keys": []
+  },
+  {
+   "label": "SITE9_tstar site_ledge_down_d00_03__omni es1",
+   "status": "OK",
+   "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE9_tstar/site_ledge_down_d00_03__omni/seed001/2026-10-30_00-57-32",
+   "problems": [],
+   "notes": [],
+   "checkpoint": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-22_11-14-00_seed19_X08_p3b_A15pB/model_25992.pt",
+   "code_sha": "525161a72c9b749f603873bd74a978ec240f13b977d3a30c5f5245a5f650b7cf",
+   "eval_sha": "4f04a278f439078dbf6a6fe8abe67dbbecce1e841d552ff5300f588dfad220c5",
+   "stripped_keys": []
+  },
+  {
+   "label": "SITE9_tstar site_ledge_down_d00_03__omni es2",
+   "status": "OK",
+   "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE9_tstar/site_ledge_down_d00_03__omni/seed002/2026-10-31_21-06-42",
+   "problems": [],
+   "notes": [],
+   "checkpoint": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-22_11-14-00_seed19_X08_p3b_A15pB/model_25992.pt",
+   "code_sha": "525161a72c9b749f603873bd74a978ec240f13b977d3a30c5f5245a5f650b7cf",
+   "eval_sha": "4f04a278f439078dbf6a6fe8abe67dbbecce1e841d552ff5300f588dfad220c5",
+   "stripped_keys": []
+  },
+  {
+   "label": "SITE9_new site_ledge_down_d03_06__omni es1",
+   "status": "OK",
+   "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE9_new/site_ledge_down_d03_06__omni/seed001/2026-10-31_23-54-56",
+   "problems": [],
+   "notes": [],
+   "checkpoint": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-31_09-56-26_seed19_X08_p3b_A15pB/model_28992.pt",
+   "code_sha": "525161a72c9b749f603873bd74a978ec240f13b977d3a30c5f5245a5f650b7cf",
+   "eval_sha": "4f04a278f439078dbf6a6fe8abe67dbbecce1e841d552ff5300f588dfad220c5",
+   "stripped_keys": []
+  },
+  {
+   "label": "SITE9_new site_ledge_down_d03_06__omni es2",
+   "status": "OK",
+   "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE9_new/site_ledge_down_d03_06__omni/seed002/2026-10-31_23-58-58",
+   "problems": [],
+   "notes": [],
+   "checkpoint": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-31_09-56-26_seed19_X08_p3b_A15pB/model_28992.pt",
+   "code_sha": "525161a72c9b749f603873bd74a978ec240f13b977d3a30c5f5245a5f650b7cf",
+   "eval_sha": "4f04a278f439078dbf6a6fe8abe67dbbecce1e841d552ff5300f588dfad220c5",
+   "stripped_keys": []
+  },
+  {
+   "label": "SITE9_tstar site_ledge_down_d03_06__omni es1",
+   "status": "OK",
+   "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE9_tstar/site_ledge_down_d03_06__omni/seed001/2026-10-30_01-01-23",
+   "problems": [],
+   "notes": [],
+   "checkpoint": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-22_11-14-00_seed19_X08_p3b_A15pB/model_25992.pt",
+   "code_sha": "525161a72c9b749f603873bd74a978ec240f13b977d3a30c5f5245a5f650b7cf",
+   "eval_sha": "4f04a278f439078dbf6a6fe8abe67dbbecce1e841d552ff5300f588dfad220c5",
+   "stripped_keys": []
+  },
+  {
+   "label": "SITE9_tstar site_ledge_down_d03_06__omni es2",
+   "status": "OK",
+   "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE9_tstar/site_ledge_down_d03_06__omni/seed002/2026-10-31_21-14-38",
+   "problems": [],
+   "notes": [],
+   "checkpoint": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-22_11-14-00_seed19_X08_p3b_A15pB/model_25992.pt",
+   "code_sha": "525161a72c9b749f603873bd74a978ec240f13b977d3a30c5f5245a5f650b7cf",
+   "eval_sha": "4f04a278f439078dbf6a6fe8abe67dbbecce1e841d552ff5300f588dfad220c5",
+   "stripped_keys": []
+  }
+ ]
+}

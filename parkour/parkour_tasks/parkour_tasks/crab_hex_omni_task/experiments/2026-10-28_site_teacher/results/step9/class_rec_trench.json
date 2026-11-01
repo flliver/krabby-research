@@ -1,0 +1,21 @@
+{
+ "wrapped": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE9_newrl/site_trench__omni/seed001/2026-11-01_00-52-38",
+ "comparisons": {
+  "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE9_new/site_trench__omni/seed001/2026-10-31_20-16-35": {
+   "rollout_bitwise_equal": true,
+   "episode_records_equal": true,
+   "aggregate_equal": true,
+   "reported_force": {
+    "elements_differing": 0,
+    "max_ulp": 0,
+    "where": []
+   },
+   "diffs": []
+  }
+ },
+ "problems": [],
+ "banks": [
+  "bank_w00.npz"
+ ],
+ "pass": true
+}

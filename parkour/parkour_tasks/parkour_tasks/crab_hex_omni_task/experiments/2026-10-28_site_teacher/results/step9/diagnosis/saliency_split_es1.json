@@ -1,0 +1,2535 @@
+{
+ "definitions": {
+  "falling_1s": "hazard state of an env whose episode ends in crab_failure, t >= fail_t - 1.0 s",
+  "falling_2s": "same with 2.0 s",
+  "pre_fall": "hazard state with t < fail_t - 2 s or env never fails",
+  "contrast": "probes.contrast (phase-matched, w = subset's own hazard bin shares) vs the suite moving no-hazard pool",
+  "cf_ratio": "mean flat-counterfactual ||a - a_flat|| on the subset / on the suite moving pool"
+ },
+ "teachers": {
+  "SITE9_new": {
+   "ckpt": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-31_09-56-26_seed19_X08_p3b_A15pB/model_28992.pt",
+   "suite_bank": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE9_new/suite__omni/seed001/2026-10-31_22-08-40/site_rec",
+   "layout": "v2",
+   "n_ref": 41977,
+   "ref_S_mean": 310.3693023844277,
+   "ref_cf_mean": 0.05326014757156372,
+   "ref_block_S_mean": [
+    213.84458967183485,
+    96.52471271259287
+   ]
+  },
+  "SITE9_tstar": {
+   "ckpt": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-22_11-14-00_seed19_X08_p3b_A15pB/model_25992.pt",
+   "suite_bank": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE9_tstar/suite__omni/seed001/2026-10-31_20-50-48/site_rec",
+   "layout": "v1",
+   "n_ref": 42000,
+   "ref_S_mean": 39.58639707478739,
+   "ref_cf_mean": 0.019857240840792656,
+   "ref_block_S_mean": [
+    39.58639707478739
+   ]
+  }
+ },
+ "rows": [
+  {
+   "teacher": "SITE9_new",
+   "kind": "trench",
+   "row": "site_trench__omni",
+   "bank": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE9_new/site_trench__omni/seed001/2026-10-31_20-16-35/site_rec",
+   "n_states": 8183,
+   "n_moving": 3332,
+   "n_env": 100,
+   "n_env_crab_failure": 100,
+   "n_hazard": 1755,
+   "n_hazard_falling_1s": 505,
+   "n_hazard_falling_2s": 973,
+   "n_hazard_on_cell": 725,
+   "contrast": {
+    "all": {
+     "n": 1755,
+     "contrast": 0.6849347951563549,
+     "bins": {
+      "tripod_a": {
+       "w": 0.15384615384615385,
+       "mean_hazard": 234.53814386835805,
+       "mean_ref": 328.1796034217917
+      },
+      "tripod_b": {
+       "w": 0.14871794871794872,
+       "mean_hazard": 218.30913213888803,
+       "mean_ref": 289.6848020759781
+      },
+      "all_six": {
+       "w": 0.0005698005698005698,
+       "mean_hazard": 218.57290470600128,
+       "mean_ref": 312.9236993572196
+      },
+      "other": {
+       "w": 0.6968660968660969,
+       "mean_hazard": 206.61655071499595,
+       "mean_ref": 311.0069871840441
+      }
+     }
+    },
+    "falling_1s": {
+     "n": 505,
+     "contrast": 0.5633342760353296,
+     "bins": {
+      "tripod_a": {
+       "w": 0.08514851485148515,
+       "mean_hazard": 193.15827817972317,
+       "mean_ref": 328.1796034217917
+      },
+      "tripod_b": {
+       "w": 0.027722772277227723,
+       "mean_hazard": 178.33564410890853,
+       "mean_ref": 289.6848020759781
+      },
+      "all_six": {
+       "w": 0.0,
+       "mean_hazard": null,
+       "mean_ref": 312.9236993572196
+      },
+      "other": {
+       "w": 0.8871287128712871,
+       "mean_hazard": 173.93251102610625,
+       "mean_ref": 311.0069871840441
+      }
+     }
+    },
+    "falling_2s": {
+     "n": 973,
+     "contrast": 0.6348828853360771,
+     "bins": {
+      "tripod_a": {
+       "w": 0.1459403905447071,
+       "mean_hazard": 223.13068245162427,
+       "mean_ref": 328.1796034217917
+      },
+      "tripod_b": {
+       "w": 0.09558067831449127,
+       "mean_hazard": 199.62002564117472,
+       "mean_ref": 289.6848020759781
+      },
+      "all_six": {
+       "w": 0.0,
+       "mean_hazard": null,
+       "mean_ref": 312.9236993572196
+      },
+      "other": {
+       "w": 0.7584789311408017,
+       "mean_hazard": 192.63114165609608,
+       "mean_ref": 311.0069871840441
+      }
+     }
+    },
+    "pre_fall": {
+     "n": 782,
+     "contrast": 0.7476618810663898,
+     "bins": {
+      "tripod_a": {
+       "w": 0.1636828644501279,
+       "mean_hazard": 247.19329637754709,
+       "mean_ref": 328.1796034217917
+      },
+      "tripod_b": {
+       "w": 0.21483375959079284,
+       "mean_hazard": 228.65488752155076,
+       "mean_ref": 289.6848020759781
+      },
+      "all_six": {
+       "w": 0.0012787723785166241,
+       "mean_hazard": 218.57290470600128,
+       "mean_ref": 312.9236993572196
+      },
+      "other": {
+       "w": 0.6202046035805626,
+       "mean_hazard": 227.8974412004972,
+       "mean_ref": 311.0069871840441
+      }
+     }
+    },
+    "foot_on_hazard_cell": {
+     "n": 725,
+     "contrast": 0.6011253780579991,
+     "bins": {
+      "tripod_a": {
+       "w": 0.07310344827586207,
+       "mean_hazard": 188.44717442089657,
+       "mean_ref": 328.1796034217917
+      },
+      "tripod_b": {
+       "w": 0.03310344827586207,
+       "mean_hazard": 175.3971790149808,
+       "mean_ref": 289.6848020759781
+      },
+      "all_six": {
+       "w": 0.0,
+       "mean_hazard": null,
+       "mean_ref": 312.9236993572196
+      },
+      "other": {
+       "w": 0.8937931034482759,
+       "mean_hazard": 187.62971497304093,
+       "mean_ref": 311.0069871840441
+      }
+     }
+    },
+    "hazard_0_to_0p5m": {
+     "n": 1030,
+     "contrast": 0.7442765479552462,
+     "bins": {
+      "tripod_a": {
+       "w": 0.21067961165048543,
+       "mean_hazard": 245.79538525414358,
+       "mean_ref": 328.1796034217917
+      },
+      "tripod_b": {
+       "w": 0.23009708737864076,
+       "mean_hazard": 222.65464637928372,
+       "mean_ref": 289.6848020759781
+      },
+      "all_six": {
+       "w": 0.000970873786407767,
+       "mean_hazard": 218.57290470600128,
+       "mean_ref": 312.9236993572196
+      },
+      "other": {
+       "w": 0.558252427184466,
+       "mean_hazard": 228.01388908158177,
+       "mean_ref": 311.0069871840441
+      }
+     }
+    }
+   },
+   "block_contrast": {
+    "scan": {
+     "all": 0.6954966965252642,
+     "pre_fall": 0.757609061266288,
+     "hazard_mean": 149.07267807297558,
+     "ref_mean": 213.84458967183485
+    },
+    "foot_patches": {
+     "all": 0.6613872946429384,
+     "pre_fall": 0.7254692877624173,
+     "hazard_mean": 63.58521181981788,
+     "ref_mean": 96.52471271259287
+    }
+   },
+   "cf": {
+    "hazard": {
+     "n": 1755,
+     "mean": 1.2032625675201416,
+     "median": 1.1082135438919067,
+     "ratio_to_suite": 22.592174869650172
+    },
+    "falling_2s": {
+     "n": 973,
+     "mean": 1.2422581911087036,
+     "median": 1.166070818901062,
+     "ratio_to_suite": 23.32434752343723
+    },
+    "pre_fall": {
+     "n": 782,
+     "mean": 1.15474271774292,
+     "median": 0.9541167616844177,
+     "ratio_to_suite": 21.681177585761176
+    },
+    "within_row_far": {
+     "n": 0,
+     "mean": null,
+     "median": null,
+     "ratio_to_suite": null
+    },
+    "suite_ref_mean": 0.05326014757156372
+   }
+  },
+  {
+   "teacher": "SITE9_tstar",
+   "kind": "trench",
+   "row": "site_trench__omni",
+   "bank": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE9_tstar/site_trench__omni/seed001/2026-10-30_00-41-28/site_rec",
+   "n_states": 8511,
+   "n_moving": 3711,
+   "n_env": 100,
+   "n_env_crab_failure": 100,
+   "n_hazard": 1906,
+   "n_hazard_falling_1s": 507,
+   "n_hazard_falling_2s": 1007,
+   "n_hazard_on_cell": 702,
+   "contrast": {
+    "all": {
+     "n": 1906,
+     "contrast": 0.9878535631805635,
+     "bins": {
+      "tripod_a": {
+       "w": 0.23452256033578175,
+       "mean_hazard": 33.92639456792699,
+       "mean_ref": 36.728347548163235
+      },
+      "tripod_b": {
+       "w": 0.1353620146904512,
+       "mean_hazard": 39.65843359837236,
+       "mean_ref": 40.055357836601594
+      },
+      "all_six": {
+       "w": 0.0,
+       "mean_hazard": null,
+       "mean_ref": 39.926013950123846
+      },
+      "other": {
+       "w": 0.630115424973767,
+       "mean_hazard": 42.436376897073806,
+       "mean_ref": 42.090052589343934
+      }
+     }
+    },
+    "falling_1s": {
+     "n": 507,
+     "contrast": 0.9633252068713856,
+     "bins": {
+      "tripod_a": {
+       "w": 0.03747534516765286,
+       "mean_hazard": 34.29110508843472,
+       "mean_ref": 36.728347548163235
+      },
+      "tripod_b": {
+       "w": 0.05917159763313609,
+       "mean_hazard": 38.049513699611026,
+       "mean_ref": 40.055357836601594
+      },
+      "all_six": {
+       "w": 0.0,
+       "mean_hazard": null,
+       "mean_ref": 39.926013950123846
+      },
+      "other": {
+       "w": 0.903353057199211,
+       "mean_hazard": 40.62679985269709,
+       "mean_ref": 42.090052589343934
+      }
+     }
+    },
+    "falling_2s": {
+     "n": 1007,
+     "contrast": 0.9945552936844956,
+     "bins": {
+      "tripod_a": {
+       "w": 0.10625620655412116,
+       "mean_hazard": 34.33260820736395,
+       "mean_ref": 36.728347548163235
+      },
+      "tripod_b": {
+       "w": 0.14399205561072492,
+       "mean_hazard": 40.07628177116657,
+       "mean_ref": 40.055357836601594
+      },
+      "all_six": {
+       "w": 0.0,
+       "mean_hazard": null,
+       "mean_ref": 39.926013950123846
+      },
+      "other": {
+       "w": 0.7497517378351539,
+       "mean_hazard": 42.126169125765365,
+       "mean_ref": 42.090052589343934
+      }
+     }
+    },
+    "pre_fall": {
+     "n": 899,
+     "contrast": 0.9800787835620157,
+     "bins": {
+      "tripod_a": {
+       "w": 0.3781979977753059,
+       "mean_hazard": 33.79855674610418,
+       "mean_ref": 36.728347548163235
+      },
+      "tripod_b": {
+       "w": 0.12569521690767518,
+       "mean_hazard": 39.12225673947714,
+       "mean_ref": 40.055357836601594
+      },
+      "all_six": {
+       "w": 0.0,
+       "mean_hazard": null,
+       "mean_ref": 39.926013950123846
+      },
+      "other": {
+       "w": 0.4961067853170189,
+       "mean_hazard": 42.96150440231567,
+       "mean_ref": 42.090052589343934
+      }
+     }
+    },
+    "foot_on_hazard_cell": {
+     "n": 702,
+     "contrast": 0.9581555056465183,
+     "bins": {
+      "tripod_a": {
+       "w": 0.06695156695156695,
+       "mean_hazard": 33.523782421933845,
+       "mean_ref": 36.728347548163235
+      },
+      "tripod_b": {
+       "w": 0.12535612535612536,
+       "mean_hazard": 38.322604692117736,
+       "mean_ref": 40.055357836601594
+      },
+      "all_six": {
+       "w": 0.0,
+       "mean_hazard": null,
+       "mean_ref": 39.926013950123846
+      },
+      "other": {
+       "w": 0.8076923076923077,
+       "mean_hazard": 40.47584746149902,
+       "mean_ref": 42.090052589343934
+      }
+     }
+    },
+    "hazard_0_to_0p5m": {
+     "n": 1204,
+     "contrast": 1.0057985330249464,
+     "bins": {
+      "tripod_a": {
+       "w": 0.33222591362126247,
+       "mean_hazard": 33.97370149508119,
+       "mean_ref": 36.728347548163235
+      },
+      "tripod_b": {
+       "w": 0.14119601328903655,
+       "mean_hazard": 40.34992150278652,
+       "mean_ref": 40.055357836601594
+      },
+      "all_six": {
+       "w": 0.0,
+       "mean_hazard": null,
+       "mean_ref": 39.926013950123846
+      },
+      "other": {
+       "w": 0.526578073089701,
+       "mean_hazard": 44.18972104529289,
+       "mean_ref": 42.090052589343934
+      }
+     }
+    }
+   },
+   "block_contrast": {
+    "scan": {
+     "all": 0.9878535631805635,
+     "pre_fall": 0.9800787835620157,
+     "hazard_mean": 40.064566051221966,
+     "ref_mean": 39.58639707478739
+    }
+   },
+   "cf": {
+    "hazard": {
+     "n": 1906,
+     "mean": 0.32959169149398804,
+     "median": 0.3258041441440582,
+     "ratio_to_suite": 16.59806083516442
+    },
+    "falling_2s": {
+     "n": 1007,
+     "mean": 0.3809322416782379,
+     "median": 0.37162551283836365,
+     "ratio_to_suite": 19.183543410305536
+    },
+    "pre_fall": {
+     "n": 899,
+     "mean": 0.27208343148231506,
+     "median": 0.24660255014896393,
+     "ratio_to_suite": 13.7019757006409
+    },
+    "within_row_far": {
+     "n": 0,
+     "mean": null,
+     "median": null,
+     "ratio_to_suite": null
+    },
+    "suite_ref_mean": 0.019857240840792656
+   }
+  },
+  {
+   "teacher": "SITE9_new",
+   "kind": "ledge_down",
+   "row": "site_ledge_down__omni",
+   "bank": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE9_new/site_ledge_down__omni/seed001/2026-10-31_21-55-33/site_rec",
+   "n_states": 7484,
+   "n_moving": 2684,
+   "n_env": 100,
+   "n_env_crab_failure": 100,
+   "n_hazard": 2418,
+   "n_hazard_falling_1s": 466,
+   "n_hazard_falling_2s": 950,
+   "n_hazard_on_cell": 853,
+   "contrast": {
+    "all": {
+     "n": 2418,
+     "contrast": 0.7011353860122044,
+     "bins": {
+      "tripod_a": {
+       "w": 0.13730355665839536,
+       "mean_hazard": 231.73594997410314,
+       "mean_ref": 328.1796034217917
+      },
+      "tripod_b": {
+       "w": 0.17245657568238212,
+       "mean_hazard": 223.93819550158594,
+       "mean_ref": 289.6848020759781
+      },
+      "all_six": {
+       "w": 0.0012406947890818859,
+       "mean_hazard": 244.44282384713492,
+       "mean_ref": 312.9236993572196
+      },
+      "other": {
+       "w": 0.6889991728701406,
+       "mean_hazard": 212.47283444683305,
+       "mean_ref": 311.0069871840441
+      }
+     }
+    },
+    "falling_1s": {
+     "n": 466,
+     "contrast": 0.5845636813785717,
+     "bins": {
+      "tripod_a": {
+       "w": 0.02145922746781116,
+       "mean_hazard": 168.28254123926163,
+       "mean_ref": 328.1796034217917
+      },
+      "tripod_b": {
+       "w": 0.03648068669527897,
+       "mean_hazard": 193.84691875822404,
+       "mean_ref": 289.6848020759781
+      },
+      "all_six": {
+       "w": 0.0,
+       "mean_hazard": null,
+       "mean_ref": 312.9236993572196
+      },
+      "other": {
+       "w": 0.9420600858369099,
+       "mean_hazard": 181.39100299330943,
+       "mean_ref": 311.0069871840441
+      }
+     }
+    },
+    "falling_2s": {
+     "n": 950,
+     "contrast": 0.6262872024108883,
+     "bins": {
+      "tripod_a": {
+       "w": 0.08947368421052632,
+       "mean_hazard": 204.99832068331102,
+       "mean_ref": 328.1796034217917
+      },
+      "tripod_b": {
+       "w": 0.1,
+       "mean_hazard": 200.75549122785267,
+       "mean_ref": 289.6848020759781
+      },
+      "all_six": {
+       "w": 0.0,
+       "mean_hazard": null,
+       "mean_ref": 312.9236993572196
+      },
+      "other": {
+       "w": 0.8105263157894737,
+       "mean_hazard": 192.45408342337453,
+       "mean_ref": 311.0069871840441
+      }
+     }
+    },
+    "pre_fall": {
+     "n": 1468,
+     "contrast": 0.7497586364809942,
+     "bins": {
+      "tripod_a": {
+       "w": 0.16825613079019072,
+       "mean_hazard": 240.9371584344972,
+       "mean_ref": 328.1796034217917
+      },
+      "tripod_b": {
+       "w": 0.21934604904632152,
+       "mean_hazard": 230.7778132220973,
+       "mean_ref": 289.6848020759781
+      },
+      "all_six": {
+       "w": 0.0020435967302452314,
+       "mean_hazard": 244.44282384713492,
+       "mean_ref": 312.9236993572196
+      },
+      "other": {
+       "w": 0.6103542234332425,
+       "mean_hazard": 229.67644860761771,
+       "mean_ref": 311.0069871840441
+      }
+     }
+    },
+    "foot_on_hazard_cell": {
+     "n": 853,
+     "contrast": 0.6244135875858782,
+     "bins": {
+      "tripod_a": {
+       "w": 0.08909730363423213,
+       "mean_hazard": 192.2044619988454,
+       "mean_ref": 328.1796034217917
+      },
+      "tripod_b": {
+       "w": 0.05509964830011723,
+       "mean_hazard": 202.1956971959865,
+       "mean_ref": 289.6848020759781
+      },
+      "all_six": {
+       "w": 0.0011723329425556857,
+       "mean_hazard": 240.32887887954712,
+       "mean_ref": 312.9236993572196
+      },
+      "other": {
+       "w": 0.854630715123095,
+       "mean_hazard": 194.08689270216578,
+       "mean_ref": 311.0069871840441
+      }
+     }
+    },
+    "hazard_0_to_0p5m": {
+     "n": 1565,
+     "contrast": 0.7433027875228999,
+     "bins": {
+      "tripod_a": {
+       "w": 0.1635782747603834,
+       "mean_hazard": 243.4718604667578,
+       "mean_ref": 328.1796034217917
+      },
+      "tripod_b": {
+       "w": 0.2364217252396166,
+       "mean_hazard": 226.7000804214864,
+       "mean_ref": 289.6848020759781
+      },
+      "all_six": {
+       "w": 0.0012779552715654952,
+       "mean_hazard": 246.4997963309288,
+       "mean_ref": 312.9236993572196
+      },
+      "other": {
+       "w": 0.5987220447284345,
+       "mean_hazard": 226.77737183409286,
+       "mean_ref": 311.0069871840441
+      }
+     }
+    }
+   },
+   "block_contrast": {
+    "scan": {
+     "all": 0.7041078651044328,
+     "pre_fall": 0.7501137283354922,
+     "hazard_mean": 150.59651344408172,
+     "ref_mean": 213.84458967183485
+    },
+    "foot_patches": {
+     "all": 0.6944995487073351,
+     "pre_fall": 0.7489665221684938,
+     "hazard_mean": 66.53815718268785,
+     "ref_mean": 96.52471271259287
+    }
+   },
+   "cf": {
+    "hazard": {
+     "n": 2418,
+     "mean": 1.2364795207977295,
+     "median": 1.1649880409240723,
+     "ratio_to_suite": 23.215848569257474
+    },
+    "falling_2s": {
+     "n": 950,
+     "mean": 1.4935781955718994,
+     "median": 1.5250871181488037,
+     "ratio_to_suite": 28.04307279781816
+    },
+    "pre_fall": {
+     "n": 1468,
+     "mean": 1.0701011419296265,
+     "median": 0.9456527829170227,
+     "ratio_to_suite": 20.09196727237322
+    },
+    "within_row_far": {
+     "n": 101,
+     "mean": 1.5869953632354736,
+     "median": 1.6442581415176392,
+     "ratio_to_suite": 29.79705155910591
+    },
+    "suite_ref_mean": 0.05326014757156372
+   }
+  },
+  {
+   "teacher": "SITE9_tstar",
+   "kind": "ledge_down",
+   "row": "site_ledge_down__omni",
+   "bank": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE9_tstar/site_ledge_down__omni/seed001/2026-10-30_00-48-33/site_rec",
+   "n_states": 7284,
+   "n_moving": 2484,
+   "n_env": 100,
+   "n_env_crab_failure": 100,
+   "n_hazard": 2396,
+   "n_hazard_falling_1s": 509,
+   "n_hazard_falling_2s": 1009,
+   "n_hazard_on_cell": 797,
+   "contrast": {
+    "all": {
+     "n": 2396,
+     "contrast": 1.0121695349306883,
+     "bins": {
+      "tripod_a": {
+       "w": 0.24165275459098498,
+       "mean_hazard": 32.917429563552396,
+       "mean_ref": 36.728347548163235
+      },
+      "tripod_b": {
+       "w": 0.1147746243739566,
+       "mean_hazard": 40.25239563291723,
+       "mean_ref": 40.055357836601594
+      },
+      "all_six": {
+       "w": 0.00041736227045075126,
+       "mean_hazard": 49.685704708099365,
+       "mean_ref": 39.926013950123846
+      },
+      "other": {
+       "w": 0.6431552587646077,
+       "mean_hazard": 44.24789276724895,
+       "mean_ref": 42.090052589343934
+      }
+     }
+    },
+    "falling_1s": {
+     "n": 509,
+     "contrast": 1.0350349842403395,
+     "bins": {
+      "tripod_a": {
+       "w": 0.03339882121807466,
+       "mean_hazard": 32.193774444215435,
+       "mean_ref": 36.728347548163235
+      },
+      "tripod_b": {
+       "w": 0.019646365422396856,
+       "mean_hazard": 37.86705852150917,
+       "mean_ref": 40.055357836601594
+      },
+      "all_six": {
+       "w": 0.0,
+       "mean_hazard": null,
+       "mean_ref": 39.926013950123846
+      },
+      "other": {
+       "w": 0.9469548133595285,
+       "mean_hazard": 43.844509562763434,
+       "mean_ref": 42.090052589343934
+      }
+     }
+    },
+    "falling_2s": {
+     "n": 1009,
+     "contrast": 1.0219580007790354,
+     "bins": {
+      "tripod_a": {
+       "w": 0.12983151635282458,
+       "mean_hazard": 31.628276354938972,
+       "mean_ref": 36.728347548163235
+      },
+      "tripod_b": {
+       "w": 0.053518334985133795,
+       "mean_hazard": 38.61722950802909,
+       "mean_ref": 40.055357836601594
+      },
+      "all_six": {
+       "w": 0.0,
+       "mean_hazard": null,
+       "mean_ref": 39.926013950123846
+      },
+      "other": {
+       "w": 0.8166501486620417,
+       "mean_hazard": 44.10517886013371,
+       "mean_ref": 42.090052589343934
+      }
+     }
+    },
+    "pre_fall": {
+     "n": 1387,
+     "contrast": 1.0048259227735108,
+     "bins": {
+      "tripod_a": {
+       "w": 0.32299927901946646,
+       "mean_hazard": 33.29439177410677,
+       "mean_ref": 36.728347548163235
+      },
+      "tripod_b": {
+       "w": 0.15933669790915644,
+       "mean_hazard": 40.651938486962294,
+       "mean_ref": 40.055357836601594
+      },
+      "all_six": {
+       "w": 0.0007209805335255948,
+       "mean_hazard": 49.685704708099365,
+       "mean_ref": 39.926013950123846
+      },
+      "other": {
+       "w": 0.5169430425378515,
+       "mean_hazard": 44.41190428672309,
+       "mean_ref": 42.090052589343934
+      }
+     }
+    },
+    "foot_on_hazard_cell": {
+     "n": 797,
+     "contrast": 1.0204820604497171,
+     "bins": {
+      "tripod_a": {
+       "w": 0.1028858218318695,
+       "mean_hazard": 31.180214661650542,
+       "mean_ref": 36.728347548163235
+      },
+      "tripod_b": {
+       "w": 0.03889585947302384,
+       "mean_hazard": 37.41725424605031,
+       "mean_ref": 40.055357836601594
+      },
+      "all_six": {
+       "w": 0.0,
+       "mean_hazard": null,
+       "mean_ref": 39.926013950123846
+      },
+      "other": {
+       "w": 0.8582183186951067,
+       "mean_hazard": 43.864201098593355,
+       "mean_ref": 42.090052589343934
+      }
+     }
+    },
+    "hazard_0_to_0p5m": {
+     "n": 1599,
+     "contrast": 1.0078870732467513,
+     "bins": {
+      "tripod_a": {
+       "w": 0.31081926203877425,
+       "mean_hazard": 33.20405254535512,
+       "mean_ref": 36.728347548163235
+      },
+      "tripod_b": {
+       "w": 0.15259537210756724,
+       "mean_hazard": 40.61259802223229,
+       "mean_ref": 40.055357836601594
+      },
+      "all_six": {
+       "w": 0.0006253908692933083,
+       "mean_hazard": 49.685704708099365,
+       "mean_ref": 39.926013950123846
+      },
+      "other": {
+       "w": 0.5359599749843652,
+       "mean_hazard": 44.55412975833463,
+       "mean_ref": 42.090052589343934
+      }
+     }
+    }
+   },
+   "block_contrast": {
+    "scan": {
+     "all": 1.0121695349306883,
+     "pre_fall": 1.0048259227735108,
+     "hazard_mean": 41.053542978041655,
+     "ref_mean": 39.58639707478739
+    }
+   },
+   "cf": {
+    "hazard": {
+     "n": 2396,
+     "mean": 0.635872483253479,
+     "median": 0.5734146237373352,
+     "ratio_to_suite": 32.02219726051811
+    },
+    "falling_2s": {
+     "n": 1009,
+     "mean": 0.8431713581085205,
+     "median": 0.7969379425048828,
+     "ratio_to_suite": 42.461657431096704
+    },
+    "pre_fall": {
+     "n": 1387,
+     "mean": 0.48506882786750793,
+     "median": 0.4405493140220642,
+     "ratio_to_suite": 24.42780604599572
+    },
+    "within_row_far": {
+     "n": 3,
+     "mean": 0.6343387365341187,
+     "median": 0.6011548638343811,
+     "ratio_to_suite": 31.94495859822574
+    },
+    "suite_ref_mean": 0.019857240840792656
+   }
+  },
+  {
+   "teacher": "SITE9_new",
+   "kind": "trench",
+   "row": "site_trench_d00_03__omni",
+   "bank": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE9_new/site_trench_d00_03__omni/seed001/2026-10-31_23-30-51/site_rec",
+   "n_states": 33352,
+   "n_moving": 18379,
+   "n_env": 100,
+   "n_env_crab_failure": 16,
+   "n_hazard": 10577,
+   "n_hazard_falling_1s": 71,
+   "n_hazard_falling_2s": 146,
+   "n_hazard_on_cell": 3218,
+   "contrast": {
+    "all": {
+     "n": 10577,
+     "contrast": 0.973644875972949,
+     "bins": {
+      "tripod_a": {
+       "w": 0.25905266143518957,
+       "mean_hazard": 330.1033207090667,
+       "mean_ref": 328.1796034217917
+      },
+      "tripod_b": {
+       "w": 0.25857993760045384,
+       "mean_hazard": 275.5610367171507,
+       "mean_ref": 289.6848020759781
+      },
+      "all_six": {
+       "w": 0.0010399924364186443,
+       "mean_hazard": 316.9932608387687,
+       "mean_ref": 312.9236993572196
+      },
+      "other": {
+       "w": 0.481327408527938,
+       "mean_hazard": 300.57942951049864,
+       "mean_ref": 311.0069871840441
+      }
+     }
+    },
+    "falling_1s": {
+     "n": 71,
+     "contrast": 0.8580780364641541,
+     "bins": {
+      "tripod_a": {
+       "w": 0.0,
+       "mean_hazard": null,
+       "mean_ref": 328.1796034217917
+      },
+      "tripod_b": {
+       "w": 0.014084507042253521,
+       "mean_hazard": 330.30641973018646,
+       "mean_ref": 289.6848020759781
+      },
+      "all_six": {
+       "w": 0.0,
+       "mean_hazard": null,
+       "mean_ref": 312.9236993572196
+      },
+      "other": {
+       "w": 0.9859154929577465,
+       "mean_hazard": 265.7006326956408,
+       "mean_ref": 311.0069871840441
+      }
+     }
+    },
+    "falling_2s": {
+     "n": 146,
+     "contrast": 0.892043631614359,
+     "bins": {
+      "tripod_a": {
+       "w": 0.02054794520547945,
+       "mean_hazard": 304.6747483809789,
+       "mean_ref": 328.1796034217917
+      },
+      "tripod_b": {
+       "w": 0.00684931506849315,
+       "mean_hazard": 330.30641973018646,
+       "mean_ref": 289.6848020759781
+      },
+      "all_six": {
+       "w": 0.0,
+       "mean_hazard": null,
+       "mean_ref": 312.9236993572196
+      },
+      "other": {
+       "w": 0.9726027397260274,
+       "mean_hazard": 276.6735797260009,
+       "mean_ref": 311.0069871840441
+      }
+     }
+    },
+    "pre_fall": {
+     "n": 10431,
+     "contrast": 0.9747917720629026,
+     "bins": {
+      "tripod_a": {
+       "w": 0.26239095005272745,
+       "mean_hazard": 330.13119272842516,
+       "mean_ref": 328.1796034217917
+      },
+      "tripod_b": {
+       "w": 0.26210334579618444,
+       "mean_hazard": 275.5410128023691,
+       "mean_ref": 289.6848020759781
+      },
+      "all_six": {
+       "w": 0.001054548940657655,
+       "mean_hazard": 316.9932608387687,
+       "mean_ref": 312.9236993572196
+      },
+      "other": {
+       "w": 0.47445115521043046,
+       "mean_hazard": 301.2653520543254,
+       "mean_ref": 311.0069871840441
+      }
+     }
+    },
+    "foot_on_hazard_cell": {
+     "n": 3218,
+     "contrast": 0.9617868138000477,
+     "bins": {
+      "tripod_a": {
+       "w": 0.19515226848974518,
+       "mean_hazard": 339.4698817617005,
+       "mean_ref": 328.1796034217917
+      },
+      "tripod_b": {
+       "w": 0.22591671845866998,
+       "mean_hazard": 267.3775432696041,
+       "mean_ref": 289.6848020759781
+      },
+      "all_six": {
+       "w": 0.0018645121193287756,
+       "mean_hazard": 310.9117145339648,
+       "mean_ref": 312.9236993572196
+      },
+      "other": {
+       "w": 0.5770665009322561,
+       "mean_hazard": 295.43047679032316,
+       "mean_ref": 311.0069871840441
+      }
+     }
+    },
+    "hazard_0_to_0p5m": {
+     "n": 7359,
+     "contrast": 0.9788206641541456,
+     "bins": {
+      "tripod_a": {
+       "w": 0.28699551569506726,
+       "mean_hazard": 327.3181879718252,
+       "mean_ref": 328.1796034217917
+      },
+      "tripod_b": {
+       "w": 0.27286316075553746,
+       "mean_hazard": 278.52388519143676,
+       "mean_ref": 289.6848020759781
+      },
+      "all_six": {
+       "w": 0.0006794401413235494,
+       "mean_hazard": 324.2911164045334,
+       "mean_ref": 312.9236993572196
+      },
+      "other": {
+       "w": 0.43946188340807174,
+       "mean_hazard": 303.53601738970883,
+       "mean_ref": 311.0069871840441
+      }
+     }
+    }
+   },
+   "block_contrast": {
+    "scan": {
+     "all": 0.9755163099706381,
+     "pre_fall": 0.9764457272273449,
+     "hazard_mean": 208.50314893401998,
+     "ref_mean": 213.84458967183485
+    },
+    "foot_patches": {
+     "all": 0.9694872841669502,
+     "pre_fall": 0.9711177430561605,
+     "hazard_mean": 93.27233898045718,
+     "ref_mean": 96.52471271259287
+    }
+   },
+   "cf": {
+    "hazard": {
+     "n": 10577,
+     "mean": 0.23087550699710846,
+     "median": 0.1630786657333374,
+     "ratio_to_suite": 4.334864200045437
+    },
+    "falling_2s": {
+     "n": 146,
+     "mean": 0.496760755777359,
+     "median": 0.3896021842956543,
+     "ratio_to_suite": 9.327063074879387
+    },
+    "pre_fall": {
+     "n": 10431,
+     "mean": 0.2271539717912674,
+     "median": 0.16071419417858124,
+     "ratio_to_suite": 4.2649895306063295
+    },
+    "within_row_far": {
+     "n": 1168,
+     "mean": 0.050955191254615784,
+     "median": 0.044740088284015656,
+     "ratio_to_suite": 0.956722682492555
+    },
+    "suite_ref_mean": 0.05326014757156372
+   }
+  },
+  {
+   "teacher": "SITE9_tstar",
+   "kind": "trench",
+   "row": "site_trench_d00_03__omni",
+   "bank": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE9_tstar/site_trench_d00_03__omni/seed001/2026-10-30_00-49-44/site_rec",
+   "n_states": 32680,
+   "n_moving": 17999,
+   "n_env": 100,
+   "n_env_crab_failure": 18,
+   "n_hazard": 11760,
+   "n_hazard_falling_1s": 85,
+   "n_hazard_falling_2s": 170,
+   "n_hazard_on_cell": 3964,
+   "contrast": {
+    "all": {
+     "n": 11760,
+     "contrast": 0.9844133908414482,
+     "bins": {
+      "tripod_a": {
+       "w": 0.2839285714285714,
+       "mean_hazard": 37.13308527425721,
+       "mean_ref": 36.728347548163235
+      },
+      "tripod_b": {
+       "w": 0.23112244897959183,
+       "mean_hazard": 38.564878255074035,
+       "mean_ref": 40.055357836601594
+      },
+      "all_six": {
+       "w": 0.0035714285714285713,
+       "mean_hazard": 39.95107507138025,
+       "mean_ref": 39.926013950123846
+      },
+      "other": {
+       "w": 0.4813775510204082,
+       "mean_hazard": 41.268689819679224,
+       "mean_ref": 42.090052589343934
+      }
+     }
+    },
+    "falling_1s": {
+     "n": 85,
+     "contrast": 0.9117204277732467,
+     "bins": {
+      "tripod_a": {
+       "w": 0.0,
+       "mean_hazard": null,
+       "mean_ref": 36.728347548163235
+      },
+      "tripod_b": {
+       "w": 0.0,
+       "mean_hazard": null,
+       "mean_ref": 40.055357836601594
+      },
+      "all_six": {
+       "w": 0.0,
+       "mean_hazard": null,
+       "mean_ref": 39.926013950123846
+      },
+      "other": {
+       "w": 1.0,
+       "mean_hazard": 38.3743607517551,
+       "mean_ref": 42.090052589343934
+      }
+     }
+    },
+    "falling_2s": {
+     "n": 170,
+     "contrast": 0.9168702310268089,
+     "bins": {
+      "tripod_a": {
+       "w": 0.01764705882352941,
+       "mean_hazard": 37.58958476781845,
+       "mean_ref": 36.728347548163235
+      },
+      "tripod_b": {
+       "w": 0.0058823529411764705,
+       "mean_hazard": 48.24085235595703,
+       "mean_ref": 40.055357836601594
+      },
+      "all_six": {
+       "w": 0.011764705882352941,
+       "mean_hazard": 37.779508262872696,
+       "mean_ref": 39.926013950123846
+      },
+      "other": {
+       "w": 0.9647058823529412,
+       "mean_hazard": 38.434995965804994,
+       "mean_ref": 42.090052589343934
+      }
+     }
+    },
+    "pre_fall": {
+     "n": 11590,
+     "contrast": 0.9854509805548989,
+     "bins": {
+      "tripod_a": {
+       "w": 0.2878343399482312,
+       "mean_hazard": 37.13267475312991,
+       "mean_ref": 36.728347548163235
+      },
+      "tripod_b": {
+       "w": 0.23442622950819672,
+       "mean_hazard": 38.56131698378184,
+       "mean_ref": 40.055357836601594
+      },
+      "all_six": {
+       "w": 0.003451251078515962,
+       "mean_hazard": 40.05965341180563,
+       "mean_ref": 39.926013950123846
+      },
+      "other": {
+       "w": 0.4742881794650561,
+       "mean_hazard": 41.35323153189232,
+       "mean_ref": 42.090052589343934
+      }
+     }
+    },
+    "foot_on_hazard_cell": {
+     "n": 3964,
+     "contrast": 0.978905767822929,
+     "bins": {
+      "tripod_a": {
+       "w": 0.22780020181634714,
+       "mean_hazard": 37.67282183252168,
+       "mean_ref": 36.728347548163235
+      },
+      "tripod_b": {
+       "w": 0.1874369323915237,
+       "mean_hazard": 37.81257447215301,
+       "mean_ref": 40.055357836601594
+      },
+      "all_six": {
+       "w": 0.007063572149344097,
+       "mean_hazard": 39.54277094347136,
+       "mean_ref": 39.926013950123846
+      },
+      "other": {
+       "w": 0.577699293642785,
+       "mean_hazard": 40.97218808140036,
+       "mean_ref": 42.090052589343934
+      }
+     }
+    },
+    "hazard_0_to_0p5m": {
+     "n": 7796,
+     "contrast": 0.9872543066871062,
+     "bins": {
+      "tripod_a": {
+       "w": 0.3124679322729605,
+       "mean_hazard": 36.93301051559021,
+       "mean_ref": 36.728347548163235
+      },
+      "tripod_b": {
+       "w": 0.2533350436121088,
+       "mean_hazard": 38.84789684277546,
+       "mean_ref": 40.055357836601594
+      },
+      "all_six": {
+       "w": 0.0017957927142124167,
+       "mean_hazard": 40.76768332719803,
+       "mean_ref": 39.926013950123846
+      },
+      "other": {
+       "w": 0.43240123140071834,
+       "mean_hazard": 41.47011046063401,
+       "mean_ref": 42.090052589343934
+      }
+     }
+    }
+   },
+   "block_contrast": {
+    "scan": {
+     "all": 0.9844133908414482,
+     "pre_fall": 0.9854509805548989,
+     "hazard_mean": 39.46485621175494,
+     "ref_mean": 39.58639707478739
+    }
+   },
+   "cf": {
+    "hazard": {
+     "n": 11760,
+     "mean": 0.05859703570604324,
+     "median": 0.047005027532577515,
+     "ratio_to_suite": 2.9509152946197625
+    },
+    "falling_2s": {
+     "n": 170,
+     "mean": 0.11092409491539001,
+     "median": 0.11560030281543732,
+     "ratio_to_suite": 5.58607793523454
+    },
+    "pre_fall": {
+     "n": 11590,
+     "mean": 0.05782951042056084,
+     "median": 0.04620321840047836,
+     "ratio_to_suite": 2.9122631328397794
+    },
+    "within_row_far": {
+     "n": 423,
+     "mean": 0.008992311544716358,
+     "median": 0.008320069871842861,
+     "ratio_to_suite": 0.45284798713039154
+    },
+    "suite_ref_mean": 0.019857240840792656
+   }
+  },
+  {
+   "teacher": "SITE9_new",
+   "kind": "ledge_down",
+   "row": "site_ledge_down_d00_03__omni",
+   "bank": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE9_new/site_ledge_down_d00_03__omni/seed001/2026-10-31_23-38-55/site_rec",
+   "n_states": 36524,
+   "n_moving": 19844,
+   "n_env": 100,
+   "n_env_crab_failure": 1,
+   "n_hazard": 2385,
+   "n_hazard_falling_1s": 0,
+   "n_hazard_falling_2s": 3,
+   "n_hazard_on_cell": 1299,
+   "contrast": {
+    "all": {
+     "n": 2385,
+     "contrast": 0.88232954126794,
+     "bins": {
+      "tripod_a": {
+       "w": 0.21677148846960168,
+       "mean_hazard": 289.12019221060973,
+       "mean_ref": 328.1796034217917
+      },
+      "tripod_b": {
+       "w": 0.24276729559748428,
+       "mean_hazard": 269.15344502332914,
+       "mean_ref": 289.6848020759781
+      },
+      "all_six": {
+       "w": 0.0016771488469601676,
+       "mean_hazard": 262.686419069767,
+       "mean_ref": 312.9236993572196
+      },
+      "other": {
+       "w": 0.5387840670859538,
+       "mean_hazard": 268.52228582642886,
+       "mean_ref": 311.0069871840441
+      }
+     }
+    },
+    "falling_1s": {
+     "n": 0,
+     "contrast": null,
+     "bins": {}
+    },
+    "falling_2s": {
+     "n": 3,
+     "contrast": 0.8466007330299844,
+     "bins": {
+      "tripod_a": {
+       "w": 0.0,
+       "mean_hazard": null,
+       "mean_ref": 328.1796034217917
+      },
+      "tripod_b": {
+       "w": 0.0,
+       "mean_hazard": null,
+       "mean_ref": 289.6848020759781
+      },
+      "all_six": {
+       "w": 0.0,
+       "mean_hazard": null,
+       "mean_ref": 312.9236993572196
+      },
+      "other": {
+       "w": 1.0,
+       "mean_hazard": 263.2987433274587,
+       "mean_ref": 311.0069871840441
+      }
+     }
+    },
+    "pre_fall": {
+     "n": 2382,
+     "contrast": 0.8823747508967198,
+     "bins": {
+      "tripod_a": {
+       "w": 0.2170445004198153,
+       "mean_hazard": 289.12019221060973,
+       "mean_ref": 328.1796034217917
+      },
+      "tripod_b": {
+       "w": 0.24307304785894207,
+       "mean_hazard": 269.15344502332914,
+       "mean_ref": 289.6848020759781
+      },
+      "all_six": {
+       "w": 0.0016792611251049538,
+       "mean_hazard": 262.686419069767,
+       "mean_ref": 312.9236993572196
+      },
+      "other": {
+       "w": 0.5382031905961377,
+       "mean_hazard": 268.5345094048196,
+       "mean_ref": 311.0069871840441
+      }
+     }
+    },
+    "foot_on_hazard_cell": {
+     "n": 1299,
+     "contrast": 0.8493303388524132,
+     "bins": {
+      "tripod_a": {
+       "w": 0.17090069284064666,
+       "mean_hazard": 279.78737511640196,
+       "mean_ref": 328.1796034217917
+      },
+      "tripod_b": {
+       "w": 0.18398768283294842,
+       "mean_hazard": 258.03940002613984,
+       "mean_ref": 289.6848020759781
+      },
+      "all_six": {
+       "w": 0.003079291762894534,
+       "mean_hazard": 262.686419069767,
+       "mean_ref": 312.9236993572196
+      },
+      "other": {
+       "w": 0.6420323325635104,
+       "mean_hazard": 260.4425726901713,
+       "mean_ref": 311.0069871840441
+      }
+     }
+    },
+    "hazard_0_to_0p5m": {
+     "n": 1086,
+     "contrast": 0.921932330977473,
+     "bins": {
+      "tripod_a": {
+       "w": 0.2716390423572744,
+       "mean_hazard": 296.14353253235254,
+       "mean_ref": 328.1796034217917
+      },
+      "tripod_b": {
+       "w": 0.31307550644567217,
+       "mean_hazard": 276.9659648890004,
+       "mean_ref": 289.6848020759781
+      },
+      "all_six": {
+       "w": 0.0,
+       "mean_hazard": null,
+       "mean_ref": 312.9236993572196
+      },
+      "other": {
+       "w": 0.4152854511970534,
+       "mean_hazard": 283.463484841149,
+       "mean_ref": 311.0069871840441
+      }
+     }
+    }
+   },
+   "block_contrast": {
+    "scan": {
+     "all": 0.8889671518605861,
+     "pre_fall": 0.8889883718372545,
+     "hazard_mean": 189.88184369005248,
+     "ref_mean": 213.84458967183485
+    },
+    "foot_patches": {
+     "all": 0.8675545347160298,
+     "pre_fall": 0.8676532736851611,
+     "hazard_mean": 83.2489181567538,
+     "ref_mean": 96.52471271259287
+    }
+   },
+   "cf": {
+    "hazard": {
+     "n": 2385,
+     "mean": 0.5890441536903381,
+     "median": 0.5356957912445068,
+     "ratio_to_suite": 11.059754442078122
+    },
+    "falling_2s": {
+     "n": 3,
+     "mean": 0.9801301956176758,
+     "median": 0.9614738821983337,
+     "ratio_to_suite": 18.402693952372374
+    },
+    "pre_fall": {
+     "n": 2382,
+     "mean": 0.5885515809059143,
+     "median": 0.5355040431022644,
+     "ratio_to_suite": 11.05050601136805
+    },
+    "within_row_far": {
+     "n": 17409,
+     "mean": 0.17219990491867065,
+     "median": 0.07383719831705093,
+     "ratio_to_suite": 3.2331849003477116
+    },
+    "suite_ref_mean": 0.05326014757156372
+   }
+  },
+  {
+   "teacher": "SITE9_tstar",
+   "kind": "ledge_down",
+   "row": "site_ledge_down_d00_03__omni",
+   "bank": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE9_tstar/site_ledge_down_d00_03__omni/seed001/2026-10-30_00-57-32/site_rec",
+   "n_states": 35955,
+   "n_moving": 19515,
+   "n_env": 100,
+   "n_env_crab_failure": 3,
+   "n_hazard": 2259,
+   "n_hazard_falling_1s": 4,
+   "n_hazard_falling_2s": 17,
+   "n_hazard_on_cell": 1180,
+   "contrast": {
+    "all": {
+     "n": 2259,
+     "contrast": 1.0126974271500582,
+     "bins": {
+      "tripod_a": {
+       "w": 0.24169986719787517,
+       "mean_hazard": 35.11828148583353,
+       "mean_ref": 36.728347548163235
+      },
+      "tripod_b": {
+       "w": 0.16511730854360337,
+       "mean_hazard": 41.02532059849108,
+       "mean_ref": 40.055357836601594
+      },
+      "all_six": {
+       "w": 0.0008853474988933156,
+       "mean_hazard": 43.31682503223419,
+       "mean_ref": 39.926013950123846
+      },
+      "other": {
+       "w": 0.5922974767596282,
+       "mean_hazard": 43.338890178855756,
+       "mean_ref": 42.090052589343934
+      }
+     }
+    },
+    "falling_1s": {
+     "n": 4,
+     "contrast": 0.9054561987950165,
+     "bins": {
+      "tripod_a": {
+       "w": 0.25,
+       "mean_hazard": 36.86999714374542,
+       "mean_ref": 36.728347548163235
+      },
+      "tripod_b": {
+       "w": 0.0,
+       "mean_hazard": null,
+       "mean_ref": 40.055357836601594
+      },
+      "all_six": {
+       "w": 0.0,
+       "mean_hazard": null,
+       "mean_ref": 39.926013950123846
+      },
+      "other": {
+       "w": 0.75,
+       "mean_hazard": 36.906003296375275,
+       "mean_ref": 42.090052589343934
+      }
+     }
+    },
+    "falling_2s": {
+     "n": 17,
+     "contrast": 0.9575042843785159,
+     "bins": {
+      "tripod_a": {
+       "w": 0.11764705882352941,
+       "mean_hazard": 35.75789201259613,
+       "mean_ref": 36.728347548163235
+      },
+      "tripod_b": {
+       "w": 0.11764705882352941,
+       "mean_hazard": 39.54506269097328,
+       "mean_ref": 40.055357836601594
+      },
+      "all_six": {
+       "w": 0.0,
+       "mean_hazard": null,
+       "mean_ref": 39.926013950123846
+      },
+      "other": {
+       "w": 0.7647058823529411,
+       "mean_hazard": 40.02721678752165,
+       "mean_ref": 42.090052589343934
+      }
+     }
+    },
+    "pre_fall": {
+     "n": 2242,
+     "contrast": 1.0131238905673787,
+     "bins": {
+      "tripod_a": {
+       "w": 0.24264049955396966,
+       "mean_hazard": 35.11592997654396,
+       "mean_ref": 36.728347548163235
+      },
+      "tripod_b": {
+       "w": 0.16547725245316683,
+       "mean_hazard": 41.033300425485784,
+       "mean_ref": 40.055357836601594
+      },
+      "all_six": {
+       "w": 0.0008920606601248885,
+       "mean_hazard": 43.31682503223419,
+       "mean_ref": 39.926013950123846
+      },
+      "other": {
+       "w": 0.5909901873327387,
+       "mean_hazard": 43.371382068733,
+       "mean_ref": 42.090052589343934
+      }
+     }
+    },
+    "foot_on_hazard_cell": {
+     "n": 1180,
+     "contrast": 1.0002482645952782,
+     "bins": {
+      "tripod_a": {
+       "w": 0.188135593220339,
+       "mean_hazard": 35.53082367536184,
+       "mean_ref": 36.728347548163235
+      },
+      "tripod_b": {
+       "w": 0.1576271186440678,
+       "mean_hazard": 40.65615700938368,
+       "mean_ref": 40.055357836601594
+      },
+      "all_six": {
+       "w": 0.001694915254237288,
+       "mean_hazard": 43.31682503223419,
+       "mean_ref": 39.926013950123846
+      },
+      "other": {
+       "w": 0.652542372881356,
+       "mean_hazard": 42.296883583997754,
+       "mean_ref": 42.090052589343934
+      }
+     }
+    },
+    "hazard_0_to_0p5m": {
+     "n": 1079,
+     "contrast": 1.026525477998145,
+     "bins": {
+      "tripod_a": {
+       "w": 0.3002780352177943,
+       "mean_hazard": 34.83561368930487,
+       "mean_ref": 36.728347548163235
+      },
+      "tripod_b": {
+       "w": 0.17330861909175163,
+       "mean_hazard": 41.39251005075832,
+       "mean_ref": 40.055357836601594
+      },
+      "all_six": {
+       "w": 0.0,
+       "mean_hazard": null,
+       "mean_ref": 39.926013950123846
+      },
+      "other": {
+       "w": 0.5264133456904542,
+       "mean_hazard": 44.75146954160341,
+       "mean_ref": 42.090052589343934
+      }
+     }
+    }
+   },
+   "block_contrast": {
+    "scan": {
+     "all": 1.0126974271500582,
+     "pre_fall": 1.0131238905673787,
+     "hazard_mean": 40.969940231906044,
+     "ref_mean": 39.58639707478739
+    }
+   },
+   "cf": {
+    "hazard": {
+     "n": 2259,
+     "mean": 0.3072221279144287,
+     "median": 0.2800328731536865,
+     "ratio_to_suite": 15.471541609310767
+    },
+    "falling_2s": {
+     "n": 17,
+     "mean": 0.43418267369270325,
+     "median": 0.40782293677330017,
+     "ratio_to_suite": 21.865206610213612
+    },
+    "pre_fall": {
+     "n": 2242,
+     "mean": 0.3062594532966614,
+     "median": 0.2779029607772827,
+     "ratio_to_suite": 15.423061831808663
+    },
+    "within_row_far": {
+     "n": 17176,
+     "mean": 0.054585691541433334,
+     "median": 0.013546311296522617,
+     "ratio_to_suite": 2.7489061536332957
+    },
+    "suite_ref_mean": 0.019857240840792656
+   }
+  },
+  {
+   "teacher": "SITE9_new",
+   "kind": "trench",
+   "row": "site_trench_d03_06__omni",
+   "bank": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE9_new/site_trench_d03_06__omni/seed001/2026-10-31_23-46-46/site_rec",
+   "n_states": 13609,
+   "n_moving": 7472,
+   "n_env": 100,
+   "n_env_crab_failure": 93,
+   "n_hazard": 5382,
+   "n_hazard_falling_1s": 464,
+   "n_hazard_falling_2s": 920,
+   "n_hazard_on_cell": 3181,
+   "contrast": {
+    "all": {
+     "n": 5382,
+     "contrast": 0.8638949668999915,
+     "bins": {
+      "tripod_a": {
+       "w": 0.1451133407655147,
+       "mean_hazard": 289.7766353868797,
+       "mean_ref": 328.1796034217917
+      },
+      "tripod_b": {
+       "w": 0.1488294314381271,
+       "mean_hazard": 250.20403890507052,
+       "mean_ref": 289.6848020759781
+      },
+      "all_six": {
+       "w": 0.0014864362690449647,
+       "mean_hazard": 326.22090169787407,
+       "mean_ref": 312.9236993572196
+      },
+      "other": {
+       "w": 0.7045707915273133,
+       "mean_hazard": 267.280584760804,
+       "mean_ref": 311.0069871840441
+      }
+     }
+    },
+    "falling_1s": {
+     "n": 464,
+     "contrast": 0.7349111685165581,
+     "bins": {
+      "tripod_a": {
+       "w": 0.004310344827586207,
+       "mean_hazard": 215.07881194353104,
+       "mean_ref": 328.1796034217917
+      },
+      "tripod_b": {
+       "w": 0.008620689655172414,
+       "mean_hazard": 248.99996277689934,
+       "mean_ref": 289.6848020759781
+      },
+      "all_six": {
+       "w": 0.0,
+       "mean_hazard": null,
+       "mean_ref": 312.9236993572196
+      },
+      "other": {
+       "w": 0.9870689655172413,
+       "mean_hazard": 228.36115164827052,
+       "mean_ref": 311.0069871840441
+      }
+     }
+    },
+    "falling_2s": {
+     "n": 920,
+     "contrast": 0.76340020030495,
+     "bins": {
+      "tripod_a": {
+       "w": 0.07282608695652174,
+       "mean_hazard": 252.17137997897703,
+       "mean_ref": 328.1796034217917
+      },
+      "tripod_b": {
+       "w": 0.02608695652173913,
+       "mean_hazard": 230.0374849041303,
+       "mean_ref": 289.6848020759781
+      },
+      "all_six": {
+       "w": 0.0,
+       "mean_hazard": null,
+       "mean_ref": 312.9236993572196
+      },
+      "other": {
+       "w": 0.9010869565217391,
+       "mean_hazard": 237.03290184962017,
+       "mean_ref": 311.0069871840441
+      }
+     }
+    },
+    "pre_fall": {
+     "n": 4462,
+     "contrast": 0.8847262094377144,
+     "bins": {
+      "tripod_a": {
+       "w": 0.16001792917974003,
+       "mean_hazard": 293.3054198579294,
+       "mean_ref": 328.1796034217917
+      },
+      "tripod_b": {
+       "w": 0.17413715822501122,
+       "mean_hazard": 250.8269440479567,
+       "mean_ref": 289.6848020759781
+      },
+      "all_six": {
+       "w": 0.0017929179740026895,
+       "mean_hazard": 326.22090169787407,
+       "mean_ref": 312.9236993572196
+      },
+      "other": {
+       "w": 0.6640519946212461,
+       "mean_hazard": 275.74340255809443,
+       "mean_ref": 311.0069871840441
+      }
+     }
+    },
+    "foot_on_hazard_cell": {
+     "n": 3181,
+     "contrast": 0.8499927130481485,
+     "bins": {
+      "tripod_a": {
+       "w": 0.08550770198050928,
+       "mean_hazard": 290.7611055058592,
+       "mean_ref": 328.1796034217917
+      },
+      "tripod_b": {
+       "w": 0.09651053127947186,
+       "mean_hazard": 241.34277895083255,
+       "mean_ref": 289.6848020759781
+      },
+      "all_six": {
+       "w": 0.0015718327569946558,
+       "mean_hazard": 320.73171482086184,
+       "mean_ref": 312.9236993572196
+      },
+      "other": {
+       "w": 0.8164099339830242,
+       "mean_hazard": 263.58897385444146,
+       "mean_ref": 311.0069871840441
+      }
+     }
+    },
+    "hazard_0_to_0p5m": {
+     "n": 2201,
+     "contrast": 0.884001821748518,
+     "bins": {
+      "tripod_a": {
+       "w": 0.23125851885506588,
+       "mean_hazard": 289.2505531229064,
+       "mean_ref": 328.1796034217917
+      },
+      "tripod_b": {
+       "w": 0.22444343480236256,
+       "mean_hazard": 255.7109352733925,
+       "mean_ref": 289.6848020759781
+      },
+      "all_six": {
+       "w": 0.0013630168105406633,
+       "mean_hazard": 335.3695464928945,
+       "mean_ref": 312.9236993572196
+      },
+      "other": {
+       "w": 0.5429350295320309,
+       "mean_hazard": 275.30327390207907,
+       "mean_ref": 311.0069871840441
+      }
+     }
+    }
+   },
+   "block_contrast": {
+    "scan": {
+     "all": 0.8754292731867527,
+     "pre_fall": 0.8941503571371725,
+     "hazard_mean": 187.57655388090257,
+     "ref_mean": 213.84458967183485
+    },
+    "foot_patches": {
+     "all": 0.8381670416401155,
+     "pre_fall": 0.8637117855354981,
+     "hazard_mean": 80.51462635444979,
+     "ref_mean": 96.52471271259287
+    }
+   },
+   "cf": {
+    "hazard": {
+     "n": 5382,
+     "mean": 0.783951997756958,
+     "median": 0.6972323656082153,
+     "ratio_to_suite": 14.719298265247769
+    },
+    "falling_2s": {
+     "n": 920,
+     "mean": 1.0004658699035645,
+     "median": 0.9377728700637817,
+     "ratio_to_suite": 18.784511788279875
+    },
+    "pre_fall": {
+     "n": 4462,
+     "mean": 0.7393100261688232,
+     "median": 0.6591062545776367,
+     "ratio_to_suite": 13.881111109867641
+    },
+    "within_row_far": {
+     "n": 3,
+     "mean": 0.11284742504358292,
+     "median": 0.10656937211751938,
+     "ratio_to_suite": 2.1187967023927965
+    },
+    "suite_ref_mean": 0.05326014757156372
+   }
+  },
+  {
+   "teacher": "SITE9_tstar",
+   "kind": "trench",
+   "row": "site_trench_d03_06__omni",
+   "bank": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE9_tstar/site_trench_d03_06__omni/seed001/2026-10-30_00-53-40/site_rec",
+   "n_states": 10125,
+   "n_moving": 5205,
+   "n_env": 100,
+   "n_env_crab_failure": 99,
+   "n_hazard": 3193,
+   "n_hazard_falling_1s": 505,
+   "n_hazard_falling_2s": 1000,
+   "n_hazard_on_cell": 1782,
+   "contrast": {
+    "all": {
+     "n": 3193,
+     "contrast": 0.9757289889137213,
+     "bins": {
+      "tripod_a": {
+       "w": 0.1506420294393987,
+       "mean_hazard": 34.961727053112895,
+       "mean_ref": 36.728347548163235
+      },
+      "tripod_b": {
+       "w": 0.13341684935797057,
+       "mean_hazard": 39.0238377866051,
+       "mean_ref": 40.055357836601594
+      },
+      "all_six": {
+       "w": 0.00031318509238960227,
+       "mean_hazard": 39.823588490486145,
+       "mean_ref": 39.926013950123846
+      },
+      "other": {
+       "w": 0.7156279361102411,
+       "mean_hazard": 41.263397001111535,
+       "mean_ref": 42.090052589343934
+      }
+     }
+    },
+    "falling_1s": {
+     "n": 505,
+     "contrast": 0.9393744069749759,
+     "bins": {
+      "tripod_a": {
+       "w": 0.005940594059405941,
+       "mean_hazard": 35.409960826238,
+       "mean_ref": 36.728347548163235
+      },
+      "tripod_b": {
+       "w": 0.015841584158415842,
+       "mean_hazard": 35.238268591463566,
+       "mean_ref": 40.055357836601594
+      },
+      "all_six": {
+       "w": 0.0,
+       "mean_hazard": null,
+       "mean_ref": 39.926013950123846
+      },
+      "other": {
+       "w": 0.9782178217821782,
+       "mean_hazard": 39.5714858060303,
+       "mean_ref": 42.090052589343934
+      }
+     }
+    },
+    "falling_2s": {
+     "n": 1000,
+     "contrast": 0.9550880117321945,
+     "bins": {
+      "tripod_a": {
+       "w": 0.052,
+       "mean_hazard": 35.11286393839579,
+       "mean_ref": 36.728347548163235
+      },
+      "tripod_b": {
+       "w": 0.062,
+       "mean_hazard": 37.89825847264259,
+       "mean_ref": 40.055357836601594
+      },
+      "all_six": {
+       "w": 0.0,
+       "mean_hazard": null,
+       "mean_ref": 39.926013950123846
+      },
+      "other": {
+       "w": 0.886,
+       "mean_hazard": 40.222766931486184,
+       "mean_ref": 42.090052589343934
+      }
+     }
+    },
+    "pre_fall": {
+     "n": 2193,
+     "contrast": 0.9853684245941944,
+     "bins": {
+      "tripod_a": {
+       "w": 0.19562243502051985,
+       "mean_hazard": 34.94340743065436,
+       "mean_ref": 36.728347548163235
+      },
+      "tripod_b": {
+       "w": 0.1659826721386229,
+       "mean_hazard": 39.215557340082235,
+       "mean_ref": 40.055357836601594
+      },
+      "all_six": {
+       "w": 0.00045599635202918376,
+       "mean_hazard": 39.823588490486145,
+       "mean_ref": 39.926013950123846
+      },
+      "other": {
+       "w": 0.6379388964888281,
+       "mean_hazard": 41.9224379172574,
+       "mean_ref": 42.090052589343934
+      }
+     }
+    },
+    "foot_on_hazard_cell": {
+     "n": 1782,
+     "contrast": 0.9560150423392647,
+     "bins": {
+      "tripod_a": {
+       "w": 0.05331088664421998,
+       "mean_hazard": 35.44244922336779,
+       "mean_ref": 36.728347548163235
+      },
+      "tripod_b": {
+       "w": 0.10493827160493827,
+       "mean_hazard": 37.4480060431409,
+       "mean_ref": 40.055357836601594
+      },
+      "all_six": {
+       "w": 0.0,
+       "mean_hazard": null,
+       "mean_ref": 39.926013950123846
+      },
+      "other": {
+       "w": 0.8417508417508418,
+       "mean_hazard": 40.32325694642464,
+       "mean_ref": 42.090052589343934
+      }
+     }
+    },
+    "hazard_0_to_0p5m": {
+     "n": 1411,
+     "contrast": 1.0014384079295806,
+     "bins": {
+      "tripod_a": {
+       "w": 0.2735648476257973,
+       "mean_hazard": 34.843414601884355,
+       "mean_ref": 36.728347548163235
+      },
+      "tripod_b": {
+       "w": 0.1693834160170092,
+       "mean_hazard": 40.25681074069634,
+       "mean_ref": 40.055357836601594
+      },
+      "all_six": {
+       "w": 0.0007087172218284905,
+       "mean_hazard": 39.823588490486145,
+       "mean_ref": 39.926013950123846
+      },
+      "other": {
+       "w": 0.556343019135365,
+       "mean_hazard": 43.05984296548139,
+       "mean_ref": 42.090052589343934
+      }
+     }
+    }
+   },
+   "block_contrast": {
+    "scan": {
+     "all": 0.9757289889137213,
+     "pre_fall": 0.9853684245941944,
+     "hazard_mean": 40.01485479037626,
+     "ref_mean": 39.58639707478739
+    }
+   },
+   "cf": {
+    "hazard": {
+     "n": 3193,
+     "mean": 0.22613133490085602,
+     "median": 0.20817451179027557,
+     "ratio_to_suite": 11.387852759297518
+    },
+    "falling_2s": {
+     "n": 1000,
+     "mean": 0.2538995146751404,
+     "median": 0.23923449218273163,
+     "ratio_to_suite": 12.786243401628868
+    },
+    "pre_fall": {
+     "n": 2193,
+     "mean": 0.21346916258335114,
+     "median": 0.19623015820980072,
+     "ratio_to_suite": 10.75019255166721
+    },
+    "within_row_far": {
+     "n": 0,
+     "mean": null,
+     "median": null,
+     "ratio_to_suite": null
+    },
+    "suite_ref_mean": 0.019857240840792656
+   }
+  },
+  {
+   "teacher": "SITE9_new",
+   "kind": "ledge_down",
+   "row": "site_ledge_down_d03_06__omni",
+   "bank": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE9_new/site_ledge_down_d03_06__omni/seed001/2026-10-31_23-54-56/site_rec",
+   "n_states": 25411,
+   "n_moving": 13411,
+   "n_env": 100,
+   "n_env_crab_failure": 40,
+   "n_hazard": 3659,
+   "n_hazard_falling_1s": 120,
+   "n_hazard_falling_2s": 301,
+   "n_hazard_on_cell": 2064,
+   "contrast": {
+    "all": {
+     "n": 3659,
+     "contrast": 0.774236064139752,
+     "bins": {
+      "tripod_a": {
+       "w": 0.15468707297075704,
+       "mean_hazard": 262.1742079657611,
+       "mean_ref": 328.1796034217917
+      },
+      "tripod_b": {
+       "w": 0.17682426892593606,
+       "mean_hazard": 243.4339783646316,
+       "mean_ref": 289.6848020759781
+      },
+      "all_six": {
+       "w": 0.001639792292976223,
+       "mean_hazard": 219.40733895699182,
+       "mean_ref": 312.9236993572196
+      },
+      "other": {
+       "w": 0.6668488658103306,
+       "mean_hazard": 233.89566737457378,
+       "mean_ref": 311.0069871840441
+      }
+     }
+    },
+    "falling_1s": {
+     "n": 120,
+     "contrast": 0.6415025301437112,
+     "bins": {
+      "tripod_a": {
+       "w": 0.0,
+       "mean_hazard": null,
+       "mean_ref": 328.1796034217917
+      },
+      "tripod_b": {
+       "w": 0.008333333333333333,
+       "mean_hazard": 200.66923785209656,
+       "mean_ref": 289.6848020759781
+      },
+      "all_six": {
+       "w": 0.0,
+       "mean_hazard": null,
+       "mean_ref": 312.9236993572196
+      },
+      "other": {
+       "w": 0.9916666666666667,
+       "mean_hazard": 199.3870993862633,
+       "mean_ref": 311.0069871840441
+      }
+     }
+    },
+    "falling_2s": {
+     "n": 301,
+     "contrast": 0.6810507220217474,
+     "bins": {
+      "tripod_a": {
+       "w": 0.019933554817275746,
+       "mean_hazard": 201.00789326926073,
+       "mean_ref": 328.1796034217917
+      },
+      "tripod_b": {
+       "w": 0.059800664451827246,
+       "mean_hazard": 210.51092427637843,
+       "mean_ref": 289.6848020759781
+      },
+      "all_six": {
+       "w": 0.0,
+       "mean_hazard": null,
+       "mean_ref": 312.9236993572196
+      },
+      "other": {
+       "w": 0.920265780730897,
+       "mean_hazard": 211.4397588925241,
+       "mean_ref": 311.0069871840441
+      }
+     }
+    },
+    "pre_fall": {
+     "n": 3358,
+     "contrast": 0.7825941172658837,
+     "bins": {
+      "tripod_a": {
+       "w": 0.16676593210244192,
+       "mean_hazard": 262.82956133750935,
+       "mean_ref": 328.1796034217917
+      },
+      "tripod_b": {
+       "w": 0.18731387730792137,
+       "mean_hazard": 244.3761325356786,
+       "mean_ref": 289.6848020759781
+      },
+      "all_six": {
+       "w": 0.001786777843954735,
+       "mean_hazard": 219.40733895699182,
+       "mean_ref": 312.9236993572196
+      },
+      "other": {
+       "w": 0.6441334127456819,
+       "mean_hazard": 236.77143558979697,
+       "mean_ref": 311.0069871840441
+      }
+     }
+    },
+    "foot_on_hazard_cell": {
+     "n": 2064,
+     "contrast": 0.7264066009136138,
+     "bins": {
+      "tripod_a": {
+       "w": 0.08963178294573644,
+       "mean_hazard": 242.86509087295147,
+       "mean_ref": 328.1796034217917
+      },
+      "tripod_b": {
+       "w": 0.09932170542635659,
+       "mean_hazard": 223.91399421328452,
+       "mean_ref": 289.6848020759781
+      },
+      "all_six": {
+       "w": 0.0029069767441860465,
+       "mean_hazard": 219.40733895699182,
+       "mean_ref": 312.9236993572196
+      },
+      "other": {
+       "w": 0.8081395348837209,
+       "mean_hazard": 223.7924853867764,
+       "mean_ref": 311.0069871840441
+      }
+     }
+    },
+    "hazard_0_to_0p5m": {
+     "n": 1595,
+     "contrast": 0.8363764412620188,
+     "bins": {
+      "tripod_a": {
+       "w": 0.23887147335423198,
+       "mean_hazard": 271.5500259767054,
+       "mean_ref": 328.1796034217917
+      },
+      "tripod_b": {
+       "w": 0.27711598746081506,
+       "mean_hazard": 252.4873646791704,
+       "mean_ref": 289.6848020759781
+      },
+      "all_six": {
+       "w": 0.0,
+       "mean_hazard": null,
+       "mean_ref": 312.9236993572196
+      },
+      "other": {
+       "w": 0.48401253918495296,
+       "mean_hazard": 255.7248222394002,
+       "mean_ref": 311.0069871840441
+      }
+     }
+    }
+   },
+   "block_contrast": {
+    "scan": {
+     "all": 0.7831038576172212,
+     "pre_fall": 0.7907412898284256,
+     "hazard_mean": 167.5609250646629,
+     "ref_mean": 213.84458967183485
+    },
+    "foot_patches": {
+     "all": 0.7544557728086511,
+     "pre_fall": 0.7644292670549027,
+     "hazard_mean": 72.3719140001743,
+     "ref_mean": 96.52471271259287
+    }
+   },
+   "cf": {
+    "hazard": {
+     "n": 3659,
+     "mean": 1.086699366569519,
+     "median": 1.056229591369629,
+     "ratio_to_suite": 20.403611633057544
+    },
+    "falling_2s": {
+     "n": 301,
+     "mean": 1.4391964673995972,
+     "median": 1.4246892929077148,
+     "ratio_to_suite": 27.02201426433904
+    },
+    "pre_fall": {
+     "n": 3358,
+     "mean": 1.055102825164795,
+     "median": 0.9985277652740479,
+     "ratio_to_suite": 19.810362405532047
+    },
+    "within_row_far": {
+     "n": 9661,
+     "mean": 0.4739101827144623,
+     "median": 0.21605120599269867,
+     "ratio_to_suite": 8.898026091228651
+    },
+    "suite_ref_mean": 0.05326014757156372
+   }
+  },
+  {
+   "teacher": "SITE9_tstar",
+   "kind": "ledge_down",
+   "row": "site_ledge_down_d03_06__omni",
+   "bank": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE9_tstar/site_ledge_down_d03_06__omni/seed001/2026-10-30_01-01-23/site_rec",
+   "n_states": 16010,
+   "n_moving": 7970,
+   "n_env": 100,
+   "n_env_crab_failure": 73,
+   "n_hazard": 3100,
+   "n_hazard_falling_1s": 218,
+   "n_hazard_falling_2s": 505,
+   "n_hazard_on_cell": 1540,
+   "contrast": {
+    "all": {
+     "n": 3100,
+     "contrast": 1.0196219464487188,
+     "bins": {
+      "tripod_a": {
+       "w": 0.20032258064516129,
+       "mean_hazard": 33.93407990698269,
+       "mean_ref": 36.728347548163235
+      },
+      "tripod_b": {
+       "w": 0.12,
+       "mean_hazard": 40.295497364815205,
+       "mean_ref": 40.055357836601594
+      },
+      "all_six": {
+       "w": 0.0003225806451612903,
+       "mean_hazard": 51.56653010845184,
+       "mean_ref": 39.926013950123846
+      },
+      "other": {
+       "w": 0.6793548387096774,
+       "mean_hazard": 44.04365890049301,
+       "mean_ref": 42.090052589343934
+      }
+     }
+    },
+    "falling_1s": {
+     "n": 218,
+     "contrast": 1.001976391292923,
+     "bins": {
+      "tripod_a": {
+       "w": 0.03211009174311927,
+       "mean_hazard": 35.62664634840829,
+       "mean_ref": 36.728347548163235
+      },
+      "tripod_b": {
+       "w": 0.009174311926605505,
+       "mean_hazard": 47.32718387246132,
+       "mean_ref": 40.055357836601594
+      },
+      "all_six": {
+       "w": 0.0,
+       "mean_hazard": null,
+       "mean_ref": 39.926013950123846
+      },
+      "other": {
+       "w": 0.9587155963302753,
+       "mean_hazard": 42.14374002457806,
+       "mean_ref": 42.090052589343934
+      }
+     }
+    },
+    "falling_2s": {
+     "n": 505,
+     "contrast": 1.0161650850771438,
+     "bins": {
+      "tripod_a": {
+       "w": 0.06336633663366337,
+       "mean_hazard": 34.366828044876456,
+       "mean_ref": 36.728347548163235
+      },
+      "tripod_b": {
+       "w": 0.01782178217821782,
+       "mean_hazard": 41.34209969308641,
+       "mean_ref": 40.055357836601594
+      },
+      "all_six": {
+       "w": 0.0,
+       "mean_hazard": null,
+       "mean_ref": 39.926013950123846
+      },
+      "other": {
+       "w": 0.9188118811881189,
+       "mean_hazard": 42.96185215357049,
+       "mean_ref": 42.090052589343934
+      }
+     }
+    },
+    "pre_fall": {
+     "n": 2595,
+     "contrast": 1.0203133388406367,
+     "bins": {
+      "tripod_a": {
+       "w": 0.22697495183044317,
+       "mean_hazard": 33.9105689724961,
+       "mean_ref": 36.728347548163235
+      },
+      "tripod_b": {
+       "w": 0.13988439306358383,
+       "mean_hazard": 40.26954854675889,
+       "mean_ref": 40.055357836601594
+      },
+      "all_six": {
+       "w": 0.0003853564547206166,
+       "mean_hazard": 51.56653010845184,
+       "mean_ref": 39.926013950123846
+      },
+      "other": {
+       "w": 0.6327552986512525,
+       "mean_hazard": 44.34935824919705,
+       "mean_ref": 42.090052589343934
+      }
+     }
+    },
+    "foot_on_hazard_cell": {
+     "n": 1540,
+     "contrast": 1.0156835024924453,
+     "bins": {
+      "tripod_a": {
+       "w": 0.0987012987012987,
+       "mean_hazard": 34.02794486558751,
+       "mean_ref": 36.728347548163235
+      },
+      "tripod_b": {
+       "w": 0.07467532467532467,
+       "mean_hazard": 39.441589500333954,
+       "mean_ref": 40.055357836601594
+      },
+      "all_six": {
+       "w": 0.0,
+       "mean_hazard": null,
+       "mean_ref": 39.926013950123846
+      },
+      "other": {
+       "w": 0.8266233766233766,
+       "mean_hazard": 43.25358519133675,
+       "mean_ref": 42.090052589343934
+      }
+     }
+    },
+    "hazard_0_to_0p5m": {
+     "n": 1560,
+     "contrast": 1.023632651993724,
+     "bins": {
+      "tripod_a": {
+       "w": 0.3006410256410256,
+       "mean_hazard": 33.90365885430053,
+       "mean_ref": 36.728347548163235
+      },
+      "tripod_b": {
+       "w": 0.16474358974358974,
+       "mean_hazard": 40.67759621468036,
+       "mean_ref": 40.055357836601594
+      },
+      "all_six": {
+       "w": 0.000641025641025641,
+       "mean_hazard": 51.56653010845184,
+       "mean_ref": 39.926013950123846
+      },
+      "other": {
+       "w": 0.533974358974359,
+       "mean_hazard": 45.25105845842327,
+       "mean_ref": 42.090052589343934
+      }
+     }
+    }
+   },
+   "block_contrast": {
+    "scan": {
+     "all": 1.0196219464487188,
+     "pre_fall": 1.0203133388406367,
+     "hazard_mean": 41.571129295643296,
+     "ref_mean": 39.58639707478739
+    }
+   },
+   "cf": {
+    "hazard": {
+     "n": 3100,
+     "mean": 0.5782358646392822,
+     "median": 0.5477597713470459,
+     "ratio_to_suite": 29.119648055605712
+    },
+    "falling_2s": {
+     "n": 505,
+     "mean": 0.8418027758598328,
+     "median": 0.8356025815010071,
+     "ratio_to_suite": 42.39273636297549
+    },
+    "pre_fall": {
+     "n": 2595,
+     "mean": 0.5269443988800049,
+     "median": 0.49393150210380554,
+     "ratio_to_suite": 26.53663734578396
+    },
+    "within_row_far": {
+     "n": 4791,
+     "mean": 0.1345699429512024,
+     "median": 0.04991760849952698,
+     "ratio_to_suite": 6.776870161878475
+    },
+    "suite_ref_mean": 0.019857240840792656
+   }
+  }
+ ]
+}

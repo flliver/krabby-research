@@ -1,0 +1,236 @@
+{
+ "ckpt": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-22_11-14-00_seed19_X08_p3b_A15pB/model_25992.pt",
+ "bank": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE9_tstar/site_trench_d00_03__omni/seed001/2026-10-30_00-49-44/site_rec",
+ "kind": "trench",
+ "layout": "v1",
+ "hist_frames": 10,
+ "terrain_slice": [
+  89,
+  197
+ ],
+ "n_states": 32680,
+ "n_moving": 17999,
+ "n_hazard": 11760,
+ "n_no_hazard": 423,
+ "reference_pool": {
+  "used": true,
+  "dir": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE9_tstar/suite__omni/seed001/2026-10-31_20-50-48/site_rec",
+  "n": 42000,
+  "site_raster": false,
+  "rule": "always the suite bank's moving no-hazard states (CHARTER 2026-10-29 STOP 0)"
+ },
+ "saliency": {
+  "n_hazard": 11760,
+  "n_ref": 42000,
+  "bins": {
+   "tripod_a": {
+    "w": 0.2839285714285714,
+    "n_hazard": 3339,
+    "n_ref": 14581,
+    "mean_hazard": 37.13308527425721,
+    "mean_ref": 36.728347548163235
+   },
+   "tripod_b": {
+    "w": 0.23112244897959183,
+    "n_hazard": 2718,
+    "n_ref": 13169,
+    "mean_hazard": 38.564878255074035,
+    "mean_ref": 40.05535783653823
+   },
+   "all_six": {
+    "w": 0.0035714285714285713,
+    "n_hazard": 42,
+    "n_ref": 83,
+    "mean_hazard": 39.95107507138025,
+    "mean_ref": 39.926013950123846
+   },
+   "other": {
+    "w": 0.4813775510204082,
+    "n_hazard": 5661,
+    "n_ref": 14167,
+    "mean_hazard": 41.268689819679224,
+    "mean_ref": 42.090052589343934
+   }
+  },
+  "dropped_bins": [],
+  "contrast": 0.9844133908418079,
+  "definition": {
+   "hazard": "moving, hazard cell within 0.5 m of a foot",
+   "moving_cmd": 0.05,
+   "drop_kinds": [
+    "ledge_down"
+   ],
+   "reference": "suite bank moving states",
+   "within_row_far_m": 1.2
+  }
+ },
+ "saliency_within_row_report": {
+  "n_hazard": 11760,
+  "n_ref": 423,
+  "bins": {
+   "tripod_a": {
+    "w": 0.2839285714285714,
+    "n_hazard": 3339,
+    "n_ref": 104,
+    "mean_hazard": 37.13308527425721,
+    "mean_ref": 37.754070116350285
+   },
+   "tripod_b": {
+    "w": 0.23112244897959183,
+    "n_hazard": 2718,
+    "n_ref": 113,
+    "mean_hazard": 38.564878255074035,
+    "mean_ref": 39.52732454833731
+   },
+   "all_six": {
+    "w": 0.0035714285714285713,
+    "n_hazard": 42,
+    "n_ref": 1,
+    "mean_hazard": 39.95107507138025,
+    "mean_ref": 33.410969614982605
+   },
+   "other": {
+    "w": 0.4813775510204082,
+    "n_hazard": 5661,
+    "n_ref": 205,
+    "mean_hazard": 41.268689819679224,
+    "mean_ref": 42.64502802505726
+   }
+  },
+  "dropped_bins": [],
+  "contrast": 0.9743736433212202,
+  "report_only": true
+ },
+ "saliency_legacy_report": {
+  "n_hazard": 24006,
+  "n_ref": 8674,
+  "bins": {
+   "tripod_a": {
+    "w": 0.3434558027159877,
+    "n_hazard": 8245,
+    "n_ref": 3316,
+    "mean_hazard": 37.0186122490031,
+    "mean_ref": 38.43230487170783
+   },
+   "tripod_b": {
+    "w": 0.2585603599100225,
+    "n_hazard": 6207,
+    "n_ref": 2666,
+    "mean_hazard": 39.71214608185741,
+    "mean_ref": 41.915442175665746
+   },
+   "all_six": {
+    "w": 0.004582187786386737,
+    "n_hazard": 110,
+    "n_ref": 70,
+    "mean_hazard": 40.163634060187775,
+    "mean_ref": 44.659452193123954
+   },
+   "other": {
+    "w": 0.3934016495876031,
+    "n_hazard": 9444,
+    "n_ref": 2622,
+    "mean_hazard": 41.2067979459652,
+    "mean_ref": 43.62568168059094
+   }
+  },
+  "dropped_bins": [],
+  "contrast": 0.9510338641874705
+ },
+ "hazard_distance_m": {
+  "p10": 0.0,
+  "n_moving_within_far": 17576
+ },
+ "saliency_means": {
+  "hazard": 39.46485621175494,
+  "no_hazard": 40.587831396724035
+ },
+ "flat_counterfactual": {
+  "hazard_mean": 0.05859703570604324,
+  "no_hazard_mean": 0.008992311544716358,
+  "hazard_median": 0.047005027532577515,
+  "no_hazard_median": 0.008320069871842861
+ },
+ "ig": {
+  "blocks": {
+   "prop": [
+    0,
+    89
+   ],
+   "scan": [
+    89,
+    197
+   ],
+   "priv_explicit": [
+    197,
+    206
+   ],
+   "priv_latent": [
+    206,
+    259
+   ],
+   "history": [
+    259,
+    1149
+   ]
+  },
+  "all": {
+   "prop": 0.9911947907366049,
+   "scan": 0.0035499797156691216,
+   "priv_explicit": 0.005254714009932156,
+   "priv_latent": 0.0,
+   "history": 5.155377940891492e-07
+  },
+  "by_bin": {
+   "tripod_a": {
+    "prop": 0.9911039112578212,
+    "scan": 0.0032943209642397886,
+    "priv_explicit": 0.005601261963895858,
+    "priv_latent": 0.0,
+    "history": 5.058140432092135e-07
+   },
+   "tripod_b": {
+    "prop": 0.9915091012834593,
+    "scan": 0.0036780496307891835,
+    "priv_explicit": 0.004812297433654143,
+    "priv_latent": 0.0,
+    "history": 5.516520974362747e-07
+   },
+   "all_six": {
+    "prop": 0.9897631628676393,
+    "scan": 0.004293771278091962,
+    "priv_explicit": 0.005942406961577088,
+    "priv_latent": 0.0,
+    "history": 6.588926915514779e-07
+   },
+   "other": {
+    "prop": 0.991094813962049,
+    "scan": 0.003685795421781943,
+    "priv_explicit": 0.005218895591807204,
+    "priv_latent": 0.0,
+    "history": 4.950243621220856e-07
+   }
+  },
+  "by_class": {
+   "hazard": {
+    "prop": 0.9906600099115846,
+    "scan": 0.003972805520848089,
+    "priv_explicit": 0.005366708871640546,
+    "priv_latent": 0.0,
+    "history": 4.7569592682890173e-07
+   },
+   "no_hazard": {
+    "prop": 0.9912598101898376,
+    "scan": 0.0022766984951387544,
+    "priv_explicit": 0.006463013337236514,
+    "priv_latent": 0.0,
+    "history": 4.779777872155809e-07
+   }
+  },
+  "steps": 64,
+  "n_states": 512,
+  "completeness_max_abs": 0.0004222872566925773,
+  "completeness_ok": true,
+  "report_only": true
+ }
+}

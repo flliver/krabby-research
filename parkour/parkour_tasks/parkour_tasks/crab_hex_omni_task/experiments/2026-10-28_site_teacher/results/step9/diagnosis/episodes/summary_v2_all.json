@@ -1,0 +1,8882 @@
+{
+ "new|site_blockers__omni": {
+  "n": 186,
+  "completed": {
+   "n": 186,
+   "k": 153,
+   "share": 0.8226
+  },
+  "falls": 33,
+  "crash": {
+   "n": 186,
+   "k": 160,
+   "share": 0.8602
+  },
+  "crash_by_tile_kind": {
+   "10": {
+    "n": 96,
+    "k": 90,
+    "share": 0.9375
+   },
+   "11": {
+    "n": 90,
+    "k": 70,
+    "share": 0.7778
+   }
+  },
+  "fall_by_tile_kind": {
+   "10": {
+    "n": 96,
+    "k": 23,
+    "share": 0.2396
+   },
+   "11": {
+    "n": 90,
+    "k": 10,
+    "share": 0.1111
+   }
+  },
+  "t_crash0": {
+   "n": 160,
+   "mean": 25.2241,
+   "p10": 16.99,
+   "p50": 21.27,
+   "p90": 42.46
+  },
+  "hold_crash0": {
+   "lat_l": 83,
+   "turn_l90": 20,
+   "fwd": 28,
+   "diag": 19,
+   "back": 10
+  },
+  "crash_steps": {
+   "n": 160,
+   "mean": 583.1625,
+   "p10": 93.9,
+   "p50": 541.5,
+   "p90": 1353.4
+  },
+  "n_crash_holds": {
+   "n": 160,
+   "mean": 3.35,
+   "p10": 1.0,
+   "p50": 3.0,
+   "p90": 5.0
+  },
+  "crash_fmax": {
+   "n": 160,
+   "mean": 5181.3773,
+   "p10": 1090.5,
+   "p50": 4818.0,
+   "p90": 10090.4
+  },
+  "crash_first_bodies_group": {
+   "legs": 143,
+   "chassis": 17
+  },
+  "crash_body_steps_share": {
+   "chassis": 0.212,
+   "hip": 0.019,
+   "femur": 0.569,
+   "tibia": 0.919
+  },
+  "crash_body_steps_sum": {
+   "chassis": 5884,
+   "hip": 7,
+   "femur": 11141,
+   "tibia": 78954
+  },
+  "speed_1s_before_crash": {
+   "n": 160,
+   "mean": 0.2159,
+   "p10": 0.1526,
+   "p50": 0.2268,
+   "p90": 0.2649
+  },
+  "cmd_speed_at_crash": {
+   "n": 160,
+   "mean": 0.2013,
+   "p10": 0.0,
+   "p50": 0.22,
+   "p90": 0.25
+  },
+  "stuck_steps_during_crash": {
+   "n": 160,
+   "mean": 27.2375,
+   "p10": 0.0,
+   "p50": 11.0,
+   "p90": 77.3
+  },
+  "stuck_ge1s": {
+   "n": 160,
+   "k": 31,
+   "share": 0.1938
+  },
+  "chassis_hz_dist_crash0": {
+   "n": 160,
+   "mean": 1.0561,
+   "p10": 0.6233,
+   "p50": 1.1342,
+   "p90": 1.36
+  },
+  "spawn_hz_dist": {
+   "n": 186,
+   "mean": 2.5354,
+   "p10": 2.0167,
+   "p50": 2.6022,
+   "p90": 2.9772
+  },
+  "crash_hold_steps_total": {
+   "lat_l": 19159,
+   "turn_l90": 19869,
+   "turn_r90": 6574,
+   "diag": 30775,
+   "back": 14703,
+   "fwd": 1058,
+   "move_turn": 1168
+  },
+  "t_end_falls": {
+   "n": 33,
+   "mean": 45.3509,
+   "p10": 30.552,
+   "p50": 46.9,
+   "p90": 60.068
+  },
+  "hold_end_falls": {
+   "turn_r90": 9,
+   "back": 6,
+   "diag": 5,
+   "turn_l90": 10,
+   "move_turn": 1,
+   "lat_l": 1,
+   "fwd": 1
+  },
+  "falls_blocker_contact_fw": {
+   "n": 33,
+   "k": 30,
+   "share": 0.9091
+  },
+  "falls_crash_before": {
+   "n": 33,
+   "k": 30,
+   "share": 0.9091
+  },
+  "falls_tilt_end": {
+   "n": 33,
+   "mean": 0.2111,
+   "p10": 0.0315,
+   "p50": 0.0843,
+   "p90": 0.4961
+  },
+  "falls_hip_end3_gt500": {
+   "n": 33,
+   "k": 0,
+   "share": 0.0
+  },
+  "falls_chassis_hz_dist_end": {
+   "n": 33,
+   "mean": 0.9039,
+   "p10": 0.5611,
+   "p50": 0.7155,
+   "p90": 1.4598
+  },
+  "fwd_speed": {
+   "n": 186,
+   "mean": 0.2575,
+   "p10": 0.24,
+   "p50": 0.2595,
+   "p90": 0.2721
+  },
+  "step0_dead": 14,
+  "attribution": {
+   "es1": {
+    "falls": {
+     "n_episodes": 100,
+     "n_falls": 16,
+     "n_fall_window_events": 0,
+     "fall_window_rate": 0.0,
+     "base": {
+      "source": "completed",
+      "windows": 5376,
+      "hits": 0,
+      "rate": 0.0,
+      "counts": {
+       "completed": {
+        "windows": 5376,
+        "hits": 0
+       },
+       "fallback": {
+        "windows": 376,
+        "hits": 0
+       }
+      }
+     },
+     "rate_minus_base": 0.0,
+     "eligible": true,
+     "hazard_caused": false
+    },
+    "scan_visibility": null,
+    "crash": {
+     "crash_n": 50.0,
+     "n": 100,
+     "crash_rate": 0.83,
+     "fall_rate": 0.16
+    },
+    "rules_sha256": "a7a009115e97540ec8a223a09bc282bc6532488cee110d805ede353ae155d02c"
+   },
+   "es2": {
+    "falls": {
+     "n_episodes": 100,
+     "n_falls": 31,
+     "n_fall_window_events": 0,
+     "fall_window_rate": 0.0,
+     "base": {
+      "source": "completed",
+      "windows": 4416,
+      "hits": 0,
+      "rate": 0.0,
+      "counts": {
+       "completed": {
+        "windows": 4416,
+        "hits": 0
+       },
+       "fallback": {
+        "windows": 726,
+        "hits": 0
+       }
+      }
+     },
+     "rate_minus_base": 0.0,
+     "eligible": true,
+     "hazard_caused": false
+    },
+    "scan_visibility": null,
+    "crash": {
+     "crash_n": 50.0,
+     "n": 100,
+     "crash_rate": 0.77,
+     "fall_rate": 0.31
+    },
+    "rules_sha256": "a7a009115e97540ec8a223a09bc282bc6532488cee110d805ede353ae155d02c"
+   }
+  },
+  "es1_quick": {
+   "success": {
+    "n": 95,
+    "k": 0,
+    "share": 0.0
+   },
+   "completed": {
+    "n": 95,
+    "k": 84,
+    "share": 0.8842
+   },
+   "t_end_p50": 73.5
+  },
+  "es2_quick": {
+   "success": {
+    "n": 91,
+    "k": 0,
+    "share": 0.0
+   },
+   "completed": {
+    "n": 91,
+    "k": 69,
+    "share": 0.7582
+   },
+   "t_end_p50": 73.5
+  }
+ },
+ "tstar|site_blockers__omni": {
+  "n": 186,
+  "completed": {
+   "n": 186,
+   "k": 155,
+   "share": 0.8333
+  },
+  "falls": 31,
+  "crash": {
+   "n": 186,
+   "k": 168,
+   "share": 0.9032
+  },
+  "crash_by_tile_kind": {
+   "10": {
+    "n": 96,
+    "k": 93,
+    "share": 0.9688
+   },
+   "11": {
+    "n": 90,
+    "k": 75,
+    "share": 0.8333
+   }
+  },
+  "fall_by_tile_kind": {
+   "10": {
+    "n": 96,
+    "k": 23,
+    "share": 0.2396
+   },
+   "11": {
+    "n": 90,
+    "k": 8,
+    "share": 0.0889
+   }
+  },
+  "t_crash0": {
+   "n": 168,
+   "mean": 24.477,
+   "p10": 16.568,
+   "p50": 21.97,
+   "p90": 40.812
+  },
+  "hold_crash0": {
+   "lat_l": 80,
+   "diag": 32,
+   "turn_l90": 13,
+   "fwd": 32,
+   "back": 11
+  },
+  "crash_steps": {
+   "n": 168,
+   "mean": 559.7798,
+   "p10": 164.4,
+   "p50": 526.0,
+   "p90": 1077.6
+  },
+  "n_crash_holds": {
+   "n": 168,
+   "mean": 3.4881,
+   "p10": 2.0,
+   "p50": 3.0,
+   "p90": 5.3
+  },
+  "crash_fmax": {
+   "n": 168,
+   "mean": 5287.5956,
+   "p10": 1193.2,
+   "p50": 4702.0,
+   "p90": 9749.6
+  },
+  "crash_first_bodies_group": {
+   "legs": 152,
+   "chassis": 16
+  },
+  "crash_body_steps_share": {
+   "chassis": 0.256,
+   "hip": 0.012,
+   "femur": 0.554,
+   "tibia": 0.952
+  },
+  "crash_body_steps_sum": {
+   "chassis": 8014,
+   "hip": 17,
+   "femur": 10029,
+   "tibia": 79215
+  },
+  "speed_1s_before_crash": {
+   "n": 168,
+   "mean": 0.2205,
+   "p10": 0.1831,
+   "p50": 0.2341,
+   "p90": 0.2613
+  },
+  "cmd_speed_at_crash": {
+   "n": 168,
+   "mean": 0.2144,
+   "p10": 0.22,
+   "p50": 0.22,
+   "p90": 0.25
+  },
+  "stuck_steps_during_crash": {
+   "n": 168,
+   "mean": 32.7321,
+   "p10": 0.0,
+   "p50": 12.0,
+   "p90": 86.3
+  },
+  "stuck_ge1s": {
+   "n": 168,
+   "k": 42,
+   "share": 0.25
+  },
+  "chassis_hz_dist_crash0": {
+   "n": 168,
+   "mean": 1.0732,
+   "p10": 0.6435,
+   "p50": 1.1946,
+   "p90": 1.3638
+  },
+  "spawn_hz_dist": {
+   "n": 186,
+   "mean": 2.5354,
+   "p10": 2.0167,
+   "p50": 2.6022,
+   "p90": 2.9772
+  },
+  "crash_hold_steps_total": {
+   "lat_l": 15603,
+   "diag": 33993,
+   "back": 16787,
+   "move_turn": 3061,
+   "turn_l90": 18873,
+   "turn_r90": 4246,
+   "fwd": 1480
+  },
+  "t_end_falls": {
+   "n": 31,
+   "mean": 43.8516,
+   "p10": 29.18,
+   "p50": 43.92,
+   "p90": 54.06
+  },
+  "hold_end_falls": {
+   "turn_l90": 14,
+   "diag": 8,
+   "move_turn": 3,
+   "back": 4,
+   "turn_r90": 2
+  },
+  "falls_blocker_contact_fw": {
+   "n": 31,
+   "k": 26,
+   "share": 0.8387
+  },
+  "falls_crash_before": {
+   "n": 31,
+   "k": 29,
+   "share": 0.9355
+  },
+  "falls_tilt_end": {
+   "n": 31,
+   "mean": 0.2505,
+   "p10": 0.0193,
+   "p50": 0.1226,
+   "p90": 0.4978
+  },
+  "falls_hip_end3_gt500": {
+   "n": 31,
+   "k": 0,
+   "share": 0.0
+  },
+  "falls_chassis_hz_dist_end": {
+   "n": 31,
+   "mean": 0.9559,
+   "p10": 0.5657,
+   "p50": 0.7376,
+   "p90": 1.594
+  },
+  "fwd_speed": {
+   "n": 186,
+   "mean": 0.2412,
+   "p10": 0.2305,
+   "p50": 0.2425,
+   "p90": 0.2509
+  },
+  "step0_dead": 14,
+  "attribution": {
+   "es1": {
+    "falls": {
+     "n_episodes": 100,
+     "n_falls": 20,
+     "n_fall_window_events": 0,
+     "fall_window_rate": 0.0,
+     "base": {
+      "source": "completed",
+      "windows": 5120,
+      "hits": 0,
+      "rate": 0.0,
+      "counts": {
+       "completed": {
+        "windows": 5120,
+        "hits": 0
+       },
+       "fallback": {
+        "windows": 474,
+        "hits": 0
+       }
+      }
+     },
+     "rate_minus_base": 0.0,
+     "eligible": true,
+     "hazard_caused": false
+    },
+    "scan_visibility": null,
+    "crash": {
+     "crash_n": 50.0,
+     "n": 100,
+     "crash_rate": 0.86,
+     "fall_rate": 0.2
+    },
+    "rules_sha256": "a7a009115e97540ec8a223a09bc282bc6532488cee110d805ede353ae155d02c"
+   },
+   "es2": {
+    "falls": {
+     "n_episodes": 100,
+     "n_falls": 25,
+     "n_fall_window_events": 0,
+     "fall_window_rate": 0.0,
+     "base": {
+      "source": "completed",
+      "windows": 4800,
+      "hits": 0,
+      "rate": 0.0,
+      "counts": {
+       "completed": {
+        "windows": 4800,
+        "hits": 0
+       },
+       "fallback": {
+        "windows": 516,
+        "hits": 0
+       }
+      }
+     },
+     "rate_minus_base": 0.0,
+     "eligible": true,
+     "hazard_caused": false
+    },
+    "scan_visibility": null,
+    "crash": {
+     "crash_n": 50.0,
+     "n": 100,
+     "crash_rate": 0.82,
+     "fall_rate": 0.25
+    },
+    "rules_sha256": "a7a009115e97540ec8a223a09bc282bc6532488cee110d805ede353ae155d02c"
+   }
+  },
+  "es1_quick": {
+   "success": {
+    "n": 95,
+    "k": 0,
+    "share": 0.0
+   },
+   "completed": {
+    "n": 95,
+    "k": 80,
+    "share": 0.8421
+   },
+   "t_end_p50": 73.5
+  },
+  "es2_quick": {
+   "success": {
+    "n": 91,
+    "k": 0,
+    "share": 0.0
+   },
+   "completed": {
+    "n": 91,
+    "k": 75,
+    "share": 0.8242
+   },
+   "t_end_p50": 73.5
+  }
+ },
+ "paired|site_blockers__omni": {
+  "es1": {
+   "n": 95,
+   "same_tile_d": 95,
+   "discordant_new_only_mechanism": {
+    "n": 0,
+    "tstar_t_end_p50": null,
+    "tstar_hold_end": {},
+    "tstar_fall_after_loaded0_p50": null,
+    "tstar_root_past_rim": 0,
+    "new_root_past_rim": 0,
+    "new_hold_at_lead_rim": {},
+    "tstar_hold_at_lead_rim": {},
+    "speed_before_rim_new_p50": null,
+    "speed_before_rim_tstar_p50": null,
+    "tilt_max_cross3s_new_p50": null,
+    "tilt_max_cross3s_tstar_p50": null,
+    "zdrop_cross3s_new_p50": null,
+    "zdrop_cross3s_tstar_p50": null,
+    "feet_loaded_cross3s_new_p50": null,
+    "feet_loaded_cross3s_tstar_p50": null,
+    "root_rim_lag_new_p50": null,
+    "root_rim_lag_tstar_p50": null,
+    "time_lead_over_rim_new_p50": null,
+    "time_lead_over_rim_tstar_p50": null,
+    "t_lead_rim_new_p50": null,
+    "t_lead_rim_tstar_p50": null
+   },
+   "speed_before_rim_diff": null,
+   "succ_both": 0,
+   "succ_new_only": 0,
+   "succ_tstar_only": 0,
+   "succ_neither": 95,
+   "d_new_only_p50": null,
+   "d_tstar_only_p50": null,
+   "t_end_diff_mean": 1.564,
+   "t_end_diff_se": 1.561,
+   "t_end_new_longer_frac": 0.137
+  },
+  "es2": {
+   "n": 91,
+   "same_tile_d": 91,
+   "discordant_new_only_mechanism": {
+    "n": 0,
+    "tstar_t_end_p50": null,
+    "tstar_hold_end": {},
+    "tstar_fall_after_loaded0_p50": null,
+    "tstar_root_past_rim": 0,
+    "new_root_past_rim": 0,
+    "new_hold_at_lead_rim": {},
+    "tstar_hold_at_lead_rim": {},
+    "speed_before_rim_new_p50": null,
+    "speed_before_rim_tstar_p50": null,
+    "tilt_max_cross3s_new_p50": null,
+    "tilt_max_cross3s_tstar_p50": null,
+    "zdrop_cross3s_new_p50": null,
+    "zdrop_cross3s_tstar_p50": null,
+    "feet_loaded_cross3s_new_p50": null,
+    "feet_loaded_cross3s_tstar_p50": null,
+    "root_rim_lag_new_p50": null,
+    "root_rim_lag_tstar_p50": null,
+    "time_lead_over_rim_new_p50": null,
+    "time_lead_over_rim_tstar_p50": null,
+    "t_lead_rim_new_p50": null,
+    "t_lead_rim_tstar_p50": null
+   },
+   "speed_before_rim_diff": null,
+   "succ_both": 0,
+   "succ_new_only": 0,
+   "succ_tstar_only": 0,
+   "succ_neither": 91,
+   "d_new_only_p50": null,
+   "d_tstar_only_p50": null,
+   "t_end_diff_mean": -1.74,
+   "t_end_diff_se": 1.556,
+   "t_end_new_longer_frac": 0.121
+  }
+ },
+ "new|site_ledge_down__omni": {
+  "n": 200,
+  "completed": {
+   "n": 200,
+   "k": 0,
+   "share": 0.0
+  },
+  "crossed": {
+   "n": 200,
+   "k": 0,
+   "share": 0.0
+  },
+  "success": {
+   "n": 200,
+   "k": 0,
+   "share": 0.0
+  },
+  "falls": 200,
+  "t_end_falls": {
+   "n": 200,
+   "mean": 14.7112,
+   "p10": 13.34,
+   "p50": 14.34,
+   "p90": 16.6
+  },
+  "hold_end_falls": {
+   "fwd": 191,
+   "lat_l": 8,
+   "diag": 1
+  },
+  "foot_reached_hazard": {
+   "n": 200,
+   "k": 200,
+   "share": 1.0
+  },
+  "lead_foot_past_rim": {
+   "n": 200,
+   "k": 196,
+   "share": 0.98
+  },
+  "root_past_rim": {
+   "n": 200,
+   "k": 35,
+   "share": 0.175
+  },
+  "hold_at_lead_rim": {
+   "fwd": 196,
+   "null": 4
+  },
+  "t_lead_rim": {
+   "n": 196,
+   "mean": 12.8064,
+   "p10": 11.74,
+   "p50": 12.78,
+   "p90": 13.69
+  },
+  "t_root_rim": {
+   "n": 35,
+   "mean": 16.2269,
+   "p10": 15.136,
+   "p50": 16.3,
+   "p90": 17.356
+  },
+  "t_root_rim_minus_lead_rim": {
+   "n": 35,
+   "mean": 3.3577,
+   "p10": 1.944,
+   "p50": 3.54,
+   "p90": 4.748
+  },
+  "fwd_speed": {
+   "n": 181,
+   "mean": 0.2934,
+   "p10": 0.2584,
+   "p50": 0.2924,
+   "p90": 0.3303
+  },
+  "fwd_cmd": {
+   "n": 181,
+   "mean": 0.25,
+   "p10": 0.25,
+   "p50": 0.25,
+   "p90": 0.25
+  },
+  "fwd_vx_b": {
+   "n": 181,
+   "mean": 0.2812,
+   "p10": 0.2472,
+   "p50": 0.2826,
+   "p90": 0.3164
+  },
+  "speed_1s_before_rim": {
+   "n": 196,
+   "mean": 0.2725,
+   "p10": 0.2187,
+   "p50": 0.276,
+   "p90": 0.3277
+  },
+  "rad_speed_1s_before_rim": {
+   "n": 196,
+   "mean": 0.249,
+   "p10": 0.1793,
+   "p50": 0.2603,
+   "p90": 0.3059
+  },
+  "speed_1s_after_rim": {
+   "n": 196,
+   "mean": 0.453,
+   "p10": 0.3022,
+   "p50": 0.4274,
+   "p90": 0.6318
+  },
+  "speed_min_after_rim": {
+   "n": 196,
+   "mean": 0.205,
+   "p10": 0.0891,
+   "p50": 0.2155,
+   "p90": 0.2964
+  },
+  "stop_near_rim_ge0p5s": {
+   "n": 196,
+   "k": 1,
+   "share": 0.0051
+  },
+  "t_loaded0": {
+   "n": 182,
+   "mean": 13.4967,
+   "p10": 12.442,
+   "p50": 13.53,
+   "p90": 14.398
+  },
+  "fall_after_loaded0": {
+   "n": 182,
+   "mean": 1.3169,
+   "p10": 0.32,
+   "p50": 0.78,
+   "p90": 3.156
+  },
+  "fall_after_event0": {
+   "n": 200,
+   "mean": 1.9594,
+   "p10": 0.92,
+   "p50": 1.44,
+   "p90": 3.82
+  },
+  "fall_after_lead_rim": {
+   "n": 196,
+   "mean": 1.9301,
+   "p10": 0.88,
+   "p50": 1.42,
+   "p90": 3.7
+  },
+  "fw_first_event_lead_s": {
+   "n": 192,
+   "mean": 0.9718,
+   "p10": 0.92,
+   "p50": 1.0,
+   "p90": 1.0
+  },
+  "falls_event_in_fw": {
+   "n": 200,
+   "k": 192,
+   "share": 0.96
+  },
+  "falls_loaded_hazard_foot_in_fw": {
+   "n": 200,
+   "k": 174,
+   "share": 0.87
+  },
+  "falls_chassis_fxy_gt50_fw": {
+   "n": 200,
+   "k": 0,
+   "share": 0.0
+  },
+  "falls_link_gt50_fw": {
+   "n": 200,
+   "k": 4,
+   "share": 0.02
+  },
+  "falls_hip_end3_gt500": {
+   "n": 200,
+   "k": 0,
+   "share": 0.0
+  },
+  "falls_tilt_end": {
+   "n": 200,
+   "mean": 0.4959,
+   "p10": 0.4918,
+   "p50": 0.4961,
+   "p90": 0.4994
+  },
+  "falls_tip_cos_radial": {
+   "n": 200,
+   "mean": 0.9917,
+   "p10": 0.9781,
+   "p50": 0.9965,
+   "p90": 0.9999
+  },
+  "falls_tip_outward": {
+   "n": 200,
+   "k": 200,
+   "share": 1.0
+  },
+  "falls_tip_cos_motion": {
+   "n": 200,
+   "mean": 0.9861,
+   "p10": 0.9653,
+   "p50": 0.9927,
+   "p90": 0.9997
+  },
+  "falls_r_end_minus_rim": {
+   "n": 200,
+   "mean": -0.1942,
+   "p10": -0.4506,
+   "p50": -0.2248,
+   "p90": 0.1172
+  },
+  "falls_foot_hz_dist_min_end": {
+   "n": 200,
+   "mean": 0.0014,
+   "p10": 0.0,
+   "p50": 0.0,
+   "p90": 0.0
+  },
+  "falls_root_z_drop_end": {
+   "n": 200,
+   "mean": 0.0622,
+   "p10": 0.0105,
+   "p50": 0.0455,
+   "p90": 0.1357
+  },
+  "tilt_max_cross3s": {
+   "n": 196,
+   "mean": 0.476,
+   "p10": 0.3864,
+   "p50": 0.4957,
+   "p90": 0.4993
+  },
+  "zdrop_cross3s": {
+   "n": 196,
+   "mean": 0.1088,
+   "p10": 0.0689,
+   "p50": 0.1017,
+   "p90": 0.1642
+  },
+  "feet_loaded_cross3s": {
+   "n": 196,
+   "mean": 1.1224,
+   "p10": 1.0,
+   "p50": 1.0,
+   "p90": 2.0
+  },
+  "loaded_steps_cross3s": {
+   "n": 196,
+   "mean": 37.7347,
+   "p10": 2.0,
+   "p50": 30.0,
+   "p90": 91.5
+  },
+  "time_lead_over_rim_s": {
+   "n": 196,
+   "mean": 1.7585,
+   "p10": 0.47,
+   "p50": 1.32,
+   "p90": 3.65
+  },
+  "r_max": {
+   "n": 200,
+   "mean": 1.5058,
+   "p10": 1.2494,
+   "p50": 1.4752,
+   "p90": 1.8172
+  },
+  "tile_d": {
+   "n": 200,
+   "mean": 0.8049,
+   "p10": 0.6452,
+   "p50": 0.8056,
+   "p90": 0.976
+  },
+  "loaded_steps_pre_fw": {
+   "n": 200,
+   "mean": 20.21,
+   "p10": 0.0,
+   "p50": 0.0,
+   "p90": 72.0
+  },
+  "any_loaded_pre_fw": {
+   "n": 200,
+   "k": 69,
+   "share": 0.345
+  },
+  "event_steps_pre_fw": {
+   "n": 200,
+   "mean": 40.895,
+   "p10": 0.0,
+   "p50": 20.5,
+   "p90": 125.6
+  },
+  "foot_loaded_beyond_far_rim": null,
+  "n_feet_far_loaded": null,
+  "falls_foot_loaded_beyond_far_rim": null,
+  "drop": {
+   "n": 200,
+   "mean": 0.2915,
+   "p10": 0.2436,
+   "p50": 0.2917,
+   "p90": 0.3428
+  },
+  "d_bins": {
+   "0.60-0.70": {
+    "n": 45,
+    "success": {
+     "n": 45,
+     "k": 0,
+     "share": 0.0
+    },
+    "completed": {
+     "n": 45,
+     "k": 0,
+     "share": 0.0
+    },
+    "t_end_falls_p50": 15.56,
+    "fall_after_loaded0_p50": 1.8,
+    "r_max_p50": 1.7271,
+    "root_past_rim": {
+     "n": 45,
+     "k": 25,
+     "share": 0.5556
+    }
+   },
+   "0.70-0.80": {
+    "n": 50,
+    "success": {
+     "n": 50,
+     "k": 0,
+     "share": 0.0
+    },
+    "completed": {
+     "n": 50,
+     "k": 0,
+     "share": 0.0
+    },
+    "t_end_falls_p50": 14.2,
+    "fall_after_loaded0_p50": 1.04,
+    "r_max_p50": 1.4647,
+    "root_past_rim": {
+     "n": 50,
+     "k": 9,
+     "share": 0.18
+    }
+   },
+   "0.80-0.90": {
+    "n": 52,
+    "success": {
+     "n": 52,
+     "k": 0,
+     "share": 0.0
+    },
+    "completed": {
+     "n": 52,
+     "k": 0,
+     "share": 0.0
+    },
+    "t_end_falls_p50": 14.32,
+    "fall_after_loaded0_p50": 0.66,
+    "r_max_p50": 1.4532,
+    "root_past_rim": {
+     "n": 52,
+     "k": 1,
+     "share": 0.0192
+    }
+   },
+   "0.90-1.00": {
+    "n": 53,
+    "success": {
+     "n": 53,
+     "k": 0,
+     "share": 0.0
+    },
+    "completed": {
+     "n": 53,
+     "k": 0,
+     "share": 0.0
+    },
+    "t_end_falls_p50": 14.22,
+    "fall_after_loaded0_p50": 0.42,
+    "r_max_p50": 1.397,
+    "root_past_rim": {
+     "n": 53,
+     "k": 0,
+     "share": 0.0
+    }
+   }
+  },
+  "attribution": {
+   "es1": {
+    "falls": {
+     "n_episodes": 100,
+     "n_falls": 100,
+     "n_fall_window_events": 94,
+     "fall_window_rate": 0.94,
+     "base": {
+      "source": "fallback_falling_ge2s",
+      "windows": 293,
+      "hits": 62,
+      "rate": 0.21160409556313994,
+      "completed_windows": 0,
+      "counts": {
+       "completed": {
+        "windows": 0,
+        "hits": 0
+       },
+       "fallback": {
+        "windows": 293,
+        "hits": 62
+       }
+      }
+     },
+     "rate_minus_base": 0.72839590443686,
+     "eligible": true,
+     "hazard_caused": false
+    },
+    "scan_visibility": {
+     "n": 94,
+     "visible": 94,
+     "share": 1.0,
+     "falls_without_event": 6,
+     "lead_s": 0.5
+    },
+    "crash": null,
+    "rules_sha256": "a7a009115e97540ec8a223a09bc282bc6532488cee110d805ede353ae155d02c"
+   },
+   "es2": {
+    "falls": {
+     "n_episodes": 100,
+     "n_falls": 100,
+     "n_fall_window_events": 98,
+     "fall_window_rate": 0.98,
+     "base": {
+      "source": "fallback_falling_ge2s",
+      "windows": 254,
+      "hits": 32,
+      "rate": 0.12598425196850394,
+      "completed_windows": 0,
+      "counts": {
+       "completed": {
+        "windows": 0,
+        "hits": 0
+       },
+       "fallback": {
+        "windows": 254,
+        "hits": 32
+       }
+      }
+     },
+     "rate_minus_base": 0.854015748031496,
+     "eligible": true,
+     "hazard_caused": false
+    },
+    "scan_visibility": {
+     "n": 98,
+     "visible": 98,
+     "share": 1.0,
+     "falls_without_event": 2,
+     "lead_s": 0.5
+    },
+    "crash": null,
+    "rules_sha256": "a7a009115e97540ec8a223a09bc282bc6532488cee110d805ede353ae155d02c"
+   }
+  },
+  "es1_quick": {
+   "success": {
+    "n": 100,
+    "k": 0,
+    "share": 0.0
+   },
+   "completed": {
+    "n": 100,
+    "k": 0,
+    "share": 0.0
+   },
+   "t_end_p50": 14.38
+  },
+  "es2_quick": {
+   "success": {
+    "n": 100,
+    "k": 0,
+    "share": 0.0
+   },
+   "completed": {
+    "n": 100,
+    "k": 0,
+    "share": 0.0
+   },
+   "t_end_p50": 14.22
+  }
+ },
+ "tstar|site_ledge_down__omni": {
+  "n": 200,
+  "completed": {
+   "n": 200,
+   "k": 0,
+   "share": 0.0
+  },
+  "crossed": {
+   "n": 200,
+   "k": 0,
+   "share": 0.0
+  },
+  "success": {
+   "n": 200,
+   "k": 0,
+   "share": 0.0
+  },
+  "falls": 200,
+  "t_end_falls": {
+   "n": 200,
+   "mean": 14.4334,
+   "p10": 13.618,
+   "p50": 14.36,
+   "p90": 15.322
+  },
+  "hold_end_falls": {
+   "fwd": 200
+  },
+  "foot_reached_hazard": {
+   "n": 200,
+   "k": 200,
+   "share": 1.0
+  },
+  "lead_foot_past_rim": {
+   "n": 200,
+   "k": 200,
+   "share": 1.0
+  },
+  "root_past_rim": {
+   "n": 200,
+   "k": 7,
+   "share": 0.035
+  },
+  "hold_at_lead_rim": {
+   "fwd": 200
+  },
+  "t_lead_rim": {
+   "n": 200,
+   "mean": 12.7648,
+   "p10": 12.24,
+   "p50": 12.64,
+   "p90": 13.46
+  },
+  "t_root_rim": {
+   "n": 7,
+   "mean": 15.82,
+   "p10": 15.024,
+   "p50": 15.38,
+   "p90": 16.852
+  },
+  "t_root_rim_minus_lead_rim": {
+   "n": 7,
+   "mean": 2.7629,
+   "p10": 1.896,
+   "p50": 2.14,
+   "p90": 3.992
+  },
+  "fwd_speed": {
+   "n": 200,
+   "mean": 0.2548,
+   "p10": 0.2315,
+   "p50": 0.2561,
+   "p90": 0.2741
+  },
+  "fwd_cmd": {
+   "n": 200,
+   "mean": 0.25,
+   "p10": 0.25,
+   "p50": 0.25,
+   "p90": 0.25
+  },
+  "fwd_vx_b": {
+   "n": 200,
+   "mean": 0.2476,
+   "p10": 0.2236,
+   "p50": 0.2499,
+   "p90": 0.2664
+  },
+  "speed_1s_before_rim": {
+   "n": 200,
+   "mean": 0.2226,
+   "p10": 0.1781,
+   "p50": 0.2252,
+   "p90": 0.265
+  },
+  "rad_speed_1s_before_rim": {
+   "n": 200,
+   "mean": 0.2156,
+   "p10": 0.1573,
+   "p50": 0.2224,
+   "p90": 0.2625
+  },
+  "speed_1s_after_rim": {
+   "n": 200,
+   "mean": 0.432,
+   "p10": 0.2712,
+   "p50": 0.4126,
+   "p90": 0.6346
+  },
+  "speed_min_after_rim": {
+   "n": 200,
+   "mean": 0.2067,
+   "p10": 0.0891,
+   "p50": 0.2214,
+   "p90": 0.3065
+  },
+  "stop_near_rim_ge0p5s": {
+   "n": 200,
+   "k": 0,
+   "share": 0.0
+  },
+  "t_loaded0": {
+   "n": 198,
+   "mean": 13.6055,
+   "p10": 12.954,
+   "p50": 13.36,
+   "p90": 14.546
+  },
+  "fall_after_loaded0": {
+   "n": 198,
+   "mean": 0.8358,
+   "p10": 0.24,
+   "p50": 0.6,
+   "p90": 1.792
+  },
+  "fall_after_event0": {
+   "n": 200,
+   "mean": 1.6483,
+   "p10": 1.0,
+   "p50": 1.48,
+   "p90": 2.412
+  },
+  "fall_after_lead_rim": {
+   "n": 200,
+   "mean": 1.6686,
+   "p10": 1.018,
+   "p50": 1.48,
+   "p90": 2.6
+  },
+  "fw_first_event_lead_s": {
+   "n": 200,
+   "mean": 0.99,
+   "p10": 0.998,
+   "p50": 1.0,
+   "p90": 1.0
+  },
+  "falls_event_in_fw": {
+   "n": 200,
+   "k": 200,
+   "share": 1.0
+  },
+  "falls_loaded_hazard_foot_in_fw": {
+   "n": 200,
+   "k": 198,
+   "share": 0.99
+  },
+  "falls_chassis_fxy_gt50_fw": {
+   "n": 200,
+   "k": 0,
+   "share": 0.0
+  },
+  "falls_link_gt50_fw": {
+   "n": 200,
+   "k": 16,
+   "share": 0.08
+  },
+  "falls_hip_end3_gt500": {
+   "n": 200,
+   "k": 0,
+   "share": 0.0
+  },
+  "falls_tilt_end": {
+   "n": 200,
+   "mean": 0.4953,
+   "p10": 0.4909,
+   "p50": 0.4958,
+   "p90": 0.4993
+  },
+  "falls_tip_cos_radial": {
+   "n": 200,
+   "mean": 0.9947,
+   "p10": 0.9842,
+   "p50": 0.9975,
+   "p90": 0.9999
+  },
+  "falls_tip_outward": {
+   "n": 200,
+   "k": 200,
+   "share": 1.0
+  },
+  "falls_tip_cos_motion": {
+   "n": 200,
+   "mean": 0.9745,
+   "p10": 0.9441,
+   "p50": 0.9813,
+   "p90": 0.9982
+  },
+  "falls_r_end_minus_rim": {
+   "n": 200,
+   "mean": -0.2472,
+   "p10": -0.395,
+   "p50": -0.2667,
+   "p90": -0.0864
+  },
+  "falls_foot_hz_dist_min_end": {
+   "n": 200,
+   "mean": 0.0,
+   "p10": 0.0,
+   "p50": 0.0,
+   "p90": 0.0
+  },
+  "falls_root_z_drop_end": {
+   "n": 200,
+   "mean": 0.0732,
+   "p10": 0.0303,
+   "p50": 0.0663,
+   "p90": 0.134
+  },
+  "tilt_max_cross3s": {
+   "n": 200,
+   "mean": 0.4912,
+   "p10": 0.4897,
+   "p50": 0.4956,
+   "p90": 0.4993
+  },
+  "zdrop_cross3s": {
+   "n": 200,
+   "mean": 0.0974,
+   "p10": 0.0579,
+   "p50": 0.0969,
+   "p90": 0.1439
+  },
+  "feet_loaded_cross3s": {
+   "n": 200,
+   "mean": 1.09,
+   "p10": 1.0,
+   "p50": 1.0,
+   "p90": 1.1
+  },
+  "loaded_steps_cross3s": {
+   "n": 200,
+   "mean": 35.35,
+   "p10": 10.9,
+   "p50": 27.5,
+   "p90": 79.9
+  },
+  "time_lead_over_rim_s": {
+   "n": 200,
+   "mean": 1.5597,
+   "p10": 0.9,
+   "p50": 1.4,
+   "p90": 2.36
+  },
+  "r_max": {
+   "n": 200,
+   "mean": 1.4528,
+   "p10": 1.305,
+   "p50": 1.4333,
+   "p90": 1.6136
+  },
+  "tile_d": {
+   "n": 200,
+   "mean": 0.8049,
+   "p10": 0.6452,
+   "p50": 0.8056,
+   "p90": 0.976
+  },
+  "loaded_steps_pre_fw": {
+   "n": 200,
+   "mean": 9.675,
+   "p10": 0.0,
+   "p50": 0.0,
+   "p90": 38.1
+  },
+  "any_loaded_pre_fw": {
+   "n": 200,
+   "k": 57,
+   "share": 0.285
+  },
+  "event_steps_pre_fw": {
+   "n": 200,
+   "mean": 31.93,
+   "p10": 0.0,
+   "p50": 22.5,
+   "p90": 69.1
+  },
+  "foot_loaded_beyond_far_rim": null,
+  "n_feet_far_loaded": null,
+  "falls_foot_loaded_beyond_far_rim": null,
+  "drop": {
+   "n": 200,
+   "mean": 0.2915,
+   "p10": 0.2436,
+   "p50": 0.2917,
+   "p90": 0.3428
+  },
+  "d_bins": {
+   "0.60-0.70": {
+    "n": 45,
+    "success": {
+     "n": 45,
+     "k": 0,
+     "share": 0.0
+    },
+    "completed": {
+     "n": 45,
+     "k": 0,
+     "share": 0.0
+    },
+    "t_end_falls_p50": 14.98,
+    "fall_after_loaded0_p50": 1.38,
+    "r_max_p50": 1.5028,
+    "root_past_rim": {
+     "n": 45,
+     "k": 4,
+     "share": 0.0889
+    }
+   },
+   "0.70-0.80": {
+    "n": 50,
+    "success": {
+     "n": 50,
+     "k": 0,
+     "share": 0.0
+    },
+    "completed": {
+     "n": 50,
+     "k": 0,
+     "share": 0.0
+    },
+    "t_end_falls_p50": 14.42,
+    "fall_after_loaded0_p50": 0.8,
+    "r_max_p50": 1.4245,
+    "root_past_rim": {
+     "n": 50,
+     "k": 3,
+     "share": 0.06
+    }
+   },
+   "0.80-0.90": {
+    "n": 52,
+    "success": {
+     "n": 52,
+     "k": 0,
+     "share": 0.0
+    },
+    "completed": {
+     "n": 52,
+     "k": 0,
+     "share": 0.0
+    },
+    "t_end_falls_p50": 14.08,
+    "fall_after_loaded0_p50": 0.45,
+    "r_max_p50": 1.4359,
+    "root_past_rim": {
+     "n": 52,
+     "k": 0,
+     "share": 0.0
+    }
+   },
+   "0.90-1.00": {
+    "n": 53,
+    "success": {
+     "n": 53,
+     "k": 0,
+     "share": 0.0
+    },
+    "completed": {
+     "n": 53,
+     "k": 0,
+     "share": 0.0
+    },
+    "t_end_falls_p50": 13.8,
+    "fall_after_loaded0_p50": 0.32,
+    "r_max_p50": 1.408,
+    "root_past_rim": {
+     "n": 53,
+     "k": 0,
+     "share": 0.0
+    }
+   }
+  },
+  "attribution": {
+   "es1": {
+    "falls": {
+     "n_episodes": 100,
+     "n_falls": 100,
+     "n_fall_window_events": 100,
+     "fall_window_rate": 1.0,
+     "base": {
+      "source": "fallback_falling_ge2s",
+      "windows": 255,
+      "hits": 19,
+      "rate": 0.07450980392156863,
+      "completed_windows": 0,
+      "counts": {
+       "completed": {
+        "windows": 0,
+        "hits": 0
+       },
+       "fallback": {
+        "windows": 255,
+        "hits": 19
+       }
+      }
+     },
+     "rate_minus_base": 0.9254901960784314,
+     "eligible": true,
+     "hazard_caused": true
+    },
+    "scan_visibility": {
+     "n": 100,
+     "visible": 100,
+     "share": 1.0,
+     "falls_without_event": 0,
+     "lead_s": 0.5
+    },
+    "crash": null,
+    "rules_sha256": "a7a009115e97540ec8a223a09bc282bc6532488cee110d805ede353ae155d02c"
+   },
+   "es2": {
+    "falls": {
+     "n_episodes": 100,
+     "n_falls": 100,
+     "n_fall_window_events": 100,
+     "fall_window_rate": 1.0,
+     "base": {
+      "source": "fallback_falling_ge2s",
+      "windows": 247,
+      "hits": 15,
+      "rate": 0.06072874493927125,
+      "completed_windows": 0,
+      "counts": {
+       "completed": {
+        "windows": 0,
+        "hits": 0
+       },
+       "fallback": {
+        "windows": 247,
+        "hits": 15
+       }
+      }
+     },
+     "rate_minus_base": 0.9392712550607287,
+     "eligible": true,
+     "hazard_caused": true
+    },
+    "scan_visibility": {
+     "n": 100,
+     "visible": 100,
+     "share": 1.0,
+     "falls_without_event": 0,
+     "lead_s": 0.5
+    },
+    "crash": null,
+    "rules_sha256": "a7a009115e97540ec8a223a09bc282bc6532488cee110d805ede353ae155d02c"
+   }
+  },
+  "es1_quick": {
+   "success": {
+    "n": 100,
+    "k": 0,
+    "share": 0.0
+   },
+   "completed": {
+    "n": 100,
+    "k": 0,
+    "share": 0.0
+   },
+   "t_end_p50": 14.47
+  },
+  "es2_quick": {
+   "success": {
+    "n": 100,
+    "k": 0,
+    "share": 0.0
+   },
+   "completed": {
+    "n": 100,
+    "k": 0,
+    "share": 0.0
+   },
+   "t_end_p50": 14.18
+  }
+ },
+ "paired|site_ledge_down__omni": {
+  "es1": {
+   "n": 100,
+   "same_tile_d": 100,
+   "discordant_new_only_mechanism": {
+    "n": 0,
+    "tstar_t_end_p50": null,
+    "tstar_hold_end": {},
+    "tstar_fall_after_loaded0_p50": null,
+    "tstar_root_past_rim": 0,
+    "new_root_past_rim": 0,
+    "new_hold_at_lead_rim": {},
+    "tstar_hold_at_lead_rim": {},
+    "speed_before_rim_new_p50": null,
+    "speed_before_rim_tstar_p50": null,
+    "tilt_max_cross3s_new_p50": null,
+    "tilt_max_cross3s_tstar_p50": null,
+    "zdrop_cross3s_new_p50": null,
+    "zdrop_cross3s_tstar_p50": null,
+    "feet_loaded_cross3s_new_p50": null,
+    "feet_loaded_cross3s_tstar_p50": null,
+    "root_rim_lag_new_p50": null,
+    "root_rim_lag_tstar_p50": null,
+    "time_lead_over_rim_new_p50": null,
+    "time_lead_over_rim_tstar_p50": null,
+    "t_lead_rim_new_p50": null,
+    "t_lead_rim_tstar_p50": null
+   },
+   "speed_before_rim_diff": {
+    "n": 98,
+    "mean": 0.0517,
+    "se": 0.0049
+   },
+   "succ_both": 0,
+   "succ_new_only": 0,
+   "succ_tstar_only": 0,
+   "succ_neither": 100,
+   "d_new_only_p50": null,
+   "d_tstar_only_p50": null,
+   "t_end_diff_mean": 0.406,
+   "t_end_diff_se": 0.229,
+   "t_end_new_longer_frac": 0.5
+  },
+  "es2": {
+   "n": 100,
+   "same_tile_d": 100,
+   "discordant_new_only_mechanism": {
+    "n": 0,
+    "tstar_t_end_p50": null,
+    "tstar_hold_end": {},
+    "tstar_fall_after_loaded0_p50": null,
+    "tstar_root_past_rim": 0,
+    "new_root_past_rim": 0,
+    "new_hold_at_lead_rim": {},
+    "tstar_hold_at_lead_rim": {},
+    "speed_before_rim_new_p50": null,
+    "speed_before_rim_tstar_p50": null,
+    "tilt_max_cross3s_new_p50": null,
+    "tilt_max_cross3s_tstar_p50": null,
+    "zdrop_cross3s_new_p50": null,
+    "zdrop_cross3s_tstar_p50": null,
+    "feet_loaded_cross3s_new_p50": null,
+    "feet_loaded_cross3s_tstar_p50": null,
+    "root_rim_lag_new_p50": null,
+    "root_rim_lag_tstar_p50": null,
+    "time_lead_over_rim_new_p50": null,
+    "time_lead_over_rim_tstar_p50": null,
+    "t_lead_rim_new_p50": null,
+    "t_lead_rim_tstar_p50": null
+   },
+   "speed_before_rim_diff": {
+    "n": 98,
+    "mean": 0.0478,
+    "se": 0.0063
+   },
+   "succ_both": 0,
+   "succ_new_only": 0,
+   "succ_tstar_only": 0,
+   "succ_neither": 100,
+   "d_new_only_p50": null,
+   "d_tstar_only_p50": null,
+   "t_end_diff_mean": 0.15,
+   "t_end_diff_se": 0.116,
+   "t_end_new_longer_frac": 0.52
+  }
+ },
+ "new|site_ledge_down_d00_03__omni": {
+  "n": 200,
+  "completed": {
+   "n": 200,
+   "k": 199,
+   "share": 0.995
+  },
+  "crossed": {
+   "n": 200,
+   "k": 199,
+   "share": 0.995
+  },
+  "success": {
+   "n": 200,
+   "k": 199,
+   "share": 0.995
+  },
+  "falls": 1,
+  "t_end_falls": {
+   "n": 1,
+   "mean": 18.3,
+   "p10": 18.3,
+   "p50": 18.3,
+   "p90": 18.3
+  },
+  "hold_end_falls": {
+   "lat_l": 1
+  },
+  "foot_reached_hazard": {
+   "n": 200,
+   "k": 200,
+   "share": 1.0
+  },
+  "lead_foot_past_rim": {
+   "n": 200,
+   "k": 200,
+   "share": 1.0
+  },
+  "root_past_rim": {
+   "n": 200,
+   "k": 200,
+   "share": 1.0
+  },
+  "hold_at_lead_rim": {
+   "fwd": 200
+  },
+  "t_lead_rim": {
+   "n": 200,
+   "mean": 12.7391,
+   "p10": 11.6,
+   "p50": 12.97,
+   "p90": 13.36
+  },
+  "t_root_rim": {
+   "n": 200,
+   "mean": 16.3805,
+   "p10": 15.698,
+   "p50": 16.3,
+   "p90": 17.12
+  },
+  "t_root_rim_minus_lead_rim": {
+   "n": 200,
+   "mean": 3.6414,
+   "p10": 2.84,
+   "p50": 3.44,
+   "p90": 4.64
+  },
+  "fwd_speed": {
+   "n": 176,
+   "mean": 0.2727,
+   "p10": 0.2454,
+   "p50": 0.2715,
+   "p90": 0.2985
+  },
+  "fwd_cmd": {
+   "n": 176,
+   "mean": 0.25,
+   "p10": 0.25,
+   "p50": 0.25,
+   "p90": 0.25
+  },
+  "fwd_vx_b": {
+   "n": 176,
+   "mean": 0.262,
+   "p10": 0.2358,
+   "p50": 0.2609,
+   "p90": 0.2886
+  },
+  "speed_1s_before_rim": {
+   "n": 200,
+   "mean": 0.2912,
+   "p10": 0.2562,
+   "p50": 0.2899,
+   "p90": 0.3284
+  },
+  "rad_speed_1s_before_rim": {
+   "n": 200,
+   "mean": 0.2772,
+   "p10": 0.2439,
+   "p50": 0.2764,
+   "p90": 0.3189
+  },
+  "speed_1s_after_rim": {
+   "n": 200,
+   "mean": 0.279,
+   "p10": 0.237,
+   "p50": 0.2768,
+   "p90": 0.3236
+  },
+  "speed_min_after_rim": {
+   "n": 200,
+   "mean": 0.0284,
+   "p10": 0.0218,
+   "p50": 0.0278,
+   "p90": 0.0346
+  },
+  "stop_near_rim_ge0p5s": {
+   "n": 200,
+   "k": 0,
+   "share": 0.0
+  },
+  "t_loaded0": {
+   "n": 135,
+   "mean": 13.3164,
+   "p10": 11.848,
+   "p50": 13.78,
+   "p90": 14.14
+  },
+  "fall_after_loaded0": {
+   "n": 1,
+   "mean": 4.28,
+   "p10": 4.28,
+   "p50": 4.28,
+   "p90": 4.28
+  },
+  "fall_after_event0": {
+   "n": 1,
+   "mean": 5.02,
+   "p10": 5.02,
+   "p50": 5.02,
+   "p90": 5.02
+  },
+  "fall_after_lead_rim": {
+   "n": 1,
+   "mean": 5.02,
+   "p10": 5.02,
+   "p50": 5.02,
+   "p90": 5.02
+  },
+  "fw_first_event_lead_s": null,
+  "falls_event_in_fw": {
+   "n": 1,
+   "k": 0,
+   "share": 0.0
+  },
+  "falls_loaded_hazard_foot_in_fw": {
+   "n": 1,
+   "k": 0,
+   "share": 0.0
+  },
+  "falls_chassis_fxy_gt50_fw": {
+   "n": 1,
+   "k": 0,
+   "share": 0.0
+  },
+  "falls_link_gt50_fw": {
+   "n": 1,
+   "k": 0,
+   "share": 0.0
+  },
+  "falls_hip_end3_gt500": {
+   "n": 1,
+   "k": 0,
+   "share": 0.0
+  },
+  "falls_tilt_end": {
+   "n": 1,
+   "mean": 0.4923,
+   "p10": 0.4923,
+   "p50": 0.4923,
+   "p90": 0.4923
+  },
+  "falls_tip_cos_radial": {
+   "n": 1,
+   "mean": 0.9941,
+   "p10": 0.9941,
+   "p50": 0.9941,
+   "p90": 0.9941
+  },
+  "falls_tip_outward": {
+   "n": 1,
+   "k": 1,
+   "share": 1.0
+  },
+  "falls_tip_cos_motion": {
+   "n": 1,
+   "mean": 0.9547,
+   "p10": 0.9547,
+   "p50": 0.9547,
+   "p90": 0.9547
+  },
+  "falls_r_end_minus_rim": {
+   "n": 1,
+   "mean": 0.3215,
+   "p10": 0.3215,
+   "p50": 0.3215,
+   "p90": 0.3215
+  },
+  "falls_foot_hz_dist_min_end": {
+   "n": 1,
+   "mean": 0.0,
+   "p10": 0.0,
+   "p50": 0.0,
+   "p90": 0.0
+  },
+  "falls_root_z_drop_end": {
+   "n": 1,
+   "mean": -0.0361,
+   "p10": -0.0361,
+   "p50": -0.0361,
+   "p90": -0.0361
+  },
+  "tilt_max_cross3s": {
+   "n": 200,
+   "mean": 0.2067,
+   "p10": 0.1707,
+   "p50": 0.2015,
+   "p90": 0.2504
+  },
+  "zdrop_cross3s": {
+   "n": 200,
+   "mean": 0.0661,
+   "p10": 0.0349,
+   "p50": 0.0649,
+   "p90": 0.0983
+  },
+  "feet_loaded_cross3s": {
+   "n": 200,
+   "mean": 1.7,
+   "p10": 0.0,
+   "p50": 2.0,
+   "p90": 3.0
+  },
+  "loaded_steps_cross3s": {
+   "n": 200,
+   "mean": 70.03,
+   "p10": 0.0,
+   "p50": 97.5,
+   "p90": 125.0
+  },
+  "time_lead_over_rim_s": {
+   "n": 200,
+   "mean": 60.3795,
+   "p10": 60.14,
+   "p50": 60.5,
+   "p90": 61.34
+  },
+  "r_max": {
+   "n": 200,
+   "mean": 4.8758,
+   "p10": 4.6288,
+   "p50": 4.9261,
+   "p90": 5.1134
+  },
+  "tile_d": {
+   "n": 200,
+   "mean": 0.1537,
+   "p10": 0.0339,
+   "p50": 0.1542,
+   "p90": 0.282
+  },
+  "loaded_steps_pre_fw": {
+   "n": 200,
+   "mean": 98.98,
+   "p10": 0.0,
+   "p50": 122.0,
+   "p90": 176.0
+  },
+  "any_loaded_pre_fw": {
+   "n": 200,
+   "k": 135,
+   "share": 0.675
+  },
+  "event_steps_pre_fw": {
+   "n": 200,
+   "mean": 126.655,
+   "p10": 0.0,
+   "p50": 163.5,
+   "p90": 223.0
+  },
+  "foot_loaded_beyond_far_rim": null,
+  "n_feet_far_loaded": null,
+  "falls_foot_loaded_beyond_far_rim": null,
+  "drop": {
+   "n": 200,
+   "mean": 0.0738,
+   "p10": 0.0319,
+   "p50": 0.074,
+   "p90": 0.1187
+  },
+  "succ_tilt_max_cross3s": {
+   "n": 199,
+   "mean": 0.2067,
+   "p10": 0.1706,
+   "p50": 0.2014,
+   "p90": 0.2506
+  },
+  "succ_speed_1s_before_rim": {
+   "n": 199,
+   "mean": 0.291,
+   "p10": 0.2562,
+   "p50": 0.2896,
+   "p90": 0.3282
+  },
+  "succ_feet_loaded_cross3s": {
+   "n": 199,
+   "mean": 1.6985,
+   "p10": 0.0,
+   "p50": 2.0,
+   "p90": 3.0
+  },
+  "succ_hold_at_lead_rim": {
+   "fwd": 199
+  },
+  "succ_t_root_rim_minus_lead_rim": {
+   "n": 199,
+   "mean": 3.641,
+   "p10": 2.84,
+   "p50": 3.44,
+   "p90": 4.64
+  },
+  "succ_stop_near_rim_ge0p5s": {
+   "n": 199,
+   "k": 0,
+   "share": 0.0
+  },
+  "d_bins": {
+   "0.00-0.10": {
+    "n": 72,
+    "success": {
+     "n": 72,
+     "k": 72,
+     "share": 1.0
+    },
+    "completed": {
+     "n": 72,
+     "k": 72,
+     "share": 1.0
+    },
+    "t_end_falls_p50": null,
+    "fall_after_loaded0_p50": null,
+    "r_max_p50": 5.0067,
+    "root_past_rim": {
+     "n": 72,
+     "k": 72,
+     "share": 1.0
+    }
+   },
+   "0.10-0.20": {
+    "n": 62,
+    "success": {
+     "n": 62,
+     "k": 61,
+     "share": 0.9839
+    },
+    "completed": {
+     "n": 62,
+     "k": 61,
+     "share": 0.9839
+    },
+    "t_end_falls_p50": 18.3,
+    "fall_after_loaded0_p50": 4.28,
+    "r_max_p50": 4.9236,
+    "root_past_rim": {
+     "n": 62,
+     "k": 62,
+     "share": 1.0
+    }
+   },
+   "0.20-0.30": {
+    "n": 66,
+    "success": {
+     "n": 66,
+     "k": 66,
+     "share": 1.0
+    },
+    "completed": {
+     "n": 66,
+     "k": 66,
+     "share": 1.0
+    },
+    "t_end_falls_p50": null,
+    "fall_after_loaded0_p50": null,
+    "r_max_p50": 4.78,
+    "root_past_rim": {
+     "n": 66,
+     "k": 66,
+     "share": 1.0
+    }
+   }
+  },
+  "attribution": {
+   "es1": {
+    "falls": {
+     "n_episodes": 100,
+     "n_falls": 1,
+     "n_fall_window_events": 0,
+     "fall_window_rate": 0.0,
+     "base": {
+      "source": "completed",
+      "windows": 6336,
+      "hits": 350,
+      "rate": 0.05523989898989899,
+      "counts": {
+       "completed": {
+        "windows": 6336,
+        "hits": 350
+       },
+       "fallback": {
+        "windows": 6,
+        "hits": 3
+       }
+      }
+     },
+     "rate_minus_base": -0.05523989898989899,
+     "eligible": true,
+     "hazard_caused": false
+    },
+    "scan_visibility": {
+     "n": 0,
+     "visible": 0,
+     "share": null,
+     "falls_without_event": 1,
+     "lead_s": 0.5
+    },
+    "crash": null,
+    "rules_sha256": "a7a009115e97540ec8a223a09bc282bc6532488cee110d805ede353ae155d02c"
+   },
+   "es2": {
+    "falls": {
+     "n_episodes": 100,
+     "n_falls": 0,
+     "n_fall_window_events": 0,
+     "fall_window_rate": null,
+     "base": {
+      "source": "completed",
+      "windows": 6400,
+      "hits": 335,
+      "rate": 0.05234375,
+      "counts": {
+       "completed": {
+        "windows": 6400,
+        "hits": 335
+       },
+       "fallback": {
+        "windows": 0,
+        "hits": 0
+       }
+      }
+     },
+     "hazard_caused": false,
+     "eligible": true,
+     "why": "no falls"
+    },
+    "scan_visibility": {
+     "n": 0,
+     "visible": 0,
+     "share": null,
+     "falls_without_event": 0,
+     "lead_s": 0.5
+    },
+    "crash": null,
+    "rules_sha256": "a7a009115e97540ec8a223a09bc282bc6532488cee110d805ede353ae155d02c"
+   }
+  },
+  "es1_quick": {
+   "success": {
+    "n": 100,
+    "k": 99,
+    "share": 0.99
+   },
+   "completed": {
+    "n": 100,
+    "k": 99,
+    "share": 0.99
+   },
+   "t_end_p50": 73.5
+  },
+  "es2_quick": {
+   "success": {
+    "n": 100,
+    "k": 100,
+    "share": 1.0
+   },
+   "completed": {
+    "n": 100,
+    "k": 100,
+    "share": 1.0
+   },
+   "t_end_p50": 73.5
+  }
+ },
+ "tstar|site_ledge_down_d00_03__omni": {
+  "n": 200,
+  "completed": {
+   "n": 200,
+   "k": 196,
+   "share": 0.98
+  },
+  "crossed": {
+   "n": 200,
+   "k": 196,
+   "share": 0.98
+  },
+  "success": {
+   "n": 200,
+   "k": 196,
+   "share": 0.98
+  },
+  "falls": 4,
+  "t_end_falls": {
+   "n": 4,
+   "mean": 17.43,
+   "p10": 16.716,
+   "p50": 17.45,
+   "p90": 18.128
+  },
+  "hold_end_falls": {
+   "fwd": 2,
+   "lat_l": 2
+  },
+  "foot_reached_hazard": {
+   "n": 200,
+   "k": 200,
+   "share": 1.0
+  },
+  "lead_foot_past_rim": {
+   "n": 200,
+   "k": 200,
+   "share": 1.0
+  },
+  "root_past_rim": {
+   "n": 200,
+   "k": 200,
+   "share": 1.0
+  },
+  "hold_at_lead_rim": {
+   "fwd": 200
+  },
+  "t_lead_rim": {
+   "n": 200,
+   "mean": 12.8359,
+   "p10": 12.34,
+   "p50": 12.78,
+   "p90": 13.52
+  },
+  "t_root_rim": {
+   "n": 200,
+   "mean": 16.186,
+   "p10": 15.778,
+   "p50": 16.18,
+   "p90": 16.682
+  },
+  "t_root_rim_minus_lead_rim": {
+   "n": 200,
+   "mean": 3.3501,
+   "p10": 2.9,
+   "p50": 3.35,
+   "p90": 3.72
+  },
+  "fwd_speed": {
+   "n": 200,
+   "mean": 0.2568,
+   "p10": 0.2321,
+   "p50": 0.26,
+   "p90": 0.2753
+  },
+  "fwd_cmd": {
+   "n": 200,
+   "mean": 0.25,
+   "p10": 0.25,
+   "p50": 0.25,
+   "p90": 0.25
+  },
+  "fwd_vx_b": {
+   "n": 200,
+   "mean": 0.2484,
+   "p10": 0.2256,
+   "p50": 0.2507,
+   "p90": 0.2674
+  },
+  "speed_1s_before_rim": {
+   "n": 200,
+   "mean": 0.226,
+   "p10": 0.1888,
+   "p50": 0.226,
+   "p90": 0.2587
+  },
+  "rad_speed_1s_before_rim": {
+   "n": 200,
+   "mean": 0.2204,
+   "p10": 0.1794,
+   "p50": 0.2235,
+   "p90": 0.2569
+  },
+  "speed_1s_after_rim": {
+   "n": 200,
+   "mean": 0.2859,
+   "p10": 0.2504,
+   "p50": 0.2836,
+   "p90": 0.3194
+  },
+  "speed_min_after_rim": {
+   "n": 200,
+   "mean": 0.0187,
+   "p10": 0.0144,
+   "p50": 0.0174,
+   "p90": 0.02
+  },
+  "stop_near_rim_ge0p5s": {
+   "n": 200,
+   "k": 0,
+   "share": 0.0
+  },
+  "t_loaded0": {
+   "n": 135,
+   "mean": 13.2966,
+   "p10": 12.8,
+   "p50": 13.14,
+   "p90": 14.252
+  },
+  "fall_after_loaded0": {
+   "n": 4,
+   "mean": 4.4,
+   "p10": 3.82,
+   "p50": 4.32,
+   "p90": 5.044
+  },
+  "fall_after_event0": {
+   "n": 4,
+   "mean": 5.025,
+   "p10": 4.38,
+   "p50": 4.87,
+   "p90": 5.794
+  },
+  "fall_after_lead_rim": {
+   "n": 4,
+   "mean": 5.05,
+   "p10": 4.422,
+   "p50": 4.87,
+   "p90": 5.822
+  },
+  "fw_first_event_lead_s": {
+   "n": 2,
+   "mean": 1.0,
+   "p10": 1.0,
+   "p50": 1.0,
+   "p90": 1.0
+  },
+  "falls_event_in_fw": {
+   "n": 4,
+   "k": 2,
+   "share": 0.5
+  },
+  "falls_loaded_hazard_foot_in_fw": {
+   "n": 4,
+   "k": 2,
+   "share": 0.5
+  },
+  "falls_chassis_fxy_gt50_fw": {
+   "n": 4,
+   "k": 0,
+   "share": 0.0
+  },
+  "falls_link_gt50_fw": {
+   "n": 4,
+   "k": 0,
+   "share": 0.0
+  },
+  "falls_hip_end3_gt500": {
+   "n": 4,
+   "k": 0,
+   "share": 0.0
+  },
+  "falls_tilt_end": {
+   "n": 4,
+   "mean": 0.4953,
+   "p10": 0.4939,
+   "p50": 0.4944,
+   "p90": 0.4974
+  },
+  "falls_tip_cos_radial": {
+   "n": 4,
+   "mean": 0.9961,
+   "p10": 0.994,
+   "p50": 0.9958,
+   "p90": 0.9984
+  },
+  "falls_tip_outward": {
+   "n": 4,
+   "k": 4,
+   "share": 1.0
+  },
+  "falls_tip_cos_motion": {
+   "n": 4,
+   "mean": 0.8836,
+   "p10": 0.7994,
+   "p50": 0.8773,
+   "p90": 0.9727
+  },
+  "falls_r_end_minus_rim": {
+   "n": 4,
+   "mean": 0.3056,
+   "p10": 0.2328,
+   "p50": 0.2675,
+   "p90": 0.4088
+  },
+  "falls_foot_hz_dist_min_end": {
+   "n": 4,
+   "mean": 0.0,
+   "p10": 0.0,
+   "p50": 0.0,
+   "p90": 0.0
+  },
+  "falls_root_z_drop_end": {
+   "n": 4,
+   "mean": 0.0807,
+   "p10": 0.0281,
+   "p50": 0.0768,
+   "p90": 0.1365
+  },
+  "tilt_max_cross3s": {
+   "n": 200,
+   "mean": 0.2075,
+   "p10": 0.1622,
+   "p50": 0.2056,
+   "p90": 0.2562
+  },
+  "zdrop_cross3s": {
+   "n": 200,
+   "mean": 0.0702,
+   "p10": 0.0379,
+   "p50": 0.0681,
+   "p90": 0.104
+  },
+  "feet_loaded_cross3s": {
+   "n": 200,
+   "mean": 1.89,
+   "p10": 0.0,
+   "p50": 3.0,
+   "p90": 3.0
+  },
+  "loaded_steps_cross3s": {
+   "n": 200,
+   "mean": 80.78,
+   "p10": 0.0,
+   "p50": 113.0,
+   "p90": 134.1
+  },
+  "time_lead_over_rim_s": {
+   "n": 200,
+   "mean": 59.534,
+   "p10": 59.938,
+   "p50": 60.7,
+   "p90": 61.16
+  },
+  "r_max": {
+   "n": 200,
+   "mean": 4.5515,
+   "p10": 4.411,
+   "p50": 4.6448,
+   "p90": 4.7839
+  },
+  "tile_d": {
+   "n": 200,
+   "mean": 0.1537,
+   "p10": 0.0339,
+   "p50": 0.1542,
+   "p90": 0.282
+  },
+  "loaded_steps_pre_fw": {
+   "n": 200,
+   "mean": 92.58,
+   "p10": 0.0,
+   "p50": 119.0,
+   "p90": 155.0
+  },
+  "any_loaded_pre_fw": {
+   "n": 200,
+   "k": 135,
+   "share": 0.675
+  },
+  "event_steps_pre_fw": {
+   "n": 200,
+   "mean": 110.735,
+   "p10": 0.0,
+   "p50": 150.5,
+   "p90": 177.1
+  },
+  "foot_loaded_beyond_far_rim": null,
+  "n_feet_far_loaded": null,
+  "falls_foot_loaded_beyond_far_rim": null,
+  "drop": {
+   "n": 200,
+   "mean": 0.0738,
+   "p10": 0.0319,
+   "p50": 0.074,
+   "p90": 0.1187
+  },
+  "succ_tilt_max_cross3s": {
+   "n": 196,
+   "mean": 0.2069,
+   "p10": 0.1622,
+   "p50": 0.2047,
+   "p90": 0.2561
+  },
+  "succ_speed_1s_before_rim": {
+   "n": 196,
+   "mean": 0.2257,
+   "p10": 0.1881,
+   "p50": 0.2257,
+   "p90": 0.2585
+  },
+  "succ_feet_loaded_cross3s": {
+   "n": 196,
+   "mean": 1.8827,
+   "p10": 0.0,
+   "p50": 3.0,
+   "p90": 3.0
+  },
+  "succ_hold_at_lead_rim": {
+   "fwd": 196
+  },
+  "succ_t_root_rim_minus_lead_rim": {
+   "n": 196,
+   "mean": 3.3442,
+   "p10": 2.9,
+   "p50": 3.34,
+   "p90": 3.72
+  },
+  "succ_stop_near_rim_ge0p5s": {
+   "n": 196,
+   "k": 0,
+   "share": 0.0
+  },
+  "d_bins": {
+   "0.00-0.10": {
+    "n": 72,
+    "success": {
+     "n": 72,
+     "k": 72,
+     "share": 1.0
+    },
+    "completed": {
+     "n": 72,
+     "k": 72,
+     "share": 1.0
+    },
+    "t_end_falls_p50": null,
+    "fall_after_loaded0_p50": null,
+    "r_max_p50": 4.6592,
+    "root_past_rim": {
+     "n": 72,
+     "k": 72,
+     "share": 1.0
+    }
+   },
+   "0.10-0.20": {
+    "n": 62,
+    "success": {
+     "n": 62,
+     "k": 61,
+     "share": 0.9839
+    },
+    "completed": {
+     "n": 62,
+     "k": 61,
+     "share": 0.9839
+    },
+    "t_end_falls_p50": 17.22,
+    "fall_after_loaded0_p50": 4.1,
+    "r_max_p50": 4.6864,
+    "root_past_rim": {
+     "n": 62,
+     "k": 62,
+     "share": 1.0
+    }
+   },
+   "0.20-0.30": {
+    "n": 66,
+    "success": {
+     "n": 66,
+     "k": 63,
+     "share": 0.9545
+    },
+    "completed": {
+     "n": 66,
+     "k": 63,
+     "share": 0.9545
+    },
+    "t_end_falls_p50": 17.68,
+    "fall_after_loaded0_p50": 4.54,
+    "r_max_p50": 4.5793,
+    "root_past_rim": {
+     "n": 66,
+     "k": 66,
+     "share": 1.0
+    }
+   }
+  },
+  "attribution": {
+   "es1": {
+    "falls": {
+     "n_episodes": 100,
+     "n_falls": 3,
+     "n_fall_window_events": 2,
+     "fall_window_rate": 0.6666666666666666,
+     "base": {
+      "source": "completed",
+      "windows": 6208,
+      "hits": 294,
+      "rate": 0.04735824742268041,
+      "counts": {
+       "completed": {
+        "windows": 6208,
+        "hits": 294
+       },
+       "fallback": {
+        "windows": 16,
+        "hits": 8
+       }
+      }
+     },
+     "rate_minus_base": 0.6193084192439862,
+     "eligible": true,
+     "hazard_caused": false
+    },
+    "scan_visibility": {
+     "n": 2,
+     "visible": 2,
+     "share": 1.0,
+     "falls_without_event": 1,
+     "lead_s": 0.5
+    },
+    "crash": null,
+    "rules_sha256": "a7a009115e97540ec8a223a09bc282bc6532488cee110d805ede353ae155d02c"
+   },
+   "es2": {
+    "falls": {
+     "n_episodes": 100,
+     "n_falls": 1,
+     "n_fall_window_events": 0,
+     "fall_window_rate": 0.0,
+     "base": {
+      "source": "completed",
+      "windows": 6336,
+      "hits": 270,
+      "rate": 0.04261363636363636,
+      "counts": {
+       "completed": {
+        "windows": 6336,
+        "hits": 270
+       },
+       "fallback": {
+        "windows": 6,
+        "hits": 4
+       }
+      }
+     },
+     "rate_minus_base": -0.04261363636363636,
+     "eligible": true,
+     "hazard_caused": false
+    },
+    "scan_visibility": {
+     "n": 0,
+     "visible": 0,
+     "share": null,
+     "falls_without_event": 1,
+     "lead_s": 0.5
+    },
+    "crash": null,
+    "rules_sha256": "a7a009115e97540ec8a223a09bc282bc6532488cee110d805ede353ae155d02c"
+   }
+  },
+  "es1_quick": {
+   "success": {
+    "n": 100,
+    "k": 97,
+    "share": 0.97
+   },
+   "completed": {
+    "n": 100,
+    "k": 97,
+    "share": 0.97
+   },
+   "t_end_p50": 73.5
+  },
+  "es2_quick": {
+   "success": {
+    "n": 100,
+    "k": 99,
+    "share": 0.99
+   },
+   "completed": {
+    "n": 100,
+    "k": 99,
+    "share": 0.99
+   },
+   "t_end_p50": 73.5
+  }
+ },
+ "paired|site_ledge_down_d00_03__omni": {
+  "es1": {
+   "n": 100,
+   "same_tile_d": 100,
+   "discordant_new_only_mechanism": {
+    "n": 3,
+    "tstar_t_end_p50": 17.22,
+    "tstar_hold_end": {
+     "fwd": 2,
+     "lat_l": 1
+    },
+    "tstar_fall_after_loaded0_p50": 4.1,
+    "tstar_root_past_rim": 3,
+    "new_root_past_rim": 3,
+    "new_hold_at_lead_rim": {
+     "fwd": 3
+    },
+    "tstar_hold_at_lead_rim": {
+     "fwd": 3
+    },
+    "speed_before_rim_new_p50": 0.3336,
+    "speed_before_rim_tstar_p50": 0.2302,
+    "tilt_max_cross3s_new_p50": 0.2134,
+    "tilt_max_cross3s_tstar_p50": 0.2299,
+    "zdrop_cross3s_new_p50": 0.0463,
+    "zdrop_cross3s_tstar_p50": 0.0988,
+    "feet_loaded_cross3s_new_p50": 2.0,
+    "feet_loaded_cross3s_tstar_p50": 2.0,
+    "root_rim_lag_new_p50": 4.06,
+    "root_rim_lag_tstar_p50": 3.74,
+    "time_lead_over_rim_new_p50": 60.68,
+    "time_lead_over_rim_tstar_p50": 4.66,
+    "t_lead_rim_new_p50": 11.88,
+    "t_lead_rim_tstar_p50": 12.56
+   },
+   "speed_before_rim_diff": {
+    "n": 100,
+    "mean": 0.0719,
+    "se": 0.0043
+   },
+   "succ_both": 96,
+   "succ_new_only": 3,
+   "succ_tstar_only": 1,
+   "succ_neither": 0,
+   "d_new_only_p50": 0.24070924520492554,
+   "d_tstar_only_p50": 0.17985734343528748,
+   "t_end_diff_mean": 1.139,
+   "t_end_diff_se": 1.121,
+   "t_end_new_longer_frac": 0.03
+  },
+  "es2": {
+   "n": 100,
+   "same_tile_d": 100,
+   "discordant_new_only_mechanism": {
+    "n": 1,
+    "tstar_t_end_p50": 18.32,
+    "tstar_hold_end": {
+     "lat_l": 1
+    },
+    "tstar_fall_after_loaded0_p50": 5.26,
+    "tstar_root_past_rim": 1,
+    "new_root_past_rim": 1,
+    "new_hold_at_lead_rim": {
+     "fwd": 1
+    },
+    "tstar_hold_at_lead_rim": {
+     "fwd": 1
+    },
+    "speed_before_rim_new_p50": 0.3008,
+    "speed_before_rim_tstar_p50": 0.2645,
+    "tilt_max_cross3s_new_p50": 0.2116,
+    "tilt_max_cross3s_tstar_p50": 0.2269,
+    "zdrop_cross3s_new_p50": 0.0688,
+    "zdrop_cross3s_tstar_p50": 0.0814,
+    "feet_loaded_cross3s_new_p50": 1.0,
+    "feet_loaded_cross3s_tstar_p50": 2.0,
+    "root_rim_lag_new_p50": 5.1,
+    "root_rim_lag_tstar_p50": 3.18,
+    "time_lead_over_rim_new_p50": 62.3,
+    "time_lead_over_rim_tstar_p50": 5.96,
+    "t_lead_rim_new_p50": 11.2,
+    "t_lead_rim_tstar_p50": 12.18
+   },
+   "speed_before_rim_diff": {
+    "n": 100,
+    "mean": 0.0586,
+    "se": 0.004
+   },
+   "succ_both": 99,
+   "succ_new_only": 1,
+   "succ_tstar_only": 0,
+   "succ_neither": 0,
+   "d_new_only_p50": 0.28856098651885986,
+   "d_tstar_only_p50": null,
+   "t_end_diff_mean": 0.552,
+   "t_end_diff_se": 0.552,
+   "t_end_new_longer_frac": 0.01
+  }
+ },
+ "new|site_ledge_down_d03_06__omni": {
+  "n": 200,
+  "completed": {
+   "n": 200,
+   "k": 118,
+   "share": 0.59
+  },
+  "crossed": {
+   "n": 200,
+   "k": 118,
+   "share": 0.59
+  },
+  "success": {
+   "n": 200,
+   "k": 118,
+   "share": 0.59
+  },
+  "falls": 82,
+  "t_end_falls": {
+   "n": 82,
+   "mean": 16.2773,
+   "p10": 13.894,
+   "p50": 15.92,
+   "p90": 17.97
+  },
+  "hold_end_falls": {
+   "lat_l": 10,
+   "fwd": 70,
+   "diag": 2
+  },
+  "foot_reached_hazard": {
+   "n": 200,
+   "k": 200,
+   "share": 1.0
+  },
+  "lead_foot_past_rim": {
+   "n": 200,
+   "k": 200,
+   "share": 1.0
+  },
+  "root_past_rim": {
+   "n": 200,
+   "k": 175,
+   "share": 0.875
+  },
+  "hold_at_lead_rim": {
+   "fwd": 200
+  },
+  "t_lead_rim": {
+   "n": 200,
+   "mean": 12.7343,
+   "p10": 11.58,
+   "p50": 12.95,
+   "p90": 13.4
+  },
+  "t_root_rim": {
+   "n": 175,
+   "mean": 16.843,
+   "p10": 15.42,
+   "p50": 16.62,
+   "p90": 17.632
+  },
+  "t_root_rim_minus_lead_rim": {
+   "n": 175,
+   "mean": 4.0915,
+   "p10": 2.44,
+   "p50": 3.82,
+   "p90": 5.516
+  },
+  "fwd_speed": {
+   "n": 176,
+   "mean": 0.2822,
+   "p10": 0.2571,
+   "p50": 0.2797,
+   "p90": 0.3107
+  },
+  "fwd_cmd": {
+   "n": 176,
+   "mean": 0.25,
+   "p10": 0.25,
+   "p50": 0.25,
+   "p90": 0.25
+  },
+  "fwd_vx_b": {
+   "n": 176,
+   "mean": 0.2715,
+   "p10": 0.2467,
+   "p50": 0.2703,
+   "p90": 0.3009
+  },
+  "speed_1s_before_rim": {
+   "n": 200,
+   "mean": 0.2883,
+   "p10": 0.2469,
+   "p50": 0.291,
+   "p90": 0.3277
+  },
+  "rad_speed_1s_before_rim": {
+   "n": 200,
+   "mean": 0.2702,
+   "p10": 0.2339,
+   "p50": 0.277,
+   "p90": 0.3114
+  },
+  "speed_1s_after_rim": {
+   "n": 200,
+   "mean": 0.3102,
+   "p10": 0.2508,
+   "p50": 0.3014,
+   "p90": 0.391
+  },
+  "speed_min_after_rim": {
+   "n": 200,
+   "mean": 0.0795,
+   "p10": 0.0235,
+   "p50": 0.0319,
+   "p90": 0.2023
+  },
+  "stop_near_rim_ge0p5s": {
+   "n": 200,
+   "k": 1,
+   "share": 0.005
+  },
+  "t_loaded0": {
+   "n": 199,
+   "mean": 13.5284,
+   "p10": 12.36,
+   "p50": 13.78,
+   "p90": 14.244
+  },
+  "fall_after_loaded0": {
+   "n": 81,
+   "mean": 2.8783,
+   "p10": 1.12,
+   "p50": 2.46,
+   "p90": 4.48
+  },
+  "fall_after_event0": {
+   "n": 82,
+   "mean": 3.7407,
+   "p10": 1.842,
+   "p50": 3.32,
+   "p90": 5.882
+  },
+  "fall_after_lead_rim": {
+   "n": 82,
+   "mean": 3.6027,
+   "p10": 1.644,
+   "p50": 3.23,
+   "p90": 6.102
+  },
+  "fw_first_event_lead_s": {
+   "n": 70,
+   "mean": 0.986,
+   "p10": 1.0,
+   "p50": 1.0,
+   "p90": 1.0
+  },
+  "falls_event_in_fw": {
+   "n": 82,
+   "k": 70,
+   "share": 0.8537
+  },
+  "falls_loaded_hazard_foot_in_fw": {
+   "n": 82,
+   "k": 69,
+   "share": 0.8415
+  },
+  "falls_chassis_fxy_gt50_fw": {
+   "n": 82,
+   "k": 0,
+   "share": 0.0
+  },
+  "falls_link_gt50_fw": {
+   "n": 82,
+   "k": 6,
+   "share": 0.0732
+  },
+  "falls_hip_end3_gt500": {
+   "n": 82,
+   "k": 0,
+   "share": 0.0
+  },
+  "falls_tilt_end": {
+   "n": 82,
+   "mean": 0.4956,
+   "p10": 0.4916,
+   "p50": 0.4963,
+   "p90": 0.4992
+  },
+  "falls_tip_cos_radial": {
+   "n": 82,
+   "mean": 0.9933,
+   "p10": 0.9833,
+   "p50": 0.9978,
+   "p90": 0.9998
+  },
+  "falls_tip_outward": {
+   "n": 82,
+   "k": 82,
+   "share": 1.0
+  },
+  "falls_tip_cos_motion": {
+   "n": 82,
+   "mean": 0.9746,
+   "p10": 0.9546,
+   "p50": 0.9904,
+   "p90": 0.9994
+  },
+  "falls_r_end_minus_rim": {
+   "n": 82,
+   "mean": 0.0969,
+   "p10": -0.1841,
+   "p50": 0.1118,
+   "p90": 0.3937
+  },
+  "falls_foot_hz_dist_min_end": {
+   "n": 82,
+   "mean": 0.001,
+   "p10": 0.0,
+   "p50": 0.0,
+   "p90": 0.0
+  },
+  "falls_root_z_drop_end": {
+   "n": 82,
+   "mean": 0.067,
+   "p10": 0.0179,
+   "p50": 0.0615,
+   "p90": 0.1107
+  },
+  "tilt_max_cross3s": {
+   "n": 200,
+   "mean": 0.3366,
+   "p10": 0.2482,
+   "p50": 0.3057,
+   "p90": 0.496
+  },
+  "zdrop_cross3s": {
+   "n": 200,
+   "mean": 0.1037,
+   "p10": 0.0678,
+   "p50": 0.1013,
+   "p90": 0.1428
+  },
+  "feet_loaded_cross3s": {
+   "n": 200,
+   "mean": 1.925,
+   "p10": 1.0,
+   "p50": 2.0,
+   "p90": 3.0
+  },
+  "loaded_steps_cross3s": {
+   "n": 200,
+   "mean": 84.805,
+   "p10": 35.8,
+   "p50": 95.5,
+   "p90": 121.0
+  },
+  "time_lead_over_rim_s": {
+   "n": 200,
+   "mean": 37.1665,
+   "p10": 2.14,
+   "p50": 60.18,
+   "p90": 61.144
+  },
+  "r_max": {
+   "n": 200,
+   "mean": 3.3549,
+   "p10": 1.631,
+   "p50": 4.2121,
+   "p90": 4.7196
+  },
+  "tile_d": {
+   "n": 200,
+   "mean": 0.4537,
+   "p10": 0.3339,
+   "p50": 0.4542,
+   "p90": 0.582
+  },
+  "loaded_steps_pre_fw": {
+   "n": 200,
+   "mean": 135.935,
+   "p10": 26.8,
+   "p50": 129.0,
+   "p90": 250.4
+  },
+  "any_loaded_pre_fw": {
+   "n": 200,
+   "k": 191,
+   "share": 0.955
+  },
+  "event_steps_pre_fw": {
+   "n": 200,
+   "mean": 179.28,
+   "p10": 58.0,
+   "p50": 171.5,
+   "p90": 299.4
+  },
+  "foot_loaded_beyond_far_rim": null,
+  "n_feet_far_loaded": null,
+  "falls_foot_loaded_beyond_far_rim": null,
+  "drop": {
+   "n": 200,
+   "mean": 0.1788,
+   "p10": 0.1369,
+   "p50": 0.179,
+   "p90": 0.2237
+  },
+  "succ_tilt_max_cross3s": {
+   "n": 118,
+   "mean": 0.2842,
+   "p10": 0.2341,
+   "p50": 0.2813,
+   "p90": 0.3376
+  },
+  "succ_speed_1s_before_rim": {
+   "n": 118,
+   "mean": 0.289,
+   "p10": 0.2476,
+   "p50": 0.2889,
+   "p90": 0.3261
+  },
+  "succ_feet_loaded_cross3s": {
+   "n": 118,
+   "mean": 2.1356,
+   "p10": 1.0,
+   "p50": 2.0,
+   "p90": 3.0
+  },
+  "succ_hold_at_lead_rim": {
+   "fwd": 118
+  },
+  "succ_t_root_rim_minus_lead_rim": {
+   "n": 118,
+   "mean": 4.3678,
+   "p10": 3.154,
+   "p50": 3.99,
+   "p90": 5.644
+  },
+  "succ_stop_near_rim_ge0p5s": {
+   "n": 118,
+   "k": 0,
+   "share": 0.0
+  },
+  "d_bins": {
+   "0.30-0.40": {
+    "n": 72,
+    "success": {
+     "n": 72,
+     "k": 65,
+     "share": 0.9028
+    },
+    "completed": {
+     "n": 72,
+     "k": 65,
+     "share": 0.9028
+    },
+    "t_end_falls_p50": 16.08,
+    "fall_after_loaded0_p50": 3.58,
+    "r_max_p50": 4.5451,
+    "root_past_rim": {
+     "n": 72,
+     "k": 69,
+     "share": 0.9583
+    }
+   },
+   "0.40-0.50": {
+    "n": 62,
+    "success": {
+     "n": 62,
+     "k": 34,
+     "share": 0.5484
+    },
+    "completed": {
+     "n": 62,
+     "k": 34,
+     "share": 0.5484
+    },
+    "t_end_falls_p50": 15.89,
+    "fall_after_loaded0_p50": 2.33,
+    "r_max_p50": 4.0021,
+    "root_past_rim": {
+     "n": 62,
+     "k": 54,
+     "share": 0.871
+    }
+   },
+   "0.50-0.60": {
+    "n": 66,
+    "success": {
+     "n": 66,
+     "k": 19,
+     "share": 0.2879
+    },
+    "completed": {
+     "n": 66,
+     "k": 19,
+     "share": 0.2879
+    },
+    "t_end_falls_p50": 15.92,
+    "fall_after_loaded0_p50": 2.38,
+    "r_max_p50": 1.932,
+    "root_past_rim": {
+     "n": 66,
+     "k": 52,
+     "share": 0.7879
+    }
+   }
+  },
+  "attribution": {
+   "es1": {
+    "falls": {
+     "n_episodes": 100,
+     "n_falls": 40,
+     "n_fall_window_events": 34,
+     "fall_window_rate": 0.85,
+     "base": {
+      "source": "completed",
+      "windows": 3840,
+      "hits": 380,
+      "rate": 0.09895833333333333,
+      "counts": {
+       "completed": {
+        "windows": 3840,
+        "hits": 380
+       },
+       "fallback": {
+        "windows": 184,
+        "hits": 87
+       }
+      }
+     },
+     "rate_minus_base": 0.7510416666666666,
+     "eligible": true,
+     "hazard_caused": true
+    },
+    "scan_visibility": {
+     "n": 34,
+     "visible": 34,
+     "share": 1.0,
+     "falls_without_event": 6,
+     "lead_s": 0.5
+    },
+    "crash": null,
+    "rules_sha256": "a7a009115e97540ec8a223a09bc282bc6532488cee110d805ede353ae155d02c"
+   },
+   "es2": {
+    "falls": {
+     "n_episodes": 100,
+     "n_falls": 42,
+     "n_fall_window_events": 36,
+     "fall_window_rate": 0.8571428571428571,
+     "base": {
+      "source": "completed",
+      "windows": 3712,
+      "hits": 336,
+      "rate": 0.09051724137931035,
+      "counts": {
+       "completed": {
+        "windows": 3712,
+        "hits": 336
+       },
+       "fallback": {
+        "windows": 173,
+        "hits": 62
+       }
+      }
+     },
+     "rate_minus_base": 0.7666256157635467,
+     "eligible": true,
+     "hazard_caused": true
+    },
+    "scan_visibility": {
+     "n": 36,
+     "visible": 36,
+     "share": 1.0,
+     "falls_without_event": 6,
+     "lead_s": 0.5
+    },
+    "crash": null,
+    "rules_sha256": "a7a009115e97540ec8a223a09bc282bc6532488cee110d805ede353ae155d02c"
+   }
+  },
+  "es1_quick": {
+   "success": {
+    "n": 100,
+    "k": 60,
+    "share": 0.6
+   },
+   "completed": {
+    "n": 100,
+    "k": 60,
+    "share": 0.6
+   },
+   "t_end_p50": 73.5
+  },
+  "es2_quick": {
+   "success": {
+    "n": 100,
+    "k": 58,
+    "share": 0.58
+   },
+   "completed": {
+    "n": 100,
+    "k": 58,
+    "share": 0.58
+   },
+   "t_end_p50": 73.5
+  }
+ },
+ "tstar|site_ledge_down_d03_06__omni": {
+  "n": 200,
+  "completed": {
+   "n": 200,
+   "k": 58,
+   "share": 0.29
+  },
+  "crossed": {
+   "n": 200,
+   "k": 58,
+   "share": 0.29
+  },
+  "success": {
+   "n": 200,
+   "k": 58,
+   "share": 0.29
+  },
+  "falls": 142,
+  "t_end_falls": {
+   "n": 142,
+   "mean": 16.3789,
+   "p10": 14.584,
+   "p50": 16.3,
+   "p90": 18.184
+  },
+  "hold_end_falls": {
+   "fwd": 111,
+   "lat_l": 31
+  },
+  "foot_reached_hazard": {
+   "n": 200,
+   "k": 200,
+   "share": 1.0
+  },
+  "lead_foot_past_rim": {
+   "n": 200,
+   "k": 200,
+   "share": 1.0
+  },
+  "root_past_rim": {
+   "n": 200,
+   "k": 150,
+   "share": 0.75
+  },
+  "hold_at_lead_rim": {
+   "fwd": 200
+  },
+  "t_lead_rim": {
+   "n": 200,
+   "mean": 12.6983,
+   "p10": 12.258,
+   "p50": 12.6,
+   "p90": 13.46
+  },
+  "t_root_rim": {
+   "n": 150,
+   "mean": 16.0496,
+   "p10": 15.078,
+   "p50": 15.96,
+   "p90": 16.88
+  },
+  "t_root_rim_minus_lead_rim": {
+   "n": 150,
+   "mean": 3.3268,
+   "p10": 2.418,
+   "p50": 3.29,
+   "p90": 4.184
+  },
+  "fwd_speed": {
+   "n": 200,
+   "mean": 0.2585,
+   "p10": 0.2346,
+   "p50": 0.2594,
+   "p90": 0.2782
+  },
+  "fwd_cmd": {
+   "n": 200,
+   "mean": 0.25,
+   "p10": 0.25,
+   "p50": 0.25,
+   "p90": 0.25
+  },
+  "fwd_vx_b": {
+   "n": 200,
+   "mean": 0.2507,
+   "p10": 0.228,
+   "p50": 0.2526,
+   "p90": 0.2705
+  },
+  "speed_1s_before_rim": {
+   "n": 200,
+   "mean": 0.2274,
+   "p10": 0.1871,
+   "p50": 0.2314,
+   "p90": 0.2611
+  },
+  "rad_speed_1s_before_rim": {
+   "n": 200,
+   "mean": 0.2225,
+   "p10": 0.1745,
+   "p50": 0.2273,
+   "p90": 0.2576
+  },
+  "speed_1s_after_rim": {
+   "n": 200,
+   "mean": 0.3288,
+   "p10": 0.2657,
+   "p50": 0.3271,
+   "p90": 0.4014
+  },
+  "speed_min_after_rim": {
+   "n": 200,
+   "mean": 0.0917,
+   "p10": 0.0158,
+   "p50": 0.0743,
+   "p90": 0.218
+  },
+  "stop_near_rim_ge0p5s": {
+   "n": 200,
+   "k": 0,
+   "share": 0.0
+  },
+  "t_loaded0": {
+   "n": 200,
+   "mean": 13.4064,
+   "p10": 12.838,
+   "p50": 13.18,
+   "p90": 14.42
+  },
+  "fall_after_loaded0": {
+   "n": 142,
+   "mean": 3.0035,
+   "p10": 1.222,
+   "p50": 2.94,
+   "p90": 4.798
+  },
+  "fall_after_event0": {
+   "n": 142,
+   "mean": 3.6914,
+   "p10": 2.164,
+   "p50": 3.66,
+   "p90": 5.396
+  },
+  "fall_after_lead_rim": {
+   "n": 142,
+   "mean": 3.7277,
+   "p10": 2.2,
+   "p50": 3.68,
+   "p90": 5.432
+  },
+  "fw_first_event_lead_s": {
+   "n": 110,
+   "mean": 0.9856,
+   "p10": 1.0,
+   "p50": 1.0,
+   "p90": 1.0
+  },
+  "falls_event_in_fw": {
+   "n": 142,
+   "k": 110,
+   "share": 0.7746
+  },
+  "falls_loaded_hazard_foot_in_fw": {
+   "n": 142,
+   "k": 110,
+   "share": 0.7746
+  },
+  "falls_chassis_fxy_gt50_fw": {
+   "n": 142,
+   "k": 0,
+   "share": 0.0
+  },
+  "falls_link_gt50_fw": {
+   "n": 142,
+   "k": 16,
+   "share": 0.1127
+  },
+  "falls_hip_end3_gt500": {
+   "n": 142,
+   "k": 0,
+   "share": 0.0
+  },
+  "falls_tilt_end": {
+   "n": 142,
+   "mean": 0.4954,
+   "p10": 0.4912,
+   "p50": 0.4959,
+   "p90": 0.4992
+  },
+  "falls_tip_cos_radial": {
+   "n": 142,
+   "mean": 0.9887,
+   "p10": 0.9676,
+   "p50": 0.9954,
+   "p90": 0.9997
+  },
+  "falls_tip_outward": {
+   "n": 142,
+   "k": 142,
+   "share": 1.0
+  },
+  "falls_tip_cos_motion": {
+   "n": 142,
+   "mean": 0.9689,
+   "p10": 0.9281,
+   "p50": 0.9898,
+   "p90": 0.9996
+  },
+  "falls_r_end_minus_rim": {
+   "n": 142,
+   "mean": 0.0899,
+   "p10": -0.2626,
+   "p50": 0.1055,
+   "p90": 0.3919
+  },
+  "falls_foot_hz_dist_min_end": {
+   "n": 142,
+   "mean": 0.0014,
+   "p10": 0.0,
+   "p50": 0.0,
+   "p90": 0.0
+  },
+  "falls_root_z_drop_end": {
+   "n": 142,
+   "mean": 0.0965,
+   "p10": 0.0409,
+   "p50": 0.0965,
+   "p90": 0.1475
+  },
+  "tilt_max_cross3s": {
+   "n": 200,
+   "mean": 0.3659,
+   "p10": 0.2517,
+   "p50": 0.3451,
+   "p90": 0.4958
+  },
+  "zdrop_cross3s": {
+   "n": 200,
+   "mean": 0.1144,
+   "p10": 0.0752,
+   "p50": 0.1142,
+   "p90": 0.1503
+  },
+  "feet_loaded_cross3s": {
+   "n": 200,
+   "mean": 2.04,
+   "p10": 1.0,
+   "p50": 2.0,
+   "p90": 3.0
+  },
+  "loaded_steps_cross3s": {
+   "n": 200,
+   "mean": 92.645,
+   "p10": 52.9,
+   "p50": 99.5,
+   "p90": 128.0
+  },
+  "time_lead_over_rim_s": {
+   "n": 200,
+   "mean": 20.1638,
+   "p10": 2.16,
+   "p50": 4.46,
+   "p90": 60.922
+  },
+  "r_max": {
+   "n": 200,
+   "mean": 2.5333,
+   "p10": 1.4889,
+   "p50": 1.9209,
+   "p90": 4.5472
+  },
+  "tile_d": {
+   "n": 200,
+   "mean": 0.4537,
+   "p10": 0.3339,
+   "p50": 0.4542,
+   "p90": 0.582
+  },
+  "loaded_steps_pre_fw": {
+   "n": 200,
+   "mean": 92.48,
+   "p10": 19.9,
+   "p50": 95.5,
+   "p90": 146.0
+  },
+  "any_loaded_pre_fw": {
+   "n": 200,
+   "k": 193,
+   "share": 0.965
+  },
+  "event_steps_pre_fw": {
+   "n": 200,
+   "mean": 129.295,
+   "p10": 59.8,
+   "p50": 138.5,
+   "p90": 179.0
+  },
+  "foot_loaded_beyond_far_rim": null,
+  "n_feet_far_loaded": null,
+  "falls_foot_loaded_beyond_far_rim": null,
+  "drop": {
+   "n": 200,
+   "mean": 0.1788,
+   "p10": 0.1369,
+   "p50": 0.179,
+   "p90": 0.2237
+  },
+  "succ_tilt_max_cross3s": {
+   "n": 58,
+   "mean": 0.2702,
+   "p10": 0.2204,
+   "p50": 0.268,
+   "p90": 0.3198
+  },
+  "succ_speed_1s_before_rim": {
+   "n": 58,
+   "mean": 0.2268,
+   "p10": 0.1808,
+   "p50": 0.2332,
+   "p90": 0.2585
+  },
+  "succ_feet_loaded_cross3s": {
+   "n": 58,
+   "mean": 2.5,
+   "p10": 2.0,
+   "p50": 3.0,
+   "p90": 3.0
+  },
+  "succ_hold_at_lead_rim": {
+   "fwd": 58
+  },
+  "succ_t_root_rim_minus_lead_rim": {
+   "n": 58,
+   "mean": 3.3386,
+   "p10": 2.794,
+   "p50": 3.23,
+   "p90": 3.848
+  },
+  "succ_stop_near_rim_ge0p5s": {
+   "n": 58,
+   "k": 0,
+   "share": 0.0
+  },
+  "d_bins": {
+   "0.30-0.40": {
+    "n": 72,
+    "success": {
+     "n": 72,
+     "k": 52,
+     "share": 0.7222
+    },
+    "completed": {
+     "n": 72,
+     "k": 52,
+     "share": 0.7222
+    },
+    "t_end_falls_p50": 17.27,
+    "fall_after_loaded0_p50": 4.14,
+    "r_max_p50": 4.3944,
+    "root_past_rim": {
+     "n": 72,
+     "k": 71,
+     "share": 0.9861
+    }
+   },
+   "0.40-0.50": {
+    "n": 62,
+    "success": {
+     "n": 62,
+     "k": 6,
+     "share": 0.0968
+    },
+    "completed": {
+     "n": 62,
+     "k": 6,
+     "share": 0.0968
+    },
+    "t_end_falls_p50": 16.51,
+    "fall_after_loaded0_p50": 3.19,
+    "r_max_p50": 1.8863,
+    "root_past_rim": {
+     "n": 62,
+     "k": 48,
+     "share": 0.7742
+    }
+   },
+   "0.50-0.60": {
+    "n": 66,
+    "success": {
+     "n": 66,
+     "k": 0,
+     "share": 0.0
+    },
+    "completed": {
+     "n": 66,
+     "k": 0,
+     "share": 0.0
+    },
+    "t_end_falls_p50": 15.99,
+    "fall_after_loaded0_p50": 2.48,
+    "r_max_p50": 1.6823,
+    "root_past_rim": {
+     "n": 66,
+     "k": 31,
+     "share": 0.4697
+    }
+   }
+  },
+  "attribution": {
+   "es1": {
+    "falls": {
+     "n_episodes": 100,
+     "n_falls": 73,
+     "n_fall_window_events": 55,
+     "fall_window_rate": 0.7534246575342466,
+     "base": {
+      "source": "completed",
+      "windows": 1728,
+      "hits": 116,
+      "rate": 0.06712962962962964,
+      "counts": {
+       "completed": {
+        "windows": 1728,
+        "hits": 116
+       },
+       "fallback": {
+        "windows": 335,
+        "hits": 138
+       }
+      }
+     },
+     "rate_minus_base": 0.6862950279046169,
+     "eligible": true,
+     "hazard_caused": false
+    },
+    "scan_visibility": {
+     "n": 55,
+     "visible": 55,
+     "share": 1.0,
+     "falls_without_event": 18,
+     "lead_s": 0.5
+    },
+    "crash": null,
+    "rules_sha256": "a7a009115e97540ec8a223a09bc282bc6532488cee110d805ede353ae155d02c"
+   },
+   "es2": {
+    "falls": {
+     "n_episodes": 100,
+     "n_falls": 69,
+     "n_fall_window_events": 55,
+     "fall_window_rate": 0.7971014492753623,
+     "base": {
+      "source": "completed",
+      "windows": 1984,
+      "hits": 132,
+      "rate": 0.06653225806451613,
+      "counts": {
+       "completed": {
+        "windows": 1984,
+        "hits": 132
+       },
+       "fallback": {
+        "windows": 295,
+        "hits": 108
+       }
+      }
+     },
+     "rate_minus_base": 0.7305691912108462,
+     "eligible": true,
+     "hazard_caused": true
+    },
+    "scan_visibility": {
+     "n": 55,
+     "visible": 55,
+     "share": 1.0,
+     "falls_without_event": 14,
+     "lead_s": 0.5
+    },
+    "crash": null,
+    "rules_sha256": "a7a009115e97540ec8a223a09bc282bc6532488cee110d805ede353ae155d02c"
+   }
+  },
+  "es1_quick": {
+   "success": {
+    "n": 100,
+    "k": 27,
+    "share": 0.27
+   },
+   "completed": {
+    "n": 100,
+    "k": 27,
+    "share": 0.27
+   },
+   "t_end_p50": 17.22
+  },
+  "es2_quick": {
+   "success": {
+    "n": 100,
+    "k": 31,
+    "share": 0.31
+   },
+   "completed": {
+    "n": 100,
+    "k": 31,
+    "share": 0.31
+   },
+   "t_end_p50": 17.07
+  }
+ },
+ "paired|site_ledge_down_d03_06__omni": {
+  "es1": {
+   "n": 100,
+   "same_tile_d": 100,
+   "discordant_new_only_mechanism": {
+    "n": 36,
+    "tstar_t_end_p50": 16.87,
+    "tstar_hold_end": {
+     "fwd": 26,
+     "lat_l": 10
+    },
+    "tstar_fall_after_loaded0_p50": 3.37,
+    "tstar_root_past_rim": 29,
+    "new_root_past_rim": 36,
+    "new_hold_at_lead_rim": {
+     "fwd": 36
+    },
+    "tstar_hold_at_lead_rim": {
+     "fwd": 36
+    },
+    "speed_before_rim_new_p50": 0.2764,
+    "speed_before_rim_tstar_p50": 0.2265,
+    "tilt_max_cross3s_new_p50": 0.3145,
+    "tilt_max_cross3s_tstar_p50": 0.3804,
+    "zdrop_cross3s_new_p50": 0.1176,
+    "zdrop_cross3s_tstar_p50": 0.1183,
+    "feet_loaded_cross3s_new_p50": 2.0,
+    "feet_loaded_cross3s_tstar_p50": 2.0,
+    "root_rim_lag_new_p50": 3.91,
+    "root_rim_lag_tstar_p50": 3.3,
+    "time_lead_over_rim_new_p50": 60.46,
+    "time_lead_over_rim_tstar_p50": 4.07,
+    "t_lead_rim_new_p50": 13.02,
+    "t_lead_rim_tstar_p50": 12.59
+   },
+   "speed_before_rim_diff": {
+    "n": 100,
+    "mean": 0.0573,
+    "se": 0.004
+   },
+   "succ_both": 24,
+   "succ_new_only": 36,
+   "succ_tstar_only": 3,
+   "succ_neither": 37,
+   "d_new_only_p50": 0.480781152844429,
+   "d_tstar_only_p50": 0.3780292272567749,
+   "t_end_diff_mean": 18.808,
+   "t_end_diff_se": 3.032,
+   "t_end_new_longer_frac": 0.5
+  },
+  "es2": {
+   "n": 100,
+   "same_tile_d": 100,
+   "discordant_new_only_mechanism": {
+    "n": 28,
+    "tstar_t_end_p50": 16.12,
+    "tstar_hold_end": {
+     "fwd": 19,
+     "lat_l": 9
+    },
+    "tstar_fall_after_loaded0_p50": 2.8,
+    "tstar_root_past_rim": 20,
+    "new_root_past_rim": 28,
+    "new_hold_at_lead_rim": {
+     "fwd": 28
+    },
+    "tstar_hold_at_lead_rim": {
+     "fwd": 28
+    },
+    "speed_before_rim_new_p50": 0.295,
+    "speed_before_rim_tstar_p50": 0.2356,
+    "tilt_max_cross3s_new_p50": 0.2863,
+    "tilt_max_cross3s_tstar_p50": 0.3858,
+    "zdrop_cross3s_new_p50": 0.1043,
+    "zdrop_cross3s_tstar_p50": 0.1035,
+    "feet_loaded_cross3s_new_p50": 2.0,
+    "feet_loaded_cross3s_tstar_p50": 2.0,
+    "root_rim_lag_new_p50": 3.93,
+    "root_rim_lag_tstar_p50": 2.9,
+    "time_lead_over_rim_new_p50": 60.53,
+    "time_lead_over_rim_tstar_p50": 3.44,
+    "t_lead_rim_new_p50": 12.92,
+    "t_lead_rim_tstar_p50": 12.6
+   },
+   "speed_before_rim_diff": {
+    "n": 100,
+    "mean": 0.0646,
+    "se": 0.0049
+   },
+   "succ_both": 30,
+   "succ_new_only": 28,
+   "succ_tstar_only": 1,
+   "succ_neither": 41,
+   "d_new_only_p50": 0.44439004361629486,
+   "d_tstar_only_p50": 0.40981170535087585,
+   "t_end_diff_mean": 15.382,
+   "t_end_diff_se": 2.666,
+   "t_end_new_longer_frac": 0.49
+  }
+ },
+ "new|site_terraces__omni": {
+  "n": 200,
+  "completed": {
+   "n": 200,
+   "k": 54,
+   "share": 0.27
+  },
+  "crossed": {
+   "n": 200,
+   "k": 0,
+   "share": 0.0
+  },
+  "success": {
+   "n": 200,
+   "k": 0,
+   "share": 0.0
+  },
+  "falls": 146,
+  "t_end_falls": {
+   "n": 146,
+   "mean": 19.1041,
+   "p10": 15.3,
+   "p50": 17.31,
+   "p90": 28.53
+  },
+  "hold_end_falls": {
+   "fwd": 84,
+   "lat_l": 45,
+   "diag": 11,
+   "move_turn": 2,
+   "back": 4
+  },
+  "foot_reached_hazard": {
+   "n": 200,
+   "k": 200,
+   "share": 1.0
+  },
+  "lead_foot_past_rim": {
+   "n": 200,
+   "k": 197,
+   "share": 0.985
+  },
+  "root_past_rim": {
+   "n": 200,
+   "k": 88,
+   "share": 0.44
+  },
+  "hold_at_lead_rim": {
+   "fwd": 197,
+   "null": 3
+  },
+  "t_lead_rim": {
+   "n": 197,
+   "mean": 12.892,
+   "p10": 11.66,
+   "p50": 13.06,
+   "p90": 13.72
+  },
+  "t_root_rim": {
+   "n": 88,
+   "mean": 17.8211,
+   "p10": 15.534,
+   "p50": 16.54,
+   "p90": 23.206
+  },
+  "t_root_rim_minus_lead_rim": {
+   "n": 88,
+   "mean": 5.4486,
+   "p10": 3.114,
+   "p50": 4.08,
+   "p90": 10.642
+  },
+  "fwd_speed": {
+   "n": 175,
+   "mean": 0.2562,
+   "p10": 0.2248,
+   "p50": 0.2525,
+   "p90": 0.2894
+  },
+  "fwd_cmd": {
+   "n": 175,
+   "mean": 0.25,
+   "p10": 0.25,
+   "p50": 0.25,
+   "p90": 0.25
+  },
+  "fwd_vx_b": {
+   "n": 175,
+   "mean": 0.2451,
+   "p10": 0.2124,
+   "p50": 0.2425,
+   "p90": 0.2815
+  },
+  "speed_1s_before_rim": {
+   "n": 197,
+   "mean": 0.2634,
+   "p10": 0.203,
+   "p50": 0.2686,
+   "p90": 0.3168
+  },
+  "rad_speed_1s_before_rim": {
+   "n": 197,
+   "mean": 0.2439,
+   "p10": 0.1864,
+   "p50": 0.2518,
+   "p90": 0.2977
+  },
+  "speed_1s_after_rim": {
+   "n": 197,
+   "mean": 0.2543,
+   "p10": 0.1588,
+   "p50": 0.2473,
+   "p90": 0.3548
+  },
+  "speed_min_after_rim": {
+   "n": 197,
+   "mean": 0.082,
+   "p10": 0.0242,
+   "p50": 0.075,
+   "p90": 0.1469
+  },
+  "stop_near_rim_ge0p5s": {
+   "n": 197,
+   "k": 14,
+   "share": 0.0711
+  },
+  "t_loaded0": {
+   "n": 104,
+   "mean": 14.3769,
+   "p10": 12.1,
+   "p50": 13.14,
+   "p90": 15.276
+  },
+  "fall_after_loaded0": {
+   "n": 92,
+   "mean": 6.2809,
+   "p10": 1.966,
+   "p50": 3.88,
+   "p90": 13.636
+  },
+  "fall_after_event0": {
+   "n": 146,
+   "mean": 7.2686,
+   "p10": 3.27,
+   "p50": 5.32,
+   "p90": 16.86
+  },
+  "fall_after_lead_rim": {
+   "n": 143,
+   "mean": 6.3752,
+   "p10": 2.072,
+   "p50": 4.34,
+   "p90": 16.172
+  },
+  "fw_first_event_lead_s": {
+   "n": 146,
+   "mean": 0.9979,
+   "p10": 1.0,
+   "p50": 1.0,
+   "p90": 1.0
+  },
+  "falls_event_in_fw": {
+   "n": 146,
+   "k": 146,
+   "share": 1.0
+  },
+  "falls_loaded_hazard_foot_in_fw": {
+   "n": 146,
+   "k": 82,
+   "share": 0.5616
+  },
+  "falls_chassis_fxy_gt50_fw": {
+   "n": 146,
+   "k": 0,
+   "share": 0.0
+  },
+  "falls_link_gt50_fw": {
+   "n": 146,
+   "k": 78,
+   "share": 0.5342
+  },
+  "falls_hip_end3_gt500": {
+   "n": 146,
+   "k": 0,
+   "share": 0.0
+  },
+  "falls_tilt_end": {
+   "n": 146,
+   "mean": 0.4941,
+   "p10": 0.4881,
+   "p50": 0.4951,
+   "p90": 0.4991
+  },
+  "falls_tip_cos_radial": {
+   "n": 146,
+   "mean": 0.9851,
+   "p10": 0.9766,
+   "p50": 0.9956,
+   "p90": 0.9998
+  },
+  "falls_tip_outward": {
+   "n": 146,
+   "k": 146,
+   "share": 1.0
+  },
+  "falls_tip_cos_motion": {
+   "n": 146,
+   "mean": 0.9688,
+   "p10": 0.9286,
+   "p50": 0.9883,
+   "p90": 0.9995
+  },
+  "falls_r_end_minus_rim": {
+   "n": 146,
+   "mean": 0.1268,
+   "p10": -0.3453,
+   "p50": 0.0612,
+   "p90": 0.683
+  },
+  "falls_foot_hz_dist_min_end": {
+   "n": 146,
+   "mean": 0.0145,
+   "p10": 0.0,
+   "p50": 0.0,
+   "p90": 0.08
+  },
+  "falls_root_z_drop_end": {
+   "n": 146,
+   "mean": 0.0414,
+   "p10": -0.0657,
+   "p50": 0.0339,
+   "p90": 0.1501
+  },
+  "tilt_max_cross3s": {
+   "n": 197,
+   "mean": 0.3413,
+   "p10": 0.2257,
+   "p50": 0.3232,
+   "p90": 0.4946
+  },
+  "zdrop_cross3s": {
+   "n": 197,
+   "mean": 0.0791,
+   "p10": 0.0356,
+   "p50": 0.0731,
+   "p90": 0.1305
+  },
+  "feet_loaded_cross3s": {
+   "n": 197,
+   "mean": 0.8528,
+   "p10": 0.0,
+   "p50": 0.0,
+   "p90": 2.0
+  },
+  "loaded_steps_cross3s": {
+   "n": 197,
+   "mean": 40.6193,
+   "p10": 0.0,
+   "p50": 0.0,
+   "p90": 117.0
+  },
+  "time_lead_over_rim_s": {
+   "n": 197,
+   "mean": 12.7951,
+   "p10": 1.96,
+   "p50": 4.88,
+   "p90": 42.568
+  },
+  "r_max": {
+   "n": 200,
+   "mean": 1.7635,
+   "p10": 1.2797,
+   "p50": 1.5935,
+   "p90": 2.4112
+  },
+  "tile_d": {
+   "n": 200,
+   "mean": 0.8049,
+   "p10": 0.6452,
+   "p50": 0.8056,
+   "p90": 0.976
+  },
+  "loaded_steps_pre_fw": {
+   "n": 200,
+   "mean": 163.675,
+   "p10": 0.0,
+   "p50": 6.0,
+   "p90": 323.1
+  },
+  "any_loaded_pre_fw": {
+   "n": 200,
+   "k": 101,
+   "share": 0.505
+  },
+  "event_steps_pre_fw": {
+   "n": 200,
+   "mean": 851.325,
+   "p10": 118.9,
+   "p50": 260.0,
+   "p90": 2408.4
+  },
+  "foot_loaded_beyond_far_rim": null,
+  "n_feet_far_loaded": null,
+  "falls_foot_loaded_beyond_far_rim": null,
+  "riser": {
+   "n": 200,
+   "mean": 0.1707,
+   "p10": 0.1468,
+   "p50": 0.1708,
+   "p90": 0.1964
+  },
+  "variant_down": {
+   "n": 94,
+   "completed": {
+    "n": 94,
+    "k": 6,
+    "share": 0.0638
+   },
+   "success": {
+    "n": 94,
+    "k": 0,
+    "share": 0.0
+   },
+   "t_end_falls": {
+    "n": 88,
+    "mean": 18.9818,
+    "p10": 14.796,
+    "p50": 17.67,
+    "p90": 26.772
+   },
+   "hold_end_falls": {
+    "fwd": 43,
+    "lat_l": 35,
+    "move_turn": 1,
+    "diag": 7,
+    "back": 2
+   },
+   "falls_event_in_fw": {
+    "n": 88,
+    "k": 88,
+    "share": 1.0
+   },
+   "falls_r_end": {
+    "n": 88,
+    "mean": 2.0394,
+    "p10": 1.5838,
+    "p50": 2.0836,
+    "p90": 2.4958
+   },
+   "falls_riser_nearest": {
+    "2.3": 39,
+    "1.7": 40,
+    "2.9": 9
+   },
+   "falls_tilt_end": {
+    "n": 88,
+    "mean": 0.4955,
+    "p10": 0.4908,
+    "p50": 0.4956,
+    "p90": 0.4992
+   },
+   "falls_tip_cos_radial": {
+    "n": 88,
+    "mean": 0.9925,
+    "p10": 0.9815,
+    "p50": 0.9978,
+    "p90": 0.9999
+   },
+   "falls_link_gt50_fw": {
+    "n": 88,
+    "k": 21,
+    "share": 0.2386
+   },
+   "fwd_speed": {
+    "n": 69,
+    "mean": 0.2724,
+    "p10": 0.2391,
+    "p50": 0.272,
+    "p90": 0.3058
+   },
+   "speed_1s_before_rim": {
+    "n": 94,
+    "mean": 0.2935,
+    "p10": 0.2532,
+    "p50": 0.2946,
+    "p90": 0.3274
+   },
+   "fall_after_lead_rim": {
+    "n": 88,
+    "mean": 6.6332,
+    "p10": 2.754,
+    "p50": 4.74,
+    "p90": 14.408
+   },
+   "fall_after_loaded0": {
+    "n": 88,
+    "mean": 5.87,
+    "p10": 1.96,
+    "p50": 3.84,
+    "p90": 13.492
+   }
+  },
+  "variant_up": {
+   "n": 106,
+   "completed": {
+    "n": 106,
+    "k": 48,
+    "share": 0.4528
+   },
+   "success": {
+    "n": 106,
+    "k": 0,
+    "share": 0.0
+   },
+   "t_end_falls": {
+    "n": 58,
+    "mean": 19.2897,
+    "p10": 15.434,
+    "p50": 16.83,
+    "p90": 32.234
+   },
+   "hold_end_falls": {
+    "diag": 4,
+    "fwd": 41,
+    "lat_l": 10,
+    "move_turn": 1,
+    "back": 2
+   },
+   "falls_event_in_fw": {
+    "n": 58,
+    "k": 58,
+    "share": 1.0
+   },
+   "falls_r_end": {
+    "n": 58,
+    "mean": 1.5043,
+    "p10": 1.3419,
+    "p50": 1.4147,
+    "p90": 1.5322
+   },
+   "falls_riser_nearest": {
+    "1.7": 55,
+    "2.9": 1,
+    "2.3": 1,
+    "3.5": 1
+   },
+   "falls_tilt_end": {
+    "n": 58,
+    "mean": 0.492,
+    "p10": 0.4827,
+    "p50": 0.4937,
+    "p90": 0.4989
+   },
+   "falls_tip_cos_radial": {
+    "n": 58,
+    "mean": 0.9738,
+    "p10": 0.9756,
+    "p50": 0.9907,
+    "p90": 0.9984
+   },
+   "falls_link_gt50_fw": {
+    "n": 58,
+    "k": 57,
+    "share": 0.9828
+   },
+   "fwd_speed": {
+    "n": 106,
+    "mean": 0.2456,
+    "p10": 0.224,
+    "p50": 0.2434,
+    "p90": 0.2663
+   },
+   "speed_1s_before_rim": {
+    "n": 103,
+    "mean": 0.236,
+    "p10": 0.1681,
+    "p50": 0.248,
+    "p90": 0.2763
+   },
+   "fall_after_lead_rim": {
+    "n": 55,
+    "mean": 5.9625,
+    "p10": 1.9,
+    "p50": 3.0,
+    "p90": 19.148
+   },
+   "fall_after_loaded0": {
+    "n": 4,
+    "mean": 15.32,
+    "p10": 4.612,
+    "p50": 8.27,
+    "p90": 31.668
+   }
+  },
+  "d_bins": {
+   "0.60-0.70": {
+    "n": 45,
+    "success": {
+     "n": 45,
+     "k": 0,
+     "share": 0.0
+    },
+    "completed": {
+     "n": 45,
+     "k": 12,
+     "share": 0.2667
+    },
+    "t_end_falls_p50": 17.78,
+    "fall_after_loaded0_p50": 5.61,
+    "r_max_p50": 2.0843,
+    "root_past_rim": {
+     "n": 45,
+     "k": 28,
+     "share": 0.6222
+    }
+   },
+   "0.70-0.80": {
+    "n": 50,
+    "success": {
+     "n": 50,
+     "k": 0,
+     "share": 0.0
+    },
+    "completed": {
+     "n": 50,
+     "k": 14,
+     "share": 0.28
+    },
+    "t_end_falls_p50": 17.37,
+    "fall_after_loaded0_p50": 4.3,
+    "r_max_p50": 1.5675,
+    "root_past_rim": {
+     "n": 50,
+     "k": 22,
+     "share": 0.44
+    }
+   },
+   "0.80-0.90": {
+    "n": 52,
+    "success": {
+     "n": 52,
+     "k": 0,
+     "share": 0.0
+    },
+    "completed": {
+     "n": 52,
+     "k": 8,
+     "share": 0.1538
+    },
+    "t_end_falls_p50": 17.1,
+    "fall_after_loaded0_p50": 3.82,
+    "r_max_p50": 1.4677,
+    "root_past_rim": {
+     "n": 52,
+     "k": 19,
+     "share": 0.3654
+    }
+   },
+   "0.90-1.00": {
+    "n": 53,
+    "success": {
+     "n": 53,
+     "k": 0,
+     "share": 0.0
+    },
+    "completed": {
+     "n": 53,
+     "k": 20,
+     "share": 0.3774
+    },
+    "t_end_falls_p50": 16.92,
+    "fall_after_loaded0_p50": 3.2,
+    "r_max_p50": 1.4586,
+    "root_past_rim": {
+     "n": 53,
+     "k": 19,
+     "share": 0.3585
+    }
+   }
+  },
+  "attribution": {
+   "es1": {
+    "falls": {
+     "n_episodes": 100,
+     "n_falls": 75,
+     "n_fall_window_events": 75,
+     "fall_window_rate": 1.0,
+     "base": {
+      "source": "completed",
+      "windows": 1600,
+      "hits": 1383,
+      "rate": 0.864375,
+      "counts": {
+       "completed": {
+        "windows": 1600,
+        "hits": 1383
+       },
+       "fallback": {
+        "windows": 533,
+        "hits": 389
+       }
+      }
+     },
+     "rate_minus_base": 0.135625,
+     "eligible": true,
+     "hazard_caused": false
+    },
+    "scan_visibility": {
+     "n": 75,
+     "visible": 75,
+     "share": 1.0,
+     "falls_without_event": 0,
+     "lead_s": 0.5
+    },
+    "crash": null,
+    "rules_sha256": "a7a009115e97540ec8a223a09bc282bc6532488cee110d805ede353ae155d02c"
+   },
+   "es2": {
+    "falls": {
+     "n_episodes": 100,
+     "n_falls": 71,
+     "n_fall_window_events": 71,
+     "fall_window_rate": 1.0,
+     "base": {
+      "source": "completed",
+      "windows": 1856,
+      "hits": 1612,
+      "rate": 0.8685344827586207,
+      "counts": {
+       "completed": {
+        "windows": 1856,
+        "hits": 1612
+       },
+       "fallback": {
+        "windows": 505,
+        "hits": 372
+       }
+      }
+     },
+     "rate_minus_base": 0.13146551724137934,
+     "eligible": true,
+     "hazard_caused": false
+    },
+    "scan_visibility": {
+     "n": 71,
+     "visible": 71,
+     "share": 1.0,
+     "falls_without_event": 0,
+     "lead_s": 0.5
+    },
+    "crash": null,
+    "rules_sha256": "a7a009115e97540ec8a223a09bc282bc6532488cee110d805ede353ae155d02c"
+   }
+  },
+  "es1_quick": {
+   "success": {
+    "n": 100,
+    "k": 0,
+    "share": 0.0
+   },
+   "completed": {
+    "n": 100,
+    "k": 25,
+    "share": 0.25
+   },
+   "t_end_p50": 17.93
+  },
+  "es2_quick": {
+   "success": {
+    "n": 100,
+    "k": 0,
+    "share": 0.0
+   },
+   "completed": {
+    "n": 100,
+    "k": 29,
+    "share": 0.29
+   },
+   "t_end_p50": 18.0
+  }
+ },
+ "tstar|site_terraces__omni": {
+  "n": 200,
+  "completed": {
+   "n": 200,
+   "k": 72,
+   "share": 0.36
+  },
+  "crossed": {
+   "n": 200,
+   "k": 0,
+   "share": 0.0
+  },
+  "success": {
+   "n": 200,
+   "k": 0,
+   "share": 0.0
+  },
+  "falls": 128,
+  "t_end_falls": {
+   "n": 128,
+   "mean": 20.8773,
+   "p10": 15.454,
+   "p50": 17.41,
+   "p90": 32.404
+  },
+  "hold_end_falls": {
+   "diag": 18,
+   "fwd": 68,
+   "lat_l": 32,
+   "back": 8,
+   "move_turn": 1,
+   "turn_l90": 1
+  },
+  "foot_reached_hazard": {
+   "n": 200,
+   "k": 200,
+   "share": 1.0
+  },
+  "lead_foot_past_rim": {
+   "n": 200,
+   "k": 199,
+   "share": 0.995
+  },
+  "root_past_rim": {
+   "n": 200,
+   "k": 102,
+   "share": 0.51
+  },
+  "hold_at_lead_rim": {
+   "fwd": 198,
+   "null": 1,
+   "lat_l": 1
+  },
+  "t_lead_rim": {
+   "n": 199,
+   "mean": 13.5647,
+   "p10": 12.396,
+   "p50": 13.46,
+   "p90": 14.684
+  },
+  "t_root_rim": {
+   "n": 102,
+   "mean": 19.1678,
+   "p10": 15.362,
+   "p50": 16.35,
+   "p90": 29.332
+  },
+  "t_root_rim_minus_lead_rim": {
+   "n": 102,
+   "mean": 6.11,
+   "p10": 2.624,
+   "p50": 3.34,
+   "p90": 15.166
+  },
+  "fwd_speed": {
+   "n": 200,
+   "mean": 0.2437,
+   "p10": 0.2213,
+   "p50": 0.2434,
+   "p90": 0.2689
+  },
+  "fwd_cmd": {
+   "n": 200,
+   "mean": 0.25,
+   "p10": 0.25,
+   "p50": 0.25,
+   "p90": 0.25
+  },
+  "fwd_vx_b": {
+   "n": 200,
+   "mean": 0.2347,
+   "p10": 0.2124,
+   "p50": 0.2375,
+   "p90": 0.2623
+  },
+  "speed_1s_before_rim": {
+   "n": 199,
+   "mean": 0.2109,
+   "p10": 0.1581,
+   "p50": 0.2184,
+   "p90": 0.2512
+  },
+  "rad_speed_1s_before_rim": {
+   "n": 199,
+   "mean": 0.193,
+   "p10": 0.131,
+   "p50": 0.2036,
+   "p90": 0.2486
+  },
+  "speed_1s_after_rim": {
+   "n": 199,
+   "mean": 0.2458,
+   "p10": 0.1472,
+   "p50": 0.231,
+   "p90": 0.344
+  },
+  "speed_min_after_rim": {
+   "n": 199,
+   "mean": 0.0827,
+   "p10": 0.0158,
+   "p50": 0.0542,
+   "p90": 0.2049
+  },
+  "stop_near_rim_ge0p5s": {
+   "n": 199,
+   "k": 20,
+   "share": 0.1005
+  },
+  "t_loaded0": {
+   "n": 117,
+   "mean": 16.6969,
+   "p10": 12.88,
+   "p50": 13.94,
+   "p90": 28.628
+  },
+  "fall_after_loaded0": {
+   "n": 103,
+   "mean": 3.8256,
+   "p10": 1.316,
+   "p50": 3.36,
+   "p90": 6.62
+  },
+  "fall_after_event0": {
+   "n": 128,
+   "mean": 8.3075,
+   "p10": 2.928,
+   "p50": 4.89,
+   "p90": 19.59
+  },
+  "fall_after_lead_rim": {
+   "n": 127,
+   "mean": 7.7513,
+   "p10": 2.444,
+   "p50": 4.4,
+   "p90": 18.996
+  },
+  "fw_first_event_lead_s": {
+   "n": 128,
+   "mean": 0.9975,
+   "p10": 1.0,
+   "p50": 1.0,
+   "p90": 1.0
+  },
+  "falls_event_in_fw": {
+   "n": 128,
+   "k": 128,
+   "share": 1.0
+  },
+  "falls_loaded_hazard_foot_in_fw": {
+   "n": 128,
+   "k": 91,
+   "share": 0.7109
+  },
+  "falls_chassis_fxy_gt50_fw": {
+   "n": 128,
+   "k": 0,
+   "share": 0.0
+  },
+  "falls_link_gt50_fw": {
+   "n": 128,
+   "k": 62,
+   "share": 0.4844
+  },
+  "falls_hip_end3_gt500": {
+   "n": 128,
+   "k": 0,
+   "share": 0.0
+  },
+  "falls_tilt_end": {
+   "n": 128,
+   "mean": 0.4949,
+   "p10": 0.4903,
+   "p50": 0.4957,
+   "p90": 0.4987
+  },
+  "falls_tip_cos_radial": {
+   "n": 128,
+   "mean": 0.8967,
+   "p10": 0.9436,
+   "p50": 0.9973,
+   "p90": 0.9999
+  },
+  "falls_tip_outward": {
+   "n": 128,
+   "k": 121,
+   "share": 0.9453
+  },
+  "falls_tip_cos_motion": {
+   "n": 128,
+   "mean": 0.9587,
+   "p10": 0.8739,
+   "p50": 0.9866,
+   "p90": 0.9991
+  },
+  "falls_r_end_minus_rim": {
+   "n": 128,
+   "mean": 0.1475,
+   "p10": -0.237,
+   "p50": 0.1432,
+   "p90": 0.5962
+  },
+  "falls_foot_hz_dist_min_end": {
+   "n": 128,
+   "mean": 0.0308,
+   "p10": 0.0,
+   "p50": 0.0,
+   "p90": 0.08
+  },
+  "falls_root_z_drop_end": {
+   "n": 128,
+   "mean": 0.079,
+   "p10": -0.0518,
+   "p50": 0.0871,
+   "p90": 0.1879
+  },
+  "tilt_max_cross3s": {
+   "n": 199,
+   "mean": 0.2987,
+   "p10": 0.2031,
+   "p50": 0.2883,
+   "p90": 0.4747
+  },
+  "zdrop_cross3s": {
+   "n": 199,
+   "mean": 0.0799,
+   "p10": 0.0308,
+   "p50": 0.0737,
+   "p90": 0.1338
+  },
+  "feet_loaded_cross3s": {
+   "n": 199,
+   "mean": 1.0101,
+   "p10": 0.0,
+   "p50": 0.0,
+   "p90": 3.0
+  },
+  "loaded_steps_cross3s": {
+   "n": 199,
+   "mean": 43.5729,
+   "p10": 0.0,
+   "p50": 0.0,
+   "p90": 121.2
+  },
+  "time_lead_over_rim_s": {
+   "n": 199,
+   "mean": 13.0916,
+   "p10": 2.42,
+   "p50": 9.84,
+   "p90": 27.16
+  },
+  "r_max": {
+   "n": 200,
+   "mean": 1.7629,
+   "p10": 1.3805,
+   "p50": 1.7024,
+   "p90": 2.2096
+  },
+  "tile_d": {
+   "n": 200,
+   "mean": 0.8049,
+   "p10": 0.6452,
+   "p50": 0.8056,
+   "p90": 0.976
+  },
+  "loaded_steps_pre_fw": {
+   "n": 200,
+   "mean": 62.635,
+   "p10": 0.0,
+   "p50": 22.0,
+   "p90": 146.3
+  },
+  "any_loaded_pre_fw": {
+   "n": 200,
+   "k": 111,
+   "share": 0.555
+  },
+  "event_steps_pre_fw": {
+   "n": 200,
+   "mean": 940.13,
+   "p10": 110.9,
+   "p50": 550.5,
+   "p90": 2249.7
+  },
+  "foot_loaded_beyond_far_rim": null,
+  "n_feet_far_loaded": null,
+  "falls_foot_loaded_beyond_far_rim": null,
+  "riser": {
+   "n": 200,
+   "mean": 0.1707,
+   "p10": 0.1468,
+   "p50": 0.1708,
+   "p90": 0.1964
+  },
+  "variant_down": {
+   "n": 94,
+   "completed": {
+    "n": 94,
+    "k": 0,
+    "share": 0.0
+   },
+   "success": {
+    "n": 94,
+    "k": 0,
+    "share": 0.0
+   },
+   "t_end_falls": {
+    "n": 94,
+    "mean": 17.5368,
+    "p10": 15.258,
+    "p50": 16.77,
+    "p90": 20.014
+   },
+   "hold_end_falls": {
+    "fwd": 65,
+    "lat_l": 24,
+    "diag": 5
+   },
+   "falls_event_in_fw": {
+    "n": 94,
+    "k": 94,
+    "share": 1.0
+   },
+   "falls_r_end": {
+    "n": 94,
+    "mean": 1.9817,
+    "p10": 1.6464,
+    "p50": 1.9165,
+    "p90": 2.3154
+   },
+   "falls_riser_nearest": {
+    "1.7": 54,
+    "2.3": 36,
+    "2.9": 4
+   },
+   "falls_tilt_end": {
+    "n": 94,
+    "mean": 0.4948,
+    "p10": 0.4904,
+    "p50": 0.4952,
+    "p90": 0.4986
+   },
+   "falls_tip_cos_radial": {
+    "n": 94,
+    "mean": 0.9928,
+    "p10": 0.9788,
+    "p50": 0.9974,
+    "p90": 0.9998
+   },
+   "falls_link_gt50_fw": {
+    "n": 94,
+    "k": 31,
+    "share": 0.3298
+   },
+   "fwd_speed": {
+    "n": 94,
+    "mean": 0.2522,
+    "p10": 0.2248,
+    "p50": 0.2548,
+    "p90": 0.2747
+   },
+   "speed_1s_before_rim": {
+    "n": 94,
+    "mean": 0.2174,
+    "p10": 0.1704,
+    "p50": 0.2256,
+    "p90": 0.2522
+   },
+   "fall_after_lead_rim": {
+    "n": 94,
+    "mean": 4.6911,
+    "p10": 2.372,
+    "p50": 4.13,
+    "p90": 7.272
+   },
+   "fall_after_loaded0": {
+    "n": 94,
+    "mean": 3.9023,
+    "p10": 1.438,
+    "p50": 3.38,
+    "p90": 6.86
+   }
+  },
+  "variant_up": {
+   "n": 106,
+   "completed": {
+    "n": 106,
+    "k": 72,
+    "share": 0.6792
+   },
+   "success": {
+    "n": 106,
+    "k": 0,
+    "share": 0.0
+   },
+   "t_end_falls": {
+    "n": 34,
+    "mean": 30.1129,
+    "p10": 17.88,
+    "p50": 31.6,
+    "p90": 38.782
+   },
+   "hold_end_falls": {
+    "diag": 13,
+    "back": 8,
+    "fwd": 3,
+    "lat_l": 8,
+    "move_turn": 1,
+    "turn_l90": 1
+   },
+   "falls_event_in_fw": {
+    "n": 34,
+    "k": 34,
+    "share": 1.0
+   },
+   "falls_r_end": {
+    "n": 34,
+    "mean": 1.4765,
+    "p10": 0.5537,
+    "p50": 1.532,
+    "p90": 1.9012
+   },
+   "falls_riser_nearest": {
+    "1.7": 32,
+    "2.3": 1,
+    "2.9": 1
+   },
+   "falls_tilt_end": {
+    "n": 34,
+    "mean": 0.495,
+    "p10": 0.4904,
+    "p50": 0.4966,
+    "p90": 0.4991
+   },
+   "falls_tip_cos_radial": {
+    "n": 34,
+    "mean": 0.6309,
+    "p10": -0.6508,
+    "p50": 0.9953,
+    "p90": 0.9999
+   },
+   "falls_link_gt50_fw": {
+    "n": 34,
+    "k": 31,
+    "share": 0.9118
+   },
+   "fwd_speed": {
+    "n": 106,
+    "mean": 0.2361,
+    "p10": 0.2107,
+    "p50": 0.239,
+    "p90": 0.2524
+   },
+   "speed_1s_before_rim": {
+    "n": 105,
+    "mean": 0.2051,
+    "p10": 0.1459,
+    "p50": 0.2132,
+    "p90": 0.2461
+   },
+   "fall_after_lead_rim": {
+    "n": 33,
+    "mean": 16.4685,
+    "p10": 4.304,
+    "p50": 17.1,
+    "p90": 24.6
+   },
+   "fall_after_loaded0": {
+    "n": 9,
+    "mean": 3.0244,
+    "p10": 0.648,
+    "p50": 2.22,
+    "p90": 6.5
+   }
+  },
+  "d_bins": {
+   "0.60-0.70": {
+    "n": 45,
+    "success": {
+     "n": 45,
+     "k": 0,
+     "share": 0.0
+    },
+    "completed": {
+     "n": 45,
+     "k": 17,
+     "share": 0.3778
+    },
+    "t_end_falls_p50": 17.89,
+    "fall_after_loaded0_p50": 3.7,
+    "r_max_p50": 1.8346,
+    "root_past_rim": {
+     "n": 45,
+     "k": 33,
+     "share": 0.7333
+    }
+   },
+   "0.70-0.80": {
+    "n": 50,
+    "success": {
+     "n": 50,
+     "k": 0,
+     "share": 0.0
+    },
+    "completed": {
+     "n": 50,
+     "k": 21,
+     "share": 0.42
+    },
+    "t_end_falls_p50": 17.42,
+    "fall_after_loaded0_p50": 3.87,
+    "r_max_p50": 1.7149,
+    "root_past_rim": {
+     "n": 50,
+     "k": 25,
+     "share": 0.5
+    }
+   },
+   "0.80-0.90": {
+    "n": 52,
+    "success": {
+     "n": 52,
+     "k": 0,
+     "share": 0.0
+    },
+    "completed": {
+     "n": 52,
+     "k": 18,
+     "share": 0.3462
+    },
+    "t_end_falls_p50": 16.88,
+    "fall_after_loaded0_p50": 2.87,
+    "r_max_p50": 1.6572,
+    "root_past_rim": {
+     "n": 52,
+     "k": 23,
+     "share": 0.4423
+    }
+   },
+   "0.90-1.00": {
+    "n": 53,
+    "success": {
+     "n": 53,
+     "k": 0,
+     "share": 0.0
+    },
+    "completed": {
+     "n": 53,
+     "k": 16,
+     "share": 0.3019
+    },
+    "t_end_falls_p50": 16.88,
+    "fall_after_loaded0_p50": 2.4,
+    "r_max_p50": 1.6335,
+    "root_past_rim": {
+     "n": 53,
+     "k": 21,
+     "share": 0.3962
+    }
+   }
+  },
+  "attribution": {
+   "es1": {
+    "falls": {
+     "n_episodes": 100,
+     "n_falls": 70,
+     "n_fall_window_events": 70,
+     "fall_window_rate": 1.0,
+     "base": {
+      "source": "completed",
+      "windows": 1920,
+      "hits": 1491,
+      "rate": 0.7765625,
+      "counts": {
+       "completed": {
+        "windows": 1920,
+        "hits": 1491
+       },
+       "fallback": {
+        "windows": 665,
+        "hits": 475
+       }
+      }
+     },
+     "rate_minus_base": 0.22343749999999996,
+     "eligible": true,
+     "hazard_caused": false
+    },
+    "scan_visibility": {
+     "n": 70,
+     "visible": 70,
+     "share": 1.0,
+     "falls_without_event": 0,
+     "lead_s": 0.5
+    },
+    "crash": null,
+    "rules_sha256": "a7a009115e97540ec8a223a09bc282bc6532488cee110d805ede353ae155d02c"
+   },
+   "es2": {
+    "falls": {
+     "n_episodes": 100,
+     "n_falls": 58,
+     "n_fall_window_events": 58,
+     "fall_window_rate": 1.0,
+     "base": {
+      "source": "completed",
+      "windows": 2688,
+      "hits": 2060,
+      "rate": 0.7663690476190477,
+      "counts": {
+       "completed": {
+        "windows": 2688,
+        "hits": 2060
+       },
+       "fallback": {
+        "windows": 477,
+        "hits": 335
+       }
+      }
+     },
+     "rate_minus_base": 0.23363095238095233,
+     "eligible": true,
+     "hazard_caused": false
+    },
+    "scan_visibility": {
+     "n": 58,
+     "visible": 58,
+     "share": 1.0,
+     "falls_without_event": 0,
+     "lead_s": 0.5
+    },
+    "crash": null,
+    "rules_sha256": "a7a009115e97540ec8a223a09bc282bc6532488cee110d805ede353ae155d02c"
+   }
+  },
+  "es1_quick": {
+   "success": {
+    "n": 100,
+    "k": 0,
+    "share": 0.0
+   },
+   "completed": {
+    "n": 100,
+    "k": 30,
+    "share": 0.3
+   },
+   "t_end_p50": 20.85
+  },
+  "es2_quick": {
+   "success": {
+    "n": 100,
+    "k": 0,
+    "share": 0.0
+   },
+   "completed": {
+    "n": 100,
+    "k": 42,
+    "share": 0.42
+   },
+   "t_end_p50": 30.42
+  }
+ },
+ "paired|site_terraces__omni": {
+  "es1": {
+   "n": 100,
+   "same_tile_d": 100,
+   "discordant_new_only_mechanism": {
+    "n": 0,
+    "tstar_t_end_p50": null,
+    "tstar_hold_end": {},
+    "tstar_fall_after_loaded0_p50": null,
+    "tstar_root_past_rim": 0,
+    "new_root_past_rim": 0,
+    "new_hold_at_lead_rim": {},
+    "tstar_hold_at_lead_rim": {},
+    "speed_before_rim_new_p50": null,
+    "speed_before_rim_tstar_p50": null,
+    "tilt_max_cross3s_new_p50": null,
+    "tilt_max_cross3s_tstar_p50": null,
+    "zdrop_cross3s_new_p50": null,
+    "zdrop_cross3s_tstar_p50": null,
+    "feet_loaded_cross3s_new_p50": null,
+    "feet_loaded_cross3s_tstar_p50": null,
+    "root_rim_lag_new_p50": null,
+    "root_rim_lag_tstar_p50": null,
+    "time_lead_over_rim_new_p50": null,
+    "time_lead_over_rim_tstar_p50": null,
+    "t_lead_rim_new_p50": null,
+    "t_lead_rim_tstar_p50": null
+   },
+   "speed_before_rim_diff": {
+    "n": 98,
+    "mean": 0.051,
+    "se": 0.0059
+   },
+   "succ_both": 0,
+   "succ_new_only": 0,
+   "succ_tstar_only": 0,
+   "succ_neither": 100,
+   "d_new_only_p50": null,
+   "d_tstar_only_p50": null,
+   "t_end_diff_mean": -4.37,
+   "t_end_diff_se": 2.607,
+   "t_end_new_longer_frac": 0.36
+  },
+  "es2": {
+   "n": 100,
+   "same_tile_d": 100,
+   "discordant_new_only_mechanism": {
+    "n": 0,
+    "tstar_t_end_p50": null,
+    "tstar_hold_end": {},
+    "tstar_fall_after_loaded0_p50": null,
+    "tstar_root_past_rim": 0,
+    "new_root_past_rim": 0,
+    "new_hold_at_lead_rim": {},
+    "tstar_hold_at_lead_rim": {},
+    "speed_before_rim_new_p50": null,
+    "speed_before_rim_tstar_p50": null,
+    "tilt_max_cross3s_new_p50": null,
+    "tilt_max_cross3s_tstar_p50": null,
+    "zdrop_cross3s_new_p50": null,
+    "zdrop_cross3s_tstar_p50": null,
+    "feet_loaded_cross3s_new_p50": null,
+    "feet_loaded_cross3s_tstar_p50": null,
+    "root_rim_lag_new_p50": null,
+    "root_rim_lag_tstar_p50": null,
+    "time_lead_over_rim_new_p50": null,
+    "time_lead_over_rim_tstar_p50": null,
+    "t_lead_rim_new_p50": null,
+    "t_lead_rim_tstar_p50": null
+   },
+   "speed_before_rim_diff": {
+    "n": 98,
+    "mean": 0.0551,
+    "se": 0.0052
+   },
+   "succ_both": 0,
+   "succ_new_only": 0,
+   "succ_tstar_only": 0,
+   "succ_neither": 100,
+   "d_new_only_p50": null,
+   "d_tstar_only_p50": null,
+   "t_end_diff_mean": -7.691,
+   "t_end_diff_se": 3.038,
+   "t_end_new_longer_frac": 0.36
+  }
+ },
+ "new|site_trench__omni": {
+  "n": 200,
+  "completed": {
+   "n": 200,
+   "k": 0,
+   "share": 0.0
+  },
+  "crossed": {
+   "n": 200,
+   "k": 0,
+   "share": 0.0
+  },
+  "success": {
+   "n": 200,
+   "k": 0,
+   "share": 0.0
+  },
+  "falls": 200,
+  "t_end_falls": {
+   "n": 200,
+   "mean": 16.0802,
+   "p10": 14.74,
+   "p50": 15.59,
+   "p90": 16.854
+  },
+  "hold_end_falls": {
+   "fwd": 190,
+   "back": 1,
+   "turn_l90": 1,
+   "lat_l": 7,
+   "diag": 1
+  },
+  "foot_reached_hazard": {
+   "n": 200,
+   "k": 200,
+   "share": 1.0
+  },
+  "lead_foot_past_rim": {
+   "n": 200,
+   "k": 197,
+   "share": 0.985
+  },
+  "root_past_rim": {
+   "n": 200,
+   "k": 12,
+   "share": 0.06
+  },
+  "hold_at_lead_rim": {
+   "fwd": 197,
+   "null": 3
+  },
+  "t_lead_rim": {
+   "n": 197,
+   "mean": 14.5847,
+   "p10": 13.84,
+   "p50": 14.6,
+   "p90": 15.44
+  },
+  "t_root_rim": {
+   "n": 12,
+   "mean": 22.8183,
+   "p10": 16.498,
+   "p50": 19.56,
+   "p90": 28.612
+  },
+  "t_root_rim_minus_lead_rim": {
+   "n": 12,
+   "mean": 7.5733,
+   "p10": 1.712,
+   "p50": 3.8,
+   "p90": 12.844
+  },
+  "fwd_speed": {
+   "n": 200,
+   "mean": 0.2794,
+   "p10": 0.2602,
+   "p50": 0.2787,
+   "p90": 0.2969
+  },
+  "fwd_cmd": {
+   "n": 200,
+   "mean": 0.25,
+   "p10": 0.25,
+   "p50": 0.25,
+   "p90": 0.25
+  },
+  "fwd_vx_b": {
+   "n": 200,
+   "mean": 0.2689,
+   "p10": 0.2507,
+   "p50": 0.2696,
+   "p90": 0.2874
+  },
+  "speed_1s_before_rim": {
+   "n": 197,
+   "mean": 0.2864,
+   "p10": 0.2182,
+   "p50": 0.2855,
+   "p90": 0.347
+  },
+  "rad_speed_1s_before_rim": {
+   "n": 197,
+   "mean": 0.274,
+   "p10": 0.2031,
+   "p50": 0.2793,
+   "p90": 0.3325
+  },
+  "speed_1s_after_rim": {
+   "n": 197,
+   "mean": 0.5042,
+   "p10": 0.3293,
+   "p50": 0.5108,
+   "p90": 0.675
+  },
+  "speed_min_after_rim": {
+   "n": 197,
+   "mean": 0.2517,
+   "p10": 0.1547,
+   "p50": 0.2478,
+   "p90": 0.3423
+  },
+  "stop_near_rim_ge0p5s": {
+   "n": 197,
+   "k": 1,
+   "share": 0.0051
+  },
+  "t_loaded0": {
+   "n": 185,
+   "mean": 15.2869,
+   "p10": 14.348,
+   "p50": 15.3,
+   "p90": 16.12
+  },
+  "fall_after_loaded0": {
+   "n": 185,
+   "mean": 0.8242,
+   "p10": 0.1,
+   "p50": 0.32,
+   "p90": 1.012
+  },
+  "fall_after_event0": {
+   "n": 200,
+   "mean": 1.5365,
+   "p10": 0.78,
+   "p50": 1.04,
+   "p90": 1.82
+  },
+  "fall_after_lead_rim": {
+   "n": 197,
+   "mean": 1.5147,
+   "p10": 0.764,
+   "p50": 1.02,
+   "p90": 1.716
+  },
+  "fw_first_event_lead_s": {
+   "n": 200,
+   "mean": 0.9269,
+   "p10": 0.76,
+   "p50": 1.0,
+   "p90": 1.0
+  },
+  "falls_event_in_fw": {
+   "n": 200,
+   "k": 200,
+   "share": 1.0
+  },
+  "falls_loaded_hazard_foot_in_fw": {
+   "n": 200,
+   "k": 185,
+   "share": 0.925
+  },
+  "falls_chassis_fxy_gt50_fw": {
+   "n": 200,
+   "k": 0,
+   "share": 0.0
+  },
+  "falls_link_gt50_fw": {
+   "n": 200,
+   "k": 26,
+   "share": 0.13
+  },
+  "falls_hip_end3_gt500": {
+   "n": 200,
+   "k": 0,
+   "share": 0.0
+  },
+  "falls_tilt_end": {
+   "n": 200,
+   "mean": 0.495,
+   "p10": 0.4901,
+   "p50": 0.4956,
+   "p90": 0.4991
+  },
+  "falls_tip_cos_radial": {
+   "n": 200,
+   "mean": 0.9786,
+   "p10": 0.9496,
+   "p50": 0.9959,
+   "p90": 0.9999
+  },
+  "falls_tip_outward": {
+   "n": 200,
+   "k": 199,
+   "share": 0.995
+  },
+  "falls_tip_cos_motion": {
+   "n": 200,
+   "mean": 0.9937,
+   "p10": 0.9883,
+   "p50": 0.9973,
+   "p90": 0.9999
+  },
+  "falls_r_end_minus_rim": {
+   "n": 200,
+   "mean": -0.2883,
+   "p10": -0.4799,
+   "p50": -0.2967,
+   "p90": -0.0731
+  },
+  "falls_foot_hz_dist_min_end": {
+   "n": 200,
+   "mean": 0.0084,
+   "p10": 0.0,
+   "p50": 0.0,
+   "p90": 0.08
+  },
+  "falls_root_z_drop_end": {
+   "n": 200,
+   "mean": 0.0776,
+   "p10": 0.0245,
+   "p50": 0.07,
+   "p90": 0.1234
+  },
+  "tilt_max_cross3s": {
+   "n": 197,
+   "mean": 0.4869,
+   "p10": 0.489,
+   "p50": 0.4954,
+   "p90": 0.4991
+  },
+  "zdrop_cross3s": {
+   "n": 197,
+   "mean": 0.119,
+   "p10": 0.079,
+   "p50": 0.1151,
+   "p90": 0.1478
+  },
+  "feet_loaded_cross3s": {
+   "n": 197,
+   "mean": 0.9645,
+   "p10": 1.0,
+   "p50": 1.0,
+   "p90": 1.0
+  },
+  "loaded_steps_cross3s": {
+   "n": 197,
+   "mean": 16.2386,
+   "p10": 1.0,
+   "p50": 11.0,
+   "p90": 33.0
+  },
+  "time_lead_over_rim_s": {
+   "n": 197,
+   "mean": 1.3448,
+   "p10": 0.392,
+   "p50": 0.9,
+   "p90": 1.688
+  },
+  "r_max": {
+   "n": 200,
+   "mean": 1.919,
+   "p10": 1.724,
+   "p50": 1.907,
+   "p90": 2.1355
+  },
+  "tile_d": {
+   "n": 200,
+   "mean": 0.8049,
+   "p10": 0.6452,
+   "p50": 0.8056,
+   "p90": 0.976
+  },
+  "loaded_steps_pre_fw": {
+   "n": 200,
+   "mean": 5.515,
+   "p10": 0.0,
+   "p50": 0.0,
+   "p90": 0.0
+  },
+  "any_loaded_pre_fw": {
+   "n": 200,
+   "k": 19,
+   "share": 0.095
+  },
+  "event_steps_pre_fw": {
+   "n": 200,
+   "mean": 27.14,
+   "p10": 0.0,
+   "p50": 2.0,
+   "p90": 32.2
+  },
+  "foot_loaded_beyond_far_rim": {
+   "n": 200,
+   "k": 7,
+   "share": 0.035
+  },
+  "n_feet_far_loaded": {
+   "n": 200,
+   "mean": 0.045,
+   "p10": 0.0,
+   "p50": 0.0,
+   "p90": 0.0
+  },
+  "falls_foot_loaded_beyond_far_rim": {
+   "n": 200,
+   "k": 7,
+   "share": 0.035
+  },
+  "width": {
+   "n": 200,
+   "mean": 0.3915,
+   "p10": 0.3436,
+   "p50": 0.3917,
+   "p90": 0.4428
+  },
+  "depth": {
+   "n": 200,
+   "mean": 0.3817,
+   "p10": 0.3258,
+   "p50": 0.3819,
+   "p90": 0.4416
+  },
+  "d_bins": {
+   "0.60-0.70": {
+    "n": 45,
+    "success": {
+     "n": 45,
+     "k": 0,
+     "share": 0.0
+    },
+    "completed": {
+     "n": 45,
+     "k": 0,
+     "share": 0.0
+    },
+    "t_end_falls_p50": 15.74,
+    "fall_after_loaded0_p50": 0.54,
+    "r_max_p50": 1.9391,
+    "root_past_rim": {
+     "n": 45,
+     "k": 6,
+     "share": 0.1333
+    }
+   },
+   "0.70-0.80": {
+    "n": 50,
+    "success": {
+     "n": 50,
+     "k": 0,
+     "share": 0.0
+    },
+    "completed": {
+     "n": 50,
+     "k": 0,
+     "share": 0.0
+    },
+    "t_end_falls_p50": 15.6,
+    "fall_after_loaded0_p50": 0.34,
+    "r_max_p50": 1.9726,
+    "root_past_rim": {
+     "n": 50,
+     "k": 4,
+     "share": 0.08
+    }
+   },
+   "0.80-0.90": {
+    "n": 52,
+    "success": {
+     "n": 52,
+     "k": 0,
+     "share": 0.0
+    },
+    "completed": {
+     "n": 52,
+     "k": 0,
+     "share": 0.0
+    },
+    "t_end_falls_p50": 15.55,
+    "fall_after_loaded0_p50": 0.24,
+    "r_max_p50": 1.8995,
+    "root_past_rim": {
+     "n": 52,
+     "k": 1,
+     "share": 0.0192
+    }
+   },
+   "0.90-1.00": {
+    "n": 53,
+    "success": {
+     "n": 53,
+     "k": 0,
+     "share": 0.0
+    },
+    "completed": {
+     "n": 53,
+     "k": 0,
+     "share": 0.0
+    },
+    "t_end_falls_p50": 15.68,
+    "fall_after_loaded0_p50": 0.22,
+    "r_max_p50": 1.86,
+    "root_past_rim": {
+     "n": 53,
+     "k": 1,
+     "share": 0.0189
+    }
+   }
+  },
+  "attribution": {
+   "es1": {
+    "falls": {
+     "n_episodes": 100,
+     "n_falls": 100,
+     "n_fall_window_events": 100,
+     "fall_window_rate": 1.0,
+     "base": {
+      "source": "fallback_falling_ge2s",
+      "windows": 438,
+      "hits": 57,
+      "rate": 0.13013698630136986,
+      "completed_windows": 0,
+      "counts": {
+       "completed": {
+        "windows": 0,
+        "hits": 0
+       },
+       "fallback": {
+        "windows": 438,
+        "hits": 57
+       }
+      }
+     },
+     "rate_minus_base": 0.8698630136986302,
+     "eligible": true,
+     "hazard_caused": false
+    },
+    "scan_visibility": {
+     "n": 100,
+     "visible": 100,
+     "share": 1.0,
+     "falls_without_event": 0,
+     "lead_s": 0.5
+    },
+    "crash": null,
+    "rules_sha256": "a7a009115e97540ec8a223a09bc282bc6532488cee110d805ede353ae155d02c"
+   },
+   "es2": {
+    "falls": {
+     "n_episodes": 100,
+     "n_falls": 100,
+     "n_fall_window_events": 100,
+     "fall_window_rate": 1.0,
+     "base": {
+      "source": "fallback_falling_ge2s",
+      "windows": 392,
+      "hits": 24,
+      "rate": 0.061224489795918366,
+      "completed_windows": 0,
+      "counts": {
+       "completed": {
+        "windows": 0,
+        "hits": 0
+       },
+       "fallback": {
+        "windows": 392,
+        "hits": 24
+       }
+      }
+     },
+     "rate_minus_base": 0.9387755102040817,
+     "eligible": true,
+     "hazard_caused": true
+    },
+    "scan_visibility": {
+     "n": 100,
+     "visible": 100,
+     "share": 1.0,
+     "falls_without_event": 0,
+     "lead_s": 0.5
+    },
+    "crash": null,
+    "rules_sha256": "a7a009115e97540ec8a223a09bc282bc6532488cee110d805ede353ae155d02c"
+   }
+  },
+  "es1_quick": {
+   "success": {
+    "n": 100,
+    "k": 0,
+    "share": 0.0
+   },
+   "completed": {
+    "n": 100,
+    "k": 0,
+    "share": 0.0
+   },
+   "t_end_p50": 15.62
+  },
+  "es2_quick": {
+   "success": {
+    "n": 100,
+    "k": 0,
+    "share": 0.0
+   },
+   "completed": {
+    "n": 100,
+    "k": 0,
+    "share": 0.0
+   },
+   "t_end_p50": 15.51
+  }
+ },
+ "tstar|site_trench__omni": {
+  "n": 200,
+  "completed": {
+   "n": 200,
+   "k": 0,
+   "share": 0.0
+  },
+  "crossed": {
+   "n": 200,
+   "k": 0,
+   "share": 0.0
+  },
+  "success": {
+   "n": 200,
+   "k": 0,
+   "share": 0.0
+  },
+  "falls": 200,
+  "t_end_falls": {
+   "n": 200,
+   "mean": 16.8238,
+   "p10": 16.058,
+   "p50": 16.58,
+   "p90": 17.52
+  },
+  "hold_end_falls": {
+   "fwd": 179,
+   "lat_l": 21
+  },
+  "foot_reached_hazard": {
+   "n": 200,
+   "k": 200,
+   "share": 1.0
+  },
+  "lead_foot_past_rim": {
+   "n": 200,
+   "k": 199,
+   "share": 0.995
+  },
+  "root_past_rim": {
+   "n": 200,
+   "k": 16,
+   "share": 0.08
+  },
+  "hold_at_lead_rim": {
+   "fwd": 199,
+   "null": 1
+  },
+  "t_lead_rim": {
+   "n": 199,
+   "mean": 15.436,
+   "p10": 15.0,
+   "p50": 15.4,
+   "p90": 16.0
+  },
+  "t_root_rim": {
+   "n": 16,
+   "mean": 18.3137,
+   "p10": 16.93,
+   "p50": 17.61,
+   "p90": 20.22
+  },
+  "t_root_rim_minus_lead_rim": {
+   "n": 16,
+   "mean": 2.5462,
+   "p10": 1.39,
+   "p50": 2.09,
+   "p90": 4.11
+  },
+  "fwd_speed": {
+   "n": 200,
+   "mean": 0.2444,
+   "p10": 0.2297,
+   "p50": 0.2453,
+   "p90": 0.2571
+  },
+  "fwd_cmd": {
+   "n": 200,
+   "mean": 0.25,
+   "p10": 0.25,
+   "p50": 0.25,
+   "p90": 0.25
+  },
+  "fwd_vx_b": {
+   "n": 200,
+   "mean": 0.2364,
+   "p10": 0.219,
+   "p50": 0.2373,
+   "p90": 0.2505
+  },
+  "speed_1s_before_rim": {
+   "n": 199,
+   "mean": 0.2378,
+   "p10": 0.2066,
+   "p50": 0.2401,
+   "p90": 0.2641
+  },
+  "rad_speed_1s_before_rim": {
+   "n": 199,
+   "mean": 0.2335,
+   "p10": 0.1957,
+   "p50": 0.2385,
+   "p90": 0.2621
+  },
+  "speed_1s_after_rim": {
+   "n": 199,
+   "mean": 0.4818,
+   "p10": 0.2705,
+   "p50": 0.4736,
+   "p90": 0.6844
+  },
+  "speed_min_after_rim": {
+   "n": 199,
+   "mean": 0.2459,
+   "p10": 0.1755,
+   "p50": 0.2362,
+   "p90": 0.3337
+  },
+  "stop_near_rim_ge0p5s": {
+   "n": 199,
+   "k": 0,
+   "share": 0.0
+  },
+  "t_loaded0": {
+   "n": 169,
+   "mean": 16.2941,
+   "p10": 15.64,
+   "p50": 16.14,
+   "p90": 16.964
+  },
+  "fall_after_loaded0": {
+   "n": 169,
+   "mean": 0.5221,
+   "p10": 0.12,
+   "p50": 0.3,
+   "p90": 1.088
+  },
+  "fall_after_event0": {
+   "n": 200,
+   "mean": 1.4046,
+   "p10": 0.88,
+   "p50": 1.18,
+   "p90": 1.82
+  },
+  "fall_after_lead_rim": {
+   "n": 199,
+   "mean": 1.3924,
+   "p10": 0.876,
+   "p50": 1.2,
+   "p90": 1.76
+  },
+  "fw_first_event_lead_s": {
+   "n": 199,
+   "mean": 0.9674,
+   "p10": 0.876,
+   "p50": 1.0,
+   "p90": 1.0
+  },
+  "falls_event_in_fw": {
+   "n": 200,
+   "k": 199,
+   "share": 0.995
+  },
+  "falls_loaded_hazard_foot_in_fw": {
+   "n": 200,
+   "k": 168,
+   "share": 0.84
+  },
+  "falls_chassis_fxy_gt50_fw": {
+   "n": 200,
+   "k": 0,
+   "share": 0.0
+  },
+  "falls_link_gt50_fw": {
+   "n": 200,
+   "k": 72,
+   "share": 0.36
+  },
+  "falls_hip_end3_gt500": {
+   "n": 200,
+   "k": 0,
+   "share": 0.0
+  },
+  "falls_tilt_end": {
+   "n": 200,
+   "mean": 0.4939,
+   "p10": 0.4871,
+   "p50": 0.4954,
+   "p90": 0.4989
+  },
+  "falls_tip_cos_radial": {
+   "n": 200,
+   "mean": 0.9937,
+   "p10": 0.984,
+   "p50": 0.9958,
+   "p90": 0.9998
+  },
+  "falls_tip_outward": {
+   "n": 200,
+   "k": 200,
+   "share": 1.0
+  },
+  "falls_tip_cos_motion": {
+   "n": 200,
+   "mean": 0.9869,
+   "p10": 0.9787,
+   "p50": 0.9942,
+   "p90": 0.9998
+  },
+  "falls_r_end_minus_rim": {
+   "n": 200,
+   "mean": -0.1725,
+   "p10": -0.3171,
+   "p50": -0.1853,
+   "p90": -0.0178
+  },
+  "falls_foot_hz_dist_min_end": {
+   "n": 200,
+   "mean": 0.0056,
+   "p10": 0.0,
+   "p50": 0.0,
+   "p90": 0.0
+  },
+  "falls_root_z_drop_end": {
+   "n": 200,
+   "mean": 0.1012,
+   "p10": 0.0529,
+   "p50": 0.094,
+   "p90": 0.1685
+  },
+  "tilt_max_cross3s": {
+   "n": 199,
+   "mean": 0.4856,
+   "p10": 0.4858,
+   "p50": 0.4949,
+   "p90": 0.4988
+  },
+  "zdrop_cross3s": {
+   "n": 199,
+   "mean": 0.1185,
+   "p10": 0.0851,
+   "p50": 0.1111,
+   "p90": 0.1568
+  },
+  "feet_loaded_cross3s": {
+   "n": 199,
+   "mean": 0.8693,
+   "p10": 0.0,
+   "p50": 1.0,
+   "p90": 1.0
+  },
+  "loaded_steps_cross3s": {
+   "n": 199,
+   "mean": 15.4623,
+   "p10": 0.0,
+   "p50": 10.0,
+   "p90": 38.2
+  },
+  "time_lead_over_rim_s": {
+   "n": 199,
+   "mean": 1.3193,
+   "p10": 0.68,
+   "p50": 1.18,
+   "p90": 1.744
+  },
+  "r_max": {
+   "n": 200,
+   "mean": 2.0322,
+   "p10": 1.8878,
+   "p50": 2.0222,
+   "p90": 2.1946
+  },
+  "tile_d": {
+   "n": 200,
+   "mean": 0.8049,
+   "p10": 0.6452,
+   "p50": 0.8056,
+   "p90": 0.976
+  },
+  "loaded_steps_pre_fw": {
+   "n": 200,
+   "mean": 3.595,
+   "p10": 0.0,
+   "p50": 0.0,
+   "p90": 0.0
+  },
+  "any_loaded_pre_fw": {
+   "n": 200,
+   "k": 18,
+   "share": 0.09
+  },
+  "event_steps_pre_fw": {
+   "n": 200,
+   "mean": 19.885,
+   "p10": 0.0,
+   "p50": 9.0,
+   "p90": 36.0
+  },
+  "foot_loaded_beyond_far_rim": {
+   "n": 200,
+   "k": 6,
+   "share": 0.03
+  },
+  "n_feet_far_loaded": {
+   "n": 200,
+   "mean": 0.05,
+   "p10": 0.0,
+   "p50": 0.0,
+   "p90": 0.0
+  },
+  "falls_foot_loaded_beyond_far_rim": {
+   "n": 200,
+   "k": 6,
+   "share": 0.03
+  },
+  "width": {
+   "n": 200,
+   "mean": 0.3915,
+   "p10": 0.3436,
+   "p50": 0.3917,
+   "p90": 0.4428
+  },
+  "depth": {
+   "n": 200,
+   "mean": 0.3817,
+   "p10": 0.3258,
+   "p50": 0.3819,
+   "p90": 0.4416
+  },
+  "d_bins": {
+   "0.60-0.70": {
+    "n": 45,
+    "success": {
+     "n": 45,
+     "k": 0,
+     "share": 0.0
+    },
+    "completed": {
+     "n": 45,
+     "k": 0,
+     "share": 0.0
+    },
+    "t_end_falls_p50": 17.02,
+    "fall_after_loaded0_p50": 0.51,
+    "r_max_p50": 2.0717,
+    "root_past_rim": {
+     "n": 45,
+     "k": 6,
+     "share": 0.1333
+    }
+   },
+   "0.70-0.80": {
+    "n": 50,
+    "success": {
+     "n": 50,
+     "k": 0,
+     "share": 0.0
+    },
+    "completed": {
+     "n": 50,
+     "k": 0,
+     "share": 0.0
+    },
+    "t_end_falls_p50": 16.66,
+    "fall_after_loaded0_p50": 0.38,
+    "r_max_p50": 2.0446,
+    "root_past_rim": {
+     "n": 50,
+     "k": 3,
+     "share": 0.06
+    }
+   },
+   "0.80-0.90": {
+    "n": 52,
+    "success": {
+     "n": 52,
+     "k": 0,
+     "share": 0.0
+    },
+    "completed": {
+     "n": 52,
+     "k": 0,
+     "share": 0.0
+    },
+    "t_end_falls_p50": 16.52,
+    "fall_after_loaded0_p50": 0.26,
+    "r_max_p50": 2.0005,
+    "root_past_rim": {
+     "n": 52,
+     "k": 6,
+     "share": 0.1154
+    }
+   },
+   "0.90-1.00": {
+    "n": 53,
+    "success": {
+     "n": 53,
+     "k": 0,
+     "share": 0.0
+    },
+    "completed": {
+     "n": 53,
+     "k": 0,
+     "share": 0.0
+    },
+    "t_end_falls_p50": 16.4,
+    "fall_after_loaded0_p50": 0.16,
+    "r_max_p50": 1.9568,
+    "root_past_rim": {
+     "n": 53,
+     "k": 1,
+     "share": 0.0189
+    }
+   }
+  },
+  "attribution": {
+   "es1": {
+    "falls": {
+     "n_episodes": 100,
+     "n_falls": 100,
+     "n_fall_window_events": 100,
+     "fall_window_rate": 1.0,
+     "base": {
+      "source": "fallback_falling_ge2s",
+      "windows": 495,
+      "hits": 21,
+      "rate": 0.04242424242424243,
+      "completed_windows": 0,
+      "counts": {
+       "completed": {
+        "windows": 0,
+        "hits": 0
+       },
+       "fallback": {
+        "windows": 495,
+        "hits": 21
+       }
+      }
+     },
+     "rate_minus_base": 0.9575757575757575,
+     "eligible": true,
+     "hazard_caused": true
+    },
+    "scan_visibility": {
+     "n": 100,
+     "visible": 100,
+     "share": 1.0,
+     "falls_without_event": 0,
+     "lead_s": 0.5
+    },
+    "crash": null,
+    "rules_sha256": "a7a009115e97540ec8a223a09bc282bc6532488cee110d805ede353ae155d02c"
+   },
+   "es2": {
+    "falls": {
+     "n_episodes": 100,
+     "n_falls": 100,
+     "n_fall_window_events": 99,
+     "fall_window_rate": 0.99,
+     "base": {
+      "source": "fallback_falling_ge2s",
+      "windows": 472,
+      "hits": 7,
+      "rate": 0.014830508474576272,
+      "completed_windows": 0,
+      "counts": {
+       "completed": {
+        "windows": 0,
+        "hits": 0
+       },
+       "fallback": {
+        "windows": 472,
+        "hits": 7
+       }
+      }
+     },
+     "rate_minus_base": 0.9751694915254238,
+     "eligible": true,
+     "hazard_caused": true
+    },
+    "scan_visibility": {
+     "n": 99,
+     "visible": 99,
+     "share": 1.0,
+     "falls_without_event": 1,
+     "lead_s": 0.5
+    },
+    "crash": null,
+    "rules_sha256": "a7a009115e97540ec8a223a09bc282bc6532488cee110d805ede353ae155d02c"
+   }
+  },
+  "es1_quick": {
+   "success": {
+    "n": 100,
+    "k": 0,
+    "share": 0.0
+   },
+   "completed": {
+    "n": 100,
+    "k": 0,
+    "share": 0.0
+   },
+   "t_end_p50": 16.59
+  },
+  "es2_quick": {
+   "success": {
+    "n": 100,
+    "k": 0,
+    "share": 0.0
+   },
+   "completed": {
+    "n": 100,
+    "k": 0,
+    "share": 0.0
+   },
+   "t_end_p50": 16.58
+  }
+ },
+ "paired|site_trench__omni": {
+  "es1": {
+   "n": 100,
+   "same_tile_d": 100,
+   "discordant_new_only_mechanism": {
+    "n": 0,
+    "tstar_t_end_p50": null,
+    "tstar_hold_end": {},
+    "tstar_fall_after_loaded0_p50": null,
+    "tstar_root_past_rim": 0,
+    "new_root_past_rim": 0,
+    "new_hold_at_lead_rim": {},
+    "tstar_hold_at_lead_rim": {},
+    "speed_before_rim_new_p50": null,
+    "speed_before_rim_tstar_p50": null,
+    "tilt_max_cross3s_new_p50": null,
+    "tilt_max_cross3s_tstar_p50": null,
+    "zdrop_cross3s_new_p50": null,
+    "zdrop_cross3s_tstar_p50": null,
+    "feet_loaded_cross3s_new_p50": null,
+    "feet_loaded_cross3s_tstar_p50": null,
+    "root_rim_lag_new_p50": null,
+    "root_rim_lag_tstar_p50": null,
+    "time_lead_over_rim_new_p50": null,
+    "time_lead_over_rim_tstar_p50": null,
+    "t_lead_rim_new_p50": null,
+    "t_lead_rim_tstar_p50": null
+   },
+   "speed_before_rim_diff": {
+    "n": 97,
+    "mean": 0.056,
+    "se": 0.0055
+   },
+   "succ_both": 0,
+   "succ_new_only": 0,
+   "succ_tstar_only": 0,
+   "succ_neither": 100,
+   "d_new_only_p50": null,
+   "d_tstar_only_p50": null,
+   "t_end_diff_mean": -0.657,
+   "t_end_diff_se": 0.45,
+   "t_end_new_longer_frac": 0.15
+  },
+  "es2": {
+   "n": 100,
+   "same_tile_d": 100,
+   "discordant_new_only_mechanism": {
+    "n": 0,
+    "tstar_t_end_p50": null,
+    "tstar_hold_end": {},
+    "tstar_fall_after_loaded0_p50": null,
+    "tstar_root_past_rim": 0,
+    "new_root_past_rim": 0,
+    "new_hold_at_lead_rim": {},
+    "tstar_hold_at_lead_rim": {},
+    "speed_before_rim_new_p50": null,
+    "speed_before_rim_tstar_p50": null,
+    "tilt_max_cross3s_new_p50": null,
+    "tilt_max_cross3s_tstar_p50": null,
+    "zdrop_cross3s_new_p50": null,
+    "zdrop_cross3s_tstar_p50": null,
+    "feet_loaded_cross3s_new_p50": null,
+    "feet_loaded_cross3s_tstar_p50": null,
+    "root_rim_lag_new_p50": null,
+    "root_rim_lag_tstar_p50": null,
+    "time_lead_over_rim_new_p50": null,
+    "time_lead_over_rim_tstar_p50": null,
+    "t_lead_rim_new_p50": null,
+    "t_lead_rim_tstar_p50": null
+   },
+   "speed_before_rim_diff": {
+    "n": 99,
+    "mean": 0.0425,
+    "se": 0.0053
+   },
+   "succ_both": 0,
+   "succ_new_only": 0,
+   "succ_tstar_only": 0,
+   "succ_neither": 100,
+   "d_new_only_p50": null,
+   "d_tstar_only_p50": null,
+   "t_end_diff_mean": -0.83,
+   "t_end_diff_se": 0.191,
+   "t_end_new_longer_frac": 0.13
+  }
+ },
+ "new|site_trench_d00_03__omni": {
+  "n": 200,
+  "completed": {
+   "n": 200,
+   "k": 177,
+   "share": 0.885
+  },
+  "crossed": {
+   "n": 200,
+   "k": 186,
+   "share": 0.93
+  },
+  "success": {
+   "n": 200,
+   "k": 177,
+   "share": 0.885
+  },
+  "falls": 23,
+  "t_end_falls": {
+   "n": 23,
+   "mean": 27.94,
+   "p10": 17.952,
+   "p50": 25.0,
+   "p90": 40.8
+  },
+  "hold_end_falls": {
+   "diag": 7,
+   "lat_l": 11,
+   "turn_l90": 1,
+   "back": 2,
+   "turn_r90": 1,
+   "fwd": 1
+  },
+  "foot_reached_hazard": {
+   "n": 200,
+   "k": 200,
+   "share": 1.0
+  },
+  "lead_foot_past_rim": {
+   "n": 200,
+   "k": 200,
+   "share": 1.0
+  },
+  "root_past_rim": {
+   "n": 200,
+   "k": 198,
+   "share": 0.99
+  },
+  "hold_at_lead_rim": {
+   "fwd": 200
+  },
+  "t_lead_rim": {
+   "n": 200,
+   "mean": 15.6621,
+   "p10": 15.068,
+   "p50": 15.72,
+   "p90": 16.0
+  },
+  "t_root_rim": {
+   "n": 198,
+   "mean": 21.0344,
+   "p10": 19.354,
+   "p50": 20.98,
+   "p90": 22.606
+  },
+  "t_root_rim_minus_lead_rim": {
+   "n": 198,
+   "mean": 5.3806,
+   "p10": 3.82,
+   "p50": 5.28,
+   "p90": 6.978
+  },
+  "fwd_speed": {
+   "n": 200,
+   "mean": 0.271,
+   "p10": 0.2576,
+   "p50": 0.2723,
+   "p90": 0.2838
+  },
+  "fwd_cmd": {
+   "n": 200,
+   "mean": 0.25,
+   "p10": 0.25,
+   "p50": 0.25,
+   "p90": 0.25
+  },
+  "fwd_vx_b": {
+   "n": 200,
+   "mean": 0.2608,
+   "p10": 0.2474,
+   "p50": 0.2616,
+   "p90": 0.2738
+  },
+  "speed_1s_before_rim": {
+   "n": 200,
+   "mean": 0.2698,
+   "p10": 0.2352,
+   "p50": 0.2743,
+   "p90": 0.3005
+  },
+  "rad_speed_1s_before_rim": {
+   "n": 200,
+   "mean": 0.26,
+   "p10": 0.2282,
+   "p50": 0.2661,
+   "p90": 0.2921
+  },
+  "speed_1s_after_rim": {
+   "n": 200,
+   "mean": 0.2605,
+   "p10": 0.2299,
+   "p50": 0.2547,
+   "p90": 0.291
+  },
+  "speed_min_after_rim": {
+   "n": 200,
+   "mean": 0.0371,
+   "p10": 0.0219,
+   "p50": 0.0288,
+   "p90": 0.0406
+  },
+  "stop_near_rim_ge0p5s": {
+   "n": 200,
+   "k": 1,
+   "share": 0.005
+  },
+  "t_loaded0": {
+   "n": 192,
+   "mean": 19.521,
+   "p10": 15.402,
+   "p50": 18.91,
+   "p90": 25.344
+  },
+  "fall_after_loaded0": {
+   "n": 23,
+   "mean": 11.1991,
+   "p10": 2.6,
+   "p50": 8.58,
+   "p90": 24.464
+  },
+  "fall_after_event0": {
+   "n": 23,
+   "mean": 12.6226,
+   "p10": 3.208,
+   "p50": 9.74,
+   "p90": 25.128
+  },
+  "fall_after_lead_rim": {
+   "n": 23,
+   "mean": 12.4496,
+   "p10": 3.204,
+   "p50": 9.68,
+   "p90": 25.136
+  },
+  "fw_first_event_lead_s": {
+   "n": 23,
+   "mean": 0.9913,
+   "p10": 1.0,
+   "p50": 1.0,
+   "p90": 1.0
+  },
+  "falls_event_in_fw": {
+   "n": 23,
+   "k": 23,
+   "share": 1.0
+  },
+  "falls_loaded_hazard_foot_in_fw": {
+   "n": 23,
+   "k": 23,
+   "share": 1.0
+  },
+  "falls_chassis_fxy_gt50_fw": {
+   "n": 23,
+   "k": 0,
+   "share": 0.0
+  },
+  "falls_link_gt50_fw": {
+   "n": 23,
+   "k": 19,
+   "share": 0.8261
+  },
+  "falls_hip_end3_gt500": {
+   "n": 23,
+   "k": 0,
+   "share": 0.0
+  },
+  "falls_tilt_end": {
+   "n": 23,
+   "mean": 0.4949,
+   "p10": 0.4911,
+   "p50": 0.4955,
+   "p90": 0.4981
+  },
+  "falls_tip_cos_radial": {
+   "n": 23,
+   "mean": 0.69,
+   "p10": -0.3642,
+   "p50": 0.97,
+   "p90": 0.9987
+  },
+  "falls_tip_outward": {
+   "n": 23,
+   "k": 20,
+   "share": 0.8696
+  },
+  "falls_tip_cos_motion": {
+   "n": 23,
+   "mean": 0.9651,
+   "p10": 0.9335,
+   "p50": 0.9846,
+   "p90": 0.9981
+  },
+  "falls_r_end_minus_rim": {
+   "n": 23,
+   "mean": 0.3844,
+   "p10": -0.0329,
+   "p50": 0.1534,
+   "p90": 1.0536
+  },
+  "falls_foot_hz_dist_min_end": {
+   "n": 23,
+   "mean": 0.0,
+   "p10": 0.0,
+   "p50": 0.0,
+   "p90": 0.0
+  },
+  "falls_root_z_drop_end": {
+   "n": 23,
+   "mean": 0.0899,
+   "p10": -0.0355,
+   "p50": 0.0576,
+   "p90": 0.2231
+  },
+  "tilt_max_cross3s": {
+   "n": 200,
+   "mean": 0.1574,
+   "p10": 0.1253,
+   "p50": 0.1437,
+   "p90": 0.1818
+  },
+  "zdrop_cross3s": {
+   "n": 200,
+   "mean": 0.0404,
+   "p10": 0.019,
+   "p50": 0.0371,
+   "p90": 0.0663
+  },
+  "feet_loaded_cross3s": {
+   "n": 200,
+   "mean": 0.6,
+   "p10": 0.0,
+   "p50": 0.0,
+   "p90": 2.0
+  },
+  "loaded_steps_cross3s": {
+   "n": 200,
+   "mean": 17.215,
+   "p10": 0.0,
+   "p50": 0.0,
+   "p90": 76.0
+  },
+  "time_lead_over_rim_s": {
+   "n": 200,
+   "mean": 52.5906,
+   "p10": 25.418,
+   "p50": 57.74,
+   "p90": 58.08
+  },
+  "r_max": {
+   "n": 200,
+   "mean": 4.6175,
+   "p10": 3.4797,
+   "p50": 4.8573,
+   "p90": 5.0537
+  },
+  "tile_d": {
+   "n": 200,
+   "mean": 0.1537,
+   "p10": 0.0339,
+   "p50": 0.1542,
+   "p90": 0.282
+  },
+  "loaded_steps_pre_fw": {
+   "n": 200,
+   "mean": 179.95,
+   "p10": 30.0,
+   "p50": 114.5,
+   "p90": 397.2
+  },
+  "any_loaded_pre_fw": {
+   "n": 200,
+   "k": 192,
+   "share": 0.96
+  },
+  "event_steps_pre_fw": {
+   "n": 200,
+   "mean": 378.155,
+   "p10": 107.8,
+   "p50": 267.0,
+   "p90": 792.1
+  },
+  "foot_loaded_beyond_far_rim": {
+   "n": 200,
+   "k": 197,
+   "share": 0.985
+  },
+  "n_feet_far_loaded": {
+   "n": 200,
+   "mean": 5.64,
+   "p10": 5.0,
+   "p50": 6.0,
+   "p90": 6.0
+  },
+  "falls_foot_loaded_beyond_far_rim": {
+   "n": 23,
+   "k": 20,
+   "share": 0.8696
+  },
+  "width": {
+   "n": 200,
+   "mean": 0.1217,
+   "p10": 0.0658,
+   "p50": 0.1219,
+   "p90": 0.1816
+  },
+  "depth": {
+   "n": 200,
+   "mean": 0.1017,
+   "p10": 0.0458,
+   "p50": 0.1019,
+   "p90": 0.1616
+  },
+  "succ_tilt_max_cross3s": {
+   "n": 177,
+   "mean": 0.1442,
+   "p10": 0.1248,
+   "p50": 0.1424,
+   "p90": 0.1612
+  },
+  "succ_speed_1s_before_rim": {
+   "n": 177,
+   "mean": 0.2693,
+   "p10": 0.2395,
+   "p50": 0.273,
+   "p90": 0.2981
+  },
+  "succ_feet_loaded_cross3s": {
+   "n": 177,
+   "mean": 0.452,
+   "p10": 0.0,
+   "p50": 0.0,
+   "p90": 1.4
+  },
+  "succ_hold_at_lead_rim": {
+   "fwd": 177
+  },
+  "succ_t_root_rim_minus_lead_rim": {
+   "n": 177,
+   "mean": 5.2232,
+   "p10": 3.844,
+   "p50": 5.16,
+   "p90": 6.528
+  },
+  "succ_stop_near_rim_ge0p5s": {
+   "n": 177,
+   "k": 0,
+   "share": 0.0
+  },
+  "d_bins": {
+   "0.00-0.10": {
+    "n": 72,
+    "success": {
+     "n": 72,
+     "k": 72,
+     "share": 1.0
+    },
+    "completed": {
+     "n": 72,
+     "k": 72,
+     "share": 1.0
+    },
+    "t_end_falls_p50": null,
+    "fall_after_loaded0_p50": null,
+    "r_max_p50": 4.9585,
+    "root_past_rim": {
+     "n": 72,
+     "k": 72,
+     "share": 1.0
+    }
+   },
+   "0.10-0.20": {
+    "n": 62,
+    "success": {
+     "n": 62,
+     "k": 58,
+     "share": 0.9355
+    },
+    "completed": {
+     "n": 62,
+     "k": 58,
+     "share": 0.9355
+    },
+    "t_end_falls_p50": 26.04,
+    "fall_after_loaded0_p50": 7.39,
+    "r_max_p50": 4.8652,
+    "root_past_rim": {
+     "n": 62,
+     "k": 62,
+     "share": 1.0
+    }
+   },
+   "0.20-0.30": {
+    "n": 66,
+    "success": {
+     "n": 66,
+     "k": 47,
+     "share": 0.7121
+    },
+    "completed": {
+     "n": 66,
+     "k": 47,
+     "share": 0.7121
+    },
+    "t_end_falls_p50": 25.0,
+    "fall_after_loaded0_p50": 8.96,
+    "r_max_p50": 4.6104,
+    "root_past_rim": {
+     "n": 66,
+     "k": 64,
+     "share": 0.9697
+    }
+   }
+  },
+  "attribution": {
+   "es1": {
+    "falls": {
+     "n_episodes": 100,
+     "n_falls": 16,
+     "n_fall_window_events": 16,
+     "fall_window_rate": 1.0,
+     "base": {
+      "source": "completed",
+      "windows": 5376,
+      "hits": 1295,
+      "rate": 0.24088541666666666,
+      "counts": {
+       "completed": {
+        "windows": 5376,
+        "hits": 1295
+       },
+       "fallback": {
+        "windows": 295,
+        "hits": 193
+       }
+      }
+     },
+     "rate_minus_base": 0.7591145833333334,
+     "eligible": true,
+     "hazard_caused": false
+    },
+    "scan_visibility": {
+     "n": 16,
+     "visible": 16,
+     "share": 1.0,
+     "falls_without_event": 0,
+     "lead_s": 0.5
+    },
+    "crash": null,
+    "rules_sha256": "a7a009115e97540ec8a223a09bc282bc6532488cee110d805ede353ae155d02c"
+   },
+   "es2": {
+    "falls": {
+     "n_episodes": 100,
+     "n_falls": 7,
+     "n_fall_window_events": 7,
+     "fall_window_rate": 1.0,
+     "base": {
+      "source": "completed",
+      "windows": 5952,
+      "hits": 1449,
+      "rate": 0.24344758064516128,
+      "counts": {
+       "completed": {
+        "windows": 5952,
+        "hits": 1449
+       },
+       "fallback": {
+        "windows": 73,
+        "hits": 37
+       }
+      }
+     },
+     "rate_minus_base": 0.7565524193548387,
+     "eligible": true,
+     "hazard_caused": false
+    },
+    "scan_visibility": {
+     "n": 7,
+     "visible": 7,
+     "share": 1.0,
+     "falls_without_event": 0,
+     "lead_s": 0.5
+    },
+    "crash": null,
+    "rules_sha256": "a7a009115e97540ec8a223a09bc282bc6532488cee110d805ede353ae155d02c"
+   }
+  },
+  "es1_quick": {
+   "success": {
+    "n": 100,
+    "k": 84,
+    "share": 0.84
+   },
+   "completed": {
+    "n": 100,
+    "k": 84,
+    "share": 0.84
+   },
+   "t_end_p50": 73.5
+  },
+  "es2_quick": {
+   "success": {
+    "n": 100,
+    "k": 93,
+    "share": 0.93
+   },
+   "completed": {
+    "n": 100,
+    "k": 93,
+    "share": 0.93
+   },
+   "t_end_p50": 73.5
+  }
+ },
+ "tstar|site_trench_d00_03__omni": {
+  "n": 200,
+  "completed": {
+   "n": 200,
+   "k": 160,
+   "share": 0.8
+  },
+  "crossed": {
+   "n": 200,
+   "k": 168,
+   "share": 0.84
+  },
+  "success": {
+   "n": 200,
+   "k": 157,
+   "share": 0.785
+  },
+  "falls": 40,
+  "t_end_falls": {
+   "n": 40,
+   "mean": 31.5365,
+   "p10": 19.862,
+   "p50": 27.62,
+   "p90": 54.072
+  },
+  "hold_end_falls": {
+   "lat_l": 15,
+   "diag": 18,
+   "back": 1,
+   "turn_l90": 2,
+   "move_turn": 3,
+   "turn_r90": 1
+  },
+  "foot_reached_hazard": {
+   "n": 200,
+   "k": 200,
+   "share": 1.0
+  },
+  "lead_foot_past_rim": {
+   "n": 200,
+   "k": 200,
+   "share": 1.0
+  },
+  "root_past_rim": {
+   "n": 200,
+   "k": 198,
+   "share": 0.99
+  },
+  "hold_at_lead_rim": {
+   "fwd": 200
+  },
+  "t_lead_rim": {
+   "n": 200,
+   "mean": 15.9253,
+   "p10": 15.3,
+   "p50": 15.95,
+   "p90": 16.5
+  },
+  "t_root_rim": {
+   "n": 198,
+   "mean": 23.4746,
+   "p10": 22.116,
+   "p50": 23.32,
+   "p90": 24.952
+  },
+  "t_root_rim_minus_lead_rim": {
+   "n": 198,
+   "mean": 7.549,
+   "p10": 6.32,
+   "p50": 7.36,
+   "p90": 9.418
+  },
+  "fwd_speed": {
+   "n": 200,
+   "mean": 0.2453,
+   "p10": 0.2323,
+   "p50": 0.2463,
+   "p90": 0.2577
+  },
+  "fwd_cmd": {
+   "n": 200,
+   "mean": 0.25,
+   "p10": 0.25,
+   "p50": 0.25,
+   "p90": 0.25
+  },
+  "fwd_vx_b": {
+   "n": 200,
+   "mean": 0.2376,
+   "p10": 0.2225,
+   "p50": 0.2393,
+   "p90": 0.2505
+  },
+  "speed_1s_before_rim": {
+   "n": 200,
+   "mean": 0.2505,
+   "p10": 0.2291,
+   "p50": 0.2501,
+   "p90": 0.2704
+  },
+  "rad_speed_1s_before_rim": {
+   "n": 200,
+   "mean": 0.2461,
+   "p10": 0.225,
+   "p50": 0.2476,
+   "p90": 0.2662
+  },
+  "speed_1s_after_rim": {
+   "n": 200,
+   "mean": 0.2701,
+   "p10": 0.2409,
+   "p50": 0.2615,
+   "p90": 0.3136
+  },
+  "speed_min_after_rim": {
+   "n": 200,
+   "mean": 0.0305,
+   "p10": 0.015,
+   "p50": 0.0181,
+   "p90": 0.0725
+  },
+  "stop_near_rim_ge0p5s": {
+   "n": 200,
+   "k": 3,
+   "share": 0.015
+  },
+  "t_loaded0": {
+   "n": 199,
+   "mean": 17.9147,
+   "p10": 15.76,
+   "p50": 17.1,
+   "p90": 19.448
+  },
+  "fall_after_loaded0": {
+   "n": 40,
+   "mean": 14.3895,
+   "p10": 2.74,
+   "p50": 11.04,
+   "p90": 35.792
+  },
+  "fall_after_event0": {
+   "n": 40,
+   "mean": 15.7765,
+   "p10": 4.596,
+   "p50": 12.18,
+   "p90": 37.87
+  },
+  "fall_after_lead_rim": {
+   "n": 40,
+   "mean": 15.748,
+   "p10": 4.598,
+   "p50": 12.14,
+   "p90": 37.886
+  },
+  "fw_first_event_lead_s": {
+   "n": 40,
+   "mean": 0.968,
+   "p10": 0.932,
+   "p50": 1.0,
+   "p90": 1.0
+  },
+  "falls_event_in_fw": {
+   "n": 40,
+   "k": 40,
+   "share": 1.0
+  },
+  "falls_loaded_hazard_foot_in_fw": {
+   "n": 40,
+   "k": 37,
+   "share": 0.925
+  },
+  "falls_chassis_fxy_gt50_fw": {
+   "n": 40,
+   "k": 0,
+   "share": 0.0
+  },
+  "falls_link_gt50_fw": {
+   "n": 40,
+   "k": 38,
+   "share": 0.95
+  },
+  "falls_hip_end3_gt500": {
+   "n": 40,
+   "k": 0,
+   "share": 0.0
+  },
+  "falls_tilt_end": {
+   "n": 40,
+   "mean": 0.4946,
+   "p10": 0.4878,
+   "p50": 0.4961,
+   "p90": 0.4993
+  },
+  "falls_tip_cos_radial": {
+   "n": 40,
+   "mean": 0.7824,
+   "p10": 0.6876,
+   "p50": 0.9458,
+   "p90": 0.9978
+  },
+  "falls_tip_outward": {
+   "n": 40,
+   "k": 37,
+   "share": 0.925
+  },
+  "falls_tip_cos_motion": {
+   "n": 40,
+   "mean": 0.9183,
+   "p10": 0.8184,
+   "p50": 0.9673,
+   "p90": 0.9998
+  },
+  "falls_r_end_minus_rim": {
+   "n": 40,
+   "mean": 0.3589,
+   "p10": 0.0357,
+   "p50": 0.3034,
+   "p90": 0.8101
+  },
+  "falls_foot_hz_dist_min_end": {
+   "n": 40,
+   "mean": 0.0,
+   "p10": 0.0,
+   "p50": 0.0,
+   "p90": 0.0
+  },
+  "falls_root_z_drop_end": {
+   "n": 40,
+   "mean": 0.0833,
+   "p10": -0.0231,
+   "p50": 0.0664,
+   "p90": 0.2113
+  },
+  "tilt_max_cross3s": {
+   "n": 200,
+   "mean": 0.1672,
+   "p10": 0.1235,
+   "p50": 0.1547,
+   "p90": 0.2169
+  },
+  "zdrop_cross3s": {
+   "n": 200,
+   "mean": 0.0705,
+   "p10": 0.0416,
+   "p50": 0.0675,
+   "p90": 0.1129
+  },
+  "feet_loaded_cross3s": {
+   "n": 200,
+   "mean": 1.235,
+   "p10": 0.0,
+   "p50": 1.0,
+   "p90": 2.0
+  },
+  "loaded_steps_cross3s": {
+   "n": 200,
+   "mean": 51.005,
+   "p10": 0.0,
+   "p50": 50.5,
+   "p90": 101.1
+  },
+  "time_lead_over_rim_s": {
+   "n": 200,
+   "mean": 48.7031,
+   "p10": 12.412,
+   "p50": 57.23,
+   "p90": 58.102
+  },
+  "r_max": {
+   "n": 200,
+   "mean": 4.2048,
+   "p10": 2.6225,
+   "p50": 4.57,
+   "p90": 4.7254
+  },
+  "tile_d": {
+   "n": 200,
+   "mean": 0.1537,
+   "p10": 0.0339,
+   "p50": 0.1542,
+   "p90": 0.282
+  },
+  "loaded_steps_pre_fw": {
+   "n": 200,
+   "mean": 305.98,
+   "p10": 75.7,
+   "p50": 275.0,
+   "p90": 570.4
+  },
+  "any_loaded_pre_fw": {
+   "n": 200,
+   "k": 199,
+   "share": 0.995
+  },
+  "event_steps_pre_fw": {
+   "n": 200,
+   "mean": 555.245,
+   "p10": 183.7,
+   "p50": 471.0,
+   "p90": 1094.1
+  },
+  "foot_loaded_beyond_far_rim": {
+   "n": 200,
+   "k": 197,
+   "share": 0.985
+  },
+  "n_feet_far_loaded": {
+   "n": 200,
+   "mean": 5.405,
+   "p10": 3.0,
+   "p50": 6.0,
+   "p90": 6.0
+  },
+  "falls_foot_loaded_beyond_far_rim": {
+   "n": 40,
+   "k": 37,
+   "share": 0.925
+  },
+  "width": {
+   "n": 200,
+   "mean": 0.1217,
+   "p10": 0.0658,
+   "p50": 0.1219,
+   "p90": 0.1816
+  },
+  "depth": {
+   "n": 200,
+   "mean": 0.1017,
+   "p10": 0.0458,
+   "p50": 0.1019,
+   "p90": 0.1616
+  },
+  "succ_tilt_max_cross3s": {
+   "n": 157,
+   "mean": 0.1591,
+   "p10": 0.1227,
+   "p50": 0.1508,
+   "p90": 0.2051
+  },
+  "succ_speed_1s_before_rim": {
+   "n": 157,
+   "mean": 0.2494,
+   "p10": 0.2291,
+   "p50": 0.2496,
+   "p90": 0.2684
+  },
+  "succ_feet_loaded_cross3s": {
+   "n": 157,
+   "mean": 1.2229,
+   "p10": 0.0,
+   "p50": 1.0,
+   "p90": 2.0
+  },
+  "succ_hold_at_lead_rim": {
+   "fwd": 157
+  },
+  "succ_t_root_rim_minus_lead_rim": {
+   "n": 157,
+   "mean": 7.4088,
+   "p10": 6.512,
+   "p50": 7.34,
+   "p90": 8.156
+  },
+  "succ_stop_near_rim_ge0p5s": {
+   "n": 157,
+   "k": 0,
+   "share": 0.0
+  },
+  "d_bins": {
+   "0.00-0.10": {
+    "n": 72,
+    "success": {
+     "n": 72,
+     "k": 71,
+     "share": 0.9861
+    },
+    "completed": {
+     "n": 72,
+     "k": 71,
+     "share": 0.9861
+    },
+    "t_end_falls_p50": 31.84,
+    "fall_after_loaded0_p50": 16.26,
+    "r_max_p50": 4.6535,
+    "root_past_rim": {
+     "n": 72,
+     "k": 72,
+     "share": 1.0
+    }
+   },
+   "0.10-0.20": {
+    "n": 62,
+    "success": {
+     "n": 62,
+     "k": 58,
+     "share": 0.9355
+    },
+    "completed": {
+     "n": 62,
+     "k": 59,
+     "share": 0.9516
+    },
+    "t_end_falls_p50": 31.06,
+    "fall_after_loaded0_p50": 14.84,
+    "r_max_p50": 4.5908,
+    "root_past_rim": {
+     "n": 62,
+     "k": 61,
+     "share": 0.9839
+    }
+   },
+   "0.20-0.30": {
+    "n": 66,
+    "success": {
+     "n": 66,
+     "k": 28,
+     "share": 0.4242
+    },
+    "completed": {
+     "n": 66,
+     "k": 30,
+     "share": 0.4545
+    },
+    "t_end_falls_p50": 26.97,
+    "fall_after_loaded0_p50": 10.03,
+    "r_max_p50": 3.6064,
+    "root_past_rim": {
+     "n": 66,
+     "k": 65,
+     "share": 0.9848
+    }
+   }
+  },
+  "attribution": {
+   "es1": {
+    "falls": {
+     "n_episodes": 100,
+     "n_falls": 18,
+     "n_fall_window_events": 18,
+     "fall_window_rate": 1.0,
+     "base": {
+      "source": "completed",
+      "windows": 5248,
+      "hits": 1889,
+      "rate": 0.3599466463414634,
+      "counts": {
+       "completed": {
+        "windows": 5248,
+        "hits": 1889
+       },
+       "fallback": {
+        "windows": 284,
+        "hits": 170
+       }
+      }
+     },
+     "rate_minus_base": 0.6400533536585367,
+     "eligible": true,
+     "hazard_caused": false
+    },
+    "scan_visibility": {
+     "n": 18,
+     "visible": 18,
+     "share": 1.0,
+     "falls_without_event": 0,
+     "lead_s": 0.5
+    },
+    "crash": null,
+    "rules_sha256": "a7a009115e97540ec8a223a09bc282bc6532488cee110d805ede353ae155d02c"
+   },
+   "es2": {
+    "falls": {
+     "n_episodes": 100,
+     "n_falls": 22,
+     "n_fall_window_events": 22,
+     "fall_window_rate": 1.0,
+     "base": {
+      "source": "completed",
+      "windows": 4992,
+      "hits": 1551,
+      "rate": 0.31069711538461536,
+      "counts": {
+       "completed": {
+        "windows": 4992,
+        "hits": 1551
+       },
+       "fallback": {
+        "windows": 498,
+        "hits": 323
+       }
+      }
+     },
+     "rate_minus_base": 0.6893028846153846,
+     "eligible": true,
+     "hazard_caused": false
+    },
+    "scan_visibility": {
+     "n": 22,
+     "visible": 22,
+     "share": 1.0,
+     "falls_without_event": 0,
+     "lead_s": 0.5
+    },
+    "crash": null,
+    "rules_sha256": "a7a009115e97540ec8a223a09bc282bc6532488cee110d805ede353ae155d02c"
+   }
+  },
+  "es1_quick": {
+   "success": {
+    "n": 100,
+    "k": 79,
+    "share": 0.79
+   },
+   "completed": {
+    "n": 100,
+    "k": 82,
+    "share": 0.82
+   },
+   "t_end_p50": 73.5
+  },
+  "es2_quick": {
+   "success": {
+    "n": 100,
+    "k": 78,
+    "share": 0.78
+   },
+   "completed": {
+    "n": 100,
+    "k": 78,
+    "share": 0.78
+   },
+   "t_end_p50": 73.5
+  }
+ },
+ "paired|site_trench_d00_03__omni": {
+  "es1": {
+   "n": 100,
+   "same_tile_d": 100,
+   "discordant_new_only_mechanism": {
+    "n": 15,
+    "tstar_t_end_p50": 28.88,
+    "tstar_hold_end": {
+     "lat_l": 5,
+     "move_turn": 3,
+     "back": 1,
+     "diag": 5,
+     "turn_l90": 1
+    },
+    "tstar_fall_after_loaded0_p50": 10.42,
+    "tstar_root_past_rim": 13,
+    "new_root_past_rim": 15,
+    "new_hold_at_lead_rim": {
+     "fwd": 15
+    },
+    "tstar_hold_at_lead_rim": {
+     "fwd": 15
+    },
+    "speed_before_rim_new_p50": 0.2518,
+    "speed_before_rim_tstar_p50": 0.2594,
+    "tilt_max_cross3s_new_p50": 0.1415,
+    "tilt_max_cross3s_tstar_p50": 0.1663,
+    "zdrop_cross3s_new_p50": 0.0394,
+    "zdrop_cross3s_tstar_p50": 0.1011,
+    "feet_loaded_cross3s_new_p50": 0.0,
+    "feet_loaded_cross3s_tstar_p50": 1.0,
+    "root_rim_lag_new_p50": 4.92,
+    "root_rim_lag_tstar_p50": 8.12,
+    "time_lead_over_rim_new_p50": 57.8,
+    "time_lead_over_rim_tstar_p50": 13.3,
+    "t_lead_rim_new_p50": 15.7,
+    "t_lead_rim_tstar_p50": 16.06
+   },
+   "speed_before_rim_diff": {
+    "n": 100,
+    "mean": 0.0194,
+    "se": 0.0033
+   },
+   "succ_both": 69,
+   "succ_new_only": 15,
+   "succ_tstar_only": 10,
+   "succ_neither": 6,
+   "d_new_only_p50": 0.27380499243736267,
+   "d_tstar_only_p50": 0.23652860522270203,
+   "t_end_diff_mean": 1.346,
+   "t_end_diff_se": 2.14,
+   "t_end_new_longer_frac": 0.16
+  },
+  "es2": {
+   "n": 100,
+   "same_tile_d": 100,
+   "discordant_new_only_mechanism": {
+    "n": 17,
+    "tstar_t_end_p50": 28.78,
+    "tstar_hold_end": {
+     "lat_l": 7,
+     "diag": 7,
+     "move_turn": 1,
+     "turn_r90": 1,
+     "turn_l90": 1
+    },
+    "tstar_fall_after_loaded0_p50": 10.4,
+    "tstar_root_past_rim": 17,
+    "new_root_past_rim": 17,
+    "new_hold_at_lead_rim": {
+     "fwd": 17
+    },
+    "tstar_hold_at_lead_rim": {
+     "fwd": 17
+    },
+    "speed_before_rim_new_p50": 0.2449,
+    "speed_before_rim_tstar_p50": 0.2476,
+    "tilt_max_cross3s_new_p50": 0.1461,
+    "tilt_max_cross3s_tstar_p50": 0.1602,
+    "zdrop_cross3s_new_p50": 0.0374,
+    "zdrop_cross3s_tstar_p50": 0.1039,
+    "feet_loaded_cross3s_new_p50": 0.0,
+    "feet_loaded_cross3s_tstar_p50": 1.0,
+    "root_rim_lag_new_p50": 6.32,
+    "root_rim_lag_tstar_p50": 7.34,
+    "time_lead_over_rim_new_p50": 57.82,
+    "time_lead_over_rim_tstar_p50": 12.6,
+    "t_lead_rim_new_p50": 15.68,
+    "t_lead_rim_tstar_p50": 16.08
+   },
+   "speed_before_rim_diff": {
+    "n": 100,
+    "mean": 0.0194,
+    "se": 0.0041
+   },
+   "succ_both": 76,
+   "succ_new_only": 17,
+   "succ_tstar_only": 2,
+   "succ_neither": 5,
+   "d_new_only_p50": 0.2680699825286865,
+   "d_tstar_only_p50": 0.2666017711162567,
+   "t_end_diff_mean": 4.96,
+   "t_end_diff_se": 2.017,
+   "t_end_new_longer_frac": 0.19
+  }
+ },
+ "new|site_trench_d03_06__omni": {
+  "n": 200,
+  "completed": {
+   "n": 200,
+   "k": 16,
+   "share": 0.08
+  },
+  "crossed": {
+   "n": 200,
+   "k": 50,
+   "share": 0.25
+  },
+  "success": {
+   "n": 200,
+   "k": 16,
+   "share": 0.08
+  },
+  "falls": 184,
+  "t_end_falls": {
+   "n": 184,
+   "mean": 23.3865,
+   "p10": 15.492,
+   "p50": 19.31,
+   "p90": 31.582
+  },
+  "hold_end_falls": {
+   "diag": 45,
+   "lat_l": 65,
+   "fwd": 60,
+   "move_turn": 4,
+   "back": 5,
+   "turn_l90": 3,
+   "turn_r90": 2
+  },
+  "foot_reached_hazard": {
+   "n": 200,
+   "k": 200,
+   "share": 1.0
+  },
+  "lead_foot_past_rim": {
+   "n": 200,
+   "k": 196,
+   "share": 0.98
+  },
+  "root_past_rim": {
+   "n": 200,
+   "k": 130,
+   "share": 0.65
+  },
+  "hold_at_lead_rim": {
+   "fwd": 196,
+   "null": 4
+  },
+  "t_lead_rim": {
+   "n": 196,
+   "mean": 15.2313,
+   "p10": 14.12,
+   "p50": 15.49,
+   "p90": 15.94
+  },
+  "t_root_rim": {
+   "n": 130,
+   "mean": 22.4545,
+   "p10": 17.888,
+   "p50": 21.43,
+   "p90": 26.476
+  },
+  "t_root_rim_minus_lead_rim": {
+   "n": 130,
+   "mean": 6.9837,
+   "p10": 2.398,
+   "p50": 5.81,
+   "p90": 11.626
+  },
+  "fwd_speed": {
+   "n": 200,
+   "mean": 0.2786,
+   "p10": 0.2619,
+   "p50": 0.2785,
+   "p90": 0.2927
+  },
+  "fwd_cmd": {
+   "n": 200,
+   "mean": 0.25,
+   "p10": 0.25,
+   "p50": 0.25,
+   "p90": 0.25
+  },
+  "fwd_vx_b": {
+   "n": 200,
+   "mean": 0.2684,
+   "p10": 0.2517,
+   "p50": 0.2682,
+   "p90": 0.2835
+  },
+  "speed_1s_before_rim": {
+   "n": 196,
+   "mean": 0.2618,
+   "p10": 0.2088,
+   "p50": 0.2577,
+   "p90": 0.3252
+  },
+  "rad_speed_1s_before_rim": {
+   "n": 196,
+   "mean": 0.2514,
+   "p10": 0.199,
+   "p50": 0.2515,
+   "p90": 0.3099
+  },
+  "speed_1s_after_rim": {
+   "n": 196,
+   "mean": 0.3098,
+   "p10": 0.2069,
+   "p50": 0.275,
+   "p90": 0.4572
+  },
+  "speed_min_after_rim": {
+   "n": 196,
+   "mean": 0.1254,
+   "p10": 0.0362,
+   "p50": 0.1074,
+   "p90": 0.2338
+  },
+  "stop_near_rim_ge0p5s": {
+   "n": 196,
+   "k": 1,
+   "share": 0.0051
+  },
+  "t_loaded0": {
+   "n": 194,
+   "mean": 16.7765,
+   "p10": 14.632,
+   "p50": 16.15,
+   "p90": 19.194
+  },
+  "fall_after_loaded0": {
+   "n": 178,
+   "mean": 6.9997,
+   "p10": 0.694,
+   "p50": 2.63,
+   "p90": 14.246
+  },
+  "fall_after_event0": {
+   "n": 184,
+   "mean": 8.2924,
+   "p10": 1.298,
+   "p50": 4.12,
+   "p90": 15.9
+  },
+  "fall_after_lead_rim": {
+   "n": 180,
+   "mean": 8.3513,
+   "p10": 1.338,
+   "p50": 4.37,
+   "p90": 16.008
+  },
+  "fw_first_event_lead_s": {
+   "n": 182,
+   "mean": 0.9624,
+   "p10": 0.922,
+   "p50": 1.0,
+   "p90": 1.0
+  },
+  "falls_event_in_fw": {
+   "n": 184,
+   "k": 182,
+   "share": 0.9891
+  },
+  "falls_loaded_hazard_foot_in_fw": {
+   "n": 184,
+   "k": 173,
+   "share": 0.9402
+  },
+  "falls_chassis_fxy_gt50_fw": {
+   "n": 184,
+   "k": 0,
+   "share": 0.0
+  },
+  "falls_link_gt50_fw": {
+   "n": 184,
+   "k": 120,
+   "share": 0.6522
+  },
+  "falls_hip_end3_gt500": {
+   "n": 184,
+   "k": 0,
+   "share": 0.0
+  },
+  "falls_tilt_end": {
+   "n": 184,
+   "mean": 0.4951,
+   "p10": 0.4887,
+   "p50": 0.4962,
+   "p90": 0.4994
+  },
+  "falls_tip_cos_radial": {
+   "n": 184,
+   "mean": 0.8443,
+   "p10": 0.6853,
+   "p50": 0.9914,
+   "p90": 0.9997
+  },
+  "falls_tip_outward": {
+   "n": 184,
+   "k": 172,
+   "share": 0.9348
+  },
+  "falls_tip_cos_motion": {
+   "n": 184,
+   "mean": 0.9671,
+   "p10": 0.9197,
+   "p50": 0.9899,
+   "p90": 0.9997
+  },
+  "falls_r_end_minus_rim": {
+   "n": 184,
+   "mean": 0.1447,
+   "p10": -0.366,
+   "p50": 0.1128,
+   "p90": 0.9359
+  },
+  "falls_foot_hz_dist_min_end": {
+   "n": 184,
+   "mean": 0.003,
+   "p10": 0.0,
+   "p50": 0.0,
+   "p90": 0.0
+  },
+  "falls_root_z_drop_end": {
+   "n": 184,
+   "mean": 0.0693,
+   "p10": -0.0151,
+   "p50": 0.033,
+   "p90": 0.2057
+  },
+  "tilt_max_cross3s": {
+   "n": 196,
+   "mean": 0.3242,
+   "p10": 0.1358,
+   "p50": 0.3152,
+   "p90": 0.4986
+  },
+  "zdrop_cross3s": {
+   "n": 196,
+   "mean": 0.0849,
+   "p10": 0.0273,
+   "p50": 0.0845,
+   "p90": 0.1355
+  },
+  "feet_loaded_cross3s": {
+   "n": 196,
+   "mean": 1.0663,
+   "p10": 0.0,
+   "p50": 1.0,
+   "p90": 2.0
+  },
+  "loaded_steps_cross3s": {
+   "n": 196,
+   "mean": 37.6122,
+   "p10": 0.0,
+   "p50": 29.0,
+   "p90": 100.5
+  },
+  "time_lead_over_rim_s": {
+   "n": 196,
+   "mean": 12.2578,
+   "p10": 1.05,
+   "p50": 5.31,
+   "p90": 49.54
+  },
+  "r_max": {
+   "n": 200,
+   "mean": 2.6258,
+   "p10": 1.9135,
+   "p50": 2.4146,
+   "p90": 3.468
+  },
+  "tile_d": {
+   "n": 200,
+   "mean": 0.4537,
+   "p10": 0.3339,
+   "p50": 0.4542,
+   "p90": 0.582
+  },
+  "loaded_steps_pre_fw": {
+   "n": 200,
+   "mean": 158.605,
+   "p10": 0.0,
+   "p50": 59.0,
+   "p90": 340.1
+  },
+  "any_loaded_pre_fw": {
+   "n": 200,
+   "k": 157,
+   "share": 0.785
+  },
+  "event_steps_pre_fw": {
+   "n": 200,
+   "mean": 362.97,
+   "p10": 11.0,
+   "p50": 140.5,
+   "p90": 845.8
+  },
+  "foot_loaded_beyond_far_rim": {
+   "n": 200,
+   "k": 116,
+   "share": 0.58
+  },
+  "n_feet_far_loaded": {
+   "n": 200,
+   "mean": 1.945,
+   "p10": 0.0,
+   "p50": 1.0,
+   "p90": 6.0
+  },
+  "falls_foot_loaded_beyond_far_rim": {
+   "n": 184,
+   "k": 100,
+   "share": 0.5435
+  },
+  "width": {
+   "n": 200,
+   "mean": 0.2617,
+   "p10": 0.2058,
+   "p50": 0.2619,
+   "p90": 0.3216
+  },
+  "depth": {
+   "n": 200,
+   "mean": 0.2417,
+   "p10": 0.1858,
+   "p50": 0.2419,
+   "p90": 0.3016
+  },
+  "succ_tilt_max_cross3s": {
+   "n": 16,
+   "mean": 0.1651,
+   "p10": 0.1375,
+   "p50": 0.1473,
+   "p90": 0.227
+  },
+  "succ_speed_1s_before_rim": {
+   "n": 16,
+   "mean": 0.2462,
+   "p10": 0.2043,
+   "p50": 0.2512,
+   "p90": 0.2807
+  },
+  "succ_feet_loaded_cross3s": {
+   "n": 16,
+   "mean": 0.5625,
+   "p10": 0.0,
+   "p50": 0.5,
+   "p90": 1.0
+  },
+  "succ_hold_at_lead_rim": {
+   "fwd": 16
+  },
+  "succ_t_root_rim_minus_lead_rim": {
+   "n": 16,
+   "mean": 5.97,
+   "p10": 3.41,
+   "p50": 5.95,
+   "p90": 7.99
+  },
+  "succ_stop_near_rim_ge0p5s": {
+   "n": 16,
+   "k": 0,
+   "share": 0.0
+  },
+  "d_bins": {
+   "0.30-0.40": {
+    "n": 72,
+    "success": {
+     "n": 72,
+     "k": 16,
+     "share": 0.2222
+    },
+    "completed": {
+     "n": 72,
+     "k": 16,
+     "share": 0.2222
+    },
+    "t_end_falls_p50": 25.47,
+    "fall_after_loaded0_p50": 7.22,
+    "r_max_p50": 2.9635,
+    "root_past_rim": {
+     "n": 72,
+     "k": 62,
+     "share": 0.8611
+    }
+   },
+   "0.40-0.50": {
+    "n": 62,
+    "success": {
+     "n": 62,
+     "k": 0,
+     "share": 0.0
+    },
+    "completed": {
+     "n": 62,
+     "k": 0,
+     "share": 0.0
+    },
+    "t_end_falls_p50": 21.89,
+    "fall_after_loaded0_p50": 4.22,
+    "r_max_p50": 2.4016,
+    "root_past_rim": {
+     "n": 62,
+     "k": 44,
+     "share": 0.7097
+    }
+   },
+   "0.50-0.60": {
+    "n": 66,
+    "success": {
+     "n": 66,
+     "k": 0,
+     "share": 0.0
+    },
+    "completed": {
+     "n": 66,
+     "k": 0,
+     "share": 0.0
+    },
+    "t_end_falls_p50": 16.88,
+    "fall_after_loaded0_p50": 1.14,
+    "r_max_p50": 2.1313,
+    "root_past_rim": {
+     "n": 66,
+     "k": 24,
+     "share": 0.3636
+    }
+   }
+  },
+  "attribution": {
+   "es1": {
+    "falls": {
+     "n_episodes": 100,
+     "n_falls": 93,
+     "n_fall_window_events": 91,
+     "fall_window_rate": 0.978494623655914,
+     "base": {
+      "source": "completed",
+      "windows": 448,
+      "hits": 249,
+      "rate": 0.5558035714285714,
+      "counts": {
+       "completed": {
+        "windows": 448,
+        "hits": 249
+       },
+       "fallback": {
+        "windows": 1087,
+        "hits": 589
+       }
+      }
+     },
+     "rate_minus_base": 0.4226910522273426,
+     "eligible": true,
+     "hazard_caused": false
+    },
+    "scan_visibility": {
+     "n": 91,
+     "visible": 91,
+     "share": 1.0,
+     "falls_without_event": 2,
+     "lead_s": 0.5
+    },
+    "crash": null,
+    "rules_sha256": "a7a009115e97540ec8a223a09bc282bc6532488cee110d805ede353ae155d02c"
+   },
+   "es2": {
+    "falls": {
+     "n_episodes": 100,
+     "n_falls": 91,
+     "n_fall_window_events": 91,
+     "fall_window_rate": 1.0,
+     "base": {
+      "source": "completed",
+      "windows": 576,
+      "hits": 354,
+      "rate": 0.6145833333333334,
+      "counts": {
+       "completed": {
+        "windows": 576,
+        "hits": 354
+       },
+       "fallback": {
+        "windows": 1015,
+        "hits": 555
+       }
+      }
+     },
+     "rate_minus_base": 0.38541666666666663,
+     "eligible": true,
+     "hazard_caused": false
+    },
+    "scan_visibility": {
+     "n": 91,
+     "visible": 91,
+     "share": 1.0,
+     "falls_without_event": 0,
+     "lead_s": 0.5
+    },
+    "crash": null,
+    "rules_sha256": "a7a009115e97540ec8a223a09bc282bc6532488cee110d805ede353ae155d02c"
+   }
+  },
+  "es1_quick": {
+   "success": {
+    "n": 100,
+    "k": 7,
+    "share": 0.07
+   },
+   "completed": {
+    "n": 100,
+    "k": 7,
+    "share": 0.07
+   },
+   "t_end_p50": 19.06
+  },
+  "es2_quick": {
+   "success": {
+    "n": 100,
+    "k": 9,
+    "share": 0.09
+   },
+   "completed": {
+    "n": 100,
+    "k": 9,
+    "share": 0.09
+   },
+   "t_end_p50": 21.96
+  }
+ },
+ "tstar|site_trench_d03_06__omni": {
+  "n": 200,
+  "completed": {
+   "n": 200,
+   "k": 4,
+   "share": 0.02
+  },
+  "crossed": {
+   "n": 200,
+   "k": 6,
+   "share": 0.03
+  },
+  "success": {
+   "n": 200,
+   "k": 3,
+   "share": 0.015
+  },
+  "falls": 196,
+  "t_end_falls": {
+   "n": 196,
+   "mean": 19.9166,
+   "p10": 16.94,
+   "p50": 17.96,
+   "p90": 23.71
+  },
+  "hold_end_falls": {
+   "lat_l": 127,
+   "fwd": 57,
+   "diag": 7,
+   "back": 3,
+   "move_turn": 1,
+   "turn_l90": 1
+  },
+  "foot_reached_hazard": {
+   "n": 200,
+   "k": 200,
+   "share": 1.0
+  },
+  "lead_foot_past_rim": {
+   "n": 200,
+   "k": 200,
+   "share": 1.0
+  },
+  "root_past_rim": {
+   "n": 200,
+   "k": 94,
+   "share": 0.47
+  },
+  "hold_at_lead_rim": {
+   "fwd": 200
+  },
+  "t_lead_rim": {
+   "n": 200,
+   "mean": 15.6728,
+   "p10": 15.16,
+   "p50": 15.61,
+   "p90": 16.282
+  },
+  "t_root_rim": {
+   "n": 94,
+   "mean": 20.7157,
+   "p10": 17.684,
+   "p50": 20.61,
+   "p90": 23.554
+  },
+  "t_root_rim_minus_lead_rim": {
+   "n": 94,
+   "mean": 4.9196,
+   "p10": 2.106,
+   "p50": 4.68,
+   "p90": 7.594
+  },
+  "fwd_speed": {
+   "n": 200,
+   "mean": 0.2453,
+   "p10": 0.232,
+   "p50": 0.2466,
+   "p90": 0.2572
+  },
+  "fwd_cmd": {
+   "n": 200,
+   "mean": 0.25,
+   "p10": 0.25,
+   "p50": 0.25,
+   "p90": 0.25
+  },
+  "fwd_vx_b": {
+   "n": 200,
+   "mean": 0.2376,
+   "p10": 0.2229,
+   "p50": 0.2391,
+   "p90": 0.251
+  },
+  "speed_1s_before_rim": {
+   "n": 200,
+   "mean": 0.2426,
+   "p10": 0.2183,
+   "p50": 0.2444,
+   "p90": 0.2651
+  },
+  "rad_speed_1s_before_rim": {
+   "n": 200,
+   "mean": 0.2383,
+   "p10": 0.2141,
+   "p50": 0.2414,
+   "p90": 0.2616
+  },
+  "speed_1s_after_rim": {
+   "n": 200,
+   "mean": 0.357,
+   "p10": 0.2512,
+   "p50": 0.348,
+   "p90": 0.4685
+  },
+  "speed_min_after_rim": {
+   "n": 200,
+   "mean": 0.149,
+   "p10": 0.0572,
+   "p50": 0.1424,
+   "p90": 0.2368
+  },
+  "stop_near_rim_ge0p5s": {
+   "n": 200,
+   "k": 2,
+   "share": 0.01
+  },
+  "t_loaded0": {
+   "n": 197,
+   "mean": 16.8043,
+   "p10": 15.752,
+   "p50": 16.34,
+   "p90": 19.108
+  },
+  "fall_after_loaded0": {
+   "n": 193,
+   "mean": 3.1858,
+   "p10": 0.52,
+   "p50": 1.68,
+   "p90": 5.992
+  },
+  "fall_after_event0": {
+   "n": 196,
+   "mean": 4.2716,
+   "p10": 1.45,
+   "p50": 2.32,
+   "p90": 7.83
+  },
+  "fall_after_lead_rim": {
+   "n": 196,
+   "mean": 4.2493,
+   "p10": 1.45,
+   "p50": 2.31,
+   "p90": 7.86
+  },
+  "fw_first_event_lead_s": {
+   "n": 193,
+   "mean": 0.9715,
+   "p10": 1.0,
+   "p50": 1.0,
+   "p90": 1.0
+  },
+  "falls_event_in_fw": {
+   "n": 196,
+   "k": 193,
+   "share": 0.9847
+  },
+  "falls_loaded_hazard_foot_in_fw": {
+   "n": 196,
+   "k": 187,
+   "share": 0.9541
+  },
+  "falls_chassis_fxy_gt50_fw": {
+   "n": 196,
+   "k": 0,
+   "share": 0.0
+  },
+  "falls_link_gt50_fw": {
+   "n": 196,
+   "k": 127,
+   "share": 0.648
+  },
+  "falls_hip_end3_gt500": {
+   "n": 196,
+   "k": 0,
+   "share": 0.0
+  },
+  "falls_tilt_end": {
+   "n": 196,
+   "mean": 0.4946,
+   "p10": 0.4882,
+   "p50": 0.4954,
+   "p90": 0.4993
+  },
+  "falls_tip_cos_radial": {
+   "n": 196,
+   "mean": 0.941,
+   "p10": 0.9805,
+   "p50": 0.9969,
+   "p90": 0.9999
+  },
+  "falls_tip_outward": {
+   "n": 196,
+   "k": 190,
+   "share": 0.9694
+  },
+  "falls_tip_cos_motion": {
+   "n": 196,
+   "mean": 0.9604,
+   "p10": 0.9089,
+   "p50": 0.9857,
+   "p90": 0.9993
+  },
+  "falls_r_end_minus_rim": {
+   "n": 196,
+   "mean": 0.0026,
+   "p10": -0.2522,
+   "p50": -0.0361,
+   "p90": 0.286
+  },
+  "falls_foot_hz_dist_min_end": {
+   "n": 196,
+   "mean": 0.0053,
+   "p10": 0.0,
+   "p50": 0.0,
+   "p90": 0.0
+  },
+  "falls_root_z_drop_end": {
+   "n": 196,
+   "mean": 0.0958,
+   "p10": 0.0249,
+   "p50": 0.0778,
+   "p90": 0.2068
+  },
+  "tilt_max_cross3s": {
+   "n": 200,
+   "mean": 0.3955,
+   "p10": 0.1458,
+   "p50": 0.4931,
+   "p90": 0.4987
+  },
+  "zdrop_cross3s": {
+   "n": 200,
+   "mean": 0.107,
+   "p10": 0.067,
+   "p50": 0.1011,
+   "p90": 0.1579
+  },
+  "feet_loaded_cross3s": {
+   "n": 200,
+   "mean": 1.295,
+   "p10": 0.0,
+   "p50": 1.0,
+   "p90": 2.0
+  },
+  "loaded_steps_cross3s": {
+   "n": 200,
+   "mean": 47.33,
+   "p10": 0.0,
+   "p50": 44.0,
+   "p90": 98.1
+  },
+  "time_lead_over_rim_s": {
+   "n": 200,
+   "mean": 5.1908,
+   "p10": 1.214,
+   "p50": 2.28,
+   "p90": 8.026
+  },
+  "r_max": {
+   "n": 200,
+   "mean": 2.3187,
+   "p10": 2.0182,
+   "p50": 2.2448,
+   "p90": 2.5864
+  },
+  "tile_d": {
+   "n": 200,
+   "mean": 0.4537,
+   "p10": 0.3339,
+   "p50": 0.4542,
+   "p90": 0.582
+  },
+  "loaded_steps_pre_fw": {
+   "n": 200,
+   "mean": 73.73,
+   "p10": 0.0,
+   "p50": 24.0,
+   "p90": 142.0
+  },
+  "any_loaded_pre_fw": {
+   "n": 200,
+   "k": 151,
+   "share": 0.755
+  },
+  "event_steps_pre_fw": {
+   "n": 200,
+   "mean": 169.325,
+   "p10": 21.0,
+   "p50": 63.5,
+   "p90": 318.8
+  },
+  "foot_loaded_beyond_far_rim": {
+   "n": 200,
+   "k": 67,
+   "share": 0.335
+  },
+  "n_feet_far_loaded": {
+   "n": 200,
+   "mean": 0.875,
+   "p10": 0.0,
+   "p50": 0.0,
+   "p90": 3.0
+  },
+  "falls_foot_loaded_beyond_far_rim": {
+   "n": 196,
+   "k": 63,
+   "share": 0.3214
+  },
+  "width": {
+   "n": 200,
+   "mean": 0.2617,
+   "p10": 0.2058,
+   "p50": 0.2619,
+   "p90": 0.3216
+  },
+  "depth": {
+   "n": 200,
+   "mean": 0.2417,
+   "p10": 0.1858,
+   "p50": 0.2419,
+   "p90": 0.3016
+  },
+  "succ_tilt_max_cross3s": {
+   "n": 3,
+   "mean": 0.1854,
+   "p10": 0.1303,
+   "p50": 0.1486,
+   "p90": 0.2552
+  },
+  "succ_speed_1s_before_rim": {
+   "n": 3,
+   "mean": 0.252,
+   "p10": 0.2425,
+   "p50": 0.246,
+   "p90": 0.2638
+  },
+  "succ_feet_loaded_cross3s": {
+   "n": 3,
+   "mean": 0.6667,
+   "p10": 0.0,
+   "p50": 0.0,
+   "p90": 1.6
+  },
+  "succ_hold_at_lead_rim": {
+   "fwd": 3
+  },
+  "succ_t_root_rim_minus_lead_rim": {
+   "n": 3,
+   "mean": 8.4733,
+   "p10": 6.572,
+   "p50": 9.34,
+   "p90": 10.028
+  },
+  "succ_stop_near_rim_ge0p5s": {
+   "n": 3,
+   "k": 0,
+   "share": 0.0
+  },
+  "d_bins": {
+   "0.30-0.40": {
+    "n": 72,
+    "success": {
+     "n": 72,
+     "k": 3,
+     "share": 0.0417
+    },
+    "completed": {
+     "n": 72,
+     "k": 4,
+     "share": 0.0556
+    },
+    "t_end_falls_p50": 19.73,
+    "fall_after_loaded0_p50": 2.9,
+    "r_max_p50": 2.4499,
+    "root_past_rim": {
+     "n": 72,
+     "k": 55,
+     "share": 0.7639
+    }
+   },
+   "0.40-0.50": {
+    "n": 62,
+    "success": {
+     "n": 62,
+     "k": 0,
+     "share": 0.0
+    },
+    "completed": {
+     "n": 62,
+     "k": 0,
+     "share": 0.0
+    },
+    "t_end_falls_p50": 18.0,
+    "fall_after_loaded0_p50": 1.54,
+    "r_max_p50": 2.2245,
+    "root_past_rim": {
+     "n": 62,
+     "k": 23,
+     "share": 0.371
+    }
+   },
+   "0.50-0.60": {
+    "n": 66,
+    "success": {
+     "n": 66,
+     "k": 0,
+     "share": 0.0
+    },
+    "completed": {
+     "n": 66,
+     "k": 0,
+     "share": 0.0
+    },
+    "t_end_falls_p50": 17.42,
+    "fall_after_loaded0_p50": 1.15,
+    "r_max_p50": 2.0952,
+    "root_past_rim": {
+     "n": 66,
+     "k": 16,
+     "share": 0.2424
+    }
+   }
+  },
+  "attribution": {
+   "es1": {
+    "falls": {
+     "n_episodes": 100,
+     "n_falls": 99,
+     "n_fall_window_events": 97,
+     "fall_window_rate": 0.9797979797979798,
+     "base": {
+      "source": "completed",
+      "windows": 64,
+      "hits": 41,
+      "rate": 0.640625,
+      "counts": {
+       "completed": {
+        "windows": 64,
+        "hits": 41
+       },
+       "fallback": {
+        "windows": 759,
+        "hits": 214
+       }
+      }
+     },
+     "rate_minus_base": 0.3391729797979798,
+     "eligible": true,
+     "hazard_caused": false
+    },
+    "scan_visibility": {
+     "n": 97,
+     "visible": 97,
+     "share": 1.0,
+     "falls_without_event": 2,
+     "lead_s": 0.5
+    },
+    "crash": null,
+    "rules_sha256": "a7a009115e97540ec8a223a09bc282bc6532488cee110d805ede353ae155d02c"
+   },
+   "es2": {
+    "falls": {
+     "n_episodes": 100,
+     "n_falls": 97,
+     "n_fall_window_events": 96,
+     "fall_window_rate": 0.9896907216494846,
+     "base": {
+      "source": "completed",
+      "windows": 192,
+      "hits": 158,
+      "rate": 0.8229166666666666,
+      "counts": {
+       "completed": {
+        "windows": 192,
+        "hits": 158
+       },
+       "fallback": {
+        "windows": 798,
+        "hits": 254
+       }
+      }
+     },
+     "rate_minus_base": 0.16677405498281794,
+     "eligible": true,
+     "hazard_caused": false
+    },
+    "scan_visibility": {
+     "n": 96,
+     "visible": 96,
+     "share": 1.0,
+     "falls_without_event": 1,
+     "lead_s": 0.5
+    },
+    "crash": null,
+    "rules_sha256": "a7a009115e97540ec8a223a09bc282bc6532488cee110d805ede353ae155d02c"
+   }
+  },
+  "es1_quick": {
+   "success": {
+    "n": 100,
+    "k": 1,
+    "share": 0.01
+   },
+   "completed": {
+    "n": 100,
+    "k": 1,
+    "share": 0.01
+   },
+   "t_end_p50": 18.26
+  },
+  "es2_quick": {
+   "success": {
+    "n": 100,
+    "k": 2,
+    "share": 0.02
+   },
+   "completed": {
+    "n": 100,
+    "k": 3,
+    "share": 0.03
+   },
+   "t_end_p50": 17.93
+  }
+ },
+ "paired|site_trench_d03_06__omni": {
+  "es1": {
+   "n": 100,
+   "same_tile_d": 100,
+   "discordant_new_only_mechanism": {
+    "n": 6,
+    "tstar_t_end_p50": 22.61,
+    "tstar_hold_end": {
+     "diag": 2,
+     "lat_l": 4
+    },
+    "tstar_fall_after_loaded0_p50": 3.8,
+    "tstar_root_past_rim": 6,
+    "new_root_past_rim": 6,
+    "new_hold_at_lead_rim": {
+     "fwd": 6
+    },
+    "tstar_hold_at_lead_rim": {
+     "fwd": 6
+    },
+    "speed_before_rim_new_p50": 0.2458,
+    "speed_before_rim_tstar_p50": 0.2493,
+    "tilt_max_cross3s_new_p50": 0.144,
+    "tilt_max_cross3s_tstar_p50": 0.1848,
+    "zdrop_cross3s_new_p50": 0.0527,
+    "zdrop_cross3s_tstar_p50": 0.0917,
+    "feet_loaded_cross3s_new_p50": 0.5,
+    "feet_loaded_cross3s_tstar_p50": 1.0,
+    "root_rim_lag_new_p50": 6.19,
+    "root_rim_lag_tstar_p50": 5.4,
+    "time_lead_over_rim_new_p50": 57.76,
+    "time_lead_over_rim_tstar_p50": 6.09,
+    "t_lead_rim_new_p50": 15.74,
+    "t_lead_rim_tstar_p50": 15.65
+   },
+   "speed_before_rim_diff": {
+    "n": 97,
+    "mean": 0.016,
+    "se": 0.005
+   },
+   "succ_both": 1,
+   "succ_new_only": 6,
+   "succ_tstar_only": 0,
+   "succ_neither": 93,
+   "d_new_only_p50": 0.320330947637558,
+   "d_tstar_only_p50": null,
+   "t_end_diff_mean": 6.956,
+   "t_end_diff_se": 1.606,
+   "t_end_new_longer_frac": 0.58
+  },
+  "es2": {
+   "n": 100,
+   "same_tile_d": 100,
+   "discordant_new_only_mechanism": {
+    "n": 8,
+    "tstar_t_end_p50": 19.51,
+    "tstar_hold_end": {
+     "lat_l": 6,
+     "back": 1,
+     "turn_l90": 1
+    },
+    "tstar_fall_after_loaded0_p50": 3.56,
+    "tstar_root_past_rim": 6,
+    "new_root_past_rim": 8,
+    "new_hold_at_lead_rim": {
+     "fwd": 8
+    },
+    "tstar_hold_at_lead_rim": {
+     "fwd": 8
+    },
+    "speed_before_rim_new_p50": 0.2673,
+    "speed_before_rim_tstar_p50": 0.2575,
+    "tilt_max_cross3s_new_p50": 0.1513,
+    "tilt_max_cross3s_tstar_p50": 0.3064,
+    "zdrop_cross3s_new_p50": 0.0338,
+    "zdrop_cross3s_tstar_p50": 0.1051,
+    "feet_loaded_cross3s_new_p50": 0.5,
+    "feet_loaded_cross3s_tstar_p50": 1.5,
+    "root_rim_lag_new_p50": 5.58,
+    "root_rim_lag_tstar_p50": 4.46,
+    "time_lead_over_rim_new_p50": 57.85,
+    "time_lead_over_rim_tstar_p50": 4.11,
+    "t_lead_rim_new_p50": 15.55,
+    "t_lead_rim_tstar_p50": 15.62
+   },
+   "speed_before_rim_diff": {
+    "n": 99,
+    "mean": 0.0229,
+    "se": 0.0051
+   },
+   "succ_both": 1,
+   "succ_new_only": 8,
+   "succ_tstar_only": 1,
+   "succ_neither": 90,
+   "d_new_only_p50": 0.3350922614336014,
+   "d_tstar_only_p50": 0.37122687697410583,
+   "t_end_diff_mean": 5.859,
+   "t_end_diff_se": 1.772,
+   "t_end_new_longer_frac": 0.59
+  }
+ }
+}

@@ -1049,3 +1049,67 @@ eval_sha `4f04a278…` unchanged (dirty []).
   will be disclosed.
 - **Budget** (measured walls): es12 block 78 rows ≈ 4.5–5.7 GPU-h, bringing the campaign to ≈ 40.6–41.8 / 60
   (CHARTER's +11.4–13.9 priced rows at 0.12 GPU-h). es3–4, if allowed, adds +0.4–0.9.
+
+## 2026-10-31 21:05 — step 9 es1–2 gate read: a, b, c, d FAIL, e PASS → not accepted, HALT (user decides)
+
+- **Run.** `scripts/queue_step9.sh` 16:16–21:05 EDT, `QUEUE_STEP9_DONE fail=0` (78 rows + 11 reused slots; 4.8 GPU-h,
+  inside the 4.5–5.7 projection; campaign ≈ **40.9 / 60 GPU-h**). Canary OK; BUILD_CHECK OK; every row rc 0; one build
+  (code_sha 525161a7…, eval_sha 4f04a278…, clean); SITE9_new ckpt sha 26bef775… on all 42 rows.
+- **Gate read** `results/step9/gates_es12.json` (`readout_v1_2.py --gates es12` on the fill 0c983169…; readout
+  d9d1ee7e / 7d68db67). Independent fable re-derivation (`wf_2f236baf-4f7`, own code + a fresh `gates_mode` rerun)
+  reproduces every value (0 diffs).
+
+  | Gate | new (SITE9_new) | T* (SITE9_tstar) | line | verdict |
+  |---|---|---|---|---|
+  | a. field_hard es1–4 / field_light / ring_obst / field_turn | 0.895 / 0.99 / 1.0 / 0.98 | 0.8875 / 1.0 / 1.0 / 1.0 | ≥ T* − 0.05 | pass |
+  | a. suite track_err back es1 | 0.1348 (ratio 1.135) | 0.0115 (0.989) | worse ≤ 0.0617 | **FAIL** (worse 0.1233) |
+  | a. suite track_err fwd / side / diag | worse 0.0479 / −0.015 / −0.006 | | ≤ R 0.0508 / 0.0212 / 0.0291 | pass (fwd by 0.0016) |
+  | a. shallow trench / ledge_down d00_03 (completion) | 0.885 / 0.995 | 0.80 / 0.98 | ≥ 0.737 / 0.93 | pass |
+  | a. side22 / payload | FAST/FAST / 135 | | / ≥ 135 | pass |
+  | b. primaries completed_and_crossed (trench, ledge_down) | 0/200, 0/200 | 0/200, 0/200 | +0.20 | **FAIL** |
+  | c. flat-ablation gap | 0 | 0 | ≥ 0.20 | **FAIL** (suite validity OK, −0.0005) |
+  | d. scan-saliency contrast trench / ledge_down | 0.685 / 0.701 | 0.988 / 1.012 | ≥ 2 × T* | **FAIL** |
+  | e. blocker crash / falls | 0.860 / 0.177 | 0.903 / 0.167 | relative | pass |
+
+  - `Q9 ES34 allowed=no` → es3–4 not run (decision 3 rule). Seed B does not launch (needs a, b, c, e).
+  - Relaunch class check: SITE9_newrl trench / ledge_down / field_hard es1 **bitwise equal** to the originals (no
+    process-state issue). T*'s gate-d reference reproduces SITE6 bitwise (0.98785 / 1.01217): no reference move.
+  - Report-only: secondary terraces completion 0.27 vs 0.36 flagged; rubble success 0.045 vs 0. Site-DR primaries
+    0/0, falls 1.0 under nominal and site DR.
+- **Decision row (PLAN.md decision rules).** "b fails → no gain over T*: not accepted; CPU diagnosis; record; HALT,
+  the user decides." Gate a fails on its own as well (back overshoot, projected before step 9). The head is not
+  accepted; T* (F19 p3b model_25992) stays the comparison teacher and F19 the omni policy of record.
+- **CPU diagnosis** `wf_2f236baf-4f7` (6 agents: fable re-derivation, curriculum, episodes, perception, options,
+  opus·xhigh synthesis) → `results/step9/b_fail_diagnosis.json`, kept files `results/step9/diagnosis/`.
+  - **Why b failed: the curriculum never reached the eval band.** Level L sets d = L/9; the primaries read d 0.6–1.0
+    (levels 5.4–9: trench 0.31–0.45 m deep, ledge 0.23–0.35 m). Primary levels peaked ≈ 1–2 (≈ 0.06–0.09 m) over all
+    14 000 hazard its; at the step-9 head trench 0.58–0.93, ledge 1.81–1.86 (resumes reset levels to U{0..3}).
+    Promotion votes form a driftless walk: trench up 0.333 / down 0.350, ledge 0.340 / 0.377 (flat column 0.76 /
+    0.19). Up-votes are capped ≈ 0.33 because crossing needs the root ≥ 2.96–3.2 m from a centre spawn, reached in
+    0.40–0.45 of episodes under the 4-slot command schedule; training noise (std 0.81) drives down-votes (train fail
+    0.42–0.45 vs deterministic eval completion 0.885 / 0.995 at d00_03); each primary gets 1/20 of the columns;
+    penalty_site_void ≈ −0.01 / episode vs tracking ≈ 0.79. Plant reach does not bind at the band bottom.
+  - **How episodes fail.** Both teachers walk blind into the hazard on the first fwd hold at or above command (new
+    0.279–0.293, T* 0.244–0.255 m/s at 0.25), one loaded front foot goes over the void / lower level, pitch reaches
+    the 0.5 rad limit within ≈ 0.3 s (trench) / 0.6–0.8 s (ledge); 800/800 primary episodes fall at the hazard ring;
+    stop at the rim 1/197 vs 0/199.
+  - **Low-band gains (report-only, pilot2_lines).** ledge_down d03_06 0.59 vs 0.29 (+0.30, CI 0.23–0.37; es1 +0.33,
+    es2 +0.27) — **real**, not a speed artefact (logit teacher 2.37 ± 0.41 with approach speed in the model; speed
+    −0.09 ± 0.19; `diagnosis/speed_confound_lowband.json`). trench d00_03 +0.10 (CI lower 0.037; es1 +0.05) and
+    trench d03_06 +0.065 (0.08 vs 0.015) — **marginal**. ledge_down d00_03 +0.015 — noise.
+  - **Perception: unmeasured, not shown.** Gate d's contrast falls as the v2 scan moves off its training mean
+    (Spearman −0.56 within the suite), so on rows far outside the trained band it reads distribution shift; on the
+    trained band (report-only probes, `diagnosis/probes_*d00_03*`) new 0.974 / 0.882 vs T* 0.984 / 1.013. No measure
+    shows hazard-specific scan use above T*; no low-band `_flat` twin exists. The REPORT says "unknown".
+  - **Blockers.** e passes as parity: both teachers strike blockers with the legs in 86–90 % of episodes, no slowing.
+  - **Open items.** `penalty_foot_idle_when_forward` −0.96; recorder hip force > 500 N while raw leg_contact_force
+    reads 0 N at the same steps; the frozen ledge attribution rule labels the new teacher's longer survival "not
+    hazard-caused" (base 0.172).
+- **Options for the user** (HALT; nothing launched):
+  1. **close now** (step 10 REPORT / CHANGELOG / LOG / memory, not accepted; 0 GPU-h) — the diagnosis's
+     recommendation;
+  2. **report-only `_flat` twins of the low-band rows, then close** (8 rows: trench d00_03 + ledge_down d03_06, both
+     teachers, es1–2; ≈ 0.55 GPU-h; reading line written here before any number; cannot change a verdict);
+  3. **a follow-on campaign on the hazard-curriculum stall** (new PLAN + audit; staged site-stage screen from c6x
+     ≈ 8–9 GPU-h fits the 19.1 left; a full gated chain ≈ 21–24 + seed B does not);
+  4. stay HALTED and run a lit review on hazard-curriculum stalls first (0 GPU-h).

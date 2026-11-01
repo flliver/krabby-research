@@ -1,0 +1,259 @@
+{
+ "ckpt": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-31_09-56-26_seed19_X08_p3b_A15pB/model_28992.pt",
+ "bank": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE9_new/site_ledge_down__omni/seed001/2026-10-31_21-55-33/site_rec",
+ "kind": "ledge_down",
+ "layout": "v2",
+ "hist_frames": 10,
+ "terrain_slice": [
+  89,
+  952
+ ],
+ "n_states": 7484,
+ "n_moving": 2684,
+ "n_hazard": 2418,
+ "n_no_hazard": 101,
+ "reference_pool": {
+  "used": true,
+  "dir": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE9_new/suite__omni/seed001/2026-10-31_22-08-40/site_rec",
+  "n": 41977,
+  "site_raster": false,
+  "rule": "always the suite bank's moving no-hazard states (CHARTER 2026-10-29 STOP 0)"
+ },
+ "saliency": {
+  "n_hazard": 2418,
+  "n_ref": 41977,
+  "bins": {
+   "tripod_a": {
+    "w": 0.13730355665839536,
+    "n_hazard": 332,
+    "n_ref": 13576,
+    "mean_hazard": 231.7359502818211,
+    "mean_ref": 328.17960338207575
+   },
+   "tripod_b": {
+    "w": 0.17245657568238212,
+    "n_hazard": 417,
+    "n_ref": 12196,
+    "mean_hazard": 223.93819563108667,
+    "mean_ref": 289.68480206233784
+   },
+   "all_six": {
+    "w": 0.0012406947890818859,
+    "n_hazard": 3,
+    "n_ref": 74,
+    "mean_hazard": 244.44282468159994,
+    "mean_ref": 312.9236997688139
+   },
+   "other": {
+    "w": 0.6889991728701406,
+    "n_hazard": 1666,
+    "n_ref": 16131,
+    "mean_hazard": 212.472834420519,
+    "mean_ref": 311.0069872118936
+   }
+  },
+  "dropped_bins": [],
+  "contrast": 0.7011353861386213,
+  "definition": {
+   "hazard": "moving, hazard cell within 0.5 m of a foot",
+   "moving_cmd": 0.05,
+   "drop_kinds": [
+    "ledge_down"
+   ],
+   "reference": "suite bank moving states",
+   "within_row_far_m": 1.2
+  }
+ },
+ "saliency_within_row_report": {
+  "n_hazard": 2418,
+  "n_ref": 101,
+  "bins": {
+   "tripod_a": {
+    "w": 0.13730355665839536,
+    "n_hazard": 332,
+    "n_ref": 4,
+    "mean_hazard": 231.7359502818211,
+    "mean_ref": 287.0559391975403
+   },
+   "tripod_b": {
+    "w": 0.17245657568238212,
+    "n_hazard": 417,
+    "n_ref": 4,
+    "mean_hazard": 223.93819563108667,
+    "mean_ref": 215.14781188964844
+   },
+   "all_six": {
+    "w": 0.0012406947890818859,
+    "n_hazard": 3,
+    "n_ref": 0,
+    "mean_hazard": 244.44282468159994
+   },
+   "other": {
+    "w": 0.6889991728701406,
+    "n_hazard": 1666,
+    "n_ref": 93,
+    "mean_hazard": 212.472834420519,
+    "mean_ref": 228.14734986007855
+   }
+  },
+  "dropped_bins": [
+   "all_six"
+  ],
+  "contrast": 0.9277765489286229,
+  "report_only": true
+ },
+ "saliency_legacy_report": {
+  "n_hazard": 7383,
+  "n_ref": 77977,
+  "bins": {
+   "tripod_a": {
+    "w": 0.22524718948936748,
+    "n_hazard": 1663,
+    "n_ref": 25301,
+    "mean_hazard": 263.87631759569007,
+    "mean_ref": 327.61898172257435
+   },
+   "tripod_b": {
+    "w": 0.39509684410131385,
+    "n_hazard": 2917,
+    "n_ref": 28351,
+    "mean_hazard": 248.4800556287154,
+    "mean_ref": 300.6583759538173
+   },
+   "all_six": {
+    "w": 0.006365975890559393,
+    "n_hazard": 47,
+    "n_ref": 351,
+    "mean_hazard": 274.00362277030945,
+    "mean_ref": 336.5627693477859
+   },
+   "other": {
+    "w": 0.37328999051875933,
+    "n_hazard": 2756,
+    "n_ref": 23974,
+    "mean_hazard": 237.58359224434687,
+    "mean_ref": 320.11860087632516
+   }
+  },
+  "dropped_bins": [],
+  "contrast": 0.7893824862246602
+ },
+ "hazard_distance_m": {
+  "p10": 0.0,
+  "n_moving_within_far": 2583
+ },
+ "saliency_means": {
+  "hazard": 217.13467067425856,
+  "no_hazard": 229.9655301122382
+ },
+ "flat_counterfactual": {
+  "hazard_mean": 1.2364795207977295,
+  "no_hazard_mean": 1.5869953632354736,
+  "hazard_median": 1.1649880409240723,
+  "no_hazard_median": 1.6442581415176392
+ },
+ "ig": {
+  "blocks": {
+   "prop": [
+    0,
+    89
+   ],
+   "scan": [
+    89,
+    802
+   ],
+   "foot_patches": [
+    802,
+    952
+   ],
+   "priv_explicit": [
+    952,
+    961
+   ],
+   "priv_latent": [
+    961,
+    1014
+   ],
+   "reserved": [
+    1014,
+    1034
+   ],
+   "history": [
+    1034,
+    1924
+   ]
+  },
+  "all": {
+   "prop": 0.7374302939443814,
+   "scan": 0.24596135396006735,
+   "foot_patches": 0.016435274217651927,
+   "priv_explicit": 0.0,
+   "priv_latent": 0.0,
+   "reserved": 0.0,
+   "history": 0.00017307787789886685
+  },
+  "by_bin": {
+   "tripod_a": {
+    "prop": 0.7438208091250079,
+    "scan": 0.2439233785783977,
+    "foot_patches": 0.012094773678728746,
+    "priv_explicit": 0.0,
+    "priv_latent": 0.0,
+    "reserved": 0.0,
+    "history": 0.00016103861786572542
+   },
+   "tripod_b": {
+    "prop": 0.7251793308396353,
+    "scan": 0.26411642963428444,
+    "foot_patches": 0.010526845731394029,
+    "priv_explicit": 0.0,
+    "priv_latent": 0.0,
+    "reserved": 0.0,
+    "history": 0.00017739379468583594
+   },
+   "all_six": {
+    "prop": 0.7020327443037875,
+    "scan": 0.2885459718114154,
+    "foot_patches": 0.009276587641842193,
+    "priv_explicit": 0.0,
+    "priv_latent": 0.0,
+    "reserved": 0.0,
+    "history": 0.00014469624295493545
+   },
+   "other": {
+    "prop": 0.7453243383292749,
+    "scan": 0.23123014471146036,
+    "foot_patches": 0.023270328973837604,
+    "priv_explicit": 0.0,
+    "priv_latent": 0.0,
+    "reserved": 0.0,
+    "history": 0.0001751879854270982
+   }
+  },
+  "by_class": {
+   "hazard": {
+    "prop": 0.7623382677091237,
+    "scan": 0.2129598998555301,
+    "foot_patches": 0.024522429736890484,
+    "priv_explicit": 0.0,
+    "priv_latent": 0.0,
+    "reserved": 0.0,
+    "history": 0.00017940269845586744
+   },
+   "no_hazard": {
+    "prop": 0.8528954376386465,
+    "scan": 0.0923776283268831,
+    "foot_patches": 0.054522682539007404,
+    "priv_explicit": 0.0,
+    "priv_latent": 0.0,
+    "reserved": 0.0,
+    "history": 0.0002042514954630369
+   }
+  },
+  "steps": 64,
+  "n_states": 512,
+  "completeness_max_abs": 0.0004884590276477141,
+  "completeness_ok": true,
+  "report_only": true
+ }
+}

@@ -1,0 +1,138 @@
+{
+ "rows": [
+  {
+   "a": "SITE9_new site_trench__omni es1",
+   "b": "SITE9_newrl site_trench__omni es1",
+   "a_stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE9_new/site_trench__omni/seed001/2026-10-31_20-16-35",
+   "b_stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE9_newrl/site_trench__omni/seed001/2026-11-01_00-52-38",
+   "same_launcher": true,
+   "same_build": true,
+   "digest_a": "8bd564ac0af3ce91da407bd382960077aca1fd318b34f8dcd422cbdda1822aaa",
+   "digest_b": "8bd564ac0af3ce91da407bd382960077aca1fd318b34f8dcd422cbdda1822aaa",
+   "bitwise_class_equal": true,
+   "completion": {
+    "a": 0.0,
+    "b": 0.0,
+    "diff": 0.0,
+    "se": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "n": 100,
+    "le_noise": true
+   },
+   "completed_and_crossed": {
+    "a": 0.0,
+    "b": 0.0,
+    "diff": 0.0,
+    "se": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "n": 100,
+    "le_noise": true
+   },
+   "status": "OK"
+  },
+  {
+   "a": "SITE9_new site_ledge_down__omni es1",
+   "b": "SITE9_newrl site_ledge_down__omni es1",
+   "a_stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE9_new/site_ledge_down__omni/seed001/2026-10-31_21-55-33",
+   "b_stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE9_newrl/site_ledge_down__omni/seed001/2026-11-01_00-55-47",
+   "same_launcher": true,
+   "same_build": true,
+   "digest_a": "c6749be64ba404feb528aabf4751f654be98c2bb2c8faeebff7093dc907cbfc6",
+   "digest_b": "c6749be64ba404feb528aabf4751f654be98c2bb2c8faeebff7093dc907cbfc6",
+   "bitwise_class_equal": true,
+   "completion": {
+    "a": 0.0,
+    "b": 0.0,
+    "diff": 0.0,
+    "se": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "n": 100,
+    "le_noise": true
+   },
+   "completed_and_crossed": {
+    "a": 0.0,
+    "b": 0.0,
+    "diff": 0.0,
+    "se": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "n": 100,
+    "le_noise": true
+   },
+   "status": "OK"
+  },
+  {
+   "a": "SITE9_new field_hard__omni es1",
+   "b": "SITE9_newrl field_hard__omni es1",
+   "a_stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE9_new/field_hard__omni/seed001/2026-10-31_22-51-06",
+   "b_stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE9_newrl/field_hard__omni/seed001/2026-11-01_00-57-46",
+   "same_launcher": true,
+   "same_build": true,
+   "digest_a": "8e724ab06b7e5e1dbf27a4b549a3e1ccd713ebe522e916a3cc191a256e3c0e18",
+   "digest_b": "8e724ab06b7e5e1dbf27a4b549a3e1ccd713ebe522e916a3cc191a256e3c0e18",
+   "bitwise_class_equal": true,
+   "completion": {
+    "a": 0.89,
+    "b": 0.89,
+    "diff": 0.0,
+    "se": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "n": 100,
+    "le_noise": true
+   },
+   "status": "OK"
+  },
+  {
+   "a": "SITE9_tstar site_ledge_down__omni es1",
+   "b": "SITE6_tstar site_ledge_down__omni es1",
+   "a_stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE9_tstar/site_ledge_down__omni/seed001/2026-10-30_00-48-33",
+   "b_stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE6_tstar/site_ledge_down__omni/seed001/2026-10-29_04-20-14",
+   "same_launcher": true,
+   "same_build": false,
+   "digest_a": "92961ef50f720f021d191d5b5e5ff6c670ed161e20a0f09ee5b165652553684e",
+   "digest_b": "92961ef50f720f021d191d5b5e5ff6c670ed161e20a0f09ee5b165652553684e",
+   "bitwise_class_equal": true,
+   "completion": {
+    "a": 0.0,
+    "b": 0.0,
+    "diff": 0.0,
+    "se": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "n": 100,
+    "le_noise": true
+   },
+   "completed_and_crossed": {
+    "a": 0.0,
+    "b": 0.0,
+    "diff": 0.0,
+    "se": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "n": 100,
+    "le_noise": true
+   },
+   "status": "OK"
+  }
+ ],
+ "noise_effect": 0.04,
+ "report_only": true
+}

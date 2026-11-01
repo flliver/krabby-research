@@ -1,0 +1,258 @@
+{
+ "ckpt": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-31_09-56-26_seed19_X08_p3b_A15pB/model_28992.pt",
+ "bank": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE9_new/site_trench_d00_03__omni/seed001/2026-10-31_23-30-51/site_rec",
+ "kind": "trench",
+ "layout": "v2",
+ "hist_frames": 10,
+ "terrain_slice": [
+  89,
+  952
+ ],
+ "n_states": 33352,
+ "n_moving": 18379,
+ "n_hazard": 10577,
+ "n_no_hazard": 1168,
+ "reference_pool": {
+  "used": true,
+  "dir": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/rows/lr/SITE9_new/suite__omni/seed001/2026-10-31_22-08-40/site_rec",
+  "n": 41977,
+  "site_raster": false,
+  "rule": "always the suite bank's moving no-hazard states (CHARTER 2026-10-29 STOP 0)"
+ },
+ "saliency": {
+  "n_hazard": 10577,
+  "n_ref": 41977,
+  "bins": {
+   "tripod_a": {
+    "w": 0.25905266143518957,
+    "n_hazard": 2740,
+    "n_ref": 13576,
+    "mean_hazard": 330.1033207314728,
+    "mean_ref": 328.17960338207575
+   },
+   "tripod_b": {
+    "w": 0.25857993760045384,
+    "n_hazard": 2735,
+    "n_ref": 12196,
+    "mean_hazard": 275.56103682352375,
+    "mean_ref": 289.68480206233784
+   },
+   "all_six": {
+    "w": 0.0010399924364186443,
+    "n_hazard": 11,
+    "n_ref": 74,
+    "mean_hazard": 316.9932624210011,
+    "mean_ref": 312.9236997688139
+   },
+   "other": {
+    "w": 0.481327408527938,
+    "n_hazard": 5091,
+    "n_ref": 16131,
+    "mean_hazard": 300.57942970359613,
+    "mean_ref": 311.0069872118936
+   }
+  },
+  "dropped_bins": [],
+  "contrast": 0.9736448763855468,
+  "definition": {
+   "hazard": "moving, hazard cell within 0.5 m of a foot",
+   "moving_cmd": 0.05,
+   "drop_kinds": [
+    "ledge_down"
+   ],
+   "reference": "suite bank moving states",
+   "within_row_far_m": 1.2
+  }
+ },
+ "saliency_within_row_report": {
+  "n_hazard": 10577,
+  "n_ref": 1168,
+  "bins": {
+   "tripod_a": {
+    "w": 0.25905266143518957,
+    "n_hazard": 2740,
+    "n_ref": 229,
+    "mean_hazard": 330.1033207314728,
+    "mean_ref": 326.9589274627152
+   },
+   "tripod_b": {
+    "w": 0.25857993760045384,
+    "n_hazard": 2735,
+    "n_ref": 428,
+    "mean_hazard": 275.56103682352375,
+    "mean_ref": 288.07938455031297
+   },
+   "all_six": {
+    "w": 0.0010399924364186443,
+    "n_hazard": 11,
+    "n_ref": 4,
+    "mean_hazard": 316.9932624210011,
+    "mean_ref": 296.16834783554077
+   },
+   "other": {
+    "w": 0.481327408527938,
+    "n_hazard": 5091,
+    "n_ref": 507,
+    "mean_hazard": 300.57942970359613,
+    "mean_ref": 306.8492756778672
+   }
+  },
+  "dropped_bins": [],
+  "contrast": 0.9823609212250477,
+  "report_only": true
+ },
+ "saliency_legacy_report": {
+  "n_hazard": 32961,
+  "n_ref": 78368,
+  "bins": {
+   "tripod_a": {
+    "w": 0.2966839598313158,
+    "n_hazard": 9779,
+    "n_ref": 25422,
+    "mean_hazard": 321.8764615579426,
+    "mean_ref": 327.52078200252225
+   },
+   "tripod_b": {
+    "w": 0.3408573768999727,
+    "n_hazard": 11235,
+    "n_ref": 28493,
+    "mean_hazard": 293.1251689589496,
+    "mean_ref": 300.63360790031464
+   },
+   "all_six": {
+    "w": 0.003671005127271624,
+    "n_hazard": 121,
+    "n_ref": 352,
+    "mean_hazard": 320.6300736872618,
+    "mean_ref": 336.46455322612417
+   },
+   "other": {
+    "w": 0.35878765814143987,
+    "n_hazard": 11826,
+    "n_ref": 24101,
+    "mean_hazard": 308.9069444946019,
+    "mean_ref": 320.0336237122996
+   }
+  },
+  "dropped_bins": [],
+  "contrast": 0.973759705578914
+ },
+ "hazard_distance_m": {
+  "p10": 0.0,
+  "n_moving_within_far": 17211
+ },
+ "saliency_means": {
+  "hazard": 301.7754880423761,
+  "no_hazard": 303.877420493593
+ },
+ "flat_counterfactual": {
+  "hazard_mean": 0.23087550699710846,
+  "no_hazard_mean": 0.050955191254615784,
+  "hazard_median": 0.1630786657333374,
+  "no_hazard_median": 0.044740088284015656
+ },
+ "ig": {
+  "blocks": {
+   "prop": [
+    0,
+    89
+   ],
+   "scan": [
+    89,
+    802
+   ],
+   "foot_patches": [
+    802,
+    952
+   ],
+   "priv_explicit": [
+    952,
+    961
+   ],
+   "priv_latent": [
+    961,
+    1014
+   ],
+   "reserved": [
+    1014,
+    1034
+   ],
+   "history": [
+    1034,
+    1924
+   ]
+  },
+  "all": {
+   "prop": 0.9658773901644495,
+   "scan": 0.022506970188467982,
+   "foot_patches": 0.011365824567319452,
+   "priv_explicit": 0.0,
+   "priv_latent": 0.0,
+   "reserved": 0.0,
+   "history": 0.00024981507976309193
+  },
+  "by_bin": {
+   "tripod_a": {
+    "prop": 0.9656919878256498,
+    "scan": 0.022787346171698638,
+    "foot_patches": 0.01128175722559812,
+    "priv_explicit": 0.0,
+    "priv_latent": 0.0,
+    "reserved": 0.0,
+    "history": 0.0002389087770535171
+   },
+   "tripod_b": {
+    "prop": 0.9675494098893132,
+    "scan": 0.021816583469863114,
+    "foot_patches": 0.010369655462076752,
+    "priv_explicit": 0.0,
+    "priv_latent": 0.0,
+    "reserved": 0.0,
+    "history": 0.00026435117874689133
+   },
+   "all_six": {
+    "prop": 0.9680471621973886,
+    "scan": 0.020882352281860726,
+    "foot_patches": 0.010810848998859889,
+    "priv_explicit": 0.0,
+    "priv_latent": 0.0,
+    "reserved": 0.0,
+    "history": 0.0002596365218908849
+   },
+   "other": {
+    "prop": 0.9642106376369967,
+    "scan": 0.023046315561980554,
+    "foot_patches": 0.012500484323605307,
+    "priv_explicit": 0.0,
+    "priv_latent": 0.0,
+    "reserved": 0.0,
+    "history": 0.00024256247741731492
+   }
+  },
+  "by_class": {
+   "hazard": {
+    "prop": 0.9619233521444367,
+    "scan": 0.02392919022723368,
+    "foot_patches": 0.013900700664921082,
+    "priv_explicit": 0.0,
+    "priv_latent": 0.0,
+    "reserved": 0.0,
+    "history": 0.0002467569634087278
+   },
+   "no_hazard": {
+    "prop": 0.9791052334913859,
+    "scan": 0.012789039683326894,
+    "foot_patches": 0.007877925778342988,
+    "priv_explicit": 0.0,
+    "priv_latent": 0.0,
+    "reserved": 0.0,
+    "history": 0.0002278010469441657
+   }
+  },
+  "steps": 64,
+  "n_states": 512,
+  "completeness_max_abs": 0.0002969386579101396,
+  "completeness_ok": true,
+  "report_only": true
+ }
+}
