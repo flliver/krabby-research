@@ -1113,3 +1113,23 @@ eval_sha `4f04a278…` unchanged (dirty []).
   3. **a follow-on campaign on the hazard-curriculum stall** (new PLAN + audit; staged site-stage screen from c6x
      ≈ 8–9 GPU-h fits the 19.1 left; a full gated chain ≈ 21–24 + seed B does not);
   4. stay HALTED and run a lit review on hazard-curriculum stalls first (0 GPU-h).
+
+## 2026-10-31 — user decision 4 on the step-9 HALT: close now (step 10)
+
+- **Decision 4 (user): close the campaign now** (option 1). Recorded as **not accepted**: SITE9_new (seed A p3b
+  `model_28992.pt`, 26bef775…) is not a head; T\* (F19 p3b `model_25992`) stays the comparison teacher and F19 the
+  omni policy of record; nothing baked, nothing bundled, nothing pushed. No low-band `_flat` twins, no es3–4, no
+  seed B, no follow-on launched. GPU total ≈ 40.9 / 60 h.
+- **Step 10** (PLAN): `REPORT.md`, `CHANGELOG.md`, LOG, memory, one local commit. Kept as they are: the default-off
+  code (site terrain, curriculum, layout v2, site DR, blocker terms), the tooling (readout, probes, recorder,
+  queues), manifests and thresholds files, the seed-A lineage checkpoints (in `parkour/logs/rsl_rl/`, unbundled),
+  and `results/step9/diagnosis/`. A follow-on, if opened, gets its own campaign directory, plan and audit; its lessons
+  are in `results/step9/b_fail_diagnosis.json` (`syn.lessons`) and the REPORT.
+- **Erratum to the 21:05 step-9 entry** (found by the close fact-check `wf_2cf70fab-6a2`; no verdict changes):
+  - The fwd suite line passes by **0.0029** (R 0.0508 − worse 0.0479), not 0.0016. The 0.0016 came from the
+    diagnosis text (`b_fail_diagnosis.json` `der`), which does not match its own inputs.
+  - "Both teachers strike blockers with the legs in 86–90 % of episodes": 86–90 % is the crash rate for any body.
+    A leg is involved at first contact in 143 / 160 (new) and 152 / 168 (T\*) crash episodes; the chassis alone in
+    17 and 16.
+  - Reused T\* slots: 11 of the step-9 T\* slots are R4 / R6 stamps (2026-10-29/30, same build), not one; only
+    trench / ledge_down / field_hard es1 have T\* class checks. The REPORT lists them.
