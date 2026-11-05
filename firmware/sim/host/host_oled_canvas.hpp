@@ -1,7 +1,7 @@
 #pragma once
 
 // Canvas for DisplayRenderer on host: raster + Wire GDDRAM flush, not SparkFun driver.
-// Intentional; see "Host OLED (no Arduino sensor libraries)" in I2C_SIM_SCOPE.md.
+// Intentional: the Arduino-only OLED libraries are not vendored for host builds.
 
 #include "src/display/display_constants.h"
 #include "src/display/display_frame_model.h"
