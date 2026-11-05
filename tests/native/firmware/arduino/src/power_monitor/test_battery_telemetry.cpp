@@ -4,6 +4,7 @@
 #include <type_traits>
 
 #include "src/telemetry.h"
+#include "src/power_safety/power_safety_policy.h"
 #include "src/power_monitor/voltage_validity.h"
 #include "unity.h"
 
@@ -274,15 +275,15 @@ static void assertSerializes(uint8_t region, const char* expected)
 // serializer that swapped or merged the two fields cannot pass.
 static void test_serializes_every_pack_region_as_the_eighth_payload()
 {
-    assertSerializes(PACK_REGION_NORMAL,
+    assertSerializes(static_cast<uint8_t>(PackVoltageRegion::Normal),
         ";BATT 26.55 -12.34 327.6 1450.2 13.35 13.20 0 0 1 1");
-    assertSerializes(PACK_REGION_WARN,
+    assertSerializes(static_cast<uint8_t>(PackVoltageRegion::Warn),
         ";BATT 26.55 -12.34 327.6 1450.2 13.35 13.20 0 1 1 1");
-    assertSerializes(PACK_REGION_SOFT_CUT,
+    assertSerializes(static_cast<uint8_t>(PackVoltageRegion::SoftCut),
         ";BATT 26.55 -12.34 327.6 1450.2 13.35 13.20 0 2 1 1");
-    assertSerializes(PACK_REGION_HARD_CUT,
+    assertSerializes(static_cast<uint8_t>(PackVoltageRegion::HardCut),
         ";BATT 26.55 -12.34 327.6 1450.2 13.35 13.20 0 3 1 1");
-    assertSerializes(PACK_REGION_OVER_VOLT,
+    assertSerializes(static_cast<uint8_t>(PackVoltageRegion::OverVolt),
         ";BATT 26.55 -12.34 327.6 1450.2 13.35 13.20 0 4 1 1");
 }
 
