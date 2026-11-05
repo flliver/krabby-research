@@ -69,17 +69,6 @@ void appendImuMeasurement(
     out.print(measurement.didSucceed() ? 1 : 0);
 }
 
-// Voltage-region codes carried in BATT telemetry. Task 3 emits NORMAL;
-// power-management transitions are implemented in Task 4.
-enum PackVoltageRegion : uint8_t
-{
-    PACK_REGION_NORMAL = 0,
-    PACK_REGION_WARN = 1,
-    PACK_REGION_SOFT_CUT = 2,
-    PACK_REGION_HARD_CUT = 3,
-    PACK_REGION_OVER_VOLT = 4
-};
-
 template <typename Output>
 inline void appendBatteryTelemetry(
     Output& out,

@@ -17,6 +17,7 @@
 #include "src/power_monitor/power_calibration.h"
 #include "src/power_monitor/power_measurement.h"
 #include "src/power_monitor/voltage_validity.h"
+#include "src/power_safety/power_safety_policy.h"
 #include "src/display/display_renderer.h"
 #include "trace_canvas.h"
 

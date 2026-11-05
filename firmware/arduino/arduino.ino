@@ -28,6 +28,7 @@
 #include "src/power_monitor/power_measurement.h"
 #include "src/cli/power_calibration_command.h"
 #include "src/power_monitor/power_monitor_constants.h"
+#include "src/power_safety/power_safety_policy.h"
 #include "version.h"
 #include "src/controller/board_role_election.hpp"
 
@@ -749,7 +750,8 @@ void loop()
                 areBatteryVoltagesDiverged(midpointMeasurement.voltage, inferredBattBVoltage);
 
             appendBatteryTelemetry(*mainSerial, packMeasurement, midpointMeasurement,
-                inferredBattBVoltage, isDiverged, PACK_REGION_NORMAL);
+                inferredBattBVoltage, isDiverged,
+                static_cast<uint8_t>(PackVoltageRegion::Normal));
         }
         mainSerial->println();
         mainSerial->flush();  // ensure full line is sent before next loop (avoids two "LEFT;" in one buffer on host)
