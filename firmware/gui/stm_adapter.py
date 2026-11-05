@@ -160,6 +160,7 @@ class KrabbyStmGuiAdapter:
         self._joints: Dict[str, Optional[JointTelemetry]] = {}
         self.imu = None
         self.battery = None
+        self.last_power_message = None
         self.last_feedback_ts: Optional[float] = None
         self.last_error: Optional[BaseException] = None
         self.last_cmd: Dict[str, Optional[float]] = {}
