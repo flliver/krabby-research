@@ -1236,6 +1236,19 @@ def _r18_sn_head():
     return head
 
 
+def _raw_absent(stamps) -> list:
+    """Of the eval ``stamps`` a replay re-reads raw npz from (side22_classify.read_stamp, h_meas_and_orientation),
+    those missing a recorded episode's ``raw/episode_<env_index>.npz`` or the scenario_metrics.json that lists them.
+    R18's raw/ dirs were deleted 2026-11-07 to free disk (summaries, metrics and run_meta kept): those replays skip."""
+    out = []
+    for s in map(Path, stamps):
+        sm = s / "scenario_metrics.json"
+        if not (sm.is_file() and all((s / "raw" / f"episode_{int(e['env_index']):02d}.npz").is_file()
+                                     for e in json.loads(sm.read_text())["episodes"])):
+            out.append(s)
+    return out
+
+
 def _thresholds_spec(P, tspec, file: str, version: str):
     tspec.d["thresholds"] = {"file": file, "version": version}
     return tspec
@@ -1435,6 +1448,12 @@ def test_student_full_block_records_the_tracking_watch(P, tspec, tmp_path, monke
     recs = json.loads(rows_p.read_text())
     if not all(Path(v["stamp"]).is_dir() for v in recs.values()):
         pytest.skip("R18 selection stamps absent")
+    # the raw npz re-reads: c27000's side22@1 (side22_classify) and its 90-kg level rows (h_meas_and_orientation)
+    raw = [recs["c27000:side22@1"]["stamp"]] + [recs[f"c27000:{k}@L090"]["stamp"]
+                                               for k in tspec.stage("sel")["full_block_level_rows"]]
+    gone = _raw_absent(raw)
+    if gone:
+        pytest.skip(f"R18 selection raw episode npz absent ({len(gone)} of {len(raw)} stamps, e.g. {gone[0]}/raw)")
     tspec.lock_path().write_text(json.dumps({"code_sha": "c", "eval_sha": "e"}))
     P.gen(tspec, "R18")
     ctx = P.Ctx(tspec, "R18")
@@ -2710,6 +2729,12 @@ def test_retarget_tstar_on_a_copy_of_the_recorded_f19_and_r18_runs(P, tspec, tmp
     # PRE-retarget records as committed with the v1.2 pin (CHARTER 2026-10-23)
     f19_src = F19 if json.loads((F19 / "pipeline_state.json").read_text())["halts"]["st"]["status"] == "open" \
         else _f19_pre_retarget(tmp_path)
+    # the raw npz re-reads: each 0-kg re-gate's side22@1 pair, p2a and the payload head, on both runs (side22_classify)
+    raw = [json.loads((src / f"stage_reads/{s}.rows.json").read_text())["side22@1"]["stamp"]
+           for src in (f19_src, R18) for s in ("p2a", "p3a", "p3b")]
+    gone = _raw_absent(raw)
+    if gone:
+        pytest.skip(f"F19 / R18 side22 raw episode npz absent ({len(gone)} of {len(raw)} stamps, e.g. {gone[0]}/raw)")
     for run, src in (("F19", f19_src), ("R18", R18)):
         P.gen(tspec, run)
         _copy_run_records(src, tspec.run_dir(run))
