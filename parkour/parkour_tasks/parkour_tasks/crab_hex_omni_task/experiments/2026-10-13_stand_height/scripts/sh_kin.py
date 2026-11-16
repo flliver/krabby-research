@@ -91,6 +91,27 @@ TIBIA_LEN_M = dims.TIBIA_KNEE_TO_TOE_M
 KNEE_LEVER_M = dims.TIBIA_ACT_LEVER_IN * IN_TO_M
 HIP_ANCHOR_U_M = 0.0
 HIP_ANCHOR_D_M = -21.0 * IN_TO_M
+
+
+def _shifted_hip_anchor(actuator):
+    """crab_hex_linkage._shifted_hip_anchor, same formula (2026-11-16 hip swap, KRABBY_HIP_ACTUATOR): a hip
+    actuator of a different pin-to-pin length hangs from a hole moved along the SLA08's mid-stroke rod line by the
+    retracted-length difference. Identity for the SLA08 (every trained plant stays bit-exact)."""
+    shift = dims.HIP_ACTUATOR_SLA08["retracted_len_m"] - actuator["retracted_len_m"]
+    if shift == 0.0:
+        return HIP_ANCHOR_U_M, HIP_ANCHOR_D_M
+    a = FEMUR_ATTACH_R_M
+    mag_a = math.hypot(HIP_ANCHOR_U_M, HIP_ANCHOR_D_M)
+    beta = math.atan2(HIP_ANCHOR_D_M, HIP_ANCHOR_U_M)
+    mid = dims.HIP_ACTUATOR_SLA08["retracted_len_m"] + dims.HIP_ACTUATOR_SLA08["stroke_m"] / 2.0
+    th0 = beta + math.acos((a * a + mag_a * mag_a - mid * mid) / (2.0 * a * mag_a))
+    du, dd = a * math.cos(th0) - HIP_ANCHOR_U_M, a * math.sin(th0) - HIP_ANCHOR_D_M
+    norm = math.hypot(du, dd)
+    return HIP_ANCHOR_U_M + shift * du / norm, HIP_ANCHOR_D_M + shift * dd / norm
+
+
+# the anchor of the actuator this process runs (it must match crab_hex_linkage's: same dims, same formula)
+HIP_ANCHOR_U_M, HIP_ANCHOR_D_M = _shifted_hip_anchor(dims.HIP_ACTUATOR)
 KNEE_ANCHOR_U_M = 2.333 * IN_TO_M
 KNEE_ANCHOR_D_M = -(dims.HIP_PLATE_WIDTH_IN / 2.0) * IN_TO_M
 HIP_LEN_MIN_M = dims.HIP_ACTUATOR["retracted_len_m"]
