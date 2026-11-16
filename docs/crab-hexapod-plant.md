@@ -17,6 +17,10 @@ Facts of record as of 2026-09-09.
 - **B** -- the outer yaw axes are re-hinged to 2.5 in from the body ends, i.e. the outer mounts
   sit at x = +-0.2921 m instead of the legacy +-0.2159 m.
 - The mid legs are unchanged.
+- **Body mass 194 lb since 2026-11-16** (wood frame ~84 lb + six Z5D120 yaw gearmotors assumed
+  11 lb each + ~44 lb of batteries). `A15+B_nobatt` is the same body without the batteries (150 lb). Every plant generated before that
+  date, and every trained policy, used the earlier 350 lb all-inclusive body: that plant is
+  `A15+B_350lb` (section 4).
 
 What did **not** change versus the legacy golden: splay and re-hinge are rigid transforms of the
 whole leg chain (hip plate, cam rotor, femur, tibia, footpad), so joint-local anchors, link
@@ -49,7 +53,9 @@ there. 2026-08-20 measurement session, user-confirmed against CAD.
 | Item | Value | Constant |
 |---|---|---|
 | Body (x travel-direction, y lateral, z) | 28 x 48 x 12.5 in (0.7112 x 1.2192 x 0.3175 m) | `BODY_LENGTH_X_IN`, `BODY_WIDTH_Y_IN`, `BODY_HEIGHT_IN` |
-| Body mass (all-inclusive) | 350 lb | `BODY_MASS_LB` |
+| Body mass (frame + yaw gearmotors + batteries; 2026-11-16) | 194 lb (84 + 6 x 11 + 44) | `BODY_MASS_LB` |
+| Body mass without batteries (`A15+B_nobatt`, `A15+B_yh8hip`) | 150 lb | `BODY_NO_BATTERY_MASS_LB` |
+| Body mass, pre-2026-11-16 (all-inclusive; `A15+B_350lb` and every historical variant) | 350 lb | `LEGACY_BODY_MASS_LB` |
 | Leg mass, each (incl. both linear actuators) | 26.2 lb | `LEG_MASS_LB` |
 | Outer yaw axis from body end (A15+B) | 2.5 in | `OUTER_LEG_AXIS_FROM_BODY_END_IN` |
 | Outer-row splay (A15+B) | 15 deg | `OUTER_ROW_SPLAY_DEG` |
@@ -93,7 +99,10 @@ Names are defined in `crab_hex_phases.PLANTS`
 
 | Plant name | File | Splay (deg) | Outer axis (in) | Note |
 |---|---|---|---|---|
-| `A15+B`, `main` | `assets/crab.usda` | 15 | 2.5 | plant of record; default, nothing to set |
+| `A15+B`, `main` | `assets/crab.usda` | 15 | 2.5 | plant of record (194 lb body incl. batteries since 2026-11-16); default, nothing to set |
+| `A15+B_350lb` | `assets/variants/crab_simple__splay15_axis2p5in.usda` | 15 | 2.5 | the plant of record up to 2026-11-16 (350 lb body): every trained policy of record. Same bytes and file name those runs recorded |
+| `A15+B_nobatt` | `assets/variants/crab_simple__splay15_axis2p5in_body150lb.usda` | 15 | 2.5 | the 2026-11-16 body without its batteries (150 lb) |
+| `A15+B_yh8hip` | `assets/variants/crab_simple__splay15_axis2p5in_body150lb.usda` + `KRABBY_HIP_ACTUATOR=yh8_500` | 15 | 2.5 | no batteries + 2026-11-16 hip swap: YH8-523D 500 N hip-pitch actuator (333.2 mm retracted, 203.2 mm stroke, 33 mm/s loaded); plate anchor moved 116.8 mm along the mid-stroke rod line. Link masses stay the measured 26.2 lb legs (built with the SLA08). Force is NOT limited in the sim (rigid lead-screw model): read rod force against 500 N |
 | `legacy_golden`, `golden` | `assets/variants/crab_simple__splay00_axis5p5in.usda` | 0 | 5.5 | 2026-08-20 build; every head between the 2026-08-20 rebuild and the a15b lineage. `golden` is the alias used by pre-2026-09-09 records and commands |
 | `B` | `assets/variants/crab_simple__splay00_axis2p5in.usda` | 0 | 2.5 | re-hinge only |
 | `A10` | `assets/variants/crab_simple__splay10_axis5p5in.usda` | 10 | 5.5 | splay only |
@@ -102,8 +111,12 @@ Names are defined in `crab_hex_phases.PLANTS`
 | `A10+B` | `assets/variants/crab_simple__splay10_axis2p5in.usda` | 10 | 2.5 | splay + re-hinge |
 | `A20+B` | `assets/variants/crab_simple__splay20_axis2p5in.usda` | 20 | 2.5 | splay + re-hinge |
 
-`assets/variants/crab_simple__splay15_axis2p5in.usda` also exists and is byte-identical to
-`assets/crab.usda` (pinned by `test_main_asset_is_the_a15b_plant`). The variants are listed in
+Every variant except the main one and `A15+B_nobatt` keeps the 350 lb body (`LEGACY_BODY_MASS_LB`); any other body
+mass adds a `_body<lb>lb` suffix to the file name.
+`assets/variants/crab_simple__splay15_axis2p5in_body194lb.usda` also exists and is byte-identical to
+`assets/crab.usda` (pinned by `test_main_asset_is_the_a15b_plant`).
+`KRABBY_HIP_ACTUATOR` (`sla08` default | `yh8_500`) is read once, when `crab_hex_dimensions` is
+imported; the scene config refuses to build if the environment and the imported value disagree. The variants are listed in
 [assets/variants/MANIFEST.md](../assets/variants/MANIFEST.md) (generated).
 
 **Selecting a plant**
@@ -133,7 +146,7 @@ loads the other's robot.
 
 | Heads | Plant | How to select |
 |---|---|---|
-| A15+B lineage and later (2c head `crab_hex_flat_walk/2026-09-07_04-38-50/model_19996.pt`, 3a head `crab_hex_student/2026-09-08_05-54-01/model_24995.pt`, all `launch_phases.sh --plant A15+B` runs); every sideways and omni head, including the omni policy of record (`crab_hex_omni_task/policy/`: walker c1 `rt_11_p3b_rough`, depth student `rt_12_student` and stand nets `rt_stand_net`; see its README) | `A15+B` | nothing (`KRABBY_PAYLOAD_*` is a training-only mass / CoM event, not a plant) |
+| A15+B lineage and later (2c head `crab_hex_flat_walk/2026-09-07_04-38-50/model_19996.pt`, 3a head `crab_hex_student/2026-09-08_05-54-01/model_24995.pt`, all `launch_phases.sh --plant A15+B` runs); every sideways and omni head, including the omni policy of record (`crab_hex_omni_task/policy/`: walker c1 `rt_11_p3b_rough`, depth student `rt_12_student` and stand nets `rt_stand_net`; see its README) | `A15+B_350lb` (trained on the 350 lb body; on `A15+B` since 2026-11-16 they run on a 194 lb body they never saw) | `--plant A15+B_350lb` / `KRABBY_PLANT=A15+B_350lb` (`KRABBY_PAYLOAD_*` is a training-only mass / CoM event, not a plant) |
 | Legacy-golden heads (2026-08-20 rebuild .. 2026-09-06): golden 30k `crab_hex_flat_walk/2026-09-02_00-42-53/model_29994.pt`, golden 20k `crab_hex_flat_walk/2026-09-01_15-10-31/model_19996.pt`, the era-B campaign heads under `experiments/2026-08-2*/head/` and `2026-08-31_*/head/` | `legacy_golden` | `--plant legacy_golden` / `KRABBY_PLANT=legacy_golden` |
 | May-2026 bundled stage checkpoints under `crab_hex_forward_task/experiments/old-runs/<ts>/` | the pre-generator USD snapshot bundled with the 2026-05-19 and 2026-05-23 runs (byte-identical; the five later May bundles point at the 2026-05-23 copy), e.g. `experiments/old-runs/2026-05-23_10-15-21/crab_simple_2026-05-23_10-15-21.usda` | `KRABBY_HEX_USD_PATH=<that file>` plus their setting of record `KRABBY_HEX_SPAWN_Z=1.05` |
 | Era-A heads (2026-08-04 .. 08-17): the v1 eval baselines under `experiments/eval/baselines/v1/` and the `experiments/2026-08-0*..2026-08-1*/head/` bundles | hand-authored pre-generator `crab_simple.usda` revisions (the cam-shaft model committed as `5ca0a8c`, then `1b42d8d` / `ba8d060`); no plant name resolves to them | not runnable in the current MDP: their `run_meta.json` record 1151-wide observations vs 1149 today and `runner.load` is strict -- records only. Reproduction needs `git show <rev>:assets/crab_simple.usda` as `KRABBY_HEX_USD_PATH` plus that era's code |

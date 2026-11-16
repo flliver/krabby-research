@@ -83,11 +83,42 @@ def test_hand_authored_crab_simple_is_the_campaign_baseline_cube_model():
 
 
 def test_main_asset_is_the_a15b_plant():
-    assert generator.DEFAULT_VARIANT.tag == "splay15_axis2p5in"
+    assert generator.DEFAULT_VARIANT.tag == "splay15_axis2p5in_body194lb"
     assert generator.DEFAULT_VARIANT.row_splay_deg == dims.OUTER_ROW_SPLAY_DEG == 15.0
     assert generator.DEFAULT_VARIANT.outer_axis_from_end_in == dims.OUTER_LEG_AXIS_FROM_BODY_END_IN == 2.5
-    a15b = VARIANTS_DIR / "crab_simple__splay15_axis2p5in.usda"
+    assert generator.DEFAULT_VARIANT.body_mass_lb == dims.BODY_MASS_LB == 194.0  # 84 + 6 x 11 + 44 batteries
+    a15b = VARIANTS_DIR / "crab_simple__splay15_axis2p5in_body194lb.usda"
     assert USDA_PATH.read_bytes() == a15b.read_bytes(), "the A15+B variant file must stay byte-identical to crab.usda"
+
+
+def test_a15b_350lb_plant_is_the_pre_correction_main_asset():
+    """2026-11-16 body-mass correction: the file every trained policy of record recorded keeps its
+    350 lb bytes, and differs from the new main asset ONLY in the body's mass line."""
+    old = VARIANTS_DIR / "crab_simple__splay15_axis2p5in.usda"
+    assert generator.variant_asset_path("A15+B_350lb") == old
+    assert generator.VARIANTS["A15+B_350lb"].body_mass_lb == dims.LEGACY_BODY_MASS_LB == 350.0
+    a = old.read_text().splitlines()
+    for path, body_kg in ((USDA_PATH, 194.0 * dims.LB_TO_KG),
+                          (generator.variant_asset_path("A15+B_nobatt"), 150.0 * dims.LB_TO_KG)):
+        b = path.read_text().splitlines()
+        diff = [(x, y) for x, y in zip(a, b) if x != y]
+        assert len(a) == len(b) and len(diff) == 1, path.name
+        assert "physics:mass = 158.7573295" in diff[0][0] and f"physics:mass = {generator.n(body_kg)}" in diff[0][1]
+    assert sum(_masses_by_prim(old.read_text()).values()) == pytest.approx(230.06, abs=0.05)
+
+
+def test_no_battery_plant_is_the_main_body_minus_the_batteries():
+    v = generator.VARIANTS["A15+B_nobatt"]
+    assert (v.row_splay_deg, v.outer_axis_from_end_in) == (15.0, 2.5)
+    assert v.body_mass_lb == dims.BODY_MASS_LB - dims.BATTERY_MASS_LB == 150.0
+    assert generator.variant_asset_path("A15+B_nobatt").name == "crab_simple__splay15_axis2p5in_body150lb.usda"
+
+
+def test_historical_variants_keep_the_350lb_body():
+    for name, v in generator.VARIANTS.items():
+        if name not in ("A15+B", "A15+B_nobatt"):
+            assert v.body_mass_lb == dims.LEGACY_BODY_MASS_LB, name
+            assert "_body" not in v.tag, name
 
 
 def _masses_by_prim(text: str) -> dict[str, float]:
@@ -128,7 +159,7 @@ def test_total_mass_matches_hardware(prim_masses):
     total = sum(prim_masses.values())
     expected = dims.BODY_MASS_LB * dims.LB_TO_KG + 6.0 * dims.LEG_MASS_LB * dims.LB_TO_KG
     assert total == pytest.approx(expected, abs=1e-3)
-    assert total == pytest.approx(230.06, abs=0.05)
+    assert total == pytest.approx(159.30, abs=0.05)  # 194 lb body (2026-11-16, incl. batteries) + 6 x 26.2 lb legs
 
 
 def test_body_keeps_full_measured_mass(prim_masses):
@@ -191,8 +222,10 @@ def test_committed_variants_match_their_regeneration():
     for f in files:
         tag = f.stem.split("__", 1)[1]
         splay = float(tag.split("_")[0].replace("splay", ""))
-        axis = float(tag.split("_axis")[1].replace("in", "").replace("p", "."))
-        v = generator.MorphVariant(row_splay_deg=splay, outer_axis_from_end_in=axis)
+        axis_tag, _, body_tag = tag.split("_axis")[1].partition("_body")
+        axis = float(axis_tag.replace("in", "").replace("p", "."))
+        body = float(body_tag.replace("lb", "").replace("p", ".")) if body_tag else dims.LEGACY_BODY_MASS_LB
+        v = generator.MorphVariant(row_splay_deg=splay, outer_axis_from_end_in=axis, body_mass_lb=body)
         assert f.read_text() == generator.generate(v), f"{f.name} drifted from its generator"
 
 
@@ -222,7 +255,9 @@ def test_variant_masses_unchanged():
     text = generator.generate(generator.MorphVariant(row_splay_deg=20.0, outer_axis_from_end_in=2.5))
     masses = _masses_by_prim(text)
     total = sum(masses.values())
-    assert total == pytest.approx(230.06, abs=0.05)
+    assert total == pytest.approx(dims.TOTAL_MASS_KG, abs=1e-3)
+    legacy = generator.generate(generator.MorphVariant(20.0, 2.5, dims.LEGACY_BODY_MASS_LB))
+    assert sum(_masses_by_prim(legacy).values()) == pytest.approx(230.06, abs=0.05)
 
 
 def test_manifest_lists_every_plant():

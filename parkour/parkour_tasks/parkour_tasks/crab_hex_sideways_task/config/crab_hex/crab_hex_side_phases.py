@@ -159,6 +159,7 @@ def phase_env(name: str, plant: str | None = None) -> dict[str, str]:
         usd = plant_usd_path(plant)
         if usd:
             ev["KRABBY_HEX_USD_PATH"] = usd
+        ev.update(_fwd.PLANT_ENV.get(plant, {}))
     return ev
 
 

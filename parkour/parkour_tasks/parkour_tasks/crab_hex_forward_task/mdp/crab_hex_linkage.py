@@ -82,8 +82,33 @@ KNEE_LEVER_M = dims.TIBIA_ACT_LEVER_IN * _IN  # 0.0762
 # d = -21.0 in (the clevis bracket sits just above the hole/tip) keeps the rod window
 # [450, 650] mm feasible over the full ROM per the unit-test envelope checks. Still an
 # estimate pending a direct hardware measurement.
-HIP_ANCHOR_U_M = 0.0  # mid-width, directly above the femur pivot
-HIP_ANCHOR_D_M = -21.0 * _IN
+SLA08_HIP_ANCHOR_U_M = 0.0  # mid-width, directly above the femur pivot
+SLA08_HIP_ANCHOR_D_M = -21.0 * _IN
+
+
+def _shifted_hip_anchor(actuator: dict) -> tuple[float, float]:
+    """Plate anchor for a hip actuator of a different pin-to-pin length (2026-11-16 hip swap).
+
+    The new hole sits on the SLA08's rod line at mid-stroke, moved toward the femur pin by the
+    retracted-length difference, so the rod window maps to the same joint range: over the hip ROM
+    the YH8-523D's length tracks ``L_sla08 - 0.1168 m`` within ~1 mm and the moment arm within
+    ~6 %. The identity for the SLA08 itself (shift 0) keeps every trained plant bit-exact.
+    """
+    shift = dims.HIP_ACTUATOR_SLA08["retracted_len_m"] - actuator["retracted_len_m"]
+    if shift == 0.0:
+        return SLA08_HIP_ANCHOR_U_M, SLA08_HIP_ANCHOR_D_M
+    a = FEMUR_ATTACH_R_M
+    mag_a = math.hypot(SLA08_HIP_ANCHOR_U_M, SLA08_HIP_ANCHOR_D_M)
+    beta = math.atan2(SLA08_HIP_ANCHOR_D_M, SLA08_HIP_ANCHOR_U_M)
+    mid = dims.HIP_ACTUATOR_SLA08["retracted_len_m"] + dims.HIP_ACTUATOR_SLA08["stroke_m"] / 2.0
+    th0 = beta + math.acos((a * a + mag_a * mag_a - mid * mid) / (2.0 * a * mag_a))
+    pu, pd = a * math.cos(th0), a * math.sin(th0)
+    du, dd = pu - SLA08_HIP_ANCHOR_U_M, pd - SLA08_HIP_ANCHOR_D_M
+    norm = math.hypot(du, dd)
+    return SLA08_HIP_ANCHOR_U_M + shift * du / norm, SLA08_HIP_ANCHOR_D_M + shift * dd / norm
+
+
+HIP_ANCHOR_U_M, HIP_ANCHOR_D_M = _shifted_hip_anchor(dims.HIP_ACTUATOR)
 
 # Knee actuator anchor (u, d) of the LEGACY hip-plate mount: near the femur pivot on the
 # plate, ~2.3 in outboard of it (close to the plate's outboard edge), at pivot height +2.5 in
@@ -100,7 +125,7 @@ KNEE_MOUNTS = (KNEE_MOUNT_HIP_PLATE, KNEE_MOUNT_FEMUR)
 # The default keeps every recorded run bit-identical; flipping it is a plant change.
 DEFAULT_KNEE_MOUNT = KNEE_MOUNT_HIP_PLATE
 
-# Rod pin-to-pin length window (identical 200 mm stroke class on both joints).
+# Rod pin-to-pin length window (200 mm stroke class; the YH8-523D hip option is 203.2 mm).
 HIP_LEN_MIN_M = dims.HIP_ACTUATOR["retracted_len_m"]
 HIP_LEN_MAX_M = HIP_LEN_MIN_M + dims.HIP_ACTUATOR["stroke_m"]
 KNEE_LEN_MIN_M = dims.KNEE_ACTUATOR["retracted_len_m"]

@@ -36,6 +36,7 @@ import it directly (sys.path insertion of this directory, same pattern as
 """
 
 import math
+import os
 
 IN_TO_M = 0.0254
 LB_TO_KG = 0.45359237
@@ -46,7 +47,18 @@ LB_TO_KG = 0.45359237
 BODY_LENGTH_X_IN = 28.0  # travel-direction dimension; the leg rows run along this side
 BODY_WIDTH_Y_IN = 48.0  # lateral dimension between the two leg-bearing side faces
 BODY_HEIGHT_IN = 12.5
-BODY_MASS_LB = 350.0  # all-inclusive (batteries, electronics, yaw gearmotors)
+# 2026-11-16 body-mass correction (user): the 350 lb all-inclusive figure of the 2026-08-20 session
+# is superseded. Wood frame ~84 lb + six Z5D120 yaw gearmotors (assumed 11 lb each; no published
+# weight -- comparable 90 mm 120 W gearmotors with a 5GU head list 4-5 kg) + ~44 lb of batteries
+# = 194 lb (main plant). The no-battery body (150 lb) is plant ``A15+B_nobatt`` (and the 500 N hip
+# plant ``A15+B_yh8hip``). Every plant generated before this date (incl. the trained policies of
+# record) used LEGACY_BODY_MASS_LB; the ``A15+B_350lb`` plant keeps that body.
+BODY_FRAME_MASS_LB = 84.0
+YAW_GEARMOTOR_MASS_LB = 11.0  # assumed (user, 2026-11-16) pending a weighing
+BATTERY_MASS_LB = 44.0
+BODY_NO_BATTERY_MASS_LB = BODY_FRAME_MASS_LB + 6.0 * YAW_GEARMOTOR_MASS_LB  # 150.0
+BODY_MASS_LB = BODY_NO_BATTERY_MASS_LB + BATTERY_MASS_LB  # 194.0
+LEGACY_BODY_MASS_LB = 350.0  # 2026-08-20 all-inclusive (batteries, electronics, yaw gearmotors)
 
 BODY_SIZE_M = (
     BODY_LENGTH_X_IN * IN_TO_M,  # 0.7112
@@ -159,13 +171,33 @@ YAW_HARD_LIMIT_DEG = 28.0  # soft = 25.2 deg > 25.0 deg cam throw
 # Actuators (user-confirmed against hardware/Uno-v0.2/motor-sourcing-summary.md)
 # --------------------------------------------------------------------------------------
 # Hip-pitch: Sunline SLA08-24 (label: SLA08-24-100-200, 24 V, IP65, max 10 A).
-HIP_ACTUATOR = {
+HIP_ACTUATOR_SLA08 = {
     "force_n": 2000.0,
     "stroke_m": 0.200,
     "speed_loaded_m_s": 0.028,
     "retracted_len_m": 0.450,  # from the label's trailing -450; verify on hardware
     "mass_kg_est": 3.0,
 }
+# 2026-11-16 hip swap candidate (user): Yuhuang YH8-523D-203.2-333.2-24-40-500-HALL (label: stroke
+# 203.2 mm, 24 V, 40 mm/s, 500 N, 80 W, duty max 10 % / 2 min per 18 min). 333.2 mm retracted
+# pin-to-pin is read from the part number -- verify on hardware. Loaded speed 33 mm/s is the
+# sourcing doc's YH8-523D figure at 500 N (the label's 40 mm/s is the no-load class).
+HIP_ACTUATOR_YH8_500 = {
+    "force_n": 500.0,
+    "stroke_m": 0.2032,
+    "speed_loaded_m_s": 0.033,
+    "retracted_len_m": 0.3332,
+    "mass_kg_est": 1.5,
+}
+# ``KRABBY_HIP_ACTUATOR`` selects the hip-pitch actuator for the LINKAGE (rod window, rod speed,
+# rated force, anchor -- see crab_hex_linkage): ``sla08`` (default, every trained policy) or
+# ``yh8_500`` (plant ``A15+B_yh8hip``). Link MASSES never follow it: the USD is generated from the
+# measured 26.2 lb leg built with the SLA08 (see _RAW_LINK_KG), so the generator stays env-free.
+HIP_ACTUATORS = {"sla08": HIP_ACTUATOR_SLA08, "yh8_500": HIP_ACTUATOR_YH8_500}
+HIP_ACTUATOR_NAME = os.environ.get("KRABBY_HIP_ACTUATOR", "").strip() or "sla08"
+if HIP_ACTUATOR_NAME not in HIP_ACTUATORS:
+    raise ValueError(f"KRABBY_HIP_ACTUATOR={HIP_ACTUATOR_NAME!r}; known: {sorted(HIP_ACTUATORS)}")
+HIP_ACTUATOR = HIP_ACTUATORS[HIP_ACTUATOR_NAME]
 # Knee: Yuhuang YH8-523D.
 KNEE_ACTUATOR = {
     "force_n": 500.0,
@@ -223,7 +255,7 @@ _TIBIA_PLY_KG = _ply_mass_kg(
 # plate (crab_hex_linkage.KNEE_MOUNT_FEMUR). Its mass is still booked to the hip link here and
 # in the generated USD; moving it to the femur is a plant (asset) change, not yet made.
 _RAW_LINK_KG = {
-    "hip": _HIP_PLY_KG + HIP_ACTUATOR["mass_kg_est"] + KNEE_ACTUATOR["mass_kg_est"],
+    "hip": _HIP_PLY_KG + HIP_ACTUATOR_SLA08["mass_kg_est"] + KNEE_ACTUATOR["mass_kg_est"],
     "femur": _FEMUR_PLY_KG,
     "tibia": _TIBIA_PLY_KG,
 }
@@ -236,7 +268,9 @@ LEG_MASS_KG = LEG_MASS_LB * LB_TO_KG
 # above), so each leg's prims -- links + footpad + camshaft -- sum to exactly the measured
 # weight and the body keeps its full measured mass.
 BODY_MASS_KG = BODY_MASS_LB * LB_TO_KG
-TOTAL_MASS_KG = BODY_MASS_KG + 6.0 * LEG_MASS_KG  # 230.06
+TOTAL_MASS_KG = BODY_MASS_KG + 6.0 * LEG_MASS_KG  # 159.30 (230.06 before 2026-11-16)
+LEGACY_BODY_MASS_KG = LEGACY_BODY_MASS_LB * LB_TO_KG
+LEGACY_TOTAL_MASS_KG = LEGACY_BODY_MASS_KG + 6.0 * LEG_MASS_KG  # 230.06
 
 # Hip-link center of mass in the PLATE plane, as signed fractions of the plate's width
 # (positive = outboard of the plate center) and length (positive = up from the plate
@@ -254,12 +288,12 @@ _KNEE_ACT_CG_Y_FROM_WALL_IN = FEMUR_PIVOT_OUTBOARD_IN + 2.333  # near the outboa
 
 _HIP_COM_Y_FROM_WALL_IN = (
     _HIP_PLY_KG * (HIP_PLATE_WIDTH_IN / 2.0)
-    + HIP_ACTUATOR["mass_kg_est"] * FEMUR_PIVOT_OUTBOARD_IN
+    + HIP_ACTUATOR_SLA08["mass_kg_est"] * FEMUR_PIVOT_OUTBOARD_IN
     + KNEE_ACTUATOR["mass_kg_est"] * _KNEE_ACT_CG_Y_FROM_WALL_IN
 ) / _RAW_LINK_KG["hip"]
 _HIP_COM_Z_FROM_CENTER_IN = (
     _HIP_PLY_KG * 0.0
-    + HIP_ACTUATOR["mass_kg_est"] * _HIP_ACT_CG_Z_IN
+    + HIP_ACTUATOR_SLA08["mass_kg_est"] * _HIP_ACT_CG_Z_IN
     + KNEE_ACTUATOR["mass_kg_est"] * _PIVOT_Z_FROM_CENTER_IN
 ) / _RAW_LINK_KG["hip"]
 
@@ -271,7 +305,7 @@ HIP_COM_LENGTH_FRACTION = _HIP_COM_Z_FROM_CENTER_IN / HIP_PLATE_LENGTH_IN
 # frame: (b, z) with +b = the WALL/hinge side of the mid-width line, z up from the plate
 # center. The hip actuator hangs mid-width; the knee actuator sits ~2.33 in OUTBOARD of
 # mid-width (negative b) at pivot height.
-HIP_ACT_POINT_MASS_KG = HIP_ACTUATOR["mass_kg_est"] * _MASS_SCALE
+HIP_ACT_POINT_MASS_KG = HIP_ACTUATOR_SLA08["mass_kg_est"] * _MASS_SCALE
 KNEE_ACT_POINT_MASS_KG = KNEE_ACTUATOR["mass_kg_est"] * _MASS_SCALE
 HIP_ACT_CG_PLATE_IN = (0.0, _HIP_ACT_CG_Z_IN)
 KNEE_ACT_CG_PLATE_IN = (-(_KNEE_ACT_CG_Y_FROM_WALL_IN - HIP_PLATE_WIDTH_IN / 2.0), _PIVOT_Z_FROM_CENTER_IN)

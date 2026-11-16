@@ -96,10 +96,16 @@ class MorphVariant:
 
     row_splay_deg: float = dims.OUTER_ROW_SPLAY_DEG
     outer_axis_from_end_in: float = dims.OUTER_LEG_AXIS_FROM_BODY_END_IN
+    # Body (chassis) mass, lb. Not a mount transform: the 2026-11-16 body-mass correction. Every
+    # plant generated before it carries ``dims.LEGACY_BODY_MASS_LB`` (350) and keeps its file name;
+    # any other body mass adds a ``_body<lb>lb`` suffix to the tag.
+    body_mass_lb: float = dims.BODY_MASS_LB
 
     def __post_init__(self) -> None:
         if not 0.0 <= self.row_splay_deg <= 20.0:
             raise ValueError(f"row_splay_deg must be within [0, 20] deg, got {self.row_splay_deg}")
+        if not self.body_mass_lb > 0.0:
+            raise ValueError(f"body_mass_lb must be positive, got {self.body_mass_lb}")
         if not 0.0 < self.outer_axis_from_end_in < dims.BODY_LENGTH_X_IN / 2.0:
             raise ValueError(
                 f"outer_axis_from_end_in must lie inside the half body length, got "
@@ -108,35 +114,57 @@ class MorphVariant:
 
     @property
     def tag(self) -> str:
-        return f"splay{int(round(self.row_splay_deg)):02d}_axis{self.outer_axis_from_end_in:g}in".replace(".", "p")
+        tag = f"splay{int(round(self.row_splay_deg)):02d}_axis{self.outer_axis_from_end_in:g}in"
+        if self.body_mass_lb != dims.LEGACY_BODY_MASS_LB:
+            tag += f"_body{self.body_mass_lb:g}lb"
+        return tag.replace(".", "p")
+
+    @property
+    def body_mass_kg(self) -> float:
+        return self.body_mass_lb * dims.LB_TO_KG
+
+    @property
+    def total_mass_kg(self) -> float:
+        return self.body_mass_kg + 6.0 * dims.LEG_MASS_KG
 
 
 DEFAULT_VARIANT = MorphVariant()
 LEGACY_GOLDEN_VARIANT = MorphVariant(
     row_splay_deg=dims.LEGACY_OUTER_ROW_SPLAY_DEG,
     outer_axis_from_end_in=dims.LEGACY_OUTER_LEG_AXIS_FROM_BODY_END_IN,
+    body_mass_lb=dims.LEGACY_BODY_MASS_LB,
 )
+_L = dims.LEGACY_BODY_MASS_LB
 MAIN_ASSET = REPO_ROOT / "assets" / "crab.usda"
 VARIANTS_DIR = REPO_ROOT / "assets" / "variants"
 # Hand-authored historical asset (2026-08-09 campaign-baseline Cube model); never generated here.
 HAND_AUTHORED_ASSET = REPO_ROOT / "assets" / "crab_simple.usda"
 
 # Named plants (the training-side table in ``crab_hex_phases.PLANTS`` is locked to this one by
-# a unit test). ``A15+B`` IS the main asset; its variant file is kept byte-identical so the runs
-# that recorded ``assets/variants/crab_simple__splay15_axis2p5in.usda`` stay resolvable.
+# a unit test). ``A15+B`` IS the main asset; its variant file is kept byte-identical to it. Since the
+# 2026-11-16 body-mass correction that file is ``crab_simple__splay15_axis2p5in_body194lb.usda``; the
+# file the a15b-lineage / phase-pipeline / omni runs recorded, ``crab_simple__splay15_axis2p5in.usda``,
+# keeps its 350 lb bytes as plant ``A15+B_350lb``.
 # ``legacy_golden`` is the 2026-08-20 measured-hardware build (splay 0, axes 5.5 in).
 VARIANTS: dict[str, MorphVariant] = {
     "A15+B": DEFAULT_VARIANT,
+    # the plant of record up to 2026-11-16 (350 lb body): every trained policy of record; its file
+    # name is the one those runs recorded
+    "A15+B_350lb": MorphVariant(15.0, 2.5, _L),
+    # the 2026-11-16 body without its ~44 lb of batteries (also the USD of plant A15+B_yh8hip)
+    "A15+B_nobatt": MorphVariant(15.0, 2.5, dims.BODY_NO_BATTERY_MASS_LB),
     "legacy_golden": LEGACY_GOLDEN_VARIANT,
-    "B": MorphVariant(0.0, 2.5),
-    "A10": MorphVariant(10.0, 5.5),
-    "A15": MorphVariant(15.0, 5.5),
-    "A20": MorphVariant(20.0, 5.5),
-    "A10+B": MorphVariant(10.0, 2.5),
-    "A20+B": MorphVariant(20.0, 2.5),
+    "B": MorphVariant(0.0, 2.5, _L),
+    "A10": MorphVariant(10.0, 5.5, _L),
+    "A15": MorphVariant(15.0, 5.5, _L),
+    "A20": MorphVariant(20.0, 5.5, _L),
+    "A10+B": MorphVariant(10.0, 2.5, _L),
+    "A20+B": MorphVariant(20.0, 2.5, _L),
 }
 VARIANT_NOTES = {
-    "A15+B": "plant of record = assets/crab.usda (this file is byte-identical to it)",
+    "A15+B": "plant of record = assets/crab.usda (this file is byte-identical to it); 194 lb body (incl. batteries) since 2026-11-16",
+    "A15+B_nobatt": "A15+B with the 2026-11-16 body minus its batteries (150 lb); the USD of the 500 N hip plant A15+B_yh8hip",
+    "A15+B_350lb": "the plant of record up to 2026-11-16 (350 lb all-inclusive body): every trained policy of record",
     "legacy_golden": "2026-08-20 measured-hardware build (splay 0, axes 5.5 in); every head between the 2026-08-20 rebuild and the a15b lineage",
     "B": "re-hinge only", "A10": "splay only", "A15": "splay only", "A20": "splay only",
     "A10+B": "splay + re-hinge", "A20+B": "splay + re-hinge",
@@ -157,16 +185,19 @@ def variant_files() -> dict[str, Path]:
 
 
 def manifest_text() -> str:
-    rows = ["| plant | tag | splay (deg) | outer axis (in) | file | note |", "|---|---|---|---|---|---|"]
+    rows = ["| plant | tag | splay (deg) | outer axis (in) | body (lb) | file | note |", "|---|---|---|---|---|---|---|"]
     for name, v in VARIANTS.items():
         rel = variant_asset_path(name).relative_to(REPO_ROOT)
-        rows.append(f"| `{name}` | `{v.tag}` | {v.row_splay_deg:g} | {v.outer_axis_from_end_in:g} | "
+        rows.append(f"| `{name}` | `{v.tag}` | {v.row_splay_deg:g} | {v.outer_axis_from_end_in:g} | {v.body_mass_lb:g} | "
                     f"`{rel}` | {VARIANT_NOTES.get(name, '')} |")
     return (
         "# Crab-hexapod plant variants\n\n"
         "GENERATED by `assets/scripts/generate_crab.py --all-variants` -- do not hand-edit.\n\n"
         "The MAIN asset is `assets/crab.usda` (plant of record `A15+B`: 15 deg outward splay of the "
-        "front/rear leg mounts, outer yaw axes 2.5 in from the body ends). `legacy_golden` is the "
+        "front/rear leg mounts, outer yaw axes 2.5 in from the body ends; 194 lb body since the 2026-11-16 "
+        "body-mass correction, batteries included; `A15+B_nobatt` leaves them out). `A15+B_350lb` is the same geometry with the earlier "
+        "350 lb all-inclusive body that every trained policy of record used; the other variants keep "
+        "that 350 lb body too. `legacy_golden` is the "
         "2026-08-20 measured-hardware build (splay 0, axes 5.5 in) that every head from the 2026-08-20 "
         "rebuild up to the a15b lineage was trained on. `assets/crab_simple.usda` is NOT in this table: "
         "it is the hand-authored Cube model of the 2026-08-09 campaign baseline, kept as a historical "
@@ -1032,7 +1063,7 @@ def materials_block() -> str:
 '''
 
 
-def chassis_block() -> str:
+def chassis_block(body_mass_kg: float = dims.BODY_MASS_KG) -> str:
     bx, by, bz = dims.BODY_SIZE_M
     return f'''    def Xform "chassis"
     {{
@@ -1045,7 +1076,7 @@ def chassis_block() -> str:
             prepend apiSchemas = ["PhysicsMassAPI", "PhysicsRigidBodyAPI", "PhysxRigidBodyAPI", "PhysicsCollisionAPI", "PhysxCollisionAPI", "MaterialBindingAPI"]
         )
         {{
-            float physics:mass = {n(dims.BODY_MASS_KG)}
+            float physics:mass = {n(body_mass_kg)}
             float3[] extent = [(-0.5, -0.5, -0.5), (0.5, 0.5, 0.5)]
             rel material:binding = </krabby/PlyWood> (
                 bindMaterialAs = "weakerThanDescendants"
@@ -1086,7 +1117,7 @@ def Xform "krabby" (
     parts.append("\n")
     parts.append("\n".join(fixed_joint_block(legs[name]) for name in JOINT_LEG_ORDER))
     parts.append("    }\n")
-    parts.append("\n" + chassis_block())
+    parts.append("\n" + chassis_block(variant.body_mass_kg))
     parts.append("\n" + GRAPHS_BLOCK)
     parts.append("}\n")
     return "".join(parts)
@@ -1139,7 +1170,7 @@ def main() -> None:
         parser.error("assets/crab_simple.usda is the hand-authored historical Cube model; this generator never writes it")
     text = generate(variant)
     out.write_text(text)
-    total = dims.TOTAL_MASS_KG
+    total = variant.total_mass_kg
     print(
         f"wrote {out} ({len(text.splitlines())} lines); total robot mass {total:.2f} kg; "
         f"variant {variant.tag}"
