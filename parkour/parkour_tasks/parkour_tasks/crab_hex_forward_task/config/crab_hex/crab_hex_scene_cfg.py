@@ -165,6 +165,16 @@ def _crab_robot_cfg() -> ArticulationCfg:
     # Penetrating spawns cause a violent depenetration transient (measured earlier);
     # re-derive whenever the default pose changes. Measured settled root: 1.064 over z=0.
     spawn_z = float(os.environ.get("KRABBY_HEX_SPAWN_Z", "1.085"))
+    # KRABBY_HIP_ACTUATOR (plant A15+B_yh8hip) is read once, at crab_hex_dimensions import: an env var
+    # set after that import would silently run the SLA08 linkage. Fail loudly instead.
+    from parkour_tasks.crab_hex_forward_task.mdp import crab_hex_dimensions as _dims
+
+    _want_hip = os.environ.get("KRABBY_HIP_ACTUATOR", "").strip() or "sla08"
+    if _want_hip != _dims.HIP_ACTUATOR_NAME:
+        raise RuntimeError(
+            f"KRABBY_HIP_ACTUATOR={_want_hip!r} but crab_hex_dimensions was imported with "
+            f"{_dims.HIP_ACTUATOR_NAME!r}: set it (or KRABBY_PLANT) before any crab_hex import"
+        )
     return ArticulationCfg(
         prim_path="{ENV_REGEX_NS}/Robot",
         spawn=sim_utils.UsdFileCfg(

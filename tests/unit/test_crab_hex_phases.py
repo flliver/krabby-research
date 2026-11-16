@@ -114,7 +114,11 @@ class TestActivation:
 
     def test_plant_name_for_path(self, ph):
         assert ph.plant_name_for_path("/x/assets/crab.usda") == "A15+B"
-        assert ph.plant_name_for_path("/x/assets/variants/crab_simple__splay15_axis2p5in.usda") == "A15+B"
+        assert ph.plant_name_for_path("/x/assets/variants/crab_simple__splay15_axis2p5in_body194lb.usda") == "A15+B"
+        # the no-battery body (also the 500 N hip plant's USD): the first table entry wins
+        assert ph.plant_name_for_path("/x/assets/variants/crab_simple__splay15_axis2p5in_body150lb.usda") == "A15+B_nobatt"
+        # the pre-2026-11-16 main asset (350 lb body) keeps its file name as its own plant
+        assert ph.plant_name_for_path("/x/assets/variants/crab_simple__splay15_axis2p5in.usda") == "A15+B_350lb"
         assert ph.plant_name_for_path("/x/assets/variants/crab_simple__splay00_axis5p5in.usda") == "legacy_golden"
         assert ph.plant_name_for_path("/x/assets/crab_simple.usda") is None  # hand-authored historical model, not a plant
         assert ph.plant_name_for_path("/x/assets/variants/crab_simple__splay20_axis2p5in.usda") == "A20+B"
@@ -122,7 +126,9 @@ class TestActivation:
 
     def test_plant_table_matches_generator_variants(self, ph):
         gen = _load(REPO / "assets/scripts/generate_crab.py", "generate_crab_for_test")
-        table = {n: Path(p).name for n, p in ph.PLANTS.items() if p is not None and n != "golden"}
+        # plants with non-USD knobs (PLANT_ENV) reuse a generated file under their own name
+        table = {n: Path(p).name for n, p in ph.PLANTS.items()
+                 if p is not None and n != "golden" and n not in ph.PLANT_ENV}
         expected = {n: gen.variant_asset_path(n).name for n in gen.VARIANTS if n != "A15+B"}
         assert table == expected
         assert gen.MAIN_ASSET.name == ph.MAIN_ASSET.name == "crab.usda"

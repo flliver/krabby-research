@@ -45,10 +45,18 @@ MAIN_PLANT = "A15+B"
 MAIN_ASSET = ASSETS / "crab.usda"
 # file names that mean "the main plant" (the variant file is byte-identical to crab.usda and is
 # what the a15b lineage / phase-pipeline runs recorded)
-MAIN_ASSET_NAMES = ("crab.usda", "crab_simple__splay15_axis2p5in.usda")
+# Since the 2026-11-16 body-mass correction (194 lb body) the main asset's variant twin is the
+# ``_body194lb`` file; the file those runs recorded is now plant ``A15+B_350lb`` (unchanged bytes).
+MAIN_ASSET_NAMES = ("crab.usda", "crab_simple__splay15_axis2p5in_body194lb.usda")
 PLANTS: dict[str, str | None] = {
     "A15+B": None,
     "main": None,
+    # the plant of record up to 2026-11-16 (350 lb all-inclusive body): every trained policy of record
+    "A15+B_350lb": "variants/crab_simple__splay15_axis2p5in.usda",
+    # A15+B with the 2026-11-16 body minus its batteries (150 lb)
+    "A15+B_nobatt": "variants/crab_simple__splay15_axis2p5in_body150lb.usda",
+    # the no-battery USD + the YH8-523D 500 N hip-pitch actuator (2026-11-16 hip swap): see PLANT_ENV
+    "A15+B_yh8hip": "variants/crab_simple__splay15_axis2p5in_body150lb.usda",
     # 2026-08-20 measured-hardware build (splay 0, axes 5.5 in): the "golden"/"base" plant of every
     # pre-a15b head. (``assets/crab_simple.usda`` is NOT a plant: since 2026-09-09 it is the hand-authored
     # 2026-08-09 campaign-baseline Cube model, kept for reference; no plant name maps to it.)
@@ -60,6 +68,13 @@ PLANTS: dict[str, str | None] = {
     "A20": "variants/crab_simple__splay20_axis5p5in.usda",
     "A10+B": "variants/crab_simple__splay10_axis2p5in.usda",
     "A20+B": "variants/crab_simple__splay20_axis2p5in.usda",
+}
+
+
+# Non-USD plant facts: knobs a named plant sets besides its USD (read at import by
+# crab_hex_dimensions, so they must be in the environment before any crab_hex mdp import).
+PLANT_ENV: dict[str, dict[str, str]] = {
+    "A15+B_yh8hip": {"KRABBY_HIP_ACTUATOR": "yh8_500"},
 }
 
 
@@ -274,6 +289,7 @@ def phase_env(name: str, plant: str | None = None) -> dict[str, str]:
         usd = plant_usd_path(plant)
         if usd:
             ev["KRABBY_HEX_USD_PATH"] = usd
+        ev.update(PLANT_ENV.get(plant, {}))
     return ev
 
 
@@ -293,6 +309,7 @@ def activate_phase(environ: MutableMapping[str, str] | None = None) -> dict[str,
         usd = plant_usd_path(plant)
         if usd:
             expanded["KRABBY_HEX_USD_PATH"] = usd
+        expanded.update(PLANT_ENV.get(plant, {}))
     for k, v in expanded.items():
         if k in ("KRABBY_PHASE", "KRABBY_PLANT"):
             continue
