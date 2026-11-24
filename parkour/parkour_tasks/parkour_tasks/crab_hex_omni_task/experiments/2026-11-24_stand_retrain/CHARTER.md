@@ -208,3 +208,32 @@ model_5000, SN_RT model_4000).
   ~3 mm/s at PWM 128). The plant assumes 33 mm/s loaded on both: right for the knee at PWM 200 unloaded, ~20-30 % fast for
   the hip, and no load derating. To settle with the force model (after f1): hip ~26 mm/s, knee ~33 mm/s at PWM 200, and a
   load-dependent slowdown / DR range.
+- **Fable geometry review (fresh context, fable 5.2 high, read-only) of 5fb6439b..a1abe812**, findings and resolutions:
+  1. BLOCKER for the retrain: `2026-10-13_stand_height/scripts/sh_kin.py` restates the LEGACY linkage (4.74-in pin, no
+     phase, hip-plate knee, 3.0-in lever) and shifts the anchor by the plant's non-physical retracted length; under the
+     plant env it gives a wrong posture map without error (TK0 -82.9 deg, U0 1.47 m); also legacy-bound H_SETTLED 1.064,
+     h range 0.719-1.346, `sn_dagger_spec.PLANT = "A15+B"`. -> To port before any training (plan step); not done yet.
+  2. MAJOR: the USD hip plate at CAD height blocks the curled tibia (overlap from hip ~244 / 752, matching Isaac); raised
+     with the pivot, the tibia meets the belly at 928 / 1004 (robot 941-1003). -> **Nick: "Move it now"**: the plate rides
+     with the pivot in the generator (bit-identical for the CAD pivot). MEAS p2 still to confirm.
+  3. MAJOR: the knee map runs 5-6.6 deg below the phone's interior angles at 508-706. -> Refit v3 drops the stale first-fit
+     knee priors (b0 8 +- 5, dk 40 +- 20; lever prior widened to 3.0 +- 1.0): the map barely moves (500 -> 92.7); a probe at
+     tibia sigma 1 only shifts the misfit (-3 / +2). It is the four-bar's SHAPE: the residual stays ~3-6 deg at 500-700
+     counts (~2-3 in of toe). Recorded as an error band; a lookup-table knee is a possible follow-up.
+  4. MAJOR (risk): the equivalent hip is right by virtual work for a rigid joint, nothing at run time uses absolute rod
+     lengths except sh_kin; segment-mean moment arms within -13..+7 % of the measured map; past 846 counts the shape is the
+     family's. Compliance: the map was fitted hanging (femur ~2 deg down); stance load is reversed and 4-6x larger, so a
+     linear mount could put the femur ~8-12 deg UP from the map (extrapolation, unmeasured). -> Report risk.
+  5. MINOR: the pivot datum was compared in the leg plane while the ruler reads pu * cos(psi). -> Fixed in refit v3 (pu 3.24
+     in in the plane = 2.94 in from the wall at the fitted 25-deg yaw). Pose agreement rests on that fitted yaw (MEAS y1).
+  6. MINOR: the current-sense proxy fed |theta_k| into the knee arm; with the 16-deg lever phase that under-reads knee force
+     by 7-23 % at 110-132 deg. -> Fixed for the measured leg only (left-convention angle by joint name); legacy unchanged.
+  7. MINOR: force and speed not limiting (effort caps 1000 / 400 N m vs 63 N m; hip slew 33 vs 25.5-27.8 mm/s measured).
+     -> Speeds set to the a1 measurements (hip 26.6, knee 33.5 mm/s at PWM 200, leg hanging); force waits on f1.
+  8. MINOR: transcription / stale comments (pivot-height and stroke notes, v1 numbers in the linkage, dims, generator note,
+     MANIFEST; pose-check JSON before the counts fix). -> Fixed; pose check re-run on the v3 plant.
+  9. MINOR: guard gaps (foot_fk and sh_kin load private dims copies; a non-table USD path skips the plant check; a pre-set
+     KRABBY_HEX_SPAWN_Z wins). -> sh_kin gets a geometry guard in its port; the rest go to the report's open items.
+- **Refit v3 FROZEN** (`results/refit_leg_v3.json`, data `results/refit_data_v3.json`) and in the plant: hip -42.3 .. +68.4
+  deg (5.27 counts/mm), knee 19.6 .. 132.7 deg, pivot 3.24 in (leg plane) / +2.57 in, plate raised with it; neutral hip -1.67
+  / knee 79.1 deg; spawn 0.940 m; speeds hip 26.6 / knee 33.5 mm/s.

@@ -74,15 +74,16 @@ _IN = dims.IN_TO_M
 # --------------------------------------------------------------------------------------
 # Leg geometry (``dims.LEG_GEOMETRY_NAME``, KRABBY_LEG_GEOMETRY): ``legacy`` = the 2026-08-20 CAD/estimate linkage
 # below (every trained policy); ``hw_2026_11_24`` = the leg measured on the robot on 2026-11-24 (fitted hip
-# linkage with a femur-pin phase, femur-mounted knee with the fitted lever; see "Measured leg" below).
+# linkage (an equivalent four-bar on the measured angle map) with a femur-pin phase, femur-mounted knee with the fitted
+# lever; see "Measured leg" below).
 LEG_GEOMETRY = dims.LEG_GEOMETRY_NAME
 _HW = LEG_GEOMETRY == dims.LEG_GEOMETRY_HW_2026_11_24
 _HW_FIT = dims.HW_FIT_2026_11_24
 
 FEMUR_ATTACH_R_M = (_HW_FIT["a_f"] if _HW else dims.FEMUR_ACT_ATTACH_FROM_HIP_PIVOT_IN) * _IN  # legacy 0.1204
 # Angle of the hip rod's femur pin off the femur axis, measured like theta_h (+ = toward the femur's lower /
-# toe-side edge). Legacy 0 (pin on the axis); the measured leg's pin sits 11.05 deg below the centreline
-# (fitted ``dp`` = -11.05 deg toward the upper edge). Applied only when nonzero, so legacy is bit-identical.
+# toe-side edge). Legacy 0 (pin on the axis); on the measured leg it is the EQUIVALENT linkage's fitted ``-dp`` (a few
+# degrees; see crab_hex_dimensions.HW_FIT_2026_11_24). Applied only when nonzero, so legacy is bit-identical.
 HIP_PIN_PHASE_RAD = -math.radians(_HW_FIT["dp"]) if _HW else 0.0
 FEMUR_LEN_M = dims.FEMUR_HINGE_TO_HINGE_M  # 0.5842
 KNEE_LEVER_M = (_HW_FIT["r"] if _HW else dims.TIBIA_ACT_LEVER_IN) * _IN  # legacy 0.0762
@@ -362,7 +363,7 @@ def knee_default_right_rad() -> float:
 # +s along the femur toward the knee, +n the femur normal on the toe side (= +d at
 # theta_h = 0). The knee pivot is (FEMUR_LEN_M, 0) and the lever pin sits
 # KNEE_LEVER_M * (sin(theta_k - phase), -cos(theta_k - phase)) from it, whatever the hip angle
-# (phase = KNEE_FEMUR_LEVER_PHASE_RAD: 0 on the legacy-derived mount, the fitted 41.4 deg on the measured leg).
+# (phase = KNEE_FEMUR_LEVER_PHASE_RAD: 0 on the legacy-derived mount, the fitted ``dk`` (~16 deg) on the measured leg).
 # --------------------------------------------------------------------------------------
 # Anchor ESTIMATE: the hip-plate anchor above, rotated into the femur frame at the hip
 # default (about 2.26 in along the femur from the hip pivot and 2.56 in off its centre line
@@ -371,8 +372,8 @@ def knee_default_right_rad() -> float:
 # mount. Replace with the measured bracket position when it is taken; the unit tests pin
 # this derivation, so they will flag that the mounts then no longer agree at the default.
 # On the MEASURED leg (hw_2026_11_24) the anchor and lever are the fitted ones instead: the anchor on the femur
-# axis D = 18.3 in from the knee toward the pivot (the fit leaves D loose, +-4 in: only counts 0 and 157 pin the
-# knee map), the lever pin at r = 3.40 in, phased 41.4 deg toward the tibia's actuator-arm edge.
+# axis D = 17.14 in from the knee toward the pivot (measured: the femur's outer hole, 5.86 in from the hip pivot), the lever
+# pin at the fitted r (~3.45 in) phased the fitted dk (~16 deg) toward the tibia's actuator-arm edge (crab_hex_dimensions).
 if _HW:
     KNEE_FEMUR_ANCHOR_S_M = FEMUR_LEN_M - _HW_FIT["D"] * _IN
     KNEE_FEMUR_ANCHOR_N_M = 0.0

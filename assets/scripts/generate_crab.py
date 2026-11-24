@@ -181,7 +181,7 @@ VARIANT_NOTES = {
     "A15+B": "plant of record = assets/crab.usda (this file is byte-identical to it); 194 lb body (incl. batteries) since 2026-11-16",
     "A15+B_nobatt": "A15+B with the 2026-11-16 body minus its batteries (150 lb); the USD of the 500 N hip plant A15+B_yh8hip",
     "A15+B_350lb": "the plant of record up to 2026-11-16 (350 lb all-inclusive body): every trained policy of record",
-    "A15+B_hw1124": "A15+B (194 lb body) with the leg measured on the robot 2026-11-24: fitted hip 68 deg up .. 71 deg down, femur-mounted knee 8 .. 134 deg interior; needs KRABBY_PLANT=A15+B_hw1124 (sets the linkage)",
+    "A15+B_hw1124": "A15+B (194 lb body) with the leg measured on the robot 2026-11-24: femur pivot and hip plate ~5.8 in higher, measured pitch ranges (refit in experiments/2026-11-24_stand_retrain); needs KRABBY_PLANT=A15+B_hw1124 (sets the linkage)",
     "legacy_golden": "2026-08-20 measured-hardware build (splay 0, axes 5.5 in); every head between the 2026-08-20 rebuild and the a15b lineage",
     "B": "re-hinge only", "A10": "splay only", "A15": "splay only", "A20": "splay only",
     "A10+B": "splay + re-hinge", "A20+B": "splay + re-hinge",
@@ -419,7 +419,12 @@ class Leg:
         self.pivot_z = pivot_z
         self.yaw_y = sy * wall_y
         self.hip_center_y = sy * (wall_y + plate_w / 2.0)
-        self.hip_center_z = dims.HIP_PLATE_CENTER_Z_M  # == 0 by the invariant
+        # The hip plate rides with the femur pivot: the measured leg's pivot is ~5.8 in above the CAD's and so, by the
+        # 2026-11-24 evidence, is its plate (at the CAD height the plate's lower end blocked the curled tibia in Isaac;
+        # raised, the tibia meets the belly at hip ~930 / 1000 counts, the robot at 941-1003; the measured 15.75-16 in
+        # anchor distance = the CAD anchor hole minus the 4.6-in re-drill). 0 shift for the CAD pivot (bit-identical).
+        _legacy_pivot_z = dims.femur_pivot_m(dims.LEG_GEOMETRY_LEGACY)[1]
+        self.hip_center_z = dims.HIP_PLATE_CENTER_Z_M + (pivot_z - _legacy_pivot_z)  # == 0 for the CAD pivot
         self.pivot_y = sy * (wall_y + pivot_out)
         self.femur_center_y = sy * (
             wall_y + pivot_out + dims.FEMUR_HINGE_TO_HINGE_M / 2.0
@@ -465,7 +470,7 @@ class Leg:
             self.hip_center_z / dims.BODY_SIZE_M[2],
         )
         self.yaw_pos1_y = -sy * plate_w / 2.0  # plate's inboard edge, at the wall (metric)
-        self.hipfemur_pos0_z = pivot_z - self.hip_center_z  # -0.2413 on the plate (CAD pivot)
+        self.hipfemur_pos0_z = pivot_z - self.hip_center_z  # -0.2413 on the plate (the CAD hole, for every geometry)
         # pivot offset from the plate's mid-width, outboard (+sy in the plate frame); 0 for the CAD pivot
         self.hipfemur_pos0_y = sy * (pivot_out - plate_w / 2.0)
         self.hipfemur_pos1_y = -sy * dims.FEMUR_HINGE_TO_HINGE_M / 2.0

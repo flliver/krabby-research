@@ -88,27 +88,28 @@ the femur pivot, the pitch linkages and the pitch ranges. The selection is read 
 (like `KRABBY_HIP_ACTUATOR`, which it requires to be `yh8_500`); `KRABBY_PLANT=A15+B_hw1124` sets both plus the spawn
 height. The scene config refuses a plant USD whose leg geometry differs from the linkage's.
 
-| Quantity | Legacy (every trained policy) | Measured leg `A15+B_hw1124` (refit v2) |
+| Quantity | Legacy (every trained policy) | Measured leg `A15+B_hw1124` (refit v3) |
 |---|---|---|
-| Femur pivot (out of the side wall; vs the belly) | 2.5 in; 3.25 in below (CAD) | 2.96 in; 2.57 in ABOVE (measured 3.0 / +2.5 by tape) |
+| Femur pivot (out of the side wall; vs the belly) | 2.5 in; 3.25 in below (CAD) | 3.24 in in the leg plane (the ruler's 3.0 in at the fitted 25-deg leg yaw); 2.57 in ABOVE (tape 2.5, diagonal 2.65). The hip plate rides with it, ~5.8 in above its CAD height |
 | Femur, pivot to knee | 23.0 in (CAD) | 23.0 in (measured) |
-| Hip range (sim: + = femur down) | -45 .. +60 deg (rod window reaches -48.7 .. +74.0) | -42.3 .. +68.5 deg = hall counts 0 .. 1069 (measured by tape / phone / square at 0, 478, 612, 846, 1069) |
+| Hip range (sim: + = femur down) | -45 .. +60 deg (rod window reaches -48.7 .. +74.0) | -42.3 .. +68.4 deg = hall counts 0 .. 1069 (measured by tape / phone / square at 0, 478, 612, 846, 1069) |
 | Hip rod travel | 200 mm (SLA08 label) | 202.7 mm (YH8-523D label 203.2 mm; 5.27 counts/mm) |
-| Hip linkage | pin 4.74 in on the femur axis, anchor (0, -21.0) in | an EQUIVALENT four-bar fitted to the measured angle-vs-counts map (pin 6.75 in at 3.3 deg, anchor (+0.63, -6.72) in); NOT the robot's 4.75-in pin / ~15.9-in anchor, which cannot reproduce the measured angles about the femur bolt (axis under investigation). Rod travel per radian, hence speed and force by virtual work, is the measured one |
+| Hip linkage | pin 4.74 in on the femur axis, anchor (0, -21.0) in | an EQUIVALENT four-bar fitted to the measured angle-vs-counts map (pin 6.74 in at 3.3 deg, anchor (+0.65, -6.71) in); NOT the robot's 4.75-in pin / ~15.9-in anchor, which cannot reproduce the measured angles about the femur bolt (axis under investigation). Rod travel per radian, hence speed and force by virtual work, is the measured one |
 | Knee mount | hip plate (coupled to the hip) | femur (independent of the hip) |
-| Knee range (interior) | 5 .. 140 deg | 19.3 .. 132.8 deg = counts 0 (the leg's curl stop) .. 779 (six tibia inclinations, 296-785 counts) |
+| Knee range (interior) | 5 .. 140 deg | 19.6 .. 132.7 deg = counts 0 (the leg's curl stop) .. 779 (six tibia inclinations, 296-785 counts; the four-bar runs 3-6.6 deg below the phone's interior angles at 508-706) |
 | Knee rod window | 450 .. 650 mm (assumed) | 363.1 .. 509.2 mm (146.2 mm of travel at 5.33 counts/mm) |
 | Knee lever / anchor | 3.0 in / on the hip plate | 3.45 in phased 16.2 deg / on the femur axis 17.14 in from the knee (measured: the femur's outer hole) |
-| Hip actuator force / loaded speed | 2000 N / 28 mm/s (SLA08) | 500 N / 33 mm/s (YH8-523D datasheet class; measured ~12 mm/s at PWM 128 mid-stroke, PWM 200 pending) |
+| Hip / knee actuator force / speed | 2000 N / 28 mm/s (SLA08); knee 500 N / 33 mm/s | 500 N (rating; bench push pending) / hip 26.6, knee 33.5 mm/s (measured mid-stroke at PWM 200, leg hanging; no load derating) |
 | Mid-stroke neutral | hip +1.6 deg, knee interior 72.2 deg | hip -1.7 deg, knee interior 79.1 deg |
 | Hall scale | -- | knee 5.33 counts/mm (`HALL_COUNTS_PER_MM`, ruler); hip 5.27 (`HW_FIT_2026_11_24["hip_cpm"]`, label) |
 
-The refit (`crab_hex_omni_task/experiments/2026-11-24_stand_retrain/results/refit_leg_v2.json`) fits the measured femur
+The refit (`crab_hex_omni_task/experiments/2026-11-24_stand_retrain/results/refit_leg_v3.json`) fits the measured femur
 angles within ~2 deg (the 1069 square reading 65 deg against the tape's 69 and the model's 68.5), the six tibia directions
 within 4 deg and the ruler toe poses within ~1.6 in. The force caveat stands for this plant too: the sim limits a rod only
 by speed plus a holding cap, never by force; the robot's hip mounts flex visibly at ~120-150 N, and the femur gives ~2 deg
-under the leg's own weight (2026-11-24). In the USD the hip plate stays where the CAD puts it; the measured pivot is a
-moved hole in it.
+under the leg's own weight (2026-11-24) -- under standing load (reversed, 4-6x) a linear mount would put the femur several
+degrees off this map (unmeasured). In the USD the hip plate is raised with the pivot (the plate's ends vs the body are
+pending a direct measurement).
 
 ## 3. Spawn height
 

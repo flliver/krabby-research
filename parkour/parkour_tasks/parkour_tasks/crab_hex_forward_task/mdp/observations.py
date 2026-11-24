@@ -134,7 +134,20 @@ class CrabHexParkourObservations(ExtremeParkourObservations):
         ma_h = linkage.hip_moment_arm(theta_h).clamp_min(1e-4)
         # The knee lever of the action term's knee mount (legacy hip plate unless it says femur).
         knee_mount = getattr(action_term, "knee_mount", linkage.DEFAULT_KNEE_MOUNT)
-        ma_k = linkage.knee_moment_arm(theta_h, theta_k.abs(), mount=knee_mount).clamp_min(1e-4)
+        if linkage.KNEE_FEMUR_LEVER_PHASE_RAD:
+            # NOTE(knee-lever-phase, 2026-11-24): the measured leg's knee lever is phased (16 deg), so its arm is NOT
+            # symmetric in theta_k; feed the left-convention angle (right legs mirrored by name) instead of |theta_k|.
+            # Legacy (phase 0) keeps |theta_k|, bit-identical.
+            if getattr(self, "_knee_left_sign", None) is None:
+                names = self.asset.joint_names
+                self._knee_left_sign = torch.tensor(
+                    [-1.0 if names[j][:2] in ("FR", "MR", "RR") else 1.0 for j in self._knee_joint_ids],
+                    device=self.device,
+                )
+            theta_k_left = theta_k * self._knee_left_sign
+        else:
+            theta_k_left = theta_k.abs()
+        ma_k = linkage.knee_moment_arm(theta_h, theta_k_left, mount=knee_mount).clamp_min(1e-4)
         force_h = tau[:, self._pitch_joint_ids].abs() / ma_h / linkage.HIP_FORCE_N
         force_k = tau[:, self._knee_joint_ids].abs() / ma_k / linkage.KNEE_FORCE_N
         gate_h = (

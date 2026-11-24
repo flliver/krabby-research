@@ -98,7 +98,7 @@ LEGACY_FEMUR_PIVOT_OUTBOARD_IN = 2.5  # middle of the plate width, from the wall
 # Femur pivot is 3.25 in below the body bottom face.
 LEGACY_FEMUR_PIVOT_BELOW_BODY_IN = 3.25
 # The femur pivot of the RUNTIME leg geometry (see "Leg geometry" below): these names are re-bound there to the
-# selected geometry's pivot (the 2026-11-24 measured leg's is 3.75 in outboard and 2.5 in ABOVE the belly). The plate
+# selected geometry's pivot (the 2026-11-24 measured leg's is ~3.2 in outboard in its plane and 2.57 in ABOVE the belly). The plate
 # invariant and the link mass model below always use the LEGACY (CAD) pivot, so the USD generator stays env-free.
 FEMUR_PIVOT_OUTBOARD_IN = LEGACY_FEMUR_PIVOT_OUTBOARD_IN
 FEMUR_PIVOT_BELOW_BODY_IN = LEGACY_FEMUR_PIVOT_BELOW_BODY_IN
@@ -159,19 +159,20 @@ LEGACY_KNEE_INTERIOR_ROM_DEG = (5.0, 140.0)
 # ``KRABBY_LEG_GEOMETRY`` (read once, at import, like KRABBY_HIP_ACTUATOR; plant ``A15+B_hw1124`` sets it):
 #   ``legacy``        (default) the 2026-08-20 CAD/estimate linkage every trained policy used;
 #   ``hw_2026_11_24`` the leg MEASURED on the robot on 2026-11-24 (docs/leg-geometry-measurements-2026-11-24.md and
-#                     the laptop's DATA replies the same day): femur pivot 3.0 in outboard and 2.55 in ABOVE the belly
-#                     (the CAD has 2.5 out, 3.25 below); hip 42 deg up .. 68 deg down over its 1069 counts (203 mm of
+#                     the laptop's DATA replies the same day): femur pivot ~3.0 in outboard and 2.5-2.65 in ABOVE the belly
+#                     (the CAD has 2.5 out, 3.25 below; the hip plate rides ~5.8 in higher with it); hip 42 deg up .. 68 deg down over its 1069 counts (203 mm of
 #                     rod, 5.27 counts/mm); the FEMUR-mounted knee (interior 19 deg at the curl stop .. 133 deg at full
 #                     retraction over 779 counts, 146 mm, its anchor in the femur's outer hole); both pitch actuators the
 #                     YH8-523D class (500 N rated).
 # Link lengths (femur 23.0 in measured) and the CAD outlines are the same in both. The numbers below are refit v2
-# (``crab_hex_omni_task/experiments/2026-11-24_stand_retrain/results/refit_leg_v2.json``; a unit test pins the copy).
+# (``crab_hex_omni_task/experiments/2026-11-24_stand_retrain/results/refit_leg_v3.json``; a unit test pins the copy).
 # The HIP linkage is an EQUIVALENT rigid four-bar fitted to the measured femur angle vs hall counts (tape, phone and
 # square at counts 0 / 478 / 482 / 612 / 846 / 1069) and the measured rod travel; its side lengths are NOT the robot's
 # (the measured 15.9 / 4.75 in triangle pinned at the femur bolt cannot reproduce the angles -- the real rotation axis
 # is under investigation). By virtual work its rod travel per radian is the real one, so rod speed and rod force map to
 # hip speed and torque correctly for a rigid joint; the ~2 deg of compliance seen under the leg's own weight is not
-# modelled. The knee is a physical fit (anchor measured 17.14 in from the knee) to six tibia inclinations.
+# modelled. The knee is a physical fit (anchor measured 17.14 in from the knee) to six tibia inclinations; its four-bar
+# cannot follow their shape exactly: tibia directions within ~4 deg, the phone's interior angles 3-6.6 deg low at 508-706.
 LEG_GEOMETRY_LEGACY = "legacy"
 LEG_GEOMETRY_HW_2026_11_24 = "hw_2026_11_24"
 LEG_GEOMETRIES = (LEG_GEOMETRY_LEGACY, LEG_GEOMETRY_HW_2026_11_24)
@@ -187,22 +188,23 @@ HW_FIT_2026_11_24 = {
     # hip (EQUIVALENT linkage, see above): rod from an anchor (uA outboard, zA up from the femur pivot) to a femur pin at
     # radius a_f, dp deg from the femur axis toward its upper edge; Lh0 = equivalent pin-to-pin at count 0 (only its
     # TRAVEL, counts / hip_cpm, is physical); hip_cpm = the hip's hall counts per mm of rod (label 203.2 mm over 1069 counts = 5.26; ruler 5.34-5.44).
-    "a_f": 6.7499,
-    "dp": -3.28342,
-    "uA": 0.630999,
-    "zA": 6.72102,
-    "Lh0": 5.2352,
-    "hip_cpm": 5.27341,
+    "a_f": 6.74337,
+    "dp": -3.25461,
+    "uA": 0.644785,
+    "zA": 6.71228,
+    "Lh0": 5.21624,
+    "hip_cpm": 5.27344,
     # knee (on the femur): anchor D in from the knee toward the pivot, on the femur axis (measured: the outer femur hole);
     # tibia lever pin at radius r above the knee, dk deg from the tibia axis toward its actuator-arm edge; b0 = interior
     # angle at count 0 (the curl stop).
-    "r": 3.45082,
-    "dk": 16.1806,
-    "D": 17.1395,
-    "b0": 19.3465,
-    # femur pivot: pu outboard of the side wall, ph relative to the belly plane (+ up), inches (measured 3.0 / +2.5-2.65)
-    "pu": 2.96181,
-    "ph": 2.5666,
+    "r": 3.45801,
+    "dk": 16.2015,
+    "D": 17.1406,
+    "b0": 19.6212,
+    # femur pivot: pu outboard of the side wall IN THE LEG PLANE (the ruler's 3.0 in is pu * cos(leg yaw)), ph relative to the
+    # belly plane (+ up), inches (measured +2.5 tape / +2.65 diagonal)
+    "pu": 3.23881,
+    "ph": 2.57308,
 }
 
 
@@ -337,23 +339,24 @@ LEGACY_KNEE_ACTUATOR = {
 }
 KNEE_ACTUATOR = LEGACY_KNEE_ACTUATOR
 
-# Measured leg (KRABBY_LEG_GEOMETRY=hw_2026_11_24): both pitch actuators are the YH8-523D class (the owner swapped
-# the hips to the knees' smaller motor; 2026-11-24). Rod windows are the measured hall travel at 5.33 counts/mm
-# (hip 1069 counts = 200.6 mm switch to switch; knee 779 counts = 146.2 mm from the leg's curl stop to the
-# retracted switch, ~4 mm short of the actuator's own full extension), placed where the fit puts them; the hip's
-# retracted length is the fit-equivalent 437.9 mm (see HW_FIT_2026_11_24). Force and speed are still the
-# YH8-523D datasheet class (500 N rated, 33 mm/s loaded) pending the bench measurements (MEAS f1 / a1).
+# Measured leg (KRABBY_LEG_GEOMETRY=hw_2026_11_24): both pitch actuators are the YH8-523D class (the owner swapped the
+# hips to the knees' smaller motor; 2026-11-24). Rod windows are the measured hall travel (hip 1069 counts = the label's
+# 203.2 mm; knee 779 counts = 146.2 mm at 5.33 counts/mm from the leg's curl stop to the retracted switch), placed where the
+# refit puts them; the hip's absolute lengths are those of its EQUIVALENT linkage (only the travel is physical). Speeds are
+# the 2026-11-24 mid-stroke measurements at PWM 200 (the highest in use) with the leg hanging: hip 27.8 out / 25.5 back ->
+# 26.6 mm/s, knee 33.2 / 33.8 -> 33.5 mm/s; under load they slow (the knee crawled ~3 mm/s lifting the outstretched leg at
+# PWM 128), which this model does not derate. Force is the YH8-523D's 500 N rating, pending the bench push (MEAS f1).
 HW_HIP_ACTUATOR = {
     "force_n": 500.0,
     "stroke_m": HW_HIP_FULL_COUNTS / HW_FIT_2026_11_24["hip_cpm"] / 1000.0,
-    "speed_loaded_m_s": 0.033,
+    "speed_loaded_m_s": 0.0266,
     "retracted_len_m": hw_hip_rod_in(0) * IN_TO_M,
     "mass_kg_est": HIP_ACTUATOR_YH8_500["mass_kg_est"],
 }
 HW_KNEE_ACTUATOR = {
     "force_n": 500.0,
     "stroke_m": HW_KNEE_FULL_COUNTS / HALL_COUNTS_PER_MM / 1000.0,
-    "speed_loaded_m_s": 0.033,
+    "speed_loaded_m_s": 0.0335,
     "retracted_len_m": hw_knee_rod_in(HW_KNEE_FULL_COUNTS) * IN_TO_M,  # the knee rod is SHORTEST at full counts
     "mass_kg_est": LEGACY_KNEE_ACTUATOR["mass_kg_est"],
 }

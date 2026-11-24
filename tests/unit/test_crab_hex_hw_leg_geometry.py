@@ -1,7 +1,7 @@
 """2026-11-24 measured leg (plant ``A15+B_hw1124``, ``KRABBY_LEG_GEOMETRY=hw_2026_11_24``).
 
 The sim linkage of the measured leg must reproduce the 2026-11-24 ruler fit
-(refit v2 on the direct measurements: ``experiments/2026-11-24_stand_retrain/results/refit_leg_v2.json`` through
+(refit v3 on the direct measurements: ``experiments/2026-11-24_stand_retrain/results/refit_leg_v3.json`` through
 ``scripts/refit_leg.py``, which reuses ``experiments/2026-11-24_leg_geometry_fit/fitted_leg.py``) at every hall count, the USD must carry the
 matching joint ranges, and the legacy default must stay bit-exact. ``KRABBY_LEG_GEOMETRY`` is read once at
 ``crab_hex_dimensions`` import, so geometry probes run in fresh interpreters.
@@ -24,7 +24,7 @@ MDP = REPO / "parkour/parkour_tasks/parkour_tasks/crab_hex_forward_task/mdp"
 FIT_DIR = REPO / "parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-24_leg_geometry_fit"
 RETRAIN = REPO / "parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-24_stand_retrain"
 REFIT_SCRIPTS = RETRAIN / "scripts"
-REFIT_V1 = RETRAIN / "results/refit_leg_v2.json"  # the refit the plant carries (v2)
+REFIT_V1 = RETRAIN / "results/refit_leg_v3.json"  # the refit the plant carries (v3)
 PHASES = REPO / "parkour/parkour_tasks/parkour_tasks/crab_hex_forward_task/config/crab_hex/crab_hex_phases.py"
 GEN = REPO / "assets/scripts/generate_crab.py"
 HW_USD = REPO / "assets/variants/crab_simple__splay15_axis2p5in_body194lb_hw1124.usda"
@@ -159,28 +159,28 @@ def test_measured_linkage_reproduces_the_fit_at_every_count(hw):
     assert hw["knee_hip_independent"] == 0.0  # femur-mounted: the hip does not move the knee
     assert hw["hip_roundtrip"] < 1e-12 and hw["knee_roundtrip"] < 1e-12
     assert hw["hip_arm_min"] > 0.01 and hw["knee_arm_min"] > 0.01  # no dead centre strictly inside the travel
-    assert hw["hip_pin_phase"] == pytest.approx(0.0573065, abs=1e-6)  # equivalent linkage: 3.28 deg
-    assert hw["knee_lever_phase"] == pytest.approx(0.2824047, abs=1e-6)  # 16.18 deg
+    assert hw["hip_pin_phase"] == pytest.approx(0.0568037, abs=1e-6)  # equivalent linkage: 3.25 deg
+    assert hw["knee_lever_phase"] == pytest.approx(0.2827695, abs=1e-6)  # 16.20 deg
 
 
 def test_measured_rod_windows_are_the_hall_travel(hw):
     assert hw["hip_window"] == pytest.approx(hw["hip_rod_ends"], abs=1e-12)
     assert hw["knee_window"] == pytest.approx(hw["knee_rod_ends"], abs=1e-12)
-    assert hw["hip_window"][1] - hw["hip_window"][0] == pytest.approx(1069 / 5.27341 / 1000.0)  # ~203 mm
+    assert hw["hip_window"][1] - hw["hip_window"][0] == pytest.approx(0.2027, abs=2e-4)  # 1069 counts at ~5.27 = ~203 mm
     assert hw["knee_window"][1] - hw["knee_window"][0] == pytest.approx(779 / 5.33 / 1000.0)
-    assert hw["force"] == [500.0, 500.0] and hw["speed"] == [0.033, 0.033]
+    assert hw["force"] == [500.0, 500.0] and hw["speed"] == [0.0266, 0.0335]  # measured at PWM 200, leg hanging
 
 
 def test_measured_joint_ranges_and_defaults(hw):
     hip, knee_l, knee_r = hw["limits"]
-    assert hip == pytest.approx([hw["hip_sim_deg"][0], hw["hip_sim_deg"][-1]], abs=1e-9)  # -42.3 .. +68.5
+    assert hip == pytest.approx([hw["hip_sim_deg"][0], hw["hip_sim_deg"][-1]], abs=1e-9)  # -42.3 .. +68.4
     assert knee_l == pytest.approx([90.0 - hw["knee_interior_sim_deg"][-1], 90.0 - hw["knee_interior_sim_deg"][0]],
                                    abs=1e-9)
     assert knee_r == pytest.approx([-knee_l[1], -knee_l[0]])
     hip0, knee0 = hw["defaults"]
     assert hip[0] < np.degrees(hip0) < hip[1] and knee_l[0] < np.degrees(knee0) < knee_l[1]
-    assert np.degrees(hip0) == pytest.approx(-1.71, abs=0.01)  # mid-stroke = hip count 534.5
-    assert 90.0 - np.degrees(knee0) == pytest.approx(79.06, abs=0.01)  # mid-stroke = knee count 389.5
+    assert np.degrees(hip0) == pytest.approx(-1.67, abs=0.01)  # mid-stroke = hip count 534.5
+    assert 90.0 - np.degrees(knee0) == pytest.approx(79.10, abs=0.01)  # mid-stroke = knee count 389.5
 
 
 def test_measured_leg_refuses_the_hip_plate_mount_and_the_sla08(hw):
@@ -234,11 +234,12 @@ def test_measured_usd_is_generated_and_carries_the_measured_ranges():
     for leg, joint, lo, hi in lims:
         want = hip if joint == "Hip_Femur" else (knee_l if leg in ("FL", "ML", "RL") else knee_r)
         assert (float(lo), float(hi)) == pytest.approx(want, abs=1e-7), (leg, joint)
-    # the measured plant differs from the main A15+B asset ONLY in the pitch limits (24 lines) and the femur pivot:
-    # each leg's femur / tibia / footpad translate (18) and its Hip_Femur anchor on the plate (6)
+    # the measured plant differs from the main A15+B asset ONLY in the pitch limits (24 lines) and the raised femur pivot
+    # with its hip plate: per leg the hip plate / camshaft / femur / tibia / footpad translates (30), and the yaw, camshaft
+    # and Hip_Femur anchors (18) -- the Hip_Femur anchor stays at the CAD hole's height on the plate
     main = (REPO / "assets/crab.usda").read_text().splitlines()
     diff = [(a, b) for a, b in zip(main, text.splitlines()) if a != b]
-    assert len(main) == len(text.splitlines()) and len(diff) == 48
+    assert len(main) == len(text.splitlines()) and len(diff) == 72
     kinds = [("Limit" if "Limit = " in a else "translate" if "xformOp:translate" in a else "localPos0" if "localPos0" in a
               else a.strip()) for a, _ in diff]
-    assert kinds.count("Limit") == 24 and kinds.count("translate") == 18 and kinds.count("localPos0") == 6, kinds
+    assert kinds.count("Limit") == 24 and kinds.count("translate") == 30 and kinds.count("localPos0") == 18, kinds
