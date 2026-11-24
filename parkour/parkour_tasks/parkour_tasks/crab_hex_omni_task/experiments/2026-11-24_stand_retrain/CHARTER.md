@@ -83,3 +83,6 @@ model_5000, SN_RT model_4000).
 - **Isaac hygiene:** two pose-check runs hung in Kit's close() after writing results (one timed out, overlapping the next
   run's start); the second was stopped by PID (SIGTERM). DerivedDataCache 17 GB, kit logs show no datastore corruption.
   The script now exits 60 s after its results are on disk (2c29fc16).
+- **DATA h1-method:** both A-F readings (13.0 in, 21 1/8 in) were outer edge to outer edge of the pins (~one pin diameter
+  long each); the 206.4 mm stroke is unaffected. Pending: pin diameters, and whether A-P / P-F were edge readings too
+  (if so the triangle gap widens by one pivot-pin diameter rather than closing; noted to the laptop).
