@@ -154,3 +154,11 @@ model_5000, SN_RT model_4000).
   every angle within ~2 deg, PF = 6.13 in and PA = 14.63 in (measured 4.5-4.75 / 15.75-16.0) -- the angles want the rod
   ~6 in from the pivot, i.e. the CAD's OUTER femur hole (5.86 in). Asked: which hole carries the rod eye (P to that pin),
   then h3 at hip ~482 and the knee switch point. Refit pin-radius bound widened to 8 in.
+- **DATA k1 point 6 -- k1 COMPLETE:** knee switch at 785 counts this session (plant uses 779; 779-790 seen); tibia 6.75 deg
+  below horizontal (direction 353.25), interior 132.75 by the phone. Femur at hip 0 stayed 40.0-40.5 throughout (<= 0.5 deg
+  droop). Refit with all six tibia directions -- the KNEE MAP IS SETTLED and independent of the hip-triangle question:
+  both variants give 19 / 48.5 / 68 / 93 / 105-106 / 132-133 deg at 0 / 157 / 300 / 500 / 600 / 779-785 counts (within
+  ~1.5 deg of each other), tibia residuals 2-4 deg. Hip maps of the two variants (as-measured triangle: PF 5.24, cost 35.5;
+  loosened: PF 6.06, cost 19.9) differ by <= ~2 deg over the range; the femur-hole check now mainly decides the hip
+  moment arm (~15 %). Plant still on refit v1 (its knee: 41 / 59 / 83 / 134 deg at 157 / 300 / 500 / 779 -- up to ~10 deg
+  off at 500); v2 waits only on the hole check.
