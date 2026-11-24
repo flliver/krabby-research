@@ -273,3 +273,8 @@ model_5000, SN_RT model_4000).
   Run plan: warm start SH_RT model_5000 (6f8b558e) with its height column KEPT, c1 walking every non-stand hold (trained on
   the legacy leg -- off-distribution), the SH_RT recipe (mask arm, seed 19, deadband 0.25, trim branch), 1500 iterations,
   smoke first; run dirs under main's `outputs/omni_plan/stand_height_stand1`.
+- **DATA y2 (FL plan-view yaw across the cam swing):** start +13.2, back extreme -10.6 (+-2.5), front extreme ~+41..+44
+  (+-5) deg -> a 52-55 deg swing centred ~+16; cam timing at PWM 60: front -> back 0.63-0.65 of a turn. The sim's yaw model
+  agrees: 15 deg splay +- 25 deg throw (-10 .. +40, a 50 deg swing) and the Whitworth K = sin 25 deg puts the extremes at
+  crank +-115 deg, i.e. 0.639 / 0.361 of a turn. No yaw change made (out of this job's scope; the measured throw is
+  ~1-2.5 deg wider per side, inside the readings' error).
