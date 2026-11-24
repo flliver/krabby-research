@@ -64,3 +64,9 @@ model_5000, SN_RT model_4000).
 - **DATA h1-femur-600: femur +3.5 deg at hip 612** (knee 163; phone asked to be centred). Refit: count 0 -> -45.4 deg,
   612 -> ~+5.1 (50.5 deg of rotation vs the measured 44.1). Consistent if the 40.6 reading carried ~5 deg of edge taper;
   a centred recheck at count 0 was requested. Hip scale still 5.79 counts/mm pending h2.
+- **Launch rules (build host, 2026-11-24):** Isaac runs here launch from the worktree's `parkour/` with
+  `PYTHONPATH=<worktree>/parkour/parkour_tasks:<worktree>/parkour` (the pose check records `linkage_file` = this
+  worktree's). The stand trainers re-insert their own checkout's paths, so they need no PYTHONPATH. Their run dirs go
+  OUTSIDE the worktree: `SH_OUT=/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/stand_height_stand1`,
+  `SN_OUT=/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/stand_network_stand1`. Ignored inputs are
+  referenced in the main checkout by absolute path. Nothing goes into `policy/` without Nick (that is a bake).
