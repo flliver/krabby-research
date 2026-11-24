@@ -112,3 +112,10 @@ model_5000, SN_RT model_4000).
   from hip ~250 / ~530, up to 850 N, knee pushed 14 / 10 deg open, hip blocked at ~1047), belly gap bottoms at 0.85 in
   near 990. Most likely the hip plate's lower end, which the USD leaves 6.6 in below the belly (CAD); MEAS p2 sent (plate
   extent vs the body).
+- **DATA k1 point 1 (hip 482 / knee 296):** femur -8.4 deg (centred; refit v1 said ~-6), knee interior 65.6 deg (62.6-68.6;
+  refit v1 said ~58 -- the prior-driven region). Ruler-pose cross-check with the measured pivot: knee ~19 deg at count 0,
+  ~40 at 157 (refit 18.1 / 43.8). **DATA p2 partial:** the hip plate slants ~5.5 deg, top toward the robot's centre; axis
+  asked (in the leg plane = already captured by the measured anchor / pivot; fore-aft = a tilted yaw or pitch axis the sim
+  lacks). Refit v2-draft (`results/refit_leg.json`, not in the plant): knee 300 -> 62.9, 500 -> 88.4, 779 -> 141.4 deg;
+  hip -47.5 .. +66.3; the leg-plane yaw term drifts to -22 deg to absorb B's ~2 in side mismatch (a sign of an unmodelled
+  lateral effect). The plant stays on refit v1 until k1 has its remaining points and the slant axis is known.
