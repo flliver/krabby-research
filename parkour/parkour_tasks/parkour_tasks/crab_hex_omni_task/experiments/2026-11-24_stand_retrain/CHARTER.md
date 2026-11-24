@@ -124,3 +124,5 @@ model_5000, SN_RT model_4000).
   (`results/refit_leg.json`): anchor (-1.9, +15.6) in from P, hip -47.6 .. +66.6 deg, knee 18.6 / 44.2 / 88.7 / 141.5 deg
   at 0 / 157 / 500 / 779, poses within 1.7 in (D +0.4 / 0.0). The leg-plane yaw sits at ~22 deg (splay 15 + ~7 of cam),
   plausibly real; MEAS y1 (plan-view leg yaw during poses A-D) sent. Plant still on refit v1 (pivot 3.69 / +2.45).
+- **DATA p2 (lean): in the leg plane** (no new axis): the A-P line is 5.5 deg off vertical, A toward the body (~1.5 in
+  inboard of P, ~15.8 in up). Entered as A_dir -5.5 +- 1 deg and u_A -1.5 +- 0.25 in. Plate dimensions and y1 pending.
