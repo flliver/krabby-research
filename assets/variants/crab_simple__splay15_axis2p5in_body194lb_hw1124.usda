@@ -224,7 +224,7 @@ def Xform "krabby" (
             uniform token subdivisionScheme = "none"
             quatd xformOp:orient = (0.9914448614, 0, 0, -0.1305261922)
             double3 xformOp:scale = (1, 1, 1)
-            double3 xformOp:translate = (-0.3889929921, -0.9712095696, -0.093393768)
+            double3 xformOp:translate = (-0.3876988995, -0.9663799501, -0.093699838)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
         }
 
@@ -249,7 +249,7 @@ def Xform "krabby" (
             uniform token subdivisionScheme = "none"
             quatd xformOp:orient = (0.9914448614, 0, 0, -0.1305261922)
             double3 xformOp:scale = (1, 1, 1)
-            double3 xformOp:translate = (-0.4645940352, -1.253356503, -0.419402768)
+            double3 xformOp:translate = (-0.4632999426, -1.248526884, -0.419708838)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
         }
 
@@ -269,7 +269,7 @@ def Xform "krabby" (
             double size = 1
             quatd xformOp:orient = (0.9914448614, 0, 0, -0.1305261922)
             double3 xformOp:scale = (0.06, 0.06, 0.04)
-            double3 xformOp:translate = (-0.4645940352, -1.253356503, -0.918893768)
+            double3 xformOp:translate = (-0.4632999426, -1.248526884, -0.919199838)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
         }
 
@@ -344,7 +344,7 @@ def Xform "krabby" (
             uniform token subdivisionScheme = "none"
             quatd xformOp:orient = (0.9914448614, 0, 0, 0.1305261922)
             double3 xformOp:scale = (1, 1, 1)
-            double3 xformOp:translate = (-0.3889929921, 0.9712095696, -0.093393768)
+            double3 xformOp:translate = (-0.3876988995, 0.9663799501, -0.093699838)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
         }
 
@@ -369,7 +369,7 @@ def Xform "krabby" (
             uniform token subdivisionScheme = "none"
             quatd xformOp:orient = (0.9914448614, 0, 0, 0.1305261922)
             double3 xformOp:scale = (1, 1, 1)
-            double3 xformOp:translate = (-0.4645940352, 1.253356503, -0.419402768)
+            double3 xformOp:translate = (-0.4632999426, 1.248526884, -0.419708838)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
         }
 
@@ -389,7 +389,7 @@ def Xform "krabby" (
             double size = 1
             quatd xformOp:orient = (0.9914448614, 0, 0, 0.1305261922)
             double3 xformOp:scale = (0.06, 0.06, 0.04)
-            double3 xformOp:translate = (-0.4645940352, 1.253356503, -0.918893768)
+            double3 xformOp:translate = (-0.4632999426, 1.248526884, -0.919199838)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
         }
 
@@ -464,7 +464,7 @@ def Xform "krabby" (
             uniform token subdivisionScheme = "none"
             quatd xformOp:orient = (0.9914448614, 0, 0, 0.1305261922)
             double3 xformOp:scale = (1, 1, 1)
-            double3 xformOp:translate = (0.3889929921, -0.9712095696, -0.093393768)
+            double3 xformOp:translate = (0.3876988995, -0.9663799501, -0.093699838)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
         }
 
@@ -489,7 +489,7 @@ def Xform "krabby" (
             uniform token subdivisionScheme = "none"
             quatd xformOp:orient = (0.9914448614, 0, 0, 0.1305261922)
             double3 xformOp:scale = (1, 1, 1)
-            double3 xformOp:translate = (0.4645940352, -1.253356503, -0.419402768)
+            double3 xformOp:translate = (0.4632999426, -1.248526884, -0.419708838)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
         }
 
@@ -509,7 +509,7 @@ def Xform "krabby" (
             double size = 1
             quatd xformOp:orient = (0.9914448614, 0, 0, 0.1305261922)
             double3 xformOp:scale = (0.06, 0.06, 0.04)
-            double3 xformOp:translate = (0.4645940352, -1.253356503, -0.918893768)
+            double3 xformOp:translate = (0.4632999426, -1.248526884, -0.919199838)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
         }
 
@@ -584,7 +584,7 @@ def Xform "krabby" (
             uniform token subdivisionScheme = "none"
             quatd xformOp:orient = (0.9914448614, 0, 0, -0.1305261922)
             double3 xformOp:scale = (1, 1, 1)
-            double3 xformOp:translate = (0.3889929921, 0.9712095696, -0.093393768)
+            double3 xformOp:translate = (0.3876988995, 0.9663799501, -0.093699838)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
         }
 
@@ -609,7 +609,7 @@ def Xform "krabby" (
             uniform token subdivisionScheme = "none"
             quatd xformOp:orient = (0.9914448614, 0, 0, -0.1305261922)
             double3 xformOp:scale = (1, 1, 1)
-            double3 xformOp:translate = (0.4645940352, 1.253356503, -0.419402768)
+            double3 xformOp:translate = (0.4632999426, 1.248526884, -0.419708838)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
         }
 
@@ -629,7 +629,7 @@ def Xform "krabby" (
             double size = 1
             quatd xformOp:orient = (0.9914448614, 0, 0, -0.1305261922)
             double3 xformOp:scale = (0.06, 0.06, 0.04)
-            double3 xformOp:translate = (0.4645940352, 1.253356503, -0.918893768)
+            double3 xformOp:translate = (0.4632999426, 1.248526884, -0.919199838)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
         }
 
@@ -704,7 +704,7 @@ def Xform "krabby" (
             uniform token subdivisionScheme = "none"
             quatd xformOp:orient = (1, 0, 0, 0)
             double3 xformOp:scale = (1, 1, 1)
-            double3 xformOp:translate = (0, -0.983965774, -0.093393768)
+            double3 xformOp:translate = (0, -0.978965784, -0.093699838)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
         }
 
@@ -729,7 +729,7 @@ def Xform "krabby" (
             uniform token subdivisionScheme = "none"
             quatd xformOp:orient = (1, 0, 0, 0)
             double3 xformOp:scale = (1, 1, 1)
-            double3 xformOp:translate = (0, -1.276065774, -0.419402768)
+            double3 xformOp:translate = (0, -1.271065784, -0.419708838)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
         }
 
@@ -749,7 +749,7 @@ def Xform "krabby" (
             double size = 1
             quatd xformOp:orient = (1, 0, 0, 0)
             double3 xformOp:scale = (0.06, 0.06, 0.04)
-            double3 xformOp:translate = (0, -1.276065774, -0.918893768)
+            double3 xformOp:translate = (0, -1.271065784, -0.919199838)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
         }
 
@@ -824,7 +824,7 @@ def Xform "krabby" (
             uniform token subdivisionScheme = "none"
             quatd xformOp:orient = (1, 0, 0, 0)
             double3 xformOp:scale = (1, 1, 1)
-            double3 xformOp:translate = (0, 0.983965774, -0.093393768)
+            double3 xformOp:translate = (0, 0.978965784, -0.093699838)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
         }
 
@@ -849,7 +849,7 @@ def Xform "krabby" (
             uniform token subdivisionScheme = "none"
             quatd xformOp:orient = (1, 0, 0, 0)
             double3 xformOp:scale = (1, 1, 1)
-            double3 xformOp:translate = (0, 1.276065774, -0.419402768)
+            double3 xformOp:translate = (0, 1.271065784, -0.419708838)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
         }
 
@@ -869,7 +869,7 @@ def Xform "krabby" (
             double size = 1
             quatd xformOp:orient = (1, 0, 0, 0)
             double3 xformOp:scale = (0.06, 0.06, 0.04)
-            double3 xformOp:translate = (0, 1.276065774, -0.918893768)
+            double3 xformOp:translate = (0, 1.271065784, -0.919199838)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
         }
 
@@ -980,12 +980,12 @@ def Xform "krabby" (
             rel physics:body1 = </krabby/Leg_FL/FL_Femur>
             float physics:breakForce = 3.4028235e38
             float physics:breakTorque = 3.4028235e38
-            point3f physics:localPos0 = (0, -0.018765774, -0.263789668)
+            point3f physics:localPos0 = (0, -0.013765784, -0.264095738)
             point3f physics:localPos1 = (0, 0.2921, 0)
             quatf physics:localRot0 = (1, 0, 0, 0)
             quatf physics:localRot1 = (1, 0, 0, 0)
-            float physics:lowerLimit = -42.25980806
-            float physics:upperLimit = 68.44877162
+            float physics:lowerLimit = -42.25353679
+            float physics:upperLimit = 67.87548585
         }
 
         def PhysicsRevoluteJoint "FL_Femur_Tibia_RevoluteJoint" (
@@ -1003,8 +1003,8 @@ def Xform "krabby" (
             point3f physics:localPos1 = (0, 0, 0.326009)
             quatf physics:localRot0 = (1, 0, 0, 0)
             quatf physics:localRot1 = (1, 0, 0, 0)
-            float physics:lowerLimit = -42.66840728
-            float physics:upperLimit = 70.3788
+            float physics:lowerLimit = -42.81708083
+            float physics:upperLimit = 70.4692
         }
 
         def PhysicsRevoluteJoint "FR_Body_Hip_RevoluteJoint"
@@ -1051,12 +1051,12 @@ def Xform "krabby" (
             rel physics:body1 = </krabby/Leg_FR/FR_Femur>
             float physics:breakForce = 3.4028235e38
             float physics:breakTorque = 3.4028235e38
-            point3f physics:localPos0 = (0, 0.018765774, -0.263789668)
+            point3f physics:localPos0 = (0, 0.013765784, -0.264095738)
             point3f physics:localPos1 = (0, -0.2921, 0)
             quatf physics:localRot0 = (0, 0, 1, 0)
             quatf physics:localRot1 = (1, 0, 0, 0)
-            float physics:lowerLimit = -42.25980806
-            float physics:upperLimit = 68.44877162
+            float physics:lowerLimit = -42.25353679
+            float physics:upperLimit = 67.87548585
         }
 
         def PhysicsRevoluteJoint "FR_Femur_Tibia_RevoluteJoint" (
@@ -1074,8 +1074,8 @@ def Xform "krabby" (
             point3f physics:localPos1 = (0, 0, 0.326009)
             quatf physics:localRot0 = (0, 0, 1, 0)
             quatf physics:localRot1 = (1, 0, 0, 0)
-            float physics:lowerLimit = -70.3788
-            float physics:upperLimit = 42.66840728
+            float physics:lowerLimit = -70.4692
+            float physics:upperLimit = 42.81708083
         }
 
         def PhysicsRevoluteJoint "ML_Body_Hip_RevoluteJoint"
@@ -1122,12 +1122,12 @@ def Xform "krabby" (
             rel physics:body1 = </krabby/Leg_ML/ML_Femur>
             float physics:breakForce = 3.4028235e38
             float physics:breakTorque = 3.4028235e38
-            point3f physics:localPos0 = (0, -0.018765774, -0.263789668)
+            point3f physics:localPos0 = (0, -0.013765784, -0.264095738)
             point3f physics:localPos1 = (0, 0.2921, 0)
             quatf physics:localRot0 = (1, 0, 0, 0)
             quatf physics:localRot1 = (1, 0, 0, 0)
-            float physics:lowerLimit = -42.25980806
-            float physics:upperLimit = 68.44877162
+            float physics:lowerLimit = -42.25353679
+            float physics:upperLimit = 67.87548585
         }
 
         def PhysicsRevoluteJoint "ML_Femur_Tibia_RevoluteJoint" (
@@ -1145,8 +1145,8 @@ def Xform "krabby" (
             point3f physics:localPos1 = (0, 0, 0.326009)
             quatf physics:localRot0 = (1, 0, 0, 0)
             quatf physics:localRot1 = (1, 0, 0, 0)
-            float physics:lowerLimit = -42.66840728
-            float physics:upperLimit = 70.3788
+            float physics:lowerLimit = -42.81708083
+            float physics:upperLimit = 70.4692
         }
 
         def PhysicsRevoluteJoint "MR_Body_Hip_RevoluteJoint"
@@ -1193,12 +1193,12 @@ def Xform "krabby" (
             rel physics:body1 = </krabby/Leg_MR/MR_Femur>
             float physics:breakForce = 3.4028235e38
             float physics:breakTorque = 3.4028235e38
-            point3f physics:localPos0 = (0, 0.018765774, -0.263789668)
+            point3f physics:localPos0 = (0, 0.013765784, -0.264095738)
             point3f physics:localPos1 = (0, -0.2921, 0)
             quatf physics:localRot0 = (0, 0, 1, 0)
             quatf physics:localRot1 = (1, 0, 0, 0)
-            float physics:lowerLimit = -42.25980806
-            float physics:upperLimit = 68.44877162
+            float physics:lowerLimit = -42.25353679
+            float physics:upperLimit = 67.87548585
         }
 
         def PhysicsRevoluteJoint "MR_Femur_Tibia_RevoluteJoint" (
@@ -1216,8 +1216,8 @@ def Xform "krabby" (
             point3f physics:localPos1 = (0, 0, 0.326009)
             quatf physics:localRot0 = (0, 0, 1, 0)
             quatf physics:localRot1 = (1, 0, 0, 0)
-            float physics:lowerLimit = -70.3788
-            float physics:upperLimit = 42.66840728
+            float physics:lowerLimit = -70.4692
+            float physics:upperLimit = 42.81708083
         }
 
         def PhysicsRevoluteJoint "RL_Body_Hip_RevoluteJoint"
@@ -1264,12 +1264,12 @@ def Xform "krabby" (
             rel physics:body1 = </krabby/Leg_RL/RL_Femur>
             float physics:breakForce = 3.4028235e38
             float physics:breakTorque = 3.4028235e38
-            point3f physics:localPos0 = (0, -0.018765774, -0.263789668)
+            point3f physics:localPos0 = (0, -0.013765784, -0.264095738)
             point3f physics:localPos1 = (0, 0.2921, 0)
             quatf physics:localRot0 = (1, 0, 0, 0)
             quatf physics:localRot1 = (1, 0, 0, 0)
-            float physics:lowerLimit = -42.25980806
-            float physics:upperLimit = 68.44877162
+            float physics:lowerLimit = -42.25353679
+            float physics:upperLimit = 67.87548585
         }
 
         def PhysicsRevoluteJoint "RL_Femur_Tibia_RevoluteJoint" (
@@ -1287,8 +1287,8 @@ def Xform "krabby" (
             point3f physics:localPos1 = (0, 0, 0.326009)
             quatf physics:localRot0 = (1, 0, 0, 0)
             quatf physics:localRot1 = (1, 0, 0, 0)
-            float physics:lowerLimit = -42.66840728
-            float physics:upperLimit = 70.3788
+            float physics:lowerLimit = -42.81708083
+            float physics:upperLimit = 70.4692
         }
 
         def PhysicsRevoluteJoint "RR_Body_Hip_RevoluteJoint"
@@ -1335,12 +1335,12 @@ def Xform "krabby" (
             rel physics:body1 = </krabby/Leg_RR/RR_Femur>
             float physics:breakForce = 3.4028235e38
             float physics:breakTorque = 3.4028235e38
-            point3f physics:localPos0 = (0, 0.018765774, -0.263789668)
+            point3f physics:localPos0 = (0, 0.013765784, -0.264095738)
             point3f physics:localPos1 = (0, -0.2921, 0)
             quatf physics:localRot0 = (0, 0, 1, 0)
             quatf physics:localRot1 = (1, 0, 0, 0)
-            float physics:lowerLimit = -42.25980806
-            float physics:upperLimit = 68.44877162
+            float physics:lowerLimit = -42.25353679
+            float physics:upperLimit = 67.87548585
         }
 
         def PhysicsRevoluteJoint "RR_Femur_Tibia_RevoluteJoint" (
@@ -1358,8 +1358,8 @@ def Xform "krabby" (
             point3f physics:localPos1 = (0, 0, 0.326009)
             quatf physics:localRot0 = (0, 0, 1, 0)
             quatf physics:localRot1 = (1, 0, 0, 0)
-            float physics:lowerLimit = -70.3788
-            float physics:upperLimit = 42.66840728
+            float physics:lowerLimit = -70.4692
+            float physics:upperLimit = 42.81708083
         }
 
         def PhysicsFixedJoint "FL_Tibia_Footpad_FixedJoint"

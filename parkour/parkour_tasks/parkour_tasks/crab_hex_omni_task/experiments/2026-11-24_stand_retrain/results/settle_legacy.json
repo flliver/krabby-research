@@ -1,0 +1,27 @@
+{
+ "ok": true,
+ "plant": "A15+B_350lb",
+ "leg_geometry": "legacy",
+ "linkage_file": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_forward_task/mdp/crab_hex_linkage.py",
+ "spawn_z": 1.085,
+ "seconds": 6.0,
+ "h_settled_m": 1.0603196972608566,
+ "h_spread_last_s_m": 1.049041748046875e-05,
+ "root_quat_wxyz": [
+  0.9999998211860657,
+  -1.4934124919818714e-05,
+  5.630025043501519e-06,
+  -0.0005069045582786202
+ ],
+ "toe_z_m": [
+  0.028280556201934814,
+  0.02827078104019165,
+  0.02826666831970215,
+  0.02827352285385132,
+  0.028272807598114014,
+  0.028289496898651123
+ ],
+ "joint_err_max_rad": 0.017780322581529617,
+ "default_hip_rad": 0.027169998105984527,
+ "default_knee_left_rad": 0.31020612922871676
+}

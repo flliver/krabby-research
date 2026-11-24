@@ -149,6 +149,10 @@ SK_WALK, SK_TABLE, SK_GROUND, SK_RANDOM = 0, 1, 2, 3
 #: CHARTER section 3, step-4 decision: ground starts removed (share 0, never drawn; the kind code stays so the indices
 #: do not shift), their 15 % to table starts
 START_SHARES = (0.50, 0.40, 0.0, 0.10)
+if SH.HW_LEG:
+    # NOTE(stand1, 2026-11-24): on A15+B_hw1124 the table / random-fold starts would place legs with the legacy hip-plate
+    # model (sn_table_core) -- walk-handover starts only until those starts are ported
+    START_SHARES = (1.0, 0.0, 0.0, 0.0)
 #: retracted poses (table / ground starts): index 0 knee_folded, 1 rod_min, 2 a random fold of the facts grid; rod_min
 #: share 0 (never drawn) since the step-4 decision
 POSES = ("knee_folded", "rod_min", "random_fold")

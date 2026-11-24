@@ -42,6 +42,7 @@ Decisions recorded here for CHARTER section 3 (made by the step-4 builder where 
 """
 from __future__ import annotations
 
+import os
 import json
 import math
 import re
@@ -53,7 +54,11 @@ CAMPAIGN = HERE.parent
 REPO = HERE.parents[6]
 TASK_ID = "Isaac-Crab-Hex-Omni-Teacher-v0"
 PRESET = "2a"
-PLANT = "A15+B"
+#: the trainer's plant. Default A15+B (every recorded stand run). NOTE(stand1, 2026-11-24): ``SN_PLANT`` opts into the
+#: leg measured on the robot, ``A15+B_hw1124`` (its PLANT_ENV adds the leg geometry at the package import); nothing else.
+PLANT = os.environ.get("SN_PLANT", "").strip() or "A15+B"
+if PLANT not in ("A15+B", "A15+B_hw1124"):
+    raise ValueError(f"SN_PLANT={PLANT!r}: the stand pipeline runs on 'A15+B' (default) or 'A15+B_hw1124' only")
 S1_CKPT = REPO / "parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-07_07-50-10_seed18_X08_p2a_A15pB/model_19994.pt"
 S1_SHA256 = "968cc550989919cdc3fa36ae047379febabee5659cde0ed4d099195acb13c23c"
 S1_AGENT_YAML = S1_CKPT.parent / "params" / "agent.yaml"

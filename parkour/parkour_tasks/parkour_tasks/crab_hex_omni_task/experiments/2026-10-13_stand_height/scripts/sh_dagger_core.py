@@ -1760,7 +1760,7 @@ def smoke_checks(tr: "Trainer", *, env_parity: list[str], ckpt: str, env_clip: f
     checks.append(_chk("warm_start_zeroed", {"w15_zero_at_start": tr.w15_zero_at_start, "record": w},
                        "student W[:, 15] == 0 at the start; the warm start's sha is the pinned one (A-mask s17, or "
                        "the --warm-sha override)",
-                       tr.w15_zero_at_start
+                       (tr.w15_zero_at_start or bool(w.get("kept_height_col")))  # stand1: SH_KEEP_HEIGHT_COL fine-tune
                        and w.get("sha256") == getattr(tr.nets, "warm_expected_sha256", SH.STAND_NET_SHA256)
                        and float(w.get("w15_norm_before") or 0) > 0))
     # -- the predecessor's generic checks

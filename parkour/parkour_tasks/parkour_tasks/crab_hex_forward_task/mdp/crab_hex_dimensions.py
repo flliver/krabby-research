@@ -165,7 +165,7 @@ LEGACY_KNEE_INTERIOR_ROM_DEG = (5.0, 140.0)
 #                     retraction over 779 counts, 146 mm, its anchor in the femur's outer hole); both pitch actuators the
 #                     YH8-523D class (500 N rated).
 # Link lengths (femur 23.0 in measured) and the CAD outlines are the same in both. The numbers below are refit v2
-# (``crab_hex_omni_task/experiments/2026-11-24_stand_retrain/results/refit_leg_v3.json``; a unit test pins the copy).
+# (``crab_hex_omni_task/experiments/2026-11-24_stand_retrain/results/refit_leg_v4.json``; a unit test pins the copy).
 # The HIP linkage is an EQUIVALENT rigid four-bar fitted to the measured femur angle vs hall counts (tape, phone and
 # square at counts 0 / 478 / 482 / 612 / 846 / 1069) and the measured rod travel; its side lengths are NOT the robot's
 # (the measured 15.9 / 4.75 in triangle pinned at the femur bolt cannot reproduce the angles -- the real rotation axis
@@ -188,23 +188,23 @@ HW_FIT_2026_11_24 = {
     # hip (EQUIVALENT linkage, see above): rod from an anchor (uA outboard, zA up from the femur pivot) to a femur pin at
     # radius a_f, dp deg from the femur axis toward its upper edge; Lh0 = equivalent pin-to-pin at count 0 (only its
     # TRAVEL, counts / hip_cpm, is physical); hip_cpm = the hip's hall counts per mm of rod (label 203.2 mm over 1069 counts = 5.26; ruler 5.34-5.44).
-    "a_f": 6.74337,
-    "dp": -3.25461,
-    "uA": 0.644785,
-    "zA": 6.71228,
-    "Lh0": 5.21624,
-    "hip_cpm": 5.27344,
+    "a_f": 6.7296,
+    "dp": -3.18149,
+    "uA": 0.678564,
+    "zA": 6.69509,
+    "Lh0": 5.16579,
+    "hip_cpm": 5.27336,
     # knee (on the femur): anchor D in from the knee toward the pivot, on the femur axis (measured: the outer femur hole);
     # tibia lever pin at radius r above the knee, dk deg from the tibia axis toward its actuator-arm edge; b0 = interior
     # angle at count 0 (the curl stop).
-    "r": 3.45801,
-    "dk": 16.2015,
+    "r": 3.44963,
+    "dk": 17.0837,
     "D": 17.1406,
-    "b0": 19.6212,
-    # femur pivot: pu outboard of the side wall IN THE LEG PLANE (the ruler's 3.0 in is pu * cos(leg yaw)), ph relative to the
+    "b0": 19.5308,
+    # femur pivot: pu outboard of the side wall IN THE LEG PLANE (the ruler's 3.0 in is pu * cos(leg yaw); measured yaw 13.2 deg), ph relative to the
     # belly plane (+ up), inches (measured +2.5 tape / +2.65 diagonal)
-    "pu": 3.23881,
-    "ph": 2.57308,
+    "pu": 3.04196,
+    "ph": 2.56103,
 }
 
 

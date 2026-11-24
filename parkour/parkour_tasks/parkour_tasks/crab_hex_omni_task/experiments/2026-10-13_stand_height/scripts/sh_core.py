@@ -114,6 +114,7 @@ import hashlib
 import importlib.util
 import json
 import math
+import os
 import sys
 from pathlib import Path
 
@@ -126,7 +127,12 @@ REPO = HERE.parents[6]
 PRED_SCRIPTS = TASK / "experiments" / "2026-10-11_stand_network" / "scripts"
 SN_COMMON_PATH = PRED_SCRIPTS / "sn_common.py"
 SH_KIN_PATH = HERE / "sh_kin.py"
-FACTS_JSON = CAMPAIGN / "facts.json"
+#: NOTE(stand1, 2026-11-24): the stand pipeline on the leg measured on the robot (plant A15+B_hw1124, set by the trainer's
+#: SN_PLANT -> KRABBY_PLANT; the package import expands it to KRABBY_LEG_GEOMETRY). Read from the env at import, like the
+#: plant's own modules: its own frozen facts and settled height. Default (legacy) bit-identical.
+HW_LEG = (os.environ.get("KRABBY_LEG_GEOMETRY", "").strip() == "hw_2026_11_24"
+          or os.environ.get("KRABBY_PLANT", "").strip() == "A15+B_hw1124")
+FACTS_JSON = CAMPAIGN / ("facts_hw1124.json" if HW_LEG else "facts.json")
 #: the DEFAULT warm start (PLAN H4) = A-mask s17, the stand network of record when this campaign ran (2026-10-13 ..
 #: 10-15). HISTORICAL since the 2026-10-24 F19 bake: A-mask s17 is ``superseded:`` SN_Amask_s17 in policy/manifest.yaml
 #: (this sha = its files[0].sha256; the file stays in stand_net/). The stand network of record is the manifest's
@@ -159,6 +165,8 @@ SN = _load_by_path(SN_COMMON_PATH, "_sh_core_sn_common")
 
 # ===================================================================================== constants
 H_SETTLED = 1.064            #: walking height: the settled sim root height at the zero action; q(H_SETTLED) = 0
+if HW_LEG:
+    H_SETTLED = 0.9134       #: A15+B_hw1124's (sh_kin; the 2026-11-24 settle test + the legacy in-env offset)
 HEIGHT_OBS_SCALE = 0.4       #: stand-net input column 15 = (h_cmd_limited - H_SETTLED) / HEIGHT_OBS_SCALE
 HEIGHT_RATE_M_S = 0.08       #: the h_cmd rate limiter
 HEIGHT_COL = 15              #: the hidden clock column the height command is written into (stand-net input only)
@@ -232,7 +240,11 @@ _CACHE: dict = {}
 def _kin():
     """``sh_kin`` (numpy; the posture map and the linkage), loaded by path on first use."""
     if "kin" not in _CACHE:
-        _CACHE["kin"] = _load_by_path(SH_KIN_PATH, "_sh_core_kin")
+        K = _load_by_path(SH_KIN_PATH, "_sh_core_kin")
+        if bool(getattr(K, "HW_LEG", False)) != HW_LEG or K.H_SETTLED != H_SETTLED:
+            raise RuntimeError(f"sh_core: sh_kin runs leg geometry hw={getattr(K, 'HW_LEG', False)} H_SETTLED "
+                               f"{K.H_SETTLED} but sh_core hw={HW_LEG} {H_SETTLED}: set the plant before either loads")
+        _CACHE["kin"] = K
     return _CACHE["kin"]
 
 
@@ -243,6 +255,7 @@ def _geom() -> dict:
         th0 = float(K.TH0)
         _CACHE["geom"] = {"th0": th0, "r": float(K.FEMUR_ATTACH_R_M), "au": float(K.HIP_ANCHOR_U_M),
                           "ad": float(K.HIP_ANCHOR_D_M), "rod_ref": float(K.hip_len(th0)),
+                          "phase": float(getattr(K, "HIP_PIN_PHASE_RAD", 0.0)),
                           "dL_dth_ref": float(K.dLh_dth(th0))}
     return _CACHE["geom"]
 
@@ -682,6 +695,8 @@ def hip_rod_dev(obs):
 
     g = _geom()
     th = obs[:, list(HIP_POS_OBS_COLS)].to(torch.float64) + g["th0"]
+    if g["phase"]:  # the measured leg's hip pin sits off the femur axis (sh_kin.hip_len); legacy 0 -> bit-identical
+        th = th + g["phase"]
     pu = g["r"] * torch.cos(th) - g["au"]
     pd = g["r"] * torch.sin(th) - g["ad"]
     return torch.sqrt(pu * pu + pd * pd) - g["rod_ref"]
@@ -869,9 +884,18 @@ def warm_start_state(path=STAND_NET_CKPT, *, sha256: str | None = STAND_NET_SHA2
     if sha256 is not None and got != sha256:
         raise RuntimeError(f"warm_start_state: {path} sha256 {got[:12]} != pinned {sha256[:12]}")
     ck = torch.load(str(path), map_location="cpu", weights_only=False)
-    sd, norm = zero_height_column(ck["model_state_dict"])
-    rec = {"source": str(path), "sha256": got, "zeroed": f"{WARM_ZERO_KEY}[:, {HEIGHT_COL}]",
+    # NOTE(stand1, 2026-11-24): SH_KEEP_HEIGHT_COL=1 keeps the height column -- a FINE-TUNE from an already
+    # height-commanded net (SH_RT) must not forget its height input; default (unset) zeroes it as before.
+    keep = os.environ.get("SH_KEEP_HEIGHT_COL", "").strip() == "1"
+    if keep:
+        sd = {k: (v.detach().clone() if torch.is_tensor(v) else v) for k, v in ck["model_state_dict"].items()}
+        norm = float(sd[WARM_ZERO_KEY][:, HEIGHT_COL].norm())
+    else:
+        sd, norm = zero_height_column(ck["model_state_dict"])
+    rec = {"source": str(path), "sha256": got, "zeroed": None if keep else f"{WARM_ZERO_KEY}[:, {HEIGHT_COL}]",
            "w15_norm_before": norm, "iter": ck.get("iter")}
+    if keep:
+        rec["kept_height_col"] = True
     return {"model_state_dict": sd,
             "estimator_state_dict": {k: v.detach().clone() for k, v in ck["estimator_state_dict"].items()},
             "iter": ck.get("iter"), "infos": ck.get("infos"), "warm_start": rec}

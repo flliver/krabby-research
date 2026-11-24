@@ -1,0 +1,28 @@
+{
+ "_what": "Stand-height facts for plant A15+B_hw1124 (the leg measured on the robot, 2026-11-24): the FROZEN block sh_core reads when the pipeline runs on that plant (sh_core.HW_LEG). Derived in experiments/2026-11-24_stand_retrain (CHARTER) with the ported sh_kin; the legacy plant keeps facts.json.",
+ "frozen": {
+  "status": "FROZEN 2026-11-24 (stand1 job, 2026-11-24_stand_retrain CHARTER): force-free short fine-tune on A15+B_hw1124",
+  "h_settled_m": 0.9134,
+  "h_settled_rule": "settle_isaac.py on A15+B_hw1124: 0.9097 m (bare ground plane, PD at the neutral pose, 6 s) + the 3.7 mm the same test reads the legacy plant under its in-env 1.064",
+  "h_min_m": 0.602,
+  "h_min_rule": "legacy rule on the measured leg: max(kinematic floor + 0.02 (floor < 0.55), hip room 0.125 rad above the -42.25 deg hip stop) at constant toe reach U0 0.523 m",
+  "h_max_m": 1.289,
+  "h_max_rule": "USER DECISION 2026-11-24 'run a short fine tuning run now, force free': no rod-force cap (the legacy cap was 2000 N on the SLA08; the measured 500 N actuators cannot hold the robot at any height by statics); kinematic: knee room 0.125 rad from the knee stop, both rods inside their windows",
+  "top_min_m": 0.635,
+  "top_max_train_m": 0.805,
+  "top_rule": "legacy values kept so the spec's top range is non-empty; table starts are NOT drawn on this plant (sh_dagger_spec START_SHARES walk-only) because the start placement uses the legacy hip-plate model",
+  "k3_eval_tops_m": [
+   0.635,
+   0.6985,
+   0.762
+  ],
+  "k3_gated_poses": [
+   "knee_folded",
+   "random"
+  ],
+  "k3_reported_tops_m": [
+   0.4572
+  ],
+  "k3_eval_rule": "not run on this plant (table tests refuse any plant but A15+B)"
+ }
+}

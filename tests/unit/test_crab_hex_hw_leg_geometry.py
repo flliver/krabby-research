@@ -1,7 +1,7 @@
 """2026-11-24 measured leg (plant ``A15+B_hw1124``, ``KRABBY_LEG_GEOMETRY=hw_2026_11_24``).
 
 The sim linkage of the measured leg must reproduce the 2026-11-24 ruler fit
-(refit v3 on the direct measurements: ``experiments/2026-11-24_stand_retrain/results/refit_leg_v3.json`` through
+(refit v4 on the direct measurements: ``experiments/2026-11-24_stand_retrain/results/refit_leg_v4.json`` through
 ``scripts/refit_leg.py``, which reuses ``experiments/2026-11-24_leg_geometry_fit/fitted_leg.py``) at every hall count, the USD must carry the
 matching joint ranges, and the legacy default must stay bit-exact. ``KRABBY_LEG_GEOMETRY`` is read once at
 ``crab_hex_dimensions`` import, so geometry probes run in fresh interpreters.
@@ -24,7 +24,7 @@ MDP = REPO / "parkour/parkour_tasks/parkour_tasks/crab_hex_forward_task/mdp"
 FIT_DIR = REPO / "parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-24_leg_geometry_fit"
 RETRAIN = REPO / "parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-24_stand_retrain"
 REFIT_SCRIPTS = RETRAIN / "scripts"
-REFIT_V1 = RETRAIN / "results/refit_leg_v3.json"  # the refit the plant carries (v3)
+REFIT_V1 = RETRAIN / "results/refit_leg_v4.json"  # the refit the plant carries (v4)
 PHASES = REPO / "parkour/parkour_tasks/parkour_tasks/crab_hex_forward_task/config/crab_hex/crab_hex_phases.py"
 GEN = REPO / "assets/scripts/generate_crab.py"
 HW_USD = REPO / "assets/variants/crab_simple__splay15_axis2p5in_body194lb_hw1124.usda"
@@ -159,8 +159,8 @@ def test_measured_linkage_reproduces_the_fit_at_every_count(hw):
     assert hw["knee_hip_independent"] == 0.0  # femur-mounted: the hip does not move the knee
     assert hw["hip_roundtrip"] < 1e-12 and hw["knee_roundtrip"] < 1e-12
     assert hw["hip_arm_min"] > 0.01 and hw["knee_arm_min"] > 0.01  # no dead centre strictly inside the travel
-    assert hw["hip_pin_phase"] == pytest.approx(0.0568037, abs=1e-6)  # equivalent linkage: 3.25 deg
-    assert hw["knee_lever_phase"] == pytest.approx(0.2827695, abs=1e-6)  # 16.20 deg
+    assert hw["hip_pin_phase"] == pytest.approx(0.0555275, abs=1e-6)  # equivalent linkage: 3.18 deg
+    assert hw["knee_lever_phase"] == pytest.approx(0.2981668, abs=1e-6)  # 17.08 deg
 
 
 def test_measured_rod_windows_are_the_hall_travel(hw):
@@ -173,14 +173,14 @@ def test_measured_rod_windows_are_the_hall_travel(hw):
 
 def test_measured_joint_ranges_and_defaults(hw):
     hip, knee_l, knee_r = hw["limits"]
-    assert hip == pytest.approx([hw["hip_sim_deg"][0], hw["hip_sim_deg"][-1]], abs=1e-9)  # -42.3 .. +68.4
+    assert hip == pytest.approx([hw["hip_sim_deg"][0], hw["hip_sim_deg"][-1]], abs=1e-9)  # -42.3 .. +67.9
     assert knee_l == pytest.approx([90.0 - hw["knee_interior_sim_deg"][-1], 90.0 - hw["knee_interior_sim_deg"][0]],
                                    abs=1e-9)
     assert knee_r == pytest.approx([-knee_l[1], -knee_l[0]])
     hip0, knee0 = hw["defaults"]
     assert hip[0] < np.degrees(hip0) < hip[1] and knee_l[0] < np.degrees(knee0) < knee_l[1]
-    assert np.degrees(hip0) == pytest.approx(-1.67, abs=0.01)  # mid-stroke = hip count 534.5
-    assert 90.0 - np.degrees(knee0) == pytest.approx(79.10, abs=0.01)  # mid-stroke = knee count 389.5
+    assert np.degrees(hip0) == pytest.approx(-1.66, abs=0.01)  # mid-stroke = hip count 534.5
+    assert 90.0 - np.degrees(knee0) == pytest.approx(78.73, abs=0.01)  # mid-stroke = knee count 389.5
 
 
 def test_measured_leg_refuses_the_hip_plate_mount_and_the_sla08(hw):
@@ -243,3 +243,50 @@ def test_measured_usd_is_generated_and_carries_the_measured_ranges():
     kinds = [("Limit" if "Limit = " in a else "translate" if "xformOp:translate" in a else "localPos0" if "localPos0" in a
               else a.strip()) for a, _ in diff]
     assert kinds.count("Limit") == 24 and kinds.count("translate") == 30 and kinds.count("localPos0") == 18, kinds
+
+
+_SH_KIN_PROBE = r"""
+import json, math, sys
+sys.path.insert(0, sys.argv[1]); sys.path.insert(0, sys.argv[2])
+import numpy as np, torch
+import crab_hex_linkage as L
+import sh_kin as K
+import sh_core as SH
+t = lambda x: torch.tensor(x, dtype=torch.float64)
+th = np.linspace(L.HIP_LEN_MIN_M * 0 + math.radians(L.dims.HIP_SIM_LIMITS_DEG[0]) + 0.01,
+                 math.radians(L.dims.HIP_SIM_LIMITS_DEG[1]) - 0.01, 61)
+tk = np.linspace(math.radians(L.dims.KNEE_SIM_LIMITS_LEFT_DEG[0]) + 0.01,
+                 math.radians(L.dims.KNEE_SIM_LIMITS_LEFT_DEG[1]) - 0.01, 61)
+print(json.dumps({
+    "hw": bool(K.HW_LEG), "core_hw": bool(SH.HW_LEG), "facts": SH.FACTS_JSON.name, "h_settled": [K.H_SETTLED, SH.H_SETTLED],
+    "hip_len": float(np.abs(K.hip_len(th) - L.hip_actuator_length(t(th)).numpy()).max()),
+    "hip_inv": float(np.abs(K.hip_angle(K.hip_len(th)) - th).max()),
+    "knee_len": float(np.abs(K.knee_len(th, tk) - L.knee_actuator_length(t(th), t(tk)).numpy()).max()),
+    "knee_inv": float(np.abs(K.knee_angle(K.knee_len(th, tk), th) - tk).max()),
+    "hip_arm": float(np.abs(np.abs(K.dLh_dth(th)) - L.hip_moment_arm(t(th)).numpy()).max()),
+    "knee_arm": float(np.abs(np.abs(K.dLk_dtk(th, tk)) - L.knee_moment_arm(t(th), t(tk)).numpy()).max()),
+    "coupling": float(np.abs(K.dLk_dth(th, tk)).max()),
+    "defaults": [K.TH0 - L.hip_default_rad(), K.TK0 - L.knee_default_left_rad()],
+    "q_anchor": [float(x) for x in K.q(K.H_SETTLED)], "h_range": [SH.H_MIN, SH.H_MAX],
+}))
+"""
+
+
+def test_stand_kinematics_follow_the_measured_leg():
+    """sh_kin / sh_core (the stand pipeline, 2026-10-13_stand_height) on A15+B_hw1124: the numpy linkage equals the plant's."""
+    sh = REPO / "parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-13_stand_height/scripts"
+    env = {k: v for k, v in os.environ.items() if k not in ("KRABBY_LEG_GEOMETRY", "KRABBY_HIP_ACTUATOR", "KRABBY_PLANT")}
+    env.update(HW_ENV, KRABBY_PLANT="A15+B_hw1124")
+    out = subprocess.run([sys.executable, "-c", _SH_KIN_PROBE, str(MDP), str(sh)], env=env, capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    r = json.loads(out.stdout)
+    assert r["hw"] and r["core_hw"] and r["facts"] == "facts_hw1124.json" and r["h_settled"] == [0.9134, 0.9134]
+    for k in ("hip_len", "hip_inv", "knee_len", "knee_inv", "hip_arm", "knee_arm", "coupling"):
+        assert r[k] < 1e-12, (k, r[k])
+    assert max(abs(x) for x in r["defaults"]) < 1e-12 and r["q_anchor"] == [0.0, 0.0]
+    assert r["h_range"] == [0.602, 1.289]
+    # the plant set without its expansion is refused, not silently legacy
+    env2 = {k: v for k, v in env.items() if k != "KRABBY_LEG_GEOMETRY"}
+    out2 = subprocess.run([sys.executable, "-c", "import sys; sys.path.insert(0, sys.argv[1]); import sh_kin", str(sh)],
+                          env=env2, capture_output=True, text=True)
+    assert out2.returncode != 0 and "not expanded" in out2.stderr

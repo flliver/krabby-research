@@ -254,3 +254,22 @@ model_5000, SN_RT model_4000).
 - **Pose check v5 (Isaac):** poses as v4; no plate contact; knee 157 / 175 clear by 7.0 / 8.4 in; **curled-knee belly contact
   from hip 937 (knee 0) and 998 (knee 24) counts -- the robot's 941-1003.** The geometry step is complete: measured plant,
   pose check, fable review (findings resolved with Nick, sh_kin port open for the retrain).
+- **DATA y1 (leg yaw during poses A-D) = 13.2 +- 2.5 deg** -> refit v4 (`results/refit_leg_v4.json`): leg yaw 14.7 (was a
+  free 25), pivot 3.04 in in the leg plane; hip / knee maps move < 0.5 deg; pose B's side residual is now exposed (+2.6 in)
+  instead of absorbed. Plant moved to v4 (a 0.2-in pivot change).
+- **Nick (2026-11-24): "run a short fine tuning run now, force free".** Port done for it (default legacy bit-identical; the
+  stand unit tests pass, 333):
+  - `sh_kin`: measured-leg branch (equivalent hip linkage with pin phase, femur-mounted knee with the phased lever, no
+    coupling), H_SETTLED 0.9134 on that plant; refuses KRABBY_PLANT=A15+B_hw1124 without its expansion; pinned to the torch
+    linkage by `test_stand_kinematics_follow_the_measured_leg` (< 1e-12).
+  - `settle_isaac.py`: settled root height at the zero action 0.9097 m (hw) / 1.0603 m (legacy plant, whose in-env value is
+    1.064) -> H_SETTLED 0.9134 = 0.9097 + 0.0037.
+  - `sh_core`: HW_LEG from the env selects `2026-10-13_stand_height/facts_hw1124.json` (h_min 0.602 by the legacy hip-room
+    rule at the -42.25 deg stop; h_max 1.289 by knee room, force-free) and H_SETTLED; `hip_rod_dev` applies the pin phase;
+    `SH_KEEP_HEIGHT_COL=1` keeps the warm start's height column (the smoke check accepts a kept column).
+  - `sn_dagger_spec`: `SN_PLANT` opt-in plant (A15+B default; A15+B_hw1124 the only alternative).
+  - `sh_dagger_spec`: walk-handover starts only on the measured leg (the table / random-fold starts use the legacy plate
+    model; not ported).
+  Run plan: warm start SH_RT model_5000 (6f8b558e) with its height column KEPT, c1 walking every non-stand hold (trained on
+  the legacy leg -- off-distribution), the SH_RT recipe (mask arm, seed 19, deadband 0.25, trim branch), 1500 iterations,
+  smoke first; run dirs under main's `outputs/omni_plan/stand_height_stand1`.
