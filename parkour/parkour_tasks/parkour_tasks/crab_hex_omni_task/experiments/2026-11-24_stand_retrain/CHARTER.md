@@ -91,3 +91,9 @@ model_5000, SN_RT model_4000).
   +63.4 at 1069 (stable within ~3 deg across every refit variant today), 5.41 counts/mm, dead-centre margin 8.6 mm, all
   poses within 1.6 in. Remaining tension: the model rotates ~50 deg over 0->612 against the measured 44.1 (PF pulled to
   5.13 in); the centred count-0 femur recheck and the real pin diameters are pending. Laptop moves on to k1, a1, f1.
+- **DATA h1-offset + STRUCTURAL FINDING (laptop, Nick):** P sits 1-2 in off the A-F line at full extension (the refit's
+  triangle gives 1.6 in: consistent). The FL hip actuator's MOUNT BOLTS VISIBLY FLEX holding the hanging leg at full
+  extension (motor idle, leg on the self-locking screw). By the refit, holding the hanging leg (femur + tibia + knee
+  actuator, knee ~163) needs only ~115-150 N on the hip rod (highest near count 600; arm ~41 mm/rad at full extension).
+  Standing needs ~600-800 N per hip rod on 6 feet, i.e. 4-6x that: mount stiffness and strength join the 500 N rating as
+  an open structural risk for the force model. f1 is on hold on that leg until Nick inspects the mounts.
