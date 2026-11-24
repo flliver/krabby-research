@@ -97,3 +97,6 @@ model_5000, SN_RT model_4000).
   actuator, knee ~163) needs only ~115-150 N on the hip rod (highest near count 600; arm ~41 mm/rad at full extension).
   Standing needs ~600-800 N per hip rod on 6 feet, i.e. 4-6x that: mount stiffness and strength join the 500 N rating as
   an open structural risk for the force model. f1 is on hold on that leg until Nick inspects the mounts.
+- **DATA mount-inspection:** at hip 604 / knee 163 the hip mount bolts are straight again: the flex was elastic, no
+  permanent bend. Still a risk (visible elastic flex at ~115-150 N). k1 next (hip ~475 with a centred femur angle; knee
+  300 / 500 / 600 / 700 / ~779). Refit prediction for the femur at hip 475: -6.6 deg. f1 stays on hold on FL.
