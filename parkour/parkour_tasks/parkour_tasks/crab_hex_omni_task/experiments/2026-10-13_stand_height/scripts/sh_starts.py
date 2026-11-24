@@ -255,7 +255,14 @@ class StartState:
         self.shares, self.pose_shares = tuple(float(x) for x in shares), tuple(float(x) for x in pose_shares)
         self._cum = torch.cumsum(torch.tensor(self.shares, dtype=f64, device=device), 0)
         self._cum_pose = torch.cumsum(torch.tensor(self.pose_shares, dtype=f64, device=device), 0)
-        rows = pose_bank_rows() if bank is None else bank
+        if bank is None and self.shares[1] == self.shares[2] == self.shares[3] == 0.0:
+            # NOTE(stand1, 2026-11-24): walk-handover starts only (sh_dagger_spec on A15+B_hw1124): the retracted-pose
+            # bank is never drawn, and its legacy hip-plate clearance model does not hold on that plant -- a
+            # placeholder bank at the neutral pose keeps the tensors' shapes (the smoke asserts those kinds absent)
+            K0 = kin()
+            rows = [pose_row(nm, float(K0.TH0), float(K0.TK0)) for nm in ("knee_folded", "rod_min", "random_fold")]
+        else:
+            rows = pose_bank_rows() if bank is None else bank
         if len(rows) < 3 or rows[0]["name"] != "knee_folded" or rows[1]["name"] != "rod_min":
             raise ValueError("StartState: the pose bank must be [knee_folded, rod_min, random folds...]")
         self.bank_rows = rows

@@ -340,6 +340,17 @@ def run_kit(o: argparse.Namespace, rest: list[str]) -> int:
     simulation_app = AppLauncher(app_args).app
     try:
         return _run(o, app_args)
+    except BaseException as exc:
+        # NOTE(stand1, 2026-11-24): print BEFORE close() -- Kit's close() ends the process with rc 0 before a refusal's
+        # SystemExit message or a traceback would surface (a silent 11-s "rc 0" smoke on 2026-11-24)
+        if isinstance(exc, SystemExit) and isinstance(exc.code, str):
+            print(exc.code, file=sys.stderr, flush=True)
+        else:
+            import traceback  # noqa: PLC0415
+
+            traceback.print_exc()
+            sys.stderr.flush()
+        raise
     finally:
         simulation_app.close()
 
