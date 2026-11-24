@@ -162,3 +162,7 @@ model_5000, SN_RT model_4000).
   loosened: PF 6.06, cost 19.9) differ by <= ~2 deg over the range; the femur-hole check now mainly decides the hip
   moment arm (~15 %). Plant still on refit v1 (its knee: 41 / 59 / 83 / 134 deg at 157 / 300 / 500 / 779 -- up to ~10 deg
   off at 500); v2 waits only on the hole check.
+- **DATA h3 at hip 478 (tape):** femur 7.5 deg up (phone 9.0) -> hip 0 -> 478 rotates 33.2 deg by tape (31.5 by phone);
+  the as-measured triangle's ~46 is ruled out. Refits: loosened triangle (PF 6.11, PA 14.65) fits femur -42.0 / -7.2 vs
+  tape -40.7 / -7.5 (cost 20.0); as-measured (PF 5.29) cannot (cost 37.8). The femur-hole answer (diagram sent to Nick)
+  decides refit v2.
