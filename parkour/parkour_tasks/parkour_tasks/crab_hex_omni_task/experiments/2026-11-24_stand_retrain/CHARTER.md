@@ -195,3 +195,10 @@ model_5000, SN_RT model_4000).
   hip 5.27 counts/mm, pivot (2.96 out, +2.57 above the belly), poses within 1.6 in. **Plant moved to v2**: neutral hip
   -1.7 / knee 79.1 deg, spawn 0.940 m; tests pin v2; USD regenerated. The as-measured-triangle and loosened variants stay
   in `results/` for the record.
+- **Pose check v3 (Isaac, v2 plant; `results/pose_check_isaac.json`):** joints reach their commands; vs the ruler at the
+  refit's toe point (tibia offset tb = 0.66 in not applied by the Isaac script; the refit's own residuals include it):
+  A (-0.5, +0.4), B (+2.2, -0.4), C (+2.0, -1.4), D (+0.3, -1.9) in [refit with tb: A (-1.0, +0.7), B (+1.6, -0.4),
+  C (+1.5, -1.1), D (+0.5, -1.3)]. Knee 157 / 175 sweeps: no contact, belly gap 6.9 / 8.3 in. Knee 0 / 24: the curled
+  tibia still meets another link (likely the hip plate's lower end, MEAS p2 pending) before the belly; belly gap 0.83 in near
+  hip ~980 (the robot touches at 941-1003). The script's sweep counts were ~1 % high (it converted with the knee's 5.33
+  counts/mm; fixed for later runs; true = reported x 0.989).

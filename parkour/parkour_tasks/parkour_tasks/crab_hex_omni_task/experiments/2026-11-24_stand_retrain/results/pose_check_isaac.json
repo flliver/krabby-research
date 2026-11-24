@@ -4,7 +4,7 @@
  "usd": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/assets/variants/crab_simple__splay15_axis2p5in_body194lb_hw1124.usda",
  "linkage_file": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_forward_task/mdp/crab_hex_linkage.py",
  "plant": "A15+B_hw1124",
- "refit": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-24_stand_retrain/results/refit_leg_v1.json",
+ "refit": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-24_stand_retrain/results/refit_leg_v2.json",
  "bodies": [
   "body",
   "FL_Hip",
@@ -66,52 +66,52 @@
  ],
  "fl_limits_deg": {
   "hip": [
-   -46.22031700029941,
-   63.38242062966915
+   -42.287224283733856,
+   68.51890047043716
   ],
   "knee": [
-   -43.57802416893413,
-   71.95148716990794
+   -42.76953467687972,
+   70.65350534079539
   ],
   "yaw": [
    -28.000000209988553,
    28.000000209988553
   ]
  },
- "yaw_joint_deg": 5.293501299861992,
+ "yaw_joint_deg": -11.132604656697149,
  "poses": {
   "A": {
    "counts": [
     0,
     0
    ],
-   "hip_deg_cmd": -46.22031772853477,
-   "hip_deg_got": -46.22031700029941,
-   "knee_interior_cmd": 18.048519,
-   "knee_interior_got": 18.048519660281244,
+   "hip_deg_cmd": -42.28722412040697,
+   "hip_deg_got": -42.287224283733856,
+   "knee_interior_cmd": 19.34650000000002,
+   "knee_interior_got": 19.346501489393773,
    "measured_in": [
     5.0,
     -10.0
    ],
    "tip_in": [
-    5.416910306675231,
-    -10.221109990998515
+    4.072149734797444,
+    -10.555581220491664
    ],
    "ref_in": [
-    5.56665407015583,
-    -9.905881205881675
+    4.5417240435682915,
+    -9.586879024355431
    ],
    "ref_minus_measured_in": [
-    0.5666540701558302,
-    0.0941187941183248
+    -0.4582759564317085,
+    0.41312097564456884
    ],
    "tip_minus_measured_in": [
-    0.41691030667523066,
-    -0.22110999099851547
+    -0.9278502652025562,
+    -0.5555812204916641
    ],
    "fit_resid_in": [
-    0.41723373218281345,
-    0.16718001018728046
+    -0.9831006219281031,
+    0.7287694332100294
    ],
    "tibia_belly_force_n": 0.0,
    "tibia_net_contact_n": 0.0,
@@ -122,33 +122,33 @@
     0,
     157
    ],
-   "hip_deg_cmd": -46.22031772853477,
-   "hip_deg_got": -46.22031700029941,
-   "knee_interior_cmd": 40.90792974789025,
-   "knee_interior_got": 40.907929963168726,
+   "hip_deg_cmd": -42.28722412040697,
+   "hip_deg_got": -42.287224283733856,
+   "knee_interior_cmd": 48.2176390424182,
+   "knee_interior_got": 48.217639394051396,
    "measured_in": [
     16.0,
     -13.0
    ],
    "tip_in": [
-    17.71978300950659,
-    -13.402956114040585
+    18.191786090220056,
+    -14.456648901691587
    ],
    "ref_in": [
-    17.737063663212336,
-    -13.053475777933917
+    18.183075364180443,
+    -13.355807432039517
    ],
    "ref_minus_measured_in": [
-    1.7370636632123357,
-    -0.053475777933917
+    2.183075364180443,
+    -0.3558074320395175
    ],
    "tip_minus_measured_in": [
-    1.719783009506589,
-    -0.4029561140405846
+    2.191786090220056,
+    -1.4566489016915867
    ],
    "fit_resid_in": [
-    1.5714243509808057,
-    -0.045035025078750124
+    1.586648977428954,
+    -0.36164287579798504
    ],
    "tibia_belly_force_n": 0.0,
    "tibia_net_contact_n": 0.0,
@@ -159,33 +159,33 @@
     475,
     157
    ],
-   "hip_deg_cmd": -6.597817887781455,
-   "hip_deg_got": -6.597818023599277,
-   "knee_interior_cmd": 40.90792974789025,
-   "knee_interior_got": 40.907929963168726,
+   "hip_deg_cmd": -6.768240481515331,
+   "hip_deg_got": -6.768240634901205,
+   "knee_interior_cmd": 48.2176390424182,
+   "knee_interior_got": 48.217639394051396,
    "measured_in": [
     5.0,
     -19.0
    ],
    "tip_in": [
-    4.519757150665046,
-    -18.87091726768674
+    6.422443010675629,
+    -21.340619297478145
    ],
    "ref_in": [
-    4.752759685666546,
-    -18.612904248275157
+    6.989538966201425,
+    -20.438969980074667
    ],
    "ref_minus_measured_in": [
-    -0.24724031433345406,
-    0.3870957517248428
+    1.9895389662014251,
+    -1.438969980074667
    ],
    "tip_minus_measured_in": [
-    -0.480242849334954,
-    0.12908273231326106
+    1.4224430106756287,
+    -2.3406192974781455
    ],
    "fit_resid_in": [
-    -0.3695303834192156,
-    0.5007542621547394
+    1.5010630856840725,
+    -1.057763533186371
    ],
    "tibia_belly_force_n": 0.0,
    "tibia_net_contact_n": 0.0,
@@ -196,70 +196,70 @@
     1069,
     157
    ],
-   "hip_deg_cmd": 63.38242011486909,
-   "hip_deg_got": 63.38242062966915,
-   "knee_interior_cmd": 40.90792974789025,
-   "knee_interior_got": 40.907929963168726,
+   "hip_deg_cmd": 68.51889913276361,
+   "hip_deg_got": 68.51890047043716,
+   "knee_interior_cmd": 48.2176390424182,
+   "knee_interior_got": 48.217639394051396,
    "measured_in": [
     -16.5,
     -6.0
    ],
    "tip_in": [
-    -15.805285919369673,
-    -5.688444272739681
+    -17.14473839256707,
+    -7.559710975707047
    ],
    "ref_in": [
-    -15.486558294671724,
-    -5.8222308872252935
+    -16.21778056752963,
+    -7.941678189855861
    ],
    "ref_minus_measured_in": [
-    1.013441705328276,
-    0.17776911277470653
+    0.2822194324703702,
+    -1.9416781898558613
    ],
    "tip_minus_measured_in": [
-    0.6947140806303267,
-    0.3115557272603189
+    -0.6447383925670707,
+    -1.5597109757070466
    ],
    "fit_resid_in": [
-    1.0768368765650287,
-    0.3332720043380082
+    0.4892411903649574,
+    -1.3186860310211017
    ],
    "tibia_belly_force_n": 0.0,
    "tibia_net_contact_n": 0.0,
-   "tibia_belly_gap_in": 5.090577125549316
+   "tibia_belly_gap_in": 6.923020839691162
   }
  },
- "root_drift_m": 4.844892043109894e-09,
+ "root_drift_m": 3.026798367500305e-09,
  "sweeps": {
   "0": {
    "first_contact_count": null,
-   "first_net_contact_count": 248.82519493686263,
+   "first_net_contact_count": 246.5864336003043,
    "first_gap_le0_count": null,
-   "first_lag_gt_1deg_count": 989.660037252687,
+   "first_lag_gt_1deg_count": 991.0607543259548,
    "max_contact_n": 0.0,
-   "max_net_contact_n": 852.8171997070312,
-   "max_lag_deg": 1.5653441012749456,
-   "min_gap_in": 0.8526737689971924,
-   "min_gap_at_count": 989.660037252687,
-   "max_knee_dev_deg": 13.62073658236399,
-   "knee_interior_deg": 18.048519,
-   "hip_deg_reached": 62.11153416099404,
-   "hip_counts_reached": 1047.5035758879403
+   "max_net_contact_n": 885.7643432617188,
+   "max_lag_deg": 1.707983498175938,
+   "min_gap_in": 0.8319417834281921,
+   "min_gap_at_count": 991.0607543259548,
+   "max_knee_dev_deg": 15.793475227970923,
+   "knee_interior_deg": 19.34650000000002,
+   "hip_deg_reached": 67.11344561473446,
+   "hip_counts_reached": 1075.7604833834862
   },
   "24": {
    "first_contact_count": null,
-   "first_net_contact_count": 528.7708688385909,
+   "first_net_contact_count": 760.7432240929061,
    "first_gap_le0_count": null,
-   "first_lag_gt_1deg_count": 991.080588832835,
+   "first_lag_gt_1deg_count": 1019.972439322121,
    "max_contact_n": 0.0,
-   "max_net_contact_n": 716.8148193359375,
-   "max_lag_deg": 1.5657812333818264,
-   "min_gap_in": 0.8495211005210876,
-   "min_gap_at_count": 989.6644891657887,
-   "max_knee_dev_deg": 9.707468430928387,
-   "knee_interior_deg": 21.960598698520016,
-   "hip_deg_reached": 62.109000160811966,
-   "hip_counts_reached": 1047.493504468663
+   "max_net_contact_n": 91.21971130371094,
+   "max_lag_deg": 1.7083113472560987,
+   "min_gap_in": 0.8429058790206909,
+   "min_gap_at_count": 994.7602692740304,
+   "max_knee_dev_deg": 10.257639415771422,
+   "knee_interior_deg": 24.879999887503374,
+   "hip_deg_reached": 67.1089035389364,
+   "hip_counts_reached": 1075.7448225138169
   },
   "157": {
    "first_contact_count": null,
@@ -268,13 +268,13 @@
    "first_lag_gt_1deg_count": null,
    "max_contact_n": 0.0,
    "max_net_contact_n": 0.0,
-   "max_lag_deg": 0.35335935635898674,
-   "min_gap_in": 5.090614318847656,
-   "min_gap_at_count": 1052.429373172468,
-   "max_knee_dev_deg": 0.001656105595250978,
-   "knee_interior_deg": 40.90792974789025,
-   "hip_deg_reached": 63.38198349756227,
-   "hip_counts_reached": 1052.429373172468
+   "max_lag_deg": 0.35323572219278504,
+   "min_gap_in": 6.923068046569824,
+   "min_gap_at_count": 1080.4702079016342,
+   "max_knee_dev_deg": 0.0023082523062697246,
+   "knee_interior_deg": 48.2176390424182,
+   "hip_deg_reached": 68.5184565081411,
+   "hip_counts_reached": 1080.4702079016342
   },
   "175": {
    "first_contact_count": null,
@@ -283,13 +283,13 @@
    "first_lag_gt_1deg_count": null,
    "max_contact_n": 0.0,
    "max_net_contact_n": 0.0,
-   "max_lag_deg": 0.3532851824050209,
-   "min_gap_in": 6.283946514129639,
-   "min_gap_at_count": 1052.429373172468,
-   "max_knee_dev_deg": 0.0018548556915298098,
-   "knee_interior_deg": 43.245139194208924,
-   "hip_deg_reached": 63.38198349756227,
-   "hip_counts_reached": 1052.429373172468
+   "max_lag_deg": 0.35315359295753584,
+   "min_gap_in": 8.303370475769043,
+   "min_gap_at_count": 1080.4702301438183,
+   "max_knee_dev_deg": 0.002547766290767088,
+   "knee_interior_deg": 50.87725369088218,
+   "hip_deg_reached": 68.51846333833028,
+   "hip_counts_reached": 1080.4702301438183
   }
  },
  "ok": true

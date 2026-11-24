@@ -188,7 +188,7 @@ try:
 
     def counts_of(h: float) -> float:
         rod = float(L.hip_actuator_length(torch.tensor(h, dtype=torch.float64)))
-        return (rod / IN - D.hw_hip_rod_in(0.0)) * 25.4 * D.HALL_COUNTS_PER_MM
+        return (rod / IN - D.hw_hip_rod_in(0.0)) * 25.4 * D.HW_FIT_2026_11_24["hip_cpm"]  # the HIP's counts/mm
 
     sweeps = {}
     for kc in (0, 24, 157, 175):
