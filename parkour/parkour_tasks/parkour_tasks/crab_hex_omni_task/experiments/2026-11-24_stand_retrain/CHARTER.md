@@ -146,3 +146,11 @@ model_5000, SN_RT model_4000).
 - **DATA k1 point 4 (hip 0 / knee 608):** femur -40.5, tibia 28.25 below horizontal (direction 331.75); h3 try 1: nothing
   touches at hip 0; the knee-to-belly-corner diagonal (27 in) can't discriminate 40.5 from 47.6 deg; the laptop is taking
   floor heights of both pivots + the pivot-to-pivot length instead.
+- **DATA h3 at hip 0 (tape) CONFIRMS the phone:** hip pivot 36.5 in / knee pivot 51.5 in above the floor (table 34 in ->
+  pivot 2.5 in above the belly), femur 23.0 in pivot to pivot (CAD confirmed) -> femur 40.7 deg up (39.6-41.9). The rigid
+  triangle as measured is therefore wrong somewhere. **k1 point 5** (hip 0 / knee 706): tibia 16.25 below horizontal
+  (direction 343.75). Refit on all angle data with the triangle as measured (`results/refit_leg.json`): cost 32.5,
+  femur off 2.4-3.5 deg. Variant with the triangle's side lengths loosened (`results/refit_leg_tri_loose.json`): cost 15.9,
+  every angle within ~2 deg, PF = 6.13 in and PA = 14.63 in (measured 4.5-4.75 / 15.75-16.0) -- the angles want the rod
+  ~6 in from the pivot, i.e. the CAD's OUTER femur hole (5.86 in). Asked: which hole carries the rod eye (P to that pin),
+  then h3 at hip ~482 and the knee switch point. Refit pin-radius bound widened to 8 in.

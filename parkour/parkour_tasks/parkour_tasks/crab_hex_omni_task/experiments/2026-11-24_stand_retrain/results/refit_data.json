@@ -55,8 +55,8 @@
    0.15
   ],
   "pivot_above_belly_in": [
-   2.65,
-   0.15
+   2.55,
+   0.12
   ],
   "hip_PA_in": [
    15.875,
@@ -78,8 +78,8 @@
   },
   "femur_deg_below_horizontal_at_hip_counts": {
    "0": [
-    -40.5,
-    1.5
+    -40.7,
+    0.8
    ],
    "482": [
     -8.4,
@@ -123,9 +123,14 @@
    "0,608": [
     331.75,
     2.0
+   ],
+   "0,706": [
+    343.75,
+    2.0
    ]
   },
-  "_src_tibia": "DATA k1 points 1-3: tibia centreline direction from the two edge readings (CCW from outboard, toe down = 270): hip 482 / knee 296: 254.0 (square, edges 13 / 19 from vertical); hip 0 / knee 296: 289.75 (square, 17 / 22.5); hip 0 / knee 508: 320.25 (direct, edges 42 / 37.5 below horizontal). Femur readings at the same poses stay as their own data (0: -40.5 / -40.0, 482: -8.4). hip 0 / knee 608: 331.75 (direct, edges 30.5 / 26 below horizontal)."
+  "_src_tibia": "DATA k1 points 1-3: tibia centreline direction from the two edge readings (CCW from outboard, toe down = 270): hip 482 / knee 296: 254.0 (square, edges 13 / 19 from vertical); hip 0 / knee 296: 289.75 (square, 17 / 22.5); hip 0 / knee 508: 320.25 (direct, edges 42 / 37.5 below horizontal). Femur readings at the same poses stay as their own data (0: -40.5 / -40.0, 482: -8.4). hip 0 / knee 608: 331.75 (direct, edges 30.5 / 26 below horizontal). hip 0 / knee 706: 343.75 (direct, edges 19 / 13.5 below horizontal).",
+  "_src_h3": "DATA h3 at hip 0 (tape): hip pivot 36.5 in above the floor (table 34 -> 2.5 above the belly), knee pivot 51.5, femur 23.0 in pivot to pivot -> femur 40.7 deg up (39.6-41.9); knee pivot 17.4 in out from the hip pivot"
  },
  "facts": {
   "belly_contact_knee0_hip_counts": [
