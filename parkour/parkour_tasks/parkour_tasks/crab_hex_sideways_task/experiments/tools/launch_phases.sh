@@ -16,7 +16,13 @@ for _ in $(seq 120); do
 done
 UNIT="phases-$(basename "$CDIR")-$(date +%s)"
 echo "$UNIT"
+# A service unit (--unit without --scope) starts from the user manager's environment, so the caller's PYTHONPATH never
+# reaches the driver; ``scripts.*`` and ``parkour_isaaclab.*`` would then resolve through the editable .pth to the MAIN
+# checkout while this checkout's code is only partly on the path (a mixed tree). Pin THIS checkout explicitly; in the
+# main checkout it equals the .pth.
+REPO_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../../.." && pwd)  # this checkout's root (a worktree's own, never a hard-coded main path)
 exec systemd-run --user --unit "$UNIT" -p OOMPolicy=continue \
+  --setenv=PYTHONPATH="$REPO_ROOT/parkour/parkour_tasks:$REPO_ROOT/parkour" \
   --working-directory /home/nickmagus/krabby/krabby-research \
   timeout -k 300 345600 \
   /home/nickmagus/krabby/isaac_venv/bin/python \
