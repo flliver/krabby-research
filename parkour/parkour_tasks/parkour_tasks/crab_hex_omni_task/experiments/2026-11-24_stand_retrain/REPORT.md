@@ -161,4 +161,15 @@ walk-handover stands without DART noise; the campaign's K-gate eval rows replay 
 
 ## (e) Branch state
 
-_Filled in at the final commit._
+- Branch `robot-stand-network-retrain` (local, not pushed), cut from `robot-stand` @ 5fb6439b. Work through `0f120bad`;
+  this report's final section is the commit on top of it (`git log -1` on the branch).
+- Main commits: 194bcf87 / 4cbe9e00 (the cherry-picked hip commits), 70555412 → f692c0f1 (the measured-leg plant through
+  refit v3 and the raised plate), 0a46953c (stand pipeline on the measured leg + refit v4), 22bd8a51 (trainer fixes),
+  0f120bad (fine-tune results).
+- Tests: the crab-hex / stand / fault / Task 4 unit suite — 4974 passed, 3 failed, all three failing identically at the
+  base commit 5fb6439b (`test_rod_speed_dr_campaign::test_fx_verdict_layer_on_recorded_sweep_stamps`,
+  `test_task4_pipeline::test_student_full_block_records_the_tracking_watch` and `::test_retarget_tstar_on_a_copy_of_the_
+  recorded_f19_and_r18_runs`: recorded raw files they read are gone).
+- Not done here (Nick's sync points): merging into `robot-stand`, pushing, the Task 4 relock, a bake.
+- Outside git: the fine-tune and smoke runs live in the MAIN checkout's `parkour/outputs/omni_plan/stand_height_stand1/`.
+
