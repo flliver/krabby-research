@@ -202,3 +202,9 @@ model_5000, SN_RT model_4000).
   tibia still meets another link (likely the hip plate's lower end, MEAS p2 pending) before the belly; belly gap 0.83 in near
   hip ~980 (the robot touches at 941-1003). The script's sweep counts were ~1 % high (it converted with the knee's 5.33
   counts/mm; fixed for later runs; true = reported x 0.989).
+- **DATA a1 (FL, leg hanging, mid-run, PWM 200 = the highest in use):** knee out 33.2 / back 33.8 mm/s (current 10-11);
+  hip extend 27.8 / retract (lifting) 25.5 mm/s (current 14-17). PWM 128: knee ~10.8-21 mm/s (pose-dependent), hip
+  13.8 mm/s; PWM 150 hip retract 15.5 mm/s. Slow-downs where the actuator lifts the outstretched leg (knee 706 -> 785 at
+  ~3 mm/s at PWM 128). The plant assumes 33 mm/s loaded on both: right for the knee at PWM 200 unloaded, ~20-30 % fast for
+  the hip, and no load derating. To settle with the force model (after f1): hip ~26 mm/s, knee ~33 mm/s at PWM 200, and a
+  load-dependent slowdown / DR range.
