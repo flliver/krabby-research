@@ -126,3 +126,11 @@ model_5000, SN_RT model_4000).
   plausibly real; MEAS y1 (plan-view leg yaw during poses A-D) sent. Plant still on refit v1 (pivot 3.69 / +2.45).
 - **DATA p2 (lean): in the leg plane** (no new axis): the A-P line is 5.5 deg off vertical, A toward the body (~1.5 in
   inboard of P, ~15.8 in up). Entered as A_dir -5.5 +- 1 deg and u_A -1.5 +- 0.25 in. Plate dimensions and y1 pending.
+- **DATA k1 point 2 (hip 0 / knee 296):** femur -40.5 deg centred (the 40.6 edge reading was fine), knee interior 69.25
+  (66.5-72.0); knee 296 read 65.6 at hip 482 and 69.25 at hip 0 -- inside the edge spread: consistent with the uncoupled
+  knee. **Conflict:** the phone's offset-free rotations are 32.1 deg over hip 0 -> 482 and 11.9 over 482 -> 612; any rigid
+  linkage with the measured triangle gives 44-48 over 0 -> 482 (12-13 over 482 -> 612), and the ruler poses A / C give
+  ~40. No plausible lengths reproduce 32 + 12 (a scan of PA, PF, A-F, counts/mm: best 33.5 / 10 with PF 6.45 in).
+  Suspects: non-rigid behaviour near the curl end (the flexing mounts), a contact at hip 0, count drift, or the phone.
+  MEAS h3 sent (knee-pivot position by ruler at hip 0 and ~482). Refit data updated (centred angles; knee 296 = 67.4 +- 2);
+  no refit until h3 decides which data to trust.
