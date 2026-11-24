@@ -100,3 +100,15 @@ model_5000, SN_RT model_4000).
 - **DATA mount-inspection:** at hip 604 / knee 163 the hip mount bolts are straight again: the flex was elastic, no
   permanent bend. Still a risk (visible elastic flex at ~115-150 N). k1 next (hip ~475 with a centred femur angle; knee
   300 / 500 / 600 / 700 / ~779). Refit prediction for the femur at hip 475: -6.6 deg. f1 stays on hold on FL.
+- **Plant rebuilt on refit v1 (87e54289)** while measuring is paused: measured pivot (3.69 out, +2.45 above the belly),
+  hip -46.2 .. +63.4 deg at 5.41 counts/mm, knee interior 18.0 .. 133.6 deg (above ~175 counts provisional), neutral
+  hip -1.5 / knee 69.5 deg, spawn 0.910 m. The hip plate stays at the CAD height in the USD (the moved pivot is a moved
+  hole). Speed: hip ~12 mm/s at PWM 128 mid-stroke (sim assumes 33 mm/s; PWM 200 pending). DATA mount-inspection-2: the
+  bolts are slightly flexed even at the curl ends: mount compliance is a likely real limit on standing force.
+- **Pose check v2 (Isaac, refit plant; `results/pose_check_isaac.json`):** vs the ruler at the refit's toe point A (+0.6,
+  +0.1), B (+1.7, -0.05), C (-0.25, +0.4), D (+1.0, +0.2) in -- all within 2 in; Isaac = refit to ~0.15 in; the knee
+  reaches its command at every pose. Knee 157 / 175 sweeps: no contact, belly gap 5.1 / 6.3 in (refit 5.2 / 6.4; robot:
+  "lots" of clearance). Knee 0 / 24 sweeps: NOT reproduced -- the curled tibia meets another link first (unfiltered contact
+  from hip ~250 / ~530, up to 850 N, knee pushed 14 / 10 deg open, hip blocked at ~1047), belly gap bottoms at 0.85 in
+  near 990. Most likely the hip plate's lower end, which the USD leaves 6.6 in below the belly (CAD); MEAS p2 sent (plate
+  extent vs the body).
