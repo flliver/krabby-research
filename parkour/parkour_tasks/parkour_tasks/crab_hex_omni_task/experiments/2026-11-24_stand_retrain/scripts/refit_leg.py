@@ -120,6 +120,7 @@ def residuals(x, data, with_facts=True):
     for key, fn in (
         ("pivot_outboard_in", lambda: p["pu"]), ("pivot_above_belly_in", lambda: p["ph"]),
         ("hip_PA_in", lambda: p["A"]), ("hip_PF_in", lambda: p["a_f"]), ("hip_L0_in", lambda: p["Lh0"]),
+        ("hip_anchor_u_rel_pivot_in", lambda: p["uA"]),
     ):
         if key in m:
             r.append((fn() - m[key][0]) / m[key][1])

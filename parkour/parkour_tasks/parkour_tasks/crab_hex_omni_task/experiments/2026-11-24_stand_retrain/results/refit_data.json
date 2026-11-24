@@ -49,13 +49,13 @@
   }
  },
  "direct": {
-  "_src": "DATA p1 (pivot) and DATA h1 (hip triangle at count 0), 2026-11-24, ruler centre to centre ~1/8 in",
+  "_src": "DATA p1 CORRECTED (Nick): pivot 3.0 in outboard of the side wall (the 3.75 was read on the far side of the hinge mount), 4.0 in diagonal from the body's bottom corner -> 2.65 in above the belly; hip plate anchor A ~1.0 in outboard of the wall -> ~2.0 in inboard of P. DATA h1 hip triangle as before.",
   "pivot_outboard_in": [
-   3.75,
+   3.0,
    0.15
   ],
   "pivot_above_belly_in": [
-   2.5,
+   2.65,
    0.15
   ],
   "hip_PA_in": [
@@ -104,7 +104,11 @@
   "_src_femur_612": "DATA h1-femur-600: hip 612 (exact), knee 163, phone centred on the femur's middle (asked, not confirmed): +3.5 deg",
   "_src_h2": "DATA h2: A-F 21 1/8 in at the extend switch, exactly 1069 counts; speed at PWM 128, leg hanging: 0->612 ~65 counts/s, 612->1069 ~36 counts/s mid-run",
   "_src_method": "DATA h1-method / -method2: A-F read outer edge to outer edge (centre = read - (r_A + r_F), PROVISIONAL 3/8 in actuator pins -> -0.375 +- 0.125 in); A-P, P-F same-side edge to same-side edge (~centre; the mean of the count-0 and full-extension reads, sigma widened for the unknown pivot-bolt radius)",
-  "_src_k1": "DATA k1 point 1: hip 482 / knee 296, femur +8.4 (outboard end up; centred) -> -8.4 below horizontal; tibia centreline 16 deg from vertical (square on both edges: 13 / 19), interior 65.6 (62.6-68.6). 0-count femur reading is an edge reading (recheck pending)"
+  "_src_k1": "DATA k1 point 1: hip 482 / knee 296, femur +8.4 (outboard end up; centred) -> -8.4 below horizontal; tibia centreline 16 deg from vertical (square on both edges: 13 / 19), interior 65.6 (62.6-68.6). 0-count femur reading is an edge reading (recheck pending)",
+  "hip_anchor_u_rel_pivot_in": [
+   -2.0,
+   0.3
+  ]
  },
  "facts": {
   "belly_contact_knee0_hip_counts": [

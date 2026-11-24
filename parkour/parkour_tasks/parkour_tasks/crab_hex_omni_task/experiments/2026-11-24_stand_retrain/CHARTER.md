@@ -119,3 +119,8 @@ model_5000, SN_RT model_4000).
   lacks). Refit v2-draft (`results/refit_leg.json`, not in the plant): knee 300 -> 62.9, 500 -> 88.4, 779 -> 141.4 deg;
   hip -47.5 .. +66.3; the leg-plane yaw term drifts to -22 deg to absorb B's ~2 in side mismatch (a sign of an unmodelled
   lateral effect). The plant stays on refit v1 until k1 has its remaining points and the slant axis is known.
+- **DATA pivot CORRECTION (Nick):** pivot 3.0 in outboard (the 3.75 was read on the far side of the hinge mount), 2.65 in
+  above the belly; plate anchor ~1.0 in outboard of the wall (~2 in inboard of P). Refit draft with it
+  (`results/refit_leg.json`): anchor (-1.9, +15.6) in from P, hip -47.6 .. +66.6 deg, knee 18.6 / 44.2 / 88.7 / 141.5 deg
+  at 0 / 157 / 500 / 779, poses within 1.7 in (D +0.4 / 0.0). The leg-plane yaw sits at ~22 deg (splay 15 + ~7 of cam),
+  plausibly real; MEAS y1 (plan-view leg yaw during poses A-D) sent. Plant still on refit v1 (pivot 3.69 / +2.45).
