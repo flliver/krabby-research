@@ -70,3 +70,9 @@ model_5000, SN_RT model_4000).
   OUTSIDE the worktree: `SH_OUT=/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/stand_height_stand1`,
   `SN_OUT=/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/stand_network_stand1`. Ignored inputs are
   referenced in the main checkout by absolute path. Nothing goes into `policy/` without Nick (that is a bake).
+- **DATA h2: A-F 21 1/8 in (536.6 mm) at the extend switch, exactly 1069 counts** -> 206.4 mm / 1069 = 5.18 counts/mm
+  (ruler; the laptop and I keep 5.33). Triangle broken: AF at 1069 (530.8 at 5.33, 536.6 as read) > PA + PF (520.7 mm)
+  by 10-16 mm. Refit with h2: PF stretched to 5.07 in (+2.7 sigma) and still 0.35 in short at 1069; hip map ~-46 -> +66
+  deg. Hypothesis sent: the rod is on the femur's OUTER hole (5.86 in; the CAD has 4.74 / 5.86), which would fix the
+  triangle and the 44 deg (not 50) rotation over 0->612. The laptop is re-measuring A-P / P-F at full extension.
+  Speed (PWM 128, leg hanging): 0->612 ~65 counts/s (12 mm/s), 612->1069 ~36 counts/s (6.8 mm/s) mid-run.
