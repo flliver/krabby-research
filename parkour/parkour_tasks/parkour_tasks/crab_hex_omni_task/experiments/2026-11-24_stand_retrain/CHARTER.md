@@ -166,3 +166,9 @@ model_5000, SN_RT model_4000).
   the as-measured triangle's ~46 is ruled out. Refits: loosened triangle (PF 6.11, PA 14.65) fits femur -42.0 / -7.2 vs
   tape -40.7 / -7.5 (cost 20.0); as-measured (PF 5.29) cannot (cost 37.8). The femur-hole answer (diagram sent to Nick)
   decides refit v2.
+- **DATA hole check (Nick):** the hip rod eye is in the INNER femur hole, 4.75 in from P; the outer hole (5.86 in) carries the
+  KNEE actuator's anchor -> knee anchor 17.14 in from the knee, matching the knee refit's 16.8-17.0 from angle data alone
+  (now entered as a measurement; knee map unchanged). The hip conflict stands: the femur turns ~0.78 of the pinned-about-P
+  bound for a 4.75-in lever (an effective ~6.1 in). Candidates: (1) the femur's real rotation axis is not the measured bolt,
+  (2) the anchor moves (mount compliance), (3) the hip counts/mm is ~6.9 (contradicts the 8.1-in A-F stroke). The laptop
+  is measuring the exposed rod at 478 (settles 3); I proposed a load test for (2) (femur angle hanging vs leg held up).
