@@ -228,4 +228,9 @@ finally:
         json.dump(out, fh, indent=1)
     print("POSE_CHECK_DONE", json.dumps(out.get("ok")), flush=True)
     sys.stdout.flush()
+    # Kit sometimes spins in close() after the work is done (seen twice on 2026-11-24); results are already on disk, so
+    # bound the shutdown instead of leaving a hung Kit sharing the DerivedDataCache with the next run.
+    import threading
+
+    threading.Timer(60.0, lambda: os._exit(0)).start()
     app.close()
