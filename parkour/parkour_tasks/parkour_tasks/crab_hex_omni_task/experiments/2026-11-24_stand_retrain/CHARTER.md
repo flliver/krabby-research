@@ -237,3 +237,12 @@ model_5000, SN_RT model_4000).
 - **Refit v3 FROZEN** (`results/refit_leg_v3.json`, data `results/refit_data_v3.json`) and in the plant: hip -42.3 .. +68.4
   deg (5.27 counts/mm), knee 19.6 .. 132.7 deg, pivot 3.24 in (leg plane) / +2.57 in, plate raised with it; neutral hip -1.67
   / knee 79.1 deg; spawn 0.940 m; speeds hip 26.6 / knee 33.5 mm/s.
+- **Pose check v4 (Isaac, v3 plant with the raised plate; `results/pose_check_isaac.json`, with per-sweep traces):**
+  poses vs the ruler at the refit's toe point (tb not applied) A (-0.1, +0.3), B (+2.7, -0.4), C (+2.3, -1.5), D (+0.3,
+  -2.0) in; the refit's own residuals (with tb) A (-0.7, +0.7), B (+1.9, -0.5), C (+1.7, -1.1), D (+0.6, -1.2). No plate
+  contact anywhere (the raised plate is clear). Knee 157 / 175: no contact, belly gap 7.0 / 8.4 in. **Curled-knee belly
+  contact REPRODUCED:** the knee holds its target until the tibia is ~0.8 in under the belly at hip ~905-965 (knee 0) /
+  ~1020 (knee 24) counts, then the knee motor saturates at its 400 N m cap and is pushed open up to 15 / 10 deg while the
+  tibia stays ~0.8-1.0 in from the belly plane (PhysX contact-offset scale) -- the robot touches at 941-1003. Instrument
+  gap: the contact sensor reports 0 N for this tibia-chassis contact (filtered and net) though it reported the earlier
+  tibia-plate contacts.

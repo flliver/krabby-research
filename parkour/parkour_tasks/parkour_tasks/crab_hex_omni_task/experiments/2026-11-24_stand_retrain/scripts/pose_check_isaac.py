@@ -197,7 +197,7 @@ try:
         step(20)
         rec = {"first_contact_count": None, "first_net_contact_count": None, "first_gap_le0_count": None,
                "first_lag_gt_1deg_count": None, "max_contact_n": 0.0, "max_net_contact_n": 0.0, "max_lag_deg": 0.0,
-               "min_gap_in": float("inf"), "min_gap_at_count": None, "max_knee_dev_deg": 0.0}
+               "min_gap_in": float("inf"), "min_gap_at_count": None, "max_knee_dev_deg": 0.0, "trace": []}
         n_inc = int(math.ceil(math.degrees(h_hi - h_lo) / args.sweep_step_deg))
         for i in range(n_inc + 1 + 50):  # + 1 s settled at the end
             tgt = min(h_hi, h_lo + math.radians(args.sweep_step_deg) * i)
@@ -212,6 +212,11 @@ try:
             rec["max_contact_n"], rec["max_net_contact_n"] = max(rec["max_contact_n"], f), max(rec["max_net_contact_n"], fn)
             rec["max_lag_deg"] = max(rec["max_lag_deg"], lag)
             rec["max_knee_dev_deg"] = max(rec["max_knee_dev_deg"], abs(math.degrees(float(robot.data.joint_pos[0, j_knee]) - k)))
+            if i % 20 == 0:  # coarse trace: hip counts, hip target counts, knee deviation (deg), knee velocity, contact, gap
+                rec["trace"].append([round(c_got, 1), round(counts_of(tgt), 1),
+                                     round(math.degrees(float(robot.data.joint_pos[0, j_knee]) - k), 2),
+                                     round(math.degrees(float(robot.data.joint_vel[0, j_knee])), 2),
+                                     round(float(robot.data.applied_torque[0, j_knee]), 1), round(fn, 1), round(gap, 2)])
             if gap < rec["min_gap_in"]:
                 rec["min_gap_in"], rec["min_gap_at_count"] = gap, c_got
             for key, hit in (("first_contact_count", f > 1.0), ("first_net_contact_count", fn > 1.0),
