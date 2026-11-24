@@ -119,9 +119,13 @@
    "0,508": [
     320.25,
     2.0
+   ],
+   "0,608": [
+    331.75,
+    2.0
    ]
   },
-  "_src_tibia": "DATA k1 points 1-3: tibia centreline direction from the two edge readings (CCW from outboard, toe down = 270): hip 482 / knee 296: 254.0 (square, edges 13 / 19 from vertical); hip 0 / knee 296: 289.75 (square, 17 / 22.5); hip 0 / knee 508: 320.25 (direct, edges 42 / 37.5 below horizontal). Femur readings at the same poses stay as their own data (0: -40.5 / -40.0, 482: -8.4)."
+  "_src_tibia": "DATA k1 points 1-3: tibia centreline direction from the two edge readings (CCW from outboard, toe down = 270): hip 482 / knee 296: 254.0 (square, edges 13 / 19 from vertical); hip 0 / knee 296: 289.75 (square, 17 / 22.5); hip 0 / knee 508: 320.25 (direct, edges 42 / 37.5 below horizontal). Femur readings at the same poses stay as their own data (0: -40.5 / -40.0, 482: -8.4). hip 0 / knee 608: 331.75 (direct, edges 30.5 / 26 below horizontal)."
  },
  "facts": {
   "belly_contact_knee0_hip_counts": [

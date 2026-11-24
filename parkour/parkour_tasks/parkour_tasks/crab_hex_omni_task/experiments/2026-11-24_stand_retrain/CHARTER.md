@@ -143,3 +143,6 @@ model_5000, SN_RT model_4000).
   moved 35.75 deg between hip 0 and 482: with the uncoupled knee that is the femur's own rotation (phone femur 32.1; the
   rigid triangle 44-48). Refit draft: tibia directions within 2.6 deg; knee 300 -> 65.6, 500 -> 91.6, 779 -> 146.4; femur
   at hip 0 -45.5 (phone -40.5). Waiting on h3.
+- **DATA k1 point 4 (hip 0 / knee 608):** femur -40.5, tibia 28.25 below horizontal (direction 331.75); h3 try 1: nothing
+  touches at hip 0; the knee-to-belly-corner diagonal (27 in) can't discriminate 40.5 from 47.6 deg; the laptop is taking
+  floor heights of both pivots + the pivot-to-pivot length instead.
