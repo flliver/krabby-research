@@ -100,8 +100,14 @@ class MorphVariant:
     # plant generated before it carries ``dims.LEGACY_BODY_MASS_LB`` (350) and keeps its file name;
     # any other body mass adds a ``_body<lb>lb`` suffix to the tag.
     body_mass_lb: float = dims.BODY_MASS_LB
+    # Pitch-joint ranges (2026-11-24): ``legacy`` (every plant before it) or ``hw_2026_11_24``, the leg measured on
+    # the robot (dims.pitch_sim_limits_deg; the matching linkage is selected at run time by KRABBY_LEG_GEOMETRY,
+    # which the plant table sets). Explicit here so the generator never reads the environment.
+    leg_geometry: str = dims.LEG_GEOMETRY_LEGACY
 
     def __post_init__(self) -> None:
+        if self.leg_geometry not in dims.LEG_GEOMETRIES:
+            raise ValueError(f"leg_geometry must be one of {dims.LEG_GEOMETRIES}, got {self.leg_geometry!r}")
         if not 0.0 <= self.row_splay_deg <= 20.0:
             raise ValueError(f"row_splay_deg must be within [0, 20] deg, got {self.row_splay_deg}")
         if not self.body_mass_lb > 0.0:
@@ -117,7 +123,14 @@ class MorphVariant:
         tag = f"splay{int(round(self.row_splay_deg)):02d}_axis{self.outer_axis_from_end_in:g}in"
         if self.body_mass_lb != dims.LEGACY_BODY_MASS_LB:
             tag += f"_body{self.body_mass_lb:g}lb"
+        if self.leg_geometry == dims.LEG_GEOMETRY_HW_2026_11_24:
+            tag += "_hw1124"
         return tag.replace(".", "p")
+
+    @property
+    def pitch_limits_deg(self):
+        """(hip, left knee, right knee) joint limits, degrees."""
+        return dims.pitch_sim_limits_deg(self.leg_geometry)
 
     @property
     def body_mass_kg(self) -> float:
@@ -153,6 +166,9 @@ VARIANTS: dict[str, MorphVariant] = {
     "A15+B_350lb": MorphVariant(15.0, 2.5, _L),
     # the 2026-11-16 body without its ~44 lb of batteries (also the USD of plant A15+B_yh8hip)
     "A15+B_nobatt": MorphVariant(15.0, 2.5, dims.BODY_NO_BATTERY_MASS_LB),
+    # the A15+B body (194 lb) with the leg MEASURED on the robot on 2026-11-24 (pitch ranges; plus, at run time,
+    # KRABBY_LEG_GEOMETRY=hw_2026_11_24 + KRABBY_HIP_ACTUATOR=yh8_500 from the plant table)
+    "A15+B_hw1124": MorphVariant(15.0, 2.5, dims.BODY_MASS_LB, dims.LEG_GEOMETRY_HW_2026_11_24),
     "legacy_golden": LEGACY_GOLDEN_VARIANT,
     "B": MorphVariant(0.0, 2.5, _L),
     "A10": MorphVariant(10.0, 5.5, _L),
@@ -165,6 +181,7 @@ VARIANT_NOTES = {
     "A15+B": "plant of record = assets/crab.usda (this file is byte-identical to it); 194 lb body (incl. batteries) since 2026-11-16",
     "A15+B_nobatt": "A15+B with the 2026-11-16 body minus its batteries (150 lb); the USD of the 500 N hip plant A15+B_yh8hip",
     "A15+B_350lb": "the plant of record up to 2026-11-16 (350 lb all-inclusive body): every trained policy of record",
+    "A15+B_hw1124": "A15+B (194 lb body) with the leg measured on the robot 2026-11-24: fitted hip 68 deg up .. 71 deg down, femur-mounted knee 8 .. 134 deg interior; needs KRABBY_PLANT=A15+B_hw1124 (sets the linkage)",
     "legacy_golden": "2026-08-20 measured-hardware build (splay 0, axes 5.5 in); every head between the 2026-08-20 rebuild and the a15b lineage",
     "B": "re-hinge only", "A10": "splay only", "A15": "splay only", "A20": "splay only",
     "A10+B": "splay + re-hinge", "A20+B": "splay + re-hinge",
@@ -504,10 +521,9 @@ class Leg:
         self.hip_com, self.hip_diag = com, tuple(diag)
 
         self.flip = name not in LEFT  # 180-deg Z frame flip on right-leg pitch joints
-        knee_lo, knee_hi = (
-            dims.KNEE_SIM_LIMITS_LEFT_DEG if not self.flip else dims.KNEE_SIM_LIMITS_RIGHT_DEG
-        )
-        self.knee_limits = (knee_lo, knee_hi)
+        hip_lim, knee_left, knee_right = variant.pitch_limits_deg
+        self.hip_limits = hip_lim
+        self.knee_limits = knee_left if not self.flip else knee_right
 
 
 def leg_block(leg: Leg) -> str:
@@ -630,7 +646,7 @@ def joint_blocks(leg: Leg) -> str:
     p = leg.name
     rot0_flip = "(0, 0, 1, 0)" if leg.flip else "(1, 0, 0, 0)"
     knee_lo, knee_hi = leg.knee_limits
-    hip_lo, hip_hi = dims.HIP_SIM_LIMITS_DEG
+    hip_lo, hip_hi = leg.hip_limits
     yaw_lim = dims.YAW_HARD_LIMIT_DEG
     return f'''        def PhysicsRevoluteJoint "{p}_Body_Hip_RevoluteJoint"
         {{

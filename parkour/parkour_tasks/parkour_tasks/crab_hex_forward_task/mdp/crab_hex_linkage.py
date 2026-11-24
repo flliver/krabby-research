@@ -72,9 +72,20 @@ _IN = dims.IN_TO_M
 # --------------------------------------------------------------------------------------
 # Geometry parameters (meters, femur-pivot frame)
 # --------------------------------------------------------------------------------------
-FEMUR_ATTACH_R_M = dims.FEMUR_ACT_ATTACH_FROM_HIP_PIVOT_IN * _IN  # 0.1204
+# Leg geometry (``dims.LEG_GEOMETRY_NAME``, KRABBY_LEG_GEOMETRY): ``legacy`` = the 2026-08-20 CAD/estimate linkage
+# below (every trained policy); ``hw_2026_11_24`` = the leg measured on the robot on 2026-11-24 (fitted hip
+# linkage with a femur-pin phase, femur-mounted knee with the fitted lever; see "Measured leg" below).
+LEG_GEOMETRY = dims.LEG_GEOMETRY_NAME
+_HW = LEG_GEOMETRY == dims.LEG_GEOMETRY_HW_2026_11_24
+_HW_FIT = dims.HW_FIT_2026_11_24
+
+FEMUR_ATTACH_R_M = (_HW_FIT["a_f"] if _HW else dims.FEMUR_ACT_ATTACH_FROM_HIP_PIVOT_IN) * _IN  # legacy 0.1204
+# Angle of the hip rod's femur pin off the femur axis, measured like theta_h (+ = toward the femur's lower /
+# toe-side edge). Legacy 0 (pin on the axis); the measured leg's pin sits 11.05 deg below the centreline
+# (fitted ``dp`` = -11.05 deg toward the upper edge). Applied only when nonzero, so legacy is bit-identical.
+HIP_PIN_PHASE_RAD = -math.radians(_HW_FIT["dp"]) if _HW else 0.0
 FEMUR_LEN_M = dims.FEMUR_HINGE_TO_HINGE_M  # 0.5842
-KNEE_LEVER_M = dims.TIBIA_ACT_LEVER_IN * _IN  # 0.0762
+KNEE_LEVER_M = (_HW_FIT["r"] if _HW else dims.TIBIA_ACT_LEVER_IN) * _IN  # legacy 0.0762
 
 # Hip actuator anchor (u, d): the clevis at the hip plate's TOP (vertical-plate geometry,
 # corrected 2026-08-20 evening). The CAD anchor hole is 2.08 in below the top tip =
@@ -108,7 +119,12 @@ def _shifted_hip_anchor(actuator: dict) -> tuple[float, float]:
     return SLA08_HIP_ANCHOR_U_M + shift * du / norm, SLA08_HIP_ANCHOR_D_M + shift * dd / norm
 
 
-HIP_ANCHOR_U_M, HIP_ANCHOR_D_M = _shifted_hip_anchor(dims.HIP_ACTUATOR)
+if _HW:
+    # the fitted plate anchor (fit-equivalent: with the YH8-523D the real hole is ~4.6 in further down the same
+    # rod line, which the angle data cannot tell apart; MEAS h1 pending). u outboard, d DOWN (= -zA).
+    HIP_ANCHOR_U_M, HIP_ANCHOR_D_M = _HW_FIT["uA"] * _IN, -_HW_FIT["zA"] * _IN
+else:
+    HIP_ANCHOR_U_M, HIP_ANCHOR_D_M = _shifted_hip_anchor(dims.HIP_ACTUATOR)
 
 # Knee actuator anchor (u, d) of the LEGACY hip-plate mount: near the femur pivot on the
 # plate, ~2.3 in outboard of it (close to the plate's outboard edge), at pivot height +2.5 in
@@ -123,7 +139,8 @@ KNEE_MOUNT_HIP_PLATE = "hip_plate"  # legacy: anchored on the hip plate -> knee 
 KNEE_MOUNT_FEMUR = "femur"  # hardware: anchored on the femur -> knee independent of hip
 KNEE_MOUNTS = (KNEE_MOUNT_HIP_PLATE, KNEE_MOUNT_FEMUR)
 # The default keeps every recorded run bit-identical; flipping it is a plant change.
-DEFAULT_KNEE_MOUNT = KNEE_MOUNT_HIP_PLATE
+# The measured leg (hw_2026_11_24) is femur-mounted only: its knee parameters are fitted for that mount.
+DEFAULT_KNEE_MOUNT = KNEE_MOUNT_FEMUR if _HW else KNEE_MOUNT_HIP_PLATE
 
 # Rod pin-to-pin length window (200 mm stroke class; the YH8-523D hip option is 203.2 mm).
 HIP_LEN_MIN_M = dims.HIP_ACTUATOR["retracted_len_m"]
@@ -140,8 +157,14 @@ KNEE_SPEED_M_S = dims.KNEE_ACTUATOR["speed_loaded_m_s"]
 # --------------------------------------------------------------------------------------
 # Hip-pitch linkage: rod from fixed anchor A to a point at radius a_f on the femur.
 # --------------------------------------------------------------------------------------
+def _hip_pin_angle(theta_h: torch.Tensor) -> torch.Tensor:
+    """Angle of the femur pin about the pivot (= theta_h on the legacy leg, whose pin is on the femur axis)."""
+    return theta_h + HIP_PIN_PHASE_RAD if HIP_PIN_PHASE_RAD else theta_h
+
+
 def hip_actuator_length(theta_h: torch.Tensor) -> torch.Tensor:
     """Pin-to-pin rod length (m) as a function of the sim hip angle (rad)."""
+    theta_h = _hip_pin_angle(theta_h)
     pu = FEMUR_ATTACH_R_M * torch.cos(theta_h) - HIP_ANCHOR_U_M
     pd = FEMUR_ATTACH_R_M * torch.sin(theta_h) - HIP_ANCHOR_D_M
     return torch.sqrt(pu * pu + pd * pd)
@@ -151,6 +174,7 @@ def hip_moment_arm(theta_h: torch.Tensor) -> torch.Tensor:
     """|d(length)/d(theta_h)| (m/rad): the joint-torque-per-rod-force lever, always > 0
     over the ROM (the mechanism has no dead center inside its travel)."""
     lam = hip_actuator_length(theta_h)
+    theta_h = _hip_pin_angle(theta_h)
     pu = FEMUR_ATTACH_R_M * torch.cos(theta_h) - HIP_ANCHOR_U_M
     pd = FEMUR_ATTACH_R_M * torch.sin(theta_h) - HIP_ANCHOR_D_M
     dpu = -FEMUR_ATTACH_R_M * torch.sin(theta_h)
@@ -169,7 +193,8 @@ def hip_angle_from_length(length: torch.Tensor) -> torch.Tensor:
     mag_a = math.hypot(HIP_ANCHOR_U_M, HIP_ANCHOR_D_M)
     beta = math.atan2(HIP_ANCHOR_D_M, HIP_ANCHOR_U_M)
     cos_arg = (a * a + mag_a * mag_a - length * length) / (2.0 * a * mag_a)
-    return beta + torch.acos(torch.clamp(cos_arg, -1.0, 1.0))
+    pin = beta + torch.acos(torch.clamp(cos_arg, -1.0, 1.0))
+    return pin - HIP_PIN_PHASE_RAD if HIP_PIN_PHASE_RAD else pin
 
 
 # --------------------------------------------------------------------------------------
@@ -189,6 +214,8 @@ def check_knee_mount(mount: str | None) -> str:
         return DEFAULT_KNEE_MOUNT
     if mount not in KNEE_MOUNTS:
         raise ValueError(f"unknown knee mount {mount!r}: known {KNEE_MOUNTS}")
+    if _HW and mount != KNEE_MOUNT_FEMUR:
+        raise ValueError(f"knee mount {mount!r} on leg geometry {LEG_GEOMETRY!r}: the measured leg is femur-mounted")
     return mount
 
 
@@ -334,7 +361,8 @@ def knee_default_right_rad() -> float:
 # Femur-mounted knee (the hardware, 2026-11-24). Femur frame: origin = femur (hip) pivot,
 # +s along the femur toward the knee, +n the femur normal on the toe side (= +d at
 # theta_h = 0). The knee pivot is (FEMUR_LEN_M, 0) and the lever pin sits
-# KNEE_LEVER_M * (sin theta_k, -cos theta_k) from it, whatever the hip angle.
+# KNEE_LEVER_M * (sin(theta_k - phase), -cos(theta_k - phase)) from it, whatever the hip angle
+# (phase = KNEE_FEMUR_LEVER_PHASE_RAD: 0 on the legacy-derived mount, the fitted 41.4 deg on the measured leg).
 # --------------------------------------------------------------------------------------
 # Anchor ESTIMATE: the hip-plate anchor above, rotated into the femur frame at the hip
 # default (about 2.26 in along the femur from the hip pivot and 2.56 in off its centre line
@@ -342,13 +370,22 @@ def knee_default_right_rad() -> float:
 # the knee command -> rod mapping and the mid-stroke knee default do not depend on the
 # mount. Replace with the measured bracket position when it is taken; the unit tests pin
 # this derivation, so they will flag that the mounts then no longer agree at the default.
-_KNEE_FEMUR_REF_HIP_RAD = hip_default_rad()
-KNEE_FEMUR_ANCHOR_S_M = KNEE_ANCHOR_U_M * math.cos(_KNEE_FEMUR_REF_HIP_RAD) + KNEE_ANCHOR_D_M * math.sin(
-    _KNEE_FEMUR_REF_HIP_RAD
-)
-KNEE_FEMUR_ANCHOR_N_M = -KNEE_ANCHOR_U_M * math.sin(_KNEE_FEMUR_REF_HIP_RAD) + KNEE_ANCHOR_D_M * math.cos(
-    _KNEE_FEMUR_REF_HIP_RAD
-)
+# On the MEASURED leg (hw_2026_11_24) the anchor and lever are the fitted ones instead: the anchor on the femur
+# axis D = 18.3 in from the knee toward the pivot (the fit leaves D loose, +-4 in: only counts 0 and 157 pin the
+# knee map), the lever pin at r = 3.40 in, phased 41.4 deg toward the tibia's actuator-arm edge.
+if _HW:
+    KNEE_FEMUR_ANCHOR_S_M = FEMUR_LEN_M - _HW_FIT["D"] * _IN
+    KNEE_FEMUR_ANCHOR_N_M = 0.0
+    KNEE_FEMUR_LEVER_PHASE_RAD = math.radians(_HW_FIT["dk"])
+else:
+    _KNEE_FEMUR_REF_HIP_RAD = hip_default_rad()
+    KNEE_FEMUR_ANCHOR_S_M = KNEE_ANCHOR_U_M * math.cos(_KNEE_FEMUR_REF_HIP_RAD) + KNEE_ANCHOR_D_M * math.sin(
+        _KNEE_FEMUR_REF_HIP_RAD
+    )
+    KNEE_FEMUR_ANCHOR_N_M = -KNEE_ANCHOR_U_M * math.sin(_KNEE_FEMUR_REF_HIP_RAD) + KNEE_ANCHOR_D_M * math.cos(
+        _KNEE_FEMUR_REF_HIP_RAD
+    )
+    KNEE_FEMUR_LEVER_PHASE_RAD = 0.0
 # W = knee pivot - anchor (femur frame): the fixed side of the rod triangle.
 _KNEE_FEMUR_W_S_M = FEMUR_LEN_M - KNEE_FEMUR_ANCHOR_S_M
 _KNEE_FEMUR_W_N_M = -KNEE_FEMUR_ANCHOR_N_M
@@ -356,8 +393,14 @@ _KNEE_FEMUR_W_M = math.hypot(_KNEE_FEMUR_W_S_M, _KNEE_FEMUR_W_N_M)
 _KNEE_FEMUR_PSI_RAD = math.atan2(_KNEE_FEMUR_W_N_M, _KNEE_FEMUR_W_S_M)
 
 
+def _knee_lever_angle(theta_k: torch.Tensor) -> torch.Tensor:
+    """Lever-pin angle of the femur-mounted knee (= theta_k when the phase is 0, bit-identical)."""
+    return theta_k - KNEE_FEMUR_LEVER_PHASE_RAD if KNEE_FEMUR_LEVER_PHASE_RAD else theta_k
+
+
 def _knee_femur_rod(theta_k: torch.Tensor):
     """Rod vector (s, n) from the femur-mounted anchor to the tibia lever pin."""
+    theta_k = _knee_lever_angle(theta_k)
     rs = _KNEE_FEMUR_W_S_M + KNEE_LEVER_M * torch.sin(theta_k)
     rn = _KNEE_FEMUR_W_N_M - KNEE_LEVER_M * torch.cos(theta_k)
     return rs, rn
@@ -373,6 +416,7 @@ def knee_femur_moment_arm(theta_k: torch.Tensor) -> torch.Tensor:
     """Femur-mounted |d(length)/d(theta_k)| (m/rad)."""
     rs, rn = _knee_femur_rod(theta_k)
     lam = torch.sqrt(rs * rs + rn * rn)
+    theta_k = _knee_lever_angle(theta_k)
     return torch.abs(rs * KNEE_LEVER_M * torch.cos(theta_k) + rn * KNEE_LEVER_M * torch.sin(theta_k)) / lam
 
 
@@ -385,7 +429,8 @@ def knee_femur_angle_from_length(length: torch.Tensor) -> torch.Tensor:
     r = KNEE_LEVER_M
     w = _KNEE_FEMUR_W_M
     sin_arg = (length * length - w * w - r * r) / (2.0 * r * w)
-    return _KNEE_FEMUR_PSI_RAD + torch.asin(torch.clamp(sin_arg, -1.0, 1.0))
+    lever = _KNEE_FEMUR_PSI_RAD + torch.asin(torch.clamp(sin_arg, -1.0, 1.0))
+    return lever + KNEE_FEMUR_LEVER_PHASE_RAD if KNEE_FEMUR_LEVER_PHASE_RAD else lever
 
 
 # --------------------------------------------------------------------------------------

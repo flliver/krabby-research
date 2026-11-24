@@ -130,7 +130,7 @@ def test_plant_yh8hip_expands_to_the_no_battery_usd_plus_the_knob():
 def test_other_plants_set_no_actuator_knob():
     ph = _phases()
     for plant in ph.PLANTS:
-        if plant != "A15+B_yh8hip":
+        if plant not in ("A15+B_yh8hip", "A15+B_hw1124"):  # hw1124: the measured leg carries the YH8 hip
             env = {"KRABBY_PLANT": plant}
             ph.activate_phase(env)
             assert "KRABBY_HIP_ACTUATOR" not in env, plant

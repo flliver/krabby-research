@@ -116,7 +116,7 @@ def test_no_battery_plant_is_the_main_body_minus_the_batteries():
 
 def test_historical_variants_keep_the_350lb_body():
     for name, v in generator.VARIANTS.items():
-        if name not in ("A15+B", "A15+B_nobatt"):
+        if name not in ("A15+B", "A15+B_nobatt", "A15+B_hw1124"):  # hw1124 = the 194 lb A15+B body + measured leg
             assert v.body_mass_lb == dims.LEGACY_BODY_MASS_LB, name
             assert "_body" not in v.tag, name
 
@@ -221,11 +221,14 @@ def test_committed_variants_match_their_regeneration():
     assert {f.name for f in files} == expected, "assets/variants/ must hold exactly the named plants (generate_crab.py --all-variants)"
     for f in files:
         tag = f.stem.split("__", 1)[1]
+        leg = dims.LEG_GEOMETRY_LEGACY
+        if tag.endswith("_hw1124"):  # the 2026-11-24 measured leg
+            tag, leg = tag[: -len("_hw1124")], dims.LEG_GEOMETRY_HW_2026_11_24
         splay = float(tag.split("_")[0].replace("splay", ""))
         axis_tag, _, body_tag = tag.split("_axis")[1].partition("_body")
         axis = float(axis_tag.replace("in", "").replace("p", "."))
         body = float(body_tag.replace("lb", "").replace("p", ".")) if body_tag else dims.LEGACY_BODY_MASS_LB
-        v = generator.MorphVariant(row_splay_deg=splay, outer_axis_from_end_in=axis, body_mass_lb=body)
+        v = generator.MorphVariant(row_splay_deg=splay, outer_axis_from_end_in=axis, body_mass_lb=body, leg_geometry=leg)
         assert f.read_text() == generator.generate(v), f"{f.name} drifted from its generator"
 
 

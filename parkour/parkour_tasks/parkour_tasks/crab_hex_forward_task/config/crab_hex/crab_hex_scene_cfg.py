@@ -175,6 +175,24 @@ def _crab_robot_cfg() -> ArticulationCfg:
             f"KRABBY_HIP_ACTUATOR={_want_hip!r} but crab_hex_dimensions was imported with "
             f"{_dims.HIP_ACTUATOR_NAME!r}: set it (or KRABBY_PLANT) before any crab_hex import"
         )
+    # Same for KRABBY_LEG_GEOMETRY (plant A15+B_hw1124), and the USD's joint ranges must be the linkage's: a named
+    # plant's USD may only run with the leg geometry its PLANT_ENV sets (legacy unless it says otherwise).
+    _want_leg = os.environ.get("KRABBY_LEG_GEOMETRY", "").strip() or _dims.LEG_GEOMETRY_LEGACY
+    if _want_leg != _dims.LEG_GEOMETRY_NAME:
+        raise RuntimeError(
+            f"KRABBY_LEG_GEOMETRY={_want_leg!r} but crab_hex_dimensions was imported with "
+            f"{_dims.LEG_GEOMETRY_NAME!r}: set it (or KRABBY_PLANT) before any crab_hex import"
+        )
+    from parkour_tasks.crab_hex_forward_task.config.crab_hex import crab_hex_phases as _phases
+
+    _plant = _phases.plant_name_for_path(_crab_usd_path())
+    if _plant is not None:
+        _plant_leg = _phases.PLANT_ENV.get(_plant, {}).get("KRABBY_LEG_GEOMETRY", _dims.LEG_GEOMETRY_LEGACY)
+        if _plant_leg != _dims.LEG_GEOMETRY_NAME:
+            raise RuntimeError(
+                f"plant {_plant!r} (USD {_crab_usd_path()}) has leg geometry {_plant_leg!r} but the linkage runs "
+                f"{_dims.LEG_GEOMETRY_NAME!r}: use KRABBY_PLANT={_plant} so both come from the plant table"
+            )
     return ArticulationCfg(
         prim_path="{ENV_REGEX_NS}/Robot",
         spawn=sim_utils.UsdFileCfg(

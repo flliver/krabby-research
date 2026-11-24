@@ -126,9 +126,10 @@ class TestActivation:
 
     def test_plant_table_matches_generator_variants(self, ph):
         gen = _load(REPO / "assets/scripts/generate_crab.py", "generate_crab_for_test")
-        # plants with non-USD knobs (PLANT_ENV) reuse a generated file under their own name
+        # plants with non-USD knobs (PLANT_ENV) reuse a generated file under their own name, unless the generator
+        # builds them a file of their own (A15+B_hw1124: the measured leg's joint ranges)
         table = {n: Path(p).name for n, p in ph.PLANTS.items()
-                 if p is not None and n != "golden" and n not in ph.PLANT_ENV}
+                 if p is not None and n != "golden" and (n not in ph.PLANT_ENV or n in gen.VARIANTS)}
         expected = {n: gen.variant_asset_path(n).name for n in gen.VARIANTS if n != "A15+B"}
         assert table == expected
         assert gen.MAIN_ASSET.name == ph.MAIN_ASSET.name == "crab.usda"
