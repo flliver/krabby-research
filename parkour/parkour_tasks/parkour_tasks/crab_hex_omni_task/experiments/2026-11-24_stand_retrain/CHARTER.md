@@ -86,3 +86,8 @@ model_5000, SN_RT model_4000).
 - **DATA h1-method:** both A-F readings (13.0 in, 21 1/8 in) were outer edge to outer edge of the pins (~one pin diameter
   long each); the 206.4 mm stroke is unaffected. Pending: pin diameters, and whether A-P / P-F were edge readings too
   (if so the triangle gap widens by one pivot-pin diameter rather than closing; noted to the laptop).
+- **DATA h1-method2:** A-P and P-F were same-side edge to same-side edge (~centre to centre); A-F outer edge to outer
+  edge. Refit with PROVISIONAL 3/8 in actuator pins (A-F centre = read - 0.375 +- 0.125 in): hip -46.2 deg at count 0 ->
+  +63.4 at 1069 (stable within ~3 deg across every refit variant today), 5.41 counts/mm, dead-centre margin 8.6 mm, all
+  poses within 1.6 in. Remaining tension: the model rotates ~50 deg over 0->612 against the measured 44.1 (PF pulled to
+  5.13 in); the centred count-0 femur recheck and the real pin diameters are pending. Laptop moves on to k1, a1, f1.

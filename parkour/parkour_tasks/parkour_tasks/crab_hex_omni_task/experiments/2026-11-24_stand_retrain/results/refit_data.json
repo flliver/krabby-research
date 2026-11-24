@@ -59,20 +59,20 @@
    0.15
   ],
   "hip_PA_in": [
-   15.75,
-   0.15
+   15.875,
+   0.2
   ],
   "hip_PF_in": [
-   4.75,
-   0.12
+   4.625,
+   0.2
   ],
   "hip_L0_in": [
-   13.0,
-   0.12
+   12.625,
+   0.15
   ],
   "hip_L_at_counts_in": {
    "1069": [
-    21.125,
+    20.75,
     0.15
    ]
   },
@@ -94,7 +94,8 @@
   },
   "_src_femur": "DATA h1-femur: phone level along the femur edge at hip count 0, base level; sigma 3 deg because the femur's edges taper ~7 deg between its ends and its middle",
   "_src_femur_612": "DATA h1-femur-600: hip 612 (exact), knee 163, phone centred on the femur's middle (asked, not confirmed): +3.5 deg",
-  "_src_h2": "DATA h2: A-F 21 1/8 in at the extend switch, exactly 1069 counts; speed at PWM 128, leg hanging: 0->612 ~65 counts/s, 612->1069 ~36 counts/s mid-run"
+  "_src_h2": "DATA h2: A-F 21 1/8 in at the extend switch, exactly 1069 counts; speed at PWM 128, leg hanging: 0->612 ~65 counts/s, 612->1069 ~36 counts/s mid-run",
+  "_src_method": "DATA h1-method / -method2: A-F read outer edge to outer edge (centre = read - (r_A + r_F), PROVISIONAL 3/8 in actuator pins -> -0.375 +- 0.125 in); A-P, P-F same-side edge to same-side edge (~centre; the mean of the count-0 and full-extension reads, sigma widened for the unknown pivot-bolt radius)"
  },
  "facts": {
   "belly_contact_knee0_hip_counts": [
