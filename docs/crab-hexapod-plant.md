@@ -82,31 +82,33 @@ the dimensions module and in the USDs.
 
 **Measured leg (2026-11-24): plant `A15+B_hw1124`, `KRABBY_LEG_GEOMETRY=hw_2026_11_24`.** The leg measured on
 the robot ([leg-geometry-measurements-2026-11-24.md](leg-geometry-measurements-2026-11-24.md), the first fit in
-`crab_hex_omni_task/experiments/2026-11-24_leg_geometry_fit/`, and the direct measurements and refit v1 in
+`crab_hex_omni_task/experiments/2026-11-24_leg_geometry_fit/`, and the direct measurements and refit v2 in
 `crab_hex_omni_task/experiments/2026-11-24_stand_retrain/`) replaces, in that plant only, the 2026-08-20 estimates of
 the femur pivot, the pitch linkages and the pitch ranges. The selection is read once at `crab_hex_dimensions` import
 (like `KRABBY_HIP_ACTUATOR`, which it requires to be `yh8_500`); `KRABBY_PLANT=A15+B_hw1124` sets both plus the spawn
 height. The scene config refuses a plant USD whose leg geometry differs from the linkage's.
 
-| Quantity | Legacy (every trained policy) | Measured leg `A15+B_hw1124` (refit v1) |
+| Quantity | Legacy (every trained policy) | Measured leg `A15+B_hw1124` (refit v2) |
 |---|---|---|
-| Femur pivot (out of the side wall; vs the belly) | 2.5 in; 3.25 in below (CAD) | 3.69 in; 2.45 in ABOVE (measured 3.75 / +2.5) |
-| Hip range (sim: + = femur down) | -45 .. +60 deg (rod window reaches -48.7 .. +74.0) | -46.2 .. +63.4 deg = hall counts 0 .. 1069 |
-| Hip rod window | 450 .. 650 mm (SLA08 label) | 325.6 .. 523.1 mm (YH8-523D; 5.41 counts/mm fitted) |
-| Hip femur pin | 4.74 in, on the femur axis | 5.13 in, 0.56 deg toward the femur's lower edge (measured 4.5-4.75 in) |
-| Hip plate anchor (u out, d down) | (0, -21.0) in | (-0.57, -15.80) in (measured 15.75-16.0 in from the pivot) |
+| Femur pivot (out of the side wall; vs the belly) | 2.5 in; 3.25 in below (CAD) | 2.96 in; 2.57 in ABOVE (measured 3.0 / +2.5 by tape) |
+| Femur, pivot to knee | 23.0 in (CAD) | 23.0 in (measured) |
+| Hip range (sim: + = femur down) | -45 .. +60 deg (rod window reaches -48.7 .. +74.0) | -42.3 .. +68.5 deg = hall counts 0 .. 1069 (measured by tape / phone / square at 0, 478, 612, 846, 1069) |
+| Hip rod travel | 200 mm (SLA08 label) | 202.7 mm (YH8-523D label 203.2 mm; 5.27 counts/mm) |
+| Hip linkage | pin 4.74 in on the femur axis, anchor (0, -21.0) in | an EQUIVALENT four-bar fitted to the measured angle-vs-counts map (pin 6.75 in at 3.3 deg, anchor (+0.63, -6.72) in); NOT the robot's 4.75-in pin / ~15.9-in anchor, which cannot reproduce the measured angles about the femur bolt (axis under investigation). Rod travel per radian, hence speed and force by virtual work, is the measured one |
 | Knee mount | hip plate (coupled to the hip) | femur (independent of the hip) |
-| Knee range (interior) | 5 .. 140 deg | 18.0 .. 133.6 deg = counts 0 (the leg's curl stop) .. 779 |
-| Knee rod window | 450 .. 650 mm (assumed) | 379.6 .. 525.7 mm (146.2 mm of travel at 5.33 counts/mm) |
-| Knee lever / anchor | 3.0 in / on the hip plate | 3.53 in phased 35.4 deg / on the femur axis 18.4 in from the knee |
+| Knee range (interior) | 5 .. 140 deg | 19.3 .. 132.8 deg = counts 0 (the leg's curl stop) .. 779 (six tibia inclinations, 296-785 counts) |
+| Knee rod window | 450 .. 650 mm (assumed) | 363.1 .. 509.2 mm (146.2 mm of travel at 5.33 counts/mm) |
+| Knee lever / anchor | 3.0 in / on the hip plate | 3.45 in phased 16.2 deg / on the femur axis 17.14 in from the knee (measured: the femur's outer hole) |
 | Hip actuator force / loaded speed | 2000 N / 28 mm/s (SLA08) | 500 N / 33 mm/s (YH8-523D datasheet class; measured ~12 mm/s at PWM 128 mid-stroke, PWM 200 pending) |
-| Mid-stroke neutral | hip +1.6 deg, knee interior 72.2 deg | hip -1.5 deg, knee interior 69.5 deg |
-| Hall scale | -- | knee 5.33 counts/mm (`HALL_COUNTS_PER_MM`, direct); hip 5.41 (`HW_FIT_2026_11_24["hip_cpm"]`, fitted) |
+| Mid-stroke neutral | hip +1.6 deg, knee interior 72.2 deg | hip -1.7 deg, knee interior 79.1 deg |
+| Hall scale | -- | knee 5.33 counts/mm (`HALL_COUNTS_PER_MM`, ruler); hip 5.27 (`HW_FIT_2026_11_24["hip_cpm"]`, label) |
 
-The refit's least certain parts are the knee map above ~175 counts (prior-driven until the k1 knee angles land) and the
-pin-diameter correction of the pin-to-pin readings (provisional 3/8 in pins). In the USD the hip plate stays where the
-CAD puts it; the measured pivot is a moved hole in it. The force caveat stands for this plant too: the sim limits a rod
-only by speed plus a holding cap, never by force, and the robot's hip mounts flex visibly at ~120-150 N (2026-11-24).
+The refit (`crab_hex_omni_task/experiments/2026-11-24_stand_retrain/results/refit_leg_v2.json`) fits the measured femur
+angles within ~2 deg (the 1069 square reading 65 deg against the tape's 69 and the model's 68.5), the six tibia directions
+within 4 deg and the ruler toe poses within ~1.6 in. The force caveat stands for this plant too: the sim limits a rod only
+by speed plus a holding cap, never by force; the robot's hip mounts flex visibly at ~120-150 N, and the femur gives ~2 deg
+under the leg's own weight (2026-11-24). In the USD the hip plate stays where the CAD puts it; the measured pivot is a
+moved hole in it.
 
 ## 3. Spawn height
 
@@ -120,7 +122,7 @@ unchanged
 
 The pre-generator May-2026 snapshots used `KRABBY_HEX_SPAWN_Z=1.05` (see section 5).
 
-`A15+B_hw1124` spawns at 0.910 m (its `PLANT_ENV`): its mid-stroke neutral's flat-pad toe bottom sits 0.881 m below
+`A15+B_hw1124` spawns at 0.940 m (its `PLANT_ENV`): its mid-stroke neutral's flat-pad toe bottom sits 0.911 m below
 the root (the measured pivot is 5.75 in higher than the CAD's), plus the same 0.029 m clearance as 1.085 over the main
 plant's 1.056 m.
 Its settled height has not been measured in Isaac yet.
@@ -136,7 +138,7 @@ Names are defined in `crab_hex_phases.PLANTS`
 | `A15+B_350lb` | `assets/variants/crab_simple__splay15_axis2p5in.usda` | 15 | 2.5 | the plant of record up to 2026-11-16 (350 lb body): every trained policy of record. Same bytes and file name those runs recorded |
 | `A15+B_nobatt` | `assets/variants/crab_simple__splay15_axis2p5in_body150lb.usda` | 15 | 2.5 | the 2026-11-16 body without its batteries (150 lb) |
 | `A15+B_yh8hip` | `assets/variants/crab_simple__splay15_axis2p5in_body150lb.usda` + `KRABBY_HIP_ACTUATOR=yh8_500` | 15 | 2.5 | no batteries + 2026-11-16 hip swap: YH8-523D 500 N hip-pitch actuator (333.2 mm retracted, 203.2 mm stroke, 33 mm/s loaded); plate anchor moved 116.8 mm along the mid-stroke rod line. Link masses stay the measured 26.2 lb legs (built with the SLA08). Force is NOT limited in the sim (rigid lead-screw model): read rod force against 500 N |
-| `A15+B_hw1124` | `assets/variants/crab_simple__splay15_axis2p5in_body194lb_hw1124.usda` + `KRABBY_LEG_GEOMETRY=hw_2026_11_24` + `KRABBY_HIP_ACTUATOR=yh8_500` + `KRABBY_HEX_SPAWN_Z=0.910` | 15 | 2.5 | the 194 lb A15+B body with the leg MEASURED on the robot 2026-11-24 (section 2): fitted hip linkage, femur-mounted knee, measured femur pivot and pitch ranges (the USD differs from `crab.usda` only in 24 pitch-limit lines, 18 leg-link translates and 6 Hip_Femur anchors). No policy is trained on it yet. Force NOT limited in the sim |
+| `A15+B_hw1124` | `assets/variants/crab_simple__splay15_axis2p5in_body194lb_hw1124.usda` + `KRABBY_LEG_GEOMETRY=hw_2026_11_24` + `KRABBY_HIP_ACTUATOR=yh8_500` + `KRABBY_HEX_SPAWN_Z=0.940` | 15 | 2.5 | the 194 lb A15+B body with the leg MEASURED on the robot 2026-11-24 (section 2): fitted hip linkage, femur-mounted knee, measured femur pivot and pitch ranges (the USD differs from `crab.usda` only in 24 pitch-limit lines, 18 leg-link translates and 6 Hip_Femur anchors). No policy is trained on it yet. Force NOT limited in the sim |
 | `legacy_golden`, `golden` | `assets/variants/crab_simple__splay00_axis5p5in.usda` | 0 | 5.5 | 2026-08-20 build; every head between the 2026-08-20 rebuild and the a15b lineage. `golden` is the alias used by pre-2026-09-09 records and commands |
 | `B` | `assets/variants/crab_simple__splay00_axis2p5in.usda` | 0 | 2.5 | re-hinge only |
 | `A10` | `assets/variants/crab_simple__splay10_axis5p5in.usda` | 10 | 5.5 | splay only |

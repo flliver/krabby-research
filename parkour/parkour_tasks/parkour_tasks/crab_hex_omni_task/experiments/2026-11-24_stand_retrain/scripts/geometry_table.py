@@ -19,7 +19,7 @@ HERE = Path(__file__).resolve().parent
 TASKS = HERE.parents[3]
 MDP = TASKS / "crab_hex_forward_task" / "mdp"
 FIT = TASKS / "crab_hex_omni_task" / "experiments" / "2026-11-24_leg_geometry_fit"
-REFIT = HERE.parent / "results" / "refit_leg_v1.json"
+REFIT = HERE.parent / "results" / "refit_leg_v2.json"
 
 PROBE = r"""
 import json, math, sys

@@ -159,16 +159,19 @@ LEGACY_KNEE_INTERIOR_ROM_DEG = (5.0, 140.0)
 # ``KRABBY_LEG_GEOMETRY`` (read once, at import, like KRABBY_HIP_ACTUATOR; plant ``A15+B_hw1124`` sets it):
 #   ``legacy``        (default) the 2026-08-20 CAD/estimate linkage every trained policy used;
 #   ``hw_2026_11_24`` the leg MEASURED on the robot on 2026-11-24 (docs/leg-geometry-measurements-2026-11-24.md and
-#                     the laptop's DATA replies the same day): femur pivot 3.7 in outboard and 2.45 in ABOVE the belly
-#                     (the CAD has 2.5 out, 3.25 below), the measured hip triangle (plate anchor ~15.8 in and femur pin
-#                     ~5.1 in from the pivot, YH8-523D rod), hip 46 deg up .. 63 deg down over its 1069 counts, the
-#                     FEMUR-mounted knee (interior 18 deg at the curl stop .. 134 deg at full retraction over 779 counts,
-#                     146 mm), both pitch actuators the YH8-523D class (500 N rated).
-# Link lengths and the CAD outlines are the same in both. The numbers below are refit v1
-# (``crab_hex_omni_task/experiments/2026-11-24_stand_retrain/results/refit_leg_v1.json``: the ruler poses A-D, the
-# belly-contact facts, the measured pivot, hip triangle, full-extension rod length and two femur inclinations; a unit
-# test pins the copy). Least certain: the knee map above ~175 counts (prior-driven until the k1 knee angles land) and
-# the pin-to-pin readings' pin-diameter correction (provisional 3/8 in pins).
+#                     the laptop's DATA replies the same day): femur pivot 3.0 in outboard and 2.55 in ABOVE the belly
+#                     (the CAD has 2.5 out, 3.25 below); hip 42 deg up .. 68 deg down over its 1069 counts (203 mm of
+#                     rod, 5.27 counts/mm); the FEMUR-mounted knee (interior 19 deg at the curl stop .. 133 deg at full
+#                     retraction over 779 counts, 146 mm, its anchor in the femur's outer hole); both pitch actuators the
+#                     YH8-523D class (500 N rated).
+# Link lengths (femur 23.0 in measured) and the CAD outlines are the same in both. The numbers below are refit v2
+# (``crab_hex_omni_task/experiments/2026-11-24_stand_retrain/results/refit_leg_v2.json``; a unit test pins the copy).
+# The HIP linkage is an EQUIVALENT rigid four-bar fitted to the measured femur angle vs hall counts (tape, phone and
+# square at counts 0 / 478 / 482 / 612 / 846 / 1069) and the measured rod travel; its side lengths are NOT the robot's
+# (the measured 15.9 / 4.75 in triangle pinned at the femur bolt cannot reproduce the angles -- the real rotation axis
+# is under investigation). By virtual work its rod travel per radian is the real one, so rod speed and rod force map to
+# hip speed and torque correctly for a rigid joint; the ~2 deg of compliance seen under the leg's own weight is not
+# modelled. The knee is a physical fit (anchor measured 17.14 in from the knee) to six tibia inclinations.
 LEG_GEOMETRY_LEGACY = "legacy"
 LEG_GEOMETRY_HW_2026_11_24 = "hw_2026_11_24"
 LEG_GEOMETRIES = (LEG_GEOMETRY_LEGACY, LEG_GEOMETRY_HW_2026_11_24)
@@ -181,24 +184,25 @@ HALL_COUNTS_PER_MM = 5.33
 HW_HIP_FULL_COUNTS = 1069  # switch to switch; count 0 = rod retracted = femur curled up (FR measured 1070)
 HW_KNEE_FULL_COUNTS = 779  # count 0 = the leg's own curl stop (rod extended); 779 = rod retracted (switch); 779-790 seen
 HW_FIT_2026_11_24 = {
-    # hip: rod from a plate anchor (uA outboard, zA up from the femur pivot) to a femur pin at radius a_f, dp deg from
-    # the femur axis toward its upper edge (negative = below the centreline); Lh0 = pin-to-pin at count 0; hip_cpm =
-    # the hip's own hall counts per mm of rod (the knee's 5.33 is a direct measurement; this one is fitted).
-    "a_f": 5.12557,
-    "dp": -0.561356,
-    "uA": -0.568528,
-    "zA": 15.795567,
-    "Lh0": 12.820384,
-    "hip_cpm": 5.413913,
-    # knee (on the femur): anchor D in from the knee toward the pivot, on the femur axis; tibia lever pin at radius r
-    # above the knee, dk deg from the tibia axis toward its actuator-arm edge; b0 = interior angle at count 0 (the stop).
-    "r": 3.534103,
-    "dk": 35.396231,
-    "D": 18.397698,
-    "b0": 18.048519,
-    # femur pivot: pu outboard of the side wall, ph relative to the belly plane (+ up), inches (measured 3.75 / +2.5)
-    "pu": 3.69201,
-    "ph": 2.450098,
+    # hip (EQUIVALENT linkage, see above): rod from an anchor (uA outboard, zA up from the femur pivot) to a femur pin at
+    # radius a_f, dp deg from the femur axis toward its upper edge; Lh0 = equivalent pin-to-pin at count 0 (only its
+    # TRAVEL, counts / hip_cpm, is physical); hip_cpm = the hip's hall counts per mm of rod (label 203.2 mm over 1069 counts = 5.26; ruler 5.34-5.44).
+    "a_f": 6.7499,
+    "dp": -3.28342,
+    "uA": 0.630999,
+    "zA": 6.72102,
+    "Lh0": 5.2352,
+    "hip_cpm": 5.27341,
+    # knee (on the femur): anchor D in from the knee toward the pivot, on the femur axis (measured: the outer femur hole);
+    # tibia lever pin at radius r above the knee, dk deg from the tibia axis toward its actuator-arm edge; b0 = interior
+    # angle at count 0 (the curl stop).
+    "r": 3.45082,
+    "dk": 16.1806,
+    "D": 17.1395,
+    "b0": 19.3465,
+    # femur pivot: pu outboard of the side wall, ph relative to the belly plane (+ up), inches (measured 3.0 / +2.5-2.65)
+    "pu": 2.96181,
+    "ph": 2.5666,
 }
 
 

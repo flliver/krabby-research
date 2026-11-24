@@ -180,3 +180,18 @@ model_5000, SN_RT model_4000).
   it: no rigid linkage about the measured bolt fits 0 / 478 / 846 together (as-measured cost 43.4; loosened 28.7 with PF
   5.7, femur misses <= 2.2 deg). Asked: the hinge pin axis relative to the bolt, and what PA / PF were measured from.
   Refit leg-plane-yaw bound widened to -40 deg (cam throw +-25 about the 15 deg splay).
+- **DATA far end point 2 (hip 1069 switch):** femur 65 deg down by the square (tape 69.2, weak at that steepness on a mat
+  floor). **Hip rod exposed** 9.0 in at 1069 (1.125 at 0): 200 +- 3 mm; the actuator **label says 203.2 mm** stroke, so
+  5.26 counts/mm (weighted over the ruler). The hip angle is now measured directly at 0 / 478 / 482 / 612 / 846 / 1069.
+- **Decision (mine, reversible): the plant's hip linkage becomes an EQUIVALENT four-bar** fitted to the measured femur
+  angle vs counts and the measured rod travel. For a rigid one-DOF joint, virtual work makes torque per rod force = rod
+  travel per radian, which the angle map and the counts/mm fix whatever the real axis; the measured triangle (4.75-in pin,
+  ~15.9-in anchor pinned at the bolt) cannot reproduce the angles and is kept out of the hip fit. Caveats: ~2 deg of
+  compliance under the leg's weight is not modelled; if the real lever is shorter (4.75 in), rod forces in the statics should
+  be read with the measured triangle as a cross-check.
+- **Refit v2 FROZEN** (`results/refit_leg_v2.json`, data `results/refit_data_v2.json`): hip -42.3 / -20.7 / 4.1 / 24.3 /
+  52.4 / 68.5 deg at 0 / 300 / 600 / 800 / 1000 / 1069 (femur data within ~2 deg; the 1069 square 65 vs tape 69 / model
+  68.5), knee interior 19.3 / 48.2 / 67.8 / 92.6 / 105.3 / 132.8 at 0 / 157 / 300 / 500 / 600 / 779 (tibia within 4 deg),
+  hip 5.27 counts/mm, pivot (2.96 out, +2.57 above the belly), poses within 1.6 in. **Plant moved to v2**: neutral hip
+  -1.7 / knee 79.1 deg, spawn 0.940 m; tests pin v2; USD regenerated. The as-measured-triangle and loosened variants stay
+  in `results/` for the record.

@@ -79,12 +79,12 @@ PLANTS: dict[str, str | None] = {
 PLANT_ENV: dict[str, dict[str, str]] = {
     "A15+B_yh8hip": {"KRABBY_HIP_ACTUATOR": "yh8_500"},
     # The measured leg: its linkage (KRABBY_LEG_GEOMETRY, which needs the YH8 hip) and a spawn height for its own
-    # mid-stroke neutral (refit v1: hip -1.6 deg, knee interior 69.5 deg): the flat-pad toe bottom sits 0.881 m below the
-    # root, plus the main plant's 0.029 m (1.085 spawn over its 1.056 m) -> 0.910 m. Settled height not yet measured.
+    # mid-stroke neutral (refit v2: hip -1.7 deg, knee interior 79.1 deg): the flat-pad toe bottom sits 0.911 m below the
+    # root, plus the main plant's 0.029 m (1.085 spawn over its 1.056 m) -> 0.940 m. Settled height not yet measured.
     "A15+B_hw1124": {
         "KRABBY_LEG_GEOMETRY": "hw_2026_11_24",
         "KRABBY_HIP_ACTUATOR": "yh8_500",
-        "KRABBY_HEX_SPAWN_Z": "0.910",
+        "KRABBY_HEX_SPAWN_Z": "0.940",
     },
 }
 
