@@ -1,0 +1,877 @@
+{
+ "leg": "results/refit_leg.json",
+ "body_194lb": {
+  "mass_kg": 159.30164034400002,
+  "rows": [
+   {
+    "mu": 0.0,
+    "feet": 6,
+    "height_m": 0.7,
+    "min_max_rod_force_n": 682.5136486688705,
+    "hip_counts": 288.0,
+    "knee_counts": 256.0,
+    "reach_m": 0.41849868396082346
+   },
+   {
+    "mu": 0.0,
+    "feet": 6,
+    "height_m": 0.8,
+    "min_max_rod_force_n": 713.608690905606,
+    "hip_counts": 420.0,
+    "knee_counts": 332.0,
+    "reach_m": 0.42635365148478
+   },
+   {
+    "mu": 0.0,
+    "feet": 6,
+    "height_m": 0.9,
+    "min_max_rod_force_n": 744.2228502443312,
+    "hip_counts": 544.0,
+    "knee_counts": 412.0,
+    "reach_m": 0.42441655161531966
+   },
+   {
+    "mu": 0.0,
+    "feet": 6,
+    "height_m": 1.0,
+    "min_max_rod_force_n": 772.5231124716229,
+    "hip_counts": 660.0,
+    "knee_counts": 496.0,
+    "reach_m": 0.4143248993444758
+   },
+   {
+    "mu": 0.0,
+    "feet": 6,
+    "height_m": 1.064,
+    "min_max_rod_force_n": 793.5050568123795,
+    "hip_counts": 732.0,
+    "knee_counts": 552.0,
+    "reach_m": 0.40215125999101536
+   },
+   {
+    "mu": 0.0,
+    "feet": 6,
+    "height_m": 1.15,
+    "min_max_rod_force_n": 826.390071363591,
+    "hip_counts": 808.0,
+    "knee_counts": 616.0,
+    "reach_m": 0.3878061101284438
+   },
+   {
+    "mu": 0.0,
+    "feet": 6,
+    "height_m": 1.25,
+    "min_max_rod_force_n": 890.9341850890492,
+    "hip_counts": 896.0,
+    "knee_counts": 692.0,
+    "reach_m": 0.36508984694909624
+   },
+   {
+    "mu": 0.0,
+    "feet": 6,
+    "height_m": 1.35,
+    "min_max_rod_force_n": 1089.6596541230342,
+    "hip_counts": 980.0,
+    "knee_counts": 764.0,
+    "reach_m": 0.3603228589160704
+   },
+   {
+    "mu": 0.0,
+    "feet": 3,
+    "height_m": 0.7,
+    "min_max_rod_force_n": 1365.027297337741,
+    "hip_counts": 288.0,
+    "knee_counts": 256.0,
+    "reach_m": 0.41849868396082346
+   },
+   {
+    "mu": 0.0,
+    "feet": 3,
+    "height_m": 0.8,
+    "min_max_rod_force_n": 1427.217381811212,
+    "hip_counts": 420.0,
+    "knee_counts": 332.0,
+    "reach_m": 0.42635365148478
+   },
+   {
+    "mu": 0.0,
+    "feet": 3,
+    "height_m": 0.9,
+    "min_max_rod_force_n": 1488.4457004886624,
+    "hip_counts": 544.0,
+    "knee_counts": 412.0,
+    "reach_m": 0.42441655161531966
+   },
+   {
+    "mu": 0.0,
+    "feet": 3,
+    "height_m": 1.0,
+    "min_max_rod_force_n": 1545.0462249432458,
+    "hip_counts": 660.0,
+    "knee_counts": 496.0,
+    "reach_m": 0.4143248993444758
+   },
+   {
+    "mu": 0.0,
+    "feet": 3,
+    "height_m": 1.064,
+    "min_max_rod_force_n": 1587.010113624759,
+    "hip_counts": 732.0,
+    "knee_counts": 552.0,
+    "reach_m": 0.40215125999101536
+   },
+   {
+    "mu": 0.0,
+    "feet": 3,
+    "height_m": 1.15,
+    "min_max_rod_force_n": 1652.780142727182,
+    "hip_counts": 808.0,
+    "knee_counts": 616.0,
+    "reach_m": 0.3878061101284438
+   },
+   {
+    "mu": 0.0,
+    "feet": 3,
+    "height_m": 1.25,
+    "min_max_rod_force_n": 1781.8683701780983,
+    "hip_counts": 896.0,
+    "knee_counts": 692.0,
+    "reach_m": 0.36508984694909624
+   },
+   {
+    "mu": 0.0,
+    "feet": 3,
+    "height_m": 1.35,
+    "min_max_rod_force_n": 2179.3193082460684,
+    "hip_counts": 980.0,
+    "knee_counts": 764.0,
+    "reach_m": 0.3603228589160704
+   },
+   {
+    "mu": 0.3,
+    "feet": 6,
+    "height_m": 0.7,
+    "min_max_rod_force_n": 670.5064928120174,
+    "hip_counts": 316.0,
+    "knee_counts": 232.0,
+    "reach_m": 0.3545426183751549
+   },
+   {
+    "mu": 0.3,
+    "feet": 6,
+    "height_m": 0.8,
+    "min_max_rod_force_n": 712.017895004404,
+    "hip_counts": 424.0,
+    "knee_counts": 328.0,
+    "reach_m": 0.41577193961411646
+   },
+   {
+    "mu": 0.3,
+    "feet": 6,
+    "height_m": 0.9,
+    "min_max_rod_force_n": 740.5072529940695,
+    "hip_counts": 524.0,
+    "knee_counts": 428.0,
+    "reach_m": 0.47490328511525465
+   },
+   {
+    "mu": 0.3,
+    "feet": 6,
+    "height_m": 1.0,
+    "min_max_rod_force_n": 765.5406148034928,
+    "hip_counts": 636.0,
+    "knee_counts": 520.0,
+    "reach_m": 0.49107118100716596
+   },
+   {
+    "mu": 0.3,
+    "feet": 6,
+    "height_m": 1.064,
+    "min_max_rod_force_n": 784.0186343401687,
+    "hip_counts": 708.0,
+    "knee_counts": 568.0,
+    "reach_m": 0.471184816015146
+   },
+   {
+    "mu": 0.3,
+    "feet": 6,
+    "height_m": 1.15,
+    "min_max_rod_force_n": 813.5434676590879,
+    "hip_counts": 776.0,
+    "knee_counts": 656.0,
+    "reach_m": 0.535652943259471
+   },
+   {
+    "mu": 0.3,
+    "feet": 6,
+    "height_m": 1.25,
+    "min_max_rod_force_n": 882.1138371982321,
+    "hip_counts": 880.0,
+    "knee_counts": 712.0,
+    "reach_m": 0.45833060960361405
+   },
+   {
+    "mu": 0.3,
+    "feet": 6,
+    "height_m": 1.35,
+    "min_max_rod_force_n": 1057.8518274037885,
+    "hip_counts": 980.0,
+    "knee_counts": 760.0,
+    "reach_m": 0.34191766317612493
+   },
+   {
+    "mu": 0.3,
+    "feet": 3,
+    "height_m": 0.7,
+    "min_max_rod_force_n": 1341.0129856240349,
+    "hip_counts": 316.0,
+    "knee_counts": 232.0,
+    "reach_m": 0.3545426183751549
+   },
+   {
+    "mu": 0.3,
+    "feet": 3,
+    "height_m": 0.8,
+    "min_max_rod_force_n": 1424.035790008808,
+    "hip_counts": 424.0,
+    "knee_counts": 328.0,
+    "reach_m": 0.41577193961411646
+   },
+   {
+    "mu": 0.3,
+    "feet": 3,
+    "height_m": 0.9,
+    "min_max_rod_force_n": 1481.014505988139,
+    "hip_counts": 524.0,
+    "knee_counts": 428.0,
+    "reach_m": 0.47490328511525465
+   },
+   {
+    "mu": 0.3,
+    "feet": 3,
+    "height_m": 1.0,
+    "min_max_rod_force_n": 1531.0812296069855,
+    "hip_counts": 636.0,
+    "knee_counts": 520.0,
+    "reach_m": 0.49107118100716596
+   },
+   {
+    "mu": 0.3,
+    "feet": 3,
+    "height_m": 1.064,
+    "min_max_rod_force_n": 1568.0372686803373,
+    "hip_counts": 708.0,
+    "knee_counts": 568.0,
+    "reach_m": 0.471184816015146
+   },
+   {
+    "mu": 0.3,
+    "feet": 3,
+    "height_m": 1.15,
+    "min_max_rod_force_n": 1627.0869353181758,
+    "hip_counts": 776.0,
+    "knee_counts": 656.0,
+    "reach_m": 0.535652943259471
+   },
+   {
+    "mu": 0.3,
+    "feet": 3,
+    "height_m": 1.25,
+    "min_max_rod_force_n": 1764.2276743964642,
+    "hip_counts": 880.0,
+    "knee_counts": 712.0,
+    "reach_m": 0.45833060960361405
+   },
+   {
+    "mu": 0.3,
+    "feet": 3,
+    "height_m": 1.35,
+    "min_max_rod_force_n": 2115.703654807577,
+    "hip_counts": 980.0,
+    "knee_counts": 760.0,
+    "reach_m": 0.34191766317612493
+   },
+   {
+    "mu": 0.5,
+    "feet": 6,
+    "height_m": 0.7,
+    "min_max_rod_force_n": 670.8119851174264,
+    "hip_counts": 328.0,
+    "knee_counts": 228.0,
+    "reach_m": 0.33786859069848124
+   },
+   {
+    "mu": 0.5,
+    "feet": 6,
+    "height_m": 0.8,
+    "min_max_rod_force_n": 712.7911269079351,
+    "hip_counts": 436.0,
+    "knee_counts": 320.0,
+    "reach_m": 0.39071316121355854
+   },
+   {
+    "mu": 0.5,
+    "feet": 6,
+    "height_m": 0.9,
+    "min_max_rod_force_n": 741.3779761787985,
+    "hip_counts": 528.0,
+    "knee_counts": 432.0,
+    "reach_m": 0.4769984592102228
+   },
+   {
+    "mu": 0.5,
+    "feet": 6,
+    "height_m": 1.0,
+    "min_max_rod_force_n": 764.7872447561621,
+    "hip_counts": 620.0,
+    "knee_counts": 536.0,
+    "reach_m": 0.542826793833501
+   },
+   {
+    "mu": 0.5,
+    "feet": 6,
+    "height_m": 1.064,
+    "min_max_rod_force_n": 781.0635193869873,
+    "hip_counts": 688.0,
+    "knee_counts": 588.0,
+    "reach_m": 0.5418859774950701
+   },
+   {
+    "mu": 0.5,
+    "feet": 6,
+    "height_m": 1.15,
+    "min_max_rod_force_n": 815.6121688427401,
+    "hip_counts": 784.0,
+    "knee_counts": 640.0,
+    "reach_m": 0.4846254509001124
+   },
+   {
+    "mu": 0.5,
+    "feet": 6,
+    "height_m": 1.25,
+    "min_max_rod_force_n": 882.113837198232,
+    "hip_counts": 880.0,
+    "knee_counts": 712.0,
+    "reach_m": 0.45833060960361405
+   },
+   {
+    "mu": 0.5,
+    "feet": 6,
+    "height_m": 1.35,
+    "min_max_rod_force_n": 1061.0740066794085,
+    "hip_counts": 972.0,
+    "knee_counts": 768.0,
+    "reach_m": 0.4069833572505192
+   },
+   {
+    "mu": 0.5,
+    "feet": 3,
+    "height_m": 0.7,
+    "min_max_rod_force_n": 1341.6239702348528,
+    "hip_counts": 328.0,
+    "knee_counts": 228.0,
+    "reach_m": 0.33786859069848124
+   },
+   {
+    "mu": 0.5,
+    "feet": 3,
+    "height_m": 0.8,
+    "min_max_rod_force_n": 1425.5822538158702,
+    "hip_counts": 436.0,
+    "knee_counts": 320.0,
+    "reach_m": 0.39071316121355854
+   },
+   {
+    "mu": 0.5,
+    "feet": 3,
+    "height_m": 0.9,
+    "min_max_rod_force_n": 1482.755952357597,
+    "hip_counts": 528.0,
+    "knee_counts": 432.0,
+    "reach_m": 0.4769984592102228
+   },
+   {
+    "mu": 0.5,
+    "feet": 3,
+    "height_m": 1.0,
+    "min_max_rod_force_n": 1529.5744895123241,
+    "hip_counts": 620.0,
+    "knee_counts": 536.0,
+    "reach_m": 0.542826793833501
+   },
+   {
+    "mu": 0.5,
+    "feet": 3,
+    "height_m": 1.064,
+    "min_max_rod_force_n": 1562.1270387739746,
+    "hip_counts": 688.0,
+    "knee_counts": 588.0,
+    "reach_m": 0.5418859774950701
+   },
+   {
+    "mu": 0.5,
+    "feet": 3,
+    "height_m": 1.15,
+    "min_max_rod_force_n": 1631.2243376854801,
+    "hip_counts": 784.0,
+    "knee_counts": 640.0,
+    "reach_m": 0.4846254509001124
+   },
+   {
+    "mu": 0.5,
+    "feet": 3,
+    "height_m": 1.25,
+    "min_max_rod_force_n": 1764.227674396464,
+    "hip_counts": 880.0,
+    "knee_counts": 712.0,
+    "reach_m": 0.45833060960361405
+   },
+   {
+    "mu": 0.5,
+    "feet": 3,
+    "height_m": 1.35,
+    "min_max_rod_force_n": 2122.148013358817,
+    "hip_counts": 972.0,
+    "knee_counts": 768.0,
+    "reach_m": 0.4069833572505192
+   }
+  ]
+ },
+ "body_150lb_no_batteries": {
+  "mass_kg": 139.343576064,
+  "rows": [
+   {
+    "mu": 0.0,
+    "feet": 6,
+    "height_m": 0.7,
+    "min_max_rod_force_n": 597.0051049859823,
+    "hip_counts": 288.0,
+    "knee_counts": 256.0,
+    "reach_m": 0.41849868396082346
+   },
+   {
+    "mu": 0.0,
+    "feet": 6,
+    "height_m": 0.8,
+    "min_max_rod_force_n": 624.2044130017144,
+    "hip_counts": 420.0,
+    "knee_counts": 332.0,
+    "reach_m": 0.42635365148478
+   },
+   {
+    "mu": 0.0,
+    "feet": 6,
+    "height_m": 0.9,
+    "min_max_rod_force_n": 650.983085407342,
+    "hip_counts": 544.0,
+    "knee_counts": 412.0,
+    "reach_m": 0.42441655161531966
+   },
+   {
+    "mu": 0.0,
+    "feet": 6,
+    "height_m": 1.0,
+    "min_max_rod_force_n": 675.7377566949956,
+    "hip_counts": 660.0,
+    "knee_counts": 496.0,
+    "reach_m": 0.4143248993444758
+   },
+   {
+    "mu": 0.0,
+    "feet": 6,
+    "height_m": 1.064,
+    "min_max_rod_force_n": 694.0909836354299,
+    "hip_counts": 732.0,
+    "knee_counts": 552.0,
+    "reach_m": 0.40215125999101536
+   },
+   {
+    "mu": 0.0,
+    "feet": 6,
+    "height_m": 1.15,
+    "min_max_rod_force_n": 722.8560077531181,
+    "hip_counts": 808.0,
+    "knee_counts": 616.0,
+    "reach_m": 0.3878061101284438
+   },
+   {
+    "mu": 0.0,
+    "feet": 6,
+    "height_m": 1.25,
+    "min_max_rod_force_n": 779.3137290983937,
+    "hip_counts": 896.0,
+    "knee_counts": 692.0,
+    "reach_m": 0.36508984694909624
+   },
+   {
+    "mu": 0.0,
+    "feet": 6,
+    "height_m": 1.35,
+    "min_max_rod_force_n": 953.1419298023804,
+    "hip_counts": 980.0,
+    "knee_counts": 764.0,
+    "reach_m": 0.3603228589160704
+   },
+   {
+    "mu": 0.0,
+    "feet": 3,
+    "height_m": 0.7,
+    "min_max_rod_force_n": 1194.0102099719645,
+    "hip_counts": 288.0,
+    "knee_counts": 256.0,
+    "reach_m": 0.41849868396082346
+   },
+   {
+    "mu": 0.0,
+    "feet": 3,
+    "height_m": 0.8,
+    "min_max_rod_force_n": 1248.4088260034289,
+    "hip_counts": 420.0,
+    "knee_counts": 332.0,
+    "reach_m": 0.42635365148478
+   },
+   {
+    "mu": 0.0,
+    "feet": 3,
+    "height_m": 0.9,
+    "min_max_rod_force_n": 1301.966170814684,
+    "hip_counts": 544.0,
+    "knee_counts": 412.0,
+    "reach_m": 0.42441655161531966
+   },
+   {
+    "mu": 0.0,
+    "feet": 3,
+    "height_m": 1.0,
+    "min_max_rod_force_n": 1351.4755133899912,
+    "hip_counts": 660.0,
+    "knee_counts": 496.0,
+    "reach_m": 0.4143248993444758
+   },
+   {
+    "mu": 0.0,
+    "feet": 3,
+    "height_m": 1.064,
+    "min_max_rod_force_n": 1388.1819672708598,
+    "hip_counts": 732.0,
+    "knee_counts": 552.0,
+    "reach_m": 0.40215125999101536
+   },
+   {
+    "mu": 0.0,
+    "feet": 3,
+    "height_m": 1.15,
+    "min_max_rod_force_n": 1445.7120155062362,
+    "hip_counts": 808.0,
+    "knee_counts": 616.0,
+    "reach_m": 0.3878061101284438
+   },
+   {
+    "mu": 0.0,
+    "feet": 3,
+    "height_m": 1.25,
+    "min_max_rod_force_n": 1558.6274581967873,
+    "hip_counts": 896.0,
+    "knee_counts": 692.0,
+    "reach_m": 0.36508984694909624
+   },
+   {
+    "mu": 0.0,
+    "feet": 3,
+    "height_m": 1.35,
+    "min_max_rod_force_n": 1906.283859604761,
+    "hip_counts": 980.0,
+    "knee_counts": 764.0,
+    "reach_m": 0.3603228589160704
+   },
+   {
+    "mu": 0.3,
+    "feet": 6,
+    "height_m": 0.7,
+    "min_max_rod_force_n": 586.5022625052725,
+    "hip_counts": 316.0,
+    "knee_counts": 232.0,
+    "reach_m": 0.3545426183751549
+   },
+   {
+    "mu": 0.3,
+    "feet": 6,
+    "height_m": 0.8,
+    "min_max_rod_force_n": 622.8129195482712,
+    "hip_counts": 424.0,
+    "knee_counts": 328.0,
+    "reach_m": 0.41577193961411646
+   },
+   {
+    "mu": 0.3,
+    "feet": 6,
+    "height_m": 0.9,
+    "min_max_rod_force_n": 647.7329957852452,
+    "hip_counts": 524.0,
+    "knee_counts": 428.0,
+    "reach_m": 0.47490328511525465
+   },
+   {
+    "mu": 0.3,
+    "feet": 6,
+    "height_m": 1.0,
+    "min_max_rod_force_n": 669.6300594180892,
+    "hip_counts": 636.0,
+    "knee_counts": 520.0,
+    "reach_m": 0.49107118100716596
+   },
+   {
+    "mu": 0.3,
+    "feet": 6,
+    "height_m": 1.064,
+    "min_max_rod_force_n": 685.793065117596,
+    "hip_counts": 708.0,
+    "knee_counts": 568.0,
+    "reach_m": 0.471184816015146
+   },
+   {
+    "mu": 0.3,
+    "feet": 6,
+    "height_m": 1.15,
+    "min_max_rod_force_n": 711.6188874284505,
+    "hip_counts": 776.0,
+    "knee_counts": 656.0,
+    "reach_m": 0.535652943259471
+   },
+   {
+    "mu": 0.3,
+    "feet": 6,
+    "height_m": 1.25,
+    "min_max_rod_force_n": 771.5984361825082,
+    "hip_counts": 880.0,
+    "knee_counts": 712.0,
+    "reach_m": 0.45833060960361405
+   },
+   {
+    "mu": 0.3,
+    "feet": 6,
+    "height_m": 1.35,
+    "min_max_rod_force_n": 925.3191383213093,
+    "hip_counts": 980.0,
+    "knee_counts": 760.0,
+    "reach_m": 0.34191766317612493
+   },
+   {
+    "mu": 0.3,
+    "feet": 3,
+    "height_m": 0.7,
+    "min_max_rod_force_n": 1173.004525010545,
+    "hip_counts": 316.0,
+    "knee_counts": 232.0,
+    "reach_m": 0.3545426183751549
+   },
+   {
+    "mu": 0.3,
+    "feet": 3,
+    "height_m": 0.8,
+    "min_max_rod_force_n": 1245.6258390965424,
+    "hip_counts": 424.0,
+    "knee_counts": 328.0,
+    "reach_m": 0.41577193961411646
+   },
+   {
+    "mu": 0.3,
+    "feet": 3,
+    "height_m": 0.9,
+    "min_max_rod_force_n": 1295.4659915704904,
+    "hip_counts": 524.0,
+    "knee_counts": 428.0,
+    "reach_m": 0.47490328511525465
+   },
+   {
+    "mu": 0.3,
+    "feet": 3,
+    "height_m": 1.0,
+    "min_max_rod_force_n": 1339.2601188361784,
+    "hip_counts": 636.0,
+    "knee_counts": 520.0,
+    "reach_m": 0.49107118100716596
+   },
+   {
+    "mu": 0.3,
+    "feet": 3,
+    "height_m": 1.064,
+    "min_max_rod_force_n": 1371.586130235192,
+    "hip_counts": 708.0,
+    "knee_counts": 568.0,
+    "reach_m": 0.471184816015146
+   },
+   {
+    "mu": 0.3,
+    "feet": 3,
+    "height_m": 1.15,
+    "min_max_rod_force_n": 1423.237774856901,
+    "hip_counts": 776.0,
+    "knee_counts": 656.0,
+    "reach_m": 0.535652943259471
+   },
+   {
+    "mu": 0.3,
+    "feet": 3,
+    "height_m": 1.25,
+    "min_max_rod_force_n": 1543.1968723650164,
+    "hip_counts": 880.0,
+    "knee_counts": 712.0,
+    "reach_m": 0.45833060960361405
+   },
+   {
+    "mu": 0.3,
+    "feet": 3,
+    "height_m": 1.35,
+    "min_max_rod_force_n": 1850.6382766426186,
+    "hip_counts": 980.0,
+    "knee_counts": 760.0,
+    "reach_m": 0.34191766317612493
+   },
+   {
+    "mu": 0.5,
+    "feet": 6,
+    "height_m": 0.7,
+    "min_max_rod_force_n": 586.7694812872247,
+    "hip_counts": 328.0,
+    "knee_counts": 228.0,
+    "reach_m": 0.33786859069848124
+   },
+   {
+    "mu": 0.5,
+    "feet": 6,
+    "height_m": 0.8,
+    "min_max_rod_force_n": 623.4892772953236,
+    "hip_counts": 436.0,
+    "knee_counts": 320.0,
+    "reach_m": 0.39071316121355854
+   },
+   {
+    "mu": 0.5,
+    "feet": 6,
+    "height_m": 0.9,
+    "min_max_rod_force_n": 648.4946306438692,
+    "hip_counts": 528.0,
+    "knee_counts": 432.0,
+    "reach_m": 0.4769984592102228
+   },
+   {
+    "mu": 0.5,
+    "feet": 6,
+    "height_m": 1.0,
+    "min_max_rod_force_n": 668.9710751397863,
+    "hip_counts": 620.0,
+    "knee_counts": 536.0,
+    "reach_m": 0.542826793833501
+   },
+   {
+    "mu": 0.5,
+    "feet": 6,
+    "height_m": 1.064,
+    "min_max_rod_force_n": 683.2081809672052,
+    "hip_counts": 688.0,
+    "knee_counts": 588.0,
+    "reach_m": 0.5418859774950701
+   },
+   {
+    "mu": 0.5,
+    "feet": 6,
+    "height_m": 1.15,
+    "min_max_rod_force_n": 713.4284119262237,
+    "hip_counts": 784.0,
+    "knee_counts": 640.0,
+    "reach_m": 0.4846254509001124
+   },
+   {
+    "mu": 0.5,
+    "feet": 6,
+    "height_m": 1.25,
+    "min_max_rod_force_n": 771.598436182508,
+    "hip_counts": 880.0,
+    "knee_counts": 712.0,
+    "reach_m": 0.45833060960361405
+   },
+   {
+    "mu": 0.5,
+    "feet": 6,
+    "height_m": 1.35,
+    "min_max_rod_force_n": 928.1376277104617,
+    "hip_counts": 972.0,
+    "knee_counts": 768.0,
+    "reach_m": 0.4069833572505192
+   },
+   {
+    "mu": 0.5,
+    "feet": 3,
+    "height_m": 0.7,
+    "min_max_rod_force_n": 1173.5389625744494,
+    "hip_counts": 328.0,
+    "knee_counts": 228.0,
+    "reach_m": 0.33786859069848124
+   },
+   {
+    "mu": 0.5,
+    "feet": 3,
+    "height_m": 0.8,
+    "min_max_rod_force_n": 1246.9785545906473,
+    "hip_counts": 436.0,
+    "knee_counts": 320.0,
+    "reach_m": 0.39071316121355854
+   },
+   {
+    "mu": 0.5,
+    "feet": 3,
+    "height_m": 0.9,
+    "min_max_rod_force_n": 1296.9892612877384,
+    "hip_counts": 528.0,
+    "knee_counts": 432.0,
+    "reach_m": 0.4769984592102228
+   },
+   {
+    "mu": 0.5,
+    "feet": 3,
+    "height_m": 1.0,
+    "min_max_rod_force_n": 1337.9421502795726,
+    "hip_counts": 620.0,
+    "knee_counts": 536.0,
+    "reach_m": 0.542826793833501
+   },
+   {
+    "mu": 0.5,
+    "feet": 3,
+    "height_m": 1.064,
+    "min_max_rod_force_n": 1366.4163619344104,
+    "hip_counts": 688.0,
+    "knee_counts": 588.0,
+    "reach_m": 0.5418859774950701
+   },
+   {
+    "mu": 0.5,
+    "feet": 3,
+    "height_m": 1.15,
+    "min_max_rod_force_n": 1426.8568238524474,
+    "hip_counts": 784.0,
+    "knee_counts": 640.0,
+    "reach_m": 0.4846254509001124
+   },
+   {
+    "mu": 0.5,
+    "feet": 3,
+    "height_m": 1.25,
+    "min_max_rod_force_n": 1543.196872365016,
+    "hip_counts": 880.0,
+    "knee_counts": 712.0,
+    "reach_m": 0.45833060960361405
+   },
+   {
+    "mu": 0.5,
+    "feet": 3,
+    "height_m": 1.35,
+    "min_max_rod_force_n": 1856.2752554209235,
+    "hip_counts": 972.0,
+    "knee_counts": 768.0,
+    "reach_m": 0.4069833572505192
+   }
+  ]
+ }
+}

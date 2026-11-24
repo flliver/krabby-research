@@ -36,3 +36,28 @@ model_5000, SN_RT model_4000).
   powered-off creep under load) BEFORE choosing the force model and training. MEAS f1 sent; ACKed.
 - **Measured plant built** (`KRABBY_LEG_GEOMETRY=hw_2026_11_24`, plant `A15+B_hw1124`): see `REPORT.md` §a once
   written; `results/geometry_table.json` has the before/after numbers.
+- **Measured plant v1 committed (70555412)**, from the first fit: hip -68.0 .. +70.7 deg, knee interior 8.0 .. 133.7
+  deg, femur-mounted knee, YH8-class 500 N / 33 mm/s on both. Pose check v1 (`results/geometry_table.json`, numpy FK;
+  `results/pose_check_isaac.json`, the generated USD in Isaac, root pinned, gravity off): Isaac reproduces the FK to
+  0.01 in; vs the ruler at the fit's reference point B (+0.8, +0.3), C (-0.6, -1.4), D (+2.0, +0.4), A (-1.5, -2.4)
+  in. Hip sweeps: knee 157 / 175 clear the belly by 4.5 / 5.6 in (fit 4.6 / 5.7). Knee 0 does NOT reproduce the belly
+  contact: the folded tibia meets another link first (355 N unfiltered contact, the knee pushed 10-15 deg open), and the
+  belly gap bottoms at 1.0 in near hip 976. Superseded by the measured pivot (below).
+- **DATA p1 / h1 (laptop, 2026-11-24): the femur pivot is 3.75 in outboard and 2.5 in ABOVE the belly** (the CAD and
+  the first fit: 2.5 out, 3.25 below; 5.75 in higher). Hip triangle at count 0: PA 15.75 in, PF 4.75 in, A-F 13.0 in
+  (330 mm = the YH8-523D's datasheet retracted length). Inconsistency found: at 5.33 counts/mm the rod would reach
+  530.8 mm at 1069 > PA + PF = 520.7 mm (past dead centre); at the hip's rough 5.5 counts/mm it is 3.9 mm short, inside
+  ruler error. MEAS h2 sent (pin-to-pin at the extend switch).
+- **DATA h1-femur: femur 40.6 deg above horizontal at hip count 0** (phone along the femur edge; sigma 3 deg because
+  the edges taper ~7 deg). Photo estimates (+-5 deg): anchor ~7.5 deg inboard of vertical, femur pin ~6 deg below the
+  centreline, curl-stop knee ~15 deg; femur pivot-to-knee 27.6 in in the photo vs CAD 23.0 is UNVERIFIED (tape pending;
+  23.0 kept).
+- **Refit (preliminary, `scripts/refit_leg.py`, `results/refit_leg.json`)** on the measured pivot + triangle + femur
+  angle + poses + contact facts: hip -43.6 deg at count 0 -> +65.2 at 1069; knee interior 18.7 deg at the curl stop,
+  41.8 at 157, ~84 at 500 (prior-driven above ~175); poses within 1.5 in (A now fits: +0.4, +0.3). Tension: the hip
+  scale goes to 5.78 counts/mm (prior 5.33 +- 0.25) to stay clear of dead centre; h2 settles it. The plant is NOT yet
+  rebuilt on the refit: waiting for h2, the femur angle at ~600 and k1.
+- **Statics on the refit leg** (`results/statics_refit_prelim.json`): 6 feet ~680 N at 0.70 m, ~795 N at 1.064 m,
+  ~1090 N at 1.35 m (194 lb body, 159 kg). Correction to my message to Nick: without batteries the robot is 139 kg
+  (sim legs 11.9 kg each), not 128 kg: ~600-950 N, still above 500 N at every height.
+- **Plant code made pivot-aware (8e1b2eaa)**: pivot and hip counts/mm are per-geometry, so the refit drops in as numbers.

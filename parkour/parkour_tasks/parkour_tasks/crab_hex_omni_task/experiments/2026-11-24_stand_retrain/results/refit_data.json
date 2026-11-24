@@ -1,26 +1,157 @@
 {
  "_note": "FL leg data for refit_leg.py. Leg-plane inches: side = horizontal from the side wall (+ out), height from the belly plane (+ up). [value, sigma] pairs. Sources: docs/leg-geometry-measurements-2026-11-24.md (poses, facts) and the laptop DATA replies named per entry.",
  "poses": {
-  "A": {"counts": [0, 0], "side_in": 5.0, "height_in": -10.0, "sigma_in": 1.0},
-  "B": {"counts": [0, 157], "side_in": 16.0, "height_in": -13.0, "sigma_in": 1.0},
-  "C": {"counts": [475, 157], "side_in": 5.0, "height_in": -19.0, "sigma_in": 1.0},
-  "D": {"counts": [1069, 157], "side_in": -16.5, "height_in": -6.0, "sigma_in": 1.0}
+  "A": {
+   "counts": [
+    0,
+    0
+   ],
+   "side_in": 5.0,
+   "height_in": -10.0,
+   "sigma_in": 1.0
+  },
+  "B": {
+   "counts": [
+    0,
+    157
+   ],
+   "side_in": 16.0,
+   "height_in": -13.0,
+   "sigma_in": 1.0
+  },
+  "C": {
+   "counts": [
+    475,
+    157
+   ],
+   "side_in": 5.0,
+   "height_in": -19.0,
+   "sigma_in": 1.0
+  },
+  "D": {
+   "counts": [
+    1069,
+    157
+   ],
+   "side_in": -16.5,
+   "height_in": -6.0,
+   "sigma_in": 1.0
+  },
+  "A_photo": {
+   "counts": [
+    0,
+    0
+   ],
+   "side_in": 5.6,
+   "height_in": -8.7,
+   "sigma_in": 1.5,
+   "_src": "DATA h1-femur photo estimate, lower confidence"
+  }
  },
  "direct": {
   "_src": "DATA p1 (pivot) and DATA h1 (hip triangle at count 0), 2026-11-24, ruler centre to centre ~1/8 in",
-  "pivot_outboard_in": [3.75, 0.15],
-  "pivot_above_belly_in": [2.5, 0.15],
-  "hip_PA_in": [15.75, 0.15],
-  "hip_PF_in": [4.75, 0.12],
-  "hip_L0_in": [13.0, 0.12],
+  "pivot_outboard_in": [
+   3.75,
+   0.15
+  ],
+  "pivot_above_belly_in": [
+   2.5,
+   0.15
+  ],
+  "hip_PA_in": [
+   15.75,
+   0.15
+  ],
+  "hip_PF_in": [
+   4.75,
+   0.12
+  ],
+  "hip_L0_in": [
+   13.0,
+   0.12
+  ],
   "hip_L_at_counts_in": {},
-  "femur_deg_below_horizontal_at_hip_counts": {},
-  "knee_interior_deg_at_knee_counts": {}
+  "femur_deg_below_horizontal_at_hip_counts": {
+   "0": [
+    -40.6,
+    3.0
+   ]
+  },
+  "knee_interior_deg_at_knee_counts": {
+   "0": [
+    15.0,
+    5.0
+   ]
+  },
+  "_src_femur": "DATA h1-femur: phone level along the femur edge at hip count 0, base level; sigma 3 deg because the femur's edges taper ~7 deg between its ends and its middle"
  },
- "facts": {"belly_contact_knee0_hip_counts": [941, 1003], "no_contact_knee_counts": [157, 175]},
+ "facts": {
+  "belly_contact_knee0_hip_counts": [
+   941,
+   1003
+  ],
+  "no_contact_knee_counts": [
+   157,
+   175
+  ]
+ },
  "priors": {
   "_why": "loose priors for what the data leave free: lever = the as-built 3.0 in hole; both actuators 5.33 counts/mm (the hip's rough 5.5 is within 1 sigma); the rest wide",
-  "r": [3.0, 0.5], "hip_cpm": [5.33, 0.25], "D": [18.3, 4.0], "dk": [40.0, 20.0], "b0": [8.0, 5.0],
-  "ta": [31.3, 1.0], "tb": [0.0, 0.5], "psi": [-6.4, 10.0], "dp": [0.0, 25.0], "A_dir": [0.0, 30.0]
+  "r": [
+   3.0,
+   0.5
+  ],
+  "hip_cpm": [
+   5.33,
+   0.25
+  ],
+  "D": [
+   18.3,
+   4.0
+  ],
+  "dk": [
+   40.0,
+   20.0
+  ],
+  "b0": [
+   8.0,
+   5.0
+  ],
+  "ta": [
+   31.3,
+   1.0
+  ],
+  "tb": [
+   0.0,
+   0.5
+  ],
+  "psi": [
+   -6.4,
+   10.0
+  ],
+  "dp": [
+   -6.0,
+   5.0
+  ],
+  "A_dir": [
+   -7.5,
+   5.0
+  ]
+ },
+ "photo": {
+  "_src": "DATA h1-femur photo estimates (+-5 deg, perspective)",
+  "A_dir_deg": [
+   -7.5,
+   5.0
+  ],
+  "dp_deg": [
+   -6.0,
+   5.0
+  ],
+  "knee_interior_at_count0_deg": [
+   15.0,
+   5.0
+  ],
+  "femur_pivot_to_knee_in_UNVERIFIED_not_used": 27.6
  }
 }

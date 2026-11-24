@@ -10,6 +10,7 @@ knee. For each body-centre height (toe depth below the root, +/- 1 cm) the postu
 rod forces is reported. Leg masses are ignored (they add a little), and the foot is the tibia tip (no pad).
 
   python statics_fitted_leg.py --out results/statics_fitted_leg.json
+  python statics_fitted_leg.py --refit results/refit_leg.json --out results/statics_refit.json   # the refit leg
 """
 from __future__ import annotations
 
@@ -31,19 +32,29 @@ LEG_KG = 11.884120094  # crab_hex_dimensions.LEG_MASS_KG (measured 26.2 lb leg)
 HEIGHTS = (0.70, 0.80, 0.90, 1.00, 1.064, 1.15, 1.25, 1.35)
 
 
-def arm_m_per_rad(counts, angle_fn):
+def _angle_fns(refit: dict | None):
+    """(hip_deg(counts), knee_interior_deg(counts), params) of the first fit, or of a refit_leg.py result."""
+    if refit is None:
+        return F.hip_angle_deg, F.knee_interior_deg, None, F.COUNTS_PER_MM
+    import refit_leg as R  # same directory
+    p = R.params([refit["params"][k] for k in R.NAMES])
+    return (lambda c: R.hip_deg(c, p)), (lambda c: R.knee_deg(c, p)[0]), p, p["hip_cpm"]
+
+
+def arm_m_per_rad(counts, angle_fn, counts_per_mm=F.COUNTS_PER_MM):
     d = 1.0
     a1, a0 = np.radians(angle_fn(counts + d)), np.radians(angle_fn(counts - d))
-    return np.abs((2 * d / F.COUNTS_PER_MM / 1000.0) / (a1 - a0))
+    return np.abs((2 * d / counts_per_mm / 1000.0) / (a1 - a0))
 
 
-def table(body_lb: float, mus=(0.0, 0.3, 0.5)) -> dict:
+def table(body_lb: float, mus=(0.0, 0.3, 0.5), refit: dict | None = None) -> dict:
     mass = body_lb * LB + 6 * LEG_KG
+    hip_fn, knee_fn, p, hip_cpm = _angle_fns(refit)
     hc, kc = np.meshgrid(np.arange(0, 1070, 4.0), np.arange(0, 780, 4.0), indexing="ij")
     hc, kc = hc.ravel(), kc.ravel()
-    g = F.plane_geometry(F.hip_angle_deg(hc), F.knee_interior_deg(kc), parts=())
+    g = F.plane_geometry(hip_fn(hc), knee_fn(kc), p, parts=())
     toe, knee, piv = g["toe_tip"], g["knee"], g["pivot"]
-    ah, ak = arm_m_per_rad(hc, F.hip_angle_deg), arm_m_per_rad(kc, F.knee_interior_deg)
+    ah, ak = arm_m_per_rad(hc, hip_fn, hip_cpm), arm_m_per_rad(kc, knee_fn)
     root_h = (-toe[:, 1] + 6.25) * IN
     reach = toe[:, 0] * IN  # toe outboard of the side wall, leg plane
     lev_h, lev_k = (toe[:, 0] - piv[0]) * IN, (toe[:, 0] - knee[:, 0]) * IN
@@ -69,10 +80,17 @@ def table(body_lb: float, mus=(0.0, 0.3, 0.5)) -> dict:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
+    ap.add_argument("--refit", default=None, help="a refit_leg.py result JSON (default: the first fit)")
     a = ap.parse_args()
-    res = {"body_194lb": table(194.0), "body_150lb_no_batteries": table(150.0)}
+    refit = json.loads(Path(a.refit).read_text()) if a.refit else None
+    if refit is not None:
+        sys.path.insert(0, str(HERE))
+    res = {"leg": a.refit or "fitted_leg.FITTED", "body_194lb": table(194.0, refit=refit),
+           "body_150lb_no_batteries": table(150.0, refit=refit)}
     Path(a.out).write_text(json.dumps(res, indent=1))
     for name, t in res.items():
+        if name == "leg":
+            continue
         print(f"{name}: {t['mass_kg']:.1f} kg")
         for mu in (0.0, 0.5):
             for feet in (6, 3):
