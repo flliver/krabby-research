@@ -62,17 +62,19 @@ Toe position, model − ruler, inches (side from the wall, height below the bell
 | C (475, 157) | (+5, −19) | (−0.5, −1.5) | (+1.7, −0.8) |
 | D (1069, 157) | (−16.5, −6) | (+1.9, +0.3) | (−0.4, −1.2) |
 
-The generated USD in Isaac reproduces the numpy model to ~0.15 in (`results/pose_check_isaac.json`). B's side error
-(+2.6 in) is the one above 2 in; with the measured leg yaw (y1) it can no longer hide in the fit's yaw term.
+The generated USD in Isaac reproduces the plant's numpy forward kinematics exactly at all four poses
+(`results/pose_check_isaac.json`, run on the v4 plant; the Isaac script reads the toe 31.3 in down the tibia axis and
+leaves out the fit's ~1 in sideways toe offset, so its raw numbers sit ~0.5-1 in from the table's). B's side error (+2.6 in)
+is the one above 2 in; with the measured leg yaw (y1) it can no longer hide in the fit's yaw term.
 
 Direct measurements the refit reproduces: femur angle at hip 0 / 478 / 612 / 846 / 1069 within 1.6 / 1.0 / 1.8 / 1.7 /
 2.9° (the 1069 square read 65°, the tape 69°); six tibia inclinations within 4.7°; the knee anchor (17.14 in), pivot,
 rod travel and leg yaw within their errors. The knee four-bar runs 3–6.6° below the phone's interior angles at 508–706
 counts (a shape limit of the four-bar; ~2–3 in of toe).
 
-Contact facts (Isaac sweeps of the hip 0 → 1069 at fixed knee, `scripts/pose_check_isaac.py`): with the knee curled the
-tibia meets the belly from hip **937** (knee 0) and **998** (knee 24) counts — robot: 941–1003. With the knee at 157 / 175
-the full sweep clears the belly by 7.0 / 8.4 in — robot: no contact, "lots" of clearance. (The first plant, with the CAD
+Contact facts (Isaac sweeps of the hip 0 → 1069 at fixed knee on the v4 plant, `scripts/pose_check_isaac.py`): with the
+knee curled the tibia meets the belly from hip **938** (knee 0) and **999** (knee 24) counts — robot: 941–1003. With the
+knee at 157 / 175 the full sweep clears the belly by 7.05 / 8.42 in — robot: no contact, "lots" of clearance. (The first plant, with the CAD
 pivot and plate, missed both: its plate blocked the curled tibia.)
 
 Independent geometry review: a fresh-context fable 5.2 (high) review of the diff found 9 items; each was resolved with
@@ -81,7 +83,45 @@ kinematics port below.
 
 ## (c) Stand-network fine-tune vs rt_stand_net
 
-_Filled in after the run (below)._
+**What ran** (Nick: "run a short fine tuning run now, force free"). The SH_RT recipe (DAgger of the height-aware scripted
+controller R_h as a residual on the posture map q(h); mask arm, seed 19, deadband 0.25, trim branch; β 1 → 0 over the
+first third; 10 % R_h control episodes; 1024 envs) for **1500 iterations** on `A15+B_hw1124`, warm-started from **SH_RT**
+(`policy/rt_stand_net/model_5000.pt`, 6f8b558e) with its height-input column KEPT, c1 walking every non-stand hold.
+Run `SH_HW1124_FT_s19` in the MAIN checkout's `parkour/outputs/omni_plan/stand_height_stand1/runs/` (checkpoints
+model_500 / 1000 / 1500; **model_1500.pt sha256 57d8e8bb…**); 1.75 s/iter, 44 min; the recorded sh_kin / sh_core /
+sh_starts / facts hashes are this worktree's. Not bundled in `policy/` (that is a bake).
+
+Port it needed (all opt-in, legacy bit-identical, stand unit tests pass): `sh_kin` measured-leg branch (pinned to the
+torch linkage < 1e-12); settled height **0.913 m** from an Isaac settle test (`scripts/settle_isaac.py`; 0.9097 m + the
+3.7 mm the same test reads low on the legacy plant); height range **0.602–1.289 m** (`facts_hw1124.json`: the legacy
+hip-room rule for the floor, knee room for the top, no force cap); the trainer's `SN_PLANT` override, a phase-aware
+hip-rod deviation, `SH_KEEP_HEIGHT_COL=1`, walk-handover starts only, and a trainer fix so a refusal / traceback prints
+before Kit's close() swallows it (its first smoke exited rc 0 silently). Smoke: 25 / 33 checks PASS; the 8 others need
+≥ 1 table / ground / random start, which this walk-only run excludes by design (their walk-side values were healthy).
+
+**Result** (`scripts/compare_stands.py` → `results/compare_stands.json`; the trainer's own per-stand records,
+walk-handover stands without DART noise; the campaign's K-gate eval rows replay legacy env stamps and were not run):
+
+| Stands (executor, window) | n | reached | homed | fell | height error mean / p90 |
+|---|---|---|---|---|---|
+| **SH_RT on its own (legacy) plant**, student, its 4000–4999 of its training | 4748 | 0.843 | 0.791 | 0.36 % | 6.3 / 8.2 mm |
+| R_h control on the legacy plant, same window | 1002 | 0.853 | 0.761 | 0.50 % | 6.1 / 8.5 mm |
+| Fine-tune on the measured leg, student, its 0–499 (≈ SH_RT, β ramp) | 1866 | 0.874 | 0.816 | 0.11 % | 7.2 / 9.7 mm |
+| **Fine-tune on the measured leg, student, its 1000–1499** | 4704 | **0.856** | **0.801** | **0** | **8.3 / 10.8 mm** |
+| R_h control on the measured leg, its 1000–1499 | 1055 | 0.866 | 0.793 | 0.09 % | 8.1 / 10.2 mm |
+
+- The fine-tuned net matches its teacher on the measured leg, as SH_RT matched it on the legacy plant, with no student falls
+  in the last 500 iterations; the imitation loss fell from 0.0055 to 0.0011 (MSE).
+- SH_RT itself transferred well kinematically: its first student stands on the new plant (β ramp) already reached / homed
+  0.874 / 0.816.
+- Height tracking is 2 mm worse than on the legacy plant, almost all at commands > 0.15 m above the new neutral (student
+  17.0 mm mean, R_h 16.8 mm there; legacy 8.8): the teacher's own limit near the top of the range (knee near its stop).
+  Within ±0.15 m of neutral the student is within 0.7 mm of SH_RT on its own plant.
+- **Rod force in this force-free sim:** settled at the 0.91 m neutral on 6 feet, the PD holds each hip rod at ~1.70 kN and
+  each knee rod at ~0.96–1.03 kN (`results/settle_hw.json`) — 2× the best-posture statics (~795 N) and 2–3.5× the 500 N
+  rating. The fine-tuned net stands like this; it is a kinematic reference for the measured leg, not a net for the robot.
+- Not covered: stand-up from tables / ground (starts not ported), the K1–K6 gates, the hand-back to a walker trained on
+  this leg (c1 is legacy).
 
 ## (d) Open risks
 
@@ -107,10 +147,13 @@ _Filled in after the run (below)._
    K1–K6.
 7. **Mass model**: link masses are the legacy measured 26.2 lb legs with the SLA08 booked to the hip and the knee
    actuator on the hip link (it rides on the femur); the real plate looks ~1.7 in shorter and ~0.5 in wider than CAD.
-8. **Instruments / guards**: the contact sensor does not report the tibia–body contact (the knee motor saturating is how
+8. **Yaw cam** (out of this job's scope, logged): the measured FL swing (−10.6 … ~+41–44°) and quick-return timing (0.63–0.65
+   of a turn front → back) agree with the sim's cam model (−10 … +40°, 0.639); the cam has ~25–28 counts (~9–10° of
+   crank) of backlash the sim does not model.
+9. **Instruments / guards**: the contact sensor does not report the tibia–body contact (the knee motor saturating is how
    the sweep sees it); `crab_hex_foot_fk` and `sn_table_core` load private copies of the dimensions module that the scene
    guard does not cover (sh_kin now refuses an unexpanded plant); a pre-set `KRABBY_HEX_SPAWN_Z` overrides the plant's.
-9. **Task 4 lock.** `crab_hex_dimensions.py`, `crab_hex_linkage.py`, `observations.py`, `crab_hex_scene_cfg.py` and
+10. **Task 4 lock.** `crab_hex_dimensions.py`, `crab_hex_linkage.py`, `observations.py`, `crab_hex_scene_cfg.py` and
    `crab_hex_phases.py` changed, so the Task 4 pipeline lock's code_sha moves: **a relock is due at merge**. The stand
    scripts changed too (`sh_kin`, `sh_core`, `sh_dagger*`, `sh_starts`, `sn_dagger_spec`): stamps that record their shas
    (e.g. the video recorder's REFERENCE_CHECKS) need fresh pins. One pre-existing unit failure

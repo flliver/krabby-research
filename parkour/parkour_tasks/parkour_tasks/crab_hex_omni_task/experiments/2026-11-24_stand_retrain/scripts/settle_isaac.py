@@ -68,6 +68,21 @@ try:
         "joint_err_max_rad": float((robot.data.joint_pos[0] - q0).abs().max()),
         "default_hip_rad": L.hip_default_rad(), "default_knee_left_rad": L.knee_default_left_rad(),
     })
+    # the rod forces the (force-free) sim uses to hold this stance: |applied joint torque| / moment arm, per leg
+    names = robot.joint_names
+    tau = robot.data.applied_torque[0]
+    qn = robot.data.joint_pos[0]
+    hips = [names.index(f"{leg}_Hip_Femur_RevoluteJoint") for leg in ("FL", "FR", "ML", "MR", "RL", "RR")]
+    knees = [names.index(f"{leg}_Femur_Tibia_RevoluteJoint") for leg in ("FL", "FR", "ML", "MR", "RL", "RR")]
+    sign = torch.tensor([1.0, -1.0, 1.0, -1.0, 1.0, -1.0], device=qn.device)
+    th = qn[hips].double()
+    tk = (qn[knees] * sign).double()
+    arm_h = L.hip_moment_arm(th)
+    arm_k = L.knee_moment_arm(th, tk, mount=L.DEFAULT_KNEE_MOUNT)
+    out["hip_torque_nm"] = [float(x) for x in tau[hips]]
+    out["knee_torque_nm"] = [float(x) for x in tau[knees]]
+    out["hip_rod_force_n"] = [float(x) for x in (tau[hips].double().abs() / arm_h)]
+    out["knee_rod_force_n"] = [float(x) for x in (tau[knees].double().abs() / arm_k)]
 except Exception as e:  # print before close: Kit can hang in close() on an uncaught error
     traceback.print_exc()
     out.update({"ok": False, "error": repr(e)})

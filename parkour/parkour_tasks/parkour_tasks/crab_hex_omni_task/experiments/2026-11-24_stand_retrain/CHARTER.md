@@ -278,3 +278,16 @@ model_5000, SN_RT model_4000).
   agrees: 15 deg splay +- 25 deg throw (-10 .. +40, a 50 deg swing) and the Whitworth K = sin 25 deg puts the extremes at
   crank +-115 deg, i.e. 0.639 / 0.361 of a turn. No yaw change made (out of this job's scope; the measured throw is
   ~1-2.5 deg wider per side, inside the readings' error).
+- **Smoke SH_HW1124_FT_smoke (rc 0, 11 s, silent)**: Kit's close() ended the process before the trainer's error surfaced;
+  run_kit now prints refusals / tracebacks first. **smoke2**: the start state built the legacy-plate pose bank (fails on
+  this plant) -> walk-only runs use a neutral-pose placeholder bank. **smoke3**: 25 / 33 checks PASS, the 8 others need a
+  table / ground / random start (excluded by design); 1.75 s/iter.
+- **Fine-tune SH_HW1124_FT_s19 DONE** (17:29-18:13; main checkout `outputs/omni_plan/stand_height_stand1/runs/`;
+  model_1500.pt sha256 57d8e8bbb58982ce14d762f9cccf0423b6cbb248b08dd8baa65799648f899816, model_1000 1c95a6e9...): student its
+  1000-1499 reached / homed / fell 0.856 / 0.801 / 0, height error 8.3 / 10.8 mm (mean / p90) vs R_h on the same plant
+  0.866 / 0.793 / 0.09 %, 8.1 / 10.2 mm; SH_RT on its own plant 0.843 / 0.791 / 0.36 %, 6.3 / 8.2 mm. The extra error sits at
+  commands > +0.15 m (student 17.0, R_h 16.8 mm). MSE 0.0055 -> 0.0011. Recorded code hashes = this worktree's.
+- **Settle forces (force-free sim, 0.91 m neutral, 6 feet):** hip rods ~1.70 kN, knee rods ~0.96-1.03 kN each.
+- **Pose check v6 (Isaac, v4 plant):** Isaac = numpy FK exactly; curled-knee belly contact from hip 938 / 999 (robot
+  941-1003); knee 157 / 175 clear by 7.05 / 8.42 in.
+- **DATA y3:** yaw cam backlash ~25-28 counts (~9-10 deg of crank); not modelled (report risk).
