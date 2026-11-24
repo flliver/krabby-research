@@ -130,6 +130,12 @@ def residuals(x, data, with_facts=True):
         r.append((float(hip_deg(float(c), p)) - deg) / sig)
     for c, (deg, sig) in m.get("knee_interior_deg_at_knee_counts", {}).items():
         r.append((float(knee_deg(float(c), p)[0]) - deg) / sig)
+    # tibia direction (knee -> toe) against gravity, degrees CCW from outboard-horizontal in the leg plane (toe straight
+    # down = 270): = 180 - hip_deg + knee_interior. Independent of any femur inclinometer reading.
+    for key, (deg, sig) in m.get("tibia_dir_deg_at_hip_knee_counts", {}).items():
+        hc_, kc_ = (float(v) for v in key.split(","))
+        model = 180.0 - float(hip_deg(hc_, p)) + float(knee_deg(kc_, p)[0])
+        r.append((model - deg) / sig)
     # soft priors for parameters the data leave loose
     for key, val in data["priors"].items():
         if not key.startswith("_"):

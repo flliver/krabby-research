@@ -137,3 +137,9 @@ model_5000, SN_RT model_4000).
 - **Laptop reproduces the conflict independently** (PA 15.9, PF 4.6: >= ~46 deg over 0 -> 482; 32 deg would need PF ~6.6 in).
   Hip count drift ruled out: 0 -> 482 -> back to the curl switch read exactly 0 after 482 edges. h3 (knee-pivot position
   by ruler) in progress at hip 0 / knee 508, the second point at hip ~482 after the knee series.
+- **DATA k1 point 3 (hip 0 / knee 508):** femur -40.0 (centred), tibia centreline 39.75 below horizontal, toe outboard;
+  interior 100.25 by the phone. Interior angles at hip 0 inherit the disputed femur reading, so the refit now takes the
+  RAW tibia direction (knee -> toe vs gravity) and supplies the femur from its own hip model. Knee 296's tibia direction
+  moved 35.75 deg between hip 0 and 482: with the uncoupled knee that is the femur's own rotation (phone femur 32.1; the
+  rigid triangle 44-48). Refit draft: tibia directions within 2.6 deg; knee 300 -> 65.6, 500 -> 91.6, 779 -> 146.4; femur
+  at hip 0 -45.5 (phone -40.5). Waiting on h3.
