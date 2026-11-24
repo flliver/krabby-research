@@ -121,12 +121,17 @@ def _load(path: Path, name: str):
 def test_fitted_copy_matches_the_fit_file():
     fit = _load(FIT_DIR / "fitted_leg.py", "_hw_fitted_leg")
     dims = _load(MDP / "crab_hex_dimensions.py", "_hw_dims_copy")
-    for k, v in dims.HW_FIT_2026_11_24.items():
-        assert v == fit.FITTED[k], k
-    assert dims.HALL_COUNTS_PER_MM == fit.COUNTS_PER_MM
+    hw = dims.HW_FIT_2026_11_24
+    for k, v in hw.items():
+        if k in fit.FITTED:
+            assert v == fit.FITTED[k], k
+    assert dims.HALL_COUNTS_PER_MM == fit.COUNTS_PER_MM == hw["hip_cpm"]
+    assert (hw["pu"], hw["ph"]) == fit.PIVOT_UH
+    assert dims.femur_pivot_in("hw_2026_11_24") == (hw["pu"], -hw["ph"])
+    assert dims.femur_pivot_in("legacy") == (2.5, 3.25)
     assert dims.HW_HIP_FULL_COUNTS == fit.HIP_FULL_COUNTS and dims.HW_KNEE_FULL_COUNTS == fit.KNEE_FULL_COUNTS
     # the pivot, link lengths and wall the fit held fixed are the repo's
-    assert fit.PIVOT_UH == (dims.FEMUR_PIVOT_OUTBOARD_IN, -dims.FEMUR_PIVOT_BELOW_BODY_IN)
+    assert fit.PIVOT_UH == (dims.LEGACY_FEMUR_PIVOT_OUTBOARD_IN, -dims.LEGACY_FEMUR_PIVOT_BELOW_BODY_IN)
     assert fit.FEMUR_LEN == dims.FEMUR_HINGE_TO_HINGE_IN and fit.TIBIA_LEN == dims.TIBIA_KNEE_TO_TOE_IN
     for c in (0, 157, 475, 700, 941, 1069):
         assert dims.hw_hip_deg(c) == pytest.approx(float(fit.hip_angle_deg(c)), abs=1e-9)

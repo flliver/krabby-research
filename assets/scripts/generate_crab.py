@@ -404,7 +404,9 @@ class Leg:
         self.x = {"F": -outer_x, "M": 0.0, "R": outer_x}[row]
 
         wall_y = dims.LEG_MOUNT_Y_M
-        pivot_z = dims.FEMUR_PIVOT_Z_M
+        # femur pivot of the variant's leg geometry (the measured leg's sits higher and further out than the CAD's);
+        # the hip plate stays where the CAD puts it, so a moved pivot is a moved hole in the plate
+        pivot_out, pivot_z = dims.femur_pivot_m(variant.leg_geometry)
         plate_len = dims.HIP_PLATE_LENGTH_IN * IN
         plate_w = dims.HIP_PLATE_WIDTH_IN * IN
         femur_len = dims.FEMUR_PART_LENGTH_IN * IN
@@ -418,12 +420,12 @@ class Leg:
         self.yaw_y = sy * wall_y
         self.hip_center_y = sy * (wall_y + plate_w / 2.0)
         self.hip_center_z = dims.HIP_PLATE_CENTER_Z_M  # == 0 by the invariant
-        self.pivot_y = sy * (wall_y + dims.FEMUR_PIVOT_OUTBOARD_M)
+        self.pivot_y = sy * (wall_y + pivot_out)
         self.femur_center_y = sy * (
-            wall_y + dims.FEMUR_PIVOT_OUTBOARD_M + dims.FEMUR_HINGE_TO_HINGE_M / 2.0
+            wall_y + pivot_out + dims.FEMUR_HINGE_TO_HINGE_M / 2.0
         )
         self.knee_y = sy * (
-            wall_y + dims.FEMUR_PIVOT_OUTBOARD_M + dims.FEMUR_HINGE_TO_HINGE_M
+            wall_y + pivot_out + dims.FEMUR_HINGE_TO_HINGE_M
         )
         self.tibia_center_z = pivot_z - (tibia_len / 2.0 - tibia_above)
         self.toe_z = pivot_z - dims.TIBIA_KNEE_TO_TOE_M
@@ -463,7 +465,9 @@ class Leg:
             self.hip_center_z / dims.BODY_SIZE_M[2],
         )
         self.yaw_pos1_y = -sy * plate_w / 2.0  # plate's inboard edge, at the wall (metric)
-        self.hipfemur_pos0_z = pivot_z - self.hip_center_z  # -0.2413 on the plate
+        self.hipfemur_pos0_z = pivot_z - self.hip_center_z  # -0.2413 on the plate (CAD pivot)
+        # pivot offset from the plate's mid-width, outboard (+sy in the plate frame); 0 for the CAD pivot
+        self.hipfemur_pos0_y = sy * (pivot_out - plate_w / 2.0)
         self.hipfemur_pos1_y = -sy * dims.FEMUR_HINGE_TO_HINGE_M / 2.0
         self.kneejoint_pos0_y = sy * dims.FEMUR_HINGE_TO_HINGE_M / 2.0
         self.kneejoint_pos1_z = tibia_len / 2.0 - tibia_above  # knee above tibia center
@@ -692,7 +696,7 @@ def joint_blocks(leg: Leg) -> str:
             rel physics:body1 = </krabby/Leg_{p}/{p}_Femur>
             float physics:breakForce = 3.4028235e38
             float physics:breakTorque = 3.4028235e38
-            point3f physics:localPos0 = {v3(0, 0, leg.hipfemur_pos0_z)}
+            point3f physics:localPos0 = {v3(0, leg.hipfemur_pos0_y, leg.hipfemur_pos0_z) if abs(leg.hipfemur_pos0_y) > 1e-12 else v3(0, 0, leg.hipfemur_pos0_z)}
             point3f physics:localPos1 = {v3(0, leg.hipfemur_pos1_y, 0)}
             quatf physics:localRot0 = {rot0_flip}
             quatf physics:localRot1 = (1, 0, 0, 0)

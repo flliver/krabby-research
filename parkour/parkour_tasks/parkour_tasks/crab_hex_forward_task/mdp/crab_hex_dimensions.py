@@ -94,9 +94,14 @@ PLY_THICKNESS_IN = 1.0
 HIP_PLATE_LENGTH_IN = 25.667  # CAD part length — runs VERTICALLY
 HIP_PLATE_WIDTH_IN = 5.0  # horizontal outboard extent from the side face
 FEMUR_PIVOT_FROM_PLATE_TOP_IN = 22.334  # top tip -> femur pivot, CAD ("tip to hinge")
-FEMUR_PIVOT_OUTBOARD_IN = 2.5  # middle of the plate width, from the wall
+LEGACY_FEMUR_PIVOT_OUTBOARD_IN = 2.5  # middle of the plate width, from the wall (CAD)
 # Femur pivot is 3.25 in below the body bottom face.
-FEMUR_PIVOT_BELOW_BODY_IN = 3.25
+LEGACY_FEMUR_PIVOT_BELOW_BODY_IN = 3.25
+# The femur pivot of the RUNTIME leg geometry (see "Leg geometry" below): these names are re-bound there to the
+# selected geometry's pivot (the 2026-11-24 measured leg's is 3.75 in outboard and 2.5 in ABOVE the belly). The plate
+# invariant and the link mass model below always use the LEGACY (CAD) pivot, so the USD generator stays env-free.
+FEMUR_PIVOT_OUTBOARD_IN = LEGACY_FEMUR_PIVOT_OUTBOARD_IN
+FEMUR_PIVOT_BELOW_BODY_IN = LEGACY_FEMUR_PIVOT_BELOW_BODY_IN
 # Linear-actuator rear anchors on the plate:
 HIP_ACT_ANCHOR_FROM_TOP_TIP_IN = 2.08  # CAD small hole near the plate's TOP tip
 
@@ -107,7 +112,7 @@ FEMUR_PIVOT_Z_M = -(BODY_HEIGHT_IN / 2.0 + FEMUR_PIVOT_BELOW_BODY_IN) * IN_TO_M
 # 3.25 in below a 12.5 in body, 22.334 in below the top of a 25.667 in plate =>
 # top tip = +half-plate-length). Assert so a future measurement change that breaks the
 # symmetry is noticed rather than silently mis-centered.
-HIP_PLATE_CENTER_Z_M = FEMUR_PIVOT_Z_M + (
+HIP_PLATE_CENTER_Z_M = -(BODY_HEIGHT_IN / 2.0 + LEGACY_FEMUR_PIVOT_BELOW_BODY_IN) * IN_TO_M + (
     FEMUR_PIVOT_FROM_PLATE_TOP_IN - HIP_PLATE_LENGTH_IN / 2.0
 ) * IN_TO_M
 assert abs(HIP_PLATE_CENTER_Z_M) < 1e-3, (
@@ -189,12 +194,17 @@ HW_FIT_2026_11_24 = {
     "dk": 41.4318,
     "D": 18.3035,
     "b0": 8.04894,
+    # the hip's own hall scale (counts/mm) and the femur pivot (pu outboard of the side wall, ph relative to the belly
+    # plane, + up; inches): the first fit held them at 5.33 and the CAD pivot (2.5, -3.25)
+    "hip_cpm": 5.33,
+    "pu": 2.5,
+    "ph": -3.25,
 }
 
 
 def hw_hip_rod_in(counts: float) -> float:
     """Measured leg: hip pin-to-pin rod length (in, fit-equivalent) at hip hall ``counts``."""
-    return HW_FIT_2026_11_24["Lh0"] + counts / HALL_COUNTS_PER_MM / 25.4
+    return HW_FIT_2026_11_24["Lh0"] + counts / HW_FIT_2026_11_24["hip_cpm"] / 25.4
 
 
 def hw_hip_deg(counts: float) -> float:
@@ -254,6 +264,26 @@ def pitch_sim_limits_deg(geometry: str) -> tuple[tuple[float, float], tuple[floa
 # Runtime ranges of the selected geometry (what the linkage, sh_kin and the readers see).
 HIP_ROM_FROM_UP_DEG, KNEE_INTERIOR_ROM_DEG = pitch_rom_deg(LEG_GEOMETRY_NAME)
 HIP_SIM_LIMITS_DEG, KNEE_SIM_LIMITS_LEFT_DEG, KNEE_SIM_LIMITS_RIGHT_DEG = pitch_sim_limits_deg(LEG_GEOMETRY_NAME)
+
+
+def femur_pivot_in(geometry: str) -> tuple[float, float]:
+    """(outboard of the side wall, below the belly plane) of the femur pivot, inches, of a leg geometry (env-free)."""
+    if geometry == LEG_GEOMETRY_LEGACY:
+        return LEGACY_FEMUR_PIVOT_OUTBOARD_IN, LEGACY_FEMUR_PIVOT_BELOW_BODY_IN
+    if geometry == LEG_GEOMETRY_HW_2026_11_24:
+        return HW_FIT_2026_11_24["pu"], -HW_FIT_2026_11_24["ph"]
+    raise ValueError(f"unknown leg geometry {geometry!r}; known: {LEG_GEOMETRIES}")
+
+
+def femur_pivot_m(geometry: str) -> tuple[float, float]:
+    """(outboard of the side wall, z relative to the body centre) of the femur pivot, metres (env-free)."""
+    out_in, below_in = femur_pivot_in(geometry)
+    return out_in * IN_TO_M, -(BODY_HEIGHT_IN / 2.0 + below_in) * IN_TO_M
+
+
+# Runtime pivot of the selected geometry (foot FK, sh_kin and the readers use these names).
+FEMUR_PIVOT_OUTBOARD_IN, FEMUR_PIVOT_BELOW_BODY_IN = femur_pivot_in(LEG_GEOMETRY_NAME)
+FEMUR_PIVOT_OUTBOARD_M, FEMUR_PIVOT_Z_M = femur_pivot_m(LEG_GEOMETRY_NAME)
 # Passive Body_Hip hard stop: wide enough that the soft limit (0.9x) clears the cam throw.
 YAW_HARD_LIMIT_DEG = 28.0  # soft = 25.2 deg > 25.0 deg cam throw
 
@@ -311,7 +341,7 @@ KNEE_ACTUATOR = LEGACY_KNEE_ACTUATOR
 # YH8-523D datasheet class (500 N rated, 33 mm/s loaded) pending the bench measurements (MEAS f1 / a1).
 HW_HIP_ACTUATOR = {
     "force_n": 500.0,
-    "stroke_m": HW_HIP_FULL_COUNTS / HALL_COUNTS_PER_MM / 1000.0,
+    "stroke_m": HW_HIP_FULL_COUNTS / HW_FIT_2026_11_24["hip_cpm"] / 1000.0,
     "speed_loaded_m_s": 0.033,
     "retracted_len_m": hw_hip_rod_in(0) * IN_TO_M,
     "mass_kg_est": HIP_ACTUATOR_YH8_500["mass_kg_est"],
@@ -411,11 +441,11 @@ _PLATE_HALF_LEN_IN = HIP_PLATE_LENGTH_IN / 2.0
 _PIVOT_Z_FROM_CENTER_IN = _PLATE_HALF_LEN_IN - FEMUR_PIVOT_FROM_PLATE_TOP_IN  # -9.50
 _HIP_ACT_ANCHOR_Z_IN = _PLATE_HALF_LEN_IN - HIP_ACT_ANCHOR_FROM_TOP_TIP_IN  # +10.75
 _HIP_ACT_CG_Z_IN = _HIP_ACT_ANCHOR_Z_IN - 0.35 * (_HIP_ACT_ANCHOR_Z_IN - _PIVOT_Z_FROM_CENTER_IN)
-_KNEE_ACT_CG_Y_FROM_WALL_IN = FEMUR_PIVOT_OUTBOARD_IN + 2.333  # near the outboard edge
+_KNEE_ACT_CG_Y_FROM_WALL_IN = LEGACY_FEMUR_PIVOT_OUTBOARD_IN + 2.333  # near the outboard edge
 
 _HIP_COM_Y_FROM_WALL_IN = (
     _HIP_PLY_KG * (HIP_PLATE_WIDTH_IN / 2.0)
-    + HIP_ACTUATOR_SLA08["mass_kg_est"] * FEMUR_PIVOT_OUTBOARD_IN
+    + HIP_ACTUATOR_SLA08["mass_kg_est"] * LEGACY_FEMUR_PIVOT_OUTBOARD_IN
     + LEGACY_KNEE_ACTUATOR["mass_kg_est"] * _KNEE_ACT_CG_Y_FROM_WALL_IN
 ) / _RAW_LINK_KG["hip"]
 _HIP_COM_Z_FROM_CENTER_IN = (

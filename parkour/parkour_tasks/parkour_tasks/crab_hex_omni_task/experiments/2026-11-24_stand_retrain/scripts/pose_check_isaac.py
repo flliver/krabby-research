@@ -9,9 +9,11 @@ and drives the FL leg from hall counts through the plant's own linkage (crab_hex
 * poses A-D: FL toe (the footpad centre = the tibia's tip) and the fit's ruler reference point (31.35 in down the
   tibia axis from the knee) in the ruler convention -- side = horizontal distance from the side wall (+ out),
   height = distance below the belly plane (- below) -- against the ruler values and the fit;
-* contact facts: the hip swept from count 0 to 1069 under PD with the knee held at 0 / 24 (the robot's tibia hits
-  the belly at hip 941-1003) and at 157 / 175 (no belly contact on the robot): first count with tibia-chassis
-  contact force, from a filtered contact sensor, and the hip's tracking lag.
+* contact facts: the hip swept from count 0 to 1069 under PD (target stepped by angle, 12.5 deg/s, settled at the
+  end) with the knee held at 0 / 24 (the robot's tibia hits the belly at hip 941-1003) and at 157 / 175 (no belly
+  contact on the robot): first count with tibia-chassis contact force (filtered contact sensor; also the tibia's
+  unfiltered net contact force), the GEOMETRIC belly gap of the tibia's own USD hull (its mesh points posed by the
+  sim; > 0 = clear), and the hip's tracking lag.
 
 Run (headless; plant env set by the launcher before any crab_hex import):
   KRABBY_PLANT=A15+B_hw1124 KRABBY_LEG_GEOMETRY=hw_2026_11_24 KRABBY_HIP_ACTUATOR=yh8_500 \
@@ -31,7 +33,7 @@ from isaaclab.app import AppLauncher
 
 parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
 parser.add_argument("--out", required=True)
-parser.add_argument("--sweep-step", type=float, default=4.0, help="hip counts per sweep increment")
+parser.add_argument("--sweep-step-deg", type=float, default=0.25, help="hip target increment per 20 ms (deg)")
 parser.add_argument("--psi-deg", type=float, default=6.43152, help="|leg-plane yaw| of the fit (deg)")
 AppLauncher.add_app_launcher_args(parser)
 args = parser.parse_args()
@@ -60,6 +62,16 @@ try:
     })
     if L.LEG_GEOMETRY != D.LEG_GEOMETRY_HW_2026_11_24:
         raise RuntimeError(f"needs the measured leg, got {L.LEG_GEOMETRY!r}")
+
+    def _usd_points(prim: str) -> torch.Tensor:
+        text = open(os.environ["KRABBY_HEX_USD_PATH"]).read()
+        blk = text[text.index(f'def Mesh "{prim}"'):]
+        arr = blk[blk.index("point3f[] points = [") + len("point3f[] points = ["):]
+        arr = arr[: arr.index("]")]
+        vals = [float(v) for v in arr.replace("(", " ").replace(")", " ").replace(",", " ").split()]
+        return torch.tensor(vals, dtype=torch.float32).reshape(-1, 3)
+
+    TIBIA_PTS = _usd_points("FL_Tibia")
 
     def hip_rad(counts: float) -> float:
         return float(L.hip_angle_from_length(torch.tensor(D.hw_hip_rod_in(counts) * IN, dtype=torch.float64)))
@@ -113,14 +125,26 @@ try:
         robot.set_joint_position_target(q)
 
     def quat_apply(q: torch.Tensor, v: torch.Tensor) -> torch.Tensor:
-        w, x, y, z = q.tolist()
-        qv = torch.tensor([x, y, z], dtype=v.dtype, device=v.device)
-        t = 2.0 * torch.linalg.cross(qv, v)
-        return v + w * t + torch.linalg.cross(qv, t)
+        """Rotate v (..., 3) by the unit quaternion q = (w, x, y, z)."""
+        q = q.to(v.dtype)
+        w, qv = q[0], q[1:].expand_as(v)
+        t = 2.0 * torch.linalg.cross(qv, v, dim=-1)
+        return v + w * t + torch.linalg.cross(qv, t, dim=-1)
 
     def quat_inv_apply(q: torch.Tensor, v: torch.Tensor) -> torch.Tensor:
-        w, x, y, z = q.tolist()
-        return quat_apply(torch.tensor([w, -x, -y, -z], device=v.device), v)
+        return quat_apply(q * torch.tensor([1.0, -1.0, -1.0, -1.0], device=q.device, dtype=q.dtype), v)
+
+    def tibia_belly_gap_in() -> float:
+        """Belly plane minus the highest tibia-hull point that is inboard of the FL side wall (in); +inf if none."""
+        tq, tp = robot.data.body_quat_w[0, b_tib], robot.data.body_pos_w[0, b_tib]
+        pts = TIBIA_PTS.to(tp.device)
+        w = quat_apply(tq, pts) + tp
+        rel = quat_inv_apply(robot.data.body_quat_w[0, b_root], w - robot.data.body_pos_w[0, b_root])
+        inboard = rel[:, 1].abs() < D.LEG_MOUNT_Y_M
+        if not bool(inboard.any()):
+            return float("inf")
+        belly = -D.BODY_SIZE_M[2] / 2.0
+        return float((belly - rel[inboard, 2].max()) / IN)
 
     def ruler(p_w: torch.Tensor) -> tuple[float, float]:
         rel = quat_inv_apply(robot.data.body_quat_w[0, b_root], p_w - robot.data.body_pos_w[0, b_root]).tolist()
@@ -150,32 +174,50 @@ try:
             "ref_minus_measured_in": [s_ref - s_meas, h_ref - h_meas], "tip_minus_measured_in": [s_tip - s_meas, h_tip - h_meas],
             "fit_resid_in": list(FIT_RESID[name]),
             "tibia_belly_force_n": float(contact.data.force_matrix_w[0].norm(dim=-1).max()),
+            "tibia_net_contact_n": float(contact.data.net_forces_w[0].norm(dim=-1).max()),
+            "tibia_belly_gap_in": tibia_belly_gap_in(),
         }
     out["poses"] = poses
     out["root_drift_m"] = float((robot.data.body_pos_w[0, b_root] - root_pose0[0, :3]).norm())
 
-    # sweeps: hip target walks 0 -> 1069 counts under the plant's PD, knee held; tibia-chassis contact + hip lag
+    # sweeps: hip target walks -68 -> +70.7 deg (counts 0 -> 1069) by angle under the plant's PD, knee held
+    h_lo, h_hi = hip_rad(0.0), hip_rad(float(D.HW_HIP_FULL_COUNTS))
+
+    def counts_of(h: float) -> float:
+        rod = float(L.hip_actuator_length(torch.tensor(h, dtype=torch.float64)))
+        return (rod / IN - D.hw_hip_rod_in(0.0)) * 25.4 * D.HALL_COUNTS_PER_MM
+
     sweeps = {}
     for kc in (0, 24, 157, 175):
         k = knee_rad(kc)
-        place(hip_rad(0.0), k)
+        place(h_lo, k)
         step(20)
-        first_contact, first_lag, max_force, max_lag = None, None, 0.0, 0.0
-        c = 0.0
-        while c <= D.HW_HIP_FULL_COUNTS + 1e-9:
-            place(hip_rad(c), k, teleport=False)
-            step(4)  # 4 x 5 ms per step of `sweep-step` counts: ~0.2 rad/s, well under the PD bandwidth
-            lag = math.degrees(hip_rad(c) - float(robot.data.joint_pos[0, j_hip]))
+        rec = {"first_contact_count": None, "first_net_contact_count": None, "first_gap_le0_count": None,
+               "first_lag_gt_1deg_count": None, "max_contact_n": 0.0, "max_net_contact_n": 0.0, "max_lag_deg": 0.0,
+               "min_gap_in": float("inf"), "min_gap_at_count": None, "max_knee_dev_deg": 0.0}
+        n_inc = int(math.ceil(math.degrees(h_hi - h_lo) / args.sweep_step_deg))
+        for i in range(n_inc + 1 + 50):  # + 1 s settled at the end
+            tgt = min(h_hi, h_lo + math.radians(args.sweep_step_deg) * i)
+            place(tgt, k, teleport=False)
+            step(4)
+            got = float(robot.data.joint_pos[0, j_hip])
+            c_got = counts_of(got)
+            lag = math.degrees(tgt - got)
             f = float(contact.data.force_matrix_w[0].norm(dim=-1).max())
-            max_force, max_lag = max(max_force, f), max(max_lag, lag)
-            if first_contact is None and f > 1.0:
-                first_contact = c
-            if first_lag is None and lag > 1.0:
-                first_lag = c
-            c += args.sweep_step
-        sweeps[str(kc)] = {"knee_interior_deg": 90.0 - math.degrees(k), "first_contact_count": first_contact,
-                           "first_lag_gt_1deg_count": first_lag, "max_contact_n": max_force, "max_lag_deg": max_lag,
-                           "hip_deg_reached": math.degrees(float(robot.data.joint_pos[0, j_hip]))}
+            fn = float(contact.data.net_forces_w[0].norm(dim=-1).max())
+            gap = tibia_belly_gap_in()
+            rec["max_contact_n"], rec["max_net_contact_n"] = max(rec["max_contact_n"], f), max(rec["max_net_contact_n"], fn)
+            rec["max_lag_deg"] = max(rec["max_lag_deg"], lag)
+            rec["max_knee_dev_deg"] = max(rec["max_knee_dev_deg"], abs(math.degrees(float(robot.data.joint_pos[0, j_knee]) - k)))
+            if gap < rec["min_gap_in"]:
+                rec["min_gap_in"], rec["min_gap_at_count"] = gap, c_got
+            for key, hit in (("first_contact_count", f > 1.0), ("first_net_contact_count", fn > 1.0),
+                             ("first_gap_le0_count", gap <= 0.0), ("first_lag_gt_1deg_count", lag > 1.0)):
+                if rec[key] is None and hit:
+                    rec[key] = c_got
+        rec.update({"knee_interior_deg": 90.0 - math.degrees(k), "hip_deg_reached": math.degrees(got),
+                    "hip_counts_reached": c_got})
+        sweeps[str(kc)] = rec
     out["sweeps"] = sweeps
     out["ok"] = True
 except Exception as e:  # print before close: Kit can hang in close() on an uncaught error
