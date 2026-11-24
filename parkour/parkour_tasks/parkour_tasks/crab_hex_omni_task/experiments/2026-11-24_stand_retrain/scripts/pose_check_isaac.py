@@ -34,7 +34,7 @@ from isaaclab.app import AppLauncher
 parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
 parser.add_argument("--out", required=True)
 parser.add_argument("--sweep-step-deg", type=float, default=0.25, help="hip target increment per 20 ms (deg)")
-parser.add_argument("--psi-deg", type=float, default=6.43152, help="|leg-plane yaw| of the fit (deg)")
+parser.add_argument("--refit", required=True, help="refit_leg.py result JSON: toe reference point, |psi|, residuals")
 AppLauncher.add_app_launcher_args(parser)
 args = parser.parse_args()
 app = AppLauncher(args).app
@@ -55,10 +55,13 @@ try:
     IN = D.IN_TO_M
     MEASURED = {"A": (0, 0, 5.0, -10.0), "B": (0, 157, 16.0, -13.0), "C": (475, 157, 5.0, -19.0),
                 "D": (1069, 157, -16.5, -6.0)}
-    FIT_RESID = {"A": (-1.32, -2.38), "B": (0.92, 0.29), "C": (-0.46, -1.46), "D": (1.93, 0.28)}  # fit - ruler, in
+    REFIT = json.load(open(args.refit))
+    FIT_RESID = {n: tuple(REFIT["poses"][n]["resid_in"]) for n in MEASURED}  # refit - ruler, in
+    TOE_TA = REFIT["params"]["ta"]  # the ruler's toe reference point, inches down the tibia axis from the knee
+    PSI_DEG = abs(REFIT["params"]["psi"])
     out.update({
         "leg_geometry": L.LEG_GEOMETRY, "knee_mount": L.DEFAULT_KNEE_MOUNT, "usd": os.environ.get("KRABBY_HEX_USD_PATH"),
-        "linkage_file": L.__file__, "plant": os.environ.get("KRABBY_PLANT"),
+        "linkage_file": L.__file__, "plant": os.environ.get("KRABBY_PLANT"), "refit": args.refit,
     })
     if L.LEG_GEOMETRY != D.LEG_GEOMETRY_HW_2026_11_24:
         raise RuntimeError(f"needs the measured leg, got {L.LEG_GEOMETRY!r}")
@@ -102,7 +105,7 @@ try:
                             for n, j in (("hip", j_hip), ("knee", j_knee), ("yaw", j_yaw))}
     # leg-plane yaw: keep the fit's |psi| (6.43 deg) with the splay's sign; the ruler measures depend only on |psi|
     m_yaw = FK.mount_yaw("FL", D.OUTER_ROW_SPLAY_DEG)
-    yaw_joint = math.copysign(math.radians(args.psi_deg), m_yaw) - m_yaw
+    yaw_joint = math.copysign(math.radians(PSI_DEG), m_yaw) - m_yaw
     out["yaw_joint_deg"] = math.degrees(yaw_joint)
 
     root_pose0 = robot.data.default_root_state[:, :7].clone()
@@ -159,12 +162,12 @@ try:
         step(5)
         got_h, got_k = float(robot.data.joint_pos[0, j_hip]), float(robot.data.joint_pos[0, j_knee])
         pad = robot.data.body_pos_w[0, b_pad]
-        # the fit's ruler reference point: 31.35 in down the tibia axis from the knee (tibia local +z = up the part,
+        # the fit's ruler reference point: TOE_TA in down the tibia axis from the knee (tibia local +z = up the part,
         # knee at local z = +0.326 m; the outline's a-axis)
         tq = robot.data.body_quat_w[0, b_tib]
         knee_w = robot.data.body_pos_w[0, b_tib] + quat_apply(tq, torch.tensor([0.0, 0.0, 12.835 * IN], device=pad.device))
         down = quat_apply(tq, torch.tensor([0.0, 0.0, -1.0], device=pad.device))
-        ref_w = knee_w + 31.3488 * IN * down
+        ref_w = knee_w + TOE_TA * IN * down
         s_tip, h_tip = ruler(pad)
         s_ref, h_ref = ruler(ref_w)
         poses[name] = {

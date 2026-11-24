@@ -19,6 +19,7 @@ HERE = Path(__file__).resolve().parent
 TASKS = HERE.parents[3]
 MDP = TASKS / "crab_hex_forward_task" / "mdp"
 FIT = TASKS / "crab_hex_omni_task" / "experiments" / "2026-11-24_leg_geometry_fit"
+REFIT = HERE.parent / "results" / "refit_leg_v1.json"
 
 PROBE = r"""
 import json, math, sys
@@ -61,8 +62,12 @@ out = {
 }
 if hw:
     import fitted_leg as F
+    sys.path.insert(0, sys.argv[3])
+    import refit_leg as R
+    RF = json.load(open(sys.argv[4]))
+    RP = R.params([RF["params"][k] for k in R.NAMES])
     meas = {"A": (0, 0, 5.0, -10.0), "B": (0, 157, 16.0, -13.0), "C": (475, 157, 5.0, -19.0), "D": (1069, 157, -16.5, -6.0)}
-    psi = math.radians(abs(F.FITTED["psi"]))
+    psi = math.radians(abs(RP["psi"]))
     poses = {}
     for name, (hc, kc, s, h) in meas.items():
         th = float(L.hip_angle_from_length(t(D.hw_hip_rod_in(hc) * D.IN_TO_M)))
@@ -72,18 +77,17 @@ if hw:
         knee = p["knee"]; toe = p["toe"]
         u_tip = abs(float(toe[1])) - D.LEG_MOUNT_Y_M; z_tip = float(toe[2]) + D.BODY_SIZE_M[2] / 2
         d = (toe - knee) / float(((toe - knee) ** 2).sum() ** 0.5)
-        ref = knee + F.FITTED["ta"] * D.IN_TO_M * d
+        ref = knee + RP["ta"] * D.IN_TO_M * d
         u_ref = abs(float(ref[1])) - D.LEG_MOUNT_Y_M; z_ref = float(ref[2]) + D.BODY_SIZE_M[2] / 2
-        fs, fh = F.measures(hc, kc)
+        fs, fh = (float(v[0]) for v in R.toe_measures([hc], [kc], RP))
         poses[name] = {"counts": [hc, kc], "measured_in": [s, h],
                        "sim_tip_in": [u_tip / D.IN_TO_M * math.cos(psi), z_tip / D.IN_TO_M],
                        "sim_ref_in": [u_ref / D.IN_TO_M * math.cos(psi), z_ref / D.IN_TO_M],
                        "fit_in": [fs, fh]}
     out["fk_poses"] = poses
-    out["fit_clearance"] = {"first_belly_contact_hip_counts_knee0": F.first_belly_contact(0),
-                            "first_belly_contact_hip_counts_knee24": F.first_belly_contact(24),
-                            "min_belly_gap_in_knee157": float(F.clearances(__import__("numpy").arange(0, 1070, 2.0), 157)["belly_gap"].min()),
-                            "min_belly_gap_in_knee175": float(F.clearances(__import__("numpy").arange(0, 1070, 2.0), 175)["belly_gap"].min())}
+    out["fit_clearance"] = {"first_belly_contact_hip_counts_knee0": RF["first_belly_contact_knee0"],
+                            "first_belly_contact_hip_counts_knee24": RF["first_belly_contact_knee24"],
+                            "min_belly_gap_in": RF["min_belly_gap_in"]}
 print(json.dumps(out))
 """
 
@@ -91,7 +95,8 @@ print(json.dumps(out))
 def run(env_extra: dict) -> dict:
     env = {k: v for k, v in os.environ.items() if k not in ("KRABBY_LEG_GEOMETRY", "KRABBY_HIP_ACTUATOR")}
     env.update(env_extra)
-    r = subprocess.run([sys.executable, "-c", PROBE, str(MDP), str(FIT)], env=env, capture_output=True, text=True)
+    r = subprocess.run([sys.executable, "-c", PROBE, str(MDP), str(FIT), str(HERE), str(REFIT)], env=env,
+                       capture_output=True, text=True)
     if r.returncode:
         raise SystemExit(r.stderr)
     return json.loads(r.stdout)
