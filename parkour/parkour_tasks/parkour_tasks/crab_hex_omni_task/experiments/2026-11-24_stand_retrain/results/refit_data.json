@@ -75,6 +75,10 @@
    "0": [
     -40.6,
     3.0
+   ],
+   "612": [
+    3.5,
+    2.0
    ]
   },
   "knee_interior_deg_at_knee_counts": {
@@ -83,7 +87,8 @@
     5.0
    ]
   },
-  "_src_femur": "DATA h1-femur: phone level along the femur edge at hip count 0, base level; sigma 3 deg because the femur's edges taper ~7 deg between its ends and its middle"
+  "_src_femur": "DATA h1-femur: phone level along the femur edge at hip count 0, base level; sigma 3 deg because the femur's edges taper ~7 deg between its ends and its middle",
+  "_src_femur_612": "DATA h1-femur-600: hip 612 (exact), knee 163, phone centred on the femur's middle (asked, not confirmed): +3.5 deg"
  },
  "facts": {
   "belly_contact_knee0_hip_counts": [

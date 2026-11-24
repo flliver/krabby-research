@@ -61,3 +61,6 @@ model_5000, SN_RT model_4000).
   ~1090 N at 1.35 m (194 lb body, 159 kg). Correction to my message to Nick: without batteries the robot is 139 kg
   (sim legs 11.9 kg each), not 128 kg: ~600-950 N, still above 500 N at every height.
 - **Plant code made pivot-aware (8e1b2eaa)**: pivot and hip counts/mm are per-geometry, so the refit drops in as numbers.
+- **DATA h1-femur-600: femur +3.5 deg at hip 612** (knee 163; phone asked to be centred). Refit: count 0 -> -45.4 deg,
+  612 -> ~+5.1 (50.5 deg of rotation vs the measured 44.1). Consistent if the 40.6 reading carried ~5 deg of edge taper;
+  a centred recheck at count 0 was requested. Hip scale still 5.79 counts/mm pending h2.
