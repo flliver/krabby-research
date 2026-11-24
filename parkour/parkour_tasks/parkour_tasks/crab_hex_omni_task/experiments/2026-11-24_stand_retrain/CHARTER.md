@@ -76,3 +76,10 @@ model_5000, SN_RT model_4000).
   deg. Hypothesis sent: the rod is on the femur's OUTER hole (5.86 in; the CAD has 4.74 / 5.86), which would fix the
   triangle and the 44 deg (not 50) rotation over 0->612. The laptop is re-measuring A-P / P-F at full extension.
   Speed (PWM 128, leg hanging): 0->612 ~65 counts/s (12 mm/s), 612->1069 ~36 counts/s (6.8 mm/s) mid-run.
+- **DATA h1-remeasure at hip 1069:** A-P 16.0 in (15.75 at count 0), P-F 4.5 in (4.75), inner hole of the 4.74 / 5.86
+  pattern (not yet confirmed). Sum 20.5 in still < AF 21 1/8. Laptop hypothesis: the AF readings were pin edge to edge
+  (+ one pin diameter, ~3/8-1/2 in); that would put count-0 centre-to-centre at ~318-321 mm, below the YH8-523D's
+  330 mm datasheet length, so how each AF was read and the pin diameter are asked. Refit held until answered.
+- **Isaac hygiene:** two pose-check runs hung in Kit's close() after writing results (one timed out, overlapping the next
+  run's start); the second was stopped by PID (SIGTERM). DerivedDataCache 17 GB, kit logs show no datastore corruption.
+  The script now exits 60 s after its results are on disk (2c29fc16).
