@@ -172,3 +172,11 @@ model_5000, SN_RT model_4000).
   bound for a 4.75-in lever (an effective ~6.1 in). Candidates: (1) the femur's real rotation axis is not the measured bolt,
   (2) the anchor moves (mount compliance), (3) the hip counts/mm is ~6.9 (contradicts the 8.1-in A-F stroke). The laptop
   is measuring the exposed rod at 478 (settles 3); I proposed a load test for (2) (femur angle hanging vs leg held up).
+- **DATA far end point 1 (hip 846, knee 170):** tape femur +31.4 deg (phone +30.0 hanging, +28.0 with the leg's weight
+  lifted by hand: ~2 deg of compliance); exposed hip rod 7.25 in vs 1.125 at count 0 -> 6.125 in over 846 counts = 5.44
+  counts/mm (the hip scale matches the knee's: candidate (3) OUT). Rotation vs the pinned-about-the-bolt minimum for a
+  4.75-in lever: 0 -> 478 ~9 deg UNDER, 478 -> 846 above, 0 -> 846 2-3 under -- not constant slack, and compliance is only
+  ~2 deg, so (1) a rotation axis other than the measured bolt leads (the femur hangs on a hinge on the plate). Refits with
+  it: no rigid linkage about the measured bolt fits 0 / 478 / 846 together (as-measured cost 43.4; loosened 28.7 with PF
+  5.7, femur misses <= 2.2 deg). Asked: the hinge pin axis relative to the bolt, and what PA / PF were measured from.
+  Refit leg-plane-yaw bound widened to -40 deg (cam throw +-25 about the 15 deg splay).

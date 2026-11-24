@@ -92,6 +92,10 @@
    "478": [
     -7.5,
     0.8
+   ],
+   "846": [
+    31.4,
+    0.8
    ]
   },
   "knee_interior_deg_at_knee_counts": {
@@ -144,7 +148,14 @@
    17.14,
    0.2
   ],
-  "_src_hole": "DATA hole check (Nick): the hip rod eye is pinned 4.75 in from P in the INNER femur hole; the outer hole (CAD 5.86 in from P) carries the KNEE actuator's anchor -> knee anchor 23.0 - 5.86 = 17.14 in from the knee"
+  "_src_hole": "DATA hole check (Nick): the hip rod eye is pinned 4.75 in from P in the INNER femur hole; the outer hole (CAD 5.86 in from P) carries the KNEE actuator's anchor -> knee anchor 23.0 - 5.86 = 17.14 in from the knee",
+  "hip_rod_travel_in_between_counts": {
+   "0,846": [
+    6.125,
+    0.18
+   ]
+  },
+  "_src_far1": "DATA far end point 1 (hip 846, knee 170): tape knee pivot 24.5 in vs hip pivot 36.5 -> femur 31.4 deg DOWN (phone 30.0 hanging, 28.0 with the leg's weight lifted by hand: ~2 deg of compliance); exposed hip rod 7.25 in vs 1.125 at count 0 -> 6.125 in over 846 counts = 5.44 counts/mm"
  },
  "facts": {
   "belly_contact_knee0_hip_counts": [

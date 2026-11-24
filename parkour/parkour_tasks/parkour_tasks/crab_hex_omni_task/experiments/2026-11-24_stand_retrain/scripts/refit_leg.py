@@ -42,7 +42,7 @@ NAMES = ("a_f", "dp", "A", "A_dir", "Lh0", "hip_cpm", "r", "dk", "D", "b0", "psi
 X0 = {"a_f": 4.75, "dp": 0.0, "A": 15.9, "A_dir": 5.0, "Lh0": 13.0, "hip_cpm": 5.4, "r": 3.2, "dk": 40.0,
       "D": 18.3, "b0": 8.0, "psi": -6.4, "ta": 31.3, "tb": 0.0, "pu": 3.75, "ph": 2.5}
 LO = {"a_f": 3.5, "dp": -60, "A": 13.0, "A_dir": -40, "Lh0": 11.5, "hip_cpm": 4.8, "r": 2.0, "dk": -20, "D": 8.0,
-      "b0": 0.0, "psi": -30, "ta": 28.0, "tb": -2.5, "pu": 2.0, "ph": -1.0}
+      "b0": 0.0, "psi": -40, "ta": 28.0, "tb": -2.5, "pu": 2.0, "ph": -1.0}
 HI = {"a_f": 8.0, "dp": 60, "A": 19.0, "A_dir": 40, "Lh0": 15.0, "hip_cpm": 6.2, "r": 5.0, "dk": 90, "D": 24.0,
       "b0": 20.0, "psi": 30, "ta": 33.0, "tb": 2.5, "pu": 5.5, "ph": 4.5}
 
@@ -127,6 +127,9 @@ def residuals(x, data, with_facts=True):
             r.append((fn() - m[key][0]) / m[key][1])
     for c, (L, sig) in m.get("hip_L_at_counts_in", {}).items():
         r.append((float(hip_rod(float(c), p)) - L) / sig)
+    for key, (dl, sig) in m.get("hip_rod_travel_in_between_counts", {}).items():
+        c1, c2 = (float(v) for v in key.split(","))
+        r.append((float(hip_rod(c2, p) - hip_rod(c1, p)) - dl) / sig)
     for c, (deg, sig) in m.get("femur_deg_below_horizontal_at_hip_counts", {}).items():
         r.append((float(hip_deg(float(c), p)) - deg) / sig)
     for c, (deg, sig) in m.get("knee_interior_deg_at_knee_counts", {}).items():
