@@ -272,6 +272,21 @@ HIP_ROM_FROM_UP_DEG, KNEE_INTERIOR_ROM_DEG = pitch_rom_deg(LEG_GEOMETRY_NAME)
 HIP_SIM_LIMITS_DEG, KNEE_SIM_LIMITS_LEFT_DEG, KNEE_SIM_LIMITS_RIGHT_DEG = pitch_sim_limits_deg(LEG_GEOMETRY_NAME)
 
 
+# Hip plate of the measured leg (DATA p2, 2026-11-24): its BOTTOM end is ~flush with the belly (0-0.25 in above it) and its
+# top ~24 in above the belly (the CAD plate is centred on the body, 6.6 in past both faces, and 25.667 in long -- the real one
+# looks ~1.7 in shorter; the USD keeps the CAD length and places the bottom end, the end the curled tibia passes).
+HW_HIP_PLATE_BOTTOM_ABOVE_BELLY_IN = 0.125
+
+
+def hip_plate_center_z_m(geometry: str) -> float:
+    """Hip plate centre height relative to the body centre (m) of a leg geometry (env-free)."""
+    if geometry == LEG_GEOMETRY_LEGACY:
+        return HIP_PLATE_CENTER_Z_M
+    if geometry == LEG_GEOMETRY_HW_2026_11_24:
+        return (-BODY_HEIGHT_IN / 2.0 + HW_HIP_PLATE_BOTTOM_ABOVE_BELLY_IN + HIP_PLATE_LENGTH_IN / 2.0) * IN_TO_M
+    raise ValueError(f"unknown leg geometry {geometry!r}; known: {LEG_GEOMETRIES}")
+
+
 def femur_pivot_in(geometry: str) -> tuple[float, float]:
     """(outboard of the side wall, below the belly plane) of the femur pivot, inches, of a leg geometry (env-free)."""
     if geometry == LEG_GEOMETRY_LEGACY:

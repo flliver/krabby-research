@@ -246,3 +246,11 @@ model_5000, SN_RT model_4000).
   tibia stays ~0.8-1.0 in from the belly plane (PhysX contact-offset scale) -- the robot touches at 941-1003. Instrument
   gap: the contact sensor reports 0 N for this tibia-chassis contact (filtered and net) though it reported the earlier
   tibia-plate contacts.
+- **DATA p2 COMPLETE (Nick):** the hip plate's bottom end is ~flush with the belly (0-0.25 in above), its top 24 in above the
+  belly, its outer edge ~5.5 in out from the side wall (CAD: 5.0), and the A-P line leans 5.5 deg in the leg plane. The
+  raise is confirmed (CAD had 6.6 in below the belly). The USD now places the plate's bottom end 0.125 in above the belly
+  (`dims.hip_plate_center_z_m`; CAD length kept, so its top sits ~25.8 in up vs the measured 24 -- the real plate looks
+  ~1.7 in shorter; the 0.5 in of extra width is not modelled).
+- **Pose check v5 (Isaac):** poses as v4; no plate contact; knee 157 / 175 clear by 7.0 / 8.4 in; **curled-knee belly contact
+  from hip 937 (knee 0) and 998 (knee 24) counts -- the robot's 941-1003.** The geometry step is complete: measured plant,
+  pose check, fable review (findings resolved with Nick, sh_kin port open for the retrain).

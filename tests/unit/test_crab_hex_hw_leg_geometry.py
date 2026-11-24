@@ -236,7 +236,7 @@ def test_measured_usd_is_generated_and_carries_the_measured_ranges():
         assert (float(lo), float(hi)) == pytest.approx(want, abs=1e-7), (leg, joint)
     # the measured plant differs from the main A15+B asset ONLY in the pitch limits (24 lines) and the raised femur pivot
     # with its hip plate: per leg the hip plate / camshaft / femur / tibia / footpad translates (30), and the yaw, camshaft
-    # and Hip_Femur anchors (18) -- the Hip_Femur anchor stays at the CAD hole's height on the plate
+    # and Hip_Femur anchors (18); the plate's bottom end sits ~flush with the belly (DATA p2)
     main = (REPO / "assets/crab.usda").read_text().splitlines()
     diff = [(a, b) for a, b in zip(main, text.splitlines()) if a != b]
     assert len(main) == len(text.splitlines()) and len(diff) == 72

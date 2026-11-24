@@ -419,12 +419,10 @@ class Leg:
         self.pivot_z = pivot_z
         self.yaw_y = sy * wall_y
         self.hip_center_y = sy * (wall_y + plate_w / 2.0)
-        # The hip plate rides with the femur pivot: the measured leg's pivot is ~5.8 in above the CAD's and so, by the
-        # 2026-11-24 evidence, is its plate (at the CAD height the plate's lower end blocked the curled tibia in Isaac;
-        # raised, the tibia meets the belly at hip ~930 / 1000 counts, the robot at 941-1003; the measured 15.75-16 in
-        # anchor distance = the CAD anchor hole minus the 4.6-in re-drill). 0 shift for the CAD pivot (bit-identical).
-        _legacy_pivot_z = dims.femur_pivot_m(dims.LEG_GEOMETRY_LEGACY)[1]
-        self.hip_center_z = dims.HIP_PLATE_CENTER_Z_M + (pivot_z - _legacy_pivot_z)  # == 0 for the CAD pivot
+        # Hip plate height of the variant's leg geometry: the CAD centres it on the body (== 0); the measured leg's plate
+        # sits higher with its pivot, bottom end ~flush with the belly (DATA p2, 2026-11-24; at the CAD height its lower
+        # end blocked the curled tibia in Isaac, raised the tibia meets the belly near the robot's hip 941-1003 counts).
+        self.hip_center_z = dims.hip_plate_center_z_m(variant.leg_geometry)
         self.pivot_y = sy * (wall_y + pivot_out)
         self.femur_center_y = sy * (
             wall_y + pivot_out + dims.FEMUR_HINGE_TO_HINGE_M / 2.0
@@ -470,7 +468,7 @@ class Leg:
             self.hip_center_z / dims.BODY_SIZE_M[2],
         )
         self.yaw_pos1_y = -sy * plate_w / 2.0  # plate's inboard edge, at the wall (metric)
-        self.hipfemur_pos0_z = pivot_z - self.hip_center_z  # -0.2413 on the plate (the CAD hole, for every geometry)
+        self.hipfemur_pos0_z = pivot_z - self.hip_center_z  # on the plate: -0.2413 (CAD); the measured leg's hole is lower
         # pivot offset from the plate's mid-width, outboard (+sy in the plate frame); 0 for the CAD pivot
         self.hipfemur_pos0_y = sy * (pivot_out - plate_w / 2.0)
         self.hipfemur_pos1_y = -sy * dims.FEMUR_HINGE_TO_HINGE_M / 2.0
