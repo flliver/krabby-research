@@ -134,3 +134,6 @@ model_5000, SN_RT model_4000).
   Suspects: non-rigid behaviour near the curl end (the flexing mounts), a contact at hip 0, count drift, or the phone.
   MEAS h3 sent (knee-pivot position by ruler at hip 0 and ~482). Refit data updated (centred angles; knee 296 = 67.4 +- 2);
   no refit until h3 decides which data to trust.
+- **Laptop reproduces the conflict independently** (PA 15.9, PF 4.6: >= ~46 deg over 0 -> 482; 32 deg would need PF ~6.6 in).
+  Hip count drift ruled out: 0 -> 482 -> back to the curl switch read exactly 0 after 482 edges. h3 (knee-pivot position
+  by ruler) in progress at hip 0 / knee 508, the second point at hip ~482 after the knee series.
