@@ -300,7 +300,8 @@ model_5000, SN_RT model_4000).
   split evenly) -> new `scripts/statics_v4_plant.py` on the plant itself (sim linkage, USD link masses, pad corner):
   six feet 493 / 557 / 639 / 667 / 692 N at 0.60 / 0.70 / 0.913 / 1.064 / 1.35 m (host: 499 / 562 / 641 / - / 692);
   no batteries under 500 N up to ~0.74 m; tripod ~3x (middle foot 44-48 % of the weight): 1.55-2.0 kN with per-leg
-  postures (host 1.15-2.23 kN). (3) Task 4: code_sha 6cbd66e4 -> 8bdb4da6 at dcb270af (recomputed with
+  postures (host 1.15-2.23 kN; its 1.15 low end is an idealised floor: free corner cam yaw, full mu 0.8 cone, out-of-plane
+  foot force carried free by the cam -- host follow-up). (3) Task 4: code_sha 6cbd66e4 -> 8bdb4da6 at dcb270af (recomputed with
   run_candidates.code_sha_at), eval_sha unchanged; `crab_hex_omni_phases.py` was missing from the list; 8 lock-pinned
   files changed (listed). (4) The rod-speed-DR test fails on tp_row.json paths pinned to the dr-stress-sweep worktree.
   (5) Small numbers (pivot 2.94 in from the wall, toe D -1.1, knee gap 3.2-6.9 deg on v4, 43-48 deg, settle rerun

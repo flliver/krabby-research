@@ -151,7 +151,9 @@ walk-handover stands without DART noise; the campaign's K-gate eval rows replay 
    - without batteries (139.3 kg): under 500 N up to ~0.74 m (422 N at 0.60 m, 495 N at 0.74 m), 549 N at neutral;
    - alternating tripod, vertical forces: the lone middle foot carries 44–48 % of the weight, so the worst rod needs
      ~3× the six-foot figure — **1.55–2.0 kN** over 0.60–1.35 m with the middle leg free to take its own posture
-     (1.61–2.23 kN with every leg in the same posture; the host's independent recompute: 1.15–2.23 kN);
+     (1.61–2.23 kN with every leg in the same posture). The host's reviewer reached a 1.15 kN low end only in an
+     idealised case — corner-leg cam yaw anywhere within ±25° with the corner feet 0.10–0.15 m out, the full μ 0.8
+     friction cone, and the out-of-plane foot force (up to ~285 N) carried free by the yaw cam — a floor, not a stance;
    - sensitivity: the bare tibia tip instead of the pad corner adds ≤ 3 %; ignoring the legs' own weight adds 12–15 %.
 
    The sim limits a rod only by speed plus a holding cap, never by force, and this fine-tune is force-free (Nick's call),
