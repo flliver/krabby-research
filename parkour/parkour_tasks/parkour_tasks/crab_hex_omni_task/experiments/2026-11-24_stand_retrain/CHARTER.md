@@ -21,7 +21,8 @@ model_5000, SN_RT model_4000).
   (0ad2f83e: sh_kin follows the hip anchor). One conflict in `crab_hex_linkage.py` (comment + knee-mount block),
   resolved keeping both. Crab-hex unit suite after the picks: 3054 passed, 20 skipped.
 - **Nick, Q2: the measured geometry is a NEW NAMED PLANT** (`A15+B_hw1124`), opt-in; defaults stay bit-identical so the
-  policies of record and the Task 4 lock replay unchanged.
+  policies of record and the Task 4 lock replay unchanged. (Corrected after the host's check: the leg code is
+  bit-identical, but Q1's 194bcf87 already moved the default plant A15+B to a 194 lb body; REPORT §d item 11.)
 - **Nick, Q3: the robot's hips are the YH8-523D with the plate anchor moved** (the 2026-11-16 re-drill). Consistent
   with the fit: moving the anchor along the rod line while shortening the rod leaves the angle map unchanged to ~1 mm,
   so the fit's 20.7-in anchor / 438-mm rod is the kinematic equivalent of the real layout. The sim uses the fit's
@@ -291,3 +292,17 @@ model_5000, SN_RT model_4000).
 - **Pose check v6 (Isaac, v4 plant):** Isaac = numpy FK exactly; curled-knee belly contact from hip 938 / 999 (robot
   941-1003); knee 157 / 175 clear by 7.05 / 8.42 in.
 - **DATA y3:** yaw cam backlash ~25-28 counts (~9-10 deg of crank); not modelled (report risk).
+- **Host check of dcb270af (build host, 2026-11-24) -> Nick: "Yes, fix it".** Each claim verified here before editing:
+  (1) 194bcf87 moves the default plant A15+B 350 -> 194 lb (the "defaults bit-identical" line was wrong; leg code is
+  bit-identical) -> REPORT §a + new §d item 11 (Nick's decision before a merge: keep 194 lb and repoint the
+  policy-of-record manifests / READMEs / the SN_PLANT whitelist to `A15+B_350lb`, or keep 350 lb on robot-stand).
+  (2) The report's statics came from the preliminary fit (`statics_refit_prelim.json`, bare toe, no leg weight, tripod
+  split evenly) -> new `scripts/statics_v4_plant.py` on the plant itself (sim linkage, USD link masses, pad corner):
+  six feet 493 / 557 / 639 / 667 / 692 N at 0.60 / 0.70 / 0.913 / 1.064 / 1.35 m (host: 499 / 562 / 641 / - / 692);
+  no batteries under 500 N up to ~0.74 m; tripod ~3x (middle foot 44-48 % of the weight): 1.55-2.0 kN with per-leg
+  postures (host 1.15-2.23 kN). (3) Task 4: code_sha 6cbd66e4 -> 8bdb4da6 at dcb270af (recomputed with
+  run_candidates.code_sha_at), eval_sha unchanged; `crab_hex_omni_phases.py` was missing from the list; 8 lock-pinned
+  files changed (listed). (4) The rod-speed-DR test fails on tp_row.json paths pinned to the dr-stress-sweep worktree.
+  (5) Small numbers (pivot 2.94 in from the wall, toe D -1.1, knee gap 3.2-6.9 deg on v4, 43-48 deg, settle rerun
+  0.9095 m, smoke3, contact onset brackets 906-938 / 972-999, rod travel 1.06 sigma) -> REPORT §a/§b/§c, the
+  `crab_hex_dimensions.py` comment and `docs/crab-hexapod-plant.md`. Record of changes: REPORT §f.
