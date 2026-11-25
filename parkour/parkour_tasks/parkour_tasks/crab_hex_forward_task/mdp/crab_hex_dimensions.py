@@ -172,7 +172,7 @@ LEGACY_KNEE_INTERIOR_ROM_DEG = (5.0, 140.0)
 # is under investigation). By virtual work its rod travel per radian is the real one, so rod speed and rod force map to
 # hip speed and torque correctly for a rigid joint; the ~2 deg of compliance seen under the leg's own weight is not
 # modelled. The knee is a physical fit (anchor measured 17.14 in from the knee) to six tibia inclinations; its four-bar
-# cannot follow their shape exactly: tibia directions within ~4 deg, the phone's interior angles 3-6.6 deg low at 508-706.
+# cannot follow their shape exactly: tibia directions within ~4.7 deg, the interior angles read at 508-706 3.2-6.9 deg low.
 LEG_GEOMETRY_LEGACY = "legacy"
 LEG_GEOMETRY_HW_2026_11_24 = "hw_2026_11_24"
 LEG_GEOMETRIES = (LEG_GEOMETRY_LEGACY, LEG_GEOMETRY_HW_2026_11_24)

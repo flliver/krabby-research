@@ -96,7 +96,7 @@ height. The scene config refuses a plant USD whose leg geometry differs from the
 | Hip rod travel | 200 mm (SLA08 label) | 202.7 mm (YH8-523D label 203.2 mm; 5.27 counts/mm) |
 | Hip linkage | pin 4.74 in on the femur axis, anchor (0, -21.0) in | an EQUIVALENT four-bar fitted to the measured angle-vs-counts map (pin 6.74 in at 3.3 deg, anchor (+0.65, -6.71) in); NOT the robot's 4.75-in pin / ~15.9-in anchor, which cannot reproduce the measured angles about the femur bolt (axis under investigation). Rod travel per radian, hence speed and force by virtual work, is the measured one |
 | Knee mount | hip plate (coupled to the hip) | femur (independent of the hip) |
-| Knee range (interior) | 5 .. 140 deg | 19.6 .. 132.7 deg = counts 0 (the leg's curl stop) .. 779 (six tibia inclinations, 296-785 counts; the four-bar runs 3-6.6 deg below the phone's interior angles at 508-706) |
+| Knee range (interior) | 5 .. 140 deg | 19.5 .. 132.8 deg = counts 0 (the leg's curl stop) .. 779 (refit v4; six tibia inclinations, 296-785 counts; the four-bar runs 3.2-6.9 deg below the interior angles read at 508-706) |
 | Knee rod window | 450 .. 650 mm (assumed) | 363.1 .. 509.2 mm (146.2 mm of travel at 5.33 counts/mm) |
 | Knee lever / anchor | 3.0 in / on the hip plate | 3.45 in phased 16.2 deg / on the femur axis 17.14 in from the knee (measured: the femur's outer hole) |
 | Hip / knee actuator force / speed | 2000 N / 28 mm/s (SLA08); knee 500 N / 33 mm/s | 500 N (rating; bench push pending) / hip 26.6, knee 33.5 mm/s (measured mid-stroke at PWM 200, leg hanging; no load derating) |
