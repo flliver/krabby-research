@@ -46,6 +46,9 @@ TDR_ENV = "2026-11-07_rod_speed_dr/envs/RSD_TDR_s19.train.env"
 #: What step 1 (6588f1c3, the site port) already added on top of main: its three site knobs and their re-exports.
 STEP1_KNOBS = {"KRABBY_SITE_MIX", "KRABBY_SITE_DIFF", "KRABBY_SITE_LADDER"}
 STEP1_NAMES = {"SITE_GEOM", "SITE_MIX_VAR", "SITE_DIFF_VAR", "SITE_LADDER_VAR", "SITE_KNOB_PARSERS"}
+#: Added to the driver WHITELIST only by the measured-leg plant (70555412, 2026-11-24: A15+B_hw1124's PLANT_ENV
+#: expands KRABBY_LEG_GEOMETRY, so drivers must accept it; default off / unset on every legacy plant).
+HW1124_WHITELIST = {"KRABBY_LEG_GEOMETRY"}
 
 PROBE = r'''
 import contextlib, copy, glob, importlib.util, io, json, os, sys, types
@@ -253,7 +256,8 @@ def test_the_driver_tables_gain_exactly_the_friction_knob(probes):
     for table in ("whitelist", "parsers", "dump_checks"):
         added = set(wt["rc"][table]) - set(main["rc"][table])
         removed = set(main["rc"][table]) - set(wt["rc"][table])
-        assert added == STEP1_KNOBS | {"KRABBY_RT_FRICTION"} and removed == set(), (table, added, removed)
+        extra = HW1124_WHITELIST if table == "whitelist" else set()
+        assert added == STEP1_KNOBS | {"KRABBY_RT_FRICTION"} | extra and removed == set(), (table, added, removed)
     if "tdr_dump_verdicts" in main["rc"]:
         assert wt["rc"]["tdr_dump_verdicts"] == main["rc"]["tdr_dump_verdicts"]
         assert wt["rc"]["dump_geom"] == main["rc"]["dump_geom"] == "field"
