@@ -55,4 +55,10 @@ plan approved to execute 2026-11-26 ("Go").
 
 ## DATA log
 
-(none yet)
+- 2026-11-26 12:18 Lock 3394a0b4 (259 files; code_sha 84c0272b, eval_sha 04bbbfe0, clean tree). Walker dry pass
+  (`pipeline.py run --run dry`, 20 its per stage, seeds 19/19) started; build host told the GPU is busy ~4 days.
+- 2026-11-26 12:19 First training process (dry s1) realized_plant: A15+B_hw1124 / hw_2026_11_24 / yh8_500 / spawn
+  0.940, hw1124 USD; parkour_tasks and parkour_isaaclab imported from this worktree (launcher fix works).
+  Follow-up (pinned files, so after T*, before the post-T* dry): the stamp's `scripts` root reports the first portion
+  of the `scripts` namespace package, which is Isaac's extscache, not the repo's parkour/scripts; make the helper
+  report the repo portion and the dry check (A) judge it, or check A fails loudly on every stamp.
