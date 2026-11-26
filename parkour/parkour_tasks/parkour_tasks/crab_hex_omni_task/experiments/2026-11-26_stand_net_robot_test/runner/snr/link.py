@@ -1,0 +1,176 @@
+"""The serial link: the firmware SDK (``firmware/krabby_mcu.py``) with a tee on its port.
+
+The SDK opens the port without toggling DTR (``mcu_port``), runs its reader thread, formats T / H / J / C / V and
+parses telemetry for its own state. The tee wraps the pyserial object the SDK reads and writes, so every RX line
+and every TX write is recorded with a host timestamp and every RX line is queued for the runner's own parser
+(the SDK's reader drops boot banners and other text). Every motion command goes through :class:`Link` methods,
+which refuse to send while the runner is disarmed (only H and V go out then).
+
+SDK quirks handled here (CARD "SDK quirks"): ``connect()`` sends H and sleeps 5 s; ``close()`` sends nothing, so
+:meth:`Link.close` sends H first; the SDK clamps NaN to 1.0, so the bridge's finite check runs before
+:meth:`send_t` and this method checks again; every T is logged at INFO by the SDK, so its logger is set to WARNING
+(the recorder has every TX line).
+"""
+from __future__ import annotations
+
+import logging
+import math
+import queue
+import threading
+import time
+
+from . import layout
+
+
+class Disarmed(RuntimeError):
+    """A motion command while the runner is disarmed (after any H, until the operator re-arms)."""
+
+
+class TeeSerial:
+    """Proxy over a pyserial ``Serial``: ``readline`` and ``write`` are recorded; everything else is delegated."""
+
+    def __init__(self, ser, on_rx, on_tx):
+        object.__setattr__(self, "_ser", ser)
+        object.__setattr__(self, "_on_rx", on_rx)
+        object.__setattr__(self, "_on_tx", on_tx)
+
+    def readline(self, *a, **kw):
+        raw = self._ser.readline(*a, **kw)
+        if raw:
+            self._on_rx(time.time(), raw)
+        return raw
+
+    def write(self, data):
+        self._on_tx(time.time(), bytes(data))
+        return self._ser.write(data)
+
+    def __getattr__(self, name):
+        return getattr(self._ser, name)
+
+    def __setattr__(self, name, value):
+        setattr(self._ser, name, value)
+
+
+class TeeTarget:
+    """An ``McuSerialTarget`` whose ``open`` returns the tee-wrapped port."""
+
+    def __init__(self, target, on_rx, on_tx):
+        self.target, self.on_rx, self.on_tx = target, on_rx, on_tx
+
+    def open(self, *, baud, **kw):
+        return TeeSerial(self.target.open(baud=baud, **kw), self.on_rx, self.on_tx)
+
+    def __str__(self) -> str:
+        return str(self.target)
+
+
+def target_for(port: str):
+    layout.ensure_repo_on_path()
+    from firmware.mcu_port import parse_krabby_mcu_port_env  # noqa: PLC0415
+
+    return parse_krabby_mcu_port_env(port)
+
+
+class Link:
+    def __init__(self, port: str, recorder, *, baud: int = 250000, connect_sleep_s: float | None = None):
+        layout.ensure_repo_on_path()
+        from firmware import krabby_mcu  # noqa: PLC0415  (imports pyserial)
+
+        self.krabby_mcu = krabby_mcu
+        logging.getLogger("KrabbySDK").setLevel(logging.WARNING)
+        self.recorder = recorder
+        self.rx: "queue.Queue[tuple[float, str]]" = queue.Queue()
+        self.port = port
+        self.armed = False
+        self._lock = threading.Lock()
+        self.sdk = krabby_mcu.KrabbyMCUSDK(target=TeeTarget(target_for(port), self._on_rx, self._on_tx), baud=baud)
+        self.connect_sleep_s = connect_sleep_s
+        self.n_tx_t = 0
+        self.last_h_t: float | None = None
+
+    # ---------------------------------------------------------------- tee callbacks (reader thread / main thread)
+    def _on_rx(self, t: float, raw: bytes) -> None:
+        line = raw.decode("utf-8", errors="replace").strip()
+        self.recorder.raw("RX", t, line)
+        if line:
+            self.rx.put((t, line))
+
+    def _on_tx(self, t: float, data: bytes) -> None:
+        for line in data.decode("utf-8", errors="replace").splitlines():
+            self.recorder.raw("TX", t, line)
+            if line.strip() == "H":
+                self.last_h_t = t
+
+    # ---------------------------------------------------------------- connection
+    def connect(self) -> bool:
+        if self.connect_sleep_s is not None:
+            real_sleep = time.sleep
+            krabby_time = self.krabby_mcu.time
+
+            class _T:  # the SDK sleeps 5 s after opening; the A3 harness shortens that
+                def __getattr__(self, n):
+                    return getattr(krabby_time, n)
+
+                def sleep(self, s, _sleep=real_sleep, _cap=self.connect_sleep_s):
+                    _sleep(min(s, _cap))
+
+            self.krabby_mcu.time = _T()
+            try:
+                return bool(self.sdk.connect())
+            finally:
+                self.krabby_mcu.time = krabby_time
+        return bool(self.sdk.connect())
+
+    @property
+    def is_open(self) -> bool:
+        ser = self.sdk.ser
+        return bool(ser is not None and ser.is_open and self.sdk.running)
+
+    def close(self) -> None:
+        """H first (the SDK's close sends none), then close."""
+        try:
+            self.send_h()
+        finally:
+            self.sdk.close()
+
+    # ---------------------------------------------------------------- commands
+    def send_h(self) -> None:
+        with self._lock:
+            self.armed = False
+            self.sdk.send_command_joints_hold()
+
+    def _require_armed(self, what: str) -> None:
+        if not self.armed:
+            raise Disarmed(f"{what} refused: disarmed (send no motion until the operator re-arms)")
+
+    def send_t(self, t_values: dict) -> None:
+        self._require_armed("T")
+        bad = {k: v for k, v in t_values.items() if not (isinstance(v, (int, float)) and math.isfinite(v))
+               or not 0.0 <= v <= 1.0}
+        if bad:
+            raise ValueError(f"T values must be finite and in [0, 1] before the SDK: {bad}")
+        unknown = [k for k in t_values if k not in layout.HIPS_KNEES]
+        if unknown:
+            raise ValueError(f"T to non hip/knee joints refused: {unknown}")
+        with self._lock:
+            self.sdk.send_command_joints(dict(t_values))
+            self.n_tx_t += 1
+
+    def send_jog(self, joint: str, pwm: int) -> None:
+        self._require_armed("jog")
+        if joint not in layout.HIPS_KNEES:
+            raise ValueError(f"jog of {joint} refused")
+        with self._lock:
+            self.sdk.send_command_jog(joint, int(pwm))
+
+    def send_seek(self) -> str | None:
+        self._require_armed("C SEEK")
+        with self._lock:
+            return self.sdk.send_command_calibrate(passes="SEEK")
+
+    def request_version(self) -> None:
+        with self._lock:
+            ser = self.sdk.ser
+            if ser is not None and ser.is_open:
+                ser.write(b"V\n")
+                ser.flush()

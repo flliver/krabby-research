@@ -1,0 +1,129 @@
+{
+ "agent": {
+  "actor": {},
+  "algorithm": {
+   "action_bound": 1.1,
+   "action_bound_loss_coef": 0.001,
+   "action_bound_loss_ramp": [
+    0.0001,
+    0.001,
+    500
+   ],
+   "class_name": "PPOWithExtractor",
+   "clip_param": 0.2,
+   "dagger_update_freq": 20,
+   "desired_kl": 0.01,
+   "entropy_coef": 0.0025,
+   "gamma": 0.99,
+   "hand_diag_vy_obs_col": 9,
+   "lam": 0.95,
+   "learning_rate": 0.0003,
+   "max_grad_norm": 1.0,
+   "normalize_advantage_per_mini_batch": false,
+   "num_learning_epochs": 5,
+   "num_mini_batches": 16,
+   "optimizer": "adam",
+   "priv_reg_coef_schedual": [
+    0.0,
+    0.1,
+    2000.0,
+    3000.0
+   ],
+   "rnd_cfg": null,
+   "schedule": "adaptive",
+   "share_cnn_encoders": false,
+   "symmetry_cfg": {
+    "data_augmentation_func": "parkour_tasks.crab_hex_omni_task.mdp.crab_hex_omni_mirror:crab_hex_omni_symmetry_augmentation_fa",
+    "mirror_loss_coeff": 0.5,
+    "use_data_augmentation": false,
+    "use_mirror_loss": true
+   },
+   "use_clipped_value_loss": true,
+   "value_loss_coef": 1.0
+  },
+  "check_for_nan": true,
+  "class_name": "OnPolicyRunner",
+  "clip_actions": 1.0,
+  "critic": {},
+  "depth_encoder": null,
+  "device": "cuda:0",
+  "empirical_normalization": false,
+  "estimator": {
+   "class_name": "DefaultEstimator",
+   "hidden_dims": [
+    128,
+    64
+   ],
+   "learning_rate": 0.0001,
+   "num_hist": 10,
+   "num_priv_explicit": 9,
+   "num_priv_latent": 41,
+   "num_prop": 75,
+   "num_scan": 132,
+   "train_with_estimated_states": true
+  },
+  "experiment_name": "crab_hex_omni_teacher",
+  "load_checkpoint": "model_.*.pt",
+  "load_run": ".*",
+  "logger": "tensorboard",
+  "max_iterations": {},
+  "neptune_project": "isaaclab",
+  "num_steps_per_env": 24,
+  "obs_groups": {},
+  "policy": {
+   "activation": "elu",
+   "actor": {
+    "class_name": "Actor",
+    "num_hist": 10,
+    "num_priv_explicit": 9,
+    "num_priv_latent": 41,
+    "num_prop": 75,
+    "num_scan": 132,
+    "state_history_encoder": {
+     "channel_size": 10,
+     "class_name": "StateHistoryEncoder",
+     "num_hist": 10,
+     "num_priv_explicit": 9,
+     "num_priv_latent": 41,
+     "num_prop": 75,
+     "num_scan": 132
+    }
+   },
+   "actor_hidden_dims": [
+    512,
+    256,
+    128
+   ],
+   "actor_obs_normalization": {},
+   "class_name": "CrabHexActorCriticRMA",
+   "critic_hidden_dims": [
+    512,
+    256,
+    128
+   ],
+   "critic_obs_normalization": {},
+   "init_noise_std": 0.8,
+   "noise_std_type": "soft",
+   "priv_encoder_dims": [
+    64,
+    20
+   ],
+   "scan_encoder_dims": [
+    128,
+    64,
+    32
+   ],
+   "state_dependent_std": false,
+   "tanh_encoder_output": false
+  },
+  "resume": false,
+  "resume_alg_state": true,
+  "run_name": "",
+  "runner_class_name": "OnPolicyRunnerCrabHex",
+  "save_interval": 100,
+  "seed": 42,
+  "wandb_project": "isaaclab"
+ },
+ "source": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/stand_height_stand1/runs/SH_HW1124_FT_s19/params/agent.yaml",
+ "source_sha256": "0a183e1b322f998786ebeb082134b5363ca624e346b2285a460506e451b1c9bb"
+}

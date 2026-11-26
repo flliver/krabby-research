@@ -1,0 +1,5 @@
+{
+ "_comment": "Copy to session_<date>.json. strokes = the six 'CAL <ROLE> KNEE <NAME> ... travel=<S>' values from B1's full C (refused outside 745-825, warned outside 765-801). The runner writes step results back into 'results'.",
+ "strokes": {"FLKL": null, "FRKL": null, "MLKL": null, "MRKL": null, "RLKL": null, "RRKL": null},
+ "results": {}
+}
