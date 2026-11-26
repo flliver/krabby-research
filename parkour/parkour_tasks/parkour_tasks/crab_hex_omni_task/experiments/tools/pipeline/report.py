@@ -88,6 +88,27 @@ RECONCILIATION = [
     "Every payload ceiling is a SIM-PLANT number: no rod-force limit is enforced (the hip rod is ~3.4 kN static at "
     "0 kg); the force side is report-only (D8).",
 ]
+
+
+def reconciliation_items(plant) -> list:
+    """The three plant lines of the grant reconciliation: the module's RECONCILIATION (the legacy plant, as recorded)
+    for the main plant; for any other plant the robot mass re-summed from its USD and its actuators from the
+    dimensions module (realized_plant.robot_kg / actuator_rating)."""
+    rp = L.rp()
+    if not rp.plant_env(plant):
+        return RECONCILIATION
+    kg, ar = rp.robot_kg(plant), rp.actuator_rating(plant)
+    hip, knee = ar["hip"], ar["knee"]
+    return [
+        f"Robot mass {kg} kg (plant {plant}, summed from its USD), not the grant's 83 kg: 90 / 180 / 270 kg = "
+        f"{90 / kg:.2f} / {180 / kg:.2f} / {270 / kg:.2f} x robot mass.",
+        f"Actuators as modelled on {plant}: hip {hip['force_n']:g} N @ {hip['speed_m_s'] * 1000:g} mm/s, knee "
+        f"{knee['force_n']:g} N @ {knee['speed_m_s'] * 1000:g} mm/s (crab_hex_dimensions; force side not enforced).",
+        "Every payload ceiling is a SIM-PLANT number: no rod-force limit is enforced (the rod loads are measured in the "
+        "actuator-load cells against the rating above); the force side is report-only (D8).",
+    ]
+
+
 #: the remaining grant-text vs as-run differences (TASK-4 deliverables / 4c / 4e; PLAN Budget)
 RECONCILIATION_MORE = [
     "Weights location: the grant asks for the final teacher and student in `runs/`; this repo keeps the keep-set "
@@ -1063,17 +1084,41 @@ class Report:
         self.cells: list = []
         self.errors: list = []
         self.memo: dict = {}
+        self._plant_memo: dict = {}
 
     # -- cached reads
+    def plant_problems(self, args) -> list:
+        """INVALID reasons of the STAMPS among a read's arguments (a directory with a run_meta.json): a stamp whose
+        recorded plant (run_meta.realized_plant, or the older stamp's env_vars + spawned usd) is not the spec's plant is
+        never read (hw1124 retrain PLAN step 2)."""
+        out = []
+        for a in args:
+            if isinstance(a, (str, Path)) and str(a):
+                key = str(a)
+                if key not in self._plant_memo:
+                    try:
+                        self._plant_memo[key] = L.rp().stamp_plant_problems(a, self.spec.d["plant"], rel(a) or key)
+                    except Exception as exc:  # noqa: BLE001  (an unreadable run_meta is the read's own error)
+                        self._plant_memo[key] = []
+                out += self._plant_memo[key]
+        return out
+
     def get(self, fn, *args):
         key = (fn.__name__,) + tuple(str(a) for a in args)
         if key not in self.memo:
-            try:
-                self.memo[key] = {"ok": True, "v": fn(*args)}
-            except Exception as exc:  # noqa: BLE001  (an unreadable source is reported, never a number)
+            bad = self.plant_problems(args)
+            if bad:
                 self.memo[key] = {"ok": False, "v": None, "err": f"{fn.__name__}({_clip(', '.join(map(str, args)), 160)}): "
-                                                                 f"{type(exc).__name__}: {_clip(str(exc), 200)}"}
+                                                                 f"INVALID plant: {_clip('; '.join(bad), 300)}"}
                 self.errors.append(self.memo[key]["err"])
+            else:
+                try:
+                    self.memo[key] = {"ok": True, "v": fn(*args)}
+                except Exception as exc:  # noqa: BLE001  (an unreadable source is reported, never a number)
+                    self.memo[key] = {"ok": False, "v": None,
+                                      "err": f"{fn.__name__}({_clip(', '.join(map(str, args)), 160)}): "
+                                             f"{type(exc).__name__}: {_clip(str(exc), 200)}"}
+                    self.errors.append(self.memo[key]["err"])
         r = self.memo[key]
         return r["v"] if r["ok"] else {"unreadable": r["err"]}
 
@@ -2162,7 +2207,8 @@ class Report:
         docs = {n: (gd / n).is_file() for n in ("TASK-3-ACTUATOR-DYNAMICS-AND-PAYLOAD.md",
                                                  "TASK-4-REPRODUCIBLE-CURRICULUM.md", "OVERVIEW.md")}
         val = {"robot_mass_kg_from_run_meta": tot, "robot_mass_source": rel(s["path"]) if _ok(s) else None,
-               "items": RECONCILIATION + RECONCILIATION_MORE, "grant_docs_present": docs, "grant_dir": str(gd)}
+               "items": reconciliation_items(self.spec.d["plant"]) + RECONCILIATION_MORE,
+               "grant_docs_present": docs, "grant_dir": str(gd)}
         self.cell("prov.reconciliation", sec, "grant reconciliation", "all", FILLED, value=val,
                   sources=[s["path"] if _ok(s) else None] + [str(gd / n) for n, ok in docs.items() if ok],
                   reader="sum(run_meta.body_masses_kg) + RECONCILIATION")

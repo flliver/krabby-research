@@ -86,6 +86,7 @@ def _lib():
 
 L = _lib()
 GR = L.load_by_path(HERE / "gate_read.py", "tp_gate_read")
+RP = L.rp()                  # the realized-plant stamp / plant check / plant env (realized_plant.py)
 
 
 def PR():
@@ -416,6 +417,10 @@ def composed_envs(spec: Spec, run: str, sid: str) -> dict:
     ev = dict(rp.eval_env_for(rp.ph.PHASES[st["base"]], spec.d["plant"], keep=rp.CANARY_KEYS,
                               keep_source=rp.ph.FORMATION, carry_overlay=ov))
     ev["KRABBY_PLANT"] = spec.d["plant"]
+    # the plant's own non-USD knobs (KRABBY_LEG_GEOMETRY / KRABBY_HIP_ACTUATOR / KRABBY_HEX_SPAWN_Z of A15+B_hw1124): a row
+    # process records the POST-activation environment in run_meta.env_vars, so the composed env carries them too (empty
+    # for a legacy plant)
+    ev.update(RP.plant_extra_env(spec.d["plant"]))
     rows = {}
     for fam, r in spec.d["rows"].items():
         blk = manifest_rows(L.OMNI / r["manifest"]).get(r["scenario"]) or {}
@@ -430,10 +435,18 @@ def gate_rows(spec: Spec, sid: str) -> list[str]:
     return list(spec.d["row_lists"][rows]) if isinstance(rows, str) else list(rows or [])
 
 
-def launcher_env_text(env: dict, rel: str) -> str:
+def launcher_env_text(env: dict, rel: str, plant: str | None = None) -> str:
     """An env file a launcher word-splits VERBATIM -- gate_row.sh (the eval env, the row envs, the level files) and
     distill.sh (the distill env): neither resolves the ``$REPO/...`` form (tp_lib.REPO_TOKEN), so a path inside the
-    checkout here is REFUSED rather than written checkout-bound or unresolved."""
+    checkout here is REFUSED rather than written checkout-bound or unresolved.
+
+    ONE exception (``plant``, the spec's plant name): the plant's OWN usd path (``KRABBY_HEX_USD_PATH`` equal to
+    ``crab_hex_phases.plant_usd_path(plant)``, which composed envs carry for a non-main plant) is left OUT of the file --
+    its portable form is the plant name: every launched process re-derives the path from ``KRABBY_PLANT`` at plant
+    activation, and the readers add it back to the composed env they compare against (``expect_for``)."""
+    plant_usd = RP.plant_env(plant).get("KRABBY_HEX_USD_PATH")
+    if plant_usd is not None and env.get("KRABBY_HEX_USD_PATH") == plant_usd:
+        env = {k: v for k, v in env.items() if k != "KRABBY_HEX_USD_PATH"}
     bad = sorted(k for k, v in env.items() if L.portable_value(v) != str(v))
     if bad:
         raise ValueError(f"gen {rel}: {bad} name a path inside the checkout; gate_row.sh / distill.sh pass env values "
@@ -466,22 +479,24 @@ def gen_files(spec: Spec, run: str) -> dict:
                       "distill_env": f"envs/{sid}.distill.env",
                       "row_env": {fam: f"envs/{sid}.{fam}.env" for fam in sorted(ce["rows"])},
                       "gate_rows": gate_rows(spec, sid)})
-            files[f"envs/{sid}.env"] = launcher_env_text(ce["eval"], f"envs/{sid}.env")
+            files[f"envs/{sid}.env"] = launcher_env_text(ce["eval"], f"envs/{sid}.env", spec.d["plant"])
             # the composed training env is a record (no launcher reads it: the driver composes its own from the preset,
             # whose paths -- KRABBY_RSI_BANK -- are this checkout's at import): its in-checkout paths go $REPO/...
             files[f"envs/{sid}.train.env"] = L.env_file_text(L.portable_env(ce["train"]))
             # the driver's own training-process shape (run_phases.train: the preset + the plant + the overlay; the
             # preset expands at import) -- what distill.sh starts the student from (it strips the runner-only keys)
-            files[f"envs/{sid}.distill.env"] = launcher_env_text({"KRABBY_OMNI_PHASE": st["base"],
-                                                                  "KRABBY_PLANT": spec.d["plant"], **spec.overlay(sid)},
-                                                                 f"envs/{sid}.distill.env")
+            files[f"envs/{sid}.distill.env"] = launcher_env_text(
+                {"KRABBY_OMNI_PHASE": st["base"], "KRABBY_PLANT": spec.d["plant"],
+                 **RP.plant_extra_env(spec.d["plant"]), **spec.overlay(sid)},
+                f"envs/{sid}.distill.env", spec.d["plant"])
             for fam, env in sorted(ce["rows"].items()):
-                files[f"envs/{sid}.{fam}.env"] = launcher_env_text(env, f"envs/{sid}.{fam}.env")
+                files[f"envs/{sid}.{fam}.env"] = launcher_env_text(env, f"envs/{sid}.{fam}.env", spec.d["plant"])
         plan["stages"][sid] = e
     lv = spec.d["payload"]
     for kg in lv["levels"]:
         env = {"KRABBY_PAYLOAD_KG": f"{kg}:{kg}", **{k: str(v) for k, v in lv["level_env"].items()}}
-        files[f"envs/levels/L{int(kg):03d}.env"] = launcher_env_text(env, f"envs/levels/L{int(kg):03d}.env")
+        files[f"envs/levels/L{int(kg):03d}.env"] = launcher_env_text(env, f"envs/levels/L{int(kg):03d}.env",
+                                                                     spec.d["plant"])
         plan["levels"][str(kg)] = f"envs/levels/L{int(kg):03d}.env"
     files["plan.json"] = json.dumps(plan, indent=1, sort_keys=True) + "\n"
     return files
@@ -557,8 +572,8 @@ def lock_files(spec: Spec) -> list[Path]:
         d = omni / st[key]
         files.update(p for p in d.iterdir() if p.is_file() and p.suffix in (".py", ".sh", ".json", ".yaml"))
     sh_camp = omni / st["sh_scripts"] / ".."
-    for n in ("facts.json", "scenarios_sh.yaml"):
-        if (sh_camp / n).is_file():
+    for n in ("facts.json", "scenarios_sh.yaml", RP.facts_name(spec.d["plant"])):
+        if n and (sh_camp / n).is_file():
             files.add((sh_camp / n).resolve())
     for s in spec.d["stages"]:
         if s.get("controls_spec"):
@@ -568,7 +583,12 @@ def lock_files(spec: Spec) -> list[Path]:
         for rf in (L.load_yaml(ti).get("resolution_files") or []):
             files.add(L.REPO / rf)
     files.add(L.REPO / "assets/crab.usda")
-    files.add(L.REPO / spec.d["bundled_s1"]["ckpt"])
+    # a spec whose stages end at T* carries no bundled S1 head: tolerated (a legacy spec has the key; nothing changes)
+    if (spec.d.get("bundled_s1") or {}).get("ckpt"):
+        files.add(L.REPO / spec.d["bundled_s1"]["ckpt"])
+    # a non-main plant (A15+B_hw1124): its USD, its facts file and the leg-geometry / hip-actuator modules are pinned too
+    # (the main plant adds nothing: a legacy spec's lock content is exactly as before)
+    files.update(RP.lock_extra_files(spec.d["plant"]))
     files.update((omni / "policy/stand_net").glob("*.pt"))
     files.add(omni / "config/crab_hex/omni_student_spec.py")
     for run in spec.d["runs"]:
@@ -660,8 +680,12 @@ class Runtime:
 
     poll_s = 120
 
-    def __init__(self, log: Path):
+    def __init__(self, log: Path, plant_env: dict | None = None):
         self.log = log
+        #: the spec plant's expanded environment (KRABBY_PLANT + usd + leg geometry + ...), added to every child: a
+        #: reader that imports a plant-dependent module (sh_read / sh_kin ...) must compute the spec's plant, and
+        #: ``clean_env`` strips every KRABBY_*. EMPTY for a legacy plant (those children stay exactly as they were).
+        self.plant_env = dict(plant_env or {})
 
     def time(self) -> float:
         return time.time()
@@ -680,7 +704,7 @@ class Runtime:
 
     def run(self, cmd: list, *, env: dict | None = None, log: Path | None = None, timeout: float | None = None) -> tuple:
         """Foreground; returns (rc, last stdout line)."""
-        full = {**clean_env(), **(env or {})}
+        full = {**clean_env(), **self.plant_env, **(env or {})}
         Path(log or self.log).parent.mkdir(parents=True, exist_ok=True)
         with open(log or self.log, "a") as fh:
             fh.write(f"# {L.now_iso()} $ {' '.join(map(str, cmd))}\n")
@@ -692,7 +716,7 @@ class Runtime:
         return p.returncode, (lines[-1] if lines else "")
 
     def spawn(self, cmd: list, *, env: dict | None = None, log: Path) -> subprocess.Popen:
-        full = {**clean_env(), **(env or {})}
+        full = {**clean_env(), **self.plant_env, **(env or {})}
         Path(log).parent.mkdir(parents=True, exist_ok=True)
         fh = open(log, "a")
         fh.write(f"# {L.now_iso()} $ {' '.join(map(str, cmd))}\n")
@@ -770,7 +794,8 @@ class Runtime:
 
     def capture(self, cmd: list, *, env: dict | None = None, timeout: float = 600) -> tuple:
         """A Kit-free CPU read: (rc, stdout)."""
-        p = subprocess.run([str(c) for c in cmd], env={**clean_env(), **(env or {})}, capture_output=True, text=True,
+        p = subprocess.run([str(c) for c in cmd], env={**clean_env(), **self.plant_env, **(env or {})},
+                           capture_output=True, text=True,
                            timeout=timeout)
         return p.returncode, p.stdout
 
@@ -969,7 +994,7 @@ class Ctx:
         self.state_path = self.dir / "pipeline_state.json"
         self.qlog = self.dir / "pipeline_queue.log"
         self.notify_path = self.dir / "pipeline_notify.jsonl"
-        self.rt = rt or Runtime(self.dir / "pipeline_children.log")
+        self.rt = rt or Runtime(self.dir / "pipeline_children.log", plant_env=RP.plant_env(spec.d["plant"]))
         self.plan = L.read_json(self.dir / "plan.json")
         self.state = L.read_json(self.state_path) or self._new_state()
 
@@ -1357,7 +1382,13 @@ def expect_for(ctx: Ctx, sid: str, job_or_row: dict, *, source: str, head: dict,
         env.pop(k, None)
     if level is not None:
         env.update(L.read_env_file(ctx.env_file(ctx.plan["levels"][str(level)])))
+    # the plant's USD path is not written into a launcher env file (launcher_env_text) but IS in the process env a row
+    # records after plant activation: add it back to the composed env (nothing is added for a legacy plant)
+    plant = ctx.spec.d["plant"]
+    for k, v in RP.plant_env(plant).items():
+        env.setdefault(k, v)
     return {"label": job_or_row.get("key") or fam, "stage": env_stage or sid, "pin": ctx.pin(), "source": source,
+            "plant": plant,
             "driver_pin": driver_pin, "env": env, "carry": ctx.spec.d["carry_env"], "ckpt_sha": head["sha256"],
             "trained": (pe["trained"] if spec_r.get("trained_categories") else None),
             "level_kg": level, "adapter": ("body_hold" if "body_hold" in (spec_r.get("args") or []) else None),
@@ -2416,8 +2447,11 @@ class Queue:
         run_arm.sh's code_guard would refuse the X stand rows at the pin code_sha (rc 7) -- the pin guard holds the
         code state instead (STEPC_RULES "TP changes" 1)."""
         st = self.spec.stage(sid)
+        # the DAgger trainers take their plant from SN_PLANT (sn_dagger_spec.PLANT, default A15+B): a non-main spec plant
+        # must reach them or they train on the legacy leg beside the hw walker (nothing is added for a legacy plant)
+        plant_env = {"SN_PLANT": self.spec.d["plant"]} if RP.plant_env(self.spec.d["plant"]) else {}
         if st.get("walker") != "tstar":
-            return {"P2_REANCHOR": "1"}
+            return {"P2_REANCHOR": "1", **plant_env}
         ts = self.tstar()
         h = self.ctx.head(ts["stage"])
         spec = {"S1_CKPT": h["ckpt"], "S1_SHA256": h["sha256"],
@@ -2426,7 +2460,7 @@ class Queue:
                 "OVERLAY_CHAIN": self.spec.chain(self.ctx.run, "p2a"),
                 "S1_OVERLAY": self.spec.overlay("p2a"), "REFS_NAME": self.refs_name()}
         return {"SN_WALKER_SPEC": json.dumps(spec, sort_keys=True), "SN_WALKER_CK": h["ckpt"],
-                "SN_WALKER_ST": h["driver_stamp"], "P2_REANCHOR": "1"}
+                "SN_WALKER_ST": h["driver_stamp"], "P2_REANCHOR": "1", **plant_env}
 
     def refs_name(self) -> str:
         return f"REFS_T4{self.ctx.run}"

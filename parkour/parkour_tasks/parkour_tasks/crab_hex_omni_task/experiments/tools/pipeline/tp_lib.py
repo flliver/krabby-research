@@ -121,13 +121,24 @@ def thresholds_mod():
 #: The dated paths the tools read (side22 classifier, sh_kin, the phase-2 scripts) -- set from the spec's ``paths``
 #: block by :func:`configure` (TP's own source carries no dated path).
 PATHS: dict = {}
+#: The plant NAME of the configured spec (``plant:``): the readers (payload_read's robot mass / rated loads / sh_kin
+#: import, the stamp plant check) take it from here. None until a spec is configured.
+SPEC_PLANT = None
 
 
 def configure(spec_d: dict) -> None:
-    """Take the spec's ``paths`` block (relative to the omni task dir)."""
+    """Take the spec's ``paths`` block (relative to the omni task dir) and its plant name."""
+    global SPEC_PLANT
     for k, v in (spec_d.get("paths") or {}).items():
         if k != "notes":
             PATHS[k] = OMNI / v
+    if "plant" in spec_d:
+        SPEC_PLANT = spec_d["plant"]
+
+
+def rp():
+    """``realized_plant.py`` (the realized-plant stamp, the stamp plant check, the plant facts), loaded by path once."""
+    return load_by_path(TOOLS / "realized_plant.py", "tp_realized_plant")
 
 
 def configure_from(spec_path) -> None:

@@ -20,6 +20,10 @@
 # 5 usage / refusal (bad NAME, a non-absolute path, a refused knob that survived the strip, DerivedDataCache too big).
 set -u
 R=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../../../.." && pwd)  # this checkout's root, from the script's own location
+# This checkout's import roots (gate_row.sh's PYP; the systemd launchers' --setenv): train.py inserts only <R>/parkour/parkour_tasks
+# itself, so without this ``parkour_isaaclab`` and ``scripts.*`` resolve through the isaac_venv editable .pth to the MAIN checkout
+# (a mixed tree in a worktree). Derived from the script's own location, never a hard-coded path.
+PYP=$R/parkour/parkour_tasks:$R/parkour
 PY=${TP_PY:-/home/nickmagus/krabby/isaac_venv/bin/python}
 TRAIN=$R/parkour/scripts/rsl_rl/train.py
 SPEC_PY=$R/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/omni_student_spec.py
@@ -95,6 +99,7 @@ CMD=(systemd-run --user --scope -q "--unit=$UNIT" -p "MemoryMax=$MEM" -p MemoryS
 if [ "$DRY" = 1 ]; then
   echo "# stripped:${stripped:- none}"
   printf '%s\n' $envs
+  echo "PYTHONPATH=$PYP"
   printf '%q ' "${CMD[@]}"; echo
   exit 0
 fi
@@ -103,8 +108,8 @@ echo "$UNIT" > "$OUT/$NAME.unit"
 echo "${stripped# }" > "$OUT/$NAME.stripped"
 echo "[$(date -Is)] TPDISTILL START $NAME unit=$UNIT.scope ck=$CK stripped=${stripped# }" >> "$OUT/distill.log"
 # the driver's own training launch (run_phases.train: cwd parkour/, the parent env minus every KRABBY_*, EULA, TERM,
-# PYTHONUNBUFFERED) -- no PYTHONPATH of its own
-( cd "$R/parkour" && env $unset_args OMNI_KIT_ACCEPT_EULA=yes TERM=xterm PYTHONUNBUFFERED=1 $envs "${CMD[@]}" ) \
+# PYTHONUNBUFFERED) + this checkout's PYTHONPATH (PYP)
+( cd "$R/parkour" && env $unset_args OMNI_KIT_ACCEPT_EULA=yes TERM=xterm PYTHONUNBUFFERED=1 PYTHONPATH="$PYP" $envs "${CMD[@]}" ) \
     >> "$OUT/$NAME.log" 2>&1 < /dev/null
 rc=$?
 echo "[$(date -Is)] TPDISTILL END $NAME rc=$rc" >> "$OUT/distill.log"

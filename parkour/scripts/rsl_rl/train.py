@@ -112,6 +112,20 @@ torch.backends.cudnn.deterministic = False
 torch.backends.cudnn.benchmark = False
 
 
+def _write_realized_plant(path: str) -> None:
+    """The realized-plant stamp (hw1124 retrain PLAN step 2): plant / USD / leg geometry / hip actuator / spawn z and the
+    import roots this process actually ran on, read AFTER plant activation (``import parkour_tasks`` above runs
+    ``crab_hex_phases.activate_phase``). Isaac-free helper loaded by path from THIS checkout; a missing helper fails the
+    launch before training starts. Training numerics are untouched (one extra file under ``params/``)."""
+    import importlib.util
+
+    helper = os.path.join(_PARKOUR_TASKS_SRC, "parkour_tasks", "crab_hex_omni_task", "experiments", "tools", "realized_plant.py")
+    spec = importlib.util.spec_from_file_location("_realized_plant", helper)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    print(f"[INFO] realized plant: {mod.write_json(path)}")
+
+
 @hydra_task_config(args_cli.task, "rsl_rl_cfg_entry_point")
 def main(env_cfg: ParkourManagerBasedRLEnv |ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agent_cfg: ParkourRslRlOnPolicyRunnerCfg):
     """Train with RSL-RL agent."""
@@ -191,6 +205,7 @@ def main(env_cfg: ParkourManagerBasedRLEnv |ManagerBasedRLEnvCfg | DirectRLEnvCf
         runner.load(resume_path)
     # dump the configuration into log-directory
     dump_yaml(os.path.join(log_dir, "params", "env.yaml"), env_cfg)
+    _write_realized_plant(os.path.join(log_dir, "params", "realized_plant.json"))
     dump_yaml(os.path.join(log_dir, "params", "agent.yaml"), agent_cfg)
 
     # # # run training

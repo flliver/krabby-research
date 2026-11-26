@@ -25,6 +25,8 @@ LIMITING FACTOR at the first unstable level (DESIGN 3.4 + PLAN "Budget-bound"; f
 ACTUATOR LOAD (report only; DESIGN 3.3): hip / knee effort-cap share (|applied_torque| >= 0.98 x the holding-level cap,
 1000 / 400 N m), rod force p50 / p90 against rated (2000 / 500 N) and self-lock (2800 / 4500 N) via ``sh_kin.py``'s
 coupled rod math (the spec's ``paths.sh_kin``, loaded by path, no bytecode), h_meas sag against 0 kg, sum of foot force against (230 + L) g
+(the numbers quoted here are the LEGACY plant's; every one is taken from the spec's plant by ``plant_facts`` -- the measured
+leg A15+B_hw1124: 159.30 kg, hip YH8-523D 500 N / 26.6 mm/s, knee 500 N / 33.5 mm/s -- and ``sh_kin`` is imported under it)
 (WATCH on level rows, never on field_hard).
 
     payload_read.py --spec PL/pipeline.yaml level --thresholds T.json --stamp suite@1=DIR --stamp suite@2=DIR --stamp field_light@1=DIR ...
@@ -74,8 +76,38 @@ LIMITING = ("budget_bound", "training_instability", "actuator", "stability", "tr
 _STABLE_RE = re.compile(r"^p3a\.stable90\.(?P<stat>[a-z_]+)\.(?P<scope>[a-z_]+)\.es(?P<es>\d+)$")
 
 
-def sh_kin():
-    return L.load_by_path(L.path("sh_kin"), "tp_sh_kin")
+def sh_kin(plant=None):
+    """``sh_kin`` (the coupled rod math), loaded by path UNDER THE SPEC'S PLANT: the module reads KRABBY_LEG_GEOMETRY /
+    KRABBY_HIP_ACTUATOR at import, and the pipeline's readers run with KRABBY_* cleaned, so a measured-leg spec would
+    otherwise be computed on the legacy linkage. A legacy plant (nothing to expand) loads exactly as before."""
+    plant = L.SPEC_PLANT if plant is None else plant
+    rp = L.rp()
+    if not rp.plant_env(plant):
+        return L.load_by_path(L.path("sh_kin"), "tp_sh_kin")
+    name = f"tp_sh_kin__{plant}"
+    if name in sys.modules:
+        return sys.modules[name]
+    with rp.applied(plant):
+        return L.load_by_path(L.path("sh_kin"), name)
+
+
+def plant_facts(plant=None) -> dict:
+    """Robot mass, cap torques, rated loads / speeds and self-lock loads of a plant (default: the spec's).
+
+    The legacy plant returns this module's constants UNCHANGED (230.06 kg; hip 2000 N / knee 500 N rated; 2800 / 4500 N
+    self-lock; 1000 / 400 N m caps). Any other plant: the mass re-summed from its USD, the actuators from
+    ``crab_hex_dimensions`` (``realized_plant.actuator_rating``), the effort caps from the scene config (which does
+    not vary with the plant)."""
+    plant = L.SPEC_PLANT if plant is None else plant
+    rp = L.rp()
+    if not rp.plant_env(plant):
+        return {"plant": plant, "legacy": True, "robot_kg": ROBOT_KG, "cap_nm": dict(CAP_NM), "rated_n": dict(RATED_N),
+                "self_lock_n": dict(SELF_LOCK_N), "rated_speed_m_s": None}
+    ar = rp.actuator_rating(plant)
+    return {"plant": plant, "legacy": False, "robot_kg": rp.robot_kg(plant), "cap_nm": rp.effort_caps_nm(),
+            "rated_n": {j: ar[j]["force_n"] for j in ("hip", "knee")},
+            "self_lock_n": {j: ar[j]["self_lock_n"] for j in ("hip", "knee")},
+            "rated_speed_m_s": {j: ar[j]["speed_m_s"] for j in ("hip", "knee")}}
 
 
 # ============================================================================== the a-priori lines
@@ -115,11 +147,28 @@ def _cmp(v, line, direction) -> bool:
     return v >= line - 1e-12 if direction == ">=" else v <= line + 1e-12
 
 
-def level_reads(stamps: dict, th_doc: dict, *, trained_translate=None) -> dict:
+def stamp_plant_problems(stamps, plant=None) -> list:
+    """Plant mismatches of a set of stamp directories against the spec's plant (default: the configured spec's)."""
+    plant = L.SPEC_PLANT if plant is None else plant
+    if plant is None:
+        return []
+    out = []
+    for key, st in sorted(dict(stamps).items()):
+        out += L.rp().stamp_plant_problems(st, plant, str(key))
+    return out
+
+
+def level_reads(stamps: dict, th_doc: dict, *, trained_translate=None, plant=None) -> dict:
     """Stable-at-L on one level's rows ``{"suite@1": dir, "suite@2": dir, "field_light@1": dir, "field_light@2": dir}``.
 
     ``trained_translate``: the stage's trained translate categories (lines for other categories are skipped and
-    listed). Returns ``{stable, lines: [...], failed: [...], skipped: [...]}``."""
+    listed). ``plant``: the plant name the stamps must have run on (default: the configured spec's); a stamp of
+    another plant makes the read INVALID (``invalid`` lists why, ``stable`` False, no number computed).
+    Returns ``{stable, lines: [...], failed: [...], skipped: [...]}``."""
+    bad = stamp_plant_problems(stamps, plant)
+    if bad:
+        return {"stable": False, "invalid": bad, "lines": [], "failed": ["INVALID: plant"], "skipped": [],
+                "label": LABEL}
     TH = L.thresholds_mod()
     cats, horient = {}, {}
     for es in (1, 2):
@@ -209,11 +258,19 @@ def _joint_index(names, pat):
     return [i for i, n in enumerate(names) if pat in n]
 
 
-def actuator_load(stamp: Path, level_kg: float = 0.0) -> dict:
+def actuator_load(stamp: Path, level_kg: float = 0.0, plant=None) -> dict:
     """Report-only actuator metrics of one stamp's raw npz (DESIGN 3.3). ``applied_torque`` is the implicit-actuator
-    estimate (caveat in the output)."""
+    estimate (caveat in the output). The robot mass, the cap torques, the rated / self-lock loads and the rod math come
+    from the spec's plant (:func:`plant_facts`, :func:`sh_kin`); a stamp that ran on another plant is INVALID (not
+    available, ``invalid`` says why), and rod-force exceptions are COUNTED in ``rod_force_errors``, never swallowed."""
     stamp = Path(stamp)
     meta = json.loads((stamp / "run_meta.json").read_text())
+    plant = L.SPEC_PLANT if plant is None else plant
+    bad = L.rp().plant_problems(meta, plant, stamp.name) if plant is not None else []
+    if bad:
+        return {"available": False, "invalid": bad, "why": "INVALID: the stamp did not run on the spec's plant",
+                "label": LABEL}
+    pf = plant_facts(plant)
     names = meta.get("joint_names") or []
     hip = _joint_index(names, "_Hip_Femur_")
     knee = _joint_index(names, "_Femur_Tibia_")
@@ -221,8 +278,9 @@ def actuator_load(stamp: Path, level_kg: float = 0.0) -> dict:
     if not files or len(hip) != 6 or len(knee) != 6:
         return {"available": False, "why": f"{len(files)} raw episodes, {len(hip)} hip / {len(knee)} knee joints",
                 "label": LABEL}
-    kin = sh_kin()
+    kin = sh_kin(plant)
     cap_steps = {"hip": 0, "knee": 0}
+    rod_errors = {"episodes_failed": 0, "episodes_read": len(files), "first": None}
     steps = 0
     fh_all, fk_all, sumf = [], [], []
     for f in files:
@@ -232,8 +290,8 @@ def actuator_load(stamp: Path, level_kg: float = 0.0) -> dict:
         tau = z["applied_torque"][:S].astype(float)
         q = z["joint_pos"][:S].astype(float)
         steps += S
-        cap_steps["hip"] += int((np.abs(tau[:, hip]) >= CAP_FRAC * CAP_NM["hip"]).any(axis=1).sum())
-        cap_steps["knee"] += int((np.abs(tau[:, knee]) >= CAP_FRAC * CAP_NM["knee"]).any(axis=1).sum())
+        cap_steps["hip"] += int((np.abs(tau[:, hip]) >= CAP_FRAC * pf["cap_nm"]["hip"]).any(axis=1).sum())
+        cap_steps["knee"] += int((np.abs(tau[:, knee]) >= CAP_FRAC * pf["cap_nm"]["knee"]).any(axis=1).sum())
         side = np.asarray(kin.SIDE)
         th, tk = q[:, hip], q[:, knee] * side[None, :]
         th_tau, tk_tau = tau[:, hip], tau[:, knee] * side[None, :]
@@ -241,27 +299,36 @@ def actuator_load(stamp: Path, level_kg: float = 0.0) -> dict:
             fh, fk = kin.rod_forces(th, tk, th_tau, tk_tau)
             fh_all.append(np.abs(np.asarray(fh)).ravel())
             fk_all.append(np.abs(np.asarray(fk)).ravel())
-        except Exception:  # noqa: BLE001  (report-only; an unreadable pose range is recorded, never decides)
-            pass
+        except Exception as exc:  # noqa: BLE001  (report-only: never decides -- but COUNTED, never silent)
+            rod_errors["episodes_failed"] += 1
+            rod_errors["first"] = rod_errors["first"] or f"{type(exc).__name__}: {str(exc)[:160]}"
         if "foot_force_norm" in z.files:
             sumf.append(float(np.median(z["foot_force_norm"][:S].astype(float).sum(axis=1))))
     fh = np.concatenate(fh_all) if fh_all else np.array([])
     fk = np.concatenate(fk_all) if fk_all else np.array([])
-    weight = (ROBOT_KG + float(level_kg)) * G
+    weight = (pf["robot_kg"] + float(level_kg)) * G
 
     def pct(x, p):
         return float(np.percentile(x, p)) if x.size else None
 
-    return {"available": True, "label": LABEL, "steps": steps,
-            "torque_note": "applied_torque is the implicit-actuator ESTIMATE (not a measured force)",
-            "cap_share": {k: (cap_steps[k] / steps if steps else None) for k in cap_steps},
-            "rod_force_n": {"hip": {"p50": pct(fh, 50), "p90": pct(fh, 90), "rated": RATED_N["hip"],
-                                    "self_lock": SELF_LOCK_N["hip"]},
-                            "knee": {"p50": pct(fk, 50), "p90": pct(fk, 90), "rated": RATED_N["knee"],
-                                     "self_lock": SELF_LOCK_N["knee"]}},
-            "sum_foot_force_ratio": (float(np.median(sumf)) / weight) if sumf else None,
-            "sum_foot_force_note": "median over episodes of the per-episode median sum |F_foot| / ((230 + L) g); "
-                                   "WATCH on level rows (hard only at the step-8 zero-action settle)"}
+    out = {"available": True, "label": LABEL, "steps": steps,
+           "torque_note": "applied_torque is the implicit-actuator ESTIMATE (not a measured force)",
+           "cap_share": {k: (cap_steps[k] / steps if steps else None) for k in cap_steps},
+           "rod_force_n": {"hip": {"p50": pct(fh, 50), "p90": pct(fh, 90), "rated": pf["rated_n"]["hip"],
+                                   "self_lock": pf["self_lock_n"]["hip"]},
+                           "knee": {"p50": pct(fk, 50), "p90": pct(fk, 90), "rated": pf["rated_n"]["knee"],
+                                    "self_lock": pf["self_lock_n"]["knee"]}},
+           "sum_foot_force_ratio": (float(np.median(sumf)) / weight) if sumf else None,
+           "sum_foot_force_note": "median over episodes of the per-episode median sum |F_foot| / ("
+                                  + ("230" if pf["legacy"] else f"{pf['robot_kg']:g}") + " + L) g); "
+                                  "WATCH on level rows (hard only at the step-8 zero-action settle)"}
+    if rod_errors["episodes_failed"]:
+        out["rod_force_errors"] = rod_errors          # an episode whose rod math raised (its forces are absent above)
+    if not pf["legacy"]:                              # a legacy plant's output keeps its shape exactly
+        out["plant_facts"] = {"plant": pf["plant"], "robot_kg": pf["robot_kg"], "rated_n": pf["rated_n"],
+                              "rated_speed_m_s": pf["rated_speed_m_s"], "cap_nm": pf["cap_nm"],
+                              "self_lock_n": pf["self_lock_n"]}
+    return out
 
 
 def limiting_factor(level_read: dict, *, live_killed: bool = False, nan: bool = False, budget: dict | None = None,

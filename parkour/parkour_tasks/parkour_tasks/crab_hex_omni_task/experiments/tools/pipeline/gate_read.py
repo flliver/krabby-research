@@ -14,6 +14,9 @@ GATE 0 (PLAN Gates -> Gate 0) -- a stamp is INVALID unless all of these hold:
 * the carry env: ``run_meta.env_vars`` equals the composed stage env gen wrote (key for key) AND the named carry
   checks of the spec (``carry_env``: CLOCK_HIDE per stage -- 0 through c6, 1 from c6x --, STD_PARAM soft, INIT_STD
   0.8, ellipse 0.35:0.35:0.25, facing clip 0.6, RSI off, STAND_OBS 0, plant; COMMAND_FRAME world or absent);
+* the plant: the stamp's recorded plant (``run_meta.realized_plant``; an older stamp's ``env_vars`` + spawned usd) is the
+  spec's plant (name, leg geometry, hip actuator, spawn z, usd) -- a launch that dropped the plant is INVALID, never a
+  legacy-leg read (hw1124 retrain PLAN step 2; ``realized_plant.plant_problems``);
 * the checkpoint: ``run_meta.checkpoint_sha256`` equals the stage record's sha256;
 * the payload: a level row's ``run_meta.payload`` reads EVERY env at exactly L kg, CoM (0, 0, 0.309), zero_frac 0;
   a 0-kg / REFS / stand row carries no payload (no ``run_meta.payload``, no ``KRABBY_PAYLOAD_*`` in its env);
@@ -293,8 +296,17 @@ def stamp_problems(stamp: Path, expect: dict) -> list[str]:
                     out.append(f"{lab}: code_state {k} {str(c.get(k))[:12]} != pin {str(pin.get(k))[:12]}")
             if str(c.get("dirty")) != "False":
                 out.append(f"{lab}: code_state dirty={c.get('dirty')} ({c.get('dirty_paths')})")
+    # the realized plant (hw1124 retrain PLAN step 2): the stamp's recorded plant (run_meta.realized_plant, or the older
+    # stamp's env_vars + spawned usd) must be the spec's -- a legacy-plant stamp on an hw spec (or a launch that dropped the
+    # plant) is INVALID, never a read. Absent ``plant`` in ``expect`` = no check (a caller that has no spec).
+    if expect.get("plant") is not None:
+        out += L.rp().plant_problems(meta, expect["plant"], lab)
     if expect.get("env") is not None:
         want = {str(k): str(v) for k, v in expect["env"].items()}
+        # the plant's USD path is the one checkout-bound value of a plant's expanded env: compared by file name
+        for _d in (want, env):
+            if "KRABBY_HEX_USD_PATH" in _d:
+                _d["KRABBY_HEX_USD_PATH"] = Path(_d["KRABBY_HEX_USD_PATH"]).name
         diff = sorted(set(want.items()) ^ set(env.items()))
         if diff:
             keys = sorted({k for k, _ in diff})
