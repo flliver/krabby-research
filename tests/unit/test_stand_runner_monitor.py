@@ -1,0 +1,305 @@
+"""Stand-net runner: the line parser, every abort rule of the monitor, the session's stroke rules, the settings
+file and the plant-environment helper. Pure Python (no torch)."""
+from __future__ import annotations
+
+import math
+import os
+
+import pytest
+
+from tests.unit import stand_runner_support as S  # noqa: F401  (puts the runner on sys.path)
+
+FRONT = ("FRONT; FLHY nan 19 0 0 0 0 0 -314 2;FLHL {fl} 19 {cur} {en} {en} {pl} {pr} {raw} 1;FLKL 0.500 1015 0 0 0 0 0 "
+         "-400 1;FRHY nan 19 0 0 0 0 0 0 2;FRHL 0.500 19 0 0 0 0 0 -534 1;FRKL 0.500 19 0 0 0 0 0 -400 1;"
+         "IMU 0.000 0.000 9.806 0.0000 0.0000 0.0000 25.0 1;BATT 26.40 1.250 33.00 100000.0 13.20 13.20 0 0")
+
+
+def front(fl="0.500", cur=0, en=0, pl=0, pr=0, raw=-534):
+    return FRONT.format(fl=fl, cur=cur, en=en, pl=pl, pr=pr, raw=raw)
+
+
+def follower(role, pos="0.500", pwm=0, raw=-534):
+    legs = ("RL", "ML") if role == "LEFT" else ("RR", "MR")
+    pre = "LEFT ;" if role == "LEFT" else "RIGHT;"
+    segs = []
+    for leg in legs:
+        segs += [f"{leg}HY nan 19 0 0 0 0 0 0 2", f"{leg}HL {pos} 19 0 0 0 0 {pwm} {raw} 1",
+                 f"{leg}KL 0.500 19 0 0 0 0 0 -400 1"]
+    return pre + " " + ";".join(segs)
+
+
+@pytest.fixture
+def settings():
+    from snr.config import Settings
+
+    return Settings()
+
+
+def feed_all(state, mon, t, lines):
+    trig = []
+    for ln in lines:
+        ev = state.feed(ln, t)
+        trig += mon.on_event(ev)
+        if ev.kind == "telemetry":
+            trig += mon.on_joints(state, ev.data["joints"])
+    return trig
+
+
+def armed(settings, stage="table"):
+    from snr.monitor import Monitor
+
+    m = Monitor(settings)
+    m.armed = True
+    m.boot_armed = True
+    m.stage = stage
+    return m
+
+
+# ------------------------------------------------------------------ parser
+def test_parser_roles_joints_imu_sens_knee_travel():
+    from snr.telemetry import RobotState
+
+    st = RobotState()
+    st.feed(front(pl=0, pr=35, en=1, cur=12), 1.0)
+    st.feed(follower("LEFT"), 1.01)
+    st.feed(follower("RIGHT"), 1.02)
+    st.feed("SENS LEFT RLHY:? RLHL:E RLKL:E MLHY:? MLHL:E MLKL:E", 1.03)
+    st.feed("CAL FRONT KNEE FRKL home=-785 sw=0 travel=785 park=-264 pwm=128 (FL 785)", 1.04)
+    assert st.board_t == {"FRONT": 1.0, "LEFT": 1.01, "RIGHT": 1.02}
+    fl = st.joints["FLHL"]
+    assert fl.pwm == 35 and fl.en == 1 and fl.current == 12 and fl.raw == -534 and fl.pos == 0.5
+    assert st.joints["RLHL"].pos == 0.5 and st.joints["MRKL"].raw == -400
+    assert math.isnan(st.joints["FLHY"].pos)
+    assert st.imu is not None and st.imu.accel[2] == pytest.approx(9.806)
+    assert st.sens["RLHL"] == "E" and "LEFT" in st.sens_roles
+    assert st.knee_travel == {"FRKL": 785}
+    st.feed(front(pl=40, pr=0, en=1), 1.05)
+    assert st.joints["FLHL"].pwm == -40
+
+
+def test_settled_rows_need_en0_and_pwm_below_20():
+    from snr.telemetry import RobotState
+
+    st = RobotState()
+    for i in range(3):
+        st.feed(front(pl=0, pr=19, en=0), 1.0 + 0.05 * i)
+    assert st.settled(names=["FLHL"], frames=3)
+    st.feed(front(pl=0, pr=19, en=1), 1.2)
+    assert not st.settled(names=["FLHL"], frames=3)
+    st.feed(front(pl=0, pr=25, en=0), 1.25)
+    assert not st.settled(names=["FLHL"], frames=3)
+
+
+# ------------------------------------------------------------------ line rules
+def test_any_err_line(settings):
+    from snr.monitor import Monitor
+    from snr.telemetry import RobotState
+
+    for line in ("ERR STALL FLHL", "ERR FWD LEFT: line overflow (>255 B), discarded", "ERR T refused FLHL (no position)"):
+        m = Monitor(settings)          # even unarmed: an ERR line always sends H
+        trig = feed_all(RobotState(), m, 1.0, [line])
+        assert [t.rule for t in trig] == ["err_line"]
+
+
+def test_sens_leaving_E(settings):
+    from snr.telemetry import RobotState
+
+    st, m = RobotState(), armed(settings)
+    assert feed_all(st, m, 1.0, ["SENS FRONT FLHY:? FLHL:E FLKL:E FRHY:? FRHL:E FRKL:E"]) == []
+    trig = feed_all(st, m, 1.1, ["SENS FRONT FLHY:? FLHL:x FLKL:E FRHY:? FRHL:E FRKL:E"])
+    assert [t.rule for t in trig] == ["sens_left_E"] and "FLHL" in trig[0].detail
+
+
+def test_nan_position(settings):
+    from snr.telemetry import RobotState
+
+    trig = feed_all(RobotState(), armed(settings), 1.0, [front(fl="nan")])
+    assert any(t.rule == "nan_position" and t.detail == "FLHL" for t in trig)
+
+
+@pytest.mark.parametrize("line", ["Krabby Ready Rev3. FLHY", "ROLE_HINT: LEFT", "ROLE:LEFT", "SYNC",
+                                  "No calibration record: defaults", "Calibration v2 loaded",
+                                  "LSM6DSO not detected", "UNKWN; FLHY nan 19 0 0 0 0 0 0 2"])
+def test_boot_or_role_only_once_armed(settings, line):
+    from snr.monitor import Monitor
+    from snr.telemetry import RobotState
+
+    m = Monitor(settings)
+    m.armed = True
+    assert feed_all(RobotState(), m, 1.0, [line]) == []          # before the connect-time reset + C SEEK
+    m.boot_armed = True
+    trig = feed_all(RobotState(), m, 1.0, [line])
+    assert [t.rule for t in trig] == ["boot_or_role"]
+
+
+# ------------------------------------------------------------------ periodic rules
+def _fresh(st, t):
+    st.feed(front(), t)
+    st.feed(follower("LEFT"), t)
+    st.feed(follower("RIGHT"), t)
+
+
+def test_follower_telemetry_age(settings):
+    from snr.telemetry import RobotState
+
+    st, m = RobotState(), armed(settings)
+    _fresh(st, 10.0)
+    assert m.periodic(10.1, st, S.STROKES) == []
+    st.feed(front(), 10.14)
+    st.feed(follower("LEFT"), 10.14)
+    trig = m.periodic(10.16, st, S.STROKES)               # RIGHT is 160 ms old
+    assert [t.rule for t in trig] == ["telemetry_age"] and "RIGHT" in trig[0].detail
+
+
+def test_front_age_runner_addition(settings):
+    from snr.telemetry import RobotState
+
+    st, m = RobotState(), armed(settings)
+    _fresh(st, 10.0)
+    st.feed(follower("LEFT"), 10.55)
+    st.feed(follower("RIGHT"), 10.55)
+    trig = m.periodic(10.56, st, S.STROKES)
+    assert [t.rule for t in trig] == ["telemetry_age"] and "FRONT" in trig[0].detail
+
+
+def test_loop_stall_relative_to_the_period(settings):
+    m = armed(settings)
+    assert m.loop_tick(1.0, 0.1) == []
+    assert m.loop_tick(1.19, 0.1) == []                    # 190 ms < 100 + 100
+    assert [t.rule for t in m.loop_tick(1.40, 0.1)] == ["loop_stall"]
+    assert m.loop_tick(1.45, 0.02) == []
+    assert [t.rule for t in m.loop_tick(1.58, 0.02)] == ["loop_stall"]   # 130 ms > 20 + 100
+
+
+def test_pre_stall_rule_and_its_c1_exemption(settings):
+    from snr.telemetry import RobotState
+
+    st, m = RobotState(), armed(settings)
+    t = 10.0
+    for i in range(12):                                    # PWM 80, raw within 2 edges, 0.55 s
+        st.feed(follower("LEFT"), t)
+        st.feed(follower("RIGHT"), t)
+        st.feed(front(en=1, pr=80, raw=-534 - (i % 3)), t)
+        t += 0.05
+    trig = m.prestall(st)
+    assert [x.rule for x in trig] == ["pre_stall"] and "FLHL" in trig[0].detail
+    m.prestall_exempt = {"FLHL"}
+    assert m.prestall(st) == [] and m.logged and m.logged[-1].rule == "pre_stall"
+    st2, m2 = RobotState(), armed(settings)                # moving: no trigger
+    t = 10.0
+    for i in range(12):
+        st2.feed(front(en=1, pr=80, raw=-534 - 4 * i), t)
+        t += 0.05
+    assert m2.prestall(st2) == []
+    st3, m3 = RobotState(), armed(settings)                # PWM 59: not this rule (the firmware's quiet stop)
+    for i in range(12):
+        st3.feed(front(en=1, pr=59, raw=-534), 10 + 0.05 * i)
+    assert m3.prestall(st3) == []
+
+
+def test_wrong_way_moving_and_still(settings):
+    m = armed(settings)
+    m.set_targets({"FLHL": 534.0}, 0.0, {"FLHL": 534.0})
+    assert m.wrong_way(0.5, {"FLHL": 534.0}) == []          # still
+    m.set_targets({"FLHL": 500.0}, 1.0, {"FLHL": 534.0})     # a ramp starts: planned travel 34
+    assert m.wrong_way(1.05, {"FLHL": 534.0}) == []
+    assert m.wrong_way(1.1, {"FLHL": 560.0}) == []          # error 60 = 34 + 20 + 6: not past it
+    assert [t.rule for t in m.wrong_way(1.15, {"FLHL": 562.0})] == ["wrong_way"]
+    m = armed(settings)
+    m.set_targets({"FLHL": 500.0}, 0.0, {"FLHL": 500.0})
+    m.wrong_way(0.5, {"FLHL": 510.0})                        # still; error 10
+    assert m.wrong_way(0.6, {"FLHL": 515.0}) == []           # 15 < stop band 20
+    assert [t.rule for t in m.wrong_way(0.7, {"FLHL": 525.0})] == ["wrong_way"]   # 25 > 20 and grew by 15
+
+
+def test_measured_envelopes(settings):
+    m = armed(settings)
+    assert m.envelope({"FLHL": 575.0}) == []
+    assert [t.rule for t in m.envelope({"FLHL": 581.0})] == ["envelope"]
+    m.stage = "floor"
+    assert m.envelope({"FLHL": 590.0}) == [] and m.envelope({"FLHL": 340.0}) == []
+    assert m.envelope({"FLHL": 600.0}) and m.envelope({"FLHL": 330.0})
+
+
+def test_floor_residual_either_sign_before_send(settings):
+    m = armed(settings)
+    mu = [0.0] * 18
+    mu[9] = -0.26
+    assert m.net_output(mu) == []                           # table: not a trigger
+    m.stage = "floor"
+    assert [t.rule for t in m.net_output(mu)] == ["residual"]
+    mu[9] = 0.0
+    mu[15] = 0.30
+    assert m.net_output(mu)
+    mu[15] = 0.249
+    mu[2] = 0.9                                             # cams never count
+    assert m.net_output(mu) == []
+
+
+def test_leg_spread_floor_only(settings):
+    from snr import layout as L
+
+    m = armed(settings, "floor")
+    start = {h: 534.0 for h in L.HIPS}
+    m.set_targets({h: 534.0 for h in L.HIPS}, 0.0, start)
+    m.wrong_way(0.5, start)                                  # tracks become still
+    m.set_targets({h: 480.0 for h in L.HIPS}, 1.0, start)
+    meas = dict(start)
+    meas["FLHL"] = 534.0 - 70
+    assert [t.rule for t in m.leg_spread(meas)] == ["leg_spread"]
+    meas["FLHL"] = 534.0 - 50
+    assert m.leg_spread(meas) == []
+
+
+def test_tilt_only_with_live_imu_on_the_floor(settings):
+    from snr.telemetry import ImuRecord, RobotState
+
+    m = armed(settings, "floor")
+    imu = ImuRecord((0.0, 9.81 * math.sin(0.12), 9.81 * math.cos(0.12)), (0, 0, 0), 25.0, True, 1.0)
+    assert [t.rule for t in m.tilt(imu)] == ["tilt"]
+    st = RobotState()
+    _fresh(st, 1.0)
+    st.imu = imu
+    assert not any(t.rule == "tilt" for t in m.periodic(1.01, st, S.STROKES))   # imu_live is off (D3 zeros)
+    m.imu_live = True
+    assert any(t.rule == "tilt" for t in m.periodic(1.01, st, S.STROKES))
+
+
+# ------------------------------------------------------------------ config
+def test_stroke_rules():
+    from snr.config import Session
+
+    s = Session(strokes=dict(S.STROKES))
+    assert s.stroke_problems() == ([], [])
+    s.strokes["FLKL"] = 760.0
+    refuse, warn = s.stroke_problems()
+    assert refuse == [] and warn and "FLKL" in warn[0]
+    s.strokes["FLKL"] = 830.0
+    assert s.stroke_problems()[0]
+    del s.strokes["FLKL"]
+    assert "no stroke" in s.stroke_problems()[0][0]
+
+
+def test_settings_file_loads_and_lists_provisional():
+    from snr import layout
+    from snr.config import PROVISIONAL, Settings
+
+    s = Settings.load(layout.DEFAULT_SETTINGS_JSON)
+    assert s.follower_age_s == 0.150 and s.ckpt_sha256.startswith("57d8e8bb") and s.deadband == 0.25
+    assert s.floor_hip_band == (337.0, 594.0) and s.table_hip_max == 560.0
+    assert set(PROVISIONAL) <= set(Settings().to_dict())
+    with pytest.raises(ValueError):
+        Settings.load(None, not_a_setting=1)
+
+
+def test_plant_env_setdefault_and_restore():
+    from snr import layout
+
+    env = {}
+    set_now = layout.apply_plant_env(env)
+    assert env == layout.PLANT_ENV and set(set_now) == set(layout.PLANT_ENV)
+    layout.restore_env(set_now, env)
+    assert env == {}
+    with pytest.raises(RuntimeError):
+        layout.apply_plant_env({"KRABBY_PLANT": "A15+B"})
+    assert all(os.environ.get(k) == S.ENV_BEFORE[k] for k in S.PLANT_KEYS)

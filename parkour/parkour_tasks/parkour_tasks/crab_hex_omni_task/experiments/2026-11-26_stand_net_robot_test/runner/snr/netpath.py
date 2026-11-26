@@ -128,6 +128,13 @@ def load_trainer_code(*, force_shim: bool = False):
     if float(sh.H_SETTLED) != layout.H_SETTLED_EXPECTED or not sh.HW_LEG:
         raise RuntimeError(f"sh_core reads H_SETTLED {sh.H_SETTLED} (hw leg {sh.HW_LEG}); the stand net needs "
                            f"{layout.H_SETTLED_EXPECTED} on A15+B_hw1124 (is this robot-stand-network-retrain?)")
+    # sh_core loads sh_kin, its q table and R's module lazily, and sh_kin reads the plant variables at ITS import:
+    # force every lazy load now, while the plant variables are set (and refuse a mismatch at start, not mid-run)
+    import torch  # noqa: PLC0415
+
+    sh._kin()
+    sh.stand_action(torch.zeros(1, 18), torch.tensor([sh.H_SETTLED], dtype=torch.float64), deadband=0.25)
+    sh.SN.load_rst()
     pkg = types.ModuleType(_PKG)
     pkg.__path__ = [str(layout.RSL_MODULES_DIR)]
     sys.modules[_PKG] = pkg
