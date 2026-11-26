@@ -45,6 +45,7 @@ class Settings:
     target_still_s: float = 0.3
     leg_spread_edges: float = 60.0             # B5 sets it from the unloaded spread
     tilt_rad: float = 0.1
+    imu_max_age_s: float = 0.5
     table_hip_max: float = 560.0
     table_hip_abort_margin: float = 20.0
     floor_hip_band: tuple = (337.0, 594.0)     # D6: posture map 0.80-0.91 m (397-534) + 60
@@ -62,7 +63,7 @@ class Settings:
     b2_steps_edges: tuple = (60, 120, 200)
     b3_rates_hz: tuple = (5.0, 10.0, 20.0)
     b3_seconds: float = 60.0
-    b3_step_edges: int = 30
+    b3_step_edges: int = 80                    # latency probe: >= the 60-80 breakaway, or nothing moves
     b4_seconds: float = 300.0
     b5_hold_s: float = 120.0
     b5_low_m: float = 0.80

@@ -1,7 +1,10 @@
 """Non-blocking operator console. The H key is live in every mode and at every prompt.
 
-* :class:`WindowsConsole` (the laptop): ``msvcrt.kbhit`` / ``getwch``, one key at a time -- an ``h`` or ``H`` key
-  sends H at once, wherever the runner is, and is never part of an answer (no prompt answer contains an h).
+* :class:`WindowsConsole` (the laptop): ``msvcrt.kbhit`` / ``getwch``, one key at a time. **Esc** sends H at once,
+  anywhere; so does ``h`` / ``H`` typed as the FIRST key of a line (an empty input buffer). No command or answer
+  starts with an h (re-home is ``rehome``, hold mode is ``fixed``, help is ``?``); an h later in a line (``b2 flhl``)
+  is ordinary text. QuickEdit is switched off for this console (a selection would freeze every print, and with
+  it the loop, the monitor and the H key).
 * :class:`LineConsole` (any OS, no POSIX-only API): a daemon thread reads whole lines from stdin; a line that is
   ``h`` sends H. For the desktop / a terminal without msvcrt.
 * :class:`ScriptedConsole` (tests, the A3 rehearsal): answers and keys fed by the harness.
@@ -29,11 +32,28 @@ class Console:
 
 
 class WindowsConsole(Console):
-    def __init__(self):
-        import msvcrt  # noqa: PLC0415  (Windows only)
-
-        self.msvcrt = msvcrt
+    def __init__(self, msvcrt_module=None, *, quickedit_off: bool = True):
+        if msvcrt_module is None:
+            import msvcrt as msvcrt_module  # noqa: PLC0415  (Windows only)
+        self.msvcrt = msvcrt_module
         self.buf = ""
+        if quickedit_off:
+            self.disable_quickedit()
+
+    @staticmethod
+    def disable_quickedit() -> bool:
+        try:
+            import ctypes  # noqa: PLC0415
+
+            k32 = ctypes.windll.kernel32
+            h = k32.GetStdHandle(-10)                   # STD_INPUT_HANDLE
+            mode = ctypes.c_uint32()
+            if not k32.GetConsoleMode(h, ctypes.byref(mode)):
+                return False
+            # clear ENABLE_QUICK_EDIT_MODE (0x40); ENABLE_EXTENDED_FLAGS (0x80) makes the change stick
+            return bool(k32.SetConsoleMode(h, (mode.value & ~0x40) | 0x80))
+        except Exception:  # noqa: BLE001
+            return False
 
     def poll(self):
         m = self.msvcrt
@@ -42,9 +62,8 @@ class WindowsConsole(Console):
             if ch in ("\x00", "\xe0"):          # function / arrow key prefix: drop the second code
                 m.getwch()
                 continue
-            if ch in HOLD_KEYS:
+            if ch == "\x1b" or (ch in HOLD_KEYS and not self.buf):
                 self.buf = ""
-                print(" [H]", flush=True)
                 return ("hold", None)
             if ch == "\x03":
                 raise KeyboardInterrupt

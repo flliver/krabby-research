@@ -6,13 +6,13 @@ REQ run1, 2026-11-26. Branch `stand-net-robot-runner`: f6a19e90 (robot-stand-net
 - **A2 passes in both desktop venvs.**
   - The golden reproduces: cams within 1.53e-5, hips and knees within 4.8e-6, and the deadband's zero pattern matches exactly on all 570 stand rows.
   - At pinned neutral rows, model_1500's largest hip or knee residual is 0.022, against the gate of 0.1.
-- **A3 passes 38 of 38 checks.**
+- **A3 passes 39 of 39 checks** (final code, one run of 316 s).
   - Every abort rule fired, and every exit the runner survives sent H.
   - No T went out after any H until the operator re-armed.
   - The bridge matched the oracle within 0.9 counts.
   - The plant, set to the oracle's 0.80 m counts, read the posture map back with SIDE applied.
-- **Unit tests:** 50 pass in isaac_venv; 48 pass and 2 skip in fwtest-venv.
-- **The code review:** see "Code review" below.
+- **Unit tests:** 59 pass in isaac_venv; 57 pass and 2 skip in fwtest-venv.
+- **The code review (fable·high)** found 21 issues, 2 of them blockers. Both blockers and every major are fixed and re-tested; 3 minors are listed as open ("Code review").
 
 ## What was built, and where
 
@@ -34,7 +34,7 @@ All paths are under `experiments/2026-11-26_stand_net_robot_test/`.
 | `runner/a3/` | A3: `plant.py` (the 18-joint kinematic plant), `host.py` (three-board PTY host), `drive_runner.py` (the runner as a child process), `rehearse.py` (scenarios and checks) → `results/a3_rehearsal.json`. |
 | `runner/OPERATOR_SHEET.md` | The one page for A4. |
 | `runner/probe_refs/` | The audit's probe scripts, copied for reference (their paths still point at the audit tree). |
-| `tests/unit/test_stand_runner_{obs,net,bridge,monitor}.py` | Unit tests. |
+| `tests/unit/test_stand_runner_{obs,net,bridge,monitor,runtime}.py` | Unit tests. |
 
 ## A2: offline port check (both venvs)
 
@@ -71,7 +71,7 @@ At neutral each knee residual is −SIDE × its hip residual, for example hips (
 
 ## A3: firmware-in-loop rehearsal (fwtest-venv)
 
-Command: `CUDA_VISIBLE_DEVICES= fwtest-venv/bin/python runner/a3/rehearse.py --out <dir>`. It took 300 s, with 8 runner sessions.
+Command: `CUDA_VISIBLE_DEVICES= fwtest-venv/bin/python runner/a3/rehearse.py --out <dir>`. It took 316 s, with 8 runner sessions.
 
 **Setup.**
 - The copied `libkrabby_host.so` (from jolly-boyd at 0b2ccfe4, sha256 e0a3e83a…) runs the hallcal-1125 sketch on three boards.
@@ -96,7 +96,8 @@ Command: `CUDA_VISIBLE_DEVICES= fwtest-venv/bin/python runner/a3/rehearse.py --o
 | Hip teleported to 595 on the table | `envelope` (with `wrong_way`) |
 | Blocked hip on a **step** target (B2's 120-edge step) | `pre_stall` at 0.69 s; no ERR STALL followed and SENS stayed E (home kept) |
 | Blocked hip on a **ramped** target (0.9134 → 0.80) | `pre_stall` came **first**, not ERR STALL (see findings) |
-| Re-home after the stalls (`home`) | pass |
+| Re-home after the stalls (`rehome`) | pass |
+| `rehome` in the floor stage (table at 34 in) | the stage drops to table; C SEEK and Neutral complete with no abort |
 | C1 timed jogs | J at 80 / 100 / 128 / 150, H after 0.50 / 0.51 / 0.50 / 0.50 s; no abort; the loaded T step broke away at PWM −62 |
 | Tilt at the parser (floor, live IMU) | `tilt` roll 0.150 |
 | Commanded hip below the floor band (`run 30 0.62`) | `bridge` abort at 334.6 |
@@ -138,6 +139,14 @@ Command: `CUDA_VISIBLE_DEVICES= fwtest-venv/bin/python runner/a3/rehearse.py --o
 - **"Settled rows" count only telemetry frames from after the command.** A3 caught Neutral passing on stale frames from before the T went out.
 - **B5's 2-minute hold runs the net in run mode at 0.9134 m** (closed loop), not hold mode.
 - **C1:** between pushes, the operator's "ready" answer is the re-arm for that push. The loaded T step goes to the hip alone, raw, past the change limit.
+- **The hold key.** On the laptop console it is **Esc** (anywhere), or **h** as the first key of a line. The card's "H key" stays, but an h inside a line is text. That needs command names that don't start with h: `rehome` (was `home`), `fixed` (hold mode), `?` (help). The line console (desktop, A3) takes a line of just `h`.
+- **Input typed before a question is shown is discarded**, so no typed-ahead `y` answers the next question unread. An Esc or h in it still holds.
+- **`rehome` sets the stage to `table`**, since the table is at 34 in and the feet hang clear; the floor needs `stage floor` and D1 again. **D2 needs D1, and D3 needs D2, passed in this runner process** since the last re-home or floor H; the session file alone does not count. D3 asks if B5 is not marked complete.
+- **Any H on the floor clears those in-process passes** (the body is back on the table).
+- **A refused precondition sends nothing**, not even H: `Refused` for a wrong stage, a missing pass or joints not ready. A gate failure is a stop-and-ask, and sends H.
+- **An unexpected exception inside a menu command sends H and keeps the session connected** (AUDIT 7); only `quit`, a signal or Ctrl-C end the process (H first).
+- **Every runner timer is monotonic.** `raw.log` carries wall and monotonic time.
+- **D3 checks C1's PWM-128 force before any step.** It uses the scale reading as read (PLAN: about 26 kg on the scale), not the reading minus the pre-push value.
 
 ## Observation choices
 
@@ -182,12 +191,47 @@ cd <worktree> && CUDA_VISIBLE_DEVICES= <venv>/bin/python -m pytest -q -p no:cach
 
 They cover the history ring, the 5-step height refresh, the limiter dt, restore on f6a19e90 (RESTORE_TIMEOUT_S 5.695), the builder's columns against smoke-capture rows, the agent.yaml pin, the rsl_rl shim against the real one, the golden, the bridge against the oracle, every monitor rule, the parser and the config.
 
-- isaac_venv: 50 passed.
-- fwtest-venv: 48 passed, 2 skipped (the shim-vs-real-rsl_rl and agent.yaml content checks need rsl_rl or yaml).
+`test_stand_runner_runtime.py` drives the Runner and the menu against a fake link: the arm gate on `neutral`, the floor table question, typed-ahead input, H on an internal error and on shutdown, refused stale passes, bad arguments, and the Windows hold keys.
+
+- isaac_venv: 59 passed.
+- fwtest-venv: 57 passed, 2 skipped (the shim-vs-real-rsl_rl and agent.yaml content checks need rsl_rl or yaml).
 
 ## Code review (fable·high)
 
-(filled in below)
+One unanchored reviewer (Fable 5.2, high effort) read the code against PLAN's A1-A3 and Abort rules; it was given no conclusions. It returned 21 findings.
+
+| # | Sev | Finding (short) | Status |
+|---|---|---|---|
+| 1 | blocker | menu `neutral` re-armed and sent targets with no arm prompt, SENS check or floor table question | **fixed**: it goes through `arm()`; only the start / re-home path (after "Send Neutral now?") skips it. Tests `test_menu_neutral_*`. |
+| 2 | blocker | Windows console: every h keystroke was Hold All, so `home`, `hold`, `help` and `b2 <hip>` could not be typed | **fixed**: Esc, or h as the first key of a line; commands renamed. `test_windows_console_hold_keys` |
+| 3 | major | `rehome` in the floor stage aborted at once (floor envelope on curled hips) | **fixed**: the stage drops to table for the re-home. A3 `rehome_from_floor_stage` |
+| 4 | major | typed-ahead input answered the next question | **fixed**: input is drained before every prompt. `test_typed_ahead_input_*` |
+| 5 | major | D2 / D3 passed on stale session-file results; a missing B5 passed silently | **fixed**: in-process passes; B5 `complete` flag and incremental exits. `test_d2_and_d3_refuse_*` |
+| 6 | major | safety timers on the wall clock | **fixed**: monotonic throughout |
+| 7 | major | B5 settled gate read one net row; hold / dwell exits uncounted; missing row passed | **fixed**: a window of rows (the 2-min hold, each dwell + 1 s after settling); no rows = fail |
+| 8 | major | B2 could not get past a joint that would not break away, and stored nothing | **fixed**: the aborted step is recorded, the summary runs, `b2 <joint> <step>` resumes |
+| 9 | major | B2's stop band included steps where the joint never moved | **fixed**: only legs that moved ≥ half the step; the rest are listed |
+| 10 | major | exceptions in a menu command ended the session, or were swallowed without H | **fixed**: `BadArgs` sends nothing; any other exception sends H and keeps the session. `test_internal_error_*`, `test_bad_arguments_*` |
+| 11 | minor | D3's force check came only after the down-steps; scale delta vs reading; c1 re-run kept old pushes | **fixed**: checked first, on the reading; a re-run replaces that leg's pushes |
+| 12 | minor | B3: an age abort gave no gap distribution; the 30-edge latency probe gets PWM 30 and never moves | **fixed**: gaps kept on abort; probe 80 edges. The 150 ms trigger stays armed in B3 as the brief says (an age abort is the B3 fail) |
+| 13 | minor | tilt rule used invalid samples and went silent if the IMU dropped | **fixed**: `imu_lost` trigger (floor, live IMU) on a missing, invalid or stale (> 0.5 s) sample |
+| 14 | minor | stop-and-ask inconsistent about H | **fixed**: preconditions are `Refused` (no H); gate fails send H |
+| 15 | minor | C SEEK knew only DONE / FAIL | **fixed**: the SDK's `cal_robot_finished`; any non-DONE end is a stop-and-ask |
+| 16 | minor | Windows: H echo printed before returning; QuickEdit can freeze the loop | **fixed / partly**: no echo; QuickEdit switched off with `SetConsoleMode` (best effort, **untested on Windows**) |
+| 17 | minor | C1 loaded step took `raw0` before the prompt | **fixed**: read after it |
+| 18 | minor | a stopped start (version / boards) could be bypassed with `home` | **fixed**: `rehome` runs the board and version checks first unless they passed |
+| 19 | minor | the jog-back decision used homes from the last C SEEK (stale after a board reset) | **mitigated**: the estimate is shown as unreliable and the operator decides by eye. **Open:** the jog runs with the monitor disarmed (timeout 6 s, a progress check, operator hand on the power cut). |
+| 20 | minor | test gaps: `loop_tick` unused, no Runner / console tests, a weak builder test, loose A3 matches | **fixed / partly**: the runner now uses `monitor.loop_tick`; 9 runtime tests added. **Open:** the builder test still copies the non-joint columns from the capture rows, so it checks column placement and the kinematics round trip, not the pinned values. The A3 informational checks (`floor_lagging_hip_aborts`, `ramped_blocked_joint_aborts`) still pass on any abort; their first rule is recorded in the results. |
+| 21 | minor | no warm-up forward before arming | **fixed**: 3 forwards at start, with a warning if > half the period |
+
+The reviewer also confirmed correct, from reading:
+- joint order, SIDE, per-knee S, T arithmetic, rounding and both finite checks;
+- the 1149 row against observations.py, including the mask, the estimator columns and history;
+- the limiter dt;
+- that every exit the process survives sends H;
+- that nothing POSIX-only is in the runner path.
+
+It did not check real Windows behaviour (msvcrt, COM6, QuickEdit, timer resolution).
 
 ## Open questions for Nick or the laptop
 

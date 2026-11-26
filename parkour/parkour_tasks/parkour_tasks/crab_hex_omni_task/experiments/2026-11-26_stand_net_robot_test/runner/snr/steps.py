@@ -8,16 +8,33 @@ from __future__ import annotations
 import math
 import statistics
 import time
+import traceback
 
 from . import layout as L
 from .bridge import counts_from_pos, fw_target, t_from_counts
-from .runner import Abort, HoldTicker, NetTicker, OperatorHold, Quit, StopAndAsk
+from .runner import Abort, BadArgs, HoldTicker, NetTicker, OperatorHold, Quit, Refused, StopAndAsk
 
-HELP = """commands:
-  status | arm | stage table|floor | neutral | home | quit
-  shadow <s> | hold <s> | run <s> [h_m]
-  b2 [JOINT ...] | b3 | b4 | b5 | c1 <LEG> | d1 | d2 | d3
-  (h = Hold All, at any time)"""
+HELP = """commands (none starts with h: on the laptop console Esc, or h as the first key of a line, is Hold All):
+  status | arm | stage table|floor | neutral | rehome | quit | ?
+  shadow <s> | fixed <s> (hold mode) | run <s> [h_m]
+  b2 [JOINT ...] [STEP ...] | b3 | b4 | b5 | c1 <LEG> | d1 | d2 | d3"""
+
+
+def _num(args, i, default, *, lo=None, hi=None, what="value"):
+    if len(args) <= i:
+        return default
+    try:
+        v = float(args[i])
+    except ValueError as exc:
+        raise BadArgs(f"{what} must be a number, got {args[i]!r}") from exc
+    if not math.isfinite(v) or (lo is not None and v < lo) or (hi is not None and v > hi):
+        raise BadArgs(f"{what} {v:g} outside [{lo}, {hi}]")
+    return v
+
+
+def _no_args(cmd, args):
+    if args:
+        raise BadArgs(f"{cmd} takes no arguments")
 
 
 # =========================================================================== menu
@@ -37,37 +54,51 @@ def menu(r) -> None:
         try:
             if cmd in ("quit", "exit", "q"):
                 raise Quit()
-            elif cmd == "help":
+            elif cmd in ("?", "help"):
                 r.say(HELP)
             elif cmd == "status":
                 status(r)
             elif cmd == "arm":
+                _no_args(cmd, args)
                 r.arm(why="operator")
             elif cmd == "stage":
                 set_stage(r, args[0] if args else "")
             elif cmd == "neutral":
+                _no_args(cmd, args)
                 r.neutral()
-            elif cmd == "home":
+            elif cmd in ("rehome", "home"):
+                _no_args(cmd, args)
                 r.home()
             elif cmd == "shadow":
-                r.run_mode(float(args[0]) if args else 60.0, send=False, label="shadow")
-            elif cmd == "hold":
-                r.hold_mode(float(args[0]) if args else 60.0, r.neutral_t or r.posture_t(r.sh.H_SETTLED))
+                r.run_mode(_num(args, 0, 60.0, lo=0.1, hi=3600, what="seconds"), send=False, label="shadow")
+            elif cmd in ("fixed", "hold"):
+                secs = _num(args, 0, 60.0, lo=0.1, hi=3600, what="seconds")
+                r.hold_mode(secs, r.neutral_t or r.posture_t(r.sh.H_SETTLED))
             elif cmd == "run":
-                h = float(args[1]) if len(args) > 1 else None
-                r.run_mode(float(args[0]) if args else 60.0, send=True, h_target=h, label="run")
+                secs = _num(args, 0, 60.0, lo=0.1, hi=3600, what="seconds")
+                h = _num(args, 1, None, lo=float(r.sh.H_MIN), hi=float(r.sh.H_MAX), what="height (m)")
+                r.run_mode(secs, send=True, h_target=h, label="run")
             elif cmd in STEPS:
-                STEPS[cmd](r, *args)
+                STEPS[cmd](r, args)
             else:
                 r.say(f"unknown command {cmd!r}\n{HELP}")
         except Quit:
             raise
         except OperatorHold:
             r.say("  stopped by the operator's H.")
+        except Refused as exc:
+            r.say(f"  {cmd} refused (nothing sent): {exc}")
         except (Abort, StopAndAsk) as exc:
             r.say(f"  {cmd} stopped: {exc}")
-        except (ValueError, IndexError) as exc:
-            r.say(f"  bad arguments: {exc}")
+        except BadArgs as exc:
+            r.say(f"  bad arguments (nothing sent): {exc}")
+        except Exception as exc:  # noqa: BLE001  -- keep the one COM6 session; H first
+            tb = traceback.format_exc()
+            try:
+                r._hold("internal_error", tb[-3000:])
+            finally:
+                r.say(f"  INTERNAL ERROR in {cmd} -> H sent, disarmed (the session stays connected): "
+                      f"{type(exc).__name__}: {exc}")
         finally:
             r.in_step = None
             r.session.save()
@@ -75,7 +106,7 @@ def menu(r) -> None:
 
 
 def status(r) -> None:
-    now = time.time()
+    now = time.monotonic()
     r.say(f"stage {r.stage}  armed link={r.link.armed} monitor={r.monitor.armed} boot_rule={r.monitor.boot_armed}"
           f"  homed={r.homed}  net {r.s.net_hz:g} Hz")
     r.say("  telemetry age ms: " + " ".join(f"{b} {1e3 * r.state.age(b, now):.0f}" for b in L.BOARDS))
@@ -93,7 +124,7 @@ def status(r) -> None:
 
 def set_stage(r, stage: str) -> None:
     if stage not in ("table", "floor"):
-        raise ValueError("stage table|floor")
+        raise BadArgs("stage table|floor")
     if stage == "floor":
         r.require("FLOOR stage: belly on the table at its full 34 in, the runner homed there in this session?",
                   why="floor stage preconditions")
@@ -106,7 +137,7 @@ def set_stage(r, stage: str) -> None:
 
 def _require_stage(r, stage: str) -> None:
     if r.stage != stage:
-        raise StopAndAsk(f"this step runs in the {stage} stage (now {r.stage}): 'stage {stage}'")
+        raise Refused(f"this step runs in the {stage} stage (now {r.stage}): 'stage {stage}'")
 
 
 def _results(r, key: str) -> dict:
@@ -120,20 +151,34 @@ B2_EXPECT = {
 }
 
 
-def b2(r, *joints) -> None:
-    """One joint at a time: T steps of ~60 / 120 / 200 edges down from Neutral and back (hips stay <= 560)."""
+def b2(r, args) -> None:
+    """One joint at a time: T steps of ~60 / 120 / 200 edges down from Neutral and back (hips stay <= 560).
+    ``b2 [JOINT ...] [STEP ...]``: e.g. ``b2 flhl 200`` resumes one joint at one step after an abort. A step that
+    aborts (a pre-stall H on a joint that would not break away) is recorded, then B2 stops for the operator."""
     _require_stage(r, "table")
-    names = [j.upper() for j in joints] or list(L.HIPS_KNEES)
+    names = [a.upper() for a in args if not a.isdigit()] or list(L.HIPS_KNEES)
+    steps = [int(a) for a in args if a.isdigit()] or [int(x) for x in r.s.b2_steps_edges]
     for n in names:
         if n not in L.HIPS_KNEES:
-            raise ValueError(f"unknown joint {n}")
+            raise BadArgs(f"unknown joint {n}")
+    for st in steps:
+        if not 10 <= st <= 300:
+            raise BadArgs(f"step {st} edges outside 10-300")
     res = _results(r, "b2")
     neutral = r.neutral_t or r.posture_t(r.sh.H_SETTLED)
-    for n in names:
-        for step in r.s.b2_steps_edges:
-            res[f"{n}:{step}"] = b2_one(r, n, int(step), neutral)
-            r.session.save()
-    summarize_b2(r)
+    try:
+        for n in names:
+            for step in steps:
+                try:
+                    res[f"{n}:{step}"] = b2_one(r, n, int(step), neutral)
+                except (Abort, StopAndAsk) as exc:
+                    res[f"{n}:{step}"] = {"joint": n, "step": step, "abort": str(exc)}
+                    r.say(f"  B2 {n} {step}: stopped ({exc}); resume with 'b2 {n.lower()} <step>' after 'arm'")
+                    raise
+                finally:
+                    r.session.save()
+    finally:
+        summarize_b2(r)
 
 
 def b2_one(r, n: str, step: int, neutral: dict) -> dict:
@@ -151,7 +196,7 @@ def b2_one(r, n: str, step: int, neutral: dict) -> dict:
         if not r.link.armed:
             r.arm(why="B2")
         r.ticker = tk
-        t_send = time.time()
+        t_send = time.monotonic()
         first_move = None
 
         def watch():
@@ -162,7 +207,7 @@ def b2_one(r, n: str, step: int, neutral: dict) -> dict:
                 x = r.counts_from_raw(n)
                 if first_move is None and x is not None and meas0 is not None and abs(x - meas0) >= 3:
                     first_move = jr.t
-            return time.time() - t_send > 0.5 and r.state.settled(frames=r.s.settle_frames, since=t_send + 0.3)
+            return time.monotonic() - t_send > 0.5 and r.state.settled(frames=r.s.settle_frames, since=t_send + 0.3)
 
         try:
             settled = r.wait(r.s.settle_timeout_s, until=watch)
@@ -197,10 +242,20 @@ def b2_one(r, n: str, step: int, neutral: dict) -> dict:
     return out
 
 
+def _moved(v, leg) -> bool:
+    m = v[leg].get("moved")
+    return m is not None and abs(m) >= 0.5 * v["step"]
+
+
 def summarize_b2(r) -> None:
+    """The stop band comes only from legs that settled AFTER MOVING at least half their step (a quiet-stopped joint
+    that never broke away says nothing about the stop band); those that did not move are listed."""
     res = _results(r, "b2")
     errs = [abs(v[leg]["final_error"]) for v in res.values() if isinstance(v, dict) and "out" in v
-            for leg in ("out", "back") if v[leg].get("final_error") is not None and v[leg].get("settled")]
+            for leg in ("out", "back") if v[leg].get("final_error") is not None and v[leg].get("settled")
+            and _moved(v, leg)]
+    stuck = sorted(k for k, v in res.items() if isinstance(v, dict) and "out" in v and not _moved(v, "out"))
+    aborted = sorted(k for k, v in res.items() if isinstance(v, dict) and "abort" in v)
     knee_ok = {}
     for key, v in res.items():
         if not isinstance(v, dict) or "out" not in v or not v["joint"].endswith("KL"):
@@ -210,17 +265,21 @@ def summarize_b2(r) -> None:
         knee_ok.setdefault(v["step"], []).append(good)
     reliable = [s for s, oks in sorted(knee_ok.items()) if oks and all(oks) and len(oks) == 6]
     summary = {"stop_band_edges": max(errs) if errs else None,
-               "reliable_knee_step_edges": min(reliable) if reliable else None}
+               "reliable_knee_step_edges": min(reliable) if reliable else None,
+               "did_not_move": stuck, "aborted": aborted}
     r.session.results["b2_summary"] = summary
     r.say(f"B2 summary: stop band {summary['stop_band_edges']} edges; reliable knee step "
-          f"{summary['reliable_knee_step_edges']} (AUDIT 9: ask about knee steps now, before D1-D2)")
+          f"{summary['reliable_knee_step_edges']} (AUDIT 9: ask about knee steps now, before D1-D2); "
+          f"did not move {stuck}; aborted {aborted}")
     if summary["reliable_knee_step_edges"] is None or summary["reliable_knee_step_edges"] > r.s.d3_knee_range_edges:
         r.say(f"  STOP AND ASK (D4): no reliable knee step within the {r.s.d3_knee_range_edges:g} edges D3 has")
 
 
 # =========================================================================== B3
-def b3(r) -> None:
-    """12-joint T streams near Neutral at 5, 10, 20 Hz, 60 s each: gaps, loop slowdown, ERR FWD, latency."""
+def b3(r, args=()) -> None:
+    """12-joint T streams near Neutral at 5, 10, 20 Hz, 60 s each: gaps, loop slowdown, ERR FWD, latency. The
+    follower-age trigger stays armed (an age abort IS a B3 fail -> D4); the gaps up to the abort are kept."""
+    _no_args("b3", args)
     _require_stage(r, "table")
     neutral = r.neutral_t or r.posture_t(r.sh.H_SETTLED)
     res = _results(r, "b3")
@@ -232,22 +291,23 @@ def b3(r) -> None:
         if not r.link.armed:
             r.arm(why="B3")
         r.ticker = tk
-        t0 = time.time()
-        last = [time.time()]
+        t0 = time.monotonic()
+        last = [time.monotonic()]
         nudge_at = t0 + 10.0
         try:
-            while time.time() - t0 < r.s.b3_seconds:
+            while time.monotonic() - t0 < r.s.b3_seconds:
                 r.service()
-                now = time.time()
+                now = time.monotonic()
                 loop_gaps.append(now - last[0])
                 last[0] = now
                 if now >= nudge_at:
                     lat.append(b3_latency(r, tk, neutral))
-                    nudge_at = time.time() + 10.0
+                    nudge_at = time.monotonic() + 10.0
                 time.sleep(0.002)
         except Abort as exc:
-            res[f"{hz:g}"] = {"gate": "FAIL", "abort": str(exc)}
-            r.say(f"B3 {hz:g} Hz: GATE FAIL ({exc}) -> stop and ask (D4)")
+            res[f"{hz:g}"] = {"gate": "FAIL", "abort": str(exc), "latency_s": lat,
+                              "gaps_s": {b: r.state.gap_stats(b, idx[b]) for b in L.BOARDS}}
+            r.say(f"B3 {hz:g} Hz: GATE FAIL ({exc}) -> stop and ask (D4); gaps so far {res[f'{hz:g}']['gaps_s']}")
             raise StopAndAsk(f"B3 {hz:g} Hz gate fail: {exc}") from exc
         finally:
             r.ticker = None
@@ -263,7 +323,7 @@ def b3(r) -> None:
                                                f"{1e3 * g.get('max', float('nan')):.0f} ms" for b, g in gaps.items())
               + f"; latency {lat}; gate {out['gate']}")
         if not follower_ok:
-            raise StopAndAsk(f"B3 {hz:g} Hz: a follower gap reached {r.s.follower_age_s * 1e3:.0f} ms (D4)")
+            r.stop_and_ask(f"B3 {hz:g} Hz: a follower gap reached {r.s.follower_age_s * 1e3:.0f} ms (D4)")
 
 
 def b3_latency(r, tk, neutral: dict) -> dict:
@@ -275,7 +335,7 @@ def b3_latency(r, tk, neutral: dict) -> dict:
         t_new[n] = t_from_counts(n, c - step if n.endswith("HL") else c + step, r.S.get(n))
     raw0 = {n: r.state.joints[n].raw for n in L.HIPS_KNEES if n in r.state.joints}
     tk.t_values = t_new
-    t_send = time.time()
+    t_send = time.monotonic()
     first = {}
 
     def moved():
@@ -300,9 +360,9 @@ def shadow_gate(r, seconds: float, *, label: str) -> dict:
 
     tk = NetTicker(r, send=False, h_target=float(r.sh.H_SETTLED), label=label)
     r.ticker = tk
-    t0 = time.time()
+    t0 = time.monotonic()
     try:
-        while time.time() - t0 < seconds:
+        while time.monotonic() - t0 < seconds:
             r.service()
             errs = r.tracking_errors(neutral_fw)
             if errs:
@@ -310,7 +370,7 @@ def shadow_gate(r, seconds: float, *, label: str) -> dict:
             time.sleep(0.003)
     finally:
         r.ticker = None
-    rate = tk.n / max(1e-6, time.time() - t0)
+    rate = tk.n / max(1e-6, time.monotonic() - t0)
     gate = {"max_neutral_error_edges": worst["angle_err"], "max_residual": tk.stats["max_res"],
             "residual_exits": tk.stats["exits"], "steps": tk.n, "rate_hz": rate,
             "angles_ok": worst["angle_err"] <= r.s.stop_band_edges,
@@ -319,33 +379,39 @@ def shadow_gate(r, seconds: float, *, label: str) -> dict:
     return gate
 
 
-def b4(r) -> None:
+def b4(r, args=()) -> None:
     """Shadow run, 5 min: the joints sit at Neutral, nothing is sent from the net."""
+    _no_args("b4", args)
     _require_stage(r, "table")
     gate = shadow_gate(r, r.s.b4_seconds, label="b4_shadow")
     r.session.results["b4"] = gate
     r.recorder.event("b4", **gate)
     r.say(f"B4 gate {'PASS' if gate['pass'] else 'FAIL'}: {gate}")
     if not gate["pass"]:
-        raise StopAndAsk(f"B4 gate failed: {gate}")
+        r.stop_and_ask(f"B4 gate failed: {gate}")
 
 
 # =========================================================================== settled-row gate (B5, D3)
-def settled_gate(r, *, label: str) -> dict:
+def settled_gate(r, tk: NetTicker, *, label: str, window_s: float = 1.0) -> dict:
+    """PLAN B5 / D3 settled rows: wait for every joint EN 0 and PWM < 20, then read ``window_s`` more of net rows.
+    Pass: settled, every hip / knee within 20 edges of its target, and NO row of the window (nor any row since
+    ``tk.window_reset``) with a hip / knee residual past the deadband, either sign. No net row at all fails."""
     ok = r.settle()
-    last = r.last_net or {}
+    r.wait(window_s)
     errs = r.tracking_errors()
     worst = max((abs(e) for e in errs.values()), default=None)
     gate = {"label": label, "settled": ok, "max_error_edges": worst, "errors": {k: round(v, 1) for k, v in errs.items()},
-            "residual": last.get("max_res")}
-    gate["pass"] = bool(ok and worst is not None and worst <= 20.0 and (last.get("max_res") or 0.0) < r.s.deadband)
+            "rows": tk.win["rows"], "max_residual": tk.win["max_res"], "residual_exits": tk.win["exits"]}
+    gate["pass"] = bool(ok and worst is not None and worst <= 20.0 and tk.win["rows"] > 0 and tk.win["exits"] == 0)
     r.recorder.event("settled_gate", **gate)
+    tk.window_reset()
     return gate
 
 
 def ramp_watch(r, tk: NetTicker, h_to: float, *, label: str) -> dict:
     """Run the net toward ``h_to`` until the limiter reaches it; log lag, hip spread and residual exits."""
     tk.h_target = float(h_to)
+    tk.window_reset()
     hips0 = {h: r.counts_from_raw(h) for h in L.HIPS}
     lag, spread, exits = 0.0, 0.0, 0
     n0 = tk.stats["exits"]
@@ -358,17 +424,20 @@ def ramp_watch(r, tk: NetTicker, h_to: float, *, label: str) -> dict:
         spread = max(spread, max(prog) - min(prog))
         time.sleep(0.003)
     exits = tk.stats["exits"] - n0
+    tk.window_reset()          # the settled gate that follows reads only its own rows
     out = {"label": label, "h_to": h_to, "max_lag_edges": lag, "hip_spread_edges": spread, "residual_exits": exits}
     r.recorder.event("ramp", **out)
     return out
 
 
 # =========================================================================== B5
-def b5(r) -> None:
-    """Closed loop unloaded: 2 min at zero height, then 0.9134 -> 0.80 -> 0.9134 m, three times."""
+def b5(r, args=()) -> None:
+    """Closed loop unloaded: 2 min at zero height, then 0.9134 -> 0.80 -> 0.9134 m, three times. ``complete`` and
+    ``ramp_residual_exits`` are written as it goes (D3 asks if B5 is incomplete or had exits)."""
+    _no_args("b5", args)
     _require_stage(r, "table")
     hs, lo = float(r.sh.H_SETTLED), float(r.s.b5_low_m)
-    res = {"ramps": [], "gates": []}
+    res = {"ramps": [], "gates": [], "complete": False, "ramp_residual_exits": 0}
     r.session.results["b5"] = res
     if not r.link.armed:
         r.arm(why="B5")
@@ -378,7 +447,7 @@ def b5(r) -> None:
     r.ticker = tk
     try:
         r.wait(r.s.b5_hold_s)
-        g = settled_gate(r, label="b5_hold")
+        g = settled_gate(r, tk, label="b5_hold")          # its residual window covers the whole 2-minute hold
         res["gates"].append(g)
         if not g["pass"]:
             r.stop_and_ask(f"B5 settled tracking failure (D4): {g}")
@@ -386,8 +455,10 @@ def b5(r) -> None:
         for cyc in range(int(r.s.b5_cycles)):
             for h_to in (lo, hs):
                 res["ramps"].append(ramp_watch(r, tk, h_to, label=f"b5_c{cyc}_{h_to:g}"))
+                res["ramp_residual_exits"] = sum(x["residual_exits"] for x in res["ramps"])
+                r.session.save()
                 r.wait(r.s.b5_dwell_s)
-                g = settled_gate(r, label=f"b5_c{cyc}_{h_to:g}")
+                g = settled_gate(r, tk, label=f"b5_c{cyc}_{h_to:g}")   # the dwell's rows included
                 res["gates"].append(g)
                 if not g["pass"]:
                     r.stop_and_ask(f"B5 settled tracking failure (D4): {g}")
@@ -399,11 +470,14 @@ def b5(r) -> None:
                     tk = NetTicker(r, send=True, h_target=lo, label="b5")
                     r.limiter.reset(None, lo)
                     r.ticker = tk
+                    r.wait(0.5)
+                    tk.window_reset()
                 r.session.save()
     finally:
         r.ticker = None
     exits = sum(x["residual_exits"] for x in res["ramps"])
     res["ramp_residual_exits"] = exits
+    res["complete"] = True
     res["max_hip_spread_edges"] = max((x["hip_spread_edges"] for x in res["ramps"]), default=None)
     r.say(f"B5 done: ramp residual exits {exits}; max unloaded hip spread {res['max_hip_spread_edges']} edges "
           f"(leg-spread trigger now {r.s.leg_spread_edges:g}: set it from this, AUDIT 20)")
@@ -426,14 +500,15 @@ def b5_inclinometer(r, res: dict) -> None:
 
 
 # =========================================================================== C1
-def c1(r, leg: str = "") -> None:
+def c1(r, args) -> None:
     """Rod force and self-lock on one leg: T to the stand posture, four timed hip jogs, then the loaded T step."""
+    if len(args) != 1 or args[0].upper() not in L.LEGS:
+        raise BadArgs("c1 <LEG> (FL FR ML MR RL RR)")
     _require_stage(r, "table")
-    leg = leg.upper()
-    if leg not in L.LEGS:
-        raise ValueError("c1 <LEG> (FL FR ML MR RL RR)")
+    leg = args[0].upper()
     hip, knee = f"{leg}HL", f"{leg}KL"
-    res = _results(r, "c1").setdefault(leg, {"pushes": []})
+    res = {"pushes": []}                       # a re-run replaces that leg's pushes
+    _results(r, "c1")[leg] = res
     t = dict(r.neutral_t or r.posture_t(r.sh.H_SETTLED))
     t[hip] = t_from_counts(hip, r.s.c1_hip_counts, None)
     t[knee] = t_from_counts(knee, r.s.c1_knee_c, r.S[knee])
@@ -479,18 +554,18 @@ def c1_push(r, hip: str, knee: str, pwm: int, attempt: int) -> dict:
     r.link.armed = True
     r.monitor.armed = True
     samples = []
-    t0 = time.time()
+    t0 = time.monotonic()
     r.link.send_jog(hip, pwm)
     try:
         def collect():
             jr = r.state.joints.get(hip)
             if jr is not None and (not samples or samples[-1][0] != jr.t):
                 samples.append((jr.t, jr.raw, jr.pwm, jr.current))
-            return time.time() - t0 >= r.s.c1_push_s
+            return time.monotonic() - t0 >= r.s.c1_push_s
         r.wait(r.s.c1_push_s + 0.2, until=collect, poll_s=0.002)
     finally:
         r.tool_h(f"C1 push PWM {pwm} done")
-    t_h = time.time()
+    t_h = time.monotonic()
     last = [s for s in samples if s[0] >= t_h - r.s.c1_still_s - 0.05]
     span = (max(s[1] for s in last) - min(s[1] for s in last)) if len(last) >= 2 else None
     valid = span is not None and span < r.s.c1_still_edges
@@ -499,7 +574,7 @@ def c1_push(r, hip: str, knee: str, pwm: int, attempt: int) -> dict:
     r.monitor.logged.clear()
     back0 = {n: r.state.joints[n].raw for n in (hip, knee) if n in r.state.joints}
     scale = r.prompt("Settled scale reading after H (kg)?", kind="float")
-    r.wait(max(0.0, r.s.c1_backdrive_s - (time.time() - t_h)))
+    r.wait(max(0.0, r.s.c1_backdrive_s - (time.monotonic() - t_h)))
     back = {n: r.state.joints[n].raw - v for n, v in back0.items() if n in r.state.joints}
     flex = r.confirm("Hip mount flexing more than in the passive-stand test, or the body lifting off the table?")
     push = {"pwm": pwm, "attempt": attempt, "valid": valid, "still_span_edges": span, "scale_kg": scale,
@@ -516,8 +591,8 @@ def d3_plan(r) -> dict:
     hs, lo = float(r.sh.H_SETTLED), float(r.s.b5_low_m)
     summ = r.session.results.get("b2_summary", {})
     step = summ.get("reliable_knee_step_edges")
-    if step is None:
-        step = r.prompt("B2's reliable knee step (edges)?", kind="float")
+    while step is None or not step > 0:
+        step = r.prompt("B2's reliable knee step (edges, > 0)?", kind="float")
         summ["reliable_knee_step_edges"] = step
         r.session.results["b2_summary"] = summ
     t_hi, t_lo = r.posture_t(hs), r.posture_t(lo)
@@ -547,7 +622,8 @@ def c1_loaded_step(r, hip: str) -> dict:
     r.link.armed = True
     r.monitor.armed = True
     r.monitor.clear_targets()
-    raw0 = jr.raw
+    r.service()
+    raw0 = r.state.joints[hip].raw             # read after the prompt: back-drive during it is not a breakaway
     out = {"step_edges": step, "from": x0, "to": target, "broke_away": False, "pwm_at_breakaway": None}
     try:
         r.send_t({hip: t_from_counts(hip, target)}, label="c1_loaded_step")
@@ -574,13 +650,15 @@ def c1_loaded_step(r, hip: str) -> dict:
 
 
 # =========================================================================== D1
-def d1(r) -> None:
+def d1(r, args=()) -> None:
     """Stand up from the lift table: lower it until the legs carry the body, the table ~3 cm under the belly."""
+    _no_args("d1", args)
     _require_stage(r, "floor")
+    r.proc_pass.clear()
     r.require("Lift table no more than ~28 in across the legs, and it goes down to ~23 in?",
               why="lift table width / lowest height (PLAN D1)")
     if not r.homed:
-        r.stop_and_ask("not homed in this session (home with the belly on the table at 34 in)")
+        raise Refused("not homed in this session (home with the belly on the table at 34 in)")
     neutral = r.neutral_t or r.posture_t(r.sh.H_SETTLED)
     if not r.link.armed:
         r.arm(why="D1")
@@ -606,6 +684,7 @@ def d1(r) -> None:
     r.say(f"D1 gate {'PASS' if gate['pass'] else 'FAIL'}: {gate}")
     if not gate["pass"]:
         r.stop_and_ask(f"D1 gate failed: {gate}")
+    r.proc_pass["d1"] = {"snapshot": snap}
 
 
 def d1_gate(r, snap: dict) -> dict:
@@ -625,12 +704,14 @@ def d1_gate(r, snap: dict) -> dict:
 
 
 # =========================================================================== D2
-def d2(r) -> None:
-    """Five minutes in shadow, then ten in run mode at zero height, floor triggers armed."""
+def d2(r, args=()) -> None:
+    """Five minutes in shadow, then ten in run mode at zero height, floor triggers armed. Needs D1 passed in THIS
+    process since the last re-home / floor H (raw counts reset with FRONT; a file from another run proves nothing)."""
+    _no_args("d2", args)
     _require_stage(r, "floor")
-    snap = r.session.results.get("d1_snapshot")
-    if not snap or not r.session.results.get("d1", {}).get("pass"):
-        r.stop_and_ask("D2 needs D1's gate passed in this session")
+    if "d1" not in r.proc_pass:
+        raise Refused("D2 needs D1's gate passed in this runner process (since the last re-home or floor H)")
+    snap = r.proc_pass["d1"]["snapshot"]
     if not r.link.armed:
         r.arm(why="D2")
     shadow = shadow_gate(r, r.s.d2_shadow_s, label="d2_shadow")
@@ -649,29 +730,38 @@ def d2(r) -> None:
     r.say(f"D2 gate {'PASS' if gate['pass'] else 'FAIL'}: {gate}")
     if not gate["pass"]:
         r.stop_and_ask(f"D2 gate failed: {gate}")
+    r.proc_pass["d2"] = True
 
 
 # =========================================================================== D3
 def c1_force_at(r, pwm: int) -> float | None:
+    """The largest settled scale reading (kg, as read: PLAN's "about 26 kg on the scale") of a valid push at
+    ``pwm`` on any C1 leg; None when there is none."""
     best = None
     for leg, res in r.session.results.get("c1", {}).items():
-        base = res.get("scale_before_kg")
         for p in res.get("pushes", []):
-            if p.get("pwm") == pwm and p.get("valid") and base is not None:
-                f = p["scale_kg"] - base
-                best = f if best is None else max(best, f)
+            if p.get("pwm") == pwm and p.get("valid"):
+                best = p["scale_kg"] if best is None else max(best, p["scale_kg"])
     return best
 
 
-def d3(r) -> None:
+def d3(r, args=()) -> None:
     """Height steps under load, 0.9134 -> 0.80 m and back, each knee step >= B2's reliable step."""
+    _no_args("d3", args)
     _require_stage(r, "floor")
-    if not r.session.results.get("d2", {}).get("pass"):
-        r.stop_and_ask("D3 needs D2's gate passed")
+    if not r.proc_pass.get("d2"):
+        raise Refused("D3 needs D2's gate passed in this runner process (since the last re-home or floor H)")
     b5 = r.session.results.get("b5", {})
+    if not b5.get("complete"):
+        r.require("B5 did not complete (or never ran) in this session file (PLAN: B5 before D). Has Nick decided "
+                  "to go on?", why="B5 incomplete")
     if b5.get("ramp_residual_exits"):
         r.require(f"B5 had {b5['ramp_residual_exits']} ramp-row residual exits (PLAN: stop and ask before D3). "
                   "Has Nick decided to go on?", why="B5 ramp-row residual exits")
+    f128 = c1_force_at(r, 128)
+    if f128 is None or f128 >= r.s.d3_upstep_force_kg:     # checked before any step moves the robot
+        raise Refused(f"C1's foot force at PWM 128 is {f128} kg on the scale (none, or >= "
+                      f"{r.s.d3_upstep_force_kg:g} kg: the legs can lift): stop and ask before the up-steps")
     plan = d3_plan(r)
     r.session.results["d3_plan"] = plan
     if not plan["ok"]:
@@ -688,19 +778,12 @@ def d3(r) -> None:
     r.bridge.reset_limit(r.state.positions(r.S)[0])
     tk = NetTicker(r, send=True, h_target=hs, label="d3")
     r.ticker = tk
-    first_up = True
     try:
         for h_to, kind in seq:
-            if kind == "up" and first_up:
-                first_up = False
-                f128 = c1_force_at(r, 128)
-                if f128 is None or f128 >= r.s.d3_upstep_force_kg:
-                    r.stop_and_ask(f"before the first up-step: C1's foot force at PWM 128 is {f128} kg "
-                                   f"(>= {r.s.d3_upstep_force_kg:g} kg means the legs can lift)")
             r.require("Mount look: hip mounts no more flexed than in the passive test (and no permanent set)?",
                       why="hip mount flex before a D3 step")
             ramp = ramp_watch(r, tk, h_to, label=f"d3_{kind}_{h_to:.4f}")
-            g = settled_gate(r, label=f"d3_{kind}_{h_to:.4f}")
+            g = settled_gate(r, tk, label=f"d3_{kind}_{h_to:.4f}")
             res["steps"].append({"h": h_to, "kind": kind, "ramp": ramp, "gate": g})
             r.session.save()
             if not g["pass"]:

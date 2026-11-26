@@ -103,6 +103,7 @@ class Monitor:
 
     # ------------------------------------------------------------------ periodic
     def loop_tick(self, now: float, period_s: float) -> list[Trigger]:
+        """Called on every runner service pass: a gap above the period + ``loop_stall_extra_s`` is a stall."""
         out = []
         if self.last_loop_t is not None and self.armed:
             gap = now - self.last_loop_t
@@ -131,8 +132,13 @@ class Monitor:
         if self.stage == "floor":
             driving = any(abs(state.joints[h].pwm) >= 20 for h in L.HIPS if h in state.joints)
             out += self.leg_spread(meas, driving=driving)
-            if self.imu_live and state.imu is not None:
-                out += self.tilt(state.imu)
+            if self.imu_live:
+                imu = state.imu
+                if imu is None or not imu.valid or now - imu.t > self.s.imu_max_age_s:
+                    out.append(Trigger("imu_lost", "imu_mode is live but the IMU sample is missing, invalid or "
+                                                   f"older than {self.s.imu_max_age_s:g} s: the tilt rule cannot run"))
+                else:
+                    out += self.tilt(imu)
         return out
 
     def prestall(self, state) -> list[Trigger]:

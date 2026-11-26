@@ -1,6 +1,6 @@
 """Recorder: raw RX / TX with host timestamps, a per-step file and an event file (PLAN A1 "Monitor and recorder").
 
-``raw.log``     ``<host time>\\t<RX|TX>\\t<line>`` for every line read from or written to the port;
+``raw.log``     ``<wall time>\\t<monotonic time>\\t<RX|TX>\\t<line>`` for every line read from or written to the port;
 ``steps.jsonl`` one record per net step: the observation (float32, base64), the raw net output, the routed action,
                 the T values, the telemetry snapshot (current included), the height command, mode and stage;
 ``events.jsonl`` every operator entry and confirmation, mode change, abort, gate result, with host timestamps.
@@ -39,12 +39,13 @@ class Recorder:
         self.events: list[dict] = []          # in memory too (gates, the A3 harness)
 
     def raw(self, direction: str, t: float, line: str) -> None:
+        """``<wall time>\t<monotonic time>\t<RX|TX>\t<line>`` (the runner's timers all run on the monotonic one)."""
         with self._lock:
             if not self._raw.closed:
-                self._raw.write(f"{t:.6f}\t{direction}\t{line}\n")
+                self._raw.write(f"{time.time():.6f}\t{t:.6f}\t{direction}\t{line}\n")
 
     def event(self, kind: str, **data) -> dict:
-        rec = {"t": time.time(), "kind": kind, **_clean(data)}
+        rec = {**_clean(data), "t": time.time(), "kind": kind}      # a field never overwrites the timestamp
         with self._lock:
             self.events.append(rec)
             if not self._events.closed:

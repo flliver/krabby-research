@@ -19,6 +19,7 @@
  "target_still_s": 0.3,
  "leg_spread_edges": 60.0,
  "tilt_rad": 0.1,
+ "imu_max_age_s": 0.5,
  "table_hip_max": 560.0,
  "table_hip_abort_margin": 20.0,
  "floor_hip_band": [
@@ -46,7 +47,7 @@
   20.0
  ],
  "b3_seconds": 60.0,
- "b3_step_edges": 30,
+ "b3_step_edges": 80,
  "b4_seconds": 300.0,
  "b5_hold_s": 120.0,
  "b5_low_m": 0.8,

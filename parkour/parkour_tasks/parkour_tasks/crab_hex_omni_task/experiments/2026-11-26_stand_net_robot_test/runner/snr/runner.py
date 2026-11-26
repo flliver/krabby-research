@@ -42,6 +42,14 @@ class StopAndAsk(Exception):
     """A gate or check failed: H was sent; the operator (and Nick) decide before anything else runs."""
 
 
+class Refused(StopAndAsk):
+    """A step's precondition refused it before anything was sent: no H (nothing changed)."""
+
+
+class BadArgs(ValueError):
+    """A malformed menu command: nothing was sent."""
+
+
 class Quit(Exception):
     pass
 
@@ -53,19 +61,25 @@ class NetTicker:
     def __init__(self, runner, *, send: bool, h_target: float, label: str):
         self.r, self.send, self.h_target, self.label = runner, send, float(h_target), label
         self.period = runner.period
-        self.next_t = time.time()
+        self.next_t = time.monotonic()
         self.last_out = None
         self.n = 0
         self.stats = {"max_res": 0.0, "exits": 0, "rows": 0}
+        self.window_reset()
+
+    def window_reset(self) -> None:
+        """Start a fresh window of rows (the settled gates read the rows since the last reset)."""
+        self.win = {"max_res": 0.0, "exits": 0, "rows": 0}
 
     def tick(self, now: float) -> None:
         self.last_out = self.r.net_step(self.h_target, send=self.send, label=self.label)
         self.n += 1
         res = self.last_out["max_res"]
-        self.stats["rows"] += 1
-        self.stats["max_res"] = max(self.stats["max_res"], res)
-        if res >= self.r.s.deadband:
-            self.stats["exits"] += 1
+        for d in (self.stats, self.win):
+            d["rows"] += 1
+            d["max_res"] = max(d["max_res"], res)
+            if res >= self.r.s.deadband:
+                d["exits"] += 1
 
 
 class HoldTicker:
@@ -74,7 +88,7 @@ class HoldTicker:
     def __init__(self, runner, t_values: dict, *, label: str, period: float | None = None):
         self.r, self.t_values, self.label = runner, dict(t_values), label
         self.period = period or runner.period
-        self.next_t = time.time()
+        self.next_t = time.monotonic()
         self.n = 0
 
     def tick(self, now: float) -> None:
@@ -128,6 +142,10 @@ class Runner:
         self.last_service_t: float | None = None
         self.last_net: dict | None = None
         self.in_step: str | None = None
+        self.checks_ok = {"boards": False, "version": False}
+        #: gates passed in THIS process since the last re-home / floor H (D2 needs D1's, D3 needs D2's)
+        self.proc_pass: dict = {}
+        self.warm_up()
         self.recorder.event("start", settings=settings.to_dict(), strokes=self.S, ckpt_sha256=self.net.ckpt_sha256,
                             rsl_rl=self.net.rsl_mode, h_settled=float(self.sh.H_SETTLED), period_s=self.period)
 
@@ -136,7 +154,10 @@ class Runner:
         self.console.say(text)
 
     def prompt(self, text: str, *, kind: str = "text", choices=None):
-        """Wait for an answer while servicing everything (the H key stays live). ``kind``: text | yn | float."""
+        """Wait for an answer while servicing everything (the H key stays live). ``kind``: text | yn | float.
+        Input typed before the question is shown is discarded (an H in it still holds), so a double-tapped ``y``
+        never answers the next question unread."""
+        self.drain_input()
         self.console.prompt_text(text + (" [y/n]" if kind == "yn" else ""))
         self.recorder.event("prompt", text=text, answer_kind=kind)
         while True:
@@ -171,6 +192,19 @@ class Runner:
 
     _pending_line = None
 
+    def drain_input(self) -> None:
+        stale = [] if self._pending_line is None else [self._pending_line]
+        self._pending_line = None
+        while True:
+            key = self.console.poll()
+            if key is None:
+                break
+            if key[0] == "hold":
+                self.operator_hold()
+            stale.append(key[1])
+        if stale:
+            self.recorder.event("discarded_input", lines=stale)
+
     def confirm(self, text: str) -> bool:
         return self.prompt(text, kind="yn")
 
@@ -181,12 +215,8 @@ class Runner:
 
     # ======================================================================== the service loop
     def service(self) -> None:
-        now = time.time()
-        trig: list[Trigger] = []
-        if self.last_service_t is not None and self.monitor.armed:
-            gap = now - self.last_service_t
-            if gap > self.period + self.s.loop_stall_extra_s:
-                trig.append(Trigger("loop_stall", f"{gap * 1e3:.0f} ms without a runner loop pass"))
+        now = time.monotonic()
+        trig: list[Trigger] = list(self.monitor.loop_tick(now, self.period))
         self.last_service_t = now
         n = 0
         while n < 400:
@@ -225,12 +255,12 @@ class Runner:
 
     def wait(self, seconds: float, *, until=None, poll_s: float = 0.003) -> bool:
         """Service for ``seconds``; with ``until`` (callable), return True as soon as it is true."""
-        end = time.time() + float(seconds)
+        end = time.monotonic() + float(seconds)
         while True:
             self.service()
             if until is not None and until():
                 return True
-            if time.time() >= end:
+            if time.monotonic() >= end:
                 return False
             time.sleep(poll_s)
 
@@ -244,6 +274,9 @@ class Runner:
             self.monitor.clear_targets()
             self.monitor.prestall_exempt.clear()
             self.current_t, self.current_fw = {}, {}
+            self._pending_line = None
+            if self.stage == "floor" and self.proc_pass:
+                self.proc_pass.clear()     # the body is back on the table: D1 must stand it up again
             self.recorder.event(kind, detail=detail, step=self.in_step, stage=self.stage)
             self.recorder.flush()
 
@@ -283,7 +316,7 @@ class Runner:
         fw = {k: fw_target(k, v, self.S.get(k)) for k, v in t_values.items()}
         self.current_fw.update(fw)
         meas, _ = self.state.positions(self.S)
-        self.monitor.set_targets(fw, time.time(), meas)
+        self.monitor.set_targets(fw, time.monotonic(), meas)
 
     def arm(self, *, why: str) -> None:
         """Re-arm after an H: the operator's word, on the floor the table's too; every joint ready."""
@@ -294,8 +327,7 @@ class Runner:
         bad = [n for n in L.HIPS_KNEES if self.state.sens.get(n) != "E"]
         _, missing = self.state.positions(self.S)
         if bad or missing:
-            self.say(f"cannot arm: SENS not E {bad}, no position {missing}: re-home ('home')")
-            raise StopAndAsk("joints not ready to arm")
+            raise Refused(f"cannot arm: SENS not E {bad}, no position {missing}: re-home ('rehome')")
         self.link.armed = True
         self.monitor.armed = True
         self.monitor.clear_targets()
@@ -353,12 +385,32 @@ class Runner:
         return self.last_net
 
     def telemetry_snapshot(self) -> dict:
-        now = time.time()
+        now = time.monotonic()
         js = {n: [jr.pos, jr.raw, jr.pwm, jr.en, jr.current, round(now - jr.t, 4)]
               for n, jr in self.state.joints.items() if n in L.HIPS_KNEES}
         return {"joints": js, "age": {r: round(self.state.age(r, now), 4) for r in L.BOARDS},
                 "imu": None if self.state.imu is None else [self.state.imu.accel, self.state.imu.gyro,
                                                              self.state.imu.valid]}
+
+    def warm_up(self) -> None:
+        """Two forwards on a synthetic Neutral row before the monitor is armed: the first forward on a fresh
+        process is slow, and a loop stall on D2's first net step would put an H on a standing robot."""
+        torch = self.torch
+        a, _ = self.sh.stand_action(torch.zeros(1, 18), torch.tensor([float(self.sh.H_SETTLED)], dtype=torch.float64),
+                                    deadband=self.s.deadband)
+        c = self.bridge.desired_counts([float(x) for x in a[0]])
+        b = ObsBuilder(self.kin, self.pins, period_s=self.period)
+        row = b.build(JointState([c[h] for h in L.HIPS], [c[k] for k in L.KNEES]), None, float(self.sh.H_SETTLED))
+        times = []
+        for _ in range(3):
+            t0 = time.monotonic()
+            self.net.forward(torch.from_numpy(row)[None, :], torch.tensor([float(self.sh.H_SETTLED)],
+                                                                         dtype=torch.float64))
+            times.append(time.monotonic() - t0)
+        self.recorder.event("warm_up", forward_s=times)
+        if times[-1] > 0.5 * self.period:
+            self.say(f"WARNING: a net forward takes {times[-1] * 1e3:.0f} ms against a {self.period * 1e3:.0f} ms "
+                     "period: lower net_hz")
 
     def reset_net(self, h: float | None = None) -> None:
         h = float(self.sh.H_SETTLED) if h is None else float(h)
@@ -403,9 +455,9 @@ class Runner:
     def settle(self, *, timeout: float | None = None, since: float | None = None, names=L.HIPS_KNEES) -> bool:
         """Wait for settled rows: every joint EN 0 and PWM < 20 for ``settle_frames`` frames, all at or after
         ``since`` (default: now + 0.3 s, so the frames are the command's, not those from before it)."""
-        since = time.time() + 0.3 if since is None else since
+        since = time.monotonic() + 0.3 if since is None else since
         return self.wait(self.s.settle_timeout_s if timeout is None else timeout,
-                         until=lambda: time.time() >= since and self.state.settled(
+                         until=lambda: time.monotonic() >= since and self.state.settled(
                              names=names, frames=self.s.settle_frames, since=since))
 
     def tracking_errors(self, fw: dict | None = None) -> dict:
@@ -426,6 +478,7 @@ class Runner:
             self.stop_and_ask(f"no SENS from every board in {timeout:.0f} s (seen {sorted(self.state.sens_roles)}): "
                               "FRONT forwards T and H only to followers that answered SYNC at its election")
         self.recorder.event("boards_ready", roles=sorted(self.state.sens_roles))
+        self.checks_ok["boards"] = True
 
     def check_version(self, timeout: float = 6.0) -> None:
         self.state.ver_line = None
@@ -448,6 +501,7 @@ class Runner:
         if not ok:
             self.stop_and_ask(f"firmware version line {line!r} is not {self.s.expected_version} / "
                               f"{self.s.expected_commit} on all three boards")
+        self.checks_ok["version"] = True
 
     def seek(self, timeout: float = 900.0) -> None:
         """C SEEK, then CAL ROBOT DONE and SENS E on all 12, then the homes from stationary frames."""
@@ -459,17 +513,16 @@ class Runner:
         self.recorder.event("seek_sent")
         self.say("C SEEK sent: curling every leg (h = Hold All) ...")
 
+        finished = self.link.krabby_mcu.cal_robot_finished   # DONE, FAIL, ABORTED, ERROR, BUSY ... (the SDK's list)
+
         def done():
-            for ln in self.state.cal_lines[n0:]:
-                if ln.startswith("CAL ROBOT DONE") or ln.startswith("CAL ROBOT FAIL"):
-                    return True
-            return False
+            return any(finished(ln) for ln in self.state.cal_lines[n0:])
 
         if not self.wait(timeout, until=done):
             self.stop_and_ask("C SEEK did not finish")
-        fail = [ln for ln in self.state.cal_lines[n0:] if ln.startswith("CAL ROBOT FAIL")]
-        if fail:
-            self.stop_and_ask("C SEEK failed: " + fail[0])
+        end = next(ln for ln in self.state.cal_lines[n0:] if finished(ln))
+        if not end.startswith("CAL ROBOT DONE"):
+            self.stop_and_ask("C SEEK did not succeed: " + end)
         if not self.wait(10.0, until=lambda: self.state.sens_ok() and not self.state.positions(self.S)[1]):
             self.stop_and_ask(f"after C SEEK not every hip / knee reads SENS E with a position: "
                               f"{ {n: self.state.sens.get(n) for n in L.HIPS_KNEES} }")
@@ -500,8 +553,13 @@ class Runner:
             return None
         return (self.homes[n] - jr.raw) if n.endswith("HL") else (jr.raw - self.homes[n])
 
-    def neutral(self) -> None:
-        """Neutral = the posture map at H_SETTLED (hips T 0.500, knees 1 - 389.5 / S), held until settled."""
+    def neutral(self, *, after_seek: bool = False) -> None:
+        """Neutral = the posture map at H_SETTLED (hips T 0.500, knees 1 - 389.5 / S), held until settled.
+        From the menu it goes through :meth:`arm` (the re-arm prompt, the floor table question, SENS E); right after
+        C SEEK the operator's "Send Neutral now?" is that confirmation."""
+        if not after_seek:
+            if not self.link.armed:
+                self.arm(why="neutral")
         self.monitor.armed = True
         self.link.armed = True
         self.monitor.clear_targets()
@@ -512,7 +570,7 @@ class Runner:
         tk = HoldTicker(self, t, label="neutral")
         self.ticker = tk
         try:
-            ok = self.settle(timeout=max(self.s.settle_timeout_s, 30.0), since=time.time() + 0.5)
+            ok = self.settle(timeout=max(self.s.settle_timeout_s, 30.0), since=time.monotonic() + 0.5)
             errs = self.tracking_errors()
         finally:
             self.ticker = None
@@ -524,7 +582,7 @@ class Runner:
         self.bridge.reset_limit(self.state.positions(self.S)[0])
         self.reset_net()
         self.check_strokes_at_neutral()
-        self.recorder.event("neutral", t=t, errors=self.tracking_errors())
+        self.recorder.event("neutral", t_values=t, errors=self.tracking_errors())
 
     def check_strokes_at_neutral(self, tol: float = 3.0) -> None:
         """Each knee's S against pos and the raw-count change since the C SEEK home (CARD "Knee strokes S")."""
@@ -551,38 +609,48 @@ class Runner:
         self.require("Will the feet clear the floor at Neutral?", why="feet may not clear the floor at Neutral")
         self.seek()
         self.require("Homed. Send Neutral now (feet still clear of the floor)?", why="operator stopped before Neutral")
-        self.neutral()
+        self.neutral(after_seek=True)
         self.say("At Neutral. Monitor armed.")
 
     # ======================================================================== re-home
     def home(self) -> None:
-        """Re-home after a stall: table at its full 34 in, hips past 560 jogged back first (Curl only refuses)."""
+        """Re-home after a stall: table at its full 34 in (the feet hang clear, so the TABLE stage applies again),
+        hips past 560 jogged back first (Curl only refuses a knee step while its hip is past 560)."""
+        if not (self.checks_ok["boards"] and self.checks_ok["version"]):
+            self.wait_boards()
+            self.check_version()
         self.require("RE-HOME: is the table at its full 34 in, with the feet clear of the floor at Neutral?",
                      why="the table must be at 34 in to re-home")
+        if self.stage != "table":
+            self.stage = self.monitor.stage = "table"
+            self.recorder.event("stage", stage="table", why="re-home with the feet clear")
+            self.say("stage = table for the re-home (feet hang clear); 'stage floor' again before D1")
+        self.proc_pass.clear()
         for h in L.HIPS:
             x = self.counts_from_raw(h)
-            if x is not None and x > 560:
-                self.say(f"{h} estimated at {x:.0f} counts (> 560): Curl only would refuse that leg's knee step.")
-                self.require(f"Jog {h} back toward 540 now (hand on the power cut)?", why=f"{h} past 560")
-                self.jog_back(h, target=540)
+            if x is not None and x > 540:
+                self.say(f"{h} estimated at {x:.0f} counts from the last homes (unreliable after a board reset).")
+                if self.confirm(f"Is {h}'s femur visibly past level (hip past ~560): jog it back toward 540 now, "
+                                "hand on the power cut?"):
+                    self.jog_back(h, target=540)
         self.seek()
         self.require("Homed. Send Neutral now?", why="operator stopped before Neutral")
-        self.neutral()
+        self.neutral(after_seek=True)
 
     def jog_back(self, hip: str, *, target: float, pwm: int = -100, max_s: float = 6.0) -> None:
         self.link.armed = True
         try:
             self.link.send_jog(hip, pwm)
-            t0 = time.time()
+            t0 = time.monotonic()
             last = (t0, self.counts_from_raw(hip))
-            while time.time() - t0 < max_s:
+            while time.monotonic() - t0 < max_s:
                 self.service()
                 x = self.counts_from_raw(hip)
                 if x is not None and x <= target:
                     break
                 if x is not None and last[1] is not None and abs(x - last[1]) >= 3:
-                    last = (time.time(), x)
-                elif time.time() - last[0] > 0.5:
+                    last = (time.monotonic(), x)
+                elif time.monotonic() - last[0] > 0.5:
                     break
                 time.sleep(0.005)
         finally:

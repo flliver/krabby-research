@@ -37,11 +37,11 @@ class TeeSerial:
     def readline(self, *a, **kw):
         raw = self._ser.readline(*a, **kw)
         if raw:
-            self._on_rx(time.time(), raw)
+            self._on_rx(time.monotonic(), raw)
         return raw
 
     def write(self, data):
-        self._on_tx(time.time(), bytes(data))
+        self._on_tx(time.monotonic(), bytes(data))
         return self._ser.write(data)
 
     def __getattr__(self, name):

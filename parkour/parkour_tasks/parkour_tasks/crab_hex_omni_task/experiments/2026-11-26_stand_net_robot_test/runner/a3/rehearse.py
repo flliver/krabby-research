@@ -322,7 +322,7 @@ def main_session(out: Path) -> dict:
         s.check("shadow_sends_no_T", not s.t_after(t0), shadow_steps=len([r for r in c.steps() if r.get("mode") == "shadow"]))
         # ---- hold re-sends one fixed target set every period
         t0 = time.time()
-        c.send("hold 3")
+        c.send("fixed 3")
         c.menu(30)
         tl = s.t_after(t0)
         s.check("hold_resends_fixed_targets", len(tl) >= 25 and len({ln for _, ln in tl}) == 1, n_T=len(tl))
@@ -403,7 +403,7 @@ def main_session(out: Path) -> dict:
         p.joints["FLHL"].blocked = False
         # ---- re-home after the stall (or re-home anyway: rehearses the path)
         h.set_speed(4.0)
-        c.send("home")
+        c.send("rehome")
         c.expect(r"^SAY At Neutral|^PROMPT snr>|Neutral:", 240, answer=yes)
         h.set_speed(1.0)
         c.menu(90, answer=yes)
@@ -434,6 +434,17 @@ def main_session(out: Path) -> dict:
         s.abort_case("rule_floor_envelope_commanded", "bridge", lambda: None, mode_cmd="run 30 0.62",
                      settle_before=0.0, timeout=30)
         recover(s)
+        # ---- re-home in the floor stage (the table at 34 in): the stage drops to table, homing completes
+        h.set_speed(4.0)
+        t0 = time.time()
+        c.send("rehome")
+        c.menu(240, answer=yes)
+        h.set_speed(1.0)
+        ev = [e for e in c.events() if e["t"] >= t0]
+        sens = [ln for t, ln in h.tx_log if ln.startswith("SENS FRONT")][-1]
+        s.check("rehome_from_floor_stage", any(e["kind"] == "stage" and e.get("stage") == "table" for e in ev)
+                and any(e["kind"] == "neutral" for e in ev) and not any(e["kind"] == "abort" for e in ev)
+                and "FLHL:E" in sens, aborts=[e["detail"] for e in ev if e["kind"] == "abort"])
         s.quit()
     except Exception as exc:  # noqa: BLE001
         s.check("main_session_completed", False, error=repr(exc)[-2000:])
