@@ -129,7 +129,8 @@ class Monitor:
         out += self.wrong_way(now, meas)
         out += self.envelope(meas)
         if self.stage == "floor":
-            out += self.leg_spread(meas)
+            driving = any(abs(state.joints[h].pwm) >= 20 for h in L.HIPS if h in state.joints)
+            out += self.leg_spread(meas, driving=driving)
             if self.imu_live and state.imu is not None:
                 out += self.tilt(state.imu)
         return out
@@ -198,10 +199,12 @@ class Monitor:
                 out.append(Trigger("envelope", f"{k} measured {m:.0f} outside the floor band {s.floor_hip_band}"))
         return out
 
-    def leg_spread(self, meas: dict) -> list[Trigger]:
+    def leg_spread(self, meas: dict, *, driving: bool = False) -> list[Trigger]:
+        """During a step -- from the first target change until every hip has stopped driving (the hips lag the
+        command by about a second) -- any hip more than ``leg_spread_edges`` ahead of the slowest hip."""
         s = self.s
         leads = []
-        moving = False
+        moving = driving
         for k in L.HIPS:
             tr = self.tracks.get(k)
             m = meas.get(k)

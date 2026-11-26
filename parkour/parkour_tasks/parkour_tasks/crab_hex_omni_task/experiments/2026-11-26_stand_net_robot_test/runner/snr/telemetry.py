@@ -225,13 +225,17 @@ class RobotState:
             out[n] = counts_from_pos(n, jr.pos, strokes.get(n))
         return out, missing
 
-    def settled(self, names=L.HIPS_KNEES, frames: int = 3) -> bool:
-        """Every joint's last ``frames`` telemetry samples show EN 0 and |PWM| < 20 (PLAN B5 settled rows)."""
+    def settled(self, names=L.HIPS_KNEES, frames: int = 3, since: float | None = None) -> bool:
+        """Every joint's last ``frames`` telemetry samples show EN 0 and |PWM| < 20 (PLAN B5 settled rows).
+        ``since``: only samples at or after this host time count (frames from before a command never do)."""
         for n in names:
             dq = self.samples.get(n)
-            if dq is None or len(dq) < frames:
+            if dq is None:
                 return False
-            for (_, _, pwm, en, _) in list(dq)[-frames:]:
+            last = list(dq)[-frames:]
+            if len(last) < frames or (since is not None and last[0][0] < since):
+                return False
+            for (_, _, pwm, en, _) in last:
                 if en != 0 or abs(pwm) >= 20:
                     return False
         return True

@@ -1,0 +1,626 @@
+#!/usr/bin/env python3
+"""A3: rehearse the runner against the firmware (PLAN A3), CPU only, fwtest-venv (pyserial + torch).
+
+    CUDA_VISIBLE_DEVICES= fwtest-venv/bin/python rehearse.py [--only NAME ...] [--out DIR]
+
+Per session: the host boots three boards on the copied libkrabby_host, runs B1's full C on the plant (the knee
+strokes come from its ``KNEE ... travel=`` lines), opens the PTY and starts the runner as a child process
+(``drive_runner.py``) that it answers through stdin. It injects faults and checks, from the lines the runner sent to
+the firmware, that each abort rule fires, that H goes out, that no T follows an H until the operator re-arms, and
+that every exit the runner survives sends H. The bridge is checked against the oracle from the trainer's kinematics
+(audit probe P3: numbers, not the runner's code) through the firmware's own T arithmetic, within +-2 counts.
+
+Gate (PLAN A3): every abort rule fires; every exit the runner survives sends H; the bridge matches the oracle within
++-2 counts; a plant set to the oracle's counts reads the posture map back in the observation, with SIDE applied.
+What A3 cannot show: timing (sim time runs up to 2x real time here, faster while C runs; no baud limit), force, and a
+hard kill leaving the last T in force is the firmware's behaviour, shown, not fixed.
+"""
+from __future__ import annotations
+
+import argparse
+import base64
+import json
+import math
+import os
+import queue
+import re
+import signal
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+RUNNER = HERE.parent
+REPO = HERE.parents[7]
+sys.path.insert(0, str(REPO))
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(RUNNER))
+
+from host import Host  # noqa: E402
+
+PY = sys.executable
+PLANT_STROKES = {"FLKL": 765, "FRKL": 785, "MLKL": 801, "MRKL": 770, "RLKL": 790, "RRKL": 780}
+HIPS = ("FLHL", "FRHL", "MLHL", "MRHL", "RLHL", "RRHL")
+KNEES = ("FLKL", "FRKL", "MLKL", "MRKL", "RLKL", "RRKL")
+SIDE = (1, -1, 1, -1, 1, -1)
+#: audit probe P3 (the trainer's kinematics; PLAN A3): counts from the curl end, and the posture map q
+ORACLE = {0.9134: {"hip": 534.5, "knee_c": 389.5, "q_hip": 0.0, "q_knee_left": 0.0},
+          0.80: {"hip": 396.9, "knee_c": 306.5, "q_hip": -0.79736, "q_knee_left": 0.72419}}
+
+
+# ---------------------------------------------------------------- firmware arithmetic (independent of snr.bridge)
+def fw_counts(name: str, v: float, S: float) -> int:
+    """firmware: target = minStop + (long)(v * range), clamped; returned as counts from the curl end."""
+    if name.endswith("HL"):
+        return min(max(int(v * 1069), 8), 1059)
+    c = S - int(v * S)
+    return int(min(max(c, 25), S - 8))
+
+
+def parse_t(line: str) -> dict:
+    tok = line.split()
+    return {tok[i]: float(tok[i + 1]) for i in range(1, len(tok) - 1, 2)}
+
+
+class Child:
+    """The runner as a child process; lines on stdout, answers on stdin."""
+
+    def __init__(self, host: Host, session: Path, settings: Path, out: Path, *extra):
+        env = dict(os.environ, CUDA_VISIBLE_DEVICES="", PYTHONUNBUFFERED="1")
+        for k in ("KRABBY_PLANT", "KRABBY_LEG_GEOMETRY", "KRABBY_HIP_ACTUATOR"):
+            env.pop(k, None)
+        self.p = subprocess.Popen([PY, "-I", str(HERE / "drive_runner.py"), "--port", host.slave_path, "--session",
+                                   str(session), "--settings", str(settings), "--out", str(out), *extra],
+                                  stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                  bufsize=1, env=env)
+        self.lines: list[tuple[float, str]] = []
+        self.q: "queue.Queue[tuple[float, str]]" = queue.Queue()
+        self.recorder_dir = None
+        threading.Thread(target=self._read, daemon=True).start()
+
+    def _read(self):
+        for ln in self.p.stdout:
+            ln = ln.rstrip("\n")
+            t = time.time()
+            self.lines.append((t, ln))
+            self.q.put((t, ln))
+            if ln.startswith("SAY recorder "):
+                self.recorder_dir = Path(ln.split(" ", 2)[2])
+
+    def expect(self, pattern: str, timeout: float = 60.0, *, answer=None):
+        """Wait for a line matching ``pattern``; ``answer(text)`` answers PROMPT lines met on the way."""
+        rx = re.compile(pattern)
+        end = time.time() + timeout
+        while time.time() < end:
+            try:
+                t, ln = self.q.get(timeout=0.1)
+            except queue.Empty:
+                if self.p.poll() is not None and self.q.empty():
+                    break
+                continue
+            if rx.search(ln):
+                return t, ln
+            if answer is not None and ln.startswith("PROMPT "):
+                a = answer(ln[7:])
+                if a is not None:
+                    self.send(a)
+        tail = "\n".join(x for _, x in self.lines[-25:])
+        raise TimeoutError(f"no line matching {pattern!r} in {timeout} s; tail:\n{tail}")
+
+    def send(self, text: str) -> None:
+        self.p.stdin.write(text + "\n")
+        self.p.stdin.flush()
+
+    def menu(self, timeout=60.0, answer=None):
+        return self.expect(r"^PROMPT snr>", timeout, answer=answer)
+
+    def events(self) -> list[dict]:
+        if self.recorder_dir is None:
+            return []
+        p = self.recorder_dir / "events.jsonl"
+        return [json.loads(x) for x in p.read_text().splitlines()] if p.exists() else []
+
+    def steps(self) -> list[dict]:
+        p = self.recorder_dir / "steps.jsonl"
+        return [json.loads(x) for x in p.read_text().splitlines()] if p.exists() else []
+
+
+def yes(_text):
+    return "y"
+
+
+class Session:
+    def __init__(self, name: str, out: Path, *, settings: dict | None = None, extra=(), breakaway_pwm=60):
+        self.name = name
+        self.dir = out / name
+        self.dir.mkdir(parents=True, exist_ok=True)
+        self.host = Host(PLANT_STROKES, breakaway_pwm=breakaway_pwm)
+        self.host.boot()
+        t0 = time.time()
+        self.strokes = self.host.full_calibration()
+        self.full_c_wall_s = time.time() - t0
+        self.host.direct(300)
+        (self.dir / "session.json").write_text(json.dumps({"strokes": self.strokes, "results": {}}))
+        st = {"net_hz": 10.0, "expected_version": ["dev-local", "-", "-"], "expected_commit": ["dev-local", "-", "-"],
+              "imu_mode": "live", "settle_timeout_s": 20.0}
+        st.update(settings or {})
+        (self.dir / "settings.json").write_text(json.dumps(st))
+        self.host.set_speed(1.0)
+        self.host.start_pty()
+        self.child = Child(self.host, self.dir / "session.json", self.dir / "settings.json", self.dir / "runs", *extra)
+        self.results: dict = {"strokes": self.strokes, "checks": {}}
+
+    def check(self, key: str, ok: bool, **info) -> bool:
+        self.results["checks"][key] = {"pass": bool(ok), **info}
+        print(f"  [{'PASS' if ok else 'FAIL'}] {self.name}/{key} {json.dumps(info, default=str)[:300]}", flush=True)
+        return ok
+
+    # -------------------------------------------------------------- the start sequence
+    def start(self, *, inject_boot_before_seek: bool = False) -> None:
+        c, h = self.child, self.host
+        c.expect(r"^PROMPT Will the feet clear the floor", 90)
+        if inject_boot_before_seek:
+            h.inject_line("Krabby Ready Rev3. FLHY")
+            h.inject_line("ROLE_HINT: FRONT")
+            time.sleep(0.5)
+        t_seek = time.time()
+        h.set_speed(4.0)                                    # C runs faster than real time (A3 shows logic only)
+        c.send("y")
+        c.expect(r"^PROMPT Homed\. Send Neutral now", 240)
+        h.set_speed(1.0)
+        self.results["seek_wall_s"] = time.time() - t_seek
+        c.send("y")
+        c.expect(r"^SAY At Neutral\. Monitor armed", 90)
+        c.menu()
+
+    def h_after(self, t: float) -> list[float]:
+        return [tt for tt, ln in self.host.runner_lines(t) if ln == "H"]
+
+    def t_after(self, t: float) -> list[tuple[float, str]]:
+        return self.host.runner_lines(t, "T ")
+
+    def abort_case(self, key: str, rule: str, trigger, *, mode_cmd="run 30", rearm=True, timeout=15.0,
+                   settle_before=1.5, after=None, answer=None) -> bool:
+        """Start a mode, fire ``trigger()``, expect the runner's ABORT for ``rule``, H on the wire, no T until
+        re-armed; then re-arm (the floor needs the table answer too)."""
+        c = self.child
+        c.send(mode_cmd)
+        time.sleep(settle_before)
+        t_inj = time.time()
+        trigger()
+        try:
+            t_ab, ln = c.expect(r"^SAY (ABORT -> H sent|H sent \(operator\)|STOP AND ASK)", timeout, answer=answer)
+        except TimeoutError as exc:
+            if after:
+                after()
+            return self.check(key, False, error=str(exc)[-600:])
+        time.sleep(0.3)                                   # the host loop logs the runner's H a few ms later
+        hs = self.h_after(t_inj)
+        fired = rule in ln
+        c.menu(30)
+        if after:
+            after()
+        time.sleep(1.5)
+        t_h = hs[0] if hs else None
+        t_lines = self.t_after(t_h + 0.05) if t_h else []
+        ok = fired and bool(hs) and not t_lines
+        info = {"line": ln[4:200], "latency_s": round(t_ab - t_inj, 3),
+                "h_on_wire_s": None if t_h is None else round(t_h - t_inj, 3), "t_after_h": len(t_lines)}
+        if rearm:
+            c.send("arm")
+            c.menu(60, answer=yes)
+            info["t_after_rearm_before_mode"] = len(self.t_after(time.time() - 0.5))
+        return self.check(key, ok, **info)
+
+    def quit(self, key="exit_quit") -> bool:
+        t = time.time()
+        self.child.send("quit")
+        rc = self.child.p.wait(30)
+        hs = self.h_after(t)
+        return self.check(key, rc == 0 and bool(hs), rc=rc, h_after_quit=len(hs))
+
+    def close(self) -> dict:
+        try:
+            if self.child.p.poll() is None:
+                self.child.p.kill()
+        finally:
+            self.host.close()
+            (self.dir / "child.log").write_text("\n".join(f"{t:.3f} {ln}" for t, ln in self.child.lines) + "\n")
+            keep = lambda ln: not ln.startswith(("FRONT;", "LEFT ;", "RIGHT;"))
+            (self.dir / "fw_tx.log").write_text("\n".join(f"{t:.3f} {ln}" for t, ln in self.host.tx_log if keep(ln)))
+            (self.dir / "fw_rx.log").write_text("\n".join(f"{t:.3f} {ln}" for t, ln in self.host.rx_log))
+        self.results["plant_fallbacks"] = self.host.plant.fallbacks
+        return self.results
+
+
+# ================================================================== the main session: modes, oracle, every rule
+def oracle_check(s: Session, h: float, key: str) -> bool:
+    tl = s.t_after(time.time() - 1.0)
+    if not tl:
+        return s.check(key, False, error="no T lines")
+    t = parse_t(tl[-1][1])
+    o = ORACLE[h]
+    errs = {}
+    for n in HIPS:
+        errs[n] = fw_counts(n, t[n], 0) - o["hip"]
+    for n in KNEES:
+        errs[n] = fw_counts(n, t[n], s.strokes[n]) - o["knee_c"]
+    meas = {n: round(s.host.plant.frame_counts(n) - fw_counts(n, t[n], s.strokes.get(n, 0)), 1) for n in HIPS + KNEES}
+    ok = all(abs(e) <= 2 for e in errs.values()) and all(abs(v) <= 20 for v in meas.values())
+    return s.check(key, ok, t_line=tl[-1][1][:120], fw_minus_oracle=errs, plant_minus_target=meas)
+
+
+def obs_readback(s: Session) -> bool:
+    """With the runner disarmed, set the plant to the oracle's 0.80 m counts and read the shadow observation."""
+    c, p = s.child, s.host.plant
+    c.send("h")
+    c.expect(r"^SAY H sent \(operator\)", 10)
+    c.menu()
+    o = ORACLE[0.80]
+    for n in HIPS:
+        p.set_frame_counts(n, o["hip"])
+    for n in KNEES:
+        p.set_frame_counts(n, o["knee_c"])
+    time.sleep(0.5)
+    c.send("shadow 2")
+    c.menu(30)
+    st = [r for r in c.steps() if r.get("mode") == "shadow"]
+    import numpy as np  # noqa: PLC0415
+
+    row = np.frombuffer(base64.b64decode(st[-1]["obs_f32_b64"]), dtype=np.float32)
+    hip = [float(row[29 + i]) for i in range(6)]
+    knee = [float(row[35 + i]) for i in range(6)]
+    want_h = 0.25 * o["q_hip"]
+    want_k = [0.25 * SIDE[i] * o["q_knee_left"] for i in range(6)]
+    # pos is reported to 3 decimals (~1 count): about 1e-3 rad
+    ok = all(abs(x - want_h) < 3e-3 for x in hip) and all(abs(x - w) < 3e-3 for x, w in zip(knee, want_k))
+    signs = [int(math.copysign(1, x)) for x in knee]
+    res = s.check("obs_readback_oracle_0.80", ok and signs == list(SIDE), hip=[round(x, 4) for x in hip],
+                  knee=[round(x, 4) for x in knee], want_hip=round(want_h, 4), want_knee=[round(x, 4) for x in want_k])
+    o9 = ORACLE[0.9134]
+    for n in HIPS:
+        p.set_frame_counts(n, o9["hip"])
+    for n in KNEES:
+        p.set_frame_counts(n, o9["knee_c"])
+    time.sleep(0.5)
+    c.send("arm")
+    c.menu(30, answer=yes)
+    return res
+
+
+def recover(s: Session) -> None:
+    """Back to Neutral after a fault: the plant is put at the oracle's Neutral counts, then the runner's ``neutral``
+    (a joint at rest 20-59 edges off its target gets PWM 20-59, never breaks away and is quiet-stopped by the
+    firmware -- a finding of its own, see REPORT -- so the rehearsal does not depend on small moves)."""
+    o = ORACLE[0.9134]
+    for n in HIPS:
+        s.host.plant.set_frame_counts(n, o["hip"])
+    for n in KNEES:
+        s.host.plant.set_frame_counts(n, o["knee_c"])
+    time.sleep(0.3)
+    s.child.send("neutral")
+    s.child.menu(60, answer=yes)
+
+
+def main_session(out: Path) -> dict:
+    s = Session("main", out)
+    c, h, p = s.child, s.host, s.host.plant
+    try:
+        s.start(inject_boot_before_seek=True)
+        ev = c.events()
+        s.check("boot_lines_before_seek_ignored", not any(e["kind"] == "abort" for e in ev),
+                note="a boot banner + ROLE_HINT injected before C SEEK did not abort")
+        homes = next((e["homes"] for e in ev if e["kind"] == "homed"), {})
+        s.check("homes_recovered_nonzero", len(homes) == 12 and all(abs(v) > 0 for v in homes.values()), homes=homes)
+        s.check("version_line", any(e["kind"] == "version" and e["ok"] for e in ev))
+        # ---- shadow sends nothing
+        t0 = time.time()
+        c.send("shadow 4")
+        c.menu(30)
+        s.check("shadow_sends_no_T", not s.t_after(t0), shadow_steps=len([r for r in c.steps() if r.get("mode") == "shadow"]))
+        # ---- hold re-sends one fixed target set every period
+        t0 = time.time()
+        c.send("hold 3")
+        c.menu(30)
+        tl = s.t_after(t0)
+        s.check("hold_resends_fixed_targets", len(tl) >= 25 and len({ln for _, ln in tl}) == 1, n_T=len(tl))
+        # ---- run: the bridge round trip against the oracle at 0.80 and 0.9134 m
+        c.send("run 12 0.80")
+        c.menu(60)
+        oracle_check(s, 0.80, "bridge_oracle_0.80")
+        c.send("run 12")
+        c.menu(60)
+        oracle_check(s, 0.9134, "bridge_oracle_0.9134")
+        obs_readback(s)
+        # ---- operator H in run mode, then no T until re-arm
+        s.abort_case("operator_h", "H sent (operator)", lambda: c.send("h"))
+        # ---- injected lines
+        s.abort_case("rule_err_line", "err_line", lambda: h.inject_line("ERR STALL FLHL"))
+        s.abort_case("rule_boot_banner", "boot_or_role", lambda: h.inject_line("Krabby Ready Rev3. FLHY"))
+        s.abort_case("rule_role_line", "boot_or_role", lambda: h.inject_line("ROLE:LEFT"))
+        s.abort_case("rule_sens_left_E", "sens_left_E",
+                     lambda: h.inject_line("SENS FRONT FLHY:? FLHL:x FLKL:E FRHY:? FRHL:E FRKL:E"),
+                     after=lambda: time.sleep(2.5))
+
+        def nan_on():
+            h.rewrite = lambda ln: re.sub(r"FLHL \d\.\d{3} ", "FLHL nan ", ln) if ln.startswith("FRONT;") else ln
+        s.abort_case("rule_nan_position", "nan_position", nan_on, after=lambda: setattr(h, "rewrite", None))
+        s.abort_case("rule_follower_age", "telemetry_age", lambda: h.silence(left=False),
+                     after=lambda: h.silence(left=True, right=True))
+
+        def stall_runner():
+            os.kill(c.p.pid, signal.SIGSTOP)
+            time.sleep(0.35)
+            os.kill(c.p.pid, signal.SIGCONT)
+        s.abort_case("rule_loop_stall", "loop_stall", stall_runner)
+
+        def reverse():
+            p.joints["FLHL"].reversed = True
+        def unreverse():
+            p.joints["FLHL"].reversed = False
+            p.set_frame_counts("FLHL", p.frame_counts("FRHL"))
+        s.abort_case("rule_wrong_way", "wrong_way", reverse, mode_cmd="run 30 0.85", settle_before=0.3,
+                     after=unreverse)
+        recover(s)
+
+        def teleport():
+            p.set_frame_counts("FLHL", 595.0)
+        s.abort_case("rule_envelope_table", "envelope", teleport, mode_cmd="shadow 30",
+                     after=lambda: p.set_frame_counts("FLHL", p.frame_counts("FRHL")))
+        recover(s)
+        # ---- a blocked joint on a STEP target: the pre-stall H comes first and the home is kept
+        p.joints["FLHL"].blocked = True
+        t0 = time.time()
+        # B2's 60-edge step gets PWM < 60 (the hip rests ~19 short of Neutral): the firmware quiet-stops it and B2
+        # asks the operator; answer y so B2 goes on to its 120-edge step, where PWM reaches 60+
+        quiet = {"n": 0}
+
+        def b2_answer(text):
+            quiet["n"] += 1
+            return "y"
+        s.abort_case("rule_pre_stall_step_target", "pre_stall", lambda: None, mode_cmd="b2 FLHL", settle_before=0.0,
+                     timeout=60, answer=b2_answer)
+        s.results["b2_blocked_quiet_stop_prompts"] = quiet["n"]
+        time.sleep(1.5)
+        stall_lines = [ln for t, ln in h.tx_log if t >= t0 and ln.startswith("ERR STALL")]
+        s.check("step_target_pre_stall_before_firmware_stall", not stall_lines, err_stall_lines=stall_lines,
+                sens_FLHL=[ln for t, ln in h.tx_log if t >= t0 and ln.startswith("SENS FRONT")][-1:])
+        # ---- a blocked joint on a RAMPED target: which comes first?
+        t0 = time.time()
+        c.send("run 30 0.80")
+        try:
+            t_ab, ln = c.expect(r"^SAY (ABORT -> H sent|STOP AND ASK)", 20)
+        except TimeoutError as exc:
+            t_ab, ln = None, str(exc)[-300:]
+        first = "err_line" if "err_line" in ln and "STALL" in ln else ("pre_stall" if "pre_stall" in ln else ln)
+        c.menu(30)
+        stall_lines = [ln2 for t, ln2 in h.tx_log if t >= t0 and ln2.startswith("ERR STALL")]
+        s.results["ramped_blocked_first"] = first
+        s.check("ramped_blocked_joint_aborts", t_ab is not None and bool(s.h_after(t0)), first=first,
+                expected="ERR STALL first (PLAN)", err_stall_lines=stall_lines, line=ln[:200])
+        p.joints["FLHL"].blocked = False
+        # ---- re-home after the stall (or re-home anyway: rehearses the path)
+        h.set_speed(4.0)
+        c.send("home")
+        c.expect(r"^SAY At Neutral|^PROMPT snr>|Neutral:", 240, answer=yes)
+        h.set_speed(1.0)
+        c.menu(90, answer=yes)
+        sens = [ln for t, ln in h.tx_log if ln.startswith("SENS FRONT")][-1]
+        s.check("rehome_after_stall", "FLHL:E" in sens, sens=sens)
+        # ---- C1's timed jog at each level, with the hip blocked as the scale does
+        c1_session(s)
+        # ---- the floor: tilt at the parser, leg spread, the commanded floor envelope
+        c.send("stage floor")
+        c.menu(30, answer=yes)
+
+        def tilt_on():
+            a = 9.81 * math.sin(0.15)
+            b = 9.81 * math.cos(0.15)
+            h.rewrite = lambda ln: re.sub(r"IMU \S+ \S+ \S+ ", f"IMU 0.000 {a:.3f} {b:.3f} ", ln) \
+                if ln.startswith("FRONT;") else ln
+        s.abort_case("rule_tilt_floor", "tilt", tilt_on, after=lambda: setattr(h, "rewrite", None))
+
+        def slow():
+            p.joints["FLHL"].speed_factor = 0.15
+        # a badly lagging hip on the floor: which floor rule fires first (residual or leg spread)?
+        t0 = time.time()
+        s.abort_case("floor_lagging_hip_aborts", "ABORT", slow, mode_cmd="run 30 0.80", settle_before=0.2,
+                     after=lambda: setattr(p.joints["FLHL"], "speed_factor", 1.0))
+        ab = [e for e in c.events() if e["kind"] == "abort" and e["t"] >= t0]
+        s.results["floor_lagging_hip_first_rule"] = ab[0]["detail"] if ab else None
+        recover(s)
+        s.abort_case("rule_floor_envelope_commanded", "bridge", lambda: None, mode_cmd="run 30 0.62",
+                     settle_before=0.0, timeout=30)
+        recover(s)
+        s.quit()
+    except Exception as exc:  # noqa: BLE001
+        s.check("main_session_completed", False, error=repr(exc)[-2000:])
+    return s.close()
+
+
+def c1_session(s: Session) -> None:
+    c, h, p = s.child, s.host, s.host.plant
+    t0 = time.time()
+    c.send("c1 FL")
+    c.expect(r"^PROMPT Scale display", 60)
+    p.joints["FLHL"].blocked = True                        # the foot on the scale: the push cannot move the hip
+    c.send("live")
+    kg = iter([0.0, 9.0, 12.0, 15.0, 19.0, 21.0, 22.0, 23.0])
+
+    def ans(text):
+        if text.startswith("Scale reading before"):
+            return "0"
+        if text.startswith("Settled scale reading"):
+            return str(next(kg))
+        if text.startswith("Hip mount flexing"):
+            return "n"
+        if text.startswith("B2's reliable knee step"):
+            return "30"
+        if text.startswith("Send the loaded T step"):
+            p.joints["FLHL"].blocked = False
+            return "y"
+        return "y"
+    c.expect(r"^SAY C1 FL done|STOP AND ASK", 180, answer=ans)
+    c.menu(30)
+    p.joints["FLHL"].blocked = False
+    lines = h.runner_lines(t0)
+    jogs = []
+    for i, (t, ln) in enumerate(lines):
+        if ln.startswith("JFLHL "):
+            nxt = next(((t2, l2) for t2, l2 in lines[i + 1:] if l2 == "H"), None)
+            jogs.append({"pwm": int(ln.split()[1]), "h_after_s": None if nxt is None else round(nxt[0] - t, 3)})
+    ev = [e for e in c.events() if e["kind"] in ("c1_push", "c1_loaded_step")]
+    pwms = [j["pwm"] for j in jogs]
+    timer_ok = all(j["h_after_s"] is not None and 0.45 <= j["h_after_s"] <= 0.75 for j in jogs)
+    pre_logged = [e.get("pre_stall_logged") for e in ev if e["kind"] == "c1_push"]
+    loaded = [e for e in ev if e["kind"] == "c1_loaded_step"]
+    aborts = [e for e in c.events() if e["kind"] == "abort" and e["t"] >= t0]
+    s.check("c1_timed_jogs", pwms == [80, 100, 128, 150] and timer_ok and not aborts, jogs=jogs,
+            pre_stall_logged_not_aborted=pre_logged, aborts=[a["detail"] for a in aborts])
+    s.check("c1_loaded_step_breaks_away", bool(loaded) and loaded[-1].get("broke_away"),
+            loaded=loaded[-1] if loaded else None)
+    c.send("neutral")
+    c.menu(60, answer=yes)
+
+
+# ================================================================== the other sessions
+def leg_spread_session(out: Path) -> dict:
+    """The leg-spread rule on its own: threshold 30 edges (provisional until B5), one hip at 40 % speed on the
+    0.9134 -> 0.80 m ramp (a moderate lag, below what pushes the net's residual past the deadband)."""
+    s = Session("leg_spread", out, settings={"leg_spread_edges": 30.0})
+    c, p = s.child, s.host.plant
+    try:
+        s.start()
+        c.send("stage floor")
+        c.menu(30, answer=yes)
+
+        def slow():
+            p.joints["FLHL"].speed_factor = 0.4
+        s.abort_case("rule_leg_spread_floor", "leg_spread", slow, mode_cmd="run 30 0.80", settle_before=0.2,
+                     after=lambda: setattr(p.joints["FLHL"], "speed_factor", 1.0))
+        s.quit()
+    except Exception as exc:  # noqa: BLE001
+        s.check("leg_spread_session_completed", False, error=repr(exc)[-1500:])
+    return s.close()
+
+
+def residual_session(out: Path) -> dict:
+    """The floor residual rule: with the threshold lowered to 0.015 (the net's ~0.02 neutral residual exceeds
+    it), the first net step aborts before any T of that step is sent."""
+    s = Session("residual", out, settings={"deadband": 0.015})
+    c = s.child
+    try:
+        s.start()
+        c.send("stage floor")
+        c.menu(30, answer=yes)
+        c.send("arm")
+        c.menu(30, answer=yes)
+        t0 = time.time()
+        c.send("run 10")
+        t_ab, ln = c.expect(r"^SAY ABORT -> H sent", 15)
+        c.menu(30)
+        time.sleep(0.3)
+        s.check("rule_residual_floor_before_send", "residual" in ln and not s.t_after(t0) and bool(s.h_after(t0)),
+                line=ln[:200], t_lines=len(s.t_after(t0)))
+        s.quit()
+    except Exception as exc:  # noqa: BLE001
+        s.check("residual_session_completed", False, error=repr(exc)[-1500:])
+    return s.close()
+
+
+def exit_session(out: Path, how: str) -> dict:
+    extra = ("--crash-after-start",) if how == "exception" else ()
+    s = Session(f"exit_{how}", out, extra=extra)
+    c = s.child
+    try:
+        if how == "exception":
+            c.expect(r"^PROMPT Will the feet clear the floor", 90)
+            s.host.set_speed(4.0)
+            c.send("y")
+            c.expect(r"^PROMPT Homed\. Send Neutral now", 240)
+            s.host.set_speed(1.0)
+            c.send("y")
+            t0 = time.time()
+            rc = c.p.wait(120)
+            s.check("exit_exception_sends_h", rc != 0 and bool(s.h_after(t0)), rc=rc, h=len(s.h_after(t0)))
+            return s.close()
+        s.start()
+        if how == "kill":
+            c.send("run 30 0.80")
+            time.sleep(1.2)                               # mid-move: the hips break away ~0.9 s into the ramp
+            t_kill = time.time()
+            last_t = s.t_after(0)[-1]
+            os.kill(c.p.pid, signal.SIGKILL)
+            c.p.wait(10)
+            x0 = s.host.plant.frame_counts("FLHL")
+            time.sleep(3.0)
+            x1 = s.host.plant.frame_counts("FLHL")
+            target = fw_counts("FLHL", parse_t(last_t[1])["FLHL"], 0)
+            s.check("kill_leaves_last_T_in_force", not s.h_after(t_kill) and abs(x1 - target) <= 20 and x1 != x0,
+                    h_after_kill=len(s.h_after(t_kill)), flhl_at_kill=round(x0, 1), flhl_3s_later=round(x1, 1),
+                    last_t_target=target)
+            return s.close()
+        t0 = time.time()
+        os.kill(c.p.pid, signal.SIGTERM if how == "sigterm" else signal.SIGINT)
+        rc = c.p.wait(30)
+        s.check(f"exit_{how}_sends_h", bool(s.h_after(t0)), rc=rc, h=len(s.h_after(t0)))
+    except Exception as exc:  # noqa: BLE001
+        s.check(f"exit_{how}_completed", False, error=repr(exc)[-1500:])
+    return s.close()
+
+
+def breakaway_session(out: Path) -> dict:
+    """AUDIT 10 in sim: with a 75-PWM breakaway a knee on the 0.08 m/s ramp reaches PWM 60 inside the firmware's 1 s
+    window before it breaks free -> ERR STALL (home lost) first; the runner aborts on the ERR line."""
+    s = Session("knee_breakaway75", out, breakaway_pwm=75)
+    c = s.child
+    try:
+        s.start()
+        t0 = time.time()
+        c.send("run 20 0.80")
+        t_ab, ln = c.expect(r"^SAY (ABORT -> H sent|STOP AND ASK)", 20)
+        c.menu(30)
+        stalls = sorted({l2.split()[2] for t, l2 in s.host.tx_log if t >= t0 and l2.startswith("ERR STALL")})
+        s.results["stalled"] = stalls
+        s.check("knee_ramp_stall_breakaway75", "err_line" in ln and bool(s.h_after(t0)), stalled=stalls,
+                line=ln[:160], after_s=round(t_ab - t0, 2))
+        s.quit()
+    except Exception as exc:  # noqa: BLE001
+        s.check("knee_breakaway75_completed", False, error=repr(exc)[-1500:])
+    return s.close()
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", default=str(RUNNER / "results" / "a3_runs"))
+    ap.add_argument("--only", nargs="*")
+    a = ap.parse_args()
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    plan = {"main": lambda: main_session(out), "leg_spread": lambda: leg_spread_session(out),
+            "residual": lambda: residual_session(out),
+            "exit_sigterm": lambda: exit_session(out, "sigterm"), "exit_sigint": lambda: exit_session(out, "sigint"),
+            "exit_exception": lambda: exit_session(out, "exception"), "exit_kill": lambda: exit_session(out, "kill"),
+            "knee_breakaway75": lambda: breakaway_session(out)}
+    doc = {"python": sys.version.split()[0], "sessions": {}}
+    t0 = time.time()
+    for name, fn in plan.items():
+        if a.only and name not in a.only:
+            continue
+        print(f"=== A3 session {name}", flush=True)
+        doc["sessions"][name] = fn()
+    checks = {f"{k}/{c}": v["pass"] for k, sres in doc["sessions"].items() for c, v in sres.get("checks", {}).items()}
+    doc["n_pass"] = sum(checks.values())
+    doc["n_checks"] = len(checks)
+    doc["failed"] = sorted(k for k, v in checks.items() if not v)
+    doc["wall_s"] = round(time.time() - t0, 1)
+    name = "a3_rehearsal.json" if not a.only else f"a3_rehearsal_{'_'.join(a.only)}.json"
+    (RUNNER / "results" / name).write_text(json.dumps(doc, indent=1, default=str) + "\n")
+    print(f"A3: {doc['n_pass']}/{doc['n_checks']} checks pass; failed {doc['failed']}  ({doc['wall_s']} s)")
+    return 0 if not doc["failed"] else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

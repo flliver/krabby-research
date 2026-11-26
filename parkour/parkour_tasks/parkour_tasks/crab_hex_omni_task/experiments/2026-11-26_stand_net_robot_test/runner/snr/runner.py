@@ -138,7 +138,7 @@ class Runner:
     def prompt(self, text: str, *, kind: str = "text", choices=None):
         """Wait for an answer while servicing everything (the H key stays live). ``kind``: text | yn | float."""
         self.console.prompt_text(text + (" [y/n]" if kind == "yn" else ""))
-        self.recorder.event("prompt", text=text, kind=kind)
+        self.recorder.event("prompt", text=text, answer_kind=kind)
         while True:
             self.service()
             if self._pending_line is None:
@@ -400,9 +400,13 @@ class Runner:
                 self.ticker = None
         return tk
 
-    def settle(self, *, timeout: float | None = None, keep_ticker: bool = True) -> bool:
+    def settle(self, *, timeout: float | None = None, since: float | None = None, names=L.HIPS_KNEES) -> bool:
+        """Wait for settled rows: every joint EN 0 and PWM < 20 for ``settle_frames`` frames, all at or after
+        ``since`` (default: now + 0.3 s, so the frames are the command's, not those from before it)."""
+        since = time.time() + 0.3 if since is None else since
         return self.wait(self.s.settle_timeout_s if timeout is None else timeout,
-                         until=lambda: self.state.settled(frames=self.s.settle_frames))
+                         until=lambda: time.time() >= since and self.state.settled(
+                             names=names, frames=self.s.settle_frames, since=since))
 
     def tracking_errors(self, fw: dict | None = None) -> dict:
         fw = self.current_fw if fw is None else fw
@@ -423,7 +427,7 @@ class Runner:
                               "FRONT forwards T and H only to followers that answered SYNC at its election")
         self.recorder.event("boards_ready", roles=sorted(self.state.sens_roles))
 
-    def check_version(self, timeout: float = 3.0) -> None:
+    def check_version(self, timeout: float = 6.0) -> None:
         self.state.ver_line = None
         self.link.request_version()
         self.wait(timeout, until=lambda: self.state.ver_line is not None)
@@ -433,8 +437,12 @@ class Runner:
         parts = line[4:].split()
         vers = parts[0].split("|") if parts else []
         commits = parts[2].split("|") if len(parts) > 2 else []
-        ok = (len(vers) == 3 and all(v == self.s.expected_version for v in vers)
-              and len(commits) == 3 and all(c.startswith(self.s.expected_commit) for c in commits))
+        want_v = self.s.expected_version
+        want_c = self.s.expected_commit
+        want_v = [want_v] * 3 if isinstance(want_v, str) else list(want_v)
+        want_c = [want_c] * 3 if isinstance(want_c, str) else list(want_c)
+        ok = (len(vers) == 3 and vers == want_v
+              and len(commits) == 3 and all(c.startswith(w) for c, w in zip(commits, want_c)))
         self.recorder.event("version", line=line, ok=ok)
         self.say(f"firmware: {line}")
         if not ok:
@@ -504,11 +512,15 @@ class Runner:
         tk = HoldTicker(self, t, label="neutral")
         self.ticker = tk
         try:
-            ok = self.settle(timeout=max(self.s.settle_timeout_s, 30.0))
+            ok = self.settle(timeout=max(self.s.settle_timeout_s, 30.0), since=time.time() + 0.5)
+            errs = self.tracking_errors()
         finally:
             self.ticker = None
         if not ok:
             self.stop_and_ask("Neutral did not settle")
+        far = {k: round(e, 1) for k, e in errs.items() if abs(e) > self.s.stop_band_edges}
+        if far:
+            self.stop_and_ask(f"Neutral settled outside the stop band ({self.s.stop_band_edges:g} edges): {far}")
         self.bridge.reset_limit(self.state.positions(self.S)[0])
         self.reset_net()
         self.check_strokes_at_neutral()

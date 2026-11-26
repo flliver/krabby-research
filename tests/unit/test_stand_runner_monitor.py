@@ -303,3 +303,32 @@ def test_plant_env_setdefault_and_restore():
     with pytest.raises(RuntimeError):
         layout.apply_plant_env({"KRABBY_PLANT": "A15+B"})
     assert all(os.environ.get(k) == S.ENV_BEFORE[k] for k in S.PLANT_KEYS)
+
+
+def test_settled_rows_ignore_frames_from_before_the_command():
+    from snr.telemetry import RobotState
+
+    st = RobotState()
+    for i in range(3):
+        st.feed(front(), 1.0 + 0.05 * i)
+    assert st.settled(names=["FLHL"], frames=3)
+    assert not st.settled(names=["FLHL"], frames=3, since=1.05)     # one frame predates the command
+    for i in range(3):
+        st.feed(front(), 1.2 + 0.05 * i)
+    assert st.settled(names=["FLHL"], frames=3, since=1.2)
+
+
+def test_leg_spread_keeps_watching_while_hips_still_drive(settings):
+    from snr import layout as L
+
+    m = armed(settings, "floor")
+    start = {h: 534.0 for h in L.HIPS}
+    m.set_targets({h: 534.0 for h in L.HIPS}, 0.0, start)
+    m.wrong_way(0.5, start)
+    m.set_targets({h: 397.0 for h in L.HIPS}, 1.0, start)
+    m.wrong_way(1.5, start)                                  # the target has stopped: tracks are still
+    meas = dict(start)
+    meas["FRHL"] = 534.0 - 100
+    meas["FLHL"] = 534.0 - 30
+    assert m.leg_spread(meas) == []                          # no step in progress by targets alone
+    assert [t.rule for t in m.leg_spread(meas, driving=True)] == ["leg_spread"]   # the hips still lag and drive

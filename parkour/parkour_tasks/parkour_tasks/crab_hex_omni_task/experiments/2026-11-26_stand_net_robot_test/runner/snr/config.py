@@ -28,8 +28,8 @@ class Settings:
     # the port
     port: str = "COM6"
     baud: int = 250000
-    expected_version: str = "hallcal-1125"     # the host build answers dev-local: a setting (CARD "V")
-    expected_commit: str = "6cb51640"
+    expected_version: object = "hallcal-1125"  # one string for all three boards, or [FRONT, LEFT, RIGHT]
+    expected_commit: object = "6cb51640"       # (the host build answers dev-local|-|-: a setting, CARD "V")
     # rate (B3 sets these)
     net_hz: float = 10.0
     max_step_counts: float = 25.0              # per-send change limit, counts (hip counts / knee c)

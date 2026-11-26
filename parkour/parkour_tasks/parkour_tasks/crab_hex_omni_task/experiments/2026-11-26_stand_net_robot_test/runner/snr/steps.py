@@ -162,7 +162,7 @@ def b2_one(r, n: str, step: int, neutral: dict) -> dict:
                 x = r.counts_from_raw(n)
                 if first_move is None and x is not None and meas0 is not None and abs(x - meas0) >= 3:
                     first_move = jr.t
-            return time.time() - t_send > 0.5 and r.state.settled(frames=r.s.settle_frames)
+            return time.time() - t_send > 0.5 and r.state.settled(frames=r.s.settle_frames, since=t_send + 0.3)
 
         try:
             settled = r.wait(r.s.settle_timeout_s, until=watch)
@@ -560,7 +560,7 @@ def c1_loaded_step(r, hip: str) -> dict:
                 return True
             return False
         r.wait(3.0, until=broke)
-        r.wait(2.0, until=lambda: r.state.settled(names=[hip], frames=r.s.settle_frames))
+        r.settle(timeout=2.0, names=[hip])
         out["final_counts"] = r.counts_from_raw(hip)
     except Abort as exc:
         out["abort"] = str(exc)

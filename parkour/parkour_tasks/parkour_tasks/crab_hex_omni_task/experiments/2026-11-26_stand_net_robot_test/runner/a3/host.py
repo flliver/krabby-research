@@ -1,0 +1,210 @@
+"""A3's firmware-in-loop host: the hallcal-1125 sketch (libkrabby_host, copied from fw2's worktree) on three boards,
+:class:`~plant.Plant18`, and FRONT's USB on a PTY -- one thread does relay + firmware loop + plant, paced to wall
+time (``speed`` = sim seconds per wall second; up to 2x in the rehearsal, faster only while C runs).
+
+It is the existing three-board PTY host (``firmware/sim/three_board_mcu_host.ThreeBoardMcuHost``: SYNC election,
+``enable_three_board_firmware_loop``, FRONT's USB on a PTY), with the plant stepped inside the same loop and the
+relay inline (the stock host runs its tick and its PTY relay on two threads against one ctypes library).
+
+Rehearsal controls: inject a line into the stream the runner reads, rewrite FRONT's lines (tilt / NaN at the
+parser), silence a follower's telemetry, pause the whole host, change the pace. Every line the runner sends and
+every line the firmware prints is logged with its wall time.
+"""
+from __future__ import annotations
+
+import os
+import re
+import threading
+import time
+from pathlib import Path
+
+from firmware.sim.host_bridge import HostActuatorBridge
+
+from plant import Plant18
+
+LIB = Path(__file__).resolve().parents[8] / "build" / "native-firmware-tests" / "krabby_sim_host" / "libkrabby_host.so"
+KNEE_RE = re.compile(r"^CAL (\w+) KNEE (\w+KL) .*\btravel=(\d+)")
+
+
+class Host:
+    def __init__(self, strokes: dict, *, lib=LIB, speed_per_pwm=2 * 82.0 / 150.0, seed=7, breakaway_pwm=60):
+        self.b = HostActuatorBridge(Path(lib))
+        self.strokes_in = dict(strokes)
+        self.speed_per_pwm = speed_per_pwm
+        self.seed = seed
+        self.breakaway_pwm = breakaway_pwm
+        self.plant: Plant18 | None = None
+        self.lock = threading.RLock()
+        self.rx_log: list[tuple[float, str]] = []       # runner -> firmware
+        self.tx_log: list[tuple[float, str]] = []       # firmware -> runner
+        self.inject: list[str] = []
+        self.rewrite = None                             # callable(line) -> line or None (drop)
+        self.speed = 1.0
+        self.paused_until = 0.0
+        self._stop = threading.Event()
+        self._thread = None
+        self.master = None
+        self.slave_path = ""
+        self._rx_buf = b""
+        self._tx_buf = b""
+
+    # ---------------------------------------------------------------- boot + B1's full C, direct (no pacing)
+    def boot(self) -> None:
+        b = self.b
+        b.reset()
+        for bid in (0, 1, 2):
+            b.board_set_hall_quadrature(bid, True)
+        roles = b.run_three_board_role_election()
+        if sorted(roles) != [1, 2, 3]:
+            raise RuntimeError(f"role election gave {roles}")
+        b.enable_three_board_firmware_loop(True)
+        b.firmware_setup()
+        self.plant = Plant18(b, self.strokes_in, speed_per_pwm=self.speed_per_pwm, seed=self.seed,
+                             breakaway_pwm=self.breakaway_pwm)
+        self.plant.write_counts()
+        self.plant.apply_offsets()
+        self.direct(300)
+
+    def direct(self, n: int, *, until=None) -> list[str]:
+        out = []
+        for i in range(n):
+            self.plant.sync_inputs()
+            self.b.advance_millis(10)
+            self.b.firmware_loop_once()
+            now = self.plant.sim_ms / 1000.0
+            lines = self.b.drain_board_usb_lines(0)
+            while self.b.serial_usb_tx_available() > 0:      # the USB byte stream too: no backlog for the PTY
+                if self.b.serial_usb_tx_read() < 0:
+                    break
+            for ln in lines:
+                self.plant.note_telemetry_line(ln, now)
+            self.plant.advance(0.01, now)
+            out += lines
+            if until is not None and any(until(ln) for ln in lines):
+                break
+        return out
+
+    def full_calibration(self, max_s: float = 900.0) -> dict:
+        """B1's full C (SEEK + SWEEP): returns the six KNEE travel values the runner's session needs."""
+        self.b.serial_usb_rx_write(b"C\n")
+        lines = self.direct(int(max_s * 100), until=lambda ln: ln.startswith(("CAL ROBOT DONE", "CAL ROBOT FAIL")))
+        if not any(ln.startswith("CAL ROBOT DONE") for ln in lines):
+            raise RuntimeError("full C did not finish: " + " | ".join(lines[-10:]))
+        trav = {}
+        for ln in lines:
+            m = KNEE_RE.match(ln)
+            if m:
+                trav[m.group(2)] = int(m.group(3))
+        self.direct(250)
+        self.cal_lines = [ln for ln in lines if ln.startswith("CAL")]
+        return trav
+
+    # ---------------------------------------------------------------- the PTY phase
+    def start_pty(self) -> str:
+        master, slave = os.openpty()
+        os.set_blocking(master, False)
+        self.master, self._slave = master, slave
+        self.slave_path = os.ttyname(slave)
+        self._stop.clear()
+        self._thread = threading.Thread(target=self._loop, name="a3-host", daemon=True)
+        self._thread.start()
+        return self.slave_path
+
+    def close(self) -> None:
+        self._stop.set()
+        if self._thread is not None:
+            self._thread.join(timeout=5)
+        for fd in (self.master, getattr(self, "_slave", None)):
+            if fd is not None:
+                try:
+                    os.close(fd)
+                except OSError:
+                    pass
+
+    def _read_runner(self, now: float) -> None:
+        try:
+            data = os.read(self.master, 4096)
+        except (BlockingIOError, OSError):
+            data = b""
+        if not data:
+            return
+        self.b.serial_usb_rx_write(data)
+        self._rx_buf += data
+        while b"\n" in self._rx_buf:
+            line, self._rx_buf = self._rx_buf.split(b"\n", 1)
+            self.rx_log.append((now, line.decode("ascii", "replace").strip()))
+
+    def _write_runner(self, data: bytes) -> None:
+        try:
+            os.write(self.master, data)
+        except (BlockingIOError, OSError):
+            pass
+
+    def _loop(self) -> None:
+        self._t0 = time.time()
+        self._sim = 0.0
+        while not self._stop.is_set():
+            now = time.time()
+            if now < self.paused_until:
+                time.sleep(0.002)
+                self._t0 = time.time() - self._sim / max(self.speed, 1e-6)
+                continue
+            with self.lock:
+                self._read_runner(now)
+                self.plant.sync_inputs()
+                self.b.advance_millis(10)
+                self.b.firmware_loop_once()
+                tx = bytearray()
+                while self.b.serial_usb_tx_available() > 0:
+                    v = self.b.serial_usb_tx_read()
+                    if v < 0:
+                        break
+                    tx.append(v)
+                self._tx_buf += bytes(tx)
+                out = []
+                while b"\n" in self._tx_buf:
+                    raw, self._tx_buf = self._tx_buf.split(b"\n", 1)
+                    line = raw.decode("ascii", "replace").rstrip("\r")
+                    self.plant.note_telemetry_line(line, now)
+                    if self.rewrite is not None:
+                        line = self.rewrite(line)
+                    if line is None:
+                        continue
+                    self.tx_log.append((now, line))
+                    out.append(line)
+                while self.inject:
+                    line = self.inject.pop(0)
+                    self.tx_log.append((now, "<inj> " + line))
+                    out.append(line)
+                if out:
+                    self._write_runner(("\n".join(out) + "\n").encode("ascii", "replace"))
+                self.plant.advance(0.01, now)
+            self._sim += 0.01
+            target = self._t0 + self._sim / max(self.speed, 1e-6)
+            dt = target - time.time()
+            if dt > 0:
+                time.sleep(dt)
+            elif dt < -0.5:        # fell behind: re-anchor rather than burst
+                self._t0 = time.time() - self._sim / max(self.speed, 1e-6)
+
+    # ---------------------------------------------------------------- controls
+    def set_speed(self, speed: float) -> None:
+        with self.lock:
+            self.speed = float(speed)
+            if hasattr(self, "_sim"):        # re-anchor the pace, or a slower speed would sleep the loop
+                self._t0 = time.time() - self._sim / self.speed
+
+    def inject_line(self, line: str) -> None:
+        with self.lock:
+            self.inject.append(line)
+
+    def silence(self, *, left: bool = True, right: bool = True) -> None:
+        with self.lock:
+            self.b.set_three_board_follower_telemetry(left=left, right=right)
+
+    def pause(self, seconds: float) -> None:
+        self.paused_until = time.time() + seconds
+
+    def runner_lines(self, since: float = 0.0, prefix: str | None = None) -> list[tuple[float, str]]:
+        with self.lock:
+            return [(t, ln) for t, ln in self.rx_log if t >= since and (prefix is None or ln.startswith(prefix))]
