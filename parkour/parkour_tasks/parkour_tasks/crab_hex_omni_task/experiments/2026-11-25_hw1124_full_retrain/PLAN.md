@@ -42,7 +42,7 @@ seed), not as a campaign failure. No bake, push or delete without Nick's yes.
 | 2 | TDR | T* + 3000 its, `KRABBY_DR_ROD_SPEED=0.6:1.35:12000`, 256 envs; lazy TCTL (T* + 3000 its, no DR) when due | ≈ 1.3 h + rows ≈ 3 h (+ TCTL ≈ 2.5–4 h) | RSD G1 as `rsd_lib.g1_decide` computes it: S + N + R + trig + A, vs hw T* (and TCTL for A); top nominal cell = T*'s max-stable level |
 | 3 | RT | TDR + 1010 its on `RT_train.env` (plant and PYTHONPATH swapped); candidates +509 / +1009 = the seed-19 half of the record's short-arm pool (its seed-20 arm left out) | TDR es3 kind rows ≈ 1–2 h + ≈ 0.7 h + rows ≈ 3 h | RT G + R with the thresholds re-frozen from H19's TDR by `make_thresholds.py` (the RT campaign's own rule); pick by the short-arm rule on slopes and ledge_down at their re-frozen bands; G and R decided on fresh confirm rows (es5–8, with TDR's fresh rows) |
 | 4 | Student | distilled from the RT pick on the RT mix (on the TDR fallback: from TDR on its own stage env), 5000 its, 192 envs; selection as P2 | ≈ 15 h + sel ≈ 4 h + rows ≈ 3 h | selection's teacher block as coded; N on P2's rows (field_hard es9–12, field_light L000 and ×0.7 L090 es9–10) with the RT pick as comparator; slopes / ledge_down b2 retention vs the teacher reported as WATCH |
-| 5 | SN → SH | DAgger beside the RT pick (SN 4000 its; SH 5000 its warm-started from SN, deadband 0.25, trim branch) | ≈ 7 h + control rows ≈ 1 h | SN G1–G5 / SH K1–K6. Every control runs on hw1124 beside the RT pick: REFS, HOLD, R (run as R_h at the hw settled height), lazy R_h. Z1 and A-mask s17 → floor terms. The record's re-anchor rules unchanged |
+| 5 | SN → SH | DAgger beside the RT pick (SN 4000 its; SH 5000 its warm-started from SN, deadband 0.25, trim branch) | ≈ 7 h + control rows ≈ 1 h | SN G1–G5 / SH K1–K6. Every control runs on hw1124 beside the RT pick: REFS, HOLD, R (run as R_h at the hw settled height), lazy R_h. Z1 and A-mask s17 → floor terms. K3 gates the 0.635 m top only (D17). The record's re-anchor rules unchanged |
 
 Total ≈ 65–80 h of wall-clock (about 3–3.5 days), plus about half a day of prep and the dry pass. The Task 4
 pipeline's own student and stand stages beside T* are skipped: the record's student and stands sit beside the
@@ -94,8 +94,9 @@ record.
    - Every gate and control is computed on this run's own hw1124 stamps. Legacy-plant stamps never serve as a control
      or comparator, and the readers refuse them.
    **[opus·high — orchestration and decision rules]**
-5. **Dry pass.** Run 20-iteration stand-ins for every stage: Task 4's `dry` mechanism for stage 1, the same lengths
-   for the step-4 chain. It must show:
+5. **Dry pass** (split, D16). Task 4's `dry` mechanism for stage 1 runs before step 6. Once T* exists, a short
+   post-T* dry runs before step 7: 20-iteration stand-ins (distill 50), one row per family, every branch forced,
+   reader verdicts injected. Together they must show:
    - every process stamps `A15+B_hw1124` + `hw_2026_11_24` + this worktree's import roots;
    - a planted foot reads ≈ 0 m in the apex term on hw1124 (legacy unchanged). s1's per-term reward income over its
      20 iterations is reported beside F19 s1's (a read, not pass/fail);

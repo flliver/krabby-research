@@ -37,6 +37,14 @@ plan approved to execute 2026-11-26 ("Go").
   - D13 RSD G1's top nominal cell is T*'s own max-stable level; T* stable below 90 kg → stop and ask.
   - D14 An empty RT pick pool falls back to TDR.
   - D15 The fallback student uses the record's TDR-student recipe (TDR's own stage env, field terrain).
+- Nick's answers during prep (2026-11-26, both as recommended):
+  - D16 The dry pass is split: Task 4's walker dry (~5–6 h) before stage 1; once T* exists, a short post-T* dry
+    (~6–8 h: one row per family, every branch forced, reader verdicts injected) before stage 2. Full post-T* rows
+    were measured at ~25 h (the readers check episode counts), so reader verdicts on full row counts are first seen
+    in the real run.
+  - D17 On hw1124, K3 gates the table top the stand net trains on (0.635 m); the 0.6985 / 0.762 m cells run and are
+    reported, not gated. The hw table-top training range is restore-bound at [0.635, 0.655] m (belly 0.755 m at the
+    0.9134 m settle).
 - Executor's post-audit edit (disclosed in AUDIT.md): the RT HALT_R auto-accept covers only the lines the record
   overruled (track_err, yaw); any other R line stops and asks.
 
