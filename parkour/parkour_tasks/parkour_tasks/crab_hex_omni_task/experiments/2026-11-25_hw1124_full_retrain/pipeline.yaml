@@ -1,0 +1,718 @@
+# hw1124 full retrain spec (PLAN step 1; run H19). Copied from the Task 4 spec (2026-10-16_task4_pipeline/pipeline.yaml) with
+# ONLY these changes: plant A15+B_hw1124 (and every carry-env KRABBY_PLANT); one run H19 (walker seed 19 / DAgger seed 19)
+# replacing R18 / F19; stages s1 -> c4 -> c5 -> c6 -> c6x -> p2a -> p3a -> p3b -> p3c -> tstar (the Task 4 student / stand /
+# bundle stages st, sel, sn, sh, sn_ref, sh_ref, bundle are dropped: the record's student and stands sit beside the
+# rough-terrain head, PLAN Shape); the hw1124 thresholds file; its own lock. Every overlay is the F19 run's VERBATIM (the
+# Task 4 spec's, which F19 ran) and `TP/pipeline.py check` refuses a drift (overlay_sha256 = sha256 of the compact JSON of
+# the overlay, key order kept). Task 4's own files are not touched.
+schema: 1
+name: hw1124_full_retrain
+notes: 'hw1124 full retrain stage 1 (PLAN.md Shape row 1, step 1; CHARTER). TP/pipeline.py gen writes each run''s
+  candidates.yaml + env files from this spec (every driver stage resumes the previous stage by {reference:} in the SAME
+  file), check verifies it (overlay shas against the shipped lineage files, the lock), run executes it. PLAN wins over
+  this file.'
+plant: A15+B_hw1124
+# thresholds: Task 4's v1.2 with the four p3a.stable90.h_meas lines at 0.733 m (CHARTER D6 / D9; PLAN Fixed inputs).
+# thresholds_v1_2_hw1124.json is Task 4's thresholds_v1_2.json carrying that amendment; its own "version" field still reads
+# v1.2 (an amendment of v1.2, not a new threshold set) and `TP/pipeline.py check` compares this label against that field,
+# so the label stays v1.2. The FILE NAME is what tells the two apart (gate records carry the file name and its sha).
+# Task 4's v1 / v1.1 / v1.2 files stay on disk, untouched, as the record.
+thresholds:
+  file: thresholds_v1_2_hw1124.json
+  version: v1.2
+lock: pipeline.lock.json
+# N_p: Task 4's value, unchanged (PLAN step 8 C3.6, preflight/stepC_read.json v1.N_p: no pilot read settled within R of the
+# read 500 its earlier, so N_p = the clamp's 3000, not_converged, disclosed); the same N_p for p3a / p3b / p3c
+N_p: 3000
+runs:
+  H19:
+    dir: H19
+    walker_seed: 19
+    dagger_seed: 19
+    x_replay: false
+    p_live: false
+    notes: the official hw1124 from-scratch run, seed 19 throughout (walker and DAgger, as F19). s1 .. T* only; the post-T*
+      chain (TDR, RT, student, SN / SH) is the queue of PLAN step 4
+  dry:
+    dir: dry
+    walker_seed: 19
+    dagger_seed: 19
+    x_replay: false
+    p_live: false
+    iters_override: 20
+    dry: true
+    notes: 'PLAN step 5 (D16) stage-1 dry pass: Task 4''s full-graph dry, 20-iteration stand-ins for every driver stage
+      s1 .. tstar on A15+B_hw1124; forced FAIL / INVALID / GUARD / live-kill injections are the orchestrator''s
+      (TP_DRY_INJECT), never in an official run. Seeds 19 / 19 are H19''s (Task 4''s dry used R18''s 18 / 17 only because
+      its X stand replays shared that run''s seeds); the dry''s 20 s1 iterations are then H19 s1''s own first 20 (same
+      seed + config replay bit-identically)'
+chain_name: '{run}_{stage}'
+carry_env:
+  notes: 'Gate 0''s NAMED carry-env checks (PLAN Gates -> Gate 0), stated independently of the composition gen does (which
+    is also compared key for key): every walker / payload / student / stand row'
+  common:
+    KRABBY_STD_PARAM: soft
+    KRABBY_INIT_STD: '0.8'
+    KRABBY_OMNI_SPEED_ELLIPSE: 0.35:0.35:0.25
+    KRABBY_OMNI_FACING_OBS_CLIP: '0.6'
+    KRABBY_RSI_FRAC: '0'
+    KRABBY_OMNI_STAND_OBS: '0'
+    KRABBY_PLANT: A15+B_hw1124
+  clock_hide:
+    s1: '0'
+    c4: '0'
+    c5: '0'
+    c6: '0'
+    default: '1'
+  command_frame_allowed:
+  - world
+  - null
+  forbidden_prefixes:
+  - KRABBY_P2R_
+  - KRABBY_SH_
+  - KRABBY_SN_STAND_
+row_out: parkour/outputs/omni_plan/task4
+row_timeout_s: 5400
+row_timeout_note: 'gate_row.sh''s SIGTERM bound per row (TP_ROW_TIMEOUT); a family''s timeout_s overrides it (the 16-wave
+  body rows: 10800 s); PLAN step 8''s C2 measures the real durations'
+paths:
+  notes: every dated path the TP tools read (TP itself carries none; relative to the omni task dir)
+  side22_classify: experiments/2026-10-01_ppo_construction/scripts/side22_classify.py
+  sh_kin: experiments/2026-10-13_stand_height/scripts/sh_kin.py
+  p2_scripts: experiments/2026-10-07_omni_phase2/scripts
+decision_rule_source:
+  file: 2026-10-07_omni_phase2/candidates.yaml
+  key: decision_rule
+lineage:
+  s1:
+    source: 2026-10-01_ppo_construction/candidates.yaml
+    chain: FB6k__B
+    stage: s1
+    keys: 14
+    overlay_sha256: 77d3c18b31b576e0383b5978c7474341262416d2830e11b88a91c1819a6d5231
+    base: 1b
+    chain_keys: &id001 {}
+    source_iters: 6000
+    source_resume: scratch
+    source_eval:
+    - suite
+  c4:
+    source: 2026-10-01_ppo_construction/candidates.yaml
+    chain: SF__B_c4_s18
+    stage: c4
+    keys: 16
+    overlay_sha256: 4def0375a648bcdb6c2a14fc6a6238d2962ba534f6efbe4285f5b0cdba9d581a
+    base: 1a
+    chain_keys: &id002 {}
+    source_iters: 1500
+    source_resume:
+      reference: FB6k__B_s18
+    source_eval:
+    - suite
+  c5:
+    source: 2026-10-01_ppo_construction/candidates.yaml
+    chain: SF__B_rest_s18
+    stage: c5
+    keys: 16
+    overlay_sha256: 46dce435bcadf99850a5efd2dc46999a3eb577758e935e0061187bc2672c4c34
+    base: 1a
+    chain_keys: &id003 {}
+    source_iters: 1500
+    source_resume:
+      reference: SF__B_c4_s18
+    source_eval: []
+  c6:
+    source: 2026-10-01_ppo_construction/candidates.yaml
+    chain: SF__B_rest_s18
+    stage: c6
+    keys: 16
+    overlay_sha256: a872d40d97e8f3a2fc25aaa0e47b6937a64cdd8046a7a96b9efd9051227d3cc1
+    base: 1a
+    chain_keys: &id004 {}
+    source_iters: 2000
+    source_resume: previous_stage
+    source_eval:
+    - suite
+  c6x:
+    source: 2026-10-01_ppo_construction/candidates.yaml
+    chain: SF__B_rest_s18
+    stage: c6x
+    keys: 19
+    overlay_sha256: 756575e4bdb93a4db34cc8cad5d171bb033df851e063c1cadf39650ba56ff651
+    base: 1a
+    chain_keys: &id005 {}
+    source_iters: 4000
+    source_resume: previous_stage
+    source_eval:
+    - suite
+  p2a:
+    source: 2026-10-07_omni_phase2/candidates.yaml
+    chain: P2__S1_s18
+    stage: p2a
+    keys: 27
+    overlay_sha256: 6fb1eb3d8aeafa5bf5f1d34b0ab67377f627cb60b788d23d3b7cfa714756dcec
+    base: 2a
+    chain_keys: &id006
+      absolute_units: true
+    source_iters: 5000
+    # Task 4 named the seed-18 X60 c6x checkpoint (a legacy-plant path); H19's p2a resumes its OWN c6x head (stage resume: c6x
+    # below, {reference: H19_c6x} in the generated candidates), so the shape is previous_stage, as c6 / c6x above. Nothing
+    # reads this key (lineage_problems does not compare it); it only has to stop naming a legacy checkpoint.
+    source_resume: previous_stage
+    source_eval:
+    - suite
+payload:
+  training:
+    KRABBY_PAYLOAD_ZERO_FRAC: '0.25'
+    KRABBY_PAYLOAD_COM_XY: '0.10'
+    KRABBY_PAYLOAD_COM_Z: '0.309'
+  level_env:
+    KRABBY_PAYLOAD_ZERO_FRAC: '0'
+    KRABBY_PAYLOAD_COM_XY: '0'
+    KRABBY_PAYLOAD_COM_Z: '0.309'
+  levels:
+  - 0
+  - 45
+  - 90
+  - 135
+  - 180
+  - 225
+  - 270
+  level_rows:
+  - suite@1
+  - suite@2
+  - field_light@1
+  - field_light@2
+  zero_kg_rows: unarmed
+  zero_kg_rows_note: 'PLAN left-for-implementation item 7, chosen once: the 0-kg CHECK rows carry no payload (their env
+    is the p2a rows'' env exactly, so the pair is real); the curve''s level 0 is armed at 0:0 (a level row: its run_meta
+    payload must read 0 kg)'
+row_lists:
+  zero_kg:
+  - suite@1:driver
+  - suite@2
+  - side22@1
+  - field_hard@1
+  - field_hard@2
+  - field_light@1
+  - field_light@2
+  - ring_obst@1
+  - ring_obst@2
+  - field_turn@1
+  - field_turn@2
+rows:
+  suite:
+    manifest: experiments/eval/scenarios_omni.yaml
+    scenario: suite__omni
+    trained_categories: true
+    kind: suite
+  side22:
+    manifest: experiments/2026-09-28_side_bisect/scenarios_side_lr.yaml
+    scenario: side22_25lr__omni
+    kind: lr
+  turn_band:
+    manifest: experiments/2026-10-01_ppo_construction/scenarios_turn_band.yaml
+    scenario: turn_band__omni
+    kind: turn
+  field_hard:
+    manifest: experiments/2026-10-07_omni_phase2/scenarios_p2.yaml
+    scenario: field_hard__omni
+    kind: field
+  field_light:
+    manifest: experiments/2026-10-07_omni_phase2/scenarios_p2.yaml
+    scenario: field_light__omni
+    kind: field
+  ring_obst:
+    manifest: experiments/2026-10-07_omni_phase2/scenarios_p2.yaml
+    scenario: ring_obst__omni
+    kind: field
+  field_turn:
+    manifest: experiments/2026-10-07_omni_phase2/scenarios_p2.yaml
+    scenario: field_turn__omni
+    kind: field
+  field_suite:
+    manifest: experiments/2026-10-07_omni_phase2/scenarios_p2.yaml
+    scenario: field_suite__omni
+    trained_categories: true
+    kind: suite
+  walkstop:
+    manifest: experiments/2026-10-07_omni_phase2/scenarios_p2s.yaml
+    scenario: walkstop__omni
+    kind: stand
+  suite_body:
+    manifest: experiments/eval/scenarios_omni_body.yaml
+    scenario: suite__omni_body
+    trained_categories: true
+    kind: body
+    args:
+    - --command-adapter
+    - body_hold
+  turnlevels_body:
+    manifest: experiments/eval/scenarios_omni_body.yaml
+    scenario: turnlevels__omni_body
+    kind: body
+    args:
+    - --command-adapter
+    - body_hold
+  grid_body:
+    manifest: experiments/eval/scenarios_omni_body.yaml
+    scenario: grid__omni_body
+    kind: body
+    args:
+    - --command-adapter
+    - body_hold
+    timeout_s: 10800
+  hwalkstop:
+    manifest: experiments/2026-10-13_stand_height/scenarios_sh.yaml
+    scenario: hwalkstop__omni
+    kind: stand
+  hraise:
+    manifest: experiments/2026-10-13_stand_height/scenarios_sh.yaml
+    scenario: hraise__omni
+    kind: stand
+  dirsweep_body:
+    manifest: experiments/2026-10-16_task4_pipeline/rows/scenarios_pl_body.yaml
+    scenario: dirsweep__omni_body
+    kind: body
+    args:
+    - --command-adapter
+    - body_hold
+    timeout_s: 10800
+dependency_notes: 'needs: every listed stage passed (or its HALT was accepted as chance); settled: every listed stage is
+  terminal without an open HALT (pass / accepted / ceiling / skipped); after: ordering only (the listed stage is no longer
+  pending or running -- a HALT there does not block: the student branch''s HALT never holds the stand branch); when: a condition
+  on the records'
+stages:
+- id: s1
+  kind: driver
+  lineage: s1
+  base: 1b
+  iters: 6000
+  resume: scratch
+  eval:
+  - suite
+  categories:
+  - back
+  - fwd
+  - side
+  - stand
+  floor:
+    kind: none
+  chain_keys: *id001
+  overlay:
+    KRABBY_OMNI_CMD_POOL: stand:0.2,fwd:0.2,side_l:0.2,side_r:0.2,back:0.2
+    KRABBY_OMNI_DIR_BAND: ''
+    KRABBY_OMNI_SLOTS: 0.2:0.8:0:0
+    KRABBY_OMNI_MIRROR_IMAGES: fa
+    KRABBY_RSI_FRAC: '0'
+    KRABBY_OMNI_SPEED_ELLIPSE: 0.35:0.35:0.25
+    KRABBY_ACTION_BOUND_LOSS: '0.001'
+    KRABBY_ACTION_BOUND_RAMP: 0.0001:0.001:500
+    KRABBY_ACTION_BOUND: '1.1'
+    KRABBY_STD_PARAM: soft
+    KRABBY_INIT_STD: '0.8'
+    KRABBY_ENTROPY_COEF: '0.0025'
+    KRABBY_ACTION_RATE_W: '0'
+    KRABBY_PPO_HAND_DIAG: '1'
+  gate:
+    class: walker
+    rows:
+    - suite@1:driver
+    - side22@1
+  needs: []
+- id: c4
+  kind: driver
+  lineage: c4
+  base: 1a
+  iters: 1500
+  resume: s1
+  eval:
+  - suite
+  categories:
+  - back
+  - fwd
+  - move_turn
+  - side
+  - stand
+  - turn
+  floor:
+    kind: none
+  chain_keys: *id002
+  overlay:
+    KRABBY_OMNI_CMD_POOL: stand:0.15,fwd:0.22,side_l:0.14,side_r:0.14,back:0.1,turn:0.15,fwd_turn:0.05,side_l_turn:0.025,side_r_turn:0.025
+    KRABBY_OMNI_SLOTS: 0.15:0.6:0.15:0.1
+    KRABBY_OMNI_DIR_BAND: ''
+    KRABBY_OMNI_FACING: 0.2:0.6
+    KRABBY_YAW_W: '0.2'
+    KRABBY_OMNI_MIRROR_IMAGES: fa
+    KRABBY_RSI_FRAC: '0'
+    KRABBY_OMNI_SPEED_ELLIPSE: 0.35:0.35:0.25
+    KRABBY_ACTION_BOUND_LOSS: '0.001'
+    KRABBY_ACTION_BOUND_RAMP: 0.0001:0.001:500
+    KRABBY_ACTION_BOUND: '1.1'
+    KRABBY_STD_PARAM: soft
+    KRABBY_INIT_STD: '0.8'
+    KRABBY_ENTROPY_COEF: '0.0025'
+    KRABBY_ACTION_RATE_W: '0'
+    KRABBY_PPO_HAND_DIAG: '1'
+  gate:
+    class: walker
+    rows:
+    - suite@1:driver
+    - side22@1
+  needs:
+  - s1
+- id: c5
+  kind: driver
+  lineage: c5
+  base: 1a
+  iters: 1500
+  resume: c4
+  eval:
+  - suite
+  categories:
+  - back
+  - diag
+  - fwd
+  - move_turn
+  - side
+  - stand
+  - turn
+  floor:
+    kind: none
+  chain_keys: *id003
+  overlay:
+    KRABBY_OMNI_CMD_POOL: stand:0.15,fwd:0.15,side_l:0.1,side_r:0.1,back:0.1,omni:0.15,turn:0.1,fwd_turn:0.07,side_l_turn:0.04,side_r_turn:0.04
+    KRABBY_OMNI_SLOTS: 0.15:0.6:0.1:0.15
+    KRABBY_OMNI_DIR_BAND: ''
+    KRABBY_OMNI_FACING: 0.2:0.6
+    KRABBY_YAW_W: '0.2'
+    KRABBY_OMNI_MIRROR_IMAGES: fa
+    KRABBY_RSI_FRAC: '0'
+    KRABBY_OMNI_SPEED_ELLIPSE: 0.35:0.35:0.25
+    KRABBY_ACTION_BOUND_LOSS: '0.001'
+    KRABBY_ACTION_BOUND_RAMP: 0.0001:0.001:500
+    KRABBY_ACTION_BOUND: '1.1'
+    KRABBY_STD_PARAM: soft
+    KRABBY_INIT_STD: '0.8'
+    KRABBY_ENTROPY_COEF: '0.0025'
+    KRABBY_ACTION_RATE_W: '0'
+    KRABBY_PPO_HAND_DIAG: '1'
+  gate:
+    class: walker
+    rows:
+    - suite@1:driver
+    - side22@1
+  needs:
+  - c4
+- id: c6
+  kind: driver
+  lineage: c6
+  base: 1a
+  iters: 2000
+  resume: c5
+  eval:
+  - suite
+  categories:
+  - back
+  - diag
+  - fwd
+  - move_turn
+  - side
+  - stand
+  - turn
+  floor:
+    kind: none
+  chain_keys: *id004
+  overlay:
+    KRABBY_OMNI_CMD_POOL: stand:0.15,fwd:0.14,side_l:0.09,side_r:0.09,back:0.09,omni:0.14,turn:0.1,fwd_turn:0.06,side_l_turn:0.035,side_r_turn:0.035,omni_turn:0.07
+    KRABBY_OMNI_SLOTS: 0.15:0.55:0.1:0.2
+    KRABBY_OMNI_DIR_BAND: ''
+    KRABBY_OMNI_FACING: 0.2:0.6
+    KRABBY_YAW_W: '0.2'
+    KRABBY_OMNI_MIRROR_IMAGES: fa
+    KRABBY_RSI_FRAC: '0'
+    KRABBY_OMNI_SPEED_ELLIPSE: 0.35:0.35:0.25
+    KRABBY_ACTION_BOUND_LOSS: '0.001'
+    KRABBY_ACTION_BOUND_RAMP: 0.0001:0.001:500
+    KRABBY_ACTION_BOUND: '1.1'
+    KRABBY_STD_PARAM: soft
+    KRABBY_INIT_STD: '0.8'
+    KRABBY_ENTROPY_COEF: '0.0025'
+    KRABBY_ACTION_RATE_W: '0'
+    KRABBY_PPO_HAND_DIAG: '1'
+  gate:
+    class: walker
+    rows:
+    - suite@1:driver
+    - side22@1
+    - turn_band@1
+  needs:
+  - c5
+- id: c6x
+  kind: driver
+  lineage: c6x
+  base: 1a
+  iters: 4000
+  resume: c6
+  eval:
+  - suite
+  categories:
+  - back
+  - diag
+  - fwd
+  - move_turn
+  - side
+  - stand
+  - turn
+  floor:
+    kind: none
+  chain_keys: *id005
+  overlay:
+    KRABBY_OMNI_CMD_POOL: stand:0.15,fwd:0.14,side_l:0.09,side_r:0.09,back:0.09,omni:0.14,turn:0.1,fwd_turn:0.06,side_l_turn:0.035,side_r_turn:0.035,omni_turn:0.07
+    KRABBY_OMNI_SLOTS: 0.15:0.55:0.1:0.2
+    KRABBY_OMNI_DIR_BAND: ''
+    KRABBY_OMNI_FACING: 0.2:0.6
+    KRABBY_YAW_W: '0.2'
+    KRABBY_CLOCK_W: '0.001'
+    KRABBY_APEX_W: '0.001'
+    KRABBY_OMNI_CLOCK_HIDE: '1'
+    KRABBY_OMNI_MIRROR_IMAGES: fa
+    KRABBY_RSI_FRAC: '0'
+    KRABBY_OMNI_SPEED_ELLIPSE: 0.35:0.35:0.25
+    KRABBY_ACTION_BOUND_LOSS: '0.001'
+    KRABBY_ACTION_BOUND_RAMP: 0.0001:0.001:500
+    KRABBY_ACTION_BOUND: '1.1'
+    KRABBY_STD_PARAM: soft
+    KRABBY_INIT_STD: '0.8'
+    KRABBY_ENTROPY_COEF: '0.0025'
+    KRABBY_ACTION_RATE_W: '0'
+    KRABBY_PPO_HAND_DIAG: '1'
+  gate:
+    class: walker
+    rows:
+    - suite@1:driver
+    - side22@1
+    - turn_band@1
+    - field_hard@1
+    - field_hard@2
+    - field_light@1
+    - field_light@2
+    - ring_obst@1
+    - ring_obst@2
+  needs:
+  - c6
+- id: p2a
+  kind: driver
+  lineage: p2a
+  base: 2a
+  iters: 5000
+  resume: c6x
+  eval:
+  - suite
+  categories:
+  - back
+  - diag
+  - fwd
+  - move_turn
+  - side
+  - stand
+  - turn
+  floor:
+    kind: none
+  chain_keys: *id006
+  overlay:
+    KRABBY_OMNI_CMD_POOL: stand:0.15,fwd:0.14,side_l:0.09,side_r:0.09,back:0.09,omni:0.14,turn:0.1,fwd_turn:0.06,side_l_turn:0.035,side_r_turn:0.035,omni_turn:0.07
+    KRABBY_OMNI_SLOTS: 0.15:0.55:0.1:0.2
+    KRABBY_OMNI_DIR_BAND: ''
+    KRABBY_OMNI_FACING: 0.2:1.2
+    KRABBY_YAW_W: '0.2'
+    KRABBY_CLOCK_W: '0.001'
+    KRABBY_APEX_W: '0.001'
+    KRABBY_OMNI_CLOCK_HIDE: '1'
+    KRABBY_OMNI_MIRROR_IMAGES: fa
+    KRABBY_RSI_FRAC: '0'
+    KRABBY_OMNI_SPEED_ELLIPSE: 0.35:0.35:0.25
+    KRABBY_ACTION_BOUND_LOSS: '0.001'
+    KRABBY_ACTION_BOUND_RAMP: 0.0001:0.001:500
+    KRABBY_ACTION_BOUND: '1.1'
+    KRABBY_STD_PARAM: soft
+    KRABBY_INIT_STD: '0.8'
+    KRABBY_ENTROPY_COEF: '0.0025'
+    KRABBY_ACTION_RATE_W: '-0.05'
+    KRABBY_PPO_HAND_DIAG: '1'
+    KRABBY_PHASEOUT: ''
+    KRABBY_FLAT_TERRAIN_GEOM: field
+    KRABBY_FIELD_PAD_R: '1.7'
+    KRABBY_FIELD_BLOCKS: '14:28'
+    KRABBY_FIELD_KINDS: 0.4:0.4:0.2
+    KRABBY_FIELD_EDGES: wall
+    KRABBY_FLAT_TERRAIN_DIFF: 0.20:1.0
+    KRABBY_TERRAIN_PROMOTE: 0.7:0.4
+  gate:
+    class: walker
+    rows:
+    - suite@1:driver
+    - suite@2
+    - side22@1
+    - field_hard@1
+    - field_hard@2
+    - field_hard@3
+    - field_hard@4
+    - field_light@1
+    - field_light@2
+    - ring_obst@1
+    - ring_obst@2
+    - field_turn@1
+    - field_turn@2
+    - field_suite@1
+    - suite_body@1
+    - suite_body@2
+    - turnlevels_body@1
+    - turnlevels_body@2
+    - grid_body@1
+    - grid_body@2
+    - dirsweep_body@1
+    - dirsweep_body@2
+  needs:
+  - c6x
+- id: p3a
+  kind: driver
+  lineage: p2a
+  base: 2a
+  iters: N_p
+  resume: p2a
+  eval:
+  - suite
+  categories:
+  - back
+  - diag
+  - fwd
+  - move_turn
+  - side
+  - stand
+  - turn
+  floor:
+    kind: none
+  chain_keys:
+    absolute_units: true
+  overlay_from: p2a
+  payload_kg: 0:90
+  gate:
+    class: payload
+    top_level: 90
+    required_level: 90
+    ceiling_on_fail: false
+    rows: zero_kg
+  needs:
+  - p2a
+- id: p3b
+  kind: driver
+  lineage: p2a
+  base: 2a
+  iters: N_p
+  resume: p3a
+  eval:
+  - suite
+  categories:
+  - back
+  - diag
+  - fwd
+  - move_turn
+  - side
+  - stand
+  - turn
+  floor:
+    kind: none
+  chain_keys:
+    absolute_units: true
+  overlay_from: p2a
+  payload_kg: 0:180
+  gate:
+    class: payload
+    top_level: 180
+    required_level: null
+    ceiling_on_fail: true
+    rows: zero_kg
+  needs:
+  - p3a
+- id: p3c
+  kind: driver
+  lineage: p2a
+  base: 2a
+  iters: N_p
+  resume: p3b
+  eval:
+  - suite
+  categories:
+  - back
+  - diag
+  - fwd
+  - move_turn
+  - side
+  - stand
+  - turn
+  floor:
+    kind: none
+  chain_keys:
+    absolute_units: true
+  overlay_from: p2a
+  payload_kg: 0:270
+  gate:
+    class: payload
+    top_level: 270
+    required_level: null
+    ceiling_on_fail: true
+    rows: zero_kg
+  needs:
+  - p3b
+  when: max_stable(p3b) >= 180
+- id: tstar
+  kind: tstar
+  candidates:
+  - p3a
+  - p3b
+  - p3c
+  needs:
+  - p3a
+  settled:
+  - p3b
+  - p3c
+  notes: 'PLAN Payload -> T*: the trained head with the highest max_stable that passes its paired 0-kg check, tried in descending
+    order (ties to the earlier stage); HALT only if none passes'
+# x_rule: kept from Task 4 only because `check` (placeholder_problems) refuses a missing / non-bitwise|report_only value; no
+# H19 stage reads it (its readers are the X stand-replay stages, dropped with sn_ref / sh_ref)
+x_rule: report_only
+stand:
+  sn_scripts: experiments/2026-10-11_stand_network/scripts
+  sh_scripts: experiments/2026-10-13_stand_height/scripts
+  p2_run_arm: experiments/2026-10-07_omni_phase2/scripts/run_arm.sh
+  sn_runs: parkour/outputs/omni_plan/stand_network/runs
+  sh_runs: parkour/outputs/omni_plan/stand_height/runs
+  p2_lr: parkour/outputs/omni_plan/phase2/lr
+  sh_table_out: parkour/logs/videos/sh_table
+  sh_manifest: experiments/2026-10-13_stand_height/scenarios_sh.yaml
+live:
+  poll_s: 120
+  # non-driver stages (distill, DAgger): no new train log / tfevents / checkpoint for this long -> the stop procedure
+  # (SIGTERM the trainer pid, term_grace_s, SIGTERM, term_grace_s, SIGKILL last resort) and an INFRA HALT
+  progress_watchdog_min: 30
+  term_grace_s: 120
+  collapse:
+    after: 300
+    roll: 200
+    ep_len_frac: 0.5
+    crab_failure_max: 0.6
+  dead_walker:
+    stages:
+    - s1
+    window:
+    - 800
+    - 1000
+    track_min: 0.35
+    tag: Metrics/base_parkour/track_ratio_mean
+  resume:
+    std_tol: 0.02
+    priv_rel: 0.05
+    bound_rel: 0.02
+    min_points: 5
