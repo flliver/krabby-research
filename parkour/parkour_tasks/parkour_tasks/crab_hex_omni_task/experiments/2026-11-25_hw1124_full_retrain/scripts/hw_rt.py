@@ -1,0 +1,519 @@
+#!/usr/bin/env python3
+"""hw1124 full retrain, PLAN step 4: the rough-terrain stage of the chain (PLAN Shape row 3) on the RT campaign's OWN
+machinery, re-pointed by attribute at this run (the rt_short.py / rt_sweep.py pattern: ``readout.py``, ``rt_spec.py``
+and ``make_thresholds.py`` are hash-frozen by every RT thresholds file -- ``readout.gates`` refuses a moved script --
+so they are NEVER edited; ``rt_machinery`` carries an ``$HWC_CONFIG`` hook, ``short_arm/select.py`` a per-kind band).
+
+Needs ``$HWC_CONFIG`` (the chain config) with ``heads.tdr`` recorded. CPU except the ``run`` blocks, which run the RT
+queue (``rt_queue.main``: the flock, the Isaac-busy wait before every row, DDC / disk guards, skip-on-complete at the
+pinned build, ``RTQ`` sentinels) on plans built here.
+
+    hw_rt.py rows-doc                 the chain's rows_rt.json + kind-row env (from T*'s field_hard row env; once)
+    hw_rt.py pin                      results/<run>/rt/pin.json (rt_pin_v1) = the stage-1 build, clean tree
+    hw_rt.py run --block baseline|train|screen|confirm [--list | --print-dry]
+    hw_rt.py freeze                   make_thresholds.py on TDR's es3 kind rows -> thresholds_rough_hw1124_<run>.json
+    hw_rt.py pool                     the candidates (+~500 / +~1000 its after TDR) from the RT run's record
+    hw_rt.py pick                     short_arm/select.py's pick on es1-2 (D10 bands) -> results/<run>/rt/selection.json
+    hw_rt.py confirm-read             readout.gates() on the fresh es5-8 rows (readout_fresh.FreshRows) -> gates_fresh.json
+
+RE-POINTED (this process only): ``rt_spec`` ROWS_PATH / KIND_ENV_PATH (the chain's generated rows doc), RETENTION
+(the record's retention rows composed on THIS run's files: T*'s row envs, the chain's G1 cell envs, its levels; the
+135-kg row follows T*'s ceiling, D13), TRAINED_CSV / SUITE_ARGS (T*'s trained list), ``expected_env`` (the plant's
+own USD path added back, as Task 4's ``expect_for`` does); ``readout`` TDR_SHA / TSTAR_SHA / THRESHOLDS / RT_LR /
+RSD_LR / TH_V12 (the amended v1.2, D9); ``readout_fresh`` THRESHOLDS_SHA / RESULTS / TDR_FRESH_PREFIX; ``select``
+SCREEN_BANDS (D10). The pick never refuses on an empty pool: it records it and the queue falls back to TDR (D14).
+"""
+from __future__ import annotations
+
+import sys
+
+sys.dont_write_bytecode = True
+
+import argparse  # noqa: E402
+import importlib.util  # noqa: E402
+import json  # noqa: E402
+import os  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import hw_chain as H  # noqa: E402
+
+RT_SCRIPTS = H.RT_CAMP / "scripts"
+RT_SHORT = H.RT_CAMP / "short_arm"
+PREFIX = {"baseline": "RT6", "screen_tdr": "RT9", "screen": "RTA", "confirm": "RTC", "confirm_tdr": "RTF"}
+WATCH_ES = (1, 2)
+CONFIRM_SHIFT = 4                                         # logical es1-4 -> fresh es5-8 (readout_fresh EMAP_FRESH)
+NS: dict = {}
+
+
+# ============================================================================== boot + re-point
+def boot() -> dict:
+    """Import the RT modules under the names they import each other by, then re-point them at the chain."""
+    if NS:
+        return NS
+    cfg = H.load_config(required=True)
+    for p in (str(RT_SHORT), str(RT_SCRIPTS)):
+        if p not in sys.path:
+            sys.path.insert(0, p)
+    import rt_machinery as M  # noqa: PLC0415  (its HWC hook: TDR, roots, RT run, RT_train.env, thresholds path)
+    if M.HWC is None:
+        raise H.ChainError("rt_machinery did not take the chain config")
+    import rt_spec as S  # noqa: PLC0415
+    import readout as RO  # noqa: PLC0415
+    sys.modules["rt_readout"] = RO                          # make_thresholds / rt_machinery.readout() share it
+    import rt_queue as Q  # noqa: PLC0415
+    import readout_fresh as F  # noqa: PLC0415
+    spec = importlib.util.spec_from_file_location("rt_short_select", str(RT_SHORT / "select.py"))
+    SEL = importlib.util.module_from_spec(spec)
+    sys.modules["rt_short_select"] = SEL
+    spec.loader.exec_module(SEL)
+    rt_dir = Path(cfg["results"]["rt"])
+    ts = cfg["tstar"]
+    # ---- rt_spec
+    S.ROWS_PATH = rt_dir / "manifests" / "rows_rt.json"
+    S.KIND_ENV_PATH = rt_dir / "manifests" / "envs" / "rt_kind_eval.env"
+    S.TRAINED_CSV = ts["trained_csv"]
+    S.SUITE_ARGS = ["--task", S.TEACHER_TASK, "--trained-categories", S.TRAINED_CSV, "--policy-role", "teacher"]
+    S.RETENTION = retention_rows(cfg, S)
+    S.COMPLETION_R = tuple(r["id"] for r in S.RETENTION if r["statistic"] == "completion")
+    S.ZERO_KG_FIELD = {"field_hard": ("R_field_hard", (1, 2)), "field_light": ("R_field_light", (1, 2)),
+                       "ring_obst": ("R_ring_obst", (1, 2)), "field_turn": ("R_field_turn", (1, 2))}
+    _orig_expected = S.expected_env
+    usd = (cfg.get("plant_env") or {}).get("KRABBY_HEX_USD_PATH")
+
+    def expected_env(row: dict) -> dict:
+        env = dict(_orig_expected(row))
+        if usd and env.get("KRABBY_PLANT") == cfg["plant"]:
+            env.setdefault("KRABBY_HEX_USD_PATH", usd)
+        return dict(sorted(env.items()))
+    S.expected_env = expected_env
+    # ---- readout: a stamp is found by sha + scenario + seed + composed env (the env file names the plant); the chain
+    # also requires the stamp's REALIZED plant (run_meta.realized_plant, read after activation) to be this plant
+    _orig_find = RO.find
+
+    def find(idx, row, es, sha, dup="earliest"):
+        out = _orig_find(idx, row, es, sha, dup)
+        if out.get("status") == "OK" and out.get("stamp"):
+            meta = H.read_json(Path(out["stamp"]) / "run_meta.json") or {}
+            rp = meta.get("realized_plant")
+            bad = ("no run_meta.realized_plant" if not isinstance(rp, dict) else
+                   None if (rp.get("plant"), rp.get("leg_geometry")) == (cfg["plant"], H.LEG_GEOMETRY) else
+                   f"realized_plant {rp.get('plant')!r} / {rp.get('leg_geometry')!r}")
+            if bad:
+                out = dict(out, status="BAD", problems=list(out.get("problems") or []) + [f"{bad} (not {cfg['plant']})"])
+        return out
+    RO.find = find
+    RO.TDR_SHA = M.TDR_SHA
+    RO.TSTAR_SHA = ts["sha256"]
+    RO.THRESHOLDS = M.THRESHOLDS
+    RO.RT_LR = M.OUT / "lr"
+    RO.RSD_LR = Path(cfg["out"]["rsd"]) / "lr"
+    RO.TH_V12 = Path(cfg["thresholds"])
+    # ---- readout_fresh / select
+    F.RESULTS, F.OUT_DIR = rt_dir, rt_dir
+    F.SELECTION, F.PIN = rt_dir / "selection.json", M.PIN_PATH
+    F.TDR_FRESH_PREFIX = f"{PREFIX['confirm_tdr']}_{M.TDR_SHA[:8]}_"
+    if M.THRESHOLDS.is_file():
+        F.THRESHOLDS_SHA = RO.sha256_file(M.THRESHOLDS)
+    SEL.TDR_ITER = M.TDR_ITER
+    NS.update(cfg=cfg, M=M, S=S, RO=RO, Q=Q, F=F, SEL=SEL, rt_dir=rt_dir)
+    return NS
+
+
+def _rel(S, p) -> str:
+    return Path(p).resolve().relative_to(S.OMNI.resolve()).as_posix()
+
+
+def retention_rows(cfg: dict, S) -> list:
+    """The record's retention rows (rt_spec.RETENTION) composed on THIS run's files; the record's 135-kg row is the
+    T*-ceiling row (D13) and is dropped when the ceiling is 90 kg (the L090 row already reads it)."""
+    ts, lv, top = cfg["tstar"], cfg["levels"], int(cfg["top_kg"])
+    rsd_env = Path(cfg["envs"]["rsd"])
+    p2 = "experiments/2026-10-07_omni_phase2/scenarios_p2.yaml"
+    T = list(S.TEACHER_ARGS)
+
+    def row(rid, fam, sc, env, level, ess, stat, g1, **kw):
+        return {"id": rid, "family": fam, "manifest": kw.pop("manifest", p2), "scenario": sc, "env_file": _rel(S, env),
+                "level_file": None if level is None else _rel(S, level), "args": kw.pop("args", T),
+                "env_seeds": list(ess), "statistic": stat, "g1": g1, **kw}
+    out = [
+        row("R_field_hard", "field_hard", "field_hard__omni", ts["row_env"]["field_hard"], None, (1, 2, 3, 4),
+            "completion", "sel"),
+        row("R_field_light", "field_light", "field_light__omni", rsd_env / "T00_nominal_L000_A__field_light.env",
+            None, (1, 2), "completion", "T00_nominal_L000_A"),
+        row("R_ring_obst", "ring_obst", "ring_obst__omni", ts["row_env"]["ring_obst"], None, (1, 2), "completion",
+            "sel"),
+        row("R_field_turn", "field_turn", "field_turn__omni", ts["row_env"]["field_turn"], None, (1, 2), "completion",
+            "sel"),
+        row("R_field_light_L090", "field_light", "field_light__omni", rsd_env / "T00_nominal_L090_A__field_light.env",
+            lv["90"], (1, 2), "completion", "T00_nominal_L090_A"),
+    ]
+    if top != 90:
+        out.append(row(f"R_field_light_L{top:03d}", "field_light", "field_light__omni",
+                       rsd_env / f"T00_nominal_L{top:03d}_A__field_light.env", lv[str(top)], (1, 2), "completion",
+                       f"T00_nominal_L{top:03d}_A"))
+    out += [
+        row("R_x07_L090_field_light", "field_light", "field_light__omni",
+            rsd_env / "T01_rod_speed_0p7_L090__field_light.env", lv["90"], (1, 2), "completion",
+            "T01_rod_speed_0p7_L090", stressed_resolution=0.07),
+        row("R_suite", "suite", "suite__omni", rsd_env / "T00_nominal_L000_A__suite.env", None, (1, 2),
+            "zero_kg_suite", "T00_nominal_L000_A", manifest="experiments/eval/scenarios_omni.yaml",
+            args=list(S.SUITE_ARGS)),
+        row("R_side22", "side22", "side22_25lr__omni", ts["env"], None, (1,), "side22_class", "sel",
+            manifest="experiments/2026-09-28_side_bisect/scenarios_side_lr.yaml"),
+    ]
+    return out
+
+
+def rt_kind_spec(ns: dict) -> dict:
+    spec = dict(ns["S"].load_spec())
+    spec["kind_env_source"] = _rel(ns["S"], ns["cfg"]["tstar"]["row_env"]["field_hard"])
+    return spec
+
+
+# ============================================================================== commands
+def cmd_rows_doc() -> int:
+    ns = boot()
+    S = ns["S"]
+    spec = rt_kind_spec(ns)
+    files = {S.KIND_ENV_PATH: S.render_kind_env(spec)}
+    files[S.ROWS_PATH] = S.render_rows(spec)              # build_rows checks every retention file exists
+    for p, text in files.items():
+        p.parent.mkdir(parents=True, exist_ok=True)
+        if p.is_file() and p.read_text() != text:
+            print(f"HWRT rows-doc refused: {p} exists and differs (generated once)")
+            return 3
+        if not p.is_file():
+            p.write_text(text)
+        print(f"HWRT rows-doc {p}")
+    return 0
+
+
+def cmd_pin() -> int:
+    ns = boot()
+    M, cfg = ns["M"], ns["cfg"]
+    live = M.live_build()
+    bad = []
+    if live.get("dirty"):
+        bad.append(f"dirty code/eval paths {live['dirty'][:6]}")
+    for k in ("code_sha", "eval_sha"):
+        if live.get(k) != cfg["pin"].get(k):
+            bad.append(f"live {k} {str(live.get(k))[:12]} != the stage-1 pin {str(cfg['pin'].get(k))[:12]}")
+    if bad:
+        print(f"HWRT pin refused: {bad}")
+        return 5
+    doc = M.pin_doc(live)
+    have = M.read_pin(M.PIN_PATH)
+    if have is not None:
+        same = (have.get("code_sha"), have.get("eval_sha")) == (doc["code_sha"], doc["eval_sha"])
+        print(f"HWRT pin {'exists' if same else 'refused: another pin exists'} {M.PIN_PATH}")
+        return 0 if same else 5
+    M.write_json(M.PIN_PATH, doc)
+    print(f"HWRT pin wrote {M.PIN_PATH} code {doc['code_sha'][:12]} eval {doc['eval_sha'][:12]}")
+    return 0
+
+
+def _rows(ns) -> dict:
+    d = ns["S"].load_rows()
+    return {r["id"]: r for r in d["kind_rows"] + d["retention_rows"]}
+
+
+def _thr(ns) -> dict:
+    return ns["RO"].load_thresholds(ns["M"].THRESHOLDS)
+
+
+def plan_baseline(ns) -> list:
+    M = ns["M"]
+    by = _rows(ns)
+    steps = []
+    for label, rid, es in M.baseline_rows():
+        steps.append(M.gate_step(label, name=M.row_name(PREFIX["baseline"], M.TDR_SHA, rid), ck=M.TDR_CK,
+                                 row=by[rid], es=es, tp_out=M.OUT))
+    return steps
+
+
+def plan_train(ns) -> list:
+    M = ns["M"]
+    return [M.Step("T.envcheck", "cpu", [H.PY, "-I", "-B", str(HERE / "hw_rt.py"), "train-env-check"],
+                   stop_on_fail=True, dry_exec=True),
+            M.Step("T.train", "train", [H.PY, "-I", "-B", str(RT_SHORT / "rt_short_train.py"), "--name",
+                                        M.TRAIN_NAME, "--wait-idle"], stop_on_fail=True,
+                   note=f"resume TDR {M.TDR_CK.name}, {M.TRAIN_ITERS} its, seed {M.TRAIN_SEED}, the chain RT_train.env")]
+
+
+def screen_bands(ns) -> dict:
+    thr = _thr(ns)
+    dec = H.decide_rt_freeze(thr)
+    if dec["action"] != "proceed":
+        raise H.ChainError(dec["why"])
+    return dec["bands"]
+
+
+def plan_screen(ns) -> list:
+    """Candidates and TDR on slopes / ledge_down at the re-frozen bands, es1-2, + the candidates' R_suite es1-2
+    (TDR's R_suite es1-2 are its baseline rows)."""
+    M = ns["M"]
+    by = _rows(ns)
+    bands = screen_bands(ns)
+    pool = H.read_json(ns["rt_dir"] / "pool.json") or {}
+    steps = []
+    kind_rids = [ns["S"].row_id(k, b) for k, b in bands.items()]
+    for rid in kind_rids:
+        for es in (1, 2):
+            steps.append(M.gate_step(f"W.tdr.{rid}.es{es}", name=M.row_name(PREFIX["screen_tdr"], M.TDR_SHA, rid),
+                                     ck=M.TDR_CK, row=by[rid], es=es, tp_out=M.OUT))
+    for c in pool.get("candidates") or []:
+        for rid in kind_rids + ["R_suite"]:
+            for es in (1, 2):
+                steps.append(M.gate_step(f"W.{c['id']}.{rid}.es{es}", name=M.row_name(PREFIX["screen"], c["sha256"], rid),
+                                         ck=Path(c["ckpt"]), row=by[rid], es=es, tp_out=M.OUT))
+    return steps
+
+
+def plan_confirm(ns) -> list:
+    """The pick AND TDR at fresh seeds (logical es + 4): every gated kind's gate band + every solved kind's R band at
+    the frozen gate seeds, and every retention row at its env seeds (confirm-1 + confirm-2 of the arm)."""
+    M = ns["M"]
+    by = _rows(ns)
+    thr = _thr(ns)
+    sel = H.read_json(ns["rt_dir"] / "selection.json") or {}
+    w = (sel.get("pick") or {}).get("winner")
+    if not w:
+        raise H.ChainError("no pick in selection.json (an empty pool is the TDR fallback: no confirm rows)")
+    steps = []
+    for who, sha, ck, pre in (("pick", w["sha256"], Path(w["ckpt"]), PREFIX["confirm"]),
+                              ("tdr", M.TDR_SHA, M.TDR_CK, PREFIX["confirm_tdr"])):
+        for rid, ess in M.gate_rows(thr):
+            for es in ess:
+                steps.append(M.gate_step(f"C.{who}.{rid}.es{es + CONFIRM_SHIFT}", name=M.row_name(pre, sha, rid), ck=ck,
+                                         row=by[rid], es=es + CONFIRM_SHIFT, tp_out=M.OUT))
+        for r in ns["S"].load_rows()["retention_rows"]:
+            for es in r["env_seeds"]:
+                steps.append(M.gate_step(f"C.{who}.{r['id']}.es{es + CONFIRM_SHIFT}", name=M.row_name(pre, sha, r["id"]),
+                                         ck=ck, row=r, es=int(es) + CONFIRM_SHIFT, tp_out=M.OUT))
+    return steps
+
+
+def _student_args(args) -> list:
+    """p2_step3.student_args: the row's --policy-role value swapped to student (nothing else differs)."""
+    args = [str(a) for a in args]
+    i = args.index("--policy-role")
+    return [*args[:i + 1], "student", *args[i + 2:]]
+
+
+def _student(ns) -> dict:
+    """The selected student of the main line (results/<run>/p2/main/sel.json pick)."""
+    sel = H.read_json(Path(ns["cfg"]["results"]["p2"]) / "main" / "sel.json") or {}
+    pk = sel.get("pick") or {}
+    if sel.get("verdict") != "SELECTED" or not pk.get("sha256"):
+        raise H.ChainError("no SELECTED student on the main line")
+    return pk
+
+
+def plan_watch(ns) -> list:
+    """The student's terrain WATCH rows (PLAN Shape row 4, report only): slopes / ledge_down at the D10 bands, es1-2,
+    the kind rows with the role swapped to student (P2's dprime_row), paired later with the teacher's es1-2 rows."""
+    M = ns["M"]
+    by = _rows(ns)
+    pk = _student(ns)
+    steps = []
+    for k, b in screen_bands(ns).items():
+        rid = ns["S"].row_id(k, b)
+        row = dict(by[rid], args=_student_args(by[rid]["args"]))
+        for es in WATCH_ES:
+            steps.append(M.gate_step(f"V.student.{rid}.es{es}", name=M.row_name("P2W", pk["sha256"], rid),
+                                     ck=Path(pk["ckpt"]), row=row, es=es, tp_out=M.OUT))
+    return steps
+
+
+PLANS = {"hwrt_baseline": plan_baseline, "hwrt_train": plan_train, "hwrt_screen": plan_screen,
+         "hwrt_confirm": plan_confirm, "hwrt_watch": plan_watch}
+
+
+def cmd_run(block: str, extra: list) -> int:
+    ns = boot()
+    M, Q = ns["M"], ns["Q"]
+    name = f"hwrt_{block}"
+    steps = PLANS[name](ns)
+    M.BLOCKS = tuple(M.BLOCKS) + tuple(PLANS)
+    M.plan = lambda b, *_a, **_k: PLANS[b](ns)            # the rt_short.py pattern (no campaign file changes)
+    labels = [s.label for s in steps]
+    if len(labels) != len(set(labels)) or len({s.slot for s in steps if s.slot}) != len([s for s in steps if s.slot]):
+        print(f"HWRT run refused: duplicate labels / slots in {name}")
+        return 2
+    return Q.main(["--block", name, *extra])
+
+
+def cmd_train_env_check() -> int:
+    ns = boot()
+    M = ns["M"]
+    probs = M.train_env_problems(M.RT_TRAIN_ENV)
+    gen = Path(ns["cfg"]["envs"]["rt"]) / "RT_train.env"
+    print(f"RT TRAINENV {'OK' if not probs else 'BAD'} {M.RT_TRAIN_ENV} vs {M.TDR_TRAIN_ENV} + the planned set "
+          f"(generated {gen}): {probs[:4]}")
+    return 0 if not probs else 1
+
+
+def cmd_freeze() -> int:
+    ns = boot()
+    M = ns["M"]
+    import make_thresholds as MT  # noqa: PLC0415  (loads rt_readout = the re-pointed readout)
+
+    if MT.RO is not ns["RO"]:
+        raise H.ChainError("make_thresholds bound another readout module")
+    rc = MT.main(["--root", str(M.OUT / "lr"), "--tdr", M.TDR_SHA, "--out", str(M.THRESHOLDS)])
+    if rc == 0:
+        thr = _thr(ns)
+        dec = H.decide_rt_freeze(thr)
+        H.write_json_atomic(ns["rt_dir"] / "freeze_decision.json", {"thresholds": str(M.THRESHOLDS),
+                                                                    "sha256": H.sha256_file(M.THRESHOLDS), **dec})
+        print(f"HWRT FREEZE {dec['action']}: {dec['why']}")
+    return rc
+
+
+def cmd_pool() -> int:
+    """The pool from the RT run's record (rt_train.py: results/<run>/rt/runs/<name>.json)."""
+    ns = boot()
+    M = ns["M"]
+    rec = H.read_json(M.RUNS / f"{M.TRAIN_NAME}.json") or {}
+    probs = []
+    if rec.get("status") != "ok":
+        probs.append(f"run record {M.RUNS / (M.TRAIN_NAME + '.json')} status {rec.get('status')!r}")
+    cli = rec.get("cli") or {}
+    if (cli.get("seed"), cli.get("iterations"), cli.get("checkpoint")) != (M.TRAIN_SEED, M.TRAIN_ITERS, str(M.TDR_CK)):
+        probs.append(f"run record cli {cli.get('seed')}/{cli.get('iterations')}/{cli.get('checkpoint')} != "
+                     f"{M.TRAIN_SEED}/{M.TRAIN_ITERS}/TDR")
+    rd = Path(rec.get("run_dir") or "/nonexistent")
+    saved = sorted(int(p.stem.split("_")[1]) for p in rd.glob("model_*.pt")) if rd.is_dir() else []
+    cands = H.rt_candidates(M.TDR_ITER, M.TRAIN_ITERS, saved=saved if ns["cfg"].get("dry") else None)
+    out = []
+    for c in cands:
+        ck = rd / f"model_{c['iter']}.pt"
+        if not ck.is_file():
+            probs.append(f"{c['id']}: no {ck}")
+            continue
+        it = ns["SEL"].ckpt_iter(ck)
+        if it != c["iter"]:
+            probs.append(f"{c['id']}: {ck.name} iter field {it!r}")
+            continue
+        out.append({**c, "run": M.TRAIN_NAME, "file_iter": c["iter"], "ckpt": str(ck), "sha256": H.sha256_file(ck),
+                    "iter": it})
+    shas = [c["sha256"] for c in out]
+    if len(set(shas)) != len(shas) or M.TDR_SHA in shas:
+        probs.append("candidate sha256s are not distinct from each other and from TDR")
+    doc = {"run_dir": str(rd), "tdr_iter": M.TDR_ITER, "iters": M.TRAIN_ITERS, "saved": saved, "candidates": out,
+           "problems": probs, "rule": "the first save at or after TDR + 500 / + 1000 its on the absolute 100-grid, "
+                                      "capped at the final save (hw_chain.rt_candidates)"}
+    H.write_json_atomic(ns["rt_dir"] / "pool.json", doc)
+    print(f"HWRT POOL {[(c['id'], c['iter'], c['its_after_tdr']) for c in out]} problems {probs}")
+    return 0 if not probs and out else 1
+
+
+def cmd_pick() -> int:
+    ns = boot()
+    M, SEL, F = ns["M"], ns["SEL"], ns["F"]
+    thr = _thr(ns)
+    bands = screen_bands(ns)
+    SEL.SCREEN_BANDS = dict(bands)
+    pool = (H.read_json(ns["rt_dir"] / "pool.json") or {}).get("candidates") or []
+    pin = M.read_pin(M.PIN_PATH)
+    R = SEL.ScreenRows([M.OUT / "lr"], dup="earliest", shas={c["sha256"] for c in pool} | {M.TDR_SHA})
+    rows = [SEL.read_candidate(R, c, thr) for c in pool]
+    bad = [r["id"] for r in rows if not r["read_ok"]]
+    pk = SEL.pick(rows) if not bad else {"tier": None, "refuse": f"screening rows unread for {bad}"}
+    sc = F.served_checks(R, pin, tdr_from_rtf=False)
+    doc = {"schema": "hwc_rt_selection_v1", "created": H.now(), "bands": bands, "rule": SEL.RULE_TEXT,
+           "candidates": rows, "pick": pk, "served_checks": sc, "tdr": {"sha256": M.TDR_SHA, "ckpt": str(M.TDR_CK)},
+           "thresholds": {"path": str(M.THRESHOLDS), "sha256": H.sha256_file(M.THRESHOLDS)}}
+    if bad or not sc["ok"]:
+        print(f"HWRT PICK INCOMPLETE unread {bad} served problems {sc['problems'][:3]}")
+        H.write_json_atomic(ns["rt_dir"] / "selection.incomplete.json", doc)
+        return 12
+    p = ns["rt_dir"] / "selection.json"
+    if p.is_file():
+        print(f"HWRT PICK refused: {p} exists (a pick is made once, before any es5+ row)")
+        return 3
+    H.write_json_atomic(p, doc)
+    dec = H.decide_pick(doc)
+    print(f"HWRT PICK {dec['action']}: {dec['why']} (selection sha {H.sha256_file(p)[:12]})")
+    return 0
+
+
+def cmd_confirm_read() -> int:
+    ns = boot()
+    M, RO, F = ns["M"], ns["RO"], ns["F"]
+    thr = _thr(ns)
+    sel = H.read_json(ns["rt_dir"] / "selection.json") or {}
+    w = (sel.get("pick") or {}).get("winner")
+    if not w:
+        print("HWRT CONFIRM refused: no pick")
+        return 3
+    pin = M.read_pin(M.PIN_PATH)
+    R = F.FreshRows([M.OUT / "lr"], dup="earliest", shas={w["sha256"], M.TDR_SHA})
+    got = RO.gates(R, w["sha256"], M.TDR_SHA, thr)
+    got["served_checks"] = F.served_checks(R, pin, tdr_from_rtf=True)
+    got["thresholds"] = {"path": str(M.THRESHOLDS), "sha256": H.sha256_file(M.THRESHOLDS)}
+    got["pick"] = w
+    got["seed_map"] = {str(k): v for k, v in F.EMAP_FRESH.items()}
+    if not got["served_checks"]["ok"]:
+        got["verdict"] = {"verdict": "INVALID", "action": f"served checks: {got['served_checks']['problems'][:3]}"}
+    RO.write_json(ns["rt_dir"] / "gates_fresh.json", got)
+    dec = H.decide_rt_confirm(got)
+    print(f"HWRT CONFIRM {got['verdict']['verdict']} -> {dec['action']}: {dec['why']}")
+    return 0
+
+
+def cmd_watch_read() -> int:
+    """The WATCH read (report only): student vs the teacher (heads.teacher) on slopes / ledge_down at the D10 bands,
+    es1-2, success paired on (es, env_index) (readout.pair_tables), readout.retention_line (student >= teacher -
+    max(0.05, 2 SE)); a flag, never a gate."""
+    ns = boot()
+    M, RO = ns["M"], ns["RO"]
+    pk = _student(ns)
+    t = (ns["cfg"].get("heads") or {}).get("teacher") or {}
+    stu = pk["sha256"]
+
+    class StudentRows(RO.Rows):
+        def found(self, rid, es, sha):
+            row = self.all[rid]
+            if sha == stu:
+                row = dict(row, args=_student_args(row["args"]))
+            return RO.find(self.idx, row, es, sha, self.dup)
+
+    R = StudentRows([M.OUT / "lr"], dup="earliest", shas={stu, t.get("sha256")})
+    out = {"student": pk, "teacher": t, "lines": {}}
+    for k, b in screen_bands(ns).items():
+        rid = ns["S"].row_id(k, b)
+        pt = RO.pair_tables(R, rid, WATCH_ES, stu, t.get("sha256"), "success")
+        if pt["status"] != "OK":
+            out["lines"][k] = {"row": rid, "status": pt["status"], "why": pt.get("why")}
+            continue
+        ln = RO.retention_line(pt["a"], pt["b"], row=rid, what=f"WATCH {k} student vs teacher")
+        out["lines"][k] = {"row": rid, "status": "OK", **{x: ln.get(x) for x in ("head", "ref", "diff", "se_diff",
+                                                                                 "margin", "line", "noninferior")},
+                           "flag": not ln.get("noninferior")}
+    H.write_json_atomic(Path(ns["cfg"]["results"]["p2"]) / "main" / "student_watch.json", out)
+    print(f"HWRT WATCH {[(k, v.get('status'), v.get('flag')) for k, v in out['lines'].items()]}")
+    return 0
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    for c in ("rows-doc", "pin", "freeze", "pool", "pick", "confirm-read", "train-env-check", "watch-read"):
+        sub.add_parser(c)
+    r = sub.add_parser("run")
+    r.add_argument("--block", required=True, choices=("baseline", "train", "screen", "confirm", "watch"))
+    r.add_argument("--list", action="store_true")
+    r.add_argument("--print-dry", action="store_true", help="rt_queue's print-only dry pass (nothing launches)")
+    a = ap.parse_args(argv)
+    if a.cmd == "run":
+        return cmd_run(a.block, (["--list"] if a.list else []) + (["--dry"] if a.print_dry else []))
+    return {"rows-doc": cmd_rows_doc, "pin": cmd_pin, "freeze": cmd_freeze, "pool": cmd_pool, "pick": cmd_pick,
+            "confirm-read": cmd_confirm_read, "train-env-check": cmd_train_env_check,
+            "watch-read": cmd_watch_read}[a.cmd]()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

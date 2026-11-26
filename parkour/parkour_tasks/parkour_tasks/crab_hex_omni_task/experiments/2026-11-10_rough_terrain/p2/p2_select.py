@@ -122,6 +122,10 @@ SAVE_RULE = ("save at it when (it - start < 2500 and it % s == 0) or (it - start
              "(it - start >= 5000 and it % 5s == 0), plus model_<last>.pt after the loop (last = start + its - 1); "
              "parkour/scripts/rsl_rl/modules/on_policy_runner_with_extractor.py 654-658, 664-665")
 MODE = {"dry": False}
+#: the full block's level row kg: Task 4's selector reads min(90, T*'s max_stable) (pipeline.py ex_select); every
+#: recorded P2 / RSD selection ran at 90 kg (T* stable at 135). The hw1124 chain selects through rsd_gate's ``sel``,
+#: whose level is rsd_lib.SEL_LEVEL_KG (set from its T*'s max_stable); this constant keeps P2's own reads in step.
+SEL_LEVEL_KG = min(90, int(L.SEL_LEVEL_KG))
 
 
 def say(line: str) -> None:
@@ -445,7 +449,7 @@ def selection(ctx: Ctx, stop_after_rank: bool = False) -> dict:
     if ctx.missing or len(pres) != len(pols):
         return dict(doc, verdict="INCOMPLETE", stage_due="prescreen", why=f"prescreen rows missing: {ctx.missing[:8]}")
     ranked = [by_iter[int(p["iter"])] for p in L.ss().rank(list(pres.values()))]
-    doc.update(ranked=ranked, level_kg=90, max_failed_blocks=mf)
+    doc.update(ranked=ranked, level_kg=SEL_LEVEL_KG, max_failed_blocks=mf)
     if stop_after_rank:
         return dict(doc, verdict="RANKED")
     tst = {k: ctx.get(f"teacher:{k}", r) for k, r in ctx.teacher_rows().items()}
@@ -460,7 +464,7 @@ def selection(ctx: Ctx, stop_after_rank: bool = False) -> dict:
         P = pols[cid]
         n0 = len(ctx.missing)
         stamps = {k: ctx.get(f"{cid}:{k}", r) for k, r in ctx.student_rows(P, "full").items()}
-        lst = {k: ctx.get(f"{cid}:{k}@L090", r) for k, r in ctx.student_rows(P, "full_level").items()}
+        lst = {k: ctx.get(f"{cid}:{k}@L{SEL_LEVEL_KG:03d}", r) for k, r in ctx.student_rows(P, "full_level").items()}
         ctx.block_stamps[cid] = {"full": stamps, "full_level": lst}
         if ctx.invalid:
             return dict(doc, verdict="STOP", why=f"stamps fail the launch checks: {ctx.invalid[:6]}",
@@ -473,7 +477,7 @@ def selection(ctx: Ctx, stop_after_rank: bool = False) -> dict:
         if t_missing:
             return dict(doc, verdict="INCOMPLETE", stage_due="teacher", why=f"teacher rows missing: {t_missing}",
                         blocks={b["cand"]: b for b in blocks}, block_state=bstate)
-        blk = L.full_block_read(cid, stamps, lst, tst, [], lvl=90)
+        blk = L.full_block_read(cid, stamps, lst, tst, [], lvl=SEL_LEVEL_KG)
         blocks.append(blk)
         bstate[cid] = "PASS" if blk["pass"] else "FAIL"
     doc.update(blocks={b["cand"]: b for b in blocks}, gate=L.sel_gate_doc(blocks), action=act,

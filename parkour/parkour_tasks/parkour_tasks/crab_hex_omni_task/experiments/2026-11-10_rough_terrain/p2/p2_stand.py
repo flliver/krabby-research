@@ -147,6 +147,12 @@ LAUNCHER_STOP_FILES = tuple(p / "STOP_QUEUE" for p in (
     R.P2_OUT, R.SN_OUT, R.SH_OUT, L.W / "parkour/outputs/omni_plan/phase2",
     L.W / "parkour/outputs/omni_plan/stand_network", L.W / "parkour/outputs/omni_plan/stand_height"))
 PREFLIGHT_VERSION = 1
+#: the DAgger recipe of record (STAND_REPAIR.md: SN 4000 its, SH 5000 its); the hw1124 chain's dry pass sets its
+#: 20-iteration stand-ins here (experiments/2026-11-25_hw1124_full_retrain/scripts/hw_p2_stand.py, dry config only)
+SN_ITERS, SH_ITERS = "4000", "5000"
+#: the hw1124 chain's dry pass only: {"sn_read": "HALT", "sh_read": "HALT"} forces the gate HALT path once so the
+#: re-anchor / lazy R_h reads run (hw_p2_stand.py sets it from the dry config's INJECT.json; never on a real run)
+INJECT: dict = {}
 
 # ============================================================================================ RSD's records (replays)
 RSD_STAND = RSD_CAMP / "results" / "stand"
@@ -319,9 +325,18 @@ def gate(sid: str, which: str, rec: dict, out_name: str | None = None) -> dict:
     mod.write_gate = write_gate
     try:
         from types import SimpleNamespace  # noqa: PLC0415
-        return mod.stand_gate(SimpleNamespace(thresholds=lambda: th), sid, which, rec, x=False)
+        res = mod.stand_gate(SimpleNamespace(thresholds=lambda: th), sid, which, rec, x=False)
     finally:
         mod.write_gate = saved
+    if INJECT.get(f"{sid}_read") == "HALT" and res.get("verdict") != "HALT":
+        # dry pass ONLY (hw1124 chain, INJECT.json): every body-height and R_h-derived decisive line is marked
+        # failed so the re-anchor / lazy R_h reads run once; recorded in the gate dict
+        lines = th_lines()
+        ids = [d["id"] for d in res.get("decisive") or []
+               if R.BH_RE.match(str((lines.get(d["id"]) or {}).get("statistic") or "")) or R.rh_derived(d, lines)]
+        res = dict(res, verdict="HALT", halt_lines=ids or [d["id"] for d in (res.get("decisive") or [])[:1]],
+                   injected="dry-pass HALT (hw1124 chain INJECT.json)")
+    return res
 
 
 def th_lines() -> dict:
@@ -747,7 +762,7 @@ def step_sn_train():
     st = R.spec().stage("sn")
     args = ["--mode", "dagger", "--arm", st["arm"], "--seed", R.spec().seed(R.RUN, "sn"), "--iterations",
             R.spec().iters(R.RUN, "sn")]
-    if str(args[args.index("--iterations") + 1]) != "4000" or str(args[args.index("--seed") + 1]) != "19":
+    if str(args[args.index("--iterations") + 1]) != SN_ITERS or str(args[args.index("--seed") + 1]) != "19":
         raise L.Stop(f"SN recipe drift: {args} (STAND_REPAIR.md: seed 19, 4000 its)", 4)
     h = R.train("sn", SN, R.SN_SCRIPTS / "sn_dagger.sh", R.SN_SCRIPTS / "sn_dagger.py", "SN_OUT", R.SN_OUT, args)
     return f"{SN} {h['sha256'][:12]}"
@@ -809,7 +824,7 @@ def step_sh_train():
     if not sn.get("sha256") or sha256_file(Path(sn["ckpt"])) != sn["sha256"]:
         raise L.Stop(f"SN head {sn.get('ckpt')} sha != its record", 4)
     st = R.spec().stage("sh")
-    if str(R.spec().iters(R.RUN, "sh")) != "5000":
+    if str(R.spec().iters(R.RUN, "sh")) != SH_ITERS:
         raise L.Stop(f"SH recipe drift: {R.spec().iters(R.RUN, 'sh')} its (STAND_REPAIR.md: 5000)", 4)
     if "--deadband" not in st["opts"] or "--trim-branch" not in st["opts"]:
         raise L.Stop(f"SH recipe drift: opts {st['opts']}", 4)

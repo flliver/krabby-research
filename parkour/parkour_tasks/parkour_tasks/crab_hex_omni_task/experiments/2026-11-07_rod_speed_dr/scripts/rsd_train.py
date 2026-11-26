@@ -155,6 +155,9 @@ def parse_args(argv=None) -> argparse.Namespace:
     ap.add_argument("--expect-counter", type=int, default=None,
                     help="also require this alg_state counter (e.g. 30450 for TDR's model_28991 after EXTEND)")
     ap.add_argument("--wait-idle", action="store_true")
+    ap.add_argument("--hwc-dry", action="store_true",
+                    help="hw1124 chain DRY pass only (a 20-iteration stand-in): PF14's late-window / post-ramp DR "
+                         "checks are skipped; refused unless $HWC_CONFIG names a chain config with dry: true")
     mode = ap.add_mutually_exclusive_group()
     mode.add_argument("--dry-run", action="store_true")
     mode.add_argument("--preflight-only", action="store_true")
@@ -174,6 +177,8 @@ def parse_args(argv=None) -> argparse.Namespace:
             raise Usage(f"{flag} has whitespace / glob characters: {p!r}")
         if not Path(p).is_file():
             raise Usage(f"{flag}: no such file {p}")
+    if a.hwc_dry and not (RL.HWC is not None and RL.HWC.get("dry") is True):
+        raise Usage("--hwc-dry is the hw1124 chain's DRY pass flag: refused without a dry chain config ($HWC_CONFIG)")
     if a.arm == "ctl" and a.dr is not None:
         raise Usage("--dr is refused on the ctl arm (TCTL is the no-DR control)")
     if a.arm == "dr" and a.dr is None:
@@ -492,6 +497,12 @@ def pf4(args, krabby: dict, refusals: list[str], env_problems: list[str]) -> dic
     want.pop("PYTHONUNBUFFERED", None)
     if args.arm == "dr":
         want[dr_var()] = args.dr
+    if RL.HWC is not None:
+        # the hw1124 chain: the generated stage env may spell the plant's own expansion (KRABBY_LEG_GEOMETRY /
+        # HIP_ACTUATOR / HEX_SPAWN_Z, what activation derives from KRABBY_PLANT); accepted only at the plant's values
+        for k, v in (RL.HWC.get("plant_env") or {}).items():
+            if k not in want and krabby.get(k) == v and k != "KRABBY_HEX_USD_PATH":
+                want[k] = v
     missing = sorted(set(want) - set(krabby))
     extra = sorted(set(krabby) - set(want))
     differ = sorted(k for k in set(want) & set(krabby) if want[k] != krabby[k])
@@ -696,6 +707,11 @@ def pf14(args, text: str, run_dir: Path | None, pre: dict) -> dict:
         if bad:
             why.append(f"{len(bad)} DR/ block problem(s), first {bad[:3]}")
         late = [v for k, v in with_dr if k >= args.iterations - LATE_ITERS]
+        if getattr(args, "hwc_dry", False):
+            # the chain's dry stand-in runs 20 iterations: the ramp (500 iterations) never ends and no late window
+            # exists, so only the final checkpoint and the per-block DR/ lines are checked (recorded)
+            data["hwc_dry"] = "late-window / post-ramp checks skipped (20-iteration dry stand-in)"
+            late = []
         if late:
             mid = (spec["lo"] + spec["hi"]) / 2
             lm = sum(v["DR/rod_speed_mean"] for v in late) / len(late)
@@ -707,7 +723,7 @@ def pf14(args, text: str, run_dir: Path | None, pre: dict) -> dict:
             if lmin > spec["lo"] + EDGE_TOL or lmax < spec["hi"] - EDGE_TOL:
                 why.append(f"late DR/ min/max means {lmin:.4f}/{lmax:.4f} do not reach the band "
                            f"[{spec['lo']}, {spec['hi']}] within {EDGE_TOL}")
-        else:
+        elif not getattr(args, "hwc_dry", False):
             why.append("no late DR/ blocks")
         ramp_iters = spec["ramp_steps"] / spi
         post = [v["DR/rod_speed_lo"] for k, v in with_dr if k >= ramp_iters + LAG_ITERS]
@@ -716,7 +732,8 @@ def pf14(args, text: str, run_dir: Path | None, pre: dict) -> dict:
                        f"{max(abs(x - spec['lo']) for x in post):.4f})")
         data["lo_trace"] = [(k, v["DR/rod_speed_lo"]) for k, v in with_dr[:: max(1, len(with_dr) // 40)]]
     return pf("PF14", not why, "; ".join(why) or f"{final.name} (iter {final_iter}); " +
-              (f"DR/ trace follows the ramp, late mean {data['late']['mean']:.4f}" if args.arm == "dr"
+              ((f"DR/ trace follows the ramp, late mean {data['late']['mean']:.4f}" if "late" in data
+                else f"DR/ lines in range ({data.get('hwc_dry')})") if args.arm == "dr"
                else "no DR/ lines (ctl)"), **data)
 
 

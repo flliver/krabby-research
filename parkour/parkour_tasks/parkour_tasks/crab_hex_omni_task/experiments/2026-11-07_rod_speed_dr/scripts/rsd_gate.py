@@ -176,7 +176,12 @@ def g2ref_rows() -> list:
 
 def bridge_guard(a, ref: str, phase: str, how: str) -> None:
     """``phase`` runs its rows only after the ``ref`` bridge read PASS (or a STOP the user diagnosed as a class flip,
-    recorded, passed as --bridge-class-flip): CHARTER 3.3's bridge rule (3.4 for c28000)."""
+    recorded, passed as --bridge-class-flip): CHARTER 3.3's bridge rule (3.4 for c28000). The hw1124 chain
+    ($HWC_CONFIG) has no sweep stamps on its plant to bridge to: the guard is waived there (rsd_lib's
+    IMPLEMENTATION_NOTES record it) and the in-pin references are that run's own T* rows."""
+    if L.HWC is not None:
+        say(f"RSD BRIDGE-WAIVED {phase}: hw1124 chain {L.HWC['run']} (no sweep stamps on {L.HWC['plant']})")
+        return
     b = L.read_json(L.RESULTS / f"bridge_{ref}.json", {}) or {}
     ok_sha = b.get("sha256") == L.policy(ref)["sha256"]
     v = b.get("verdict")
@@ -316,7 +321,16 @@ def ph_sel(a, R: Runner) -> int:
     T = L.policy_for(a.teacher, "teacher", a.dry)
     if T["role"] != "teacher":
         raise L.Stop(f"--teacher {a.teacher} is not a teacher policy", 2)
-    if not a.dry:
+    if not a.dry and L.HWC is not None:
+        # the hw1124 chain: the student's teacher is the chain's decision (heads.teacher: the RT pick, or TDR on the
+        # D11 / D14 fallback), recorded by the queue before the distill -- not a G1 PASS of this results dir
+        heads = L.HWC.get("heads") or {}
+        line = os.environ.get("HWC_LINE", "main")
+        want = ((heads.get("teacher") if line == "main" else heads.get("tdr")) or {}).get("sha256")
+        if want != T["sha256"]:
+            raise L.Stop(f"sel: --teacher {a.teacher} ({T['sha8']}) is not the chain's recorded {line}-line teacher "
+                         f"({str(want)[:8]})", 3)
+    elif not a.dry:
         g1 = _gate_json("g1")
         if g1.get("verdict") != "PASS" or ((g1.get("policies") or {}).get("tdr") or {}).get("sha256") != T["sha256"]:
             raise L.Stop(f"sel: the student stage runs on a G1 PASS only, for that read's TDR (results/g1.json "
@@ -346,6 +360,8 @@ def ph_sel(a, R: Runner) -> int:
         pres[cid] = L.prescreen_read({"iter": c["iter"], "ckpt": c["ckpt"]}, stamps, lst)
     trows = L.teacher_sel_rows(T)
     tst, tprob = {}, []
+    if L.HWC is not None and not R.dry:
+        R.run_all(list(trows.values()))         # the chain's teacher may have no G1 rows (the RT pick): run them
     for k, r in trows.items():
         s = L.row_stamp(r)
         if s is None:
@@ -374,13 +390,14 @@ def ph_sel(a, R: Runner) -> int:
     g1 = _gate_json("g1")
     extended = bool(g1.get("extended"))
     blocks, bstate = [], {}
+    lvl = L.SEL_LEVEL_KG
     doc = {"stage": "sel", "teacher": T, "student_run": str(run_dir), "candidates": cands, "prescreen": pres,
-           "ranked": ranked, "level_kg": 90, "max_failed_blocks": int(st.get("max_failed_blocks", 2))}
+           "ranked": ranked, "level_kg": lvl, "max_failed_blocks": int(st.get("max_failed_blocks", 2))}
     while True:
         act = L.ss().next_action({"ranked": ranked, "blocks": bstate}, int(st.get("max_failed_blocks", 2)))
         if act["do"] != "block":
             break
-        if blocks:
+        if blocks and L.HWC is None:            # the hw1124 chain's budget is its queue's (PLAN Rules: 90 h)
             proj = (BUDGET["extend_total"] if extended else BUDGET["main_total"]) + BUDGET["extra_block"] * len(blocks)
             if proj > BUDGET["cap"] and not a.approve_extra_block:
                 doc.update(verdict="BUDGET-ASK", blocks={b["cand"]: b for b in blocks}, gate=L.sel_gate_doc(blocks))
@@ -390,12 +407,12 @@ def ph_sel(a, R: Runner) -> int:
         cid = act["cand"]
         P = pols[cid]
         rows = {**{f"{cid}:{k}": r for k, r in L.student_sel_rows(P, "full").items()},
-                **{f"{cid}:{k}@L090": r for k, r in L.student_sel_rows(P, "full_level").items()}}
+                **{f"{cid}:{k}@L{lvl:03d}": r for k, r in L.student_sel_rows(P, "full_level").items()}}
         got = {k: (r, R.run(r)) for k, r in rows.items()}
         _record_rows(got)
         stamps = {k.split(":", 1)[1]: s for k, (r, s) in got.items() if "@L" not in k}
         lst = {k.split(":", 1)[1].split("@L")[0]: s for k, (r, s) in got.items() if "@L" in k}
-        blk = L.full_block_read(cid, stamps, lst, tst, [], lvl=90)
+        blk = L.full_block_read(cid, stamps, lst, tst, [], lvl=lvl)
         blocks.append(blk)
         bstate[cid] = "PASS" if blk["pass"] else "FAIL"
         say(f"RSD READ sel block {cid} pass={blk['pass']} failed={[d['id'] for d in blk['decisive'] if not d.get('pass')]}")

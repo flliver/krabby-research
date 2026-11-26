@@ -13,6 +13,10 @@ BLOCK=${1:?block: smoke|baseline|train|gate}; shift
 case "$BLOCK" in smoke|baseline|train|gate) ;; *) echo "RT_LAUNCH refused: unknown block $BLOCK"; exit 2 ;; esac
 for x in "$@"; do [ "$x" = --dry ] && { echo "RT_LAUNCH refused: --dry runs in the foreground"; exit 2; }; done
 OUT=${RT_TP_OUT:-/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/rough_terrain}
+# hw1124 chain ($HWC_CONFIG set, RT_TP_OUT unset): the chain's own RT output root (rt_machinery's HWC hook)
+if [ -n "${HWC_CONFIG:-}" ] && [ -z "${RT_TP_OUT:-}" ]; then
+  OUT=$("$PY" -I -B -c "import sys; sys.path.insert(0, '$HERE'); import rt_machinery as M; print(M.OUT)") || { echo "RT_LAUNCH refused: chain config unreadable"; exit 2; }
+fi
 mkdir -p "$OUT/logs"
 LOG=$OUT/logs/queue_$BLOCK.log
 # Refuse BEFORE rotating while another queue holds the lock: rotating a live queue's log moves it out from under

@@ -71,6 +71,9 @@ RT_S20S_RECORD = F.RESULTS / "runs" / "RT_s20s.json"
 TDR_ITER = 28991
 SCREEN_KINDS = ("slopes", "ledge_down")
 SCREEN_BAND = "b2"
+#: per-kind screening bands (the hw1124 chain, D10: slopes / ledge_down at whatever gate band ITS re-freeze gives
+#: them, set by experiments/2026-11-25_hw1124_full_retrain/scripts/hw_rt.py); None = SCREEN_BAND for both (the arm)
+SCREEN_BANDS = None
 SCREEN_ES = (1, 2)
 TIE_LD = 0.010 + 1e-9
 TIE_Z = 0.1 + 1e-12
@@ -198,9 +201,10 @@ def z_of(lines: list, expected: list) -> dict:
 def read_candidate(R, c: dict, thr: dict) -> dict:
     G = F.g_kinds(R, c["sha256"], readout.TDR_SHA, thr, kinds=SCREEN_KINDS)
     for k in SCREEN_KINDS:
-        if thr["kinds"][k]["status"] != "gated" or thr["kinds"][k]["gate_band"] != SCREEN_BAND:
+        want = (SCREEN_BANDS or {}).get(k, SCREEN_BAND)
+        if thr["kinds"][k]["status"] != "gated" or thr["kinds"][k]["gate_band"] != want:
             raise SelectRefused(f"thresholds kind {k}: status {thr['kinds'][k]['status']} band "
-                                f"{thr['kinds'][k].get('gate_band')} (the arm screens gated {SCREEN_BAND})")
+                                f"{thr['kinds'][k].get('gate_band')} (the arm screens gated {want})")
     trk = F.suite_only(R, c["sha256"], readout.TDR_SHA, SCREEN_ES)
     expected = [(f"suite es{es}", st) for es in SCREEN_ES for st in F.SUITE_STATS]
     zz = z_of(trk.get("lines") or [], expected)

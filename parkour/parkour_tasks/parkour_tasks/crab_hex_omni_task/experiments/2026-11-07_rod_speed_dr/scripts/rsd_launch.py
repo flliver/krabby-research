@@ -88,6 +88,39 @@ KNOWN_CHECKPOINTS = {
          "tstar": True},
 }
 
+# ---- hw1124 chain (experiments/2026-11-25_hw1124_full_retrain, PLAN step 4). $HWC_CONFIG names the chain config;
+# unset (every recorded RSD run) = every value above, unchanged. Set: the chain's output / results / env roots, ITS T*
+# (the KNOWN_CHECKPOINTS entry with the counter / learning rate read from the file when the config was built), the
+# ladder window T* came out of (orchestrator launch line, train log, run params: PF4 / PF10 / PF12's reference) and
+# the stage-1 build's eval_sha.
+HWC = None
+if os.environ.get("HWC_CONFIG", "").strip():
+    _hs = importlib.util.spec_from_file_location(
+        "_rsdl_hw_chain", str(OMNI / "experiments" / "2026-11-25_hw1124_full_retrain" / "scripts" / "hw_chain.py"))
+    _hm = importlib.util.module_from_spec(_hs)
+    _hs.loader.exec_module(_hm)
+    HWC = _hm.load_config(required=True)
+    _ts = HWC["tstar"]
+    OUT_ROOT = Path(HWC["out"]["rsd"])
+    TRAIN_OUT = OUT_ROOT / "train"
+    DISTILL_OUT = OUT_ROOT / "distill"
+    EVENTS_LOG = TRAIN_OUT / "rsd_train_events.log"
+    RESULTS = Path(HWC["results"]["rsd"])
+    RUNS = RESULTS / "runs"
+    ENVS = Path(HWC["envs"]["rsd"])
+    LAUNCH_PIN = RESULTS / "launch.json"
+    F19_MAIN = Path(HWC["pipeline_dir"])
+    P3B_TAG = _ts["tag"]
+    P3B_ORCH_LOG = Path(_ts["orch_log"])
+    P3B_ORCH_LINE = int(_ts["orch_line"]) if _ts.get("orch_line") else 0
+    P3B_TRAIN_LOG = Path(_ts["train_log"])
+    P3B_RUN_DIR = Path(_ts["run_dir"])
+    P3B_PARAMS = P3B_RUN_DIR / "params"
+    EVAL_SHA_PIN = HWC["pin"]["eval_sha"]
+    KNOWN_CHECKPOINTS = {_ts["sha256"]: {"label": f"T* {HWC['run']} {_ts['stage']} {Path(_ts['ckpt']).name}",
+                                         "iter": int(_ts["iteration"]), "counter": _ts["counter"],
+                                         "learning_rate": _ts["learning_rate"], "tstar": True}}
+
 DDC = Path("/home/nickmagus/krabby/isaac_venv/lib/python3.11/site-packages/isaacsim/kit/cache/DerivedDataCache")
 #: CHARTER 3.5: stop and notify below 30 GB free, or with the DerivedDataCache above 78 GB
 FREE_MIN_GB = 30.0

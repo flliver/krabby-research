@@ -101,6 +101,61 @@ G2_WATCH = ["T02_rod_effort_0p85_L090", "T13_payload_kg_150_payload"]
 SEVEN = ["side22@1", "field_hard@1", "field_hard@2", "ring_obst@1", "ring_obst@2", "field_turn@1", "field_turn@2"]
 LEVEL_FILES = {"L000": None, "L090": T4 / "F19/envs/levels/L090.env", "L135": T4 / "F19/envs/levels/L135.env"}
 BASE_KG = {"L000": None, "L090": 90, "L135": 135}
+#: the Task 4 run dir whose stage env / plan the rows use, T*'s stage in it, the spec holding the ``sel`` stage, the
+#: nominal cell carrying the shared capability-limit rule (T*'s ceiling), the selection level row's kg
+RUN_DIR = T4 / "F19"
+TSTAR_STAGE = "p3b"
+SEL_SPEC_PATH = SPEC_PATH
+TOP_CELL = NOM["L135"]
+SEL_LEVEL_KG = 90
+SWEEP_ROWS_ENV = None       # the sweep's cells.ROWS env files (None = the sweep's own: F19 p3b.env / p3b.field_light.env)
+PLANT_USD = None            # (plant, USD path): the readers add a plant's own USD path back to a composed env
+
+# ---- hw1124 chain (experiments/2026-11-25_hw1124_full_retrain, PLAN step 4). $HWC_CONFIG names the chain config;
+# unset -- every recorded RSD / RT / P2 run -- every value above stays exactly as recorded. Set, this run's T* (H19),
+# its stage env, plan and levels, its plant's rated rod speeds, the amended thresholds (h_meas 0.733, D9), the
+# stage-1 build pin, the chain's own output / results / env roots and D13's nominal cells replace them.
+HWC = None
+if os.environ.get("HWC_CONFIG", "").strip():
+    _hs = importlib.util.spec_from_file_location(
+        "_rsd_hw_chain", str(EXP / "2026-11-25_hw1124_full_retrain" / "scripts" / "hw_chain.py"))
+    _hm = importlib.util.module_from_spec(_hs)
+    _hs.loader.exec_module(_hm)
+    HWC = _hm.load_config(required=True)
+    _ts = HWC["tstar"]
+    TH_PATH = Path(HWC["thresholds"])
+    SPEC_PATH = Path(HWC["spec"])
+    RUN_DIR = Path(HWC["pipeline_dir"])
+    PLAN_PATH = RUN_DIR / "plan.json"
+    TSTAR_STAGE = _ts["stage"]
+    SEL_SPEC_PATH = T4 / "pipeline.yaml"            # the sel stage of the recipe of record (the chain's spec ends at T*)
+    if not os.environ.get("RSD_TP_OUT"):
+        TP_OUT = Path(HWC["out"]["rsd"])
+    if not os.environ.get("RSD_RESULTS"):
+        RESULTS = Path(HWC["results"]["rsd"])
+    ENVS = Path(HWC["envs"]["rsd"])
+    EVAL_SHA = HWC["pin"]["eval_sha"]
+    ROD_RATED = tuple(float(x) for x in HWC["rod_rated"])
+    TSTAR_CKPT = Path(_ts["ckpt"])
+    TSTAR_SHA_PREFIX = _ts["sha256"]                # the full sha: an exact match
+    SEL_LEVEL_KG = min(90, int(HWC["top_kg"]))       # Task 4's selector: min(90, T*'s max_stable) (pipeline.py)
+    _nc = _hm.nominal_cells(HWC)
+    NOM = {b: f"T00_nominal_{b}_A" for b in _nc["bases"]}
+    N_CELLS = [NOM[b] for b in _nc["bases"]]
+    REF_CELLS = N_CELLS + [X07, X08]
+    TCTL_CELLS = [NOM["L090"], X07, X08]
+    TOP_CELL = NOM[_nc["top_base"]]
+    LEVEL_FILES = {"L000": None, **{b: Path(HWC["levels"][str(int(b[1:]))]) for b in _nc["bases"] if b != "L000"}}
+    BASE_KG = {"L000": None, **{b: int(b[1:]) for b in _nc["bases"] if b != "L000"}}
+    SWEEP_ROWS_ENV = {"suite": Path(_ts["env"]), "field_light": Path(_ts["row_env"]["field_light"])}
+    _pe = HWC.get("plant_env") or {}
+    PLANT_USD = (HWC["plant"], _pe["KRABBY_HEX_USD_PATH"]) if _pe.get("KRABBY_HEX_USD_PATH") else None
+    IMPLEMENTATION_NOTES_HWC = [
+        f"hw1124 chain {HWC['run']}: T* = {_ts['stage']} {Path(_ts['ckpt']).name} ({_ts['sha256'][:8]}), max_stable "
+        f"{_ts['max_stable']} kg -> the top nominal cell {TOP_CELL} carries the shared capability-limit rule (D13)",
+        f"rod-speed dose line from the plant {HWC['plant']}: {ROD_RATED} m/s (hip, knee)",
+        f"thresholds {TH_PATH.name} (p3a.stable90 h_meas line {HWC.get('h_meas_line')}, D9); no sweep bridge on this "
+        "plant (the bridge guard is waived: the in-pin references are this run's own T* rows)"]
 
 IMPLEMENTATION_NOTES = [
     "es3 stamps are read with the es1 line ids (payload_read.level_reads reads env seeds 1-2 only; the es1 and es2 "
@@ -127,6 +182,8 @@ IMPLEMENTATION_NOTES = [
     "G2's cross-pin R WATCH track_err line = select_student.tracking_watch (|ratio - 1|, +0.05) of the pick vs "
     "c28000's Task 4 full block; completion rows flag below c28000 - m (completion_pairs, m = max(0.05, 2 SE)).",
 ]
+if HWC is not None:
+    IMPLEMENTATION_NOTES = IMPLEMENTATION_NOTES + IMPLEMENTATION_NOTES_HWC
 
 _MODS: dict = {}
 
@@ -207,6 +264,14 @@ def sweep():
         cells = _load("rsd_sweep_cells", SWEEP / "scripts/cells.py")
         sys.modules["cells"] = cells
         sr = _load("rsd_sweep_stress_read", SWEEP / "scripts/stress_read.py")
+        if HWC is not None:
+            # the chain re-points the sweep's row composition and its line file BY ATTRIBUTE (the sweep's files stay
+            # byte-unchanged): its cells' base env files = this run's T* stage eval / field_light envs, its L090
+            # level file = this run's, and stress_read's lines = the amended thresholds (h_meas 0.733, D9)
+            for fam, envp in SWEEP_ROWS_ENV.items():
+                cells.ROWS[fam]["env"] = envp
+            cells.BASE_LEVEL = {"L000": None, "L090": LEVEL_FILES["L090"]}
+            sr.TH_PATH = TH_PATH
     finally:
         if prev is None:
             sys.modules.pop("cells", None)
@@ -231,11 +296,16 @@ def plan() -> dict:
 
 
 def sel_spec() -> dict:
-    return next(s for s in spec()["stages"] if s["id"] == "sel")
+    if SEL_SPEC_PATH == SPEC_PATH:
+        return next(s for s in spec()["stages"] if s["id"] == "sel")
+    if "sel_spec" not in _MODS:
+        _MODS["sel_spec"] = next(s for s in tp().load_yaml(SEL_SPEC_PATH)["stages"] if s["id"] == "sel")
+    return _MODS["sel_spec"]
 
 
 def p3b_plan() -> dict:
-    return plan()["stages"]["p3b"]
+    """T*'s stage in the run's plan.json (legacy: F19 p3b)."""
+    return plan()["stages"][TSTAR_STAGE]
 
 
 def trained() -> list:
@@ -362,7 +432,9 @@ def _check_ckpt(path: Path, role: str) -> None:
 def _builtin(name: str) -> dict | None:
     if name == "TSTAR":
         return {"checkpoint": str(TSTAR_CKPT), "role": "teacher",
-                "note": "T* = F19 p3b model_25992 (a live stage of policy/manifest.yaml, TDR's resume point)"}
+                "note": ("T* = F19 p3b model_25992 (a live stage of policy/manifest.yaml, TDR's resume point)"
+                         if HWC is None else f"T* = {HWC['run']} {TSTAR_STAGE} {TSTAR_CKPT.name} (TDR's resume point; "
+                                             "pipeline_state.json tstar)")}
     if name == "C28000":
         return {"checkpoint": str(C28000_CKPT), "role": "student",
                 "note": "F19 depth student c28000 (policy/manifest.yaml superseded F19_student)"}
@@ -615,10 +687,10 @@ def strip_noop_problems() -> list[str]:
     bad = []
     keys = set(refused_keys())
     for rel in {p3b_plan()["env"], *p3b_plan()["row_env"].values()}:
-        env = tp().read_env_file(T4 / "F19" / rel)
+        env = tp().read_env_file(RUN_DIR / rel)
         hit = sorted(keys & set(env))
         if hit:
-            bad.append(f"F19/{rel} carries refused keys {hit}")
+            bad.append(f"{RUN_DIR.name}/{rel} carries refused keys {hit}")
     return bad
 
 
@@ -658,7 +730,7 @@ def cell_rows(pol: dict, cid: str, es: int, suffix: str = "") -> list[dict]:
 
 
 def sel_row(pol: dict, key: str, level: int | None = None, *, t4: Path = T4, omni: Path = OMNI,
-            name: str | None = None) -> dict:
+            name: str | None = None, run_dir: Path | None = None) -> dict:
     """One selection row as Task 4's ``row_job`` composes it (pipeline.py 1299-1314 with env_stage p3b): the p3b row
     env (``plan.json`` row_env, else env), the row family's args + the sel stage's student / teacher args + the
     suite's ``--trained-categories``, TP_STRIP_KEYS = the refused runner knobs, a level row at ``level`` kg (90,
@@ -676,10 +748,11 @@ def sel_row(pol: dict, key: str, level: int | None = None, *, t4: Path = T4, omn
     args = list(spec_r.get("args") or []) + list(st["student_args" if pol["role"] == "student" else "teacher_args"])
     if spec_r.get("trained_categories") and pe.get("trained_csv"):
         args += ["--trained-categories", pe["trained_csv"]]
-    lf = None if level is None else str(t4 / "F19" / plan()["levels"][str(int(level))])
+    rd = run_dir or (RUN_DIR if t4 == T4 else t4 / "F19")
+    lf = None if level is None else str(rd / plan()["levels"][str(int(level))])
     return {"kind": "sel", "cell": None, "suffix": "", "family": fam, "es": r["es"], "policy": pol["name"],
             "role": pol["role"], "name": name or sel_name(pol, level), "ckpt": pol["checkpoint"],
-            "ckpt_sha": pol["sha256"], "env_file": str(t4 / "F19" / env_rel), "level_file": lf,
+            "ckpt_sha": pol["sha256"], "env_file": str(rd / env_rel), "level_file": lf,
             "level_kg": None if level is None else int(level), "manifest": str(omni / spec_r["manifest"]),
             "scenario": spec_r["scenario"], "args": args, "strip": refused_keys(),
             "trained": (list(pe["trained"]) if spec_r.get("trained_categories") else None), "rod_s": 1.0,
@@ -713,6 +786,10 @@ def expect_env(row: dict) -> dict:
     if row.get("level_file"):
         env.update({k: v for k, v in tp().read_env_file(Path(row["level_file"])).items()
                     if k.startswith("KRABBY_PAYLOAD_")})
+    if PLANT_USD is not None and env.get("KRABBY_PLANT") == PLANT_USD[0]:
+        # the chain's env files carry the plant NAME, not its checkout-bound USD path; a launched process records the
+        # post-activation env, so the composed env gets the plant's own USD path back (pipeline.expect_for's rule)
+        env.setdefault("KRABBY_HEX_USD_PATH", PLANT_USD[1])
     return env
 
 
@@ -1294,7 +1371,7 @@ def g1_read(tdr_name: str, old_name: str = "TSTAR", tctl_name: str | None = None
                 missing.append(f"old {cid} es{es}" + ("" if r is None else f": {r['problems'][:2]}"))
     S = {cid: cell_eval(cid, tdr[cid], old.get(cid) if cid in CARVE_CELLS else None, carve=cid in CARVE_CELLS,
                         l135=False, its=its) for cid in S_CELLS}
-    N = {cid: cell_eval(cid, tdr[cid], old[cid], carve=False, l135=cid == NOM["L135"], its=its) for cid in N_CELLS}
+    N = {cid: cell_eval(cid, tdr[cid], old[cid], carve=False, l135=cid == TOP_CELL, its=its) for cid in N_CELLS}
     for e in list(S.values()) + list(N.values()):
         missing += [f"TDR {m}" for m in e["missing"] if e["status"] == "missing"]
     pooled = {cid: paired_completion(recs_list(tdr[cid]), recs_list(old[cid])) for cid in N_CELLS}
@@ -1347,14 +1424,17 @@ def g1_read(tdr_name: str, old_name: str = "TSTAR", tctl_name: str | None = None
         "verdict": dec["verdict"], "notes": dec["notes"], "possible": dec.get("possible"),
         "missing": missing,
         "watch": {"L135_completion": {"tdr": {f"es{es}": (r["lines"].get("field_light_completion") or {}).get("value")
-                                              for es, r in tdr[NOM["L135"]].items()},
+                                              for es, r in tdr[TOP_CELL].items()},
                                       "old": {f"es{es}": (r["lines"].get("field_light_completion") or {}).get("value")
-                                              for es, r in old[NOM["L135"]].items()}},
+                                              for es, r in old[TOP_CELL].items()}},
                   "tdr": {cid: watch_of(tdr[cid]) for cid in S_CELLS + N_CELLS},
                   "tctl_L090_nominal": ({f"es{es}": {"pass": r["pass"], "failed": r["failed"]}
                                          for es, r in tc.get(NOM["L090"], {}).items()} if C else None)},
         "closing": closing, "implementation_notes": IMPLEMENTATION_NOTES,
     }
+    if HWC is not None:
+        out["chain"] = {"run": HWC["run"], "top_cell": TOP_CELL, "n_cells": list(N_CELLS), "rod_rated": list(ROD_RATED),
+                        "thresholds": str(TH_PATH), "plant": HWC["plant"]}
     return out
 
 
@@ -1373,7 +1453,7 @@ def g2_read(pick_name: str, ref_name: str = "C28000", tdr_name: str | None = Non
     P, Rf = policy(pick_name), policy(ref_name)
     Tt = policy(tdr_name) if tdr_name else None
     its = ITS_PAST_P2A["g2"]
-    pick = {cid: seeds_of(P, cid, pin=pin, root=root) for cid in S_CELLS + [NOM["L135"]]}
+    pick = {cid: seeds_of(P, cid, pin=pin, root=root) for cid in S_CELLS + [TOP_CELL]}
     for b in ("L000", "L090"):
         pick[NOM[b]] = seeds_of(P, NOM[b], pin=pin, root=root, ess=(1, 2), rows_fn=pick_nominal_rows(P, b))
         pick[NOM[b]].update(seeds_of(P, NOM[b], pin=pin, root=root, ess=(3,)))
@@ -1382,7 +1462,7 @@ def g2_read(pick_name: str, ref_name: str = "C28000", tdr_name: str | None = Non
                if ref[cid].get(es) is None or ref[cid][es]["pass"] is None]
     S = {cid: cell_eval(cid, pick[cid], ref.get(cid) if cid in CARVE_CELLS else None, carve=cid in CARVE_CELLS,
                         l135=False, its=its) for cid in S_CELLS}
-    N = {cid: cell_eval(cid, pick[cid], ref[cid], carve=False, l135=cid == NOM["L135"], its=its) for cid in N_CELLS}
+    N = {cid: cell_eval(cid, pick[cid], ref[cid], carve=False, l135=cid == TOP_CELL, its=its) for cid in N_CELLS}
     for e in list(S.values()) + list(N.values()):
         missing += [f"pick {m}" for m in e["missing"] if e["status"] == "missing"]
     pooled, pooled_state = {}, {}
@@ -1456,7 +1536,7 @@ def g2_read(pick_name: str, ref_name: str = "C28000", tdr_name: str | None = Non
             "verdict": dec["verdict"], "notes": dec["notes"], "possible": dec.get("possible"), "missing": missing,
             "watch": {"cells_vs_sweep": watch_cells,
                       "L135_completion": {f"es{es}": (r["lines"].get("field_light_completion") or {}).get("value")
-                                          for es, r in pick[NOM["L135"]].items()},
+                                          for es, r in pick[TOP_CELL].items()},
                       "pick": {cid: watch_of(pick[cid]) for cid in S_CELLS + N_CELLS}},
             "R_watch": rw, "diagnostic": diag, "closing": closing, "implementation_notes": IMPLEMENTATION_NOTES}
 
@@ -1591,7 +1671,7 @@ def student_sel_rows(P: dict, which: str) -> dict:
     if which == "full":
         return {k: sel_row(P, k) for k in st["full_block_rows"]}
     if which == "full_level":
-        return {k: sel_row(P, k, 90) for k in st["full_block_level_rows"]}
+        return {k: sel_row(P, k, SEL_LEVEL_KG) for k in st["full_block_level_rows"]}
     raise KeyError(which)
 
 
