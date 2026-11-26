@@ -71,7 +71,9 @@ run_queue() {
   say() { echo "[$(date -Is)] $*" >> "$QLOG"; }
   [ -f "$STAMP/jobs.txt" ] || { say "SHTABLE QUEUE END rc=5 (no jobs.txt)"; return 5; }
   export OMNI_KIT_ACCEPT_EULA=yes PYTHONUNBUFFERED=1 TERM=${TERM:-xterm}
-  # the script replaces every KRABBY_* from the eval stamp before Kit; start it from a clean base anyway
+  # the script replaces every KRABBY_* from the eval stamp before Kit; start it from a clean base anyway -- the run
+  # plant survives as SN_PLANT (sn_dagger_spec.expand_plant_env expands its leg geometry before the table geometry loads)
+  if [ -n "${KRABBY_PLANT:-}" ] && [ -z "${SN_PLANT:-}" ]; then export SN_PLANT=$KRABBY_PLANT; fi
   for v in $(env | sed -n 's/^\(KRABBY_[A-Za-z0-9_]*\)=.*/\1/p'); do unset "$v"; done
   say "SHTABLE QUEUE START stamp=$STAMP jobs=$(grep -c . "$STAMP/jobs.txt")"
   while IFS='|' read -r NAME VIDEO ARGS; do
@@ -120,6 +122,12 @@ CTRLS="r_h stand_net posture_only s1 amask_old"; VIDS="r_h stand_net"; VSEED=1
 # the K3 surfaces (sh_table_core.SURFACES: gated tops 0.635 / 0.6985 / 0.762, the reported 18-in table, the ground)
 VCELLS="table_0p635__knee_folded table_0p6985__random table_0p762__knee_folded"
 SURFACES="table_0p4572 table_0p635 table_0p6985 table_0p762 ground"
+# NOTE(hw1124 retrain step 3): the run plant (sn_dagger_spec.PLANT: SN_PLANT, else KRABBY_PLANT, else A15+B). On
+# A15+B_hw1124 the ground surface and every rod_min cell are n/a (CHARTER D12: no ground-start port), so the split drops
+# the ground and the smoke's reported cell is the 18-in table's knee_folded; the queue passes the plant on as SN_PLANT
+# (it unsets every KRABBY_* before a job). Legacy: unchanged.
+RUN_PLANT=${SN_PLANT:-${KRABBY_PLANT:-A15+B}}
+[ "$RUN_PLANT" = "A15+B_hw1124" ] && SURFACES="table_0p4572 table_0p635 table_0p6985 table_0p762"
 while [ $# -gt 0 ]; do
   case "$1" in
     --dry-run) DRY=1; shift ;;
@@ -178,6 +186,7 @@ JOBS=()
 if [ "$SMOKE" = 1 ]; then
   MODE=smoke
   SC="table_0p635__knee_folded,ground__rod_min,table_0p6985__random"
+  [ "$RUN_PLANT" = "A15+B_hw1124" ] && SC="table_0p635__knee_folded,table_0p4572__knee_folded,table_0p6985__random"
   for c in r_h stand_net; do
     JOBS+=("smoke_${c}|0|--controller $c --cells $SC --envs-per-cell 2 --episode-s 2 --seed 1 --jitter --smoke$(xargs_for $c)")
   done

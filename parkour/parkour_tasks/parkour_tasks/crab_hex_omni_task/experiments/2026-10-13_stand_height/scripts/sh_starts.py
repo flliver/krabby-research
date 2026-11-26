@@ -112,7 +112,7 @@ def lowest_parts(hip: float, knee: float) -> dict:
     S = stc()
     tib = S.tibia_hull(hip, knee)
     lp = S.leg_plane_points(hip, knee)
-    plate_bottom = -(S.PLATE_CORE_HALF_Z_M + S.PLATE_RADIUS_M)
+    plate_bottom = S.plate_bottom_z()        # legacy -(0.2413 + 0.0647); the measured leg: its raised plate's
     femur_low = min(lp["pivot"][1], lp["knee"][1]) - S.FEMUR_RADIUS_M
     tib_low = min(p[1] for p in tib)
     parts = {"tibia_or_pad": tib_low, "femur": femur_low, "hip_plate": plate_bottom, "belly": -S.BODY_HALF_M[2]}
@@ -256,9 +256,10 @@ class StartState:
         self._cum = torch.cumsum(torch.tensor(self.shares, dtype=f64, device=device), 0)
         self._cum_pose = torch.cumsum(torch.tensor(self.pose_shares, dtype=f64, device=device), 0)
         if bank is None and self.shares[1] == self.shares[2] == self.shares[3] == 0.0:
-            # NOTE(stand1, 2026-11-24): walk-handover starts only (sh_dagger_spec on A15+B_hw1124): the retracted-pose
-            # bank is never drawn, and its legacy hip-plate clearance model does not hold on that plant -- a
-            # placeholder bank at the neutral pose keeps the tensors' shapes (the smoke asserts those kinds absent)
+            # NOTE(stand1, 2026-11-24): walk-handover starts only: the retracted-pose bank is never drawn -- a
+            # placeholder bank at the neutral pose keeps the tensors' shapes (the smoke asserts those kinds absent).
+            # NOTE(hw1124 retrain step 3): no longer reached by A15+B_hw1124 (the recipe's shares apply there now and
+            # sn_table_core's hulls follow the measured leg); kept for an explicit walk-only share tuple
             K0 = kin()
             rows = [pose_row(nm, float(K0.TH0), float(K0.TK0)) for nm in ("knee_folded", "rod_min", "random_fold")]
         else:

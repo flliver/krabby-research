@@ -80,13 +80,60 @@ PLANT_ENV: dict[str, dict[str, str]] = {
     "A15+B_yh8hip": {"KRABBY_HIP_ACTUATOR": "yh8_500"},
     # The measured leg: its linkage (KRABBY_LEG_GEOMETRY, which needs the YH8 hip) and a spawn height for its own
     # mid-stroke neutral (refit v2: hip -1.7 deg, knee interior 79.1 deg): the flat-pad toe bottom sits 0.911 m below the
-    # root, plus the main plant's 0.029 m (1.085 spawn over its 1.056 m) -> 0.940 m. Settled height not yet measured.
+    # root, plus the main plant's 0.029 m (1.085 spawn over its 1.056 m) -> 0.940 m. Settled height measured 2026-11-24
+    # (0.9134 m): ``SETTLED_ROOT_Z_M`` below.
     "A15+B_hw1124": {
         "KRABBY_LEG_GEOMETRY": "hw_2026_11_24",
         "KRABBY_HIP_ACTUATOR": "yh8_500",
         "KRABBY_HEX_SPAWN_Z": "0.940",
     },
 }
+
+
+# ---------------------------------------------------------------------------------- settled height
+# NOTE(hw1124 full retrain, PLAN step 3, 2026-11-26): the settled root height at the zero action, per LEG GEOMETRY --
+# the ONE code source of it. Readers: the forward rewards' nominal ground (``ground_offset_from_root_m`` ->
+# ``parkour_mdp_cfg.GROUND_OFFSET_FROM_ROOT_M``, which the eval harness's no-mesh terrain fallback reuses) and the stand
+# stack (``2026-10-13_stand_height/scripts/sh_core.py`` / ``sh_kin.py`` H_SETTLED, loaded by path; their legacy 1.064
+# stays a literal). The keys are ``crab_hex_dimensions.LEG_GEOMETRIES`` spelled out: this module must NOT import the
+# dimensions module (it reads KRABBY_LEG_GEOMETRY at import, and this module runs ``activate_phase`` before that is set;
+# a unit test pins the two name sets equal).
+# * ``legacy`` 1.064: the A15+B settled root (the 2026-08-26 recalibration of the 2026-08-20 vertical-plate battery;
+#   the stand campaign's H_SETTLED, walkstop raws and table test).
+# * ``hw_2026_11_24`` 0.9134: the 2026-11-24 settle test (``2026-11-24_stand_retrain/scripts/settle_isaac.py``) reads
+#   0.9097 m on a bare ground plane; the same test reads the legacy plant 3.7 mm under its in-env 1.064 (1.0603), so
+#   0.9097 + 0.0037 -- the hw value is TRANSFERRED to the legacy value's basis, whatever that basis is (frozen in
+#   ``2026-10-13_stand_height/facts_hw1124.json`` ``frozen.h_settled_m``; a unit test pins the two equal).
+SETTLED_ROOT_Z_M: dict[str, float] = {"legacy": 1.064, "hw_2026_11_24": 0.9134}
+# The flat training terrain's surface above z = 0 (2026-08-20 hardware-morphology battery: "~18 mm above z=0 on
+# flat-walk"; the -1.05 derivation used ~0.017).
+TERRAIN_SURFACE_Z_M = 0.017
+# The recorded nominal ground of every legacy-leg policy: -(1.064 - 0.017) = -1.047 -> -1.05 (kept as the literal).
+LEGACY_GROUND_OFFSET_FROM_ROOT_M = -1.05
+
+
+def _leg_geometry_key(leg_geometry: str | None) -> str:
+    g = (leg_geometry or "").strip() or "legacy"
+    if g not in SETTLED_ROOT_Z_M:
+        raise ValueError(f"unknown leg geometry {g!r}; known: {sorted(SETTLED_ROOT_Z_M)}")
+    return g
+
+
+def settled_root_z_m(leg_geometry: str | None) -> float:
+    """Settled root height (m) at the zero action of a leg geometry (``None`` / ``""`` = legacy, the dimensions
+    module's own default)."""
+    return SETTLED_ROOT_Z_M[_leg_geometry_key(leg_geometry)]
+
+
+def ground_offset_from_root_m(leg_geometry: str | None) -> float:
+    """The clearance / swing-apex rewards' nominal terrain height relative to the root (``GROUND_OFFSET_FROM_ROOT_M``):
+    -(settled root height above the terrain SURFACE), rounded to the cm as the legacy value was. Legacy: the literal
+    -1.05 (bit-identical; the same formula gives -round(1.064 - 0.017, 2) = -1.05). The measured leg:
+    -round(0.9134 - 0.017, 2) = -0.90 (the basis-free cross-check, -1.05 + (1.064 - 0.9134) = -0.8994, rounds the same)."""
+    g = _leg_geometry_key(leg_geometry)
+    if g == "legacy":
+        return LEGACY_GROUND_OFFSET_FROM_ROOT_M
+    return -round(SETTLED_ROOT_Z_M[g] - TERRAIN_SURFACE_Z_M, 2)
 
 
 def plant_usd_path(name: str) -> str | None:

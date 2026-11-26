@@ -152,10 +152,13 @@ def _load(path: Path, name: str):
     return mod
 
 
-#: torch-free at import, all four (rule L6): loaded before Kit
+#: torch-free at import, all four (rule L6): loaded before Kit. NOTE(hw1124 retrain step 3): the spec FIRST and the run
+#: plant's env from it (SN_PLANT / KRABBY_PLANT -> its leg-geometry knobs, setdefault; nothing for A15+B), so the
+#: by-path geometry below follows the plant the sim will run (sn_dagger_spec.expand_plant_env)
+SPEC = _load(HERE / "sn_dagger_spec.py", "_snt_spec")
+PLANT_ENV_APPLIED = SPEC.expand_plant_env()
 CORE = _load(HERE / "sn_table_core.py", "_snt_core")
 SN = _load(HERE / "sn_common.py", "_snt_common")
-SPEC = _load(HERE / "sn_dagger_spec.py", "_snt_spec")
 # NOTE(M18 Task 4 pipeline step 6, 2026-10-16; DESIGN B6 "--s1-sha on the table tests"): with SN_WALKER_SPEC set, the
 # default walker is the override's (its sha is SPEC.S1_SHA256, the one the --s1-ckpt refusal checks); unset -> the
 # bundled S1 exactly, as before.
@@ -225,6 +228,16 @@ def want_env(run_meta: dict) -> dict:
     return {str(k): str(v) for k, v in (run_meta.get("env_vars") or {}).items()}
 
 
+def plant_geometry_reasons(stamp_env: dict) -> list[str]:
+    """NOTE(hw1124 retrain step 3): the eval stamp's leg geometry (its env_vars, which replace this process's KRABBY_*
+    before Kit) must be the one this process's geometry modules were loaded with (sn_table_core.LEG_GEOMETRY)."""
+    got = str(stamp_env.get("KRABBY_LEG_GEOMETRY") or "").strip() or "legacy"
+    if got != CORE.LEG_GEOMETRY:
+        return [f"eval stamp leg geometry {got!r} != this process's {CORE.LEG_GEOMETRY!r} (the table geometry was loaded "
+                "for the run plant: set SN_PLANT to the stamp's plant)"]
+    return []
+
+
 def pre_kit_reasons(o: argparse.Namespace, rest: list[str]) -> list[str]:
     """Every refusal before Kit (fail closed)."""
     out = []
@@ -265,8 +278,9 @@ def pre_kit_reasons(o: argparse.Namespace, rest: list[str]) -> list[str]:
         out += [f"eval env (D5): {r}" for r in SN.env_reasons(want_env(rm))]
         if rm.get("task") != TASK_ID:
             out.append(f"eval stamp task {rm.get('task')!r} != {TASK_ID}")
-        if rm.get("plant") != "A15+B":
-            out.append(f"eval stamp plant {rm.get('plant')!r} != 'A15+B'")
+        if rm.get("plant") != SPEC.PLANT:
+            out.append(f"eval stamp plant {rm.get('plant')!r} != the run plant {SPEC.PLANT!r} (sn_dagger_spec.PLANT)")
+        out += plant_geometry_reasons(want_env(rm))
         if rm.get("checkpoint_sha256") != SPEC.S1_SHA256:
             out.append("eval stamp is not an S1 s18 stamp")
     except SystemExit as exc:
@@ -901,7 +915,8 @@ def _run(o, app_args, rm_path: Path, want: dict, dropped: list) -> int:
                  "sn_dagger_core": HERE / "sn_dagger_core.py", "harness": HARNESS, "p2l": P2R_LAUNCHER,
                  "restance_module": SN.RESTANCE_MODULE}
         meta = {
-            "kind": "sn_table_test", "task": TASK_ID, "controller": o.controller, "pose": o.pose, "num_envs": N,
+            "kind": "sn_table_test", "task": TASK_ID, "plant": SPEC.PLANT, "leg_geometry": CORE.LEG_GEOMETRY,
+            "controller": o.controller, "pose": o.pose, "num_envs": N,
             "seed": o.seed, "jitter": bool(o.jitter), "episode_s": o.episode_s, "dt": dt, "steps": T,
             "smoke": bool(o.smoke), "video": bool(o.video), "mp4": str(mp4) if o.video else None,
             "s1_ckpt": str(o.s1_ckpt), "s1_sha256": SPEC.S1_SHA256,

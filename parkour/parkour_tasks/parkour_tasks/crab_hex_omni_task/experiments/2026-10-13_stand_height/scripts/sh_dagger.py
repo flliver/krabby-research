@@ -90,6 +90,32 @@ SH = SPEC.SH
 SN = SH.SN
 STARTS_PATH = SCRIPTS / "sh_starts.py"
 CORE_PATH = SCRIPTS / "sh_dagger_core.py"
+#: NOTE(hw1124 retrain step 2/3): the pipeline's realized-plant stamp (stdlib only; one schema for every process)
+REALIZED_PLANT_PATH = SCRIPTS.parents[1] / "tools" / "realized_plant.py"
+
+
+def realized_plant_record() -> dict:
+    """The realized-plant stamp of THIS process, read AFTER plant activation (``import parkour_tasks``), refused unless
+    it is the spec's plant (SN_PLANT / KRABBY_PLANT): ``{plant, usd_path, leg_geometry, hip_actuator, spawn_z,
+    import_roots: {parkour_tasks, parkour_isaaclab, scripts}}``."""
+    rp_mod = _load(REALIZED_PLANT_PATH, "_sh_dagger_realized_plant")
+    rp = rp_mod.build()
+    bad = rp_mod.plant_problems({"realized_plant": rp}, SPEC.PLANT, "sh_dagger")
+    if bad:
+        raise SystemExit("sh_dagger: the realized plant is not the spec's:\n  " + "\n  ".join(bad))
+    return rp
+
+
+def realized_start_shares(state) -> dict:
+    """The start-kind / pose shares the StartState DRAWS from (its own tuples), beside the spec's -- the dry pass asserts
+    them against the recipe (walk 0.50 / table 0.40 / ground 0 / random-height 0.10; knee_folded 0.75 / rod_min 0 /
+    random_fold 0.25)."""
+    return {"start_shares": dict(zip(SPEC.START_KINDS, state.shares)),
+            "pose_shares": dict(zip(SPEC.POSES, state.pose_shares)),
+            "equals_spec": (tuple(state.shares) == tuple(SPEC.START_SHARES)
+                            and tuple(state.pose_shares) == tuple(SPEC.POSE_SHARES)),
+            "pose_bank_rows": len(state.bank_rows), "tops_m": [SPEC.TOP_MIN_M, SPEC.TOP_MAX_M],
+            "table_cmd_margin_m": SPEC.TABLE_CMD_MARGIN_M}
 
 
 # ===================================================================================== argv
@@ -387,6 +413,8 @@ def _run(o: argparse.Namespace, app_args) -> int:
     out = Path(o.out)
     out.mkdir(parents=True, exist_ok=True)
     (out / "params").mkdir(exist_ok=True)
+    rplant = realized_plant_record()
+    (out / "params" / "realized_plant.json").write_text(json.dumps({"realized_plant": rplant}, indent=1) + "\n")
 
     refs_env = json.loads((SPEC.REFS_ENV_STAMP / "run_meta.json").read_text())["env_vars"]
     post = [f"D5: {r}" for r in SN.env_reasons(os.environ, env4=True)]
@@ -446,8 +474,9 @@ def _run(o: argparse.Namespace, app_args) -> int:
         infos = provenance(o, hashlib.sha256(dump.encode()).hexdigest())
         infos["sh_dagger"]["clip"] = {**SH.clip_record(o.deadband), "env_clip_actions": float(env.clip_actions),
                                       "config_clip_actions": float(agent_cfg.clip_actions)}
-        (out / "run.json").write_text(json.dumps({"opts": opts.to_dict(), **infos}, indent=1, sort_keys=True,
-                                                 default=str))
+        (out / "run.json").write_text(json.dumps({"opts": opts.to_dict(), **infos, "realized_plant": rplant,
+                                                  "realized_start_shares": realized_start_shares(state)},
+                                                 indent=1, sort_keys=True, default=str))
 
         def terrain():
             return env.unwrapped.parkour_manager.get_term("base_parkour").terrain.terrain_levels

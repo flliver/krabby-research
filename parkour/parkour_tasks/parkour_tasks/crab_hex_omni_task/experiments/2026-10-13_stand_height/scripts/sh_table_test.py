@@ -107,6 +107,10 @@ def _load(path: Path, name: str):
     return mod
 
 
+#: NOTE(hw1124 retrain step 3): the run plant's env FIRST (SN_PLANT / KRABBY_PLANT -> its leg-geometry knobs, setdefault;
+#: nothing for A15+B), so sh_core / sh_kin / sn_table_core below load the plant the sim will run
+#: (sn_dagger_spec.expand_plant_env; the spec is stdlib-only)
+PLANT_ENV_APPLIED = _load(PRED_SCRIPTS / "sn_dagger_spec.py", "_sht_plant_spec").expand_plant_env()
 #: torch-free at import (rule L6): loaded before Kit
 CORE = _load(HERE / "sh_table_core.py", "_sht_core")
 SH = CORE.SH
@@ -266,8 +270,12 @@ def pre_kit_reasons(o: argparse.Namespace, rest: list[str]) -> list[str]:
         out += [f"eval env (D5): {r}" for r in SN.env_reasons(SNT.want_env(rm))]
         if rm.get("task") != TASK_ID:
             out.append(f"eval stamp task {rm.get('task')!r} != {TASK_ID}")
-        if rm.get("plant") != "A15+B":
-            out.append(f"eval stamp plant {rm.get('plant')!r} != 'A15+B'")
+        if rm.get("plant") != SPEC.PLANT:
+            out.append(f"eval stamp plant {rm.get('plant')!r} != the run plant {SPEC.PLANT!r} (sn_dagger_spec.PLANT)")
+        out += SNT.plant_geometry_reasons(SNT.want_env(rm))
+        if bool(SH.HW_LEG) != (CORE.STC.LEG_GEOMETRY == CORE.STC.LEG_GEOMETRY_HW):
+            out.append(f"sh_core reads the {'measured' if SH.HW_LEG else 'legacy'} leg, sn_table_core "
+                       f"{CORE.STC.LEG_GEOMETRY!r}: an inconsistent plant env")
         if rm.get("checkpoint_sha256") != SPEC.S1_SHA256:
             out.append("eval stamp is not an S1 s18 stamp")
     except SystemExit as exc:
@@ -933,7 +941,8 @@ def _run(o, app_args, rm_path: Path, want: dict, dropped: list) -> int:  # noqa:
                  "sn_dagger_core": PRED_SCRIPTS / "sn_dagger_core.py", "harness": HARNESS, "p2l": SNT.P2R_LAUNCHER,
                  "restance_module": SN.RESTANCE_MODULE, "facts_json": SH.FACTS_JSON}
         meta = {
-            "kind": JOB_KIND, "task": TASK_ID, "controller": o.controller, "label": o.label, "cells": cells,
+            "kind": JOB_KIND, "task": TASK_ID, "plant": SPEC.PLANT, "leg_geometry": CORE.STC.LEG_GEOMETRY,
+            "controller": o.controller, "label": o.label, "cells": cells,
             "envs_per_cell": o.envs_per_cell, "num_envs": N, "seed": o.seed, "jitter": bool(o.jitter),
             "h_cmd_fixed": o.h_cmd, "episode_s": ep_s, "k3_episode_s": CORE.k3_episode_s(), "dt": dt, "steps": T,
             "smoke": bool(o.smoke), "video": bool(o.video), "mp4": str(mp4) if o.video else None,
@@ -955,7 +964,8 @@ def _run(o, app_args, rm_path: Path, want: dict, dropped: list) -> int:  # noqa:
             "shas": {k: SN.sha256_file(p) for k, p in files.items()}, "provenance": SH.provenance(float(o.deadband)),
             "app_args": vars(app_args) if hasattr(app_args, "__dict__") else None,
         }
-        cell_meta = {k: meta[k] for k in ("controller", "label", "seed", "jitter", "episode_s", "k3_episode_s", "dt",
+        cell_meta = {k: meta[k] for k in ("plant", "leg_geometry", "controller", "label", "seed", "jitter", "episode_s",
+                                          "k3_episode_s", "dt",
                                           "steps", "smoke", "video", "mp4", "stand_sha256", "stand_mask", "r_knob",
                                           "crab_failure", "plan_sha256", "trace_sha256", "envs_per_cell",
                                           SH.RESIDUAL_DEADBAND_KEY)}

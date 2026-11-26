@@ -133,6 +133,73 @@ EXPECT = {("G1", "R"): PASS, ("G1", "HOLD"): PASS, ("G1", "REFS"): FAIL, ("G1", 
           ("G5", "HOLD"): PASS, ("G5", "R"): PASS}
 #: a known-bad's parenthetical in D6: the gate must fail ON this clause (at every seed read)
 NAMED_CLAUSE = {("G1", "REFS"): "steps_per_s", ("G1", "ST2M"): "taps_per_s"}
+
+# ===================================================================================== the run's plant (hw1124 retrain)
+#: NOTE(hw1124 full retrain, PLAN steps 2-3 / CHARTER D8, 2026-11-26). The plant this read is for = the stand trainer's
+#: (``sn_dagger_spec.PLANT``: SN_PLANT, else the parent's KRABBY_PLANT, else A15+B). Every stamp read must have run on it
+#: (``realized_plant.plant_problems``: its run_meta ``realized_plant`` or, on an older stamp, env_vars + the spawned usd;
+#: a missing plant reads as A15+B) -- a mismatch is a validity reason on that stamp (INVALID wherever it feeds).
+RUN_PLANT = WALKER.PLANT
+HW_RUN = RUN_PLANT == "A15+B_hw1124"
+REALIZED_PLANT_PATH = R / "parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/tools/realized_plant.py"
+#: legacy-TRAINED references with no A15+B_hw1124 counterpart (each a network trained on the legacy plant): on the
+#: measured leg they are DROPPED, explicitly and disclosed (``hw1124_controls`` in the output), never read PENDING or
+#: a mismatch (exit 4). Z1 is also a LINE source -- G3's walkstop stand falls ``<= max(1, Z1's count)`` -- and falls to
+#: its FLOOR TERM there (``<= 1``, CHARTER D8); Z2d / ST2M are known-bads (G2 / G1), C0R reported only.
+LEGACY_TRAINED_ROLES = ("Z1", "Z2d", "ST2M", "C0R")
+HW_DROPPED_ROLES = LEGACY_TRAINED_ROLES if HW_RUN else ()
+#: the scripted / zero-action controls a NEW plant re-runs (PLAN step 5: HOLD and R beside the walker) are named by the
+#: optional ``SN_CONTROL_NAMES`` = a JSON object {role: stamp name} over these roles (unset -> the recorded names above,
+#: every legacy read unchanged); REFS is the walker spec's (SN_WALKER_SPEC). A malformed value raises at import.
+CONTROL_NAME_ROLES = ("HOLD", "R", "R_SN")
+_CN = os.environ.get("SN_CONTROL_NAMES", "").strip()
+if _CN:
+    try:
+        _cn = json.loads(_CN)
+    except ValueError as exc:
+        raise ValueError(f"SN_CONTROL_NAMES is not JSON: {exc}") from exc
+    if not isinstance(_cn, dict) or not set(_cn) <= set(CONTROL_NAME_ROLES) or not all(
+            isinstance(v, str) and re.match(r"^[A-Za-z0-9_]+$", v) for v in _cn.values()):
+        raise ValueError(f"SN_CONTROL_NAMES={_CN!r}: want a JSON object over {CONTROL_NAME_ROLES} -> [A-Za-z0-9_]+ names")
+    NAMES = dict(NAMES, **_cn)
+if HW_RUN:
+    ROLES = tuple(r for r in ROLES if r not in HW_DROPPED_ROLES)
+    EXPECT = {k: v for k, v in EXPECT.items() if k[1] not in HW_DROPPED_ROLES}
+    NAMED_CLAUSE = {k: v for k, v in NAMED_CLAUSE.items() if k[1] not in HW_DROPPED_ROLES}
+_RP = None
+
+
+def realized_plant():
+    """The pipeline's realized-plant helper (stdlib only, by path; the ONE stamp schema and check)."""
+    global _RP
+    if _RP is None:
+        import importlib.util  # noqa: PLC0415
+
+        spec = importlib.util.spec_from_file_location("_sn_calib_realized_plant", str(REALIZED_PLANT_PATH))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        _RP = mod
+    return _RP
+
+
+def plant_reasons(stamp) -> list[str]:
+    """A stamp that did not run on :data:`RUN_PLANT` (empty for a dir without run_meta: completeness is p2_read's)."""
+    return [f"{r} (run plant {RUN_PLANT})" for r in realized_plant().stamp_plant_problems(stamp, RUN_PLANT)]
+
+
+def z1_floor() -> dict:
+    """The Z1 line source on A15+B_hw1124 (D8): no stamps, its count term dropped -- the stand-falls line is the floor."""
+    return {"role": "Z1", "name": None, "kind": "floor", "floor": True, "stamps": {}, "validity": {}, "z2": None,
+            "still": None, "missing": True}
+
+
+def hw1124_controls() -> dict:
+    """The disclosure of the dropped / floor-term controls (written only on the measured leg)."""
+    return {"run_plant": RUN_PLANT, "rule": "CHARTER D8 (Nick 2026-11-25): legacy-trained controls with no hw1124 "
+            "counterpart are dropped; a line source among them falls to its floor term",
+            "dropped_roles": {r: NAMES[r] for r in HW_DROPPED_ROLES},
+            "floor_terms": {"G3 walkstop stand falls (count)": f"<= {G3_STAND_FALLS_FLOOR} (was max(1, Z1's count))"},
+            "dropped_expectations": ["G1 ST2M FAIL (taps_per_s)", "G2 Z1 FAIL", "G2 Z2d FAIL"]}
 STAND_OBS_VAR = "KRABBY_OMNI_STAND_OBS"
 STAND_NET_VARIANT = "stand_net"
 G3_EXIT_FLOOR = 1                   # exit-handover falls per env seed <= max(1, R's)
@@ -263,7 +330,7 @@ def stamp_reasons(pt: dict, kind: str, refs_v: dict, tag: str | None = None) -> 
             bypass[k] = P.z2_env_reasons(sub)
         else:
             raise ValueError(f"unknown validity kind {kind!r}")
-        reasons[k] = r
+        reasons[k] = r + plant_reasons(stamp)
     if kind == "stand_net":
         cons = stand_net_consistency(pt["name"], {k: P.p2r_mode_of(v) for k, v in (pt.get("stamps") or {}).items()
                                                   if v})
@@ -668,6 +735,15 @@ def z2_parts(rd: dict, probe: dict, z1: dict) -> dict:
         for name, (v, t, ok) in g["clauses"].items():
             if name.startswith("STILL "):
                 g1x[name] = (v, t, ok)
+            elif "stand falls" in name and z1.get("floor"):
+                # hw1124 (D8): no Z1 on this plant -- the line is its floor term
+                vc = None if not ws else ws.get("falls")
+                tc = G3_STAND_FALLS_FLOOR
+                okc = None if vc is None else vc <= tc
+                g3[f"walkstop stand falls (count) es{s} <= {G3_STAND_FALLS_FLOOR} (Z1 floor term, hw1124 D8)"] = _cl(
+                    vc, tc, okc, head_state, s, short="ws falls",
+                    note=(None if head_state == "pending" else _closed(ws, f"walkstop es{s} Z2 read"))
+                    or f"z2_stand_gates' own rate clause (reported): {name} = {v} vs {t}")
             elif "stand falls" in name:
                 if not zw:
                     inv3 += _unreadable(z1, wk, f"Z1 walkstop es{s} Z2 read (the stand-falls line)")
@@ -1026,7 +1102,8 @@ def lands(gate: str, role: str, res: dict) -> tuple[str, str | None]:
 
 def calibrate(reads: dict, identity: dict | None = None, heads=()) -> dict:
     """The whole read (pure): every gate for every reference (+ ``heads``), expectations, mismatches, pending."""
-    refs, hold, probe, z1 = reads["REFS"], reads["HOLD"], reads["R"], reads["Z1"]
+    refs, hold, probe = reads["REFS"], reads["HOLD"], reads["R"]
+    z1 = z1_floor() if "Z1" in HW_DROPPED_ROLES else reads["Z1"]
     rows, mismatches, pending = {}, [], []
     for role in tuple(ROLES) + tuple(heads):
         rd = reads.get(role)
@@ -1086,7 +1163,8 @@ def calibrate(reads: dict, identity: dict | None = None, heads=()) -> dict:
                         "pending_expected": sum(1 for (gate, role) in EXPECT
                                                 if rows.get(role, {}).get("gates", {}).get(gate, {}).get("lands")
                                                 == "pending")},
-            "listed_numbers": listed_numbers(rows)}
+            "listed_numbers": listed_numbers(rows),
+            **({"hw1124_controls": hw1124_controls()} if HW_RUN else {})}
 
 
 def coverage(rows: dict) -> dict:

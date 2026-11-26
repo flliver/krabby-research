@@ -34,6 +34,21 @@
 #   (c) identity_rows (bridge + K5): suite__omni / walkstop__omni / field_hard__omni run with --sh-command zero on
 #       their SHARED manifests (listed, never copied: the bridge must reproduce REFS_S1_s18 bitwise, which needs the very
 #       schedule REFS ran, and the stand-network readers key on those row ids).
+#
+# PLANT-KEYED HEIGHTS (hw1124 full retrain, PLAN step 3, 2026-11-26). ``hold_heights`` is the legacy plant's list
+# (facts.json: h_min 0.719, h_max 1.346, walk level 1.064; unchanged). ``hold_heights_by_plant.A15+B_hw1124`` is the
+# measured leg's (facts_hw1124.json: 0.602 / 1.289 / 0.9134), chosen by the launcher / readers when their core runs
+# that plant (sh_eval_common.RUN_HEIGHT_PLANT); its tokens h_min / h_max / h_settled are that plant's frozen values. The
+# schedules (hold lengths) are SHARED and unchanged, so the hw lists are the legacy lists' design re-fitted to the hw
+# range under the same timing rules (the hw range is 0.687 m vs 0.627, and the walk level sits lower in it):
+#   hwalkstop: the legacy heights mapped affinely h_min..h_max -> 0.602..1.289 (0.820 -> 0.713, 0.920 -> 0.822,
+#       1.150 -> 1.074, 1.250 -> 1.184), the walk level h_settled, h_min itself -- and 1.270 for h_max: an 8-s walk after
+#       a stand at h needs |h - 0.9134| <= (8 - 3.5) x 0.08 = 0.36 m (1.289 needs 8.2 s). 1.270 is 0.019 m under h_max,
+#       inside sh_read's AT_HMAX_TOL_M (0.02); every one of the five equal bins over [0.602, 1.289] filled as in legacy.
+#   hraise: the legacy raise / lower pattern (up, down, up to h_max, down; then small steps) with every step inside its
+#       hold's ramp budget ((hold_s - 3) x 0.08: 4 s 0.08, 5 s 0.16, 6 s 0.24, 9 s 0.48, 10 s 0.56, 11 s 0.64); the hw
+#       range does not allow the legacy h_max -> h_min drop in 11 s (0.687 m), so the 11-s hold lowers to 0.655 (h_min
+#       is in hwalkstop). Steps 0.11-0.63 m, both directions, every bin visited.
 manifest_version: 2
 
 speed_ellipse: {fwd: 0.35, lat: 0.25, back: 0.25}
@@ -113,10 +128,16 @@ stand_height:
       gates: [K1, K4, K6]
       #             fwd   stand  lat_l  stand  back  stand  lat_r  stand  fwd   stand  lat_l  stand  back  stand  lat_r
       hold_heights: [null, 0.719, null, 1.346, null, 0.820, null, 1.250, null, 1.064, null, 0.920, null, 1.150, null]
+      hold_heights_by_plant:
+        #              fwd   stand  lat_l  stand  back  stand  lat_r  stand  fwd   stand      lat_l  stand  back  stand  lat_r
+        A15+B_hw1124: [null, h_min, null, 1.270, null, 0.713, null, 1.184, null, h_settled, null, 0.822, null, 1.074, null]
     hraise__omni:
       gates: [K2, K4]
       #             fwd   stand  stand  stand  stand  stand  lat_l  stand  stand  stand  stand  stand  back
       hold_heights: [null, 1.064, 1.250, 0.850, 1.346, 0.719, null, 1.064, 0.950, 1.150, 1.300, 0.800, null]
+      hold_heights_by_plant:
+        #              fwd   stand      stand  stand  stand  stand  lat_l  stand      stand  stand  stand  stand  back
+        A15+B_hw1124: [null, h_settled, 1.140, 0.746, h_max, 0.655, null, h_settled, 0.799, 0.999, 1.149, 0.649, null]
   identity_rows:
     suite__omni: eval/scenarios_omni.yaml
     walkstop__omni: 2026-10-07_omni_phase2/scenarios_p2s.yaml

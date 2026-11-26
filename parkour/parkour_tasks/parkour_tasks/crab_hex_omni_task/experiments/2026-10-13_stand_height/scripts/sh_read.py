@@ -242,6 +242,65 @@ SN_CALIB_R_ROW = "R"                   #: K5: R_h = sn_calib's R composite (P2R_
 SN_AMASK_HEAD = "SN_Amask_s17"
 K5_HEAD_KIND = "obs0"                  #: sn_calib validity kind for the zero-command stand_height stamps
 
+# ===================================================================================== the run's plant (hw1124 retrain)
+#: NOTE(hw1124 full retrain, PLAN steps 2-3 / CHARTER D8, 2026-11-26). The plant this read is for = the stand trainer's
+#: (``sn_dagger_spec.PLANT``: SN_PLANT, else the parent's KRABBY_PLANT, else A15+B); this process's core (H_SETTLED /
+#: H_MIN / H_MAX / the facts file, sh_core) must be that plant's. Every height stamp (``realized_plant.plant_problems``)
+#: and every table-test cell JSON (its ``meta.plant``; a cell written before the field = A15+B) must have run on it --
+#: a mismatch is INVALID (a stamp) / a gated-cell reason (a table).
+SN_SPEC_PATH = PRED_DIR / "scripts" / "sn_dagger_spec.py"
+REALIZED_PLANT_PATH = EXPERIMENTS / "tools" / "realized_plant.py"
+RUN_PLANT = _load_by_path(SN_SPEC_PATH, "_sh_read_sn_spec").PLANT
+HW_RUN = RUN_PLANT == "A15+B_hw1124"
+if HW_RUN != bool(CORE.HW_LEG):
+    raise SystemExit(f"sh_read: run plant {RUN_PLANT!r} but this process's core reads the "
+                     f"{'measured' if CORE.HW_LEG else 'legacy'} leg ({CORE.FACTS_JSON.name}); set the plant's env "
+                     "(KRABBY_PLANT / KRABBY_LEG_GEOMETRY ...) before the reader starts")
+#: legacy-TRAINED controls with no A15+B_hw1124 counterpart (A-mask s17 and its two variants, D8): DROPPED on the
+#: measured leg, explicitly and disclosed (``hw1124_controls``), never PENDING or a mismatch (exit 4). None of them is
+#: a LINE source in this reader (every max(1, .) floor here is R_h's), so no floor term moves.
+LEGACY_TRAINED_ROLES = ("Amask_old", "Amask_q", "Amask")
+HW_DROPPED_ROLES = LEGACY_TRAINED_ROLES if HW_RUN else ()
+if HW_RUN:
+    EXPECT = {k: v for k, v in EXPECT.items() if k[1] not in HW_DROPPED_ROLES}
+    NAMED_CLAUSE = {k: v for k, v in NAMED_CLAUSE.items() if k[1] not in HW_DROPPED_ROLES}
+    REPORTED_ROLES = {g: tuple(r for r in v if r not in HW_DROPPED_ROLES) for g, v in REPORTED_ROLES.items()}
+_RP: dict = {}
+
+
+def realized_plant():
+    """The pipeline's realized-plant helper (stdlib only, by path; the ONE stamp schema and check)."""
+    if "rp" not in _RP:
+        _RP["rp"] = _load_by_path(REALIZED_PLANT_PATH, "_sh_read_realized_plant")
+    return _RP["rp"]
+
+
+def meta_plant_reasons(meta: dict | None) -> list[str]:
+    """A height stamp's recorded plant vs :data:`RUN_PLANT` (``realized_plant.plant_problems``)."""
+    if not meta:
+        return []
+    return [f"{r} (run plant {RUN_PLANT})" for r in realized_plant().plant_problems(meta, RUN_PLANT)]
+
+
+def cell_plant(meta: dict) -> str:
+    """A table-test cell's plant (``meta.plant``; a cell written before the field ran on A15+B, the only plant then)."""
+    return str(meta.get("plant") or "A15+B")
+
+
+def hw1124_controls(spec_dropped=()) -> dict:
+    """The disclosure of the dropped legacy-trained controls (written only on the measured leg)."""
+    return {"run_plant": RUN_PLANT, "rule": "CHARTER D8 (Nick 2026-11-25): legacy-trained controls with no hw1124 "
+            "counterpart are dropped; none is a line source in sh_read (its floors are R_h's)",
+            "dropped_roles": {r: ROLE_TITLE.get(r, r) for r in HW_DROPPED_ROLES},
+            "dropped_from_spec": list(spec_dropped),
+            "dropped_expectations": ["K1 Amask_old FAIL", "K2 Amask_old FAIL", "K5 Amask PASS"],
+            "dropped_reported": ["K1 / K2 Amask_q", "K3 / K4 / K6 Amask"],
+            "k5_amask_head": f"{SN_AMASK_HEAD} not read (sn_calib's own Z1 / Z2d / ST2M / C0R drop: its hw1124_controls)",
+            "h_max_recheck": "n/a: facts_hw1124.json's h_max has no rod-force cap (force-free, CHARTER D2); the "
+                             "foot-load forces are still computed and reported",
+            "k3_na_cells": list(_tc().K3_NA_CELLS),
+            "k3_tops_above_train_max_m": list(_tc().K3_TOPS_ABOVE_TRAIN_MAX_M)}
+
 
 # ===================================================================================== lazy loaders
 _CACHE: dict = {}
@@ -457,7 +516,7 @@ def meta_reasons(meta: dict | None, *, row: str | None = None, gates=None, rule:
     """run_meta contract of one height-row stamp (pure; module docstring "STAMP VALIDITY")."""
     if not meta:
         return ["run_meta.json missing or unreadable"]
-    out = []
+    out = meta_plant_reasons(meta)
     labels, speeds = meta.get("hold_labels"), meta.get("hold_speeds")
     if not isinstance(labels, list) or not labels:
         out.append("run_meta.hold_labels missing")
@@ -1199,6 +1258,9 @@ def read_table_cells(items, seed: int, *, controller: str | None = None, amask: 
         if m.get("smoke") or m.get("video"):
             notes.append(f"{p}: smoke / video run, not counted")
             continue
+        if m.get("cell") in TC.K3_NA_CELLS:
+            notes.append(f"{p}: cell {m.get('cell')} is n/a on {RUN_PLANT} (CHARTER D12, no ground-start port): not read")
+            continue
         gated = TC.cell_gated(m.get("cell"))
 
         def flag(msg, gated=gated):
@@ -1217,6 +1279,8 @@ def read_table_cells(items, seed: int, *, controller: str | None = None, amask: 
             flag(f"{p}: meta.seed {m.get('seed')!r} != env seed {seed}")
             continue
         cell = m["cell"]
+        if cell_plant(m) != RUN_PLANT:
+            flag(f"{p}: plant {cell_plant(m)!r} (meta.plant; absent = A15+B), the run plant is {RUN_PLANT!r}")
         if controller is not None and m.get("controller") != controller:
             flag(f"{p}: controller {m.get('controller')!r}, this role is {controller!r}")
         if m.get("stand_sha256"):                  # the head's one-checkpoint rule reads the GATED cells' shas
@@ -1421,14 +1485,16 @@ def k5_read(spec: dict, heads: dict, *, snc=None) -> dict:
     A-mask s17 (``stand_net``), merged and calibrated exactly as ``sn_calib.run`` does (no identity check, nothing
     written); then this campaign's rule on the heads' stamps."""
     snc = snc or _snc()
-    amask = (spec.get("k5") or {}).get("amask") or SN_AMASK_HEAD
+    # hw1124 (D8): no A-mask s17 control on the measured leg (dropped, disclosed in hw1124_controls)
+    amask = None if "Amask" in HW_DROPPED_ROLES else ((spec.get("k5") or {}).get("amask") or SN_AMASK_HEAD)
     tasks = {role: (role, snc.NAMES[role], snc.KIND[role]) for role in tuple(snc.ROLES) + ("R_SN",)}
     for name in dict.fromkeys(heads.values()):
         tasks[name] = (name, name, K5_HEAD_KIND)
-    tasks[amask] = (amask, amask, "stand_net")
+    if amask is not None:
+        tasks[amask] = (amask, amask, "stand_net")
     reads = {role: snc.read_reference(*a) for role, a in tasks.items()}
     reads["R"] = snc.merge_r(reads["R"], reads.pop("R_SN"))
-    names = tuple(dict.fromkeys(list(heads.values()) + [amask]))
+    names = tuple(dict.fromkeys(list(heads.values()) + ([amask] if amask is not None else [])))
     out = snc.calibrate(reads, None, heads=names)
     refs_sha = (((snc.valid_only_point(snc.NAMES["REFS"]) or {}).get("valid") or {}).get("suite@1") or {}).get(
         "ckpt_sha")
@@ -1461,7 +1527,7 @@ def k5_read(spec: dict, heads: dict, *, snc=None) -> dict:
                 rs.append(f"{name} {k}: {CORE.TRAINED_DEADBAND_KEY}: {exc}")
         head_dbs[role] = sorted(dbs)
         head_par[role] = par
-    rows = {"R_h": SN_CALIB_R_ROW, "Amask": amask, **heads}
+    rows = {"R_h": SN_CALIB_R_ROW, **({"Amask": amask} if amask is not None else {}), **heads}
     return {"gates": k5_from_calib(out, rows, extra), "sn_calib_mismatches": out.get("mismatches"),
             "sn_calib_summary": out.get("summary"), "rows": rows, "campaign_reasons": extra,
             "head_stand_sha256": head_shas, "head_residual_deadband": head_dbs, "head_deadband_parity": head_par,
@@ -1608,6 +1674,12 @@ def _force_invalid(res: dict, reasons: list[str]) -> dict:
 # ===================================================================================== spec + IO
 def load_spec(path) -> dict:
     spec = json.loads(Path(path).read_text())
+    if HW_DROPPED_ROLES:
+        # hw1124 (D8): a legacy-trained control in the spec is dropped with a disclosure, never read
+        drop = [r for r in (spec.get("roles") or {}) if r in HW_DROPPED_ROLES]
+        if drop:
+            spec = dict(spec, roles={r: v for r, v in spec["roles"].items() if r not in drop},
+                        hw1124_dropped_roles=drop)
     roles = spec.get("roles") or {}
     bad = [r for r, v in roles.items() if r not in CONTROL_ROLES and not (v or {}).get("head")]
     if bad:
@@ -1766,6 +1838,10 @@ def run(spec: dict, *, k5: bool = True, forces: bool = True, snc=None) -> dict:
                 frc.setdefault(role, {})["pooled"] = force_table(rr)
         hmax = (h_max_recheck(rows_by_role.get("R_h") or [], errs.get("R_h") or ()) if "R_h" in roles
                 else {"state": "pending", "note": "no R_h role"})
+        if HW_RUN and hmax.get("state") not in ("INVALID",):
+            # hw1124 (D2): the measured leg's h_max is kinematic, never force-capped -- the re-check is reported only
+            hmax = dict(hmax, state="n/a", decision_state=hmax.get("state"),
+                        note="facts_hw1124.json h_max has no rod-force cap (force-free, CHARTER D2): reported only")
     keep = ("stamp", "status", "reasons", "n_episodes", "controller", "restore", "stand_ckpt_kind", "stand_sha256",
             "k2_falls", "episodes_fell", "dose", "residual_deadband", "trained_residual_deadband")
     return {"gates": res, "control_table": table, "mismatches": mism, "pending": pend, "heads": head_out,
@@ -1780,7 +1856,8 @@ def run(spec: dict, *, k5: bool = True, forces: bool = True, snc=None) -> dict:
                                       "residual_deadband": t.get("residual_deadband", []),
                                       "residual_deadband_reported": t.get("residual_deadband_reported", [])}
                            for s, t in v.items()} for r, v in tables.items()},
-            "seeds": list(seeds)}
+            "seeds": list(seeds),
+            **({"hw1124_controls": hw1124_controls(spec.get("hw1124_dropped_roles") or ())} if HW_RUN else {})}
 
 
 def exit_code(out: dict) -> int:
@@ -1915,6 +1992,7 @@ def markdown(out: dict) -> str:
 def constants() -> dict:
     """Every pinned constant (run records)."""
     return {"h_settled": H_SETTLED, "h_min": H_MIN, "h_max": H_MAX, "bins": [bin_label(b) for b in range(K_BINS)],
+            "run_plant": RUN_PLANT, "facts_json": CORE.FACTS_JSON.name,
             "k1": {"median_m": K1_MED_M, "p90_m": K1_P90_M, "window_s": K1_WINDOW_S,
                    "arrival_delay_s": K1_ARRIVAL_DELAY_S},
             "k2": {"tol_m": TRACK_TOL_M, "reach_hold_s": REACH_HOLD_S, "extra_s": K2_EXTRA_S, "q": K2_Q,

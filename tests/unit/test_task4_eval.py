@@ -130,9 +130,16 @@ E1_NAMES = {"omni_step", "omni_student_settings", "_role_student", "_ckpt_yaml",
 #: its statements are stripped the same way, so the pin still says "the existing rows run exactly the code they ran".
 FAULT_NAMES = {"fault_inj"}
 
+#: The hw1124 full retrain (2026-11-26, PLAN steps 2-3): the realized-plant stamp's loader names (stripped like E1),
+#: and the non-mesh terrain fallback's plant-derived offset (``root_z + _mdp_cfg.GROUND_OFFSET_FROM_ROOT_M``, which
+#: is -1.05 on the legacy leg) rewritten back to the baseline's ``root_z - 1.05`` -- so the pin still says the only
+#: change on that line is where the offset comes from (its legacy value is pinned in test_hw1124_plant_constants).
+HW1124_NAMES = {"_rp_spec", "_rp_mod"}
+HW1124_OFFSET_MODULE = "_mdp_cfg"
+
 
 def _mentions_e1(node) -> bool:
-    return any(isinstance(n, ast.Name) and n.id in E1_NAMES | FAULT_NAMES for n in ast.walk(node))
+    return any(isinstance(n, ast.Name) and n.id in E1_NAMES | FAULT_NAMES | HW1124_NAMES for n in ast.walk(node))
 
 
 class _StripE1(ast.NodeTransformer):
@@ -152,13 +159,23 @@ class _StripE1(ast.NodeTransformer):
 
     def visit_Dict(self, node):
         keep = [(k, v) for k, v in zip(node.keys, node.values)
-                if not (isinstance(k, ast.Constant) and k.value == "payload")]
+                if not (isinstance(k, ast.Constant) and k.value in ("payload", "realized_plant"))]
         node.keys, node.values = [k for k, _ in keep], [v for _, v in keep]
+        return node
+
+    def visit_BinOp(self, node):
+        self.generic_visit(node)
+        r = node.right
+        if (isinstance(node.op, ast.Add) and isinstance(r, ast.Attribute) and r.attr == "GROUND_OFFSET_FROM_ROOT_M"
+                and isinstance(r.value, ast.Name) and r.value.id == HW1124_OFFSET_MODULE):
+            node.op, node.right = ast.Sub(), ast.Constant(value=1.05)  # in place: generic_visit drops return values
         return node
 
     def _stmts(self, stmts):
         out = []
         for s in stmts:
+            if isinstance(s, ast.ImportFrom) and any(a.asname == HW1124_OFFSET_MODULE for a in s.names):
+                continue
             if isinstance(s, ast.If) and ast.unparse(s.test) == "omni_step is not None" and s.orelse:
                 out.extend(self._stmts(s.orelse))
                 continue

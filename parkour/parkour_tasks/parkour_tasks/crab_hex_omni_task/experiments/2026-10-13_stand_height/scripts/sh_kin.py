@@ -52,6 +52,32 @@ HERE = Path(__file__).resolve().parent
 TASKS = HERE.parents[3]
 FWD_MDP = TASKS / "crab_hex_forward_task" / "mdp"
 DIMS_PATH = FWD_MDP / "crab_hex_dimensions.py"
+#: NOTE(hw1124 retrain step 3): the plants' settled heights (``crab_hex_phases.SETTLED_ROOT_Z_M``, the ONE source)
+PHASES_PATH = TASKS / "crab_hex_forward_task" / "config" / "crab_hex" / "crab_hex_phases.py"
+_PHASES_MOD = "_sh_crab_hex_phases"
+
+
+def _load_phases():
+    """``crab_hex_phases`` by path (stdlib only; a dataclass module, so registered in ``sys.modules`` under the private
+    name ``sh_core.load_phases`` uses too)."""
+    mod = sys.modules.get(_PHASES_MOD)
+    if mod is not None:
+        return mod
+    spec = importlib.util.spec_from_file_location(_PHASES_MOD, str(PHASES_PATH))
+    if spec is None or spec.loader is None:  # pragma: no cover
+        raise ImportError(f"sh_kin: cannot load {PHASES_PATH}")
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[_PHASES_MOD] = mod
+    old = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True
+    try:
+        spec.loader.exec_module(mod)
+    except BaseException:
+        sys.modules.pop(_PHASES_MOD, None)
+        raise
+    finally:
+        sys.dont_write_bytecode = old
+    return mod
 
 
 def _load_dims():
@@ -142,8 +168,9 @@ if HW_LEG:
     _KW = math.hypot(_KW_S, _KW_N)
     _KPSI = math.atan2(_KW_N, _KW_S)
     #: settled root height at the zero action on A15+B_hw1124 (settle_isaac.py: 0.9097 m on a bare ground plane; the
-    #: same test reads the legacy plant 3.7 mm under its in-env 1.064, so 0.9097 + 0.0037; 2026-11-24)
-    H_SETTLED = 0.9134
+    #: same test reads the legacy plant 3.7 mm under its in-env 1.064, so 0.9097 + 0.0037; 2026-11-24): read from
+    #: ``crab_hex_phases.SETTLED_ROOT_Z_M`` (the one source, 0.9134)
+    H_SETTLED = float(_load_phases().settled_root_z_m(dims.LEG_GEOMETRY_HW_2026_11_24))
 HIP_FORCE_N = dims.HIP_ACTUATOR["force_n"]
 KNEE_FORCE_N = dims.KNEE_ACTUATOR["force_n"]
 HIP_SPEED_M_S = dims.HIP_ACTUATOR["speed_loaded_m_s"]

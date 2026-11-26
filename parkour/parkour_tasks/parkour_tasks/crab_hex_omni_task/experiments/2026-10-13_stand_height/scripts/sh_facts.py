@@ -615,7 +615,7 @@ def _lowest_parts(hip: float, knee: float) -> dict:
     """Lowest leg-plane z (body frame, root at 0) of each leg part for a pose (hull geometry of sn_table_core)."""
     tib = STC.tibia_hull(hip, knee)
     lp = STC.leg_plane_points(hip, knee)
-    plate_bottom = -(STC.PLATE_CORE_HALF_Z_M + STC.PLATE_RADIUS_M)
+    plate_bottom = STC.plate_bottom_z()      # legacy -(0.2413 + 0.0647); the measured leg: its raised plate's
     femur_low = min(lp["pivot"][1], lp["knee"][1]) - STC.FEMUR_RADIUS_M
     tib_low = min(p[1] for p in tib)
     parts = {"tibia_or_pad": tib_low, "femur": femur_low, "hip_plate": plate_bottom, "belly": -STC.BODY_HALF_M[2]}

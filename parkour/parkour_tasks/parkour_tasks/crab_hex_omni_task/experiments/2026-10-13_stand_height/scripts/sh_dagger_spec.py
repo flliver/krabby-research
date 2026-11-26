@@ -122,18 +122,27 @@ H_SETTLED, H_MIN, H_MAX = SH.H_SETTLED, SH.H_MIN, SH.H_MAX
 HEIGHT_RATE_M_S = SH.HEIGHT_RATE_M_S
 HARNESS_CLIP = SH.HARNESS_CLIP
 FROZEN = SH.FROZEN
-#: H5: table starts draw h_cmd >= top + this (the restore / reachability margin of step 1(c))
+#: H5: table starts draw h_cmd >= top + this (the restore / reachability margin of step 1(c)): belly 0.15875 + restore
+#: gap 0.10 + spawn clearance 0.005 = 0.26375 -> 0.264. NOTE(hw1124 retrain step 3): legacy keeps the literal; the
+#: measured leg DERIVES it (``sh_core.table_cmd_margin_m``: body box + latch terms only, so it is 0.264 there too)
 TABLE_CMD_MARGIN_M = 0.264
+if SH.HW_LEG:
+    TABLE_CMD_MARGIN_M = SH.table_cmd_margin_m()
 #: a ground episode's FIRST (forced) command >= max(h_min, h_spawn + this): K3's ground rule (sh_table_core.cmd_range,
 #: 0.31 - 0.15875 - 0.005), so a fold that spawns high still rises >= 0.10 m (the "up" / hip re-arm latch)
 GROUND_FIRST_CMD_RISE_M = 0.31 - 0.15875 - 0.005
 
 
-def top_max_for(h_max: float, frozen_top_max: float) -> float:
+def top_max_for(h_max: float, frozen_top_max: float, h_settled: float | None = None) -> float:
     """PLAN "drop training top_max with any h_max re-freeze": the training top_max is min(the frozen value (the
     restore-clearance bound 0.805), h_max - 0.264) -- recomputed from the CURRENT h_max, so a step-4 re-freeze that
-    lowers h_max in facts.json lowers the table tops with it even if top_max_train_m is not rewritten."""
-    return min(float(frozen_top_max), float(h_max) - TABLE_CMD_MARGIN_M)
+    lowers h_max in facts.json lowers the table tops with it even if top_max_train_m is not rewritten.
+
+    NOTE(hw1124 retrain step 3): and min'd with the restore bound recomputed from the CURRENT walking height
+    (``sh_core.restore_top_max_m``: H_SETTLED - belly 0.15875 - 0.10), the frozen value's own rule -- legacy 0.80525 >
+    0.805 changes nothing; on A15+B_hw1124 (0.9134) it binds at 0.65465 (facts_hw1124.json kept the legacy 0.805 only
+    while table starts were not drawn there)."""
+    return min(float(frozen_top_max), float(h_max) - TABLE_CMD_MARGIN_M, SH.restore_top_max_m(h_settled))
 
 
 TOP_MIN_M = float(FROZEN["top_min_m"])
@@ -149,10 +158,11 @@ SK_WALK, SK_TABLE, SK_GROUND, SK_RANDOM = 0, 1, 2, 3
 #: CHARTER section 3, step-4 decision: ground starts removed (share 0, never drawn; the kind code stays so the indices
 #: do not shift), their 15 % to table starts
 START_SHARES = (0.50, 0.40, 0.0, 0.10)
-if SH.HW_LEG:
-    # NOTE(stand1, 2026-11-24): on A15+B_hw1124 the table / random-fold starts would place legs with the legacy hip-plate
-    # model (sn_table_core) -- walk-handover starts only until those starts are ported
-    START_SHARES = (1.0, 0.0, 0.0, 0.0)
+# NOTE(hw1124 full retrain, PLAN step 3, 2026-11-26): the stand1 walk-only override on A15+B_hw1124 (shares (1, 0, 0, 0),
+# while the table / random-fold starts placed legs with the legacy hip-plate model) is REMOVED: sn_table_core's hulls
+# follow the measured leg now, so the recipe's shares apply on both plants (ground 0 everywhere, CHARTER D12). The
+# trainer records the realized shares (run.json ``sh_dagger.start_shares`` / ``pose_shares`` and
+# ``realized_start_shares``, the StartState's own).
 #: retracted poses (table / ground starts): index 0 knee_folded, 1 rod_min, 2 a random fold of the facts grid; rod_min
 #: share 0 (never drawn) since the step-4 decision
 POSES = ("knee_folded", "rod_min", "random_fold")

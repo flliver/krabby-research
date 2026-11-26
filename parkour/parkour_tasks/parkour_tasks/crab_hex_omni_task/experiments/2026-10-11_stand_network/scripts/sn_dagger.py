@@ -66,6 +66,20 @@ def _load(path: Path, name: str):
 SPEC = _load(SCRIPTS / "sn_dagger_spec.py", "_sn_dagger_spec")
 SN = _load(SCRIPTS / "sn_common.py", "_sn_dagger_entry_common")
 CORE_PATH = SCRIPTS / "sn_dagger_core.py"
+#: NOTE(hw1124 retrain step 2/3): the pipeline's realized-plant stamp (stdlib only; one schema for every process)
+REALIZED_PLANT_PATH = SCRIPTS.parents[1] / "tools" / "realized_plant.py"
+
+
+def realized_plant_record() -> dict:
+    """The realized-plant stamp of THIS process, read AFTER plant activation (``import parkour_tasks``), refused unless
+    it is the spec's plant (SN_PLANT / KRABBY_PLANT): ``{plant, usd_path, leg_geometry, hip_actuator, spawn_z,
+    import_roots: {parkour_tasks, parkour_isaaclab, scripts}}``."""
+    rp_mod = _load(REALIZED_PLANT_PATH, "_sn_dagger_realized_plant")
+    rp = rp_mod.build()
+    bad = rp_mod.plant_problems({"realized_plant": rp}, SPEC.PLANT, "sn_dagger")
+    if bad:
+        raise SystemExit("sn_dagger: the realized plant is not the spec's:\n  " + "\n  ".join(bad))
+    return rp
 
 
 # ===================================================================================== argv
@@ -239,6 +253,8 @@ def _run(o: argparse.Namespace, app_args) -> int:
     out = Path(o.out)
     out.mkdir(parents=True, exist_ok=True)
     (out / "params").mkdir(exist_ok=True)
+    rplant = realized_plant_record()
+    (out / "params" / "realized_plant.json").write_text(json.dumps({"realized_plant": rplant}, indent=1) + "\n")
 
     # D5 after the preset's expansion: STAND_OBS / mask / proxy / RESTANCE / hold / park + ENV4, and obs parity with
     # the REFS eval stamp on every obs-affecting key
@@ -277,7 +293,8 @@ def _run(o: argparse.Namespace, app_args) -> int:
                             stop_after=(o.smoke_iters if o.smoke else o.iterations), num_envs=o.num_envs,
                             buffer_gb=o.buffer_gb, smoke=o.smoke)
         infos = provenance(o, hashlib.sha256(dump.encode()).hexdigest())
-        (out / "run.json").write_text(json.dumps({"opts": opts.to_dict(), **infos}, indent=1, sort_keys=True))
+        (out / "run.json").write_text(json.dumps({"opts": opts.to_dict(), **infos, "realized_plant": rplant},
+                                                 indent=1, sort_keys=True))
 
         def terrain():
             return env.unwrapped.parkour_manager.get_term("base_parkour").terrain.terrain_levels
