@@ -1,0 +1,49 @@
+# hw1124 full retrain — CHARTER
+
+Campaign: retrain the omni policy-of-record lineage from scratch on plant `A15+B_hw1124` (PLAN.md, audited in 4
+passes, see AUDIT.md). Nick, 2026-11-25: "lets run a from scratch re-train, the full pipeline on the new geometry";
+plan approved to execute 2026-11-26 ("Go").
+
+## Pins (pre-registration, before any number)
+
+- Branch `robot-stand-network-retrain` (keen-bhaskara worktree), base HEAD bf81842e. Local commits only.
+- Plant `A15+B_hw1124` = `KRABBY_LEG_GEOMETRY=hw_2026_11_24`, `KRABBY_HIP_ACTUATOR=yh8_500`,
+  `KRABBY_HEX_SPAWN_Z=0.940`.
+  - USD `assets/variants/crab_simple__splay15_axis2p5in_body194lb_hw1124.usda` (sha256 a5d29d5d…).
+  - Facts `2026-10-13_stand_height/facts_hw1124.json` (sha256 1115a94f…): settled 0.9134 m, stand range
+    0.602–1.289 m.
+- Recipe of record: Task 4 `pipeline.yaml` (sha256 2395be14…; lock dab9a8c5…), thresholds v1.2 (969b2988…). Then the
+  RSD TDR recipe, the RT recipe (`thresholds_rough_v1.json` ce45e01b… is the LEGACY freeze; this run re-freezes
+  from its own TDR), the P2 student and the SN_RT / SH_RT stand recipe.
+- Seed 19 throughout (walker 19 / DAgger 19). Run id `H19`.
+
+## Decisions
+
+- D1 Plant `A15+B_hw1124` (Nick, 2026-11-24).
+- D2 Force-free sim; rod loads are reported, not gated (Nick, 2026-11-24).
+- D3 No merge, push, delete, bake or `policy/` write without Nick's yes. One Isaac process at a time; MemoryMax caps;
+  never `play.py --video`.
+- D4 Standing rule: approved campaigns run without asking; STOP points are decide-record-notify; never idle the GPU on
+  a pending decision.
+- Nick's answers during the audit (2026-11-25, all as recommended):
+  - D5 The apex reward's ground offset becomes plant-derived (≈ −0.90 on hw1124; legacy −1.05 bit-identical).
+  - D6 The p3a stable-at-L h_meas line moves from 0.85 to 0.733 m.
+  - D7 The lazy TCTL arm runs when RSD G1 calls it due.
+  - D8 The stand controls Z1 and A-mask s17 fall to their floor terms.
+  - D9 0.733 applies wherever that line is read (Task 4 p3a–p3c, RSD G1 S/N, the student prescreen).
+  - D10 The RT pick uses slopes / ledge_down at their re-frozen bands.
+  - D11 An RT G FAIL falls back to TDR as the teacher for the student and stands.
+  - D12 No ground-start port.
+  - D13 RSD G1's top nominal cell is T*'s own max-stable level; T* stable below 90 kg → stop and ask.
+  - D14 An empty RT pick pool falls back to TDR.
+  - D15 The fallback student uses the record's TDR-student recipe (TDR's own stage env, field terrain).
+- Executor's post-audit edit (disclosed in AUDIT.md): the RT HALT_R auto-accept covers only the lines the record
+  overruled (track_err, yaw); any other R line stops and asks.
+
+## HALT log
+
+(none yet)
+
+## DATA log
+
+(none yet)
