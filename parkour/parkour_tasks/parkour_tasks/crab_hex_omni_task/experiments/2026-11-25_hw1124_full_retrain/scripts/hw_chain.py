@@ -18,6 +18,12 @@ unset, they keep their recorded legacy values byte for byte. It holds:
   main checkout's outputs, ``results/<run>/...`` and ``envs/<run>/...`` here): no slot, run name or record of a legacy
   campaign is ever written or read as this run's;
 * ``names`` / ``iters`` -- the run names (``<run>_TDR_s19`` ...) and iteration counts (20 / 50 in a dry config);
+* ``dry`` / ``dry_mode`` -- a dry config (the spec run's ``dry: true``: the FULL post-T* dry, every row set whole) or,
+  CHARTER D16, the SHORT post-T* dry (``hw_queue.py config --dry-mode short``): its own chain id ``<run>_sd`` (its own
+  namespace, so the real run's slots are never written), the 20-iteration stand-ins (distill 50), ONE row per row
+  family in every row launcher (:func:`one_per_family`; rsd_gate, hw_rt, the stand rows), every conditional branch
+  forced through INJECT.json, and each reader verdict one row cannot give injected AND recorded
+  (:func:`record_injected`: ``results/<chain id>/injected_verdicts.json`` + notify.jsonl);
 * ``heads`` -- filled by the queue as the chain produces them (TDR, TCTL, the RT pick / teacher, the student, SN, SH).
 
 THE DECISION RULES (:func:`decide_tstar`, :func:`decide_g1`, :func:`decide_rt_freeze`, :func:`decide_pick`,
@@ -270,10 +276,13 @@ def run_names(run: str) -> dict:
 
 
 def build_config(spec_path, run: str, *, pipeline_dir=None, gait_eval_root=None, facts: dict | None = None,
-                 rated: tuple | None = None) -> dict:
+                 rated: tuple | None = None, dry_mode: str | None = None) -> dict:
     """The chain config of ``run`` from its Task 4 run dir (``pipeline_state.json`` tstar + pin, ``plan.json``).
     ``pipeline_dir`` overrides the run dir (the legacy fixture: F19's logs live in the main checkout); ``facts`` /
-    ``rated`` skip the torch load / the dimensions subprocess (CPU tests)."""
+    ``rated`` skip the torch load / the dimensions subprocess (CPU tests). ``dry_mode`` ``short`` (CHARTER D16): the
+    short post-T* dry on ``run``'s own T* under the chain id ``<run>_sd`` (``full`` = the spec run's own dry flag)."""
+    if dry_mode not in (None, "full", "short"):
+        raise ChainError(f"dry_mode {dry_mode!r}: want full or short")
     spec_path = Path(spec_path).resolve()
     spec = load_yaml(spec_path)
     r = (spec.get("runs") or {}).get(run)
@@ -300,8 +309,13 @@ def build_config(spec_path, run: str, *, pipeline_dir=None, gait_eval_root=None,
         cands = [root / "parkour/logs/rsl_rl/gait_eval/omni_phases" / run for root in (W, MAIN)]
         ge = next((c for c in cands if c.is_dir()), cands[0])
     dry = bool(r.get("dry"))
+    if dry_mode == "full" and not dry:
+        raise ChainError(f"{run}: the full post-T* dry is the spec's dry run (dry: true); {run} is not one -- "
+                         "use --dry-mode short for a dry pass on an official run's T*")
+    short = dry_mode == "short"
+    cid = f"{run}{SHORT_SUFFIX}" if short else run
     cfg = {
-        "schema": SCHEMA, "run": run, "dry": dry, "built_at": now(), "spec": str(spec_path),
+        "schema": SCHEMA, "run": cid, "dry": dry or short, "built_at": now(), "spec": str(spec_path),
         "spec_sha256": sha256_file(spec_path), "pipeline_dir": str(rd), "plant": plant,
         "plant_env": plant_env(plant) if plant else {}, "leg_geometry": LEG_GEOMETRY, "spawn_z": spawn_z(plant),
         "rod_rated": list(rated if rated is not None else rod_rated(plant, PY if Path(PY).exists() else None)),
@@ -319,11 +333,12 @@ def build_config(spec_path, run: str, *, pipeline_dir=None, gait_eval_root=None,
                   "driver_suite_root": str(ge / tag / "suite__omni" / "seed001")},
         "levels": {str(k): str(rd / v) for k, v in sorted(plan["levels"].items(), key=lambda kv: int(kv[0]))},
         "top_kg": int(ts["max_stable"]),
-        **namespace(run),
-        "names": run_names(run),
-        "iters": dict(DRY_ITERS if dry else OFFICIAL_ITERS),
+        **namespace(cid),
+        "names": run_names(cid),
+        "iters": dict(DRY_ITERS if (dry or short) else OFFICIAL_ITERS),
         "seed": SEED, "num_envs": NUM_ENVS, "distill_envs": DISTILL_ENVS, "tdr_dr": TDR_DR,
         "heads": {},
+        **({"dry_mode": "short", "source_run": run, "short_dry_rule": SHORT_DRY_RULE} if short else {}),
     }
     if str(cfg["top_kg"]) not in cfg["levels"] and cfg["top_kg"] != 0:
         raise ChainError(f"T* max_stable {cfg['top_kg']} kg has no level file in {rd}/plan.json")
@@ -342,6 +357,78 @@ def write_config(cfg: dict, path=None) -> Path:
         return p
     write_json_atomic(p, cfg)
     return p
+
+
+# ============================================================================== the short post-T* dry (CHARTER D16)
+SHORT_SUFFIX = "_sd"
+SHORT_DRY_RULE = (
+    "CHARTER D16 (Nick 2026-11-26): the short post-T* dry -- 20-iteration stand-ins (distill 50); ONE row per row "
+    "family in every row launcher (the first of each family in launch order; rsd_gate: per (role, kind, family) with "
+    "a selection level row its own family, the nominal L090 es1 cell-seed kept first; hw_rt: per (policy, family); "
+    "the stand rows: per row family); every conditional branch forced through INJECT.json; a reader verdict one row "
+    "cannot give is INJECTED and RECORDED (injected_verdicts.json + notify.jsonl), never read as a real verdict")
+#: a reader outcome that is not a verdict (one row per family cannot give one; the short dry injects these)
+NOT_A_VERDICT = (None, "missing", "INCOMPLETE", "INVALID", "PENDING", "PENDING-ES3", "NO_GATE_READ")
+#: what the short dry injects per reader when the real read gives no verdict (the branches stay INJECT.json's)
+SHORT_INJECT = {"G1": "PASS", "RT freeze": "proceed", "RT pick": "first candidate", "RT confirm": "ACCEPT",
+                "selection": "SELECTED", "student N": "PASS"}
+INJECTED_FILE = "injected_verdicts.json"
+
+
+def dry_mode(cfg: dict | None) -> str | None:
+    """``short`` (CHARTER D16), ``full`` (the spec's dry run: every row set whole) or None (an official config)."""
+    if not cfg or cfg.get("dry") is not True:
+        return None
+    return "short" if cfg.get("dry_mode") == "short" else "full"
+
+
+def short_dry(cfg: dict | None) -> bool:
+    return dry_mode(cfg) == "short"
+
+
+def not_a_verdict(v) -> bool:
+    return v in NOT_A_VERDICT
+
+
+def one_per_family(items, key, prefer=None) -> list:
+    """D16: the first item of each family (``key(item)``), in their original order; ``prefer(item)`` true = taken
+    before every other item of its family (the kept set is chosen preferred-first, the order kept as given)."""
+    items = list(items)
+    order = ([i for i, x in enumerate(items) if prefer(x)] + [i for i, x in enumerate(items) if not prefer(x)]
+             if prefer is not None else list(range(len(items))))
+    seen, keep = set(), set()
+    for i in order:
+        k = key(items[i])
+        if k not in seen:
+            seen.add(k)
+            keep.add(i)
+    return [x for i, x in enumerate(items) if i in keep]
+
+
+def record_injected(cfg: dict, reader: str, *, real, injected, why: str, file=None, extra: dict | None = None) -> dict:
+    """Record one injected reader verdict (short dry only; an official or full-dry config refuses): appended to
+    ``results/<run>/injected_verdicts.json`` and one ``notify.jsonl`` line. hw_dry_check's check D accepts an
+    injected verdict only through this record."""
+    if not short_dry(cfg):
+        raise ChainError(f"record_injected({reader}): only the short post-T* dry injects reader verdicts")
+    res = Path(cfg["results"]["root"])
+    p = res / INJECTED_FILE
+    doc = read_json(p, {"run": cfg["run"], "rule": SHORT_DRY_RULE, "entries": []})
+    ent = {"n": len(doc["entries"]) + 1, "at": now(), "reader": reader, "file": None if file is None else str(file),
+           "real_verdict": real, "injected_verdict": injected, "why": why, "by": "short post-T* dry (CHARTER D16)",
+           **(extra or {})}
+    doc["entries"].append(ent)
+    write_json_atomic(p, doc)
+    line = {"at": ent["at"], "run": cfg["run"], "stage": f"inject:{reader}", "action": "injected",
+            "text": f"HWC {cfg['run']} INJECTED {reader}: {real!r} -> {injected!r} ({why})"}
+    with open(res / "notify.jsonl", "a") as fh:
+        fh.write(json.dumps(line) + "\n")
+    return ent
+
+
+def injected_entries(cfg: dict, reader: str | None = None) -> list:
+    ents = (read_json(Path(cfg["results"]["root"]) / INJECTED_FILE, {}) or {}).get("entries") or []
+    return [e for e in ents if reader is None or e.get("reader") == reader]
 
 
 # ============================================================================== derived facts

@@ -4,7 +4,11 @@ one runner, log sentinels, never ``pgrep -f``). It decides only what PLAN "Rules
 writes every decision to ``results/<run>/decisions.json`` + one ``notify.jsonl`` line, and HOLDS on a stop (exit 4):
 nothing restarts without the parent (``run --ack <stop id>``, optionally ``--resolve STAGE=ACTION``).
 
-    hw_queue.py config --spec SPEC --run RUN      build + write results/<run>/chain_config.json (once) and the envs
+    hw_queue.py config --spec SPEC --run RUN [--dry-mode short]
+                                                  build + write results/<run>/chain_config.json (once) and the envs;
+                                                  --dry-mode short = CHARTER D16's short post-T* dry on RUN's own T*
+                                                  (chain id <RUN>_sd: one row per family, every branch forced, the
+                                                  reader verdicts one row cannot give injected and recorded)
     hw_queue.py init-dry                          write the dry pass's INJECT.json (dry configs only)
     hw_queue.py plan                              the stage list (nothing runs)
     hw_queue.py status                            the state, the last decision, a held stop
@@ -33,6 +37,12 @@ STAGES (PLAN step 4; PLAN Shape rows 2-5):
   stand_*      p2_stand beside the teacher: preflight, REFS, controls (HOLD, R as R_h), lazy R_h rows, R_h table,
                SN train, SH train, SN rows, SH table, SH rows, SN read, SH read (decide_stand)
   fallback_*   DRY PASS ONLY (INJECT rt_confirm G_FAIL_ALSO): the TDR fallback line distill -> selection -> SN
+
+SHORT DRY (CHARTER D16; ``dry_mode: short``): the stage list is the full dry's; every row launcher keeps ONE row per row
+family; where the reader then gives no verdict (``hw_chain.not_a_verdict``) the queue (G1, the RT confirm, the student N,
+the stand gate reads) or the reader wrapper (the RT freeze / pick: hw_rt.py; the selections: hw_p2.py) injects
+``hw_chain.SHORT_INJECT``'s verdict and records it (``hw_chain.record_injected``) -- check D of hw_dry_check.py accepts
+an injected verdict only through that record. INJECT.json's forced branches run on top, as in the full dry.
 """
 from __future__ import annotations
 
@@ -308,6 +318,8 @@ def st_g1(ctx: Ctx) -> None:
     reran = False
     for _ in range(8):
         g1 = _read_g1(ctx, tctl_ran)
+        if H.short_dry(ctx.cfg) and H.not_a_verdict(g1.get("verdict")):
+            g1 = short_g1(ctx, g1)
         dec = H.decide_g1(g1, tctl_ran=tctl_ran)
         if not tctl_ran and dec["action"] not in ("tctl_due", "stop") and ctx.injected("g1", "TCTL_DUE"):
             dec = dict(dec, action="tctl_due", why=f"DRY-PASS INJECTED TCTL-DUE (read: {dec['why']})", injected=True)
@@ -341,6 +353,19 @@ def st_g1(ctx: Ctx) -> None:
             continue
         raise Hold("g1", f"G1 unresolved after its actions: {dec['why']}")
     raise Hold("g1", "G1: too many read / act cycles")
+
+
+def short_g1(ctx: Ctx, g1: dict) -> dict:
+    """D16 short dry: one row per family gives G1 no verdict -- inject PASS with N and R passing (recorded), so the
+    INJECT.json G1 paths (TCTL due, the not-PASS disclose path) run on it exactly as on a real read."""
+    cells = list((g1.get("N") or {}).keys()) or [f"T00_nominal_{b}_A" for b in H.nominal_cells(ctx.cfg)["bases"]]
+    H.record_injected(ctx.cfg, "G1", real=g1.get("verdict"), injected=H.SHORT_INJECT["G1"],
+                      file=Path(ctx.cfg["results"]["rsd"]) / "g1.json",
+                      why="one row per family: rsd_lib.g1_read has no complete cell set",
+                      extra={"missing": (g1.get("missing") or [])[:12]})
+    ctx.say("INJECT", f"g1 verdict {g1.get('verdict')} -> PASS (short dry, recorded)")
+    return dict(g1, verdict="PASS", N={c: {"status": "pass"} for c in cells}, N_pooled={c: {"pass": True} for c in cells},
+                R={"verdict": "PASS"}, tctl_due=False, injected={"real_verdict": g1.get("verdict")})
 
 
 def _rt(ctx: Ctx, stage: str, *args) -> str:
@@ -418,6 +443,13 @@ def st_rt_confirm(ctx: Ctx) -> None:
         _rt(ctx, "rt_confirm", "confirm-read")
         gates = H.read_json(rt / "gates_fresh.json") or {}
         dec = H.decide_rt_confirm(gates)
+        real = (gates.get("verdict") or {}).get("verdict")
+        if H.short_dry(ctx.cfg) and (dec["action"] == "rows" or H.not_a_verdict(real)):
+            H.record_injected(ctx.cfg, "RT confirm", real=real, injected=H.SHORT_INJECT["RT confirm"],
+                              file=rt / "gates_fresh.json", why="one row per family: readout.gates has no complete "
+                              "fresh row set")
+            dec = dict(H.decide_rt_confirm({"verdict": {"verdict": H.SHORT_INJECT["RT confirm"]}}), injected=True)
+            dec["why"] = f"SHORT DRY INJECTED {H.SHORT_INJECT['RT confirm']} (read {real}): {dec['why']}"
         if dec["action"] == "rows" and attempt == 1:
             ctx.decide("rt_confirm", dec, {"gates": str(rt / "gates_fresh.json")})
             continue
@@ -478,6 +510,11 @@ def st_student_read(ctx: Ctx) -> None:
         ctx.run("student_read", [H.PY, "-I", "-B", HW_P2, "n-read", "--line", "main"])
         n = H.read_json(res / "student_n.json") or {"verdict": "INCOMPLETE"}
         dec = H.decide_student_n(n)
+        if H.short_dry(ctx.cfg) and dec["action"] == "rows":
+            H.record_injected(ctx.cfg, "student N", real=n.get("verdict"), injected=H.SHORT_INJECT["student N"],
+                              file=res / "student_n.json", why="one row per family: the N read has no complete pair")
+            dec = dict(H.decide_student_n({"verdict": H.SHORT_INJECT["student N"]}), injected=True)
+            dec["why"] = f"SHORT DRY INJECTED PASS (read {n.get('verdict')}): {dec['why']}"
         if dec["action"] == "rows" and not reran:
             reran = True
             wait_idle(ctx, "student_rows")
@@ -512,6 +549,15 @@ def st_stand(ctx: Ctx, step: str, line: str = "main") -> None:
     tail = ctx.tail(stage, 3000)
     note = next((ln for ln in reversed(tail.splitlines()) if ln.startswith(f"P2ST {step} END")), f"rc={rc}")
     dec = H.decide_stand(rc, note)
+    if H.short_dry(ctx.cfg) and step in ("sn_read", "sh_read"):
+        sid = step.split("_")[0]
+        gp = Path(ctx.cfg["results"]["stand"]) / line / "gates" / f"{sid}.json"
+        v = (H.read_json(gp) or {}).get("verdict", "missing")
+        if H.not_a_verdict(v) or "gate HALT" in note:
+            H.record_injected(ctx.cfg, f"{sid.upper()} gate {line}", real=v, injected=f"HALT -> {dec['action']}",
+                              file=gp, why="one row per family + INJECT.json stand HALT: the re-anchor / lazy R_h "
+                              "reads run on the forced HALT; the gate's own read is not a verdict", extra={"note": note})
+            dec = dict(dec, injected=True)
     if dec["action"] != "continue" or step.endswith("_read"):
         ctx.decide(stage, dec, {"note": note})
 
@@ -592,13 +638,13 @@ def cmd_run(ctx: Ctx, ack: str | None, resolve: list, only: str | None) -> int:
     return 0
 
 
-def cmd_config(spec: Path, run: str) -> int:
-    cfg = H.build_config(spec, run)
+def cmd_config(spec: Path, run: str, dry_mode: str | None = None) -> int:
+    cfg = H.build_config(spec, run, dry_mode=dry_mode)
     p = H.write_config(cfg)
     os.environ[H.CONFIG_VAR] = str(p)
     files = E.generate(H.load_config(p), write=True)
     print(f"HWQ CONFIG {p} tstar {cfg['tstar']['stage']} {Path(cfg['tstar']['ckpt']).name} max_stable "
-          f"{cfg['top_kg']} rod_rated {cfg['rod_rated']} envs {len(files)}")
+          f"{cfg['top_kg']} rod_rated {cfg['rod_rated']} envs {len(files)} dry {H.dry_mode(cfg)}")
     return 0
 
 
@@ -619,6 +665,9 @@ def main(argv=None) -> int:
     c = sub.add_parser("config")
     c.add_argument("--spec", type=Path, required=True)
     c.add_argument("--run", required=True)
+    c.add_argument("--dry-mode", choices=("short",), default=None,
+                   help="CHARTER D16: the short post-T* dry on RUN's own T* (chain id RUN_sd); the full dry is the "
+                        "spec's dry run")
     sub.add_parser("init-dry")
     sub.add_parser("plan")
     sub.add_parser("status")
@@ -628,7 +677,7 @@ def main(argv=None) -> int:
     r.add_argument("--only", default=None)
     a = ap.parse_args(argv)
     if a.cmd == "config":
-        return cmd_config(a.spec, a.run)
+        return cmd_config(a.spec, a.run, a.dry_mode)
     cp = H.config_path()
     if cp is None:
         print(f"HWQ: ${H.CONFIG_VAR} is not set")
@@ -641,7 +690,7 @@ def main(argv=None) -> int:
             print(f"{'GPU' if s in GPU_STAGES else 'cpu'} {s}{'  (done)' if s in ctx.state['done'] else ''}")
         return 0
     if a.cmd == "status":
-        print(json.dumps({"stop": ctx.state.get("stop"), "done": list(ctx.state["done"]),
+        print(json.dumps({"dry_mode": H.dry_mode(ctx.cfg), "stop": ctx.state.get("stop"), "done": list(ctx.state["done"]),
                           "teacher": ctx.state.get("teacher"), "g1": ctx.state.get("g1"),
                           "heads": {k: v.get("sha256", "")[:12] for k, v in (ctx.cfg.get("heads") or {}).items()},
                           "last_decision": (ctx.state.get("decisions") or [None])[-1]}, indent=1))

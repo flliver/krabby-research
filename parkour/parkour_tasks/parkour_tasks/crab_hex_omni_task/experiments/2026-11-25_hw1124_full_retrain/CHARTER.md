@@ -10,8 +10,9 @@ plan approved to execute 2026-11-26 ("Go").
 - Plant `A15+B_hw1124` = `KRABBY_LEG_GEOMETRY=hw_2026_11_24`, `KRABBY_HIP_ACTUATOR=yh8_500`,
   `KRABBY_HEX_SPAWN_Z=0.940`.
   - USD `assets/variants/crab_simple__splay15_axis2p5in_body194lb_hw1124.usda` (sha256 a5d29d5d…).
-  - Facts `2026-10-13_stand_height/facts_hw1124.json` (sha256 1115a94f…): settled 0.9134 m, stand range
-    0.602–1.289 m.
+  - Facts `2026-10-13_stand_height/facts_hw1124.json` (sha256 1115a94f… at pre-registration; c5e08cb3… after the
+    2026-11-26 integration step added the derived hw blocks, `frozen` byte-identical): settled 0.9134 m, stand range
+    0.602–1.289 m, hw table-top training range [0.635, 0.655] m.
 - Recipe of record: Task 4 `pipeline.yaml` (sha256 2395be14…; lock dab9a8c5…), thresholds v1.2 (969b2988…). Then the
   RSD TDR recipe, the RT recipe (`thresholds_rough_v1.json` ce45e01b… is the LEGACY freeze; this run re-freezes
   from its own TDR), the P2 student and the SN_RT / SH_RT stand recipe.

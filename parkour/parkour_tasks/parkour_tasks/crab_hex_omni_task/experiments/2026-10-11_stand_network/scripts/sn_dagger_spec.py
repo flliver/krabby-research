@@ -65,9 +65,10 @@ _PARENT_PLANT = os.environ.get("KRABBY_PLANT", "").strip()
 if _SN_PLANT and _PARENT_PLANT and _SN_PLANT != _PARENT_PLANT:
     raise ValueError(f"SN_PLANT={_SN_PLANT!r} but KRABBY_PLANT={_PARENT_PLANT!r}: name one stand plant")
 PLANT = _SN_PLANT or _PARENT_PLANT or "A15+B"
-if PLANT not in ("A15+B", "A15+B_hw1124"):
-    raise ValueError(f"stand plant {PLANT!r} (SN_PLANT / KRABBY_PLANT): the stand pipeline runs on 'A15+B' (default) or "
-                     "'A15+B_hw1124' only")
+#: the plants the stand pipeline is ported to (SN_PLANT opts into these only); a parent KRABBY_PLANT that is another
+#: LEGACY-LEG plant of crab_hex_phases.PLANTS (e.g. A15+B_350lb, the record's 350 lb body) is honoured as the run plant
+#: (a reader loading this spec under it compares stamps to it), checked once _phases exists (below)
+STAND_PLANTS = ("A15+B", "A15+B_hw1124")
 S1_CKPT = REPO / "parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-07_07-50-10_seed18_X08_p2a_A15pB/model_19994.pt"
 S1_SHA256 = "968cc550989919cdc3fa36ae047379febabee5659cde0ed4d099195acb13c23c"
 S1_AGENT_YAML = S1_CKPT.parent / "params" / "agent.yaml"
@@ -105,6 +106,27 @@ def _phases():
     finally:
         sys.dont_write_bytecode = old
     return mod
+
+
+def plant_problem(plant: str, from_sn_plant: bool) -> str | None:
+    """Why plant cannot be the stand run plant (None = it can). NOTE(hw1124 integration, 2026-11-26): the import
+    refuses only a conflict (SN_PLANT vs KRABBY_PLANT, above), an SN_PLANT outside :data:`STAND_PLANTS`, an unknown
+    plant name, or a measured-leg plant the stand port does not cover -- never a legacy-leg variant plant."""
+    if plant in STAND_PLANTS:
+        return None
+    if from_sn_plant:
+        return f"SN_PLANT opts into the stand pipeline's plants {STAND_PLANTS} only"
+    ph = _phases()
+    if plant not in getattr(ph, "PLANTS", {}):
+        return "not a plant of crab_hex_phases.PLANTS"
+    if (ph.PLANT_ENV.get(plant) or {}).get("KRABBY_LEG_GEOMETRY"):
+        return "a measured-leg plant the stand port does not cover (only A15+B_hw1124 is ported)"
+    return None
+
+
+_PLANT_PROBLEM = plant_problem(PLANT, bool(_SN_PLANT))
+if _PLANT_PROBLEM:
+    raise ValueError(f"stand plant {PLANT!r} (SN_PLANT / KRABBY_PLANT): {_PLANT_PROBLEM}")
 
 
 def expand_plant_env(environ=None) -> dict:

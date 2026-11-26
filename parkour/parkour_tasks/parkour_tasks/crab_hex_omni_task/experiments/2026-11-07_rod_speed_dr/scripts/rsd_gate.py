@@ -79,10 +79,32 @@ def notify(kind: str, text: str) -> None:
 
 
 # ============================================================================== the row runner
+def short_dry() -> bool:
+    """The hw1124 chain's SHORT post-T* dry (CHARTER D16; ``$HWC_CONFIG`` with dry true and dry_mode short): one row
+    per row family. Never on a recorded RSD / P2 run (no chain config) or an official / full-dry chain config."""
+    return L.HWC is not None and L.HWC.get("dry") is True and L.HWC.get("dry_mode") == "short"
+
+
+def short_family(row: dict) -> tuple:
+    """D16's row family of an RSD row: (role, kind, family) -- a selection LEVEL row is its own family (the sel stage
+    lists prescreen_level / full_block_level_rows apart from the 0-kg rows); a cell-seed's suite + field_light rows
+    are one of each family."""
+    return (row.get("role"), row.get("kind"), row.get("family"),
+            row.get("level_kg") is not None if row.get("kind") == "sel" else None)
+
+
+def short_prefer(row: dict) -> bool:
+    """D16: the nominal L090 es1 cell-seed is the one kept where a phase holds it (hw_dry_check check C re-reads it)."""
+    return row.get("kind") == "cell" and row.get("cell") == L.NOM.get("L090") and int(row.get("es") or 0) == 1
+
+
 class Runner:
     def __init__(self, dry: bool, phase: str):
         self.dry, self.phase, self.n = dry, phase, 0
         self.stamps: dict = {}
+        self.short = short_dry()
+        self.short_seen: set = set()
+        self.short_skipped: list = []
 
     def preflight(self) -> None:
         if STOP_FILE.exists():
@@ -110,6 +132,13 @@ class Runner:
             return subprocess.run(cmd, env=env, stdout=fh, stderr=subprocess.STDOUT).returncode
 
     def run(self, row: dict) -> Path | None:
+        if self.short:
+            fam = short_family(row)
+            if fam in self.short_seen:
+                self.short_skipped.append(L.row_id(row))
+                say(f"RSD SHORT-DRY SKIP {L.row_id(row)} (family {fam} already run in {self.phase}; CHARTER D16)")
+                return L.row_stamp(row)
+            self.short_seen.add(fam)
         self.n += 1
         if row["kind"] == "cell":
             L.prepare_cell(row["cell"])
@@ -139,7 +168,12 @@ class Runner:
         raise L.Stop(f"row_failed_twice {L.row_id(row)}: {probs[:3]}", 4)
 
     def run_all(self, rows: list) -> list:
-        return [self.run(r) for r in rows]
+        if not self.short:
+            return [self.run(r) for r in rows]
+        # D16: the preferred cell-seed's rows are taken first within their families; results keep the given order
+        order = [i for i, r in enumerate(rows) if short_prefer(r)] + [i for i, r in enumerate(rows) if not short_prefer(r)]
+        got = {i: self.run(rows[i]) for i in order}
+        return [got[i] for i in range(len(rows))]
 
 
 # ============================================================================== phase row lists
@@ -537,7 +571,8 @@ def run_phase(a) -> int:
     if a.dry:
         print(f"RSD DRY phase={a.cmd} rows={R.n}", flush=True)
     else:
-        say(f"RSD END {a.cmd} rows={R.n}")
+        say(f"RSD END {a.cmd} rows={R.n}" + (f" (short dry: {len(R.short_skipped)} rows skipped, one per family)"
+                                             if R.short else ""))
     return 0
 
 

@@ -100,6 +100,13 @@ def test_one_settled_height_source(PH):
     dims_txt = DIMS.read_text()
     names = re.search(r"LEG_GEOMETRIES = \((.*?)\)", dims_txt).group(1)
     assert set(PH.SETTLED_ROOT_Z_M) == {"legacy", "hw_2026_11_24"} and "LEG_GEOMETRY_LEGACY" in names
+    # crab_hex_phases' claim "a unit test pins the two name sets equal": the dimensions module's LEG_GEOMETRIES VALUES
+    # (its LEG_GEOMETRY_* constants, parsed without importing it) == the settled-height table's keys
+    consts = {t.targets[0].id: t.value.value for t in ast.parse(dims_txt).body
+              if isinstance(t, ast.Assign) and len(t.targets) == 1 and isinstance(t.targets[0], ast.Name)
+              and t.targets[0].id.startswith("LEG_GEOMETRY_") and isinstance(t.value, ast.Constant)}
+    geoms = {consts[n.strip()] for n in names.split(",") if n.strip()}
+    assert geoms == set(PH.SETTLED_ROOT_Z_M), (geoms, set(PH.SETTLED_ROOT_Z_M))
     assert PH.SETTLED_ROOT_Z_M == {"legacy": 1.064, "hw_2026_11_24": 0.9134}
     assert PH.settled_root_z_m(None) == PH.settled_root_z_m("") == PH.settled_root_z_m("legacy") == 1.064
     # the frozen facts record agrees with the code source
@@ -313,6 +320,11 @@ def test_hw_table_geometry_rules(hw):
     assert SPEC.TOP_MIN_M == 0.635 and SPEC.TOP_MAX_M == pytest.approx(0.65465)
     assert TC.TOP_MAX_TRAIN_M == SPEC.TOP_MAX_M
     assert TC.K3_TOPS_ABOVE_TRAIN_MAX_M == (0.6985, 0.762)
+    # CHARTER D17: K3 gates the trained top only -- 0.635 m x the gated poses = 2 cells; 0.6985 / 0.762 are reported
+    assert TC.K3_TOPS_M == TC.K3_GATED_TOPS_M == (0.635,) and TC.K3_UNGATED_EVAL_TOPS_M == (0.6985, 0.762)
+    assert TC.K3_GATED_CELLS == ("table_0p635__knee_folded", "table_0p635__random")
+    assert TC.K3_REPORTED_TOPS_M == (0.4572, 0.6985, 0.762) and TC.K3_EVAL_TOPS_M == (0.635, 0.6985, 0.762)
+    assert all(TC.TOP_MIN_M <= t <= TC.TOP_MAX_TRAIN_M for t in TC.K3_TOPS_M)   # every gated top is a trained top
     # the recipe's shares on this plant (the walk-only override removed)
     assert SPEC.START_SHARES == (0.50, 0.40, 0.0, 0.10) and SPEC.POSE_SHARES == (0.75, 0.0, 0.25)
     assert SPEC.DRAWN_START_KINDS == ("walk", "table", "random") and SPEC.DRAWN_POSES == ("knee_folded", "random_fold")
@@ -327,7 +339,7 @@ def test_hw_table_geometry_rules(hw):
     lo = TC.STC.joint_limits_rad()["hip"][0] + math.radians(TC.STC.LIMIT_MARGIN_DEG)
     assert hips[0] == pytest.approx(lo) and hips[-1] <= math.radians(-30.0) + 1e-12 and len(hips) == 24
     plan = TC.plan_envs(list(TC.K3_GATED_CELLS), 3, 1, jitter=True)
-    assert len(plan) == 18 and all(e["h_cmd"] >= e["top"] + 0.31 - 1e-9 for e in plan)
+    assert len(plan) == 6 and all(e["h_cmd"] >= e["top"] + 0.31 - 1e-9 for e in plan)
 
 
 def test_legacy_table_geometry_is_unchanged(legacy):
@@ -350,6 +362,12 @@ def test_hw_pose_bank_builds(hw):
     rows = ST.pose_bank_rows()
     assert [r["name"] for r in rows[:2]] == ["knee_folded", "rod_min"] and len(rows) == 2 + 81
     assert all(r["table_top_min"] <= ST.SPEC.TOP_MIN_M for r in rows[2:])   # every random fold may start on a table
+    # ... and its tibias clear the table's worst jittered corner on the whole training range (0.635 .. 0.65465): the
+    # fresh-context review of 9f28ff41 found the worst hull point only +0.017 m inboard-clear (the 70.5 deg knee stop)
+    TC = _load(SH_DIR / "sh_table_core.py")
+    for top in (ST.SPEC.TOP_MIN_M, ST.SPEC.TOP_MAX_M, 0.635, 0.65465):
+        bad = [(r["hip"], r["knee_left"]) for r in rows[2:] if not TC.table_tibia_clear(r["hip"], r["knee_left"], top)]
+        assert not bad, (top, bad[:3])
 
 
 # ===================================================================================== stand eval rows (plant-keyed)
@@ -403,8 +421,17 @@ def test_sn_plant_follows_the_parent(monkeypatch):
     assert s.PLANT == "A15+B_hw1124"
     with pytest.raises(ValueError, match="name one stand plant"):
         _spec(monkeypatch, SN_PLANT="A15+B_hw1124", KRABBY_PLANT="A15+B")
-    with pytest.raises(ValueError):
-        _spec(monkeypatch, KRABBY_PLANT="A15+B_350lb")
+    # a legacy-leg VARIANT plant in the parent (the record's 350 lb body) is the run plant, never refused (a reader
+    # loading the spec under it compares stamps to it); a conflict, an SN_PLANT outside the ported plants, an unknown
+    # name or an unported measured leg is refused
+    s = _spec(monkeypatch, KRABBY_PLANT="A15+B_350lb")
+    assert s.PLANT == "A15+B_350lb" and s.expand_plant_env({}) == {}
+    with pytest.raises(ValueError, match="opts into"):
+        _spec(monkeypatch, SN_PLANT="A15+B_350lb")
+    with pytest.raises(ValueError, match="not a plant"):
+        _spec(monkeypatch, KRABBY_PLANT="A15+B_bogus")
+    with pytest.raises(ValueError, match="name one stand plant"):
+        _spec(monkeypatch, SN_PLANT="A15+B", KRABBY_PLANT="A15+B_350lb")
 
 
 def test_plant_env_expansion_for_the_table_tests(monkeypatch):
@@ -519,6 +546,21 @@ def test_sn_calib_drops_legacy_trained_controls_on_the_measured_leg(hw):
     floor = [k for k in g3 if "Z1 floor term" in k]
     assert len(floor) == 2 and all(g3[k]["line"] == 1 for k in floor)
     assert set(out["hw1124_controls"]["dropped_roles"]) == {"Z1", "Z2d", "ST2M", "C0R"}
+
+
+def test_sn_calib_refuses_a_legacy_stamp_on_the_measured_leg(hw, tmp_path):
+    """A stamp that ran on the legacy plant is a validity reason (INVALID wherever it feeds) on an hw1124 read."""
+    C = _load(SN_DIR / "sn_calib.py")
+    leg = tmp_path / "legacy_stamp"
+    leg.mkdir()
+    (leg / "run_meta.json").write_text(json.dumps({"env_vars": {"KRABBY_PLANT": "A15+B"}, "usd_path": str(LEGACY_USD)}))
+    assert C.plant_reasons(str(leg)) and all("run plant A15+B_hw1124" in r for r in C.plant_reasons(str(leg)))
+    good = tmp_path / "hw_stamp"
+    good.mkdir()
+    (good / "run_meta.json").write_text(json.dumps({"realized_plant": {
+        "plant": "A15+B_hw1124", "usd_path": str(HW_USD), "leg_geometry": "hw_2026_11_24", "hip_actuator": "yh8_500",
+        "spawn_z": "0.940"}}))
+    assert C.plant_reasons(str(good)) == []
 
 
 def test_sn_calib_legacy_is_unchanged(legacy, monkeypatch):

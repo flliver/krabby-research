@@ -20,6 +20,11 @@ one, or the fallback itself).
 
 Rows run through rsd_gate's Runner (gate_row.sh, skip-on-valid, one retry, the pin + disk guards before each row) in
 the chain's RSD namespace (the shared stamp root, so TDR's G1 rows are reused by sha) with a per-line results dir.
+
+SHORT DRY (CHARTER D16): rsd_gate's Runner keeps one row per row family (the N rows and the selection rows alike); a
+selection that one row per family cannot complete is INJECTED as SELECTED on the student run's newest checkpoint
+(registered as policy PICK, as the real selection registers its pick; sel.json carries ``injected``, the reader's own
+output is kept as sel.real.json) and recorded (``hw_chain.record_injected``).
 """
 from __future__ import annotations
 
@@ -136,7 +141,50 @@ def cmd_selection(line: str) -> int:
     rc = register(cfg, res, t, line)
     if rc != 0:
         return rc
-    return gate_cli(cfg, res, "sel", "--student-run", rd, "--teacher", TEACHER_POLICY, "--pick-name", "PICK", line=line)
+    rc = gate_cli(cfg, res, "sel", "--student-run", rd, "--teacher", TEACHER_POLICY, "--pick-name", "PICK", line=line)
+    if H.short_dry(cfg):
+        return short_selection(cfg, res, rd, line, rc)
+    return rc
+
+
+def newest_checkpoint(run_dir: Path) -> Path | None:
+    its = sorted((int(p.stem.split("_")[1]), p) for p in Path(run_dir).glob("model_*.pt")
+                 if p.stem.split("_")[1].isdigit())
+    return its[-1][1] if its else None
+
+
+def short_selection(cfg: dict, res: Path, rd: Path, line: str, rc: int) -> int:
+    """D16 short dry: a selection with no verdict (one row per family) -> SELECTED on the newest checkpoint of the
+    student run, registered as PICK, recorded. A real SELECTED / HALT read stands as read."""
+    sp = res / "sel.json"
+    real = H.read_json(sp)
+    v = (real or {}).get("verdict")
+    if v in ("SELECTED", "HALT", "NEXT", "BUDGET-ASK") and not (real or {}).get("injected"):
+        return rc
+    if (real or {}).get("injected"):
+        return 0                                              # injected earlier (recorded then)
+    ck = newest_checkpoint(rd)
+    if ck is None:
+        print(f"HWP2 SEL short dry: no checkpoint in {rd} to inject")
+        return rc or 5
+    prc = gate_cli(cfg, res, "policy", "add", "PICK", "--checkpoint", ck, "--role", "student", line=line)
+    if prc != 0:
+        print(f"HWP2 SEL short dry: policy add PICK rc={prc}")
+        return prc
+    if real is not None:
+        H.write_json_atomic(res / "sel.real.json", real)
+    sha = H.sha256_file(ck)
+    it = int(ck.stem.split("_")[1])
+    doc = {"stage": "sel", "verdict": "SELECTED", "student_run": str(rd),
+           "pick": {"cand": f"c{it}", "ckpt": str(ck), "sha256": sha, "iter": it, "teacher": TEACHER_POLICY,
+                    "policy": "PICK"},
+           "injected": {"by": "short post-T* dry (CHARTER D16)", "real_verdict": v or "missing", "reader_rc": rc,
+                        "what": "SELECTED = the student run's newest checkpoint"}}
+    H.write_json_atomic(sp, doc)
+    H.record_injected(cfg, f"selection {line}", real=v or "missing", injected=H.SHORT_INJECT["selection"], file=sp,
+                      why=f"one row per family: rsd_gate sel has no complete block (rc {rc}); pick = {ck.name}")
+    print(f"HWP2 SEL short dry: INJECTED SELECTED {ck.name} ({sha[:8]}) on the {line} line (read {v or 'missing'})")
+    return 0
 
 
 # ============================================================================== student N rows + read

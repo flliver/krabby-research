@@ -2811,12 +2811,28 @@ def read_unit(name: str) -> str | None:
     return p.read_text().strip() if p.is_file() else None
 
 
-def sh_read_spec(spec: Spec, st: dict, name: str, table_dir: Path, refs: str) -> dict:
+def sh_read_spec(spec: Spec, st: dict, name: str, table_dir: Path, refs: str, *, rh: dict | None = None) -> dict:
     """The sh_read spec for a new head: the S1-era controls of record (lazy: never re-run unless a line fails) + the
-    head's own role (its table stats, its K5 zero-command name) + REFS(T*)."""
+    head's own role (its table stats, its K5 zero-command name) + REFS(T*).
+
+    ``rh`` (NOTE hw1124 full retrain, PLAN Shape row 5 / AUDIT 'Left for implementation' 1, 2026-11-26): a plant with
+    no S1-era controls of its own. ``{"name": <the R_h control rows beside the walker>, "table_dir": <its R_h table
+    test dir>, "plant": <the run plant>, "table_plant": <the plant that table test recorded>}`` replaces EVERY control
+    role with the one R_h role on those stamps (K1 / K2 / K4 / K6's R_h rows and K3's R_h table role: the
+    ``stats_r_h_s<seed>__*.json`` cells). A table recorded on another plant is refused (the cell JSONs' own
+    ``meta.plant`` is re-checked by sh_read). None (every recorded run): the controls of record, unchanged."""
     base = L.load_yaml(L.OMNI / st["controls_spec"]) if str(st["controls_spec"]).endswith((".yaml", ".yml")) else \
         json.loads((L.OMNI / st["controls_spec"]).read_text())
     roles = {k: v for k, v in base["roles"].items() if not v.get("head")}
+    if rh is not None:
+        if not rh.get("name") or not rh.get("table_dir"):
+            raise ValueError(f"sh_read_spec rh: want name + table_dir, got {sorted(rh)}")
+        if rh.get("plant") is None or rh.get("table_plant") != rh.get("plant"):
+            raise ValueError(f"sh_read_spec rh: the R_h table test ran on {rh.get('table_plant')!r}, the run plant is "
+                             f"{rh.get('plant')!r}")
+        tdir = Path(rh["table_dir"])
+        roles = {"R_h": {"name": rh["name"],
+                         "table": {str(s): [str(tdir / f"stats_r_h_s{s}__*.json")] for s in base.get("seeds", [1, 2])}}}
     roles[name] = {"name": name, "head": True, "k5_name": f"{name}z",
                    "table": {str(s): [str(table_dir / f"stats_stand_net_s{s}__*.json")] for s in base.get("seeds", [1, 2])}}
     out = {k: v for k, v in base.items() if k not in ("roles", "refs")}

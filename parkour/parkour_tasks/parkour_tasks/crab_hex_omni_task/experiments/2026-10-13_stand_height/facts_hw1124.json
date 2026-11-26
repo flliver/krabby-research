@@ -24,5 +24,118 @@
    0.4572
   ],
   "k3_eval_rule": "not run on this plant (table tests refuse any plant but A15+B)"
+ },
+ "derived_hw1124": {
+  "status": "DERIVED 2026-11-26 (hw1124 full retrain; NOT frozen): the code's own values on A15+B_hw1124 -- where a frozen text below disagrees, these are what the trainer, the table tests and sh_read use",
+  "top_min_m": 0.635,
+  "top_max_train_m": 0.65465,
+  "trainer_top_range_m": [
+   0.635,
+   0.65465
+  ],
+  "top_rule": "the trainer's own rule (sh_dagger_spec.top_max_for = sh_table_core.TOP_MAX_TRAIN_M): min(frozen 0.805, h_max 1.289 - the table command margin 0.264 = 1.025, the restore bound h_settled 0.9134 - belly 0.15875 - 0.10 = 0.65465) = 0.65465 m (restore-bound, CHARTER D17). Table starts ARE drawn on this plant (the recipe's start shares; the walk-only override was removed when the start placement was ported to the measured leg's raised hip plate, PLAN step 3); ground starts are not (D12)",
+  "k3_eval_tops_m": [
+   0.635,
+   0.6985,
+   0.762
+  ],
+  "k3_gated_tops_m": [
+   0.635
+  ],
+  "k3_ungated_eval_tops_m": [
+   0.6985,
+   0.762
+  ],
+  "k3_reported_tops_m": [
+   0.4572,
+   0.6985,
+   0.762
+  ],
+  "k3_tops_above_train_max_m": [
+   0.6985,
+   0.762
+  ],
+  "k3_gated_poses": [
+   "knee_folded",
+   "random"
+  ],
+  "k3_gated_cells": [
+   "table_0p635__knee_folded",
+   "table_0p635__random"
+  ],
+  "k3_reported_cells": [
+   "table_0p4572__knee_folded",
+   "table_0p4572__random",
+   "table_0p6985__knee_folded",
+   "table_0p6985__random",
+   "table_0p762__knee_folded",
+   "table_0p762__random"
+  ],
+  "k3_na_cells": [
+   "table_0p4572__rod_min",
+   "table_0p635__rod_min",
+   "table_0p6985__rod_min",
+   "table_0p762__rod_min",
+   "ground__knee_folded",
+   "ground__rod_min",
+   "ground__random"
+  ],
+  "k3_run_cells": [
+   "table_0p4572__knee_folded",
+   "table_0p4572__random",
+   "table_0p635__knee_folded",
+   "table_0p635__random",
+   "table_0p6985__knee_folded",
+   "table_0p6985__random",
+   "table_0p762__knee_folded",
+   "table_0p762__random"
+  ],
+  "k3_cmd_margin_eval_m": 0.31,
+  "k3_eval_rule": "hw1124 retrain CHARTER D17 (Nick 2026-11-26): K3 gates the table top the stand net trains on -- the eval tops inside the restore-bound training range [0.635, 0.65465] m: [0.635] x the gated poses ['knee_folded', 'random'] = 2 cells; the K3 line (tables pooled over the gated cells per env seed) and the R_h floor (per gated top pooled over the gated poses) read these only. The eval tops above the training range [0.6985, 0.762] and the 18-in table are run, read and reported, never gated; ground and rod_min cells are n/a (D12, no ground-start port) (sh_table_core.K3_GATED_CELLS / K3_GATED_SURFACES on the measured leg; the table tests run here: sn_table_test / sh_table_test accept the run plant, PLAN step 3)",
+  "sn_table_stood_gap": {
+   "table_top_m": 0.635,
+   "stood_gap_m": 0.1,
+   "standing_belly_gap_m": 0.11965,
+   "margin_m": 0.01965,
+   "disclosure": "the predecessor table test (2026-10-11_stand_network sn_table_core, one 0.635 m table) keeps STOOD_GAP_M 0.1 m: at the measured leg's settled height the belly stands 0.11965 m above that top, so only ~20 mm of standing margin (legacy, settled 1.064 m: gap 0.270 m, margin 0.170 m). Not scaled: that tool feeds no gate of this run (K3 is sh_table_core's STOOD rule); its STOOD reads on hw1124 are reported with this caveat"
+  }
+ },
+ "frozen_texts_superseded": {
+  "top_max_train_m": {
+   "frozen": 0.805,
+   "superseded_by": 0.65465,
+   "where": "sh_table_core.TOP_MAX_TRAIN_M / sh_dagger_spec.TOP_MAX_M = min(frozen, ...): the frozen 0.805 is read and bound by the restore term (PLAN step 3)"
+  },
+  "top_rule": {
+   "frozen": "legacy values kept so the spec's top range is non-empty; table starts are NOT drawn on this plant (sh_dagger_spec START_SHARES walk-only) because the start placement uses the legacy hip-plate model",
+   "superseded_by": "derived_hw1124.top_rule",
+   "where": "sh_dagger_spec START_SHARES (the walk-only override removed, PLAN step 3)"
+  },
+  "k3_eval_rule": {
+   "frozen": "not run on this plant (table tests refuse any plant but A15+B)",
+   "superseded_by": "derived_hw1124.k3_eval_rule",
+   "where": "sh_table_core (K3_GATED_TOPS_M, CHARTER D17) + the table tests' plant check (PLAN step 3)"
+  },
+  "k3_tops_above_train_max_m": {
+   "frozen": null,
+   "superseded_by": [
+    0.6985,
+    0.762
+   ],
+   "where": "sh_table_core.K3_TOPS_ABOVE_TRAIN_MAX_M: evaluated, never trained on; reported, never gated (D17)"
+  }
+ },
+ "_provenance": {
+  "derived_by": "parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/scripts/hw_facts_derived.py",
+  "script_sha256": "e63bddfd4db51b4fb5fc31ee56bd090cf7182f0db704a623a08b4a401d54b185",
+  "sources_sha256": {
+   "sh_core.py": "979494bbe19d5cf39b4245c50358eee5dccbcf3aa2108d780d9a1bebb0d45931",
+   "sh_table_core.py": "3f7c8af286d381b169aef97c7a8b8ca406c1843b5bd23b93930a281af01d2cd9",
+   "sh_dagger_spec.py": "e347a676807d31151550b7194f760f3ce7e679d4900e73ce1fa29c3a4c90b315"
+  },
+  "frozen_block_sha256": "a1afcc52fb9e2c68225fca6deb8533e1e7fb3216e3283bd68cc6d60f0701895b",
+  "file_sha256_before_first_update": "1115a94fd53eaa1ee29435809a989d6418d53d49d63b28be0d933c02e8dd20fe",
+  "how": "CPU child under the plant's env (KRABBY_PLANT=A15+B_hw1124 + its expansion) importing sh_table_core / sh_dagger_spec; the frozen block is spliced through byte-identical (no settle re-run; sh_facts.py writes the legacy facts.json only)",
+  "date": "2026-11-26"
  }
 }

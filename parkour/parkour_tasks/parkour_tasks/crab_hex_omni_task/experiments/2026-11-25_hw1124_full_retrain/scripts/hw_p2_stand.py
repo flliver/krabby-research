@@ -17,8 +17,19 @@ the 20-iteration stand-ins and the INJECT.json HALT.
 
 ``controls`` (new; PLAN Shape row 5): the stand controls beside the teacher on this plant -- HOLD (the zero-action
 hold at the latched stand slot) and R run as R_h at the settled height (the r_h controller, zero command) on the nine
-stand rows; ``rh_table`` the R_h table test beside the teacher (K3's R_h role). The readers' control names for this
-plant (sn_calib / sh_read) are the other session's side (PLAN step 2 / D8: Z1 / A-mask s17 fall to their floor terms).
+stand rows; ``rh_table`` the R_h table test beside the teacher (K3's R_h role).
+
+THE READERS ON THIS PLANT (integration, 2026-11-26): every child launched with the walker env (rows, trainers, sn_calib
+/ sh_read) gets ``SN_CONTROL_NAMES`` = {HOLD: HOLD_HW_<sha8>, R: RH0_HW_<sha8>, R_SN: RH0_HW_<sha8>} -- sn_calib's HOLD /
+R roles (and sh_read's K5 R_h) read the chain's own control rows; on A15+B_hw1124 sn_calib reads R under its ``rh0``
+validity kind and drops Z1 (floor term) / Z2d / ST2M / C0R, sh_read drops the A-mask and legacy-stamp controls (D8) --
+and ``P2_GUARD_REF`` = REFS_HW_<sha8> (the code-state guard's anchor: this run's REFS(teacher) suite@1 stamp, not the
+S1-era REFH_S1_s18; the HOLD / R control rows run with P2_REANCHOR=0, so the guard COMPARES against it). sh_read's spec
+(pipeline.sh_read_spec, ``rh=``) has ONE control role on this plant: R_h = the lazy R_h rows beside the teacher
+(SH_RH_HW_<sha8>, run up front by rh_rows) + this run's R_h table test (``rh_table.json``; its plant must be the run's).
+
+SHORT DRY (CHARTER D16, ``dry_mode: short``): every stand row list (REFS, the controls, SN / SH / K5 / lazy R_h rows)
+keeps the first row of each row family (rsd_stand.scen_rows re-pointed); the table tests run whole.
 """
 from __future__ import annotations
 
@@ -83,6 +94,29 @@ def setup():
     # ---- the recipe: Task 4's sn / sh stages (the chain's spec ends at T*), DAgger seed 19
     R._SPEC = R.pp().Spec(H.T4 / "pipeline.yaml")
     R.RUN = "F19"
+    # ---- the readers' control names + the code-state guard anchor (this run's own hw stamps; module docstring)
+    PS.HW_CONTROL_NAMES = control_names(sha[:8])
+    PS.HW_GUARD_REF = PS.REFS
+    _walker_env = R.walker_env
+
+    def walker_env() -> dict:
+        return {**_walker_env(), "SN_CONTROL_NAMES": json.dumps(PS.HW_CONTROL_NAMES, sort_keys=True),
+                "P2_GUARD_REF": PS.HW_GUARD_REF}
+    R.walker_env = walker_env
+    pipe = R.pp()
+    _sh_read_spec = pipe.sh_read_spec
+
+    def sh_read_spec(spec_, st, name, table_dir, refs, **_kw):
+        return _sh_read_spec(spec_, st, name, table_dir, refs, rh=rh_role(cfg, PS))
+    pipe.sh_read_spec = sh_read_spec
+    # ---- the short post-T* dry: one row per row family in every stand row list (D16)
+    if H.short_dry(cfg):
+        _scen_rows = R.scen_rows
+
+        def scen_rows(keys):
+            return H.one_per_family(_scen_rows(keys), key=lambda r: r[2])
+        R.scen_rows = scen_rows
+        PS.REFS_ROWS_N = len(scen_rows(R.spec().stage("sn")["refs_rows"]))
     if cfg.get("dry"):
         sp, orig = R._SPEC, R._SPEC.iters
         sp.iters = lambda run, sid: int(cfg["iters"][sid]) if sid in ("sn", "sh") else orig(run, sid)
@@ -91,6 +125,21 @@ def setup():
         PS.INJECT = {k: v for k, v in (inj.get("stand") or {}).items()}
     PS.configure(res, stand_out / "logs")
     return cfg, line, walker, PS
+
+
+def control_names(sha8: str) -> dict:
+    """sn_calib's SN_CONTROL_NAMES on this plant: HOLD and R (as R_h at the settled height) beside the walker; R_SN =
+    the same R rows (they carry field_hard es1-4 themselves; merge_r takes them whole)."""
+    r = CONTROL_NAMES["R"].format(sha8=sha8)
+    return {"HOLD": CONTROL_NAMES["HOLD"].format(sha8=sha8), "R": r, "R_SN": r}
+
+
+def rh_role(cfg, PS) -> dict:
+    """pipeline.sh_read_spec's ``rh``: the lazy R_h rows beside the walker + this run's R_h table test record."""
+    rec = PS.L.read_json(PS.STAND / "rh_table.json") or {}
+    if not rec.get("dir") or not Path(rec["dir"]).is_dir():
+        raise PS.R.Infra(f"no R_h table test recorded at {PS.STAND / 'rh_table.json'} (run step rh_table first)")
+    return {"name": PS.RH, "table_dir": rec["dir"], "plant": cfg["plant"], "table_plant": rec.get("plant")}
 
 
 def step_controls(cfg, walker, PS) -> str:
@@ -102,7 +151,8 @@ def step_controls(cfg, walker, PS) -> str:
     if todo_r:
         PS.guard("R as R_h at the settled height")
         rc = R.run(["bash", R.SH_SCRIPTS / "sh_eval_rows.sh", CONTROL_NAMES["R"].format(sha8=sha8), "r_h", "zero",
-                    "armed", "-", "-", *todo_r], R.child_env({**R.walker_env(), "P2_OUT": R.P2_OUT}),
+                    "armed", "-", "-", *todo_r], R.child_env({**R.walker_env(), "P2_OUT": R.P2_OUT,
+                                                              "P2_REANCHOR": "0"}),
                    PS.LOGS / "controls.R.log", f"R as R_h beside {sha8} {todo_r}")
         if rc != 0:
             raise R.Infra(f"R control rc={rc}")
@@ -112,15 +162,18 @@ def step_controls(cfg, walker, PS) -> str:
         if R.complete_stamp(hold, sc, es):
             continue
         PS.guard(f"HOLD {sc}@{es}")
-        env = R.child_env({"P2_REANCHOR": "1", "P2_OUT": R.P2_OUT, "P2_EVAL": str(p2 / "p2r_mode_eval_crab_hex_gait.py"),
-                           "EVAL_EXTRA_ARGS": "--p2r-mode hold", "P2_ENV_EXTRA": "KRABBY_OMNI_STAND_OBS=0"})
+        env = R.child_env({"P2_REANCHOR": "0", "P2_GUARD_REF": PS.HW_GUARD_REF, "P2_OUT": R.P2_OUT,
+                           "P2_EVAL": str(p2 / "p2r_mode_eval_crab_hex_gait.py"), "EVAL_EXTRA_ARGS": "--p2r-mode hold",
+                           "P2_ENV_EXTRA": "KRABBY_OMNI_STAND_OBS=0"})
         rc = R.run(["bash", R.RUN_ARM, "--row-eval", hold, Path(walker["ckpt"]), R.TSTAR_DRIVER, R.spec().manifest(fam),
                     sc, es], env, PS.LOGS / "controls.HOLD.log", f"HOLD beside {sha8} {sc}@{es}")
         if rc != 0 or not R.complete_stamp(hold, sc, es):
             raise R.Infra(f"HOLD {sc}@{es} rc={rc}")
     L.write_json(PS.STAND / "controls.json", {"HOLD": hold, "R": CONTROL_NAMES["R"].format(sha8=sha8),
                                               "rows": [f"{sc}@{es}" for sc, es, _ in rows], "walker": walker,
-                                              "plant": cfg["plant"], "written_at": L.now()})
+                                              "sn_control_names": PS.HW_CONTROL_NAMES,
+                                              "guard_ref": PS.HW_GUARD_REF, "plant": cfg["plant"],
+                                              "written_at": L.now()})
     return f"controls HOLD / R beside {sha8}: {len(rows)} rows each"
 
 

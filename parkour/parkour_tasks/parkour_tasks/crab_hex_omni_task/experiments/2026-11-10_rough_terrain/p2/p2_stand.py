@@ -150,6 +150,9 @@ PREFLIGHT_VERSION = 1
 #: the DAgger recipe of record (STAND_REPAIR.md: SN 4000 its, SH 5000 its); the hw1124 chain's dry pass sets its
 #: 20-iteration stand-ins here (experiments/2026-11-25_hw1124_full_retrain/scripts/hw_p2_stand.py, dry config only)
 SN_ITERS, SH_ITERS = "4000", "5000"
+#: REFS(walker)'s row count (pipeline.yaml sn refs_rows: 9); the hw1124 chain's SHORT dry (CHARTER D16, one row per row
+#: family) sets its own count here (hw_p2_stand.py, a short-dry config only)
+REFS_ROWS_N = 9
 #: the hw1124 chain's dry pass only: {"sn_read": "HALT", "sh_read": "HALT"} forces the gate HALT path once so the
 #: re-anchor / lazy R_h reads run (hw_p2_stand.py sets it from the dry config's INJECT.json; never on a real run)
 INJECT: dict = {}
@@ -720,8 +723,8 @@ def step_refs():
     if bad:
         raise L.Stop(f"c1: {bad}", 4)
     rows = R.scen_rows(R.spec().stage("sn")["refs_rows"])
-    if len(rows) != 9:
-        raise L.Stop(f"pipeline.yaml sn refs_rows has {len(rows)} rows, not 9", 4)
+    if len(rows) != REFS_ROWS_N:
+        raise L.Stop(f"pipeline.yaml sn refs_rows has {len(rows)} rows, not {REFS_ROWS_N}", 4)
     for sc, es, fam in rows:
         if R.complete_stamp(REFS, sc, es):
             say(f"SKIP REFS(c1) {sc}@{es}: complete")

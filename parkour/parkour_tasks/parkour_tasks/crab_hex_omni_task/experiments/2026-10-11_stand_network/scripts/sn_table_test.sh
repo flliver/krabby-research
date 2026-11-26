@@ -65,7 +65,10 @@ run_queue() {
   say() { echo "[$(date -Is)] $*" >> "$QLOG"; }
   [ -f "$STAMP/jobs.txt" ] || { say "SNTABLE QUEUE END rc=5 (no jobs.txt)"; return 5; }
   export OMNI_KIT_ACCEPT_EULA=yes PYTHONUNBUFFERED=1 TERM=${TERM:-xterm}
-  # the script replaces every KRABBY_* from the eval stamp before Kit; start it from a clean base anyway
+  # the script replaces every KRABBY_* from the eval stamp before Kit; start it from a clean base anyway -- the run
+  # plant survives as SN_PLANT (sn_dagger_spec.expand_plant_env expands its leg geometry before the table geometry loads;
+  # NOTE(hw1124 integration, 2026-11-26): sh_table_test.sh's pass-through, which this queue lacked)
+  if [ -n "${KRABBY_PLANT:-}" ] && [ -z "${SN_PLANT:-}" ]; then export SN_PLANT=$KRABBY_PLANT; fi
   for v in $(env | sed -n 's/^\(KRABBY_[A-Za-z0-9_]*\)=.*/\1/p'); do unset "$v"; done
   say "SNTABLE QUEUE START stamp=$STAMP jobs=$(grep -c . "$STAMP/jobs.txt")"
   while IFS='|' read -r NAME VIDEO ARGS; do

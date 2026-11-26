@@ -96,10 +96,15 @@ DRIVER_PAT='^[^ ]*isaac_venv/bin/python [^ ]*(run_phases|run_candidates|eval_cra
 trainer_busy() { ps -ww -eo args | grep -E "$TRAINER_PAT" | grep -qvE "$NONKIT_PAT"; }
 drivers_busy() { ps -ww -eo args | grep -qE "$DRIVER_PAT"; }
 say START "$NAME" stand_ckpt="$SCK" mask="$MASK" rows="${ROWS[*]}"
+# the code-state guard's anchor stamp name (run_arm.sh P2_GUARD_REF): REFH_S1_s18 unless the caller names another --
+# NOTE(hw1124 full retrain, 2026-11-26): the chain's rows on A15+B_hw1124 anchor on that run's own REFS(teacher) stamp
+# (hw_p2_stand.py passes P2_GUARD_REF=REFS_HW_<sha8>); unset = REFH_S1_s18 exactly, as before
+GUARD_REF=${P2_GUARD_REF:-REFH_S1_s18}
+case "$GUARD_REF" in ''|*[!A-Za-z0-9_]*) die "P2_GUARD_REF '$GUARD_REF' must be [A-Za-z0-9_]+" ;; esac
 for spec in "${ROWS[@]}"; do
   row=${spec%@*}; es=${spec##*@}; man=$(manifest "$row")
   if [ -f "$OUT/STOP_QUEUE" ] || [ -f "$SNOUT/STOP_QUEUE" ]; then say STOP STOP_QUEUE present; exit 4; fi
-  cmd=(env P2_GUARD_REF=REFH_S1_s18 P2_EVAL="$LAUNCHER" P2_ENV_EXTRA=
+  cmd=(env P2_GUARD_REF="$GUARD_REF" P2_EVAL="$LAUNCHER" P2_ENV_EXTRA=
        EVAL_EXTRA_ARGS="--stand-ckpt $SCK --stand-mask $MASK"
        bash "$P2/scripts/run_arm.sh" --row-eval "$NAME" "$CK" "$ST" "$man" "$row" "$es")
   if [ "$DRY" = 1 ]; then printf '%q ' "${cmd[@]}"; echo; continue; fi

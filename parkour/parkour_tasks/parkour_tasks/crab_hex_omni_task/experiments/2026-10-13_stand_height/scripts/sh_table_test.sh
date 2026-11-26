@@ -128,6 +128,10 @@ SURFACES="table_0p4572 table_0p635 table_0p6985 table_0p762 ground"
 # (it unsets every KRABBY_* before a job). Legacy: unchanged.
 RUN_PLANT=${SN_PLANT:-${KRABBY_PLANT:-A15+B}}
 [ "$RUN_PLANT" = "A15+B_hw1124" ] && SURFACES="table_0p4572 table_0p635 table_0p6985 table_0p762"
+# NOTE(hw1124 integration, 2026-11-26): on A15+B_hw1124 the default controllers drop the legacy-trained networks
+# (amask_old = A-mask s17; stand_net's default checkpoint is the legacy-plant stand net, D8): a hw stand_net head is
+# always named explicitly (--controllers stand_net --stand-ckpt ...). Legacy: unchanged.
+[ "$RUN_PLANT" = "A15+B_hw1124" ] && { CTRLS="r_h posture_only s1"; VIDS="r_h"; }
 while [ $# -gt 0 ]; do
   case "$1" in
     --dry-run) DRY=1; shift ;;

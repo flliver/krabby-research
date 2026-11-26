@@ -162,10 +162,19 @@ if _CN:
             isinstance(v, str) and re.match(r"^[A-Za-z0-9_]+$", v) for v in _cn.values()):
         raise ValueError(f"SN_CONTROL_NAMES={_CN!r}: want a JSON object over {CONTROL_NAME_ROLES} -> [A-Za-z0-9_]+ names")
     NAMES = dict(NAMES, **_cn)
+#: NOTE(hw1124 full retrain, integration of PLAN steps 3-4, 2026-11-26): on the measured leg PLAN Shape row 5 runs R AS
+#: R_h AT THE SETTLED HEIGHT -- the stand_height launcher, controller r_h, zero command, restore armed, STAND_OBS=0
+#: (hw_p2_stand.py's ``RH0_HW_<sha8>`` rows on the nine stand rows; on the legacy plant R at the settled height IS R_h
+#: bitwise, sh_read K5) -- not the restance probe (P2R_RSTg_s18, p2r_mode restance, clock obs). So R and R_SN (the
+#: same RH0 rows: they carry field_hard es1-4 themselves) are read under :data:`RH0_KIND`: obs0's D5 rules + that
+#: launcher record (:func:`rh0_reasons`). Legacy: rst, unchanged.
+RH0_KIND = "rh0"
+RH0_VARIANT, RH0_BLOCK_KEY, RH0_CONTROL, RH0_COMMAND = "stand_height", "stand_height", "r_h", "zero"
 if HW_RUN:
     ROLES = tuple(r for r in ROLES if r not in HW_DROPPED_ROLES)
     EXPECT = {k: v for k, v in EXPECT.items() if k[1] not in HW_DROPPED_ROLES}
     NAMED_CLAUSE = {k: v for k, v in NAMED_CLAUSE.items() if k[1] not in HW_DROPPED_ROLES}
+    KIND = dict(KIND, R=RH0_KIND, R_SN=RH0_KIND)
 _RP = None
 
 
@@ -187,6 +196,33 @@ def plant_reasons(stamp) -> list[str]:
     return [f"{r} (run plant {RUN_PLANT})" for r in realized_plant().stamp_plant_problems(stamp, RUN_PLANT)]
 
 
+def rh0_reasons(name: str, k: str, mode: dict | None, refs_sha: str | None) -> list[str]:
+    """R as R_h at the settled height (hw1124, :data:`RH0_KIND`): the stand_height launcher's record says controller
+    r_h, command zero, restore armed, no height row, driving REFS's own walker checkpoint (fail closed on a missing
+    record)."""
+    m = mode if isinstance(mode, dict) else {}
+    if not m:
+        return [f"{name} {k}: no run_meta.p2r_mode (R as R_h needs the stand_height launcher's record)"]
+    out = []
+    if m.get("variant") != RH0_VARIANT:
+        out.append(f"{name} {k}: p2r_mode.variant {m.get('variant')!r} != {RH0_VARIANT!r} (R as R_h)")
+    blk = m.get(RH0_BLOCK_KEY) if isinstance(m.get(RH0_BLOCK_KEY), dict) else None
+    if blk is None:
+        return out + [f"{name} {k}: run_meta.p2r_mode.{RH0_BLOCK_KEY} missing"]
+    for key, want in (("control", RH0_CONTROL), ("command", RH0_COMMAND)):
+        if blk.get(key) != want:
+            out.append(f"{name} {k}: {RH0_BLOCK_KEY}.{key} {blk.get(key)!r} != {want!r} (R as R_h at the settled "
+                       "height)")
+    if blk.get("restore") not in ("armed", True):
+        out.append(f"{name} {k}: {RH0_BLOCK_KEY}.restore {blk.get('restore')!r} is not armed")
+    if blk.get("height_row") is not None:
+        out.append(f"{name} {k}: a zero-command R_h stamp carries a height_row record")
+    if refs_sha and m.get("s1_checkpoint_sha256") != refs_sha:
+        out.append(f"{name} {k}: p2r_mode.s1_checkpoint_sha256 {str(m.get('s1_checkpoint_sha256'))[:12]} != REFS "
+                   f"{str(refs_sha)[:12]}")
+    return out
+
+
 def z1_floor() -> dict:
     """The Z1 line source on A15+B_hw1124 (D8): no stamps, its count term dropped -- the stand-falls line is the floor."""
     return {"role": "Z1", "name": None, "kind": "floor", "floor": True, "stamps": {}, "validity": {}, "z2": None,
@@ -199,7 +235,12 @@ def hw1124_controls() -> dict:
             "counterpart are dropped; a line source among them falls to its floor term",
             "dropped_roles": {r: NAMES[r] for r in HW_DROPPED_ROLES},
             "floor_terms": {"G3 walkstop stand falls (count)": f"<= {G3_STAND_FALLS_FLOOR} (was max(1, Z1's count))"},
-            "dropped_expectations": ["G1 ST2M FAIL (taps_per_s)", "G2 Z1 FAIL", "G2 Z2d FAIL"]}
+            "dropped_expectations": ["G1 ST2M FAIL (taps_per_s)", "G2 Z1 FAIL", "G2 Z2d FAIL"],
+            "control_names": {r: NAMES[r] for r in ("REFS",) + CONTROL_NAME_ROLES},
+            "control_kinds": {r: KIND[r] for r in ("REFS",) + CONTROL_NAME_ROLES},
+            "r_rule": "R is run as R_h at the settled height (PLAN Shape row 5; the stand_height launcher, r_h, zero "
+                      "command, restore armed) and read under the rh0 kind; R_SN names the same rows (they carry "
+                      "field_hard es1-4)"}
 STAND_OBS_VAR = "KRABBY_OMNI_STAND_OBS"
 STAND_NET_VARIANT = "stand_net"
 G3_EXIT_FLOOR = 1                   # exit-handover falls per env seed <= max(1, R's)
@@ -323,6 +364,10 @@ def stamp_reasons(pt: dict, kind: str, refs_v: dict, tag: str | None = None) -> 
             r = P.invalid_reasons(sub, refs_v, (k,)) + P.walkstop_flat_fails(sub) + obs0_reasons(pt["name"], k, env)
             if kind == "tier1":
                 r += P.p2r_mode_fails(sub, tag, refs_sha, stamps=(k,))
+            bypass[k] = P.z2_env_reasons(sub)
+        elif kind == RH0_KIND:
+            r = (P.invalid_reasons(sub, refs_v, (k,)) + P.walkstop_flat_fails(sub) + obs0_reasons(pt["name"], k, env)
+                 + rh0_reasons(pt["name"], k, P.p2r_mode_of(stamp), refs_sha))
             bypass[k] = P.z2_env_reasons(sub)
         elif kind == "stand_net":
             r = (P.invalid_reasons(sub, refs_v, (k,)) + P.walkstop_flat_fails(sub)

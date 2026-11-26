@@ -22,6 +22,13 @@ RE-POINTED (this process only): ``rt_spec`` ROWS_PATH / KIND_ENV_PATH (the chain
 own USD path added back, as Task 4's ``expect_for`` does); ``readout`` TDR_SHA / TSTAR_SHA / THRESHOLDS / RT_LR /
 RSD_LR / TH_V12 (the amended v1.2, D9); ``readout_fresh`` THRESHOLDS_SHA / RESULTS / TDR_FRESH_PREFIX; ``select``
 SCREEN_BANDS (D10). The pick never refuses on an empty pool: it records it and the queue falls back to TDR (D14).
+
+SHORT DRY (CHARTER D16, ``dry_mode: short``): every plan keeps ONE row per (policy, row family) (:func:`short_rows`;
+the 21 kind rows are one family, ``kind``); the freeze, the pick and the confirm / WATCH reads then have no complete row
+set, so ``freeze`` injects the RECORD's freeze (``thresholds_rough_v1.json``'s kinds / bands / rule, re-bound to this
+TDR) when make_thresholds cannot freeze, ``pick`` injects the first candidate, ``confirm-read`` / ``watch-read`` write
+the reader's own non-verdict -- each injection recorded (``hw_chain.record_injected``) and marked in the file it
+writes (``injected``); the queue injects the confirm verdict.
 """
 from __future__ import annotations
 
@@ -223,14 +230,22 @@ def _thr(ns) -> dict:
     return ns["RO"].load_thresholds(ns["M"].THRESHOLDS)
 
 
+def short_rows(ns, items: list) -> list:
+    """D16 short dry: ``items`` = [(policy key, row, payload)] -> the payloads of the first item per (policy, row
+    family); a full / official config: every payload."""
+    if not H.short_dry(ns["cfg"]):
+        return [x[2] for x in items]
+    return [x[2] for x in H.one_per_family(items, key=lambda x: (x[0], x[1].get("family")))]
+
+
 def plan_baseline(ns) -> list:
     M = ns["M"]
     by = _rows(ns)
-    steps = []
+    items = []
     for label, rid, es in M.baseline_rows():
-        steps.append(M.gate_step(label, name=M.row_name(PREFIX["baseline"], M.TDR_SHA, rid), ck=M.TDR_CK,
-                                 row=by[rid], es=es, tp_out=M.OUT))
-    return steps
+        items.append(("tdr", by[rid], M.gate_step(label, name=M.row_name(PREFIX["baseline"], M.TDR_SHA, rid),
+                                                   ck=M.TDR_CK, row=by[rid], es=es, tp_out=M.OUT)))
+    return short_rows(ns, items)
 
 
 def plan_train(ns) -> list:
@@ -257,18 +272,20 @@ def plan_screen(ns) -> list:
     by = _rows(ns)
     bands = screen_bands(ns)
     pool = H.read_json(ns["rt_dir"] / "pool.json") or {}
-    steps = []
+    items = []
     kind_rids = [ns["S"].row_id(k, b) for k, b in bands.items()]
     for rid in kind_rids:
         for es in (1, 2):
-            steps.append(M.gate_step(f"W.tdr.{rid}.es{es}", name=M.row_name(PREFIX["screen_tdr"], M.TDR_SHA, rid),
-                                     ck=M.TDR_CK, row=by[rid], es=es, tp_out=M.OUT))
+            items.append(("tdr", by[rid], M.gate_step(f"W.tdr.{rid}.es{es}",
+                                                       name=M.row_name(PREFIX["screen_tdr"], M.TDR_SHA, rid),
+                                                       ck=M.TDR_CK, row=by[rid], es=es, tp_out=M.OUT)))
     for c in pool.get("candidates") or []:
         for rid in kind_rids + ["R_suite"]:
             for es in (1, 2):
-                steps.append(M.gate_step(f"W.{c['id']}.{rid}.es{es}", name=M.row_name(PREFIX["screen"], c["sha256"], rid),
-                                         ck=Path(c["ckpt"]), row=by[rid], es=es, tp_out=M.OUT))
-    return steps
+                items.append((c["id"], by[rid], M.gate_step(f"W.{c['id']}.{rid}.es{es}",
+                                                             name=M.row_name(PREFIX["screen"], c["sha256"], rid),
+                                                             ck=Path(c["ckpt"]), row=by[rid], es=es, tp_out=M.OUT)))
+    return short_rows(ns, items)
 
 
 def plan_confirm(ns) -> list:
@@ -281,18 +298,20 @@ def plan_confirm(ns) -> list:
     w = (sel.get("pick") or {}).get("winner")
     if not w:
         raise H.ChainError("no pick in selection.json (an empty pool is the TDR fallback: no confirm rows)")
-    steps = []
+    items = []
     for who, sha, ck, pre in (("pick", w["sha256"], Path(w["ckpt"]), PREFIX["confirm"]),
                               ("tdr", M.TDR_SHA, M.TDR_CK, PREFIX["confirm_tdr"])):
         for rid, ess in M.gate_rows(thr):
             for es in ess:
-                steps.append(M.gate_step(f"C.{who}.{rid}.es{es + CONFIRM_SHIFT}", name=M.row_name(pre, sha, rid), ck=ck,
-                                         row=by[rid], es=es + CONFIRM_SHIFT, tp_out=M.OUT))
+                items.append((who, by[rid], M.gate_step(f"C.{who}.{rid}.es{es + CONFIRM_SHIFT}",
+                                                         name=M.row_name(pre, sha, rid), ck=ck, row=by[rid],
+                                                         es=es + CONFIRM_SHIFT, tp_out=M.OUT)))
         for r in ns["S"].load_rows()["retention_rows"]:
             for es in r["env_seeds"]:
-                steps.append(M.gate_step(f"C.{who}.{r['id']}.es{es + CONFIRM_SHIFT}", name=M.row_name(pre, sha, r["id"]),
-                                         ck=ck, row=r, es=int(es) + CONFIRM_SHIFT, tp_out=M.OUT))
-    return steps
+                items.append((who, r, M.gate_step(f"C.{who}.{r['id']}.es{es + CONFIRM_SHIFT}",
+                                                   name=M.row_name(pre, sha, r["id"]), ck=ck, row=r,
+                                                   es=int(es) + CONFIRM_SHIFT, tp_out=M.OUT)))
+    return short_rows(ns, items)
 
 
 def _student_args(args) -> list:
@@ -317,14 +336,14 @@ def plan_watch(ns) -> list:
     M = ns["M"]
     by = _rows(ns)
     pk = _student(ns)
-    steps = []
+    items = []
     for k, b in screen_bands(ns).items():
         rid = ns["S"].row_id(k, b)
         row = dict(by[rid], args=_student_args(by[rid]["args"]))
         for es in WATCH_ES:
-            steps.append(M.gate_step(f"V.student.{rid}.es{es}", name=M.row_name("P2W", pk["sha256"], rid),
-                                     ck=Path(pk["ckpt"]), row=row, es=es, tp_out=M.OUT))
-    return steps
+            items.append(("student", row, M.gate_step(f"V.student.{rid}.es{es}", name=M.row_name("P2W", pk["sha256"], rid),
+                                                       ck=Path(pk["ckpt"]), row=row, es=es, tp_out=M.OUT)))
+    return short_rows(ns, items)
 
 
 PLANS = {"hwrt_baseline": plan_baseline, "hwrt_train": plan_train, "hwrt_screen": plan_screen,
@@ -355,6 +374,20 @@ def cmd_train_env_check() -> int:
     return 0 if not probs else 1
 
 
+#: the record's freeze (RT CHARTER STOP 0): the short dry's injected bands when one kind row cannot freeze (D16)
+RECORD_THRESHOLDS = H.RT_CAMP / "thresholds_rough_v1.json"
+
+
+def short_freeze_doc(ns, real: dict) -> dict:
+    """D16: the record's thresholds document (kinds / gated / solved / rule / decision) re-bound to THIS chain's TDR,
+    marked ``injected`` -- written only inside a short dry's own namespace."""
+    rec = json.loads(RECORD_THRESHOLDS.read_text())
+    return dict(rec, tdr_sha256=ns["M"].TDR_SHA, tdr_baseline_es3={}, tdr_retention_report={},
+                injected={"by": "short post-T* dry (CHARTER D16)", "source": str(RECORD_THRESHOLDS),
+                          "source_sha256": H.sha256_file(RECORD_THRESHOLDS), "real": real,
+                          "why": "one kind row per family: make_thresholds needs TDR's es3 success on all 21 kind rows"})
+
+
 def cmd_freeze() -> int:
     ns = boot()
     M = ns["M"]
@@ -362,12 +395,34 @@ def cmd_freeze() -> int:
 
     if MT.RO is not ns["RO"]:
         raise H.ChainError("make_thresholds bound another readout module")
-    rc = MT.main(["--root", str(M.OUT / "lr"), "--tdr", M.TDR_SHA, "--out", str(M.THRESHOLDS)])
+    short = H.short_dry(ns["cfg"])
+    try:
+        rc = MT.main(["--root", str(M.OUT / "lr"), "--tdr", M.TDR_SHA, "--out", str(M.THRESHOLDS)])
+        err = None
+    except Exception as e:  # noqa: BLE001 -- a short dry records the reader's failure and injects; a real run raises
+        if not short:
+            raise
+        rc, err = 1, f"{type(e).__name__}: {e}"
+    have = H.read_json(M.THRESHOLDS) if M.THRESHOLDS.is_file() else None
+    if short and (rc != 0 or (have or {}).get("decision") != "proceed") and not (have or {}).get("injected"):
+        real = {"rc": rc, "error": err, "decision": (have or {}).get("decision")}
+        if have is not None:
+            M.THRESHOLDS.rename(M.THRESHOLDS.with_name(M.THRESHOLDS.stem + ".real.json"))
+        H.write_json_atomic(M.THRESHOLDS, short_freeze_doc(ns, real))
+        H.record_injected(ns["cfg"], "RT freeze", real=real.get("decision") or "INCOMPLETE",
+                          injected=H.SHORT_INJECT["RT freeze"], file=M.THRESHOLDS,
+                          why="one kind row per family: the record's bands injected (thresholds_rough_v1.json)",
+                          extra={"real": real})
+        rc = 0
+    elif short and (have or {}).get("injected"):
+        rc = 0                                              # injected earlier (recorded then): re-read, not re-injected
     if rc == 0:
         thr = _thr(ns)
         dec = H.decide_rt_freeze(thr)
+        inj = (H.read_json(M.THRESHOLDS) or {}).get("injected")
         H.write_json_atomic(ns["rt_dir"] / "freeze_decision.json", {"thresholds": str(M.THRESHOLDS),
-                                                                    "sha256": H.sha256_file(M.THRESHOLDS), **dec})
+                                                                    "sha256": H.sha256_file(M.THRESHOLDS), **dec,
+                                                                    **({"injected": inj} if inj else {})})
         print(f"HWRT FREEZE {dec['action']}: {dec['why']}")
     return rc
 
@@ -419,14 +474,37 @@ def cmd_pick() -> int:
     pool = (H.read_json(ns["rt_dir"] / "pool.json") or {}).get("candidates") or []
     pin = M.read_pin(M.PIN_PATH)
     R = SEL.ScreenRows([M.OUT / "lr"], dup="earliest", shas={c["sha256"] for c in pool} | {M.TDR_SHA})
-    rows = [SEL.read_candidate(R, c, thr) for c in pool]
+    short = H.short_dry(ns["cfg"])
+    err = None
+    try:
+        rows = [SEL.read_candidate(R, c, thr) for c in pool]
+    except Exception as e:  # noqa: BLE001 -- a short dry records the reader's failure and injects; a real run raises
+        if not short:
+            raise
+        rows, err = [{"id": c["id"], "read_ok": False, "error": f"{type(e).__name__}: {e}"} for c in pool], str(e)
     bad = [r["id"] for r in rows if not r["read_ok"]]
     pk = SEL.pick(rows) if not bad else {"tier": None, "refuse": f"screening rows unread for {bad}"}
-    sc = F.served_checks(R, pin, tdr_from_rtf=False)
+    try:
+        sc = F.served_checks(R, pin, tdr_from_rtf=False)
+    except Exception as e:  # noqa: BLE001
+        if not short:
+            raise
+        sc = {"ok": False, "problems": [f"{type(e).__name__}: {e}"]}
+    inj = None
+    if short and pool and (bad or not sc.get("ok") or not pk.get("winner")):
+        c0 = pool[0]
+        real = {"pick": pk, "unread": bad, "served_ok": sc.get("ok"), "error": err}
+        pk = {"tier": "injected", "winner": dict(c0), "injected": True}
+        inj = {"by": "short post-T* dry (CHARTER D16)", "what": "pick = the pool's first candidate", "real": real}
+        H.record_injected(ns["cfg"], "RT pick", real="INCOMPLETE", injected=H.SHORT_INJECT["RT pick"],
+                          file=ns["rt_dir"] / "selection.json", why=f"one row per family: the screen is unread "
+                          f"({bad or sc.get('problems', [])[:2]}); the pool's first candidate {c0['id']} is the pick",
+                          extra={"real": real})
     doc = {"schema": "hwc_rt_selection_v1", "created": H.now(), "bands": bands, "rule": SEL.RULE_TEXT,
            "candidates": rows, "pick": pk, "served_checks": sc, "tdr": {"sha256": M.TDR_SHA, "ckpt": str(M.TDR_CK)},
-           "thresholds": {"path": str(M.THRESHOLDS), "sha256": H.sha256_file(M.THRESHOLDS)}}
-    if bad or not sc["ok"]:
+           "thresholds": {"path": str(M.THRESHOLDS), "sha256": H.sha256_file(M.THRESHOLDS)},
+           **({"injected": inj} if inj else {})}
+    if (bad or not sc["ok"]) and inj is None:
         print(f"HWRT PICK INCOMPLETE unread {bad} served problems {sc['problems'][:3]}")
         H.write_json_atomic(ns["rt_dir"] / "selection.incomplete.json", doc)
         return 12
@@ -451,8 +529,15 @@ def cmd_confirm_read() -> int:
         return 3
     pin = M.read_pin(M.PIN_PATH)
     R = F.FreshRows([M.OUT / "lr"], dup="earliest", shas={w["sha256"], M.TDR_SHA})
-    got = RO.gates(R, w["sha256"], M.TDR_SHA, thr)
-    got["served_checks"] = F.served_checks(R, pin, tdr_from_rtf=True)
+    try:
+        got = RO.gates(R, w["sha256"], M.TDR_SHA, thr)
+        got["served_checks"] = F.served_checks(R, pin, tdr_from_rtf=True)
+    except Exception as e:  # noqa: BLE001 -- a short dry writes the reader's non-verdict (the queue injects); real: raise
+        if not H.short_dry(ns["cfg"]):
+            raise
+        got = {"mode": "gates", "verdict": {"verdict": "INCOMPLETE",
+                                            "action": f"reader raised {type(e).__name__}: {e}"[:600]},
+               "served_checks": {"ok": False, "problems": [str(e)[:300]]}}
     got["thresholds"] = {"path": str(M.THRESHOLDS), "sha256": H.sha256_file(M.THRESHOLDS)}
     got["pick"] = w
     got["seed_map"] = {str(k): v for k, v in F.EMAP_FRESH.items()}
@@ -493,6 +578,14 @@ def cmd_watch_read() -> int:
         out["lines"][k] = {"row": rid, "status": "OK", **{x: ln.get(x) for x in ("head", "ref", "diff", "se_diff",
                                                                                  "margin", "line", "noninferior")},
                            "flag": not ln.get("noninferior")}
+    if H.short_dry(ns["cfg"]):
+        for k, v in out["lines"].items():
+            if v.get("status") != "OK":
+                H.record_injected(ns["cfg"], f"WATCH {k}", real=v.get("status"), injected="n/a (report only)",
+                                  file=Path(ns["cfg"]["results"]["p2"]) / "main" / "student_watch.json",
+                                  why="one row per family: the WATCH pair (es1-2 both sides) is incomplete; a report "
+                                      "line, never a gate")
+                v["injected"] = True
     H.write_json_atomic(Path(ns["cfg"]["results"]["p2"]) / "main" / "student_watch.json", out)
     print(f"HWRT WATCH {[(k, v.get('status'), v.get('flag')) for k, v in out['lines'].items()]}")
     return 0

@@ -150,6 +150,13 @@ def _load_by_path(path: Path, name: str):
     return mod
 
 
+#: NOTE(hw1124 integration, 2026-11-26): the run plant's env BEFORE the core loads, exactly as the table tests do
+#: (``sn_dagger_spec.expand_plant_env``: setdefault in this reader process only; nothing for A15+B). With only
+#: KRABBY_PLANT=A15+B_hw1124 (or only SN_PLANT) set, sh_core / sh_kin would otherwise load the legacy leg (and the
+#: consistency check below exits) or raise "leg geometry was not expanded" in constants() / hw1124_controls().
+SN_SPEC_PATH = PRED_DIR / "scripts" / "sn_dagger_spec.py"
+SN_SPEC = _load_by_path(SN_SPEC_PATH, "_sh_read_sn_spec")
+PLANT_ENV_APPLIED = SN_SPEC.expand_plant_env()
 #: the launcher's eval contract (names, vocabularies, the manifest loader) and, through it, the ONE core
 EC = _load_by_path(EC_PATH, "_sh_read_eval_common")
 CORE = EC.CORE
@@ -163,7 +170,7 @@ GATE_TITLE = {"K1": "TRACKING", "K2": "RAISE / LOWER", "K3": "STAND-UP", "K4": "
               "K5": "NON-REGRESSION @1.064", "K6": "HOMING + STILLNESS"}
 SEEDS = (1, 2)
 EPS = 1e-9
-REFS_NAME = "REFS_S1_s18"              #: K4's onset line source (its walkstop__omni stamps) and K5's S1
+REFS_NAME = "REFS_S1_s18"              #: K4's onset line source (its walkstop__omni stamps) and K5's S1 (legacy only)
 K_BINS = 5
 BIN_EDGES = tuple(H_MIN + (H_MAX - H_MIN) * i / K_BINS for i in range(K_BINS + 1))
 CMD_TOL = 1.0e-6                       #: a limited command "equals" a target (float64 limiter)
@@ -248,9 +255,8 @@ K5_HEAD_KIND = "obs0"                  #: sn_calib validity kind for the zero-co
 #: H_MIN / H_MAX / the facts file, sh_core) must be that plant's. Every height stamp (``realized_plant.plant_problems``)
 #: and every table-test cell JSON (its ``meta.plant``; a cell written before the field = A15+B) must have run on it --
 #: a mismatch is INVALID (a stamp) / a gated-cell reason (a table).
-SN_SPEC_PATH = PRED_DIR / "scripts" / "sn_dagger_spec.py"
 REALIZED_PLANT_PATH = EXPERIMENTS / "tools" / "realized_plant.py"
-RUN_PLANT = _load_by_path(SN_SPEC_PATH, "_sh_read_sn_spec").PLANT
+RUN_PLANT = SN_SPEC.PLANT
 HW_RUN = RUN_PLANT == "A15+B_hw1124"
 if HW_RUN != bool(CORE.HW_LEG):
     raise SystemExit(f"sh_read: run plant {RUN_PLANT!r} but this process's core reads the "
@@ -261,10 +267,19 @@ if HW_RUN != bool(CORE.HW_LEG):
 #: a LINE source in this reader (every max(1, .) floor here is R_h's), so no floor term moves.
 LEGACY_TRAINED_ROLES = ("Amask_old", "Amask_q", "Amask")
 HW_DROPPED_ROLES = LEGACY_TRAINED_ROLES if HW_RUN else ()
+#: NOTE(hw1124 full retrain, integration of PLAN steps 3-4, 2026-11-26): the scripted / zero-network controls whose only
+#: stamps are the legacy plant's (R_old, posture-only, S1 alone, hand back without restore). The chain re-runs only the
+#: controls PLAN Shape row 5 lists on hw1124 (REFS, HOLD, R as R_h at the settled height, the lazy R_h beside the
+#: teacher: hw_p2_stand.py) and the readers refuse legacy-plant stamps, so on the measured leg these are NOT RUN --
+#: dropped exactly like the legacy-trained ones (disclosed in ``hw1124_controls``, never PENDING or exit 4). None is a
+#: line source (every floor here is R_h's): only known-bad expectations / reported rows go.
+LEGACY_STAMP_ROLES = ("R_old", "posture", "S1", "no_restore")
+HW_NOT_RUN_ROLES = LEGACY_STAMP_ROLES if HW_RUN else ()
+HW_EXCLUDED_ROLES = HW_DROPPED_ROLES + HW_NOT_RUN_ROLES
 if HW_RUN:
-    EXPECT = {k: v for k, v in EXPECT.items() if k[1] not in HW_DROPPED_ROLES}
-    NAMED_CLAUSE = {k: v for k, v in NAMED_CLAUSE.items() if k[1] not in HW_DROPPED_ROLES}
-    REPORTED_ROLES = {g: tuple(r for r in v if r not in HW_DROPPED_ROLES) for g, v in REPORTED_ROLES.items()}
+    EXPECT = {k: v for k, v in EXPECT.items() if k[1] not in HW_EXCLUDED_ROLES}
+    NAMED_CLAUSE = {k: v for k, v in NAMED_CLAUSE.items() if k[1] not in HW_EXCLUDED_ROLES}
+    REPORTED_ROLES = {g: tuple(r for r in v if r not in HW_EXCLUDED_ROLES) for g, v in REPORTED_ROLES.items()}
 _RP: dict = {}
 
 
@@ -295,11 +310,23 @@ def hw1124_controls(spec_dropped=()) -> dict:
             "dropped_from_spec": list(spec_dropped),
             "dropped_expectations": ["K1 Amask_old FAIL", "K2 Amask_old FAIL", "K5 Amask PASS"],
             "dropped_reported": ["K1 / K2 Amask_q", "K3 / K4 / K6 Amask"],
+            "not_run_roles": {r: ROLE_TITLE.get(r, r) for r in HW_NOT_RUN_ROLES},
+            "not_run_rule": "legacy-plant stamps only; PLAN Shape row 5 re-runs REFS, HOLD, R (as R_h at the settled "
+                            "height) and the lazy R_h beside the teacher on hw1124, so these known-bad / reported "
+                            "controls are not run there (the readers refuse legacy-plant stamps)",
+            "not_run_expectations": ["K1 R_old FAIL", "K2 R_old FAIL", "K3 S1 FAIL", "K4 no_restore FAIL (miss)",
+                                     "K6 posture FAIL (homed)"],
+            "not_run_reported": ["K1 / K2 / K3 posture"],
+            "controls_on_this_plant": {"R_h": "the lazy R_h beside the teacher (height rows) + its R_h table test "
+                                              "(K3's R_h role); K5's R_h = sn_calib's R row (SN_CONTROL_NAMES)"},
             "k5_amask_head": f"{SN_AMASK_HEAD} not read (sn_calib's own Z1 / Z2d / ST2M / C0R drop: its hw1124_controls)",
             "h_max_recheck": "n/a: facts_hw1124.json's h_max has no rod-force cap (force-free, CHARTER D2); the "
                              "foot-load forces are still computed and reported",
             "k3_na_cells": list(_tc().K3_NA_CELLS),
-            "k3_tops_above_train_max_m": list(_tc().K3_TOPS_ABOVE_TRAIN_MAX_M)}
+            "k3_tops_above_train_max_m": list(_tc().K3_TOPS_ABOVE_TRAIN_MAX_M),
+            "k3_gated_tops_m": list(_tc().K3_GATED_TOPS_M), "k3_gated_cells": list(_tc().K3_GATED_CELLS),
+            "k3_ungated_eval_tops_m": list(_tc().K3_UNGATED_EVAL_TOPS_M),
+            "k3_gating_rule": _tc().k3_gating_rule_hw()}
 
 
 # ===================================================================================== lazy loaders
@@ -1079,10 +1106,25 @@ def refs_onsets(spec: dict, seeds=SEEDS) -> dict:
             out[s] = {"onset_median_s": None if v is None else float(v), "stamp": None, "source": "spec override",
                       "status": "ok" if v is not None else "missing"}
             continue
-        P = P or _P()
         name = spec.get("refs") or REFS_NAME
+        if HW_RUN and name == REFS_NAME:
+            # hw1124 (integration 2026-11-26): the S1-era REFS is a legacy-plant walker; the spec must name this
+            # run's own REFS(walker) -- never a silent fallback to the legacy default
+            out[s] = {"onset_median_s": None, "stamp": None, "source": f"spec refs {name!r}", "status": "invalid",
+                      "reasons": [f"{REFS_NAME} is the legacy default REFS; on {RUN_PLANT} the spec must name this "
+                                  "run's REFS(walker)"]}
+            continue
+        P = P or _P()
         lr = Path(spec["lr_root"]) if spec.get("lr_root") else P.LROUT
         stamp = P.newest_stamp(name, P.WS, s, lr)
+        # the onset line's source must have run on the run plant (realized_plant.stamp_plant_problems; a mismatch is
+        # INVALID, never a reading -- legacy: an A15+B stamp passes, as before)
+        bad = [f"{r} (run plant {RUN_PLANT})" for r in realized_plant().stamp_plant_problems(stamp, RUN_PLANT)] \
+            if stamp else []
+        if bad:
+            out[s] = {"onset_median_s": None, "stamp": stamp, "source": f"p2_read.walkstop_read({name} {P.WS} es{s})",
+                      "status": "invalid", "reasons": bad}
+            continue
         w = P.walkstop_read(stamp) if stamp else None
         out[s] = {"onset_median_s": (w or {}).get("onset_median_s"), "stamp": stamp,
                   "source": f"p2_read.walkstop_read({name} {P.WS} es{s})",
@@ -1098,6 +1140,12 @@ def gate_k4(role: str, views: dict, refs_on: dict, seeds=SEEDS) -> dict:
         v, ref = _view(views, role, s, "K4"), _view(views, "R_h", s, "K4")
         st = _st(v)
         inv += _inv(role, s, v)
+        ro0 = (refs_on or {}).get(s) or {}
+        if ro0.get("status") == "invalid":
+            # hw1124 (integration): the onset line's REFS source ran on another plant (or is the legacy default on the
+            # measured leg) -- INVALID whatever the head's stamps (a line source never reads PENDING when it is bad)
+            inv += [f"[REFS] es{s} {ro0.get('stamp')}: {r} -- the onset line's source is INVALID"
+                    for r in (ro0.get("reasons") or ["invalid"])]
         names = (f"miss es{s} <= max({FALL_FLOOR}, R_h's)", f"exit falls es{s} <= max({FALL_FLOOR}, R_h's)",
                  f"onset excess p90 es{s} <= 0 s")
         if st != "ok":
@@ -1382,9 +1430,12 @@ def gate_k3(role: str, tables: dict, seeds=SEEDS) -> dict:
                 reported_cells=list(TC.K3_REPORTED_CELLS),
                 statistic=f"sh_table_core: the {len(TC.K3_GATED_CELLS)} GATED cells {list(TC.K3_GATED_CELLS)} (n >= "
                           f"{TC.ENVS_PER_CELL} each, per seed) pooled as start type 'tables': k3_line STOOD rate >= "
-                          "R_h's - max(5 pp, 2 SE), falls / 100 <= max(1, R_h's); the reported cells (18-in table, "
-                          "every rod_min cell, every ground cell) and the ground line are reported, never gated "
-                          "(CHARTER section 3, step-4 decision)")
+                          "R_h's - max(5 pp, 2 SE), falls / 100 <= max(1, R_h's); "
+                          + ("the reported cells (18-in table, every rod_min cell, every ground cell) and the ground "
+                             "line are reported, never gated (CHARTER section 3, step-4 decision)" if not HW_RUN else
+                             f"the reported cells (the eval tops above the training range "
+                             f"{list(TC.K3_UNGATED_EVAL_TOPS_M)} and the 18-in table) are reported, never gated; "
+                             "ground / rod_min cells n/a (hw1124 retrain CHARTER D17 / D12)"))
 
 
 def k3_premise(tables: dict, seeds=SEEDS) -> dict:
@@ -1674,9 +1725,10 @@ def _force_invalid(res: dict, reasons: list[str]) -> dict:
 # ===================================================================================== spec + IO
 def load_spec(path) -> dict:
     spec = json.loads(Path(path).read_text())
-    if HW_DROPPED_ROLES:
-        # hw1124 (D8): a legacy-trained control in the spec is dropped with a disclosure, never read
-        drop = [r for r in (spec.get("roles") or {}) if r in HW_DROPPED_ROLES]
+    if HW_EXCLUDED_ROLES:
+        # hw1124 (D8 + the not-run legacy-stamp controls): a control the measured leg has no stamps for is dropped
+        # from the spec with a disclosure, never read
+        drop = [r for r in (spec.get("roles") or {}) if r in HW_EXCLUDED_ROLES]
         if drop:
             spec = dict(spec, roles={r: v for r, v in spec["roles"].items() if r not in drop},
                         hw1124_dropped_roles=drop)

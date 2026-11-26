@@ -19,7 +19,9 @@ CHARTER section 3 "USER DECISION at the step-4 stop: narrow stand-up to tall tab
   ``frozen.k3_reported_tops_m`` = 0.4572, sorted by height) and ``ground``.
 * GATED vs REPORTED (:data:`K3_GATED_CELLS`): the 6 cells gated tops x gated poses (``frozen.k3_gated_poses`` =
   knee_folded / random) decide every K3 line, the R_h floor and its STOP; every other cell (the 18-in table, every
-  rod_min cell, every ground cell: :data:`K3_REPORTED_CELLS`) is run, read and reported, never gated.
+  rod_min cell, every ground cell: :data:`K3_REPORTED_CELLS`) is run, read and reported, never gated. On A15+B_hw1124
+  (hw1124 retrain CHARTER D17) the gated tops are the eval tops inside the training range only (0.635 m: 2 gated
+  cells); 0.6985 / 0.762 m are reported (:data:`K3_UNGATED_EVAL_TOPS_M`), ground and rod_min n/a (D12).
 * POSES (every surface): ``knee_folded`` (the real retracted pose, user), ``rod_min`` (both lead screws at their minimum)
   -- both the predecessor's :func:`sn_table_core.retracted_pose` -- and ``random`` folds: per env, hip uniform on a
   0.5-deg grid in [-44.5, -30] deg, knee uniform in [max(knee at the knee-rod minimum, knee stop + 0.5 deg), the largest
@@ -150,8 +152,10 @@ STAND_CONTROLLERS = ("stand_net", "amask_old")
 #: the one controller a residual deadband (--deadband) may run on (CHARTER 2026-10-14 probe)
 DEADBAND_CONTROLLER = "stand_net"
 REF_CONTROLLER = "r_h"
-#: the GATED K3 tops (CHARTER-frozen, re-scoped at the step-4 stop: 0.635 / 0.6985 / 0.762)
-K3_TOPS_M = tuple(float(t) for t in SH.FROZEN["k3_eval_tops_m"])
+#: the frozen K3 EVAL tops (CHARTER-frozen, re-scoped at the step-4 stop: 0.635 / 0.6985 / 0.762)
+K3_EVAL_TOPS_M = tuple(float(t) for t in SH.FROZEN["k3_eval_tops_m"])
+#: the GATED K3 tops (legacy: every frozen eval top; hw1124: the trained ones only, CHARTER D17 below)
+K3_TOPS_M = K3_EVAL_TOPS_M
 #: tops run and read but never gated (the 18-in table)
 K3_REPORTED_TOPS_M = tuple(float(t) for t in SH.FROZEN["k3_reported_tops_m"])
 #: the poses whose cells on the gated tops are gated (knee_folded, random); rod_min cells are reported only
@@ -162,6 +166,21 @@ if SH.HW_LEG:
     # NOTE(hw1124 retrain step 3): the trainer's own rule (sh_dagger_spec.top_max_for), the restore bound recomputed from
     # the measured leg's walking height binds: min(0.805, 1.289 - 0.264, 0.9134 - 0.15875 - 0.10) = 0.65465
     TOP_MAX_TRAIN_M = min(TOP_MAX_TRAIN_M, SH.H_MAX - SH.table_cmd_margin_m(), SH.restore_top_max_m())
+#: NOTE(hw1124 full retrain, CHARTER D17, Nick 2026-11-26): on A15+B_hw1124 K3 GATES the table top the stand net
+#: trains on -- the eval tops inside the restore-bound training range [TOP_MIN_M, TOP_MAX_TRAIN_M] = [0.635, 0.65465],
+#: i.e. 0.635 m only. The 0.6985 / 0.762 m tops (above it, never trained on) MOVE to the reported tops: run, read and
+#: reported, never gated; the R_h floor reads the gated tops only. Moved BEFORE the surfaces / gated sets are built,
+#: so every K3 set follows (and "every gated top is a trained top" holds on both plants). Legacy: nothing moves.
+K3_UNGATED_EVAL_TOPS_M = ()
+if SH.HW_LEG:
+    K3_UNGATED_EVAL_TOPS_M = tuple(t for t in K3_EVAL_TOPS_M if t > TOP_MAX_TRAIN_M + 1e-9)
+    K3_TOPS_M = tuple(t for t in K3_EVAL_TOPS_M if t not in K3_UNGATED_EVAL_TOPS_M)
+    K3_REPORTED_TOPS_M = tuple(sorted(K3_REPORTED_TOPS_M + K3_UNGATED_EVAL_TOPS_M))
+    if not K3_TOPS_M:
+        raise RuntimeError(f"sh_table_core: no K3 eval top {K3_EVAL_TOPS_M} inside the training range "
+                           f"[{TOP_MIN_M}, {TOP_MAX_TRAIN_M}] (CHARTER D17 gates the trained tops only)")
+#: the gated tops (an alias kept for the readers' records)
+K3_GATED_TOPS_M = K3_TOPS_M
 if not set(K3_GATED_POSES) <= set(POSES) or set(K3_TOPS_M) & set(K3_REPORTED_TOPS_M):
     raise RuntimeError(f"sh_table_core: frozen K3 cells inconsistent (gated poses {K3_GATED_POSES} vs {POSES}; "
                        f"tops {K3_TOPS_M} / reported {K3_REPORTED_TOPS_M})")
@@ -180,7 +199,8 @@ K3_CELLS = tuple(f"{s}{CELL_SEP}{p}" for s in SURFACES for p in POSES)
 K3_GATED_SURFACES = tuple(surface_id(t) for t in K3_TOPS_M)
 #: THE GATED SET (CHARTER step-4 decision): gated tops x gated poses -- every K3 line, the R_h floor and its STOP
 K3_GATED_CELLS = tuple(f"{s}{CELL_SEP}{p}" for s in K3_GATED_SURFACES for p in K3_GATED_POSES)
-#: run, read and reported, never gated: the 18-in table, every rod_min cell, every ground cell
+#: run, read and reported, never gated: the 18-in table, every rod_min cell, every ground cell (hw1124, D17: also the
+#: 0.6985 / 0.762 m tops' cells)
 K3_REPORTED_CELLS = tuple(c for c in K3_CELLS if c not in K3_GATED_CELLS)
 #: NOTE(hw1124 full retrain, PLAN step 3 / CHARTER D12, 2026-11-26): no ground-start port -- on A15+B_hw1124 every
 #: GROUND cell and every rod_min cell (all of them REPORTED only) is n/a: never run (``parse_cells`` drops them from
@@ -271,10 +291,11 @@ def k3_cmd_margin_m() -> float:
 if SH.HW_LEG:
     CMD_MARGIN_EVAL_M = k3_cmd_margin_m()
     GROUND_CMD_RISE_M = CMD_MARGIN_EVAL_M - BODY_HALF_Z_M - SPAWN_CLEARANCE_M
-#: NOTE(hw1124 retrain step 3): the GATED K3 tops above the training range (the frozen tops 0.635 / 0.6985 / 0.762 were
+#: NOTE(hw1124 retrain step 3; D17): the frozen K3 eval tops above the training range (0.635 / 0.6985 / 0.762 were
 #: chosen under the legacy restore bound 0.805; on A15+B_hw1124 that bound is 0.65465, so 0.6985 / 0.762 are evaluated
-#: but never trained on). Disclosed in every facts record (``k3_tops_above_train_max_m``); empty on the legacy plant.
-K3_TOPS_ABOVE_TRAIN_MAX_M = tuple(t for t in K3_TOPS_M if t > TOP_MAX_TRAIN_M + 1e-9)
+#: but never trained on -- and, CHARTER D17, reported, never gated: :data:`K3_UNGATED_EVAL_TOPS_M`). Disclosed in every
+#: facts record (``k3_tops_above_train_max_m``); empty on the legacy plant.
+K3_TOPS_ABOVE_TRAIN_MAX_M = tuple(t for t in K3_EVAL_TOPS_M if t > TOP_MAX_TRAIN_M + 1e-9)
 
 STOOD_DEFINITION = (
     "K3 STOOD iff, over the last 3.0 s (150 control steps): (1) the ROOT risen >= 0.10 m above its realised spawn root "
@@ -1244,14 +1265,29 @@ def merge_cells(paths) -> dict:
 
 def gating_record() -> dict:
     """Which K3 cells decide and which are reported (the merge summary and the facts record carry it)."""
-    return {"gated_cells": list(K3_GATED_CELLS), "reported_cells": list(K3_REPORTED_CELLS),
-            "gated_tops_m": list(K3_TOPS_M), "gated_poses": list(K3_GATED_POSES),
-            "reported_tops_m": list(K3_REPORTED_TOPS_M), "gated_start_types": list(START_TYPES),
-            "reported_start_types": list(REPORTED_START_TYPES),
-            "rule": "CHARTER section 3, USER DECISION at the step-4 stop (narrow stand-up to tall tables): the K3 line "
-                    "(tables pooled over the 6 gated cells per env seed) and the R_h floor (per gated top pooled over "
-                    "the gated poses) read the gated cells only; the reported cells (the 18-in table, every rod_min "
-                    "cell, every ground cell) are run and read, never gated"}
+    rec = {"gated_cells": list(K3_GATED_CELLS), "reported_cells": list(K3_REPORTED_CELLS),
+           "gated_tops_m": list(K3_GATED_TOPS_M), "gated_poses": list(K3_GATED_POSES),
+           "reported_tops_m": list(K3_REPORTED_TOPS_M), "gated_start_types": list(START_TYPES),
+           "reported_start_types": list(REPORTED_START_TYPES),
+           "rule": "CHARTER section 3, USER DECISION at the step-4 stop (narrow stand-up to tall tables): the K3 line "
+                   "(tables pooled over the 6 gated cells per env seed) and the R_h floor (per gated top pooled over "
+                   "the gated poses) read the gated cells only; the reported cells (the 18-in table, every rod_min "
+                   "cell, every ground cell) are run and read, never gated"}
+    if SH.HW_LEG:
+        rec.update(ungated_eval_tops_m=list(K3_UNGATED_EVAL_TOPS_M), na_cells=list(K3_NA_CELLS),
+                   rule=k3_gating_rule_hw())
+    return rec
+
+
+def k3_gating_rule_hw() -> str:
+    """The K3 gating rule on A15+B_hw1124 (CHARTER D12 + D17), with the numbers this core derives."""
+    return (f"hw1124 retrain CHARTER D17 (Nick 2026-11-26): K3 gates the table top the stand net trains on -- the "
+            f"eval tops inside the restore-bound training range [{TOP_MIN_M:g}, {TOP_MAX_TRAIN_M:g}] m: "
+            f"{list(K3_GATED_TOPS_M)} x the gated poses {list(K3_GATED_POSES)} = {len(K3_GATED_CELLS)} cells; the K3 "
+            f"line (tables pooled over the gated cells per env seed) and the R_h floor (per gated top pooled over the "
+            f"gated poses) read these only. The eval tops above the training range {list(K3_UNGATED_EVAL_TOPS_M)} "
+            f"and the 18-in table are run, read and reported, never gated; ground and rod_min cells are n/a (D12, no "
+            f"ground-start port)")
 
 
 def _f(v, spec: str, width: int) -> str:
@@ -1356,7 +1392,8 @@ def build_facts(cells=None) -> dict:
             "k3_gated_cells": list(K3_GATED_CELLS), "k3_reported_cells": list(K3_REPORTED_CELLS),
             "gating": gating_record(), "train_top_range_m": [TOP_MIN_M, TOP_MAX_TRAIN_M],
             **({"leg_geometry": STC.LEG_GEOMETRY, "k3_tops_above_train_max_m": list(K3_TOPS_ABOVE_TRAIN_MAX_M),
-                "k3_na_cells": list(K3_NA_CELLS)} if SH.HW_LEG else {}),
+                "k3_na_cells": list(K3_NA_CELLS), "k3_gated_tops_m": list(K3_GATED_TOPS_M),
+                "k3_ungated_eval_tops_m": list(K3_UNGATED_EVAL_TOPS_M)} if SH.HW_LEG else {}),
             "k3_episode_s": k3_episode_s(),
             "floor_rule": "floor reference = the highest terrain point under the pose's pivot / knee / toe points and "
                           "the body corners / centre (raycast at spawn); table top and root z are above it",
