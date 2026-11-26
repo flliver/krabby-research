@@ -62,3 +62,10 @@ plan approved to execute 2026-11-26 ("Go").
   Follow-up (pinned files, so after T*, before the post-T* dry): the stamp's `scripts` root reports the first portion
   of the `scripts` namespace package, which is Isaac's extscache, not the repo's parkour/scripts; make the helper
   report the repo portion and the dry check (A) judge it, or check A fails loudly on every stamp.
+- 2026-11-26 18:18 Walker dry pass done (6.0 h): all 9 stages launched and read on hw1124 (gate0 empty, amended
+  thresholds); 20-it stand-ins HALT their floors as expected (accepted, dry only). Found a port bug: the paired
+  0-kg check reads its R / 99 % guard table from <spec dir>/threshold_inputs.yaml, absent in this dir, so every
+  head failed closed ("no 99 % guard entry") -- the real run would have pinned T* to an accepted p3a. Fixed by
+  copying Task 4's threshold_inputs.yaml byte-identical (1da50621); CPU re-read reads the R margins. Relock
+  f21567cb (261 files).
+- 2026-11-26 18:4x Real run H19 started (`pipeline.py run --run H19`).
