@@ -1,0 +1,77 @@
+{
+ "run": "dry",
+ "stage": "c4",
+ "class": "FAIL",
+ "why": "decisive line(s) failed: ['c4.floor.ratio.fwd.es1', 'c4.floor.ratio.side.es1', 'c4.floor.ratio.back.es1', 'c4.floor.side22_notslow']",
+ "at": "2026-11-26T12:46:00",
+ "status": "accepted",
+ "lines": [
+  {
+   "id": "c4.floor.ratio.fwd.es1",
+   "statistic": "translate ratio, fwd",
+   "value": -0.014041052461429117,
+   "line": 0.5,
+   "direction": ">=",
+   "rate": 0.00821241353743709,
+   "unvalidated": true,
+   "env_seed": 1
+  },
+  {
+   "id": "c4.floor.ratio.side.es1",
+   "statistic": "translate ratio, side",
+   "value": 0.004660921280691304,
+   "line": 0.5,
+   "direction": ">=",
+   "rate": 0.0055616355267688895,
+   "unvalidated": false,
+   "env_seed": 1
+  },
+  {
+   "id": "c4.floor.ratio.back.es1",
+   "statistic": "translate ratio, back",
+   "value": 0.018076063652891643,
+   "line": 0.5,
+   "direction": ">=",
+   "rate": 0.015576776110174707,
+   "unvalidated": true,
+   "env_seed": 1
+  },
+  {
+   "id": "c4.floor.side22_notslow",
+   "statistic": "side22_25lr feet_ss class, both hands not SLOW / DEAD",
+   "value": [
+    "DEAD",
+    "DEAD"
+   ],
+   "line": "notslow",
+   "rate": 0.0724599038767888,
+   "unvalidated": false
+  }
+ ],
+ "chance_rate_sum": 0.10181072905116949,
+ "chance_rate_unmodelled": [],
+ "chance_rate_note": "each failed decisive line's chance-HALT rate from thresholds.json (PLAN Rule; reported, not capped), summed over the lines WITH a modelled rate; chance_rate_unmodelled lists the rest -- degenerate fixed-t lines (sigma_hat 0: rate None, 'degenerate/unvalidated', CHARTER 2026-10-21 decision C), live-kill and drift lines (unvalidated, no rate)",
+ "gate": "parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/dry/gates/c4.json",
+ "subtree": [
+  "c5",
+  "c6",
+  "c6x",
+  "p2a",
+  "p3a",
+  "p3b",
+  "p3c",
+  "tstar"
+ ],
+ "options": [
+  "accept-chance",
+  "amend",
+  "abort"
+ ],
+ "resolution": {
+  "by": "user",
+  "at": "2026-11-26T12:46:18",
+  "kind": "accept-chance",
+  "why": "dry pass: 20-iteration stand-in; FAIL is expected, readers returned verdicts (mechanics check)",
+  "disclosure": "accepted as chance: the run continues and stays eligible as the deliverable, disclosed in the CHARTER and the report (PLAN On FAIL)"
+ }
+}

@@ -1,0 +1,123 @@
+{
+ "run": "dry",
+ "stage": "p2a",
+ "class": "FAIL",
+ "why": "decisive line(s) failed: ['p2a.floor.ratio.fwd.es1', 'p2a.floor.ratio.side.es1', 'p2a.floor.ratio.back.es1', 'p2a.floor.ratio.diag.es1', 'p2a.floor.ratio.fwd.es2', 'p2a.floor.ratio.side.es2', 'p2a.floor.ratio.back.es2', 'p2a.floor.ratio.diag.es2', 'p2a.floor.side22_fastfast']",
+ "at": "2026-11-26T16:08:21",
+ "status": "accepted",
+ "lines": [
+  {
+   "id": "p2a.floor.ratio.fwd.es1",
+   "statistic": "translate ratio, fwd",
+   "value": 0.06391027816138406,
+   "line": 0.7,
+   "direction": ">=",
+   "rate": 0.009319592588325683,
+   "unvalidated": false,
+   "env_seed": 1
+  },
+  {
+   "id": "p2a.floor.ratio.side.es1",
+   "statistic": "translate ratio, side",
+   "value": 0.0063214327018487415,
+   "line": 0.7,
+   "direction": ">=",
+   "rate": 0.0013607710937450816,
+   "unvalidated": false,
+   "env_seed": 1
+  },
+  {
+   "id": "p2a.floor.ratio.back.es1",
+   "statistic": "translate ratio, back",
+   "value": -0.03323737874826829,
+   "line": 0.7,
+   "direction": ">=",
+   "rate": 0.012870970837051268,
+   "unvalidated": false,
+   "env_seed": 1
+  },
+  {
+   "id": "p2a.floor.ratio.diag.es1",
+   "statistic": "translate ratio, diag",
+   "value": 0.01479991592519113,
+   "line": 0.7,
+   "direction": ">=",
+   "rate": 0.013629913445113767,
+   "unvalidated": false,
+   "env_seed": 1
+  },
+  {
+   "id": "p2a.floor.ratio.fwd.es2",
+   "statistic": "translate ratio, fwd",
+   "value": 0.05944265918703333,
+   "line": 0.7,
+   "direction": ">=",
+   "rate": 0.0095953910178814,
+   "unvalidated": false,
+   "env_seed": 2
+  },
+  {
+   "id": "p2a.floor.ratio.side.es2",
+   "statistic": "translate ratio, side",
+   "value": 0.0051948386287589375,
+   "line": 0.7,
+   "direction": ">=",
+   "rate": 0.002009614485109632,
+   "unvalidated": false,
+   "env_seed": 2
+  },
+  {
+   "id": "p2a.floor.ratio.back.es2",
+   "statistic": "translate ratio, back",
+   "value": -0.032881906894360304,
+   "line": 0.7,
+   "direction": ">=",
+   "rate": 0.013733721824122226,
+   "unvalidated": false,
+   "env_seed": 2
+  },
+  {
+   "id": "p2a.floor.ratio.diag.es2",
+   "statistic": "translate ratio, diag",
+   "value": 0.014921609569681485,
+   "line": 0.7,
+   "direction": ">=",
+   "rate": 0.012787063637716947,
+   "unvalidated": false,
+   "env_seed": 2
+  },
+  {
+   "id": "p2a.floor.side22_fastfast",
+   "statistic": "side22_25lr feet_ss class, both hands FAST/FAST",
+   "value": [
+    "DEAD",
+    "DEAD"
+   ],
+   "line": "fastfast",
+   "rate": 0.04454578668986031,
+   "unvalidated": false
+  }
+ ],
+ "chance_rate_sum": 0.11985282561892632,
+ "chance_rate_unmodelled": [],
+ "chance_rate_note": "each failed decisive line's chance-HALT rate from thresholds.json (PLAN Rule; reported, not capped), summed over the lines WITH a modelled rate; chance_rate_unmodelled lists the rest -- degenerate fixed-t lines (sigma_hat 0: rate None, 'degenerate/unvalidated', CHARTER 2026-10-21 decision C), live-kill and drift lines (unvalidated, no rate)",
+ "gate": "parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/dry/gates/p2a.json",
+ "subtree": [
+  "p3a",
+  "p3b",
+  "p3c",
+  "tstar"
+ ],
+ "options": [
+  "accept-chance",
+  "amend",
+  "abort"
+ ],
+ "resolution": {
+  "by": "user",
+  "at": "2026-11-26T16:08:23",
+  "kind": "accept-chance",
+  "why": "dry pass: 20-iteration stand-in; FAIL is expected, readers returned verdicts (mechanics check)",
+  "disclosure": "accepted as chance: the run continues and stays eligible as the deliverable, disclosed in the CHARTER and the report (PLAN On FAIL)"
+ }
+}
