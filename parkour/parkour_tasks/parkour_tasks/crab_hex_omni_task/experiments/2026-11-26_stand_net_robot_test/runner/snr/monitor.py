@@ -103,13 +103,14 @@ class Monitor:
 
     # ------------------------------------------------------------------ periodic
     def loop_tick(self, now: float, period_s: float) -> list[Trigger]:
-        """Called on every runner service pass: a gap above the period + ``loop_stall_extra_s`` is a stall."""
+        """Called on every runner service pass (every few ms): a gap above ``loop_stall_extra_s`` (PLAN's 100 ms,
+        absolute) is a stall. The tick-lateness check, relative to the net period, is the runner's."""
         out = []
         if self.last_loop_t is not None and self.armed:
             gap = now - self.last_loop_t
-            if gap > period_s + self.s.loop_stall_extra_s:
+            if gap > self.s.loop_stall_extra_s:
                 out.append(Trigger("loop_stall", f"{gap * 1e3:.0f} ms between runner loop passes "
-                                                 f"(limit {(period_s + self.s.loop_stall_extra_s) * 1e3:.0f} ms)"))
+                                                 f"(limit {self.s.loop_stall_extra_s * 1e3:.0f} ms)"))
         self.last_loop_t = now
         return out
 
@@ -242,7 +243,8 @@ class Monitor:
         if not (self.armed and self.stage == "floor"):
             return []
         r = [max(-1.0, min(1.0, float(x))) for x in list(mu18)[6:18]]
-        bad = [(L.ACTION_JOINTS[6 + i], round(v, 3)) for i, v in enumerate(r) if abs(v) >= self.s.deadband]
+        lim = self.s.floor_residual_trigger
+        bad = [(L.ACTION_JOINTS[6 + i], round(v, 3)) for i, v in enumerate(r) if abs(v) >= lim]
         if bad:
-            return [Trigger("residual", f"past the {self.s.deadband} deadband: {bad}")]
+            return [Trigger("residual", f"at or past the {lim} floor residual limit: {bad}")]
         return []

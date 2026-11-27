@@ -1,4 +1,11 @@
-"""Repo layout, the plant environment, joint names and the observation's column map.
+"""snr: the laptop runner for the stand-net robot test (PLAN.md A1).
+
+``snr`` is a namespace package (no ``__init__.py``: tests/unit/test_experiment_layout.py forbids package markers under
+experiments/, so Isaac's import_packages never imports campaign code). Runtime imports are torch, numpy, pyserial and
+the repo's own modules only (PLAN D5); every module here works on Windows; the PTY harness that rehearses the runner
+lives in ``../a3`` and is not part of the runner path.
+
+This module: the repo layout, the plant environment, joint names and the observation's column map.
 
 The runner loads the trainer's own stand code by path from this checkout (CARD "Keep the repo layout"), so the
 laptop needs the same tree. Nothing here imports torch.

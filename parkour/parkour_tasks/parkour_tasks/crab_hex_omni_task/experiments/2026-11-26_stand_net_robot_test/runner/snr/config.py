@@ -24,7 +24,8 @@ class Settings:
     # the net (D1: H19's net drops in by changing these two)
     ckpt_path: str = MODEL_1500
     ckpt_sha256: str = MODEL_1500_SHA
-    deadband: float = 0.25
+    deadband: float = 0.25                     # the action deadband the net was trained with (must be 0.25)
+    floor_residual_trigger: float = 0.25       # the floor residual abort, |r| >= this (<= deadband)
     # the port
     port: str = "COM6"
     baud: int = 250000
@@ -45,6 +46,7 @@ class Settings:
     target_still_s: float = 0.3
     leg_spread_edges: float = 60.0             # B5 sets it from the unloaded spread
     tilt_rad: float = 0.1
+    post_h_watch_s: float = 1.0                # after every H: telemetry must show every joint undriven
     imu_max_age_s: float = 0.5
     table_hip_max: float = 560.0
     table_hip_abort_margin: float = 20.0
@@ -107,6 +109,53 @@ class Settings:
 
     def to_dict(self) -> dict:
         return asdict(self)
+
+    def problems(self) -> list[str]:
+        """Range checks (S11): a slip in the JSON must not lengthen a jog or switch a PLAN trigger off."""
+        out = []
+
+        def rng(name, lo, hi):
+            v = getattr(self, name)
+            try:
+                ok = lo <= float(v) <= hi
+            except (TypeError, ValueError):
+                ok = False
+            if not ok:
+                out.append(f"{name}={v!r} outside [{lo}, {hi}]")
+        if self.deadband != 0.25:
+            out.append(f"deadband={self.deadband!r}: model_1500 was trained at 0.25")
+        rng("floor_residual_trigger", 0.0, self.deadband)
+        rng("net_hz", 5.0, 20.0)
+        rng("max_step_counts", 5.0, 50.0)
+        rng("follower_age_s", 0.05, 0.3)
+        rng("front_age_s", 0.1, 1.0)
+        rng("loop_stall_extra_s", 0.05, 0.2)
+        if self.prestall_pwm != 60 or self.prestall_edges != 3 or self.prestall_window_s != 0.5:
+            out.append("the pre-stall rule is PLAN's: PWM 60, 3 edges, 0.5 s")
+        rng("stop_band_edges", 5.0, 40.0)
+        rng("wrong_way_margin_edges", 2.0, 30.0)
+        rng("leg_spread_edges", 10.0, 150.0)
+        rng("tilt_rad", 0.02, 0.2)
+        rng("imu_max_age_s", 0.1, 1.0)
+        rng("post_h_watch_s", 0.5, 3.0)
+        if self.table_hip_max != 560.0:
+            out.append("table_hip_max is PLAN's 560")
+        rng("table_hip_abort_margin", 0.0, 40.0)
+        lo, hi = self.floor_hip_band
+        if not (300.0 <= lo < hi <= 620.0):
+            out.append(f"floor_hip_band {self.floor_hip_band} outside 300-620")
+        if not all(60 <= int(p) <= 150 for p in self.c1_pwms):
+            out.append(f"c1_pwms {self.c1_pwms}: each 60-150 (+ = extend)")
+        rng("c1_push_s", 0.2, 1.0)
+        rng("c1_still_s", 0.1, 0.5)
+        rng("c1_backdrive_s", 0.0, 10.0)
+        rng("settle_timeout_s", 3.0, 60.0)
+        if not all(10 <= int(x) <= 300 for x in self.b2_steps_edges):
+            out.append(f"b2_steps_edges {self.b2_steps_edges}: each 10-300")
+        rng("b3_step_edges", 20, 150)
+        if self.imu_mode not in ("zeros", "live"):
+            out.append(f"imu_mode {self.imu_mode!r}: zeros or live")
+        return out
 
 
 #: thresholds PLAN leaves to the robot steps (AUDIT "Still set provisionally on the robot")

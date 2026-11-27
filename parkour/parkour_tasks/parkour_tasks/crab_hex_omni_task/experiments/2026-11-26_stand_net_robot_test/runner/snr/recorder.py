@@ -37,19 +37,32 @@ class Recorder:
         self._events = open(self.dir / "events.jsonl", "a", encoding="utf-8", buffering=1)
         self.n_steps = 0
         self.events: list[dict] = []          # in memory too (gates, the A3 harness)
+        #: set (never raised) when a write fails: the runner's service loop turns it into a stop-and-ask (S1)
+        self.logging_failed: str | None = None
+
+    def _write(self, fh, text: str) -> None:
+        if self.logging_failed is not None:
+            return
+        try:
+            if not fh.closed:
+                fh.write(text)
+        except Exception as exc:  # noqa: BLE001  -- a full disk or a removed drive never reaches an H path
+            self.logging_failed = f"{type(exc).__name__}: {exc}"
 
     def raw(self, direction: str, t: float, line: str) -> None:
         """``<wall time>\t<monotonic time>\t<RX|TX>\t<line>`` (the runner's timers all run on the monotonic one)."""
         with self._lock:
-            if not self._raw.closed:
-                self._raw.write(f"{time.time():.6f}\t{t:.6f}\t{direction}\t{line}\n")
+            self._write(self._raw, f"{time.time():.6f}\t{t:.6f}\t{direction}\t{line}\n")
 
     def event(self, kind: str, **data) -> dict:
         rec = {**_clean(data), "t": time.time(), "kind": kind}      # a field never overwrites the timestamp
+        try:
+            line = json.dumps(rec) + "\n"
+        except Exception as exc:  # noqa: BLE001
+            line = json.dumps({"t": rec["t"], "kind": kind, "unserialisable": repr(exc)}) + "\n"
         with self._lock:
             self.events.append(rec)
-            if not self._events.closed:
-                self._events.write(json.dumps(rec) + "\n")
+            self._write(self._events, line)
         return rec
 
     def step(self, *, obs=None, **data) -> None:
@@ -58,23 +71,31 @@ class Recorder:
             import numpy as np  # noqa: PLC0415
 
             rec["obs_f32_b64"] = base64.b64encode(np.asarray(obs, dtype=np.float32).tobytes()).decode("ascii")
+        try:
+            line = json.dumps(rec) + "\n"
+        except Exception as exc:  # noqa: BLE001
+            line = json.dumps({"t": rec["t"], "unserialisable": repr(exc)}) + "\n"
         with self._lock:
             self.n_steps += 1
-            if not self._steps.closed:
-                self._steps.write(json.dumps(rec) + "\n")
+            self._write(self._steps, line)
 
-    def flush(self) -> None:
+    def flush(self, *, fsync: bool = True) -> None:
         with self._lock:
             for fh in (self._raw, self._steps, self._events):
-                if not fh.closed:
-                    fh.flush()
-                    try:
-                        os.fsync(fh.fileno())
-                    except OSError:
-                        pass
+                try:
+                    if not fh.closed:
+                        fh.flush()
+                        if fsync:
+                            os.fsync(fh.fileno())
+                except Exception as exc:  # noqa: BLE001
+                    if self.logging_failed is None:
+                        self.logging_failed = f"{type(exc).__name__}: {exc}"
 
     def close(self) -> None:
         self.flush()
         with self._lock:
             for fh in (self._raw, self._steps, self._events):
-                fh.close()
+                try:
+                    fh.close()
+                except Exception:  # noqa: BLE001
+                    pass

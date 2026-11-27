@@ -45,6 +45,13 @@ def counts_from_pos(joint: str, pos: float, S: float | None = None) -> float:
     return float(S) * (1.0 - float(pos))
 
 
+def counts_from_t(joint: str, t_value: float, S: float | None = None) -> float:
+    """A T value -> hip counts / knee c (the inverse of :func:`t_from_counts`, before the firmware's truncation)."""
+    if joint.endswith("HL"):
+        return float(t_value) * HIP_FULL_COUNTS
+    return float(S) * (1.0 - float(t_value))
+
+
 def t_from_counts(joint: str, counts: float, S: float | None = None) -> float:
     if joint.endswith("HL"):
         return float(counts) / HIP_FULL_COUNTS

@@ -1,15 +1,21 @@
-"""Non-blocking operator console. The H key is live in every mode and at every prompt.
+"""Non-blocking operator console. Hold All is live in every mode and at every prompt.
 
-* :class:`WindowsConsole` (the laptop): ``msvcrt.kbhit`` / ``getwch``, one key at a time. **Esc** sends H at once,
-  anywhere; so does ``h`` / ``H`` typed as the FIRST key of a line (an empty input buffer). No command or answer
-  starts with an h (re-home is ``rehome``, hold mode is ``fixed``, help is ``?``); an h later in a line (``b2 flhl``)
-  is ordinary text. QuickEdit is switched off for this console (a selection would freeze every print, and with
-  it the loop, the monitor and the H key).
-* :class:`LineConsole` (any OS, no POSIX-only API): a daemon thread reads whole lines from stdin; a line that is
-  ``h`` sends H. For the desktop / a terminal without msvcrt.
-* :class:`ScriptedConsole` (tests, the A3 rehearsal): answers and keys fed by the harness.
+* :class:`WindowsConsole` (the laptop): ``msvcrt.kbhit`` / ``getwch``, one key at a time.
+  - **Esc** is Hold All, always.
+  - **h / H** is Hold All too, except while the typed buffer starts with ``b2`` (the only command that takes joint
+    names such as ``flhl``), and always while the runner drives (a mode ticker or a jog) with no prompt waiting.
+    No command or answer contains an h: ``seek`` re-homes, ``observe`` is shadow mode, ``fixed`` is hold mode,
+    ``?`` is help.
+  - The partial buffer is cleared at the start of every prompt and in every hold (S3), so a stray key can never
+    disable h and an un-Entered ``y`` never answers the next question.
+  - QuickEdit is switched off (a selection would freeze every print, and with it the loop and the hold keys).
+* :class:`LineConsole` (desktop / A3, or the laptop with ``--line-console``): a daemon thread reads whole lines from
+  stdin; a line containing Esc, or made only of h / H characters, is Hold All.
+* :class:`ScriptedConsole` (tests): answers and keys fed by the test.
 
-``poll()`` returns ``("hold", None)`` for an H key, ``("line", text)`` for a finished line, or ``None``.
+``poll()`` returns ``("hold", None)`` for Hold All, ``("line", text)`` for a finished line, or ``None``.
+:func:`default_console` refuses (SystemExit) on Windows when stdin is not a real console, unless the line console
+is asked for explicitly (S6).
 """
 from __future__ import annotations
 
@@ -18,11 +24,23 @@ import sys
 import threading
 
 HOLD_KEYS = ("h", "H")
+ESC = "\x1b"
+#: buffers after which an h is text: only b2 takes joint names (FLHL ...); c1 takes a leg (no h)
+H_TEXT_PREFIXES = ("b2",)
 
 
 class Console:
+    kind = "console"
+    hold_hint = "Esc"
+    #: set by the runner: True while it drives (a ticker or a jog) and no prompt waits for text
+    motion_active = False
+
     def poll(self):
         raise NotImplementedError
+
+    def clear_partial(self) -> str:
+        """Drop any half-typed input; returns what was dropped."""
+        return ""
 
     def say(self, text: str) -> None:
         print(text, flush=True)
@@ -32,6 +50,9 @@ class Console:
 
 
 class WindowsConsole(Console):
+    kind = "windows"
+    hold_hint = "Esc (or h, except while typing 'b2 <joints>')"
+
     def __init__(self, msvcrt_module=None, *, quickedit_off: bool = True):
         if msvcrt_module is None:
             import msvcrt as msvcrt_module  # noqa: PLC0415  (Windows only)
@@ -55,6 +76,18 @@ class WindowsConsole(Console):
         except Exception:  # noqa: BLE001
             return False
 
+    def clear_partial(self) -> str:
+        dropped, self.buf = self.buf, ""
+        if dropped:
+            print(f"  (dropped un-Entered input {dropped!r})", flush=True)
+        return dropped
+
+    def _h_is_text(self) -> bool:
+        if self.motion_active:
+            return False
+        b = self.buf.lstrip().lower()
+        return any(b.startswith(p) for p in H_TEXT_PREFIXES)
+
     def poll(self):
         m = self.msvcrt
         while m.kbhit():
@@ -62,7 +95,7 @@ class WindowsConsole(Console):
             if ch in ("\x00", "\xe0"):          # function / arrow key prefix: drop the second code
                 m.getwch()
                 continue
-            if ch == "\x1b" or (ch in HOLD_KEYS and not self.buf):
+            if ch == ESC or (ch in HOLD_KEYS and not self._h_is_text()):
                 self.buf = ""
                 return ("hold", None)
             if ch == "\x03":
@@ -81,7 +114,15 @@ class WindowsConsole(Console):
         return None
 
 
+def line_is_hold(line: str) -> bool:
+    s = line.strip()
+    return ESC in line or (bool(s) and set(s) <= set(HOLD_KEYS))
+
+
 class LineConsole(Console):
+    kind = "line"
+    hold_hint = "a line with Esc, or h, then Enter"
+
     def __init__(self, stream=None):
         self.q: "queue.Queue[str]" = queue.Queue()
         self.stream = stream or sys.stdin
@@ -97,7 +138,7 @@ class LineConsole(Console):
             line = self.q.get_nowait()
         except queue.Empty:
             return None
-        if line.strip() in HOLD_KEYS:
+        if line_is_hold(line):
             return ("hold", None)
         return ("line", line)
 
@@ -105,12 +146,14 @@ class LineConsole(Console):
 class ScriptedConsole(Console):
     """Feed with :meth:`answer` (a line for the next prompt) and :meth:`press_h`; ``log`` keeps what was said."""
 
+    kind = "scripted"
+
     def __init__(self, answers=None, *, echo: bool = False):
         self.q: "queue.Queue[tuple]" = queue.Queue()
         self.log: list[str] = []
         self.prompts: list[str] = []
         self.echo = echo
-        self.auto = None                  # callable(prompt_text) -> answer or None, for the rehearsal
+        self.auto = None                  # callable(prompt_text) -> answer or None
         for a in answers or ():
             self.answer(a)
 
@@ -143,11 +186,16 @@ class ScriptedConsole(Console):
             print("? " + text, flush=True)
 
 
-def default_console() -> Console:
+def default_console(*, line_console: bool = False) -> Console:
+    """The laptop: a real Windows console (msvcrt), else refuse unless ``line_console``; elsewhere a line console."""
     try:
         import msvcrt  # noqa: F401,PLC0415
     except ImportError:
         return LineConsole()
+    if line_console:
+        return LineConsole()
     if sys.stdin is not None and sys.stdin.isatty():
         return WindowsConsole()
-    return LineConsole()
+    raise SystemExit("stdin is not a Windows console, so Esc / h cannot be read as keys (Git Bash without winpty, an "
+                     "IDE run panel, a pipe). Run from cmd, PowerShell or Windows Terminal, or pass --line-console "
+                     "(Hold All is then a line with Esc or h, then Enter).")

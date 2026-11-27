@@ -162,13 +162,13 @@ def test_front_age_runner_addition(settings):
     assert [t.rule for t in trig] == ["telemetry_age"] and "FRONT" in trig[0].detail
 
 
-def test_loop_stall_relative_to_the_period(settings):
+def test_loop_stall_is_plans_absolute_100_ms(settings):
     m = armed(settings)
     assert m.loop_tick(1.0, 0.1) == []
-    assert m.loop_tick(1.19, 0.1) == []                    # 190 ms < 100 + 100
-    assert [t.rule for t in m.loop_tick(1.40, 0.1)] == ["loop_stall"]
-    assert m.loop_tick(1.45, 0.02) == []
-    assert [t.rule for t in m.loop_tick(1.58, 0.02)] == ["loop_stall"]   # 130 ms > 20 + 100
+    assert m.loop_tick(1.09, 0.1) == []                    # 90 ms
+    assert [t.rule for t in m.loop_tick(1.20, 0.1)] == ["loop_stall"]    # 110 ms > 100, whatever the net period
+    assert m.loop_tick(1.25, 0.02) == []
+    assert [t.rule for t in m.loop_tick(1.36, 0.02)] == ["loop_stall"]
 
 
 def test_pre_stall_rule_and_its_c1_exemption(settings):

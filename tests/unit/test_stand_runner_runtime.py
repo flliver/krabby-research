@@ -102,18 +102,25 @@ def rig(net, tmp_path):
                recorder=Recorder(tmp_path), net=net)
     feed_ready(link)
     r.service()
+    r.homed = True                                     # as after a completed start sequence
+    r.checks_ok.update(boards=True, version=True)
     return r, link, con
 
 
-def answers(con, table):
-    """Answer each prompt from ``table``: (substring, answer) in order of use; '' prompts get nothing."""
+def answers(con, table, *, default=True):
+    """Answer each prompt from ``table``: (substring, answer), first match used once. With ``default`` an unmatched
+    prompt never hangs a test: the menu gets ``quit``, any other question ``n``."""
     pending = list(table)
 
     def auto(text):
+        if not text:
+            return None
         for i, (sub, ans) in enumerate(pending):
             if sub in text:
                 pending.pop(i)
                 return ans
+        if default:
+            return "quit" if text.startswith("snr>") else "n"
         return None
     con.auto = auto
     return pending
@@ -222,9 +229,16 @@ def test_windows_console_hold_keys():
             out.append(k)
         return out
 
-    assert run("rehome\r") == [("line", "rehome")]
-    assert run("b2 flhl 120\r") == [("line", "b2 flhl 120")]
+    assert run("seek\r") == [("line", "seek")]
+    assert run("b2 flhl 120\r") == [("line", "b2 flhl 120")]          # h is text only after b2
     assert run("h") == [("hold", None)]
     assert run("H") == [("hold", None)]
+    assert run(" h") == [("hold", None)]                               # a stray key never disables h (S3)
+    assert run("gh") == [("hold", None)]
     assert run("ne\x1butral\r") == [("hold", None), ("line", "utral")]      # Esc holds anywhere
     assert run("?\r") == [("line", "?")]
+    con = WindowsConsole(FakeMsvcrt("b2 fl"), quickedit_off=False)
+    con.poll()
+    con.motion_active = True                                            # driving, no prompt: any h holds
+    con.msvcrt.keys = list("h")
+    assert con.poll() == ("hold", None)

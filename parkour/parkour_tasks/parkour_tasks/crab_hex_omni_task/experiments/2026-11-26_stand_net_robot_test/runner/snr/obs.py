@@ -4,7 +4,7 @@ Order per net step, as the env does it:
   1. the 89-wide frame from the robot's state now (joints, IMU) + the previous step's executed stand action;
   2. the row = frame | heights (108) | priv_explicit (9) | priv_latent (53) | history (10 x 89, oldest first,
      the frames BEFORE this step, raw/unmasked) -- on the first step the history is the current frame x 10;
-  3. the frame is pushed into the history (the env zeroes the steering columns 6-7 before the push; they are 0 here);
+  3. the frame is pushed into the history as it is (the omni term keeps steering columns 6-7; 0 here anyway);
   4. the heights refresh every 5 steps (the env's ``common_step_counter % 5 == 0``), from the height the body is
      commanded to (the limiter state before this step).
 
@@ -174,7 +174,6 @@ class ObsBuilder:
         row = np.concatenate([f, hts, pe, pl, self.history.reshape(-1)]).astype(np.float32)
         assert row.shape == (L.NUM_OBS,)
         pushed = f.copy()
-        pushed[6:8] = 0.0                      # ZERO_STEERING_HISTORY
         pushed[15] = self.pins.hist_col15
         self.history = np.concatenate([self.history[1:], pushed[None, :]], axis=0)
         self.step_count += 1

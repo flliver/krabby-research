@@ -37,12 +37,20 @@ class TeeSerial:
     def readline(self, *a, **kw):
         raw = self._ser.readline(*a, **kw)
         if raw:
-            self._on_rx(time.monotonic(), raw)
+            try:
+                self._on_rx(time.monotonic(), raw)
+            except Exception:  # noqa: BLE001  -- recording must never kill the SDK's reader thread
+                pass
         return raw
 
     def write(self, data):
-        self._on_tx(time.monotonic(), bytes(data))
-        return self._ser.write(data)
+        """The port write FIRST; recording after it, and it can never raise (S1: a full disk must not block H)."""
+        n = self._ser.write(data)
+        try:
+            self._on_tx(time.monotonic(), bytes(data))
+        except Exception:  # noqa: BLE001
+            pass
+        return n
 
     def __getattr__(self, name):
         return getattr(self._ser, name)
@@ -91,9 +99,9 @@ class Link:
     # ---------------------------------------------------------------- tee callbacks (reader thread / main thread)
     def _on_rx(self, t: float, raw: bytes) -> None:
         line = raw.decode("utf-8", errors="replace").strip()
-        self.recorder.raw("RX", t, line)
         if line:
             self.rx.put((t, line))
+        self.recorder.raw("RX", t, line)
 
     def _on_tx(self, t: float, data: bytes) -> None:
         for line in data.decode("utf-8", errors="replace").splitlines():
@@ -127,17 +135,41 @@ class Link:
         return bool(ser is not None and ser.is_open and self.sdk.running)
 
     def close(self) -> None:
-        """H first (the SDK's close sends none), then close."""
+        """H first, three times 50 ms apart (the SDK's close sends none), then close."""
         try:
             self.send_h()
+            for _ in range(2):
+                time.sleep(0.05)
+                self.send_h()
         finally:
             self.sdk.close()
 
     # ---------------------------------------------------------------- commands
+    #: every H goes out with a LEADING newline: it ends any half-read line first (the firmware's readStringUntil
+    #: would otherwise append "H" to a line that lost its newline -- "150H" -> toInt 150 -- and consume the H);
+    #: an empty line is a no-op in the firmware's command loop (arduino.ino:718-835)
+    H_BYTES = b"\nH\n"
+
     def send_h(self) -> None:
+        """Hold All. Disarms FIRST (the latch: no T, jog or C until the operator re-arms), then writes."""
+        self.armed = False
         with self._lock:
             self.armed = False
-            self.sdk.send_command_joints_hold()
+            ser = self.sdk.ser
+            if ser is None:
+                raise RuntimeError("H refused: the port is not open")
+            ser.write(self.H_BYTES)
+            ser.flush()
+
+    def send_jog_stop(self, joint: str) -> None:
+        """``J<joint> 0``: stops one jogged joint; allowed while disarmed (a stop, never a motion)."""
+        if joint not in layout.HIPS_KNEES:
+            raise ValueError(f"jog stop of {joint} refused")
+        with self._lock:
+            ser = self.sdk.ser
+            if ser is not None:
+                ser.write(f"\nJ{joint} 0\n".encode("ascii"))
+                ser.flush()
 
     def _require_armed(self, what: str) -> None:
         if not self.armed:
@@ -156,10 +188,14 @@ class Link:
             self.sdk.send_command_joints(dict(t_values))
             self.n_tx_t += 1
 
+    JOG_PWM_MAX = 150
+
     def send_jog(self, joint: str, pwm: int) -> None:
         self._require_armed("jog")
         if joint not in layout.HIPS_KNEES:
             raise ValueError(f"jog of {joint} refused")
+        if not -self.JOG_PWM_MAX <= int(pwm) <= self.JOG_PWM_MAX:
+            raise ValueError(f"jog PWM {pwm} outside +-{self.JOG_PWM_MAX}")
         with self._lock:
             self.sdk.send_command_jog(joint, int(pwm))
 

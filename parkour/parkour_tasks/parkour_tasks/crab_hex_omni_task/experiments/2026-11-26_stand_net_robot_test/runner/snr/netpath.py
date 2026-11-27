@@ -180,8 +180,8 @@ class StandNet:
             raise RuntimeError("no checkpoint sha256 configured (AUDIT 14: check model_1500.pt's sha256 at load)")
         self.deadband = self.sh.check_deadband(deadband)
         self.p0, self.p1, self.num_prop, self.num_hist = self.dc.priv_cols(self.cfg)
-        torch.set_grad_enabled(False)
-        self.policy, self.estimator, ck = self.dc.load_strict(ckpt_path, policy_cls, est_cls, self.cfg, "cpu")
+        with torch.no_grad():         # never torch.set_grad_enabled(False): that switches autograd off process-wide
+            self.policy, self.estimator, ck = self.dc.load_strict(ckpt_path, policy_cls, est_cls, self.cfg, "cpu")
         self.iter = ck.get("iter")
         self.torch = torch
 

@@ -67,7 +67,7 @@ def test_history_replicated_on_first_step_then_oldest_first(trainer, kin):
     assert not np.all(hist[:, 65:83] == 0.0)
 
 
-def test_history_push_zeroes_steering_and_sets_col15(trainer, kin):
+def test_history_push_keeps_steering_like_the_omni_env_and_sets_col15(trainer, kin):
     from snr import layout as L
     from snr.obs import ObsBuilder, Pins
 
@@ -76,7 +76,7 @@ def test_history_push_zeroes_steering_and_sets_col15(trainer, kin):
     r1 = b.build(_js(kin, trainer), None, 0.9134)
     assert r1[6] == pytest.approx(0.3) and r1[7] == pytest.approx(-0.2)      # current frame keeps them
     hist = r1[L.HIST0:].reshape(L.N_HIST, L.OBS_BUF)
-    assert hist[-1, 6] == 0.0 and hist[-1, 7] == 0.0                         # ZERO_STEERING_HISTORY on push
+    assert hist[-1, 6] == pytest.approx(0.3) and hist[-1, 7] == pytest.approx(-0.2)   # omni: ZERO_STEERING_HISTORY False
     assert (hist[:, 15] == 0.5).all() and r0[15] == 0.0
 
 
