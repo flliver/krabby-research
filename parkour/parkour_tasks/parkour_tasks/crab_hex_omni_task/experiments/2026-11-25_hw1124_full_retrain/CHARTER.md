@@ -77,3 +77,7 @@ plan approved to execute 2026-11-26 ("Go").
 - 2026-11-26 20:49 s1 gate PASS (P1 early read): survival 1.0 fwd/side/back; tracking ratio fwd 0.950 / side
   0.896 / back 0.953 (F19 0.880 / 0.862 / 0.904; line 0.50); side22 FAST/FAST; no live collapse. s1 took 2.48 h
   (F19 2.48 h). c4 started.
+- 2026-11-27 01:31 c4 / c5 / c6 / c6x all gate PASS, no halt lines, no watch flags; survival 1.0 in every trained
+  category; worst tracking ratio per stage (line 0.50): c4 0.859, c5 0.842, c6 0.887, c6x 0.953; side22 FAST/FAST
+  throughout; no live collapse. Heads c4 model_7498, c5 model_8997, c6 model_10996, c6x model_14995 (sha256
+  bcc70718…). Stage times c4 0.77 h, c5 0.77 h, c6 1.04 h, c6x 2.11 h. p2a started.
