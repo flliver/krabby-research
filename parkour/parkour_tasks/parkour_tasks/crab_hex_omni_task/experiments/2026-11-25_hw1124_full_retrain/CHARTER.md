@@ -106,3 +106,14 @@ plan approved to execute 2026-11-26 ("Go").
   stable (field_light completion); F19 p3b reached 135 kg (CEILING watch). Paired 0-kg check PASS (largest margin used
   0.52; F19 0.66). Walker ratios 0.94–1.05. Head model_25992 (sha256 aec2abd9…). p3b took 4.05 h plus 0.8 h parked on
   the disk guard. p3c launched.
+- 2026-11-27 17:04 Disk cleanup before stage 2 (playbook: opus inventory → fable verify, 0 exclusions → Nick confirms;
+  Nick: "Free the space", then "Both"). Deleted closed-campaign raw/episode_*.npz under the main checkout's
+  parkour/outputs: the fault-injection sweep's (147,696 files, 140.6 GB, 328 raw dirs; the raw behind the policy of
+  record's c1 / C1S fault sweep, whose read.json / verdicts / REPORT and per-episode metrics are kept, so a new
+  statistic on it needs ~24 GPU-h of re-runs), plus the dr_stress sweep cells (87.1 GB; hw1124 runs no rsd_gate
+  replay / g2, so only the closed RSD campaign's replay and re-read tools lose input) and the site_teacher
+  SITE6_tstar / SITE7_pilot / SITE9_new rows (26.6 GB; SITE9_tstar kept for RT validate_site): 111,600 files, 113.7 GB,
+  275 raw dirs. 0 refused (guarded: path shape, single-link, size / mtime / inode vs the frozen manifest, stamp
+  untouched 72 h); metrics json, run_meta, stamps and raw/ dirs kept, each marked RAW_DELETED_2026-11-27.txt. Free
+  disk 173 → 411 GiB (185.7 → 440.5 GB). Log `parkour/outputs/_cleanup/2026-11-27_outputs_raw/` (main checkout).
+  The B3 group (plant-mass-500n-hip worktree, 6.7 GB) was not deleted.
