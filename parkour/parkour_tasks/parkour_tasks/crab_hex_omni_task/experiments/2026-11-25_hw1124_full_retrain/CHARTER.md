@@ -57,6 +57,11 @@ plan approved to execute 2026-11-26 ("Go").
   level rows use ~26 GB raw per stage (H19 raw npz 46 GB so far); quick candidates are the Kit DerivedDataCache
   (20 GB, regenerates; Isaac idle) and the walker dry pass's raw episode npz (25.8 GB outputs + 4.8 GB gait_eval;
   dry verdicts already recorded in dry/gates and above). GPU idle from 13:58 until the answer.
+  Resolved 14:47 (Nick: "Yes" to freeing ~51 GB): Kit DDC contents cleared (20 GB; Isaac idle) and the dry pass's
+  raw/episode_*.npz deleted (35,800 files, 30.6 GB, 70 raw dirs marked RAW_DELETED_2026-11-27.txt; metrics json,
+  run_meta and stamps kept; log `parkour/outputs/_cleanup/2026-11-27_hw1124_dry_raw/`). Free disk 189 GB.
+  `continue --retry p3b`; the queue re-entered at p3b's gate. GPU idle 0.8 h. The post-T* stages will need more
+  room: a playbook inventory (keep rules, independent verify, Nick confirms counts) is due before stage 2.
 
 ## DATA log
 
