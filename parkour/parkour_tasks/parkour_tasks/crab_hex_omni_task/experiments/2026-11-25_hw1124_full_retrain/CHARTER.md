@@ -85,3 +85,10 @@ plan approved to execute 2026-11-26 ("Go").
   per seed 0.87 / 0.85 / 0.83 / 0.74; line 0.635; F19 p2a 0.7725); floors survival 1.0 in all four directions on
   both env seeds, ratios 0.91–1.01 (line 0.70); side22 FAST/FAST. Head model_19994 (sha256 8b88c5a6…). p2a took
   4.33 h. p3a started.
+- 2026-11-27 09:56 p3a gate PASS, no halt lines, no watch flags. Payload curve stable at 0 / 45 / 90 / 135 / 180 kg,
+  not at 225 kg (max stable 180; F19 p3a was stable at 90 and HALTed on the 0-kg check). Paired 0-kg check PASS
+  (largest margin used 0.62, line 1.0; F19 2.71). Walker floors: survival 1.0 everywhere, ratios 0.98–1.05; side22
+  FAST/FAST. Median h_meas 0.93–0.97 m at every level (suite and field_light, both env seeds), so the 0.733 m line
+  (D6) was not the binding one here; the old 0.85 m line would also have held. Force-free sim (D2): 180 kg on a
+  159 kg robot is a sim capability, not a hardware claim; rod loads go in the REPORT. Head model_22993 (sha256
+  20045081…). p3a took 4.08 h. p3b started.
