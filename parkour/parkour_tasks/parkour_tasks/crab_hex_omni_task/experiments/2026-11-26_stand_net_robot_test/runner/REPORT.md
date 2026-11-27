@@ -236,7 +236,7 @@ Results:
 - isaac_venv: 110 passed, 1 skipped (the real-SDK flush test needs pyserial, which isaac_venv lacks).
 - fwtest-venv: 109 passed, 2 skipped (the shim-vs-real-rsl_rl and agent.yaml content checks need rsl_rl or yaml).
 
-**Full `tests/unit`** in isaac_venv (host gate 2: PYTHONPATH = the worktree's `parkour/parkour_tasks:parkour:.`, `--continue-on-collection-errors`, `-m "not jetson and not isaacsim and not socketcan"`): 23 failed, 7428 passed, 201 skipped, 59 errors. The failure set **equals base's** (`unit_wt_base.xml`, 82 cases), with nothing new and nothing gone.
+**Full `tests/unit`** in isaac_venv (host gate 2: PYTHONPATH = the worktree's `parkour/parkour_tasks:parkour:.`, `--continue-on-collection-errors`, `-m "not jetson and not isaacsim and not socketcan"`): 23 failed, 7443 passed, 202 skipped, 59 errors (final run on fc57b7e7's tree, 643 s). The failure set **equals base's** (`unit_wt_base.xml`, 82 cases), with nothing new and nothing gone.
 - G1 (the `snr/__init__.py` marker) and G2 (process-wide grad mode) are fixed.
 - A first run showed 7 extra failures, all "writes no bytecode" checks. They came from a stray `sh_core.cpython-312.pyc` left by one of my early ad-hoc probes. After I removed it, the run matched base.
 
