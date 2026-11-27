@@ -2,6 +2,7 @@
  "ckpt_path": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/stand_height_stand1/runs/SH_HW1124_FT_s19/model_1500.pt",
  "ckpt_sha256": "57d8e8bbb58982ce14d762f9cccf0423b6cbb248b08dd8baa65799648f899816",
  "deadband": 0.25,
+ "floor_residual_trigger": 0.25,
  "port": "COM6",
  "baud": 250000,
  "expected_version": "hallcal-1125",
@@ -19,6 +20,7 @@
  "target_still_s": 0.3,
  "leg_spread_edges": 60.0,
  "tilt_rad": 0.1,
+ "post_h_watch_s": 1.0,
  "imu_max_age_s": 0.5,
  "table_hip_max": 560.0,
  "table_hip_abort_margin": 20.0,
@@ -90,5 +92,5 @@
   "table_hip_abort_margin": "runner choice",
   "d3_knee_range_edges": "P3 (0.9134 -> 0.80 m); B2's reliable knee step sizes D3"
  },
- "_comment": "Runner settings. Thresholds under provisional are set on the robot (B2, B3, B5); ckpt_path must be the laptop copy of model_1500.pt (sha256 checked at load)."
+ "_comment": "Runner settings. Thresholds under provisional are set on the robot (B2, B3, B5); ranges are checked at start (Settings.problems). ckpt_path must be the laptop copy of model_1500.pt (sha256 checked at load)."
 }

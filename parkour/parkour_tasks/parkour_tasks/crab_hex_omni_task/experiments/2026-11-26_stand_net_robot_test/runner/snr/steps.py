@@ -125,7 +125,11 @@ def status(r) -> None:
         tgt = r.current_fw.get(n)
         r.say(f"  {n}: SENS {r.state.sens.get(n)} counts {meas.get(n, float('nan')):7.1f} raw {jr.raw:6d} "
               f"pwm {jr.pwm:4d} en {jr.en} cur {jr.current:3d} target {tgt}")
-    r.say(f"  strokes {r.S}  results keys {sorted(r.session.results)}")
+    imu = r.state.imu
+    r.say("  IMU: none seen" if imu is None else f"  IMU: accel {imu.accel} gyro {imu.gyro} valid {imu.valid} "
+          f"({1e3 * (now - imu.t):.0f} ms old; imu_mode {r.s.imu_mode}); boot / battery lines: raw.log in "
+          f"{r.recorder.dir}")
+    r.say(f"  strokes {r.S}  results keys {sorted(r.session.results)}  homes stale {r.homes_stale}")
 
 
 def set_stage(r, stage: str) -> None:

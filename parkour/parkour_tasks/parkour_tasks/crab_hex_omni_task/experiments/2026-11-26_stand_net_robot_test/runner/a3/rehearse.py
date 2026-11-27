@@ -131,8 +131,14 @@ def yes(_text):
     return "y"
 
 
+def no_jog(text):
+    """Re-home answers: yes, except no jog-back (the hips are not past 560 in these rehearsals)."""
+    return "n" if "femur visibly past level" in text else "y"
+
+
 class Session:
-    def __init__(self, name: str, out: Path, *, settings: dict | None = None, extra=(), breakaway_pwm=60):
+    def __init__(self, name: str, out: Path, *, settings: dict | None = None, extra=(), breakaway_pwm=60,
+                 results: dict | None = None):
         self.name = name
         self.dir = out / name
         self.dir.mkdir(parents=True, exist_ok=True)
@@ -142,9 +148,9 @@ class Session:
         self.strokes = self.host.full_calibration()
         self.full_c_wall_s = time.time() - t0
         self.host.direct(300)
-        (self.dir / "session.json").write_text(json.dumps({"strokes": self.strokes, "results": {}}))
+        (self.dir / "session.json").write_text(json.dumps({"strokes": self.strokes, "results": results or {}}))
         st = {"net_hz": 10.0, "expected_version": ["dev-local", "-", "-"], "expected_commit": ["dev-local", "-", "-"],
-              "imu_mode": "live", "settle_timeout_s": 20.0}
+              "imu_mode": "live", "settle_timeout_s": 20.0, "d2_shadow_s": 3.0, "d2_run_s": 4.0}
         st.update(settings or {})
         (self.dir / "settings.json").write_text(json.dumps(st))
         self.host.set_speed(1.0)
@@ -160,6 +166,7 @@ class Session:
     # -------------------------------------------------------------- the start sequence
     def start(self, *, inject_boot_before_seek: bool = False) -> None:
         c, h = self.child, self.host
+        self.hold_self_test()
         c.expect(r"^PROMPT Will the feet clear the floor", 90)
         if inject_boot_before_seek:
             h.inject_line("Krabby Ready Rev3. FLHY")
@@ -174,6 +181,22 @@ class Session:
         c.send("y")
         c.expect(r"^SAY At Neutral\. Monitor armed", 90)
         c.menu()
+
+    def hold_self_test(self) -> None:
+        self.child.expect(r"^SAY HOLD-KEY SELF-TEST", 90)
+        self.child.send("h")
+        self.child.expect(r"^SAY Hold key OK", 10)
+
+    def floor_ready(self, *, d2: bool = True) -> None:
+        """On the floor stage at Neutral: D1 (and D2, short in A3) passed in this runner process."""
+        c = self.child
+        c.send("d1")
+        c.expect(r"^SAY D1 gate PASS", 60, answer=lambda t: "n" if t.startswith("Hip mounts flexing") else "y")
+        c.menu(30)
+        if d2:
+            c.send("d2")
+            c.expect(r"^SAY D2 gate PASS", 60, answer=yes)
+            c.menu(30)
 
     def h_after(self, t: float) -> list[float]:
         return [tt for tt, ln in self.host.runner_lines(t) if ln == "H"]
@@ -264,7 +287,7 @@ def obs_readback(s: Session) -> bool:
     for n in KNEES:
         p.set_frame_counts(n, o["knee_c"])
     time.sleep(0.5)
-    c.send("shadow 2")
+    c.send("observe 2")
     c.menu(30)
     st = [r for r in c.steps() if r.get("mode") == "shadow"]
     import numpy as np  # noqa: PLC0415
@@ -317,7 +340,7 @@ def main_session(out: Path) -> dict:
         s.check("version_line", any(e["kind"] == "version" and e["ok"] for e in ev))
         # ---- shadow sends nothing
         t0 = time.time()
-        c.send("shadow 4")
+        c.send("observe 4")
         c.menu(30)
         s.check("shadow_sends_no_T", not s.t_after(t0), shadow_steps=len([r for r in c.steps() if r.get("mode") == "shadow"]))
         # ---- hold re-sends one fixed target set every period
@@ -367,7 +390,7 @@ def main_session(out: Path) -> dict:
 
         def teleport():
             p.set_frame_counts("FLHL", 595.0)
-        s.abort_case("rule_envelope_table", "envelope", teleport, mode_cmd="shadow 30",
+        s.abort_case("rule_envelope_table", "envelope", teleport, mode_cmd="observe 30",
                      after=lambda: p.set_frame_counts("FLHL", p.frame_counts("FRHL")))
         recover(s)
         # ---- a blocked joint on a STEP target: the pre-stall H comes first and the home is kept
@@ -396,24 +419,37 @@ def main_session(out: Path) -> dict:
             t_ab, ln = None, str(exc)[-300:]
         first = "err_line" if "err_line" in ln and "STALL" in ln else ("pre_stall" if "pre_stall" in ln else ln)
         c.menu(30)
+        time.sleep(0.3)
         stall_lines = [ln2 for t, ln2 in h.tx_log if t >= t0 and ln2.startswith("ERR STALL")]
         s.results["ramped_blocked_first"] = first
-        s.check("ramped_blocked_joint_aborts", t_ab is not None and bool(s.h_after(t0)), first=first,
-                expected="ERR STALL first (PLAN)", err_stall_lines=stall_lines, line=ln[:200])
+        s.check("ramped_blocked_joint_aborts", t_ab is not None and bool(s.h_after(t0))
+                and first in ("pre_stall", "err_line"), first=first, expected="ERR STALL first (PLAN)",
+                err_stall_lines=stall_lines, line=ln[:200])
         p.joints["FLHL"].blocked = False
-        # ---- re-home after the stall (or re-home anyway: rehearses the path)
-        h.set_speed(4.0)
-        c.send("rehome")
-        c.expect(r"^SAY At Neutral|^PROMPT snr>|Neutral:", 240, answer=yes)
-        h.set_speed(1.0)
-        c.menu(90, answer=yes)
-        sens = [ln for t, ln in h.tx_log if ln.startswith("SENS FRONT")][-1]
-        s.check("rehome_after_stall", "FLHL:E" in sens, sens=sens)
+        recover(s)
+        # ---- S2: the host drops every H line for 0.3 s: the post-H watch must see the joints still driven,
+        # re-send H and flag it, and the joints must end stopped
+        t0 = time.time()
+        c.send("run 30 0.80")
+        time.sleep(1.1)                                   # mid-ramp: the hips are driving
+        h.drop_h_for(0.3)
+        c.send("h")
+        c.expect(r"^SAY H sent \(operator\)", 10)
+        c.menu(30)
+        time.sleep(1.5)
+        lost = [ln2 for t2, ln2 in h.rx_dropped if t2 >= t0]
+        still = [ln2 for _t, ln2 in c.lines if "STILL DRIVEN" in ln2]
+        driven_end = [n for n in HIPS + KNEES if p.joints[n].driven_pwm != 0]
+        s.check("s2_lost_h_is_caught_and_resent", bool(lost) and bool(still) and not driven_end,
+                dropped=len(lost), still_driven=still[:1], driven_at_end=driven_end,
+                h_on_wire_after=len(s.h_after(t0)))
+        recover(s)
         # ---- C1's timed jog at each level, with the hip blocked as the scale does
         c1_session(s)
         # ---- the floor: tilt at the parser, leg spread, the commanded floor envelope
         c.send("stage floor")
         c.menu(30, answer=yes)
+        s.floor_ready()
 
         def tilt_on():
             a = 9.81 * math.sin(0.15)
@@ -421,24 +457,43 @@ def main_session(out: Path) -> dict:
             h.rewrite = lambda ln: re.sub(r"IMU \S+ \S+ \S+ ", f"IMU 0.000 {a:.3f} {b:.3f} ", ln) \
                 if ln.startswith("FRONT;") else ln
         s.abort_case("rule_tilt_floor", "tilt", tilt_on, after=lambda: setattr(h, "rewrite", None))
+        s.floor_ready()
 
         def slow():
             p.joints["FLHL"].speed_factor = 0.15
         # a badly lagging hip on the floor: which floor rule fires first (residual or leg spread)?
         t0 = time.time()
         s.abort_case("floor_lagging_hip_aborts", "ABORT", slow, mode_cmd="run 30 0.80", settle_before=0.2,
-                     after=lambda: setattr(p.joints["FLHL"], "speed_factor", 1.0))
+                     after=lambda: setattr(p.joints["FLHL"], "speed_factor", 1.0), rearm=False)
         ab = [e for e in c.events() if e["kind"] == "abort" and e["t"] >= t0]
-        s.results["floor_lagging_hip_first_rule"] = ab[0]["detail"] if ab else None
+        first = ab[0]["detail"] if ab else None
+        s.results["floor_lagging_hip_first_rule"] = first
+        s.check("floor_lagging_hip_rule_is_residual_or_leg_spread",
+                bool(first) and all(x.split(":")[0] in ("residual", "leg_spread") for x in first), first=first)
+        # ---- S4 / R1: from that posture (legs near 0.80 m, after a floor H) nothing may send a raw step
+        t0 = time.time()
+        refusals = 0
+        for cmd in ("d1", "neutral", "fixed 1", "run 5", "run 5 0.85"):
+            c.send(cmd)
+            t_r, ln = c.expect(r"refused \(nothing sent\)|^PROMPT snr>", 30,
+                               answer=lambda t: "y" if "28 in" in t else None)
+            if "refused" in ln:
+                refusals += 1
+                c.menu(10)
+        time.sleep(0.5)
+        s.check("s4_floor_raw_step_refused_after_floor_h", refusals == 5 and not s.t_after(t0),
+                refusals=refusals, t_lines=len(s.t_after(t0)),
+                hips=[round(p.frame_counts(n)) for n in HIPS])
         recover(s)
+        s.floor_ready()
         s.abort_case("rule_floor_envelope_commanded", "bridge", lambda: None, mode_cmd="run 30 0.62",
-                     settle_before=0.0, timeout=30)
+                     settle_before=0.0, timeout=30, rearm=False)
         recover(s)
         # ---- re-home in the floor stage (the table at 34 in): the stage drops to table, homing completes
         h.set_speed(4.0)
         t0 = time.time()
-        c.send("rehome")
-        c.menu(240, answer=yes)
+        c.send("seek")
+        c.menu(240, answer=no_jog)
         h.set_speed(1.0)
         ev = [e for e in c.events() if e["t"] >= t0]
         sens = [ln for t, ln in h.tx_log if ln.startswith("SENS FRONT")][-1]
@@ -500,12 +555,14 @@ def c1_session(s: Session) -> None:
 def leg_spread_session(out: Path) -> dict:
     """The leg-spread rule on its own: threshold 30 edges (provisional until B5), one hip at 40 % speed on the
     0.9134 -> 0.80 m ramp (a moderate lag, below what pushes the net's residual past the deadband)."""
-    s = Session("leg_spread", out, settings={"leg_spread_edges": 30.0})
+    c1 = {"FL": {"scale_before_kg": 0.0, "pushes": [{"pwm": 128, "valid": True, "applied": True, "scale_kg": 20.0}]}}
+    s = Session("leg_spread", out, settings={"leg_spread_edges": 30.0}, results={"c1": c1})
     c, p = s.child, s.host.plant
     try:
         s.start()
         c.send("stage floor")
         c.menu(30, answer=yes)
+        s.floor_ready()
 
         def slow():
             p.joints["FLHL"].speed_factor = 0.4
@@ -520,14 +577,13 @@ def leg_spread_session(out: Path) -> dict:
 def residual_session(out: Path) -> dict:
     """The floor residual rule: with the threshold lowered to 0.015 (the net's ~0.02 neutral residual exceeds
     it), the first net step aborts before any T of that step is sent."""
-    s = Session("residual", out, settings={"deadband": 0.015})
+    s = Session("residual", out, settings={"floor_residual_trigger": 0.015})
     c = s.child
     try:
         s.start()
         c.send("stage floor")
         c.menu(30, answer=yes)
-        c.send("arm")
-        c.menu(30, answer=yes)
+        s.floor_ready(d2=False)
         t0 = time.time()
         c.send("run 10")
         t_ab, ln = c.expect(r"^SAY ABORT -> H sent", 15)
@@ -547,6 +603,7 @@ def exit_session(out: Path, how: str) -> dict:
     c = s.child
     try:
         if how == "exception":
+            s.hold_self_test()
             c.expect(r"^PROMPT Will the feet clear the floor", 90)
             s.host.set_speed(4.0)
             c.send("y")
@@ -597,6 +654,23 @@ def breakaway_session(out: Path) -> dict:
         s.results["stalled"] = stalls
         s.check("knee_ramp_stall_breakaway75", "err_line" in ln and bool(s.h_after(t0)), stalled=stalls,
                 line=ln[:160], after_s=round(t_ab - t0, 2))
+        time.sleep(2.5)
+        lost = [ln2 for t2, ln2 in s.host.tx_log if t2 >= t0 and ln2.startswith("SENS") and "KL:x" in ln2]
+        s.host.set_speed(4.0)
+        t1 = time.time()
+        c.send("seek")
+        c.menu(240, answer=no_jog)
+        s.host.set_speed(1.0)
+        time.sleep(2.5)
+        sens = {}
+        for t2, ln2 in s.host.tx_log:
+            if t2 >= t1 and ln2.startswith("SENS "):
+                for tok in ln2.split()[2:]:
+                    k, _, v = tok.partition(":")
+                    sens[k] = v
+        knees_e = {k: sens.get(k) for k in KNEES}
+        s.check("rehome_after_a_real_stall", bool(lost) and all(v == "E" for v in knees_e.values()),
+                home_lost_lines=lost[:2], knees_after=knees_e)
         s.quit()
     except Exception as exc:  # noqa: BLE001
         s.check("knee_breakaway75_completed", False, error=repr(exc)[-1500:])

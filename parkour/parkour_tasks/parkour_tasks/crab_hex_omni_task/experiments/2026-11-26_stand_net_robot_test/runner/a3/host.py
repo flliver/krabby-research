@@ -38,6 +38,8 @@ class Host:
         self.rx_log: list[tuple[float, str]] = []       # runner -> firmware
         self.tx_log: list[tuple[float, str]] = []       # firmware -> runner
         self.inject: list[str] = []
+        self.drop_h_until = 0.0                         # S2 rehearsal: drop the runner's H lines until then
+        self.rx_dropped: list[tuple[float, str]] = []
         self.rewrite = None                             # callable(line) -> line or None (drop)
         self.speed = 1.0
         self.paused_until = 0.0
@@ -128,6 +130,9 @@ class Host:
             data = b""
         if not data:
             return
+        if now < self.drop_h_until and b"\nH\n" in data:
+            self.rx_dropped.append((now, "H"))
+            data = data.replace(b"\nH\n", b"\n")
         self.b.serial_usb_rx_write(data)
         self._rx_buf += data
         while b"\n" in self._rx_buf:
@@ -188,6 +193,9 @@ class Host:
                 self._t0 = time.time() - self._sim / max(self.speed, 1e-6)
 
     # ---------------------------------------------------------------- controls
+    def drop_h_for(self, seconds: float) -> None:
+        self.drop_h_until = time.time() + seconds
+
     def set_speed(self, speed: float) -> None:
         with self.lock:
             self.speed = float(speed)
