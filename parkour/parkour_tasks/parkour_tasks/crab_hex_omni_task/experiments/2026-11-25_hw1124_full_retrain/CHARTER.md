@@ -81,3 +81,7 @@ plan approved to execute 2026-11-26 ("Go").
   category; worst tracking ratio per stage (line 0.50): c4 0.859, c5 0.842, c6 0.887, c6x 0.953; side22 FAST/FAST
   throughout; no live collapse. Heads c4 model_7498, c5 model_8997, c6 model_10996, c6x model_14995 (sha256
   bcc70718…). Stage times c4 0.77 h, c5 0.77 h, c6 1.04 h, c6x 2.11 h. p2a started.
+- 2026-11-27 05:51 p2a gate PASS, no halt lines, no watch flags: field_hard completion 0.8225 pooled es1-4 (n = 400;
+  per seed 0.87 / 0.85 / 0.83 / 0.74; line 0.635; F19 p2a 0.7725); floors survival 1.0 in all four directions on
+  both env seeds, ratios 0.91–1.01 (line 0.70); side22 FAST/FAST. Head model_19994 (sha256 8b88c5a6…). p2a took
+  4.33 h. p3a started.
