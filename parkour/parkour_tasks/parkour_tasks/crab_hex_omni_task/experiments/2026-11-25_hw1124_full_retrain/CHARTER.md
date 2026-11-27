@@ -51,7 +51,12 @@ plan approved to execute 2026-11-26 ("Go").
 
 ## HALT log
 
-(none yet)
+- 2026-11-27 13:58 p3b GUARD (halt p3b.1): free disk 138 GB < the queue's 150 GB floor, raised at the gate step after
+  p3b's rows finished (p3b level curve stable to 180 kg, 225 kg failed field_light completion). Not a capability read;
+  the PLAN Rule is fix + `--retry`. The fix needs deletes (D3), so it waits on Nick. Measured: this run's payload
+  level rows use ~26 GB raw per stage (H19 raw npz 46 GB so far); quick candidates are the Kit DerivedDataCache
+  (20 GB, regenerates; Isaac idle) and the walker dry pass's raw episode npz (25.8 GB outputs + 4.8 GB gait_eval;
+  dry verdicts already recorded in dry/gates and above). GPU idle from 13:58 until the answer.
 
 ## DATA log
 
