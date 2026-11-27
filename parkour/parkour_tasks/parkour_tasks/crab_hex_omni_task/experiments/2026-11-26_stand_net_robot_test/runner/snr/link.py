@@ -52,6 +52,18 @@ class TeeSerial:
             pass
         return n
 
+    def flush(self):
+        """A no-op for the session. pyserial's flush() waits for physical transmission: tcdrain on Linux (on A3's
+        PTY, until the host sim has read the line), and on Windows serialwin32.flush() is ``while self.out_waiting:
+        time.sleep(0.05)``, so every SDK send (krabby_mcu.py flushes after each T, J and H write) would block the
+        runner's service loop up to 50 ms, delay an abort's H and trip PLAN's 100 ms loop-stall rule on its own.
+        write() alone hands the bytes to the driver (write_timeout 0.5 s). :meth:`drain` is the real flush."""
+        return None
+
+    def drain(self):
+        """The real flush: only in Link.close(), after the final H."""
+        return self._ser.flush()
+
     def __getattr__(self, name):
         return getattr(self._ser, name)
 
@@ -141,6 +153,12 @@ class Link:
             for _ in range(2):
                 time.sleep(0.05)
                 self.send_h()
+            drain = getattr(self.sdk.ser, "drain", None)
+            if callable(drain):
+                try:
+                    drain()                      # let the final H leave before the port closes
+                except Exception:  # noqa: BLE001
+                    pass
         finally:
             self.sdk.close()
 
@@ -157,8 +175,7 @@ class Link:
             ser = self.sdk.ser
             if ser is None:
                 raise RuntimeError("H refused: the port is not open")
-            ser.write(self.H_BYTES)
-            ser.flush()
+            ser.write(self.H_BYTES)          # write() is enough (see TeeSerial.flush)
 
     def send_jog_stop(self, joint: str) -> None:
         """``J<joint> 0``: stops one jogged joint; allowed while disarmed (a stop, never a motion)."""
@@ -168,7 +185,6 @@ class Link:
             ser = self.sdk.ser
             if ser is not None:
                 ser.write(f"\nJ{joint} 0\n".encode("ascii"))
-                ser.flush()
 
     def _require_armed(self, what: str) -> None:
         if not self.armed:
@@ -208,4 +224,3 @@ class Link:
             ser = self.sdk.ser
             if ser is not None and ser.is_open:
                 ser.write(b"V\n")
-                ser.flush()

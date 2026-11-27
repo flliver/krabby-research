@@ -61,18 +61,18 @@
       "RRKL": 0.5
      },
      "plant_minus_target": {
-      "FLHL": 18.6,
-      "FRHL": 18.6,
-      "MLHL": 18.6,
-      "MRHL": 18.6,
-      "RLHL": 18.6,
-      "RRHL": 18.6,
-      "FLKL": 19.1,
-      "FRKL": 19.1,
-      "MLKL": 19.1,
-      "MRKL": 19.1,
-      "RLKL": 19.1,
-      "RRKL": 19.1
+      "FLHL": 19.2,
+      "FRHL": 19.2,
+      "MLHL": 19.2,
+      "MRHL": 19.2,
+      "RLHL": 19.2,
+      "RRHL": 19.2,
+      "FLKL": 18.6,
+      "FRKL": 18.6,
+      "MLKL": 18.6,
+      "MRKL": 18.6,
+      "RLKL": 18.6,
+      "RRKL": 18.6
      }
     },
     "bridge_oracle_0.9134": {
@@ -93,18 +93,18 @@
       "RRKL": 0.5
      },
      "plant_minus_target": {
-      "FLHL": -18.9,
-      "FRHL": -18.9,
-      "MLHL": -18.9,
-      "MRHL": -18.9,
-      "RLHL": -18.9,
-      "RRHL": -18.9,
-      "FLKL": -19.5,
-      "FRKL": -19.5,
-      "MLKL": -19.5,
-      "MRKL": -19.5,
-      "RLKL": -19.5,
-      "RRKL": -19.5
+      "FLHL": -19.3,
+      "FRHL": -19.3,
+      "MLHL": -19.3,
+      "MRHL": -19.3,
+      "RLHL": -19.3,
+      "RRHL": -19.3,
+      "FLKL": -19.0,
+      "FRKL": -19.0,
+      "MLKL": -19.0,
+      "MRKL": -19.0,
+      "RLKL": -19.0,
+      "RRKL": -19.0
      }
     },
     "obs_readback_oracle_0.80": {
@@ -138,39 +138,39 @@
     "operator_h": {
      "pass": true,
      "line": "H sent (operator). Disarmed: 'arm' to re-arm.",
-     "latency_s": 0.016,
-     "h_on_wire_s": 0.008,
+     "latency_s": 0.017,
+     "h_on_wire_s": 0.009,
      "t_after_h": 0,
      "t_after_rearm_before_mode": 0
     },
     "rule_err_line": {
      "pass": true,
      "line": "ABORT -> H sent: err_line: ERR STALL FLHL",
-     "latency_s": 0.011,
-     "h_on_wire_s": 0.014,
+     "latency_s": 0.024,
+     "h_on_wire_s": 0.016,
      "t_after_h": 0,
      "t_after_rearm_before_mode": 0
     },
     "rule_boot_banner": {
      "pass": true,
      "line": "ABORT -> H sent: boot_or_role: Krabby Ready Rev3. FLHY",
-     "latency_s": 0.023,
-     "h_on_wire_s": 0.015,
+     "latency_s": 0.025,
+     "h_on_wire_s": 0.017,
      "t_after_h": 0,
      "t_after_rearm_before_mode": 0
     },
     "rule_role_line": {
      "pass": true,
      "line": "ABORT -> H sent: boot_or_role: ROLE:LEFT",
-     "latency_s": 0.021,
-     "h_on_wire_s": 0.014,
+     "latency_s": 0.024,
+     "h_on_wire_s": 0.015,
      "t_after_h": 0,
      "t_after_rearm_before_mode": 0
     },
     "rule_sens_left_E": {
      "pass": true,
      "line": "ABORT -> H sent: sens_left_E: FLHL E->x",
-     "latency_s": 0.025,
+     "latency_s": 0.029,
      "h_on_wire_s": 0.016,
      "t_after_h": 0,
      "t_after_rearm_before_mode": 0
@@ -178,48 +178,48 @@
     "rule_nan_position": {
      "pass": true,
      "line": "ABORT -> H sent: nan_position: FLHL",
-     "latency_s": 0.052,
+     "latency_s": 0.049,
      "h_on_wire_s": 0.043,
      "t_after_h": 0,
      "t_after_rearm_before_mode": 0
     },
     "rule_follower_age": {
      "pass": true,
-     "line": "ABORT -> H sent: telemetry_age: LEFT 150 ms old (limit 150)",
-     "latency_s": 0.13,
-     "h_on_wire_s": 0.124,
+     "line": "ABORT -> H sent: telemetry_age: LEFT 151 ms old (limit 150)",
+     "latency_s": 0.147,
+     "h_on_wire_s": 0.139,
      "t_after_h": 0,
      "t_after_rearm_before_mode": 0
     },
     "rule_loop_stall": {
      "pass": true,
-     "line": "ABORT -> H sent: loop_stall: 351 ms between runner loop passes (limit 200 ms); telemetry_age: LEFT 385 ms old (limit 150); telemetry_age: RIGHT 384 ms old (limit 150)",
-     "latency_s": 0.366,
-     "h_on_wire_s": 0.355,
+     "line": "ABORT -> H sent: loop_stall: 352 ms between runner loop passes (limit 100 ms); telemetry_age: LEFT 372 ms old (limit 150); telemetry_age: RIGHT 372 ms old (limit 150)",
+     "latency_s": 0.365,
+     "h_on_wire_s": 0.357,
      "t_after_h": 0,
      "t_after_rearm_before_mode": 0
     },
     "rule_wrong_way": {
      "pass": true,
-     "line": "ABORT -> H sent: wrong_way: FLHL error 81 > planned travel 50 + stop band 20 + margin 6",
-     "latency_s": 0.658,
-     "h_on_wire_s": 0.649,
+     "line": "ABORT -> H sent: wrong_way: FLHL error 76 > planned travel 50 + stop band 20 + margin 6",
+     "latency_s": 0.623,
+     "h_on_wire_s": 0.615,
      "t_after_h": 0,
      "t_after_rearm_before_mode": 0
     },
     "rule_envelope_table": {
      "pass": true,
      "line": "ABORT -> H sent: wrong_way: FLHL error grew to 61 (min 0) past the stop band 20 with the target still; envelope: FLHL measured 595 > table limit 560 + 20",
-     "latency_s": 0.061,
-     "h_on_wire_s": 0.053,
+     "latency_s": 0.065,
+     "h_on_wire_s": 0.056,
      "t_after_h": 0,
      "t_after_rearm_before_mode": 0
     },
     "rule_pre_stall_step_target": {
      "pass": true,
      "line": "ABORT -> H sent: pre_stall: FLHL PWM >= 60 with 0 edges over 0.55 s",
-     "latency_s": 0.699,
-     "h_on_wire_s": 0.693,
+     "latency_s": 0.712,
+     "h_on_wire_s": 0.706,
      "t_after_h": 0,
      "t_after_rearm_before_mode": 0
     },
@@ -235,11 +235,16 @@
      "first": "pre_stall",
      "expected": "ERR STALL first (PLAN)",
      "err_stall_lines": [],
-     "line": "SAY ABORT -> H sent: pre_stall: FLHL PWM >= 60 with 0 edges over 0.50 s"
+     "line": "SAY ABORT -> H sent: pre_stall: FLHL PWM >= 60 with 0 edges over 0.55 s"
     },
-    "rehome_after_stall": {
+    "s2_lost_h_is_caught_and_resent": {
      "pass": true,
-     "sens": "SENS FRONT FLHY:? FLHL:E FLKL:E FRHY:? FRHL:E FRKL:E"
+     "dropped": 4,
+     "still_driven": [
+      "SAY !!! STILL DRIVEN - CUT POWER: ['FLHL', 'FRHL', 'MLHL', 'MRHL', 'RLHL', 'RRHL', 'FLKL', 'FRKL', 'MLKL', 'MRKL', 'RLKL', 'RRKL'] still drive after H (H re-sent) !!!"
+     ],
+     "driven_at_end": [],
+     "h_on_wire_after": 1
     },
     "c1_timed_jogs": {
      "pass": true,
@@ -254,7 +259,7 @@
       },
       {
        "pwm": 128,
-       "h_after_s": 0.51
+       "h_after_s": 0.5
       },
       {
        "pwm": 150,
@@ -272,39 +277,56 @@
     "c1_loaded_step_breaks_away": {
      "pass": true,
      "loaded": {
-      "step_edges": 66,
-      "from": 515.0,
-      "to": 449.0,
+      "step_edges": 64,
+      "from": 534.0,
+      "to": 470.0,
       "broke_away": true,
-      "pwm_at_breakaway": -61,
-      "final_counts": 467.0,
-      "t": 1795735231.7841878,
+      "pwm_at_breakaway": -59,
+      "final_counts": 489.0,
+      "t": 1795745058.150945,
       "kind": "c1_loaded_step"
      }
     },
     "rule_tilt_floor": {
      "pass": true,
      "line": "ABORT -> H sent: tilt: roll +0.150 pitch -0.000 rad (limit 0.1)",
-     "latency_s": 0.043,
-     "h_on_wire_s": 0.035,
+     "latency_s": 0.065,
+     "h_on_wire_s": 0.056,
      "t_after_h": 0,
      "t_after_rearm_before_mode": 0
     },
     "floor_lagging_hip_aborts": {
      "pass": true,
-     "line": "ABORT -> H sent: residual: past the 0.25 deadband: [('FLHL', 0.251), ('FLKL', -0.251)]",
-     "latency_s": 1.222,
-     "h_on_wire_s": 1.209,
-     "t_after_h": 0,
-     "t_after_rearm_before_mode": 0
+     "line": "ABORT -> H sent: residual: at or past the 0.25 floor residual limit: [('FLHL', 0.266), ('FLKL', -0.266)]",
+     "latency_s": 0.921,
+     "h_on_wire_s": 0.907,
+     "t_after_h": 0
+    },
+    "floor_lagging_hip_rule_is_residual_or_leg_spread": {
+     "pass": true,
+     "first": [
+      "residual: at or past the 0.25 floor residual limit: [('FLHL', 0.266), ('FLKL', -0.266)]"
+     ]
+    },
+    "s4_floor_raw_step_refused_after_floor_h": {
+     "pass": true,
+     "refusals": 5,
+     "t_lines": 0,
+     "hips": [
+      527,
+      495,
+      495,
+      495,
+      495,
+      495
+     ]
     },
     "rule_floor_envelope_commanded": {
      "pass": true,
      "line": "ABORT -> H sent: bridge: commanded hip outside the floor envelope 337-594 counts: {'FLHL': 334.6, 'FRHL': 334.6, 'MLHL': 334.6, 'MRHL': 334.6, 'RLHL': 334.6, 'RRHL': 334.6}",
-     "latency_s": 1.92,
-     "h_on_wire_s": 1.913,
-     "t_after_h": 0,
-     "t_after_rearm_before_mode": 0
+     "latency_s": 1.918,
+     "h_on_wire_s": 1.905,
+     "t_after_h": 0
     },
     "rehome_from_floor_stage": {
      "pass": true,
@@ -313,16 +335,64 @@
     "exit_quit": {
      "pass": true,
      "rc": 0,
-     "h_after_quit": 1
+     "h_after_quit": 3
     }
    },
-   "seek_wall_s": 10.56712794303894,
+   "seek_wall_s": 11.084157943725586,
    "b2_blocked_quiet_stop_prompts": 0,
    "ramped_blocked_first": "pre_stall",
    "floor_lagging_hip_first_rule": [
-    "residual: past the 0.25 deadband: [('FLHL', 0.251), ('FLKL', -0.251)]"
+    "residual: at or past the 0.25 floor residual limit: [('FLHL', 0.266), ('FLKL', -0.266)]"
    ],
-   "plant_fallbacks": 1041
+   "plant_fallbacks": 679,
+   "service_gaps": {
+    "over_30ms": 7,
+    "armed_over_30ms": 7,
+    "max_armed": [
+     0.3521,
+     true,
+     "run"
+    ],
+    "top_armed": [
+     [
+      0.3521,
+      true,
+      "run"
+     ],
+     [
+      0.0343,
+      true,
+      "run"
+     ],
+     [
+      0.0337,
+      true,
+      "d2"
+     ],
+     [
+      0.0337,
+      true,
+      "d2"
+     ],
+     [
+      0.0332,
+      true,
+      "run"
+     ],
+     [
+      0.032,
+      true,
+      "d2"
+     ],
+     [
+      0.0312,
+      true,
+      "d2"
+     ]
+    ],
+    "t": 1795745115.2602558,
+    "kind": "service_gaps"
+   }
   },
   "leg_spread": {
    "strokes": {
@@ -336,20 +406,38 @@
    "checks": {
     "rule_leg_spread_floor": {
      "pass": true,
-     "line": "ABORT -> H sent: leg_spread: RLHL 31 edges ahead of FLHL (limit 30)",
-     "latency_s": 1.443,
-     "h_on_wire_s": 1.436,
+     "line": "ABORT -> H sent: leg_spread: FRHL 31 edges ahead of FLHL (limit 30)",
+     "latency_s": 1.463,
+     "h_on_wire_s": 1.455,
      "t_after_h": 0,
      "t_after_rearm_before_mode": 0
     },
     "exit_quit": {
      "pass": true,
      "rc": 0,
-     "h_after_quit": 1
+     "h_after_quit": 3
     }
    },
-   "seek_wall_s": 10.56892991065979,
-   "plant_fallbacks": 303
+   "seek_wall_s": 11.599042177200317,
+   "plant_fallbacks": 334,
+   "service_gaps": {
+    "over_30ms": 1,
+    "armed_over_30ms": 1,
+    "max_armed": [
+     0.0307,
+     true,
+     "d2"
+    ],
+    "top_armed": [
+     [
+      0.0307,
+      true,
+      "d2"
+     ]
+    ],
+    "t": 1795745149.2836306,
+    "kind": "service_gaps"
+   }
   },
   "residual": {
    "strokes": {
@@ -363,17 +451,25 @@
    "checks": {
     "rule_residual_floor_before_send": {
      "pass": true,
-     "line": "SAY ABORT -> H sent: residual: past the 0.015 deadband: [('FLHL', 0.041), ('MLHL', -0.024), ('RLHL', 0.03), ('FLKL', -0.041), ('MLKL', 0.024), ('RLKL', -0.03)]",
+     "line": "SAY ABORT -> H sent: residual: at or past the 0.015 floor residual limit: [('FLHL', 0.041), ('MLHL', -0.024), ('RLHL', 0.03), ('FLKL', -0.041), ('MLKL', 0.024), ('RLKL', -0.03)]",
      "t_lines": 0
     },
     "exit_quit": {
      "pass": true,
      "rc": 0,
-     "h_after_quit": 1
+     "h_after_quit": 3
     }
    },
-   "seek_wall_s": 10.56735372543335,
-   "plant_fallbacks": 267
+   "seek_wall_s": 11.583032846450806,
+   "plant_fallbacks": 248,
+   "service_gaps": {
+    "over_30ms": 0,
+    "armed_over_30ms": 0,
+    "max_armed": null,
+    "top_armed": [],
+    "t": 1795745172.689398,
+    "kind": "service_gaps"
+   }
   },
   "exit_sigterm": {
    "strokes": {
@@ -388,11 +484,19 @@
     "exit_sigterm_sends_h": {
      "pass": true,
      "rc": 1,
-     "h": 1
+     "h": 4
     }
    },
-   "seek_wall_s": 10.570533752441406,
-   "plant_fallbacks": 243
+   "seek_wall_s": 11.598314762115479,
+   "plant_fallbacks": 286,
+   "service_gaps": {
+    "over_30ms": 0,
+    "armed_over_30ms": 0,
+    "max_armed": null,
+    "top_armed": [],
+    "t": 1795745193.887806,
+    "kind": "service_gaps"
+   }
   },
   "exit_sigint": {
    "strokes": {
@@ -407,11 +511,19 @@
     "exit_sigint_sends_h": {
      "pass": true,
      "rc": 0,
-     "h": 1
+     "h": 4
     }
    },
-   "seek_wall_s": 10.567853927612305,
-   "plant_fallbacks": 255
+   "seek_wall_s": 11.58376431465149,
+   "plant_fallbacks": 248,
+   "service_gaps": {
+    "over_30ms": 0,
+    "armed_over_30ms": 0,
+    "max_armed": null,
+    "top_armed": [],
+    "t": 1795745215.0807564,
+    "kind": "service_gaps"
+   }
   },
   "exit_exception": {
    "strokes": {
@@ -426,10 +538,18 @@
     "exit_exception_sends_h": {
      "pass": true,
      "rc": 1,
-     "h": 1
+     "h": 3
     }
    },
-   "plant_fallbacks": 255
+   "plant_fallbacks": 266,
+   "service_gaps": {
+    "over_30ms": 0,
+    "armed_over_30ms": 0,
+    "max_armed": null,
+    "top_armed": [],
+    "t": 1795745236.259138,
+    "kind": "service_gaps"
+   }
   },
   "exit_kill": {
    "strokes": {
@@ -444,13 +564,14 @@
     "kill_leaves_last_T_in_force": {
      "pass": true,
      "h_after_kill": 0,
-     "flhl_at_kill": 485.9,
-     "flhl_3s_later": 438.3,
+     "flhl_at_kill": 485.2,
+     "flhl_3s_later": 438.1,
      "last_t_target": 419
     }
    },
-   "seek_wall_s": 10.570014476776123,
-   "plant_fallbacks": 273
+   "seek_wall_s": 11.581068754196167,
+   "plant_fallbacks": 290,
+   "service_gaps": null
   },
   "knee_breakaway75": {
    "strokes": {
@@ -473,15 +594,30 @@
       "RRKL"
      ],
      "line": "SAY ABORT -> H sent: err_line: ERR STALL FLKL; err_line: ERR STALL FRKL; sens_left_E: FLKL E->x; sens_left_E: FRKL E->x; err_line: ERR STALL RLKL; err_line: ERR",
-     "after_s": 1.65
+     "after_s": 1.63
+    },
+    "rehome_after_a_real_stall": {
+     "pass": true,
+     "home_lost_lines": [
+      "SENS FRONT FLHY:? FLHL:E FLKL:x FRHY:? FRHL:E FRKL:x",
+      "SENS LEFT RLHY:? RLHL:E RLKL:x MLHY:? MLHL:E MLKL:x"
+     ],
+     "knees_after": {
+      "FLKL": "E",
+      "FRKL": "E",
+      "MLKL": "E",
+      "MRKL": "E",
+      "RLKL": "E",
+      "RRKL": "E"
+     }
     },
     "exit_quit": {
      "pass": true,
      "rc": 0,
-     "h_after_quit": 1
+     "h_after_quit": 3
     }
    },
-   "seek_wall_s": 10.690730571746826,
+   "seek_wall_s": 11.689802169799805,
    "stalled": [
     "FLKL",
     "FRKL",
@@ -490,11 +626,19 @@
     "RLKL",
     "RRKL"
    ],
-   "plant_fallbacks": 272
+   "plant_fallbacks": 326,
+   "service_gaps": {
+    "over_30ms": 0,
+    "armed_over_30ms": 0,
+    "max_armed": null,
+    "top_armed": [],
+    "t": 1795745305.0716019,
+    "kind": "service_gaps"
+   }
   }
  },
- "n_pass": 39,
- "n_checks": 39,
+ "n_pass": 42,
+ "n_checks": 42,
  "failed": [],
- "wall_s": 316.2
+ "wall_s": 369.2
 }

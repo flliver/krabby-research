@@ -786,3 +786,45 @@ def test_d3_refuses_off_neutral_on_the_floor(rig):
     with pytest.raises(Refused, match="d3"):
         steps.d3(r, [])
     assert t_lines(port) == []
+
+
+class _SlowFlushPort(FakePort):
+    def flush(self):
+        time.sleep(0.2)                      # serialwin32.flush polls out_waiting in 50 ms sleeps; tcdrain waits too
+
+
+def test_the_tee_never_waits_on_flush_but_close_drains():
+    from snr.link import TeeSerial
+
+    port = _SlowFlushPort()
+    tee = TeeSerial(port, lambda t, raw: None, lambda t, d: None)
+    t0 = time.monotonic()
+    tee.write(b"T FLHL 0.500\n")
+    tee.flush()
+    assert time.monotonic() - t0 < 0.01
+    t0 = time.monotonic()
+    tee.drain()
+    assert time.monotonic() - t0 >= 0.19
+
+
+def test_send_t_and_send_h_return_fast_through_the_real_sdk(rig):
+    pytest.importorskip("serial")
+    from firmware.krabby_mcu import KrabbyMCUSDK
+    from snr.link import TeeSerial
+
+    r, link, port, con = rig
+    slow = _SlowFlushPort()
+    sdk = KrabbyMCUSDK.__new__(KrabbyMCUSDK)
+    sdk.ser = TeeSerial(slow, link._on_rx, link._on_tx)
+    sdk.last_cmd = {}
+    sdk.running = True
+    sdk.last_error = None
+    link.sdk = sdk
+    link.armed = True
+    t0 = time.monotonic()
+    link.send_t({"FLHL": 0.5})
+    assert time.monotonic() - t0 < 0.01
+    t0 = time.monotonic()
+    link.send_h()
+    assert time.monotonic() - t0 < 0.01
+    assert [ln for ln in slow.lines() if ln.startswith(("T ", "H"))] == ["T FLHL 0.500", "H"]

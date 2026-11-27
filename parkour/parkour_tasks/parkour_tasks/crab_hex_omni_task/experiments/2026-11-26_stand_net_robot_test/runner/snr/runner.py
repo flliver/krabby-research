@@ -167,6 +167,7 @@ class Runner:
         self._prompt_waiting = False
         self._hold_test = None
         self._logging_flagged = False
+        self._gaps: list = []                # service-loop gaps above 30 ms (gap, armed, step): recorded at exit
         self.self_check = self.warm_up()
         self.recorder.event("start", settings=settings.to_dict(), strokes=self.S, ckpt_sha256=self.net.ckpt_sha256,
                             rsl_rl=self.net.rsl_mode, h_settled=float(self.sh.H_SETTLED), period_s=self.period,
@@ -247,6 +248,8 @@ class Runner:
     def service(self) -> None:
         now = time.monotonic()
         trig: list[Trigger] = list(self.monitor.loop_tick(now, self.period))
+        if self.last_service_t is not None and now - self.last_service_t > 0.03 and len(self._gaps) < 500:
+            self._gaps.append((round(now - self.last_service_t, 4), self.monitor.armed, self.in_step))
         self.last_service_t = now
         self.console.motion_active = (self.ticker is not None or self.jog_active is not None) \
             and not self._prompt_waiting
@@ -869,6 +872,9 @@ class Runner:
                 self.link.close()        # H x3 first, then the port closes
                 self.recorder.event("exit_h")
         finally:
+            armed = sorted((g for g in self._gaps if g[1]), reverse=True)
+            self.recorder.event("service_gaps", over_30ms=len(self._gaps), armed_over_30ms=len(armed),
+                                max_armed=armed[0] if armed else None, top_armed=armed[:10])
             self.recorder.close()
 
 

@@ -110,6 +110,13 @@ class Child:
         raise TimeoutError(f"no line matching {pattern!r} in {timeout} s; tail:\n{tail}")
 
     def send(self, text: str) -> None:
+        """Empties the queue of lines read so far first: a later wait must never match a stale prompt (several
+        aborts in a row each print a menu prompt)."""
+        while True:
+            try:
+                self.q.get_nowait()
+            except queue.Empty:
+                break
         self.p.stdin.write(text + "\n")
         self.p.stdin.flush()
 
@@ -191,11 +198,12 @@ class Session:
         """On the floor stage at Neutral: D1 (and D2, short in A3) passed in this runner process."""
         c = self.child
         c.send("d1")
-        c.expect(r"^SAY D1 gate PASS", 60, answer=lambda t: "n" if t.startswith("Hip mounts flexing") else "y")
+        c.expect(r"^SAY D1 gate PASS", 60,
+                 answer=lambda t: None if t.startswith("snr>") else ("n" if t.startswith("Hip mounts flexing") else "y"))
         c.menu(30)
         if d2:
             c.send("d2")
-            c.expect(r"^SAY D2 gate PASS", 60, answer=yes)
+            c.expect(r"^SAY D2 gate PASS", 60, answer=lambda t: None if t.startswith("snr>") else "y")
             c.menu(30)
 
     def h_after(self, t: float) -> list[float]:
@@ -255,6 +263,11 @@ class Session:
             (self.dir / "fw_tx.log").write_text("\n".join(f"{t:.3f} {ln}" for t, ln in self.host.tx_log if keep(ln)))
             (self.dir / "fw_rx.log").write_text("\n".join(f"{t:.3f} {ln}" for t, ln in self.host.rx_log))
         self.results["plant_fallbacks"] = self.host.plant.fallbacks
+        try:
+            gaps = [e for e in self.child.events() if e.get("kind") == "service_gaps"]
+            self.results["service_gaps"] = gaps[-1] if gaps else None
+        except Exception:  # noqa: BLE001
+            pass
         return self.results
 
 
@@ -338,7 +351,9 @@ def main_session(out: Path) -> dict:
         homes = next((e["homes"] for e in ev if e["kind"] == "homed"), {})
         s.check("homes_recovered_nonzero", len(homes) == 12 and all(abs(v) > 0 for v in homes.values()), homes=homes)
         s.check("version_line", any(e["kind"] == "version" and e["ok"] for e in ev))
-        # ---- shadow sends nothing
+        # ---- shadow sends nothing (0.3 s first: the host logs a line it reads a few ms after the runner wrote it,
+        # and with no blocking flush the runner is at its menu before Neutral's last T is logged)
+        time.sleep(0.3)
         t0 = time.time()
         c.send("observe 4")
         c.menu(30)
@@ -547,8 +562,7 @@ def c1_session(s: Session) -> None:
             pre_stall_logged_not_aborted=pre_logged, aborts=[a["detail"] for a in aborts])
     s.check("c1_loaded_step_breaks_away", bool(loaded) and loaded[-1].get("broke_away"),
             loaded=loaded[-1] if loaded else None)
-    c.send("neutral")
-    c.menu(60, answer=yes)
+    recover(s)            # the loaded step left FLHL ~45 edges below Neutral: below the breakaway, never reached
 
 
 # ================================================================== the other sessions

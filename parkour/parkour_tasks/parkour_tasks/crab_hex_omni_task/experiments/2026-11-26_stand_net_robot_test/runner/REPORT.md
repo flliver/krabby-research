@@ -2,17 +2,21 @@
 
 REQ run1, 2026-11-26. Branch `stand-net-robot-runner`: f6a19e90 (robot-stand-network-retrain) with fw2's 0b2ccfe4 merged (tree 5eb2fafe, as the card said). Desktop only. CPU only throughout; no Isaac, no hardware, no downloads.
 
-**Results.**
+**Results** (round 2, the final code):
 - **A2 passes in both desktop venvs.**
   - The golden reproduces: cams within 1.53e-5, hips and knees within 4.8e-6, and the deadband's zero pattern matches exactly on all 570 stand rows.
   - At pinned neutral rows, model_1500's largest hip or knee residual is 0.022, against the gate of 0.1.
-- **A3 passes 39 of 39 checks** (final code, one run of 316 s).
-  - Every abort rule fired, and every exit the runner survives sent H.
-  - No T went out after any H until the operator re-armed.
-  - The bridge matched the oracle within 0.9 counts.
-  - The plant, set to the oracle's 0.80 m counts, read the posture map back with SIDE applied.
-- **Unit tests:** 59 pass in isaac_venv; 57 pass and 2 skip in fwtest-venv.
-- **The code review (fable·high)** found 21 issues, 2 of them blockers. Both blockers and every major are fixed and re-tested; 3 minors are listed as open ("Code review").
+- **A3 passes 42 of 42 checks** (one run of 369 s, 8 runner sessions, loop stall at PLAN's 100 ms). It shows:
+  - every abort rule A3 can drive fires (the few it cannot are unit-tested: see "Rules A3 does not exercise");
+  - every exit the runner survives sends H, and no T goes out after an H until the operator re-arms;
+  - a lost H is caught and re-sent (S2), and on the floor no command sends a raw step after a floor H (S4 / R1);
+  - the bridge matches the oracle within 0.9 counts, and the plant at the oracle's 0.80 m counts reads the posture map back with SIDE applied.
+- **Unit tests** (6 runner files): 110 pass and 1 skips in isaac_venv; 109 pass and 2 skip in fwtest-venv.
+- **The full `tests/unit` failure set equals base's** (82 cases, nothing new).
+- **Reviews:**
+  - Round 1's fable·high review (21 issues) and the host's round-2 list (`HOST_REVIEW_1.md`) are fixed, except S9, which is open.
+  - Round 2's own fable·high review found 13 issues, one a blocker; all are fixed or listed.
+  - The host then found the blocking `flush()`, also fixed.
 
 ## What was built, and where
 
@@ -67,52 +71,61 @@ At neutral each knee residual is −SIDE × its hip residual, for example hips (
   - a 1-step action delay: 0.0345;
   - history column 15 set to the encoded height: 0.0345.
 
-  These choices change the row, but they move the net output by at most 6e-5. The stand mask covers the last action everywhere except the estimator's input (columns 65-74).
+  The last-action, action-delay and column-15 choices change the row but move the net output by at most 6e-5: the stand mask covers the last action everywhere except the estimator's input (columns 65-74). **Joint velocity by finite differences is different:** on the ramp it moves the raw output μ by up to 0.0144 and the executed stand action by up to 0.0063 (the host's measurement). Zeros stay the choice.
 
 ## A3: firmware-in-loop rehearsal (fwtest-venv)
 
-Command: `CUDA_VISIBLE_DEVICES= fwtest-venv/bin/python runner/a3/rehearse.py --out <dir>`. It took 316 s, with 8 runner sessions.
+Command: `CUDA_VISIBLE_DEVICES= fwtest-venv/bin/python runner/a3/rehearse.py --out <dir>`. The final run took 369 s, with 8 runner sessions (`results/a3_rehearsal.json`).
 
 **Setup.**
-- The copied `libkrabby_host.so` (from jolly-boyd at 0b2ccfe4, sha256 e0a3e83a…) runs the hallcal-1125 sketch on three boards.
-- Each session runs B1's full C on the plant first. Its `KNEE … travel=` lines (765, 785, 801, 770, 790, 780) become the session strokes.
-- The runner runs as a child process on the PTY and is answered through stdin.
-- C SEEK runs at 4× real time and everything else at 1×.
+- The copied `libkrabby_host.so` (from jolly-boyd at 0b2ccfe4, sha256 e0a3e83a…) runs the hallcal-1125 sketch on three boards. The host rebuilt it offline from this branch and got the same bytes.
+- Each session runs B1's full C on the plant first; its `KNEE … travel=` lines (FL 765, FR 785, RL 790, ML 801, RR 780, MR 770 in the main session) become the session strokes.
+- The runner runs as a child process on the PTY (the line console), answered through stdin, with the hold-key self-test answered by a line `h`.
+- C SEEK runs at 4× real time, everything else at 1×. D2 is shortened to 3 s + 4 s in A3.
 
-**Gate results.**
+**Gate results** (from the final JSON):
 
 | Check | Result |
 |---|---|
-| Bridge round trip vs oracle (firmware target − oracle, through the firmware's own T arithmetic) | **0.80 m:** hips −0.9, knees +0.5. **0.9134 m:** hips −0.5, knees +0.5. All within ±2. |
+| Bridge round trip vs the oracle (firmware target − oracle, through the firmware's own T arithmetic) | **0.80 m:** hips −0.9, knees +0.5. **0.9134 m:** hips −0.5, knees +0.5. All within ±2. The plant settled 18.6-19.3 edges from target (the stop band). |
 | Plant at the oracle's 0.80 m counts → observation | Hips −0.1998 (want −0.1993). Knees +0.1805, −0.1802, +0.1805, −0.1829, +0.1829, −0.1828 (want ±0.181, signs = SIDE). |
-| Version check, stroke check at Neutral, homes recovered (all nonzero) | pass |
-| Shadow sends no T; hold re-sends one fixed set (31 T in 3 s at 10 Hz) | pass |
-| Operator H in run mode | H on the wire after 10 ms; 0 T until re-arm |
-| ERR line / boot banner / ROLE line / SENS E→x / NaN position | abort, H on the wire after 13-55 ms, 0 T after |
-| Boot banner + ROLE_HINT before C SEEK | ignored (the rule is armed only after C SEEK) |
-| LEFT telemetry silenced | `telemetry_age` at 153 ms; H after 124 ms |
-| Runner process stopped for 0.35 s (SIGSTOP) | `loop_stall` 353 ms on resume |
-| Hip driven backwards (plant reversed) | `wrong_way`: error 79 > planned 50 + 20 + 6 |
+| Version line, stroke check at Neutral, homes recovered (all nonzero) | pass |
+| Boot banner + ROLE_HINT injected before C SEEK | ignored (the boot rule is armed only after C SEEK) |
+| Shadow sends no T; hold re-sends one fixed set | pass; 30 T in 3 s at 10 Hz |
+| Operator H in run mode | H on the wire after 9 ms; 0 T until re-arm |
+| ERR line / boot banner / ROLE line / SENS E→x / NaN position | abort, H on the wire after 15-43 ms, 0 T after |
+| LEFT telemetry silenced | `telemetry_age` at 151 ms |
+| Runner process stopped for 0.35 s (SIGSTOP) | `loop_stall` 352 ms on resume |
+| Hip driven backwards | `wrong_way`: error 76 > planned 50 + 20 + 6 |
 | Hip teleported to 595 on the table | `envelope` (with `wrong_way`) |
-| Blocked hip on a **step** target (B2's 120-edge step) | `pre_stall` at 0.69 s; no ERR STALL followed and SENS stayed E (home kept) |
-| Blocked hip on a **ramped** target (0.9134 → 0.80) | `pre_stall` came **first**, not ERR STALL (see findings) |
-| Re-home after the stalls (`rehome`) | pass |
-| `rehome` in the floor stage (table at 34 in) | the stage drops to table; C SEEK and Neutral complete with no abort |
-| C1 timed jogs | J at 80 / 100 / 128 / 150, H after 0.50 / 0.51 / 0.50 / 0.50 s; no abort; the loaded T step broke away at PWM −62 |
+| Blocked hip, **step** target (B2's 120-edge step) | `pre_stall` at 0.71 s; no ERR STALL followed and SENS stayed E (home kept) |
+| Blocked hip, **ramped** target | `pre_stall` came first, not ERR STALL (finding 3) |
+| **S2:** the host dropped every H line for 0.3 s mid-ramp | 4 H lines dropped; STILL DRIVEN printed, H re-sent; every joint undriven at the end |
+| C1 timed jogs | J at 80 / 100 / 128 / 150, H after 0.50 s each; every push applied; no abort; the loaded T step (64 edges) broke away at PWM −59 |
 | Tilt at the parser (floor, live IMU) | `tilt` roll 0.150 |
+| Floor, one hip at 15 % speed on the ramp | the residual rule fired first (0.266) |
+| **S4 / R1:** from that posture after the floor H, `d1`, `neutral`, `fixed 1`, `run 5`, `run 5 0.85` | all 5 refused; 0 T |
 | Commanded hip below the floor band (`run 30 0.62`) | `bridge` abort at 334.6 |
-| Leg spread (floor, threshold 30 for this session, one hip at 40 % speed) | `leg_spread` 33 > 30 |
-| Floor residual (threshold lowered to 0.015 to exercise the plumbing) | abort on the first net step; 0 T sent |
-| Exits: `quit`, SIGTERM, SIGINT, unhandled exception | H sent on each |
-| SIGKILL mid-move | No H. FLHL went on from 485 to 438 against its last target of 419 (19 short = the stop band): the last T stays in force. |
-| Knees with a 75-PWM breakaway on the ramp | all six knees ERR STALL at 1.6 s; the runner aborts on the ERR line |
+| `seek` in the floor stage | the stage drops to table; C SEEK and Neutral complete with no abort |
+| Leg spread (threshold 30, one hip at 40 % speed) | `leg_spread` 31 > 30 |
+| Floor residual (`floor_residual_trigger` 0.015, the deadband kept at 0.25) | abort on the first net step; 0 T sent |
+| Exits: `quit`, SIGTERM, SIGINT, an unhandled exception | H on each (3-4 H lines: the repeats) |
+| SIGKILL mid-move | no H; FLHL went from 485 to 438 against its last target of 419 (19 short = the stop band): the last T stays in force |
+| Knees with a 75-PWM breakaway on the ramp | all six knees ERR STALL at 1.63 s; the runner aborts on the ERR line |
+| **N2:** `seek` after that real stall (knee homes lost, SENS x) | all six knees back to SENS E |
+
+**Service-loop gaps**, recorded by the runner itself (gaps over 30 ms while armed): at most 36 ms, apart from the deliberate 0.35 s SIGSTOP.
+- An earlier run aborted on a 102 ms gap, under PLAN's absolute 100 ms rule. The host traced it to the runner's own `ser.flush()`: on Linux that is tcdrain, which on the PTY waits until the host has read the line.
+- On Windows it would be worse: pyserial 3.5's `serialwin32.flush()` is a 50 ms polling loop, run after every SDK send.
+- The tee's `flush()` is now a no-op, and the real flush runs only in `Link.close()` after the final H. The test is `test_send_t_and_send_h_return_fast_through_the_real_sdk`.
+- A3 keeps PLAN's 100 ms with no override.
 
 **What A3 cannot show.**
-- **No timing:** sim time runs 1× here (4× during C), with no baud limit and no USB jitter.
+- **No timing:** sim time runs 1× here (4× during C), with no baud limit, no USB jitter and no Windows scheduler.
 - **No force and no load.**
 - **The plant's motion is a model:** a 60-PWM breakaway and 2× the measured unloaded hip speed.
 - A hard kill leaving the last T in force is the firmware's behaviour; A3 shows it, it does not fix it.
-- **The host sim shares one digital/PWM pin record across the three boards.** So the telemetry EN fields are shared-pin values, and the plant reads a joint's PWM with `three_board_actuator_command_pwm`, falling back to the joint's last telemetry PWM (≤ 60 ms old) when the shared EN pin reads LOW. In the main session that happened on 964 joint-ticks. This is a sim limitation, not the robot's.
+- **The host sim shares one digital/PWM pin record across the three boards.** So the telemetry EN fields are shared-pin values. The plant reads a joint's PWM with `three_board_actuator_command_pwm`, falling back to that joint's last telemetry PWM (≤ 60 ms old) when the shared EN pin reads LOW; that happened on 679 joint-ticks in the main session. This is a sim limitation, not the robot's.
 
 ## Findings for Nick (from A2 / A3)
 
@@ -124,6 +137,7 @@ Command: `CUDA_VISIBLE_DEVICES= fwtest-venv/bin/python runner/a3/rehearse.py --o
 3. **On a ramped target, the runner's pre-stall H beat the firmware's ERR STALL in sim**, so the home was kept, against PLAN's expectation. The margin is about 0.1 s, so it is timing-dependent. On the robot, assume the firmware may still trip first.
 4. **On the floor, an ~80-edge lag on one hip pushes the net's residual to 0.25.** The residual abort then fires before a 60-edge leg-spread rule. The leg-spread threshold matters only below that lag.
 5. **The hips lag the height command by about a second** (breakaway, then Kp = 1 PWM per edge). The leg-spread rule therefore watches until every hip has stopped driving, not only while the target moves.
+6. **Lag drives the residual (R9, the host's measurement).** A uniform 1 s lag on the down-ramp gives a residual of about 0.23, and 1.5 s exits the deadband. Expect floor residual aborts on loaded down-steps. Read B5's ramp maximum against about 0.15, not only its exits, and consider slower D3 ramps.
 
 ## Deviations from PLAN or the brief, and why
 
@@ -132,21 +146,40 @@ Command: `CUDA_VISIBLE_DEVICES= fwtest-venv/bin/python runner/a3/rehearse.py --o
 - **Added triggers, both marked provisional:**
   - FRONT telemetry age (default 0.5 s, above the 391 ms maximum in the traces);
   - UNKWN-role telemetry, as a role line.
-- **The loop-stall rule fires on service-loop gaps or tick lateness above period + 100 ms** (AUDIT 5: relative to the period).
+- **The loop-stall rule:** a gap between service passes above PLAN's 100 ms, absolute; the passes run every few ms. Tick lateness above period + 100 ms, relative to the net period (AUDIT 5).
 - **Table envelope (AUDIT 15):** a commanded hip above 560 is **clamped** to 560 and logged. A measured hip above 560 + 20 is an **abort**. On the floor, a commanded or measured hip outside 337-594 is an abort. **There is no knee envelope**; D6 sets none.
 - **The version check takes per-board expected strings.** The host build answers `dev-local|-|-`, because the sim's followers never answer V. The robot default is hallcal-1125 / 6cb51640 on all three boards.
 - **Neutral also stops and asks if any joint settles outside the stop band.** This is a runner addition. It is what finding 1 tripped.
 - **"Settled rows" count only telemetry frames from after the command.** A3 caught Neutral passing on stale frames from before the T went out.
 - **B5's 2-minute hold runs the net in run mode at 0.9134 m** (closed loop), not hold mode.
 - **C1:** between pushes, the operator's "ready" answer is the re-arm for that push. The loaded T step goes to the hip alone, raw, past the change limit.
-- **The hold key.** On the laptop console it is **Esc** (anywhere), or **h** as the first key of a line. The card's "H key" stays, but an h inside a line is text. That needs command names that don't start with h: `rehome` (was `home`), `fixed` (hold mode), `?` (help). The line console (desktop, A3) takes a line of just `h`.
+- **The hold key.** On the laptop console **Esc** is Hold All, always. `h` is too, except while the typed buffer starts with `b2` (the only command that takes joint names), and always while the runner drives with no prompt waiting. The partial buffer is cleared at every prompt and every hold.
+  - No command contains an h: `seek` (re-home), `observe` (shadow mode), `fixed` (hold mode), `?` (help). The aliases `home`, `hold`, `help`, `rehome` and `shadow` are gone.
+  - On Windows the runner refuses a stdin that is not a real console, unless `--line-console` is given. The line console takes a line with Esc or made only of h, then Enter.
+  - Every start runs a hold-key self-test before C SEEK, and `seek` runs it when it has not passed. `arm` is refused until it has.
 - **Input typed before a question is shown is discarded**, so no typed-ahead `y` answers the next question unread. An Esc or h in it still holds.
-- **`rehome` sets the stage to `table`**, since the table is at 34 in and the feet hang clear; the floor needs `stage floor` and D1 again. **D2 needs D1, and D3 needs D2, passed in this runner process** since the last re-home or floor H; the session file alone does not count. D3 asks if B5 is not marked complete.
+- **`seek` sets the stage to `table`**, since the table is at 34 in and the feet hang clear; the floor needs `stage floor` and D1 again. **D2 needs D1, and D3 needs D2, passed in this runner process** since the last re-home or floor H; the session file alone does not count. D3 asks if B5 is not marked complete.
 - **Any H on the floor clears those in-process passes** (the body is back on the table).
 - **A refused precondition sends nothing**, not even H: `Refused` for a wrong stage, a missing pass or joints not ready. A gate failure is a stop-and-ask, and sends H.
 - **An unexpected exception inside a menu command sends H and keeps the session connected** (AUDIT 7); only `quit`, a signal or Ctrl-C end the process (H first).
 - **Every runner timer is monotonic.** `raw.log` carries wall and monotonic time.
-- **D3 checks C1's PWM-128 force before any step.** It uses the scale reading as read (PLAN: about 26 kg on the scale), not the reading minus the pre-push value.
+- **D3 checks C1's PWM-128 force before any step.** It uses the scale reading as read (PLAN: about 26 kg on the scale), not the reading minus the pre-push value. A push counts only if its telemetry showed the jog (EN 1, |PWM| ≥ 0.9 × the command); each push stores the scale reading from before it.
+- **Hold All goes out as `\nH\n`, three times 50 ms apart, and is verified.** The leading newline ends a half-read line, and an empty line is a no-op in the firmware. A post-H watch then reads every hip and knee frame for about 1 s. A frame later than H + 150 ms that shows EN 1 or PWM ≠ 0 re-sends H, plus `J<joint> 0` for a jogged joint, and prints `STILL DRIVEN - CUT POWER`. No telemetry at all is "H not verified".
+  - The next C1 push, a jog-back, `arm` and C SEEK all wait for the watch. They do not go on when it was not clean; `arm` asks first.
+  - C SEEK waits because the watch's own repeats would abort a calibration.
+- **On the floor, no command sends a raw step under the body (S4 / R1).**
+  - `d1`, `neutral`, `fixed`, `d3` and `run` are refused (nothing sent) unless every hip and knee is within the stop band of the posture they start from. The message names the route: table to 34 in, then `seek` or `stage table` → `neutral` → `stage floor` → `d1`.
+  - Floor holds go through the bridge (change limit from the measured positions, floor envelope).
+  - A floor `run` needs D1 in this process; any height change also needs D2 and C1's force check, as D3 does.
+- **Any stage change asks its question** ("body carried by the table at 34 in, feet clear?" for table), then sends H and disarms.
+- **`arm` is refused unless this process** passed the boards check, the version check, the hold-key self-test and C SEEK, and while the recorder cannot write.
+- **Logging can never block H.** The tee writes the port first. The recorder never raises: a failed write sets a flag, and the service loop turns that into a stop-and-ask.
+- **On Ctrl-C, Ctrl-Break and SIGTERM**, the signal handler sends H itself before anything unwinds. The link lock is reentrant, so this can't deadlock, and `shutdown` ignores a second Ctrl-C. On Windows a best-effort console-close handler writes H; it is untested.
+- **Settings are range-checked at start** (`Settings.problems`); the runner refuses to start outside the ranges. `send_jog` caps |PWM| at 150.
+- **`deadband` must be 0.25**, the trained value. The floor residual abort has its own `floor_residual_trigger`, ≤ the deadband (N4).
+- **Start-time numeric self-check of the net path (N5):** the bridge's counts at 0.80 m within 0.5 of 396.9 / 306.5, and the Neutral residual 0.0198 ± 0.002, or the runner refuses to start. The start event records git HEAD.
+- **D3's step heights are spaced by knee c** (R8), so no knee step is shorter than B2's reliable step.
+- **The re-home jog-back offer** comes for a hip estimated above 540 counts (a 20-count margin under Curl only's 560). When the homes may be stale (any boot line or SENS change since the last C SEEK) it asks about every hip, by eye, and each yes jogs 1 s with no position stop.
 
 ## Observation choices
 
@@ -156,6 +189,7 @@ Command: `CUDA_VISIBLE_DEVICES= fwtest-venv/bin/python runner/a3/rehearse.py --o
 | Last-action cams | the net's own clamped cam output (what the env applied) | Zero moves the output by ≤ 1.2e-5. |
 | Action delay | none: the last action is the previous step's command (training's `action_history_buf[:, -1]`, the commanded and clipped action). T goes out at once. | A 1-step delay moves it by ≤ 5.7e-5. |
 | History column 15 | 0 (the env's raw value on every capture row). The stand-net input writes column 15 of the current frame only. | The encoded height moves it by ≤ 1.3e-6. |
+| History columns 6-7 | pushed as they are (the omni term has `ZERO_STEERING_HISTORY = False`; round 1 zeroed them). 0 at the pinned values, so no effect. | N1 |
 | Heights | all 108 = h − 0.3, refreshed every 5 net steps from the limiter state before the step | |
 | Tile flags | (0, 1) = flat floor | Training carries both (52 % / 48 %); (1, 0) gives the same residual. |
 | Body velocity, commands, facing | 0 | |
@@ -172,7 +206,7 @@ Command: `CUDA_VISIBLE_DEVICES= fwtest-venv/bin/python runner/a3/rehearse.py --o
 |---|---|---|
 | `follower_age_s` | 150 ms | B3. FRONT gaps on 2026-11-24: p99 218 ms, max 391 ms. |
 | `front_age_s` | 0.5 s | addition |
-| `loop_stall_extra_s` | 100 ms over the period | |
+| `loop_stall_extra_s` | 100 ms, absolute (PLAN), between service passes; tick lateness uses period + 100 ms | B3 |
 | `net_hz` | 10 | B3 |
 | `max_step_counts` | 25 counts per send | B2 / B3 |
 | `stop_band_edges` | 20 | B2 |
@@ -189,12 +223,22 @@ Fixed by PLAN: the 0.25 deadband, pre-stall (PWM 60, 3 edges, 0.5 s), tilt 0.1 r
 cd <worktree> && CUDA_VISIBLE_DEVICES= <venv>/bin/python -m pytest -q -p no:cacheprovider -o log_cli=false tests/unit/test_stand_runner_*.py
 ```
 
-They cover the history ring, the 5-step height refresh, the limiter dt, restore on f6a19e90 (RESTORE_TIMEOUT_S 5.695), the builder's columns against smoke-capture rows, the agent.yaml pin, the rsl_rl shim against the real one, the golden, the bridge against the oracle, every monitor rule, the parser and the config.
+Six files:
+- `obs`, `net`, `bridge`, `monitor`: the history ring, the 5-step height refresh, the limiter dt, restore on f6a19e90, the builder's columns against smoke-capture rows, the agent.yaml pin, the rsl_rl shim, the golden, the bridge against the oracle, every monitor rule, the parser, the config.
+- `runtime`: the Runner and the menu on a fake link.
+- `safety` (round 2): the real `Link` over a fake port, so the tests read the wire.
+  - The H latch: after each of five H paths, the T paths `run`, `fixed`, `neutral`, `b2`, `d1`, `d2`, `d3`, floor `run` with a height, HoldTicker and `send_t` put no T on the wire until re-arm. The floor paths have their pass gates satisfied, so the latch is what stops them.
+  - One test for each of the host's 18 surviving mutants.
+  - Tests that pin the round's fixes: the post-H watch (re-send, jog stop, unverified, never-ending) and its gates on arm / C1 / jog-back / C SEEK, logging that cannot block H, the floor refusals and run gates, the floor HoldTicker's change limit, D1's tracking check, C1 push validity, the console buffer, the self-test in start and seek, emergency H and the ignored second Ctrl-C, settings and self-check refusal at start, stale-home jog-back questions, D3 knee-c spacing, the floor residual trigger.
+  - Spot check: deleting `self.armed = False` in `Link.send_h` (the host's M35) fails 7 tests.
 
-`test_stand_runner_runtime.py` drives the Runner and the menu against a fake link: the arm gate on `neutral`, the floor table question, typed-ahead input, H on an internal error and on shutdown, refused stale passes, bad arguments, and the Windows hold keys.
+Results:
+- isaac_venv: 110 passed, 1 skipped (the real-SDK flush test needs pyserial, which isaac_venv lacks).
+- fwtest-venv: 109 passed, 2 skipped (the shim-vs-real-rsl_rl and agent.yaml content checks need rsl_rl or yaml).
 
-- isaac_venv: 59 passed.
-- fwtest-venv: 57 passed, 2 skipped (the shim-vs-real-rsl_rl and agent.yaml content checks need rsl_rl or yaml).
+**Full `tests/unit`** in isaac_venv (host gate 2: PYTHONPATH = the worktree's `parkour/parkour_tasks:parkour:.`, `--continue-on-collection-errors`, `-m "not jetson and not isaacsim and not socketcan"`): 23 failed, 7428 passed, 201 skipped, 59 errors. The failure set **equals base's** (`unit_wt_base.xml`, 82 cases), with nothing new and nothing gone.
+- G1 (the `snr/__init__.py` marker) and G2 (process-wide grad mode) are fixed.
+- A first run showed 7 extra failures, all "writes no bytecode" checks. They came from a stray `sh_core.cpython-312.pyc` left by one of my early ad-hoc probes. After I removed it, the run matched base.
 
 ## Code review (fable·high)
 
@@ -233,6 +277,70 @@ The reviewer also confirmed correct, from reading:
 
 It did not check real Windows behaviour (msvcrt, COM6, QuickEdit, timer resolution).
 
+Round 2 superseded parts of this table: the hold-key rule in #2 (now Esc, or h except after `b2`; commands `seek`, `observe`, `fixed`, `?`), the `rehome` name in #3, and the loop-stall rule. See "Deviations" and "Round 2".
+
+## Round 2: the host's review of 0130a4b9 (`runner/HOST_REVIEW_1.md`)
+
+| Item | Status |
+|---|---|
+| G1 package marker / G2 grad mode | fixed; full-suite failure set = base |
+| S1 logging blocks H | fixed (port first, recorder never raises → stop-and-ask, arm refused); tests |
+| S2 H never verified | fixed (`\nH\n` ×3, post-H watch, `J<joint> 0`, STILL DRIVEN, gates); tests + A3 `s2_lost_h_is_caught_and_resent` |
+| S3 Windows h dies with a buffer | fixed (cleared per prompt / hold; h always Hold except after `b2`; no command contains h); tests |
+| S4 / R1 raw floor step | fixed (refusals, floor holds through the bridge, run gates, D1 tracking check, d3 at-Neutral check); tests + A3 `s4_floor_raw_step_refused_after_floor_h` |
+| S5 C1 push not applied | fixed (telemetry must show the jog; scale before each push); test |
+| S6 silent line console | fixed (refuse on Windows without `--line-console`; console printed; hold-key self-test before C SEEK and in `seek`; Esc / h lines hold); tests |
+| R2 arm after a stopped start | fixed (boards, version, self-test and C SEEK in this process); test |
+| T1 H latch / T2 survivors | tests added (M35 now fails 7) |
+| S7 H first on exits | fixed (H in the signal handler, reentrant lock, second Ctrl-C ignored, best-effort console-close handler); tests (not on Windows) |
+| S8 / R4 loop stall 100 ms absolute | fixed; test |
+| (host, added) blocking `ser.flush()` after every send | fixed: `TeeSerial.flush` is a no-op for the session (pyserial's `serialwin32.flush` polls `out_waiting` with 50 ms sleeps; tcdrain on Linux), `TeeSerial.drain()` runs only in `Link.close()` after the final H, and `send_h` no longer flushes. Tests: a fake serial whose flush sleeps 0.2 s, `send_t` / `send_h` return in < 10 ms through the tee and through the real SDK. A3 service gaps now ≤ 36 ms; A3 runs at PLAN's 100 ms with no override |
+| S9 telemetry plausibility | **open**: not in this round's list; per-joint ages and a jump filter remain a follow-up |
+| S10 stage table asks + H | fixed; test |
+| S11 settings ranges, jog cap | fixed (incl. the C1 posture counts, the up-step force, settle frames, B3 rates, B5 low); tests |
+| N1 history cols 6-7 | fixed (kept, like the omni env); test |
+| N2 / N3 A3 checks | fixed (re-home after a real knee stall in the breakaway session; rule sets asserted) |
+| N4 floor residual trigger | fixed; test + A3 residual session |
+| N5 start self-check + git HEAD | fixed; tests |
+| R3 / R5-R7 sheet | done (B1 preconditions, AUDIT 11 / 19, settings procedure, IMU in `status`, Esc everywhere) |
+| R8 D3 heights by knee c | fixed; test |
+| R9 lag finding | added (finding 6) |
+| R10 / S12 stale homes | fixed (ask per hip when stale, 1 s jog with no position stop, post-H watch); test |
+| R11 a / b / c | fixed (D2 run-rate gate; B3 operator H recorded as such; the stroke check before the stop-band stop) — a and b untested |
+| REPORT figures | the A3 table rebuilt from the final JSON; the 6e-5 claim corrected; aliases removed; 540 / 560 explained |
+
+**The round's own fable·high review** (diff 0130a4b9..99e5567e) found 13 issues:
+
+| # | Sev | Finding | Status |
+|---|---|---|---|
+| 1 | blocker | C SEEK did not wait for the post-H watch, whose H repeats aborted homing (every A3 session failed at start) | fixed: C SEEK waits for a clean watch |
+| 2 | major | a watch that never ended read as clean | fixed: never-ending = not clean, capped at the watch + 2 s; test |
+| 3 | major | `d3` after a floor `run 0.80` stepped the loaded legs back to 0.9134 | fixed: `d3` refuses off Neutral; floor `run` starts from the measured posture, and any height change needs D3's gates; test |
+| 4 | major | the self-test was skippable through `seek` | fixed: `seek` runs it, `arm` needs it; test |
+| 5 | major | REPORT and A3 evidence not updated | done (this file, the final A3 run) |
+| 6 | major | 27 of 31 fix-removing mutants survived | tests added for each named removal, except R11 a / b (open) |
+| 7 | minor | Ctrl-C mid-step saved before H | fixed: H in the signal handler |
+| 8 | minor | stale-home jog stopped on the stale estimate; `homes_stale` never reset | fixed |
+| 9 | minor | unchecked settings (C1 posture counts and others) | fixed |
+| 10 | minor | a console print could precede the H write | fixed: H first, then the buffer is cleared; an H failure prints CUT POWER |
+| 11 | minor | drain cleared the partial line before reading the OS key buffer | fixed (order swapped) |
+| 12 | minor | stale `rehome` text, loop-stall wording | fixed |
+| 13 | minor, unsure | work between service passes while armed (d3_plan) against the 100 ms limit | fixed: d3_plan services inside its bisection. The one gap A3 then hit (102 ms) was the per-send `flush()`, now removed (Round 2, flush row); the runner records every gap over 30 ms, and B3 reports loop gaps on the laptop |
+
+## Rules A3 does not exercise, and where they are tested instead
+
+| Rule | Test |
+|---|---|
+| FRONT telemetry age (addition) | `test_front_age_runner_addition` |
+| `imu_lost` | `test_m13_a_stale_imu_is_imu_lost` |
+| UNKWN-role telemetry | `test_boot_or_role_only_once_armed[UNKWN…]` |
+| measured hip outside the floor band | `test_measured_envelopes` |
+| `link_lost` | `test_m17_a_dead_port_is_link_lost` |
+| tilt by pitch | `test_m11_tilt_by_pitch_alone` |
+| pre-stall on a retract | `test_m07_pre_stall_fires_on_retract_too` |
+| knee SENS leaving E | `test_m02_a_knee_leaving_E_aborts` |
+| non-finite stand action | `test_m30_an_infinite_action_is_refused`, `test_finite_check_refuses_nan` |
+
 ## Open questions for Nick or the laptop
 
 - Does the laptop's Python have torch (CPU) and pyserial? Installing torch is a download only you can approve (D5).
@@ -241,3 +349,6 @@ It did not check real Windows behaviour (msvcrt, COM6, QuickEdit, timer resoluti
 - Does opening COM6 still reset FRONT on Windows? The runner assumes it does and homes after connect either way.
 - Are the IMU and the battery monitors alive after the flash? The default is IMU zeros (D3).
 - D4: should the firmware get a T breakaway floor before B5 / D3 (finding 1)?
+- On the laptop: does a real follower frame from before an H ever arrive stamped after H + 150 ms under T streaming? That would raise a false STILL DRIVEN (B3 will show it).
+- Python on the laptop: before 3.13, `time.monotonic()` on Windows steps in 15.6 ms. That quantises the 150 ms age rule and the 0.5 s C1 push.
+- Open follow-ups: S9 (per-joint telemetry ages, a jump filter); unit tests for R11 a / b.
