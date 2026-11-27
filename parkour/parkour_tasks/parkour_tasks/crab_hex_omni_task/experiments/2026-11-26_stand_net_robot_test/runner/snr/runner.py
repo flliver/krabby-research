@@ -157,7 +157,7 @@ class Runner:
         self.last_service_t: float | None = None
         self.last_net: dict | None = None
         self.in_step: str | None = None
-        self.checks_ok = {"boards": False, "version": False}
+        self.checks_ok = {"boards": False, "version": False, "hold_key": False}
         #: gates passed in THIS process since the last re-home / floor H (D2 needs D1's, D3 needs D2's)
         self.proc_pass: dict = {}
         self.post_h = None                   # the post-H watch (S2), while it runs
@@ -222,9 +222,6 @@ class Runner:
     def drain_input(self) -> None:
         stale = [] if self._pending_line is None else [self._pending_line]
         self._pending_line = None
-        partial = self.console.clear_partial()
-        if partial:
-            stale.append(partial)
         while True:
             key = self.console.poll()
             if key is None:
@@ -232,6 +229,9 @@ class Runner:
             if key[0] == "hold":
                 self.operator_hold()
             stale.append(key[1])
+        partial = self.console.clear_partial()
+        if partial:
+            stale.append(partial)
         if stale:
             self.recorder.event("discarded_input", lines=stale)
 
@@ -350,7 +350,11 @@ class Runner:
     def wait_post_h(self) -> bool:
         """Service until the post-H watch has ended; True if it was clean."""
         if self.post_h is not None:
-            self.wait(self.s.post_h_watch_s + 10.0, until=lambda: self.post_h is None)
+            self.wait(self.s.post_h_watch_s + 2.0, until=lambda: self.post_h is None)
+        if self.post_h is not None:          # still driven after all that: never clean
+            self.post_h_result = {"clean": False, "driven": self.post_h["driven"], "unverified": [],
+                                  "note": "watch still active"}
+            return False
         return self.post_h_result is None or bool(self.post_h_result.get("clean"))
 
     def emergency_h(self) -> None:
@@ -364,10 +368,10 @@ class Runner:
     def _hold(self, kind: str, detail) -> None:
         self.ticker = None
         self.jog_active = None
-        self.console.clear_partial()
         try:
             self._send_h()
         finally:
+            self.console.clear_partial()
             self.monitor.armed = False
             self.monitor.clear_targets()
             self.monitor.prestall_exempt.clear()
@@ -401,8 +405,8 @@ class Runner:
         starts the post-H watch (``jogged``: joints to stop with ``J<joint> 0`` if they keep driving)."""
         self.ticker = None
         self.jog_active = None
-        self.console.clear_partial()
         self._send_h(jogged=jogged)
+        self.console.clear_partial()
         self.monitor.armed = False
         self.monitor.clear_targets()
         self.current_t, self.current_fw = {}, {}
@@ -421,7 +425,8 @@ class Runner:
 
     def arm(self, *, why: str) -> None:
         """Re-arm after an H: the operator's word, on the floor the table's too; every joint ready."""
-        if not (self.homed and self.checks_ok["boards"] and self.checks_ok["version"]):
+        if not (self.homed and self.checks_ok["boards"] and self.checks_ok["version"]
+                and self.checks_ok.get("hold_key")):
             raise Refused("cannot arm: the start sequence (SENS from all boards, the version check, C SEEK) has not "
                           "completed in this process: use 'seek'")
         if self.recorder.logging_failed:
@@ -436,7 +441,7 @@ class Runner:
         bad = [n for n in L.HIPS_KNEES if self.state.sens.get(n) != "E"]
         _, missing = self.state.positions(self.S)
         if bad or missing:
-            raise Refused(f"cannot arm: SENS not E {bad}, no position {missing}: re-home ('rehome')")
+            raise Refused(f"cannot arm: SENS not E {bad}, no position {missing}: re-home ('seek')")
         self.link.armed = True
         self.monitor.armed = True
         self.monitor.clear_targets()
@@ -634,6 +639,9 @@ class Runner:
     def seek(self, timeout: float = 900.0) -> None:
         """C SEEK, then CAL ROBOT DONE and SENS E on all 12, then the homes from stationary frames."""
         self.monitor.armed = False
+        # the post-H watch re-sends H, and H aborts a calibration: C SEEK only after the watch has ended clean
+        if not self.wait_post_h():
+            self.stop_and_ask(f"the last H was not clean ({self.post_h_result}): no C SEEK until checked")
         self.link.armed = True
         n0 = len(self.state.cal_lines)
         self.link.send_seek()
@@ -657,6 +665,7 @@ class Runner:
         self.wait(0.6)
         self.recover_homes()
         self.homed = True
+        self.homes_stale = False             # C SEEK's own SENS changes are not a board reset
         self.monitor.boot_armed = True
         self.recorder.event("homed", homes=self.homes)
 
@@ -753,6 +762,7 @@ class Runner:
             self._hold_test = None
         if not ok:
             self.stop_and_ask("the hold key did not register in the self-test: fix the console before going on")
+        self.checks_ok["hold_key"] = True
         self.say("Hold key OK.")
 
     def start(self) -> None:
@@ -775,6 +785,8 @@ class Runner:
         if not (self.checks_ok["boards"] and self.checks_ok["version"]):
             self.wait_boards()
             self.check_version()
+        if not self.checks_ok.get("hold_key"):
+            self.hold_key_self_test()
         self.require("RE-HOME: is the table at its full 34 in, with the feet clear of the floor at Neutral?",
                      why="the table must be at 34 in to re-home")
         if self.stage != "table":
@@ -791,12 +803,12 @@ class Runner:
                 est = "unknown (homes stale)" if stale or x is None else f"{x:.0f} counts"
                 if self.confirm(f"{h} at {est}. Is its femur visibly past level (hip past ~560 counts, where Curl "
                                 "only refuses the knee step)? Jog it back now, hand on the power cut?"):
-                    self.jog_back(h, target=540, max_s=1.0 if stale else 6.0)
+                    self.jog_back(h, target=None if stale else 540, max_s=1.0 if stale else 6.0)
         self.seek()
         self.require("Homed. Send Neutral now?", why="operator stopped before Neutral")
         self.neutral(after_seek=True)
 
-    def jog_back(self, hip: str, *, target: float, pwm: int = -100, max_s: float = 6.0) -> None:
+    def jog_back(self, hip: str, *, target: float | None, pwm: int = -100, max_s: float = 6.0) -> None:
         """A supervised retract jog (no stall guard in the firmware): stops at ``target`` (from the homes), after
         0.5 s without 3 edges of progress, or after ``max_s`` (1 s per confirmation when the homes are stale);
         then H and the post-H watch, which must be clean."""
@@ -811,7 +823,7 @@ class Runner:
             while time.monotonic() - t0 < max_s:
                 self.service()
                 x = self.counts_from_raw(hip)
-                if x is not None and x <= target:
+                if target is not None and x is not None and x <= target:
                     break
                 if x is not None and last[1] is not None and abs(x - last[1]) >= 3:
                     last = (time.monotonic(), x)

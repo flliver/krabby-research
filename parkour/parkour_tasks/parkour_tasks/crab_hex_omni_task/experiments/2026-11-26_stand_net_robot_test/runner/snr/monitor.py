@@ -2,7 +2,7 @@
 
 All stages: any ERR line; a hip / knee SENS code leaving E; a NaN position; a boot banner or role line (armed only
 after the connect-time FRONT reset and C SEEK); LEFT or RIGHT telemetry older than ``follower_age_s`` (150 ms);
-the runner loop stalled beyond its period + ``loop_stall_extra_s`` (100 ms); the pre-stall rule (telemetry PWM >= 60
+the runner loop stalled more than ``loop_stall_extra_s`` (PLAN's 100 ms, absolute); the pre-stall rule (telemetry PWM >= 60
 with < 3 edges of progress over 0.5 s); a joint moving the wrong way; a measured hip outside the stage envelope.
 Floor only: a hip / knee residual past the deadband (either sign, read on the net output before the step is sent),
 leg spread, tilt (only with a live IMU). Joint current is logged, never a trigger.

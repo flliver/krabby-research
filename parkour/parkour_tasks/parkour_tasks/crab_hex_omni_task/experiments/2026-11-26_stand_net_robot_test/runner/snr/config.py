@@ -153,6 +153,16 @@ class Settings:
         if not all(10 <= int(x) <= 300 for x in self.b2_steps_edges):
             out.append(f"b2_steps_edges {self.b2_steps_edges}: each 10-300")
         rng("b3_step_edges", 20, 150)
+        rng("c1_hip_counts", 300.0, 560.0)
+        rng("c1_knee_c", 100.0, 600.0)
+        rng("d3_upstep_force_kg", 5.0, 30.0)
+        rng("d1_sag_edges", 2.0, 20.0)
+        rng("settle_frames", 2, 10)
+        rng("c1_still_edges", 1, 10)
+        rng("c1_max_tries", 1, 5)
+        rng("b5_low_m", 0.75, 0.9134)
+        if not all(1.0 <= float(x) <= 25.0 for x in self.b3_rates_hz):
+            out.append(f"b3_rates_hz {self.b3_rates_hz}: each 1-25")
         if self.imu_mode not in ("zeros", "live"):
             out.append(f"imu_mode {self.imu_mode!r}: zeros or live")
         return out
@@ -162,7 +172,7 @@ class Settings:
 PROVISIONAL = {
     "follower_age_s": "B3 (PLAN 150 ms; 2026-11-24 FRONT gaps p99 218 ms, max 391 ms; follower gaps unmeasured)",
     "front_age_s": "B3 (runner addition, not in PLAN)",
-    "loop_stall_extra_s": "B3 (PLAN 100 ms, here on top of the loop period)",
+    "loop_stall_extra_s": "B3 (PLAN 100 ms: the absolute gap between runner service passes)",
     "net_hz": "B3 (command rate)",
     "max_step_counts": "B2/B3 (per-step change limit)",
     "stop_band_edges": "B2 (stop band; firmware drive-off band 20 until then)",

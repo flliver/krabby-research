@@ -83,7 +83,7 @@
  "provisional": {
   "follower_age_s": "B3 (PLAN 150 ms; 2026-11-24 FRONT gaps p99 218 ms, max 391 ms; follower gaps unmeasured)",
   "front_age_s": "B3 (runner addition, not in PLAN)",
-  "loop_stall_extra_s": "B3 (PLAN 100 ms, here on top of the loop period)",
+  "loop_stall_extra_s": "B3 (PLAN 100 ms: the absolute gap between runner service passes)",
   "net_hz": "B3 (command rate)",
   "max_step_counts": "B2/B3 (per-step change limit)",
   "stop_band_edges": "B2 (stop band; firmware drive-off band 20 until then)",

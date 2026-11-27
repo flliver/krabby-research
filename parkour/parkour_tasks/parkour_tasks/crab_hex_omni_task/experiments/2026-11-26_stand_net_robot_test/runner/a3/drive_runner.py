@@ -44,9 +44,15 @@ def main() -> int:
     runner = Runner(settings, Session.load(a.session), StdioConsole(), connect_sleep_s=a.connect_sleep)
 
     def _term(signum, frame):
+        runner.emergency_h()
         raise SystemExit(f"signal {signum}")
 
+    def _int(signum, frame):
+        runner.emergency_h()
+        raise KeyboardInterrupt
+
     signal.signal(signal.SIGTERM, _term)
+    signal.signal(signal.SIGINT, _int)
     print("SAY recorder " + str(runner.recorder.dir), flush=True)
     if a.crash_after_start:
         try:

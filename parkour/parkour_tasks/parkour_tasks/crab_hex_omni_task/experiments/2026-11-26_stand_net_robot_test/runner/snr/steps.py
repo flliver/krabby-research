@@ -102,9 +102,10 @@ def menu(r) -> None:
             tb = traceback.format_exc()
             try:
                 r._hold("internal_error", tb[-3000:])
-            finally:
                 r.say(f"  INTERNAL ERROR in {cmd} -> H sent, disarmed (the session stays connected): "
                       f"{type(exc).__name__}: {exc}")
+            except Exception as exc2:  # noqa: BLE001
+                r.say(f"  !!! INTERNAL ERROR in {cmd} AND H FAILED ({exc2}): CUT POWER !!!")
         finally:
             r.in_step = None
             r.session.save()
@@ -157,16 +158,18 @@ def floor_run_gate(r, h) -> None:
     passed in this process; a height other than 0.9134 m also needs D2's pass and C1's force check, as D3 does."""
     if r.stage != "floor":
         return
-    r.refuse_floor_move(r.posture_t(r.sh.H_SETTLED), what="run")
+    h_now = float(r.limiter.state[0])
+    r.refuse_floor_move(r.posture_t(h_now), what="run")            # legs where the limiter says, else no run
     if "d1" not in r.proc_pass:
         raise Refused("run on the floor needs D1 passed in this runner process")
-    if h is not None and abs(float(h) - float(r.sh.H_SETTLED)) > 1e-6:
+    target = float(r.sh.H_SETTLED) if h is None else float(h)
+    if abs(target - h_now) > 1e-6:                 # any height change on the floor: D3's gates
         if not r.proc_pass.get("d2"):
             raise Refused("run to another height on the floor needs D2 passed in this runner process")
         f128 = c1_force_at(r, 128)
         if f128 is None or f128 >= r.s.d3_upstep_force_kg:
             raise Refused(f"C1's foot force at PWM 128 is {f128} kg on the scale: stop and ask before height steps")
-    r.reset_net(float(r.sh.H_SETTLED))
+    r.reset_net(h_now)                                            # ramp from where the legs are
 
 
 def _require_stage(r, stage: str) -> None:
@@ -669,7 +672,8 @@ def _heights_by_knee_c(r, hs: float, lo: float, n: int) -> list:
     for i in range(1, n + 1):
         want = c0 + (c1 - c0) * i / n
         a, b = lo, hs                                  # c falls monotonically as h falls (knee toward curl)
-        for _ in range(50):
+        for _ in range(30):
+            r.service()                                # keep the loop alive (an armed D2 ends armed)
             m = 0.5 * (a + b)
             if (c_at(m) - want) * (c1 - c0) > 0:       # past the wanted c: move toward hs
                 a = m
@@ -829,6 +833,7 @@ def d3(r, args=()) -> None:
     """Height steps under load, 0.9134 -> 0.80 m and back, each knee step >= B2's reliable step."""
     _no_args("d3", args)
     _require_stage(r, "floor")
+    r.refuse_floor_move(r.posture_t(r.sh.H_SETTLED), what="d3")      # D3 starts at 0.9134 m: legs must be there
     if not r.proc_pass.get("d2"):
         raise Refused("D3 needs D2's gate passed in this runner process (since the last re-home or floor H)")
     b5 = r.session.results.get("b5", {})

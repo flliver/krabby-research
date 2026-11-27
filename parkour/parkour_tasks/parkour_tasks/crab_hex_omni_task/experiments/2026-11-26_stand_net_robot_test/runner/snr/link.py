@@ -90,7 +90,7 @@ class Link:
         self.rx: "queue.Queue[tuple[float, str]]" = queue.Queue()
         self.port = port
         self.armed = False
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()      # reentrant: the Ctrl-C handler's H may run inside a send
         self.sdk = krabby_mcu.KrabbyMCUSDK(target=TeeTarget(target_for(port), self._on_rx, self._on_tx), baud=baud)
         self.connect_sleep_s = connect_sleep_s
         self.n_tx_t = 0
@@ -154,7 +154,6 @@ class Link:
         """Hold All. Disarms FIRST (the latch: no T, jog or C until the operator re-arms), then writes."""
         self.armed = False
         with self._lock:
-            self.armed = False
             ser = self.sdk.ser
             if ser is None:
                 raise RuntimeError("H refused: the port is not open")

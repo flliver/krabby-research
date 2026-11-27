@@ -103,7 +103,7 @@ def rig(net, tmp_path):
     feed_ready(link)
     r.service()
     r.homed = True                                     # as after a completed start sequence
-    r.checks_ok.update(boards=True, version=True)
+    r.checks_ok.update(boards=True, version=True, hold_key=True)
     return r, link, con
 
 

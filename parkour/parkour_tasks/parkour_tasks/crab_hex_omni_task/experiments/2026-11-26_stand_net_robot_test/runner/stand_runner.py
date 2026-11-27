@@ -63,12 +63,18 @@ def main(argv=None) -> int:
     session = Session.load(a.session)
     runner = Runner(settings, session, default_console(line_console=a.line_console))
 
-    def _term(signum, frame):  # SIGTERM / SIGBREAK -> SystemExit -> Runner.main's finally sends H
+    def _term(signum, frame):  # SIGTERM / SIGBREAK: H at once, then SystemExit -> Runner.main's finally (H again)
+        runner.emergency_h()
         raise SystemExit(f"signal {signum}")
+
+    def _int(signum, frame):   # Ctrl-C: H at once, before any step's finally saves anything (S7)
+        runner.emergency_h()
+        raise KeyboardInterrupt
 
     for name in ("SIGTERM", "SIGBREAK"):
         if hasattr(signal, name):
             signal.signal(getattr(signal, name), _term)
+    signal.signal(signal.SIGINT, _int)
     _console_close_handler(runner)
     try:
         runner.main()

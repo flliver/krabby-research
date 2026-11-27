@@ -103,7 +103,7 @@ def rig(net, tmp_path):
     feed_ready(link)
     r.service()
     r.homed = True
-    r.checks_ok.update(boards=True, version=True)
+    r.checks_ok.update(boards=True, version=True, hold_key=True)
     r.recover_homes()
     return r, link, port, con
 
@@ -187,10 +187,19 @@ def test_no_t_on_the_wire_after_any_h_until_rearmed(rig, path):
                   ("snr>", "b2 flhl 60"), ("Re-arm", "n"), ("joint kept driving", "n"),
                   ("snr>", "quit")])
     run_menu(r)
+    # the floor paths with every pass gate satisfied, so the latch is what stops them
     r.stage = r.monitor.stage = "floor"
-    answers(con, [("snr>", "d1"), ("28 in", "y"), ("Re-arm", "n"), ("joint kept driving", "n"),
-                  ("snr>", "d2"), ("snr>", "d3"), ("snr>", "run 1"), ("snr>", "fixed 1"), ("snr>", "quit")])
-    run_menu(r)
+    r.proc_pass = {"d1": {"snapshot": {}}, "d2": True}
+    r.session.results.update(c1={"FL": {"pushes": [{"pwm": 128, "valid": True, "scale_kg": 20.0}]}},
+                             b5={"complete": True, "ramp_residual_exits": 0},
+                             b2_summary={"reliable_knee_step_edges": 40.0})
+    fresh(link)
+    r.service()
+    for cmd in ("d2", "d3", "run 1", "run 1 0.85", "fixed 1", "d1"):
+        r.proc_pass = {"d1": {"snapshot": {}}, "d2": True}
+        answers(con, [("snr>", cmd), ("28 in", "y"), ("snr>", "quit")])      # every other question: n
+        run_menu(r)
+        assert t_lines(port, n0) == [], cmd
     assert t_lines(port, n0) == []
 
 
@@ -377,17 +386,48 @@ def test_m37_send_t_checks_the_range(rig):
 
 
 # --------------------------------------------------------------------------- S1-S11, R2, N4
-def test_s1_a_logging_failure_never_blocks_h(rig):
+class _FullDisk:
+    closed = False
+
+    def write(self, text):
+        raise OSError(28, "No space left on device")
+
+    def flush(self):
+        raise OSError(28, "No space left on device")
+
+    def fileno(self):
+        return -1
+
+    def close(self):
+        pass
+
+
+def test_s1_a_logging_failure_never_blocks_h_and_stops_the_session(rig):
+    from snr.runner import Refused, StopAndAsk
+
     r, link, port, con = rig
     rec = r.recorder
-    rec._raw.close()
-    rec._raw = open("/dev/full", "w", buffering=1) if __import__("os").path.exists("/dev/full") else rec._raw
+    rec._raw = rec._events = rec._steps = _FullDisk()
+    rec.raw("TX", 0.0, "x")                                   # never raises
+    rec.event("x")
     link.send_h()
-    assert port.lines()[-1] == "H"
-    if rec.logging_failed is not None:                         # the next service pass turns it into a stop-and-ask
-        from snr.runner import StopAndAsk
-        with pytest.raises(StopAndAsk, match="recorder"):
-            r.service()
+    assert port.lines()[-1] == "H" and rec.logging_failed is not None
+    with pytest.raises(StopAndAsk, match="recorder"):
+        r.service()
+    with pytest.raises(Refused, match="recorder"):
+        r.arm(why="t")
+
+
+def test_s1_the_tee_readline_survives_a_recording_error():
+    from snr.link import TeeSerial
+
+    class P(FakePort):
+        def readline(self):
+            return b"SENS FRONT FLHL:E\n"
+
+    def bad_rx(t, raw):
+        raise OSError(28, "full")
+    assert TeeSerial(P(), bad_rx, lambda t, d: None).readline() == b"SENS FRONT FLHL:E\n"
 
 
 def test_s1_tee_writes_the_port_before_recording():
@@ -532,3 +572,217 @@ def test_n5_the_start_self_check_passed(rig):
     sc = r.self_check
     assert sc["ok"] and abs(sc["neutral_residual"] - 0.0198) <= 0.002
     assert all(abs(x - 396.9) <= 0.5 for x in sc["hip_counts_0.80"])
+
+
+# --------------------------------------------------------------------------- round-2 review: pin the fixes
+def test_floor_holdticker_goes_through_the_change_limit(rig):
+    from snr.runner import HoldTicker
+
+    r, link, port, con = rig
+    r.stage = r.monitor.stage = "floor"
+    link.armed = True
+    fresh(link)
+    r.service()
+    r.bridge.reset_limit(r.state.positions(r.S)[0])
+    HoldTicker(r, r.posture_t(0.80), label="t").tick(time.monotonic())
+    t = {k: float(v) for k, v in zip(t_lines(port)[-1].split()[1::2], t_lines(port)[-1].split()[2::2])}
+    assert t["FLHL"] * 1069 == pytest.approx(534.5 - r.s.max_step_counts, abs=1.0)   # 25 counts, not 137
+
+
+def test_floor_run_gates(rig):
+    from snr import steps
+    from snr.runner import Refused
+
+    r, link, port, con = rig
+    r.stage = "floor"
+    fresh(link)
+    r.service()
+    with pytest.raises(Refused, match="D1"):
+        steps.floor_run_gate(r, None)
+    r.proc_pass = {"d1": {"snapshot": {}}}
+    steps.floor_run_gate(r, None)                               # at Neutral, staying there: allowed
+    with pytest.raises(Refused, match="D2"):
+        steps.floor_run_gate(r, 0.85)
+    r.proc_pass["d2"] = True
+    with pytest.raises(Refused, match="C1"):
+        steps.floor_run_gate(r, 0.85)
+    r.session.results["c1"] = {"FL": {"pushes": [{"pwm": 128, "valid": True, "scale_kg": 30.0}]}}
+    with pytest.raises(Refused, match="C1"):
+        steps.floor_run_gate(r, 0.85)
+    r.session.results["c1"]["FL"]["pushes"][0]["scale_kg"] = 20.0
+    steps.floor_run_gate(r, 0.85)
+
+
+def test_d1_checks_tracking_before_the_snapshot(rig, monkeypatch):
+    from snr import steps
+    from snr.runner import StopAndAsk
+
+    r, link, port, con = rig
+    r.stage = r.monitor.stage = "floor"
+    fresh(link)
+    r.service()
+    monkeypatch.setattr(r, "settle", lambda **k: True)
+    monkeypatch.setattr(r, "tracking_errors", lambda *a: {"FLHL": 30.0})
+    answers(con, [("28 in", "y"), ("Re-arm", "y"), ("FLOOR: is the table", "y")])
+    with pytest.raises(StopAndAsk, match="before the snapshot"):
+        steps.d1(r, [])
+    assert "d1_snapshot" not in r.session.results
+
+
+def test_post_h_gates_on_arm_c1_jogback_and_seek(rig):
+    from snr import steps
+    from snr.runner import StopAndAsk
+
+    r, link, port, con = rig
+    dirty = {"clean": False, "driven": ["MLHL"], "unverified": []}
+    r.post_h_result = dict(dirty)
+    answers(con, [])
+    with pytest.raises(StopAndAsk, match="post-H"):
+        r.arm(why="t")
+    assert any("kept driving" in p for p in con.prompts)
+    for call in (lambda: steps.c1_push(r, "FLHL", "FLKL", 80, 1), lambda: r.jog_back("FLHL", target=540),
+                 lambda: r.seek()):
+        r.post_h_result = dict(dirty)
+        with pytest.raises(StopAndAsk, match="not clean"):
+            call()
+    assert not [ln for ln in port.lines() if ln.startswith(("J", "C"))]
+
+
+def test_post_h_unverified_and_never_ending_watches_are_not_clean(rig):
+    r, link, port, con = rig
+    r.tool_h("t")
+    assert r.wait_post_h() is False and r.post_h_result["unverified"]          # no telemetry after H
+    stop = threading.Event()
+
+    def driven():
+        while not stop.is_set():
+            fresh(link, pwm=150, en=1)
+            time.sleep(0.03)
+    th = threading.Thread(target=driven, daemon=True)
+    th.start()
+    try:
+        r.tool_h("t", jogged=["FLHL"])
+        t0 = time.monotonic()
+        assert r.wait_post_h() is False
+        assert time.monotonic() - t0 < r.s.post_h_watch_s + 3.0
+    finally:
+        stop.set()
+        th.join()
+
+
+def test_hold_and_prompt_clear_the_partial_buffer(rig):
+    from snr.console import WindowsConsole
+
+    r, link, port, con = rig
+
+    class M:
+        keys = []
+
+        def kbhit(self):
+            return bool(self.keys)
+
+        def getwch(self):
+            return self.keys.pop(0)
+    wc = WindowsConsole(M(), quickedit_off=False)
+    r.console = wc
+    wc.buf = "xy"
+    r._hold("t", "t")
+    assert wc.buf == ""
+    wc.buf = "y"
+    r.drain_input()
+    assert wc.buf == ""
+
+
+def test_start_and_seek_run_the_hold_key_self_test(rig, monkeypatch):
+    r, link, port, con = rig
+    calls = []
+    for name in ("connect", "wait_boards", "check_version", "seek", "neutral"):
+        monkeypatch.setattr(r, name, lambda *a, _n=name, **k: calls.append(_n))
+    monkeypatch.setattr(r, "hold_key_self_test", lambda *a, **k: calls.append("self_test"))
+    answers(con, [("Will the feet", "y"), ("Homed", "y")])
+    r.start()
+    assert calls.index("self_test") < calls.index("seek")
+    calls.clear()
+    r.checks_ok["hold_key"] = False
+    answers(con, [("RE-HOME", "y"), ("Homed", "y")])
+    r.home()
+    assert calls.index("self_test") < calls.index("seek")
+
+
+def test_emergency_h_and_a_second_ctrl_c_is_ignored_in_shutdown(rig):
+    import signal
+
+    r, link, port, con = rig
+    link.armed = True
+    r.emergency_h()
+    assert port.lines()[-1] == "H" and not link.armed
+    old = signal.getsignal(signal.SIGINT)
+    try:
+        r.shutdown()
+        assert signal.getsignal(signal.SIGINT) == signal.SIG_IGN
+    finally:
+        signal.signal(signal.SIGINT, old)
+
+
+def test_runner_refuses_bad_settings_and_a_failed_self_check(net, tmp_path):
+    from snr.config import Session, Settings
+    from snr.console import ScriptedConsole
+    from snr.recorder import Recorder
+    from snr.runner import Runner
+
+    def make(**kw):
+        rec = Recorder(tmp_path)
+        link, _ = real_link(rec)
+        return Runner(Settings(out_dir=str(tmp_path), **kw), Session(strokes=dict(S.STROKES)), ScriptedConsole(),
+                      link=link, recorder=rec, net=net)
+    with pytest.raises(SystemExit, match="c1_push_s"):
+        make(c1_push_s=5.0)
+    with pytest.raises(SystemExit, match="self-check"):
+        make(tile_flags=(0.0, 0.0))                 # an off-training pin moves the Neutral residual (0.18)
+
+
+def test_r10_stale_homes_ask_about_every_hip(rig, monkeypatch):
+    r, link, port, con = rig
+    for name in ("seek", "neutral"):
+        monkeypatch.setattr(r, name, lambda *a, **k: None)
+    r.homes_stale = True
+    answers(con, [("RE-HOME", "y"), ("Homed", "y")])          # femur questions: default n
+    r.home()
+    assert sum("femur visibly past level" in p for p in con.prompts) == 6
+
+
+def test_r8_d3_knee_steps_are_at_least_the_reliable_step(rig):
+    from snr import layout as L
+    from snr import steps
+    from snr.bridge import fw_target
+
+    r, *_ = rig
+    r.session.results["b2_summary"] = {"reliable_knee_step_edges": 25.0}
+    plan = steps.d3_plan(r)
+    hs = [float(r.sh.H_SETTLED)] + plan["down"]
+    cs = [min(fw_target(k, r.posture_t(h)[k], r.S[k]) for k in L.KNEES) for h in hs]
+    assert plan["ok"] and len(plan["down"]) >= 2
+    assert min(abs(b - a) for a, b in zip(cs, cs[1:])) >= 25
+
+
+def test_n4_floor_residual_trigger_is_its_own_setting(rig):
+    r, *_ = rig
+    r.s.floor_residual_trigger = 0.1
+    r.monitor.armed, r.monitor.stage = True, "floor"
+    mu = [0.0] * 18
+    mu[7] = 0.15
+    assert [t.rule for t in r.monitor.net_output(mu)] == ["residual"] and r.s.deadband == 0.25
+
+
+def test_d3_refuses_off_neutral_on_the_floor(rig):
+    from snr import steps
+    from snr.runner import Refused
+
+    r, link, port, con = rig
+    r.stage = "floor"
+    r.proc_pass = {"d1": {"snapshot": {}}, "d2": True}
+    fresh(link, pos="0.371")                     # legs at the 0.80 m posture
+    r.service()
+    with pytest.raises(Refused, match="d3"):
+        steps.d3(r, [])
+    assert t_lines(port) == []
