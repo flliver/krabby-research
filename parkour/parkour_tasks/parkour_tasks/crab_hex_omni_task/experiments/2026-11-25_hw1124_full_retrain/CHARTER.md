@@ -68,4 +68,12 @@ plan approved to execute 2026-11-26 ("Go").
   head failed closed ("no 99 % guard entry") -- the real run would have pinned T* to an accepted p3a. Fixed by
   copying Task 4's threshold_inputs.yaml byte-identical (1da50621); CPU re-read reads the R margins. Relock
   f21567cb (261 files).
-- 2026-11-26 18:4x Real run H19 started (`pipeline.py run --run H19`).
+- 2026-11-26 18:20 Real run H19 started (`pipeline.py run --run H19`).
+- 2026-11-26 ~18:45 Early per-term read, s1 its ~980-1080 vs F19 s1: apex income 0.233 (F19 0.200; under the old
+  −1.05 offset it would sit near 0, so D5 delivers), clock schedule 0.42 (0.35), track lin 0.21 / ang 0.55 at its
+  0-100 (0.16 / 0.43), longer episodes (875 vs 762 at its 0-100). penalty_foot_idle_when_forward ≈ 5× F19's
+  (−0.66 vs −0.12; −4.0 vs −0.6 at the start): contact-count only, no geometry constant -- a gait difference on the
+  measured leg, recorded, not acted on. Dead-walker window passed (track ratio ≈ 0.70 at ~2600 its vs 0.35).
+- 2026-11-26 20:49 s1 gate PASS (P1 early read): survival 1.0 fwd/side/back; tracking ratio fwd 0.950 / side
+  0.896 / back 0.953 (F19 0.880 / 0.862 / 0.904; line 0.50); side22 FAST/FAST; no live collapse. s1 took 2.48 h
+  (F19 2.48 h). c4 started.
