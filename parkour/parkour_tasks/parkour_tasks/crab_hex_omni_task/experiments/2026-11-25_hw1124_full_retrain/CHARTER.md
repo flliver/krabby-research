@@ -102,3 +102,7 @@ plan approved to execute 2026-11-26 ("Go").
   (D6) was not the binding one here; the old 0.85 m line would also have held. Force-free sim (D2): 180 kg on a
   159 kg robot is a sim capability, not a hardware claim; rod loads go in the REPORT. Head model_22993 (sha256
   20045081…). p3a took 4.08 h. p3b started.
+- 2026-11-27 14:47 p3b gate PASS (after the GUARD retry), no halt lines, no watch flags: stable to 180 kg, 225 kg not
+  stable (field_light completion); F19 p3b reached 135 kg (CEILING watch). Paired 0-kg check PASS (largest margin used
+  0.52; F19 0.66). Walker ratios 0.94–1.05. Head model_25992 (sha256 aec2abd9…). p3b took 4.05 h plus 0.8 h parked on
+  the disk guard. p3c launched.
