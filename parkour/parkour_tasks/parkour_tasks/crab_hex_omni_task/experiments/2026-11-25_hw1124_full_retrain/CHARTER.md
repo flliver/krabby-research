@@ -171,3 +171,15 @@ plan approved to execute 2026-11-26 ("Go").
   unchanged -- and thresholds ok; P4 then failed only those two terms. Short dry only: P4's walker-suite checks read
   the slots RT's one-row R_suite wrote (es1 required; es1 = T*'s driver env exactly, 0 kg). 86 hw1124 tests pass.
   `run --ack S3_stand_preflight` 23:36.
+- 2026-11-28 00:46 (short dry H19_sd, stand): stand_preflight (hw_preflight, 368 s), refs, controls, rh_rows,
+  rh_table and sn_train (20-it stand-in, SN_HW_d76f9f50_sn_s19 6655f1768be1) ran; HELD at S4_stand_sh_train: "the sn
+  gate missing". A real-run bug: the queue ran sh_train before sn_rows / sn_read, but SH warm-starts from the SN head
+  and rsd_stand.step_sh_train needs the SN gate. Behind it a second one: PLAN Rules make an SN HALT past the re-anchor
+  rules accept-chance (the run continues with that head), but gate_ok refuses every HALT, so a real accepted SN HALT
+  would have stopped at sh_train too. Fix 3115cbfb: STAND_STEPS = p2_stand's own order (sn_train, sn_rows, sn_read,
+  sh_train, sh_table, sh_rows, sh_read; controls / R_h table still up front; STAGE_H follows); a stand read decision
+  records its gate file + sha256, and hw_p2_stand's gate_ok passes a HALT only on the chain's latest
+  stand_<sid>_read decision being accept_chance on those gate bytes. The dry's sn_train ran on the earlier
+  hw_p2_stand.py bytes (the change touches only gate_ok, which sn_train does not call), so the recorded pre-flight is
+  no longer fresh for this file; only sn_train checks that, and it is done. 193 hw1124 + RT tests pass.
+  `run --ack S4_stand_sh_train` 00:51 (resumed at stand_sn_rows).
