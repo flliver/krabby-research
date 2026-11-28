@@ -133,3 +133,12 @@ plan approved to execute 2026-11-26 ("Go").
   root under this worktree). Short post-T* dry (D16) started: `hw_queue.py config --run H19 --dry-mode short` (chain
   H19_sd; T* p3c model_28991, top_kg 270, levels L000–L270; 20-it stand-ins, distill 50; INJECT g1 TCTL_DUE + NOT_PASS,
   rt_confirm G_FAIL_ALSO, stand sn_read / sh_read HALT), runner detached via hw_queue_launch.sh.
+- 2026-11-27 19:43 Short dry held at train_tdr (stop S1_train_tdr; rsd_train rc=6, PF12): the 20-iteration TDR
+  stand-in's agent.yaml differed from T*'s only in `max_iterations` (20 vs 3000), a dry artefact; the official TDR
+  runs 3000 = p3c's stage length, so the real run would pass. Fix 550303cf: under `--hwc-dry` PF12 also excepts
+  `max_iterations`, only at exactly the dry's count; every other key is still compared (unit test). The aborted
+  stand-in's run dir, log and record renamed `*.aborted_pf12` (not deleted) to free the name PF8 checks; `run --ack
+  S1_train_tdr` at 19:46; PF1–PF13 PASS. Dry found it, as intended. Side note: the closed RSD campaign's test
+  `test_fx_verdict_layer_on_recorded_sweep_stamps` fails on this branch (already on 11-26 12:17, before any delete:
+  the sweep's own pin no longer matches this branch's code; its dr_stress raw is also gone now); the hw1124 chain
+  never calls it.
