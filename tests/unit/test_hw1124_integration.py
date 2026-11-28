@@ -209,34 +209,60 @@ sys.path.insert(0, %r)
 import hw_p2_stand as S
 cfg, line, walker, PS = S.setup()
 tp = PS.R.spec().thresholds_path()
-rep = {}
-PS.rsd_gate_replay(rep)
+pre = {"ok": True, "version": PS.PREFLIGHT_VERSION, "pin": {k: (PS.p2_pin() or {}).get(k) for k in ("code_sha", "eval_sha")},
+       "p2_stand_sha256": PS.sha256_file(__import__("pathlib").Path(PS.__file__))}
+hw_sha = S.H.sha256_file(S.__file__)
 print(json.dumps({"tp": str(tp), "TH": str(PS.L.TH_PATH), "version": PS.R.spec().d["thresholds"]["version"],
                   "lines": len(PS.R.thresholds().lines), "sn": PS.R.spec().stage("sn")["kind"], "run": PS.R.RUN,
-                  "P1r": rep["P1r"]}, default=str))
+                  "preflight_is_hw": PS.preflight.__code__.co_names.count("hw_preflight") == 1,
+                  "step_calls_preflight": "preflight" in PS.step_preflight.__code__.co_names,
+                  "fresh_without_hw_sha": PS.preflight_fresh(pre),
+                  "fresh_with_hw_sha": PS.preflight_fresh(dict(pre, hw_p2_stand_sha256=hw_sha)),
+                  "fresh_with_other_hw_sha": PS.preflight_fresh(dict(pre, hw_p2_stand_sha256="0" * 64))}, default=str))
 """
 
 
-def test_hw_p2_stand_gates_on_the_chains_thresholds_file(tmp_path):
+def test_hw_p2_stand_gates_on_the_chains_thresholds_file_and_runs_the_hw_preflight(tmp_path):
     """The stand recipe is Task 4's pipeline.yaml (the chain's spec ends at T*), but its gates read the chain's
-    thresholds FILE: rsd_stand.thresholds() refuses any other (the H19_sd S3_stand_preflight stop, 2026-11-27)."""
+    thresholds FILE: rsd_stand.thresholds() refuses any other (the H19_sd S3_stand_preflight stop, 2026-11-27). The
+    queue's pre-flight step runs hw_preflight, and a recorded pre-flight is fresh only for these hw_p2_stand.py bytes."""
     heads = {"teacher": {"ckpt": str(tmp_path / "model_1.pt"), "sha256": "0" * 64, "iter": 1}}
     got = _py(STAND_TH_PROBE % str(C / "scripts"), HWC_CONFIG=_short_cfg(tmp_path, heads))
     cfg = H.load_config(tmp_path / "chain_config.json")
     assert Path(got["tp"]) == Path(cfg["thresholds"]).resolve() == Path(got["TH"]).resolve()
     assert Path(got["tp"]).name == "thresholds_v1_2_hw1124.json" and got["version"] == "v1.2"
     assert got["sn"] == "dagger_sn" and got["run"] == "F19" and got["lines"] > 0
-    # P1r: RSD's gates replay equal on this file, and its sha check is the D9-amendment check (RSD read v1.2 itself)
-    p1r = got["P1r"]
-    assert p1r["sn"] == "equal" and p1r["sh"] == "equal" and p1r["thresholds_sha_eq_rsd"] is True
-    hw = p1r["hw_thresholds"]
-    assert hw["top_level_diff"] == ["amendment"] and hw["fields_diff"] == ["line", "line_amended_from"] and hw["stand_lines_diff"] == []
-    assert sorted(hw["lines_diff"]) == sorted(hw_p2_stand_D9())
+    assert got["preflight_is_hw"] and got["step_calls_preflight"]
+    assert got["fresh_with_hw_sha"] is True
+    assert got["fresh_without_hw_sha"] is False and got["fresh_with_other_hw_sha"] is False
 
 
-def hw_p2_stand_D9():
+def test_hw_p2_stand_short_dry_suite_checks_and_legacy_env():
     import hw_p2_stand as S  # noqa: PLC0415
-    return S.D9_AMENDED
+
+    dev = {"KRABBY_A": "1"}
+    envs = {"s1": dev, "s2": dev, "bad": {"KRABBY_A": "2"}}
+    meta = {"s1": {"payload": None}, "s2": {"payload": None}, "bad": {"payload": None}, "kg": {"payload": 5.0}}
+    chk = lambda st: S.short_dry_suite_checks(st, dev, envs.get, meta.get)  # noqa: E731
+    ok1 = chk({1: "s1", 2: None})
+    assert ok1["driver_env_eq_c1_0kg_suite"] and ok1["c1_suite_payload_none"]
+    assert ok1["short_dry_absent_suite_slots"] == [2]
+    assert chk({1: "s1", 2: "s2"})["short_dry_absent_suite_slots"] == []
+    no1 = chk({1: None, 2: "s2"})                                          # es1 must exist
+    assert not no1["driver_env_eq_c1_0kg_suite"] and not no1["c1_suite_payload_none"]
+    assert not chk({1: "s1", 2: "bad"})["driver_env_eq_c1_0kg_suite"]
+    envs["kg"] = dev
+    assert not chk({1: "kg", 2: None})["c1_suite_payload_none"]
+    assert not S.short_dry_suite_checks({1: "s1"}, {}, envs.get, meta.get)["driver_env_eq_c1_0kg_suite"]
+    e = S.legacy_env({"PATH": "/bin", "HOME": "/h", "HWC_CONFIG": "x", "HWC_LINE": "main", "KRABBY_PLANT": "hw",
+                      "SN_PLANT": "hw", "SN_CONTROL_NAMES": "{}", "P2_GUARD_REF": "R", "RSD_TP_OUT": "o",
+                      "RT_TP_OUT": "o", "SH_TABLE_OUT": "t", "TP_X": "1", "RTQ_Y": "1", "P2R_Z": "1"})
+    assert e == {"PATH": "/bin", "HOME": "/h"}
+    # the legacy pre-flight is p2_stand's own, P4 stubbed only; configure() moves its records + logs into ``out``
+    src = S.LEGACY_PREFLIGHT
+    assert 'PS.configure(out / "stand", out / "logs")' in src and "PS.preflight(" in src
+    assert src.count("PS.p4_static = ") == 1 and src.count("PS.") == src.count("PS.configure") + src.count(
+        "PS.p4_static") + src.count("PS.preflight") + src.count("PS.L.Stop")
 
 
 def test_hw_p2_stand_thresholds_match_refuses_a_stand_line_or_another_diff(tmp_path):

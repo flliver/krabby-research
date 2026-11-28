@@ -97,16 +97,15 @@ def setup():
     # refuses any file but rsd_lib.TH_PATH). Same v1.2 label as the chain's pipeline.yaml; pipeline.py re-read's pattern.
     R._SPEC.d["thresholds"] = dict(R._SPEC.d["thresholds"], file=str(Path(cfg["thresholds"]).resolve()))
     R.RUN = "F19"
-    # ---- P1r's thresholds check on that file: RSD's gates were read on v1.2 itself, so "RSD's sha is this file's"
-    # becomes "RSD's gates carry v1.2's sha AND this file is v1.2 but for the D9 amendment, on no stand line"
-    _rsd_gate_replay = PS.rsd_gate_replay
+    # ---- the pre-flight on this chain (hw_preflight): P4 + the thresholds-file check here, the F19 / RSD record
+    # replays in p2_stand's own legacy context; a recorded pre-flight is fresh only for these hw_p2_stand.py bytes too
+    PS.preflight = lambda jobs=None, readers=True: hw_preflight(cfg, PS, jobs, readers)
+    _fresh = PS.preflight_fresh
 
-    def rsd_gate_replay(rep: dict) -> None:
-        _rsd_gate_replay(rep)
-        rec = stand_thresholds_match(Path(cfg["thresholds"]), H.T4 / "thresholds_v1_2.json", PS.RSD_STAND / "gates")
-        rep["P1r"]["thresholds_sha_eq_rsd"] = rec["ok"]
-        rep["P1r"]["hw_thresholds"] = rec
-    PS.rsd_gate_replay = rsd_gate_replay
+    def preflight_fresh(pre: dict | None = None) -> bool:
+        pre = pre if pre is not None else (PS.L.read_json(PS.STAND / "preflight.json") or {})
+        return _fresh(pre) and pre.get("hw_p2_stand_sha256") == H.sha256_file(Path(__file__))
+    PS.preflight_fresh = preflight_fresh
     # ---- the readers' control names + the code-state guard anchor (this run's own hw stamps; module docstring)
     PS.HW_CONTROL_NAMES = control_names(sha[:8])
     PS.HW_GUARD_REF = PS.REFS
@@ -130,6 +129,14 @@ def setup():
             return H.one_per_family(_scen_rows(keys), key=lambda r: r[2])
         R.scen_rows = scen_rows
         PS.REFS_ROWS_N = len(scen_rows(R.spec().stage("sn")["refs_rows"]))
+        # P4's walker 0-kg suite checks: RT's R_suite row ran es1 only (one per family), so es2's slot is absent
+        _driver_checks = PS.driver_checks
+
+        def driver_checks() -> dict:
+            st = {s: PS.c1_suite_stamp(s) for s in (1, 2)}
+            return {**_driver_checks(), **short_dry_suite_checks(st, R.env_vars(R.TSTAR_DRIVER), R.env_vars,
+                                                                 lambda v: L.read_json(v / "run_meta.json"))}
+        PS.driver_checks = driver_checks
     if cfg.get("dry"):
         sp, orig = R._SPEC, R._SPEC.iters
         sp.iters = lambda run, sid: int(cfg["iters"][sid]) if sid in ("sn", "sh") else orig(run, sid)
@@ -164,6 +171,109 @@ def stand_thresholds_match(chain: Path, v12: Path, rsd_gates: Path) -> dict:
           and fields == ["line", "line_amended_from"] and not stand_hit and rsd["sn"] == rsd["sh"] == sha)
     return {"ok": ok, "chain": chain.name, "v1_2_sha256": sha, "rsd_gate_sha256": rsd, "top_level_diff": top,
             "lines_diff": lines, "fields_diff": fields, "stand_lines_diff": stand_hit}
+
+
+def short_dry_suite_checks(stamps: dict, dev: dict, env_vars, run_meta) -> dict:
+    """SHORT DRY ONLY: p2_stand.driver_checks' two walker-suite checks over the slots that exist; es1 must."""
+    got = {s: v for s, v in stamps.items() if v is not None}
+    return {"driver_env_eq_c1_0kg_suite": bool(dev) and 1 in got and all(env_vars(v) == dev for v in got.values()),
+            "c1_suite_payload_none": 1 in got and all((run_meta(v) or {}).get("payload") is None for v in got.values()),
+            "short_dry_absent_suite_slots": sorted(set(stamps) - set(got))}
+
+
+# ============================================================================================ the pre-flight (CPU)
+LEGACY_STRIP = ("KRABBY_", "HWC_", "RSD_", "RT_TP_", "RTQ_", "TP_", "SN_", "P2_", "P2R_", "SH_")
+LEGACY_PREFLIGHT = r"""
+import sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+import p2_stand as PS
+out = Path(sys.argv[2])
+PS.configure(out / "stand", out / "logs")
+PS.p4_static = lambda: {"ok": True, "not_read": "P2's walker c1, its names and pin: not the hw1124 chain's (its own "
+                                               "P4 runs in hw_p2_stand.hw_preflight)"}
+try:
+    print(PS.preflight(int(sys.argv[3]) if len(sys.argv) > 3 else None), flush=True)
+except PS.L.Stop as e:
+    print(f"P2ST legacy replays STOP {e.why}", flush=True)
+    sys.exit(4)
+"""
+
+
+def legacy_env(environ: dict) -> dict:
+    """No chain / plant / stand variable reaches p2_stand's legacy context (its rsd_lib reads HWC_CONFIG at import)."""
+    return {k: v for k, v in environ.items() if not k.startswith(LEGACY_STRIP)}
+
+
+def legacy_replays(out: Path, log: Path, jobs: int | None) -> dict:
+    """p2_stand's own pre-flight in its LEGACY context (no HWC_CONFIG: Task 4's v1.2, F19's T* and driver, the legacy
+    plant, the main checkout's rows; its records and logs in ``out``) with only its P4 stubbed: its P1 / P2 /
+    P1-on-P2 / P3 / P1r / P3r / K4 / P5 replays of F19's and RSD's records, judged by its own ok rule."""
+    import subprocess  # noqa: PLC0415
+    import time  # noqa: PLC0415
+
+    out.mkdir(parents=True, exist_ok=True)
+    log.parent.mkdir(parents=True, exist_ok=True)
+    rec_p = out / "stand" / "preflight.json"
+    t0 = time.time()
+    cmd = [sys.executable, "-I", "-B", "-c", LEGACY_PREFLIGHT, str(P2_DIR), str(out)] + ([str(jobs)] if jobs else [])
+    with open(log, "a") as fh:
+        fh.write(f"### {H.now()} legacy p2_stand pre-flight -> {out}\n")
+        fh.flush()
+        rc = subprocess.run(cmd, env=legacy_env(os.environ), cwd=str(H.W), stdout=fh, stderr=subprocess.STDOUT,
+                            stdin=subprocess.DEVNULL).returncode
+    rec = H.read_json(rec_p) or {}
+    fresh = rec_p.is_file() and rec_p.stat().st_mtime >= t0
+    p2 = rec.get("P2")
+    return {"ok": rc == 0 and fresh and rec.get("ok") is True, "rc": rc, "fresh": fresh, "record": str(rec_p),
+            "log": str(log), "P1": {k: (rec.get("P1") or {}).get(k) for k in ("sn", "sh", "sn_verdict", "sh_verdict")},
+            "P2": {k: v.get("diff") if isinstance(v.get("diff"), str) else len(v["diff"]) for k, v in p2.items()}
+            if isinstance(p2, dict) else p2, "P1_on_P2": rec.get("P1_on_P2"),
+            "P3": (rec.get("P3") or {}).get("reanchored"),
+            "P1r": {k: (rec.get("P1r") or {}).get(k) for k in ("sn", "sh", "thresholds_sha_eq_rsd")},
+            "P3r": {k: (rec.get("P3r") or {}).get(k) for k in ("sn_reanchor", "sh_body_height", "sh_lazy_rh",
+                                                               "k4_reproduces_record", "p2_rule_outcome")},
+            "K4": (rec.get("K4_recorded") or {}).get("ok"), "P5": (rec.get("P5") or {}).get("estimator_ok")}
+
+
+def hw_preflight(cfg: dict, PS, jobs: int | None = None, readers: bool = True) -> str:
+    """The stand pre-flight on this chain (replaces p2_stand.preflight; same record keys, so its preflight_fresh and
+    sn_train's refusal hold). p2_stand's P1 / P2 / P1-on-P2 / P3 / P1r / P3r / K4 / P5 replay F19's and RSD's records
+    (Task 4's v1.2 file, F19's T*, the legacy plant, the main checkout's rows): re-pointed to this chain they read
+    under its T*, plant and roots and cannot reproduce those records, so they run in p2_stand's own legacy context
+    (:func:`legacy_replays`). Here: P4 on this walker, its names, the chain's pin, disk, stop files and thresholds
+    file; the thresholds file against v1.2 (:func:`stand_thresholds_match`: what the legacy replays read, on every
+    stand line); the body-height report line beside this walker (report only, as p2_stand's)."""
+    L = PS.L
+    if not readers:
+        raise L.Stop("hw pre-flight: --no-readers is never a valid pre-flight", 4)
+    PS.STAND.mkdir(parents=True, exist_ok=True)
+    PS.LOGS.mkdir(parents=True, exist_ok=True)
+    pin = PS.p2_pin() or {}
+    rep = {"at": L.now(), "version": PS.PREFLIGHT_VERSION, "p2_stand_sha256": PS.sha256_file(Path(PS.__file__)),
+           "hw_p2_stand_sha256": H.sha256_file(Path(__file__)),
+           "pin": {k: pin.get(k) for k in ("code_sha", "eval_sha", "head")},
+           "walker": {"ckpt": str(PS.C1_CK), "sha256": PS.C1_SHA, "iter": PS.C1_ITER}, "names": list(PS.NAMES),
+           "short_dry": H.short_dry(cfg)}
+    rep["P4"] = PS.p4_static()
+    rep["thresholds_hw"] = stand_thresholds_match(Path(cfg["thresholds"]), H.T4 / "thresholds_v1_2.json",
+                                                  PS.RSD_STAND / "gates")
+    rep["legacy"] = legacy_replays(PS.STAND / "preflight_legacy", PS.LOGS / "preflight_legacy.log", jobs)
+    try:
+        rep["body_height_report"] = PS.body_height_report(write=True)
+    except Exception as e:  # noqa: BLE001 -- a report line; never a stop
+        rep["body_height_report"] = {"error": f"{type(e).__name__}: {e}"}
+    rep["ok"] = bool(rep["P4"]["ok"] and rep["thresholds_hw"]["ok"] and rep["legacy"]["ok"])
+    L.write_json(PS.STAND / "preflight.json", rep)
+    summ = {"P4": rep["P4"]["ok"], "thresholds_hw": rep["thresholds_hw"]["ok"],
+            **{f"legacy.{k}": v for k, v in rep["legacy"].items() if k not in ("record", "log")}}
+    print(f"P2ST PREFLIGHT ok={rep['ok']} {json.dumps(summ, default=str)}", flush=True)
+    if not rep["ok"]:
+        bad4 = {k: v for k, v in rep["P4"].items() if v is False or k in ("c1_problems", "build_problems", "disk",
+                                                                          "stop_files", "launcher_stop_files")}
+        print(f"P2ST PREFLIGHT P4 {json.dumps(bad4, default=str)[:1500]}", flush=True)
+        raise L.Stop(f"pre-flight failed ({PS.STAND / 'preflight.json'})", 4)
+    return "pre-flight ok (P4 + thresholds file here; F19 / RSD replays in p2_stand's legacy context)"
 
 
 def control_names(sha8: str) -> dict:
