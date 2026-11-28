@@ -11,7 +11,8 @@ THE STAMP (one schema, written by every launched process into the run metadata i
      "import_roots": {"parkour_tasks": <dir>, "parkour_isaaclab": <dir>, "scripts": <dir>}}
 
 Values are the process environment's own strings (``None`` when unset); ``import_roots`` are the resolved package
-directories the process imported (the first portion of a namespace package such as ``scripts``). Written as
+directories the process imported (for a namespace package such as ``scripts``, the portion its loaded submodules
+came from: :func:`namespace_portion`). Written as
 ``run_meta["realized_plant"]`` (the eval harness) or ``params/realized_plant.json`` = ``{"realized_plant": <stamp>}``
 (``train.py``; :func:`write_json`).
 
@@ -111,17 +112,43 @@ def _env_val(environ, key):
     return v or None
 
 
+def _site_dir(p: Path) -> bool:
+    return "site-packages" in p.parts or "dist-packages" in p.parts
+
+
+def namespace_portion(name: str, locs) -> str | None:
+    """The portion of namespace package ``name`` (``__path__`` entries ``locs``) the process's code came from: the
+    portion holding ``name``'s LOADED submodules (first loaded wins), else the first portion outside site-packages /
+    dist-packages, else the first portion. Kit puts extension dirs such as ``extscache/omni.usd.libs-*/scripts``
+    first on ``sys.path``, so the first portion of ``scripts`` is Isaac's, not the checkout's ``parkour/scripts``
+    that ``scripts.rsl_rl`` actually resolves from (CHARTER 2026-11-26 12:19 follow-up)."""
+    res = [Path(p).resolve() for p in locs or []]
+    if not res:
+        return None
+    for key, mod in list(sys.modules.items()):
+        f = getattr(mod, "__file__", None) if key.startswith(name + ".") else None
+        if not f:
+            continue
+        fp = Path(f).resolve()
+        for r in res:
+            if fp.is_relative_to(r):
+                return str(r)
+    for r in res:
+        if not _site_dir(r):
+            return str(r)
+    return str(res[0])
+
+
 def import_root(name: str):
     """The resolved directory ``name`` was (or would be) imported from: ``__file__``'s directory for a regular
-    package, the first ``__path__`` portion of a namespace package (the one submodule lookups try first); ``None``
-    when it cannot be found. Never imports anything."""
+    package, :func:`namespace_portion` for a namespace package; ``None`` when it cannot be found. Never imports
+    anything."""
     mod = sys.modules.get(name)
     if mod is not None:
         f = getattr(mod, "__file__", None)
         if f:
             return str(Path(f).resolve().parent)
-        locs = list(getattr(mod, "__path__", None) or [])
-        return str(Path(locs[0]).resolve()) if locs else None
+        return namespace_portion(name, list(getattr(mod, "__path__", None) or []))
     try:
         spec = importlib.util.find_spec(name)
     except (ImportError, ValueError):
@@ -130,7 +157,7 @@ def import_root(name: str):
         return None
     locs = list(spec.submodule_search_locations or [])
     if locs:
-        return str(Path(locs[0]).resolve())
+        return namespace_portion(name, locs)
     return str(Path(spec.origin).resolve().parent) if spec.origin else None
 
 

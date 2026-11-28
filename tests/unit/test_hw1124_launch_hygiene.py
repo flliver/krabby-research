@@ -155,6 +155,31 @@ def test_import_root_resolves_regular_and_namespace_packages(RP, tmp_path, monke
     assert real == str(Path(json.__file__).resolve().parent)
 
 
+def test_namespace_root_is_the_portion_its_code_came_from_not_kits_first_portion(RP, tmp_path, monkeypatch):
+    """Kit puts ``extscache/<ext>/scripts`` first on sys.path; ``scripts.rsl_rl`` resolves from the checkout's
+    ``parkour/scripts``. The stamp reports the checkout's portion (CHARTER 2026-11-26 12:19 follow-up)."""
+    kit = tmp_path / "venv/lib/python3.11/site-packages/isaacsim/extscache/omni.usd.libs-1/hwns"
+    repo = tmp_path / "w/parkour/hwns"
+    (kit).mkdir(parents=True)
+    (repo / "rsl_hw").mkdir(parents=True)
+    (repo / "rsl_hw/__init__.py").write_text("")
+    monkeypatch.syspath_prepend(str(repo.parent))
+    monkeypatch.syspath_prepend(str(kit.parent))
+    for k in [k for k in sys.modules if k == "hwns" or k.startswith("hwns.")]:
+        monkeypatch.delitem(sys.modules, k)
+    assert RP.import_root("hwns") == str(repo.resolve())                 # nothing loaded: first non-site portion
+    import importlib
+    importlib.import_module("hwns.rsl_hw")
+    try:
+        assert RP.import_root("hwns") == str(repo.resolve())             # loaded: the portion holding the submodule
+        assert RP.namespace_portion("hwns", [str(kit), str(repo)]) == str(repo.resolve())
+        assert RP.namespace_portion("nothing_loaded_ns", [str(kit)]) == str(kit.resolve())   # only site portions
+        assert RP.namespace_portion("nothing_loaded_ns", []) is None
+    finally:
+        for k in [k for k in sys.modules if k == "hwns" or k.startswith("hwns.")]:
+            sys.modules.pop(k, None)
+
+
 def test_a_process_stamps_the_activated_environment_in_a_fresh_interpreter(RP):
     """The helper is Isaac-free and standard-library only: a bare ``-I`` interpreter loads it by path and stamps."""
     code = ("import importlib.util as u, json, sys; s = u.spec_from_file_location('rp', sys.argv[1]); m = u.module_from_spec(s);"
