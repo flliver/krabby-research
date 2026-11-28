@@ -472,9 +472,13 @@ def test_queue_stage_order_and_the_dry_fallback_line(tmp_path, monkeypatch):
     assert names[:7] == ["tstar_check", "envs", "rsd_pin", "refarm", "train_tdr", "g1_rows", "g1"]
     assert names.index("rt_freeze") < names.index("rt_train") < names.index("rt_screen") < names.index("rt_pick") \
         < names.index("rt_confirm") < names.index("distill") < names.index("selection") < names.index("student_rows")
+    # SH warm-starts from the SN head and needs its gate: SN train / rows / read all come before SH train
     assert names.index("stand_refs") < names.index("stand_controls") < names.index("stand_rh_rows") \
-        < names.index("stand_rh_table") < names.index("stand_sn_train") < names.index("stand_sh_train") \
-        < names.index("stand_sn_read") < names.index("stand_sh_read")
+        < names.index("stand_rh_table") < names.index("stand_sn_train") < names.index("stand_sn_rows") \
+        < names.index("stand_sn_read") < names.index("stand_sh_train") < names.index("stand_sh_table") \
+        < names.index("stand_sh_rows") < names.index("stand_sh_read")
+    assert [n for n in names if n.startswith("stand_")] == [f"stand_{s}" for s in Q.STAND_STEPS]
+    assert [s for s in H.STAGE_H if s.startswith("stand_")] == [f"stand_{s}" for s in Q.STAND_STEPS]
     assert not any(n.startswith("fallback_") for n in names) and names[-1] == "done"
     Q2, dctx = _ctx(_cfg(tmp_path / "d", dry=True), monkeypatch)
     H.write_json_atomic(dctx.res / "INJECT.json", Q2.DEFAULT_INJECT)

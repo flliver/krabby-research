@@ -237,6 +237,60 @@ def test_hw_p2_stand_gates_on_the_chains_thresholds_file_and_runs_the_hw_preflig
     assert got["fresh_without_hw_sha"] is False and got["fresh_with_other_hw_sha"] is False
 
 
+GATE_OK_PROBE = r"""
+import json, sys
+from pathlib import Path
+sys.path.insert(0, %r)
+import hw_p2_stand as S
+cfg, line, walker, PS = S.setup()
+R, H = PS.R, S.H
+gp = R.STAND / "gates" / "sn.json"
+dp = Path(cfg["results"]["root"]) / "decisions.json"
+
+def ok():
+    try:
+        R.gate_ok("sn")
+        return True
+    except Exception as e:
+        if type(e).__name__ != "Stop":
+            raise
+        return False
+
+def dec(*ents):
+    H.write_json_atomic(dp, {"run": cfg["run"], "decisions": [dict(n=i + 1, **e) for i, e in enumerate(ents)]})
+
+H.write_json_atomic(gp, {"verdict": "HALT"})
+sha = H.sha256_file(gp)
+acc = {"stage": "stand_sn_read", "action": "accept_chance", "inputs": {"gate_sha256": sha}}
+out = {"no_decision": ok()}
+dec(acc)
+out["accepted"] = ok()
+dec(dict(acc, stage="fallback_stand_sn_read"))
+out["other_line"] = ok()
+dec(dict(acc, inputs={"gate_sha256": "0" * 64}))
+out["other_bytes"] = ok()
+dec(acc, dict(acc, action="stop"))
+out["later_stop"] = ok()
+H.write_json_atomic(gp, {"verdict": "FAIL"})
+dec(dict(acc, inputs={"gate_sha256": H.sha256_file(gp)}))
+out["fail_not_halt"] = ok()
+H.write_json_atomic(gp, {"verdict": "PASS"})
+dec()
+out["pass"] = ok()
+print(json.dumps(out))
+"""
+
+
+def test_hw_p2_stand_sh_train_passes_an_sn_halt_only_when_the_chain_accepted_it(tmp_path):
+    """PLAN Rules: an SN HALT past the re-anchor rules is accept-chance and the run continues with that head, but
+    rsd_stand.step_sh_train's gate_ok refuses any HALT (the H19_sd S4_stand_sh_train stop, 2026-11-28). The wrapper
+    passes a HALT only on the chain's latest stand_sn_read decision being accept_chance on these gate bytes."""
+    heads = {"teacher": {"ckpt": str(tmp_path / "model_1.pt"), "sha256": "0" * 64, "iter": 1}}
+    got = _py(GATE_OK_PROBE % str(C / "scripts"), HWC_CONFIG=_short_cfg(tmp_path, heads))
+    assert got == {"no_decision": False, "accepted": True, "other_line": False, "other_bytes": False,
+                   "later_stop": False, "fail_not_halt": False, "pass": True}
+
+
 def test_hw_p2_stand_short_dry_suite_checks_and_legacy_env():
     import hw_p2_stand as S  # noqa: PLC0415
 
@@ -621,6 +675,8 @@ def test_d16_queue_confirm_student_and_stand_inject(tmp_path, monkeypatch):
     assert e and e[0]["real_verdict"] == "INCOMPLETE" and e[0]["injected_verdict"] == "HALT -> accept_chance"
     dec = json.loads((ctx.res / "decisions.json").read_text())["decisions"]
     assert dec[-1]["stage"] == "stand_sn_read" and dec[-1]["action"] == "accept_chance"
+    gp = sd / "main" / "gates" / "sn.json"                   # the decision is bound to the gate bytes it read
+    assert dec[-1]["inputs"]["gate"] == str(gp) and dec[-1]["inputs"]["gate_sha256"] == H.sha256_file(gp)
 
 
 def test_d16_selection_injection(tmp_path, monkeypatch):

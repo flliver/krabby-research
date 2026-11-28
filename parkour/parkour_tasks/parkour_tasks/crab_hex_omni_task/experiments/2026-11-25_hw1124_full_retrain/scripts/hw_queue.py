@@ -70,8 +70,11 @@ RSD_TRAIN = RSD_SCRIPTS / "rsd_train.py"
 HW_RT = HERE / "hw_rt.py"
 HW_P2 = HERE / "hw_p2.py"
 BUSY_POLL_S = 60
-STAND_STEPS = ("preflight", "refs", "controls", "rh_rows", "rh_table", "sn_train", "sh_train", "sn_rows", "sh_table",
-               "sh_rows", "sn_read", "sh_read")
+#: p2_stand's own dependency order (its QUEUE_ORDER) plus the chain's controls / R_h table up front: SH warm-starts from
+#: the SN head and rsd_stand.step_sh_train needs the SN gate (PASS / WATCH / re-anchored / accepted), so sn_rows and
+#: sn_read come before sh_train
+STAND_STEPS = ("preflight", "refs", "controls", "rh_rows", "rh_table", "sn_train", "sn_rows", "sn_read", "sh_train",
+               "sh_table", "sh_rows", "sh_read")
 GPU_STAGES = {"refarm", "train_tdr", "g1_rows", "tctl", "rt_baseline", "rt_train", "rt_screen", "rt_confirm",
               "distill", "selection", "student_rows", "student_watch", "fallback_distill", "fallback_selection",
               *(f"stand_{s}" for s in STAND_STEPS if s not in ("preflight", "sn_read", "sh_read")),
@@ -558,8 +561,13 @@ def st_stand(ctx: Ctx, step: str, line: str = "main") -> None:
                               file=gp, why="one row per family + INJECT.json stand HALT: the re-anchor / lazy R_h "
                               "reads run on the forced HALT; the gate's own read is not a verdict", extra={"note": note})
             dec = dict(dec, injected=True)
+    inputs = {"note": note}
+    if step.endswith("_read"):
+        # the gate record this decision read (hw_p2_stand.gate_ok honours an accept_chance only on these bytes)
+        gp = Path(ctx.cfg["results"]["stand"]) / line / "gates" / f"{step.split('_')[0]}.json"
+        inputs.update(gate=str(gp), gate_sha256=H.sha256_file(gp) if gp.is_file() else None)
     if dec["action"] != "continue" or step.endswith("_read"):
-        ctx.decide(stage, dec, {"note": note})
+        ctx.decide(stage, dec, inputs)
 
 
 def stage_list(ctx: Ctx) -> list:

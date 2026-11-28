@@ -97,6 +97,19 @@ def setup():
     # refuses any file but rsd_lib.TH_PATH). Same v1.2 label as the chain's pipeline.yaml; pipeline.py re-read's pattern.
     R._SPEC.d["thresholds"] = dict(R._SPEC.d["thresholds"], file=str(Path(cfg["thresholds"]).resolve()))
     R.RUN = "F19"
+    # ---- a gate HALT the chain accepted (PLAN Rules: SN / SH HALT after the re-anchor rules -> accept-chance, the run
+    # continues with that head): rsd_stand.gate_ok (step_sh_train's SN check) passes it on the recorded gate bytes only
+    _gate_ok = R.gate_ok
+
+    def gate_ok(sid: str) -> dict:
+        gp = R.STAND / "gates" / f"{sid}.json"
+        g = R.need(gp, f"the {sid} gate")
+        acc = chain_accepted(cfg, line, sid, gp)
+        if g.get("verdict") == "HALT" and acc:
+            print(f"P2ST the {sid} gate HALT: accepted by the chain (decision {acc.get('n')}, accept-chance)", flush=True)
+            return g
+        return _gate_ok(sid)
+    R.gate_ok = gate_ok
     # ---- the pre-flight on this chain (hw_preflight): P4 + the thresholds-file check here, the F19 / RSD record
     # replays in p2_stand's own legacy context; a recorded pre-flight is fresh only for these hw_p2_stand.py bytes too
     PS.preflight = lambda jobs=None, readers=True: hw_preflight(cfg, PS, jobs, readers)
@@ -145,6 +158,17 @@ def setup():
         PS.INJECT = {k: v for k, v in (inj.get("stand") or {}).items()}
     PS.configure(res, stand_out / "logs")
     return cfg, line, walker, PS
+
+
+def chain_accepted(cfg: dict, line: str, sid: str, gate: Path) -> dict | None:
+    """The chain's latest decision on ``stand_<sid>_read`` (``fallback_stand_...`` on the tdr line) when it is an
+    accept_chance recorded on these gate bytes (hw_queue.st_stand puts the gate's sha256 in its inputs); else None."""
+    stage = f"stand_{sid}_read" if line == "main" else f"fallback_stand_{sid}_read"
+    doc = H.read_json(Path(cfg["results"]["root"]) / "decisions.json") or {}
+    last = next((d for d in reversed(doc.get("decisions") or []) if d.get("stage") == stage), None)
+    if not last or last.get("action") != "accept_chance" or not gate.is_file():
+        return None
+    return last if (last.get("inputs") or {}).get("gate_sha256") == H.sha256_file(gate) else None
 
 
 STAND_STAGES = ("D1 (SN)", "D2 (SH)")

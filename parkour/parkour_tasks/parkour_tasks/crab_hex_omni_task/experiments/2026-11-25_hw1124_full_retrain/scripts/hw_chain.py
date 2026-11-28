@@ -83,8 +83,8 @@ STAGE_H = {
     "rt_prep": 0.0, "rt_baseline": 1.5, "rt_freeze": 0.0, "rt_train": 0.7, "rt_pool": 0.0, "rt_screen": 1.5,
     "rt_pick": 0.0, "rt_confirm": 4.0, "distill": 15.0, "selection": 4.0, "student_rows": 2.5, "student_read": 0.0,
     "student_watch": 0.4, "stand_preflight": 0.2, "stand_refs": 0.8, "stand_controls": 1.5, "stand_rh_rows": 0.4,
-    "stand_rh_table": 0.3, "stand_sn_train": 1.7, "stand_sh_train": 2.4, "stand_sn_rows": 0.8, "stand_sh_table": 0.3,
-    "stand_sh_rows": 0.8, "stand_sn_read": 0.1, "stand_sh_read": 0.1, "done": 0.0,
+    "stand_rh_table": 0.3, "stand_sn_train": 1.7, "stand_sn_rows": 0.8, "stand_sn_read": 0.1, "stand_sh_train": 2.4,
+    "stand_sh_table": 0.3, "stand_sh_rows": 0.8, "stand_sh_read": 0.1, "done": 0.0,
 }
 TCTL_H = 3.5
 #: RT HALT_R: the R tracking lines the record overruled (track_err, yaw; CHARTER post-audit edit) -- accepted
