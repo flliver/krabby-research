@@ -236,13 +236,65 @@ def legacy_replays(out: Path, log: Path, jobs: int | None) -> dict:
             "K4": (rec.get("K4_recorded") or {}).get("ok"), "P5": (rec.get("P5") or {}).get("estimator_ok")}
 
 
+def p4_terms(p4: dict) -> dict:
+    """p2_stand.p4_static's ok rule, term by term (a test evaluates p2_stand's own expression against it)."""
+    return {"c1_problems": not p4["c1_problems"], "tstar_ckpt_sha": bool(p4["tstar_ckpt_sha"]),
+            "driver_is_tstar_walkplay_0kg": bool(p4["driver_is_tstar_walkplay_0kg"]),
+            "driver_env_eq_c1_0kg_suite": bool(p4["driver_env_eq_c1_0kg_suite"]),
+            "c1_suite_payload_none": bool(p4["c1_suite_payload_none"]),
+            "no_dr_stress_payload_keys": bool(p4["no_dr_stress_payload_keys"]),
+            "driver_env_keys": p4["driver_env_keys"] == 27, "names_absent": not any(p4["names_absent"].values()),
+            "candidates_identical_to_main": bool(p4["candidates_identical_to_main"]),
+            "thresholds_is_v1_2": bool(p4["thresholds_is_v1_2"]),
+            "scripts_differ_from_main": not any(p4["scripts_differ_from_main"].values()),
+            "build_problems": not p4["build_problems"], "code_state": not p4["code_state"]["dirty"],
+            "disk": p4["disk"] == "ok", "stop_files": not p4["stop_files"],
+            "launcher_stop_files": not p4["launcher_stop_files"], "f19_krabby_env": bool(p4["f19_krabby_env"]),
+            "rsi_bank_worktree_eq_f19": bool(p4["rsi_bank_worktree_eq_f19"]),
+            "rsd_records": all(p4["rsd_records"].values())}
+
+
+def hw_p4(PS, cfg: dict, p4: dict, f19_driver_keys: set, committed: dict) -> dict:
+    """P4 on this chain: p2_stand's terms, two read on this plant / branch --
+    * driver_env_keys (== 27, F19's driver): T*'s driver env is F19's key set plus this plant's env keys, and carries
+      this plant's values;
+    * scripts_differ_from_main (P2 ran main's stand scripts byte for byte): this branch's stand scripts carry the
+      hw1124 integration edits on purpose (the legacy replays show their legacy behaviour unchanged), so the term is
+      "committed at HEAD" (``committed``: git status of those dirs); the differences from main stay recorded."""
+    dev = PS.R.env_vars(PS.R.TSTAR_DRIVER)
+    pe = cfg.get("plant_env") or {"KRABBY_PLANT": cfg["plant"]}
+    keys = {"f19_keys": len(f19_driver_keys), "keys": len(dev), "extra": sorted(set(dev) - f19_driver_keys),
+            "missing": sorted(f19_driver_keys - set(dev)), "plant_keys": sorted(pe),
+            "plant_values_eq": all(dev.get(k) == v for k, v in pe.items())}
+    keys["ok"] = (bool(f19_driver_keys) and not keys["missing"] and set(keys["extra"]) <= set(pe)
+                  and set(dev) == f19_driver_keys | set(pe) and keys["plant_values_eq"])
+    terms = p4_terms(p4)
+    terms["driver_env_keys"] = keys["ok"]
+    terms["scripts_differ_from_main"] = not any(committed.values())
+    return {"terms": terms, "driver_env_keys_hw": keys, "scripts_uncommitted_hw": committed,
+            "ok": all(terms.values())}
+
+
+def scripts_uncommitted(PS) -> dict:
+    """git status --porcelain of p2_stand's scripts_vs_main dirs in this worktree (untracked included)."""
+    import subprocess  # noqa: PLC0415
+
+    out = {}
+    for d in (PS.R.SN_SCRIPTS, PS.R.SH_SCRIPTS, PS.R.P2_SCRIPTS, PS.L.PIPE):
+        r = subprocess.run(["git", "-C", str(H.W), "status", "--porcelain", "--untracked-files=all", "--", str(d)],
+                           capture_output=True, text=True)
+        out[str(Path(d).relative_to(H.W))] = ([ln for ln in r.stdout.splitlines() if "__pycache__" not in ln]
+                                              if r.returncode == 0 else [f"git status rc={r.returncode}"])
+    return out
+
+
 def hw_preflight(cfg: dict, PS, jobs: int | None = None, readers: bool = True) -> str:
     """The stand pre-flight on this chain (replaces p2_stand.preflight; same record keys, so its preflight_fresh and
     sn_train's refusal hold). p2_stand's P1 / P2 / P1-on-P2 / P3 / P1r / P3r / K4 / P5 replay F19's and RSD's records
     (Task 4's v1.2 file, F19's T*, the legacy plant, the main checkout's rows): re-pointed to this chain they read
     under its T*, plant and roots and cannot reproduce those records, so they run in p2_stand's own legacy context
     (:func:`legacy_replays`). Here: P4 on this walker, its names, the chain's pin, disk, stop files and thresholds
-    file; the thresholds file against v1.2 (:func:`stand_thresholds_match`: what the legacy replays read, on every
+    file, by p2_stand's terms with two read on this plant / branch (:func:`hw_p4`); the thresholds file against v1.2 (:func:`stand_thresholds_match`: what the legacy replays read, on every
     stand line); the body-height report line beside this walker (report only, as p2_stand's)."""
     L = PS.L
     if not readers:
@@ -256,6 +308,9 @@ def hw_preflight(cfg: dict, PS, jobs: int | None = None, readers: bool = True) -
            "walker": {"ckpt": str(PS.C1_CK), "sha256": PS.C1_SHA, "iter": PS.C1_ITER}, "names": list(PS.NAMES),
            "short_dry": H.short_dry(cfg)}
     rep["P4"] = PS.p4_static()
+    f19_drv = Path((H.read_json(H.T4 / "F19/pipeline_state.json") or {}).get("tstar", {}).get("driver_stamp") or "/-")
+    rep["P4_hw"] = hw_p4(PS, cfg, rep["P4"], set(PS.R.env_vars(f19_drv)) if f19_drv.is_dir() else set(),
+                         scripts_uncommitted(PS))
     rep["thresholds_hw"] = stand_thresholds_match(Path(cfg["thresholds"]), H.T4 / "thresholds_v1_2.json",
                                                   PS.RSD_STAND / "gates")
     rep["legacy"] = legacy_replays(PS.STAND / "preflight_legacy", PS.LOGS / "preflight_legacy.log", jobs)
@@ -263,9 +318,10 @@ def hw_preflight(cfg: dict, PS, jobs: int | None = None, readers: bool = True) -
         rep["body_height_report"] = PS.body_height_report(write=True)
     except Exception as e:  # noqa: BLE001 -- a report line; never a stop
         rep["body_height_report"] = {"error": f"{type(e).__name__}: {e}"}
-    rep["ok"] = bool(rep["P4"]["ok"] and rep["thresholds_hw"]["ok"] and rep["legacy"]["ok"])
+    rep["ok"] = bool(rep["P4_hw"]["ok"] and rep["thresholds_hw"]["ok"] and rep["legacy"]["ok"])
     L.write_json(PS.STAND / "preflight.json", rep)
-    summ = {"P4": rep["P4"]["ok"], "thresholds_hw": rep["thresholds_hw"]["ok"],
+    summ = {"P4_hw": rep["P4_hw"]["ok"], "P4_hw_failed": [k for k, v in rep["P4_hw"]["terms"].items() if not v],
+            "thresholds_hw": rep["thresholds_hw"]["ok"],
             **{f"legacy.{k}": v for k, v in rep["legacy"].items() if k not in ("record", "log")}}
     print(f"P2ST PREFLIGHT ok={rep['ok']} {json.dumps(summ, default=str)}", flush=True)
     if not rep["ok"]:

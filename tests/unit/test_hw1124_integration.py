@@ -289,6 +289,72 @@ def test_hw_p2_stand_thresholds_match_refuses_a_stand_line_or_another_diff(tmp_p
     assert S.stand_thresholds_match(chain, v12, tmp_path)["ok"] is False              # RSD's gate shas missing
 
 
+P2_STAND = EXP / "2026-11-10_rough_terrain/p2/p2_stand.py"
+
+
+def _p4_pass() -> dict:
+    return {"c1_problems": [], "tstar_ckpt_sha": True, "driver_is_tstar_walkplay_0kg": True,
+            "driver_env_eq_c1_0kg_suite": True, "c1_suite_payload_none": True, "no_dr_stress_payload_keys": True,
+            "driver_env_keys": 27, "names_absent": {"A": [], "B": []}, "candidates_identical_to_main": True,
+            "thresholds_is_v1_2": True, "scripts_differ_from_main": {"d": []}, "build_problems": [],
+            "code_state": {"dirty": []}, "disk": "ok", "stop_files": [], "launcher_stop_files": [],
+            "f19_krabby_env": True, "rsi_bank_worktree_eq_f19": True, "rsd_records": {"x": True, "y": True}}
+
+
+_P4_FAIL = {"c1_problems": ["x"], "tstar_ckpt_sha": False, "driver_is_tstar_walkplay_0kg": False,
+            "driver_env_eq_c1_0kg_suite": False, "c1_suite_payload_none": False, "no_dr_stress_payload_keys": False,
+            "driver_env_keys": 31, "names_absent": {"A": ["/p"], "B": []}, "candidates_identical_to_main": False,
+            "thresholds_is_v1_2": False, "scripts_differ_from_main": {"d": ["f.py"]}, "build_problems": ["b"],
+            "code_state": {"dirty": ["f"]}, "disk": "low", "stop_files": ["s"], "launcher_stop_files": ["s"],
+            "f19_krabby_env": False, "rsi_bank_worktree_eq_f19": False, "rsd_records": {"x": True, "y": False}}
+
+
+def test_hw_p2_stand_p4_terms_are_p2_stands_own_ok_rule():
+    """p4_terms is p2_stand.p4_static's ok expression term by term: on the all-pass record and on every single-term
+    failure, all(p4_terms) == p2_stand's own expression (evaluated from its source)."""
+    import hw_p2_stand as S  # noqa: PLC0415
+
+    src = P2_STAND.read_text()
+    i = src.index('    p4["ok"] = (')
+    expr = src[i + len('    p4["ok"] = '):src.index("\n    return p4", i)]
+
+    def p2_ok(p4):
+        return bool(eval(expr, {}, {"p4": p4, "names": p4["names_absent"], "sv": p4["scripts_differ_from_main"]}))
+
+    base = _p4_pass()
+    assert p2_ok(base) is True and all(S.p4_terms(base).values())
+    assert set(_P4_FAIL) == set(S.p4_terms(base))
+    for k, bad in _P4_FAIL.items():
+        p4 = dict(base, **{k: bad})
+        assert p2_ok(p4) is False and all(S.p4_terms(p4).values()) is False, k
+        assert [t for t, v in S.p4_terms(p4).items() if not v] == [k], k
+
+
+def test_hw_p2_stand_hw_p4_reads_two_terms_on_this_plant():
+    import hw_p2_stand as S  # noqa: PLC0415
+
+    f19 = {f"K{i}" for i in range(26)} | {"KRABBY_PLANT"}
+    pe = {"KRABBY_PLANT": "A15+B_hw1124", "KRABBY_LEG_GEOMETRY": "hw", "KRABBY_HIP_ACTUATOR": "yh8",
+          "KRABBY_HEX_SPAWN_Z": "0.940", "KRABBY_HEX_USD_PATH": "/u.usda"}
+    dev = {**{k: "1" for k in f19}, **pe}
+
+    def ps(env):
+        R = types.SimpleNamespace(TSTAR_DRIVER=Path("/d"), env_vars=lambda _p: env)
+        return types.SimpleNamespace(R=R)
+
+    cfg = {"plant": "A15+B_hw1124", "plant_env": pe}
+    p4 = dict(_p4_pass(), driver_env_keys=len(dev), scripts_differ_from_main={"d": ["sn_calib.py"]})
+    r = S.hw_p4(ps(dev), cfg, p4, f19, {"d": []})
+    assert r["ok"] and r["driver_env_keys_hw"]["keys"] == 31 and r["driver_env_keys_hw"]["extra"] == sorted(
+        set(pe) - {"KRABBY_PLANT"})
+    assert not S.hw_p4(ps(dev), cfg, p4, f19, {"d": [" M sn_calib.py"]})["ok"]          # uncommitted edit
+    assert not S.hw_p4(ps(dict(dev, KRABBY_X="1")), cfg, p4, f19, {"d": []})["ok"]      # a key outside F19 + plant
+    assert not S.hw_p4(ps({k: v for k, v in dev.items() if k != "K3"}), cfg, p4, f19, {"d": []})["ok"]  # F19 key gone
+    assert not S.hw_p4(ps(dict(dev, KRABBY_PLANT="A15+B")), cfg, p4, f19, {"d": []})["ok"]  # the wrong plant
+    assert not S.hw_p4(ps(dev), cfg, p4, set(), {"d": []})["ok"]                         # F19's driver unreadable
+    assert not S.hw_p4(ps(dev), cfg, dict(p4, disk="low"), f19, {"d": []})["ok"]         # every other term still read
+
+
 def test_hw_p2_stand_rh_role_reads_the_record(tmp_path):
     import hw_p2_stand as S  # noqa: PLC0415
 
