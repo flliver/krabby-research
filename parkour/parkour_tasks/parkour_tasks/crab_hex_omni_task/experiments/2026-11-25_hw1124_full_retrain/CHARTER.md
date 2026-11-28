@@ -183,3 +183,11 @@ plan approved to execute 2026-11-26 ("Go").
   hw_p2_stand.py bytes (the change touches only gate_ok, which sn_train does not call), so the recorded pre-flight is
   no longer fresh for this file; only sn_train checks that, and it is done. 193 hw1124 + RT tests pass.
   `run --ack S4_stand_sh_train` 00:51 (resumed at stand_sn_rows).
+- 2026-11-28 01:42 (short dry H19_sd, stand): sn_rows, sn_read (SN gate HALT on the 20-it stand-in, not re-anchored
+  -> accept_chance, injected record), sh_train (passed by 3115cbfb's accepted-HALT check), sh_table and sh_rows ran;
+  HELD at S5_stand_sh_read on a bare "rc=4". The SH gate HALT itself is the expected dry read (20-it heads; one row
+  per family leaves every es2 cell pending, so sh_read rc 3, K5 sn_calib rc 2 and K4's es2 counts unreadable are
+  dry artefacts). A real-run bug: p2_stand's SH END note lists the HALT lines (4473 chars) and the queue searched a
+  3000-char tail, so it lost the note and stopped instead of accept-chance (PLAN Rules). Fix 70db0e1a: the END note
+  is the last matching line of the stage log's latest invocation, read whole. 194 hw1124 + RT tests pass.
+  `run --ack S5_stand_sh_read` 01:46 (sh_read re-runs, then the TDR fallback line).
