@@ -191,3 +191,11 @@ plan approved to execute 2026-11-26 ("Go").
   3000-char tail, so it lost the note and stopped instead of accept-chance (PLAN Rules). Fix 70db0e1a: the END note
   is the last matching line of the stage log's latest invocation, read whole. 194 hw1124 + RT tests pass.
   `run --ack S5_stand_sh_read` 01:46 (sh_read re-runs, then the TDR fallback line).
+- 2026-11-28 02:20 (short dry H19_sd, TDR fallback line): sh_read re-ran (SH gate HALT, the note now read whole ->
+  accept_chance, injected record); fallback_distill and fallback_selection ran (student pick c29059); HELD at
+  S6_fallback_stand_preflight: P4's walker 0-kg suite checks read no stamps (legacy replays and the thresholds check
+  passed). A dry-line bug: the fallback line walks heads.tdr, whose record has no suite slots (the real fallback sets
+  heads.teacher = TDR with them, on main). Fix 62bee4c8: hw_chain.suite_slots / SUITE_PREFIX shared by
+  hw_queue._teacher and hw_p2_stand's tdr line (TDR's own RT6 R_suite rows). Probe: es1 = TDR's complete stamp, T*'s
+  driver env exactly, 0 kg -> both checks true; es2 absent (short dry). 195 hw1124 + RT tests pass.
+  `run --ack S6_fallback_stand_preflight` 02:23.
