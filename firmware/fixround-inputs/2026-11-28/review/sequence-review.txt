@@ -1,0 +1,120 @@
+===== SUMMARY
+Motion-safety review of SEEK/SWEEP at 0b2ccfe4 (firmware unchanged since 6cb51640, which is the source of the Rev 3 hex). I read the code and confirmed it with a scratch harness that runs the real LegCalibration against a plant with coast, loop-time spikes, obstacles, creep and lost or extra counts. I found no critical or high defect for a first supervised run with the procedure followed.
+
+Answers to the eight questions:
+
+Q1, hip extension:
+- A hip extends in two cases only: (a) the verification nudge, with its knee curled (at most 24 edges, PWM capped at 128, stopped blind at 1 s); (b) the table-safe sweep. The sweep's gate needs the knee parked, which needs a passed travel check and a settled in-band park.
+- The sweep stops by count at 840 or more. In the harness the sweep ends at 843-848 with 0-90 ms loop spikes at PWM 128 and 150.
+- The knee band is checked on every loop before the detector, except on the loop that reaches 840 (F4).
+- Every knee drive, nudges and returns included, refuses with HipOut when its hip is known to be past 560.
+- Residuals, not new: lost hip counts are seen only on the curl back (3% loss reached 869 physically). After a board reset the hip position is unknown (F2).
+
+Q2, FAIL and abort:
+- fail(), abort() and the robot-level H all call stopAll. Every joint ends with PWM 0 and EN LOW: coast, no brake, nothing keeps driving.
+- The retract is the one drive between an obstacle and the FAIL. A hard stall ends it Stuck within about 1 s, giving NotRetracted and a left-out WARN. A crawl of 1.67 edges/s or more is never Stuck and runs at full calibration PWM to the 120 s timeout (F1).
+- A sweep timeout fails with no retract (F5).
+
+Q3, knee watch:
+- The knee is checked every loop. That is about 10-90 ms on FRONT, which has the OLED, the telemetry print and line forwarding in its loop.
+- The knee is held only by its leadscrew: no brake and no position loop.
+- Drift between checks is under one edge. The knee is not watched during the settle, the retract or the curl back.
+
+Q4, arithmetic: all correct.
+- fromSwitch = switchRaw - count is positive toward curl; the park is at 521 or more. The band 505..541 and the windows 745/765/801/825 are inclusive (static_asserts).
+- Re-home passes when |shortBy| is 10 or less.
+- The hip saves [0, 1069] and T is clamped to [8, 1059]; the knee T range is [-S+8, -25].
+- int32 is used wherever it is needed; there is no int16 overflow and no signed/unsigned mixing.
+
+Q5, robot level:
+- Boards run strictly in turn, legs within a board in turn, one joint at a time. No other leg can be mid-sweep when a board FAILs.
+- The leader sends H to both followers and holds itself. Hips are not retracted by H; only the failing leg can be off its curl ends.
+
+Q6, old [0,700] record:
+- The hips load as Unknown with "invalid: defaults"; the old knee records stay valid.
+- T and Neutral move nothing until a joint is homed. Jog always moves.
+- Once a run homes the knees, knee T works with the old stroke (F7).
+
+Q7, SEEK:
+- SEEK runs knee, hip, knee. The second knee curl re-homes when it ends deeper.
+- No SEEK path homes a hip on a stall. Every hip home needs the switch-open signature; a Stuck press with no edges goes to the nudge, and a Stuck return fails. Harness: blocked at 400 from 0, 12 or 50 edges gives Stuck, not homed.
+
+Q8, Rev 2 path:
+- Inert on the Rev 3 hex. hallHwHasQuadrature() is true. A hall hip cannot be reclassified Pot, because that needs mid-band hall-B snapshots, so tableSafe_ is set.
+- The V check cannot tell the Rev 2 hex from the Rev 3 hex (F8).
+
+ - medium F1 | A crawling switch-end drive (hip curl back, obstacle retract) is never Stuck and is driven at full calibration PWM against its load until the 120 s timeout | firmware/arduino/src/actuator/calibration_end_detector.h 297
+   SCENARIO: SWEEP step 7 (hip curl back from about 843), or the retract after an obstacle. The load lets the hip yield slowly, so it crawls at 1.67 edges/s or more instead of stalling dead. FRHL already shows a high-load return: stalled at 878 with current rising to 26-29 at PWM 128. Stuck needs fewer than 3 edges in 1 s AND 600 ms without a forward edge (CAL_END_SWITCH_STUCK_STILL_MS since V3, before 400 ms). Edges arriving every 0.33-0.6 s, or faster, never meet both conditions. The retract has no hot-and-slow rule, because the Stop rule is extend-only (line 280). So PWM 128 stays applied at near-stall current for up to 120 s. Then it FAILs 'curl: no end of travel in 120 s' with the hip left out.
+   EVIDENCE: Harness, motion-safety/harness.cpp scenarios creepreturn and retractcreep:
+- curl back blocked at 500, crawling 1.8 e/s: 'FAIL FLHL curl: no end of travel in 120 s', t=153 s, hip at 289.9, 'WARN FLHL left out at 289 edges';
+- the same at 2.5 e/s: hip at 209;
+- retract blocked at 400, crawling 1.8 e/s: 120 s timeout, hip at 186;
+- a hard block gives Stuck within about 1 s ('END FLHL curl hall=500 ... by=stuck', 'FAIL ... stuck mid-stroke after 343 edges').
+Code: calibration_end_detector.h:297-317 (Stuck rule) and :280 (stop rule only when !retract_); calibration_constants.h:352 (600 ms). SETUP.md:294 still says 'an edge at least every 0.4 s is never stuck'.
+   FIX: Add an armed hot-and-slow rule for switch-end drives, for example: median current at least 125% of iRef and speed at most 25% of vRef for about 1-2 s gives Stuck. Or cap the time an armed drive may stay below 25% of vRef. Correct SETUP.md:294 to 0.6 s for switch-end drives and say that a crawl runs to the 120 s timeout.
+
+ - medium F2 | Knee travel WARN (745-764, 802-825) runs straight on into the hip sweep about 4-4.7 s later; SETUP says the park is right, while DONE caveat 4 says stop and inspect | firmware/arduino/src/actuator/leg_calibration.h 1843
+   SCENARIO: A follower knee (untraced) reads travel S = 810 or 750. checkKneeTravel prints the WARN and returns true. The knee parks at switch+521, which in its home (stop) frame is 289 or 229 out, outside the schedule's 244-280 band. The hip then sweeps to 840. That is safe only if premise (i), that knee geometry follows the switch frame, holds for that leg, and the premise is still an open decision. SETUP.md:254 tells the operator 'the run goes on. The park is still right'. The stop-and-inspect rule exists only in the DONE caveat, and to stop the operator must press Hold All within the park's duration.
+   EVIDENCE: Harness motion-safety/warnwindow.cpp, every case Completed:
+- S=825: 'WARN FLKL travel 825 edges ... off by -40', then 'PARK FLKL hall=-298 fromSwitch=527 target=-304', and the sweep MOVE 4.70 s after the WARN at PWM 128 (4.02 s at 150);
+- S=745: PARK hall=-218.
+Code: leg_calibration.h:1838-1856 (FAIL only outside 745..825; WARN and return true otherwise). SETUP.md:254.
+   FIX: For the first runs, make a travel WARN fail before the park (a build flag or the default), or pause until the operator confirms. At the least, put 'press Hold All on any travel WARN, before the MOVE ... sweep line, about 4 s' into SETUP step 4, and stop calling the switch-frame park 'right' while premise (i) is open.
+
+ - low F3 | Park overshoot always lands in the upper half of the band; FRONT loop gaps plus coast use up the 20-edge margin (false KneeOutOfBand FAIL) | firmware/arduino/src/actuator/leg_calibration.h 733
+   SCENARIO: The park stops on the first loop where fromSwitch is 521 or more. The overshoot is loop latency × knee speed (130-160 e/s) plus 3-9 edges of coast, and the band top is 541. On FRONT one loop can hold the 29 ms OLED render, the telemetry flush and two forwarded follower lines, so a 70-100 ms gap every 250 ms is plausible. At PWM 150, or with a long gap at 128, the settled park reads 542 or more and the pass fails at the park. The hip is still at 0, so this is safe but costs a run. The lower half (505-520) is never used.
+   EVIDENCE: Harness:
+- parkspike: 100 ms gap with coast 9 settles at 'PARK FLKL ... fromSwitch=541'; 120 ms gives 'FAIL FLKL at 543 from its switch, outside its park band 505..541';
+- nominal pwm=150 with 90 ms spikes: 'FAIL FLKL at 542 from its switch';
+- PWM 128 typical: fromSwitch 527-535.
+Code: leg_calibration.h:732-739 (reached is fromSwitch >= 521) and :1759 (band test after settle). arduino.ino:873-879 (OLED) and :883-921 (forward, flush, telemetry).
+   FIX: Aim the stop a few edges short (about 513-515, the expected overshoot taken off), or stop at park minus the measured coast, so the settled knee sits near 521.
+
+ - low F4 | Knee band not judged on the loop the hip reaches 840, nor in the settle; an excursion there completes and saves | firmware/arduino/src/actuator/leg_calibration.h 732
+   SCENARIO: In update(), the 'reached' test comes before the band test. If the knee is out of band on the loop the hip reaches 840, the sweep counts as reached. finishSweep then advances without checking sweepKneeMax_ or sweepKneeMin_. The only trace is the KNEE '... sweep fromSwitch=min..max' line.
+   EVIDENCE: Harness kneedrift: knee pushed to 557 on the reaching loop gives 'KNEE FLKL sweep fromSwitch=527..557' and outcome Completed, saved. Code: leg_calibration.h:732-745 (reached returns before isLegCalibrationKneeInBand) and :1886-1890 (sweepReached_ and !hollow: stageEnd and advance).
+   FIX: Run the band test before 'reached'. Or in finishSweep, retract and fail KneeOutOfBand when sweepKneeMin_ or sweepKneeMax_ is outside the band.
+
+ - low F5 | A sweep timeout (or WrongDirection) fails inside update() with no retract, leaving the hip out | firmware/arduino/src/actuator/leg_calibration.h 704
+   SCENARIO: A weak supply or heavy load makes the hip run below about 7 e/s. Below 20 e/s it never arms, and its unarmed rule needs fewer than 3 edges per second, so neither fires. At 120 s it FAILs NoEndOfTravel with the hip at, say, 780 and the knee parked, with no retract. SETUP.md:264 says any early end of the sweep retracts.
+   EVIDENCE: Harness timeoutsweep at 6.5 e/s: 'WARN FLHL left out at 780 edges', then 'FAIL FLHL uncurl: no end of travel in 120 s', hip left at 780.5. Code: leg_calibration.h:704-708 calls fail() directly; only finishSweep (1865-1906) retracts.
+   FIX: On NoEndOfTravel in a Sweep step, retract like any early end, or document it in SETUP.md:264. The left-out WARN and HipOut already protect the rerun.
+
+ - low F6 | After NotRetracted caused by extra hip counts, the kept home locks that hip out of calibration until the board resets | firmware/arduino/src/actuator/leg_calibration.h 1937
+   SCENARIO: The hip counts about 12% too many edges on its sweep, so it stops physically short. An early end (here the knee left its band) starts the retract. The retract reaches the real curl switch, which reads +77, more than 40 → NotRetracted. fail() keeps the old home, because only LostCounts drops it. Every rerun's hip curl at the switch then reads 77 short of the kept home and fails ShortOfCurlEnd. Jogging cannot fix it; only a reset clears keptMask_, which for a follower means a power cycle. The FAIL text says 'jog it home' although the hip is home.
+   EVIDENCE: Harness extracounts: 'FAIL FLHL not back at its curl switch (hall=77): jog it home', then rerun 0 and rerun 1 both 'FAIL FLHL stopped 77 edges short of its curl end', with the hip physically at 0.0. Code: finishRetract 1931-1938 → fail(NotRetracted); fail() 2119-2124 keeps the home; the kept-home check is at 1521-1527 and 1668-1671.
+   FIX: When a retract ends at a switch signature but outside the tolerance, fail LostCounts (which drops the kept home), or add a 'drop kept home' path.
+
+ - low F7 | First run after flashing: old knee records stay valid, so after a Hold All or FAIL mid-sweep, Neutral moves only the knees (hips refused) with a hip possibly at about 840 | firmware/arduino/actuator_manager.h 927
+   SCENARIO: Only the [0,700] hip records are rejected; the knees keep their old [-S,0] limits. Every SWEEP homes the knee at steps 1-3, and abort keeps homes. After a Hold All at hip 840 on the first run, the knees read 'E' and the hips do not. A Neutral press (forbidden by operator rule 6, but allowed by the GUI after the run ends) uncurls each knee from 264 to about 392 out with its hip at 840. That breaks the 'knee moves only with hip below 560' envelope. The claim 'every board needs a full C' can suggest that nothing has T before then.
+   EVIDENCE: actuator_manager.h:927-942 (hip valid only with hi in 1049..1089; knee [-S,0] kept), 204-212 (isPositionReadable = HOMED and LIMITS_VALID), 828-830 ('Calibration v2 loaded' still printed). Native test test_actuator_manager.cpp:1900-1928 asserts that only the hip goes invalid and the other joints keep LIMITS_VALID. GUI app.py:888-903: Neutral is refused only while the run is in progress.
+   FIX: Until X4 is decided, refuse T to a knee whose hip is known to be past 560 (in setTarget, or in the GUI). Or say in SETUP that knees keep old limits and become T-ready after any curl.
+
+ - low F8 | V cannot tell the Rev 2 hex from the Rev 3 hex: identical version, branch and commit strings | firmware/fixround-outputs/hallcal-1125/MANIFEST.md 1
+   SCENARIO: DONE caveat 1 says 'Flash Rev 3 on all three boards and check V on each'. Both hexes report hallcal-1125 / feat/hall-calibration-end-detection-fixround / 6cb51640. A mis-flashed Rev 2 leader passes V and skips the follower SENS guard, because it is not a quadrature build. It also uses a different EN pin map (board_pins.h: Rev 2 never drives pin 25, the Rev 3 slot-4 EN).
+   EVIDENCE: Both hexes decoded in Python: each contains 'hallcal-1125', 'feat/hall-calibration-end-detection-fixround' and '6cb51640'; sha256 d1d33cea… for Rev 3 and b08ebb7c… for Rev 2. robot_calibration.h:382-385 returns ROLE_UNKNOWN (no guard) when the leader has no quadrature. board_pins.h:38-55.
+   FIX: Add boardPinRevisionLabel() to the VER reply. Or tell the operator to confirm Rev 3 through the SENS lines (Sensor cells) of all three boards, not through V.
+
+ - low F9 | 'left out' WARN printed for step-7 failures (code legStep 6) where the hip is back at its curl switch | firmware/arduino/src/actuator/leg_calibration.h 1214
+   SCENARIO: warnIfLeftOut fires for any failure during the hip curl back. That includes LostCounts at the switch (-27) and KneeFrameMoved at 0, so the operator reads 'WARN FLHL left out at -27 edges: jog it to its curl end' for a hip that is already home.
+   EVIDENCE: Harness lostcounts at 3%: 'WARN FLHL left out at -27 edges: jog it to its curl end', then 'FAIL FLHL lost counts: switch at -27 edges, expected 0'. Code: leg_calibration.h:1212-1215.
+   FIX: Skip the WARN when the drive ended with a Switch or Still within the curl-end tolerance of 0.
+
+ CHECKED OK:
+  * Q1: the hip extends only (a) in the nudge with its knee curled (24 edges at most, PWM capped at 128, blind stop at 1 s; leg_calibration.h:1145-1178) or (b) in the Sweep step, whose gate needs the knee parked (legCalibrationPartnerReady:309-310). parkedMask_ is set only by finishPark, after a passed checkKneeTravel and an in-band settled park (1742-1777), and is cleared at start().
+  * Q1: the sweep stops by count, position >= 840, on every loop before the detector (732-739). Harness: hip maximum 843-848 at PWM 128 and 150 with 0-90 ms loop spikes, under 850-864. The tick envelope in the native test also asserts no more than 840+27.
+  * Q1: HipOut is checked in beginDrive for every knee drive (Normal, NudgeOut, Return), before any motion (1028-1041). knownHallPosition (1184-1204) covers homed, kept and home-lost hips. Abort keeps homes, so a rerun after Hold All at 840 refuses the knee curl.
+  * Q1: the pot-order unbounded hip uncurl (legCalibrationStep 582-587) needs tableSafe_ false, which needs a non-Hall hip at legStep 2. A hall hip cannot become Pot: classifyPotAtRest(2) needs at most 1 edge and both snapshots in 32..990, while hall B rests at 0-19 or 1013-1020. Hollow stand is only on with -DKRABBY_CAL_HOLLOW_STAND=1, which is not in firmware/Makefile (BUILD_PROPS line 71) or any build file.
+  * Q2: fail() and abort() call plant.stopAll(), which goes to stopAllActuators, then stopMotor on all six, then driveActuator(0,20): EN LOW and both PWM pins 0 (actuator_manager.h:541-561, 1076-1080). update() returns when not Running, and LinearActuator::update has no target, so nothing drives after a FAIL. Every fail() caller returns immediately.
+  * Q2: an obstacle on the sweep (Stop or Stuck), an early switch, or the knee leaving its band retracts the hip. The retract gate passes because the knee is still parked. A retract home needs Switch or Still within 40 edges, else NotRetracted (1931-1944). Harness: obstacle at 600 gives Stop, the retract reaches its switch at hall=0, then FAIL SweepShort 240. Hard block on the retract gives Stuck, then NotRetracted with a left-out WARN.
+  * Q2: step 7 (code 6) with a press of 0 edges at 840 is caught: stuckPress then the 4b minimumLeave check gives NotAtCurlEnd, never a nudge. A stall at 500 gives StuckMidStroke with a left-out WARN. Rerun of SEEK step 0 with the hip at 500 (under 560) is allowed by design.
+  * Q3: the knee is unpowered (EN LOW, coast, no brake, no position loop in calibration: updateAll only runs updateSensors). The band is read from the raw count every loop during the sweep. A slow drift trips KneeOutOfBand and the retract (harness: drift tripped as expected, or was reported 527..538 while in band).
+  * Q4: kneeFromSwitch = switchRaw - count, positive toward curl (count falls on extend). Park target and PARK target = -S+521 (-264 at 785). Band 505..541 inclusive. Travel FAIL below 745 or above 825, WARN outside 765..801 (1838-1856). static_asserts at calibration_constants.h:518-524 and leg_calibration.h:264-275 pin the edges.
+  * Q4: re-home tolerance |shortBy| <= 10 (shortBy = endPos for a hip curl, sign -1). Hip staged [0,1069] (1623-1625). setTarget clamps to [8,1059] for the hip range (isHallHipRange) and [-S+8,-25] for knees. Kept and raw home math (count + position) is consistent in fail, rawHome and knownHallPosition. All frame math is int32, with no int16 overflow (values under 1600, clamp ±30000).
+  * Q5: RobotCalibration runs FRONT, LEFT, RIGHT strictly in turn, and each board runs leg A then leg B, one joint at a time (beginDrive calls stopAll first). On any robot FAIL or abort, beginRobotFailure sends H to both followers and holdAll locally. Only the failing leg can be off its curl ends. Follower WARN/retract lines do not trigger H; only FAIL/ABORTED/BUSY/ERROR do.
+  * Q6: old [0,700] hips load as Unknown with 'Calibration joint <hip> invalid: defaults', then 'Calibration v2 loaded'. Homes are never stored, so T and Neutral are refused at boot ('ERR T refused'; GUI banner 'Sensor not yet detected ... Run Calibrate > full calibration'). J and B jogs always move (no interlock, by design). The hip becomes Hall on its first move with edges, with fresh 0/0 limits.
+  * Q7: SEEK step table is K, H, K (563-567). The second knee curl re-homes when deeper (4c: kept, or shortBy < 0) with a WARN past 40. Every hip home needs switchOpen: Switch needs it, switch-end Still needs it, Stuck never homes, a Stuck press with 0 edges goes to the nudge, and the Return must not be Stuck. Harness stallhome (hip blocked at 400, curl from 0, 12 or 50 edges): StuckMidStroke, homed=0.
+  * Q8: hallHwHasQuadrature() is true only for KRABBY_PIN_REV 3 (hall_hw.cpp:242-248). The Rev 3 hex in MANIFEST was built with PIN_REV=3 and no hollow flag. On Rev 3 the pot SWEEP order is unreachable for hall hips.
+  * Robot-level: a FRONT reset with a follower mid-pass leaves the follower running under its own bounds. Its next MOVE line draws H from the new leader ('MOVE outside its turn'). The follower keeps its homes, so HipOut protects its next run. SETUP.md:321 documents a dropped link.
+  * F2 (reset with a hip out) and X4 (no hip/knee interlock outside calibration) confirmed as described in DONE caveats 2 and 6. Harness hipoutreset: after a reset the knee curls with its hip at 703, because the hip position is not known. These are procedure rules, not new findings.
+  * GUI Neutral and menu key 0 are refused while a C sent from that window is in progress (app.py:888-903, __main__.py:271-277). Neutral hip 0.5 × 1069 = 534.
