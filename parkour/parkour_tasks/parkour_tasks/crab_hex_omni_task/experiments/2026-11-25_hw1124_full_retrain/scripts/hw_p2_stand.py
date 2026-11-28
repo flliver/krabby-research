@@ -57,6 +57,10 @@ def setup():
     walker = heads.get("teacher" if line == "main" else "tdr")
     if not walker:
         raise H.ChainError(f"no walker head for line {line}")
+    if line == "tdr" and not walker.get("suite_slots"):
+        # the dry's TDR fallback line walks heads.tdr, whose record has no slots: TDR's own 0-kg suite rows of the RT
+        # stage, as hw_queue._teacher gives a TDR teacher (the real fallback sets heads.teacher = TDR on main)
+        walker = dict(walker, suite_slots=H.suite_slots(cfg, walker["sha256"], H.SUITE_PREFIX["tdr"]))
     for k in ("RT_TP_OUT", "RSD_TP_OUT", "RSD_RESULTS"):
         os.environ.pop(k, None)                  # p2_stand / p2_step3 refuse a caller value other than their own
     sys.path.insert(0, str(P2_DIR))

@@ -291,6 +291,30 @@ def test_hw_p2_stand_sh_train_passes_an_sn_halt_only_when_the_chain_accepted_it(
                    "later_stop": False, "fail_not_halt": False, "pass": True}
 
 
+TDR_SLOTS_PROBE = r"""
+import json, sys
+sys.path.insert(0, %r)
+import hw_p2_stand as S
+cfg, line, walker, PS = S.setup()
+print(json.dumps({"line": line, "slots": {str(k): str(v) for k, v in PS.C1_SUITE_SLOTS.items()}}))
+"""
+
+
+def test_hw_p2_stand_tdr_line_walker_reads_tdrs_own_rt6_suite_slots(tmp_path):
+    """H19_sd S6_fallback_stand_preflight (2026-11-28): the dry's TDR fallback line walks heads.tdr, whose record has no
+    suite slots, so P4's walker 0-kg suite checks read nothing. The tdr line takes TDR's own RT6 R_suite rows, the
+    slots hw_queue._teacher gives a TDR teacher; a head that carries slots keeps them."""
+    tdr = {"ckpt": str(tmp_path / "tdr.pt"), "sha256": "ab" * 32, "iter": 1}
+    teacher = {"ckpt": str(tmp_path / "t.pt"), "sha256": "0" * 64, "iter": 1}
+    cfgp = _short_cfg(tmp_path, {"teacher": teacher, "tdr": tdr})
+    got = _py(TDR_SLOTS_PROBE % str(C / "scripts"), HWC_CONFIG=cfgp, HWC_LINE="tdr")
+    cfg = H.load_config(cfgp)
+    want = H.suite_slots(cfg, tdr["sha256"], H.SUITE_PREFIX["tdr"])
+    assert got["line"] == "tdr" and got["slots"] == want and "RT6_abababab_R_suite" in want["1"]
+    got_main = _py(TDR_SLOTS_PROBE % str(C / "scripts"), HWC_CONFIG=cfgp, HWC_LINE="main")
+    assert got_main["slots"] == {}                                  # main keeps its head record's own (none here)
+
+
 def test_hw_p2_stand_short_dry_suite_checks_and_legacy_env():
     import hw_p2_stand as S  # noqa: PLC0415
 

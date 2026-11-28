@@ -160,6 +160,16 @@ def load_config(path=None, *, required: bool = False) -> dict | None:
     return doc
 
 
+#: the RT stage's 0-kg suite row prefix per teacher kind (RT6 = TDR's own rows, RTA = an RT candidate's)
+SUITE_PREFIX = {"tdr": "RT6", "rt": "RTA"}
+
+
+def suite_slots(cfg: dict, sha: str, prefix: str) -> dict:
+    """A teacher's 0-kg suite rows of the RT stage (es1, es2): the walker spec / body-height inputs of the stands."""
+    lr = Path(cfg["out"]["rt"]) / "lr"
+    return {str(es): str(lr / f"{prefix}_{sha[:8]}_R_suite" / "suite__omni" / f"seed{es:03d}") for es in (1, 2)}
+
+
 def set_head(cfg_path, role: str, head: dict) -> dict:
     """Record a head the chain produced (``heads[role]``) -- atomic; a head is never rebound to another sha."""
     p = Path(cfg_path)

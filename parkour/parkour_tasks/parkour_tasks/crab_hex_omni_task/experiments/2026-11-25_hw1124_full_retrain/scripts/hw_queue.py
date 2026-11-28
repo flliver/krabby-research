@@ -241,9 +241,7 @@ def run_dir_of(name: str, experiment: str = "crab_hex_omni_teacher") -> Path | N
 
 
 def suite_slots(ctx: Ctx, sha: str, prefix: str) -> dict:
-    """A teacher's 0-kg suite rows of the RT stage (es1, es2): the walker spec / body-height inputs of the stands."""
-    lr = Path(ctx.cfg["out"]["rt"]) / "lr"
-    return {str(es): str(lr / f"{prefix}_{sha[:8]}_R_suite" / "suite__omni" / f"seed{es:03d}") for es in (1, 2)}
+    return H.suite_slots(ctx.cfg, sha, prefix)
 
 
 # ============================================================================== the stages
@@ -421,9 +419,11 @@ def st_rt_screen(ctx: Ctx) -> None:
 def _teacher(ctx: Ctx, kind: str, head: dict | None = None, why: str = "") -> None:
     tdr = ctx.cfg["heads"]["tdr"]
     if kind == "tdr":
-        t = dict(tdr, role="teacher", source="TDR (fallback)", suite_slots=suite_slots(ctx, tdr["sha256"], "RT6"))
+        t = dict(tdr, role="teacher", source="TDR (fallback)",
+                 suite_slots=suite_slots(ctx, tdr["sha256"], H.SUITE_PREFIX["tdr"]))
     else:
-        t = dict(head, role="teacher", source="RT pick", suite_slots=suite_slots(ctx, head["sha256"], "RTA"))
+        t = dict(head, role="teacher", source="RT pick",
+                 suite_slots=suite_slots(ctx, head["sha256"], H.SUITE_PREFIX["rt"]))
     H.set_head(ctx.cfg_path, "teacher", t)
     ctx.reload()
     ctx.state["teacher"] = {"kind": kind, "sha256": t["sha256"], "why": why}
