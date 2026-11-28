@@ -203,6 +203,28 @@ def test_sh_read_spec_rh_role_takes_the_chains_rh_table(tmp_path):
         PP.sh_read_spec(sp, st, "SH_X", tmp_path / "tab", "R", rh=dict(rh, table_plant=None))
 
 
+STAND_TH_PROBE = r"""
+import json, sys
+sys.path.insert(0, %r)
+import hw_p2_stand as S
+cfg, line, walker, PS = S.setup()
+tp = PS.R.spec().thresholds_path()
+print(json.dumps({"tp": str(tp), "TH": str(PS.L.TH_PATH), "version": PS.R.spec().d["thresholds"]["version"],
+                  "lines": len(PS.R.thresholds().lines), "sn": PS.R.spec().stage("sn")["kind"], "run": PS.R.RUN}))
+"""
+
+
+def test_hw_p2_stand_gates_on_the_chains_thresholds_file(tmp_path):
+    """The stand recipe is Task 4's pipeline.yaml (the chain's spec ends at T*), but its gates read the chain's
+    thresholds FILE: rsd_stand.thresholds() refuses any other (the H19_sd S3_stand_preflight stop, 2026-11-27)."""
+    heads = {"teacher": {"ckpt": str(tmp_path / "model_1.pt"), "sha256": "0" * 64, "iter": 1}}
+    got = _py(STAND_TH_PROBE % str(C / "scripts"), HWC_CONFIG=_short_cfg(tmp_path, heads))
+    cfg = H.load_config(tmp_path / "chain_config.json")
+    assert Path(got["tp"]) == Path(cfg["thresholds"]).resolve() == Path(got["TH"]).resolve()
+    assert Path(got["tp"]).name == "thresholds_v1_2_hw1124.json" and got["version"] == "v1.2"
+    assert got["sn"] == "dagger_sn" and got["run"] == "F19" and got["lines"] > 0
+
+
 def test_hw_p2_stand_rh_role_reads_the_record(tmp_path):
     import hw_p2_stand as S  # noqa: PLC0415
 

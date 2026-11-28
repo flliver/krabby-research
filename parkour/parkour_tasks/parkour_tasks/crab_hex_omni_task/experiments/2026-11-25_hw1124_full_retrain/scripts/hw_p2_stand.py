@@ -93,6 +93,9 @@ def setup():
     R.TSTAR_CKPT, R.TSTAR_SHA = Path(cfg["tstar"]["ckpt"]), cfg["tstar"]["sha256"]
     # ---- the recipe: Task 4's sn / sh stages (the chain's spec ends at T*), DAgger seed 19
     R._SPEC = R.pp().Spec(H.T4 / "pipeline.yaml")
+    # ... gated on this chain's thresholds FILE (the hw1124 amendment of v1.2, PLAN Fixed inputs; rsd_stand.thresholds()
+    # refuses any file but rsd_lib.TH_PATH). Same v1.2 label as the chain's pipeline.yaml; pipeline.py re-read's pattern.
+    R._SPEC.d["thresholds"] = dict(R._SPEC.d["thresholds"], file=str(Path(cfg["thresholds"]).resolve()))
     R.RUN = "F19"
     # ---- the readers' control names + the code-state guard anchor (this run's own hw stamps; module docstring)
     PS.HW_CONTROL_NAMES = control_names(sha[:8])
