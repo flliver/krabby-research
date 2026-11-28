@@ -125,3 +125,11 @@ plan approved to execute 2026-11-26 ("Go").
   at 135 kg. Above the D13 stop line (90 kg), so no question; by D13 RSD G1's top nominal cell is 270 kg (F19: 135).
   Force-free sim (D2): 270 kg is 1.7× this robot's mass, a sim capability only. Stage-1 wall-clock 24.9 h from H19's
   start, 0.8 h of it parked on the disk guard.
+- 2026-11-27 19:16 Pre-dry fix (pinned-file follow-up of 11-26 12:19): `realized_plant.import_root` now reports the
+  namespace portion a package's code came from (loaded submodules, else the first non-site-packages portion), so the
+  `scripts` root names this worktree's parkour/scripts instead of Kit's extscache (commit 4820ff31; 54 hw1124 tests
+  pass). The file is outside code_sha / eval_sha, so the chain's stage-1 pin holds; the Task 4 lock of the finished
+  H19 run now reads it drifted, and nothing re-reads that lock. hw_dry_check A unchanged (it already requires every
+  root under this worktree). Short post-T* dry (D16) started: `hw_queue.py config --run H19 --dry-mode short` (chain
+  H19_sd; T* p3c model_28991, top_kg 270, levels L000–L270; 20-it stand-ins, distill 50; INJECT g1 TCTL_DUE + NOT_PASS,
+  rt_confirm G_FAIL_ALSO, stand sn_read / sh_read HALT), runner detached via hw_queue_launch.sh.
