@@ -110,8 +110,10 @@ class Settings:
     def to_dict(self) -> dict:
         return asdict(self)
 
-    def problems(self) -> list[str]:
-        """Range checks (S11): a slip in the JSON must not lengthen a jog or switch a PLAN trigger off."""
+    def problems(self, *, rehearsal: bool = False) -> list[str]:
+        """Range checks (S11, C5): a slip in the JSON must not lengthen a jog, switch a PLAN trigger off or move the
+        observation off A2's checked choices. ``rehearsal`` (A3's harness only, never a settings file) allows A3's
+        shortened D2."""
         out = []
 
         def rng(name, lo, hi):
@@ -141,9 +143,39 @@ class Settings:
         if self.table_hip_max != 560.0:
             out.append("table_hip_max is PLAN's 560")
         rng("table_hip_abort_margin", 0.0, 40.0)
-        lo, hi = self.floor_hip_band
-        if not (300.0 <= lo < hi <= 620.0):
-            out.append(f"floor_hip_band {self.floor_hip_band} outside 300-620")
+        try:
+            lo, hi = (float(x) for x in self.floor_hip_band)
+            band_ok = 337.0 <= lo < hi <= 594.0
+        except (TypeError, ValueError):
+            band_ok = False
+        if not band_ok:
+            out.append(f"floor_hip_band {self.floor_hip_band} outside PLAN D6's 337-594")
+        rng("target_still_s", 0.1, 1.0)
+        if rehearsal:
+            rng("d2_shadow_s", 1.0, 600.0)
+            rng("d2_run_s", 1.0, 1200.0)
+        else:
+            rng("d2_shadow_s", 300.0, 600.0)           # PLAN D2: 5 min shadow, 10 min run
+            rng("d2_run_s", 600.0, 1200.0)
+        rng("b4_seconds", 60.0, 900.0)
+        rng("b5_hold_s", 30.0, 600.0)
+        rng("b5_dwell_s", 2.0, 60.0)
+        rng("b5_cycles", 1, 5)
+        rng("b3_seconds", 10.0, 300.0)
+        rng("b5_knee_lr_tol_deg", 1.0, 5.0)
+        rng("b5_knee_abs_tol_deg", 1.0, 10.0)
+        rng("d3_knee_range_edges", 20.0, 200.0)
+        for name in ("expected_version", "expected_commit"):
+            v = getattr(self, name)
+            vals = [v] if isinstance(v, str) else list(v) if isinstance(v, (list, tuple)) else [None]
+            if len(vals) not in (1, 3) or not all(isinstance(x, str) and x.strip() for x in vals):
+                out.append(f"{name}={v!r}: a non-empty string, or three ([FRONT, LEFT, RIGHT])")
+        # the observation choices A2 checked (the start self-check also catches a moved residual)
+        if (self.joint_vel, self.last_action_cams, int(self.action_delay)) != ("zero", "net", 0) \
+                or tuple(float(x) for x in self.tile_flags) != (0.0, 1.0):
+            out.append(f"observation choices joint_vel={self.joint_vel!r} last_action_cams={self.last_action_cams!r} "
+                       f"action_delay={self.action_delay!r} tile_flags={self.tile_flags!r}: A2 checked zero / net / 0 "
+                       "/ (0, 1) only")
         if not all(60 <= int(p) <= 150 for p in self.c1_pwms):
             out.append(f"c1_pwms {self.c1_pwms}: each 60-150 (+ = extend)")
         rng("c1_push_s", 0.2, 1.0)

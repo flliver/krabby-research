@@ -13,7 +13,8 @@
   stdin; a line containing Esc, or made only of h / H characters, is Hold All.
 * :class:`ScriptedConsole` (tests): answers and keys fed by the test.
 
-``poll()`` returns ``("hold", None)`` for Hold All, ``("line", text)`` for a finished line, or ``None``.
+``poll()`` returns ``("hold", None)`` for Hold All, ``("line", text)`` for a finished line, ``("interrupt", None)``
+for a Ctrl-C read as a key (the runner sends H, then raises KeyboardInterrupt: C7), or ``None``.
 :func:`default_console` refuses (SystemExit) on Windows when stdin is not a real console, unless the line console
 is asked for explicitly (S6).
 """
@@ -34,6 +35,8 @@ class Console:
     hold_hint = "Esc"
     #: set by the runner: True while it drives (a ticker or a jog) and no prompt waits for text
     motion_active = False
+    #: set by the runner: True while a prompt waits for an answer
+    prompt_waiting = False
 
     def poll(self):
         raise NotImplementedError
@@ -58,6 +61,7 @@ class WindowsConsole(Console):
             import msvcrt as msvcrt_module  # noqa: PLC0415  (Windows only)
         self.msvcrt = msvcrt_module
         self.buf = ""
+        self._prompt: str | None = None        # the question on screen (re-printed with the buffer after a say: C8)
         if quickedit_off:
             self.disable_quickedit()
 
@@ -82,6 +86,19 @@ class WindowsConsole(Console):
             print(f"  (dropped un-Entered input {dropped!r})", flush=True)
         return dropped
 
+    def prompt_text(self, text: str) -> None:
+        self._prompt = text
+        print(text, end=" ", flush=True)
+
+    def say(self, text: str) -> None:
+        """A message while a question is on screen goes on its own line, then the question and the pending buffer
+        are printed again (C8: the operator always sees what Enter would send)."""
+        if self._prompt is not None:
+            print("", flush=True)
+        print(text, flush=True)
+        if self._prompt is not None:
+            print(self._prompt + " " + self.buf, end="", flush=True)
+
     def _h_is_text(self) -> bool:
         if self.motion_active:
             return False
@@ -97,11 +114,15 @@ class WindowsConsole(Console):
                 continue
             if ch == ESC or (ch in HOLD_KEYS and not self._h_is_text()):
                 self.buf = ""
+                self._prompt = None
                 return ("hold", None)
             if ch == "\x03":
-                raise KeyboardInterrupt
+                self.buf = ""
+                self._prompt = None
+                return ("interrupt", None)
             if ch in ("\r", "\n"):
                 line, self.buf = self.buf, ""
+                self._prompt = None
                 print("", flush=True)
                 return ("line", line)
             if ch == "\b":
@@ -148,12 +169,18 @@ class ScriptedConsole(Console):
 
     kind = "scripted"
 
-    def __init__(self, answers=None, *, echo: bool = False):
+    def __init__(self, answers=None, *, echo: bool = False, fallback_after_s: float | None = 2.0):
         self.q: "queue.Queue[tuple]" = queue.Queue()
         self.log: list[str] = []
         self.prompts: list[str] = []
         self.echo = echo
         self.auto = None                  # callable(prompt_text) -> answer or None
+        #: a prompt nobody answers for ``fallback_after_s`` gets ``quit`` (the menu) or ``n``; if the runner keeps
+        #: waiting, the next one is Hold All. A test then fails instead of hanging (M3). None waits for ever.
+        self.fallback_after_s = fallback_after_s
+        self._prompt_t: float | None = None
+        self._fb_n = 0
+        self.fallbacks: list[str] = []
         for a in answers or ():
             self.answer(a)
 
@@ -164,6 +191,8 @@ class ScriptedConsole(Console):
         self.q.put(("hold", None))
 
     def poll(self):
+        import time  # noqa: PLC0415
+
         try:
             return self.q.get_nowait()
         except queue.Empty:
@@ -171,7 +200,18 @@ class ScriptedConsole(Console):
                 a = self.auto(self.prompts[-1])
                 if a is not None:
                     self.prompts.append("")   # answered once
+                    self._prompt_t = None
                     return a if isinstance(a, tuple) else ("line", a)
+            now = time.monotonic()
+            if (self.fallback_after_s is not None and self.prompt_waiting and self._prompt_t is not None
+                    and now - self._prompt_t > self.fallback_after_s):
+                text = next((x for x in reversed(self.prompts) if x), "")
+                self.fallbacks.append(text)
+                self._prompt_t = now
+                self._fb_n += 1
+                if self._fb_n > 1:
+                    return ("hold", None)
+                return ("line", "quit" if text.startswith("snr>") else "n")
             return None
 
     def say(self, text: str) -> None:
@@ -180,8 +220,12 @@ class ScriptedConsole(Console):
             print(text, flush=True)
 
     def prompt_text(self, text: str) -> None:
+        import time  # noqa: PLC0415
+
         self.log.append("? " + text)
         self.prompts.append(text)
+        self._prompt_t = time.monotonic()
+        self._fb_n = 0
         if self.echo:
             print("? " + text, flush=True)
 

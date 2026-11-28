@@ -109,20 +109,25 @@ class HoldTicker:
 
 class Runner:
     def __init__(self, settings, session, console: Console, *, link: Link | None = None, recorder=None,
-                 net=None, connect_sleep_s: float | None = None):
+                 net=None, connect_sleep_s: float | None = None, rehearsal: bool = False):
+        """``rehearsal``: A3's harness only (never the laptop's stand_runner.py, never a settings file): allows
+        A3's shortened D2 durations."""
         import torch  # noqa: PLC0415
 
         from . import netpath  # noqa: PLC0415
-        from .recorder import Recorder  # noqa: PLC0415
+        from .recorder import Recorder, out_dir_problem  # noqa: PLC0415
 
         self.torch = torch
         self.s = settings
         self.session = session
         self.console = console
-        bad_settings = settings.problems()
+        bad_settings = settings.problems(rehearsal=rehearsal)
         if bad_settings:
             raise SystemExit("refusing to start: runner settings outside their allowed ranges: "
                              + "; ".join(bad_settings))
+        bad_dir = out_dir_problem(settings.out_dir)
+        if bad_dir:
+            raise SystemExit("refusing to start: " + bad_dir)
         refuse, warn = session.stroke_problems()
         if refuse:
             raise SystemExit("refusing to start: knee strokes (B1's KNEE ... travel= values): " + "; ".join(refuse))
@@ -185,11 +190,11 @@ class Runner:
         self.console.prompt_text(text + (" [y/n]" if kind == "yn" else ""))
         self.recorder.event("prompt", text=text, answer_kind=kind)
         while True:
-            self._prompt_waiting = True
+            self._prompt_waiting = self.console.prompt_waiting = True
             try:
                 self.service()
             finally:
-                self._prompt_waiting = False
+                self._prompt_waiting = self.console.prompt_waiting = False
             if self._pending_line is None:
                 time.sleep(0.003)
                 continue
@@ -227,6 +232,9 @@ class Runner:
             key = self.console.poll()
             if key is None:
                 break
+            if key[0] == "interrupt":
+                self.emergency_h()
+                raise KeyboardInterrupt
             if key[0] == "hold":
                 self.operator_hold()
             stale.append(key[1])
@@ -251,6 +259,7 @@ class Runner:
         if self.last_service_t is not None and now - self.last_service_t > 0.03 and len(self._gaps) < 500:
             self._gaps.append((round(now - self.last_service_t, 4), self.monitor.armed, self.in_step))
         self.last_service_t = now
+        self._record_emergency_tx()
         self.console.motion_active = (self.ticker is not None or self.jog_active is not None) \
             and not self._prompt_waiting
         self._post_h_service(now)
@@ -279,6 +288,9 @@ class Runner:
         key = self.console.poll()
         if key is not None:
             kind, text = key
+            if kind == "interrupt":           # Ctrl-C read as a key (C7): H first, then the interrupt
+                self.emergency_h()
+                raise KeyboardInterrupt
             if kind == "hold" and self._hold_test == "waiting":
                 self._hold_test = "ok"
                 self._send_h()                 # harmless before homing; the self-test proves the key path
@@ -327,9 +339,8 @@ class Runner:
         while ph["repeats"] and now >= ph["repeats"][0]:
             ph["repeats"].pop(0)
             self.link.send_h()
-        t_ref = ph["t0"] + 0.15
-        driven = [n for n in L.HIPS_KNEES if (jr := self.state.joints.get(n)) is not None and jr.t > t_ref
-                  and (jr.en != 0 or jr.pwm != 0)]
+        t_ref = ph["t0"] + 0.15              # frames in the first 150 ms may predate the H at the board
+        driven = [n for n in L.HIPS_KNEES if self._driven_after(n, t_ref)]
         if driven and now - ph["last_resend"] >= 0.1:
             ph["dirty"] = True
             ph["last_resend"] = now
@@ -346,9 +357,23 @@ class Runner:
                 ph["dirty"] = True
                 self.say(f"!!! H NOT VERIFIED: no telemetry after the H for {unverified}: watch the legs, power cut "
                          "at hand !!!")
-            self.post_h_result = {"clean": not ph["dirty"], "driven": ph["driven"], "unverified": unverified}
+            self.post_h_result = {"clean": not ph["dirty"], "driven": ph["driven"], "unverified": unverified,
+                                  "jogged": sorted(ph["jogged"])}
             self.recorder.event("post_h_watch", **self.post_h_result)
             self.post_h = None
+
+    def _driven_after(self, n: str, t_ref: float) -> bool:
+        """Driven after the H: the joint's last TWO frames, both later than ``t_ref``, show EN 1 or PWM != 0 (C11: one
+        corrupted frame, which the parser can accept with a wrong PWM or EN, never reads as STILL DRIVEN)."""
+        dq = self.state.samples.get(n)
+        if not dq or len(dq) < 2:
+            return False
+        a, b = dq[-2], dq[-1]                 # (t, raw, pwm, en, pos)
+        return a[0] > t_ref and b[0] > t_ref and (a[3] != 0 or a[2] != 0) and (b[3] != 0 or b[2] != 0)
+
+    def post_h_clean(self) -> bool:
+        """No watch running and the last one (if any) ended clean."""
+        return self.post_h is None and (self.post_h_result is None or bool(self.post_h_result.get("clean")))
 
     def wait_post_h(self) -> bool:
         """Service until the post-H watch has ended; True if it was clean."""
@@ -361,12 +386,21 @@ class Runner:
         return self.post_h_result is None or bool(self.post_h_result.get("clean"))
 
     def emergency_h(self) -> None:
-        """Best-effort H, for Ctrl-C / Ctrl-Break / exit paths: before any save or flush (S7)."""
+        """Best-effort H for Ctrl-C / Ctrl-Break / console close / exit paths, before any save or flush (S7). It goes
+        straight to the port and never into the recorder (M2: a signal handler may interrupt a frame that holds the
+        recorder's lock); :meth:`_record_emergency_tx` logs it later, outside the handler."""
         try:
             self.ticker = None
-            self.link.send_h()
+            self.link.emergency_h()
         except Exception:  # noqa: BLE001
             pass
+
+    def _record_emergency_tx(self) -> None:
+        tx = getattr(self.link, "emergency_tx", None)
+        while tx:
+            t = tx.pop(0)
+            self.recorder.raw("TX", t, "H (emergency path)")
+            self.recorder.event("emergency_h", t_mono=t)
 
     def _hold(self, kind: str, detail) -> None:
         self.ticker = None
@@ -383,7 +417,7 @@ class Runner:
             if self.stage == "floor" and self.proc_pass:
                 self.proc_pass.clear()     # the body is back on the table: D1 must stand it up again
             self.recorder.event(kind, detail=detail, step=self.in_step, stage=self.stage)
-            self.recorder.flush()
+            self.recorder.flush(fsync=False)   # C2: no fsync on an H path (the H repeats wait behind it)
 
     def abort(self, triggers) -> None:
         self._hold("abort", [str(t) for t in triggers])
@@ -416,9 +450,39 @@ class Runner:
         self.recorder.event("tool_h", detail=why, step=self.in_step)
 
     # ======================================================================== commands
+    def knees_with_hip_out(self, knees) -> dict:
+        """Table stage: the knees in ``knees`` whose leg's measured hip is above 560 (C1: the HOST-1 analogue; Curl
+        only refuses a knee step there, the firmware has no such rule outside calibration)."""
+        if self.stage != "table":
+            return {}
+        meas, _ = self.state.positions(self.S)
+        out = {}
+        for k in knees:
+            h = k[:2] + "HL"
+            if k in L.KNEES and h in meas and meas[h] > self.s.table_hip_max:
+                out[k] = round(meas[h], 1)
+        return out
+
+    HIP_OUT_HELP = ("bring the hip back first (hips first): 'seek' offers a supervised jog-back for every hip above "
+                    "540, then re-homes")
+
+    def refuse_knee_with_hip_out(self, knees, *, what: str) -> None:
+        """Before a command sends anything: refuse (nothing sent) a target set with a knee whose hip is out (C1)."""
+        bad = self.knees_with_hip_out(knees)
+        if bad:
+            raise Refused(f"{what}: a knee T with its hip measured above {self.s.table_hip_max:g} counts "
+                          f"(knee: hip counts {bad}): {self.HIP_OUT_HELP}")
+
     def send_t(self, t_values: dict, *, label: str = "") -> None:
         if not self.link.armed:
             raise Disarmed("T refused while disarmed")
+        bad = self.knees_with_hip_out(t_values)
+        if bad:                               # the backstop for every T path (C1)
+            if not self.current_t:            # nothing of this command sent yet: refuse, nothing sent
+                self.link.armed = False
+                self.monitor.armed = False
+                self.refuse_knee_with_hip_out(t_values, what=label or "T")
+            self.abort([Trigger("hip_out_knee_t", f"a knee T with its hip above {self.s.table_hip_max:g}: {bad}")])
         self.link.send_t(t_values)
         self.current_t.update(t_values)
         fw = {k: fw_target(k, v, self.S.get(k)) for k, v in t_values.items()}
@@ -434,9 +498,20 @@ class Runner:
                           "completed in this process: use 'seek'")
         if self.recorder.logging_failed:
             raise Refused(f"cannot arm: the recorder cannot write ({self.recorder.logging_failed}); quit and restart")
-        if not self.wait_post_h():
-            self.require(f"After the last H a joint kept driving or was not verified ({self.post_h_result}). "
-                         "Checked by eye and power, safe to re-arm?", why="post-H watch not clean")
+        if not self.wait_post_h():           # M1: a hard refusal, no override
+            res = self.post_h_result
+            self.recorder.event("arm_refused_post_h", result=res)
+            if self.post_h is not None:
+                raise Refused(f"cannot arm: the post-H watch is still running (a joint keeps driving: {res}): CUT "
+                              "POWER if a leg moves")
+            self.post_h_result = None
+            self._hold("arm_refused_post_h", res)         # a fresh H and a new watch (stop-and-ask below)
+            if res and res.get("jogged") and self.post_h is not None:
+                self.post_h["jogged"] |= set(res["jogged"])
+            self.say(f"STOP AND ASK (H sent): after the last H a joint kept driving or was not verified ({res}). A "
+                     "fresh H went out and a new post-H watch started: 'arm' again once it ends clean. If telemetry "
+                     "never returns: 'seek' or a restart.")
+            raise StopAndAsk(f"post-H watch not clean: {res}")
         self.require(f"Re-arm ({why}): the runner will send targets again. Arm?", why="operator did not re-arm")
         if self.stage == "floor":
             self.require("FLOOR: is the table raised until it carries the body?",
@@ -445,12 +520,21 @@ class Runner:
         _, missing = self.state.positions(self.S)
         if bad or missing:
             raise Refused(f"cannot arm: SENS not E {bad}, no position {missing}: re-home ('seek')")
-        self.link.armed = True
+        self._arm_link(why)
         self.monitor.armed = True
         self.monitor.clear_targets()
         meas, _ = self.state.positions(self.S)
         self.bridge.reset_limit(meas)
         self.recorder.event("armed", why=why, stage=self.stage)
+
+    def _arm_link(self, why: str) -> None:
+        """The one place the link is armed (C4): never while logging is down or a post-H watch is running or ended
+        dirty / unverified."""
+        if self.recorder.logging_failed:
+            raise Refused(f"{why}: the recorder cannot write ({self.recorder.logging_failed}); quit and restart")
+        if not self.post_h_clean():
+            raise Refused(f"{why}: the last post-H watch is running or was not clean ({self.post_h_result})")
+        self.link.armed = True
 
     # ======================================================================== the net step
     def joint_state(self) -> JointState:
@@ -553,6 +637,8 @@ class Runner:
     # ======================================================================== modes
     def run_mode(self, seconds: float, *, send: bool, h_target: float | None = None, label: str = "run",
                  until=None) -> NetTicker:
+        if send:
+            self.refuse_knee_with_hip_out(L.KNEES, what=label)
         if send and not self.link.armed:
             self.arm(why=label)
         h = float(self.sh.H_SETTLED) if h_target is None else float(h_target)
@@ -577,6 +663,7 @@ class Runner:
         return self.bridge.to_t(desired, stage=self.stage, limit=False, commit=False).t_values
 
     def hold_mode(self, seconds: float, t_values: dict, *, label: str = "hold", until=None) -> HoldTicker:
+        self.refuse_knee_with_hip_out(t_values, what=label)
         if not self.link.armed:
             self.arm(why=label)
         tk = HoldTicker(self, t_values, label=label)
@@ -645,7 +732,7 @@ class Runner:
         # the post-H watch re-sends H, and H aborts a calibration: C SEEK only after the watch has ended clean
         if not self.wait_post_h():
             self.stop_and_ask(f"the last H was not clean ({self.post_h_result}): no C SEEK until checked")
-        self.link.armed = True
+        self._arm_link("C SEEK")
         n0 = len(self.state.cal_lines)
         self.link.send_seek()
         self.link.armed = False
@@ -698,12 +785,14 @@ class Runner:
         From the menu it goes through :meth:`arm` (the re-arm prompt, the floor table question, SENS E); right after
         C SEEK the operator's "Send Neutral now?" is that confirmation."""
         t = self.posture_t(float(self.sh.H_SETTLED))
+        self.refuse_knee_with_hip_out(t, what="neutral")
         if not after_seek:
             self.refuse_floor_move(t, what="neutral")
             if not self.link.armed:
                 self.arm(why="neutral")
+        if not self.link.armed:
+            self._arm_link("neutral")
         self.monitor.armed = True
-        self.link.armed = True
         self.monitor.clear_targets()
         self.bridge.reset_limit(self.state.positions(self.S)[0])
         self.neutral_t = t
@@ -784,7 +873,8 @@ class Runner:
     # ======================================================================== re-home
     def home(self) -> None:
         """Re-home after a stall: table at its full 34 in (the feet hang clear, so the TABLE stage applies again),
-        hips past 560 jogged back first (Curl only refuses a knee step while its hip is past 560)."""
+        every hip above 540 counts (a 20-count margin below Curl only's 560, where it refuses a knee step) offered a
+        supervised jog-back first."""
         if not (self.checks_ok["boards"] and self.checks_ok["version"]):
             self.wait_boards()
             self.check_version()
@@ -804,8 +894,9 @@ class Runner:
             # after a board reset the estimate is arbitrary (R10 / S12): then ask for EVERY hip, by eye
             if stale or (x is not None and x > 540):
                 est = "unknown (homes stale)" if stale or x is None else f"{x:.0f} counts"
-                if self.confirm(f"{h} at {est}. Is its femur visibly past level (hip past ~560 counts, where Curl "
-                                "only refuses the knee step)? Jog it back now, hand on the power cut?"):
+                if self.confirm(f"{h} at {est}. Is its femur visibly past level (hip above 540 counts: 20 below "
+                                "Curl only's 560, where it refuses the knee step)? Jog it back now, hand on the power "
+                                "cut?"):
                     self.jog_back(h, target=None if stale else 540, max_s=1.0 if stale else 6.0)
         self.seek()
         self.require("Homed. Send Neutral now?", why="operator stopped before Neutral")
@@ -817,7 +908,7 @@ class Runner:
         then H and the post-H watch, which must be clean."""
         if not self.wait_post_h():
             self.stop_and_ask(f"the last H was not clean ({self.post_h_result}): no jog until checked")
-        self.link.armed = True
+        self._arm_link("jog back")
         self.jog_active = hip
         try:
             self.link.send_jog(hip, pwm)
@@ -869,12 +960,14 @@ class Runner:
         try:
             self.ticker = None
             if self.link.sdk.ser is not None:
-                self.link.close()        # H x3 first, then the port closes
+                self.link.close()        # H x3 first, then the drain, then the port closes
                 self.recorder.event("exit_h")
         finally:
+            self._record_emergency_tx()
             armed = sorted((g for g in self._gaps if g[1]), reverse=True)
             self.recorder.event("service_gaps", over_30ms=len(self._gaps), armed_over_30ms=len(armed),
-                                max_armed=armed[0] if armed else None, top_armed=armed[:10])
+                                max_armed=armed[0] if armed else None, top_armed=armed[:10],
+                                recorder_rows_dropped=self.recorder.dropped)
             self.recorder.close()
 
 

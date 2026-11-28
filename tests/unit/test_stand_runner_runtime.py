@@ -37,6 +37,13 @@ class FakeLink:
         self.armed = False
         self.sent.append("H")
 
+    emergency_tx: list = []
+
+    def emergency_h(self):
+        self.armed = False
+        self.sent.append("H")
+        return True
+
     def send_t(self, t):
         if not self.armed:
             raise self.Disarmed("T refused")
@@ -187,7 +194,7 @@ def test_bad_arguments_send_nothing(rig):
     n0 = len(link.sent)
     answers(con, [("snr>", "run abc"), ("snr>", "c1 XX"), ("snr>", "b4 60"), ("snr>", "quit")])
     run_menu(r)
-    assert link.sent[n0:] == []
+    assert link.sent[n0:] == ["H"]                    # only quit's H (C7: H before the save)
 
 
 def test_d2_and_d3_refuse_without_this_process_passes(rig):
@@ -197,7 +204,7 @@ def test_d2_and_d3_refuse_without_this_process_passes(rig):
     r.session.results["d2"] = {"pass": True}          # a stale file says they passed
     answers(con, [("snr>", "d2"), ("snr>", "d3"), ("snr>", "quit")])
     run_menu(r)
-    assert link.sent == []                            # refused, nothing sent (not even H)
+    assert link.sent == ["H"]                         # refused, nothing sent: the one H is quit's (C7)
 
 
 def test_shutdown_sends_h(rig):

@@ -53,6 +53,7 @@ def menu(r) -> None:
         r.in_step = cmd
         try:
             if cmd in ("quit", "exit", "q"):
+                r.emergency_h()                # C7: H first, before the finally's save
                 raise Quit()
             elif cmd == "?":
                 r.say(HELP)
@@ -131,6 +132,8 @@ def status(r) -> None:
           f"({1e3 * (now - imu.t):.0f} ms old; imu_mode {r.s.imu_mode}); boot / battery lines: raw.log in "
           f"{r.recorder.dir}")
     r.say(f"  strokes {r.S}  results keys {sorted(r.session.results)}  homes stale {r.homes_stale}")
+    r.say(f"  recorder: rows dropped on a lock timeout {r.recorder.dropped}; logging failed "
+          f"{r.recorder.logging_failed}; post-H watch {'running' if r.post_h else r.post_h_result}")
 
 
 def set_stage(r, stage: str) -> None:
@@ -203,6 +206,7 @@ def b2(r, args) -> None:
             raise BadArgs(f"step {st} edges outside 10-300")
     res = _results(r, "b2")
     neutral = r.neutral_t or r.posture_t(r.sh.H_SETTLED)
+    r.refuse_knee_with_hip_out(neutral, what="b2")
     try:
         for n in names:
             for step in steps:
@@ -319,6 +323,7 @@ def b3(r, args=()) -> None:
     _no_args("b3", args)
     _require_stage(r, "table")
     neutral = r.neutral_t or r.posture_t(r.sh.H_SETTLED)
+    r.refuse_knee_with_hip_out(neutral, what="b3")
     res = _results(r, "b3")
     for hz in r.s.b3_rates_hz:
         idx = {b: len(r.state.board_gaps[b]) for b in L.BOARDS}
@@ -479,6 +484,7 @@ def b5(r, args=()) -> None:
     _require_stage(r, "table")
     hs, lo = float(r.sh.H_SETTLED), float(r.s.b5_low_m)
     res = {"ramps": [], "gates": [], "complete": False, "ramp_residual_exits": 0}
+    r.refuse_knee_with_hip_out(L.KNEES, what="b5")
     r.session.results["b5"] = res
     if not r.link.armed:
         r.arm(why="B5")
@@ -528,6 +534,9 @@ def b5(r, args=()) -> None:
 
 def b5_inclinometer(r, res: dict) -> None:
     r.tool_h("B5 inclinometer check (H before hands near a leg)")
+    if not r.wait_post_h():                 # C3: hands near a leg only after a clean watch
+        r.stop_and_ask(f"after the B5 H a joint kept driving or was not verified ({r.post_h_result}): hands off, "
+                       "power cut at hand")
     r.say("H sent. Check one LEFT and one RIGHT knee with the phone inclinometer "
           f"(interior angle: about {r.s.b5_knee_expect_deg[0]:g} deg at 0.9134 m -> {r.s.b5_knee_expect_deg[1]:g} "
           "deg at 0.80 m).")
@@ -595,7 +604,7 @@ def c1_push(r, hip: str, knee: str, pwm: int, attempt: int, scale_before: float 
     if not r.wait_post_h():
         r.stop_and_ask(f"the last H was not clean ({r.post_h_result}): no next push until checked")
     r.require(f"Hand on the power cut, ready for the PWM {pwm} push?", why="operator not ready for a C1 push")
-    r.link.armed = True
+    r._arm_link("C1 push")
     r.monitor.armed = True
     samples = []
     t0 = time.monotonic()
@@ -697,7 +706,7 @@ def c1_loaded_step(r, hip: str) -> dict:
     r.say(f"Loaded T step: {hip} toward retract by D3's step ({step} edges: {x0:.0f} -> {target:.0f}), sent raw "
           "past the per-step limit, with the load still on the scale.")
     r.require("Send the loaded T step now?", why="operator stopped before the loaded T step")
-    r.link.armed = True
+    r._arm_link("C1 loaded step")
     r.monitor.armed = True
     r.monitor.clear_targets()
     r.service()
@@ -721,8 +730,10 @@ def c1_loaded_step(r, hip: str) -> dict:
     finally:
         if r.link.armed:
             r.tool_h("C1 loaded step done")
-        r.wait_post_h()
+        clean = r.wait_post_h()
     r.recorder.event("c1_loaded_step", **out)
+    if not clean:                            # C3: the next prompt puts hands near the leg
+        r.stop_and_ask(f"{hip} kept driving after the loaded step's H ({r.post_h_result}): CUT POWER, check")
     if not out["broke_away"]:
         r.stop_and_ask(f"C1 loaded T step on {hip} did not break away: {out} (stop and ask before D)")
     return out

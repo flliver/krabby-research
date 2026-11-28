@@ -41,7 +41,8 @@ def main() -> int:
     ap.add_argument("--crash-after-start", action="store_true", help="raise an exception after the start sequence")
     a = ap.parse_args()
     settings = Settings.load(a.settings, port=a.port, out_dir=a.out)
-    runner = Runner(settings, Session.load(a.session), StdioConsole(), connect_sleep_s=a.connect_sleep)
+    runner = Runner(settings, Session.load(a.session), StdioConsole(), connect_sleep_s=a.connect_sleep,
+                    rehearsal=True)                # A3 only: its shortened D2 durations
 
     def _term(signum, frame):
         runner.emergency_h()

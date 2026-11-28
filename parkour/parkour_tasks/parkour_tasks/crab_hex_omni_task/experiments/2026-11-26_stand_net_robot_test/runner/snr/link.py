@@ -3,8 +3,14 @@
 The SDK opens the port without toggling DTR (``mcu_port``), runs its reader thread, formats T / H / J / C / V and
 parses telemetry for its own state. The tee wraps the pyserial object the SDK reads and writes, so every RX line
 and every TX write is recorded with a host timestamp and every RX line is queued for the runner's own parser
-(the SDK's reader drops boot banners and other text). Every motion command goes through :class:`Link` methods,
-which refuse to send while the runner is disarmed (only H and V go out then).
+(the SDK's reader drops boot banners and other text). Every motion command goes through :meth:`Link._send_motion`,
+which checks the armed latch INSIDE the link lock (C6) and refuses while the runner is disarmed; H, ``J<joint> 0``
+and V go through :meth:`Link._write_stop` (allowed while disarmed). Those two helpers are the only places a
+command reaches the port, so fw3's periodic keep-alive can go in one place later.
+
+The emergency H (:meth:`Link.emergency_h`: signal handlers, the console-close thread) writes straight to the
+underlying port, never through the tee, so it never touches the recorder (M2: an interrupted frame may hold the
+recorder's lock); it is recorded afterwards from :attr:`Link.emergency_tx`.
 
 SDK quirks handled here (CARD "SDK quirks"): ``connect()`` sends H and sleeps 5 s; ``close()`` sends nothing, so
 :meth:`Link.close` sends H first; the SDK clamps NaN to 1.0, so the bridge's finite check runs before
@@ -107,6 +113,8 @@ class Link:
         self.connect_sleep_s = connect_sleep_s
         self.n_tx_t = 0
         self.last_h_t: float | None = None
+        #: monotonic times of emergency H writes, recorded later by the runner outside the signal handler (M2)
+        self.emergency_tx: list = []
 
     # ---------------------------------------------------------------- tee callbacks (reader thread / main thread)
     def _on_rx(self, t: float, raw: bytes) -> None:
@@ -147,7 +155,8 @@ class Link:
         return bool(ser is not None and ser.is_open and self.sdk.running)
 
     def close(self) -> None:
-        """H first, three times 50 ms apart (the SDK's close sends none), then close."""
+        """H first, three times 50 ms apart (the SDK's close sends none), then the drain (the bytes leave before
+        the port closes), then close: in that order (M3 / N16)."""
         try:
             self.send_h()
             for _ in range(2):
@@ -168,23 +177,56 @@ class Link:
     #: an empty line is a no-op in the firmware's command loop (arduino.ino:718-835)
     H_BYTES = b"\nH\n"
 
-    def send_h(self) -> None:
-        """Hold All. Disarms FIRST (the latch: no T, jog or C until the operator re-arms), then writes."""
-        self.armed = False
+    # ---- the two send helpers: every command reaches the port through one of them
+    def _write_stop(self, data: bytes, *, required: bool = True) -> None:
+        """H, ``J<joint> 0`` and V: allowed while disarmed (never a motion)."""
         with self._lock:
             ser = self.sdk.ser
             if ser is None:
-                raise RuntimeError("H refused: the port is not open")
-            ser.write(self.H_BYTES)          # write() is enough (see TeeSerial.flush)
+                if required:
+                    raise RuntimeError("refused: the port is not open")
+                return
+            ser.write(data)                  # write() is enough (see TeeSerial.flush)
+
+    def _send_motion(self, what: str, fn):
+        """T, J and C: the armed latch is checked inside the lock, so an H from another thread (the console-close
+        handler) can never land between the check and the write (C6)."""
+        with self._lock:
+            self._require_armed(what)
+            return fn()
+
+    def send_h(self) -> None:
+        """Hold All. Disarms FIRST (the latch: no T, jog or C until the operator re-arms), then writes."""
+        self.armed = False
+        self._write_stop(self.H_BYTES)
+
+    def emergency_h(self) -> bool:
+        """H for signal handlers and the console-close thread (M2): disarm, then write ``H_BYTES`` straight to the
+        underlying port -- never through the tee, so never into the recorder, whose lock the interrupted frame may
+        hold. The link lock is taken with a timeout (it is reentrant for the main thread's signal handler; another
+        thread waits at most 0.2 s, then writes anyway: the leading newline ends any torn line). Recorded later
+        from :attr:`emergency_tx`. Returns True when the bytes were written."""
+        self.armed = False
+        ser = self.sdk.ser
+        if ser is None:
+            return False
+        port = ser._ser if isinstance(ser, TeeSerial) else ser
+        got = self._lock.acquire(timeout=0.2)
+        try:
+            port.write(self.H_BYTES)
+            t = time.monotonic()
+            self.last_h_t = t
+            self.emergency_tx.append(t)
+            return True
+        finally:
+            if got:
+                self._lock.release()
 
     def send_jog_stop(self, joint: str) -> None:
         """``J<joint> 0``: stops one jogged joint; allowed while disarmed (a stop, never a motion)."""
         if joint not in layout.HIPS_KNEES:
             raise ValueError(f"jog stop of {joint} refused")
-        with self._lock:
-            ser = self.sdk.ser
-            if ser is not None:
-                ser.write(f"\nJ{joint} 0\n".encode("ascii"))
+        self._write_stop(f"\nJ{joint} 0\n".encode("ascii"), required=False)
 
     def _require_armed(self, what: str) -> None:
         if not self.armed:
@@ -199,9 +241,10 @@ class Link:
         unknown = [k for k in t_values if k not in layout.HIPS_KNEES]
         if unknown:
             raise ValueError(f"T to non hip/knee joints refused: {unknown}")
-        with self._lock:
+        def _send():
             self.sdk.send_command_joints(dict(t_values))
             self.n_tx_t += 1
+        self._send_motion("T", _send)
 
     JOG_PWM_MAX = 150
 
@@ -211,16 +254,13 @@ class Link:
             raise ValueError(f"jog of {joint} refused")
         if not -self.JOG_PWM_MAX <= int(pwm) <= self.JOG_PWM_MAX:
             raise ValueError(f"jog PWM {pwm} outside +-{self.JOG_PWM_MAX}")
-        with self._lock:
-            self.sdk.send_command_jog(joint, int(pwm))
+        self._send_motion("jog", lambda: self.sdk.send_command_jog(joint, int(pwm)))
 
     def send_seek(self) -> str | None:
         self._require_armed("C SEEK")
-        with self._lock:
-            return self.sdk.send_command_calibrate(passes="SEEK")
+        return self._send_motion("C SEEK", lambda: self.sdk.send_command_calibrate(passes="SEEK"))
 
     def request_version(self) -> None:
-        with self._lock:
-            ser = self.sdk.ser
-            if ser is not None and ser.is_open:
-                ser.write(b"V\n")
+        ser = self.sdk.ser
+        if ser is not None and ser.is_open:
+            self._write_stop(b"V\n", required=False)

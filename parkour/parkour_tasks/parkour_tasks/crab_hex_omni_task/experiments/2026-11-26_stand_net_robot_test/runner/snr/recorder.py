@@ -4,6 +4,10 @@
 ``steps.jsonl`` one record per net step: the observation (float32, base64), the raw net output, the routed action,
                 the T values, the telemetry snapshot (current included), the height command, mode and stage;
 ``events.jsonl`` every operator entry and confirmation, mode change, abort, gate result, with host timestamps.
+
+No H path may ever block on the recorder (M2): every acquire of its lock is timed (``LOCK_TIMEOUT_S``); on a
+timeout the row is dropped and counted (:attr:`Recorder.dropped`, shown by ``status`` and in the exit event), and
+fsync runs outside the lock. A write that fails sets :attr:`Recorder.logging_failed` (never raised).
 """
 from __future__ import annotations
 
@@ -14,6 +18,52 @@ import os
 import threading
 import time
 from pathlib import Path
+
+
+LOCK_TIMEOUT_S = 0.05
+
+#: folder names of sync clients: a write there can block for seconds (C7)
+SYNCED_DIR_NAMES = ("onedrive", "dropbox", "google drive", "googledrive", "icloud", "icloud drive", "box")
+
+
+def out_dir_problem(path, *, os_name: str | None = None, drive_type=None) -> str | None:
+    """Why the recorder must not write to ``path``, or None (C7: a log write that blocks stalls the loop).
+
+    Refused: a network path (UNC), a drive Windows does not report as a local fixed disk (removable stick, network
+    or RAM drive: ``GetDriveTypeW`` != DRIVE_FIXED), and any folder of a sync client (OneDrive, Dropbox, ...).
+    Off Windows only the sync-folder rule applies: there is no portable drive-type query (the desktop and A3 write
+    to local disk)."""
+    os_name = os.name if os_name is None else os_name
+    p = Path(path).expanduser()
+    try:
+        p = p.resolve()
+    except OSError:
+        pass
+    parts = [x.lower() for x in p.parts]
+    for x in parts:
+        if x in SYNCED_DIR_NAMES or x.startswith("onedrive"):
+            return f"out_dir {str(p)!r} is inside a sync-client folder ({x!r}): pick a local folder outside it"
+    if os_name != "nt":
+        return None
+    s = str(p)
+    if s.startswith("\\\\") or s.startswith("//"):
+        return f"out_dir {s!r} is a network path: pick a folder on a local fixed disk"
+    root = p.anchor or s[:3]
+    if drive_type is None:
+        try:
+            import ctypes  # noqa: PLC0415
+
+            drive_type = ctypes.windll.kernel32.GetDriveTypeW
+        except Exception:  # noqa: BLE001
+            return None
+    try:
+        kind = int(drive_type(root))
+    except Exception:  # noqa: BLE001
+        return None
+    if kind != 3:                                       # DRIVE_FIXED
+        names = {2: "removable", 4: "network", 5: "CD-ROM", 6: "RAM disk"}
+        return f"out_dir {s!r} is on a {names.get(kind, f'type-{kind}')} drive: pick a folder on a local fixed disk"
+    return None
 
 
 def _clean(v):
@@ -39,6 +89,14 @@ class Recorder:
         self.events: list[dict] = []          # in memory too (gates, the A3 harness)
         #: set (never raised) when a write fails: the runner's service loop turns it into a stop-and-ask (S1)
         self.logging_failed: str | None = None
+        self.dropped = 0                       # rows dropped on a lock timeout (M2)
+        self.lock_timeout_s = LOCK_TIMEOUT_S
+
+    def _locked(self) -> bool:
+        if self._lock.acquire(timeout=self.lock_timeout_s):
+            return True
+        self.dropped += 1
+        return False
 
     def _write(self, fh, text: str) -> None:
         if self.logging_failed is not None:
@@ -51,8 +109,12 @@ class Recorder:
 
     def raw(self, direction: str, t: float, line: str) -> None:
         """``<wall time>\t<monotonic time>\t<RX|TX>\t<line>`` (the runner's timers all run on the monotonic one)."""
-        with self._lock:
+        if not self._locked():
+            return
+        try:
             self._write(self._raw, f"{time.time():.6f}\t{t:.6f}\t{direction}\t{line}\n")
+        finally:
+            self._lock.release()
 
     def event(self, kind: str, **data) -> dict:
         rec = {**_clean(data), "t": time.time(), "kind": kind}      # a field never overwrites the timestamp
@@ -60,9 +122,13 @@ class Recorder:
             line = json.dumps(rec) + "\n"
         except Exception as exc:  # noqa: BLE001
             line = json.dumps({"t": rec["t"], "kind": kind, "unserialisable": repr(exc)}) + "\n"
-        with self._lock:
-            self.events.append(rec)
+        self.events.append(rec)               # in memory even when the file row is dropped
+        if not self._locked():
+            return rec
+        try:
             self._write(self._events, line)
+        finally:
+            self._lock.release()
         return rec
 
     def step(self, *, obs=None, **data) -> None:
@@ -75,27 +141,47 @@ class Recorder:
             line = json.dumps(rec) + "\n"
         except Exception as exc:  # noqa: BLE001
             line = json.dumps({"t": rec["t"], "unserialisable": repr(exc)}) + "\n"
-        with self._lock:
-            self.n_steps += 1
+        self.n_steps += 1
+        if not self._locked():
+            return
+        try:
             self._write(self._steps, line)
+        finally:
+            self._lock.release()
 
     def flush(self, *, fsync: bool = True) -> None:
-        with self._lock:
+        """Flush under the (timed) lock; fsync after it is released, so a slow disk never holds the lock."""
+        if not self._locked():
+            return
+        fds = []
+        try:
             for fh in (self._raw, self._steps, self._events):
                 try:
                     if not fh.closed:
                         fh.flush()
-                        if fsync:
-                            os.fsync(fh.fileno())
+                        fds.append(fh.fileno())
+                except Exception as exc:  # noqa: BLE001
+                    if self.logging_failed is None:
+                        self.logging_failed = f"{type(exc).__name__}: {exc}"
+        finally:
+            self._lock.release()
+        if fsync:
+            for fd in fds:
+                try:
+                    os.fsync(fd)
                 except Exception as exc:  # noqa: BLE001
                     if self.logging_failed is None:
                         self.logging_failed = f"{type(exc).__name__}: {exc}"
 
     def close(self) -> None:
         self.flush()
-        with self._lock:
+        got = self._lock.acquire(timeout=1.0)
+        try:
             for fh in (self._raw, self._steps, self._events):
                 try:
                     fh.close()
                 except Exception:  # noqa: BLE001
                     pass
+        finally:
+            if got:
+                self._lock.release()

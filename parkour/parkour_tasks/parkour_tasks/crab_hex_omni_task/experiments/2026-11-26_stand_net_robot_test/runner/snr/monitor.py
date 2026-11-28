@@ -7,8 +7,10 @@ with < 3 edges of progress over 0.5 s); a joint moving the wrong way; a measured
 Floor only: a hip / knee residual past the deadband (either sign, read on the net output before the step is sent),
 leg spread, tilt (only with a live IMU). Joint current is logged, never a trigger.
 
-Additions beyond PLAN, both marked provisional in the settings: FRONT's own telemetry age (``front_age_s``, default
-0.5 s: the 2026-11-24 traces show FRONT gaps of p99 218 ms, max 391 ms) and UNKWN-role telemetry as a role trigger.
+Additions beyond PLAN, marked provisional in the settings: FRONT's own telemetry age (``front_age_s``, default
+0.5 s: the 2026-11-24 traces show FRONT gaps of p99 218 ms, max 391 ms), UNKWN-role telemetry as a role trigger,
+and a per-joint age (C11): an armed hip / knee whose own segment is older than its board's limit (a segment that
+stops parsing would otherwise go stale for 2 s behind a fresh line).
 """
 from __future__ import annotations
 
@@ -126,6 +128,7 @@ class Monitor:
         age = state.age("FRONT", now)
         if s.front_age_s and age > s.front_age_s:
             out.append(Trigger("telemetry_age", f"FRONT {age * 1e3:.0f} ms old (limit {s.front_age_s * 1e3:.0f})"))
+        out += self.joint_age(now, state)
         out += self.prestall(state)
         meas, _ = state.positions(strokes)
         out += self.wrong_way(now, meas)
@@ -141,6 +144,20 @@ class Monitor:
                 else:
                     out += self.tilt(imu)
         return out
+
+    def joint_age(self, now: float, state) -> list[Trigger]:
+        """C11: every hip / knee segment within its board's age limit (followers 150 ms, FRONT ``front_age_s``).
+        Only joints of a board whose own line is fresh (a stale board is the telemetry_age rule already)."""
+        s = self.s
+        old = []
+        for n in L.HIPS_KNEES:
+            board = L.board_of(n)
+            lim = s.front_age_s if board == "FRONT" else s.follower_age_s
+            jr = state.joints.get(n)
+            age = math.inf if jr is None else now - jr.t
+            if lim and age > lim and state.age(board, now) <= lim:
+                old.append(f"{n} {age * 1e3:.0f} ms (limit {lim * 1e3:.0f})")
+        return [Trigger("joint_age", "hip / knee segment too old: " + ", ".join(old))] if old else []
 
     def prestall(self, state) -> list[Trigger]:
         s = self.s

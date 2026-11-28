@@ -66,10 +66,11 @@ def real_link(recorder):
     link.rx = queue.Queue()
     link.port = "fake"
     link.armed = False
-    link._lock = threading.Lock()
+    link._lock = threading.RLock()            # the production lock (M2)
     link.connect_sleep_s = None
     link.n_tx_t = 0
     link.last_h_t = None
+    link.emergency_tx = []
     link.sdk = FakeSDK(TeeSerial(port, link._on_rx, link._on_tx))
     return link, port
 
@@ -349,12 +350,14 @@ def test_m23_hold_drops_the_ticker(rig):
     assert r.ticker is None
 
 
-def test_m30_an_infinite_action_is_refused(rig):
+@pytest.mark.parametrize("i", [0, 3, 5, 6, 17])
+@pytest.mark.parametrize("bad", [math.inf, -math.inf, math.nan])
+def test_m30_a_non_finite_action_is_refused(rig, i, bad):
     from snr.bridge import BridgeAbort
 
     r, *_ = rig
     a = r._posture_action(0.9134)
-    a[6] = math.inf
+    a[i] = bad                                   # 0-5 (cams) are pinned by the finite check alone
     with pytest.raises(BridgeAbort):
         r.bridge.desired_counts(a)
 
@@ -554,17 +557,21 @@ def test_s11_jog_pwm_capped(rig):
         link.send_jog("FLHL", 200)
 
 
-def test_r2_arm_refuses_before_a_completed_start(rig):
+@pytest.mark.parametrize("missing", ["homed", "boards", "version", "hold_key"])
+def test_r2_arm_refuses_before_a_completed_start(rig, missing):
     from snr.runner import Refused
 
     r, link, port, con = rig
-    r.homed = False
-    with pytest.raises(Refused, match="seek"):
+    fresh(link)
+    r.service()
+    if missing == "homed":
+        r.homed = False
+    else:
+        r.checks_ok[missing] = False
+    answers(con, [("Re-arm", "y")])
+    with pytest.raises(Refused, match="seek"):            # N09 / N10 / N11: each precondition on its own
         r.arm(why="t")
-    r.homed = True
-    r.checks_ok["version"] = False
-    with pytest.raises(Refused):
-        r.arm(why="t")
+    assert con.prompts == [] and not link.armed and t_lines(port) == []
 
 
 def test_n5_the_start_self_check_passed(rig):
@@ -636,10 +643,13 @@ def test_post_h_gates_on_arm_c1_jogback_and_seek(rig):
     r, link, port, con = rig
     dirty = {"clean": False, "driven": ["MLHL"], "unverified": []}
     r.post_h_result = dict(dirty)
-    answers(con, [])
+    answers(con, [("Re-arm", "y"), ("kept driving", "y")])
+    n0 = port.lines().count("H")
     with pytest.raises(StopAndAsk, match="post-H"):
         r.arm(why="t")
-    assert any("kept driving" in p for p in con.prompts)
+    assert con.prompts == [] and not link.armed                       # M1: no question, no override
+    assert port.lines().count("H") > n0 and r.post_h is not None      # a fresh H and a new watch
+    r.post_h = None
     for call in (lambda: steps.c1_push(r, "FLHL", "FLKL", 80, 1), lambda: r.jog_back("FLHL", target=540),
                  lambda: r.seek()):
         r.post_h_result = dict(dirty)
@@ -737,8 +747,16 @@ def test_runner_refuses_bad_settings_and_a_failed_self_check(net, tmp_path):
                       link=link, recorder=rec, net=net)
     with pytest.raises(SystemExit, match="c1_push_s"):
         make(c1_push_s=5.0)
-    with pytest.raises(SystemExit, match="self-check"):
-        make(tile_flags=(0.0, 0.0))                 # an off-training pin moves the Neutral residual (0.18)
+    with pytest.raises(SystemExit, match="observation choices"):
+        make(tile_flags=(0.0, 0.0))                 # C5: off A2's choices is refused by the settings check
+    from snr import config
+    orig = config.Settings.problems
+    config.Settings.problems = lambda self, **k: []
+    try:
+        with pytest.raises(SystemExit, match="self-check"):
+            make(tile_flags=(0.0, 0.0))             # and the self-check catches it on its own (Neutral residual 0.18)
+    finally:
+        config.Settings.problems = orig
 
 
 def test_r10_stale_homes_ask_about_every_hip(rig, monkeypatch):
@@ -828,3 +846,436 @@ def test_send_t_and_send_h_return_fast_through_the_real_sdk(rig):
     link.send_h()
     assert time.monotonic() - t0 < 0.01
     assert [ln for ln in slow.lines() if ln.startswith(("T ", "H"))] == ["T FLHL 0.500", "H"]
+
+
+# --------------------------------------------------------------------------- round 3 (HOST_REVIEW_2.md)
+def _feeder(link, stop, **kw):
+    def run():
+        while not stop.is_set():
+            fresh(link, **kw)
+            time.sleep(0.03)
+    th = threading.Thread(target=run, daemon=True)
+    th.start()
+    return th
+
+
+def test_m1_arm_never_rearms_after_a_dirty_or_unverified_watch(rig):
+    """The verifier's cases: C (a joint still driven: EN 1 / PWM 150) and B2 (the watch ends unverified, then
+    telemetry returns with the jog still running). 'y' to every question: arm must still refuse, no T."""
+    from snr.runner import StopAndAsk
+
+    r, link, port, con = rig
+    answers(con, [("Re-arm", "y"), ("kept driving", "y"), ("safe to re-arm", "y")])
+    # case C
+    stop = threading.Event()
+    th = _feeder(link, stop, pwm=150, en=1)
+    try:
+        r.tool_h("t", jogged=["MLHL"])
+        with pytest.raises(StopAndAsk):
+            r.arm(why="t")
+    finally:
+        stop.set()
+        th.join()
+    assert not link.armed and t_lines(port) == []
+    # case B2: unverified (no telemetry), then the jog shows up again
+    r.post_h = None
+    r.tool_h("t")
+    r.wait_post_h()
+    assert r.post_h_result["unverified"]
+    stop = threading.Event()
+    th = _feeder(link, stop, pwm=150, en=1)
+    try:
+        with pytest.raises(StopAndAsk):
+            r.arm(why="t")
+        assert r.post_h is not None                    # the fresh H's new watch
+        with pytest.raises(StopAndAsk):
+            r.arm(why="t")                             # that watch sees the joints driven: still no arm
+        assert any("STILL DRIVEN" in x for x in con.log)
+    finally:
+        stop.set()
+        th.join()
+    assert not link.armed and t_lines(port) == []
+    assert not any("kept driving" in q or "safe to re-arm" in q for q in con.prompts)
+    # the joints stop: the next watch ends clean, and only then does arm ask its question
+    stop = threading.Event()
+    th = _feeder(link, stop)
+    try:
+        r.wait_post_h()
+        if not r.post_h_clean():
+            with pytest.raises(StopAndAsk):
+                r.arm(why="t")
+            assert r.wait_post_h()
+        answers(con, [("Re-arm", "y")])
+        r.arm(why="t")
+    finally:
+        stop.set()
+        th.join()
+    assert link.armed
+
+
+def _alarm(seconds):
+    """Fail instead of hang: SIGALRM interrupts a blocked lock acquire in the main thread (POSIX)."""
+    import signal
+
+    def boom(signum, frame):
+        raise TimeoutError("blocked: the H path waited on a lock")
+    old = signal.signal(signal.SIGALRM, boom)
+    signal.setitimer(signal.ITIMER_REAL, seconds)
+    return old
+
+
+def _alarm_off(old):
+    import signal
+
+    signal.setitimer(signal.ITIMER_REAL, 0)
+    signal.signal(signal.SIGALRM, old)
+
+
+def _install_sigint(r):
+    import signal
+
+    def _int(signum, frame):                  # stand_runner.py's handler
+        r.emergency_h()
+        raise KeyboardInterrupt
+    return signal.signal(signal.SIGINT, _int)
+
+
+@pytest.mark.skipif(not hasattr(__import__("signal"), "setitimer"), reason="POSIX signals")
+def test_m2_ctrl_c_while_the_recorder_lock_is_held_gets_h_out(rig):
+    import signal
+
+    r, link, port, con = rig
+    link.armed = True
+    old_int, old_alrm = _install_sigint(r), _alarm(1.0)
+    t0 = time.monotonic()
+    try:
+        with pytest.raises(KeyboardInterrupt):
+            with r.recorder._lock:                 # the interrupted frame holds the recorder's lock
+                signal.raise_signal(signal.SIGINT)
+    finally:
+        _alarm_off(old_alrm)
+        signal.signal(signal.SIGINT, old_int)
+    assert time.monotonic() - t0 < 1.0
+    assert port.lines()[-1] == "H" and not link.armed
+    r.service()                                   # recorded afterwards, outside the handler
+    assert any(e["kind"] == "emergency_h" for e in r.recorder.events)
+
+
+@pytest.mark.skipif(not hasattr(__import__("signal"), "setitimer"), reason="POSIX signals")
+def test_m2_ctrl_c_during_send_t_gets_h_out(rig):
+    import signal
+
+    r, link, port, con = rig
+    rec = r.recorder
+    orig = rec._write
+
+    def write(fh, text):                       # SIGINT inside send_t -> tee -> _on_tx -> recorder.raw (both locks held)
+        if "\tTX\tT " in text:
+            signal.raise_signal(signal.SIGINT)
+        return orig(fh, text)
+    rec._write = write
+    link.armed = True
+    old_int, old_alrm = _install_sigint(r), _alarm(1.0)
+    t0 = time.monotonic()
+    try:
+        with pytest.raises(KeyboardInterrupt):
+            link.send_t({"FLHL": 0.5})
+    finally:
+        _alarm_off(old_alrm)
+        signal.signal(signal.SIGINT, old_int)
+        rec._write = orig
+    assert time.monotonic() - t0 < 1.0
+    assert port.lines()[-2:] == ["T FLHL 0.500", "H"] and not link.armed
+
+
+def test_m2_no_h_path_blocks_on_a_held_recorder_lock(rig):
+    r, link, port, con = rig
+    held, release = threading.Event(), threading.Event()
+
+    def holder():
+        with r.recorder._lock:
+            held.set()
+            release.wait(5)
+    th = threading.Thread(target=holder, daemon=True)
+    th.start()
+    held.wait(2)
+    try:
+        t0 = time.monotonic()
+        link.send_h()
+        r._hold("t", "t")
+        r.recorder.event("x")
+        r.recorder.flush()
+        assert time.monotonic() - t0 < 0.5
+        assert r.recorder.dropped >= 3 and port.lines().count("H") >= 2
+    finally:
+        release.set()
+        th.join()
+
+
+def test_n16_close_sends_the_third_h_then_drains_then_closes(rig):
+    r, link, port, con = rig
+    order = []
+    port.flush = lambda: order.append("drain")
+    real_write = port.write
+
+    def write(d):
+        order.append(bytes(d).strip().decode())
+        return real_write(d)
+    port.write = write
+    sdk_close = link.sdk.close
+    link.sdk.close = lambda: (order.append("close"), sdk_close())
+    link.close()
+    assert order == ["H", "H", "H", "drain", "close"]
+
+
+def test_n03_a_driven_frame_inside_the_grace_is_not_still_driven(rig):
+    r, link, port, con = rig
+    r.tool_h("t")
+    t0 = r.post_h["t0"]
+    for dt in (0.05, 0.10):                           # driven, but stamped inside (t0, t0 + 0.15): before the H
+        for role, joints in BOARD_JOINTS.items():
+            segs = [f"{j} {'nan' if j[2:] == 'HY' else '0.500'} 19 0 1 1 0 150 -500 1" for j in joints]
+            link.rx.put((t0 + dt, {"FRONT": "FRONT;", "LEFT": "LEFT ;", "RIGHT": "RIGHT;"}[role] + " " + ";".join(segs)))
+    r.service()
+    stop = threading.Event()
+    time.sleep(0.16)
+    th = _feeder(link, stop)                          # then clean frames
+    try:
+        assert r.wait_post_h() is True
+    finally:
+        stop.set()
+        th.join()
+    assert not any("STILL DRIVEN" in x for x in con.log)
+
+
+def test_n03_a_watch_whose_only_frames_are_inside_the_grace_is_unverified(rig):
+    r, link, port, con = rig
+    r.tool_h("t")
+    t0 = r.post_h["t0"]
+    for role, joints in BOARD_JOINTS.items():
+        segs = [f"{j} {'nan' if j[2:] == 'HY' else '0.500'} 19 0 0 0 0 0 -500 1" for j in joints]
+        link.rx.put((t0 + 0.1, {"FRONT": "FRONT;", "LEFT": "LEFT ;", "RIGHT": "RIGHT;"}[role] + " " + ";".join(segs)))
+    assert r.wait_post_h() is False and r.post_h_result["unverified"]
+
+
+@pytest.mark.parametrize("gap", ["nan_position", "board_unseen"])
+@pytest.mark.parametrize("cmd", ["neutral", "d1", "fixed 1", "run 1", "d3"])
+def test_n08_floor_moves_refuse_with_a_position_missing(rig, gap, cmd):
+    r, link, port, con = rig
+    r.stage = r.monitor.stage = "floor"
+    r.proc_pass = {"d1": {"snapshot": {}}, "d2": True}
+    r.session.results.update(c1={"FL": {"pushes": [{"pwm": 128, "valid": True, "scale_kg": 20.0}]}},
+                             b5={"complete": True, "ramp_residual_exits": 0},
+                             b2_summary={"reliable_knee_step_edges": 40.0})
+    fresh(link)
+    r.service()
+    if gap == "nan_position":
+        jr = r.state.joints["MLKL"]
+        jr.pos = float("nan")
+    else:
+        for n in BOARD_JOINTS["RIGHT"]:
+            r.state.joints.pop(n, None)
+    answers(con, [("snr>", cmd), ("28 in", "y"), ("Re-arm", "y"), ("FLOOR: is the table", "y"), ("snr>", "quit")])
+    run_menu(r)
+    assert t_lines(port) == []
+    assert any("would move loaded legs" in x for x in con.log), con.log[-5:]
+
+
+def test_unanswered_prompts_fail_fast_instead_of_hanging(rig):
+    """M16 / N09 / N11 were killed only by a test that waits for ever: an unanswered prompt now gets n (the menu
+    quit) after 2 s, then Hold All."""
+    r, link, port, con = rig
+    t0 = time.monotonic()
+    assert r.confirm("anything?") is False
+    assert 1.5 < time.monotonic() - t0 < 4.0 and con.fallbacks == ["anything? [y/n]"]
+
+
+def test_c1_a_knee_t_with_its_hip_out_is_refused_at_the_table(rig):
+    from snr.runner import Abort, Refused
+
+    r, link, port, con = rig
+    fresh(link)
+    r.service()
+    r.state.joints["FLHL"].pos = 570 / 1069                     # a measured hip at 570 (561-580: under the abort)
+    answers(con, [("snr>", "neutral"), ("snr>", "fixed 1"), ("snr>", "b2 frkl 60"), ("snr>", "run 1"),
+                  ("Re-arm", "y"), ("snr>", "quit")])
+    run_menu(r)
+    assert t_lines(port) == []
+    assert sum("hip measured above 560" in x for x in con.log) >= 4
+    hip_only = {"FLHL": 0.45}
+    link.armed = r.monitor.armed = True
+    r.send_t(hip_only, label="t")                                # a hip-only T still goes out
+    with pytest.raises(Abort, match="hip_out_knee_t"):
+        r.send_t({"FLKL": 0.5}, label="t")                       # mid-command: H, no knee T
+    assert t_lines(port) == ["T FLHL 0.450"] and port.lines()[-1] == "H"
+    r.current_t = {}
+    r.link.armed = True
+    with pytest.raises(Refused):
+        r.send_t({"FLKL": 0.5, "FLHL": 0.45}, label="t")         # first T of a command: refused, nothing sent
+    assert t_lines(port) == ["T FLHL 0.450"] and not link.armed
+
+
+def test_c2_an_h_path_never_fsyncs(rig, monkeypatch):
+    r, link, port, con = rig
+    calls = []
+    monkeypatch.setattr(r.recorder, "flush", lambda **k: calls.append(k))
+    r._hold("t", "t")
+    assert calls == [{"fsync": False}]
+
+
+def test_c3_b5_hands_on_prompt_needs_a_clean_watch(rig, monkeypatch):
+    from snr import steps
+    from snr.runner import StopAndAsk
+
+    r, link, port, con = rig
+    monkeypatch.setattr(r, "wait_post_h", lambda: False)
+    answers(con, [])
+    with pytest.raises(StopAndAsk, match="hands off"):
+        steps.b5_inclinometer(r, {})
+    assert not any("interior angle" in q for q in con.prompts)
+
+
+def test_c4_no_path_arms_the_link_while_logging_is_down(rig):
+    from snr import steps
+    from snr.runner import Refused
+
+    r, link, port, con = rig
+    r.recorder.logging_failed = "OSError: full"
+    r._logging_flagged = True
+    answers(con, [("ready for the PWM", "y"), ("loaded T step", "y")])
+    for call in (lambda: r.seek(), lambda: r.jog_back("FLHL", target=540),
+                 lambda: steps.c1_push(r, "FLHL", "FLKL", 80, 1), lambda: r._arm_link("t")):
+        with pytest.raises(Refused, match="recorder"):
+            call()
+    assert not link.armed and not [ln for ln in port.lines() if ln.startswith(("J", "C", "T"))]
+
+
+def test_c5_settings_ranges():
+    from snr.config import Settings
+
+    for kw in (dict(floor_hip_band=(337.0, 620.0)), dict(target_still_s=300.0), dict(d2_run_s=6.0),
+               dict(b5_knee_abs_tol_deg=90.0), dict(expected_commit=""), dict(expected_version=["a", "", "c"]),
+               dict(joint_vel="fd"), dict(action_delay=1), dict(last_action_cams="zero")):
+        assert Settings(**kw).problems(), kw
+    assert Settings(d2_shadow_s=3.0, d2_run_s=4.0).problems(rehearsal=True) == []
+    assert Settings(expected_version=["dev-local", "-", "-"], expected_commit=["dev-local", "-", "-"]).problems() == []
+
+
+def test_c6_the_armed_check_is_inside_the_link_lock(rig):
+    r, link, port, con = rig
+    from snr.link import Disarmed
+
+    class RacingLock:                              # an H from the console-close thread lands at the acquire
+        def __init__(self, inner):
+            self.inner = inner
+
+        def __enter__(self):
+            self.inner.acquire()
+            link.armed = False
+            return self
+
+        def __exit__(self, *a):
+            self.inner.release()
+
+        def acquire(self, *a, **k):
+            return self.inner.acquire(*a, **k)
+
+        def release(self):
+            self.inner.release()
+    link._lock = RacingLock(threading.RLock())
+    for call in (lambda: link.send_t({"FLHL": 0.5}), lambda: link.send_jog("FLHL", 100), lambda: link.send_seek()):
+        link.armed = True
+        with pytest.raises(Disarmed):
+            call()
+    assert not [ln for ln in port.lines() if ln.startswith(("T", "J", "C"))]
+
+
+def test_c7_quit_sends_h_before_the_save(rig, monkeypatch):
+    r, link, port, con = rig
+    seen = []
+    monkeypatch.setattr(r.session, "save", lambda: seen.append(list(port.lines())))
+    answers(con, [("snr>", "quit")])
+    run_menu(r)
+    assert seen and seen[0] and seen[0][-1] == "H"
+
+
+def test_c7_ctrl_c_as_a_key_sends_h_then_interrupts(rig):
+    from snr.console import WindowsConsole
+
+    class M:
+        keys = list("ne\x03")
+
+        def kbhit(self):
+            return bool(self.keys)
+
+        def getwch(self):
+            return self.keys.pop(0)
+    r, link, port, con = rig
+    r.console = WindowsConsole(M(), quickedit_off=False)
+    link.armed = True
+    with pytest.raises(KeyboardInterrupt):
+        r.service()
+    assert port.lines()[-1] == "H" and not link.armed
+
+
+def test_c7_out_dir_must_be_a_local_fixed_disk(tmp_path):
+    from snr.recorder import out_dir_problem
+
+    assert out_dir_problem(tmp_path) is None
+    assert "sync" in out_dir_problem(tmp_path / "OneDrive" / "logs")
+    assert "removable" in out_dir_problem("E:/logs", os_name="nt", drive_type=lambda root: 2)
+    assert "network" in out_dir_problem("Z:/logs", os_name="nt", drive_type=lambda root: 4)
+    assert out_dir_problem("C:/logs", os_name="nt", drive_type=lambda root: 3) is None
+
+
+def test_c8_a_message_reprints_the_prompt_and_the_pending_buffer(capsys):
+    from snr.console import WindowsConsole
+
+    class M:
+        keys = list("b2 fl")
+
+        def kbhit(self):
+            return bool(self.keys)
+
+        def getwch(self):
+            return self.keys.pop(0)
+    con = WindowsConsole(M(), quickedit_off=False)
+    con.prompt_text("snr>")
+    con.poll()
+    capsys.readouterr()
+    con.say("STILL DRIVEN")
+    out = capsys.readouterr().out
+    assert out.endswith("snr> b2 fl") and "STILL DRIVEN\n" in out
+
+
+def test_c11_a_stale_joint_segment_aborts(rig):
+    from snr.runner import Abort
+
+    r, link, port, con = rig
+    fresh(link)
+    r.service()
+    r.monitor.armed = True
+    time.sleep(0.2)
+    t = time.monotonic()                               # LEFT's line is fresh, but MLKL's segment no longer parses
+    link.rx.put((t, _line("LEFT", [j for j in BOARD_JOINTS["LEFT"] if j != "MLKL"])))
+    link.rx.put((t, _line("RIGHT", BOARD_JOINTS["RIGHT"])))
+    link.rx.put((t, _line("FRONT", BOARD_JOINTS["FRONT"])))
+    with pytest.raises(Abort, match="joint_age.*MLKL"):
+        r.service()
+
+
+def test_c11_one_corrupt_frame_is_not_still_driven(rig):
+    r, link, port, con = rig
+    r.tool_h("t")
+    time.sleep(0.16)
+    fresh(link, pwm=150, en=1)                          # one frame with a wrong PWM / EN
+    r.service()
+    time.sleep(0.03)
+    stop = threading.Event()
+    th = _feeder(link, stop)
+    try:
+        assert r.wait_post_h() is True
+    finally:
+        stop.set()
+        th.join()
+    assert not any("STILL DRIVEN" in x for x in con.log)
