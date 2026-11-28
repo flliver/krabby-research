@@ -571,9 +571,26 @@ class CalibrateDialog(tk.Toplevel):
 
         body = ttk.Frame(self, padding=12)
         body.pack(fill="both", expand=True)
-        ttk.Label(body, text=CALIBRATE_EXPLANATION, wraplength=460, justify="left").pack(
-            anchor="w"
+        # The explanation is long, so it scrolls in a box of fixed height: the speed field,
+        # the Curl only box and Start must stay on screen on a small laptop display.
+        text_box = ttk.Frame(body)
+        text_box.pack(fill="both", expand=True)
+        self._explanation = tk.Text(
+            text_box,
+            wrap="word",
+            width=72,
+            height=14,
+            font="TkDefaultFont",
+            relief="flat",
+            padx=4,
+            pady=4,
         )
+        scroll = ttk.Scrollbar(text_box, orient="vertical", command=self._explanation.yview)
+        self._explanation.configure(yscrollcommand=scroll.set)
+        self._explanation.insert("1.0", CALIBRATE_EXPLANATION)
+        self._explanation.configure(state="disabled")
+        scroll.pack(side="right", fill="y")
+        self._explanation.pack(side="left", fill="both", expand=True)
 
         speed_row = ttk.Frame(body)
         speed_row.pack(anchor="w", pady=(12, 0))

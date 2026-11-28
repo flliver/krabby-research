@@ -71,6 +71,15 @@ class _FakeWidget:
     def configure(self, **kwargs):
         self.kwargs.update(kwargs)
 
+    def insert(self, index, text):
+        self.inserted = getattr(self, "inserted", "") + text
+
+    def yview(self, *args):
+        pass
+
+    def set(self, *args):
+        pass
+
 
 class _FakeTtk:
     Label = _FakeWidget
@@ -412,7 +421,7 @@ class _RecordingTtk:
         return build
 
     def __getattr__(self, name):
-        if name in ("Frame", "Label", "Entry", "Button", "Checkbutton"):
+        if name in ("Frame", "Label", "Entry", "Button", "Checkbutton", "Scrollbar"):
             return self._make(name)
         raise AttributeError(name)
 
@@ -422,6 +431,7 @@ def build_dialog(monkeypatch, fake_tk):
     """Construct the real CalibrateDialog without a display; returns a builder."""
     ttk = _RecordingTtk()
     monkeypatch.setattr(app, "ttk", ttk)
+    monkeypatch.setattr(app.tk, "Text", ttk._make("Text"))
     monkeypatch.setattr(app.tk.Toplevel, "__init__", lambda self, parent=None: None)
     for name in ("title", "resizable", "transient", "protocol", "grab_set", "bind"):
         monkeypatch.setattr(CalibrateDialog, name, lambda self, *a, **k: None)
@@ -467,6 +477,28 @@ class TestCalibrateDialogCurlOnlyBox:
         assert second._curl_only_var.get() is False
         second._on_start()
         assert second.result == CalibrationChoice(CAL_DEFAULT_PWM, None)
+
+
+class TestCalibrateDialogFitsTheScreen:
+    """The explanation scrolls in a fixed-height box, so Start stays on a small screen."""
+
+    def test_explanation_is_in_a_short_read_only_scrolling_box(self, build_dialog):
+        dialog, ttk = build_dialog()
+        boxes = [w for w in ttk.widgets if w.kind == "Text"]
+        assert len(boxes) == 1
+        box = boxes[0]
+        assert box.inserted == CALIBRATE_EXPLANATION
+        assert box.kwargs["state"] == "disabled"
+        assert box.kwargs["height"] <= 16
+        assert box.kwargs["yscrollcommand"] is not None
+        assert [w for w in ttk.widgets if w.kind == "Scrollbar"]
+        # The long text no longer sits in a Label that grows the dialog past the screen.
+        assert not [w for w in ttk.widgets if w.kind == "Label" and w.text == CALIBRATE_EXPLANATION]
+
+    def test_start_and_cancel_buttons_are_still_built(self, build_dialog):
+        _, ttk = build_dialog()
+        labels = [w.kwargs.get("text") for w in ttk.widgets if w.kind == "Button"]
+        assert labels == ["Start calibration", "Cancel"]
 
 
 def _gui(stm=False, connected=True):
