@@ -488,6 +488,23 @@ def test_queue_stage_order_and_the_dry_fallback_line(tmp_path, monkeypatch):
     assert not ctx.injected("g1", "TCTL_DUE")                                         # never on an official config
 
 
+def test_queue_stand_note_is_the_latest_invocations_whole_end_line(tmp_path, monkeypatch):
+    """H19_sd S5_stand_sh_read (2026-11-28): the SH END note listed its HALT lines (4473 chars), the queue read a
+    3000-char tail, missed the line's start and stopped on "rc=4" instead of the PLAN's accept-chance."""
+    Q, ctx = _ctx(_cfg(tmp_path), monkeypatch)
+    log = ctx.out / "stages" / "stand_sh_read.log"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    long = "P2ST sh_read END rc=4 SH gate HALT; not covered: " + repr([f"stand.D2.K1.line {i}" for i in range(300)])
+    assert len(long) > 5000
+    log.write_text(f"### t0 earlier\nP2ST sh_read END rc=0 SH gate PASS\n### t1 latest\nGATE sh HALT\n{long}\n")
+    note = ctx.last_line("stand_sh_read", "P2ST sh_read END")
+    assert note == long and H.decide_stand(4, note)["action"] == "accept_chance"
+    with open(log, "a") as fh:                                # a later invocation with no END: never an earlier one's
+        fh.write("### t2 crashed\nTraceback (most recent call last):\n")
+    assert ctx.last_line("stand_sh_read", "P2ST sh_read END") is None
+    assert ctx.last_line("stand_never_ran", "P2ST x END") is None
+
+
 def test_queue_holds_on_a_stop_and_resumes_only_on_the_parents_ack(tmp_path, monkeypatch):
     p = _cfg(tmp_path, top=45)                               # T* stable below 90 kg: D13 stops before TDR
     Q, ctx = _ctx(p, monkeypatch)

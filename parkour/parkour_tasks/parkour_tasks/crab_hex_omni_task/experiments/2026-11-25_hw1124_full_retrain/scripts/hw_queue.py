@@ -141,6 +141,14 @@ class Ctx:
         p = self.out / "stages" / f"{stage}.log"
         return p.read_text(errors="replace")[-n:] if p.is_file() else ""
 
+    def last_line(self, stage: str, prefix: str) -> str | None:
+        """The last line starting with ``prefix`` in the stage log's LATEST invocation (after its last ``### `` header),
+        whole: a gate's END note lists its HALT lines and can run past any fixed tail (S5_stand_sh_read, 4473 chars)."""
+        p = self.out / "stages" / f"{stage}.log"
+        lines = p.read_text(errors="replace").splitlines() if p.is_file() else []
+        start = max((i for i, ln in enumerate(lines) if ln.startswith("### ")), default=-1) + 1
+        return next((ln for ln in reversed(lines[start:]) if ln.startswith(prefix)), None)
+
     # ---- decisions
     def decide(self, stage: str, dec: dict, inputs: dict | None = None) -> dict:
         ov = (self.state.get("overrides") or {}).get(stage)
@@ -549,8 +557,7 @@ def st_student_watch(ctx: Ctx) -> None:
 def st_stand(ctx: Ctx, step: str, line: str = "main") -> None:
     stage = f"stand_{step}" if line == "main" else f"fallback_stand_{step}"
     rc = ctx.run(stage, [H.PY, "-I", "-B", HW_P2, "stand", step, "--line", line])
-    tail = ctx.tail(stage, 3000)
-    note = next((ln for ln in reversed(tail.splitlines()) if ln.startswith(f"P2ST {step} END")), f"rc={rc}")
+    note = ctx.last_line(stage, f"P2ST {step} END") or f"rc={rc}"
     dec = H.decide_stand(rc, note)
     if H.short_dry(ctx.cfg) and step in ("sn_read", "sh_read"):
         sid = step.split("_")[0]
