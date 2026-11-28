@@ -117,3 +117,11 @@ plan approved to execute 2026-11-26 ("Go").
   untouched 72 h); metrics json, run_meta, stamps and raw/ dirs kept, each marked RAW_DELETED_2026-11-27.txt. Free
   disk 173 → 411 GiB (185.7 → 440.5 GB). Log `parkour/outputs/_cleanup/2026-11-27_outputs_raw/` (main checkout).
   The B3 group (plant-mass-500n-hip worktree, 6.7 GB) was not deleted.
+- 2026-11-27 19:12 p3c gate PASS, no halt lines, no watch flags: payload curve stable at every level 0–270 kg (the
+  ladder's top; max stable 270). Paired 0-kg check PASS (largest margin used 0.26, line 1.0). Walker floors: survival
+  1.0 everywhere, ratios 0.98–1.03; side22 FAST/FAST; watch rows field_hard 0.99 / 0.96 (es1 / es2), field_light,
+  field_turn and ring_obst 1.00. Head model_28991 (sha256 108a36f4…). p3c took 4.41 h. **Stage 1 done: T* = p3c** by the
+  coded rule (p3a 180 / 0.62, p3b 180 / 0.52, p3c 270 / 0.26 eligible; the highest max-stable wins), vs F19's T* = p3b
+  at 135 kg. Above the D13 stop line (90 kg), so no question; by D13 RSD G1's top nominal cell is 270 kg (F19: 135).
+  Force-free sim (D2): 270 kg is 1.7× this robot's mass, a sim capability only. Stage-1 wall-clock 24.9 h from H19's
+  start, 0.8 h of it parked on the disk guard.
