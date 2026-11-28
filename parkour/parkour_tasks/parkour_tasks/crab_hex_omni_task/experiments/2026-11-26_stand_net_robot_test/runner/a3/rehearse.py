@@ -206,6 +206,18 @@ class Session:
             c.expect(r"^SAY D2 gate PASS", 60, answer=lambda t: None if t.startswith("snr>") else "y")
             c.menu(30)
 
+    def rearm(self, tries: int = 3) -> int:
+        """``arm``; after a dirty or unverified post-H watch the runner refuses (a fresh H and a new watch, M1), so
+        wait for that watch and try again. Returns the number of refusals."""
+        for i in range(tries):
+            t = time.time()
+            self.child.send("arm")
+            self.child.menu(60, answer=yes)
+            if any(e["kind"] == "armed" and e["t"] >= t for e in self.child.events()):
+                return i
+            time.sleep(1.5)
+        raise RuntimeError(f"could not re-arm in {tries} tries")
+
     def h_after(self, t: float) -> list[float]:
         return [tt for tt, ln in self.host.runner_lines(t) if ln == "H"]
 
@@ -240,8 +252,7 @@ class Session:
         info = {"line": ln[4:200], "latency_s": round(t_ab - t_inj, 3),
                 "h_on_wire_s": None if t_h is None else round(t_h - t_inj, 3), "t_after_h": len(t_lines)}
         if rearm:
-            c.send("arm")
-            c.menu(60, answer=yes)
+            info["rearm_refusals"] = self.rearm()
             info["t_after_rearm_before_mode"] = len(self.t_after(time.time() - 0.5))
         return self.check(key, ok, **info)
 
@@ -321,8 +332,7 @@ def obs_readback(s: Session) -> bool:
     for n in KNEES:
         p.set_frame_counts(n, o9["knee_c"])
     time.sleep(0.5)
-    c.send("arm")
-    c.menu(30, answer=yes)
+    s.rearm()
     return res
 
 
@@ -336,6 +346,7 @@ def recover(s: Session) -> None:
     for n in KNEES:
         s.host.plant.set_frame_counts(n, o["knee_c"])
     time.sleep(0.3)
+    s.rearm()
     s.child.send("neutral")
     s.child.menu(60, answer=yes)
 
@@ -458,6 +469,19 @@ def main_session(out: Path) -> dict:
         s.check("s2_lost_h_is_caught_and_resent", bool(lost) and bool(still) and not driven_end,
                 dropped=len(lost), still_driven=still[:1], driven_at_end=driven_end,
                 h_on_wire_after=len(s.h_after(t0)))
+        # ---- M1: after that dirty watch, 'arm' with y to everything still refuses: a fresh H, a new watch, no T
+        t_m1 = time.time()
+        c.send("arm")
+        try:
+            _t, ln = c.expect(r"^SAY (STOP AND ASK \(H sent\): after the last H|arm refused|armed)", 20, answer=yes)
+        except TimeoutError as exc:
+            ln = str(exc)[-200:]
+        c.menu(30, answer=yes)
+        time.sleep(0.5)
+        s.check("m1_arm_refused_after_a_dirty_watch", "STOP AND ASK" in ln and not s.t_after(t_m1)
+                and bool(s.h_after(t_m1)) and not any(e["kind"] == "armed" and e["t"] >= t_m1 for e in c.events()),
+                line=ln[:160], h_after=len(s.h_after(t_m1)), t_after=len(s.t_after(t_m1)))
+        time.sleep(1.5)
         recover(s)
         # ---- C1's timed jog at each level, with the hip blocked as the scale does
         c1_session(s)
@@ -485,7 +509,17 @@ def main_session(out: Path) -> dict:
         s.results["floor_lagging_hip_first_rule"] = first
         s.check("floor_lagging_hip_rule_is_residual_or_leg_spread",
                 bool(first) and all(x.split(":")[0] in ("residual", "leg_spread") for x in first), first=first)
-        # ---- S4 / R1: from that posture (legs near 0.80 m, after a floor H) nothing may send a raw step
+        # ---- S4 / R1 (C9): run the floor to 0.80 m, H there; from that posture nothing may send a raw step
+        recover(s)
+        s.floor_ready()
+        c.send("run 30 0.80")
+        time.sleep(5.0)                                  # the 1.4 s ramp plus the legs' lag
+        c.send("h")
+        _t, ln_h = c.expect(r"^SAY (H sent \(operator\)|ABORT -> H sent)", 10)
+        c.menu(30)
+        time.sleep(1.5)
+        hips80 = [round(p.frame_counts(n)) for n in HIPS]
+        at_080 = "operator" in ln_h and all(abs(x - ORACLE[0.80]["hip"]) <= 25 for x in hips80)
         t0 = time.time()
         refusals = 0
         for cmd in ("d1", "neutral", "fixed 1", "run 5", "run 5 0.85"):
@@ -496,9 +530,9 @@ def main_session(out: Path) -> dict:
                 refusals += 1
                 c.menu(10)
         time.sleep(0.5)
-        s.check("s4_floor_raw_step_refused_after_floor_h", refusals == 5 and not s.t_after(t0),
-                refusals=refusals, t_lines=len(s.t_after(t0)),
-                hips=[round(p.frame_counts(n)) for n in HIPS])
+        s.check("s4_floor_raw_step_refused_after_floor_h", at_080 and refusals == 5 and not s.t_after(t0),
+                refusals=refusals, t_lines=len(s.t_after(t0)), hips_at_h=hips80, h_line=ln_h[4:80],
+                want_hip_0_80=ORACLE[0.80]["hip"])
         recover(s)
         s.floor_ready()
         s.abort_case("rule_floor_envelope_commanded", "bridge", lambda: None, mode_cmd="run 30 0.62",

@@ -165,8 +165,14 @@ Command: `CUDA_VISIBLE_DEVICES= fwtest-venv/bin/python runner/a3/rehearse.py --o
 - **Every runner timer is monotonic.** `raw.log` carries wall and monotonic time.
 - **D3 checks C1's PWM-128 force before any step.** It uses the scale reading as read (PLAN: about 26 kg on the scale), not the reading minus the pre-push value. A push counts only if its telemetry showed the jog (EN 1, |PWM| ≥ 0.9 × the command); each push stores the scale reading from before it.
 - **Hold All goes out as `\nH\n`, three times 50 ms apart, and is verified.** The leading newline ends a half-read line, and an empty line is a no-op in the firmware. A post-H watch then reads every hip and knee frame for about 1 s. A frame later than H + 150 ms that shows EN 1 or PWM ≠ 0 re-sends H, plus `J<joint> 0` for a jogged joint, and prints `STILL DRIVEN - CUT POWER`. No telemetry at all is "H not verified".
-  - The next C1 push, a jog-back, `arm` and C SEEK all wait for the watch. They do not go on when it was not clean; `arm` asks first.
+  - "Driven" needs the joint's last two frames, both after H + 150 ms, to agree (C11): one corrupted frame never prints STILL DRIVEN.
+  - The next C1 push, a jog-back, `arm`, C SEEK, B5's hands-on prompt and the end of C1's loaded step all wait for the watch, and none goes on when it was not clean.
+  - **`arm` has no override (M1, round 3).** While a watch runs it is refused. After a dirty or unverified watch it sends a fresh H, starts a new watch and stops; only a later clean watch lets `arm` ask its question. If telemetry never returns, the runner cannot arm: `seek` or a restart.
+  - A clean watch means "not driven", not "the H took effect": it cannot show H on a joint that was already at rest.
   - C SEEK waits because the watch's own repeats would abort a calibration.
+- **Every path that arms the link goes through one helper (`_arm_link`, C4).** It refuses while the recorder cannot write and while the last post-H watch is running or was not clean.
+- **Every command reaches the port through one of two link helpers (C6).** `_send_motion` (T, J, C) checks the armed latch inside the link lock, so an H from the console-close thread can't land between the check and the write. `_write_stop` (H, `J<joint> 0`, V) is allowed while disarmed. fw3's keep-alive can go in one place.
+- **At table stage, no knee T while that leg's measured hip is above 560 (C1, the HOST-1 analogue).** `neutral`, `fixed`, `run`, `b2`, `b3`, `b5` and C1's pose refuse up front, with nothing sent, and point to `seek`'s supervised jog-back (hips first). As a backstop, a knee T in any later send aborts with H. The floor stage is unchanged this round (PLAN D6's band reaches 594; fw3 decides the firmware's own rule).
 - **On the floor, no command sends a raw step under the body (S4 / R1).**
   - `d1`, `neutral`, `fixed`, `d3` and `run` are refused (nothing sent) unless every hip and knee is within the stop band of the posture they start from. The message names the route: table to 34 in, then `seek` or `stage table` → `neutral` → `stage floor` → `d1`.
   - Floor holds go through the bridge (change limit from the measured positions, floor envelope).
@@ -174,8 +180,18 @@ Command: `CUDA_VISIBLE_DEVICES= fwtest-venv/bin/python runner/a3/rehearse.py --o
 - **Any stage change asks its question** ("body carried by the table at 34 in, feet clear?" for table), then sends H and disarms.
 - **`arm` is refused unless this process** passed the boards check, the version check, the hold-key self-test and C SEEK, and while the recorder cannot write.
 - **Logging can never block H.** The tee writes the port first. The recorder never raises: a failed write sets a flag, and the service loop turns that into a stop-and-ask.
-- **On Ctrl-C, Ctrl-Break and SIGTERM**, the signal handler sends H itself before anything unwinds. The link lock is reentrant, so this can't deadlock, and `shutdown` ignores a second Ctrl-C. On Windows a best-effort console-close handler writes H; it is untested.
+- **On Ctrl-C, Ctrl-Break and SIGTERM**, the signal handler sends H itself before anything unwinds. `shutdown` ignores a second Ctrl-C. On Windows a best-effort console-close handler writes H; it is untested.
+  - **Round 2's claim that this "can't deadlock" was wrong (M2).** The handler's H went through the tee into the recorder, whose plain lock the interrupted frame could hold, and the process hung after one H.
+  - Now the emergency H (`Link.emergency_h`) writes straight to the underlying port and never touches the recorder. It takes the link lock with a 0.2 s timeout, writes anyway after that, and is recorded afterwards.
+  - Every recorder acquire is timed (50 ms). A row that times out is dropped and counted, shown in `status` and the exit event. fsync runs outside the lock, and no H path fsyncs (C2).
+  - The tests raise a real SIGINT, with the production RLock, while the recorder lock is held and during `send_t`. Each leaves H on the wire within 1 s, and a SIGALRM turns any block into a failure.
+- **`quit` sends H before the session save (C7).** Ctrl-C read as a console key holds, then interrupts.
+- **The recorder refuses an `out_dir` that is a network path, a non-fixed drive, or a sync-client folder (C7).** The drive-type test is Windows only; elsewhere only the sync-folder rule applies.
+- **The console re-prints the question and the pending buffer after any message (C8).**
 - **Settings are range-checked at start** (`Settings.problems`); the runner refuses to start outside the ranges. `send_jog` caps |PWM| at 150.
+  - Round 3 (C5) adds: PLAN D6's floor band (inside 337-594), `target_still_s`, the D2 durations (PLAN's 5 + 10 min), B3/B4/B5 durations, the B5 knee tolerances, non-empty version and commit strings, and A2's observation choices (`joint_vel` zero, `last_action_cams` net, `action_delay` 0, tile flags (0, 1)).
+  - A3's 3 s + 4 s D2 is allowed only through the harness's `rehearsal=True`, a Runner argument that the laptop's `stand_runner.py` never passes and no settings file can set.
+- **A per-joint telemetry age (C11):** an armed hip or knee segment older than its board's limit aborts (`joint_age`), while the board's line is fresh. The jump filter is still open.
 - **`deadband` must be 0.25**, the trained value. The floor residual abort has its own `floor_residual_trigger`, ≤ the deadband (N4).
 - **Start-time numeric self-check of the net path (N5):** the bridge's counts at 0.80 m within 0.5 of 396.9 / 306.5, and the Neutral residual 0.0198 ± 0.002, or the runner refuses to start. The start event records git HEAD.
 - **D3's step heights are spaced by knee c** (R8), so no knee step is shorter than B2's reliable step.

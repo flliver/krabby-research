@@ -16,7 +16,7 @@ At start the runner prints the console and its hold key, then asks you to **pres
 |---|---|
 | Firmware source | In the laptop checkout, `git rev-parse HEAD:firmware/arduino` must print `3aad42867ab855fcb2e5ce3ef424f94998bd54a3`: the sketch tree at 6cb51640 and 0b2ccfe4. Compare git ids, never a sha1 of the CRLF files. Rev 3 hex sha256: `d1d33cea…7c21`. |
 | Version line | The runner checks `VER hallcal-1125\|hallcal-1125\|hallcal-1125 … 6cb51640\|…` at start. A mismatch is a stop-and-ask; `arm` stays refused until it passes. |
-| REVIEW fw2 | Done. |
+| REVIEW fw2 | REVIEW fw2 done 2026-11-28; HOST-1 is open until fw3. If a full `C` ends FAIL or ABORTED, or you press Hold All during it, send no Neutral and no T from the GUI or menu, and don't start the runner, until every left-out hip is jogged to its curl end. The knee/hip-out interlock exists only inside calibration. |
 | SETUP.md T acceptance | Passed on all 12 joints. Record it in the session notes, with the date. |
 | Strokes | Run a full `C` that ends `CAL ROBOT DONE` with no "wrong way" line. Copy the six `CAL … KNEE <name> … travel=<S>` values into `strokes` in the session file. The runner refuses S outside 745-825 and warns outside 765-801. |
 | Net file | `sha256sum model_1500.pt` must give `57d8e8bb…9816`. At load the runner checks it again and runs its own numeric self-check (posture at 0.80 m, Neutral residual 0.0198). |
@@ -45,12 +45,16 @@ At start the runner prints the console and its hold key, then asks you to **pres
 ## Hand rules
 
 - Press **Esc** (Hold All) before hands go near a leg, including the B5 inclinometer check. A joint holding a T target drives back once it is pushed 20 edges off.
+- After any H the runner watches every joint for ~1 s. A clean watch means "not driven", not "H took effect": it cannot prove H on a joint that was already at rest. After a dirty or unverified watch `arm` refuses, sends a fresh H and watches again; arm once that watch ends clean. If telemetry never comes back, `seek` or restart.
+- At the table stage a hip above 560 counts blocks every command that sends its knee. Bring the hip back first with `seek` (the supervised jog-back), as Curl only would.
 - During C1 pushes keep a hand on the power cut. Cut it if a push runs past 2 s, or at any **`STILL DRIVEN - CUT POWER`** line. The runner re-sends H and `J<joint> 0` when a joint keeps driving after H.
 - A follower whose link is cut cannot hear H, and a resetting follower's pins sit in reset state for up to 3 s (watch for a twitch). The power cut is the backstop.
 
 ## Table rules
 
 - Re-home only with the table at its full 34 in (`seek`; the stage drops to `table`): a restart curls every leg, then drives Neutral.
+- `quit`, Ctrl-C and closing the window all send H first. Ctrl-C typed as a key is a hold too.
+- The recorder must write to a local fixed disk: the runner refuses a network path, a USB stick or a OneDrive / Dropbox folder.
 - On the floor the table stays ~3 cm under the belly as the catch. Set the gap by eye on the real belly: the bare toe stands ~2.3 cm lower than the sim's pads.
 - After **any H on the floor**, raise the table until it carries the body before re-arming (the runner asks).
 - To stand up again after a floor H with the legs away from Neutral (for example near 0.80 m), d1, neutral, fixed and run are **refused**: they would step the loaded legs. Raise the table to its full 34 in (feet clear) and go back through the table stage: `seek`, or `stage table` → `neutral` → `stage floor` → `d1`. Any stage change asks its question and sends H.
