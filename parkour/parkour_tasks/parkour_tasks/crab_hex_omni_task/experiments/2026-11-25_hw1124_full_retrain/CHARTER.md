@@ -151,3 +151,23 @@ plan approved to execute 2026-11-26 ("Go").
   `rsd_lib.prepare_cell` (G1's own text); official configs compose nothing and still refuse a missing file (test;
   133 chain / RT tests pass). The rows doc confirms the record's 135-kg retention row follows T*'s ceiling:
   `R_field_light_L270` on H19's L270 level file (D13). `run --ack S2_rt_prep` 20:36; rt_baseline running.
+- 2026-11-27 23:36 short dry: RT -> distill -> selection -> student all ran (rt_freeze gated slopes / ledge_up /
+  ledge_down / pits / rubble, screening bands slopes b2 + ledge_down b2 (D10); pick c1 injected; rt_confirm ACCEPT
+  injected + G_FAIL_ALSO injected -> the TDR fallback line queued too; student pick c29078; student N PASS injected),
+  then HELD at S3_stand_preflight (23:13). Two real-run bugs, not dry artefacts: (1) the stand recipe is Task 4's
+  pipeline.yaml (the chain's spec ends at T*), whose thresholds entry names thresholds_v1_2.json, which
+  rsd_stand.thresholds() refuses (fix 9737c8ab: the spec's entry names the chain's thresholds_v1_2_hw1124.json, v1.2
+  label kept). (2) p2_stand's pre-flight replays F19's and RSD's records (P1 / P2 / P1-on-P2 / P3 / P1r / P3r / K4 /
+  P5) on v1.2, F19's T*, the legacy plant and the main checkout's rows; re-pointed to this chain they read under H19's
+  T*, the hw1124 plant (D8's reader clause set) and the chain's roots (P2 88-307 clause diffs, P5 null; P1 SN HALT was
+  the dry's sn_read inject leaking into the replay). Fix 2ccfcc6e + 472a54c2 (hw_p2_stand.hw_preflight): P4 here, by
+  p2_stand's own terms (pinned by a test to its ok expression) with two read on this plant / branch -- T*'s driver env
+  = F19's 27 keys + the four hw1124 plant keys (31) carrying this plant's values; stand scripts committed at HEAD (this
+  branch's integration edits differ from main on purpose; the diff stays recorded) -- plus the thresholds file = v1.2
+  but for the D9 amendment on no D1 / D2 line, and p2_stand's own pre-flight run in a clean legacy subprocess (P4
+  stubbed, records in results/<run>/stand/<line>/preflight_legacy) judged by its own ok rule. Manual retry 23:29:
+  every legacy replay equal (P1 sn / sh, P2 sn_calib / sh_read / sh_k5_calib / sh_lazy_rh_read / lazy K5, P1-on-P2,
+  P3 re-anchored, P1r, P3r, K4, P5 estimator) -- the integration edits left the stand readers' legacy behaviour
+  unchanged -- and thresholds ok; P4 then failed only those two terms. Short dry only: P4's walker-suite checks read
+  the slots RT's one-row R_suite wrote (es1 required; es1 = T*'s driver env exactly, 0 kg). 86 hw1124 tests pass.
+  `run --ack S3_stand_preflight` 23:36.
