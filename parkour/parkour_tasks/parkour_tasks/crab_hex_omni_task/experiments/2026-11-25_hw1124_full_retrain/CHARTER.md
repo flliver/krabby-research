@@ -142,3 +142,12 @@ plan approved to execute 2026-11-26 ("Go").
   `test_fx_verdict_layer_on_recorded_sweep_stamps` fails on this branch (already on 11-26 12:17, before any delete:
   the sweep's own pin no longer matches this branch's code; its dr_stress raw is also gone now); the hw1124 chain
   never calls it.
+- 2026-11-27 20:34 Short dry: train_tdr (61 s), g1_rows and the G1 branches ran: the one-row G1 read INCOMPLETE →
+  injected PASS (recorded); forced TCTL_DUE ran the lazy TCTL arm; forced NOT_PASS → `feed_rt` (G1 FAIL-STRESS with N
+  and R passing: TDR still feeds RT, disclosed). Then held at rt_prep (stop S2_rt_prep): `hw_rt rows-doc` crashed
+  because the RT retention rows name the env files of the L000, top (L270) and x0.7 RSD cells, which RSD composes
+  only for the cells it runs, and the short dry's one-row G1 ran the L090 cell alone (a full run's refarm prepares
+  every REF cell). Fix 62ff123d: in a short dry only, rows-doc composes the missing cell envs with
+  `rsd_lib.prepare_cell` (G1's own text); official configs compose nothing and still refuse a missing file (test;
+  133 chain / RT tests pass). The rows doc confirms the record's 135-kg retention row follows T*'s ceiling:
+  `R_field_light_L270` on H19's L270 level file (D13). `run --ack S2_rt_prep` 20:36; rt_baseline running.
