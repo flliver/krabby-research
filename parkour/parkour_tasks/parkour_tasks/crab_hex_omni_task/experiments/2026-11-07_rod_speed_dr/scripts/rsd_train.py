@@ -305,8 +305,10 @@ def strip_top_keys(text: str, keys) -> tuple[str, list[str]]:
     return "\n".join(out), removed
 
 
-def compare_params(new_dir: Path, ref_dir: Path, arm: str, spec: dict | None) -> dict:
-    """PF12: the new run's params/*.yaml against p3b's, after root normalisation."""
+def compare_params(new_dir: Path, ref_dir: Path, arm: str, spec: dict | None, dry_iters: int | None = None) -> dict:
+    """PF12: the new run's params/*.yaml against p3b's, after root normalisation. ``dry_iters`` (``--hwc-dry`` only:
+    the hw1124 chain's 20-iteration stand-in) also excepts agent.yaml's ``max_iterations``, which must then read exactly
+    ``dry_iters``; the official run (3000 = T*'s own stage length) keeps it compared."""
     import difflib  # noqa: PLC0415
 
     out = {"ok": True, "files": {}}
@@ -336,9 +338,13 @@ def compare_params(new_dir: Path, ref_dir: Path, arm: str, spec: dict | None) ->
                     rec["error_block"] = f"rod_speed_dr block missing {miss} (got {removed_new})"
                     out["ok"] = False
         else:
-            new, rm_new = strip_top_keys(new, ("run_name", "load_checkpoint"))
-            ref, rm_ref = strip_top_keys(ref, ("run_name", "load_checkpoint"))
+            keys = ("run_name", "load_checkpoint") + (("max_iterations",) if dry_iters is not None else ())
+            new, rm_new = strip_top_keys(new, keys)
+            ref, rm_ref = strip_top_keys(ref, keys)
             rec["excepted"] = {"new": rm_new, "p3b": rm_ref}
+            if dry_iters is not None and f"max_iterations: {int(dry_iters)}" not in rm_new:
+                rec["error_dry_iters"] = f"--hwc-dry: max_iterations is not the dry's {dry_iters} ({rm_new})"
+                out["ok"] = False
         diff = list(difflib.unified_diff(ref.split("\n"), new.split("\n"), "p3b/" + fname, "new/" + fname,
                                          lineterm="", n=1))
         rec["diff"] = diff[:80]
@@ -626,7 +632,8 @@ def inrun_checks(args, text: str, pre: dict, run_dir: Path | None) -> list[dict]
     if run_dir is None:
         out.append(pf("PF12", False, f"no run dir *_{args.name} under {RL.W}/parkour/logs/rsl_rl/{EXPERIMENT}"))
     else:
-        cmp = compare_params(run_dir / "params", RL.P3B_PARAMS, args.arm, pre["PF6"]["data"].get("spec"))
+        cmp = compare_params(run_dir / "params", RL.P3B_PARAMS, args.arm, pre["PF6"]["data"].get("spec"),
+                             dry_iters=args.iterations if getattr(args, "hwc_dry", False) else None)
         bad = {f: r for f, r in cmp["files"].items() if not r.get("equal") or any(k.startswith("error") for k in r)}
         out.append(pf("PF12", cmp["ok"], f"differs: {json.dumps(bad)[:1500]}" if not cmp["ok"]
                       else "params/env.yaml + agent.yaml = p3b's (roots normalised; DR block / run_name / "

@@ -250,6 +250,13 @@ def test_compare_params_normalises_roots_and_excepts_only_the_named_keys(tmp_pat
     assert not T.compare_params(new, ref, "ctl", None)["ok"]  # a DR block on the ctl arm
     (new / "agent.yaml").write_text("seed: 20\nrun_name: RSD\nload_checkpoint: /w/b.pt\nmax_iterations: 3000\n")
     assert not T.compare_params(new, ref, "dr", spec)["ok"]
+    # the hw1124 chain's dry stand-in (--hwc-dry): max_iterations excepted only at exactly the dry's count
+    (new / "agent.yaml").write_text("seed: 19\nrun_name: RSD\nload_checkpoint: /w/b.pt\nmax_iterations: 20\n")
+    assert not T.compare_params(new, ref, "dr", spec)["ok"]                       # official: still compared
+    assert T.compare_params(new, ref, "dr", spec, dry_iters=20)["ok"]
+    assert not T.compare_params(new, ref, "dr", spec, dry_iters=50)["ok"]
+    (new / "agent.yaml").write_text("seed: 20\nrun_name: RSD\nload_checkpoint: /w/b.pt\nmax_iterations: 20\n")
+    assert not T.compare_params(new, ref, "dr", spec, dry_iters=20)["ok"]         # every other key still compared
 
 
 # ============================================================================== in-run checks and PF14
