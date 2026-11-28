@@ -315,7 +315,28 @@ def check_d(cfg: dict, state: dict) -> None:
                   f"{ {k: (v.get('status'), bool(v.get('injected'))) for k, v in lines.items()} }; unrecorded {unrec}")
     dec = (H.read_json(Path(cfg["results"]["root"]) / "decisions.json") or {}).get("decisions") or []
     stops = [d for d in dec if d.get("action") == "stop" and not d.get("overridden")]
-    check("D.no_stop", not stops and not state.get("stop"), f"{len(dec)} decisions; stops {[d['stage'] for d in stops]}")
+    res, held = resolved_stops(stops, state)
+    check("D.no_stop", not held and not state.get("stop"),
+          f"{len(dec)} decisions; held {[d['stage'] for d in held]}; queue stop {state.get('stop')}; resolved "
+          f"(acked by the parent, the stage then done) {res}")
+
+
+def resolved_stops(stops: list, state: dict) -> tuple:
+    """A stop is resolved, not held, when a later parent ack names a stop on its stage (each ack pairs with one stop)
+    and the stage is done: the fix-and-retry path (PLAN Rules: INFRA / DRIVER / CRASH -> fix the cause, retry)."""
+    acks = [e for e in state.get("events") or [] if e.get("ack")]
+    used: set = set()
+    res, held = [], []
+    for d in sorted(stops, key=lambda x: str(x.get("at"))):
+        i = next((i for i, e in enumerate(acks) if i not in used
+                  and (e.get("stop") or {}).get("stage") == d.get("stage") and str(e.get("at")) >= str(d.get("at"))),
+                 None)
+        if i is not None and d.get("stage") in (state.get("done") or []):
+            used.add(i)
+            res.append(f"{d.get('stage')} <- {acks[i]['ack']}")
+        else:
+            held.append(d)
+    return res, held
 
 
 # ============================================================================== E

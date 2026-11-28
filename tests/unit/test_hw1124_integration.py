@@ -770,6 +770,26 @@ def test_d16_dry_check_d_accepts_recorded_injections_only(tmp_path):
     assert not {c["id"]: c for c in D.CHECKS}["D.verdicts"]["ok"]
 
 
+def test_dry_check_d_no_stop_holds_only_on_an_unresolved_stop(tmp_path):
+    """H19_sd (2026-11-28): six infra stops, each fixed, acknowledged and re-run to done, failed the old D.no_stop. A stop
+    is resolved by a later parent ack on its stage with the stage then done (each ack pairs with one stop)."""
+    D = _dry(tmp_path)
+    stop = lambda n, at, st: {"n": n, "at": at, "stage": st, "action": "stop"}          # noqa: E731
+    ack = lambda at, sid, st: {"at": at, "ack": sid, "stop": {"id": sid, "stage": st}}  # noqa: E731
+    stops = [stop(2, "2026-11-27T19:43", "train_tdr"), stop(5, "2026-11-27T20:33", "rt_prep")]
+    ok_state = {"done": ["train_tdr", "rt_prep"],
+                "events": [ack("2026-11-27T19:46", "S1_train_tdr", "train_tdr"),
+                           ack("2026-11-27T20:36", "S2_rt_prep", "rt_prep")]}
+    res, held = D.resolved_stops(stops, ok_state)
+    assert held == [] and res == ["train_tdr <- S1_train_tdr", "rt_prep <- S2_rt_prep"]
+    assert D.resolved_stops(stops, dict(ok_state, done=["train_tdr"]))[1] == [stops[1]]          # not done
+    assert D.resolved_stops(stops, dict(ok_state, events=ok_state["events"][:1]))[1] == [stops[1]]   # never acked
+    early = dict(ok_state, events=[ack("2026-11-27T19:00", "S0", "train_tdr"), ok_state["events"][1]])
+    assert D.resolved_stops(stops, early)[1] == [stops[0]]                                   # an ack before the stop
+    twice = [stop(2, "2026-11-27T19:43", "rt_prep"), stops[1]]                                # one ack, two stops
+    assert len(D.resolved_stops(twice, dict(ok_state, events=ok_state["events"][1:]))[1]) == 1
+
+
 def test_d16_dry_check_e_on_the_short_stamps(tmp_path):
     heads = {"tctl": {"sha256": "aa" * 32}, "tdr": {"sha256": "bb" * 32}}
     cfg = H.load_config(_short_cfg(tmp_path, heads=heads))
