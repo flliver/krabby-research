@@ -209,8 +209,11 @@ sys.path.insert(0, %r)
 import hw_p2_stand as S
 cfg, line, walker, PS = S.setup()
 tp = PS.R.spec().thresholds_path()
+rep = {}
+PS.rsd_gate_replay(rep)
 print(json.dumps({"tp": str(tp), "TH": str(PS.L.TH_PATH), "version": PS.R.spec().d["thresholds"]["version"],
-                  "lines": len(PS.R.thresholds().lines), "sn": PS.R.spec().stage("sn")["kind"], "run": PS.R.RUN}))
+                  "lines": len(PS.R.thresholds().lines), "sn": PS.R.spec().stage("sn")["kind"], "run": PS.R.RUN,
+                  "P1r": rep["P1r"]}, default=str))
 """
 
 
@@ -223,6 +226,41 @@ def test_hw_p2_stand_gates_on_the_chains_thresholds_file(tmp_path):
     assert Path(got["tp"]) == Path(cfg["thresholds"]).resolve() == Path(got["TH"]).resolve()
     assert Path(got["tp"]).name == "thresholds_v1_2_hw1124.json" and got["version"] == "v1.2"
     assert got["sn"] == "dagger_sn" and got["run"] == "F19" and got["lines"] > 0
+    # P1r: RSD's gates replay equal on this file, and its sha check is the D9-amendment check (RSD read v1.2 itself)
+    p1r = got["P1r"]
+    assert p1r["sn"] == "equal" and p1r["sh"] == "equal" and p1r["thresholds_sha_eq_rsd"] is True
+    hw = p1r["hw_thresholds"]
+    assert hw["top_level_diff"] == ["amendment"] and hw["fields_diff"] == ["line", "line_amended_from"] and hw["stand_lines_diff"] == []
+    assert sorted(hw["lines_diff"]) == sorted(hw_p2_stand_D9())
+
+
+def hw_p2_stand_D9():
+    import hw_p2_stand as S  # noqa: PLC0415
+    return S.D9_AMENDED
+
+
+def test_hw_p2_stand_thresholds_match_refuses_a_stand_line_or_another_diff(tmp_path):
+    import hw_p2_stand as S  # noqa: PLC0415
+
+    v12, chain = T4 / "thresholds_v1_2.json", C / "thresholds_v1_2_hw1124.json"
+    gates = RSD / "results/stand/gates"
+    assert S.stand_thresholds_match(chain, v12, gates)["ok"] is True
+    assert S.stand_thresholds_match(v12, v12, gates)["ok"] is False                 # no amendment: not the chain's file
+    doc = json.loads(chain.read_text())
+    for mut in ("stand", "other", "field"):
+        d = json.loads(json.dumps(doc))
+        ln = next(x for x in d["lines"] if x["stage"] == "D1 (SN)") if mut == "stand" else (
+            next(x for x in d["lines"] if x["stage"] == "s1") if mut == "other" else
+            next(x for x in d["lines"] if x["id"] == S.D9_AMENDED[0]))
+        if mut == "field":
+            ln["direction"] = "flipped"
+        else:
+            ln["line"] = 12345.0
+        p = tmp_path / f"{mut}.json"
+        p.write_text(json.dumps(d))
+        r = S.stand_thresholds_match(p, v12, gates)
+        assert r["ok"] is False, mut
+    assert S.stand_thresholds_match(chain, v12, tmp_path)["ok"] is False              # RSD's gate shas missing
 
 
 def test_hw_p2_stand_rh_role_reads_the_record(tmp_path):

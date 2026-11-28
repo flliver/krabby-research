@@ -97,6 +97,16 @@ def setup():
     # refuses any file but rsd_lib.TH_PATH). Same v1.2 label as the chain's pipeline.yaml; pipeline.py re-read's pattern.
     R._SPEC.d["thresholds"] = dict(R._SPEC.d["thresholds"], file=str(Path(cfg["thresholds"]).resolve()))
     R.RUN = "F19"
+    # ---- P1r's thresholds check on that file: RSD's gates were read on v1.2 itself, so "RSD's sha is this file's"
+    # becomes "RSD's gates carry v1.2's sha AND this file is v1.2 but for the D9 amendment, on no stand line"
+    _rsd_gate_replay = PS.rsd_gate_replay
+
+    def rsd_gate_replay(rep: dict) -> None:
+        _rsd_gate_replay(rep)
+        rec = stand_thresholds_match(Path(cfg["thresholds"]), H.T4 / "thresholds_v1_2.json", PS.RSD_STAND / "gates")
+        rep["P1r"]["thresholds_sha_eq_rsd"] = rec["ok"]
+        rep["P1r"]["hw_thresholds"] = rec
+    PS.rsd_gate_replay = rsd_gate_replay
     # ---- the readers' control names + the code-state guard anchor (this run's own hw stamps; module docstring)
     PS.HW_CONTROL_NAMES = control_names(sha[:8])
     PS.HW_GUARD_REF = PS.REFS
@@ -128,6 +138,32 @@ def setup():
         PS.INJECT = {k: v for k, v in (inj.get("stand") or {}).items()}
     PS.configure(res, stand_out / "logs")
     return cfg, line, walker, PS
+
+
+STAND_STAGES = ("D1 (SN)", "D2 (SH)")
+D9_AMENDED = tuple(f"p3a.stable90.h_meas.{f}.es{e}" for f in ("suite", "field_light") for e in (1, 2))
+
+
+def stand_thresholds_match(chain: Path, v12: Path, rsd_gates: Path) -> dict:
+    """The chain's thresholds file against Task 4's v1.2: equal but for the ``amendment`` record and the four D9
+    p3a.stable90.h_meas ``line`` values (+ their ``line_amended_from``), none a D1 / D2 line (pipeline.stand_gate reads
+    only those, the watch ids and ``recommended``); and RSD's SN / SH gate records carry v1.2's sha (so P1r replays RSD
+    on what it read). Lines compare by position: ids repeat across stages (505 lines, 308 ids in v1.2)."""
+    a, b = json.loads(v12.read_text()), json.loads(chain.read_text())
+    top = sorted(k for k in set(a) | set(b) if k != "lines" and a.get(k) != b.get(k))
+    la, lb = a.get("lines") or [], b.get("lines") or []
+    pos = [i for i in range(max(len(la), len(lb))) if i >= len(la) or i >= len(lb) or la[i] != lb[i]]
+    lines = sorted((la[i] if i < len(la) else lb[i]).get("id") for i in pos)
+    fields = sorted({f for i in pos if i < len(la) and i < len(lb) for f in set(la[i]) | set(lb[i])
+                     if la[i].get(f) != lb[i].get(f)})
+    stand_hit = sorted((la[i] if i < len(la) else lb[i]).get("id") for i in pos
+                       if any(x[i].get("stage") in STAND_STAGES for x in (la, lb) if i < len(x)))
+    sha = H.sha256_file(v12)
+    rsd = {s: ((H.read_json(rsd_gates / f"{s}.json") or {}).get("thresholds") or {}).get("sha256") for s in ("sn", "sh")}
+    ok = (top == ["amendment"] and len(la) == len(lb) and lines == sorted(D9_AMENDED)
+          and fields == ["line", "line_amended_from"] and not stand_hit and rsd["sn"] == rsd["sh"] == sha)
+    return {"ok": ok, "chain": chain.name, "v1_2_sha256": sha, "rsd_gate_sha256": rsd, "top_level_diff": top,
+            "lines_diff": lines, "fields_diff": fields, "stand_lines_diff": stand_hit}
 
 
 def control_names(sha8: str) -> dict:
