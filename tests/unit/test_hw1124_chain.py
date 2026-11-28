@@ -525,6 +525,53 @@ def test_queue_holds_on_a_stop_and_resumes_only_on_the_parents_ack(tmp_path, mon
     assert dec[-1]["action"] == "proceed" and dec[-1]["by"] == "parent" and dec[-1]["overridden"]
 
 
+def test_queue_control_tctl_runs_only_while_held_at_g1_and_records_no_decision(tmp_path, monkeypatch):
+    """H19 S1_g1 (2026-11-28): G1 FAIL-REGRESSION with DR null never calls TCTL due. ``control tctl`` runs the arm
+    (st_tctl) as evidence while the stop is held: no decision, the stop unchanged, refused anywhere but a g1 hold."""
+    p = _cfg(tmp_path)
+    Q, ctx = _ctx(p, monkeypatch)
+    calls = []
+    monkeypatch.setattr(Q, "wait_idle", lambda c, s: calls.append(("idle", s)))
+    monkeypatch.setattr(Q, "st_tctl", lambda c: calls.append(("tctl",)))
+    assert Q.cmd_control(ctx, "tctl") == 2 and calls == []                    # not held: refused
+    stop = {"id": "S1_g1", "stage": "g1", "why": "G1 FAIL-REGRESSION", "at": "t"}
+    ctx.state["stop"] = dict(stop, stage="rt_freeze", id="S1_rt_freeze")
+    assert Q.cmd_control(ctx, "tctl") == 2 and calls == []                    # held elsewhere: refused
+    ctx.state["stop"] = stop
+    ctx.save()
+    assert Q.cmd_control(ctx, "tctl") == 0 and calls == [("idle", "tctl"), ("tctl",)]
+    st = json.loads((ctx.res / "queue_state.json").read_text())
+    assert st["stop"] == stop and st["events"][-1]["control"] == "tctl" and st["events"][-1]["held"] == "S1_g1"
+    assert not (ctx.res / "decisions.json").exists()
+    log = (ctx.out / "queue.log").read_text()
+    assert "HWQ CONTROL tctl while held at S1_g1" in log and "HWQ CONTROL_END tctl" in log
+    assert "HWQ STOP" not in log and "HWQ END" not in log                    # the waiter's sentinels: untouched
+
+    def boom(c):
+        raise Q.Hold("tctl", "rsd_train H19_TCTL_s19 rc=1")
+    monkeypatch.setattr(Q, "st_tctl", boom)
+    assert Q.cmd_control(ctx, "tctl") == 4
+    assert json.loads((ctx.res / "queue_state.json").read_text())["stop"] == stop
+    assert "HWQ CONTROL_FAIL tctl tctl: rsd_train" in (ctx.out / "queue.log").read_text()
+    txt = (C / "scripts/hw_queue_launch.sh").read_text()
+    assert '[ "${1:-}" = "control" ] && { CMD=control; shift; }' in txt and '"$HERE/hw_queue.py" "$CMD" "$@"' in txt
+
+
+def test_queue_g1_feed_rt_over_a_stop_stays_disclosed(tmp_path, monkeypatch):
+    """The parent's ``--resolve g1=feed_rt`` over a G1 FAIL-REGRESSION stop: decide_g1's stop carries no disclose
+    flag, the state's G1 record must still say disclosed."""
+    p = _cfg(tmp_path)
+    Q, ctx = _ctx(p, monkeypatch)
+    monkeypatch.setattr(Q, "_read_g1", lambda c, t: {"verdict": "FAIL-REGRESSION", "R": {"verdict": "FAIL"},
+                                                     "N_pooled": {}, "notes": ["R fails"]})
+    monkeypatch.setattr(H, "decide_g1", lambda g1, tctl_ran: {"action": "stop", "why": "G1 FAIL-REGRESSION"})
+    ctx.state["overrides"] = {"g1": "feed_rt"}
+    Q.st_g1(ctx)
+    assert ctx.state["g1"] == {"verdict": "FAIL-REGRESSION", "disclose": True}
+    dec = json.loads((ctx.res / "decisions.json").read_text())["decisions"]
+    assert dec[-1]["action"] == "feed_rt" and dec[-1]["by"] == "parent" and dec[-1]["overridden"]
+
+
 _MAIN_RUNS = Path("/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_teacher")
 
 

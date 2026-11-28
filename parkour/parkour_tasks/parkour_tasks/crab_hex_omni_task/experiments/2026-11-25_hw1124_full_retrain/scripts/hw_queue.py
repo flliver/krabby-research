@@ -13,6 +13,10 @@ nothing restarts without the parent (``run --ack <stop id>``, optionally ``--res
     hw_queue.py plan                              the stage list (nothing runs)
     hw_queue.py status                            the state, the last decision, a held stop
     hw_queue.py run [--ack ID] [--resolve STAGE=ACTION ...] [--only STAGE]   (detached: hw_queue_launch.sh)
+    hw_queue.py control tctl                      while the queue is HELD at g1 only: the lazy TCTL arm (train +
+                                                  policy add + rows, exactly st_tctl) as evidence for the parent's
+                                                  answer; records no decision and leaves the held stop as it is
+                                                  (detached: hw_queue_launch.sh CONFIG control tctl)
 
 ``$HWC_CONFIG`` names the config for ``run`` / ``plan`` / ``status`` / ``init-dry``. Every Isaac stage is a reused
 launcher that caps its own memory (rsd_train / rt_train: systemd-run scope MemoryMax=48G; gate_row.sh / distill.sh /
@@ -339,7 +343,9 @@ def st_g1(ctx: Ctx) -> None:
         dec = ctx.decide("g1", dec, {"g1": str(Path(ctx.cfg["results"]["rsd"]) / "g1.json"),
                                     "verdict": g1.get("verdict")})
         if dec["action"] == "feed_rt":
-            ctx.state["g1"] = {"verdict": g1.get("verdict"), "disclose": bool(dec.get("disclose"))}
+            # a parent's feed_rt over a stop keeps the not-PASS verdict disclosed (decide_g1's stop carries no flag)
+            ctx.state["g1"] = {"verdict": g1.get("verdict"),
+                               "disclose": bool(dec.get("disclose")) or g1.get("verdict") != "PASS"}
             ctx.save()
             return
         if dec["action"] == "tctl_due":
@@ -653,6 +659,39 @@ def cmd_run(ctx: Ctx, ack: str | None, resolve: list, only: str | None) -> int:
     return 0
 
 
+def cmd_control(ctx: Ctx, arm: str) -> int:
+    """The lazy TCTL arm while the queue is HELD at g1 (H19 S1_g1, 2026-11-28: G1 FAIL-REGRESSION with DR null, so
+    decide_g1 never calls TCTL due and the gate has no attribution). It is the PLAN's own control arm and costs GPU
+    time only: it trains TCTL and runs its rows exactly as st_g1 would, records NO decision and leaves the held stop
+    untouched, so a later ``run --ack`` re-reads G1 with TCTL present and the parent's answer decides."""
+    lock = open(ctx.res / "queue.lock", "a")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        print("HWQ refused: another runner holds the queue lock", flush=True)
+        return 3
+    stop = ctx.state.get("stop")
+    if arm != "tctl" or not stop or stop.get("stage") != "g1":
+        ctx.say("CONTROL_REFUSED", f"{arm}: only the TCTL arm, only while the queue is held at g1 (stop: {stop})")
+        return 2
+    ctx.state.setdefault("events", []).append({"at": H.now(), "control": arm, "held": stop.get("id"), "by": "parent"})
+    ctx.save()
+    ctx.say("CONTROL", f"{arm} while held at {stop['id']} (evidence for the parent's answer; no decision recorded)")
+    try:
+        wait_idle(ctx, "tctl")
+        st_tctl(ctx)
+    except Hold as h:
+        ctx.say("CONTROL_FAIL", f"{arm} {h.stage}: {h.why[:600]}")
+        ctx.say("NOTIFY", f"hw1124 chain {ctx.cfg['run']} control {arm} failed at {h.stage}: {h.why[:300]}")
+        return 4
+    except Exception as e:  # noqa: BLE001 -- every exit leaves a sentinel
+        ctx.say("CONTROL_FAIL", f"{arm} {type(e).__name__}: {e}")
+        return 1
+    head = (ctx.reload().get("heads") or {}).get("tctl") or {}
+    ctx.say("CONTROL_END", f"{arm} head {str(head.get('sha256'))[:8]} rows done; still held at {stop['id']}")
+    return 0
+
+
 def cmd_config(spec: Path, run: str, dry_mode: str | None = None) -> int:
     cfg = H.build_config(spec, run, dry_mode=dry_mode)
     p = H.write_config(cfg)
@@ -690,6 +729,8 @@ def main(argv=None) -> int:
     r.add_argument("--ack", default=None)
     r.add_argument("--resolve", action="append", default=[])
     r.add_argument("--only", default=None)
+    k = sub.add_parser("control")
+    k.add_argument("arm", choices=("tctl",))
     a = ap.parse_args(argv)
     if a.cmd == "config":
         return cmd_config(a.spec, a.run, a.dry_mode)
@@ -710,6 +751,8 @@ def main(argv=None) -> int:
                           "heads": {k: v.get("sha256", "")[:12] for k, v in (ctx.cfg.get("heads") or {}).items()},
                           "last_decision": (ctx.state.get("decisions") or [None])[-1]}, indent=1))
         return 0
+    if a.cmd == "control":
+        return cmd_control(ctx, a.arm)
     return cmd_run(ctx, a.ack, a.resolve, a.only)
 
 
