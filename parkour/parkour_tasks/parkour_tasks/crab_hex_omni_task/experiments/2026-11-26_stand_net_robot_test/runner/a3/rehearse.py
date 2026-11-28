@@ -410,8 +410,31 @@ def main_session(out: Path) -> dict:
         def unreverse():
             p.joints["FLHL"].reversed = False
             p.set_frame_counts("FLHL", p.frame_counts("FRHL"))
-        s.abort_case("rule_wrong_way", "wrong_way", reverse, mode_cmd="run 30 0.85", settle_before=0.3,
-                     after=unreverse)
+        # ---- C1: with a hip measured at 570 (above 560, under the 580 abort) every command that sends its knee is
+        # refused at the table, nothing sent (H first, so the hip can sit there without a wrong-way abort)
+        c.send("h")
+        c.expect(r"^SAY H sent \(operator\)", 10)
+        c.menu(30)
+        p.set_frame_counts("FLHL", 570.0)
+        time.sleep(1.5)
+        t0 = time.time()
+        refused = 0
+        for cmd in ("neutral", "fixed 1", "run 1"):
+            c.send(cmd)
+            _t, ln = c.expect(r"refused \(nothing sent\)|^PROMPT snr>", 30, answer=yes)
+            if "refused" in ln and "hip measured above 560" in ln:
+                refused += 1
+                c.menu(10)
+        time.sleep(0.5)
+        s.check("c1_knee_t_refused_with_its_hip_out", refused == 3 and not s.t_after(t0), refusals=refused,
+                t_lines=len(s.t_after(t0)))
+        p.set_frame_counts("FLHL", p.frame_counts("FRHL"))
+        time.sleep(0.5)
+        recover(s)
+        # wrong-way itself: from the 0.80 m posture (hips ~397) back up to Neutral, FLHL driven backwards (down)
+        c.send("run 12 0.80")
+        c.menu(60)
+        s.abort_case("rule_wrong_way", "wrong_way", reverse, mode_cmd="run 30", settle_before=0.3, after=unreverse)
         recover(s)
 
         def teleport():
@@ -698,6 +721,7 @@ def breakaway_session(out: Path) -> dict:
         c.send("run 20 0.80")
         t_ab, ln = c.expect(r"^SAY (ABORT -> H sent|STOP AND ASK)", 20)
         c.menu(30)
+        time.sleep(0.5)                                   # the host loop logs the runner's H a few ms later
         stalls = sorted({l2.split()[2] for t, l2 in s.host.tx_log if t >= t0 and l2.startswith("ERR STALL")})
         s.results["stalled"] = stalls
         s.check("knee_ramp_stall_breakaway75", "err_line" in ln and bool(s.h_after(t0)), stalled=stalls,

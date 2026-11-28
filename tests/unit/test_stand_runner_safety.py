@@ -1279,3 +1279,59 @@ def test_c11_one_corrupt_frame_is_not_still_driven(rig):
         stop.set()
         th.join()
     assert not any("STILL DRIVEN" in x for x in con.log)
+
+
+# --------------------------------------------------------------------------- round 3: the round's fable review
+def test_review_a_watch_never_ends_clean_on_a_driven_last_frame(rig):
+    r, link, port, con = rig
+    r.tool_h("t")
+    time.sleep(0.16)
+    fresh(link, pwm=150, en=1)                          # one driven frame after H + 150 ms, then silence
+    assert r.wait_post_h() is False
+    assert not r.post_h_clean() and "FLHL" in r.post_h_result["driven"]
+
+
+def test_review_a_failed_fresh_h_keeps_the_watch_dirty(rig):
+    from snr.runner import StopAndAsk
+
+    r, link, port, con = rig
+    r.post_h_result = {"clean": False, "driven": ["MLHL"], "unverified": [], "jogged": []}
+    port.fail = OSError(5, "write timeout")
+    answers(con, [("Re-arm", "y")])
+    with pytest.raises(OSError):
+        r.arm(why="t")
+    assert not r.post_h_clean()
+    port.fail = None
+    with pytest.raises(StopAndAsk):
+        r.arm(why="t")                                 # still no arm: a fresh H and a new watch
+    assert not link.armed and t_lines(port) == []
+
+
+def test_review_one_commit_string_must_cover_all_three_boards():
+    from snr.config import Settings
+
+    assert Settings(expected_commit=["6cb51640"]).problems()
+    assert Settings(expected_commit="6cb51640").problems() == []
+
+
+def test_review_the_console_forgets_a_dead_question_and_reasks_after_a_bad_answer(rig, capsys):
+    from snr.console import WindowsConsole
+
+    class M:
+        keys = []
+
+        def kbhit(self):
+            return bool(self.keys)
+
+        def getwch(self):
+            return self.keys.pop(0)
+    wc = WindowsConsole(M(), quickedit_off=False)
+    wc.prompt_text("Arm? [y/n]")
+    wc.clear_partial()                                  # every hold does this
+    capsys.readouterr()
+    wc.say("ABORT -> H sent")
+    assert "Arm?" not in capsys.readouterr().out
+    r, link, port, con = rig
+    answers(con, [("Proceed?", "maybe"), ("Proceed?", "y")])
+    assert r.confirm("Proceed?") is True
+    assert sum(q.startswith("Proceed?") for q in con.prompts) == 2

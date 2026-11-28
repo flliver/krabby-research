@@ -205,20 +205,24 @@ class Runner:
                     self.recorder.event("answer", text=text, answer=ans)
                     return ans
                 self.say("  answer y or n (h = Hold All)")
+                self.console.prompt_text(text + " [y/n]")
                 continue
             if kind == "float":
                 try:
                     v = float(line)
                 except ValueError:
                     self.say("  a number, please (h = Hold All)")
+                    self.console.prompt_text(text)
                     continue
                 if not math.isfinite(v):
                     self.say("  a finite number, please")
+                    self.console.prompt_text(text)
                     continue
                 self.recorder.event("answer", text=text, answer=v)
                 return v
             if choices is not None and line not in choices:
                 self.say(f"  one of {sorted(choices)}")
+                self.console.prompt_text(text)
                 continue
             self.recorder.event("answer", text=text, answer=line)
             return line
@@ -326,7 +330,13 @@ class Runner:
     # ---- the post-H watch (S2): H is repeated, then verified on the joints' own telemetry
     def _send_h(self, jogged=()) -> None:
         now = time.monotonic()
-        self.link.send_h()
+        try:
+            self.link.send_h()
+        except Exception:
+            # the H write failed: never leave a clean result behind (a later arm must not go on)
+            prev = self.post_h_result or {}
+            self.post_h_result = {**prev, "clean": False, "note": "H write failed"}
+            raise
         jog = set(jogged) | (self.post_h["jogged"] if self.post_h else set())
         self.post_h = {"t0": now, "repeats": [now + 0.05, now + 0.10], "until": now + self.s.post_h_watch_s,
                        "jogged": jog, "dirty": False, "last_resend": now, "driven": []}
@@ -353,6 +363,15 @@ class Runner:
             self.recorder.event("still_driven", joints=driven)
         if now >= ph["until"]:
             unverified = [n for n in L.HIPS_KNEES if (jr := self.state.joints.get(n)) is None or jr.t <= t_ref]
+            # the latest post-H frame of a joint still shows it driven: never clean, even on one frame (C11's
+            # two-frame rule only spares the STILL DRIVEN re-send a single corrupt frame mid-watch)
+            last_driven = [n for n in L.HIPS_KNEES if n not in unverified and (jr := self.state.joints[n]).t > t_ref
+                           and (jr.en != 0 or jr.pwm != 0)]
+            if last_driven:
+                ph["dirty"] = True
+                ph["driven"] = sorted(set(ph["driven"]) | set(last_driven))
+                self.say(f"!!! H NOT VERIFIED: {last_driven} still showed EN / PWM in their last frame after the H: "
+                         "watch the legs, power cut at hand !!!")
             if unverified:
                 ph["dirty"] = True
                 self.say(f"!!! H NOT VERIFIED: no telemetry after the H for {unverified}: watch the legs, power cut "
@@ -504,13 +523,12 @@ class Runner:
             if self.post_h is not None:
                 raise Refused(f"cannot arm: the post-H watch is still running (a joint keeps driving: {res}): CUT "
                               "POWER if a leg moves")
-            self.post_h_result = None
             self._hold("arm_refused_post_h", res)         # a fresh H and a new watch (stop-and-ask below)
             if res and res.get("jogged") and self.post_h is not None:
                 self.post_h["jogged"] |= set(res["jogged"])
             self.say(f"STOP AND ASK (H sent): after the last H a joint kept driving or was not verified ({res}). A "
                      "fresh H went out and a new post-H watch started: 'arm' again once it ends clean. If telemetry "
-                     "never returns: 'seek' or a restart.")
+                     "never returns, a restart ('seek' waits for the same clean watch).")
             raise StopAndAsk(f"post-H watch not clean: {res}")
         self.require(f"Re-arm ({why}): the runner will send targets again. Arm?", why="operator did not re-arm")
         if self.stage == "floor":

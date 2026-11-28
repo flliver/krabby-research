@@ -168,7 +168,7 @@ class Settings:
         for name in ("expected_version", "expected_commit"):
             v = getattr(self, name)
             vals = [v] if isinstance(v, str) else list(v) if isinstance(v, (list, tuple)) else [None]
-            if len(vals) not in (1, 3) or not all(isinstance(x, str) and x.strip() for x in vals):
+            if (not isinstance(v, str) and len(vals) != 3) or not all(isinstance(x, str) and x.strip() for x in vals):
                 out.append(f"{name}={v!r}: a non-empty string, or three ([FRONT, LEFT, RIGHT])")
         # the observation choices A2 checked (the start self-check also catches a moved residual)
         if (self.joint_vel, self.last_action_cams, int(self.action_delay)) != ("zero", "net", 0) \

@@ -81,7 +81,10 @@ class WindowsConsole(Console):
             return False
 
     def clear_partial(self) -> str:
+        """Also forgets the question on screen: every hold clears this, so an abort's message never re-prints a
+        dead question (a new prompt sets it again)."""
         dropped, self.buf = self.buf, ""
+        self._prompt = None
         if dropped:
             print(f"  (dropped un-Entered input {dropped!r})", flush=True)
         return dropped

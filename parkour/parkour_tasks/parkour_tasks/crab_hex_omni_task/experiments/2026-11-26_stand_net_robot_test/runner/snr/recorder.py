@@ -23,7 +23,7 @@ from pathlib import Path
 LOCK_TIMEOUT_S = 0.05
 
 #: folder names of sync clients: a write there can block for seconds (C7)
-SYNCED_DIR_NAMES = ("onedrive", "dropbox", "google drive", "googledrive", "icloud", "icloud drive", "box")
+SYNCED_DIR_NAMES = ("onedrive", "dropbox", "google drive", "googledrive", "icloud drive", "iclouddrive", "box sync")
 
 
 def out_dir_problem(path, *, os_name: str | None = None, drive_type=None) -> str | None:
@@ -107,14 +107,21 @@ class Recorder:
         except Exception as exc:  # noqa: BLE001  -- a full disk or a removed drive never reaches an H path
             self.logging_failed = f"{type(exc).__name__}: {exc}"
 
+    def _locked_write(self, fh, text: str) -> None:
+        """The timed acquire sits inside the try, so an exception from a signal handler right after it (Ctrl-C)
+        still releases the lock."""
+        got = False
+        try:
+            got = self._locked()
+            if got:
+                self._write(fh, text)
+        finally:
+            if got:
+                self._lock.release()
+
     def raw(self, direction: str, t: float, line: str) -> None:
         """``<wall time>\t<monotonic time>\t<RX|TX>\t<line>`` (the runner's timers all run on the monotonic one)."""
-        if not self._locked():
-            return
-        try:
-            self._write(self._raw, f"{time.time():.6f}\t{t:.6f}\t{direction}\t{line}\n")
-        finally:
-            self._lock.release()
+        self._locked_write(self._raw, f"{time.time():.6f}\t{t:.6f}\t{direction}\t{line}\n")
 
     def event(self, kind: str, **data) -> dict:
         rec = {**_clean(data), "t": time.time(), "kind": kind}      # a field never overwrites the timestamp
@@ -123,12 +130,7 @@ class Recorder:
         except Exception as exc:  # noqa: BLE001
             line = json.dumps({"t": rec["t"], "kind": kind, "unserialisable": repr(exc)}) + "\n"
         self.events.append(rec)               # in memory even when the file row is dropped
-        if not self._locked():
-            return rec
-        try:
-            self._write(self._events, line)
-        finally:
-            self._lock.release()
+        self._locked_write(self._events, line)
         return rec
 
     def step(self, *, obs=None, **data) -> None:
@@ -142,19 +144,16 @@ class Recorder:
         except Exception as exc:  # noqa: BLE001
             line = json.dumps({"t": rec["t"], "unserialisable": repr(exc)}) + "\n"
         self.n_steps += 1
-        if not self._locked():
-            return
-        try:
-            self._write(self._steps, line)
-        finally:
-            self._lock.release()
+        self._locked_write(self._steps, line)
 
     def flush(self, *, fsync: bool = True) -> None:
         """Flush under the (timed) lock; fsync after it is released, so a slow disk never holds the lock."""
-        if not self._locked():
-            return
         fds = []
+        got = False
         try:
+            got = self._locked()
+            if not got:
+                return
             for fh in (self._raw, self._steps, self._events):
                 try:
                     if not fh.closed:
@@ -164,7 +163,8 @@ class Recorder:
                     if self.logging_failed is None:
                         self.logging_failed = f"{type(exc).__name__}: {exc}"
         finally:
-            self._lock.release()
+            if got:
+                self._lock.release()
         if fsync:
             for fd in fds:
                 try:
