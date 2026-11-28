@@ -247,3 +247,24 @@ plan approved to execute 2026-11-26 ("Go").
   downstream read and the REPORT. The TCTL control's training ended 11:24 (1.2 h, faster than the 3.5 h budget); its
   rows are running. RT starts with `hw_queue_launch.sh CONFIG --ack S1_g1 --resolve g1=feed_rt` as soon as the control
   releases the queue lock (CONTROL_END).
+- 2026-11-28 12:30 RESUMED: `hw_queue_launch.sh CONFIG --ack S1_g1 --resolve g1=feed_rt` (Nick's "Accept"). g1 re-read
+  (28 s) -> DECIDE feed_rt, RESOLVED BY THE PARENT; queue_state g1 = {verdict FAIL-REGRESSION, disclose True}; rt_prep
+  done, rt_baseline started 12:29:55.
+- 2026-11-28 12:29 TCTL CONTROL DONE (head 62b88316 = T* + 3000 its, no DR; training 1.2 h, TCTL_CELLS rows 1.1 h).
+  Attribution of TDR's R failure, L090 suite medians es1 / es2 (T* | TCTL | TDR):
+    nominal  side 0.977/0.976 | 0.980/0.981 | 0.935/0.934   diag 0.998/0.990 | 0.952/0.955 | 0.915/0.915
+             turn yaw 0.169/0.170 | 0.160/0.161 | 0.167/0.167   fwd 0.995/1.000 | 0.968/0.968 | 0.982/0.984
+             move_turn 0.774/0.766 | 0.787/0.789 | 0.795/0.800
+    x0.8     side 0.891/0.891 | 0.902/0.904 | 0.877/0.879   diag 0.923/0.927 | 0.920/0.921 | 0.845/0.846
+             turn yaw 0.163/0.163 | 0.151/0.150 | 0.169/0.170   move_turn 0.702/0.699 | 0.710/0.716 | 0.748/0.754
+    x0.7     side 0.844/0.848 | 0.863/0.864 | 0.841/0.839   diag 0.894/0.897 | 0.887/0.885 | 0.809/0.809
+             turn yaw 0.153/0.154 | 0.147/0.146 | 0.166/0.166   move_turn 0.659/0.661 | 0.673/0.675 | 0.715/0.722
+    field_light completion 0.98-1.00 for all three arms in all three cells (saturated; no arm separates).
+  Reading: the side loss is all DR (TCTL matches T*); the diag loss is about half the extra its (TCTL -0.04) and half
+  DR (a further -0.04 nominal, -0.08 at x0.7/x0.8); the turn loss is the extra its (TCTL -0.009), and DR wins most of
+  it back nominally and beats both arms under slow rods (+0.013 to +0.020 yaw progress, +0.05 move_turn). fwd drops
+  with the extra its, DR halves that. So rod-speed DR on this plant trades translation speed (side, diag) for turning;
+  it buys no completion, because the 0.7x rod cells no longer stress field_light completion on the 500 N hip plant
+  (T* already 0.98-1.00), which is why the lazy-control trigger read false. One training seed per arm (same-seed
+  training is a replay, so this is one contrast, not a sample). Consequence: RT and both distills train under the same
+  DR, so expect the side / diag track_err lines to stay behind T* at the RT gate; the decision (Nick's Accept) stands.
