@@ -424,7 +424,7 @@ def test_rt_machinery_chain_mode(tmp_path):
     assert got["M"][:5] == ["/x/model_28991.pt", "abababab", 28991, 30450, "/x/params"]
 
 
-def test_rt_retention_rows_reproduce_the_record_on_the_record_files(tmp_path):
+def test_rt_retention_rows_reproduce_the_record_on_the_record_files(tmp_path, monkeypatch):
     """hw_rt.retention_rows on F19's files + RSD's cell envs = rt_spec.RETENTION exactly (top 135); the top row follows
     T*'s ceiling (D13)."""
     import importlib.util  # noqa: PLC0415
@@ -446,6 +446,10 @@ def test_rt_retention_rows_reproduce_the_record_on_the_record_files(tmp_path):
     r180 = next(r for r in hw_rt.retention_rows(cfg, S) if r["id"] == "R_field_light_L180")
     assert r180["level_file"].endswith("F19/envs/levels/L180.env")
     assert r180["env_file"].endswith("T00_nominal_L180_A__field_light.env")
+    # a non-short config never composes cell envs (a full run's refarm wrote them; build_rows refuses a missing one)
+    monkeypatch.setattr(S, "RETENTION", hw_rt.retention_rows(cfg, S))
+    for c in (cfg, dict(cfg, dry=True, dry_mode=None)):
+        assert hw_rt.short_dry_cell_envs({"cfg": c, "S": S}) == []
 
 
 def test_select_screen_bands_default_is_the_arms():

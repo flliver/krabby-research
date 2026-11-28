@@ -179,10 +179,36 @@ def rt_kind_spec(ns: dict) -> dict:
     return spec
 
 
+def short_dry_cell_envs(ns: dict) -> list:
+    """D16 SHORT dry only: refarm / G1 ran ONE row per family, so ``rsd_lib.prepare_cell`` composed the env files of
+    the cells it ran only, while the retention rows name every nominal / x0.7 cell's env file (L000, the top cell,
+    T01 x0.7). Compose the missing ones with the RSD library's own ``prepare_cell`` (the exact text G1 writes). A full
+    run's refarm prepares every REF cell first, so nothing is composed there and ``build_rows`` keeps refusing a
+    missing file."""
+    cfg, S = ns["cfg"], ns["S"]
+    if not H.short_dry(cfg):
+        return []
+    p = str(H.RSD_CAMP / "scripts")
+    if p not in sys.path:
+        sys.path.insert(0, p)
+    import rsd_lib as RL  # noqa: PLC0415  (takes the chain config from $HWC_CONFIG, as rsd_gate does)
+    made = []
+    for r in S.RETENTION:
+        cid = r.get("g1")
+        if not cid or cid == "sel" or (S.OMNI / r["env_file"]).is_file():
+            continue
+        RL.prepare_cell(cid)
+        made.append(cid)
+    return made
+
+
 # ============================================================================== commands
 def cmd_rows_doc() -> int:
     ns = boot()
     S = ns["S"]
+    made = short_dry_cell_envs(ns)
+    if made:
+        print(f"HWRT rows-doc short dry: composed the cell envs G1's one-per-family rows left out: {made}")
     spec = rt_kind_spec(ns)
     files = {S.KIND_ENV_PATH: S.render_kind_env(spec)}
     files[S.ROWS_PATH] = S.render_rows(spec)              # build_rows checks every retention file exists
