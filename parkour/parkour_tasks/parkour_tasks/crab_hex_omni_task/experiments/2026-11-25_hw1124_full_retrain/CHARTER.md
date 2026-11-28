@@ -199,3 +199,28 @@ plan approved to execute 2026-11-26 ("Go").
   hw_queue._teacher and hw_p2_stand's tdr line (TDR's own RT6 R_suite rows). Probe: es1 = TDR's complete stamp, T*'s
   driver env exactly, 0 kg -> both checks true; es2 absent (short dry). 195 hw1124 + RT tests pass.
   `run --ack S6_fallback_stand_preflight` 02:23.
+- 2026-11-28 03:01 SHORT POST-T* DRY ENDED (H19_sd): the TDR fallback line's stand preflight (370 s), refs, sn_train,
+  sn_rows and sn_read (SN gate HALT on the stand-in -> accept_chance, injected record) ran to `done`. hw_dry_check:
+  20/21 first; D.no_stop counted the six fixed-and-acknowledged stops as held. Fix f4798f1c: a stop is resolved when a
+  later parent ack names its stage and the stage is done (the PLAN's fix-and-retry path); the queue holds none. Re-run
+  **21/21 PASS** (results/H19_sd/dry_check.json): A every eval stamp (85) and training / DAgger run (8) names
+  A15+B_hw1124 + hw_2026_11_24 + this worktree's roots; B realized knobs = the generated envs for TDR, TCTL, RT and both
+  students; C the 0.733 h_meas line in the file, rsd_lib / stress_read, a G1 cell re-read and a prescreen level read;
+  D every reader verdict real or recorded-injected, no held stop; E TCTL, G1 not-PASS, RT pick + confirm rows, the TDR
+  fallback line through SN, the re-anchor and lazy R_h reads, the env files. PLAN step 5's other reads, by hand:
+  sh_read emits h_settled 0.9134 / h_min 0.602 / h_max 1.289; the K5 rows run the zero command at h_settled 0.9134
+  with the chain's SH head executing (stand_ckpt = SH_HW_d76f9f50_sh_s19 model_20, specialist sha 71c24ec1; the
+  core's `stand_net_ckpt` field is sh_core's recorded constant, not the executor); payload_read on hw1124 = 159.3 kg,
+  hip 500 N / 26.6 mm/s (YH8), knee 500 N / 33.5 mm/s, legacy unchanged; SH trainer per-reset starts walk 0.516 /
+  table 0.379 / random 0.105 / ground 0 (recipe 0.5 / 0.4 / 0.1 / 0), table poses knee-folded 0.73 / random-fold 0.27
+  (recipe 0.75 / 0.25), tops 0.635-0.655, commands 0.602-1.288, 0 violations; R_h alone on the gated 0.635 cells
+  STOOD 100/100 knee-folded and random in es1 and es2, 0 falls -- at or above any legacy value - 5 pp, so the
+  stop-and-ask bar is met (no legacy R_h-alone table record is among the chain's inputs; the record's SH head at 0.635
+  read 98 / 96 es1, 95 / 98 es2 for context). The apex / s1 income reads were stage 1's (11-26). Stage-1 dry +
+  post-T* dry together cover PLAN step 5. Real-run bugs the dry found and fixed: PF12 iteration key (550303cf), the
+  rows-doc cell envs (62ff123d), the stand thresholds file (9737c8ab), the hw stand pre-flight (2ccfcc6e, 472a54c2),
+  the stand order + accepted SN HALT (3115cbfb), the long END note (70db0e1a), the fallback walker's slots (62bee4c8).
+- 2026-11-28 03:10 STAGES 2-5 (PLAN step 7): `hw_queue.py config --spec pipeline.yaml --run H19` (chain H19: not dry,
+  TDR 3000 / TCTL 3000 / RT 1010 / distill 5000 / SN 4000 / SH 5000 its, no INJECT, heads empty; T* p3c model_28991,
+  top_kg 270). Budget: 32.8 h elapsed since H19's start (11-26 18:20) + 46.0 h of stages (+3.5 h if TCTL is due) =
+  79-82 h projected, under the 90 h stop. Runner detached via hw_queue_launch.sh.
