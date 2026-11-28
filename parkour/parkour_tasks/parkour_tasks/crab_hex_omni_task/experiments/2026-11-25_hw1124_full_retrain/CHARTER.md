@@ -242,3 +242,8 @@ plan approved to execute 2026-11-26 ("Go").
   stays disclosed); launched 10:10 (`hw_queue_launch.sh CONFIG control tctl`), its TCTL_CELLS rows (nominal L090,
   x0.7, x0.8) give the attribution. Budget: 39.8 h elapsed; 78.8 h projected, 82.3 h with TCTL. Asked Nick; RT waits
   on his answer (`run --ack S1_g1 --resolve g1=feed_rt` = TDR feeds RT, disclosed).
+- 2026-11-28 11:58 NICK ANSWERED S1_g1: "Accept" (to: accept TDR with the G1 failure disclosed and start RT once
+  TCTL's rows land). TDR (model_31990, a3b201c1) feeds RT; the G1 verdict stays FAIL-REGRESSION, disclosed in every
+  downstream read and the REPORT. The TCTL control's training ended 11:24 (1.2 h, faster than the 3.5 h budget); its
+  rows are running. RT starts with `hw_queue_launch.sh CONFIG --ack S1_g1 --resolve g1=feed_rt` as soon as the control
+  releases the queue lock (CONTROL_END).
