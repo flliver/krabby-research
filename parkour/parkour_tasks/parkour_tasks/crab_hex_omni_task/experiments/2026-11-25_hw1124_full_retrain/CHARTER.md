@@ -224,3 +224,21 @@ plan approved to execute 2026-11-26 ("Go").
   TDR 3000 / TCTL 3000 / RT 1010 / distill 5000 / SN 4000 / SH 5000 its, no INJECT, heads empty; T* p3c model_28991,
   top_kg 270). Budget: 32.8 h elapsed since H19's start (11-26 18:20) + 46.0 h of stages (+3.5 h if TCTL is due) =
   79-82 h projected, under the 90 h stop. Runner detached via hw_queue_launch.sh.
+- 2026-11-28 10:02 HELD S1_g1 -- G1 FAIL-REGRESSION (PLAN Rules: a G1 N or R failure, stop and ask). refarm (2.2 h),
+  TDR = T* + 3000 its under DR 0.6:1.35:12000 (model_31990, a3b201c1, 1.25 h) and the G1 + closing rows (3.5 h) ran
+  clean. S PASS (all 5 rod-speed cells, both env seeds); N PASS (field_light L000 0.995 vs T* 0.995, L090 1.000 vs
+  0.995, L270 0.85 vs 0.82, all non-inferior); closing match. R FAIL on 6 lines, the same 3 on both env seeds, each
+  7-14 SE: track_err side +0.025 / +0.030 (margin 0.021), diag +0.052 / +0.049 (0.029), yaw_progress turn +0.012 /
+  +0.012 (0.0066). At nominal L000, T* -> TDR: side ratio 0.991 -> 0.966, diag 0.982 -> 0.930, turn yaw progress
+  0.178 -> 0.166 (es1; es2 alike); fwd 1.024 -> 1.000 and move_turn 0.78 -> 0.82 improve; survival 1.0 throughout,
+  field_hard 0.955 vs 0.98 inside its margin. DR NULL at the dose line: x0.7 L090 field_light T* 0.99 = TDR 0.99
+  (legacy: T* 0.60, TDR 0.93), so the lazy-control trigger is false, TCTL never comes due and G1 has no attribution.
+  By hand at x0.7 L090 (es1 / es2): side T* 0.844 / 0.848, TDR 0.841 / 0.839; diag T* 0.894 / 0.897, TDR 0.809 /
+  0.809; turn yaw progress T* 0.153 / 0.154, TDR 0.166 / 0.166; move_turn T* 0.66, TDR 0.72 -- under stress TDR turns
+  better, diag is slower at every speed. For context, the legacy TDR's R had side and diag BETTER than its T*. Cause
+  undetermined (one seed): rod-speed DR on this plant's slower YH8 hip, or 3000 more its. RT_train / both distills keep
+  DR 0.6:1.35 (no ramp) whatever G1 says. GPU kept busy (D4): ba9d5d06 adds `hw_queue.py control tctl` (the TCTL arm,
+  exactly st_tctl, only while held at g1, NO decision recorded, the stop untouched; a parent feed_rt over the stop
+  stays disclosed); launched 10:10 (`hw_queue_launch.sh CONFIG control tctl`), its TCTL_CELLS rows (nominal L090,
+  x0.7, x0.8) give the attribution. Budget: 39.8 h elapsed; 78.8 h projected, 82.3 h with TCTL. Asked Nick; RT waits
+  on his answer (`run --ack S1_g1 --resolve g1=feed_rt` = TDR feeds RT, disclosed).
