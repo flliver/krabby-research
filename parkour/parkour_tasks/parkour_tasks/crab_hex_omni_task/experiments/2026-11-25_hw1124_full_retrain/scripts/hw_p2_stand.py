@@ -47,7 +47,7 @@ sys.path.insert(0, str(HERE))
 import hw_chain as H  # noqa: E402
 
 P2_DIR = H.RT_CAMP / "p2"
-STEPS_EXTRA = ("controls", "rh_table", "zs_rows")
+STEPS_EXTRA = ("controls", "rh_table", "zs_rows", "zs_read")
 CONTROL_NAMES = {"HOLD": "HOLD_HW_{sha8}", "R": "RH0_HW_{sha8}", "R_h_table": "RHT_HW_{sha8}"}
 
 
@@ -542,7 +542,43 @@ def step_zs_rows(cfg, walker, PS) -> str:
     return f"zero-shot SH_RT rows {done or 'complete (skipped)'} beside {walker['sha256'][:8]}"
 
 
-STEPS_EXTRA_FN = {"controls": step_controls, "rh_table": step_rh_table, "zs_rows": step_zs_rows}
+def step_zs_read(cfg, walker, PS) -> str:
+    """PLAN steps 8-9 (report-only): the SH head's own gate read (sh_read + sn_calib K5 + pipeline.stand_gate D2: the
+    same REFS, controls, thresholds and Z1 floor-term fix) on the zero-shot SH_RT rows -> gates/sh_zs.json, beside the
+    H19 SH head's gates/sh.json. No decision is taken on it."""
+    import time  # noqa: PLC0415
+
+    R, L = PS.R, PS.L
+    zs = PS.need(PS.STAND / "zs_sh_rt.json", "the zero-shot SH_RT rows record (step zs_rows)")
+    name, namez = zs["name"], zs["k5_name"]
+    st = R.spec().stage("sh")
+    miss = [f"{nm}:{sc}@{es}" for key, nm in (("height_rows", name), ("k5_rows", namez))
+            for sc, es, _ in R.scen_rows(st[key]) if not R.complete_stamp(nm, sc, es)]
+    if miss:
+        raise R.Infra(f"zero-shot SH_RT rows missing {miss}")
+    rspec = R.pp().sh_read_spec(R.spec(), st, name, Path(zs["table"]), PS.REFS)
+    L.write_json(PS.STAND / "zs_sh_read_spec.json", rspec)
+    env = R.child_env({**R.walker_env(), "P2_OUT": R.P2_OUT})
+    t0 = time.time()
+    rcr = R.run([L.PY, "-I", R.SH_SCRIPTS / "sh_read.py", "--spec", PS.STAND / "zs_sh_read_spec.json", "--json",
+                 PS.STAND / "zs_sh_read.json", "--md", PS.STAND / "zs_sh_read.md"], env, PS.LOGS / "zs.read.log",
+                "sh_read (zero-shot SH_RT)")
+    rck = R.run([L.PY, "-I", R.SN_SCRIPTS / "sn_calib.py", "--head", namez, "--json", PS.STAND / "zs_sh_k5_calib.json",
+                 "--md", PS.STAND / "zs_sh_k5_calib.md"], env, PS.LOGS / "zs.read.log", "sn_calib (K5, zero-shot)")
+    for p in ("zs_sh_read.json", "zs_sh_k5_calib.json"):
+        if R.fresh_json(PS.STAND / p, t0) is None:
+            raise R.Infra(f"{p} not written (sh_read rc={rcr}, sn_calib rc={rck})")
+    rec = {"stage": "sh", "name": name, "ckpt": zs["ckpt"], "sha256": zs["sha256"], "refs": PS.REFS,
+           "read": str(PS.STAND / "zs_sh_read.json"), "k5_calib": str(PS.STAND / "zs_sh_k5_calib.json"),
+           "table": zs["table"], "reader_rc": {"sh_read": rcr, "sn_calib_k5": rck},
+           "walker": {"ckpt": walker["ckpt"], "sha256": walker["sha256"]}, "zero_shot": True}
+    res = PS.gate("sh", "D2", rec, out_name="sh_zs")
+    return (f"zero-shot SH_RT gate read {res['verdict']}: {len(res['decisive'])} decisive, halt "
+            f"{len(res['halt_lines'])} {res['halt_lines'][:6]}")
+
+
+STEPS_EXTRA_FN = {"controls": step_controls, "rh_table": step_rh_table, "zs_rows": step_zs_rows,
+                  "zs_read": step_zs_read}
 
 
 def main(argv=None) -> int:

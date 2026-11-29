@@ -506,6 +506,32 @@ def cmd_pool() -> int:
     return 0 if not probs and out else 1
 
 
+def cmd_zs_read() -> int:
+    """PLAN steps 8-9 (report-only): the record's c1 read against this run's TDR by the RT pick's own reader
+    (select.read_candidate: G on slopes / ledge_down at the re-frozen bands, the suite R tracking lines; es1-2) on its
+    RTZ rows -> results/<run>/rt/zs_read.json. No pick, no decision."""
+    ns = boot()
+    M, SEL = ns["M"], ns["SEL"]
+    thr = _thr(ns)
+    SEL.SCREEN_BANDS = dict(screen_bands(ns))
+    ck, sha = H.record_net("c1")
+    c = {"id": "c1_record", "run": "RT_s19 (record)", "seed": 19, "file_iter": 29500, "its_after_tdr": None,
+         "updates": None, "ckpt": str(ck), "sha256": sha, "iter": 29500}
+    R = SEL.ScreenRows([M.OUT / "lr"], dup="earliest", shas={sha, M.TDR_SHA})
+    row = SEL.read_candidate(R, c, thr)
+    doc = {"schema": "hwc_rt_zs_read_v1", "created": H.now(), "bands": SEL.SCREEN_BANDS, "rule": SEL.RULE_TEXT,
+           "zero_shot": row, "tdr": {"sha256": M.TDR_SHA, "ckpt": str(M.TDR_CK)},
+           "thresholds": {"path": str(M.THRESHOLDS), "sha256": H.sha256_file(M.THRESHOLDS)},
+           "note": "report-only: the record's c1 on A15+B_hw1124 (off its training plant; its height scan sees a "
+                   "baseline shifted ~0.15 m) vs this run's TDR, the student's teacher (D14 fallback)"}
+    H.write_json_atomic(ns["rt_dir"] / "zs_read.json", doc)
+    g = row.get("G") or {}
+    print("HWRT ZSREAD " + "; ".join(f"{k} {v.get('band')} c1 {v.get('new')} vs TDR {v.get('tdr')} diff "
+                                     f"{v.get('diff')} gain {v.get('gain')} regress {v.get('regress')}"
+                                     for k, v in g.items()) + f"; suite z {row.get('z')} Q {row.get('Q')}")
+    return 0
+
+
 def cmd_pick() -> int:
     ns = boot()
     M, SEL, F = ns["M"], ns["SEL"], ns["F"]
@@ -635,7 +661,7 @@ def cmd_watch_read() -> int:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for c in ("rows-doc", "pin", "freeze", "pool", "pick", "confirm-read", "train-env-check", "watch-read"):
+    for c in ("rows-doc", "pin", "freeze", "pool", "pick", "confirm-read", "train-env-check", "watch-read", "zs-read"):
         sub.add_parser(c)
     r = sub.add_parser("run")
     r.add_argument("--block", required=True, choices=("baseline", "train", "screen", "confirm", "watch", "zs"))
@@ -646,7 +672,7 @@ def main(argv=None) -> int:
         return cmd_run(a.block, (["--list"] if a.list else []) + (["--dry"] if a.print_dry else []))
     return {"rows-doc": cmd_rows_doc, "pin": cmd_pin, "freeze": cmd_freeze, "pool": cmd_pool, "pick": cmd_pick,
             "confirm-read": cmd_confirm_read, "train-env-check": cmd_train_env_check,
-            "watch-read": cmd_watch_read}[a.cmd]()
+            "watch-read": cmd_watch_read, "zs-read": cmd_zs_read}[a.cmd]()
 
 
 if __name__ == "__main__":

@@ -407,7 +407,7 @@ def cmd_zs_read() -> int:
 
 # ============================================================================== stands (p2_stand re-pointed)
 STAND_STEPS = ("preflight", "refs", "controls", "sn_train", "sn_rows", "sn_read", "sh_train", "sh_table", "sh_rows",
-               "rh_rows", "rh_table", "sh_read", "zs_rows")
+               "rh_rows", "rh_table", "sh_read", "zs_rows", "zs_read")
 
 
 def cmd_stand(step: str, line: str) -> int:
