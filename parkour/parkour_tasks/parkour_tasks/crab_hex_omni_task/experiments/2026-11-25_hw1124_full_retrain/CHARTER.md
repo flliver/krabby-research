@@ -298,3 +298,19 @@ plan approved to execute 2026-11-26 ("Go").
   zs-read` (new >= zero-shot - max(0.05, 2 SE) per N row), `hw_p2.py stand zs_read` (the SH gate on SH_RT ->
   gates/sh_zs.json), `hw_rt.py zs-read` (the RT pick's reader on c1 vs TDR). Same day as H19's student rows (05:37-
   06:53) and double-launched. ~3.4 GPU-h.
+- 2026-11-29 18:24 STEP 8: SH_RT RUNS BESIDE c1, NOT TDR (decide-record-notify; ba799c9b). The N rows finished
+  (30/30, 17:17). The first SH_RT row beside TDR was refused before its first step: sn_stand_net_eval's bind_s1
+  found "the stand checkpoint's estimator differs from S1's" (PLAN D1 / map risk L5: a stand net carries its walker's
+  frozen estimator). The Kit process then hung to run_arm's 1 h timeout (rc=5 at 18:17, no stamp; the row dir
+  SHZS_RT_a3b201c1 holds only that log, kept). CPU check: SH_RT's estimator == c1's, != TDR's. So the 15:23 design
+  (SH_RT beside TDR, "only the stand net differs") cannot run; the zero-shot stand rows now run the record's pair
+  c1 + SH_RT (row names SHZS_RT_6d1f29be(z)) with the same overlay, rows, deadband and mask as the H19 SH head's, and
+  SN_WALKER_ST = this run's REFS suite@1 stamp (the row eval reads only its env_vars, which differ from the record's
+  own c1 REFS stamp in the 5 plant variables alone). The stand comparison is therefore stack vs stack -- TDR + SH vs
+  c1 + SH_RT -- which is the PLAN's wording ("keep the old nets on the new leg"); the SH gate read on SH_RT
+  (gates/sh_zs.json) uses TDR's REFS and controls and is descriptive only. A CPU estimator check now refuses a
+  mismatched pair before any launch. Relaunched 18:23 (N rows skip as complete). Lost: 1 GPU-h.
+  N READ (CPU, 18:27; results/H19/p2/zs/zs_n.json): NON-INFERIOR on every row. Student PICK vs C1S (two launches
+  pooled, n 400 / 200): field_hard 0.961 vs 0.884, L000 1.000 vs 0.965, x0.7 L090 0.995 vs 0.715; walker TDR vs c1
+  (one launch, both 11-29): field_hard 0.945 vs 0.8975, L000 1.000 vs 0.960, x0.7 L090 1.000 vs 0.640. Each pair's
+  two launches agree within 0.0075 (no class flip).
