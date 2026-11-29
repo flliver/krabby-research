@@ -607,3 +607,42 @@ def test_student_n_class_handling():
     assert P.DOUBLE_LAUNCH == ("field_light_x07_L090",) and P.RELAUNCH_WINDOW == {"field_hard": 0.04,
                                                                                  "field_light_L000": 0.04}
     assert H.decide_student_n({"verdict": "RELAUNCH-DUE", "relaunch_due": ["field_hard"]})["action"] == "relaunch"
+
+
+def test_stand_gate_z1_floor_clause_resolves_only_the_disclosed_floor_term(tmp_path):
+    """H19's SN / SH HALTs (2026-11-29): v1.2's G3 "max(1, Z1's count)" line had no clause in sn_calib's hw1124 output
+    (written under its floor-term key) and failed as missing. The alias resolves that line only, per env seed, and only
+    on a calib doc that discloses D8's floor term."""
+    import hw_p2_stand as S  # noqa: PLC0415
+
+    def clauses(es_vals):
+        return {"G3": {"clauses": {
+            **{f"walkstop stand falls (count) es{s} <= 1 (Z1 floor term, hw1124 D8)":
+               {"value": v, "line": 1, "ok": v <= 1, "state": "eval"} for s, v in es_vals.items()},
+            "walkstop exit-handover falls within 2 s es1 <= max(1, R's)": {"value": 0, "line": 1, "ok": True}}}}
+    disc = {"floor_terms": {"G3 walkstop stand falls (count)": "<= 1 (was max(1, Z1's count))"}}
+    sn = tmp_path / "sn_calib.json"
+    sn.write_text(json.dumps({"hw1124_controls": disc, "rows": {"SN_X": {"gates": clauses({1: 0, 2: 2})}}}))
+    k5 = tmp_path / "sh_k5_calib.json"
+    k5.write_text(json.dumps({"hw1124_controls": disc, "rows": {"SH_Xz": {"gates": clauses({1: 0, 2: 0})}}}))
+    leg = tmp_path / "legacy_calib.json"
+    leg.write_text(json.dumps({"rows": {"SN_X": {"gates": clauses({1: 0, 2: 0})}}}))
+    cl = lambda s: f"walkstop stand falls (count) es{s} <= max(1, Z1's count)"  # noqa: E731
+    d1 = lambda s: {"id": f"stand.D1.G3.{cl(s)}", "gate": "G3", "clause": cl(s)}  # noqa: E731
+    rec = {"calib": str(sn), "name": "SN_X"}
+    c, alias = S.z1_floor_clause(d1(1), rec)
+    assert alias == "walkstop stand falls (count) es1 <= 1 (Z1 floor term, hw1124 D8)" and c["value"] == 0 and c["ok"]
+    c, alias = S.z1_floor_clause(d1(2), rec)
+    assert alias.startswith("walkstop stand falls (count) es2 <= 1") and c["value"] == 2 and c["ok"] is False
+    # the SH gate's K5 lines read the K5 calib's "<name>z" row (pipeline.stand_gate passes gate "G3" after the split)
+    k5ln = {"id": f"stand.D2.K5.G3.{cl(1)}", "gate": "G3", "clause": cl(1)}
+    c, alias = S.z1_floor_clause(k5ln, {"k5_calib": str(k5), "name": "SH_X", "calib": str(sn)})
+    assert alias.endswith("(Z1 floor term, hw1124 D8)") and c["value"] == 0
+    # never: a legacy doc (no D8 disclosure), another clause, another gate, a non-K5 D2 line, a missing doc
+    assert S.z1_floor_clause(d1(1), {"calib": str(leg), "name": "SN_X"}) == (None, None)
+    other = "walkstop exit-handover falls within 2 s es1 <= max(1, R's)"
+    assert S.z1_floor_clause({"id": "stand.D1.G3.x", "gate": "G3", "clause": other}, rec) == (None, None)
+    assert S.z1_floor_clause({**d1(1), "gate": "G2"}, rec) == (None, None)
+    assert S.z1_floor_clause({**k5ln, "id": f"stand.D2.G3.{cl(1)}"}, {"calib": str(sn), "name": "SN_X"}) == (None, None)
+    assert S.z1_floor_clause(d1(1), {"calib": str(tmp_path / "none.json"), "name": "SN_X"}) == (None, None)
+    assert S.z1_floor_clause(d1(1), {"calib": str(sn), "name": "OTHER"}) == (None, None)

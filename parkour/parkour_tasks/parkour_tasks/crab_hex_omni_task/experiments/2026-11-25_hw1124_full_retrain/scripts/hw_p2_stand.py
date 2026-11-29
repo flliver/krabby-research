@@ -39,6 +39,7 @@ sys.dont_write_bytecode = True
 
 import json  # noqa: E402
 import os  # noqa: E402
+import re  # noqa: E402
 from pathlib import Path  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
@@ -133,6 +134,20 @@ def setup():
                 "P2_GUARD_REF": PS.HW_GUARD_REF}
     R.walker_env = walker_env
     pipe = R.pp()
+    # ---- D8's Z1 floor term at the gate (a reader-key fix, CHARTER 2026-11-29): on this plant sn_calib writes the G3
+    # stand-falls clause under its floor-term key, while the thresholds lines keep v1.2's "max(1, Z1's count)" text, so
+    # pipeline.stand_gate found no clause and failed the line as missing. A missing clause of that one shape resolves
+    # to the floor-term clause of the same row and env seed, only where the calib doc discloses the floor term.
+    _stand_clause = pipe.stand_clause
+
+    def stand_clause(ln, c, rec, **kw):
+        if c is None:
+            fc, alias = z1_floor_clause(ln, rec)
+            if fc is not None:
+                return {**_stand_clause(ln, fc, rec, **kw), "clause_alias": alias,
+                        "line_rule": "Z1 floor term (CHARTER D8: no Z1 on A15+B_hw1124)"}
+        return _stand_clause(ln, c, rec, **kw)
+    pipe.stand_clause = stand_clause
     _sh_read_spec = pipe.sh_read_spec
 
     def sh_read_spec(spec_, st, name, table_dir, refs, **_kw):
@@ -162,6 +177,32 @@ def setup():
         PS.INJECT = {k: v for k, v in (inj.get("stand") or {}).items()}
     PS.configure(res, stand_out / "logs")
     return cfg, line, walker, PS
+
+
+Z1_LEGACY = re.compile(r"^walkstop stand falls \(count\) es(\d+) <= max\(1, Z1's count\)$")
+Z1_FLOOR_KEY = "G3 walkstop stand falls (count)"
+
+
+def z1_floor_clause(ln: dict, rec: dict) -> tuple[dict | None, str | None]:
+    """The floor-term clause standing in for v1.2's ``walkstop stand falls (count) es<s> <= max(1, Z1's count)`` line:
+    the SN gate's D1 lines read ``rec['calib']`` row ``rec['name']``, the SH gate's K5 lines ``rec['k5_calib']`` row
+    ``<name>z`` (pipeline.stand_gate's own row choice); the doc must disclose D8's floor term. Else (None, None)."""
+    m = Z1_LEGACY.match(str(ln.get("clause") or ""))
+    lid = str(ln.get("id") or "")
+    if not m or ln.get("gate") != "G3":
+        return None, None
+    if lid.startswith("stand.D2.K5."):
+        path, row = rec.get("k5_calib"), f"{rec.get('name')}z"
+    elif lid.startswith("stand.D1."):
+        path, row = rec.get("calib"), rec.get("name")
+    else:
+        return None, None
+    doc = H.read_json(Path(path)) if path else None
+    if not doc or Z1_FLOOR_KEY not in ((doc.get("hw1124_controls") or {}).get("floor_terms") or {}):
+        return None, None
+    cl = ((((doc.get("rows") or {}).get(row) or {}).get("gates") or {}).get("G3") or {}).get("clauses") or {}
+    hit = [k for k in cl if k.startswith(f"walkstop stand falls (count) es{m.group(1)} <= ") and "Z1 floor term" in k]
+    return (cl[hit[0]], hit[0]) if len(hit) == 1 else (None, None)
 
 
 def chain_accepted(cfg: dict, line: str, sid: str, gate: Path) -> dict | None:
