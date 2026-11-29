@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # hw1124 full retrain, PLAN step 8 (report-only): the zero-shot control -- the record's C1S / c1 on the N rows, SH_RT
-# beside TDR on the SH head's rows + table test, c1 on the RT screen rows -- then the reads, as ONE detached serial
+# beside c1 (its own walker) on the SH head's rows + table test, c1 on the RT screen rows -- then the reads, as ONE detached serial
 # runner holding the queue lock (no chain runner can start meanwhile). Sentinels: <out>/queue/zs.log (HWZ ...).
 #   bash hw_zs_launch.sh ABS_CHAIN_CONFIG
 set -u
