@@ -268,3 +268,22 @@ plan approved to execute 2026-11-26 ("Go").
   (T* already 0.98-1.00), which is why the lazy-control trigger read false. One training seed per arm (same-seed
   training is a replay, so this is one contrast, not a sample). Consequence: RT and both distills train under the same
   DR, so expect the side / diag track_err lines to stay behind T* at the RT gate; the decision (Nick's Accept) stands.
+- 2026-11-29 15:05 CHAIN END (queue `HWQ END run H19`). Stages after the S1_g1 resume, as the queue decided them:
+  rt_baseline 2.6 h, rt_freeze (gated slopes / ledge_up / ledge_down / pits / rubble; screening bands slopes b3,
+  ledge_down b2), RT_train 1010 its from TDR (0.6 h), rt_screen 1.4 h. EMPTY PICK POOL (D14): both candidates regress
+  on both gated kinds vs TDR -- c1 (32500) slopes b3 0.28 vs 0.525, ledge_down b2 0.625 vs 0.76; c2 (32999) slopes
+  0.445 vs 0.525, ledge_down 0.475 vs 0.76 -- so TDR is the teacher for the student and the stands (PLAN Rules,
+  disclosed; rt_confirm skipped, terrain WATCH dropped). Cause undetermined (one seed). Distill 9.6 h -> selection
+  pick c35000 (8327babd); student N PASS (field_hard 0.9625 vs TDR 0.945; field_light L000 1.000 vs 1.000; x0.7 L090
+  0.995 vs 1.000, double launch). Stands beside TDR: SN 4000 its (e27177dd), SH 5000 its (3cdde4bf).
+- 2026-11-29 15:16 STAND HALTS WERE A READER-KEY BUG (PLAN Rules: INVALID -> fix the cause, re-read). The queue read
+  both SN (11:31) and SH (15:05) as HALT on "walkstop stand falls (count) es1/es2 <= max(1, Z1's count)" and recorded
+  accept_chance (decisions 8, 9). The lines were `missing: clause not in the reader's output`: on hw1124 sn_calib
+  writes that clause under its D8 floor-term key ("... <= 1 (Z1 floor term, hw1124 D8)") while the thresholds lines
+  keep v1.2's text. Both heads read 0 walkstop stand falls on both env seeds (line 1), as did REFS / HOLD / R.
+  de0f0ab3 resolves that one line shape to the floor-term clause (only where the calib doc discloses D8's floor term;
+  unit test added, 199 pass). Re-read with the queue's own commands (`hw_p2.py stand sn_read|sh_read --line main`,
+  CPU only): SN HALT -> PASS (35 decisive, 0 halt), SH HALT -> PASS (101 decisive, 0 halt); only those 4 lines
+  changed. The pre-fix gate files are kept as gates/*.keymismatch_20261129.json; decisions.json still carries the
+  queue's accept_chance entries, superseded by this entry. Body height: the controls sit KNIFE-EDGE (within 0.005 m
+  of the 0.03 line against REFS) on all four suite / walkstop cells; the heads pass them.
