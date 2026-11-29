@@ -48,7 +48,7 @@ import hw_chain as H  # noqa: E402
 
 RT_SCRIPTS = H.RT_CAMP / "scripts"
 RT_SHORT = H.RT_CAMP / "short_arm"
-PREFIX = {"baseline": "RT6", "screen_tdr": "RT9", "screen": "RTA", "confirm": "RTC", "confirm_tdr": "RTF"}
+PREFIX = {"baseline": "RT6", "screen_tdr": "RT9", "screen": "RTA", "confirm": "RTC", "confirm_tdr": "RTF", "zs": "RTZ"}
 WATCH_ES = (1, 2)
 CONFIRM_SHIFT = 4                                         # logical es1-4 -> fresh es5-8 (readout_fresh EMAP_FRESH)
 NS: dict = {}
@@ -314,6 +314,21 @@ def plan_screen(ns) -> list:
     return short_rows(ns, items)
 
 
+def plan_zs(ns) -> list:
+    """PLAN step 8 (report-only): the record's c1 on the screen's rows -- slopes / ledge_down at the re-frozen bands
+    and R_suite, es1-2 -- beside TDR's screen (RT9) and baseline (RT6) rows; the same row docs, env seeds and build."""
+    M = ns["M"]
+    by = _rows(ns)
+    ck, sha = H.record_net("c1")
+    items = []
+    for rid in [ns["S"].row_id(k, b) for k, b in screen_bands(ns).items()] + ["R_suite"]:
+        for es in (1, 2):
+            items.append(("c1_record", by[rid], M.gate_step(f"W.zs_c1.{rid}.es{es}",
+                                                            name=M.row_name(PREFIX["zs"], sha, rid),
+                                                            ck=ck, row=by[rid], es=es, tp_out=M.OUT)))
+    return short_rows(ns, items)
+
+
 def plan_confirm(ns) -> list:
     """The pick AND TDR at fresh seeds (logical es + 4): every gated kind's gate band + every solved kind's R band at
     the frozen gate seeds, and every retention row at its env seeds (confirm-1 + confirm-2 of the arm)."""
@@ -373,7 +388,7 @@ def plan_watch(ns) -> list:
 
 
 PLANS = {"hwrt_baseline": plan_baseline, "hwrt_train": plan_train, "hwrt_screen": plan_screen,
-         "hwrt_confirm": plan_confirm, "hwrt_watch": plan_watch}
+         "hwrt_confirm": plan_confirm, "hwrt_watch": plan_watch, "hwrt_zs": plan_zs}
 
 
 def cmd_run(block: str, extra: list) -> int:
@@ -623,7 +638,7 @@ def main(argv=None) -> int:
     for c in ("rows-doc", "pin", "freeze", "pool", "pick", "confirm-read", "train-env-check", "watch-read"):
         sub.add_parser(c)
     r = sub.add_parser("run")
-    r.add_argument("--block", required=True, choices=("baseline", "train", "screen", "confirm", "watch"))
+    r.add_argument("--block", required=True, choices=("baseline", "train", "screen", "confirm", "watch", "zs"))
     r.add_argument("--list", action="store_true")
     r.add_argument("--print-dry", action="store_true", help="rt_queue's print-only dry pass (nothing launches)")
     a = ap.parse_args(argv)

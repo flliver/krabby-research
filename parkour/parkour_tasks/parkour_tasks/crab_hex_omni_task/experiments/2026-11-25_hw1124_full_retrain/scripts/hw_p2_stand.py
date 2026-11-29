@@ -47,7 +47,7 @@ sys.path.insert(0, str(HERE))
 import hw_chain as H  # noqa: E402
 
 P2_DIR = H.RT_CAMP / "p2"
-STEPS_EXTRA = ("controls", "rh_table")
+STEPS_EXTRA = ("controls", "rh_table", "zs_rows")
 CONTROL_NAMES = {"HOLD": "HOLD_HW_{sha8}", "R": "RH0_HW_{sha8}", "R_h_table": "RHT_HW_{sha8}"}
 
 
@@ -474,6 +474,77 @@ def step_rh_table(cfg, walker, PS) -> str:
     return f"R_h table {tdir.name}"
 
 
+ZS_SH = "SHZS_RT_{sha8}"          # the record's SH_RT beside this line's walker (PLAN step 8; + "z": its K5 rows)
+
+
+def step_zs_rows(cfg, walker, PS) -> str:
+    """PLAN step 8 (report-only): the record's SH_RT on the SH head's height rows and K5 rows, beside this line's
+    walker -- rsd_stand.step_sh_rows with the stand net swapped (same rows, walker spec, deadband, mask and stamp root
+    as the H19 SH head's), so the rows compare the stand nets alone."""
+    R, L = PS.R, PS.L
+    ck, sha = H.record_net("SH_RT")
+    st = R.spec().stage("sh")
+    db = str(st.get("deadband", "0.25"))
+    name = ZS_SH.format(sha8=walker["sha256"][:8])
+    sets = (("hrows", "height_rows", "manifest", name), ("k5rows", "k5_rows", "zero", name + "z"))
+    done = []
+    for which, key, kind, nm in sets:
+        rows = R.scen_rows(st[key])
+        todo = [f"{sc}@{es}" for sc, es, _ in rows if not R.complete_stamp(nm, sc, es)]
+        if not todo:
+            continue
+        dry = ["--dry-run"] if os.environ.get("HWZ_DRY") == "1" else []
+        if not dry:
+            PS.guard(f"zero-shot SH_RT ({which})")
+        rc = R.run(["bash", R.SH_SCRIPTS / "sh_eval_rows.sh", *dry, "--deadband", db, nm, "stand_net", kind, "armed", ck, "1",
+                    *todo], R.child_env({**R.walker_env(), "P2_OUT": R.P2_OUT}), PS.LOGS / f"zs.{which}.log",
+                   f"zero-shot SH_RT {which} {todo}")
+        if dry:
+            done.append(f"{which} DRY rc={rc} ({len(todo)} rows)")
+            continue
+        miss = [f"{sc}@{es}" for sc, es, _ in rows if not R.complete_stamp(nm, sc, es)]
+        if rc != 0 or miss:
+            raise R.Infra(f"zero-shot SH_RT sh_eval_rows.sh ({which}) rc={rc}; missing {miss}")
+        done.append(which)
+    if os.environ.get("HWZ_DRY") == "1":
+        return f"zero-shot SH_RT DRY {done}"
+    bad = [p for _w, key, _k, nm in sets for p in PS.rows_pin_problems(nm, R.scen_rows(st[key]))]
+    if bad:
+        raise L.Stop(f"zero-shot SH_RT rows not at the P2 pin: {bad[:4]}", 4)
+    # the SH head's table test (rsd_stand.step_sh_table) with SH_RT, in its own table root; no --videos (report-only)
+    rec_p = PS.STAND / "zs_sh_rt_table.json"
+    tab = L.read_json(rec_p)
+    if not (tab and Path(tab["dir"]).is_dir()):
+        out = PS.LOGS / "zs_table"
+        PS.guard("zero-shot SH_RT table test")
+        import time  # noqa: PLC0415
+
+        t0 = time.time()
+        rc = R.run(["bash", R.SH_SCRIPTS / "sh_table_test.sh", "--wait-idle", "--foreground", "--controllers",
+                    "stand_net", "--stand-ckpt", ck, "--label", name, "--deadband", db],
+                   R.child_env({**R.walker_env(), "SH_TABLE_OUT": out}), PS.LOGS / "zs.table.log",
+                   "zero-shot SH_RT table test")
+        latest = out / "LATEST"
+        tdir = (out / latest.read_text().strip()) if latest.is_file() else None
+        if rc != 0 or tdir is None or not tdir.is_dir() or tdir.stat().st_mtime < t0 - 1:
+            raise R.Infra(f"zero-shot sh_table_test.sh rc={rc}; LATEST -> {tdir}")
+        for s in (1, 2):
+            if not list(tdir.glob(f"stats_stand_net_s{s}__*.json")):
+                raise R.Infra(f"zero-shot table dir {tdir}: no stats_stand_net_s{s}__*.json")
+        tab = {"dir": str(tdir), "launched": t0, "recorded_at": L.now()}
+        L.write_json(rec_p, tab)
+        done.append("table")
+    L.write_json(PS.STAND / "zs_sh_rt.json", {
+        "name": name, "k5_name": name + "z", "ckpt": str(ck), "sha256": sha, "deadband": db, "walker": walker,
+        "head_compared": PS.SH, "table": tab["dir"],
+        "rows": {key: [f"{sc}@{es}" for sc, es, _ in R.scen_rows(st[key])] for _w, key, _k, _n in sets},
+        "plant": cfg["plant"], "written_at": L.now()})
+    return f"zero-shot SH_RT rows {done or 'complete (skipped)'} beside {walker['sha256'][:8]}"
+
+
+STEPS_EXTRA_FN = {"controls": step_controls, "rh_table": step_rh_table, "zs_rows": step_zs_rows}
+
+
 def main(argv=None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     step = argv[0] if argv else ""
@@ -484,7 +555,7 @@ def main(argv=None) -> int:
         return 1
     try:
         if step in STEPS_EXTRA:
-            note = {"controls": step_controls, "rh_table": step_rh_table}[step](cfg, walker, PS)
+            note = STEPS_EXTRA_FN[step](cfg, walker, PS)
         elif step in PS.STEPS:
             note = PS.STEPS[step]() or ""
         else:

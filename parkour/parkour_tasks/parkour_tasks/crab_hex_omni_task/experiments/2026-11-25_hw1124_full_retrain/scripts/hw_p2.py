@@ -318,9 +318,96 @@ def cmd_n_read(line: str) -> int:
     return 0
 
 
+# ============================================================================== PLAN step 8: the zero-shot control
+#: the record's nets registered beside the new lineage's in their own rsd_gate registry (results/<run>/p2/zs); rows
+#: are named by sha in the chain's shared RSD stamp root, so the new lineage's first launches are reused as recorded
+ZS_POLICIES = (("ZS_C1S", "C1S", "student"), ("ZS_C1", "c1", "teacher"))
+
+
+def zs_setup(register: bool = True):
+    """(config, the main line's teacher head, the zs results dir, the new student pick) + the zs registry."""
+    cfg, t, res_main = cfg_line("main")
+    sn = H.read_json(res_main / "student_n.json") or {}
+    pick = sn.get("student") or {}
+    if sn.get("verdict") != "PASS" or not pick.get("checkpoint"):
+        raise H.ChainError(f"no PASS student_n.json with a student in {res_main} ({sn.get('verdict')})")
+    res = Path(cfg["results"]["p2"]) / "zs"
+    res.mkdir(parents=True, exist_ok=True)
+    if register:
+        todo = [("pin",)] + [("policy", "add", n, "--checkpoint", H.record_net(k)[0], "--role", r)
+                             for n, k, r in ZS_POLICIES]
+        todo += [("policy", "add", "PICK", "--checkpoint", pick["checkpoint"], "--role", "student"),
+                 ("policy", "add", TEACHER_POLICY, "--checkpoint", t["ckpt"], "--role", "teacher")]
+        for args in todo:
+            rc = gate_cli(cfg, res, *args)
+            if rc != 0:
+                raise H.ChainError(f"rsd_gate {' '.join(map(str, args))} rc={rc} (zs registry {res})")
+    return cfg, t, res, pick
+
+
+def cmd_zs_rows(dry: bool) -> int:
+    """The zero-shot N rows (AUDIT step 8: depth-student rows double-launched and pooled, both sides): C1S's two
+    launches of every N row, PICK's second launch of field_hard / L000 (its x0.7 L090 second launch is recorded), and
+    c1 once as the teacher-side comparator of TDR (the teacher is insensitive to the launch class)."""
+    cfg, _t, res, _pick = zs_setup()
+    L, G = _lib(cfg, res)
+    S0, Z, ZT = L.policy("PICK"), L.policy("ZS_C1S"), L.policy("ZS_C1")
+    rows = list(n_rows(L, Z).values()) + list(n_rows(L, Z, RL).values())
+    rows += [r for k, r in n_rows(L, S0, RL).items() if k.split("@")[0] not in DOUBLE_LAUNCH]
+    rows += list(n_rows(L, ZT).values())
+    R = G.Runner(dry, "hw_zs_rows")
+    try:
+        R.run_all(rows)
+    except L.Stop as s:
+        print(f"HWP2 ZSROWS STOP {s.why}")
+        return s.code
+    print(f"HWP2 ZSROWS done {R.n} rows")
+    return 0
+
+
+def cmd_zs_read() -> int:
+    """PLAN step 9's per-row comparison, report-only: completion new >= zero-shot - max(0.05, 2 SE)
+    (select_student.completion_pairs, the sel stage's completion_margin) on each N row family -- student side PICK vs
+    C1S pooled over two launches, teacher side TDR vs c1 on the first launch."""
+    cfg, _t, res, _pick = zs_setup(register=False)
+    L, _G = _lib(cfg, res)
+    TH = L.thm()
+    pin = L.launch_pin()
+    sides = {"student": (L.policy("PICK"), L.policy("ZS_C1S"), ("", RL)),
+             "teacher": (L.policy(TEACHER_POLICY), L.policy("ZS_C1"), ("",))}
+    out = {"rule": "new >= zero-shot - max(0.05, 2 SE), completion per N row family (report-only; PLAN step 9)",
+           "plant": cfg["plant"], "problems": [], "sides": {}}
+    for side, (new, zs, suffixes) in sides.items():
+        out["sides"][side] = {"new": new, "zero_shot": zs, "rows": {}}
+        for key in N_ROWS:
+            ls = [_launch(L, TH, n_rows(L, new, sfx), n_rows(L, zs, sfx), key, pin, out["problems"])
+                  for sfx in suffixes]
+            if any(x is None for x in ls):
+                out["problems"].append(f"{side} {key}: a launch is missing or invalid")
+                continue
+            a, b = _pool(ls)
+            fam = "field_hard" if key == "field_hard" else "field_light"
+            pair = next(x for x in L.ss().completion_pairs({fam: a}, {fam: b}, L.completion_cfg()) if x["row"] == fam)
+            pair = dict(pair)
+            ent = {**pair, "new": pair.pop("student", None), "zero_shot": pair.pop("tstar", None), "n": len(a),
+                   "launches": len(ls)}
+            out["sides"][side]["rows"][key] = ent
+    out["verdict"] = ("INCOMPLETE" if out["problems"] else
+                      "NON-INFERIOR" if all(v.get("pass") for s in out["sides"].values() for v in s["rows"].values())
+                      else "INFERIOR ON " + ", ".join(f"{s} {k}" for s, d in out["sides"].items()
+                                                      for k, v in d["rows"].items() if not v.get("pass")))
+    H.write_json_atomic(res / "zs_n.json", out)
+    for side, d in out["sides"].items():
+        for k, v in d["rows"].items():
+            print(f"HWP2 ZSREAD {side} {k}: new {v['new']} vs zero-shot {v['zero_shot']} (margin {v.get('margin')}, "
+                  f"line {v.get('line')}, n {v['n']}, launches {v['launches']}) -> {'pass' if v.get('pass') else 'FAIL'}")
+    print(f"HWP2 ZSREAD {out['verdict']} problems {out['problems'][:3]}")
+    return 0
+
+
 # ============================================================================== stands (p2_stand re-pointed)
 STAND_STEPS = ("preflight", "refs", "controls", "sn_train", "sn_rows", "sn_read", "sh_train", "sh_table", "sh_rows",
-               "rh_rows", "rh_table", "sh_read")
+               "rh_rows", "rh_table", "sh_read", "zs_rows")
 
 
 def cmd_stand(step: str, line: str) -> int:
@@ -343,6 +430,9 @@ def main(argv=None) -> int:
         if c == "n-rows":
             q.add_argument("--print-dry", action="store_true")
             q.add_argument("--relaunch", action="store_true")
+    z = sub.add_parser("zs-rows")
+    z.add_argument("--print-dry", action="store_true")
+    sub.add_parser("zs-read")
     s = sub.add_parser("stand")
     s.add_argument("step", choices=STAND_STEPS)
     s.add_argument("--line", choices=("main", "tdr"), default="main")
@@ -355,6 +445,10 @@ def main(argv=None) -> int:
         return cmd_n_rows(a.line, a.print_dry, a.relaunch)
     if a.cmd == "n-read":
         return cmd_n_read(a.line)
+    if a.cmd == "zs-rows":
+        return cmd_zs_rows(a.print_dry)
+    if a.cmd == "zs-read":
+        return cmd_zs_read()
     return cmd_stand(a.step, a.line)
 
 

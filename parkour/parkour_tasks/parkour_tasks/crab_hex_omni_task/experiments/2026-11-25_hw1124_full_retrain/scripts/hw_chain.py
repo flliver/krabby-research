@@ -87,6 +87,26 @@ STAGE_H = {
     "stand_sh_table": 0.3, "stand_sh_rows": 0.8, "stand_sh_read": 0.1, "done": 0.0,
 }
 TCTL_H = 3.5
+#: PLAN step 8's zero-shot control: the omni policy of record (policy/manifest.yaml, baked 2026-11-14), run on this
+#: plant beside the new lineage. C1S's .pt is cited, not bundled (the manifest's ``source``, the main checkout's logs).
+RECORD = {
+    "c1": (OMNI / "policy" / "rt_11_p3b_rough" / "model_29500.pt",
+           "6d1f29be8bf4504fd53fd20018dbab38ff60c6ccb32d7bd885f3ab15eaaed3c1"),
+    "C1S": (MAIN / "parkour/logs/rsl_rl/crab_hex_omni_student/2026-11-12_15-08-00_RT_ST_s19/model_34499.pt",
+            "6b48ef33d26b9523c764f48c664897d756838bb1ca70424492f8f7bdf54236a1"),
+    "SH_RT": (OMNI / "policy" / "rt_stand_net" / "model_5000.pt",
+              "6f8b558e1eda9d9e795104ff79101ebfd0a1e133ac05ad7868d994bfbd3b4e4c"),
+}
+
+
+def record_net(key: str) -> tuple[Path, str]:
+    """(checkpoint, sha256) of one policy-of-record net, its bytes checked against the manifest's sha256."""
+    ck, sha = RECORD[key]
+    if not ck.is_file() or sha256_file(ck) != sha:
+        raise ChainError(f"record net {key}: {ck} missing or not sha {sha[:8]}")
+    return ck, sha
+
+
 #: RT HALT_R: the R tracking lines the record overruled (track_err, yaw; CHARTER post-audit edit) -- accepted
 RT_HALT_R_ACCEPT = (re.compile(r"^track_err (fwd|side|back|diag) suite es\d+$"),
                     re.compile(r"^yaw_progress turn suite es\d+$"))
