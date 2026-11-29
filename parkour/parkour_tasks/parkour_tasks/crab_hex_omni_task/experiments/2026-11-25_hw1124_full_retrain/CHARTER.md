@@ -287,3 +287,14 @@ plan approved to execute 2026-11-26 ("Go").
   changed. The pre-fix gate files are kept as gates/*.keymismatch_20261129.json; decisions.json still carries the
   queue's accept_chance entries, superseded by this entry. Body height: the controls sit KNIFE-EDGE (within 0.005 m
   of the 0.03 line against REFS) on all four suite / walkstop cells; the heads pass them.
+- 2026-11-29 15:23 STEP 8 ZERO-SHOT CONTROL LAUNCHED (report-only; eb62c5b1, reads 2nd commit). The record's nets
+  (policy/manifest.yaml, shas checked): c1 6d1f29be, C1S 6b48ef33, SH_RT 6f8b558e, on A15+B_hw1124. One detached
+  serial runner under the queue lock (`scripts/hw_zs_launch.sh`, sentinels queue/zs.log): (1) the N rows in their own
+  rsd_gate registry results/H19/p2/zs -- C1S both launches of every N row (AUDIT step 8: depth-student rows
+  double-launched and pooled), PICK's second field_hard / L000 launch (so both students pool two launches), c1 once
+  as TDR's teacher-side comparator: 30 rows; (2) SH_RT on the SH head's 4 height + 9 K5 rows and its table test,
+  BESIDE TDR on H19's walker spec (only the stand net differs; the record paired SH_RT with c1 -- a design choice,
+  disclosed); (3) c1 on the RT screen rows (slopes b3, ledge_down b2, R_suite; es1-2), 6 rows. Reads: `hw_p2.py
+  zs-read` (new >= zero-shot - max(0.05, 2 SE) per N row), `hw_p2.py stand zs_read` (the SH gate on SH_RT ->
+  gates/sh_zs.json), `hw_rt.py zs-read` (the RT pick's reader on c1 vs TDR). Same day as H19's student rows (05:37-
+  06:53) and double-launched. ~3.4 GPU-h.
