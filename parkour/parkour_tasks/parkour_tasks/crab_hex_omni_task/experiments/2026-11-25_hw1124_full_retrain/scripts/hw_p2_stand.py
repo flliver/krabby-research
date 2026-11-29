@@ -474,18 +474,54 @@ def step_rh_table(cfg, walker, PS) -> str:
     return f"R_h table {tdir.name}"
 
 
-ZS_SH = "SHZS_RT_{sha8}"          # the record's SH_RT beside this line's walker (PLAN step 8; + "z": its K5 rows)
+ZS_SH = "SHZS_RT_{sha8}"          # the record's SH_RT beside the record's c1 (PLAN step 8; + "z": its K5 rows)
+#: c1's training agent.yaml (the RT_s19 run dir, hardlinked into the main checkout's logs; same architecture as TDR's)
+C1_AGENT_YAML = H.MAIN / "parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-10_23-43-01_RT_s19/params/agent.yaml"
+
+
+def estimator_match(stand_ck, walker_ck) -> tuple[bool, str]:
+    """CPU copy of sn_stand_net_eval's bind_s1 refusal (PLAN D1 / map risk L5: a stand net's estimator is its walker's,
+    frozen): (equal, why) on the two checkpoints' estimator_state_dict, before any Isaac launch."""
+    import torch  # noqa: PLC0415
+
+    a = torch.load(str(stand_ck), map_location="cpu", weights_only=False).get("estimator_state_dict")
+    b = torch.load(str(walker_ck), map_location="cpu", weights_only=False).get("estimator_state_dict")
+    if not isinstance(a, dict) or not isinstance(b, dict):
+        return False, "no estimator_state_dict"
+    if set(a) != set(b):
+        return False, f"keys differ ({sorted(set(a) ^ set(b))[:4]})"
+    bad = [k for k in sorted(a) if not (a[k].shape == b[k].shape and torch.equal(a[k], b[k]))]
+    return (not bad), (f"{bad[0]}: values differ" if bad else "equal")
+
+
+def zs_walker_env(PS) -> tuple[dict, dict]:
+    """The stand rows' walker env with the record's c1 in the chain teacher's place (CHARTER 2026-11-29: SH_RT carries
+    c1's frozen estimator, so the eval refuses it beside TDR). SN_WALKER_ST stays this run's REFS suite@1 stamp: the
+    row eval reads only its env_vars, which differ from the record's own c1 REFS stamp in the plant variables alone."""
+    env = PS.R.walker_env()
+    ck, sha = H.record_net("c1")
+    if not C1_AGENT_YAML.is_file():
+        raise PS.R.Infra(f"c1's agent.yaml missing: {C1_AGENT_YAML}")
+    sp = json.loads(env["SN_WALKER_SPEC"])
+    sp.update(S1_CKPT=str(ck), S1_SHA256=sha, S1_AGENT_YAML=str(C1_AGENT_YAML))
+    env.update(SN_WALKER_SPEC=json.dumps(sp, sort_keys=True), SN_WALKER_CK=str(ck))
+    return env, {"ckpt": str(ck), "sha256": sha, "env_stamp": env["SN_WALKER_ST"]}
 
 
 def step_zs_rows(cfg, walker, PS) -> str:
-    """PLAN step 8 (report-only): the record's SH_RT on the SH head's height rows and K5 rows, beside this line's
-    walker -- rsd_stand.step_sh_rows with the stand net swapped (same rows, walker spec, deadband, mask and stamp root
-    as the H19 SH head's), so the rows compare the stand nets alone."""
+    """PLAN step 8 (report-only): the record's SH_RT on the SH head's height rows, K5 rows and table test, beside the
+    record's c1 (its own walker: the stand net's estimator is c1's) -- rsd_stand.step_sh_rows with the walker and the
+    stand net swapped (same rows, overlay, env vars, deadband, mask and stamp root as the H19 SH head's). The rows
+    compare stack against stack: TDR + SH against c1 + SH_RT ("keep the old nets on the new leg")."""
     R, L = PS.R, PS.L
     ck, sha = H.record_net("SH_RT")
+    wenv, zw = zs_walker_env(PS)
+    ok, why = estimator_match(ck, zw["ckpt"])
+    if not ok:
+        raise L.Stop(f"zero-shot SH_RT: its estimator is not c1's ({why}); the eval would refuse it", 4)
     st = R.spec().stage("sh")
     db = str(st.get("deadband", "0.25"))
-    name = ZS_SH.format(sha8=walker["sha256"][:8])
+    name = ZS_SH.format(sha8=zw["sha256"][:8])
     sets = (("hrows", "height_rows", "manifest", name), ("k5rows", "k5_rows", "zero", name + "z"))
     done = []
     for which, key, kind, nm in sets:
@@ -497,7 +533,7 @@ def step_zs_rows(cfg, walker, PS) -> str:
         if not dry:
             PS.guard(f"zero-shot SH_RT ({which})")
         rc = R.run(["bash", R.SH_SCRIPTS / "sh_eval_rows.sh", *dry, "--deadband", db, nm, "stand_net", kind, "armed", ck, "1",
-                    *todo], R.child_env({**R.walker_env(), "P2_OUT": R.P2_OUT}), PS.LOGS / f"zs.{which}.log",
+                    *todo], R.child_env({**wenv, "P2_OUT": R.P2_OUT}), PS.LOGS / f"zs.{which}.log",
                    f"zero-shot SH_RT {which} {todo}")
         if dry:
             done.append(f"{which} DRY rc={rc} ({len(todo)} rows)")
@@ -522,7 +558,7 @@ def step_zs_rows(cfg, walker, PS) -> str:
         t0 = time.time()
         rc = R.run(["bash", R.SH_SCRIPTS / "sh_table_test.sh", "--wait-idle", "--foreground", "--controllers",
                     "stand_net", "--stand-ckpt", ck, "--label", name, "--deadband", db],
-                   R.child_env({**R.walker_env(), "SH_TABLE_OUT": out}), PS.LOGS / "zs.table.log",
+                   R.child_env({**wenv, "SH_TABLE_OUT": out}), PS.LOGS / "zs.table.log",
                    "zero-shot SH_RT table test")
         latest = out / "LATEST"
         tdir = (out / latest.read_text().strip()) if latest.is_file() else None
@@ -535,7 +571,7 @@ def step_zs_rows(cfg, walker, PS) -> str:
         L.write_json(rec_p, tab)
         done.append("table")
     L.write_json(PS.STAND / "zs_sh_rt.json", {
-        "name": name, "k5_name": name + "z", "ckpt": str(ck), "sha256": sha, "deadband": db, "walker": walker,
+        "name": name, "k5_name": name + "z", "ckpt": str(ck), "sha256": sha, "deadband": db, "walker": zw,
         "head_compared": PS.SH, "table": tab["dir"],
         "rows": {key: [f"{sc}@{es}" for sc, es, _ in R.scen_rows(st[key])] for _w, key, _k, _n in sets},
         "plant": cfg["plant"], "written_at": L.now()})
@@ -545,11 +581,15 @@ def step_zs_rows(cfg, walker, PS) -> str:
 def step_zs_read(cfg, walker, PS) -> str:
     """PLAN steps 8-9 (report-only): the SH head's own gate read (sh_read + sn_calib K5 + pipeline.stand_gate D2: the
     same REFS, controls, thresholds and Z1 floor-term fix) on the zero-shot SH_RT rows -> gates/sh_zs.json, beside the
-    H19 SH head's gates/sh.json. No decision is taken on it."""
+    H19 SH head's gates/sh.json. No decision is taken on it. Its REFS and controls are TDR's (this run's), so a line
+    read against them mixes c1's walking with SH_RT's standing: descriptive only."""
     import time  # noqa: PLC0415
 
     R, L = PS.R, PS.L
     zs = PS.need(PS.STAND / "zs_sh_rt.json", "the zero-shot SH_RT rows record (step zs_rows)")
+    wenv, zw = zs_walker_env(PS)
+    if zs.get("walker", {}).get("sha256") != zw["sha256"]:
+        raise R.Infra(f"zs_sh_rt.json was recorded beside {str(zs.get('walker', {}).get('sha256'))[:8]}, not c1")
     name, namez = zs["name"], zs["k5_name"]
     st = R.spec().stage("sh")
     miss = [f"{nm}:{sc}@{es}" for key, nm in (("height_rows", name), ("k5_rows", namez))
@@ -558,7 +598,7 @@ def step_zs_read(cfg, walker, PS) -> str:
         raise R.Infra(f"zero-shot SH_RT rows missing {miss}")
     rspec = R.pp().sh_read_spec(R.spec(), st, name, Path(zs["table"]), PS.REFS)
     L.write_json(PS.STAND / "zs_sh_read_spec.json", rspec)
-    env = R.child_env({**R.walker_env(), "P2_OUT": R.P2_OUT})
+    env = R.child_env({**wenv, "P2_OUT": R.P2_OUT})
     t0 = time.time()
     rcr = R.run([L.PY, "-I", R.SH_SCRIPTS / "sh_read.py", "--spec", PS.STAND / "zs_sh_read_spec.json", "--json",
                  PS.STAND / "zs_sh_read.json", "--md", PS.STAND / "zs_sh_read.md"], env, PS.LOGS / "zs.read.log",
@@ -571,7 +611,7 @@ def step_zs_read(cfg, walker, PS) -> str:
     rec = {"stage": "sh", "name": name, "ckpt": zs["ckpt"], "sha256": zs["sha256"], "refs": PS.REFS,
            "read": str(PS.STAND / "zs_sh_read.json"), "k5_calib": str(PS.STAND / "zs_sh_k5_calib.json"),
            "table": zs["table"], "reader_rc": {"sh_read": rcr, "sn_calib_k5": rck},
-           "walker": {"ckpt": walker["ckpt"], "sha256": walker["sha256"]}, "zero_shot": True}
+           "walker": {"ckpt": zw["ckpt"], "sha256": zw["sha256"]}, "zero_shot": True}
     res = PS.gate("sh", "D2", rec, out_name="sh_zs")
     return (f"zero-shot SH_RT gate read {res['verdict']}: {len(res['decisive'])} decisive, halt "
             f"{len(res['halt_lines'])} {res['halt_lines'][:6]}")
