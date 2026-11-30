@@ -90,7 +90,7 @@ class Child:
             t = time.time()
             self.lines.append((t, ln))
             self.q.put((t, ln))
-            if ln.startswith("SAY recorder "):
+            if ln.startswith("SAY recorder /") and self.recorder_dir is None:     # the first line only
                 self.recorder_dir = Path(ln.split(" ", 2)[2])
 
     def expect(self, pattern: str, timeout: float = 60.0, *, answer=None):

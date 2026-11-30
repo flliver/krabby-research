@@ -299,8 +299,8 @@ class Runner:
             n += 1
             ev = self.state.feed(line, t)
             ph = self.post_h
-            if ph is not None and ph["b1"] is None and self.state.batch_t0 > ph["t_w"]:
-                ph["b1"] = self.state.batches  # the first read batch that STARTED after the H write (_post_h_frames)
+            if ph is not None and ph["t1"] is None and t > ph["t_w"]:
+                ph["t1"] = t                   # the first line received after the H write (_post_h_frames)
             trig += self.monitor.on_event(ev)
             if ev.kind == "telemetry":
                 trig += self.monitor.on_joints(self.state, ev.data.get("joints", ()))
@@ -373,7 +373,7 @@ class Runner:
             raise
         t_w = time.monotonic()
         jog = set(jogged) | carried | (self.post_h["jogged"] if self.post_h else set())
-        self.post_h = {"t0": t_w, "t_w": t_w, "b1": None, "until": t_w + self.s.post_h_watch_s, "jogged": jog,
+        self.post_h = {"t0": t_w, "t_w": t_w, "t1": None, "until": t_w + self.s.post_h_watch_s, "jogged": jog,
                        "dirty": False, "last_resend": t_w, "driven": [], "extended": False}
         self.post_h_result = None
         for _ in range(2):
@@ -386,16 +386,19 @@ class Runner:
 
     def _post_h_frames(self, n: str) -> list:
         """A joint's frames that show the board AFTER the H (HOST_REVIEW_3 B2: judged in the stream, never on host
-        time), by read-batch membership: only frames of batches LATER than the first batch that started after the
-        H write (strictly), minus that joint's first ``post_h_skip_frames`` of them (one board frame plus FRONT's
-        relay). A batch already open at the write and the first batch after it may both hold frames from before
-        the H (on the laptop a batch holds frames up to ~0.41 s old); a later batch was read after the first one
-        drained the port, so its frames were made after the write. Samples are ``(t, raw, pwm, en, pos, batch)``
-        (:data:`~snr.telemetry.BATCH_JOIN_S` joins a batch's lines, stamped one by one)."""
+        time). The first read batch after the write may hold frames from before the H (on the laptop a batch holds
+        frames up to ~0.41 s old): it is every line received within ``post_h_first_batch_s`` of the first line
+        received after the write (strictly after: a line stamped in the same clock tick as the write is older). A
+        batch's lines are stamped one by one, so it spans up to ~22 ms (~38 ms with Windows' 15.6 ms tick); a later
+        batch was read after that one drained the port, so its frames were made after the write. Then that joint's
+        first ``post_h_skip_frames`` frames are skipped too (one board frame plus FRONT's relay). Under undelayed
+        delivery the window costs about one frame. The window is fixed, never chained: a stream with a line every
+        ~17 ms would chain into one endless "batch" and no watch would ever verify (review r4 follow-up)."""
         ph = self.post_h
-        if ph is None or ph["b1"] is None:
+        if ph is None or ph["t1"] is None:
             return []
-        frames = [f for f in self.state.samples.get(n, ()) if f[5] > ph["b1"]]
+        after = ph["t1"] + float(self.s.post_h_first_batch_s)
+        frames = [f for f in self.state.samples.get(n, ()) if f[0] > after]
         return frames[int(self.s.post_h_skip_frames):]
 
     def _post_h_service(self, now: float) -> None:

@@ -54,8 +54,11 @@ class Settings:
     leg_spread_edges: float = 60.0             # B5 sets it from the unloaded spread
     tilt_rad: float = 0.1
     post_h_watch_s: float = 1.0                # after every H: telemetry must show every joint undriven
-    post_h_skip_frames: int = 2                # after the first receipt batch past the H, a joint's first frames
-                                               # may still predate the H at the board (one frame plus FRONT's relay)
+    post_h_first_batch_s: float = 0.06         # the first read batch after the H: every line received within this
+                                               # of the first line after the write (a batch spans <= ~22 ms, ~38 ms
+                                               # with Windows' 15.6 ms clock tick)
+    post_h_skip_frames: int = 2                # then a joint's first frames may still predate the H at the board
+                                               # (one frame plus FRONT's relay)
     table_hip_max: float = 560.0
     table_hip_abort_margin: float = 20.0
     floor_hip_band: tuple = (337.0, 594.0)     # D6: posture map 0.80-0.91 m (397-534) + 60
@@ -144,6 +147,7 @@ class Settings:
         rng("joint_stale_lines", 2, 6)
         rng("link_silence_s", 0.45, 0.7)
         rng("post_h_skip_frames", 1, 5)
+        rng("post_h_first_batch_s", 0.03, 0.15)
         for name in ("follower_stale_frames", "joint_stale_lines", "post_h_skip_frames", "c1_still_frames"):
             if not isinstance(getattr(self, name), int) or isinstance(getattr(self, name), bool):
                 out.append(f"{name}={getattr(self, name)!r}: a whole number of frames / lines")
@@ -227,6 +231,7 @@ PROVISIONAL = {
                              "11-30: 1, rarely 2-3)",
     "joint_stale_lines": "B3 / the A4 soak (C11, runner addition)",
     "link_silence_s": "the A4 soak (runner addition: above the batch max, 11-30 max 0.41 s; below fw3's watchdog)",
+    "post_h_first_batch_s": "the A4 soak's batch span (11-30 batches span <= ~22 ms of per-line stamps)",
     "post_h_skip_frames": "runner choice (one board frame plus FRONT's relay; not measurable by a receive-only soak)",
     "loop_stall_extra_s": "B3 (PLAN 100 ms: the absolute gap between runner service passes)",
     "net_hz": "B3 (command rate)",

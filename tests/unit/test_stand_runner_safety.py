@@ -142,7 +142,7 @@ def past_first_batch(r, link):
     """After an H: the first receipt batch (ignored by the watch) and the skipped frames, all clean."""
     batch(link)
     r.service()
-    time.sleep(0.03)                                  # > BATCH_JOIN_S: a separate read batch
+    time.sleep(r.s.post_h_first_batch_s + 0.02)       # past the first-batch window: a separate read batch
     batch(link, n=r.s.post_h_skip_frames)
     r.service()
     time.sleep(0.03)
@@ -1076,7 +1076,7 @@ def test_n03_b2_driven_frames_in_the_first_batch_and_the_skipped_frames_are_not_
     time.sleep(0.3)                                   # far past any host-time grace
     batch(link, n=6, pwm=150, en=1)                   # the first batch: 6 driven frames per board
     r.service()
-    time.sleep(0.03)
+    time.sleep(r.s.post_h_first_batch_s + 0.02)
     for _ in range(r.s.post_h_skip_frames):           # then the skipped frames, driven too
         batch(link, pwm=150, en=1)
         r.service()
@@ -1709,7 +1709,7 @@ def test_r02_arm_link_refuses_any_unclean_watch(rig, state):
 
     r, link, port, con = rig
     if state == "running":
-        r.post_h = {"t0": 0, "t_w": 0, "b1": None, "until": time.monotonic() + 60, "jogged": set(), "dirty": False,
+        r.post_h = {"t0": 0, "t_w": 0, "t1": None, "until": time.monotonic() + 60, "jogged": set(), "dirty": False,
                     "last_resend": 0, "driven": [], "extended": False}
     elif state == "dirty":
         r.post_h_result = {"clean": False, "driven": ["MLHL"], "unverified": [], "jogged": []}
@@ -2113,3 +2113,25 @@ def test_review_r4_soak_skips_the_start_up():
     a = analyse(rx, Settings())
     assert a["startup_s"] == pytest.approx(2.5) and a["gaps_s"]["max"] < 0.2 and not a["notes"]
     assert a["batch_span_s"]["max"] < 0.03 and a["monotonic_resolution_s"] is not None
+
+
+def test_review_r4_an_undelayed_stream_still_verifies(rig):
+    """The follow-up to the review's Major 1: lines arriving one by one every ~17 ms (no batching) must not chain
+    into one endless "first batch": the watch verifies clean."""
+    r, link, port, con = rig
+    r.s.post_h_watch_s = 1.0
+    stop = threading.Event()
+
+    def run():
+        while not stop.is_set():
+            for role, joints in BOARD_JOINTS.items():
+                link.rx.put((time.monotonic(), _line(role, joints)))
+                stop.wait(0.017)
+    th = threading.Thread(target=run, daemon=True)
+    th.start()
+    try:
+        r.tool_h("t")
+        assert r.wait_post_h() is True
+    finally:
+        stop.set()
+        th.join()

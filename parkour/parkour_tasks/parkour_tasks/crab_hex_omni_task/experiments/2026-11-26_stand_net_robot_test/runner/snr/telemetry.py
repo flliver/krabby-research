@@ -42,11 +42,12 @@ KNEE_TRAVEL_RE = re.compile(r"^CAL (\w+) KNEE (\w+KL) .*\btravel=(\d+)")
 #: FRONT's relay-loss line (arduino.ino: more than 337 B of follower data without a newline; the whole follower
 #: line is dropped; printed at most once a second per follower). HOST_REVIEW_3 B4: one lost follower line.
 ERR_FWD_RE = re.compile(r"^ERR FWD (LEFT|RIGHT): line overflow")
-#: two lines received within this of each other belong to one read batch. Lines of one batch are stamped one by one
-#: as readline returns them (~0.4-1 ms apart: a 24-line batch spans ~11-22 ms), and on Windows before Python 3.13
-#: ``time.monotonic()`` ticks at 15.6 ms, so a batch read across a tick shows a 15.6 ms step: 20 ms joins both.
-#: Two real batches closer than this merge into one, which only widens the post-H watch's excluded first batch.
-BATCH_JOIN_S = 0.020
+#: two lines received within this of each other belong to one read batch, for the STATISTICS only (the soak, B3's
+#: report). Lines of one batch are stamped one by one as readline returns them (~0.4-1 ms apart), so a batch chains;
+#: an undelayed stream (a line every ~17 ms) stays separate lines. With ``time.monotonic()`` on Windows before
+#: Python 3.13 (15.6 ms ticks) a batch read across a tick splits in two here: the soak stamps with perf_counter.
+#: The post-H watch does not chain batches (an undelayed stream would be one endless batch): see Runner._post_h_frames.
+BATCH_JOIN_S = 0.005
 
 
 @dataclass
