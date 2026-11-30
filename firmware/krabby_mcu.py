@@ -47,6 +47,65 @@ def parse_ver_reply(line: str) -> Optional[list[tuple[str, str, str]]]:
     return result
 
 
+def commit_token_matches(token: str, commit: str) -> bool:
+    """True when a VER commit token is ``commit`` or ``commit`` plus a pin suffix.
+
+    fw3 prints ``<sha>-REV3`` (``dev-local-REV3`` for a dev build) where hallcal-1125
+    printed ``<sha>``: compare by prefix, never by equality. A bare prefix test would
+    also accept ``abc1234`` for ``abc12`` -- that is intended (a short sha).
+    """
+    return bool(commit) and str(token).startswith(commit)
+
+
+def pin_revision(commit_token: str) -> Optional[int]:
+    """The board's pin revision from a VER commit token (``...-REV3`` -> 3), else None.
+
+    None for firmware that predates fw3 (no suffix) and for a malformed suffix.
+    """
+    head, sep, tail = str(commit_token).rpartition("-REV")
+    if not sep or not head or not tail.isascii() or not tail.isdigit():
+        return None
+    return int(tail)
+
+
+def parse_wdog_line(line: Optional[str]) -> Optional[Dict[str, object]]:
+    """Parse the ``C WDOG`` answer. Returns None for any other line.
+
+    ``WDOG <ROLE> on timeout_ms=750 state=<idle|armed|stopped> cal=<on|exempt> fw=<v> pins=REV<n>``
+    ``WDOG <ROLE> off fw=<version> pins=REV<n>``  (watchdog compiled out)
+
+    The result has ``role``, ``enabled`` (bool), ``timeout_ms`` (int or None), ``state``,
+    ``cal``, ``fw``, ``pins`` (str or None when absent) and ``extra`` (any other
+    ``key=value`` token). Extra tokens never make a line unparsable; a line whose third
+    word is neither ``on`` nor ``off`` is None.
+    """
+    if not line:
+        return None
+    words = line.split()
+    if len(words) < 3 or words[0] != "WDOG" or words[2] not in ("on", "off"):
+        return None
+    fields: Dict[str, str] = {}
+    for word in words[3:]:
+        key, sep, value = word.partition("=")
+        if sep and key:
+            fields[key] = value
+    timeout_ms: Optional[int] = None
+    raw_timeout = fields.pop("timeout_ms", None)
+    if raw_timeout is not None and raw_timeout.isascii() and raw_timeout.isdigit():
+        timeout_ms = int(raw_timeout)
+    result: Dict[str, object] = {
+        "role": words[1],
+        "enabled": words[2] == "on",
+        "timeout_ms": timeout_ms,
+        "state": fields.pop("state", None),
+        "cal": fields.pop("cal", None),
+        "fw": fields.pop("fw", None),
+        "pins": fields.pop("pins", None),
+        "extra": fields,
+    }
+    return result
+
+
 def _raw_rx_to_stderr() -> bool:
     """When True, every non-empty decoded line is printed to stderr (see __main__.py --debug)."""
     v = os.environ.get("KRABBY_MCU_RAW_RX", "").strip().lower()
@@ -92,6 +151,12 @@ CAL_KNEE_PARK_BAND_MAX_EDGES = 280
 # while S - 521 lies in the 244-280 band (CAL_KNEE_TRAVEL_QUIET), WARNs out to
 # CAL_KNEE_TRAVEL_LIMITS (T and Neutral off by 785 - S) and fails beyond, before
 # the park.
+# fw3 changes the judging, not these values (they still mirror the firmware header,
+# and CAL_KNEE_TRAVEL_LIMITS is still FL's absolute FAIL window): each knee is judged
+# against its own nominal N (its saved stroke, else FL 777, FR 790, RL 797, ML 792,
+# RR 812, MR 807) with a quiet band of N +- 12, and (F2, the default) a travel outside
+# that band FAILs at the knee's uncurl switch before the park, instead of the WARN.
+# The park drive now stops 8 edges short of its target (PARK lines read ~513).
 CAL_KNEE_STROKE_EDGES = 785
 CAL_KNEE_SWITCH_PARK_EDGES = CAL_KNEE_STROKE_EDGES - CAL_KNEE_PARK_EDGES
 CAL_KNEE_SWITCH_BAND_EDGES = (
@@ -127,7 +192,7 @@ JOINT_CURL_PWM_SIGN = {
     "KL": CAL_KNEE_CURL_PWM_SIGN,
 }
 # How many recent CAL lines the SDK keeps for UIs.
-CAL_RECENT_LINES = 64
+CAL_RECENT_LINES = 512  # a whole 6-leg SEEK+SWEEP run (HOST-2: the GUI keeps all of it)
 CAL_LINE_PREFIX = "CAL "
 # EEPROM load/save messages printed by the firmware (no "CAL " prefix, so they never
 # enter the CAL deque). Logged at info level so an ignored record is visible.
@@ -149,6 +214,114 @@ SENSOR_READY_STATES = ("P", "E")
 FULL_CALIBRATION_STATES = ("s", "?")
 # Joint-name suffixes that Neutral may move: hips (HL) and knees (KL), never yaw (HY).
 NEUTRAL_JOINT_SUFFIXES = ("HL", "KL")
+
+# --- fw3: legs, host-silence watchdog, keep-alive, hip envelope -------------
+# Leg names in the order the firmware and every host list them (C's LEGS token).
+LEG_NAMES = ("FL", "FR", "RL", "ML", "RR", "MR")
+
+# Host-silence watchdog (fw3). Every board has one: when a joint of the board has a
+# T target or a nonzero jog (or a calibration pass runs on it) and no host line has
+# fed it for WATCHDOG_TIMEOUT_MS, the board sets PWM 0 and EN low on all six joints,
+# clears every T target and jog, keeps every home, and prints
+#   ERR WDOG <ROLE> no host command for <ms> ms: motors off, homes kept; send H to re-arm
+# It then stays latched until an H reaches the board: T is refused ("ERR WDOG <ROLE>
+# stopped: T refused, send H"), a nonzero jog is refused ("... jog refused, send H")
+# and a C run is refused ("CAL ROBOT ERROR watchdog stopped: send H first"). A
+# calibration run is covered (cal=on); a trip fails it: "CAL ROBOT FAIL <ROLE>: ABORTED W".
+#
+# What feeds it: every T, B, J and H line and every C line (any C subcommand, errors
+# included). V and unknown letters do not. The keep-alive below is the line for a host
+# with nothing else to say.
+#
+# Worst-case stop latency, last host line to motors off: leader 750 ms + one loop pass
+# (FRONT up to ~60 ms) + a command port's 100 ms Stream timeout (only if a partial
+# line is pending) = ~0.91 s; a follower the same from the last line its leader
+# relayed, i.e. up to ~0.97 s after the host's last line. A "V" makes FRONT block up
+# to 2 x 300 ms in readVerLine and relay nothing meanwhile, so NEVER send V while any
+# joint is live or a calibration runs (read_version is for connect time).
+WATCHDOG_TIMEOUT_MS = 750
+WATCHDOG_STATUS_COMMAND = "C WDOG"
+WATCHDOG_ROLES = ("FRONT", "LEFT", "RIGHT")
+WDOG_LINE_PREFIX = "WDOG "
+
+# Keep-alive: the exact line ``C KA`` (one write, newline-terminated). It feeds the
+# watchdog on the leader and, relayed, on both followers; it answers nothing and
+# never stops a calibration run (unlike T/B/J/H, which abort one). Send it at least
+# every KEEPALIVE_PERIOD_S from its own thread, and never let more than
+# KEEPALIVE_MAX_GAP_S pass between any two lines while a joint is live or a
+# calibration runs. Margin (laptop, measured): worst batch gap 0.41 s + 0.1 s period
+# + ~0.1 s loop/relay latency = ~0.6 s < 0.75 s.
+#
+# ONLY SEND IT AFTER A WDOG LINE: firmware before fw3 (hallcal-1125) answers any
+# unknown C subcommand with "CAL ROBOT ERROR usage...", which is a calibration end
+# line. KrabbyMCUSDK.start_keepalive() therefore refuses unless watchdog_ready().
+KEEPALIVE_COMMAND = "C KA"
+KEEPALIVE_PERIOD_S = 0.1
+KEEPALIVE_MAX_GAP_S = 0.25
+# A keep-alive thread must not outlive the host loop it stands for: a host whose
+# own loop can hang (a GUI event loop, a menu loop) starts it with
+# heartbeat_max_age_s and calls keepalive_heartbeat() from that loop. The thread
+# then sends only while the loop checked in within that age, so a hung host
+# lets the boards' watchdogs stop the motors (about 0.5 + 0.1 + 0.75 s, plus
+# loop and relay latency, after the hang) instead of feeding them forever.
+KEEPALIVE_HEARTBEAT_MAX_AGE_S = 0.5
+
+# Hip T envelope (X1). A T that would put a hall hip more than X1_HIP_LIMIT_EDGES
+# edges from its curl switch (fraction > ~0.711 of its 1069-edge range) is refused and
+# that hip's target stopped: ``ERR T refused <names> (hip limit 760)``. The older
+# stand limit, HIP_STAND_LIMIT_EDGES = 560 edges (T 0.524), is still C's HipOut rule
+# (no knee moves with its hip past it) and the host's "hip is home" bound. Pose A
+# (hip 591) and the first-stand PLAN.md (hips to 755) pass X1; hallcal-1125 let T
+# reach 1059. Compile-time alternative in the firmware: 1059.
+X1_HIP_LIMIT_EDGES = 760
+HIP_STAND_LIMIT_EDGES = 560
+# CAL_HIP_STROKE_EDGES is defined with the calibration constants above.
+X1_HIP_LIMIT_FRACTION = X1_HIP_LIMIT_EDGES / 1069
+HIP_STAND_LIMIT_FRACTION = HIP_STAND_LIMIT_EDGES / 1069
+
+# VER (fw3, F8): the commit token carries the pin revision, a tagged hex reads
+#   VER hallcal-<MMDD>|hallcal-<MMDD>|hallcal-<MMDD> <branch>|... <sha>-REV3|<sha>-REV3|<sha>-REV3
+# and a dev build ``dev-local-REV3``. The version token stays exactly the tag, so
+# match the commit token by PREFIX (commit_token_matches), never by equality. Rev 2
+# hexes read -REV2. fw3 is Rev 3 on all three boards.
+EXPECTED_PIN_REVISION = 3
+
+# Lines a host may see that start with ERR, and what each means:
+#   STOPS (a board stopped something; the host must react):
+#     ERR WDOG <ROLE> no host command ...   watchdog trip: motors off, send H to re-arm
+#     ERR WDOG <ROLE> stopped: T|jog refused, send H   still latched after a trip
+#     ERR T refused <names> (hip limit 760)            X1: that hip's target stopped
+#     ERR T refused <KNEE> (hip <HIP> left out at <x>: jog it home)   HOST-1 interlock
+#     ERR J refused <KNEE> (hip <HIP> left out at <x>: jog it home)   (the knee stops)
+#     ERR T refused <names> (no position)
+#     ERR T refused (line cut short): send each line in one write   a T whose bytes had a
+#       gap of 100 ms or more (the command ports' Stream timeout). FRONT refuses it whole,
+#       stops its six joints and writes a bare H to each follower link just before the
+#       frozen sketch forwards the cut payload, so LEFT and RIGHT read it as an H line and
+#       hold (stopped, targets cleared, homes kept, watchdog re-armed). No board applies a
+#       cut-short T as another target; the late rest of the line is dropped as unknown.
+#       A host seeing this line must treat EVERY board as held: re-send targets only after
+#       an H, or abort. Every send_* writes a full line in one write (_write_line).
+#     ERR STALL <name>, ERR HOME <name> lost (x=<frame>)
+#   REPORT (log it and carry on):
+#     WARN T clamped <names> (to its limits)   a T outside [0, 1] or a Hall inset moved it
+#     ERR FWD LEFT|RIGHT: line overflow (>337 B), discarded -- see below
+# A host that aborts on any ERR line (the stand-net runner, the laptop's C SEEK tool)
+# should treat ERR FWD overflow DURING C as a relay loss in FRONT (its 256-B receive
+# ring dropped bytes and fused two lines), not a board fault. Recommended policy:
+# during C, log it and carry on -- the follower repeats its result line about 1 s
+# later and the leader's 135 s silence watchdog still fails a run that really lost
+# one. The root fix needs an arduino.ino or Makefile change.
+ERR_LINE_PREFIX = "ERR "
+WARN_LINE_PREFIX = "WARN "
+# How many recent ERR/WARN lines the SDK keeps for UIs.
+NOTICE_RECENT_LINES = 64
+
+# The T law (fw3; no host change, but measured coasts must be redone): the PWM ramp is
+# paced by time (5 PWM per 10 ms), errors under 60 edges correct at PWM 30..59, and a
+# T at the current position cuts a joint's PWM at once (EN low) instead of ramping it
+# down over ~0.2 s, so coast after a stop is smaller than hallcal-1125's. Re-measure
+# any coast estimate (such as the host's "skip any move within max(coast, 12)").
 
 
 def curl_pwm_sign(joint_name: str) -> Optional[int]:
@@ -224,15 +397,58 @@ def _normalize_calibration_passes(
     return tuple(name for name in CAL_PASS_NAMES if name in chosen)
 
 
+def normalize_calibration_legs(
+    legs: Union[None, str, Iterable[str]],
+) -> Optional[tuple]:
+    """The LEGS of ``C [LEGS] ...``: a tuple in FL,FR,RL,ML,RR,MR order, or None for all.
+
+    ``legs`` is None, a comma/space separated string (``"fl,rr"``) or an iterable of
+    leg names. Names are case-insensitive and deduplicated. None, an empty selection
+    and all six legs give None (no LEGS token on the wire). An unknown name raises
+    ValueError.
+    """
+    if legs is None:
+        return None
+    if isinstance(legs, str):
+        items = [part for part in legs.replace(",", " ").split()]
+    else:
+        try:
+            items = list(legs)
+        except TypeError:
+            raise ValueError(
+                f"calibration legs must be names from {','.join(LEG_NAMES)}, got {legs!r}"
+            ) from None
+    chosen = set()
+    for item in items:
+        name = item.strip().upper() if isinstance(item, str) else None
+        if name not in LEG_NAMES:
+            raise ValueError(
+                f"unknown leg {item!r}; use {', '.join(LEG_NAMES)}"
+            )
+        chosen.add(name)
+    if not chosen or len(chosen) == len(LEG_NAMES):
+        return None
+    return tuple(name for name in LEG_NAMES if name in chosen)
+
+
 def build_calibrate_command(
-    pwm: Optional[int] = None, passes: Union[None, str, Iterable[str]] = None
+    pwm: Optional[int] = None,
+    passes: Union[None, str, Iterable[str]] = None,
+    legs: Union[None, str, Iterable[str]] = None,
 ) -> str:
-    """Wire text (no newline) for the firmware ``C [SEEK|SWEEP] [pwm]`` command.
+    """Wire text (no newline) for the firmware ``C [LEGS] [SEEK|SWEEP] [pwm]`` command.
 
     ``C`` / ``C 128`` run SEEK then SWEEP; ``C SEEK 128`` / ``C SWEEP 128`` run one pass.
-    Raises ValueError for a speed outside 110-150 or an unknown pass.
+    ``legs`` selects legs (a comma list in FL,FR,RL,ML,RR,MR order with no spaces, e.g.
+    ``C FL,RR SWEEP 150``); None, empty or all six legs add no LEGS token, so the wire
+    text is exactly what it was before fw3. Unselected legs never move, and a SWEEP
+    saves only the selected legs' EEPROM records.
+    Raises ValueError for a speed outside 110-150, an unknown pass or an unknown leg.
     """
     parts = ["C"]
+    selected = normalize_calibration_legs(legs)
+    if selected is not None:
+        parts.append(",".join(selected))
     chosen = _normalize_calibration_passes(passes)
     if len(chosen) == 1:
         parts.append(chosen[0])
@@ -282,6 +498,9 @@ def cal_line_state(line: Optional[str]) -> str:
     return "running"
 
 
+_WRITE_LOCK_INIT = threading.Lock()
+
+
 class KrabbyMCUSDK:
     def __init__(self, target: McuSerialTarget | None = None, baud=DEFAULT_BAUD):
         self.target = target if target is not None else default_target()
@@ -319,6 +538,23 @@ class KrabbyMCUSDK:
         self.joint_sensor_state: Dict[str, str] = {}
         # Last time a telemetry line was seen per role prefix (FRONT/UNKWN/LEFT/RIGHT).
         self.role_last_seen: Dict[str, float] = {}
+        # One lock around every write of a full line, so the keep-alive thread and the
+        # send_* methods can never interleave the bytes of two lines (a T line that
+        # arrives in pieces 100 ms apart is refused by the firmware).
+        self._write_lock = threading.Lock()
+        # Latest "WDOG <ROLE> ..." record per role (parse_wdog_line dicts). Written by
+        # the reader thread, read by UIs and query_watchdog, so every access holds _wdog_lock.
+        self._wdog_lock = threading.Lock()
+        self._wdog: Dict[str, Dict[str, object]] = {}
+        # Recent ERR and WARN lines (newest last) for UIs; not CAL lines.
+        self._notice_lock = threading.Lock()
+        self._notice_lines: deque = deque(maxlen=NOTICE_RECENT_LINES)
+        self._notice_count = 0
+        # Keep-alive thread (start_keepalive / stop_keepalive).
+        self._keepalive_thread: Optional[threading.Thread] = None
+        self._keepalive_stop = threading.Event()
+        self._keepalive_heartbeat_max_age: Optional[float] = None
+        self._keepalive_heartbeat_at = 0.0
 
     def connect(self):
         try:
@@ -344,6 +580,7 @@ class KrabbyMCUSDK:
             self.joints.clear()
             with self._sensor_lock:
                 self.joint_sensor_state.clear()
+            self.clear_wdog()  # a board may have been re-flashed or reset since
             self.thread = threading.Thread(target=self._reader_loop, daemon=True)
             self.thread.start()
             logger.info("Connected to %s", self.target)
@@ -387,6 +624,10 @@ class KrabbyMCUSDK:
                     self._record_cal_line(line)
                     logger.info("[MCU] %s", line)
                     continue
+                if line.startswith(WDOG_LINE_PREFIX):
+                    # "C WDOG" answer or a board's boot line: not telemetry.
+                    self._record_wdog_line(line)
+                    continue
                 role = TelemetryFrame.role_from_line(line)
                 if role is not None:
                     self._parse_telemetry_line(line)
@@ -396,9 +637,16 @@ class KrabbyMCUSDK:
                     self._record_sensor_line(line)
                 elif line.startswith("VER "):
                     self._last_ver_line = line
-                elif line.startswith("ERR "):
-                    # Firmware error lines (e.g. ERR FWD LEFT: line overflow…).
+                elif line.startswith(ERR_LINE_PREFIX):
+                    # Firmware error lines (e.g. ERR FWD LEFT: line overflow, ERR WDOG ...,
+                    # ERR T refused ...). See the policy note at ERR_LINE_PREFIX: an ERR
+                    # line is logged and recorded for UIs, never acted on here.
+                    self._record_notice_line(line)
                     logger.error("[MCU] %s", line)
+                elif line.startswith(WARN_LINE_PREFIX):
+                    # Reports (e.g. WARN T clamped ...): log and carry on.
+                    self._record_notice_line(line)
+                    logger.warning("[MCU] %s", line)
                 elif (
                     "Krabby" in line
                     or "CAL" in line
@@ -449,6 +697,206 @@ class KrabbyMCUSDK:
     def clear_cal_lines(self) -> None:
         with self._cal_lock:
             self._cal_lines.clear()
+
+    def _record_notice_line(self, line: str) -> None:
+        with self._notice_lock:
+            self._notice_lines.append(line)
+            self._notice_count += 1
+
+    def recent_notice_lines(self, limit: Optional[int] = None) -> List[str]:
+        """Newest-last copy of the recent ``ERR ...`` and ``WARN ...`` lines."""
+        with self._notice_lock:
+            lines = list(self._notice_lines)
+        if limit is not None:
+            lines = lines[-limit:] if limit > 0 else []
+        return lines
+
+    @property
+    def notice_line_count(self) -> int:
+        """Total ERR/WARN lines seen this session (keeps rising after the buffer wraps)."""
+        with self._notice_lock:
+            return self._notice_count
+
+    # --- watchdog status (WDOG lines) ----------------------------------------
+    def _record_wdog_line(self, line: str) -> None:
+        parsed = parse_wdog_line(line)
+        if parsed is None:
+            logger.info("[MCU] %s", line)
+            return
+        with self._wdog_lock:
+            self._wdog[str(parsed["role"])] = parsed
+        logger.info("[MCU] %s", line)
+
+    def clear_wdog(self) -> None:
+        """Forget every recorded WDOG line."""
+        with self._wdog_lock:
+            self._wdog.clear()
+
+    def watchdog_status(self) -> Dict[str, Dict[str, object]]:
+        """Copy of the latest parsed WDOG record per role (empty on old firmware)."""
+        with self._wdog_lock:
+            return {role: dict(rec) for role, rec in self._wdog.items()}
+
+    def query_watchdog(self, timeout: float = 1.0) -> Dict[str, Dict[str, object]]:
+        """Send ``C WDOG`` and return the WDOG records that arrive within ``timeout``.
+
+        Clears the old records first, then waits until FRONT, LEFT and RIGHT have each
+        answered or the time is up; whatever arrived is returned (a board missing from
+        the result has no watchdog, i.e. old firmware, or is not forwarding). Query
+        only while no calibration runs: on an old leader the query itself prints
+        ``CAL ROBOT ERROR`` (a calibration end line). An empty dict without an open port.
+        """
+        if not self.ser or not self.ser.is_open:
+            return {}
+        self.clear_wdog()
+        self._write_line((WATCHDOG_STATUS_COMMAND + "\n").encode("utf-8"))
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            status = self.watchdog_status()
+            if all(role in status for role in WATCHDOG_ROLES):
+                return status
+            time.sleep(0.02)
+        return self.watchdog_status()
+
+    def watchdog_ready(self, roles: Sequence[str] = WATCHDOG_ROLES) -> bool:
+        """True when every role in ``roles`` has reported its watchdog ``on``.
+
+        The gate for the keep-alive: ``C KA`` is only safe to send once every board has
+        shown it understands the watchdog (old firmware answers an unknown C line with
+        a calibration end line).
+        """
+        status = self.watchdog_status()
+        return bool(roles) and all(
+            role in status and status[role].get("enabled") is True for role in roles
+        )
+
+    # --- keep-alive ----------------------------------------------------------
+    def send_keepalive(self) -> bool:
+        """Write exactly ``C KA\n`` in one write. False without an open port.
+
+        Feeds the watchdog of all three boards, answers nothing and never stops a
+        calibration run. Only call it after watchdog_ready() (see KEEPALIVE_COMMAND).
+        Not logged: it is sent every KEEPALIVE_PERIOD_S.
+        """
+        if not self.ser or not self.ser.is_open:
+            return False
+        self._write_line((KEEPALIVE_COMMAND + "\n").encode("utf-8"))
+        return True
+
+    @property
+    def keepalive_running(self) -> bool:
+        thread = self._keepalive_thread
+        return thread is not None and thread.is_alive()
+
+    def keepalive_heartbeat(self) -> None:
+        """Tell a heartbeat-gated keep-alive (start_keepalive(heartbeat_max_age_s=...))
+        that the host's own loop is alive. Call it from that loop at least every
+        heartbeat_max_age_s."""
+        self._keepalive_heartbeat_at = time.monotonic()
+
+    def start_keepalive(
+        self,
+        period_s: float = KEEPALIVE_PERIOD_S,
+        heartbeat_max_age_s: Optional[float] = None,
+    ) -> bool:
+        """Start the daemon thread that sends ``C KA`` every ``period_s`` while the port is open.
+
+        With ``heartbeat_max_age_s`` (e.g. KEEPALIVE_HEARTBEAT_MAX_AGE_S) the thread sends
+        only while keepalive_heartbeat() was called within that many seconds, so a hung
+        host loop lets the watchdogs trip; without it the thread feeds on its own.
+
+        Refuses (returns False, logs a warning) unless watchdog_ready(): firmware without
+        the watchdog answers ``C KA`` with ``CAL ROBOT ERROR usage...``. Returns True when
+        the thread is running (also when it already was). ``period_s`` must be in
+        (0, KEEPALIVE_MAX_GAP_S]; the default is KEEPALIVE_PERIOD_S (100 ms). The first
+        keep-alive is sent at once. The thread ends on stop_keepalive(), close(), a closed
+        port or a failed write.
+        """
+        if not 0 < period_s <= KEEPALIVE_MAX_GAP_S:
+            raise ValueError(
+                f"keep-alive period must be in (0, {KEEPALIVE_MAX_GAP_S}] s, got {period_s!r}"
+            )
+        if heartbeat_max_age_s is not None and not heartbeat_max_age_s > 0:
+            raise ValueError(f"heartbeat age must be > 0 s, got {heartbeat_max_age_s!r}")
+        if self.keepalive_running:
+            return True
+        if not self.ser or not self.ser.is_open:
+            return False
+        if not self.watchdog_ready():
+            logger.warning(
+                "keep-alive not started: not every board reported a WDOG line "
+                "(old firmware?); %s first",
+                WATCHDOG_STATUS_COMMAND,
+            )
+            return False
+        self._keepalive_heartbeat_max_age = heartbeat_max_age_s
+        self._keepalive_heartbeat_at = time.monotonic()
+        stop = threading.Event()
+        self._keepalive_stop = stop
+        thread = threading.Thread(
+            target=self._keepalive_loop, args=(period_s, stop), daemon=True,
+            name="krabby-keepalive",
+        )
+        self._keepalive_thread = thread
+        thread.start()
+        logger.info("Keep-alive started (%s every %d ms)", KEEPALIVE_COMMAND, round(period_s * 1000))
+        return True
+
+    def _keepalive_loop(self, period_s: float, stop: threading.Event) -> None:
+        next_at = time.monotonic()
+        stalled = False
+        while not stop.is_set():
+            max_age = getattr(self, "_keepalive_heartbeat_max_age", None)
+            age = time.monotonic() - getattr(self, "_keepalive_heartbeat_at", 0.0)
+            if max_age is not None and age > max_age:
+                # The host loop stopped checking in: stop feeding, so the boards'
+                # watchdogs trip. Resumes if the loop comes back.
+                if not stalled:
+                    logger.error(
+                        "Keep-alive paused: no host-loop heartbeat for %.2f s "
+                        "(the boards' watchdogs will stop the motors)", age,
+                    )
+                stalled = True
+            else:
+                if stalled:
+                    logger.warning("Keep-alive resumed: the host loop is back")
+                stalled = False
+                try:
+                    if not self.send_keepalive():
+                        break  # port closed
+                except Exception as exc:
+                    if not stop.is_set():
+                        logger.error("Keep-alive write failed, stopping it: %s", exc)
+                        self.last_error = exc
+                    break
+            next_at += period_s
+            delay = next_at - time.monotonic()
+            if delay < 0:  # fell behind (host stall): do not burst, resume the period
+                next_at = time.monotonic()
+                delay = 0.0
+            if stop.wait(delay):
+                break
+
+    def stop_keepalive(self) -> None:
+        """Stop the keep-alive thread (a no-op when it is not running)."""
+        self._keepalive_stop.set()
+        thread = self._keepalive_thread
+        if thread is not None and thread is not threading.current_thread() and thread.is_alive():
+            thread.join(timeout=1.0)
+        self._keepalive_thread = None
+
+    def start_keepalive_if_watchdog(
+        self, timeout: float = 1.0, heartbeat_max_age_s: Optional[float] = None
+    ) -> Dict[str, Dict[str, object]]:
+        """Query the watchdog and start the keep-alive when every board reports ``on``.
+
+        What every host does once after connecting (no calibration may be running).
+        Returns the WDOG records that arrived; check keepalive_running for the outcome.
+        """
+        status = self.query_watchdog(timeout)
+        if self.watchdog_ready():
+            self.start_keepalive(heartbeat_max_age_s=heartbeat_max_age_s)
+        return status
 
     def _record_sensor_line(self, line: str) -> None:
         """Store the state of every well-formed ``NAME:c`` token of a SENS line.
@@ -567,8 +1015,7 @@ class KrabbyMCUSDK:
             parts.append(f"{val:.3f}")
 
         cmd = " ".join(parts) + "\n"
-        self.ser.write(cmd.encode("utf-8"))
-        self.ser.flush()
+        self._write_line(cmd.encode("utf-8"))
 
         logger.info("CMD -> %s", " ".join(parts))
 
@@ -585,8 +1032,7 @@ class KrabbyMCUSDK:
             parts.append(name)
             parts.append(str(pwm))
         cmd = " ".join(parts) + " \n"
-        self.ser.write(cmd.encode("utf-8"))
-        self.ser.flush()
+        self._write_line(cmd.encode("utf-8"))
 
     def send_command_jog(self, joint_name: str, pwm: int):
         """Send J<name> <pwm> (-255 to 255)"""
@@ -594,16 +1040,36 @@ class KrabbyMCUSDK:
             return
         pwm = max(-255, min(255, int(pwm)))
         cmd = f"J{joint_name} {pwm}\n"
-        self.ser.write(cmd.encode("utf-8"))
-        self.ser.flush()
+        self._write_line(cmd.encode("utf-8"))
         logger.debug("CMD -> %s", cmd.strip())
 
+    def _write_line(self, data: bytes) -> None:
+        """Write one full line in one write call, under the write lock."""
+        with self._get_write_lock():
+            self.ser.write(data)
+            self.ser.flush()
+
+    def _get_write_lock(self) -> threading.Lock:
+        # Normally made in __init__; created on first use for an instance built
+        # without it (object.__new__ in tests).
+        lock = self.__dict__.get("_write_lock")
+        if lock is None:
+            with _WRITE_LOCK_INIT:
+                lock = self.__dict__.setdefault("_write_lock", threading.Lock())
+        return lock
+
     def read_version(self, timeout: float = 1.0) -> Optional[str]:
+        """Send ``V`` and return the VER reply line (or None after ``timeout``).
+
+        NEVER call this while a joint is live or a calibration runs: ``V`` makes FRONT
+        block up to 2 x 300 ms reading the version text and relay nothing meanwhile,
+        which can trip a follower's host-silence watchdog (``V`` does not feed it).
+        Connect time only. Each board's commit token ends ``-REV<n>``: see pin_revision.
+        """
         if not self.ser or not self.ser.is_open:
             return None
         self._last_ver_line = None
-        self.ser.write(b"V\n")
-        self.ser.flush()
+        self._write_line(b"V\n")
         deadline = time.time() + timeout
         while time.time() < deadline:
             if self._last_ver_line is not None:
@@ -615,20 +1081,26 @@ class KrabbyMCUSDK:
         self,
         pwm: Optional[int] = None,
         passes: Union[None, str, Iterable[str]] = None,
+        legs: Union[None, str, Iterable[str]] = None,
     ) -> Optional[str]:
-        """Start robot calibration: ``C``, ``C 128``, ``C SEEK 128``, ``C SWEEP``, ...
+        """Start robot calibration: ``C``, ``C 128``, ``C SEEK 128``, ``C FL,RR SWEEP 150``, ...
 
         ``pwm`` is the calibration speed (integer 110-150; None = firmware default 128).
         ``passes`` is None (SEEK then SWEEP), "SEEK", "SWEEP", or an iterable of those.
-        Invalid values raise ValueError before anything is written, even when the port
-        is closed. Returns the command text sent, or None if there is no open port.
+        ``legs`` is None (every leg) or a selection from FL, FR, RL, ML, RR, MR; the
+        unselected legs never move. Invalid values raise ValueError before anything is
+        written, even when the port is closed. Returns the command text sent, or None
+        if there is no open port.
+
+        A run is ended by ``CAL ROBOT DONE|FAIL|ABORTED|ERROR`` (cal_robot_finished).
+        The watchdog covers it: keep the keep-alive running (start_keepalive) or send
+        something every 250 ms. Never send V or a T/B/J line meanwhile (T/B/J/H abort it).
         """
-        command = build_calibrate_command(pwm, passes)
+        command = build_calibrate_command(pwm, passes, legs)
         if not self.ser or not self.ser.is_open:
             return None
         self.clear_cal_lines()  # so a UI never shows a previous run's line as current
-        self.ser.write((command + "\n").encode("utf-8"))
-        self.ser.flush()
+        self._write_line((command + "\n").encode("utf-8"))
         logger.info("CMD -> AUTO-CALIBRATE (%s)", command)
         return command
 
@@ -638,8 +1110,7 @@ class KrabbyMCUSDK:
         """
         if not self.ser or not self.ser.is_open:
             return
-        self.ser.write(b"H\n")
-        self.ser.flush()
+        self._write_line(b"H\n")
         logger.info("CMD -> H")
 
     def wait_for_move(self, seconds):
@@ -647,6 +1118,7 @@ class KrabbyMCUSDK:
 
     def close(self):
         self.running = False
+        self.stop_keepalive()
         if self.ser:
             try:
                 # Interrupt any blocking read so the reader thread can exit cleanly

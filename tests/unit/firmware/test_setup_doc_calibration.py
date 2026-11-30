@@ -71,12 +71,16 @@ def test_table_safe_sweep_and_its_pot_limitation_are_documented(setup_text):
         "knee curl;",
         "hip curl (home 0);",
         "knee curl again, as in SEEK: with its hip curled the knee's home is proven before the park counts from it, also when SWEEP runs on its own",
-        "knee uncurl to its limit switch (about 785 edges out on FL). The board records that switch (a raw count) as the knee's **switch frame**",
-        "`CAL <ROLE> KNEE <knee> home=<raw> sw=<raw> travel=<S> park=<p> pwm=<pwm> (FL 785)`, every run, so the first run records all six knees",
-        "**765-801**: silent (`S - 521` is then inside the 244-280 band",
-        "**745-764 or 802-825**: `WARN <knee> travel <S> edges, outside FL 765-801: T and Neutral off by <785 - S>`",
+        "knee uncurl to its limit switch (about 777-812 edges out, by leg). The board records that switch (a raw count) as the knee's **switch frame**",
+        "`CAL <ROLE> KNEE <knee> home=<raw> sw=<raw> travel=<S> park=<p> pwm=<pwm> (nominal <N>)`, every run, so the first run records all six knees",
+        "(FL 777, FR 790, RL 797, ML 792, RR 812, MR 807",
+        "The **quiet band** is N +- 12",
+        "**inside N +- 12**: silent",
+        "**outside the quiet band but inside FL's absolute 745-825** (F2, the shipped default): the pass FAILs at the knee's uncurl switch, before the park and before the hip sweep: `CAL <ROLE> FAIL <j> travel <S> edges, outside <lo>-<hi>: stopped before the park, inspect`",
+        "`CAL <ROLE> WARN <j> travel <S> edges, outside <lo>-<hi>: T and Neutral off by <N-S>`",
         "**under 745 or over 825**: the pass fails `<knee> stroke <S> edges (FL 745-825): obstacle or bind at its curl end?` here, before the park, with the hip at its curl switch",
-        "the knee curls back until it is **521 edges in from its switch**",
+        "the knee curls back toward **521 edges in from its switch**",
+        "stopped 8 edges short of that target (F3), so the `PARK` line reads `fromSwitch=513`-ish",
         "must sit inside **505-541 from its switch** (at 785: `-280..-244`)",
         "`CAL <ROLE> PARK <knee> hall=<x> fromSwitch=<f> target=<t> (FL values)`",
         "`CAL <ROLE> KNEE <knee> sweep fromSwitch=<min>..<max>`",
@@ -222,7 +226,10 @@ def test_neutral_and_t_keep_hips_at_or_below_560_on_a_stand(setup_text):
     assert "941-1003" in neutral
     step = _line_starting(setup_text, "6. Then Neutral for the whole robot.")
     assert "(it was 350)" in step and "at or below 560 edges" in step
-    assert "Neutral's own 534 is inside that limit" in step
+    # HOST-6: the pose is on the 1 in margin boundary, not comfortably inside 560.
+    assert "Neutral's own 534 is inside that limit" not in step
+    assert "**on the 1 in margin boundary**" in step
+    assert "do not call Neutral comfortably inside 560" in step
 
 
 def test_calibrate_at_128_and_110_to_127_is_not_validated(setup_text):
@@ -233,7 +240,11 @@ def test_calibrate_at_128_and_110_to_127_is_not_validated(setup_text):
 
 def test_rules_before_any_c_jog_hips_and_knees(setup_text):
     rule = _line_starting(setup_text, "6. **Before any `C` on the robot")
-    assert "jog every hip inside 0-560 edges and every knee to its curl end" in rule
+    # HOST-3: "inside 0-560" cannot be checked on an unhomed hip.
+    assert "inside 0-560" not in rule
+    assert "jog every hip to its curl end (Retract until its switch stops it) and every knee to its curl end" in rule
+    assert "Curl only included" in rule
+    assert "After any reset or port reopen" in rule and "do this again for any hip that may be out" in rule
     assert "`by=switch` or `open=` END line" in rule
     assert "never rerun at 128" in _line_starting(setup_text, "7. **After a hip stops")
 
@@ -303,8 +314,9 @@ def test_acceptance_needs_a_new_full_run_and_watches_the_tibia(setup_text):
     entry = _line_starting(setup_text, "- **Acceptance**")
     assert "Calibration joint <hip> invalid: defaults" in entry
     step = _line_starting(setup_text, "4. Full calibration on the stand:")
-    assert "jog every hip inside 0-560 and every knee to its curl end" in step
-    assert "parks 521 edges in from its switch (`PARK ... fromSwitch=521`" in step
+    assert "inside 0-560" not in step
+    assert "jog every hip to its curl end (Retract until its switch stops it) and every knee to its curl end" in step
+    assert "parks 521 edges in from its switch (`PARK ... fromSwitch=513`-ish" in step
     assert "each hip goes out 840 edges and back with its knee parked" in step
     assert "never touches the table or the body" in step
     assert "`min=0 max=1069 edges (extend derived from FL, not switch-verified)`" in step

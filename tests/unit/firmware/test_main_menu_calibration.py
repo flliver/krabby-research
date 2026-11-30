@@ -146,6 +146,8 @@ class _FakeMenuMcu:
         self.lines = []
         self.events = []  # ("cal", cmd) / ("jog", frame) / ("hold",) / ("T", targets)
         self.neutral = ({}, [])  # what neutral_targets() answers: (targets, skipped)
+        self.cal_legs = []  # the legs= each send_command_calibrate call got
+        self.joints = {}  # telemetry, for the Neutral hip-home interlock
 
     def say(self, line):
         self.latest_cal_line = line
@@ -161,8 +163,9 @@ class _FakeMenuMcu:
     def close(self):
         pass
 
-    def send_command_calibrate(self, pwm=None, passes=None):
+    def send_command_calibrate(self, pwm=None, passes=None, legs=None):
         self.events.append(("cal", pwm, passes))
+        self.cal_legs.append(legs)
         return "C"
 
     def neutral_targets(self, value=0.5):
@@ -182,7 +185,18 @@ class _FakeMenuMcu:
         return [e[1] for e in self.events if e[0] == "jog"]
 
 
-def _run_menu(monkeypatch, steps, initial_pressed=(), mcu=None):
+def _home_joints(**positions):
+    """Telemetry stand-in: every hip home (T 0.30) except the ones named."""
+    from types import SimpleNamespace
+
+    from firmware.gui.calibration_logic import HIP_NAMES
+
+    return {
+        name: SimpleNamespace(pos=positions.get(name, 0.30)) for name in HIP_NAMES
+    }
+
+
+def _run_menu(monkeypatch, steps, initial_pressed=(), mcu=None, argv=None):
     """Run menu.main() headlessly.
 
     ``steps`` is a list of callables(mcu, pressed); one runs each time the loop sleeps,
@@ -205,7 +219,7 @@ def _run_menu(monkeypatch, steps, initial_pressed=(), mcu=None):
     monkeypatch.setattr(menu, "is_pressed", lambda key: key in pressed)
     monkeypatch.setattr(menu, "_quit", False)
     monkeypatch.setattr(menu.time, "sleep", fake_sleep)
-    monkeypatch.setattr(menu.sys, "argv", ["krabby-firmware"])
+    monkeypatch.setattr(menu.sys, "argv", ["krabby-firmware"] + list(argv or []))
     monkeypatch.setattr(menu.sys, "platform", "win32")  # skip termios setup
     menu.main()
     return mcu
@@ -280,7 +294,9 @@ class TestMenuLoopDuringCalibration:
         assert mcu.jog_frames() == []  # the run was not aborted either
         out = capsys.readouterr().out
         assert out.count(menu.NEUTRAL_DURING_CALIBRATION) == 1
-        assert "jog key or ESC" in menu.NEUTRAL_DURING_CALIBRATION
+        # HOST-5: ESC is the stop; a jog key is never offered.
+        assert "press ESC to stop it" in menu.NEUTRAL_DURING_CALIBRATION
+        assert "jog key" not in menu.NEUTRAL_DURING_CALIBRATION
 
     def test_neutral_works_again_once_the_run_has_ended(self, monkeypatch):
         steps = [
@@ -294,9 +310,11 @@ class TestMenuLoopDuringCalibration:
         mcu = _run_menu(monkeypatch, steps, initial_pressed={"9"}, mcu=mcu)
         assert ("T", {"FLHL": 0.5}) in mcu.events
 
-    def test_neutral_pressed_as_the_run_ends_is_sent(self, monkeypatch):
-        # The end line arrives with key 0 already down: the press polls the watch,
-        # sees the run over, and sends.
+    def test_neutral_pressed_as_a_run_ends_in_a_fail_is_refused_while_a_hip_is_out(
+        self, monkeypatch, capsys
+    ):
+        # HOST-1: the end line arrives with key 0 already down: the press polls the
+        # watch, sees the run over, and the FAIL arms the hip-home check.
         steps = [
             lambda m, p: (p.clear(), m.say("CAL ROBOT START pwm=128 passes=SEEK,SWEEP")),
             lambda m, p: (m.say("CAL ROBOT FAIL FRONT: FLKL no motion"), p.add("0")),
@@ -304,7 +322,82 @@ class TestMenuLoopDuringCalibration:
         ]
         mcu = _FakeMenuMcu()
         mcu.neutral = ({"FLHL": 0.5}, [])
+        mcu.joints = _home_joints(FLHL=0.80)
         mcu = _run_menu(monkeypatch, steps, initial_pressed={"9"}, mcu=mcu)
+        assert not [e for e in mcu.events if e[0] in ("T", "neutral_targets")]
+        out = capsys.readouterr().out
+        assert "Neutral refused after a failed calibration run" in out
+        assert "FLHL at 855 counts" in out
+        assert "press Hold All" not in out
+
+    def test_neutral_after_a_fail_is_sent_once_every_hip_is_home(self, monkeypatch):
+        steps = [
+            lambda m, p: (p.clear(), m.say("CAL ROBOT START pwm=128 passes=SEEK,SWEEP")),
+            lambda m, p: (m.say("CAL ROBOT FAIL FRONT: FLKL no motion"), p.add("0")),
+            lambda m, p: p.discard("0"),
+        ]
+        mcu = _FakeMenuMcu()
+        mcu.neutral = ({"FLHL": 0.5}, [])
+        mcu.joints = _home_joints()
+        mcu = _run_menu(monkeypatch, steps, initial_pressed={"9"}, mcu=mcu)
+        assert ("T", {"FLHL": 0.5}) in mcu.events
+
+    def test_a_hip_with_no_position_blocks_it_too(self, monkeypatch, capsys):
+        steps = [
+            lambda m, p: (p.clear(), m.say("CAL ROBOT START pwm=128 passes=SEEK")),
+            lambda m, p: (m.say("CAL ROBOT ABORTED H"), p.add("0")),
+            lambda m, p: p.discard("0"),
+        ]
+        mcu = _FakeMenuMcu()
+        mcu.joints = _home_joints(RRHL=math.nan)
+        mcu = _run_menu(monkeypatch, steps, initial_pressed={"9"}, mcu=mcu)
+        assert not [e for e in mcu.events if e[0] == "T"]
+        assert "RRHL no position" in capsys.readouterr().out
+
+    def test_refusal_names_the_joints_the_run_left_out(self, monkeypatch, capsys):
+        steps = [
+            lambda m, p: (p.clear(), m.say("CAL ROBOT START pwm=128 passes=SEEK,SWEEP")),
+            lambda m, p: (
+                m.say("CAL FRONT WARN FLHL left out at 812 edges: jog it to its curl end"),
+                m.say("CAL ROBOT ABORTED H"),
+                p.add("0"),
+            ),
+            lambda m, p: p.discard("0"),
+        ]
+        mcu = _FakeMenuMcu()
+        mcu.joints = _home_joints(FLHL=812 / 1069)
+        _run_menu(monkeypatch, steps, initial_pressed={"9"}, mcu=mcu)
+        assert "The run left out: FLHL at 812 edges." in capsys.readouterr().out
+
+    def test_jog_abort_of_a_run_arms_the_check(self, monkeypatch, capsys):
+        steps = [
+            lambda m, p: (p.clear(), m.say("CAL ROBOT START pwm=128 passes=SEEK,SWEEP")),
+            lambda m, p: p.add("q"),  # a jog key aborts the run on the firmware
+            lambda m, p: (p.clear(), p.add("0")),
+            lambda m, p: p.discard("0"),
+        ]
+        mcu = _FakeMenuMcu()
+        mcu.joints = _home_joints(FLHL=0.9)
+        mcu = _run_menu(monkeypatch, steps, initial_pressed={"9"}, mcu=mcu)
+        assert not [e for e in mcu.events if e[0] == "T"]
+        assert "Neutral refused after a jog that aborted a calibration run" in capsys.readouterr().out
+
+    def test_a_clean_done_leaves_neutral_alone(self, monkeypatch):
+        steps = [
+            lambda m, p: (p.clear(), m.say("CAL ROBOT START pwm=128 passes=SEEK,SWEEP")),
+            lambda m, p: (m.say("CAL ROBOT DONE passes=SEEK,SWEEP legs=FL,FR,RL,ML,RR,MR"), p.add("0")),
+            lambda m, p: p.discard("0"),
+        ]
+        mcu = _FakeMenuMcu()
+        mcu.neutral = ({"FLHL": 0.5}, [])
+        mcu.joints = _home_joints(FLHL=0.9)  # unarmed: positions are not even looked at
+        mcu = _run_menu(monkeypatch, steps, initial_pressed={"9"}, mcu=mcu)
+        assert ("T", {"FLHL": 0.5}) in mcu.events
+
+    def test_neutral_without_any_run_is_never_blocked(self, monkeypatch):
+        mcu = _FakeMenuMcu()
+        mcu.neutral = ({"FLHL": 0.5}, [])
+        mcu = _run_menu(monkeypatch, [lambda m, p: None], initial_pressed={"0"}, mcu=mcu)
         assert ("T", {"FLHL": 0.5}) in mcu.events
 
     def test_esc_without_a_run_sends_no_hold(self, monkeypatch):
@@ -457,11 +550,28 @@ class TestMenuNeutralKey:
         assert "The hip's extend limit (1069) is derived, not switch-verified." in out
         assert "PWM 128 (range 110-150)" in out
         assert "70%" not in out and "end to end" not in out
-        assert "Before 9, jog every hip inside 0-560 and every knee to its curl end." in out
+        assert "inside 0-560" not in out
+        assert (
+            "Before 9, jog every hip to its curl end (retract until its switch stops it) and "
+            "every knee to its curl end. After any reset or port reopen, do this again for any "
+            "hip that may be out." in out
+        )
         assert "Flash all three boards together with the same firmware." in out
         # Neutral on a solid stand: hips stay at or below 560 counts until the owner decides.
         assert "sends every hip to about 534 counts and every knee to mid-stroke" in out
         assert "keep hip targets at or below 560 counts" in out
+
+    def test_help_and_warning_say_esc_stops_a_run_not_a_jog_key(self, monkeypatch, capsys):
+        # HOST-5
+        steps = [lambda m, p: p.clear(), lambda m, p: m.say("CAL ROBOT DONE")]
+        _run_menu(monkeypatch, steps, initial_pressed={"9"})
+        out = " ".join(capsys.readouterr().out.split())
+        assert menu.STOP_A_RUN_TEXT in out
+        assert "Press ESC to stop a run: it sends H and quits the menu" in out
+        assert "do not use one to stop a run" in out
+        assert "Any jog key or ESC stops it" not in out
+        assert "Press any jog key or ESC to stop it" not in out
+        assert out.count(menu.STOP_A_RUN_TEXT) == 2  # the help block and the key-9 warning
 
     def test_calibrate_warning_mentions_the_nudge_and_the_stand(self, monkeypatch, capsys):
         steps = [lambda m, p: p.clear(), lambda m, p: m.say("CAL ROBOT DONE")]
@@ -514,3 +624,119 @@ class TestNeutralMessage:
 
     def test_none_skipped(self):
         assert menu.neutral_message(12, []) == ""
+
+
+class TestMenuLegSelection:
+    """Key 9 takes a leg list (the menu's equivalent of the dialog's boxes)."""
+
+    def test_default_is_every_leg_and_the_bare_command(self, monkeypatch):
+        steps = [lambda m, p: p.clear(), lambda m, p: m.say("CAL ROBOT DONE")]
+        mcu = _run_menu(monkeypatch, steps, initial_pressed={"9"})
+        assert mcu.cal_legs == [None]
+        assert mcu.events[0] == ("cal", None, None)
+
+    def test_legs_option_reaches_the_sdk_in_leg_order(self, monkeypatch, capsys):
+        steps = [lambda m, p: p.clear(), lambda m, p: m.say("CAL ROBOT DONE")]
+        mcu = _run_menu(monkeypatch, steps, initial_pressed={"9"}, argv=["--legs", "rr,fl"])
+        assert mcu.cal_legs == [("FL", "RR")]
+        assert "Legs: FL,RR (the other legs never move)." in capsys.readouterr().out
+
+    def test_all_six_legs_is_the_bare_command(self, monkeypatch):
+        steps = [lambda m, p: p.clear(), lambda m, p: m.say("CAL ROBOT DONE")]
+        mcu = _run_menu(
+            monkeypatch, steps, initial_pressed={"9"}, argv=["--legs", "FL,FR,RL,ML,RR,MR"]
+        )
+        assert mcu.cal_legs == [None]
+
+    def test_unknown_leg_is_rejected_before_connecting(self, monkeypatch, capsys):
+        mcu = _FakeMenuMcu()
+        monkeypatch.setattr(menu, "KrabbyMCUSDK", lambda: mcu)
+        monkeypatch.setattr(menu.sys, "argv", ["krabby-firmware", "--legs", "FL,XX"])
+        with pytest.raises(SystemExit):
+            menu.main()
+        assert "unknown leg" in capsys.readouterr().err
+        assert mcu.events == []
+
+    def test_help_mentions_the_option(self, monkeypatch, capsys):
+        _run_menu(monkeypatch, [lambda m, p: None])
+        out = " ".join(capsys.readouterr().out.split())
+        assert "--legs FL,RR" in out
+
+
+class _WatchdogMcu(_FakeMenuMcu):
+    """A menu MCU that has the fw3 watchdog methods."""
+
+    def __init__(self, status, ready, reply="VER a|a|a b|b|b c-REV3|c-REV3|c-REV3"):
+        super().__init__()
+        self._status, self._ready, self._reply = status, ready, reply
+        self.keepalive_running = False
+        self.calls = []
+
+    def query_watchdog(self):
+        self.calls.append("query")
+        return self._status
+
+    def read_version(self):
+        self.calls.append("V")
+        return self._reply
+
+    def watchdog_ready(self):
+        self.calls.append("ready")
+        return self._ready
+
+    def start_keepalive(self, period_s=None, heartbeat_max_age_s=None):
+        self.calls.append("start")
+        self.heartbeat_max_age_s = heartbeat_max_age_s
+        self.keepalive_running = True
+        return True
+
+    def keepalive_heartbeat(self):
+        self.heartbeats = getattr(self, "heartbeats", 0) + 1
+
+
+_ON = {
+    role: {"enabled": True, "timeout_ms": 750, "state": "idle", "fw": "x", "pins": "REV3"}
+    for role in ("FRONT", "LEFT", "RIGHT")
+}
+
+
+class TestMenuKeepAlive:
+    def test_started_after_connect_when_every_board_reports_the_watchdog(self, monkeypatch, capsys):
+        mcu = _run_menu(monkeypatch, [lambda m, p: None], mcu=_WatchdogMcu(_ON, True))
+        assert mcu.calls == ["query", "V", "ready", "start"]
+        # Gated on the menu loop's heartbeat: a hung menu stops feeding the watchdogs.
+        assert mcu.heartbeat_max_age_s == menu.KEEPALIVE_HEARTBEAT_MAX_AGE_S
+        out = capsys.readouterr().out
+        assert "Watchdog: on, 750 ms, FRONT LEFT RIGHT; keep-alive running" in out
+        assert "Version: FRONT a REV3 | LEFT a REV3 | RIGHT a REV3" in out
+
+    def test_the_menu_loop_beats_the_keepalive_heartbeat(self, monkeypatch):
+        mcu = _run_menu(monkeypatch, [lambda m, p: None, lambda m, p: None], mcu=_WatchdogMcu(_ON, True))
+        assert getattr(mcu, "heartbeats", 0) >= 2
+
+    def test_not_started_on_old_firmware(self, monkeypatch, capsys):
+        mcu = _run_menu(monkeypatch, [lambda m, p: None], mcu=_WatchdogMcu({}, False, None))
+        assert "start" not in mcu.calls
+        out = capsys.readouterr().out
+        assert "Watchdog: none (old firmware)" in out
+
+    def test_an_sdk_without_the_methods_is_left_alone(self, monkeypatch):
+        mcu = _run_menu(monkeypatch, [lambda m, p: None])  # _FakeMenuMcu has none
+        assert mcu.events  # the loop still ran
+
+    def test_v_is_refused_while_a_jog_key_is_held(self, monkeypatch, capsys):
+        mcu = _WatchdogMcu(_ON, True)
+        _run_menu(monkeypatch, [lambda m, p: None], initial_pressed={"v", "q"}, mcu=mcu)
+        assert mcu.calls.count("V") == 1  # only the connect-time one
+        assert menu.V_REFUSED_WHILE_LIVE in capsys.readouterr().out
+
+    def test_v_is_refused_during_a_run(self, monkeypatch, capsys):
+        steps = [
+            lambda m, p: (p.clear(), m.say("CAL ROBOT START pwm=128 passes=SEEK")),
+            lambda m, p: p.add("v"),
+            lambda m, p: None,
+        ]
+        mcu = _WatchdogMcu(_ON, True)
+        _run_menu(monkeypatch, steps, initial_pressed={"9"}, mcu=mcu)
+        assert mcu.calls.count("V") == 1
+        assert menu.V_REFUSED_WHILE_LIVE in capsys.readouterr().out

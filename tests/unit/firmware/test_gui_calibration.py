@@ -27,11 +27,13 @@ from firmware.gui.app import (
     cal_status_text,
     joint_button_labels,
 )
+from firmware.gui.calibration_logic import HIP_NAMES
 from firmware.krabby_mcu import (
     CAL_DEFAULT_PWM,
     CAL_PWM_MAX,
     CAL_PWM_MIN,
     JOINT_GROUP_NAMES,
+    LEG_NAMES,
     build_calibrate_command,
 )
 
@@ -224,9 +226,15 @@ class TestCalibrateExplanationEncoders:
         assert "half a second" not in text
         assert "on its retract button" not in text
 
-    def test_before_you_start_jog_hips_inside_560_and_knees_to_curl(self):
+    def test_before_you_start_jog_every_hip_and_knee_to_its_curl_end(self):
+        # HOST-3: "inside 0-560" cannot be checked on an unhomed hip.
         text = " ".join(CALIBRATE_EXPLANATION.split())
-        assert "jog every hip inside 0-560 counts and every knee to its curl end" in text
+        assert "inside 0-560" not in text
+        assert (
+            "jog every hip to its curl end (Retract until its switch stops it) and every "
+            "knee to its curl end, before any run, Curl only included" in text
+        )
+        assert "After any reset or port reopen, do this again for any hip that may be out" in text
         assert "HOME line" in text and "limit switch" in text
 
     def test_parked_hips_and_knees_are_nudged_and_checked(self):
@@ -250,8 +258,9 @@ class TestCalibrateExplanationEncoders:
         text = " ".join(CALIBRATE_EXPLANATION.split())
         assert (
             "knee curl, hip curl (home 0), knee curl again, knee uncurl to its switch (its travel "
-            "from its home is checked: a warning, or a failure before anything else moves, if it "
-            "is far from the front-left leg's), knee park "
+            "from its home is checked against that knee's own nominal: a travel outside its quiet "
+            "band stops the pass right there, before the park and the hip sweep, for you to "
+            "inspect), knee park "
             f"{app.CAL_KNEE_SWITCH_PARK_EDGES} counts in from that switch ({app.CAL_KNEE_PARK_EDGES} "
             "out of its curl stop on the front-left leg), hip sweep to "
             f"{app.CAL_HIP_SWEEP_EDGES} hall counts with the knee held there, hip back to "
@@ -263,9 +272,40 @@ class TestCalibrateExplanationEncoders:
         assert "knee curl. The hip moves past 560 counts only with its knee parked" in text
         assert "no automatic retry" in text
         assert (
-            "a knee never moves while its hip is known to be out past 560 counts" in text
+            "During a run a knee never moves while its hip is known to be out past 560 counts"
+            in text
         )
         assert "jog the hip to its curl end first" in text
+
+    def test_hip_out_rule_outside_a_run_is_only_the_firmware_knee_refusal(self):
+        # HOST-1: the dialog must not read like a general interlock.
+        text = " ".join(CALIBRATE_EXPLANATION.split())
+        assert (
+            "outside a run the firmware refuses a knee T and a knee's uncurl jog only for a "
+            "leg whose hip a failed or aborted run left out" in text
+        )
+
+    def test_describes_the_leg_boxes(self):
+        text = " ".join(CALIBRATE_EXPLANATION.split())
+        assert "the six boxes (FL, FR, RL, ML, RR, MR) choose which legs are calibrated" in text
+        assert "All are ticked each time this window opens" in text
+        assert "A leg left unticked never moves" in text
+        assert "saves only the ticked legs' limits" in text
+        assert "At least one box must be ticked" in text
+
+    def test_describes_the_watchdog_and_the_neutral_refusal(self):
+        text = " ".join(CALIBRATE_EXPLANATION.split())
+        assert "750 ms" in text and "keep-alive every 100 ms" in text
+        assert "ABORTED W" in text and "Hold All (H) re-arms it" in text
+        assert "Neutral is refused until every hall hip reads 560 counts or less" in text
+        assert "a hip with no position is not home" in text
+        assert "WARN and FAIL highlighted" in text
+        # The refusal is never described as something Hold All lifts.
+        assert "Hold All lifts" not in text and "or press Hold All" not in text
+
+    def test_new_text_keeps_the_forbidden_substrings_out(self):
+        text = " ".join(CALIBRATE_EXPLANATION.split())
+        assert "mm" not in text and "700" not in text and "70%" not in text
 
     def test_neutral_note_keeps_hips_at_or_below_560_on_a_stand(self):
         text = " ".join(CALIBRATE_EXPLANATION.split())
@@ -341,10 +381,12 @@ class _DialogHarness(CalibrateDialog):
     """CalibrateDialog without Tk: only the button logic is exercised."""
 
     def __init__(  # noqa: super().__init__ would need a display
-        self, speed_text, curl_only=False
+        self, speed_text, curl_only=False, legs=None
     ):
         self._speed_var = _FakeStringVar(speed_text)
         self._curl_only_var = _FakeStringVar(curl_only)
+        ticked = LEG_NAMES if legs is None else legs
+        self._leg_vars = {leg: _FakeStringVar(leg in ticked) for leg in LEG_NAMES}
         self._error_var = _FakeStringVar("")
         self.result = None
         self.destroyed = False
@@ -404,6 +446,41 @@ class TestCalibrateDialogLogic:
         assert dialog.result is None
         assert not dialog.destroyed
 
+    def test_all_legs_ticked_yields_no_leg_list(self):
+        dialog = _DialogHarness("128")
+        dialog._on_start()
+        assert dialog.result == CalibrationChoice(128, None, None)
+        assert dialog.result.legs is None
+
+    @pytest.mark.parametrize(
+        "legs,expected",
+        [
+            (("FL",), ("FL",)),
+            (("RR", "FL"), ("FL", "RR")),  # always in FL,FR,RL,ML,RR,MR order
+            (("FL", "FR", "RL", "ML", "RR"), ("FL", "FR", "RL", "ML", "RR")),
+        ],
+    )
+    def test_some_legs_ticked_yield_that_list(self, legs, expected):
+        dialog = _DialogHarness("150", legs=legs)
+        dialog._on_start()
+        assert dialog.result == CalibrationChoice(150, None, expected)
+        assert dialog.destroyed
+        assert build_calibrate_command(
+            dialog.result.pwm, dialog.result.passes, dialog.result.legs
+        ) == "C " + ",".join(expected) + " 150"
+
+    def test_no_leg_ticked_stays_open_with_a_message(self):
+        dialog = _DialogHarness("128", legs=())
+        dialog._on_start()
+        assert dialog.result is None
+        assert not dialog.destroyed
+        assert dialog._error_var.get() == "tick at least one leg to calibrate"
+
+    def test_legs_and_curl_only_combine(self):
+        dialog = _DialogHarness("130", curl_only=True, legs=("MR",))
+        dialog._on_start()
+        assert dialog.result == CalibrationChoice(130, "SEEK", ("MR",))
+
 
 class _RecordingTtk:
     """ttk stand-in that keeps every widget so the built dialog can be inspected."""
@@ -446,9 +523,11 @@ def build_dialog(monkeypatch, fake_tk):
 class TestCalibrateDialogCurlOnlyBox:
     def test_checkbox_exists_unticked_and_bound_to_the_choice(self, build_dialog):
         dialog, ttk = build_dialog()
-        boxes = [w for w in ttk.widgets if w.kind == "Checkbutton"]
+        boxes = [
+            w for w in ttk.widgets
+            if w.kind == "Checkbutton" and "curl only" in w.kwargs["text"].lower()
+        ]
         assert len(boxes) == 1
-        assert "curl only" in boxes[0].kwargs["text"].lower()
         assert boxes[0].kwargs["variable"] is dialog._curl_only_var
         assert dialog._curl_only_var.get() is False
 
@@ -477,6 +556,55 @@ class TestCalibrateDialogCurlOnlyBox:
         assert second._curl_only_var.get() is False
         second._on_start()
         assert second.result == CalibrationChoice(CAL_DEFAULT_PWM, None)
+
+
+class TestCalibrateDialogLegBoxes:
+    """Six leg boxes, all ticked on every open; the command follows them."""
+
+    def test_six_boxes_in_leg_order_all_ticked(self, build_dialog):
+        dialog, ttk = build_dialog()
+        boxes = [
+            w for w in ttk.widgets
+            if w.kind == "Checkbutton" and w.kwargs["text"] in LEG_NAMES
+        ]
+        assert [b.kwargs["text"] for b in boxes] == list(LEG_NAMES)
+        for box in boxes:
+            assert box.kwargs["variable"] is dialog._leg_vars[box.kwargs["text"]]
+            assert dialog._leg_vars[box.kwargs["text"]].get() is True
+
+    def test_untouched_start_sends_the_bare_run(self, build_dialog):
+        dialog, _ = build_dialog()
+        dialog._on_start()
+        assert dialog.result == CalibrationChoice(CAL_DEFAULT_PWM, None, None)
+
+    def test_unticking_legs_builds_the_leg_list(self, build_dialog):
+        dialog, _ = build_dialog()
+        for leg in ("FR", "RL", "ML", "MR"):
+            dialog._leg_vars[leg].set(False)
+        dialog._on_start()
+        assert dialog.result.legs == ("FL", "RR")
+        assert build_calibrate_command(
+            dialog.result.pwm, dialog.result.passes, dialog.result.legs
+        ) == "C FL,RR 128"
+
+    def test_no_leg_ticked_is_refused(self, build_dialog):
+        dialog, _ = build_dialog()
+        for var in dialog._leg_vars.values():
+            var.set(False)
+        dialog._on_start()
+        assert dialog.result is None
+        assert "at least one leg" in dialog._error_var.get()
+
+    def test_reopened_dialog_has_every_leg_ticked_again(self, build_dialog):
+        first, _ = build_dialog()
+        first._leg_vars["FL"].set(False)
+        first._leg_vars["MR"].set(False)
+        first._on_start()
+        assert first.result.legs == ("FR", "RL", "ML", "RR")
+        second, _ = build_dialog()
+        assert all(var.get() is True for var in second._leg_vars.values())
+        second._on_start()
+        assert second.result.legs is None
 
 
 class TestCalibrateDialogFitsTheScreen:
@@ -540,6 +668,17 @@ class TestCalibrateButton:
         gui._calibrate()
         assert seen == [gui]
         gui._mcu.send_command_calibrate.assert_called_once_with(128, None)
+
+    def test_leg_selection_is_passed_to_the_sdk(self, monkeypatch):
+        gui = _gui()
+        monkeypatch.setattr(
+            app,
+            "ask_calibration_settings",
+            lambda parent: CalibrationChoice(150, None, ("FL", "RR")),
+        )
+        gui._calibrate()
+        gui._mcu.send_command_calibrate.assert_called_once_with(150, None, legs=("FL", "RR"))
+        assert build_calibrate_command(150, None, ("FL", "RR")) == "C FL,RR 150"
 
     def test_cancel_sends_nothing(self, monkeypatch):
         gui = _gui()
@@ -789,18 +928,50 @@ class TestNeutralDuringCalibration:
         assert "Hold All" in app.NEUTRAL_DURING_CALIBRATION_NOTE
         assert gui._neutral_until > time.time()
 
-    @pytest.mark.parametrize(
-        "end",
-        ["CAL ROBOT DONE", "CAL ROBOT FAIL FRONT: FLKL no motion", "CAL ROBOT ABORTED H"],
-    )
-    def test_sent_once_the_run_has_ended(self, monkeypatch, end):
+    def test_sent_once_a_run_has_ended_cleanly(self, monkeypatch):
         gui = self._running(monkeypatch)
+        gui._mcu.recent_cal_lines.return_value = ["CAL ROBOT DONE"]
+        gui._neutral()
+        gui._mcu.send_command_joints.assert_called_once_with({"FLHL": 0.5, "FLKL": 0.5})
+
+    @pytest.mark.parametrize(
+        "end", ["CAL ROBOT FAIL FRONT: FLKL no motion", "CAL ROBOT ABORTED H"]
+    )
+    def test_refused_after_a_failed_or_aborted_run_while_a_hip_is_out(self, monkeypatch, end):
+        # HOST-1: the run may have left a hip out; Neutral would drive its knee.
+        gui = self._running(monkeypatch)
+        gui._mcu.joints = _hip_joints({"FLHL": 0.80})
+        gui._mcu.recent_cal_lines.return_value = [end]
+        gui._neutral()
+        gui._mcu.send_command_joints.assert_not_called()
+        gui._mcu.neutral_targets.assert_not_called()
+        assert gui._status_var.get().startswith("Neutral refused")
+        assert "FLHL at 855 counts" in gui._status_var.get()
+
+    @pytest.mark.parametrize(
+        "end", ["CAL ROBOT FAIL FRONT: FLKL no motion", "CAL ROBOT ABORTED H"]
+    )
+    def test_sent_after_a_failed_or_aborted_run_once_every_hip_is_home(self, monkeypatch, end):
+        gui = self._running(monkeypatch)
+        gui._mcu.joints = _hip_joints({})
         gui._mcu.recent_cal_lines.return_value = [end]
         gui._neutral()
         gui._mcu.send_command_joints.assert_called_once_with({"FLHL": 0.5, "FLKL": 0.5})
 
-    def test_sent_after_hold_all(self, monkeypatch):
+    def test_hold_all_does_not_lift_the_refusal(self, monkeypatch):
         gui = self._running(monkeypatch)
+        gui._mcu.joints = _hip_joints({"FLHL": 0.80})
+        gui._hold_all()
+        gui._neutral()
+        gui._mcu.send_command_joints.assert_not_called()
+        gui._hold_all()  # pressing it again changes nothing
+        gui._neutral()
+        gui._mcu.send_command_joints.assert_not_called()
+        assert "Hold All" not in gui._status_var.get().split("Not home")[1]
+
+    def test_sent_after_hold_all_once_every_hip_is_home(self, monkeypatch):
+        gui = self._running(monkeypatch)
+        gui._mcu.joints = _hip_joints({})
         gui._hold_all()
         gui._neutral()
         gui._mcu.send_command_joints.assert_called_once_with({"FLHL": 0.5, "FLKL": 0.5})
@@ -809,6 +980,387 @@ class TestNeutralDuringCalibration:
         gui = _neutral_gui({"FLHL": 0.5}, [])
         gui._neutral()
         gui._mcu.send_command_joints.assert_called_once_with({"FLHL": 0.5})
+
+
+def _hip_joints(positions, default=0.30):
+    """SDK-style ``joints`` dict: every hip at ``default`` (home) except ``positions``."""
+    return {
+        name: SimpleNamespace(pos=positions.get(name, default))
+        for name in HIP_NAMES
+    }
+
+
+class TestNeutralInterlock:
+    """HOST-1: after a FAIL, an ABORTED run, Hold All or a jog abort, Neutral waits for
+    every hall hip to be home (pos finite and <= 560/1069)."""
+
+    def _armed(self, positions, reason_method="hold", warn_lines=()):
+        gui = _neutral_gui({"FLHL": 0.5, "FLKL": 0.5}, [])
+        gui._mcu.joints = _hip_joints(positions)
+        gui._mcu.recent_cal_lines.return_value = list(warn_lines)
+        if reason_method == "hold":
+            gui._hold_all()
+        return gui
+
+    def test_unarmed_neutral_ignores_hip_positions(self):
+        gui = _neutral_gui({"FLHL": 0.5}, [])
+        gui._mcu.joints = _hip_joints({"FLHL": 0.95})
+        gui._neutral()
+        gui._mcu.send_command_joints.assert_called_once()
+
+    def test_hold_all_arms_it(self):
+        gui = self._armed({"RRHL": 0.70})
+        gui._neutral()
+        gui._mcu.send_command_joints.assert_not_called()
+        assert gui._hip_check_armed
+
+    def test_hip_with_no_position_is_not_home(self):
+        gui = self._armed({"MLHL": float("nan")})
+        gui._neutral()
+        gui._mcu.send_command_joints.assert_not_called()
+        assert "MLHL no position" in gui._status_var.get()
+
+    def test_hip_exactly_at_the_limit_is_home(self):
+        gui = self._armed({"FLHL": 560 / 1069})
+        gui._neutral()
+        gui._mcu.send_command_joints.assert_called_once()
+
+    def test_hip_a_hair_past_the_limit_blocks(self):
+        gui = self._armed({"FLHL": 561 / 1069})
+        gui._neutral()
+        gui._mcu.send_command_joints.assert_not_called()
+
+    def test_refusal_names_every_blocking_hip_and_the_left_out_joints(self):
+        warn = [
+            "CAL FRONT WARN FLHL left out at 812 edges: jog it to its curl end",
+            "CAL LEFT WARN RLKL nudged out, not driven back: jog it to its curl end",
+        ]
+        gui = self._armed({"FLHL": 812 / 1069, "RRHL": 0.9}, warn_lines=warn)
+        gui._neutral()
+        message = gui._status_var.get()
+        assert "FLHL at 812 counts" in message and "RRHL at 962 counts" in message
+        assert "The run left out: FLHL at 812 edges, RLKL nudged out." in message
+        assert "Retract until its switch stops it" in message
+
+    def test_refusal_does_not_offer_hold_all(self):
+        gui = self._armed({"FLHL": 0.9})
+        gui._neutral()
+        message = gui._status_var.get()
+        assert "press Hold All" not in message and "Hold All to" not in message
+        assert "Jog each to its curl end" in message
+        assert gui._neutral_until > time.time()
+
+    def test_refusal_is_kept_in_the_cal_log(self):
+        gui = self._armed({"FLHL": 0.9})
+        gui._neutral()
+        assert gui._cal_log_lines and gui._cal_log_lines[-1].startswith("[GUI] Neutral refused")
+
+    def test_a_satisfied_check_disarms_it(self):
+        gui = self._armed({"FLHL": 0.9})
+        gui._neutral()
+        gui._mcu.joints = _hip_joints({})
+        gui._neutral()
+        gui._mcu.send_command_joints.assert_called_once()
+        assert not gui._hip_check_armed
+        # later: a hip far out, but nothing re-armed the check
+        gui._mcu.joints = _hip_joints({"FLHL": 0.95})
+        gui._neutral()
+        assert gui._mcu.send_command_joints.call_count == 2
+
+    def test_jog_that_aborts_a_run_arms_it(self, monkeypatch):
+        gui = _neutral_gui({"FLHL": 0.5}, [])
+        gui._mcu.recent_cal_lines.return_value = ["CAL ROBOT START pwm=128 passes=SEEK,SWEEP"]
+        monkeypatch.setattr(app, "ask_calibration_settings", Mock(return_value=CalibrationChoice(128, None)))
+        gui._calibrate()
+        gui._jog_joint("FLHL", 200)
+        assert gui._hip_check_armed
+        gui._mcu.send_command_jog.assert_called_once_with("FLHL", 200)
+
+    def test_jog_release_does_not_arm_it(self, monkeypatch):
+        gui = _neutral_gui({"FLHL": 0.5}, [])
+        monkeypatch.setattr(app, "ask_calibration_settings", Mock(return_value=CalibrationChoice(128, None)))
+        gui._calibrate()
+        gui._jog_joint("FLHL", 0)
+        assert not gui._hip_check_armed
+
+    def test_jog_outside_a_run_does_not_arm_it(self):
+        gui = _neutral_gui({"FLHL": 0.5}, [])
+        gui._jog_joint("FLHL", -200)
+        assert not gui._hip_check_armed
+
+    def test_pot_hips_are_not_checked(self):
+        gui = self._armed({"FLHL": 0.95})
+        gui._mcu.sensor_states.return_value = {"FLHL": "P"}
+        gui._neutral()
+        gui._mcu.send_command_joints.assert_called_once()
+
+    def test_done_does_not_arm_it(self, monkeypatch):
+        gui = _neutral_gui({"FLHL": 0.5}, [])
+        gui._mcu.joints = _hip_joints({"FLHL": 0.95})
+        gui._mcu.recent_cal_lines.return_value = []
+        monkeypatch.setattr(app, "ask_calibration_settings", Mock(return_value=CalibrationChoice(128, None)))
+        gui._calibrate()
+        gui._mcu.recent_cal_lines.return_value = ["CAL ROBOT DONE"]
+        gui._neutral()
+        gui._mcu.send_command_joints.assert_called_once()
+
+
+class TestCalLogPane:
+    """HOST-2: every CAL line of the current run is kept; the next C clears it."""
+
+    class _Text:
+        def __init__(self):
+            self.rows = []  # (line, tags)
+
+        def configure(self, **kwargs):
+            pass
+
+        def insert(self, index, text, tags=()):
+            self.rows.append((text.rstrip("\n"), tuple(tags)))
+
+        def delete(self, *a):
+            self.rows.clear()
+
+        def see(self, index):
+            pass
+
+    def _gui(self, lines=(), count=None):
+        gui = _gui()
+        gui._cal_log_text = self._Text()
+        gui._mcu.recent_cal_lines = lambda limit=None: list(lines if limit is None else lines[-limit:])
+        gui._mcu.cal_line_count = len(lines) if count is None else count
+        return gui
+
+    def test_every_new_line_is_appended_once_with_its_highlight(self):
+        lines = [
+            "CAL ROBOT START pwm=128 passes=SEEK,SWEEP legs=FL,FR,RL,ML,RR,MR",
+            "CAL FRONT KNEE FLKL home=0 sw=-780 travel=780 park=513 pwm=128 (nominal 777)",
+            "CAL FRONT WARN FLKL travel 780 edges, outside 765-801: T off by -3",
+            "CAL FRONT FAIL FLHL stuck",
+            "CAL ROBOT DONE passes=SEEK,SWEEP legs=FL,FR,RL,ML,RR,MR",
+        ]
+        gui = self._gui(lines)
+        gui._update_cal_log()
+        gui._update_cal_log()  # nothing new: no duplicates
+        assert [r[0] for r in gui._cal_log_text.rows] == lines
+        tags = [r[1] for r in gui._cal_log_text.rows]
+        assert tags == [(), (), ("warn",), ("fail",), ("done",)]
+        assert gui._cal_log_lines == tuple(lines)
+
+    def test_later_lines_are_added_after_the_earlier_ones(self):
+        lines = ["CAL ROBOT START pwm=128 passes=SEEK", "CAL FRONT MOVE FLKL curl"]
+        gui = self._gui(lines)
+        gui._update_cal_log()
+        lines.append("CAL FRONT END FLKL curl")
+        gui._mcu.cal_line_count = 3
+        gui._update_cal_log()
+        assert [r[0] for r in gui._cal_log_text.rows] == lines
+
+    def test_non_cal_lines_never_enter_the_log(self):
+        gui = self._gui(["CAL FRONT MOVE FLKL curl", "SENS FRONT FLKL:E"], count=2)
+        gui._update_cal_log()
+        assert [r[0] for r in gui._cal_log_text.rows] == ["CAL FRONT MOVE FLKL curl"]
+
+    def test_a_robot_fail_line_arms_the_neutral_check(self):
+        gui = self._gui(["CAL ROBOT FAIL FRONT: FLHL no motion"])
+        gui._update_cal_log()
+        assert gui._hip_check_armed
+
+    def test_only_the_next_c_clears_the_log(self, monkeypatch):
+        gui = self._gui(["CAL ROBOT FAIL FRONT: x"])
+        gui._update_cal_log()
+        gui._update_cal_status = lambda: None
+        assert len(gui._cal_log_text.rows) == 1
+        monkeypatch.setattr(app, "ask_calibration_settings", lambda parent: CalibrationChoice(128, None, ("FL",)))
+        gui._mcu.send_command_calibrate.return_value = "C FL"
+        gui._calibrate()
+        rows = [r[0] for r in gui._cal_log_text.rows]
+        assert len(rows) == 1 and rows[0].startswith("[GUI] started: C FL")
+        assert "FL" in rows[0]
+
+    def test_cancelled_c_leaves_the_log_alone(self, monkeypatch):
+        gui = self._gui(["CAL ROBOT FAIL FRONT: x"])
+        gui._update_cal_log()
+        monkeypatch.setattr(app, "ask_calibration_settings", lambda parent: None)
+        gui._calibrate()
+        assert len(gui._cal_log_text.rows) == 1
+
+    def test_unsent_c_leaves_the_log_alone(self, monkeypatch):
+        gui = self._gui(["CAL ROBOT FAIL FRONT: x"])
+        gui._update_cal_log()
+        gui._mcu.send_command_calibrate.return_value = None
+        monkeypatch.setattr(app, "ask_calibration_settings", lambda parent: CalibrationChoice(128, None))
+        gui._calibrate()
+        assert len(gui._cal_log_text.rows) == 1
+
+    def test_sdk_without_cal_lines_is_tolerated(self):
+        gui = _gui()
+        gui._mcu = SimpleNamespace()
+        gui._update_cal_log()  # no exception
+
+    def test_lines_since_the_send_are_counted_into_the_new_log(self, monkeypatch):
+        class _Sdk:
+            def __init__(self):
+                self.lines = ["CAL ROBOT FAIL FRONT: old"]
+                self.count = 1
+
+            @property
+            def cal_line_count(self):
+                return self.count
+
+            def recent_cal_lines(self, limit=None):
+                return list(self.lines if not limit else self.lines[-limit:])
+
+            def send_command_calibrate(self, pwm, passes, **kwargs):
+                # the SDK clears its deque, then the leader's START line arrives
+                self.lines = ["CAL ROBOT START pwm=128 passes=SEEK,SWEEP"]
+                self.count += 1
+                return "C"
+
+        gui = _gui()
+        gui._mcu = _Sdk()
+        gui._cal_log_text = self._Text()
+        gui._update_cal_log()
+        monkeypatch.setattr(
+            app, "ask_calibration_settings", lambda parent: CalibrationChoice(128, None)
+        )
+        gui._calibrate()
+        gui._update_cal_log()
+        rows = [r[0] for r in gui._cal_log_text.rows]
+        assert rows[0].startswith("[GUI] started: C")
+        assert rows[1] == "CAL ROBOT START pwm=128 passes=SEEK,SWEEP"
+        assert len(rows) == 2
+
+
+class TestWatchdogReadout:
+    def _gui(self):
+        gui = _gui()
+        gui._wdog_var = _FakeStringVar()
+        gui._wdog_label = _FakeWidget()
+        gui._ver_var = _FakeStringVar()
+        gui._ver_label = _FakeWidget()
+        gui._notice_var = _FakeStringVar()
+        gui._notice_label = _FakeWidget()
+        return gui
+
+    def _status(self):
+        return {
+            r: {"enabled": True, "timeout_ms": 750, "state": "idle", "fw": "x", "pins": "REV3"}
+            for r in ("FRONT", "LEFT", "RIGHT")
+        }
+
+    def test_nothing_shown_until_the_connect_check_finishes(self):
+        gui = self._gui()
+        gui._update_wdog_label()
+        assert gui._wdog_var.get() == ""
+
+    def test_session_result_is_shown(self):
+        gui = self._gui()
+        gui._mcu.keepalive_running = True
+        reply = "VER a|a|a b|b|b c-REV3|c-REV3|c-REV3"
+        gui._on_watchdog_session(self._status(), reply)
+        assert gui._wdog_var.get() == "Watchdog: on, 750 ms, FRONT LEFT RIGHT; keep-alive running"
+        assert gui._wdog_label.kwargs["foreground"] == app.STATE_COLOR_OK
+        assert gui._ver_var.get().startswith("Version: FRONT a REV3")
+        assert not gui._startup_busy
+
+    def test_old_firmware_says_so(self):
+        gui = self._gui()
+        gui._mcu.keepalive_running = False
+        gui._on_watchdog_session({}, None)
+        assert "none (old firmware)" in gui._wdog_var.get()
+        assert gui._wdog_label.kwargs["foreground"] == app.STATE_COLOR_PENDING
+        assert gui._ver_var.get() == "Version: no reply to V"
+
+    def test_a_dead_keepalive_thread_turns_the_readout_red(self):
+        gui = self._gui()
+        gui._mcu.keepalive_running = False
+        gui._on_watchdog_session(self._status(), None)
+        assert "keep-alive NOT running" in gui._wdog_var.get()
+        assert gui._wdog_label.kwargs["foreground"] == app.STATE_COLOR_STALE
+
+    def test_session_worker_queries_then_reads_v_then_starts_the_keepalive(self, monkeypatch):
+        gui = self._gui()
+        calls = []
+        gui._mcu.query_watchdog.side_effect = lambda: calls.append("query") or self._status()
+        gui._mcu.read_version.side_effect = lambda: calls.append("V") or "VER x"
+        gui._mcu.watchdog_ready.side_effect = lambda: calls.append("ready") or True
+        gui._mcu.start_keepalive.side_effect = lambda *a, **k: calls.append("start") or True
+        done = []
+        gui.after = lambda ms, fn, *a: done.append((fn, a))
+
+        class _Now:
+            def __init__(self, target, daemon=None):
+                self.target = target
+
+            def start(self):
+                self.target()
+
+        monkeypatch.setattr(app.threading, "Thread", _Now)
+        gui._start_watchdog_session()
+        assert calls == ["query", "V", "ready", "start"]
+        # Gated on _poll_telemetry's heartbeat: a hung GUI stops feeding the watchdogs.
+        gui._mcu.start_keepalive.assert_called_once_with(
+            heartbeat_max_age_s=app.KEEPALIVE_HEARTBEAT_MAX_AGE_S
+        )
+        assert done[0][0] == gui._on_watchdog_session
+
+    def test_no_keepalive_without_every_board_reporting(self, monkeypatch):
+        gui = self._gui()
+        gui._mcu.query_watchdog.return_value = {}
+        gui._mcu.read_version.return_value = None
+        gui._mcu.watchdog_ready.return_value = False
+        gui.after = lambda ms, fn, *a: None
+
+        class _Now:
+            def __init__(self, target, daemon=None):
+                self.target = target
+
+            def start(self):
+                self.target()
+
+        monkeypatch.setattr(app.threading, "Thread", _Now)
+        gui._start_watchdog_session()
+        gui._mcu.start_keepalive.assert_not_called()
+
+    def test_jog_neutral_and_calibrate_wait_for_the_startup_check(self, monkeypatch):
+        gui = _neutral_gui({"FLHL": 0.5}, [])
+        gui._startup_busy = True
+        gui._jog_joint("FLHL", 200)
+        gui._mcu.send_command_jog.assert_not_called()
+        gui._neutral()
+        gui._mcu.send_command_joints.assert_not_called()
+        assert gui._status_var.get() == app.STARTUP_NOTE
+        ask = Mock()
+        monkeypatch.setattr(app, "ask_calibration_settings", ask)
+        gui._calibrate()
+        ask.assert_not_called()
+
+    def test_notice_label_shows_the_newest_err_line(self):
+        gui = self._gui()
+        gui._mcu.notice_line_count = 2
+        gui._mcu.recent_notice_lines = lambda limit=None: [
+            "ERR WDOG LEFT no host command for 760 ms: motors off, homes kept; send H to re-arm"
+        ]
+        gui._update_notice()
+        assert gui._notice_var.get().startswith("ERR WDOG LEFT no host command")
+        assert "press Hold All (H) to re-arm" in gui._notice_var.get()
+        assert gui._notice_label.kwargs["foreground"] == app.STATE_COLOR_STALE
+
+    def test_notice_label_expires(self, monkeypatch):
+        gui = self._gui()
+        gui._mcu.notice_line_count = 1
+        gui._mcu.recent_notice_lines = lambda limit=None: ["WARN T clamped FLHL (to its limits)"]
+        gui._update_notice()
+        assert gui._notice_var.get() == "WARN T clamped FLHL (to its limits)"
+        monkeypatch.setattr(app.time, "time", lambda: gui._notice_until + 1)
+        gui._update_notice()
+        assert gui._notice_var.get() == ""
+
+    def test_old_sdk_without_notices_is_tolerated(self):
+        gui = self._gui()
+        gui._mcu = SimpleNamespace()
+        gui._update_notice()
 
 
 class TestCalStatus:

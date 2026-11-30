@@ -7,6 +7,22 @@ import threading
 import time
 from typing import Dict, List, NamedTuple, Optional
 
+from firmware.gui.calibration_logic import (
+    ARM_HOLD_ALL,
+    ARM_JOG_ABORT,
+    CalibrationChoice,
+    arming_reason,
+    cal_log_class,
+    choice_from_dialog,
+    choice_summary,
+    decide_neutral,
+    filter_cal_log,
+    hip_positions,
+    left_out_joints,
+    notice_text,
+    version_summary,
+    watchdog_summary,
+)
 from firmware.krabby_mcu import (
     CAL_DEFAULT_PWM,
     CAL_HIP_NUDGE_EDGES,
@@ -20,13 +36,15 @@ from firmware.krabby_mcu import (
     DEFAULT_BAUD,
     FULL_CALIBRATION_STATES,
     JOINT_GROUP_NAMES,
+    KEEPALIVE_HEARTBEAT_MAX_AGE_S,
     KrabbyMCUSDK,
+    LEG_NAMES,
     cal_line_state,
     cal_robot_finished,
     cal_status_line,
     curl_button,
     is_hip_or_knee,
-    parse_calibration_pwm,
+    logger,
 )
 from firmware.mcu_port import McuSerialTarget
 from firmware.interfaces.joint_telemetry import JointTelemetry
@@ -64,8 +82,13 @@ CALIBRATION_RUNNING_NOTE = (
     "Calibrate: a run is still in progress - wait for it to end, or press Hold All"
 )
 NEUTRAL_DURING_CALIBRATION_NOTE = (
-    "Neutral: a calibration run is in progress - wait for it to end, or press Hold All"
+    "Neutral: a calibration run is in progress - wait for it to end (Hold All stops it, "
+    "but Neutral then stays refused until every hip is home)"
 )
+STARTUP_NOTE = "Checking the watchdog and firmware version - wait a moment, then try again"
+NOTICE_SHOWN_S = 30.0  # how long the newest ERR/WARN line stays on its label
+CAL_LOG_COLORS = {"fail": STATE_COLOR_STALE, "warn": STATE_COLOR_PENDING, "done": STATE_COLOR_OK}
+LEVEL_COLORS = {"ok": STATE_COLOR_OK, "warn": STATE_COLOR_PENDING, "bad": STATE_COLOR_STALE, "": ""}
 
 # Calibrate dialog (Mega path). The curl directions quoted here come from
 # firmware.krabby_mcu.curl_button(), which mirrors calibration_constants.h.
@@ -84,13 +107,14 @@ CALIBRATE_EXPLANATION = (
     "move the knee's home deeper (a warning says so).\n"
     "2. Sweep: only after the whole robot is curled, each leg is swept in a table-safe "
     "order: knee curl, hip curl (home 0), knee curl again, knee uncurl to its switch (its "
-    "travel from its home is checked: a warning, or a failure before anything else moves, "
-    "if it is far from the front-left leg's), knee park "
+    "travel from its home is checked against that knee's own nominal: a travel outside its "
+    "quiet band stops the pass right there, before the park and the hip sweep, for you to "
+    "inspect), knee park "
     f"{CAL_KNEE_SWITCH_PARK_EDGES} counts in from that switch ({CAL_KNEE_PARK_EDGES} out of "
     "its curl stop on the front-left leg), hip sweep to "
     f"{CAL_HIP_SWEEP_EDGES} hall counts with the knee held there, hip back to its curl "
     "switch (it must read within 10 counts of 0, else counts were lost), knee curl. "
-    "The hip moves past 560 counts only with its knee parked, and a knee never moves while its hip is known to be out past 560 counts (the run then says to jog the hip to its curl end first). If the hip or the knee "
+    "The hip moves past 560 counts only with its knee parked. During a run a knee never moves while its hip is known to be out past 560 counts (the run then says to jog the hip to its curl end first); outside a run the firmware refuses a knee T and a knee's uncurl jog only for a leg whose hip a failed or aborted run left out, until that hip is jogged home. If the hip or the knee "
     "meets an obstacle, the hip retracts to its curl switch and the run fails, with no "
     "automatic retry.\n"
     "The hip's extend limit is never sought on a solid stand. It is derived "
@@ -99,8 +123,11 @@ CALIBRATE_EXPLANATION = (
     "front-left leg's values: check each leg before you trust a position near its ends. "
     "A board's limits are saved only when its sweep finishes with no problem.\n"
     "\n"
-    "Before you start: jog every hip inside 0-560 counts and every knee to its curl "
-    "end. Watch each hip's HOME line: it must follow an end found by its limit switch.\n"
+    "Before you start: jog every hip to its curl end (Retract until its switch stops it) "
+    "and every knee to its curl end, before any run, Curl only included. After any reset "
+    "or port reopen, do this again for any hip that may be out: a hip's position is "
+    "unknown until it is homed. Watch each hip's HOME line: it must follow an end found "
+    "by its limit switch.\n"
     "\n"
     "Flash all three boards together with the same firmware. The run will not "
     "start while a board has not reported its sensors yet: wait a few seconds "
@@ -135,6 +162,22 @@ CALIBRATE_EXPLANATION = (
     "curl end, or rerun at 150. A rerun is checked against the home that hip proved "
     "earlier; one that ends more than 40 counts short of it fails instead of homing "
     "there.\n"
+    "\n"
+    "Legs: the six boxes (FL, FR, RL, ML, RR, MR) choose which legs are calibrated. All "
+    "are ticked each time this window opens. A leg left unticked never moves, and a "
+    "sweep saves only the ticked legs' limits: the others keep the ones saved earlier. "
+    "At least one box must be ticked.\n"
+    "\n"
+    "Watchdog: every board stops its motors when it hears nothing from the host for "
+    "750 ms, a calibration run included. The GUI sends a keep-alive every 100 ms once "
+    "every board has reported its watchdog (shown under the buttons). If a board trips, "
+    "the run fails (ABORTED W) and the board stays stopped until Hold All (H) re-arms it.\n"
+    "\n"
+    "After a failed or aborted run, after Hold All, or after a jog that aborted a run, "
+    "Neutral is refused until every hall hip reads 560 counts or less (a hip with no "
+    "position is not home): the refusal names the hips and the joints the run's WARN "
+    "lines say were left out. Jog each to its curl end. Every CAL line of the run, "
+    "WARN and FAIL highlighted, stays in the log pane until the next run starts.\n"
     "\n"
     "Run the full calibration with the robot on its stand. Keep the legs clear of "
     "the ground and anything else. Hold All stops everything at once and saves "
@@ -548,18 +591,15 @@ def cal_status_text(line: Optional[str]) -> tuple[str, str]:
     return f"Calibration: {line}", CAL_STATUS_COLORS.get(cal_line_state(line), "")
 
 
-class CalibrationChoice(NamedTuple):
-    """What the Calibrate dialog returns: the speed and which pass(es) to run."""
-
-    pwm: int
-    passes: Optional[str]  # "SEEK" for curl only; None for the full SEEK + SWEEP run
-
-
 class CalibrateDialog(tk.Toplevel):
-    """Modal Calibrate dialog: the sequence explained, a speed field and a curl-only box.
+    """Modal Calibrate dialog: the sequence explained, a speed field, six leg boxes and a
+    curl-only box.
 
     ``self.result`` is a CalibrationChoice after Start (passes "SEEK" when Curl only is
-    ticked, else None), otherwise None. Curl only is unticked each time the dialog opens.
+    ticked, else None; legs None when all six boxes are ticked, else the ticked legs),
+    otherwise None. Curl only is unticked and every leg box ticked each time the dialog
+    opens. Start with no leg ticked is refused with a message. The decisions live in
+    firmware.gui.calibration_logic.
     """
 
     def __init__(self, parent: tk.Widget):
@@ -601,6 +641,16 @@ class CalibrateDialog(tk.Toplevel):
         self._entry = ttk.Entry(speed_row, textvariable=self._speed_var, width=6)
         self._entry.pack(side="left", padx=(6, 0))
 
+        # One box per leg, all ticked on every open: only ticked legs move or are saved.
+        legs_row = ttk.Frame(body)
+        legs_row.pack(anchor="w", pady=(8, 0))
+        ttk.Label(legs_row, text="Legs:").pack(side="left")
+        self._leg_vars: Dict[str, tk.BooleanVar] = {}
+        for leg in LEG_NAMES:
+            var = tk.BooleanVar(value=True)
+            self._leg_vars[leg] = var
+            ttk.Checkbutton(legs_row, text=leg, variable=var).pack(side="left", padx=(8, 0))
+
         self._curl_only_var = tk.BooleanVar(value=False)
         ttk.Checkbutton(
             body,
@@ -631,13 +681,15 @@ class CalibrateDialog(tk.Toplevel):
 
     def _on_start(self):
         try:
-            pwm = parse_calibration_pwm(self._speed_var.get())
-        except ValueError as exc:
+            choice = choice_from_dialog(
+                self._speed_var.get(),
+                bool(self._curl_only_var.get()),
+                {leg: bool(var.get()) for leg, var in self._leg_vars.items()},
+            )
+        except ValueError as exc:  # a bad speed, or NoLegsSelected (no leg ticked)
             self._error_var.set(str(exc))
             return
-        self.result = CalibrationChoice(
-            pwm, "SEEK" if self._curl_only_var.get() else None
-        )
+        self.result = choice
         self.destroy()
 
     def _on_cancel(self):
@@ -670,6 +722,23 @@ class KrabbyTestGUI(tk.Tk):
     # True from a sent C until its robot end line or a Hold All press. A class default,
     # because tk.Tk.__getattr__ would recurse on an unset attribute.
     _cal_awaiting_end = False
+    # HOST-1: Neutral is refused while armed until every hall hip is home. Class
+    # defaults (immutable values), for the same tk.Tk.__getattr__ reason.
+    _hip_check_armed = False
+    _hip_check_reason = ""
+    # True while the connect-time watchdog and version queries run (V blocks FRONT):
+    # no jog, Neutral or Calibrate meanwhile.
+    _startup_busy = False
+    # Every CAL line of the current run (cleared by the next C) and how many SDK CAL
+    # lines were already taken into it.
+    _cal_log_lines: tuple = ()
+    _cal_log_seen = 0
+    _cal_log_text = None  # the log pane's Text widget; None until _build_cal_log
+    _notice_seen = 0
+    _notice_until = 0.0
+    _wdog_status: Optional[dict] = None
+    _ver_text = ""
+    _ver_level = ""
 
     def __init__(
         self,
@@ -739,6 +808,8 @@ class KrabbyTestGUI(tk.Tk):
                 self, textvariable=self._banner_var, font=FONT_STATUS, padding=(8, 0)
             )
             self._banner_label.pack(fill="x")
+            self._build_status_labels()
+            self._build_cal_log()
 
         imu_frame = ttk.Frame(self, padding=(8, 0))
         imu_frame.pack(fill="x")
@@ -786,6 +857,48 @@ class KrabbyTestGUI(tk.Tk):
                 self._joint_rows[jname] = jr
                 row += 1
 
+    def _build_status_labels(self):
+        """Watchdog, version and newest ERR/WARN readouts (Mega path)."""
+        self._wdog_var = tk.StringVar(value="")
+        self._wdog_label = ttk.Label(
+            self, textvariable=self._wdog_var, font=FONT_STATUS, padding=(8, 0)
+        )
+        self._wdog_label.pack(fill="x")
+        self._ver_var = tk.StringVar(value="")
+        self._ver_label = ttk.Label(
+            self, textvariable=self._ver_var, font=FONT_STATUS, padding=(8, 0)
+        )
+        self._ver_label.pack(fill="x")
+        self._notice_var = tk.StringVar(value="")
+        self._notice_label = ttk.Label(
+            self, textvariable=self._notice_var, font=FONT_STATUS, padding=(8, 0)
+        )
+        self._notice_label.pack(fill="x")
+        for label in (self._wdog_label, self._ver_label, self._notice_label):
+            label.bind("<Configure>", self._wrap_status_label)
+
+    def _wrap_status_label(self, event):
+        event.widget.configure(wraplength=cal_label_wraplength(event.width))
+
+    def _build_cal_log(self):
+        """Scrolling log of every CAL line of the current run (HOST-2)."""
+        frame = ttk.Frame(self, padding=(8, 0))
+        frame.pack(fill="x")
+        ttk.Label(frame, text="CAL log (every line of the current run)", font=FONT_TABLE_HEADER).pack(
+            anchor="w"
+        )
+        box = ttk.Frame(frame)
+        box.pack(fill="x")
+        self._cal_log_text = tk.Text(
+            box, height=7, wrap="word", font=FONT_SENSOR_VALUE, relief="flat", state="disabled"
+        )
+        scroll = ttk.Scrollbar(box, orient="vertical", command=self._cal_log_text.yview)
+        self._cal_log_text.configure(yscrollcommand=scroll.set)
+        for name, colour in CAL_LOG_COLORS.items():
+            self._cal_log_text.tag_configure(name, foreground=colour)
+        scroll.pack(side="right", fill="y")
+        self._cal_log_text.pack(side="left", fill="x", expand=True)
+
     def _connect(self):
         def _do():
             ok = self._mcu.connect()
@@ -798,15 +911,128 @@ class KrabbyTestGUI(tk.Tk):
             self._connected = True
             self._status_var.set(f"Connected: {self._mcu.target}")
             self._poll_telemetry()
+            if not self._stm:
+                self._start_watchdog_session()
         else:
             self._status_var.set("Connection failed")
             messagebox.showerror(
                 "Connection Error", f"Could not connect to {self._mcu.target}"
             )
 
+    def _start_watchdog_session(self):
+        """Once after connecting: query the watchdog, read V, start the keep-alive.
+
+        Runs on a worker thread (the queries wait up to a second and V blocks FRONT up
+        to 0.6 s), with no joint live: jog, Neutral and Calibrate wait for it.
+        """
+        mcu = self._mcu
+        self._startup_busy = True
+
+        def _do():
+            status: dict = {}
+            reply = None
+            try:
+                status = mcu.query_watchdog()
+                reply = mcu.read_version()
+                if mcu.watchdog_ready():
+                    # Gated on _poll_telemetry's heartbeat: a hung GUI lets the
+                    # watchdogs stop the motors.
+                    mcu.start_keepalive(heartbeat_max_age_s=KEEPALIVE_HEARTBEAT_MAX_AGE_S)
+            except Exception:
+                logger.exception("Watchdog / version check failed")
+            self.after(0, self._on_watchdog_session, status, reply)
+
+        threading.Thread(target=_do, daemon=True).start()
+
+    def _on_watchdog_session(self, status, reply):
+        self._wdog_status = status if isinstance(status, dict) else {}
+        self._ver_text, self._ver_level = version_summary(reply)
+        self._startup_busy = False
+        self._ver_var.set(self._ver_text)
+        self._ver_label.configure(foreground=LEVEL_COLORS.get(self._ver_level, ""))
+        self._update_wdog_label()
+
+    def _keepalive_running(self) -> bool:
+        running = getattr(self._mcu, "keepalive_running", False)
+        return running if isinstance(running, bool) else False
+
+    def _update_wdog_label(self):
+        if self._wdog_status is None:
+            return  # the connect-time check has not finished
+        text, level = watchdog_summary(self._wdog_status, self._keepalive_running())
+        self._wdog_var.set(text)
+        self._wdog_label.configure(foreground=LEVEL_COLORS.get(level, ""))
+
+    def _update_notice(self):
+        """Show the newest ERR/WARN line (watchdog trip, hip-limit and hip-left-out
+        refusals, clamp reports) for NOTICE_SHOWN_S seconds."""
+        count = getattr(self._mcu, "notice_line_count", None)
+        recent = getattr(self._mcu, "recent_notice_lines", None)
+        if not isinstance(count, int) or not callable(recent):
+            return
+        now = time.time()
+        if count != self._notice_seen:
+            self._notice_seen = count
+            lines = recent(1)
+            if lines:
+                text, level = notice_text(lines[-1], self._cal_awaiting_end)
+                self._notice_var.set(text)
+                self._notice_label.configure(foreground=LEVEL_COLORS.get(level, ""))
+                self._notice_until = now + NOTICE_SHOWN_S
+        elif self._notice_until and now > self._notice_until:
+            self._notice_until = 0.0
+            self._notice_var.set("")
+
+    # --- CAL log (HOST-2) --------------------------------------------------------
+    def _append_cal_log(self, line: str):
+        self._cal_log_lines = self._cal_log_lines + (line,)
+        text = self._cal_log_text
+        if text is None:
+            return
+        tag = cal_log_class(line)
+        text.configure(state="normal")
+        text.insert("end", line + "\n", (tag,) if tag else ())
+        text.configure(state="disabled")
+        text.see("end")
+
+    def _reset_cal_log(self, first_line: str = ""):
+        """Empty the log for a new run (only the next C does this)."""
+        self._cal_log_lines = ()
+        text = self._cal_log_text
+        if text is not None:
+            text.configure(state="normal")
+            text.delete("1.0", "end")
+            text.configure(state="disabled")
+        if first_line:
+            self._append_cal_log(first_line)
+
+    def _update_cal_log(self):
+        """Take the CAL lines that arrived since the last tick into the log, and arm the
+        Neutral interlock on a robot FAIL or ABORTED line."""
+        recent = getattr(self._mcu, "recent_cal_lines", None)
+        count = getattr(self._mcu, "cal_line_count", None)
+        if not callable(recent) or not isinstance(count, int):
+            return
+        new = count - self._cal_log_seen
+        if new <= 0:
+            return
+        self._cal_log_seen = count
+        for line in filter_cal_log(recent(new)):
+            self._append_cal_log(line)
+            reason = arming_reason(line)
+            if reason:
+                self._arm_hip_check(reason)
+
+    def _arm_hip_check(self, reason: str):
+        self._hip_check_armed = True
+        self._hip_check_reason = reason
+
     def _poll_telemetry(self):
         if not self._connected:
             return
+        heartbeat = getattr(self._mcu, "keepalive_heartbeat", None)
+        if callable(heartbeat):
+            heartbeat()  # the keep-alive feeds only while this loop runs
         states = self._sensor_states()
         for name, jr in self._joint_rows.items():
             jt = self._mcu.joints.get(name)
@@ -833,6 +1059,10 @@ class KrabbyTestGUI(tk.Tk):
         if not self._stm:
             self._update_cal_status()
             self._update_banner(states)
+            self._update_cal_log()
+            self._calibration_in_progress()  # settles the run state, arms on a FAIL
+            self._update_notice()
+            self._update_wdog_label()
 
         note = self._neutral_text if time.time() < self._neutral_until else ""
         suffix = f" | {note}" if note else ""
@@ -875,14 +1105,19 @@ class KrabbyTestGUI(tk.Tk):
         self._cal_label.configure(foreground=colour)
 
     def _jog_joint(self, name: str, pwm: int):
-        if not self._connected:
+        if not self._connected or self._startup_busy:
             return
+        if pwm != 0 and self._calibration_in_progress():
+            # A jog line aborts the run on the firmware and may leave a hip out.
+            self._arm_hip_check(ARM_JOG_ABORT)
         self._mcu.send_command_jog(name, pwm)
 
     def _hold_all(self):
         if self._connected:
             self._mcu.send_command_joints_hold()
             self._cal_awaiting_end = False  # H aborts any calibration run
+            # H keeps every home but may leave a hip out: no Neutral until they are home.
+            self._arm_hip_check(ARM_HOLD_ALL)
 
     def _calibration_in_progress(self) -> bool:
         """True while a C sent from this window has no robot end line and no Hold All."""
@@ -890,9 +1125,14 @@ class KrabbyTestGUI(tk.Tk):
             return False
         recent = getattr(self._mcu, "recent_cal_lines", None)
         lines = recent() if callable(recent) else []
-        if isinstance(lines, (list, tuple)) and any(cal_robot_finished(l) for l in lines):
-            self._cal_awaiting_end = False
-            return False
+        if isinstance(lines, (list, tuple)):
+            for line in reversed(lines):
+                if cal_robot_finished(line):
+                    self._cal_awaiting_end = False
+                    reason = arming_reason(line)
+                    if reason:
+                        self._arm_hip_check(reason)
+                    return False
         return True
 
     def _show_note(self, text: str):
@@ -902,18 +1142,46 @@ class KrabbyTestGUI(tk.Tk):
         if text:
             self._status_var.set(text)
 
+    def _neutral_decision(self):
+        """HOST-1: the interlock decision (see firmware.gui.calibration_logic)."""
+        lines = list(self._cal_log_lines)
+        recent = getattr(self._mcu, "recent_cal_lines", None)
+        if callable(recent):
+            more = recent()
+            if isinstance(more, (list, tuple)):
+                lines.extend(more)
+        return decide_neutral(
+            self._hip_check_armed,
+            hip_positions(getattr(self._mcu, "joints", None)),
+            self._sensor_states(),
+            left_out_joints(lines),
+            self._hip_check_reason,
+        )
+
     def _neutral(self):
         """Send 0.5 to every hip and knee that has a position; yaws are never sent.
 
         Refused while a calibration run sent from this window is in progress
-        (no robot end line and no Hold All yet): its targets would move joints
-        the run is driving or has parked.
+        (no robot end line yet): its targets would move joints the run is driving
+        or has parked. Also refused (HOST-1) after a failed or aborted run, Hold All
+        or a jog that aborted a run, until every hall hip is known home: telemetry
+        pos finite and at most 560/1069. Hold All does not lift the refusal; the
+        message names the hips to jog to their curl ends.
         """
         if not self._connected:
+            return
+        if self._startup_busy:
+            self._show_note(STARTUP_NOTE)
             return
         if self._calibration_in_progress():
             self._show_note(NEUTRAL_DURING_CALIBRATION_NOTE)
             return
+        decision = self._neutral_decision()
+        if not decision.allowed:
+            self._show_note(decision.message)
+            self._append_cal_log("[GUI] " + decision.message)
+            return
+        self._hip_check_armed = False  # every hall hip is home: the check is satisfied
         cmds, skipped = self._mcu.neutral_targets(0.5)
         if cmds:
             self._mcu.send_command_joints(cmds)
@@ -949,6 +1217,9 @@ class KrabbyTestGUI(tk.Tk):
                 parent=self,
             )
             return
+        if self._startup_busy:
+            self._show_note(STARTUP_NOTE)
+            return
         if self._calibration_in_progress():
             # The dialog is modal and would block Hold All; a second C only gets BUSY.
             self._show_note(CALIBRATION_RUNNING_NOTE)
@@ -956,12 +1227,22 @@ class KrabbyTestGUI(tk.Tk):
         choice = ask_calibration_settings(self)
         if choice is None:
             return
+        seen = getattr(self._mcu, "cal_line_count", 0)
         try:
-            sent = self._mcu.send_command_calibrate(choice.pwm, choice.passes)
+            if choice.legs is None:
+                sent = self._mcu.send_command_calibrate(choice.pwm, choice.passes)
+            else:
+                sent = self._mcu.send_command_calibrate(
+                    choice.pwm, choice.passes, legs=choice.legs
+                )
         except ValueError as exc:
             messagebox.showerror("Calibrate", str(exc), parent=self)
             return
         self._cal_awaiting_end = sent is not None
+        if sent is not None:
+            # Only a sent C clears the log. Lines counted from before the write are this run's.
+            self._cal_log_seen = seen if isinstance(seen, int) else 0
+            self._reset_cal_log(f"[GUI] {choice_summary(choice)}")
 
     def _on_close(self):
         self._connected = False

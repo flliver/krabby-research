@@ -1,0 +1,748 @@
+"""fw3 host SDK: WDOG parsing and status, the keep-alive thread, leg-selectable C,
+VER pin revision, ERR/WARN capture. No serial port is ever opened: the SDK gets a fake."""
+
+import logging
+import queue
+import threading
+import time
+from unittest.mock import Mock
+
+import pytest
+
+pytest.importorskip("serial")
+
+from firmware import krabby_mcu
+from firmware.krabby_mcu import (
+    KEEPALIVE_COMMAND,
+    KEEPALIVE_MAX_GAP_S,
+    KEEPALIVE_PERIOD_S,
+    LEG_NAMES,
+    WATCHDOG_ROLES,
+    WATCHDOG_STATUS_COMMAND,
+    WATCHDOG_TIMEOUT_MS,
+    KrabbyMCUSDK,
+    build_calibrate_command,
+    commit_token_matches,
+    normalize_calibration_legs,
+    parse_wdog_line,
+    pin_revision,
+)
+
+WDOG_FRONT = "WDOG FRONT on timeout_ms=750 state=idle cal=on fw=hallcal-1130 pins=REV3"
+WDOG_LEFT = "WDOG LEFT on timeout_ms=750 state=armed cal=on fw=hallcal-1130 pins=REV3"
+WDOG_RIGHT = "WDOG RIGHT on timeout_ms=750 state=stopped cal=exempt fw=hallcal-1130 pins=REV3"
+ALL_WDOG = (WDOG_FRONT, WDOG_LEFT, WDOG_RIGHT)
+
+
+class _FakePort:
+    """A serial port that records every write call and lets a test script the replies."""
+
+    def __init__(self, write_delay=0.0):
+        self.is_open = True
+        self.writes = []  # (monotonic time, bytes) per write() call
+        self.flushes = 0
+        self.rx = queue.Queue()
+        self.write_delay = write_delay
+        self.on_write = None
+        self.fail_after = None
+        self._stream = bytearray()  # what the board would see, byte by byte
+        self._lock = threading.Lock()
+
+    def write(self, data):
+        if self.fail_after is not None and len(self.writes) >= self.fail_after:
+            raise OSError("port gone")
+        # Two halves with a pause between them: any unlocked second writer would land
+        # its bytes inside this line.
+        half = len(data) // 2
+        self._stream += data[:half]
+        if self.write_delay:
+            time.sleep(self.write_delay)
+        self._stream += data[half:]
+        self.writes.append((time.monotonic(), bytes(data)))
+        if self.on_write is not None:
+            self.on_write(bytes(data))
+
+    def flush(self):
+        self.flushes += 1
+
+    def readline(self):
+        try:
+            return self.rx.get(timeout=0.02)
+        except queue.Empty:
+            return b"\n"
+
+    def cancel_read(self):
+        pass
+
+    def close(self):
+        self.is_open = False
+
+    def feed(self, *lines):
+        for line in lines:
+            self.rx.put(line.encode() + b"\n")
+
+    def sent_lines(self):
+        return bytes(self._stream).split(b"\n")[:-1]
+
+
+def _sdk(with_reader=False, **port_kwargs):
+    sdk = KrabbyMCUSDK(target=Mock())
+    sdk.ser = _FakePort(**port_kwargs)
+    if with_reader:
+        sdk.running = True
+        sdk.thread = threading.Thread(target=sdk._reader_loop, daemon=True)
+        sdk.thread.start()
+    return sdk
+
+
+def _stop(sdk):
+    sdk.running = False
+    sdk.stop_keepalive()
+    if sdk.thread:
+        sdk.thread.join(timeout=1.0)
+
+
+def _record_all(sdk, lines=ALL_WDOG):
+    for line in lines:
+        sdk._record_wdog_line(line)
+
+
+class TestConstants:
+    def test_values_match_the_wire_spec(self):
+        assert KEEPALIVE_COMMAND == "C KA"
+        assert KEEPALIVE_PERIOD_S == 0.1
+        assert KEEPALIVE_MAX_GAP_S == 0.25
+        assert WATCHDOG_TIMEOUT_MS == 750
+        assert WATCHDOG_STATUS_COMMAND == "C WDOG"
+        assert LEG_NAMES == ("FL", "FR", "RL", "ML", "RR", "MR")
+        assert WATCHDOG_ROLES == ("FRONT", "LEFT", "RIGHT")
+
+    def test_the_period_leaves_the_watchdog_a_wide_margin(self):
+        # laptop worst batch gap 0.41 s + the period + ~0.1 s relay latency < 0.75 s
+        assert 0.41 + KEEPALIVE_PERIOD_S + 0.1 < WATCHDOG_TIMEOUT_MS / 1000
+        assert KEEPALIVE_PERIOD_S < KEEPALIVE_MAX_GAP_S < WATCHDOG_TIMEOUT_MS / 1000
+
+    def test_x1_hip_limit_is_documented_as_a_constant(self):
+        assert krabby_mcu.X1_HIP_LIMIT_EDGES == 760
+        assert krabby_mcu.X1_HIP_LIMIT_FRACTION == pytest.approx(0.711, abs=0.001)
+        assert krabby_mcu.HIP_STAND_LIMIT_EDGES == 560
+        assert krabby_mcu.HIP_STAND_LIMIT_FRACTION == pytest.approx(0.524, abs=0.001)
+
+    def test_the_policy_notes_are_in_the_source(self):
+        src = open(krabby_mcu.__file__, encoding="utf-8").read()
+        for phrase in (
+            "ONLY SEND IT AFTER A WDOG LINE",
+            "NEVER send V while any",
+            "relay loss",
+            "log it and carry on",
+            "match the commit token by PREFIX",
+            "re-measure",
+            "ERR WDOG <ROLE> no host command",
+            "WARN T clamped",
+            "(hip limit 760)",
+        ):
+            assert phrase.lower() in src.lower(), phrase
+
+
+class TestParseWdogLine:
+    def test_on_form(self):
+        rec = parse_wdog_line(WDOG_LEFT)
+        assert rec == {
+            "role": "LEFT",
+            "enabled": True,
+            "timeout_ms": 750,
+            "state": "armed",
+            "cal": "on",
+            "fw": "hallcal-1130",
+            "pins": "REV3",
+            "extra": {},
+        }
+
+    def test_off_form(self):
+        rec = parse_wdog_line("WDOG RIGHT off fw=hallcal-1130 pins=REV2")
+        assert rec["role"] == "RIGHT"
+        assert rec["enabled"] is False
+        assert rec["timeout_ms"] is None and rec["state"] is None and rec["cal"] is None
+        assert rec["fw"] == "hallcal-1130" and rec["pins"] == "REV2"
+
+    @pytest.mark.parametrize("state", ["idle", "armed", "stopped"])
+    @pytest.mark.parametrize("cal", ["on", "exempt"])
+    def test_every_state_and_cal_value(self, state, cal):
+        rec = parse_wdog_line(f"WDOG FRONT on timeout_ms=1000 state={state} cal={cal} fw=x pins=REV3")
+        assert (rec["state"], rec["cal"], rec["timeout_ms"]) == (state, cal, 1000)
+
+    def test_extra_tokens_are_tolerated_and_kept(self):
+        rec = parse_wdog_line(
+            "WDOG FRONT on timeout_ms=750 state=idle cal=on fw=a pins=REV3 future=7 bareword"
+        )
+        assert rec["enabled"] is True and rec["timeout_ms"] == 750
+        assert rec["extra"] == {"future": "7"}
+
+    def test_fields_in_another_order(self):
+        rec = parse_wdog_line("WDOG LEFT on pins=REV3 fw=a cal=on state=idle timeout_ms=750")
+        assert rec["timeout_ms"] == 750 and rec["pins"] == "REV3"
+
+    def test_a_bad_timeout_is_none_not_an_error(self):
+        assert parse_wdog_line("WDOG LEFT on timeout_ms=abc state=idle")["timeout_ms"] is None
+
+    def test_trailing_whitespace(self):
+        assert parse_wdog_line(WDOG_FRONT + "   \r")["role"] == "FRONT"
+
+    @pytest.mark.parametrize(
+        "line",
+        [
+            None,
+            "",
+            "WDOG",
+            "WDOG FRONT",
+            "WDOG FRONT maybe",
+            "WDOGX FRONT on",
+            "FRONT; FLHY 0.5 500 0 0 0 0 0 0",
+            "CAL ROBOT DONE",
+            "ERR WDOG FRONT no host command for 760 ms: motors off, homes kept; send H to re-arm",
+            "VER a b c",
+        ],
+    )
+    def test_other_lines_are_none(self, line):
+        assert parse_wdog_line(line) is None
+
+
+class TestVerPinRevision:
+    @pytest.mark.parametrize(
+        "token,rev",
+        [("abc1234-REV3", 3), ("dev-local-REV3", 3), ("abc1234-REV2", 2), ("a-b-REV10", 10)],
+    )
+    def test_pin_revision(self, token, rev):
+        assert pin_revision(token) == rev
+
+    @pytest.mark.parametrize("token", ["abc1234", "", "-", "-REV3", "abc-REV", "abc-REVx", "-"])
+    def test_no_revision(self, token):
+        assert pin_revision(token) is None
+
+    def test_commit_token_matches_by_prefix(self):
+        assert commit_token_matches("6cb51640-REV3", "6cb51640")
+        assert commit_token_matches("6cb51640", "6cb51640")  # a pre-fw3 token still matches
+        assert commit_token_matches("dev-local-REV3", "dev-local")
+        assert not commit_token_matches("0b2ccfe4-REV3", "6cb51640")
+        assert not commit_token_matches("6cb51640-REV3", "")
+
+    def test_the_version_token_is_still_the_exact_tag(self):
+        reply = (
+            "VER hallcal-1130|hallcal-1130|hallcal-1130 br|br|br "
+            "abc1234-REV3|abc1234-REV3|abc1234-REV3"
+        )
+        boards = krabby_mcu.parse_ver_reply(reply)
+        assert [b[0] for b in boards] == ["hallcal-1130"] * 3
+        assert [pin_revision(b[2]) for b in boards] == [3, 3, 3]
+
+
+class TestLegSelectionCommand:
+    @pytest.mark.parametrize(
+        "pwm,passes,legs,expected",
+        [
+            (None, None, None, "C"),
+            (128, None, None, "C 128"),
+            (128, "SEEK", None, "C SEEK 128"),
+            (None, None, [], "C"),
+            (None, None, (), "C"),
+            (None, None, "", "C"),
+            (128, None, LEG_NAMES, "C 128"),
+            (None, "SEEK", list(LEG_NAMES), "C SEEK"),
+            (150, "SWEEP", ["FL", "RR"], "C FL,RR SWEEP 150"),
+            (150, "SWEEP", ["rr", "fl"], "C FL,RR SWEEP 150"),
+            (None, None, ["FL"], "C FL"),
+            (None, "SEEK", "mr", "C MR SEEK"),
+            (128, None, "FL,RR", "C FL,RR 128"),
+            (128, None, "fl, rr ml", "C FL,ML,RR 128"),
+            (120, None, ["MR", "MR", "FL"], "C FL,MR 120"),
+            (110, None, ["RL", "ML", "FR"], "C FR,RL,ML 110"),
+            (None, None, ["FL", "FR", "RL", "ML", "RR"], "C FL,FR,RL,ML,RR"),
+        ],
+    )
+    def test_forms(self, pwm, passes, legs, expected):
+        assert build_calibrate_command(pwm, passes, legs) == expected
+
+    @pytest.mark.parametrize(
+        "legs", ["XX", ["FL", "ZZ"], ["FLHL"], [1], ["FL", None], "FL;RR", 5, ["", "FL"]]
+    )
+    def test_unknown_legs_raise(self, legs):
+        with pytest.raises(ValueError):
+            build_calibrate_command(128, None, legs)
+
+    def test_all_legs_and_none_give_no_token(self):
+        assert normalize_calibration_legs(None) is None
+        assert normalize_calibration_legs([]) is None
+        assert normalize_calibration_legs(LEG_NAMES) is None
+        assert normalize_calibration_legs(["FR", "FL"]) == ("FL", "FR")
+
+    def test_legs_follow_the_wire_order_not_the_input_order(self):
+        assert build_calibrate_command(None, None, ["MR", "RR", "ML", "RL", "FR", "FL"]) == "C"
+        assert build_calibrate_command(None, None, ["MR", "RR", "ML"]) == "C ML,RR,MR"
+
+    def test_a_bad_pwm_or_pass_still_raises_with_legs(self):
+        with pytest.raises(ValueError):
+            build_calibrate_command(109, None, ["FL"])
+        with pytest.raises(ValueError):
+            build_calibrate_command(128, "NOPE", ["FL"])
+
+    def test_docstring_documents_the_leg_token(self):
+        doc = build_calibrate_command.__doc__
+        assert "C FL,RR SWEEP 150" in doc
+        assert "``C 128``" in doc and "``C SEEK 128``" in doc and "``C SWEEP 128``" in doc
+        assert "110-150" in doc
+
+    def test_sdk_sends_the_leg_list_in_one_write(self):
+        sdk = _sdk()
+        assert sdk.send_command_calibrate(150, "SWEEP", legs=["rr", "FL"]) == "C FL,RR SWEEP 150"
+        assert [w[1] for w in sdk.ser.writes] == [b"C FL,RR SWEEP 150\n"]
+
+    def test_sdk_without_legs_is_byte_for_byte_what_it_was(self):
+        sdk = _sdk()
+        sdk.send_command_calibrate(128)
+        sdk.send_command_calibrate(None, "SEEK", None)
+        sdk.send_command_calibrate()
+        assert [w[1] for w in sdk.ser.writes] == [b"C 128\n", b"C SEEK\n", b"C\n"]
+
+    def test_sdk_bad_leg_writes_nothing_even_with_the_port_closed(self):
+        sdk = _sdk()
+        with pytest.raises(ValueError):
+            sdk.send_command_calibrate(128, None, ["XX"])
+        sdk.ser.is_open = False
+        with pytest.raises(ValueError):
+            sdk.send_command_calibrate(128, None, ["XX"])
+        assert sdk.ser.writes == []
+
+
+class TestReaderCapturesFw3Lines:
+    def _read(self, lines, level=logging.INFO, caplog=None):
+        sdk = _sdk(with_reader=True)
+        sdk.ser.feed(*lines)
+        deadline = time.time() + 2
+        while not sdk.ser.rx.empty() and time.time() < deadline:
+            time.sleep(0.01)
+        time.sleep(0.1)
+        _stop(sdk)
+        return sdk
+
+    def test_wdog_lines_are_recorded_per_role_and_stay_out_of_cal_and_telemetry(self):
+        sdk = self._read(list(ALL_WDOG))
+        status = sdk.watchdog_status()
+        assert sorted(status) == ["FRONT", "LEFT", "RIGHT"]
+        assert status["LEFT"]["state"] == "armed"
+        assert status["RIGHT"]["cal"] == "exempt"
+        assert sdk.recent_cal_lines() == []
+        assert sdk.joints == {}
+        assert sdk.recent_notice_lines() == []
+
+    def test_a_later_line_replaces_the_role_record(self):
+        sdk = self._read([WDOG_LEFT, WDOG_LEFT.replace("armed", "idle")])
+        assert sdk.watchdog_status()["LEFT"]["state"] == "idle"
+
+    def test_status_is_a_copy(self):
+        sdk = _sdk()
+        _record_all(sdk)
+        sdk.watchdog_status()["FRONT"]["state"] = "mutated"
+        assert sdk.watchdog_status()["FRONT"]["state"] == "idle"
+
+    def test_cal_handling_is_unchanged(self):
+        sdk = self._read(["CAL ROBOT START pwm=128 passes=SEEK legs=FL", WDOG_FRONT, "CAL ROBOT DONE passes=SEEK legs=FL"])
+        assert sdk.recent_cal_lines() == [
+            "CAL ROBOT START pwm=128 passes=SEEK legs=FL",
+            "CAL ROBOT DONE passes=SEEK legs=FL",
+        ]
+
+    def test_err_lines_are_logged_as_errors_and_kept_for_uis(self, caplog):
+        lines = [
+            "ERR WDOG FRONT no host command for 760 ms: motors off, homes kept; send H to re-arm",
+            "ERR T refused FLKL (hip FLHL left out at 812: jog it home)",
+            "ERR FWD LEFT: line overflow (>337 B), discarded",
+        ]
+        with caplog.at_level(logging.INFO, logger="KrabbySDK"):
+            sdk = self._read(lines)
+        errors = [r.getMessage() for r in caplog.records if r.levelno == logging.ERROR]
+        assert errors == [f"[MCU] {line}" for line in lines]
+        assert sdk.recent_notice_lines() == lines
+        assert sdk.notice_line_count == 3
+        assert sdk.recent_cal_lines() == []
+
+    def test_warn_lines_are_logged_and_carried_on_past(self, caplog):
+        with caplog.at_level(logging.INFO, logger="KrabbySDK"):
+            sdk = self._read(["WARN T clamped FLHL (to its limits)"])
+        assert [r.levelno for r in caplog.records if "clamped" in r.getMessage()] == [logging.WARNING]
+        assert sdk.recent_notice_lines() == ["WARN T clamped FLHL (to its limits)"]
+        assert sdk.running is False  # only because the test stopped it
+
+    def test_an_overflow_line_never_stops_the_reader(self):
+        sdk = _sdk(with_reader=True)
+        sdk.ser.feed("ERR FWD RIGHT: line overflow (>337 B), discarded", "CAL ROBOT DONE")
+        deadline = time.time() + 2
+        while sdk.cal_line_count < 1 and time.time() < deadline:
+            time.sleep(0.01)
+        assert sdk.running
+        assert sdk.recent_cal_lines() == ["CAL ROBOT DONE"]
+        _stop(sdk)
+
+    def test_notice_buffer_is_bounded_and_the_count_keeps_rising(self):
+        sdk = _sdk()
+        for i in range(krabby_mcu.NOTICE_RECENT_LINES + 5):
+            sdk._record_notice_line(f"ERR STALL J{i}")
+        assert len(sdk.recent_notice_lines()) == krabby_mcu.NOTICE_RECENT_LINES
+        assert sdk.notice_line_count == krabby_mcu.NOTICE_RECENT_LINES + 5
+        assert sdk.recent_notice_lines(1) == [f"ERR STALL J{krabby_mcu.NOTICE_RECENT_LINES + 4}"]
+        assert sdk.recent_notice_lines(0) == []
+
+    def test_the_cal_buffer_holds_a_whole_run(self):
+        assert krabby_mcu.CAL_RECENT_LINES >= 512
+
+
+class TestQueryWatchdog:
+    def test_collects_the_three_roles(self):
+        sdk = _sdk(with_reader=True)
+        sdk.ser.on_write = lambda data: sdk.ser.feed(*ALL_WDOG) if data == b"C WDOG\n" else None
+        status = sdk.query_watchdog(timeout=2.0)
+        assert sorted(status) == ["FRONT", "LEFT", "RIGHT"]
+        assert [w[1] for w in sdk.ser.writes] == [b"C WDOG\n"]
+        assert sdk.watchdog_ready()
+        _stop(sdk)
+
+    def test_returns_early_once_all_three_answered(self):
+        sdk = _sdk(with_reader=True)
+        sdk.ser.on_write = lambda data: sdk.ser.feed(*ALL_WDOG)
+        t0 = time.monotonic()
+        sdk.query_watchdog(timeout=5.0)
+        assert time.monotonic() - t0 < 2.0
+        _stop(sdk)
+
+    def test_old_records_are_cleared_first(self):
+        sdk = _sdk(with_reader=True)
+        _record_all(sdk)
+        sdk.ser.on_write = lambda data: sdk.ser.feed(WDOG_FRONT)  # only FRONT answers now
+        status = sdk.query_watchdog(timeout=0.3)
+        assert sorted(status) == ["FRONT"]
+        assert not sdk.watchdog_ready()
+        _stop(sdk)
+
+    def test_old_firmware_returns_nothing_after_the_timeout(self):
+        sdk = _sdk(with_reader=True)
+        t0 = time.monotonic()
+        assert sdk.query_watchdog(timeout=0.3) == {}
+        assert 0.25 <= time.monotonic() - t0 < 1.5
+        assert not sdk.watchdog_ready()
+        _stop(sdk)
+
+    def test_partial_answers_are_returned(self):
+        sdk = _sdk(with_reader=True)
+        sdk.ser.on_write = lambda data: sdk.ser.feed(WDOG_FRONT, WDOG_RIGHT)
+        status = sdk.query_watchdog(timeout=0.3)
+        assert sorted(status) == ["FRONT", "RIGHT"]
+        _stop(sdk)
+
+    def test_closed_port_sends_nothing(self):
+        sdk = _sdk()
+        sdk.ser.is_open = False
+        assert sdk.query_watchdog(timeout=0.1) == {}
+        assert sdk.ser.writes == []
+        sdk.ser = None
+        assert sdk.query_watchdog(timeout=0.1) == {}
+
+
+class TestWatchdogReady:
+    def test_needs_every_role_on(self):
+        sdk = _sdk()
+        assert not sdk.watchdog_ready()
+        _record_all(sdk, ALL_WDOG[:2])
+        assert not sdk.watchdog_ready()
+        _record_all(sdk, ALL_WDOG[2:])
+        assert sdk.watchdog_ready()
+
+    def test_an_off_board_is_not_ready(self):
+        sdk = _sdk()
+        _record_all(sdk, (WDOG_FRONT, WDOG_LEFT, "WDOG RIGHT off fw=x pins=REV3"))
+        assert not sdk.watchdog_ready()
+
+    def test_custom_roles(self):
+        sdk = _sdk()
+        _record_all(sdk, (WDOG_FRONT,))
+        assert sdk.watchdog_ready(roles=("FRONT",))
+        assert not sdk.watchdog_ready(roles=())
+        assert not sdk.watchdog_ready(roles=("FRONT", "LEFT"))
+
+    def test_connect_forgets_old_records(self):
+        sdk = KrabbyMCUSDK(target=Mock())
+        _record_all(sdk)
+        port = _FakePort()
+        sdk.target.open = Mock(return_value=port)
+        real_sleep = time.sleep
+        try:
+            time.sleep = lambda s: None  # connect() waits 5 s for the boot
+            assert sdk.connect()
+        finally:
+            time.sleep = real_sleep
+        assert sdk.watchdog_status() == {}
+        _stop(sdk)
+
+
+class TestKeepAlive:
+    def test_send_keepalive_is_exactly_one_write_of_c_ka(self):
+        sdk = _sdk()
+        assert sdk.send_keepalive() is True
+        assert [w[1] for w in sdk.ser.writes] == [b"C KA\n"]
+        assert sdk.ser.flushes == 1
+
+    def test_send_keepalive_without_a_port(self):
+        sdk = _sdk()
+        sdk.ser.is_open = False
+        assert sdk.send_keepalive() is False
+        sdk.ser = None
+        assert sdk.send_keepalive() is False
+
+    def test_refuses_to_start_without_wdog_lines(self, caplog):
+        sdk = _sdk()
+        with caplog.at_level(logging.WARNING, logger="KrabbySDK"):
+            assert sdk.start_keepalive() is False
+        assert not sdk.keepalive_running
+        time.sleep(0.15)
+        assert sdk.ser.writes == []  # old firmware would answer C KA with CAL ROBOT ERROR
+        assert any("keep-alive not started" in r.getMessage() for r in caplog.records)
+
+    @pytest.mark.parametrize(
+        "lines",
+        [
+            ALL_WDOG[:2],
+            (WDOG_FRONT, WDOG_LEFT, "WDOG RIGHT off fw=x pins=REV3"),
+            (WDOG_FRONT,),
+        ],
+    )
+    def test_refuses_until_every_board_reports_on(self, lines):
+        sdk = _sdk()
+        _record_all(sdk, lines)
+        assert sdk.start_keepalive() is False
+        time.sleep(0.15)
+        assert sdk.ser.writes == []
+
+    def test_refuses_without_an_open_port(self):
+        sdk = _sdk()
+        _record_all(sdk)
+        sdk.ser.is_open = False
+        assert sdk.start_keepalive() is False
+
+    def test_sends_exact_bytes_at_the_period_with_no_gap_over_the_limit(self):
+        sdk = _sdk()
+        _record_all(sdk)
+        assert sdk.start_keepalive() is True
+        assert sdk.keepalive_running
+        time.sleep(0.75)
+        sdk.stop_keepalive()
+        writes = sdk.ser.writes
+        assert 6 <= len(writes) <= 10  # first at once, then every 100 ms
+        assert {w[1] for w in writes} == {b"C KA\n"}
+        gaps = [b[0] - a[0] for a, b in zip(writes, writes[1:])]
+        assert all(g < KEEPALIVE_MAX_GAP_S for g in gaps), gaps
+        assert sum(gaps) / len(gaps) == pytest.approx(KEEPALIVE_PERIOD_S, abs=0.03)
+
+    def test_first_keepalive_is_sent_at_once(self):
+        sdk = _sdk()
+        _record_all(sdk)
+        sdk.start_keepalive()
+        deadline = time.time() + 0.5
+        while not sdk.ser.writes and time.time() < deadline:
+            time.sleep(0.005)
+        sdk.stop_keepalive()
+        assert sdk.ser.writes
+
+    def test_stop_stops_the_writes(self):
+        sdk = _sdk()
+        _record_all(sdk)
+        sdk.start_keepalive(period_s=0.02)
+        time.sleep(0.15)
+        sdk.stop_keepalive()
+        assert not sdk.keepalive_running
+        count = len(sdk.ser.writes)
+        time.sleep(0.12)
+        assert len(sdk.ser.writes) == count
+        sdk.stop_keepalive()  # a second stop is harmless
+
+    def test_start_twice_runs_one_thread(self):
+        sdk = _sdk()
+        _record_all(sdk)
+        assert sdk.start_keepalive(period_s=0.02)
+        thread = sdk._keepalive_thread
+        assert sdk.start_keepalive(period_s=0.02)
+        assert sdk._keepalive_thread is thread
+        sdk.stop_keepalive()
+        assert sum(t.name == "krabby-keepalive" for t in threading.enumerate()) == 0
+
+    def test_restart_after_stop(self):
+        sdk = _sdk()
+        _record_all(sdk)
+        sdk.start_keepalive(period_s=0.02)
+        sdk.stop_keepalive()
+        assert sdk.start_keepalive(period_s=0.02)
+        time.sleep(0.08)
+        sdk.stop_keepalive()
+
+    @pytest.mark.parametrize("period", [0, -0.1, KEEPALIVE_MAX_GAP_S + 0.01, 1.0])
+    def test_period_outside_the_safe_range_is_refused(self, period):
+        sdk = _sdk()
+        _record_all(sdk)
+        with pytest.raises(ValueError):
+            sdk.start_keepalive(period_s=period)
+
+    def test_thread_is_a_daemon(self):
+        sdk = _sdk()
+        _record_all(sdk)
+        sdk.start_keepalive()
+        assert sdk._keepalive_thread.daemon
+        sdk.stop_keepalive()
+
+    def test_close_stops_it(self):
+        sdk = _sdk()
+        _record_all(sdk)
+        sdk.start_keepalive(period_s=0.02)
+        sdk.close()
+        assert not sdk.keepalive_running
+        count = len(sdk.ser.writes)
+        time.sleep(0.1)
+        assert len(sdk.ser.writes) == count
+
+    def test_a_closed_port_ends_the_thread(self):
+        sdk = _sdk()
+        _record_all(sdk)
+        sdk.start_keepalive(period_s=0.02)
+        time.sleep(0.06)
+        sdk.ser.is_open = False
+        deadline = time.time() + 1
+        while sdk.keepalive_running and time.time() < deadline:
+            time.sleep(0.01)
+        assert not sdk.keepalive_running
+
+    def test_a_failed_write_ends_the_thread_and_is_reported(self):
+        sdk = _sdk()
+        _record_all(sdk)
+        sdk.ser.fail_after = 2
+        sdk.start_keepalive(period_s=0.02)
+        deadline = time.time() + 1
+        while sdk.keepalive_running and time.time() < deadline:
+            time.sleep(0.01)
+        assert not sdk.keepalive_running
+        assert isinstance(sdk.last_error, OSError)
+
+    def test_a_stalled_host_does_not_burst(self):
+        # after a long write the loop resumes its period instead of catching up
+        sdk = _sdk(write_delay=0.0)
+        _record_all(sdk)
+        stalls = []
+
+        def slow_once(data):
+            if not stalls:
+                stalls.append(1)
+                time.sleep(0.3)
+
+        sdk.ser.on_write = slow_once
+        sdk.start_keepalive(period_s=0.05)
+        time.sleep(0.6)
+        sdk.stop_keepalive()
+        gaps = [b[0] - a[0] for a, b in zip(sdk.ser.writes, sdk.ser.writes[1:])]
+        assert min(gaps) > 0.03, gaps
+
+    def test_a_heartbeat_gated_keepalive_stops_feeding_when_the_host_loop_hangs(self):
+        sdk = _sdk()
+        _record_all(sdk)
+        assert sdk.start_keepalive(period_s=0.02, heartbeat_max_age_s=0.1)
+        for _ in range(10):  # the host loop runs: keep-alives flow
+            sdk.keepalive_heartbeat()
+            time.sleep(0.02)
+        flowing = len(sdk.ser.writes)
+        assert flowing >= 5
+        time.sleep(0.3)  # the loop hangs: at most the ones within 0.1 s more
+        hung = len(sdk.ser.writes)
+        assert hung - flowing <= 6
+        time.sleep(0.2)
+        assert len(sdk.ser.writes) == hung  # none while it hangs
+        assert sdk.keepalive_running  # paused, not ended
+        sdk.keepalive_heartbeat()  # the loop is back
+        time.sleep(0.1)
+        assert len(sdk.ser.writes) > hung
+        sdk.stop_keepalive()
+
+    def test_an_ungated_keepalive_needs_no_heartbeat(self):
+        sdk = _sdk()
+        _record_all(sdk)
+        sdk.start_keepalive(period_s=0.02)
+        time.sleep(0.3)
+        assert len(sdk.ser.writes) >= 8
+        sdk.stop_keepalive()
+
+    def test_the_heartbeat_age_must_be_positive(self):
+        sdk = _sdk()
+        _record_all(sdk)
+        with pytest.raises(ValueError):
+            sdk.start_keepalive(heartbeat_max_age_s=0)
+
+    def test_keepalive_never_interleaves_with_other_lines(self):
+        # Each fake write takes 5 ms between its two halves: without the write lock the
+        # keep-alive's bytes would land inside a T line.
+        sdk = _sdk(write_delay=0.005)
+        _record_all(sdk)
+        sdk.start_keepalive(period_s=0.01)
+        for i in range(25):
+            sdk.send_command_joints({"FLHL": 0.5, "FLKL": 0.25})
+            sdk.send_commands_jog({"FLHL": 100 + i, "FLKL": 0})
+            sdk.send_command_jog("FRHL", -50)
+            sdk.send_command_joints_hold()
+            sdk.send_command_calibrate(128, None, ["FL"]) if i == 3 else None
+        sdk.stop_keepalive()
+        allowed = {
+            b"C KA",
+            b"T FLHL 0.500 FLKL 0.250",
+            b"JFRHL -50",
+            b"H",
+            b"C FL 128",
+        }
+        lines = sdk.ser.sent_lines()
+        assert lines.count(b"C KA") >= 5
+        for line in lines:
+            assert line in allowed or line.startswith(b"B FLHL "), line
+        assert len(lines) == len(sdk.ser.writes)  # one newline per write call
+
+    def test_every_send_method_writes_whole_lines(self):
+        sdk = _sdk()
+        sdk.send_command_joints({"FLHL": 0.5})
+        sdk.send_commands_jog({"FLHL": 10})
+        sdk.send_command_jog("FLHL", 10)
+        sdk.send_command_joints_hold()
+        sdk.send_command_calibrate(128)
+        sdk.send_keepalive()
+        for _t, data in sdk.ser.writes:
+            assert data.endswith(b"\n") and data.count(b"\n") == 1
+
+    def test_start_keepalive_if_watchdog_queries_then_starts(self):
+        sdk = _sdk(with_reader=True)
+        sdk.ser.on_write = lambda d: sdk.ser.feed(*ALL_WDOG) if d == b"C WDOG\n" else None
+        status = sdk.start_keepalive_if_watchdog(timeout=2.0)
+        assert sorted(status) == ["FRONT", "LEFT", "RIGHT"]
+        assert sdk.keepalive_running
+        _stop(sdk)
+
+    def test_start_keepalive_if_watchdog_leaves_old_firmware_alone(self):
+        sdk = _sdk(with_reader=True)
+        assert sdk.start_keepalive_if_watchdog(timeout=0.2) == {}
+        assert not sdk.keepalive_running
+        assert [w[1] for w in sdk.ser.writes] == [b"C WDOG\n"]  # and no C KA
+        _stop(sdk)
+
+
+class TestReadVersionDocumentation:
+    def test_docstring_says_never_while_a_joint_is_live(self):
+        doc = KrabbyMCUSDK.read_version.__doc__
+        assert "NEVER" in doc and "joint is live" in doc and "-REV" in doc
+
+    def test_calibrate_docstring_names_the_end_lines_and_the_watchdog(self):
+        doc = KrabbyMCUSDK.send_command_calibrate.__doc__
+        assert "CAL ROBOT DONE|FAIL|ABORTED|ERROR" in doc
+        assert "keep-alive" in doc and "250 ms" in doc
+
+    def test_keepalive_docstrings_state_the_format_period_and_rule(self):
+        assert "C KA" in KrabbyMCUSDK.send_keepalive.__doc__
+        doc = KrabbyMCUSDK.start_keepalive.__doc__
+        assert "100 ms" in doc and "watchdog_ready" in doc
