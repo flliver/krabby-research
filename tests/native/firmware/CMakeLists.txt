@@ -54,6 +54,7 @@ set(KRABBY_FIRMWARE_NATIVE_TESTS
     fakes/wire/test_wire
     arduino/test_units
     arduino/test_actuator_manager
+    arduino/test_actuator_fw3
     arduino/src/test_telemetry
     arduino/src/imu/test_imu_calibrator
     arduino/src/imu/test_imu_measurement
@@ -112,6 +113,7 @@ foreach(test_path IN LISTS KRABBY_FIRMWARE_NATIVE_TESTS)
 endforeach()
 
 target_include_directories(test_actuator_manager PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/fakes")
+target_include_directories(test_actuator_fw3 PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/fakes")
 target_link_libraries(test_host_arduino_shim PRIVATE krabby_sim_host)
 target_link_libraries(test_host_eeprom PRIVATE krabby_sim_host krabby_firmware_actuator_host)
 target_link_libraries(test_host_serial PRIVATE krabby_sim_host)
@@ -170,6 +172,7 @@ endif()
 # Legacy calibration compares Arduino int fields with size_t and a magic literal.
 if(NOT MSVC)
     target_compile_options(test_actuator_manager PRIVATE -Wno-sign-compare)
+    target_compile_options(test_actuator_fw3 PRIVATE -Wno-sign-compare)
     target_compile_options(test_host_eeprom PRIVATE -Wno-sign-compare)
 endif()
 

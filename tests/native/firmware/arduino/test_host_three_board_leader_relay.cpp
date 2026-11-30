@@ -516,6 +516,172 @@ static void test_follower_calibration_outside_a_robot_run_is_held()
     TEST_ASSERT_FALSE(containsLine(runLoops(300), "CAL LEFT MOVE RLHL curl"));
 }
 
+// --- fw3: host watchdog and leg-selected runs across three boards ---------
+
+// Every USB line that is not a telemetry line.
+static std::vector<std::string> drainUsbStatusLines()
+{
+    std::vector<std::string> lines;
+    SimSerialPort &usb = serialPort(BoardId::kFront, SerialPortId::kUsb);
+    while (usb.txLineAvailable())
+    {
+        const std::string line = usb.popTxLine();
+        if (line.rfind("FRONT;", 0) == 0 || line.rfind("LEFT ;", 0) == 0 || line.rfind("RIGHT;", 0) == 0) continue;
+        lines.push_back(line);
+    }
+    return lines;
+}
+
+// count 10 ms loops; a C KA from the host before every keepAliveEvery-th one
+// (0: none).
+static std::vector<std::string> runStatusLoops(int count, int keepAliveEvery = 0)
+{
+    std::vector<std::string> lines;
+    for (int i = 0; i < count; ++i)
+    {
+        if (keepAliveEvery > 0 && i % keepAliveEvery == 0)
+            krabby_host_serial_usb_rx_write(reinterpret_cast<const uint8_t *>("C KA\n"), 5);
+        krabby_host_advance_millis(10);
+        krabby_host_firmware_loop_once();
+        const auto more = drainUsbStatusLines();
+        lines.insert(lines.end(), more.begin(), more.end());
+    }
+    return lines;
+}
+
+static std::string joinLines(const std::vector<std::string> &lines)
+{
+    std::string joined;
+    for (const std::string &line : lines) joined += line + "\n";
+    return joined;
+}
+
+// Item 2 on three boards: a jog of a LEFT joint arms LEFT's watchdog only
+// (FRONT has nothing live). C KA every 100 ms, which FRONT relays to both
+// links, keeps it running; when the host goes silent LEFT stops the jog about
+// 750 ms after the last relayed line, and its ERR WDOG LEFT line reaches USB
+// through FRONT. Latched, LEFT refuses the next jog until an H re-arms it.
+static void test_follower_watchdog_keepalive_relay_and_trip()
+{
+    bootThreeBoardLeaderLoop();
+    (void)runStatusLoops(5);
+    (void)drainInterBoardRelayLines(SerialPortId::kSerial1);
+    (void)drainInterBoardRelayLines(SerialPortId::kSerial2);
+    injectUsbCommand("JRLHY 120\n");
+    TEST_ASSERT_TRUE(krabby_host_three_board_actuator_command_pwm("RLHY") >= 100);
+
+    auto lines = runStatusLoops(301, 10);  // 3 s fed; the last C KA just went in
+    TEST_ASSERT_TRUE(krabby_host_three_board_actuator_command_pwm("RLHY") >= 100);
+    TEST_ASSERT_FALSE_MESSAGE(containsLineStarting(lines, "ERR WDOG"), joinLines(lines).c_str());
+    const auto leftRelay = drainInterBoardRelayLines(SerialPortId::kSerial1);
+    const auto rightRelay = drainInterBoardRelayLines(SerialPortId::kSerial2);
+    TEST_ASSERT_TRUE(containsLine(leftRelay, "C KA"));
+    TEST_ASSERT_TRUE(containsLine(rightRelay, "C KA"));
+
+    lines.clear();
+    int stoppedAfterMs = -1;
+    for (int i = 0; i < 150; ++i)
+    {
+        const auto more = runStatusLoops(1);
+        lines.insert(lines.end(), more.begin(), more.end());
+        if (stoppedAfterMs < 0 && krabby_host_three_board_actuator_command_pwm("RLHY") == 0)
+            stoppedAfterMs = (i + 1) * 10;
+    }
+    const std::string joined = joinLines(lines);
+    TEST_MESSAGE(("LEFT stopped " + std::to_string(stoppedAfterMs) + " ms after the host's last line").c_str());
+    TEST_ASSERT_TRUE_MESSAGE(stoppedAfterMs >= 740 && stoppedAfterMs <= 900,
+                             (std::to_string(stoppedAfterMs) + "\n" + joined).c_str());
+    TEST_ASSERT_TRUE_MESSAGE(containsLineStarting(lines, "ERR WDOG LEFT no host command for "), joined.c_str());
+    TEST_ASSERT_FALSE(containsLineStarting(lines, "ERR WDOG FRONT"));
+    TEST_ASSERT_FALSE(containsLineStarting(lines, "ERR WDOG RIGHT"));
+
+    injectUsbCommand("JRLHY 120\n");
+    lines = runStatusLoops(5);
+    TEST_ASSERT_EQUAL_INT(0, krabby_host_three_board_actuator_command_pwm("RLHY"));
+    TEST_ASSERT_TRUE_MESSAGE(containsLine(lines, "ERR WDOG LEFT stopped: jog refused, send H"), joinLines(lines).c_str());
+
+    injectUsbCommand("H\n");
+    injectUsbCommand("JRLHY 120\n");
+    TEST_ASSERT_TRUE(krabby_host_three_board_actuator_command_pwm("RLHY") >= 100);
+    injectUsbCommand("H\n");
+}
+
+// Item 2: C WDOG is answered by all three boards (FRONT itself, LEFT and
+// RIGHT through the relay), and is not a calibration end line.
+static void test_watchdog_status_query_answers_for_three_boards()
+{
+    bootThreeBoardLeaderLoop();
+    (void)runStatusLoops(5);
+    injectUsbCommand("C WDOG\n");
+    const auto lines = runStatusLoops(20);
+    const std::string joined = joinLines(lines);
+    for (const char *prefix : {"WDOG FRONT on timeout_ms=750 state=idle cal=on fw=",
+                               "WDOG LEFT on timeout_ms=750 state=idle cal=on fw=",
+                               "WDOG RIGHT on timeout_ms=750 state=idle cal=on fw="})
+        TEST_ASSERT_TRUE_MESSAGE(containsLineStarting(lines, prefix), (std::string(prefix) + "\n" + joined).c_str());
+    TEST_ASSERT_FALSE(containsLineStarting(lines, "CAL "));
+    TEST_ASSERT_FALSE(containsLineStarting(lines, "ERR"));
+}
+
+// Item 1 on three boards: C ML SEEK runs only LEFT's ML leg. FRONT and RIGHT
+// never drive, RL never drives, and the run's lines name the leg.
+static void test_leg_selected_robot_run_drives_only_that_leg()
+{
+    constexpr int kLow = 3;
+    constexpr int kHigh = 1020;
+    int pot[3][6];
+    for (int board = 0; board < 3; ++board)
+        for (int joint = 0; joint < 6; ++joint)
+        {
+            pot[board][joint] = 500;
+            krabby_host_set_board_analog_read(board, kSimJointPins[joint].pot, pot[board][joint], 0);
+        }
+    watchBoardDrives();
+    bootThreeBoardLeaderLoop();
+    (void)drainUsbCalibrationLines();
+    krabby_host_serial_usb_rx_write(reinterpret_cast<const uint8_t *>("C ML SEEK 150\n"), 14);
+
+    int maxDrive[3][6] = {};
+    std::vector<std::string> log;
+    for (int tick = 0; tick < 20000; ++tick)
+    {
+        if (tick % 10 == 0)
+            krabby_host_serial_usb_rx_write(reinterpret_cast<const uint8_t *>("C KA\n"), 5);
+        krabby_host_advance_millis(10);
+        krabby_host_firmware_loop_once();
+        for (int board = 0; board < 3; ++board)
+            for (int joint = 0; joint < 6; ++joint)
+            {
+                const int drive = g_drives.drive(board, joint);
+                maxDrive[board][joint] = std::max(maxDrive[board][joint], std::abs(drive));
+                int &reading = pot[board][joint];
+                if (drive > 0) reading = std::min(kHigh, reading + 3);
+                if (drive < 0) reading = std::max(kLow, reading - 3);
+                krabby_host_set_board_analog_read(board, kSimJointPins[joint].pot, reading, 0);
+            }
+        const auto lines = drainUsbCalibrationLines();
+        log.insert(log.end(), lines.begin(), lines.end());
+        if (containsLineStarting(lines, "CAL ROBOT DONE") || containsLineStarting(lines, "CAL ROBOT FAIL")) break;
+    }
+    const std::string joined = joinLines(log);
+    TEST_ASSERT_TRUE_MESSAGE(containsLine(log, "CAL ROBOT START pwm=150 passes=SEEK legs=ML"), joined.c_str());
+    TEST_ASSERT_TRUE_MESSAGE(containsLine(log, "CAL LEFT PASS SEEK pwm=150 legs=ML"), joined.c_str());
+    TEST_ASSERT_TRUE_MESSAGE(containsLine(log, "CAL ROBOT DONE passes=SEEK legs=ML"), joined.c_str());
+    TEST_ASSERT_FALSE(containsLineStarting(log, "CAL FRONT PASS"));
+    TEST_ASSERT_FALSE(containsLineStarting(log, "CAL RIGHT PASS"));
+    TEST_ASSERT_FALSE(containsLineStarting(log, "CAL LEFT MOVE RL"));
+    for (int board = 0; board < 3; ++board)
+        for (int joint = 0; joint < 6; ++joint)
+        {
+            const bool ml = board == static_cast<int>(BoardId::kLeft) && (joint == 4 || joint == 5);
+            const std::string label = "board " + std::to_string(board) + " joint " + std::to_string(joint);
+            if (ml)
+                TEST_ASSERT_TRUE_MESSAGE(maxDrive[board][joint] > 0, label.c_str());
+            else
+                TEST_ASSERT_EQUAL_INT_MESSAGE(0, maxDrive[board][joint], label.c_str());
+        }
+}
+
 int main()
 {
     UNITY_BEGIN();
@@ -529,5 +695,8 @@ int main()
     RUN_TEST(test_robot_calibration_runs_boards_in_order_one_joint_at_a_time);
     RUN_TEST(test_follower_calibration_outside_a_robot_run_is_held);
     RUN_TEST(test_hall_counts_and_quadrature_stay_on_their_own_board);
+    RUN_TEST(test_follower_watchdog_keepalive_relay_and_trip);
+    RUN_TEST(test_watchdog_status_query_answers_for_three_boards);
+    RUN_TEST(test_leg_selected_robot_run_drives_only_that_leg);
     return UNITY_END();
 }

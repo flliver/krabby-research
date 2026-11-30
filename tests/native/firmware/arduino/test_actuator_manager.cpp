@@ -2196,6 +2196,159 @@ static void test_save_writes_v2_with_kinds_and_check()
     TEST_ASSERT_EQUAL_INT(0, saved.maxVals[1]);
 }
 
+// --- fw3: HOST-1 interlock, leg-masked saves, hallcal-1125 records ---------
+
+// Hall hips [0, 1069] and knees at the rig's stroke, kept as a SWEEP saves them.
+static void writeHallRecord(int kneeA, int kneeB)
+{
+    const StoredJoint record[6] = {
+        {JointSensor::Unknown, 0, 0}, {JointSensor::Hall, 0, CAL_HIP_STROKE_EDGES}, {JointSensor::Hall, -kneeA, 0},
+        {JointSensor::Unknown, 0, 0}, {JointSensor::Hall, 0, CAL_HIP_STROKE_EDGES}, {JointSensor::Hall, -kneeB, 0},
+    };
+    writeRecord(ActuatorManager::CAL_DATA_MAGIC, record);
+}
+
+// HOST-1 (fw3 item 5): a SWEEP aborted (H) while FLHL is out on its sweep
+// past 560 marks that leg. Until FLHL is back at 560 or less, T to FLKL and an
+// uncurl jog of FLKL are refused with a line and FLKL stopped; a curl jog of
+// FLKL, a jog of 0 and the hip's own T and jogs (the recovery) are accepted.
+// A plain H outside calibration marks nothing (pose A stays drivable).
+static void test_host1_aborted_sweep_locks_the_knee_until_its_hip_is_home()
+{
+    g_fakeQuadrature = true;
+    CalibrationRig rig(true);
+    writeHallRecord(kHallKneeStroke, kHallKneeStroke);
+    rig.manager.loadCalibration();
+    TEST_ASSERT_TRUE(rig.manager.startCalibration(CAL_PASS_SWEEP, CAL_DEFAULT_PWM));
+    for (int i = 0; i < 40000 && rig.manager.isCalibrating(); ++i)
+    {
+        rig.tick();
+        if (contains(rig.output.output, "MOVE FLHL uncurl sweep") && rig.travel[1] > 700) break;
+    }
+    TEST_ASSERT_TRUE(rig.manager.isCalibrating());
+    rig.manager.noteHostCommand('H');
+    rig.manager.holdAll();
+    TEST_ASSERT_EQUAL_INT(static_cast<int>(LegCalibrationOutcome::Aborted),
+        static_cast<int>(rig.manager.calibrationOutcome()));
+    TEST_ASSERT_EQUAL_HEX8(0x01, rig.manager.calibrationSequencer().hipLeftOutMask());
+    const int out = rig.acts[1]->getRawPos();
+    TEST_ASSERT_TRUE(out > 700);
+    const std::string where = "(hip FLHL left out at " + std::to_string(out) + ": jog it home)\n";
+
+    rig.output.output.clear();
+    Command knee{"FLKL", 0.5f};
+    rig.manager.noteHostCommand('T');
+    rig.manager.applyCommands(&knee, 1);
+    TEST_ASSERT_FALSE(rig.acts[2]->hasTarget);
+    TEST_ASSERT_EQUAL_STRING(("ERR T refused FLKL " + where).c_str(), rig.output.output.c_str());
+
+    rig.output.output.clear();
+    rig.manager.handleJog("FLKL", -80);  // uncurl
+    TEST_ASSERT_EQUAL_INT(0, rig.signedPwm(2));
+    TEST_ASSERT_TRUE(contains(rig.output.output, ("ERR J refused FLKL " + where).c_str()));
+    rig.manager.handleJog("FLKL", 80);  // curl: allowed
+    TEST_ASSERT_EQUAL_INT(80, rig.signedPwm(2));
+    rig.manager.handleJog("FLKL", 0);
+    TEST_ASSERT_EQUAL_INT(0, rig.signedPwm(2));
+    rig.manager.handleJog("FRKL", -80);  // the other leg: not marked
+    TEST_ASSERT_EQUAL_INT(-80, rig.signedPwm(5));
+    rig.manager.handleJog("FRKL", 0);
+
+    // The recovery: the hip's own T is accepted and brings it home.
+    Command hip{"FLHL", 400.0f / CAL_HIP_STROKE_EDGES};
+    rig.manager.noteHostCommand('T');
+    rig.manager.applyCommands(&hip, 1);
+    TEST_ASSERT_TRUE(rig.acts[1]->hasTarget);
+    for (int i = 0; i < 600 && rig.travel[1] > CAL_HIP_ANY_KNEE_EDGES; ++i) rig.tick();
+    rig.tick();
+    TEST_ASSERT_EQUAL_HEX8(0x00, rig.manager.calibrationSequencer().hipLeftOutMask());
+    rig.output.output.clear();
+    rig.manager.noteHostCommand('T');
+    rig.manager.applyCommands(&knee, 1);
+    TEST_ASSERT_TRUE(rig.acts[2]->hasTarget);
+    TEST_ASSERT_FALSE(contains(rig.output.output, "ERR"));
+
+    // Pose A: hip 591 with knee T live, then a plain H: nothing marked.
+    Command poseA[] = {{"FLHL", (591.0f + 0.5f) / CAL_HIP_STROKE_EDGES}, {"FLKL", 0.42f}};
+    rig.manager.noteHostCommand('T');
+    rig.manager.applyCommands(poseA, 2);
+    for (int i = 0; i < 400; ++i) rig.tick();
+    TEST_ASSERT_TRUE(rig.travel[1] > CAL_HIP_ANY_KNEE_EDGES);
+    rig.manager.noteHostCommand('H');
+    rig.manager.holdAll();
+    TEST_ASSERT_EQUAL_HEX8(0x00, rig.manager.calibrationSequencer().hipLeftOutMask());
+    rig.output.output.clear();
+    rig.manager.noteHostCommand('T');
+    rig.manager.applyCommands(poseA, 2);
+    TEST_ASSERT_TRUE(rig.acts[1]->hasTarget);
+    TEST_ASSERT_TRUE(rig.acts[2]->hasTarget);
+    TEST_ASSERT_FALSE(contains(rig.output.output, "ERR"));
+}
+
+// Item 1: a SWEEP of one leg (C FR SWEEP on this board: leg B) rewrites
+// only that leg's EEPROM bytes; leg A's stored bytes are kept as stored (not
+// replaced by whatever RAM holds). Without a usable stored record, a
+// one-leg save writes RAM for both legs (as hallcal-1125 always did).
+static void test_one_leg_sweep_saves_only_that_legs_bytes()
+{
+    g_fakeQuadrature = true;
+    CalibrationRig rig(true);
+    writeHallRecord(790, 780);
+    rig.manager.loadCalibration();
+    TEST_ASSERT_EQUAL_INT(-790, rig.acts[2]->minStop);
+    rig.acts[2]->minStop = -700;  // RAM differs from the stored record for leg A
+    rig.manager.setCalibrationLegs(0x02);
+    TEST_ASSERT_TRUE(rig.manager.startCalibration(CAL_PASS_ALL, CAL_DEFAULT_PWM));
+    TEST_ASSERT_TRUE(contains(rig.output.output, "CAL FRONT PASS SEEK pwm=128 legs=FR\n"));
+    rig.runCalibration();
+    TEST_ASSERT_EQUAL_INT(static_cast<int>(LegCalibrationOutcome::Completed),
+        static_cast<int>(rig.manager.calibrationOutcome()));
+    TEST_ASSERT_FALSE(contains(rig.output.output, "MOVE FL"));
+    ActuatorManager::CalData saved{};
+    EEPROM.get(EEPROM_ACTUATOR_CAL_ADDR, saved);
+    TEST_ASSERT_EQUAL_HEX16(ActuatorManager::CAL_DATA_MAGIC, saved.magic);
+    TEST_ASSERT_EQUAL_HEX16(ActuatorManager::calDataCheck(saved), saved.check);
+    TEST_ASSERT_EQUAL_INT(-790, saved.minVals[2]);  // leg A: as stored
+    TEST_ASSERT_EQUAL_INT(CAL_HIP_STROKE_EDGES, saved.maxVals[1]);
+    TEST_ASSERT_EQUAL_INT(-kHallKneeStroke, saved.minVals[5]);  // leg B: measured
+    TEST_ASSERT_EQUAL_HEX16(0x0A28, saved.sensorBits);
+
+    // No usable record: RAM for both legs.
+    setUp();
+    g_fakeQuadrature = true;
+    CalibrationRig fresh(true);
+    fresh.manager.setCalibrationLegs(0x01);
+    TEST_ASSERT_TRUE(fresh.manager.startCalibration(CAL_PASS_ALL, CAL_DEFAULT_PWM));
+    fresh.runCalibration();
+    EEPROM.get(EEPROM_ACTUATOR_CAL_ADDR, saved);
+    TEST_ASSERT_EQUAL_INT(-kHallKneeStroke, saved.minVals[2]);
+    TEST_ASSERT_EQUAL_INT(fresh.acts[5]->minStop, saved.minVals[5]);
+    TEST_ASSERT_EQUAL_HEX16(ActuatorManager::calDataCheck(saved), saved.check);
+}
+
+// EEPROM compatibility: the 30 bytes a hallcal-1125 SWEEP wrote (FL knee 785,
+// FR knee 790, hall hips, unknown yaws) load unchanged on fw3, and a fw3 save
+// of the same limits writes the same bytes.
+static void test_hallcal_1125_record_bytes_load_and_save_unchanged()
+{
+    static const uint8_t kHallcal1125[30] = {
+        0x00, 0x00, 0x00, 0x00, 0xEF, 0xFC, 0x00, 0x00, 0x00, 0x00, 0xEA, 0xFC, 0x00, 0x00, 0x2D,
+        0x04, 0x00, 0x00, 0x00, 0x00, 0x2D, 0x04, 0x00, 0x00, 0x2B, 0xCA, 0x28, 0x0A, 0x00, 0x5F,
+    };
+    TEST_ASSERT_EQUAL_UINT(30, sizeof(ActuatorManager::CalData));
+    g_fakeQuadrature = true;
+    CalibrationRig rig(true);
+    std::memcpy(EEPROM.bytes + EEPROM_ACTUATOR_CAL_ADDR, kHallcal1125, sizeof(kHallcal1125));
+    rig.manager.loadCalibration();
+    assertJoint(*rig.acts[1], JointSensor::Hall, 0, CAL_HIP_STROKE_EDGES, true);
+    assertJoint(*rig.acts[2], JointSensor::Hall, -785, 0, true);
+    assertJoint(*rig.acts[5], JointSensor::Hall, -790, 0, true);
+    assertJoint(*rig.acts[0], JointSensor::Unknown, 0, 0, false);
+    std::memset(EEPROM.bytes, 0xFF, 64);
+    rig.manager.saveCalibration();
+    TEST_ASSERT_EQUAL_MEMORY(kHallcal1125, EEPROM.bytes + EEPROM_ACTUATOR_CAL_ADDR, sizeof(kHallcal1125));
+}
+
 int main()
 {
     UNITY_BEGIN();
@@ -2251,5 +2404,8 @@ int main()
     RUN_TEST(test_load_without_record_keeps_defaults);
     RUN_TEST(test_save_cut_short_never_loads_a_mixed_record);
     RUN_TEST(test_save_writes_v2_with_kinds_and_check);
+    RUN_TEST(test_host1_aborted_sweep_locks_the_knee_until_its_hip_is_home);
+    RUN_TEST(test_one_leg_sweep_saves_only_that_legs_bytes);
+    RUN_TEST(test_hallcal_1125_record_bytes_load_and_save_unchanged);
     return UNITY_END();
 }

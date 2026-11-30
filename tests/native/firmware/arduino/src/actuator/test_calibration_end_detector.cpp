@@ -1913,6 +1913,322 @@ static void test_ml_knee_ramp_stalls_are_stuck_from_every_later_start()
     }
 }
 
+// ---- fw3 ----
+
+namespace
+{
+
+// The armed plant of the F1 and item 4 tests: a 10-sample ramp at the floor
+// (75), then 40 samples at 5 edges per sample at the running current 120
+// (ramp done from sample 10), so the drive is armed with iRef 120, vRef 20.
+// Returns the index of the last forward edge (49).
+int armedPlant(std::vector<Sample> &samples, int &e)
+{
+    run(samples, e, 10, 0, 75);
+    run(samples, e, 40, 5, 120);
+    return static_cast<int>(samples.size()) - 1;
+}
+
+// `count` samples of a crawl of `edges` edges every `period` samples at current i.
+void crawl(std::vector<Sample> &samples, int &e, int count, int period, int i, int edges = 1)
+{
+    for (int n = 0; n < count; ++n)
+    {
+        if (n % period == period - 1) e += edges;
+        samples.push_back({e, i});
+    }
+}
+
+// One sample of a switch end's calm tail with an event: at offset `offset`
+// samples after the last forward edge, `edges` more edges and current `current`.
+struct TailEvent
+{
+    int offset;
+    int edges;
+    int current;
+};
+
+// The armed plant, then `tail` samples at the switch-open floor (75) with the
+// events laid over them. lastEdge receives the sample index of the last real edge.
+std::vector<Sample> switchTail(const std::vector<TailEvent> &events, int &lastEdge, int &lastEdges, int tail = 60)
+{
+    std::vector<Sample> samples;
+    int e = 0;
+    lastEdge = armedPlant(samples, e);
+    lastEdges = e;
+    for (int offset = 1; offset <= tail; ++offset)
+    {
+        int current = 75;
+        for (const TailEvent &event : events)
+        {
+            if (event.offset != offset) continue;
+            e += event.edges;
+            current = event.current;
+        }
+        samples.push_back({e, current});
+    }
+    return samples;
+}
+
+}  // namespace
+
+// fw3 F1: an armed switch-end drive crawling (at most one edge per 200 ms)
+// with its current at the running level is Stuck after CAL_END_CRAWL_SAMPLES
+// samples, not 120 s later.
+static void test_armed_retract_crawl_is_stuck_after_three_seconds()
+{
+    TEST_ASSERT_EQUAL_INT(60, CAL_END_CRAWL_SAMPLES);
+    TEST_ASSERT_EQUAL_INT(1, CAL_END_CRAWL_MAX_EDGES);
+
+    // A retract, a hip's extend (extend switch) and a leaving retract all count.
+    for (int kind = 0; kind < 3; ++kind)
+    {
+        std::vector<Sample> samples;
+        int e = 0;
+        const int last = armedPlant(samples, e);
+        crawl(samples, e, 2400, 4, 120);  // 5 edges/s for 120 s
+        CalibrationEndDetector detector = kind == 0   ? started(true, false)
+                                          : kind == 1 ? started(false, false, CAL_END_STILL_MIN_DRIVE_MS, true)
+                                                      : started(true, true);
+        const Outcome got = feed(detector, samples, 10);
+        assertKind(CalibrationEnd::Stuck, got, "crawl at the running current");
+        // The 4-sample speed window still holds the fast edges for 4 samples;
+        // after that 60 crawling samples in a row end it.
+        TEST_ASSERT_TRUE(got.k >= last + CAL_END_CRAWL_SAMPLES);
+        TEST_ASSERT_TRUE(got.k <= last + CAL_END_CRAWL_SAMPLES + 6);
+        TEST_ASSERT_TRUE(static_cast<uint32_t>(got.k) * CAL_END_SAMPLE_MS < CAL_MOVE_TIMEOUT_MS / 20);
+    }
+}
+
+// The crawl is counted only at most CAL_END_CRAWL_MAX_EDGES per 200 ms: an edge
+// every 3 samples (6.7 edges/s, 1-2 edges per window) resets the count.
+static void test_a_crawl_faster_than_five_edges_per_second_never_counts()
+{
+    std::vector<Sample> samples;
+    int e = 0;
+    armedPlant(samples, e);
+    crawl(samples, e, 2400, 3, 120);
+    CalibrationEndDetector detector = started(true, false);
+    assertKind(CalibrationEnd::None, feed(detector, samples, 10), "6.7 edges/s");
+
+    // A crawl broken by a faster burst every 50 samples never reaches 60 in a row.
+    std::vector<Sample> bursts;
+    e = 0;
+    armedPlant(bursts, e);
+    for (int cycle = 0; cycle < 40; ++cycle)
+    {
+        crawl(bursts, e, 50, 4, 120);
+        run(bursts, e, 4, 2, 120);
+    }
+    CalibrationEndDetector other = started(true, false);
+    assertKind(CalibrationEnd::None, feed(other, bursts, 10), "crawl broken by bursts");
+
+    // A drive whose end is no limit switch (a knee extend) has no crawl rule.
+    CalibrationEndDetector knee = started(false, false);
+    std::vector<Sample> slow;
+    e = 0;
+    armedPlant(slow, e);
+    crawl(slow, e, 2400, 4, 120);
+    assertKind(CalibrationEnd::None, feed(knee, slow, 10), "knee extend crawl");
+}
+
+// ... nor does a crawl at the switch-open level (current at the floor): that is
+// the switch's own business (here flat at the floor: a Switch), and a current
+// at the floor that is not flat never counts as hot.
+static void test_crawl_at_the_switch_open_level_is_not_counted()
+{
+    std::vector<Sample> flat;
+    int e = 0;
+    armedPlant(flat, e);
+    crawl(flat, e, 2400, 4, 75);
+    CalibrationEndDetector a = started(true, false);
+    const Outcome open = feed(a, flat, 10);
+    TEST_ASSERT_TRUE(open.kind != CalibrationEnd::Stuck);
+    assertKind(CalibrationEnd::Switch, open, "crawl flat at the floor");
+
+    std::vector<Sample> ripple;
+    e = 0;
+    armedPlant(ripple, e);
+    for (int n = 0; n < 2400; ++n)
+    {
+        if (n % 4 == 3) ++e;
+        ripple.push_back({e, n % 2 == 0 ? 75 : 89});  // at the floor level, never flat
+    }
+    CalibrationEndDetector b = started(true, false);
+    assertKind(CalibrationEnd::None, feed(b, ripple, 10), "crawl at the floor level, rippling");
+}
+
+// A slow but steady return (FLHL's hard spot at PWM 150: 20-25 edges/s with
+// the current up 50-90 % for over 3 s) is never ended by the crawl rule, and
+// then reaches its switch.
+static void test_slow_steady_return_is_not_a_crawl()
+{
+    std::vector<Sample> samples;
+    int e = 0;
+    armedPlant(samples, e);
+    for (int n = 0; n < 400; ++n)  // 20 s of 4-5 edges per 200 ms at 180 (+50 %)
+    {
+        e += n % 4 == 3 ? 2 : 1;
+        samples.push_back({e, 180});
+    }
+    CalibrationEndDetector slow = started(true, false);
+    assertKind(CalibrationEnd::None, feed(slow, samples, 10), "hard spot");
+
+    // And on to its switch: back at speed, then flat at the floor.
+    run(samples, e, 40, 5, 120);
+    const int lastEdge = static_cast<int>(samples.size()) - 1;
+    run(samples, e, 30, 0, 75);
+    CalibrationEndDetector whole = started(true, false);
+    const Outcome got = feed(whole, samples, 10);
+    assertKind(CalibrationEnd::Switch, got, "hard spot, then its switch");
+    TEST_ASSERT_TRUE(got.k > lastEdge && got.k <= lastEdge + 10);
+}
+
+// fw3 item 4: after an armed switch end's drop to the floor, one or two spike
+// samples (one with a 1-edge tick) before the calm returns are chatter: the end
+// is still a Switch, decided about as soon as without them.
+static void test_switch_chatter_spikes_do_not_stop_a_switch_end()
+{
+    TEST_ASSERT_EQUAL_INT(2, CAL_END_CHATTER_EDGES);
+    TEST_ASSERT_EQUAL_INT(2, CAL_END_CHATTER_SPIKES);
+    TEST_ASSERT_EQUAL_INT(3, CAL_END_CHATTER_DROP_SAMPLES);
+    TEST_ASSERT_EQUAL_INT(65, CAL_END_CHATTER_CALM_IREF_PCT);
+
+    int last = 0;
+    int edges = 0;
+    const std::vector<Sample> base = switchTail({}, last, edges);
+    CalibrationEndDetector reference = started(true, false);
+    const Outcome plain = feed(reference, base, 10);
+    assertKind(CalibrationEnd::Switch, plain, "no chatter");
+    TEST_ASSERT_EQUAL_INT(last + CAL_END_OPEN_SAMPLES, plain.k);
+    TEST_ASSERT_EQUAL_INT(edges, plain.edges);
+
+    const uint32_t stuckBy = (CAL_END_SWITCH_STUCK_STILL_MS + CAL_END_STUCK_STILL_MAX_MS) / CAL_END_SAMPLE_MS;
+    const std::vector<std::vector<TailEvent>> cases = {
+        {{5, 1, 140}},                 // one spike with a tick
+        {{4, 1, 140}},                 // ... right after the drop was seen
+        {{5, 0, 140}},                 // a spike without a tick
+        {{5, 1, 140}, {7, 0, 135}},    // two spikes, one with a tick
+        {{5, 1, 140}, {6, 1, 150}},    // two in a row, each a 1-edge tick (2 edges past the drop)
+        {{5, 2, 140}},                 // a 2-edge tick is still chatter
+    };
+    for (size_t n = 0; n < cases.size(); ++n)
+    {
+        std::vector<Sample> samples = switchTail(cases[n], last, edges);
+        CalibrationEndDetector detector = started(true, false);
+        const Outcome got = feed(detector, samples, 10);
+        const std::string label = "chatter case " + std::to_string(n);
+        assertKind(CalibrationEnd::Switch, got, label.c_str());
+        TEST_ASSERT_TRUE_MESSAGE(got.k > last, label.c_str());
+        TEST_ASSERT_TRUE_MESSAGE(static_cast<uint32_t>(got.k - last) < stuckBy, label.c_str());
+        // Decided within a sample or two of the case without chatter.
+        TEST_ASSERT_TRUE_MESSAGE(got.k <= plain.k + 2, label.c_str());
+        TEST_ASSERT_TRUE_MESSAGE(got.edges <= edges + CAL_END_CHATTER_EDGES, label.c_str());
+    }
+}
+
+// A spike as the newest sample defers the decision by at least one sample: the
+// decision comes on the next calm one.
+static void test_a_spike_as_the_newest_sample_defers_the_switch_end()
+{
+    int last = 0;
+    int edges = 0;
+    CalibrationEndDetector reference = started(true, false);
+    const Outcome plain = feed(reference, switchTail({}, last, edges), 10);
+    assertKind(CalibrationEnd::Switch, plain, "no chatter");
+    const int offset = plain.k - last;  // the sample the plain end is decided on
+
+    const std::vector<Sample> spiked = switchTail({{offset, 1, 140}}, last, edges);
+    CalibrationEndDetector detector = started(true, false);
+    const Outcome got = feed(detector, spiked, 10);
+    assertKind(CalibrationEnd::Switch, got, "spike on the deciding sample");
+    TEST_ASSERT_TRUE(got.k >= plain.k + 1);
+    TEST_ASSERT_TRUE(got.k <= plain.k + 2);
+    TEST_ASSERT_EQUAL_INT(edges + 1, got.edges);
+
+    // The detector never decides on a sample that is itself a spike.
+    for (int at = 4; at <= 12; ++at)
+    {
+        const std::vector<Sample> samples = switchTail({{at, 0, 140}}, last, edges);
+        CalibrationEndDetector each = started(true, false);
+        const Outcome result = feed(each, samples, 10);
+        assertKind(CalibrationEnd::Switch, result, "spike at every offset");
+        TEST_ASSERT_TRUE(result.k - last != at);
+    }
+}
+
+// More than CAL_END_CHATTER_SPIKES spikes is a motor running again, not chatter.
+static void test_three_spikes_are_not_chatter()
+{
+    int last = 0;
+    int edges = 0;
+    CalibrationEndDetector reference = started(true, false);
+    const Outcome plain = feed(reference, switchTail({}, last, edges), 10);
+    const std::vector<Sample> samples = switchTail({{5, 1, 140}, {6, 0, 140}, {7, 0, 140}}, last, edges);
+    CalibrationEndDetector detector = started(true, false);
+    const Outcome got = feed(detector, samples, 10);
+    TEST_ASSERT_TRUE(got.kind != CalibrationEnd::None);
+    TEST_ASSERT_TRUE(got.k >= plain.k + 3);
+}
+
+// A motor stalled mid-stroke still conducts: its current sits above 65 % of iRef
+// even on the samples nearest the floor, so it is never a Switch.
+static void test_conducting_stall_with_a_few_low_samples_is_never_a_switch()
+{
+    for (int variant = 0; variant < 3; ++variant)
+    {
+        std::vector<Sample> samples;
+        int e = 0;
+        const int last = armedPlant(samples, e);
+        for (int n = 1; n <= 80; ++n)
+        {
+            // Mostly 100 (83 % of iRef), a few at the floor level (88: within
+            // the floor margin but above 65 %), or at the floor itself.
+            int current = 100;
+            if (variant == 0 && n % 4 == 0) current = 75;
+            if (variant == 1 && n % 3 == 0) current = 88;
+            if (variant == 2 && n % 5 < 2) current = 75;
+            samples.push_back({e, current});
+        }
+        CalibrationEndDetector detector = started(true, false);
+        const Outcome got = feed(detector, samples, 10);
+        assertKind(CalibrationEnd::Stuck, got, "conducting stall");
+        TEST_ASSERT_TRUE(got.k >= last + static_cast<int>(CAL_END_SWITCH_STUCK_STILL_MS / CAL_END_SAMPLE_MS));
+        TEST_ASSERT_TRUE(got.k <= last + static_cast<int>(CAL_END_STUCK_STILL_MAX_MS / CAL_END_SAMPLE_MS) + 6);
+    }
+}
+
+// A tick of CAL_END_CHATTER_EDGES + 1 (3) or more edges after the drop is real
+// forward progress: the stop's reference refreezes at the tick, so the end is
+// decided only CAL_END_SWITCH_STILL_SAMPLES after it (chatter keeps the
+// original stop and decides on the usual sample).
+static void test_a_three_edge_tick_after_the_drop_is_forward_progress()
+{
+    int last = 0;
+    int edges = 0;
+    CalibrationEndDetector reference = started(true, false);
+    const Outcome plain = feed(reference, switchTail({}, last, edges), 10);
+    const int tickAt = 4;  // after the drop was seen (3 calm samples)
+    for (int tick = 1; tick <= 4; ++tick)
+    {
+        const std::vector<Sample> samples = switchTail({{tickAt, tick, 75}}, last, edges);
+        CalibrationEndDetector detector = started(true, false);
+        const Outcome got = feed(detector, samples, 10);
+        const std::string label = "tick of " + std::to_string(tick);
+        assertKind(CalibrationEnd::Switch, got, label.c_str());
+        TEST_ASSERT_EQUAL_INT_MESSAGE(edges + tick, got.edges, label.c_str());
+        if (tick <= CAL_END_CHATTER_EDGES)
+        {
+            TEST_ASSERT_EQUAL_INT_MESSAGE(plain.k, got.k, label.c_str());
+        }
+        else
+        {
+            TEST_ASSERT_EQUAL_INT_MESSAGE(last + tickAt + CAL_END_SWITCH_STILL_SAMPLES, got.k, label.c_str());
+            TEST_ASSERT_TRUE_MESSAGE(got.k > plain.k, label.c_str());
+        }
+    }
+}
+
 int main()
 {
     UNITY_BEGIN();
@@ -1966,5 +2282,14 @@ int main()
     RUN_TEST(test_follower_arrivals_end_as_the_robot_printed);
     RUN_TEST(test_follower_late_switch_ends_decide_after_the_data);
     RUN_TEST(test_ml_knee_ramp_stalls_are_stuck_from_every_later_start);
+    RUN_TEST(test_armed_retract_crawl_is_stuck_after_three_seconds);
+    RUN_TEST(test_a_crawl_faster_than_five_edges_per_second_never_counts);
+    RUN_TEST(test_crawl_at_the_switch_open_level_is_not_counted);
+    RUN_TEST(test_slow_steady_return_is_not_a_crawl);
+    RUN_TEST(test_switch_chatter_spikes_do_not_stop_a_switch_end);
+    RUN_TEST(test_a_spike_as_the_newest_sample_defers_the_switch_end);
+    RUN_TEST(test_three_spikes_are_not_chatter);
+    RUN_TEST(test_conducting_stall_with_a_few_low_samples_is_never_a_switch);
+    RUN_TEST(test_a_three_edge_tick_after_the_drop_is_forward_progress);
     return UNITY_END();
 }

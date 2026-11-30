@@ -588,6 +588,144 @@ static void test_sens_check_applies_to_linked_followers_of_a_quadrature_leader()
     }
 }
 
+// ---- fw3 item 1: leg selection ----
+
+static void test_legs_on_one_follower_never_run_the_leader()
+{
+    FakeHooks hooks;
+    RobotCalibration robot;
+    TEST_ASSERT_TRUE(robot.start(hooks, CAL_PASS_SEEK, 120, CAL_LEG_RL));
+    TEST_ASSERT_EQUAL_STRING("CAL ROBOT START pwm=120 passes=SEEK legs=RL", hooks.usb.lines().front().c_str());
+    TEST_ASSERT_EQUAL_UINT8(CAL_LEG_RL, robot.legs());
+    TEST_ASSERT_TRUE(hooks.localStarts.empty());
+    TEST_ASSERT_EQUAL_INT(static_cast<int>(RobotCalibrationPhase::Follower), static_cast<int>(robot.phase()));
+    TEST_ASSERT_EQUAL_INT(ROLE_LEFT, robot.currentBoard());
+    TEST_ASSERT_EQUAL_UINT(2, hooks.left.lines().size());
+    TEST_ASSERT_EQUAL_STRING("H", hooks.left.lines()[0].c_str());
+    TEST_ASSERT_EQUAL_STRING("C RL SEEK 120", hooks.left.lines()[1].c_str());
+    TEST_ASSERT_EQUAL_UINT(1, hooks.right.lines().size());  // only the start's H
+    TEST_ASSERT_EQUAL_STRING("H", hooks.right.last().c_str());
+
+    robot.onFollowerLine(hooks, ROLE_LEFT, "CAL LEFT PASS_DONE SEEK");
+    TEST_ASSERT_FALSE(robot.isActive());
+    TEST_ASSERT_EQUAL_STRING("CAL ROBOT DONE passes=SEEK legs=RL", hooks.usb.last().c_str());
+    TEST_ASSERT_TRUE(hooks.localStarts.empty());
+    TEST_ASSERT_EQUAL_UINT(2, hooks.left.lines().size());
+    TEST_ASSERT_EQUAL_UINT(1, hooks.right.lines().size());
+}
+
+static void test_front_and_right_legs_skip_left()
+{
+    FakeHooks hooks;
+    RobotCalibration robot;
+    TEST_ASSERT_TRUE(robot.start(hooks, CAL_PASS_ALL, 125, CAL_LEG_FL | CAL_LEG_MR));
+    TEST_ASSERT_EQUAL_STRING("CAL ROBOT START pwm=125 passes=SEEK,SWEEP legs=FL,MR", hooks.usb.lines().front().c_str());
+    TEST_ASSERT_EQUAL_UINT(1, hooks.localStarts.size());
+    TEST_ASSERT_EQUAL_UINT(CAL_PASS_SEEK, hooks.localStarts[0].first);
+
+    completeLocal(robot, hooks);
+    TEST_ASSERT_EQUAL_INT(ROLE_RIGHT, robot.currentBoard());
+    TEST_ASSERT_EQUAL_STRING("C MR SEEK 125", hooks.right.last().c_str());
+    robot.onFollowerLine(hooks, ROLE_RIGHT, "CAL RIGHT PASS_DONE SEEK");
+
+    TEST_ASSERT_EQUAL_UINT(2, hooks.localStarts.size());
+    TEST_ASSERT_EQUAL_UINT(CAL_PASS_SWEEP, hooks.localStarts[1].first);
+    completeLocal(robot, hooks);
+    TEST_ASSERT_EQUAL_STRING("C MR SWEEP 125", hooks.right.last().c_str());
+    robot.onFollowerLine(hooks, ROLE_RIGHT, "CAL RIGHT PASS_DONE SWEEP saved");
+
+    TEST_ASSERT_FALSE(robot.isActive());
+    TEST_ASSERT_EQUAL_STRING("CAL ROBOT DONE passes=SEEK,SWEEP legs=FL,MR", hooks.usb.last().c_str());
+    // LEFT only ever heard the start's H, and no SKIP line named it.
+    TEST_ASSERT_EQUAL_UINT(1, hooks.left.lines().size());
+    TEST_ASSERT_EQUAL_STRING("H", hooks.left.last().c_str());
+    for (const std::string &line : hooks.usb.lines())
+        TEST_ASSERT_TRUE(line.find("SKIP") == std::string::npos);
+    TEST_ASSERT_EQUAL_UINT(3, hooks.right.lines().size());  // H, C MR SEEK, C MR SWEEP
+}
+
+static void test_both_legs_of_a_follower_use_the_plain_form()
+{
+    FakeHooks hooks;
+    RobotCalibration robot;
+    TEST_ASSERT_TRUE(robot.start(hooks, CAL_PASS_SEEK, 130, CAL_LEG_RR | CAL_LEG_MR));
+    TEST_ASSERT_TRUE(hooks.localStarts.empty());
+    TEST_ASSERT_EQUAL_INT(ROLE_RIGHT, robot.currentBoard());
+    TEST_ASSERT_EQUAL_STRING("C SEEK 130", hooks.right.last().c_str());
+    TEST_ASSERT_EQUAL_UINT(1, hooks.left.lines().size());
+    robot.onFollowerLine(hooks, ROLE_RIGHT, "CAL RIGHT PASS_DONE SEEK");
+    TEST_ASSERT_EQUAL_STRING("CAL ROBOT DONE passes=SEEK legs=RR,MR", hooks.usb.last().c_str());
+}
+
+static void test_every_leg_still_uses_the_plain_forms()
+{
+    FakeHooks hooks;
+    RobotCalibration robot;
+    TEST_ASSERT_TRUE(robot.start(hooks, CAL_PASS_SEEK, 120, CAL_LEGS_ALL));
+    completeLocal(robot, hooks);
+    TEST_ASSERT_EQUAL_STRING("C SEEK 120", hooks.left.last().c_str());
+    TEST_ASSERT_EQUAL_UINT8(CAL_LEGS_ALL, robot.legs());
+}
+
+static void test_the_second_leg_of_a_follower_is_named()
+{
+    FakeHooks hooks;
+    RobotCalibration robot;
+    TEST_ASSERT_TRUE(robot.start(hooks, CAL_PASS_SWEEP, 110, CAL_LEG_ML | CAL_LEG_FR));
+    TEST_ASSERT_EQUAL_UINT(1, hooks.localStarts.size());
+    completeLocal(robot, hooks);
+    TEST_ASSERT_EQUAL_STRING("C ML SWEEP 110", hooks.left.last().c_str());
+}
+
+static void test_a_repeated_pass_done_does_not_advance()
+{
+    FakeHooks hooks;
+    RobotCalibration robot;
+    TEST_ASSERT_TRUE(robot.start(hooks, CAL_PASS_ALL, 120, CAL_LEG_RL | CAL_LEG_MR));
+    TEST_ASSERT_EQUAL_STRING("C RL SEEK 120", hooks.left.last().c_str());
+    robot.onFollowerLine(hooks, ROLE_LEFT, "CAL LEFT PASS_DONE SEEK");
+    // Now RIGHT's SEEK is running.
+    TEST_ASSERT_EQUAL_INT(ROLE_RIGHT, robot.currentBoard());
+    TEST_ASSERT_EQUAL_STRING("C MR SEEK 120", hooks.right.last().c_str());
+    const size_t rightLines = hooks.right.lines().size();
+
+    // The same line again, from LEFT who is no longer waited on: ignored.
+    robot.onFollowerLine(hooks, ROLE_LEFT, "CAL LEFT PASS_DONE SEEK");
+    TEST_ASSERT_EQUAL_INT(ROLE_RIGHT, robot.currentBoard());
+    TEST_ASSERT_EQUAL_UINT(rightLines, hooks.right.lines().size());
+    TEST_ASSERT_TRUE(robot.isActive());
+
+    robot.onFollowerLine(hooks, ROLE_RIGHT, "CAL RIGHT PASS_DONE SEEK");
+    // SWEEP now starts with LEFT waited on; a repeated SEEK PASS_DONE does not advance it.
+    TEST_ASSERT_EQUAL_INT(ROLE_LEFT, robot.currentBoard());
+    TEST_ASSERT_EQUAL_STRING("C RL SWEEP 120", hooks.left.last().c_str());
+    const size_t leftLines = hooks.left.lines().size();
+    robot.onFollowerLine(hooks, ROLE_LEFT, "CAL LEFT PASS_DONE SEEK");
+    TEST_ASSERT_EQUAL_INT(ROLE_LEFT, robot.currentBoard());
+    TEST_ASSERT_EQUAL_UINT(leftLines, hooks.left.lines().size());
+    TEST_ASSERT_EQUAL_INT(static_cast<int>(RobotCalibrationPhase::Follower), static_cast<int>(robot.phase()));
+    TEST_ASSERT_TRUE(hooks.usb.last().find("FAIL") == std::string::npos);
+}
+
+static void test_fused_lines_are_ignored_or_matched_by_prefix()
+{
+    FakeHooks hooks;
+    RobotCalibration robot;
+    TEST_ASSERT_TRUE(robot.start(hooks, CAL_PASS_SEEK, 120, CAL_LEG_RL));
+    const size_t usbLines = hooks.usb.lines().size();
+
+    // Two lines fused with the role label repeated: not "CAL LEFT <event>".
+    robot.onFollowerLine(hooks, ROLE_LEFT, "CAL LEFTLEFT; RLHY PASS_DONE SEEK");
+    TEST_ASSERT_TRUE(robot.isActive());
+    TEST_ASSERT_EQUAL_INT(ROLE_LEFT, robot.currentBoard());
+    TEST_ASSERT_EQUAL_UINT(usbLines, hooks.usb.lines().size());  // no advance, no failure
+
+    // The real PASS_DONE with trailing garbage still matches by prefix.
+    robot.onFollowerLine(hooks, ROLE_LEFT, "CAL LEFT PASS_DONE SEEKLEFT ; RLHY pos=12");
+    TEST_ASSERT_FALSE(robot.isActive());
+    TEST_ASSERT_EQUAL_STRING("CAL ROBOT DONE passes=SEEK legs=RL", hooks.usb.last().c_str());
+}
+
 int main()
 {
     UNITY_BEGIN();
@@ -606,5 +744,12 @@ int main()
     RUN_TEST(test_follower_moving_outside_its_turn_fails_the_robot);
     RUN_TEST(test_quadrature_leader_refuses_followers_without_sens_lines);
     RUN_TEST(test_sens_check_applies_to_linked_followers_of_a_quadrature_leader);
+    RUN_TEST(test_legs_on_one_follower_never_run_the_leader);
+    RUN_TEST(test_front_and_right_legs_skip_left);
+    RUN_TEST(test_both_legs_of_a_follower_use_the_plain_form);
+    RUN_TEST(test_every_leg_still_uses_the_plain_forms);
+    RUN_TEST(test_the_second_leg_of_a_follower_is_named);
+    RUN_TEST(test_a_repeated_pass_done_does_not_advance);
+    RUN_TEST(test_fused_lines_are_ignored_or_matched_by_prefix);
     return UNITY_END();
 }

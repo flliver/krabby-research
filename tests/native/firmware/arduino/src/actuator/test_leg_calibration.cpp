@@ -216,6 +216,12 @@ struct FakePlant final : public LegCalibrationPlant
     std::vector<Drive> drives;
     int stopAllCount = 0;
     int saves = 0;
+    // fw3: saveLegLimits(mask) calls, and the last mask; mayPrintStatusLines()
+    // and repeatsResultLines() answers.
+    int legSaves = 0;
+    uint8_t lastLegMask = 0xFF;
+    bool mayPrint = true;
+    bool repeats = false;
     // The firmware's view.
     JointSensor kind[6] = {JointSensor::Pot, JointSensor::Pot, JointSensor::Pot,
                            JointSensor::Pot, JointSensor::Pot, JointSensor::Pot};
@@ -374,6 +380,13 @@ struct FakePlant final : public LegCalibrationPlant
         limitsValid[joint] = true;
     }
     void saveLimits() override { ++saves; }
+    void saveLegLimits(uint8_t legMask) override
+    {
+        ++legSaves;
+        lastLegMask = legMask;
+    }
+    bool mayPrintStatusLines() override { return mayPrint; }
+    bool repeatsResultLines() override { return repeats; }
 
     int drivenCount() const
     {
@@ -5157,6 +5170,664 @@ static void test_steady_creep_runs_to_the_move_timeout()
     TEST_ASSERT_TRUE(plant.extension[2] < 1000);
 }
 
+// ---- fw3 ----
+
+namespace
+{
+
+// A hall plant with the legs of legMask SEEKed (options 0: no nudges) and the
+// SWEEP of those legs started (speed 4: 400 edges/s).
+struct LegSweep
+{
+    FakePlant plant;
+    LegCalibration calibration;
+
+    explicit LegSweep(uint8_t legMask, uint8_t options = 0)
+    {
+        plant.useHall();
+        TEST_ASSERT_TRUE(calibration.start(plant, CAL_PASS_SEEK, CAL_DEFAULT_PWM, options, legMask));
+        runToEnd(calibration, plant, CAL_DEFAULT_PWM);
+        assertCompleted(calibration);
+        plant.speed = 4;
+        TEST_ASSERT_TRUE(calibration.start(plant, CAL_PASS_SWEEP, CAL_DEFAULT_PWM, options, legMask));
+    }
+
+    void runToStep(uint8_t step) { runUntilStep(calibration, plant, step, CAL_DEFAULT_PWM); }
+    void finish() { runToEnd(calibration, plant, CAL_DEFAULT_PWM); }
+};
+
+// A drive command with a nonzero PWM on one of joints first..last.
+bool droveJoints(const FakePlant &plant, uint8_t first, uint8_t last)
+{
+    for (const Drive &drive : plant.drives)
+        if (drive.joint >= first && drive.joint <= last && drive.pwm != 0) return true;
+    return false;
+}
+
+}  // namespace
+
+// fw3 item 1: a run on leg A only never drives leg B (joints 3-5), in SEEK or
+// SWEEP; the PASS lines name the leg; the SWEEP stores and saves only leg A.
+static void test_leg_mask_a_runs_only_leg_a()
+{
+    FakePlant plant;
+    plant.useHall();
+    LegCalibration calibration;
+    TEST_ASSERT_EQUAL_UINT8(0x03, calibration.legMask());
+    TEST_ASSERT_TRUE(calibration.start(plant, CAL_PASS_SEEK, CAL_DEFAULT_PWM, 0, 0x01));
+    TEST_ASSERT_EQUAL_UINT8(0x01, calibration.legMask());
+    TEST_ASSERT_EQUAL_STRING("CAL FRONT PASS SEEK pwm=128 legs=FL", plant.output.lines().front().c_str());
+    runToEnd(calibration, plant, CAL_DEFAULT_PWM);
+    assertCompleted(calibration);
+    TEST_ASSERT_EQUAL_STRING("CAL FRONT PASS_DONE SEEK", plant.output.last().c_str());
+    const std::vector<std::string> moves = moveLines(plant.output);
+    TEST_ASSERT_EQUAL_UINT(3, moves.size());  // leg A's three SEEK steps only
+    for (const std::string &line : moves) TEST_ASSERT_TRUE(line.find(" MOVE FL") != std::string::npos);
+    TEST_ASSERT_FALSE(droveJoints(plant, 3, 5));
+    TEST_ASSERT_TRUE(droveJoints(plant, 1, 2));
+    TEST_ASSERT_EQUAL_INT(0, plant.saves + plant.legSaves);
+
+    plant.speed = 4;
+    TEST_ASSERT_TRUE(calibration.start(plant, CAL_PASS_SWEEP, CAL_DEFAULT_PWM, 0, 0x01));
+    TEST_ASSERT_EQUAL_STRING("CAL FRONT PASS SWEEP pwm=128 legs=FL", plant.output.lines()[plant.output.lines().size() - 2].c_str());
+    runToEnd(calibration, plant, CAL_DEFAULT_PWM);
+    assertCompleted(calibration);
+    TEST_ASSERT_EQUAL_STRING("CAL FRONT PASS_DONE SWEEP saved", plant.output.last().c_str());
+    TEST_ASSERT_FALSE(droveJoints(plant, 3, 5));
+    TEST_ASSERT_EQUAL_INT(500, plant.extension[3]);
+    TEST_ASSERT_EQUAL_INT(500, plant.extension[4]);
+    TEST_ASSERT_EQUAL_INT(500, plant.extension[5]);
+    TEST_ASSERT_EQUAL_UINT(2, plant.storedJoints.size());
+    TEST_ASSERT_EQUAL_UINT8(1, plant.storedJoints[0]);
+    TEST_ASSERT_EQUAL_UINT8(2, plant.storedJoints[1]);
+    TEST_ASSERT_EQUAL_INT(1, plant.legSaves);
+    TEST_ASSERT_EQUAL_UINT8(0x01, plant.lastLegMask);
+    TEST_ASSERT_EQUAL_INT(0, plant.saves);  // never the whole-board save
+    TEST_ASSERT_EQUAL_UINT8(0x01, calibration.legMask());
+    // Leg A's joints took their sweep results.
+    TEST_ASSERT_EQUAL_INT(CAL_HIP_STROKE_EDGES, plant.maxStop[1]);
+    TEST_ASSERT_EQUAL_INT(-785, plant.minStop[2]);
+    TEST_ASSERT_EQUAL_INT(0, plant.maxStop[4]);  // leg B's record is untouched
+    TEST_ASSERT_EQUAL_INT(0, plant.maxStop[5]);
+}
+
+// A run on leg B only starts with leg B's knee and never drives leg A.
+static void test_leg_mask_b_runs_only_leg_b()
+{
+    FakePlant plant;
+    plant.useHall();
+    LegCalibration calibration;
+    TEST_ASSERT_TRUE(calibration.start(plant, CAL_PASS_SEEK, CAL_DEFAULT_PWM, 0, 0x02));
+    TEST_ASSERT_EQUAL_UINT8(0x02, calibration.legMask());
+    TEST_ASSERT_EQUAL_STRING("CAL FRONT PASS SEEK pwm=128 legs=FR", plant.output.lines()[0].c_str());
+    TEST_ASSERT_EQUAL_STRING("CAL FRONT MOVE FRKL curl", plant.output.lines()[1].c_str());
+    runToEnd(calibration, plant, CAL_DEFAULT_PWM);
+    assertCompleted(calibration);
+    TEST_ASSERT_EQUAL_UINT(3, moveLines(plant.output).size());
+    TEST_ASSERT_FALSE(droveJoints(plant, 0, 2));
+    TEST_ASSERT_TRUE(droveJoints(plant, 4, 5));
+
+    plant.speed = 4;
+    TEST_ASSERT_TRUE(calibration.start(plant, CAL_PASS_SWEEP, CAL_DEFAULT_PWM, 0, 0x02));
+    const std::vector<std::string> lines = plant.output.lines();
+    TEST_ASSERT_EQUAL_STRING("CAL FRONT PASS SWEEP pwm=128 legs=FR", lines[lines.size() - 2].c_str());
+    TEST_ASSERT_EQUAL_STRING("CAL FRONT MOVE FRKL curl", lines.back().c_str());
+    runToEnd(calibration, plant, CAL_DEFAULT_PWM);
+    assertCompleted(calibration);
+    TEST_ASSERT_FALSE(droveJoints(plant, 0, 2));
+    TEST_ASSERT_EQUAL_INT(500, plant.extension[1]);
+    TEST_ASSERT_EQUAL_INT(500, plant.extension[2]);
+    TEST_ASSERT_EQUAL_UINT(2, plant.storedJoints.size());
+    TEST_ASSERT_EQUAL_UINT8(4, plant.storedJoints[0]);
+    TEST_ASSERT_EQUAL_UINT8(5, plant.storedJoints[1]);
+    TEST_ASSERT_EQUAL_INT(1, plant.legSaves);
+    TEST_ASSERT_EQUAL_UINT8(0x02, plant.lastLegMask);
+    TEST_ASSERT_EQUAL_INT(0, plant.saves);
+    TEST_ASSERT_EQUAL_INT(0, plant.maxStop[1]);
+    TEST_ASSERT_EQUAL_INT(CAL_HIP_STROKE_EDGES, plant.maxStop[4]);
+}
+
+// Mask 0 and 0x03 (and a mask with no board-leg bit) run both legs exactly as
+// before: the whole-board save, no legs suffix.
+static void test_leg_mask_zero_or_both_runs_everything_as_before()
+{
+    for (uint8_t legMask : {0x00, 0x03, 0x04, 0xFC})
+    {
+        FakePlant plant;
+        plant.useHall();
+        LegCalibration calibration;
+        TEST_ASSERT_TRUE(calibration.start(plant, CAL_PASS_SEEK, CAL_DEFAULT_PWM, 0, legMask));
+        TEST_ASSERT_EQUAL_UINT8(0x03, calibration.legMask());
+        TEST_ASSERT_EQUAL_STRING("CAL FRONT PASS SEEK pwm=128", plant.output.lines()[0].c_str());
+        runToEnd(calibration, plant, CAL_DEFAULT_PWM);
+        assertCompleted(calibration);
+        TEST_ASSERT_EQUAL_UINT(6, moveLines(plant.output).size());
+        plant.speed = 4;
+        TEST_ASSERT_TRUE(calibration.start(plant, CAL_PASS_SWEEP, CAL_DEFAULT_PWM, 0, legMask));
+        runToEnd(calibration, plant, CAL_DEFAULT_PWM);
+        assertCompleted(calibration);
+        for (const std::string &line : plant.output.lines())
+            TEST_ASSERT_TRUE_MESSAGE(line.find("legs=") == std::string::npos, line.c_str());
+        TEST_ASSERT_EQUAL_INT(1, plant.saves);
+        TEST_ASSERT_EQUAL_INT(0, plant.legSaves);
+        TEST_ASSERT_EQUAL_UINT(4, plant.storedJoints.size());
+        TEST_ASSERT_EQUAL_UINT8(0x03, calibration.legMask());
+    }
+}
+
+// fw3 HOST-1 (item 5): a run aborted with its hip out on the table-safe sweep
+// marks that leg's hip left out; the mark holds while the hip reads beyond
+// CAL_HIP_ANY_KNEE_EDGES and updateIdle() releases it once the hip is back.
+static void test_hip_left_out_is_latched_and_released_by_update_idle()
+{
+    for (uint8_t leg = 0; leg < 2; ++leg)
+    {
+        const uint8_t hip = static_cast<uint8_t>(leg * 3 + 1);
+        const uint8_t bit = static_cast<uint8_t>(1U << leg);
+        LegSweep sweep(bit);
+        sweep.runToStep(5);
+        while (sweep.plant.position(hip) < 700) tick(sweep.calibration, sweep.plant, CAL_DEFAULT_PWM);
+        TEST_ASSERT_EQUAL_UINT8(0, sweep.calibration.hipLeftOutMask());
+        TEST_ASSERT_TRUE(sweep.calibration.abort(sweep.plant, 'H'));
+        TEST_ASSERT_EQUAL_UINT8(bit, sweep.calibration.hipLeftOutMask());
+        int32_t at = 0;
+        TEST_ASSERT_TRUE(sweep.calibration.isHipLeftOut(sweep.plant, hip, at));
+        TEST_ASSERT_EQUAL_INT(sweep.plant.position(hip), at);
+        TEST_ASSERT_TRUE(at >= 700 && at < 720);
+        // Neither the other leg's hip nor a knee or yaw is marked.
+        int32_t other = 123;
+        TEST_ASSERT_FALSE(sweep.calibration.isHipLeftOut(sweep.plant, static_cast<uint8_t>(hip == 1 ? 4 : 1), other));
+        TEST_ASSERT_FALSE(sweep.calibration.isHipLeftOut(sweep.plant, static_cast<uint8_t>(hip + 1), other));
+        TEST_ASSERT_FALSE(sweep.calibration.isHipLeftOut(sweep.plant, static_cast<uint8_t>(hip - 1), other));
+        TEST_ASSERT_EQUAL_INT(123, other);
+
+        // Still out (600 > 560): the mark holds and follows the hip.
+        sweep.plant.extension[hip] = 600;
+        sweep.calibration.updateIdle(sweep.plant);
+        TEST_ASSERT_EQUAL_UINT8(bit, sweep.calibration.hipLeftOutMask());
+        TEST_ASSERT_TRUE(sweep.calibration.isHipLeftOut(sweep.plant, hip, at));
+        TEST_ASSERT_EQUAL_INT(600, at);
+        TEST_ASSERT_TRUE(sweep.plant.homed[hip]);
+
+        // Brought back inside CAL_HIP_ANY_KNEE_EDGES with its home kept.
+        sweep.plant.extension[hip] = CAL_HIP_ANY_KNEE_EDGES;
+        TEST_ASSERT_TRUE(sweep.plant.homed[hip]);
+        sweep.calibration.updateIdle(sweep.plant);
+        TEST_ASSERT_EQUAL_UINT8(0, sweep.calibration.hipLeftOutMask());
+        TEST_ASSERT_FALSE(sweep.calibration.isHipLeftOut(sweep.plant, hip, at));
+        // A later hip excursion is not remembered.
+        sweep.plant.extension[hip] = 800;
+        sweep.calibration.updateIdle(sweep.plant);
+        TEST_ASSERT_EQUAL_UINT8(0, sweep.calibration.hipLeftOutMask());
+    }
+}
+
+// A failed run marks the hip too (the sweep's obstacle retract that cannot get
+// home); a failure with the hip at its curl switch marks nothing; a HipOut
+// refusal keeps the mark.
+static void test_hip_left_out_marks_on_failures_only_when_the_hip_is_out()
+{
+    {
+        // The hip stuck 300 out after its sweep stopped: NotRetracted leaves it out.
+        HallSweep sweep;
+        sweep.plant.speed = 1;
+        runUntil(sweep.calibration, sweep.plant, CAL_DEFAULT_PWM, [&]() {
+            return sweep.plant.pwm[1] > 0 && sweep.plant.extension[1] >= 600;
+        });
+        sweep.plant.stuck[1] = true;
+        sweep.finish();
+        assertFailure(sweep.calibration, LegCalibrationFailure::NotRetracted);
+        TEST_ASSERT_EQUAL_UINT8(0x01, sweep.calibration.hipLeftOutMask());
+        int32_t at = 0;
+        TEST_ASSERT_TRUE(sweep.calibration.isHipLeftOut(sweep.plant, 1, at));
+        TEST_ASSERT_TRUE(at >= 600 && at <= 610);
+    }
+    {
+        // Failures with the hip at its curl switch: no mark.
+        for (int block : {30, 100})
+        {
+            FakePlant plant;
+            LegCalibration calibration;
+            startBlockedKneeSweep(calibration, plant, block, CAL_DEFAULT_OPTIONS);
+            runToEnd(calibration, plant, CAL_DEFAULT_PWM);
+            TEST_ASSERT_EQUAL_INT(static_cast<int>(LegCalibrationOutcome::Failed),
+                static_cast<int>(calibration.outcome()));
+            TEST_ASSERT_TRUE(plant.position(1) <= CAL_HIP_ANY_KNEE_EDGES);
+            TEST_ASSERT_EQUAL_UINT8(0, calibration.hipLeftOutMask());
+            int32_t at = 0;
+            TEST_ASSERT_FALSE(calibration.isHipLeftOut(plant, 1, at));
+        }
+    }
+    {
+        // An abort with the hip home marks nothing either.
+        HallSweep sweep;
+        sweep.runToStep(3);
+        TEST_ASSERT_TRUE(sweep.calibration.abort(sweep.plant, 'T'));
+        TEST_ASSERT_EQUAL_UINT8(0, sweep.calibration.hipLeftOutMask());
+    }
+    {
+        // A refusal (HipOut) while marked keeps the mark and follows the hip.
+        HallSweep sweep;
+        sweep.runToStep(5);
+        while (sweep.plant.position(1) < 700) tick(sweep.calibration, sweep.plant, CAL_DEFAULT_PWM);
+        TEST_ASSERT_TRUE(sweep.calibration.abort(sweep.plant, 'H'));
+        TEST_ASSERT_EQUAL_UINT8(0x01, sweep.calibration.hipLeftOutMask());
+        sweep.plant.extension[1] = 900;
+        TEST_ASSERT_TRUE(sweep.calibration.start(sweep.plant, CAL_PASS_SEEK, CAL_DEFAULT_PWM, CAL_DEFAULT_OPTIONS));
+        assertFailure(sweep.calibration, LegCalibrationFailure::HipOut);
+        TEST_ASSERT_EQUAL_UINT8(0x01, sweep.calibration.hipLeftOutMask());
+        int32_t at = 0;
+        TEST_ASSERT_TRUE(sweep.calibration.isHipLeftOut(sweep.plant, 1, at));
+        TEST_ASSERT_EQUAL_INT(900, at);
+        // A fresh run that does start (hip back home) leaves the mark to updateIdle.
+        sweep.plant.extension[1] = 0;
+        sweep.calibration.updateIdle(sweep.plant);
+        TEST_ASSERT_EQUAL_UINT8(0, sweep.calibration.hipLeftOutMask());
+    }
+}
+
+// F5: a hip sweep slower than every end rule (about 6 edges/s: neither a crawl
+// nor a stall) reaches the 120 s move timeout, retracts, and then fails
+// NoEndOfTravel naming its uncurl.
+static void test_hip_sweep_move_timeout_retracts_then_fails()
+{
+    HallSweep sweep;
+    sweep.plant.speed = 1;
+    sweep.runToStep(5);
+    sweep.plant.moveEvery[1] = 17;  // one edge every 170 ms
+    runUntil(sweep.calibration, sweep.plant, CAL_DEFAULT_PWM, [&]() {
+        return sweep.plant.output.count("CAL FRONT WARN FLHL stopped") > 0;
+    });
+    TEST_ASSERT_TRUE(sweep.calibration.isRunning());
+    TEST_ASSERT_TRUE(sweep.plant.output.count("CAL FRONT WARN FLHL stopped at ") == 1);
+    const std::string warn = sweep.plant.output.find("CAL FRONT WARN FLHL stopped at ");
+    TEST_ASSERT_EQUAL_STRING_MESSAGE(("CAL FRONT WARN FLHL stopped at " + std::to_string(sweep.plant.position(1)) +
+                                       " edges: retracting").c_str(), warn.c_str(), warn.c_str());
+    const int out = sweep.plant.position(1);
+    TEST_ASSERT_TRUE_MESSAGE(out > CAL_HIP_ANY_KNEE_EDGES && out < CAL_HIP_SWEEP_EDGES, std::to_string(out).c_str());
+    TEST_ASSERT_TRUE(sweep.plant.output.has("CAL FRONT MOVE FLHL curl retract"));
+    TEST_ASSERT_EQUAL_INT(0, sweep.plant.output.count("CAL FRONT FAIL"));
+    TEST_ASSERT_TRUE(sweep.plant.now >= CAL_MOVE_TIMEOUT_MS);
+    sweep.plant.moveEvery[1] = 1;  // the retract itself runs at normal speed
+    sweep.plant.speed = 4;
+    sweep.finish();
+    assertFailure(sweep.calibration, LegCalibrationFailure::NoEndOfTravel);
+    TEST_ASSERT_EQUAL_STRING("CAL FRONT FAIL FLHL uncurl: no end of travel in 120 s", sweep.plant.output.last().c_str());
+    TEST_ASSERT_EQUAL_STRING("FLHL uncurl: no end of travel in 120 s", reasonOf(sweep.calibration).c_str());
+    TEST_ASSERT_EQUAL_INT(0, sweep.plant.extension[1]);  // retracted home
+    TEST_ASSERT_EQUAL_INT(0, sweep.plant.saves);
+    TEST_ASSERT_EQUAL_UINT8(0, sweep.calibration.hipLeftOutMask());
+    TEST_ASSERT_EQUAL_INT(0, sweep.plant.output.count("CAL FRONT WARN FLHL left out"));
+}
+
+// F6: a retract that ends at its curl switch but away from where its counts
+// put it (more than 40 edges from 0) has lost its counts: LostCounts, and the
+// hip's kept home is dropped. At 40 it is still the obstacle's failure.
+static void test_retract_ending_far_from_home_fails_lost_counts()
+{
+    for (int at : {41, 100, 40, 30})
+    {
+        HallSweep sweep;
+        sweep.plant.high[1] = 600;
+        sweep.plant.extendSwitch[1] = false;  // an obstacle 600 out
+        runUntil(sweep.calibration, sweep.plant, CAL_DEFAULT_PWM, [&]() {
+            return sweep.plant.output.count("CAL FRONT WARN FLHL stopped") > 0;
+        });
+        sweep.plant.low[1] = at;  // the curl switch is where the counts do not put it
+        sweep.finish();
+        const std::string label = "switch at " + std::to_string(at) + "\n" + sweep.plant.output.text;
+        TEST_ASSERT_EQUAL_INT_MESSAGE(at, sweep.plant.extension[1], label.c_str());
+        TEST_ASSERT_EQUAL_INT(0, sweep.plant.saves);
+        TEST_ASSERT_TRUE(sweep.plant.homeLost[1]);
+        TEST_ASSERT_EQUAL_UINT8(0, sweep.calibration.hipLeftOutMask());
+        if (at > CAL_HALL_CURL_END_TOLERANCE_EDGES)
+        {
+            assertFailure(sweep.calibration, LegCalibrationFailure::LostCounts);
+            const std::string fail = "CAL FRONT FAIL FLHL lost counts: switch at " + std::to_string(at) +
+                " edges, expected 0";
+            TEST_ASSERT_EQUAL_STRING_MESSAGE(fail.c_str(), sweep.plant.output.last().c_str(), label.c_str());
+            TEST_ASSERT_EQUAL_UINT8_MESSAGE(0, sweep.calibration.keptHomeMask() & 0x02, label.c_str());
+        }
+        else
+        {
+            assertFailure(sweep.calibration, LegCalibrationFailure::SweepShort);
+            TEST_ASSERT_EQUAL_UINT8_MESSAGE(0x02, sweep.calibration.keptHomeMask() & 0x02, label.c_str());
+        }
+        TEST_ASSERT_EQUAL_INT_MESSAGE(0, sweep.plant.output.count("CAL FRONT WARN FLHL left out"), label.c_str());
+    }
+}
+
+// F9: a hip curl back that ends at its curl switch (within 40 of 0, or with
+// its counts lost) left nothing out and prints no "left out" WARN; a hip that
+// stays at its sweep end does.
+static void test_hip_curl_back_ending_at_its_switch_warns_nothing_out()
+{
+    for (int at : {-27, 27, 100})
+    {
+        HallSweep sweep;
+        sweep.plant.speed = 1;
+        sweep.runToStep(6);  // hip curling back from 840
+        sweep.plant.low[1] = at;
+        sweep.finish();
+        const std::string label = "switch at " + std::to_string(at) + "\n" + sweep.plant.output.text;
+        assertFailure(sweep.calibration, LegCalibrationFailure::LostCounts);
+        const std::string fail = "CAL FRONT FAIL FLHL lost counts: switch at " + std::to_string(at) +
+            " edges, expected 0";
+        TEST_ASSERT_EQUAL_STRING_MESSAGE(fail.c_str(), sweep.plant.output.last().c_str(), label.c_str());
+        TEST_ASSERT_EQUAL_INT_MESSAGE(0, sweep.plant.output.count("CAL FRONT WARN"), label.c_str());
+        TEST_ASSERT_EQUAL_UINT8(0, sweep.calibration.hipLeftOutMask());
+    }
+    {
+        // Still out: the hip never left its sweep end (an open stall at 840).
+        HallSweep sweep;
+        sweep.runToStep(6);
+        sweep.plant.stuck[1] = true;
+        sweep.plant.currentStall[1] = sweep.plant.currentOpen[1];
+        sweep.plant.currentWobble[1] = 0;
+        sweep.finish();
+        assertFailure(sweep.calibration, LegCalibrationFailure::NotAtCurlEnd);
+        TEST_ASSERT_TRUE(sweep.plant.output.has("CAL FRONT WARN FLHL left out at 840 edges: jog it to its curl end"));
+        TEST_ASSERT_EQUAL_UINT8(0x01, sweep.calibration.hipLeftOutMask());
+    }
+}
+
+// F4: the knee's band is judged on the very loop the hip reaches its target.
+static void test_knee_out_of_band_on_the_loop_the_hip_reaches_its_target_fails()
+{
+    HallSweep sweep;
+    sweep.plant.speed = 1;  // one edge per 10 ms tick
+    sweep.runToStep(5);
+    while (sweep.plant.position(1) < CAL_HIP_SWEEP_EDGES - 1) tick(sweep.calibration, sweep.plant, CAL_DEFAULT_PWM);
+    TEST_ASSERT_EQUAL_INT(CAL_HIP_SWEEP_EDGES - 1, sweep.plant.position(1));
+    sweep.plant.countBias[2] += 30;  // the knee's count drifts 30 out on this very loop
+    tick(sweep.calibration, sweep.plant, CAL_DEFAULT_PWM);
+    TEST_ASSERT_EQUAL_INT(CAL_HIP_SWEEP_EDGES, sweep.plant.position(1));
+    sweep.finish();
+    assertFailure(sweep.calibration, LegCalibrationFailure::KneeOutOfBand);
+    TEST_ASSERT_EQUAL_STRING("CAL FRONT FAIL FLKL at 483 from its switch, outside its park band 505..541",
+        sweep.plant.output.last().c_str());
+    TEST_ASSERT_TRUE(sweep.plant.output.has("CAL FRONT WARN FLHL stopped at 840 edges: retracting"));
+    TEST_ASSERT_TRUE(sweep.plant.output.has("CAL FRONT MOVE FLHL curl retract"));
+    TEST_ASSERT_EQUAL_INT(0, sweep.plant.extension[1]);
+    TEST_ASSERT_EQUAL_INT(0, sweep.plant.saves);
+    TEST_ASSERT_TRUE(sweep.plant.output.find("CAL FRONT JOINT FLHL").empty());
+}
+
+// ... and a knee that drifts out during the sweep's settle (the hip has
+// already reached its target) fails the same way instead of completing.
+static void test_knee_drifting_out_during_the_sweep_settle_fails()
+{
+    HallSweep sweep;
+    sweep.runToStep(5);
+    runUntil(sweep.calibration, sweep.plant, CAL_DEFAULT_PWM, [&]() {
+        return sweep.calibration.currentStep() == 5 &&
+               sweep.calibration.movePhase() == LegCalibrationMovePhase::Settle;
+    });
+    TEST_ASSERT_EQUAL_INT(CAL_HIP_SWEEP_EDGES, sweep.plant.extension[1]);
+    const int parked = sweep.plant.extension[2] - sweep.plant.low[2];  // the knee's true place in its band
+    TEST_ASSERT_TRUE(isLegCalibrationKneeInBand(parked, false));
+    sweep.plant.countBias[2] += 30;
+    sweep.finish();
+    assertFailure(sweep.calibration, LegCalibrationFailure::KneeOutOfBand);
+    TEST_ASSERT_EQUAL_STRING(("CAL FRONT FAIL FLKL at " + std::to_string(parked - 30) +
+                              " from its switch, outside its park band 505..541").c_str(),
+        sweep.plant.output.last().c_str());
+    TEST_ASSERT_TRUE(sweep.plant.output.has("CAL FRONT WARN FLHL stopped at 840 edges: retracting"));
+    TEST_ASSERT_EQUAL_INT(0, sweep.plant.extension[1]);
+    TEST_ASSERT_EQUAL_INT(0, sweep.plant.saves);
+
+    // A drift of 8 (the park's own settle margin) stays inside the band.
+    HallSweep calm;
+    calm.runToStep(5);
+    runUntil(calm.calibration, calm.plant, CAL_DEFAULT_PWM, [&]() {
+        return calm.calibration.currentStep() == 5 && calm.calibration.movePhase() == LegCalibrationMovePhase::Settle;
+    });
+    calm.plant.countBias[2] += 8;
+    calm.finish();
+    assertCompleted(calm.calibration);
+}
+
+// Item 6: a hall knee's final curl back from its park may end
+// CAL_KNEE_FINAL_CURL_TOLERANCE_EDGES (40) short of its home, not 41.
+static void test_knee_final_curl_tolerance_is_forty()
+{
+    TEST_ASSERT_EQUAL_INT(40, CAL_KNEE_FINAL_CURL_TOLERANCE_EDGES);
+    for (int shortBy : {CAL_KNEE_FINAL_CURL_TOLERANCE_EDGES, CAL_KNEE_FINAL_CURL_TOLERANCE_EDGES + 1})
+    {
+        HallSweep sweep;
+        sweep.runToStep(7);  // knee curling back from its park
+        TEST_ASSERT_EQUAL_UINT(2, sweep.calibration.currentJoint());
+        sweep.plant.high[2] = 1000 - shortBy;
+        sweep.finish();
+        if (shortBy > CAL_KNEE_FINAL_CURL_TOLERANCE_EDGES)
+        {
+            assertFailure(sweep.calibration, LegCalibrationFailure::ShortOfCurlEnd);
+            TEST_ASSERT_EQUAL_STRING("CAL FRONT FAIL FLKL stopped 41 edges short of its curl end",
+                sweep.plant.output.last().c_str());
+        }
+        else
+        {
+            assertCompleted(sweep.calibration);
+            TEST_ASSERT_EQUAL_INT(1, sweep.plant.saves);
+        }
+    }
+}
+
+// fw3 item 10: a follower's result line (FAIL, PASS_DONE, ABORTED) is printed
+// once more CAL_RESULT_REPEAT_MS after the first, by updateIdle(), unless a new
+// run started; a leader (repeatsResultLines false) never repeats it.
+static void test_result_line_is_repeated_once_after_a_second()
+{
+    TEST_ASSERT_EQUAL_UINT32(1000, CAL_RESULT_REPEAT_MS);
+
+    {
+        // A FAIL (a pot not connected, at start).
+        FakePlant plant;
+        plant.repeats = true;
+        plant.open[2] = true;
+        LegCalibration calibration;
+        TEST_ASSERT_TRUE(calibration.start(plant, CAL_PASS_SEEK, CAL_DEFAULT_PWM, 0));
+        assertFailure(calibration, LegCalibrationFailure::PotNotConnected);
+        const std::string line = "CAL FRONT FAIL FLKL pot not connected";
+        TEST_ASSERT_EQUAL_INT(1, plant.output.count(line));
+        plant.now = 999;
+        calibration.updateIdle(plant);
+        TEST_ASSERT_EQUAL_INT(1, plant.output.count(line));
+        plant.now = CAL_RESULT_REPEAT_MS;
+        calibration.updateIdle(plant);
+        TEST_ASSERT_EQUAL_INT(2, plant.output.count(line));
+        TEST_ASSERT_EQUAL_STRING(line.c_str(), plant.output.last().c_str());
+        for (uint32_t later : {1001U, 1500U, 60000U})
+        {
+            plant.now = later;
+            calibration.updateIdle(plant);
+        }
+        TEST_ASSERT_EQUAL_INT(2, plant.output.count(line));
+    }
+    {
+        // A Completed SEEK: the repeat is due a second after the run finished.
+        FakePlant plant;
+        plant.repeats = true;
+        LegCalibration calibration;
+        TEST_ASSERT_TRUE(calibration.start(plant, CAL_PASS_SEEK, CAL_DEFAULT_PWM, 0));
+        runToEnd(calibration, plant, CAL_DEFAULT_PWM);
+        assertCompleted(calibration);
+        const uint32_t doneAt = plant.now;
+        TEST_ASSERT_EQUAL_INT(1, plant.output.count("CAL FRONT PASS_DONE SEEK"));
+        plant.now = doneAt + 999;
+        calibration.updateIdle(plant);
+        TEST_ASSERT_EQUAL_INT(1, plant.output.count("CAL FRONT PASS_DONE SEEK"));
+        plant.now = doneAt + 1000;
+        calibration.updateIdle(plant);
+        TEST_ASSERT_EQUAL_INT(2, plant.output.count("CAL FRONT PASS_DONE SEEK"));
+        plant.now = doneAt + 5000;
+        calibration.updateIdle(plant);
+        TEST_ASSERT_EQUAL_INT(2, plant.output.count("CAL FRONT PASS_DONE SEEK"));
+    }
+    {
+        // A Completed SWEEP repeats "PASS_DONE SWEEP saved".
+        FakePlant plant;
+        plant.repeats = true;
+        LegCalibration calibration;
+        TEST_ASSERT_TRUE(calibration.start(plant, CAL_PASS_SWEEP, CAL_DEFAULT_PWM, 0));
+        runToEnd(calibration, plant, CAL_DEFAULT_PWM);
+        assertCompleted(calibration);
+        plant.now += CAL_RESULT_REPEAT_MS;
+        calibration.updateIdle(plant);
+        TEST_ASSERT_EQUAL_INT(2, plant.output.count("CAL FRONT PASS_DONE SWEEP saved"));
+        TEST_ASSERT_EQUAL_INT(1, plant.saves);  // repeating a line saves nothing again
+    }
+    {
+        // An abort.
+        FakePlant plant;
+        plant.repeats = true;
+        LegCalibration calibration;
+        TEST_ASSERT_TRUE(calibration.start(plant, CAL_PASS_ALL, CAL_DEFAULT_PWM, 0));
+        plant.advance(300);
+        calibration.update(plant);
+        TEST_ASSERT_TRUE(calibration.abort(plant, 'H'));
+        const uint32_t abortedAt = plant.now;
+        TEST_ASSERT_EQUAL_INT(1, plant.output.count("CAL FRONT ABORTED H"));
+        plant.now = abortedAt + 999;
+        calibration.updateIdle(plant);
+        TEST_ASSERT_EQUAL_INT(1, plant.output.count("CAL FRONT ABORTED H"));
+        plant.now = abortedAt + 1000;
+        calibration.updateIdle(plant);
+        TEST_ASSERT_EQUAL_INT(2, plant.output.count("CAL FRONT ABORTED H"));
+        plant.now = abortedAt + 2000;
+        calibration.updateIdle(plant);
+        TEST_ASSERT_EQUAL_INT(2, plant.output.count("CAL FRONT ABORTED H"));
+        TEST_ASSERT_EQUAL_INT(0, plant.output.count("CAL FRONT FAIL"));
+    }
+}
+
+static void test_result_repeat_is_cancelled_by_a_new_run_or_disabled()
+{
+    {
+        // A start() before the second copy cancels it.
+        FakePlant plant;
+        plant.repeats = true;
+        plant.open[2] = true;
+        LegCalibration calibration;
+        TEST_ASSERT_TRUE(calibration.start(plant, CAL_PASS_SEEK, CAL_DEFAULT_PWM, 0));
+        assertFailure(calibration, LegCalibrationFailure::PotNotConnected);
+        plant.open[2] = false;
+        plant.now = 500;
+        TEST_ASSERT_TRUE(calibration.start(plant, CAL_PASS_SEEK, CAL_DEFAULT_PWM, 0));
+        TEST_ASSERT_TRUE(calibration.isRunning());
+        plant.now = 1500;
+        calibration.updateIdle(plant);  // while running: nothing
+        TEST_ASSERT_EQUAL_INT(1, plant.output.count("CAL FRONT FAIL"));
+        // The new run's own result is the one that repeats; the old one never does.
+        runToEnd(calibration, plant, CAL_DEFAULT_PWM);
+        assertCompleted(calibration);
+        plant.now += CAL_RESULT_REPEAT_MS;
+        calibration.updateIdle(plant);
+        TEST_ASSERT_EQUAL_INT(1, plant.output.count("CAL FRONT FAIL"));
+        TEST_ASSERT_EQUAL_INT(2, plant.output.count("CAL FRONT PASS_DONE SEEK"));
+    }
+    {
+        // A rejected start (invalid request) does not cancel the pending copy.
+        FakePlant plant;
+        plant.repeats = true;
+        plant.open[2] = true;
+        LegCalibration calibration;
+        TEST_ASSERT_TRUE(calibration.start(plant, CAL_PASS_SEEK, CAL_DEFAULT_PWM, 0));
+        TEST_ASSERT_FALSE(calibration.start(plant, CAL_PASS_SEEK, CAL_PWM_MAX + 1, 0));
+        plant.now = CAL_RESULT_REPEAT_MS;
+        calibration.updateIdle(plant);
+        TEST_ASSERT_EQUAL_INT(2, plant.output.count("CAL FRONT FAIL FLKL pot not connected"));
+    }
+    {
+        // A leader (repeatsResultLines false) never repeats a result.
+        FakePlant plant;
+        plant.repeats = false;
+        plant.open[2] = true;
+        LegCalibration calibration;
+        TEST_ASSERT_TRUE(calibration.start(plant, CAL_PASS_SEEK, CAL_DEFAULT_PWM, 0));
+        for (uint32_t at : {1000U, 2000U, 100000U})
+        {
+            plant.now = at;
+            calibration.updateIdle(plant);
+        }
+        TEST_ASSERT_EQUAL_INT(1, plant.output.count("CAL FRONT FAIL"));
+
+        FakePlant done;
+        LegCalibration seek;
+        TEST_ASSERT_TRUE(seek.start(done, CAL_PASS_SEEK, CAL_DEFAULT_PWM, 0));
+        runToEnd(seek, done, CAL_DEFAULT_PWM);
+        done.now += 100000;
+        seek.updateIdle(done);
+        TEST_ASSERT_EQUAL_INT(1, done.output.count("CAL FRONT PASS_DONE SEEK"));
+
+        FakePlant aborted;
+        LegCalibration run;
+        TEST_ASSERT_TRUE(run.start(aborted, CAL_PASS_SEEK, CAL_DEFAULT_PWM, 0));
+        TEST_ASSERT_TRUE(run.abort(aborted, 'B'));
+        aborted.now += 100000;
+        run.updateIdle(aborted);
+        TEST_ASSERT_EQUAL_INT(1, aborted.output.count("CAL FRONT ABORTED B"));
+    }
+}
+
+// The repeat waits for mayPrintStatusLines(), and prints on the first update
+// after it turns true.
+static void test_result_repeat_waits_for_the_output_window()
+{
+    FakePlant plant;
+    plant.repeats = true;
+    plant.open[2] = true;
+    LegCalibration calibration;
+    TEST_ASSERT_TRUE(calibration.start(plant, CAL_PASS_SEEK, CAL_DEFAULT_PWM, 0));
+    plant.mayPrint = false;
+    plant.now = 5000;
+    calibration.updateIdle(plant);
+    plant.now = 9000;
+    calibration.updateIdle(plant);
+    TEST_ASSERT_EQUAL_INT(1, plant.output.count("CAL FRONT FAIL"));
+    plant.mayPrint = true;
+    calibration.updateIdle(plant);
+    TEST_ASSERT_EQUAL_INT(2, plant.output.count("CAL FRONT FAIL"));
+    calibration.updateIdle(plant);
+    TEST_ASSERT_EQUAL_INT(2, plant.output.count("CAL FRONT FAIL"));
+}
+
+// fw3 item 10: with mayPrintStatusLines() false the Settle phase holds after
+// CAL_SETTLE_MS (no END line, no next MOVE) and goes on at the first update
+// after it turns true.
+static void test_settle_waits_for_the_output_window()
+{
+    FakePlant plant;
+    LegCalibration calibration;
+    TEST_ASSERT_TRUE(calibration.start(plant, CAL_PASS_SEEK, CAL_DEFAULT_PWM, 0));
+    plant.mayPrint = false;
+    runUntil(calibration, plant, CAL_DEFAULT_PWM, [&]() {
+        return calibration.movePhase() == LegCalibrationMovePhase::Settle;
+    });
+    TEST_ASSERT_EQUAL_INT(static_cast<int>(LegCalibrationMovePhase::Settle), static_cast<int>(calibration.movePhase()));
+    const size_t lines = plant.output.lines().size();
+    const uint8_t step = calibration.currentStep();
+    TEST_ASSERT_EQUAL_INT(0, plant.output.count("CAL FRONT END"));
+    for (uint32_t waited = 0; waited < 3 * CAL_SETTLE_MS + 500; waited += 10)
+    {
+        plant.advance(10);
+        calibration.update(plant);
+    }
+    TEST_ASSERT_TRUE(calibration.isRunning());
+    TEST_ASSERT_EQUAL_INT(static_cast<int>(LegCalibrationMovePhase::Settle), static_cast<int>(calibration.movePhase()));
+    TEST_ASSERT_EQUAL_UINT8(step, calibration.currentStep());
+    TEST_ASSERT_EQUAL_UINT(lines, plant.output.lines().size());
+    TEST_ASSERT_EQUAL_INT(0, plant.output.count("CAL FRONT END"));
+    TEST_ASSERT_EQUAL_INT(0, plant.drivenCount());
+
+    plant.mayPrint = true;
+    plant.advance(10);
+    calibration.update(plant);
+    TEST_ASSERT_EQUAL_INT(1, plant.output.count("CAL FRONT END"));
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(step + 1), calibration.currentStep());
+    TEST_ASSERT_EQUAL_INT(2, plant.output.count("CAL FRONT MOVE"));  // the next move began
+}
+
 int main()
 {
     UNITY_BEGIN();
@@ -5262,5 +5933,20 @@ int main()
     RUN_TEST(test_weak_mechanical_end_is_stuck_mid_stroke);
     RUN_TEST(test_compliant_stops_and_noisy_current_complete_the_run);
     RUN_TEST(test_steady_creep_runs_to_the_move_timeout);
+    RUN_TEST(test_leg_mask_a_runs_only_leg_a);
+    RUN_TEST(test_leg_mask_b_runs_only_leg_b);
+    RUN_TEST(test_leg_mask_zero_or_both_runs_everything_as_before);
+    RUN_TEST(test_hip_left_out_is_latched_and_released_by_update_idle);
+    RUN_TEST(test_hip_left_out_marks_on_failures_only_when_the_hip_is_out);
+    RUN_TEST(test_hip_sweep_move_timeout_retracts_then_fails);
+    RUN_TEST(test_retract_ending_far_from_home_fails_lost_counts);
+    RUN_TEST(test_hip_curl_back_ending_at_its_switch_warns_nothing_out);
+    RUN_TEST(test_knee_out_of_band_on_the_loop_the_hip_reaches_its_target_fails);
+    RUN_TEST(test_knee_drifting_out_during_the_sweep_settle_fails);
+    RUN_TEST(test_knee_final_curl_tolerance_is_forty);
+    RUN_TEST(test_result_line_is_repeated_once_after_a_second);
+    RUN_TEST(test_result_repeat_is_cancelled_by_a_new_run_or_disabled);
+    RUN_TEST(test_result_repeat_waits_for_the_output_window);
+    RUN_TEST(test_settle_waits_for_the_output_window);
     return UNITY_END();
 }
