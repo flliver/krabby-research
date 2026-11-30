@@ -3,8 +3,8 @@
 PLAN step 9. The omni lineage retrained from scratch on the measured-leg plant `A15+B_hw1124` (159.3 kg, hip
 YH8-523D 500 N), training seed 19, every stage gated as its campaign gated it. Chain H19, 2026-11-26 18:20 to
 2026-11-29 15:05 (68.8 h wall-clock, under the 90 h stop), then the step-8 zero-shot control. Nothing is baked,
-pushed or written into `policy/`; branch `robot-stand-network-retrain`, local commits only. The CHARTER's DATA log
-has every number below with its source file.
+pushed or written into `policy/`; branch `robot-stand-network-retrain`, local commits only. Every number below traces
+to a result file named in its section; the CHARTER's DATA log has the decisions and the stage numbers.
 
 ## 1. Summary
 
@@ -33,7 +33,7 @@ is non-inferior to the record's net in its place on every row compared. The gaps
 | Stage | Wall-clock | Verdict | HALTs and how they resolved |
 |---|---|---|---|
 | s1 → c4 → c5 → c6 → c6x → p2a → p3a → p3b → p3c | 24.9 h | all PASS, no halt lines, no watch flags | one GUARD (p3b.1: free disk 138 < 150 GB), fixed with Nick's OK, retried; T* = p3c (max stable 270 kg; F19's T* was p3b at 135 kg) |
-| Post-T* dry (short, D16) | -- | 21/21 | fixed 7 real-run bugs before stage 2 |
+| Post-T* dry (short, D16) | -- | 21/21 | fixed 7 bugs before stage 2 (4 the real run would have hit, 3 dry-only) |
 | Refarm + TDR (3000 its, DR 0.6:1.35:12000) + G1 rows | 2.2 + 1.25 + 3.5 h | **G1 FAIL-REGRESSION** | S PASS (5 stress cells, both env seeds), N PASS, R FAIL on side / diag tracking and turn yaw progress. A PLAN stop-and-ask: Nick answered "Accept" (TDR feeds RT, disclosed) |
 | TCTL control (T* + 3000 its, no DR) | 2.3 h | evidence only | side loss = DR; diag loss half the extra its, half DR; turn loss = the extra its (DR wins most of it back); DR buys no completion on this plant (the x0.7 rod cells no longer stress field_light) |
 | RT baseline, freeze, train (1010 its), screen | 2.6 + 0.6 + 1.4 h | **empty pick pool** | c1 (32500): slopes b3 0.28 vs TDR 0.525, ledge_down b2 0.625 vs 0.76; c2 (32999): 0.445 vs 0.525, 0.475 vs 0.76. Both regress on both kinds → TDR is the teacher (PLAN rule, disclosed) |
@@ -51,8 +51,8 @@ a capability HALT); by the PLAN it was an INVALID read, so the cause was fixed (
 one line to the floor-term clause, only where the calib doc discloses D8) and both reads re-run (CPU only). Only the
 four Z1 lines changed. The pre-fix gate files are kept as `gates/*.keymismatch_20261129.json`.
 
-**Body height.** The R and HOLD controls sit within 0.005 m of the 0.03 m body-height line against REFS on all four
-suite / walk-stop cells (KNIFE-EDGE); the heads pass them.
+**Body height.** The R and HOLD controls sit within 0.005 m of the 0.03 m body-height line against REFS on three of
+the four suite / walk-stop cells (KNIFE-EDGE; suite es1 is 0.0053 m under it); the heads pass all four.
 
 ## 3. The new lineage vs the zero-shot control
 
@@ -65,16 +65,16 @@ nets on the new leg". Rule (PLAN step 9): the new net is **non-inferior** when i
 
 | Side | Row | New | Zero-shot | Line | Gap |
 |---|---|---|---|---|---|
-| student: PICK vs C1S (2 launches pooled) | field_hard (n 400) | 0.961 | 0.884 | 0.834 | +0.078 |
+| student: PICK vs C1S (2 launches pooled; n per launch) | field_hard (n 400) | 0.961 | 0.884 | 0.834 | +0.0775 |
 | | field_light L000 (n 200) | 1.000 | 0.965 | 0.915 | +0.035 |
 | | field_light x0.7 rod speed, 90 kg, L090 (n 200) | 0.995 | 0.715 | 0.652 | +0.280 |
-| walker: TDR vs c1 (1 launch) | field_hard (n 400) | 0.945 | 0.8975 | 0.8475 | +0.048 |
+| walker: TDR vs c1 (1 launch) | field_hard (n 400) | 0.945 | 0.8975 | 0.8475 | +0.0475 |
 | | field_light L000 (n 200) | 1.000 | 0.960 | 0.910 | +0.040 |
 | | field_light x0.7 rod speed, 90 kg, L090 (n 200) | 1.000 | 0.640 | 0.573 | +0.360 |
 
 Each student pair's two launches agree within 0.0075 on every row (no launch-class flip). The walker side is one
 launch, both nets' rows on 2026-11-29 (teacher evals are launch-insensitive). The large gap is the slow-rod cell:
-the record's nets, trained on the legacy plant, fail 29-36 % of its episodes on this one (cause not tested).
+the record's nets, trained on the legacy plant, fail 28.5-36 % of its episodes on this one (cause not tested).
 
 **Stand: the new stack passes the SH gate 101/101, the record's stack 99/101** (`gates/sh.json` vs
 `gates/sh_zs.json`; the SH head's 4 height rows, 9 K5 rows and table test, es1-2, same thresholds and controls).
@@ -86,13 +86,15 @@ walking with TDR's and are descriptive only; `sh_read` marks that K5 cell INVALI
 
 | Line group | Lines | TDR + SH | c1 + SH_RT |
 |---|---|---|---|
-| Stand only: K1 height tracking, K2 raise / lower, K3 tables, K4 restore + hand-back, K5 G2 homing / G3 stand falls, K6 homing + stillness | 76 | 76 | 75 |
-| Read against TDR's REFS / HOLD rows: K5 G1 gait, G4 completion and stand-fall rate, G5 onset and body height | 25 | 25 | 24 |
+| Stand only: K1 height tracking, K2 raise / lower, K3 tables, K4 restore + hand-back, K5 G1 stillness / G2 homing / G3 stand falls, K6 homing + stillness | 88 | 88 | 87 |
+| Read against TDR's REFS / HOLD rows: K5 G4 completion and stand-fall rate, G5 onset and body height | 13 | 13 | 12 |
 
 The record stack's two misses are knife-edge: K6 homed share, lowest height bin, es2, 0.855 vs a 0.857 line (SH
-0.885), and K5 G5 walk-stop body height vs REFS, es1, 0.0302 m vs 0.03 (SH 0.0290; the body-height line is the
+0.885), and K5 G5 walk-stop body height vs REFS, es1, 0.0302 m vs 0.03 (SH 0.02895; the body-height line is the
 knife-edge one of §2). Line by line the new stack is worse than the old on 15 of 101 lines, by at most 0.02 s
-(walk-stop onset median), 0.013 taps/s (stillness) and 1.7 mm (K1 height-tracking p90): inside every margin. Both
+(walk-stop onset median), 0.013 taps/s (stillness), 0.004 m/s (post-settle KS) and 1.7 mm (K1 height-tracking
+p90): inside every margin. The largest stack gap on a gated line favours H19: K5 G4 field_hard completion with the
+stand net armed, 0.95 vs 0.8775 (c1 + SH_RT passes the gate's line 0.845 and misses `sh_read`'s own 0.895). Both
 stacks stand up from the gated 0.635 m tables 1.00 with 0 falls on both env seeds.
 
 **Terrain: the record's rough-terrain walker c1 does worse than TDR on this plant** (`results/H19/rt/zs_read.json`;
@@ -121,7 +123,7 @@ gate files, not a same-plant comparison.
 |---|---|---|
 | T* | p3b, max stable 135 kg (0.59 × its 230 kg robot) | p3c, max stable 270 kg (1.70 × this 159.3 kg robot) |
 | G1 (TDR vs T*) | PASS; DR lifted x0.7 L090 field_light 0.60 → 0.93; TDR's side and diag tracking better than T*'s | FAIL-REGRESSION; T* already 0.99 at x0.7, TDR 0.99; side / diag / turn tracking slower |
-| RT | c1 (T* + 509 its): fresh es5-8 slopes b2 0.920 vs TDR 0.790, ledge_down b2 0.520 vs 0.345 (G PASS; R tracking FAIL, overruled) | both candidates regress on slopes b3 and ledge_down b2: no RT walker |
+| RT | c1 (TDR + 509 its): fresh es5-6 slopes b2 0.920 vs TDR 0.790, ledge_down b2 0.520 vs 0.345 (G PASS; R tracking FAIL, overruled) | both candidates regress on slopes b3 and ledge_down b2: no RT walker |
 | Student | C1S from c1 on the rough mix; N PASS; camera use unverified | PICK from TDR on field terrain; N PASS; camera use not tested |
 | SN | HALT on 4 G5 body-height lines, all re-anchored | PASS 35/35 |
 | SH | HALT on 7 of 101 lines, all re-anchored | PASS 101/101 |
@@ -129,7 +131,8 @@ gate files, not a same-plant comparison.
 ## 5. Actuator rod loads (report-only; force-free sim)
 
 `payload_read.py actuator` on the raw npz, hw linkage, the plant's own mass and ratings (hip and knee rated 500 N,
-self-lock 4500 N). Walking = TDR's nominal suite rows (es1); standing = the SH head's rows (es1).
+self-lock 4500 N). Walking = TDR's nominal suite rows (es1); standing = the SH head's rows (es1). The actuator files
+record no input paths; their step counts match those es1 stamps.
 
 | Case | hip rod p50 / p90 | knee rod p50 / p90 | effort-cap share hip / knee |
 |---|---|---|---|
@@ -138,11 +141,11 @@ self-lock 4500 N). Walking = TDR's nominal suite rows (es1); standing = the SH h
 | walking, 270 kg | 1972 / 8035 N | 837 / 4572 N | 0.710 / 0.761 |
 | standing, height walk-stop | 862 / 3465 N | 391 / 2335 N | 0.005 / 0.075 |
 | standing, raise / lower | 994 / 3444 N | 438 / 2053 N | 0.003 / 0.069 |
-| standing, K5 walk-stop (1.064 m) | 1040 / 3538 N | 440 / 2680 N | 0.006 / 0.114 |
+| standing, K5 walk-stop (0.913 m) | 1040 / 3538 N | 440 / 2680 N | 0.006 / 0.114 |
 
 The nets use rod forces well above the 500 N rating, as the PLAN predicted for a force-free sim: the 90th
-percentile is 6-7 × rated when walking unloaded (16 × at the hip at 270 kg), 4-7 × when standing. At 270 kg the hip p90 passes the 4.5 kN
-self-lock. Nothing here was trained or gated on force; force-aware training waits on the MEAS f1 bench test.
+percentile is 6-7 × rated when walking unloaded (16 × at the hip at 270 kg), 4-7 × when standing. The hip p90 passes
+the 4.5 kN self-lock from 90 kg (5.6 kN), the knee p90 at 270 kg (4.6 kN). Nothing here was trained or gated on force; force-aware training waits on the MEAS f1 bench test.
 Files: `results/H19/report/actuator_*.json`.
 
 ## 6. Disclosures
@@ -190,7 +193,7 @@ walker shows no terrain advantage (§3), but the two students were never compare
 | Option | What happens |
 |---|---|
 | 1. Bake H19 now | the set above becomes the omni policy of record on this branch, then the bake sample videos (walker + stand mixes, a student clip); merge stays separate |
-| 2. Measure, then bake | PICK vs C1S on RT's screen rows (slopes b3, ledge_down b2, es1-2, double launch; about 1.5 GPU-h plus wiring), then option 1 or 3 on that result |
+| 2. Measure, then bake | PICK vs C1S on RT's screen rows (slopes b3, ledge_down b2, es1-2, double launch; my estimate about 1.5 GPU-h plus wiring: RT's screen of two walkers took 1.4 h), then option 1 or 3 on that result |
 | 3. No bake | H19 stays evidence on this branch; the record stays the policy of record for its own plant; revisit after force-aware training |
 
 Every row compared favours H19 on this plant. Its costs are the G1 tracking regression you accepted, no RT walker,

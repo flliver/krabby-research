@@ -314,3 +314,21 @@ plan approved to execute 2026-11-26 ("Go").
   pooled, n 400 / 200): field_hard 0.961 vs 0.884, L000 1.000 vs 0.965, x0.7 L090 0.995 vs 0.715; walker TDR vs c1
   (one launch, both 11-29): field_hard 0.945 vs 0.8975, L000 1.000 vs 0.960, x0.7 L090 1.000 vs 0.640. Each pair's
   two launches agree within 0.0075 (no class flip).
+- 2026-11-29 20:04 STEP 8 DONE (`HWZ END` 20:03; GPU idle since). Second stop 19:24: the zero-shot table test refused
+  before Kit ("eval stamp is not an S1 s18 stamp": sh_table_test wants the eval stamp's checkpoint = the walker
+  spec's); 60cf4a40 points the table env at c1's own K5 suite@1 row (env_vars, plant and task checked equal to this
+  run's REFS suite@1 stamp) and drops the default R_h videos (report-only). Reads (CPU):
+  STAND (`hw_p2.py stand zs_read`, gates/sh_zs.json): c1 + SH_RT HALT 99/101 vs TDR + SH PASS 101/101. Misses: K6
+  homed share bin0 es2 0.855 vs line 0.857 (SH 0.885); K5 G5 walkstop es1 |body height - REFS| 0.03018 vs 0.03
+  (SH 0.02895). Stand-only lines (K1-K4, K6, K5 G1-G3) 87/88 vs 88/88; REFS / HOLD-relative lines (K5 G4-G5) 12/13
+  vs 13/13 (walker-confounded: sh_read marks the K5 cell INVALID, s1 checkpoint != REFS's). K5 G4 field_hard
+  completion 0.8775 vs 0.95. Tables STOOD 1.00, 0 falls, both stacks.
+  TERRAIN (`hw_rt.py zs-read`, rt/zs_read.json): record c1 vs TDR, slopes b3 success 0.455 vs 0.525 (no regress at
+  margin 0.073), ledge_down b2 0.66 vs 0.76 (regress, margin 0.084); 0-kg suite z = -6.79 (fwd / side track error,
+  move_turn ratio, yaw progress worse; survival 1.00). PLAN step 9 verdict: every new net non-inferior to the record
+  net in its place on every compared row.
+  CORRECTION to the 15:16 entry: the body-height controls are KNIFE-EDGE on three of the four cells, not all four
+  (suite es1 spare -0.00528 m, body_height_measured.json). The 15:23 entry's "SH_RT beside TDR" is superseded by
+  18:24. REPORT §3 / §7 filled; fable·high number check (claude-fable-5-2) found 5 wrong items (c1 = TDR + 509, not
+  T* + 509; K5 rows at 0.913 m on this plant, not 1.064; the record's G read is es5-6; the knife-edge count; the header's
+  CHARTER claim) plus wording and rounding, all applied.
