@@ -629,7 +629,13 @@ static void test_watchdog_status_query_answers_for_three_boards()
 
 // Item 1 on three boards: C ML SEEK runs only LEFT's ML leg. FRONT and RIGHT
 // never drive, RL never drives, and the run's lines name the leg.
-static void test_leg_selected_robot_run_drives_only_that_leg()
+// holdAfterDone: the host sends H right after the run (as a new run's start
+// does): LEFT's result repeat is then dropped (review N-2).
+static void runLegSelectedSeek(bool holdAfterDone);
+static void test_leg_selected_robot_run_drives_only_that_leg() { runLegSelectedSeek(false); }
+static void test_an_h_drops_a_pending_result_repeat() { runLegSelectedSeek(true); }
+
+static void runLegSelectedSeek(bool holdAfterDone)
 {
     constexpr int kLow = 3;
     constexpr int kHigh = 1020;
@@ -675,7 +681,9 @@ static void test_leg_selected_robot_run_drives_only_that_leg()
     TEST_ASSERT_FALSE(containsLineStarting(log, "CAL RIGHT PASS"));
     TEST_ASSERT_FALSE(containsLineStarting(log, "CAL LEFT MOVE RL"));
     // LEFT repeats its result line once, about 1 s later (review F-2); the
-    // leader has already finished and ignores it.
+    // leader has already finished and ignores it. An H first drops it.
+    if (holdAfterDone)
+        krabby_host_serial_usb_rx_write(reinterpret_cast<const uint8_t *>("H\n"), 2);
     for (int tick = 0; tick < 200; ++tick)
     {
         if (tick % 10 == 0)
@@ -685,7 +693,8 @@ static void test_leg_selected_robot_run_drives_only_that_leg()
         const auto lines = drainUsbCalibrationLines();
         log.insert(log.end(), lines.begin(), lines.end());
     }
-    TEST_ASSERT_EQUAL_INT_MESSAGE(2, static_cast<int>(std::count(log.begin(), log.end(), std::string("CAL LEFT PASS_DONE SEEK"))),
+    TEST_ASSERT_EQUAL_INT_MESSAGE(holdAfterDone ? 1 : 2,
+                                  static_cast<int>(std::count(log.begin(), log.end(), std::string("CAL LEFT PASS_DONE SEEK"))),
                                   joinLines(log).c_str());
     TEST_ASSERT_EQUAL_INT(1, static_cast<int>(std::count(log.begin(), log.end(),
                                                          std::string("CAL ROBOT DONE passes=SEEK legs=ML"))));
@@ -748,6 +757,7 @@ int main()
     RUN_TEST(test_follower_watchdog_keepalive_relay_and_trip);
     RUN_TEST(test_watchdog_status_query_answers_for_three_boards);
     RUN_TEST(test_leg_selected_robot_run_drives_only_that_leg);
+    RUN_TEST(test_an_h_drops_a_pending_result_repeat);
     RUN_TEST(test_a_latched_leader_keeps_the_followers_still);
     return UNITY_END();
 }

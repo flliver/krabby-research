@@ -6,7 +6,7 @@ Rules followed throughout:
 - Every owner decision ships its **safer option as the default**.
 - A looser alternative can only be selected **at compile time** (a `-D` define, or a constant edited in source). No runtime command makes anything looser. Runtime commands can only stop, refuse or narrow (C's leg list).
 - No safety setting is stored in EEPROM. EEPROM holds calibration data only (limits and kinds, and with them each knee's saved stroke S, which item 3a reads as its nominal).
-- A refusal always prints a line, and nothing clamps silently: `WARN T clamped <names> (to its limits)`. Repeats of the same refusal for the same joints are limited to one line per second; a refusal or clamp of other joints prints at once.
+- A refusal always prints a line, and nothing clamps silently: `WARN T clamped <names> (to its limits)`. Each joint is reported at most once per reason per second; a joint not yet reported prints at once.
 
 `MANIFEST.md` lists each hex's decision constants.
 
@@ -189,6 +189,7 @@ Before and after on the same plant (`firmware/fixround-outputs/hallcal-1130/tlaw
 | `ACTUATOR_ENC_STOP_EDGES` | 4 | the drive is cut at once (no ramp down) under 4 |
 | `ACTUATOR_ENC_MAX_REVERSALS` | 1 | after one reversal for the same target it holds instead of chasing a coast |
 | `ACTUATOR_ENC_REST_MS` | 500 | once settled and still this long, a push of 4 or more off its rest position (a sag, a bump; never its own coast, which comes while it moves) gives the reversal budget back, so there is no one-sided dead zone under load (review F-4) |
+| `ACTUATOR_ENC_MAX_REST_RESTORES` | 3 | at most this many such restores per target, so a plant that springs back after every stop cannot hunt (review N-3: 33 starts in 40 s uncapped, at most 8 now) |
 | `ACTUATOR_ENC_DRIVE_FLOOR_PWM` | 20 | unchanged |
 
 The alternative is hallcal-1125's law (PWM = error, deadband 12, floor 20): a dead zone of about 20 counts, where corrections under about 20 never happen.
@@ -218,7 +219,7 @@ The mechanism is confirmed from the traces:
 src changes (line formats unchanged):
 - A follower prints CAL and SENS lines only 15-35 ms after its own telemetry line, or once its telemetry has been quiet for more than 120 ms. They never share a burst with it.
 - A settle completion waits for that window.
-- A follower repeats its pass result line once about 1 s later (enabled for LEFT and RIGHT in `ActuatorManager`; review F-2 found it switched off on the robot in round 1). The leader ignores the repeat.
+- A follower repeats its pass result line once about 1 s later (enabled for LEFT and RIGHT in `ActuatorManager`; review F-2 found it switched off on the robot in round 1). The leader ignores the repeat. Any H reaching the follower drops a pending repeat; the leader sends H at every run's start, so a stale result cannot pass for a new run's (review N-2).
 - `ERR FWD ... overflow` during C is documented as a relay loss. Host policy: log it and carry on. The leader's 135 s silence limit still fails a lost run.
 
 **Root fix (not possible in src):** drain the follower links during FRONT's blocking writes, or raise `SERIAL_RX_BUFFER_SIZE`. That needs an `arduino.ino` change or a Makefile (`-DSERIAL_RX_BUFFER_SIZE=512`) change; both are open (section 5).
@@ -356,3 +357,23 @@ Safe phases:
 | F-6 | low | DECISIONS said V feeds the watchdog and the SDK refuses V | Corrected (D1) |
 | F-7 | low | A stray `C` at pose A marked the FRONT legs and locked their knees | Fixed: a HipOut refusal marks nothing new, and a run marks only its selected legs |
 | F-8 | low | 3a nominal ratchet; instant reversal; "or rerun at 150" in SETUP | Ratchet documented (D5); reversal now goes through a stop (D9); SETUP says jog the hip home first, then rerun at 150 |
+
+**Round 2** (on `53910fc4`): **ROBOT-READY** (source tree). Every round-1 finding was fixed and independently reproduced. On the four points asked:
+- a bare-H prefix is always followed by the sketch's forward;
+- the robot-wide latch cannot deadlock or loop;
+- F-4 does not reintroduce a limit cycle in 5,616 swept cases (only an adversarial spring-back plant hunted);
+- F-7 regresses no calibration flow.
+
+Three new low findings, fixed after round 2 (no third round, as the brief allows two):
+
+| Id | Finding | Done |
+|---|---|---|
+| N-1 | The per-mask limiter stopped limiting when two joints alternated (20 lines/s) | Fixed: the joints reported within the interval are unioned; one line per joint per reason per second. Test: `test_alternating_refusals_print_once_per_joint` |
+| N-2 | A stale follower result repeat could be taken for a restarted run's result (plausible, not reproduced; safe either way) | Fixed: any H drops a pending repeat (the leader sends H at a run's start). Tests: `test_an_h_drops_a_pending_result_repeat` (three-board sim), the LegCalibration repeat test |
+| N-3 | The rest rule restored the reversal budget without limit | Fixed: at most 3 restores per target. Test: `test_a_spring_back_plant_cannot_hunt` (fails with the cap removed: 33 starts) |
+
+Not closed by either round, and not closable here:
+- the tk GUI tests (no tkinter on the build host; the laptop's Docker run must run them);
+- the LSM6DS3 path on hardware;
+- the three AVR-only `setTimeout` lines (no native build compiles them);
+- the free-RAM gate does not see heap objects (the six `LinearActuator`s and the `ActuatorManager` are allocated with `new`). fw3 adds about 7 B per actuator and about 40 B to the manager on the heap.

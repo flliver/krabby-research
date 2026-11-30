@@ -65,6 +65,10 @@ struct JointPlant
     double coastLeft = 0.0;
     int coastSign = 0;
     bool stuck = false;
+    double springBack = 0.0;     // > 0: this long after each stop it springs back
+    uint32_t springDelayMs = 0;  // this far toward where it came from
+    bool springPending = false;
+    uint32_t springAtMs = 0;
     int starts = 0;        // breakaways (drive starts that moved)
     int reversals = 0;     // breakaways opposite to the one before
     int lastStartSign = 0;
@@ -101,6 +105,16 @@ struct JointPlant
             const double step = std::min(coastLeft, std::max(1.0, coastLeft) * dt / 0.1);
             x += coastSign * step;
             coastLeft -= step;
+            if (coastLeft <= 0.0 && springBack > 0.0)
+            {
+                springPending = true;
+                springAtMs = fakeArduino::now + springDelayMs;
+            }
+        }
+        else if (springPending && static_cast<int32_t>(fakeArduino::now - springAtMs) >= 0)
+        {
+            springPending = false;
+            x -= coastSign * springBack;
         }
     }
 };
@@ -845,6 +859,50 @@ static void test_each_refused_joint_gets_its_line()
                              board.output.output.c_str());
 }
 
+// Review N-3: the rest rule gives the reversal budget back at most
+// ACTUATOR_ENC_MAX_REST_RESTORES times per target. A plant that springs back
+// 5 edges 700 ms after every stop, with the runs' worst 17-edge coast, used to
+// hunt for ever (32 starts in 40 s); now it settles.
+static void test_a_spring_back_plant_cannot_hunt()
+{
+    for (int error : {20, 45, 120})
+    {
+        now = 0;
+        LinearActuator actuator = makeHall(0, 1069);
+        JointPlant plant;
+        plant.x = 400;
+        plant.fixedCoast = 17.0;
+        plant.springBack = 5.0;
+        plant.springDelayMs = 700;
+        g_fakeHallCount[0] = -400;
+        TEST_ASSERT_TRUE(actuator.setTarget(targetFraction(400 + error, 1069)));
+        Run run(actuator, plant, 10);
+        run.until(40000);
+        const std::string label = "error " + std::to_string(error) + ": starts " + std::to_string(plant.starts);
+        TEST_ASSERT_TRUE_MESSAGE(plant.starts <= 2 + 2 * ACTUATOR_ENC_MAX_REST_RESTORES, label.c_str());
+        for (const auto &sample : run.pwmTrace)
+            if (sample.first > 20000) TEST_ASSERT_EQUAL_INT_MESSAGE(0, sample.second, label.c_str());
+    }
+}
+
+// Review N-1: joints refused in turn print one line each per interval, not
+// one per command.
+static void test_alternating_refusals_print_once_per_joint()
+{
+    Board board;
+    board.boot();
+    for (int i = 0; i < 10; ++i)
+    {
+        board.applyT(i % 2 ? "FRHL" : "FLHL", 0.9f);
+        now += 50;
+    }
+    TEST_ASSERT_EQUAL_UINT(1, countOf(board.output.output, "ERR T refused FLHL"));
+    TEST_ASSERT_EQUAL_UINT(1, countOf(board.output.output, "ERR T refused FRHL"));
+    now += ACTUATOR_T_REFUSED_LOG_INTERVAL_MS;
+    board.applyT("FRHL", 0.9f);
+    TEST_ASSERT_EQUAL_UINT(2, countOf(board.output.output, "ERR T refused FRHL"));
+}
+
 int main()
 {
     UNITY_BEGIN();
@@ -868,5 +926,7 @@ int main()
     RUN_TEST(test_a_latched_leader_holds_its_followers);
     RUN_TEST(test_a_follower_trip_stops_the_leader);
     RUN_TEST(test_each_refused_joint_gets_its_line);
+    RUN_TEST(test_a_spring_back_plant_cannot_hunt);
+    RUN_TEST(test_alternating_refusals_print_once_per_joint);
     return UNITY_END();
 }

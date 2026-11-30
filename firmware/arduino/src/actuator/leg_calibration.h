@@ -980,6 +980,8 @@ public:
 
     // Bit l: leg l's hip is marked left out (isHipLeftOut).
     uint8_t hipLeftOutMask() const { return hipOutMask_; }
+    // Drops a pending repeat of the last result line (an H reached the board).
+    void cancelResultRepeat() { repeatPending_ = false; }
     // The legs the current (or last) run drives (bit 0 leg A, bit 1 leg B).
     uint8_t legMask() const { return legMask_; }
 

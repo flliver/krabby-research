@@ -51,6 +51,10 @@ static constexpr uint8_t ACTUATOR_ENC_MAX_REVERSALS = 1;
 // ACTUATOR_ENC_STOP_EDGES or more from where it rested, it may correct
 // (and reverse) again (fw3 review F-4: no one-sided dead zone under load).
 static constexpr uint16_t ACTUATOR_ENC_REST_MS = 500;
+// At most this many such restores per target (until the target moves by the
+// hold band or more): a plant that springs back after every stop cannot hunt
+// for ever (fw3 review N-3).
+static constexpr uint8_t ACTUATOR_ENC_MAX_REST_RESTORES = 3;
 // A Hall joint's drive floor in update(): PWM under this is EN low. The same
 // value as the sketch's pwmDeadband, named so the stall guard and the small
 // error law use one figure.

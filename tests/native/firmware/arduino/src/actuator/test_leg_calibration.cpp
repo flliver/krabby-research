@@ -5730,6 +5730,21 @@ static void test_result_line_is_repeated_once_after_a_second()
 static void test_result_repeat_is_cancelled_by_a_new_run_or_disabled()
 {
     {
+        // An H (cancelResultRepeat, from ActuatorManager::noteHostCommand) drops
+        // the pending copy: the leader sends H at every run's start, so a stale
+        // result can never pass for the new run's (fw3 review N-2).
+        FakePlant plant;
+        plant.repeats = true;
+        plant.open[2] = true;
+        LegCalibration calibration;
+        TEST_ASSERT_TRUE(calibration.start(plant, CAL_PASS_SEEK, CAL_DEFAULT_PWM, 0));
+        assertFailure(calibration, LegCalibrationFailure::PotNotConnected);
+        calibration.cancelResultRepeat();
+        plant.now = CAL_RESULT_REPEAT_MS + 10;
+        calibration.updateIdle(plant);
+        TEST_ASSERT_EQUAL_INT(1, plant.output.count("CAL FRONT FAIL"));
+    }
+    {
         // A start() before the second copy cancels it.
         FakePlant plant;
         plant.repeats = true;

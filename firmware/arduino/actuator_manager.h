@@ -110,6 +110,7 @@ public:
     uint16_t encLastMoveMs = 0;
     int encRestPos = 0;
     bool encRestValid = false;
+    uint8_t encRestores = 0;  // budget restores for this target (review N-3)
 
     // Shared physical slot pins; role election only changes the joint name.
     struct SlotConfig
@@ -367,6 +368,7 @@ public:
             // A new target after idle starts its ramp clock afresh (item 8).
             lastRampTime = millis();
             encFlips = 0;
+            encRestores = 0;
             encDir = 0;
             encSettled = false;
             encAnchor = (int)target;
@@ -375,6 +377,7 @@ public:
         {
             // The target moved: a new small-error budget, and a correction may start.
             encFlips = 0;
+            encRestores = 0;
             encSettled = false;
             encAnchor = (int)target;
         }
@@ -661,9 +664,11 @@ private:
             }
             return;
         }
-        if (labs(static_cast<long>(pos) - encRestPos) >= ACTUATOR_ENC_STOP_EDGES)
+        if (labs(static_cast<long>(pos) - encRestPos) >= ACTUATOR_ENC_STOP_EDGES &&
+            encRestores < ACTUATOR_ENC_MAX_REST_RESTORES)
         {
             encFlips = 0;
+            ++encRestores;
             encRestValid = false;
         }
     }
@@ -863,7 +868,13 @@ public:
         const uint32_t now = millis();
         watchdog_.feed(now);
         if (command == 'H')
+        {
             watchdog_.rearm();
+            // The leader sends H at every robot run's start: a repeat still
+            // pending from the last run could pass for the new run's result
+            // (review N-2).
+            calibration.cancelResultRepeat();
+        }
         tLinePending_ = command == 'T';
         if (tLinePending_)
             tLineStartMs_ = static_cast<uint16_t>(now);
@@ -1385,19 +1396,29 @@ private:
     static constexpr uint32_t WATCHDOG_REFUSED_T = 1;
     static constexpr uint32_t WATCHDOG_REFUSED_JOG = 2;
 
-    // A refusal (or clamp) line prints unless the same reason printed for
-    // the same joints (mask) within ACTUATOR_T_REFUSED_LOG_INTERVAL_MS: a
-    // stream repeating one refusal stays quiet, a new joint always prints
-    // (fw3 review F-3).
+    // A refusal (or clamp) line prints unless every joint in it (mask) was
+    // already reported for that reason within ACTUATOR_T_REFUSED_LOG_INTERVAL_MS:
+    // at most one line per joint and reason per interval, and a joint not
+    // yet reported always prints (fw3 review F-3, N-1).
     bool mayPrintRefusal(RefusalReason reason, uint32_t mask)
     {
-        const uint16_t now16 = static_cast<uint16_t>(millis());
-        if (calibrationSink.output() == nullptr ||
-            (static_cast<uint16_t>(now16 - lastReasonMs_[reason]) < ACTUATOR_T_REFUSED_LOG_INTERVAL_MS &&
-             mask == lastReasonMask_[reason]))
+        if (calibrationSink.output() == nullptr)
             return false;
-        lastReasonMs_[reason] = now16;
-        lastReasonMask_[reason] = mask;
+        return mayPrintForMask(lastReasonMs_[reason], lastReasonMask_[reason], mask);
+    }
+
+    static bool mayPrintForMask(uint16_t &lastMs, uint32_t &reported, uint32_t mask)
+    {
+        const uint16_t now16 = static_cast<uint16_t>(millis());
+        if (static_cast<uint16_t>(now16 - lastMs) < ACTUATOR_T_REFUSED_LOG_INTERVAL_MS)
+        {
+            if ((mask & ~reported) == 0)
+                return false;
+            reported |= mask;
+            return true;
+        }
+        lastMs = now16;
+        reported = mask;
         return true;
     }
 
@@ -1606,13 +1627,8 @@ private:
     // ACTUATOR_T_REFUSED_LOG_INTERVAL_MS. refused: bits by actuator index.
     void printRefusedTargets(uint32_t refused)
     {
-        const uint16_t now16 = static_cast<uint16_t>(millis());
-        if (calibrationSink.output() == nullptr ||
-            (static_cast<uint16_t>(now16 - lastRefusedMs_) < ACTUATOR_T_REFUSED_LOG_INTERVAL_MS &&
-             refused == lastRefusedMask_))
+        if (calibrationSink.output() == nullptr || !mayPrintForMask(lastRefusedMs_, lastRefusedMask_, refused))
             return;
-        lastRefusedMs_ = now16;
-        lastRefusedMask_ = refused;
         calibrationSink.printFlash(KRABBY_FLASH_LITERAL("ERR T refused"));
         for (size_t j = 0; j < count && j < 32; j++)
         {
