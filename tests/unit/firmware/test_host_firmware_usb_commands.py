@@ -99,7 +99,7 @@ def test_mcu_emitter_joints_wire_drives_position_target(host):
 
 def test_mcu_emitter_calibrate_command(host):
     _loop(host, b"C\n")
-    assert _read_usb_line(host) == "CAL ROBOT START pwm=128 passes=SEEK,SWEEP"
+    assert _read_usb_line(host) == "CAL ROBOT START pwm=128 passes=SEEK,SWEEP legs=FL,FR,RL,ML,RR,MR"
     assert _read_usb_line(host) == "CAL FRONT PASS SEEK pwm=128"
     assert _read_usb_line(host) == "CAL FRONT MOVE FLKL curl"
     assert host.firmware_calibration_active()
@@ -109,18 +109,20 @@ def test_mcu_emitter_calibrate_command(host):
     assert not host.firmware_calibration_active()
 
 
+# fw3 (WIRE_SPEC 1, 4): START always carries legs (all six for a bare C) and the usage
+# text names the optional leg list.
 @pytest.mark.parametrize(
     ("wire", "start"),
     [
-        (b"C 120\n", "CAL ROBOT START pwm=120 passes=SEEK,SWEEP"),
-        (b"C SEEK\n", "CAL ROBOT START pwm=128 passes=SEEK"),
-        (b"C SWEEP 110\n", "CAL ROBOT START pwm=110 passes=SWEEP"),
-        (b"C 150\n", "CAL ROBOT START pwm=150 passes=SEEK,SWEEP"),
+        (b"C 120\n", "CAL ROBOT START pwm=120 passes=SEEK,SWEEP legs=FL,FR,RL,ML,RR,MR"),
+        (b"C SEEK\n", "CAL ROBOT START pwm=128 passes=SEEK legs=FL,FR,RL,ML,RR,MR"),
+        (b"C SWEEP 110\n", "CAL ROBOT START pwm=110 passes=SWEEP legs=FL,FR,RL,ML,RR,MR"),
+        (b"C 150\n", "CAL ROBOT START pwm=150 passes=SEEK,SWEEP legs=FL,FR,RL,ML,RR,MR"),
         # PWM 110-150 only (owner decision F4): 40 and 80 stall mid-stroke.
-        (b"C 109\n", "CAL ROBOT ERROR usage: C [SEEK|SWEEP] [pwm], pwm 110-150"),
-        (b"C SWEEP 80\n", "CAL ROBOT ERROR usage: C [SEEK|SWEEP] [pwm], pwm 110-150"),
-        (b"C 40\n", "CAL ROBOT ERROR usage: C [SEEK|SWEEP] [pwm], pwm 110-150"),
-        (b"C 151\n", "CAL ROBOT ERROR usage: C [SEEK|SWEEP] [pwm], pwm 110-150"),
+        (b"C 109\n", "CAL ROBOT ERROR usage: C [LEGS] [SEEK|SWEEP] [pwm], pwm 110-150, LEGS like FL,RR"),
+        (b"C SWEEP 80\n", "CAL ROBOT ERROR usage: C [LEGS] [SEEK|SWEEP] [pwm], pwm 110-150, LEGS like FL,RR"),
+        (b"C 40\n", "CAL ROBOT ERROR usage: C [LEGS] [SEEK|SWEEP] [pwm], pwm 110-150, LEGS like FL,RR"),
+        (b"C 151\n", "CAL ROBOT ERROR usage: C [LEGS] [SEEK|SWEEP] [pwm], pwm 110-150, LEGS like FL,RR"),
     ],
 )
 def test_mcu_emitter_calibrate_command_forms(host, wire, start):
@@ -213,7 +215,7 @@ def test_mcu_emitter_calibrate_command_on_every_robot(host, factory):
     host.firmware_loop_once()
     cal = [line for line in _usb_lines(host) if line.startswith("CAL ")]
     assert cal[:3] == [
-        "CAL ROBOT START pwm=128 passes=SEEK,SWEEP",
+        "CAL ROBOT START pwm=128 passes=SEEK,SWEEP legs=FL,FR,RL,ML,RR,MR",
         "CAL FRONT PASS SEEK pwm=128",
         "CAL FRONT MOVE FLKL curl",
     ]

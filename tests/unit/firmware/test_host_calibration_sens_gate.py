@@ -21,7 +21,8 @@ LOOP_MS = 10
 # ACTUATOR_SENS_PERIOD_MS (2000) plus margin, in loops.
 SENS_PERIOD_LOOPS = 2100 // LOOP_MS
 BOARDS = {"FRONT": 0, "LEFT": 1, "RIGHT": 2}
-START = "CAL ROBOT START pwm=128 passes=SEEK"
+# fw3 (WIRE_SPEC 4): START always carries the legs; a bare C names all six.
+START = "CAL ROBOT START pwm=128 passes=SEEK legs=FL,FR,RL,ML,RR,MR"
 
 
 def _no_sens(role: str) -> str:

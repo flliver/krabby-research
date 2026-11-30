@@ -92,7 +92,7 @@ def test_c_command_starts_auto_calibration(host):
     _loop(host, b"C\n")
     lines = _drain_usb_tx(host)
     assert lines[:3] == [
-        "CAL ROBOT START pwm=128 passes=SEEK,SWEEP",
+        "CAL ROBOT START pwm=128 passes=SEEK,SWEEP legs=FL,FR,RL,ML,RR,MR",
         "CAL FRONT PASS SEEK pwm=128",
         "CAL FRONT MOVE FLKL curl",
     ]
@@ -103,7 +103,7 @@ def test_c_command_starts_auto_calibration_on_every_robot(host, robot):
     _loop(host, b"C\n", robot)
     # A quadrature board also prints its SENS line; the CAL lines are the same.
     assert _cal_lines(host)[:3] == [
-        "CAL ROBOT START pwm=128 passes=SEEK,SWEEP",
+        "CAL ROBOT START pwm=128 passes=SEEK,SWEEP legs=FL,FR,RL,ML,RR,MR",
         "CAL FRONT PASS SEEK pwm=128",
         "CAL FRONT MOVE FLKL curl",
     ]

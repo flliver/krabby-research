@@ -70,7 +70,16 @@ HIPS_AND_KNEES = ("FLHL", "FLKL", "FRHL", "FRKL")
 # Confirmed on the robot: +PWM extends; hips curl by retracting, knees by extending.
 CURL_SIGN = {"FLHL": -1, "FRHL": -1, "FLKL": +1, "FRKL": +1}
 RAMP_STEP = 5
-USAGE_ERROR = "CAL ROBOT ERROR usage: C [SEEK|SWEEP] [pwm], pwm 110-150"
+# fw3 (WIRE_SPEC 4): the usage text names the optional leg list.
+USAGE_ERROR = "CAL ROBOT ERROR usage: C [LEGS] [SEEK|SWEEP] [pwm], pwm 110-150, LEGS like FL,RR"
+# fw3 (WIRE_SPEC 1, 4): START and DONE always carry the legs; a bare C is all six.
+ALL_LEGS = "FL,FR,RL,ML,RR,MR"
+DONE_FULL = f"CAL ROBOT DONE passes=SEEK,SWEEP legs={ALL_LEGS}"
+DONE_SEEK = f"CAL ROBOT DONE passes=SEEK legs={ALL_LEGS}"
+# fw3 (WIRE_SPEC 1): the host-silence watchdog trips after 750 ms without a T/B/J/H/C line while a
+# calibration runs or a joint is live; a real host sends "C KA" at least every 100 ms.
+KEEPALIVE_PERIOD_MS = 100
+KEEPALIVE_WIRE = b"C KA\n"
 # CAL_PWM_MIN (owner decision F4: PWM 80 and below stall mid-stroke) and CAL_PWM_MAX.
 CAL_PWM_MIN = 110
 CAL_PWM_MAX = 150
@@ -267,6 +276,9 @@ class _Run:
         self.drive = {aid: 0 for aid in FRONT_ORDER}
         self.max_pwm: int | None = None
         self.stopped = False
+        # Keep-alive: written once per KEEPALIVE_PERIOD_MS of sim time while ``keepalive`` is on.
+        self.keepalive = True
+        self._since_keepalive_ms = 0
         # Largest |PWM| driven during each MOVE ("FLHL curl", "FLHL nudge", ...), last one wins.
         self.move = ""
         self.move_peak_pwm: dict[str, int] = {}
@@ -313,6 +325,11 @@ class _Run:
 
     def tick(self, *, check: bool = True) -> None:
         """One firmware loop; ``check`` applies the calibration drive invariants."""
+        if self.keepalive:
+            self._since_keepalive_ms += FIRMWARE_DT_MS
+            if self._since_keepalive_ms >= KEEPALIVE_PERIOD_MS:
+                self._since_keepalive_ms = 0
+                self.host.serial_usb_rx_write(KEEPALIVE_WIRE)
         self.plant.sync_inputs(self.host)
         self.host.advance_millis(FIRMWARE_DT_MS)
         self.host.firmware_loop_once()
@@ -454,7 +471,7 @@ def _full_calibration(host, config, *, wire: bytes = b"C\n", max_pwm: int = 128)
     run.boot()
     run.max_pwm = max_pwm
     host.serial_usb_rx_write(wire)
-    run.run_until("CAL ROBOT DONE")
+    run.run_until(DONE_FULL)
     return run
 
 
@@ -463,7 +480,7 @@ def test_calibration_curls_then_sweeps_one_joint_at_a_time_and_saves_limits(host
 
     assert run.violations == []
     lines = run.cal_lines()
-    assert lines[0] == "CAL ROBOT START pwm=128 passes=SEEK,SWEEP"
+    assert lines[0] == f"CAL ROBOT START pwm=128 passes=SEEK,SWEEP legs={ALL_LEGS}"
     moves = [line.removeprefix("CAL FRONT MOVE ") for line in lines if " MOVE " in line]
     assert moves == _expected_moves(config)
     order = [
@@ -473,7 +490,7 @@ def test_calibration_curls_then_sweeps_one_joint_at_a_time_and_saves_limits(host
         "CAL ROBOT SKIP RIGHT no link",
         "CAL FRONT PASS SWEEP pwm=128",
         "CAL FRONT PASS_DONE SWEEP saved",
-        "CAL ROBOT DONE",
+        f"CAL ROBOT DONE passes=SEEK,SWEEP legs={ALL_LEGS}",
     ]
     positions = [lines.index(line) for line in order]
     assert positions == sorted(positions)
@@ -548,7 +565,7 @@ def test_calibration_curls_then_sweeps_one_joint_at_a_time_and_saves_limits(host
 def test_calibration_at_the_pwm_limits_completes(host, config, pwm):
     run = _full_calibration(host, config, wire=f"C {pwm}\n".encode(), max_pwm=pwm)
     assert run.violations == []
-    assert f"CAL ROBOT START pwm={pwm} passes=SEEK,SWEEP" in run.log
+    assert f"CAL ROBOT START pwm={pwm} passes=SEEK,SWEEP legs={ALL_LEGS}" in run.log
     assert "CAL FRONT PASS_DONE SWEEP saved" in run.log
     assert [line.removeprefix("CAL FRONT MOVE ") for line in run.cal_lines() if " MOVE " in line] == (
         _expected_moves(config)
@@ -570,7 +587,7 @@ def test_seek_only_curls_every_leg_without_saving(host, config):
     run.boot()
     run.max_pwm = 120
     host.serial_usb_rx_write(b"C SEEK 120\n")
-    run.run_until("CAL ROBOT DONE")
+    run.run_until(DONE_SEEK)
     assert run.violations == []
     moves = [line for line in run.cal_lines() if " MOVE " in line]
     assert moves == [f"CAL FRONT MOVE {move}" for move in _expected_seek_moves(config)]
@@ -607,6 +624,27 @@ def test_stop_commands_abort_calibration_and_nothing_moves_after(host, config, w
     assert run.eeprom_magic() != CAL_MAGIC
 
 
+def test_a_silent_host_trips_the_watchdog_and_stops_the_run(host, config):
+    """fw3 (WIRE_SPEC 1): without the keep-alive a run ends 750 ms after the host's last line:
+    the pass aborts (ABORTED W), the robot run fails, ERR WDOG is printed and nothing drives."""
+    run = _Run(host, config)
+    run.boot()
+    run.max_pwm = 128
+    host.serial_usb_rx_write(b"C\n")
+    run.run_until("CAL FRONT MOVE FLHL curl")
+    run.keepalive = False  # the host goes quiet (C above was its last line)
+    for _ in range(200):  # 2 s: well past the 750 ms timeout and its stop latency
+        run.tick()
+    assert "CAL FRONT ABORTED W" in run.log
+    assert "CAL ROBOT FAIL FRONT: ABORTED W" in run.log
+    wdog = [line for line in run.log if line.startswith("ERR WDOG FRONT no host command for ")]
+    assert len(wdog) == 1, wdog
+    assert wdog[0].endswith(" ms: motors off, homes kept; send H to re-arm")
+    assert not host.firmware_calibration_active()
+    assert all(value == 0 for value in run.drive.values())
+    assert run.eeprom_magic() != CAL_MAGIC
+
+
 @pytest.mark.parametrize(
     "wire",
     # PWM 40 and 80 are rejected (owner decision F4: the range is 110-150).
@@ -632,9 +670,9 @@ def test_second_calibrate_while_running_is_busy(host, config):
     run.run_until("CAL FRONT MOVE FLHL curl")
     host.serial_usb_rx_write(b"C 150\n")
     run.run_until("CAL ROBOT BUSY", max_ticks=10)
-    run.run_until("CAL ROBOT DONE")
+    run.run_until(DONE_FULL)
     assert run.violations == []
-    assert run.log.count("CAL ROBOT START pwm=110 passes=SEEK,SWEEP") == 1
+    assert run.log.count(f"CAL ROBOT START pwm=110 passes=SEEK,SWEEP legs={ALL_LEGS}") == 1
 
 
 def _sens_line(states: dict[str, str]) -> str:
@@ -703,14 +741,14 @@ def test_hall_joints_need_seek_after_a_power_cycle_then_hold_a_target(host, quad
     run.max_pwm = 128
     host.serial_usb_rx_write(b"C SEEK\n")
     for _ in range(MAX_CAL_TICKS):
-        if "CAL ROBOT DONE" in run.log:
+        if DONE_SEEK in run.log:
             break
         run.tick()
         for aid in hall_joints:
             # Distance from the curl end (a hip curls to 0.0, a knee to 1.0).
             out = run.travel[aid] if CURL_SIGN[aid] < 0 else 1.0 - run.travel[aid]
             nudge_peak[aid] = max(nudge_peak[aid], out)
-    assert "CAL ROBOT DONE" in run.log, run.log[-20:]
+    assert DONE_SEEK in run.log, run.log[-20:]
     assert run.violations == []
     lines = run.cal_lines()
     assert not any(" FAIL " in line for line in lines)
@@ -773,7 +811,7 @@ def test_c150_curls_at_150_but_every_nudge_stops_at_the_default_pwm(host, quadra
     run.move_peak_pwm.clear()
     run.max_pwm = CAL_PWM_MAX
     host.serial_usb_rx_write(b"C SEEK 150\n")
-    run.run_until("CAL ROBOT DONE")
+    run.run_until(DONE_SEEK)
     assert run.violations == []
     assert not any(" FAIL " in line for line in run.cal_lines())
     hall_joints = [aid for aid in HIPS_AND_KNEES if _is_hall(config, aid)]
@@ -897,7 +935,7 @@ def test_hip_that_rehomes_within_ten_edges_of_zero_passes(host, shift):
     """The hip's counts drift by 8 edges in the sweep: its curl switch re-homes within
     CAL_HIP_REHOME_TOLERANCE_EDGES of 0, so the leg still saves."""
     run = _drifted_sweep(host, shift)
-    assert "CAL ROBOT DONE" in run.log
+    assert DONE_FULL in run.log
     assert not any(" FAIL " in line for line in run.cal_lines())
     assert (host.actuator_min_stop("FLHL"), host.actuator_max_stop("FLHL")) == (0, CAL_HIP_STROKE_EDGES)
 
@@ -1008,7 +1046,7 @@ def _assert_short_spring_knees_fail_once_then_pass(host, run: _Run) -> None:
     failed: list[str] = []
     for _ in range(len(LEGS) + 1):
         lines = _run_to_robot_end(run)
-        if "CAL ROBOT DONE" in lines:
+        if DONE_FULL in lines:
             break
         fails = [line for line in lines if line.startswith("CAL FRONT FAIL ")]
         assert len(fails) == 1, lines[-10:]
@@ -1026,12 +1064,30 @@ def _assert_short_spring_knees_fail_once_then_pass(host, run: _Run) -> None:
     # Each knee failed exactly once; then the full run passed and saved.
     assert sorted(failed) == sorted(knee_hip), failed
     assert run.violations == []
-    # Its knees' travels (768: their PWM 80 curl end) are quiet: no WARN.
+    # Its knees' travels (768 and 790: their PWM 80 curl end) are inside their quiet bands.
     assert _unexpected(lines) == [], lines
     assert run.eeprom_magic() == CAL_MAGIC
     for hip, _knee in LEGS:
         assert (host.actuator_min_stop(hip), host.actuator_max_stop(hip)) == (0, CAL_HIP_STROKE_EDGES)
         _assert_hip_swept_short_of_the_body(run, hip)
+
+
+# fw3 (WIRE_SPEC 4, F2): each knee's quiet travel band is N +- 12 with N the leg's measured
+# travel (FL 777, FR 790, ...), and a knee outside it FAILs at its uncurl switch. The plant's
+# one 785-edge stroke read 768 on a stored knee: quiet for FL (765-789) but not for FR
+# (778-802). So FR's plant knee is given the stroke that reads FR's nominal 790 at the PWM 80
+# curl end (807 - 17); the test still asserts no WARN or FAIL on either leg.
+FR_KNEE_PLANT_STROKE_EDGES = 790 + ROBOT_STORED_KNEE.weak_curl_end_edges
+
+
+def _per_leg_knee_config(config: SimulatedRobotConfig) -> SimulatedRobotConfig:
+    slots = tuple(
+        dataclasses.replace(slot, hall_edges_per_stroke=FR_KNEE_PLANT_STROKE_EDGES)
+        if slot.firmware_actuator_id == "FRKL"
+        else slot
+        for slot in config.slots
+    )
+    return dataclasses.replace(config, slots=slots)
 
 
 @pytest.mark.parametrize("spring", range(5, 10))
@@ -1041,7 +1097,7 @@ def test_robot_like_stored_legs_calibrate_with_the_knee_spring(host, park, sprin
     edges after its nudge; one parked by a PWM 200 curl comes back only to the PWM 80
     end. The full run passes (after one "curled back only" retry per knee at the low
     end of the spring with a PWM 200 park), and no hip reaches the body (941 edges)."""
-    config = SimulatedRobotConfig.rev3_hall()
+    config = _per_leg_knee_config(SimulatedRobotConfig.rev3_hall())
     knee_model = dataclasses.replace(ROBOT_STORED_KNEE, spring_edges=spring)
     knee_rest_out = 0 if park == "pwm200" else knee_model.weak_curl_end_edges
     travel = {}
@@ -1059,16 +1115,17 @@ def test_robot_like_stored_legs_calibrate_with_the_knee_spring(host, park, sprin
     run.run_until("CAL FRONT PASS_DONE SEEK")
     seek_peak = dict(run.peak_out)
     seek_end = {aid: run.out_edges(aid) for aid in HIPS_AND_KNEES}
-    run.run_until("CAL ROBOT DONE")
+    run.run_until(DONE_FULL)
 
     assert run.violations == []
     lines = run.cal_lines()
-    # This plant's PWM 128 curl end is its PWM 80 one, 17 short of the 785 it
-    # counts from its PWM 200 park: each knee's travel reads 768, inside the
-    # quiet 765-801 (768 - 521 = 247, inside 244-280): nothing warns or fails.
-    travel = _hall_stroke(config, "FLKL") - knee_model.weak_curl_end_edges
-    assert travel == 768
-    assert any(f" travel={travel} " in line for line in lines if " KNEE " in line), lines
+    # This plant's PWM 128 curl end is its PWM 80 one, 17 short of the stroke it counts from
+    # its PWM 200 park: FL's knee reads 785 - 17 = 768, inside its quiet 765-789 (nominal
+    # 777), FR's reads 790, inside 778-802 (nominal 790): nothing warns or fails.
+    for knee, nominal in (("FLKL", 777), ("FRKL", 790)):
+        travel = _hall_stroke(config, knee) - knee_model.weak_curl_end_edges
+        assert any(f" KNEE {knee} " in line and f" travel={travel} " in line and f"(nominal {nominal})" in line for line in lines), (knee, lines)
+    assert _hall_stroke(config, "FLKL") - knee_model.weak_curl_end_edges == 768
     assert _unexpected(lines) == []
     moves = [line.removeprefix("CAL FRONT MOVE ") for line in lines if " MOVE " in line]
     seek = []
