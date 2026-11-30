@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """A3: rehearse the runner against the firmware (PLAN A3), CPU only, fwtest-venv (pyserial + torch).
 
-    CUDA_VISIBLE_DEVICES= fwtest-venv/bin/python rehearse.py [--only NAME ...] [--out DIR]
+    CUDA_VISIBLE_DEVICES= fwtest-venv/bin/python rehearse.py [--only NAME ...] [--out DIR] [--batched]
+
+``--batched`` (HOST_REVIEW_3 B5): the host releases the runner-bound lines in batches at the laptop's measured
+read-batch gaps (host.py); every check must pass both immediate and batched.
 
 Per session: the host boots three boards on the copied libkrabby_host, runs B1's full C on the plant (the knee
 strokes come from its ``KNEE ... travel=`` lines), opens the PTY and starts the runner as a child process
@@ -41,6 +44,7 @@ sys.path.insert(0, str(RUNNER))
 from host import Host  # noqa: E402
 
 PY = sys.executable
+BATCHED = False                                     # --batched: every Session's host delivers in batches
 PLANT_STROKES = {"FLKL": 765, "FRKL": 785, "MLKL": 801, "MRKL": 770, "RLKL": 790, "RRKL": 780}
 HIPS = ("FLHL", "FRHL", "MLHL", "MRHL", "RLHL", "RRHL")
 KNEES = ("FLKL", "FRKL", "MLKL", "MRKL", "RLKL", "RRKL")
@@ -149,7 +153,7 @@ class Session:
         self.name = name
         self.dir = out / name
         self.dir.mkdir(parents=True, exist_ok=True)
-        self.host = Host(PLANT_STROKES, breakaway_pwm=breakaway_pwm)
+        self.host = Host(PLANT_STROKES, breakaway_pwm=breakaway_pwm, batched=BATCHED)
         self.host.boot()
         t0 = time.time()
         self.strokes = self.host.full_calibration()
@@ -274,6 +278,11 @@ class Session:
             (self.dir / "fw_tx.log").write_text("\n".join(f"{t:.3f} {ln}" for t, ln in self.host.tx_log if keep(ln)))
             (self.dir / "fw_rx.log").write_text("\n".join(f"{t:.3f} {ln}" for t, ln in self.host.rx_log))
         self.results["plant_fallbacks"] = self.host.plant.fallbacks
+        if self.host.batches is not None and len(self.host.batch_log) > 1:
+            rel = [t for t, _ in self.host.batch_log]
+            g = sorted(b - a for a, b in zip(rel, rel[1:]))
+            self.results["batched_delivery"] = {"batches": len(rel), "gap_p50_s": round(g[len(g) // 2], 3),
+                                                "gap_max_s": round(g[-1], 3)}
         try:
             gaps = [e for e in self.child.events() if e.get("kind") == "service_gaps"]
             self.results["service_gaps"] = gaps[-1] if gaps else None
@@ -387,6 +396,21 @@ def main_session(out: Path) -> dict:
         s.abort_case("operator_h", "H sent (operator)", lambda: c.send("h"))
         # ---- injected lines
         s.abort_case("rule_err_line", "err_line", lambda: h.inject_line("ERR STALL FLHL"))
+        # ---- B4: ERR FWD (a relay-lost follower line) aborts only while armed; disarmed it is counted, no H
+        s.abort_case("rule_err_fwd_armed", "err_fwd_armed",
+                     lambda: h.inject_line("ERR FWD RIGHT: line overflow (>337 B), discarded"))
+        c.send("h")
+        c.expect(r"^SAY H sent \(operator\)", 10)
+        c.menu(30)
+        time.sleep(1.5)
+        t0 = time.time()
+        h.inject_line("ERR FWD LEFT: line overflow (>337 B), discarded")
+        time.sleep(1.5)
+        ev = [e for e in c.events() if e["t"] >= t0]
+        s.check("err_fwd_disarmed_is_counted_not_an_h", not s.h_after(t0) and not any(e["kind"] == "abort" for e in ev)
+                and any(e["kind"] == "line_err_fwd" for e in ev), h=len(s.h_after(t0)),
+                events=[e["kind"] for e in ev][:8])
+        s.rearm()
         s.abort_case("rule_boot_banner", "boot_or_role", lambda: h.inject_line("Krabby Ready Rev3. FLHY"))
         s.abort_case("rule_role_line", "boot_or_role", lambda: h.inject_line("ROLE:LEFT"))
         s.abort_case("rule_sens_left_E", "sens_left_E",
@@ -565,13 +589,20 @@ def main_session(out: Path) -> dict:
         h.set_speed(4.0)
         t0 = time.time()
         c.send("seek")
+        c.expect(r"^SAY C SEEK sent", 60, answer=no_jog)
+        time.sleep(1.0)
+        t_fwd = time.time()                               # B4: a relay loss mid C SEEK: counted, no H, C goes on
+        h.inject_line("ERR FWD RIGHT: line overflow (>337 B), discarded")
         c.menu(240, answer=no_jog)
         h.set_speed(1.0)
         ev = [e for e in c.events() if e["t"] >= t0]
         sens = [ln for t, ln in h.tx_log if ln.startswith("SENS FRONT")][-1]
+        h_in_seek = [t for t in s.h_after(t_fwd) if not any(e["kind"] == "homed" and e["t"] < t for e in ev)]
         s.check("rehome_from_floor_stage", any(e["kind"] == "stage" and e.get("stage") == "table" for e in ev)
                 and any(e["kind"] == "neutral" for e in ev) and not any(e["kind"] == "abort" for e in ev)
                 and "FLHL:E" in sens, aborts=[e["detail"] for e in ev if e["kind"] == "abort"])
+        s.check("err_fwd_during_c_seek_no_h", any(e["kind"] == "line_err_fwd" for e in ev) and not h_in_seek
+                and any(e["kind"] == "homed" for e in ev), h_during_seek=len(h_in_seek))
         s.quit()
     except Exception as exc:  # noqa: BLE001
         s.check("main_session_completed", False, error=repr(exc)[-2000:])
@@ -753,7 +784,10 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(RUNNER / "results" / "a3_runs"))
     ap.add_argument("--only", nargs="*")
+    ap.add_argument("--batched", action="store_true", help="the laptop's batched delivery (HOST_REVIEW_3 B5)")
     a = ap.parse_args()
+    global BATCHED
+    BATCHED = a.batched
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     plan = {"main": lambda: main_session(out), "leg_spread": lambda: leg_spread_session(out),
@@ -761,7 +795,7 @@ def main() -> int:
             "exit_sigterm": lambda: exit_session(out, "sigterm"), "exit_sigint": lambda: exit_session(out, "sigint"),
             "exit_exception": lambda: exit_session(out, "exception"), "exit_kill": lambda: exit_session(out, "kill"),
             "knee_breakaway75": lambda: breakaway_session(out)}
-    doc = {"python": sys.version.split()[0], "sessions": {}}
+    doc = {"python": sys.version.split()[0], "delivery": "batched" if a.batched else "immediate", "sessions": {}}
     t0 = time.time()
     for name, fn in plan.items():
         if a.only and name not in a.only:
@@ -773,7 +807,7 @@ def main() -> int:
     doc["n_checks"] = len(checks)
     doc["failed"] = sorted(k for k, v in checks.items() if not v)
     doc["wall_s"] = round(time.time() - t0, 1)
-    name = "a3_rehearsal.json" if not a.only else f"a3_rehearsal_{'_'.join(a.only)}.json"
+    name = "a3_rehearsal" + ("_batched" if a.batched else "") + (f"_{'_'.join(a.only)}" if a.only else "") + ".json"
     (RUNNER / "results" / name).write_text(json.dumps(doc, indent=1, default=str) + "\n")
     print(f"A3: {doc['n_pass']}/{doc['n_checks']} checks pass; failed {doc['failed']}  ({doc['wall_s']} s)")
     return 0 if not doc["failed"] else 1

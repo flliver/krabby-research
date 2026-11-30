@@ -116,10 +116,14 @@ def rig(net, tmp_path):
     return r, link, con
 
 
-def answers(con, table, *, default=True):
+def answers(con, table, *, default=True, max_defaults=6):
     """Answer each prompt from ``table``: (substring, answer), first match used once. With ``default`` an unmatched
-    prompt never hangs a test: the menu gets ``quit``, any other question ``n``."""
+    prompt never hangs a test: the menu gets ``quit``, a y/n question ``n``, a number or text question Hold All (M4:
+    ``n`` at a number prompt would be re-asked for ever); after ``max_defaults`` defaults the test fails."""
+    from snr.console import FallbackExhausted
+
     pending = list(table)
+    used = []
 
     def auto(text):
         if not text:
@@ -129,7 +133,12 @@ def answers(con, table, *, default=True):
                 pending.pop(i)
                 return ans
         if default:
-            return "quit" if text.startswith("snr>") else "n"
+            used.append(text)
+            if len(used) > max_defaults:
+                raise FallbackExhausted(f"unanswered prompts: {used}")
+            if text.startswith("snr>"):
+                return "quit"
+            return "n" if text.endswith("[y/n]") else ("hold", None)
         return None
     con.auto = auto
     return pending

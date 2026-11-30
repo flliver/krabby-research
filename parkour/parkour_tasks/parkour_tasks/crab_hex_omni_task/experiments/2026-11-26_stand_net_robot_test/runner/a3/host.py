@@ -9,9 +9,15 @@ relay inline (the stock host runs its tick and its PTY relay on two threads agai
 Rehearsal controls: inject a line into the stream the runner reads, rewrite FRONT's lines (tilt / NaN at the
 parser), silence a follower's telemetry, pause the whole host, change the pace. Every line the runner sends and
 every line the firmware prints is logged with its wall time.
+
+Batched delivery (``batched=True``, HOST_REVIEW_3 B5): the runner-bound lines are held and released in batches at
+the laptop's measured read-batch gaps (run 4 of 2026-11-30, replayed in order from ``batch_gaps_run4.json``, the
+11-29 max of 0.41 s spliced in every 300th batch), so the runner sees what the laptop's reader saw: 3-20 lines at
+once, the newest up to a gap old. The runner's own writes reach the firmware at once either way.
 """
 from __future__ import annotations
 
+import json
 import os
 import re
 import threading
@@ -24,10 +30,29 @@ from plant import Plant18
 
 LIB = Path(__file__).resolve().parents[8] / "build" / "native-firmware-tests" / "krabby_sim_host" / "libkrabby_host.so"
 KNEE_RE = re.compile(r"^CAL (\w+) KNEE (\w+KL) .*\btravel=(\d+)")
+GAPS_JSON = Path(__file__).resolve().parent / "batch_gaps_run4.json"
+
+
+class BatchGaps:
+    """The laptop's read-batch gaps in seconds, in order, cyclically, with the max spliced in."""
+
+    def __init__(self, path=GAPS_JSON):
+        d = json.loads(Path(path).read_text())
+        self.gaps = [g / 1000.0 for g in d["gaps_ms"]]
+        self.max_s = d["max_spliced_ms"] / 1000.0
+        self.every = int(d["splice_every"])
+        self.i = 0
+
+    def next(self) -> float:
+        self.i += 1
+        if self.i % self.every == 0:
+            return self.max_s
+        return self.gaps[self.i % len(self.gaps)]
 
 
 class Host:
-    def __init__(self, strokes: dict, *, lib=LIB, speed_per_pwm=2 * 82.0 / 150.0, seed=7, breakaway_pwm=60):
+    def __init__(self, strokes: dict, *, lib=LIB, speed_per_pwm=2 * 82.0 / 150.0, seed=7, breakaway_pwm=60,
+                 batched: bool = False):
         self.b = HostActuatorBridge(Path(lib))
         self.strokes_in = dict(strokes)
         self.speed_per_pwm = speed_per_pwm
@@ -49,6 +74,10 @@ class Host:
         self.slave_path = ""
         self._rx_buf = b""
         self._tx_buf = b""
+        self.batches = BatchGaps() if batched else None
+        self._held = b""
+        self._release_at = 0.0
+        self.batch_log: list[tuple[float, int]] = []     # (release time, bytes) in batched mode
 
     # ---------------------------------------------------------------- boot + B1's full C, direct (no pacing)
     def boot(self) -> None:
@@ -182,7 +211,17 @@ class Host:
                     self.tx_log.append((now, "<inj> " + line))
                     out.append(line)
                 if out:
-                    self._write_runner(("\n".join(out) + "\n").encode("ascii", "replace"))
+                    data = ("\n".join(out) + "\n").encode("ascii", "replace")
+                    if self.batches is None:
+                        self._write_runner(data)
+                    else:
+                        self._held += data
+                if self.batches is not None and now >= self._release_at:
+                    if self._held:
+                        self._write_runner(self._held)
+                        self.batch_log.append((now, len(self._held)))
+                        self._held = b""
+                    self._release_at = now + self.batches.next()
                 self.plant.advance(0.01, now)
             self._sim += 0.01
             target = self._t0 + self._sim / max(self.speed, 1e-6)

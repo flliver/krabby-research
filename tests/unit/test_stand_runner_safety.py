@@ -1387,3 +1387,572 @@ def test_review_the_console_forgets_a_dead_question_and_reasks_after_a_bad_answe
     answers(con, [("Proceed?", "maybe"), ("Proceed?", "y")])
     assert r.confirm("Proceed?") is True
     assert sum(q.startswith("Proceed?") for q in con.prompts) == 2
+
+
+# --------------------------------------------------------------------------- round 4 (HOST_REVIEW_3.md)
+def _batched_feeder(link, stop, *, gap=0.3, n=6, frame=None):
+    """The laptop's batching: every ``gap`` s, ``n`` frames per board stamped at one host time. ``frame(k)`` ->
+    kwargs for :func:`batch`-style lines per frame (default: undriven at 0.500)."""
+    def run():
+        k = 0
+        while not stop.is_set():
+            t = time.monotonic()
+            for _ in range(n):
+                kw = frame(k) if frame else {}
+                k += 1
+                for role, joints in BOARD_JOINTS.items():
+                    link.rx.put((t, kw.get("line", {}).get(role) or _seg_line(role, joints, kw)))
+            stop.wait(gap)
+    th = threading.Thread(target=run, daemon=True)
+    th.start()
+    return th
+
+
+def _seg_line(role, joints, kw):
+    over = kw.get("joint", {})
+    segs = []
+    for j in joints:
+        pos, en, pwm, raw = kw.get("pos", "0.500"), kw.get("en", 0), kw.get("pwm", 0), kw.get("raw", -500)
+        if j in over:
+            pos, en, pwm, raw = (over[j].get("pos", pos), over[j].get("en", en), over[j].get("pwm", pwm),
+                                 over[j].get("raw", raw))
+        segs.append(f"{j} {'nan' if j[2:] == 'HY' else pos} 19 0 {en} {en} 0 {pwm} {raw} 1")
+    return {"FRONT": "FRONT;", "LEFT": "LEFT ;", "RIGHT": "RIGHT;"}[role] + " " + ";".join(segs)
+
+
+def _h_times(port):
+    """Wrap the fake port: the monotonic time of every H write."""
+    times = []
+    real = port.write
+
+    def write(d):
+        if bytes(d).strip() == b"H":
+            times.append(time.monotonic())
+        return real(d)
+    port.write = write
+    return times
+
+
+# ---- B1
+def test_b1_an_armed_hold_survives_the_laptops_batching(rig):
+    """B1: armed, holding, telemetry in batches 0.3-0.41 s apart (3-8 frames each): no staleness abort for 3 s."""
+    r, link, port, con = rig
+    stop = threading.Event()
+    gaps = iter([0.156, 0.41, 0.33, 0.36, 0.156, 0.41, 0.05, 0.33, 0.41, 0.3, 0.156, 0.36] * 3)
+
+    def run():
+        while not stop.is_set():
+            g = next(gaps, 0.3)
+            stop.wait(g)
+            batch(link, n=max(1, round(g * 19.5)))
+    th = threading.Thread(target=run, daemon=True)
+    batch(link)
+    r.service()
+    th.start()
+    try:
+        r._arm_link("t")
+        r.monitor.armed = True
+        r.wait(3.0)                                   # an Abort here fails the test
+    finally:
+        stop.set()
+        th.join()
+    assert r.monitor.armed and not any(e["kind"] == "abort" for e in r.recorder.events)
+
+
+def test_b1_b3_gate_is_board_time_and_reports_the_batches(rig):
+    from snr import steps
+
+    r, link, port, con = rig
+    r.s.b3_seconds, r.s.b3_rates_hz = 1.5, (10.0,)
+    stop = threading.Event()
+    th = _batched_feeder(link, stop, gap=0.3, n=6)
+    answers(con, [("Re-arm", "y")])
+    try:
+        steps.b3(r, ())
+    finally:
+        stop.set()
+        th.join()
+    out = r.session.results["b3"]["10"]
+    assert out["gate"] == "PASS"
+    assert all(g["max"] == 1 for g in out["follower_front_frame_gaps"].values())
+    assert 0.25 < out["batches"]["gaps_s"]["p50"] < 0.35 and out["batches"]["lines_per_batch"]["p50"] == 18
+
+
+def test_b1_b3_fails_when_a_follower_skips_frames(rig):
+    from snr import steps
+    from snr.runner import StopAndAsk
+
+    r, link, port, con = rig
+    r.s.b3_seconds, r.s.b3_rates_hz = 3.0, (10.0,)
+    stop = threading.Event()
+    th = _batched_feeder(link, stop, gap=0.3, n=6,
+                         frame=lambda k: {"line": {"RIGHT": "INFO skipped"}} if 20 <= k < 25 else {})
+    answers(con, [("Re-arm", "y")])
+    try:
+        with pytest.raises(StopAndAsk, match="B3 10 Hz gate fail.*telemetry_age.*RIGHT"):
+            steps.b3(r, ())
+    finally:
+        stop.set()
+        th.join()
+
+
+def test_b1_soak_reads_only_and_reports_the_batches(tmp_path):
+    from snr.config import Settings
+    from snr.soak import analyse, soak
+
+    class Ser:
+        def __init__(self):
+            self.t_next = time.monotonic()
+            self.buf = []
+            self.closed = False
+
+        def readline(self):
+            while not self.buf:
+                now = time.monotonic()
+                if now < self.t_next:
+                    time.sleep(min(0.01, self.t_next - now))
+                    continue
+                self.t_next = now + 0.3
+                for _ in range(6):
+                    for role, joints in BOARD_JOINTS.items():
+                        self.buf.append((_line(role, joints) + "\n").encode())
+            return self.buf.pop(0)
+
+        def write(self, data):
+            raise AssertionError("the soak must never write")
+
+        def close(self):
+            self.closed = True
+
+    class Target:
+        def __init__(self):
+            self.ser = Ser()
+
+        def open(self, *, baud):
+            return self.ser
+
+        def __str__(self):
+            return "fake"
+    tgt = Target()
+    said = []
+    res = soak(tgt, baud=250000, seconds=1.3, out_dir=tmp_path, settings=Settings(), say=said.append)
+    assert tgt.ser.closed and res["reader_error"] is None
+    assert 0.25 < res["gaps_s"]["p50"] < 0.35 and res["lines_per_batch"]["p50"] == 18
+    assert res["implied"]["batched"] and res["implied"]["follower_stale_frames"] == 2
+    assert any("read batches" in x for x in said) and list(tmp_path.glob("*_soak/raw.log"))
+    # a batch max near fw3's watchdog is a stop-and-ask note
+    rx = [(i * 0.7, _line(role, BOARD_JOINTS[role])) for i in range(5) for role in BOARD_JOINTS]
+    assert any("fw3" in n for n in analyse(rx, Settings())["notes"])
+
+
+# ---- B3
+def test_b3_c1_push_is_valid_when_the_frames_come_in_batches(rig):
+    """B3: a still, applied push whose frames arrive 6 to a batch every 0.3 s: valid (the round-3 reader took one
+    record per pass and rejected ~45 % of these)."""
+    from snr import steps
+
+    r, link, port, con = rig
+    stop = threading.Event()
+
+    def frame(k):
+        lines = port.lines()
+        jog = any(ln.startswith("JFLHL") for ln in lines)
+        h_after = jog and "H" in lines[max(i for i, ln in enumerate(lines) if ln.startswith("JFLHL")):]
+        if jog and not h_after:
+            return {"joint": {"FLHL": {"en": 1, "pwm": 80, "raw": -500}}}
+        return {}
+    th = _batched_feeder(link, stop, gap=0.3, n=6, frame=frame)
+    answers(con, [("ready for the PWM", "y"), ("Settled scale", "5"), ("flexing", "n")])
+    try:
+        push = steps.c1_push(r, "FLHL", "FLKL", 80, 1, scale_before=1.0)
+    finally:
+        stop.set()
+        th.join()
+    assert push["applied"] and push["valid"] and push["still_span_edges"] == 0
+    assert len([s for s in push["samples"] if s[4] == 1]) >= r.s.c1_still_frames
+
+
+# ---- B4
+ERR_FWD_LINE = "ERR FWD RIGHT: line overflow (>337 B), discarded"
+
+
+def test_b4_err_fwd_disarmed_is_counted_never_an_h(rig):
+    r, link, port, con = rig
+    n_h = port.lines().count("H")
+    link.rx.put((time.monotonic(), ERR_FWD_LINE))
+    r.service()
+    assert port.lines().count("H") == n_h and r.state.err_fwd["RIGHT"] == 1
+    assert any(e["kind"] == "line_err_fwd" for e in r.recorder.events)
+    r.stage = r.monitor.stage = "floor"
+    r.proc_pass["d1"] = {"snapshot": {}}
+    link.rx.put((time.monotonic(), ERR_FWD_LINE))
+    r.service()
+    assert "d1" in r.proc_pass and port.lines().count("H") == n_h     # idle on the floor: passes kept
+
+
+def test_b4_err_fwd_armed_aborts(rig):
+    from snr.runner import Abort
+
+    r, link, port, con = rig
+    fresh(link)
+    r.service()
+    r.monitor.armed = True
+    link.rx.put((time.monotonic(), ERR_FWD_LINE))
+    with pytest.raises(Abort, match="err_fwd_armed"):
+        r.service()
+    assert port.lines()[-1] == "H"
+
+
+def test_b4_err_fwd_during_c_seek_no_h(rig):
+    r, link, port, con = rig
+    stop = threading.Event()
+
+    def feeder():
+        sent = False
+        while not stop.is_set():
+            if not sent and "C SEEK" in port.lines():
+                link.rx.put((time.monotonic(), ERR_FWD_LINE))
+                time.sleep(0.2)
+                link.rx.put((time.monotonic(), "CAL ROBOT DONE"))
+                sent = True
+            fresh(link)
+            time.sleep(0.03)
+    th = threading.Thread(target=feeder, daemon=True)
+    th.start()
+    try:
+        i0 = len(port.lines())
+        r.seek(timeout=10.0)
+    finally:
+        stop.set()
+        th.join()
+    after = port.lines()[i0:]
+    assert "C SEEK" in after and "H" not in after[after.index("C SEEK"):] and r.homed
+    assert r.state.err_fwd["RIGHT"] == 1
+
+
+# ---- M4: the untested properties
+@pytest.mark.parametrize("start", [None, "clean"])
+def test_j2_a_failed_h_write_leaves_the_watch_dirty_and_arm_refuses(rig, start):
+    from snr.runner import StopAndAsk
+
+    r, link, port, con = rig
+    if start == "clean":
+        r.post_h_result = {"clean": True, "driven": [], "unverified": [], "jogged": []}
+    port.fail = OSError(5, "write timeout")
+    with pytest.raises(OSError):
+        r.operator_hold()
+    assert r.post_h_result["clean"] is False and not r.post_h_clean()
+    port.fail = None
+    answers(con, [("Re-arm", "y")])
+    with pytest.raises(StopAndAsk):
+        r.arm(why="t")
+    assert not link.armed and t_lines(port) == []
+
+
+def test_j2_a_failed_h_write_during_a_running_watch_dirties_it(rig):
+    r, link, port, con = rig
+    r.tool_h("t")
+    port.fail = OSError(5, "write timeout")
+    with pytest.raises(OSError):
+        r._hold("t", "t")
+    port.fail = None
+    stop = threading.Event()
+    th = _feeder(link, stop)
+    try:
+        assert r.wait_post_h() is False
+    finally:
+        stop.set()
+        th.join()
+
+
+def test_c3b_c1_loaded_step_stops_on_a_dirty_watch(rig, monkeypatch):
+    from snr import steps
+    from snr.runner import StopAndAsk
+
+    r, link, port, con = rig
+    monkeypatch.setattr(steps, "d3_plan", lambda r_: {"ok": True, "hip_step_edges": 30})
+    monkeypatch.setattr(r, "settle", lambda **k: False)
+    stop = threading.Event()
+    th = _feeder(link, stop)
+    answers(con, [("Send the loaded T step", "y")])
+    real = r.wait_post_h
+    monkeypatch.setattr(r, "wait_post_h", lambda: (real(), False)[1])
+    try:
+        with pytest.raises(StopAndAsk, match="kept driving after the loaded step"):
+            steps.c1_loaded_step(r, "FLHL")
+    finally:
+        stop.set()
+        th.join()
+    assert con.prompts.count("Send the loaded T step now? [y/n]") == 1 and len([p for p in con.prompts if p]) == 1
+
+
+@pytest.mark.parametrize("state", ["running", "dirty", "unverified"])
+def test_r02_arm_link_refuses_any_unclean_watch(rig, state):
+    from snr.runner import Refused
+
+    r, link, port, con = rig
+    if state == "running":
+        r.post_h = {"t0": 0, "t_w": 0, "t_b1": None, "until": time.monotonic() + 60, "jogged": set(), "dirty": False,
+                    "last_resend": 0, "driven": [], "extended": False}
+    elif state == "dirty":
+        r.post_h_result = {"clean": False, "driven": ["MLHL"], "unverified": [], "jogged": []}
+    else:
+        r.post_h_result = {"clean": False, "driven": [], "unverified": ["MLHL"], "jogged": []}
+    with pytest.raises(Refused, match="post-H"):
+        r._arm_link("t")
+    assert not link.armed
+    fresh(link)
+    with pytest.raises(Refused, match="post-H"):
+        r.neutral(after_seek=True)
+    assert not link.armed and t_lines(port) == []
+
+
+def test_e05_emergency_h_waits_at_most_0_2_s_for_the_link_lock(rig):
+    r, link, port, con = rig
+    held, release = threading.Event(), threading.Event()
+
+    def holder():
+        with link._lock:
+            held.set()
+            release.wait(5)
+    th = threading.Thread(target=holder, daemon=True)
+    th.start()
+    held.wait(2)
+    done = []
+    t0 = time.monotonic()
+    th2 = threading.Thread(target=lambda: done.append(link.emergency_h()), daemon=True)
+    th2.start()
+    th2.join(1.0)
+    try:
+        assert done == [True] and port.lines()[-1] == "H" and time.monotonic() - t0 < 0.5
+    finally:
+        release.set()
+        th.join()
+
+
+def test_e03_recorder_close_returns_with_its_lock_held(tmp_path):
+    from snr.recorder import Recorder
+
+    rec = Recorder(tmp_path)
+    held, release = threading.Event(), threading.Event()
+
+    def holder():
+        with rec._lock:
+            held.set()
+            release.wait(10)
+    th = threading.Thread(target=holder, daemon=True)
+    th.start()
+    held.wait(2)
+    th2 = threading.Thread(target=rec.close, daemon=True)
+    t0 = time.monotonic()
+    th2.start()
+    th2.join(2.0)
+    try:
+        assert not th2.is_alive() and time.monotonic() - t0 < 2.0
+    finally:
+        release.set()
+        th.join()
+
+
+def test_c7c_ctrl_c_key_while_draining_input_sends_h_first(rig):
+    from snr.console import WindowsConsole
+
+    class M:
+        keys = ["\x03"]
+
+        def kbhit(self):
+            return bool(self.keys)
+
+        def getwch(self):
+            return self.keys.pop(0)
+    r, link, port, con = rig
+    r.console = WindowsConsole(M(), quickedit_off=False)
+    link.armed = True
+    with pytest.raises(KeyboardInterrupt):
+        r.drain_input()
+    assert port.lines()[-1] == "H" and not link.armed
+
+
+def test_e01_m2a_emergency_h_never_calls_the_recorder(rig):
+    r, link, port, con = rig
+    calls = []
+    for name in ("raw", "event", "step", "flush", "_locked_write", "_locked"):
+        setattr(r.recorder, name, lambda *a, _n=name, **k: calls.append(_n))
+    link.armed = True
+    assert link.emergency_h() is True
+    r.emergency_h()
+    assert calls == [] and port.lines()[-2:] == ["H", "H"] and not link.armed
+    assert len(link.emergency_tx) == 2
+
+
+@pytest.mark.parametrize("path", ["hold", "abort"])
+def test_c2_h2_and_h3_within_0_2_s_with_a_slow_disk(rig, monkeypatch, path):
+    import os
+
+    from snr.monitor import Trigger
+    from snr.runner import Abort
+
+    r, link, port, con = rig
+    times = _h_times(port)
+    real_write = r.recorder._write
+    monkeypatch.setattr(r.recorder, "_write", lambda fh, text: (time.sleep(0.25), real_write(fh, text))[1])
+    monkeypatch.setattr(os, "fsync", lambda fd: time.sleep(0.25))
+    r.service()                                        # a pass with the slow disk: nothing pending to record
+    if path == "hold":
+        r._hold("t", "t")
+    else:
+        with pytest.raises(Abort):
+            r.abort([Trigger("x", "y")])
+    assert len(times) >= 3 and times[2] - times[0] < 0.2, [round(t - times[0], 3) for t in times]
+
+
+# ---- smaller fixes
+@pytest.mark.parametrize("how", ["nan", "missing", "stale"])
+def test_s3_2_a_hip_with_no_fresh_position_counts_as_out(rig, how):
+    from snr.runner import Refused
+
+    r, link, port, con = rig
+    fresh(link)
+    r.service()
+    if how == "nan":
+        r.state.joints["FLHL"].pos = float("nan")
+    elif how == "missing":
+        del r.state.joints["FLHL"]
+    else:
+        t = time.monotonic()
+        for _ in range(r.s.joint_stale_lines + 1):     # FRONT keeps sending, FLHL's segment is gone
+            link.rx.put((t, _line("FRONT", [j for j in BOARD_JOINTS["FRONT"] if j != "FLHL"])))
+            link.rx.put((t, _line("LEFT", BOARD_JOINTS["LEFT"])))
+            link.rx.put((t, _line("RIGHT", BOARD_JOINTS["RIGHT"])))
+        r.service()
+    assert "FLKL" in r.knees_with_hip_out(["FLKL"])
+    with pytest.raises(Refused, match="no fresh hip position"):
+        r.refuse_knee_with_hip_out(["FLKL"], what="t")
+    with pytest.raises(Refused):
+        r.neutral(after_seek=True)
+    assert t_lines(port) == []
+
+
+def test_s3_3_the_session_file_folder_is_checked_and_saves_never_block(net, tmp_path, monkeypatch):
+    import json
+    from pathlib import Path
+
+    from snr import config
+    from snr.config import Session, Settings
+    from snr.console import ScriptedConsole
+    from snr.recorder import Recorder
+    from snr.runner import Runner
+
+    sync = tmp_path / "OneDrive"
+    sync.mkdir()
+    rec = Recorder(tmp_path)
+    link, port = real_link(rec)
+    with pytest.raises(SystemExit, match="session file's folder"):
+        Runner(Settings(out_dir=str(tmp_path)), Session(strokes=dict(S.STROKES), path=str(sync / "s.json")),
+               ScriptedConsole(), link=link, recorder=rec, net=net)
+    p = tmp_path / "s.json"
+    s = Session(strokes=dict(S.STROKES), path=str(p))
+    real = Path.write_text
+    monkeypatch.setattr(config.Path, "write_text", lambda self, *a, **k: (time.sleep(0.5), real(self, *a, **k))[1])
+    t0 = time.monotonic()
+    s.results["x"] = 1
+    s.save()
+    s.results["x"] = 2
+    s.save()
+    assert time.monotonic() - t0 < 0.1                 # the slow disk is the writer thread's
+    assert s.flush(5.0) and json.loads(p.read_text())["results"]["x"] == 2 and not (tmp_path / "s.json.tmp").exists()
+
+
+def test_s3_5_the_jogged_set_carries_into_the_stop_and_asks_fresh_watch(rig):
+    r, link, port, con = rig
+    r.post_h_result = {"clean": False, "driven": ["MLHL"], "unverified": [], "jogged": ["MLHL"]}
+    r._hold("stop_and_ask", "t")
+    assert "MLHL" in r.post_h["jogged"]
+
+
+def test_s3_6_s3_9_c1_posture_h_needs_a_clean_watch_and_keeps_old_pushes(rig, monkeypatch):
+    from snr import steps
+    from snr.runner import Refused, StopAndAsk
+
+    r, link, port, con = rig
+    old = {"pushes": [{"pwm": 128, "valid": True, "scale_kg": 20.0}]}
+    r.session.results["c1"] = {"FL": old}
+    stop = threading.Event()
+    th = _feeder(link, stop)
+    posture_h = []
+    real_tool_h, real_wait = r.tool_h, r.wait_post_h
+    monkeypatch.setattr(r, "tool_h", lambda why, **k: (posture_h.append(why), real_tool_h(why, **k))[1])
+    monkeypatch.setattr(r, "wait_post_h", lambda: real_wait() and not posture_h)
+    answers(con, [("Re-arm", "y")])
+    try:
+        with pytest.raises(StopAndAsk, match="hands off"):
+            steps.c1(r, ["FL"])
+    finally:
+        stop.set()
+        th.join()
+    assert posture_h and not any("Scale display" in q for q in con.prompts)
+    assert r.session.results["c1"]["FL"] is old                      # S3-9: the earlier pushes are kept
+    r.state.joints["FLHL"].pos = 570 / 1069
+    with pytest.raises(Refused):
+        steps.c1(r, ["FL"])
+    assert r.session.results["c1"]["FL"] is old
+
+
+def test_s3_7_one_failed_h_never_skips_the_rest_of_close(rig):
+    r, link, port, con = rig
+    real = port.write
+    n = {"i": 0}
+
+    def write(d):
+        n["i"] += 1
+        if n["i"] == 1:
+            raise OSError(5, "write timeout")
+        return real(d)
+    port.write = write
+    closed = []
+    sdk_close = link.sdk.close
+    link.sdk.close = lambda: (closed.append(1), sdk_close())
+    link.close()
+    assert port.lines().count("H") == 2 and closed
+
+
+def test_s3_8_the_first_dropped_row_is_said_once_and_the_total_at_exit(rig):
+    r, link, port, con = rig
+    r.recorder.dropped = 1
+    r.service()
+    r.recorder.dropped = 3
+    r.service()
+    assert sum("dropped a log row" in x for x in con.log) == 1
+    r.shutdown()
+    assert any("rows dropped on a lock timeout: 3" in x for x in con.log)
+
+
+def _knee_pos_for_c(r, c):
+    return {k: f"{1.0 - c / r.S[k]:.3f}" for k in ("FLKL", "FRKL", "MLKL", "MRKL", "RLKL", "RRKL")}
+
+
+@pytest.mark.parametrize("dev,ok", [((1.5, -1.5), True), ((3.0, 0.0), False), ((0.0, -2.5), False)])
+def test_f7_b5_knees_are_read_against_their_measured_angle(rig, dev, ok):
+    from snr import steps
+    from snr.runner import StopAndAsk
+
+    r, link, port, con = rig
+    pos = _knee_pos_for_c(r, 306.5)                    # the 0.80 m posture: interior about 68 deg
+    stop = threading.Event()
+    th = _batched_feeder(link, stop, gap=0.05, n=1, frame=lambda k: {"joint": {k_: {"pos": v} for k_, v in pos.items()}})
+    time.sleep(0.15)
+    r.service()
+    meas, _ = r.state.positions(r.S)
+    want = {k: r.kin.dims.hw_knee_interior_deg(meas[k]) for k in ("MLKL", "MRKL")}
+    answers(con, [("ML (LEFT) knee", f"{want['MLKL'] + dev[0]:.2f}"), ("MR (RIGHT) knee", f"{want['MRKL'] + dev[1]:.2f}")])
+    res = {}
+    try:
+        if ok:
+            steps.b5_inclinometer(r, res)
+        else:
+            with pytest.raises(StopAndAsk, match="B5 knees"):
+                steps.b5_inclinometer(r, res)
+    finally:
+        stop.set()
+        th.join()
+    assert abs(want["MLKL"] - 68.0) < 3.0 and set(res["inclinometer"]["deviation"]) == {"MLKL", "MRKL"}

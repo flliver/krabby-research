@@ -3,6 +3,10 @@
 
     python stand_runner.py --session session.json [--settings config/runner_settings.json] [--port COM6]
                            [--ckpt C:\\path\\model_1500.pt]
+    python stand_runner.py soak --seconds 60 [--settings ...] [--port COM6] [--out DIR]
+
+``soak`` (A4, first): opens the port, SENDS NOTHING, logs every line's receipt time and prints the read-batch gaps,
+lines per batch and frames per board per second, and the limits they imply (snr/soak.py). No torch needed.
 
 ``session.json`` carries the six ``KNEE ... travel=`` strokes from B1's full C (see config/session_template.json);
 the runner refuses to start without them. Runtime imports: torch, numpy, pyserial and this repo only.
@@ -44,7 +48,35 @@ def _console_close_handler(runner) -> None:
         pass
 
 
+def soak_main(argv) -> int:
+    ap = argparse.ArgumentParser(prog="stand_runner.py soak", description="receive-only port soak (sends nothing)")
+    ap.add_argument("--seconds", type=float, default=60.0)
+    ap.add_argument("--settings", default=str(HERE / "config" / "runner_settings.json"))
+    ap.add_argument("--port", help="override settings.port")
+    ap.add_argument("--out", help="override settings.out_dir")
+    a = ap.parse_args(argv)
+    if not 1.0 <= a.seconds <= 3600.0:
+        ap.error("--seconds must be 1-3600")
+
+    from snr.config import Settings  # noqa: PLC0415
+    from snr.link import target_for  # noqa: PLC0415
+    from snr.recorder import out_dir_problem  # noqa: PLC0415
+    from snr.soak import soak  # noqa: PLC0415
+
+    over = {k: v for k, v in (("port", a.port), ("out_dir", a.out)) if v}
+    settings = Settings.load(a.settings, **over)
+    bad = out_dir_problem(settings.out_dir)
+    if bad:
+        raise SystemExit("refusing to start: " + bad)
+    soak(target_for(settings.port), baud=settings.baud, seconds=a.seconds, out_dir=settings.out_dir,
+         settings=settings)
+    return 0
+
+
 def main(argv=None) -> int:
+    argv = sys.argv[1:] if argv is None else list(argv)
+    if argv[:1] == ["soak"]:
+        return soak_main(argv[1:])
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--session", required=True, help="per-session JSON (knee strokes; results are written back)")
     ap.add_argument("--settings", default=str(HERE / "config" / "runner_settings.json"))
