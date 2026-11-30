@@ -147,9 +147,10 @@ class Monitor:
             out += self.leg_spread(meas, driving=driving)
             if self.imu_live:
                 imu = state.imu
-                if imu is None or not imu.valid or now - imu.t > self.s.imu_max_age_s:
+                if imu is None or not imu.valid or state.imu_frames_behind() > s.joint_stale_lines:
                     out.append(Trigger("imu_lost", "imu_mode is live but the IMU sample is missing, invalid or "
-                                                   f"older than {self.s.imu_max_age_s:g} s: the tilt rule cannot run"))
+                                                   f"missing from more than {s.joint_stale_lines} FRONT frames: the "
+                                                   "tilt rule cannot run"))
                 else:
                     out += self.tilt(imu)
         return out
@@ -187,7 +188,7 @@ class Monitor:
             samples = list(dq)
             t_new = samples[-1][0]
             run_start = None
-            for (t, raw, pwm, en, pos) in reversed(samples):
+            for (t, raw, pwm, en, pos, *_b) in reversed(samples):
                 if abs(pwm) >= s.prestall_pwm:
                     run_start = t
                 else:

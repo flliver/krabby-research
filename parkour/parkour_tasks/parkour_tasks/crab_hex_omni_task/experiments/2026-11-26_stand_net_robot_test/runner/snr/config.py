@@ -56,7 +56,6 @@ class Settings:
     post_h_watch_s: float = 1.0                # after every H: telemetry must show every joint undriven
     post_h_skip_frames: int = 2                # after the first receipt batch past the H, a joint's first frames
                                                # may still predate the H at the board (one frame plus FRONT's relay)
-    imu_max_age_s: float = 0.5
     table_hip_max: float = 560.0
     table_hip_abort_margin: float = 20.0
     floor_hip_band: tuple = (337.0, 594.0)     # D6: posture map 0.80-0.91 m (397-534) + 60
@@ -155,7 +154,6 @@ class Settings:
         rng("wrong_way_margin_edges", 2.0, 30.0)
         rng("leg_spread_edges", 10.0, 150.0)
         rng("tilt_rad", 0.02, 0.2)
-        rng("imu_max_age_s", 0.1, 1.0)
         rng("post_h_watch_s", 0.5, 3.0)
         if self.table_hip_max != 560.0:
             out.append("table_hip_max is PLAN's 560")
@@ -196,6 +194,12 @@ class Settings:
         if not all(60 <= int(p) <= 150 for p in self.c1_pwms):
             out.append(f"c1_pwms {self.c1_pwms}: each 60-150 (+ = extend)")
         rng("c1_push_s", 0.2, 1.0)
+        try:     # review r4 #8: the push must hold enough driven frames (~19.5 a second, ~3 lost to the ramp)
+            if float(self.c1_push_s) * 19.5 - 3 < int(self.c1_still_frames):
+                out.append(f"c1_push_s {self.c1_push_s} gives fewer than c1_still_frames {self.c1_still_frames} "
+                           "driven frames (~19.5 frames a second, ~3 lost to the PWM ramp): every push would be invalid")
+        except (TypeError, ValueError):
+            pass
         rng("c1_still_frames", 3, 10)
         rng("c1_backdrive_s", 0.0, 10.0)
         rng("settle_timeout_s", 3.0, 60.0)
@@ -223,7 +227,7 @@ PROVISIONAL = {
                              "11-30: 1, rarely 2-3)",
     "joint_stale_lines": "B3 / the A4 soak (C11, runner addition)",
     "link_silence_s": "the A4 soak (runner addition: above the batch max, 11-30 max 0.41 s; below fw3's watchdog)",
-    "post_h_skip_frames": "the A4 soak (one board frame plus FRONT's relay)",
+    "post_h_skip_frames": "runner choice (one board frame plus FRONT's relay; not measurable by a receive-only soak)",
     "loop_stall_extra_s": "B3 (PLAN 100 ms: the absolute gap between runner service passes)",
     "net_hz": "B3 (command rate)",
     "max_step_counts": "B2/B3 (per-step change limit)",
@@ -235,12 +239,25 @@ PROVISIONAL = {
 }
 
 
+def _json_default(o):
+    """numpy scalars / arrays as numbers (``.item()`` / ``.tolist()``); anything else as its repr."""
+    for attr in ("item", "tolist"):
+        f = getattr(o, attr, None)
+        if callable(f):
+            try:
+                return f()
+            except Exception:  # noqa: BLE001
+                pass
+    return repr(o)
+
+
 #: settings removed in round 4, with what replaced them (a settings file that still sets one is refused)
 RETIRED = {
     "follower_age_s": "host-time follower age; now follower_stale_frames (board time) and link_silence_s",
     "front_age_s": "now link_silence_s (every board, host time)",
     "c1_still_s": "now c1_still_frames",
     "b5_knee_lr_tol_deg": "now b5_knee_meas_tol_deg (each reading vs its knee's measured angle)",
+    "imu_max_age_s": "host-time IMU age; the IMU is now stale after joint_stale_lines FRONT frames without it",
 }
 
 
@@ -269,7 +286,7 @@ class Session:
         if not self.path:
             return
         data = json.dumps({"strokes": self.strokes, "results": self.results}, indent=1, sort_keys=True,
-                          default=repr) + "\n"
+                          default=_json_default) + "\n"
         with self._wlock:
             self._pending = data
             if self._writer is None or not self._writer.is_alive():
@@ -285,8 +302,12 @@ class Session:
                     return
             try:
                 tmp = Path(self.path + ".tmp")
-                tmp.write_text(data)
+                with open(tmp, "w", encoding="utf-8") as fh:
+                    fh.write(data)
+                    fh.flush()
+                    os.fsync(fh.fileno())
                 os.replace(tmp, self.path)
+                self.write_error = None
             except Exception as exc:  # noqa: BLE001
                 self.write_error = f"{type(exc).__name__}: {exc}"
 

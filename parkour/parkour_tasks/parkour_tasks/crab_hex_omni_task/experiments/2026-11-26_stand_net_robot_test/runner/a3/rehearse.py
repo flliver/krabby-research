@@ -278,6 +278,19 @@ class Session:
             (self.dir / "fw_tx.log").write_text("\n".join(f"{t:.3f} {ln}" for t, ln in self.host.tx_log if keep(ln)))
             (self.dir / "fw_rx.log").write_text("\n".join(f"{t:.3f} {ln}" for t, ln in self.host.rx_log))
         self.results["plant_fallbacks"] = self.host.plant.fallbacks
+        # review r4 #2: a torn or fused line (two role tags, or a role tag mid-line) never happens on the robot;
+        # any in the runner's raw.log is a harness failure
+        torn = []
+        try:
+            raw = (self.child.recorder_dir / "raw.log").read_text(errors="replace").splitlines()
+            tags = ("FRONT;", "LEFT ;", "RIGHT;", "UNKWN;")
+            for ln in raw:
+                parts = ln.split("\t", 3)
+                if len(parts) == 4 and parts[2] == "RX" and sum(parts[3].count(tg) for tg in tags) > 1:
+                    torn.append(parts[3][:120])
+        except Exception as exc:  # noqa: BLE001
+            torn.append(f"raw.log unreadable: {exc!r}")
+        self.check("no_torn_lines", not torn, torn=len(torn), first=torn[:2])
         if self.host.batches is not None and len(self.host.batch_log) > 1:
             rel = [t for t, _ in self.host.batch_log]
             g = sorted(b - a for a, b in zip(rel, rel[1:]))

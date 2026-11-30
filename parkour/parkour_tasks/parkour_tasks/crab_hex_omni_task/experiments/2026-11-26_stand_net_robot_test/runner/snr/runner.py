@@ -24,7 +24,6 @@ from .kin import HIP_FULL_COUNTS, Kin
 from .link import Disarmed, Link
 from .monitor import Monitor, Trigger
 from .obs import ImuSample, JointState, ObsBuilder, Pins
-from .telemetry import BATCH_JOIN_S
 
 
 class Abort(Exception):
@@ -180,6 +179,7 @@ class Runner:
         self._hold_test = None
         self._logging_flagged = False
         self._drops_said = 0                 # S3-8: the recorder's dropped-row count last said on the console
+        self._session_err_said = None
         self._gaps: list = []                # service-loop gaps above 30 ms (gap, armed, step): recorded at exit
         self.self_check = self.warm_up()
         self.recorder.event("start", settings=settings.to_dict(), strokes=self.S, ckpt_sha256=self.net.ckpt_sha256,
@@ -280,6 +280,12 @@ class Runner:
             self._drops_said = self.recorder.dropped
             self.say(f"WARNING: the recorder dropped a log row on a lock timeout ({self.recorder.dropped} so far; the "
                      "total is in 'status' and printed at exit)")
+        werr = getattr(self.session, "write_error", None)
+        if werr and werr != self._session_err_said:
+            self._session_err_said = werr
+            self.say(f"WARNING: the session file could not be written ({werr}): results since the last good save "
+                     "are only in the recorder's events; fix the disk or file, then 'status' (review r4 #4)")
+            self.recorder.event("session_write_error", error=werr)
         if self.recorder.logging_failed and not self._logging_flagged:
             self._logging_flagged = True
             self.stop_and_ask(f"the recorder cannot write ({self.recorder.logging_failed}): fix the log disk, then "
@@ -291,10 +297,10 @@ class Runner:
             except Exception:  # queue.Empty
                 break
             n += 1
-            ph = self.post_h
-            if ph is not None and ph["t_b1"] is None and t >= ph["t_w"]:
-                ph["t_b1"] = t                 # the first receipt batch after the H write (see _post_h_service)
             ev = self.state.feed(line, t)
+            ph = self.post_h
+            if ph is not None and ph["b1"] is None and self.state.batch_t0 > ph["t_w"]:
+                ph["b1"] = self.state.batches  # the first read batch that STARTED after the H write (_post_h_frames)
             trig += self.monitor.on_event(ev)
             if ev.kind == "telemetry":
                 trig += self.monitor.on_joints(self.state, ev.data.get("joints", ()))
@@ -353,15 +359,21 @@ class Runner:
             self.link.send_h()
         except Exception:
             # the H write failed: never leave a clean result behind (a later arm must not go on), and a watch that
-            # is running must not end clean either (J2)
+            # is running must not end clean either (J2). H #2 and #3 are still tried (as Link.close does, S3-7).
             self.post_h_result = {**prev, "clean": False, "note": "H write failed"}
             if self.post_h is not None:
                 self.post_h["dirty"] = True
                 self.post_h["note"] = "H write failed"
+            for _ in range(2):
+                time.sleep(0.05)
+                try:
+                    self.link.send_h()
+                except Exception:  # noqa: BLE001
+                    pass
             raise
         t_w = time.monotonic()
         jog = set(jogged) | carried | (self.post_h["jogged"] if self.post_h else set())
-        self.post_h = {"t0": t_w, "t_w": t_w, "t_b1": None, "until": t_w + self.s.post_h_watch_s, "jogged": jog,
+        self.post_h = {"t0": t_w, "t_w": t_w, "b1": None, "until": t_w + self.s.post_h_watch_s, "jogged": jog,
                        "dirty": False, "last_resend": t_w, "driven": [], "extended": False}
         self.post_h_result = None
         for _ in range(2):
@@ -374,15 +386,16 @@ class Runner:
 
     def _post_h_frames(self, n: str) -> list:
         """A joint's frames that show the board AFTER the H (HOST_REVIEW_3 B2: judged in the stream, never on host
-        time): frames received after the first receipt batch that follows the H write, minus that joint's first
-        ``post_h_skip_frames`` of them (a frame produced before the H took effect -- one board frame plus FRONT's
-        relay -- may still arrive there). On the laptop a batch holds frames up to ~0.41 s old; only the first
-        batch after the write can hold frames from before it."""
+        time), by read-batch membership: only frames of batches LATER than the first batch that started after the
+        H write (strictly), minus that joint's first ``post_h_skip_frames`` of them (one board frame plus FRONT's
+        relay). A batch already open at the write and the first batch after it may both hold frames from before
+        the H (on the laptop a batch holds frames up to ~0.41 s old); a later batch was read after the first one
+        drained the port, so its frames were made after the write. Samples are ``(t, raw, pwm, en, pos, batch)``
+        (:data:`~snr.telemetry.BATCH_JOIN_S` joins a batch's lines, stamped one by one)."""
         ph = self.post_h
-        if ph is None or ph["t_b1"] is None:
+        if ph is None or ph["b1"] is None:
             return []
-        after = ph["t_b1"] + BATCH_JOIN_S
-        frames = [f for f in self.state.samples.get(n, ()) if f[0] > after]
+        frames = [f for f in self.state.samples.get(n, ()) if f[5] > ph["b1"]]
         return frames[int(self.s.post_h_skip_frames):]
 
     def _post_h_service(self, now: float) -> None:
@@ -541,7 +554,9 @@ class Runner:
             if h not in meas:
                 out[k] = "no position (missing or NaN)"
             elif self.state.joint_lines_behind(h) > self.s.joint_stale_lines \
-                    or self.state.age(L.board_of(h), now) > self.s.link_silence_s:
+                    or self.state.age(L.board_of(h), now) > self.s.link_silence_s \
+                    or (L.board_of(h) != "FRONT"
+                        and self.state.follower_frames_behind(L.board_of(h)) > self.s.follower_stale_frames):
                 out[k] = "stale"
             elif meas[h] > self.s.table_hip_max:
                 out[k] = round(meas[h], 1)
@@ -1063,7 +1078,15 @@ class Runner:
                 pass
             flush = getattr(self.session, "flush", None)
             if callable(flush):
-                flush()
+                ok = flush()
+                werr = getattr(self.session, "write_error", None)
+                if not ok or werr:
+                    msg = f"the session file may not be saved (writer done: {ok}; last error: {werr})"
+                    self.recorder.event("session_write_error", error=msg)
+                    try:
+                        self.say("WARNING: " + msg)
+                    except Exception:  # noqa: BLE001
+                        pass
             self.recorder.close()
 
 

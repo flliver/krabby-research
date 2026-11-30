@@ -119,24 +119,33 @@ def fresh(link, pos="0.500", pwm=0, en=0):
         link.rx.put((t, {"FRONT": "FRONT;", "LEFT": "LEFT ;", "RIGHT": "RIGHT;"}[role] + " " + ";".join(segs)))
 
 
-def batch(link, n=1, t=None, **kw):
-    """One receipt batch: ``n`` frames per board, all stamped at one host time (the laptop's batching)."""
+#: TeeSerial.readline stamps each line as it returns it: ~0.4-1 ms apart inside one read batch (review r4 #1)
+LINE_DT = 0.0007
+
+
+def batch(link, n=1, t=None, dt=LINE_DT, **kw):
+    """One receipt batch: ``n`` frames per board, each LINE stamped ``dt`` after the previous one (the laptop's
+    batching, read line by line). Returns the last stamp."""
     t = time.monotonic() if t is None else t
+    k = 0
     for _ in range(n):
         for role, joints in BOARD_JOINTS.items():
             segs = [f"{j} {'nan' if j[2:] == 'HY' else kw.get('pos', '0.500')} 19 0 {kw.get('en', 0)} {kw.get('en', 0)} "
                     f"0 {kw.get('pwm', 0)} -500 1" for j in joints]
-            link.rx.put((t, {"FRONT": "FRONT;", "LEFT": "LEFT ;", "RIGHT": "RIGHT;"}[role] + " " + ";".join(segs)))
+            link.rx.put((t + k * dt, {"FRONT": "FRONT;", "LEFT": "LEFT ;", "RIGHT": "RIGHT;"}[role] + " "
+                         + ";".join(segs)))
+            k += 1
+    return t + max(0, k - 1) * dt
 
 
 def past_first_batch(r, link):
     """After an H: the first receipt batch (ignored by the watch) and the skipped frames, all clean."""
     batch(link)
     r.service()
-    time.sleep(0.01)
+    time.sleep(0.03)                                  # > BATCH_JOIN_S: a separate read batch
     batch(link, n=r.s.post_h_skip_frames)
     r.service()
-    time.sleep(0.01)
+    time.sleep(0.03)
 
 
 def t_lines(port, since=0):
@@ -274,16 +283,21 @@ def test_m11_tilt_by_pitch_alone(rig):
 
 
 def test_m13_a_stale_imu_is_imu_lost(rig):
+    """In board time (review r4 #6): the IMU segment missing from more than joint_stale_lines FRONT frames."""
     from snr.telemetry import ImuRecord
 
     r, link, *_ = rig
     m = r.monitor
     m.armed, m.stage, m.imu_live = True, "floor", True
-    fresh(link)
-    r.service_no_abort = None
-    r.state.imu = ImuRecord((0.0, 0.0, 9.81), (0, 0, 0), 25.0, True, time.monotonic() - 2.0)
-    trig = m.periodic(time.monotonic(), r.state, r.S)
-    assert any(t.rule == "imu_lost" for t in trig)
+    st = r.state
+    st.imu = ImuRecord((0.0, 0.0, 9.81), (0, 0, 0), 25.0, True, time.monotonic() - 2.0)   # host-old: irrelevant
+    st.imu_front_at = st.front_frames
+    for i in range(r.s.joint_stale_lines + 1):        # FRONT frames without an IMU segment
+        st.feed(_line("FRONT", BOARD_JOINTS["FRONT"]), time.monotonic())
+        st.feed(_line("LEFT", BOARD_JOINTS["LEFT"]), time.monotonic())
+        st.feed(_line("RIGHT", BOARD_JOINTS["RIGHT"]), time.monotonic())
+        trig = m.periodic(time.monotonic(), st, r.S)
+        assert any(t.rule == "imu_lost" for t in trig) == (i == r.s.joint_stale_lines), i
 
 
 def test_m15_arm_refuses_a_knee_without_E(rig):
@@ -1057,15 +1071,16 @@ def test_n03_b2_driven_frames_in_the_first_batch_and_the_skipped_frames_are_not_
     post_h_skip_frames frames may predate the H at the board: driven there is never STILL DRIVEN, however late
     on the host clock they arrive."""
     r, link, port, con = rig
+    r.s.post_h_watch_s = 1.0                          # the default: room for batches after the excluded one
     r.tool_h("t")
     time.sleep(0.3)                                   # far past any host-time grace
     batch(link, n=6, pwm=150, en=1)                   # the first batch: 6 driven frames per board
     r.service()
-    time.sleep(0.02)
+    time.sleep(0.03)
     for _ in range(r.s.post_h_skip_frames):           # then the skipped frames, driven too
         batch(link, pwm=150, en=1)
         r.service()
-        time.sleep(0.02)
+        time.sleep(0.03)
     stop = threading.Event()
     th = _feeder(link, stop)                          # then clean frames
     try:
@@ -1397,11 +1412,13 @@ def _batched_feeder(link, stop, *, gap=0.3, n=6, frame=None):
         k = 0
         while not stop.is_set():
             t = time.monotonic()
+            i = 0
             for _ in range(n):
                 kw = frame(k) if frame else {}
                 k += 1
                 for role, joints in BOARD_JOINTS.items():
-                    link.rx.put((t, kw.get("line", {}).get(role) or _seg_line(role, joints, kw)))
+                    link.rx.put((t + i * LINE_DT, kw.get("line", {}).get(role) or _seg_line(role, joints, kw)))
+                    i += 1
             stop.wait(gap)
     th = threading.Thread(target=run, daemon=True)
     th.start()
@@ -1692,7 +1709,7 @@ def test_r02_arm_link_refuses_any_unclean_watch(rig, state):
 
     r, link, port, con = rig
     if state == "running":
-        r.post_h = {"t0": 0, "t_w": 0, "t_b1": None, "until": time.monotonic() + 60, "jogged": set(), "dirty": False,
+        r.post_h = {"t0": 0, "t_w": 0, "b1": None, "until": time.monotonic() + 60, "jogged": set(), "dirty": False,
                     "last_resend": 0, "driven": [], "extended": False}
     elif state == "dirty":
         r.post_h_result = {"clean": False, "driven": ["MLHL"], "unverified": [], "jogged": []}
@@ -1956,3 +1973,143 @@ def test_f7_b5_knees_are_read_against_their_measured_angle(rig, dev, ok):
         stop.set()
         th.join()
     assert abs(want["MLKL"] - 68.0) < 3.0 and set(res["inclinometer"]["deviation"]) == {"MLKL", "MRKL"}
+
+
+# ---- round 4: the round's fable review
+@pytest.mark.parametrize("dt", [0.0, 0.0005, 0.001, 0.0156])
+def test_review_r4_driven_first_batch_with_per_line_stamps_is_not_still_driven(rig, dt):
+    """Major 1: a first batch of 8 driven pre-H frames per board, its lines stamped one by one (up to Windows'
+    15.6 ms tick), is excluded whole: no false STILL DRIVEN."""
+    r, link, port, con = rig
+    r.s.post_h_watch_s = 1.0
+    r.tool_h("t")
+    time.sleep(0.3)
+    batch(link, 8, pwm=150, en=1, dt=dt if dt < 0.015 else 0.0, t=time.monotonic())
+    if dt >= 0.015:                                    # a batch read across a clock tick: two stamps 15.6 ms apart
+        batch(link, 2, pwm=150, en=1, dt=0.0, t=time.monotonic() + dt)
+    r.service()
+    time.sleep(0.05)
+    stop = threading.Event()
+    th = _feeder(link, stop)
+    try:
+        assert r.wait_post_h() is True
+    finally:
+        stop.set()
+        th.join()
+    assert not any("STILL DRIVEN" in x for x in con.log)
+
+
+@pytest.mark.parametrize("dt", [0.0, 0.0005, 0.001])
+def test_review_r4_one_batch_then_silence_is_unverified(rig, dt):
+    """Major 1, the fail-open side: one batch (lines stamped one by one), then silence: never clean."""
+    r, link, port, con = rig
+    r.tool_h("t")
+    batch(link, 8, dt=dt)
+    assert r.wait_post_h() is False and r.post_h_result["unverified"]
+
+
+def test_review_r4_a_line_stamped_with_the_h_write_is_not_the_first_batch(rig):
+    """A line read before the H write in the same clock tick (t == t_w) belongs to the batch already open: the
+    first post-H batch is the next one, and its driven pre-H frames are excluded."""
+    r, link, port, con = rig
+    r.s.post_h_watch_s = 1.0
+    r.tool_h("t")
+    batch(link, n=1, t=r.post_h["t_w"], dt=0.0)
+    r.service()
+    time.sleep(0.3)
+    batch(link, n=8, pwm=150, en=1)
+    r.service()
+    time.sleep(0.05)
+    stop = threading.Event()
+    th = _feeder(link, stop)
+    try:
+        assert r.wait_post_h() is True
+    finally:
+        stop.set()
+        th.join()
+    assert not any("STILL DRIVEN" in x for x in con.log)
+
+
+def test_review_r4_a_failed_first_h_still_tries_h2_and_h3(rig):
+    r, link, port, con = rig
+    real = port.write
+    n = {"i": 0}
+
+    def write(d):
+        n["i"] += 1
+        if n["i"] == 1:
+            raise OSError(5, "write timeout")
+        return real(d)
+    port.write = write
+    with pytest.raises(OSError):
+        r._hold("t", "t")
+    assert port.lines().count("H") == 2 and not r.post_h_clean()
+
+
+@pytest.mark.parametrize("how", ["follower_frames", "link_silence"])
+def test_review_r4_a_silent_follower_hip_counts_as_out(rig, how):
+    r, link, port, con = rig
+    fresh(link)
+    r.service()
+    if how == "follower_frames":                        # FRONT streams, LEFT is gone
+        for _ in range(r.s.follower_stale_frames + 1):
+            r.state.feed(_line("FRONT", BOARD_JOINTS["FRONT"]), time.monotonic())
+    else:
+        r.state.board_t["LEFT"] = time.monotonic() - 1.0
+    assert r.knees_with_hip_out(["MLKL"]) == {"MLKL": "stale"}
+    assert r.knees_with_hip_out(["FLKL"]) == {}
+
+
+def test_review_r4_a_session_write_error_is_said_and_shown(rig, tmp_path):
+    from snr import steps
+
+    r, link, port, con = rig
+    bad = tmp_path / "is_a_dir"
+    bad.mkdir()
+    (bad / "x").write_text("x")                           # os.replace onto a non-empty directory fails
+    r.session.path = str(bad)
+    r.session.results["x"] = 1
+    r.session.save()
+    r.session.flush(5.0)
+    assert r.session.write_error
+    r.service()
+    assert any("session file could not be written" in x for x in con.log)
+    steps.status(r)
+    assert any("session file write error" in x and "None" not in x.split("session file write error")[1] for x in con.log)
+
+
+def test_review_r4_session_json_keeps_numpy_numbers(tmp_path):
+    import json
+
+    import numpy as np
+
+    from snr.config import Session
+
+    s = Session(strokes={}, path=str(tmp_path / "s.json"))
+    s.results["a"] = {"n": np.int64(3), "f": np.float32(0.5), "v": np.array([1, 2])}
+    s.save()
+    assert s.flush(5.0)
+    assert json.loads((tmp_path / "s.json").read_text())["results"]["a"] == {"n": 3, "f": 0.5, "v": [1, 2]}
+
+
+def test_review_r4_c1_push_too_short_for_its_still_frames_is_refused():
+    from snr.config import Settings
+
+    assert any("c1_push_s" in p for p in Settings(c1_push_s=0.2).problems())
+    assert Settings().problems() == []
+
+
+def test_review_r4_soak_skips_the_start_up():
+    from snr.config import Settings
+    from snr.soak import analyse
+
+    rx = [(0.0, "Krabby Ready PINS_REV3_UNO_V02. FLHY")]
+    t = 2.5                                              # a 2.5 s reset / election, then streaming at 0.156 s batches
+    for _ in range(40):
+        for k in range(9):
+            for role in BOARD_JOINTS:
+                rx.append((t + 0.0007 * k, _line(role, BOARD_JOINTS[role])))
+        t += 0.156
+    a = analyse(rx, Settings())
+    assert a["startup_s"] == pytest.approx(2.5) and a["gaps_s"]["max"] < 0.2 and not a["notes"]
+    assert a["batch_span_s"]["max"] < 0.03 and a["monotonic_resolution_s"] is not None

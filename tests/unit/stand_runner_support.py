@@ -51,7 +51,7 @@ def trainer_fixture():
 TEST_WALL_S = 60.0
 
 
-class WallClockHang(Exception):
+class WallClockHang(BaseException):
     """Raised in the main thread by :func:`wall_clock_guard` when a test outlives ``TEST_WALL_S``."""
 
 

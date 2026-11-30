@@ -137,7 +137,8 @@ def status(r) -> None:
           f"{r.recorder.dir}")
     r.say(f"  strokes {r.S}  results keys {sorted(r.session.results)}  homes stale {r.homes_stale}")
     r.say(f"  recorder: rows dropped on a lock timeout {r.recorder.dropped}; logging failed "
-          f"{r.recorder.logging_failed}; post-H watch {'running' if r.post_h else r.post_h_result}")
+          f"{r.recorder.logging_failed}; post-H watch {'running' if r.post_h else r.post_h_result}; session file "
+          f"write error {getattr(r.session, 'write_error', None)}")
 
 
 def set_stage(r, stage: str) -> None:

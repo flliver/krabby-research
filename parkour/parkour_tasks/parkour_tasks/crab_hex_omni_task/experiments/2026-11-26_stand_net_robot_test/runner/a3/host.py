@@ -76,6 +76,7 @@ class Host:
         self._tx_buf = b""
         self.batches = BatchGaps() if batched else None
         self._held = b""
+        self._out = b""                                 # bytes for the runner the PTY has not taken yet
         self._release_at = 0.0
         self.batch_log: list[tuple[float, int]] = []     # (release time, bytes) in batched mode
 
@@ -169,10 +170,23 @@ class Host:
             self.rx_log.append((now, line.decode("ascii", "replace").strip()))
 
     def _write_runner(self, data: bytes) -> None:
-        try:
-            os.write(self.master, data)
-        except (BlockingIOError, OSError):
-            pass
+        """Queue ``data`` for the runner and write as much as the PTY takes now; the rest goes out on the next loop
+        passes (review r4 #2: a non-blocking write takes at most ~9.7 kB, and dropping the remainder tore and fused
+        lines). Bytes are never dropped."""
+        self._out += data
+        self._flush_out()
+
+    def _flush_out(self) -> None:
+        while self._out:
+            try:
+                n = os.write(self.master, self._out)
+            except BlockingIOError:
+                return
+            except OSError:
+                return
+            if n <= 0:
+                return
+            self._out = self._out[n:]
 
     def _loop(self) -> None:
         self._t0 = time.time()
@@ -184,6 +198,7 @@ class Host:
                 self._t0 = time.time() - self._sim / max(self.speed, 1e-6)
                 continue
             with self.lock:
+                self._flush_out()
                 self._read_runner(now)
                 self.plant.sync_inputs()
                 self.b.advance_millis(10)

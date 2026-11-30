@@ -5,7 +5,7 @@ apart, max 0.36-0.41 s), so a frame received now may be up to one batch gap old.
 are counts in the stream (HOST_REVIEW_3 B1): FRONT's own frames (about 19.5 per second; FRONT relays about one
 line per follower per FRONT frame), each board's line count, and the per-joint taps (every frame, not the latest
 record per service pass). Receipt batches are tracked too (lines received within ``BATCH_JOIN_S`` of the previous
-one), for the soak, B3's report and the post-H watch's "after H".
+one), for the soak, B3's report and the post-H watch's "after H": every sample carries its batch number.
 
 Per line it classifies: telemetry (``FRONT;`` / ``LEFT ;`` / ``RIGHT;`` / ``UNKWN;`` joint segments, FRONT's IMU
 and BATT), ``SENS``, ``ERR``, ``CAL``, ``VER``, boot / role-election evidence, and other text.
@@ -42,8 +42,11 @@ KNEE_TRAVEL_RE = re.compile(r"^CAL (\w+) KNEE (\w+KL) .*\btravel=(\d+)")
 #: FRONT's relay-loss line (arduino.ino: more than 337 B of follower data without a newline; the whole follower
 #: line is dropped; printed at most once a second per follower). HOST_REVIEW_3 B4: one lost follower line.
 ERR_FWD_RE = re.compile(r"^ERR FWD (LEFT|RIGHT): line overflow")
-#: two lines received within this of each other belong to one read batch
-BATCH_JOIN_S = 0.005
+#: two lines received within this of each other belong to one read batch. Lines of one batch are stamped one by one
+#: as readline returns them (~0.4-1 ms apart: a 24-line batch spans ~11-22 ms), and on Windows before Python 3.13
+#: ``time.monotonic()`` ticks at 15.6 ms, so a batch read across a tick shows a 15.6 ms step: 20 ms joins both.
+#: Two real batches closer than this merge into one, which only widens the post-H watch's excluded first batch.
+BATCH_JOIN_S = 0.020
 
 
 @dataclass
@@ -136,8 +139,8 @@ def classify(line: str, t: float) -> Event:
 
 
 class RobotState:
-    """The latest record per joint, per-board line times and counts, SENS codes, IMU, raw-count windows, and the
-    stream counts that stand in for board time (see the module docstring)."""
+    """The latest record per joint, per-board line times and counts, SENS codes, IMU, raw-count windows (samples
+    are ``(t, raw, pwm, en, pos, batch)``), and the stream counts that stand in for board time (see the module docstring)."""
 
     def __init__(self, *, window_s: float = 2.0):
         self.joints: dict[str, JointRecord] = {}
@@ -146,6 +149,7 @@ class RobotState:
         self.sens: dict[str, str] = {}
         self.sens_roles: set = set()
         self.imu: ImuRecord | None = None
+        self.imu_front_at: int | None = None                   # front_frames when the IMU segment last parsed
         self.window_s = float(window_s)
         self.samples: dict[str, collections.deque] = collections.defaultdict(collections.deque)
         self.frames: dict[str, int] = collections.defaultdict(int)
@@ -228,6 +232,7 @@ class RobotState:
                 imu = parse_imu_segment(toks, ev.t)
                 if imu is not None:
                     self.imu = imu
+                    self.imu_front_at = self.front_frames
                 continue
             if toks[0] == "BATT":
                 continue
@@ -236,12 +241,13 @@ class RobotState:
                 continue
             self.joints[jr.name] = jr
             self.frames[jr.name] += 1
-            self.joint_line_at[jr.name] = self.board_lines[role]
+            board = L.board_of(jr.name) if jr.name in L.HIPS_KNEES else role
+            self.joint_line_at[jr.name] = self.board_lines[board]
             names.append(jr.name)
             for tap in self.taps.get(jr.name, ()):
                 tap.append(jr)
             dq = self.samples[jr.name]
-            dq.append((ev.t, jr.raw, jr.pwm, jr.en, jr.pos))
+            dq.append((ev.t, jr.raw, jr.pwm, jr.en, jr.pos, self.batches))
             while dq and ev.t - dq[0][0] > self.window_s:
                 dq.popleft()
         ev.data["joints"] = names
@@ -271,6 +277,10 @@ class RobotState:
         at = self.board_front_at.get(role)
         return math.inf if at is None else self.front_frames - at
 
+    def imu_frames_behind(self) -> float:
+        """FRONT frames since the IMU segment last parsed (inf if never): board time, as the followers."""
+        return math.inf if self.imu_front_at is None else self.front_frames - self.imu_front_at
+
     def joint_lines_behind(self, n: str) -> float:
         """Lines of the joint's own board received since its segment last parsed (inf if never)."""
         at = self.joint_line_at.get(n)
@@ -290,10 +300,7 @@ class RobotState:
 
             def __exit__(self_inner, *exc):
                 for n, lst in self_inner.lists.items():
-                    try:
-                        state.taps[n].remove(lst)
-                    except ValueError:
-                        pass
+                    state.taps[n] = [x for x in state.taps[n] if x is not lst]     # by identity, never by equality
                 return False
         return _Tap()
 
@@ -326,7 +333,7 @@ class RobotState:
             last = list(dq)[-frames:]
             if len(last) < frames or (since is not None and last[0][0] < since):
                 return False
-            for (_, _, pwm, en, _) in last:
+            for (_, _, pwm, en, *_) in last:
                 if en != 0 or abs(pwm) >= 20:
                     return False
         return True
