@@ -23,7 +23,10 @@ has every number below with its source file.
 this plant, so the student learned from TDR on field terrain only. The record's student C1S learned from the
 rough-terrain c1. The new student is a field walker.
 
-**Against the zero-shot control** (the record's c1, C1S and SH_RT run unchanged on this plant): §3.
+**Against the zero-shot control** (the record's c1, C1S and SH_RT run unchanged on this plant, §3): every new net
+is non-inferior to the record's net in its place on every row compared. The gaps are large at x0.7 rod speed with
+90 kg (student 0.995 vs 0.715, walker 1.000 vs 0.640). The record's stand stack passes 99 of the 101 SH lines
+(two knife-edge misses), and its rough-terrain walker does worse than TDR on this plant's terrain screen.
 
 ## 2. Per-stage gates, HALTs and resolutions
 
@@ -53,7 +56,61 @@ suite / walk-stop cells (KNIFE-EDGE); the heads pass them.
 
 ## 3. The new lineage vs the zero-shot control
 
-ZERO-SHOT SECTION PENDING (step 8 rows running).
+PLAN step 8: the record's nets (policy/manifest.yaml, shas checked: c1 `6d1f29be`, C1S `6b48ef33`, SH_RT
+`6f8b558e`) run unchanged on `A15+B_hw1124`, on the same rows as the new nets. This is the floor for "keep the old
+nets on the new leg". Rule (PLAN step 9): the new net is **non-inferior** when its completion >= the zero-shot net's
+- max(0.05, 2 SE).
+
+**Student and walker (N rows, fresh es9-12): NON-INFERIOR on every row** (`results/H19/p2/zs/zs_n.json`).
+
+| Side | Row | New | Zero-shot | Line | Gap |
+|---|---|---|---|---|---|
+| student: PICK vs C1S (2 launches pooled) | field_hard (n 400) | 0.961 | 0.884 | 0.834 | +0.078 |
+| | field_light L000 (n 200) | 1.000 | 0.965 | 0.915 | +0.035 |
+| | field_light x0.7 rod speed, 90 kg, L090 (n 200) | 0.995 | 0.715 | 0.652 | +0.280 |
+| walker: TDR vs c1 (1 launch) | field_hard (n 400) | 0.945 | 0.8975 | 0.8475 | +0.048 |
+| | field_light L000 (n 200) | 1.000 | 0.960 | 0.910 | +0.040 |
+| | field_light x0.7 rod speed, 90 kg, L090 (n 200) | 1.000 | 0.640 | 0.573 | +0.360 |
+
+Each student pair's two launches agree within 0.0075 on every row (no launch-class flip). The walker side is one
+launch, both nets' rows on 2026-11-29 (teacher evals are launch-insensitive). The large gap is the slow-rod cell:
+the record's nets, trained on the legacy plant, fail 29-36 % of its episodes on this one (cause not tested).
+
+**Stand: the new stack passes the SH gate 101/101, the record's stack 99/101** (`gates/sh.json` vs
+`gates/sh_zs.json`; the SH head's 4 height rows, 9 K5 rows and table test, es1-2, same thresholds and controls).
+
+A stand net carries its walker's frozen estimator, so SH_RT runs only beside c1: the eval refused it beside TDR (the
+first launch lost 1 GPU-h to that, CHARTER 18:24). The comparison is therefore stack against stack, TDR + SH vs
+c1 + SH_RT, which is what "keep the old nets" means. The K5 lines that read walking against REFS (TDR's) compare c1's
+walking with TDR's and are descriptive only; `sh_read` marks that K5 cell INVALID for the same reason.
+
+| Line group | Lines | TDR + SH | c1 + SH_RT |
+|---|---|---|---|
+| Stand only: K1 height tracking, K2 raise / lower, K3 tables, K4 restore + hand-back, K5 G2 homing / G3 stand falls, K6 homing + stillness | 76 | 76 | 75 |
+| Read against TDR's REFS / HOLD rows: K5 G1 gait, G4 completion and stand-fall rate, G5 onset and body height | 25 | 25 | 24 |
+
+The record stack's two misses are knife-edge: K6 homed share, lowest height bin, es2, 0.855 vs a 0.857 line (SH
+0.885), and K5 G5 walk-stop body height vs REFS, es1, 0.0302 m vs 0.03 (SH 0.0290; the body-height line is the
+knife-edge one of §2). Line by line the new stack is worse than the old on 15 of 101 lines, by at most 0.02 s
+(walk-stop onset median), 0.013 taps/s (stillness) and 1.7 mm (K1 height-tracking p90): inside every margin. Both
+stacks stand up from the gated 0.635 m tables 1.00 with 0 falls on both env seeds.
+
+**Terrain: the record's rough-terrain walker c1 does worse than TDR on this plant** (`results/H19/rt/zs_read.json`;
+RT's frozen screen rows, es1-2, n 200 each, the RT pick's own reader with c1 in a candidate's place).
+
+| Row | c1 (record, zero-shot) | TDR (H19) | H19's own RT candidates 32500 / 32999 (§2) |
+|---|---|---|---|
+| slopes b3, success | 0.455 | 0.525 | 0.28 / 0.445 |
+| ledge_down b2, success | 0.66 (regresses: -0.10 vs a 0.084 margin) | 0.76 | 0.625 / 0.475 |
+| 0 kg suite, es1-2 (22 lines) | z = -6.8: fwd / side tracking error +0.04 to +0.06, move-turn ratio -0.07, yaw progress -0.01; survival 1.00 | reference | -- |
+
+So TDR, which had no rough-terrain training, is non-inferior to the record's terrain walker on both screen kinds, and
+neither RT recipe (the record's on its own plant, H19's on this one) beats TDR here. On terrain rows the record's
+nets also see a height-scan baseline shifted about 0.15 m (PLAN step 8), so part of c1's gap is being
+off-distribution. Not run: either student on terrain rows (the PLAN's step-8 rows are the N, stand and RT walker rows).
+
+**In one line:** on `A15+B_hw1124` every new net is non-inferior to the record's net in its place, on every row
+compared; the old nets keep no measured advantage on this leg.
 
 ## 4. Against the record on its own plant (cross-plant, descriptive only)
 
@@ -104,7 +161,38 @@ Files: `results/H19/report/actuator_*.json`.
 - **Thresholds** are v1.2 (h_meas line 0.733 m) calibrated on the legacy plant: a miss reads "below the record's
   bar", cause undetermined.
 - **Camera use** of the new student is not tested.
+- **Zero-shot control (§3).** The stand rows compare stacks (TDR + SH vs c1 + SH_RT), because a stand net carries its
+  walker's frozen estimator; the SH_RT gate read uses TDR's REFS and controls, so its K5 walking lines are
+  descriptive. The walker side of the N rows is one launch. The students were not compared on terrain rows.
 
 ## 7. Bake decision (PLAN step 10: Nick's)
 
-BAKE SECTION PENDING (after §3).
+Nothing is baked, pushed or written into `policy/`; this section lays out the choice.
+
+**What a bake would ship.** The stand nets carry TDR's frozen estimator, so the walker of record has to be TDR, not
+T*: TDR (`a3b201c1`) as `current`, PICK c35000 (`8327babd`) as the depth student, SH (`3cdde4bf`) as the stand
+network with SN (`e27177dd`) its warm-start ancestor; T* (p3c) stays a lineage stage. The record's c1, C1S, SH_RT
+and SN_RT would be superseded, their files kept.
+
+**What it would change.** The manifest has one `plant:`; a bake moves it from `A15+B` to `A15+B_hw1124`. That plant
+exists only on this branch (`robot-stand-network-retrain`, not merged, not pushed). Merging it is a separate
+decision: it needs your call on the default plant's mass (194 lb here, 350 lb on main and robot-stand) and a
+Task 4 relock.
+
+**What it would not change.** Every net is force-free: rods at 4-16 × rated (§5). None is a robot net until
+force-aware training after the MEAS f1 bench test; a bake makes H19 the sim reference for this leg, not a hardware
+release.
+
+**What it gives up.** A rough-terrain walker and a terrain-trained student. On this plant the record's terrain
+walker shows no terrain advantage (§3), but the two students were never compared on terrain rows, and terrain
+(ledge_down +0.17) was C1S's reason for being baked.
+
+| Option | What happens |
+|---|---|
+| 1. Bake H19 now | the set above becomes the omni policy of record on this branch, then the bake sample videos (walker + stand mixes, a student clip); merge stays separate |
+| 2. Measure, then bake | PICK vs C1S on RT's screen rows (slopes b3, ledge_down b2, es1-2, double launch; about 1.5 GPU-h plus wiring), then option 1 or 3 on that result |
+| 3. No bake | H19 stays evidence on this branch; the record stays the policy of record for its own plant; revisit after force-aware training |
+
+Every row compared favours H19 on this plant. Its costs are the G1 tracking regression you accepted, no RT walker,
+and the unmeasured student terrain gap. My recommendation is option 2: it is cheap, and it measures the one claim
+H19 would give up unmeasured. Your call.
