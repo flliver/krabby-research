@@ -903,6 +903,41 @@ static void test_alternating_refusals_print_once_per_joint()
     TEST_ASSERT_EQUAL_UINT(2, countOf(board.output.output, "ERR T refused FRHL"));
 }
 
+// Host review round 2, A2: a joint that relaxes 5-8 edges back toward its
+// load right after each stop restarted on the same side for ever (each start
+// made progress, so no stall window ended it: a 2-3 Hz buzz). Now a target
+// gets at most ACTUATOR_ENC_MAX_CORRECTIONS correction starts, then it holds
+// (drive off, target kept) until the target moves.
+static void test_a_relaxing_joint_stops_restarting()
+{
+    for (double relax : {5.0, 8.0})
+        for (int error : {20, 45, 120})
+        {
+            now = 0;
+            LinearActuator actuator = makeHall(0, 1069);
+            JointPlant plant;
+            plant.x = 400;
+            plant.fixedCoast = 2.0;
+            plant.springBack = relax;
+            plant.springDelayMs = 50;
+            g_fakeHallCount[0] = -400;
+            TEST_ASSERT_TRUE(actuator.setTarget(targetFraction(400 + error, 1069)));
+            Run run(actuator, plant, 10);
+            run.until(20000);
+            const std::string label = "relax " + std::to_string(relax) + " error " + std::to_string(error) +
+                ": starts " + std::to_string(plant.starts);
+            TEST_ASSERT_TRUE_MESSAGE(plant.starts <= ACTUATOR_ENC_MAX_CORRECTIONS + 1, label.c_str());
+            TEST_ASSERT_TRUE_MESSAGE(actuator.hasTarget, label.c_str());  // held, not dropped
+            for (const auto &sample : run.pwmTrace)
+                if (sample.first > 10000) TEST_ASSERT_EQUAL_INT_MESSAGE(0, sample.second, label.c_str());
+            // A new target gets a new budget.
+            TEST_ASSERT_TRUE(actuator.setTarget(targetFraction(400 + error + 30, 1069)));
+            const int startsBefore = plant.starts;
+            run.until(3000);
+            TEST_ASSERT_TRUE_MESSAGE(plant.starts > startsBefore, label.c_str());
+        }
+}
+
 int main()
 {
     UNITY_BEGIN();
@@ -928,5 +963,6 @@ int main()
     RUN_TEST(test_each_refused_joint_gets_its_line);
     RUN_TEST(test_a_spring_back_plant_cannot_hunt);
     RUN_TEST(test_alternating_refusals_print_once_per_joint);
+    RUN_TEST(test_a_relaxing_joint_stops_restarting);
     return UNITY_END();
 }

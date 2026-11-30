@@ -4,6 +4,8 @@
 
 #include "../cli/actuator_calibration_command.h"
 #include "../controller/board_role.h"
+#include "actuator_constants.h"
+#include "loop_activity.h"
 #include "calibration_text_sink.h"
 #include "robot_calibration.h"
 
@@ -81,9 +83,23 @@ inline void dispatchActuatorCalibrationCommand(
     RobotCalibrationHooks &hooks,
     Board &board)
 {
+    // A C line dispatched the command port's Stream timeout or more after
+    // the board's last loop work had its read wait out that timeout: it may
+    // have been cut short (a typed "C WDOG" read as "C", a bare C that runs
+    // the whole robot). Refused whole: nothing starts and nothing stops (a
+    // running calibration goes on). ERR, not a CAL ROBOT line, so a host's
+    // calibration wait does not take it for the run's end (review round 2, A1).
+    const bool cutShort = isLoopActivityOlderThan(hooks.nowMs(), ACTUATOR_SERIAL_LINE_TIMEOUT_MS);
+    RobotLoopActivityStamp stamp{hooks};
     const bool isLeader = isCalibrationLeaderRole(role);
     board.noteHostCommand('C');
     board.setFollowerLinks(hooks.followerLink(ROLE_LEFT), hooks.followerLink(ROLE_RIGHT));
+    if (cutShort)
+    {
+        out.printFlash(KRABBY_FLASH_LITERAL("ERR C refused (line cut short): send each line in one write"));
+        out.endLine();
+        return;
+    }
     if (kind == ActuatorCalibrationCommandKind::KeepAlive)
     {
         if (isLeader)

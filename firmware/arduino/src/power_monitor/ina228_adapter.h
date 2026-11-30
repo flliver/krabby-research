@@ -3,6 +3,7 @@
 #include <SparkFun_INA2XX.h>
 #include <Arduino.h>
 #include <Wire.h>
+#include "../actuator/loop_activity.h"
 #include <math.h>
 
 #include "../i2c/i2c_recovery.h"
@@ -66,6 +67,9 @@ public:
 
     PowerMonitorMeasurement measure()
     {
+        // An I2C recovery attempt here can block: the loop-activity stamp
+        // (fw3 review round 2, A1) is taken when the read returns.
+        LoopActivityStampOnExit stamp([]() { return static_cast<uint32_t>(millis()); });
         const I2cRecoveryLimits limits = {
             POWER_MONITOR_REINIT_AFTER_BAD_TICKS,
             POWER_MONITOR_REINIT_INTERVAL_MILLISECONDS,

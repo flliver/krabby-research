@@ -33,31 +33,57 @@ bool g_fakeQuadrature = true;
 int32_t hallHwGetEdgeCount(uint8_t slot) { return g_fakeHallCount[slot]; }
 bool hallHwHasQuadrature() { return g_fakeQuadrature; }
 
-// A Stream with Arduino's read semantics: readStringUntil returns at the
-// terminator, or with what it has once its timeout passes with no more bytes
-// (the fake spends the timeout on the clock). available() spends 1 ms when
-// nothing is there, so the sketch's VER read loop runs out its timeout.
+// A Stream with Arduino's read semantics, byte-timed: each byte arrives at its
+// own time (push: now; pushTyped: one every gapMs). readStringUntil returns at
+// the terminator, or with what it has once no byte comes for the timeout
+// (Stream's per-byte timeout; the fake spends that wait on the clock).
+// available() spends 1 ms when nothing has arrived, so the sketch's VER read
+// loop runs out its timeout.
 class HardwareSerial : public Print
 {
 public:
-    std::deque<char> rx;
-    unsigned long timeoutMs = 1000;  // Stream's default
+    std::deque<std::pair<uint32_t, char>> rx;  // (arrival ms, byte)
+    unsigned long timeoutMs = 1000;            // Stream's default
 
-    void push(const std::string &text) { rx.insert(rx.end(), text.begin(), text.end()); }
+    void push(const std::string &text)
+    {
+        for (char c : text) rx.push_back(std::make_pair(fakeArduino::now, c));
+    }
+    // The bytes of text, one every gapMs from now, as a terminator sending
+    // each keystroke (or a line split by a USB stall when gapMs is used once).
+    void pushTyped(const std::string &text, uint32_t gapMs)
+    {
+        uint32_t at = fakeArduino::now;
+        for (char c : text)
+        {
+            rx.push_back(std::make_pair(at, c));
+            at += gapMs;
+        }
+    }
+    // text now, then rest after gapMs.
+    void pushSplit(const std::string &text, uint32_t gapMs, const std::string &rest)
+    {
+        push(text);
+        for (char c : rest) rx.push_back(std::make_pair(fakeArduino::now + gapMs, c));
+    }
+    bool arrived() const { return !rx.empty() && static_cast<int32_t>(fakeArduino::now - rx.front().first) >= 0; }
     int available()
     {
-        if (rx.empty())
+        if (!arrived())
         {
             ++fakeArduino::now;
             return 0;
         }
-        return static_cast<int>(rx.size());
+        int count = 0;
+        for (const auto &entry : rx)
+            if (static_cast<int32_t>(fakeArduino::now - entry.first) >= 0) ++count;
+        return count;
     }
-    int peek() const { return rx.empty() ? -1 : static_cast<unsigned char>(rx.front()); }
+    int peek() const { return arrived() ? static_cast<unsigned char>(rx.front().second) : -1; }
     int read()
     {
-        if (rx.empty()) return -1;
-        const char c = rx.front();
+        if (!arrived()) return -1;
+        const char c = rx.front().second;
         rx.pop_front();
         return static_cast<unsigned char>(c);
     }
@@ -65,15 +91,28 @@ public:
     String readStringUntil(char terminator)
     {
         String text;
-        while (!rx.empty())
+        for (;;)
         {
-            const char c = rx.front();
+            if (rx.empty())
+            {
+                fakeArduino::now += timeoutMs;
+                return text;
+            }
+            const uint32_t at = rx.front().first;
+            if (static_cast<int32_t>(at - fakeArduino::now) > 0)
+            {
+                if (at - fakeArduino::now >= timeoutMs)
+                {
+                    fakeArduino::now += timeoutMs;
+                    return text;
+                }
+                fakeArduino::now = at;
+            }
+            const char c = rx.front().second;
             rx.pop_front();
             if (c == terminator) return text;
             text += c;
         }
-        fakeArduino::now += timeoutMs;
-        return text;
     }
     void flush() {}
     using Print::println;
@@ -496,6 +535,160 @@ static void test_calibration_command_tokens_through_the_sketch()
     send("H\n");
 }
 
+bool anyJointMoving()
+{
+    for (int j = 0; j < 6; ++j)
+        if (g_acts[j]->currentPwm != 0 || g_acts[j]->hasTarget) return true;
+    return false;
+}
+
+// Host review round 2, A1: a terminal that sends each keystroke (one byte
+// every 150 ms) cuts every line at the 100 ms Stream timeout. Nothing it
+// types moves anything: a C is refused whole and starts nothing (a typed
+// "C WDOG" used to run the whole robot), a T or J is refused and stops the
+// board and holds the followers, a B cut before its first pair applies
+// nothing. Only the H letters met inside names hold, which stops.
+static void test_typed_lines_never_move_anything()
+{
+    for (const char *line : {"C WDOG\n", "C KA\n", "C FL SEEK 150\n", "C\n", "T FLHL 0.5\n", "JFLKL 100\n",
+                             "J FLKL -100\n", "B FLKL 60\n"})
+    {
+        boot(ROLE_FRONT, true);
+        makeReadyHall(1, 0, CAL_HIP_STROKE_EDGES);
+        seeFollowerSens();
+        runLoop(50);
+        g_usb.output.clear();
+        g_left.output.clear();
+        const std::string text(line);
+        g_usb.pushTyped(text, 150);
+        for (uint32_t t = 0; t < 150 * text.size() + 300; t += 10)
+        {
+            runLoop(10);
+            TEST_ASSERT_FALSE_MESSAGE(anyJointMoving(), line);
+            TEST_ASSERT_FALSE_MESSAGE(robotCalibration.isActive(), line);
+        }
+        TEST_ASSERT_FALSE_MESSAGE(contains(g_usb.output, "CAL ROBOT START"), line);
+        TEST_ASSERT_FALSE_MESSAGE(contains(g_left.output, "C "), line);  // no C relayed
+        if (text[0] == 'C')
+            TEST_ASSERT_TRUE_MESSAGE(contains(g_usb.output, "ERR C refused (line cut short): send each line in one write\n"),
+                                     (std::string(line) + g_usb.output).c_str());
+        if (text[0] == 'T')
+            TEST_ASSERT_TRUE_MESSAGE(contains(g_usb.output, "ERR T refused (line cut short)"), line);
+        if (text[0] == 'J')
+            TEST_ASSERT_TRUE_MESSAGE(contains(g_usb.output, "ERR J refused (line cut short)"), line);
+        if (text[0] != 'C' && text[0] != 'B')
+            TEST_ASSERT_TRUE_MESSAGE(g_left.output.rfind("H", 0) == 0, (std::string(line) + g_left.output).c_str());
+    }
+}
+
+// Host review round 2, A1: a line split by a stall of 100 ms or more is
+// refused whole: a cut stop line ("B FLHL 0 FLK" + "L 0") stops every joint
+// (FLKL no longer jogs on), a cut "JFLKL 10" + "0" jogs nothing, a cut C
+// starts nothing, a T cut before its last pair sets nothing. Lines whose
+// bytes came closer together (90 ms for T, J, B; 50 ms for C) are applied.
+static void test_split_lines_are_refused_whole()
+{
+    boot(ROLE_FRONT, true);
+    makeReadyHall(1, 0, CAL_HIP_STROKE_EDGES);
+    makeReadyHall(4, 0, CAL_HIP_STROKE_EDGES);
+    seeFollowerSens();
+    runLoop(50);
+    send("JFLKL -100\n");
+    TEST_ASSERT_EQUAL_INT(-100, g_acts[2]->currentPwm);
+    g_left.output.clear();
+    g_usb.output.clear();
+    g_usb.pushSplit("B FLHL 0 FLK", 120, "L 0\n");
+    runLoop(300);
+    TEST_ASSERT_EQUAL_INT(0, g_acts[2]->currentPwm);
+    TEST_ASSERT_TRUE_MESSAGE(contains(g_usb.output, "ERR B refused (line cut short): send each line in one write\n"),
+                             g_usb.output.c_str());
+    TEST_ASSERT_TRUE_MESSAGE(contains(g_left.output, "HB  FLHL 0 FLK\n"), g_left.output.c_str());
+
+    g_usb.output.clear();
+    g_usb.pushSplit("JFLKL 10", 120, "0\n");
+    runLoop(300);
+    TEST_ASSERT_FALSE(anyJointMoving());
+    TEST_ASSERT_TRUE(contains(g_usb.output, "ERR J refused (line cut short)"));
+
+    g_usb.output.clear();
+    g_usb.pushSplit("C FL", 120, " SEEK 150\n");
+    runLoop(300);
+    TEST_ASSERT_FALSE(robotCalibration.isActive());
+    TEST_ASSERT_TRUE(contains(g_usb.output, "ERR C refused (line cut short)"));
+
+    g_usb.output.clear();
+    g_usb.pushSplit("T FLHL 0.5 FRHL", 120, " 0.6\n");
+    runLoop(300);
+    TEST_ASSERT_FALSE(anyJointMoving());
+    TEST_ASSERT_TRUE(contains(g_usb.output, "ERR T refused (line cut short)"));
+
+    // In time: applied.
+    g_usb.output.clear();
+    g_usb.pushSplit("T FLHL", 90, " 0.5\n");
+    runLoop(200);
+    TEST_ASSERT_TRUE(g_acts[1]->hasTarget);
+    send("H\n");
+    g_usb.pushSplit("JFLKL 7", 90, "0\n");
+    runLoop(200);
+    TEST_ASSERT_EQUAL_INT(70, g_acts[2]->currentPwm);
+    send("H\n");
+    g_usb.pushSplit("B FLKL", 90, " 60\n");
+    runLoop(200);
+    TEST_ASSERT_EQUAL_INT(60, g_acts[2]->currentPwm);
+    send("H\n");
+    runLoop(20);
+    g_usb.output.clear();
+    g_usb.pushSplit("C FL", 50, " SEEK 150\n");
+    runLoop(20);
+    TEST_ASSERT_TRUE_MESSAGE(contains(g_usb.output, "CAL ROBOT START pwm=150 passes=SEEK legs=FL\n"), g_usb.output.c_str());
+    send("H\n");
+}
+
+// Host review mutants W03, W04, W10: through the sketch's own branches, a T
+// stream, a J stream and a B stream each feed the watchdog on their own (one
+// line every 350 ms for 5 s against a live target or jog: no trip), and V
+// does not (a jog with only V lines for a second trips).
+static void test_each_command_letter_feeds_or_not()
+{
+    struct Feed
+    {
+        const char *arm;
+        const char *line;
+    };
+    const Feed feeds[] = {
+        {"T FLHL 0.5\n", "T FLHL 0.5\n"},
+        {"JFLKL 60\n", "JFLKL 60\n"},
+        {"B FLKL 60\n", "B FLKL 60\n"},
+    };
+    for (const Feed &feed : feeds)
+    {
+        boot(ROLE_FRONT, true);
+        makeReadyHall(1, 0, CAL_HIP_STROKE_EDGES);
+        g_fakeHallCount[1] = -534;  // FLHL at 0.5: a live, reached target
+        send(feed.arm);
+        for (int i = 0; i < 15; ++i)
+        {
+            runLoop(350);
+            send(feed.line);
+        }
+        TEST_ASSERT_FALSE_MESSAGE(actuatorManager->isWatchdogStopped(), feed.line);
+        TEST_ASSERT_FALSE_MESSAGE(contains(g_usb.output, "ERR WDOG"), (std::string(feed.line) + g_usb.output).c_str());
+        runLoop(HOST_WATCHDOG_TIMEOUT_MS + 50);
+        TEST_ASSERT_TRUE_MESSAGE(actuatorManager->isWatchdogStopped(), feed.line);
+    }
+
+    // V does not feed (a follower answers it at once, from its own sketch branch).
+    boot(ROLE_LEFT, false);
+    send("JRLKL 60\n");
+    for (int i = 0; i < 10; ++i)
+    {
+        runLoop(100);
+        send("V\n");
+    }
+    TEST_ASSERT_TRUE(actuatorManager->isWatchdogStopped());
+    TEST_ASSERT_TRUE(contains(g_usb.output, "ERR WDOG LEFT no host command for "));
+}
+
 int main()
 {
     UNITY_BEGIN();
@@ -505,5 +698,8 @@ int main()
     RUN_TEST(test_leader_forwards_through_the_sketch);
     RUN_TEST(test_leader_version_query_through_the_sketch);
     RUN_TEST(test_calibration_command_tokens_through_the_sketch);
+    RUN_TEST(test_typed_lines_never_move_anything);
+    RUN_TEST(test_split_lines_are_refused_whole);
+    RUN_TEST(test_each_command_letter_feeds_or_not);
     return UNITY_END();
 }

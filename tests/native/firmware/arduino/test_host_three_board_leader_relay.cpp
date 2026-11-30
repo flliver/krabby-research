@@ -741,6 +741,48 @@ static void test_a_latched_leader_keeps_the_followers_still()
     injectUsbCommand("H\n");
 }
 
+// Host review mutants W04, W10 across the relay: after one jog arms a
+// follower, a host that then sends only T lines (here for a joint no board
+// has: the line itself still feeds), only J or only B lines, one every
+// 350 ms for 5 s, keeps it fed through FRONT's forwarding: no board trips.
+// Silence afterwards trips it.
+static void test_t_j_and_b_streams_feed_the_followers()
+{
+    struct Feed
+    {
+        const char *arm;
+        const char *line;
+        const char *joint;
+    };
+    const Feed feeds[] = {
+        {"JRLHY 120\n", "T XXHY 0.500\n", "RLHY"},
+        {"JRLHY 120\n", "JRLHY 120\n", "RLHY"},
+        {"B RRHY 120\n", "B RRHY 120\n", "RRHY"},
+    };
+    for (const Feed &feed : feeds)
+    {
+        krabby_host_reset();
+        bootThreeBoardLeaderLoop();
+        (void)runStatusLoops(5);
+        injectUsbCommand(feed.arm);
+        std::vector<std::string> lines;
+        for (int i = 0; i < 15; ++i)
+        {
+            const auto more = runStatusLoops(35);
+            lines.insert(lines.end(), more.begin(), more.end());
+            krabby_host_serial_usb_rx_write(reinterpret_cast<const uint8_t *>(feed.line),
+                                            static_cast<int>(std::strlen(feed.line)));
+        }
+        const std::string label = std::string(feed.line) + joinLines(lines);
+        TEST_ASSERT_FALSE_MESSAGE(containsLineStarting(lines, "ERR"), label.c_str());
+        TEST_ASSERT_TRUE_MESSAGE(krabby_host_three_board_actuator_command_pwm(feed.joint) >= 100, label.c_str());
+        lines = runStatusLoops(100);
+        TEST_ASSERT_TRUE_MESSAGE(containsLineStarting(lines, "ERR WDOG"), feed.line);
+        TEST_ASSERT_EQUAL_INT_MESSAGE(0, krabby_host_three_board_actuator_command_pwm(feed.joint), feed.line);
+        injectUsbCommand("H\n");
+    }
+}
+
 int main()
 {
     UNITY_BEGIN();
@@ -759,5 +801,6 @@ int main()
     RUN_TEST(test_leg_selected_robot_run_drives_only_that_leg);
     RUN_TEST(test_an_h_drops_a_pending_result_repeat);
     RUN_TEST(test_a_latched_leader_keeps_the_followers_still);
+    RUN_TEST(test_t_j_and_b_streams_feed_the_followers);
     return UNITY_END();
 }

@@ -10,6 +10,7 @@
 #include "hall_hw.h"
 #include "src/actuator/actuator_status.h"
 #include "src/actuator/host_watchdog.h"
+#include "src/actuator/loop_activity.h"
 #include "src/actuator/actuator_current_tracker.h"
 #include "src/actuator/actuator_pot_tracker.h"
 #include "src/actuator/joint_sensor.h"
@@ -17,6 +18,9 @@
 #include "src/controller/board_role.h"
 #include "src/telemetry.h"
 #include "version.h"
+
+// The loop-activity stamps' clock (src/actuator/loop_activity.h).
+inline uint32_t loopActivityClock() { return static_cast<uint32_t>(millis()); }
 
 // Linear actuator controller with pot or hall encoder feedback.
 //
@@ -111,6 +115,9 @@ public:
     int encRestPos = 0;
     bool encRestValid = false;
     uint8_t encRestores = 0;  // budget restores for this target (review N-3)
+    // Small-correction starts for this target (host review round 2, A2): a
+    // joint that relaxes back after each stop cannot buzz for ever.
+    uint8_t encCorrections = 0;
 
     // Shared physical slot pins; role election only changes the joint name.
     struct SlotConfig
@@ -369,6 +376,7 @@ public:
             lastRampTime = millis();
             encFlips = 0;
             encRestores = 0;
+            encCorrections = 0;
             encDir = 0;
             encSettled = false;
             encAnchor = (int)target;
@@ -378,6 +386,7 @@ public:
             // The target moved: a new small-error budget, and a correction may start.
             encFlips = 0;
             encRestores = 0;
+            encCorrections = 0;
             encSettled = false;
             encAnchor = (int)target;
         }
@@ -504,6 +513,8 @@ public:
                 // A small correction starts above the drive floor.
                 currentPwm = desiredPwm > 0 ? ACTUATOR_ENC_SMALL_START_PWM : -ACTUATOR_ENC_SMALL_START_PWM;
                 lastRampTime = millis();
+                if (encCorrections < 0xFF)
+                    ++encCorrections;
             }
         }
         else
@@ -668,6 +679,7 @@ private:
             encRestores < ACTUATOR_ENC_MAX_REST_RESTORES)
         {
             encFlips = 0;
+            encCorrections = 0;
             ++encRestores;
             encRestValid = false;
         }
@@ -692,6 +704,10 @@ private:
         if (encSettled)
         {
             if (magnitude < ACTUATOR_ENC_ERR_DEADBAND_EDGES)
+                return 0;
+            // Its correction budget for this target is spent: it holds,
+            // whichever side (a spring-back after each stop, review round 2).
+            if (encCorrections >= ACTUATOR_ENC_MAX_CORRECTIONS)
                 return 0;
             // A coast past the target after the reversal budget is spent is
             // not chased: no limit cycle, whatever the coast.
@@ -791,8 +807,11 @@ public:
             lastReasonMask_[reason] = 0;
         }
         watchdog_ = HostWatchdog();
-        tLinePending_ = false;
+        lineLetter_ = 0;
+        lineChecked_ = false;
+        lineCut_ = false;
         telemetrySeen_ = false;
+        resetLoopActivity();
     }
 
     // A jog (J, or a B pair). Refused with a line, the joint stopped, while
@@ -801,6 +820,20 @@ public:
     // aborted calibration run (HOST-1). A jog of 0 always stops the joint.
     void handleJog(String name, int pwm)
     {
+        LoopActivityStampOnExit stamp(loopActivityClock);
+        const char letter = lineLetter_ == 'B' ? 'B' : 'J';
+        if (isLineCutShort(letter))
+        {
+            // A B or J line cut short (a stop "B FLHL 0 FLKL 0" read as
+            // "B FLHL 0 FLK" would leave FLKL jogging, "JFLKL 100" read as
+            // "JFLKL 10" jog slower): refused whole, every joint of this
+            // board stopped, and the followers hold instead of applying the
+            // line the sketch forwards next (as for a cut T).
+            stopAllActuators();
+            holdFollowersInsteadOfForwardedLine();
+            printLineCutShort(letter);
+            return;
+        }
         if (pwm != 0 && watchdog_.isStopped())
         {
             // Latched: refused whatever the joint, and on a leader the
@@ -837,6 +870,7 @@ public:
 
     void updateAll()
     {
+        LoopActivityStampOnExit stamp(loopActivityClock);
         if (calibration.isRunning())
         {
             // Calibration owns the drive while it runs, but sensors refresh every
@@ -875,9 +909,32 @@ public:
             // (review N-2).
             calibration.cancelResultRepeat();
         }
-        tLinePending_ = command == 'T';
-        if (tLinePending_)
-            tLineStartMs_ = static_cast<uint16_t>(now);
+        // Where this line's read starts: the cut-short check for T, B and J
+        // (C has no hook before its read: dispatchActuatorCalibrationCommand
+        // judges it by the loop's last work instead).
+        lineLetter_ = command;
+        lineStartMs_ = static_cast<uint16_t>(now);
+        lineChecked_ = false;
+        lineCut_ = false;
+        noteLoopActivity(now);
+    }
+
+    // True when the current command line (letter, stamped by
+    // noteHostCommand) took the command port's whole Stream timeout to read:
+    // it may have been cut short ("0.48" read as "0.4", "B FLHL 0 FLKL 0" as
+    // "B FLHL 0 FLK"). Judged once per line, at its first use; a T line is
+    // used once, a B line once per pair.
+    bool isLineCutShort(char letter)
+    {
+        if (lineLetter_ != letter)
+            return false;
+        if (!lineChecked_)
+        {
+            lineChecked_ = true;
+            lineCut_ = static_cast<uint16_t>(static_cast<uint16_t>(millis()) - lineStartMs_) >=
+                ACTUATOR_SERIAL_LINE_TIMEOUT_MS;
+        }
+        return lineCut_;
     }
 
     // The leader's follower links as the T hook found them
@@ -938,12 +995,14 @@ public:
         uint32_t hipOut = 0;
         uint32_t clamped = 0;
         int32_t hipOutPosition = 0;
+        LoopActivityStampOnExit stamp(loopActivityClock);
         // A T line whose read took the whole Stream timeout may have been cut
-        // short ("0.48" read as "0.4"): refuse all of it.
-        const bool cutShort = tLinePending_ &&
-            static_cast<uint16_t>(static_cast<uint16_t>(millis()) - tLineStartMs_) >= ACTUATOR_SERIAL_LINE_TIMEOUT_MS;
-        tLinePending_ = false;
-        if (cmdCount > 0 && (cutShort || watchdog_.isStopped()))
+        // short ("0.48" read as "0.4"): refuse all of it, also one cut before
+        // its first whole pair (nothing parsed).
+        const bool cutShort = isLineCutShort('T');
+        if (lineLetter_ == 'T')
+            lineLetter_ = 0;  // a T line is applied once
+        if (cutShort || (cmdCount > 0 && watchdog_.isStopped()))
         {
             for (size_t j = 0; j < count; j++)
                 actuators[j]->stopMotor();
@@ -953,7 +1012,7 @@ public:
             // followers would move while this board refuses. They hold instead.
             holdFollowersInsteadOfForwardedLine();
             if (cutShort)
-                printLineCutShort();
+                printLineCutShort('T');
             else
                 printWatchdogRefusal(KRABBY_FLASH_LITERAL("T"), WATCHDOG_REFUSED_T);
             return;
@@ -1008,6 +1067,7 @@ public:
 
     void holdAll()
     {
+        LoopActivityStampOnExit stamp(loopActivityClock);
         // Hold ends a running calibration first; otherwise its sequencer would
         // drive again on the next loop.
         abortCalibration('H');
@@ -1024,6 +1084,7 @@ public:
     // output window (mayPrintStatusLines).
     void printTelemetry(Print& out) const
     {
+        LoopActivityStampOnExit stamp(loopActivityClock);
         lastTelemetryMs_ = static_cast<uint16_t>(millis());
         telemetrySeen_ = true;
         for (size_t i = 0; i < count; i++)
@@ -1446,12 +1507,14 @@ private:
         calibrationSink.endLine();
     }
 
-    // "ERR T refused (line cut short)"
-    void printLineCutShort()
+    // "ERR <T|B|J> refused (line cut short): send each line in one write"
+    void printLineCutShort(char letter)
     {
-        if (!mayPrintRefusal(REFUSAL_CUT_SHORT, 0))
+        if (!mayPrintRefusal(REFUSAL_CUT_SHORT, letter == 'T' ? 1U : (letter == 'B' ? 2U : 4U)))
             return;
-        calibrationSink.printFlash(KRABBY_FLASH_LITERAL("ERR T refused (line cut short): send each line in one write"));
+        calibrationSink.printFlash(KRABBY_FLASH_LITERAL("ERR "));
+        calibrationSink.printChar(letter);
+        calibrationSink.printFlash(KRABBY_FLASH_LITERAL(" refused (line cut short): send each line in one write"));
         calibrationSink.endLine();
     }
 
@@ -1732,8 +1795,12 @@ private:
     HostWatchdog watchdog_;
     CalibrationTextSink *leftLink_ = nullptr;
     CalibrationTextSink *rightLink_ = nullptr;
-    uint16_t tLineStartMs_ = 0;
-    bool tLinePending_ = false;
+    // The current command line (noteHostCommand): its letter (0 when none
+    // is pending), where its read started, and the cut-short verdict.
+    char lineLetter_ = 0;
+    uint16_t lineStartMs_ = 0;
+    bool lineChecked_ = false;
+    bool lineCut_ = false;
     uint8_t calibrationLegs_ = 0;  // 0: both legs (setCalibrationLegs)
     // The last telemetry line (printTelemetry), for the follower output window.
     mutable uint16_t lastTelemetryMs_ = 0;

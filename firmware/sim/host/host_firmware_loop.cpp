@@ -202,6 +202,11 @@ extern "C" void krabby_host_firmware_setup(void)
 
 extern "C" void krabby_host_firmware_loop_once(void)
 {
+    // A real board runs loop passes back to back; the sim's clock jumps
+    // between them. Without this, a C injected after a jump of 100 ms or more
+    // would look cut short (src/actuator/loop_activity.h). The sim's Stream
+    // never times out, so it cannot cut a line anyway.
+    noteLoopActivity(static_cast<uint32_t>(millis()));
     krabby::sim::host::hostDisplayStep(millis());
     if (krabby::sim::host::singleLeaderEighteenJointEnabled())
     {

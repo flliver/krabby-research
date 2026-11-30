@@ -3,6 +3,7 @@
 #include <Arduino.h>
 #include <SparkFunLSM6DSO.h>
 #include <Wire.h>
+#include "../actuator/loop_activity.h"
 #include <stdint.h>
 
 #include "../../byte_order.h"
@@ -56,6 +57,9 @@ public:
 
     ImuMeasurement measure()
     {
+        // An I2C recovery attempt here can block: the loop-activity stamp
+        // (fw3 review round 2, A1) is taken when the read returns.
+        LoopActivityStampOnExit stamp([]() { return static_cast<uint32_t>(millis()); });
         const I2cRecoveryLimits limits = {
             IMU_BAD_TICKS_BEFORE_RECOVERY,
             IMU_RECOVERY_RETRY_INTERVAL_MS,

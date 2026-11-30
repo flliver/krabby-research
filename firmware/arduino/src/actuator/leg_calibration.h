@@ -259,6 +259,19 @@ constexpr int32_t legCalibrationParkFromSwitch(bool hollow)
     return hollow ? CAL_KNEE_HOLLOW_SWITCH_PARK_EDGES : CAL_KNEE_SWITCH_PARK_EDGES;
 }
 
+// The park in the switch frame for a knee of travel S (D5): FL's 521, or
+// further in for a long knee, so its stop (CAL_KNEE_PARK_STOP_SHORT_EDGES
+// short of it) is at least S - CAL_KNEE_PARK_HOME_FRAME_MAX_EDGES in from its
+// switch: at most 304 out of its home.
+constexpr int32_t legCalibrationParkFromSwitchFor(int32_t travel, bool hollow)
+{
+    return hollow ? CAL_KNEE_HOLLOW_SWITCH_PARK_EDGES
+                  : (travel - CAL_KNEE_PARK_HOME_FRAME_MAX_EDGES + CAL_KNEE_PARK_STOP_SHORT_EDGES >
+                             CAL_KNEE_SWITCH_PARK_EDGES
+                         ? travel - CAL_KNEE_PARK_HOME_FRAME_MAX_EDGES + CAL_KNEE_PARK_STOP_SHORT_EDGES
+                         : CAL_KNEE_SWITCH_PARK_EDGES);
+}
+
 // A knee `fromSwitch` edges toward curl from its switch is inside its park band
 // (the one test of its park and of the hip sweep's knee watch).
 constexpr bool isLegCalibrationKneeInBand(int32_t fromSwitch, bool hollow)
@@ -274,6 +287,20 @@ constexpr int32_t legCalibrationParkPosition(int32_t switchPosition, bool hollow
 {
     return switchPosition + legCalibrationParkFromSwitch(hollow);
 }
+
+// D5: up to S 817 the park is FL's 521; FL's absolute top (825) parks at
+// 529, its stop (521) and an 8-edge overshoot still inside the band (541),
+// and at most 304 out of its home.
+static_assert(legCalibrationParkFromSwitchFor(785, false) == CAL_KNEE_SWITCH_PARK_EDGES &&
+                  legCalibrationParkFromSwitchFor(817, false) == CAL_KNEE_SWITCH_PARK_EDGES &&
+                  legCalibrationParkFromSwitchFor(824, false) == 528 &&
+                  legCalibrationParkFromSwitchFor(825, false) == 529 &&
+                  legCalibrationParkFromSwitchFor(825, false) + CAL_KNEE_PARK_STOP_SHORT_EDGES <=
+                      CAL_KNEE_SWITCH_BAND_MAX_EDGES &&
+                  825 - (legCalibrationParkFromSwitchFor(825, false) - CAL_KNEE_PARK_STOP_SHORT_EDGES) <=
+                      CAL_KNEE_PARK_HOME_FRAME_MAX_EDGES &&
+                  legCalibrationParkFromSwitchFor(824, true) == CAL_KNEE_HOLLOW_SWITCH_PARK_EDGES,
+              "D5: the park stays in its band and within 304 of the knee's home");
 
 // At FL's 785 stroke the switch frame is the old home-frame park: -264 in
 // -280..-244 (hollow: -192 in -232..-157).
@@ -746,6 +773,7 @@ public:
         options_ = options;
         legMask_ = (legMask & LEG_CALIBRATION_ALL_LEGS) != 0 ? static_cast<uint8_t>(legMask & LEG_CALIBRATION_ALL_LEGS)
                                                             : LEG_CALIBRATION_ALL_LEGS;
+        parkFromSwitch_ = legCalibrationParkFromSwitch((options & CAL_OPT_HOLLOW_STAND) != 0);
         repeatPending_ = false;
         curledMask_ = 0;
         parkedMask_ = 0;
@@ -820,7 +848,7 @@ public:
                 // F3: the park stops CAL_KNEE_PARK_STOP_SHORT_EDGES short of its
                 // target; its overshoot settles it near the band's centre.
                 const bool reached = sweep ? plant.position(joint_) >= sweepTarget()
-                                           : knee >= legCalibrationParkFromSwitch(hollow) - CAL_KNEE_PARK_STOP_SHORT_EDGES;
+                                           : knee >= parkFromSwitch_ - CAL_KNEE_PARK_STOP_SHORT_EDGES;
                 if (reached)
                 {
                     sweepReached_ = true;
@@ -1911,9 +1939,9 @@ private:
             return;
         }
         const int32_t fromSwitch = kneeFromSwitch(plant, joint_);
-        const int32_t park = legCalibrationParkFromSwitch(hollow);
+        const int32_t park = parkFromSwitch_;
         // The park in the home frame, for the operator (hall=).
-        const int32_t target = legCalibrationParkPosition(endPos - fromSwitch, hollow);
+        const int32_t target = endPos - fromSwitch + park;
         if (!sweepReached_)
         {
             fail(plant, LegCalibrationFailure::ParkShort, park - fromSwitch, static_cast<int>(target));
@@ -1982,6 +2010,7 @@ private:
         switchRaw_ = plant.hallCount(j);
         kneeHomeRaw_ = rawHome(plant, j);
         const int32_t travel = -endPos;
+        parkFromSwitch_ = legCalibrationParkFromSwitchFor(travel, hollow);
         const int nominal = kneeTravelNominal(plant, j);
         // The quiet band's centre: 0 selects option 3b's wide band.
         const int band = (options_ & CAL_OPT_TRAVEL_WIDE_BAND) != 0 ? 0 : nominal;
@@ -1994,7 +2023,7 @@ private:
         out.printFlash(KRABBY_FLASH_LITERAL(" travel="));
         out.printNumber(travel);
         out.printFlash(KRABBY_FLASH_LITERAL(" park="));
-        out.printNumber(legCalibrationParkPosition(endPos, hollow));
+        out.printNumber(endPos + parkFromSwitch_);
         out.printFlash(KRABBY_FLASH_LITERAL(" pwm="));
         out.printNumber(static_cast<long>(pwm_));
         out.printFlash(KRABBY_FLASH_LITERAL(" (nominal "));
@@ -2437,6 +2466,8 @@ private:
     uint8_t pendingJoint_;
     bool kneeLeft_;  // the sweep stopped because its knee left its park band
     int32_t switchRaw_;    // the parking knee's uncurl switch, raw count (its switch frame)
+    // The current knee's park in its switch frame (D5: set from its travel).
+    int32_t parkFromSwitch_ = CAL_KNEE_SWITCH_PARK_EDGES;
     int32_t kneeHomeRaw_;  // that knee's home at its uncurl, raw count
     int32_t sweepKneeMin_;  // the knee's switch-frame range over the hip sweep
     int32_t sweepKneeMax_;

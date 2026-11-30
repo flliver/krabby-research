@@ -55,6 +55,12 @@ static constexpr uint16_t ACTUATOR_ENC_REST_MS = 500;
 // hold band or more): a plant that springs back after every stop cannot hunt
 // for ever (fw3 review N-3).
 static constexpr uint8_t ACTUATOR_ENC_MAX_REST_RESTORES = 3;
+// At most this many small-correction starts per target (until the target
+// moves by the hold band or more, or a rest restore): a joint that relaxes
+// back 5-8 edges toward its load after every stop would otherwise restart
+// for ever at 2-3 Hz, each start making progress so no stall window ends it
+// (host review round 2, A2). Then it holds, drive off, target kept.
+static constexpr uint8_t ACTUATOR_ENC_MAX_CORRECTIONS = 3;
 // A Hall joint's drive floor in update(): PWM under this is EN low. The same
 // value as the sketch's pwmDeadband, named so the stall guard and the small
 // error law use one figure.

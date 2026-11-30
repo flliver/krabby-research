@@ -3390,8 +3390,10 @@ static void test_table_safe_knee_travel_window_boundaries()
             return calibration.currentStep() > 4 || !calibration.isRunning();
         });
         const bool hollow = (entry.options & CAL_OPT_HOLLOW_STAND) != 0;
-        const int fromSwitch = hollow ? 585 : 513;
-        const int target = hollow ? 593 : 521;
+        // D5: a knee longer than 817 parks further in, at most 304 out of its home.
+        const int target = hollow ? 593 : std::max(521, entry.travel - 304 + 8);
+        const int fromSwitch = target - 8;
+        if (!hollow) TEST_ASSERT_TRUE(entry.travel - fromSwitch <= CAL_KNEE_PARK_HOME_FRAME_MAX_EDGES);
         const int nominal = entry.saved >= 745 && entry.saved <= 825 ? entry.saved : 777;
         const int low = (entry.options & wide) != 0 ? 765 : nominal - 12;
         const int high = (entry.options & wide) != 0 ? 815 : nominal + 12;
@@ -5423,6 +5425,20 @@ static void test_hip_left_out_marks_on_failures_only_when_the_hip_is_out()
         sweep.plant.extension[1] = 0;
         sweep.calibration.updateIdle(sweep.plant);
         TEST_ASSERT_EQUAL_UINT8(0, sweep.calibration.hipLeftOutMask());
+    }
+    {
+        // Host review mutant H01: the mark's boundary. A run aborted with its
+        // hip at 561 marks the leg; at 560 it does not.
+        for (int at : {560, 561})
+        {
+            HallSweep sweep;
+            sweep.runToStep(5);
+            sweep.plant.extension[1] = at;
+            TEST_ASSERT_TRUE(sweep.calibration.abort(sweep.plant, 'H'));
+            TEST_ASSERT_EQUAL_UINT8_MESSAGE(at > CAL_HIP_ANY_KNEE_EDGES ? 0x01 : 0x00,
+                                            sweep.calibration.hipLeftOutMask(), std::to_string(at).c_str());
+        }
+        TEST_ASSERT_EQUAL_INT(560, CAL_HIP_ANY_KNEE_EDGES);
     }
     {
         // fw3 review F-7: a C at pose A (the host put hip A at 591, knee T

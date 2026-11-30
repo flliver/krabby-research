@@ -180,6 +180,12 @@ static constexpr int CAL_KNEE_TRAVEL_MR_NOMINAL_EDGES = 807;
 // near the centre of its band instead of in its upper half (FRONT parks of
 // 2026-11-28: 522-527 from the switch on a 521 target).
 static constexpr int CAL_KNEE_PARK_STOP_SHORT_EDGES = 8;
+// D5 (host review round 2): the geometry review's cleared window for the
+// park is 224-304 edges out of the knee's home. A knee's park sits 513-521+
+// edges in from its switch, so S - 513.. out of its home: past 304 for a
+// travel S above about 817 (3a's quiet top for RR is 824). Such a knee parks
+// further in, so that it stops at least S - 304 in from its switch.
+static constexpr int CAL_KNEE_PARK_HOME_FRAME_MAX_EDGES = 304;
 // fw3 item 6: how far a SWEEP's final knee curl (back from its park) may end
 // short of its home. FL's ended 19-28 short (by=stop) at PWM 128-150 since its
 // mount change. Default unchanged at CAL_HALL_CURL_END_TOLERANCE_EDGES (40);

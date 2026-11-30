@@ -8,6 +8,7 @@
 #include "calibration_constants.h"
 #include "calibration_text_sink.h"
 #include "host_watchdog.h"
+#include "loop_activity.h"
 #include "leg_calibration.h"
 
 // Leader-side robot calibration: runs each requested pass (SEEK, then SWEEP)
@@ -126,6 +127,14 @@ inline const char *calibrationLineEvent(const char *line, const char *roleLabel)
     return cursor;
 }
 
+// Stamps the loop activity (loop_activity.h) with the hooks' clock when it
+// goes out of scope.
+struct RobotLoopActivityStamp
+{
+    RobotCalibrationHooks &hooks;
+    ~RobotLoopActivityStamp() { noteLoopActivity(hooks.nowMs()); }
+};
+
 class RobotCalibration
 {
 public:
@@ -206,6 +215,7 @@ public:
     // Polls the leader's own pass and the follower silence watchdog.
     void update(RobotCalibrationHooks &hooks)
     {
+        RobotLoopActivityStamp stamp{hooks};
         if (phase_ == RobotCalibrationPhase::Local)
         {
             if (hooks.isLocalRunning())
@@ -247,6 +257,7 @@ public:
     // "CAL ROBOT FAIL <role>: MOVE outside its turn".
     void onFollowerLine(RobotCalibrationHooks &hooks, BoardRole role, const char *line)
     {
+        RobotLoopActivityStamp stamp{hooks};
         if (line == nullptr)
             return;
         noteSensLine(role, line);
