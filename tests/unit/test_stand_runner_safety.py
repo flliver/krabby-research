@@ -581,10 +581,11 @@ def test_s11_settings_out_of_range_refuse_to_start():
 
     assert Settings().problems() == []
     bad = Settings(c1_push_s=5.0, link_silence_s=15.0, prestall_pwm=600, c1_pwms=(80, 255), deadband=0.2,
-                   floor_residual_trigger=0.3, follower_stale_frames=40, post_h_skip_frames=0)
+                   floor_residual_trigger=0.3, follower_stale_frames=40, post_h_skip_frames=0,
+                   post_h_first_batch_s=0.5)
     probs = " ".join(bad.problems())
     for k in ("c1_push_s", "link_silence_s", "pre-stall", "c1_pwms", "deadband", "follower_stale_frames",
-              "post_h_skip_frames"):
+              "post_h_skip_frames", "post_h_first_batch_s"):
         assert k in probs
 
 
