@@ -2,8 +2,9 @@
 
 PLAN step 9. The omni lineage retrained from scratch on the measured-leg plant `A15+B_hw1124` (159.3 kg, hip
 YH8-523D 500 N), training seed 19, every stage gated as its campaign gated it. Chain H19, 2026-11-26 18:20 to
-2026-11-29 15:05 (68.8 h wall-clock, under the 90 h stop), then the step-8 zero-shot control. Nothing is baked,
-pushed or written into `policy/`; branch `robot-stand-network-retrain`, local commits only. Every number below traces
+2026-11-29 15:05 (68.8 h wall-clock, under the 90 h stop), then the step-8 zero-shot control. BAKED 2026-11-30
+(Nick "Yes, bake"): H19 is the omni policy of record in `policy/` (BAKE_PLAN.md, commit B); nothing is pushed;
+branch `robot-stand-network-retrain`, local commits only. Every number below traces
 to a result file named in its section; the CHARTER's DATA log has the decisions and the stage numbers.
 
 ## 1. Summary
@@ -186,7 +187,9 @@ Files: `results/H19/report/actuator_*.json`.
 
 ## 7. Bake decision (PLAN step 10: Nick's)
 
-Nothing is baked, pushed or written into `policy/`; this section lays out the choice.
+**Outcome:** Nick chose option 2 ("1": measure, then bake); the student terrain read came back NON-INFERIOR (§3), and on
+2026-11-30 he answered "Yes, bake": H19 was baked as the omni policy of record (BAKE_PLAN.md; CHARTER "BAKE DONE").
+The options as they were put:
 
 **What a bake would ship.** The stand nets carry TDR's frozen estimator, so the walker of record has to be TDR, not
 T*: TDR (`a3b201c1`) as `current`, PICK c35000 (`8327babd`) as the depth student, SH (`3cdde4bf`) as the stand

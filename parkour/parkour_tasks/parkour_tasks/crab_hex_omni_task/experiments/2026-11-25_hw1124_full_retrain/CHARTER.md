@@ -349,3 +349,27 @@ plan approved to execute 2026-11-26 ("Go").
 - 2026-11-30 BAKE APPROVED: Nick "Yes, bake" (answering "Bake H19 as the omni policy of record per BAKE_PLAN.md?",
   options: yes as planned with every H19 stage bundled / heads only / no bake). Executing BAKE_PLAN.md §4 with its §3
   defaults; nothing pushed, no merge.
+- 2026-11-30 BAKE DONE (local commit B; nothing pushed, no merge). Nick: "Yes, bake" (BAKE_PLAN.md §2-§4 binding,
+  §3 defaults: every H19 stage bundled). H19 is the omni policy of record in crab_hex_omni_task/policy/:
+  current h19_10_p3c_rodspeed_dr (TDR a3b201c1), stages h19_1_s1 .. h19_9_p3c_payload270 (T* 108a36f4), depth student
+  h19_11_student (PICK 8327babd: ONNX pair + io json bundled, .pt cited), stand network h19_stand_net (SH 3cdde4bf,
+  warm-start ancestor SN e27177dd); plant A15+B_hw1124 (per-command KRABBY_PLANT, never exported). The record's
+  lineage moved to `superseded` with every file kept (F19_RT kind lineage: f19_1 .. f19_8 + rsd_9 + rt_11;
+  RT_student; SH_RT; SN_RT). `bundle_policy.py --check`: 11 stages (1 cited, not bundled: h19_11_student) + stand
+  network h19_stand_net (+ warm-start ancestor model_4000.pt) + 33 kept superseded files, current
+  h19_10_p3c_rodspeed_dr: OK. Steps: hardlinks of the 11 worktree-only run dirs into the main checkout (link count 2,
+  shas re-checked); ONNX export (scripts/hw_onnx.py, parity 1.07e-6 / 1.19e-7, io json == rt_12_student's); CPU
+  pairing (results/H19/bake/pairing.json: SN / SH / PICK carry TDR's estimator, PICK's teacher is TDR, SH warm start
+  = SN); commit A 701f2f70 (the records); build by an opus·high agent (manifest +1939 lines, policy README regenerated,
+  tests/unit/test_policy_of_record_omni.py rewritten: every old check kept as test_record_* on the record view, 14 new
+  source-based live checks; docs); bundle_policy.py gains a plant sentence for a non-main plant (a main-plant
+  manifest renders its README byte-identical, test + direct check). Two independent sonnet·high verifiers: PASS (every
+  file and kept file re-hashed; moved blocks parsed-equal to HEAD; 45 numbers re-derived, 0 mismatches; pins and
+  code / eval pathspecs untouched); their stale-doc findings fixed (docs/crab-hexapod-plant.md hw1124 row + heads
+  table, the omni README's "beside c1"). Tests: policy + layout 159 pass; whole unit suite failure set identical to
+  the pre-bake baseline (26 failed + 58 collection errors, all firmware / zmq, none new). Bake videos (on the same
+  file bytes, scripts/hw_bake_videos.sh, the record's p2_bake_videos.sh re-pointed; the recorder needed
+  KRABBY_PLANT / SN_PLANT for facts_hw1124.json): two TDR + SH mixes (field_medium / field_max) and a 60-s student
+  clip, phone copies sent. Left as disclosed: 24 legacy followups still read "at c1" (untouched by design); the PICK
+  pairing test reads pairing.json rather than the .pt; the plant exists only on this branch (merge = Nick's call on
+  the default-plant mass + a Task 4 relock).

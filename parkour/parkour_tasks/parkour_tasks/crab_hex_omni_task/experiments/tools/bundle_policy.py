@@ -16,8 +16,17 @@ SH_T17, whose files STAY in the folder (``superseded[].files``); since 2026-11-0
 SH_RSD_TDR / SN_RSD_TDR beside TDR) supersedes F19's student and stand nets, whose files also STAY, while F19's s1 .. p3b
 stay live stages; since 2026-11-14 the rough-terrain pairing (c1 = TDR + 509 iterations on the rough-terrain mix as
 ``current``, the depth student C1S as the ``distill`` stage and the stand nets SH_RT / SN_RT beside c1) supersedes the
-rod-speed DR pairing's student and stand nets, whose files also STAY, while TDR stays a live stage (c1's resume point).
+rod-speed DR pairing's student and stand nets, whose files also STAY, while TDR stays a live stage (c1's resume point);
+since 2026-11-30 the H19 lineage, retrained from scratch on the measured-leg plant A15+B_hw1124 (s1 -> ... -> p3b -> p3c
+= T*, TDR = T* + 3000 iterations of rod-speed DR as ``current``, the depth student PICK distilled from TDR as the
+``distill`` stage, and the stand nets SH_HW / SN_HW beside TDR), supersedes the whole rough-terrain record, every file of
+which STAYS (``superseded``: F19_RT, a ``kind: lineage`` entry with its stage blocks, plus RT_student, SH_RT, SN_RT).
 It changes ONLY on a bake / adoption decision, which is the user's: edit the manifest, run ``--sync``, commit.
+
+The manifest's ``plant`` names the plant every stage trained on. For the main plant (``A15+B``) the README says nothing
+needs setting; for any other named plant (2026-11-30: ``A15+B_hw1124``) it says to set ``KRABBY_PLANT`` per command
+(``play_env`` / ``eval_env`` carry it from ``obs_contract.eval_env.fixed``; the omni config package expands it at import
+into the keys ``obs_contract.eval_env.plant_env`` lists, data only), never to export the plant keys globally.
 
     python3 experiments/tools/bundle_policy.py --sync     # copy missing stage / asset / stand files (sha-verified),
                                                           #   verify present ones, regenerate README.md,
@@ -923,6 +932,26 @@ def _superseded_section(m: dict) -> list[str]:
     return L + [""]
 
 
+#: plant names that mean the main asset (``crab_hex_phases.MAIN_PLANT`` and its alias): nothing to set for them
+MAIN_PLANTS = ("A15+B", "main")
+
+
+def _plant_lines(m: dict) -> list[str]:
+    """The README's plant sentence (two lines). The main plant needs nothing set; any other named plant must be set per
+    command (``KRABBY_PLANT``; the omni config package expands it at import into the keys the manifest lists under
+    ``obs_contract.eval_env.plant_env``). A main-plant manifest renders exactly the text it always did."""
+    seed = f"Seed {m.get('seed', '—')}. It changes only on a bake decision, which is the user's; the"
+    if m["plant"] in MAIN_PLANTS:
+        return [f"was trained through, one subfolder per stage. Plant: **{m['plant']}** (the main asset `assets/crab.usda`;",
+                f"nothing to set). {seed}"]
+    keys = ", ".join(f"`{k}`" for k in (m["obs_contract"]["eval_env"].get("plant_env") or {}))
+    return [f"was trained through, one subfolder per stage. Plant: **{m['plant']}** -- NOT the main asset: set "
+            f"`KRABBY_PLANT={m['plant']}` in each command's own env (the commands below do; the config package expands "
+            f"it at import" + (f" into {keys}" if keys else "") + "; never export them globally, never set "
+            "`KRABBY_HEX_USD_PATH` by hand).",
+            seed]
+
+
 def readme_text(m: dict) -> str:
     cur = stage_by_dir(m, m["current"])
     oc = m["obs_contract"]
@@ -935,8 +964,7 @@ def readme_text(m: dict) -> str:
         "manifest, not this file.",
         "",
         "This folder holds the head that **ships** for the omnidirectional walk task and the stage heads it",
-        f"was trained through, one subfolder per stage. Plant: **{m['plant']}** (the main asset `assets/crab.usda`;",
-        f"nothing to set). Seed {m.get('seed', '—')}. It changes only on a bake decision, which is the user's; the",
+        *_plant_lines(m),
         "campaigns that produced these heads keep their own records under `experiments/<campaign>/`.",
         "",
         f"**Current head:** [`{cur_path}`]({cur_path}) -- {cur.get('what', '')}",

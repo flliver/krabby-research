@@ -18,96 +18,87 @@ weights, terrain/curriculum knobs (besides the ring geometry), PPO hyper-paramet
 and the 18-channel action space are the forward recipe (verified by an Isaac config-delta test;
 see `tests/integration/test_crab_hex_omni_configs.py`). Since the Task 4 pipeline
 (2026-10-16) the task also has a 4-camera depth student (`Isaac-Crab-Hex-Omni-Student-v0` / `-Student-Play-v0`,
-runner `crab_hex_omni_student`); the student of record is `policy/rt_12_student` (C1S; camera use UNVERIFIED
-and not re-tested for C1S, followup `camera_use_unverified`).
+runner `crab_hex_omni_student`); the student of record is `policy/h19_11_student` (PICK; camera use not tested,
+followup `camera_use_unverified`).
 
-## Policy of record (rough-terrain pairing, bake approved 2026-11-14)
+## Policy of record (H19 on the measured-leg plant A15+B_hw1124, bake approved 2026-11-30)
 
-**Current head:** c1 = `policy/rt_11_p3b_rough/model_29500.pt` (seed 19; RT_s19 `model_29500`): TDR
-(`policy/rsd_9_p3b_rodspeed_dr/model_28991.pt`) fine-tuned for 509 iterations on the rough-terrain mix (20 columns: 2
-each of slopes, hills, steps up, steps down, potholes, gravel and rubble, plus 3 flat and 3 field;
-`experiments/2026-11-10_rough_terrain/envs/RT_train.env`) with the rod-speed DR kept (`KRABBY_DR_ROD_SPEED=0.6:1.35`,
-no ramp; TRAINING-only, never set in play, eval or deploy) and the friction contract on (`KRABBY_RT_FRICTION`, below).
-c1 was picked from 4 same-mix candidates by the campaign's short-arm selection. TDR is T*
-(`policy/f19_8_p3b_payload180/model_25992.pt`, payload 0-180 kg, stable through 135 kg on the sim plant) fine-tuned
-for 3000 iterations with per-env rod-slew domain randomization (x U(0.6, 1.35)); T* and its lineage were produced by
-the M18 Task 4 pipeline
-([`experiments/2026-10-16_task4_pipeline/`](experiments/2026-10-16_task4_pipeline/README.md), CLOSED; report
-`REPORT_baseline_vs_final.md`); TDR, c31000 and the RSD stand pair are the rod-speed DR campaign's
-([`experiments/2026-11-07_rod_speed_dr/`](experiments/2026-11-07_rod_speed_dr/REPORT.md)); c1, the student and the
-stand pair of record are the rough-terrain campaign's
-([`experiments/2026-11-10_rough_terrain/`](experiments/2026-11-10_rough_terrain/REPORT.md): `REPORT.md`,
-`BAKE_PLAN.md`, `CHARTER.md`, `p2/P2.md`, `short_arm/ARM.md`). Every number, sha256 and eval stamp is in
-[`policy/README.md`](policy/README.md) (generated from [`policy/manifest.yaml`](policy/manifest.yaml)); this section
-does not restate them.
+**Plant:** `A15+B_hw1124` -- the 194 lb A15+B body with the leg measured on the robot on 2026-11-24 (fitted hip
+linkage, femur-mounted knee, YH8-523D 500 N actuators; 159.3 kg). It is NOT the main asset: every play, eval or export
+sets `KRABBY_PLANT=A15+B_hw1124` in its own command env (the commands below do), which the config package expands at
+import into `KRABBY_LEG_GEOMETRY=hw_2026_11_24`, `KRABBY_HIP_ACTUATOR=yh8_500`, `KRABBY_HEX_SPAWN_Z=0.940` and the hw1124
+variant USD; never export those keys globally. Leaving the plant unset is SILENT: the head loads and walks the legacy
+robot. This plant exists only on this branch (`robot-stand-network-retrain`); merging needs the default-plant-mass
+decision and a Task 4 relock (followup `hw1124_merge`).
 
-- **Per-phase heads:** phase 1 `f19_5_c6x_clockfree/model_14995.pt`, phase 2 `f19_6_p2a_field/model_19994.pt`,
-  payload `rt_11_p3b_rough/model_29500.pt` (= current; it resumes from TDR =
-  `rsd_9_p3b_rodspeed_dr/model_28991.pt`, which stays a live stage, as does T* = `f19_8_p3b_payload180/model_25992.pt`).
-- **Depth student:** `policy/rt_12_student/` (kind `distill`, C1S = RT_ST_s19 `model_34499`, distilled from c1 for 5000
-  iterations on the rough-terrain mix): the folder holds the ONNX export only (`policy.onnx` + `depth_latest.onnx` +
-  `omni_student_io.json`); the 122 MB `.pt` (`model_34499.pt`) stays in `parkour/logs/` and is cited by sha256, as
-  c31000's and F19's were. `omni_student_io.json` is byte-identical to c31000's and F19's, so a Jetson host only swaps
-  the two ONNX files. Its camera use is UNVERIFIED and was not re-tested for C1S (followup `camera_use_unverified`).
-- **Stand network of record:** `policy/rt_stand_net/model_5000.pt` (SH_RT, warm-started from SN_RT = `model_4000.pt` in
-  the same folder), a second policy routed on stand holds beside c1. It was re-paired beside c1 with Task 4's recipe.
-  Both stand gates HALT on lines that re-anchor under pre-registered rules with nothing remaining (SN: 4 body-height
-  lines; SH: 7 of 101 decisive lines), and K4 passes (restore misses 1 and 2 against a fixed line of 3). The walk-stop
-  median settle is slower than the RSD stand's (3.64 to 3.89 s against 2.70 to 3.00 s) and inside its line (3.92 /
-  3.96 s) by 0.07 to 0.32 s. The stand nets were trained on the wall field and gated at 0 kg, never on the
-  rough-terrain kinds (campaign `REPORT.md` section 5, `BAKE_PLAN.md` section 3 item 6).
-- **Recipe (one line):** the Task 4 pipeline (`pipeline.yaml` + `experiments/tools/pipeline/pipeline.py`) runs the
-  side-first B chain s1 -> c4 -> c5 -> c6 -> c6x -> p2a (overlays key-for-key identical to the seed-18 lineage's)
-  plus the payload stages p3a (0-90 kg) -> p3b (0-180 kg) = T*, then 3000 more p3b iterations with
-  `KRABBY_DR_ROD_SPEED` = TDR; then 509 iterations resumed from TDR on `RT_train.env` (the rough-terrain mix, seed 19)
-  = c1; `distill.sh` from c1 for the student (C1S selected, env `envs/P2_distill.env`) and `sn_dagger` / `sh_dagger`
-  for the stand nets beside c1 (Task 4's recipe with only the walker swapped).
-- **Why this pairing (the user's call on a USER_DECIDES read, campaign `REPORT.md` sections 1 and 4):** C1S against
-  c31000 on four fresh eval seeds gains on the steep kinds: ledge_down b2 success 0.5625 against 0.39125 (+0.171) and
-  slopes b2 0.8875 against 0.79375 (+0.094, 0.006 short of the 0.10 gain floor, so the gain gate reads PARTIAL); slope
-  descent 0.8875 against 0.625; ledge_down drops of 0.14 m and above 0.432 against 0.231; field completion is level.
-  Disclosed costs: ledge_up b2 regresses (0.335 against 0.39, -0.055, 0.005 past its margin); back-hold tracking error is
-  0.061 / 0.066 against 0.016 / 0.013 (back overshoot, reopened as a follow-up) and in-place turning is slower
-  (yaw_progress 0.165 / 0.164 against 0.172); one diag tracking line is over its line by 0.0008; the walk-stop stand
-  settles 0.6 to 1.1 s slower. It is one training seed and an early checkpoint (+509 of 6000 iterations, picked from 4
-  candidates; a second seed never gained on both kinds), and gravel and rubble are rigid, so loose ground is untested
-  (P5 follow-on).
-- **Play / eval / deploy contract:** stock rows (suite, field, ring, walkstop, stand) keep the same 27-key env; the
-  friction change is neutral on them (with `KRABBY_RT_FRICTION` unset the privileged friction input is the raw shape
-  mu, and TDR replays bitwise equal on the new code). Rough-terrain kind rows need three more things: the rough-terrain code
-  (`KRABBY_FLAT_TERRAIN_GEOM=site`, added by feat/rough-terrain at code_sha 89c1916b; main before that branch's merge
-  accepts only ring or field), the row's own env
-  (`experiments/2026-11-10_rough_terrain/manifests/envs/rt_kind_eval.env` plus the row's block from
-  `manifests/scenarios_rt.yaml`, copied verbatim), and, on gravel rows only, `KRABBY_RT_FRICTION=gravel:0.2:0.5`
-  (leaving it off is silent: the row plays rigid mu >= 0.8 ground). The student's deploy is unchanged:
-  `OmniStudentObsPrep` pins the tile flags to the field pair and overwrites the friction columns with the estimator's
-  output, so no rough-terrain input reaches the deployed student.
+**Current head:** TDR = `policy/h19_10_p3c_rodspeed_dr/model_31990.pt` (seed 19; H19_TDR_s19 `model_31990`): T*
+(`policy/h19_9_p3c_payload270/model_28991.pt`, payload 0-270 kg, stable at every level to 270 kg on the sim plant)
+fine-tuned for 3000 iterations with per-env rod-slew domain randomization (`KRABBY_DR_ROD_SPEED=0.6:1.35:12000`;
+TRAINING-only, never set in play, eval or deploy). The whole lineage was retrained from scratch on the new plant by the
+hw1124 campaign ([`experiments/2026-11-25_hw1124_full_retrain/`](experiments/2026-11-25_hw1124_full_retrain/REPORT.md):
+`REPORT.md`, `BAKE_PLAN.md`, `CHARTER.md`, `PLAN.md`), running the Task 4 pipeline
+([`experiments/2026-10-16_task4_pipeline/`](experiments/2026-10-16_task4_pipeline/README.md)) as chain H19 and then
+the rod-speed DR, rough-terrain, student and stand recipes of the campaigns since. Every number, sha256 and eval stamp
+is in [`policy/README.md`](policy/README.md) (generated from [`policy/manifest.yaml`](policy/manifest.yaml)); this
+section does not restate them.
 
-**Superseded (files kept):** the rod-speed DR pairing (bake approved 2026-11-09; the policy of record until 2026-11-14): its
-student `policy/rsd_10_student/` (c31000) and stand nets `policy/rsd_stand_net/` (SH_RSD_TDR / SN_RSD_TDR) stay in
-place, and TDR (`rsd_9_p3b_rodspeed_dr/`) stays a live stage as c1's resume point. Before it F19 (baked 2026-10-24; the
-policy of record until 2026-11-09): its student `policy/f19_9_student/` (c28000) and stand nets
-`policy/f19_stand_net/` (SH_T4F19 / SN_T4F19) stay in place, and its stages s1 .. p3b stay the lineage (T* is TDR's
-resume point). Earlier still: the seed-18 lineage S1 s18
-(`policy/1_fb6k` .. `policy/6_p2a_field`, baked 2026-10-06 / 2026-10-08) and the stand nets SH_T17 / A-mask s17
-(`policy/stand_net/`); all stay in the folder under the manifest's `superseded:` entries; W (2026-09-25) is recorded
-there with its files in git history.
+- **Per-phase heads:** phase 1 `h19_5_c6x_clockfree/model_14995.pt`, phase 2 `h19_6_p2a_field/model_19994.pt`,
+  payload `h19_10_p3c_rodspeed_dr/model_31990.pt` (= current; it resumes from T* = `h19_9_p3c_payload270/model_28991.pt`,
+  a live stage, as are s1 .. p3b).
+- **Depth student:** `policy/h19_11_student/` (kind `distill`, PICK = H19_ST_s19 `model_35000`, distilled from TDR for
+  5000 iterations on the wall field): the folder holds the ONNX export only (`policy.onnx` + `depth_latest.onnx` +
+  `omni_student_io.json`); the 122 MB `.pt` stays in `parkour/logs/` and is cited by sha256, as C1S's, c31000's and
+  F19's were. `omni_student_io.json` is byte-identical to theirs, so a Jetson host only swaps the two ONNX files. Its
+  camera use is not tested (followup `camera_use_unverified`).
+- **Stand network of record:** `policy/h19_stand_net/model_5000.pt` (SH_HW, warm-started from SN_HW = `model_4000.pt`
+  in the same folder), a second policy routed on stand holds beside TDR, whose frozen estimator both stand nets carry
+  (so TDR, not T*, is the walker of record). Both gates PASS (SN 35 / 35, SH 101 / 101) after a reader-key fix
+  (de0f0ab3: the queue's first reads HALTed on two missing-clause lines per head, not on a fall); the body-height
+  controls sit knife-edge on 3 of 4 cells. Heights are this plant's (settled 0.9134 m, range 0.602-1.289 m).
+- **Recipe (one line):** the Task 4 pipeline runs s1 -> c4 -> c5 -> c6 -> c6x -> p2a -> p3a (0-90 kg) -> p3b (0-180
+  kg) -> p3c (0-270 kg) = T* on `A15+B_hw1124` (overlays key for key F19's); then 3000 more iterations with
+  `KRABBY_DR_ROD_SPEED` = TDR; the rough-terrain stage found no candidate (both regressed: no RT walker), so
+  `distill.sh` ran from TDR for the student (PICK selected) and `sn_dagger` / `sh_dagger` beside TDR for the stand nets.
+- **Why (the user's "Yes, bake", campaign `REPORT.md` sections 1-3):** the record's nets run unchanged on this plant
+  lose to the new ones on every row compared: PICK vs C1S field_hard 0.961 vs 0.884 and x0.7 rod speed at 90 kg 0.995 vs
+  0.715; TDR vs c1 0.945 vs 0.8975 and 1.000 vs 0.640; on the terrain screen PICK 0.475 / 0.85 vs C1S 0.195 / 0.595
+  (slopes b3 / ledge_down b2 success); the stand stack 101 / 101 vs 99 / 101.
+- **Disclosed costs:** one training seed per network; FORCE-FREE sim (rod loads 4-16 x the 500 N rating; force-aware
+  training waits on the MEAS f1 bench test, followup `force_free_rods`) -- this is the sim reference for the measured
+  leg, not a hardware release; TDR's G1 FAIL-REGRESSION (side / diag / turn tracking 2.5-7 % slower than T*, accepted);
+  no rough-terrain walker (followup `no_rt_walker_hw1124`); thresholds v1.2 calibrated on the legacy plant; camera use
+  untested.
+- **Play / eval / deploy contract:** stock rows (suite, field, ring, walkstop, stand) run the 31-key env (the record's
+  27 keys with `KRABBY_PLANT=A15+B_hw1124`, plus the 4 keys it expands to). Rough-terrain kind rows (the RT screen and
+  the student terrain read) run their own env (`obs_contract.kind_rows`: the campaign's
+  `results/H19/rt/manifests/envs/rt_kind_eval.env` plus the row's block from the rough-terrain campaign's
+  `manifests/scenarios_rt.yaml`). No head here trained with `KRABBY_RT_FRICTION` or the site geometry.
 
-**Observation contract:** every head of record from c6x on (the F19 lineage, TDR and c1) was trained with
+**Superseded (files kept):** the rough-terrain record (bake approved 2026-11-14; the policy of record until 2026-11-30,
+on the legacy plant A15+B): its walker lineage `policy/f19_1_s1` .. `policy/f19_8_p3b_payload180`,
+`policy/rsd_9_p3b_rodspeed_dr` and `policy/rt_11_p3b_rough` (c1), its student `policy/rt_12_student/` (C1S) and its stand
+nets `policy/rt_stand_net/` (SH_RT / SN_RT) all stay in place (manifest `superseded:` F19_RT, a lineage entry with its
+stage blocks and observation contract verbatim, RT_student, SH_RT, SN_RT). Before it the rod-speed DR pairing
+(2026-11-09: `policy/rsd_10_student/`, `policy/rsd_stand_net/`) and F19 (2026-10-24: `policy/f19_9_student/`,
+`policy/f19_stand_net/`); earlier still the seed-18 lineage S1 s18 (`policy/1_fb6k` .. `policy/6_p2a_field`) and the
+stand nets SH_T17 / A-mask s17 (`policy/stand_net/`); all stay in the folder under the manifest's `superseded:` entries;
+W (2026-09-25) is recorded there with its files in git history.
+
+**Observation contract:** every head of record from c6x on (H19's c6x .. TDR and PICK) was trained with
 `KRABBY_OMNI_CLOCK_HIDE=1` (clock columns zeroed on every frame) — any play, eval or export must set it too, or the
 head is fed an out-of-distribution live clock. Every stage trained the soft std: without `KRABBY_STD_PARAM=soft` the
 checkpoint does not load (a loud `RuntimeError`, `std` vs `std_raw`), and without
 `KRABBY_OMNI_SPEED_ELLIPSE=0.35:0.35:0.25` lateral commands are silently capped at 0.25 m/s. Full contract (width,
-exact columns, the rest of the carried eval env) in
-`policy/README.md`'s Observation contract section (unchanged from F19's). Training-only keys (field geometry, DIFF,
-promotion, PHASEOUT, action_rate, the payload knobs, the rod-speed DR `KRABBY_DR_ROD_SPEED`, the site geometry
-`KRABBY_SITE_*`) are not policy inputs and are not carried (`KRABBY_RT_FRICTION` is set on training and gravel-eval
-rows only, never in a play env); to view a head on the wall field, add the `field_env` block of the `f19_6_p2a_field`
-stage in the manifest in place of `KRABBY_FLAT_TERRAIN_GEOM=ring`.
+exact columns, the rest of the carried eval env, the plant keys) in `policy/README.md`'s Observation contract section.
+Training-only keys (field geometry, DIFF, promotion, PHASEOUT, action_rate, the payload knobs, the rod-speed DR
+`KRABBY_DR_ROD_SPEED`, the site geometry `KRABBY_SITE_*`, `KRABBY_RT_FRICTION`) are not policy inputs and are not
+carried; to view a head on the wall field, add the `field_env` block of the `h19_6_p2a_field` stage in the manifest in
+place of `KRABBY_FLAT_TERRAIN_GEOM=ring`.
 
 ```bash
 cd parkour  # from krabby-research/; the full carried env -- KRABBY_FLAT_TERRAIN_GEOM=ring is required by
-# every omni process and KRABBY_OMNI_FACING_OBS_CLIP=0.6 is what the heads trained with (class default: no clip)
+# every omni process, KRABBY_OMNI_FACING_OBS_CLIP=0.6 is what the heads trained with (class default: no clip)
+# and KRABBY_PLANT=A15+B_hw1124 is the plant (unset = the legacy robot, silently)
 P=parkour_tasks/parkour_tasks/crab_hex_omni_task
 env \
   KRABBY_OMNI_CLOCK_HIDE=1 \
@@ -128,16 +119,16 @@ env \
   KRABBY_OMNI_STAND_OBS=0 \
   KRABBY_OMNI_STAND_PARK=0 \
   KRABBY_OMNI_YAW_RANGE=-3.14159:3.14159 \
-  KRABBY_PLANT=A15+B \
+  KRABBY_PLANT=A15+B_hw1124 \
   KRABBY_STD_PARAM=soft \
   python scripts/rsl_rl/play.py --task Isaac-Crab-Hex-Omni-Walk-Play-v0 \
-  --num_envs 1 --real-time --checkpoint $PWD/$P/policy/rt_11_p3b_rough/model_29500.pt
+  --num_envs 1 --real-time --checkpoint $PWD/$P/policy/h19_10_p3c_rodspeed_dr/model_31990.pt
 ```
 
 (The same env and command as `policy/README.md`'s play block, plus the two explanatory comment lines after `cd parkour`;
 that README also has the exact suite-eval command, the depth-student play command
 (`Isaac-Crab-Hex-Omni-Student-Play-v0 --enable_cameras`, the sha-pinned run-file checkpoint) and the stand-network
-eval / video commands; for the phase-1 head use `policy/f19_5_c6x_clockfree/model_14995.pt` with the same env.
+eval / video commands; for the phase-1 head use `policy/h19_5_c6x_clockfree/model_14995.pt` with the same env.
 `play.py` writes `exported_teacher/` next to the checkpoint it loads, which breaks the policy-folder layout test:
 copy the checkpoint out of `policy/` before playing it, or delete that folder afterwards.)
 
@@ -151,6 +142,10 @@ misses per 800 against a fixed 3, walkstop homing 0.92 / 0.91 against a 0.90 lin
 current pairing: `back_overshoot` is reopened, and its disclosures (the USER_DECIDES read's PARTIAL slopes gain and
 ledge_up regression, the R-tracking overrule at HALT_R, the two stand re-anchors, one seed per network, rigid gravel)
 are listed in the campaign's `BAKE_PLAN.md` section 3 item 6 and `REPORT.md` section 5.
+The H19 bake (2026-11-30) revised it for the measured-leg lineage: `camera_use_unverified`, `payload_sim_plant`,
+`student_checkpoint_not_bundled`, `rod_speed_dr_one_seed` and `walker_stance_height_shift` carry an H19 note, and it
+added `no_rt_walker_hw1124`, `g1_tracking_regression`, `force_free_rods`, `thresholds_legacy_plant` and `hw1124_merge`
+(the hw1124 campaign's `BAKE_PLAN.md` section 3 item 5, `REPORT.md` section 6).
 
 ## Delta from the forward task
 
@@ -682,7 +677,7 @@ The driver's default `--phases` is `1a,1b,1c,2a,2b` and default `--pause-after` 
 decision point). This driver trains no student: its training subprocess env carries only
 `KRABBY_OMNI_PHASE` / `KRABBY_PLANT`. The omni depth student (`Isaac-Crab-Hex-Omni-Student-v0`) is
 trained by the Task 4 pipeline's distill stage (`experiments/tools/pipeline/distill.sh`; the head of record is
-`policy/rt_12_student/`). Halts (each notifies; `--continue` overrides, `--redo`
+`policy/h19_11_student/`). Halts (each notifies; `--continue` overrides, `--redo`
 reruns): `dead_plant` (soundness at 2000 iterations on FROM-SCRATCH windows only, the sideways rule —
 no omni window qualifies (1a is 1000 it), so collapse is covered by the soft gates and `gate_1c`), `gate_1a`/`gate_1b` (soft, short-stage), `gate_1c` (the written
 formation gate), `gate_facing` (the turn-rate gate from 2a; facing precision watched), `nan`, `infra`.
@@ -840,10 +835,13 @@ declares it in its own `eval_carry`, and it reaches the eval through `eval_env_f
 - `replay_stroke_posture.py {readout,income,gate,parity,pooled} ...` — offline replay of the stroke / posture math.
 - `record_categories.py` (Isaac, a VIEWER) — per-category follow-cam video through the harness path. Every
   default reproduces the 2026-09-22 C1d recording (`crab_hex_omni_flat_walk/2026-09-22_11-58-07_seed3_X08_c6_A15pB/
-  model_7996.pt`), not a head of record: to record c1 pass `--checkpoint policy/rt_11_p3b_rough/model_29500.pt
-  --eval-run <its suite__omni stamp>` (its REFS(c1) reference stamp, `parkour/outputs/omni_plan/phase2/lr/REFS_RT_6d1f29be/
+  model_7996.pt`), not a head of record: to record the walker of record TDR pass `--checkpoint
+  policy/h19_10_p3c_rodspeed_dr/model_31990.pt --eval-run <its suite__omni stamp>` with `KRABBY_PLANT=A15+B_hw1124` in
+  the command's env (its REFS(TDR) reference stamp, `parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/
+  REFS_HW_a3b201c1/suite__omni/seed001/2026-11-29_11-59-39`, main checkout); to record the superseded c1 pass
+  `--checkpoint policy/rt_11_p3b_rough/model_29500.pt --eval-run <its suite__omni stamp>` (its REFS(c1) reference stamp, `parkour/outputs/omni_plan/phase2/lr/REFS_RT_6d1f29be/
   suite__omni/seed001/2026-11-13_21-02-53`, main checkout; `--task` / `--policy-role` record the student); to record
-  TDR pass `--checkpoint policy/rsd_9_p3b_rodspeed_dr/model_28991.pt --eval-run <its suite__omni stamp>` (its REFS(TDR)
+  the legacy plant's TDR pass `--checkpoint policy/rsd_9_p3b_rodspeed_dr/model_28991.pt --eval-run <its suite__omni stamp>` (its REFS(TDR)
   reference stamp, `parkour/outputs/omni_plan/phase2/lr/REFS_RSD_TDR/suite__omni/seed001/2026-11-09_15-28-33`, main
   checkout); to record T* pass `--checkpoint
   policy/f19_8_p3b_payload180/model_25992.pt` with its own stamp (`parkour/logs/rsl_rl/gait_eval/omni_phases/F19/
@@ -919,9 +917,10 @@ rough-terrain mix and re-paired the student and the stand nets with the same rec
 - **Depth student:** `Isaac-Crab-Hex-Omni-Student-v0` / `-Student-Play-v0` (4 depth cameras; play and eval need
   `--enable_cameras`; the harness's `--policy-role student`), runner `CrabHexOmniStudentPPORunnerCfg`
   (`crab_hex_omni_student`). The runner refuses the knobs in `omni_student_spec.STUDENT_RUNNER_KNOBS_REFUSED`.
-  The ONNX I/O contract is `policy/rt_12_student/omni_student_io.json` (byte-identical to c31000's copy in
-  `rsd_10_student/` and F19's in `f19_9_student/`).
-- **Stand network:** a second policy routed on stand holds beside the walker (`policy/rt_stand_net/`); its eval rows,
+  The ONNX I/O contract is `policy/h19_11_student/omni_student_io.json` (byte-identical to C1S's copy in
+  `rt_12_student/`, c31000's in `rsd_10_student/` and F19's in `f19_9_student/`).
+- **Stand network:** a second policy routed on stand holds beside the walker (`policy/h19_stand_net/`, beside TDR on
+  `A15+B_hw1124`; the hw1124 stand stage `scripts/hw_p2_stand.py` composes the plant env per process); its eval rows,
   table test and video recorder are the stand-height campaign's scripts
   (`experiments/2026-10-13_stand_height/scripts/`: `sh_eval_rows.sh`, `sh_table_test.sh`, `sh_record_video.sh`,
   incl. zero-height mode); the exact commands are in `policy/README.md` "Evaluate it / watch it".
@@ -931,20 +930,20 @@ rough-terrain mix and re-paired the student and the stand nets with the same rec
 
 - `sh_record_video.py` / `.sh`: the built-in defaults (walker S1 s18, `--stand-ckpt` SH_T18, `--eval-run` the SH_T18
   hraise stamp) are the campaign's 2026-10-14 configuration, not the policy of record, and a default run is now
-  REFUSED on `harness_sha256` (the reference stamp predates the 2026-10-15 / 10-16 harness edits). Record the pair of
-  record with explicit `--checkpoint` (c1) / `--stand-ckpt` (SH_RT) / `--eval-run` (the SH_RT_6d1f29be_sh_s19 hraise
-  es1 stamp) as `policy/README.md` does. Environment overrides of `sh_record_video.sh`: `SH_VIDEO_OUT` (default
+  REFUSED on `harness_sha256` (the reference stamp predates the 2026-10-15 / 10-16 harness edits). Record a pair with explicit `--checkpoint` / `--stand-ckpt` / `--eval-run` (for the superseded c1 + SH_RT, the
+  SH_RT_6d1f29be_sh_s19 hraise es1 stamp; the pair of record TDR + SH_HW runs on `A15+B_hw1124`, so that
+  recording also needs the plant in its own command env). Environment overrides of `sh_record_video.sh`: `SH_VIDEO_OUT` (default
   `parkour/logs/videos/sh_stand_height`), `SH_PY`, `SH_VIDEO_MEMORY_MAX` (24G), `SH_DDC`, `SH_DDC_MAX_GB` (80),
   `SH_UP_WAIT` (120 s), `SH_VIDEO_TIMEOUT`.
 - `sh_core.STAND_NET_CKPT`'s comment still calls A-mask s17 "the stand network of record"; that held 2026-10-13..15
   only. It is now `superseded:` SN_Amask_s17 (sha 769cf253); the net of record is the manifest's `stand_network`
-  (`rt_stand_net`).
+  (`h19_stand_net`).
 - `sh_dagger.py` (no `--help`: `add_help=False`) also takes `--warm-start PATH --warm-sha SHA` (both or neither;
   default the pinned A-mask s17), and the env override `SN_WALKER_SPEC` (+ `SN_WALKER_CK` / `SN_WALKER_ST`,
   `P2_REANCHOR=1`) replaces the default walker S1 s18 by another (set by `pipeline.py walker_spec_env` for the stand
   stages beside T*). `sh_table_test.py` defaults likewise to S1 s18 + A-mask s17 (`--s1-ckpt`, `--stand-ckpt`); it
   also takes `--eval-run`, `--friction`, `--overwrite`, `--cam-eye` / `--cam-lookat` / `--quality` and
-  `--rss-abort-gb`. For a table test beside c1 export the walker spec first (`policy/README.md` "Evaluate it").
+  `--rss-abort-gb`. For a table test beside TDR (the walker of record) export the walker spec first (`policy/README.md` "Evaluate it").
 - `2026-10-11_stand_network/scripts/sn_record_video.sh`'s busy check predates the stand-height and `sn_table_test`
   scripts and does not see them: use `sh_record_video.sh` (its check covers both campaigns) or check
   `ps -ww -eo args` by hand first.
