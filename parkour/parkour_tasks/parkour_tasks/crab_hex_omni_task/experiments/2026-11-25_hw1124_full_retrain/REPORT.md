@@ -109,10 +109,25 @@ RT's frozen screen rows, es1-2, n 200 each, the RT pick's own reader with c1 in 
 So TDR, which had no rough-terrain training, is non-inferior to the record's terrain walker on both screen kinds, and
 neither RT recipe (the record's on its own plant, H19's on this one) beats TDR here. On terrain rows the record's
 nets also see a height-scan baseline shifted about 0.15 m (PLAN step 8), so part of c1's gap is being
-off-distribution. Not run: either student on terrain rows (the PLAN's step-8 rows are the N, stand and RT walker rows).
+off-distribution.
+
+**Students on terrain (run after §7's first draft, on Nick's "1" = measure, then bake): PICK is non-inferior to C1S,
+by a wide margin** (`results/H19/rt/szs_read.json`: the same RT screen rows with the role swapped to student, es1-2,
+each row launched twice and pooled per (es, env_index); n 200 per row).
+
+| Row | PICK (H19) | C1S (record, zero-shot) | Line | Gap |
+|---|---|---|---|---|
+| slopes b3, success | 0.475 | 0.195 | 0.131 | +0.280 |
+| slopes b3, completion | 0.845 | 0.595 | 0.534 | +0.250 |
+| ledge_down b2, success | 0.850 | 0.595 | 0.531 | +0.255 |
+| ledge_down b2, completion | 0.880 | 0.605 | 0.543 | +0.275 |
+
+The two launches agree within 0.01 on every row. PICK never trained on the terrain kinds (it was distilled from TDR
+on the field mix); C1S was distilled from c1 on the rough mix of the legacy plant. Descriptive only: on ledge_down b2
+PICK's success (0.85) is above its teacher TDR's on the same env seeds (0.76).
 
 **In one line:** on `A15+B_hw1124` every new net is non-inferior to the record's net in its place, on every row
-compared; the old nets keep no measured advantage on this leg.
+compared, terrain included; the old nets keep no measured advantage on this leg.
 
 ## 4. Against the record on its own plant (cross-plant, descriptive only)
 
@@ -166,7 +181,8 @@ Files: `results/H19/report/actuator_*.json`.
 - **Camera use** of the new student is not tested.
 - **Zero-shot control (§3).** The stand rows compare stacks (TDR + SH vs c1 + SH_RT), because a stand net carries its
   walker's frozen estimator; the SH_RT gate read uses TDR's REFS and controls, so its K5 walking lines are
-  descriptive. The walker side of the N rows is one launch. The students were not compared on terrain rows.
+  descriptive. The walker side of the N rows is one launch. The student terrain rows cover two kinds (slopes b3,
+  ledge_down b2) at es1-2.
 
 ## 7. Bake decision (PLAN step 10: Nick's)
 
@@ -186,16 +202,16 @@ Task 4 relock.
 force-aware training after the MEAS f1 bench test; a bake makes H19 the sim reference for this leg, not a hardware
 release.
 
-**What it gives up.** A rough-terrain walker and a terrain-trained student. On this plant the record's terrain
-walker shows no terrain advantage (§3), but the two students were never compared on terrain rows, and terrain
-(ledge_down +0.17) was C1S's reason for being baked.
+**What it gives up.** A rough-terrain walker and a terrain-trained student, on paper only: on this plant the
+record's terrain walker does worse than TDR (§3), and the record's terrain student does worse than PICK on both
+screen kinds (slopes b3 success 0.475 vs 0.195, ledge_down b2 0.85 vs 0.595; §3, measured on Nick's "1").
 
 | Option | What happens |
 |---|---|
 | 1. Bake H19 now | the set above becomes the omni policy of record on this branch, then the bake sample videos (walker + stand mixes, a student clip); merge stays separate |
-| 2. Measure, then bake | PICK vs C1S on RT's screen rows (slopes b3, ledge_down b2, es1-2, double launch; my estimate about 1.5 GPU-h plus wiring: RT's screen of two walkers took 1.4 h), then option 1 or 3 on that result |
+| 2. Measure, then bake | DONE 2026-11-29 21:35 (Nick "1"): PICK non-inferior to C1S on terrain by +0.25 to +0.28 |
 | 3. No bake | H19 stays evidence on this branch; the record stays the policy of record for its own plant; revisit after force-aware training |
 
-Every row compared favours H19 on this plant. Its costs are the G1 tracking regression you accepted, no RT walker,
-and the unmeasured student terrain gap. My recommendation is option 2: it is cheap, and it measures the one claim
-H19 would give up unmeasured. Your call.
+Every row compared favours H19 on this plant, terrain included. Its costs are the G1 tracking regression you
+accepted and the lineage having no RT walker. The bake is laid out step by step in `BAKE_PLAN.md`; it waits for your
+yes.

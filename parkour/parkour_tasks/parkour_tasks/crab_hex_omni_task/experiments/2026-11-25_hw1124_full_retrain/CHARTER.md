@@ -339,3 +339,10 @@ plan approved to execute 2026-11-26 ("Go").
   report-only) -> results/H19/rt/szs_read.json. Dry pass 16 rows, --policy-role student, the student task; the kind
   env carries none of omni_student_spec's 22 refused runner keys. The bake itself (policy/ write) still waits for
   Nick's yes on that result.
+- 2026-11-29 21:35 STUDENT TERRAIN READ DONE (`HWS END`; 16 rows 20:22-21:35, fail 0; `hw_rt.py szs-read` ->
+  results/H19/rt/szs_read.json): NON-INFERIOR, PICK over C1S on both kinds, both statistics (pooled two launches,
+  n 200): slopes b3 success 0.475 vs 0.195 (line 0.131), completion 0.845 vs 0.595; ledge_down b2 success 0.85 vs
+  0.595 (line 0.531), completion 0.88 vs 0.605. Launches agree within 0.01. Descriptive: PICK's ledge_down b2 success
+  0.85 is above TDR's 0.76 on the same env seeds. REPORT §3 / §6 / §7 updated; BAKE_PLAN.md written (TDR as the walker
+  of record, the stand nets carry its estimator; every H19 stage bundled, F19 precedent; the record's lineage to
+  `superseded` with files kept; plant -> A15+B_hw1124; merge separate). Waits for Nick's bake yes.
