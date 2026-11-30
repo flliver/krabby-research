@@ -1,0 +1,52 @@
+# fw3 T law before (hallcal-1125 = 9922c9e3's actuator_manager.h) and after (fw3), same plant.
+# Harness: tlaw_before_after.cpp in this folder. Build each side with:
+#   c++ -std=c++11 -O1 -w -I<firmware/arduino of that commit> -Itests/native/firmware/fakes tlaw_before_after.cpp -o tlaw
+# (base tree: git archive 9922c9e3 firmware/arduino | tar -x -C <dir>). Plant: static breakaway PWM, speed (PWM - hold + 10) edges/s,
+# coast after the drive stops min(17, 0.155 x speed) edges (2026-11-30 runs), or a fixed coast.
+
+######## base
+== stuck joint (T lead 600 from rest): PWM over time, ERR STALL trip
+loop 10 ms: PWM@100ms  50 @200 100 @300 150 @600 150 @1000 150; trip 1030 ms, ERR_STALL 1
+loop 30 ms: PWM@100ms  15 @200  30 @300  50 @600 100 @1000 150; trip 1110 ms, ERR_STALL 1
+loop 50 ms: PWM@100ms  10 @200  20 @300  30 @600  60 @1000 100; trip 1150 ms, ERR_STALL 1
+== loaded breakaway (needs PWM B to move, hold 60; lead 150)
+breakaway 110 loop 10: PWM reaches 110 at 220 ms; moved 1 starts 1; ERR_STALL 0; x 492
+breakaway 110 loop 50: PWM reaches 110 at 1100 ms; moved 1 starts 1; ERR_STALL 0; x 492
+breakaway 130 loop 10: PWM reaches 130 at 260 ms; moved 1 starts 1; ERR_STALL 0; x 492
+breakaway 130 loop 50: PWM reaches 130 at 0 ms; moved 0 starts 0; ERR_STALL 1; x 400
+== small errors in the air (breakaway 40/50/59, hold breakaway-15), 10 ms loop: final |error| (max over 8..59)
+breakaway 40: worst final |error| 39.0 (start error 39), 104 of 104 left >= 8, max reversals 0
+breakaway 50: worst final |error| 49.0 (start error 49), 104 of 104 left >= 8, max reversals 0
+breakaway 59: worst final |error| 58.0 (start error 58), 104 of 104 left >= 8, max reversals 0
+== limit cycle (breakaway 45 hold 30), errors 8..300, 10 s: starts, reversals, PWM nonzero after 5 s
+coast min(17, 0.155 v): max starts 1, max reversals 0, runs still driving after 5 s 3, worst final |error| 30.0
+coast fixed 9: max starts 1, max reversals 0, runs still driving after 5 s 4, worst final |error| 30.0
+coast fixed 17: max starts 1, max reversals 0, runs still driving after 5 s 6, worst final |error| 30.0
+== C6 sag on a loaded held joint (breakaway 100 hold 60): outcome
+sag  9: stop at 0 ms after the sag (0 = still holding/driving), peak PWM 0, ERR_STALL 0, homed 1, hasTarget 1, x 591
+sag 12: stop at 0 ms after the sag (0 = still holding/driving), peak PWM 12, ERR_STALL 0, homed 1, hasTarget 1, x 588
+sag 20: stop at 3030 ms after the sag (0 = still holding/driving), peak PWM 20, ERR_STALL 0, homed 1, hasTarget 0, x 580
+sag 33: stop at 3030 ms after the sag (0 = still holding/driving), peak PWM 33, ERR_STALL 0, homed 1, hasTarget 0, x 567
+######## new
+== stuck joint (T lead 600 from rest): PWM over time, ERR STALL trip
+loop 10 ms: PWM@100ms  50 @200 100 @300 150 @600 150 @1000 150; trip 1030 ms, ERR_STALL 1
+loop 30 ms: PWM@100ms  45 @200  90 @300 150 @600 150 @1000 150; trip 1050 ms, ERR_STALL 1
+loop 50 ms: PWM@100ms  50 @200 100 @300 150 @600 150 @1000   0; trip 1000 ms, ERR_STALL 1
+== loaded breakaway (needs PWM B to move, hold 60; lead 150)
+breakaway 110 loop 10: PWM reaches 110 at 220 ms; moved 1 starts 1; ERR_STALL 0; x 492
+breakaway 110 loop 50: PWM reaches 110 at 250 ms; moved 1 starts 1; ERR_STALL 0; x 492
+breakaway 130 loop 10: PWM reaches 130 at 260 ms; moved 1 starts 1; ERR_STALL 0; x 492
+breakaway 130 loop 50: PWM reaches 130 at 300 ms; moved 1 starts 1; ERR_STALL 0; x 492
+== small errors in the air (breakaway 40/50/59, hold breakaway-15), 10 ms loop: final |error| (max over 8..59)
+breakaway 40: worst final |error| 3.8 (start error -18), 0 of 104 left >= 8, max reversals 0
+breakaway 50: worst final |error| 2.1 (start error 52), 0 of 104 left >= 8, max reversals 0
+breakaway 59: worst final |error| 0.6 (start error -8), 0 of 104 left >= 8, max reversals 0
+== limit cycle (breakaway 45 hold 30), errors 8..300, 10 s: starts, reversals, PWM nonzero after 5 s
+coast min(17, 0.155 v): max starts 1, max reversals 0, runs still driving after 5 s 0, worst final |error| 2.9
+coast fixed 9: max starts 1, max reversals 0, runs still driving after 5 s 0, worst final |error| 5.9
+coast fixed 17: max starts 2, max reversals 1, runs still driving after 5 s 0, worst final |error| 13.9
+== C6 sag on a loaded held joint (breakaway 100 hold 60): outcome
+sag  9: stop at 3010 ms after the sag (0 = still holding/driving), peak PWM 59, ERR_STALL 0, homed 1, hasTarget 0, x 591
+sag 12: stop at 3010 ms after the sag (0 = still holding/driving), peak PWM 59, ERR_STALL 0, homed 1, hasTarget 0, x 588
+sag 20: stop at 3010 ms after the sag (0 = still holding/driving), peak PWM 59, ERR_STALL 0, homed 1, hasTarget 0, x 580
+sag 33: stop at 3010 ms after the sag (0 = still holding/driving), peak PWM 59, ERR_STALL 0, homed 1, hasTarget 0, x 567
