@@ -20,7 +20,9 @@ inline bool isCalibrationLeaderRole(BoardRole role)
 
 // H, J, B and T stop calibration before they run: the leader's robot sequence
 // (it sends H to the followers first), then this board's own pass. No-op when
-// idle (a follower's robot sequence is always idle).
+// idle (a follower's robot sequence is always idle). The sketch calls this for
+// every T, B, J and H line before it reads the rest of the line, so it is also
+// where those lines feed the host watchdog (and an H re-arms it).
 template <typename Board>
 inline void abortBoardCalibrationForCommand(
     RobotCalibration &robot,
@@ -28,16 +30,44 @@ inline void abortBoardCalibrationForCommand(
     Board &board,
     char command)
 {
+    board.noteHostCommand(command);
     robot.abort(hooks, command);
     board.abortCalibration(command);
 }
 
-// C [ACTUATOR] [SEEK|SWEEP] [pwm] on a board with role `role`, after parsing.
-// Invalid: "CAL ROBOT ERROR <usage>" on a leader, "CAL <ROLE> ERROR <usage>"
-// on a follower; nothing moves. Run: the leader starts the whole robot (which
-// answers "CAL ROBOT BUSY" while one runs); a follower runs the passes on its
-// own six actuators, or answers "CAL <ROLE> BUSY" while it is calibrating.
-// Followers never forward calibration commands. PowerSensor is not handled here.
+// The board index (0 FRONT, 1 LEFT, 2 RIGHT) whose legs a role drives;
+// UNKNOWN (a single leader on the bench) drives FRONT's names.
+inline uint8_t calibrationBoardIndex(BoardRole role)
+{
+    return role == ROLE_LEFT ? 1U : role == ROLE_RIGHT ? 2U : 0U;
+}
+
+// The leader relays `C <word>` to every follower link.
+inline void relayCalibrationWordToFollowers(RobotCalibrationHooks &hooks, const char *flashLine)
+{
+    const BoardRole followers[] = {ROLE_LEFT, ROLE_RIGHT};
+    for (const BoardRole follower : followers)
+    {
+        CalibrationTextSink *link = hooks.followerLink(follower);
+        if (link == nullptr)
+            continue;
+        link->printFlash(flashLine);
+        link->endLine();
+    }
+}
+
+// C [ACTUATOR] [LEGS] [SEEK|SWEEP] [pwm] on a board with role `role`, after
+// parsing. Every C line feeds the host watchdog. Invalid: "CAL ROBOT ERROR
+// <usage>" on a leader, "CAL <ROLE> ERROR <usage>" on a follower; nothing
+// moves. KeepAlive (C KA): nothing else on a follower; the leader relays it to
+// its followers. WatchdogStatus (C WDOG): the board's WDOG line, and the
+// leader relays it. Run: refused with "CAL ROBOT|<ROLE> ERROR watchdog
+// stopped: send H first" while the watchdog is latched; else the leader starts
+// the whole robot on the selected legs (which answers "CAL ROBOT BUSY" while
+// one runs); a follower runs the passes on its selected legs, answers "CAL
+// <ROLE> BUSY" while it is calibrating, or "CAL <ROLE> ERROR no leg of this
+// board" for a leg list without one of its legs. Followers never forward
+// calibration commands. PowerSensor is not handled here.
 template <typename Board>
 inline void dispatchActuatorCalibrationCommand(
     BoardRole role,
@@ -49,6 +79,20 @@ inline void dispatchActuatorCalibrationCommand(
     Board &board)
 {
     const bool isLeader = isCalibrationLeaderRole(role);
+    board.noteHostCommand('C');
+    if (kind == ActuatorCalibrationCommandKind::KeepAlive)
+    {
+        if (isLeader)
+            relayCalibrationWordToFollowers(hooks, KRABBY_FLASH_LITERAL("C KA"));
+        return;
+    }
+    if (kind == ActuatorCalibrationCommandKind::WatchdogStatus)
+    {
+        board.printWatchdogStatus(out);
+        if (isLeader)
+            relayCalibrationWordToFollowers(hooks, KRABBY_FLASH_LITERAL("C WDOG"));
+        return;
+    }
     if (kind == ActuatorCalibrationCommandKind::Invalid)
     {
         out.printFlash(KRABBY_FLASH_LITERAL("CAL "));
@@ -64,9 +108,25 @@ inline void dispatchActuatorCalibrationCommand(
     if (kind != ActuatorCalibrationCommandKind::Run)
         return;
 
+    if (board.isWatchdogStopped())
+    {
+        out.printFlash(KRABBY_FLASH_LITERAL("CAL "));
+        if (isLeader)
+            out.printFlash(KRABBY_FLASH_LITERAL("ROBOT"));
+        else
+            out.printText(boardRoleLabel(role));
+        out.printFlash(KRABBY_FLASH_LITERAL(" ERROR watchdog stopped: send H first"));
+        out.endLine();
+        return;
+    }
+    const uint8_t boardLegs = calibrationBoardLegs(request.legMask, calibrationBoardIndex(role));
     if (isLeader)
     {
-        robot.start(hooks, request.passes, request.pwm);
+        // The robot's own legs on this board; robot.start runs only boards
+        // with a selected leg.
+        if (!robot.isActive())
+            board.setCalibrationLegs(request.legMask == 0 ? 0 : boardLegs);
+        robot.start(hooks, request.passes, request.pwm, request.legMask);
         return;
     }
     if (board.isCalibrating())
@@ -77,6 +137,15 @@ inline void dispatchActuatorCalibrationCommand(
         out.endLine();
         return;
     }
+    if (request.legMask != 0 && boardLegs == 0)
+    {
+        out.printFlash(KRABBY_FLASH_LITERAL("CAL "));
+        out.printText(boardRoleLabel(role));
+        out.printFlash(KRABBY_FLASH_LITERAL(" ERROR no leg of this board"));
+        out.endLine();
+        return;
+    }
+    board.setCalibrationLegs(boardLegs);
     board.startCalibration(request.passes, request.pwm);
 }
 

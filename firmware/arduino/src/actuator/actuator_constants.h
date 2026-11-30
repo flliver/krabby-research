@@ -18,9 +18,60 @@ static constexpr int ACTUATOR_HALL_POSITION_LIMIT = 30000;
 
 // Encoder T control. PROVISIONAL: set from an on-robot stroke measurement and a
 // low-amplitude tuning run with the user present. Edges are hall edges.
+//
+// Large errors (ACTUATOR_ENC_SMALL_ERROR_EDGES and up) keep hallcal-1125's law:
+// PWM = ACTUATOR_ENC_KP x error, capped at ACTUATOR_ENC_MAX_PWM, so a host's
+// lead L of 70-130 still drives at PWM L (the laptop's lead servo, PLAN.md).
+//
+// Small errors (fw3 item 9). On hallcal-1125 PWM = error, and the drive floor
+// (the sketch's pwmDeadband, 20) switched any error under about 20 off. Now:
+// - a correction starts when the error reaches ACTUATOR_ENC_ERR_DEADBAND_EDGES
+//   (any error of ACTUATOR_ENC_STOP_EDGES or more on a target that just moved);
+// - it starts at ACTUATOR_ENC_SMALL_START_PWM and ramps (time-paced) toward
+//   ACTUATOR_ENC_SMALL_MAX_PWM, just under the ERR STALL band
+//   (ACTUATOR_T_STALL_MIN_PWM): a joint that breaks free below it is corrected,
+//   and a loaded one that does not (it needs 60-110, runs of 2026-11-30) ends
+//   in the 3 s quiet stop with its home kept, never in ERR STALL (PLAN.md C6);
+// - the drive is cut at once (no ramp down) when the error falls under
+//   ACTUATOR_ENC_STOP_EDGES, and the joint holds until the error reaches
+//   ACTUATOR_ENC_ERR_DEADBAND_EDGES again;
+// - after ACTUATOR_ENC_MAX_REVERSALS reversals for the same target, a coast
+//   past it is not chased: the joint holds there (no limit cycle, whatever the
+//   coast), until the target moves by ACTUATOR_ENC_ERR_DEADBAND_EDGES or more.
+// The runs' coasts after PWM 0: median 6, p95 10, max 17 edges (RRHL at
+// 90-120 edges/s); at the small-error PWM (under 60) 0-4.
 static constexpr float ACTUATOR_ENC_KP = 1.0f;
-static constexpr int ACTUATOR_ENC_ERR_DEADBAND_EDGES = 12;
+static constexpr int ACTUATOR_ENC_ERR_DEADBAND_EDGES = 8;
+static constexpr int ACTUATOR_ENC_STOP_EDGES = 4;
+static constexpr int ACTUATOR_ENC_SMALL_ERROR_EDGES = 60;
+static constexpr int ACTUATOR_ENC_SMALL_START_PWM = 30;
+static constexpr int ACTUATOR_ENC_SMALL_MAX_PWM = 59;
+static constexpr uint8_t ACTUATOR_ENC_MAX_REVERSALS = 1;
+// A Hall joint's drive floor in update(): PWM under this is EN low. The same
+// value as the sketch's pwmDeadband, named so the stall guard and the small
+// error law use one figure.
+static constexpr int ACTUATOR_ENC_DRIVE_FLOOR_PWM = 20;
 static constexpr int ACTUATOR_ENC_MAX_PWM = 150;
+// The T ramp (fw3 item 8) is paced by time: rampStep PWM per rampInterval ms
+// (the sketch's ACTUATOR_CONFIG: 5 per 10 ms, 0 to 150 in 0.3 s) however long
+// a loop pass takes. One pass catches up at most this many intervals (60 ms
+// at 10 ms), so a pass after a long block cannot jump to full PWM; a new
+// target after idle starts its ramp clock afresh.
+static constexpr unsigned int ACTUATOR_RAMP_MAX_CATCHUP_STEPS = 6;
+// X1, the stand envelope for hip T (fw3): a T that would put a hall hip past
+// this many edges from its curl switch is refused (ERR T refused ... (hip
+// limit 760)) and that hip's target is stopped. Pose A (hip 591) and the
+// first-stand PLAN.md's hips (up to 755) pass. hallcal-1125 let T reach 1059.
+// Alternative (looser, compile-time only): 1059, no stand envelope.
+#ifndef KRABBY_STAND_HIP_T_MAX_EDGES
+#define KRABBY_STAND_HIP_T_MAX_EDGES 760
+#endif
+static constexpr int ACTUATOR_STAND_HIP_T_MAX_EDGES = KRABBY_STAND_HIP_T_MAX_EDGES;
+// The command ports' Stream timeout, set at boot (the sketch's readStringUntil
+// waited up to 1 s for a missing newline, the motors running on). A T line
+// whose read took this long may be cut short ("0.48" read as "0.4"): it is
+// refused whole (ERR T refused ... (line cut short)).
+static constexpr uint16_t ACTUATOR_SERIAL_LINE_TIMEOUT_MS = 100;
 // T targets stay inside the ends calibration recorded. In the hall frame the
 // minStop side is always a retracted end, the actuator's limit switch (hip curl
 // end, knee uncurl end; recorded exactly where the count stopped, and an
@@ -75,3 +126,14 @@ static_assert(ACTUATOR_T_STALL_MIN_PWM > 0 && ACTUATOR_T_STALL_MIN_PWM <= ACTUAT
               "the stall guard must be reachable by the encoder PWM cap");
 static_assert(ACTUATOR_T_STALL_SLOW_WINDOW_MS > ACTUATOR_T_STALL_WINDOW_MS,
               "the low-PWM stall window must be longer than the stall window");
+static_assert(ACTUATOR_ENC_SMALL_MAX_PWM < ACTUATOR_T_STALL_MIN_PWM,
+              "a small correction must stay below the ERR STALL band (PLAN.md C6)");
+static_assert(ACTUATOR_ENC_SMALL_ERROR_EDGES * ACTUATOR_ENC_KP >= ACTUATOR_T_STALL_MIN_PWM,
+              "the large-error law must take over where it reaches the ERR STALL band");
+static_assert(ACTUATOR_ENC_SMALL_START_PWM >= ACTUATOR_ENC_DRIVE_FLOOR_PWM &&
+                  ACTUATOR_ENC_SMALL_START_PWM <= ACTUATOR_ENC_SMALL_MAX_PWM,
+              "a small correction starts above the drive floor");
+static_assert(ACTUATOR_ENC_STOP_EDGES > 0 && ACTUATOR_ENC_STOP_EDGES < ACTUATOR_ENC_ERR_DEADBAND_EDGES,
+              "the stop band must sit inside the hold band");
+static_assert(ACTUATOR_STAND_HIP_T_MAX_EDGES >= 755,
+              "X1 must pass pose A (hip 591) and the first-stand PLAN.md (hips to 755); never 560");

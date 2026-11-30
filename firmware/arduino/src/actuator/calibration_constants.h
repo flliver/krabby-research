@@ -147,6 +147,58 @@ static constexpr int CAL_KNEE_TRAVEL_QUIET_MIN_EDGES = CAL_KNEE_SWITCH_PARK_EDGE
 static constexpr int CAL_KNEE_TRAVEL_QUIET_MAX_EDGES = CAL_KNEE_SWITCH_PARK_EDGES + CAL_KNEE_PARK_BAND_MAX_EDGES;
 static constexpr int CAL_KNEE_TRAVEL_MIN_EDGES = CAL_KNEE_STROKE_EDGES - CAL_HALL_CURL_END_TOLERANCE_EDGES;
 static constexpr int CAL_KNEE_TRAVEL_MAX_EDGES = CAL_KNEE_STROKE_EDGES + CAL_HALL_CURL_END_TOLERANCE_EDGES;
+// fw3 item 3: per-leg knee travel (owner decision 3a/3b; DECISIONS.md).
+// 3a (the default): each knee's quiet band is centred on its own nominal S, the
+// stroke its last verified SWEEP saved in EEPROM (calibration data from a
+// completed run, as today), or, with none saved, its leg's measured travel
+// below (2026-11-28/30 runs: FL 777, FR 790, RL 797, ML 792, RR 812, MR 807),
+// else FL's 785. The quiet band is nominal +- CAL_KNEE_TRAVEL_QUIET_HALF_EDGES.
+// The FAIL limits stay FL's absolute 745-825 (CAL_KNEE_TRAVEL_MIN/MAX_EDGES).
+// 3b (alternative, compile-time): one wide quiet band, 765-815, for every leg.
+#ifndef KRABBY_KNEE_TRAVEL_PER_LEG
+#define KRABBY_KNEE_TRAVEL_PER_LEG 1
+#endif
+static constexpr int CAL_KNEE_TRAVEL_QUIET_HALF_EDGES = 12;
+static constexpr int CAL_KNEE_TRAVEL_WIDE_QUIET_MIN_EDGES = 765;
+static constexpr int CAL_KNEE_TRAVEL_WIDE_QUIET_MAX_EDGES = 815;
+// A saved stroke is used as the nominal only inside the FAIL limits.
+static constexpr int CAL_KNEE_TRAVEL_FL_NOMINAL_EDGES = 777;
+static constexpr int CAL_KNEE_TRAVEL_FR_NOMINAL_EDGES = 790;
+static constexpr int CAL_KNEE_TRAVEL_RL_NOMINAL_EDGES = 797;
+static constexpr int CAL_KNEE_TRAVEL_ML_NOMINAL_EDGES = 792;
+static constexpr int CAL_KNEE_TRAVEL_RR_NOMINAL_EDGES = 812;
+static constexpr int CAL_KNEE_TRAVEL_MR_NOMINAL_EDGES = 807;
+// fw3 F2 (owner decision): a travel outside the quiet band fails the pass at
+// the knee's uncurl switch, before its park and before the hip sweep (stop and
+// inspect: "travel <S> edges, outside <lo>-<hi>"). Alternative (looser,
+// compile-time): 0, hallcal-1125's WARN that runs on into the park and sweep.
+#ifndef KRABBY_KNEE_TRAVEL_WARN_FAILS
+#define KRABBY_KNEE_TRAVEL_WARN_FAILS 1
+#endif
+// fw3 F3: the park stops this many edges short of its target, the knee's
+// overshoot (loop latency x 130-160 edges/s plus 3-9 of coast) then settles it
+// near the centre of its band instead of in its upper half (FRONT parks of
+// 2026-11-28: 522-527 from the switch on a 521 target).
+static constexpr int CAL_KNEE_PARK_STOP_SHORT_EDGES = 8;
+// fw3 item 6: how far a SWEEP's final knee curl (back from its park) may end
+// short of its home. FL's ended 19-28 short (by=stop) at PWM 128-150 since its
+// mount change. Default unchanged at CAL_HALL_CURL_END_TOLERANCE_EDGES (40);
+// a looser value is a compile-time alternative (DECISIONS.md).
+#ifndef KRABBY_KNEE_FINAL_CURL_TOLERANCE_EDGES
+#define KRABBY_KNEE_FINAL_CURL_TOLERANCE_EDGES 40
+#endif
+static constexpr int CAL_KNEE_FINAL_CURL_TOLERANCE_EDGES = KRABBY_KNEE_FINAL_CURL_TOLERANCE_EDGES;
+// fw3 item 10: a follower's status lines (CAL, SENS) go out only this long
+// after its last telemetry line (ms), so they never share the leader's 256-B
+// receive ring with it. Also when its telemetry has been quiet for longer than
+// the stale limit.
+static constexpr uint16_t CAL_FOLLOWER_LINE_WINDOW_START_MS = 15;
+static constexpr uint16_t CAL_FOLLOWER_LINE_WINDOW_END_MS = 35;
+static constexpr uint16_t CAL_FOLLOWER_LINE_STALE_TELEMETRY_MS = 120;
+// fw3 item 10: a follower prints its pass's result line (PASS_DONE, FAIL or
+// ABORTED) once more this long after the first, unless a new pass started:
+// the leader advances on the first copy that arrives and ignores the rest.
+static constexpr uint32_t CAL_RESULT_REPEAT_MS = 1000;
 static constexpr int CAL_HIP_SWEEP_EDGES = 840;
 static constexpr int CAL_HIP_REHOME_TOLERANCE_EDGES = 10;
 // Up to this hip position any knee is clear of the body, the table and the
@@ -352,6 +404,28 @@ static constexpr uint8_t CAL_END_OPEN_WAIT_SAMPLES = 10;
 static constexpr uint32_t CAL_END_SWITCH_STUCK_STILL_MS = 600;
 static constexpr uint16_t CAL_END_FALL_TENTHS = 5;
 static constexpr uint32_t CAL_END_STUCK_STILL_MAX_MS = 1000;
+// fw3 F1: an armed switch-end drive (a retract, a hip curl back, a hip
+// extend) crawling is Stuck: this many samples in a row (3 s) at most
+// CAL_END_CRAWL_MAX_EDGES per 200 ms (5 edges/s), still making a forward edge
+// within the last stall window, not at the switch-open level. Before, a
+// crawl of an edge every 0.6 s or faster ran to the 120 s move timeout. A
+// slow but normal return never counts: FLHL's hard spot at PWM 150 ran 20-25
+// edges/s with its current up 50-90 % for over 3 s and then reached its
+// switch (clearance-FL-152754#5).
+static constexpr uint8_t CAL_END_CRAWL_SAMPLES = 60;
+static constexpr int CAL_END_CRAWL_MAX_EDGES = 1;
+// fw3 item 4: after a switch end's drop, up to this many edges past the
+// count where its stop reference froze are switch chatter (the actuator's limit
+// switch bouncing: one sample spikes to 13-15 with a 1-count tick, RRKL and
+// MRKL 2026-11-28), not forward progress: the stop keeps its reference.
+static constexpr uint8_t CAL_END_CHATTER_EDGES = 2;
+// ... and up to this many of the switch-open window's samples may spike.
+static constexpr uint8_t CAL_END_CHATTER_SPIKES = 2;
+// ... the drop must first show this many calm samples in a row, and a calm
+// sample is at most this share of iRef (every switch end of 2026-11-28 read
+// 35-59 %; a motor stalled mid-stroke conducts at or above its running level).
+static constexpr uint8_t CAL_END_CHATTER_DROP_SAMPLES = 3;
+static constexpr int CAL_END_CHATTER_CALM_IREF_PCT = 65;
 // V3: the arrival speed of a switch stop is the fastest of the speeds at the
 // last forward edge and this many samples before it (FLHL curling into its
 // switch at 120 turned slow when its last edge came one sample late,
@@ -388,16 +462,27 @@ static constexpr uint8_t CAL_OPT_KNEE_NUDGE = 0x01;
 // -DKRABBY_CAL_HOLLOW_STAND=1 runs it from the C command (there is no command
 // token, so it cannot be typed by mistake on a solid stand).
 static constexpr uint8_t CAL_OPT_HOLLOW_STAND = 0x02;
-static constexpr uint8_t CAL_OPT_ALL = CAL_OPT_KNEE_NUDGE | CAL_OPT_HOLLOW_STAND;
+// fw3 F2 and item 3 alternatives (the looser options, compile-time only;
+// no command token): a knee travel outside its quiet band only WARNs and the
+// pass parks and sweeps on (hallcal-1125's behaviour); and option 3b's one
+// wide quiet band instead of 3a's per-leg bands.
+static constexpr uint8_t CAL_OPT_TRAVEL_WARN_ONLY = 0x04;
+static constexpr uint8_t CAL_OPT_TRAVEL_WIDE_BAND = 0x08;
+static constexpr uint8_t CAL_OPT_ALL =
+    CAL_OPT_KNEE_NUDGE | CAL_OPT_HOLLOW_STAND | CAL_OPT_TRAVEL_WARN_ONLY | CAL_OPT_TRAVEL_WIDE_BAND;
 #ifndef KRABBY_CAL_HOLLOW_STAND
 #define KRABBY_CAL_HOLLOW_STAND 0
 #endif
 // Shipped default, used by every C command run (the command cannot change it):
 // the knee nudge, approved by the robot's owner on 2026-11-23, and the
-// table-safe (solid stand) hip sweep. The strict path (no knee nudge) is
-// options 0, passed explicitly to startCalibration.
+// table-safe (solid stand) hip sweep; fw3: a travel outside the knee's
+// quiet band fails before the park (F2), and the bands are per leg (3a). The
+// strict path (no knee nudge) is options 0, passed explicitly to
+// startCalibration.
 static constexpr uint8_t CAL_DEFAULT_OPTIONS =
-    CAL_OPT_KNEE_NUDGE | (KRABBY_CAL_HOLLOW_STAND ? CAL_OPT_HOLLOW_STAND : 0);
+    CAL_OPT_KNEE_NUDGE | (KRABBY_CAL_HOLLOW_STAND ? CAL_OPT_HOLLOW_STAND : 0) |
+    (KRABBY_KNEE_TRAVEL_WARN_FAILS ? 0 : CAL_OPT_TRAVEL_WARN_ONLY) |
+    (KRABBY_KNEE_TRAVEL_PER_LEG ? 0 : CAL_OPT_TRAVEL_WIDE_BAND);
 
 // Pass selection bits: SEEK curls every leg, SWEEP measures each hip and knee.
 static constexpr uint8_t CAL_PASS_SEEK = 0x01;

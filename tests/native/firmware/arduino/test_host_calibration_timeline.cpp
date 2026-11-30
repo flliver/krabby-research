@@ -104,6 +104,11 @@ struct LoggedLine
 std::vector<LoggedLine> g_log;    // CAL lines
 std::vector<LoggedLine> g_other;  // SENS, ERR and the EEPROM messages
 bool g_dropLeftCommands = false;
+// The simulated host sends the keep-alive `C KA` every 100 ms (fw3 item 2:
+// the host watchdog stops a calibration whose host goes silent). Off for the
+// tests of a silent host.
+bool g_hostKeepAlive = true;
+uint32_t g_keepAliveElapsedMs = 0;
 
 // The CalData v2 record as the Mega stores it (int16 fields, 16-bit magic,
 // sensor bits and check).
@@ -272,6 +277,12 @@ void tick(Timeline &timeline)
         SimSerialPort &leftUplink = serialPort(BoardId::kLeft, SerialPortId::kSerial1);
         while (leftUplink.rxAvailable() > 0) leftUplink.rxRead();
     }
+    g_keepAliveElapsedMs += kTickMs;
+    if (g_hostKeepAlive && g_keepAliveElapsedMs >= 100)
+    {
+        g_keepAliveElapsedMs = 0;
+        krabby_host_serial_usb_rx_write(reinterpret_cast<const uint8_t *>("C KA\n"), 5);
+    }
     krabby_host_advance_millis(kTickMs);
     krabby_host_firmware_loop_once();
     timeline.advancePlant(kTickMs);
@@ -294,6 +305,10 @@ bool runUntil(Timeline &timeline, const char *line, uint32_t maxMs)
     return hasLine(line);
 }
 
+// Runs until a line starts with `prefix` (a robot end line also names its
+// passes and legs, fw3 item 1).
+bool runUntilStarting(Timeline &timeline, const char *prefix, uint32_t maxMs);
+
 void assertNoViolations(const Timeline &timeline)
 {
     TEST_ASSERT_TRUE_MESSAGE(timeline.violations.empty(), timeline.report().c_str());
@@ -303,6 +318,25 @@ void assertRunUntil(Timeline &timeline, const char *line, uint32_t maxMs)
 {
     const bool isFound = runUntil(timeline, line, maxMs);
     const std::string message = std::string("missing \"") + line + "\"\n" + joinedLog() + timeline.report();
+    TEST_ASSERT_TRUE_MESSAGE(isFound, message.c_str());
+}
+
+const LoggedLine *findLineStarting(const std::string &prefix);
+
+bool runUntilStarting(Timeline &timeline, const char *prefix, uint32_t maxMs)
+{
+    for (uint32_t elapsed = 0; elapsed < maxMs; elapsed += kTickMs)
+    {
+        if (findLineStarting(prefix) != nullptr) return true;
+        tick(timeline);
+    }
+    return findLineStarting(prefix) != nullptr;
+}
+
+void assertRunUntilStarting(Timeline &timeline, const char *prefix, uint32_t maxMs)
+{
+    const bool isFound = runUntilStarting(timeline, prefix, maxMs);
+    const std::string message = std::string("missing \"") + prefix + "...\"\n" + joinedLog() + timeline.report();
     TEST_ASSERT_TRUE_MESSAGE(isFound, message.c_str());
 }
 
@@ -403,8 +437,11 @@ void assertCanonicalHallRecord(int board, int minStroke, int maxStroke)
             continue;
         }
         const int stroke = saved.maxVals[joint] - saved.minVals[joint];
+        // minStroke and maxStroke are given for FL's 785; each knee's own
+        // stroke (fw3 item 3) shifts them.
+        const int shift = static_cast<int>(calibration_timeline::hallKneeStrokeEdges(board, joint)) - 785;
         TEST_ASSERT_EQUAL_INT_MESSAGE(0, saved.maxVals[joint], name);
-        TEST_ASSERT_TRUE_MESSAGE(stroke >= minStroke && stroke <= maxStroke,
+        TEST_ASSERT_TRUE_MESSAGE(stroke >= minStroke + shift && stroke <= maxStroke + shift,
             (std::string(name) + " stroke " + std::to_string(stroke)).c_str());
     }
 }
@@ -468,6 +505,8 @@ void setUp()
     g_log.clear();
     g_other.clear();
     g_dropLeftCommands = false;
+    g_hostKeepAlive = true;
+    g_keepAliveElapsedMs = 0;
 }
 
 void tearDown()
@@ -491,7 +530,7 @@ static void test_robot_calibration_full_run_keeps_every_invariant_and_saves_each
     // A second C while it runs is refused and changes nothing.
     writeUsb("C 150\n");
     assertRunUntil(timeline, "CAL ROBOT BUSY", 100);
-    assertRunUntil(timeline, "CAL ROBOT DONE", 600000);
+    assertRunUntilStarting(timeline, "CAL ROBOT DONE", 600000);
     runFor(timeline, 5000);
 
     assertNoViolations(timeline);
@@ -513,8 +552,11 @@ static void test_robot_calibration_full_run_keeps_every_invariant_and_saves_each
     TEST_ASSERT_EQUAL_UINT(timeline.moves.size(), endLineMs.size());
     for (size_t i = 0; i < endLineMs.size(); ++i)
     {
+        // A follower may also wait up to one telemetry period for its output
+        // window (fw3 item 10) before the END line goes out.
         const uint32_t settled = endLineMs[i] - timeline.moves[i].endMs;
-        TEST_ASSERT_TRUE_MESSAGE(settled >= kSpecSettleMs && settled <= kSpecSettleMs + 2 * kTickMs,
+        const uint32_t slack = timeline.moves[i].board == 0 ? 2 * kTickMs : 2 * kTickMs + 50;
+        TEST_ASSERT_TRUE_MESSAGE(settled >= kSpecSettleMs && settled <= kSpecSettleMs + slack,
             std::to_string(settled).c_str());
     }
     // The whole robot is curled before the first SWEEP move (SEEK: 3 boards x 2 legs x 3 moves).
@@ -560,7 +602,7 @@ static void test_robot_calibration_full_run_keeps_every_invariant_and_saves_each
     }
 
     static const char *const kOrder[] = {
-        "CAL ROBOT START pwm=120 passes=SEEK,SWEEP",
+        "CAL ROBOT START pwm=120 passes=SEEK,SWEEP legs=FL,FR,RL,ML,RR,MR",
         "CAL FRONT PASS SEEK pwm=120",
         "CAL FRONT PASS_DONE SEEK",
         "CAL LEFT PASS SEEK pwm=120",
@@ -573,7 +615,7 @@ static void test_robot_calibration_full_run_keeps_every_invariant_and_saves_each
         "CAL LEFT PASS_DONE SWEEP saved",
         "CAL RIGHT PASS SWEEP pwm=120",
         "CAL RIGHT PASS_DONE SWEEP saved",
-        "CAL ROBOT DONE",
+        "CAL ROBOT DONE passes=SEEK,SWEEP legs=FL,FR,RL,ML,RR,MR",
     };
     size_t cursor = 0;
     for (const char *line : kOrder)
@@ -620,7 +662,7 @@ static void test_sweep_only_from_mid_stroke_curls_first_and_reversed_pot_fails_t
     appendSweepLeg(expected, 1, 0, false);  // LEFT leg A
     expected.push_back({1, 5, kSpecKneeCurlSign});  // MLKL curls, wrong way: the pass ends
     assertMoves(timeline, expected);
-    TEST_ASSERT_TRUE(hasLine("CAL ROBOT START pwm=128 passes=SWEEP"));
+    TEST_ASSERT_TRUE(hasLine("CAL ROBOT START pwm=128 passes=SWEEP legs=FL,FR,RL,ML,RR,MR"));
     TEST_ASSERT_FALSE(hasLine("CAL FRONT PASS SEEK pwm=128"));
     TEST_ASSERT_TRUE(hasLine("CAL LEFT FAIL MLKL pot moves the wrong way: check motor or pot end wires"));
     TEST_ASSERT_FALSE(hasLine("CAL LEFT MOVE MLHL curl"));
@@ -641,7 +683,7 @@ static void test_seek_only_curls_every_leg_and_never_saves()
     bootThreeBoards(timeline);
 
     writeUsb("C SEEK 110\n");
-    assertRunUntil(timeline, "CAL ROBOT DONE", 300000);
+    assertRunUntilStarting(timeline, "CAL ROBOT DONE", 300000);
     runFor(timeline, 3000);
 
     assertNoViolations(timeline);
@@ -683,7 +725,7 @@ static void runStopCommandCase(
     TEST_ASSERT_TRUE_MESSAGE(hasLine(robotLine), joinedLog().c_str());
     TEST_ASSERT_TRUE_MESSAGE(hasLine(boardLine), joinedLog().c_str());
     TEST_ASSERT_EQUAL_UINT(savesBefore, timeline.eepromChanges.size());
-    TEST_ASSERT_FALSE(hasLine("CAL ROBOT DONE"));
+    TEST_ASSERT_TRUE(findLineStarting("CAL ROBOT DONE") == nullptr);
     assertAllStoppedWithoutTargets(timeline, kBoards);
 }
 
@@ -821,10 +863,19 @@ static void test_silent_follower_trips_the_watchdog_and_holds_everything()
     TEST_ASSERT_TRUE(silence >= kSpecFollowerSilenceMs);
     TEST_ASSERT_TRUE(silence <= kSpecFollowerSilenceMs + 2 * kTickMs);
 
+    // (The host's keep-alives the leader relays, "C KA", are left out.)
     std::vector<std::string> leftLink;
-    while (toLeft.txLineAvailable()) leftLink.push_back(toLeft.popTxLine());
+    while (toLeft.txLineAvailable())
+    {
+        const std::string line = toLeft.popTxLine();
+        if (line != "C KA") leftLink.push_back(line);
+    }
     std::vector<std::string> rightLink;
-    while (toRight.txLineAvailable()) rightLink.push_back(toRight.popTxLine());
+    while (toRight.txLineAvailable())
+    {
+        const std::string line = toRight.popTxLine();
+        if (line != "C KA") rightLink.push_back(line);
+    }
     TEST_ASSERT_EQUAL_UINT(3, leftLink.size());
     TEST_ASSERT_EQUAL_STRING("H", leftLink[0].c_str());
     TEST_ASSERT_EQUAL_STRING("C SEEK 128", leftLink[1].c_str());
@@ -870,7 +921,7 @@ static void test_all_hall_robot_from_mid_stroke_homes_and_saves_canonical_stroke
         TEST_ASSERT_EQUAL_STRING("??????", sensorStates(board).c_str());
 
     writeUsb("C 120\n");
-    assertRunUntil(timeline, "CAL ROBOT DONE", 600000);
+    assertRunUntilStarting(timeline, "CAL ROBOT DONE", 600000);
     runFor(timeline, 5000);
 
     assertNoViolations(timeline);
@@ -962,7 +1013,7 @@ static void test_all_hall_robot_parked_curled_nudges_every_joint_then_saves()
     const size_t firstMove = timeline.moves.size();
 
     writeUsb("C 150\n");
-    assertRunUntil(timeline, "CAL ROBOT DONE", 600000);
+    assertRunUntilStarting(timeline, "CAL ROBOT DONE", 600000);
     runFor(timeline, 5000);
 
     assertNoViolations(timeline);
@@ -1029,7 +1080,7 @@ static void test_mixed_robot_classifies_each_joint_and_saves_its_kind()
     timeline.rods[2][1].sensor = RodSensor::Hall;
     timeline.rods[2][1].high = timeline.rods[2][1].low + calibration_timeline::kHallHipStrokeEdges;
     timeline.rods[2][2].sensor = RodSensor::Hall;
-    timeline.rods[2][2].low = timeline.rods[2][2].high - calibration_timeline::kHallKneeStrokeEdges;
+    timeline.rods[2][2].low = timeline.rods[2][2].high - calibration_timeline::hallKneeStrokeEdges(2, 2);
     // Slow pots: the first, hall-windowed attempt stops well before the end.
     for (int joint : {1, 2, 4, 5}) timeline.rods[1][joint].speedScale = 0.25;
     timeline.rods[2][4].speedScale = 0.25;
@@ -1038,7 +1089,7 @@ static void test_mixed_robot_classifies_each_joint_and_saves_its_kind()
     bootThreeBoards(timeline);
 
     writeUsb("C\n");
-    assertRunUntil(timeline, "CAL ROBOT DONE", 900000);
+    assertRunUntilStarting(timeline, "CAL ROBOT DONE", 900000);
     runFor(timeline, 5000);
 
     assertNoViolations(timeline);
@@ -1082,7 +1133,7 @@ static void test_mixed_robot_classifies_each_joint_and_saves_its_kind()
     TEST_ASSERT_EQUAL_HEX16(kHallLegAPotLegBBits, right.sensorBits);
     TEST_ASSERT_EQUAL_INT(0, right.minVals[1]);
     TEST_ASSERT_EQUAL_INT(kSpecHipStrokeEdges, right.maxVals[1]);  // the hip's derived stroke
-    TEST_ASSERT_INT_WITHIN(2, -785, right.minVals[2]);
+    TEST_ASSERT_INT_WITHIN(2, -812, right.minVals[2]);  // RR's own stroke (fw3 item 3)
     TEST_ASSERT_EQUAL_INT(0, right.maxVals[2]);
     for (int joint = 4; joint <= 5; ++joint)
     {
@@ -1120,7 +1171,7 @@ static void test_mixed_firmware_robot_refuses_to_calibrate()
     TEST_ASSERT_TRUE_MESSAGE(hasLine(
         "CAL ROBOT FAIL LEFT: no SENS: flash all three boards with the same firmware, "
         "or wait a few seconds after connecting"), joinedLog().c_str());
-    TEST_ASSERT_FALSE(hasLine("CAL ROBOT START pwm=128 passes=SEEK,SWEEP"));
+    TEST_ASSERT_FALSE(hasLine("CAL ROBOT START pwm=128 passes=SEEK,SWEEP legs=FL,FR,RL,ML,RR,MR"));
     TEST_ASSERT_EQUAL_INT(0, countLinesStarting("CAL FRONT "));
     TEST_ASSERT_TRUE(timeline.moves.empty());
     TEST_ASSERT_TRUE(timeline.eepromChanges.empty());
@@ -1153,7 +1204,7 @@ static void test_calibration_right_after_connecting_waits_for_the_followers_sens
     TEST_ASSERT_TRUE(timeline.moves.empty());
 
     writeUsb("C SEEK\n");
-    assertRunUntil(timeline, "CAL ROBOT DONE", 300000);
+    assertRunUntilStarting(timeline, "CAL ROBOT DONE", 300000);
     assertNoViolations(timeline);
     std::vector<ExpectedMove> expected;
     for (int board = 0; board < kBoards; ++board) appendSeek(expected, board);
@@ -1213,7 +1264,7 @@ static void test_single_board_rejects_bad_requests_then_runs_at_minimum_pwm()
         runFor(timeline, 200);
         TEST_ASSERT_EQUAL_UINT_MESSAGE(1, g_log.size(), wire);
         TEST_ASSERT_EQUAL_STRING_MESSAGE(
-            "CAL ROBOT ERROR usage: C [SEEK|SWEEP] [pwm], pwm 110-150", g_log[0].text.c_str(), wire);
+            "CAL ROBOT ERROR usage: C [LEGS] [SEEK|SWEEP] [pwm], pwm 110-150, LEGS like FL,RR", g_log[0].text.c_str(), wire);
     }
     // C PWR_SENSE stays the power-monitor command (the host sim has no power monitors).
     g_log.clear();
@@ -1225,7 +1276,7 @@ static void test_single_board_rejects_bad_requests_then_runs_at_minimum_pwm()
 
     g_log.clear();
     writeUsb("C 110\n");
-    assertRunUntil(timeline, "CAL ROBOT DONE", 600000);
+    assertRunUntilStarting(timeline, "CAL ROBOT DONE", 600000);
     assertNoViolations(timeline);
     std::vector<ExpectedMove> expected;
     appendSeek(expected, 0);
@@ -1658,7 +1709,7 @@ static void test_single_board_hall_b_jump_before_the_first_edge_is_not_pot_motio
     }
     TEST_ASSERT_TRUE(isJumpSeen);
     TEST_ASSERT_NOT_EQUAL(startCount, Timeline::hallCount(0, 2));
-    assertRunUntil(timeline, "CAL ROBOT DONE", 300000);
+    assertRunUntilStarting(timeline, "CAL ROBOT DONE", 300000);
     runFor(timeline, 1000);
 
     assertNoViolations(timeline);
@@ -1690,7 +1741,7 @@ static void test_single_board_rev3_pot_robot_classifies_then_repeats_each_step()
     bootSingleBoard(timeline);
 
     writeUsb("C\n");
-    assertRunUntil(timeline, "CAL ROBOT DONE", 900000);
+    assertRunUntilStarting(timeline, "CAL ROBOT DONE", 900000);
     runFor(timeline, 3000);
 
     assertNoViolations(timeline);
@@ -1755,7 +1806,7 @@ static void test_single_board_saved_pots_that_count_hall_edges_are_driven_again_
     TEST_ASSERT_EQUAL_STRING("SENS FRONT FLHY:? FLHL:P FLKL:P FRHY:? FRHL:P FRKL:P", lastSensLine("FRONT").c_str());
 
     writeUsb("C\n");
-    assertRunUntil(timeline, "CAL ROBOT DONE", 600000);
+    assertRunUntilStarting(timeline, "CAL ROBOT DONE", 600000);
     runFor(timeline, 3000);
 
     assertNoViolations(timeline);
@@ -2185,13 +2236,15 @@ static void test_single_board_robot_like_actuators_calibrate_without_touching_th
     for (int leg = 0; leg < 2; ++leg)
     {
         makeRobotLikeHip(timeline.rods[0][3 * leg + 1]);
-        makeRobotLikeKnee(timeline.rods[0][3 * leg + 2]);
+        // Measured at FL's and FR's own travels of 2026-11-28/30 (777, 790):
+        // fw3 item 3 judges each knee against its own leg's nominal.
+        makeRobotLikeKnee(timeline.rods[0][3 * leg + 2], leg == 0 ? 759.0 : 772.0);
     }
     timeline.requestedPwm = 128;
     bootSingleBoard(timeline);
 
     writeUsb("C\n");
-    assertRunUntil(timeline, "CAL ROBOT DONE", 900000);
+    assertRunUntilStarting(timeline, "CAL ROBOT DONE", 900000);
     runFor(timeline, 3000);
 
     assertNoViolations(timeline);
@@ -2451,7 +2504,7 @@ static void test_single_board_sweep_only_with_the_hip_beyond_the_body_rehomes_th
     TEST_ASSERT_TRUE(std::fabs(knee.edgesOut(2) - 350.0) < 1e-6);
 
     writeUsb("C SWEEP\n");
-    assertRunUntil(timeline, "CAL ROBOT DONE", 600000);
+    assertRunUntilStarting(timeline, "CAL ROBOT DONE", 600000);
     runFor(timeline, 3000);
 
     assertNoViolations(timeline);
@@ -2483,9 +2536,9 @@ static void test_single_board_sweep_only_with_the_hip_beyond_the_body_rehomes_th
 }
 
 // A hip whose home a T guard cleared while it was out past 560: FLHL, homed by
-// a C SEEK with a saved record, is sent by T toward 0.9 of its stroke and
-// blocked 700 edges out. The T stall guard stops it and marks its home lost
-// (ERR STALL, SENS 'x'), but its frame still reads 700. The next C refuses
+// a C SEEK with a saved record, is sent by T toward 0.71 of its stroke (758,
+// inside the fw3 X1 hip limit of 760) and blocked 650 edges out. The T stall guard stops it and marks its home lost
+// (ERR STALL, SENS 'x'), but its frame still reads 650. The next C refuses
 // before its knee moves (HipOut), moves nothing, saves nothing and leaves the
 // hip's state as it was; no invariant fires.
 static void test_single_board_hip_left_out_by_the_t_stall_guard_refuses_the_next_run()
@@ -2497,7 +2550,7 @@ static void test_single_board_hip_left_out_by_the_t_stall_guard_refuses_the_next
     writeHallRecord(0, kSpecHipStrokeEdges, 700);
     bootSingleBoard(timeline);
     writeUsb("C SEEK\n");
-    assertRunUntil(timeline, "CAL ROBOT DONE", 300000);
+    assertRunUntilStarting(timeline, "CAL ROBOT DONE", 300000);
     runFor(timeline, 500);
     assertNoViolations(timeline);
     TEST_ASSERT_EQUAL_STRING("SENS FRONT FLHY:? FLHL:E FLKL:E FRHY:? FRHL:E FRKL:E", lastSensLine("FRONT").c_str());
@@ -2505,13 +2558,13 @@ static void test_single_board_hip_left_out_by_the_t_stall_guard_refuses_the_next
     // T is not calibration: the position loop drives, the envelope is not its job.
     timeline.requestedPwm = 0;
     Rod &hip = timeline.rods[0][1];
-    hip.obstacleEdges = 700.0;
+    hip.obstacleEdges = 650.0;
     g_other.clear();
-    writeUsb("T FLHL 0.900\n");
+    writeUsb("T FLHL 0.710\n");
     runFor(timeline, 6000);
     TEST_ASSERT_TRUE_MESSAGE(hasOtherLine("ERR STALL FLHL"), joinedOther().c_str());
     TEST_ASSERT_EQUAL_INT(0, timeline.drivenCount());
-    TEST_ASSERT_TRUE_MESSAGE(std::fabs(hip.edgesOut(1) - 700.0) < 1e-6, std::to_string(hip.edgesOut(1)).c_str());
+    TEST_ASSERT_TRUE_MESSAGE(std::fabs(hip.edgesOut(1) - 650.0) < 1e-6, std::to_string(hip.edgesOut(1)).c_str());
     TEST_ASSERT_EQUAL_STRING("SENS FRONT FLHY:? FLHL:x FLKL:E FRHY:? FRHL:E FRKL:E", lastSensLine("FRONT").c_str());
 
     timeline.requestedPwm = 128;
@@ -2522,7 +2575,7 @@ static void test_single_board_hip_left_out_by_the_t_stall_guard_refuses_the_next
     runUntilLineStarting(timeline, "CAL ROBOT FAIL FRONT: FLHL ", 300000);
     runFor(timeline, 2000);
     assertNoViolations(timeline);
-    TEST_ASSERT_TRUE_MESSAGE(hasLine("CAL FRONT FAIL FLHL out at 700 edges: jog it to its curl end first"),
+    TEST_ASSERT_TRUE_MESSAGE(hasLine("CAL FRONT FAIL FLHL out at 650 edges: jog it to its curl end first"),
         joinedLog().c_str());
     TEST_ASSERT_EQUAL_UINT(firstMove, timeline.moves.size());
     TEST_ASSERT_TRUE(findLineStarting("CAL FRONT MOVE ") == nullptr);
@@ -2755,7 +2808,7 @@ static void test_single_board_trajectory_waits_for_a_home_then_settles()
     TEST_ASSERT_TRUE(timeline.moves.empty());
 
     writeUsb("C SEEK\n");
-    assertRunUntil(timeline, "CAL ROBOT DONE", 300000);
+    assertRunUntilStarting(timeline, "CAL ROBOT DONE", 300000);
     runFor(timeline, 500);
     assertNoViolations(timeline);
     TEST_ASSERT_EQUAL_STRING("SENS FRONT FLHY:? FLHL:E FLKL:E FRHY:? FRHL:E FRKL:E",

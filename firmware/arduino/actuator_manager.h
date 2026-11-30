@@ -9,12 +9,14 @@
 #include "command.h"
 #include "hall_hw.h"
 #include "src/actuator/actuator_status.h"
+#include "src/actuator/host_watchdog.h"
 #include "src/actuator/actuator_current_tracker.h"
 #include "src/actuator/actuator_pot_tracker.h"
 #include "src/actuator/joint_sensor.h"
 #include "src/actuator/leg_calibration.h"
 #include "src/controller/board_role.h"
 #include "src/telemetry.h"
+#include "version.h"
 
 // Linear actuator controller with pot or hall encoder feedback.
 //
@@ -92,6 +94,14 @@ public:
     int8_t stallLatchSign = 0;
     bool stallLatchQuiet = false;
     int stallLatchTarget = 0;
+    // Hall small-error control (fw3 item 9; actuator_constants.h): the joint
+    // holds (encSettled) until its error reaches the hold band again; encDir
+    // is the sign of its last drive and encFlips counts reversals for the
+    // target encAnchor (reset when the target moves by the hold band).
+    bool encSettled = false;
+    int8_t encDir = 0;
+    uint8_t encFlips = 0;
+    int encAnchor = 0;
 
     // Shared physical slot pins; role election only changes the joint name.
     struct SlotConfig
@@ -326,13 +336,7 @@ public:
                 stopMotor();
             return false;
         }
-        val = constrain(val, 0.0, 1.0);
-        long target = minStop + (long)(val * (maxStop - minStop));
-        if (sensor == JointSensor::Hall)
-            target = constrain(target,
-                               (long)minStop + ACTUATOR_ENC_SWITCH_INSET_EDGES,
-                               (long)maxStop - (isHallHipRange() ? ACTUATOR_ENC_HIP_EXTEND_INSET_EDGES
-                                                                 : ACTUATOR_ENC_STOP_INSET_EDGES));
+        const long target = targetFor(val);
         const long pos = getRawPos();
         if (stallLatchSign != 0)
         {
@@ -350,9 +354,50 @@ public:
             guardPos = static_cast<int16_t>(pos);
             guardMs = static_cast<uint16_t>(millis());
         }
+        if (!hasTarget)
+        {
+            // A new target after idle starts its ramp clock afresh (item 8).
+            lastRampTime = millis();
+            encFlips = 0;
+            encDir = 0;
+            encSettled = false;
+            encAnchor = (int)target;
+        }
+        else if (labs(target - (long)encAnchor) >= ACTUATOR_ENC_ERR_DEADBAND_EDGES)
+        {
+            // The target moved: a new small-error budget, and a correction may start.
+            encFlips = 0;
+            encSettled = false;
+            encAnchor = (int)target;
+        }
         currentTarget = (int)target;
         hasTarget = true;
         return true;
+    }
+
+    // The target (raw ADC or frame) T value val would set: val clamped to
+    // [0, 1] over the limits, and a Hall target kept inside its insets.
+    long targetFor(float val) const
+    {
+        val = constrain(val, 0.0f, 1.0f);
+        long target = minStop + (long)(val * (maxStop - minStop));
+        if (sensor == JointSensor::Hall)
+            target = constrain(target,
+                               (long)minStop + ACTUATOR_ENC_SWITCH_INSET_EDGES,
+                               (long)maxStop - (isHallHipRange() ? ACTUATOR_ENC_HIP_EXTEND_INSET_EDGES
+                                                                 : ACTUATOR_ENC_STOP_INSET_EDGES));
+        return target;
+    }
+
+    // T value val is outside [0, 1], or a Hall inset moved its target (a
+    // clamp the manager reports: nothing clamps silently).
+    bool isTargetClamped(float val) const
+    {
+        if (val < 0.0f || val > 1.0f)
+            return true;
+        if (sensor != JointSensor::Hall)
+            return false;
+        return targetFor(val) != minStop + (long)(val * (maxStop - minStop));
     }
 
     // Hold: just stop the motor. No target is set or updated; a stall guard
@@ -428,43 +473,48 @@ public:
         const bool enc = sensor == JointSensor::Hall;
         // long: frame values reach +-30000, beyond a 16-bit int difference.
         long error = (long)currentTarget - getRawPos();
-        if (labs(error) < (enc ? ACTUATOR_ENC_ERR_DEADBAND_EDGES : controlConfig.pwmErrDeadband))
-            error = 0;
-
-        const int cap = enc ? ACTUATOR_ENC_MAX_PWM : ACTUATOR_PWM_MAXIMUM_MAGNITUDE;
-        int desiredPwm = (int)constrain(error * (enc ? ACTUATOR_ENC_KP : controlConfig.Kp), (float)-cap, (float)cap);
-
-        // Ramping Logic
-        if (millis() - lastRampTime >= (unsigned long)controlConfig.rampIntervalMs)
+        int desiredPwm = 0;
+        if (enc)
         {
-            lastRampTime = millis();
-            if (currentPwm < desiredPwm)
+            desiredPwm = encoderDesiredPwm(error);
+            if (desiredPwm == 0)
+                currentPwm = 0;  // the small-error stop cuts at once (no ramp down)
+            else if (labs(error) < ACTUATOR_ENC_SMALL_ERROR_EDGES &&
+                     (currentPwm == 0 || (currentPwm > 0) != (desiredPwm > 0)))
             {
-                currentPwm += controlConfig.pwmRampStep;
-                if (currentPwm > desiredPwm)
-                    currentPwm = desiredPwm;
-            }
-            else if (currentPwm > desiredPwm)
-            {
-                currentPwm -= controlConfig.pwmRampStep;
-                if (currentPwm < desiredPwm)
-                    currentPwm = desiredPwm;
+                // A small correction starts above the drive floor.
+                currentPwm = desiredPwm > 0 ? ACTUATOR_ENC_SMALL_START_PWM : -ACTUATOR_ENC_SMALL_START_PWM;
+                lastRampTime = millis();
             }
         }
-        driveActuator(currentPwm, controlConfig.pwmDeadband);
+        else
+        {
+            if (labs(error) < controlConfig.pwmErrDeadband)
+                error = 0;
+            desiredPwm = (int)constrain(error * controlConfig.Kp,
+                                        (float)-ACTUATOR_PWM_MAXIMUM_MAGNITUDE,
+                                        (float)ACTUATOR_PWM_MAXIMUM_MAGNITUDE);
+        }
+        rampToward(desiredPwm);
+        const int floorPwm = enc ? ACTUATOR_ENC_DRIVE_FLOOR_PWM : controlConfig.pwmDeadband;
+        driveActuator(currentPwm, floorPwm);
 
         // T stall guard: driven at ACTUATOR_T_STALL_MIN_PWM or more without
         // progress for the window stops the joint. A stalled encoder may have
         // lost edges, so its home is no longer trusted. Driven above the drive
-        // deadband but below that PWM, ACTUATOR_T_STALL_SLOW_WINDOW_MS without
+        // floor but below that PWM, ACTUATOR_T_STALL_SLOW_WINDOW_MS without
         // progress stops the joint quietly (a target it cannot reach at low PWM,
-        // or blocked near it): nothing stays energised without moving.
+        // or blocked near it): nothing stays energised without moving. The
+        // window's clock restarts while the drive is under the floor or on
+        // ACTUATOR_T_STALL_MIN_PROGRESS of progress, so a stuck joint trips the
+        // same time after its drive passed the floor whatever the ramp; a
+        // crawling joint keeps restarting it.
         const uint16_t now16 = static_cast<uint16_t>(millis());
         const int pos = getRawPos();
         const int pwmMagnitude = abs(currentPwm);
         const int8_t driveSign = (long)currentTarget > pos ? 1 : -1;
         const uint16_t stalledMs = static_cast<uint16_t>(now16 - guardMs);
-        if (pwmMagnitude < controlConfig.pwmDeadband ||
+        if (pwmMagnitude < floorPwm ||
             labs((long)pos - guardPos) >= ACTUATOR_T_STALL_MIN_PROGRESS)
         {
             guardPos = static_cast<int16_t>(pos);
@@ -536,6 +586,77 @@ public:
     }
 
 private:
+    // Steps currentPwm toward desired by rampStep per rampInterval ms of
+    // elapsed time (not per loop pass), catching up at most
+    // ACTUATOR_RAMP_MAX_CATCHUP_STEPS intervals in one pass (fw3 item 8).
+    void rampToward(int desired)
+    {
+        const unsigned long now = millis();
+        const unsigned long interval = controlConfig.rampIntervalMs > 0
+            ? static_cast<unsigned long>(controlConfig.rampIntervalMs)
+            : 1UL;
+        if (currentPwm == desired)
+        {
+            lastRampTime = now;  // nothing to ramp: no credit builds up
+            return;
+        }
+        const unsigned long elapsed = now - lastRampTime;
+        if (elapsed < interval)
+            return;
+        unsigned long steps = elapsed / interval;
+        if (steps > ACTUATOR_RAMP_MAX_CATCHUP_STEPS)
+        {
+            steps = ACTUATOR_RAMP_MAX_CATCHUP_STEPS;
+            lastRampTime = now;
+        }
+        else
+        {
+            lastRampTime += steps * interval;
+        }
+        const long delta = static_cast<long>(steps) * controlConfig.pwmRampStep;
+        if (currentPwm < desired)
+            currentPwm = static_cast<int>(currentPwm + delta > desired ? desired : currentPwm + delta);
+        else
+            currentPwm = static_cast<int>(currentPwm - delta < desired ? desired : currentPwm - delta);
+    }
+
+    // The Hall T law (actuator_constants.h): hallcal-1125's PWM = Kp x error
+    // for large errors; for small ones a bounded correction under the ERR
+    // STALL band, a stop band cut at once, a hold band, and at most
+    // ACTUATOR_ENC_MAX_REVERSALS reversals for one target. 0: hold, motor off.
+    int encoderDesiredPwm(long error)
+    {
+        const long magnitude = labs(error);
+        const int8_t dir = error > 0 ? 1 : -1;
+        if (magnitude >= ACTUATOR_ENC_SMALL_ERROR_EDGES)
+        {
+            if (encDir != 0 && dir != encDir && encFlips < 0xFF)
+                ++encFlips;
+            encDir = dir;
+            encSettled = false;
+            return (int)constrain(error * ACTUATOR_ENC_KP, (float)-ACTUATOR_ENC_MAX_PWM, (float)ACTUATOR_ENC_MAX_PWM);
+        }
+        if (encSettled)
+        {
+            if (magnitude < ACTUATOR_ENC_ERR_DEADBAND_EDGES)
+                return 0;
+            // A coast past the target after the reversal budget is spent is
+            // not chased: no limit cycle, whatever the coast.
+            if (encFlips >= ACTUATOR_ENC_MAX_REVERSALS && encDir != 0 && dir != encDir)
+                return 0;
+            encSettled = false;
+        }
+        if (magnitude < ACTUATOR_ENC_STOP_EDGES)
+        {
+            encSettled = true;
+            return 0;
+        }
+        if (encDir != 0 && dir != encDir && encFlips < 0xFF)
+            ++encFlips;
+        encDir = dir;
+        return dir * ACTUATOR_ENC_SMALL_MAX_PWM;
+    }
+
     // Helper to drive actuator with given PWM, deadband is normally from controlConfig, but is optionally prvoided to bypass deadband during manual drive
     // 0 PWM = stop, Positive PWM = extend, Negative PWM = retract
     void driveActuator(int pwm, int pwmDeadband)
@@ -610,8 +731,17 @@ public:
         sensSig_ = 0xFFFFFFFFUL;
         lastSensMs_ = 0;
         lastRefusedMs_ = static_cast<uint16_t>(0U - ACTUATOR_T_REFUSED_LOG_INTERVAL_MS);
+        for (uint8_t reason = 0; reason < REFUSAL_REASON_COUNT; ++reason)
+            lastReasonMs_[reason] = static_cast<uint16_t>(0U - ACTUATOR_T_REFUSED_LOG_INTERVAL_MS);
+        watchdog_ = HostWatchdog();
+        tLinePending_ = false;
+        telemetrySeen_ = false;
     }
 
+    // A jog (J, or a B pair). Refused with a line, the joint stopped, while
+    // the host watchdog is latched (a nonzero jog), and for a knee uncurling
+    // while its hip is left out past CAL_HIP_ANY_KNEE_EDGES by a failed or
+    // aborted calibration run (HOST-1). A jog of 0 always stops the joint.
     void handleJog(String name, int pwm)
     {
         // TODO: Improve brute force O(N) lookup
@@ -619,6 +749,22 @@ public:
         {
             if (String(actuators[i]->getName()) == name)
             {
+                if (pwm != 0 && watchdog_.isStopped())
+                {
+                    actuators[i]->stopMotor();
+                    printWatchdogRefusal(KRABBY_FLASH_LITERAL("jog"));
+                    return;
+                }
+                int32_t hipPosition = 0;
+                if (pwm != 0 && i % LEG_CALIBRATION_JOINTS_PER_LEG == LEG_CALIBRATION_KNEE_OFFSET &&
+                    (pwm > 0) != (CAL_KNEE_CURL_PWM_SIGN > 0) &&
+                    hipLeftOut(static_cast<uint8_t>(i - 1), hipPosition))
+                {
+                    actuators[i]->stopMotor();
+                    printHipOutRefusal(KRABBY_FLASH_LITERAL("ERR J refused "), static_cast<uint8_t>(i),
+                                       hipPosition);
+                    return;
+                }
                 actuators[i]->manualDrive(pwm);
                 return;
             }
@@ -640,31 +786,141 @@ public:
         {
             for (size_t i = 0; i < count; i++)
                 actuators[i]->update();
+            CalibrationPlant plant(*this);
+            calibration.updateIdle(plant);
         }
+        checkWatchdog();
         printPendingErrors();
         pollSensorStateLine();
     }
 
+    // Every host command line that reaches src (fw3 item 2): T, B, J and H
+    // through abortBoardCalibrationForCommand before the sketch reads the
+    // rest of the line, every C line through the dispatch. Feeds the host
+    // watchdog; H re-arms it; T stamps the line's start for the cut-short
+    // check in applyCommands.
+    void noteHostCommand(char command)
+    {
+        const uint32_t now = millis();
+        watchdog_.feed(now);
+        if (command == 'H')
+            watchdog_.rearm();
+        tLinePending_ = command == 'T';
+        if (tLinePending_)
+            tLineStartMs_ = static_cast<uint16_t>(now);
+    }
+
+    const HostWatchdog &hostWatchdog() const { return watchdog_; }
+    bool isWatchdogStopped() const { return watchdog_.isStopped(); }
+
+    // "WDOG <ROLE> on timeout_ms=<N> state=<idle|armed|stopped> cal=<on|exempt>
+    // fw=<version> pins=<REVn>": the reply to `C WDOG` (and a boot line) by
+    // which a host detects this firmware's watchdog on each board.
+    void printWatchdogStatus(CalibrationTextSink &out)
+    {
+        out.printFlash(KRABBY_FLASH_LITERAL("WDOG "));
+        out.printText(boardRoleLabel(calibrationRole));
+        if (!HOST_WATCHDOG_ENABLED)
+        {
+            out.printFlash(KRABBY_FLASH_LITERAL(" off"));
+        }
+        else
+        {
+            out.printFlash(KRABBY_FLASH_LITERAL(" on timeout_ms="));
+            out.printNumber(static_cast<long>(HOST_WATCHDOG_TIMEOUT_MS));
+            out.printFlash(watchdog_.isStopped() ? KRABBY_FLASH_LITERAL(" state=stopped")
+                           : isWatchdogArmed()   ? KRABBY_FLASH_LITERAL(" state=armed")
+                                                 : KRABBY_FLASH_LITERAL(" state=idle"));
+            out.printFlash(HOST_WATCHDOG_COVERS_CALIBRATION ? KRABBY_FLASH_LITERAL(" cal=on")
+                                                            : KRABBY_FLASH_LITERAL(" cal=exempt"));
+        }
+        out.printFlash(KRABBY_FLASH_LITERAL(" fw=" KRABBY_FW_VERSION " pins=" KRABBY_FW_PIN_TAG));
+        out.endLine();
+    }
+
+    // Follower boards keep each loop pass's output under the leader's 256-B
+    // receive ring (fw3 item 10): calibration lines and SENS lines go out only
+    // in the middle of a telemetry period, CAL_FOLLOWER_LINE_WINDOW_START_MS to
+    // _END_MS after this board's last telemetry line, never in the burst that
+    // carries it. The leader (whose lines go straight to USB) is never held.
+    bool mayPrintStatusLines() const
+    {
+        if (calibrationRole == ROLE_FRONT || calibrationRole == ROLE_UNKNOWN || !telemetrySeen_)
+            return true;
+        const uint16_t since = static_cast<uint16_t>(static_cast<uint16_t>(millis()) - lastTelemetryMs_);
+        return (since >= CAL_FOLLOWER_LINE_WINDOW_START_MS && since <= CAL_FOLLOWER_LINE_WINDOW_END_MS) ||
+               since > CAL_FOLLOWER_LINE_STALE_TELEMETRY_MS;
+    }
+
     void applyCommands(const Command *cmds, size_t cmdCount)
     {
-        // Refused targets (no position), by actuator index.
+        // Refused targets by actuator index, per reason; clamped targets.
         uint32_t refused = 0;
+        uint32_t beyondEnvelope = 0;
+        uint32_t hipOut = 0;
+        uint32_t clamped = 0;
+        int32_t hipOutPosition = 0;
+        // A T line whose read took the whole Stream timeout may have been cut
+        // short ("0.48" read as "0.4"): refuse all of it.
+        const bool cutShort = tLinePending_ &&
+            static_cast<uint16_t>(static_cast<uint16_t>(millis()) - tLineStartMs_) >= ACTUATOR_SERIAL_LINE_TIMEOUT_MS;
+        tLinePending_ = false;
+        if (cmdCount > 0 && (cutShort || watchdog_.isStopped()))
+        {
+            for (size_t j = 0; j < count; j++)
+                actuators[j]->stopMotor();
+            if (cutShort)
+                printLineCutShort();
+            else
+                printWatchdogRefusal(KRABBY_FLASH_LITERAL("T"));
+            return;
+        }
         // TODO: This is O(N^2), but N is small so probably ok for now. Would need to add a map for larger actuator sets.
         for (size_t i = 0; i < cmdCount; i++)
         {
             const auto &cmd = cmds[i];
-            for (size_t j = 0; j < count; j++)
+            for (size_t j = 0; j < count && j < 32; j++)
             {
-                if (cmd.name == actuators[j]->getName())
+                if (cmd.name != actuators[j]->getName())
+                    continue;
+                LinearActuator &a = *actuators[j];
+                const uint32_t bit = 1UL << j;
+                int32_t hipPosition = 0;
+                if (a.sensor == JointSensor::Hall && a.isHallHipRange() && a.isPositionReadable() &&
+                    cmd.val == cmd.val && a.targetFor(cmd.val) > ACTUATOR_STAND_HIP_T_MAX_EDGES)
                 {
-                    if (!actuators[j]->setTarget(cmd.val) && j < 32)
-                        refused |= 1UL << j;
-                    break;
+                    // X1: past the stand envelope. Refused, the hip stopped.
+                    a.stopMotor();
+                    beyondEnvelope |= bit;
                 }
+                else if (j % LEG_CALIBRATION_JOINTS_PER_LEG == LEG_CALIBRATION_KNEE_OFFSET &&
+                         hipLeftOut(static_cast<uint8_t>(j - 1), hipPosition))
+                {
+                    // HOST-1: a knee whose hip a failed or aborted calibration
+                    // left out past CAL_HIP_ANY_KNEE_EDGES. Refused, stopped.
+                    a.stopMotor();
+                    hipOut |= bit;
+                    hipOutPosition = hipPosition;
+                }
+                else if (!a.setTarget(cmd.val))
+                {
+                    refused |= bit;
+                }
+                else if (a.isTargetClamped(cmd.val))
+                {
+                    clamped |= bit;
+                }
+                break;
             }
         }
         if (refused != 0)
             printRefusedTargets(refused);
+        if (beyondEnvelope != 0)
+            printTargetsRefusedBeyondEnvelope(beyondEnvelope);
+        if (hipOut != 0)
+            printHipOutRefusals(hipOut, hipOutPosition);
+        if (clamped != 0)
+            printClampedTargets(clamped);
     }
 
     void holdAll()
@@ -680,9 +936,13 @@ public:
     }
 
     // Prints the joint segments only — no line ending. The caller terminates the
-    // line so the leader can append sensor segments before the newline.
+    // line so the leader can append sensor segments before the newline. The
+    // sketch calls it once per telemetry line, so it also times the follower
+    // output window (mayPrintStatusLines).
     void printTelemetry(Print& out) const
     {
+        lastTelemetryMs_ = static_cast<uint16_t>(millis());
+        telemetrySeen_ = true;
         for (size_t i = 0; i < count; i++)
         {
             if (i) out.print(TELEMETRY_SEGMENT_DELIMITER);
@@ -728,10 +988,21 @@ public:
 
     // Where this board's "CAL <ROLE> ..." lines go (mainSerial: USB on the
     // leader, the uplink on a follower) and the role they are labelled with.
+    // setup() calls it once, before initAll: it also shortens the command
+    // ports' Stream timeout (the sketch's readStringUntil otherwise blocks the
+    // loop up to 1 s on a line missing its newline; fw3, a fw2 review miss).
     void setCalibrationOutput(Print *out, BoardRole role)
     {
         calibrationSink.setOutput(out);
         calibrationRole = role;
+#ifdef __AVR__
+        // The sketch's command ports: USB on the leader, Serial1/Serial2 (the
+        // follower links, and a follower's uplink). Serial3 is never used, and
+        // naming it would link its buffers in.
+        Serial.setTimeout(ACTUATOR_SERIAL_LINE_TIMEOUT_MS);
+        Serial1.setTimeout(ACTUATOR_SERIAL_LINE_TIMEOUT_MS);
+        Serial2.setTimeout(ACTUATOR_SERIAL_LINE_TIMEOUT_MS);
+#endif
     }
 
     // The role set by setCalibrationOutput() (ROLE_UNKNOWN until then).
@@ -746,8 +1017,18 @@ public:
         if (count != LEG_CALIBRATION_JOINT_COUNT || calibrationSink.output() == nullptr)
             return false;
         CalibrationPlant plant(*this);
-        return calibration.start(plant, passes, pwm, options);
+        return calibration.start(plant, passes, pwm, options, calibrationLegs_);
     }
+
+    // The legs this board's passes run (fw3 item 1): bit 0 its leg A (FL,
+    // RL, RR), bit 1 its leg B (FR, ML, MR); 0 = both. The dispatch sets it
+    // before every start, so the leader's robot passes (started through the
+    // sketch's hooks, which know no legs) keep it for the whole run.
+    void setCalibrationLegs(uint8_t boardLegMask)
+    {
+        calibrationLegs_ = static_cast<uint8_t>(boardLegMask & LEG_CALIBRATION_ALL_LEGS);
+    }
+    uint8_t calibrationLegs() const { return calibrationLegs_; }
 
     // Stops every actuator and ends a running calibration with nothing saved,
     // emitting "CAL <ROLE> ABORTED <cause>". Returns false when none was running.
@@ -791,17 +1072,9 @@ public:
         EEPROM.get(EEPROM_ACTUATOR_CAL_ADDR, data);
         const bool quadrature = hallHwHasQuadrature();
         const bool isV2 = data.magic == CAL_DATA_MAGIC;
-        const bool v2Intact = isV2 && data.check == calDataCheck(data) &&
-                              (data.sensorBits & CAL_DATA_RESERVED_SENSOR_BITS) == 0;
+        const bool v2Intact = isIntactV2Record(data);
         const bool isV1 = data.magic == CAL_DATA_MAGIC_V1;
-        // A quadrature build never gives a yaw a kind, and a build without
-        // quadrature saves every joint as Pot: a Pot yaw on a quadrature build
-        // means the record came from a build without halls, and its Pot kinds
-        // would remove hall-B pull-ups and servo on hall B. It is ignored like v1.
-        bool potYaw = false;
-        for (size_t i = 0; i < LEG_CALIBRATION_JOINT_COUNT; i += LEG_CALIBRATION_JOINTS_PER_LEG)
-            potYaw = potYaw || storedSensor(data.sensorBits, i) == JointSensor::Pot;
-        const bool foreign = quadrature && v2Intact && potYaw;
+        const bool foreign = v2Intact && !isUsableV2Record(data, quadrature);
         // Records the joints read from: v2 (unless foreign), v1 only without quadrature halls.
         const bool useRecord = (v2Intact && !foreign) || (isV1 && !quadrature);
 
@@ -841,6 +1114,9 @@ public:
                                     : KRABBY_FLASH_LITERAL("Calibration v1 loaded"));
         else
             printMessage(KRABBY_FLASH_LITERAL("No calibration record: defaults"));
+        // setup() calls this once: the board's watchdog line at boot.
+        if (calibrationSink.output() != nullptr)
+            printWatchdogStatus(calibrationSink);
     }
 
     // LegCalibration's plant: this board's six actuators (public for tests).
@@ -899,7 +1175,9 @@ public:
             a.maxStop = maxStop;
             a.encFlags |= ACTUATOR_FLAG_LIMITS_VALID;
         }
-        void saveLimits() override { manager.writeCalibrationToEeprom(); }
+        void saveLimits() override { manager.writeCalibrationToEeprom(LEG_CALIBRATION_ALL_LEGS); }
+        void saveLegLimits(uint8_t legMask) override { manager.writeCalibrationToEeprom(legMask); }
+        bool mayPrintStatusLines() override { return manager.mayPrintStatusLines(); }
 
     private:
         LinearActuator &act(uint8_t joint) { return *manager.actuators[joint]; }
@@ -908,6 +1186,172 @@ public:
     };
 
 private:
+    static bool isIntactV2Record(const CalData &data)
+    {
+        return data.magic == CAL_DATA_MAGIC && data.check == calDataCheck(data) &&
+               (data.sensorBits & CAL_DATA_RESERVED_SENSOR_BITS) == 0;
+    }
+
+    // An intact v2 record the joints may read from. A quadrature build never
+    // gives a yaw a kind, and a build without quadrature saves every joint as
+    // Pot: a Pot yaw on a quadrature build means the record came from a build
+    // without halls, and its Pot kinds would remove hall-B pull-ups and servo
+    // on hall B. It is ignored like v1.
+    static bool isUsableV2Record(const CalData &data, bool quadrature)
+    {
+        if (!isIntactV2Record(data))
+            return false;
+        bool potYaw = false;
+        for (size_t i = 0; i < LEG_CALIBRATION_JOINT_COUNT; i += LEG_CALIBRATION_JOINTS_PER_LEG)
+            potYaw = potYaw || storedSensor(data.sensorBits, i) == JointSensor::Pot;
+        return !(quadrature && potYaw);
+    }
+
+    // The hall position of `hip` while a failed or aborted calibration run
+    // keeps it marked out past CAL_HIP_ANY_KNEE_EDGES (HOST-1).
+    bool hipLeftOut(uint8_t hip, int32_t &position)
+    {
+        if (count != LEG_CALIBRATION_JOINT_COUNT)
+            return false;
+        CalibrationPlant plant(*this);
+        return calibration.isHipLeftOut(plant, hip, position);
+    }
+
+    bool isWatchdogArmed() const
+    {
+        if (HOST_WATCHDOG_COVERS_CALIBRATION && calibration.isRunning())
+            return true;
+        for (size_t i = 0; i < count; i++)
+            if (actuators[i]->hasTarget || actuators[i]->currentPwm != 0)
+                return true;
+        return false;
+    }
+
+    // The host watchdog (host_watchdog.h): an armed board unfed for its
+    // timeout aborts its calibration, stops every motor and latches.
+    void checkWatchdog()
+    {
+        if (!watchdog_.check(millis(), isWatchdogArmed()))
+            return;
+        if (calibrationSink.output() != nullptr)
+        {
+            calibrationSink.printFlash(KRABBY_FLASH_LITERAL("ERR WDOG "));
+            calibrationSink.printText(boardRoleLabel(calibrationRole));
+            calibrationSink.printFlash(KRABBY_FLASH_LITERAL(" no host command for "));
+            calibrationSink.printNumber(static_cast<long>(watchdog_.lastSilenceMs()));
+            calibrationSink.printFlash(KRABBY_FLASH_LITERAL(" ms: motors off, homes kept; send H to re-arm"));
+            calibrationSink.endLine();
+        }
+        abortCalibration('W');
+        stopAllActuators();
+    }
+
+    // At most one line per reason per ACTUATOR_T_REFUSED_LOG_INTERVAL_MS.
+    enum RefusalReason : uint8_t
+    {
+        REFUSAL_WATCHDOG = 0,
+        REFUSAL_ENVELOPE,
+        REFUSAL_HIP_OUT,
+        REFUSAL_CUT_SHORT,
+        REFUSAL_CLAMPED,
+        REFUSAL_REASON_COUNT,
+    };
+
+    bool mayPrintRefusal(RefusalReason reason)
+    {
+        const uint16_t now16 = static_cast<uint16_t>(millis());
+        if (calibrationSink.output() == nullptr ||
+            static_cast<uint16_t>(now16 - lastReasonMs_[reason]) < ACTUATOR_T_REFUSED_LOG_INTERVAL_MS)
+            return false;
+        lastReasonMs_[reason] = now16;
+        return true;
+    }
+
+    void printJointNames(uint32_t mask)
+    {
+        for (size_t j = 0; j < count && j < 32; j++)
+        {
+            if ((mask & (1UL << j)) == 0)
+                continue;
+            calibrationSink.printChar(' ');
+            calibrationSink.printText(actuators[j]->getName());
+        }
+    }
+
+    // "ERR WDOG <ROLE> stopped: <what> refused, send H"
+    void printWatchdogRefusal(const char *whatFlash)
+    {
+        if (!mayPrintRefusal(REFUSAL_WATCHDOG))
+            return;
+        calibrationSink.printFlash(KRABBY_FLASH_LITERAL("ERR WDOG "));
+        calibrationSink.printText(boardRoleLabel(calibrationRole));
+        calibrationSink.printFlash(KRABBY_FLASH_LITERAL(" stopped: "));
+        calibrationSink.printFlash(whatFlash);
+        calibrationSink.printFlash(KRABBY_FLASH_LITERAL(" refused, send H"));
+        calibrationSink.endLine();
+    }
+
+    // "ERR T refused (line cut short)"
+    void printLineCutShort()
+    {
+        if (!mayPrintRefusal(REFUSAL_CUT_SHORT))
+            return;
+        calibrationSink.printFlash(KRABBY_FLASH_LITERAL("ERR T refused (line cut short): send each line in one write"));
+        calibrationSink.endLine();
+    }
+
+    // "ERR T refused <names> (hip limit <X1>)"
+    void printTargetsRefusedBeyondEnvelope(uint32_t mask)
+    {
+        if (!mayPrintRefusal(REFUSAL_ENVELOPE))
+            return;
+        calibrationSink.printFlash(KRABBY_FLASH_LITERAL("ERR T refused"));
+        printJointNames(mask);
+        calibrationSink.printFlash(KRABBY_FLASH_LITERAL(" (hip limit "));
+        calibrationSink.printNumber(ACTUATOR_STAND_HIP_T_MAX_EDGES);
+        calibrationSink.printChar(')');
+        calibrationSink.endLine();
+    }
+
+    // "<prefix><knee> (hip <hip> left out at <x>: jog it home)", one line per knee.
+    void printHipOutRefusal(const char *prefixFlash, uint8_t knee, int32_t hipPosition)
+    {
+        calibrationSink.printFlash(prefixFlash);
+        calibrationSink.printText(actuators[knee]->getName());
+        calibrationSink.printFlash(KRABBY_FLASH_LITERAL(" (hip "));
+        calibrationSink.printText(actuators[knee - 1]->getName());
+        calibrationSink.printFlash(KRABBY_FLASH_LITERAL(" left out at "));
+        calibrationSink.printNumber(hipPosition);
+        calibrationSink.printFlash(KRABBY_FLASH_LITERAL(": jog it home)"));
+        calibrationSink.endLine();
+    }
+
+    void printHipOutRefusals(uint32_t mask, int32_t hipPosition)
+    {
+        if (!mayPrintRefusal(REFUSAL_HIP_OUT))
+            return;
+        for (size_t j = 0; j < count && j < 32; j++)
+        {
+            if ((mask & (1UL << j)) == 0)
+                continue;
+            int32_t position = hipPosition;
+            hipLeftOut(static_cast<uint8_t>(j - 1), position);
+            printHipOutRefusal(KRABBY_FLASH_LITERAL("ERR T refused "), static_cast<uint8_t>(j), position);
+        }
+    }
+
+    // "WARN T clamped <names>": a T outside [0, 1] or moved by a Hall inset.
+    // Not an ERR: the joint goes to the clamped target.
+    void printClampedTargets(uint32_t mask)
+    {
+        if (!mayPrintRefusal(REFUSAL_CLAMPED))
+            return;
+        calibrationSink.printFlash(KRABBY_FLASH_LITERAL("WARN T clamped"));
+        printJointNames(mask);
+        calibrationSink.printFlash(KRABBY_FLASH_LITERAL(" (to its limits)"));
+        calibrationSink.endLine();
+    }
+
     static JointSensor storedSensor(uint16_t bits, size_t joint)
     {
         const uint8_t raw = static_cast<uint8_t>((bits >> (2 * joint)) & 0x3);
@@ -1050,7 +1494,7 @@ private:
     // joint (the last ten when there are more).
     void pollSensorStateLine()
     {
-        if (!hallHwHasQuadrature() || calibrationSink.output() == nullptr)
+        if (!hallHwHasQuadrature() || calibrationSink.output() == nullptr || !mayPrintStatusLines())
             return;
         uint32_t sig = 0;
         for (size_t i = 0; i < count; i++)
@@ -1082,15 +1526,27 @@ private:
     // The v2 record: limits and kinds as they stand, magic and check. The magic
     // is cleared first and written last, so a write cut short (power lost) leaves
     // no record rather than old and new bytes that might still pass the check.
-    void writeCalibrationToEeprom()
+    // legMask (fw3 item 1, the EEPROM merge): only those legs' joints (bit 0
+    // leg A, bit 1 leg B) take the state in RAM; when the stored record is a
+    // usable v2 record, every other leg's bytes are copied from it unchanged.
+    // (Without a usable record there is nothing to keep: those legs are
+    // written as they stand, as a whole-board save would.)
+    void writeCalibrationToEeprom(uint8_t legMask = LEG_CALIBRATION_ALL_LEGS)
     {
+        CalData stored;
+        EEPROM.get(EEPROM_ACTUATOR_CAL_ADDR, stored);
+        const bool keepStored = (legMask & LEG_CALIBRATION_ALL_LEGS) != LEG_CALIBRATION_ALL_LEGS &&
+                                isUsableV2Record(stored, hallHwHasQuadrature());
         CalData data = {};
         for (size_t i = 0; i < count && i < LEG_CALIBRATION_JOINT_COUNT; i++)
         {
-            data.minVals[i] = static_cast<int16_t>(actuators[i]->minStop);
-            data.maxVals[i] = static_cast<int16_t>(actuators[i]->maxStop);
-            data.sensorBits = static_cast<uint16_t>(
-                data.sensorBits | (static_cast<uint16_t>(actuators[i]->sensor) << (2 * i)));
+            const bool selected = (legMask & (1U << (i / LEG_CALIBRATION_JOINTS_PER_LEG))) != 0;
+            const uint16_t kind = keepStored && !selected
+                ? static_cast<uint16_t>((stored.sensorBits >> (2 * i)) & 0x3U)
+                : static_cast<uint16_t>(actuators[i]->sensor);
+            data.minVals[i] = keepStored && !selected ? stored.minVals[i] : static_cast<int16_t>(actuators[i]->minStop);
+            data.maxVals[i] = keepStored && !selected ? stored.maxVals[i] : static_cast<int16_t>(actuators[i]->maxStop);
+            data.sensorBits = static_cast<uint16_t>(data.sensorBits | (kind << (2 * i)));
         }
         data.magic = CAL_DATA_MAGIC;
         data.check = calDataCheck(data);
@@ -1111,4 +1567,18 @@ private:
     uint16_t lastSensMs_ = 0;
     // One interval before 0, so the first refusal prints.
     uint16_t lastRefusedMs_ = static_cast<uint16_t>(0U - ACTUATOR_T_REFUSED_LOG_INTERVAL_MS);
+    uint16_t lastReasonMs_[REFUSAL_REASON_COUNT] = {
+        static_cast<uint16_t>(0U - ACTUATOR_T_REFUSED_LOG_INTERVAL_MS),
+        static_cast<uint16_t>(0U - ACTUATOR_T_REFUSED_LOG_INTERVAL_MS),
+        static_cast<uint16_t>(0U - ACTUATOR_T_REFUSED_LOG_INTERVAL_MS),
+        static_cast<uint16_t>(0U - ACTUATOR_T_REFUSED_LOG_INTERVAL_MS),
+        static_cast<uint16_t>(0U - ACTUATOR_T_REFUSED_LOG_INTERVAL_MS),
+    };
+    HostWatchdog watchdog_;
+    uint16_t tLineStartMs_ = 0;
+    bool tLinePending_ = false;
+    uint8_t calibrationLegs_ = 0;  // 0: both legs (setCalibrationLegs)
+    // The last telemetry line (printTelemetry), for the follower output window.
+    mutable uint16_t lastTelemetryMs_ = 0;
+    mutable bool telemetrySeen_ = false;
 };

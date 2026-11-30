@@ -160,6 +160,11 @@ public:
         stopFast_ = false;
         floor_ = 0xFFFFU;
         openWait_ = 0;
+        dropValid_ = false;
+        dropE_ = 0;
+        aboveFloorRun_ = 0;
+        calmRun_ = 0;
+        crawlHot_ = 0;
         endCurrent_ = 0;
         endReference_ = 0;
         for (uint8_t n = 0; n < CAL_END_RING; ++n)
@@ -209,10 +214,18 @@ public:
         }
         else if (e > eMax_)
         {
+            // fw3 item 4: after a switch end's drop, a tick of up to
+            // CAL_END_CHATTER_EDGES past the count at the drop is the switch
+            // bouncing, not forward progress (the stop keeps its reference).
+            const bool chatter = armed_ && switchEnd_ && dropValid_ &&
+                                 static_cast<int32_t>(e) - dropE_ <= CAL_END_CHATTER_EDGES;
             eMax_ = e;
-            hasForward_ = true;
-            lastForward_ = k;
-            stopRefValid_ = false;
+            if (!chatter)
+            {
+                hasForward_ = true;
+                lastForward_ = k;
+                stopRefValid_ = false;
+            }
         }
         // The floor: from CAL_END_FLOOR_FIRST_SAMPLE through the sample that
         // completes the ramp (at least through CAL_END_FLOOR_LAST_MIN_SAMPLE).
@@ -253,28 +266,48 @@ public:
 
         if (switchEnd_)
         {
+            // The drop to the switch-open level (fw3 item 4): after
+            // CAL_END_CHATTER_DROP_SAMPLES calm samples in a row a small tick is
+            // chatter, until the drive runs again (more than
+            // CAL_END_CHATTER_SPIKES samples in a row above that level).
+            if (isCalm(currentTenths))
+            {
+                aboveFloorRun_ = 0;
+                if (calmRun_ < 0xFFU)
+                    ++calmRun_;
+                if (!dropValid_ && calmRun_ >= CAL_END_CHATTER_DROP_SAMPLES)
+                {
+                    dropValid_ = true;
+                    dropE_ = eMax_;
+                }
+            }
+            else
+            {
+                calmRun_ = 0;
+                if (dropValid_ && ++aboveFloorRun_ > CAL_END_CHATTER_SPIKES)
+                    dropValid_ = false;
+            }
             const uint16_t last = hasForward_ ? lastForward_ : kArm_;
             if (k - last >= CAL_END_SWITCH_STILL_SAMPLES)
             {
                 if (!stopRefValid_)
                     freezeStop(k, last);
+                // The highest of the last 3 currents, and the highest of those
+                // at the switch-open level (a chatter spike left out).
                 uint16_t worst = 0;
+                uint16_t calmWorst = 0;
                 for (uint8_t back = 0; back < CAL_END_SWITCH_STILL_SAMPLES; ++back)
                 {
                     const uint16_t value = current_[slot(back)];
                     if (value > worst)
                         worst = value;
+                    if (isCalm(value) && value > calmWorst)
+                        calmWorst = value;
                 }
-                const uint32_t pct = stopFast_ ? CAL_END_SWITCH_FAST_PCT : CAL_END_SWITCH_SLOW_PCT;
-                if (static_cast<uint32_t>(worst) * 100UL <= pct * stopRef_ &&
-                    (stopFast_ ||
-                     (worst < stopMin_ &&
-                      static_cast<uint32_t>(worst) * 100UL <=
-                          static_cast<uint32_t>(CAL_END_SWITCH_SLOW_IREF_PCT) * iRef_)) &&
-                    switchOpen())
-                {
+                if (switchStopHolds(worst) && switchOpen())
                     return decide(CalibrationEnd::Switch, worst, stopRef_);
-                }
+                if (calmWorst != 0 && switchStopHolds(calmWorst) && switchOpenWithChatter())
+                    return decide(CalibrationEnd::Switch, calmWorst, stopRef_);
             }
         }
         if (!retract_)
@@ -294,13 +327,27 @@ public:
             }
         }
 
+        // fw3 F1: a switch-end drive crawling (at most CAL_END_CRAWL_MAX_EDGES
+        // per 200 ms, still making a forward edge within the last stall
+        // window, not at the switch-open level) for CAL_END_CRAWL_SAMPLES is
+        // Stuck, not driven on to the move timeout. A joint that stops making
+        // edges is the Stuck rule's below.
+        if (switchEnd_)
+        {
+            const bool crawling = v <= CAL_END_CRAWL_MAX_EDGES && still < kStallSamples && !atFloor();
+            crawlHot_ = crawling ? static_cast<uint8_t>(crawlHot_ < 0xFFU ? crawlHot_ + 1U : crawlHot_) : 0;
+            if (crawlHot_ >= CAL_END_CRAWL_SAMPLES)
+                return decide(CalibrationEnd::Stuck, med4, iRef_);
+        }
+
         if (k >= kStallSamples && progressOver(kStallSamples) < CAL_HALL_STALL_MIN_EDGES &&
             static_cast<uint32_t>(still) * CAL_END_SAMPLE_MS >=
                 (switchEnd_ ? CAL_END_SWITCH_STUCK_STILL_MS : CAL_END_STUCK_STILL_MS))
         {
-            // A switch drop in progress, or a current already down at the
-            // floor (not pressing): wait, bounded, for switchOpen's verdict.
-            if (switchEnd_ && (currentFalling() || atFloor()) &&
+            // A switch drop in progress, a current already down at the floor
+            // (not pressing), or a chatter spike over an open switch: wait,
+            // bounded, for switchOpen's verdict.
+            if (switchEnd_ && (currentFalling() || atFloor() || chatterSpike()) &&
                 static_cast<uint32_t>(still) * CAL_END_SAMPLE_MS < CAL_END_STUCK_STILL_MAX_MS)
             {
                 return CalibrationEnd::None;
@@ -445,10 +492,88 @@ private:
     }
 
     // The newest current is at most CAL_END_OPEN_MARGIN_TENTHS above the floor.
-    bool atFloor() const
+    bool atFloor() const { return isAtFloorLevel(current_[slot(0)]); }
+
+    bool isAtFloorLevel(uint16_t value) const
     {
         return floor_ != 0xFFFFU &&
-               static_cast<uint32_t>(current_[slot(0)]) <= static_cast<uint32_t>(floor_) + CAL_END_OPEN_MARGIN_TENTHS;
+               static_cast<uint32_t>(value) <= static_cast<uint32_t>(floor_) + CAL_END_OPEN_MARGIN_TENTHS;
+    }
+
+    // fw3 item 4: a sample at the switch-open level that is also a deep drop
+    // from the running current (at most CAL_END_CHATTER_CALM_IREF_PCT of
+    // iRef): an open switch, never a motor that still conducts.
+    bool isCalm(uint16_t value) const
+    {
+        return armed_ && isAtFloorLevel(value) &&
+               static_cast<uint32_t>(value) * 100UL <= static_cast<uint32_t>(CAL_END_CHATTER_CALM_IREF_PCT) * iRef_;
+    }
+
+    // The armed switch rule's current test (the joint already still): the
+    // current is down to CAL_END_SWITCH_FAST_PCT (fast arrival) or
+    // CAL_END_SWITCH_SLOW_PCT (slow) of the stop reference, and after a slow
+    // arrival also below every reference sample and CAL_END_SWITCH_SLOW_IREF_PCT
+    // of iRef.
+    bool switchStopHolds(uint16_t value) const
+    {
+        const uint32_t pct = stopFast_ ? CAL_END_SWITCH_FAST_PCT : CAL_END_SWITCH_SLOW_PCT;
+        return static_cast<uint32_t>(value) * 100UL <= pct * stopRef_ &&
+               (stopFast_ ||
+                (value < stopMin_ &&
+                 static_cast<uint32_t>(value) * 100UL <=
+                     static_cast<uint32_t>(CAL_END_SWITCH_SLOW_IREF_PCT) * iRef_));
+    }
+
+    // fw3 item 4: the switch-open signature with switch chatter: of the last
+    // CAL_END_OPEN_SAMPLES currents, at most CAL_END_CHATTER_SPIKES spike
+    // above the switch-open level (never the newest), and the rest sit at it
+    // (within CAL_END_OPEN_MARGIN_TENTHS of the floor and within
+    // CAL_END_OPEN_FLAT_TENTHS of each other), with the count within
+    // CAL_END_CHATTER_EDGES of the drop. A motor stalled mid-stroke conducts
+    // above that level on most samples (V1/R1, the follower stalls: 4 counts
+    // or more above the floor), so it never passes.
+    bool switchOpenWithChatter() const
+    {
+        // The newest and the oldest of the window are calm: the spikes come
+        // after the drop (the drop's own fall is the strict rule's).
+        if (floor_ == 0xFFFFU || count_ < CAL_END_OPEN_SAMPLES || !dropValid_ ||
+            !isCalm(current_[slot(0)]) || !isCalm(current_[slot(CAL_END_OPEN_SAMPLES - 1U)]))
+            return false;
+        uint8_t spikes = 0;
+        uint16_t high = 0;
+        uint16_t low = 0xFFFFU;
+        for (uint8_t back = 0; back < CAL_END_OPEN_SAMPLES; ++back)
+        {
+            const uint16_t value = current_[slot(back)];
+            if (!isCalm(value))
+            {
+                ++spikes;
+                continue;
+            }
+            if (value > high)
+                high = value;
+            if (value < low)
+                low = value;
+        }
+        return spikes <= CAL_END_CHATTER_SPIKES && high - low <= CAL_END_OPEN_FLAT_TENTHS &&
+               static_cast<int32_t>(eMax_) - dropE_ <= CAL_END_CHATTER_EDGES;
+    }
+
+    // The newest current spikes over a switch that had dropped to its
+    // switch-open level, and the samples around it are at that level.
+    bool chatterSpike() const { return dropValid_ && !atFloor() && switchOpenWithChatterWindow(); }
+
+    // At most CAL_END_CHATTER_SPIKES of the last CAL_END_OPEN_SAMPLES above
+    // the switch-open level.
+    bool switchOpenWithChatterWindow() const
+    {
+        if (count_ < CAL_END_OPEN_SAMPLES)
+            return false;
+        uint8_t spikes = 0;
+        for (uint8_t back = 0; back < CAL_END_OPEN_SAMPLES; ++back)
+            if (!isCalm(current_[slot(back)]))
+                ++spikes;
+        return spikes <= CAL_END_CHATTER_SPIKES;
     }
 
     // The newest current is more than CAL_END_FALL_TENTHS below the higher of
@@ -585,6 +710,14 @@ private:
     uint8_t stopStreak_;
     uint8_t normalSamples_;
     uint8_t openWait_;  // samples an unarmed switch-end stall waited for switchOpen
+    // fw3 item 4: the current dropped to the switch-open level (dropValid_) at
+    // drive edges dropE_; aboveFloorRun_ samples above it since.
+    int32_t dropE_;
+    uint8_t aboveFloorRun_;
+    uint8_t calmRun_;
+    bool dropValid_;
+    // fw3 F1: samples in a row crawling slow and hot.
+    uint8_t crawlHot_;
     bool retract_;
     bool leaving_;
     bool switchEnd_;  // a retract, or a hip extend: the end is a limit switch

@@ -29,7 +29,7 @@ ActuatorCalibrationCommandKind parse(
 
 void assertRun(std::initializer_list<const char *> tokens, uint8_t passes, int pwm)
 {
-    ActuatorCalibrationRequest request = {0, 0};
+    ActuatorCalibrationRequest request = {0, 0, 0};
     TEST_ASSERT_EQUAL_INT(static_cast<int>(ActuatorCalibrationCommandKind::Run),
         static_cast<int>(parse(tokens, request)));
     TEST_ASSERT_EQUAL_UINT(passes, request.passes);
@@ -38,7 +38,7 @@ void assertRun(std::initializer_list<const char *> tokens, uint8_t passes, int p
 
 void assertKind(std::initializer_list<const char *> tokens, ActuatorCalibrationCommandKind kind)
 {
-    ActuatorCalibrationRequest request = {0, 7};
+    ActuatorCalibrationRequest request = {0, 7, 0};
     TEST_ASSERT_EQUAL_INT(static_cast<int>(kind), static_cast<int>(parse(tokens, request)));
     TEST_ASSERT_EQUAL_INT(7, request.pwm);  // untouched unless Run
 }
@@ -50,7 +50,7 @@ void tearDown() {}
 
 static void test_bare_and_explicit_forms_run()
 {
-    ActuatorCalibrationRequest request = {0, 0};
+    ActuatorCalibrationRequest request = {0, 0, 0};
     TEST_ASSERT_EQUAL_INT(static_cast<int>(ActuatorCalibrationCommandKind::Run),
         static_cast<int>(parseActuatorCalibrationCommand(0, nullptr, request)));
     TEST_ASSERT_EQUAL_UINT(CAL_PASS_ALL, request.passes);
@@ -85,7 +85,7 @@ static void test_bad_pwm_and_extra_tokens_are_invalid()
     assertKind({"120", "SEEK"}, invalid);
     assertKind({"ACTUATOR", "ACTUATOR"}, invalid);
     assertKind({""}, invalid);
-    ActuatorCalibrationRequest request = {0, 7};
+    ActuatorCalibrationRequest request = {0, 7, 0};
     TEST_ASSERT_EQUAL_INT(static_cast<int>(invalid),
         static_cast<int>(parseActuatorCalibrationCommand(1, nullptr, request)));
 
@@ -128,7 +128,7 @@ static void test_usage_text_names_the_bounds()
 {
     FakeOutput out;
     printActuatorCalibrationUsage(out);
-    TEST_ASSERT_EQUAL_STRING("usage: C [SEEK|SWEEP] [pwm], pwm 110-150", out.text.c_str());
+    TEST_ASSERT_EQUAL_STRING("usage: C [LEGS] [SEEK|SWEEP] [pwm], pwm 110-150, LEGS like FL,RR", out.text.c_str());
 }
 
 int main()

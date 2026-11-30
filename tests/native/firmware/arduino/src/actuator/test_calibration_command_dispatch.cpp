@@ -65,6 +65,23 @@ struct FakeBoard
     std::vector<std::pair<uint8_t, int>> starts;
     std::vector<char> aborts;
 
+    std::string commands;  // noteHostCommand's letters, in order
+    bool watchdogStopped = false;
+    std::vector<uint8_t> legs;  // setCalibrationLegs's masks, in order
+
+    void noteHostCommand(char command)
+    {
+        commands += command;
+        if (command == 'H')
+            watchdogStopped = false;
+    }
+    bool isWatchdogStopped() const { return watchdogStopped; }
+    void printWatchdogStatus(CalibrationTextSink &out)
+    {
+        out.printFlash("WDOG test");
+        out.endLine();
+    }
+    void setCalibrationLegs(uint8_t mask) { legs.push_back(mask); }
     bool isCalibrating() const { return calibrating; }
     bool startCalibration(uint8_t passes, int pwm)
     {
@@ -81,7 +98,7 @@ struct FakeBoard
     }
 };
 
-const ActuatorCalibrationRequest kSweep120 = {CAL_PASS_SWEEP, 120};
+const ActuatorCalibrationRequest kSweep120 = {CAL_PASS_SWEEP, 120, 0};
 
 }  // namespace
 
@@ -111,7 +128,7 @@ static void test_leader_run_starts_the_robot_and_never_the_board_directly()
         dispatchActuatorCalibrationCommand(role, ActuatorCalibrationCommandKind::Run, kSweep120, out,
             robot, hooks, board);
         TEST_ASSERT_TRUE(robot.isActive());
-        TEST_ASSERT_EQUAL_STRING("CAL ROBOT START pwm=120 passes=SWEEP\n", hooks.usb.text.c_str());
+        TEST_ASSERT_EQUAL_STRING("CAL ROBOT START pwm=120 passes=SWEEP legs=FL,FR,RL,ML,RR,MR\n", hooks.usb.text.c_str());
         TEST_ASSERT_EQUAL_STRING("H\n", hooks.left.text.c_str());
         TEST_ASSERT_EQUAL_UINT(1, hooks.localStarts.size());
         TEST_ASSERT_TRUE(board.starts.empty());
@@ -121,7 +138,7 @@ static void test_leader_run_starts_the_robot_and_never_the_board_directly()
         dispatchActuatorCalibrationCommand(role, ActuatorCalibrationCommandKind::Run, kSweep120, out,
             robot, hooks, board);
         TEST_ASSERT_EQUAL_STRING(
-            "CAL ROBOT START pwm=120 passes=SWEEP\nCAL ROBOT BUSY\n", hooks.usb.text.c_str());
+            "CAL ROBOT START pwm=120 passes=SWEEP legs=FL,FR,RL,ML,RR,MR\nCAL ROBOT BUSY\n", hooks.usb.text.c_str());
         TEST_ASSERT_EQUAL_UINT(1, hooks.localStarts.size());
     }
 }
@@ -151,9 +168,9 @@ static void test_follower_run_starts_its_own_passes_or_answers_busy()
 static void test_invalid_command_reports_usage_and_moves_nothing()
 {
     const std::pair<BoardRole, const char *> cases[] = {
-        {ROLE_FRONT, "CAL ROBOT ERROR usage: C [SEEK|SWEEP] [pwm], pwm 110-150\n"},
-        {ROLE_UNKNOWN, "CAL ROBOT ERROR usage: C [SEEK|SWEEP] [pwm], pwm 110-150\n"},
-        {ROLE_RIGHT, "CAL RIGHT ERROR usage: C [SEEK|SWEEP] [pwm], pwm 110-150\n"},
+        {ROLE_FRONT, "CAL ROBOT ERROR usage: C [LEGS] [SEEK|SWEEP] [pwm], pwm 110-150, LEGS like FL,RR\n"},
+        {ROLE_UNKNOWN, "CAL ROBOT ERROR usage: C [LEGS] [SEEK|SWEEP] [pwm], pwm 110-150, LEGS like FL,RR\n"},
+        {ROLE_RIGHT, "CAL RIGHT ERROR usage: C [LEGS] [SEEK|SWEEP] [pwm], pwm 110-150, LEGS like FL,RR\n"},
     };
     for (const auto &entry : cases)
     {

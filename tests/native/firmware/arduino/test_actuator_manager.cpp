@@ -691,18 +691,40 @@ static void test_encoder_control_sign_deadband_and_cap()
     TEST_ASSERT_TRUE(actuator.setTarget(0.5f));
     now = 10;
     actuator.update();
+    // A large error keeps hallcal-1125's law: PWM = error x 1.0, capped at 150.
     TEST_ASSERT_EQUAL_INT(ACTUATOR_ENC_MAX_PWM, actuator.currentPwm);
     assertDrive(ACTUATOR_ENC_MAX_PWM, 0, HIGH);
-    g_fakeHallCount[0] = -470;  // x = 470: error 30
+    g_fakeHallCount[0] = -430;  // x = 430: error 70, a host's lead
     now = 20;
     actuator.update();
-    TEST_ASSERT_EQUAL_INT(30, actuator.currentPwm);
-    g_fakeHallCount[0] = -489;  // error 11: inside the deadband
+    TEST_ASSERT_EQUAL_INT(70, actuator.currentPwm);
+    // fw3 item 9: under 60 a correction drives at the small-error cap (59, under
+    // the ERR STALL band) down to the stop band.
+    g_fakeHallCount[0] = -470;  // error 30
     now = 30;
     actuator.update();
-    TEST_ASSERT_EQUAL_INT(0, actuator.currentPwm);
-    g_fakeHallCount[0] = -900;  // past the target: retract
+    TEST_ASSERT_EQUAL_INT(ACTUATOR_ENC_SMALL_MAX_PWM, actuator.currentPwm);
+    g_fakeHallCount[0] = -489;  // error 11: hallcal-1125 left it here (PWM 11, under the floor)
     now = 40;
+    actuator.update();
+    TEST_ASSERT_EQUAL_INT(ACTUATOR_ENC_SMALL_MAX_PWM, actuator.currentPwm);
+    assertDrive(ACTUATOR_ENC_SMALL_MAX_PWM, 0, HIGH);
+    g_fakeHallCount[0] = -497;  // error 3: inside the stop band, cut at once
+    now = 50;
+    actuator.update();
+    TEST_ASSERT_EQUAL_INT(0, actuator.currentPwm);
+    assertDrive(0, 0, LOW);
+    TEST_ASSERT_TRUE(actuator.encSettled);
+    g_fakeHallCount[0] = -493;  // error 7: held (inside the 8-edge hold band)
+    now = 60;
+    actuator.update();
+    TEST_ASSERT_EQUAL_INT(0, actuator.currentPwm);
+    g_fakeHallCount[0] = -492;  // error 8: a new correction, from the start PWM
+    now = 70;
+    actuator.update();
+    TEST_ASSERT_EQUAL_INT(ACTUATOR_ENC_SMALL_START_PWM, actuator.currentPwm);
+    g_fakeHallCount[0] = -900;  // past the target: retract
+    now = 80;
     actuator.update();
     TEST_ASSERT_EQUAL_INT(-ACTUATOR_ENC_MAX_PWM, actuator.currentPwm);
     assertDrive(0, ACTUATOR_ENC_MAX_PWM, HIGH);
@@ -935,7 +957,7 @@ static void test_quiet_stop_holds_only_its_own_target()
     // Re-sent, or a few edges off (inside the deadband): still stopped.
     TEST_ASSERT_TRUE(hip.setTarget(0.5f));
     TEST_ASSERT_FALSE(hip.hasTarget);
-    TEST_ASSERT_TRUE(hip.setTarget(0.51f));
+    TEST_ASSERT_TRUE(hip.setTarget(0.505f));  // inside the 8-edge hold band (fw3 item 9)
     TEST_ASSERT_FALSE(hip.hasTarget);
     TEST_ASSERT_EQUAL_INT8(1, hip.stallLatchSign);
 
@@ -1299,6 +1321,7 @@ struct CalibrationRig
     void tick()
     {
         now += 10;
+        manager.noteHostCommand('C');  // a live host keeps the watchdog fed (fw3 item 2)
         for (int joint = 0; joint < 6; ++joint)
         {
             const int drive = signedPwm(joint);
@@ -1454,12 +1477,12 @@ static void test_hall_board_calibrates_homes_and_accepts_targets()
         "CAL FRONT MOVE FLHL curl\n",
         "CAL FRONT MOVE FLKL curl\n",
         "CAL FRONT MOVE FLKL uncurl\n",
-        "CAL FRONT KNEE FLKL home=-748 sw=37 travel=785 park=-264 pwm=128 (FL 785)\n",
+        "CAL FRONT KNEE FLKL home=-748 sw=37 travel=785 park=-264 pwm=128 (nominal 777)\n",
         "CAL FRONT MOVE FLKL curl park\n",
-        "CAL FRONT PARK FLKL hall=-263 fromSwitch=522 target=-264 (FL values)\n",
+        "CAL FRONT PARK FLKL hall=-272 fromSwitch=513 target=-264 (FL values)\n",
         "CAL FRONT MOVE FLHL uncurl sweep\n",
         "CAL FRONT END FLHL uncurl hall=840 travel=840\n",
-        "CAL FRONT KNEE FLKL sweep fromSwitch=522..522\n",
+        "CAL FRONT KNEE FLKL sweep fromSwitch=513..513\n",
         "CAL FRONT MOVE FLHL curl\n",
         "CAL FRONT JOINT FLHL min=0 max=1069 edges (extend derived from FL, not switch-verified)\n",
         "CAL FRONT MOVE FLKL curl\n",
@@ -1659,6 +1682,7 @@ static void test_plant_home_lost_follows_the_guards()
     for (int i = 0; i < 150 && rig.acts[4]->hasTarget; ++i)
     {
         now += 10;
+        rig.manager.noteHostCommand('C');  // a live host (fw3 item 2)
         rig.manager.updateAll();
     }
     TEST_ASSERT_TRUE(contains(rig.output.output, "ERR STALL"));
@@ -1998,7 +2022,7 @@ static void test_load_ignores_a_record_from_a_build_without_halls()
             assertJoint(*actuator, JointSensor::Unknown, 0, 0, false);
         for (int joint = 0; joint < 6; ++joint)
             TEST_ASSERT_EQUAL_INT(INPUT_PULLUP, modes[5 * joint + 4]);
-        TEST_ASSERT_EQUAL_STRING("Calibration from a build without halls ignored: run C\n",
+        TEST_ASSERT_EQUAL_STRING("Calibration from a build without halls ignored: run C\n" "WDOG FRONT on timeout_ms=750 state=idle cal=on fw=dev-local pins=REV3\n",
             rig.output.output.c_str());
         TEST_ASSERT_FALSE(rig.acts[0]->setTarget(0.5f));  // the yaw has no position
     }
@@ -2038,7 +2062,7 @@ static void test_load_v1_record_per_build()
         rig.manager.loadCalibration();
         for (auto *actuator : rig.acts)
             assertJoint(*actuator, JointSensor::Unknown, 0, 0, false);
-        TEST_ASSERT_EQUAL_STRING("Calibration v1 ignored: run C\n", rig.output.output.c_str());
+        TEST_ASSERT_EQUAL_STRING("Calibration v1 ignored: run C\n" "WDOG FRONT on timeout_ms=750 state=idle cal=on fw=dev-local pins=REV3\n", rig.output.output.c_str());
     }
     g_fakeQuadrature = false;
     CalibrationRig rig;
@@ -2068,7 +2092,7 @@ static void test_load_without_record_keeps_defaults()
     assertJoint(*rig.acts[3], JointSensor::Pot, 0, 1023, false);
     TEST_ASSERT_EQUAL_INT(INPUT_PULLUP, modes[4]);
     TEST_ASSERT_EQUAL_INT(INPUT, modes[19]);
-    TEST_ASSERT_EQUAL_STRING("No calibration record: defaults\n", rig.output.output.c_str());
+    TEST_ASSERT_EQUAL_STRING("No calibration record: defaults\n" "WDOG FRONT on timeout_ms=750 state=idle cal=on fw=dev-local pins=REV3\n", rig.output.output.c_str());
 
     // Without an output nothing is printed; a seventh actuator keeps its state.
     writeRecord(ActuatorManager::CAL_DATA_MAGIC, kGoodRecord);

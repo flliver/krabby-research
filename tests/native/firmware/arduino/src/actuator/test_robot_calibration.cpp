@@ -128,7 +128,7 @@ static void test_full_robot_run_orders_passes_and_boards()
     RobotCalibration robot;
     TEST_ASSERT_FALSE(robot.isActive());
     TEST_ASSERT_TRUE(robot.start(hooks, CAL_PASS_ALL, 120));
-    TEST_ASSERT_EQUAL_STRING("CAL ROBOT START pwm=120 passes=SEEK,SWEEP", hooks.usb.lines().front().c_str());
+    TEST_ASSERT_EQUAL_STRING("CAL ROBOT START pwm=120 passes=SEEK,SWEEP legs=FL,FR,RL,ML,RR,MR", hooks.usb.lines().front().c_str());
     TEST_ASSERT_EQUAL_STRING("H", hooks.left.last().c_str());
     TEST_ASSERT_EQUAL_STRING("H", hooks.right.last().c_str());
     TEST_ASSERT_EQUAL_UINT(1, hooks.localStarts.size());
@@ -169,7 +169,7 @@ static void test_full_robot_run_orders_passes_and_boards()
     robot.onFollowerLine(hooks, ROLE_RIGHT, "CAL RIGHT PASS_DONE SWEEP saved");
 
     TEST_ASSERT_FALSE(robot.isActive());
-    TEST_ASSERT_EQUAL_STRING("CAL ROBOT DONE", hooks.usb.last().c_str());
+    TEST_ASSERT_EQUAL_STRING("CAL ROBOT DONE passes=SEEK,SWEEP legs=FL,FR,RL,ML,RR,MR", hooks.usb.last().c_str());
     TEST_ASSERT_EQUAL_UINT(2, hooks.usb.lines().size());
     TEST_ASSERT_EQUAL_INT(0, hooks.stops);
     TEST_ASSERT_FALSE(robot.abort(hooks, 'H'));
@@ -184,14 +184,14 @@ static void test_missing_followers_are_skipped()
     hooks.label = "UNKWN";
     RobotCalibration robot;
     TEST_ASSERT_TRUE(robot.start(hooks, CAL_PASS_SEEK, CAL_DEFAULT_PWM));
-    TEST_ASSERT_EQUAL_STRING("CAL ROBOT START pwm=128 passes=SEEK", hooks.usb.last().c_str());
+    TEST_ASSERT_EQUAL_STRING("CAL ROBOT START pwm=128 passes=SEEK legs=FL,FR,RL,ML,RR,MR", hooks.usb.last().c_str());
     TEST_ASSERT_EQUAL_STRING("H", hooks.right.last().c_str());
     completeLocal(robot, hooks);
     TEST_ASSERT_EQUAL_STRING("CAL ROBOT SKIP LEFT no link", hooks.usb.last().c_str());
     TEST_ASSERT_EQUAL_STRING("C SEEK 128", hooks.right.last().c_str());
     TEST_ASSERT_TRUE(hooks.left.text.empty());
     robot.onFollowerLine(hooks, ROLE_RIGHT, "CAL RIGHT PASS_DONE SEEK");
-    TEST_ASSERT_EQUAL_STRING("CAL ROBOT DONE", hooks.usb.last().c_str());
+    TEST_ASSERT_EQUAL_STRING("CAL ROBOT DONE passes=SEEK legs=FL,FR,RL,ML,RR,MR", hooks.usb.last().c_str());
     TEST_ASSERT_EQUAL_UINT(1, hooks.localStarts.size());
 
     FakeHooks alone;
@@ -199,13 +199,13 @@ static void test_missing_followers_are_skipped()
     alone.hasRight = false;
     RobotCalibration bench;
     TEST_ASSERT_TRUE(bench.start(alone, CAL_PASS_SWEEP, CAL_DEFAULT_PWM));
-    TEST_ASSERT_EQUAL_STRING("CAL ROBOT START pwm=128 passes=SWEEP", alone.usb.last().c_str());
+    TEST_ASSERT_EQUAL_STRING("CAL ROBOT START pwm=128 passes=SWEEP legs=FL,FR,RL,ML,RR,MR", alone.usb.last().c_str());
     completeLocal(bench, alone);
     const std::vector<std::string> lines = alone.usb.lines();
     TEST_ASSERT_EQUAL_UINT(4, lines.size());
     TEST_ASSERT_EQUAL_STRING("CAL ROBOT SKIP LEFT no link", lines[1].c_str());
     TEST_ASSERT_EQUAL_STRING("CAL ROBOT SKIP RIGHT no link", lines[2].c_str());
-    TEST_ASSERT_EQUAL_STRING("CAL ROBOT DONE", lines[3].c_str());
+    TEST_ASSERT_EQUAL_STRING("CAL ROBOT DONE passes=SWEEP legs=FL,FR,RL,ML,RR,MR", lines[3].c_str());
     TEST_ASSERT_FALSE(bench.isActive());
 }
 
@@ -300,13 +300,13 @@ static void test_follower_failure_lines_fail_the_robot()
         "CAL LEFT FAIL RLHL barely moved (4 counts) at PWM 120: check pot wiring or raise speed",
         "CAL LEFT ABORTED H",
         "CAL LEFT BUSY",
-        "CAL LEFT ERROR usage: C [SEEK|SWEEP] [pwm], pwm 110-150",
+        "CAL LEFT ERROR usage: C [LEGS] [SEEK|SWEEP] [pwm], pwm 110-150, LEGS like FL,RR",
     };
     const char *const expected[] = {
         "CAL ROBOT FAIL LEFT: RLHL barely moved (4 counts) at PWM 120: check pot wiring or raise speed",
         "CAL ROBOT FAIL LEFT: ABORTED H",
         "CAL ROBOT FAIL LEFT: BUSY",
-        "CAL ROBOT FAIL LEFT: ERROR usage: C [SEEK|SWEEP] [pwm], pwm 110-150",
+        "CAL ROBOT FAIL LEFT: ERROR usage: C [LEGS] [SEEK|SWEEP] [pwm], pwm 110-150, LEGS like FL,RR",
     };
     for (size_t i = 0; i < 4; ++i)
     {
@@ -539,7 +539,7 @@ static void test_quadrature_leader_refuses_followers_without_sens_lines()
 
     robot.onFollowerLine(hooks, ROLE_RIGHT, "SENS RIGHT RRHY:? RRHL:e RRKL:e MRHY:? MRHL:e MRKL:e");
     TEST_ASSERT_TRUE(robot.start(hooks, CAL_PASS_ALL, CAL_DEFAULT_PWM));
-    TEST_ASSERT_EQUAL_STRING("CAL ROBOT START pwm=128 passes=SEEK,SWEEP", hooks.usb.last().c_str());
+    TEST_ASSERT_EQUAL_STRING("CAL ROBOT START pwm=128 passes=SEEK,SWEEP legs=FL,FR,RL,ML,RR,MR", hooks.usb.last().c_str());
     TEST_ASSERT_EQUAL_UINT(1, hooks.localStarts.size());
 
     // A reset is a boot: the SENS lines are forgotten.

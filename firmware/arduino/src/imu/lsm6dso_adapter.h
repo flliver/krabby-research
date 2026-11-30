@@ -1,5 +1,6 @@
 #pragma once
 
+#include <Arduino.h>
 #include <SparkFunLSM6DSO.h>
 #include <Wire.h>
 #include <stdint.h>
@@ -7,6 +8,7 @@
 #include "../../byte_order.h"
 #include "../i2c/arduino_i2c_bus.h"
 #include "../i2c/i2c_recovery.h"
+#include "i2c_boot_scan.h"
 #include "imu_calibrator.h"
 #include "lsm6dso_configuration.h"
 #include "imu_constants.h"
@@ -26,7 +28,8 @@ public:
           recoveryPolicy_{},
           stuckBusLatch_{},
           isInitialized_(false),
-          address_(0)
+          address_(0),
+          chipId_(0)
     {
     }
 
@@ -35,7 +38,9 @@ public:
         calibrator_ = ImuCalibrator{};
         recoveryPolicy_ = I2cRecoveryPolicy{};
         stuckBusLatch_ = I2cStuckBusLatch{};
-        return configureSensor();
+        // Boot only: recovery attempts must not rescan or repeat the chip line.
+        printI2cBootScan(Serial);
+        return configureSensor(true);
     }
 
     template <typename Storage>
@@ -89,23 +94,64 @@ private:
         return true;
     }
 
-    Lsm6dsoInitializationResult configureSensor()
+    static void printChipName(uint8_t whoAmI)
+    {
+        if (whoAmI == LSM6DSO_WHO_AM_I_ID)
+            Serial.print(F("LSM6DSO"));
+        else if (whoAmI == LSM6DS3_WHO_AM_I_ID)
+            Serial.print(F("LSM6DS3"));
+        else
+            Serial.print(F("LSM6DS3TR-C"));
+    }
+
+    // begin() accepts any device that answers, so check WHO_AM_I here.
+    bool detectChipAt(uint8_t address, bool announce)
+    {
+        if (!driver_.begin(address))
+            return false;
+
+        uint8_t whoAmI = 0;
+        if (driver_.readRegister(&whoAmI, LSM6DSO_WHO_AM_I_REGISTER) != IMU_SUCCESS)
+            return false;
+
+        const bool isSupported = lsm6dsIsSupportedId(whoAmI);
+        if (announce)
+        {
+            Serial.print(F("IMU: "));
+            if (isSupported)
+                printChipName(whoAmI);
+            else
+                Serial.print(F("unknown"));
+            Serial.print(F(" id "));
+            printHexByte(Serial, whoAmI);
+            Serial.print(F(" at "));
+            printHexByte(Serial, address);
+            if (!isSupported)
+                Serial.print(F(", not used"));
+            Serial.println();
+        }
+
+        if (!isSupported)
+            return false;
+
+        address_ = address;
+        chipId_ = whoAmI;
+        return true;
+    }
+
+    Lsm6dsoInitializationResult configureSensor(bool announce = false)
     {
         isInitialized_ = false;
         address_ = 0;
+        chipId_ = 0;
         Wire.begin();
         Wire.setClock(I2C_DEFAULT_BUS_CLOCK_HZ);
         Wire.setWireTimeout(I2C_BUS_TIMEOUT_MICROSECONDS, true);
 
-        address_ = LSM6DSO_PRIMARY_ADDRESS;
-        if (!driver_.begin(address_))
+        if (!detectChipAt(LSM6DSO_PRIMARY_ADDRESS, announce) &&
+            !detectChipAt(LSM6DSO_ALTERNATE_ADDRESS, announce))
         {
-            address_ = LSM6DSO_ALTERNATE_ADDRESS;
-            if (!driver_.begin(address_))
-            {
-                address_ = 0;
-                return Lsm6dsoInitializationResult::NotDetected;
-            }
+            return Lsm6dsoInitializationResult::NotDetected;
         }
 
         const bool isConfigured =
@@ -119,10 +165,13 @@ private:
         if (!isConfigured)
         {
             address_ = 0;
+            chipId_ = 0;
             return Lsm6dsoInitializationResult::ConfigurationFailed;
         }
 
-        delay(LSM6DSO_TURN_ON_TIME_MS);
+        // An LSM6DS3 or DS3TR-C gyro takes longer to settle than the LSM6DSO's
+        // 5 ms; at boot only (announce), so recovery never holds the loop.
+        delay(announce && chipId_ != LSM6DSO_WHO_AM_I_ID ? LSM6DS3_TURN_ON_TIME_MS : LSM6DSO_TURN_ON_TIME_MS);
 
         isInitialized_ = true;
         return Lsm6dsoInitializationResult::Ok;
@@ -179,7 +228,7 @@ private:
         ImuMeasurement measurement{true};
         const int16_t rawTemperature = decodeInt16LittleEndian(&bytes[0]);
         measurement.temperature = Celsius(
-            rawTemperature * LSM6DSO_TEMPERATURE_CELSIUS_PER_LSB +
+            rawTemperature * lsm6dsTemperatureCelsiusPerLsb(chipId_) +
             LSM6DSO_TEMPERATURE_OFFSET_CELSIUS);
 
         for (uint8_t axis = 0; axis < 3; ++axis)
@@ -223,4 +272,5 @@ private:
     I2cStuckBusLatch stuckBusLatch_;
     bool isInitialized_;
     uint8_t address_;
+    uint8_t chipId_;
 };

@@ -3,6 +3,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "../cli/actuator_calibration_command.h"
 #include "../controller/board_role.h"
 #include "calibration_constants.h"
 #include "calibration_text_sink.h"
@@ -128,6 +129,7 @@ public:
         pass_ = 0;
         board_ = 0;
         pwm_ = 0;
+        legs_ = CAL_LEGS_ALL;
         sensSeenMask_ = 0;
         lastFollowerLineMs_ = 0;
     }
@@ -138,10 +140,15 @@ public:
     // that has sent no SENS line since boot halts the robot with "CAL ROBOT FAIL
     // <role>: no SENS: flash all three boards with the same firmware, or wait a
     // few seconds after connecting" and returns false: nothing moves. Otherwise
-    // emits "CAL ROBOT START pwm=<p> passes=<SEEK|SWEEP|SEEK,SWEEP>", sends H to
-    // every follower link so nothing holds position elsewhere, starts the first
-    // pass on the leader and returns true.
-    bool start(RobotCalibrationHooks &hooks, uint8_t passes, int pwm)
+    // emits "CAL ROBOT START pwm=<p> passes=<SEEK|SWEEP|SEEK,SWEEP>
+    // legs=<FL,FR,...>", sends H to every follower link so nothing holds
+    // position elsewhere, starts the first pass on the leader and returns true.
+    // legs (fw3 item 1): CAL_LEG_* bits, 0 = every leg. Only boards with a
+    // selected leg run, each only its selected legs (a follower is sent
+    // "C <its legs> SEEK|SWEEP <pwm>"; the leader's own legs are set on its
+    // board by the dispatch before this call); "CAL ROBOT DONE legs=..."
+    // names them.
+    bool start(RobotCalibrationHooks &hooks, uint8_t passes, int pwm, uint8_t legs = 0)
     {
         CalibrationTextSink &out = hooks.out();
         if (phase_ != RobotCalibrationPhase::Idle)
@@ -171,16 +178,11 @@ public:
 
         passes_ = passes;
         pwm_ = static_cast<uint8_t>(pwm);
+        legs_ = (legs & CAL_LEGS_ALL) != 0 ? static_cast<uint8_t>(legs & CAL_LEGS_ALL) : CAL_LEGS_ALL;
         printRobotPrefix(out);
         out.printFlash(KRABBY_FLASH_LITERAL("START pwm="));
         out.printNumber(pwm_);
-        out.printFlash(KRABBY_FLASH_LITERAL(" passes="));
-        if (passes_ == CAL_PASS_ALL)
-            out.printFlash(KRABBY_FLASH_LITERAL("SEEK,SWEEP"));
-        else if (passes_ == CAL_PASS_SEEK)
-            out.printFlash(KRABBY_FLASH_LITERAL("SEEK"));
-        else
-            out.printFlash(KRABBY_FLASH_LITERAL("SWEEP"));
+        printPassesAndLegs(out);
         out.endLine();
 
         sendHoldToFollowers(hooks);
@@ -330,12 +332,28 @@ public:
     uint8_t currentPass() const { return pass_; }
     BoardRole currentBoard() const { return robotCalibrationBoardRole(board_); }
     int pwm() const { return pwm_; }
+    // The legs of the current (or last) run (CAL_LEG_* bits).
+    uint8_t legs() const { return legs_; }
     uint32_t lastFollowerLineMs() const { return lastFollowerLineMs_; }
 
 private:
     static void printRobotPrefix(CalibrationTextSink &out)
     {
         out.printFlash(KRABBY_FLASH_LITERAL("CAL ROBOT "));
+    }
+
+    // " passes=<SEEK|SWEEP|SEEK,SWEEP> legs=<FL,...>"
+    void printPassesAndLegs(CalibrationTextSink &out) const
+    {
+        out.printFlash(KRABBY_FLASH_LITERAL(" passes="));
+        if (passes_ == CAL_PASS_ALL)
+            out.printFlash(KRABBY_FLASH_LITERAL("SEEK,SWEEP"));
+        else if (passes_ == CAL_PASS_SEEK)
+            out.printFlash(KRABBY_FLASH_LITERAL("SEEK"));
+        else
+            out.printFlash(KRABBY_FLASH_LITERAL("SWEEP"));
+        out.printFlash(KRABBY_FLASH_LITERAL(" legs="));
+        printCalibrationLegs(out, legs_);
     }
 
     static void sendHoldToFollowers(RobotCalibrationHooks &hooks)
@@ -437,8 +455,16 @@ private:
                 CalibrationTextSink &out = hooks.out();
                 printRobotPrefix(out);
                 out.printFlash(KRABBY_FLASH_LITERAL("DONE"));
+                printPassesAndLegs(out);
                 out.endLine();
                 return;
+            }
+
+            // A board with no selected leg never runs (fw3 item 1).
+            if (calibrationBoardLegs(legs_, board_) == 0)
+            {
+                ++board_;
+                continue;
             }
 
             if (board_ == 0)
@@ -468,9 +494,18 @@ private:
                 continue;
             }
 
+            // "C SEEK <pwm>" for both legs (the form every build accepts),
+            // "C RL SEEK <pwm>" for one.
+            link->printFlash(KRABBY_FLASH_LITERAL("C "));
+            const uint8_t boardLegs = calibrationBoardLegs(legs_, board_);
+            if (boardLegs != 0x03U)
+            {
+                printCalibrationLegs(*link, static_cast<uint8_t>(boardLegs << (2U * board_)));
+                link->printChar(' ');
+            }
             link->printFlash(pass_ == CAL_PASS_SEEK
-                ? KRABBY_FLASH_LITERAL("C SEEK ")
-                : KRABBY_FLASH_LITERAL("C SWEEP "));
+                ? KRABBY_FLASH_LITERAL("SEEK ")
+                : KRABBY_FLASH_LITERAL("SWEEP "));
             link->printNumber(pwm_);
             link->endLine();
             lastFollowerLineMs_ = hooks.nowMs();
@@ -484,6 +519,7 @@ private:
     uint8_t pass_;
     uint8_t board_;
     uint8_t pwm_;
+    uint8_t legs_;  // fw3 item 1: CAL_LEG_* bits of this run
     uint8_t sensSeenMask_;  // bit (1 << role): a SENS line came from that follower
     uint32_t lastFollowerLineMs_;
 };

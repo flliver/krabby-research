@@ -58,5 +58,10 @@ if(MSVC)
     target_compile_options(krabby_host PRIVATE /W4 /WX)
 else()
     target_compile_options(krabby_host PRIVATE -Wall -Wextra -Werror -Wno-sign-compare)
+    # The C-command copies mirror arduino.ino's two-field
+    # `ActuatorCalibrationRequest request = {CAL_PASS_ALL, CAL_DEFAULT_PWM}`
+    # (fw3: its legMask zero-initialised, as on the AVR).
+    set_source_files_properties(host_firmware_loop.cpp host_multi_board.cpp
+        PROPERTIES COMPILE_OPTIONS "-Wno-missing-field-initializers")
 endif()
 set_target_properties(krabby_host PROPERTIES POSITION_INDEPENDENT_CODE ON)

@@ -939,7 +939,7 @@ static void test_hall_run_lines_use_only_known_event_words()
     }
     TEST_ASSERT_TRUE(plant.output.has("CAL FRONT MOVE FLKL curl park"));
     TEST_ASSERT_TRUE(plant.output.has("CAL FRONT MOVE FLHL uncurl sweep"));
-    TEST_ASSERT_TRUE(plant.output.has("CAL FRONT PARK FLKL hall=-264 fromSwitch=521 target=-264 (FL values)"));
+    TEST_ASSERT_TRUE(plant.output.has("CAL FRONT PARK FLKL hall=-272 fromSwitch=513 target=-264 (FL values)"));
 }
 
 static void test_full_run_curls_then_sweeps_and_saves_hips_and_knees_only()
@@ -1091,7 +1091,7 @@ static void test_invalid_requests_and_options_do_not_start()
     TEST_ASSERT_FALSE(calibration.start(plant, CAL_PASS_ALL, CAL_PWM_MAX + 1, 0));
     TEST_ASSERT_FALSE(calibration.start(plant, 0, CAL_DEFAULT_PWM, 0));
     TEST_ASSERT_FALSE(calibration.start(plant, 0x04 | CAL_PASS_SEEK, CAL_DEFAULT_PWM, 0));
-    TEST_ASSERT_FALSE(calibration.start(plant, CAL_PASS_SEEK, CAL_DEFAULT_PWM, 0x04));
+    TEST_ASSERT_FALSE(calibration.start(plant, CAL_PASS_SEEK, CAL_DEFAULT_PWM, 0x10));
     TEST_ASSERT_FALSE(calibration.start(plant, CAL_PASS_SEEK, CAL_DEFAULT_PWM, 0x80 | CAL_OPT_KNEE_NUDGE));
     TEST_ASSERT_TRUE(plant.output.text.empty());
     TEST_ASSERT_EQUAL_INT(0, plant.stopAllCount);
@@ -1102,7 +1102,7 @@ static void test_invalid_requests_and_options_do_not_start()
         TEST_ASSERT_FALSE(calibration.start(plant, CAL_PASS_SEEK, pwm, 0));
     TEST_ASSERT_TRUE(plant.output.text.empty());
     TEST_ASSERT_TRUE(calibration.start(plant, CAL_PASS_SEEK, 110, CAL_OPT_KNEE_NUDGE | CAL_OPT_HOLLOW_STAND));
-    TEST_ASSERT_EQUAL_UINT(CAL_OPT_ALL, calibration.options());
+    TEST_ASSERT_EQUAL_UINT(CAL_OPT_KNEE_NUDGE | CAL_OPT_HOLLOW_STAND, calibration.options());
 }
 
 // The options reach the run; start() without options uses the shipped default.
@@ -1577,18 +1577,18 @@ static void test_hall_full_run_homes_and_saves_canonical_strokes()
     TEST_ASSERT_TRUE(plant.output.hasOpenEnd("CAL FRONT END FLHL curl hall=0 travel=0"));
     TEST_ASSERT_EQUAL_INT(4, plant.output.count("CAL FRONT HOME"));
     TEST_ASSERT_TRUE(plant.output.hasEnd("CAL FRONT END FLKL uncurl hall=-785 travel=-785", "switch"));
-    // The park at 400 edges/s lands 3 past -264.
-    TEST_ASSERT_TRUE(plant.output.has("CAL FRONT END FLKL curl hall=-261 travel=524"));
-    TEST_ASSERT_TRUE(plant.output.has("CAL FRONT PARK FLKL hall=-261 fromSwitch=524 target=-264 (FL values)"));
+    // F3: the park stops 8 short of -264, and at 400 edges/s lands 3 past that.
+    TEST_ASSERT_TRUE(plant.output.has("CAL FRONT END FLKL curl hall=-269 travel=516"));
+    TEST_ASSERT_TRUE(plant.output.has("CAL FRONT PARK FLKL hall=-269 fromSwitch=516 target=-264 (FL values)"));
     TEST_ASSERT_TRUE(plant.output.has("CAL FRONT END FLHL uncurl hall=840 travel=840"));
     TEST_ASSERT_TRUE(plant.output.hasEnd("CAL FRONT END FLHL curl hall=0 travel=-840", "switch"));
     TEST_ASSERT_TRUE(plant.output.has(
         "CAL FRONT JOINT FLHL min=0 max=1069 edges (extend derived from FL, not switch-verified)"));
     TEST_ASSERT_TRUE(plant.output.has(
         "CAL FRONT JOINT FRHL min=0 max=1069 edges (extend derived from FL, not switch-verified)"));
-    // The knee's curl back from its park (261 edges at 400 edges/s arms only in
+    // The knee's curl back from its park (269 edges at 400 edges/s arms only in
     // its end approach: a stop or the short curl's plain stall).
-    TEST_ASSERT_FALSE(plant.output.find("CAL FRONT END FLKL curl hall=0 travel=261").empty());
+    TEST_ASSERT_FALSE(plant.output.find("CAL FRONT END FLKL curl hall=0 travel=269").empty());
     TEST_ASSERT_EQUAL_INT(0, plant.output.count("CAL FRONT FAIL"));
     TEST_ASSERT_TRUE(plant.output.has("CAL FRONT JOINT FLKL min=-785 max=0 edges"));
     TEST_ASSERT_TRUE(plant.output.has("CAL FRONT JOINT FRKL min=-785 max=0 edges"));
@@ -3052,18 +3052,18 @@ static void test_hall_table_safe_sweep_parks_the_knee_and_sweeps_by_count()
     // Driven for the 840 edges only (8.4 s at 100 edges/s), not into a stall.
     TEST_ASSERT_TRUE_MESSAGE(lastOut - firstOut <= 8400, std::to_string(lastOut - firstOut).c_str());
     TEST_ASSERT_TRUE(sweep.plant.output.hasEnd("CAL FRONT END FLKL uncurl hall=-785 travel=-785", "switch"));
-    TEST_ASSERT_TRUE(sweep.plant.output.has("CAL FRONT END FLKL curl hall=-264 travel=521"));
-    TEST_ASSERT_TRUE(sweep.plant.output.has("CAL FRONT PARK FLKL hall=-264 fromSwitch=521 target=-264 (FL values)"));
+    TEST_ASSERT_TRUE(sweep.plant.output.has("CAL FRONT END FLKL curl hall=-272 travel=513"));
+    TEST_ASSERT_TRUE(sweep.plant.output.has("CAL FRONT PARK FLKL hall=-272 fromSwitch=513 target=-264 (FL values)"));
     TEST_ASSERT_TRUE(sweep.plant.output.has("CAL FRONT END FLHL uncurl hall=840 travel=840"));
     TEST_ASSERT_TRUE(sweep.plant.output.hasEnd("CAL FRONT END FLHL curl hall=0 travel=-840", "switch"));
     TEST_ASSERT_TRUE(sweep.plant.output.has(
         "CAL FRONT JOINT FLHL min=0 max=1069 edges (extend derived from FL, not switch-verified)"));
-    TEST_ASSERT_TRUE(sweep.plant.output.hasEnd("CAL FRONT END FLKL curl hall=0 travel=264", "stop"));
+    TEST_ASSERT_TRUE(sweep.plant.output.hasEnd("CAL FRONT END FLKL curl hall=0 travel=272", "stop"));
     TEST_ASSERT_TRUE(sweep.plant.output.has("CAL FRONT JOINT FLKL min=-785 max=0 edges"));
     TEST_ASSERT_EQUAL_INT(0, sweep.plant.output.count("CAL FRONT WARN"));
     sweep.finish();
     assertCompleted(sweep.calibration);
-    TEST_ASSERT_TRUE(sweep.plant.output.has("CAL FRONT PARK FRKL hall=-264 fromSwitch=521 target=-264 (FL values)"));
+    TEST_ASSERT_TRUE(sweep.plant.output.has("CAL FRONT PARK FRKL hall=-272 fromSwitch=513 target=-264 (FL values)"));
     TEST_ASSERT_EQUAL_UINT(0, sweep.calibration.parkedMask());
     TEST_ASSERT_EQUAL_INT(0, sweep.plant.minStop[1]);
     TEST_ASSERT_EQUAL_INT(CAL_HIP_STROKE_EDGES, sweep.plant.maxStop[1]);
@@ -3158,7 +3158,8 @@ static void test_knee_park_short_or_out_of_band_fails()
         int settled;
         bool fails;
     } cases[] = {
-        {20, -244, false}, {21, -243, true}, {60, -204, true}, {-16, -280, false}, {-17, -281, true},
+        // F3: the park stops 8 short (513), so each settles 8 further.
+        {28, -244, false}, {29, -243, true}, {68, -204, true}, {-8, -280, false}, {-9, -281, true},
     };
     for (const auto &entry : cases)
     {
@@ -3219,20 +3220,31 @@ void startKneeTravelSweep(LegCalibration &calibration, FakePlant &plant, int tra
 
 // The KNEE line a table-safe knee prints at its uncurl switch (home and switch
 // raw counts: the plant's knee counts -extension).
-std::string kneeLine(int stopAt, int travel, int park)
+std::string kneeLine(int stopAt, int travel, int park, int nominal = CAL_KNEE_TRAVEL_FL_NOMINAL_EDGES)
 {
     return "CAL FRONT KNEE FLKL home=" + std::to_string(-stopAt) + " sw=" + std::to_string(travel - stopAt) +
            " travel=" + std::to_string(travel) + " park=" + std::to_string(park) +
-           " pwm=128 (FL 785)";
+           " pwm=128 (nominal " + std::to_string(nominal) + ")";
+}
+
+// The PARK line of a knee with travel `travel` parked (F3: 8 short of 521)
+// fromSwitch from its switch.
+std::string parkLine(int travel, int fromSwitch = 513, int target = 521)
+{
+    return "CAL FRONT PARK FLKL hall=" + std::to_string(fromSwitch - travel) + " fromSwitch=" +
+           std::to_string(fromSwitch) + " target=" + std::to_string(target - travel) + " (FL values)";
 }
 
 // F1 (host design of 2026-11-25): the knee parks in its switch frame, 521
-// toward curl from the switch its uncurl proved, so a home short of its stop
-// no longer moves the park. Its travel S (home to switch) is judged at the
-// uncurl: 24 or 30 short (761, 755) WARNs (T and Neutral off by 24, 30) and
-// still parks at its true 264 (fromSwitch 521; extension 736 = 1000 - 264) and
-// sweeps normally; 60 or 100 short (725, 685) fail at the switch, before the park:
-// the hip is never driven out after its curl, nothing is saved, and the
+// toward curl from the switch its uncurl proved (fw3 F3: it stops 8 short, at
+// 513), so a home short of its stop no longer moves the park. Its travel S
+// (home to switch) is judged at the uncurl against its leg's quiet band (fw3
+// item 3, 3a: FL's measured 777 +- 12 when no stroke is saved). 24 or 30
+// short (761, 755) is outside it: by default (F2) the pass fails there,
+// before the park; with the WARN-only alternative it WARNs (T and Neutral off
+// by 16, 22) and parks and sweeps as hallcal-1125 did. 60 or 100 short (725,
+// 685) fail at the switch in both, outside 745-825. Either way the hip is
+// never driven out after its curl, nothing is saved, and on a failure the
 // knee's home is cleared (kept only as a rerun's reference).
 static void test_table_safe_knee_travel_window_on_blocked_knees()
 {
@@ -3240,7 +3252,7 @@ static void test_table_safe_knee_travel_window_on_blocked_knees()
     {
         FakePlant plant;
         LegCalibration calibration;
-        startBlockedKneeSweep(calibration, plant, block);
+        startBlockedKneeSweep(calibration, plant, block, CAL_OPT_TRAVEL_WARN_ONLY);
         int furthestKnee = 0;
         while (calibration.isRunning() && calibration.currentLeg() == 0)
         {
@@ -3249,25 +3261,33 @@ static void test_table_safe_knee_travel_window_on_blocked_knees()
         }
         TEST_ASSERT_TRUE_MESSAGE(calibration.isRunning(), plant.output.last().c_str());
         const int travel = CAL_KNEE_STROKE_EDGES - block;
-        const std::string park = std::to_string(521 - travel);
         TEST_ASSERT_TRUE(plant.output.has(kneeLine(1000 - block, travel, 521 - travel)));
         const std::string warn = "CAL FRONT WARN FLKL travel " + std::to_string(travel) +
-            " edges, outside FL 765-801: T and Neutral off by " + std::to_string(block);
+            " edges, outside 765-789: T and Neutral off by " + std::to_string(777 - travel);
         TEST_ASSERT_TRUE_MESSAGE(plant.output.has(warn), warn.c_str());
-        TEST_ASSERT_TRUE(plant.output.has("CAL FRONT PARK FLKL hall=" + park + " fromSwitch=521 target=" + park +
-                                          " (FL values)"));
-        // Held at its true 264 out of its stop (extension 736) through the sweep.
-        TEST_ASSERT_EQUAL_INT(1000 - CAL_KNEE_PARK_EDGES, furthestKnee);
+        TEST_ASSERT_TRUE(plant.output.has(parkLine(travel)));
+        // Held 8 short of its true 264 out of its stop through the sweep.
+        TEST_ASSERT_EQUAL_INT(1000 - CAL_KNEE_PARK_EDGES - CAL_KNEE_PARK_STOP_SHORT_EDGES, furthestKnee);
         TEST_ASSERT_TRUE(plant.output.has("CAL FRONT END FLHL uncurl hall=840 travel=840"));
-        TEST_ASSERT_TRUE(plant.output.has("CAL FRONT KNEE FLKL sweep fromSwitch=521..521"));
+        TEST_ASSERT_TRUE(plant.output.has("CAL FRONT KNEE FLKL sweep fromSwitch=513..513"));
         TEST_ASSERT_TRUE(plant.output.has("CAL FRONT JOINT FLKL min=-" + std::to_string(travel) + " max=0 edges"));
         TEST_ASSERT_EQUAL_INT(1, plant.output.count("CAL FRONT WARN"));
     }
-    for (int block : {60, 100})
+    struct
+    {
+        int block;
+        LegCalibrationFailure failure;
+    } failing[] = {
+        {24, LegCalibrationFailure::KneeTravelChanged},
+        {30, LegCalibrationFailure::KneeTravelChanged},
+        {60, LegCalibrationFailure::KneeTravelOutOfRange},
+        {100, LegCalibrationFailure::KneeTravelOutOfRange},
+    };
+    for (const auto &entry : failing)
     {
         FakePlant plant;
         LegCalibration calibration;
-        startBlockedKneeSweep(calibration, plant, block);
+        startBlockedKneeSweep(calibration, plant, entry.block, CAL_DEFAULT_OPTIONS);
         const size_t mark = plant.output.lines().size() - 1;  // the SWEEP's PASS line
         TEST_ASSERT_EQUAL_STRING("CAL FRONT PASS SWEEP pwm=128", plant.output.lines()[mark - 1].c_str());
         const int saves = plant.saves;
@@ -3277,14 +3297,18 @@ static void test_table_safe_knee_travel_window_on_blocked_knees()
             tick(calibration, plant, CAL_DEFAULT_PWM);
             if (plant.pwm[1] > 0) ++hipOutLoops;
         }
-        assertFailure(calibration, LegCalibrationFailure::KneeTravelOutOfRange);
-        const int travel = CAL_KNEE_STROKE_EDGES - block;
+        assertFailure(calibration, entry.failure);
+        const int travel = CAL_KNEE_STROKE_EDGES - entry.block;
         TEST_ASSERT_FALSE(plant.output.find("CAL FRONT END FLKL uncurl hall=-" + std::to_string(travel) +
                                             " travel=-" + std::to_string(travel) + " by=switch").empty());
         const std::vector<std::string> lines = plant.output.lines();
-        TEST_ASSERT_EQUAL_STRING(kneeLine(1000 - block, travel, 521 - travel).c_str(), lines[lines.size() - 2].c_str());
-        const std::string fail = "CAL FRONT FAIL FLKL stroke " + std::to_string(travel) +
-            " edges (FL 745-825): obstacle or bind at its curl end?";
+        TEST_ASSERT_EQUAL_STRING(kneeLine(1000 - entry.block, travel, 521 - travel).c_str(),
+                                 lines[lines.size() - 2].c_str());
+        const std::string fail = entry.failure == LegCalibrationFailure::KneeTravelChanged
+            ? "CAL FRONT FAIL FLKL travel " + std::to_string(travel) +
+                  " edges, outside 765-789: stopped before the park, inspect"
+            : "CAL FRONT FAIL FLKL stroke " + std::to_string(travel) +
+                  " edges (FL 745-825): obstacle or bind at its curl end?";
         TEST_ASSERT_EQUAL_STRING(fail.c_str(), lines.back().c_str());
         const std::vector<std::string> expected = {
             "CAL FRONT MOVE FLKL curl", "CAL FRONT MOVE FLHL curl", "CAL FRONT MOVE FLKL curl",
@@ -3298,66 +3322,102 @@ static void test_table_safe_knee_travel_window_on_blocked_knees()
         TEST_ASSERT_EQUAL_INT(0, hipOutLoops);
         TEST_ASSERT_EQUAL_INT(0, plant.extension[1]);
         TEST_ASSERT_EQUAL_INT(0, plant.output.count("CAL FRONT PARK"));
+        TEST_ASSERT_EQUAL_INT(0, plant.output.count("CAL FRONT WARN"));
         TEST_ASSERT_EQUAL_UINT(0, calibration.parkedMask());
         TEST_ASSERT_TRUE(plant.homeLost[2]);
         TEST_ASSERT_TRUE(plant.homed[1]);
         TEST_ASSERT_EQUAL_INT(saves, plant.saves);
+        // Not left out (its hip is home): no HOST-1 mark.
+        TEST_ASSERT_EQUAL_UINT(0, calibration.hipLeftOutMask());
     }
 }
 
-// The travel window's edges: under 745 and over 825 fail before the park; 745-764
-// and 802-825 WARN and park; 765-801 (S - 521 inside 244-280) park silently. The park is always 521 from
-// the switch (its home frame -S + 521), and on the hollow stand 593.
+// The travel window's edges (fw3 item 3 and F2). FAIL limits stay FL's
+// absolute 745-825 (outside: KneeTravelOutOfRange). Inside them the knee's
+// quiet band is its nominal +- 12: FL's measured 777 (765-789) with no stroke
+// saved, else its saved stroke (here 812: 800-824); outside it the pass fails
+// before the park by default (KneeTravelChanged), or with the WARN-only
+// alternative WARNs and parks. The wide-band alternative (3b) is 765-815 for
+// every leg. The park is 513 from the switch (F3: 8 short of 521), on the
+// hollow stand 585 (of 593).
 static void test_table_safe_knee_travel_window_boundaries()
 {
+    const uint8_t warnOnly = CAL_OPT_TRAVEL_WARN_ONLY;
+    const uint8_t wide = CAL_OPT_TRAVEL_WIDE_BAND;
     const struct
     {
         int travel;
         uint8_t options;
-        int verdict;  // 0 quiet, 1 WARN, 2 FAIL
+        int saved;    // the knee's saved stroke (0: none)
+        int verdict;  // 0 quiet, 1 WARN, 2 FAIL out of range, 3 FAIL changed
     } cases[] = {
-        {744, 0, 2}, {745, 0, 1}, {764, 0, 1}, {765, 0, 0}, {801, 0, 0}, {802, 0, 1}, {825, 0, 1}, {826, 0, 2},
-        {755, CAL_OPT_HOLLOW_STAND, 1}, {785, CAL_OPT_HOLLOW_STAND, 0},
+        {744, 0, 0, 2}, {745, 0, 0, 3}, {764, 0, 0, 3}, {765, 0, 0, 0}, {789, 0, 0, 0}, {790, 0, 0, 3},
+        {825, 0, 0, 3}, {826, 0, 0, 2},
+        {745, warnOnly, 0, 1}, {764, warnOnly, 0, 1}, {790, warnOnly, 0, 1}, {825, warnOnly, 0, 1},
+        {826, warnOnly, 0, 2},
+        {764, wide, 0, 3}, {765, wide, 0, 0}, {815, wide, 0, 0}, {816, wide, 0, 3},
+        {812, 0, 812, 0}, {800, 0, 812, 0}, {824, 0, 812, 0}, {799, 0, 812, 3}, {825, 0, 812, 3},
+        {826, 0, 812, 2},
+        // A saved stroke outside the FAIL limits is not a nominal: FL's 777 is.
+        {777, 0, 830, 0},
+        {755, CAL_OPT_HOLLOW_STAND, 0, 3}, {785, CAL_OPT_HOLLOW_STAND, 0, 0},
     };
     for (const auto &entry : cases)
     {
         FakePlant plant;
         LegCalibration calibration;
         startKneeTravelSweep(calibration, plant, entry.travel, entry.options);
+        if (entry.saved != 0)
+        {
+            plant.minStop[2] = -entry.saved;
+            plant.maxStop[2] = 0;
+            plant.limitsValid[2] = true;
+        }
         runUntil(calibration, plant, CAL_DEFAULT_PWM, [&]() {
             return calibration.currentStep() > 4 || !calibration.isRunning();
         });
-        const bool hollow = entry.options != 0;
-        const int fromSwitch = hollow ? 593 : 521;
-        const int park = fromSwitch - entry.travel;
-        const std::string label = std::to_string(entry.travel) + (hollow ? " hollow" : "");
-        TEST_ASSERT_TRUE_MESSAGE(plant.output.has(kneeLine(1000, entry.travel, park)), label.c_str());
-        const std::string warn = "CAL FRONT WARN FLKL travel " + std::to_string(entry.travel) +
-            " edges, outside FL 765-801: T and Neutral off by " + std::to_string(785 - entry.travel);
+        const bool hollow = (entry.options & CAL_OPT_HOLLOW_STAND) != 0;
+        const int fromSwitch = hollow ? 585 : 513;
+        const int target = hollow ? 593 : 521;
+        const int nominal = entry.saved >= 745 && entry.saved <= 825 ? entry.saved : 777;
+        const int low = (entry.options & wide) != 0 ? 765 : nominal - 12;
+        const int high = (entry.options & wide) != 0 ? 815 : nominal + 12;
+        const std::string label = std::to_string(entry.travel) + " options " + std::to_string(entry.options) +
+            " saved " + std::to_string(entry.saved);
+        TEST_ASSERT_TRUE_MESSAGE(plant.output.has(kneeLine(1000, entry.travel, target - entry.travel, nominal)),
+                                 label.c_str());
+        const std::string band = std::to_string(low) + "-" + std::to_string(high);
+        const std::string warn = "CAL FRONT WARN FLKL travel " + std::to_string(entry.travel) + " edges, outside " +
+            band + ": T and Neutral off by " + std::to_string(nominal - entry.travel);
         TEST_ASSERT_EQUAL_MESSAGE(entry.verdict == 1, plant.output.has(warn), label.c_str());
-        if (entry.verdict == 2)
+        if (entry.verdict >= 2)
         {
-            assertFailure(calibration, LegCalibrationFailure::KneeTravelOutOfRange);
-            const std::string fail = "CAL FRONT FAIL FLKL stroke " + std::to_string(entry.travel) +
-                " edges (FL 745-825): obstacle or bind at its curl end?";
-            TEST_ASSERT_EQUAL_STRING(fail.c_str(), plant.output.last().c_str());
+            assertFailure(calibration, entry.verdict == 2 ? LegCalibrationFailure::KneeTravelOutOfRange
+                                                          : LegCalibrationFailure::KneeTravelChanged);
+            const std::string fail = entry.verdict == 2
+                ? "CAL FRONT FAIL FLKL stroke " + std::to_string(entry.travel) +
+                      " edges (FL 745-825): obstacle or bind at its curl end?"
+                : "CAL FRONT FAIL FLKL travel " + std::to_string(entry.travel) + " edges, outside " + band +
+                      ": stopped before the park, inspect";
+            TEST_ASSERT_EQUAL_STRING_MESSAGE(fail.c_str(), plant.output.last().c_str(), label.c_str());
             TEST_ASSERT_EQUAL_INT(0, plant.output.count("CAL FRONT PARK"));
+            TEST_ASSERT_EQUAL_INT(0, plant.extension[1]);
             continue;
         }
         TEST_ASSERT_TRUE_MESSAGE(calibration.isRunning(), plant.output.last().c_str());
-        const std::string parkLine = "CAL FRONT PARK FLKL hall=" + std::to_string(park) + " fromSwitch=" +
-            std::to_string(fromSwitch) + " target=" + std::to_string(park) + " (FL values)";
-        TEST_ASSERT_TRUE_MESSAGE(plant.output.has(parkLine), parkLine.c_str());
+        const std::string park = parkLine(entry.travel, fromSwitch, target);
+        TEST_ASSERT_TRUE_MESSAGE(plant.output.has(park), park.c_str());
         TEST_ASSERT_EQUAL_INT_MESSAGE(1000 - entry.travel + fromSwitch, plant.extension[2], label.c_str());
     }
 }
 
 // The FL end test's knee travels (clearance-FL-173941 and the 2026-11-24
-// runs, PWM 120-150: 775-781 switch to stop, 778-789 stop to switch) and FR's
-// (endcur-112315: 788-789) all pass silently and park 521 from their switch.
+// runs, PWM 120-150: 775-781 switch to stop, 778-789 stop to switch) and the
+// 2026-11-28/30 FL travels (776-777) all pass silently around FL's 777 and
+// park 513 from their switch.
 static void test_fl_and_fr_end_test_knee_travels_pass_silently()
 {
-    for (int travel : {775, 778, 781, 789})
+    for (int travel : {775, 776, 778, 781, 789})
     {
         FakePlant plant;
         LegCalibration calibration;
@@ -3367,8 +3427,8 @@ static void test_fl_and_fr_end_test_knee_travels_pass_silently()
         TEST_ASSERT_TRUE_MESSAGE(calibration.isRunning(), label.c_str());
         TEST_ASSERT_TRUE_MESSAGE(plant.output.has(kneeLine(1000, travel, 521 - travel)), label.c_str());
         TEST_ASSERT_EQUAL_INT_MESSAGE(0, plant.output.count("CAL FRONT WARN"), label.c_str());
-        TEST_ASSERT_EQUAL_INT_MESSAGE(521, plant.output.valueAfter("CAL FRONT PARK FLKL", "fromSwitch"), label.c_str());
-        TEST_ASSERT_TRUE_MESSAGE(plant.output.has("CAL FRONT KNEE FLKL sweep fromSwitch=521..521"), label.c_str());
+        TEST_ASSERT_EQUAL_INT_MESSAGE(513, plant.output.valueAfter("CAL FRONT PARK FLKL", "fromSwitch"), label.c_str());
+        TEST_ASSERT_TRUE_MESSAGE(plant.output.has("CAL FRONT KNEE FLKL sweep fromSwitch=513..513"), label.c_str());
     }
 }
 
@@ -3384,12 +3444,12 @@ static void test_table_safe_final_knee_curl_rehomed_deeper_warns()
     runUntil(calibration, plant, CAL_DEFAULT_PWM, [&]() {
         return calibration.currentLeg() == 0 && calibration.currentLegStep() == 7;
     });
-    TEST_ASSERT_TRUE(plant.output.has("CAL FRONT PARK FLKL hall=-254 fromSwitch=521 target=-254 (FL values)"));
+    TEST_ASSERT_TRUE(plant.output.has("CAL FRONT PARK FLKL hall=-262 fromSwitch=513 target=-254 (FL values)"));
     TEST_ASSERT_EQUAL_INT(0, plant.output.count("CAL FRONT WARN"));
     plant.high[2] = 1000;  // the obstacle is gone
     runUntil(calibration, plant, CAL_DEFAULT_PWM, [&]() { return calibration.currentLeg() != 0; });
     TEST_ASSERT_TRUE(calibration.isRunning());
-    TEST_ASSERT_TRUE(plant.output.hasEnd("CAL FRONT END FLKL curl hall=10 travel=264", "stop"));
+    TEST_ASSERT_TRUE(plant.output.hasEnd("CAL FRONT END FLKL curl hall=10 travel=272", "stop"));
     TEST_ASSERT_TRUE(plant.output.has("CAL FRONT WARN FLKL home moved 10 edges deeper after its park"));
     TEST_ASSERT_TRUE(plant.output.has("CAL FRONT JOINT FLKL min=-785 max=0 edges"));
     TEST_ASSERT_TRUE(plant.output.has("CAL FRONT HOME FLKL count=-1000"));
@@ -3617,14 +3677,14 @@ static void test_hall_hip_sweep_obstacle_retracts_then_fails()
 static void test_knee_leaving_its_band_during_the_sweep_fails()
 {
     HallSweep sweep;
-    sweep.plant.speed = 1;              // the knee parks on its target (-264, 521 from its switch)
+    sweep.plant.speed = 1;              // the knee parks on its stop count (-272, 513 from its switch: F3)
     sweep.plant.checkEnvelope = false;  // the knee leaves its band on purpose
     runUntil(sweep.calibration, sweep.plant, CAL_DEFAULT_PWM, [&]() {
         return sweep.plant.pwm[1] > 0 && sweep.plant.extension[1] >= 300;
     });
     TEST_ASSERT_EQUAL_INT(static_cast<int>(LegCalibrationAction::Sweep),
         static_cast<int>(sweep.calibration.currentAction()));
-    sweep.plant.countBias[2] += 30;  // the knee's count drifts 30 out: -294, 491 from its switch
+    sweep.plant.countBias[2] += 30;  // the knee's count drifts 30 out: -302, 483 from its switch
     tick(sweep.calibration, sweep.plant, CAL_DEFAULT_PWM);
     TEST_ASSERT_EQUAL_INT(static_cast<int>(LegCalibrationMovePhase::Settle),
         static_cast<int>(sweep.calibration.movePhase()));
@@ -3633,15 +3693,15 @@ static void test_knee_leaving_its_band_during_the_sweep_fails()
     sweep.finish();
     assertFailure(sweep.calibration, LegCalibrationFailure::KneeOutOfBand);
     const std::vector<std::string> lines = sweep.plant.output.lines();
-    TEST_ASSERT_EQUAL_STRING("CAL FRONT FAIL FLKL at 491 from its switch, outside its park band 505..541",
+    TEST_ASSERT_EQUAL_STRING("CAL FRONT FAIL FLKL at 483 from its switch, outside its park band 505..541",
         lines.back().c_str());
-    TEST_ASSERT_EQUAL_STRING("CAL FRONT KNEE FLKL sweep fromSwitch=491..521", lines[lines.size() - 5].c_str());
+    TEST_ASSERT_EQUAL_STRING("CAL FRONT KNEE FLKL sweep fromSwitch=483..513", lines[lines.size() - 5].c_str());
     const std::string warn = "CAL FRONT WARN FLHL stopped at " + std::to_string(stoppedAt) + " edges: retracting";
     TEST_ASSERT_EQUAL_STRING(warn.c_str(), lines[lines.size() - 4].c_str());
     TEST_ASSERT_EQUAL_STRING("CAL FRONT MOVE FLHL curl retract", lines[lines.size() - 3].c_str());
     TEST_ASSERT_EQUAL_INT(0, sweep.plant.extension[1]);
     TEST_ASSERT_TRUE(sweep.plant.homeLost[2]);
-    TEST_ASSERT_EQUAL_STRING("FLKL at 491 from its switch, outside its park band 505..541",
+    TEST_ASSERT_EQUAL_STRING("FLKL at 483 from its switch, outside its park band 505..541",
         reasonOf(sweep.calibration).c_str());
 }
 
@@ -4011,8 +4071,8 @@ static void test_sweep_deeper_curl_back_rehomes_and_recomputes_the_stroke()
     TEST_ASSERT_EQUAL_INT(8, sweep.plant.home[1]);
     sweep.plant.high[2] = 1050;  // the knee curls back 50 deeper than its home
     sweep.runToStep(8);
-    // From its park (at 400 edges/s it lands 3 past -264: -261).
-    TEST_ASSERT_FALSE_MESSAGE(sweep.plant.output.find("CAL FRONT END FLKL curl hall=50 travel=311").empty(),
+    // From its park (F3: stopped 8 short, at 400 edges/s 3 past that: -269).
+    TEST_ASSERT_FALSE_MESSAGE(sweep.plant.output.find("CAL FRONT END FLKL curl hall=50 travel=319").empty(),
                               sweep.plant.output.text.c_str());
     TEST_ASSERT_TRUE(sweep.plant.output.has("CAL FRONT JOINT FLKL min=-835 max=0 edges"));
     TEST_ASSERT_TRUE(sweep.plant.output.has("CAL FRONT HOME FLKL count=-1050"));
@@ -4037,7 +4097,7 @@ static void test_fail_clears_only_the_failed_hall_home()
     sweep.finish();
     assertFailure(sweep.calibration, LegCalibrationFailure::ShortOfCurlEnd);
     // Its park at 400 edges/s landed 3 past -264: 261 short.
-    TEST_ASSERT_EQUAL_STRING("CAL FRONT FAIL FLKL stopped 261 edges short of its curl end",
+    TEST_ASSERT_EQUAL_STRING("CAL FRONT FAIL FLKL stopped 269 edges short of its curl end",
         sweep.plant.output.last().c_str());
     TEST_ASSERT_FALSE(sweep.plant.homed[2]);
     TEST_ASSERT_TRUE(sweep.plant.homeLost[2]);
@@ -4070,9 +4130,9 @@ static void test_hollow_stand_sweep_finds_the_extend_switch()
         TEST_ASSERT_EQUAL_INT_MESSAGE(static_cast<int>(LegCalibrationOutcome::Completed),
                                       static_cast<int>(sweep.calibration.outcome()), label.c_str());
         TEST_ASSERT_EQUAL_INT(at, furthest);
-        // At 400 edges/s the park lands 3 past its target (596 from the switch).
-        TEST_ASSERT_TRUE(sweep.plant.output.has("CAL FRONT PARK FLKL hall=-189 fromSwitch=596 target=-192 (FL values)"));
-        TEST_ASSERT_TRUE(sweep.plant.output.has("CAL FRONT END FLKL curl hall=-189 travel=596"));
+        // F3: the park stops 8 short; at 400 edges/s it lands 3 past that (588 from the switch).
+        TEST_ASSERT_TRUE(sweep.plant.output.has("CAL FRONT PARK FLKL hall=-197 fromSwitch=588 target=-192 (FL values)"));
+        TEST_ASSERT_TRUE(sweep.plant.output.has("CAL FRONT END FLKL curl hall=-197 travel=588"));
         const std::string end = "CAL FRONT END FLHL uncurl hall=" + std::to_string(at) + " travel=" + std::to_string(at);
         TEST_ASSERT_TRUE_MESSAGE(sweep.plant.output.hasEnd(end, "switch"), label.c_str());
         const std::string joint = "CAL FRONT JOINT FLHL min=0 max=" + std::to_string(at) +
@@ -4284,8 +4344,8 @@ static void test_sweep_on_its_own_recurls_the_knee_before_its_park()
     TEST_ASSERT_FALSE(plant.output.find("CAL FRONT END FLKL curl hall=200 travel=200").empty());
     TEST_ASSERT_TRUE(plant.output.has("CAL FRONT WARN FLKL home moved 200 edges"));
     TEST_ASSERT_TRUE(plant.output.has("CAL FRONT HOME FLKL count=-1000"));
-    TEST_ASSERT_TRUE(plant.output.has("CAL FRONT PARK FLKL hall=-264 fromSwitch=521 target=-264 (FL values)"));
-    TEST_ASSERT_EQUAL_INT(1000 - CAL_KNEE_PARK_EDGES, parkedAt);  // the true -264
+    TEST_ASSERT_TRUE(plant.output.has("CAL FRONT PARK FLKL hall=-272 fromSwitch=513 target=-264 (FL values)"));
+    TEST_ASSERT_EQUAL_INT(1000 - CAL_KNEE_PARK_EDGES - CAL_KNEE_PARK_STOP_SHORT_EDGES, parkedAt);  // F3: 8 short of -264
     TEST_ASSERT_EQUAL_INT(-785, plant.minStop[2]);
     TEST_ASSERT_EQUAL_INT(0, plant.maxStop[2]);
 }

@@ -144,6 +144,18 @@ public:
     virtual void storeLimits(uint8_t joint, int minStop, int maxStop) = 0;
     // Persist all six actuators' limits and kinds as they now stand.
     virtual void saveLimits() = 0;
+    // Persist only these legs' joints (bit 0 leg A, bit 1 leg B), keeping the
+    // other leg's stored record (fw3 item 1: the EEPROM merge).
+    virtual void saveLegLimits(uint8_t legMask)
+    {
+        (void)legMask;
+        saveLimits();
+    }
+    // Whether status lines may go out now (fw3 item 10: a follower keeps its
+    // lines out of the loop pass that carries its telemetry line).
+    virtual bool mayPrintStatusLines() { return true; }
+    // A follower repeats its pass's result line once (fw3 item 10).
+    virtual bool repeatsResultLines() { return false; }
 
 protected:
     ~LegCalibrationPlant() = default;
@@ -186,6 +198,7 @@ enum class LegCalibrationFailure : uint8_t
     HipOut,          // a knee would move while its hip is known to be beyond CAL_HIP_ANY_KNEE_EDGES
     KneeTravelOutOfRange,  // a table-safe knee's home-to-switch travel is outside CAL_KNEE_TRAVEL_MIN/MAX_EDGES
     KneeFrameMoved,        // a parked knee's home changed between its uncurl and its hip's curl back
+    KneeTravelChanged,     // F2: travel outside its leg's quiet band; the pass stops before the park
 };
 
 enum class LegCalibrationMovePhase : uint8_t
@@ -224,6 +237,9 @@ static constexpr uint8_t LEG_CALIBRATION_SEEK_STEPS_PER_LEG = 3;
 static constexpr uint8_t LEG_CALIBRATION_SWEEP_STEPS_PER_LEG = 8;
 static constexpr uint8_t LEG_CALIBRATION_POT_SWEEP_STEPS_PER_LEG = 6;
 static constexpr uint8_t LEG_CALIBRATION_LEG_COUNT = 2;
+// Board leg mask (fw3 item 1): bit 0 = leg A (joints 0-2: FL, RL, RR), bit 1 =
+// leg B (joints 3-5: FR, ML, MR). 0 in a request means both.
+static constexpr uint8_t LEG_CALIBRATION_ALL_LEGS = 0x03;
 
 inline bool isLegCalibrationHip(uint8_t joint)
 {
@@ -327,6 +343,39 @@ inline void printLegCalibrationDirection(CalibrationTextSink &out, bool curl)
 inline void printLegCalibrationUnit(CalibrationTextSink &out, bool pot)
 {
     out.printFlash(pot ? KRABBY_FLASH_LITERAL(" counts") : KRABBY_FLASH_LITERAL(" edges"));
+}
+
+// fw3 item 3: a knee's quiet travel band around its nominal S (3a); nominal
+// 0 means option 3b's one wide band.
+inline int legCalibrationTravelQuietMin(int nominal)
+{
+    return nominal != 0 ? nominal - CAL_KNEE_TRAVEL_QUIET_HALF_EDGES : CAL_KNEE_TRAVEL_WIDE_QUIET_MIN_EDGES;
+}
+
+inline int legCalibrationTravelQuietMax(int nominal)
+{
+    return nominal != 0 ? nominal + CAL_KNEE_TRAVEL_QUIET_HALF_EDGES : CAL_KNEE_TRAVEL_WIDE_QUIET_MAX_EDGES;
+}
+
+// The measured travel of the knee named `knee` (its leg's two letters), from
+// the 2026-11-28/30 runs; FL's 785 for any other name.
+inline int legCalibrationMeasuredKneeTravel(const char *knee)
+{
+    if (knee == nullptr || knee[0] == '\0' || knee[1] == '\0')
+        return CAL_KNEE_STROKE_EDGES;
+    const char a = knee[0];
+    const char b = knee[1];
+    if (b == 'L')
+        return a == 'F' ? CAL_KNEE_TRAVEL_FL_NOMINAL_EDGES
+             : a == 'R' ? CAL_KNEE_TRAVEL_RL_NOMINAL_EDGES
+             : a == 'M' ? CAL_KNEE_TRAVEL_ML_NOMINAL_EDGES
+                        : CAL_KNEE_STROKE_EDGES;
+    if (b == 'R')
+        return a == 'F' ? CAL_KNEE_TRAVEL_FR_NOMINAL_EDGES
+             : a == 'R' ? CAL_KNEE_TRAVEL_RR_NOMINAL_EDGES
+             : a == 'M' ? CAL_KNEE_TRAVEL_MR_NOMINAL_EDGES
+                        : CAL_KNEE_STROKE_EDGES;
+    return CAL_KNEE_STROKE_EDGES;
 }
 
 // A failure reason without prefix or line end (LegCalibration::printFailureReason).
@@ -497,6 +546,17 @@ inline void printLegCalibrationFailureReason(
         case LegCalibrationFailure::KneeFrameMoved:
             out.printFlash(KRABBY_FLASH_LITERAL(" home changed during its park: run C again"));
             return;
+        case LegCalibrationFailure::KneeTravelChanged:
+            // value: the travel; value2: its leg's nominal (quiet band
+            // nominal +- CAL_KNEE_TRAVEL_QUIET_HALF_EDGES), 0 for the wide band.
+            out.printFlash(KRABBY_FLASH_LITERAL(" travel "));
+            out.printNumber(value);
+            out.printFlash(KRABBY_FLASH_LITERAL(" edges, outside "));
+            out.printNumber(legCalibrationTravelQuietMin(value2));
+            out.printChar('-');
+            out.printNumber(legCalibrationTravelQuietMax(value2));
+            out.printFlash(KRABBY_FLASH_LITERAL(": stopped before the park, inspect"));
+            return;
         case LegCalibrationFailure::HipOut:
             out.printFlash(KRABBY_FLASH_LITERAL(" out at "));
             out.printNumber(value);
@@ -648,6 +708,12 @@ public:
         moveStartMs_ = 0;
         phaseStartMs_ = 0;
         failJoint_ = nullptr;
+        legMask_ = LEG_CALIBRATION_ALL_LEGS;
+        hipOutMask_ = 0;
+        repeatPending_ = false;
+        repeatAtMs_ = 0;
+        for (uint8_t leg = 0; leg < LEG_CALIBRATION_LEG_COUNT; ++leg)
+            hipOutPosition_[leg] = 0;
         for (uint8_t joint = 0; joint < LEG_CALIBRATION_JOINT_COUNT; ++joint)
         {
             stagedMin_[joint] = 0;
@@ -662,8 +728,11 @@ public:
     // and begins the first move. Returns false, without touching the plant,
     // while running, when isValidCalibrationRequest(passes, pwm) is false, or
     // when options has a bit outside CAL_OPT_ALL.
+    // legMask (fw3 item 1): the legs to run, bit 0 leg A, bit 1 leg B; 0 (the
+    // default) runs both. An unselected leg never moves, and a SWEEP saves only
+    // the selected legs' records (plant.saveLegLimits).
     bool start(LegCalibrationPlant &plant, uint8_t passes, int pwm,
-               uint8_t options = CAL_DEFAULT_OPTIONS)
+               uint8_t options = CAL_DEFAULT_OPTIONS, uint8_t legMask = 0)
     {
         if (outcome_ == LegCalibrationOutcome::Running ||
             !isValidCalibrationRequest(passes, pwm) ||
@@ -675,6 +744,9 @@ public:
         passes_ = passes;
         pwm_ = static_cast<uint8_t>(pwm);
         options_ = options;
+        legMask_ = (legMask & LEG_CALIBRATION_ALL_LEGS) != 0 ? static_cast<uint8_t>(legMask & LEG_CALIBRATION_ALL_LEGS)
+                                                            : LEG_CALIBRATION_ALL_LEGS;
+        repeatPending_ = false;
         curledMask_ = 0;
         parkedMask_ = 0;
         verifiedMask_ = 0;
@@ -703,6 +775,14 @@ public:
         {
             if (now - moveStartMs_ >= CAL_MOVE_TIMEOUT_MS)
             {
+                // F5: a table-safe sweep that times out retracts like any
+                // early end of the sweep (the pass then fails NoEndOfTravel).
+                if (stage_ == LegCalibrationMoveStage::Normal && action_ == LegCalibrationAction::Sweep)
+                {
+                    plant.stopAll();
+                    retractAfter(plant, LegCalibrationFailure::NoEndOfTravel, 0, 0, joint_);
+                    return;
+                }
                 fail(plant, LegCalibrationFailure::NoEndOfTravel, 0);
                 return;
             }
@@ -729,17 +809,21 @@ public:
                     if (knee > sweepKneeMax_)
                         sweepKneeMax_ = knee;
                 }
-                const bool reached = sweep ? plant.position(joint_) >= sweepTarget()
-                                           : knee >= legCalibrationParkFromSwitch(hollow);
-                if (reached)
-                {
-                    sweepReached_ = true;
-                    stopToSettle(plant, now);
-                    return;
-                }
+                // F4: the knee's band is judged first, on every loop of the
+                // sweep including the one that reaches its target.
                 if (sweep && !isLegCalibrationKneeInBand(knee, hollow))
                 {
                     kneeLeft_ = true;
+                    stopToSettle(plant, now);
+                    return;
+                }
+                // F3: the park stops CAL_KNEE_PARK_STOP_SHORT_EDGES short of its
+                // target; its overshoot settles it near the band's centre.
+                const bool reached = sweep ? plant.position(joint_) >= sweepTarget()
+                                           : knee >= legCalibrationParkFromSwitch(hollow) - CAL_KNEE_PARK_STOP_SHORT_EDGES;
+                if (reached)
+                {
+                    sweepReached_ = true;
                     stopToSettle(plant, now);
                     return;
                 }
@@ -814,6 +898,10 @@ public:
             default:  // Settle
                 if (now - phaseStartMs_ < CAL_SETTLE_MS)
                     return;
+                // fw3 item 10: the motors are off here, so a follower may wait
+                // for its output window before the lines this step prints.
+                if (!plant.mayPrintStatusLines())
+                    return;
                 if (stage_ == LegCalibrationMoveStage::NudgeOut)
                     finishNudge(plant);
                 else
@@ -838,13 +926,62 @@ public:
         failJoint_ = nullptr;
         failValue_ = cause;
         outcome_ = LegCalibrationOutcome::Aborted;
-        CalibrationTextSink &out = plant.out();
-        printPrefix(plant, out);
-        out.printFlash(KRABBY_FLASH_LITERAL("ABORTED "));
-        out.printChar(cause);
-        out.endLine();
+        noteHipsLeftOut(plant);
+        printResultLine(plant);
+        scheduleResultRepeat(plant);
         return true;
     }
+
+    // Between runs, once per loop (ActuatorManager::updateAll): releases the
+    // HOST-1 mark of a hip that came home, and repeats a follower's result
+    // line once (fw3 item 10).
+    void updateIdle(LegCalibrationPlant &plant)
+    {
+        for (uint8_t leg = 0; leg < LEG_CALIBRATION_LEG_COUNT; ++leg)
+        {
+            int32_t position = 0;
+            (void)isHipLeftOut(plant, static_cast<uint8_t>(leg * LEG_CALIBRATION_JOINTS_PER_LEG +
+                                                           LEG_CALIBRATION_HIP_OFFSET),
+                               position);
+        }
+        if (!repeatPending_ || outcome_ == LegCalibrationOutcome::Running ||
+            static_cast<int32_t>(plant.nowMs() - repeatAtMs_) < 0 || !plant.mayPrintStatusLines())
+        {
+            return;
+        }
+        repeatPending_ = false;
+        printResultLine(plant);
+    }
+
+    // HOST-1 (fw3 item 5): hip `hip` was out past CAL_HIP_ANY_KNEE_EDGES when
+    // a run failed or was aborted, and is not known to be back inside it
+    // since. While true, the board refuses T and uncurl jogs to its knee.
+    // position: where the hip reads (its home's frame, a kept home's, or a
+    // lost home's), or where it last read when no position is known now.
+    bool isHipLeftOut(LegCalibrationPlant &plant, uint8_t hip, int32_t &position)
+    {
+        const uint8_t leg = static_cast<uint8_t>(hip / LEG_CALIBRATION_JOINTS_PER_LEG);
+        const uint8_t bit = static_cast<uint8_t>(1U << leg);
+        if (leg >= LEG_CALIBRATION_LEG_COUNT || !isLegCalibrationHip(hip) || (hipOutMask_ & bit) == 0)
+            return false;
+        int32_t now = 0;
+        if (knownHallPosition(plant, hip, now))
+        {
+            if (now <= CAL_HIP_ANY_KNEE_EDGES)
+            {
+                hipOutMask_ = static_cast<uint8_t>(hipOutMask_ & ~bit);
+                return false;
+            }
+            hipOutPosition_[leg] = static_cast<int16_t>(now > 32767 ? 32767 : now);
+        }
+        position = hipOutPosition_[leg];
+        return true;
+    }
+
+    // Bit l: leg l's hip is marked left out (isHipLeftOut).
+    uint8_t hipLeftOutMask() const { return hipOutMask_; }
+    // The legs the current (or last) run drives (bit 0 leg A, bit 1 leg B).
+    uint8_t legMask() const { return legMask_; }
 
     // Reason of the last Failed or Aborted run, without prefix or line end, for
     // example "<joint> pot not connected", "<joint> no motion seen: jog it off
@@ -951,7 +1088,7 @@ private:
     {
         pass_ = pass;
         step_ = 0;
-        leg_ = 0;
+        leg_ = nextSelectedLeg(0);
         legStep_ = 0;
         tableSafe_ = false;
         CalibrationTextSink &out = plant.out();
@@ -960,6 +1097,15 @@ private:
             ? KRABBY_FLASH_LITERAL("PASS SEEK pwm=")
             : KRABBY_FLASH_LITERAL("PASS SWEEP pwm="));
         out.printNumber(pwm_);
+        if (legMask_ != LEG_CALIBRATION_ALL_LEGS)
+        {
+            // " legs=FL": the selected legs, by their hips' names.
+            out.printFlash(KRABBY_FLASH_LITERAL(" legs="));
+            const char *hip = plant.jointName(static_cast<uint8_t>(leg_ * LEG_CALIBRATION_JOINTS_PER_LEG +
+                                                                   LEG_CALIBRATION_HIP_OFFSET));
+            out.printChar(hip[0]);
+            out.printChar(hip[1]);
+        }
         out.endLine();
         beginMove(plant);
     }
@@ -1207,7 +1353,7 @@ private:
     // its curl back (SWEEP step 6), or a knee is out on its park, leaves the leg
     // off its curl ends: "CAL <ROLE> WARN <j> left out at <x> edges: jog it to
     // its curl end".
-    void warnIfLeftOut(LegCalibrationPlant &plant)
+    void warnIfLeftOut(LegCalibrationPlant &plant, LegCalibrationFailure failure = LegCalibrationFailure::None)
     {
         const bool out = stage_ == LegCalibrationMoveStage::Retract ||
                          (stage_ == LegCalibrationMoveStage::Normal && action_ != LegCalibrationAction::Seek) ||
@@ -1215,6 +1361,16 @@ private:
                           legStep_ == 6 && isLegCalibrationHip(joint_));
         if (!out)
             return;
+        // F9: a hip curl that ended at its curl switch (the switch signature,
+        // within the curl-end tolerance of 0, or anywhere when its counts are
+        // the ones lost) left nothing out.
+        if (phase_ == LegCalibrationMovePhase::Settle && curl_ && isLegCalibrationHip(joint_) &&
+            (endKind_ == CalibrationEnd::Switch || endKind_ == CalibrationEnd::Still) &&
+            (magnitude(plant.position(joint_)) <= CAL_HALL_CURL_END_TOLERANCE_EDGES ||
+             failure == LegCalibrationFailure::LostCounts))
+        {
+            return;
+        }
         CalibrationTextSink &text = plant.out();
         printWarnPrefix(plant, text);
         text.printFlash(KRABBY_FLASH_LITERAL(" left out at "));
@@ -1600,7 +1756,12 @@ private:
                 fail(plant, LegCalibrationFailure::LostCounts, endPos, 0);
                 return;
             }
-            if (shortBy > tolerance)
+            // Item 6: a hall knee's final curl (back from its park) may end
+            // CAL_KNEE_FINAL_CURL_TOLERANCE_EDGES short (default unchanged, 40).
+            const int32_t finalTolerance = kind == JointSensor::Hall && !isLegCalibrationHip(j)
+                ? CAL_KNEE_FINAL_CURL_TOLERANCE_EDGES
+                : tolerance;
+            if (shortBy > finalTolerance)
             {
                 fail(plant, LegCalibrationFailure::ShortOfCurlEnd, shortBy);
                 return;
@@ -1819,6 +1980,9 @@ private:
         switchRaw_ = plant.hallCount(j);
         kneeHomeRaw_ = rawHome(plant, j);
         const int32_t travel = -endPos;
+        const int nominal = kneeTravelNominal(plant, j);
+        // The quiet band's centre: 0 selects option 3b's wide band.
+        const int band = (options_ & CAL_OPT_TRAVEL_WIDE_BAND) != 0 ? 0 : nominal;
         CalibrationTextSink &out = plant.out();
         printJointLine(plant, out, KRABBY_FLASH_LITERAL("KNEE "));
         out.printFlash(KRABBY_FLASH_LITERAL(" home="));
@@ -1831,8 +1995,8 @@ private:
         out.printNumber(legCalibrationParkPosition(endPos, hollow));
         out.printFlash(KRABBY_FLASH_LITERAL(" pwm="));
         out.printNumber(static_cast<long>(pwm_));
-        out.printFlash(KRABBY_FLASH_LITERAL(" (FL "));
-        out.printNumber(CAL_KNEE_STROKE_EDGES);
+        out.printFlash(KRABBY_FLASH_LITERAL(" (nominal "));
+        out.printNumber(nominal);
         out.printChar(')');
         out.endLine();
         if (travel < CAL_KNEE_TRAVEL_MIN_EDGES || travel > CAL_KNEE_TRAVEL_MAX_EDGES)
@@ -1840,20 +2004,38 @@ private:
             fail(plant, LegCalibrationFailure::KneeTravelOutOfRange, travel);
             return false;
         }
-        if (travel < CAL_KNEE_TRAVEL_QUIET_MIN_EDGES || travel > CAL_KNEE_TRAVEL_QUIET_MAX_EDGES)
+        if (travel < legCalibrationTravelQuietMin(band) || travel > legCalibrationTravelQuietMax(band))
         {
+            // F2 (default): stop before the park; the hip is home, the knee at
+            // its uncurl switch, nothing saved.
+            if ((options_ & CAL_OPT_TRAVEL_WARN_ONLY) == 0)
+            {
+                fail(plant, LegCalibrationFailure::KneeTravelChanged, travel, band);
+                return false;
+            }
             printWarnPrefix(plant, out);
             out.printFlash(KRABBY_FLASH_LITERAL(" travel "));
             out.printNumber(travel);
-            out.printFlash(KRABBY_FLASH_LITERAL(" edges, outside FL "));
-            out.printNumber(CAL_KNEE_TRAVEL_QUIET_MIN_EDGES);
+            out.printFlash(KRABBY_FLASH_LITERAL(" edges, outside "));
+            out.printNumber(legCalibrationTravelQuietMin(band));
             out.printChar('-');
-            out.printNumber(CAL_KNEE_TRAVEL_QUIET_MAX_EDGES);
+            out.printNumber(legCalibrationTravelQuietMax(band));
             out.printFlash(KRABBY_FLASH_LITERAL(": T and Neutral off by "));
-            out.printNumber(CAL_KNEE_STROKE_EDGES - travel);
+            out.printNumber(nominal - travel);
             out.endLine();
         }
         return true;
+    }
+
+    // fw3 item 3: knee j's nominal travel: the stroke its last verified SWEEP
+    // saved (its record, loaded or saved this boot) when that lies inside the
+    // FAIL limits, else its leg's measured travel, else FL's 785.
+    static int kneeTravelNominal(LegCalibrationPlant &plant, uint8_t knee)
+    {
+        const int saved = plant.savedStroke(knee);
+        if (saved >= CAL_KNEE_TRAVEL_MIN_EDGES && saved <= CAL_KNEE_TRAVEL_MAX_EDGES)
+            return saved;
+        return legCalibrationMeasuredKneeTravel(plant.jointName(knee));
     }
 
     // The table-safe hip sweep settled. Reaching its count is the solid-stand
@@ -1880,6 +2062,20 @@ private:
         {
             retractAfter(plant, LegCalibrationFailure::KneeOutOfBand, kneeFromSwitch(plant, knee), hollow ? 1 : 0,
                          knee);
+            return;
+        }
+        // F4: the knee's range over the whole sweep, the settle included,
+        // must lie in its band, or the sweep is an obstacle like any other.
+        const int32_t kneeNow = kneeFromSwitch(plant, knee);
+        if (kneeNow < sweepKneeMin_)
+            sweepKneeMin_ = kneeNow;
+        if (kneeNow > sweepKneeMax_)
+            sweepKneeMax_ = kneeNow;
+        if (!isLegCalibrationKneeInBand(sweepKneeMin_, hollow) || !isLegCalibrationKneeInBand(sweepKneeMax_, hollow))
+        {
+            retractAfter(plant, LegCalibrationFailure::KneeOutOfBand,
+                         isLegCalibrationKneeInBand(sweepKneeMin_, hollow) ? sweepKneeMax_ : sweepKneeMin_,
+                         hollow ? 1 : 0, knee);
             return;
         }
         const bool atSwitch = endKind_ == CalibrationEnd::Switch || endKind_ == CalibrationEnd::Still;
@@ -1930,13 +2126,24 @@ private:
     // switch" (jog it home).
     void finishRetract(LegCalibrationPlant &plant, int32_t endPos)
     {
-        const bool home = (endKind_ == CalibrationEnd::Switch || endKind_ == CalibrationEnd::Still) &&
-                          magnitude(endPos) <= CAL_HALL_CURL_END_TOLERANCE_EDGES;
-        if (!home)
+        const bool atSwitch = endKind_ == CalibrationEnd::Switch || endKind_ == CalibrationEnd::Still;
+        if (!atSwitch)
         {
             fail(plant, LegCalibrationFailure::NotRetracted, endPos);
             return;
         }
+        if (magnitude(endPos) > CAL_HALL_CURL_END_TOLERANCE_EDGES)
+        {
+            // F6: at its curl switch, but away from where its counts put it:
+            // its counts are lost, and so is its kept home (a rerun homes it
+            // afresh instead of failing short of a stale home).
+            stage_ = LegCalibrationMoveStage::Normal;
+            action_ = LegCalibrationAction::Seek;
+            fail(plant, LegCalibrationFailure::LostCounts, endPos, 0);
+            return;
+        }
+        if (pendingFailure_ == LegCalibrationFailure::NoEndOfTravel)
+            curl_ = false;  // F5: the sweep (an uncurl) timed out
         // Back at its curl switch: not left out.
         stage_ = LegCalibrationMoveStage::Normal;
         action_ = LegCalibrationAction::Seek;
@@ -2021,7 +2228,7 @@ private:
         repeated_ = false;
         if (legStep_ >= legCalibrationLegStepCount(pass_, tableSafe_))
         {
-            ++leg_;
+            leg_ = nextSelectedLeg(static_cast<uint8_t>(leg_ + 1));
             legStep_ = 0;
             tableSafe_ = false;
         }
@@ -2071,14 +2278,18 @@ private:
             return;
         }
 
-        // Only a completed SWEEP changes limits: hips and knees take the staged
-        // readings, yaws keep theirs, and the board's record is saved as a whole.
+        // Only a completed SWEEP changes limits: the selected legs' hips and
+        // knees take the staged readings, yaws keep theirs; the other leg's
+        // stored record is kept (fw3 item 1, saveLegLimits).
         for (uint8_t joint = 0; joint < LEG_CALIBRATION_JOINT_COUNT; ++joint)
         {
-            if (joint % LEG_CALIBRATION_JOINTS_PER_LEG != 0)
+            if (joint % LEG_CALIBRATION_JOINTS_PER_LEG != 0 && isLegSelected(legOf(joint)))
                 plant.storeLimits(joint, stagedMin_[joint], stagedMax_[joint]);
         }
-        plant.saveLimits();
+        if (legMask_ == LEG_CALIBRATION_ALL_LEGS)
+            plant.saveLimits();
+        else
+            plant.saveLegLimits(legMask_);
         printPrefix(plant, out);
         out.printFlash(KRABBY_FLASH_LITERAL("PASS_DONE SWEEP saved"));
         out.endLine();
@@ -2100,7 +2311,7 @@ private:
     {
         plant.stopAll();
         warnIfNudgedOut(plant);
-        warnIfLeftOut(plant);
+        warnIfLeftOut(plant, failure);
         failure_ = failure;
         failJoint_ = plant.jointName(failJoint);
         failKind_ = plant.sensor(failJoint);
@@ -2124,17 +2335,76 @@ private:
             }
             plant.clearHome(failJoint);
         }
+        noteHipsLeftOut(plant);
+        printResultLine(plant);
+        scheduleResultRepeat(plant);
+    }
+
+    // "CAL <ROLE> PASS_DONE SEEK", "... PASS_DONE SWEEP saved", "... FAIL
+    // <reason>" or "... ABORTED <cause>": the line the leader advances or
+    // fails on.
+    void printResultLine(LegCalibrationPlant &plant)
+    {
         CalibrationTextSink &out = plant.out();
         printPrefix(plant, out);
-        out.printFlash(KRABBY_FLASH_LITERAL("FAIL "));
-        printFailureReason(out);
+        if (outcome_ == LegCalibrationOutcome::Completed)
+        {
+            out.printFlash(pass_ == CAL_PASS_SEEK ? KRABBY_FLASH_LITERAL("PASS_DONE SEEK")
+                                                  : KRABBY_FLASH_LITERAL("PASS_DONE SWEEP saved"));
+        }
+        else if (outcome_ == LegCalibrationOutcome::Aborted)
+        {
+            out.printFlash(KRABBY_FLASH_LITERAL("ABORTED "));
+            out.printChar(static_cast<char>(failValue_));
+        }
+        else
+        {
+            out.printFlash(KRABBY_FLASH_LITERAL("FAIL "));
+            printFailureReason(out);
+        }
         out.endLine();
+    }
+
+    // fw3 item 10: a follower says its result once more, later, in case the
+    // leader lost the first copy in its relay.
+    void scheduleResultRepeat(LegCalibrationPlant &plant)
+    {
+        repeatPending_ = plant.repeatsResultLines();
+        repeatAtMs_ = plant.nowMs() + CAL_RESULT_REPEAT_MS;
+    }
+
+    // HOST-1: marks every leg whose hip is known to be out past
+    // CAL_HIP_ANY_KNEE_EDGES as a run fails or is aborted.
+    void noteHipsLeftOut(LegCalibrationPlant &plant)
+    {
+        for (uint8_t leg = 0; leg < LEG_CALIBRATION_LEG_COUNT; ++leg)
+        {
+            const uint8_t hip = static_cast<uint8_t>(leg * LEG_CALIBRATION_JOINTS_PER_LEG + LEG_CALIBRATION_HIP_OFFSET);
+            int32_t position = 0;
+            if (knownHallPosition(plant, hip, position) && position > CAL_HIP_ANY_KNEE_EDGES)
+            {
+                hipOutMask_ = static_cast<uint8_t>(hipOutMask_ | (1U << leg));
+                hipOutPosition_[leg] = static_cast<int16_t>(position > 32767 ? 32767 : position);
+            }
+        }
     }
 
     void finish(LegCalibrationPlant &plant)
     {
         plant.stopAll();
         outcome_ = LegCalibrationOutcome::Completed;
+        scheduleResultRepeat(plant);
+    }
+
+    static uint8_t legOf(uint8_t joint) { return static_cast<uint8_t>(joint / LEG_CALIBRATION_JOINTS_PER_LEG); }
+    bool isLegSelected(uint8_t leg) const { return (legMask_ & (1U << leg)) != 0; }
+
+    // The first selected leg at or after `leg` (LEG_CALIBRATION_LEG_COUNT: none).
+    uint8_t nextSelectedLeg(uint8_t leg) const
+    {
+        while (leg < LEG_CALIBRATION_LEG_COUNT && !isLegSelected(leg))
+            ++leg;
+        return leg;
     }
 
     LegCalibrationOutcome outcome_;
@@ -2203,4 +2473,9 @@ private:
     int stagedMax_[LEG_CALIBRATION_JOINT_COUNT];
     int curlEnd_[LEG_CALIBRATION_JOINT_COUNT];
     int32_t keptHome_[LEG_CALIBRATION_JOINT_COUNT];  // raw count of a kept home
+    uint8_t legMask_;      // fw3 item 1: the legs this run drives
+    uint8_t hipOutMask_;   // fw3 HOST-1: legs whose hip a failed/aborted run left out
+    int16_t hipOutPosition_[LEG_CALIBRATION_LEG_COUNT];
+    bool repeatPending_;   // fw3 item 10: a follower's result line to repeat
+    uint32_t repeatAtMs_;
 };

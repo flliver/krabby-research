@@ -57,6 +57,7 @@ set(KRABBY_FIRMWARE_NATIVE_TESTS
     arduino/src/test_telemetry
     arduino/src/imu/test_imu_calibrator
     arduino/src/imu/test_imu_measurement
+    arduino/src/imu/test_lsm6dso_adapter
     arduino/src/i2c/test_i2c_recovery
     arduino/src/display/test_display_frame_model
     arduino/src/display/test_display_renderer
@@ -239,3 +240,10 @@ else()
 endif()
 target_link_libraries(test_ina228_adapter PRIVATE ina228_native_device sparkfun_ina2xx_native)
 target_link_libraries(test_power_poll PRIVATE ina228_native_device sparkfun_ina2xx_native)
+
+# fw3 item 12: LSM6DSO/LSM6DS3 adapter
+target_include_directories(
+    test_lsm6dso_adapter
+    PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/fakes/imu" "${CMAKE_CURRENT_SOURCE_DIR}/fakes/wire"
+)
+target_link_libraries(test_lsm6dso_adapter PRIVATE wire_native_support)

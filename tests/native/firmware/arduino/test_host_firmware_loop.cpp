@@ -133,7 +133,7 @@ static void test_mcu_wire_calibrate_command()
     runSetupDrainAndLoopOnce();
     TEST_ASSERT_TRUE(serialPort(SerialPortId::kUsb).txLineAvailable());
     const std::string line = serialPort(SerialPortId::kUsb).popTxLine();
-    TEST_ASSERT_EQUAL_STRING("CAL ROBOT START pwm=128 passes=SEEK,SWEEP", line.c_str());
+    TEST_ASSERT_EQUAL_STRING("CAL ROBOT START pwm=128 passes=SEEK,SWEEP legs=FL,FR,RL,ML,RR,MR", line.c_str());
     TEST_ASSERT_EQUAL_INT(1, krabby_host_firmware_calibration_active());
 
     writeUsbWire("H\n");
@@ -176,6 +176,8 @@ static void test_mcu_wire_calibrate_completes_on_sim_limits()
     bool isYawDriven = false;
     for (int tick = 0; tick < 20000 && !isDone; ++tick)
     {
+        // A host keeps the watchdog fed while a calibration runs (fw3 item 2).
+        if (tick % 10 == 0) writeUsbWire("C KA\n");
         krabby_host_advance_millis(10);
         krabby_host_firmware_loop_once();
         int driven = 0;
@@ -202,7 +204,7 @@ static void test_mcu_wire_calibrate_completes_on_sim_limits()
             if (line.rfind("CAL ", 0) != 0) continue;
             calLog += line;
             calLog += '\n';
-            if (line == "CAL ROBOT DONE") isDone = true;
+            if (line.rfind("CAL ROBOT DONE", 0) == 0) isDone = true;
         }
     }
 

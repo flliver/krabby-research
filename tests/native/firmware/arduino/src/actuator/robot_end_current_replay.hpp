@@ -3784,7 +3784,9 @@ static const RobotEndMove kRobotEndMoves[] = {
      sizeof(kRobotEnd128) / sizeof(kRobotEnd128[0])},
     {"endcur-112315#7", RobotEndGroup::EndCurrent, "FRKL", 150, false, true, false, true, CalibrationEnd::Stop, 38, 154, kRobotEnd129,
      sizeof(kRobotEnd129) / sizeof(kRobotEnd129[0])},
-    {"endcur-112315#8", RobotEndGroup::EndCurrent, "FRKL", 80, true, false, false, false, CalibrationEnd::Stuck, 437, 772, kRobotEnd130,
+    // fw3 F1: the crawl rule ends this PWM 80 crawl (now refused) one sample
+    // earlier than the Stuck rule did (437): the same verdict.
+    {"endcur-112315#8", RobotEndGroup::EndCurrent, "FRKL", 80, true, false, false, false, CalibrationEnd::Stuck, 436, 772, kRobotEnd130,
      sizeof(kRobotEnd130) / sizeof(kRobotEnd130[0])},
     {"endcur-112315#9", RobotEndGroup::EndCurrent, "FRKL", 120, false, true, false, true, CalibrationEnd::Stop, 174, 770, kRobotEnd131,
      sizeof(kRobotEnd131) / sizeof(kRobotEnd131[0])},
@@ -3840,11 +3842,15 @@ static const RobotEndMove kRobotEndMoves[] = {
      sizeof(kRobotEnd156) / sizeof(kRobotEnd156[0])},
     {"quicktest-164238#9", RobotEndGroup::QuickTest, "FLHL", 80, true, true, false, true, CalibrationEnd::Switch, 22, 28, kRobotEnd157,
      sizeof(kRobotEnd157) / sizeof(kRobotEnd157[0])},
-    {"quicktest-164238#10", RobotEndGroup::QuickTest, "FLHL", 80, false, false, true, false, CalibrationEnd::Stuck, 602, 940, kRobotEnd158,
+    // fw3 F1: the crawl rule ends this PWM 80 crawl into the body (now refused)
+    // at 539, before the Stuck rule did (602): the same verdict.
+    {"quicktest-164238#10", RobotEndGroup::QuickTest, "FLHL", 80, false, false, true, false, CalibrationEnd::Stuck, 539, 935, kRobotEnd158,
      sizeof(kRobotEnd158) / sizeof(kRobotEnd158[0])},
     {"quicktest-164238#11", RobotEndGroup::QuickTest, "FLHL", 80, true, true, false, true, CalibrationEnd::Switch, 699, 941, kRobotEnd159,
      sizeof(kRobotEnd159) / sizeof(kRobotEnd159[0])},
-    {"quicktest-164238#12", RobotEndGroup::QuickTest, "FLKL", 80, true, false, false, true, CalibrationEnd::Stuck, 500, 775, kRobotEnd160,
+    // fw3 F1: the crawl rule ends this PWM 80 crawl (now refused) earlier
+    // than the Stuck rule did (500): the same verdict.
+    {"quicktest-164238#12", RobotEndGroup::QuickTest, "FLKL", 80, true, false, false, true, CalibrationEnd::Stuck, 459, 772, kRobotEnd160,
      sizeof(kRobotEnd160) / sizeof(kRobotEnd160[0])},
     {"quicktest-164238#13", RobotEndGroup::QuickTest, "FLKL", 80, false, true, false, true, CalibrationEnd::Stop, 306, 753, kRobotEnd161,
      sizeof(kRobotEnd161) / sizeof(kRobotEnd161[0])},
@@ -3856,7 +3862,9 @@ static const RobotEndMove kRobotEndMoves[] = {
      sizeof(kRobotEnd164) / sizeof(kRobotEnd164[0])},
     {"quicktest-165153#3", RobotEndGroup::QuickTest, "FRHL", 80, true, true, false, true, CalibrationEnd::Still, 20, 0, kRobotEnd165,
      sizeof(kRobotEnd165) / sizeof(kRobotEnd165[0])},
-    {"quicktest-165153#12", RobotEndGroup::QuickTest, "FLHL", 80, false, false, true, true, CalibrationEnd::Stuck, 460, 1001, kRobotEnd166,
+    // fw3 F1: the crawl rule ends this PWM 80 crawl (now refused) earlier
+    // than the Stuck rule did (460): the same verdict.
+    {"quicktest-165153#12", RobotEndGroup::QuickTest, "FLHL", 80, false, false, true, true, CalibrationEnd::Stuck, 459, 1001, kRobotEnd166,
      sizeof(kRobotEnd166) / sizeof(kRobotEnd166[0])},
     {"quicktest-165628#0", RobotEndGroup::QuickTest, "FLKL", 80, false, true, false, true, CalibrationEnd::Still, 20, 0, kRobotEnd167,
      sizeof(kRobotEnd167) / sizeof(kRobotEnd167[0])},

@@ -271,6 +271,13 @@ static bool containsLine(const std::vector<std::string> &lines, const char *expe
     return std::find(lines.begin(), lines.end(), std::string(expected)) != lines.end();
 }
 
+static bool containsLineStarting(const std::vector<std::string> &lines, const char *prefix)
+{
+    for (const std::string &line : lines)
+        if (line.rfind(prefix, 0) == 0) return true;
+    return false;
+}
+
 static void test_calibrate_starts_on_front_quiets_followers_and_hold_aborts()
 {
     bootThreeBoardLeaderLoop();
@@ -281,7 +288,7 @@ static void test_calibrate_starts_on_front_quiets_followers_and_hold_aborts()
     const auto rightRelay = drainInterBoardRelayLines(SerialPortId::kSerial2);
     assertBothFollowerLinksRelayedSameLine("H", leftRelay, rightRelay);
     const auto started = drainUsbCalibrationLines();
-    TEST_ASSERT_TRUE(containsLine(started, "CAL ROBOT START pwm=128 passes=SEEK,SWEEP"));
+    TEST_ASSERT_TRUE(containsLine(started, "CAL ROBOT START pwm=128 passes=SEEK,SWEEP legs=FL,FR,RL,ML,RR,MR"));
     TEST_ASSERT_TRUE(containsLine(started, "CAL FRONT PASS SEEK pwm=128"));
     TEST_ASSERT_TRUE(containsLine(started, "CAL FRONT MOVE FLKL curl"));
     TEST_ASSERT_EQUAL_INT(1, krabby_host_firmware_calibration_active());
@@ -315,6 +322,10 @@ static void test_robot_calibration_runs_boards_in_order_one_joint_at_a_time()
     std::vector<std::string> log;
     for (int tick = 0; tick < 40000; ++tick)
     {
+        // A host keeps the watchdog fed while a calibration runs (fw3 item 2);
+        // the leader relays the keep-alive to its followers.
+        if (tick % 10 == 0)
+            krabby_host_serial_usb_rx_write(reinterpret_cast<const uint8_t *>("C KA\n"), 5);
         krabby_host_advance_millis(10);
         krabby_host_firmware_loop_once();
         for (int board = 0; board < 3; ++board)
@@ -328,14 +339,14 @@ static void test_robot_calibration_runs_boards_in_order_one_joint_at_a_time()
             }
         const auto lines = drainUsbCalibrationLines();
         log.insert(log.end(), lines.begin(), lines.end());
-        if (containsLine(lines, "CAL ROBOT DONE")) break;
+        if (containsLineStarting(lines, "CAL ROBOT DONE")) break;
     }
 
     std::string joined;
     for (const std::string &line : log) joined += line + "\n";
-    TEST_ASSERT_TRUE_MESSAGE(containsLine(log, "CAL ROBOT DONE"), joined.c_str());
+    TEST_ASSERT_TRUE_MESSAGE(containsLineStarting(log, "CAL ROBOT DONE"), joined.c_str());
     static const char *kOrder[] = {
-        "CAL ROBOT START pwm=150 passes=SEEK,SWEEP",
+        "CAL ROBOT START pwm=150 passes=SEEK,SWEEP legs=FL,FR,RL,ML,RR,MR",
         "CAL FRONT PASS SEEK pwm=150",
         "CAL FRONT PASS_DONE SEEK",
         "CAL LEFT PASS SEEK pwm=150",
@@ -348,7 +359,7 @@ static void test_robot_calibration_runs_boards_in_order_one_joint_at_a_time()
         "CAL LEFT PASS_DONE SWEEP saved",
         "CAL RIGHT PASS SWEEP pwm=150",
         "CAL RIGHT PASS_DONE SWEEP saved",
-        "CAL ROBOT DONE",
+        "CAL ROBOT DONE passes=SEEK,SWEEP legs=FL,FR,RL,ML,RR,MR",
     };
     auto cursor = log.begin();
     for (const char *expected : kOrder)
@@ -479,7 +490,7 @@ static void test_follower_calibration_outside_a_robot_run_is_held()
 
     pushToLeftFollower("C BOGUS\n");
     const auto rejected = runLoops(3);
-    TEST_ASSERT_TRUE(containsLine(rejected, "CAL LEFT ERROR usage: C [SEEK|SWEEP] [pwm], pwm 110-150"));
+    TEST_ASSERT_TRUE(containsLine(rejected, "CAL LEFT ERROR usage: C [LEGS] [SEEK|SWEEP] [pwm], pwm 110-150, LEGS like FL,RR"));
     TEST_ASSERT_FALSE(containsLine(rejected, "CAL ROBOT FAIL LEFT: MOVE outside its turn"));
     TEST_ASSERT_EQUAL_INT(0, krabby_host_firmware_calibration_active());
 

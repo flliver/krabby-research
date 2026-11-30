@@ -8,6 +8,7 @@
 #include "src/actuator/calibration_end_detector.h"
 
 #include "robot_end_current_replay.hpp"
+#include "follower_end_current_replay.hpp"
 
 // CalibrationEndDetector: every hip and knee jog of the 2026-11-23/24 robot
 // logs (the fix round's replay goldens: the FL end test, both mid-stroke hip
@@ -1704,6 +1705,214 @@ static void test_current_tenths_from_avg_is()
     TEST_ASSERT_EQUAL_UINT16(0xFFFF, calibrationCurrentTenths(9000.0f));
 }
 
+namespace
+{
+
+// The firmware's 50 ms boxcar of a smoothed reading, modelled on the frames of
+// a trace: each sample's current is the mean of its frame and the next one,
+// plus 5 tenths (the telemetry truncates the reading to whole counts); the
+// last frame has no next one and uses itself.
+std::vector<RobotEndSample> boxcarSamples(const std::vector<RobotEndSample> &raw)
+{
+    std::vector<RobotEndSample> out = raw;
+    for (size_t n = 0; n < raw.size(); ++n)
+    {
+        const int next = n + 1 < raw.size() ? raw[n + 1].i : raw[n].i;
+        out[n].i = static_cast<uint16_t>((raw[n].i + next) / 2 + 5);
+    }
+    return out;
+}
+
+// The data, then 60 samples at its final count, each at the median current of
+// the last three powered frames (the last frame is left out: the robot's PWM
+// was already back to 0 in it, its current decaying, never a sample of the
+// running drive): the drive's state held on when its data stops at the robot's
+// own decision.
+std::vector<RobotEndSample> heldOnSamples(const std::vector<RobotEndSample> &raw)
+{
+    std::vector<RobotEndSample> out = raw;
+    uint16_t last[3] = {raw[raw.size() - 2].i, raw[raw.size() - 3].i, raw[raw.size() - 4].i};
+    for (int a = 0; a < 2; ++a)
+        for (int b = 0; b < 2 - a; ++b)
+            if (last[b] > last[b + 1])
+            {
+                const uint16_t swap = last[b];
+                last[b] = last[b + 1];
+                last[b + 1] = swap;
+            }
+    for (size_t n = 0; n < 60; ++n)
+        out.push_back({raw.back().e, last[1], 1});
+    return out;
+}
+
+}  // namespace
+
+// fw3 item 4: switch chatter. Two knee uncurls of the 2026-11-28 robot session
+// (RRKL 15:19:32, MRKL 15:24:43; gui-1125-session3) that the robot ended
+// by=stuck, stuck mid-stroke after 807 edges, although the knee sat at its
+// switch: after the switch's drop (the current down to 6-7 counts) the count
+// dithers by 1 (810/811, 837/838) and one or two samples spike to 13-20 counts
+// at each re-close. They must end as a Switch at the drop (not before it, the
+// count within 2 edges of the count there), both as recorded and with the 50 ms
+// boxcar of the current (each sample the mean of its frame and the next one,
+// +5 tenths: the spikes smear over two samples and the quiet samples sit 5
+// tenths higher). Before the fix the detector reached Switch on the boxcar of
+// RRKL only at the last sample, where the robot fired Stuck. The boxcar
+// variants decide at least 8 samples before the last powered frame.
+static void test_switch_chatter_ends_at_the_switch_not_stuck()
+{
+    TEST_ASSERT_EQUAL_UINT(2, kFollowerChatterMovesCount);
+    static const int kBoxcarK[] = {170, 146};
+    static const int kBoxcarEdges[] = {808, 806};
+    for (size_t m = 0; m < kFollowerChatterMovesCount; ++m)
+    {
+        const RobotEndMove &move = kFollowerChatterMoves[m];
+        const std::vector<RobotEndSample> raw = rawSamples(move);
+        const int dropK = kFollowerChatterDropK[m];
+        const int dropE = kFollowerChatterDropE[m];
+        // The frame after the last powered one has the PWM back at 0.
+        const int lastPowered = static_cast<int>(raw.size()) - 2;
+        // The trace is the chatter: the drop, then a spike and a tick of the count.
+        TEST_ASSERT_TRUE_MESSAGE(raw[static_cast<size_t>(dropK)].i <= 80, move.name);
+        bool spike = false;
+        bool tick = false;
+        for (size_t n = static_cast<size_t>(dropK) + 1; n < raw.size(); ++n)
+        {
+            spike = spike || raw[n].i >= 130;
+            tick = tick || raw[n].e != dropE;
+        }
+        TEST_ASSERT_TRUE_MESSAGE(spike, move.name);
+        TEST_ASSERT_TRUE_MESSAGE(tick, move.name);
+
+        CalibrationEndDetector detector;
+        const Outcome recorded = replaySamples(move, raw, detector);
+        const std::string label = moveLabel(move, recorded, " as recorded");
+        assertKind(CalibrationEnd::Switch, recorded, label.c_str());
+        TEST_ASSERT_EQUAL_INT_MESSAGE(move.k, recorded.k, label.c_str());
+        TEST_ASSERT_EQUAL_INT_MESSAGE(move.edges, recorded.edges, label.c_str());
+        TEST_ASSERT_TRUE_MESSAGE(recorded.k >= dropK, label.c_str());
+        TEST_ASSERT_TRUE_MESSAGE(std::abs(recorded.edges - dropE) <= 2, label.c_str());
+
+        const Outcome boxcar = replaySamples(move, boxcarSamples(raw), detector);
+        const std::string boxLabel = moveLabel(move, boxcar, " boxcar");
+        assertKind(CalibrationEnd::Switch, boxcar, boxLabel.c_str());
+        TEST_ASSERT_EQUAL_INT_MESSAGE(kBoxcarK[m], boxcar.k, boxLabel.c_str());
+        TEST_ASSERT_EQUAL_INT_MESSAGE(kBoxcarEdges[m], boxcar.edges, boxLabel.c_str());
+        TEST_ASSERT_TRUE_MESSAGE(boxcar.k >= dropK, boxLabel.c_str());
+        TEST_ASSERT_TRUE_MESSAGE(std::abs(boxcar.edges - dropE) <= 2, boxLabel.c_str());
+        TEST_ASSERT_TRUE_MESSAGE(boxcar.k <= lastPowered - 8, boxLabel.c_str());
+    }
+}
+
+// FC-2: the follower boards' arrivals (2026-11-28 session logs, RL/ML on the
+// LEFT board, RR/MR on the RIGHT one, PWM 128 and 150): the knee uncurl and the
+// hip curl back after the sweep end at their switch, the knee curl from its park
+// (SWEEP step 8) ends as a stop, as the robot printed, at the recorded sample.
+// MR has only its knee uncurl at PWM 128 (its 128 runs failed on the knee stroke
+// before the sweep); RL, ML and RR have all three ends at both PWMs.
+static void test_follower_arrivals_end_as_the_robot_printed()
+{
+    TEST_ASSERT_EQUAL_UINT(24, kFollowerEndMovesCount);
+    int switches = 0;
+    int stops = 0;
+    for (size_t m = 0; m < kFollowerEndMovesCount; ++m)
+    {
+        const RobotEndMove &move = kFollowerEndMoves[m];
+        CalibrationEndDetector detector;
+        const Outcome got = replay(move, detector);
+        const std::string label = moveLabel(move, got);
+        TEST_ASSERT_TRUE_MESSAGE(move.expected == CalibrationEnd::Switch || move.expected == CalibrationEnd::Stop,
+                                 label.c_str());
+        assertKind(move.expected, got, label.c_str());
+        TEST_ASSERT_EQUAL_INT_MESSAGE(move.k, got.k, label.c_str());
+        TEST_ASSERT_EQUAL_INT_MESSAGE(move.edges, got.edges, label.c_str());
+        // A knee uncurl and a hip curl end at their switch, a knee curl as a stop.
+        const bool knee = std::string(move.joint).substr(2) == "KL";
+        TEST_ASSERT_EQUAL_INT_MESSAGE(knee && move.curl ? 1 : 0, move.expected == CalibrationEnd::Stop ? 1 : 0,
+                                      label.c_str());
+        if (move.expected == CalibrationEnd::Switch)
+            ++switches;
+        else
+            ++stops;
+    }
+    TEST_ASSERT_EQUAL_INT(17, switches);
+    TEST_ASSERT_EQUAL_INT(7, stops);
+}
+
+// Four follower switch ends the robot fired by=switch on its last frame (PWM 0
+// the frame after): the detector has not decided by the end of the data (the
+// currents of the samples before the drop swing 80-120 against its 6 flat
+// samples at the switch-open level) and with the final count held on it decides
+// Switch 4-6 samples later. Left out of the asserted set of the arrivals: the
+// replay of the data alone disagrees with the robot's END line. Pinned as they
+// are, so a change in how late the detector comes shows.
+static void test_follower_late_switch_ends_decide_after_the_data()
+{
+    TEST_ASSERT_EQUAL_UINT(4, kFollowerLateMovesCount);
+    for (size_t m = 0; m < kFollowerLateMovesCount; ++m)
+    {
+        const RobotEndMove &move = kFollowerLateMoves[m];
+        const std::vector<RobotEndSample> raw = rawSamples(move);
+        CalibrationEndDetector detector;
+        const Outcome data = replaySamples(move, raw, detector);
+        assertKind(CalibrationEnd::None, data, moveLabel(move, data, " data").c_str());
+        const Outcome held = replaySamples(move, heldOnSamples(raw), detector);
+        const std::string label = moveLabel(move, held, " held on");
+        assertKind(CalibrationEnd::Switch, held, label.c_str());
+        TEST_ASSERT_EQUAL_INT_MESSAGE(move.k, held.k, label.c_str());
+        TEST_ASSERT_EQUAL_INT_MESSAGE(move.edges, held.edges, label.c_str());
+        const int late = held.k - static_cast<int>(raw.size()) + 1;
+        TEST_ASSERT_TRUE_MESSAGE(late >= 1 && late <= 6, label.c_str());
+    }
+}
+
+// ED-1: the ML knee uncurls that stalled mid-stroke (2026-11-28: 103 edges at
+// PWM 128, 735 at 128, 760 at 150), on the firmware's own ramp (5 PWM per 20 ms,
+// the host sending only the move PWM). Stuck as recorded, and from every later
+// start (the drive started `cut` samples later in the same approach, every 5th
+// up to the stall point, the ramp kept, the count re-zeroed, 3 s held at the
+// stall): never homed as a Switch, never taken as the knee's end by a stall.
+static void test_ml_knee_ramp_stalls_are_stuck_from_every_later_start()
+{
+    TEST_ASSERT_EQUAL_UINT(3, kFollowerStallMovesCount);
+    static const int kCuts[] = {9, 75, 47};
+    for (size_t m = 0; m < kFollowerStallMovesCount; ++m)
+    {
+        const RobotEndMove &move = kFollowerStallMoves[m];
+        CalibrationEndDetector detector;
+        const Outcome got = replay(move, detector);
+        const std::string label = moveLabel(move, got);
+        assertKind(CalibrationEnd::Stuck, got, label.c_str());
+        TEST_ASSERT_EQUAL_INT_MESSAGE(move.k, got.k, label.c_str());
+        TEST_ASSERT_EQUAL_INT_MESSAGE(move.edges, got.edges, label.c_str());
+
+        const std::vector<RobotEndSample> raw = rawSamples(move);
+        size_t full = 0;
+        while (full < raw.size() && raw[full].r == 0)
+            ++full;
+        size_t stall = 0;
+        while (raw[stall].e != raw.back().e)
+            ++stall;
+        int cuts = 0;
+        int stuck = 0;
+        for (size_t cut = 0; full + cut <= stall; cut += 5)
+        {
+            const std::vector<RobotEndSample> later = laterStart(raw, cut);
+            TEST_ASSERT_FALSE_MESSAGE(later.empty(), label.c_str());
+            CalibrationEndDetector fresh;
+            const Outcome after = replaySamples(move, robotEndReplaySamples(later, true), fresh);
+            const std::string cutLabel = moveLabel(move, after, (" from +" + std::to_string(cut)).c_str());
+            TEST_ASSERT_TRUE_MESSAGE(after.kind != CalibrationEnd::Switch && after.kind != CalibrationEnd::Still,
+                                     cutLabel.c_str());
+            if (after.kind == CalibrationEnd::Stuck)
+                ++stuck;
+            ++cuts;
+        }
+        TEST_ASSERT_EQUAL_INT_MESSAGE(kCuts[m], cuts, move.name);
+        TEST_ASSERT_EQUAL_INT_MESSAGE(kCuts[m], stuck, move.name);
+    }
+}
+
 int main()
 {
     UNITY_BEGIN();
@@ -1753,5 +1962,9 @@ int main()
     RUN_TEST(test_switch_without_any_forward_edge_uses_the_arming_sample);
     RUN_TEST(test_slow_arrival_needs_the_current_below_the_reference_minimum);
     RUN_TEST(test_current_tenths_from_avg_is);
+    RUN_TEST(test_switch_chatter_ends_at_the_switch_not_stuck);
+    RUN_TEST(test_follower_arrivals_end_as_the_robot_printed);
+    RUN_TEST(test_follower_late_switch_ends_decide_after_the_data);
+    RUN_TEST(test_ml_knee_ramp_stalls_are_stuck_from_every_later_start);
     return UNITY_END();
 }

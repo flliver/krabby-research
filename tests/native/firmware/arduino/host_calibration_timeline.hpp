@@ -191,6 +191,15 @@ constexpr double kHallHipStrokeEdges = 1069.0;
 // (CAL_KNEE_STROKE_EDGES): the table-safe SWEEP fails a knee whose travel is
 // outside 745-825 before its park, and WARNs outside 765-801.
 constexpr double kHallKneeStrokeEdges = 785.0;
+// fw3 item 3: each hall knee's stroke is its own leg's measured travel (the
+// 2026-11-28/30 runs, the firmware's CAL_KNEE_TRAVEL_*_NOMINAL_EDGES): FL 777,
+// FR 790, RL 797, ML 792, RR 812, MR 807. Board order FRONT, LEFT, RIGHT; the
+// knee of leg A is joint 2, of leg B joint 5.
+inline double hallKneeStrokeEdges(int board, int joint)
+{
+    static const double kStrokes[3][2] = {{777.0, 790.0}, {797.0, 792.0}, {812.0, 807.0}};
+    return kStrokes[board < 0 || board > 2 ? 0 : board][joint >= 3 ? 1 : 0];
+}
 constexpr double kBodyContactEdges = 941.0;
 // With its hip at the body contact a knee 24 edges off its curl end touches the
 // body (fact 2); a hip further out stops the knee's curl further out, here one
@@ -379,11 +388,13 @@ struct Rod
 // curling; stored by a PWM 200 curl, 17 edges deeper than PWM 80 reaches; its
 // nudge breaks free 0.77 s after it starts and it springs out 9 edges once
 // stopped (fact 4: a 12-edge nudge ends 18-21 out); it coasts 1 edge.
-inline void makeRobotLikeKnee(Rod &rod)
+// strokeEdges: the rod's switch-to-stop length (FL's 776 of 2026-11-24); a C at
+// PWM 128 measures it about 18 edges longer (its compliant stop pushed deeper).
+inline void makeRobotLikeKnee(Rod &rod, double strokeEdges = 776.0)
 {
     rod.sensor = RodSensor::Hall;
     rod.edgesPerCount = 1.0;
-    rod.low = rod.high - 776.0;
+    rod.low = rod.high - strokeEdges;
     rod.retractSpeed = 48.0 / 320.0;
     rod.extendSpeed = 60.0 / 320.0;
     rod.kneeTaper = true;
@@ -500,7 +511,8 @@ public:
                 rod.sensor = RodSensor::Hall;
                 if (!isHip(joint))
                 {
-                    rod.low = rod.high - (kHallKneeStrokeEdges - (rod.kneeCompliance ? kKneeComplianceEdges : 0.0)) /
+                    rod.low = rod.high - (hallKneeStrokeEdges(board, joint) -
+                                          (rod.kneeCompliance ? kKneeComplianceEdges : 0.0)) /
                                              rod.edgesPerCount;
                     continue;
                 }
@@ -594,18 +606,18 @@ public:
         return (rod.extendedEnd(knee, pwm) - rod.position) * rod.edgesPerCount;
     }
 
-    // The knee sits in its park band, 244-280 edges out of its curl stop
-    // (firmware [-280, -244]). The firmware measures from its home, set where
-    // a calibration curl stopped: on a tapered knee up to the rod's at-end
-    // tolerance short of the stop, so the outer edge is widened by that
-    // (2 + taper edges; the result stays inside the schedule's worst-case knee
-    // tolerance during the sweep, 224-304 out).
+    // The knee sits in its park band in its switch frame (the design since
+    // the host's F1 of 2026-11-25): 505-541 edges toward curl from its uncurl
+    // switch, which is 244-280 out of its curl stop on FL's 785 stroke. With
+    // each knee's own stroke (fw3 item 3) the switch frame is the one the
+    // firmware parks in; the switch repeats within a count, so the band is
+    // widened only by kAtEndTolerance.
     bool isKneeInParkBand(int board, int knee) const
     {
         const Rod &rod = rods[board][knee];
-        const double out = kneeParkOutEdges(board, knee);
-        return out >= kSpecKneeParkBandMinEdges - kAtEndTolerance &&
-               out <= kSpecKneeParkBandMaxEdges + rod.atEndTolerance() * rod.edgesPerCount;
+        const double fromSwitch = (rod.position - rod.low) * rod.edgesPerCount;
+        return fromSwitch >= kSpecKneeSwitchBandMinEdges - kAtEndTolerance &&
+               fromSwitch <= kSpecKneeSwitchBandMaxEdges + kAtEndTolerance;
     }
 
     // End-detector checks made (drives that ran into a limit switch, into a
