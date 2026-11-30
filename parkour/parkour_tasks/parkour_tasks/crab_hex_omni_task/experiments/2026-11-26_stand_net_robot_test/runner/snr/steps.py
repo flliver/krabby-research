@@ -117,7 +117,11 @@ def status(r) -> None:
     now = time.monotonic()
     r.say(f"stage {r.stage}  armed link={r.link.armed} monitor={r.monitor.armed} boot_rule={r.monitor.boot_armed}"
           f"  homed={r.homed}  net {r.s.net_hz:g} Hz")
-    r.say("  telemetry age ms: " + " ".join(f"{b} {1e3 * r.state.age(b, now):.0f}" for b in L.BOARDS))
+    r.say("  telemetry age ms (host receipt): " + " ".join(f"{b} {1e3 * r.state.age(b, now):.0f}" for b in L.BOARDS)
+          + "; FRONT frames behind: " + " ".join(f"{b} {r.state.follower_frames_behind(b)}" for b in ("LEFT", "RIGHT")))
+    bs = r.state.batch_stats()
+    r.say(f"  read batches: {r.state.batches} (gap p50 / p95 / max s: {bs['gaps_s'].get('p50')} / "
+          f"{bs['gaps_s'].get('p95')} / {bs['gaps_s'].get('max')}); ERR FWD relay losses {dict(r.state.err_fwd)}")
     meas, missing = r.state.positions(r.S)
     for n in L.HIPS_KNEES:
         jr = r.state.joints.get(n)
@@ -232,42 +236,46 @@ def b2_one(r, n: str, step: int, neutral: dict) -> dict:
     out = {"joint": n, "step": step}
     for leg, tv in (("out", t_new), ("back", neutral)):
         meas0 = r.counts_from_raw(n)
-        samples = []
         tk = HoldTicker(r, tv, label=f"b2_{n}_{leg}")
         if not r.link.armed:
             r.arm(why="B2")
-        r.ticker = tk
-        t_send = time.monotonic()
-        first_move = None
+        with r.state.tapping(n) as taps:     # every frame, not the latest record per pass (HOST_REVIEW_3 B3)
+            r.ticker = tk
+            t_send = time.monotonic()
 
-        def watch():
-            nonlocal first_move
-            jr = r.state.joints.get(n)
-            if jr is not None:
-                samples.append((jr.t, jr.raw, jr.pwm, jr.current, jr.en))
-                x = r.counts_from_raw(n)
-                if first_move is None and x is not None and meas0 is not None and abs(x - meas0) >= 3:
-                    first_move = jr.t
-            return time.monotonic() - t_send > 0.5 and r.state.settled(frames=r.s.settle_frames, since=t_send + 0.3)
+            def watch():
+                return time.monotonic() - t_send > 0.5 and r.state.settled(frames=r.s.settle_frames,
+                                                                           since=t_send + 0.3)
 
-        try:
-            settled = r.wait(r.s.settle_timeout_s, until=watch)
-        finally:
-            r.ticker = None
+            try:
+                settled = r.wait(r.s.settle_timeout_s, until=watch)
+            finally:
+                r.ticker = None
+        frames = taps[n]
+        samples = [(jr.t, jr.raw, jr.pwm, jr.current, jr.en) for jr in frames]
+        first_move, first_idx = None, None
+        if meas0 is not None and n in r.homes:
+            for i, jr in enumerate(frames):
+                if abs(r.counts_of_raw(n, jr.raw) - meas0) >= 3:
+                    first_move, first_idx = jr.t, i + 1
+                    break
         err = r.tracking_errors({n: fw_target(n, tv[n], r.S.get(n))}).get(n)
         moved = None if meas0 is None or r.counts_from_raw(n) is None else r.counts_from_raw(n) - meas0
         dur = (samples[-1][0] - samples[0][0]) if len(samples) > 1 else None
-        speed = None
+        speed = speed_f = None
         if first_move is not None and dur:
-            moving = [s for s in samples if abs(s[2]) >= 20]
+            moving = [i for i, s in enumerate(samples) if abs(s[2]) >= 20]
             if len(moving) > 1:
-                speed = abs(moving[-1][1] - moving[0][1]) / max(1e-3, moving[-1][0] - moving[0][0])
+                a, b = samples[moving[0]], samples[moving[-1]]
+                speed = abs(b[1] - a[1]) / max(1e-3, b[0] - a[0])          # receipt time (batched on the laptop)
+                speed_f = abs(b[1] - a[1]) / max(1, moving[-1] - moving[0])  # per board frame (~51 ms)
         cur_by_pwm = {}
         for (_, _, pwm, cur, en) in samples:
             if en and abs(pwm) >= 20:
                 cur_by_pwm.setdefault(int(abs(pwm) // 10 * 10), []).append(cur)
         out[leg] = {"settled": settled, "final_error": err, "moved": moved,
-                    "lag_s": None if first_move is None else first_move - t_send, "speed_edges_s": speed,
+                    "lag_s": None if first_move is None else first_move - t_send, "lag_frames": first_idx,
+                    "speed_edges_s": speed, "speed_edges_per_frame": speed_f,
                     "current_by_pwm": {k: statistics.median(v) for k, v in sorted(cur_by_pwm.items())}}
         r.recorder.event("b2", joint=n, step=step, leg=leg, **out[leg])
         if leg == "out":
@@ -319,7 +327,11 @@ def summarize_b2(r) -> None:
 # =========================================================================== B3
 def b3(r, args=()) -> None:
     """12-joint T streams near Neutral at 5, 10, 20 Hz, 60 s each: gaps, loop slowdown, ERR FWD, latency. The
-    follower-age trigger stays armed (an age abort IS a B3 fail -> D4); the gaps up to the abort are kept."""
+    staleness triggers stay armed (an abort IS a B3 fail -> D4); the gaps up to the abort are kept.
+
+    The gate is in BOARD time (HOST_REVIEW_3 B1): the most FRONT frames between two lines of a follower must stay
+    within ``follower_stale_frames``. Host receipt gaps are batched on the laptop, so they are reported apart (the
+    batch distribution is the measured input for ``link_silence_s``), never gated on."""
     _no_args("b3", args)
     _require_stage(r, "table")
     neutral = r.neutral_t or r.posture_t(r.sh.H_SETTLED)
@@ -327,6 +339,19 @@ def b3(r, args=()) -> None:
     res = _results(r, "b3")
     for hz in r.s.b3_rates_hz:
         idx = {b: len(r.state.board_gaps[b]) for b in L.BOARDS}
+        fidx = {b: len(r.state.follower_front_gaps[b]) for b in ("LEFT", "RIGHT")}
+        bidx = len(r.state.batch_gaps)
+        lines0 = {b: r.state.board_lines[b] for b in L.BOARDS}
+        fwd0 = dict(r.state.err_fwd)
+
+        def board_report():
+            el = max(1e-6, time.monotonic() - t0)
+            return {"host_gaps_s": {b: r.state.gap_stats(b, idx[b]) for b in L.BOARDS},
+                    "follower_front_frame_gaps": {b: r.state.follower_frame_gap_stats(b, fidx[b])
+                                                  for b in ("LEFT", "RIGHT")},
+                    "batches": r.state.batch_stats(bidx),
+                    "board_hz": {b: (r.state.board_lines[b] - lines0[b]) / el for b in L.BOARDS},
+                    "err_fwd": {b: r.state.err_fwd[b] - fwd0[b] for b in fwd0}}
         loop_gaps = []
         lat = []
         tk = HoldTicker(r, neutral, label=f"b3_{hz:g}", period=1.0 / float(hz))
@@ -347,55 +372,67 @@ def b3(r, args=()) -> None:
                     nudge_at = time.monotonic() + 10.0
                 time.sleep(0.002)
         except OperatorHold:
-            res[f"{hz:g}"] = {"gate": "operator H", "latency_s": lat,
-                              "gaps_s": {b: r.state.gap_stats(b, idx[b]) for b in L.BOARDS}}
+            res[f"{hz:g}"] = {"gate": "operator H", "latency": lat, **board_report()}
             raise
         except Abort as exc:
-            res[f"{hz:g}"] = {"gate": "FAIL", "abort": str(exc), "latency_s": lat,
-                              "gaps_s": {b: r.state.gap_stats(b, idx[b]) for b in L.BOARDS}}
-            r.say(f"B3 {hz:g} Hz: GATE FAIL ({exc}) -> stop and ask (D4); gaps so far {res[f'{hz:g}']['gaps_s']}")
+            res[f"{hz:g}"] = {"gate": "FAIL", "abort": str(exc), "latency": lat, **board_report()}
+            r.say(f"B3 {hz:g} Hz: GATE FAIL ({exc}) -> stop and ask (D4); so far {res[f'{hz:g}']}")
             raise StopAndAsk(f"B3 {hz:g} Hz gate fail: {exc}") from exc
         finally:
             r.ticker = None
-        gaps = {b: r.state.gap_stats(b, idx[b]) for b in L.BOARDS}
-        follower_ok = all(gaps[b].get("max", 1.0) < r.s.follower_age_s for b in ("LEFT", "RIGHT"))
+        rep_ = board_report()
+        fg = rep_["follower_front_frame_gaps"]
+        follower_ok = all(fg[b].get("n", 0) > 0 and fg[b]["max"] <= r.s.follower_stale_frames for b in fg)
         lg = sorted(loop_gaps)
-        out = {"gaps_s": gaps, "loop_gap_p99_s": lg[int(0.99 * (len(lg) - 1))] if lg else None,
-               "loop_gap_max_s": lg[-1] if lg else None, "sends": tk.n, "latency_s": lat,
+        out = {**rep_, "loop_gap_p99_s": lg[int(0.99 * (len(lg) - 1))] if lg else None,
+               "loop_gap_max_s": lg[-1] if lg else None, "sends": tk.n, "latency": lat,
                "gate": "PASS" if follower_ok else "FAIL"}
         res[f"{hz:g}"] = out
         r.recorder.event("b3", hz=hz, **out)
-        r.say(f"B3 {hz:g} Hz: gaps " + " ".join(f"{b} p99 {1e3 * g.get('p99', float('nan')):.0f} max "
-                                               f"{1e3 * g.get('max', float('nan')):.0f} ms" for b, g in gaps.items())
-              + f"; latency {lat}; gate {out['gate']}")
+        bg = rep_["batches"]["gaps_s"]
+        r.say(f"B3 {hz:g} Hz: follower FRONT-frame gaps max "
+              + " ".join(f"{b} {g.get('max')}" for b, g in fg.items())
+              + f" (limit {r.s.follower_stale_frames}); host read batches p50 / p95 / max "
+                f"{bg.get('p50')} / {bg.get('p95')} / {bg.get('max')} s (link_silence_s {r.s.link_silence_s:g}); board "
+                f"Hz {({b: round(v, 1) for b, v in rep_['board_hz'].items()})}; latency {lat}; gate {out['gate']}")
         if not follower_ok:
-            r.stop_and_ask(f"B3 {hz:g} Hz: a follower gap reached {r.s.follower_age_s * 1e3:.0f} ms (D4)")
+            r.stop_and_ask(f"B3 {hz:g} Hz: a follower went more than {r.s.follower_stale_frames} FRONT frames "
+                           f"without a line, or sent none ({fg}) (D4)")
 
 
 def b3_latency(r, tk, neutral: dict) -> dict:
-    """All 12 joints step down by ``b3_step_edges`` and back: T send -> first 3-edge move, per joint."""
+    """All 12 joints step down by ``b3_step_edges`` and back: T send -> the first FRAME that shows a 3-edge move,
+    per joint, read from every frame (taps). Reported as that joint's frame count after the send (board time, ~51
+    ms per frame; the first count includes frames already in flight, up to one read batch) and as host receipt
+    time (inflated by the batching)."""
     step = r.s.b3_step_edges
     t_new = {}
     for n, v in neutral.items():
         c = fw_target(n, v, r.S.get(n))
         t_new[n] = t_from_counts(n, c - step if n.endswith("HL") else c + step, r.S.get(n))
     raw0 = {n: r.state.joints[n].raw for n in L.HIPS_KNEES if n in r.state.joints}
-    tk.t_values = t_new
-    t_send = time.monotonic()
     first = {}
+    with r.state.tapping(*raw0) as taps:
+        tk.t_values = t_new
+        t_send = time.monotonic()
 
-    def moved():
-        for n in L.HIPS_KNEES:
-            jr = r.state.joints.get(n)
-            if n not in first and jr is not None and n in raw0 and abs(jr.raw - raw0[n]) >= 3:
-                first[n] = jr.t - t_send
-        return len(first) == len(raw0)
+        def moved():
+            for n, frames in taps.items():
+                if n in first:
+                    continue
+                for i, jr in enumerate(frames):
+                    if abs(jr.raw - raw0[n]) >= 3:
+                        first[n] = (i + 1, jr.t - t_send)
+                        break
+            return len(first) == len(raw0)
 
-    r.wait(3.0, until=moved)
+        r.wait(3.0, until=moved)
     tk.t_values = dict(neutral)
     r.settle()
-    vals = sorted(first.values())
-    return {"n": len(vals), "median_s": vals[len(vals) // 2] if vals else None, "max_s": vals[-1] if vals else None}
+    fr = sorted(v[0] for v in first.values())
+    hs = sorted(v[1] for v in first.values())
+    return {"n": len(fr), "median_frames": fr[len(fr) // 2] if fr else None, "max_frames": fr[-1] if fr else None,
+            "median_receipt_s": hs[len(hs) // 2] if hs else None, "max_receipt_s": hs[-1] if hs else None}
 
 
 # =========================================================================== B4 / D2 gate reader
@@ -532,21 +569,39 @@ def b5(r, args=()) -> None:
         r.say("  STOP AND ASK before D3: a ramp row left the deadband (PLAN B5)")
 
 
+B5_KNEES = ("MLKL", "MRKL")                  # one LEFT and one RIGHT knee (PLAN B5)
+
+
 def b5_inclinometer(r, res: dict) -> None:
+    """Timing F7: a knee may sit up to 19 edges (about 2.4 deg) off its target with no correction, so each reading
+    is compared with the interior angle at THAT knee's measured c at the H (+-``b5_knee_meas_tol_deg``, the phone),
+    and with the posture map's angle at +-``b5_knee_abs_tol_deg`` (the sign catch)."""
     r.tool_h("B5 inclinometer check (H before hands near a leg)")
     if not r.wait_post_h():                 # C3: hands near a leg only after a clean watch
         r.stop_and_ask(f"after the B5 H a joint kept driving or was not verified ({r.post_h_result}): hands off, "
                        "power cut at hand")
-    r.say("H sent. Check one LEFT and one RIGHT knee with the phone inclinometer "
-          f"(interior angle: about {r.s.b5_knee_expect_deg[0]:g} deg at 0.9134 m -> {r.s.b5_knee_expect_deg[1]:g} "
-          "deg at 0.80 m).")
-    left = r.prompt("LEFT knee interior angle (deg)?", kind="float")
-    right = r.prompt("RIGHT knee interior angle (deg)?", kind="float")
+    meas, _ = r.state.positions(r.S)
+    want = {}
+    for k in B5_KNEES:
+        if k not in meas:
+            r.stop_and_ask(f"B5: {k} has no position at the H")
+        want[k] = float(r.kin.dims.hw_knee_interior_deg(float(meas[k])))
     exp = r.s.b5_knee_expect_deg[1]
-    res["inclinometer"] = {"left": left, "right": right, "expect": exp}
-    if abs(left - right) > r.s.b5_knee_lr_tol_deg or max(abs(left - exp), abs(right - exp)) > r.s.b5_knee_abs_tol_deg:
-        r.stop_and_ask(f"B5 knees: left {left:g} / right {right:g} deg, expected both about {exp:g} "
-                       "(a knee direction or SIDE sign may be wrong)")
+    r.say("H sent. Measure the ML (left) and MR (right) knees with the phone inclinometer (interior angle: about "
+          f"{r.s.b5_knee_expect_deg[0]:g} deg at 0.9134 m -> {exp:g} deg at 0.80 m; from telemetry now "
+          + ", ".join(f"{k} {v:.1f}" for k, v in want.items()) + " deg).")
+    left = r.prompt("ML (LEFT) knee interior angle (deg)?", kind="float")
+    right = r.prompt("MR (RIGHT) knee interior angle (deg)?", kind="float")
+    read = dict(zip(B5_KNEES, (left, right)))
+    dev = {k: round(read[k] - want[k], 2) for k in B5_KNEES}
+    res["inclinometer"] = {"left": left, "right": right, "expect": exp, "expected_at_measured": want,
+                           "deviation": dev}
+    off_meas = {k: d for k, d in dev.items() if abs(d) > r.s.b5_knee_meas_tol_deg}
+    off_abs = {k: read[k] for k in B5_KNEES if abs(read[k] - exp) > r.s.b5_knee_abs_tol_deg}
+    if off_meas or off_abs:
+        r.stop_and_ask(f"B5 knees: read {read} deg; from telemetry {want} (tolerance {r.s.b5_knee_meas_tol_deg:g}); "
+                       f"posture map {exp:g} (tolerance {r.s.b5_knee_abs_tol_deg:g}): a knee direction or SIDE sign "
+                       "may be wrong")
 
 
 # =========================================================================== C1
@@ -557,8 +612,7 @@ def c1(r, args) -> None:
     _require_stage(r, "table")
     leg = args[0].upper()
     hip, knee = f"{leg}HL", f"{leg}KL"
-    res = {"pushes": []}                       # a re-run replaces that leg's pushes
-    _results(r, "c1")[leg] = res
+    res = {"pushes": []}                       # replaces that leg's earlier pushes only once the pose is set (S3-9)
     t = dict(r.neutral_t or r.posture_t(r.sh.H_SETTLED))
     t[hip] = t_from_counts(hip, r.s.c1_hip_counts, None)
     t[knee] = t_from_counts(knee, r.s.c1_knee_c, r.S[knee])
@@ -572,6 +626,10 @@ def c1(r, args) -> None:
     finally:
         r.ticker = None
     r.tool_h("C1 posture set (self-lock holds)")
+    if not r.wait_post_h():                    # S3-6 (C3): hands near the leg only after a clean watch
+        r.stop_and_ask(f"after the C1 posture H a joint kept driving or was not verified ({r.post_h_result}): hands "
+                       "off, power cut at hand")
+    _results(r, "c1")[leg] = res
     r.say("Shim the scale to meet the foot, two plastic sheets under the foot. First press the scale by hand with a "
           "load rising over 2 s: does the display follow live or settle and lock?")
     res["scale_behaviour"] = r.prompt("Scale display: 'live' or 'locks'?", choices={"live", "locks"})
@@ -589,8 +647,8 @@ def c1(r, args) -> None:
                 if push["valid"]:
                     break
             else:
-                r.stop_and_ask(f"C1 {leg}: PWM {pwm} push never stood still for its last {r.s.c1_still_s:g} s in "
-                               f"{r.s.c1_max_tries} tries")
+                r.stop_and_ask(f"C1 {leg}: PWM {pwm} push never stood still over its last {r.s.c1_still_frames} "
+                               f"driven frames in {r.s.c1_max_tries} tries")
     finally:
         r.monitor.prestall_exempt = set()
     res["breakaway"] = c1_loaded_step(r, hip)
@@ -606,28 +664,25 @@ def c1_push(r, hip: str, knee: str, pwm: int, attempt: int, scale_before: float 
     r.require(f"Hand on the power cut, ready for the PWM {pwm} push?", why="operator not ready for a C1 push")
     r._arm_link("C1 push")
     r.monitor.armed = True
-    samples = []
-    t0 = time.monotonic()
-    r.jog_active = hip
-    r.link.send_jog(hip, pwm)
-    try:
-        def collect():
-            jr = r.state.joints.get(hip)
-            if jr is not None and (not samples or samples[-1][0] != jr.t):
-                samples.append((jr.t, jr.raw, jr.pwm, jr.current, jr.en))
-            return time.monotonic() - t0 >= r.s.c1_push_s
-        r.wait(r.s.c1_push_s + 0.2, until=collect, poll_s=0.002)
-    finally:
-        r.tool_h(f"C1 push PWM {pwm} done", jogged=[hip])
-    t_h = time.monotonic()
-    last = [s for s in samples if s[0] >= t_h - r.s.c1_still_s - 0.05]
-    span = (max(s[1] for s in last) - min(s[1] for s in last)) if len(last) >= 2 else None
-    # S5: the jog must have taken effect: EN 1 and |PWM| >= 0.9 x the command in the frames before H
-    applied = any(en == 1 and abs(p) >= 0.9 * pwm for (t, _raw, p, _cur, en) in samples if t >= t0 + 0.1)
+    with r.state.tapping(hip) as taps:          # every frame (HOST_REVIEW_3 B3): a read batch holds 3-8 of them
+        r.jog_active = hip
+        r.link.send_jog(hip, pwm)
+        try:
+            r.wait(r.s.c1_push_s, poll_s=0.002)
+        finally:
+            r.tool_h(f"C1 push PWM {pwm} done", jogged=[hip])
+        t_h = time.monotonic()
+        clean = r.wait_post_h()                # the push's last frames arrive with the batches after the H
+    samples = [(jr.t, jr.raw, jr.pwm, jr.current, jr.en) for jr in taps[hip]]
+    # S5: applied = any frame with EN 1 and |PWM| >= 0.9 x the command; still = the push's last N driven frames
+    driven = [s for s in samples if s[4] == 1]
+    applied = any(abs(s[2]) >= 0.9 * pwm for s in driven)
+    last = driven[-int(r.s.c1_still_frames):]
+    span = (max(s[1] for s in last) - min(s[1] for s in last)) if len(last) >= int(r.s.c1_still_frames) else None
     valid = applied and span is not None and span < r.s.c1_still_edges
-    if not r.wait_post_h():
+    if not clean:
         r.stop_and_ask(f"{hip} kept driving after the push's H ({r.post_h_result}): CUT POWER, check")
-    cur_before_h = [s[3] for s in samples[-3:]]
+    cur_before_h = [s[3] for s in driven[-3:]]
     pre_stall_logged = [str(x) for x in r.monitor.logged if hip in x.detail]
     r.monitor.logged.clear()
     back0 = {n: r.state.joints[n].raw for n in (hip, knee) if n in r.state.joints}
@@ -641,7 +696,7 @@ def c1_push(r, hip: str, knee: str, pwm: int, attempt: int, scale_before: float 
             "flex_or_lift": flex, "samples": samples}
     r.recorder.event("c1_push", **{k: v for k, v in push.items() if k != "samples"})
     why = "valid" if valid else ("NOT APPLIED (telemetry never showed the jog) -> repeat" if not applied
-                                 else "NOT still in its last 0.25 s -> repeat")
+                                 else f"NOT still over its last {r.s.c1_still_frames} driven frames -> repeat")
     r.say(f"  PWM {pwm}: {why}; scale {scale:g} kg; back-drive {back}")
     return push
 

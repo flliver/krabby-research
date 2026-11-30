@@ -1,16 +1,27 @@
 """The abort monitor: every trigger of PLAN "Abort rules". The action (send H, disarm) is the runner's.
 
-All stages: any ERR line; a hip / knee SENS code leaving E; a NaN position; a boot banner or role line (armed only
-after the connect-time FRONT reset and C SEEK); LEFT or RIGHT telemetry older than ``follower_age_s`` (150 ms);
-the runner loop stalled more than ``loop_stall_extra_s`` (PLAN's 100 ms, absolute); the pre-stall rule (telemetry PWM >= 60
+All stages: any ERR line (but see ERR FWD below); a hip / knee SENS code leaving E; a NaN position; a boot banner
+or role line (armed only after the connect-time FRONT reset and C SEEK); stale LEFT or RIGHT telemetry; the runner
+loop stalled more than ``loop_stall_extra_s`` (PLAN's 100 ms, absolute); the pre-stall rule (telemetry PWM >= 60
 with < 3 edges of progress over 0.5 s); a joint moving the wrong way; a measured hip outside the stage envelope.
 Floor only: a hip / knee residual past the deadband (either sign, read on the net output before the step is sent),
 leg spread, tilt (only with a live IMU). Joint current is logged, never a trigger.
 
-Additions beyond PLAN, marked provisional in the settings: FRONT's own telemetry age (``front_age_s``, default
-0.5 s: the 2026-11-24 traces show FRONT gaps of p99 218 ms, max 391 ms), UNKWN-role telemetry as a role trigger,
-and a per-joint age (C11): an armed hip / knee whose own segment is older than its board's limit (a segment that
-stops parsing would otherwise go stale for 2 s behind a fresh line).
+Telemetry staleness is judged in BOARD time, counted in the stream (HOST_REVIEW_3 B1): host receipt times on the
+laptop come in batches up to ~0.41 s apart, so a 150 ms host-time limit false-aborts at almost every batch gap.
+  * a follower is stale when more than ``follower_stale_frames`` FRONT frames (~51 ms each) arrived without one
+    of its lines (FRONT relays about one line per follower per FRONT frame);
+  * a hip / knee is stale when more than ``joint_stale_lines`` of its own board's lines arrived without its
+    segment (C11: a segment that stops parsing would otherwise go stale behind a fresh line);
+  * the link is dead when a board sent nothing for ``link_silence_s`` of host time (FRONT silent means no frames
+    to count; set above the measured batch max).
+
+ERR FWD (B4, the host's policy; Nick may overrule): ``ERR FWD LEFT|RIGHT: line overflow`` is one follower line that
+FRONT's relay dropped. It aborts only while armed (the lost line may have been an ERR STALL); while disarmed or
+during C SEEK it is logged and counted, never an H. Every other ERR line aborts in every state.
+
+Additions beyond PLAN, marked provisional in the settings: the link-silence limit, UNKWN-role telemetry as a role
+trigger, and the per-joint staleness (C11).
 """
 from __future__ import annotations
 
@@ -81,6 +92,10 @@ class Monitor:
         out = []
         if ev.kind == "err":
             out.append(Trigger("err_line", ev.line))
+        elif ev.kind == "err_fwd":
+            if self.armed:
+                out.append(Trigger("err_fwd_armed", ev.line + " (a follower line was lost while armed: it may have "
+                                                              "been an ERR STALL)"))
         elif ev.kind == "sens" and self.armed:
             for name, (old, new) in ev.data.get("changes", {}).items():
                 if name in L.HIPS_KNEES and new != "E":
@@ -121,14 +136,8 @@ class Monitor:
             return []
         out = []
         s = self.s
-        for role in ("LEFT", "RIGHT"):
-            age = state.age(role, now)
-            if age > s.follower_age_s:
-                out.append(Trigger("telemetry_age", f"{role} {age * 1e3:.0f} ms old (limit {s.follower_age_s * 1e3:.0f})"))
-        age = state.age("FRONT", now)
-        if s.front_age_s and age > s.front_age_s:
-            out.append(Trigger("telemetry_age", f"FRONT {age * 1e3:.0f} ms old (limit {s.front_age_s * 1e3:.0f})"))
-        out += self.joint_age(now, state)
+        out += self.telemetry_age(now, state)
+        out += self.joint_age(state)
         out += self.prestall(state)
         meas, _ = state.positions(strokes)
         out += self.wrong_way(now, meas)
@@ -145,19 +154,28 @@ class Monitor:
                     out += self.tilt(imu)
         return out
 
-    def joint_age(self, now: float, state) -> list[Trigger]:
-        """C11: every hip / knee segment within its board's age limit (followers 150 ms, FRONT ``front_age_s``).
-        Only joints of a board whose own line is fresh (a stale board is the telemetry_age rule already)."""
+    def telemetry_age(self, now: float, state) -> list[Trigger]:
+        """Board time for the followers (FRONT frames without a line), host time only for a dead link."""
         s = self.s
-        old = []
-        for n in L.HIPS_KNEES:
-            board = L.board_of(n)
-            lim = s.front_age_s if board == "FRONT" else s.follower_age_s
-            jr = state.joints.get(n)
-            age = math.inf if jr is None else now - jr.t
-            if lim and age > lim and state.age(board, now) <= lim:
-                old.append(f"{n} {age * 1e3:.0f} ms (limit {lim * 1e3:.0f})")
-        return [Trigger("joint_age", "hip / knee segment too old: " + ", ".join(old))] if old else []
+        out = []
+        for role in ("LEFT", "RIGHT"):
+            behind = state.follower_frames_behind(role)
+            if behind > s.follower_stale_frames:
+                out.append(Trigger("telemetry_age", f"{role}: no line for {behind} FRONT frames (limit "
+                                                    f"{s.follower_stale_frames}, ~{behind * 51:.0f} ms of board time)"))
+        for role in L.BOARDS:
+            age = state.age(role, now)
+            if age > s.link_silence_s:
+                out.append(Trigger("link_silence", f"{role} silent {age * 1e3:.0f} ms of host time (limit "
+                                                   f"{s.link_silence_s * 1e3:.0f}): the link may be dead"))
+        return out
+
+    def joint_age(self, state) -> list[Trigger]:
+        """C11: a hip / knee whose segment missed more than ``joint_stale_lines`` of its own board's lines."""
+        lim = self.s.joint_stale_lines
+        old = [f"{n} {state.joint_lines_behind(n)} lines" for n in L.HIPS_KNEES if state.joint_lines_behind(n) > lim]
+        return [Trigger("joint_age", f"hip / knee segment missing from more than {lim} of its board's lines: "
+                                     + ", ".join(old))] if old else []
 
     def prestall(self, state) -> list[Trigger]:
         s = self.s

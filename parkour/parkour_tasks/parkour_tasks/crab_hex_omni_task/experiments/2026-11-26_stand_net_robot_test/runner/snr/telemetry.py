@@ -1,5 +1,12 @@
 """Line parser and robot state from FRONT's USB stream, with host timestamps (no firmware timestamps exist).
 
+Host receipt times are NOT board times: on the laptop the reads arrive in batches (2026-11-30: median 0.156 s
+apart, max 0.36-0.41 s), so a frame received now may be up to one batch gap old. The board-time measures here
+are counts in the stream (HOST_REVIEW_3 B1): FRONT's own frames (about 19.5 per second; FRONT relays about one
+line per follower per FRONT frame), each board's line count, and the per-joint taps (every frame, not the latest
+record per service pass). Receipt batches are tracked too (lines received within ``BATCH_JOIN_S`` of the previous
+one), for the soak, B3's report and the post-H watch's "after H".
+
 Per line it classifies: telemetry (``FRONT;`` / ``LEFT ;`` / ``RIGHT;`` / ``UNKWN;`` joint segments, FRONT's IMU
 and BATT), ``SENS``, ``ERR``, ``CAL``, ``VER``, boot / role-election evidence, and other text.
 
@@ -32,6 +39,11 @@ BOOT_PATTERNS = (
     re.compile(r"^OLED: initialization failed"),
 )
 KNEE_TRAVEL_RE = re.compile(r"^CAL (\w+) KNEE (\w+KL) .*\btravel=(\d+)")
+#: FRONT's relay-loss line (arduino.ino: more than 337 B of follower data without a newline; the whole follower
+#: line is dropped; printed at most once a second per follower). HOST_REVIEW_3 B4: one lost follower line.
+ERR_FWD_RE = re.compile(r"^ERR FWD (LEFT|RIGHT): line overflow")
+#: two lines received within this of each other belong to one read batch
+BATCH_JOIN_S = 0.005
 
 
 @dataclass
@@ -58,7 +70,7 @@ class ImuRecord:
 
 @dataclass
 class Event:
-    kind: str          # telemetry | sens | err | cal | ver | boot | other
+    kind: str          # telemetry | sens | err | err_fwd | cal | ver | boot | other
     t: float
     line: str
     role: str | None = None
@@ -109,6 +121,9 @@ def classify(line: str, t: float) -> Event:
     if s.startswith("SENS "):
         return Event("sens", t, s)
     if s.startswith("ERR "):
+        m = ERR_FWD_RE.match(s)
+        if m:
+            return Event("err_fwd", t, s, data={"follower": m.group(1)})
         return Event("err", t, s)
     if s.startswith("CAL "):
         return Event("cal", t, s)
@@ -121,7 +136,8 @@ def classify(line: str, t: float) -> Event:
 
 
 class RobotState:
-    """The latest record per joint, per-board line times, SENS codes, IMU, and raw-count windows."""
+    """The latest record per joint, per-board line times and counts, SENS codes, IMU, raw-count windows, and the
+    stream counts that stand in for board time (see the module docstring)."""
 
     def __init__(self, *, window_s: float = 2.0):
         self.joints: dict[str, JointRecord] = {}
@@ -137,10 +153,30 @@ class RobotState:
         self.cal_lines: list[str] = []
         self.ver_line: str | None = None
         self.n_lines = 0
+        # board time: counts in the stream
+        self.front_frames = 0                                  # FRONT telemetry lines so far
+        self.board_lines: dict[str, int] = collections.defaultdict(int)
+        self.board_front_at: dict[str, int] = {}               # front_frames at each board's last line
+        self.joint_line_at: dict[str, int] = {}                # its board's line count at each joint's last segment
+        #: per follower: FRONT frames between consecutive lines of that follower (1 = every FRONT frame)
+        self.follower_front_gaps: dict[str, list] = {"LEFT": [], "RIGHT": []}
+        self.err_fwd: dict[str, int] = {"LEFT": 0, "RIGHT": 0}
+        # receipt batches (host side)
+        self.last_rx_t: float | None = None
+        self.batch_t0: float | None = None                     # receipt time of the current batch's first line
+        self.batches = 0
+        self.batch_gaps: list = []                             # first line to first line of consecutive batches
+        self.batch_sizes: list = []
+        self._batch_n = 0
+        #: per-joint taps: lists that receive every new JointRecord (see :meth:`tapping`)
+        self.taps: dict[str, list] = collections.defaultdict(list)
 
     def feed(self, line: str, t: float) -> Event:
         ev = classify(line, t)
         self.n_lines += 1
+        self._batch(t)
+        if ev.kind == "err_fwd":
+            self.err_fwd[ev.data["follower"]] += 1
         if ev.kind == "telemetry":
             self._telemetry(ev)
         elif ev.kind == "sens":
@@ -155,6 +191,18 @@ class RobotState:
             self.ver_line = ev.line
         return ev
 
+    def _batch(self, t: float) -> None:
+        if self.last_rx_t is None or t - self.last_rx_t > BATCH_JOIN_S:
+            if self.batch_t0 is not None:
+                self.batch_gaps.append(t - self.batch_t0)
+                self.batch_sizes.append(self._batch_n)
+                del self.batch_gaps[:-20000], self.batch_sizes[:-20000]
+            self.batch_t0 = t
+            self.batches += 1
+            self._batch_n = 0
+        self._batch_n += 1
+        self.last_rx_t = t
+
     def _telemetry(self, ev: Event) -> None:
         role = ev.role
         prev = self.board_t.get(role)
@@ -162,6 +210,15 @@ class RobotState:
             self.board_gaps[role].append(ev.t - prev)
             del self.board_gaps[role][:-20000]
         self.board_t[role] = ev.t
+        self.board_lines[role] += 1
+        if role == "FRONT":
+            self.front_frames += 1
+        elif role in self.follower_front_gaps:
+            if role in self.board_front_at:
+                g = self.follower_front_gaps[role]
+                g.append(self.front_frames - self.board_front_at[role])
+                del g[:-20000]
+        self.board_front_at[role] = self.front_frames
         names = []
         for seg in ev.line.split(";")[1:]:
             toks = seg.split()
@@ -179,7 +236,10 @@ class RobotState:
                 continue
             self.joints[jr.name] = jr
             self.frames[jr.name] += 1
+            self.joint_line_at[jr.name] = self.board_lines[role]
             names.append(jr.name)
+            for tap in self.taps.get(jr.name, ()):
+                tap.append(jr)
             dq = self.samples[jr.name]
             dq.append((ev.t, jr.raw, jr.pwm, jr.en, jr.pos))
             while dq and ev.t - dq[0][0] > self.window_s:
@@ -205,6 +265,37 @@ class RobotState:
     def age(self, role: str, now: float) -> float:
         t = self.board_t.get(role)
         return math.inf if t is None else now - t
+
+    def follower_frames_behind(self, role: str) -> float:
+        """Board time without a line from ``role``: FRONT frames received since its last line (inf if none yet)."""
+        at = self.board_front_at.get(role)
+        return math.inf if at is None else self.front_frames - at
+
+    def joint_lines_behind(self, n: str) -> float:
+        """Lines of the joint's own board received since its segment last parsed (inf if never)."""
+        at = self.joint_line_at.get(n)
+        return math.inf if at is None else self.board_lines[L.board_of(n)] - at
+
+    def tapping(self, *names):
+        """``with state.tapping("FLHL") as taps: ... taps["FLHL"]``: every frame of each joint received inside the
+        block, in stream order (a batch of 3-8 frames is 3-8 records, not the latest one per service pass)."""
+        state = self
+
+        class _Tap:
+            def __enter__(self_inner):
+                self_inner.lists = {n: [] for n in names}
+                for n, lst in self_inner.lists.items():
+                    state.taps[n].append(lst)
+                return self_inner.lists
+
+            def __exit__(self_inner, *exc):
+                for n, lst in self_inner.lists.items():
+                    try:
+                        state.taps[n].remove(lst)
+                    except ValueError:
+                        pass
+                return False
+        return _Tap()
 
     def boards_seen(self) -> set:
         return set(self.board_t)
@@ -244,9 +335,26 @@ class RobotState:
         return {n: jr.raw for n, jr in self.joints.items()}
 
     def gap_stats(self, role: str, since_index: int = 0) -> dict:
-        g = sorted(self.board_gaps.get(role, [])[since_index:])
-        if not g:
-            return {"n": 0}
-        def q(p):
-            return g[min(len(g) - 1, int(p * (len(g) - 1) + 0.5))]
-        return {"n": len(g), "p50": q(0.5), "p99": q(0.99), "max": g[-1]}
+        return quantiles(self.board_gaps.get(role, [])[since_index:])
+
+    def follower_frame_gap_stats(self, role: str, since_index: int = 0) -> dict:
+        """FRONT frames between consecutive lines of ``role`` (board time; batch-immune)."""
+        return quantiles(self.follower_front_gaps.get(role, [])[since_index:])
+
+    def batch_stats(self, since_index: int = 0) -> dict:
+        """The host's receipt batches: gaps between them (s) and lines per batch."""
+        return {"gaps_s": quantiles(self.batch_gaps[since_index:], p95=True),
+                "lines_per_batch": quantiles(self.batch_sizes[since_index:], p95=True)}
+
+
+def quantiles(values, *, p95: bool = False) -> dict:
+    g = sorted(values)
+    if not g:
+        return {"n": 0}
+
+    def q(p):
+        return g[min(len(g) - 1, int(p * (len(g) - 1) + 0.5))]
+    out = {"n": len(g), "p50": q(0.5), "p99": q(0.99), "max": g[-1]}
+    if p95:
+        out["p95"] = q(0.95)
+    return out

@@ -37,6 +37,7 @@ class Console:
     motion_active = False
     #: set by the runner: True while a prompt waits for an answer
     prompt_waiting = False
+    prompt_kind = "text"                  # the runner sets it with each question: text | yn | float
 
     def poll(self):
         raise NotImplementedError
@@ -167,6 +168,10 @@ class LineConsole(Console):
         return ("line", line)
 
 
+class FallbackExhausted(RuntimeError):
+    """A test's scripted console was left unanswered too often: the test ends here instead of hanging (M4)."""
+
+
 class ScriptedConsole(Console):
     """Feed with :meth:`answer` (a line for the next prompt) and :meth:`press_h`; ``log`` keeps what was said."""
 
@@ -178,9 +183,12 @@ class ScriptedConsole(Console):
         self.prompts: list[str] = []
         self.echo = echo
         self.auto = None                  # callable(prompt_text) -> answer or None
-        #: a prompt nobody answers for ``fallback_after_s`` gets ``quit`` (the menu) or ``n``; if the runner keeps
-        #: waiting, the next one is Hold All. A test then fails instead of hanging (M3). None waits for ever.
+        #: a prompt nobody answers for ``fallback_after_s`` gets an answer by its kind -- ``quit`` at the menu,
+        #: ``n`` at a y/n question, Hold All at a number or text question -- and Hold All if the runner keeps
+        #: waiting; after ``max_fallbacks`` in all (re-asks included) :meth:`poll` raises FallbackExhausted. A test
+        #: then fails instead of hanging (M3 / M4). None waits for ever.
         self.fallback_after_s = fallback_after_s
+        self.max_fallbacks = 4
         self._prompt_t: float | None = None
         self._fb_n = 0
         self.fallbacks: list[str] = []
@@ -210,11 +218,17 @@ class ScriptedConsole(Console):
                     and now - self._prompt_t > self.fallback_after_s):
                 text = next((x for x in reversed(self.prompts) if x), "")
                 self.fallbacks.append(text)
+                if len(self.fallbacks) > self.max_fallbacks:
+                    raise FallbackExhausted(f"unanswered prompts: {self.fallbacks}")
                 self._prompt_t = now
                 self._fb_n += 1
                 if self._fb_n > 1:
                     return ("hold", None)
-                return ("line", "quit" if text.startswith("snr>") else "n")
+                if text.startswith("snr>"):
+                    return ("line", "quit")
+                if self.prompt_kind == "yn":
+                    return ("line", "n")
+                return ("hold", None)
             return None
 
     def say(self, text: str) -> None:

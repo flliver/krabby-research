@@ -12,6 +12,7 @@ import types
 import pytest
 
 from tests.unit import stand_runner_support as S
+from tests.unit.stand_runner_support import wall_clock_guard  # noqa: F401  (M4: autouse, no test can hang)
 from tests.unit.test_stand_runner_runtime import BOARD_JOINTS, _line, answers, feed_ready, run_menu
 
 
@@ -71,6 +72,7 @@ def real_link(recorder):
     link.n_tx_t = 0
     link.last_h_t = None
     link.emergency_tx = []
+    link.deferred_tx = []
     link.sdk = FakeSDK(TeeSerial(port, link._on_rx, link._on_tx))
     return link, port
 
@@ -106,6 +108,7 @@ def rig(net, tmp_path):
     r.homed = True
     r.checks_ok.update(boards=True, version=True, hold_key=True)
     r.recover_homes()
+    S.guard_service(r)
     return r, link, port, con
 
 
@@ -114,6 +117,26 @@ def fresh(link, pos="0.500", pwm=0, en=0):
     for role, joints in BOARD_JOINTS.items():
         segs = [f"{j} {'nan' if j[2:] == 'HY' else pos} 19 0 {en} {en} 0 {pwm} -500 1" for j in joints]
         link.rx.put((t, {"FRONT": "FRONT;", "LEFT": "LEFT ;", "RIGHT": "RIGHT;"}[role] + " " + ";".join(segs)))
+
+
+def batch(link, n=1, t=None, **kw):
+    """One receipt batch: ``n`` frames per board, all stamped at one host time (the laptop's batching)."""
+    t = time.monotonic() if t is None else t
+    for _ in range(n):
+        for role, joints in BOARD_JOINTS.items():
+            segs = [f"{j} {'nan' if j[2:] == 'HY' else kw.get('pos', '0.500')} 19 0 {kw.get('en', 0)} {kw.get('en', 0)} "
+                    f"0 {kw.get('pwm', 0)} -500 1" for j in joints]
+            link.rx.put((t, {"FRONT": "FRONT;", "LEFT": "LEFT ;", "RIGHT": "RIGHT;"}[role] + " " + ";".join(segs)))
+
+
+def past_first_batch(r, link):
+    """After an H: the first receipt batch (ignored by the watch) and the skipped frames, all clean."""
+    batch(link)
+    r.service()
+    time.sleep(0.01)
+    batch(link, n=r.s.post_h_skip_frames)
+    r.service()
+    time.sleep(0.01)
 
 
 def t_lines(port, since=0):
@@ -543,10 +566,11 @@ def test_s11_settings_out_of_range_refuse_to_start():
     from snr.config import Settings
 
     assert Settings().problems() == []
-    bad = Settings(c1_push_s=5.0, follower_age_s=15.0, prestall_pwm=600, c1_pwms=(80, 255), deadband=0.2,
-                   floor_residual_trigger=0.3)
+    bad = Settings(c1_push_s=5.0, link_silence_s=15.0, prestall_pwm=600, c1_pwms=(80, 255), deadband=0.2,
+                   floor_residual_trigger=0.3, follower_stale_frames=40, post_h_skip_frames=0)
     probs = " ".join(bad.problems())
-    for k in ("c1_push_s", "follower_age_s", "pre-stall", "c1_pwms", "deadband"):
+    for k in ("c1_push_s", "link_silence_s", "pre-stall", "c1_pwms", "deadband", "follower_stale_frames",
+              "post_h_skip_frames"):
         assert k in probs
 
 
@@ -1028,17 +1052,21 @@ def test_n16_close_sends_the_third_h_then_drains_then_closes(rig):
     assert order == ["H", "H", "H", "drain", "close"]
 
 
-def test_n03_a_driven_frame_inside_the_grace_is_not_still_driven(rig):
+def test_n03_b2_driven_frames_in_the_first_batch_and_the_skipped_frames_are_not_still_driven(rig):
+    """B2: the first receipt batch after the H (on the laptop it holds frames up to ~0.41 s old) and the next
+    post_h_skip_frames frames may predate the H at the board: driven there is never STILL DRIVEN, however late
+    on the host clock they arrive."""
     r, link, port, con = rig
     r.tool_h("t")
-    t0 = r.post_h["t0"]
-    for dt in (0.05, 0.10):                           # driven, but stamped inside (t0, t0 + 0.15): before the H
-        for role, joints in BOARD_JOINTS.items():
-            segs = [f"{j} {'nan' if j[2:] == 'HY' else '0.500'} 19 0 1 1 0 150 -500 1" for j in joints]
-            link.rx.put((t0 + dt, {"FRONT": "FRONT;", "LEFT": "LEFT ;", "RIGHT": "RIGHT;"}[role] + " " + ";".join(segs)))
+    time.sleep(0.3)                                   # far past any host-time grace
+    batch(link, n=6, pwm=150, en=1)                   # the first batch: 6 driven frames per board
     r.service()
+    time.sleep(0.02)
+    for _ in range(r.s.post_h_skip_frames):           # then the skipped frames, driven too
+        batch(link, pwm=150, en=1)
+        r.service()
+        time.sleep(0.02)
     stop = threading.Event()
-    time.sleep(0.16)
     th = _feeder(link, stop)                          # then clean frames
     try:
         assert r.wait_post_h() is True
@@ -1048,13 +1076,25 @@ def test_n03_a_driven_frame_inside_the_grace_is_not_still_driven(rig):
     assert not any("STILL DRIVEN" in x for x in con.log)
 
 
-def test_n03_a_watch_whose_only_frames_are_inside_the_grace_is_unverified(rig):
+def test_n03_b2_the_third_driven_frame_after_the_first_batch_is_still_driven(rig):
+    r, link, port, con = rig
+    r.tool_h("t", jogged=["MLHL"])
+    batch(link)
+    r.service()
+    stop = threading.Event()
+    th = _feeder(link, stop, pwm=150, en=1)           # every later frame driven
+    try:
+        assert r.wait_post_h() is False
+    finally:
+        stop.set()
+        th.join()
+    assert any("STILL DRIVEN" in x for x in con.log) and "JMLHL 0" in port.lines()
+
+
+def test_n03_a_watch_whose_only_frames_are_in_the_first_batch_is_unverified(rig):
     r, link, port, con = rig
     r.tool_h("t")
-    t0 = r.post_h["t0"]
-    for role, joints in BOARD_JOINTS.items():
-        segs = [f"{j} {'nan' if j[2:] == 'HY' else '0.500'} 19 0 0 0 0 0 -500 1" for j in joints]
-        link.rx.put((t0 + 0.1, {"FRONT": "FRONT;", "LEFT": "LEFT ;", "RIGHT": "RIGHT;"}[role] + " " + ";".join(segs)))
+    batch(link, n=8)                                  # one batch, then silence
     assert r.wait_post_h() is False and r.post_h_result["unverified"]
 
 
@@ -1249,17 +1289,24 @@ def test_c8_a_message_reprints_the_prompt_and_the_pending_buffer(capsys):
 
 
 def test_c11_a_stale_joint_segment_aborts(rig):
+    """C11 in board time: MLKL's segment stops parsing while LEFT's lines keep coming; after more than
+    joint_stale_lines (3) LEFT lines without it, abort -- all inside one receipt batch."""
     from snr.runner import Abort
 
     r, link, port, con = rig
     fresh(link)
     r.service()
     r.monitor.armed = True
-    time.sleep(0.2)
-    t = time.monotonic()                               # LEFT's line is fresh, but MLKL's segment no longer parses
-    link.rx.put((t, _line("LEFT", [j for j in BOARD_JOINTS["LEFT"] if j != "MLKL"])))
-    link.rx.put((t, _line("RIGHT", BOARD_JOINTS["RIGHT"])))
-    link.rx.put((t, _line("FRONT", BOARD_JOINTS["FRONT"])))
+    t = time.monotonic()
+
+    def frame():
+        link.rx.put((t, _line("FRONT", BOARD_JOINTS["FRONT"])))
+        link.rx.put((t, _line("LEFT", [j for j in BOARD_JOINTS["LEFT"] if j != "MLKL"])))
+        link.rx.put((t, _line("RIGHT", BOARD_JOINTS["RIGHT"])))
+    for _ in range(3):
+        frame()
+    r.service()                                        # 3 lines behind: not yet
+    frame()
     with pytest.raises(Abort, match="joint_age.*MLKL"):
         r.service()
 
@@ -1267,8 +1314,8 @@ def test_c11_a_stale_joint_segment_aborts(rig):
 def test_c11_one_corrupt_frame_is_not_still_driven(rig):
     r, link, port, con = rig
     r.tool_h("t")
-    time.sleep(0.16)
-    fresh(link, pwm=150, en=1)                          # one frame with a wrong PWM / EN
+    past_first_batch(r, link)
+    fresh(link, pwm=150, en=1)                          # one frame with a wrong PWM / EN, past the skipped ones
     r.service()
     time.sleep(0.03)
     stop = threading.Event()
@@ -1283,12 +1330,17 @@ def test_c11_one_corrupt_frame_is_not_still_driven(rig):
 
 # --------------------------------------------------------------------------- round 3: the round's fable review
 def test_review_a_watch_never_ends_clean_on_a_driven_last_frame(rig):
+    """Major 1, and S3-5: a single driven last frame re-sends H and J<joint> 0 once and extends the watch; the
+    watch can never end clean on it."""
     r, link, port, con = rig
-    r.tool_h("t")
-    time.sleep(0.16)
-    fresh(link, pwm=150, en=1)                          # one driven frame after H + 150 ms, then silence
+    r.tool_h("t", jogged=["MLHL"])
+    past_first_batch(r, link)
+    fresh(link, pwm=150, en=1)                          # one driven frame past the skipped ones, then silence
+    n_h = port.lines().count("H")
     assert r.wait_post_h() is False
     assert not r.post_h_clean() and "FLHL" in r.post_h_result["driven"]
+    assert port.lines().count("H") == n_h + 1 and "JMLHL 0" in port.lines()     # S3-5: one re-send
+    assert any("H re-sent, watching on" in x for x in con.log)
 
 
 def test_review_a_failed_fresh_h_keeps_the_watch_dirty(rig):

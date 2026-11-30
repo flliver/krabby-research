@@ -44,3 +44,67 @@ def trainer_fixture():
             else:
                 os.environ[k] = v
     return out
+
+
+# --------------------------------------------------------------------------- M4: no runner test can hang
+#: every runner test ends within this (the slowest takes a few seconds); then it FAILS, it never hangs the gate
+TEST_WALL_S = 60.0
+
+
+class WallClockHang(Exception):
+    """Raised in the main thread by :func:`wall_clock_guard` when a test outlives ``TEST_WALL_S``."""
+
+
+@pytest.fixture(autouse=True)
+def wall_clock_guard():
+    """A watchdog thread per test (no pytest-timeout): after ``TEST_WALL_S`` it dumps every thread's stack
+    (faulthandler) and raises :class:`WallClockHang` in the main thread through SIGUSR1, so the test fails and the run
+    goes on. ``faulthandler.dump_traceback_later`` 30 s later is the hard backstop (it ends the process) in case the
+    main thread cannot take the signal. POSIX only; elsewhere the guard is off."""
+    import faulthandler
+    import signal
+    import threading
+
+    if not hasattr(signal, "pthread_kill") or threading.current_thread() is not threading.main_thread():
+        yield
+        return
+    main_id = threading.main_thread().ident
+    done = threading.Event()
+    fired = []
+
+    def _raise(signum, frame):
+        raise WallClockHang(f"the test ran past {TEST_WALL_S:g} s (stacks dumped to stderr)")
+
+    old = signal.signal(signal.SIGUSR1, _raise)
+
+    def _watch():
+        if not done.wait(TEST_WALL_S):
+            fired.append(True)
+            faulthandler.dump_traceback(all_threads=True)
+            signal.pthread_kill(main_id, signal.SIGUSR1)
+
+    th = threading.Thread(target=_watch, name="test-wall-clock-guard", daemon=True)
+    faulthandler.dump_traceback_later(TEST_WALL_S + 30.0, exit=True)
+    th.start()
+    try:
+        yield
+    finally:
+        done.set()
+        th.join(1.0)
+        faulthandler.cancel_dump_traceback_later()
+        signal.signal(signal.SIGUSR1, old)
+
+
+def guard_service(r, limit_s: float = 30.0) -> None:
+    """In the rig: ``service()`` raises after ``limit_s`` of test time (a wait for a line that never comes, such as
+    seek()'s 900 s, ends the test instead of hanging it)."""
+    import time
+
+    orig = r.service
+    deadline = time.monotonic() + limit_s
+
+    def guarded():
+        if time.monotonic() > deadline:
+            raise WallClockHang(f"the runner serviced past {limit_s:g} s of test time")
+        return orig()
+    r.service = guarded

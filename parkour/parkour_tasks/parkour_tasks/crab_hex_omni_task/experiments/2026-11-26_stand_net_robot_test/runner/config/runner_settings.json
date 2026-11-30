@@ -9,8 +9,9 @@
  "expected_commit": "6cb51640",
  "net_hz": 10.0,
  "max_step_counts": 25.0,
- "follower_age_s": 0.15,
- "front_age_s": 0.5,
+ "follower_stale_frames": 3,
+ "joint_stale_lines": 3,
+ "link_silence_s": 0.6,
  "loop_stall_extra_s": 0.1,
  "prestall_pwm": 60,
  "prestall_window_s": 0.5,
@@ -21,6 +22,7 @@
  "leg_spread_edges": 60.0,
  "tilt_rad": 0.1,
  "post_h_watch_s": 1.0,
+ "post_h_skip_frames": 2,
  "imu_max_age_s": 0.5,
  "table_hip_max": 560.0,
  "table_hip_abort_margin": 20.0,
@@ -59,7 +61,7 @@
   79.0,
   68.0
  ],
- "b5_knee_lr_tol_deg": 3.0,
+ "b5_knee_meas_tol_deg": 2.0,
  "b5_knee_abs_tol_deg": 5.0,
  "c1_pwms": [
   80,
@@ -68,7 +70,7 @@
   150
  ],
  "c1_push_s": 0.5,
- "c1_still_s": 0.25,
+ "c1_still_frames": 5,
  "c1_still_edges": 3,
  "c1_max_tries": 3,
  "c1_backdrive_s": 3.0,
@@ -81,8 +83,10 @@
  "d3_upstep_force_kg": 26.0,
  "out_dir": "runner_logs",
  "provisional": {
-  "follower_age_s": "B3 (PLAN 150 ms; 2026-11-24 FRONT gaps p99 218 ms, max 391 ms; follower gaps unmeasured)",
-  "front_age_s": "B3 (runner addition, not in PLAN)",
+  "follower_stale_frames": "B3 / the A4 soak (PLAN 150 ms of board time; FRONT frames between follower lines on 11-30: 1, rarely 2-3)",
+  "joint_stale_lines": "B3 / the A4 soak (C11, runner addition)",
+  "link_silence_s": "the A4 soak (runner addition: above the batch max, 11-30 max 0.41 s; below fw3's watchdog)",
+  "post_h_skip_frames": "the A4 soak (one board frame plus FRONT's relay)",
   "loop_stall_extra_s": "B3 (PLAN 100 ms: the absolute gap between runner service passes)",
   "net_hz": "B3 (command rate)",
   "max_step_counts": "B2/B3 (per-step change limit)",
@@ -92,5 +96,5 @@
   "table_hip_abort_margin": "runner choice",
   "d3_knee_range_edges": "P3 (0.9134 -> 0.80 m); B2's reliable knee step sizes D3"
  },
- "_comment": "Runner settings. Thresholds under provisional are set on the robot (B2, B3, B5); ranges are checked at start (Settings.problems). ckpt_path must be the laptop copy of model_1500.pt (sha256 checked at load)."
+ "_comment": "Runner settings. Thresholds under provisional are set on the robot (B2, B3, B5, the A4 soak); ranges are checked at start (Settings.problems). ckpt_path must be the laptop copy of model_1500.pt (sha256 checked at load)."
 }

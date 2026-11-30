@@ -10,6 +10,7 @@ import types
 import pytest
 
 from tests.unit import stand_runner_support as S
+from tests.unit.stand_runner_support import wall_clock_guard  # noqa: F401  (M4: autouse, no test can hang)
 
 
 class FakeSDK:
@@ -111,6 +112,7 @@ def rig(net, tmp_path):
     r.service()
     r.homed = True                                     # as after a completed start sequence
     r.checks_ok.update(boards=True, version=True, hold_key=True)
+    S.guard_service(r)
     return r, link, con
 
 

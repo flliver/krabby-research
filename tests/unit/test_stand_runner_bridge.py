@@ -7,6 +7,7 @@ import math
 import pytest
 
 from tests.unit import stand_runner_support as S
+from tests.unit.stand_runner_support import wall_clock_guard  # noqa: F401  (M4: autouse, no test can hang)
 
 #: audit probe P3 (the trainer's kinematics), PLAN A3: hips / knee c_sim at 0.9134 and 0.80 m
 ORACLE = {0.9134: {"hip": 534.5, "knee_c": 389.5, "q_knee_left": 0.0},

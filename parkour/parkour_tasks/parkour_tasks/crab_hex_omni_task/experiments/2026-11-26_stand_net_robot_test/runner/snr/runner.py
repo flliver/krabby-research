@@ -24,6 +24,7 @@ from .kin import HIP_FULL_COUNTS, Kin
 from .link import Disarmed, Link
 from .monitor import Monitor, Trigger
 from .obs import ImuSample, JointState, ObsBuilder, Pins
+from .telemetry import BATCH_JOIN_S
 
 
 class Abort(Exception):
@@ -128,6 +129,12 @@ class Runner:
         bad_dir = out_dir_problem(settings.out_dir)
         if bad_dir:
             raise SystemExit("refusing to start: " + bad_dir)
+        if getattr(session, "path", None):        # S3-3: the session file's folder gets the same check
+            from pathlib import Path  # noqa: PLC0415
+
+            bad_dir = out_dir_problem(str(Path(session.path).resolve().parent))
+            if bad_dir:
+                raise SystemExit("refusing to start: the session file's folder: " + bad_dir)
         refuse, warn = session.stroke_problems()
         if refuse:
             raise SystemExit("refusing to start: knee strokes (B1's KNEE ... travel= values): " + "; ".join(refuse))
@@ -172,6 +179,7 @@ class Runner:
         self._prompt_waiting = False
         self._hold_test = None
         self._logging_flagged = False
+        self._drops_said = 0                 # S3-8: the recorder's dropped-row count last said on the console
         self._gaps: list = []                # service-loop gaps above 30 ms (gap, armed, step): recorded at exit
         self.self_check = self.warm_up()
         self.recorder.event("start", settings=settings.to_dict(), strokes=self.S, ckpt_sha256=self.net.ckpt_sha256,
@@ -187,6 +195,7 @@ class Runner:
         Input typed before the question is shown is discarded (an H in it still holds), so a double-tapped ``y``
         never answers the next question unread."""
         self.drain_input()
+        self.console.prompt_kind = kind
         self.console.prompt_text(text + (" [y/n]" if kind == "yn" else ""))
         self.recorder.event("prompt", text=text, answer_kind=kind)
         while True:
@@ -267,6 +276,10 @@ class Runner:
         self.console.motion_active = (self.ticker is not None or self.jog_active is not None) \
             and not self._prompt_waiting
         self._post_h_service(now)
+        if self.recorder.dropped > self._drops_said and not self._drops_said:
+            self._drops_said = self.recorder.dropped
+            self.say(f"WARNING: the recorder dropped a log row on a lock timeout ({self.recorder.dropped} so far; the "
+                     "total is in 'status' and printed at exit)")
         if self.recorder.logging_failed and not self._logging_flagged:
             self._logging_flagged = True
             self.stop_and_ask(f"the recorder cannot write ({self.recorder.logging_failed}): fix the log disk, then "
@@ -278,11 +291,14 @@ class Runner:
             except Exception:  # queue.Empty
                 break
             n += 1
+            ph = self.post_h
+            if ph is not None and ph["t_b1"] is None and t >= ph["t_w"]:
+                ph["t_b1"] = t                 # the first receipt batch after the H write (see _post_h_service)
             ev = self.state.feed(line, t)
             trig += self.monitor.on_event(ev)
             if ev.kind == "telemetry":
                 trig += self.monitor.on_joints(self.state, ev.data.get("joints", ()))
-            elif ev.kind in ("err", "boot", "cal", "ver") or (ev.kind == "sens" and ev.data.get("changes")):
+            elif ev.kind in ("err", "err_fwd", "boot", "cal", "ver") or (ev.kind == "sens" and ev.data.get("changes")):
                 self.recorder.event("line_" + ev.kind, line=ev.line)
                 if self.homed and (ev.kind == "boot" or ev.kind == "sens"):
                     self.homes_stale = True
@@ -329,28 +345,51 @@ class Runner:
     # ======================================================================== H paths
     # ---- the post-H watch (S2): H is repeated, then verified on the joints' own telemetry
     def _send_h(self, jogged=()) -> None:
-        now = time.monotonic()
+        """H, then H #2 and #3 inline 50 ms apart (C2 / S3-3: nothing that unwinds after an H -- a save, a flush, a
+        prompt -- can delay them), then the post-H watch starts."""
+        prev = self.post_h_result or {}
+        carried = set(prev.get("jogged") or ()) if prev and not prev.get("clean", True) else set()
         try:
             self.link.send_h()
         except Exception:
-            # the H write failed: never leave a clean result behind (a later arm must not go on)
-            prev = self.post_h_result or {}
+            # the H write failed: never leave a clean result behind (a later arm must not go on), and a watch that
+            # is running must not end clean either (J2)
             self.post_h_result = {**prev, "clean": False, "note": "H write failed"}
+            if self.post_h is not None:
+                self.post_h["dirty"] = True
+                self.post_h["note"] = "H write failed"
             raise
-        jog = set(jogged) | (self.post_h["jogged"] if self.post_h else set())
-        self.post_h = {"t0": now, "repeats": [now + 0.05, now + 0.10], "until": now + self.s.post_h_watch_s,
-                       "jogged": jog, "dirty": False, "last_resend": now, "driven": []}
+        t_w = time.monotonic()
+        jog = set(jogged) | carried | (self.post_h["jogged"] if self.post_h else set())
+        self.post_h = {"t0": t_w, "t_w": t_w, "t_b1": None, "until": t_w + self.s.post_h_watch_s, "jogged": jog,
+                       "dirty": False, "last_resend": t_w, "driven": [], "extended": False}
         self.post_h_result = None
+        for _ in range(2):
+            time.sleep(0.05)
+            try:
+                self.link.send_h()
+            except Exception:  # noqa: BLE001  -- the first H is out; this watch can no longer end clean
+                self.post_h["dirty"] = True
+                self.post_h["note"] = "an H repeat write failed"
+
+    def _post_h_frames(self, n: str) -> list:
+        """A joint's frames that show the board AFTER the H (HOST_REVIEW_3 B2: judged in the stream, never on host
+        time): frames received after the first receipt batch that follows the H write, minus that joint's first
+        ``post_h_skip_frames`` of them (a frame produced before the H took effect -- one board frame plus FRONT's
+        relay -- may still arrive there). On the laptop a batch holds frames up to ~0.41 s old; only the first
+        batch after the write can hold frames from before it."""
+        ph = self.post_h
+        if ph is None or ph["t_b1"] is None:
+            return []
+        after = ph["t_b1"] + BATCH_JOIN_S
+        frames = [f for f in self.state.samples.get(n, ()) if f[0] > after]
+        return frames[int(self.s.post_h_skip_frames):]
 
     def _post_h_service(self, now: float) -> None:
         ph = self.post_h
         if ph is None:
             return
-        while ph["repeats"] and now >= ph["repeats"][0]:
-            ph["repeats"].pop(0)
-            self.link.send_h()
-        t_ref = ph["t0"] + 0.15              # frames in the first 150 ms may predate the H at the board
-        driven = [n for n in L.HIPS_KNEES if self._driven_after(n, t_ref)]
+        driven = [n for n in L.HIPS_KNEES if self._driven_after(n)]
         if driven and now - ph["last_resend"] >= 0.1:
             ph["dirty"] = True
             ph["last_resend"] = now
@@ -362,14 +401,24 @@ class Runner:
             self.say(f"!!! STILL DRIVEN - CUT POWER: {driven} still drive after H (H re-sent) !!!")
             self.recorder.event("still_driven", joints=driven)
         if now >= ph["until"]:
-            unverified = [n for n in L.HIPS_KNEES if (jr := self.state.joints.get(n)) is None or jr.t <= t_ref]
-            # the latest post-H frame of a joint still shows it driven: never clean, even on one frame (C11's
-            # two-frame rule only spares the STILL DRIVEN re-send a single corrupt frame mid-watch)
-            last_driven = [n for n in L.HIPS_KNEES if n not in unverified and (jr := self.state.joints[n]).t > t_ref
-                           and (jr.en != 0 or jr.pwm != 0)]
+            post = {n: self._post_h_frames(n) for n in L.HIPS_KNEES}
+            unverified = [n for n in L.HIPS_KNEES if not post[n]]
+            # the latest post-H frame of a joint still shows it driven: never clean, even on one frame (the two-frame
+            # rule only spares the STILL DRIVEN re-send a single corrupt frame mid-watch)
+            last_driven = [n for n in L.HIPS_KNEES if post[n] and (post[n][-1][3] != 0 or post[n][-1][2] != 0)]
             if last_driven:
                 ph["dirty"] = True
                 ph["driven"] = sorted(set(ph["driven"]) | set(last_driven))
+                if not ph["extended"]:        # S3-5: re-send H (and J<joint> 0) once and watch on
+                    ph["extended"] = True
+                    ph["until"] = now + self.s.post_h_watch_s
+                    self.link.send_h()
+                    for j in ph["jogged"]:
+                        self.link.send_jog_stop(j)
+                    self.say(f"!!! H NOT VERIFIED: {last_driven} still showed EN / PWM in their last frame after the "
+                             "H: H re-sent, watching on; power cut at hand !!!")
+                    self.recorder.event("post_h_extended", joints=last_driven)
+                    return
                 self.say(f"!!! H NOT VERIFIED: {last_driven} still showed EN / PWM in their last frame after the H: "
                          "watch the legs, power cut at hand !!!")
             if unverified:
@@ -378,17 +427,19 @@ class Runner:
                          "at hand !!!")
             self.post_h_result = {"clean": not ph["dirty"], "driven": ph["driven"], "unverified": unverified,
                                   "jogged": sorted(ph["jogged"])}
+            if ph.get("note"):
+                self.post_h_result["note"] = ph["note"]
             self.recorder.event("post_h_watch", **self.post_h_result)
             self.post_h = None
 
-    def _driven_after(self, n: str, t_ref: float) -> bool:
-        """Driven after the H: the joint's last TWO frames, both later than ``t_ref``, show EN 1 or PWM != 0 (C11: one
-        corrupted frame, which the parser can accept with a wrong PWM or EN, never reads as STILL DRIVEN)."""
-        dq = self.state.samples.get(n)
-        if not dq or len(dq) < 2:
+    def _driven_after(self, n: str) -> bool:
+        """Driven after the H: the joint's last TWO post-H frames (:meth:`_post_h_frames`) show EN 1 or PWM != 0
+        (C11: one corrupted frame, which the parser can accept with a wrong PWM or EN, never reads as STILL DRIVEN)."""
+        fr = self._post_h_frames(n)
+        if len(fr) < 2:
             return False
-        a, b = dq[-2], dq[-1]                 # (t, raw, pwm, en, pos)
-        return a[0] > t_ref and b[0] > t_ref and (a[3] != 0 or a[2] != 0) and (b[3] != 0 or b[2] != 0)
+        a, b = fr[-2], fr[-1]                 # (t, raw, pwm, en, pos)
+        return (a[3] != 0 or a[2] != 0) and (b[3] != 0 or b[2] != 0)
 
     def post_h_clean(self) -> bool:
         """No watch running and the last one (if any) ended clean."""
@@ -415,6 +466,11 @@ class Runner:
             pass
 
     def _record_emergency_tx(self) -> None:
+        """Record the H writes that went straight to the port (Link.send_h, Link.emergency_h), outside any H path."""
+        tx = getattr(self.link, "deferred_tx", None)
+        while tx:
+            t, line = tx.pop(0)
+            self.recorder.raw("TX", t, line)
         tx = getattr(self.link, "emergency_tx", None)
         while tx:
             t = tx.pop(0)
@@ -436,7 +492,7 @@ class Runner:
             if self.stage == "floor" and self.proc_pass:
                 self.proc_pass.clear()     # the body is back on the table: D1 must stand it up again
             self.recorder.event(kind, detail=detail, step=self.in_step, stage=self.stage)
-            self.recorder.flush(fsync=False)   # C2: no fsync on an H path (the H repeats wait behind it)
+            self.recorder.flush(fsync=False)   # C2: no fsync on an H path (H #2 and #3 are already out)
 
     def abort(self, triggers) -> None:
         self._hold("abort", [str(t) for t in triggers])
@@ -470,15 +526,24 @@ class Runner:
 
     # ======================================================================== commands
     def knees_with_hip_out(self, knees) -> dict:
-        """Table stage: the knees in ``knees`` whose leg's measured hip is above 560 (C1: the HOST-1 analogue; Curl
-        only refuses a knee step there, the firmware has no such rule outside calibration)."""
+        """Table stage: the knees in ``knees`` whose leg's hip is above 560 (C1: the HOST-1 analogue; Curl only
+        refuses a knee step there, the firmware has no such rule outside calibration). Fails closed (S3-2): a hip
+        with no position, a NaN one or a stale segment counts as out."""
         if self.stage != "table":
             return {}
         meas, _ = self.state.positions(self.S)
+        now = time.monotonic()
         out = {}
         for k in knees:
+            if k not in L.KNEES:
+                continue
             h = k[:2] + "HL"
-            if k in L.KNEES and h in meas and meas[h] > self.s.table_hip_max:
+            if h not in meas:
+                out[k] = "no position (missing or NaN)"
+            elif self.state.joint_lines_behind(h) > self.s.joint_stale_lines \
+                    or self.state.age(L.board_of(h), now) > self.s.link_silence_s:
+                out[k] = "stale"
+            elif meas[h] > self.s.table_hip_max:
                 out[k] = round(meas[h], 1)
         return out
 
@@ -489,8 +554,8 @@ class Runner:
         """Before a command sends anything: refuse (nothing sent) a target set with a knee whose hip is out (C1)."""
         bad = self.knees_with_hip_out(knees)
         if bad:
-            raise Refused(f"{what}: a knee T with its hip measured above {self.s.table_hip_max:g} counts "
-                          f"(knee: hip counts {bad}): {self.HIP_OUT_HELP}")
+            raise Refused(f"{what}: a knee T with its hip measured above {self.s.table_hip_max:g} counts, or with no "
+                          f"fresh hip position (knee: hip {bad}): {self.HIP_OUT_HELP}")
 
     def send_t(self, t_values: dict, *, label: str = "") -> None:
         if not self.link.armed:
@@ -796,7 +861,11 @@ class Runner:
         jr = self.state.joints.get(n)
         if jr is None or n not in self.homes:
             return None
-        return (self.homes[n] - jr.raw) if n.endswith("HL") else (jr.raw - self.homes[n])
+        return self.counts_of_raw(n, jr.raw)
+
+    def counts_of_raw(self, n: str, raw: int) -> float:
+        """Hip counts / knee c for a raw count, from the C SEEK home (needs ``n in self.homes``)."""
+        return (self.homes[n] - raw) if n.endswith("HL") else (raw - self.homes[n])
 
     def neutral(self, *, after_seek: bool = False) -> None:
         """Neutral = the posture map at H_SETTLED (hips T 0.500, knees 1 - 389.5 / S), held until settled.
@@ -985,7 +1054,16 @@ class Runner:
             armed = sorted((g for g in self._gaps if g[1]), reverse=True)
             self.recorder.event("service_gaps", over_30ms=len(self._gaps), armed_over_30ms=len(armed),
                                 max_armed=armed[0] if armed else None, top_armed=armed[:10],
-                                recorder_rows_dropped=self.recorder.dropped)
+                                recorder_rows_dropped=self.recorder.dropped, err_fwd=dict(self.state.err_fwd),
+                                batches=self.state.batch_stats())
+            try:
+                self.say(f"recorder rows dropped on a lock timeout: {self.recorder.dropped}; ERR FWD relay losses: "
+                         f"{dict(self.state.err_fwd)}")
+            except Exception:  # noqa: BLE001
+                pass
+            flush = getattr(self.session, "flush", None)
+            if callable(flush):
+                flush()
             self.recorder.close()
 
 

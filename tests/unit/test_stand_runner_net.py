@@ -8,6 +8,7 @@ import json
 import pytest
 
 from tests.unit import stand_runner_support as S
+from tests.unit.stand_runner_support import wall_clock_guard  # noqa: F401  (M4: autouse, no test can hang)
 
 
 @pytest.fixture(scope="module")

@@ -6,6 +6,8 @@ from __future__ import annotations
 
 import json
 import math
+import os
+import threading
 from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 
@@ -34,9 +36,14 @@ class Settings:
     # rate (B3 sets these)
     net_hz: float = 10.0
     max_step_counts: float = 25.0              # per-send change limit, counts (hip counts / knee c)
-    # monitor
-    follower_age_s: float = 0.150
-    front_age_s: float = 0.5
+    # monitor. Board time is counted in the stream, never read off host receipt times (HOST_REVIEW_3 B1: the
+    # laptop's reads arrive in batches, median 0.156 s apart, max 0.36-0.41 s). About 19.5 FRONT frames a second.
+    follower_stale_frames: int = 3             # LEFT / RIGHT stale after MORE than this many FRONT frames without a
+                                               # line (4 frames ~ 205 ms of board time; PLAN's 150 ms is ~3)
+    joint_stale_lines: int = 3                 # a hip / knee stale after more than this many of its board's lines
+                                               # without its segment (C11)
+    link_silence_s: float = 0.6                # host time with no line from a board: the link is dead (above the
+                                               # measured batch max 0.41 s, below fw3's planned ~0.75-1 s watchdog)
     loop_stall_extra_s: float = 0.100
     prestall_pwm: int = 60
     prestall_window_s: float = 0.5
@@ -47,6 +54,8 @@ class Settings:
     leg_spread_edges: float = 60.0             # B5 sets it from the unloaded spread
     tilt_rad: float = 0.1
     post_h_watch_s: float = 1.0                # after every H: telemetry must show every joint undriven
+    post_h_skip_frames: int = 2                # after the first receipt batch past the H, a joint's first frames
+                                               # may still predate the H at the board (one frame plus FRONT's relay)
     imu_max_age_s: float = 0.5
     table_hip_max: float = 560.0
     table_hip_abort_margin: float = 20.0
@@ -72,11 +81,11 @@ class Settings:
     b5_cycles: int = 3
     b5_dwell_s: float = 10.0
     b5_knee_expect_deg: tuple = (79.0, 68.0)
-    b5_knee_lr_tol_deg: float = 3.0
-    b5_knee_abs_tol_deg: float = 5.0
+    b5_knee_meas_tol_deg: float = 2.0          # each reading vs the angle at that knee's measured c at the H (F7)
+    b5_knee_abs_tol_deg: float = 5.0           # each reading vs the posture map's 68 deg (the sign catch)
     c1_pwms: tuple = (80, 100, 128, 150)
     c1_push_s: float = 0.5
-    c1_still_s: float = 0.25
+    c1_still_frames: int = 5                   # the push is still over its last N driven frames (~0.25 s)
     c1_still_edges: int = 3
     c1_max_tries: int = 3
     c1_backdrive_s: float = 3.0
@@ -97,6 +106,9 @@ class Settings:
             data = json.loads(Path(path).read_text())
         data.update(overrides)
         names = {f.name for f in fields(cls)}
+        retired = sorted(set(data) & set(RETIRED))
+        if retired:
+            raise ValueError("retired settings (round 4): " + "; ".join(f"{k}: {RETIRED[k]}" for k in retired))
         unknown = sorted(set(data) - names - {"_comment", "provisional"})
         if unknown:
             raise ValueError(f"unknown settings: {unknown}")
@@ -129,8 +141,13 @@ class Settings:
         rng("floor_residual_trigger", 0.0, self.deadband)
         rng("net_hz", 5.0, 20.0)
         rng("max_step_counts", 5.0, 50.0)
-        rng("follower_age_s", 0.05, 0.3)
-        rng("front_age_s", 0.1, 1.0)
+        rng("follower_stale_frames", 2, 6)
+        rng("joint_stale_lines", 2, 6)
+        rng("link_silence_s", 0.45, 0.7)
+        rng("post_h_skip_frames", 1, 5)
+        for name in ("follower_stale_frames", "joint_stale_lines", "post_h_skip_frames", "c1_still_frames"):
+            if not isinstance(getattr(self, name), int) or isinstance(getattr(self, name), bool):
+                out.append(f"{name}={getattr(self, name)!r}: a whole number of frames / lines")
         rng("loop_stall_extra_s", 0.05, 0.2)
         if self.prestall_pwm != 60 or self.prestall_edges != 3 or self.prestall_window_s != 0.5:
             out.append("the pre-stall rule is PLAN's: PWM 60, 3 edges, 0.5 s")
@@ -162,7 +179,7 @@ class Settings:
         rng("b5_dwell_s", 2.0, 60.0)
         rng("b5_cycles", 1, 5)
         rng("b3_seconds", 10.0, 300.0)
-        rng("b5_knee_lr_tol_deg", 1.0, 5.0)
+        rng("b5_knee_meas_tol_deg", 1.0, 4.0)
         rng("b5_knee_abs_tol_deg", 1.0, 10.0)
         rng("d3_knee_range_edges", 20.0, 200.0)
         for name in ("expected_version", "expected_commit"):
@@ -179,7 +196,7 @@ class Settings:
         if not all(60 <= int(p) <= 150 for p in self.c1_pwms):
             out.append(f"c1_pwms {self.c1_pwms}: each 60-150 (+ = extend)")
         rng("c1_push_s", 0.2, 1.0)
-        rng("c1_still_s", 0.1, 0.5)
+        rng("c1_still_frames", 3, 10)
         rng("c1_backdrive_s", 0.0, 10.0)
         rng("settle_timeout_s", 3.0, 60.0)
         if not all(10 <= int(x) <= 300 for x in self.b2_steps_edges):
@@ -202,8 +219,11 @@ class Settings:
 
 #: thresholds PLAN leaves to the robot steps (AUDIT "Still set provisionally on the robot")
 PROVISIONAL = {
-    "follower_age_s": "B3 (PLAN 150 ms; 2026-11-24 FRONT gaps p99 218 ms, max 391 ms; follower gaps unmeasured)",
-    "front_age_s": "B3 (runner addition, not in PLAN)",
+    "follower_stale_frames": "B3 / the A4 soak (PLAN 150 ms of board time; FRONT frames between follower lines on "
+                             "11-30: 1, rarely 2-3)",
+    "joint_stale_lines": "B3 / the A4 soak (C11, runner addition)",
+    "link_silence_s": "the A4 soak (runner addition: above the batch max, 11-30 max 0.41 s; below fw3's watchdog)",
+    "post_h_skip_frames": "the A4 soak (one board frame plus FRONT's relay)",
     "loop_stall_extra_s": "B3 (PLAN 100 ms: the absolute gap between runner service passes)",
     "net_hz": "B3 (command rate)",
     "max_step_counts": "B2/B3 (per-step change limit)",
@@ -215,12 +235,25 @@ PROVISIONAL = {
 }
 
 
+#: settings removed in round 4, with what replaced them (a settings file that still sets one is refused)
+RETIRED = {
+    "follower_age_s": "host-time follower age; now follower_stale_frames (board time) and link_silence_s",
+    "front_age_s": "now link_silence_s (every board, host time)",
+    "c1_still_s": "now c1_still_frames",
+    "b5_knee_lr_tol_deg": "now b5_knee_meas_tol_deg (each reading vs its knee's measured angle)",
+}
+
+
 @dataclass
 class Session:
     """Per-session values. ``strokes`` = the six ``KNEE ... travel=`` values of B1's full C (required)."""
     strokes: dict = field(default_factory=dict)
     results: dict = field(default_factory=dict)
     path: str | None = None
+    _pending: str | None = field(default=None, repr=False, compare=False)
+    _writer: object = field(default=None, repr=False, compare=False)
+    _wlock: object = field(default_factory=threading.Lock, repr=False, compare=False)
+    write_error: str | None = field(default=None, repr=False, compare=False)
 
     @classmethod
     def load(cls, path) -> "Session":
@@ -230,9 +263,39 @@ class Session:
                    results=d.get("results", {}), path=str(p))
 
     def save(self) -> None:
-        if self.path:
-            Path(self.path).write_text(json.dumps({"strokes": self.strokes, "results": self.results}, indent=1,
-                                                  sort_keys=True) + "\n")
+        """Snapshot now; the write happens on a writer thread (S3-3: a slow or stalled disk never blocks the
+        runner's service loop, armed or not): a temp file, then ``os.replace``, so a crash mid-write never leaves a
+        half file. :meth:`flush` waits for it (at exit)."""
+        if not self.path:
+            return
+        data = json.dumps({"strokes": self.strokes, "results": self.results}, indent=1, sort_keys=True,
+                          default=repr) + "\n"
+        with self._wlock:
+            self._pending = data
+            if self._writer is None or not self._writer.is_alive():
+                self._writer = threading.Thread(target=self._write_loop, name="session-writer", daemon=True)
+                self._writer.start()
+
+    def _write_loop(self) -> None:
+        while True:
+            with self._wlock:
+                data, self._pending = self._pending, None
+                if data is None:
+                    self._writer = None
+                    return
+            try:
+                tmp = Path(self.path + ".tmp")
+                tmp.write_text(data)
+                os.replace(tmp, self.path)
+            except Exception as exc:  # noqa: BLE001
+                self.write_error = f"{type(exc).__name__}: {exc}"
+
+    def flush(self, timeout: float = 5.0) -> bool:
+        """Wait (at most ``timeout``) for the last save to reach the disk."""
+        w = self._writer
+        if w is not None:
+            w.join(timeout)
+        return self._writer is None or not self._writer.is_alive()
 
     def stroke_problems(self) -> tuple[list, list]:
         """``(refuse, warn)`` messages: refuse if a stroke is missing or outside 745-825, warn outside 765-801."""

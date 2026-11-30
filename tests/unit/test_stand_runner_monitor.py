@@ -8,6 +8,7 @@ import os
 import pytest
 
 from tests.unit import stand_runner_support as S  # noqa: F401  (puts the runner on sys.path)
+from tests.unit.stand_runner_support import wall_clock_guard  # noqa: F401  (M4: autouse, no test can hang)
 
 FRONT = ("FRONT; FLHY nan 19 0 0 0 0 0 -314 2;FLHL {fl} 19 {cur} {en} {en} {pl} {pr} {raw} 1;FLKL 0.500 1015 0 0 0 0 0 "
          "-400 1;FRHY nan 19 0 0 0 0 0 0 2;FRHL 0.500 19 0 0 0 0 0 -534 1;FRKL 0.500 19 0 0 0 0 0 -400 1;"
@@ -95,10 +96,30 @@ def test_any_err_line(settings):
     from snr.monitor import Monitor
     from snr.telemetry import RobotState
 
-    for line in ("ERR STALL FLHL", "ERR FWD LEFT: line overflow (>255 B), discarded", "ERR T refused FLHL (no position)"):
-        m = Monitor(settings)          # even unarmed: an ERR line always sends H
+    for line in ("ERR STALL FLHL", "ERR T refused FLHL (no position)", "ERR HOME FLKL lost",
+                 "ERR FWD LEFT: something else"):
+        m = Monitor(settings)          # even unarmed: every ERR line but the relay loss sends H
         trig = feed_all(RobotState(), m, 1.0, [line])
         assert [t.rule for t in trig] == ["err_line"]
+
+
+ERR_FWD = "ERR FWD {}: line overflow (>337 B), discarded"     # the firmware's exact text (arduino.ino)
+
+
+@pytest.mark.parametrize("role", ["LEFT", "RIGHT"])
+def test_b4_err_fwd_overflow_is_one_lost_line(settings, role):
+    """B4 (the host's policy): disarmed or in C SEEK (the monitor is disarmed there) the relay loss is logged and
+    counted, never an H; armed it aborts (the lost line may have been an ERR STALL)."""
+    from snr.monitor import Monitor
+    from snr.telemetry import RobotState
+
+    st, m = RobotState(), Monitor(settings)
+    assert feed_all(st, m, 1.0, [ERR_FWD.format(role)]) == []
+    assert feed_all(st, m, 2.0, [ERR_FWD.format(role)]) == []
+    assert st.err_fwd[role] == 2
+    m.armed = True
+    trig = feed_all(st, m, 3.0, [ERR_FWD.format(role)])
+    assert [t.rule for t in trig] == ["err_fwd_armed"] and st.err_fwd[role] == 3
 
 
 def test_sens_leaving_E(settings):
@@ -139,27 +160,51 @@ def _fresh(st, t):
     st.feed(follower("RIGHT"), t)
 
 
-def test_follower_telemetry_age(settings):
+def test_follower_telemetry_age_counts_front_frames(settings):
+    """B1: a follower is stale after MORE than follower_stale_frames (3) FRONT frames without a line, whatever the
+    host receipt times say."""
     from snr.telemetry import RobotState
 
     st, m = RobotState(), armed(settings)
     _fresh(st, 10.0)
-    assert m.periodic(10.1, st, S.STROKES) == []
-    st.feed(front(), 10.14)
-    st.feed(follower("LEFT"), 10.14)
-    trig = m.periodic(10.16, st, S.STROKES)               # RIGHT is 160 ms old
-    assert [t.rule for t in trig] == ["telemetry_age"] and "RIGHT" in trig[0].detail
+    for i in range(3):                                    # 3 FRONT frames without RIGHT: still fine
+        st.feed(front(), 10.0 + 0.001 * i)
+        st.feed(follower("LEFT"), 10.0 + 0.001 * i)
+    assert m.periodic(10.01, st, S.STROKES) == []
+    st.feed(front(), 10.004)                              # the 4th
+    trig = m.periodic(10.01, st, S.STROKES)               # 10 ms of host time: only board time can see it
+    assert [t.rule for t in trig] == ["telemetry_age"] and "RIGHT" in trig[0].detail and "4 FRONT" in trig[0].detail
+    st.feed(follower("RIGHT"), 10.005)
+    assert m.periodic(10.01, st, S.STROKES) == []
 
 
-def test_front_age_runner_addition(settings):
+def test_batched_delivery_never_trips_the_staleness_rules(settings):
+    """B1: the laptop's batching (run 4: gaps to 0.41 s, 3-8 frames per batch, all stamped at once) trips nothing
+    while every board keeps sending."""
+    from snr.telemetry import RobotState
+
+    st, m = RobotState(), armed(settings)
+    t = 10.0
+    for gap in (0.156, 0.41, 0.05, 0.33, 0.36, 0.156, 0.41):
+        n = max(1, round(gap * 19.5))                     # the frames the boards made during the gap
+        t += gap
+        for k in range(n):
+            _fresh(st, t + 1e-4 * k)
+        assert m.periodic(t + 0.4, st, S.STROKES) == [], gap   # checked just before the next batch lands
+
+
+def test_link_silence_is_host_time_for_every_board(settings):
     from snr.telemetry import RobotState
 
     st, m = RobotState(), armed(settings)
     _fresh(st, 10.0)
-    st.feed(follower("LEFT"), 10.55)
-    st.feed(follower("RIGHT"), 10.55)
-    trig = m.periodic(10.56, st, S.STROKES)
-    assert [t.rule for t in trig] == ["telemetry_age"] and "FRONT" in trig[0].detail
+    assert m.periodic(10.59, st, S.STROKES) == []         # under link_silence_s 0.6 (above the 0.41 s batch max)
+    trig = m.periodic(10.61, st, S.STROKES)
+    assert sorted(t.rule for t in trig) == ["link_silence"] * 3
+    st.feed(follower("LEFT"), 10.62)
+    st.feed(follower("RIGHT"), 10.62)
+    trig = m.periodic(10.63, st, S.STROKES)               # FRONT alone silent: no frames to count, host time says
+    assert [t.rule for t in trig] == ["link_silence"] and "FRONT" in trig[0].detail
 
 
 def test_loop_stall_is_plans_absolute_100_ms(settings):
@@ -285,11 +330,14 @@ def test_settings_file_loads_and_lists_provisional():
     from snr.config import PROVISIONAL, Settings
 
     s = Settings.load(layout.DEFAULT_SETTINGS_JSON)
-    assert s.follower_age_s == 0.150 and s.ckpt_sha256.startswith("57d8e8bb") and s.deadband == 0.25
+    assert s.follower_stale_frames == 3 and s.link_silence_s == 0.6 and s.post_h_skip_frames == 2
+    assert s.ckpt_sha256.startswith("57d8e8bb") and s.deadband == 0.25 and s.problems() == []
     assert s.floor_hip_band == (337.0, 594.0) and s.table_hip_max == 560.0
     assert set(PROVISIONAL) <= set(Settings().to_dict())
     with pytest.raises(ValueError):
         Settings.load(None, not_a_setting=1)
+    with pytest.raises(ValueError, match="retired"):           # a round-3 settings file is refused with a hint
+        Settings.load(None, follower_age_s=0.15)
 
 
 def test_plant_env_setdefault_and_restore():

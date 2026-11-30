@@ -8,9 +8,11 @@ which checks the armed latch INSIDE the link lock (C6) and refuses while the run
 and V go through :meth:`Link._write_stop` (allowed while disarmed). Those two helpers are the only places a
 command reaches the port, so fw3's periodic keep-alive can go in one place later.
 
-The emergency H (:meth:`Link.emergency_h`: signal handlers, the console-close thread) writes straight to the
-underlying port, never through the tee, so it never touches the recorder (M2: an interrupted frame may hold the
-recorder's lock); it is recorded afterwards from :attr:`Link.emergency_tx`.
+Every H -- :meth:`Link.send_h` and the emergency H (:meth:`Link.emergency_h`: signal handlers, the console-close
+thread) -- writes straight to the underlying port, never through the tee, so it never waits on the recorder (M2:
+an interrupted frame may hold the recorder's lock; C2: a slow log disk must not space out H #1-#3). The rows are
+recorded afterwards from :attr:`Link.deferred_tx` / :attr:`Link.emergency_tx`, on the runner's next service pass.
+Two writes bypass the send helpers: the emergency H, and the SDK's own H inside ``connect()``.
 
 SDK quirks handled here (CARD "SDK quirks"): ``connect()`` sends H and sleeps 5 s; ``close()`` sends nothing, so
 :meth:`Link.close` sends H first; the SDK clamps NaN to 1.0, so the bridge's finite check runs before
@@ -115,6 +117,8 @@ class Link:
         self.last_h_t: float | None = None
         #: monotonic times of emergency H writes, recorded later by the runner outside the signal handler (M2)
         self.emergency_tx: list = []
+        #: ``(time, line)`` of H writes made by :meth:`send_h`, recorded later by the runner (C2)
+        self.deferred_tx: list = []
 
     # ---------------------------------------------------------------- tee callbacks (reader thread / main thread)
     def _on_rx(self, t: float, raw: bytes) -> None:
@@ -158,10 +162,13 @@ class Link:
         """H first, three times 50 ms apart (the SDK's close sends none), then the drain (the bytes leave before
         the port closes), then close: in that order (M3 / N16)."""
         try:
-            self.send_h()
-            for _ in range(2):
-                time.sleep(0.05)
-                self.send_h()
+            for i in range(3):               # S3-7: each H on its own, so one failed write never skips the rest
+                if i:
+                    time.sleep(0.05)
+                try:
+                    self.send_h()
+                except Exception:  # noqa: BLE001
+                    pass
             drain = getattr(self.sdk.ser, "drain", None)
             if callable(drain):
                 try:
@@ -178,13 +185,21 @@ class Link:
     H_BYTES = b"\nH\n"
 
     # ---- the two send helpers: every command reaches the port through one of them
-    def _write_stop(self, data: bytes, *, required: bool = True) -> None:
-        """H, ``J<joint> 0`` and V: allowed while disarmed (never a motion)."""
+    def _write_stop(self, data: bytes, *, required: bool = True, record_later: bool = False) -> None:
+        """H, ``J<joint> 0`` and V: allowed while disarmed (never a motion). ``record_later`` (H): the write goes
+        straight to the underlying port and its row to :attr:`deferred_tx` (never waits on the recorder)."""
         with self._lock:
             ser = self.sdk.ser
             if ser is None:
                 if required:
                     raise RuntimeError("refused: the port is not open")
+                return
+            if record_later:
+                port = ser._ser if isinstance(ser, TeeSerial) else ser
+                port.write(data)
+                t = time.monotonic()
+                self.last_h_t = t
+                self.deferred_tx.append((t, data.decode("ascii", errors="replace").strip()))
                 return
             ser.write(data)                  # write() is enough (see TeeSerial.flush)
 
@@ -198,7 +213,7 @@ class Link:
     def send_h(self) -> None:
         """Hold All. Disarms FIRST (the latch: no T, jog or C until the operator re-arms), then writes."""
         self.armed = False
-        self._write_stop(self.H_BYTES)
+        self._write_stop(self.H_BYTES, record_later=True)
 
     def emergency_h(self) -> bool:
         """H for signal handlers and the console-close thread (M2): disarm, then write ``H_BYTES`` straight to the
