@@ -1,6 +1,6 @@
 [midpoint-begin-failed]
 ;BATT 26.50 -12.50 331.2 1200.0 nan nan 1 0 1 0
-events=pack.begin | pack.reset | pack.calibrate | pack.reset-charge | mid.begin | pack.voltage | pack.current | pack.power | pack.charge | millis=1000 | telemetry.begin
+events=pack.begin | pack.reset | pack.calibrate | pack.reset-charge | mid.begin | pack.voltage | pack.current | pack.power | pack.charge | millis=1000 | millis=1000 | millis=1000 | telemetry.begin
 clock-after=1000
 measurement.pack=26.5,-12.5,331.25,1200
 model=26.5,-32768,-32768,0,0
@@ -14,7 +14,7 @@ text 98 0 26.5V
 
 [second-failure]
 ;BATT 26.50 -12.50 331.2 1200.0 nan nan 1 0 1 0
-events=pack.voltage | pack.current | pack.power | pack.charge | millis=1050 | telemetry.begin
+events=pack.voltage | pack.current | pack.power | pack.charge | millis=1050 | millis=1050 | millis=1050 | telemetry.begin
 clock-after=1050
 measurement.pack=26.5,-12.5,331.25,1200
 model=26.5,-32768,-32768,0,0
@@ -25,7 +25,7 @@ draw=0
 
 [midpoint-retry-begin-failed]
 ;BATT 26.50 -12.50 331.2 1200.0 nan nan 1 0 1 0
-events=pack.voltage | pack.current | pack.power | pack.charge | millis=1100 | mid.begin | telemetry.begin
+events=pack.voltage | pack.current | pack.power | pack.charge | millis=1100 | millis=1100 | mid.begin | millis=1100 | telemetry.begin
 clock-after=1100
 measurement.pack=26.5,-12.5,331.25,1200
 model=26.5,-32768,-32768,0,0
@@ -36,7 +36,7 @@ draw=0
 
 [retry-count-one]
 ;BATT 26.50 -12.50 331.2 1200.0 nan nan 1 0 1 0
-events=pack.voltage | pack.current | pack.power | pack.charge | millis=1150 | telemetry.begin
+events=pack.voltage | pack.current | pack.power | pack.charge | millis=1150 | millis=1150 | millis=1150 | telemetry.begin
 clock-after=1150
 measurement.pack=26.5,-12.5,331.25,1200
 model=26.5,-32768,-32768,0,0
@@ -47,7 +47,7 @@ draw=0
 
 [retry-count-two]
 ;BATT 26.50 -12.50 331.2 1200.0 nan nan 1 0 1 0
-events=pack.voltage | pack.current | pack.power | pack.charge | millis=1200 | telemetry.begin
+events=pack.voltage | pack.current | pack.power | pack.charge | millis=1200 | millis=1200 | millis=1200 | telemetry.begin
 clock-after=1200
 measurement.pack=26.5,-12.5,331.25,1200
 model=26.5,-32768,-32768,0,0
@@ -58,7 +58,7 @@ draw=0
 
 [before-deadline]
 ;BATT 26.50 -12.50 331.2 1200.0 nan nan 1 0 1 0
-events=pack.voltage | pack.current | pack.power | pack.charge | millis=3099 | telemetry.begin
+events=pack.voltage | pack.current | pack.power | pack.charge | millis=3099 | millis=3099 | millis=3099 | telemetry.begin
 clock-after=3099
 measurement.pack=26.5,-12.5,331.25,1200
 model=26.5,-32768,-32768,0,0
@@ -69,7 +69,7 @@ draw=0
 
 [midpoint-recovered-still-invalid]
 ;BATT 26.50 -12.50 331.2 1200.0 13.25 13.25 0 0 1 1
-events=pack.voltage | pack.current | pack.power | pack.charge | millis=3100 | mid.begin | mid.reset | mid.voltage | mid.current | mid.power | mid.charge | telemetry.begin
+events=pack.voltage | pack.current | pack.power | pack.charge | millis=3100 | millis=3100 | mid.begin | mid.reset | mid.voltage | mid.current | mid.power | mid.charge | millis=3100 | telemetry.begin
 clock-after=3100
 measurement.pack=26.5,-12.5,331.25,1200
 model=26.5,133,133,0.892857373,0.892857373
@@ -93,7 +93,7 @@ text 98 11 13.3V
 
 [fresh-midpoint]
 ;BATT 26.50 -12.50 331.2 1200.0 13.25 13.25 0 0 1 1
-events=pack.voltage | pack.current | pack.power | pack.charge | mid.voltage | mid.current | mid.power | mid.charge | telemetry.begin
+events=pack.voltage | pack.current | pack.power | pack.charge | millis=3150 | mid.voltage | mid.current | mid.power | mid.charge | millis=3150 | telemetry.begin
 clock-after=3150
 measurement.pack=26.5,-12.5,331.25,1200
 model=26.5,133,133,0.892857373,0.892857373

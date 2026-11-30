@@ -1,7 +1,7 @@
 save-result=0
 [raw-in-range-corrected-out-of-range]
 ;BATT 40.50 -12.50 493.8 1200.0 20.50 20.00 0 0 1 1
-events=pack.begin | pack.reset | pack.calibrate | pack.reset-charge | mid.begin | mid.reset | storage.write-pending | storage.magic=200 | pack.voltage | pack.current | pack.power | pack.charge | mid.voltage | mid.current | mid.power | mid.charge | telemetry.begin
+events=pack.begin | pack.reset | pack.calibrate | pack.reset-charge | mid.begin | mid.reset | storage.write-pending | storage.magic=200 | pack.voltage | pack.current | pack.power | pack.charge | millis=1000 | mid.voltage | mid.current | mid.power | mid.charge | millis=1000 | telemetry.begin
 clock-after=1000
 measurement.pack=40.5,-12.5,493.75,1200
 model=40.5,205,200,1,1
@@ -27,7 +27,7 @@ text 98 11 20.0V
 
 [wait]
 ;BATT 40.50 -12.50 493.8 1200.0 20.50 20.00 0 0 1 1
-events=pack.voltage | pack.current | pack.power | pack.charge | mid.voltage | mid.current | mid.power | mid.charge | telemetry.begin
+events=pack.voltage | pack.current | pack.power | pack.charge | millis=1050 | mid.voltage | mid.current | mid.power | mid.charge | millis=1050 | telemetry.begin
 clock-after=1050
 measurement.pack=40.5,-12.5,493.75,1200
 model=40.5,205,200,1,1
@@ -38,7 +38,7 @@ draw=0
 
 [recover]
 ;BATT 40.50 -12.50 493.8 1200.0 20.50 20.00 0 0 1 1
-events=pack.voltage | pack.current | pack.power | pack.charge | mid.voltage | mid.current | mid.power | mid.charge | telemetry.begin
+events=pack.voltage | pack.current | pack.power | pack.charge | millis=1100 | mid.voltage | mid.current | mid.power | mid.charge | millis=1100 | telemetry.begin
 clock-after=1100
 measurement.pack=40.5,-12.5,493.75,1200
 model=40.5,205,200,1,1
