@@ -68,6 +68,9 @@ struct FakeBoard
     std::string commands;  // noteHostCommand's letters, in order
     bool watchdogStopped = false;
     std::vector<uint8_t> legs;  // setCalibrationLegs's masks, in order
+    CalibrationTextSink *leftLink = nullptr;
+    CalibrationTextSink *rightLink = nullptr;
+    int linkSets = 0;
 
     void noteHostCommand(char command)
     {
@@ -82,6 +85,12 @@ struct FakeBoard
         out.endLine();
     }
     void setCalibrationLegs(uint8_t mask) { legs.push_back(mask); }
+    void setFollowerLinks(CalibrationTextSink *left, CalibrationTextSink *right)
+    {
+        leftLink = left;
+        rightLink = right;
+        ++linkSets;
+    }
     bool isCalibrating() const { return calibrating; }
     bool startCalibration(uint8_t passes, int pwm)
     {
@@ -288,6 +297,22 @@ static void test_abort_notes_the_command_letter()
     abortBoardCalibrationForCommand(robot, hooks, board, 'H');
     TEST_ASSERT_EQUAL_STRING("TBJH", board.commands.c_str());
     TEST_ASSERT_FALSE(board.watchdogStopped);  // H re-arms the watchdog
+}
+
+// The T hook hands the board its follower links (where a T cut short on the
+// leader writes its follower H); B, J and H do not touch them.
+static void test_t_hands_the_board_its_follower_links()
+{
+    FakeHooks hooks;
+    FakeBoard board;
+    RobotCalibration robot;
+    abortBoardCalibrationForCommand(robot, hooks, board, 'T');
+    TEST_ASSERT_EQUAL_INT(1, board.linkSets);
+    TEST_ASSERT_TRUE(board.leftLink == &hooks.left);
+    TEST_ASSERT_TRUE(board.rightLink == &hooks.right);
+    for (char command : {'B', 'J', 'H'})
+        abortBoardCalibrationForCommand(robot, hooks, board, command);
+    TEST_ASSERT_EQUAL_INT(1, board.linkSets);
 }
 
 static void test_keep_alive_is_relayed_by_a_leader_only()
@@ -530,6 +555,7 @@ int main()
     RUN_TEST(test_version_query_skips_followers_while_calibrating);
     RUN_TEST(test_every_c_kind_notes_the_host_command_once);
     RUN_TEST(test_abort_notes_the_command_letter);
+    RUN_TEST(test_t_hands_the_board_its_follower_links);
     RUN_TEST(test_keep_alive_is_relayed_by_a_leader_only);
     RUN_TEST(test_keep_alive_does_not_stop_a_running_calibration);
     RUN_TEST(test_watchdog_status_prints_and_the_leader_relays);

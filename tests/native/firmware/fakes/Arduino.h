@@ -23,7 +23,31 @@ public:
     using std::string::string;
     String(const std::string &value) : std::string(value) {}
     String substring(int begin, int end) const { return substr(begin, end - begin); }
+    String substring(int begin) const { return substr(begin); }
     float toFloat() const { return std::strtof(c_str(), nullptr); }
+    int toInt() const { return static_cast<int>(std::strtol(c_str(), nullptr, 10)); }
+    int indexOf(char needle) const
+    {
+        const size_t found = find(needle);
+        return found == npos ? -1 : static_cast<int>(found);
+    }
+    int indexOf(const char *needle) const
+    {
+        const size_t found = find(needle);
+        return found == npos ? -1 : static_cast<int>(found);
+    }
+    bool startsWith(const char *prefix) const { return compare(0, std::string(prefix).size(), prefix) == 0; }
+    void trim()
+    {
+        const size_t first = find_first_not_of(" \t\r\n");
+        if (first == npos)
+        {
+            clear();
+            return;
+        }
+        const size_t last = find_last_not_of(" \t\r\n");
+        assign(substr(first, last - first + 1));
+    }
 };
 
 class Print

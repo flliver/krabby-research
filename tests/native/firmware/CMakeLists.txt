@@ -55,6 +55,7 @@ set(KRABBY_FIRMWARE_NATIVE_TESTS
     arduino/test_units
     arduino/test_actuator_manager
     arduino/test_actuator_fw3
+    arduino/test_sketch_dispatch
     arduino/src/test_telemetry
     arduino/src/imu/test_imu_calibrator
     arduino/src/imu/test_imu_measurement
@@ -219,6 +220,7 @@ else()
 endif()
 
 include(cmake/power_poll_characterization.cmake)
+include(cmake/sketch_dispatch_characterization.cmake)
 
 # The transport fake has no dependency on Unity or any device driver.
 add_library(wire_native_support STATIC fakes/wire/Wire.cpp)

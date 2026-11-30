@@ -810,6 +810,14 @@ public:
             tLineStartMs_ = static_cast<uint16_t>(now);
     }
 
+    // The leader's follower links as the T hook found them
+    // (abortBoardCalibrationForCommand; both nullptr on a follower).
+    void setFollowerLinks(CalibrationTextSink *left, CalibrationTextSink *right)
+    {
+        leftLink_ = left;
+        rightLink_ = right;
+    }
+
     const HostWatchdog &hostWatchdog() const { return watchdog_; }
     bool isWatchdogStopped() const { return watchdog_.isStopped(); }
 
@@ -870,9 +878,23 @@ public:
             for (size_t j = 0; j < count; j++)
                 actuators[j]->stopMotor();
             if (cutShort)
+            {
+                // The sketch forwards this line's payload to LEFT and RIGHT
+                // right after this returns, as a whole line ("T " payload
+                // "\n"), where it would apply as a different target. A bare
+                // "H" written first makes it the rest of an H line there:
+                // every follower holds instead (any firmware's H ignores
+                // the rest of its line).
+                if (leftLink_ != nullptr)
+                    leftLink_->printFlash(KRABBY_FLASH_LITERAL("H"));
+                if (rightLink_ != nullptr)
+                    rightLink_->printFlash(KRABBY_FLASH_LITERAL("H"));
                 printLineCutShort();
+            }
             else
+            {
                 printWatchdogRefusal(KRABBY_FLASH_LITERAL("T"));
+            }
             return;
         }
         // TODO: This is O(N^2), but N is small so probably ok for now. Would need to add a map for larger actuator sets.
@@ -1575,6 +1597,8 @@ private:
         static_cast<uint16_t>(0U - ACTUATOR_T_REFUSED_LOG_INTERVAL_MS),
     };
     HostWatchdog watchdog_;
+    CalibrationTextSink *leftLink_ = nullptr;
+    CalibrationTextSink *rightLink_ = nullptr;
     uint16_t tLineStartMs_ = 0;
     bool tLinePending_ = false;
     uint8_t calibrationLegs_ = 0;  // 0: both legs (setCalibrationLegs)

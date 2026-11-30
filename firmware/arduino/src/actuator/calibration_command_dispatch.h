@@ -31,6 +31,12 @@ inline void abortBoardCalibrationForCommand(
     char command)
 {
     board.noteHostCommand(command);
+    if (command == 'T')
+    {
+        // Where a T line cut short on the leader gets its follower H
+        // (ActuatorManager::applyCommands); nullptr on a follower.
+        board.setFollowerLinks(hooks.followerLink(ROLE_LEFT), hooks.followerLink(ROLE_RIGHT));
+    }
     robot.abort(hooks, command);
     board.abortCalibration(command);
 }
