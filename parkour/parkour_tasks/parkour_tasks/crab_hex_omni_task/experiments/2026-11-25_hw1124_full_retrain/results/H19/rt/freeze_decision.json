@@ -1,0 +1,21 @@
+{
+ "thresholds": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/thresholds_rough_hw1124_H19.json",
+ "sha256": "affe379345ed2332b5655f0a0ef24a05ebefe07dbb842882e0d3e0f908f1f4df",
+ "action": "proceed",
+ "why": "RT re-freeze: gated ['slopes', 'ledge_up', 'ledge_down', 'pits', 'rubble'], screening bands {'slopes': 'b3', 'ledge_down': 'b2'} (D10)",
+ "bands": {
+  "slopes": "b3",
+  "ledge_down": "b2"
+ },
+ "gated": [
+  "slopes",
+  "ledge_up",
+  "ledge_down",
+  "pits",
+  "rubble"
+ ],
+ "solved": [
+  "hills",
+  "gravel"
+ ]
+}

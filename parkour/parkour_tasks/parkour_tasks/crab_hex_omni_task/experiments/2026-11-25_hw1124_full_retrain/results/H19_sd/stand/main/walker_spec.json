@@ -1,0 +1,95 @@
+{
+ "spec": {
+  "S1_CKPT": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_21-05-24_H19_sd_RT_s19/model_29029.pt",
+  "S1_SHA256": "d76f9f5030981519a9dcdd2a0068841438f36a397b391d0f93f271a385d7bf13",
+  "S1_AGENT_YAML": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_21-05-24_H19_sd_RT_s19/params/agent.yaml",
+  "REFS_ENV_STAMP": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19_sd/stand/main/phase2/lr/REFS_HW_d76f9f50/suite__omni/seed001/2026-11-28_04-42-58",
+  "CANDIDATES": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-16_task4_pipeline/F19/candidates.yaml",
+  "OVERLAY_CHAIN": "F19_p2a",
+  "S1_OVERLAY": {
+   "KRABBY_OMNI_CMD_POOL": "stand:0.15,fwd:0.14,side_l:0.09,side_r:0.09,back:0.09,omni:0.14,turn:0.1,fwd_turn:0.06,side_l_turn:0.035,side_r_turn:0.035,omni_turn:0.07",
+   "KRABBY_OMNI_SLOTS": "0.15:0.55:0.1:0.2",
+   "KRABBY_OMNI_DIR_BAND": "",
+   "KRABBY_OMNI_FACING": "0.2:1.2",
+   "KRABBY_YAW_W": "0.2",
+   "KRABBY_CLOCK_W": "0.001",
+   "KRABBY_APEX_W": "0.001",
+   "KRABBY_OMNI_CLOCK_HIDE": "1",
+   "KRABBY_OMNI_MIRROR_IMAGES": "fa",
+   "KRABBY_RSI_FRAC": "0",
+   "KRABBY_OMNI_SPEED_ELLIPSE": "0.35:0.35:0.25",
+   "KRABBY_ACTION_BOUND_LOSS": "0.001",
+   "KRABBY_ACTION_BOUND_RAMP": "0.0001:0.001:500",
+   "KRABBY_ACTION_BOUND": "1.1",
+   "KRABBY_STD_PARAM": "soft",
+   "KRABBY_INIT_STD": "0.8",
+   "KRABBY_ENTROPY_COEF": "0.0025",
+   "KRABBY_ACTION_RATE_W": "-0.05",
+   "KRABBY_PPO_HAND_DIAG": "1",
+   "KRABBY_PHASEOUT": "",
+   "KRABBY_FLAT_TERRAIN_GEOM": "field",
+   "KRABBY_FIELD_PAD_R": "1.7",
+   "KRABBY_FIELD_BLOCKS": "14:28",
+   "KRABBY_FIELD_KINDS": "0.4:0.4:0.2",
+   "KRABBY_FIELD_EDGES": "wall",
+   "KRABBY_FLAT_TERRAIN_DIFF": "0.20:1.0",
+   "KRABBY_TERRAIN_PROMOTE": "0.7:0.4"
+  },
+  "REFS_NAME": "REFS_HW_d76f9f50"
+ },
+ "refs_stamps": {
+  "suite__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19_sd/stand/main/phase2/lr/REFS_HW_d76f9f50/suite__omni/seed001/2026-11-28_04-42-58",
+  "walkstop__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19_sd/stand/main/phase2/lr/REFS_HW_d76f9f50/walkstop__omni/seed001/2026-11-28_04-49-47",
+  "field_hard__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19_sd/stand/main/phase2/lr/REFS_HW_d76f9f50/field_hard__omni/seed001/2026-11-28_04-52-19",
+  "field_turn__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19_sd/stand/main/phase2/lr/REFS_HW_d76f9f50/field_turn__omni/seed001/2026-11-28_04-55-51"
+ },
+ "code_state": {
+  "suite__omni@1": {
+   "code_sha": "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+   "eval_sha": "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+   "dirty": false,
+   "dirty_paths": [],
+   "written_at": "2026-11-27T23:49:37",
+   "writer": "phase2 run_arm.sh"
+  },
+  "walkstop__omni@1": {
+   "code_sha": "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+   "eval_sha": "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+   "dirty": false,
+   "dirty_paths": [],
+   "written_at": "2026-11-27T23:52:09",
+   "writer": "phase2 run_arm.sh"
+  },
+  "field_hard__omni@1": {
+   "code_sha": "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+   "eval_sha": "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+   "dirty": false,
+   "dirty_paths": [],
+   "written_at": "2026-11-27T23:55:41",
+   "writer": "phase2 run_arm.sh"
+  },
+  "field_turn__omni@1": {
+   "code_sha": "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+   "eval_sha": "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+   "dirty": false,
+   "dirty_paths": [],
+   "written_at": "2026-11-27T23:57:48",
+   "writer": "phase2 run_arm.sh"
+  }
+ },
+ "walker": {
+  "name": "c1 (RT_s19 model_29500)",
+  "ckpt": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_21-05-24_H19_sd_RT_s19/model_29029.pt",
+  "sha256": "d76f9f5030981519a9dcdd2a0068841438f36a397b391d0f93f271a385d7bf13",
+  "main_copy": {
+   "exists": true,
+   "path": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-10_23-43-01_RT_s19/model_29500.pt",
+   "sha_ok": false,
+   "nlink": 2,
+   "same_inode_as_worktree": false,
+   "needed": false
+  }
+ },
+ "note": "c1 has no Task 4 driver stamp; REFS(c1) suite@1 (Walk-Play, c1, 0 kg, the driver env) stands in, as REFS(TDR) did for TDR (STAND_REPAIR.md section 3)",
+ "written_at": "2026-11-27T23:57:48"
+}

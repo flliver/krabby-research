@@ -1,0 +1,1 @@
+{"at": "2026-11-28T02:13:56", "kind": "STOP", "text": "sel crash TypeError: expected str, bytes or os.PathLike object, not NoneType"}

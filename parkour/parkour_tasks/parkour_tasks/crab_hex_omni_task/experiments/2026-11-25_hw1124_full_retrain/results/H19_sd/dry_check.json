@@ -1,0 +1,111 @@
+{
+ "ok": true,
+ "checked_at": "2026-11-28T03:04:31",
+ "checks": [
+  {
+   "id": "A.eval",
+   "ok": true,
+   "detail": "85 eval stamps; bad []"
+  },
+  {
+   "id": "A.train",
+   "ok": true,
+   "detail": "8 training / DAgger runs; bad []"
+  },
+  {
+   "id": "B.tdr",
+   "ok": true,
+   "detail": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_19-46-19_H19_sd_TDR_s19 vs H19_sd_TDR_s19.train.env: realized knobs = the env"
+  },
+  {
+   "id": "B.tctl",
+   "ok": true,
+   "detail": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_20-22-12_H19_sd_TCTL_s19 vs H19_sd_TCTL_s19.train.env: realized knobs = the env"
+  },
+  {
+   "id": "B.rt",
+   "ok": true,
+   "detail": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_21-05-24_H19_sd_RT_s19 vs RT_train.env: realized knobs = the env"
+  },
+  {
+   "id": "B.student_main",
+   "ok": true,
+   "detail": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_student/2026-11-27_22-23-07_H19_sd_ST_s19 vs RT_distill.env: realized knobs = the env"
+  },
+  {
+   "id": "B.student_tdr",
+   "ok": true,
+   "detail": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_student/2026-11-28_01-46-26_H19_sd_STT_s19 vs TDR_distill.env: realized knobs = the env"
+  },
+  {
+   "id": "C.file",
+   "ok": true,
+   "detail": "4 p3a.stable90 h_meas lines in thresholds_v1_2_hw1124.json: [0.733]"
+  },
+  {
+   "id": "C.rsd_lib",
+   "ok": true,
+   "detail": "rsd_lib.TH_PATH /home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/thresholds_v1_2_hw1124.json; stress_read.TH_PATH /home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/thresholds_v1_2_hw1124.json"
+  },
+  {
+   "id": "C.g1_read",
+   "ok": true,
+   "detail": "TDR L090 es1 h_meas lines {'h_meas.suite': 0.733, 'h_meas.field_light': 0.733}"
+  },
+  {
+   "id": "C.prescreen",
+   "ok": true,
+   "detail": "prescreen level read ['c29078']: h_meas lines [0.733]"
+  },
+  {
+   "id": "D.verdicts",
+   "ok": true,
+   "detail": "[\"G1: INCOMPLETE injected -> 'PASS' (record 2)\", \"RT freeze: proceed (injected, record 3: 'INCOMPLETE' -> 'proceed')\", \"RT confirm: INCOMPLETE injected -> 'ACCEPT' (record 5)\", \"selection main: SELECTED (injected, record 6: 'missing' -> 'SELECTED')\", \"student N: INCOMPLETE injected -> 'PASS' (record 7)\", \"RT pick: PICKED (injected, record 4: 'INCOMPLETE' -> 'first candidate')\", \"selection tdr: SELECTED (injected, record 12: 'missing' -> 'SELECTED')\", \"SN gate main: HALT (injected, record 10: 'HALT' -> 'HALT -> accept_chance')\", \"SH gate main: HALT (injected, record 11: 'HALT' -> 'HALT -> accept_chance')\", \"SN gate tdr: HALT (injected, record 13: 'HALT' -> 'HALT -> accept_chance')\"]; 13 injections recorded; bad {}; record problems []; unknown readers []"
+  },
+  {
+   "id": "D.watch",
+   "ok": true,
+   "detail": "{'slopes': ('INCOMPLETE', True), 'ledge_down': ('INCOMPLETE', True)}; unrecorded []"
+  },
+  {
+   "id": "D.no_stop",
+   "ok": true,
+   "detail": "20 decisions; held []; queue stop None; resolved (acked by the parent, the stage then done) ['train_tdr <- S1_train_tdr', 'rt_prep <- S2_rt_prep', 'stand_preflight <- S3_stand_preflight', 'stand_sh_train <- S4_stand_sh_train', 'stand_sh_read <- S5_stand_sh_read', 'fallback_stand_preflight <- S6_fallback_stand_preflight']"
+  },
+  {
+   "id": "E.tctl",
+   "ok": true,
+   "detail": "injected True; TCTL head True; TCTL row stamps 2 (one per family)"
+  },
+  {
+   "id": "E.g1_not_pass",
+   "ok": true,
+   "detail": "a G1 feed_rt decision with disclose (the not-PASS path)"
+  },
+  {
+   "id": "E.rt_pick_confirm",
+   "ok": true,
+   "detail": "pick c1 (injected); confirm stamps es>=5: pick [5, 9], TDR [5]"
+  },
+  {
+   "id": "E.fallback_line",
+   "ok": true,
+   "detail": "injected True; tdr sel SELECTED; tdr SN head True"
+  },
+  {
+   "id": "E.reanchor",
+   "ok": true,
+   "detail": "sn_reanchor True; sh_reanchor True"
+  },
+  {
+   "id": "E.lazy_rh",
+   "ok": true,
+   "detail": "sh_lazy_rh_read.json True; R_h table True"
+  },
+  {
+   "id": "E.envs",
+   "ok": true,
+   "detail": "{'tdr_train': True, 'tctl_train': True, 'tdr_distill': True, 'rt_train': True, 'rt_distill': True, 'tdr_recorded': True, 'tctl_recorded': True}"
+  }
+ ]
+}

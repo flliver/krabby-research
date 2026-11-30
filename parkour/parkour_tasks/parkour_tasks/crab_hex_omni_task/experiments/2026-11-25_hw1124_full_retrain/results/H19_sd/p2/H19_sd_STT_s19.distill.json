@@ -1,0 +1,37 @@
+{
+ "name": "H19_sd_STT_s19",
+ "teacher": {
+  "ckpt": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_19-46-19_H19_sd_TDR_s19/model_29010.pt",
+  "sha256": "de6dcb7af325120bd78c6706765713c177458e775d2e1a847a7379d9b037418f",
+  "iter": 29010,
+  "counter": 30471,
+  "learning_rate": 1.5000000000000005e-05,
+  "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_19-46-19_H19_sd_TDR_s19",
+  "name": "H19_sd_TDR_s19",
+  "recorded_at": "2026-11-27T19:47:10"
+ },
+ "env_file": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/envs/H19_sd/p2/TDR_distill.env",
+ "env_sha256": "e0fe740e4465b6134a3e928c10024d203f499e7efb800ebca95cbe2677fe9c80",
+ "argv": [
+  "bash",
+  "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/tools/pipeline/distill.sh",
+  "--name",
+  "H19_sd_STT_s19",
+  "--checkpoint",
+  "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_19-46-19_H19_sd_TDR_s19/model_29010.pt",
+  "--env-file",
+  "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/envs/H19_sd/p2/TDR_distill.env",
+  "--seed",
+  "19",
+  "--iterations",
+  "50",
+  "--num-envs",
+  "192",
+  "--task",
+  "Isaac-Crab-Hex-Omni-Student-v0",
+  "--experiment",
+  "crab_hex_omni_student",
+  "--wait-idle"
+ ],
+ "launched_at": "2026-11-28T01:46:15"
+}

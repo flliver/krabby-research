@@ -346,3 +346,6 @@ plan approved to execute 2026-11-26 ("Go").
   0.85 is above TDR's 0.76 on the same env seeds. REPORT §3 / §6 / §7 updated; BAKE_PLAN.md written (TDR as the walker
   of record, the stand nets carry its estimator; every H19 stage bundled, F19 precedent; the record's lineage to
   `superseded` with files kept; plant -> A15+B_hw1124; merge separate). Waits for Nick's bake yes.
+- 2026-11-30 BAKE APPROVED: Nick "Yes, bake" (answering "Bake H19 as the omni policy of record per BAKE_PLAN.md?",
+  options: yes as planned with every H19 stage bundled / heads only / no bake). Executing BAKE_PLAN.md §4 with its §3
+  defaults; nothing pushed, no merge.

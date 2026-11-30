@@ -1,0 +1,215 @@
+{
+ "run": "H19",
+ "decisions": [
+  {
+   "n": 1,
+   "at": "2026-11-28T03:08:24",
+   "stage": "tstar_check",
+   "by": "queue (decide-record-notify, CHARTER D4)",
+   "action": "proceed",
+   "why": "T* p3c max_stable 270 kg: G1's top nominal cell is L270 (D13)",
+   "inputs": {
+    "tstar": {
+     "stage": "p3c",
+     "ckpt": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_14-47-43_seed19_X09_p3c_A15pB_hw1124/model_28991.pt",
+     "sha256": "108a36f47644f03a1205bae9763d8ff412fb3821980cb98fa3bea9e52e99b8ec",
+     "iteration": 28991,
+     "max_stable": 270,
+     "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_14-47-43_seed19_X09_p3c_A15pB_hw1124",
+     "tag": "seed19_X09_p3c_A15pB_hw1124",
+     "counter": 30450,
+     "learning_rate": 1.0000000000000004e-05,
+     "orch_log": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/orchestrator.log",
+     "orch_line": 34,
+     "train_log": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/logs/seed19_X09_p3c_A15pB_hw1124_train.log",
+     "params": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_14-47-43_seed19_X09_p3c_A15pB_hw1124/params",
+     "env": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/envs/p3c.env",
+     "distill_env": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/envs/p3c.distill.env",
+     "train_env": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/envs/p3c.train.env",
+     "row_env": {
+      "field_hard": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/envs/p3c.field_hard.env",
+      "field_light": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/envs/p3c.field_light.env",
+      "field_suite": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/envs/p3c.field_suite.env",
+      "field_turn": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/envs/p3c.field_turn.env",
+      "ring_obst": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/envs/p3c.ring_obst.env"
+     },
+     "trained": [
+      "stand",
+      "fwd",
+      "side",
+      "back",
+      "diag",
+      "turn",
+      "move_turn"
+     ],
+     "trained_csv": "stand,fwd,side,back,diag,turn,move_turn",
+     "driver_suite_root": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/gait_eval/omni_phases/H19/seed19_X09_p3c_A15pB_hw1124/suite__omni/seed001"
+    }
+   }
+  },
+  {
+   "n": 2,
+   "at": "2026-11-28T10:02:53",
+   "stage": "g1",
+   "by": "queue (decide-record-notify, CHARTER D4)",
+   "action": "stop",
+   "why": "G1 FAIL-REGRESSION: N ok True, R FAIL (a G1 N or R failure: stop and ask)",
+   "verdict": "FAIL-REGRESSION",
+   "parts": {
+    "n_cells": {
+     "T00_nominal_L000_A": "pass",
+     "T00_nominal_L090_A": "pass",
+     "T00_nominal_L270_A": "pass"
+    },
+    "n_pooled": {
+     "T00_nominal_L000_A": true,
+     "T00_nominal_L090_A": true,
+     "T00_nominal_L270_A": true
+    },
+    "r": "FAIL",
+    "n_ok": true,
+    "r_ok": false
+   },
+   "inputs": {
+    "g1": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/results/H19/rsd/g1.json",
+    "verdict": "FAIL-REGRESSION"
+   }
+  },
+  {
+   "n": 3,
+   "at": "2026-11-28T12:29:54",
+   "stage": "g1",
+   "by": "parent",
+   "action": "feed_rt",
+   "why": "G1 FAIL-REGRESSION: N ok True, R FAIL (a G1 N or R failure: stop and ask) -- RESOLVED BY THE PARENT: feed_rt",
+   "verdict": "FAIL-REGRESSION",
+   "parts": {
+    "n_cells": {
+     "T00_nominal_L000_A": "pass",
+     "T00_nominal_L090_A": "pass",
+     "T00_nominal_L270_A": "pass"
+    },
+    "n_pooled": {
+     "T00_nominal_L000_A": true,
+     "T00_nominal_L090_A": true,
+     "T00_nominal_L270_A": true
+    },
+    "r": "FAIL",
+    "n_ok": true,
+    "r_ok": false
+   },
+   "overridden": true,
+   "inputs": {
+    "g1": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/results/H19/rsd/g1.json",
+    "verdict": "FAIL-REGRESSION"
+   }
+  },
+  {
+   "n": 4,
+   "at": "2026-11-28T15:08:27",
+   "stage": "rt_freeze",
+   "by": "queue (decide-record-notify, CHARTER D4)",
+   "action": "proceed",
+   "why": "RT re-freeze: gated ['slopes', 'ledge_up', 'ledge_down', 'pits', 'rubble'], screening bands {'slopes': 'b3', 'ledge_down': 'b2'} (D10)",
+   "bands": {
+    "slopes": "b3",
+    "ledge_down": "b2"
+   },
+   "gated": [
+    "slopes",
+    "ledge_up",
+    "ledge_down",
+    "pits",
+    "rubble"
+   ],
+   "solved": [
+    "hills",
+    "gravel"
+   ],
+   "inputs": {
+    "thresholds": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/thresholds_rough_hw1124_H19.json",
+    "sha256": "affe379345ed2332b5655f0a0ef24a05ebefe07dbb842882e0d3e0f908f1f4df"
+   }
+  },
+  {
+   "n": 5,
+   "at": "2026-11-28T17:07:41",
+   "stage": "rt_pick",
+   "by": "queue (decide-record-notify, CHARTER D4)",
+   "action": "fallback_tdr",
+   "why": "D14: empty pick pool (Q is empty: no candidate gains on both slopes and ledge_down without a regression -- stop and ask) -> TDR is the teacher for the student and stands (disclosed)",
+   "inputs": {
+    "selection": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/results/H19/rt/selection.json",
+    "sha256": "98aed7eb21d3abab8406ffdb365af1fd6943ebb8e1f8f6c0b5666bee39e3b7f4"
+   }
+  },
+  {
+   "n": 6,
+   "at": "2026-11-29T05:37:51",
+   "stage": "selection_main",
+   "by": "queue (decide-record-notify, CHARTER D4)",
+   "action": "continue",
+   "why": "student pick c35000",
+   "pick": {
+    "cand": "c35000",
+    "ckpt": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_student/2026-11-28_17-07-52_H19_ST_s19/model_35000.pt",
+    "sha256": "8327babd1e481438bf0fdf4d3e28f92aa2a58fb6aa2589d95bef0b944821876e",
+    "iter": 35000,
+    "teacher": "TEACHER",
+    "policy": "PICK"
+   },
+   "inputs": {
+    "sel": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/results/H19/p2/main/sel.json"
+   }
+  },
+  {
+   "n": 7,
+   "at": "2026-11-29T06:53:05",
+   "stage": "student_read",
+   "by": "queue (decide-record-notify, CHARTER D4)",
+   "action": "continue",
+   "why": "student N PASS",
+   "inputs": {
+    "n": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/results/H19/p2/main/student_n.json",
+    "verdict": "PASS"
+   }
+  },
+  {
+   "n": 8,
+   "at": "2026-11-29T11:31:54",
+   "stage": "stand_sn_read",
+   "by": "queue (decide-record-notify, CHARTER D4)",
+   "action": "accept_chance",
+   "why": "P2ST sn_read END rc=4 SN gate HALT; not re-anchored: [\"stand.D1.G3.walkstop stand falls (count) es1 <= max(1, Z1's count)\", \"stand.D1.G3.walkstop stand falls (count) es2 <= max(1, Z1's count)\"] (R / HOLD lazy controls or the user's call: STAND_REPAIR.md section 4; P2.md 'Other stand HALT') -> accept-chance after the re-anchor rules (PLAN Rules; cause undetermined)",
+   "disclose": true,
+   "inputs": {
+    "note": "P2ST sn_read END rc=4 SN gate HALT; not re-anchored: [\"stand.D1.G3.walkstop stand falls (count) es1 <= max(1, Z1's count)\", \"stand.D1.G3.walkstop stand falls (count) es2 <= max(1, Z1's count)\"] (R / HOLD lazy controls or the user's call: STAND_REPAIR.md section 4; P2.md 'Other stand HALT')",
+    "gate": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/results/H19/stand/main/gates/sn.json",
+    "gate_sha256": "3c97b0b0379a5c9ac301678103641ec282cb2089f81bc4bc030d548702f1f082"
+   }
+  },
+  {
+   "n": 9,
+   "at": "2026-11-29T15:05:52",
+   "stage": "stand_sh_read",
+   "by": "queue (decide-record-notify, CHARTER D4)",
+   "action": "accept_chance",
+   "why": "P2ST sh_read END rc=4 SH gate HALT; not covered: [\"stand.D2.K5.G3.walkstop stand falls (count) es1 <= max(1, Z1's count)\", \"stand.D2.K5.G3.walkstop stand falls (count) es2 <= max(1, Z1's count)\"] (lazy controls exhausted: the user's call; STAND_REPAIR.md section 4, P2.md Decision rules) -> accept-chance after the re-anchor rules (PLAN Rules; cause undetermined)",
+   "disclose": true,
+   "inputs": {
+    "note": "P2ST sh_read END rc=4 SH gate HALT; not covered: [\"stand.D2.K5.G3.walkstop stand falls (count) es1 <= max(1, Z1's count)\", \"stand.D2.K5.G3.walkstop stand falls (count) es2 <= max(1, Z1's count)\"] (lazy controls exhausted: the user's call; STAND_REPAIR.md section 4, P2.md Decision rules)",
+    "gate": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/results/H19/stand/main/gates/sh.json",
+    "gate_sha256": "90ba90321052e5d9186d1cfeb7982a0fe7c4767de34d48e523fcfd5174d83c04"
+   }
+  },
+  {
+   "n": 10,
+   "at": "2026-11-29T15:05:52",
+   "stage": "done",
+   "by": "queue (decide-record-notify, CHARTER D4)",
+   "action": "done",
+   "why": "the chain ran to its end",
+   "inputs": {}
+  }
+ ]
+}

@@ -1,0 +1,75 @@
+{
+ "at": "2026-11-29T15:13:43",
+ "controls_source": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/results/H19/stand/main/sn_calib.json",
+ "tol": 0.03,
+ "plan_line": 1.095,
+ "mode": "measured",
+ "refs_stamps": {
+  "suite es1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/suite__omni/seed001/2026-11-29_11-59-39",
+  "suite es2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/suite__omni/seed002/2026-11-29_12-06-35",
+  "walkstop es1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/walkstop__omni/seed001/2026-11-29_12-13-28",
+  "walkstop es2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/walkstop__omni/seed002/2026-11-29_12-16-00"
+ },
+ "refs": {
+  "suite es1": 0.94332,
+  "walkstop es1": 0.94489,
+  "suite es2": 0.94366,
+  "walkstop es2": 0.9445
+ },
+ "lines": {
+  "suite es1": {
+   "refs": 0.94332,
+   "controls": {
+    "R": 0.9186,
+    "HOLD": 0.9186
+   },
+   "controls_spare_m": -0.00528,
+   "head_like_controls_fails_strict_line": false,
+   "refs_at_or_below_plan_line": true,
+   "class": "CONTROLS_PASS_HEAD_FAIL_IS_HALT",
+   "knife_edge": false
+  },
+  "walkstop es1": {
+   "refs": 0.94489,
+   "controls": {
+    "R": 0.91563,
+    "HOLD": 0.91607
+   },
+   "controls_spare_m": -0.00118,
+   "head_like_controls_fails_strict_line": false,
+   "refs_at_or_below_plan_line": true,
+   "class": "CONTROLS_PASS_HEAD_FAIL_IS_HALT",
+   "knife_edge": true
+  },
+  "suite es2": {
+   "refs": 0.94366,
+   "controls": {
+    "R": 0.91795,
+    "HOLD": 0.91795
+   },
+   "controls_spare_m": -0.00429,
+   "head_like_controls_fails_strict_line": false,
+   "refs_at_or_below_plan_line": true,
+   "class": "CONTROLS_PASS_HEAD_FAIL_IS_HALT",
+   "knife_edge": true
+  },
+  "walkstop es2": {
+   "refs": 0.9445,
+   "controls": {
+    "R": 0.91546,
+    "HOLD": 0.91621
+   },
+   "controls_spare_m": -0.00171,
+   "head_like_controls_fails_strict_line": false,
+   "refs_at_or_below_plan_line": true,
+   "class": "CONTROLS_PASS_HEAD_FAIL_IS_HALT",
+   "knife_edge": true
+  }
+ },
+ "notify": [
+  "suite es1",
+  "walkstop es1",
+  "suite es2",
+  "walkstop es2"
+ ]
+}

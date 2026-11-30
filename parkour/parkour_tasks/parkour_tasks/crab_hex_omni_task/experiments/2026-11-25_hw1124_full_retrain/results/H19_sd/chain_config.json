@@ -1,0 +1,158 @@
+{
+ "schema": "hwc_chain_v1",
+ "run": "H19_sd",
+ "dry": true,
+ "built_at": "2026-11-27T19:16:06",
+ "spec": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/pipeline.yaml",
+ "spec_sha256": "3663c9143c16a3a7debc07f60321b7809d7fc754e930bc35fd20d72a5eb9e874",
+ "pipeline_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19",
+ "plant": "A15+B_hw1124",
+ "plant_env": {
+  "KRABBY_PLANT": "A15+B_hw1124",
+  "KRABBY_HEX_USD_PATH": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/assets/variants/crab_simple__splay15_axis2p5in_body194lb_hw1124.usda",
+  "KRABBY_LEG_GEOMETRY": "hw_2026_11_24",
+  "KRABBY_HIP_ACTUATOR": "yh8_500",
+  "KRABBY_HEX_SPAWN_Z": "0.940"
+ },
+ "leg_geometry": "hw_2026_11_24",
+ "spawn_z": 0.94,
+ "rod_rated": [
+  0.0266,
+  0.0335
+ ],
+ "thresholds": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/thresholds_v1_2_hw1124.json",
+ "h_meas_line": 0.733,
+ "pin": {
+  "code_sha": "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+  "eval_sha": "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+  "lock_sha256": "6380ce8d35c566fe7c686643e58af0e412d6e0ce69d294ddbed8d33bea8f1277"
+ },
+ "tstar": {
+  "stage": "p3c",
+  "ckpt": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_14-47-43_seed19_X09_p3c_A15pB_hw1124/model_28991.pt",
+  "sha256": "108a36f47644f03a1205bae9763d8ff412fb3821980cb98fa3bea9e52e99b8ec",
+  "iteration": 28991,
+  "max_stable": 270,
+  "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_14-47-43_seed19_X09_p3c_A15pB_hw1124",
+  "tag": "seed19_X09_p3c_A15pB_hw1124",
+  "counter": 30450,
+  "learning_rate": 1.0000000000000004e-05,
+  "orch_log": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/orchestrator.log",
+  "orch_line": 34,
+  "train_log": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/logs/seed19_X09_p3c_A15pB_hw1124_train.log",
+  "params": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_14-47-43_seed19_X09_p3c_A15pB_hw1124/params",
+  "env": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/envs/p3c.env",
+  "distill_env": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/envs/p3c.distill.env",
+  "train_env": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/envs/p3c.train.env",
+  "row_env": {
+   "field_hard": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/envs/p3c.field_hard.env",
+   "field_light": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/envs/p3c.field_light.env",
+   "field_suite": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/envs/p3c.field_suite.env",
+   "field_turn": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/envs/p3c.field_turn.env",
+   "ring_obst": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/envs/p3c.ring_obst.env"
+  },
+  "trained": [
+   "stand",
+   "fwd",
+   "side",
+   "back",
+   "diag",
+   "turn",
+   "move_turn"
+  ],
+  "trained_csv": "stand,fwd,side,back,diag,turn,move_turn",
+  "driver_suite_root": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/gait_eval/omni_phases/H19/seed19_X09_p3c_A15pB_hw1124/suite__omni/seed001"
+ },
+ "levels": {
+  "0": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/envs/levels/L000.env",
+  "45": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/envs/levels/L045.env",
+  "90": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/envs/levels/L090.env",
+  "135": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/envs/levels/L135.env",
+  "180": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/envs/levels/L180.env",
+  "225": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/envs/levels/L225.env",
+  "270": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/envs/levels/L270.env"
+ },
+ "top_kg": 270,
+ "out": {
+  "root": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19_sd",
+  "rsd": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19_sd/rsd",
+  "rt": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19_sd/rt",
+  "p2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19_sd/p2",
+  "stand": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19_sd/stand",
+  "queue": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19_sd/queue"
+ },
+ "results": {
+  "root": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/results/H19_sd",
+  "rsd": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/results/H19_sd/rsd",
+  "rt": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/results/H19_sd/rt",
+  "p2": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/results/H19_sd/p2",
+  "stand": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/results/H19_sd/stand"
+ },
+ "envs": {
+  "root": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/envs/H19_sd",
+  "rsd": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/envs/H19_sd/rsd",
+  "rt": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/envs/H19_sd/rt",
+  "p2": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/envs/H19_sd/p2"
+ },
+ "names": {
+  "tdr": "H19_sd_TDR_s19",
+  "tctl": "H19_sd_TCTL_s19",
+  "rt": "H19_sd_RT_s19",
+  "st": "H19_sd_ST_s19",
+  "st_tdr": "H19_sd_STT_s19"
+ },
+ "iters": {
+  "tdr": 20,
+  "tctl": 20,
+  "rt": 20,
+  "distill": 50,
+  "sn": 20,
+  "sh": 20
+ },
+ "seed": 19,
+ "num_envs": 256,
+ "distill_envs": 192,
+ "tdr_dr": "0.6:1.35:12000",
+ "heads": {
+  "tdr": {
+   "ckpt": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_19-46-19_H19_sd_TDR_s19/model_29010.pt",
+   "sha256": "de6dcb7af325120bd78c6706765713c177458e775d2e1a847a7379d9b037418f",
+   "iter": 29010,
+   "counter": 30471,
+   "learning_rate": 1.5000000000000005e-05,
+   "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_19-46-19_H19_sd_TDR_s19",
+   "name": "H19_sd_TDR_s19",
+   "recorded_at": "2026-11-27T19:47:10"
+  },
+  "tctl": {
+   "ckpt": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_20-22-12_H19_sd_TCTL_s19/model_29010.pt",
+   "sha256": "d0cfd4f04af40d4c4a40ce11738add150f0048c16e0f9f9a3a3862f6b6a13467",
+   "iter": 29010,
+   "counter": 30471,
+   "learning_rate": 1e-05,
+   "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_20-22-12_H19_sd_TCTL_s19",
+   "name": "H19_sd_TCTL_s19",
+   "recorded_at": "2026-11-27T20:23:02"
+  },
+  "teacher": {
+   "ckpt": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_21-05-24_H19_sd_RT_s19/model_29029.pt",
+   "sha256": "d76f9f5030981519a9dcdd2a0068841438f36a397b391d0f93f271a385d7bf13",
+   "iter": 29029,
+   "counter": 30492,
+   "learning_rate": 2.2500000000000005e-05,
+   "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_21-05-24_H19_sd_RT_s19",
+   "cid": "c1",
+   "its_after_tdr": 19,
+   "role": "teacher",
+   "source": "RT pick",
+   "suite_slots": {
+    "1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19_sd/rt/lr/RTA_d76f9f50_R_suite/suite__omni/seed001",
+    "2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19_sd/rt/lr/RTA_d76f9f50_R_suite/suite__omni/seed002"
+   },
+   "recorded_at": "2026-11-27T22:22:56"
+  }
+ },
+ "dry_mode": "short",
+ "source_run": "H19",
+ "short_dry_rule": "CHARTER D16 (Nick 2026-11-26): the short post-T* dry -- 20-iteration stand-ins (distill 50); ONE row per row family in every row launcher (the first of each family in launch order; rsd_gate: per (role, kind, family) with a selection level row its own family, the nominal L090 es1 cell-seed kept first; hw_rt: per (policy, family); the stand rows: per row family); every conditional branch forced through INJECT.json; a reader verdict one row cannot give is INJECTED and RECORDED (injected_verdicts.json + notify.jsonl), never read as a real verdict"
+}

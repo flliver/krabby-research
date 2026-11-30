@@ -1,0 +1,961 @@
+{
+ "schema": 1,
+ "run": "H19",
+ "created": "2026-11-26T18:20:42",
+ "status": "done",
+ "pin": {
+  "lock_sha256": "6380ce8d35c566fe7c686643e58af0e412d6e0ce69d294ddbed8d33bea8f1277",
+  "at": "2026-11-26T18:20:42",
+  "code_sha": "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+  "eval_sha": "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17"
+ },
+ "stages": {
+  "s1": {
+   "status": "pass",
+   "history": [
+    {
+     "at": "2026-11-26T18:20:42",
+     "from": "pending",
+     "to": "training",
+     "why": "launch"
+    },
+    {
+     "at": "2026-11-26T20:45:46",
+     "from": "training",
+     "to": "rows",
+     "why": "head recorded"
+    },
+    {
+     "at": "2026-11-26T20:49:26",
+     "from": "rows",
+     "to": "gate",
+     "why": "rows done"
+    },
+    {
+     "at": "2026-11-26T20:49:27",
+     "from": "gate",
+     "to": "pass",
+     "why": "gate PASS"
+    }
+   ],
+   "unit": "cands-H19-1795735243",
+   "live_resolve": {
+    "state": "ok",
+    "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-11-26_18-20-54_seed19_X01_s1_A15pB_hw1124",
+    "why": "the driver is evaluating the window it just trained (seed19_X01_s1_A15pB_hw1124_suite__omni): 2026-11-26_18-20-54_seed19_X01_s1_A15pB_hw1124 as resolved during training",
+    "window": {
+     "started": "2026-11-26T18:20:43",
+     "resume": null,
+     "target_final": 5999,
+     "phase": "1b"
+    },
+    "tag": "seed19_X01_s1_A15pB_hw1124",
+    "log": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/logs/seed19_X01_s1_A15pB_hw1124_train.log",
+    "at": "2026-11-26T20:37:06"
+   },
+   "live": {
+    "last_rc": 0,
+    "last": 5999,
+    "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-11-26_18-20-54_seed19_X01_s1_A15pB_hw1124"
+   },
+   "gate": {
+    "verdict": "PASS",
+    "path": "parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/gates/s1.json"
+   }
+  },
+  "c4": {
+   "status": "pass",
+   "history": [
+    {
+     "at": "2026-11-26T20:49:27",
+     "from": "pending",
+     "to": "training",
+     "why": "launch"
+    },
+    {
+     "at": "2026-11-26T21:32:03",
+     "from": "training",
+     "to": "rows",
+     "why": "head recorded"
+    },
+    {
+     "at": "2026-11-26T21:35:41",
+     "from": "rows",
+     "to": "gate",
+     "why": "rows done"
+    },
+    {
+     "at": "2026-11-26T21:35:42",
+     "from": "gate",
+     "to": "pass",
+     "why": "gate PASS"
+    }
+   ],
+   "unit": "cands-H19-1795744168",
+   "live_resolve": {
+    "state": "ok",
+    "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-11-26_20-49-39_seed19_X02_c4_A15pB_hw1124",
+    "why": "the driver is evaluating the window it just trained (seed19_X02_c4_A15pB_hw1124_suite__omni): 2026-11-26_20-49-39_seed19_X02_c4_A15pB_hw1124 as resolved during training",
+    "window": {
+     "started": "2026-11-26T20:49:28",
+     "resume": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-11-26_18-20-54_seed19_X01_s1_A15pB_hw1124/model_5999.pt",
+     "target_final": 7498,
+     "phase": "1a"
+    },
+    "tag": "seed19_X02_c4_A15pB_hw1124",
+    "log": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/logs/seed19_X02_c4_A15pB_hw1124_train.log",
+    "at": "2026-11-26T21:23:52"
+   },
+   "live": {
+    "last_rc": 0,
+    "last": 7498,
+    "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-11-26_20-49-39_seed19_X02_c4_A15pB_hw1124"
+   },
+   "gate": {
+    "verdict": "PASS",
+    "path": "parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/gates/c4.json"
+   }
+  },
+  "c5": {
+   "status": "pass",
+   "history": [
+    {
+     "at": "2026-11-26T21:35:42",
+     "from": "pending",
+     "to": "training",
+     "why": "launch"
+    },
+    {
+     "at": "2026-11-26T22:18:13",
+     "from": "training",
+     "to": "rows",
+     "why": "head recorded"
+    },
+    {
+     "at": "2026-11-26T22:21:49",
+     "from": "rows",
+     "to": "gate",
+     "why": "rows done"
+    },
+    {
+     "at": "2026-11-26T22:21:51",
+     "from": "gate",
+     "to": "pass",
+     "why": "gate PASS"
+    }
+   ],
+   "unit": "cands-H19-1795746942",
+   "live_resolve": {
+    "state": "ok",
+    "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-11-26_21-35-54_seed19_X03_c5_A15pB_hw1124",
+    "why": "the driver is evaluating the window it just trained (seed19_X03_c5_A15pB_hw1124_suite__omni): 2026-11-26_21-35-54_seed19_X03_c5_A15pB_hw1124 as resolved during training",
+    "window": {
+     "started": "2026-11-26T21:35:43",
+     "resume": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-11-26_20-49-39_seed19_X02_c4_A15pB_hw1124/model_7498.pt",
+     "target_final": 8997,
+     "phase": "1a"
+    },
+    "tag": "seed19_X03_c5_A15pB_hw1124",
+    "log": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/logs/seed19_X03_c5_A15pB_hw1124_train.log",
+    "at": "2026-11-26T22:10:02"
+   },
+   "live": {
+    "last_rc": 0,
+    "last": 8997,
+    "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-11-26_21-35-54_seed19_X03_c5_A15pB_hw1124"
+   },
+   "gate": {
+    "verdict": "PASS",
+    "path": "parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/gates/c5.json"
+   }
+  },
+  "c6": {
+   "status": "pass",
+   "history": [
+    {
+     "at": "2026-11-26T22:21:51",
+     "from": "pending",
+     "to": "training",
+     "why": "launch"
+    },
+    {
+     "at": "2026-11-26T23:16:40",
+     "from": "training",
+     "to": "rows",
+     "why": "head recorded"
+    },
+    {
+     "at": "2026-11-26T23:24:03",
+     "from": "rows",
+     "to": "gate",
+     "why": "rows done"
+    },
+    {
+     "at": "2026-11-26T23:24:04",
+     "from": "gate",
+     "to": "pass",
+     "why": "gate PASS"
+    }
+   ],
+   "unit": "cands-H19-1795749711",
+   "live_resolve": {
+    "state": "ok",
+    "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-11-26_22-22-02_seed19_X04_c6_A15pB_hw1124",
+    "why": "the driver is evaluating the window it just trained (seed19_X04_c6_A15pB_hw1124_suite__omni): 2026-11-26_22-22-02_seed19_X04_c6_A15pB_hw1124 as resolved during training",
+    "window": {
+     "started": "2026-11-26T22:21:52",
+     "resume": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-11-26_21-35-54_seed19_X03_c5_A15pB_hw1124/model_8997.pt",
+     "target_final": 10996,
+     "phase": "1a"
+    },
+    "tag": "seed19_X04_c6_A15pB_hw1124",
+    "log": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/logs/seed19_X04_c6_A15pB_hw1124_train.log",
+    "at": "2026-11-26T23:08:26"
+   },
+   "live": {
+    "last_rc": 0,
+    "last": 10996,
+    "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-11-26_22-22-02_seed19_X04_c6_A15pB_hw1124"
+   },
+   "gate": {
+    "verdict": "PASS",
+    "path": "parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/gates/c6.json"
+   }
+  },
+  "c6x": {
+   "status": "pass",
+   "history": [
+    {
+     "at": "2026-11-26T23:24:04",
+     "from": "pending",
+     "to": "training",
+     "why": "launch"
+    },
+    {
+     "at": "2026-11-27T01:02:43",
+     "from": "training",
+     "to": "rows",
+     "why": "head recorded"
+    },
+    {
+     "at": "2026-11-27T01:30:54",
+     "from": "rows",
+     "to": "gate",
+     "why": "rows done"
+    },
+    {
+     "at": "2026-11-27T01:30:55",
+     "from": "gate",
+     "to": "pass",
+     "why": "gate PASS"
+    }
+   ],
+   "unit": "cands-H19-1795753444",
+   "live_resolve": {
+    "state": "ok",
+    "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-11-26_23-24-16_seed19_X05_c6x_A15pB_hw1124",
+    "why": "the driver is evaluating the window it just trained (seed19_X05_c6x_A15pB_hw1124_suite__omni): 2026-11-26_23-24-16_seed19_X05_c6x_A15pB_hw1124 as resolved during training",
+    "window": {
+     "started": "2026-11-26T23:24:05",
+     "resume": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-11-26_22-22-02_seed19_X04_c6_A15pB_hw1124/model_10996.pt",
+     "target_final": 14995,
+     "phase": "1a"
+    },
+    "tag": "seed19_X05_c6x_A15pB_hw1124",
+    "log": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/logs/seed19_X05_c6x_A15pB_hw1124_train.log",
+    "at": "2026-11-27T00:54:14"
+   },
+   "live": {
+    "last_rc": 0,
+    "last": 14995,
+    "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-11-26_23-24-16_seed19_X05_c6x_A15pB_hw1124"
+   },
+   "gate": {
+    "verdict": "PASS",
+    "path": "parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/gates/c6x.json"
+   }
+  },
+  "p2a": {
+   "status": "pass",
+   "history": [
+    {
+     "at": "2026-11-27T01:30:55",
+     "from": "pending",
+     "to": "training",
+     "why": "launch"
+    },
+    {
+     "at": "2026-11-27T03:45:23",
+     "from": "training",
+     "to": "rows",
+     "why": "head recorded"
+    },
+    {
+     "at": "2026-11-27T05:51:05",
+     "from": "rows",
+     "to": "gate",
+     "why": "rows done"
+    },
+    {
+     "at": "2026-11-27T05:51:06",
+     "from": "gate",
+     "to": "pass",
+     "why": "gate PASS"
+    }
+   ],
+   "unit": "cands-H19-1795761056",
+   "live_resolve": {
+    "state": "ok",
+    "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_01-31-07_seed19_X06_p2a_A15pB_hw1124",
+    "why": "the driver is evaluating the window it just trained (seed19_X06_p2a_A15pB_hw1124_suite__omni): 2026-11-27_01-31-07_seed19_X06_p2a_A15pB_hw1124 as resolved during training",
+    "window": {
+     "started": "2026-11-27T01:30:56",
+     "resume": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-11-26_23-24-16_seed19_X05_c6x_A15pB_hw1124/model_14995.pt",
+     "target_final": 19994,
+     "phase": "2a"
+    },
+    "tag": "seed19_X06_p2a_A15pB_hw1124",
+    "log": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/logs/seed19_X06_p2a_A15pB_hw1124_train.log",
+    "at": "2026-11-27T03:38:53"
+   },
+   "live": {
+    "last_rc": 0,
+    "last": 19994,
+    "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_01-31-07_seed19_X06_p2a_A15pB_hw1124"
+   },
+   "gate": {
+    "verdict": "PASS",
+    "path": "parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/gates/p2a.json"
+   }
+  },
+  "p3a": {
+   "status": "pass",
+   "history": [
+    {
+     "at": "2026-11-27T05:51:06",
+     "from": "pending",
+     "to": "training",
+     "why": "launch"
+    },
+    {
+     "at": "2026-11-27T07:14:57",
+     "from": "training",
+     "to": "rows",
+     "why": "head recorded"
+    },
+    {
+     "at": "2026-11-27T09:55:56",
+     "from": "rows",
+     "to": "gate",
+     "why": "rows done"
+    },
+    {
+     "at": "2026-11-27T09:56:01",
+     "from": "gate",
+     "to": "pass",
+     "why": "gate PASS"
+    }
+   ],
+   "unit": "cands-H19-1795776666",
+   "live_resolve": {
+    "state": "ok",
+    "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_05-51-17_seed19_X07_p3a_A15pB_hw1124",
+    "why": "the driver is evaluating the window it just trained (seed19_X07_p3a_A15pB_hw1124_suite__omni): 2026-11-27_05-51-17_seed19_X07_p3a_A15pB_hw1124 as resolved during training",
+    "window": {
+     "started": "2026-11-27T05:51:07",
+     "resume": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_01-31-07_seed19_X06_p2a_A15pB_hw1124/model_19994.pt",
+     "target_final": 22993,
+     "phase": "2a"
+    },
+    "tag": "seed19_X07_p3a_A15pB_hw1124",
+    "log": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/logs/seed19_X07_p3a_A15pB_hw1124_train.log",
+    "at": "2026-11-27T07:08:39"
+   },
+   "live": {
+    "last_rc": 0,
+    "last": 22993,
+    "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_05-51-17_seed19_X07_p3a_A15pB_hw1124"
+   },
+   "curve": {
+    "0": true,
+    "45": true,
+    "90": true,
+    "135": true,
+    "180": true,
+    "225": false
+   },
+   "zero_kg": {
+    "verdict": "PASS",
+    "max_margin_used": 0.6248763358862129,
+    "fails": [],
+    "translate_statistic": "track_err",
+    "thresholds_version": "v1.2",
+    "watch_exceeds": [],
+    "watch_reads": [
+     {
+      "statistic": "ratio fwd",
+      "row": "suite es1",
+      "head": 1.0418248908258048,
+      "p2a": 0.9874891204863866,
+      "worse_by": -0.054335770339418166,
+      "margin": 0.05080366659411929,
+      "exceeds": false
+     },
+     {
+      "statistic": "ratio side",
+      "row": "suite es1",
+      "head": 0.9814921049485628,
+      "p2a": 0.9412616826834856,
+      "worse_by": -0.040230422265077115,
+      "margin": 0.021192113444669265,
+      "exceeds": false
+     },
+     {
+      "statistic": "ratio back",
+      "row": "suite es1",
+      "head": 1.0426390051397254,
+      "p2a": 1.0115276158525686,
+      "worse_by": -0.031111389287156843,
+      "margin": 0.06167028713341018,
+      "exceeds": false
+     },
+     {
+      "statistic": "ratio diag",
+      "row": "suite es1",
+      "head": 1.0061075854121895,
+      "p2a": 0.9174823473763316,
+      "worse_by": -0.08862523803585787,
+      "margin": 0.02906521009413416,
+      "exceeds": false
+     },
+     {
+      "statistic": "|ratio-1| move_turn",
+      "row": "suite es1",
+      "head": 0.18938795864103364,
+      "p2a": 0.21281679025707723,
+      "worse_by": -0.02342883161604359,
+      "margin": 0.03667322787953111,
+      "exceeds": false
+     },
+     {
+      "statistic": "ratio fwd",
+      "row": "suite es2",
+      "head": 1.0437910415972023,
+      "p2a": 0.9879549674337158,
+      "worse_by": -0.05583607416348646,
+      "margin": 0.05080366659411929,
+      "exceeds": false
+     },
+     {
+      "statistic": "ratio side",
+      "row": "suite es2",
+      "head": 0.9786397020665092,
+      "p2a": 0.9426026757879277,
+      "worse_by": -0.03603702627858152,
+      "margin": 0.021192113444669265,
+      "exceeds": false
+     },
+     {
+      "statistic": "ratio back",
+      "row": "suite es2",
+      "head": 1.0485387466934015,
+      "p2a": 1.0149776092530542,
+      "worse_by": -0.03356113744034728,
+      "margin": 0.06167028713341018,
+      "exceeds": false
+     },
+     {
+      "statistic": "ratio diag",
+      "row": "suite es2",
+      "head": 1.0027269409848256,
+      "p2a": 0.9134803843348126,
+      "worse_by": -0.08924655665001302,
+      "margin": 0.02906521009413416,
+      "exceeds": false
+     },
+     {
+      "statistic": "|ratio-1| move_turn",
+      "row": "suite es2",
+      "head": 0.18606279377750545,
+      "p2a": 0.21092041235866965,
+      "worse_by": -0.024857618581164198,
+      "margin": 0.037199569293217744,
+      "exceeds": false
+     }
+    ]
+   },
+   "max_stable": 180,
+   "gate": {
+    "verdict": "PASS",
+    "path": "parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/gates/p3a.json"
+   }
+  },
+  "p3b": {
+   "status": "pass",
+   "history": [
+    {
+     "at": "2026-11-27T09:56:01",
+     "from": "pending",
+     "to": "training",
+     "why": "launch"
+    },
+    {
+     "at": "2026-11-27T11:19:50",
+     "from": "training",
+     "to": "rows",
+     "why": "head recorded"
+    },
+    {
+     "at": "2026-11-27T13:58:53",
+     "from": "rows",
+     "to": "gate",
+     "why": "rows done"
+    },
+    {
+     "at": "2026-11-27T13:58:53",
+     "from": "gate",
+     "to": "halt",
+     "why": "GUARD: free disk 138 GB < 150 GB"
+    },
+    {
+     "at": "2026-11-27T14:47:27",
+     "from": "halt",
+     "to": "gate",
+     "why": "retry after GUARD"
+    },
+    {
+     "at": "2026-11-27T14:47:32",
+     "from": "gate",
+     "to": "pass",
+     "why": "gate PASS"
+    }
+   ],
+   "unit": "cands-H19-1795791361",
+   "live_resolve": {
+    "state": "ok",
+    "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_09-56-13_seed19_X08_p3b_A15pB_hw1124",
+    "why": "the driver is evaluating the window it just trained (seed19_X08_p3b_A15pB_hw1124_suite__omni): 2026-11-27_09-56-13_seed19_X08_p3b_A15pB_hw1124 as resolved during training",
+    "window": {
+     "started": "2026-11-27T09:56:02",
+     "resume": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_05-51-17_seed19_X07_p3a_A15pB_hw1124/model_22993.pt",
+     "target_final": 25992,
+     "phase": "2a"
+    },
+    "tag": "seed19_X08_p3b_A15pB_hw1124",
+    "log": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/logs/seed19_X08_p3b_A15pB_hw1124_train.log",
+    "at": "2026-11-27T11:13:32"
+   },
+   "live": {
+    "last_rc": 0,
+    "last": 25992,
+    "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_09-56-13_seed19_X08_p3b_A15pB_hw1124"
+   },
+   "curve": {
+    "0": true,
+    "45": true,
+    "90": true,
+    "135": true,
+    "180": true,
+    "225": false
+   },
+   "zero_kg": {
+    "verdict": "PASS",
+    "max_margin_used": 0.5154297921032515,
+    "fails": [],
+    "translate_statistic": "track_err",
+    "thresholds_version": "v1.2",
+    "watch_exceeds": [],
+    "watch_reads": [
+     {
+      "statistic": "ratio fwd",
+      "row": "suite es1",
+      "head": 1.0203523411871422,
+      "p2a": 0.9874891204863866,
+      "worse_by": -0.032863220700755646,
+      "margin": 0.05080366659411929,
+      "exceeds": false
+     },
+     {
+      "statistic": "ratio side",
+      "row": "suite es1",
+      "head": 0.9457232161971092,
+      "p2a": 0.9412616826834856,
+      "worse_by": -0.00446153351362355,
+      "margin": 0.03152549558647399,
+      "exceeds": false
+     },
+     {
+      "statistic": "ratio back",
+      "row": "suite es1",
+      "head": 1.04331431912869,
+      "p2a": 1.0115276158525686,
+      "worse_by": -0.03178670327612143,
+      "margin": 0.06167028713341018,
+      "exceeds": false
+     },
+     {
+      "statistic": "ratio diag",
+      "row": "suite es1",
+      "head": 0.9488085226183316,
+      "p2a": 0.9174823473763316,
+      "worse_by": -0.03132617524199999,
+      "margin": 0.02906521009413416,
+      "exceeds": false
+     },
+     {
+      "statistic": "|ratio-1| move_turn",
+      "row": "suite es1",
+      "head": 0.22644695814873161,
+      "p2a": 0.21281679025707723,
+      "worse_by": 0.013630167891654388,
+      "margin": 0.06862587106633122,
+      "exceeds": false
+     },
+     {
+      "statistic": "ratio fwd",
+      "row": "suite es2",
+      "head": 1.0248338123897163,
+      "p2a": 0.9879549674337158,
+      "worse_by": -0.03687884495600047,
+      "margin": 0.05080366659411929,
+      "exceeds": false
+     },
+     {
+      "statistic": "ratio side",
+      "row": "suite es2",
+      "head": 0.9400528118012255,
+      "p2a": 0.9426026757879277,
+      "worse_by": 0.0025498639867022055,
+      "margin": 0.023069802837461094,
+      "exceeds": false
+     },
+     {
+      "statistic": "ratio back",
+      "row": "suite es2",
+      "head": 1.045759813715818,
+      "p2a": 1.0149776092530542,
+      "worse_by": -0.030782204462763696,
+      "margin": 0.06167028713341018,
+      "exceeds": false
+     },
+     {
+      "statistic": "ratio diag",
+      "row": "suite es2",
+      "head": 0.9468950822364874,
+      "p2a": 0.9134803843348126,
+      "worse_by": -0.03341469790167484,
+      "margin": 0.02906521009413416,
+      "exceeds": false
+     },
+     {
+      "statistic": "|ratio-1| move_turn",
+      "row": "suite es2",
+      "head": 0.22769872815670356,
+      "p2a": 0.21092041235866965,
+      "worse_by": 0.016778315798033905,
+      "margin": 0.07439913858643549,
+      "exceeds": false
+     }
+    ]
+   },
+   "max_stable": 180,
+   "gate": {
+    "verdict": "PASS",
+    "path": "parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/gates/p3b.json"
+   }
+  },
+  "p3c": {
+   "status": "pass",
+   "history": [
+    {
+     "at": "2026-11-27T13:58:53",
+     "from": "pending",
+     "to": "blocked",
+     "why": "needs ['p3b']"
+    },
+    {
+     "at": "2026-11-27T14:47:27",
+     "from": "blocked",
+     "to": "pending",
+     "why": "unblocked: p3b retried"
+    },
+    {
+     "at": "2026-11-27T14:47:32",
+     "from": "pending",
+     "to": "training",
+     "why": "launch"
+    },
+    {
+     "at": "2026-11-27T16:11:19",
+     "from": "training",
+     "to": "rows",
+     "why": "head recorded"
+    },
+    {
+     "at": "2026-11-27T19:12:13",
+     "from": "rows",
+     "to": "gate",
+     "why": "rows done"
+    },
+    {
+     "at": "2026-11-27T19:12:19",
+     "from": "gate",
+     "to": "pass",
+     "why": "gate PASS"
+    }
+   ],
+   "unit": "cands-H19-1795808852",
+   "live_resolve": {
+    "state": "ok",
+    "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_14-47-43_seed19_X09_p3c_A15pB_hw1124",
+    "why": "the driver is evaluating the window it just trained (seed19_X09_p3c_A15pB_hw1124_suite__omni): 2026-11-27_14-47-43_seed19_X09_p3c_A15pB_hw1124 as resolved during training",
+    "window": {
+     "started": "2026-11-27T14:47:33",
+     "resume": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_09-56-13_seed19_X08_p3b_A15pB_hw1124/model_25992.pt",
+     "target_final": 28991,
+     "phase": "2a"
+    },
+    "tag": "seed19_X09_p3c_A15pB_hw1124",
+    "log": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/logs/seed19_X09_p3c_A15pB_hw1124_train.log",
+    "at": "2026-11-27T16:05:01"
+   },
+   "live": {
+    "last_rc": 0,
+    "last": 28991,
+    "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_14-47-43_seed19_X09_p3c_A15pB_hw1124"
+   },
+   "curve": {
+    "0": true,
+    "45": true,
+    "90": true,
+    "135": true,
+    "180": true,
+    "225": true,
+    "270": true
+   },
+   "zero_kg": {
+    "verdict": "PASS",
+    "max_margin_used": 0.2626751014359105,
+    "fails": [],
+    "translate_statistic": "track_err",
+    "thresholds_version": "v1.2",
+    "watch_exceeds": [],
+    "watch_reads": [
+     {
+      "statistic": "ratio fwd",
+      "row": "suite es1",
+      "head": 1.0258557377895399,
+      "p2a": 0.9874891204863866,
+      "worse_by": -0.03836661730315327,
+      "margin": 0.05080366659411929,
+      "exceeds": false
+     },
+     {
+      "statistic": "ratio side",
+      "row": "suite es1",
+      "head": 0.990589381029672,
+      "p2a": 0.9412616826834856,
+      "worse_by": -0.04932769834618633,
+      "margin": 0.04728824337971098,
+      "exceeds": false
+     },
+     {
+      "statistic": "ratio back",
+      "row": "suite es1",
+      "head": 1.023105569857961,
+      "p2a": 1.0115276158525686,
+      "worse_by": -0.01157795400539241,
+      "margin": 0.06167028713341018,
+      "exceeds": false
+     },
+     {
+      "statistic": "ratio diag",
+      "row": "suite es1",
+      "head": 0.9839462335889697,
+      "p2a": 0.9174823473763316,
+      "worse_by": -0.0664638862126381,
+      "margin": 0.035136878955392116,
+      "exceeds": false
+     },
+     {
+      "statistic": "|ratio-1| move_turn",
+      "row": "suite es1",
+      "head": 0.2184065417695773,
+      "p2a": 0.21281679025707723,
+      "worse_by": 0.005589751512500074,
+      "margin": 0.10293880659949682,
+      "exceeds": false
+     },
+     {
+      "statistic": "ratio fwd",
+      "row": "suite es2",
+      "head": 1.021168020520269,
+      "p2a": 0.9879549674337158,
+      "worse_by": -0.03321305308655309,
+      "margin": 0.05080366659411929,
+      "exceeds": false
+     },
+     {
+      "statistic": "ratio side",
+      "row": "suite es2",
+      "head": 0.9896520820042436,
+      "p2a": 0.9426026757879277,
+      "worse_by": -0.047049406216315925,
+      "margin": 0.03460470425619164,
+      "exceeds": false
+     },
+     {
+      "statistic": "ratio back",
+      "row": "suite es2",
+      "head": 1.0249346339469785,
+      "p2a": 1.0149776092530542,
+      "worse_by": -0.009957024693924232,
+      "margin": 0.06167028713341018,
+      "exceeds": false
+     },
+     {
+      "statistic": "ratio diag",
+      "row": "suite es2",
+      "head": 0.9815375104631665,
+      "p2a": 0.9134803843348126,
+      "worse_by": -0.0680571261283539,
+      "margin": 0.03312287024046607,
+      "exceeds": false
+     },
+     {
+      "statistic": "|ratio-1| move_turn",
+      "row": "suite es2",
+      "head": 0.2194682705520492,
+      "p2a": 0.21092041235866965,
+      "worse_by": 0.008547858193379554,
+      "margin": 0.11159870787965324,
+      "exceeds": false
+     }
+    ]
+   },
+   "max_stable": 270,
+   "gate": {
+    "verdict": "PASS",
+    "path": "parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/gates/p3c.json"
+   }
+  },
+  "tstar": {
+   "status": "pass",
+   "history": [
+    {
+     "at": "2026-11-27T13:58:53",
+     "from": "pending",
+     "to": "blocked",
+     "why": "needs ['p3b', 'p3c']"
+    },
+    {
+     "at": "2026-11-27T14:47:27",
+     "from": "blocked",
+     "to": "pending",
+     "why": "unblocked: p3b retried"
+    },
+    {
+     "at": "2026-11-27T19:12:19",
+     "from": "pending",
+     "to": "pass",
+     "why": "T* = p3c (max_stable 270)"
+    }
+   ]
+  }
+ },
+ "halts": {
+  "p3b": {
+   "class": "GUARD",
+   "status": "retried",
+   "record": "parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/halts/p3b.1.json"
+  }
+ },
+ "accepted": [],
+ "amendments": [],
+ "tstar": {
+  "stage": "p3c",
+  "ckpt": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_14-47-43_seed19_X09_p3c_A15pB_hw1124/model_28991.pt",
+  "sha256": "108a36f47644f03a1205bae9763d8ff412fb3821980cb98fa3bea9e52e99b8ec",
+  "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_14-47-43_seed19_X09_p3c_A15pB_hw1124",
+  "iteration": 28991,
+  "max_stable": 270,
+  "candidates": [
+   {
+    "stage": "p3c",
+    "max_stable": 270,
+    "zero_kg": "PASS",
+    "accepted": false,
+    "max_margin_used": 0.2626751014359105
+   },
+   {
+    "stage": "p3a",
+    "max_stable": 180,
+    "zero_kg": "PASS",
+    "accepted": false,
+    "max_margin_used": 0.6248763358862129
+   },
+   {
+    "stage": "p3b",
+    "max_stable": 180,
+    "zero_kg": "PASS",
+    "accepted": false,
+    "max_margin_used": 0.5154297921032515
+   }
+  ],
+  "considered": [
+   {
+    "stage": "p3a",
+    "status": "pass",
+    "max_stable": 180,
+    "zero_kg": "PASS",
+    "zero_kg_fails": [],
+    "max_margin_used": 0.6248763358862129,
+    "zero_kg_watch": [],
+    "accepted": false,
+    "eligible": true,
+    "gate": "parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/gates/p3a.json",
+    "halt": null,
+    "chosen": false,
+    "why": "eligible, not chosen: max_stable 180 < T*'s 270 (p3c); paired 0-kg check PASS (max margin use 0.62)"
+   },
+   {
+    "stage": "p3b",
+    "status": "pass",
+    "max_stable": 180,
+    "zero_kg": "PASS",
+    "zero_kg_fails": [],
+    "max_margin_used": 0.5154297921032515,
+    "zero_kg_watch": [],
+    "accepted": false,
+    "eligible": true,
+    "gate": "parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/gates/p3b.json",
+    "halt": {
+     "class": "GUARD",
+     "status": "retried",
+     "record": "parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/halts/p3b.1.json"
+    },
+    "chosen": false,
+    "why": "eligible, not chosen: max_stable 180 < T*'s 270 (p3c); paired 0-kg check PASS (max margin use 0.52)"
+   },
+   {
+    "stage": "p3c",
+    "status": "pass",
+    "max_stable": 270,
+    "zero_kg": "PASS",
+    "zero_kg_fails": [],
+    "max_margin_used": 0.2626751014359105,
+    "zero_kg_watch": [],
+    "accepted": false,
+    "eligible": true,
+    "gate": "parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/gates/p3c.json",
+    "halt": null,
+    "chosen": true,
+    "why": "CHOSEN: the highest max_stable (270) among the eligible heads; paired 0-kg check PASS (max margin use 0.26)"
+   }
+  ],
+  "not_trained": [],
+  "rule": "PLAN Payload -> T*: the trained payload head with the highest max_stable that passes its paired 0-kg check -- or whose 0-kg HALT the user accepted as chance -- tried in descending max_stable (ties to the earlier stage); HALT only if none passes",
+  "driver_stamp": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/gait_eval/omni_phases/H19/seed19_X09_p3c_A15pB_hw1124/suite__omni/seed001/2026-11-27_21-03-45",
+  "label": "sim plant, force side not enforced"
+ }
+}

@@ -1,6 +1,6 @@
 # Bake plan: H19 (`A15+B_hw1124`) as the omni policy of record
 
-**Status: PROPOSED 2026-11-29; waits for Nick's yes.** PLAN step 10. Nick answered "1" (REPORT §7: measure, then
+**Status: APPROVED 2026-11-30 (Nick "Yes, bake"); in progress.** PLAN step 10. Nick answered "1" (REPORT §7: measure, then
 bake); the measurement is done (REPORT §3, students on terrain: PICK non-inferior to C1S by +0.25 to +0.28). Nothing
 is baked, pushed or written into `policy/` yet; branch `robot-stand-network-retrain`, local commits only.
 

@@ -1,0 +1,262 @@
+{
+ "schema": "rt_thresholds_v1",
+ "tdr_sha256": "de6dcb7af325120bd78c6706765713c177458e775d2e1a847a7379d9b037418f",
+ "rule": {
+  "gate_line": 0.8,
+  "band_choice_env_seed": 3,
+  "gate_env_seeds": [
+   1,
+   2
+  ],
+  "k": 2,
+  "borderline": [
+   0.74,
+   0.86
+  ],
+  "envelope_m": 0.14,
+  "above_envelope": [
+   [
+    "ledge_up",
+    "b3"
+   ],
+   [
+    "ledge_down",
+    "b3"
+   ],
+   [
+    "pits",
+    "b3"
+   ]
+  ],
+  "cross_r": {
+   "ledge_up": 3.2,
+   "ledge_down": 3.2,
+   "pits": 3.2,
+   "rubble": 3.2,
+   "slopes": 3.0,
+   "hills": 3.0,
+   "gravel": 3.0
+  },
+  "bands": {
+   "b1": [
+    0.0,
+    0.3
+   ],
+   "b2": [
+    0.3,
+    0.6
+   ],
+   "b3": [
+    0.6,
+    1.0
+   ]
+  },
+  "statistic": "success = complete AND crossed",
+  "G": {
+   "gain_floor": 0.1,
+   "gain_se_mult": 3.0,
+   "ci_lb": 0.05,
+   "regress_floor": 0.05,
+   "regress_se_mult": 2.0,
+   "text": "gain: new - TDR >= max(0.10, 3 SE) and CI95 lower >= 0.05; no gated kind below TDR - max(0.05, 2 SE); >= k kinds gain"
+  },
+  "R_completion": {
+   "floor": 0.05,
+   "se_mult": 2.0,
+   "manifest_shape_split": 0.0,
+   "text": "new >= TDR - max(0.05, 2 SE)"
+  },
+  "R_tracking": {
+   "call": "gate_read.zero_kg_check",
+   "translate": [
+    "fwd",
+    "side",
+    "back",
+    "diag"
+   ],
+   "its_past_p2a": 0,
+   "thresholds": "thresholds_v1_2.json",
+   "text": "each decisive suite line worse by <= max(R, 3 SE), its v1.2 R, drift 0; side22 FAST/FAST"
+  },
+  "noise_effect": 0.04,
+  "se": "thresholds.paired_completion_se on (env seed, env_index)"
+ },
+ "kinds": {
+  "slopes": {
+   "in_envelope_bands": [
+    "b1",
+    "b2",
+    "b3"
+   ],
+   "above_envelope_bands": [],
+   "status": "gated",
+   "gate_band": "b2",
+   "r_band": null,
+   "pick_success": 0.7,
+   "borderline": false,
+   "borderline_bands": [],
+   "tdr_es3_success": {
+    "b1": 1.0,
+    "b2": 0.7,
+    "b3": 0.16
+   }
+  },
+  "hills": {
+   "in_envelope_bands": [
+    "b1",
+    "b2",
+    "b3"
+   ],
+   "above_envelope_bands": [],
+   "status": "solved",
+   "gate_band": null,
+   "r_band": "b3",
+   "pick_success": 1.0,
+   "borderline": false,
+   "borderline_bands": [],
+   "tdr_es3_success": {
+    "b1": 1.0,
+    "b2": 1.0,
+    "b3": 1.0
+   }
+  },
+  "ledge_up": {
+   "in_envelope_bands": [
+    "b1",
+    "b2"
+   ],
+   "above_envelope_bands": [
+    "b3"
+   ],
+   "status": "gated",
+   "gate_band": "b2",
+   "r_band": null,
+   "pick_success": 0.41,
+   "borderline": false,
+   "borderline_bands": [],
+   "tdr_es3_success": {
+    "b1": 0.98,
+    "b2": 0.41,
+    "b3": 0.0
+   }
+  },
+  "ledge_down": {
+   "in_envelope_bands": [
+    "b1",
+    "b2"
+   ],
+   "above_envelope_bands": [
+    "b3"
+   ],
+   "status": "gated",
+   "gate_band": "b2",
+   "r_band": null,
+   "pick_success": 0.37,
+   "borderline": false,
+   "borderline_bands": [],
+   "tdr_es3_success": {
+    "b1": 1.0,
+    "b2": 0.37,
+    "b3": 0.0
+   }
+  },
+  "pits": {
+   "in_envelope_bands": [
+    "b1",
+    "b2"
+   ],
+   "above_envelope_bands": [
+    "b3"
+   ],
+   "status": "gated",
+   "gate_band": "b2",
+   "r_band": null,
+   "pick_success": 0.55,
+   "borderline": false,
+   "borderline_bands": [],
+   "tdr_es3_success": {
+    "b1": 0.99,
+    "b2": 0.55,
+    "b3": 0.01
+   }
+  },
+  "gravel": {
+   "in_envelope_bands": [
+    "b1",
+    "b2",
+    "b3"
+   ],
+   "above_envelope_bands": [],
+   "status": "solved",
+   "gate_band": null,
+   "r_band": "b3",
+   "pick_success": 1.0,
+   "borderline": false,
+   "borderline_bands": [],
+   "tdr_es3_success": {
+    "b1": 1.0,
+    "b2": 1.0,
+    "b3": 1.0
+   }
+  },
+  "rubble": {
+   "in_envelope_bands": [
+    "b1",
+    "b2",
+    "b3"
+   ],
+   "above_envelope_bands": [],
+   "status": "gated",
+   "gate_band": "b3",
+   "r_band": null,
+   "pick_success": 0.79,
+   "borderline": true,
+   "borderline_bands": [
+    "b3"
+   ],
+   "tdr_es3_success": {
+    "b1": 1.0,
+    "b2": 1.0,
+    "b3": 0.79
+   }
+  }
+ },
+ "gated": [
+  "slopes",
+  "ledge_up",
+  "ledge_down",
+  "pits",
+  "rubble"
+ ],
+ "solved": [
+  "hills",
+  "gravel"
+ ],
+ "n_gated": 5,
+ "decision": "proceed",
+ "why": "5 gated kinds >= k = 2: steps 8-9 run",
+ "tdr_baseline_es3": {},
+ "tdr_retention_report": {},
+ "sources": {
+  "roots": [
+   "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/rough_terrain/lr"
+  ],
+  "sha256": {
+   "make_thresholds.py": "8c67532f4164ca590776eb4f21de4884a99f5f03bbfce4681c02404969762a86",
+   "readout.py": "14e8717c8371a9e45ecd4aebb812d5d6b458be685459a7f159f9b1af9975a46f",
+   "rt_spec.py": "6716d9994d000c6517ddf6bcd730c9a4b91b9f29e30224e62c20c178aa2db99d"
+  },
+  "rows_rt_json_sha256": "0b038f035022a2469da2487df27aec9b73402c05e7b91212f79488227e370c3d"
+ },
+ "injected": {
+  "by": "short post-T* dry (CHARTER D16)",
+  "source": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-10_rough_terrain/thresholds_rough_v1.json",
+  "source_sha256": "ce45e01b370d9530ba7fe8867e72a81b112052697a8ea97d5a86235d3b1a5254",
+  "real": {
+   "rc": 2,
+   "error": null,
+   "decision": null
+  },
+  "why": "one kind row per family: make_thresholds needs TDR's es3 success on all 21 kind rows"
+ }
+}

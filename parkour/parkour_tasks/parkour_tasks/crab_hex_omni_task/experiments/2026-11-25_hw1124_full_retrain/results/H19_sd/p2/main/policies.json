@@ -1,0 +1,16 @@
+{
+ "policies": {
+  "TEACHER": {
+   "checkpoint": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_21-05-24_H19_sd_RT_s19/model_29029.pt",
+   "sha256": "d76f9f5030981519a9dcdd2a0068841438f36a397b391d0f93f271a385d7bf13",
+   "role": "teacher",
+   "added_at": "2026-11-27T22:31:07"
+  },
+  "PICK": {
+   "checkpoint": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_student/2026-11-27_22-23-07_H19_sd_ST_s19/model_29078.pt",
+   "sha256": "5708d498b50d490b469d23ea893f6681c6b5c52a059a6f9f4f460100cce301fd",
+   "role": "student",
+   "added_at": "2026-11-27T22:53:08"
+  }
+ }
+}

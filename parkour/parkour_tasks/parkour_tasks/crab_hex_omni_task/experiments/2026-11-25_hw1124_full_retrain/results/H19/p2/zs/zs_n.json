@@ -1,0 +1,150 @@
+{
+ "rule": "new >= zero-shot - max(0.05, 2 SE), completion per N row family (report-only; PLAN step 9)",
+ "plant": "A15+B_hw1124",
+ "problems": [],
+ "sides": {
+  "student": {
+   "new": {
+    "name": "PICK",
+    "checkpoint": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_student/2026-11-28_17-07-52_H19_ST_s19/model_35000.pt",
+    "sha256": "8327babd1e481438bf0fdf4d3e28f92aa2a58fb6aa2589d95bef0b944821876e",
+    "sha8": "8327babd",
+    "role": "student",
+    "iteration": 35000
+   },
+   "zero_shot": {
+    "name": "ZS_C1S",
+    "checkpoint": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_student/2026-11-12_15-08-00_RT_ST_s19/model_34499.pt",
+    "sha256": "6b48ef33d26b9523c764f48c664897d756838bb1ca70424492f8f7bdf54236a1",
+    "sha8": "6b48ef33",
+    "role": "student",
+    "iteration": 34499
+   },
+   "rows": {
+    "field_hard": {
+     "row": "field_hard",
+     "student": 0.96125,
+     "tstar": 0.88375,
+     "se_diff": 0.017302593013765306,
+     "margin": 0.05,
+     "binds": "floor",
+     "floor": 0.05,
+     "se": 0.03460518602753061,
+     "split": 0.0,
+     "line": 0.83375,
+     "pass": true,
+     "new": 0.96125,
+     "zero_shot": 0.88375,
+     "n": 400,
+     "launches": 2
+    },
+    "field_light_L000": {
+     "row": "field_light",
+     "student": 1.0,
+     "tstar": 0.965,
+     "se_diff": 0.012870745899131102,
+     "margin": 0.05,
+     "binds": "floor",
+     "floor": 0.05,
+     "se": 0.025741491798262205,
+     "split": 0.0,
+     "line": 0.9149999999999999,
+     "pass": true,
+     "new": 1.0,
+     "zero_shot": 0.965,
+     "n": 200,
+     "launches": 2
+    },
+    "field_light_x07_L090": {
+     "row": "field_light",
+     "student": 0.995,
+     "tstar": 0.715,
+     "se_diff": 0.03144447610844192,
+     "margin": 0.06288895221688384,
+     "binds": "se",
+     "floor": 0.05,
+     "se": 0.06288895221688384,
+     "split": 0.0,
+     "line": 0.6521110477831161,
+     "pass": true,
+     "new": 0.995,
+     "zero_shot": 0.715,
+     "n": 200,
+     "launches": 2
+    }
+   }
+  },
+  "teacher": {
+   "new": {
+    "name": "TEACHER",
+    "checkpoint": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-28_05-20-00_H19_TDR_s19/model_31990.pt",
+    "sha256": "a3b201c15c9bd7498caca0aa5ec5fba1c8e0c45151e5dee22665779685c0b572",
+    "sha8": "a3b201c1",
+    "role": "teacher",
+    "iteration": 31990
+   },
+   "zero_shot": {
+    "name": "ZS_C1",
+    "checkpoint": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/policy/rt_11_p3b_rough/model_29500.pt",
+    "sha256": "6d1f29be8bf4504fd53fd20018dbab38ff60c6ccb32d7bd885f3ab15eaaed3c1",
+    "sha8": "6d1f29be",
+    "role": "teacher",
+    "iteration": 29500
+   },
+   "rows": {
+    "field_hard": {
+     "row": "field_hard",
+     "student": 0.945,
+     "tstar": 0.8975,
+     "se_diff": 0.018567107635210713,
+     "margin": 0.05,
+     "binds": "floor",
+     "floor": 0.05,
+     "se": 0.037134215270421427,
+     "split": 0.0,
+     "line": 0.8474999999999999,
+     "pass": true,
+     "new": 0.945,
+     "zero_shot": 0.8975,
+     "n": 400,
+     "launches": 1
+    },
+    "field_light_L000": {
+     "row": "field_light",
+     "student": 1.0,
+     "tstar": 0.96,
+     "se_diff": 0.013661421732382028,
+     "margin": 0.05,
+     "binds": "floor",
+     "floor": 0.05,
+     "se": 0.027322843464764057,
+     "split": 0.0,
+     "line": 0.9099999999999999,
+     "pass": true,
+     "new": 1.0,
+     "zero_shot": 0.96,
+     "n": 200,
+     "launches": 1
+    },
+    "field_light_x07_L090": {
+     "row": "field_light",
+     "student": 1.0,
+     "tstar": 0.64,
+     "se_diff": 0.03359694145305493,
+     "margin": 0.06719388290610986,
+     "binds": "se",
+     "floor": 0.05,
+     "se": 0.06719388290610986,
+     "split": 0.0,
+     "line": 0.5728061170938902,
+     "pass": true,
+     "new": 1.0,
+     "zero_shot": 0.64,
+     "n": 200,
+     "launches": 1
+    }
+   }
+  }
+ },
+ "verdict": "NON-INFERIOR"
+}

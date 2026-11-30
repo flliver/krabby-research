@@ -1,0 +1,624 @@
+{
+ "name": "H19_sd_TDR_s19",
+ "arm": "dr",
+ "created": "2026-11-27T19:46:09",
+ "launcher_argv": [
+  "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-07_rod_speed_dr/scripts/rsd_train.py",
+  "--arm",
+  "dr",
+  "--name",
+  "H19_sd_TDR_s19",
+  "--checkpoint",
+  "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_14-47-43_seed19_X09_p3c_A15pB_hw1124/model_28991.pt",
+  "--env-file",
+  "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/envs/p3c.distill.env",
+  "--iterations",
+  "20",
+  "--num-envs",
+  "256",
+  "--seed",
+  "19",
+  "--wait-idle",
+  "--dr",
+  "0.6:1.35:12000",
+  "--hwc-dry"
+ ],
+ "cli": {
+  "arm": "dr",
+  "name": "H19_sd_TDR_s19",
+  "checkpoint": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_14-47-43_seed19_X09_p3c_A15pB_hw1124/model_28991.pt",
+  "env_file": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/envs/p3c.distill.env",
+  "dr": "0.6:1.35:12000",
+  "iterations": 20,
+  "num_envs": 256,
+  "seed": 19,
+  "timeout_s": 14400,
+  "expect_counter": null,
+  "wait_idle": true,
+  "hwc_dry": true,
+  "dry_run": false,
+  "preflight_only": false
+ },
+ "task": "Isaac-Crab-Hex-Omni-Teacher-v0",
+ "experiment": "crab_hex_omni_teacher",
+ "trainer_argv": [
+  "/home/nickmagus/krabby/isaac_venv/bin/python",
+  "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/scripts/rsl_rl/train.py",
+  "--task",
+  "Isaac-Crab-Hex-Omni-Teacher-v0",
+  "--headless",
+  "--num_envs",
+  "256",
+  "--seed",
+  "19",
+  "--max_iterations",
+  "20",
+  "--resume",
+  "--checkpoint",
+  "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_14-47-43_seed19_X09_p3c_A15pB_hw1124/model_28991.pt",
+  "--run_name",
+  "H19_sd_TDR_s19"
+ ],
+ "wrapper_argv": [
+  "systemd-run",
+  "--user",
+  "--scope",
+  "-q",
+  "--unit=rsd-train-H19_sd_TDR_s19-1795826768",
+  "-p",
+  "MemoryMax=48G",
+  "-p",
+  "MemorySwapMax=0",
+  "timeout",
+  "--signal=TERM",
+  "14400",
+  "/home/nickmagus/krabby/isaac_venv/bin/python",
+  "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/scripts/rsl_rl/train.py",
+  "--task",
+  "Isaac-Crab-Hex-Omni-Teacher-v0",
+  "--headless",
+  "--num_envs",
+  "256",
+  "--seed",
+  "19",
+  "--max_iterations",
+  "20",
+  "--resume",
+  "--checkpoint",
+  "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_14-47-43_seed19_X09_p3c_A15pB_hw1124/model_28991.pt",
+  "--run_name",
+  "H19_sd_TDR_s19"
+ ],
+ "cwd": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour",
+ "unit": "rsd-train-H19_sd_TDR_s19-1795826768",
+ "log": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19_sd/rsd/train/H19_sd_TDR_s19.log",
+ "env_path": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/envs/H19_sd/rsd/H19_sd_TDR_s19.train.env",
+ "env": {
+  "krabby": {
+   "KRABBY_ACTION_BOUND": "1.1",
+   "KRABBY_ACTION_BOUND_LOSS": "0.001",
+   "KRABBY_ACTION_BOUND_RAMP": "0.0001:0.001:500",
+   "KRABBY_ACTION_RATE_W": "-0.05",
+   "KRABBY_APEX_W": "0.001",
+   "KRABBY_CLOCK_W": "0.001",
+   "KRABBY_ENTROPY_COEF": "0.0025",
+   "KRABBY_FIELD_BLOCKS": "14:28",
+   "KRABBY_FIELD_EDGES": "wall",
+   "KRABBY_FIELD_KINDS": "0.4:0.4:0.2",
+   "KRABBY_FIELD_PAD_R": "1.7",
+   "KRABBY_FLAT_TERRAIN_DIFF": "0.20:1.0",
+   "KRABBY_FLAT_TERRAIN_GEOM": "field",
+   "KRABBY_HEX_SPAWN_Z": "0.940",
+   "KRABBY_HIP_ACTUATOR": "yh8_500",
+   "KRABBY_INIT_STD": "0.8",
+   "KRABBY_LEG_GEOMETRY": "hw_2026_11_24",
+   "KRABBY_OMNI_CLOCK_HIDE": "1",
+   "KRABBY_OMNI_CMD_POOL": "stand:0.15,fwd:0.14,side_l:0.09,side_r:0.09,back:0.09,omni:0.14,turn:0.1,fwd_turn:0.06,side_l_turn:0.035,side_r_turn:0.035,omni_turn:0.07",
+   "KRABBY_OMNI_DIR_BAND": "",
+   "KRABBY_OMNI_FACING": "0.2:1.2",
+   "KRABBY_OMNI_MIRROR_IMAGES": "fa",
+   "KRABBY_OMNI_PHASE": "2a",
+   "KRABBY_OMNI_SLOTS": "0.15:0.55:0.1:0.2",
+   "KRABBY_OMNI_SPEED_ELLIPSE": "0.35:0.35:0.25",
+   "KRABBY_PAYLOAD_COM_XY": "0.10",
+   "KRABBY_PAYLOAD_COM_Z": "0.309",
+   "KRABBY_PAYLOAD_KG": "0:270",
+   "KRABBY_PAYLOAD_ZERO_FRAC": "0.25",
+   "KRABBY_PHASEOUT": "",
+   "KRABBY_PLANT": "A15+B_hw1124",
+   "KRABBY_PPO_HAND_DIAG": "1",
+   "KRABBY_RSI_FRAC": "0",
+   "KRABBY_STD_PARAM": "soft",
+   "KRABBY_TERRAIN_PROMOTE": "0.7:0.4",
+   "KRABBY_YAW_W": "0.2",
+   "KRABBY_DR_ROD_SPEED": "0.6:1.35:12000"
+  },
+  "added": {
+   "OMNI_KIT_ACCEPT_EULA": "yes",
+   "TERM": "xterm",
+   "PYTHONUNBUFFERED": "1",
+   "PYTHONPATH": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks:/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour"
+  },
+  "base_keys": [
+   "DBUS_SESSION_BUS_ADDRESS",
+   "DEBUGINFOD_URLS",
+   "DESKTOP_SESSION",
+   "DISPLAY",
+   "GDMSESSION",
+   "GNOME_DESKTOP_SESSION_ID",
+   "GNOME_SHELL_SESSION_MODE",
+   "GPG_AGENT_INFO",
+   "GSM_SKIP_SSH_AGENT_WORKAROUND",
+   "GTK_MODULES",
+   "HOME",
+   "LANG",
+   "LOGNAME",
+   "PATH",
+   "PWD",
+   "QTWEBENGINE_DICTIONARIES_PATH",
+   "QT_ACCESSIBILITY",
+   "QT_IM_MODULE",
+   "SESSION_MANAGER",
+   "SHELL",
+   "SHLVL",
+   "SSH_AUTH_SOCK",
+   "USER",
+   "USERNAME",
+   "WINDOWPATH",
+   "XAUTHORITY",
+   "XDG_CONFIG_DIRS",
+   "XDG_CURRENT_DESKTOP",
+   "XDG_DATA_DIRS",
+   "XDG_MENU_PREFIX",
+   "XDG_RUNTIME_DIR",
+   "XDG_SESSION_CLASS",
+   "XDG_SESSION_DESKTOP",
+   "XDG_SESSION_TYPE",
+   "XMODIFIERS"
+  ],
+  "dropped_from_base": [],
+  "full_env_sha256": "a788e33d4b5be29376d32fbc0ac2c116929bbe1d40f8058cf8bdcc3898b59b03"
+ },
+ "code_sha": "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+ "eval_sha": "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+ "head": "550303cfd77a407fb0e91c71f98289aabf04c464",
+ "file_hashes": {
+  "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/scripts/rsl_rl/train.py": "7e34192709430b209e6a59b9bb8ed8dcf9fc968956943a2f10cd18a868d76867",
+  "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_forward_task/mdp/rod_speed_dr.py": "90cb0e7834a88e06ca5cb6b08c50708e55a9c794c9aebd6e07602ac22ec58394",
+  "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_forward_task/mdp/parkour_actions.py": "2d73a500c310d36e6534fa16a53010f72508c35f4d4c8eae958c00a0e1ef3af6",
+  "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/dr_knobs.py": "6a76867170459ebbf9670f41e633474e848a1fb3df1b38728036f9f5a79c0606",
+  "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/omni_knobs.py": "4735bfe949d8d1c69efe846132e358957524283943e5274dfc725c71623f9f9a",
+  "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/stress_knobs.py": "20fd2bc091b4a76e38ad3bb8d0b00c01674230edf3197a0369cbd4e137e62d70",
+  "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/tools/run_phases.py": "f10c72f9d3f72897157d419bb923a0e7fcada10730b8db69ba79cae34641533e",
+  "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/tools/pipeline/distill.sh": "1e42297fd2971db825cc6e95ce012a1d09874b14eb45df441eb79a5f4c38b9d9",
+  "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-07_rod_speed_dr/scripts/rsd_train.py": "8d8f22c2e500d74539f78c3936943120055ac3a99a9b7161a124af7a872478d9",
+  "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-07_rod_speed_dr/scripts/rsd_launch.py": "58a155a303c912537c8f5606a83011b7e3fd4a9c256094cfb394a6e39b1005f8",
+  "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/envs/p3c.distill.env": "b3e59e762db2b2f60bba77ef7d7d9b22a7252c2ef55475732451acd59e7c9ca9",
+  "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_14-47-43_seed19_X09_p3c_A15pB_hw1124/model_28991.pt": "108a36f47644f03a1205bae9763d8ff412fb3821980cb98fa3bea9e52e99b8ec",
+  "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/orchestrator.log": "7147cf8d577437ea99d1278ce7d18643788b31217b4b1e46d32e768e08e72726",
+  "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/logs/seed19_X09_p3c_A15pB_hw1124_train.log": "8a9df10fd0d1d3603c812e66997b0dabb68ec504373fe79949ef1a52d3669954",
+  "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_14-47-43_seed19_X09_p3c_A15pB_hw1124/params/env.yaml": "40795740ce8f480f91d89ae57c962dc8a4b5cfc93b260351da9fd23e6b4e69e6",
+  "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_14-47-43_seed19_X09_p3c_A15pB_hw1124/params/agent.yaml": "0e30ddafb75519f6b578359a75d1ec78d2893834cf7d7ff4df3c81bd1a9fa6e7"
+ },
+ "preflight": {
+  "PF1": {
+   "id": "PF1",
+   "ok": true,
+   "detail": "clean; code_sha 84c0272bb57f = pin; eval_sha 04bbbfe0",
+   "data": {
+    "code_state": {
+     "code_sha": "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+     "eval_sha": "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+     "dirty": [],
+     "repo": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0"
+    },
+    "pin": {
+     "code_sha": "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+     "eval_sha": "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+     "head": "4820ff31ae192e78b69af3baa0c8cd6e93c4d1eb",
+     "pinned_at": "2026-11-27T19:16:29"
+    }
+   }
+  },
+  "PF2": {
+   "id": "PF2",
+   "ok": true,
+   "detail": "every module resolves under the worktree",
+   "data": {
+    "sys_path": [
+     "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks",
+     "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/scripts/rsl_rl",
+     "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks",
+     "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour",
+     "/usr/lib/python311.zip",
+     "/usr/lib/python3.11"
+    ],
+    "modules": {
+     "parkour_tasks": {
+      "origin": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/__init__.py",
+      "locations": [
+       "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks"
+      ]
+     },
+     "parkour_tasks.crab_hex_forward_task.mdp.parkour_actions": {
+      "origin": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_forward_task/mdp/parkour_actions.py",
+      "locations": []
+     },
+     "parkour_tasks.crab_hex_forward_task.mdp.rod_speed_dr": {
+      "origin": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_forward_task/mdp/rod_speed_dr.py",
+      "locations": []
+     },
+     "parkour_tasks.crab_hex_omni_task.config.crab_hex.omni_knobs": {
+      "origin": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/omni_knobs.py",
+      "locations": []
+     },
+     "parkour_tasks.crab_hex_omni_task.config.crab_hex.dr_knobs": {
+      "origin": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/config/crab_hex/dr_knobs.py",
+      "locations": []
+     },
+     "scripts.rsl_rl.runner_factory": {
+      "origin": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/scripts/rsl_rl/runner_factory.py",
+      "locations": []
+     },
+     "scripts.rsl_rl.modules.on_policy_runner_with_extractor": {
+      "origin": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/scripts/rsl_rl/modules/on_policy_runner_with_extractor.py",
+      "locations": []
+     },
+     "parkour_isaaclab": {
+      "origin": null,
+      "locations": [
+       "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_isaaclab",
+       "/home/nickmagus/krabby/krabby-research/parkour/parkour_isaaclab"
+      ]
+     },
+     "parkour_isaaclab.envs": {
+      "origin": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_isaaclab/envs/__init__.py",
+      "locations": [
+       "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_isaaclab/envs"
+      ]
+     }
+    }
+   }
+  },
+  "PF3": {
+   "id": "PF3",
+   "ok": true,
+   "detail": "sha 108a36f4 iter 28991 counter 30450 lr 1e-05 (= T* H19_sd p3c model_28991.pt)",
+   "data": {
+    "facts": {
+     "path": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_14-47-43_seed19_X09_p3c_A15pB_hw1124/model_28991.pt",
+     "sha256": "108a36f47644f03a1205bae9763d8ff412fb3821980cb98fa3bea9e52e99b8ec",
+     "iter": 28991,
+     "file_iter": 28991,
+     "counter": 30450,
+     "learning_rate": 1.0000000000000004e-05
+    },
+    "known": {
+     "label": "T* H19_sd p3c model_28991.pt",
+     "iter": 28991,
+     "counter": 30450,
+     "learning_rate": 1.0000000000000004e-05,
+     "tstar": true
+    },
+    "expected": {
+     "loading": "[INFO]: Loading model checkpoint from: /home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_14-47-43_seed19_X09_p3c_A15pB_hw1124/model_28991.pt",
+     "restored": "[INFO]: Restored algorithm state: counter 30450, learning_rate 1e-05",
+     "first_title": "Learning iteration 28991/29011",
+     "final_ckpt": "model_29010.pt"
+    }
+   }
+  },
+  "PF4": {
+   "id": "PF4",
+   "ok": true,
+   "detail": "env file sha b3e59e762db2; 37 KRABBY_* keys = p3b's 36 + the DR key",
+   "data": {
+    "env_file": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/envs/p3c.distill.env",
+    "env_file_sha256": "b3e59e762db2b2f60bba77ef7d7d9b22a7252c2ef55475732451acd59e7c9ca9",
+    "n_keys": 37
+   }
+  },
+  "PF5": {
+   "id": "PF5",
+   "ok": true,
+   "detail": "argv = run_phases template; cwd /home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour",
+   "data": {
+    "argv": [
+     "/home/nickmagus/krabby/isaac_venv/bin/python",
+     "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/scripts/rsl_rl/train.py",
+     "--task",
+     "Isaac-Crab-Hex-Omni-Teacher-v0",
+     "--headless",
+     "--num_envs",
+     "256",
+     "--seed",
+     "19",
+     "--max_iterations",
+     "20",
+     "--resume",
+     "--checkpoint",
+     "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_14-47-43_seed19_X09_p3c_A15pB_hw1124/model_28991.pt",
+     "--run_name",
+     "H19_sd_TDR_s19"
+    ],
+    "cwd": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour"
+   }
+  },
+  "PF6": {
+   "id": "PF6",
+   "ok": true,
+   "detail": "lo 0.6 hi 1.35 ramp_steps 12000 = 500 iterations at 24 steps/iteration",
+   "data": {
+    "spec": {
+     "lo": 0.6,
+     "hi": 1.35,
+     "ramp_steps": 12000
+    },
+    "knob_line": "[KNOB] KRABBY_DR_ROD_SPEED=0.6:1.35:12000 -> actions.joint_pos.rod_speed_dr = {'lo': 0.6, 'hi': 1.35, 'ramp_steps': 12000} (per-env rod slew x U(0.6, 1.35) redrawn at each env reset, lo ramps 1 -> 0.6 over 12000 env steps)",
+    "ramp_iterations": 500.0,
+    "steps_per_iteration": 24
+   }
+  },
+  "PF7": {
+   "id": "PF7",
+   "ok": true,
+   "detail": "seed 125822752223351 n 256 bounds [1, 1.35] min/mean/max 1.0051/1.1776/1.3496 q10/q50/q90 1.0299/1.1791/1.3219 sha16 fbb1c962f71c03f3",
+   "data": {
+    "line": "[DR] rod_speed n=256 step=0 bounds=[1, 1.35] (lo=0.6 hi=1.35 ramp_steps=12000) seed=125822752223351 min/mean/max 1.0051/1.1776/1.3496 sha16=fbb1c962f71c03f3 module=/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_forward_task/mdp/rod_speed_dr.py",
+    "lines": [
+     "[DR] rod_speed n=256 step=0 bounds=[1, 1.35] (lo=0.6 hi=1.35 ramp_steps=12000) seed=125822752223351 min/mean/max 1.0051/1.1776/1.3496 sha16=fbb1c962f71c03f3 module=/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_forward_task/mdp/rod_speed_dr.py"
+    ],
+    "seed": 125822752223351,
+    "env_seed": 19,
+    "num_envs": 256,
+    "step": 0,
+    "lo_eff": 1.0,
+    "hi": 1.35,
+    "min": 1.0050772428512573,
+    "mean": 1.1775994300842285,
+    "max": 1.3495527505874634,
+    "q10": 1.029896855354309,
+    "q50": 1.1790695190429688,
+    "q90": 1.3219138383865356,
+    "sha16": "fbb1c962f71c03f3",
+    "module": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_forward_task/mdp/rod_speed_dr.py"
+   }
+  },
+  "PF8": {
+   "id": "PF8",
+   "ok": true,
+   "detail": "name free; guard ok (free 395 GB, DDC 9 GB); not busy",
+   "data": {
+    "existing": [],
+    "guard": {
+     "free_gb": {
+      "/home/nickmagus/krabby/krabby-research": 395.1,
+      "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0": 395.1
+     },
+     "ddc_gb": 9.0,
+     "free_min_gb": 30.0,
+     "ddc_max_gb": 78.0,
+     "problems": []
+    },
+    "busy": [],
+    "guard_problems": []
+   }
+  }
+ },
+ "expected_inrun": {
+  "loading": "[INFO]: Loading model checkpoint from: /home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_14-47-43_seed19_X09_p3c_A15pB_hw1124/model_28991.pt",
+  "restored": "[INFO]: Restored algorithm state: counter 30450, learning_rate 1e-05",
+  "first_title": "Learning iteration 28991/29011",
+  "final_ckpt": "model_29010.pt",
+  "knob_lines": [
+   "[omni-knobs] parkours.base_parkour.clear_radius_m (2.0) did not match the terrain's clear_radius (1.7); syncing to the terrain (field geometry).",
+   "[omni-knobs] parkours.base_parkour.ring_outer_radius_m (4.5) did not match the terrain's ring_outer_radius (4.8); syncing to the terrain (field geometry).",
+   "[KNOB] KRABBY_PAYLOAD_KG=0:270 kg zero_frac=0.25 com_xy=+-0.1 m com_z=0.309 m -> events.payload_reset (box (0.7112, 1.2192, 0.3) m, absolute composite on the post-DR base at every reset)",
+   "[KNOB] KRABBY_ENTROPY_COEF=0.0025 consumed",
+   "[KNOB] KRABBY_ACTION_BOUND_LOSS=0.001 consumed",
+   "[KNOB] KRABBY_ACTION_BOUND_RAMP=0.0001:0.001:500 consumed",
+   "[KNOB] KRABBY_ACTION_BOUND=1.1 consumed",
+   "[KNOB] KRABBY_STD_PARAM=soft consumed",
+   "[KNOB] KRABBY_INIT_STD=0.8 consumed",
+   "[KNOB] KRABBY_PPO_HAND_DIAG=1 consumed",
+   "[KNOB] KRABBY_DR_ROD_SPEED=0.6:1.35:12000 -> actions.joint_pos.rod_speed_dr = {'lo': 0.6, 'hi': 1.35, 'ramp_steps': 12000} (per-env rod slew x U(0.6, 1.35) redrawn at each env reset, lo ramps 1 -> 0.6 over 12000 env steps)"
+  ],
+  "dr_line": "[DR] rod_speed n=256 step=0 bounds=[1, 1.35] (lo=0.6 hi=1.35 ramp_steps=12000) seed=125822752223351 min/mean/max 1.0051/1.1776/1.3496 sha16=fbb1c962f71c03f3 module=/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_forward_task/mdp/rod_speed_dr.py",
+  "run_dir_glob": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/<ts>_H19_sd_TDR_s19"
+ },
+ "status": "ok",
+ "launched": "2026-11-27T19:46:09",
+ "launcher_child_pid": 1673919,
+ "preflight_inrun": [
+  {
+   "id": "PF9",
+   "ok": true,
+   "detail": "checkpoint path and alg_state restored as recorded",
+   "data": {
+    "got": [
+     "[INFO]: Loading model checkpoint from: /home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_14-47-43_seed19_X09_p3c_A15pB_hw1124/model_28991.pt",
+     "[INFO]: Restored algorithm state: counter 30450, learning_rate 1e-05"
+    ]
+   }
+  },
+  {
+   "id": "PF10",
+   "ok": true,
+   "detail": "11 [KNOB]/[omni-knobs] lines = p3b's + the DR line",
+   "data": {
+    "missing": [],
+    "extra": []
+   }
+  },
+  {
+   "id": "PF11",
+   "ok": true,
+   "detail": "the [DR] line = PF7's (worktree module)",
+   "data": {
+    "got": [
+     "[DR] rod_speed n=256 step=0 bounds=[1, 1.35] (lo=0.6 hi=1.35 ramp_steps=12000) seed=125822752223351 min/mean/max 1.0051/1.1776/1.3496 sha16=fbb1c962f71c03f3 module=/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_forward_task/mdp/rod_speed_dr.py"
+    ]
+   }
+  },
+  {
+   "id": "PF12",
+   "ok": true,
+   "detail": "params/env.yaml + agent.yaml = p3b's (roots normalised; DR block / run_name / load_checkpoint excepted)",
+   "data": {
+    "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_19-46-19_H19_sd_TDR_s19",
+    "compare": {
+     "ok": true,
+     "files": {
+      "env.yaml": {
+       "rod_speed_dr_block": [
+        "    rod_speed_dr:",
+        "      lo: 0.6",
+        "      hi: 1.35",
+        "      ramp_steps: 12000"
+       ],
+       "diff": [],
+       "equal": true
+      },
+      "agent.yaml": {
+       "excepted": {
+        "new": [
+         "max_iterations: 20",
+         "run_name: H19_sd_TDR_s19",
+         "load_checkpoint: <ROOT>/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_14-47-43_seed19_X09_p3c_A15pB_hw1124/model_28991.pt"
+        ],
+        "p3b": [
+         "max_iterations: 3000",
+         "run_name: seed19_X09_p3c_A15pB_hw1124",
+         "load_checkpoint: <ROOT>/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_09-56-13_seed19_X08_p3b_A15pB_hw1124/model_25992.pt"
+        ]
+       },
+       "diff": [],
+       "equal": true
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "PF13",
+   "ok": true,
+   "detail": "Learning iteration 28991/29011; DR/ {'DR/rod_speed_lo': 0.9997, 'DR/rod_speed_mean': 1.1775, 'DR/rod_speed_min': 1.0051, 'DR/rod_speed_max': 1.3496}",
+   "data": {
+    "title": [
+     28991,
+     29011
+    ],
+    "dr": {
+     "DR/rod_speed_lo": 0.9997,
+     "DR/rod_speed_mean": 1.1775,
+     "DR/rod_speed_min": 1.0051,
+     "DR/rod_speed_max": 1.3496
+    }
+   }
+  }
+ ],
+ "rc": 0,
+ "ended": "2026-11-27T19:47:09",
+ "wall_s": 60.0,
+ "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_19-46-19_H19_sd_TDR_s19",
+ "pf14": {
+  "id": "PF14",
+  "ok": true,
+  "detail": "model_29010.pt (iter 29010); DR/ lines in range (late-window / post-ramp checks skipped (20-iteration dry stand-in))",
+  "data": {
+   "final": {
+    "path": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_19-46-19_H19_sd_TDR_s19/model_29010.pt",
+    "sha256": "de6dcb7af325120bd78c6706765713c177458e775d2e1a847a7379d9b037418f",
+    "iter": 29010,
+    "counter": 30471,
+    "learning_rate": 1.5000000000000005e-05
+   },
+   "blocks": 21,
+   "blocks_with_dr": 20,
+   "hwc_dry": "late-window / post-ramp checks skipped (20-iteration dry stand-in)",
+   "lo_trace": [
+    [
+     0,
+     0.9997
+    ],
+    [
+     1,
+     0.999
+    ],
+    [
+     2,
+     0.998
+    ],
+    [
+     3,
+     0.9974
+    ],
+    [
+     4,
+     0.9966
+    ],
+    [
+     5,
+     0.996
+    ],
+    [
+     6,
+     0.995
+    ],
+    [
+     7,
+     0.9942
+    ],
+    [
+     8,
+     0.9933
+    ],
+    [
+     9,
+     0.9925
+    ],
+    [
+     10,
+     0.9917
+    ],
+    [
+     11,
+     0.9909
+    ],
+    [
+     12,
+     0.9902
+    ],
+    [
+     13,
+     0.9893
+    ],
+    [
+     14,
+     0.9885
+    ],
+    [
+     15,
+     0.9878
+    ],
+    [
+     16,
+     0.9871
+    ],
+    [
+     17,
+     0.9862
+    ],
+    [
+     18,
+     0.9852
+    ],
+    [
+     19,
+     0.9845
+    ]
+   ]
+  }
+ },
+ "why": null
+}

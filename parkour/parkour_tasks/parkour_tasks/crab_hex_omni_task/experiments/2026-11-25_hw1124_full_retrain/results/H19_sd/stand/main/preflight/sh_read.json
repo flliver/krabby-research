@@ -1,0 +1,3282 @@
+{
+ "gates": {
+  "K1": {
+   "R_h": {
+    "failed": [],
+    "pending": [
+     "median bin0 es1 <= 0.02",
+     "p90 bin0 es1 <= 0.04",
+     "median bin1 es1 <= 0.02",
+     "p90 bin1 es1 <= 0.04",
+     "median bin2 es1 <= 0.02",
+     "p90 bin2 es1 <= 0.04",
+     "median bin3 es1 <= 0.02",
+     "p90 bin3 es1 <= 0.04",
+     "median bin4 es1 <= 0.02",
+     "p90 bin4 es1 <= 0.04",
+     "median bin0 es2 <= 0.02",
+     "p90 bin0 es2 <= 0.04",
+     "median bin1 es2 <= 0.02",
+     "p90 bin1 es2 <= 0.04",
+     "median bin2 es2 <= 0.02",
+     "p90 bin2 es2 <= 0.04",
+     "median bin3 es2 <= 0.02",
+     "p90 bin3 es2 <= 0.04",
+     "median bin4 es2 <= 0.02",
+     "p90 bin4 es2 <= 0.04"
+    ],
+    "na": [],
+    "partial": [],
+    "provisional": null,
+    "invalid": [],
+    "verdict": "PENDING",
+    "clauses": {
+     "median bin0 es1 <= 0.02": {
+      "value": null,
+      "line": 0.02,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "median",
+      "note": "stamp missing"
+     },
+     "p90 bin0 es1 <= 0.04": {
+      "value": null,
+      "line": 0.04,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "p90",
+      "note": "stamp missing"
+     },
+     "median bin1 es1 <= 0.02": {
+      "value": null,
+      "line": 0.02,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "median",
+      "note": "stamp missing"
+     },
+     "p90 bin1 es1 <= 0.04": {
+      "value": null,
+      "line": 0.04,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "p90",
+      "note": "stamp missing"
+     },
+     "median bin2 es1 <= 0.02": {
+      "value": null,
+      "line": 0.02,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "median",
+      "note": "stamp missing"
+     },
+     "p90 bin2 es1 <= 0.04": {
+      "value": null,
+      "line": 0.04,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "p90",
+      "note": "stamp missing"
+     },
+     "median bin3 es1 <= 0.02": {
+      "value": null,
+      "line": 0.02,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "median",
+      "note": "stamp missing"
+     },
+     "p90 bin3 es1 <= 0.04": {
+      "value": null,
+      "line": 0.04,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "p90",
+      "note": "stamp missing"
+     },
+     "median bin4 es1 <= 0.02": {
+      "value": null,
+      "line": 0.02,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "median",
+      "note": "stamp missing"
+     },
+     "p90 bin4 es1 <= 0.04": {
+      "value": null,
+      "line": 0.04,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "p90",
+      "note": "stamp missing"
+     },
+     "median bin0 es2 <= 0.02": {
+      "value": null,
+      "line": 0.02,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "median",
+      "note": "stamp missing"
+     },
+     "p90 bin0 es2 <= 0.04": {
+      "value": null,
+      "line": 0.04,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "p90",
+      "note": "stamp missing"
+     },
+     "median bin1 es2 <= 0.02": {
+      "value": null,
+      "line": 0.02,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "median",
+      "note": "stamp missing"
+     },
+     "p90 bin1 es2 <= 0.04": {
+      "value": null,
+      "line": 0.04,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "p90",
+      "note": "stamp missing"
+     },
+     "median bin2 es2 <= 0.02": {
+      "value": null,
+      "line": 0.02,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "median",
+      "note": "stamp missing"
+     },
+     "p90 bin2 es2 <= 0.04": {
+      "value": null,
+      "line": 0.04,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "p90",
+      "note": "stamp missing"
+     },
+     "median bin3 es2 <= 0.02": {
+      "value": null,
+      "line": 0.02,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "median",
+      "note": "stamp missing"
+     },
+     "p90 bin3 es2 <= 0.04": {
+      "value": null,
+      "line": 0.04,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "p90",
+      "note": "stamp missing"
+     },
+     "median bin4 es2 <= 0.02": {
+      "value": null,
+      "line": 0.02,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "median",
+      "note": "stamp missing"
+     },
+     "p90 bin4 es2 <= 0.04": {
+      "value": null,
+      "line": 0.04,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "p90",
+      "note": "stamp missing"
+     }
+    },
+    "per_bin": {},
+    "statistic": "pooled window samples of |h_meas - h_cmd| per bin per seed: median <= 0.02, p90 <= 0.04; window = max(hold end - 2 s, arrival + 1 s) .. hold end; no window / fall = 2 s of +inf",
+    "expected": "PASS",
+    "lands": "pending",
+    "lands_why": "PENDING"
+   },
+   "SH_T4F19_sh_s19": {
+    "failed": [],
+    "pending": [
+     "median bin0 es1 <= 0.02",
+     "p90 bin0 es1 <= 0.04",
+     "median bin1 es1 <= 0.02",
+     "p90 bin1 es1 <= 0.04",
+     "median bin2 es1 <= 0.02",
+     "p90 bin2 es1 <= 0.04",
+     "median bin3 es1 <= 0.02",
+     "p90 bin3 es1 <= 0.04",
+     "median bin4 es1 <= 0.02",
+     "p90 bin4 es1 <= 0.04",
+     "median bin0 es2 <= 0.02",
+     "p90 bin0 es2 <= 0.04",
+     "median bin1 es2 <= 0.02",
+     "p90 bin1 es2 <= 0.04",
+     "median bin2 es2 <= 0.02",
+     "p90 bin2 es2 <= 0.04",
+     "median bin3 es2 <= 0.02",
+     "p90 bin3 es2 <= 0.04",
+     "median bin4 es2 <= 0.02",
+     "p90 bin4 es2 <= 0.04"
+    ],
+    "na": [],
+    "partial": [],
+    "provisional": null,
+    "invalid": [],
+    "verdict": "PENDING",
+    "clauses": {
+     "median bin0 es1 <= 0.02": {
+      "value": null,
+      "line": 0.02,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "median",
+      "note": "stamp missing"
+     },
+     "p90 bin0 es1 <= 0.04": {
+      "value": null,
+      "line": 0.04,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "p90",
+      "note": "stamp missing"
+     },
+     "median bin1 es1 <= 0.02": {
+      "value": null,
+      "line": 0.02,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "median",
+      "note": "stamp missing"
+     },
+     "p90 bin1 es1 <= 0.04": {
+      "value": null,
+      "line": 0.04,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "p90",
+      "note": "stamp missing"
+     },
+     "median bin2 es1 <= 0.02": {
+      "value": null,
+      "line": 0.02,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "median",
+      "note": "stamp missing"
+     },
+     "p90 bin2 es1 <= 0.04": {
+      "value": null,
+      "line": 0.04,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "p90",
+      "note": "stamp missing"
+     },
+     "median bin3 es1 <= 0.02": {
+      "value": null,
+      "line": 0.02,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "median",
+      "note": "stamp missing"
+     },
+     "p90 bin3 es1 <= 0.04": {
+      "value": null,
+      "line": 0.04,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "p90",
+      "note": "stamp missing"
+     },
+     "median bin4 es1 <= 0.02": {
+      "value": null,
+      "line": 0.02,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "median",
+      "note": "stamp missing"
+     },
+     "p90 bin4 es1 <= 0.04": {
+      "value": null,
+      "line": 0.04,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "p90",
+      "note": "stamp missing"
+     },
+     "median bin0 es2 <= 0.02": {
+      "value": null,
+      "line": 0.02,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "median",
+      "note": "stamp missing"
+     },
+     "p90 bin0 es2 <= 0.04": {
+      "value": null,
+      "line": 0.04,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "p90",
+      "note": "stamp missing"
+     },
+     "median bin1 es2 <= 0.02": {
+      "value": null,
+      "line": 0.02,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "median",
+      "note": "stamp missing"
+     },
+     "p90 bin1 es2 <= 0.04": {
+      "value": null,
+      "line": 0.04,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "p90",
+      "note": "stamp missing"
+     },
+     "median bin2 es2 <= 0.02": {
+      "value": null,
+      "line": 0.02,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "median",
+      "note": "stamp missing"
+     },
+     "p90 bin2 es2 <= 0.04": {
+      "value": null,
+      "line": 0.04,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "p90",
+      "note": "stamp missing"
+     },
+     "median bin3 es2 <= 0.02": {
+      "value": null,
+      "line": 0.02,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "median",
+      "note": "stamp missing"
+     },
+     "p90 bin3 es2 <= 0.04": {
+      "value": null,
+      "line": 0.04,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "p90",
+      "note": "stamp missing"
+     },
+     "median bin4 es2 <= 0.02": {
+      "value": null,
+      "line": 0.02,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "median",
+      "note": "stamp missing"
+     },
+     "p90 bin4 es2 <= 0.04": {
+      "value": null,
+      "line": 0.04,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "p90",
+      "note": "stamp missing"
+     }
+    },
+    "per_bin": {},
+    "statistic": "pooled window samples of |h_meas - h_cmd| per bin per seed: median <= 0.02, p90 <= 0.04; window = max(hold end - 2 s, arrival + 1 s) .. hold end; no window / fall = 2 s of +inf"
+   }
+  },
+  "K2": {
+   "R_h": {
+    "failed": [],
+    "pending": [
+     "time-to-2cm excess p90 es1 <= 0 s",
+     "stand falls es1 <= max(1, R_h's)",
+     "time-to-2cm excess p90 es2 <= 0 s",
+     "stand falls es2 <= max(1, R_h's)"
+    ],
+    "na": [],
+    "partial": [],
+    "provisional": null,
+    "invalid": [],
+    "verdict": "PENDING",
+    "clauses": {
+     "time-to-2cm excess p90 es1 <= 0 s": {
+      "value": null,
+      "line": 0.0,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "reach",
+      "note": "stamp missing"
+     },
+     "stand falls es1 <= max(1, R_h's)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "falls",
+      "note": "stamp missing"
+     },
+     "time-to-2cm excess p90 es2 <= 0 s": {
+      "value": null,
+      "line": 0.0,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "reach",
+      "note": "stamp missing"
+     },
+     "stand falls es2 <= max(1, R_h's)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "falls",
+      "note": "stamp missing"
+     }
+    },
+    "reported": {},
+    "statistic": "per seed p90 over raise / lower events of (time to |h_meas - h_cmd| <= 2 cm held 0.5 s) - (dh / 0.08 + 1 s), never / fall = +inf; stand-slot falls <= max(1, R_h's) (raw count)",
+    "expected": "PASS",
+    "lands": "pending",
+    "lands_why": "PENDING"
+   },
+   "SH_T4F19_sh_s19": {
+    "failed": [],
+    "pending": [
+     "time-to-2cm excess p90 es1 <= 0 s",
+     "stand falls es1 <= max(1, R_h's)",
+     "time-to-2cm excess p90 es2 <= 0 s",
+     "stand falls es2 <= max(1, R_h's)"
+    ],
+    "na": [],
+    "partial": [],
+    "provisional": null,
+    "invalid": [],
+    "verdict": "PENDING",
+    "clauses": {
+     "time-to-2cm excess p90 es1 <= 0 s": {
+      "value": null,
+      "line": 0.0,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "reach",
+      "note": "stamp missing"
+     },
+     "stand falls es1 <= max(1, R_h's)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "falls",
+      "note": "stamp missing"
+     },
+     "time-to-2cm excess p90 es2 <= 0 s": {
+      "value": null,
+      "line": 0.0,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "reach",
+      "note": "stamp missing"
+     },
+     "stand falls es2 <= max(1, R_h's)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "falls",
+      "note": "stamp missing"
+     }
+    },
+    "reported": {},
+    "statistic": "per seed p90 over raise / lower events of (time to |h_meas - h_cmd| <= 2 cm held 0.5 s) - (dh / 0.08 + 1 s), never / fall = +inf; stand-slot falls <= max(1, R_h's) (raw count)"
+   }
+  },
+  "K3": {
+   "R_h": {
+    "failed": [],
+    "pending": [],
+    "na": [],
+    "partial": [],
+    "provisional": null,
+    "invalid": [
+     "[R_h] es1: /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s1__table_0p635__knee_folded.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+     "[R_h] es1: /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s1__table_0p635__random.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+     "[R_h] es2: /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s2__table_0p635__knee_folded.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+     "[R_h] es2: /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s2__table_0p635__random.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'"
+    ],
+    "verdict": "INVALID",
+    "clauses": {
+     "STOOD rate tables es1 >= R_h's - max(0.05, 2 SE)": {
+      "value": 0.965,
+      "line": 0.9149999999999999,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "stood tables",
+      "note": "n 200 vs R_h 0.965 n 200, SE 0.0184"
+     },
+     "falls/100 tables es1 <= max(1, R_h's)": {
+      "value": 2.0,
+      "line": 2.0,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "falls tables",
+      "note": "R_h 2.00 per 100"
+     },
+     "STOOD rate tables es2 >= R_h's - max(0.05, 2 SE)": {
+      "value": 0.96,
+      "line": 0.9099999999999999,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "stood tables",
+      "note": "n 200 vs R_h 0.960 n 200, SE 0.0196"
+     },
+     "falls/100 tables es2 <= max(1, R_h's)": {
+      "value": 1.0,
+      "line": 1.0,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "falls tables",
+      "note": "R_h 1.00 per 100"
+     }
+    },
+    "reported": {
+     "es1": {
+      "gated_cells": [
+       "table_0p635__knee_folded",
+       "table_0p635__random"
+      ],
+      "gated_cells_present": [
+       "table_0p635__knee_folded",
+       "table_0p635__random"
+      ],
+      "reported_cells_present": [
+       "table_0p4572__knee_folded",
+       "table_0p4572__random",
+       "table_0p6985__knee_folded",
+       "table_0p6985__random",
+       "table_0p762__knee_folded",
+       "table_0p762__random"
+      ],
+      "per_cell": {
+       "table_0p4572__knee_folded": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s1__table_0p4572__knee_folded.json",
+        "gated": false,
+        "n": 100,
+        "stood_share": 0.04,
+        "falls_per100": 0.0,
+        "n_stood_5down": 4,
+        "n_stood_6down": 4,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.0,
+        "k3_episode_s": 16.0
+       },
+       "table_0p4572__random": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s1__table_0p4572__random.json",
+        "gated": false,
+        "n": 100,
+        "stood_share": 0.55,
+        "falls_per100": 11.0,
+        "n_stood_5down": 51,
+        "n_stood_6down": 22,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.0,
+        "k3_episode_s": 16.0
+       },
+       "table_0p635__knee_folded": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s1__table_0p635__knee_folded.json",
+        "gated": true,
+        "n": 100,
+        "stood_share": 0.98,
+        "falls_per100": 0.0,
+        "n_stood_5down": 57,
+        "n_stood_6down": 32,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.0,
+        "k3_episode_s": 16.0
+       },
+       "table_0p635__random": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s1__table_0p635__random.json",
+        "gated": true,
+        "n": 100,
+        "stood_share": 0.95,
+        "falls_per100": 4.0,
+        "n_stood_5down": 71,
+        "n_stood_6down": 34,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.0,
+        "k3_episode_s": 16.0
+       },
+       "table_0p6985__knee_folded": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s1__table_0p6985__knee_folded.json",
+        "gated": false,
+        "n": 100,
+        "stood_share": 1.0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 81,
+        "n_stood_6down": 52,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.0,
+        "k3_episode_s": 16.0
+       },
+       "table_0p6985__random": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s1__table_0p6985__random.json",
+        "gated": false,
+        "n": 100,
+        "stood_share": 0.98,
+        "falls_per100": 1.0,
+        "n_stood_5down": 80,
+        "n_stood_6down": 29,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.0,
+        "k3_episode_s": 16.0
+       },
+       "table_0p762__knee_folded": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s1__table_0p762__knee_folded.json",
+        "gated": false,
+        "n": 100,
+        "stood_share": 1.0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 81,
+        "n_stood_6down": 25,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.0,
+        "k3_episode_s": 16.0
+       },
+       "table_0p762__random": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s1__table_0p762__random.json",
+        "gated": false,
+        "n": 100,
+        "stood_share": 0.99,
+        "falls_per100": 0.0,
+        "n_stood_5down": 78,
+        "n_stood_6down": 35,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.0,
+        "k3_episode_s": 16.0
+       }
+      },
+      "notes": [
+       "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s1__ground__knee_folded.json: cell ground__knee_folded is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read",
+       "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s1__ground__random.json: cell ground__random is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read",
+       "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s1__ground__rod_min.json: cell ground__rod_min is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read",
+       "[reported cell, not gated] /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s1__table_0p4572__knee_folded.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+       "[reported cell, not gated] /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s1__table_0p4572__random.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+       "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s1__table_0p4572__rod_min.json: cell table_0p4572__rod_min is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read",
+       "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s1__table_0p635__rod_min.json: cell table_0p635__rod_min is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read",
+       "[reported cell, not gated] /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s1__table_0p6985__knee_folded.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+       "[reported cell, not gated] /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s1__table_0p6985__random.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+       "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s1__table_0p6985__rod_min.json: cell table_0p6985__rod_min is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read",
+       "[reported cell, not gated] /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s1__table_0p762__knee_folded.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+       "[reported cell, not gated] /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s1__table_0p762__random.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+       "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s1__table_0p762__rod_min.json: cell table_0p762__rod_min is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read"
+      ],
+      "stand_sha256": [],
+      "stand_sha256_reported": [],
+      "per_top": {
+       "table_0p635": {
+        "n_envs": 200,
+        "n_stood": 193,
+        "stood_share": 0.965,
+        "falls": 4,
+        "falls_per100": 2.0,
+        "n_stood_5down": 128,
+        "n_stood_6down": 66,
+        "homed": 200,
+        "n_fail_rise_only": 0,
+        "cells": 2
+       }
+      },
+      "per_top_all_poses_reported": {
+       "table_0p4572": {
+        "n_envs": 200,
+        "n_stood": 59,
+        "stood_share": 0.295,
+        "falls": 11,
+        "falls_per100": 5.5,
+        "n_stood_5down": 55,
+        "n_stood_6down": 26,
+        "homed": 200,
+        "n_fail_rise_only": 0,
+        "cells": 2
+       },
+       "table_0p635": {
+        "n_envs": 200,
+        "n_stood": 193,
+        "stood_share": 0.965,
+        "falls": 4,
+        "falls_per100": 2.0,
+        "n_stood_5down": 128,
+        "n_stood_6down": 66,
+        "homed": 200,
+        "n_fail_rise_only": 0,
+        "cells": 2
+       },
+       "table_0p6985": {
+        "n_envs": 200,
+        "n_stood": 198,
+        "stood_share": 0.99,
+        "falls": 1,
+        "falls_per100": 0.5,
+        "n_stood_5down": 161,
+        "n_stood_6down": 81,
+        "homed": 200,
+        "n_fail_rise_only": 0,
+        "cells": 2
+       },
+       "table_0p762": {
+        "n_envs": 200,
+        "n_stood": 199,
+        "stood_share": 0.995,
+        "falls": 0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 159,
+        "n_stood_6down": 60,
+        "homed": 200,
+        "n_fail_rise_only": 0,
+        "cells": 2
+       }
+      },
+      "ground_per_pose_reported": {},
+      "reported_lines": {}
+     },
+     "es2": {
+      "gated_cells": [
+       "table_0p635__knee_folded",
+       "table_0p635__random"
+      ],
+      "gated_cells_present": [
+       "table_0p635__knee_folded",
+       "table_0p635__random"
+      ],
+      "reported_cells_present": [
+       "table_0p4572__knee_folded",
+       "table_0p4572__random",
+       "table_0p6985__knee_folded",
+       "table_0p6985__random",
+       "table_0p762__knee_folded",
+       "table_0p762__random"
+      ],
+      "per_cell": {
+       "table_0p4572__knee_folded": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s2__table_0p4572__knee_folded.json",
+        "gated": false,
+        "n": 100,
+        "stood_share": 0.09,
+        "falls_per100": 0.0,
+        "n_stood_5down": 9,
+        "n_stood_6down": 9,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.0,
+        "k3_episode_s": 16.0
+       },
+       "table_0p4572__random": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s2__table_0p4572__random.json",
+        "gated": false,
+        "n": 100,
+        "stood_share": 0.51,
+        "falls_per100": 13.0,
+        "n_stood_5down": 44,
+        "n_stood_6down": 24,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.0,
+        "k3_episode_s": 16.0
+       },
+       "table_0p635__knee_folded": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s2__table_0p635__knee_folded.json",
+        "gated": true,
+        "n": 100,
+        "stood_share": 0.95,
+        "falls_per100": 0.0,
+        "n_stood_5down": 75,
+        "n_stood_6down": 16,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.0,
+        "k3_episode_s": 16.0
+       },
+       "table_0p635__random": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s2__table_0p635__random.json",
+        "gated": true,
+        "n": 100,
+        "stood_share": 0.97,
+        "falls_per100": 2.0,
+        "n_stood_5down": 77,
+        "n_stood_6down": 31,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.0,
+        "k3_episode_s": 16.0
+       },
+       "table_0p6985__knee_folded": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s2__table_0p6985__knee_folded.json",
+        "gated": false,
+        "n": 100,
+        "stood_share": 1.0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 84,
+        "n_stood_6down": 13,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.0,
+        "k3_episode_s": 16.0
+       },
+       "table_0p6985__random": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s2__table_0p6985__random.json",
+        "gated": false,
+        "n": 100,
+        "stood_share": 0.97,
+        "falls_per100": 0.0,
+        "n_stood_5down": 72,
+        "n_stood_6down": 25,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.0,
+        "k3_episode_s": 16.0
+       },
+       "table_0p762__knee_folded": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s2__table_0p762__knee_folded.json",
+        "gated": false,
+        "n": 100,
+        "stood_share": 1.0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 83,
+        "n_stood_6down": 30,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.0,
+        "k3_episode_s": 16.0
+       },
+       "table_0p762__random": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s2__table_0p762__random.json",
+        "gated": false,
+        "n": 100,
+        "stood_share": 0.98,
+        "falls_per100": 0.0,
+        "n_stood_5down": 82,
+        "n_stood_6down": 27,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.0,
+        "k3_episode_s": 16.0
+       }
+      },
+      "notes": [
+       "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s2__ground__knee_folded.json: cell ground__knee_folded is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read",
+       "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s2__ground__random.json: cell ground__random is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read",
+       "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s2__ground__rod_min.json: cell ground__rod_min is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read",
+       "[reported cell, not gated] /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s2__table_0p4572__knee_folded.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+       "[reported cell, not gated] /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s2__table_0p4572__random.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+       "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s2__table_0p4572__rod_min.json: cell table_0p4572__rod_min is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read",
+       "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s2__table_0p635__rod_min.json: cell table_0p635__rod_min is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read",
+       "[reported cell, not gated] /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s2__table_0p6985__knee_folded.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+       "[reported cell, not gated] /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s2__table_0p6985__random.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+       "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s2__table_0p6985__rod_min.json: cell table_0p6985__rod_min is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read",
+       "[reported cell, not gated] /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s2__table_0p762__knee_folded.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+       "[reported cell, not gated] /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s2__table_0p762__random.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+       "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s2__table_0p762__rod_min.json: cell table_0p762__rod_min is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read"
+      ],
+      "stand_sha256": [],
+      "stand_sha256_reported": [],
+      "per_top": {
+       "table_0p635": {
+        "n_envs": 200,
+        "n_stood": 192,
+        "stood_share": 0.96,
+        "falls": 2,
+        "falls_per100": 1.0,
+        "n_stood_5down": 152,
+        "n_stood_6down": 47,
+        "homed": 200,
+        "n_fail_rise_only": 0,
+        "cells": 2
+       }
+      },
+      "per_top_all_poses_reported": {
+       "table_0p4572": {
+        "n_envs": 200,
+        "n_stood": 60,
+        "stood_share": 0.3,
+        "falls": 13,
+        "falls_per100": 6.5,
+        "n_stood_5down": 53,
+        "n_stood_6down": 33,
+        "homed": 200,
+        "n_fail_rise_only": 0,
+        "cells": 2
+       },
+       "table_0p635": {
+        "n_envs": 200,
+        "n_stood": 192,
+        "stood_share": 0.96,
+        "falls": 2,
+        "falls_per100": 1.0,
+        "n_stood_5down": 152,
+        "n_stood_6down": 47,
+        "homed": 200,
+        "n_fail_rise_only": 0,
+        "cells": 2
+       },
+       "table_0p6985": {
+        "n_envs": 200,
+        "n_stood": 197,
+        "stood_share": 0.985,
+        "falls": 0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 156,
+        "n_stood_6down": 38,
+        "homed": 200,
+        "n_fail_rise_only": 0,
+        "cells": 2
+       },
+       "table_0p762": {
+        "n_envs": 200,
+        "n_stood": 198,
+        "stood_share": 0.99,
+        "falls": 0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 165,
+        "n_stood_6down": 57,
+        "homed": 200,
+        "n_fail_rise_only": 0,
+        "cells": 2
+       }
+      },
+      "ground_per_pose_reported": {},
+      "reported_lines": {}
+     }
+    },
+    "gated_cells": [
+     "table_0p635__knee_folded",
+     "table_0p635__random"
+    ],
+    "reported_cells": [
+     "table_0p4572__knee_folded",
+     "table_0p4572__random",
+     "table_0p6985__knee_folded",
+     "table_0p6985__random",
+     "table_0p762__knee_folded",
+     "table_0p762__random"
+    ],
+    "statistic": "sh_table_core: the 2 GATED cells ['table_0p635__knee_folded', 'table_0p635__random'] (n >= 100 each, per seed) pooled as start type 'tables': k3_line STOOD rate >= R_h's - max(5 pp, 2 SE), falls / 100 <= max(1, R_h's); the reported cells (the eval tops above the training range [0.6985, 0.762] and the 18-in table) are reported, never gated; ground / rod_min cells n/a (hw1124 retrain CHARTER D17 / D12)",
+    "expected": "PASS",
+    "lands": "NO",
+    "lands_why": "INVALID (a listed cell cannot be read)"
+   },
+   "SH_T4F19_sh_s19": {
+    "failed": [],
+    "pending": [],
+    "na": [],
+    "partial": [],
+    "provisional": null,
+    "invalid": [
+     "[SH_T4F19_sh_s19] es1: /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s1__table_0p635__knee_folded.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+     "[SH_T4F19_sh_s19] es1: /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s1__table_0p635__random.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+     "[R_h line] es1: /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s1__table_0p635__knee_folded.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+     "[R_h line] es1: /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s1__table_0p635__random.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+     "[SH_T4F19_sh_s19] es2: /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s2__table_0p635__knee_folded.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+     "[SH_T4F19_sh_s19] es2: /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s2__table_0p635__random.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+     "[R_h line] es2: /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s2__table_0p635__knee_folded.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+     "[R_h line] es2: /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s2__table_0p635__random.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'"
+    ],
+    "verdict": "INVALID",
+    "clauses": {
+     "STOOD rate tables es1 >= R_h's - max(0.05, 2 SE)": {
+      "value": 0.98,
+      "line": 0.9149999999999999,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "stood tables",
+      "note": "n 200 vs R_h 0.965 n 200, SE 0.0163"
+     },
+     "falls/100 tables es1 <= max(1, R_h's)": {
+      "value": 0.5,
+      "line": 2.0,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "falls tables",
+      "note": "R_h 2.00 per 100"
+     },
+     "STOOD rate tables es2 >= R_h's - max(0.05, 2 SE)": {
+      "value": 0.965,
+      "line": 0.9099999999999999,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "stood tables",
+      "note": "n 200 vs R_h 0.960 n 200, SE 0.0190"
+     },
+     "falls/100 tables es2 <= max(1, R_h's)": {
+      "value": 1.0,
+      "line": 1.0,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "falls tables",
+      "note": "R_h 1.00 per 100"
+     }
+    },
+    "reported": {
+     "es1": {
+      "gated_cells": [
+       "table_0p635__knee_folded",
+       "table_0p635__random"
+      ],
+      "gated_cells_present": [
+       "table_0p635__knee_folded",
+       "table_0p635__random"
+      ],
+      "reported_cells_present": [
+       "table_0p4572__knee_folded",
+       "table_0p4572__random",
+       "table_0p6985__knee_folded",
+       "table_0p6985__random",
+       "table_0p762__knee_folded",
+       "table_0p762__random"
+      ],
+      "per_cell": {
+       "table_0p4572__knee_folded": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s1__table_0p4572__knee_folded.json",
+        "gated": false,
+        "n": 100,
+        "stood_share": 0.21,
+        "falls_per100": 0.0,
+        "n_stood_5down": 21,
+        "n_stood_6down": 19,
+        "homed": 94,
+        "homed_share": 0.94,
+        "episode_s": 16.0,
+        "k3_episode_s": 16.0
+       },
+       "table_0p4572__random": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s1__table_0p4572__random.json",
+        "gated": false,
+        "n": 100,
+        "stood_share": 0.66,
+        "falls_per100": 15.0,
+        "n_stood_5down": 54,
+        "n_stood_6down": 22,
+        "homed": 74,
+        "homed_share": 0.74,
+        "episode_s": 16.0,
+        "k3_episode_s": 16.0
+       },
+       "table_0p635__knee_folded": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s1__table_0p635__knee_folded.json",
+        "gated": true,
+        "n": 100,
+        "stood_share": 0.98,
+        "falls_per100": 0.0,
+        "n_stood_5down": 59,
+        "n_stood_6down": 28,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.0,
+        "k3_episode_s": 16.0
+       },
+       "table_0p635__random": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s1__table_0p635__random.json",
+        "gated": true,
+        "n": 100,
+        "stood_share": 0.98,
+        "falls_per100": 1.0,
+        "n_stood_5down": 72,
+        "n_stood_6down": 33,
+        "homed": 96,
+        "homed_share": 0.96,
+        "episode_s": 16.0,
+        "k3_episode_s": 16.0
+       },
+       "table_0p6985__knee_folded": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s1__table_0p6985__knee_folded.json",
+        "gated": false,
+        "n": 100,
+        "stood_share": 1.0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 80,
+        "n_stood_6down": 55,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.0,
+        "k3_episode_s": 16.0
+       },
+       "table_0p6985__random": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s1__table_0p6985__random.json",
+        "gated": false,
+        "n": 100,
+        "stood_share": 0.99,
+        "falls_per100": 0.0,
+        "n_stood_5down": 78,
+        "n_stood_6down": 26,
+        "homed": 98,
+        "homed_share": 0.98,
+        "episode_s": 16.0,
+        "k3_episode_s": 16.0
+       },
+       "table_0p762__knee_folded": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s1__table_0p762__knee_folded.json",
+        "gated": false,
+        "n": 100,
+        "stood_share": 1.0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 81,
+        "n_stood_6down": 27,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.0,
+        "k3_episode_s": 16.0
+       },
+       "table_0p762__random": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s1__table_0p762__random.json",
+        "gated": false,
+        "n": 100,
+        "stood_share": 1.0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 80,
+        "n_stood_6down": 38,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.0,
+        "k3_episode_s": 16.0
+       }
+      },
+      "notes": [
+       "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s1__ground__knee_folded.json: cell ground__knee_folded is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read",
+       "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s1__ground__random.json: cell ground__random is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read",
+       "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s1__ground__rod_min.json: cell ground__rod_min is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read",
+       "[reported cell, not gated] /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s1__table_0p4572__knee_folded.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+       "[reported cell, not gated] /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s1__table_0p4572__random.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+       "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s1__table_0p4572__rod_min.json: cell table_0p4572__rod_min is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read",
+       "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s1__table_0p635__rod_min.json: cell table_0p635__rod_min is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read",
+       "[reported cell, not gated] /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s1__table_0p6985__knee_folded.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+       "[reported cell, not gated] /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s1__table_0p6985__random.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+       "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s1__table_0p6985__rod_min.json: cell table_0p6985__rod_min is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read",
+       "[reported cell, not gated] /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s1__table_0p762__knee_folded.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+       "[reported cell, not gated] /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s1__table_0p762__random.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+       "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s1__table_0p762__rod_min.json: cell table_0p762__rod_min is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read"
+      ],
+      "stand_sha256": [
+       "c12692343fcc31d114ee69b56f59c4879c4969f03414832d4a6a3edbbfe55927"
+      ],
+      "stand_sha256_reported": [
+       "c12692343fcc31d114ee69b56f59c4879c4969f03414832d4a6a3edbbfe55927"
+      ],
+      "per_top": {
+       "table_0p635": {
+        "n_envs": 200,
+        "n_stood": 196,
+        "stood_share": 0.98,
+        "falls": 1,
+        "falls_per100": 0.5,
+        "n_stood_5down": 131,
+        "n_stood_6down": 61,
+        "homed": 196,
+        "n_fail_rise_only": 0,
+        "cells": 2
+       }
+      },
+      "per_top_all_poses_reported": {
+       "table_0p4572": {
+        "n_envs": 200,
+        "n_stood": 87,
+        "stood_share": 0.435,
+        "falls": 15,
+        "falls_per100": 7.5,
+        "n_stood_5down": 75,
+        "n_stood_6down": 41,
+        "homed": 168,
+        "n_fail_rise_only": 0,
+        "cells": 2
+       },
+       "table_0p635": {
+        "n_envs": 200,
+        "n_stood": 196,
+        "stood_share": 0.98,
+        "falls": 1,
+        "falls_per100": 0.5,
+        "n_stood_5down": 131,
+        "n_stood_6down": 61,
+        "homed": 196,
+        "n_fail_rise_only": 0,
+        "cells": 2
+       },
+       "table_0p6985": {
+        "n_envs": 200,
+        "n_stood": 199,
+        "stood_share": 0.995,
+        "falls": 0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 158,
+        "n_stood_6down": 81,
+        "homed": 198,
+        "n_fail_rise_only": 0,
+        "cells": 2
+       },
+       "table_0p762": {
+        "n_envs": 200,
+        "n_stood": 200,
+        "stood_share": 1.0,
+        "falls": 0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 161,
+        "n_stood_6down": 65,
+        "homed": 200,
+        "n_fail_rise_only": 0,
+        "cells": 2
+       }
+      },
+      "ground_per_pose_reported": {},
+      "reported_lines": {}
+     },
+     "es2": {
+      "gated_cells": [
+       "table_0p635__knee_folded",
+       "table_0p635__random"
+      ],
+      "gated_cells_present": [
+       "table_0p635__knee_folded",
+       "table_0p635__random"
+      ],
+      "reported_cells_present": [
+       "table_0p4572__knee_folded",
+       "table_0p4572__random",
+       "table_0p6985__knee_folded",
+       "table_0p6985__random",
+       "table_0p762__knee_folded",
+       "table_0p762__random"
+      ],
+      "per_cell": {
+       "table_0p4572__knee_folded": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s2__table_0p4572__knee_folded.json",
+        "gated": false,
+        "n": 100,
+        "stood_share": 0.23,
+        "falls_per100": 0.0,
+        "n_stood_5down": 23,
+        "n_stood_6down": 23,
+        "homed": 98,
+        "homed_share": 0.98,
+        "episode_s": 16.0,
+        "k3_episode_s": 16.0
+       },
+       "table_0p4572__random": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s2__table_0p4572__random.json",
+        "gated": false,
+        "n": 100,
+        "stood_share": 0.69,
+        "falls_per100": 10.0,
+        "n_stood_5down": 52,
+        "n_stood_6down": 25,
+        "homed": 73,
+        "homed_share": 0.73,
+        "episode_s": 16.0,
+        "k3_episode_s": 16.0
+       },
+       "table_0p635__knee_folded": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s2__table_0p635__knee_folded.json",
+        "gated": true,
+        "n": 100,
+        "stood_share": 0.95,
+        "falls_per100": 0.0,
+        "n_stood_5down": 73,
+        "n_stood_6down": 17,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.0,
+        "k3_episode_s": 16.0
+       },
+       "table_0p635__random": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s2__table_0p635__random.json",
+        "gated": true,
+        "n": 100,
+        "stood_share": 0.98,
+        "falls_per100": 2.0,
+        "n_stood_5down": 80,
+        "n_stood_6down": 30,
+        "homed": 96,
+        "homed_share": 0.96,
+        "episode_s": 16.0,
+        "k3_episode_s": 16.0
+       },
+       "table_0p6985__knee_folded": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s2__table_0p6985__knee_folded.json",
+        "gated": false,
+        "n": 100,
+        "stood_share": 1.0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 87,
+        "n_stood_6down": 14,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.0,
+        "k3_episode_s": 16.0
+       },
+       "table_0p6985__random": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s2__table_0p6985__random.json",
+        "gated": false,
+        "n": 100,
+        "stood_share": 0.97,
+        "falls_per100": 1.0,
+        "n_stood_5down": 71,
+        "n_stood_6down": 29,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.0,
+        "k3_episode_s": 16.0
+       },
+       "table_0p762__knee_folded": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s2__table_0p762__knee_folded.json",
+        "gated": false,
+        "n": 100,
+        "stood_share": 1.0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 83,
+        "n_stood_6down": 29,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.0,
+        "k3_episode_s": 16.0
+       },
+       "table_0p762__random": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s2__table_0p762__random.json",
+        "gated": false,
+        "n": 100,
+        "stood_share": 0.98,
+        "falls_per100": 0.0,
+        "n_stood_5down": 82,
+        "n_stood_6down": 26,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.0,
+        "k3_episode_s": 16.0
+       }
+      },
+      "notes": [
+       "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s2__ground__knee_folded.json: cell ground__knee_folded is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read",
+       "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s2__ground__random.json: cell ground__random is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read",
+       "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s2__ground__rod_min.json: cell ground__rod_min is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read",
+       "[reported cell, not gated] /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s2__table_0p4572__knee_folded.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+       "[reported cell, not gated] /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s2__table_0p4572__random.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+       "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s2__table_0p4572__rod_min.json: cell table_0p4572__rod_min is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read",
+       "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s2__table_0p635__rod_min.json: cell table_0p635__rod_min is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read",
+       "[reported cell, not gated] /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s2__table_0p6985__knee_folded.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+       "[reported cell, not gated] /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s2__table_0p6985__random.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+       "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s2__table_0p6985__rod_min.json: cell table_0p6985__rod_min is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read",
+       "[reported cell, not gated] /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s2__table_0p762__knee_folded.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+       "[reported cell, not gated] /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s2__table_0p762__random.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+       "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s2__table_0p762__rod_min.json: cell table_0p762__rod_min is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read"
+      ],
+      "stand_sha256": [
+       "c12692343fcc31d114ee69b56f59c4879c4969f03414832d4a6a3edbbfe55927"
+      ],
+      "stand_sha256_reported": [
+       "c12692343fcc31d114ee69b56f59c4879c4969f03414832d4a6a3edbbfe55927"
+      ],
+      "per_top": {
+       "table_0p635": {
+        "n_envs": 200,
+        "n_stood": 193,
+        "stood_share": 0.965,
+        "falls": 2,
+        "falls_per100": 1.0,
+        "n_stood_5down": 153,
+        "n_stood_6down": 47,
+        "homed": 196,
+        "n_fail_rise_only": 0,
+        "cells": 2
+       }
+      },
+      "per_top_all_poses_reported": {
+       "table_0p4572": {
+        "n_envs": 200,
+        "n_stood": 92,
+        "stood_share": 0.46,
+        "falls": 10,
+        "falls_per100": 5.0,
+        "n_stood_5down": 75,
+        "n_stood_6down": 48,
+        "homed": 171,
+        "n_fail_rise_only": 0,
+        "cells": 2
+       },
+       "table_0p635": {
+        "n_envs": 200,
+        "n_stood": 193,
+        "stood_share": 0.965,
+        "falls": 2,
+        "falls_per100": 1.0,
+        "n_stood_5down": 153,
+        "n_stood_6down": 47,
+        "homed": 196,
+        "n_fail_rise_only": 0,
+        "cells": 2
+       },
+       "table_0p6985": {
+        "n_envs": 200,
+        "n_stood": 197,
+        "stood_share": 0.985,
+        "falls": 1,
+        "falls_per100": 0.5,
+        "n_stood_5down": 158,
+        "n_stood_6down": 43,
+        "homed": 200,
+        "n_fail_rise_only": 0,
+        "cells": 2
+       },
+       "table_0p762": {
+        "n_envs": 200,
+        "n_stood": 198,
+        "stood_share": 0.99,
+        "falls": 0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 165,
+        "n_stood_6down": 55,
+        "homed": 200,
+        "n_fail_rise_only": 0,
+        "cells": 2
+       }
+      },
+      "ground_per_pose_reported": {},
+      "reported_lines": {}
+     }
+    },
+    "gated_cells": [
+     "table_0p635__knee_folded",
+     "table_0p635__random"
+    ],
+    "reported_cells": [
+     "table_0p4572__knee_folded",
+     "table_0p4572__random",
+     "table_0p6985__knee_folded",
+     "table_0p6985__random",
+     "table_0p762__knee_folded",
+     "table_0p762__random"
+    ],
+    "statistic": "sh_table_core: the 2 GATED cells ['table_0p635__knee_folded', 'table_0p635__random'] (n >= 100 each, per seed) pooled as start type 'tables': k3_line STOOD rate >= R_h's - max(5 pp, 2 SE), falls / 100 <= max(1, R_h's); the reported cells (the eval tops above the training range [0.6985, 0.762] and the 18-in table) are reported, never gated; ground / rod_min cells n/a (hw1124 retrain CHARTER D17 / D12)"
+   }
+  },
+  "K4": {
+   "R_h": {
+    "failed": [],
+    "pending": [
+     "miss es1 <= max(1, R_h's)",
+     "exit falls es1 <= max(1, R_h's)",
+     "onset excess p90 es1 <= 0 s",
+     "miss es2 <= max(1, R_h's)",
+     "exit falls es2 <= max(1, R_h's)",
+     "onset excess p90 es2 <= 0 s"
+    ],
+    "na": [],
+    "partial": [],
+    "provisional": null,
+    "invalid": [],
+    "verdict": "PENDING",
+    "clauses": {
+     "miss es1 <= max(1, R_h's)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "miss",
+      "note": "stamp missing"
+     },
+     "exit falls es1 <= max(1, R_h's)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "exit falls",
+      "note": "stamp missing"
+     },
+     "onset excess p90 es1 <= 0 s": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "onset",
+      "note": "stamp missing"
+     },
+     "miss es2 <= max(1, R_h's)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "miss",
+      "note": "stamp missing"
+     },
+     "exit falls es2 <= max(1, R_h's)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "exit falls",
+      "note": "stamp missing"
+     },
+     "onset excess p90 es2 <= 0 s": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "onset",
+      "note": "stamp missing"
+     }
+    },
+    "reported": {},
+    "statistic": "H6 joint-space completion at every restore-required hand-back (misses <= max(1, R_h's)); exit falls slot exit .. hand-back + 2 s <= max(1, R_h's); p90 onset excess over REFS + dh / 0.08 + 1.5 s <= 0",
+    "expected": "PASS",
+    "lands": "pending",
+    "lands_why": "PENDING"
+   },
+   "SH_T4F19_sh_s19": {
+    "failed": [],
+    "pending": [
+     "miss es1 <= max(1, R_h's)",
+     "exit falls es1 <= max(1, R_h's)",
+     "onset excess p90 es1 <= 0 s",
+     "miss es2 <= max(1, R_h's)",
+     "exit falls es2 <= max(1, R_h's)",
+     "onset excess p90 es2 <= 0 s"
+    ],
+    "na": [],
+    "partial": [],
+    "provisional": null,
+    "invalid": [],
+    "verdict": "PENDING",
+    "clauses": {
+     "miss es1 <= max(1, R_h's)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "miss",
+      "note": "stamp missing"
+     },
+     "exit falls es1 <= max(1, R_h's)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "exit falls",
+      "note": "stamp missing"
+     },
+     "onset excess p90 es1 <= 0 s": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "onset",
+      "note": "stamp missing"
+     },
+     "miss es2 <= max(1, R_h's)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "miss",
+      "note": "stamp missing"
+     },
+     "exit falls es2 <= max(1, R_h's)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "exit falls",
+      "note": "stamp missing"
+     },
+     "onset excess p90 es2 <= 0 s": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "onset",
+      "note": "stamp missing"
+     }
+    },
+    "reported": {},
+    "statistic": "H6 joint-space completion at every restore-required hand-back (misses <= max(1, R_h's)); exit falls slot exit .. hand-back + 2 s <= max(1, R_h's); p90 onset excess over REFS + dh / 0.08 + 1.5 s <= 0"
+   }
+  },
+  "K5": {
+   "R_h": {
+    "failed": [],
+    "pending": [
+     "G1 STILL",
+     "G2 HOMED",
+     "G3 FALLS",
+     "G4 WALLS",
+     "G5 HANDOVER"
+    ],
+    "na": [],
+    "partial": [],
+    "provisional": null,
+    "invalid": [],
+    "verdict": "PENDING",
+    "clauses": {
+     "G1 STILL": {
+      "value": "PENDING",
+      "line": "PASS",
+      "ok": null,
+      "state": "pending",
+      "seed": null,
+      "partial": false,
+      "short": "G1",
+      "note": "sn_calib R: failed []"
+     },
+     "G2 HOMED": {
+      "value": "PENDING",
+      "line": "PASS",
+      "ok": null,
+      "state": "pending",
+      "seed": null,
+      "partial": false,
+      "short": "G2",
+      "note": "sn_calib R: failed []"
+     },
+     "G3 FALLS": {
+      "value": "PENDING",
+      "line": "PASS",
+      "ok": null,
+      "state": "pending",
+      "seed": null,
+      "partial": false,
+      "short": "G3",
+      "note": "sn_calib R: failed []"
+     },
+     "G4 WALLS": {
+      "value": "PENDING",
+      "line": "PASS",
+      "ok": null,
+      "state": "pending",
+      "seed": null,
+      "partial": false,
+      "short": "G4",
+      "note": "sn_calib R: failed []"
+     },
+     "G5 HANDOVER": {
+      "value": "PENDING",
+      "line": "PASS",
+      "ok": null,
+      "state": "pending",
+      "seed": null,
+      "partial": false,
+      "short": "G5",
+      "note": "sn_calib R: failed []"
+     }
+    },
+    "sn_calib_row": "R",
+    "statistic": "sn_calib (unchanged reads and lines) G1-G5 on the zero-command stamps; all five PASS",
+    "expected": "PASS",
+    "lands": "pending",
+    "lands_why": "PENDING"
+   },
+   "SH_T4F19_sh_s19": {
+    "failed": [],
+    "pending": [
+     "G1 STILL",
+     "G2 HOMED",
+     "G3 FALLS",
+     "G4 WALLS",
+     "G5 HANDOVER"
+    ],
+    "na": [],
+    "partial": [],
+    "provisional": null,
+    "invalid": [],
+    "verdict": "PENDING",
+    "clauses": {
+     "G1 STILL": {
+      "value": "PENDING",
+      "line": "PASS",
+      "ok": null,
+      "state": "pending",
+      "seed": null,
+      "partial": false,
+      "short": "G1",
+      "note": "sn_calib SH_T4F19_sh_s19z: failed []"
+     },
+     "G2 HOMED": {
+      "value": "PENDING",
+      "line": "PASS",
+      "ok": null,
+      "state": "pending",
+      "seed": null,
+      "partial": false,
+      "short": "G2",
+      "note": "sn_calib SH_T4F19_sh_s19z: failed []"
+     },
+     "G3 FALLS": {
+      "value": "PENDING",
+      "line": "PASS",
+      "ok": null,
+      "state": "pending",
+      "seed": null,
+      "partial": false,
+      "short": "G3",
+      "note": "sn_calib SH_T4F19_sh_s19z: failed []"
+     },
+     "G4 WALLS": {
+      "value": "PENDING",
+      "line": "PASS",
+      "ok": null,
+      "state": "pending",
+      "seed": null,
+      "partial": false,
+      "short": "G4",
+      "note": "sn_calib SH_T4F19_sh_s19z: failed []"
+     },
+     "G5 HANDOVER": {
+      "value": "PENDING",
+      "line": "PASS",
+      "ok": null,
+      "state": "pending",
+      "seed": null,
+      "partial": false,
+      "short": "G5",
+      "note": "sn_calib SH_T4F19_sh_s19z: failed []"
+     }
+    },
+    "sn_calib_row": "SH_T4F19_sh_s19z",
+    "statistic": "sn_calib (unchanged reads and lines) G1-G5 on the zero-command stamps; all five PASS"
+   }
+  },
+  "K6": {
+   "R_h": {
+    "failed": [],
+    "pending": [
+     "homed share bin0 es1 >= R_h's - max(0.05, 2 SE)",
+     "settled share bin0 es1 >= R_h's - max(0.05, 2 SE)",
+     "homed share bin1 es1 >= R_h's - max(0.05, 2 SE)",
+     "settled share bin1 es1 >= R_h's - max(0.05, 2 SE)",
+     "homed share bin2 es1 >= R_h's - max(0.05, 2 SE)",
+     "settled share bin2 es1 >= R_h's - max(0.05, 2 SE)",
+     "homed share bin3 es1 >= R_h's - max(0.05, 2 SE)",
+     "settled share bin3 es1 >= R_h's - max(0.05, 2 SE)",
+     "homed share bin4 es1 >= R_h's - max(0.05, 2 SE)",
+     "settled share bin4 es1 >= R_h's - max(0.05, 2 SE)",
+     "stillness steps/s pooled es1 <= 0.5",
+     "stillness taps/s pooled es1 <= 1",
+     "homed share bin0 es2 >= R_h's - max(0.05, 2 SE)",
+     "settled share bin0 es2 >= R_h's - max(0.05, 2 SE)",
+     "homed share bin1 es2 >= R_h's - max(0.05, 2 SE)",
+     "settled share bin1 es2 >= R_h's - max(0.05, 2 SE)",
+     "homed share bin2 es2 >= R_h's - max(0.05, 2 SE)",
+     "settled share bin2 es2 >= R_h's - max(0.05, 2 SE)",
+     "homed share bin3 es2 >= R_h's - max(0.05, 2 SE)",
+     "settled share bin3 es2 >= R_h's - max(0.05, 2 SE)",
+     "homed share bin4 es2 >= R_h's - max(0.05, 2 SE)",
+     "settled share bin4 es2 >= R_h's - max(0.05, 2 SE)",
+     "stillness steps/s pooled es2 <= 0.5",
+     "stillness taps/s pooled es2 <= 1"
+    ],
+    "na": [],
+    "partial": [],
+    "provisional": null,
+    "invalid": [],
+    "verdict": "PENDING",
+    "clauses": {
+     "homed share bin0 es1 >= R_h's - max(0.05, 2 SE)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "homed",
+      "note": "stamp missing, R_h missing"
+     },
+     "settled share bin0 es1 >= R_h's - max(0.05, 2 SE)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "settled",
+      "note": "stamp missing, R_h missing"
+     },
+     "homed share bin1 es1 >= R_h's - max(0.05, 2 SE)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "homed",
+      "note": "stamp missing, R_h missing"
+     },
+     "settled share bin1 es1 >= R_h's - max(0.05, 2 SE)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "settled",
+      "note": "stamp missing, R_h missing"
+     },
+     "homed share bin2 es1 >= R_h's - max(0.05, 2 SE)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "homed",
+      "note": "stamp missing, R_h missing"
+     },
+     "settled share bin2 es1 >= R_h's - max(0.05, 2 SE)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "settled",
+      "note": "stamp missing, R_h missing"
+     },
+     "homed share bin3 es1 >= R_h's - max(0.05, 2 SE)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "homed",
+      "note": "stamp missing, R_h missing"
+     },
+     "settled share bin3 es1 >= R_h's - max(0.05, 2 SE)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "settled",
+      "note": "stamp missing, R_h missing"
+     },
+     "homed share bin4 es1 >= R_h's - max(0.05, 2 SE)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "homed",
+      "note": "stamp missing, R_h missing"
+     },
+     "settled share bin4 es1 >= R_h's - max(0.05, 2 SE)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "settled",
+      "note": "stamp missing, R_h missing"
+     },
+     "stillness steps/s pooled es1 <= 0.5": {
+      "value": null,
+      "line": 0.5,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "still steps",
+      "note": "stamp missing"
+     },
+     "stillness taps/s pooled es1 <= 1": {
+      "value": null,
+      "line": 1.0,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "still taps",
+      "note": "stamp missing"
+     },
+     "homed share bin0 es2 >= R_h's - max(0.05, 2 SE)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "homed",
+      "note": "stamp missing, R_h missing"
+     },
+     "settled share bin0 es2 >= R_h's - max(0.05, 2 SE)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "settled",
+      "note": "stamp missing, R_h missing"
+     },
+     "homed share bin1 es2 >= R_h's - max(0.05, 2 SE)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "homed",
+      "note": "stamp missing, R_h missing"
+     },
+     "settled share bin1 es2 >= R_h's - max(0.05, 2 SE)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "settled",
+      "note": "stamp missing, R_h missing"
+     },
+     "homed share bin2 es2 >= R_h's - max(0.05, 2 SE)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "homed",
+      "note": "stamp missing, R_h missing"
+     },
+     "settled share bin2 es2 >= R_h's - max(0.05, 2 SE)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "settled",
+      "note": "stamp missing, R_h missing"
+     },
+     "homed share bin3 es2 >= R_h's - max(0.05, 2 SE)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "homed",
+      "note": "stamp missing, R_h missing"
+     },
+     "settled share bin3 es2 >= R_h's - max(0.05, 2 SE)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "settled",
+      "note": "stamp missing, R_h missing"
+     },
+     "homed share bin4 es2 >= R_h's - max(0.05, 2 SE)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "homed",
+      "note": "stamp missing, R_h missing"
+     },
+     "settled share bin4 es2 >= R_h's - max(0.05, 2 SE)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "settled",
+      "note": "stamp missing, R_h missing"
+     },
+     "stillness steps/s pooled es2 <= 0.5": {
+      "value": null,
+      "line": 0.5,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "still steps",
+      "note": "stamp missing"
+     },
+     "stillness taps/s pooled es2 <= 1": {
+      "value": null,
+      "line": 1.0,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "still taps",
+      "note": "stamp missing"
+     }
+    },
+    "reported": {},
+    "statistic": "walk-handover stands per bin: homed / settled share (p2s_stand) >= R_h's - max(5 pp, 2 SE); stillness pooled over bins per seed (window after arrival + cam settle, re-opened per command): steps / taps per s <= p2_read.Z2_POST",
+    "expected": "PASS",
+    "lands": "pending",
+    "lands_why": "PENDING"
+   },
+   "SH_T4F19_sh_s19": {
+    "failed": [],
+    "pending": [
+     "homed share bin0 es1 >= R_h's - max(0.05, 2 SE)",
+     "settled share bin0 es1 >= R_h's - max(0.05, 2 SE)",
+     "homed share bin1 es1 >= R_h's - max(0.05, 2 SE)",
+     "settled share bin1 es1 >= R_h's - max(0.05, 2 SE)",
+     "homed share bin2 es1 >= R_h's - max(0.05, 2 SE)",
+     "settled share bin2 es1 >= R_h's - max(0.05, 2 SE)",
+     "homed share bin3 es1 >= R_h's - max(0.05, 2 SE)",
+     "settled share bin3 es1 >= R_h's - max(0.05, 2 SE)",
+     "homed share bin4 es1 >= R_h's - max(0.05, 2 SE)",
+     "settled share bin4 es1 >= R_h's - max(0.05, 2 SE)",
+     "stillness steps/s pooled es1 <= 0.5",
+     "stillness taps/s pooled es1 <= 1",
+     "homed share bin0 es2 >= R_h's - max(0.05, 2 SE)",
+     "settled share bin0 es2 >= R_h's - max(0.05, 2 SE)",
+     "homed share bin1 es2 >= R_h's - max(0.05, 2 SE)",
+     "settled share bin1 es2 >= R_h's - max(0.05, 2 SE)",
+     "homed share bin2 es2 >= R_h's - max(0.05, 2 SE)",
+     "settled share bin2 es2 >= R_h's - max(0.05, 2 SE)",
+     "homed share bin3 es2 >= R_h's - max(0.05, 2 SE)",
+     "settled share bin3 es2 >= R_h's - max(0.05, 2 SE)",
+     "homed share bin4 es2 >= R_h's - max(0.05, 2 SE)",
+     "settled share bin4 es2 >= R_h's - max(0.05, 2 SE)",
+     "stillness steps/s pooled es2 <= 0.5",
+     "stillness taps/s pooled es2 <= 1"
+    ],
+    "na": [],
+    "partial": [],
+    "provisional": null,
+    "invalid": [],
+    "verdict": "PENDING",
+    "clauses": {
+     "homed share bin0 es1 >= R_h's - max(0.05, 2 SE)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "homed",
+      "note": "stamp missing, R_h missing"
+     },
+     "settled share bin0 es1 >= R_h's - max(0.05, 2 SE)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "settled",
+      "note": "stamp missing, R_h missing"
+     },
+     "homed share bin1 es1 >= R_h's - max(0.05, 2 SE)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "homed",
+      "note": "stamp missing, R_h missing"
+     },
+     "settled share bin1 es1 >= R_h's - max(0.05, 2 SE)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "settled",
+      "note": "stamp missing, R_h missing"
+     },
+     "homed share bin2 es1 >= R_h's - max(0.05, 2 SE)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "homed",
+      "note": "stamp missing, R_h missing"
+     },
+     "settled share bin2 es1 >= R_h's - max(0.05, 2 SE)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "settled",
+      "note": "stamp missing, R_h missing"
+     },
+     "homed share bin3 es1 >= R_h's - max(0.05, 2 SE)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "homed",
+      "note": "stamp missing, R_h missing"
+     },
+     "settled share bin3 es1 >= R_h's - max(0.05, 2 SE)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "settled",
+      "note": "stamp missing, R_h missing"
+     },
+     "homed share bin4 es1 >= R_h's - max(0.05, 2 SE)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "homed",
+      "note": "stamp missing, R_h missing"
+     },
+     "settled share bin4 es1 >= R_h's - max(0.05, 2 SE)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "settled",
+      "note": "stamp missing, R_h missing"
+     },
+     "stillness steps/s pooled es1 <= 0.5": {
+      "value": null,
+      "line": 0.5,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "still steps",
+      "note": "stamp missing"
+     },
+     "stillness taps/s pooled es1 <= 1": {
+      "value": null,
+      "line": 1.0,
+      "ok": null,
+      "state": "pending",
+      "seed": 1,
+      "partial": false,
+      "short": "still taps",
+      "note": "stamp missing"
+     },
+     "homed share bin0 es2 >= R_h's - max(0.05, 2 SE)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "homed",
+      "note": "stamp missing, R_h missing"
+     },
+     "settled share bin0 es2 >= R_h's - max(0.05, 2 SE)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "settled",
+      "note": "stamp missing, R_h missing"
+     },
+     "homed share bin1 es2 >= R_h's - max(0.05, 2 SE)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "homed",
+      "note": "stamp missing, R_h missing"
+     },
+     "settled share bin1 es2 >= R_h's - max(0.05, 2 SE)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "settled",
+      "note": "stamp missing, R_h missing"
+     },
+     "homed share bin2 es2 >= R_h's - max(0.05, 2 SE)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "homed",
+      "note": "stamp missing, R_h missing"
+     },
+     "settled share bin2 es2 >= R_h's - max(0.05, 2 SE)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "settled",
+      "note": "stamp missing, R_h missing"
+     },
+     "homed share bin3 es2 >= R_h's - max(0.05, 2 SE)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "homed",
+      "note": "stamp missing, R_h missing"
+     },
+     "settled share bin3 es2 >= R_h's - max(0.05, 2 SE)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "settled",
+      "note": "stamp missing, R_h missing"
+     },
+     "homed share bin4 es2 >= R_h's - max(0.05, 2 SE)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "homed",
+      "note": "stamp missing, R_h missing"
+     },
+     "settled share bin4 es2 >= R_h's - max(0.05, 2 SE)": {
+      "value": null,
+      "line": null,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "settled",
+      "note": "stamp missing, R_h missing"
+     },
+     "stillness steps/s pooled es2 <= 0.5": {
+      "value": null,
+      "line": 0.5,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "still steps",
+      "note": "stamp missing"
+     },
+     "stillness taps/s pooled es2 <= 1": {
+      "value": null,
+      "line": 1.0,
+      "ok": null,
+      "state": "pending",
+      "seed": 2,
+      "partial": false,
+      "short": "still taps",
+      "note": "stamp missing"
+     }
+    },
+    "reported": {},
+    "statistic": "walk-handover stands per bin: homed / settled share (p2s_stand) >= R_h's - max(5 pp, 2 SE); stillness pooled over bins per seed (window after arrival + cam settle, re-opened per command): steps / taps per s <= p2_read.Z2_POST"
+   }
+  }
+ },
+ "control_table": [
+  {
+   "gate": "K1",
+   "role": "R_h",
+   "expected": "PASS",
+   "observed": "PENDING",
+   "lands": "pending",
+   "why": "PENDING"
+  },
+  {
+   "gate": "K2",
+   "role": "R_h",
+   "expected": "PASS",
+   "observed": "PENDING",
+   "lands": "pending",
+   "why": "PENDING"
+  },
+  {
+   "gate": "K3",
+   "role": "R_h",
+   "expected": "PASS",
+   "observed": "INVALID",
+   "lands": "NO",
+   "why": "INVALID (a listed cell cannot be read)"
+  },
+  {
+   "gate": "K4",
+   "role": "R_h",
+   "expected": "PASS",
+   "observed": "PENDING",
+   "lands": "pending",
+   "why": "PENDING"
+  },
+  {
+   "gate": "K5",
+   "role": "R_h",
+   "expected": "PASS",
+   "observed": "PENDING",
+   "lands": "pending",
+   "why": "PENDING"
+  },
+  {
+   "gate": "K6",
+   "role": "R_h",
+   "expected": "PASS",
+   "observed": "PENDING",
+   "lands": "pending",
+   "why": "PENDING"
+  }
+ ],
+ "mismatches": [
+  "K3 STAND-UP x R_h (R_h (height-aware R)): INVALID (a listed cell cannot be read)"
+ ],
+ "pending": [
+  "K1 TRACKING x R_h: PENDING -- median bin0 es1 <= 0.02; p90 bin0 es1 <= 0.04; median bin1 es1 <= 0.02; p90 bin1 es1 <= 0.04; median bin2 es1 <= 0.02; p90 bin2 es1 <= 0.04; median bin3 es1 <= 0.02; p90 bin3 es1 <= 0.04; median bin4 es1 <= 0.02; p90 bin4 es1 <= 0.04; median bin0 es2 <= 0.02; p90 bin0 es2 <= 0.04; median bin1 es2 <=",
+  "K2 RAISE / LOWER x R_h: PENDING -- time-to-2cm excess p90 es1 <= 0 s; stand falls es1 <= max(1, R_h's); time-to-2cm excess p90 es2 <= 0 s; stand falls es2 <= max(1, R_h's)",
+  "K4 RESTORE + HAND-BACK x R_h: PENDING -- miss es1 <= max(1, R_h's); exit falls es1 <= max(1, R_h's); onset excess p90 es1 <= 0 s; miss es2 <= max(1, R_h's); exit falls es2 <= max(1, R_h's); onset excess p90 es2 <= 0 s",
+  "K5 NON-REGRESSION @1.064 x R_h: PENDING -- G1 STILL; G2 HOMED; G3 FALLS; G4 WALLS; G5 HANDOVER",
+  "K6 HOMING + STILLNESS x R_h: PENDING -- homed share bin0 es1 >= R_h's - max(0.05, 2 SE); settled share bin0 es1 >= R_h's - max(0.05, 2 SE); homed share bin1 es1 >= R_h's - max(0.05, 2 SE); settled share bin1 es1 >= R_h's - max(0.05, 2 SE); homed share bin2 es1 >= R_h's - max(0.05, 2 SE); settled share bin2 es1 >= R_h's - max(0.05, 2 SE); "
+ ],
+ "heads": {
+  "SH_T4F19_sh_s19": {
+   "verdicts": {
+    "K1": "PENDING",
+    "K2": "PENDING",
+    "K3": "INVALID",
+    "K4": "PENDING",
+    "K5": "PENDING",
+    "K6": "PENDING"
+   },
+   "all_pass": false,
+   "failed": [
+    "K3"
+   ],
+   "pending": [
+    "K1",
+    "K2",
+    "K4",
+    "K5",
+    "K6"
+   ],
+   "stand_sha256": [
+    "c12692343fcc31d114ee69b56f59c4879c4969f03414832d4a6a3edbbfe55927"
+   ],
+   "residual_deadband": 0.25,
+   "trained_residual_deadband": null,
+   "deadband_notes": []
+  }
+ },
+ "premise_rh_standup": {
+  "seeds": {
+   "es1": {
+    "top table_0p635": {
+     "n_envs": 200,
+     "n_stood": 193,
+     "stood_share": 0.965,
+     "falls": 4,
+     "falls_per100": 2.0,
+     "n_stood_5down": 128,
+     "n_stood_6down": 66,
+     "homed": 200,
+     "n_fail_rise_only": 0,
+     "cells": 2,
+     "floor_pass": false,
+     "gated": true,
+     "poses": [
+      "knee_folded",
+      "random"
+     ]
+    },
+    "cell table_0p4572__knee_folded": {
+     "n_envs": 100,
+     "n_stood": 4,
+     "stood_share": 0.04,
+     "falls": 0,
+     "falls_per100": 0.0,
+     "n_stood_5down": 4,
+     "n_stood_6down": 4,
+     "homed": 100,
+     "n_fail_rise_only": 0,
+     "cells": 1,
+     "gated": false,
+     "floor_pass": false
+    },
+    "cell table_0p4572__random": {
+     "n_envs": 100,
+     "n_stood": 55,
+     "stood_share": 0.55,
+     "falls": 11,
+     "falls_per100": 11.0,
+     "n_stood_5down": 51,
+     "n_stood_6down": 22,
+     "homed": 100,
+     "n_fail_rise_only": 0,
+     "cells": 1,
+     "gated": false,
+     "floor_pass": false
+    },
+    "cell table_0p6985__knee_folded": {
+     "n_envs": 100,
+     "n_stood": 100,
+     "stood_share": 1.0,
+     "falls": 0,
+     "falls_per100": 0.0,
+     "n_stood_5down": 81,
+     "n_stood_6down": 52,
+     "homed": 100,
+     "n_fail_rise_only": 0,
+     "cells": 1,
+     "gated": false,
+     "floor_pass": true
+    },
+    "cell table_0p6985__random": {
+     "n_envs": 100,
+     "n_stood": 98,
+     "stood_share": 0.98,
+     "falls": 1,
+     "falls_per100": 1.0,
+     "n_stood_5down": 80,
+     "n_stood_6down": 29,
+     "homed": 100,
+     "n_fail_rise_only": 0,
+     "cells": 1,
+     "gated": false,
+     "floor_pass": true
+    },
+    "cell table_0p762__knee_folded": {
+     "n_envs": 100,
+     "n_stood": 100,
+     "stood_share": 1.0,
+     "falls": 0,
+     "falls_per100": 0.0,
+     "n_stood_5down": 81,
+     "n_stood_6down": 25,
+     "homed": 100,
+     "n_fail_rise_only": 0,
+     "cells": 1,
+     "gated": false,
+     "floor_pass": true
+    },
+    "cell table_0p762__random": {
+     "n_envs": 100,
+     "n_stood": 99,
+     "stood_share": 0.99,
+     "falls": 0,
+     "falls_per100": 0.0,
+     "n_stood_5down": 78,
+     "n_stood_6down": 35,
+     "homed": 100,
+     "n_fail_rise_only": 0,
+     "cells": 1,
+     "gated": false,
+     "floor_pass": true
+    },
+    "_complete": true,
+    "_missing_gated_cells": [],
+    "_all_gated_pass": false
+   },
+   "es2": {
+    "top table_0p635": {
+     "n_envs": 200,
+     "n_stood": 192,
+     "stood_share": 0.96,
+     "falls": 2,
+     "falls_per100": 1.0,
+     "n_stood_5down": 152,
+     "n_stood_6down": 47,
+     "homed": 200,
+     "n_fail_rise_only": 0,
+     "cells": 2,
+     "floor_pass": true,
+     "gated": true,
+     "poses": [
+      "knee_folded",
+      "random"
+     ]
+    },
+    "cell table_0p4572__knee_folded": {
+     "n_envs": 100,
+     "n_stood": 9,
+     "stood_share": 0.09,
+     "falls": 0,
+     "falls_per100": 0.0,
+     "n_stood_5down": 9,
+     "n_stood_6down": 9,
+     "homed": 100,
+     "n_fail_rise_only": 0,
+     "cells": 1,
+     "gated": false,
+     "floor_pass": false
+    },
+    "cell table_0p4572__random": {
+     "n_envs": 100,
+     "n_stood": 51,
+     "stood_share": 0.51,
+     "falls": 13,
+     "falls_per100": 13.0,
+     "n_stood_5down": 44,
+     "n_stood_6down": 24,
+     "homed": 100,
+     "n_fail_rise_only": 0,
+     "cells": 1,
+     "gated": false,
+     "floor_pass": false
+    },
+    "cell table_0p6985__knee_folded": {
+     "n_envs": 100,
+     "n_stood": 100,
+     "stood_share": 1.0,
+     "falls": 0,
+     "falls_per100": 0.0,
+     "n_stood_5down": 84,
+     "n_stood_6down": 13,
+     "homed": 100,
+     "n_fail_rise_only": 0,
+     "cells": 1,
+     "gated": false,
+     "floor_pass": true
+    },
+    "cell table_0p6985__random": {
+     "n_envs": 100,
+     "n_stood": 97,
+     "stood_share": 0.97,
+     "falls": 0,
+     "falls_per100": 0.0,
+     "n_stood_5down": 72,
+     "n_stood_6down": 25,
+     "homed": 100,
+     "n_fail_rise_only": 0,
+     "cells": 1,
+     "gated": false,
+     "floor_pass": true
+    },
+    "cell table_0p762__knee_folded": {
+     "n_envs": 100,
+     "n_stood": 100,
+     "stood_share": 1.0,
+     "falls": 0,
+     "falls_per100": 0.0,
+     "n_stood_5down": 83,
+     "n_stood_6down": 30,
+     "homed": 100,
+     "n_fail_rise_only": 0,
+     "cells": 1,
+     "gated": false,
+     "floor_pass": true
+    },
+    "cell table_0p762__random": {
+     "n_envs": 100,
+     "n_stood": 98,
+     "stood_share": 0.98,
+     "falls": 0,
+     "falls_per100": 0.0,
+     "n_stood_5down": 82,
+     "n_stood_6down": 27,
+     "homed": 100,
+     "n_fail_rise_only": 0,
+     "cells": 1,
+     "gated": false,
+     "floor_pass": true
+    },
+    "_complete": true,
+    "_missing_gated_cells": [],
+    "_all_gated_pass": true
+   }
+  },
+  "misses": [
+   "es1 top table_0p635"
+  ],
+  "gated_cells": [
+   "table_0p635__knee_folded",
+   "table_0p635__random"
+  ],
+  "rule": "sh_table_core.rh_floor: STOOD >= 0.9 and falls <= 1 per 100 on each gated top ['table_0p635'] pooled over the gated poses ['knee_folded', 'random']; the reported cells are listed, never a miss"
+ },
+ "forces": {},
+ "h_max_recheck": {
+  "state": "n/a",
+  "bin": "1.152-1.289",
+  "note": "facts_hw1124.json h_max has no rod-force cap (force-free, CHARTER D2): reported only",
+  "at_h_max": {
+   "window_m": [
+    1.269,
+    1.309
+   ],
+   "n_rows": 0,
+   "value_N": null,
+   "pd_torque_N": null,
+   "h_meas_mean_m": null,
+   "over_cap": null
+  },
+  "flags": [
+   "AT_H_MAX_NO_ROWS: no settled R_h row within 0.02 m of h_max 1.289"
+  ],
+  "decision_state": "pending"
+ },
+ "refs_onset": {
+  "1": {
+   "onset_median_s": null,
+   "stamp": null,
+   "source": "p2_read.walkstop_read(REFS_T4F19 walkstop__omni es1)",
+   "status": "missing"
+  },
+  "2": {
+   "onset_median_s": null,
+   "stamp": null,
+   "source": "p2_read.walkstop_read(REFS_T4F19 walkstop__omni es2)",
+   "status": "missing"
+  }
+ },
+ "row_gates": {
+  "hwalkstop__omni": [
+   "K1",
+   "K4",
+   "K6"
+  ],
+  "hraise__omni": [
+   "K2",
+   "K4"
+  ]
+ },
+ "k5": {
+  "sn_calib_mismatches": [],
+  "sn_calib_summary": {
+   "expected_cells": 12,
+   "lands_yes": 0,
+   "mismatches": 0,
+   "pending_expected": 12
+  },
+  "rows": {
+   "R_h": "R",
+   "SH_T4F19_sh_s19": "SH_T4F19_sh_s19z"
+  },
+  "campaign_reasons": {
+   "SH_T4F19_sh_s19": []
+  },
+  "head_stand_sha256": {
+   "SH_T4F19_sh_s19": []
+  },
+  "head_residual_deadband": {
+   "SH_T4F19_sh_s19": []
+  },
+  "head_deadband_parity": {
+   "SH_T4F19_sh_s19": []
+  },
+  "refs_s1_sha256": null
+ },
+ "reads": {
+  "R_h": {
+   "es1": {
+    "hwalkstop__omni": {
+     "stamp": null,
+     "status": "missing",
+     "reasons": []
+    },
+    "hraise__omni": {
+     "stamp": null,
+     "status": "missing",
+     "reasons": []
+    }
+   },
+   "es2": {
+    "hwalkstop__omni": {
+     "stamp": null,
+     "status": "missing",
+     "reasons": []
+    },
+    "hraise__omni": {
+     "stamp": null,
+     "status": "missing",
+     "reasons": []
+    }
+   }
+  },
+  "SH_T4F19_sh_s19": {
+   "es1": {
+    "hwalkstop__omni": {
+     "stamp": null,
+     "status": "missing",
+     "reasons": []
+    },
+    "hraise__omni": {
+     "stamp": null,
+     "status": "missing",
+     "reasons": []
+    }
+   },
+   "es2": {
+    "hwalkstop__omni": {
+     "stamp": null,
+     "status": "missing",
+     "reasons": []
+    },
+    "hraise__omni": {
+     "stamp": null,
+     "status": "missing",
+     "reasons": []
+    }
+   }
+  }
+ },
+ "tables": {
+  "R_h": {
+   "es1": {
+    "reasons": [
+     "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s1__table_0p635__knee_folded.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+     "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s1__table_0p635__random.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'"
+    ],
+    "notes": [
+     "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s1__ground__knee_folded.json: cell ground__knee_folded is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read",
+     "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s1__ground__random.json: cell ground__random is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read",
+     "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s1__ground__rod_min.json: cell ground__rod_min is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read",
+     "[reported cell, not gated] /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s1__table_0p4572__knee_folded.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+     "[reported cell, not gated] /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s1__table_0p4572__random.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+     "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s1__table_0p4572__rod_min.json: cell table_0p4572__rod_min is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read",
+     "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s1__table_0p635__rod_min.json: cell table_0p635__rod_min is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read",
+     "[reported cell, not gated] /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s1__table_0p6985__knee_folded.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+     "[reported cell, not gated] /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s1__table_0p6985__random.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+     "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s1__table_0p6985__rod_min.json: cell table_0p6985__rod_min is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read",
+     "[reported cell, not gated] /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s1__table_0p762__knee_folded.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+     "[reported cell, not gated] /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s1__table_0p762__random.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+     "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s1__table_0p762__rod_min.json: cell table_0p762__rod_min is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read"
+    ],
+    "cells": [
+     "table_0p4572__knee_folded",
+     "table_0p4572__random",
+     "table_0p635__knee_folded",
+     "table_0p635__random",
+     "table_0p6985__knee_folded",
+     "table_0p6985__random",
+     "table_0p762__knee_folded",
+     "table_0p762__random"
+    ],
+    "stand_sha256": [],
+    "stand_sha256_reported": [],
+    "residual_deadband": [
+     0.0
+    ],
+    "residual_deadband_reported": [
+     0.0
+    ]
+   },
+   "es2": {
+    "reasons": [
+     "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s2__table_0p635__knee_folded.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+     "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s2__table_0p635__random.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'"
+    ],
+    "notes": [
+     "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s2__ground__knee_folded.json: cell ground__knee_folded is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read",
+     "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s2__ground__random.json: cell ground__random is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read",
+     "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s2__ground__rod_min.json: cell ground__rod_min is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read",
+     "[reported cell, not gated] /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s2__table_0p4572__knee_folded.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+     "[reported cell, not gated] /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s2__table_0p4572__random.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+     "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s2__table_0p4572__rod_min.json: cell table_0p4572__rod_min is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read",
+     "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s2__table_0p635__rod_min.json: cell table_0p635__rod_min is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read",
+     "[reported cell, not gated] /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s2__table_0p6985__knee_folded.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+     "[reported cell, not gated] /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s2__table_0p6985__random.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+     "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s2__table_0p6985__rod_min.json: cell table_0p6985__rod_min is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read",
+     "[reported cell, not gated] /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s2__table_0p762__knee_folded.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+     "[reported cell, not gated] /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s2__table_0p762__random.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+     "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s2__table_0p762__rod_min.json: cell table_0p762__rod_min is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read"
+    ],
+    "cells": [
+     "table_0p4572__knee_folded",
+     "table_0p4572__random",
+     "table_0p635__knee_folded",
+     "table_0p635__random",
+     "table_0p6985__knee_folded",
+     "table_0p6985__random",
+     "table_0p762__knee_folded",
+     "table_0p762__random"
+    ],
+    "stand_sha256": [],
+    "stand_sha256_reported": [],
+    "residual_deadband": [
+     0.0
+    ],
+    "residual_deadband_reported": [
+     0.0
+    ]
+   }
+  },
+  "SH_T4F19_sh_s19": {
+   "es1": {
+    "reasons": [
+     "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s1__table_0p635__knee_folded.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+     "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s1__table_0p635__random.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'"
+    ],
+    "notes": [
+     "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s1__ground__knee_folded.json: cell ground__knee_folded is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read",
+     "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s1__ground__random.json: cell ground__random is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read",
+     "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s1__ground__rod_min.json: cell ground__rod_min is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read",
+     "[reported cell, not gated] /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s1__table_0p4572__knee_folded.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+     "[reported cell, not gated] /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s1__table_0p4572__random.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+     "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s1__table_0p4572__rod_min.json: cell table_0p4572__rod_min is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read",
+     "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s1__table_0p635__rod_min.json: cell table_0p635__rod_min is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read",
+     "[reported cell, not gated] /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s1__table_0p6985__knee_folded.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+     "[reported cell, not gated] /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s1__table_0p6985__random.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+     "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s1__table_0p6985__rod_min.json: cell table_0p6985__rod_min is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read",
+     "[reported cell, not gated] /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s1__table_0p762__knee_folded.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+     "[reported cell, not gated] /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s1__table_0p762__random.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+     "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s1__table_0p762__rod_min.json: cell table_0p762__rod_min is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read"
+    ],
+    "cells": [
+     "table_0p4572__knee_folded",
+     "table_0p4572__random",
+     "table_0p635__knee_folded",
+     "table_0p635__random",
+     "table_0p6985__knee_folded",
+     "table_0p6985__random",
+     "table_0p762__knee_folded",
+     "table_0p762__random"
+    ],
+    "stand_sha256": [
+     "c12692343fcc31d114ee69b56f59c4879c4969f03414832d4a6a3edbbfe55927"
+    ],
+    "stand_sha256_reported": [
+     "c12692343fcc31d114ee69b56f59c4879c4969f03414832d4a6a3edbbfe55927"
+    ],
+    "residual_deadband": [
+     0.25
+    ],
+    "residual_deadband_reported": [
+     0.25
+    ]
+   },
+   "es2": {
+    "reasons": [
+     "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s2__table_0p635__knee_folded.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+     "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s2__table_0p635__random.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'"
+    ],
+    "notes": [
+     "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s2__ground__knee_folded.json: cell ground__knee_folded is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read",
+     "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s2__ground__random.json: cell ground__random is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read",
+     "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s2__ground__rod_min.json: cell ground__rod_min is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read",
+     "[reported cell, not gated] /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s2__table_0p4572__knee_folded.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+     "[reported cell, not gated] /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s2__table_0p4572__random.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+     "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s2__table_0p4572__rod_min.json: cell table_0p4572__rod_min is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read",
+     "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s2__table_0p635__rod_min.json: cell table_0p635__rod_min is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read",
+     "[reported cell, not gated] /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s2__table_0p6985__knee_folded.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+     "[reported cell, not gated] /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s2__table_0p6985__random.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+     "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s2__table_0p6985__rod_min.json: cell table_0p6985__rod_min is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read",
+     "[reported cell, not gated] /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s2__table_0p762__knee_folded.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+     "[reported cell, not gated] /home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s2__table_0p762__random.json: plant 'A15+B' (meta.plant; absent = A15+B), the run plant is 'A15+B_hw1124'",
+     "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s2__table_0p762__rod_min.json: cell table_0p762__rod_min is n/a on A15+B_hw1124 (CHARTER D12, no ground-start port): not read"
+    ],
+    "cells": [
+     "table_0p4572__knee_folded",
+     "table_0p4572__random",
+     "table_0p635__knee_folded",
+     "table_0p635__random",
+     "table_0p6985__knee_folded",
+     "table_0p6985__random",
+     "table_0p762__knee_folded",
+     "table_0p762__random"
+    ],
+    "stand_sha256": [
+     "c12692343fcc31d114ee69b56f59c4879c4969f03414832d4a6a3edbbfe55927"
+    ],
+    "stand_sha256_reported": [
+     "c12692343fcc31d114ee69b56f59c4879c4969f03414832d4a6a3edbbfe55927"
+    ],
+    "residual_deadband": [
+     0.25
+    ],
+    "residual_deadband_reported": [
+     0.25
+    ]
+   }
+  }
+ },
+ "seeds": [
+  1,
+  2
+ ],
+ "hw1124_controls": {
+  "run_plant": "A15+B_hw1124",
+  "rule": "CHARTER D8 (Nick 2026-11-25): legacy-trained controls with no hw1124 counterpart are dropped; none is a line source in sh_read (its floors are R_h's)",
+  "dropped_roles": {
+   "Amask_old": "A-mask s17 (W15 zeroed) on the old +-1 path (no q)",
+   "Amask_q": "A-mask s17 + q",
+   "Amask": "A-mask s17"
+  },
+  "dropped_from_spec": [
+   "R_old",
+   "Amask_old",
+   "posture",
+   "Amask_q",
+   "Amask",
+   "no_restore",
+   "S1"
+  ],
+  "dropped_expectations": [
+   "K1 Amask_old FAIL",
+   "K2 Amask_old FAIL",
+   "K5 Amask PASS"
+  ],
+  "dropped_reported": [
+   "K1 / K2 Amask_q",
+   "K3 / K4 / K6 Amask"
+  ],
+  "not_run_roles": {
+   "R_old": "R on the old +-1 path (no q)",
+   "posture": "posture map only (zero residual)",
+   "S1": "S1 alone",
+   "no_restore": "hand back at height, no restore"
+  },
+  "not_run_rule": "legacy-plant stamps only; PLAN Shape row 5 re-runs REFS, HOLD, R (as R_h at the settled height) and the lazy R_h beside the teacher on hw1124, so these known-bad / reported controls are not run there (the readers refuse legacy-plant stamps)",
+  "not_run_expectations": [
+   "K1 R_old FAIL",
+   "K2 R_old FAIL",
+   "K3 S1 FAIL",
+   "K4 no_restore FAIL (miss)",
+   "K6 posture FAIL (homed)"
+  ],
+  "not_run_reported": [
+   "K1 / K2 / K3 posture"
+  ],
+  "controls_on_this_plant": {
+   "R_h": "the lazy R_h beside the teacher (height rows) + its R_h table test (K3's R_h role); K5's R_h = sn_calib's R row (SN_CONTROL_NAMES)"
+  },
+  "k5_amask_head": "SN_Amask_s17 not read (sn_calib's own Z1 / Z2d / ST2M / C0R drop: its hw1124_controls)",
+  "h_max_recheck": "n/a: facts_hw1124.json's h_max has no rod-force cap (force-free, CHARTER D2); the foot-load forces are still computed and reported",
+  "k3_na_cells": [
+   "table_0p4572__rod_min",
+   "table_0p635__rod_min",
+   "table_0p6985__rod_min",
+   "table_0p762__rod_min",
+   "ground__knee_folded",
+   "ground__rod_min",
+   "ground__random"
+  ],
+  "k3_tops_above_train_max_m": [
+   0.6985,
+   0.762
+  ],
+  "k3_gated_tops_m": [
+   0.635
+  ],
+  "k3_gated_cells": [
+   "table_0p635__knee_folded",
+   "table_0p635__random"
+  ],
+  "k3_ungated_eval_tops_m": [
+   0.6985,
+   0.762
+  ],
+  "k3_gating_rule": "hw1124 retrain CHARTER D17 (Nick 2026-11-26): K3 gates the table top the stand net trains on -- the eval tops inside the restore-bound training range [0.635, 0.65465] m: [0.635] x the gated poses ['knee_folded', 'random'] = 2 cells; the K3 line (tables pooled over the gated cells per env seed) and the R_h floor (per gated top pooled over the gated poses) read these only. The eval tops above the training range [0.6985, 0.762] and the 18-in table are run, read and reported, never gated; ground and rod_min cells are n/a (D12, no ground-start port)"
+ },
+ "meta": {
+  "generated": "2026-11-27T23:20:33-05:00",
+  "tool": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-13_stand_height/scripts/sh_read.py",
+  "tool_sha256": "c10c738d0cde4707c5c9727702e0d9aa9afd03d547a3c697a852ec1640901731",
+  "sh_core_sha256": "979494bbe19d5cf39b4245c50358eee5dccbcf3aa2108d780d9a1bebb0d45931",
+  "sh_eval_common_sha256": "83358275f5380301d60a22368e1919a0fe250ce98915dffb3a26ba89751c6c7c",
+  "sh_table_core_sha256": "3f7c8af286d381b169aef97c7a8b8ca406c1843b5bd23b93930a281af01d2cd9",
+  "sn_calib_sha256": "d56410dc3a539380789bb3c3e12ba4e51533f7aed5c760471cd19adcd2220c8f",
+  "sh_facts_sha256": "237c838f228d2ef49e5a8d4ee55bb634c6589559cd47dd976868eef5298b324a",
+  "sh_kin_sha256": "b4eefa999e6aa6a656172523fc2a83ded8581af382cc1b373c02dc856716f06f",
+  "p2_read_sha256": "6ac9bf30dd3f6d0ab31ac178149e887a0c7233497d3d33d092b160064e6e3c40",
+  "p2s_stand_sha256": "73643b387577284db8630a777a1e27581ac2402c76d5cd388ea6013a7d56f72f",
+  "spec": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-16_task4_pipeline/F19/stand/sh_read_spec.json",
+  "spec_body": {
+   "seeds": [
+    1,
+    2
+   ],
+   "k5": {
+    "amask": "SN_Amask_s17"
+   },
+   "refs": "REFS_T4F19",
+   "roles": {
+    "R_h": {
+     "name": "SH_RH",
+     "table": {
+      "1": [
+       "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s1__*.json"
+      ],
+      "2": [
+       "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-13_21-59-02_full/stats_r_h_s2__*.json"
+      ]
+     }
+    },
+    "SH_T4F19_sh_s19": {
+     "name": "SH_T4F19_sh_s19",
+     "head": true,
+     "k5_name": "SH_T4F19_sh_s19z",
+     "table": {
+      "1": [
+       "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s1__*.json"
+      ],
+      "2": [
+       "/home/nickmagus/krabby/krabby-research/parkour/logs/videos/sh_table/2026-10-23_18-59-15_full/stats_stand_net_s2__*.json"
+      ]
+     }
+    }
+   },
+   "hw1124_dropped_roles": [
+    "R_old",
+    "Amask_old",
+    "posture",
+    "Amask_q",
+    "Amask",
+    "no_restore",
+    "S1"
+   ]
+  },
+  "constants": {
+   "h_settled": 0.9134,
+   "h_min": 0.602,
+   "h_max": 1.289,
+   "bins": [
+    "0.602-0.739",
+    "0.739-0.877",
+    "0.877-1.014",
+    "1.014-1.152",
+    "1.152-1.289"
+   ],
+   "run_plant": "A15+B_hw1124",
+   "facts_json": "facts_hw1124.json",
+   "k1": {
+    "median_m": 0.02,
+    "p90_m": 0.04,
+    "window_s": 2.0,
+    "arrival_delay_s": 1.0
+   },
+   "k2": {
+    "tol_m": 0.02,
+    "reach_hold_s": 0.5,
+    "extra_s": 1.0,
+    "q": 90.0,
+    "fall_floor": 1
+   },
+   "k3": "sh_table_core (K3_GATED_CELLS decide, K3_REPORTED_CELLS reported; ENVS_PER_CELL, classify, pooled_views, k3_line, rh_floor)",
+   "k3_gated_cells": [
+    "table_0p635__knee_folded",
+    "table_0p635__random"
+   ],
+   "k3_reported_cells": [
+    "table_0p4572__knee_folded",
+    "table_0p4572__random",
+    "table_0p6985__knee_folded",
+    "table_0p6985__random",
+    "table_0p762__knee_folded",
+    "table_0p762__random"
+   ],
+   "k4": {
+    "engage_m": 0.02,
+    "rod_tol_m": 0.008,
+    "settle_s": 0.2,
+    "exit_fall_s": 2.0,
+    "onset_extra_s": 1.5,
+    "q": 90.0
+   },
+   "k5": {
+    "head_validity_kind": "obs0",
+    "r_row": "R",
+    "amask_head": "SN_Amask_s17"
+   },
+   "k6": {
+    "share_pp": 0.05,
+    "se_k": 2.0
+   },
+   "force_cap_n": 2000.0,
+   "at_h_max_tol_m": 0.02,
+   "residual_deadband": "one value per head over its ok height stamps, gated table cells and K5 stamps (sh_core.recorded_deadband: absent = 0); a mix = every gate of the head INVALID; controls not held to it",
+   "trained_residual_deadband": "per stamp (height + K5), sh_core.deadband_parity: a trained value recorded and different from the evaluated one = a head NOTE (deadband_notes), never a refusal; malformed = the stamp INVALID",
+   "raw_keys": {
+    "slot": "sh_stand_slot",
+    "stand_eff": "p2r_stand_mode",
+    "h_cmd": "sh_h_cmd",
+    "h_lim": "sh_h_lim",
+    "restoring": "sh_restoring",
+    "q": "sh_q18",
+    "a_net": "sh_a_net"
+   },
+   "expect": {
+    "K1 R_h": "PASS",
+    "K2 R_h": "PASS",
+    "K3 R_h": "PASS",
+    "K4 R_h": "PASS",
+    "K5 R_h": "PASS",
+    "K6 R_h": "PASS"
+   },
+   "named_clause": {}
+  },
+  "exit_code": 4
+ }
+}

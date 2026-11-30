@@ -1,0 +1,40 @@
+{
+ "side22@1": {
+  "stamp": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/outputs/omni_plan/task4/H19/lr/T4H19_c6/side22_25lr__omni/seed001/2026-11-27_04-16-50",
+  "job": {
+   "key": "side22@1",
+   "row": "side22@1",
+   "family": "side22",
+   "es": 1,
+   "name": "T4H19_c6",
+   "ckpt": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-11-26_22-22-02_seed19_X04_c6_A15pB_hw1124/model_10996.pt",
+   "env_file": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/envs/c6.env",
+   "level_file": null,
+   "manifest": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-09-28_side_bisect/scenarios_side_lr.yaml",
+   "scenario": "side22_25lr__omni",
+   "args": [],
+   "strip": [],
+   "level": null
+  },
+  "at": "2026-11-26T23:20:21"
+ },
+ "turn_band@1": {
+  "stamp": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/outputs/omni_plan/task4/H19/lr/T4H19_c6/turn_band__omni/seed001/2026-11-27_04-20-31",
+  "job": {
+   "key": "turn_band@1",
+   "row": "turn_band@1",
+   "family": "turn_band",
+   "es": 1,
+   "name": "T4H19_c6",
+   "ckpt": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-11-26_22-22-02_seed19_X04_c6_A15pB_hw1124/model_10996.pt",
+   "env_file": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/envs/c6.env",
+   "level_file": null,
+   "manifest": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-01_ppo_construction/scenarios_turn_band.yaml",
+   "scenario": "turn_band__omni",
+   "args": [],
+   "strip": [],
+   "level": null
+  },
+  "at": "2026-11-26T23:24:03"
+ }
+}

@@ -1,0 +1,44 @@
+{
+ "name": "H19_sd_ST_s19",
+ "teacher": {
+  "ckpt": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_21-05-24_H19_sd_RT_s19/model_29029.pt",
+  "sha256": "d76f9f5030981519a9dcdd2a0068841438f36a397b391d0f93f271a385d7bf13",
+  "iter": 29029,
+  "counter": 30492,
+  "learning_rate": 2.2500000000000005e-05,
+  "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_21-05-24_H19_sd_RT_s19",
+  "cid": "c1",
+  "its_after_tdr": 19,
+  "role": "teacher",
+  "source": "RT pick",
+  "suite_slots": {
+   "1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19_sd/rt/lr/RTA_d76f9f50_R_suite/suite__omni/seed001",
+   "2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19_sd/rt/lr/RTA_d76f9f50_R_suite/suite__omni/seed002"
+  },
+  "recorded_at": "2026-11-27T22:22:56"
+ },
+ "env_file": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/envs/H19_sd/p2/RT_distill.env",
+ "env_sha256": "6ab4e3149cd0c23bf36953ebb7fa30de2dae60a35f425e779585d3abe72e05b7",
+ "argv": [
+  "bash",
+  "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/tools/pipeline/distill.sh",
+  "--name",
+  "H19_sd_ST_s19",
+  "--checkpoint",
+  "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_21-05-24_H19_sd_RT_s19/model_29029.pt",
+  "--env-file",
+  "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/envs/H19_sd/p2/RT_distill.env",
+  "--seed",
+  "19",
+  "--iterations",
+  "50",
+  "--num-envs",
+  "192",
+  "--task",
+  "Isaac-Crab-Hex-Omni-Student-v0",
+  "--experiment",
+  "crab_hex_omni_student",
+  "--wait-idle"
+ ],
+ "launched_at": "2026-11-27T22:22:56"
+}

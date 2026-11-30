@@ -1,0 +1,5174 @@
+{
+ "gates": {
+  "K1": {
+   "R_h": {
+    "failed": [],
+    "pending": [],
+    "na": [],
+    "partial": [],
+    "provisional": null,
+    "invalid": [],
+    "verdict": "PASS",
+    "clauses": {
+     "median bin0 es1 <= 0.02": {
+      "value": 0.005657105445861843,
+      "line": 0.02,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "median",
+      "note": "200 holds, 20000 samples, 0 fail-closed holds"
+     },
+     "p90 bin0 es1 <= 0.04": {
+      "value": 0.00957760550181053,
+      "line": 0.04,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "p90",
+      "note": "200 holds, 20000 samples, 0 fail-closed holds"
+     },
+     "median bin1 es1 <= 0.02": {
+      "value": 0.0036848156452179426,
+      "line": 0.02,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "median",
+      "note": "100 holds, 10000 samples, 0 fail-closed holds"
+     },
+     "p90 bin1 es1 <= 0.04": {
+      "value": 0.006342229127883947,
+      "line": 0.04,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "p90",
+      "note": "100 holds, 10000 samples, 0 fail-closed holds"
+     },
+     "median bin2 es1 <= 0.02": {
+      "value": 0.001903235912322998,
+      "line": 0.02,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "median",
+      "note": "100 holds, 10000 samples, 0 fail-closed holds"
+     },
+     "p90 bin2 es1 <= 0.04": {
+      "value": 0.004809789196650309,
+      "line": 0.04,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "p90",
+      "note": "100 holds, 10000 samples, 0 fail-closed holds"
+     },
+     "median bin3 es1 <= 0.02": {
+      "value": 0.0021281828880310716,
+      "line": 0.02,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "median",
+      "note": "100 holds, 10000 samples, 0 fail-closed holds"
+     },
+     "p90 bin3 es1 <= 0.04": {
+      "value": 0.0065396795272826295,
+      "line": 0.04,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "p90",
+      "note": "100 holds, 10000 samples, 0 fail-closed holds"
+     },
+     "median bin4 es1 <= 0.02": {
+      "value": 0.0063783733050027935,
+      "line": 0.02,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "median",
+      "note": "200 holds, 20000 samples, 0 fail-closed holds"
+     },
+     "p90 bin4 es1 <= 0.04": {
+      "value": 0.01015469655990557,
+      "line": 0.04,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "p90",
+      "note": "200 holds, 20000 samples, 0 fail-closed holds"
+     },
+     "median bin0 es2 <= 0.02": {
+      "value": 0.005641051212946613,
+      "line": 0.02,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "median",
+      "note": "200 holds, 20000 samples, 0 fail-closed holds"
+     },
+     "p90 bin0 es2 <= 0.04": {
+      "value": 0.010467179695764772,
+      "line": 0.04,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "p90",
+      "note": "200 holds, 20000 samples, 0 fail-closed holds"
+     },
+     "median bin1 es2 <= 0.02": {
+      "value": 0.004201180617014633,
+      "line": 0.02,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "median",
+      "note": "100 holds, 10000 samples, 0 fail-closed holds"
+     },
+     "p90 bin1 es2 <= 0.04": {
+      "value": 0.00708970514933283,
+      "line": 0.04,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "p90",
+      "note": "100 holds, 10000 samples, 0 fail-closed holds"
+     },
+     "median bin2 es2 <= 0.02": {
+      "value": 0.002494409020741828,
+      "line": 0.02,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "median",
+      "note": "100 holds, 10000 samples, 0 fail-closed holds"
+     },
+     "p90 bin2 es2 <= 0.04": {
+      "value": 0.004894403950373398,
+      "line": 0.04,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "p90",
+      "note": "100 holds, 10000 samples, 0 fail-closed holds"
+     },
+     "median bin3 es2 <= 0.02": {
+      "value": 0.002642851034800109,
+      "line": 0.02,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "median",
+      "note": "100 holds, 10000 samples, 0 fail-closed holds"
+     },
+     "p90 bin3 es2 <= 0.04": {
+      "value": 0.005834826787312819,
+      "line": 0.04,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "p90",
+      "note": "100 holds, 10000 samples, 0 fail-closed holds"
+     },
+     "median bin4 es2 <= 0.02": {
+      "value": 0.006263296604156476,
+      "line": 0.02,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "median",
+      "note": "200 holds, 20000 samples, 0 fail-closed holds"
+     },
+     "p90 bin4 es2 <= 0.04": {
+      "value": 0.009867084821065158,
+      "line": 0.04,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "p90",
+      "note": "200 holds, 20000 samples, 0 fail-closed holds"
+     }
+    },
+    "per_bin": {
+     "es1 bin0": {
+      "bin": "0.602-0.739",
+      "holds": 200,
+      "fail_closed_holds": 0,
+      "median_m": 0.005657105445861843,
+      "p90_m": 0.00957760550181053,
+      "why_fail_closed": []
+     },
+     "es1 bin1": {
+      "bin": "0.739-0.877",
+      "holds": 100,
+      "fail_closed_holds": 0,
+      "median_m": 0.0036848156452179426,
+      "p90_m": 0.006342229127883947,
+      "why_fail_closed": []
+     },
+     "es1 bin2": {
+      "bin": "0.877-1.014",
+      "holds": 100,
+      "fail_closed_holds": 0,
+      "median_m": 0.001903235912322998,
+      "p90_m": 0.004809789196650309,
+      "why_fail_closed": []
+     },
+     "es1 bin3": {
+      "bin": "1.014-1.152",
+      "holds": 100,
+      "fail_closed_holds": 0,
+      "median_m": 0.0021281828880310716,
+      "p90_m": 0.0065396795272826295,
+      "why_fail_closed": []
+     },
+     "es1 bin4": {
+      "bin": "1.152-1.289",
+      "holds": 200,
+      "fail_closed_holds": 0,
+      "median_m": 0.0063783733050027935,
+      "p90_m": 0.01015469655990557,
+      "why_fail_closed": []
+     },
+     "es2 bin0": {
+      "bin": "0.602-0.739",
+      "holds": 200,
+      "fail_closed_holds": 0,
+      "median_m": 0.005641051212946613,
+      "p90_m": 0.010467179695764772,
+      "why_fail_closed": []
+     },
+     "es2 bin1": {
+      "bin": "0.739-0.877",
+      "holds": 100,
+      "fail_closed_holds": 0,
+      "median_m": 0.004201180617014633,
+      "p90_m": 0.00708970514933283,
+      "why_fail_closed": []
+     },
+     "es2 bin2": {
+      "bin": "0.877-1.014",
+      "holds": 100,
+      "fail_closed_holds": 0,
+      "median_m": 0.002494409020741828,
+      "p90_m": 0.004894403950373398,
+      "why_fail_closed": []
+     },
+     "es2 bin3": {
+      "bin": "1.014-1.152",
+      "holds": 100,
+      "fail_closed_holds": 0,
+      "median_m": 0.002642851034800109,
+      "p90_m": 0.005834826787312819,
+      "why_fail_closed": []
+     },
+     "es2 bin4": {
+      "bin": "1.152-1.289",
+      "holds": 200,
+      "fail_closed_holds": 0,
+      "median_m": 0.006263296604156476,
+      "p90_m": 0.009867084821065158,
+      "why_fail_closed": []
+     }
+    },
+    "statistic": "pooled window samples of |h_meas - h_cmd| per bin per seed: median <= 0.02, p90 <= 0.04; window = max(hold end - 2 s, arrival + 1 s) .. hold end; no window / fall = 2 s of +inf",
+    "expected": "PASS",
+    "lands": "yes",
+    "lands_why": null
+   },
+   "SH_HW_a3b201c1_sh_s19": {
+    "failed": [],
+    "pending": [],
+    "na": [],
+    "partial": [],
+    "provisional": null,
+    "invalid": [],
+    "verdict": "PASS",
+    "clauses": {
+     "median bin0 es1 <= 0.02": {
+      "value": 0.005685626983642611,
+      "line": 0.02,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "median",
+      "note": "200 holds, 20000 samples, 0 fail-closed holds"
+     },
+     "p90 bin0 es1 <= 0.04": {
+      "value": 0.009983565489451094,
+      "line": 0.04,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "p90",
+      "note": "200 holds, 20000 samples, 0 fail-closed holds"
+     },
+     "median bin1 es1 <= 0.02": {
+      "value": 0.003700908899307298,
+      "line": 0.02,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "median",
+      "note": "100 holds, 10000 samples, 0 fail-closed holds"
+     },
+     "p90 bin1 es1 <= 0.04": {
+      "value": 0.007618440071741848,
+      "line": 0.04,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "p90",
+      "note": "100 holds, 10000 samples, 0 fail-closed holds"
+     },
+     "median bin2 es1 <= 0.02": {
+      "value": 0.0024960580825805767,
+      "line": 0.02,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "median",
+      "note": "100 holds, 10000 samples, 0 fail-closed holds"
+     },
+     "p90 bin2 es1 <= 0.04": {
+      "value": 0.0057978553930920235,
+      "line": 0.04,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "p90",
+      "note": "100 holds, 10000 samples, 0 fail-closed holds"
+     },
+     "median bin3 es1 <= 0.02": {
+      "value": 0.002279997825622493,
+      "line": 0.02,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "median",
+      "note": "100 holds, 10000 samples, 0 fail-closed holds"
+     },
+     "p90 bin3 es1 <= 0.04": {
+      "value": 0.0051820168495177,
+      "line": 0.04,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "p90",
+      "note": "100 holds, 10000 samples, 0 fail-closed holds"
+     },
+     "median bin4 es1 <= 0.02": {
+      "value": 0.006016567707061826,
+      "line": 0.02,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "median",
+      "note": "200 holds, 20000 samples, 0 fail-closed holds"
+     },
+     "p90 bin4 es1 <= 0.04": {
+      "value": 0.010968081951140875,
+      "line": 0.04,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "p90",
+      "note": "200 holds, 20000 samples, 0 fail-closed holds"
+     },
+     "median bin0 es2 <= 0.02": {
+      "value": 0.005893030563990265,
+      "line": 0.02,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "median",
+      "note": "200 holds, 20000 samples, 0 fail-closed holds"
+     },
+     "p90 bin0 es2 <= 0.04": {
+      "value": 0.010066832621892102,
+      "line": 0.04,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "p90",
+      "note": "200 holds, 20000 samples, 0 fail-closed holds"
+     },
+     "median bin1 es2 <= 0.02": {
+      "value": 0.003952559709548997,
+      "line": 0.02,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "median",
+      "note": "100 holds, 10000 samples, 0 fail-closed holds"
+     },
+     "p90 bin1 es2 <= 0.04": {
+      "value": 0.006884216149648161,
+      "line": 0.04,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "p90",
+      "note": "100 holds, 10000 samples, 0 fail-closed holds"
+     },
+     "median bin2 es2 <= 0.02": {
+      "value": 0.001961831585566176,
+      "line": 0.02,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "median",
+      "note": "100 holds, 10000 samples, 0 fail-closed holds"
+     },
+     "p90 bin2 es2 <= 0.04": {
+      "value": 0.005361193752288848,
+      "line": 0.04,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "p90",
+      "note": "100 holds, 10000 samples, 0 fail-closed holds"
+     },
+     "median bin3 es2 <= 0.02": {
+      "value": 0.0027453511555988186,
+      "line": 0.02,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "median",
+      "note": "100 holds, 10000 samples, 0 fail-closed holds"
+     },
+     "p90 bin3 es2 <= 0.04": {
+      "value": 0.0058894166946410476,
+      "line": 0.04,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "p90",
+      "note": "100 holds, 10000 samples, 0 fail-closed holds"
+     },
+     "median bin4 es2 <= 0.02": {
+      "value": 0.006519653479258314,
+      "line": 0.02,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "median",
+      "note": "200 holds, 20000 samples, 0 fail-closed holds"
+     },
+     "p90 bin4 es2 <= 0.04": {
+      "value": 0.010427097384135029,
+      "line": 0.04,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "p90",
+      "note": "200 holds, 20000 samples, 0 fail-closed holds"
+     }
+    },
+    "per_bin": {
+     "es1 bin0": {
+      "bin": "0.602-0.739",
+      "holds": 200,
+      "fail_closed_holds": 0,
+      "median_m": 0.005685626983642611,
+      "p90_m": 0.009983565489451094,
+      "why_fail_closed": []
+     },
+     "es1 bin1": {
+      "bin": "0.739-0.877",
+      "holds": 100,
+      "fail_closed_holds": 0,
+      "median_m": 0.003700908899307298,
+      "p90_m": 0.007618440071741848,
+      "why_fail_closed": []
+     },
+     "es1 bin2": {
+      "bin": "0.877-1.014",
+      "holds": 100,
+      "fail_closed_holds": 0,
+      "median_m": 0.0024960580825805767,
+      "p90_m": 0.0057978553930920235,
+      "why_fail_closed": []
+     },
+     "es1 bin3": {
+      "bin": "1.014-1.152",
+      "holds": 100,
+      "fail_closed_holds": 0,
+      "median_m": 0.002279997825622493,
+      "p90_m": 0.0051820168495177,
+      "why_fail_closed": []
+     },
+     "es1 bin4": {
+      "bin": "1.152-1.289",
+      "holds": 200,
+      "fail_closed_holds": 0,
+      "median_m": 0.006016567707061826,
+      "p90_m": 0.010968081951140875,
+      "why_fail_closed": []
+     },
+     "es2 bin0": {
+      "bin": "0.602-0.739",
+      "holds": 200,
+      "fail_closed_holds": 0,
+      "median_m": 0.005893030563990265,
+      "p90_m": 0.010066832621892102,
+      "why_fail_closed": []
+     },
+     "es2 bin1": {
+      "bin": "0.739-0.877",
+      "holds": 100,
+      "fail_closed_holds": 0,
+      "median_m": 0.003952559709548997,
+      "p90_m": 0.006884216149648161,
+      "why_fail_closed": []
+     },
+     "es2 bin2": {
+      "bin": "0.877-1.014",
+      "holds": 100,
+      "fail_closed_holds": 0,
+      "median_m": 0.001961831585566176,
+      "p90_m": 0.005361193752288848,
+      "why_fail_closed": []
+     },
+     "es2 bin3": {
+      "bin": "1.014-1.152",
+      "holds": 100,
+      "fail_closed_holds": 0,
+      "median_m": 0.0027453511555988186,
+      "p90_m": 0.0058894166946410476,
+      "why_fail_closed": []
+     },
+     "es2 bin4": {
+      "bin": "1.152-1.289",
+      "holds": 200,
+      "fail_closed_holds": 0,
+      "median_m": 0.006519653479258314,
+      "p90_m": 0.010427097384135029,
+      "why_fail_closed": []
+     }
+    },
+    "statistic": "pooled window samples of |h_meas - h_cmd| per bin per seed: median <= 0.02, p90 <= 0.04; window = max(hold end - 2 s, arrival + 1 s) .. hold end; no window / fall = 2 s of +inf"
+   }
+  },
+  "K2": {
+   "R_h": {
+    "failed": [],
+    "pending": [],
+    "na": [],
+    "partial": [],
+    "provisional": null,
+    "invalid": [],
+    "verdict": "PASS",
+    "clauses": {
+     "time-to-2cm excess p90 es1 <= 0 s": {
+      "value": -1.1449999999999987,
+      "line": 0.0,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "reach",
+      "note": "800 events (0 never / fell); 0 short segments excluded"
+     },
+     "stand falls es1 <= max(1, R_h's)": {
+      "value": 0,
+      "line": 1,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "stand falls",
+      "note": "episodes with crab_failure on a stand-slot row"
+     },
+     "time-to-2cm excess p90 es2 <= 0 s": {
+      "value": -1.1449999999999987,
+      "line": 0.0,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "reach",
+      "note": "800 events (0 never / fell); 0 short segments excluded"
+     },
+     "stand falls es2 <= max(1, R_h's)": {
+      "value": 0,
+      "line": 1,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "stand falls",
+      "note": "episodes with crab_failure on a stand-slot row"
+     }
+    },
+    "reported": {
+     "es1": {
+      "events": 800,
+      "short": 0,
+      "median_excess_s": -1.2199999999999993,
+      "by_dir": {
+       "raise": {
+        "n": 400,
+        "p90_excess_s": -1.2349999999999999
+       },
+       "lower": {
+        "n": 400,
+        "p90_excess_s": -1.1249999999999991
+       }
+      },
+      "by_bin": {
+       "0.602-0.739": {
+        "n": 200,
+        "p90_excess_s": -1.1099999999999994
+       },
+       "0.739-0.877": {
+        "n": 200,
+        "p90_excess_s": -1.1299999999999992
+       },
+       "0.877-1.014": {
+        "n": 100,
+        "p90_excess_s": -1.2199999999999993
+       },
+       "1.014-1.152": {
+        "n": 200,
+        "p90_excess_s": -1.2349999999999999
+       },
+       "1.152-1.289": {
+        "n": 100,
+        "p90_excess_s": -1.2674999999999983
+       }
+      }
+     },
+     "es2": {
+      "events": 800,
+      "short": 0,
+      "median_excess_s": -1.2199999999999993,
+      "by_dir": {
+       "raise": {
+        "n": 400,
+        "p90_excess_s": -1.2324999999999986
+       },
+       "lower": {
+        "n": 400,
+        "p90_excess_s": -1.1249999999999991
+       }
+      },
+      "by_bin": {
+       "0.602-0.739": {
+        "n": 200,
+        "p90_excess_s": -1.1099999999999994
+       },
+       "0.739-0.877": {
+        "n": 200,
+        "p90_excess_s": -1.1449999999999987
+       },
+       "0.877-1.014": {
+        "n": 100,
+        "p90_excess_s": -1.2199999999999993
+       },
+       "1.014-1.152": {
+        "n": 200,
+        "p90_excess_s": -1.2324999999999986
+       },
+       "1.152-1.289": {
+        "n": 100,
+        "p90_excess_s": -1.2674999999999983
+       }
+      }
+     }
+    },
+    "statistic": "per seed p90 over raise / lower events of (time to |h_meas - h_cmd| <= 2 cm held 0.5 s) - (dh / 0.08 + 1 s), never / fall = +inf; stand-slot falls <= max(1, R_h's) (raw count)",
+    "expected": "PASS",
+    "lands": "yes",
+    "lands_why": null
+   },
+   "SH_HW_a3b201c1_sh_s19": {
+    "failed": [],
+    "pending": [],
+    "na": [],
+    "partial": [],
+    "provisional": null,
+    "invalid": [],
+    "verdict": "PASS",
+    "clauses": {
+     "time-to-2cm excess p90 es1 <= 0 s": {
+      "value": -1.1449999999999987,
+      "line": 0.0,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "reach",
+      "note": "800 events (0 never / fell); 0 short segments excluded"
+     },
+     "stand falls es1 <= max(1, R_h's)": {
+      "value": 0,
+      "line": 1,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "stand falls",
+      "note": "episodes with crab_failure on a stand-slot row"
+     },
+     "time-to-2cm excess p90 es2 <= 0 s": {
+      "value": -1.13,
+      "line": 0.0,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "reach",
+      "note": "800 events (0 never / fell); 0 short segments excluded"
+     },
+     "stand falls es2 <= max(1, R_h's)": {
+      "value": 0,
+      "line": 1,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "stand falls",
+      "note": "episodes with crab_failure on a stand-slot row"
+     }
+    },
+    "reported": {
+     "es1": {
+      "events": 800,
+      "short": 0,
+      "median_excess_s": -1.2199999999999993,
+      "by_dir": {
+       "raise": {
+        "n": 400,
+        "p90_excess_s": -1.2349999999999999
+       },
+       "lower": {
+        "n": 400,
+        "p90_excess_s": -1.1249999999999991
+       }
+      },
+      "by_bin": {
+       "0.602-0.739": {
+        "n": 200,
+        "p90_excess_s": -1.1099999999999994
+       },
+       "0.739-0.877": {
+        "n": 200,
+        "p90_excess_s": -1.1449999999999987
+       },
+       "0.877-1.014": {
+        "n": 100,
+        "p90_excess_s": -1.2199999999999993
+       },
+       "1.014-1.152": {
+        "n": 200,
+        "p90_excess_s": -1.2347499999999998
+       },
+       "1.152-1.289": {
+        "n": 100,
+        "p90_excess_s": -1.2674999999999983
+       }
+      }
+     },
+     "es2": {
+      "events": 800,
+      "short": 0,
+      "median_excess_s": -1.2149999999999999,
+      "by_dir": {
+       "raise": {
+        "n": 400,
+        "p90_excess_s": -1.2349999999999999
+       },
+       "lower": {
+        "n": 400,
+        "p90_excess_s": -1.1249999999999991
+       }
+      },
+      "by_bin": {
+       "0.602-0.739": {
+        "n": 200,
+        "p90_excess_s": -1.1049999999999986
+       },
+       "0.739-0.877": {
+        "n": 200,
+        "p90_excess_s": -1.1299999999999992
+       },
+       "0.877-1.014": {
+        "n": 100,
+        "p90_excess_s": -1.2199999999999993
+       },
+       "1.014-1.152": {
+        "n": 200,
+        "p90_excess_s": -1.2324999999999986
+       },
+       "1.152-1.289": {
+        "n": 100,
+        "p90_excess_s": -1.2674999999999983
+       }
+      }
+     }
+    },
+    "statistic": "per seed p90 over raise / lower events of (time to |h_meas - h_cmd| <= 2 cm held 0.5 s) - (dh / 0.08 + 1 s), never / fall = +inf; stand-slot falls <= max(1, R_h's) (raw count)"
+   }
+  },
+  "K3": {
+   "R_h": {
+    "failed": [],
+    "pending": [],
+    "na": [],
+    "partial": [],
+    "provisional": null,
+    "invalid": [],
+    "verdict": "PASS",
+    "clauses": {
+     "STOOD rate tables es1 >= R_h's - max(0.05, 2 SE)": {
+      "value": 1.0,
+      "line": 0.95,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "stood tables",
+      "note": "n 200 vs R_h 1.000 n 200, SE 0.0000"
+     },
+     "falls/100 tables es1 <= max(1, R_h's)": {
+      "value": 0.0,
+      "line": 1.0,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "falls tables",
+      "note": "R_h 0.00 per 100"
+     },
+     "STOOD rate tables es2 >= R_h's - max(0.05, 2 SE)": {
+      "value": 1.0,
+      "line": 0.95,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "stood tables",
+      "note": "n 200 vs R_h 1.000 n 200, SE 0.0000"
+     },
+     "falls/100 tables es2 <= max(1, R_h's)": {
+      "value": 0.0,
+      "line": 1.0,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "falls tables",
+      "note": "R_h 0.00 per 100"
+     }
+    },
+    "reported": {
+     "es1": {
+      "gated_cells": [
+       "table_0p635__knee_folded",
+       "table_0p635__random"
+      ],
+      "gated_cells_present": [
+       "table_0p635__knee_folded",
+       "table_0p635__random"
+      ],
+      "reported_cells_present": [
+       "table_0p4572__knee_folded",
+       "table_0p4572__random",
+       "table_0p6985__knee_folded",
+       "table_0p6985__random",
+       "table_0p762__knee_folded",
+       "table_0p762__random"
+      ],
+      "per_cell": {
+       "table_0p4572__knee_folded": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/logs/rh_table/2026-11-29_09-08-40_full/stats_r_h_s1__table_0p4572__knee_folded.json",
+        "gated": false,
+        "n": 100,
+        "stood_share": 0.96,
+        "falls_per100": 0.0,
+        "n_stood_5down": 59,
+        "n_stood_6down": 14,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.5,
+        "k3_episode_s": 16.5
+       },
+       "table_0p4572__random": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/logs/rh_table/2026-11-29_09-08-40_full/stats_r_h_s1__table_0p4572__random.json",
+        "gated": false,
+        "n": 100,
+        "stood_share": 0.98,
+        "falls_per100": 0.0,
+        "n_stood_5down": 92,
+        "n_stood_6down": 65,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.5,
+        "k3_episode_s": 16.5
+       },
+       "table_0p635__knee_folded": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/logs/rh_table/2026-11-29_09-08-40_full/stats_r_h_s1__table_0p635__knee_folded.json",
+        "gated": true,
+        "n": 100,
+        "stood_share": 1.0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 100,
+        "n_stood_6down": 94,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.5,
+        "k3_episode_s": 16.5
+       },
+       "table_0p635__random": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/logs/rh_table/2026-11-29_09-08-40_full/stats_r_h_s1__table_0p635__random.json",
+        "gated": true,
+        "n": 100,
+        "stood_share": 1.0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 100,
+        "n_stood_6down": 87,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.5,
+        "k3_episode_s": 16.5
+       },
+       "table_0p6985__knee_folded": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/logs/rh_table/2026-11-29_09-08-40_full/stats_r_h_s1__table_0p6985__knee_folded.json",
+        "gated": false,
+        "n": 100,
+        "stood_share": 1.0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 99,
+        "n_stood_6down": 92,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.5,
+        "k3_episode_s": 16.5
+       },
+       "table_0p6985__random": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/logs/rh_table/2026-11-29_09-08-40_full/stats_r_h_s1__table_0p6985__random.json",
+        "gated": false,
+        "n": 100,
+        "stood_share": 1.0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 100,
+        "n_stood_6down": 97,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.5,
+        "k3_episode_s": 16.5
+       },
+       "table_0p762__knee_folded": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/logs/rh_table/2026-11-29_09-08-40_full/stats_r_h_s1__table_0p762__knee_folded.json",
+        "gated": false,
+        "n": 100,
+        "stood_share": 1.0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 99,
+        "n_stood_6down": 91,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.5,
+        "k3_episode_s": 16.5
+       },
+       "table_0p762__random": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/logs/rh_table/2026-11-29_09-08-40_full/stats_r_h_s1__table_0p762__random.json",
+        "gated": false,
+        "n": 100,
+        "stood_share": 1.0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 98,
+        "n_stood_6down": 94,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.5,
+        "k3_episode_s": 16.5
+       }
+      },
+      "notes": [],
+      "stand_sha256": [],
+      "stand_sha256_reported": [],
+      "per_top": {
+       "table_0p635": {
+        "n_envs": 200,
+        "n_stood": 200,
+        "stood_share": 1.0,
+        "falls": 0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 200,
+        "n_stood_6down": 181,
+        "homed": 200,
+        "n_fail_rise_only": 0,
+        "cells": 2
+       }
+      },
+      "per_top_all_poses_reported": {
+       "table_0p4572": {
+        "n_envs": 200,
+        "n_stood": 194,
+        "stood_share": 0.97,
+        "falls": 0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 151,
+        "n_stood_6down": 79,
+        "homed": 200,
+        "n_fail_rise_only": 0,
+        "cells": 2
+       },
+       "table_0p635": {
+        "n_envs": 200,
+        "n_stood": 200,
+        "stood_share": 1.0,
+        "falls": 0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 200,
+        "n_stood_6down": 181,
+        "homed": 200,
+        "n_fail_rise_only": 0,
+        "cells": 2
+       },
+       "table_0p6985": {
+        "n_envs": 200,
+        "n_stood": 200,
+        "stood_share": 1.0,
+        "falls": 0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 199,
+        "n_stood_6down": 189,
+        "homed": 200,
+        "n_fail_rise_only": 0,
+        "cells": 2
+       },
+       "table_0p762": {
+        "n_envs": 200,
+        "n_stood": 200,
+        "stood_share": 1.0,
+        "falls": 0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 197,
+        "n_stood_6down": 185,
+        "homed": 200,
+        "n_fail_rise_only": 0,
+        "cells": 2
+       }
+      },
+      "ground_per_pose_reported": {},
+      "reported_lines": {}
+     },
+     "es2": {
+      "gated_cells": [
+       "table_0p635__knee_folded",
+       "table_0p635__random"
+      ],
+      "gated_cells_present": [
+       "table_0p635__knee_folded",
+       "table_0p635__random"
+      ],
+      "reported_cells_present": [
+       "table_0p4572__knee_folded",
+       "table_0p4572__random",
+       "table_0p6985__knee_folded",
+       "table_0p6985__random",
+       "table_0p762__knee_folded",
+       "table_0p762__random"
+      ],
+      "per_cell": {
+       "table_0p4572__knee_folded": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/logs/rh_table/2026-11-29_09-08-40_full/stats_r_h_s2__table_0p4572__knee_folded.json",
+        "gated": false,
+        "n": 100,
+        "stood_share": 0.93,
+        "falls_per100": 0.0,
+        "n_stood_5down": 53,
+        "n_stood_6down": 10,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.5,
+        "k3_episode_s": 16.5
+       },
+       "table_0p4572__random": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/logs/rh_table/2026-11-29_09-08-40_full/stats_r_h_s2__table_0p4572__random.json",
+        "gated": false,
+        "n": 100,
+        "stood_share": 0.98,
+        "falls_per100": 0.0,
+        "n_stood_5down": 95,
+        "n_stood_6down": 75,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.5,
+        "k3_episode_s": 16.5
+       },
+       "table_0p635__knee_folded": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/logs/rh_table/2026-11-29_09-08-40_full/stats_r_h_s2__table_0p635__knee_folded.json",
+        "gated": true,
+        "n": 100,
+        "stood_share": 1.0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 100,
+        "n_stood_6down": 94,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.5,
+        "k3_episode_s": 16.5
+       },
+       "table_0p635__random": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/logs/rh_table/2026-11-29_09-08-40_full/stats_r_h_s2__table_0p635__random.json",
+        "gated": true,
+        "n": 100,
+        "stood_share": 1.0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 100,
+        "n_stood_6down": 94,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.5,
+        "k3_episode_s": 16.5
+       },
+       "table_0p6985__knee_folded": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/logs/rh_table/2026-11-29_09-08-40_full/stats_r_h_s2__table_0p6985__knee_folded.json",
+        "gated": false,
+        "n": 100,
+        "stood_share": 1.0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 100,
+        "n_stood_6down": 99,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.5,
+        "k3_episode_s": 16.5
+       },
+       "table_0p6985__random": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/logs/rh_table/2026-11-29_09-08-40_full/stats_r_h_s2__table_0p6985__random.json",
+        "gated": false,
+        "n": 100,
+        "stood_share": 1.0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 99,
+        "n_stood_6down": 93,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.5,
+        "k3_episode_s": 16.5
+       },
+       "table_0p762__knee_folded": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/logs/rh_table/2026-11-29_09-08-40_full/stats_r_h_s2__table_0p762__knee_folded.json",
+        "gated": false,
+        "n": 100,
+        "stood_share": 1.0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 99,
+        "n_stood_6down": 92,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.5,
+        "k3_episode_s": 16.5
+       },
+       "table_0p762__random": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/logs/rh_table/2026-11-29_09-08-40_full/stats_r_h_s2__table_0p762__random.json",
+        "gated": false,
+        "n": 100,
+        "stood_share": 1.0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 100,
+        "n_stood_6down": 94,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.5,
+        "k3_episode_s": 16.5
+       }
+      },
+      "notes": [],
+      "stand_sha256": [],
+      "stand_sha256_reported": [],
+      "per_top": {
+       "table_0p635": {
+        "n_envs": 200,
+        "n_stood": 200,
+        "stood_share": 1.0,
+        "falls": 0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 200,
+        "n_stood_6down": 188,
+        "homed": 200,
+        "n_fail_rise_only": 0,
+        "cells": 2
+       }
+      },
+      "per_top_all_poses_reported": {
+       "table_0p4572": {
+        "n_envs": 200,
+        "n_stood": 191,
+        "stood_share": 0.955,
+        "falls": 0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 148,
+        "n_stood_6down": 85,
+        "homed": 200,
+        "n_fail_rise_only": 0,
+        "cells": 2
+       },
+       "table_0p635": {
+        "n_envs": 200,
+        "n_stood": 200,
+        "stood_share": 1.0,
+        "falls": 0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 200,
+        "n_stood_6down": 188,
+        "homed": 200,
+        "n_fail_rise_only": 0,
+        "cells": 2
+       },
+       "table_0p6985": {
+        "n_envs": 200,
+        "n_stood": 200,
+        "stood_share": 1.0,
+        "falls": 0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 199,
+        "n_stood_6down": 192,
+        "homed": 200,
+        "n_fail_rise_only": 0,
+        "cells": 2
+       },
+       "table_0p762": {
+        "n_envs": 200,
+        "n_stood": 200,
+        "stood_share": 1.0,
+        "falls": 0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 199,
+        "n_stood_6down": 186,
+        "homed": 200,
+        "n_fail_rise_only": 0,
+        "cells": 2
+       }
+      },
+      "ground_per_pose_reported": {},
+      "reported_lines": {}
+     }
+    },
+    "gated_cells": [
+     "table_0p635__knee_folded",
+     "table_0p635__random"
+    ],
+    "reported_cells": [
+     "table_0p4572__knee_folded",
+     "table_0p4572__random",
+     "table_0p6985__knee_folded",
+     "table_0p6985__random",
+     "table_0p762__knee_folded",
+     "table_0p762__random"
+    ],
+    "statistic": "sh_table_core: the 2 GATED cells ['table_0p635__knee_folded', 'table_0p635__random'] (n >= 100 each, per seed) pooled as start type 'tables': k3_line STOOD rate >= R_h's - max(5 pp, 2 SE), falls / 100 <= max(1, R_h's); the reported cells (the eval tops above the training range [0.6985, 0.762] and the 18-in table) are reported, never gated; ground / rod_min cells n/a (hw1124 retrain CHARTER D17 / D12)",
+    "expected": "PASS",
+    "lands": "yes",
+    "lands_why": null
+   },
+   "SH_HW_a3b201c1_sh_s19": {
+    "failed": [],
+    "pending": [],
+    "na": [],
+    "partial": [],
+    "provisional": null,
+    "invalid": [],
+    "verdict": "PASS",
+    "clauses": {
+     "STOOD rate tables es1 >= R_h's - max(0.05, 2 SE)": {
+      "value": 1.0,
+      "line": 0.95,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "stood tables",
+      "note": "n 200 vs R_h 1.000 n 200, SE 0.0000"
+     },
+     "falls/100 tables es1 <= max(1, R_h's)": {
+      "value": 0.0,
+      "line": 1.0,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "falls tables",
+      "note": "R_h 0.00 per 100"
+     },
+     "STOOD rate tables es2 >= R_h's - max(0.05, 2 SE)": {
+      "value": 1.0,
+      "line": 0.95,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "stood tables",
+      "note": "n 200 vs R_h 1.000 n 200, SE 0.0000"
+     },
+     "falls/100 tables es2 <= max(1, R_h's)": {
+      "value": 0.0,
+      "line": 1.0,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "falls tables",
+      "note": "R_h 0.00 per 100"
+     }
+    },
+    "reported": {
+     "es1": {
+      "gated_cells": [
+       "table_0p635__knee_folded",
+       "table_0p635__random"
+      ],
+      "gated_cells_present": [
+       "table_0p635__knee_folded",
+       "table_0p635__random"
+      ],
+      "reported_cells_present": [
+       "table_0p4572__knee_folded",
+       "table_0p4572__random",
+       "table_0p6985__knee_folded",
+       "table_0p6985__random",
+       "table_0p762__knee_folded",
+       "table_0p762__random"
+      ],
+      "per_cell": {
+       "table_0p4572__knee_folded": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/logs/sh_table/2026-11-29_13-59-57_full/stats_stand_net_s1__table_0p4572__knee_folded.json",
+        "gated": false,
+        "n": 100,
+        "stood_share": 0.97,
+        "falls_per100": 0.0,
+        "n_stood_5down": 57,
+        "n_stood_6down": 15,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.5,
+        "k3_episode_s": 16.5
+       },
+       "table_0p4572__random": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/logs/sh_table/2026-11-29_13-59-57_full/stats_stand_net_s1__table_0p4572__random.json",
+        "gated": false,
+        "n": 100,
+        "stood_share": 0.98,
+        "falls_per100": 0.0,
+        "n_stood_5down": 89,
+        "n_stood_6down": 71,
+        "homed": 98,
+        "homed_share": 0.98,
+        "episode_s": 16.5,
+        "k3_episode_s": 16.5
+       },
+       "table_0p635__knee_folded": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/logs/sh_table/2026-11-29_13-59-57_full/stats_stand_net_s1__table_0p635__knee_folded.json",
+        "gated": true,
+        "n": 100,
+        "stood_share": 1.0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 100,
+        "n_stood_6down": 94,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.5,
+        "k3_episode_s": 16.5
+       },
+       "table_0p635__random": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/logs/sh_table/2026-11-29_13-59-57_full/stats_stand_net_s1__table_0p635__random.json",
+        "gated": true,
+        "n": 100,
+        "stood_share": 1.0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 100,
+        "n_stood_6down": 86,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.5,
+        "k3_episode_s": 16.5
+       },
+       "table_0p6985__knee_folded": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/logs/sh_table/2026-11-29_13-59-57_full/stats_stand_net_s1__table_0p6985__knee_folded.json",
+        "gated": false,
+        "n": 100,
+        "stood_share": 1.0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 100,
+        "n_stood_6down": 96,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.5,
+        "k3_episode_s": 16.5
+       },
+       "table_0p6985__random": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/logs/sh_table/2026-11-29_13-59-57_full/stats_stand_net_s1__table_0p6985__random.json",
+        "gated": false,
+        "n": 100,
+        "stood_share": 1.0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 99,
+        "n_stood_6down": 98,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.5,
+        "k3_episode_s": 16.5
+       },
+       "table_0p762__knee_folded": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/logs/sh_table/2026-11-29_13-59-57_full/stats_stand_net_s1__table_0p762__knee_folded.json",
+        "gated": false,
+        "n": 100,
+        "stood_share": 1.0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 100,
+        "n_stood_6down": 90,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.5,
+        "k3_episode_s": 16.5
+       },
+       "table_0p762__random": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/logs/sh_table/2026-11-29_13-59-57_full/stats_stand_net_s1__table_0p762__random.json",
+        "gated": false,
+        "n": 100,
+        "stood_share": 1.0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 99,
+        "n_stood_6down": 94,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.5,
+        "k3_episode_s": 16.5
+       }
+      },
+      "notes": [],
+      "stand_sha256": [
+       "3cdde4bfc3646583413a13f7af7c9b7934176ab069587f1ce3b4fab5f30fcc64"
+      ],
+      "stand_sha256_reported": [
+       "3cdde4bfc3646583413a13f7af7c9b7934176ab069587f1ce3b4fab5f30fcc64"
+      ],
+      "per_top": {
+       "table_0p635": {
+        "n_envs": 200,
+        "n_stood": 200,
+        "stood_share": 1.0,
+        "falls": 0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 200,
+        "n_stood_6down": 180,
+        "homed": 200,
+        "n_fail_rise_only": 0,
+        "cells": 2
+       }
+      },
+      "per_top_all_poses_reported": {
+       "table_0p4572": {
+        "n_envs": 200,
+        "n_stood": 195,
+        "stood_share": 0.975,
+        "falls": 0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 146,
+        "n_stood_6down": 86,
+        "homed": 198,
+        "n_fail_rise_only": 0,
+        "cells": 2
+       },
+       "table_0p635": {
+        "n_envs": 200,
+        "n_stood": 200,
+        "stood_share": 1.0,
+        "falls": 0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 200,
+        "n_stood_6down": 180,
+        "homed": 200,
+        "n_fail_rise_only": 0,
+        "cells": 2
+       },
+       "table_0p6985": {
+        "n_envs": 200,
+        "n_stood": 200,
+        "stood_share": 1.0,
+        "falls": 0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 199,
+        "n_stood_6down": 194,
+        "homed": 200,
+        "n_fail_rise_only": 0,
+        "cells": 2
+       },
+       "table_0p762": {
+        "n_envs": 200,
+        "n_stood": 200,
+        "stood_share": 1.0,
+        "falls": 0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 199,
+        "n_stood_6down": 184,
+        "homed": 200,
+        "n_fail_rise_only": 0,
+        "cells": 2
+       }
+      },
+      "ground_per_pose_reported": {},
+      "reported_lines": {}
+     },
+     "es2": {
+      "gated_cells": [
+       "table_0p635__knee_folded",
+       "table_0p635__random"
+      ],
+      "gated_cells_present": [
+       "table_0p635__knee_folded",
+       "table_0p635__random"
+      ],
+      "reported_cells_present": [
+       "table_0p4572__knee_folded",
+       "table_0p4572__random",
+       "table_0p6985__knee_folded",
+       "table_0p6985__random",
+       "table_0p762__knee_folded",
+       "table_0p762__random"
+      ],
+      "per_cell": {
+       "table_0p4572__knee_folded": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/logs/sh_table/2026-11-29_13-59-57_full/stats_stand_net_s2__table_0p4572__knee_folded.json",
+        "gated": false,
+        "n": 100,
+        "stood_share": 0.96,
+        "falls_per100": 0.0,
+        "n_stood_5down": 53,
+        "n_stood_6down": 9,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.5,
+        "k3_episode_s": 16.5
+       },
+       "table_0p4572__random": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/logs/sh_table/2026-11-29_13-59-57_full/stats_stand_net_s2__table_0p4572__random.json",
+        "gated": false,
+        "n": 100,
+        "stood_share": 0.99,
+        "falls_per100": 0.0,
+        "n_stood_5down": 92,
+        "n_stood_6down": 73,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.5,
+        "k3_episode_s": 16.5
+       },
+       "table_0p635__knee_folded": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/logs/sh_table/2026-11-29_13-59-57_full/stats_stand_net_s2__table_0p635__knee_folded.json",
+        "gated": true,
+        "n": 100,
+        "stood_share": 1.0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 100,
+        "n_stood_6down": 94,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.5,
+        "k3_episode_s": 16.5
+       },
+       "table_0p635__random": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/logs/sh_table/2026-11-29_13-59-57_full/stats_stand_net_s2__table_0p635__random.json",
+        "gated": true,
+        "n": 100,
+        "stood_share": 1.0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 100,
+        "n_stood_6down": 93,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.5,
+        "k3_episode_s": 16.5
+       },
+       "table_0p6985__knee_folded": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/logs/sh_table/2026-11-29_13-59-57_full/stats_stand_net_s2__table_0p6985__knee_folded.json",
+        "gated": false,
+        "n": 100,
+        "stood_share": 1.0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 100,
+        "n_stood_6down": 95,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.5,
+        "k3_episode_s": 16.5
+       },
+       "table_0p6985__random": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/logs/sh_table/2026-11-29_13-59-57_full/stats_stand_net_s2__table_0p6985__random.json",
+        "gated": false,
+        "n": 100,
+        "stood_share": 1.0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 100,
+        "n_stood_6down": 96,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.5,
+        "k3_episode_s": 16.5
+       },
+       "table_0p762__knee_folded": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/logs/sh_table/2026-11-29_13-59-57_full/stats_stand_net_s2__table_0p762__knee_folded.json",
+        "gated": false,
+        "n": 100,
+        "stood_share": 1.0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 100,
+        "n_stood_6down": 88,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.5,
+        "k3_episode_s": 16.5
+       },
+       "table_0p762__random": {
+        "run": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/logs/sh_table/2026-11-29_13-59-57_full/stats_stand_net_s2__table_0p762__random.json",
+        "gated": false,
+        "n": 100,
+        "stood_share": 1.0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 100,
+        "n_stood_6down": 94,
+        "homed": 100,
+        "homed_share": 1.0,
+        "episode_s": 16.5,
+        "k3_episode_s": 16.5
+       }
+      },
+      "notes": [],
+      "stand_sha256": [
+       "3cdde4bfc3646583413a13f7af7c9b7934176ab069587f1ce3b4fab5f30fcc64"
+      ],
+      "stand_sha256_reported": [
+       "3cdde4bfc3646583413a13f7af7c9b7934176ab069587f1ce3b4fab5f30fcc64"
+      ],
+      "per_top": {
+       "table_0p635": {
+        "n_envs": 200,
+        "n_stood": 200,
+        "stood_share": 1.0,
+        "falls": 0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 200,
+        "n_stood_6down": 187,
+        "homed": 200,
+        "n_fail_rise_only": 0,
+        "cells": 2
+       }
+      },
+      "per_top_all_poses_reported": {
+       "table_0p4572": {
+        "n_envs": 200,
+        "n_stood": 195,
+        "stood_share": 0.975,
+        "falls": 0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 145,
+        "n_stood_6down": 82,
+        "homed": 200,
+        "n_fail_rise_only": 0,
+        "cells": 2
+       },
+       "table_0p635": {
+        "n_envs": 200,
+        "n_stood": 200,
+        "stood_share": 1.0,
+        "falls": 0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 200,
+        "n_stood_6down": 187,
+        "homed": 200,
+        "n_fail_rise_only": 0,
+        "cells": 2
+       },
+       "table_0p6985": {
+        "n_envs": 200,
+        "n_stood": 200,
+        "stood_share": 1.0,
+        "falls": 0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 200,
+        "n_stood_6down": 191,
+        "homed": 200,
+        "n_fail_rise_only": 0,
+        "cells": 2
+       },
+       "table_0p762": {
+        "n_envs": 200,
+        "n_stood": 200,
+        "stood_share": 1.0,
+        "falls": 0,
+        "falls_per100": 0.0,
+        "n_stood_5down": 200,
+        "n_stood_6down": 182,
+        "homed": 200,
+        "n_fail_rise_only": 0,
+        "cells": 2
+       }
+      },
+      "ground_per_pose_reported": {},
+      "reported_lines": {}
+     }
+    },
+    "gated_cells": [
+     "table_0p635__knee_folded",
+     "table_0p635__random"
+    ],
+    "reported_cells": [
+     "table_0p4572__knee_folded",
+     "table_0p4572__random",
+     "table_0p6985__knee_folded",
+     "table_0p6985__random",
+     "table_0p762__knee_folded",
+     "table_0p762__random"
+    ],
+    "statistic": "sh_table_core: the 2 GATED cells ['table_0p635__knee_folded', 'table_0p635__random'] (n >= 100 each, per seed) pooled as start type 'tables': k3_line STOOD rate >= R_h's - max(5 pp, 2 SE), falls / 100 <= max(1, R_h's); the reported cells (the eval tops above the training range [0.6985, 0.762] and the 18-in table) are reported, never gated; ground / rod_min cells n/a (hw1124 retrain CHARTER D17 / D12)"
+   }
+  },
+  "K4": {
+   "R_h": {
+    "failed": [],
+    "pending": [],
+    "na": [],
+    "partial": [],
+    "provisional": null,
+    "invalid": [],
+    "verdict": "PASS",
+    "clauses": {
+     "miss es1 <= max(1, R_h's)": {
+      "value": 0,
+      "line": 1,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "miss",
+      "note": "800 restore-required exits: 800 complete, 0 missed the completion, 0 cut, 0 fell in the restore, 0 merged into the next stand"
+     },
+     "exit falls es1 <= max(1, R_h's)": {
+      "value": 0,
+      "line": 1,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "exit falls",
+      "note": "crab_failure from the slot exit to hand-back + 2 s"
+     },
+     "onset excess p90 es1 <= 0 s": {
+      "value": -1.2825000000000006,
+      "line": 0.0,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "onset",
+      "note": "900 hand-backs into a moving hold, 0 censored; line REFS 0.14 s + dh / 0.08 + 1.5 s"
+     },
+     "miss es2 <= max(1, R_h's)": {
+      "value": 0,
+      "line": 1,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "miss",
+      "note": "800 restore-required exits: 800 complete, 0 missed the completion, 0 cut, 0 fell in the restore, 0 merged into the next stand"
+     },
+     "exit falls es2 <= max(1, R_h's)": {
+      "value": 0,
+      "line": 1,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "exit falls",
+      "note": "crab_failure from the slot exit to hand-back + 2 s"
+     },
+     "onset excess p90 es2 <= 0 s": {
+      "value": -1.2825000000000004,
+      "line": 0.0,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "onset",
+      "note": "900 hand-backs into a moving hold, 0 censored; line REFS 0.14 s + dh / 0.08 + 1.5 s"
+     }
+    },
+    "reported": {
+     "es1": {
+      "handbacks": 900,
+      "restore_required": 800,
+      "status": {
+       "plain": 100,
+       "complete": 800,
+       "miss": 0,
+       "cut": 0,
+       "fell": 0,
+       "merged": 0
+      },
+      "timeouts_raw": 0,
+      "handback_abs_h_minus_1064_m": {
+       "median": 0.002955292002360055,
+       "p90": 0.006359827852249157,
+       "max": 0.01696087354024256
+      },
+      "restore_s": {
+       "median": 3.46,
+       "max": 4.64
+      }
+     },
+     "es2": {
+      "handbacks": 900,
+      "restore_required": 800,
+      "status": {
+       "plain": 100,
+       "complete": 800,
+       "miss": 0,
+       "cut": 0,
+       "fell": 0,
+       "merged": 0
+      },
+      "timeouts_raw": 0,
+      "handback_abs_h_minus_1064_m": {
+       "median": 0.003106558656692515,
+       "p90": 0.006435189978281631,
+       "max": 0.01168806784947718
+      },
+      "restore_s": {
+       "median": 3.46,
+       "max": 4.64
+      }
+     }
+    },
+    "statistic": "H6 joint-space completion at every restore-required hand-back (misses <= max(1, R_h's)); exit falls slot exit .. hand-back + 2 s <= max(1, R_h's); p90 onset excess over REFS + dh / 0.08 + 1.5 s <= 0",
+    "expected": "PASS",
+    "lands": "yes",
+    "lands_why": null
+   },
+   "SH_HW_a3b201c1_sh_s19": {
+    "failed": [],
+    "pending": [],
+    "na": [],
+    "partial": [],
+    "provisional": null,
+    "invalid": [],
+    "verdict": "PASS",
+    "clauses": {
+     "miss es1 <= max(1, R_h's)": {
+      "value": 0,
+      "line": 1,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "miss",
+      "note": "800 restore-required exits: 800 complete, 0 missed the completion, 0 cut, 0 fell in the restore, 0 merged into the next stand"
+     },
+     "exit falls es1 <= max(1, R_h's)": {
+      "value": 0,
+      "line": 1,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "exit falls",
+      "note": "crab_failure from the slot exit to hand-back + 2 s"
+     },
+     "onset excess p90 es1 <= 0 s": {
+      "value": -1.2825000000000006,
+      "line": 0.0,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "onset",
+      "note": "900 hand-backs into a moving hold, 0 censored; line REFS 0.14 s + dh / 0.08 + 1.5 s"
+     },
+     "miss es2 <= max(1, R_h's)": {
+      "value": 0,
+      "line": 1,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "miss",
+      "note": "800 restore-required exits: 800 complete, 0 missed the completion, 0 cut, 0 fell in the restore, 0 merged into the next stand"
+     },
+     "exit falls es2 <= max(1, R_h's)": {
+      "value": 0,
+      "line": 1,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "exit falls",
+      "note": "crab_failure from the slot exit to hand-back + 2 s"
+     },
+     "onset excess p90 es2 <= 0 s": {
+      "value": -1.2825000000000006,
+      "line": 0.0,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "onset",
+      "note": "900 hand-backs into a moving hold, 0 censored; line REFS 0.14 s + dh / 0.08 + 1.5 s"
+     }
+    },
+    "reported": {
+     "es1": {
+      "handbacks": 900,
+      "restore_required": 800,
+      "status": {
+       "plain": 100,
+       "complete": 800,
+       "miss": 0,
+       "cut": 0,
+       "fell": 0,
+       "merged": 0
+      },
+      "timeouts_raw": 0,
+      "handback_abs_h_minus_1064_m": {
+       "median": 0.002960000769297255,
+       "p90": 0.006372684574127241,
+       "max": 0.012635702228546153
+      },
+      "restore_s": {
+       "median": 3.46,
+       "max": 4.64
+      }
+     },
+     "es2": {
+      "handbacks": 900,
+      "restore_required": 800,
+      "status": {
+       "plain": 100,
+       "complete": 800,
+       "miss": 0,
+       "cut": 0,
+       "fell": 0,
+       "merged": 0
+      },
+      "timeouts_raw": 0,
+      "handback_abs_h_minus_1064_m": {
+       "median": 0.0031059228738148925,
+       "p90": 0.006526905632019054,
+       "max": 0.012439602947235118
+      },
+      "restore_s": {
+       "median": 3.46,
+       "max": 4.64
+      }
+     }
+    },
+    "statistic": "H6 joint-space completion at every restore-required hand-back (misses <= max(1, R_h's)); exit falls slot exit .. hand-back + 2 s <= max(1, R_h's); p90 onset excess over REFS + dh / 0.08 + 1.5 s <= 0"
+   }
+  },
+  "K5": {
+   "R_h": {
+    "failed": [],
+    "pending": [],
+    "na": [],
+    "partial": [],
+    "provisional": null,
+    "invalid": [],
+    "verdict": "PASS",
+    "clauses": {
+     "G1 STILL": {
+      "value": "PASS",
+      "line": "PASS",
+      "ok": true,
+      "state": "eval",
+      "seed": null,
+      "partial": false,
+      "short": "G1",
+      "note": "sn_calib R: failed []"
+     },
+     "G2 HOMED": {
+      "value": "PASS",
+      "line": "PASS",
+      "ok": true,
+      "state": "eval",
+      "seed": null,
+      "partial": false,
+      "short": "G2",
+      "note": "sn_calib R: failed []"
+     },
+     "G3 FALLS": {
+      "value": "PASS",
+      "line": "PASS",
+      "ok": true,
+      "state": "eval",
+      "seed": null,
+      "partial": false,
+      "short": "G3",
+      "note": "sn_calib R: failed []"
+     },
+     "G4 WALLS": {
+      "value": "PASS",
+      "line": "PASS",
+      "ok": true,
+      "state": "eval",
+      "seed": null,
+      "partial": false,
+      "short": "G4",
+      "note": "sn_calib R: failed []"
+     },
+     "G5 HANDOVER": {
+      "value": "PASS",
+      "line": "PASS",
+      "ok": true,
+      "state": "eval",
+      "seed": null,
+      "partial": false,
+      "short": "G5",
+      "note": "sn_calib R: failed []"
+     }
+    },
+    "sn_calib_row": "R",
+    "statistic": "sn_calib (unchanged reads and lines) G1-G5 on the zero-command stamps; all five PASS",
+    "expected": "PASS",
+    "lands": "yes",
+    "lands_why": null
+   },
+   "SH_HW_a3b201c1_sh_s19": {
+    "failed": [],
+    "pending": [],
+    "na": [],
+    "partial": [],
+    "provisional": null,
+    "invalid": [],
+    "verdict": "PASS",
+    "clauses": {
+     "G1 STILL": {
+      "value": "PASS",
+      "line": "PASS",
+      "ok": true,
+      "state": "eval",
+      "seed": null,
+      "partial": false,
+      "short": "G1",
+      "note": "sn_calib SH_HW_a3b201c1_sh_s19z: failed []"
+     },
+     "G2 HOMED": {
+      "value": "PASS",
+      "line": "PASS",
+      "ok": true,
+      "state": "eval",
+      "seed": null,
+      "partial": false,
+      "short": "G2",
+      "note": "sn_calib SH_HW_a3b201c1_sh_s19z: failed []"
+     },
+     "G3 FALLS": {
+      "value": "PASS",
+      "line": "PASS",
+      "ok": true,
+      "state": "eval",
+      "seed": null,
+      "partial": false,
+      "short": "G3",
+      "note": "sn_calib SH_HW_a3b201c1_sh_s19z: failed []"
+     },
+     "G4 WALLS": {
+      "value": "PASS",
+      "line": "PASS",
+      "ok": true,
+      "state": "eval",
+      "seed": null,
+      "partial": false,
+      "short": "G4",
+      "note": "sn_calib SH_HW_a3b201c1_sh_s19z: failed []"
+     },
+     "G5 HANDOVER": {
+      "value": "PASS",
+      "line": "PASS",
+      "ok": true,
+      "state": "eval",
+      "seed": null,
+      "partial": false,
+      "short": "G5",
+      "note": "sn_calib SH_HW_a3b201c1_sh_s19z: failed []"
+     }
+    },
+    "sn_calib_row": "SH_HW_a3b201c1_sh_s19z",
+    "statistic": "sn_calib (unchanged reads and lines) G1-G5 on the zero-command stamps; all five PASS"
+   }
+  },
+  "K6": {
+   "R_h": {
+    "failed": [],
+    "pending": [],
+    "na": [],
+    "partial": [],
+    "provisional": null,
+    "invalid": [],
+    "verdict": "PASS",
+    "clauses": {
+     "homed share bin0 es1 >= R_h's - max(0.05, 2 SE)": {
+      "value": 0.895,
+      "line": 0.8336893157761227,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "homed",
+      "note": "n 200 vs R_h 0.895 n 200, SE 0.0307"
+     },
+     "settled share bin0 es1 >= R_h's - max(0.05, 2 SE)": {
+      "value": 1.0,
+      "line": 0.95,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "settled",
+      "note": "n 200 vs R_h 1.000 n 200, SE 0.0000"
+     },
+     "homed share bin1 es1 >= R_h's - max(0.05, 2 SE)": {
+      "value": 1.0,
+      "line": 0.95,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "homed",
+      "note": "n 100 vs R_h 1.000 n 100, SE 0.0000"
+     },
+     "settled share bin1 es1 >= R_h's - max(0.05, 2 SE)": {
+      "value": 1.0,
+      "line": 0.95,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "settled",
+      "note": "n 100 vs R_h 1.000 n 100, SE 0.0000"
+     },
+     "homed share bin2 es1 >= R_h's - max(0.05, 2 SE)": {
+      "value": 1.0,
+      "line": 0.95,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "homed",
+      "note": "n 100 vs R_h 1.000 n 100, SE 0.0000"
+     },
+     "settled share bin2 es1 >= R_h's - max(0.05, 2 SE)": {
+      "value": 1.0,
+      "line": 0.95,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "settled",
+      "note": "n 100 vs R_h 1.000 n 100, SE 0.0000"
+     },
+     "homed share bin3 es1 >= R_h's - max(0.05, 2 SE)": {
+      "value": 1.0,
+      "line": 0.95,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "homed",
+      "note": "n 100 vs R_h 1.000 n 100, SE 0.0000"
+     },
+     "settled share bin3 es1 >= R_h's - max(0.05, 2 SE)": {
+      "value": 1.0,
+      "line": 0.95,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "settled",
+      "note": "n 100 vs R_h 1.000 n 100, SE 0.0000"
+     },
+     "homed share bin4 es1 >= R_h's - max(0.05, 2 SE)": {
+      "value": 1.0,
+      "line": 0.95,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "homed",
+      "note": "n 200 vs R_h 1.000 n 200, SE 0.0000"
+     },
+     "settled share bin4 es1 >= R_h's - max(0.05, 2 SE)": {
+      "value": 1.0,
+      "line": 0.95,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "settled",
+      "note": "n 200 vs R_h 1.000 n 200, SE 0.0000"
+     },
+     "stillness steps/s pooled es1 <= 0.5": {
+      "value": 0.1625603430340601,
+      "line": 0.5,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "still steps",
+      "note": "922 in 5671.7 s over 699 of 700 segments"
+     },
+     "stillness taps/s pooled es1 <= 1": {
+      "value": 0.13364505425142903,
+      "line": 1.0,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "still taps",
+      "note": "758 in 5671.7 s over 699 of 700 segments"
+     },
+     "homed share bin0 es2 >= R_h's - max(0.05, 2 SE)": {
+      "value": 0.92,
+      "line": 0.8657413601349979,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "homed",
+      "note": "n 200 vs R_h 0.920 n 200, SE 0.0271"
+     },
+     "settled share bin0 es2 >= R_h's - max(0.05, 2 SE)": {
+      "value": 1.0,
+      "line": 0.95,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "settled",
+      "note": "n 200 vs R_h 1.000 n 200, SE 0.0000"
+     },
+     "homed share bin1 es2 >= R_h's - max(0.05, 2 SE)": {
+      "value": 1.0,
+      "line": 0.95,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "homed",
+      "note": "n 100 vs R_h 1.000 n 100, SE 0.0000"
+     },
+     "settled share bin1 es2 >= R_h's - max(0.05, 2 SE)": {
+      "value": 1.0,
+      "line": 0.95,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "settled",
+      "note": "n 100 vs R_h 1.000 n 100, SE 0.0000"
+     },
+     "homed share bin2 es2 >= R_h's - max(0.05, 2 SE)": {
+      "value": 0.99,
+      "line": 0.94,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "homed",
+      "note": "n 100 vs R_h 0.990 n 100, SE 0.0141"
+     },
+     "settled share bin2 es2 >= R_h's - max(0.05, 2 SE)": {
+      "value": 0.99,
+      "line": 0.94,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "settled",
+      "note": "n 100 vs R_h 0.990 n 100, SE 0.0141"
+     },
+     "homed share bin3 es2 >= R_h's - max(0.05, 2 SE)": {
+      "value": 1.0,
+      "line": 0.95,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "homed",
+      "note": "n 100 vs R_h 1.000 n 100, SE 0.0000"
+     },
+     "settled share bin3 es2 >= R_h's - max(0.05, 2 SE)": {
+      "value": 1.0,
+      "line": 0.95,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "settled",
+      "note": "n 100 vs R_h 1.000 n 100, SE 0.0000"
+     },
+     "homed share bin4 es2 >= R_h's - max(0.05, 2 SE)": {
+      "value": 1.0,
+      "line": 0.95,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "homed",
+      "note": "n 200 vs R_h 1.000 n 200, SE 0.0000"
+     },
+     "settled share bin4 es2 >= R_h's - max(0.05, 2 SE)": {
+      "value": 1.0,
+      "line": 0.95,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "settled",
+      "note": "n 200 vs R_h 1.000 n 200, SE 0.0000"
+     },
+     "stillness steps/s pooled es2 <= 0.5": {
+      "value": 0.15908038558138882,
+      "line": 0.5,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "still steps",
+      "note": "907 in 5701.5 s over 699 of 700 segments"
+     },
+     "stillness taps/s pooled es2 <= 1": {
+      "value": 0.16486831581753636,
+      "line": 1.0,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "still taps",
+      "note": "940 in 5701.5 s over 699 of 700 segments"
+     }
+    },
+    "reported": {
+     "es1": {
+      "0.602-0.739": {
+       "segments": 200,
+       "opened": 200,
+       "window_s": 1318.12,
+       "steps_per_s": 0.19269869207659396,
+       "taps_per_s": 0.08572815828604377,
+       "stands": 200,
+       "homed_share": 0.895,
+       "settled_share": 1.0,
+       "six_down_share_median": 0.0,
+       "hip_yaw_mean_deg_median": 0.21288630095710737
+      },
+      "0.739-0.877": {
+       "segments": 100,
+       "opened": 100,
+       "window_s": 964.8399999999999,
+       "steps_per_s": 0.20106960739604496,
+       "taps_per_s": 0.16479416276273787,
+       "stands": 100,
+       "homed_share": 1.0,
+       "settled_share": 1.0,
+       "six_down_share_median": 0.0,
+       "hip_yaw_mean_deg_median": 0.2248534559867463
+      },
+      "0.877-1.014": {
+       "segments": 100,
+       "opened": 100,
+       "window_s": 901.06,
+       "steps_per_s": 0.10432157680953544,
+       "taps_per_s": 0.04994118038754356,
+       "stands": 100,
+       "homed_share": 1.0,
+       "settled_share": 1.0,
+       "six_down_share_median": 0.0,
+       "hip_yaw_mean_deg_median": 0.29395778493665975
+      },
+      "1.014-1.152": {
+       "segments": 100,
+       "opened": 100,
+       "window_s": 830.6800000000002,
+       "steps_per_s": 0.17094428660856162,
+       "taps_per_s": 0.07945297828285258,
+       "stands": 100,
+       "homed_share": 1.0,
+       "settled_share": 1.0,
+       "six_down_share_median": 0.0,
+       "hip_yaw_mean_deg_median": 0.2312460847657291
+      },
+      "1.152-1.289": {
+       "segments": 200,
+       "opened": 199,
+       "window_s": 1657.0399999999986,
+       "steps_per_s": 0.14362960459614746,
+       "taps_per_s": 0.22630715009897184,
+       "stands": 200,
+       "homed_share": 1.0,
+       "settled_share": 1.0,
+       "six_down_share_median": 0.0,
+       "hip_yaw_mean_deg_median": 0.19401320149744106
+      }
+     },
+     "es2": {
+      "0.602-0.739": {
+       "segments": 200,
+       "opened": 200,
+       "window_s": 1335.8200000000002,
+       "steps_per_s": 0.1751733017921576,
+       "taps_per_s": 0.1407375245167762,
+       "stands": 200,
+       "homed_share": 0.92,
+       "settled_share": 1.0,
+       "six_down_share_median": 0.0,
+       "hip_yaw_mean_deg_median": 0.20338760430311792
+      },
+      "0.739-0.877": {
+       "segments": 100,
+       "opened": 100,
+       "window_s": 965.0600000000001,
+       "steps_per_s": 0.11294634530495512,
+       "taps_per_s": 0.09947568026858433,
+       "stands": 100,
+       "homed_share": 1.0,
+       "settled_share": 1.0,
+       "six_down_share_median": 0.0,
+       "hip_yaw_mean_deg_median": 0.2620986111885065
+      },
+      "0.877-1.014": {
+       "segments": 100,
+       "opened": 99,
+       "window_s": 900.7200000000004,
+       "steps_per_s": 0.1731947775113242,
+       "taps_per_s": 0.13322675193178785,
+       "stands": 100,
+       "homed_share": 0.99,
+       "settled_share": 0.99,
+       "six_down_share_median": 0.0,
+       "hip_yaw_mean_deg_median": 0.3057186639597498
+      },
+      "1.014-1.152": {
+       "segments": 100,
+       "opened": 100,
+       "window_s": 835.66,
+       "steps_per_s": 0.1854821338822009,
+       "taps_per_s": 0.09453605533350885,
+       "stands": 100,
+       "homed_share": 1.0,
+       "settled_share": 1.0,
+       "six_down_share_median": 0.0,
+       "hip_yaw_mean_deg_median": 0.21386568419242558
+      },
+      "1.152-1.289": {
+       "segments": 200,
+       "opened": 200,
+       "window_s": 1664.2599999999995,
+       "steps_per_s": 0.15201951618136594,
+       "taps_per_s": 0.2745965173710839,
+       "stands": 200,
+       "homed_share": 1.0,
+       "settled_share": 1.0,
+       "six_down_share_median": 0.0,
+       "hip_yaw_mean_deg_median": 0.21841482592962178
+      }
+     }
+    },
+    "statistic": "walk-handover stands per bin: homed / settled share (p2s_stand) >= R_h's - max(5 pp, 2 SE); stillness pooled over bins per seed (window after arrival + cam settle, re-opened per command): steps / taps per s <= p2_read.Z2_POST",
+    "expected": "PASS",
+    "lands": "yes",
+    "lands_why": null
+   },
+   "SH_HW_a3b201c1_sh_s19": {
+    "failed": [],
+    "pending": [],
+    "na": [],
+    "partial": [],
+    "provisional": null,
+    "invalid": [],
+    "verdict": "PASS",
+    "clauses": {
+     "homed share bin0 es1 >= R_h's - max(0.05, 2 SE)": {
+      "value": 0.875,
+      "line": 0.8312269649459899,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "homed",
+      "note": "n 200 vs R_h 0.895 n 200, SE 0.0319"
+     },
+     "settled share bin0 es1 >= R_h's - max(0.05, 2 SE)": {
+      "value": 1.0,
+      "line": 0.95,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "settled",
+      "note": "n 200 vs R_h 1.000 n 200, SE 0.0000"
+     },
+     "homed share bin1 es1 >= R_h's - max(0.05, 2 SE)": {
+      "value": 1.0,
+      "line": 0.95,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "homed",
+      "note": "n 100 vs R_h 1.000 n 100, SE 0.0000"
+     },
+     "settled share bin1 es1 >= R_h's - max(0.05, 2 SE)": {
+      "value": 1.0,
+      "line": 0.95,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "settled",
+      "note": "n 100 vs R_h 1.000 n 100, SE 0.0000"
+     },
+     "homed share bin2 es1 >= R_h's - max(0.05, 2 SE)": {
+      "value": 1.0,
+      "line": 0.95,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "homed",
+      "note": "n 100 vs R_h 1.000 n 100, SE 0.0000"
+     },
+     "settled share bin2 es1 >= R_h's - max(0.05, 2 SE)": {
+      "value": 1.0,
+      "line": 0.95,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "settled",
+      "note": "n 100 vs R_h 1.000 n 100, SE 0.0000"
+     },
+     "homed share bin3 es1 >= R_h's - max(0.05, 2 SE)": {
+      "value": 1.0,
+      "line": 0.95,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "homed",
+      "note": "n 100 vs R_h 1.000 n 100, SE 0.0000"
+     },
+     "settled share bin3 es1 >= R_h's - max(0.05, 2 SE)": {
+      "value": 1.0,
+      "line": 0.95,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "settled",
+      "note": "n 100 vs R_h 1.000 n 100, SE 0.0000"
+     },
+     "homed share bin4 es1 >= R_h's - max(0.05, 2 SE)": {
+      "value": 1.0,
+      "line": 0.95,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "homed",
+      "note": "n 200 vs R_h 1.000 n 200, SE 0.0000"
+     },
+     "settled share bin4 es1 >= R_h's - max(0.05, 2 SE)": {
+      "value": 1.0,
+      "line": 0.95,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "settled",
+      "note": "n 200 vs R_h 1.000 n 200, SE 0.0000"
+     },
+     "stillness steps/s pooled es1 <= 0.5": {
+      "value": 0.1499109903494801,
+      "line": 0.5,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "still steps",
+      "note": "864 in 5763.4 s over 700 of 700 segments"
+     },
+     "stillness taps/s pooled es1 <= 1": {
+      "value": 0.17853982531205445,
+      "line": 1.0,
+      "ok": true,
+      "state": "eval",
+      "seed": 1,
+      "partial": false,
+      "short": "still taps",
+      "note": "1029 in 5763.4 s over 700 of 700 segments"
+     },
+     "homed share bin0 es2 >= R_h's - max(0.05, 2 SE)": {
+      "value": 0.885,
+      "line": 0.8607758495206559,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "homed",
+      "note": "n 200 vs R_h 0.920 n 200, SE 0.0296"
+     },
+     "settled share bin0 es2 >= R_h's - max(0.05, 2 SE)": {
+      "value": 1.0,
+      "line": 0.95,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "settled",
+      "note": "n 200 vs R_h 1.000 n 200, SE 0.0000"
+     },
+     "homed share bin1 es2 >= R_h's - max(0.05, 2 SE)": {
+      "value": 1.0,
+      "line": 0.95,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "homed",
+      "note": "n 100 vs R_h 1.000 n 100, SE 0.0000"
+     },
+     "settled share bin1 es2 >= R_h's - max(0.05, 2 SE)": {
+      "value": 1.0,
+      "line": 0.95,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "settled",
+      "note": "n 100 vs R_h 1.000 n 100, SE 0.0000"
+     },
+     "homed share bin2 es2 >= R_h's - max(0.05, 2 SE)": {
+      "value": 1.0,
+      "line": 0.94,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "homed",
+      "note": "n 100 vs R_h 0.990 n 100, SE 0.0099"
+     },
+     "settled share bin2 es2 >= R_h's - max(0.05, 2 SE)": {
+      "value": 1.0,
+      "line": 0.94,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "settled",
+      "note": "n 100 vs R_h 0.990 n 100, SE 0.0099"
+     },
+     "homed share bin3 es2 >= R_h's - max(0.05, 2 SE)": {
+      "value": 1.0,
+      "line": 0.95,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "homed",
+      "note": "n 100 vs R_h 1.000 n 100, SE 0.0000"
+     },
+     "settled share bin3 es2 >= R_h's - max(0.05, 2 SE)": {
+      "value": 1.0,
+      "line": 0.95,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "settled",
+      "note": "n 100 vs R_h 1.000 n 100, SE 0.0000"
+     },
+     "homed share bin4 es2 >= R_h's - max(0.05, 2 SE)": {
+      "value": 1.0,
+      "line": 0.95,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "homed",
+      "note": "n 200 vs R_h 1.000 n 200, SE 0.0000"
+     },
+     "settled share bin4 es2 >= R_h's - max(0.05, 2 SE)": {
+      "value": 1.0,
+      "line": 0.95,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "settled",
+      "note": "n 200 vs R_h 1.000 n 200, SE 0.0000"
+     },
+     "stillness steps/s pooled es2 <= 0.5": {
+      "value": 0.1492936792636467,
+      "line": 0.5,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "still steps",
+      "note": "859 in 5753.8 s over 700 of 700 segments"
+     },
+     "stillness taps/s pooled es2 <= 1": {
+      "value": 0.15746225077166928,
+      "line": 1.0,
+      "ok": true,
+      "state": "eval",
+      "seed": 2,
+      "partial": false,
+      "short": "still taps",
+      "note": "906 in 5753.8 s over 700 of 700 segments"
+     }
+    },
+    "reported": {
+     "es1": {
+      "0.602-0.739": {
+       "segments": 200,
+       "opened": 200,
+       "window_s": 1350.1199999999997,
+       "steps_per_s": 0.17331792729535156,
+       "taps_per_s": 0.18590940064586856,
+       "stands": 200,
+       "homed_share": 0.875,
+       "settled_share": 1.0,
+       "six_down_share_median": 0.0,
+       "hip_yaw_mean_deg_median": 0.36740349898337943
+      },
+      "0.739-0.877": {
+       "segments": 100,
+       "opened": 100,
+       "window_s": 972.2199999999997,
+       "steps_per_s": 0.14811462426199837,
+       "taps_per_s": 0.09051449260455455,
+       "stands": 100,
+       "homed_share": 1.0,
+       "settled_share": 1.0,
+       "six_down_share_median": 0.0,
+       "hip_yaw_mean_deg_median": 0.4077192129498227
+      },
+      "0.877-1.014": {
+       "segments": 100,
+       "opened": 100,
+       "window_s": 920.5799999999996,
+       "steps_per_s": 0.1107997132242717,
+       "taps_per_s": 0.0988507245432228,
+       "stands": 100,
+       "homed_share": 1.0,
+       "settled_share": 1.0,
+       "six_down_share_median": 0.0,
+       "hip_yaw_mean_deg_median": 0.46358892493953463
+      },
+      "1.014-1.152": {
+       "segments": 100,
+       "opened": 100,
+       "window_s": 855.0999999999999,
+       "steps_per_s": 0.19646824932756404,
+       "taps_per_s": 0.10758975558414222,
+       "stands": 100,
+       "homed_share": 1.0,
+       "settled_share": 1.0,
+       "six_down_share_median": 0.0,
+       "hip_yaw_mean_deg_median": 0.2872763873223989
+      },
+      "1.152-1.289": {
+       "segments": 200,
+       "opened": 200,
+       "window_s": 1665.3999999999994,
+       "steps_per_s": 0.1296985709138946,
+       "taps_per_s": 0.30443136783955815,
+       "stands": 200,
+       "homed_share": 1.0,
+       "settled_share": 1.0,
+       "six_down_share_median": 0.0,
+       "hip_yaw_mean_deg_median": 0.29227616136437695
+      }
+     },
+     "es2": {
+      "0.602-0.739": {
+       "segments": 200,
+       "opened": 200,
+       "window_s": 1338.9600000000003,
+       "steps_per_s": 0.1882057716436637,
+       "taps_per_s": 0.2621437533608173,
+       "stands": 200,
+       "homed_share": 0.885,
+       "settled_share": 1.0,
+       "six_down_share_median": 0.0,
+       "hip_yaw_mean_deg_median": 0.3579995315647024
+      },
+      "0.739-0.877": {
+       "segments": 100,
+       "opened": 100,
+       "window_s": 970.42,
+       "steps_per_s": 0.152511283774036,
+       "taps_per_s": 0.07007275200428681,
+       "stands": 100,
+       "homed_share": 1.0,
+       "settled_share": 1.0,
+       "six_down_share_median": 0.0,
+       "hip_yaw_mean_deg_median": 0.3964375657681629
+      },
+      "0.877-1.014": {
+       "segments": 100,
+       "opened": 100,
+       "window_s": 925.3199999999998,
+       "steps_per_s": 0.10158647819132842,
+       "taps_per_s": 0.037824752518047816,
+       "stands": 100,
+       "homed_share": 1.0,
+       "settled_share": 1.0,
+       "six_down_share_median": 0.0,
+       "hip_yaw_mean_deg_median": 0.4536479555666397
+      },
+      "1.014-1.152": {
+       "segments": 100,
+       "opened": 100,
+       "window_s": 854.5400000000001,
+       "steps_per_s": 0.176703255552695,
+       "taps_per_s": 0.06787277365600206,
+       "stands": 100,
+       "homed_share": 1.0,
+       "settled_share": 1.0,
+       "six_down_share_median": 0.0,
+       "hip_yaw_mean_deg_median": 0.30225332673110406
+      },
+      "1.152-1.289": {
+       "segments": 200,
+       "opened": 200,
+       "window_s": 1664.5199999999993,
+       "steps_per_s": 0.1285655924831183,
+       "taps_per_s": 0.23670487588013372,
+       "stands": 200,
+       "homed_share": 1.0,
+       "settled_share": 1.0,
+       "six_down_share_median": 0.0,
+       "hip_yaw_mean_deg_median": 0.2941451467151738
+      }
+     }
+    },
+    "statistic": "walk-handover stands per bin: homed / settled share (p2s_stand) >= R_h's - max(5 pp, 2 SE); stillness pooled over bins per seed (window after arrival + cam settle, re-opened per command): steps / taps per s <= p2_read.Z2_POST"
+   }
+  }
+ },
+ "control_table": [
+  {
+   "gate": "K1",
+   "role": "R_h",
+   "expected": "PASS",
+   "observed": "PASS",
+   "lands": "yes",
+   "why": null
+  },
+  {
+   "gate": "K2",
+   "role": "R_h",
+   "expected": "PASS",
+   "observed": "PASS",
+   "lands": "yes",
+   "why": null
+  },
+  {
+   "gate": "K3",
+   "role": "R_h",
+   "expected": "PASS",
+   "observed": "PASS",
+   "lands": "yes",
+   "why": null
+  },
+  {
+   "gate": "K4",
+   "role": "R_h",
+   "expected": "PASS",
+   "observed": "PASS",
+   "lands": "yes",
+   "why": null
+  },
+  {
+   "gate": "K5",
+   "role": "R_h",
+   "expected": "PASS",
+   "observed": "PASS",
+   "lands": "yes",
+   "why": null
+  },
+  {
+   "gate": "K6",
+   "role": "R_h",
+   "expected": "PASS",
+   "observed": "PASS",
+   "lands": "yes",
+   "why": null
+  }
+ ],
+ "mismatches": [],
+ "pending": [],
+ "heads": {
+  "SH_HW_a3b201c1_sh_s19": {
+   "verdicts": {
+    "K1": "PASS",
+    "K2": "PASS",
+    "K3": "PASS",
+    "K4": "PASS",
+    "K5": "PASS",
+    "K6": "PASS"
+   },
+   "all_pass": true,
+   "failed": [],
+   "pending": [],
+   "stand_sha256": [
+    "3cdde4bfc3646583413a13f7af7c9b7934176ab069587f1ce3b4fab5f30fcc64"
+   ],
+   "residual_deadband": 0.25,
+   "trained_residual_deadband": 0.25,
+   "deadband_notes": []
+  }
+ },
+ "premise_rh_standup": {
+  "seeds": {
+   "es1": {
+    "top table_0p635": {
+     "n_envs": 200,
+     "n_stood": 200,
+     "stood_share": 1.0,
+     "falls": 0,
+     "falls_per100": 0.0,
+     "n_stood_5down": 200,
+     "n_stood_6down": 181,
+     "homed": 200,
+     "n_fail_rise_only": 0,
+     "cells": 2,
+     "floor_pass": true,
+     "gated": true,
+     "poses": [
+      "knee_folded",
+      "random"
+     ]
+    },
+    "cell table_0p4572__knee_folded": {
+     "n_envs": 100,
+     "n_stood": 96,
+     "stood_share": 0.96,
+     "falls": 0,
+     "falls_per100": 0.0,
+     "n_stood_5down": 59,
+     "n_stood_6down": 14,
+     "homed": 100,
+     "n_fail_rise_only": 0,
+     "cells": 1,
+     "gated": false,
+     "floor_pass": true
+    },
+    "cell table_0p4572__random": {
+     "n_envs": 100,
+     "n_stood": 98,
+     "stood_share": 0.98,
+     "falls": 0,
+     "falls_per100": 0.0,
+     "n_stood_5down": 92,
+     "n_stood_6down": 65,
+     "homed": 100,
+     "n_fail_rise_only": 0,
+     "cells": 1,
+     "gated": false,
+     "floor_pass": true
+    },
+    "cell table_0p6985__knee_folded": {
+     "n_envs": 100,
+     "n_stood": 100,
+     "stood_share": 1.0,
+     "falls": 0,
+     "falls_per100": 0.0,
+     "n_stood_5down": 99,
+     "n_stood_6down": 92,
+     "homed": 100,
+     "n_fail_rise_only": 0,
+     "cells": 1,
+     "gated": false,
+     "floor_pass": true
+    },
+    "cell table_0p6985__random": {
+     "n_envs": 100,
+     "n_stood": 100,
+     "stood_share": 1.0,
+     "falls": 0,
+     "falls_per100": 0.0,
+     "n_stood_5down": 100,
+     "n_stood_6down": 97,
+     "homed": 100,
+     "n_fail_rise_only": 0,
+     "cells": 1,
+     "gated": false,
+     "floor_pass": true
+    },
+    "cell table_0p762__knee_folded": {
+     "n_envs": 100,
+     "n_stood": 100,
+     "stood_share": 1.0,
+     "falls": 0,
+     "falls_per100": 0.0,
+     "n_stood_5down": 99,
+     "n_stood_6down": 91,
+     "homed": 100,
+     "n_fail_rise_only": 0,
+     "cells": 1,
+     "gated": false,
+     "floor_pass": true
+    },
+    "cell table_0p762__random": {
+     "n_envs": 100,
+     "n_stood": 100,
+     "stood_share": 1.0,
+     "falls": 0,
+     "falls_per100": 0.0,
+     "n_stood_5down": 98,
+     "n_stood_6down": 94,
+     "homed": 100,
+     "n_fail_rise_only": 0,
+     "cells": 1,
+     "gated": false,
+     "floor_pass": true
+    },
+    "_complete": true,
+    "_missing_gated_cells": [],
+    "_all_gated_pass": true
+   },
+   "es2": {
+    "top table_0p635": {
+     "n_envs": 200,
+     "n_stood": 200,
+     "stood_share": 1.0,
+     "falls": 0,
+     "falls_per100": 0.0,
+     "n_stood_5down": 200,
+     "n_stood_6down": 188,
+     "homed": 200,
+     "n_fail_rise_only": 0,
+     "cells": 2,
+     "floor_pass": true,
+     "gated": true,
+     "poses": [
+      "knee_folded",
+      "random"
+     ]
+    },
+    "cell table_0p4572__knee_folded": {
+     "n_envs": 100,
+     "n_stood": 93,
+     "stood_share": 0.93,
+     "falls": 0,
+     "falls_per100": 0.0,
+     "n_stood_5down": 53,
+     "n_stood_6down": 10,
+     "homed": 100,
+     "n_fail_rise_only": 0,
+     "cells": 1,
+     "gated": false,
+     "floor_pass": true
+    },
+    "cell table_0p4572__random": {
+     "n_envs": 100,
+     "n_stood": 98,
+     "stood_share": 0.98,
+     "falls": 0,
+     "falls_per100": 0.0,
+     "n_stood_5down": 95,
+     "n_stood_6down": 75,
+     "homed": 100,
+     "n_fail_rise_only": 0,
+     "cells": 1,
+     "gated": false,
+     "floor_pass": true
+    },
+    "cell table_0p6985__knee_folded": {
+     "n_envs": 100,
+     "n_stood": 100,
+     "stood_share": 1.0,
+     "falls": 0,
+     "falls_per100": 0.0,
+     "n_stood_5down": 100,
+     "n_stood_6down": 99,
+     "homed": 100,
+     "n_fail_rise_only": 0,
+     "cells": 1,
+     "gated": false,
+     "floor_pass": true
+    },
+    "cell table_0p6985__random": {
+     "n_envs": 100,
+     "n_stood": 100,
+     "stood_share": 1.0,
+     "falls": 0,
+     "falls_per100": 0.0,
+     "n_stood_5down": 99,
+     "n_stood_6down": 93,
+     "homed": 100,
+     "n_fail_rise_only": 0,
+     "cells": 1,
+     "gated": false,
+     "floor_pass": true
+    },
+    "cell table_0p762__knee_folded": {
+     "n_envs": 100,
+     "n_stood": 100,
+     "stood_share": 1.0,
+     "falls": 0,
+     "falls_per100": 0.0,
+     "n_stood_5down": 99,
+     "n_stood_6down": 92,
+     "homed": 100,
+     "n_fail_rise_only": 0,
+     "cells": 1,
+     "gated": false,
+     "floor_pass": true
+    },
+    "cell table_0p762__random": {
+     "n_envs": 100,
+     "n_stood": 100,
+     "stood_share": 1.0,
+     "falls": 0,
+     "falls_per100": 0.0,
+     "n_stood_5down": 100,
+     "n_stood_6down": 94,
+     "homed": 100,
+     "n_fail_rise_only": 0,
+     "cells": 1,
+     "gated": false,
+     "floor_pass": true
+    },
+    "_complete": true,
+    "_missing_gated_cells": [],
+    "_all_gated_pass": true
+   }
+  },
+  "misses": [],
+  "gated_cells": [
+   "table_0p635__knee_folded",
+   "table_0p635__random"
+  ],
+  "rule": "sh_table_core.rh_floor: STOOD >= 0.9 and falls <= 1 per 100 on each gated top ['table_0p635'] pooled over the gated poses ['knee_folded', 'random']; the reported cells are listed, never a miss"
+ },
+ "forces": {
+  "R_h": {
+   "es1 hwalkstop__omni": {
+    "0.602-0.739": {
+     "n_rows": 27628,
+     "h_meas_mean_m": 0.6730298503084904,
+     "share_6_loaded": 0.26480382220935283,
+     "F_hip_six_leg_mean_foot_load_N": 709.3496640157592,
+     "F_hip_six_leg_mean_foot_load_p90_N": 755.433663020825,
+     "F_hip_six_leg_mean_pd_torque_N": 999.555935463872,
+     "worst_hip_leg_foot_load": {
+      "leg": "MR",
+      "mean_abs_N": 816.4844105908036
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "FL",
+      "mean_abs_N": 1076.1286017132277
+     },
+     "F_knee_six_leg_mean_foot_load_N": 182.3178716951811,
+     "F_knee_six_leg_mean_pd_torque_N": 603.3326845317124,
+     "worst_knee_leg_foot_load": {
+      "leg": "MR",
+      "mean_abs_N": 233.26342489955934
+     },
+     "over_cap_foot_load": false
+    },
+    "0.739-0.877": {
+     "n_rows": 21861,
+     "h_meas_mean_m": 0.8248052671634637,
+     "share_6_loaded": 0.30030648186267783,
+     "F_hip_six_leg_mean_foot_load_N": 781.9191826195043,
+     "F_hip_six_leg_mean_foot_load_p90_N": 830.297701001406,
+     "F_hip_six_leg_mean_pd_torque_N": 1257.5899821000887,
+     "worst_hip_leg_foot_load": {
+      "leg": "RR",
+      "mean_abs_N": 930.4084552526765
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "FL",
+      "mean_abs_N": 1604.553837804179
+     },
+     "F_knee_six_leg_mean_foot_load_N": 345.3235167147703,
+     "F_knee_six_leg_mean_pd_torque_N": 656.3185011925085,
+     "worst_knee_leg_foot_load": {
+      "leg": "RR",
+      "mean_abs_N": 419.0243489212417
+     },
+     "over_cap_foot_load": false
+    },
+    "0.877-1.014": {
+     "n_rows": 29358,
+     "h_meas_mean_m": 0.9151191796263966,
+     "share_6_loaded": 0.3507732134341576,
+     "F_hip_six_leg_mean_foot_load_N": 847.3513498385195,
+     "F_hip_six_leg_mean_foot_load_p90_N": 900.642589812367,
+     "F_hip_six_leg_mean_pd_torque_N": 1527.7585721316875,
+     "worst_hip_leg_foot_load": {
+      "leg": "MR",
+      "mean_abs_N": 1029.1893302104054
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "MR",
+      "mean_abs_N": 1832.5121182323571
+     },
+     "F_knee_six_leg_mean_foot_load_N": 351.42807034979234,
+     "F_knee_six_leg_mean_pd_torque_N": 612.6968978870349,
+     "worst_knee_leg_foot_load": {
+      "leg": "MR",
+      "mean_abs_N": 398.50028064577026
+     },
+     "over_cap_foot_load": false
+    },
+    "1.014-1.152": {
+     "n_rows": 23834,
+     "h_meas_mean_m": 1.0758294652003229,
+     "share_6_loaded": 0.35084333305362086,
+     "F_hip_six_leg_mean_foot_load_N": 993.1286102233576,
+     "F_hip_six_leg_mean_foot_load_p90_N": 1038.9547731198086,
+     "F_hip_six_leg_mean_pd_torque_N": 2065.8376611869753,
+     "worst_hip_leg_foot_load": {
+      "leg": "MR",
+      "mean_abs_N": 1076.4041559981008
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "FR",
+      "mean_abs_N": 2448.57095006752
+     },
+     "F_knee_six_leg_mean_foot_load_N": 289.4073196585248,
+     "F_knee_six_leg_mean_pd_torque_N": 688.9206823683608,
+     "worst_knee_leg_foot_load": {
+      "leg": "RL",
+      "mean_abs_N": 308.4500584736242
+     },
+     "over_cap_foot_load": false
+    },
+    "1.152-1.289": {
+     "n_rows": 35492,
+     "h_meas_mean_m": 1.2289571143568374,
+     "share_6_loaded": 0.24867575791727714,
+     "F_hip_six_leg_mean_foot_load_N": 1170.7688103737053,
+     "F_hip_six_leg_mean_foot_load_p90_N": 1302.4477859920912,
+     "F_hip_six_leg_mean_pd_torque_N": 1463.669552556641,
+     "worst_hip_leg_foot_load": {
+      "leg": "ML",
+      "mean_abs_N": 1285.6587728506156
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "RR",
+      "mean_abs_N": 1924.2097137289252
+     },
+     "F_knee_six_leg_mean_foot_load_N": 196.8541720943998,
+     "F_knee_six_leg_mean_pd_torque_N": 788.9632762846351,
+     "worst_knee_leg_foot_load": {
+      "leg": "ML",
+      "mean_abs_N": 308.7377897233591
+     },
+     "over_cap_foot_load": false
+    },
+    "outside [h_min, h_max]": {
+     "n_rows": 27,
+     "h_meas_mean_m": 0.6014065713058284,
+     "share_6_loaded": 0.0,
+     "F_hip_six_leg_mean_foot_load_N": 682.4576439242365,
+     "F_hip_six_leg_mean_foot_load_p90_N": 684.6925770424926,
+     "F_hip_six_leg_mean_pd_torque_N": 747.4849148819213,
+     "worst_hip_leg_foot_load": {
+      "leg": "ML",
+      "mean_abs_N": 1511.219202535337
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "ML",
+      "mean_abs_N": 1441.7900551824093
+     },
+     "F_knee_six_leg_mean_foot_load_N": 105.98938796443547,
+     "F_knee_six_leg_mean_pd_torque_N": 820.7588825689901,
+     "worst_knee_leg_foot_load": {
+      "leg": "ML",
+      "mean_abs_N": 265.02366020045184
+     },
+     "over_cap_foot_load": false
+    }
+   },
+   "es1 hraise__omni": {
+    "0.602-0.739": {
+     "n_rows": 15556,
+     "h_meas_mean_m": 0.6570598631982296,
+     "share_6_loaded": 0.4122525070712265,
+     "F_hip_six_leg_mean_foot_load_N": 703.1728350643727,
+     "F_hip_six_leg_mean_foot_load_p90_N": 737.7309688546695,
+     "F_hip_six_leg_mean_pd_torque_N": 894.6658008738344,
+     "worst_hip_leg_foot_load": {
+      "leg": "ML",
+      "mean_abs_N": 771.5152509751048
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "ML",
+      "mean_abs_N": 1078.1174690146722
+     },
+     "F_knee_six_leg_mean_foot_load_N": 177.97383591230422,
+     "F_knee_six_leg_mean_pd_torque_N": 775.4699072299653,
+     "worst_knee_leg_foot_load": {
+      "leg": "RL",
+      "mean_abs_N": 192.77515004800557
+     },
+     "over_cap_foot_load": false
+    },
+    "0.739-0.877": {
+     "n_rows": 19220,
+     "h_meas_mean_m": 0.773268731355543,
+     "share_6_loaded": 0.4480228928199792,
+     "F_hip_six_leg_mean_foot_load_N": 763.3989722172213,
+     "F_hip_six_leg_mean_foot_load_p90_N": 804.262925380512,
+     "F_hip_six_leg_mean_pd_torque_N": 1157.615492683933,
+     "worst_hip_leg_foot_load": {
+      "leg": "ML",
+      "mean_abs_N": 810.0166928842325
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "ML",
+      "mean_abs_N": 1383.1371299145721
+     },
+     "F_knee_six_leg_mean_foot_load_N": 305.7701979550911,
+     "F_knee_six_leg_mean_pd_torque_N": 773.2446539600255,
+     "worst_knee_leg_foot_load": {
+      "leg": "RL",
+      "mean_abs_N": 337.7332640336848
+     },
+     "over_cap_foot_load": false
+    },
+    "0.877-1.014": {
+     "n_rows": 14076,
+     "h_meas_mean_m": 0.9776957993456232,
+     "share_6_loaded": 0.5425547030406366,
+     "F_hip_six_leg_mean_foot_load_N": 886.4826460656215,
+     "F_hip_six_leg_mean_foot_load_p90_N": 967.1163673911446,
+     "F_hip_six_leg_mean_pd_torque_N": 1399.8764094564444,
+     "worst_hip_leg_foot_load": {
+      "leg": "ML",
+      "mean_abs_N": 959.7274279374135
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "ML",
+      "mean_abs_N": 1992.5396577499746
+     },
+     "F_knee_six_leg_mean_foot_load_N": 368.581022909253,
+     "F_knee_six_leg_mean_pd_torque_N": 791.510784173412,
+     "worst_knee_leg_foot_load": {
+      "leg": "RL",
+      "mean_abs_N": 424.7792806925582
+     },
+     "over_cap_foot_load": false
+    },
+    "1.014-1.152": {
+     "n_rows": 12781,
+     "h_meas_mean_m": 1.1451915658185936,
+     "share_6_loaded": 0.49440575854784446,
+     "F_hip_six_leg_mean_foot_load_N": 1057.4416906983731,
+     "F_hip_six_leg_mean_foot_load_p90_N": 1106.9825896298382,
+     "F_hip_six_leg_mean_pd_torque_N": 1742.238367064292,
+     "worst_hip_leg_foot_load": {
+      "leg": "MR",
+      "mean_abs_N": 1182.973829287128
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "MR",
+      "mean_abs_N": 2057.7848767619744
+     },
+     "F_knee_six_leg_mean_foot_load_N": 266.52508997236595,
+     "F_knee_six_leg_mean_pd_torque_N": 513.7546802284788,
+     "worst_knee_leg_foot_load": {
+      "leg": "FL",
+      "mean_abs_N": 310.0753246717273
+     },
+     "over_cap_foot_load": false
+    },
+    "1.152-1.289": {
+     "n_rows": 5472,
+     "h_meas_mean_m": 1.1538435100536015,
+     "share_6_loaded": 0.3607456140350877,
+     "F_hip_six_leg_mean_foot_load_N": 1050.5156492603737,
+     "F_hip_six_leg_mean_foot_load_p90_N": 1126.206915588435,
+     "F_hip_six_leg_mean_pd_torque_N": 1415.254219979586,
+     "worst_hip_leg_foot_load": {
+      "leg": "FR",
+      "mean_abs_N": 1190.0953967623202
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "ML",
+      "mean_abs_N": 2038.8968176260269
+     },
+     "F_knee_six_leg_mean_foot_load_N": 290.8361927620671,
+     "F_knee_six_leg_mean_pd_torque_N": 794.0103757131465,
+     "worst_knee_leg_foot_load": {
+      "leg": "RL",
+      "mean_abs_N": 394.37502300596304
+     },
+     "over_cap_foot_load": false
+    },
+    "outside [h_min, h_max]": {
+     "n_rows": 6013,
+     "h_meas_mean_m": 1.2960447251542297,
+     "share_6_loaded": 0.1910859803758523,
+     "F_hip_six_leg_mean_foot_load_N": 1306.3878504055922,
+     "F_hip_six_leg_mean_foot_load_p90_N": 1359.1042983781276,
+     "F_hip_six_leg_mean_pd_torque_N": 1627.6379719199,
+     "worst_hip_leg_foot_load": {
+      "leg": "FL",
+      "mean_abs_N": 1551.7759794725198
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "MR",
+      "mean_abs_N": 1907.8953949397396
+     },
+     "F_knee_six_leg_mean_foot_load_N": 55.703035085595864,
+     "F_knee_six_leg_mean_pd_torque_N": 513.6329622116886,
+     "worst_knee_leg_foot_load": {
+      "leg": "FL",
+      "mean_abs_N": 64.93132085826554
+     },
+     "over_cap_foot_load": false
+    }
+   },
+   "es2 hwalkstop__omni": {
+    "0.602-0.739": {
+     "n_rows": 24605,
+     "h_meas_mean_m": 0.6784530359369738,
+     "share_6_loaded": 0.25539524486892906,
+     "F_hip_six_leg_mean_foot_load_N": 714.7319964621837,
+     "F_hip_six_leg_mean_foot_load_p90_N": 754.3728669191532,
+     "F_hip_six_leg_mean_pd_torque_N": 1038.033036458135,
+     "worst_hip_leg_foot_load": {
+      "leg": "ML",
+      "mean_abs_N": 849.5256097803846
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "ML",
+      "mean_abs_N": 1270.990788102356
+     },
+     "F_knee_six_leg_mean_foot_load_N": 187.31692487119645,
+     "F_knee_six_leg_mean_pd_torque_N": 627.5065432086476,
+     "worst_knee_leg_foot_load": {
+      "leg": "ML",
+      "mean_abs_N": 194.83331703291609
+     },
+     "over_cap_foot_load": false
+    },
+    "0.739-0.877": {
+     "n_rows": 19200,
+     "h_meas_mean_m": 0.8258141126866556,
+     "share_6_loaded": 0.32786458333333335,
+     "F_hip_six_leg_mean_foot_load_N": 784.3169701613095,
+     "F_hip_six_leg_mean_foot_load_p90_N": 832.5384591548041,
+     "F_hip_six_leg_mean_pd_torque_N": 1246.743347000939,
+     "worst_hip_leg_foot_load": {
+      "leg": "ML",
+      "mean_abs_N": 948.3518383437395
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "MR",
+      "mean_abs_N": 1358.6256908981165
+     },
+     "F_knee_six_leg_mean_foot_load_N": 349.3380883704281,
+     "F_knee_six_leg_mean_pd_torque_N": 727.5724511765021,
+     "worst_knee_leg_foot_load": {
+      "leg": "ML",
+      "mean_abs_N": 463.3293786350624
+     },
+     "over_cap_foot_load": false
+    },
+    "0.877-1.014": {
+     "n_rows": 24267,
+     "h_meas_mean_m": 0.9150129525658619,
+     "share_6_loaded": 0.34680842296122305,
+     "F_hip_six_leg_mean_foot_load_N": 846.1445066609743,
+     "F_hip_six_leg_mean_foot_load_p90_N": 904.7920050305135,
+     "F_hip_six_leg_mean_pd_torque_N": 1530.734359618056,
+     "worst_hip_leg_foot_load": {
+      "leg": "MR",
+      "mean_abs_N": 949.3160071893476
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "ML",
+      "mean_abs_N": 1748.3416188207477
+     },
+     "F_knee_six_leg_mean_foot_load_N": 351.8671838626729,
+     "F_knee_six_leg_mean_pd_torque_N": 636.5422062218541,
+     "worst_knee_leg_foot_load": {
+      "leg": "FL",
+      "mean_abs_N": 420.57825288199143
+     },
+     "over_cap_foot_load": false
+    },
+    "1.014-1.152": {
+     "n_rows": 20500,
+     "h_meas_mean_m": 1.0756718394329878,
+     "share_6_loaded": 0.2595609756097561,
+     "F_hip_six_leg_mean_foot_load_N": 1000.901577972193,
+     "F_hip_six_leg_mean_foot_load_p90_N": 1054.0839946448646,
+     "F_hip_six_leg_mean_pd_torque_N": 2022.2212831794059,
+     "worst_hip_leg_foot_load": {
+      "leg": "MR",
+      "mean_abs_N": 1272.8861287752595
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "MR",
+      "mean_abs_N": 2542.9528371160322
+     },
+     "F_knee_six_leg_mean_foot_load_N": 288.65448770813254,
+     "F_knee_six_leg_mean_pd_torque_N": 628.147147892518,
+     "worst_knee_leg_foot_load": {
+      "leg": "MR",
+      "mean_abs_N": 341.65380665966904
+     },
+     "over_cap_foot_load": false
+    },
+    "1.152-1.289": {
+     "n_rows": 32997,
+     "h_meas_mean_m": 1.2300976974090752,
+     "share_6_loaded": 0.2344152498712004,
+     "F_hip_six_leg_mean_foot_load_N": 1174.8425663821115,
+     "F_hip_six_leg_mean_foot_load_p90_N": 1289.0587634027172,
+     "F_hip_six_leg_mean_pd_torque_N": 1472.8939659329646,
+     "worst_hip_leg_foot_load": {
+      "leg": "ML",
+      "mean_abs_N": 1290.3463148888347
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "FL",
+      "mean_abs_N": 1782.5993591044094
+     },
+     "F_knee_six_leg_mean_foot_load_N": 193.1709082900501,
+     "F_knee_six_leg_mean_pd_torque_N": 746.7246504606729,
+     "worst_knee_leg_foot_load": {
+      "leg": "ML",
+      "mean_abs_N": 264.88979842683375
+     },
+     "over_cap_foot_load": false
+    }
+   },
+   "es2 hraise__omni": {
+    "0.602-0.739": {
+     "n_rows": 14654,
+     "h_meas_mean_m": 0.6576260938792355,
+     "share_6_loaded": 0.3122696874573495,
+     "F_hip_six_leg_mean_foot_load_N": 705.6609737716487,
+     "F_hip_six_leg_mean_foot_load_p90_N": 747.7429264916335,
+     "F_hip_six_leg_mean_pd_torque_N": 910.4787131793219,
+     "worst_hip_leg_foot_load": {
+      "leg": "ML",
+      "mean_abs_N": 880.57976139468
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "ML",
+      "mean_abs_N": 1289.3388054480477
+     },
+     "F_knee_six_leg_mean_foot_load_N": 172.710245661841,
+     "F_knee_six_leg_mean_pd_torque_N": 773.5785564082908,
+     "worst_knee_leg_foot_load": {
+      "leg": "MR",
+      "mean_abs_N": 188.1993651156483
+     },
+     "over_cap_foot_load": false
+    },
+    "0.739-0.877": {
+     "n_rows": 17837,
+     "h_meas_mean_m": 0.7745995054987104,
+     "share_6_loaded": 0.3953579637831474,
+     "F_hip_six_leg_mean_foot_load_N": 777.9786947485076,
+     "F_hip_six_leg_mean_foot_load_p90_N": 856.6901254789732,
+     "F_hip_six_leg_mean_pd_torque_N": 1182.5107140147197,
+     "worst_hip_leg_foot_load": {
+      "leg": "MR",
+      "mean_abs_N": 942.9679159718266
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "ML",
+      "mean_abs_N": 1564.937481008278
+     },
+     "F_knee_six_leg_mean_foot_load_N": 305.47144865780547,
+     "F_knee_six_leg_mean_pd_torque_N": 809.6741699127339,
+     "worst_knee_leg_foot_load": {
+      "leg": "MR",
+      "mean_abs_N": 343.21889125044277
+     },
+     "over_cap_foot_load": false
+    },
+    "0.877-1.014": {
+     "n_rows": 14458,
+     "h_meas_mean_m": 0.976439926736378,
+     "share_6_loaded": 0.3809655554018537,
+     "F_hip_six_leg_mean_foot_load_N": 919.2106285240498,
+     "F_hip_six_leg_mean_foot_load_p90_N": 1056.6453245733514,
+     "F_hip_six_leg_mean_pd_torque_N": 1444.9783162081985,
+     "worst_hip_leg_foot_load": {
+      "leg": "ML",
+      "mean_abs_N": 1063.7211372570453
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "ML",
+      "mean_abs_N": 2147.52894945311
+     },
+     "F_knee_six_leg_mean_foot_load_N": 374.13209218599417,
+     "F_knee_six_leg_mean_pd_torque_N": 854.9849016017646,
+     "worst_knee_leg_foot_load": {
+      "leg": "FL",
+      "mean_abs_N": 415.5415376264792
+     },
+     "over_cap_foot_load": false
+    },
+    "1.014-1.152": {
+     "n_rows": 11903,
+     "h_meas_mean_m": 1.1449403146623967,
+     "share_6_loaded": 0.3601613038729732,
+     "F_hip_six_leg_mean_foot_load_N": 1057.103622419161,
+     "F_hip_six_leg_mean_foot_load_p90_N": 1113.8828770125108,
+     "F_hip_six_leg_mean_pd_torque_N": 1750.284368399996,
+     "worst_hip_leg_foot_load": {
+      "leg": "MR",
+      "mean_abs_N": 1264.3766619030478
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "ML",
+      "mean_abs_N": 2281.2986749888537
+     },
+     "F_knee_six_leg_mean_foot_load_N": 263.60505998721214,
+     "F_knee_six_leg_mean_pd_torque_N": 545.357197442566,
+     "worst_knee_leg_foot_load": {
+      "leg": "MR",
+      "mean_abs_N": 306.33001703121994
+     },
+     "over_cap_foot_load": false
+    },
+    "1.152-1.289": {
+     "n_rows": 5255,
+     "h_meas_mean_m": 1.1540908815518205,
+     "share_6_loaded": 0.2820171265461465,
+     "F_hip_six_leg_mean_foot_load_N": 1058.1402397222205,
+     "F_hip_six_leg_mean_foot_load_p90_N": 1107.6261603299124,
+     "F_hip_six_leg_mean_pd_torque_N": 1442.5966725411854,
+     "worst_hip_leg_foot_load": {
+      "leg": "MR",
+      "mean_abs_N": 1209.1653417713728
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "ML",
+      "mean_abs_N": 1939.045432285678
+     },
+     "F_knee_six_leg_mean_foot_load_N": 285.24228545270074,
+     "F_knee_six_leg_mean_pd_torque_N": 681.1002002446152,
+     "worst_knee_leg_foot_load": {
+      "leg": "RL",
+      "mean_abs_N": 317.13691907542477
+     },
+     "over_cap_foot_load": false
+    },
+    "outside [h_min, h_max]": {
+     "n_rows": 4887,
+     "h_meas_mean_m": 1.2960140496140717,
+     "share_6_loaded": 0.11970534069981584,
+     "F_hip_six_leg_mean_foot_load_N": 1316.7496985790465,
+     "F_hip_six_leg_mean_foot_load_p90_N": 1371.2727363472757,
+     "F_hip_six_leg_mean_pd_torque_N": 1613.249703680396,
+     "worst_hip_leg_foot_load": {
+      "leg": "MR",
+      "mean_abs_N": 1662.7121273819575
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "MR",
+      "mean_abs_N": 2100.2637096181934
+     },
+     "F_knee_six_leg_mean_foot_load_N": 56.710789896141115,
+     "F_knee_six_leg_mean_pd_torque_N": 471.66392642569286,
+     "worst_knee_leg_foot_load": {
+      "leg": "RL",
+      "mean_abs_N": 65.02819893008163
+     },
+     "over_cap_foot_load": false
+    }
+   },
+   "pooled": {
+    "0.602-0.739": {
+     "n_rows": 82443,
+     "h_meas_mean_m": 0.6688970763457199,
+     "share_6_loaded": 0.2982545516296108,
+     "F_hip_six_leg_mean_foot_load_N": 709.1348667842092,
+     "F_hip_six_leg_mean_foot_load_p90_N": 751.6107588773959,
+     "F_hip_six_leg_mean_pd_torque_N": 975.4146562882405,
+     "worst_hip_leg_foot_load": {
+      "leg": "MR",
+      "mean_abs_N": 788.8149028090224
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "ML",
+      "mean_abs_N": 1130.569860977684
+     },
+     "F_knee_six_leg_mean_foot_load_N": 181.28243789079178,
+     "F_knee_six_leg_mean_pd_torque_N": 673.288259116813,
+     "worst_knee_leg_foot_load": {
+      "leg": "MR",
+      "mean_abs_N": 198.51482118777415
+     },
+     "over_cap_foot_load": false
+    },
+    "0.739-0.877": {
+     "n_rows": 78118,
+     "h_meas_mean_m": 0.8009095894067731,
+     "share_6_loaded": 0.3651271153895389,
+     "F_hip_six_leg_mean_foot_load_N": 777.0520917405239,
+     "F_hip_six_leg_mean_foot_load_p90_N": 829.6569714060781,
+     "F_hip_six_leg_mean_pd_torque_N": 1213.183392257531,
+     "worst_hip_leg_foot_load": {
+      "leg": "ML",
+      "mean_abs_N": 875.9401267699532
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "MR",
+      "mean_abs_N": 1354.34662018805
+     },
+     "F_knee_six_leg_mean_foot_load_N": 327.47902058449995,
+     "F_knee_six_leg_mean_pd_torque_N": 737.6160454057095,
+     "worst_knee_leg_foot_load": {
+      "leg": "ML",
+      "mean_abs_N": 363.09166074618787
+     },
+     "over_cap_foot_load": false
+    },
+    "0.877-1.014": {
+     "n_rows": 82159,
+     "h_meas_mean_m": 0.9365997970731275,
+     "share_6_loaded": 0.3877724899280663,
+     "F_hip_six_leg_mean_foot_load_N": 866.3446081977814,
+     "F_hip_six_leg_mean_foot_load_p90_N": 935.5613431507186,
+     "F_hip_six_leg_mean_pd_torque_N": 1492.1606117496624,
+     "worst_hip_leg_foot_load": {
+      "leg": "MR",
+      "mean_abs_N": 987.623451107639
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "ML",
+      "mean_abs_N": 1841.8266386815596
+     },
+     "F_knee_six_leg_mean_foot_load_N": 358.4918816857612,
+     "F_knee_six_leg_mean_pd_torque_N": 693.0123632461012,
+     "worst_knee_leg_foot_load": {
+      "leg": "FL",
+      "mean_abs_N": 385.7992658451559
+     },
+     "over_cap_foot_load": false
+    },
+    "1.014-1.152": {
+     "n_rows": 69018,
+     "h_meas_mean_m": 1.1005463813804326,
+     "share_6_loaded": 0.3519226868353183,
+     "F_hip_six_leg_mean_foot_load_N": 1018.3803690481415,
+     "F_hip_six_leg_mean_foot_load_p90_N": 1086.2308499710364,
+     "F_hip_six_leg_mean_pd_torque_N": 1938.5362445799947,
+     "worst_hip_leg_foot_load": {
+      "leg": "MR",
+      "mean_abs_N": 1186.917126151174
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "ML",
+      "mean_abs_N": 2264.144574087858
+     },
+     "F_knee_six_leg_mean_foot_load_N": 280.49638150515335,
+     "F_knee_six_leg_mean_pd_torque_N": 613.6723371370246,
+     "worst_knee_leg_foot_load": {
+      "leg": "MR",
+      "mean_abs_N": 311.26964114280435
+     },
+     "over_cap_foot_load": false
+    },
+    "1.152-1.289": {
+     "n_rows": 79216,
+     "h_meas_mean_m": 1.2192771522637884,
+     "share_6_loaded": 0.2526888507372248,
+     "F_hip_six_leg_mean_foot_load_N": 1156.6874794635821,
+     "F_hip_six_leg_mean_foot_load_p90_N": 1292.868067438979,
+     "F_hip_six_leg_mean_pd_torque_N": 1462.7696243077478,
+     "worst_hip_leg_foot_load": {
+      "leg": "ML",
+      "mean_abs_N": 1254.9946024915644
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "FL",
+      "mean_abs_N": 1735.4215099551334
+     },
+     "F_knee_six_leg_mean_foot_load_N": 207.67537610671127,
+     "F_knee_six_leg_mean_pd_torque_N": 764.5622629435024,
+     "worst_knee_leg_foot_load": {
+      "leg": "ML",
+      "mean_abs_N": 279.7364292672462
+     },
+     "over_cap_foot_load": false
+    },
+    "outside [h_min, h_max]": {
+     "n_rows": 10927,
+     "h_meas_mean_m": 1.2943145941467569,
+     "share_6_loaded": 0.15868948476251488,
+     "F_hip_six_leg_mean_foot_load_N": 1309.4803951524277,
+     "F_hip_six_leg_mean_foot_load_p90_N": 1366.9231346027163,
+     "F_hip_six_leg_mean_pd_torque_N": 1619.0281431081053,
+     "worst_hip_leg_foot_load": {
+      "leg": "MR",
+      "mean_abs_N": 1555.7485110988548
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "MR",
+      "mean_abs_N": 1991.5139957220524
+     },
+     "F_knee_six_leg_mean_foot_load_N": 56.27799887134335,
+     "F_knee_six_leg_mean_pd_torque_N": 495.62158872980757,
+     "worst_knee_leg_foot_load": {
+      "leg": "FL",
+      "mean_abs_N": 63.94690891386698
+     },
+     "over_cap_foot_load": false
+    }
+   }
+  },
+  "SH_HW_a3b201c1_sh_s19": {
+   "es1 hwalkstop__omni": {
+    "0.602-0.739": {
+     "n_rows": 28899,
+     "h_meas_mean_m": 0.6704905696609164,
+     "share_6_loaded": 0.24274196338973666,
+     "F_hip_six_leg_mean_foot_load_N": 713.4917654162631,
+     "F_hip_six_leg_mean_foot_load_p90_N": 762.9912270967535,
+     "F_hip_six_leg_mean_pd_torque_N": 1000.8832836851502,
+     "worst_hip_leg_foot_load": {
+      "leg": "ML",
+      "mean_abs_N": 796.8010812187978
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "ML",
+      "mean_abs_N": 1212.6257343239972
+     },
+     "F_knee_six_leg_mean_foot_load_N": 178.22222992898426,
+     "F_knee_six_leg_mean_pd_torque_N": 606.1110981402512,
+     "worst_knee_leg_foot_load": {
+      "leg": "FL",
+      "mean_abs_N": 179.78597173738677
+     },
+     "over_cap_foot_load": false
+    },
+    "0.739-0.877": {
+     "n_rows": 19371,
+     "h_meas_mean_m": 0.8252776512904711,
+     "share_6_loaded": 0.30968974239843067,
+     "F_hip_six_leg_mean_foot_load_N": 776.2043937272159,
+     "F_hip_six_leg_mean_foot_load_p90_N": 813.8302219597055,
+     "F_hip_six_leg_mean_pd_torque_N": 1198.4422110778605,
+     "worst_hip_leg_foot_load": {
+      "leg": "RR",
+      "mean_abs_N": 904.6268171259328
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "FL",
+      "mean_abs_N": 1461.6858135326158
+     },
+     "F_knee_six_leg_mean_foot_load_N": 355.410363596761,
+     "F_knee_six_leg_mean_pd_torque_N": 671.1418819473887,
+     "worst_knee_leg_foot_load": {
+      "leg": "RR",
+      "mean_abs_N": 430.12989774473743
+     },
+     "over_cap_foot_load": false
+    },
+    "0.877-1.014": {
+     "n_rows": 26618,
+     "h_meas_mean_m": 0.9158970641929213,
+     "share_6_loaded": 0.30697272522353297,
+     "F_hip_six_leg_mean_foot_load_N": 846.2874622908909,
+     "F_hip_six_leg_mean_foot_load_p90_N": 895.8322811072327,
+     "F_hip_six_leg_mean_pd_torque_N": 1504.5206116406048,
+     "worst_hip_leg_foot_load": {
+      "leg": "ML",
+      "mean_abs_N": 1037.034280089222
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "ML",
+      "mean_abs_N": 1892.4914241916174
+     },
+     "F_knee_six_leg_mean_foot_load_N": 351.5333469773691,
+     "F_knee_six_leg_mean_pd_torque_N": 582.5779986024323,
+     "worst_knee_leg_foot_load": {
+      "leg": "ML",
+      "mean_abs_N": 402.14299271177276
+     },
+     "over_cap_foot_load": false
+    },
+    "1.014-1.152": {
+     "n_rows": 22089,
+     "h_meas_mean_m": 1.0760644983320293,
+     "share_6_loaded": 0.36706052786454796,
+     "F_hip_six_leg_mean_foot_load_N": 990.19863375966,
+     "F_hip_six_leg_mean_foot_load_p90_N": 1035.543872609439,
+     "F_hip_six_leg_mean_pd_torque_N": 1967.546310248898,
+     "worst_hip_leg_foot_load": {
+      "leg": "MR",
+      "mean_abs_N": 1182.0242742778396
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "ML",
+      "mean_abs_N": 2343.735274170608
+     },
+     "F_knee_six_leg_mean_foot_load_N": 293.3794509434499,
+     "F_knee_six_leg_mean_pd_torque_N": 571.891526454253,
+     "worst_knee_leg_foot_load": {
+      "leg": "MR",
+      "mean_abs_N": 331.17694503194275
+     },
+     "over_cap_foot_load": false
+    },
+    "1.152-1.289": {
+     "n_rows": 34897,
+     "h_meas_mean_m": 1.2296930021907237,
+     "share_6_loaded": 0.2958707052182136,
+     "F_hip_six_leg_mean_foot_load_N": 1176.305839356278,
+     "F_hip_six_leg_mean_foot_load_p90_N": 1312.5145966115672,
+     "F_hip_six_leg_mean_pd_torque_N": 1556.4540417977153,
+     "worst_hip_leg_foot_load": {
+      "leg": "FR",
+      "mean_abs_N": 1263.5710123788042
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "FR",
+      "mean_abs_N": 1797.7654667976349
+     },
+     "F_knee_six_leg_mean_foot_load_N": 187.07199209726306,
+     "F_knee_six_leg_mean_pd_torque_N": 712.7545698631753,
+     "worst_knee_leg_foot_load": {
+      "leg": "ML",
+      "mean_abs_N": 220.6353857353849
+     },
+     "over_cap_foot_load": false
+    },
+    "outside [h_min, h_max]": {
+     "n_rows": 21,
+     "h_meas_mean_m": 0.6015376959528241,
+     "share_6_loaded": 0.0,
+     "F_hip_six_leg_mean_foot_load_N": 673.592586617954,
+     "F_hip_six_leg_mean_foot_load_p90_N": 733.2144285052744,
+     "F_hip_six_leg_mean_pd_torque_N": 499.6941444456227,
+     "worst_hip_leg_foot_load": {
+      "leg": "FL",
+      "mean_abs_N": 1415.0761191890629
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "FL",
+      "mean_abs_N": 934.4075906839581
+     },
+     "F_knee_six_leg_mean_foot_load_N": 169.00134615067327,
+     "F_knee_six_leg_mean_pd_torque_N": 1426.7123092296122,
+     "worst_knee_leg_foot_load": {
+      "leg": "FL",
+      "mean_abs_N": 445.2042273182454
+     },
+     "over_cap_foot_load": false
+    }
+   },
+   "es1 hraise__omni": {
+    "0.602-0.739": {
+     "n_rows": 14720,
+     "h_meas_mean_m": 0.6573893547530515,
+     "share_6_loaded": 0.31942934782608695,
+     "F_hip_six_leg_mean_foot_load_N": 706.1980699883268,
+     "F_hip_six_leg_mean_foot_load_p90_N": 744.2694163305381,
+     "F_hip_six_leg_mean_pd_torque_N": 912.2457970990159,
+     "worst_hip_leg_foot_load": {
+      "leg": "MR",
+      "mean_abs_N": 809.0923814237632
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "MR",
+      "mean_abs_N": 1087.3577971472446
+     },
+     "F_knee_six_leg_mean_foot_load_N": 172.35813940746664,
+     "F_knee_six_leg_mean_pd_torque_N": 736.5854415795328,
+     "worst_knee_leg_foot_load": {
+      "leg": "FL",
+      "mean_abs_N": 199.07898601405415
+     },
+     "over_cap_foot_load": false
+    },
+    "0.739-0.877": {
+     "n_rows": 16298,
+     "h_meas_mean_m": 0.7730131615142996,
+     "share_6_loaded": 0.33666707571481164,
+     "F_hip_six_leg_mean_foot_load_N": 784.9784479518692,
+     "F_hip_six_leg_mean_foot_load_p90_N": 857.451235768895,
+     "F_hip_six_leg_mean_pd_torque_N": 1203.8093094518008,
+     "worst_hip_leg_foot_load": {
+      "leg": "ML",
+      "mean_abs_N": 902.4062394393407
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "ML",
+      "mean_abs_N": 1532.508439244908
+     },
+     "F_knee_six_leg_mean_foot_load_N": 306.07945950728976,
+     "F_knee_six_leg_mean_pd_torque_N": 775.2730587811134,
+     "worst_knee_leg_foot_load": {
+      "leg": "FL",
+      "mean_abs_N": 346.0965622760474
+     },
+     "over_cap_foot_load": false
+    },
+    "0.877-1.014": {
+     "n_rows": 13947,
+     "h_meas_mean_m": 0.9761985119905251,
+     "share_6_loaded": 0.4081881408188141,
+     "F_hip_six_leg_mean_foot_load_N": 929.8549153183037,
+     "F_hip_six_leg_mean_foot_load_p90_N": 1099.8235425807754,
+     "F_hip_six_leg_mean_pd_torque_N": 1506.8687603195776,
+     "worst_hip_leg_foot_load": {
+      "leg": "ML",
+      "mean_abs_N": 1114.4809695734752
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "ML",
+      "mean_abs_N": 2294.799883246245
+     },
+     "F_knee_six_leg_mean_foot_load_N": 373.0446417463833,
+     "F_knee_six_leg_mean_pd_torque_N": 890.4368102011435,
+     "worst_knee_leg_foot_load": {
+      "leg": "FL",
+      "mean_abs_N": 443.9686047021074
+     },
+     "over_cap_foot_load": false
+    },
+    "1.014-1.152": {
+     "n_rows": 13248,
+     "h_meas_mean_m": 1.1449688069474389,
+     "share_6_loaded": 0.31559480676328505,
+     "F_hip_six_leg_mean_foot_load_N": 1057.2425495250463,
+     "F_hip_six_leg_mean_foot_load_p90_N": 1110.9635817611756,
+     "F_hip_six_leg_mean_pd_torque_N": 1781.9239110299848,
+     "worst_hip_leg_foot_load": {
+      "leg": "MR",
+      "mean_abs_N": 1232.7489890340294
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "MR",
+      "mean_abs_N": 2211.153073032636
+     },
+     "F_knee_six_leg_mean_foot_load_N": 260.55830730855956,
+     "F_knee_six_leg_mean_pd_torque_N": 493.5271769926422,
+     "worst_knee_leg_foot_load": {
+      "leg": "FL",
+      "mean_abs_N": 297.143197487465
+     },
+     "over_cap_foot_load": false
+    },
+    "1.152-1.289": {
+     "n_rows": 5388,
+     "h_meas_mean_m": 1.1539061156439623,
+     "share_6_loaded": 0.33611729769858945,
+     "F_hip_six_leg_mean_foot_load_N": 1065.2186164622283,
+     "F_hip_six_leg_mean_foot_load_p90_N": 1134.1719783401813,
+     "F_hip_six_leg_mean_pd_torque_N": 1397.9524222659247,
+     "worst_hip_leg_foot_load": {
+      "leg": "MR",
+      "mean_abs_N": 1248.7356980142097
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "MR",
+      "mean_abs_N": 2034.0181234257288
+     },
+     "F_knee_six_leg_mean_foot_load_N": 296.4137774473593,
+     "F_knee_six_leg_mean_pd_torque_N": 828.4738001775318,
+     "worst_knee_leg_foot_load": {
+      "leg": "FL",
+      "mean_abs_N": 385.61566644411994
+     },
+     "over_cap_foot_load": false
+    },
+    "outside [h_min, h_max]": {
+     "n_rows": 5291,
+     "h_meas_mean_m": 1.2959099123084852,
+     "share_6_loaded": 0.10017010017010017,
+     "F_hip_six_leg_mean_foot_load_N": 1321.6766774137761,
+     "F_hip_six_leg_mean_foot_load_p90_N": 1364.8729957023304,
+     "F_hip_six_leg_mean_pd_torque_N": 1597.9221214981028,
+     "worst_hip_leg_foot_load": {
+      "leg": "FL",
+      "mean_abs_N": 1441.7421539753118
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "RR",
+      "mean_abs_N": 1751.4978288283855
+     },
+     "F_knee_six_leg_mean_foot_load_N": 55.82010450899063,
+     "F_knee_six_leg_mean_pd_torque_N": 469.8957588547433,
+     "worst_knee_leg_foot_load": {
+      "leg": "FL",
+      "mean_abs_N": 69.76353727025796
+     },
+     "over_cap_foot_load": false
+    }
+   },
+   "es2 hwalkstop__omni": {
+    "0.602-0.739": {
+     "n_rows": 28469,
+     "h_meas_mean_m": 0.6860779557766915,
+     "share_6_loaded": 0.24935895184235485,
+     "F_hip_six_leg_mean_foot_load_N": 719.404867059813,
+     "F_hip_six_leg_mean_foot_load_p90_N": 765.6959066802136,
+     "F_hip_six_leg_mean_pd_torque_N": 1035.8339374501545,
+     "worst_hip_leg_foot_load": {
+      "leg": "ML",
+      "mean_abs_N": 825.6068048508993
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "ML",
+      "mean_abs_N": 1266.21257743811
+     },
+     "F_knee_six_leg_mean_foot_load_N": 202.48125057422047,
+     "F_knee_six_leg_mean_pd_torque_N": 594.5110874150333,
+     "worst_knee_leg_foot_load": {
+      "leg": "MR",
+      "mean_abs_N": 215.83343863095465
+     },
+     "over_cap_foot_load": false
+    },
+    "0.739-0.877": {
+     "n_rows": 16251,
+     "h_meas_mean_m": 0.8259132369367649,
+     "share_6_loaded": 0.25979939696018706,
+     "F_hip_six_leg_mean_foot_load_N": 769.1404605452858,
+     "F_hip_six_leg_mean_foot_load_p90_N": 815.7500551053595,
+     "F_hip_six_leg_mean_pd_torque_N": 1137.4889519197525,
+     "worst_hip_leg_foot_load": {
+      "leg": "ML",
+      "mean_abs_N": 984.9567719669636
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "FR",
+      "mean_abs_N": 1271.2427956611643
+     },
+     "F_knee_six_leg_mean_foot_load_N": 359.19136469973427,
+     "F_knee_six_leg_mean_pd_torque_N": 692.9381420120479,
+     "worst_knee_leg_foot_load": {
+      "leg": "ML",
+      "mean_abs_N": 501.7113332883565
+     },
+     "over_cap_foot_load": false
+    },
+    "0.877-1.014": {
+     "n_rows": 26360,
+     "h_meas_mean_m": 0.9151359879516808,
+     "share_6_loaded": 0.26832321699544764,
+     "F_hip_six_leg_mean_foot_load_N": 850.0002857881794,
+     "F_hip_six_leg_mean_foot_load_p90_N": 899.4999495608374,
+     "F_hip_six_leg_mean_pd_torque_N": 1518.1225615926562,
+     "worst_hip_leg_foot_load": {
+      "leg": "ML",
+      "mean_abs_N": 1005.397034884169
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "ML",
+      "mean_abs_N": 1839.6601942772531
+     },
+     "F_knee_six_leg_mean_foot_load_N": 353.25684036843614,
+     "F_knee_six_leg_mean_pd_torque_N": 600.0932723894258,
+     "worst_knee_leg_foot_load": {
+      "leg": "ML",
+      "mean_abs_N": 394.1268729606283
+     },
+     "over_cap_foot_load": false
+    },
+    "1.014-1.152": {
+     "n_rows": 24842,
+     "h_meas_mean_m": 1.0762781685982157,
+     "share_6_loaded": 0.2582320264068916,
+     "F_hip_six_leg_mean_foot_load_N": 993.8762271191771,
+     "F_hip_six_leg_mean_foot_load_p90_N": 1031.3664020353349,
+     "F_hip_six_leg_mean_pd_torque_N": 1970.4095968471415,
+     "worst_hip_leg_foot_load": {
+      "leg": "MR",
+      "mean_abs_N": 1368.9639024115593
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "MR",
+      "mean_abs_N": 2678.710124914752
+     },
+     "F_knee_six_leg_mean_foot_load_N": 296.4083201066549,
+     "F_knee_six_leg_mean_pd_torque_N": 632.725113129862,
+     "worst_knee_leg_foot_load": {
+      "leg": "MR",
+      "mean_abs_N": 376.6756105046272
+     },
+     "over_cap_foot_load": false
+    },
+    "1.152-1.289": {
+     "n_rows": 30609,
+     "h_meas_mean_m": 1.2231712385849642,
+     "share_6_loaded": 0.21026495475187038,
+     "F_hip_six_leg_mean_foot_load_N": 1164.591876354962,
+     "F_hip_six_leg_mean_foot_load_p90_N": 1294.7653068019715,
+     "F_hip_six_leg_mean_pd_torque_N": 1438.141252825506,
+     "worst_hip_leg_foot_load": {
+      "leg": "ML",
+      "mean_abs_N": 1411.8639136350346
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "RR",
+      "mean_abs_N": 1804.3570372697068
+     },
+     "F_knee_six_leg_mean_foot_load_N": 211.10759198779246,
+     "F_knee_six_leg_mean_pd_torque_N": 801.5892824145131,
+     "worst_knee_leg_foot_load": {
+      "leg": "ML",
+      "mean_abs_N": 339.58777045227504
+     },
+     "over_cap_foot_load": false
+    }
+   },
+   "es2 hraise__omni": {
+    "0.602-0.739": {
+     "n_rows": 14177,
+     "h_meas_mean_m": 0.6572046072045645,
+     "share_6_loaded": 0.28165338223883757,
+     "F_hip_six_leg_mean_foot_load_N": 706.9935844901709,
+     "F_hip_six_leg_mean_foot_load_p90_N": 749.7640309397641,
+     "F_hip_six_leg_mean_pd_torque_N": 905.8591389036746,
+     "worst_hip_leg_foot_load": {
+      "leg": "ML",
+      "mean_abs_N": 908.3556014925874
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "ML",
+      "mean_abs_N": 1291.5310793159215
+     },
+     "F_knee_six_leg_mean_foot_load_N": 173.02620490290485,
+     "F_knee_six_leg_mean_pd_torque_N": 772.9470209933203,
+     "worst_knee_leg_foot_load": {
+      "leg": "FL",
+      "mean_abs_N": 187.30317033897515
+     },
+     "over_cap_foot_load": false
+    },
+    "0.739-0.877": {
+     "n_rows": 15969,
+     "h_meas_mean_m": 0.7719071883642376,
+     "share_6_loaded": 0.4166197006700482,
+     "F_hip_six_leg_mean_foot_load_N": 765.3410634554045,
+     "F_hip_six_leg_mean_foot_load_p90_N": 818.2299433505779,
+     "F_hip_six_leg_mean_pd_torque_N": 1166.5246917988422,
+     "worst_hip_leg_foot_load": {
+      "leg": "MR",
+      "mean_abs_N": 937.0344361944191
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "MR",
+      "mean_abs_N": 1510.2600883100058
+     },
+     "F_knee_six_leg_mean_foot_load_N": 298.7017923861005,
+     "F_knee_six_leg_mean_pd_torque_N": 766.3898625183821,
+     "worst_knee_leg_foot_load": {
+      "leg": "FL",
+      "mean_abs_N": 339.831629574044
+     },
+     "over_cap_foot_load": false
+    },
+    "0.877-1.014": {
+     "n_rows": 12676,
+     "h_meas_mean_m": 0.9745295194702669,
+     "share_6_loaded": 0.4672609656042916,
+     "F_hip_six_leg_mean_foot_load_N": 901.154289516978,
+     "F_hip_six_leg_mean_foot_load_p90_N": 1000.7598407540427,
+     "F_hip_six_leg_mean_pd_torque_N": 1470.9568942069138,
+     "worst_hip_leg_foot_load": {
+      "leg": "MR",
+      "mean_abs_N": 1094.3016153519582
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "MR",
+      "mean_abs_N": 2058.5921921989607
+     },
+     "F_knee_six_leg_mean_foot_load_N": 360.14535497906473,
+     "F_knee_six_leg_mean_pd_torque_N": 793.247523687805,
+     "worst_knee_leg_foot_load": {
+      "leg": "RL",
+      "mean_abs_N": 438.45812928148445
+     },
+     "over_cap_foot_load": false
+    },
+    "1.014-1.152": {
+     "n_rows": 10439,
+     "h_meas_mean_m": 1.1450353365053783,
+     "share_6_loaded": 0.4104799310278762,
+     "F_hip_six_leg_mean_foot_load_N": 1053.4066025229406,
+     "F_hip_six_leg_mean_foot_load_p90_N": 1121.3624533032632,
+     "F_hip_six_leg_mean_pd_torque_N": 1752.3487391525873,
+     "worst_hip_leg_foot_load": {
+      "leg": "MR",
+      "mean_abs_N": 1366.0412313899574
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "MR",
+      "mean_abs_N": 2418.0861525634195
+     },
+     "F_knee_six_leg_mean_foot_load_N": 259.35545958497755,
+     "F_knee_six_leg_mean_pd_torque_N": 513.5958426702429,
+     "worst_knee_leg_foot_load": {
+      "leg": "MR",
+      "mean_abs_N": 303.923147598469
+     },
+     "over_cap_foot_load": false
+    },
+    "1.152-1.289": {
+     "n_rows": 4964,
+     "h_meas_mean_m": 1.1536792433217045,
+     "share_6_loaded": 0.4649476228847704,
+     "F_hip_six_leg_mean_foot_load_N": 1040.946340713946,
+     "F_hip_six_leg_mean_foot_load_p90_N": 1110.2436788482203,
+     "F_hip_six_leg_mean_pd_torque_N": 1369.8776582927849,
+     "worst_hip_leg_foot_load": {
+      "leg": "FL",
+      "mean_abs_N": 1202.8108032821847
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "MR",
+      "mean_abs_N": 1912.7759852945
+     },
+     "F_knee_six_leg_mean_foot_load_N": 289.88465411009633,
+     "F_knee_six_leg_mean_pd_torque_N": 700.2467411626466,
+     "worst_knee_leg_foot_load": {
+      "leg": "FL",
+      "mean_abs_N": 369.4892971087178
+     },
+     "over_cap_foot_load": false
+    },
+    "outside [h_min, h_max]": {
+     "n_rows": 4864,
+     "h_meas_mean_m": 1.296493201884196,
+     "share_6_loaded": 0.17619243421052633,
+     "F_hip_six_leg_mean_foot_load_N": 1310.862167560956,
+     "F_hip_six_leg_mean_foot_load_p90_N": 1367.437549696854,
+     "F_hip_six_leg_mean_pd_torque_N": 1569.9465445517217,
+     "worst_hip_leg_foot_load": {
+      "leg": "MR",
+      "mean_abs_N": 1526.1302814745359
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "MR",
+      "mean_abs_N": 1933.2902588546074
+     },
+     "F_knee_six_leg_mean_foot_load_N": 60.35287454717067,
+     "F_knee_six_leg_mean_pd_torque_N": 517.5167737269794,
+     "worst_knee_leg_foot_load": {
+      "leg": "FL",
+      "mean_abs_N": 69.13528481482926
+     },
+     "over_cap_foot_load": false
+    }
+   },
+   "pooled": {
+    "0.602-0.739": {
+     "n_rows": 86265,
+     "h_meas_mean_m": 0.671215687868098,
+     "share_6_loaded": 0.2644061902277865,
+     "F_hip_six_leg_mean_foot_load_N": 713.1306941011502,
+     "F_hip_six_leg_mean_foot_load_p90_N": 760.8446622849128,
+     "F_hip_six_leg_mean_pd_torque_N": 981.6762942794935,
+     "worst_hip_leg_foot_load": {
+      "leg": "ML",
+      "mean_abs_N": 812.7790181846578
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "ML",
+      "mean_abs_N": 1210.8223809947053
+     },
+     "F_knee_six_leg_mean_foot_load_N": 184.3735844699655,
+     "F_knee_six_leg_mean_pd_torque_N": 651.9648570039602,
+     "worst_knee_leg_foot_load": {
+      "leg": "FL",
+      "mean_abs_N": 193.41329873828582
+     },
+     "over_cap_foot_load": false
+    },
+    "0.739-0.877": {
+     "n_rows": 67889,
+     "h_meas_mean_m": 0.8003288278506923,
+     "share_6_loaded": 0.3293758930018118,
+     "F_hip_six_leg_mean_foot_load_N": 774.0645336100141,
+     "F_hip_six_leg_mean_foot_load_p90_N": 818.3947419770167,
+     "F_hip_six_leg_mean_pd_torque_N": 1177.6322225576794,
+     "worst_hip_leg_foot_load": {
+      "leg": "ML",
+      "mean_abs_N": 882.5538225469021
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "ML",
+      "mean_abs_N": 1278.0401197540411
+     },
+     "F_knee_six_leg_mean_foot_load_N": 331.13354114262614,
+     "F_knee_six_leg_mean_pd_torque_N": 723.762423479668,
+     "worst_knee_leg_foot_load": {
+      "leg": "ML",
+      "mean_abs_N": 367.3990346892774
+     },
+     "over_cap_foot_load": false
+    },
+    "0.877-1.014": {
+     "n_rows": 79601,
+     "h_meas_mean_m": 0.9355474118746051,
+     "share_6_loaded": 0.3374329468222761,
+     "F_hip_six_leg_mean_foot_load_N": 870.8961631448968,
+     "F_hip_six_leg_mean_foot_load_p90_N": 940.7965394022286,
+     "F_hip_six_leg_mean_pd_torque_N": 1504.0915133651088,
+     "worst_hip_leg_foot_load": {
+      "leg": "ML",
+      "mean_abs_N": 1028.4246471781637
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "ML",
+      "mean_abs_N": 1963.1577223385532
+     },
+     "F_knee_six_leg_mean_foot_load_N": 357.2445205475685,
+     "F_knee_six_leg_mean_pd_torque_N": 675.8664794302423,
+     "worst_knee_leg_foot_load": {
+      "leg": "FL",
+      "mean_abs_N": 370.2356059019424
+     },
+     "over_cap_foot_load": false
+    },
+    "1.014-1.152": {
+     "n_rows": 70618,
+     "h_meas_mean_m": 1.0992616839926421,
+     "share_6_loaded": 0.3255402305361239,
+     "F_hip_six_leg_mean_foot_load_N": 1013.4134593879254,
+     "F_hip_six_leg_mean_foot_load_p90_N": 1086.8366760944155,
+     "F_hip_six_leg_mean_pd_torque_N": 1901.9193706038643,
+     "worst_hip_leg_foot_load": {
+      "leg": "MR",
+      "mean_abs_N": 1284.5039293017908
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "MR",
+      "mean_abs_N": 2438.7345845843547
+     },
+     "F_knee_six_leg_mean_foot_load_N": 283.2581250929054,
+     "F_knee_six_leg_mean_pd_torque_N": 569.9728713734904,
+     "worst_knee_leg_foot_load": {
+      "leg": "MR",
+      "mean_abs_N": 332.6658176418918
+     },
+     "over_cap_foot_load": false
+    },
+    "1.152-1.289": {
+     "n_rows": 75858,
+     "h_meas_mean_m": 1.2167043034912002,
+     "share_6_loaded": 0.27525112710590843,
+     "F_hip_six_leg_mean_foot_load_N": 1154.831305335859,
+     "F_hip_six_leg_mean_foot_load_p90_N": 1297.1770417955186,
+     "F_hip_six_leg_mean_pd_torque_N": 1485.247207298966,
+     "worst_hip_leg_foot_load": {
+      "leg": "ML",
+      "mean_abs_N": 1253.418640017739
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "RR",
+      "mean_abs_N": 1698.6949927356486
+     },
+     "F_knee_six_leg_mean_foot_load_N": 211.26457917769218,
+     "F_knee_six_leg_mean_pd_torque_N": 756.0004775821757,
+     "worst_knee_leg_foot_load": {
+      "leg": "ML",
+      "mean_abs_N": 268.2517660697632
+     },
+     "over_cap_foot_load": false
+    },
+    "outside [h_min, h_max]": {
+     "n_rows": 10176,
+     "h_meas_mean_m": 1.2947557558573048,
+     "share_6_loaded": 0.1363011006289308,
+     "F_hip_six_leg_mean_foot_load_N": 1315.170040048325,
+     "F_hip_six_leg_mean_foot_load_p90_N": 1365.7111180262937,
+     "F_hip_six_leg_mean_pd_torque_N": 1582.28375732895,
+     "worst_hip_leg_foot_load": {
+      "leg": "FL",
+      "mean_abs_N": 1424.8480619006943
+     },
+     "worst_hip_leg_pd_torque": {
+      "leg": "MR",
+      "mean_abs_N": 1796.1866836408628
+     },
+     "F_knee_six_leg_mean_foot_load_N": 58.22028135059659,
+     "F_knee_six_leg_mean_pd_torque_N": 494.6325674137476,
+     "worst_knee_leg_foot_load": {
+      "leg": "FL",
+      "mean_abs_N": 70.23802965899621
+     },
+     "over_cap_foot_load": false
+    }
+   }
+  }
+ },
+ "h_max_recheck": {
+  "state": "n/a",
+  "bin": "1.152-1.289",
+  "value_N": 1156.6874794635821,
+  "cap_N": 2000.0,
+  "pd_torque_N": 1462.7696243077478,
+  "n_rows": 79216,
+  "h_meas_mean_m": 1.2192771522637884,
+  "at_h_max": {
+   "window_m": [
+    1.269,
+    1.309
+   ],
+   "n_rows": 42698,
+   "value_N": 1278.0479546842298,
+   "pd_torque_N": 1526.447572074689,
+   "h_meas_mean_m": 1.2814538971941158,
+   "over_cap": false
+  },
+  "flags": [],
+  "rule": "PLAN step 4 / CHARTER 2026-10-13: six-leg mean |F_hip| from R_h's measured foot loads through the linkage in its top bin; over 2000 N -> lower h_max and re-freeze before any training. Reported and flagged beside it: the same statistic within 0.02 m of h_max (at_h_max)",
+  "decision_state": "ok",
+  "note": "facts_hw1124.json h_max has no rod-force cap (force-free, CHARTER D2): reported only"
+ },
+ "refs_onset": {
+  "1": {
+   "onset_median_s": 0.14,
+   "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/walkstop__omni/seed001/2026-11-29_12-13-28",
+   "source": "p2_read.walkstop_read(REFS_HW_a3b201c1 walkstop__omni es1)",
+   "status": "ok"
+  },
+  "2": {
+   "onset_median_s": 0.14,
+   "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/walkstop__omni/seed002/2026-11-29_12-16-00",
+   "source": "p2_read.walkstop_read(REFS_HW_a3b201c1 walkstop__omni es2)",
+   "status": "ok"
+  }
+ },
+ "row_gates": {
+  "hwalkstop__omni": [
+   "K1",
+   "K4",
+   "K6"
+  ],
+  "hraise__omni": [
+   "K2",
+   "K4"
+  ]
+ },
+ "k5": {
+  "sn_calib_mismatches": [],
+  "sn_calib_summary": {
+   "expected_cells": 12,
+   "lands_yes": 12,
+   "mismatches": 0,
+   "pending_expected": 0
+  },
+  "rows": {
+   "R_h": "R",
+   "SH_HW_a3b201c1_sh_s19": "SH_HW_a3b201c1_sh_s19z"
+  },
+  "campaign_reasons": {
+   "SH_HW_a3b201c1_sh_s19": []
+  },
+  "head_stand_sha256": {
+   "SH_HW_a3b201c1_sh_s19": [
+    "3cdde4bfc3646583413a13f7af7c9b7934176ab069587f1ce3b4fab5f30fcc64"
+   ]
+  },
+  "head_residual_deadband": {
+   "SH_HW_a3b201c1_sh_s19": [
+    0.25
+   ]
+  },
+  "head_deadband_parity": {
+   "SH_HW_a3b201c1_sh_s19": [
+    {
+     "stamp": "SH_HW_a3b201c1_sh_s19z suite@1",
+     "evaluated": 0.25,
+     "trained": 0.25
+    },
+    {
+     "stamp": "SH_HW_a3b201c1_sh_s19z suite@2",
+     "evaluated": 0.25,
+     "trained": 0.25
+    },
+    {
+     "stamp": "SH_HW_a3b201c1_sh_s19z walkstop__omni@1",
+     "evaluated": 0.25,
+     "trained": 0.25
+    },
+    {
+     "stamp": "SH_HW_a3b201c1_sh_s19z walkstop__omni@2",
+     "evaluated": 0.25,
+     "trained": 0.25
+    },
+    {
+     "stamp": "SH_HW_a3b201c1_sh_s19z field_turn__omni@1",
+     "evaluated": 0.25,
+     "trained": 0.25
+    },
+    {
+     "stamp": "SH_HW_a3b201c1_sh_s19z field_hard__omni@1",
+     "evaluated": 0.25,
+     "trained": 0.25
+    },
+    {
+     "stamp": "SH_HW_a3b201c1_sh_s19z field_hard__omni@2",
+     "evaluated": 0.25,
+     "trained": 0.25
+    },
+    {
+     "stamp": "SH_HW_a3b201c1_sh_s19z field_hard__omni@3",
+     "evaluated": 0.25,
+     "trained": 0.25
+    },
+    {
+     "stamp": "SH_HW_a3b201c1_sh_s19z field_hard__omni@4",
+     "evaluated": 0.25,
+     "trained": 0.25
+    }
+   ]
+  },
+  "refs_s1_sha256": "a3b201c15c9bd7498caca0aa5ec5fba1c8e0c45151e5dee22665779685c0b572"
+ },
+ "reads": {
+  "R_h": {
+   "es1": {
+    "hwalkstop__omni": {
+     "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/SH_RH_HW_a3b201c1/hwalkstop__omni/seed001/2026-11-29_13-46-31",
+     "reasons": [],
+     "n_episodes": 100,
+     "status": "ok",
+     "controller": "r_h",
+     "restore": true,
+     "stand_ckpt_kind": null,
+     "residual_deadband": 0.0,
+     "trained_residual_deadband": null,
+     "stand_sha256": null,
+     "k2_falls": 0,
+     "episodes_fell": 0,
+     "dose": {
+      "rows": 512700,
+      "rows_hip_below_m1": 116600,
+      "rows_hip_above_p1": 174300,
+      "a_net_abs_max": 0.0,
+      "q_abs_max": 3.0406179428100586
+     }
+    },
+    "hraise__omni": {
+     "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/SH_RH_HW_a3b201c1/hraise__omni/seed001/2026-11-29_13-59-59",
+     "reasons": [],
+     "n_episodes": 100,
+     "status": "ok",
+     "controller": "r_h",
+     "restore": true,
+     "stand_ckpt_kind": null,
+     "residual_deadband": 0.0,
+     "trained_residual_deadband": null,
+     "stand_sha256": null,
+     "k2_falls": 0,
+     "episodes_fell": 0,
+     "dose": {
+      "rows": 384600,
+      "rows_hip_below_m1": 87800,
+      "rows_hip_above_p1": 97200,
+      "a_net_abs_max": 0.0,
+      "q_abs_max": 3.2679059505462646
+     }
+    }
+   },
+   "es2": {
+    "hwalkstop__omni": {
+     "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/SH_RH_HW_a3b201c1/hwalkstop__omni/seed002/2026-11-29_13-53-15",
+     "reasons": [],
+     "n_episodes": 100,
+     "status": "ok",
+     "controller": "r_h",
+     "restore": true,
+     "stand_ckpt_kind": null,
+     "residual_deadband": 0.0,
+     "trained_residual_deadband": null,
+     "stand_sha256": null,
+     "k2_falls": 0,
+     "episodes_fell": 0,
+     "dose": {
+      "rows": 512700,
+      "rows_hip_below_m1": 116600,
+      "rows_hip_above_p1": 174300,
+      "a_net_abs_max": 0.0,
+      "q_abs_max": 3.0406179428100586
+     }
+    },
+    "hraise__omni": {
+     "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/SH_RH_HW_a3b201c1/hraise__omni/seed002/2026-11-29_14-04-25",
+     "reasons": [],
+     "n_episodes": 100,
+     "status": "ok",
+     "controller": "r_h",
+     "restore": true,
+     "stand_ckpt_kind": null,
+     "residual_deadband": 0.0,
+     "trained_residual_deadband": null,
+     "stand_sha256": null,
+     "k2_falls": 0,
+     "episodes_fell": 0,
+     "dose": {
+      "rows": 384600,
+      "rows_hip_below_m1": 87800,
+      "rows_hip_above_p1": 97200,
+      "a_net_abs_max": 0.0,
+      "q_abs_max": 3.2679059505462646
+     }
+    }
+   }
+  },
+  "SH_HW_a3b201c1_sh_s19": {
+   "es1": {
+    "hwalkstop__omni": {
+     "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/SH_HW_a3b201c1_sh_s19/hwalkstop__omni/seed001/2026-11-29_19-05-21",
+     "reasons": [],
+     "n_episodes": 100,
+     "status": "ok",
+     "controller": "stand_net",
+     "restore": true,
+     "stand_ckpt_kind": "sh_dagger",
+     "residual_deadband": 0.25,
+     "trained_residual_deadband": 0.25,
+     "stand_sha256": "3cdde4bfc3646583413a13f7af7c9b7934176ab069587f1ce3b4fab5f30fcc64",
+     "k2_falls": 0,
+     "episodes_fell": 0,
+     "dose": {
+      "rows": 512700,
+      "rows_hip_below_m1": 132618,
+      "rows_hip_above_p1": 175844,
+      "a_net_abs_max": 1.299368977546692,
+      "q_abs_max": 3.0406179428100586
+     }
+    },
+    "hraise__omni": {
+     "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/SH_HW_a3b201c1_sh_s19/hraise__omni/seed001/2026-11-29_19-19-02",
+     "reasons": [],
+     "n_episodes": 100,
+     "status": "ok",
+     "controller": "stand_net",
+     "restore": true,
+     "stand_ckpt_kind": "sh_dagger",
+     "residual_deadband": 0.25,
+     "trained_residual_deadband": 0.25,
+     "stand_sha256": "3cdde4bfc3646583413a13f7af7c9b7934176ab069587f1ce3b4fab5f30fcc64",
+     "k2_falls": 0,
+     "episodes_fell": 0,
+     "dose": {
+      "rows": 384600,
+      "rows_hip_below_m1": 89054,
+      "rows_hip_above_p1": 98059,
+      "a_net_abs_max": 1.0961251258850098,
+      "q_abs_max": 3.2679059505462646
+     }
+    }
+   },
+   "es2": {
+    "hwalkstop__omni": {
+     "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/SH_HW_a3b201c1_sh_s19/hwalkstop__omni/seed002/2026-11-29_19-12-13",
+     "reasons": [],
+     "n_episodes": 100,
+     "status": "ok",
+     "controller": "stand_net",
+     "restore": true,
+     "stand_ckpt_kind": "sh_dagger",
+     "residual_deadband": 0.25,
+     "trained_residual_deadband": 0.25,
+     "stand_sha256": "3cdde4bfc3646583413a13f7af7c9b7934176ab069587f1ce3b4fab5f30fcc64",
+     "k2_falls": 0,
+     "episodes_fell": 0,
+     "dose": {
+      "rows": 512700,
+      "rows_hip_below_m1": 132877,
+      "rows_hip_above_p1": 175916,
+      "a_net_abs_max": 1.3143802881240845,
+      "q_abs_max": 3.0406179428100586
+     }
+    },
+    "hraise__omni": {
+     "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/SH_HW_a3b201c1_sh_s19/hraise__omni/seed002/2026-11-29_19-23-32",
+     "reasons": [],
+     "n_episodes": 100,
+     "status": "ok",
+     "controller": "stand_net",
+     "restore": true,
+     "stand_ckpt_kind": "sh_dagger",
+     "residual_deadband": 0.25,
+     "trained_residual_deadband": 0.25,
+     "stand_sha256": "3cdde4bfc3646583413a13f7af7c9b7934176ab069587f1ce3b4fab5f30fcc64",
+     "k2_falls": 0,
+     "episodes_fell": 0,
+     "dose": {
+      "rows": 384600,
+      "rows_hip_below_m1": 89059,
+      "rows_hip_above_p1": 98094,
+      "a_net_abs_max": 1.1011024713516235,
+      "q_abs_max": 3.2679059505462646
+     }
+    }
+   }
+  }
+ },
+ "tables": {
+  "R_h": {
+   "es1": {
+    "reasons": [],
+    "notes": [],
+    "cells": [
+     "table_0p4572__knee_folded",
+     "table_0p4572__random",
+     "table_0p635__knee_folded",
+     "table_0p635__random",
+     "table_0p6985__knee_folded",
+     "table_0p6985__random",
+     "table_0p762__knee_folded",
+     "table_0p762__random"
+    ],
+    "stand_sha256": [],
+    "stand_sha256_reported": [],
+    "residual_deadband": [
+     0.0
+    ],
+    "residual_deadband_reported": [
+     0.0
+    ]
+   },
+   "es2": {
+    "reasons": [],
+    "notes": [],
+    "cells": [
+     "table_0p4572__knee_folded",
+     "table_0p4572__random",
+     "table_0p635__knee_folded",
+     "table_0p635__random",
+     "table_0p6985__knee_folded",
+     "table_0p6985__random",
+     "table_0p762__knee_folded",
+     "table_0p762__random"
+    ],
+    "stand_sha256": [],
+    "stand_sha256_reported": [],
+    "residual_deadband": [
+     0.0
+    ],
+    "residual_deadband_reported": [
+     0.0
+    ]
+   }
+  },
+  "SH_HW_a3b201c1_sh_s19": {
+   "es1": {
+    "reasons": [],
+    "notes": [],
+    "cells": [
+     "table_0p4572__knee_folded",
+     "table_0p4572__random",
+     "table_0p635__knee_folded",
+     "table_0p635__random",
+     "table_0p6985__knee_folded",
+     "table_0p6985__random",
+     "table_0p762__knee_folded",
+     "table_0p762__random"
+    ],
+    "stand_sha256": [
+     "3cdde4bfc3646583413a13f7af7c9b7934176ab069587f1ce3b4fab5f30fcc64"
+    ],
+    "stand_sha256_reported": [
+     "3cdde4bfc3646583413a13f7af7c9b7934176ab069587f1ce3b4fab5f30fcc64"
+    ],
+    "residual_deadband": [
+     0.25
+    ],
+    "residual_deadband_reported": [
+     0.25
+    ]
+   },
+   "es2": {
+    "reasons": [],
+    "notes": [],
+    "cells": [
+     "table_0p4572__knee_folded",
+     "table_0p4572__random",
+     "table_0p635__knee_folded",
+     "table_0p635__random",
+     "table_0p6985__knee_folded",
+     "table_0p6985__random",
+     "table_0p762__knee_folded",
+     "table_0p762__random"
+    ],
+    "stand_sha256": [
+     "3cdde4bfc3646583413a13f7af7c9b7934176ab069587f1ce3b4fab5f30fcc64"
+    ],
+    "stand_sha256_reported": [
+     "3cdde4bfc3646583413a13f7af7c9b7934176ab069587f1ce3b4fab5f30fcc64"
+    ],
+    "residual_deadband": [
+     0.25
+    ],
+    "residual_deadband_reported": [
+     0.25
+    ]
+   }
+  }
+ },
+ "seeds": [
+  1,
+  2
+ ],
+ "hw1124_controls": {
+  "run_plant": "A15+B_hw1124",
+  "rule": "CHARTER D8 (Nick 2026-11-25): legacy-trained controls with no hw1124 counterpart are dropped; none is a line source in sh_read (its floors are R_h's)",
+  "dropped_roles": {
+   "Amask_old": "A-mask s17 (W15 zeroed) on the old +-1 path (no q)",
+   "Amask_q": "A-mask s17 + q",
+   "Amask": "A-mask s17"
+  },
+  "dropped_from_spec": [],
+  "dropped_expectations": [
+   "K1 Amask_old FAIL",
+   "K2 Amask_old FAIL",
+   "K5 Amask PASS"
+  ],
+  "dropped_reported": [
+   "K1 / K2 Amask_q",
+   "K3 / K4 / K6 Amask"
+  ],
+  "not_run_roles": {
+   "R_old": "R on the old +-1 path (no q)",
+   "posture": "posture map only (zero residual)",
+   "S1": "S1 alone",
+   "no_restore": "hand back at height, no restore"
+  },
+  "not_run_rule": "legacy-plant stamps only; PLAN Shape row 5 re-runs REFS, HOLD, R (as R_h at the settled height) and the lazy R_h beside the teacher on hw1124, so these known-bad / reported controls are not run there (the readers refuse legacy-plant stamps)",
+  "not_run_expectations": [
+   "K1 R_old FAIL",
+   "K2 R_old FAIL",
+   "K3 S1 FAIL",
+   "K4 no_restore FAIL (miss)",
+   "K6 posture FAIL (homed)"
+  ],
+  "not_run_reported": [
+   "K1 / K2 / K3 posture"
+  ],
+  "controls_on_this_plant": {
+   "R_h": "the lazy R_h beside the teacher (height rows) + its R_h table test (K3's R_h role); K5's R_h = sn_calib's R row (SN_CONTROL_NAMES)"
+  },
+  "k5_amask_head": "SN_Amask_s17 not read (sn_calib's own Z1 / Z2d / ST2M / C0R drop: its hw1124_controls)",
+  "h_max_recheck": "n/a: facts_hw1124.json's h_max has no rod-force cap (force-free, CHARTER D2); the foot-load forces are still computed and reported",
+  "k3_na_cells": [
+   "table_0p4572__rod_min",
+   "table_0p635__rod_min",
+   "table_0p6985__rod_min",
+   "table_0p762__rod_min",
+   "ground__knee_folded",
+   "ground__rod_min",
+   "ground__random"
+  ],
+  "k3_tops_above_train_max_m": [
+   0.6985,
+   0.762
+  ],
+  "k3_gated_tops_m": [
+   0.635
+  ],
+  "k3_gated_cells": [
+   "table_0p635__knee_folded",
+   "table_0p635__random"
+  ],
+  "k3_ungated_eval_tops_m": [
+   0.6985,
+   0.762
+  ],
+  "k3_gating_rule": "hw1124 retrain CHARTER D17 (Nick 2026-11-26): K3 gates the table top the stand net trains on -- the eval tops inside the restore-bound training range [0.635, 0.65465] m: [0.635] x the gated poses ['knee_folded', 'random'] = 2 cells; the K3 line (tables pooled over the gated cells per env seed) and the R_h floor (per gated top pooled over the gated poses) read these only. The eval tops above the training range [0.6985, 0.762] and the 18-in table are run, read and reported, never gated; ground and rod_min cells are n/a (D12, no ground-start port)"
+ },
+ "meta": {
+  "generated": "2026-11-29T15:14:49-05:00",
+  "tool": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-13_stand_height/scripts/sh_read.py",
+  "tool_sha256": "c10c738d0cde4707c5c9727702e0d9aa9afd03d547a3c697a852ec1640901731",
+  "sh_core_sha256": "979494bbe19d5cf39b4245c50358eee5dccbcf3aa2108d780d9a1bebb0d45931",
+  "sh_eval_common_sha256": "83358275f5380301d60a22368e1919a0fe250ce98915dffb3a26ba89751c6c7c",
+  "sh_table_core_sha256": "3f7c8af286d381b169aef97c7a8b8ca406c1843b5bd23b93930a281af01d2cd9",
+  "sn_calib_sha256": "d56410dc3a539380789bb3c3e12ba4e51533f7aed5c760471cd19adcd2220c8f",
+  "sh_facts_sha256": "237c838f228d2ef49e5a8d4ee55bb634c6589559cd47dd976868eef5298b324a",
+  "sh_kin_sha256": "b4eefa999e6aa6a656172523fc2a83ded8581af382cc1b373c02dc856716f06f",
+  "p2_read_sha256": "6ac9bf30dd3f6d0ab31ac178149e887a0c7233497d3d33d092b160064e6e3c40",
+  "p2s_stand_sha256": "73643b387577284db8630a777a1e27581ac2402c76d5cd388ea6013a7d56f72f",
+  "spec": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/results/H19/stand/main/sh_read_spec.json",
+  "spec_body": {
+   "seeds": [
+    1,
+    2
+   ],
+   "k5": {
+    "amask": "SN_Amask_s17"
+   },
+   "refs": "REFS_HW_a3b201c1",
+   "roles": {
+    "R_h": {
+     "name": "SH_RH_HW_a3b201c1",
+     "table": {
+      "1": [
+       "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/logs/rh_table/2026-11-29_09-08-40_full/stats_r_h_s1__*.json"
+      ],
+      "2": [
+       "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/logs/rh_table/2026-11-29_09-08-40_full/stats_r_h_s2__*.json"
+      ]
+     }
+    },
+    "SH_HW_a3b201c1_sh_s19": {
+     "name": "SH_HW_a3b201c1_sh_s19",
+     "head": true,
+     "k5_name": "SH_HW_a3b201c1_sh_s19z",
+     "table": {
+      "1": [
+       "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/logs/sh_table/2026-11-29_13-59-57_full/stats_stand_net_s1__*.json"
+      ],
+      "2": [
+       "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/logs/sh_table/2026-11-29_13-59-57_full/stats_stand_net_s2__*.json"
+      ]
+     }
+    }
+   }
+  },
+  "constants": {
+   "h_settled": 0.9134,
+   "h_min": 0.602,
+   "h_max": 1.289,
+   "bins": [
+    "0.602-0.739",
+    "0.739-0.877",
+    "0.877-1.014",
+    "1.014-1.152",
+    "1.152-1.289"
+   ],
+   "run_plant": "A15+B_hw1124",
+   "facts_json": "facts_hw1124.json",
+   "k1": {
+    "median_m": 0.02,
+    "p90_m": 0.04,
+    "window_s": 2.0,
+    "arrival_delay_s": 1.0
+   },
+   "k2": {
+    "tol_m": 0.02,
+    "reach_hold_s": 0.5,
+    "extra_s": 1.0,
+    "q": 90.0,
+    "fall_floor": 1
+   },
+   "k3": "sh_table_core (K3_GATED_CELLS decide, K3_REPORTED_CELLS reported; ENVS_PER_CELL, classify, pooled_views, k3_line, rh_floor)",
+   "k3_gated_cells": [
+    "table_0p635__knee_folded",
+    "table_0p635__random"
+   ],
+   "k3_reported_cells": [
+    "table_0p4572__knee_folded",
+    "table_0p4572__random",
+    "table_0p6985__knee_folded",
+    "table_0p6985__random",
+    "table_0p762__knee_folded",
+    "table_0p762__random"
+   ],
+   "k4": {
+    "engage_m": 0.02,
+    "rod_tol_m": 0.008,
+    "settle_s": 0.2,
+    "exit_fall_s": 2.0,
+    "onset_extra_s": 1.5,
+    "q": 90.0
+   },
+   "k5": {
+    "head_validity_kind": "obs0",
+    "r_row": "R",
+    "amask_head": "SN_Amask_s17"
+   },
+   "k6": {
+    "share_pp": 0.05,
+    "se_k": 2.0
+   },
+   "force_cap_n": 2000.0,
+   "at_h_max_tol_m": 0.02,
+   "residual_deadband": "one value per head over its ok height stamps, gated table cells and K5 stamps (sh_core.recorded_deadband: absent = 0); a mix = every gate of the head INVALID; controls not held to it",
+   "trained_residual_deadband": "per stamp (height + K5), sh_core.deadband_parity: a trained value recorded and different from the evaluated one = a head NOTE (deadband_notes), never a refusal; malformed = the stamp INVALID",
+   "raw_keys": {
+    "slot": "sh_stand_slot",
+    "stand_eff": "p2r_stand_mode",
+    "h_cmd": "sh_h_cmd",
+    "h_lim": "sh_h_lim",
+    "restoring": "sh_restoring",
+    "q": "sh_q18",
+    "a_net": "sh_a_net"
+   },
+   "expect": {
+    "K1 R_h": "PASS",
+    "K2 R_h": "PASS",
+    "K3 R_h": "PASS",
+    "K4 R_h": "PASS",
+    "K5 R_h": "PASS",
+    "K6 R_h": "PASS"
+   },
+   "named_clause": {}
+  },
+  "exit_code": 0
+ }
+}

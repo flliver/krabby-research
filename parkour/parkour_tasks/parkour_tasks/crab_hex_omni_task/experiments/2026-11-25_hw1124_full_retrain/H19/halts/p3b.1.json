@@ -1,0 +1,26 @@
+{
+ "run": "H19",
+ "stage": "p3b",
+ "class": "GUARD",
+ "why": "free disk 138 GB < 150 GB",
+ "at": "2026-11-27T13:58:53",
+ "status": "retried",
+ "lines": [],
+ "chance_rate_sum": null,
+ "chance_rate_unmodelled": [],
+ "chance_rate_note": "each failed decisive line's chance-HALT rate from thresholds.json (PLAN Rule; reported, not capped), summed over the lines WITH a modelled rate; chance_rate_unmodelled lists the rest -- degenerate fixed-t lines (sigma_hat 0: rate None, 'degenerate/unvalidated', CHARTER 2026-10-21 decision C), live-kill and drift lines (unvalidated, no rate)",
+ "gate": null,
+ "subtree": [
+  "p3c",
+  "tstar"
+ ],
+ "options": [
+  "retry"
+ ],
+ "resolution": {
+  "by": "user",
+  "at": "2026-11-27T14:47:27",
+  "kind": "retry",
+  "why": "GUARD p3b.1 (free disk 138 GB < 150 GB) fixed with Nick's OK: Kit DDC cleared (20 GB) and the walker dry pass's raw episode npz deleted (35,800 files, 30.6 GB; log parkour/outputs/_cleanup/2026-11-27_hw1124_dry_raw/); free disk now 189 GB"
+ }
+}

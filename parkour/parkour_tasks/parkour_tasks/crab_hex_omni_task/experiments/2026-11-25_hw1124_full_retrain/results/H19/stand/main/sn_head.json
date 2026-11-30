@@ -1,0 +1,42 @@
+{
+ "stage": "sn",
+ "name": "SN_HW_a3b201c1_sn_s19",
+ "ckpt": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/stand_network/runs/SN_HW_a3b201c1_sn_s19/model_4000.pt",
+ "sha256": "e27177dd4516dfe77b516b2c3d6c176cc38bb034f2d3a09c6e895c689088bbae",
+ "train_log": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/stand_network/runs/SN_HW_a3b201c1_sn_s19/train_log.jsonl",
+ "krabby_env_sha256": "a52e1703068e09c297bbb211aa4898e1b4f89ca993fab6834144c89f9e3827fd",
+ "krabby_env_vs_f19": "equal except the worktree RSI bank path (bytes identical)",
+ "status": {
+  "arm": "mask",
+  "checkpoints": [
+   "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/stand_network/runs/SN_HW_a3b201c1_sn_s19/model_500.pt",
+   "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/stand_network/runs/SN_HW_a3b201c1_sn_s19/model_1000.pt",
+   "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/stand_network/runs/SN_HW_a3b201c1_sn_s19/model_1500.pt",
+   "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/stand_network/runs/SN_HW_a3b201c1_sn_s19/model_2000.pt",
+   "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/stand_network/runs/SN_HW_a3b201c1_sn_s19/model_2500.pt",
+   "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/stand_network/runs/SN_HW_a3b201c1_sn_s19/model_3000.pt",
+   "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/stand_network/runs/SN_HW_a3b201c1_sn_s19/model_3500.pt",
+   "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/stand_network/runs/SN_HW_a3b201c1_sn_s19/model_4000.pt"
+  ],
+  "final_checkpoint": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/stand_network/runs/SN_HW_a3b201c1_sn_s19/model_4000.pt",
+  "iterations_run": 4000,
+  "iterations_schedule": 4000,
+  "mode": "dagger",
+  "opt_steps": 64000,
+  "s_per_iter": 1.5027176007032395,
+  "status": "done",
+  "student_forwards": 96000,
+  "wall_s": 6010.870402574539
+ },
+ "args": [
+  "--mode",
+  "dagger",
+  "--arm",
+  "mask",
+  "--seed",
+  "19",
+  "--iterations",
+  "4000"
+ ],
+ "recorded_at": "2026-11-29T10:55:53"
+}

@@ -1,0 +1,20 @@
+{
+ "schema": "hwc_bake_pairing_v1",
+ "at": "2026-11-30",
+ "rule": "BAKE_PLAN step 4 (CPU, torch.equal on every tensor, key sets equal)",
+ "checks": {
+  "SN estimator_state_dict == TDR's (a3b201c1)": true,
+  "SH estimator_state_dict == TDR's (a3b201c1)": true,
+  "SH warm start == SN e27177dd (sh_head.json args --warm-sha)": true,
+  "walker_spec.json S1_SHA256 == TDR a3b201c1, REFS_NAME REFS_HW_a3b201c1": true,
+  "PICK model_state_dict (teacher) == TDR's": true,
+  "PICK estimator_state_dict == TDR's": true
+ },
+ "files": {
+  "TDR": "<MAIN>/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-28_05-20-00_H19_TDR_s19/model_31990.pt",
+  "PICK": "<MAIN>/parkour/logs/rsl_rl/crab_hex_omni_student/2026-11-28_17-07-52_H19_ST_s19/model_35000.pt",
+  "SN": "<MAIN>/parkour/outputs/omni_plan/hw1124_H19/stand/main/stand_network/runs/SN_HW_a3b201c1_sn_s19/model_4000.pt",
+  "SH": "<MAIN>/parkour/outputs/omni_plan/hw1124_H19/stand/main/stand_height/runs/SH_HW_a3b201c1_sh_s19/model_5000.pt"
+ },
+ "ok": true
+}

@@ -1,0 +1,23 @@
+{
+ "policies": {
+  "TSTAR": {
+   "checkpoint": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_14-47-43_seed19_X09_p3c_A15pB_hw1124/model_28991.pt",
+   "sha256": "108a36f47644f03a1205bae9763d8ff412fb3821980cb98fa3bea9e52e99b8ec",
+   "role": "teacher",
+   "added_at": "2026-11-27T19:16:29",
+   "note": "T* = H19_sd p3c model_28991.pt (TDR's resume point; pipeline_state.json tstar)"
+  },
+  "TDR": {
+   "checkpoint": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_19-46-19_H19_sd_TDR_s19/model_29010.pt",
+   "sha256": "de6dcb7af325120bd78c6706765713c177458e775d2e1a847a7379d9b037418f",
+   "role": "teacher",
+   "added_at": "2026-11-27T19:47:10"
+  },
+  "TCTL": {
+   "checkpoint": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_20-22-12_H19_sd_TCTL_s19/model_29010.pt",
+   "sha256": "d0cfd4f04af40d4c4a40ce11738add150f0048c16e0f9f9a3a3862f6b6a13467",
+   "role": "teacher",
+   "added_at": "2026-11-27T20:23:02"
+  }
+ }
+}

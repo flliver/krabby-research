@@ -1,0 +1,35 @@
+{
+ "name": "SHZS_RT_6d1f29be",
+ "k5_name": "SHZS_RT_6d1f29bez",
+ "ckpt": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/policy/rt_stand_net/model_5000.pt",
+ "sha256": "6f8b558e1eda9d9e795104ff79101ebfd0a1e133ac05ad7868d994bfbd3b4e4c",
+ "deadband": "0.25",
+ "walker": {
+  "ckpt": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/policy/rt_11_p3b_rough/model_29500.pt",
+  "sha256": "6d1f29be8bf4504fd53fd20018dbab38ff60c6ccb32d7bd885f3ab15eaaed3c1",
+  "env_stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/suite__omni/seed001/2026-11-29_11-59-39"
+ },
+ "head_compared": "SH_HW_a3b201c1_sh_s19",
+ "table": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/logs/zs_table/2026-11-29_19-28-15_full",
+ "rows": {
+  "height_rows": [
+   "hwalkstop__omni@1",
+   "hwalkstop__omni@2",
+   "hraise__omni@1",
+   "hraise__omni@2"
+  ],
+  "k5_rows": [
+   "suite__omni@1",
+   "suite__omni@2",
+   "walkstop__omni@1",
+   "walkstop__omni@2",
+   "field_turn__omni@1",
+   "field_hard__omni@1",
+   "field_hard__omni@2",
+   "field_hard__omni@3",
+   "field_hard__omni@4"
+  ]
+ },
+ "plant": "A15+B_hw1124",
+ "written_at": "2026-11-29T19:30:27"
+}

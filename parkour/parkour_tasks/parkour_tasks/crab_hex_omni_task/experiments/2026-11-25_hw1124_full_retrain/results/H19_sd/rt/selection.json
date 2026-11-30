@@ -1,0 +1,464 @@
+{
+ "schema": "hwc_rt_selection_v1",
+ "created": "2026-11-27T21:23:51",
+ "bands": {
+  "slopes": "b2",
+  "ledge_down": "b2"
+ },
+ "rule": "ARM 'Pick rule' (pre-registered, commit cb04f86a). G lines from readout.g_line with the frozen G rule (slopes b2, ledge_down b2, es1-2 vs TDR's RT9 rows). Suite lines from gate_read.zero_kg_check on es1 and es2, drift 0 (vs TDR's RT6 R_suite rows). z(c) = min over the 22 decisive suite lines (11 per seed) of (margin - worse_by) / se_diff, each line's own se_diff from the same call (se_diff 0: +inf if worse_by <= margin else -inf; a missing line: -inf). Q = slopes gains and ledge_down gains and neither regresses. E = Q and z > 0. Tier 1: E members with z >= 1 -> largest ledge_down diff. Tier 2: E non-empty -> largest z. Tier 3: Q non-empty -> largest z in Q, flag 'R tracking predicted marginal'. Ties: ledge_down diff within 0.010 (tier 1) or z within 0.1 (tiers 2-3) -> fewer iterations, then seed 19. Q empty -> stop and ask.",
+ "candidates": [
+  {
+   "id": "c1",
+   "run": "H19_sd_RT_s19",
+   "seed": 19,
+   "file_iter": 29029,
+   "its_after_tdr": 19,
+   "updates": 20,
+   "ckpt": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_21-05-24_H19_sd_RT_s19/model_29029.pt",
+   "sha256": "d76f9f5030981519a9dcdd2a0068841438f36a397b391d0f93f271a385d7bf13",
+   "iter": 29029,
+   "read_ok": false,
+   "G": {
+    "slopes": {
+     "row": "rt_slopes_b2__omni",
+     "band": "b2",
+     "status": "INCOMPLETE",
+     "why": [
+      "rt_slopes_b2__omni es2 d76f9f50: MISSING ['no complete stamp with this sha256 / scenario / env seed / composed env / args']",
+      "rt_slopes_b2__omni es2 de6dcb7a: MISSING ['no complete stamp with this sha256 / scenario / env seed / composed env / args']"
+     ]
+    },
+    "ledge_down": {
+     "row": "rt_ledge_down_b2__omni",
+     "band": "b2",
+     "status": "INCOMPLETE",
+     "why": [
+      "rt_ledge_down_b2__omni es1 d76f9f50: MISSING ['no complete stamp with this sha256 / scenario / env seed / composed env / args']",
+      "rt_ledge_down_b2__omni es2 d76f9f50: MISSING ['no complete stamp with this sha256 / scenario / env seed / composed env / args']",
+      "rt_ledge_down_b2__omni es1 de6dcb7a: MISSING ['no complete stamp with this sha256 / scenario / env seed / composed env / args']",
+      "rt_ledge_down_b2__omni es2 de6dcb7a: MISSING ['no complete stamp with this sha256 / scenario / env seed / composed env / args']"
+     ]
+    }
+   },
+   "suite": {
+    "env_seeds_logical": [
+     1,
+     2
+    ],
+    "its_past_p2a": 0,
+    "stamps": {
+     "new": [
+      {
+       "row": "R_suite",
+       "es": 1,
+       "sha256": "d76f9f5030981519a9dcdd2a0068841438f36a397b391d0f93f271a385d7bf13",
+       "status": "OK",
+       "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19_sd/rt/lr/RTA_d76f9f50_R_suite/suite__omni/seed001/2026-11-28_02-16-51",
+       "problems": [],
+       "notes": [],
+       "duplicates": [],
+       "code_sha": "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+       "eval_sha": "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17"
+      },
+      {
+       "row": "R_suite",
+       "es": 2,
+       "sha256": "d76f9f5030981519a9dcdd2a0068841438f36a397b391d0f93f271a385d7bf13",
+       "status": "MISSING",
+       "stamp": null,
+       "problems": [
+        "no complete stamp with this sha256 / scenario / env seed / composed env / args"
+       ],
+       "notes": [],
+       "duplicates": []
+      }
+     ],
+     "tdr": [
+      {
+       "row": "R_suite",
+       "es": 1,
+       "sha256": "de6dcb7af325120bd78c6706765713c177458e775d2e1a847a7379d9b037418f",
+       "status": "OK",
+       "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19_sd/rt/lr/RT6_de6dcb7a_R_suite/suite__omni/seed001/2026-11-28_01-54-30",
+       "problems": [],
+       "notes": [],
+       "duplicates": [],
+       "code_sha": "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+       "eval_sha": "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17"
+      },
+      {
+       "row": "R_suite",
+       "es": 2,
+       "sha256": "de6dcb7af325120bd78c6706765713c177458e775d2e1a847a7379d9b037418f",
+       "status": "MISSING",
+       "stamp": null,
+       "problems": [
+        "no complete stamp with this sha256 / scenario / env seed / composed env / args"
+       ],
+       "notes": [],
+       "duplicates": []
+      }
+     ]
+    },
+    "status": "INCOMPLETE",
+    "why": [
+     "R_suite es2 d76f9f50: MISSING ['no complete stamp with this sha256 / scenario / env seed / composed env / args']",
+     "R_suite es2 de6dcb7a: MISSING ['no complete stamp with this sha256 / scenario / env seed / composed env / args']"
+    ],
+    "lines": [],
+    "n_lines": 0,
+    "fails": []
+   },
+   "z": -Infinity,
+   "z_binding": {
+    "row": "suite es1",
+    "statistic": "track_err fwd"
+   },
+   "z_lines": [
+    {
+     "row": "suite es1",
+     "statistic": "track_err fwd",
+     "z": -Infinity,
+     "why": "missing line"
+    },
+    {
+     "row": "suite es1",
+     "statistic": "track_err side",
+     "z": -Infinity,
+     "why": "missing line"
+    },
+    {
+     "row": "suite es1",
+     "statistic": "track_err back",
+     "z": -Infinity,
+     "why": "missing line"
+    },
+    {
+     "row": "suite es1",
+     "statistic": "track_err diag",
+     "z": -Infinity,
+     "why": "missing line"
+    },
+    {
+     "row": "suite es1",
+     "statistic": "ratio move_turn",
+     "z": -Infinity,
+     "why": "missing line"
+    },
+    {
+     "row": "suite es1",
+     "statistic": "survival fwd",
+     "z": -Infinity,
+     "why": "missing line"
+    },
+    {
+     "row": "suite es1",
+     "statistic": "survival side",
+     "z": -Infinity,
+     "why": "missing line"
+    },
+    {
+     "row": "suite es1",
+     "statistic": "survival back",
+     "z": -Infinity,
+     "why": "missing line"
+    },
+    {
+     "row": "suite es1",
+     "statistic": "survival diag",
+     "z": -Infinity,
+     "why": "missing line"
+    },
+    {
+     "row": "suite es1",
+     "statistic": "facing_closed turn",
+     "z": -Infinity,
+     "why": "missing line"
+    },
+    {
+     "row": "suite es1",
+     "statistic": "yaw_progress turn",
+     "z": -Infinity,
+     "why": "missing line"
+    },
+    {
+     "row": "suite es2",
+     "statistic": "track_err fwd",
+     "z": -Infinity,
+     "why": "missing line"
+    },
+    {
+     "row": "suite es2",
+     "statistic": "track_err side",
+     "z": -Infinity,
+     "why": "missing line"
+    },
+    {
+     "row": "suite es2",
+     "statistic": "track_err back",
+     "z": -Infinity,
+     "why": "missing line"
+    },
+    {
+     "row": "suite es2",
+     "statistic": "track_err diag",
+     "z": -Infinity,
+     "why": "missing line"
+    },
+    {
+     "row": "suite es2",
+     "statistic": "ratio move_turn",
+     "z": -Infinity,
+     "why": "missing line"
+    },
+    {
+     "row": "suite es2",
+     "statistic": "survival fwd",
+     "z": -Infinity,
+     "why": "missing line"
+    },
+    {
+     "row": "suite es2",
+     "statistic": "survival side",
+     "z": -Infinity,
+     "why": "missing line"
+    },
+    {
+     "row": "suite es2",
+     "statistic": "survival back",
+     "z": -Infinity,
+     "why": "missing line"
+    },
+    {
+     "row": "suite es2",
+     "statistic": "survival diag",
+     "z": -Infinity,
+     "why": "missing line"
+    },
+    {
+     "row": "suite es2",
+     "statistic": "facing_closed turn",
+     "z": -Infinity,
+     "why": "missing line"
+    },
+    {
+     "row": "suite es2",
+     "statistic": "yaw_progress turn",
+     "z": -Infinity,
+     "why": "missing line"
+    }
+   ],
+   "z_unexpected_lines": [],
+   "ledge_down_diff": null,
+   "slopes_diff": null,
+   "Q": false,
+   "E": false
+  }
+ ],
+ "pick": {
+  "tier": "injected",
+  "winner": {
+   "id": "c1",
+   "iter": 29029,
+   "its_after_tdr": 19,
+   "seed": 19,
+   "updates": 20,
+   "run": "H19_sd_RT_s19",
+   "file_iter": 29029,
+   "ckpt": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_21-05-24_H19_sd_RT_s19/model_29029.pt",
+   "sha256": "d76f9f5030981519a9dcdd2a0068841438f36a397b391d0f93f271a385d7bf13"
+  },
+  "injected": true
+ },
+ "served_checks": {
+  "ok": true,
+  "problems": [],
+  "n_lookups": 12,
+  "n_unique": 12,
+  "real_es_served": [
+   1,
+   2
+  ],
+  "served": [
+   {
+    "rid": "rt_slopes_b2__omni",
+    "logical_es": 1,
+    "real_es": 1,
+    "sha256": "d76f9f5030981519a9dcdd2a0068841438f36a397b391d0f93f271a385d7bf13",
+    "status": "OK",
+    "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19_sd/rt/lr/RTA_d76f9f50_rt_slopes_b2/rt_slopes_b2__omni/seed001/2026-11-28_02-11-49",
+    "name_dir": "RTA_d76f9f50_rt_slopes_b2",
+    "code_sha": "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+    "eval_sha": "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+    "run_meta_seed": 1,
+    "tp_row_env_seed": 1
+   },
+   {
+    "rid": "rt_slopes_b2__omni",
+    "logical_es": 2,
+    "real_es": 2,
+    "sha256": "d76f9f5030981519a9dcdd2a0068841438f36a397b391d0f93f271a385d7bf13",
+    "status": "MISSING",
+    "stamp": null,
+    "name_dir": null,
+    "code_sha": null,
+    "eval_sha": null,
+    "run_meta_seed": null,
+    "tp_row_env_seed": null
+   },
+   {
+    "rid": "rt_slopes_b2__omni",
+    "logical_es": 1,
+    "real_es": 1,
+    "sha256": "de6dcb7af325120bd78c6706765713c177458e775d2e1a847a7379d9b037418f",
+    "status": "OK",
+    "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19_sd/rt/lr/RT9_de6dcb7a_rt_slopes_b2/rt_slopes_b2__omni/seed001/2026-11-28_02-06-39",
+    "name_dir": "RT9_de6dcb7a_rt_slopes_b2",
+    "code_sha": "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+    "eval_sha": "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+    "run_meta_seed": 1,
+    "tp_row_env_seed": 1
+   },
+   {
+    "rid": "rt_slopes_b2__omni",
+    "logical_es": 2,
+    "real_es": 2,
+    "sha256": "de6dcb7af325120bd78c6706765713c177458e775d2e1a847a7379d9b037418f",
+    "status": "MISSING",
+    "stamp": null,
+    "name_dir": null,
+    "code_sha": null,
+    "eval_sha": null,
+    "run_meta_seed": null,
+    "tp_row_env_seed": null
+   },
+   {
+    "rid": "rt_ledge_down_b2__omni",
+    "logical_es": 1,
+    "real_es": 1,
+    "sha256": "d76f9f5030981519a9dcdd2a0068841438f36a397b391d0f93f271a385d7bf13",
+    "status": "MISSING",
+    "stamp": null,
+    "name_dir": null,
+    "code_sha": null,
+    "eval_sha": null,
+    "run_meta_seed": null,
+    "tp_row_env_seed": null
+   },
+   {
+    "rid": "rt_ledge_down_b2__omni",
+    "logical_es": 2,
+    "real_es": 2,
+    "sha256": "d76f9f5030981519a9dcdd2a0068841438f36a397b391d0f93f271a385d7bf13",
+    "status": "MISSING",
+    "stamp": null,
+    "name_dir": null,
+    "code_sha": null,
+    "eval_sha": null,
+    "run_meta_seed": null,
+    "tp_row_env_seed": null
+   },
+   {
+    "rid": "rt_ledge_down_b2__omni",
+    "logical_es": 1,
+    "real_es": 1,
+    "sha256": "de6dcb7af325120bd78c6706765713c177458e775d2e1a847a7379d9b037418f",
+    "status": "MISSING",
+    "stamp": null,
+    "name_dir": null,
+    "code_sha": null,
+    "eval_sha": null,
+    "run_meta_seed": null,
+    "tp_row_env_seed": null
+   },
+   {
+    "rid": "rt_ledge_down_b2__omni",
+    "logical_es": 2,
+    "real_es": 2,
+    "sha256": "de6dcb7af325120bd78c6706765713c177458e775d2e1a847a7379d9b037418f",
+    "status": "MISSING",
+    "stamp": null,
+    "name_dir": null,
+    "code_sha": null,
+    "eval_sha": null,
+    "run_meta_seed": null,
+    "tp_row_env_seed": null
+   },
+   {
+    "rid": "R_suite",
+    "logical_es": 1,
+    "real_es": 1,
+    "sha256": "d76f9f5030981519a9dcdd2a0068841438f36a397b391d0f93f271a385d7bf13",
+    "status": "OK",
+    "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19_sd/rt/lr/RTA_d76f9f50_R_suite/suite__omni/seed001/2026-11-28_02-16-51",
+    "name_dir": "RTA_d76f9f50_R_suite",
+    "code_sha": "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+    "eval_sha": "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+    "run_meta_seed": 1,
+    "tp_row_env_seed": 1
+   },
+   {
+    "rid": "R_suite",
+    "logical_es": 2,
+    "real_es": 2,
+    "sha256": "d76f9f5030981519a9dcdd2a0068841438f36a397b391d0f93f271a385d7bf13",
+    "status": "MISSING",
+    "stamp": null,
+    "name_dir": null,
+    "code_sha": null,
+    "eval_sha": null,
+    "run_meta_seed": null,
+    "tp_row_env_seed": null
+   },
+   {
+    "rid": "R_suite",
+    "logical_es": 1,
+    "real_es": 1,
+    "sha256": "de6dcb7af325120bd78c6706765713c177458e775d2e1a847a7379d9b037418f",
+    "status": "OK",
+    "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19_sd/rt/lr/RT6_de6dcb7a_R_suite/suite__omni/seed001/2026-11-28_01-54-30",
+    "name_dir": "RT6_de6dcb7a_R_suite",
+    "code_sha": "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+    "eval_sha": "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+    "run_meta_seed": 1,
+    "tp_row_env_seed": 1
+   },
+   {
+    "rid": "R_suite",
+    "logical_es": 2,
+    "real_es": 2,
+    "sha256": "de6dcb7af325120bd78c6706765713c177458e775d2e1a847a7379d9b037418f",
+    "status": "MISSING",
+    "stamp": null,
+    "name_dir": null,
+    "code_sha": null,
+    "eval_sha": null,
+    "run_meta_seed": null,
+    "tp_row_env_seed": null
+   }
+  ]
+ },
+ "tdr": {
+  "sha256": "de6dcb7af325120bd78c6706765713c177458e775d2e1a847a7379d9b037418f",
+  "ckpt": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_19-46-19_H19_sd_TDR_s19/model_29010.pt"
+ },
+ "thresholds": {
+  "path": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/thresholds_rough_hw1124_H19_sd.json",
+  "sha256": "7287007a9438eb76c176e565804e4c8ab26fba5ffc394335e16afe398f2e70ad"
+ },
+ "injected": {
+  "by": "short post-T* dry (CHARTER D16)",
+  "what": "pick = the pool's first candidate",
+  "real": {
+   "pick": {
+    "tier": null,
+    "refuse": "screening rows unread for ['c1']"
+   },
+   "unread": [
+    "c1"
+   ],
+   "served_ok": true,
+   "error": null
+  }
+ }
+}

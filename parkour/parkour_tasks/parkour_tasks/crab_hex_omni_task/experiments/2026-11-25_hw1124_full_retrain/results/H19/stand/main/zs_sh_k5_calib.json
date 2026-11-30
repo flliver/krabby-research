@@ -1,0 +1,4820 @@
+{
+ "rows": {
+  "REFS": {
+   "name": "REFS_HW_a3b201c1",
+   "kind": "obs0",
+   "notes": [],
+   "gates": {
+    "G1": {
+     "failed": [
+      "steps_per_s suite es1",
+      "clearance_m suite es1",
+      "off_ground_share suite es1",
+      "taps_per_s suite es1",
+      "ks_m_s suite es1",
+      "steps_per_s suite es2",
+      "clearance_m suite es2",
+      "off_ground_share suite es2",
+      "taps_per_s suite es2",
+      "ks_m_s suite es2"
+     ],
+     "pending": [],
+     "na": [],
+     "partial": [],
+     "provisional": null,
+     "invalid": [],
+     "verdict": "FAIL",
+     "clauses": {
+      "steps_per_s suite es1": {
+       "value": 2.58333,
+       "line": 0.5,
+       "ok": false,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "steps",
+       "note": null
+      },
+      "clearance_m suite es1": {
+       "value": 0.07219,
+       "line": 0.05,
+       "ok": false,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "clear",
+       "note": null
+      },
+      "off_ground_share suite es1": {
+       "value": 0.32667,
+       "line": 0.1,
+       "ok": false,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "offgnd",
+       "note": null
+      },
+      "hover_episodes_per_100 suite es1": {
+       "value": 0.0,
+       "line": 5.0,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "hover",
+       "note": null
+      },
+      "taps_per_s suite es1": {
+       "value": 1.70833,
+       "line": 1.0,
+       "ok": false,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "taps",
+       "note": null
+      },
+      "ks_m_s suite es1": {
+       "value": 1.37235,
+       "line": 0.5,
+       "ok": false,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "KS",
+       "note": null
+      },
+      "steps_per_s suite es2": {
+       "value": 2.58333,
+       "line": 0.5,
+       "ok": false,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "steps",
+       "note": null
+      },
+      "clearance_m suite es2": {
+       "value": 0.07279,
+       "line": 0.05,
+       "ok": false,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "clear",
+       "note": null
+      },
+      "off_ground_share suite es2": {
+       "value": 0.32409,
+       "line": 0.1,
+       "ok": false,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "offgnd",
+       "note": null
+      },
+      "hover_episodes_per_100 suite es2": {
+       "value": 0.0,
+       "line": 5.0,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "hover",
+       "note": null
+      },
+      "taps_per_s suite es2": {
+       "value": 1.66667,
+       "line": 1.0,
+       "ok": false,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "taps",
+       "note": null
+      },
+      "ks_m_s suite es2": {
+       "value": 1.37897,
+       "line": 0.5,
+       "ok": false,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "KS",
+       "note": null
+      }
+     },
+     "sources": {
+      "REFS suite@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/suite__omni/seed001/2026-11-29_11-59-39",
+      "REFS suite@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/suite__omni/seed002/2026-11-29_12-06-35"
+     },
+     "statistic": "p2s_stand.still_clauses(p2s_stand.head_summary(suite es<k>))",
+     "z2_stand_gates_still_agrees": true,
+     "expected": "FAIL",
+     "lands": "yes",
+     "lands_why": null
+    },
+    "G2": {
+     "failed": [
+      "homed walkstop es1",
+      "settled walkstop es1",
+      "post_settle_steps_per_s walkstop es1",
+      "post_settle_taps_per_s walkstop es1",
+      "post_settle_ks_m_s walkstop es1",
+      "homed walkstop es2",
+      "settled walkstop es2",
+      "median settle walkstop es2 <= probe + 1.0 s",
+      "post_settle_steps_per_s walkstop es2",
+      "post_settle_taps_per_s walkstop es2",
+      "post_settle_ks_m_s walkstop es2"
+     ],
+     "pending": [],
+     "na": [],
+     "partial": [],
+     "provisional": null,
+     "invalid": [],
+     "verdict": "FAIL",
+     "clauses": {
+      "homed walkstop es1": {
+       "value": 0.0,
+       "line": 0.9,
+       "ok": false,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "homed",
+       "note": null
+      },
+      "settled walkstop es1": {
+       "value": 0.00333,
+       "line": 0.9,
+       "ok": false,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "settled",
+       "note": null
+      },
+      "median settle walkstop es1 <= probe + 1.0 s": {
+       "value": 2.52,
+       "line": 3.85,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "settle med",
+       "note": null
+      },
+      "post_settle_steps_per_s walkstop es1": {
+       "value": null,
+       "line": 0.5,
+       "ok": false,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "post steps",
+       "note": null
+      },
+      "post_settle_taps_per_s walkstop es1": {
+       "value": null,
+       "line": 1.0,
+       "ok": false,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "post taps",
+       "note": null
+      },
+      "post_settle_ks_m_s walkstop es1": {
+       "value": null,
+       "line": 0.5,
+       "ok": false,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "post KS",
+       "note": null
+      },
+      "homed walkstop es2": {
+       "value": 0.0,
+       "line": 0.9,
+       "ok": false,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "homed",
+       "note": null
+      },
+      "settled walkstop es2": {
+       "value": 0.0,
+       "line": 0.9,
+       "ok": false,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "settled",
+       "note": null
+      },
+      "median settle walkstop es2 <= probe + 1.0 s": {
+       "value": null,
+       "line": 3.84,
+       "ok": false,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "settle med",
+       "note": null
+      },
+      "post_settle_steps_per_s walkstop es2": {
+       "value": null,
+       "line": 0.5,
+       "ok": false,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "post steps",
+       "note": null
+      },
+      "post_settle_taps_per_s walkstop es2": {
+       "value": null,
+       "line": 1.0,
+       "ok": false,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "post taps",
+       "note": null
+      },
+      "post_settle_ks_m_s walkstop es2": {
+       "value": null,
+       "line": 0.5,
+       "ok": false,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "post KS",
+       "note": null
+      }
+     },
+     "sources": {
+      "REFS walkstop__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/walkstop__omni/seed001/2026-11-29_12-13-28",
+      "REFS walkstop__omni@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/walkstop__omni/seed002/2026-11-29_12-16-00",
+      "R walkstop__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/RH0_HW_a3b201c1/walkstop__omni/seed001/2026-11-29_12-49-11",
+      "R walkstop__omni@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/RH0_HW_a3b201c1/walkstop__omni/seed002/2026-11-29_12-51-50"
+     },
+     "statistic": "p2_read.z2_stand_gates(relative=True, probe=P2R_RSTg_s18): homed / settled / median settle / post-settle clauses",
+     "z2_stand_gates_verdict": {
+      "1": "PENDING",
+      "2": "PENDING"
+     },
+     "expected": "FAIL",
+     "lands": "yes",
+     "lands_why": null
+    },
+    "G3": {
+     "failed": [],
+     "pending": [],
+     "na": [
+      "walkstop exit-handover falls within 2 s es1 <= max(1, R's)",
+      "walkstop exit-handover falls within 2 s es2 <= max(1, R's)"
+     ],
+     "partial": [],
+     "provisional": null,
+     "invalid": [],
+     "verdict": "PASS",
+     "clauses": {
+      "walkstop stand falls (count) es1 <= 1 (Z1 floor term, hw1124 D8)": {
+       "value": 0,
+       "line": 1,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "ws falls",
+       "note": "z2_stand_gates' own rate clause (reported): walkstop stand falls per 300 es1 <= max(1, Z1) = 0.0 vs None"
+      },
+      "suite stand falls es1 == 0": {
+       "value": 0,
+       "line": 0,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "suite falls",
+       "note": null
+      },
+      "walkstop exit-handover falls within 2 s es1 <= max(1, R's)": {
+       "value": null,
+       "line": null,
+       "ok": null,
+       "state": "na",
+       "seed": 1,
+       "partial": false,
+       "short": "exit falls",
+       "note": "no run_meta.p2r_mode: a single-network eval has no stand-mode exit"
+      },
+      "walkstop stand falls (count) es2 <= 1 (Z1 floor term, hw1124 D8)": {
+       "value": 0,
+       "line": 1,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "ws falls",
+       "note": "z2_stand_gates' own rate clause (reported): walkstop stand falls per 300 es2 <= max(1, Z1) = 0.0 vs None"
+      },
+      "suite stand falls es2 == 0": {
+       "value": 0,
+       "line": 0,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "suite falls",
+       "note": null
+      },
+      "walkstop exit-handover falls within 2 s es2 <= max(1, R's)": {
+       "value": null,
+       "line": null,
+       "ok": null,
+       "state": "na",
+       "seed": 2,
+       "partial": false,
+       "short": "exit falls",
+       "note": "no run_meta.p2r_mode: a single-network eval has no stand-mode exit"
+      }
+     },
+     "sources": {
+      "REFS walkstop__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/walkstop__omni/seed001/2026-11-29_12-13-28",
+      "REFS walkstop__omni@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/walkstop__omni/seed002/2026-11-29_12-16-00",
+      "REFS suite@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/suite__omni/seed001/2026-11-29_11-59-39",
+      "REFS suite@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/suite__omni/seed002/2026-11-29_12-06-35",
+      "Z1 walkstop__omni@1": null,
+      "Z1 walkstop__omni@2": null,
+      "R walkstop__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/RH0_HW_a3b201c1/walkstop__omni/seed001/2026-11-29_12-49-11",
+      "R walkstop__omni@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/RH0_HW_a3b201c1/walkstop__omni/seed002/2026-11-29_12-51-50"
+     },
+     "statistic": "z2_stand_gates falls clause (line max(1, Z1)); p2s head_summary suite falls; p2r_hold_reads handover_falls_by_entry_phase summed (raw count per env seed, on R's denominator: exit_audit)",
+     "expected": null,
+     "lands": "reported",
+     "lands_why": null
+    },
+    "G4": {
+     "failed": [],
+     "pending": [],
+     "na": [],
+     "partial": [],
+     "provisional": null,
+     "invalid": [],
+     "verdict": "PASS",
+     "clauses": {
+      "field_hard es1+2+3+4 completion >= REFS - max(0.05, 2 SE)": {
+       "value": 0.945,
+       "line": 0.8949999999999999,
+       "ok": true,
+       "state": "eval",
+       "seed": null,
+       "partial": false,
+       "short": "field_hard",
+       "note": "n=400 vs REFS 0.9450 n=400, SE 0.0161"
+      },
+      "field_turn es1 completion >= REFS - max(0.05, band)": {
+       "value": 1.0,
+       "line": 0.95,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "field_turn",
+       "note": "band 0.0400 = max(binom_se(REFS 1.000, n=100), 0.04); es1 only (REFS and R have no field_turn es2)"
+      },
+      "field_turn__omni@1 stand-fall rate <= HOLD + 2 SE(diff)": {
+       "value": 0.0,
+       "line": 0.0,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "stand-fall FT",
+       "note": null
+      },
+      "field_hard__omni@1-4 stand-fall rate <= HOLD + 2 SE(diff)": {
+       "value": 0.0,
+       "line": 0.0,
+       "ok": true,
+       "state": "eval",
+       "seed": null,
+       "partial": false,
+       "short": "stand-fall FH",
+       "note": null
+      }
+     },
+     "sources": {
+      "REFS field_turn__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/field_turn__omni/seed001/2026-11-29_12-32-56",
+      "REFS field_hard__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/field_hard__omni/seed001/2026-11-29_12-18-32",
+      "REFS field_hard__omni@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/field_hard__omni/seed002/2026-11-29_12-22-08",
+      "REFS field_hard__omni@3": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/field_hard__omni/seed003/2026-11-29_12-25-43",
+      "REFS field_hard__omni@4": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/field_hard__omni/seed004/2026-11-29_12-29-19",
+      "HOLD field_turn__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/HOLD_HW_a3b201c1/field_turn__omni/seed001/2026-11-29_13-44-19",
+      "HOLD field_hard__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/HOLD_HW_a3b201c1/field_hard__omni/seed001/2026-11-29_13-30-07",
+      "HOLD field_hard__omni@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/HOLD_HW_a3b201c1/field_hard__omni/seed002/2026-11-29_13-33-40",
+      "HOLD field_hard__omni@3": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/HOLD_HW_a3b201c1/field_hard__omni/seed003/2026-11-29_13-37-12",
+      "HOLD field_hard__omni@4": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/HOLD_HW_a3b201c1/field_hard__omni/seed004/2026-11-29_13-40-44"
+     },
+     "statistic": "p2s_verdict OBSTACLE LOSS field_hard line (se_need); p2s_cost field_turn band; z2_field_vs_hold stand-fall clause on field_turn es1 + field_hard pooled",
+     "fh_source": null,
+     "reported": {
+      "z2_field_vs_hold default rows (FT es1, FH es1)": {
+       "field_turn__omni@1 stand-fall rate <= HOLD + 2 SE(diff)": [
+        0.0,
+        0.0,
+        true
+       ],
+       "field_turn__omni@1 completion >= HOLD - 2 SE(diff)": [
+        1.0,
+        1.0,
+        true
+       ],
+       "field_hard__omni@1 stand-fall rate <= HOLD + 2 SE(diff)": [
+        0.0,
+        0.0,
+        true
+       ],
+       "field_hard__omni@1 completion >= HOLD - 2 SE(diff)": [
+        0.9,
+        0.8755016778712432,
+        true
+       ]
+      },
+      "completion vs HOLD (pooled rows)": {
+       "field_turn__omni@1 completion >= HOLD - 2 SE(diff)": [
+        1.0,
+        1.0,
+        true
+       ],
+       "field_hard__omni@1-4 completion >= HOLD - 2 SE(diff)": [
+        0.945,
+        0.9156061330347041,
+        true
+       ]
+      },
+      "field_hard pooled stand falls": {
+       "falls": 0,
+       "n": 400
+      },
+      "HOLD field_hard pooled": [
+       0.9475,
+       400
+      ],
+      "HOLD field_hard stand falls": {
+       "falls": 0,
+       "n": 400
+      }
+     },
+     "expected": null,
+     "lands": "reported",
+     "lands_why": null
+    },
+    "G5": {
+     "failed": [],
+     "pending": [],
+     "na": [],
+     "partial": [],
+     "provisional": null,
+     "invalid": [],
+     "verdict": "PASS",
+     "clauses": {
+      "walkstop onset median es1 <= REFS + max(0.3, band)": {
+       "value": 0.14,
+       "line": 0.44,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "onset",
+       "note": null
+      },
+      "walkstop onset stalls es1 <= REFS + 1": {
+       "value": 0,
+       "line": 1,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "stalls",
+       "note": "0 stalled of 200 move holds reached (0 not reached: the episode ended first, G3's); REFS 0 of 200; walkstop_read onset_censored 0"
+      },
+      "walkstop onset median es2 <= REFS + max(0.3, band)": {
+       "value": 0.14,
+       "line": 0.44,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "onset",
+       "note": null
+      },
+      "walkstop onset stalls es2 <= REFS + 1": {
+       "value": 0,
+       "line": 1,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "stalls",
+       "note": "0 stalled of 200 move holds reached (0 not reached: the episode ended first, G3's); REFS 0 of 200; walkstop_read onset_censored 0"
+      },
+      "walkstop onset median pooled es1+es2 <= REFS + max(0.3, band) (p2s_cost)": {
+       "value": 0.14,
+       "line": 0.44,
+       "ok": true,
+       "state": "eval",
+       "seed": null,
+       "partial": false,
+       "short": "onset pooled",
+       "note": null
+      },
+      "suite es1 |body height - REFS| <= 0.03": {
+       "value": 0.0,
+       "line": 0.03,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "height suite",
+       "note": null
+      },
+      "walkstop es1 |body height - REFS| <= 0.03": {
+       "value": 0.0,
+       "line": 0.03,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "height walkstop",
+       "note": null
+      },
+      "suite es2 |body height - REFS| <= 0.03": {
+       "value": 0.0,
+       "line": 0.03,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "height suite",
+       "note": null
+      },
+      "walkstop es2 |body height - REFS| <= 0.03": {
+       "value": 0.0,
+       "line": 0.03,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "height walkstop",
+       "note": null
+      }
+     },
+     "sources": {
+      "REFS walkstop__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/walkstop__omni/seed001/2026-11-29_12-13-28",
+      "REFS walkstop__omni@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/walkstop__omni/seed002/2026-11-29_12-16-00",
+      "REFS suite@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/suite__omni/seed001/2026-11-29_11-59-39",
+      "REFS suite@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/suite__omni/seed002/2026-11-29_12-06-35"
+     },
+     "statistic": "p2s_cost onset (walkstop_read median, p2s_stand_bands onset band) per seed + pooled; onset stalls (p2s_stand.stand_onset_pairs / episode_onset_latency on reached move holds) per seed vs REFS + 1; z2_height_vs_refs (suite + walkstop, per seed)",
+     "stalls": {
+      "es1": {
+       "head": {
+        "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/walkstop__omni/seed001/2026-11-29_12-13-28",
+        "n_episodes": 100,
+        "pairs_per_episode": 2,
+        "reached": 200,
+        "stalled": 0,
+        "unreached": 0,
+        "stalled_by_pair": {
+         "lat_l": 0,
+         "back": 0
+        }
+       },
+       "refs": {
+        "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/walkstop__omni/seed001/2026-11-29_12-13-28",
+        "n_episodes": 100,
+        "pairs_per_episode": 2,
+        "reached": 200,
+        "stalled": 0,
+        "unreached": 0,
+        "stalled_by_pair": {
+         "lat_l": 0,
+         "back": 0
+        }
+       }
+      },
+      "es2": {
+       "head": {
+        "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/walkstop__omni/seed002/2026-11-29_12-16-00",
+        "n_episodes": 100,
+        "pairs_per_episode": 2,
+        "reached": 200,
+        "stalled": 0,
+        "unreached": 0,
+        "stalled_by_pair": {
+         "lat_l": 0,
+         "back": 0
+        }
+       },
+       "refs": {
+        "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/walkstop__omni/seed002/2026-11-29_12-16-00",
+        "n_episodes": 100,
+        "pairs_per_episode": 2,
+        "reached": 200,
+        "stalled": 0,
+        "unreached": 0,
+        "stalled_by_pair": {
+         "lat_l": 0,
+         "back": 0
+        }
+       }
+      }
+     },
+     "onset_band": 0.1,
+     "onset": {
+      "head_pooled": 0.14,
+      "refs_pooled": 0.14,
+      "head_es1": 0.14,
+      "head_es2": 0.14,
+      "refs_es1": 0.14,
+      "refs_es2": 0.14
+     },
+     "heights": {
+      "suite es1": [
+       0.94332,
+       0.94332
+      ],
+      "walkstop es1": [
+       0.94489,
+       0.94489
+      ],
+      "suite es2": [
+       0.94366,
+       0.94366
+      ],
+      "walkstop es2": [
+       0.9445,
+       0.9445
+      ]
+     },
+     "expected": null,
+     "lands": "reported",
+     "lands_why": null
+    }
+   },
+   "reported": {
+    "es1": {
+     "six_down suite (steady)": 0.0,
+     "six_down walkstop (last 5 s)": 0.0,
+     "hip_yaw_mean_deg walkstop": 2.12782,
+     "hip_yaw_max_deg walkstop": 13.75089,
+     "hip_yaw_mean_deg suite": 2.11028,
+     "settle_median_s walkstop": 2.52,
+     "settle_median_s suite": 0.54,
+     "KS suite stand": 1.37235,
+     "KS walkstop stands (pooled median)": 1.36711,
+     "post-settle KS walkstop": null
+    },
+    "es2": {
+     "six_down suite (steady)": 0.0,
+     "six_down walkstop (last 5 s)": 0.0,
+     "hip_yaw_mean_deg walkstop": 2.17575,
+     "hip_yaw_max_deg walkstop": 14.12192,
+     "hip_yaw_mean_deg suite": 2.16343,
+     "settle_median_s walkstop": null,
+     "settle_median_s suite": null,
+     "KS suite stand": 1.37897,
+     "KS walkstop stands (pooled median)": 1.37309,
+     "post-settle KS walkstop": null
+    }
+   },
+   "validity": {
+    "suite@1": [],
+    "suite@2": [],
+    "walkstop__omni@1": [],
+    "walkstop__omni@2": [],
+    "field_turn__omni@1": [],
+    "field_hard__omni@1": [],
+    "field_hard__omni@2": [],
+    "field_hard__omni@3": [],
+    "field_hard__omni@4": []
+   },
+   "bypassed_p2_read_reasons": {
+    "suite@1": [
+     "REFS_HW_a3b201c1 suite@1: KRABBY_OMNI_STAND_OBS='0', want 'clock'"
+    ],
+    "suite@2": [
+     "REFS_HW_a3b201c1 suite@2: KRABBY_OMNI_STAND_OBS='0', want 'clock'"
+    ],
+    "walkstop__omni@1": [
+     "REFS_HW_a3b201c1 walkstop__omni@1: KRABBY_OMNI_STAND_OBS='0', want 'clock'"
+    ],
+    "walkstop__omni@2": [
+     "REFS_HW_a3b201c1 walkstop__omni@2: KRABBY_OMNI_STAND_OBS='0', want 'clock'"
+    ],
+    "field_turn__omni@1": [
+     "REFS_HW_a3b201c1 field_turn__omni@1: KRABBY_OMNI_STAND_OBS='0', want 'clock'"
+    ],
+    "field_hard__omni@1": [
+     "REFS_HW_a3b201c1 field_hard__omni@1: KRABBY_OMNI_STAND_OBS='0', want 'clock'"
+    ],
+    "field_hard__omni@2": [
+     "REFS_HW_a3b201c1 field_hard__omni@2: KRABBY_OMNI_STAND_OBS='0', want 'clock'"
+    ],
+    "field_hard__omni@3": [
+     "REFS_HW_a3b201c1 field_hard__omni@3: KRABBY_OMNI_STAND_OBS='0', want 'clock'"
+    ],
+    "field_hard__omni@4": [
+     "REFS_HW_a3b201c1 field_hard__omni@4: KRABBY_OMNI_STAND_OBS='0', want 'clock'"
+    ]
+   },
+   "stamps": {
+    "suite@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/suite__omni/seed001/2026-11-29_11-59-39",
+    "suite@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/suite__omni/seed002/2026-11-29_12-06-35",
+    "walkstop__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/walkstop__omni/seed001/2026-11-29_12-13-28",
+    "walkstop__omni@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/walkstop__omni/seed002/2026-11-29_12-16-00",
+    "field_turn__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/field_turn__omni/seed001/2026-11-29_12-32-56",
+    "field_hard__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/field_hard__omni/seed001/2026-11-29_12-18-32",
+    "field_hard__omni@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/field_hard__omni/seed002/2026-11-29_12-22-08",
+    "field_hard__omni@3": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/field_hard__omni/seed003/2026-11-29_12-25-43",
+    "field_hard__omni@4": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/field_hard__omni/seed004/2026-11-29_12-29-19"
+   },
+   "p2r_mode": {
+    "suite@1": null,
+    "suite@2": null,
+    "walkstop__omni@1": null,
+    "walkstop__omni@2": null,
+    "field_turn__omni@1": null,
+    "field_hard__omni@1": null,
+    "field_hard__omni@2": null,
+    "field_hard__omni@3": null,
+    "field_hard__omni@4": null
+   },
+   "code_state": {
+    "suite@1": [
+     "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+     "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+     false
+    ],
+    "suite@2": [
+     "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+     "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+     false
+    ],
+    "walkstop__omni@1": [
+     "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+     "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+     false
+    ],
+    "walkstop__omni@2": [
+     "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+     "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+     false
+    ],
+    "field_turn__omni@1": [
+     "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+     "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+     false
+    ],
+    "field_hard__omni@1": [
+     "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+     "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+     false
+    ],
+    "field_hard__omni@2": [
+     "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+     "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+     false
+    ],
+    "field_hard__omni@3": [
+     "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+     "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+     false
+    ],
+    "field_hard__omni@4": [
+     "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+     "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+     false
+    ]
+   },
+   "fh_source": null,
+   "z2_stand_gates": {
+    "1": {
+     "verdict": "PENDING",
+     "pending": [
+      "Z1 walkstop es1 Z2 read (the stand-falls line)"
+     ]
+    },
+    "2": {
+     "verdict": "PENDING",
+     "pending": [
+      "Z1 walkstop es2 Z2 read (the stand-falls line)"
+     ]
+    }
+   },
+   "exit_reads": {
+    "1": {
+     "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/walkstop__omni/seed001/2026-11-29_12-13-28",
+     "has_p2r_mode": false,
+     "n_raw_episodes": 100,
+     "n_mode_episodes": 0,
+     "hold_reads": {
+      "n_episodes": 0,
+      "stand_mode_share_by_label": {},
+      "falls_in_stand_mode": 0,
+      "handover_falls_by_entry_phase": {}
+     },
+     "status": "no_mode",
+     "count": null
+    },
+    "2": {
+     "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/walkstop__omni/seed002/2026-11-29_12-16-00",
+     "has_p2r_mode": false,
+     "n_raw_episodes": 100,
+     "n_mode_episodes": 0,
+     "hold_reads": {
+      "n_episodes": 0,
+      "stand_mode_share_by_label": {},
+      "falls_in_stand_mode": 0,
+      "handover_falls_by_entry_phase": {}
+     },
+     "status": "no_mode",
+     "count": null
+    }
+   },
+   "onset_split": {
+    "1": {
+     "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/walkstop__omni/seed001/2026-11-29_12-13-28",
+     "n_episodes": 100,
+     "pairs_per_episode": 2,
+     "reached": 200,
+     "stalled": 0,
+     "unreached": 0,
+     "stalled_by_pair": {
+      "lat_l": 0,
+      "back": 0
+     }
+    },
+    "2": {
+     "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/walkstop__omni/seed002/2026-11-29_12-16-00",
+     "n_episodes": 100,
+     "pairs_per_episode": 2,
+     "reached": 200,
+     "stalled": 0,
+     "unreached": 0,
+     "stalled_by_pair": {
+      "lat_l": 0,
+      "back": 0
+     }
+    }
+   },
+   "stand_net_arm": null
+  },
+  "HOLD": {
+   "name": "HOLD_HW_a3b201c1",
+   "kind": "tier1",
+   "notes": [],
+   "gates": {
+    "G1": {
+     "failed": [],
+     "pending": [],
+     "na": [],
+     "partial": [],
+     "provisional": null,
+     "invalid": [],
+     "verdict": "PASS",
+     "clauses": {
+      "steps_per_s suite es1": {
+       "value": 0.0,
+       "line": 0.5,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "steps",
+       "note": null
+      },
+      "clearance_m suite es1": {
+       "value": 1e-05,
+       "line": 0.05,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "clear",
+       "note": null
+      },
+      "off_ground_share suite es1": {
+       "value": 0.0,
+       "line": 0.1,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "offgnd",
+       "note": null
+      },
+      "hover_episodes_per_100 suite es1": {
+       "value": 0.0,
+       "line": 5.0,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "hover",
+       "note": null
+      },
+      "taps_per_s suite es1": {
+       "value": 0.0,
+       "line": 1.0,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "taps",
+       "note": null
+      },
+      "ks_m_s suite es1": {
+       "value": 0.07439,
+       "line": 0.5,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "KS",
+       "note": null
+      },
+      "steps_per_s suite es2": {
+       "value": 0.0,
+       "line": 0.5,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "steps",
+       "note": null
+      },
+      "clearance_m suite es2": {
+       "value": 1e-05,
+       "line": 0.05,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "clear",
+       "note": null
+      },
+      "off_ground_share suite es2": {
+       "value": 0.0,
+       "line": 0.1,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "offgnd",
+       "note": null
+      },
+      "hover_episodes_per_100 suite es2": {
+       "value": 0.0,
+       "line": 5.0,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "hover",
+       "note": null
+      },
+      "taps_per_s suite es2": {
+       "value": 0.0,
+       "line": 1.0,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "taps",
+       "note": null
+      },
+      "ks_m_s suite es2": {
+       "value": 0.06808,
+       "line": 0.5,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "KS",
+       "note": null
+      }
+     },
+     "sources": {
+      "HOLD suite@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/HOLD_HW_a3b201c1/suite__omni/seed001/2026-11-29_13-11-22",
+      "HOLD suite@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/HOLD_HW_a3b201c1/suite__omni/seed002/2026-11-29_13-18-08"
+     },
+     "statistic": "p2s_stand.still_clauses(p2s_stand.head_summary(suite es<k>))",
+     "z2_stand_gates_still_agrees": true,
+     "expected": "PASS",
+     "lands": "yes",
+     "lands_why": null
+    },
+    "G2": {
+     "failed": [
+      "homed walkstop es1",
+      "settled walkstop es1",
+      "post_settle_steps_per_s walkstop es1",
+      "post_settle_taps_per_s walkstop es1",
+      "post_settle_ks_m_s walkstop es1",
+      "homed walkstop es2",
+      "settled walkstop es2",
+      "median settle walkstop es2 <= probe + 1.0 s",
+      "post_settle_steps_per_s walkstop es2",
+      "post_settle_taps_per_s walkstop es2",
+      "post_settle_ks_m_s walkstop es2"
+     ],
+     "pending": [],
+     "na": [],
+     "partial": [],
+     "provisional": null,
+     "invalid": [],
+     "verdict": "FAIL",
+     "clauses": {
+      "homed walkstop es1": {
+       "value": 0.0,
+       "line": 0.9,
+       "ok": false,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "homed",
+       "note": null
+      },
+      "settled walkstop es1": {
+       "value": 0.00333,
+       "line": 0.9,
+       "ok": false,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "settled",
+       "note": null
+      },
+      "median settle walkstop es1 <= probe + 1.0 s": {
+       "value": 0.04,
+       "line": 3.85,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "settle med",
+       "note": null
+      },
+      "post_settle_steps_per_s walkstop es1": {
+       "value": null,
+       "line": 0.5,
+       "ok": false,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "post steps",
+       "note": null
+      },
+      "post_settle_taps_per_s walkstop es1": {
+       "value": null,
+       "line": 1.0,
+       "ok": false,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "post taps",
+       "note": null
+      },
+      "post_settle_ks_m_s walkstop es1": {
+       "value": null,
+       "line": 0.5,
+       "ok": false,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "post KS",
+       "note": null
+      },
+      "homed walkstop es2": {
+       "value": 0.0,
+       "line": 0.9,
+       "ok": false,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "homed",
+       "note": null
+      },
+      "settled walkstop es2": {
+       "value": 0.0,
+       "line": 0.9,
+       "ok": false,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "settled",
+       "note": null
+      },
+      "median settle walkstop es2 <= probe + 1.0 s": {
+       "value": null,
+       "line": 3.84,
+       "ok": false,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "settle med",
+       "note": null
+      },
+      "post_settle_steps_per_s walkstop es2": {
+       "value": null,
+       "line": 0.5,
+       "ok": false,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "post steps",
+       "note": null
+      },
+      "post_settle_taps_per_s walkstop es2": {
+       "value": null,
+       "line": 1.0,
+       "ok": false,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "post taps",
+       "note": null
+      },
+      "post_settle_ks_m_s walkstop es2": {
+       "value": null,
+       "line": 0.5,
+       "ok": false,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "post KS",
+       "note": null
+      }
+     },
+     "sources": {
+      "HOLD walkstop__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/HOLD_HW_a3b201c1/walkstop__omni/seed001/2026-11-29_13-24-57",
+      "HOLD walkstop__omni@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/HOLD_HW_a3b201c1/walkstop__omni/seed002/2026-11-29_13-27-31",
+      "R walkstop__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/RH0_HW_a3b201c1/walkstop__omni/seed001/2026-11-29_12-49-11",
+      "R walkstop__omni@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/RH0_HW_a3b201c1/walkstop__omni/seed002/2026-11-29_12-51-50"
+     },
+     "statistic": "p2_read.z2_stand_gates(relative=True, probe=P2R_RSTg_s18): homed / settled / median settle / post-settle clauses",
+     "z2_stand_gates_verdict": {
+      "1": "PENDING",
+      "2": "PENDING"
+     },
+     "expected": "FAIL",
+     "lands": "yes",
+     "lands_why": null
+    },
+    "G3": {
+     "failed": [],
+     "pending": [],
+     "na": [],
+     "partial": [],
+     "provisional": null,
+     "invalid": [],
+     "verdict": "PASS",
+     "clauses": {
+      "walkstop stand falls (count) es1 <= 1 (Z1 floor term, hw1124 D8)": {
+       "value": 0,
+       "line": 1,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "ws falls",
+       "note": "z2_stand_gates' own rate clause (reported): walkstop stand falls per 300 es1 <= max(1, Z1) = 0.0 vs None"
+      },
+      "suite stand falls es1 == 0": {
+       "value": 0,
+       "line": 0,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "suite falls",
+       "note": null
+      },
+      "walkstop exit-handover falls within 2 s es1 <= max(1, R's)": {
+       "value": 0,
+       "line": 1,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "exit falls",
+       "note": "0 falls in 200 exits (design 200, R 200); exits not made: 0 after a stand-mode fall (the stand-falls clause's), 0 otherwise"
+      },
+      "walkstop stand falls (count) es2 <= 1 (Z1 floor term, hw1124 D8)": {
+       "value": 0,
+       "line": 1,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "ws falls",
+       "note": "z2_stand_gates' own rate clause (reported): walkstop stand falls per 300 es2 <= max(1, Z1) = 0.0 vs None"
+      },
+      "suite stand falls es2 == 0": {
+       "value": 0,
+       "line": 0,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "suite falls",
+       "note": null
+      },
+      "walkstop exit-handover falls within 2 s es2 <= max(1, R's)": {
+       "value": 0,
+       "line": 1,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "exit falls",
+       "note": "0 falls in 200 exits (design 200, R 200); exits not made: 0 after a stand-mode fall (the stand-falls clause's), 0 otherwise"
+      }
+     },
+     "sources": {
+      "HOLD walkstop__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/HOLD_HW_a3b201c1/walkstop__omni/seed001/2026-11-29_13-24-57",
+      "HOLD walkstop__omni@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/HOLD_HW_a3b201c1/walkstop__omni/seed002/2026-11-29_13-27-31",
+      "HOLD suite@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/HOLD_HW_a3b201c1/suite__omni/seed001/2026-11-29_13-11-22",
+      "HOLD suite@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/HOLD_HW_a3b201c1/suite__omni/seed002/2026-11-29_13-18-08",
+      "Z1 walkstop__omni@1": null,
+      "Z1 walkstop__omni@2": null,
+      "R walkstop__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/RH0_HW_a3b201c1/walkstop__omni/seed001/2026-11-29_12-49-11",
+      "R walkstop__omni@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/RH0_HW_a3b201c1/walkstop__omni/seed002/2026-11-29_12-51-50"
+     },
+     "statistic": "z2_stand_gates falls clause (line max(1, Z1)); p2s head_summary suite falls; p2r_hold_reads handover_falls_by_entry_phase summed (raw count per env seed, on R's denominator: exit_audit)",
+     "expected": "PASS",
+     "lands": "yes",
+     "lands_why": null
+    },
+    "G4": {
+     "failed": [],
+     "pending": [],
+     "na": [],
+     "partial": [],
+     "provisional": null,
+     "invalid": [],
+     "verdict": "PASS",
+     "clauses": {
+      "field_hard es1+2+3+4 completion >= REFS - max(0.05, 2 SE)": {
+       "value": 0.9475,
+       "line": 0.8949999999999999,
+       "ok": true,
+       "state": "eval",
+       "seed": null,
+       "partial": false,
+       "short": "field_hard",
+       "note": "n=400 vs REFS 0.9450 n=400, SE 0.0159"
+      },
+      "field_turn es1 completion >= REFS - max(0.05, band)": {
+       "value": 1.0,
+       "line": 0.95,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "field_turn",
+       "note": "band 0.0400 = max(binom_se(REFS 1.000, n=100), 0.04); es1 only (REFS and R have no field_turn es2)"
+      },
+      "field_turn__omni@1 stand-fall rate <= HOLD + 2 SE(diff)": {
+       "value": 0.0,
+       "line": 0.0,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "stand-fall FT",
+       "note": null
+      },
+      "field_hard__omni@1-4 stand-fall rate <= HOLD + 2 SE(diff)": {
+       "value": 0.0,
+       "line": 0.0,
+       "ok": true,
+       "state": "eval",
+       "seed": null,
+       "partial": false,
+       "short": "stand-fall FH",
+       "note": null
+      }
+     },
+     "sources": {
+      "HOLD field_turn__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/HOLD_HW_a3b201c1/field_turn__omni/seed001/2026-11-29_13-44-19",
+      "HOLD field_hard__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/HOLD_HW_a3b201c1/field_hard__omni/seed001/2026-11-29_13-30-07",
+      "HOLD field_hard__omni@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/HOLD_HW_a3b201c1/field_hard__omni/seed002/2026-11-29_13-33-40",
+      "HOLD field_hard__omni@3": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/HOLD_HW_a3b201c1/field_hard__omni/seed003/2026-11-29_13-37-12",
+      "HOLD field_hard__omni@4": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/HOLD_HW_a3b201c1/field_hard__omni/seed004/2026-11-29_13-40-44",
+      "REFS field_turn__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/field_turn__omni/seed001/2026-11-29_12-32-56",
+      "REFS field_hard__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/field_hard__omni/seed001/2026-11-29_12-18-32",
+      "REFS field_hard__omni@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/field_hard__omni/seed002/2026-11-29_12-22-08",
+      "REFS field_hard__omni@3": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/field_hard__omni/seed003/2026-11-29_12-25-43",
+      "REFS field_hard__omni@4": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/field_hard__omni/seed004/2026-11-29_12-29-19"
+     },
+     "statistic": "p2s_verdict OBSTACLE LOSS field_hard line (se_need); p2s_cost field_turn band; z2_field_vs_hold stand-fall clause on field_turn es1 + field_hard pooled",
+     "fh_source": null,
+     "reported": {
+      "z2_field_vs_hold default rows (FT es1, FH es1)": {
+       "field_turn__omni@1 stand-fall rate <= HOLD + 2 SE(diff)": [
+        0.0,
+        0.0,
+        true
+       ],
+       "field_turn__omni@1 completion >= HOLD - 2 SE(diff)": [
+        1.0,
+        1.0,
+        true
+       ],
+       "field_hard__omni@1 stand-fall rate <= HOLD + 2 SE(diff)": [
+        0.0,
+        0.0,
+        true
+       ],
+       "field_hard__omni@1 completion >= HOLD - 2 SE(diff)": [
+        0.95,
+        0.8883558599703102,
+        true
+       ]
+      },
+      "completion vs HOLD (pooled rows)": {
+       "field_turn__omni@1 completion >= HOLD - 2 SE(diff)": [
+        1.0,
+        1.0,
+        true
+       ],
+       "field_hard__omni@1-4 completion >= HOLD - 2 SE(diff)": [
+        0.9475,
+        0.9159583608542612,
+        true
+       ]
+      },
+      "field_hard pooled stand falls": {
+       "falls": 0,
+       "n": 400
+      },
+      "HOLD field_hard pooled": [
+       0.9475,
+       400
+      ],
+      "HOLD field_hard stand falls": {
+       "falls": 0,
+       "n": 400
+      }
+     },
+     "expected": "PASS",
+     "lands": "yes",
+     "lands_why": null
+    },
+    "G5": {
+     "failed": [],
+     "pending": [],
+     "na": [],
+     "partial": [],
+     "provisional": null,
+     "invalid": [],
+     "verdict": "PASS",
+     "clauses": {
+      "walkstop onset median es1 <= REFS + max(0.3, band)": {
+       "value": 0.13,
+       "line": 0.44,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "onset",
+       "note": null
+      },
+      "walkstop onset stalls es1 <= REFS + 1": {
+       "value": 0,
+       "line": 1,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "stalls",
+       "note": "0 stalled of 200 move holds reached (0 not reached: the episode ended first, G3's); REFS 0 of 200; walkstop_read onset_censored 0"
+      },
+      "walkstop onset median es2 <= REFS + max(0.3, band)": {
+       "value": 0.12,
+       "line": 0.44,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "onset",
+       "note": null
+      },
+      "walkstop onset stalls es2 <= REFS + 1": {
+       "value": 0,
+       "line": 1,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "stalls",
+       "note": "0 stalled of 200 move holds reached (0 not reached: the episode ended first, G3's); REFS 0 of 200; walkstop_read onset_censored 0"
+      },
+      "walkstop onset median pooled es1+es2 <= REFS + max(0.3, band) (p2s_cost)": {
+       "value": 0.12,
+       "line": 0.44,
+       "ok": true,
+       "state": "eval",
+       "seed": null,
+       "partial": false,
+       "short": "onset pooled",
+       "note": null
+      },
+      "suite es1 |body height - REFS| <= 0.03": {
+       "value": 0.024720000000000075,
+       "line": 0.03,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "height suite",
+       "note": null
+      },
+      "walkstop es1 |body height - REFS| <= 0.03": {
+       "value": 0.028819999999999957,
+       "line": 0.03,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "height walkstop",
+       "note": null
+      },
+      "suite es2 |body height - REFS| <= 0.03": {
+       "value": 0.02571000000000001,
+       "line": 0.03,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "height suite",
+       "note": null
+      },
+      "walkstop es2 |body height - REFS| <= 0.03": {
+       "value": 0.028290000000000037,
+       "line": 0.03,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "height walkstop",
+       "note": null
+      }
+     },
+     "sources": {
+      "HOLD walkstop__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/HOLD_HW_a3b201c1/walkstop__omni/seed001/2026-11-29_13-24-57",
+      "HOLD walkstop__omni@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/HOLD_HW_a3b201c1/walkstop__omni/seed002/2026-11-29_13-27-31",
+      "HOLD suite@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/HOLD_HW_a3b201c1/suite__omni/seed001/2026-11-29_13-11-22",
+      "HOLD suite@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/HOLD_HW_a3b201c1/suite__omni/seed002/2026-11-29_13-18-08",
+      "REFS walkstop__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/walkstop__omni/seed001/2026-11-29_12-13-28",
+      "REFS walkstop__omni@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/walkstop__omni/seed002/2026-11-29_12-16-00",
+      "REFS suite@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/suite__omni/seed001/2026-11-29_11-59-39",
+      "REFS suite@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/suite__omni/seed002/2026-11-29_12-06-35"
+     },
+     "statistic": "p2s_cost onset (walkstop_read median, p2s_stand_bands onset band) per seed + pooled; onset stalls (p2s_stand.stand_onset_pairs / episode_onset_latency on reached move holds) per seed vs REFS + 1; z2_height_vs_refs (suite + walkstop, per seed)",
+     "stalls": {
+      "es1": {
+       "head": {
+        "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/HOLD_HW_a3b201c1/walkstop__omni/seed001/2026-11-29_13-24-57",
+        "n_episodes": 100,
+        "pairs_per_episode": 2,
+        "reached": 200,
+        "stalled": 0,
+        "unreached": 0,
+        "stalled_by_pair": {
+         "lat_l": 0,
+         "back": 0
+        }
+       },
+       "refs": {
+        "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/walkstop__omni/seed001/2026-11-29_12-13-28",
+        "n_episodes": 100,
+        "pairs_per_episode": 2,
+        "reached": 200,
+        "stalled": 0,
+        "unreached": 0,
+        "stalled_by_pair": {
+         "lat_l": 0,
+         "back": 0
+        }
+       }
+      },
+      "es2": {
+       "head": {
+        "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/HOLD_HW_a3b201c1/walkstop__omni/seed002/2026-11-29_13-27-31",
+        "n_episodes": 100,
+        "pairs_per_episode": 2,
+        "reached": 200,
+        "stalled": 0,
+        "unreached": 0,
+        "stalled_by_pair": {
+         "lat_l": 0,
+         "back": 0
+        }
+       },
+       "refs": {
+        "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/walkstop__omni/seed002/2026-11-29_12-16-00",
+        "n_episodes": 100,
+        "pairs_per_episode": 2,
+        "reached": 200,
+        "stalled": 0,
+        "unreached": 0,
+        "stalled_by_pair": {
+         "lat_l": 0,
+         "back": 0
+        }
+       }
+      }
+     },
+     "onset_band": 0.1,
+     "onset": {
+      "head_pooled": 0.12,
+      "refs_pooled": 0.14,
+      "head_es1": 0.13,
+      "head_es2": 0.12,
+      "refs_es1": 0.14,
+      "refs_es2": 0.14
+     },
+     "heights": {
+      "suite es1": [
+       0.9186,
+       0.94332
+      ],
+      "walkstop es1": [
+       0.91607,
+       0.94489
+      ],
+      "suite es2": [
+       0.91795,
+       0.94366
+      ],
+      "walkstop es2": [
+       0.91621,
+       0.9445
+      ]
+     },
+     "expected": "PASS",
+     "lands": "yes",
+     "lands_why": null
+    }
+   },
+   "reported": {
+    "es1": {
+     "six_down suite (steady)": 0.18,
+     "six_down walkstop (last 5 s)": 0.32667,
+     "hip_yaw_mean_deg walkstop": 7.5351,
+     "hip_yaw_max_deg walkstop": 23.1889,
+     "hip_yaw_mean_deg suite": 0.10163,
+     "settle_median_s walkstop": 0.04,
+     "settle_median_s suite": 0.0,
+     "KS suite stand": 0.07439,
+     "KS walkstop stands (pooled median)": 0.1254,
+     "post-settle KS walkstop": null
+    },
+    "es2": {
+     "six_down suite (steady)": 0.16,
+     "six_down walkstop (last 5 s)": 0.29667,
+     "hip_yaw_mean_deg walkstop": 7.27589,
+     "hip_yaw_max_deg walkstop": 24.8589,
+     "hip_yaw_mean_deg suite": 0.08811,
+     "settle_median_s walkstop": null,
+     "settle_median_s suite": 0.0,
+     "KS suite stand": 0.06808,
+     "KS walkstop stands (pooled median)": 0.12732,
+     "post-settle KS walkstop": null
+    }
+   },
+   "validity": {
+    "suite@1": [],
+    "suite@2": [],
+    "walkstop__omni@1": [],
+    "walkstop__omni@2": [],
+    "field_turn__omni@1": [],
+    "field_hard__omni@1": [],
+    "field_hard__omni@2": [],
+    "field_hard__omni@3": [],
+    "field_hard__omni@4": []
+   },
+   "bypassed_p2_read_reasons": {
+    "suite@1": [
+     "HOLD_HW_a3b201c1 suite@1: KRABBY_OMNI_STAND_OBS='0', want 'clock'"
+    ],
+    "suite@2": [
+     "HOLD_HW_a3b201c1 suite@2: KRABBY_OMNI_STAND_OBS='0', want 'clock'"
+    ],
+    "walkstop__omni@1": [
+     "HOLD_HW_a3b201c1 walkstop__omni@1: KRABBY_OMNI_STAND_OBS='0', want 'clock'"
+    ],
+    "walkstop__omni@2": [
+     "HOLD_HW_a3b201c1 walkstop__omni@2: KRABBY_OMNI_STAND_OBS='0', want 'clock'"
+    ],
+    "field_turn__omni@1": [
+     "HOLD_HW_a3b201c1 field_turn__omni@1: KRABBY_OMNI_STAND_OBS='0', want 'clock'"
+    ],
+    "field_hard__omni@1": [
+     "HOLD_HW_a3b201c1 field_hard__omni@1: KRABBY_OMNI_STAND_OBS='0', want 'clock'"
+    ],
+    "field_hard__omni@2": [
+     "HOLD_HW_a3b201c1 field_hard__omni@2: KRABBY_OMNI_STAND_OBS='0', want 'clock'"
+    ],
+    "field_hard__omni@3": [
+     "HOLD_HW_a3b201c1 field_hard__omni@3: KRABBY_OMNI_STAND_OBS='0', want 'clock'"
+    ],
+    "field_hard__omni@4": [
+     "HOLD_HW_a3b201c1 field_hard__omni@4: KRABBY_OMNI_STAND_OBS='0', want 'clock'"
+    ]
+   },
+   "stamps": {
+    "suite@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/HOLD_HW_a3b201c1/suite__omni/seed001/2026-11-29_13-11-22",
+    "suite@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/HOLD_HW_a3b201c1/suite__omni/seed002/2026-11-29_13-18-08",
+    "walkstop__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/HOLD_HW_a3b201c1/walkstop__omni/seed001/2026-11-29_13-24-57",
+    "walkstop__omni@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/HOLD_HW_a3b201c1/walkstop__omni/seed002/2026-11-29_13-27-31",
+    "field_turn__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/HOLD_HW_a3b201c1/field_turn__omni/seed001/2026-11-29_13-44-19",
+    "field_hard__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/HOLD_HW_a3b201c1/field_hard__omni/seed001/2026-11-29_13-30-07",
+    "field_hard__omni@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/HOLD_HW_a3b201c1/field_hard__omni/seed002/2026-11-29_13-33-40",
+    "field_hard__omni@3": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/HOLD_HW_a3b201c1/field_hard__omni/seed003/2026-11-29_13-37-12",
+    "field_hard__omni@4": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/HOLD_HW_a3b201c1/field_hard__omni/seed004/2026-11-29_13-40-44"
+   },
+   "p2r_mode": {
+    "suite@1": {
+     "variant": "hold",
+     "s1_checkpoint_sha256": "a3b201c15c9bd7498caca0aa5ec5fba1c8e0c45151e5dee22665779685c0b572",
+     "launcher_sha256": "5953930142697401baef707da3b438926cce855a0113e97af2e6aacd7ba817f3",
+     "harness_sha256": "07d26ec6d30e2074f301444c6a04550a716c554eb1c0d8251b241e4bdc29fab5",
+     "restance_module_sha256": null,
+     "restance_knob": null,
+     "enter_rule": "latched_stand_slot",
+     "specialist_sha256": null,
+     "stand_mask": null,
+     "stand_bank_rows": null,
+     "stand_bank_seen": null
+    },
+    "suite@2": {
+     "variant": "hold",
+     "s1_checkpoint_sha256": "a3b201c15c9bd7498caca0aa5ec5fba1c8e0c45151e5dee22665779685c0b572",
+     "launcher_sha256": "5953930142697401baef707da3b438926cce855a0113e97af2e6aacd7ba817f3",
+     "harness_sha256": "07d26ec6d30e2074f301444c6a04550a716c554eb1c0d8251b241e4bdc29fab5",
+     "restance_module_sha256": null,
+     "restance_knob": null,
+     "enter_rule": "latched_stand_slot",
+     "specialist_sha256": null,
+     "stand_mask": null,
+     "stand_bank_rows": null,
+     "stand_bank_seen": null
+    },
+    "walkstop__omni@1": {
+     "variant": "hold",
+     "s1_checkpoint_sha256": "a3b201c15c9bd7498caca0aa5ec5fba1c8e0c45151e5dee22665779685c0b572",
+     "launcher_sha256": "5953930142697401baef707da3b438926cce855a0113e97af2e6aacd7ba817f3",
+     "harness_sha256": "07d26ec6d30e2074f301444c6a04550a716c554eb1c0d8251b241e4bdc29fab5",
+     "restance_module_sha256": null,
+     "restance_knob": null,
+     "enter_rule": "latched_stand_slot",
+     "specialist_sha256": null,
+     "stand_mask": null,
+     "stand_bank_rows": null,
+     "stand_bank_seen": null
+    },
+    "walkstop__omni@2": {
+     "variant": "hold",
+     "s1_checkpoint_sha256": "a3b201c15c9bd7498caca0aa5ec5fba1c8e0c45151e5dee22665779685c0b572",
+     "launcher_sha256": "5953930142697401baef707da3b438926cce855a0113e97af2e6aacd7ba817f3",
+     "harness_sha256": "07d26ec6d30e2074f301444c6a04550a716c554eb1c0d8251b241e4bdc29fab5",
+     "restance_module_sha256": null,
+     "restance_knob": null,
+     "enter_rule": "latched_stand_slot",
+     "specialist_sha256": null,
+     "stand_mask": null,
+     "stand_bank_rows": null,
+     "stand_bank_seen": null
+    },
+    "field_turn__omni@1": {
+     "variant": "hold",
+     "s1_checkpoint_sha256": "a3b201c15c9bd7498caca0aa5ec5fba1c8e0c45151e5dee22665779685c0b572",
+     "launcher_sha256": "5953930142697401baef707da3b438926cce855a0113e97af2e6aacd7ba817f3",
+     "harness_sha256": "07d26ec6d30e2074f301444c6a04550a716c554eb1c0d8251b241e4bdc29fab5",
+     "restance_module_sha256": null,
+     "restance_knob": null,
+     "enter_rule": "latched_stand_slot",
+     "specialist_sha256": null,
+     "stand_mask": null,
+     "stand_bank_rows": null,
+     "stand_bank_seen": null
+    },
+    "field_hard__omni@1": {
+     "variant": "hold",
+     "s1_checkpoint_sha256": "a3b201c15c9bd7498caca0aa5ec5fba1c8e0c45151e5dee22665779685c0b572",
+     "launcher_sha256": "5953930142697401baef707da3b438926cce855a0113e97af2e6aacd7ba817f3",
+     "harness_sha256": "07d26ec6d30e2074f301444c6a04550a716c554eb1c0d8251b241e4bdc29fab5",
+     "restance_module_sha256": null,
+     "restance_knob": null,
+     "enter_rule": "latched_stand_slot",
+     "specialist_sha256": null,
+     "stand_mask": null,
+     "stand_bank_rows": null,
+     "stand_bank_seen": null
+    },
+    "field_hard__omni@2": {
+     "variant": "hold",
+     "s1_checkpoint_sha256": "a3b201c15c9bd7498caca0aa5ec5fba1c8e0c45151e5dee22665779685c0b572",
+     "launcher_sha256": "5953930142697401baef707da3b438926cce855a0113e97af2e6aacd7ba817f3",
+     "harness_sha256": "07d26ec6d30e2074f301444c6a04550a716c554eb1c0d8251b241e4bdc29fab5",
+     "restance_module_sha256": null,
+     "restance_knob": null,
+     "enter_rule": "latched_stand_slot",
+     "specialist_sha256": null,
+     "stand_mask": null,
+     "stand_bank_rows": null,
+     "stand_bank_seen": null
+    },
+    "field_hard__omni@3": {
+     "variant": "hold",
+     "s1_checkpoint_sha256": "a3b201c15c9bd7498caca0aa5ec5fba1c8e0c45151e5dee22665779685c0b572",
+     "launcher_sha256": "5953930142697401baef707da3b438926cce855a0113e97af2e6aacd7ba817f3",
+     "harness_sha256": "07d26ec6d30e2074f301444c6a04550a716c554eb1c0d8251b241e4bdc29fab5",
+     "restance_module_sha256": null,
+     "restance_knob": null,
+     "enter_rule": "latched_stand_slot",
+     "specialist_sha256": null,
+     "stand_mask": null,
+     "stand_bank_rows": null,
+     "stand_bank_seen": null
+    },
+    "field_hard__omni@4": {
+     "variant": "hold",
+     "s1_checkpoint_sha256": "a3b201c15c9bd7498caca0aa5ec5fba1c8e0c45151e5dee22665779685c0b572",
+     "launcher_sha256": "5953930142697401baef707da3b438926cce855a0113e97af2e6aacd7ba817f3",
+     "harness_sha256": "07d26ec6d30e2074f301444c6a04550a716c554eb1c0d8251b241e4bdc29fab5",
+     "restance_module_sha256": null,
+     "restance_knob": null,
+     "enter_rule": "latched_stand_slot",
+     "specialist_sha256": null,
+     "stand_mask": null,
+     "stand_bank_rows": null,
+     "stand_bank_seen": null
+    }
+   },
+   "code_state": {
+    "suite@1": [
+     "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+     "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+     false
+    ],
+    "suite@2": [
+     "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+     "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+     false
+    ],
+    "walkstop__omni@1": [
+     "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+     "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+     false
+    ],
+    "walkstop__omni@2": [
+     "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+     "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+     false
+    ],
+    "field_turn__omni@1": [
+     "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+     "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+     false
+    ],
+    "field_hard__omni@1": [
+     "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+     "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+     false
+    ],
+    "field_hard__omni@2": [
+     "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+     "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+     false
+    ],
+    "field_hard__omni@3": [
+     "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+     "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+     false
+    ],
+    "field_hard__omni@4": [
+     "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+     "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+     false
+    ]
+   },
+   "fh_source": null,
+   "z2_stand_gates": {
+    "1": {
+     "verdict": "PENDING",
+     "pending": [
+      "Z1 walkstop es1 Z2 read (the stand-falls line)"
+     ]
+    },
+    "2": {
+     "verdict": "PENDING",
+     "pending": [
+      "Z1 walkstop es2 Z2 read (the stand-falls line)"
+     ]
+    }
+   },
+   "exit_reads": {
+    "1": {
+     "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/HOLD_HW_a3b201c1/walkstop__omni/seed001/2026-11-29_13-24-57",
+     "has_p2r_mode": true,
+     "n_raw_episodes": 100,
+     "n_mode_episodes": 100,
+     "hold_reads": {
+      "n_episodes": 100,
+      "stand_mode_share_by_label": {
+       "fwd": 0.0,
+       "stand": 1.0,
+       "lat_l": 0.0,
+       "back": 0.0
+      },
+      "falls_in_stand_mode": 0,
+      "handover_falls_by_entry_phase": {}
+     },
+     "status": "ok",
+     "count": 0,
+     "by_phase": {},
+     "exits": 200,
+     "audit": {
+      "episodes": 100,
+      "design_exits_per_episode": 2,
+      "exits": 200,
+      "extra": 0,
+      "missing_excused": 0,
+      "missing_unexcused": 0,
+      "episodes_with_stand_mode_fall": 0,
+      "design_exits": 200
+     }
+    },
+    "2": {
+     "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/HOLD_HW_a3b201c1/walkstop__omni/seed002/2026-11-29_13-27-31",
+     "has_p2r_mode": true,
+     "n_raw_episodes": 100,
+     "n_mode_episodes": 100,
+     "hold_reads": {
+      "n_episodes": 100,
+      "stand_mode_share_by_label": {
+       "fwd": 0.0,
+       "stand": 1.0,
+       "lat_l": 0.0,
+       "back": 0.0
+      },
+      "falls_in_stand_mode": 0,
+      "handover_falls_by_entry_phase": {}
+     },
+     "status": "ok",
+     "count": 0,
+     "by_phase": {},
+     "exits": 200,
+     "audit": {
+      "episodes": 100,
+      "design_exits_per_episode": 2,
+      "exits": 200,
+      "extra": 0,
+      "missing_excused": 0,
+      "missing_unexcused": 0,
+      "episodes_with_stand_mode_fall": 0,
+      "design_exits": 200
+     }
+    }
+   },
+   "onset_split": {
+    "1": {
+     "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/HOLD_HW_a3b201c1/walkstop__omni/seed001/2026-11-29_13-24-57",
+     "n_episodes": 100,
+     "pairs_per_episode": 2,
+     "reached": 200,
+     "stalled": 0,
+     "unreached": 0,
+     "stalled_by_pair": {
+      "lat_l": 0,
+      "back": 0
+     }
+    },
+    "2": {
+     "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/HOLD_HW_a3b201c1/walkstop__omni/seed002/2026-11-29_13-27-31",
+     "n_episodes": 100,
+     "pairs_per_episode": 2,
+     "reached": 200,
+     "stalled": 0,
+     "unreached": 0,
+     "stalled_by_pair": {
+      "lat_l": 0,
+      "back": 0
+     }
+    }
+   },
+   "stand_net_arm": null
+  },
+  "R": {
+   "name": "RH0_HW_a3b201c1 + RH0_HW_a3b201c1 (field_hard)",
+   "kind": "rh0",
+   "notes": [],
+   "gates": {
+    "G1": {
+     "failed": [],
+     "pending": [],
+     "na": [],
+     "partial": [],
+     "provisional": null,
+     "invalid": [],
+     "verdict": "PASS",
+     "clauses": {
+      "steps_per_s suite es1": {
+       "value": 0.0,
+       "line": 0.5,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "steps",
+       "note": null
+      },
+      "clearance_m suite es1": {
+       "value": 0.0,
+       "line": 0.05,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "clear",
+       "note": null
+      },
+      "off_ground_share suite es1": {
+       "value": 0.0,
+       "line": 0.1,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "offgnd",
+       "note": null
+      },
+      "hover_episodes_per_100 suite es1": {
+       "value": 0.0,
+       "line": 5.0,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "hover",
+       "note": null
+      },
+      "taps_per_s suite es1": {
+       "value": 0.0,
+       "line": 1.0,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "taps",
+       "note": null
+      },
+      "ks_m_s suite es1": {
+       "value": 0.07342,
+       "line": 0.5,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "KS",
+       "note": null
+      },
+      "steps_per_s suite es2": {
+       "value": 0.0,
+       "line": 0.5,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "steps",
+       "note": null
+      },
+      "clearance_m suite es2": {
+       "value": 0.0,
+       "line": 0.05,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "clear",
+       "note": null
+      },
+      "off_ground_share suite es2": {
+       "value": 0.0,
+       "line": 0.1,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "offgnd",
+       "note": null
+      },
+      "hover_episodes_per_100 suite es2": {
+       "value": 0.0,
+       "line": 5.0,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "hover",
+       "note": null
+      },
+      "taps_per_s suite es2": {
+       "value": 0.0,
+       "line": 1.0,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "taps",
+       "note": null
+      },
+      "ks_m_s suite es2": {
+       "value": 0.06935,
+       "line": 0.5,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "KS",
+       "note": null
+      }
+     },
+     "sources": {
+      "R suite@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/RH0_HW_a3b201c1/suite__omni/seed001/2026-11-29_12-35-08",
+      "R suite@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/RH0_HW_a3b201c1/suite__omni/seed002/2026-11-29_12-42-08"
+     },
+     "statistic": "p2s_stand.still_clauses(p2s_stand.head_summary(suite es<k>))",
+     "z2_stand_gates_still_agrees": true,
+     "expected": "PASS",
+     "lands": "yes",
+     "lands_why": null
+    },
+    "G2": {
+     "failed": [],
+     "pending": [],
+     "na": [],
+     "partial": [],
+     "provisional": null,
+     "invalid": [],
+     "verdict": "PASS",
+     "clauses": {
+      "homed walkstop es1": {
+       "value": 1.0,
+       "line": 0.9,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "homed",
+       "note": null
+      },
+      "settled walkstop es1": {
+       "value": 1.0,
+       "line": 0.9,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "settled",
+       "note": null
+      },
+      "median settle walkstop es1 <= probe + 1.0 s": {
+       "value": 2.85,
+       "line": 3.85,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "settle med",
+       "note": null
+      },
+      "post_settle_steps_per_s walkstop es1": {
+       "value": 0.10661,
+       "line": 0.5,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "post steps",
+       "note": null
+      },
+      "post_settle_taps_per_s walkstop es1": {
+       "value": 0.0,
+       "line": 1.0,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "post taps",
+       "note": null
+      },
+      "post_settle_ks_m_s walkstop es1": {
+       "value": 0.12071,
+       "line": 0.5,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "post KS",
+       "note": null
+      },
+      "homed walkstop es2": {
+       "value": 1.0,
+       "line": 0.9,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "homed",
+       "note": null
+      },
+      "settled walkstop es2": {
+       "value": 1.0,
+       "line": 0.9,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "settled",
+       "note": null
+      },
+      "median settle walkstop es2 <= probe + 1.0 s": {
+       "value": 2.84,
+       "line": 3.84,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "settle med",
+       "note": null
+      },
+      "post_settle_steps_per_s walkstop es2": {
+       "value": 0.10718,
+       "line": 0.5,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "post steps",
+       "note": null
+      },
+      "post_settle_taps_per_s walkstop es2": {
+       "value": 0.0,
+       "line": 1.0,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "post taps",
+       "note": null
+      },
+      "post_settle_ks_m_s walkstop es2": {
+       "value": 0.12909,
+       "line": 0.5,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "post KS",
+       "note": null
+      }
+     },
+     "sources": {
+      "R walkstop__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/RH0_HW_a3b201c1/walkstop__omni/seed001/2026-11-29_12-49-11",
+      "R walkstop__omni@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/RH0_HW_a3b201c1/walkstop__omni/seed002/2026-11-29_12-51-50"
+     },
+     "statistic": "p2_read.z2_stand_gates(relative=True, probe=P2R_RSTg_s18): homed / settled / median settle / post-settle clauses",
+     "z2_stand_gates_verdict": {
+      "1": "PENDING",
+      "2": "PENDING"
+     },
+     "expected": "PASS",
+     "lands": "yes",
+     "lands_why": null
+    },
+    "G3": {
+     "failed": [],
+     "pending": [],
+     "na": [],
+     "partial": [],
+     "provisional": null,
+     "invalid": [],
+     "verdict": "PASS",
+     "clauses": {
+      "walkstop stand falls (count) es1 <= 1 (Z1 floor term, hw1124 D8)": {
+       "value": 0,
+       "line": 1,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "ws falls",
+       "note": "z2_stand_gates' own rate clause (reported): walkstop stand falls per 300 es1 <= max(1, Z1) = 0.0 vs None"
+      },
+      "suite stand falls es1 == 0": {
+       "value": 0,
+       "line": 0,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "suite falls",
+       "note": null
+      },
+      "walkstop exit-handover falls within 2 s es1 <= max(1, R's)": {
+       "value": 0,
+       "line": 1,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "exit falls",
+       "note": "0 falls in 200 exits (design 200, R 200); exits not made: 0 after a stand-mode fall (the stand-falls clause's), 0 otherwise"
+      },
+      "walkstop stand falls (count) es2 <= 1 (Z1 floor term, hw1124 D8)": {
+       "value": 0,
+       "line": 1,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "ws falls",
+       "note": "z2_stand_gates' own rate clause (reported): walkstop stand falls per 300 es2 <= max(1, Z1) = 0.0 vs None"
+      },
+      "suite stand falls es2 == 0": {
+       "value": 0,
+       "line": 0,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "suite falls",
+       "note": null
+      },
+      "walkstop exit-handover falls within 2 s es2 <= max(1, R's)": {
+       "value": 0,
+       "line": 1,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "exit falls",
+       "note": "0 falls in 200 exits (design 200, R 200); exits not made: 0 after a stand-mode fall (the stand-falls clause's), 0 otherwise"
+      }
+     },
+     "sources": {
+      "R walkstop__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/RH0_HW_a3b201c1/walkstop__omni/seed001/2026-11-29_12-49-11",
+      "R walkstop__omni@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/RH0_HW_a3b201c1/walkstop__omni/seed002/2026-11-29_12-51-50",
+      "R suite@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/RH0_HW_a3b201c1/suite__omni/seed001/2026-11-29_12-35-08",
+      "R suite@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/RH0_HW_a3b201c1/suite__omni/seed002/2026-11-29_12-42-08",
+      "Z1 walkstop__omni@1": null,
+      "Z1 walkstop__omni@2": null
+     },
+     "statistic": "z2_stand_gates falls clause (line max(1, Z1)); p2s head_summary suite falls; p2r_hold_reads handover_falls_by_entry_phase summed (raw count per env seed, on R's denominator: exit_audit)",
+     "expected": "PASS",
+     "lands": "yes",
+     "lands_why": null
+    },
+    "G4": {
+     "failed": [],
+     "pending": [],
+     "na": [],
+     "partial": [],
+     "provisional": null,
+     "invalid": [],
+     "verdict": "PASS",
+     "clauses": {
+      "field_hard es1+2+3+4 completion >= REFS - max(0.05, 2 SE)": {
+       "value": 0.9625,
+       "line": 0.8949999999999999,
+       "ok": true,
+       "state": "eval",
+       "seed": null,
+       "partial": false,
+       "short": "field_hard",
+       "note": "n=400 vs REFS 0.9450 n=400, SE 0.0148"
+      },
+      "field_turn es1 completion >= REFS - max(0.05, band)": {
+       "value": 1.0,
+       "line": 0.95,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "field_turn",
+       "note": "band 0.0400 = max(binom_se(REFS 1.000, n=100), 0.04); es1 only (REFS and R have no field_turn es2)"
+      },
+      "field_turn__omni@1 stand-fall rate <= HOLD + 2 SE(diff)": {
+       "value": 0.0,
+       "line": 0.0,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "stand-fall FT",
+       "note": null
+      },
+      "field_hard__omni@1-4 stand-fall rate <= HOLD + 2 SE(diff)": {
+       "value": 0.0,
+       "line": 0.0,
+       "ok": true,
+       "state": "eval",
+       "seed": null,
+       "partial": false,
+       "short": "stand-fall FH",
+       "note": null
+      }
+     },
+     "sources": {
+      "R field_turn__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/RH0_HW_a3b201c1/field_turn__omni/seed001/2026-11-29_13-09-09",
+      "R field_hard__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/RH0_HW_a3b201c1/field_hard__omni/seed001/2026-11-29_12-54-31",
+      "R field_hard__omni@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/RH0_HW_a3b201c1/field_hard__omni/seed002/2026-11-29_12-58-09",
+      "R field_hard__omni@3": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/RH0_HW_a3b201c1/field_hard__omni/seed003/2026-11-29_13-01-48",
+      "R field_hard__omni@4": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/RH0_HW_a3b201c1/field_hard__omni/seed004/2026-11-29_13-05-27",
+      "REFS field_turn__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/field_turn__omni/seed001/2026-11-29_12-32-56",
+      "REFS field_hard__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/field_hard__omni/seed001/2026-11-29_12-18-32",
+      "REFS field_hard__omni@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/field_hard__omni/seed002/2026-11-29_12-22-08",
+      "REFS field_hard__omni@3": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/field_hard__omni/seed003/2026-11-29_12-25-43",
+      "REFS field_hard__omni@4": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/field_hard__omni/seed004/2026-11-29_12-29-19",
+      "HOLD field_turn__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/HOLD_HW_a3b201c1/field_turn__omni/seed001/2026-11-29_13-44-19",
+      "HOLD field_hard__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/HOLD_HW_a3b201c1/field_hard__omni/seed001/2026-11-29_13-30-07",
+      "HOLD field_hard__omni@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/HOLD_HW_a3b201c1/field_hard__omni/seed002/2026-11-29_13-33-40",
+      "HOLD field_hard__omni@3": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/HOLD_HW_a3b201c1/field_hard__omni/seed003/2026-11-29_13-37-12",
+      "HOLD field_hard__omni@4": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/HOLD_HW_a3b201c1/field_hard__omni/seed004/2026-11-29_13-40-44"
+     },
+     "statistic": "p2s_verdict OBSTACLE LOSS field_hard line (se_need); p2s_cost field_turn band; z2_field_vs_hold stand-fall clause on field_turn es1 + field_hard pooled",
+     "fh_source": {
+      "name": "RH0_HW_a3b201c1",
+      "seeds": [
+       1,
+       2,
+       3,
+       4
+      ],
+      "partial": false
+     },
+     "reported": {
+      "z2_field_vs_hold default rows (FT es1, FH es1)": {
+       "field_turn__omni@1 stand-fall rate <= HOLD + 2 SE(diff)": [
+        0.0,
+        0.0,
+        true
+       ],
+       "field_turn__omni@1 completion >= HOLD - 2 SE(diff)": [
+        1.0,
+        1.0,
+        true
+       ],
+       "field_hard__omni@1 stand-fall rate <= HOLD + 2 SE(diff)": [
+        0.0,
+        0.0,
+        true
+       ],
+       "field_hard__omni@1 completion >= HOLD - 2 SE(diff)": [
+        0.97,
+        0.8945743741577958,
+        true
+       ]
+      },
+      "completion vs HOLD (pooled rows)": {
+       "field_turn__omni@1 completion >= HOLD - 2 SE(diff)": [
+        1.0,
+        1.0,
+        true
+       ],
+       "field_hard__omni@1-4 completion >= HOLD - 2 SE(diff)": [
+        0.9625,
+        0.9181827695714619,
+        true
+       ]
+      },
+      "field_hard pooled stand falls": {
+       "falls": 0,
+       "n": 400
+      },
+      "HOLD field_hard pooled": [
+       0.9475,
+       400
+      ],
+      "HOLD field_hard stand falls": {
+       "falls": 0,
+       "n": 400
+      }
+     },
+     "expected": "PASS",
+     "lands": "yes",
+     "lands_why": null
+    },
+    "G5": {
+     "failed": [],
+     "pending": [],
+     "na": [],
+     "partial": [],
+     "provisional": null,
+     "invalid": [],
+     "verdict": "PASS",
+     "clauses": {
+      "walkstop onset median es1 <= REFS + max(0.3, band)": {
+       "value": 0.12,
+       "line": 0.44,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "onset",
+       "note": null
+      },
+      "walkstop onset stalls es1 <= REFS + 1": {
+       "value": 0,
+       "line": 1,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "stalls",
+       "note": "0 stalled of 200 move holds reached (0 not reached: the episode ended first, G3's); REFS 0 of 200; walkstop_read onset_censored 0"
+      },
+      "walkstop onset median es2 <= REFS + max(0.3, band)": {
+       "value": 0.12,
+       "line": 0.44,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "onset",
+       "note": null
+      },
+      "walkstop onset stalls es2 <= REFS + 1": {
+       "value": 0,
+       "line": 1,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "stalls",
+       "note": "0 stalled of 200 move holds reached (0 not reached: the episode ended first, G3's); REFS 0 of 200; walkstop_read onset_censored 0"
+      },
+      "walkstop onset median pooled es1+es2 <= REFS + max(0.3, band) (p2s_cost)": {
+       "value": 0.12,
+       "line": 0.44,
+       "ok": true,
+       "state": "eval",
+       "seed": null,
+       "partial": false,
+       "short": "onset pooled",
+       "note": null
+      },
+      "suite es1 |body height - REFS| <= 0.03": {
+       "value": 0.024720000000000075,
+       "line": 0.03,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "height suite",
+       "note": null
+      },
+      "walkstop es1 |body height - REFS| <= 0.03": {
+       "value": 0.029259999999999953,
+       "line": 0.03,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "height walkstop",
+       "note": null
+      },
+      "suite es2 |body height - REFS| <= 0.03": {
+       "value": 0.02571000000000001,
+       "line": 0.03,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "height suite",
+       "note": null
+      },
+      "walkstop es2 |body height - REFS| <= 0.03": {
+       "value": 0.029039999999999955,
+       "line": 0.03,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "height walkstop",
+       "note": null
+      }
+     },
+     "sources": {
+      "R walkstop__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/RH0_HW_a3b201c1/walkstop__omni/seed001/2026-11-29_12-49-11",
+      "R walkstop__omni@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/RH0_HW_a3b201c1/walkstop__omni/seed002/2026-11-29_12-51-50",
+      "R suite@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/RH0_HW_a3b201c1/suite__omni/seed001/2026-11-29_12-35-08",
+      "R suite@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/RH0_HW_a3b201c1/suite__omni/seed002/2026-11-29_12-42-08",
+      "REFS walkstop__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/walkstop__omni/seed001/2026-11-29_12-13-28",
+      "REFS walkstop__omni@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/walkstop__omni/seed002/2026-11-29_12-16-00",
+      "REFS suite@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/suite__omni/seed001/2026-11-29_11-59-39",
+      "REFS suite@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/suite__omni/seed002/2026-11-29_12-06-35"
+     },
+     "statistic": "p2s_cost onset (walkstop_read median, p2s_stand_bands onset band) per seed + pooled; onset stalls (p2s_stand.stand_onset_pairs / episode_onset_latency on reached move holds) per seed vs REFS + 1; z2_height_vs_refs (suite + walkstop, per seed)",
+     "stalls": {
+      "es1": {
+       "head": {
+        "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/RH0_HW_a3b201c1/walkstop__omni/seed001/2026-11-29_12-49-11",
+        "n_episodes": 100,
+        "pairs_per_episode": 2,
+        "reached": 200,
+        "stalled": 0,
+        "unreached": 0,
+        "stalled_by_pair": {
+         "lat_l": 0,
+         "back": 0
+        }
+       },
+       "refs": {
+        "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/walkstop__omni/seed001/2026-11-29_12-13-28",
+        "n_episodes": 100,
+        "pairs_per_episode": 2,
+        "reached": 200,
+        "stalled": 0,
+        "unreached": 0,
+        "stalled_by_pair": {
+         "lat_l": 0,
+         "back": 0
+        }
+       }
+      },
+      "es2": {
+       "head": {
+        "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/RH0_HW_a3b201c1/walkstop__omni/seed002/2026-11-29_12-51-50",
+        "n_episodes": 100,
+        "pairs_per_episode": 2,
+        "reached": 200,
+        "stalled": 0,
+        "unreached": 0,
+        "stalled_by_pair": {
+         "lat_l": 0,
+         "back": 0
+        }
+       },
+       "refs": {
+        "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/walkstop__omni/seed002/2026-11-29_12-16-00",
+        "n_episodes": 100,
+        "pairs_per_episode": 2,
+        "reached": 200,
+        "stalled": 0,
+        "unreached": 0,
+        "stalled_by_pair": {
+         "lat_l": 0,
+         "back": 0
+        }
+       }
+      }
+     },
+     "onset_band": 0.1,
+     "onset": {
+      "head_pooled": 0.12,
+      "refs_pooled": 0.14,
+      "head_es1": 0.12,
+      "head_es2": 0.12,
+      "refs_es1": 0.14,
+      "refs_es2": 0.14
+     },
+     "heights": {
+      "suite es1": [
+       0.9186,
+       0.94332
+      ],
+      "walkstop es1": [
+       0.91563,
+       0.94489
+      ],
+      "suite es2": [
+       0.91795,
+       0.94366
+      ],
+      "walkstop es2": [
+       0.91546,
+       0.9445
+      ]
+     },
+     "expected": "PASS",
+     "lands": "yes",
+     "lands_why": null
+    }
+   },
+   "reported": {
+    "es1": {
+     "six_down suite (steady)": 0.18,
+     "six_down walkstop (last 5 s)": 0.21,
+     "hip_yaw_mean_deg walkstop": 0.29789,
+     "hip_yaw_max_deg walkstop": 6.02074,
+     "hip_yaw_mean_deg suite": 0.05688,
+     "settle_median_s walkstop": 2.85,
+     "settle_median_s suite": 0.0,
+     "KS suite stand": 0.07342,
+     "KS walkstop stands (pooled median)": 0.19504,
+     "post-settle KS walkstop": 0.12071
+    },
+    "es2": {
+     "six_down suite (steady)": 0.16,
+     "six_down walkstop (last 5 s)": 0.22,
+     "hip_yaw_mean_deg walkstop": 0.3038,
+     "hip_yaw_max_deg walkstop": 3.72777,
+     "hip_yaw_mean_deg suite": 0.05723,
+     "settle_median_s walkstop": 2.84,
+     "settle_median_s suite": 0.0,
+     "KS suite stand": 0.06935,
+     "KS walkstop stands (pooled median)": 0.19819,
+     "post-settle KS walkstop": 0.12909
+    }
+   },
+   "validity": {
+    "suite@1": [],
+    "suite@2": [],
+    "walkstop__omni@1": [],
+    "walkstop__omni@2": [],
+    "field_turn__omni@1": [],
+    "field_hard__omni@1": [],
+    "field_hard__omni@2": [],
+    "field_hard__omni@3": [],
+    "field_hard__omni@4": []
+   },
+   "bypassed_p2_read_reasons": {
+    "suite@1": [
+     "RH0_HW_a3b201c1 suite@1: KRABBY_OMNI_STAND_OBS='0', want 'clock'"
+    ],
+    "suite@2": [
+     "RH0_HW_a3b201c1 suite@2: KRABBY_OMNI_STAND_OBS='0', want 'clock'"
+    ],
+    "walkstop__omni@1": [
+     "RH0_HW_a3b201c1 walkstop__omni@1: KRABBY_OMNI_STAND_OBS='0', want 'clock'"
+    ],
+    "walkstop__omni@2": [
+     "RH0_HW_a3b201c1 walkstop__omni@2: KRABBY_OMNI_STAND_OBS='0', want 'clock'"
+    ],
+    "field_turn__omni@1": [
+     "RH0_HW_a3b201c1 field_turn__omni@1: KRABBY_OMNI_STAND_OBS='0', want 'clock'"
+    ],
+    "field_hard__omni@1": [
+     "RH0_HW_a3b201c1 field_hard__omni@1: KRABBY_OMNI_STAND_OBS='0', want 'clock'"
+    ],
+    "field_hard__omni@2": [
+     "RH0_HW_a3b201c1 field_hard__omni@2: KRABBY_OMNI_STAND_OBS='0', want 'clock'"
+    ],
+    "field_hard__omni@3": [
+     "RH0_HW_a3b201c1 field_hard__omni@3: KRABBY_OMNI_STAND_OBS='0', want 'clock'"
+    ],
+    "field_hard__omni@4": [
+     "RH0_HW_a3b201c1 field_hard__omni@4: KRABBY_OMNI_STAND_OBS='0', want 'clock'"
+    ]
+   },
+   "stamps": {
+    "suite@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/RH0_HW_a3b201c1/suite__omni/seed001/2026-11-29_12-35-08",
+    "suite@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/RH0_HW_a3b201c1/suite__omni/seed002/2026-11-29_12-42-08",
+    "walkstop__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/RH0_HW_a3b201c1/walkstop__omni/seed001/2026-11-29_12-49-11",
+    "walkstop__omni@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/RH0_HW_a3b201c1/walkstop__omni/seed002/2026-11-29_12-51-50",
+    "field_turn__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/RH0_HW_a3b201c1/field_turn__omni/seed001/2026-11-29_13-09-09",
+    "field_hard__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/RH0_HW_a3b201c1/field_hard__omni/seed001/2026-11-29_12-54-31",
+    "field_hard__omni@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/RH0_HW_a3b201c1/field_hard__omni/seed002/2026-11-29_12-58-09",
+    "field_hard__omni@3": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/RH0_HW_a3b201c1/field_hard__omni/seed003/2026-11-29_13-01-48",
+    "field_hard__omni@4": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/RH0_HW_a3b201c1/field_hard__omni/seed004/2026-11-29_13-05-27"
+   },
+   "p2r_mode": {
+    "suite@1": {
+     "variant": "stand_height",
+     "s1_checkpoint_sha256": "a3b201c15c9bd7498caca0aa5ec5fba1c8e0c45151e5dee22665779685c0b572",
+     "launcher_sha256": "5953930142697401baef707da3b438926cce855a0113e97af2e6aacd7ba817f3",
+     "harness_sha256": "07d26ec6d30e2074f301444c6a04550a716c554eb1c0d8251b241e4bdc29fab5",
+     "restance_module_sha256": null,
+     "restance_knob": null,
+     "enter_rule": "latched_stand_slot",
+     "specialist_sha256": null,
+     "stand_mask": null,
+     "stand_bank_rows": null,
+     "stand_bank_seen": null
+    },
+    "suite@2": {
+     "variant": "stand_height",
+     "s1_checkpoint_sha256": "a3b201c15c9bd7498caca0aa5ec5fba1c8e0c45151e5dee22665779685c0b572",
+     "launcher_sha256": "5953930142697401baef707da3b438926cce855a0113e97af2e6aacd7ba817f3",
+     "harness_sha256": "07d26ec6d30e2074f301444c6a04550a716c554eb1c0d8251b241e4bdc29fab5",
+     "restance_module_sha256": null,
+     "restance_knob": null,
+     "enter_rule": "latched_stand_slot",
+     "specialist_sha256": null,
+     "stand_mask": null,
+     "stand_bank_rows": null,
+     "stand_bank_seen": null
+    },
+    "walkstop__omni@1": {
+     "variant": "stand_height",
+     "s1_checkpoint_sha256": "a3b201c15c9bd7498caca0aa5ec5fba1c8e0c45151e5dee22665779685c0b572",
+     "launcher_sha256": "5953930142697401baef707da3b438926cce855a0113e97af2e6aacd7ba817f3",
+     "harness_sha256": "07d26ec6d30e2074f301444c6a04550a716c554eb1c0d8251b241e4bdc29fab5",
+     "restance_module_sha256": null,
+     "restance_knob": null,
+     "enter_rule": "latched_stand_slot",
+     "specialist_sha256": null,
+     "stand_mask": null,
+     "stand_bank_rows": null,
+     "stand_bank_seen": null
+    },
+    "walkstop__omni@2": {
+     "variant": "stand_height",
+     "s1_checkpoint_sha256": "a3b201c15c9bd7498caca0aa5ec5fba1c8e0c45151e5dee22665779685c0b572",
+     "launcher_sha256": "5953930142697401baef707da3b438926cce855a0113e97af2e6aacd7ba817f3",
+     "harness_sha256": "07d26ec6d30e2074f301444c6a04550a716c554eb1c0d8251b241e4bdc29fab5",
+     "restance_module_sha256": null,
+     "restance_knob": null,
+     "enter_rule": "latched_stand_slot",
+     "specialist_sha256": null,
+     "stand_mask": null,
+     "stand_bank_rows": null,
+     "stand_bank_seen": null
+    },
+    "field_turn__omni@1": {
+     "variant": "stand_height",
+     "s1_checkpoint_sha256": "a3b201c15c9bd7498caca0aa5ec5fba1c8e0c45151e5dee22665779685c0b572",
+     "launcher_sha256": "5953930142697401baef707da3b438926cce855a0113e97af2e6aacd7ba817f3",
+     "harness_sha256": "07d26ec6d30e2074f301444c6a04550a716c554eb1c0d8251b241e4bdc29fab5",
+     "restance_module_sha256": null,
+     "restance_knob": null,
+     "enter_rule": "latched_stand_slot",
+     "specialist_sha256": null,
+     "stand_mask": null,
+     "stand_bank_rows": null,
+     "stand_bank_seen": null
+    },
+    "field_hard__omni@1": {
+     "variant": "stand_height",
+     "s1_checkpoint_sha256": "a3b201c15c9bd7498caca0aa5ec5fba1c8e0c45151e5dee22665779685c0b572",
+     "launcher_sha256": "5953930142697401baef707da3b438926cce855a0113e97af2e6aacd7ba817f3",
+     "harness_sha256": "07d26ec6d30e2074f301444c6a04550a716c554eb1c0d8251b241e4bdc29fab5",
+     "restance_module_sha256": null,
+     "restance_knob": null,
+     "enter_rule": "latched_stand_slot",
+     "specialist_sha256": null,
+     "stand_mask": null,
+     "stand_bank_rows": null,
+     "stand_bank_seen": null
+    },
+    "field_hard__omni@2": {
+     "variant": "stand_height",
+     "s1_checkpoint_sha256": "a3b201c15c9bd7498caca0aa5ec5fba1c8e0c45151e5dee22665779685c0b572",
+     "launcher_sha256": "5953930142697401baef707da3b438926cce855a0113e97af2e6aacd7ba817f3",
+     "harness_sha256": "07d26ec6d30e2074f301444c6a04550a716c554eb1c0d8251b241e4bdc29fab5",
+     "restance_module_sha256": null,
+     "restance_knob": null,
+     "enter_rule": "latched_stand_slot",
+     "specialist_sha256": null,
+     "stand_mask": null,
+     "stand_bank_rows": null,
+     "stand_bank_seen": null
+    },
+    "field_hard__omni@3": {
+     "variant": "stand_height",
+     "s1_checkpoint_sha256": "a3b201c15c9bd7498caca0aa5ec5fba1c8e0c45151e5dee22665779685c0b572",
+     "launcher_sha256": "5953930142697401baef707da3b438926cce855a0113e97af2e6aacd7ba817f3",
+     "harness_sha256": "07d26ec6d30e2074f301444c6a04550a716c554eb1c0d8251b241e4bdc29fab5",
+     "restance_module_sha256": null,
+     "restance_knob": null,
+     "enter_rule": "latched_stand_slot",
+     "specialist_sha256": null,
+     "stand_mask": null,
+     "stand_bank_rows": null,
+     "stand_bank_seen": null
+    },
+    "field_hard__omni@4": {
+     "variant": "stand_height",
+     "s1_checkpoint_sha256": "a3b201c15c9bd7498caca0aa5ec5fba1c8e0c45151e5dee22665779685c0b572",
+     "launcher_sha256": "5953930142697401baef707da3b438926cce855a0113e97af2e6aacd7ba817f3",
+     "harness_sha256": "07d26ec6d30e2074f301444c6a04550a716c554eb1c0d8251b241e4bdc29fab5",
+     "restance_module_sha256": null,
+     "restance_knob": null,
+     "enter_rule": "latched_stand_slot",
+     "specialist_sha256": null,
+     "stand_mask": null,
+     "stand_bank_rows": null,
+     "stand_bank_seen": null
+    }
+   },
+   "code_state": {
+    "suite@1": [
+     "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+     "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+     false
+    ],
+    "suite@2": [
+     "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+     "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+     false
+    ],
+    "walkstop__omni@1": [
+     "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+     "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+     false
+    ],
+    "walkstop__omni@2": [
+     "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+     "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+     false
+    ],
+    "field_turn__omni@1": [
+     "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+     "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+     false
+    ],
+    "field_hard__omni@1": [
+     "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+     "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+     false
+    ],
+    "field_hard__omni@2": [
+     "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+     "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+     false
+    ],
+    "field_hard__omni@3": [
+     "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+     "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+     false
+    ],
+    "field_hard__omni@4": [
+     "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+     "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+     false
+    ]
+   },
+   "fh_source": {
+    "name": "RH0_HW_a3b201c1",
+    "seeds": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "partial": false
+   },
+   "z2_stand_gates": {
+    "1": {
+     "verdict": "PENDING",
+     "pending": [
+      "Z1 walkstop es1 Z2 read (the stand-falls line)"
+     ]
+    },
+    "2": {
+     "verdict": "PENDING",
+     "pending": [
+      "Z1 walkstop es2 Z2 read (the stand-falls line)"
+     ]
+    }
+   },
+   "exit_reads": {
+    "1": {
+     "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/RH0_HW_a3b201c1/walkstop__omni/seed001/2026-11-29_12-49-11",
+     "has_p2r_mode": true,
+     "n_raw_episodes": 100,
+     "n_mode_episodes": 100,
+     "hold_reads": {
+      "n_episodes": 100,
+      "stand_mode_share_by_label": {
+       "fwd": 0.0,
+       "stand": 1.0,
+       "lat_l": 0.0,
+       "back": 0.0
+      },
+      "falls_in_stand_mode": 0,
+      "handover_falls_by_entry_phase": {}
+     },
+     "status": "ok",
+     "count": 0,
+     "by_phase": {},
+     "exits": 200,
+     "audit": {
+      "episodes": 100,
+      "design_exits_per_episode": 2,
+      "exits": 200,
+      "extra": 0,
+      "missing_excused": 0,
+      "missing_unexcused": 0,
+      "episodes_with_stand_mode_fall": 0,
+      "design_exits": 200
+     }
+    },
+    "2": {
+     "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/RH0_HW_a3b201c1/walkstop__omni/seed002/2026-11-29_12-51-50",
+     "has_p2r_mode": true,
+     "n_raw_episodes": 100,
+     "n_mode_episodes": 100,
+     "hold_reads": {
+      "n_episodes": 100,
+      "stand_mode_share_by_label": {
+       "fwd": 0.0,
+       "stand": 1.0,
+       "lat_l": 0.0,
+       "back": 0.0
+      },
+      "falls_in_stand_mode": 0,
+      "handover_falls_by_entry_phase": {}
+     },
+     "status": "ok",
+     "count": 0,
+     "by_phase": {},
+     "exits": 200,
+     "audit": {
+      "episodes": 100,
+      "design_exits_per_episode": 2,
+      "exits": 200,
+      "extra": 0,
+      "missing_excused": 0,
+      "missing_unexcused": 0,
+      "episodes_with_stand_mode_fall": 0,
+      "design_exits": 200
+     }
+    }
+   },
+   "onset_split": {
+    "1": {
+     "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/RH0_HW_a3b201c1/walkstop__omni/seed001/2026-11-29_12-49-11",
+     "n_episodes": 100,
+     "pairs_per_episode": 2,
+     "reached": 200,
+     "stalled": 0,
+     "unreached": 0,
+     "stalled_by_pair": {
+      "lat_l": 0,
+      "back": 0
+     }
+    },
+    "2": {
+     "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/RH0_HW_a3b201c1/walkstop__omni/seed002/2026-11-29_12-51-50",
+     "n_episodes": 100,
+     "pairs_per_episode": 2,
+     "reached": 200,
+     "stalled": 0,
+     "unreached": 0,
+     "stalled_by_pair": {
+      "lat_l": 0,
+      "back": 0
+     }
+    }
+   },
+   "stand_net_arm": null
+  },
+  "SHZS_RT_6d1f29bez": {
+   "name": "SHZS_RT_6d1f29bez",
+   "kind": "stand_net",
+   "notes": [],
+   "gates": {
+    "G1": {
+     "failed": [],
+     "pending": [],
+     "na": [],
+     "partial": [],
+     "provisional": null,
+     "invalid": [
+      "[SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez suite@1: p2r_mode.variant 'stand_height' != 'stand_net'",
+      "[SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez suite@1: p2r_mode.s1_checkpoint_sha256 6d1f29be8bf4 != REFS a3b201c15c9b",
+      "[SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez suite@2: p2r_mode.variant 'stand_height' != 'stand_net'",
+      "[SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez suite@2: p2r_mode.s1_checkpoint_sha256 6d1f29be8bf4 != REFS a3b201c15c9b"
+     ],
+     "verdict": "INVALID",
+     "clauses": {
+      "steps_per_s suite es1": {
+       "value": 0.0,
+       "line": 0.5,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "steps",
+       "note": null
+      },
+      "clearance_m suite es1": {
+       "value": 0.0,
+       "line": 0.05,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "clear",
+       "note": null
+      },
+      "off_ground_share suite es1": {
+       "value": 0.0,
+       "line": 0.1,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "offgnd",
+       "note": null
+      },
+      "hover_episodes_per_100 suite es1": {
+       "value": 0.0,
+       "line": 5.0,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "hover",
+       "note": null
+      },
+      "taps_per_s suite es1": {
+       "value": 0.0,
+       "line": 1.0,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "taps",
+       "note": null
+      },
+      "ks_m_s suite es1": {
+       "value": 0.07448,
+       "line": 0.5,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "KS",
+       "note": null
+      },
+      "steps_per_s suite es2": {
+       "value": 0.0,
+       "line": 0.5,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "steps",
+       "note": null
+      },
+      "clearance_m suite es2": {
+       "value": 0.0,
+       "line": 0.05,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "clear",
+       "note": null
+      },
+      "off_ground_share suite es2": {
+       "value": 0.0,
+       "line": 0.1,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "offgnd",
+       "note": null
+      },
+      "hover_episodes_per_100 suite es2": {
+       "value": 0.0,
+       "line": 5.0,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "hover",
+       "note": null
+      },
+      "taps_per_s suite es2": {
+       "value": 0.0,
+       "line": 1.0,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "taps",
+       "note": null
+      },
+      "ks_m_s suite es2": {
+       "value": 0.071,
+       "line": 0.5,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "KS",
+       "note": null
+      }
+     },
+     "sources": {
+      "SHZS_RT_6d1f29bez suite@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/SHZS_RT_6d1f29bez/suite__omni/seed001/2026-11-29_23-47-08",
+      "SHZS_RT_6d1f29bez suite@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/SHZS_RT_6d1f29bez/suite__omni/seed002/2026-11-29_23-54-27"
+     },
+     "statistic": "p2s_stand.still_clauses(p2s_stand.head_summary(suite es<k>))",
+     "z2_stand_gates_still_agrees": true,
+     "expected": null,
+     "lands": "reported",
+     "lands_why": null
+    },
+    "G2": {
+     "failed": [],
+     "pending": [],
+     "na": [],
+     "partial": [],
+     "provisional": null,
+     "invalid": [
+      "[SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez walkstop__omni@1: p2r_mode.variant 'stand_height' != 'stand_net'",
+      "[SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez walkstop__omni@1: p2r_mode.s1_checkpoint_sha256 6d1f29be8bf4 != REFS a3b201c15c9b",
+      "[SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez walkstop__omni@2: p2r_mode.variant 'stand_height' != 'stand_net'",
+      "[SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez walkstop__omni@2: p2r_mode.s1_checkpoint_sha256 6d1f29be8bf4 != REFS a3b201c15c9b"
+     ],
+     "verdict": "INVALID",
+     "clauses": {
+      "homed walkstop es1": {
+       "value": 1.0,
+       "line": 0.9,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "homed",
+       "note": null
+      },
+      "settled walkstop es1": {
+       "value": 1.0,
+       "line": 0.9,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "settled",
+       "note": null
+      },
+      "median settle walkstop es1 <= probe + 1.0 s": {
+       "value": 3.75,
+       "line": 3.85,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "settle med",
+       "note": null
+      },
+      "post_settle_steps_per_s walkstop es1": {
+       "value": 0.11249,
+       "line": 0.5,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "post steps",
+       "note": null
+      },
+      "post_settle_taps_per_s walkstop es1": {
+       "value": 0.0,
+       "line": 1.0,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "post taps",
+       "note": null
+      },
+      "post_settle_ks_m_s walkstop es1": {
+       "value": 0.1199,
+       "line": 0.5,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "post KS",
+       "note": null
+      },
+      "homed walkstop es2": {
+       "value": 0.99,
+       "line": 0.9,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "homed",
+       "note": null
+      },
+      "settled walkstop es2": {
+       "value": 1.0,
+       "line": 0.9,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "settled",
+       "note": null
+      },
+      "median settle walkstop es2 <= probe + 1.0 s": {
+       "value": 3.58,
+       "line": 3.84,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "settle med",
+       "note": null
+      },
+      "post_settle_steps_per_s walkstop es2": {
+       "value": 0.11236,
+       "line": 0.5,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "post steps",
+       "note": null
+      },
+      "post_settle_taps_per_s walkstop es2": {
+       "value": 0.0,
+       "line": 1.0,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "post taps",
+       "note": null
+      },
+      "post_settle_ks_m_s walkstop es2": {
+       "value": 0.1222,
+       "line": 0.5,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "post KS",
+       "note": null
+      }
+     },
+     "sources": {
+      "SHZS_RT_6d1f29bez walkstop__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/SHZS_RT_6d1f29bez/walkstop__omni/seed001/2026-11-30_00-01-49",
+      "SHZS_RT_6d1f29bez walkstop__omni@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/SHZS_RT_6d1f29bez/walkstop__omni/seed002/2026-11-30_00-04-32",
+      "R walkstop__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/RH0_HW_a3b201c1/walkstop__omni/seed001/2026-11-29_12-49-11",
+      "R walkstop__omni@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/RH0_HW_a3b201c1/walkstop__omni/seed002/2026-11-29_12-51-50"
+     },
+     "statistic": "p2_read.z2_stand_gates(relative=True, probe=P2R_RSTg_s18): homed / settled / median settle / post-settle clauses",
+     "z2_stand_gates_verdict": {
+      "1": "PENDING",
+      "2": "PENDING"
+     },
+     "expected": null,
+     "lands": "reported",
+     "lands_why": null
+    },
+    "G3": {
+     "failed": [],
+     "pending": [],
+     "na": [],
+     "partial": [],
+     "provisional": null,
+     "invalid": [
+      "[SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez walkstop__omni@1: p2r_mode.variant 'stand_height' != 'stand_net'",
+      "[SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez walkstop__omni@1: p2r_mode.s1_checkpoint_sha256 6d1f29be8bf4 != REFS a3b201c15c9b",
+      "[SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez walkstop__omni@2: p2r_mode.variant 'stand_height' != 'stand_net'",
+      "[SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez walkstop__omni@2: p2r_mode.s1_checkpoint_sha256 6d1f29be8bf4 != REFS a3b201c15c9b",
+      "[SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez suite@1: p2r_mode.variant 'stand_height' != 'stand_net'",
+      "[SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez suite@1: p2r_mode.s1_checkpoint_sha256 6d1f29be8bf4 != REFS a3b201c15c9b",
+      "[SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez suite@2: p2r_mode.variant 'stand_height' != 'stand_net'",
+      "[SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez suite@2: p2r_mode.s1_checkpoint_sha256 6d1f29be8bf4 != REFS a3b201c15c9b"
+     ],
+     "verdict": "INVALID",
+     "clauses": {
+      "walkstop stand falls (count) es1 <= 1 (Z1 floor term, hw1124 D8)": {
+       "value": 0,
+       "line": 1,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "ws falls",
+       "note": "z2_stand_gates' own rate clause (reported): walkstop stand falls per 300 es1 <= max(1, Z1) = 0.0 vs None"
+      },
+      "suite stand falls es1 == 0": {
+       "value": 0,
+       "line": 0,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "suite falls",
+       "note": null
+      },
+      "walkstop exit-handover falls within 2 s es1 <= max(1, R's)": {
+       "value": 0,
+       "line": 1,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "exit falls",
+       "note": "0 falls in 200 exits (design 200, R 200); exits not made: 0 after a stand-mode fall (the stand-falls clause's), 0 otherwise"
+      },
+      "walkstop stand falls (count) es2 <= 1 (Z1 floor term, hw1124 D8)": {
+       "value": 0,
+       "line": 1,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "ws falls",
+       "note": "z2_stand_gates' own rate clause (reported): walkstop stand falls per 300 es2 <= max(1, Z1) = 0.0 vs None"
+      },
+      "suite stand falls es2 == 0": {
+       "value": 0,
+       "line": 0,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "suite falls",
+       "note": null
+      },
+      "walkstop exit-handover falls within 2 s es2 <= max(1, R's)": {
+       "value": 0,
+       "line": 1,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "exit falls",
+       "note": "0 falls in 200 exits (design 200, R 200); exits not made: 0 after a stand-mode fall (the stand-falls clause's), 0 otherwise"
+      }
+     },
+     "sources": {
+      "SHZS_RT_6d1f29bez walkstop__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/SHZS_RT_6d1f29bez/walkstop__omni/seed001/2026-11-30_00-01-49",
+      "SHZS_RT_6d1f29bez walkstop__omni@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/SHZS_RT_6d1f29bez/walkstop__omni/seed002/2026-11-30_00-04-32",
+      "SHZS_RT_6d1f29bez suite@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/SHZS_RT_6d1f29bez/suite__omni/seed001/2026-11-29_23-47-08",
+      "SHZS_RT_6d1f29bez suite@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/SHZS_RT_6d1f29bez/suite__omni/seed002/2026-11-29_23-54-27",
+      "Z1 walkstop__omni@1": null,
+      "Z1 walkstop__omni@2": null,
+      "R walkstop__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/RH0_HW_a3b201c1/walkstop__omni/seed001/2026-11-29_12-49-11",
+      "R walkstop__omni@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/RH0_HW_a3b201c1/walkstop__omni/seed002/2026-11-29_12-51-50"
+     },
+     "statistic": "z2_stand_gates falls clause (line max(1, Z1)); p2s head_summary suite falls; p2r_hold_reads handover_falls_by_entry_phase summed (raw count per env seed, on R's denominator: exit_audit)",
+     "expected": null,
+     "lands": "reported",
+     "lands_why": null
+    },
+    "G4": {
+     "failed": [
+      "field_hard es1+2+3+4 completion >= REFS - max(0.05, 2 SE)"
+     ],
+     "pending": [],
+     "na": [],
+     "partial": [],
+     "provisional": null,
+     "invalid": [
+      "[SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez field_turn__omni@1: p2r_mode.variant 'stand_height' != 'stand_net'",
+      "[SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez field_turn__omni@1: p2r_mode.s1_checkpoint_sha256 6d1f29be8bf4 != REFS a3b201c15c9b",
+      "[SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez field_hard__omni@1: p2r_mode.variant 'stand_height' != 'stand_net'",
+      "[SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez field_hard__omni@1: p2r_mode.s1_checkpoint_sha256 6d1f29be8bf4 != REFS a3b201c15c9b",
+      "[SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez field_hard__omni@2: p2r_mode.variant 'stand_height' != 'stand_net'",
+      "[SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez field_hard__omni@2: p2r_mode.s1_checkpoint_sha256 6d1f29be8bf4 != REFS a3b201c15c9b",
+      "[SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez field_hard__omni@3: p2r_mode.variant 'stand_height' != 'stand_net'",
+      "[SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez field_hard__omni@3: p2r_mode.s1_checkpoint_sha256 6d1f29be8bf4 != REFS a3b201c15c9b",
+      "[SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez field_hard__omni@4: p2r_mode.variant 'stand_height' != 'stand_net'",
+      "[SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez field_hard__omni@4: p2r_mode.s1_checkpoint_sha256 6d1f29be8bf4 != REFS a3b201c15c9b"
+     ],
+     "verdict": "INVALID",
+     "clauses": {
+      "field_hard es1+2+3+4 completion >= REFS - max(0.05, 2 SE)": {
+       "value": 0.8775,
+       "line": 0.8949999999999999,
+       "ok": false,
+       "state": "eval",
+       "seed": null,
+       "partial": false,
+       "short": "field_hard",
+       "note": "n=400 vs REFS 0.9450 n=400, SE 0.0200"
+      },
+      "field_turn es1 completion >= REFS - max(0.05, band)": {
+       "value": 1.0,
+       "line": 0.95,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "field_turn",
+       "note": "band 0.0400 = max(binom_se(REFS 1.000, n=100), 0.04); es1 only (REFS and R have no field_turn es2)"
+      },
+      "field_turn__omni@1 stand-fall rate <= HOLD + 2 SE(diff)": {
+       "value": 0.0,
+       "line": 0.0,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "stand-fall FT",
+       "note": null
+      },
+      "field_hard__omni@1-4 stand-fall rate <= HOLD + 2 SE(diff)": {
+       "value": 0.0,
+       "line": 0.0,
+       "ok": true,
+       "state": "eval",
+       "seed": null,
+       "partial": false,
+       "short": "stand-fall FH",
+       "note": null
+      }
+     },
+     "sources": {
+      "SHZS_RT_6d1f29bez field_turn__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/SHZS_RT_6d1f29bez/field_turn__omni/seed001/2026-11-30_00-07-14",
+      "SHZS_RT_6d1f29bez field_hard__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/SHZS_RT_6d1f29bez/field_hard__omni/seed001/2026-11-30_00-09-33",
+      "SHZS_RT_6d1f29bez field_hard__omni@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/SHZS_RT_6d1f29bez/field_hard__omni/seed002/2026-11-30_00-13-23",
+      "SHZS_RT_6d1f29bez field_hard__omni@3": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/SHZS_RT_6d1f29bez/field_hard__omni/seed003/2026-11-30_00-17-13",
+      "SHZS_RT_6d1f29bez field_hard__omni@4": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/SHZS_RT_6d1f29bez/field_hard__omni/seed004/2026-11-30_00-21-02",
+      "REFS field_turn__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/field_turn__omni/seed001/2026-11-29_12-32-56",
+      "REFS field_hard__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/field_hard__omni/seed001/2026-11-29_12-18-32",
+      "REFS field_hard__omni@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/field_hard__omni/seed002/2026-11-29_12-22-08",
+      "REFS field_hard__omni@3": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/field_hard__omni/seed003/2026-11-29_12-25-43",
+      "REFS field_hard__omni@4": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/field_hard__omni/seed004/2026-11-29_12-29-19",
+      "HOLD field_turn__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/HOLD_HW_a3b201c1/field_turn__omni/seed001/2026-11-29_13-44-19",
+      "HOLD field_hard__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/HOLD_HW_a3b201c1/field_hard__omni/seed001/2026-11-29_13-30-07",
+      "HOLD field_hard__omni@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/HOLD_HW_a3b201c1/field_hard__omni/seed002/2026-11-29_13-33-40",
+      "HOLD field_hard__omni@3": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/HOLD_HW_a3b201c1/field_hard__omni/seed003/2026-11-29_13-37-12",
+      "HOLD field_hard__omni@4": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/HOLD_HW_a3b201c1/field_hard__omni/seed004/2026-11-29_13-40-44"
+     },
+     "statistic": "p2s_verdict OBSTACLE LOSS field_hard line (se_need); p2s_cost field_turn band; z2_field_vs_hold stand-fall clause on field_turn es1 + field_hard pooled",
+     "fh_source": null,
+     "reported": {
+      "z2_field_vs_hold default rows (FT es1, FH es1)": {
+       "field_turn__omni@1 stand-fall rate <= HOLD + 2 SE(diff)": [
+        0.0,
+        0.0,
+        true
+       ],
+       "field_turn__omni@1 completion >= HOLD - 2 SE(diff)": [
+        1.0,
+        1.0,
+        true
+       ],
+       "field_hard__omni@1 stand-fall rate <= HOLD + 2 SE(diff)": [
+        0.0,
+        0.0,
+        true
+       ],
+       "field_hard__omni@1 completion >= HOLD - 2 SE(diff)": [
+        0.87,
+        0.8690555746206077,
+        true
+       ]
+      },
+      "completion vs HOLD (pooled rows)": {
+       "field_turn__omni@1 completion >= HOLD - 2 SE(diff)": [
+        1.0,
+        1.0,
+        true
+       ],
+       "field_hard__omni@1-4 completion >= HOLD - 2 SE(diff)": [
+        0.8775,
+        0.9075390815921356,
+        false
+       ]
+      },
+      "field_hard pooled stand falls": {
+       "falls": 0,
+       "n": 400
+      },
+      "HOLD field_hard pooled": [
+       0.9475,
+       400
+      ],
+      "HOLD field_hard stand falls": {
+       "falls": 0,
+       "n": 400
+      }
+     },
+     "expected": null,
+     "lands": "reported",
+     "lands_why": null
+    },
+    "G5": {
+     "failed": [
+      "walkstop es1 |body height - REFS| <= 0.03"
+     ],
+     "pending": [],
+     "na": [],
+     "partial": [],
+     "provisional": null,
+     "invalid": [
+      "[SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez walkstop__omni@1: p2r_mode.variant 'stand_height' != 'stand_net'",
+      "[SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez walkstop__omni@1: p2r_mode.s1_checkpoint_sha256 6d1f29be8bf4 != REFS a3b201c15c9b",
+      "[SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez walkstop__omni@2: p2r_mode.variant 'stand_height' != 'stand_net'",
+      "[SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez walkstop__omni@2: p2r_mode.s1_checkpoint_sha256 6d1f29be8bf4 != REFS a3b201c15c9b",
+      "[SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez suite@1: p2r_mode.variant 'stand_height' != 'stand_net'",
+      "[SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez suite@1: p2r_mode.s1_checkpoint_sha256 6d1f29be8bf4 != REFS a3b201c15c9b",
+      "[SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez suite@2: p2r_mode.variant 'stand_height' != 'stand_net'",
+      "[SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez suite@2: p2r_mode.s1_checkpoint_sha256 6d1f29be8bf4 != REFS a3b201c15c9b"
+     ],
+     "verdict": "INVALID",
+     "clauses": {
+      "walkstop onset median es1 <= REFS + max(0.3, band)": {
+       "value": 0.12,
+       "line": 0.44,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "onset",
+       "note": null
+      },
+      "walkstop onset stalls es1 <= REFS + 1": {
+       "value": 0,
+       "line": 1,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "stalls",
+       "note": "0 stalled of 200 move holds reached (0 not reached: the episode ended first, G3's); REFS 0 of 200; walkstop_read onset_censored 0"
+      },
+      "walkstop onset median es2 <= REFS + max(0.3, band)": {
+       "value": 0.14,
+       "line": 0.44,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "onset",
+       "note": null
+      },
+      "walkstop onset stalls es2 <= REFS + 1": {
+       "value": 0,
+       "line": 1,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "stalls",
+       "note": "0 stalled of 200 move holds reached (0 not reached: the episode ended first, G3's); REFS 0 of 200; walkstop_read onset_censored 0"
+      },
+      "walkstop onset median pooled es1+es2 <= REFS + max(0.3, band) (p2s_cost)": {
+       "value": 0.12,
+       "line": 0.44,
+       "ok": true,
+       "state": "eval",
+       "seed": null,
+       "partial": false,
+       "short": "onset pooled",
+       "note": null
+      },
+      "suite es1 |body height - REFS| <= 0.03": {
+       "value": 0.02473000000000003,
+       "line": 0.03,
+       "ok": true,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "height suite",
+       "note": null
+      },
+      "walkstop es1 |body height - REFS| <= 0.03": {
+       "value": 0.030179999999999985,
+       "line": 0.03,
+       "ok": false,
+       "state": "eval",
+       "seed": 1,
+       "partial": false,
+       "short": "height walkstop",
+       "note": null
+      },
+      "suite es2 |body height - REFS| <= 0.03": {
+       "value": 0.025700000000000056,
+       "line": 0.03,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "height suite",
+       "note": null
+      },
+      "walkstop es2 |body height - REFS| <= 0.03": {
+       "value": 0.02980000000000005,
+       "line": 0.03,
+       "ok": true,
+       "state": "eval",
+       "seed": 2,
+       "partial": false,
+       "short": "height walkstop",
+       "note": null
+      }
+     },
+     "sources": {
+      "SHZS_RT_6d1f29bez walkstop__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/SHZS_RT_6d1f29bez/walkstop__omni/seed001/2026-11-30_00-01-49",
+      "SHZS_RT_6d1f29bez walkstop__omni@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/SHZS_RT_6d1f29bez/walkstop__omni/seed002/2026-11-30_00-04-32",
+      "SHZS_RT_6d1f29bez suite@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/SHZS_RT_6d1f29bez/suite__omni/seed001/2026-11-29_23-47-08",
+      "SHZS_RT_6d1f29bez suite@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/SHZS_RT_6d1f29bez/suite__omni/seed002/2026-11-29_23-54-27",
+      "REFS walkstop__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/walkstop__omni/seed001/2026-11-29_12-13-28",
+      "REFS walkstop__omni@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/walkstop__omni/seed002/2026-11-29_12-16-00",
+      "REFS suite@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/suite__omni/seed001/2026-11-29_11-59-39",
+      "REFS suite@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/suite__omni/seed002/2026-11-29_12-06-35"
+     },
+     "statistic": "p2s_cost onset (walkstop_read median, p2s_stand_bands onset band) per seed + pooled; onset stalls (p2s_stand.stand_onset_pairs / episode_onset_latency on reached move holds) per seed vs REFS + 1; z2_height_vs_refs (suite + walkstop, per seed)",
+     "stalls": {
+      "es1": {
+       "head": {
+        "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/SHZS_RT_6d1f29bez/walkstop__omni/seed001/2026-11-30_00-01-49",
+        "n_episodes": 100,
+        "pairs_per_episode": 2,
+        "reached": 200,
+        "stalled": 0,
+        "unreached": 0,
+        "stalled_by_pair": {
+         "lat_l": 0,
+         "back": 0
+        }
+       },
+       "refs": {
+        "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/walkstop__omni/seed001/2026-11-29_12-13-28",
+        "n_episodes": 100,
+        "pairs_per_episode": 2,
+        "reached": 200,
+        "stalled": 0,
+        "unreached": 0,
+        "stalled_by_pair": {
+         "lat_l": 0,
+         "back": 0
+        }
+       }
+      },
+      "es2": {
+       "head": {
+        "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/SHZS_RT_6d1f29bez/walkstop__omni/seed002/2026-11-30_00-04-32",
+        "n_episodes": 100,
+        "pairs_per_episode": 2,
+        "reached": 200,
+        "stalled": 0,
+        "unreached": 0,
+        "stalled_by_pair": {
+         "lat_l": 0,
+         "back": 0
+        }
+       },
+       "refs": {
+        "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/REFS_HW_a3b201c1/walkstop__omni/seed002/2026-11-29_12-16-00",
+        "n_episodes": 100,
+        "pairs_per_episode": 2,
+        "reached": 200,
+        "stalled": 0,
+        "unreached": 0,
+        "stalled_by_pair": {
+         "lat_l": 0,
+         "back": 0
+        }
+       }
+      }
+     },
+     "onset_band": 0.1,
+     "onset": {
+      "head_pooled": 0.12,
+      "refs_pooled": 0.14,
+      "head_es1": 0.12,
+      "head_es2": 0.14,
+      "refs_es1": 0.14,
+      "refs_es2": 0.14
+     },
+     "heights": {
+      "suite es1": [
+       0.91859,
+       0.94332
+      ],
+      "walkstop es1": [
+       0.91471,
+       0.94489
+      ],
+      "suite es2": [
+       0.91796,
+       0.94366
+      ],
+      "walkstop es2": [
+       0.9147,
+       0.9445
+      ]
+     },
+     "expected": null,
+     "lands": "reported",
+     "lands_why": null
+    }
+   },
+   "reported": {
+    "es1": {
+     "six_down suite (steady)": 0.18,
+     "six_down walkstop (last 5 s)": 0.23667,
+     "hip_yaw_mean_deg walkstop": 0.40822,
+     "hip_yaw_max_deg walkstop": 19.17294,
+     "hip_yaw_mean_deg suite": 0.11204,
+     "settle_median_s walkstop": 3.75,
+     "settle_median_s suite": 0.0,
+     "KS suite stand": 0.07448,
+     "KS walkstop stands (pooled median)": 0.25656,
+     "post-settle KS walkstop": 0.1199
+    },
+    "es2": {
+     "six_down suite (steady)": 0.16,
+     "six_down walkstop (last 5 s)": 0.24333,
+     "hip_yaw_mean_deg walkstop": 0.4255,
+     "hip_yaw_max_deg walkstop": 21.92712,
+     "hip_yaw_mean_deg suite": 0.12069,
+     "settle_median_s walkstop": 3.58,
+     "settle_median_s suite": 0.0,
+     "KS suite stand": 0.071,
+     "KS walkstop stands (pooled median)": 0.25318,
+     "post-settle KS walkstop": 0.1222
+    }
+   },
+   "validity": {
+    "suite@1": [
+     "SHZS_RT_6d1f29bez suite@1: p2r_mode.variant 'stand_height' != 'stand_net'",
+     "SHZS_RT_6d1f29bez suite@1: p2r_mode.s1_checkpoint_sha256 6d1f29be8bf4 != REFS a3b201c15c9b"
+    ],
+    "suite@2": [
+     "SHZS_RT_6d1f29bez suite@2: p2r_mode.variant 'stand_height' != 'stand_net'",
+     "SHZS_RT_6d1f29bez suite@2: p2r_mode.s1_checkpoint_sha256 6d1f29be8bf4 != REFS a3b201c15c9b"
+    ],
+    "walkstop__omni@1": [
+     "SHZS_RT_6d1f29bez walkstop__omni@1: p2r_mode.variant 'stand_height' != 'stand_net'",
+     "SHZS_RT_6d1f29bez walkstop__omni@1: p2r_mode.s1_checkpoint_sha256 6d1f29be8bf4 != REFS a3b201c15c9b"
+    ],
+    "walkstop__omni@2": [
+     "SHZS_RT_6d1f29bez walkstop__omni@2: p2r_mode.variant 'stand_height' != 'stand_net'",
+     "SHZS_RT_6d1f29bez walkstop__omni@2: p2r_mode.s1_checkpoint_sha256 6d1f29be8bf4 != REFS a3b201c15c9b"
+    ],
+    "field_turn__omni@1": [
+     "SHZS_RT_6d1f29bez field_turn__omni@1: p2r_mode.variant 'stand_height' != 'stand_net'",
+     "SHZS_RT_6d1f29bez field_turn__omni@1: p2r_mode.s1_checkpoint_sha256 6d1f29be8bf4 != REFS a3b201c15c9b"
+    ],
+    "field_hard__omni@1": [
+     "SHZS_RT_6d1f29bez field_hard__omni@1: p2r_mode.variant 'stand_height' != 'stand_net'",
+     "SHZS_RT_6d1f29bez field_hard__omni@1: p2r_mode.s1_checkpoint_sha256 6d1f29be8bf4 != REFS a3b201c15c9b"
+    ],
+    "field_hard__omni@2": [
+     "SHZS_RT_6d1f29bez field_hard__omni@2: p2r_mode.variant 'stand_height' != 'stand_net'",
+     "SHZS_RT_6d1f29bez field_hard__omni@2: p2r_mode.s1_checkpoint_sha256 6d1f29be8bf4 != REFS a3b201c15c9b"
+    ],
+    "field_hard__omni@3": [
+     "SHZS_RT_6d1f29bez field_hard__omni@3: p2r_mode.variant 'stand_height' != 'stand_net'",
+     "SHZS_RT_6d1f29bez field_hard__omni@3: p2r_mode.s1_checkpoint_sha256 6d1f29be8bf4 != REFS a3b201c15c9b"
+    ],
+    "field_hard__omni@4": [
+     "SHZS_RT_6d1f29bez field_hard__omni@4: p2r_mode.variant 'stand_height' != 'stand_net'",
+     "SHZS_RT_6d1f29bez field_hard__omni@4: p2r_mode.s1_checkpoint_sha256 6d1f29be8bf4 != REFS a3b201c15c9b"
+    ]
+   },
+   "bypassed_p2_read_reasons": {
+    "suite@1": [
+     "SHZS_RT_6d1f29bez suite@1: KRABBY_OMNI_STAND_OBS='0', want 'clock'"
+    ],
+    "suite@2": [
+     "SHZS_RT_6d1f29bez suite@2: KRABBY_OMNI_STAND_OBS='0', want 'clock'"
+    ],
+    "walkstop__omni@1": [
+     "SHZS_RT_6d1f29bez walkstop__omni@1: KRABBY_OMNI_STAND_OBS='0', want 'clock'"
+    ],
+    "walkstop__omni@2": [
+     "SHZS_RT_6d1f29bez walkstop__omni@2: KRABBY_OMNI_STAND_OBS='0', want 'clock'"
+    ],
+    "field_turn__omni@1": [
+     "SHZS_RT_6d1f29bez field_turn__omni@1: KRABBY_OMNI_STAND_OBS='0', want 'clock'"
+    ],
+    "field_hard__omni@1": [
+     "SHZS_RT_6d1f29bez field_hard__omni@1: KRABBY_OMNI_STAND_OBS='0', want 'clock'"
+    ],
+    "field_hard__omni@2": [
+     "SHZS_RT_6d1f29bez field_hard__omni@2: KRABBY_OMNI_STAND_OBS='0', want 'clock'"
+    ],
+    "field_hard__omni@3": [
+     "SHZS_RT_6d1f29bez field_hard__omni@3: KRABBY_OMNI_STAND_OBS='0', want 'clock'"
+    ],
+    "field_hard__omni@4": [
+     "SHZS_RT_6d1f29bez field_hard__omni@4: KRABBY_OMNI_STAND_OBS='0', want 'clock'"
+    ]
+   },
+   "stamps": {
+    "suite@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/SHZS_RT_6d1f29bez/suite__omni/seed001/2026-11-29_23-47-08",
+    "suite@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/SHZS_RT_6d1f29bez/suite__omni/seed002/2026-11-29_23-54-27",
+    "walkstop__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/SHZS_RT_6d1f29bez/walkstop__omni/seed001/2026-11-30_00-01-49",
+    "walkstop__omni@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/SHZS_RT_6d1f29bez/walkstop__omni/seed002/2026-11-30_00-04-32",
+    "field_turn__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/SHZS_RT_6d1f29bez/field_turn__omni/seed001/2026-11-30_00-07-14",
+    "field_hard__omni@1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/SHZS_RT_6d1f29bez/field_hard__omni/seed001/2026-11-30_00-09-33",
+    "field_hard__omni@2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/SHZS_RT_6d1f29bez/field_hard__omni/seed002/2026-11-30_00-13-23",
+    "field_hard__omni@3": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/SHZS_RT_6d1f29bez/field_hard__omni/seed003/2026-11-30_00-17-13",
+    "field_hard__omni@4": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/SHZS_RT_6d1f29bez/field_hard__omni/seed004/2026-11-30_00-21-02"
+   },
+   "p2r_mode": {
+    "suite@1": {
+     "variant": "stand_height",
+     "s1_checkpoint_sha256": "6d1f29be8bf4504fd53fd20018dbab38ff60c6ccb32d7bd885f3ab15eaaed3c1",
+     "launcher_sha256": "5953930142697401baef707da3b438926cce855a0113e97af2e6aacd7ba817f3",
+     "harness_sha256": "07d26ec6d30e2074f301444c6a04550a716c554eb1c0d8251b241e4bdc29fab5",
+     "restance_module_sha256": null,
+     "restance_knob": null,
+     "enter_rule": "latched_stand_slot",
+     "specialist_sha256": "6f8b558e1eda9d9e795104ff79101ebfd0a1e133ac05ad7868d994bfbd3b4e4c",
+     "stand_mask": 1,
+     "stand_bank_rows": null,
+     "stand_bank_seen": null
+    },
+    "suite@2": {
+     "variant": "stand_height",
+     "s1_checkpoint_sha256": "6d1f29be8bf4504fd53fd20018dbab38ff60c6ccb32d7bd885f3ab15eaaed3c1",
+     "launcher_sha256": "5953930142697401baef707da3b438926cce855a0113e97af2e6aacd7ba817f3",
+     "harness_sha256": "07d26ec6d30e2074f301444c6a04550a716c554eb1c0d8251b241e4bdc29fab5",
+     "restance_module_sha256": null,
+     "restance_knob": null,
+     "enter_rule": "latched_stand_slot",
+     "specialist_sha256": "6f8b558e1eda9d9e795104ff79101ebfd0a1e133ac05ad7868d994bfbd3b4e4c",
+     "stand_mask": 1,
+     "stand_bank_rows": null,
+     "stand_bank_seen": null
+    },
+    "walkstop__omni@1": {
+     "variant": "stand_height",
+     "s1_checkpoint_sha256": "6d1f29be8bf4504fd53fd20018dbab38ff60c6ccb32d7bd885f3ab15eaaed3c1",
+     "launcher_sha256": "5953930142697401baef707da3b438926cce855a0113e97af2e6aacd7ba817f3",
+     "harness_sha256": "07d26ec6d30e2074f301444c6a04550a716c554eb1c0d8251b241e4bdc29fab5",
+     "restance_module_sha256": null,
+     "restance_knob": null,
+     "enter_rule": "latched_stand_slot",
+     "specialist_sha256": "6f8b558e1eda9d9e795104ff79101ebfd0a1e133ac05ad7868d994bfbd3b4e4c",
+     "stand_mask": 1,
+     "stand_bank_rows": null,
+     "stand_bank_seen": null
+    },
+    "walkstop__omni@2": {
+     "variant": "stand_height",
+     "s1_checkpoint_sha256": "6d1f29be8bf4504fd53fd20018dbab38ff60c6ccb32d7bd885f3ab15eaaed3c1",
+     "launcher_sha256": "5953930142697401baef707da3b438926cce855a0113e97af2e6aacd7ba817f3",
+     "harness_sha256": "07d26ec6d30e2074f301444c6a04550a716c554eb1c0d8251b241e4bdc29fab5",
+     "restance_module_sha256": null,
+     "restance_knob": null,
+     "enter_rule": "latched_stand_slot",
+     "specialist_sha256": "6f8b558e1eda9d9e795104ff79101ebfd0a1e133ac05ad7868d994bfbd3b4e4c",
+     "stand_mask": 1,
+     "stand_bank_rows": null,
+     "stand_bank_seen": null
+    },
+    "field_turn__omni@1": {
+     "variant": "stand_height",
+     "s1_checkpoint_sha256": "6d1f29be8bf4504fd53fd20018dbab38ff60c6ccb32d7bd885f3ab15eaaed3c1",
+     "launcher_sha256": "5953930142697401baef707da3b438926cce855a0113e97af2e6aacd7ba817f3",
+     "harness_sha256": "07d26ec6d30e2074f301444c6a04550a716c554eb1c0d8251b241e4bdc29fab5",
+     "restance_module_sha256": null,
+     "restance_knob": null,
+     "enter_rule": "latched_stand_slot",
+     "specialist_sha256": "6f8b558e1eda9d9e795104ff79101ebfd0a1e133ac05ad7868d994bfbd3b4e4c",
+     "stand_mask": 1,
+     "stand_bank_rows": null,
+     "stand_bank_seen": null
+    },
+    "field_hard__omni@1": {
+     "variant": "stand_height",
+     "s1_checkpoint_sha256": "6d1f29be8bf4504fd53fd20018dbab38ff60c6ccb32d7bd885f3ab15eaaed3c1",
+     "launcher_sha256": "5953930142697401baef707da3b438926cce855a0113e97af2e6aacd7ba817f3",
+     "harness_sha256": "07d26ec6d30e2074f301444c6a04550a716c554eb1c0d8251b241e4bdc29fab5",
+     "restance_module_sha256": null,
+     "restance_knob": null,
+     "enter_rule": "latched_stand_slot",
+     "specialist_sha256": "6f8b558e1eda9d9e795104ff79101ebfd0a1e133ac05ad7868d994bfbd3b4e4c",
+     "stand_mask": 1,
+     "stand_bank_rows": null,
+     "stand_bank_seen": null
+    },
+    "field_hard__omni@2": {
+     "variant": "stand_height",
+     "s1_checkpoint_sha256": "6d1f29be8bf4504fd53fd20018dbab38ff60c6ccb32d7bd885f3ab15eaaed3c1",
+     "launcher_sha256": "5953930142697401baef707da3b438926cce855a0113e97af2e6aacd7ba817f3",
+     "harness_sha256": "07d26ec6d30e2074f301444c6a04550a716c554eb1c0d8251b241e4bdc29fab5",
+     "restance_module_sha256": null,
+     "restance_knob": null,
+     "enter_rule": "latched_stand_slot",
+     "specialist_sha256": "6f8b558e1eda9d9e795104ff79101ebfd0a1e133ac05ad7868d994bfbd3b4e4c",
+     "stand_mask": 1,
+     "stand_bank_rows": null,
+     "stand_bank_seen": null
+    },
+    "field_hard__omni@3": {
+     "variant": "stand_height",
+     "s1_checkpoint_sha256": "6d1f29be8bf4504fd53fd20018dbab38ff60c6ccb32d7bd885f3ab15eaaed3c1",
+     "launcher_sha256": "5953930142697401baef707da3b438926cce855a0113e97af2e6aacd7ba817f3",
+     "harness_sha256": "07d26ec6d30e2074f301444c6a04550a716c554eb1c0d8251b241e4bdc29fab5",
+     "restance_module_sha256": null,
+     "restance_knob": null,
+     "enter_rule": "latched_stand_slot",
+     "specialist_sha256": "6f8b558e1eda9d9e795104ff79101ebfd0a1e133ac05ad7868d994bfbd3b4e4c",
+     "stand_mask": 1,
+     "stand_bank_rows": null,
+     "stand_bank_seen": null
+    },
+    "field_hard__omni@4": {
+     "variant": "stand_height",
+     "s1_checkpoint_sha256": "6d1f29be8bf4504fd53fd20018dbab38ff60c6ccb32d7bd885f3ab15eaaed3c1",
+     "launcher_sha256": "5953930142697401baef707da3b438926cce855a0113e97af2e6aacd7ba817f3",
+     "harness_sha256": "07d26ec6d30e2074f301444c6a04550a716c554eb1c0d8251b241e4bdc29fab5",
+     "restance_module_sha256": null,
+     "restance_knob": null,
+     "enter_rule": "latched_stand_slot",
+     "specialist_sha256": "6f8b558e1eda9d9e795104ff79101ebfd0a1e133ac05ad7868d994bfbd3b4e4c",
+     "stand_mask": 1,
+     "stand_bank_rows": null,
+     "stand_bank_seen": null
+    }
+   },
+   "code_state": {
+    "suite@1": [
+     "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+     "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+     false
+    ],
+    "suite@2": [
+     "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+     "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+     false
+    ],
+    "walkstop__omni@1": [
+     "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+     "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+     false
+    ],
+    "walkstop__omni@2": [
+     "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+     "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+     false
+    ],
+    "field_turn__omni@1": [
+     "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+     "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+     false
+    ],
+    "field_hard__omni@1": [
+     "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+     "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+     false
+    ],
+    "field_hard__omni@2": [
+     "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+     "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+     false
+    ],
+    "field_hard__omni@3": [
+     "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+     "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+     false
+    ],
+    "field_hard__omni@4": [
+     "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+     "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+     false
+    ]
+   },
+   "fh_source": null,
+   "z2_stand_gates": {
+    "1": {
+     "verdict": "PENDING",
+     "pending": [
+      "Z1 walkstop es1 Z2 read (the stand-falls line)"
+     ]
+    },
+    "2": {
+     "verdict": "PENDING",
+     "pending": [
+      "Z1 walkstop es2 Z2 read (the stand-falls line)"
+     ]
+    }
+   },
+   "exit_reads": {
+    "1": {
+     "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/SHZS_RT_6d1f29bez/walkstop__omni/seed001/2026-11-30_00-01-49",
+     "has_p2r_mode": true,
+     "n_raw_episodes": 100,
+     "n_mode_episodes": 100,
+     "hold_reads": {
+      "n_episodes": 100,
+      "stand_mode_share_by_label": {
+       "fwd": 0.0,
+       "stand": 1.0,
+       "lat_l": 0.0,
+       "back": 0.0
+      },
+      "falls_in_stand_mode": 0,
+      "handover_falls_by_entry_phase": {}
+     },
+     "status": "ok",
+     "count": 0,
+     "by_phase": {},
+     "exits": 200,
+     "audit": {
+      "episodes": 100,
+      "design_exits_per_episode": 2,
+      "exits": 200,
+      "extra": 0,
+      "missing_excused": 0,
+      "missing_unexcused": 0,
+      "episodes_with_stand_mode_fall": 0,
+      "design_exits": 200
+     }
+    },
+    "2": {
+     "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/SHZS_RT_6d1f29bez/walkstop__omni/seed002/2026-11-30_00-04-32",
+     "has_p2r_mode": true,
+     "n_raw_episodes": 100,
+     "n_mode_episodes": 100,
+     "hold_reads": {
+      "n_episodes": 100,
+      "stand_mode_share_by_label": {
+       "fwd": 0.0,
+       "stand": 1.0,
+       "lat_l": 0.0,
+       "back": 0.0
+      },
+      "falls_in_stand_mode": 0,
+      "handover_falls_by_entry_phase": {}
+     },
+     "status": "ok",
+     "count": 0,
+     "by_phase": {},
+     "exits": 200,
+     "audit": {
+      "episodes": 100,
+      "design_exits_per_episode": 2,
+      "exits": 200,
+      "extra": 0,
+      "missing_excused": 0,
+      "missing_unexcused": 0,
+      "episodes_with_stand_mode_fall": 0,
+      "design_exits": 200
+     }
+    }
+   },
+   "onset_split": {
+    "1": {
+     "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/SHZS_RT_6d1f29bez/walkstop__omni/seed001/2026-11-30_00-01-49",
+     "n_episodes": 100,
+     "pairs_per_episode": 2,
+     "reached": 200,
+     "stalled": 0,
+     "unreached": 0,
+     "stalled_by_pair": {
+      "lat_l": 0,
+      "back": 0
+     }
+    },
+    "2": {
+     "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/SHZS_RT_6d1f29bez/walkstop__omni/seed002/2026-11-30_00-04-32",
+     "n_episodes": 100,
+     "pairs_per_episode": 2,
+     "reached": 200,
+     "stalled": 0,
+     "unreached": 0,
+     "stalled_by_pair": {
+      "lat_l": 0,
+      "back": 0
+     }
+    }
+   },
+   "stand_net_arm": {
+    "suite@1": [
+     "6f8b558e1eda9d9e795104ff79101ebfd0a1e133ac05ad7868d994bfbd3b4e4c",
+     1
+    ],
+    "suite@2": [
+     "6f8b558e1eda9d9e795104ff79101ebfd0a1e133ac05ad7868d994bfbd3b4e4c",
+     1
+    ],
+    "walkstop__omni@1": [
+     "6f8b558e1eda9d9e795104ff79101ebfd0a1e133ac05ad7868d994bfbd3b4e4c",
+     1
+    ],
+    "walkstop__omni@2": [
+     "6f8b558e1eda9d9e795104ff79101ebfd0a1e133ac05ad7868d994bfbd3b4e4c",
+     1
+    ],
+    "field_turn__omni@1": [
+     "6f8b558e1eda9d9e795104ff79101ebfd0a1e133ac05ad7868d994bfbd3b4e4c",
+     1
+    ],
+    "field_hard__omni@1": [
+     "6f8b558e1eda9d9e795104ff79101ebfd0a1e133ac05ad7868d994bfbd3b4e4c",
+     1
+    ],
+    "field_hard__omni@2": [
+     "6f8b558e1eda9d9e795104ff79101ebfd0a1e133ac05ad7868d994bfbd3b4e4c",
+     1
+    ],
+    "field_hard__omni@3": [
+     "6f8b558e1eda9d9e795104ff79101ebfd0a1e133ac05ad7868d994bfbd3b4e4c",
+     1
+    ],
+    "field_hard__omni@4": [
+     "6f8b558e1eda9d9e795104ff79101ebfd0a1e133ac05ad7868d994bfbd3b4e4c",
+     1
+    ]
+   }
+  }
+ },
+ "mismatches": [],
+ "pending": [],
+ "identity": {
+  "reference": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/RH0_HW_a3b201c1/field_hard__omni/seed001/2026-11-29_12-54-31",
+  "rerun": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/RH0_HW_a3b201c1/field_hard__omni/seed001/2026-11-29_12-54-31",
+  "modes": {
+   "P2R_RSTg_s18": {
+    "variant": "stand_height",
+    "s1_checkpoint_sha256": "a3b201c15c9bd7498caca0aa5ec5fba1c8e0c45151e5dee22665779685c0b572",
+    "launcher_sha256": "5953930142697401baef707da3b438926cce855a0113e97af2e6aacd7ba817f3",
+    "harness_sha256": "07d26ec6d30e2074f301444c6a04550a716c554eb1c0d8251b241e4bdc29fab5",
+    "restance_module_sha256": null,
+    "restance_knob": null,
+    "enter_rule": "latched_stand_slot",
+    "specialist_sha256": null,
+    "stand_mask": null,
+    "stand_bank_rows": null,
+    "stand_bank_seen": null
+   },
+   "SN_RSTg_s18": {
+    "variant": "stand_height",
+    "s1_checkpoint_sha256": "a3b201c15c9bd7498caca0aa5ec5fba1c8e0c45151e5dee22665779685c0b572",
+    "launcher_sha256": "5953930142697401baef707da3b438926cce855a0113e97af2e6aacd7ba817f3",
+    "harness_sha256": "07d26ec6d30e2074f301444c6a04550a716c554eb1c0d8251b241e4bdc29fab5",
+    "restance_module_sha256": null,
+    "restance_knob": null,
+    "enter_rule": "latched_stand_slot",
+    "specialist_sha256": null,
+    "stand_mask": null,
+    "stand_bank_rows": null,
+    "stand_bank_seen": null
+   }
+  },
+  "code_state": {
+   "P2R_RSTg_s18": [
+    "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+    "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+    false
+   ],
+   "SN_RSTg_s18": [
+    "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+    "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+    false
+   ]
+  },
+  "verdict": "PASS",
+  "why": [
+   "every raw key of every episode bitwise equal"
+  ],
+  "differing_keys": [],
+  "n_mismatch_lines": 0,
+  "first_mismatches": [],
+  "episodes": [
+   100,
+   100
+  ],
+  "keys_only_in_rerun": [],
+  "bank": {
+   "reference": {
+    "rows": null,
+    "seen": null,
+    "bank_max_logged": [
+     20000
+    ],
+    "file": null
+   },
+   "rerun": {
+    "rows": null,
+    "seen": null,
+    "bank_max_logged": [
+     20000
+    ],
+    "file": null
+   },
+   "launcher_default_bank_max": 20000,
+   "subset": null,
+   "keys_equal": null,
+   "note": "a stand bank is missing"
+  }
+ },
+ "r_onset": {
+  "statistic": "p2s_stand.episode_onset_latency via p2_read.walkstop_read (stand -> lat_l / back, 5-step trailing mean reaches 0.5 x |cmd| and holds 0.5 s); pooled = p2_read.p2s_onset",
+  "stamps": {
+   "es1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/RH0_HW_a3b201c1/walkstop__omni/seed001/2026-11-29_12-49-11",
+   "es2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/RH0_HW_a3b201c1/walkstop__omni/seed002/2026-11-29_12-51-50"
+  },
+  "es1": {
+   "onset_median_s": 0.12,
+   "onset": {
+    "lat_l": {
+     "median_s": 0.12,
+     "n": 100
+    },
+    "back": {
+     "median_s": 0.14,
+     "n": 100
+    }
+   },
+   "onset_censored": 0,
+   "n_episodes": 100,
+   "split": {
+    "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/RH0_HW_a3b201c1/walkstop__omni/seed001/2026-11-29_12-49-11",
+    "n_episodes": 100,
+    "pairs_per_episode": 2,
+    "reached": 200,
+    "stalled": 0,
+    "unreached": 0,
+    "stalled_by_pair": {
+     "lat_l": 0,
+     "back": 0
+    }
+   }
+  },
+  "es2": {
+   "onset_median_s": 0.12,
+   "onset": {
+    "lat_l": {
+     "median_s": 0.12,
+     "n": 100
+    },
+    "back": {
+     "median_s": 0.14,
+     "n": 100
+    }
+   },
+   "onset_censored": 0,
+   "n_episodes": 100,
+   "split": {
+    "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/RH0_HW_a3b201c1/walkstop__omni/seed002/2026-11-29_12-51-50",
+    "n_episodes": 100,
+    "pairs_per_episode": 2,
+    "reached": 200,
+    "stalled": 0,
+    "unreached": 0,
+    "stalled_by_pair": {
+     "lat_l": 0,
+     "back": 0
+    }
+   }
+  },
+  "pooled_median_s": 0.12,
+  "refs_pooled_median_s": 0.14,
+  "hold_pooled_median_s": 0.12
+ },
+ "invalid_cells": [
+  "G1 x SHZS_RT_6d1f29bez: [SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez suite@1: p2r_mode.variant 'stand_height' != 'stand_net'; [SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez suite@1: p2r_mode.s1_checkpoint_sha256 6d1f29be8bf4 != REFS a3b201c15c9b; [SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez suite@2: p2r_mode.variant 'stand_height' != 'stand_net'; [SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez suite@2: p2r_mode.s1_checkpoint_sha256 6d1f29be8bf4 != REFS ",
+  "G2 x SHZS_RT_6d1f29bez: [SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez walkstop__omni@1: p2r_mode.variant 'stand_height' != 'stand_net'; [SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez walkstop__omni@1: p2r_mode.s1_checkpoint_sha256 6d1f29be8bf4 != REFS a3b201c15c9b; [SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez walkstop__omni@2: p2r_mode.variant 'stand_height' != 'stand_net'; [SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez walkstop__omni@2: p2r_mode.s1_che",
+  "G3 x SHZS_RT_6d1f29bez: [SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez walkstop__omni@1: p2r_mode.variant 'stand_height' != 'stand_net'; [SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez walkstop__omni@1: p2r_mode.s1_checkpoint_sha256 6d1f29be8bf4 != REFS a3b201c15c9b; [SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez walkstop__omni@2: p2r_mode.variant 'stand_height' != 'stand_net'; [SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez walkstop__omni@2: p2r_mode.s1_che",
+  "G4 x SHZS_RT_6d1f29bez: [SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez field_turn__omni@1: p2r_mode.variant 'stand_height' != 'stand_net'; [SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez field_turn__omni@1: p2r_mode.s1_checkpoint_sha256 6d1f29be8bf4 != REFS a3b201c15c9b; [SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez field_hard__omni@1: p2r_mode.variant 'stand_height' != 'stand_net'; [SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez field_hard__omni@1: p2r_mod",
+  "G5 x SHZS_RT_6d1f29bez: [SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez walkstop__omni@1: p2r_mode.variant 'stand_height' != 'stand_net'; [SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez walkstop__omni@1: p2r_mode.s1_checkpoint_sha256 6d1f29be8bf4 != REFS a3b201c15c9b; [SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez walkstop__omni@2: p2r_mode.variant 'stand_height' != 'stand_net'; [SHZS_RT_6d1f29bez] SHZS_RT_6d1f29bez walkstop__omni@2: p2r_mode.s1_che"
+ ],
+ "coverage": {
+  "G1": {
+   "failing_references": [
+    "REFS"
+   ],
+   "known_bad_listed": [
+    "REFS"
+   ],
+   "exercised_as_negative_control": true,
+   "by_clause": {
+    "steps": {
+     "min": 0.0,
+     "max": 2.58333,
+     "n": 8,
+     "tightest": {
+      "role": "HOLD",
+      "clause": "steps_per_s suite es1",
+      "value": 0.0,
+      "line": 0.5,
+      "margin": 0.5
+     }
+    },
+    "clear": {
+     "min": 0.0,
+     "max": 0.07279,
+     "n": 8,
+     "tightest": {
+      "role": "HOLD",
+      "clause": "clearance_m suite es1",
+      "value": 1e-05,
+      "line": 0.05,
+      "margin": 0.04999
+     }
+    },
+    "offgnd": {
+     "min": 0.0,
+     "max": 0.32667,
+     "n": 8,
+     "tightest": {
+      "role": "HOLD",
+      "clause": "off_ground_share suite es1",
+      "value": 0.0,
+      "line": 0.1,
+      "margin": 0.1
+     }
+    },
+    "hover": {
+     "min": 0.0,
+     "max": 0.0,
+     "n": 8,
+     "tightest": {
+      "role": "REFS",
+      "clause": "hover_episodes_per_100 suite es1",
+      "value": 0.0,
+      "line": 5.0,
+      "margin": 5.0
+     }
+    },
+    "taps": {
+     "min": 0.0,
+     "max": 1.70833,
+     "n": 8,
+     "tightest": {
+      "role": "HOLD",
+      "clause": "taps_per_s suite es1",
+      "value": 0.0,
+      "line": 1.0,
+      "margin": 1.0
+     }
+    },
+    "KS": {
+     "min": 0.06808,
+     "max": 1.37897,
+     "n": 8,
+     "tightest": {
+      "role": "SHZS_RT_6d1f29bez",
+      "clause": "ks_m_s suite es1",
+      "value": 0.07448,
+      "line": 0.5,
+      "margin": 0.42552
+     }
+    }
+   }
+  },
+  "G2": {
+   "failing_references": [
+    "REFS",
+    "HOLD"
+   ],
+   "known_bad_listed": [
+    "HOLD",
+    "REFS"
+   ],
+   "exercised_as_negative_control": true,
+   "by_clause": {
+    "homed": {
+     "min": 0.0,
+     "max": 1.0,
+     "n": 8,
+     "tightest": {
+      "role": "SHZS_RT_6d1f29bez",
+      "clause": "homed walkstop es2",
+      "value": 0.99,
+      "line": 0.9,
+      "margin": 0.08999999999999997
+     }
+    },
+    "settled": {
+     "min": 0.0,
+     "max": 1.0,
+     "n": 8,
+     "tightest": {
+      "role": "R",
+      "clause": "settled walkstop es1",
+      "value": 1.0,
+      "line": 0.9,
+      "margin": 0.09999999999999998
+     }
+    },
+    "settle med": {
+     "min": 0.04,
+     "max": 3.75,
+     "n": 6,
+     "tightest": {
+      "role": "SHZS_RT_6d1f29bez",
+      "clause": "median settle walkstop es1 <= probe + 1.0 s",
+      "value": 3.75,
+      "line": 3.85,
+      "margin": 0.10000000000000009
+     }
+    },
+    "post steps": {
+     "min": 0.10661,
+     "max": 0.11249,
+     "n": 4,
+     "tightest": {
+      "role": "SHZS_RT_6d1f29bez",
+      "clause": "post_settle_steps_per_s walkstop es1",
+      "value": 0.11249,
+      "line": 0.5,
+      "margin": 0.38751
+     }
+    },
+    "post taps": {
+     "min": 0.0,
+     "max": 0.0,
+     "n": 4,
+     "tightest": {
+      "role": "R",
+      "clause": "post_settle_taps_per_s walkstop es1",
+      "value": 0.0,
+      "line": 1.0,
+      "margin": 1.0
+     }
+    },
+    "post KS": {
+     "min": 0.1199,
+     "max": 0.12909,
+     "n": 4,
+     "tightest": {
+      "role": "R",
+      "clause": "post_settle_ks_m_s walkstop es2",
+      "value": 0.12909,
+      "line": 0.5,
+      "margin": 0.37090999999999996
+     }
+    }
+   }
+  },
+  "G3": {
+   "failing_references": [],
+   "known_bad_listed": [],
+   "exercised_as_negative_control": false,
+   "by_clause": {
+    "ws falls": {
+     "min": 0,
+     "max": 0,
+     "n": 8,
+     "tightest": {
+      "role": "REFS",
+      "clause": "walkstop stand falls (count) es1 <= 1 (Z1 floor term, hw1124 D8)",
+      "value": 0,
+      "line": 1,
+      "margin": 1
+     }
+    },
+    "suite falls": {
+     "min": 0,
+     "max": 0,
+     "n": 8,
+     "tightest": {
+      "role": "REFS",
+      "clause": "suite stand falls es1 == 0",
+      "value": 0,
+      "line": 0,
+      "margin": 0
+     }
+    },
+    "exit falls": {
+     "min": 0,
+     "max": 0,
+     "n": 6,
+     "tightest": {
+      "role": "HOLD",
+      "clause": "walkstop exit-handover falls within 2 s es1 <= max(1, R's)",
+      "value": 0,
+      "line": 1,
+      "margin": 1
+     }
+    }
+   }
+  },
+  "G4": {
+   "failing_references": [],
+   "known_bad_listed": [],
+   "exercised_as_negative_control": false,
+   "by_clause": {
+    "field_hard": {
+     "min": 0.8775,
+     "max": 0.9625,
+     "n": 4,
+     "tightest": {
+      "role": "REFS",
+      "clause": "field_hard es1+2+3+4 completion >= REFS - max(0.05, 2 SE)",
+      "value": 0.945,
+      "line": 0.8949999999999999,
+      "margin": 0.050000000000000044
+     }
+    },
+    "field_turn": {
+     "min": 1.0,
+     "max": 1.0,
+     "n": 4,
+     "tightest": {
+      "role": "REFS",
+      "clause": "field_turn es1 completion >= REFS - max(0.05, band)",
+      "value": 1.0,
+      "line": 0.95,
+      "margin": 0.050000000000000044
+     }
+    },
+    "stand-fall FT": {
+     "min": 0.0,
+     "max": 0.0,
+     "n": 4,
+     "tightest": {
+      "role": "REFS",
+      "clause": "field_turn__omni@1 stand-fall rate <= HOLD + 2 SE(diff)",
+      "value": 0.0,
+      "line": 0.0,
+      "margin": 0.0
+     }
+    },
+    "stand-fall FH": {
+     "min": 0.0,
+     "max": 0.0,
+     "n": 4,
+     "tightest": {
+      "role": "REFS",
+      "clause": "field_hard__omni@1-4 stand-fall rate <= HOLD + 2 SE(diff)",
+      "value": 0.0,
+      "line": 0.0,
+      "margin": 0.0
+     }
+    }
+   }
+  },
+  "G5": {
+   "failing_references": [],
+   "known_bad_listed": [],
+   "exercised_as_negative_control": false,
+   "by_clause": {
+    "onset": {
+     "min": 0.12,
+     "max": 0.14,
+     "n": 8,
+     "tightest": {
+      "role": "REFS",
+      "clause": "walkstop onset median es1 <= REFS + max(0.3, band)",
+      "value": 0.14,
+      "line": 0.44,
+      "margin": 0.3
+     }
+    },
+    "stalls": {
+     "min": 0,
+     "max": 0,
+     "n": 8,
+     "tightest": {
+      "role": "REFS",
+      "clause": "walkstop onset stalls es1 <= REFS + 1",
+      "value": 0,
+      "line": 1,
+      "margin": 1
+     }
+    },
+    "onset pooled": {
+     "min": 0.12,
+     "max": 0.14,
+     "n": 4,
+     "tightest": {
+      "role": "REFS",
+      "clause": "walkstop onset median pooled es1+es2 <= REFS + max(0.3, band) (p2s_cost)",
+      "value": 0.14,
+      "line": 0.44,
+      "margin": 0.3
+     }
+    },
+    "height suite": {
+     "min": 0.0,
+     "max": 0.02571000000000001,
+     "n": 8,
+     "tightest": {
+      "role": "HOLD",
+      "clause": "suite es2 |body height - REFS| <= 0.03",
+      "value": 0.02571000000000001,
+      "line": 0.03,
+      "margin": 0.004289999999999988
+     }
+    },
+    "height walkstop": {
+     "min": 0.0,
+     "max": 0.030179999999999985,
+     "n": 8,
+     "tightest": {
+      "role": "SHZS_RT_6d1f29bez",
+      "clause": "walkstop es2 |body height - REFS| <= 0.03",
+      "value": 0.02980000000000005,
+      "line": 0.03,
+      "margin": 0.00019999999999995022
+     }
+    }
+   }
+  }
+ },
+ "summary": {
+  "expected_cells": 12,
+  "lands_yes": 12,
+  "mismatches": 0,
+  "pending_expected": 0
+ },
+ "listed_numbers": [
+  {
+   "what": "REFS suite stand steps/s es1 / es2",
+   "listed": 2.83,
+   "computed": [
+    2.58333,
+    2.58333
+   ]
+  },
+  {
+   "what": "ST2M suite stand taps/s es1 / es2",
+   "listed": 16,
+   "computed": [
+    null,
+    null
+   ]
+  },
+  {
+   "what": "HOLD field_hard pooled n=400",
+   "listed": 0.81,
+   "computed": [
+    0.9475
+   ]
+  },
+  {
+   "what": "HOLD walkstop onset pooled (s)",
+   "listed": 0.12,
+   "computed": [
+    0.12
+   ]
+  },
+  {
+   "what": "REFS walkstop onset pooled (s)",
+   "listed": 0.14,
+   "computed": [
+    0.14
+   ]
+  },
+  {
+   "what": "R median-settle line es1 / es2 (s)",
+   "listed": [
+    3.92,
+    3.96
+   ],
+   "computed": [
+    3.85,
+    3.84
+   ]
+  },
+  {
+   "what": "R walkstop homed es1 / es2",
+   "listed": [
+    0.97,
+    0.977
+   ],
+   "computed": [
+    1.0,
+    1.0
+   ]
+  }
+ ],
+ "hw1124_controls": {
+  "run_plant": "A15+B_hw1124",
+  "rule": "CHARTER D8 (Nick 2026-11-25): legacy-trained controls with no hw1124 counterpart are dropped; a line source among them falls to its floor term",
+  "dropped_roles": {
+   "Z1": "P2__Z1_s18",
+   "Z2d": "P2__Z2dR1_s18",
+   "ST2M": "P2R_ST2M_s18",
+   "C0R": "C0R_s18"
+  },
+  "floor_terms": {
+   "G3 walkstop stand falls (count)": "<= 1 (was max(1, Z1's count))"
+  },
+  "dropped_expectations": [
+   "G1 ST2M FAIL (taps_per_s)",
+   "G2 Z1 FAIL",
+   "G2 Z2d FAIL"
+  ],
+  "control_names": {
+   "REFS": "REFS_HW_a3b201c1",
+   "HOLD": "HOLD_HW_a3b201c1",
+   "R": "RH0_HW_a3b201c1",
+   "R_SN": "RH0_HW_a3b201c1"
+  },
+  "control_kinds": {
+   "REFS": "obs0",
+   "HOLD": "tier1",
+   "R": "rh0",
+   "R_SN": "rh0"
+  },
+  "r_rule": "R is run as R_h at the settled height (PLAN Shape row 5; the stand_height launcher, r_h, zero command, restore armed) and read under the rh0 kind; R_SN names the same rows (they carry field_hard es1-4)"
+ },
+ "meta": {
+  "generated": "2026-11-29T19:34:49-05:00",
+  "tool": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-11_stand_network/scripts/sn_calib.py",
+  "tool_sha256": "d56410dc3a539380789bb3c3e12ba4e51533f7aed5c760471cd19adcd2220c8f",
+  "p2_read_sha256": "6ac9bf30dd3f6d0ab31ac178149e887a0c7233497d3d33d092b160064e6e3c40",
+  "p2s_stand_sha256": "73643b387577284db8630a777a1e27581ac2402c76d5cd388ea6013a7d56f72f",
+  "p2_out": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2",
+  "names": {
+   "REFS": "REFS_HW_a3b201c1",
+   "HOLD": "HOLD_HW_a3b201c1",
+   "R": "RH0_HW_a3b201c1",
+   "R_SN": "RH0_HW_a3b201c1",
+   "Z1": "P2__Z1_s18",
+   "Z2d": "P2__Z2dR1_s18",
+   "ST2M": "P2R_ST2M_s18",
+   "C0R": "C0R_s18"
+  },
+  "read_seconds": 19.2,
+  "per_reference_read_seconds": {
+   "REFS": 9.8,
+   "HOLD": 9.4,
+   "R": 9.9
+  },
+  "sn_calib_log_tail": [],
+  "expectations": {
+   "G1 R": "PASS",
+   "G1 HOLD": "PASS",
+   "G1 REFS": "FAIL",
+   "G2 R": "PASS",
+   "G2 HOLD": "FAIL",
+   "G2 REFS": "FAIL",
+   "G3 R": "PASS",
+   "G3 HOLD": "PASS",
+   "G4 HOLD": "PASS",
+   "G4 R": "PASS",
+   "G5 HOLD": "PASS",
+   "G5 R": "PASS"
+  }
+ },
+ "deviations": [
+  "VALIDITY (D5): REFS_S1_s18, P2R_HOLD_s18, P2R_ST2M_s18 and C0R_s18 run STAND_OBS=0 (col 15 = 0). p2_read's Z2 env rule (z2_env_reasons: 'STAND_OBS=clock or INVALID') would read every one of their stamps INVALID; sn_calib replaces it for them with the D5 obs-parity rule (STAND_OBS exactly '0', absent fails closed; proxy off; env-level STAND_MASK off) + p2_read.invalid_reasons vs REFS (ENV4, row env block, bridged code-state sidecar) + walkstop_flat_fails (+ p2r_mode_fails variant hold / st2 driving REFS's S1 for HOLD / ST2M). The p2_read reasons bypassed are recorded per stamp in calib.json rows.<role>.bypassed_p2_read_reasons.",
+  "VALIDITY (D5, campaign heads; --head): STAND_OBS exactly '0' + run_meta.p2r_mode.variant == 'stand_net' + p2r_mode.s1_checkpoint_sha256 == REFS's + proxy / env mask off + invalid_reasons vs REFS, fail closed -- in place of p2_read's Z2 'STAND_OBS=clock or INVALID'. Plus (verifier fix): every stamp names its stand checkpoint sha (p2r_mode.specialist.sha256, the p2r launcher's second-network record) and its mask flag (p2r_mode.stand_mask, 0 / 1), and ALL of a head's stamps carry ONE sha and ONE mask -- A-mask and A-full share the variant and S1's sha, so a NAME mixing both arms or a re-trained checkpoint would otherwise read valid. These two field names are a contract the step-3 launcher must write (constants STAND_NET_CKPT_KEY / STAND_NET_MASK_KEY); a launcher that names them otherwise reads INVALID on every stamp until they are aligned. No stand_net stamp exists yet: exercised by --selftest only.",
+  "VALIDITY kept from p2_read (not a deviation, recorded): R stamps (P2R_RSTg_s18, SN_RSTg_s18) use p2_read.rst_invalid_reasons unchanged (STAND_OBS=clock, proxy off, p2r_mode variant restance on REFS's S1, raw stand bit; PLAN 'Left for implementation': R keeps the clock rule); Z1 / Z2d use p2_read's Z2 head rule (z_clock_invalid_reasons + z2_invalid_reasons incl. the mask rule and raw stand bit) + invalid_reasons vs REFS.",
+  "READ PATH: REFS / HOLD (and ST2M, C0R) are calibrated by calling z2_stand_gates / still_clauses / z2_field_vs_hold / z2_height_vs_refs directly on their summaries (p2_read.z2_light_point reads), not through p2_read's --p2r-z2 path, which reads them INVALID and reads one Z head only. Z1 / Z2d are read the same way: the --p2r-z2 ladder rungs that are not D6 gates (HAND LOSS, DOSE, FLAT FAIL, attribution) are not run.",
+  "G2 / G3 are subsets of p2_read.z2_stand_gates' clauses (relative=True, probe P2R_RSTg_s18): its STILL clauses are G1's (cross-checked equal to still_clauses), its walkstop-falls clause is G3's, the rest is G2. Its own combined verdict (which also needs the suite Z2 read for the reported six-down) is recorded per seed.",
+  "G3 exit clause: p2_read.p2r_hold_reads returns n_episodes 0 (not None, contrary to its docstring) when no episode carries p2r_stand_mode; sn_calib maps n_episodes == 0 or < the raw episode count to None -> INVALID for a stamp with run_meta.p2r_mode (and for a stand_net head), and to n/a for a plain single-network eval without p2r_mode (REFS, Z1, Z2d, C0R: no stand-mode switch, no exit). R's line source must read ok.",
+  "G3 exit clause DENOMINATOR (verifier fix; the plan says only 'raw count per env seed (200 exits)'): a raw count is only comparable on R's set, so per env seed the head must read R's raw episode count and schedule (stand -> move boundaries per episode, from run_meta.hold_labels), R must have made every scheduled exit (R: 200 of 200), and the head may make no exit beyond the schedule (D5 switch contract) -- any of these broken -> INVALID. A scheduled exit the head's episode never made FAILS the clause closed, unless that episode fell inside a stand-mode segment (p2r_hold_reads' falls_in_stand_mode definition): a stand fall is the walkstop stand-falls clause's, which keeps its pre-registered max(1, Z1's) per 300 floor instead of being double-counted here. Exits, design exits, excused / unexcused missing exits are in calib.json rows.<role>.exit_reads.<seed>.audit.",
+  "G4 field_hard line: p2s_verdict / p2r_tier1_verdict's inline OBSTACLE LOSS expression restated with p2_read.se_need, P2S_OBST_FH 0.05, P2B_SE_K 2 (fh >= REFS - max(0.05, 2 SE)); pooled with p2_read.pooled_seeds.",
+  "G4 field_turn band: p2_read has one -- p2s_cost's inline band_ft = max(binom_se(REFS, n), COMP_BAND_FLOOR 0.04) -- restated (line REFS - max(P2S_FT_FLOOR 0.05, band)); es1 only (REFS and R have no field_turn es2).",
+  "G4 stand-fall clause: p2_read.z2_field_vs_hold on field_turn es1 and on a pooled field_hard es1-4 pseudo-row (n = 400 each side; R PARTIAL: es1, n = 100), not the RSTg precedent's field_hard es1 row (whose result is reported); its completion-vs-HOLD clauses are reported, not gated (D6 G4's completion lines are vs REFS).",
+  "G4 for R: SN_RSTg_s18 field_hard es1-4 when all four are complete, else P2R_RSTg_s18 es1 (n = 100) and the field_hard clauses PARTIAL (provisional verdict shown); suite / walkstop / field_turn stay P2R_RSTg_s18's.",
+  "G5 onset: read per env seed (D6 'each at es1 and es2': walkstop_read onset median vs REFS same seed) AND pooled es1+es2 (p2s_onset, p2s_cost's own statistic), line REFS + max(0.3, p2s_stand_bands onset band); all must hold. A present walkstop read whose every onset is censored (median None) fails closed.",
+  "G5 onset STALLS (verifier fix; not in D6 or p2s_cost): walkstop_read's median and p2s_onset drop censored onsets, so a head after which S1 never gets going on most handovers would pass on the few that do -- the 'Out: S1 sees the student's actions' failure D5 says onset measures. Added per env seed: stalled onsets (a stand -> move hold the episode reached whose p2s_stand.episode_onset_latency is None) <= REFS's same-seed count + 1 (REFS / R / HOLD: 0 of 200 each), head and REFS on the same episode count and onset pairs (else INVALID). Onsets of move holds the episode never reached (it ended first) are not stalls: that is a fall, G3's. Counting censored onsets as +inf in the median was the alternative: not adopted, it only binds once half the onsets stall. The same hole remains in p2s_cost (phase-2 code, not edited).",
+  "G5 body height: p2_read.z2_height_vs_refs (suite stand AND walkstop stands, per seed, 0.03 m) -- the Z2 premise version -- not p2s_cost's es1/es2-mean suite height.",
+  "VERDICT combination: an evaluated failing clause is decisive (FAIL) even when another clause is PENDING; p2_read's z2_stand_gates / p2r_rst_gate return PENDING in that case. A MISSING stamp is PENDING, never a FAIL. A head's COMPLETE stamp (p2_read.newest_stamp returns complete stamps only) whose read or statistic is None fails its clause closed, and a LINE source's (REFS / HOLD / R / Z1) complete stamp with no readable statistic makes the gate INVALID (the line cannot be drawn) -- on every gate (verifier fix: G4 read such a stamp PENDING). p2_read keys PENDING on the summary, not the stamp: a stamp whose summary is None reads PENDING there; here it does not, because a complete stamp with no statistic is a broken eval, not a pending one.",
+  "C0R_s18: every gate computed and reported (no expectation); D6 names it only as G4's attribution floor."
+ ]
+}

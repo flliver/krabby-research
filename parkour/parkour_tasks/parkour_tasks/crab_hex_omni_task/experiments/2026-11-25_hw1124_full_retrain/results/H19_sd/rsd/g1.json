@@ -1,0 +1,365 @@
+{
+ "gate": "G1",
+ "read_at": "2026-11-27T20:33:54",
+ "pin": {
+  "code_sha": "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+  "eval_sha": "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+  "head": "4820ff31ae192e78b69af3baa0c8cd6e93c4d1eb",
+  "pinned_at": "2026-11-27T19:16:29"
+ },
+ "extended": false,
+ "its_past_p2a": 2999,
+ "policies": {
+  "tdr": {
+   "name": "TDR",
+   "checkpoint": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_19-46-19_H19_sd_TDR_s19/model_29010.pt",
+   "sha256": "de6dcb7af325120bd78c6706765713c177458e775d2e1a847a7379d9b037418f",
+   "sha8": "de6dcb7a",
+   "role": "teacher",
+   "iteration": 29010
+  },
+  "old": {
+   "name": "TSTAR",
+   "checkpoint": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_14-47-43_seed19_X09_p3c_A15pB_hw1124/model_28991.pt",
+   "sha256": "108a36f47644f03a1205bae9763d8ff412fb3821980cb98fa3bea9e52e99b8ec",
+   "sha8": "108a36f4",
+   "role": "teacher",
+   "iteration": 28991
+  },
+  "tctl": {
+   "name": "TCTL",
+   "checkpoint": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_20-22-12_H19_sd_TCTL_s19/model_29010.pt",
+   "sha256": "d0cfd4f04af40d4c4a40ce11738add150f0048c16e0f9f9a3a3862f6b6a13467",
+   "sha8": "d0cfd4f0",
+   "role": "teacher",
+   "iteration": 29010
+  }
+ },
+ "S": {
+  "T01_rod_speed_0p7_L090": {
+   "cell": "T01_rod_speed_0p7_L090",
+   "carve": true,
+   "l135": false,
+   "seeds": {},
+   "fail_keys": [],
+   "missing": [
+    "T01_rod_speed_0p7_L090 es1: stamps missing",
+    "T01_rod_speed_0p7_L090 es2: stamps missing"
+   ],
+   "status": "missing"
+  },
+  "T01_rod_speed_0p8_L090": {
+   "cell": "T01_rod_speed_0p8_L090",
+   "carve": true,
+   "l135": false,
+   "seeds": {},
+   "fail_keys": [],
+   "missing": [
+    "T01_rod_speed_0p8_L090 es1: stamps missing",
+    "T01_rod_speed_0p8_L090 es2: stamps missing"
+   ],
+   "status": "missing"
+  },
+  "T01_rod_speed_0p7_L000": {
+   "cell": "T01_rod_speed_0p7_L000",
+   "carve": false,
+   "l135": false,
+   "seeds": {},
+   "fail_keys": [],
+   "missing": [
+    "T01_rod_speed_0p7_L000 es1: stamps missing",
+    "T01_rod_speed_0p7_L000 es2: stamps missing"
+   ],
+   "status": "missing"
+  },
+  "T01_rod_speed_1p35_L000": {
+   "cell": "T01_rod_speed_1p35_L000",
+   "carve": false,
+   "l135": false,
+   "seeds": {},
+   "fail_keys": [],
+   "missing": [
+    "T01_rod_speed_1p35_L000 es1: stamps missing",
+    "T01_rod_speed_1p35_L000 es2: stamps missing"
+   ],
+   "status": "missing"
+  },
+  "T01_rod_speed_1p35_L090": {
+   "cell": "T01_rod_speed_1p35_L090",
+   "carve": false,
+   "l135": false,
+   "seeds": {},
+   "fail_keys": [],
+   "missing": [
+    "T01_rod_speed_1p35_L090 es1: stamps missing",
+    "T01_rod_speed_1p35_L090 es2: stamps missing"
+   ],
+   "status": "missing"
+  }
+ },
+ "N": {
+  "T00_nominal_L000_A": {
+   "cell": "T00_nominal_L000_A",
+   "carve": false,
+   "l135": false,
+   "seeds": {},
+   "fail_keys": [],
+   "missing": [
+    "T00_nominal_L000_A es1: stamps missing",
+    "T00_nominal_L000_A es2: stamps missing"
+   ],
+   "status": "missing"
+  },
+  "T00_nominal_L090_A": {
+   "cell": "T00_nominal_L090_A",
+   "carve": false,
+   "l135": false,
+   "seeds": {},
+   "fail_keys": [],
+   "missing": [
+    "T00_nominal_L090_A es2: stamps missing"
+   ],
+   "status": "missing"
+  },
+  "T00_nominal_L270_A": {
+   "cell": "T00_nominal_L270_A",
+   "carve": false,
+   "l135": true,
+   "seeds": {},
+   "fail_keys": [],
+   "missing": [
+    "T00_nominal_L270_A es1: stamps missing",
+    "T00_nominal_L270_A es2: stamps missing"
+   ],
+   "status": "missing"
+  }
+ },
+ "N_pooled": {
+  "T00_nominal_L000_A": {
+   "missing": true,
+   "pass": false,
+   "why": "a launch is unread or invalid on either side"
+  },
+  "T00_nominal_L090_A": {
+   "missing": true,
+   "pass": false,
+   "why": "a launch is unread or invalid on either side"
+  },
+  "T00_nominal_L270_A": {
+   "missing": true,
+   "pass": false,
+   "why": "a launch is unread or invalid on either side"
+  }
+ },
+ "R": null,
+ "R_problems": [
+  "RSDT_de6dcb7a_T00_nominal_L000_A suite__omni es1: stamp missing",
+  "RSDT_de6dcb7a_T00_nominal_L000_A field_light__omni es1: stamp missing",
+  "RSDT_de6dcb7a_T00_nominal_L000_A suite__omni es2: stamp missing",
+  "RSDT_de6dcb7a_T00_nominal_L000_A field_light__omni es2: stamp missing",
+  "RSDSELT_de6dcb7a_L000 field_hard__omni es2: stamp missing",
+  "RSDSELT_de6dcb7a_L000 ring_obst__omni es2: stamp missing",
+  "RSDSELT_de6dcb7a_L000 field_turn__omni es2: stamp missing",
+  "RSDT_108a36f4_T00_nominal_L000_A suite__omni es1: stamp missing",
+  "RSDT_108a36f4_T00_nominal_L000_A field_light__omni es1: stamp missing",
+  "RSDT_108a36f4_T00_nominal_L000_A suite__omni es2: stamp missing",
+  "RSDT_108a36f4_T00_nominal_L000_A field_light__omni es2: stamp missing",
+  "RSDSELT_108a36f4_L000 field_hard__omni es2: stamp missing",
+  "RSDSELT_108a36f4_L000 ring_obst__omni es2: stamp missing",
+  "RSDSELT_108a36f4_L000 field_turn__omni es2: stamp missing"
+ ],
+ "x07_tdr_vs_old": {
+  "missing": true,
+  "pass": false,
+  "why": "a launch is unread or invalid on either side"
+ },
+ "lazy_control_trigger": false,
+ "tctl_due": false,
+ "A": {
+  "missing": true,
+  "pass": false,
+  "why": "a launch is unread or invalid on either side"
+ },
+ "A_note": null,
+ "tctl_vs_old_x07": {
+  "missing": true,
+  "pass": false,
+  "why": "a launch is unread or invalid on either side"
+ },
+ "half_gap": null,
+ "es3_used": 0,
+ "es3_cap": 4,
+ "es3_policies": [
+  "TDR"
+ ],
+ "es3_due": [],
+ "verdict": "INCOMPLETE",
+ "notes": [
+  "old T00_nominal_L000_A es1",
+  "old T00_nominal_L000_A es2",
+  "old T00_nominal_L090_A es2",
+  "old T00_nominal_L270_A es1",
+  "old T00_nominal_L270_A es2",
+  "old T01_rod_speed_0p7_L090 es1",
+  "old T01_rod_speed_0p7_L090 es2",
+  "old T01_rod_speed_0p8_L090 es1",
+  "old T01_rod_speed_0p8_L090 es2",
+  "TDR T01_rod_speed_0p7_L090 es1: stamps missing",
+  "TDR T01_rod_speed_0p7_L090 es2: stamps missing",
+  "TDR T01_rod_speed_0p8_L090 es1: stamps missing",
+  "TDR T01_rod_speed_0p8_L090 es2: stamps missing",
+  "TDR T01_rod_speed_0p7_L000 es1: stamps missing",
+  "TDR T01_rod_speed_0p7_L000 es2: stamps missing",
+  "TDR T01_rod_speed_1p35_L000 es1: stamps missing",
+  "TDR T01_rod_speed_1p35_L000 es2: stamps missing",
+  "TDR T01_rod_speed_1p35_L090 es1: stamps missing",
+  "TDR T01_rod_speed_1p35_L090 es2: stamps missing",
+  "TDR T00_nominal_L000_A es1: stamps missing"
+ ],
+ "possible": null,
+ "missing": [
+  "old T00_nominal_L000_A es1",
+  "old T00_nominal_L000_A es2",
+  "old T00_nominal_L090_A es2",
+  "old T00_nominal_L270_A es1",
+  "old T00_nominal_L270_A es2",
+  "old T01_rod_speed_0p7_L090 es1",
+  "old T01_rod_speed_0p7_L090 es2",
+  "old T01_rod_speed_0p8_L090 es1",
+  "old T01_rod_speed_0p8_L090 es2",
+  "TDR T01_rod_speed_0p7_L090 es1: stamps missing",
+  "TDR T01_rod_speed_0p7_L090 es2: stamps missing",
+  "TDR T01_rod_speed_0p8_L090 es1: stamps missing",
+  "TDR T01_rod_speed_0p8_L090 es2: stamps missing",
+  "TDR T01_rod_speed_0p7_L000 es1: stamps missing",
+  "TDR T01_rod_speed_0p7_L000 es2: stamps missing",
+  "TDR T01_rod_speed_1p35_L000 es1: stamps missing",
+  "TDR T01_rod_speed_1p35_L000 es2: stamps missing",
+  "TDR T01_rod_speed_1p35_L090 es1: stamps missing",
+  "TDR T01_rod_speed_1p35_L090 es2: stamps missing",
+  "TDR T00_nominal_L000_A es1: stamps missing",
+  "TDR T00_nominal_L000_A es2: stamps missing",
+  "TDR T00_nominal_L090_A es2: stamps missing",
+  "TDR T00_nominal_L270_A es1: stamps missing",
+  "TDR T00_nominal_L270_A es2: stamps missing",
+  "R: RSDT_de6dcb7a_T00_nominal_L000_A suite__omni es1: stamp missing",
+  "R: RSDT_de6dcb7a_T00_nominal_L000_A field_light__omni es1: stamp missing",
+  "R: RSDT_de6dcb7a_T00_nominal_L000_A suite__omni es2: stamp missing",
+  "R: RSDT_de6dcb7a_T00_nominal_L000_A field_light__omni es2: stamp missing",
+  "R: RSDSELT_de6dcb7a_L000 field_hard__omni es2: stamp missing",
+  "R: RSDSELT_de6dcb7a_L000 ring_obst__omni es2: stamp missing",
+  "R: RSDSELT_de6dcb7a_L000 field_turn__omni es2: stamp missing",
+  "R: RSDT_108a36f4_T00_nominal_L000_A suite__omni es1: stamp missing",
+  "R: RSDT_108a36f4_T00_nominal_L000_A field_light__omni es1: stamp missing",
+  "R: RSDT_108a36f4_T00_nominal_L000_A suite__omni es2: stamp missing",
+  "R: RSDT_108a36f4_T00_nominal_L000_A field_light__omni es2: stamp missing",
+  "R: RSDSELT_108a36f4_L000 field_hard__omni es2: stamp missing",
+  "TCTL x0.7 rows unread / invalid"
+ ],
+ "watch": {
+  "L135_completion": {
+   "tdr": {},
+   "old": {}
+  },
+  "tdr": {
+   "T01_rod_speed_0p7_L090": {},
+   "T01_rod_speed_0p8_L090": {},
+   "T01_rod_speed_0p7_L000": {},
+   "T01_rod_speed_1p35_L000": {},
+   "T01_rod_speed_1p35_L090": {},
+   "T00_nominal_L000_A": {},
+   "T00_nominal_L090_A": {
+    "es1": {
+     "stand_survival": 1.0,
+     "side_ratio_by_hand": {
+      "l": 0.9766383255327078,
+      "r": 0.9625477016801669
+     },
+     "completion": 1.0
+    }
+   },
+   "T00_nominal_L270_A": {}
+  },
+  "tctl_L090_nominal": {
+   "es1": {
+    "pass": true,
+    "failed": []
+   }
+  }
+ },
+ "closing": {
+  "status": "match",
+  "flag": false,
+  "closing": {
+   "field_light_completion": 1.0,
+   "h_meas.field_light": 0.9629152615865071,
+   "h_meas.suite": 0.9482918928066889,
+   "pitch_rms.field_light": 0.03735579068527473,
+   "pitch_rms.suite": 0.02858886049583679,
+   "roll_rms.field_light": 0.02720371049822805,
+   "roll_rms.suite": 0.03308884904961254,
+   "survival.back": 1.0,
+   "survival.diag": 1.0,
+   "survival.fwd": 1.0,
+   "survival.move_turn": 1.0,
+   "survival.side": 1.0,
+   "survival.turn": 1.0,
+   "tracking.back": 0.0021701674346348288,
+   "tracking.diag": 0.015545586677161438,
+   "tracking.fwd": 0.035877601327358066,
+   "tracking.side": 0.030037889934980577,
+   "turn_fc.turn": 0.9696138504340484
+  },
+  "reference": {
+   "field_light_completion": 1.0,
+   "h_meas.field_light": 0.9629152615865071,
+   "h_meas.suite": 0.9482918928066889,
+   "pitch_rms.field_light": 0.03735579068527473,
+   "pitch_rms.suite": 0.02858886049583679,
+   "roll_rms.field_light": 0.02720371049822805,
+   "roll_rms.suite": 0.03308884904961254,
+   "survival.back": 1.0,
+   "survival.diag": 1.0,
+   "survival.fwd": 1.0,
+   "survival.move_turn": 1.0,
+   "survival.side": 1.0,
+   "survival.turn": 1.0,
+   "tracking.back": 0.0021701674346348288,
+   "tracking.diag": 0.015545586677161438,
+   "tracking.fwd": 0.035877601327358066,
+   "tracking.side": 0.030037889934980577,
+   "turn_fc.turn": 0.9696138504340484
+  },
+  "diff": {}
+ },
+ "implementation_notes": [
+  "es3 stamps are read with the es1 line ids (payload_read.level_reads reads env seeds 1-2 only; the es1 and es2 line values are asserted identical before the relabel).",
+  "The tracking carve-out at an es3 seed uses max(|drift es1|, |drift es2|) (thresholds.json has no es3 drift); it needs the in-pin reference's seed-K stamp, and no reference runs es3, so an es3 tracking line is read absolute. Likewise the L135 shared-capability-limit rule needs the reference's same seed and is absent at es3.",
+  "Near-line (es3) needs exactly ONE failing line key over es1 + es2 (the CHARTER's 'its only failing or knife-edge line'), every failing value inside its knife-edge band, and a roll / pitch miss on one seed only.",
+  "EXTEND's 'only stress cells fail, on completion or survival' = every failing S line is field_light_completion or survival.<c> (an h_meas / turn_fc / tracking / roll / pitch miss makes it FAIL-STRESS).",
+  "DR null (TDR x0.7 - old < m, so TCTL never runs): FAIL-REGRESSION if N or R fails, else UNATTRIBUTED if S passes (no attribution possible), else FAIL-STRESS noted 'DR null' (the dose audit precedes recording it).",
+  "A pending es3 / relaunch is resolved by enumeration: when every outcome of the pending cells gives the same verdict, that verdict stands; otherwise PENDING-ES3 / RELAUNCH-DUE, or UNRESOLVED once the 4 cell-seed allowance is exceeded. The allowance is per GATE: the post-EXTEND G1 read also counts the pre-EXTEND TDR's es3 cell-seeds (read g1 --extended --prior-tdr), and a G2 class-ambiguity relaunch is charged as one 4 cell-seed block per ambiguous cell from the moment it is due (a half-finished relaunch is not double-counted).",
+  "The bridge and G2 relaunches use the gate name + '_RL'; the first launch stays the in-pin reference.",
+  "A row whose stamp fails the checks twice (two launches) stops the queue (decide-record-notify).",
+  "The shared L000 rows (TDR's / old T*'s L000 nominal = the suite@1/2 + field_light@1/2 selection / 0-kg rows) run with the cell composition (no TP_STRIP_KEYS); every refused runner key is absent from p3b.env / p3b.field_light.env (checked), so the strip is a no-op and the rows are identical.",
+  "G2's cross-pin R WATCH track_err line = select_student.tracking_watch (|ratio - 1|, +0.05) of the pick vs c28000's Task 4 full block; completion rows flag below c28000 - m (completion_pairs, m = max(0.05, 2 SE)).",
+  "hw1124 chain H19_sd: T* = p3c model_28991.pt (108a36f4), max_stable 270 kg -> the top nominal cell T00_nominal_L270_A carries the shared capability-limit rule (D13)",
+  "rod-speed dose line from the plant A15+B_hw1124: (0.0266, 0.0335) m/s (hip, knee)",
+  "thresholds thresholds_v1_2_hw1124.json (p3a.stable90 h_meas line 0.733, D9); no sweep bridge on this plant (the bridge guard is waived: the in-pin references are this run's own T* rows)"
+ ],
+ "chain": {
+  "run": "H19_sd",
+  "top_cell": "T00_nominal_L270_A",
+  "n_cells": [
+   "T00_nominal_L000_A",
+   "T00_nominal_L090_A",
+   "T00_nominal_L270_A"
+  ],
+  "rod_rated": [
+   0.0266,
+   0.0335
+  ],
+  "thresholds": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/thresholds_v1_2_hw1124.json",
+  "plant": "A15+B_hw1124"
+ }
+}

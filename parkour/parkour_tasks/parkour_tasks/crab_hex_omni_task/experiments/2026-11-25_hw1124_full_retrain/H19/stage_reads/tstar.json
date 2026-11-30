@@ -1,0 +1,86 @@
+{
+ "stage": "p3c",
+ "ckpt": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_14-47-43_seed19_X09_p3c_A15pB_hw1124/model_28991.pt",
+ "sha256": "108a36f47644f03a1205bae9763d8ff412fb3821980cb98fa3bea9e52e99b8ec",
+ "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_14-47-43_seed19_X09_p3c_A15pB_hw1124",
+ "iteration": 28991,
+ "max_stable": 270,
+ "candidates": [
+  {
+   "stage": "p3c",
+   "max_stable": 270,
+   "zero_kg": "PASS",
+   "accepted": false,
+   "max_margin_used": 0.2626751014359105
+  },
+  {
+   "stage": "p3a",
+   "max_stable": 180,
+   "zero_kg": "PASS",
+   "accepted": false,
+   "max_margin_used": 0.6248763358862129
+  },
+  {
+   "stage": "p3b",
+   "max_stable": 180,
+   "zero_kg": "PASS",
+   "accepted": false,
+   "max_margin_used": 0.5154297921032515
+  }
+ ],
+ "considered": [
+  {
+   "stage": "p3a",
+   "status": "pass",
+   "max_stable": 180,
+   "zero_kg": "PASS",
+   "zero_kg_fails": [],
+   "max_margin_used": 0.6248763358862129,
+   "zero_kg_watch": [],
+   "accepted": false,
+   "eligible": true,
+   "gate": "parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/gates/p3a.json",
+   "halt": null,
+   "chosen": false,
+   "why": "eligible, not chosen: max_stable 180 < T*'s 270 (p3c); paired 0-kg check PASS (max margin use 0.62)"
+  },
+  {
+   "stage": "p3b",
+   "status": "pass",
+   "max_stable": 180,
+   "zero_kg": "PASS",
+   "zero_kg_fails": [],
+   "max_margin_used": 0.5154297921032515,
+   "zero_kg_watch": [],
+   "accepted": false,
+   "eligible": true,
+   "gate": "parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/gates/p3b.json",
+   "halt": {
+    "class": "GUARD",
+    "status": "retried",
+    "record": "parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/halts/p3b.1.json"
+   },
+   "chosen": false,
+   "why": "eligible, not chosen: max_stable 180 < T*'s 270 (p3c); paired 0-kg check PASS (max margin use 0.52)"
+  },
+  {
+   "stage": "p3c",
+   "status": "pass",
+   "max_stable": 270,
+   "zero_kg": "PASS",
+   "zero_kg_fails": [],
+   "max_margin_used": 0.2626751014359105,
+   "zero_kg_watch": [],
+   "accepted": false,
+   "eligible": true,
+   "gate": "parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/gates/p3c.json",
+   "halt": null,
+   "chosen": true,
+   "why": "CHOSEN: the highest max_stable (270) among the eligible heads; paired 0-kg check PASS (max margin use 0.26)"
+  }
+ ],
+ "not_trained": [],
+ "rule": "PLAN Payload -> T*: the trained payload head with the highest max_stable that passes its paired 0-kg check -- or whose 0-kg HALT the user accepted as chance -- tried in descending max_stable (ties to the earlier stage); HALT only if none passes",
+ "driver_stamp": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/gait_eval/omni_phases/H19/seed19_X09_p3c_A15pB_hw1124/suite__omni/seed001/2026-11-27_21-03-45",
+ "label": "sim plant, force side not enforced"
+}

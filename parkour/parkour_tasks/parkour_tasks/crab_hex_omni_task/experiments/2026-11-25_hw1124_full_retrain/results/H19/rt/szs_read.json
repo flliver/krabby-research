@@ -1,0 +1,133 @@
+{
+ "schema": "hwc_rt_szs_read_v1",
+ "created": "2026-11-29T21:34:58",
+ "new": {
+  "key": "PICK",
+  "sha256": "8327babd1e481438bf0fdf4d3e28f92aa2a58fb6aa2589d95bef0b944821876e"
+ },
+ "zero_shot": {
+  "key": "C1S",
+  "sha256": "6b48ef33d26b9523c764f48c664897d756838bb1ca70424492f8f7bdf54236a1"
+ },
+ "bands": {
+  "slopes": "b3",
+  "ledge_down": "b2"
+ },
+ "env_seeds": [
+  1,
+  2
+ ],
+ "rule": "PICK >= C1S - max(0.05, 2 SE_diff) (readout.retention_line's margin), both launches pooled per (es, env_index); report-only",
+ "lines": {
+  "slopes": {
+   "row": "rt_slopes_b3__omni",
+   "status": "OK",
+   "launches": {
+    "success": {
+     "L1": {
+      "new": 0.48,
+      "zero_shot": 0.195
+     },
+     "L2": {
+      "new": 0.47,
+      "zero_shot": 0.195
+     }
+    },
+    "completion": {
+     "L1": {
+      "new": 0.85,
+      "zero_shot": 0.595
+     },
+     "L2": {
+      "new": 0.84,
+      "zero_shot": 0.595
+     }
+    }
+   },
+   "success": {
+    "new": 0.475,
+    "zero_shot": 0.195,
+    "diff": 0.27999999999999997,
+    "se_diff": 0.03219777726703351,
+    "margin": 0.06439555453406702,
+    "binds": "se",
+    "floor": 0.05,
+    "se": 0.06439555453406702,
+    "split": 0.0,
+    "line": 0.13060444546593297,
+    "n": 200,
+    "noninferior": true
+   },
+   "completion": {
+    "new": 0.845,
+    "zero_shot": 0.595,
+    "diff": 0.25,
+    "se_diff": 0.030370076960873432,
+    "margin": 0.060740153921746864,
+    "binds": "se",
+    "floor": 0.05,
+    "se": 0.060740153921746864,
+    "split": 0.0,
+    "line": 0.534259846078253,
+    "n": 200,
+    "noninferior": true
+   }
+  },
+  "ledge_down": {
+   "row": "rt_ledge_down_b2__omni",
+   "status": "OK",
+   "launches": {
+    "success": {
+     "L1": {
+      "new": 0.85,
+      "zero_shot": 0.59
+     },
+     "L2": {
+      "new": 0.85,
+      "zero_shot": 0.6
+     }
+    },
+    "completion": {
+     "L1": {
+      "new": 0.88,
+      "zero_shot": 0.6
+     },
+     "L2": {
+      "new": 0.88,
+      "zero_shot": 0.61
+     }
+    }
+   },
+   "success": {
+    "new": 0.85,
+    "zero_shot": 0.595,
+    "diff": 0.255,
+    "se_diff": 0.0319555722840321,
+    "margin": 0.0639111445680642,
+    "binds": "se",
+    "floor": 0.05,
+    "se": 0.0639111445680642,
+    "split": 0.0,
+    "line": 0.5310888554319357,
+    "n": 200,
+    "noninferior": true
+   },
+   "completion": {
+    "new": 0.88,
+    "zero_shot": 0.605,
+    "diff": 0.275,
+    "se_diff": 0.031179528139469986,
+    "margin": 0.06235905627893997,
+    "binds": "se",
+    "floor": 0.05,
+    "se": 0.06235905627893997,
+    "split": 0.0,
+    "line": 0.54264094372106,
+    "n": 200,
+    "noninferior": true
+   }
+  }
+ },
+ "problems": [],
+ "verdict": "NON-INFERIOR"
+}
