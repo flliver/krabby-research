@@ -8,6 +8,8 @@ Run it from cmd, PowerShell or Windows Terminal. It refuses a piped or IDE stdin
 
 `python stand_runner.py --session session_<date>.json --ckpt <laptop copy of model_1500.pt>`
 
+**First, at A4: the port soak.** `python stand_runner.py soak --seconds 60` opens the port, sends nothing (opening may reset FRONT; nothing moves), and prints how the laptop's reads arrive: read-batch gaps (p50 / p95 / p99 / max), lines per batch, frames per board per second, and the FRONT frames between follower lines. It prints the limits they imply for `link_silence_s` and `follower_stale_frames`; a NOTE line is a stop-and-ask. Send its folder (`<out_dir>/<date>_soak/`) to the desktop.
+
 At start the runner prints the console and its hold key, then asks you to **press Esc (the self-test)**. It must say "Hold key OK" before C SEEK.
 
 ## Before B1 (preconditions)
@@ -33,11 +35,11 @@ At start the runner prints the console and its hold key, then asks you to **pres
 |---|---|---|---|
 | Start | (automatic) | SENS from all 3 boards; VER; hold-key self-test; confirm feet clear (belly ≥ ~32 in); C SEEK; confirm; Neutral | any refusal; "Neutral settled outside the stop band" (a joint 20-59 edges off never breaks away) |
 | B2 | `b2` (resume one: `b2 flhl 120`) | Did the named leg move as described? Lag, speed, final error, current by PWM. A step that did not move is listed, not used for the stop band | a leg moves wrong (swapped cable); no reliable knee step ≤ 83 edges (AUDIT 9: ask now, before D) |
-| B3 | `b3` | Per-board gaps p99/max, loop gaps, latency, per rate | any ERR, any follower gap ≥ 150 ms (an age abort here is a B3 fail) → D4 |
+| B3 | `b3` | Per rate: the most FRONT frames between two lines of each follower (board time; the gate), the host read-batch gaps (reported, not gated: the input for `link_silence_s`), frames per board per second, ERR FWD count, loop gaps, latency in frames | any ERR other than ERR FWD; a follower more than `follower_stale_frames` (3) FRONT frames without a line (an abort here is a B3 fail) → D4 |
 | B4 | `b4` | Gate: angles at Neutral, no NaN, residual inside the deadband, rate kept | gate FAIL |
-| B5 | `b5` | Settled gates (every row of the hold and dwells); at the first 0.80 m dwell **H**, then one LEFT and one RIGHT knee inclinometer angle (~79° → 68°); the ramp max residual (expect ≤ ~0.15) | knees differ (> 3°) or are off 68° (> 5°); settled-tracking fail → D4; any ramp-row residual exit → before D3 |
-| Settings | after B2 / B3 / B5 | Set `stop_band_edges` (B2), `net_hz` / `follower_age_s` / `max_step_counts` (B3) and `leg_spread_edges` (B5) in `runner_settings.json`. Then `quit` (H first), keep the table at 34 in, and restart. Values outside the allowed ranges are refused at start. | |
-| C1 | `c1 fl`, then `c1 <second leg>` | Scale live or locks; reading before; 4 pushes (80/100/128/150, 0.5 s, then H) with the settled reading after each; a push counts only if telemetry showed the jog. Then back-drive, then the loaded T step | mount flex beyond the passive test, or the body lifting; a push not applied or not still after 3 tries; STILL DRIVEN after an H; no breakaway on the loaded step → before D |
+| B5 | `b5` | Settled gates (every row of the hold and dwells); at the first 0.80 m dwell **H**, then the ML (left) and MR (right) knee inclinometer angles (~79° → 68°; the runner prints each knee's angle from telemetry at the H); the ramp max residual (expect ≤ ~0.15) | a reading more than 2° from its knee's telemetry angle, or more than 5° from 68°; settled-tracking fail → D4; any ramp-row residual exit → before D3 |
+| Settings | after the soak / B2 / B3 / B5 | Set `link_silence_s` / `follower_stale_frames` (the soak, B3), `stop_band_edges` (B2), `net_hz` / `max_step_counts` (B3) and `leg_spread_edges` (B5) in `runner_settings.json`. A round-3 file with `follower_age_s` or `front_age_s` is refused (they are retired). Then `quit` (H first), keep the table at 34 in, and restart. Values outside the allowed ranges are refused at start. | |
+| C1 | `c1 fl`, then `c1 <second leg>` | Scale live or locks; reading before; 4 pushes (80/100/128/150, 0.5 s, then H) with the settled reading after each; a push counts only if telemetry showed the jog and its last 5 driven frames moved < 3 edges. Then back-drive, then the loaded T step. A refused or stopped `c1` keeps that leg's earlier pushes | mount flex beyond the passive test, or the body lifting; a push not applied or not still after 3 tries; STILL DRIVEN after an H; no breakaway on the loaded step → before D |
 | D1 | `stage floor`, then `d1` | Hall snapshot, lower the table (legs carry, table ~3 cm under the belly). Gate: stop band, sag ≤ 12, EN 0, mounts | gate FAIL; "refused: … raise the table to its full 34 in" (see the table rules) |
 | D2 | `d2` | 5 min shadow + 10 min run, floor triggers armed; the D1 gate at the end; the run rate | gate FAIL |
 | D3 | `d3` | Steps sized by knee c (each ≥ B2's knee step); a mount look before each; a table prompt after each. Expect lag (rods run at 0.58 of sim speed, AUDIT 19) | B5 incomplete or with exits (Nick decides); knee step > 83 edges; C1 force at PWM 128 ≥ ~26 kg on the scale (checked before any step); a step gate fails |
@@ -45,15 +47,16 @@ At start the runner prints the console and its hold key, then asks you to **pres
 ## Hand rules
 
 - Press **Esc** (Hold All) before hands go near a leg, including the B5 inclinometer check. A joint holding a T target drives back once it is pushed 20 edges off.
-- After any H the runner watches every joint for ~1 s. A clean watch means "not driven", not "H took effect": it cannot prove H on a joint that was already at rest. After a dirty or unverified watch `arm` refuses, sends a fresh H and watches again; arm once that watch ends clean. If telemetry never comes back, `seek` or restart.
-- At the table stage a hip above 560 counts blocks every command that sends its knee. Bring the hip back first with `seek` (the supervised jog-back), as Curl only would.
+- After any H the runner watches every joint for ~1 s. A clean watch means "not driven", not "H took effect": it cannot prove H on a joint that was already at rest. It judges "after H" in the stream (frames from after the first read batch that follows the H), not on the clock. After a dirty or unverified watch `arm` refuses, sends a fresh H and watches again; arm once that watch ends clean. If telemetry never comes back, **restart** (`seek` waits for the same clean watch, so it cannot help).
+- At the table stage a hip above 560 counts, or with no fresh position, blocks every command that sends its knee. Bring the hip back first with `seek` (the supervised jog-back), as Curl only would.
 - During C1 pushes keep a hand on the power cut. Cut it if a push runs past 2 s, or at any **`STILL DRIVEN - CUT POWER`** line. The runner re-sends H and `J<joint> 0` when a joint keeps driving after H.
 - A follower whose link is cut cannot hear H, and a resetting follower's pins sit in reset state for up to 3 s (watch for a twitch). The power cut is the backstop.
 
 ## Table rules
 
 - Re-home only with the table at its full 34 in (`seek`; the stage drops to `table`): a restart curls every leg, then drives Neutral.
-- `quit`, Ctrl-C and closing the window all send H first. Ctrl-C typed as a key is a hold too.
+- `quit` and Ctrl-C send H first. Ctrl-C typed as a key is a hold too. Closing the console window sends H only best-effort (untested on Windows): **don't rely on it**; press Esc and `quit`.
+- `ERR FWD LEFT|RIGHT: line overflow` (FRONT's relay lost one follower line) is logged and counted (`status`, the exit line); it aborts only while armed. Every other ERR line aborts in every state. This is the host's default; Nick may overrule it.
 - The recorder must write to a local fixed disk: the runner refuses a network path, a USB stick or a OneDrive / Dropbox folder.
 - On the floor the table stays ~3 cm under the belly as the catch. Set the gap by eye on the real belly: the bare toe stands ~2.3 cm lower than the sim's pads.
 - After **any H on the floor**, raise the table until it carries the body before re-arming (the runner asks).

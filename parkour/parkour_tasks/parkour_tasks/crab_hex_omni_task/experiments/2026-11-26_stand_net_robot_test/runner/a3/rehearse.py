@@ -360,6 +360,15 @@ def recover(s: Session) -> None:
     s.child.menu(60, answer=yes)
 
 
+def rehome(s: Session) -> None:
+    """``seek`` (C 4x real time): after a firmware ERR STALL cleared a home, the only way back (arm refuses)."""
+    s.host.set_speed(4.0)
+    s.child.send("seek")
+    s.child.menu(240, answer=no_jog)
+    s.host.set_speed(1.0)
+    time.sleep(1.0)
+
+
 def main_session(out: Path) -> dict:
     s = Session("main", out)
     c, h, p = s.child, s.host, s.host.plant
@@ -495,10 +504,13 @@ def main_session(out: Path) -> dict:
         time.sleep(0.3)
         stall_lines = [ln2 for t, ln2 in h.tx_log if t >= t0 and ln2.startswith("ERR STALL")]
         s.results["ramped_blocked_first"] = first
+        s.results["ramped_blocked_home_lost"] = bool(stall_lines)
         s.check("ramped_blocked_joint_aborts", t_ab is not None and bool(s.h_after(t0))
                 and first in ("pre_stall", "err_line"), first=first, expected="ERR STALL first (PLAN)",
                 err_stall_lines=stall_lines, line=ln[:200])
         p.joints["FLHL"].blocked = False
+        if stall_lines:            # the firmware's 1 s stall won (batched: the pre-stall evidence came late): re-home
+            rehome(s)
         recover(s)
         # ---- S2: the host drops every H line for 0.3 s: the post-H watch must see the joints still driven,
         # re-send H and flag it, and the joints must end stopped
