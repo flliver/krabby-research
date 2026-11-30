@@ -2,23 +2,25 @@
 
 REQ run1, 2026-11-26. Branch `stand-net-robot-runner`: f6a19e90 (robot-stand-network-retrain) with fw2's 0b2ccfe4 merged (tree 5eb2fafe, as the card said). Desktop only. CPU only throughout; no Isaac, no hardware, no downloads.
 
-**Results** (round 3, the final code):
+**Results** (round 4, the final code):
 - **A2 passes in both desktop venvs.**
   - The golden reproduces: cams within 1.53e-5, hips and knees within 4.8e-6, and the deadband's zero pattern matches exactly on all 570 stand rows.
   - At pinned neutral rows, model_1500's largest hip or knee residual is 0.022, against the gate of 0.1.
-- **A3 passes 44 of 44 checks** (one run of 403 s, 8 runner sessions, loop stall at PLAN's 100 ms). It shows:
+- **A3 passes 55 of 55 checks in both delivery modes** (round 4, B5): immediate (411.9 s) and batched at the laptop's measured read-batch gaps (430.0 s; 1736 batches, gap p50 0.12 s, max 0.45 s), 8 runner sessions each, loop stall at PLAN's 100 ms. It shows:
   - every abort rule A3 can drive fires (the few it cannot are unit-tested: see "Rules A3 does not exercise");
   - every exit the runner survives sends H, and no T goes out after an H until the operator re-arms;
   - a lost H is caught and re-sent (S2), and after that dirty watch `arm` refuses with a fresh H (M1);
   - on the floor, held at 0.80 m, no command sends a raw step (S4 / R1, C9); at the table no knee T goes out while its hip is above 560 (C1);
-  - the bridge matches the oracle within 0.9 counts, and the plant at the oracle's 0.80 m counts reads the posture map back with SIDE applied.
-- **Unit tests** (6 runner files): 161 pass and 1 skips in isaac_venv; 160 pass and 2 skip in fwtest-venv. No test can hang (an unanswered prompt falls back after 2 s; the SIGINT tests run under a SIGALRM guard).
-- **The full `tests/unit` failure set equals base's** (82 cases, nothing new).
+  - the bridge matches the oracle within 0.9 counts, and the plant at the oracle's 0.80 m counts reads the posture map back with SIDE applied;
+  - (round 4) every staleness rule and the post-H watch survive batched delivery with no false trip; ERR FWD aborts only while armed (not at the menu, not mid C SEEK); no torn or lost line reaches the runner.
+- **Unit tests** (6 runner files): 213 pass and 1 skips in isaac_venv; 212 pass and 2 skip in fwtest-venv; the slowest takes 6.7 s. No test can hang: a per-test 60 s wall-clock guard (a watchdog thread, faulthandler, SIGUSR1 into the main thread; no pytest-timeout), the rig's `service()` raises after 30 s, and the scripted console's fallback answers by prompt kind and ends the test after 4.
+- **The full `tests/unit` failure set equals base's** (82 cases, nothing new and nothing gone; round 4: 23 failed, 7553 passed, 195 skipped, 59 errors).
 - **Reviews:**
   - Round 1's fable·high review (21 issues) and the host's round-2 list (`HOST_REVIEW_1.md`) are fixed, except S9, which is open.
   - Round 2's own fable·high review found 13 issues, one a blocker; all are fixed or listed.
   - The host then found the blocking `flush()`, also fixed.
-  - The host's round-3 list (`HOST_REVIEW_2.md`: M1-M3, C1-C11, the HOST-1 sheet row) is fixed; this round's fable·high review found 8 issues (2 majors), 7 fixed and 1 kept (it fails safe). See "Round 3".
+  - The host's round-3 list (`HOST_REVIEW_2.md`: M1-M3, C1-C11, the HOST-1 sheet row) is fixed; that round's fable·high review found 8 issues (2 majors), 7 fixed and 1 kept (it fails safe). See "Round 3".
+  - The host's round-4 list (`HOST_REVIEW_3.md`: B1-B5, M4, S3-2…S3-10, F7) is fixed; this round's fable·high review found 2 majors, 2 mediums, 4 minors and 4 nits, all fixed, and A3 then caught a flaw in the first major's fix (fixed). See "Round 4".
 
 ## What was built, and where
 
@@ -27,7 +29,7 @@ All paths are under `experiments/2026-11-26_stand_net_robot_test/`.
 | Path | What |
 |---|---|
 | `PLAN.md`, `AUDIT.md` | The spec, copied unchanged (first commit). |
-| `runner/stand_runner.py` | The CLI the laptop runs: `--session`, `--settings`, `--port`, `--ckpt`, `--out`. |
+| `runner/stand_runner.py` | The CLI the laptop runs: `--session`, `--settings`, `--port`, `--ckpt`, `--out`; and `soak --seconds 60` (round 4: the receive-only port soak, `snr/soak.py`). |
 | `runner/snr/` | The runner package. Its runtime imports are torch, numpy, pyserial and this repo. It uses no POSIX-only API (msvcrt console on Windows). |
 | `runner/snr/netpath.py` | The net path: sh_dagger_core / sh_core / sn_common loaded by path, after the plant variables are set with setdefault; `activate_phase` is not called. It refuses unless `H_SETTLED == 0.9134`, and forces sh_core's lazy sh_kin / q-table / R loads at start. The rsl_rl shim is installed only when rsl_rl is absent. Policy classes load through a synthetic package over `parkour/scripts/rsl_rl/modules` (as audit probe P1 did). The checkpoint sha256 is checked before `torch.load`. The forward is `stand_net_input` → `act_inference(hist_encoding=True)` → `stand_action(deadband 0.25)`. |
 | `runner/snr/obs.py` | The 1149 row in the env's layout (observations.py:285-334). Every synthesised input is a `Pins` field. |
@@ -37,8 +39,9 @@ All paths are under `experiments/2026-11-26_stand_net_robot_test/`.
 | `runner/snr/runner.py`, `steps.py` | One process, one port. The service loop, the start sequence, the shadow / hold / run modes, re-arm and re-home, and the B2-D3 step tools. |
 | `runner/config/` | `agent_SH_HW1124_FT_s19.json` (from agent.yaml, sha256-pinned), `runner_settings.json` (all thresholds, with the provisional ones listed), `session_template.json` (the six B1 strokes), and `make_agent_json.py` (desktop only). |
 | `runner/a2/a2_port_check.py` | A2: golden, neutral rows, sweep → `results/a2_<venv>.json`. |
-| `runner/a3/` | A3: `plant.py` (the 18-joint kinematic plant), `host.py` (three-board PTY host), `drive_runner.py` (the runner as a child process), `rehearse.py` (scenarios and checks) → `results/a3_rehearsal.json`. |
+| `runner/a3/` | A3: `plant.py` (the 18-joint kinematic plant), `host.py` (three-board PTY host), `drive_runner.py` (the runner as a child process), `rehearse.py` (scenarios and checks) → `results/a3_rehearsal.json`; `--batched` replays the laptop's read-batch gaps (`batch_gaps_run4.json`) → `results/a3_rehearsal_batched.json`. |
 | `runner/OPERATOR_SHEET.md` | The one page for A4. |
+| `runner/HOST_REVIEW_1.md` … `_3.md` | The host's fix lists for rounds 2-4, committed as received. |
 | `runner/probe_refs/` | The audit's probe scripts, copied for reference (their paths still point at the audit tree). |
 | `tests/unit/test_stand_runner_{obs,net,bridge,monitor,runtime}.py` | Unit tests. |
 
@@ -77,7 +80,9 @@ At neutral each knee residual is −SIDE × its hip residual, for example hips (
 
 ## A3: firmware-in-loop rehearsal (fwtest-venv)
 
-Command: `CUDA_VISIBLE_DEVICES= fwtest-venv/bin/python runner/a3/rehearse.py --out <dir>`. The final run took 403 s, with 8 runner sessions (`results/a3_rehearsal.json`).
+Command: `CUDA_VISIBLE_DEVICES= fwtest-venv/bin/python runner/a3/rehearse.py --out <dir> [--batched]`. Round 4's final runs: immediate 411.9 s (`results/a3_rehearsal.json`) and batched 430.0 s (`results/a3_rehearsal_batched.json`), 8 runner sessions each, 55 of 55 checks in both.
+
+**Batched delivery (round 4, B5).** The host holds the runner-bound lines and releases them at the laptop's measured read-batch gaps: run 4 of 2026-11-30 (`a3/batch_gaps_run4.json`, 7375 gaps, p50 156 ms, max 344 ms, replayed in order) with the 11-29 max of 410 ms spliced in every 300th batch. The runner's writes reach the firmware at once. A PTY write takes at most ~9.7 kB, so the host keeps the unwritten remainder; every session checks its runner's `raw.log` for torn or fused lines (0 in both modes).
 
 **Setup.**
 - The copied `libkrabby_host.so` (from jolly-boyd at 0b2ccfe4, sha256 e0a3e83a…) runs the hallcal-1125 sketch on three boards. The host rebuilt it offline from this branch and got the same bytes.
@@ -96,15 +101,16 @@ Command: `CUDA_VISIBLE_DEVICES= fwtest-venv/bin/python runner/a3/rehearse.py --o
 | Shadow sends no T; hold re-sends one fixed set | pass; 30 T in 3 s at 10 Hz |
 | Operator H in run mode | H on the wire after 9 ms; 0 T until re-arm |
 | ERR line / boot banner / ROLE line / SENS E→x / NaN position | abort, H on the wire after 15-43 ms, 0 T after |
-| LEFT telemetry silenced | `telemetry_age` at 151 ms |
+| LEFT telemetry silenced | `telemetry_age` after 4 FRONT frames without LEFT (~204 ms of board time): H 0.20 s after the cut immediate, 0.34 s batched |
+| **B4:** `ERR FWD RIGHT: line overflow` while armed / `ERR FWD LEFT` at the menu, disarmed / `ERR FWD RIGHT` mid C SEEK | armed: `err_fwd_armed` abort, H on the wire; disarmed: logged and counted, no H; mid C SEEK: no H, C SEEK completed. Both modes |
 | Runner process stopped for 0.35 s (SIGSTOP) | `loop_stall` 352 ms on resume |
 | Hip driven backwards, from the 0.80 m posture back up to Neutral | `wrong_way`: error 144 > planned 118 + 20 + 6 (from Neutral downward the hip passes 560 within ~26 counts, where C1's backstop and wrong-way race) |
 | **C1:** FLHL put at 570 while disarmed; `neutral`, `fixed 1`, `run 1` | all 3 refused ("hip measured above 560"); 0 T |
 | Hip teleported to 595 on the table | `envelope` (with `wrong_way`) |
 | Blocked hip, **step** target (B2's 120-edge step) | `pre_stall` at 0.71 s; no ERR STALL followed and SENS stayed E (home kept) |
-| Blocked hip, **ramped** target | `pre_stall` came first, not ERR STALL (finding 3) |
+| Blocked hip, **ramped** target | `pre_stall` came first, not ERR STALL (finding 3). **Batched (round 4): the runner's pre-stall H still came first, but the firmware's own 1 s ERR STALL also fired before the H took effect and cleared FLHL's home; `arm` then refused (SENS x) and the harness re-homed.** This is the host's timing F3 (pre-stall vs the loaded ramp, deferred to fw3 and D4) |
 | **S2:** the host dropped every H line for 0.3 s mid-ramp | 4 H lines dropped; STILL DRIVEN printed, H re-sent; every joint undriven at the end |
-| C1 timed jogs | J at 80 / 100 / 128 / 150, H after 0.50 s each; every push applied; no abort; the loaded T step (64 edges) broke away at PWM −59 |
+| C1 timed jogs | J at 80 / 100 / 128 / 150, H after 0.50 s each; every push applied and judged on its last 5 driven frames; no abort; the loaded T step (64 edges) broke away at PWM −60 (immediate) / −58 (batched) |
 | Tilt at the parser (floor, live IMU) | `tilt` roll 0.150 |
 | Floor, one hip at 15 % speed on the ramp | the residual rule fired first (0.266) |
 | **S4 / R1 (C9):** floor `run 30 0.80`, operator H there (hips at 415: 0.80 m's 396.9 + the stop band), then `d1`, `neutral`, `fixed 1`, `run 5`, `run 5 0.85` | all 5 refused; 0 T |
@@ -118,7 +124,7 @@ Command: `CUDA_VISIBLE_DEVICES= fwtest-venv/bin/python runner/a3/rehearse.py --o
 | Knees with a 75-PWM breakaway on the ramp | all six knees ERR STALL at 1.63 s; the runner aborts on the ERR line |
 | **N2:** `seek` after that real stall (knee homes lost, SENS x) | all six knees back to SENS E |
 
-**Service-loop gaps**, recorded by the runner itself (gaps over 30 ms while armed): at most 36 ms, apart from the deliberate 0.35 s SIGSTOP.
+**Service-loop gaps**, recorded by the runner itself (gaps over 30 ms while armed): none in either round-4 mode, apart from the deliberate 0.35 s SIGSTOP. 0 recorder rows dropped.
 - An earlier run aborted on a 102 ms gap, under PLAN's absolute 100 ms rule. The host traced it to the runner's own `ser.flush()`: on Linux that is tcdrain, which on the PTY waits until the host has read the line.
 - On Windows it would be worse: pyserial 3.5's `serialwin32.flush()` is a 50 ms polling loop, run after every SDK send.
 - The tee's `flush()` is now a no-op, and the real flush runs only in `Link.close()` after the final H. The test is `test_send_t_and_send_h_return_fast_through_the_real_sdk`.
@@ -126,7 +132,7 @@ Command: `CUDA_VISIBLE_DEVICES= fwtest-venv/bin/python runner/a3/rehearse.py --o
 
 **What A3 cannot show.**
 - **Not covered by A3, unit-tested instead:** the drain before the port closes (the PTY keeps the bytes), the post-H watch's 150 ms grace, post-H questions answered no (A3 answers every question y), and a Ctrl-C mid-write (A3 signals only at the idle menu). See "Rules A3 does not exercise".
-- **No timing:** sim time runs 1× here (4× during C), with no baud limit, no USB jitter and no Windows scheduler.
+- **Timing only as modelled:** sim time runs 1× here (4× during C), with no baud limit and no Windows scheduler. The batched mode replays the laptop's measured read-batch gaps, but not Windows' 15.6 ms clock tick or the runner's own reader on the laptop (the A4 soak measures that).
 - **No force and no load.**
 - **The plant's motion is a model:** a 60-PWM breakaway and 2× the measured unloaded hip speed.
 - A hard kill leaving the last T in force is the firmware's behaviour; A3 shows it, it does not fix it.
@@ -264,12 +270,13 @@ Six files:
   - Tests that pin the round's fixes: the post-H watch (re-send, jog stop, unverified, never-ending) and its gates on arm / C1 / jog-back / C SEEK, logging that cannot block H, the floor refusals and run gates, the floor HoldTicker's change limit, D1's tracking check, C1 push validity, the console buffer, the self-test in start and seek, emergency H and the ignored second Ctrl-C, settings and self-check refusal at start, stale-home jog-back questions, D3 knee-c spacing, the floor residual trigger.
   - Spot check: deleting `self.armed = False` in `Link.send_h` (the host's M35) fails 7 tests.
   - Round 3 adds the tests in "Round 3": M1, M2 (real SIGINT), N16, N03, N08, the R2 preconditions, M30, C1-C8, C11 and the review's findings. Re-applying the host's mutant strings (M16, M30, M35, N03, N08, N09, N10, N11, N16) and 4 of this round's (M1, M2, C6, C11) to the code: every one is killed, the slowest in 47 s, none hangs.
+  - Round 4 adds the tests in "Round 4" (B1-B4, M4, S3-x, F7, the review) and the guards that make a hang a failure. Test feeders stamp each line of a batch separately, as the real reader does.
 
 Results:
-- isaac_venv: 161 passed, 1 skipped (the real-SDK flush test needs pyserial, which isaac_venv lacks).
-- fwtest-venv: 160 passed, 2 skipped (the shim-vs-real-rsl_rl and agent.yaml content checks need rsl_rl or yaml).
+- isaac_venv: 213 passed, 1 skipped (the real-SDK flush test needs pyserial, which isaac_venv lacks).
+- fwtest-venv: 212 passed, 2 skipped (the shim-vs-real-rsl_rl and agent.yaml content checks need rsl_rl or yaml).
 
-**Full `tests/unit`** in isaac_venv (host gate 2: PYTHONPATH = the worktree's `parkour/parkour_tasks:parkour:.`, `--continue-on-collection-errors`, `-m "not jetson and not isaacsim and not socketcan"`): 23 failed, 7494 passed, 202 skipped, 59 errors (round 3's final tree, 657 s). The failure set **equals base's** (`unit_wt_base.xml`, 82 cases), with nothing new and nothing gone.
+**Full `tests/unit`** in isaac_venv (host gate 2: PYTHONPATH = the worktree's `parkour/parkour_tasks:parkour:.`, `--continue-on-collection-errors`, `-m "not jetson and not isaacsim and not socketcan"`): 23 failed, 7553 passed, 195 skipped, 59 errors (round 4's final tree, 678 s; round 3: 7494 passed, 202 skipped). The failure set **equals base's** (`unit_wt_base.xml`, 82 cases), with nothing new and nothing gone.
 - G1 (the `snr/__init__.py` marker) and G2 (process-wide grad mode) are fixed.
 - A first run showed 7 extra failures, all "writes no bytecode" checks. They came from a stray `sh_core.cpython-312.pyc` left by one of my early ad-hoc probes. After I removed it, the run matched base.
 
@@ -394,6 +401,45 @@ Round 2 superseded parts of this table: the hold-key rule in #2 (now Esc, or h e
 | 7 | minor | `expected_commit: ["6cb51640"]` checked only FRONT | fixed: one string or exactly three. Test |
 | 8 | minor | Bare `box` / `icloud` folder names refused start; a virtual sync drive reporting "fixed" passes | fixed (names); the virtual drive stays a limit, see Open |
 
+## Round 4: the host's review of a359e70d (`runner/HOST_REVIEW_3.md`)
+
+The laptop's 11-30 logs showed its serial reads arrive in batches (median 0.156 s apart in run 4, max 0.36-0.41 s; 3-25 lines per batch), and every host-time rule false-tripped under them. A3's PTY delivered each line at once, so it could not see this.
+
+| Item | Status |
+|---|---|
+| B1 follower age false-aborts at every arm | **fixed**: staleness in board time. A follower is stale after > `follower_stale_frames` (3) FRONT frames without a line; a hip / knee after > `joint_stale_lines` (3) of its board's lines without its segment (C11); a board silent for `link_silence_s` (0.6 s, range 0.45-0.7) of host time is a dead link; the IMU is stale after > 3 FRONT frames without it (`imu_max_age_s` retired). Replaying the four 11-30 logs (65 armed minutes) through the monitor: **0 staleness trips** (the round-3 rule: 175-192 per minute). B3 gates on FRONT frames between follower lines and reports the read-batch gaps, frames per board per second and latency in frames apart. **`stand_runner.py soak --seconds 60`** (`snr/soak.py`): opens the port as the SDK does, sends nothing, and prints the batches, their spans, the clock resolution, board rates and the implied limits, from the moment all three boards stream. Tests: monitor board-time tests, `test_b1_*`, the soak's own |
+| B2 post-H grace on host time: false STILL DRIVEN | **fixed** (twice, see the review): the first read batch after the H is every line within `post_h_first_batch_s` (60 ms) of the first line received strictly after the write; frames from after it count, minus each joint's first `post_h_skip_frames` (2). Tests with per-line stamps up to Windows' 15.6 ms tick, a line stamped with the write, one batch then silence (unverified), and an undelayed stream (verifies) |
+| B3 C1 push validity from one record per pass | **fixed**: per-joint taps give every frame; applied = any EN 1 frame with \|PWM\| ≥ 0.9 × cmd; still = the last `c1_still_frames` (5) driven frames < 3 edges (`c1_still_s` retired; `c1_push_s` must leave room for them). B2's watch and B3's latency read taps too. Test: a still push in batches of 6 frames every 0.3 s is valid |
+| B4 `ERR FWD` sends H in every state | **fixed** to the host's policy (Nick may overrule): logged and counted (`status`, the exit line and event); aborts only while armed (`err_fwd_armed`); no H disarmed or during C SEEK, floor passes kept. Every other ERR line aborts in every state. Tests in each state; A3 in each state, both modes |
+| B5 A3 must see the batching | **done**: `rehearse.py --batched`; 55 of 55 in both modes |
+| M4 hangs (C3a, C4) and survivors (J2, C3b, R02, E05, E03, C7c, E01 / M2a, C2) | **fixed**: the per-test wall-clock guard, the rig's `service()` limit, a kind-aware bounded console fallback and `answers()` default; a test each for J2 (from None and from clean, and during a running watch), C3b, R02 (running / dirty / unverified, and `neutral(after_seek=True)`), E05, E03, C7c, E01 / M2a (the recorder never called), and C2's timing (250 ms log writes and fsync: H #2 / #3 within 0.2 s of H #1 through `_hold` and `abort()`) |
+| S3-2 C1 fails open on a missing / NaN / stale hip | **fixed**: each counts as out (stale: its segment, its board's link, or a silent follower) |
+| S3-3 the session file | **fixed**: the folder gets `out_dir`'s check at start; saves go to a writer thread (temp file, fsync, `os.replace`), never blocking the loop; errors are said, logged, shown in `status` and at exit; H #2 / #3 inline in `_send_h`, and every H straight to the port with its row logged later. REPORT's round-3 C2 row corrected |
+| S3-5 a single driven last frame got no re-send | **fixed**: one more H (and `J<joint> 0`) and one extension; the jogged set carries into the next watch |
+| S3-6 C1's first hands-on prompt | **fixed**: waits for a clean watch after the posture H |
+| S3-7 `Link.close` | **fixed**: each H on its own. M2's tests are POSIX-only; `serialwin32` shares one OVERLAPPED between writes (see Deviations) |
+| S3-8 dropped rows | **fixed**: one console line at the first drop; the total printed at exit |
+| S3-9 a refused `c1` lost that leg's pushes | **fixed**: the result is replaced only once the pose is set |
+| S3-10 / F4 sheet wording | **fixed**: "restart" when telemetry never returns; window-close H best-effort, don't rely on it; the two writes that bypass the send helpers named |
+| F7 B5's 3° left-right tolerance | **fixed**: each reading (ML, MR) within 2° of the angle at that knee's measured c at the H; 5° vs 68° kept as the sign catch (`b5_knee_lr_tol_deg` retired) |
+| fw3 compat; the pre-stall rule vs the loaded ramp | not this round (see Open) |
+
+**The round's fable·high review** (diff a359e70d..95f8a536):
+
+| # | Severity | Finding | Status |
+|---|---|---|---|
+| 1 | major | The post-H rule left out only 5 ms after the first batch's first line, but `readline` stamps each line (a batch spans up to ~22 ms; Windows' clock ticks at 15.6 ms): false STILL DRIVEN on one side; on the other, one batch then silence could end clean with no post-H evidence | **fixed**: a fixed 60 ms first-batch window from the first line strictly after the write; test feeders now stamp per line; the reviewer's repros are tests. (The first fix chained batches with a 20 ms join; A3's immediate run then showed an undelayed stream chains into one endless batch and no watch verifies. It was replaced by the fixed window, with a test) |
+| 2 | major | A3's batched host dropped the unwritten part of a PTY write (≤ ~9.7 kB per write): 112 torn / fused lines in the batched run | **fixed**: the remainder is kept; every session checks for torn lines |
+| 3 | medium | The soak counted the start-up silence as a batch gap, measured no batch span or clock resolution, promised an implied `post_h_skip_frames`, wrote raw.log only at the end | **fixed** (the skip is now a runner choice; the soak's reader is lighter than the runner's, noted) |
+| 4 | medium | Session writer failures were silent; `default=repr` stored numpy numbers as strings | **fixed** |
+| 5 | minor | A failed H #1 skipped H #2 / #3 | **fixed** |
+| 6 | minor | `imu_max_age_s` 0.5 s on host time, under `link_silence_s` | **fixed**: board time |
+| 7 | minor | The stale-hip check missed a silent follower | **fixed** |
+| 8 | minor | `c1_push_s` 0.2 s leaves too few frames for `c1_still_frames` | **fixed**: cross-checked |
+| nits | | tap removal by equality; deferred H rows land after later RX rows in `raw.log`; `WallClockHang` an `Exception`; `joint_line_at` by role | fixed, except the raw.log order: sort by the monotonic column (documented) |
+
+**Mutation spot check** (scratch copies of the tree, the three runner test files that drive the runner, `-x`, a 600 s outer timeout): 36 mutants on the pre-review code (the host's 9 round-3 survivors and hangs, re-sited; C2 ×3; B1-B4 ×12; S3-x ×11; F7; the soak never writing) and 13 + 5 on the post-review code (the review's fixes; the B2 window rule): **all killed, none hangs**, the slowest in 83 s. B2e (the window's range check) survived first and is now pinned.
+
 ## Rules A3 does not exercise, and where they are tested instead
 
 | Rule | Test |
@@ -429,4 +475,6 @@ Round 2 superseded parts of this table: the hold-key rule in #2 (now Esc, or h e
 - Python on the laptop: before 3.13, `time.monotonic()` on Windows steps in 15.6 ms. That quantises the host-time limits (`link_silence_s`, the loop stall) and the 0.5 s C1 push; the board-time rules are counts and do not care.
 - B4's ERR FWD policy (abort only while armed) is the host's default and changes PLAN's "any ERR line aborts": Nick may overrule it.
 - Open follow-ups: the telemetry jump filter (S9's rest); unit tests for R11 a / b; a sync client that mounts a virtual drive Windows reports as fixed passes the `out_dir` check (pick a plain local folder).
-- fw3 (not this round): the compat list in `HOST_REVIEW_2.md` (silent while armed, silent under J, the loaded step, low B3 rates, C SEEK, no firmware-stop line, floor hips past 560 with knee T, refusal reporting).
+- fw3 (not this round, started 11-30): the host-silence watchdog (~0.75-1 s), a keep-alive, a watchdog-stop line and HOST-1 refusal lines. The runner needs a keep-alive in its two send helpers (armed-and-silent phases: the jog-back's single J, C SEEK's up to 900 s, idle with targets held), handling of the watchdog-stop line, and the compat lists in `HOST_REVIEW_2.md` / `HOST_REVIEW_3.md`.
+- **The pre-stall rule against the loaded ramp** (the host's F3, waits for fw3 item 8 and D4): under the robot's weight FRONT ramps 5-10 PWM per frame, so a loaded joint can be pre-stalled before it breaks away; and under batching the firmware's 1.0 s ERR STALL can fire before the runner's H takes effect. A3's batched run shows the second: a blocked hip on a ramped target lost its home although the runner's pre-stall H came first.
+- `raw.log` rows: an H's TX row is written on the next service pass, so it can land after later RX rows; sort by the monotonic column.
