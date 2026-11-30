@@ -592,13 +592,17 @@ static void test_follower_watchdog_keepalive_relay_and_trip()
     TEST_ASSERT_TRUE_MESSAGE(stoppedAfterMs >= 740 && stoppedAfterMs <= 900,
                              (std::to_string(stoppedAfterMs) + "\n" + joined).c_str());
     TEST_ASSERT_TRUE_MESSAGE(containsLineStarting(lines, "ERR WDOG LEFT no host command for "), joined.c_str());
-    TEST_ASSERT_FALSE(containsLineStarting(lines, "ERR WDOG FRONT"));
+    // FRONT stops the robot with it (review F-1): it latches and holds RIGHT.
+    TEST_ASSERT_TRUE_MESSAGE(
+        containsLine(lines, "ERR WDOG FRONT stopped: follower watchdog, motors off, homes kept; send H to re-arm"),
+        joined.c_str());
+    TEST_ASSERT_FALSE(containsLineStarting(lines, "ERR WDOG FRONT no host"));
     TEST_ASSERT_FALSE(containsLineStarting(lines, "ERR WDOG RIGHT"));
 
     injectUsbCommand("JRLHY 120\n");
     lines = runStatusLoops(5);
     TEST_ASSERT_EQUAL_INT(0, krabby_host_three_board_actuator_command_pwm("RLHY"));
-    TEST_ASSERT_TRUE_MESSAGE(containsLine(lines, "ERR WDOG LEFT stopped: jog refused, send H"), joinLines(lines).c_str());
+    TEST_ASSERT_TRUE_MESSAGE(containsLine(lines, "ERR WDOG FRONT stopped: jog refused, send H"), joinLines(lines).c_str());
 
     injectUsbCommand("H\n");
     injectUsbCommand("JRLHY 120\n");
@@ -670,6 +674,21 @@ static void test_leg_selected_robot_run_drives_only_that_leg()
     TEST_ASSERT_FALSE(containsLineStarting(log, "CAL FRONT PASS"));
     TEST_ASSERT_FALSE(containsLineStarting(log, "CAL RIGHT PASS"));
     TEST_ASSERT_FALSE(containsLineStarting(log, "CAL LEFT MOVE RL"));
+    // LEFT repeats its result line once, about 1 s later (review F-2); the
+    // leader has already finished and ignores it.
+    for (int tick = 0; tick < 200; ++tick)
+    {
+        if (tick % 10 == 0)
+            krabby_host_serial_usb_rx_write(reinterpret_cast<const uint8_t *>("C KA\n"), 5);
+        krabby_host_advance_millis(10);
+        krabby_host_firmware_loop_once();
+        const auto lines = drainUsbCalibrationLines();
+        log.insert(log.end(), lines.begin(), lines.end());
+    }
+    TEST_ASSERT_EQUAL_INT_MESSAGE(2, static_cast<int>(std::count(log.begin(), log.end(), std::string("CAL LEFT PASS_DONE SEEK"))),
+                                  joinLines(log).c_str());
+    TEST_ASSERT_EQUAL_INT(1, static_cast<int>(std::count(log.begin(), log.end(),
+                                                         std::string("CAL ROBOT DONE passes=SEEK legs=ML"))));
     for (int board = 0; board < 3; ++board)
         for (int joint = 0; joint < 6; ++joint)
         {
@@ -680,6 +699,37 @@ static void test_leg_selected_robot_run_drives_only_that_leg()
             else
                 TEST_ASSERT_EQUAL_INT_MESSAGE(0, maxDrive[board][joint], label.c_str());
         }
+}
+
+// Review F-1: FRONT tripped on its own (only FRONT had a live joint, the
+// followers idle and unarmed). The host comes back without an H: FRONT
+// refuses the T whole, and LEFT and RIGHT hold instead of applying their
+// part of it. After an H everything drives again.
+static void test_a_latched_leader_keeps_the_followers_still()
+{
+    bootThreeBoardLeaderLoop();
+    (void)runStatusLoops(5);
+    injectUsbCommand("JFLHY 120\n");
+    TEST_ASSERT_TRUE(krabby_host_three_board_actuator_command_pwm("FLHY") >= 100);
+    auto lines = runStatusLoops(100);
+    TEST_ASSERT_TRUE_MESSAGE(containsLineStarting(lines, "ERR WDOG FRONT no host command for "), joinLines(lines).c_str());
+    TEST_ASSERT_EQUAL_INT(0, krabby_host_three_board_actuator_command_pwm("FLHY"));
+
+    injectUsbCommand("T FLHY 0.800 RLHY 0.800 RRHY 0.800\n");
+    lines = runStatusLoops(30);
+    TEST_ASSERT_TRUE_MESSAGE(containsLine(lines, "ERR WDOG FRONT stopped: T refused, send H"), joinLines(lines).c_str());
+    for (const char *joint : {"FLHY", "RLHY", "RRHY"})
+    {
+        TEST_ASSERT_EQUAL_INT_MESSAGE(0, krabby_host_three_board_actuator_has_target(joint), joint);
+        TEST_ASSERT_EQUAL_INT_MESSAGE(0, krabby_host_three_board_actuator_command_pwm(joint), joint);
+    }
+
+    injectUsbCommand("H\n");
+    injectUsbCommand("T FLHY 0.800 RLHY 0.800 RRHY 0.800\n");
+    (void)runStatusLoops(3);
+    for (const char *joint : {"FLHY", "RLHY", "RRHY"})
+        TEST_ASSERT_EQUAL_INT_MESSAGE(1, krabby_host_three_board_actuator_has_target(joint), joint);
+    injectUsbCommand("H\n");
 }
 
 int main()
@@ -698,5 +748,6 @@ int main()
     RUN_TEST(test_follower_watchdog_keepalive_relay_and_trip);
     RUN_TEST(test_watchdog_status_query_answers_for_three_boards);
     RUN_TEST(test_leg_selected_robot_run_drives_only_that_leg);
+    RUN_TEST(test_a_latched_leader_keeps_the_followers_still);
     return UNITY_END();
 }

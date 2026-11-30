@@ -726,6 +726,27 @@ static void test_fused_lines_are_ignored_or_matched_by_prefix()
     TEST_ASSERT_EQUAL_STRING("CAL ROBOT DONE passes=SEEK legs=RL", hooks.usb.last().c_str());
 }
 
+// fw3 review F-1: a follower's host-watchdog line ("ERR WDOG <ROLE> ...", its
+// trip or its latch refusing a line) makes the leader stop the robot as one,
+// through abortLocal('W'), run or no run. Other lines never do.
+static void test_a_follower_watchdog_line_stops_the_robot()
+{
+    FakeHooks hooks;
+    RobotCalibration robot;
+    robot.onFollowerLine(hooks, ROLE_LEFT, "ERR WDOG LEFT no host command for 750 ms: motors off, homes kept; send H to re-arm");
+    TEST_ASSERT_EQUAL_UINT(1, hooks.aborts.size());
+    TEST_ASSERT_EQUAL_CHAR('W', hooks.aborts[0]);
+    robot.onFollowerLine(hooks, ROLE_RIGHT, "ERR WDOG RIGHT stopped: T refused, send H");
+    TEST_ASSERT_EQUAL_UINT(2, hooks.aborts.size());
+    // Not a watchdog line of that follower: nothing.
+    robot.onFollowerLine(hooks, ROLE_LEFT, "ERR WDOG RIGHT stopped: T refused, send H");
+    robot.onFollowerLine(hooks, ROLE_LEFT, "ERR WDOG LEFTX no host command");
+    robot.onFollowerLine(hooks, ROLE_LEFT, "WDOG LEFT on timeout_ms=750 state=stopped cal=on fw=x pins=REV3");
+    robot.onFollowerLine(hooks, ROLE_LEFT, "ERR STALL RLHL");
+    TEST_ASSERT_EQUAL_UINT(2, hooks.aborts.size());
+    TEST_ASSERT_FALSE(robot.isActive());
+}
+
 int main()
 {
     UNITY_BEGIN();
@@ -750,6 +771,7 @@ int main()
     RUN_TEST(test_every_leg_still_uses_the_plain_forms);
     RUN_TEST(test_the_second_leg_of_a_follower_is_named);
     RUN_TEST(test_a_repeated_pass_done_does_not_advance);
+    RUN_TEST(test_a_follower_watchdog_line_stops_the_robot);
     RUN_TEST(test_fused_lines_are_ignored_or_matched_by_prefix);
     return UNITY_END();
 }

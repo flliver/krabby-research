@@ -31,12 +31,9 @@ inline void abortBoardCalibrationForCommand(
     char command)
 {
     board.noteHostCommand(command);
-    if (command == 'T')
-    {
-        // Where a T line cut short on the leader gets its follower H
-        // (ActuatorManager::applyCommands); nullptr on a follower.
-        board.setFollowerLinks(hooks.followerLink(ROLE_LEFT), hooks.followerLink(ROLE_RIGHT));
-    }
+    // Where the leader sends its followers H when it refuses a line whole or
+    // its watchdog stops the robot (ActuatorManager); nullptr on a follower.
+    board.setFollowerLinks(hooks.followerLink(ROLE_LEFT), hooks.followerLink(ROLE_RIGHT));
     robot.abort(hooks, command);
     board.abortCalibration(command);
 }
@@ -86,6 +83,7 @@ inline void dispatchActuatorCalibrationCommand(
 {
     const bool isLeader = isCalibrationLeaderRole(role);
     board.noteHostCommand('C');
+    board.setFollowerLinks(hooks.followerLink(ROLE_LEFT), hooks.followerLink(ROLE_RIGHT));
     if (kind == ActuatorCalibrationCommandKind::KeepAlive)
     {
         if (isLeader)

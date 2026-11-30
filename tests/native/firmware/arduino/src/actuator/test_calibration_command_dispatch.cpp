@@ -299,8 +299,9 @@ static void test_abort_notes_the_command_letter()
     TEST_ASSERT_FALSE(board.watchdogStopped);  // H re-arms the watchdog
 }
 
-// The T hook hands the board its follower links (where a T cut short on the
-// leader writes its follower H); B, J and H do not touch them.
+// Every command line hands the board its follower links (where a leader
+// sends its followers H when it refuses a line whole or its watchdog stops
+// the robot).
 static void test_t_hands_the_board_its_follower_links()
 {
     FakeHooks hooks;
@@ -312,7 +313,11 @@ static void test_t_hands_the_board_its_follower_links()
     TEST_ASSERT_TRUE(board.rightLink == &hooks.right);
     for (char command : {'B', 'J', 'H'})
         abortBoardCalibrationForCommand(robot, hooks, board, command);
-    TEST_ASSERT_EQUAL_INT(1, board.linkSets);
+    TEST_ASSERT_EQUAL_INT(4, board.linkSets);
+    FakeSink out;
+    dispatchActuatorCalibrationCommand(ROLE_FRONT, ActuatorCalibrationCommandKind::KeepAlive, kSweep120, out,
+        robot, hooks, board);
+    TEST_ASSERT_EQUAL_INT(5, board.linkSets);
 }
 
 static void test_keep_alive_is_relayed_by_a_leader_only()

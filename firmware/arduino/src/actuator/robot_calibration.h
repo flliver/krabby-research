@@ -7,6 +7,7 @@
 #include "../controller/board_role.h"
 #include "calibration_constants.h"
 #include "calibration_text_sink.h"
+#include "host_watchdog.h"
 #include "leg_calibration.h"
 
 // Leader-side robot calibration: runs each requested pass (SEEK, then SWEEP)
@@ -105,6 +106,16 @@ inline const char *calibrationTextAfterPrefix(const char *text, const char *pref
 }
 
 // Event text of a "CAL <roleLabel> <event...>" line, else nullptr.
+// True for a follower's host-watchdog line, "ERR WDOG <ROLE> ..." (its trip,
+// or its latch refusing a line): that follower has stopped.
+inline bool isFollowerWatchdogLine(const char *line, const char *roleLabel)
+{
+    const char *cursor = calibrationTextAfterFlashPrefix(line, KRABBY_FLASH_LITERAL("ERR WDOG "));
+    if (cursor != nullptr)
+        cursor = calibrationTextAfterPrefix(cursor, roleLabel);
+    return cursor != nullptr && *cursor == ' ';
+}
+
 inline const char *calibrationLineEvent(const char *line, const char *roleLabel)
 {
     const char *cursor = calibrationTextAfterFlashPrefix(line, KRABBY_FLASH_LITERAL("CAL "));
@@ -239,6 +250,14 @@ public:
         if (line == nullptr)
             return;
         noteSensLine(role, line);
+        if (isFollowerWatchdogLine(line, boardRoleLabel(role)))
+        {
+            // A follower's watchdog stopped it: the leader stops the robot as
+            // one (its own motors off, its watchdog latched, H to both
+            // followers) and waits for the host's H (fw3 review F-1).
+            hooks.abortLocal(HOST_WATCHDOG_ABORT_CAUSE);
+            return;
+        }
         const char *event = calibrationLineEvent(line, boardRoleLabel(role));
         if (event == nullptr)
             return;

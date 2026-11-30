@@ -2335,7 +2335,11 @@ private:
             }
             plant.clearHome(failJoint);
         }
-        noteHipsLeftOut(plant);
+        // A HipOut refusal moved nothing: its hip was out before the pass (the
+        // host put it there, e.g. pose A, or an earlier failed run left it,
+        // whose mark stays). It marks nothing new (fw3 review F-7).
+        if (failure != LegCalibrationFailure::HipOut)
+            noteHipsLeftOut(plant);
         printResultLine(plant);
         scheduleResultRepeat(plant);
     }
@@ -2373,12 +2377,15 @@ private:
         repeatAtMs_ = plant.nowMs() + CAL_RESULT_REPEAT_MS;
     }
 
-    // HOST-1: marks every leg whose hip is known to be out past
-    // CAL_HIP_ANY_KNEE_EDGES as a run fails or is aborted.
+    // HOST-1: marks every leg the run drives whose hip is known to be out
+    // past CAL_HIP_ANY_KNEE_EDGES as the run fails or is aborted (a leg left
+    // out of the run never moved).
     void noteHipsLeftOut(LegCalibrationPlant &plant)
     {
         for (uint8_t leg = 0; leg < LEG_CALIBRATION_LEG_COUNT; ++leg)
         {
+            if (!isLegSelected(leg))
+                continue;
             const uint8_t hip = static_cast<uint8_t>(leg * LEG_CALIBRATION_JOINTS_PER_LEG + LEG_CALIBRATION_HIP_OFFSET);
             int32_t position = 0;
             if (knownHallPosition(plant, hip, position) && position > CAL_HIP_ANY_KNEE_EDGES)

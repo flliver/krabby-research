@@ -312,9 +312,10 @@ static void test_quadrature_board_without_calibration_refuses_targets()
             if (line.rfind("FRONT;", 0) == 0) telemetry = line;
         }
     }
-    // At most one refusal line per second.
+    // At most one line per second for the same joints; another set of
+    // joints prints at once (fw3 review F-3: no refusal goes unreported).
     TEST_ASSERT_EQUAL_INT(1, countTxLines(lines, "ERR T refused FLHL FRKL (no position)"));
-    TEST_ASSERT_EQUAL_INT(0, countTxLines(lines, "ERR T refused FLHL (no position)"));
+    TEST_ASSERT_EQUAL_INT(1, countTxLines(lines, "ERR T refused FLHL (no position)"));
     TEST_ASSERT_EQUAL_STRING("FLHL nan 512 512 0 0 0 0 0 2", telemetrySegment(telemetry, "FLHL").c_str());
 
     krabby_host_advance_millis(1000);

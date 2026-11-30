@@ -6,7 +6,7 @@ Rules followed throughout:
 - Every owner decision ships its **safer option as the default**.
 - A looser alternative can only be selected **at compile time** (a `-D` define, or a constant edited in source). No runtime command makes anything looser. Runtime commands can only stop, refuse or narrow (C's leg list).
 - No safety setting is stored in EEPROM. EEPROM holds calibration data only (limits and kinds, and with them each knee's saved stroke S, which item 3a reads as its nominal).
-- A refusal always prints a line, and nothing clamps silently: `WARN T clamped <names> (to its limits)`.
+- A refusal always prints a line, and nothing clamps silently: `WARN T clamped <names> (to its limits)`. Repeats of the same refusal for the same joints are limited to one line per second; a refusal or clamp of other joints prints at once.
 
 `MANIFEST.md` lists each hex's decision constants.
 
@@ -40,14 +40,14 @@ Four runs bound the typical maximum, not the tail. The single 0.41 s event shows
 | FRONT | 0.41 + 0.06 = 0.47 s | 0.28 s | 0.53 s |
 | LEFT / RIGHT | 0.47 + 0.06 + 0.012 = 0.54 s | 0.21 s | 0.46 s |
 
-**V during motion can trip a follower.** FRONT answers V by blocking up to 2 × 300 ms in readVerLine and relays nothing meanwhile. A follower with a live joint then sees up to 0.6 s plus the host gap before it: 0.6 + 0.16 = 0.76 s with the keep-alive. So **no V while any joint is live or a calibration runs**. The SDK, GUI and menu refuse it, and SETUP rule 8 says so. FRONT itself is not tripped by its own V wait, because the V line fed it.
+**V during motion can trip a follower.** FRONT answers V by blocking up to 2 × 300 ms in readVerLine and relays nothing meanwhile. A follower with a live joint then sees up to 0.6 s plus the host gap before it: 0.6 + 0.16 = 0.76 s with the keep-alive. So **no V while any joint is live or a calibration runs**. SETUP rule 8 and the SDK's comments say so. The menu refuses V during a run or while a jog key is held; it does not know about live T targets, so after Neutral the rule is the operator's. V does not feed the watchdog, so FRONT with a live joint can trip too if a V is the only line it gets for 750 ms. A follower that answers V at once (the normal case) costs FRONT only milliseconds.
 
 **Stop latency** (worst case, from the host's last line to motors off):
 - FRONT: 750 + one loop pass (≤ 60) + a pending partial line's 100 ms Stream timeout = **about 0.91 s** (1.16 s at 1000 ms).
 - Follower: 750 + 12 + 100 = 0.86 s after the last relayed line, so **up to about 0.97 s** after the host's (1.22 s at 1000 ms).
 - The three-board sim measures 750 ms at 10 ms loops (`test_follower_watchdog_keepalive_relay_and_trip`).
 
-**A hung host.** The GUI and the menu start the keep-alive gated on their own loop's heartbeat (`heartbeat_max_age_s` 0.5 s). The boards stop about 0.5 + 0.1 + 0.75 s after the GUI or menu loop hangs. A free-running keep-alive thread would otherwise keep a held jog alive indefinitely.
+**A hung host.** `KrabbyMCUSDK.start_keepalive()` is gated on the host loop's heartbeat by default (`heartbeat_max_age_s` 0.5 s; `None`, a free-running thread, is the looser opt-out). The GUI and the menu beat it from their loops. The boards stop about 0.5 + 0.1 + 0.75 s after the host loop hangs. A free-running keep-alive thread would otherwise keep a held jog alive indefinitely.
 
 **Safety analysis.**
 - 750 ms leaves 0.2-0.6 s of margin and stops a dead host's motors within about 1 s. That is close to the firmware's own ERR STALL (about 1.0 s) and well inside the PLAN's "if any motor is still running after 2 s, cut main power".
@@ -65,9 +65,15 @@ Four runs bound the typical maximum, not the tail. The single 0.41 s event shows
 - **Exempt:** the run continues unattended until its own timeouts. That is up to 120 s per move, and the leader's 135 s follower-silence limit, with the hip possibly at 840 when the host is gone.
 - Covered is the safer default.
 
-### D3. Latch until H (item 2)
+### D3. Latch until H, and the robot stops as one (item 2; review round 1, F-1)
 
 After a trip, T, nonzero jogs and C runs are refused until an H reaches that board. Each refusal prints a line (at most one per second per kind). `C KA` and `C WDOG` are accepted and print nothing extra.
+
+The latch is robot-wide, held on FRONT:
+- FRONT's own trip sends both followers an H line.
+- A follower's trip (its `ERR WDOG <ROLE> ...` line, relayed through FRONT) makes FRONT stop its own joints, latch, send both followers H and print `ERR WDOG FRONT stopped: follower watchdog, motors off, homes kept; send H to re-arm`.
+- A latched FRONT refuses a T, J or B line whole, for every joint in it, and writes a bare `H` to both follower links ahead of the line the frozen sketch forwards. LEFT and RIGHT read that line as the rest of an H line and hold. Without this, a latched FRONT refused its own joints while the sketch's forward drove the other four legs (review F-1, reproduced in the three-board sim).
+- The host's H re-arms FRONT, and FRONT forwards it to both followers.
 
 - The H can be the host's H, the leader's forwarded H, the robot run's start H, or a leader's boot H.
 - No alternative was implemented (for example, auto re-arm on the next T would be looser).
@@ -112,6 +118,7 @@ The GUI and the menu add the host-side half: Neutral is refused after a failed o
 - FL's absolute FAIL limits (745-825) stay in both.
 - The KNEE line now ends `(nominal <N>)`, where it used to say `(FL 785)`.
 - The 11-30 strokes measured by C put RR (812) and MR (807) in hallcal-1125's WARN band; under 3a they are quiet.
+- The nominal follows the last saved stroke, so a knee drifting by 12 or less per SWEEP is only caught at the absolute 745-825 (review F-8). Pinning the nominal to the per-leg table instead is a stricter compile-time option to consider once the six strokes are settled.
 
 **Safety.**
 - 3a catches a knee whose travel changed by more than 12 from its own history. That is an obstacle, a bind or a slipped home.
@@ -166,6 +173,7 @@ Before and after on the same plant (`firmware/fixround-outputs/hallcal-1130/tlaw
 | Loaded joint needing PWM 130, 50 ms loop | **never reaches 130: false ERR STALL, home cleared** | PWM 130 at 0.30 s, moves |
 
 **Safety.**
+- A reversal into a small correction goes through a stop: the pass that sees the error change side cuts the drive and the next starts the other way at PWM 30 (review F-8; it used to jump from +150 to -30 in one pass after a long loop).
 - At FRONT's loaded loop rate the old ramp reached full PWM only after the guard had already decided. Run 7's three trips were the host's 0.5 s check firing on joints still ramping.
 - The new ramp gives a stuck joint full PWM for at most about 0.7 s before ERR STALL, the same as the 10 ms followers always had.
 - The catch-up cap stops a pass after a long block (a 0.5 s V, an I2C recovery) from jumping more than 30 PWM.
@@ -180,6 +188,7 @@ Before and after on the same plant (`firmware/fixround-outputs/hallcal-1130/tlaw
 | `ACTUATOR_ENC_ERR_DEADBAND_EDGES` | 8 (was 12) | the hold band: a settled joint corrects again only at 8 or more |
 | `ACTUATOR_ENC_STOP_EDGES` | 4 | the drive is cut at once (no ramp down) under 4 |
 | `ACTUATOR_ENC_MAX_REVERSALS` | 1 | after one reversal for the same target it holds instead of chasing a coast |
+| `ACTUATOR_ENC_REST_MS` | 500 | once settled and still this long, a push of 4 or more off its rest position (a sag, a bump; never its own coast, which comes while it moves) gives the reversal budget back, so there is no one-sided dead zone under load (review F-4) |
 | `ACTUATOR_ENC_DRIVE_FLOOR_PWM` | 20 | unchanged |
 
 The alternative is hallcal-1125's law (PWM = error, deadband 12, floor 20): a dead zone of about 20 counts, where corrections under about 20 never happen.
@@ -209,7 +218,7 @@ The mechanism is confirmed from the traces:
 src changes (line formats unchanged):
 - A follower prints CAL and SENS lines only 15-35 ms after its own telemetry line, or once its telemetry has been quiet for more than 120 ms. They never share a burst with it.
 - A settle completion waits for that window.
-- A follower repeats its pass result line once about 1 s later. The leader ignores the repeat.
+- A follower repeats its pass result line once about 1 s later (enabled for LEFT and RIGHT in `ActuatorManager`; review F-2 found it switched off on the robot in round 1). The leader ignores the repeat.
 - `ERR FWD ... overflow` during C is documented as a relay loss. Host policy: log it and carry on. The leader's 135 s silence limit still fails a lost run.
 
 **Root fix (not possible in src):** drain the follower links during FRONT's blocking writes, or raise `SERIAL_RX_BUFFER_SIZE`. That needs an `arduino.ino` change or a Makefile (`-DSERIAL_RX_BUFFER_SIZE=512`) change; both are open (section 5).
@@ -260,14 +269,15 @@ Hip and knee counts are from each joint's curl switch. Knee T = 1 − k/S.
 | 2.9 host crash / USB pulled | — | **watchdog**: motors off within about 0.91 s (FRONT) / 0.97 s (followers), better than the PLAN's 1-4 s leash. Recover as for a power loss (H, then T) |
 | 2.9 power loss / restore | — | unchanged; a reset board's joints read home-lost (T refused `no position`) |
 | Step 2 pose A | hip 591, knee 451 from the switch, knee T live | **accept** (`test_x1_hip_limit_refuses_past_760_and_passes_pose_a_and_the_plan`, `test_host1_aborted_sweep_locks_the_knee_until_its_hip_is_home`) |
-| after a failed or aborted C with a hip past 560 | knee T or knee uncurl jog on that leg | **refuse** with the HOST-1 line, until the hip reads ≤ 560; hip T and hip jogs are accepted |
+| after a failed or aborted C with a hip past 560 | knee T or knee uncurl jog on that leg | **refuse** with the HOST-1 line, until the hip reads ≤ 560; hip T and hip jogs are accepted. Only legs the run was selected to run are marked |
+| a `C` sent while standing (hips past 560, e.g. pose A) | — | **refuse** with C's HipOut line; nothing moves and **nothing is marked** (the host put the hip there), so the stand stays drivable (review F-7) |
 
 ## 3. Wire changes (summary; details in SETUP.md Feature 1 and krabby_mcu.py)
 
 New lines and commands:
 - `C KA` (keep-alive) and `C WDOG` (status).
 - The `WDOG <ROLE> ...` line, at boot and on `C WDOG`.
-- `ERR WDOG <ROLE> no host command for <ms> ms: motors off, homes kept; send H to re-arm` and `ERR WDOG <ROLE> stopped: T|jog refused, send H`.
+- `ERR WDOG <ROLE> no host command for <ms> ms: motors off, homes kept; send H to re-arm`, `ERR WDOG <ROLE> stopped: T|jog refused, send H` and `ERR WDOG FRONT stopped: follower watchdog, motors off, homes kept; send H to re-arm`.
 - `CAL ROBOT|<ROLE> ERROR watchdog stopped: send H first`.
 - `ERR T refused (line cut short): send each line in one write`.
 - `ERR T refused <names> (hip limit 760)`, and `ERR T|J refused <KNEE> (hip <HIP> left out at <x>: jog it home)`.
@@ -289,9 +299,9 @@ T, B, J, H, C and V formats are unchanged.
 **EEPROM:** same v2 record (30 B, magic 0xCA2B). A hallcal-1125 record loads unchanged, and a fw3 save of the same limits writes the same bytes (`test_hallcal_1125_record_bytes_load_and_save_unchanged`). A leg-selected SWEEP rewrites only its legs' bytes.
 
 **The laptop stand driver's three items:**
-1. **Keep-alive format and period:** exactly `C KA\n` in one write, every 100 ms from its own thread, never more than 250 ms between lines while a joint is live or C runs. Only after a WDOG line from every board, since hallcal-1125 answers it with a calibration end line. `KrabbyMCUSDK.start_keepalive()`, gated on the driver loop's heartbeat. Tests: `test_fw3_host_sdk.py`, `test_sketch_dispatch` (the keep-alive through the sketch's own code).
+1. **Keep-alive format and period:** exactly `C KA\n` in one write, every 100 ms from its own thread, never more than 250 ms between lines while a joint is live or C runs. Only after a WDOG line from every board, since hallcal-1125 answers it with a calibration end line. `KrabbyMCUSDK.start_keepalive()`, gated by default on the driver loop calling `keepalive_heartbeat()` at least every 0.5 s. Tests: `test_fw3_host_sdk.py`, `test_sketch_dispatch` (the keep-alive through the sketch's own code).
 2. **Watchdog detection:** `C WDOG` → three lines `WDOG FRONT|LEFT|RIGHT on timeout_ms=750 state=... cal=on fw=... pins=REV3`, with no WDOG line within about 1 s meaning old firmware. SDK `query_watchdog()`, `parse_wdog_line()`, `watchdog_ready()`. Tests: `test_watchdog_status_query_answers_for_three_boards`, `test_fw3_host_sdk.py`.
-3. **Stop behaviour and latency per board:** FRONT about 0.91 s, LEFT/RIGHT about 0.97 s after the host's last line. Motors off, targets cleared, homes kept, latched until H. Tests: `test_follower_watchdog_keepalive_relay_and_trip` (750 ms in the sim), `test_watchdog_trips_latches_and_rearms_on_h`.
+3. **Stop behaviour and latency per board:** FRONT about 0.91 s, LEFT/RIGHT about 0.97 s after the host's last line. Motors off, targets cleared, homes kept, latched until H; any board's trip stops all three, and the latch is held on FRONT. Tests: `test_follower_watchdog_keepalive_relay_and_trip` (750 ms in the sim), `test_watchdog_trips_latches_and_rearms_on_h`.
 
 ## 4. The stand-net runner with this firmware (read only, branch `stand-net-robot-runner`, not edited)
 
@@ -331,3 +341,18 @@ Safe phases:
 5. **LSM6DS3 turn-on delay** (100 ms, datasheet) and the chip's register map: verified only against the fakes, not on hardware.
 6. **FL's final-curl drag** (D7): 13-30 short, against 0-4 on the other knees except RR (2-21). This is a mechanical inspection item.
 7. **V while live**: the firmware cannot stop FRONT's 0.6 s V wait (it is in the frozen sketch). The rule lives in the hosts.
+
+## 6. Independent review (Fable, high effort)
+
+**Round 1** (on `ddd968f3`): READY-WITH-CAVEATS. No critical finding. The findings and what was done:
+
+| Id | Severity | Finding | Done |
+|---|---|---|---|
+| F-1 | major | A latched FRONT refused T but the frozen sketch still forwarded it, so LEFT and RIGHT moved | Fixed: a latched FRONT holds the followers on every refused T/J/B line; any board's trip stops all three, latched on FRONT (D3). Tests: `test_a_latched_leader_holds_its_followers`, `test_a_follower_trip_stops_the_leader`, `test_a_latched_leader_keeps_the_followers_still` (three-board sim), `test_a_follower_watchdog_line_stops_the_robot`, the sketch harness |
+| F-2 | major | The follower result-line repeat was off on the robot (the plant never enabled it) | Fixed: on for LEFT and RIGHT; the three-board sim shows the repeat once and the leader ignoring it |
+| F-3 | medium | A refusal or clamp of a second joint within 1 s printed nothing | Fixed: the limiter is per reason and joint set |
+| F-4 | medium | After one reversal, an error under 60 on one side was never corrected | Fixed: a push off the rest position restores the budget (D9). Test: `test_a_push_after_rest_is_corrected_after_a_reversal`; the no-limit-cycle tests still pass |
+| F-5 | medium | The SDK keep-alive was free-running by default | Fixed: gated on the host loop's heartbeat by default (D1) |
+| F-6 | low | DECISIONS said V feeds the watchdog and the SDK refuses V | Corrected (D1) |
+| F-7 | low | A stray `C` at pose A marked the FRONT legs and locked their knees | Fixed: a HipOut refusal marks nothing new, and a run marks only its selected legs |
+| F-8 | low | 3a nominal ratchet; instant reversal; "or rerun at 150" in SETUP | Ratchet documented (D5); reversal now goes through a stop (D9); SETUP says jog the hip home first, then rerun at 150 |

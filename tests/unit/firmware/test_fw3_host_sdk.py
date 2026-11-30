@@ -14,6 +14,7 @@ pytest.importorskip("serial")
 from firmware import krabby_mcu
 from firmware.krabby_mcu import (
     KEEPALIVE_COMMAND,
+    KEEPALIVE_HEARTBEAT_MAX_AGE_S,
     KEEPALIVE_MAX_GAP_S,
     KEEPALIVE_PERIOD_S,
     LEG_NAMES,
@@ -531,7 +532,9 @@ class TestKeepAlive:
         _record_all(sdk)
         assert sdk.start_keepalive() is True
         assert sdk.keepalive_running
-        time.sleep(0.75)
+        for _ in range(15):  # the host loop beats every 50 ms
+            sdk.keepalive_heartbeat()
+            time.sleep(0.05)
         sdk.stop_keepalive()
         writes = sdk.ser.writes
         assert 6 <= len(writes) <= 10  # first at once, then every 100 ms
@@ -668,9 +671,24 @@ class TestKeepAlive:
     def test_an_ungated_keepalive_needs_no_heartbeat(self):
         sdk = _sdk()
         _record_all(sdk)
+        sdk.start_keepalive(period_s=0.02, heartbeat_max_age_s=None)
+        time.sleep(0.8)
+        assert len(sdk.ser.writes) >= 25  # still sending well past the gate's 0.5 s
+        sdk.stop_keepalive()
+
+    def test_the_default_is_gated_on_the_heartbeat(self):
+        # review F-5: a caller that never beats stops feeding about 0.5 s in
+        sdk = _sdk()
+        _record_all(sdk)
         sdk.start_keepalive(period_s=0.02)
-        time.sleep(0.3)
-        assert len(sdk.ser.writes) >= 8
+        time.sleep(0.8)
+        count = len(sdk.ser.writes)
+        assert count <= int(KEEPALIVE_HEARTBEAT_MAX_AGE_S / 0.02) + 3
+        time.sleep(0.2)
+        assert len(sdk.ser.writes) == count
+        sdk.keepalive_heartbeat()
+        time.sleep(0.1)
+        assert len(sdk.ser.writes) > count
         sdk.stop_keepalive()
 
     def test_the_heartbeat_age_must_be_positive(self):

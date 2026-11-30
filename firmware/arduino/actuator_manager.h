@@ -102,6 +102,14 @@ public:
     int8_t encDir = 0;
     uint8_t encFlips = 0;
     int encAnchor = 0;
+    // A settled joint at rest (no edge for ACTUATOR_ENC_REST_MS) remembers
+    // where it rested (encRestPos); pushed ACTUATOR_ENC_STOP_EDGES or more
+    // from there (a sag or a push, not the coast of its own stop, which comes
+    // while it still moves) it gets its reversal budget back (fw3 review F-4).
+    int encLastPos = 0;
+    uint16_t encLastMoveMs = 0;
+    int encRestPos = 0;
+    bool encRestValid = false;
 
     // Shared physical slot pins; role election only changes the joint name.
     struct SlotConfig
@@ -476,11 +484,19 @@ public:
         int desiredPwm = 0;
         if (enc)
         {
+            noteEncoderRest();
             desiredPwm = encoderDesiredPwm(error);
             if (desiredPwm == 0)
                 currentPwm = 0;  // the small-error stop cuts at once (no ramp down)
-            else if (labs(error) < ACTUATOR_ENC_SMALL_ERROR_EDGES &&
-                     (currentPwm == 0 || (currentPwm > 0) != (desiredPwm > 0)))
+            else if (labs(error) < ACTUATOR_ENC_SMALL_ERROR_EDGES && currentPwm != 0 &&
+                     (currentPwm > 0) != (desiredPwm > 0))
+            {
+                // A reversal into a small correction goes through a stop:
+                // this pass the drive is off, the next starts the other way.
+                currentPwm = 0;
+                desiredPwm = 0;
+            }
+            else if (labs(error) < ACTUATOR_ENC_SMALL_ERROR_EDGES && currentPwm == 0)
             {
                 // A small correction starts above the drive floor.
                 currentPwm = desiredPwm > 0 ? ACTUATOR_ENC_SMALL_START_PWM : -ACTUATOR_ENC_SMALL_START_PWM;
@@ -620,6 +636,38 @@ private:
             currentPwm = static_cast<int>(currentPwm - delta < desired ? desired : currentPwm - delta);
     }
 
+    // F-4: while settled, finds when the joint has come to rest and restores
+    // the reversal budget when it is then pushed off its rest position.
+    void noteEncoderRest()
+    {
+        const int pos = getRawPos();
+        const uint16_t now16 = static_cast<uint16_t>(millis());
+        if (pos != encLastPos)
+        {
+            encLastPos = pos;
+            encLastMoveMs = now16;
+        }
+        if (!encSettled)
+        {
+            encRestValid = false;
+            return;
+        }
+        if (!encRestValid)
+        {
+            if (static_cast<uint16_t>(now16 - encLastMoveMs) >= ACTUATOR_ENC_REST_MS)
+            {
+                encRestValid = true;
+                encRestPos = pos;
+            }
+            return;
+        }
+        if (labs(static_cast<long>(pos) - encRestPos) >= ACTUATOR_ENC_STOP_EDGES)
+        {
+            encFlips = 0;
+            encRestValid = false;
+        }
+    }
+
     // The Hall T law (actuator_constants.h): hallcal-1125's PWM = Kp x error
     // for large errors; for small ones a bounded correction under the ERR
     // STALL band, a stop band cut at once, a hold band, and at most
@@ -731,8 +779,12 @@ public:
         sensSig_ = 0xFFFFFFFFUL;
         lastSensMs_ = 0;
         lastRefusedMs_ = static_cast<uint16_t>(0U - ACTUATOR_T_REFUSED_LOG_INTERVAL_MS);
+        lastRefusedMask_ = 0;
         for (uint8_t reason = 0; reason < REFUSAL_REASON_COUNT; ++reason)
+        {
             lastReasonMs_[reason] = static_cast<uint16_t>(0U - ACTUATOR_T_REFUSED_LOG_INTERVAL_MS);
+            lastReasonMask_[reason] = 0;
+        }
         watchdog_ = HostWatchdog();
         tLinePending_ = false;
         telemetrySeen_ = false;
@@ -744,25 +796,32 @@ public:
     // aborted calibration run (HOST-1). A jog of 0 always stops the joint.
     void handleJog(String name, int pwm)
     {
+        if (pwm != 0 && watchdog_.isStopped())
+        {
+            // Latched: refused whatever the joint, and on a leader the
+            // followers hold instead of applying the J or B line the sketch
+            // forwards next (fw3 review F-1).
+            for (size_t i = 0; i < count; i++)
+                if (String(actuators[i]->getName()) == name)
+                    actuators[i]->stopMotor();
+            holdFollowersInsteadOfForwardedLine();
+            printWatchdogRefusal(KRABBY_FLASH_LITERAL("jog"), WATCHDOG_REFUSED_JOG);
+            return;
+        }
         // TODO: Improve brute force O(N) lookup
         for (size_t i = 0; i < count; i++)
         {
             if (String(actuators[i]->getName()) == name)
             {
-                if (pwm != 0 && watchdog_.isStopped())
-                {
-                    actuators[i]->stopMotor();
-                    printWatchdogRefusal(KRABBY_FLASH_LITERAL("jog"));
-                    return;
-                }
                 int32_t hipPosition = 0;
                 if (pwm != 0 && i % LEG_CALIBRATION_JOINTS_PER_LEG == LEG_CALIBRATION_KNEE_OFFSET &&
                     (pwm > 0) != (CAL_KNEE_CURL_PWM_SIGN > 0) &&
                     hipLeftOut(static_cast<uint8_t>(i - 1), hipPosition))
                 {
                     actuators[i]->stopMotor();
-                    printHipOutRefusal(KRABBY_FLASH_LITERAL("ERR J refused "), static_cast<uint8_t>(i),
-                                       hipPosition);
+                    if (mayPrintRefusal(REFUSAL_HIP_OUT_JOG, 1UL << i))
+                        printHipOutRefusal(KRABBY_FLASH_LITERAL("ERR J refused "), static_cast<uint8_t>(i),
+                                           hipPosition);
                     return;
                 }
                 actuators[i]->manualDrive(pwm);
@@ -877,24 +936,15 @@ public:
         {
             for (size_t j = 0; j < count; j++)
                 actuators[j]->stopMotor();
+            // The sketch forwards this line's payload to LEFT and RIGHT right
+            // after this returns, as a whole line ("T " payload "\n"): cut
+            // short, it would apply there as a different target; latched, the
+            // followers would move while this board refuses. They hold instead.
+            holdFollowersInsteadOfForwardedLine();
             if (cutShort)
-            {
-                // The sketch forwards this line's payload to LEFT and RIGHT
-                // right after this returns, as a whole line ("T " payload
-                // "\n"), where it would apply as a different target. A bare
-                // "H" written first makes it the rest of an H line there:
-                // every follower holds instead (any firmware's H ignores
-                // the rest of its line).
-                if (leftLink_ != nullptr)
-                    leftLink_->printFlash(KRABBY_FLASH_LITERAL("H"));
-                if (rightLink_ != nullptr)
-                    rightLink_->printFlash(KRABBY_FLASH_LITERAL("H"));
                 printLineCutShort();
-            }
             else
-            {
-                printWatchdogRefusal(KRABBY_FLASH_LITERAL("T"));
-            }
+                printWatchdogRefusal(KRABBY_FLASH_LITERAL("T"), WATCHDOG_REFUSED_T);
             return;
         }
         // TODO: This is O(N^2), but N is small so probably ok for now. Would need to add a map for larger actuator sets.
@@ -1054,8 +1104,15 @@ public:
 
     // Stops every actuator and ends a running calibration with nothing saved,
     // emitting "CAL <ROLE> ABORTED <cause>". Returns false when none was running.
+    // Cause HOST_WATCHDOG_ABORT_CAUSE ('W'), from this board's own trip or,
+    // on the leader, a follower's trip line (RobotCalibration::onFollowerLine
+    // through hooks.abortLocal), also stops the robot as one (fw3 review F-1):
+    // this board's motors off and its watchdog latched, and a leader sends H
+    // to both followers. The latch then waits for the host's H.
     bool abortCalibration(char cause)
     {
+        if (cause == HOST_WATCHDOG_ABORT_CAUSE)
+            holdRobotForWatchdog();
         if (!calibration.isRunning())
             return false;
         CalibrationPlant plant(*this);
@@ -1200,6 +1257,12 @@ public:
         void saveLimits() override { manager.writeCalibrationToEeprom(LEG_CALIBRATION_ALL_LEGS); }
         void saveLegLimits(uint8_t legMask) override { manager.writeCalibrationToEeprom(legMask); }
         bool mayPrintStatusLines() override { return manager.mayPrintStatusLines(); }
+        // A follower repeats its pass result once (fw3 item 10): the leader's
+        // relay can lose the first copy. The leader never needs to.
+        bool repeatsResultLines() override
+        {
+            return manager.calibrationRole == ROLE_LEFT || manager.calibrationRole == ROLE_RIGHT;
+        }
 
     private:
         LinearActuator &act(uint8_t joint) { return *manager.actuators[joint]; }
@@ -1264,8 +1327,48 @@ private:
             calibrationSink.printFlash(KRABBY_FLASH_LITERAL(" ms: motors off, homes kept; send H to re-arm"));
             calibrationSink.endLine();
         }
-        abortCalibration('W');
+        abortCalibration(HOST_WATCHDOG_ABORT_CAUSE);
         stopAllActuators();
+    }
+
+    void holdRobotForWatchdog()
+    {
+        if (!watchdog_.isStopped() && calibrationSink.output() != nullptr)
+        {
+            // Not this board's own trip (that printed its line and latched
+            // first): a follower's, relayed to the leader.
+            calibrationSink.printFlash(KRABBY_FLASH_LITERAL("ERR WDOG "));
+            calibrationSink.printText(boardRoleLabel(calibrationRole));
+            calibrationSink.printFlash(
+                KRABBY_FLASH_LITERAL(" stopped: follower watchdog, motors off, homes kept; send H to re-arm"));
+            calibrationSink.endLine();
+        }
+        watchdog_.latch();
+        stopAllActuators();
+        if (leftLink_ != nullptr)
+        {
+            leftLink_->printChar('H');
+            leftLink_->endLine();
+        }
+        if (rightLink_ != nullptr)
+        {
+            rightLink_->printChar('H');
+            rightLink_->endLine();
+        }
+    }
+
+    // The leader's frozen sketch forwards every T, B and J line to LEFT and
+    // RIGHT after src has handled it. A bare "H" written to both links first
+    // makes that forwarded line the rest of an H line there, so every
+    // follower holds instead of applying it (any firmware's H ignores the
+    // rest of its line). Only for a line the leader refuses whole: cut short,
+    // or with its watchdog latched. Nothing on a follower (no links).
+    void holdFollowersInsteadOfForwardedLine()
+    {
+        if (leftLink_ != nullptr)
+            leftLink_->printFlash(KRABBY_FLASH_LITERAL("H"));
+        if (rightLink_ != nullptr)
+            rightLink_->printFlash(KRABBY_FLASH_LITERAL("H"));
     }
 
     // At most one line per reason per ACTUATOR_T_REFUSED_LOG_INTERVAL_MS.
@@ -1276,16 +1379,25 @@ private:
         REFUSAL_HIP_OUT,
         REFUSAL_CUT_SHORT,
         REFUSAL_CLAMPED,
+        REFUSAL_HIP_OUT_JOG,
         REFUSAL_REASON_COUNT,
     };
+    static constexpr uint32_t WATCHDOG_REFUSED_T = 1;
+    static constexpr uint32_t WATCHDOG_REFUSED_JOG = 2;
 
-    bool mayPrintRefusal(RefusalReason reason)
+    // A refusal (or clamp) line prints unless the same reason printed for
+    // the same joints (mask) within ACTUATOR_T_REFUSED_LOG_INTERVAL_MS: a
+    // stream repeating one refusal stays quiet, a new joint always prints
+    // (fw3 review F-3).
+    bool mayPrintRefusal(RefusalReason reason, uint32_t mask)
     {
         const uint16_t now16 = static_cast<uint16_t>(millis());
         if (calibrationSink.output() == nullptr ||
-            static_cast<uint16_t>(now16 - lastReasonMs_[reason]) < ACTUATOR_T_REFUSED_LOG_INTERVAL_MS)
+            (static_cast<uint16_t>(now16 - lastReasonMs_[reason]) < ACTUATOR_T_REFUSED_LOG_INTERVAL_MS &&
+             mask == lastReasonMask_[reason]))
             return false;
         lastReasonMs_[reason] = now16;
+        lastReasonMask_[reason] = mask;
         return true;
     }
 
@@ -1301,9 +1413,9 @@ private:
     }
 
     // "ERR WDOG <ROLE> stopped: <what> refused, send H"
-    void printWatchdogRefusal(const char *whatFlash)
+    void printWatchdogRefusal(const char *whatFlash, uint32_t what)
     {
-        if (!mayPrintRefusal(REFUSAL_WATCHDOG))
+        if (!mayPrintRefusal(REFUSAL_WATCHDOG, what))
             return;
         calibrationSink.printFlash(KRABBY_FLASH_LITERAL("ERR WDOG "));
         calibrationSink.printText(boardRoleLabel(calibrationRole));
@@ -1316,7 +1428,7 @@ private:
     // "ERR T refused (line cut short)"
     void printLineCutShort()
     {
-        if (!mayPrintRefusal(REFUSAL_CUT_SHORT))
+        if (!mayPrintRefusal(REFUSAL_CUT_SHORT, 0))
             return;
         calibrationSink.printFlash(KRABBY_FLASH_LITERAL("ERR T refused (line cut short): send each line in one write"));
         calibrationSink.endLine();
@@ -1325,7 +1437,7 @@ private:
     // "ERR T refused <names> (hip limit <X1>)"
     void printTargetsRefusedBeyondEnvelope(uint32_t mask)
     {
-        if (!mayPrintRefusal(REFUSAL_ENVELOPE))
+        if (!mayPrintRefusal(REFUSAL_ENVELOPE, mask))
             return;
         calibrationSink.printFlash(KRABBY_FLASH_LITERAL("ERR T refused"));
         printJointNames(mask);
@@ -1350,7 +1462,7 @@ private:
 
     void printHipOutRefusals(uint32_t mask, int32_t hipPosition)
     {
-        if (!mayPrintRefusal(REFUSAL_HIP_OUT))
+        if (!mayPrintRefusal(REFUSAL_HIP_OUT, mask))
             return;
         for (size_t j = 0; j < count && j < 32; j++)
         {
@@ -1366,7 +1478,7 @@ private:
     // Not an ERR: the joint goes to the clamped target.
     void printClampedTargets(uint32_t mask)
     {
-        if (!mayPrintRefusal(REFUSAL_CLAMPED))
+        if (!mayPrintRefusal(REFUSAL_CLAMPED, mask))
             return;
         calibrationSink.printFlash(KRABBY_FLASH_LITERAL("WARN T clamped"));
         printJointNames(mask);
@@ -1496,9 +1608,11 @@ private:
     {
         const uint16_t now16 = static_cast<uint16_t>(millis());
         if (calibrationSink.output() == nullptr ||
-            static_cast<uint16_t>(now16 - lastRefusedMs_) < ACTUATOR_T_REFUSED_LOG_INTERVAL_MS)
+            (static_cast<uint16_t>(now16 - lastRefusedMs_) < ACTUATOR_T_REFUSED_LOG_INTERVAL_MS &&
+             refused == lastRefusedMask_))
             return;
         lastRefusedMs_ = now16;
+        lastRefusedMask_ = refused;
         calibrationSink.printFlash(KRABBY_FLASH_LITERAL("ERR T refused"));
         for (size_t j = 0; j < count && j < 32; j++)
         {
@@ -1595,7 +1709,10 @@ private:
         static_cast<uint16_t>(0U - ACTUATOR_T_REFUSED_LOG_INTERVAL_MS),
         static_cast<uint16_t>(0U - ACTUATOR_T_REFUSED_LOG_INTERVAL_MS),
         static_cast<uint16_t>(0U - ACTUATOR_T_REFUSED_LOG_INTERVAL_MS),
+        static_cast<uint16_t>(0U - ACTUATOR_T_REFUSED_LOG_INTERVAL_MS),
     };
+    uint32_t lastReasonMask_[REFUSAL_REASON_COUNT] = {};
+    uint32_t lastRefusedMask_ = 0;
     HostWatchdog watchdog_;
     CalibrationTextSink *leftLink_ = nullptr;
     CalibrationTextSink *rightLink_ = nullptr;

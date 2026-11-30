@@ -395,8 +395,15 @@ struct Board
     LinearActuator *acts[6];
     ActuatorManager manager;
     Print output;
+    Print leftOut;   // what a leader writes to its follower links
+    Print rightOut;
+    PrintCalibrationSink leftSink{&leftOut};
+    PrintCalibrationSink rightSink{&rightOut};
 
     Board() : acts{}, manager(makeActs(), 6) {}
+
+    // A leader with both follower links (the T/B/J/H hook hands them over).
+    void link() { manager.setFollowerLinks(&leftSink, &rightSink); }
 
     LinearActuator **makeActs()
     {
@@ -638,10 +645,12 @@ static void test_clamped_targets_are_reported()
     TEST_ASSERT_EQUAL_STRING("WARN T clamped FLKL (to its limits)\n", board.output.output.c_str());
     board.applyT("FLHL", -0.2f);
     TEST_ASSERT_EQUAL_INT(ACTUATOR_ENC_SWITCH_INSET_EDGES, board.acts[1]->currentTarget);
-    TEST_ASSERT_EQUAL_UINT(1, countOf(board.output.output, "WARN T clamped"));  // rate-limited
+    TEST_ASSERT_EQUAL_UINT(2, countOf(board.output.output, "WARN T clamped"));  // another joint: printed
+    board.applyT("FLHL", -0.2f);
+    TEST_ASSERT_EQUAL_UINT(2, countOf(board.output.output, "WARN T clamped"));  // the same: rate-limited
     now += ACTUATOR_T_REFUSED_LOG_INTERVAL_MS;
     board.applyT("FLHL", -0.2f);
-    TEST_ASSERT_EQUAL_UINT(2, countOf(board.output.output, "WARN T clamped"));
+    TEST_ASSERT_EQUAL_UINT(3, countOf(board.output.output, "WARN T clamped"));
     board.output.output.clear();
     board.applyT("FLHL", 0.5f);  // inside: no line
     TEST_ASSERT_TRUE(board.output.output.empty());
@@ -687,6 +696,155 @@ static void test_follower_output_window()
     TEST_ASSERT_EQUAL_UINT(1, countOf(follower.output.output, "SENS LEFT"));
 }
 
+// Review F-8b: a reversal into a small correction goes through a stop: the
+// pass that sees the error change side cuts the drive, the next starts the
+// other way at PWM 30 (hallcal-1125 ramped through zero; fw3 before this fix
+// jumped from +150 to -30 in one pass).
+static void test_a_reversal_goes_through_a_stop()
+{
+    LinearActuator actuator = makeHall(0, 1069);
+    TEST_ASSERT_TRUE(actuator.setTarget(targetFraction(300, 1069)));
+    for (int i = 0; i < 40; ++i)
+    {
+        now += 10;
+        actuator.update();
+    }
+    TEST_ASSERT_EQUAL_INT(ACTUATOR_ENC_MAX_PWM, actuator.currentPwm);
+    g_fakeHallCount[0] = -312;  // a long pass: 12 past the target
+    now += 80;
+    actuator.update();
+    TEST_ASSERT_EQUAL_INT(0, actuator.currentPwm);
+    TEST_ASSERT_EQUAL_INT(LOW, digital[2]);
+    now += 10;
+    actuator.update();
+    TEST_ASSERT_EQUAL_INT(-ACTUATOR_ENC_SMALL_START_PWM, actuator.currentPwm);
+}
+
+// Review F-4: after its one reversal a joint holds rather than chase its own
+// coast, but once it has rested, a push off its rest position (a sag under
+// load, a bump) is corrected again whichever side it is on: no one-sided
+// dead zone of up to 59 edges.
+static void test_a_push_after_rest_is_corrected_after_a_reversal()
+{
+    for (double fixedCoast : {17.0, -1.0})
+        for (int push : {20, 40})
+        {
+            now = 0;
+            LinearActuator actuator = makeHall(0, 1069);
+            JointPlant plant;
+            plant.x = 400;
+            plant.fixedCoast = fixedCoast;
+            g_fakeHallCount[0] = -400;
+            TEST_ASSERT_TRUE(actuator.setTarget(targetFraction(520, 1069)));
+            const int target = actuator.currentTarget;
+            Run run(actuator, plant, 10);
+            run.until(4000);
+            const std::string label = "coast " + std::to_string(fixedCoast) + " push " + std::to_string(push);
+            TEST_ASSERT_TRUE_MESSAGE(std::fabs(plant.x - target) <= 17.0, label.c_str());
+            // Push it away from the target on the side it came to rest.
+            const double side = plant.x < target ? -1.0 : (plant.x > target ? 1.0 : -1.0);
+            plant.x += side * push;
+            const int startsBefore = plant.starts;
+            run.pwmTrace.clear();
+            run.startMs = now;
+            run.until(6000);
+            TEST_ASSERT_TRUE_MESSAGE(plant.starts > startsBefore, (label + ": never corrected").c_str());
+            TEST_ASSERT_TRUE_MESSAGE(std::fabs(plant.x - target) <= 17.0,
+                                     (label + " x " + std::to_string(plant.x)).c_str());
+            TEST_ASSERT_TRUE_MESSAGE(plant.starts - startsBefore <= 2, label.c_str());
+            for (const auto &sample : run.pwmTrace)
+                if (sample.first > 4000) TEST_ASSERT_EQUAL_INT_MESSAGE(0, sample.second, label.c_str());
+        }
+}
+
+// Review F-1: a latched leader refuses a T or a nonzero jog whole (for any
+// joint name: a follower's too) and writes a bare H to both follower links
+// first, so the line the frozen sketch then forwards is the rest of an H
+// line there. Its own trip sends both followers an H line.
+static void test_a_latched_leader_holds_its_followers()
+{
+    Board board;
+    now = 10000;
+    board.boot();
+    board.link();
+    board.applyT("FLHL", 0.5f);
+    board.loop(HOST_WATCHDOG_TIMEOUT_MS + 20);
+    TEST_ASSERT_TRUE(board.manager.isWatchdogStopped());
+    TEST_ASSERT_EQUAL_STRING("H\n", board.leftOut.output.c_str());
+    TEST_ASSERT_EQUAL_STRING("H\n", board.rightOut.output.c_str());
+    board.leftOut.output.clear();
+    board.rightOut.output.clear();
+
+    board.applyT("FLHL", 0.6f);
+    TEST_ASSERT_EQUAL_STRING("H", board.leftOut.output.c_str());
+    TEST_ASSERT_EQUAL_STRING("H", board.rightOut.output.c_str());
+    board.leftOut.output.clear();
+    board.rightOut.output.clear();
+    board.output.output.clear();
+    board.manager.noteHostCommand('J');
+    board.manager.handleJog("RLHL", 100);  // a follower's joint
+    TEST_ASSERT_EQUAL_STRING("H", board.leftOut.output.c_str());
+    TEST_ASSERT_EQUAL_STRING("ERR WDOG FRONT stopped: jog refused, send H\n", board.output.output.c_str());
+    board.leftOut.output.clear();
+    board.manager.handleJog("RLHL", 0);  // a stop is passed on as it is
+    TEST_ASSERT_EQUAL_STRING("", board.leftOut.output.c_str());
+
+    board.manager.noteHostCommand('H');
+    board.manager.holdAll();
+    board.applyT("FLHL", 0.6f);
+    TEST_ASSERT_TRUE(board.acts[1]->hasTarget);
+    TEST_ASSERT_EQUAL_STRING("", board.leftOut.output.c_str());
+}
+
+// Review F-1: a follower's trip, relayed to the leader (abortCalibration('W')
+// through the robot calibration hook), stops the leader too: motors off,
+// latched, one line, an H line to both followers.
+static void test_a_follower_trip_stops_the_leader()
+{
+    Board board;
+    board.boot();
+    board.link();
+    board.applyT("FLHL", 0.5f);
+    TEST_ASSERT_TRUE(board.acts[1]->hasTarget);
+    board.output.output.clear();
+    board.manager.abortCalibration(HOST_WATCHDOG_ABORT_CAUSE);
+    TEST_ASSERT_TRUE(board.manager.isWatchdogStopped());
+    TEST_ASSERT_FALSE(board.acts[1]->hasTarget);
+    TEST_ASSERT_FALSE(board.anyDriven());
+    TEST_ASSERT_EQUAL_STRING(
+        "ERR WDOG FRONT stopped: follower watchdog, motors off, homes kept; send H to re-arm\n",
+        board.output.output.c_str());
+    TEST_ASSERT_EQUAL_STRING("H\n", board.leftOut.output.c_str());
+    TEST_ASSERT_EQUAL_STRING("H\n", board.rightOut.output.c_str());
+    board.manager.abortCalibration(HOST_WATCHDOG_ABORT_CAUSE);  // the follower's next line
+    TEST_ASSERT_EQUAL_UINT(1, countOf(board.output.output, "ERR WDOG FRONT stopped: follower watchdog"));
+    board.manager.noteHostCommand('H');
+    board.manager.holdAll();
+    TEST_ASSERT_FALSE(board.manager.isWatchdogStopped());
+}
+
+// Review F-3: one line per reason per second only while it is about the same
+// joints; a refusal or clamp of another joint prints at once.
+static void test_each_refused_joint_gets_its_line()
+{
+    Board board;
+    board.boot();
+    board.applyT("FLHL", 0.9f);
+    TEST_ASSERT_EQUAL_STRING("ERR T refused FLHL (hip limit 760)\n", board.output.output.c_str());
+    now += 300;
+    board.applyT("FRHL", 0.9f);
+    TEST_ASSERT_EQUAL_UINT(1, countOf(board.output.output, "ERR T refused FRHL (hip limit 760)\n"));
+    now += 300;
+    board.applyT("FRHL", 0.9f);  // the same again: quiet
+    TEST_ASSERT_EQUAL_UINT(1, countOf(board.output.output, "ERR T refused FRHL"));
+    board.output.output.clear();
+    board.applyT("FLKL", 2.0f);
+    now += 350;
+    board.applyT("FRKL", 2.0f);
+    TEST_ASSERT_EQUAL_STRING("WARN T clamped FLKL (to its limits)\nWARN T clamped FRKL (to its limits)\n",
+                             board.output.output.c_str());
+}
+
 int main()
 {
     UNITY_BEGIN();
@@ -705,5 +863,10 @@ int main()
     RUN_TEST(test_x1_hip_limit_refuses_past_760_and_passes_pose_a_and_the_plan);
     RUN_TEST(test_clamped_targets_are_reported);
     RUN_TEST(test_follower_output_window);
+    RUN_TEST(test_a_reversal_goes_through_a_stop);
+    RUN_TEST(test_a_push_after_rest_is_corrected_after_a_reversal);
+    RUN_TEST(test_a_latched_leader_holds_its_followers);
+    RUN_TEST(test_a_follower_trip_stops_the_leader);
+    RUN_TEST(test_each_refused_joint_gets_its_line);
     return UNITY_END();
 }

@@ -296,10 +296,21 @@ static void test_keep_alive_and_bare_c_through_the_sketch()
     TEST_ASSERT_FALSE(contains(g_usb.output, "CAL "));  // the keep-alive answers nothing
     TEST_ASSERT_FALSE(contains(g_usb.output, "ERR"));
 
+    g_left.output.clear();
+    g_right.output.clear();
     runLoop(HOST_WATCHDOG_TIMEOUT_MS + 50);
     TEST_ASSERT_TRUE(actuatorManager->isWatchdogStopped());
     TEST_ASSERT_EQUAL_INT(0, g_acts[1]->currentPwm);
     TEST_ASSERT_TRUE(contains(g_usb.output, "ERR WDOG FRONT no host command for "));
+    TEST_ASSERT_EQUAL_STRING("H\n", g_left.output.c_str());  // the trip stops the followers too
+    TEST_ASSERT_EQUAL_STRING("H\n", g_right.output.c_str());
+    // Latched, FRONT refuses T and jogs whole, and the lines it forwards
+    // reach the followers as the rest of an H line (review F-1).
+    g_left.output.clear();
+    send("T RLHL 0.5\n");
+    send("JRLKL 90\n");
+    send("B MLHL 60\n");
+    TEST_ASSERT_EQUAL_STRING("HT  RLHL 0.5\nHJRLKL 90\nHB  MLHL 60\n", g_left.output.c_str());
     send("H\n");
     TEST_ASSERT_FALSE(actuatorManager->isWatchdogStopped());
     TEST_ASSERT_TRUE(contains(g_left.output, "H\n"));

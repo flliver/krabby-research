@@ -5424,6 +5424,32 @@ static void test_hip_left_out_marks_on_failures_only_when_the_hip_is_out()
         sweep.calibration.updateIdle(sweep.plant);
         TEST_ASSERT_EQUAL_UINT8(0, sweep.calibration.hipLeftOutMask());
     }
+    {
+        // fw3 review F-7: a C at pose A (the host put hip A at 591, knee T
+        // live, no failed run before) is refused HipOut and marks nothing:
+        // the run moved nothing, and the host knows where its hip is.
+        HallSweep sweep;
+        sweep.finish();
+        assertCompleted(sweep.calibration);
+        sweep.plant.extension[1] = 591;
+        TEST_ASSERT_TRUE(sweep.calibration.start(sweep.plant, CAL_PASS_SEEK, CAL_DEFAULT_PWM, CAL_DEFAULT_OPTIONS));
+        assertFailure(sweep.calibration, LegCalibrationFailure::HipOut);
+        TEST_ASSERT_EQUAL_UINT8(0, sweep.calibration.hipLeftOutMask());
+    }
+    {
+        // A run of leg A alone, aborted, never marks leg B, whose hip it did not
+        // move (the host's 700).
+        HallSweep sweep;
+        sweep.finish();
+        assertCompleted(sweep.calibration);
+        sweep.plant.extension[4] = 700;
+        sweep.plant.extension[5] = sweep.plant.low[5] + CAL_KNEE_SWITCH_PARK_EDGES;  // its knee parked
+        TEST_ASSERT_TRUE(sweep.calibration.start(sweep.plant, CAL_PASS_SWEEP, CAL_DEFAULT_PWM, CAL_DEFAULT_OPTIONS,
+                                                 0x01));  // leg A
+        sweep.runToStep(3);
+        TEST_ASSERT_TRUE(sweep.calibration.abort(sweep.plant, 'H'));
+        TEST_ASSERT_EQUAL_UINT8(0, sweep.calibration.hipLeftOutMask());
+    }
 }
 
 // F5: a hip sweep slower than every end rule (about 6 edges/s: neither a crawl

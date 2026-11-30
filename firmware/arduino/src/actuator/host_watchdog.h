@@ -49,6 +49,9 @@ static constexpr bool HOST_WATCHDOG_COVERS_CALIBRATION = KRABBY_HOST_WATCHDOG_CO
 // the laptop, a host sending `C KA` at least this often never lets a board
 // see more than about 0.6 s of silence (margins in DECISIONS.md).
 static constexpr uint32_t HOST_WATCHDOG_KEEPALIVE_PERIOD_MS = 100;
+// The calibration abort cause of a trip ("CAL <ROLE> ABORTED W"); on the
+// leader also the cause through which a follower's trip stops the robot.
+static constexpr char HOST_WATCHDOG_ABORT_CAUSE = 'W';
 
 static_assert(HOST_WATCHDOG_TIMEOUT_MS >= 500 && HOST_WATCHDOG_TIMEOUT_MS <= 2000,
               "the watchdog timeout must cover the host's batch gaps and stay under 2 s");
@@ -67,6 +70,10 @@ public:
 
     // An H line: a stop the host chose; it ends the latch.
     void rearm() { stopped_ = false; }
+
+    // Latched without a silence of its own: the leader stops the robot as one
+    // when a follower's watchdog trips (ActuatorManager::holdRobotForWatchdog).
+    void latch() { stopped_ = true; }
 
     // True once, on the loop where an armed, unfed board trips. armed: a T
     // target, a nonzero jog or (when covered) a calibration pass is live.

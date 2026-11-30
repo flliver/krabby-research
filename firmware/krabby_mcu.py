@@ -258,12 +258,14 @@ WDOG_LINE_PREFIX = "WDOG "
 KEEPALIVE_COMMAND = "C KA"
 KEEPALIVE_PERIOD_S = 0.1
 KEEPALIVE_MAX_GAP_S = 0.25
-# A keep-alive thread must not outlive the host loop it stands for: a host whose
-# own loop can hang (a GUI event loop, a menu loop) starts it with
-# heartbeat_max_age_s and calls keepalive_heartbeat() from that loop. The thread
-# then sends only while the loop checked in within that age, so a hung host
-# lets the boards' watchdogs stop the motors (about 0.5 + 0.1 + 0.75 s, plus
-# loop and relay latency, after the hang) instead of feeding them forever.
+# A keep-alive thread must not outlive the host loop it stands for. By default
+# start_keepalive() is gated: the host calls keepalive_heartbeat() from its own
+# control loop (a GUI event loop, a menu loop, a stand driver's tick) at least
+# every KEEPALIVE_HEARTBEAT_MAX_AGE_S, and the thread sends only while it does,
+# so a hung host lets the boards' watchdogs stop the motors (about 0.5 + 0.1 +
+# 0.75 s, plus loop and relay latency, after the hang) instead of feeding them
+# forever. heartbeat_max_age_s=None (a free-running thread) is the looser
+# option, for a caller whose loop cannot hang.
 KEEPALIVE_HEARTBEAT_MAX_AGE_S = 0.5
 
 # Hip T envelope (X1). A T that would put a hall hip more than X1_HIP_LIMIT_EDGES
@@ -289,7 +291,12 @@ EXPECTED_PIN_REVISION = 3
 # Lines a host may see that start with ERR, and what each means:
 #   STOPS (a board stopped something; the host must react):
 #     ERR WDOG <ROLE> no host command ...   watchdog trip: motors off, send H to re-arm
-#     ERR WDOG <ROLE> stopped: T|jog refused, send H   still latched after a trip
+#     ERR WDOG <ROLE> stopped: T|jog refused, send H   still latched after a trip. On
+#       FRONT a refused T, J or B line also holds LEFT and RIGHT (FRONT writes a bare H
+#       to both links ahead of the line the frozen sketch forwards).
+#     ERR WDOG FRONT stopped: follower watchdog, motors off, homes kept; send H to re-arm
+#       a follower's watchdog tripped: FRONT stopped too, sent both followers H and
+#       latched, so the robot stops as one. FRONT's own trip also sends them H.
 #     ERR T refused <names> (hip limit 760)            X1: that hip's target stopped
 #     ERR T refused <KNEE> (hip <HIP> left out at <x>: jog it home)   HOST-1 interlock
 #     ERR J refused <KNEE> (hip <HIP> left out at <x>: jog it home)   (the knee stops)
@@ -797,13 +804,15 @@ class KrabbyMCUSDK:
     def start_keepalive(
         self,
         period_s: float = KEEPALIVE_PERIOD_S,
-        heartbeat_max_age_s: Optional[float] = None,
+        heartbeat_max_age_s: Optional[float] = KEEPALIVE_HEARTBEAT_MAX_AGE_S,
     ) -> bool:
         """Start the daemon thread that sends ``C KA`` every ``period_s`` while the port is open.
 
-        With ``heartbeat_max_age_s`` (e.g. KEEPALIVE_HEARTBEAT_MAX_AGE_S) the thread sends
-        only while keepalive_heartbeat() was called within that many seconds, so a hung
-        host loop lets the watchdogs trip; without it the thread feeds on its own.
+        Gated by default: the thread sends only while keepalive_heartbeat() was called
+        within ``heartbeat_max_age_s`` (KEEPALIVE_HEARTBEAT_MAX_AGE_S), so a hung host loop
+        lets the watchdogs trip. Call keepalive_heartbeat() from your control loop.
+        ``heartbeat_max_age_s=None`` makes it free-running (looser: it feeds the boards
+        even while your loop hangs).
 
         Refuses (returns False, logs a warning) unless watchdog_ready(): firmware without
         the watchdog answers ``C KA`` with ``CAL ROBOT ERROR usage...``. Returns True when
@@ -886,7 +895,7 @@ class KrabbyMCUSDK:
         self._keepalive_thread = None
 
     def start_keepalive_if_watchdog(
-        self, timeout: float = 1.0, heartbeat_max_age_s: Optional[float] = None
+        self, timeout: float = 1.0, heartbeat_max_age_s: Optional[float] = KEEPALIVE_HEARTBEAT_MAX_AGE_S
     ) -> Dict[str, Dict[str, object]]:
         """Query the watchdog and start the keep-alive when every board reports ``on``.
 
