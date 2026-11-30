@@ -332,3 +332,10 @@ plan approved to execute 2026-11-26 ("Go").
   18:24. REPORT §3 / §7 filled; fable·high number check (claude-fable-5-2) found 5 wrong items (c1 = TDR + 509, not
   T* + 509; K5 rows at 0.913 m on this plant, not 1.064; the record's G read is es5-6; the knife-edge count; the header's
   CHARTER claim) plus wording and rounding, all applied.
+- 2026-11-29 20:58 BAKE STEP 10: Nick answered "1" (= REPORT §7 option 2, "Measure, then bake"). Before any bake:
+  PICK vs the record's C1S on RT's screen rows (slopes b3, ledge_down b2, role student, es1-2, each row launched twice:
+  16 rows, `hw_rt.py run --block szs`, names RTS_<sha8>_<row>[_RL], student row timeout 5400 s), then `hw_rt.py
+  szs-read` (both launches pooled per (es, env_index); PICK >= C1S - max(0.05, 2 SE) on success and completion,
+  report-only) -> results/H19/rt/szs_read.json. Dry pass 16 rows, --policy-role student, the student task; the kind
+  env carries none of omni_student_spec's 22 refused runner keys. The bake itself (policy/ write) still waits for
+  Nick's yes on that result.

@@ -15,6 +15,8 @@ pinned build, ``RTQ`` sentinels) on plans built here.
     hw_rt.py pool                     the candidates (+~500 / +~1000 its after TDR) from the RT run's record
     hw_rt.py pick                     short_arm/select.py's pick on es1-2 (D10 bands) -> results/<run>/rt/selection.json
     hw_rt.py confirm-read             readout.gates() on the fresh es5-8 rows (readout_fresh.FreshRows) -> gates_fresh.json
+    hw_rt.py run --block szs          PICK and the record's C1S on the screen's slopes / ledge_down rows, es1-2, twice
+    hw_rt.py szs-read                 PICK vs C1S on those rows, both launches pooled -> results/<run>/rt/szs_read.json
 
 RE-POINTED (this process only): ``rt_spec`` ROWS_PATH / KIND_ENV_PATH (the chain's generated rows doc), RETENTION
 (the record's retention rows composed on THIS run's files: T*'s row envs, the chain's G1 cell envs, its levels; the
@@ -48,7 +50,13 @@ import hw_chain as H  # noqa: E402
 
 RT_SCRIPTS = H.RT_CAMP / "scripts"
 RT_SHORT = H.RT_CAMP / "short_arm"
-PREFIX = {"baseline": "RT6", "screen_tdr": "RT9", "screen": "RTA", "confirm": "RTC", "confirm_tdr": "RTF", "zs": "RTZ"}
+PREFIX = {"baseline": "RT6", "screen_tdr": "RT9", "screen": "RTA", "confirm": "RTC", "confirm_tdr": "RTF", "zs": "RTZ",
+          "szs": "RTS"}
+#: the student terrain comparison (CHARTER 2026-11-29, Nick "1" = measure, then bake): two launches per row, the second
+#: under the name + RL (its own slot); env seeds; the record's student-row timeout (p2_step3.STUDENT_ROW_TIMEOUT_S)
+SZS_LAUNCHES = ("", "_RL")
+SZS_ES = (1, 2)
+STUDENT_ROW_TIMEOUT_S = 5400
 WATCH_ES = (1, 2)
 CONFIRM_SHIFT = 4                                         # logical es1-4 -> fresh es5-8 (readout_fresh EMAP_FRESH)
 NS: dict = {}
@@ -387,8 +395,36 @@ def plan_watch(ns) -> list:
     return short_rows(ns, items)
 
 
+def szs_students(ns) -> list:
+    """[(key, sha256, ckpt)]: the main line's selected student (PICK) and the record's depth student C1S."""
+    pk = _student(ns)
+    ck, sha = H.record_net("C1S")
+    return [("PICK", pk["sha256"], Path(pk["ckpt"])), ("C1S", sha, ck)]
+
+
+def plan_szs(ns) -> list:
+    """Report-only (before Nick's bake decision): PICK and C1S on the screen's slopes / ledge_down rows at the
+    re-frozen bands, es1-2, role swapped to student (P2's student_args), each row launched twice (the depth-student
+    eval class rule: launch 1, then the whole set again under name + _RL), the two students interleaved per row."""
+    M = ns["M"]
+    by = _rows(ns)
+    studs = szs_students(ns)
+    items = []
+    for sfx in SZS_LAUNCHES:
+        for k, b in screen_bands(ns).items():
+            rid = ns["S"].row_id(k, b)
+            row = dict(by[rid], args=_student_args(by[rid]["args"]))
+            for es in SZS_ES:
+                for who, sha, ck in studs:
+                    st = M.gate_step(f"S.{who}.{rid}.es{es}{sfx}", name=M.row_name(PREFIX["szs"], sha, rid) + sfx,
+                                     ck=ck, row=row, es=es, tp_out=M.OUT)
+                    st.env["TP_ROW_TIMEOUT"] = str(STUDENT_ROW_TIMEOUT_S)
+                    items.append((who, row, st))
+    return short_rows(ns, items)
+
+
 PLANS = {"hwrt_baseline": plan_baseline, "hwrt_train": plan_train, "hwrt_screen": plan_screen,
-         "hwrt_confirm": plan_confirm, "hwrt_watch": plan_watch, "hwrt_zs": plan_zs}
+         "hwrt_confirm": plan_confirm, "hwrt_watch": plan_watch, "hwrt_zs": plan_zs, "hwrt_szs": plan_szs}
 
 
 def cmd_run(block: str, extra: list) -> int:
@@ -532,6 +568,84 @@ def cmd_zs_read() -> int:
     return 0
 
 
+def cmd_szs_read() -> int:
+    """PICK vs C1S on the szs rows (report-only): per kind, each launch paired on (es, env_index) by readout.pair_tables
+    (the pairing / spawn / build checks), both launches pooled per key (P2's pooled_values: the mean of the launches,
+    n = the keys), then the PLAN step 9 line PICK >= C1S - max(0.05, 2 SE) (readout's completion_margin, its
+    R_COMPLETION_CFG) on success and on completion -> results/<run>/rt/szs_read.json."""
+    ns = boot()
+    M, RO = ns["M"], ns["RO"]
+    studs = szs_students(ns)
+    shas = {sha for _w, sha, _c in studs}
+    (pw, psha, _pc), (cw, csha, _cc) = studs
+
+    def rows_for(dup):
+        class StudentRows(RO.Rows):
+            def found(self, rid, es, sha):
+                row = self.all[rid]
+                if sha in shas:
+                    row = dict(row, args=_student_args(row["args"]))
+                return RO.find(self.idx, row, es, sha, self.dup)
+        return StudentRows([M.OUT / "lr"], dup=dup, shas=shas)
+
+    launches = (("L1", "", rows_for("earliest")), ("L2", "_RL", rows_for("latest")))
+    out = {"schema": "hwc_rt_szs_read_v1", "created": H.now(), "new": {"key": pw, "sha256": psha},
+           "zero_shot": {"key": cw, "sha256": csha}, "bands": dict(screen_bands(ns)), "env_seeds": list(SZS_ES),
+           "rule": "PICK >= C1S - max(0.05, 2 SE_diff) (readout.retention_line's margin), both launches pooled per "
+                   "(es, env_index); report-only", "lines": {}, "problems": []}
+    for k, b in screen_bands(ns).items():
+        rid = ns["S"].row_id(k, b)
+        per, ok = {}, True
+        for lab, sfx, R in launches:
+            pts = {key: RO.pair_tables(R, rid, SZS_ES, psha, csha, key) for key in ("success", "completion")}
+            bad = [f"{lab} {key}: {pt['status']} {pt.get('why')}" for key, pt in pts.items() if pt["status"] != "OK"]
+            st = pts["success"].get("stamps") or {}
+            for side, sha in (("new", psha), ("ref", csha)):
+                want = M.row_name(PREFIX["szs"], sha, rid) + sfx
+                bad += [f"{lab} {side} es{f['es']}: stamp {f.get('stamp')} not under {want}"
+                        for f in st.get(side, []) if f.get("stamp") and Path(f["stamp"]).parts[-4] != want]
+            if bad:
+                out["problems"] += [f"{k}: {x}" for x in bad]
+                ok = False
+                continue
+            per[lab] = {key: (pt["a"], pt["b"]) for key, pt in pts.items()}
+        if not ok:
+            out["lines"][k] = {"row": rid, "status": "INCOMPLETE"}
+            continue
+        line = {"row": rid, "status": "OK", "launches": {}}
+        for key in ("success", "completion"):
+            a = {i: sum(float(bool(per[lab][key][0][i])) for lab in per) / len(per) for i in per["L1"][key][0]}
+            bb = {i: sum(float(bool(per[lab][key][1][i])) for lab in per) / len(per) for i in per["L1"][key][1]}
+            RO.assert_keys(f"szs {k} {key}", a, bb)
+            pa, pb = sum(a.values()) / len(a), sum(bb.values()) / len(bb)
+            se = RO.th().paired_completion_se(a, bb)
+            m = RO.ss().completion_margin(se, RO.R_COMPLETION_CFG)
+            line[key] = {"new": pa, "zero_shot": pb, "diff": pa - pb, "se_diff": se, **m, "line": pb - m["margin"],
+                         "n": len(a), "noninferior": bool(pa >= pb - m["margin"] - 1e-12)}
+            line["launches"][key] = {lab: {"new": sum(float(bool(v)) for v in per[lab][key][0].values())
+                                           / len(per[lab][key][0]),
+                                           "zero_shot": sum(float(bool(v)) for v in per[lab][key][1].values())
+                                           / len(per[lab][key][1])} for lab in per}
+        out["lines"][k] = line
+    lines = out["lines"].values()
+    out["verdict"] = ("INCOMPLETE" if out["problems"] else
+                      "NON-INFERIOR" if all(ln[x]["noninferior"] for ln in lines for x in ("success", "completion"))
+                      else "INFERIOR ON " + ", ".join(f"{k} {x}" for k, ln in out["lines"].items()
+                                                      for x in ("success", "completion") if not ln[x]["noninferior"]))
+    H.write_json_atomic(ns["rt_dir"] / "szs_read.json", out)
+    for k, ln in out["lines"].items():
+        if ln.get("status") != "OK":
+            print(f"HWRT SZSREAD {k}: {ln.get('status')}")
+            continue
+        for x in ("success", "completion"):
+            v = ln[x]
+            print(f"HWRT SZSREAD {k} {ln['row']} {x}: PICK {v['new']:.4f} vs C1S {v['zero_shot']:.4f} (line "
+                  f"{v['line']:.4f}, n {v['n']}) -> {'non-inferior' if v['noninferior'] else 'INFERIOR'}; launches "
+                  f"{ln['launches'][x]}")
+    print(f"HWRT SZSREAD {out['verdict']} problems {out['problems'][:3]}")
+    return 0
+
+
 def cmd_pick() -> int:
     ns = boot()
     M, SEL, F = ns["M"], ns["SEL"], ns["F"]
@@ -661,10 +775,12 @@ def cmd_watch_read() -> int:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for c in ("rows-doc", "pin", "freeze", "pool", "pick", "confirm-read", "train-env-check", "watch-read", "zs-read"):
+    for c in ("rows-doc", "pin", "freeze", "pool", "pick", "confirm-read", "train-env-check", "watch-read", "zs-read",
+              "szs-read"):
         sub.add_parser(c)
     r = sub.add_parser("run")
-    r.add_argument("--block", required=True, choices=("baseline", "train", "screen", "confirm", "watch", "zs"))
+    r.add_argument("--block", required=True, choices=("baseline", "train", "screen", "confirm", "watch", "zs",
+                                                          "szs"))
     r.add_argument("--list", action="store_true")
     r.add_argument("--print-dry", action="store_true", help="rt_queue's print-only dry pass (nothing launches)")
     a = ap.parse_args(argv)
@@ -672,7 +788,7 @@ def main(argv=None) -> int:
         return cmd_run(a.block, (["--list"] if a.list else []) + (["--dry"] if a.print_dry else []))
     return {"rows-doc": cmd_rows_doc, "pin": cmd_pin, "freeze": cmd_freeze, "pool": cmd_pool, "pick": cmd_pick,
             "confirm-read": cmd_confirm_read, "train-env-check": cmd_train_env_check,
-            "watch-read": cmd_watch_read, "zs-read": cmd_zs_read}[a.cmd]()
+            "watch-read": cmd_watch_read, "zs-read": cmd_zs_read, "szs-read": cmd_szs_read}[a.cmd]()
 
 
 if __name__ == "__main__":
