@@ -187,7 +187,12 @@ def test_nudges_caps_and_recovery(setup_text):
     assert "owner kept the cap at 128 (decision F3, 2026-11-24)" in setup_text
     assert "Whether to keep the cap at 128 or lower it" not in setup_text
     rec = _line_starting(setup_text, "- **Recovery after a hip `stuck mid-stroke`.**")
-    assert "Never rerun at 128: jog the hip to its curl end, or rerun at 150" in rec
+    # fw3 review F-8: a rerun with the hip still out is refused by HipOut, so the
+    # jog comes first.
+    assert (
+        "Never rerun at 128: jog the hip to its curl end first (with the hip still out, "
+        "a rerun is refused by HipOut), then rerun at 150" in rec
+    )
     assert "more than 40 edges short of it fails `stopped <n> edges short of its curl end`" in rec
     assert "Reset the board" in rec and "only if the joint was really moved by hand" in rec
     kept = _line_starting(setup_text, "- **Kept home.**")
