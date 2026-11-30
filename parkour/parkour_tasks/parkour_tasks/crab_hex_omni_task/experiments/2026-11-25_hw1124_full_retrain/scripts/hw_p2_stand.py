@@ -508,6 +508,24 @@ def zs_walker_env(PS) -> tuple[dict, dict]:
     return env, {"ckpt": str(ck), "sha256": sha, "env_stamp": env["SN_WALKER_ST"]}
 
 
+def zs_table_env(PS, wenv: dict, namez: str) -> tuple[dict, str]:
+    """The table test's walker env: sh_table_test refuses an eval stamp whose checkpoint is not the walker spec's
+    ("eval stamp is not an S1 s18 stamp"), and reads only that stamp's env_vars. So its REFS_ENV_STAMP / SN_WALKER_ST
+    is c1's own K5 suite@1 row (c1 + SH_RT, just run), whose env_vars must equal this run's REFS suite@1 stamp's."""
+    R = PS.R
+    stp = R.complete_stamp(namez, "suite__omni", 1)
+    ref = Path(wenv["SN_WALKER_ST"])
+    if stp is None:
+        raise R.Infra(f"no complete {namez} suite__omni@1 stamp for the table test's env")
+    m, r = (json.loads((p / "run_meta.json").read_text()) for p in (stp, ref))
+    sp = json.loads(wenv["SN_WALKER_SPEC"])
+    if m.get("checkpoint_sha256") != sp["S1_SHA256"] or m.get("env_vars") != r.get("env_vars") \
+            or m.get("plant") != r.get("plant") or m.get("task") != r.get("task"):
+        raise R.Infra(f"{stp}: not c1 with the REFS stamp's env_vars / plant / task")
+    sp["REFS_ENV_STAMP"] = str(stp)
+    return {**wenv, "SN_WALKER_SPEC": json.dumps(sp, sort_keys=True), "SN_WALKER_ST": str(stp)}, str(stp)
+
+
 def step_zs_rows(cfg, walker, PS) -> str:
     """PLAN step 8 (report-only): the record's SH_RT on the SH head's height rows, K5 rows and table test, beside the
     record's c1 (its own walker: the stand net's estimator is c1's) -- rsd_stand.step_sh_rows with the walker and the
@@ -547,7 +565,7 @@ def step_zs_rows(cfg, walker, PS) -> str:
     bad = [p for _w, key, _k, nm in sets for p in PS.rows_pin_problems(nm, R.scen_rows(st[key]))]
     if bad:
         raise L.Stop(f"zero-shot SH_RT rows not at the P2 pin: {bad[:4]}", 4)
-    # the SH head's table test (rsd_stand.step_sh_table) with SH_RT, in its own table root; no --videos (report-only)
+    # the SH head's table test (rsd_stand.step_sh_table) with SH_RT beside c1, in its own table root; no videos (report-only)
     rec_p = PS.STAND / "zs_sh_rt_table.json"
     tab = L.read_json(rec_p)
     if not (tab and Path(tab["dir"]).is_dir()):
@@ -555,10 +573,11 @@ def step_zs_rows(cfg, walker, PS) -> str:
         PS.guard("zero-shot SH_RT table test")
         import time  # noqa: PLC0415
 
+        tenv, tstamp = zs_table_env(PS, wenv, name + "z")
         t0 = time.time()
         rc = R.run(["bash", R.SH_SCRIPTS / "sh_table_test.sh", "--wait-idle", "--foreground", "--controllers",
-                    "stand_net", "--stand-ckpt", ck, "--label", name, "--deadband", db],
-                   R.child_env({**wenv, "SH_TABLE_OUT": out}), PS.LOGS / "zs.table.log",
+                    "stand_net", "--videos", "", "--stand-ckpt", ck, "--label", name, "--deadband", db],
+                   R.child_env({**tenv, "SH_TABLE_OUT": out}), PS.LOGS / "zs.table.log",
                    "zero-shot SH_RT table test")
         latest = out / "LATEST"
         tdir = (out / latest.read_text().strip()) if latest.is_file() else None
@@ -567,7 +586,7 @@ def step_zs_rows(cfg, walker, PS) -> str:
         for s in (1, 2):
             if not list(tdir.glob(f"stats_stand_net_s{s}__*.json")):
                 raise R.Infra(f"zero-shot table dir {tdir}: no stats_stand_net_s{s}__*.json")
-        tab = {"dir": str(tdir), "launched": t0, "recorded_at": L.now()}
+        tab = {"dir": str(tdir), "launched": t0, "env_stamp": tstamp, "recorded_at": L.now()}
         L.write_json(rec_p, tab)
         done.append("table")
     L.write_json(PS.STAND / "zs_sh_rt.json", {
@@ -575,7 +594,7 @@ def step_zs_rows(cfg, walker, PS) -> str:
         "head_compared": PS.SH, "table": tab["dir"],
         "rows": {key: [f"{sc}@{es}" for sc, es, _ in R.scen_rows(st[key])] for _w, key, _k, _n in sets},
         "plant": cfg["plant"], "written_at": L.now()})
-    return f"zero-shot SH_RT rows {done or 'complete (skipped)'} beside {walker['sha256'][:8]}"
+    return f"zero-shot SH_RT rows {done or 'complete (skipped)'} beside c1 {zw['sha256'][:8]}"
 
 
 def step_zs_read(cfg, walker, PS) -> str:
