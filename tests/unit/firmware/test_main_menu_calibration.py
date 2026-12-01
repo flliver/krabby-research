@@ -712,7 +712,7 @@ class TestMenuKeepAlive:
         assert mcu.heartbeat_max_age_s == menu.KEEPALIVE_HEARTBEAT_MAX_AGE_S
         out = capsys.readouterr().out
         assert "Watchdog: on, 750 ms, FRONT LEFT RIGHT; keep-alive running" in out
-        assert "Version: FRONT a REV3 | LEFT a REV3 | RIGHT a REV3" in out
+        assert "Version: FRONT a c REV3 | LEFT a c REV3 | RIGHT a c REV3" in out
 
     def test_the_menu_loop_beats_the_keepalive_heartbeat(self, monkeypatch):
         mcu = _run_menu(monkeypatch, [lambda m, p: None, lambda m, p: None], mcu=_WatchdogMcu(_ON, True))
@@ -1044,8 +1044,11 @@ class TestMenuReleasedJogStopsWhileAnotherKeyIsHeld:
         # the first pass with the other key held (before the next sleep step)
         assert after and _zero(after[0][1])
         assert all(_zero(f[1]) for f in after)
-        # every pass with the key held sends one (a held key does not skip frames)
-        assert len(after) >= 6
+        # round 3 (A1): exactly one zero frame, naming only the joint that was running;
+        # the passes after it send no B at all (a B pair clears each joint's target and
+        # stall window, so an idle zero frame every pass defeated ERR STALL)
+        assert len(after) == 1
+        assert set(after[0][1]) == {"FLKL"}
 
     @pytest.mark.parametrize("key", ["v", "0"])
     def test_the_zero_frame_precedes_the_v_and_the_neutral_target(self, monkeypatch, key):
@@ -1093,6 +1096,53 @@ class TestMenuReleasedJogStopsWhileAnotherKeyIsHeld:
         ]
         mcu = _run_menu(monkeypatch, steps, initial_pressed={"9"}, mcu=_GateMcu([_on()]))
         assert mcu.jog_frames() == []
+
+
+class TestMenuIdlePassesSendNoJogFrame:
+    """Round 3 A1: the K, V and 0 passes send a B frame only when it changes something."""
+
+    @pytest.mark.parametrize("key", ["0", "v", "k"])
+    def test_a_held_key_with_no_jog_key_writes_no_b_frame(self, monkeypatch, key):
+        mcu = _GateMcu([_on()])
+        mcu.neutral = ({"FLHL": 0.5}, [])
+        _run_menu(monkeypatch, [lambda m, p: None] * 6, initial_pressed={key}, mcu=mcu)
+        assert mcu.jog_frames() == []
+        if key == "0":
+            assert len(_neutral_sends(mcu)) >= 5  # the T alone, every pass
+
+    def test_a_gate_refused_neutral_writes_no_b_frame_either(self, monkeypatch, capsys):
+        mcu = _GateMcu([_on()], reply="VER a|a|a b|b|b c-REV2|c-REV2|c-REV2")
+        _run_menu(monkeypatch, [lambda m, p: None] * 3, initial_pressed={"0"}, mcu=mcu)
+        assert mcu.jog_frames() == []
+        assert _neutral_sends(mcu) == []
+
+    @pytest.mark.parametrize("key", ["0", "v", "k"])
+    def test_a_jog_released_during_the_key_zeroes_only_its_joints_once(self, monkeypatch, key):
+        def swap(m, p):
+            p.discard("q")
+            p.add(key)
+
+        mcu = _GateMcu([_on()])
+        mcu.neutral = ({"FLHL": 0.5}, [])
+        _run_menu(monkeypatch, [swap] + [lambda m, p: None] * 5, initial_pressed={"q"}, mcu=mcu)
+        frames = mcu.jog_frames()
+        zeros = [f for f in frames if _zero(f)]
+        assert len(zeros) == 1 and set(zeros[0]) == {"FLKL"}
+        assert frames[-1] is zeros[0] or frames[-1] == zeros[0]  # nothing after the zero
+        assert len([f for f in frames if not _zero(f)]) >= 1
+
+    def test_a_held_jog_key_still_sends_its_whole_frame_with_zero_held(self, monkeypatch):
+        mcu = _GateMcu([_on()])
+        mcu.neutral = ({"FLHL": 0.5}, [])
+        _run_menu(monkeypatch, [lambda m, p: None] * 3, initial_pressed={"0", "q"}, mcu=mcu)
+        frames = mcu.jog_frames()
+        assert frames and all(len(f) == 18 and f["FLKL"] == menu.JOG_PWM for f in frames)
+
+    def test_the_normal_pass_still_sends_a_frame_every_time(self, monkeypatch):
+        mcu = _GateMcu([_on()])
+        _run_menu(monkeypatch, [lambda m, p: None] * 3, mcu=mcu)
+        frames = mcu.jog_frames()
+        assert len(frames) >= 3 and all(len(f) == 18 and _zero(f) for f in frames)
 
 
 class TestMenuRefusedC:
@@ -1153,3 +1203,127 @@ class TestMenuBlockingQueriesBeatTheHeartbeat:
         _run_menu(monkeypatch, steps, mcu=mcu)
         assert mcu.beat_flags and all(mcu.beat_flags)
         assert len(mcu.beat_flags) == 2
+
+
+# --- round 3, A1: the menu's own writes into the single-board sim -----------------------
+
+
+class _SimWire:
+    """The SDK's serial port, wired to the sim's USB receive buffer."""
+
+    is_open = True
+
+    def __init__(self, host):
+        self.host = host
+        self.written = []
+
+    def write(self, data):
+        self.written.append(bytes(data))
+        self.host.serial_usb_rx_write(bytes(data))
+
+    def flush(self):
+        pass
+
+
+class _SimMenuMcu(_FakeMenuMcu):
+    """A menu MCU whose jog and T writes are the real SDK's wire bytes, fed to the firmware.
+
+    Each menu step calls advance(), which runs the firmware loop for one menu pass (0.3 s
+    of sim time, 10 ms at a time) and collects every ERR line the board printed.
+    """
+
+    def __init__(self, host):
+        super().__init__()
+        self.host = host
+        self._sdk = KrabbyMCUSDK(target=Mock())
+        self._sdk.ser = _SimWire(host)
+        self.lines_out = []  # (sim ms since the first T, line)
+        self.first_t_ms = None
+        self.wire = self._sdk.ser.written
+
+    def send_commands_jog(self, frame):
+        super().send_commands_jog(frame)
+        self._sdk.send_commands_jog(frame)
+
+    def send_command_joints(self, targets):
+        super().send_command_joints(targets)
+        if self.first_t_ms is None:
+            self.first_t_ms = self.host.millis()
+        self._sdk.send_command_joints(targets)
+
+    def advance(self, ms=300):
+        for _ in range(ms // 10):
+            self.host.advance_millis(10)
+            self.host.firmware_loop_once()
+            chars = []
+            while self.host.serial_usb_tx_available():
+                byte = self.host.serial_usb_tx_read()
+                if byte == ord("\n"):
+                    self.lines_out.append((self.host.millis(), "".join(chars)))
+                    chars = []
+                elif byte != ord("\r"):
+                    chars.append(chr(byte))
+
+    def stall_lines(self, joint):
+        return [(t, ln) for t, ln in self.lines_out if ln.startswith("ERR STALL " + joint)]
+
+
+@pytest.fixture(scope="module")
+def sim_host():
+    from firmware.sim.host_bridge import HostLibraryNotBuiltError, load_host_bridge
+
+    try:
+        return load_host_bridge()
+    except HostLibraryNotBuiltError as exc:
+        pytest.skip(str(exc))
+
+
+def _stuck_joint_sim(host):
+    """FLHY with a pot held at one reading: a T target that the joint can never reach."""
+    from firmware.sim.simulated_robot_config import SimulatedRobotConfig
+
+    slot = SimulatedRobotConfig.front_board_rev3().slot_by_firmware_id("FLHY")
+    host.reset()
+    host.set_actuator_stops("FLHY", 100, 900)
+    host.set_analog_read(slot.pin_pot, 100)
+    host.firmware_setup()
+    host.advance_millis(50)
+    host.firmware_loop_once()
+    while host.serial_usb_tx_available():
+        host.serial_usb_tx_read()
+    return slot
+
+
+class TestMenuNeutralReachesErrStallInTheSim:
+    def _hold_zero(self, monkeypatch, host, with_idle_zero_frame):
+        _stuck_joint_sim(host)
+        mcu = _SimMenuMcu(host)
+        mcu.neutral = ({"FLHY": 0.5}, [])  # 500 against a pot stuck at 100
+        if with_idle_zero_frame:
+            # Round 2's menu: an all-zero 18-joint B frame before every Neutral T.
+            real_t = mcu.send_command_joints
+
+            def with_zero(targets):
+                mcu._sdk.send_commands_jog({n: 0 for n in menu.JOINTS_FRONT})
+                real_t(targets)
+
+            mcu.send_command_joints = with_zero
+        steps = [lambda m, p: m.advance()] * 14  # 4.2 s of a held key 0
+        _run_menu(monkeypatch, steps, initial_pressed={"0"}, mcu=mcu)
+        return mcu
+
+    def test_a_stuck_joint_under_a_held_key_0_trips_err_stall_within_about_a_second(
+        self, monkeypatch, sim_host
+    ):
+        mcu = self._hold_zero(monkeypatch, sim_host, with_idle_zero_frame=False)
+        # the menu wrote Ts and no B at all
+        assert mcu.wire and all(w.startswith(b"T ") for w in mcu.wire), mcu.wire[:3]
+        stalls = mcu.stall_lines("FLHY")
+        assert stalls, "no ERR STALL FLHY: " + repr(mcu.lines_out[:8])
+        assert stalls[0][0] - mcu.first_t_ms <= 1100
+
+    def test_the_sim_does_show_round_2s_defeat_so_the_test_can_fail(self, monkeypatch, sim_host):
+        # The same run with the all-zero B frame in front of each T never trips.
+        mcu = self._hold_zero(monkeypatch, sim_host, with_idle_zero_frame=True)
+        assert any(w.startswith(b"B ") for w in mcu.wire)
+        assert mcu.stall_lines("FLHY") == []

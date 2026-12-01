@@ -744,7 +744,7 @@ class TestKeepAlive:
 
     def test_start_keepalive_if_watchdog_leaves_old_firmware_alone(self):
         sdk = _sdk(with_reader=True)
-        assert sdk.start_keepalive_if_watchdog(timeout=0.2) == {}
+        assert sdk.start_keepalive_if_watchdog(timeout=0.2, tries=1) == {}
         assert not sdk.keepalive_running
         assert [w[1] for w in sdk.ser.writes] == [b"C WDOG\n"]  # and no C KA
         _stop(sdk)
@@ -814,6 +814,16 @@ class TestRound2Helpers:
         status = sdk.start_keepalive_if_watchdog(timeout=0.2, tries=3)
         assert sorted(status) == ["FRONT", "LEFT", "RIGHT"]
         assert sdk.keepalive_running
+        _stop(sdk)
+
+    def test_the_default_is_the_documented_three_tries(self):
+        import inspect
+
+        default = inspect.signature(KrabbyMCUSDK.start_keepalive_if_watchdog).parameters["tries"].default
+        assert default == krabby_mcu.WATCHDOG_QUERY_TRIES == 3
+        sdk = _sdk(with_reader=True)
+        assert sdk.start_keepalive_if_watchdog(timeout=0.1) == {}  # old firmware, no tries=
+        assert [w[1] for w in sdk.ser.writes] == [b"C WDOG\n"] * 3
         _stop(sdk)
 
     def test_wdog_notice_role(self):

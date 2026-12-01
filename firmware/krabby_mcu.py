@@ -338,7 +338,18 @@ KEEPALIVE_HEARTBEAT_MAX_AGE_S = 0.5
 # A host queries C WDOG a few times before it believes a board has no watchdog: one lost
 # line (a relay loss, a late follower) would otherwise leave the keep-alive off and the
 # motion ungated. Each try waits up to its timeout (1 s), so old firmware costs ~3 s.
-WATCHDOG_QUERY_TRIES = 3
+WATCHDOG_QUERY_TRIES = 3  # also the default of start_keepalive_if_watchdog()
+
+# Stand-tool checklist (SETUP.md, watchdog section): C WDOG only after the first telemetry
+# frame that follows a port-open reset; one "WDOG <ROLE> on" per role, counted from the
+# lines after its own query; up to 3 tries; then C KA for the whole session (idle KA is
+# free; it must cover the whole C SEEK); one write lock shared by every thread and one
+# write() per whole line; no V while a joint is live (pause the KA from the V write until
+# the VER reply plus 0.2 s); "J<joint> 0" clears that joint's T target, while a cut J line
+# stops the whole board with an ERR line. A whole "C KA" (or "C WDOG") is never refused as
+# cut short: a late one is accepted and still relayed to LEFT and RIGHT (it still feeds the
+# followers). "ERR C refused (line cut short)" (a run or a malformed C) prints at most once
+# per second.
 
 # FRONT's loop must be back at its work before the next C line arrives: a board decides
 # that a C line was CUT SHORT (refused, see below) when it is dispatched 100 ms or more
@@ -460,6 +471,13 @@ NOTICE_RECENT_LINES = 64
 #   - ERR STALL at about 1.00-1.05 s (less than 3 edges in 1 s at PWM 60 or more); a
 #     joint driven at PWM 59 or less that moves less than 3 edges in 3 s ends in the
 #     quiet stop (target cleared, home kept, no line).
+# The spent budget in numbers (round 3): 3 starts, then one per 2 s. A joint that springs
+# back after every stop makes 12 starts in 20 s, a permanent 0.5 Hz tick (PWM 59 or less,
+# energised about 11-20 % of the time, no line): EXPECTED behaviour, not a fault, so a
+# stand tool must not abort on it. Once the budget is spent a held target with an error of
+# 8-59 edges sits at PWM 0 for up to 2 s, and a target move of 8 edges or more re-arms the
+# full budget. A creep of 20 edges/s under partial load leaves up to about 30 edges
+# between refills (owner decision before partial-load holds: the 2 s refill against creep).
 # Item 9 (a correction of an error under 60) is done in the AIR only. Under load, an
 # error under 60 edges on a joint that needs PWM 60 or more to break away (run 7:
 # 60-100) is not corrected: it is driven at PWM 59 for 3 s and the quiet stop then
@@ -1067,13 +1085,14 @@ class KrabbyMCUSDK:
         self,
         timeout: float = 1.0,
         heartbeat_max_age_s: Optional[float] = KEEPALIVE_HEARTBEAT_MAX_AGE_S,
-        tries: int = 1,
+        tries: int = WATCHDOG_QUERY_TRIES,
     ) -> Dict[str, Dict[str, object]]:
         """Query the watchdog and start the keep-alive when every board reports ``on``.
 
         What every host does once after connecting (no calibration may be running), and
-        again whenever it re-checks the watchdog. ``tries`` queries (WATCHDOG_QUERY_TRIES
-        is the usual 3) run until all three boards have answered. Returns the WDOG records
+        again whenever it re-checks the watchdog. Up to ``tries`` queries (default
+        WATCHDOG_QUERY_TRIES = 3, as SETUP documents; pass ``tries=1`` only to accept one
+        lost line leaving the keep-alive off) run until all three boards have answered. Returns the WDOG records
         that arrived; check keepalive_running for the outcome. A host that moves anything
         must call this after connecting and beat keepalive_heartbeat() from its own loop.
         """

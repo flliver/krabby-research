@@ -346,7 +346,7 @@ class _BenchMcu:
         self.keepalive_running = False  # the SDK's close() stops the keep-alive thread
 
 
-def _exec_motion(monkeypatch, capsys, status):
+def _exec_motion(monkeypatch, capsys, status, allow_old_firmware=False):
     clock = {"t": 1000.0}
     monkeypatch.setattr(time, "time", lambda: clock["t"])
     monkeypatch.setattr(time, "sleep", lambda s: clock.__setitem__("t", clock["t"] + s))
@@ -354,7 +354,7 @@ def _exec_motion(monkeypatch, capsys, status):
     stub = types.ModuleType("firmware.krabby_mcu")
     stub.KrabbyMCUSDK = lambda: mcu
     monkeypatch.setitem(sys.modules, "firmware.krabby_mcu", stub)
-    monkeypatch.setattr(sys, "argv", ["-c", "FLHL", "100", "2.0"])
+    monkeypatch.setattr(sys, "argv", ["-c", "FLHL", "100", "2.0"] + (["1"] if allow_old_firmware else []))
     code = 0
     try:
         exec(compile(_motion_script(), "<motion>", "exec"), {"__name__": "__main__"})
@@ -385,7 +385,8 @@ class TestBenchMotionScript:
         assert "time.sleep(0.05)" in _motion_script()
 
     def test_old_firmware_still_jogs_without_a_keepalive(self, monkeypatch, capsys):
-        mcu, code, result = _exec_motion(monkeypatch, capsys, {})
+        # round 3 (B3): only with the explicit flag (argv[4] = "1"); see test_fw3_round3_tools
+        mcu, code, result = _exec_motion(monkeypatch, capsys, {}, allow_old_firmware=True)
         assert code == 0 and result["ok"] and result["keepalive"] is False
 
     def test_a_half_covered_robot_is_not_jogged(self, monkeypatch, capsys):

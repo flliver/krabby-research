@@ -25,7 +25,11 @@ Gates (nothing moves unless they pass; ``H`` is still sent at the end):
 - ``V`` must show the same version, the same commit and ``-REV3`` on FRONT, LEFT and
   RIGHT (the GUI's and the menu's B4 gate); ``--allow-version-mismatch`` overrides it;
 - the exit status is nonzero when any ``ERR`` line arrived during the run (a watchdog
-  trip, a refused line, a stall), also when every target was sent.
+  trip, a refused line, a stall), also when every target was sent;
+- while waiting for the ``C SEEK`` end, an ``ERR FWD ... overflow`` line (a relay loss)
+  is logged and the wait carries on; any other ``ERR`` line aborts it. In the target
+  loop the first ``ERR`` line other than such a relay loss stops the run: no further
+  target is sent (``H`` still goes out).
 """
 from __future__ import annotations
 
@@ -34,7 +38,7 @@ import sys
 import time
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
-from firmware.gui.calibration_logic import version_gate
+from firmware.gui.calibration_logic import is_relay_loss, version_gate
 from firmware.krabby_mcu import (
     DEFAULT_BAUD,
     WATCHDOG_QUERY_TRIES,
@@ -115,13 +119,20 @@ def start_keepalive(mcu, allow_old_firmware: bool = False) -> bool:
 
 
 def wait_for_seek(
-    mcu, timeout_s: float, sleep: Callable[[float], None] = time.sleep, notices_before: Optional[int] = None
+    mcu,
+    timeout_s: float,
+    sleep: Callable[[float], None] = time.sleep,
+    notices_before: Optional[int] = None,
+    out: Callable[[str], None] = print,
 ) -> str:
     """Wait for ``CAL ROBOT DONE|FAIL|ABORTED|ERROR`` (cal_robot_finished) and return it.
 
     Raises RuntimeError on an ``ERR`` line that arrived after ``notices_before`` (the
     notice count read before the ``C`` was sent; a stop: abort, as the laptop's tool
-    does) and on the timeout.
+    does) and on the timeout. One kind of ERR line is skipped and logged to ``out``
+    instead: ``ERR FWD ... overflow`` (is_relay_loss), FRONT's relay dropping bytes
+    during C. It is not a board fault and the run carries on (SETUP and D10; the GUI's
+    classify_notice does the same). Raising on it would send H and abort the SEEK.
     """
     deadline = time.monotonic() + timeout_s
     seen_notices = mcu.notice_line_count if notices_before is None else notices_before
@@ -132,8 +143,12 @@ def wait_for_seek(
         if mcu.notice_line_count != seen_notices:
             fresh = [x for x in mcu.recent_notice_lines(mcu.notice_line_count - seen_notices) if x.startswith("ERR ")]
             seen_notices = mcu.notice_line_count
-            if fresh:
-                raise RuntimeError("stopped by " + fresh[-1])
+            for line in fresh:
+                if is_relay_loss(line):
+                    out(f"relay loss during C, the run carries on: {line}")
+            stops = [x for x in fresh if not is_relay_loss(x)]
+            if stops:
+                raise RuntimeError("stopped by " + stops[0])
         wait_beating(mcu, BEAT_STEP_S, sleep)
     raise RuntimeError(f"no CAL ROBOT end line within {timeout_s:.0f} s")
 
@@ -227,13 +242,27 @@ def run(
                 raise RuntimeError("the port is not open: C SEEK was not sent")
             out("C SEEK sent; waiting for the robot's end line (Ctrl-C holds)")
             try:
-                end = wait_for_seek(mcu, SEEK_TIMEOUT_S, sleep, before)
+                end = wait_for_seek(mcu, SEEK_TIMEOUT_S, sleep, before, out)
             finally:
                 poll_errors()
             out(end)
             if not end.startswith("CAL ROBOT DONE"):
                 raise RuntimeError("calibration did not finish: " + end)
+        # An overflow line during C or V is a tolerated relay loss; any other ERR line, or
+        # any ERR line at all once the first target is sent, stops the run: no further T.
+        tolerated = len(errors)
+
+        def stopping_line() -> Optional[str]:
+            for i, line in enumerate(errors):
+                if i < tolerated and is_relay_loss(line):
+                    continue
+                return line
+            return None
+
         for name, value in targets:
+            poll_errors()
+            if (line := stopping_line()) is not None:
+                raise RuntimeError(f"stopped by {line}: no further target is sent")
             out(format_result(settle_target(mcu, name, value, settle_s, sleep)))
             poll_errors()
     except RuntimeError as exc:

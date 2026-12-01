@@ -394,9 +394,25 @@ class TestVersionSummary:
     def test_all_rev3(self):
         text, level = version_summary(self.GOOD)
         assert text == (
-            "Version: FRONT hallcal-1130 REV3 | LEFT hallcal-1130 REV3 | RIGHT hallcal-1130 REV3"
+            "Version: FRONT hallcal-1130 abc1234 REV3 | LEFT hallcal-1130 abc1234 REV3 "
+            "| RIGHT hallcal-1130 abc1234 REV3"
         )
         assert level == "ok"
+
+    def test_the_commit_token_is_shown_so_a_superseded_hex_is_visible(self):
+        # Round 3 (B4): the version tag is reused by every round of a build day; the
+        # commit is what tells this round's hex from a superseded one.
+        old = "VER hallcal-1130|hallcal-1130|hallcal-1130 br|br|br f4bbe61b-REV3|f4bbe61b-REV3|f4bbe61b-REV3"
+        text, level = version_summary(old)
+        assert "FRONT hallcal-1130 f4bbe61b REV3" in text and "abc1234" not in text
+        assert level == "ok"  # uniform, so the match gate passes: the operator must read it
+        mixed = "VER hallcal-1130|hallcal-1130|hallcal-1130 br|br|br f4bbe61b-REV3|abc1234-REV3|abc1234-REV3"
+        text, level = version_summary(mixed)
+        assert "FRONT hallcal-1130 f4bbe61b REV3 | LEFT hallcal-1130 abc1234 REV3" in text
+        assert level == "warn"
+        # an older build with no -REV suffix still shows what it reports
+        text, _ = version_summary("VER a|a|a b|b|b dev-local|dev-local|dev-local")
+        assert "FRONT a dev-local (no -REV)" in text
 
     def test_no_reply(self):
         assert version_summary(None) == ("Version: no reply to V", "warn")

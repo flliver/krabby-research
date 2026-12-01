@@ -1,0 +1,353 @@
+"""fw3 round 3 host tools: single_joint_t's relay-loss and ERR handling (A5), the keep-alive
+default (B2), the bench harness's no-answer refusal (B3) and the commit token in the version
+line (B4). No serial port is opened; the SDK is a double."""
+
+import types
+
+import pytest
+
+pytest.importorskip("serial")
+
+from firmware.scripts import single_joint_t as tool
+from tests.unit.firmware.test_fw3_round2_tools import _Mcu, _run
+
+RELAY_LOSS = "ERR FWD LEFT: line overflow (>337 B), discarded"
+OTHER_ERR = "ERR STALL FLHL"
+
+
+class _SlowSeekMcu(_Mcu):
+    """C SEEK answers its end line only after ``polls`` looks at the CAL lines, and posts
+    ``notices`` (ERR lines) as the C goes out."""
+
+    def __init__(self, notices=(), polls=3, **kw):
+        super().__init__(seek_end=None, **kw)
+        self._pending_notices = list(notices)
+        self._polls = polls
+        self._looks = 0
+
+    def send_command_calibrate(self, pwm=None, passes=None, legs=None):
+        r = super().send_command_calibrate(pwm, passes, legs)
+        for line in self._pending_notices:
+            self.notice(line)
+        return r
+
+    def recent_cal_lines(self, limit=None):
+        self._looks += 1
+        if self._looks > self._polls:
+            return ["CAL ROBOT DONE passes=SEEK legs=FL,FR,RL,ML,RR,MR"]
+        return []
+
+
+class TestSeekWaitSkipsRelayLoss:
+    def test_an_overflow_line_while_waiting_is_logged_and_the_seek_carries_on(self):
+        mcu = _SlowSeekMcu(notices=[RELAY_LOSS])
+        status, out = _run(mcu, [("FLHL", 0.1)], seek=True)
+        assert ("T", {"FLHL": 0.1}) in mcu.calls  # the run went on to its target
+        assert any("relay loss during C" in line and RELAY_LOSS in line for line in out)
+        assert not any("stopped" in line for line in out)
+        assert mcu.calls.count(("H",)) == 1 and mcu.calls[-1] == ("H",)  # only the final H
+        # the line still counts toward the exit status: an ERR line arrived during the run
+        assert status == 1 and any("1 ERR line(s)" in line for line in out)
+
+    def test_another_err_line_still_aborts_the_wait_even_beside_an_overflow(self):
+        mcu = _SlowSeekMcu(notices=[RELAY_LOSS, "ERR WDOG FRONT no host command for 760 ms: motors off"])
+        status, out = _run(mcu, [("FLHL", 0.1)], seek=True)
+        assert status == 1
+        assert any("stopped by ERR WDOG FRONT" in line for line in out)
+        assert not any(c[0] == "T" for c in mcu.calls)
+        assert mcu.calls[-1] == ("H",)
+
+    def test_wait_for_seek_returns_the_end_line_after_an_overflow(self):
+        mcu = _SlowSeekMcu(notices=[RELAY_LOSS])
+        mcu.send_command_calibrate(None, "SEEK")
+        logged = []
+        end = tool.wait_for_seek(mcu, 5.0, lambda s: None, 0, logged.append)
+        assert end.startswith("CAL ROBOT DONE")
+        assert len(logged) == 1 and RELAY_LOSS in logged[0]
+
+    @pytest.mark.parametrize(
+        "line",
+        [
+            "ERR FWD LEFT: something else",  # not an overflow
+            "ERR C refused (line cut short): send each line in one write",
+        ],
+    )
+    def test_only_an_overflow_is_skipped(self, line):
+        mcu = _SlowSeekMcu(notices=[line])
+        mcu.send_command_calibrate(None, "SEEK")
+        with pytest.raises(RuntimeError, match="stopped by"):
+            tool.wait_for_seek(mcu, 5.0, lambda s: None, 0, lambda s: None)
+
+
+class TestTargetLoopStopsAtTheFirstErr:
+    def _mcu_with_err_after(self, which, line=OTHER_ERR):
+        mcu = _Mcu()
+        orig = mcu.send_command_joints
+        count = {"n": 0}
+
+        def send(cmds):
+            orig(cmds)
+            count["n"] += 1
+            if count["n"] == which:
+                mcu.notice(line)
+
+        mcu.send_command_joints = send
+        return mcu
+
+    def test_no_further_target_is_sent_after_an_err_line(self):
+        mcu = self._mcu_with_err_after(1)
+        status, out = _run(mcu, [("FLHL", 0.1), ("FLKL", 0.9), ("FLHL", 0.2)])
+        ts = [c for c in mcu.calls if c[0] == "T"]
+        assert ts == [("T", {"FLHL": 0.1})]
+        assert status == 1 and mcu.calls[-1] == ("H",)
+        assert any("stopped by ERR STALL FLHL" in line for line in out)
+
+    def test_the_second_target_errs_and_the_third_is_not_sent(self):
+        mcu = self._mcu_with_err_after(2)
+        status, _ = _run(mcu, [("FLHL", 0.1), ("FLKL", 0.9), ("FLHL", 0.2)])
+        assert [c[1] for c in mcu.calls if c[0] == "T"] == [{"FLHL": 0.1}, {"FLKL": 0.9}]
+        assert status == 1
+
+    def test_an_overflow_line_after_a_target_stops_too(self):
+        # tolerated only before the first T (during C): after a T it may be a lost T
+        mcu = self._mcu_with_err_after(1, RELAY_LOSS)
+        status, _ = _run(mcu, [("FLHL", 0.1), ("FLKL", 0.9)])
+        assert [c[1] for c in mcu.calls if c[0] == "T"] == [{"FLHL": 0.1}]
+        assert status == 1
+
+    def test_a_warn_line_does_not_stop_the_loop(self):
+        mcu = self._mcu_with_err_after(1, "WARN T FLHL clamped")
+        status, _ = _run(mcu, [("FLHL", 0.1), ("FLKL", 0.9)])
+        assert len([c for c in mcu.calls if c[0] == "T"]) == 2 and status == 0
+
+    def test_a_tolerated_relay_loss_from_the_seek_does_not_stop_the_targets(self):
+        mcu = _SlowSeekMcu(notices=[RELAY_LOSS])
+        _run(mcu, [("FLHL", 0.1), ("FLKL", 0.9)], seek=True)
+        assert len([c for c in mcu.calls if c[0] == "T"]) == 2
+
+
+# --- B3: the bench harness refuses to jog when no board answers C WDOG --------------------
+
+import sys
+
+from tests.unit.firmware.test_fw3_round2_tools import ALL_THREE, _exec_motion
+
+
+class TestBenchHarnessNoAnswer:
+    def test_no_answer_is_refused_and_nothing_is_jogged(self, monkeypatch, capsys):
+        mcu, code, result = _exec_motion(monkeypatch, capsys, {})
+        assert code == 1 and result["ok"] is False
+        assert "no board answered C WDOG" in result["detail"]
+        assert "KRABBY_BENCH_ALLOW_OLD_FIRMWARE" in result["detail"]
+        assert not any(e[0] == "jog" for e in mcu.events)
+        assert ("close",) in mcu.events
+
+    def test_the_explicit_flag_lets_old_firmware_jog_with_no_keepalive(self, monkeypatch, capsys):
+        mcu, code, result = _exec_motion(monkeypatch, capsys, {}, allow_old_firmware=True)
+        assert code == 0 and result["ok"] and result["keepalive"] is False
+        assert any(e[0] == "jog" and e[2] != 0 for e in mcu.events)
+
+    def test_the_flag_does_not_cover_a_half_covered_robot(self, monkeypatch, capsys):
+        mcu, code, result = _exec_motion(
+            monkeypatch, capsys, {"FRONT": {"enabled": True}}, allow_old_firmware=True
+        )
+        assert code == 1 and "only, keep-alive not started" in result["detail"]
+        assert not any(e[0] == "jog" for e in mcu.events)
+
+    def test_a_covered_robot_needs_no_flag(self, monkeypatch, capsys):
+        _, code, result = _exec_motion(monkeypatch, capsys, ALL_THREE)
+        assert code == 0 and result["keepalive"] is True
+
+    def _harness(self, monkeypatch):
+        try:
+            import requests  # noqa: F401
+        except ImportError:
+            import types
+
+            monkeypatch.setitem(sys.modules, "requests", types.ModuleType("requests"))
+        from pathlib import Path
+
+        monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[3] / "bench"))
+        from krabby_bench import _harness
+
+        return _harness
+
+    @pytest.mark.parametrize(
+        ("field", "env", "expected"),
+        [(False, None, "0"), (True, None, "1"), (False, "1", "1"), (False, "0", "0")],
+    )
+    def test_stage_motion_passes_the_option_to_the_script(
+        self, monkeypatch, tmp_path, field, env, expected
+    ):
+        h = self._harness(monkeypatch)
+        (tmp_path / "firmware").mkdir()
+        (tmp_path / "firmware" / "krabby_mcu.py").write_text("")
+        if env is None:
+            monkeypatch.delenv(h.ALLOW_OLD_FIRMWARE_ENV, raising=False)
+        else:
+            monkeypatch.setenv(h.ALLOW_OLD_FIRMWARE_ENV, env)
+        seen = {}
+
+        def fake_run(cmd, **kw):
+            if cmd[0] == sys.executable:
+                seen["cmd"] = cmd
+            return types.SimpleNamespace(returncode=1, stdout="{}", stderr="")
+
+        monkeypatch.setattr(h, "_run", fake_run)
+        monkeypatch.setattr(h.time, "sleep", lambda s: None)
+        cfg = h.HarnessConfig(repo_root=tmp_path, allow_old_firmware=field)
+        h.stage_motion(cfg)
+        assert seen["cmd"][-1] == expected and len(seen["cmd"]) == 7
+
+    def test_the_default_is_off(self, monkeypatch):
+        h = self._harness(monkeypatch)
+        assert h.HarnessConfig().allow_old_firmware is False
+
+
+# --- B4 and C: SETUP.md, GLOSSARY.md and the SDK comments ---------------------------------
+
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+
+
+def _flat(text):
+    return " ".join(text.split())
+
+
+@pytest.fixture(scope="module")
+def setup_text():
+    path = ROOT / "firmware" / "SETUP.md"
+    if not path.is_file():
+        pytest.skip("firmware/SETUP.md is not in this checkout")
+    return path.read_text(encoding="utf-8")
+
+
+@pytest.fixture(scope="module")
+def glossary_text():
+    path = ROOT / "docs" / "GLOSSARY.md"
+    if not path.is_file():
+        pytest.skip("docs/GLOSSARY.md is not in this checkout")
+    return path.read_text(encoding="utf-8")
+
+
+@pytest.fixture(scope="module")
+def mcu_src():
+    return (ROOT / "firmware" / "krabby_mcu.py").read_text(encoding="utf-8")
+
+
+def _line(text, prefix):
+    found = [ln.strip() for ln in text.splitlines() if ln.strip().startswith(prefix)]
+    assert len(found) == 1, prefix
+    return _flat(found[0])
+
+
+class TestAcceptanceStep0:
+    def test_it_requires_the_commit_the_sha_and_the_manifest_for_every_tool(self, setup_text):
+        step = _line(setup_text, "0. Before step 1")
+        assert "for every tool that will drive or read the robot" in step
+        assert "**before flashing**, check each hex's sha256" in step and "`MANIFEST.md`" in step
+        assert "**the commit named in `MANIFEST.md`**" in step
+        assert "**that commit's token on all three boards**" in step
+        assert "`-REV3`" in step and "`C WDOG`" in step
+        assert "a full set of superseded hexes passes a tag-only check" in step
+        assert "shows a commit other than the manifest's" in step
+
+    def test_it_names_no_particular_commit(self, setup_text):
+        # the commit changes every round: the step says "the commit named in MANIFEST.md"
+        step = _line(setup_text, "0. Before step 1")
+        import re
+
+        assert not re.search(r"\b[0-9a-f]{8}\b", step)
+
+    def test_the_old_pins_stay(self, setup_text):
+        step = _line(setup_text, "0. Before step 1")
+        assert "The GUI and the menu block Calibrate and Neutral on any other set" in step
+
+    def test_the_gui_and_menu_version_line_shows_the_commit(self, setup_text, glossary_text):
+        gating = _line(setup_text, "- **Host gating (GUI and menu).**")
+        assert "`Version: FRONT hallcal-1130 <commit> REV3 | LEFT ... | RIGHT ...`" in gating
+        assert "all three equal is not enough" in gating
+        row = _line(glossary_text, "| **Pin revision (`-REV3`)**")
+        assert "`FRONT hallcal-1130 <commit> REV3`" in row and "`MANIFEST.md`" in row
+
+    def test_the_flashing_paragraph_points_at_the_commit_check(self, setup_text):
+        para = _line(setup_text, "`make upload-firmware` always rebuilds")
+        assert "read the commit the hexes were built from in the same `MANIFEST.md`" in para
+
+
+class TestSpentBudgetDocs:
+    def test_setup_records_the_tick_and_the_spent_budget(self, setup_text):
+        law = _line(setup_text, "- Encoder `T` is capped at PWM 150")
+        assert "**12 starts in 20 s** (3, then one per 2 s)" in law
+        assert "**permanent 0.5 Hz tick**: PWM 59 or less, energised about 11-20 % of the time, no line" in law
+        assert "**That tick is expected behaviour**" in law
+        assert "a held target with an error of 8-59 edges sits at **PWM 0 for up to 2 s**" in law
+        assert "a target move of 8 edges or more re-arms the full budget" in law
+        assert "up to about **30 edges between refills**" in law
+        assert "the 2 s refill against creep under partial load" in law
+        assert "4 starts" not in law
+
+    def test_glossary_and_source_say_it_too(self, glossary_text, mcu_src):
+        row = _line(glossary_text, "| **T law (fw3)**")
+        assert "12 starts in 20 s" in row and "permanent 0.5 Hz tick" in row
+        assert "sits at PWM 0 for up to 2 s" in row and "about 30 edges between refills" in row
+        flat = _flat(mcu_src)
+        assert "12 starts in 20 s, a permanent 0.5 Hz tick" in flat
+        assert "sits at PWM 0 for up to 2 s" in flat and "about 30 edges" in flat
+
+
+class TestStandToolChecklist:
+    def _watchdog(self, setup_text):
+        start = setup_text.index("**Host-silence watchdog and keep-alive (fw3)**")
+        return _flat(setup_text[start : setup_text.index("**Status lines**", start)])
+
+    def test_every_item_is_in_the_watchdog_section(self, setup_text):
+        wd = self._watchdog(setup_text)
+        for item in (
+            "Stand-tool checklist",
+            "**first telemetry frame that follows a port-open reset**",
+            "**one `WDOG <ROLE> on` per role**",
+            "**counted from the lines that arrive after its own query**",
+            "**up to 3 tries**",
+            "**`C KA` for the whole session**",
+            "idle keep-alive is free",
+            "**must cover the whole `C SEEK`**",
+            "**One write lock shared by every thread, one `write()` per whole line**",
+            "**No `V` while a joint is live.**",
+            "from the `V` write until the `VER` reply plus 0.2 s",
+            "**`J<joint> 0` clears that joint's `T` target**",
+            "**A cut `J` line stops the whole board**",
+            "**Expect the 0.5 Hz tick**",
+        ):
+            assert item in wd, item
+
+    def test_the_sdk_comment_carries_the_checklist(self, mcu_src):
+        flat = _flat(mcu_src)
+        assert "Stand-tool checklist (SETUP.md, watchdog section)" in flat
+        assert '"J<joint> 0" clears that joint\'s T target' in flat
+
+
+class TestRound3FirmwareChangesAreDocumented:
+    def test_setup(self, setup_text):
+        b = _line(setup_text, "- **One write per line.**")
+        assert "is **never refused as cut short**" in b
+        assert "**still relayed to LEFT and RIGHT**" in b
+        assert "**rate-limited to one per second**" in b
+        assert "**when the next command line arrives in the same pass**" in b
+        row = _line(setup_text, "| `ERR C refused (line cut short): send each line in one write` |")
+        assert "still relayed to LEFT and RIGHT" in row and "at most once per second" in row
+
+    def test_glossary_and_source(self, glossary_text, mcu_src):
+        row = _line(glossary_text, "| **Line cut short**")
+        assert "still relayed to LEFT and RIGHT" in row and "at most once per second" in row
+        assert "when the next command line arrives in the same pass" in row
+        assert "is never refused as # cut short: a late one is accepted and still relayed to LEFT and RIGHT" in _flat(mcu_src)
+
+    def test_the_sdk_doc_names_the_tool_defaults(self, setup_text):
+        sdk = _line(setup_text, "3. `KrabbyMCUSDK` (fw3):")
+        assert "(three is also its default)" in sdk
+        assert "refuses to jog when no board answers `C WDOG`" in sdk
+        step5 = _line(setup_text, "5. `T` to one joint, near its curl end")
+        assert "logs and skips an `ERR FWD ... overflow` line" in step5
+        assert "the first `ERR` line stops the run: no further target is sent" in step5

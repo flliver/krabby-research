@@ -385,7 +385,8 @@ def commit_without_rev(commit_token: str) -> str:
 
 
 def version_summary(reply: Optional[str]) -> Tuple[str, str]:
-    """(text, level) for the V reply: each board's firmware and pin revision.
+    """(text, level) for the V reply: each board's firmware, commit and pin revision
+    (``FRONT hallcal-1130 53f2788a REV3``).
 
     "ok" only when FRONT, LEFT and RIGHT all answered with the same version, the same
     commit (the token without its ``-REVn`` suffix: a round-2 hex reuses the version
@@ -410,7 +411,14 @@ def version_summary(reply: Optional[str]) -> Tuple[str, str]:
         rev = pin_revision(commit)
         versions.add(version)
         commits.add(commit_without_rev(commit))
-        cells.append(f"{role} {version} REV{rev}" if rev is not None else f"{role} {version} (no -REV)")
+        # The commit (the token without -REVn) rides in the line: a superseded build
+        # reuses the version tag, so only the commit tells this round's hex from an old one.
+        commit_id = commit_without_rev(commit)
+        cells.append(
+            f"{role} {version} {commit_id} REV{rev}"
+            if rev is not None
+            else f"{role} {version} {commit_id} (no -REV)"
+        )
         if rev is None:
             problems.append(f"{role} has no -REV suffix (build older than fw3?)")
         elif rev != EXPECTED_PIN_REVISION:

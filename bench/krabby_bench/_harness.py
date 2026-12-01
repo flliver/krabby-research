@@ -74,6 +74,18 @@ class HarnessConfig:
     hall_delta_min: int = 1  # PIN_REV=2 (local-only) has no hall; pot_delta is the assert
     install_no_launch: bool = True
     repo_root: Optional[Path] = None
+    # Jog even when no board answers C WDOG (old firmware: no watchdog, no keep-alive).
+    # Off by default: no answer can also mean a lost line or boards that do not forward,
+    # and a jog on a board with a live watchdog and no keep-alive stops at 0.75 s. The
+    # environment variable ALLOW_OLD_FIRMWARE_ENV=1 does the same for the CLI harness.
+    allow_old_firmware: bool = False
+
+
+ALLOW_OLD_FIRMWARE_ENV = "KRABBY_BENCH_ALLOW_OLD_FIRMWARE"
+
+
+def _allow_old_firmware(cfg: "HarnessConfig") -> bool:
+    return bool(cfg.allow_old_firmware) or os.environ.get(ALLOW_OLD_FIRMWARE_ENV, "").strip() == "1"
 
 
 def _repo_root() -> Path:
@@ -351,13 +363,25 @@ while time.time() < deadline:
 # fw3 boards stop their motors 0.75 s after the last host line while a jog is live, so a
 # 2 s J line with no keep-alive is cut at 0.75 s and every later jog is refused until an
 # H. Query C WDOG (three tries) and start the heartbeat-gated keep-alive; the sampling
-# loops below beat the heartbeat. Old firmware answers nothing and needs no keep-alive.
+# loops below beat the heartbeat. No answer at all is NOT taken as old firmware (it can be
+# a lost line or boards that do not forward, and a jog with no keep-alive then stops at
+# 0.75 s): it refuses, unless the caller passed argv[4] = "1" (allow_old_firmware) on purpose.
+allow_old_firmware = len(sys.argv) > 4 and sys.argv[4] == "1"
 wdog = mcu.start_keepalive_if_watchdog(tries=3)
 if wdog and not mcu.keepalive_running:
     print(json.dumps({
         "ok": False,
         "detail": "watchdog answered from " + ",".join(sorted(wdog))
                   + " only, keep-alive not started: flash all three boards with the same build",
+    }))
+    mcu.close()
+    sys.exit(1)
+if not wdog and not mcu.keepalive_running and not allow_old_firmware:
+    print(json.dumps({
+        "ok": False,
+        "detail": "no board answered C WDOG (old firmware, or the boards are not forwarding): "
+                  "nothing was jogged. Flash all three boards with the same Rev 3 build, or set "
+                  "allow_old_firmware (KRABBY_BENCH_ALLOW_OLD_FIRMWARE=1) to jog with no keep-alive on purpose",
     }))
     mcu.close()
     sys.exit(1)
@@ -502,6 +526,7 @@ def stage_motion(cfg: HarnessConfig) -> StageResult:
     cmd = [
         sys.executable, "-c", _MOTION_SCRIPT,
         joints_label, str(cfg.jog_pwm), str(cfg.jog_seconds),
+        "1" if _allow_old_firmware(cfg) else "0",
     ]
     r = _run(cmd, timeout=timeout, env=env)
     if r.returncode != 0:
@@ -666,7 +691,11 @@ def _reexec_under_bench_venv(cfg: HarnessConfig) -> HarnessResult:
     if cfg.repo_root:
         cmd.extend(["--repo-root", str(cfg.repo_root)])
     log.info("Re-exec under bench venv: %s", " ".join(cmd))
-    r = _run(cmd, timeout=None)
+    child_env = None
+    if cfg.allow_old_firmware:
+        child_env = os.environ.copy()
+        child_env[ALLOW_OLD_FIRMWARE_ENV] = "1"
+    r = _run(cmd, timeout=None, env=child_env)
     # Surface child logs in the Actions / parent log (capture_output hides them otherwise).
     for stream, level in ((r.stdout, logging.INFO), (r.stderr, logging.WARNING)):
         for line in (stream or "").splitlines():

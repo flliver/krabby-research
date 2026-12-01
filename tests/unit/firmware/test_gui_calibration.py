@@ -1297,7 +1297,7 @@ class TestWatchdogReadout:
         gui._on_watchdog_session(self._status(), reply)
         assert gui._wdog_var.get() == "Watchdog: on, 750 ms, FRONT LEFT RIGHT; keep-alive running"
         assert gui._wdog_label.kwargs["foreground"] == app.STATE_COLOR_OK
-        assert gui._ver_var.get().startswith("Version: FRONT a REV3")
+        assert gui._ver_var.get().startswith("Version: FRONT a c REV3")
         assert not gui._startup_busy
 
     def test_old_firmware_says_so(self):

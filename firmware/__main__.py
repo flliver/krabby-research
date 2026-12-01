@@ -429,13 +429,22 @@ def main():
         notice_seen = notice_seen if isinstance(notice_seen, int) else 0
         trip_hinted = False
 
-        def send_jog_frame() -> None:
+        def send_jog_frame(only_if_needed: bool = False) -> None:
             """Send the jog frame for the keys held right now (zeros for released keys).
 
-            Every pass of the loop ends in exactly one of these, including the passes
-            that handle K, V, 0 or 9 and ``continue``: a jog key released while one of
-            those is held must stop its joint, not leave the last nonzero frame running.
+            Every pass of the loop ends in one of these, including the passes that
+            handle K, V, 0 or 9 and ``continue``: a jog key released while one of those
+            is held must stop its joint, not leave the last nonzero frame running.
             Never called while a calibration run is active (any B aborts it).
+
+            ``only_if_needed`` is what those ``continue`` branches pass: they send a
+            frame only when it changes something, because a B pair runs manualDrive(0)
+            on every joint it names, which clears that joint's T target and its stall
+            window. An idle zero frame before each Neutral T (every ~0.3 s while 0 is
+            held) restarted the 1 s stall window each time, so a blocked joint was
+            pulsed with no ERR STALL. With a jog key held, the whole frame goes (a held
+            key keeps its frame); with a key just released, only the joints the last
+            frame drove get a zero; with nothing held and nothing to stop, nothing goes.
             """
             nonlocal prev_jog, refusal_note
             key1 = is_pressed("1")
@@ -469,6 +478,16 @@ def main():
                     jog_cmds = {name: 0 for name in jog_cmds}
                 else:
                     refusal_note = None
+
+            if only_if_needed and not any(jog_cmds.values()):
+                stop = {name: 0 for name, pwm in prev_jog.items() if pwm}
+                if not stop:
+                    return  # no key held and nothing running: a frame would clear targets
+                if jog_cmds != prev_jog:
+                    _log_jog(jog_cmds)
+                    prev_jog = jog_cmds.copy()
+                mcu.send_commands_jog(stop)  # zero only the joints the last frame drove
+                return
 
             if jog_cmds != prev_jog:
                 _log_jog(jog_cmds)
@@ -510,11 +529,11 @@ def main():
                         print(RECHECK_REFUSED_TEXT)
                     refusal_note = RECHECK_REFUSED_TEXT
                     if not cal_watch.active:
-                        send_jog_frame()  # a held jog key keeps its frame
+                        send_jog_frame(only_if_needed=True)  # a held jog key keeps its frame
                     _debounce(heartbeat)
                     continue
                 if not holding and not cal_watch.active:
-                    send_jog_frame()  # K: a jog key released meanwhile stops its joint
+                    send_jog_frame(only_if_needed=True)  # K: a jog key released meanwhile stops its joint
                 if callable(getattr(mcu, "query_watchdog", None)):
                     wdog_status = recheck_watchdog(mcu, beat_heartbeat=True)
                     print(watchdog_summary(wdog_status, _keepalive_running(mcu))[0])
@@ -550,11 +569,11 @@ def main():
                     if gate.message != neutral_note:
                         print(gate.message)
                     neutral_note = gate.message
-                    send_jog_frame()
+                    send_jog_frame(only_if_needed=True)
                     _debounce(heartbeat)
                     continue
                 hip_check_armed = False  # every hall hip is home: the check is satisfied
-                send_jog_frame()  # before the T: a released jog key stops, the T goes last
+                send_jog_frame(only_if_needed=True)  # a released jog key stops; with none, the T goes alone
                 targets, skipped = mcu.neutral_targets(0.5)
                 if targets:
                     mcu.send_command_joints(targets)
@@ -577,7 +596,7 @@ def main():
                     if gate.message != refusal_note:
                         print(gate.message)
                     refusal_note = gate.message
-                    send_jog_frame()
+                    send_jog_frame(only_if_needed=True)
                     _debounce(heartbeat)
                     continue
                 refusal_note = None
@@ -611,10 +630,10 @@ def main():
                 if cal_watch.active or any(is_pressed(k) for k in EXTEND_KEYS + RETRACT_KEYS):
                     print(V_REFUSED_WHILE_LIVE)
                     if not cal_watch.active:
-                        send_jog_frame()  # a held jog key keeps its frame
+                        send_jog_frame(only_if_needed=True)  # a held jog key keeps its frame
                     _debounce(heartbeat)
                     continue
-                send_jog_frame()  # zeros: V never goes out behind a still-running jog
+                send_jog_frame(only_if_needed=True)  # zeros only if a jog ran: V never goes behind it
                 reply = mcu.read_version()
                 if boards := (parse_ver_reply(reply) if reply else None):
                     for i, (v, b, c) in enumerate(boards):
