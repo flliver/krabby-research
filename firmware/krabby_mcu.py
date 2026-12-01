@@ -1,6 +1,7 @@
 import math
 import os
 import re
+import struct
 import sys
 import serial
 import time
@@ -349,7 +350,9 @@ WATCHDOG_QUERY_TRIES = 3  # also the default of start_keepalive_if_watchdog()
 # Stand-tool checklist (SETUP.md, watchdog section): C WDOG only after the first telemetry
 # frame that follows a port-open reset; one "WDOG <ROLE> on" per role, counted from the
 # lines after its own query; up to 3 tries; then C KA for the whole session (idle KA is
-# free; it must cover the whole C SEEK); one write lock shared by every thread and one
+# free; it must cover the whole C SEEK), with keepalive_heartbeat() beaten at least every
+# 0.5 s and around any blocking wait (or heartbeat_max_age_s=None, knowingly: without a
+# heartbeat the gated thread sends no C KA at all); one write lock shared by every thread and one
 # write() per whole line; no V while a joint is live (pause the KA from the V write until
 # the VER reply plus 0.2 s); "J<joint> 0" clears that joint's T target, while a cut J line
 # stops the whole board with an ERR line. A whole "C KA" (or "C WDOG") is never refused as
@@ -450,9 +453,10 @@ EXPECTED_PIN_REVISION = 3
 #       per stop, from the board that stopped it; a re-sent identical T prints none.
 #       ADVISORY: a follower's line can be lost or spliced in FRONT's receive ring during
 #       a T hold. Parse it with parse_quiet_stop_line (anchored at both ends), accept it
-#       only for a joint the host holds with tgt equal to its own target (computed as the
-#       board does: the 3-decimal wire value x stroke, truncated, inside the insets) and,
-#       on a Hall joint, |err| 4-59 (any quiet stop with the drive active), confirm with
+#       only for a joint the host holds with tgt within 1 of expected_quiet_stop_tgt (the
+#       board's float32 targetFor and clamp; match on the joint and PWM 0 alone when the
+#       knee's stroke or the yaw's limits are unknown), |err| 4-59 on a Hall joint (rarely
+#       3 or 60-61 on hardware) and 10-29 on a pot yaw (rarely 9 or 30-31), confirm with
 #       telemetry (PWM 0), and never assume every stop gets a line (SETUP.md's stand-tool
 #       checklist, item 10).
 #     ERR FWD LEFT|RIGHT: line overflow (>337 B), discarded -- see below
@@ -475,12 +479,11 @@ def parse_quiet_stop_line(line: Optional[str]) -> Optional[Tuple[str, int, int]]
     """(joint, err, tgt) from a whole ``WARN T quiet stop <JOINT> err <n> tgt <t>`` line,
     else None (any other line, a cut or spliced one, a trailing character).
 
-    The line is advisory: accept it only for a joint this host holds, with ``tgt`` equal
-    to the target it sent as the board computes it (the 3-decimal wire value, as
-    ``f"{val:.3f}"``, times the stroke, truncated, then kept inside the insets: a hip's
-    ``T 0`` gives 8, a knee's ``T 1`` gives -25) and, on a Hall joint, ``|err|`` from 4 to
-    59 (any quiet stop with the drive active; a push between ramp ticks can rarely show
-    60); confirm it with telemetry (PWM 0); never assume every quiet stop gets a line.
+    The line is advisory: accept it only for a joint this host holds, with ``tgt`` within
+    1 of :func:`expected_quiet_stop_tgt` for the T it sent (when the joint's range is
+    unknown, match on the joint and PWM 0 alone), ``|err|`` in range (a Hall hip or knee
+    4-59, rarely 3 or 60-61 on hardware; a pot yaw 10-29, rarely 9 or 30-31), confirmed
+    with telemetry (PWM 0); never assume every quiet stop gets a line.
     """
     if not isinstance(line, str):
         return None
@@ -488,6 +491,70 @@ def parse_quiet_stop_line(line: Optional[str]) -> Optional[Tuple[str, int, int]]
     if match is None:
         return None
     return match.group(1), int(match.group(2)), int(match.group(3))
+
+
+# The board's T insets (actuator_constants.h): a Hall target stays this far inside its
+# retracted end (the curl switch: a hip's 0, a knee's -S), its hip extend end and its
+# knee leg-stop end.
+ENC_SWITCH_INSET_EDGES = 8
+ENC_HIP_EXTEND_INSET_EDGES = 10
+ENC_KNEE_STOP_INSET_EDGES = 25
+
+
+def _float32(value: float) -> float:
+    return struct.unpack("f", struct.pack("f", value))[0]
+
+
+def expected_quiet_stop_tgt(
+    joint: str,
+    val: float,
+    *,
+    stroke: Optional[int] = None,
+    pot_limits: Optional[Sequence[int]] = None,
+) -> Optional[int]:
+    """The ``tgt`` a board prints in ``WARN T quiet stop`` for ``T <joint> <val>`` sent by
+    this SDK, or None when the joint's range is not known (then match the line on the joint
+    and PWM 0 alone).
+
+    It replicates the board's ``targetFor`` (actuator_manager.h): the wire value is
+    ``f"{val:.3f}"``, parsed to float32 and clamped to [0, 1]; then
+    ``tgt = lo + (long)(float32(val) * float32(hi - lo))`` (the product rounded to float32,
+    truncated toward zero), and a Hall target is clamped inside its insets:
+
+    - a hip (``..HL``): lo 0, hi ``stroke`` (default CAL_HIP_STROKE_EDGES, 1069; a
+      hollow-stand SWEEP's switch-verified stroke otherwise), clamp [8, hi - 10];
+    - a knee (``..KL``): lo -S, hi 0 with S = ``stroke``, its travel from its last SWEEP
+      (``CAL <ROLE> JOINT <knee> min=<-S> max=0 edges`` or ``CAL <ROLE> KNEE <knee> ...
+      travel=<S>``), clamp [-S + 8, -25]; None without it;
+    - a pot joint (``..HY``, the yaws): lo, hi = ``pot_limits`` (its SWEEP's ``CAL <ROLE>
+      JOINT <yaw> min=<lo> max=<hi>``), no clamp; None without them.
+
+    A FRONT reset loads the saved ranges from EEPROM without printing them, so a tool that
+    did not see the SWEEP has no S. Accept a line when ``|tgt - expected| <= 1`` (the AVR's
+    float parsing and arithmetic may differ by an ulp at a truncation edge).
+    """
+    name = str(joint).upper()
+    v = _float32(float(f"{float(val):.3f}"))
+    v = min(max(v, 0.0), 1.0)
+    if name.endswith("HL"):
+        lo, hi = 0, CAL_HIP_STROKE_EDGES if stroke is None else int(stroke)
+        clamp = (lo + ENC_SWITCH_INSET_EDGES, hi - ENC_HIP_EXTEND_INSET_EDGES)
+    elif name.endswith("KL"):
+        if stroke is None:
+            return None
+        lo, hi = -abs(int(stroke)), 0
+        clamp = (lo + ENC_SWITCH_INSET_EDGES, hi - ENC_KNEE_STOP_INSET_EDGES)
+    elif name.endswith("HY"):
+        if pot_limits is None:
+            return None
+        lo, hi = int(pot_limits[0]), int(pot_limits[1])
+        clamp = None
+    else:
+        raise ValueError(f"not a joint name: {joint!r}")
+    target = lo + math.trunc(_float32(v * _float32(float(hi - lo))))
+    if clamp is not None:
+        target = min(max(target, clamp[0]), clamp[1])
+    return target
 
 # How many recent ERR/WARN lines the SDK keeps for UIs.
 NOTICE_RECENT_LINES = 64

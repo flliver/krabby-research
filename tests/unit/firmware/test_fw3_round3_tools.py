@@ -627,7 +627,7 @@ class TestRound4Docs:
             "**Never wait for a run's end line without having seen its start.**",
             "10. **`WARN` lines are reports: log them, never abort on them.**",
             "on a Hall joint, send a target 60 or more edges away",
-            "`|err|` from 4 to 59",
+            "**4-59 on a Hall hip or knee**",
             "confirm it with telemetry (PWM 0 on that joint)",
             "**never assume every stop gets a line**",
             "11. **Check `V`'s commit against `MANIFEST.md`**",
@@ -635,7 +635,7 @@ class TestRound4Docs:
             "**up to 0.6 s more on all three boards if that last write was a `C KA` queued behind a `V`**",
             "**Re-send only on silence**",
             "a `CAL ROBOT BUSY|FAIL|ERROR` line or an `ERR` line is the board's answer",
-            "as the board computes it (the 3-decimal wire value",
+            "`|tgt - expected| <= 1`",
         ):
             assert phrase in wd, phrase
 
