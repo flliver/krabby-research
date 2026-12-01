@@ -45,13 +45,23 @@ def read_row(stamp: Path) -> dict:
     import numpy as np  # noqa: PLC0415
 
     rec = {"stamp": str(stamp), "holds": [], "res_share": [], "res_abs": [], "rh_share": [], "rh_abs": [],
-           "falls": 0, "episodes": 0}
+           "falls": 0, "falls_stand": 0, "falls_walk": 0, "fall_t_s": [], "episodes": 0}
     for f in sorted((stamp / "raw").glob("*.npz")):
         z = np.load(f, allow_pickle=True)
         dt = float(z["dt"])
         rec["episodes"] += 1
-        rec["falls"] += int(bool(np.asarray(z["crab_failure"]).any()))
+        cf = np.asarray(z["crab_failure"]).astype(bool)
         slot = np.asarray(z["sh_stand_slot"]).astype(bool)
+        if cf.any():
+            i0 = int(np.argmax(cf))
+            rec["falls"] += 1
+            rec["fall_t_s"].append(i0 * dt)
+            # whose control at the first failure step (or within the 1 s before it): the stand net's or the walker's
+            lo = max(0, i0 - int(round(1.0 / dt)))
+            if slot[lo:i0 + 1].any():
+                rec["falls_stand"] += 1
+            else:
+                rec["falls_walk"] += 1
         skip = int(round(SKIP_S / dt))
         slot[:skip] = False
         win = int(round(WIN_S / dt))
@@ -86,6 +96,41 @@ def read_table(tdir: Path) -> dict:
     return out
 
 
+def validity(cell: dict, stamps: list[str], table: str | None) -> list[str]:
+    """PLAN step 4 "readers refuse any slop cell without these checks": every row's run_meta and every table cell
+    record must carry the cell's knobs exactly (slop_env), D4's record with every stand step built (calls == steps,
+    no fallback) when the cell arms SH_RUNNER_OBS, and the realized mass event when the cell names KRABBY_DR_MASS."""
+    want = dict(cell.get("knobs") or {})
+    if cell.get("note", "").startswith("the bake"):
+        return []
+    d4 = want.pop("SH_RUNNER_OBS", None)
+    mass = want.get("KRABBY_DR_MASS")
+    bad = []
+    for st_ in stamps:
+        m = json.loads((Path(st_) / "run_meta.json").read_text())
+        sh = (m.get("p2r_mode") or {}).get("stand_height") or {}
+        if (sh.get("slop_env") or {}) != want:
+            bad.append(f"{Path(st_).parts[-4]}: slop_env {sh.get('slop_env')} != {want}")
+        ro = sh.get("runner_obs")
+        if d4 and cell["policy"] == "sh":
+            if not ro or ro.get("mode") != d4 or ro.get("calls") != ro.get("steps") or ro.get("h_prev_fallback_steps"):
+                bad.append(f"{Path(st_).parts[-4]}: runner_obs {ro and {k: ro.get(k) for k in ('mode', 'steps', 'calls', 'h_prev_fallback_steps')}}")
+        if mass:
+            me = sh.get("mass_event") or {}
+            if [float(x) for x in me.get("mass_distribution_params") or []] != [float(x) for x in mass.split(":")]:
+                bad.append(f"{Path(st_).parts[-4]}: mass_event {me.get('mass_distribution_params')} != {mass}")
+    if table:
+        want_t = {k: v for k, v in want.items() if k != "KRABBY_DR_MASS"}
+        for f in sorted(Path(table).glob("stats_*__*.json")):
+            mt = json.loads(f.read_text()).get("meta") or {}
+            if (mt.get("slop_env") or {}) != want_t:
+                bad.append(f"{f.name}: slop_env != {want_t}")
+            ro = mt.get("runner_obs")
+            if d4 and cell["policy"] == "sh" and (not ro or ro.get("mode") != d4 or ro.get("calls") != ro.get("steps")):
+                bad.append(f"{f.name}: runner_obs {ro and ro.get('mode')}")
+    return bad
+
+
 def summarize(rows: list[dict]) -> dict:
     hs = [h for r in rows for h in r["holds"]]
     errs = [abs(h["h_err_lim"]) for h in hs]
@@ -93,7 +138,10 @@ def summarize(rows: list[dict]) -> dict:
     for h in hs:
         by_h.setdefault(round(h["h_cmd"], 3), []).append(h["h_off_cmd"])
     return {
-        "episodes": sum(r["episodes"] for r in rows), "falls": sum(r["falls"] for r in rows), "holds": len(hs),
+        "episodes": sum(r["episodes"] for r in rows), "falls": sum(r["falls"] for r in rows),
+        "falls_stand": sum(r["falls_stand"] for r in rows), "falls_walk": sum(r["falls_walk"] for r in rows),
+        "fall_t_median_s": st.median([t for r in rows for t in r["fall_t_s"]]) if any(r["fall_t_s"] for r in rows) else None,
+        "holds": len(hs),
         "h_err_abs_median_m": st.median(errs) if errs else None,
         "h_err_abs_p90_m": sorted(errs)[int(0.9 * (len(errs) - 1))] if errs else None,
         "within_2cm_share": (sum(e <= 0.02 for e in errs) / len(errs)) if errs else None,
@@ -110,18 +158,22 @@ def main(argv=None) -> int:
     res = {"cells": {}}
     for cell, c in man["cells"].items():
         rows = [read_row(Path(s)) for s in c.get("rows", [])]
-        res["cells"][cell] = {"policy": c["policy"], "knobs": c.get("knobs", {}), "rows": summarize(rows) if rows else None,
+        bad = validity(c, c.get("rows", []), c.get("table"))
+        res["cells"][cell] = {"policy": c["policy"], "knobs": c.get("knobs", {}), "valid": not bad, "invalid_why": bad,
+                              "missing_rows": c.get("missing_rows", []),
+                              "rows": summarize(rows) if rows else None,
                               "table": read_table(Path(c["table"])) if c.get("table") else None}
     (CAMP / "results" / "step5_read.json").write_text(json.dumps(res, indent=1) + "\n")
     L = ["# Leg slop, step 5: zero-shot sweep read (generated by `scripts/slop_read.py`)", "",
-         "| Cell | Policy | Eps | Falls | Holds | abs h err median / p90 (cm) | within 2 cm | residual share / mean abs | "
+         "| Cell | Policy | Eps | Falls (stand / walk) | Holds | abs h err median / p90 (cm) | within 2 cm | residual share / mean abs | "
          "R_h label share | Table stood (per cell) |", "|---|---|---|---|---|---|---|---|---|---|"]
     for cell, c in res["cells"].items():
         r = c["rows"] or {}
         t = c["table"] or {}
         tab = "; ".join(f"{k.replace('stats_', '')} {v['n_stood']}/{v['n_envs']}" for k, v in t.items()) or "-"
         f = (lambda x, s=100.0, n=1: "-" if x is None else f"{x * s:.{n}f}")
-        L.append(f"| {cell} | {c['policy']} | {r.get('episodes', '-')} | {r.get('falls', '-')} | {r.get('holds', '-')} | "
+        L.append(f"| {cell}{'' if c['valid'] else ' (INVALID)'} | {c['policy']} | {r.get('episodes', '-')} | "
+                 f"{r.get('falls', '-')} ({r.get('falls_stand', '-')} / {r.get('falls_walk', '-')}) | {r.get('holds', '-')} | "
                  f"{f(r.get('h_err_abs_median_m'))} / {f(r.get('h_err_abs_p90_m'))} | {f(r.get('within_2cm_share'), 1, 2)} | "
                  f"{f(r.get('residual_share_mean'), 1, 3)} / {f(r.get('residual_abs_mean'), 1, 3)} | "
                  f"{f(r.get('rh_label_share_mean'), 1, 3)} | {tab} |")

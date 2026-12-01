@@ -183,7 +183,7 @@ Four majors, all fixed before step 5:
 replay`, P2_REANCHOR=1). It equals the bake's own stamp (`SH_HW_a3b201c1_sh_s19/.../2026-11-29_19-05-21`) bit for bit:
 100 raw files, 4700 arrays (`results/step4_replay.json`). It is re-run after the fix round.
 
-### Step 4 complete (22:40)
+### Step 4 complete (22:36)
 
 - **The fix rounds:** builder A a58f8fb4 (M1, M2 / S2-a, m1, m2) and builder B 4a0bce34 (M3, M4). Step 3's results
   stand: its starts were mid-range, where the old re-sync clamp never acted, and it armed no PLAY.
@@ -203,7 +203,7 @@ replay`, P2_REANCHOR=1). It equals the bake's own stamp (`SH_HW_a3b201c1_sh_s19/
 - **Early signal, not a step-5 result:** the table smoke stood 10 / 100 (both seeds) with a 9 cm median height error,
   against 100 / 100 for the bake. The step-5 rigid + D4 cell separates D4's share from the slop's.
 
-### Step 5 cells (launched 22:42; `scripts/slop_sweep.py`, log `outputs/omni_plan/leg_slop/logs/sweep.log`)
+### Step 5 cells (launched 22:36; `scripts/slop_sweep.py`, log `outputs/omni_plan/leg_slop/logs/sweep.log`)
 
 - **Every cell:** ROD_OBS=1; SH cells add SH_RUNNER_OBS=zeros (live in one cell); mass on rows only. Tables are the
   two gated K3 cells (0.635 m x knee_folded / random), 100 envs x 2 seeds.
