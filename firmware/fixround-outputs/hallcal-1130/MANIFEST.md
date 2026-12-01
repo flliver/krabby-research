@@ -1,30 +1,32 @@
-# hallcal-1130 (fw3): build-only hexes
+# hallcal-1130 (fw3, round 2): build-only hexes
 
-These were built on the desktop build host on 2026-11-30. They are build-only: nothing was flashed, and no serial port was opened. Every build ran in a shell with no network and the serial devices bound to /dev/null.
+These were built on the desktop build host on 2026-11-30, in the evening. They are build-only: nothing was flashed, and no serial port was opened. Every build ran in a shell with no network and the serial devices bound to /dev/null.
 
-**Source.** Branch `feat/hall-calibration-end-detection-fw3`, commit `f4bbe61b`; the hexes are committed in the commit after it.
+**These replace the round-1 hallcal-1130 build, which is superseded:** commit `f4bbe61b`, Rev 3 `088fac28…`, Rev 2 `2a1f878a…`. Both builds carry the version tag `hallcal-1130`; tell them apart by VER's commit token (`53f2788a-REV3` here, `f4bbe61b-REV3` there). The GUI, menu and `firmware/scripts/single_joint_t.py` refuse a set whose three commit tokens differ.
+
+**Source.** Branch `feat/hall-calibration-end-detection-fw3`, commit `53f2788a`; the hexes are committed in the commit after it.
 - `firmware/arduino/arduino.ino` and `src/telemetry.cpp` are byte-identical to the base `9922c9e3`.
-- The independent review ran two rounds. Round 2 judged the source ROBOT-READY. Its three low findings were fixed in `f4bbe61b` (DECISIONS.md §6).
+- This round answers the host's verification of 4a986945 (HOST_REVIEW_1.md). Its independent review (Fable, high effort) found no critical issue; its findings were fixed before this build (DECISIONS.md §7 and §9).
 
 **Version strings.** Each `.elf` was checked with `strings`, and `VER` replies with them:
 - `KRABBY_FW_VERSION` = `hallcal-1130`;
 - `KRABBY_FW_BRANCH` = `feat/hall-calibration-end-detection-fw3`;
-- `KRABBY_FW_COMMIT` = `f4bbe61b-REV3` / `f4bbe61b-REV2`. F8: the pin revision rides in the commit token; match it by prefix.
+- `KRABBY_FW_COMMIT` = `53f2788a-REV3` / `53f2788a-REV2`. F8: the pin revision rides in the commit token; match it by prefix.
 
 They come from a temporary `firmware/arduino/version.h`: the three defines (`KRABBY_FW_VERSION`, `KRABBY_FW_BRANCH`, `KRABBY_FW_COMMIT_ID`) followed by the committed file's full contents, so the pin-revision logic survives. It was restored with `git checkout -- firmware/arduino/version.h` after each build; the committed file still reads "dev-local".
 
 | File | Board | sha256 | Flash | RAM (static) | Free RAM (compile-time) |
 |---|---|---|---|---|---|
-| `hallcal-1130_rev3.hex` | PIN_REV 3 (quadrature halls) | `088fac28ba7492be415d0cea8759953d159199cd16a76d76e874aabc1e457a85` | 95,702 B | 4,905 B | **3,287 B** |
-| `hallcal-1130_rev2.hex` | PIN_REV 2 (pots only) | `2a1f878a2ec7c12abe447ec810a57684f3361553fe80cbc5c3152bca58966e49` | 92,954 B | 4,883 B | **3,309 B** |
+| `hallcal-1130_rev3.hex` | PIN_REV 3 (quadrature halls) | `76a94cdee8b057696595daf41317cf2eafc8146aa76f88be40f84ccb10d7b906` | 96,736 B | 4,910 B | **3,282 B** |
+| `hallcal-1130_rev2.hex` | PIN_REV 2 (pots only) | `a690ff4e67051da4f8603b6645cae756afd1d83a6b55e29697c289ad494b1867` | 93,986 B | 4,888 B | **3,304 B** |
 
 **Untagged comparison** (same commit, the committed "dev-local" `version.h`):
-- Rev 3: 95,656 B flash, 4,863 B RAM, 3,329 B free.
-- Rev 2: 92,908 B flash, 4,841 B RAM, 3,351 B free.
+- Rev 3: 96,690 B flash, 4,868 B RAM, 3,324 B free.
+- Rev 2: 93,940 B flash, 4,846 B RAM, 3,346 B free.
 
 The tagged builds are 46 B larger in flash and 42 B in RAM, which is the version strings. Both tagged hexes stay above the 3,000 B free-RAM floor, which applies to the compile-time figure (owner decision F5).
 
-The compile-time figure does not include heap objects. The sketch creates the six `LinearActuator`s and the `ActuatorManager` with `new`. fw3 adds about 7 B per actuator and about 40 B to the manager there.
+**Heap.** The compile-time figure excludes heap objects. The sketch creates the six `LinearActuator`s and the `ActuatorManager` (with its `LegCalibration`) with `new`, so the base's heap is excluded too. fw3 adds about 16 B per actuator (96 B for six) and about 85-90 B to the manager and its sequencer there, about 185 B in all. The loop-activity stamp (5 B) is static and is in the compile-time figure.
 
 For reference, the base `9922c9e3` was 84,968 / 4,825 / 3,367 (Rev 3) and 82,152 / 4,803 / 3,389 (Rev 2), both untagged.
 
@@ -46,7 +48,9 @@ For reference, the base `9922c9e3` was 84,968 / 4,825 / 3,367 (Rev 3) and 82,152
 | `ACTUATOR_ENC_KP` / `_SMALL_ERROR_EDGES` / `_SMALL_START_PWM` / `_SMALL_MAX_PWM` | 1.0 / 60 / 30 / 59 | D9 |
 | `ACTUATOR_ENC_ERR_DEADBAND_EDGES` / `_STOP_EDGES` / `_MAX_REVERSALS` | 8 / 4 / 1 | D9 |
 | `ACTUATOR_ENC_REST_MS` / `ACTUATOR_ENC_MAX_REST_RESTORES` | 500 / 3 | D9 (review F-4, N-3) |
-| `ACTUATOR_SERIAL_LINE_TIMEOUT_MS` | 100 | the command ports' Stream timeout (D12) |
+| `ACTUATOR_ENC_MAX_CORRECTIONS` / `ACTUATOR_ENC_CORRECTION_REFILL_MS` | 3 / 2000 | D9 (host review A2; round-2 review F2) |
+| `CAL_KNEE_PARK_HOME_FRAME_MAX_EDGES` | 304 | D5, the park window cap (host review A3) |
+| `ACTUATOR_SERIAL_LINE_TIMEOUT_MS` | 100 | the command ports' Stream timeout, and the cut-short threshold for T, B, J and C (D12) |
 | `CAL_FOLLOWER_LINE_WINDOW_START_MS` / `_END_MS` / `_STALE_TELEMETRY_MS` | 15 / 35 / 120 | D10 |
 | `CAL_RESULT_REPEAT_MS` | 1000 | D10 |
 

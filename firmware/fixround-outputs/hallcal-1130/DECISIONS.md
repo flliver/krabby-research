@@ -444,7 +444,7 @@ Not closed by either round, and not closable here:
 - the tk GUI tests (no tkinter on the build host; the laptop's Docker run must run them);
 - the LSM6DS3 path on hardware;
 - the three AVR-only `setTimeout` lines (no native build compiles them);
-- the free-RAM gate does not see heap objects. The six `LinearActuator`s and the `ActuatorManager` (with its `LegCalibration`) are allocated with `new`, so the compile-time free RAM excludes the base's heap as well as fw3's additions. fw3 adds about 14 B per actuator (84 B for six) and about 85 B to the manager and its sequencer, **about 170 B of heap in all**: the host counted about 158 B before this round's few bytes. The first draft's "about 7 B and 40 B" was wrong. The loop-activity stamp (5 B) is static and is in the compile-time figure.
+- the free-RAM gate does not see heap objects. The six `LinearActuator`s and the `ActuatorManager` (with its `LegCalibration`) are allocated with `new`, so the compile-time free RAM excludes the base's heap as well as fw3's additions. fw3 adds about 16 B per actuator (96 B for six; round 2's correction count and its refill clock included) and about 85-90 B to the manager and its sequencer, **about 185 B of heap in all**: the host counted about 158 B before round 2's few bytes. The first draft's "about 7 B and 40 B" was wrong. The loop-activity stamp (5 B) is static and is in the compile-time figure.
 
 ## 7. Host review 1 (HOST_REVIEW_1.md, on 4a986945) and what this round did
 
