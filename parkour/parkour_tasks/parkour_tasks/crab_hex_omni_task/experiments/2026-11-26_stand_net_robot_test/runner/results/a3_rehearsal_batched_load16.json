@@ -1,0 +1,1296 @@
+{
+ "python": "3.12.3",
+ "delivery": "batched",
+ "load": 16,
+ "sessions": {
+  "main": {
+   "strokes": {
+    "FLKL": 765,
+    "FRKL": 785,
+    "RLKL": 790,
+    "MLKL": 801,
+    "RRKL": 780,
+    "MRKL": 770
+   },
+   "checks": {
+    "boot_lines_before_seek_ignored": {
+     "pass": true,
+     "note": "a boot banner + ROLE_HINT injected before C SEEK did not abort"
+    },
+    "homes_recovered_nonzero": {
+     "pass": true,
+     "homes": {
+      "FLHL": 416.0,
+      "FRHL": 380.0,
+      "MLHL": 398.0,
+      "MRHL": 390.0,
+      "RLHL": 400.0,
+      "RRHL": 379.0,
+      "FLKL": -492.0,
+      "FRKL": -493.0,
+      "MLKL": -474.0,
+      "MRKL": -457.0,
+      "RLKL": -480.0,
+      "RRKL": -503.0
+     }
+    },
+    "version_line": {
+     "pass": true
+    },
+    "shadow_sends_no_T": {
+     "pass": true,
+     "shadow_steps": 41
+    },
+    "hold_resends_fixed_targets": {
+     "pass": true,
+     "n_T": 30
+    },
+    "bridge_oracle_0.80": {
+     "pass": true,
+     "t_line": "T FLHL 0.371 FLKL 0.599 FRHL 0.371 FRKL 0.610 MLHL 0.371 MLKL 0.617 MRHL 0.371 MRKL 0.602 RLHL 0.371 RLKL 0.612 RRHL 0.3",
+     "fw_minus_oracle": {
+      "FLHL": -0.8999999999999773,
+      "FRHL": -0.8999999999999773,
+      "MLHL": -0.8999999999999773,
+      "MRHL": -0.8999999999999773,
+      "RLHL": -0.8999999999999773,
+      "RRHL": -0.8999999999999773,
+      "FLKL": 0.5,
+      "FRKL": 0.5,
+      "MLKL": 0.5,
+      "MRKL": 0.5,
+      "RLKL": 0.5,
+      "RRKL": 0.5
+     },
+     "plant_minus_target": {
+      "FLHL": 19.3,
+      "FRHL": 19.3,
+      "MLHL": 19.3,
+      "MRHL": 19.3,
+      "RLHL": 19.3,
+      "RRHL": 19.3,
+      "FLKL": 18.6,
+      "FRKL": 18.6,
+      "MLKL": 18.6,
+      "MRKL": 18.6,
+      "RLKL": 18.6,
+      "RRKL": 18.6
+     }
+    },
+    "bridge_oracle_0.9134": {
+     "pass": true,
+     "t_line": "T FLHL 0.500 FLKL 0.491 FRHL 0.500 FRKL 0.504 MLHL 0.500 MLKL 0.514 MRHL 0.500 MRKL 0.494 RLHL 0.500 RLKL 0.507 RRHL 0.5",
+     "fw_minus_oracle": {
+      "FLHL": -0.5,
+      "FRHL": -0.5,
+      "MLHL": -0.5,
+      "MRHL": -0.5,
+      "RLHL": -0.5,
+      "RRHL": -0.5,
+      "FLKL": 0.5,
+      "FRKL": 0.5,
+      "MLKL": 0.5,
+      "MRKL": 0.5,
+      "RLKL": 0.5,
+      "RRKL": 0.5
+     },
+     "plant_minus_target": {
+      "FLHL": -19.3,
+      "FRHL": -19.3,
+      "MLHL": -19.3,
+      "MRHL": -19.3,
+      "RLHL": -19.3,
+      "RRHL": -19.3,
+      "FLKL": -19.0,
+      "FRKL": -19.0,
+      "MLKL": -19.0,
+      "MRKL": -19.0,
+      "RLKL": -19.0,
+      "RRKL": -19.0
+     }
+    },
+    "obs_readback_oracle_0.80": {
+     "pass": true,
+     "hip": [
+      -0.1998,
+      -0.1998,
+      -0.1998,
+      -0.1998,
+      -0.1998,
+      -0.1998
+     ],
+     "knee": [
+      0.1805,
+      -0.1802,
+      0.1805,
+      -0.1829,
+      0.1829,
+      -0.1828
+     ],
+     "want_hip": -0.1993,
+     "want_knee": [
+      0.181,
+      -0.181,
+      0.181,
+      -0.181,
+      0.181,
+      -0.181
+     ]
+    },
+    "operator_h": {
+     "pass": true,
+     "line": "H sent (operator). Disarmed: 'arm' to re-arm.",
+     "latency_s": 0.103,
+     "h_on_wire_s": 0.006,
+     "t_after_h": 0,
+     "rearm_refusals": 0,
+     "t_after_rearm_before_mode": 0
+    },
+    "rule_err_line": {
+     "pass": true,
+     "line": "ABORT -> H sent: err_line: ERR STALL FLHL",
+     "latency_s": 0.363,
+     "h_on_wire_s": 0.268,
+     "t_after_h": 0,
+     "rearm_refusals": 0,
+     "t_after_rearm_before_mode": 0
+    },
+    "rule_err_fwd_armed": {
+     "pass": true,
+     "line": "ABORT -> H sent: err_fwd_armed: ERR FWD RIGHT: line overflow (>337 B), discarded (a follower line was lost while armed: it may have been an ERR STALL)",
+     "latency_s": 0.247,
+     "h_on_wire_s": 0.15,
+     "t_after_h": 0,
+     "rearm_refusals": 0,
+     "t_after_rearm_before_mode": 0
+    },
+    "err_fwd_disarmed_is_counted_not_an_h": {
+     "pass": true,
+     "h": 0,
+     "events": [
+      "line_err_fwd"
+     ]
+    },
+    "rule_boot_banner": {
+     "pass": true,
+     "line": "ABORT -> H sent: boot_or_role: Krabby Ready Rev3. FLHY",
+     "latency_s": 0.188,
+     "h_on_wire_s": 0.097,
+     "t_after_h": 0,
+     "rearm_refusals": 0,
+     "t_after_rearm_before_mode": 0
+    },
+    "rule_role_line": {
+     "pass": true,
+     "line": "ABORT -> H sent: boot_or_role: ROLE:LEFT",
+     "latency_s": 0.277,
+     "h_on_wire_s": 0.183,
+     "t_after_h": 0,
+     "rearm_refusals": 0,
+     "t_after_rearm_before_mode": 0
+    },
+    "rule_sens_left_E": {
+     "pass": true,
+     "line": "ABORT -> H sent: sens_left_E: FLHL E->x",
+     "latency_s": 0.173,
+     "h_on_wire_s": 0.08,
+     "t_after_h": 0,
+     "rearm_refusals": 0,
+     "t_after_rearm_before_mode": 0
+    },
+    "rule_nan_position": {
+     "pass": true,
+     "line": "ABORT -> H sent: nan_position: FLHL",
+     "latency_s": 0.141,
+     "h_on_wire_s": 0.049,
+     "t_after_h": 0,
+     "rearm_refusals": 0,
+     "t_after_rearm_before_mode": 0
+    },
+    "rule_follower_age": {
+     "pass": true,
+     "line": "ABORT -> H sent: telemetry_age: LEFT: no line for 6 FRONT frames (limit 3, ~306 ms of board time)",
+     "latency_s": 0.417,
+     "h_on_wire_s": 0.323,
+     "t_after_h": 0,
+     "rearm_refusals": 0,
+     "t_after_rearm_before_mode": 0
+    },
+    "rule_loop_stall": {
+     "pass": true,
+     "line": "ABORT -> H sent: loop_stall: 353 ms between runner loop passes (limit 100 ms)",
+     "latency_s": 0.451,
+     "h_on_wire_s": 0.351,
+     "t_after_h": 0,
+     "rearm_refusals": 0,
+     "t_after_rearm_before_mode": 0
+    },
+    "c1_knee_t_refused_with_its_hip_out": {
+     "pass": true,
+     "refusals": 3,
+     "t_lines": 0
+    },
+    "rule_wrong_way": {
+     "pass": true,
+     "line": "ABORT -> H sent: wrong_way: FLHL error 154 > planned travel 127 + stop band 20 + margin 6",
+     "latency_s": 1.07,
+     "h_on_wire_s": 0.979,
+     "t_after_h": 0,
+     "rearm_refusals": 0,
+     "t_after_rearm_before_mode": 0
+    },
+    "rule_envelope_table": {
+     "pass": true,
+     "line": "ABORT -> H sent: wrong_way: FLHL error grew to 61 (min 0) past the stop band 20 with the target still; envelope: FLHL measured 595 > table limit 560 + 20",
+     "latency_s": 0.187,
+     "h_on_wire_s": 0.093,
+     "t_after_h": 0,
+     "rearm_refusals": 0,
+     "t_after_rearm_before_mode": 0
+    },
+    "rule_pre_stall_step_target": {
+     "pass": true,
+     "line": "ABORT -> H sent: pre_stall: FLHL PWM >= 60 with 0 edges over 0.53 s",
+     "latency_s": 0.924,
+     "h_on_wire_s": 0.833,
+     "t_after_h": 0
+    },
+    "step_target_pre_stall_before_firmware_stall": {
+     "pass": true,
+     "err_stall_lines": [],
+     "sens_FLHL": [
+      "SENS FRONT FLHY:? FLHL:E FLKL:E FRHY:? FRHL:E FRKL:E"
+     ]
+    },
+    "ramped_blocked_joint_aborts": {
+     "pass": true,
+     "first": "pre_stall",
+     "expected": "ERR STALL first (PLAN)",
+     "err_stall_lines": [
+      "ERR STALL FLHL"
+     ],
+     "line": "SAY ABORT -> H sent: pre_stall: FLHL PWM >= 60 with 0 edges over 0.69 s"
+    },
+    "s2_lost_h_is_caught_and_resent": {
+     "pass": true,
+     "dropped": 3,
+     "still_driven": [
+      "SAY !!! STILL DRIVEN - CUT POWER: ['FLHL', 'FRHL', 'MLHL', 'MRHL', 'RLHL', 'RRHL', 'FLKL', 'FRKL', 'MLKL', 'MRKL', 'RLKL', 'RRKL'] still drive after H (H re-sent) !!!"
+     ],
+     "driven_at_end": [],
+     "h_on_wire_after": 4
+    },
+    "m1_arm_refused_after_a_dirty_watch": {
+     "pass": true,
+     "line": "SAY STOP AND ASK (H sent): after the last H a joint kept driving or was not verified ({'clean': False, 'driven': ['FLHL', 'FLKL', 'FRHL', 'FRKL', 'MLHL', 'MLKL'",
+     "h_after": 3,
+     "t_after": 0
+    },
+    "c1_timed_jogs": {
+     "pass": true,
+     "jogs": [
+      {
+       "pwm": 80,
+       "h_after_s": 0.5
+      },
+      {
+       "pwm": 100,
+       "h_after_s": 0.5
+      },
+      {
+       "pwm": 128,
+       "h_after_s": 0.5
+      },
+      {
+       "pwm": 150,
+       "h_after_s": 0.5
+      }
+     ],
+     "pre_stall_logged_not_aborted": [
+      [],
+      [],
+      [],
+      []
+     ],
+     "aborts": []
+    },
+    "c1_loaded_step_breaks_away": {
+     "pass": true,
+     "loaded": {
+      "step_edges": 64,
+      "from": 534.0,
+      "to": 470.0,
+      "broke_away": true,
+      "pwm_at_breakaway": -60,
+      "final_counts": 489.0,
+      "t": 1796095090.9432597,
+      "kind": "c1_loaded_step"
+     }
+    },
+    "rule_tilt_floor": {
+     "pass": true,
+     "line": "ABORT -> H sent: tilt: roll +0.150 pitch -0.000 rad (limit 0.1)",
+     "latency_s": 0.35,
+     "h_on_wire_s": 0.253,
+     "t_after_h": 0,
+     "rearm_refusals": 0,
+     "t_after_rearm_before_mode": 0
+    },
+    "floor_lagging_hip_aborts": {
+     "pass": true,
+     "line": "ABORT -> H sent: residual: at or past the 0.25 floor residual limit: [('FLHL', 0.259), ('FLKL', -0.258)]",
+     "latency_s": 0.907,
+     "h_on_wire_s": 0.813,
+     "t_after_h": 0
+    },
+    "floor_lagging_hip_rule_is_residual_or_leg_spread": {
+     "pass": true,
+     "first": [
+      "residual: at or past the 0.25 floor residual limit: [('FLHL', 0.259), ('FLKL', -0.258)]"
+     ]
+    },
+    "s4_floor_raw_step_refused_after_floor_h": {
+     "pass": true,
+     "refusals": 5,
+     "t_lines": 0,
+     "hips_at_h": [
+      414,
+      414,
+      414,
+      414,
+      414,
+      414
+     ],
+     "h_line": "H sent (operator). Disarmed: 'arm' to re-arm.",
+     "want_hip_0_80": 396.9,
+     "ramps": [
+      {
+       "attempt": 0,
+       "plant_breakaway_pwm": 60,
+       "aborted": null,
+       "max_residual": 0.18
+      }
+     ]
+    },
+    "rule_floor_envelope_commanded": {
+     "pass": true,
+     "line": "ABORT -> H sent: bridge: commanded hip outside the floor envelope 337-594 counts: {'FLHL': 334.6, 'FRHL': 334.6, 'MLHL': 334.6, 'MRHL': 334.6, 'RLHL': 334.6, 'RRHL': 334.6}",
+     "latency_s": 2.007,
+     "h_on_wire_s": 1.912,
+     "t_after_h": 0
+    },
+    "rehome_from_floor_stage": {
+     "pass": true,
+     "aborts": []
+    },
+    "err_fwd_during_c_seek_no_h": {
+     "pass": true,
+     "h_during_seek": 0
+    },
+    "exit_quit": {
+     "pass": true,
+     "rc": 0,
+     "h_after_quit": 4
+    },
+    "no_torn_lines": {
+     "pass": true,
+     "torn": 0,
+     "first": []
+    }
+   },
+   "seek_wall_s": 11.15152645111084,
+   "b2_blocked_quiet_stop_prompts": 0,
+   "step_blocked_home_lost": false,
+   "ramped_blocked_first": "pre_stall",
+   "ramped_blocked_home_lost": true,
+   "floor_lagging_hip_first_rule": [
+    "residual: at or past the 0.25 floor residual limit: [('FLHL', 0.259), ('FLKL', -0.258)]"
+   ],
+   "floor_080_ramp": [
+    {
+     "attempt": 0,
+     "plant_breakaway_pwm": 60,
+     "aborted": null,
+     "max_residual": 0.18
+    }
+   ],
+   "plant_fallbacks": 777,
+   "batched_delivery": {
+    "batches": 1501,
+    "gap_p50_s": 0.16,
+    "gap_max_s": 0.42,
+    "seed": 371109077,
+    "offset": 4871
+   },
+   "service_gaps": {
+    "over_30ms": 33,
+    "armed_over_30ms": 1,
+    "max_armed": [
+     0.3527,
+     true,
+     "run"
+    ],
+    "top_armed": [
+     [
+      0.3527,
+      true,
+      "run"
+     ]
+    ],
+    "recorder_rows_dropped": 0,
+    "err_fwd": {
+     "LEFT": 1,
+     "RIGHT": 2
+    },
+    "batches": {
+     "gaps_s": {
+      "n": 1471,
+      "p50": 0.159638655022718,
+      "p99": 0.33055695600342005,
+      "max": 0.5284823590191081,
+      "p95": 0.32991701806895435
+     },
+     "lines_per_batch": {
+      "n": 1471,
+      "p50": 9,
+      "p99": 84,
+      "max": 118,
+      "p95": 58
+     },
+     "span_s": {
+      "n": 1471,
+      "p50": 0.004388414905406535,
+      "p99": 0.04837818304076791,
+      "max": 0.06629816594067961,
+      "p95": 0.03270741400774568
+     }
+    },
+    "dist_all": {
+     "n": 75180,
+     "p50": 0.0035,
+     "p99": 0.0045,
+     "p999": 0.006,
+     "max": 0.3527,
+     "over_limit": 33,
+     "limit_s": 0.1
+    },
+    "dist_armed": {
+     "n": 40160,
+     "p50": 0.0035,
+     "p99": 0.0045,
+     "p999": 0.006,
+     "max": 0.3527,
+     "over_limit": 1,
+     "limit_s": 0.1
+    },
+    "t": 1796095161.7616136,
+    "kind": "service_gaps"
+   },
+   "injected_stalls": 1
+  },
+  "leg_spread": {
+   "strokes": {
+    "FLKL": 765,
+    "FRKL": 785,
+    "RLKL": 790,
+    "MLKL": 801,
+    "RRKL": 780,
+    "MRKL": 770
+   },
+   "checks": {
+    "rule_leg_spread_floor": {
+     "pass": true,
+     "line": "ABORT -> H sent: leg_spread: RRHL 31 edges ahead of FLHL (limit 30)",
+     "latency_s": 1.739,
+     "h_on_wire_s": 1.645,
+     "t_after_h": 0,
+     "rearm_refusals": 0,
+     "t_after_rearm_before_mode": 0
+    },
+    "exit_quit": {
+     "pass": true,
+     "rc": 0,
+     "h_after_quit": 4
+    },
+    "no_torn_lines": {
+     "pass": true,
+     "torn": 0,
+     "first": []
+    }
+   },
+   "seek_wall_s": 11.365496635437012,
+   "leg_spread_ramp_max_residual": 0.194,
+   "plant_fallbacks": 280,
+   "batched_delivery": {
+    "batches": 278,
+    "gap_p50_s": 0.11,
+    "gap_max_s": 0.41,
+    "seed": 1032549761,
+    "offset": 7279
+   },
+   "service_gaps": {
+    "over_30ms": 3,
+    "armed_over_30ms": 0,
+    "max_armed": null,
+    "top_armed": [],
+    "recorder_rows_dropped": 0,
+    "err_fwd": {
+     "LEFT": 0,
+     "RIGHT": 0
+    },
+    "batches": {
+     "gaps_s": {
+      "n": 268,
+      "p50": 0.10968195309396833,
+      "p99": 0.3500901140505448,
+      "max": 0.4104227020870894,
+      "p95": 0.32960984797682613
+     },
+     "lines_per_batch": {
+      "n": 268,
+      "p50": 9,
+      "p99": 86,
+      "max": 113,
+      "p95": 42
+     },
+     "span_s": {
+      "n": 268,
+      "p50": 0.004365374916233122,
+      "p99": 0.05279677303042263,
+      "max": 0.06765610899310559,
+      "p95": 0.026532046031206846
+     }
+    },
+    "dist_all": {
+     "n": 9710,
+     "p50": 0.0035,
+     "p99": 0.004,
+     "p999": 0.0045,
+     "max": 0.1006,
+     "over_limit": 3,
+     "limit_s": 0.1
+    },
+    "dist_armed": {
+     "n": 4677,
+     "p50": 0.0035,
+     "p99": 0.0045,
+     "p999": 0.0045,
+     "max": 0.0053,
+     "over_limit": 0,
+     "limit_s": 0.1
+    },
+    "t": 1796095196.290937,
+    "kind": "service_gaps"
+   },
+   "injected_stalls": 0
+  },
+  "residual": {
+   "strokes": {
+    "FLKL": 765,
+    "FRKL": 785,
+    "RLKL": 790,
+    "MLKL": 801,
+    "RRKL": 780,
+    "MRKL": 770
+   },
+   "checks": {
+    "rule_residual_floor_before_send": {
+     "pass": true,
+     "line": "SAY ABORT -> H sent: residual: at or past the 0.015 floor residual limit: [('FLHL', 0.041), ('MLHL', -0.024), ('RLHL', 0.03), ('FLKL', -0.041), ('MLKL', 0.024), ('RLKL', -0.03)]",
+     "t_lines": 0
+    },
+    "exit_quit": {
+     "pass": true,
+     "rc": 0,
+     "h_after_quit": 4
+    },
+    "no_torn_lines": {
+     "pass": true,
+     "torn": 0,
+     "first": []
+    }
+   },
+   "seek_wall_s": 11.608623743057251,
+   "plant_fallbacks": 286,
+   "batched_delivery": {
+    "batches": 144,
+    "gap_p50_s": 0.157,
+    "gap_max_s": 0.412,
+    "seed": 747289927,
+    "offset": 4386
+   },
+   "service_gaps": {
+    "over_30ms": 3,
+    "armed_over_30ms": 0,
+    "max_armed": null,
+    "top_armed": [],
+    "recorder_rows_dropped": 0,
+    "err_fwd": {
+     "LEFT": 0,
+     "RIGHT": 0
+    },
+    "batches": {
+     "gaps_s": {
+      "n": 119,
+      "p50": 0.1575343559961766,
+      "p99": 0.36308186303358525,
+      "max": 0.41307081596460193,
+      "p95": 0.359661997994408
+     },
+     "lines_per_batch": {
+      "n": 119,
+      "p50": 19,
+      "p99": 98,
+      "max": 119,
+      "p95": 91
+     },
+     "span_s": {
+      "n": 119,
+      "p50": 0.009752609068527818,
+      "p99": 0.05341592594049871,
+      "max": 0.06592992600053549,
+      "p95": 0.051354476949200034
+     }
+    },
+    "dist_all": {
+     "n": 6514,
+     "p50": 0.0035,
+     "p99": 0.0035,
+     "p999": 0.0035,
+     "max": 0.1016,
+     "over_limit": 3,
+     "limit_s": 0.1
+    },
+    "dist_armed": {
+     "n": 1838,
+     "p50": 0.0035,
+     "p99": 0.0035,
+     "p999": 0.0035,
+     "max": 0.005,
+     "over_limit": 0,
+     "limit_s": 0.1
+    },
+    "t": 1796095222.0864873,
+    "kind": "service_gaps"
+   },
+   "injected_stalls": 0
+  },
+  "exit_sigterm": {
+   "strokes": {
+    "FLKL": 765,
+    "FRKL": 785,
+    "RLKL": 790,
+    "MLKL": 801,
+    "RRKL": 780,
+    "MRKL": 770
+   },
+   "checks": {
+    "exit_sigterm_sends_h": {
+     "pass": true,
+     "rc": 1,
+     "h": 4
+    },
+    "no_torn_lines": {
+     "pass": true,
+     "torn": 0,
+     "first": []
+    }
+   },
+   "seek_wall_s": 11.532678842544556,
+   "plant_fallbacks": 268,
+   "batched_delivery": {
+    "batches": 172,
+    "gap_p50_s": 0.11,
+    "gap_max_s": 0.412,
+    "seed": 854954984,
+    "offset": 4031
+   },
+   "service_gaps": {
+    "over_30ms": 1,
+    "armed_over_30ms": 0,
+    "max_armed": null,
+    "top_armed": [],
+    "recorder_rows_dropped": 0,
+    "err_fwd": {
+     "LEFT": 0,
+     "RIGHT": 0
+    },
+    "batches": {
+     "gaps_s": {
+      "n": 160,
+      "p50": 0.11005415592808276,
+      "p99": 0.31971779908053577,
+      "max": 0.41250764508731663,
+      "p95": 0.21032599604222924
+     },
+     "lines_per_batch": {
+      "n": 160,
+      "p50": 13,
+      "p99": 80,
+      "max": 106,
+      "p95": 44
+     },
+     "span_s": {
+      "n": 160,
+      "p50": 0.006315113976597786,
+      "p99": 0.04307447304017842,
+      "max": 0.05956316099036485,
+      "p95": 0.022468226961791515
+     }
+    },
+    "dist_all": {
+     "n": 5677,
+     "p50": 0.0035,
+     "p99": 0.0035,
+     "p999": 0.004,
+     "max": 0.1004,
+     "over_limit": 1,
+     "limit_s": 0.1
+    },
+    "dist_armed": {
+     "n": 1436,
+     "p50": 0.0035,
+     "p99": 0.0035,
+     "p999": 0.0035,
+     "max": 0.0036,
+     "over_limit": 0,
+     "limit_s": 0.1
+    },
+    "t": 1796095245.0897114,
+    "kind": "service_gaps"
+   },
+   "injected_stalls": 0
+  },
+  "exit_sigint": {
+   "strokes": {
+    "FLKL": 765,
+    "FRKL": 785,
+    "RLKL": 790,
+    "MLKL": 801,
+    "RRKL": 780,
+    "MRKL": 770
+   },
+   "checks": {
+    "exit_sigint_sends_h": {
+     "pass": true,
+     "rc": 0,
+     "h": 4
+    },
+    "no_torn_lines": {
+     "pass": true,
+     "torn": 0,
+     "first": []
+    }
+   },
+   "seek_wall_s": 11.676708459854126,
+   "plant_fallbacks": 292,
+   "batched_delivery": {
+    "batches": 143,
+    "gap_p50_s": 0.157,
+    "gap_max_s": 0.41,
+    "seed": 1069254008,
+    "offset": 5579
+   },
+   "service_gaps": {
+    "over_30ms": 1,
+    "armed_over_30ms": 0,
+    "max_armed": null,
+    "top_armed": [],
+    "recorder_rows_dropped": 0,
+    "err_fwd": {
+     "LEFT": 0,
+     "RIGHT": 0
+    },
+    "batches": {
+     "gaps_s": {
+      "n": 120,
+      "p50": 0.1574837720254436,
+      "p99": 0.34503033105283976,
+      "max": 0.41040645202156156,
+      "p95": 0.3205076550366357
+     },
+     "lines_per_batch": {
+      "n": 120,
+      "p50": 24,
+      "p99": 93,
+      "max": 107,
+      "p95": 79
+     },
+     "span_s": {
+      "n": 120,
+      "p50": 0.012315452098846436,
+      "p99": 0.05405831790994853,
+      "max": 0.059234853950329125,
+      "p95": 0.043511878000572324
+     }
+    },
+    "dist_all": {
+     "n": 5860,
+     "p50": 0.0035,
+     "p99": 0.0035,
+     "p999": 0.0035,
+     "max": 0.1003,
+     "over_limit": 1,
+     "limit_s": 0.1
+    },
+    "dist_armed": {
+     "n": 1512,
+     "p50": 0.0035,
+     "p99": 0.0035,
+     "p999": 0.0035,
+     "max": 0.0036,
+     "over_limit": 0,
+     "limit_s": 0.1
+    },
+    "t": 1796095268.6049643,
+    "kind": "service_gaps"
+   },
+   "injected_stalls": 0
+  },
+  "exit_exception": {
+   "strokes": {
+    "FLKL": 765,
+    "FRKL": 785,
+    "RLKL": 790,
+    "MLKL": 801,
+    "RRKL": 780,
+    "MRKL": 770
+   },
+   "checks": {
+    "exit_exception_sends_h": {
+     "pass": true,
+     "rc": 1,
+     "h": 3
+    },
+    "no_torn_lines": {
+     "pass": true,
+     "torn": 0,
+     "first": []
+    }
+   },
+   "plant_fallbacks": 261,
+   "batched_delivery": {
+    "batches": 109,
+    "gap_p50_s": 0.16,
+    "gap_max_s": 0.41,
+    "seed": 404240364,
+    "offset": 4657
+   },
+   "service_gaps": {
+    "over_30ms": 1,
+    "armed_over_30ms": 0,
+    "max_armed": null,
+    "top_armed": [],
+    "recorder_rows_dropped": 0,
+    "err_fwd": {
+     "LEFT": 0,
+     "RIGHT": 0
+    },
+    "batches": {
+     "gaps_s": {
+      "n": 95,
+      "p50": 0.15996999305207282,
+      "p99": 0.36969444900751114,
+      "max": 0.4103338469285518,
+      "p95": 0.3300740340491757
+     },
+     "lines_per_batch": {
+      "n": 95,
+      "p50": 29,
+      "p99": 92,
+      "max": 104,
+      "p95": 84
+     },
+     "span_s": {
+      "n": 95,
+      "p50": 0.01448352902662009,
+      "p99": 0.05328789597842842,
+      "max": 0.05804583500139415,
+      "p95": 0.046030470984987915
+     }
+    },
+    "dist_all": {
+     "n": 5798,
+     "p50": 0.0035,
+     "p99": 0.0035,
+     "p999": 0.004,
+     "max": 0.1003,
+     "over_limit": 1,
+     "limit_s": 0.1
+    },
+    "dist_armed": {
+     "n": 1449,
+     "p50": 0.0035,
+     "p99": 0.0035,
+     "p999": 0.0035,
+     "max": 0.0034,
+     "over_limit": 0,
+     "limit_s": 0.1
+    },
+    "t": 1796095291.9905493,
+    "kind": "service_gaps"
+   },
+   "injected_stalls": 0
+  },
+  "exit_kill": {
+   "strokes": {
+    "FLKL": 765,
+    "FRKL": 785,
+    "RLKL": 790,
+    "MLKL": 801,
+    "RRKL": 780,
+    "MRKL": 770
+   },
+   "checks": {
+    "kill_leaves_last_T_in_force": {
+     "pass": true,
+     "h_after_kill": 0,
+     "flhl_at_kill": 484.8,
+     "flhl_3s_later": 438.4,
+     "last_t_target": 419
+    },
+    "no_torn_lines": {
+     "pass": true,
+     "torn": 0,
+     "first": []
+    }
+   },
+   "seek_wall_s": 11.583676815032959,
+   "plant_fallbacks": 302,
+   "batched_delivery": {
+    "batches": 134,
+    "gap_p50_s": 0.158,
+    "gap_max_s": 0.41,
+    "seed": 846211615,
+    "offset": 1342
+   },
+   "service_gaps": null,
+   "injected_stalls": 0
+  },
+  "knee_breakaway75": {
+   "strokes": {
+    "FLKL": 765,
+    "FRKL": 785,
+    "RLKL": 790,
+    "MLKL": 801,
+    "RRKL": 780,
+    "MRKL": 770
+   },
+   "checks": {
+    "knee_ramp_stall_breakaway75": {
+     "pass": true,
+     "stalled": [
+      "FLKL",
+      "FRKL",
+      "MLKL",
+      "MRKL",
+      "RLKL",
+      "RRKL"
+     ],
+     "line": "SAY ABORT -> H sent: err_line: ERR STALL FLKL; err_line: ERR STALL FRKL; sens_left_E: FLKL E->x; sens_left_E: FRKL E->x; err_line: ERR STALL RLKL; err_line: ERR",
+     "after_s": 1.84
+    },
+    "rehome_after_a_real_stall": {
+     "pass": true,
+     "home_lost_lines": [
+      "SENS FRONT FLHY:? FLHL:E FLKL:x FRHY:? FRHL:E FRKL:x",
+      "SENS LEFT RLHY:? RLHL:E RLKL:x MLHY:? MLHL:E MLKL:x"
+     ],
+     "knees_after": {
+      "FLKL": "E",
+      "FRKL": "E",
+      "MLKL": "E",
+      "MRKL": "E",
+      "RLKL": "E",
+      "RRKL": "E"
+     }
+    },
+    "exit_quit": {
+     "pass": true,
+     "rc": 0,
+     "h_after_quit": 4
+    },
+    "no_torn_lines": {
+     "pass": true,
+     "torn": 0,
+     "first": []
+    }
+   },
+   "seek_wall_s": 11.617686986923218,
+   "stalled": [
+    "FLKL",
+    "FRKL",
+    "MLKL",
+    "MRKL",
+    "RLKL",
+    "RRKL"
+   ],
+   "plant_fallbacks": 344,
+   "batched_delivery": {
+    "batches": 327,
+    "gap_p50_s": 0.112,
+    "gap_max_s": 0.412,
+    "seed": 449661559,
+    "offset": 5297
+   },
+   "service_gaps": {
+    "over_30ms": 2,
+    "armed_over_30ms": 0,
+    "max_armed": null,
+    "top_armed": [],
+    "recorder_rows_dropped": 0,
+    "err_fwd": {
+     "LEFT": 0,
+     "RIGHT": 0
+    },
+    "batches": {
+     "gaps_s": {
+      "n": 311,
+      "p50": 0.11249686498194933,
+      "p99": 0.33002239104826003,
+      "max": 0.412406655959785,
+      "p95": 0.3153695350047201
+     },
+     "lines_per_batch": {
+      "n": 311,
+      "p50": 15,
+      "p99": 88,
+      "max": 115,
+      "p95": 79
+     },
+     "span_s": {
+      "n": 311,
+      "p50": 0.00702213600743562,
+      "p99": 0.04883549001533538,
+      "max": 0.06555801501963288,
+      "p95": 0.04362185497302562
+     }
+    },
+    "dist_all": {
+     "n": 13175,
+     "p50": 0.0035,
+     "p99": 0.0035,
+     "p999": 0.0045,
+     "max": 0.1008,
+     "over_limit": 2,
+     "limit_s": 0.1
+    },
+    "dist_armed": {
+     "n": 3205,
+     "p50": 0.0035,
+     "p99": 0.0035,
+     "p999": 0.0045,
+     "max": 0.0056,
+     "over_limit": 0,
+     "limit_s": 0.1
+    },
+    "t": 1796095365.2660449,
+    "kind": "service_gaps"
+   },
+   "injected_stalls": 0
+  }
+ },
+ "n_pass": 55,
+ "n_checks": 55,
+ "failed": [],
+ "wall_s": 443.6,
+ "service_gaps": {
+  "per_session": {
+   "main": {
+    "armed": {
+     "n": 40160,
+     "p50": 0.0035,
+     "p99": 0.0045,
+     "p999": 0.006,
+     "max": 0.3527,
+     "over_limit": 1,
+     "limit_s": 0.1
+    },
+    "all": {
+     "n": 75180,
+     "p50": 0.0035,
+     "p99": 0.0045,
+     "p999": 0.006,
+     "max": 0.3527,
+     "over_limit": 33,
+     "limit_s": 0.1
+    },
+    "injected_stalls": 1,
+    "armed_max_without_injected_s": 0.006,
+    "armed_over_limit_without_injected": 0,
+    "loop_stall_retries": []
+   },
+   "leg_spread": {
+    "armed": {
+     "n": 4677,
+     "p50": 0.0035,
+     "p99": 0.0045,
+     "p999": 0.0045,
+     "max": 0.0053,
+     "over_limit": 0,
+     "limit_s": 0.1
+    },
+    "all": {
+     "n": 9710,
+     "p50": 0.0035,
+     "p99": 0.004,
+     "p999": 0.0045,
+     "max": 0.1006,
+     "over_limit": 3,
+     "limit_s": 0.1
+    },
+    "injected_stalls": 0,
+    "armed_max_without_injected_s": 0.0045,
+    "armed_over_limit_without_injected": 0,
+    "loop_stall_retries": []
+   },
+   "residual": {
+    "armed": {
+     "n": 1838,
+     "p50": 0.0035,
+     "p99": 0.0035,
+     "p999": 0.0035,
+     "max": 0.005,
+     "over_limit": 0,
+     "limit_s": 0.1
+    },
+    "all": {
+     "n": 6514,
+     "p50": 0.0035,
+     "p99": 0.0035,
+     "p999": 0.0035,
+     "max": 0.1016,
+     "over_limit": 3,
+     "limit_s": 0.1
+    },
+    "injected_stalls": 0,
+    "armed_max_without_injected_s": 0.0035,
+    "armed_over_limit_without_injected": 0,
+    "loop_stall_retries": []
+   },
+   "exit_sigterm": {
+    "armed": {
+     "n": 1436,
+     "p50": 0.0035,
+     "p99": 0.0035,
+     "p999": 0.0035,
+     "max": 0.0036,
+     "over_limit": 0,
+     "limit_s": 0.1
+    },
+    "all": {
+     "n": 5677,
+     "p50": 0.0035,
+     "p99": 0.0035,
+     "p999": 0.004,
+     "max": 0.1004,
+     "over_limit": 1,
+     "limit_s": 0.1
+    },
+    "injected_stalls": 0,
+    "armed_max_without_injected_s": 0.0035,
+    "armed_over_limit_without_injected": 0,
+    "loop_stall_retries": []
+   },
+   "exit_sigint": {
+    "armed": {
+     "n": 1512,
+     "p50": 0.0035,
+     "p99": 0.0035,
+     "p999": 0.0035,
+     "max": 0.0036,
+     "over_limit": 0,
+     "limit_s": 0.1
+    },
+    "all": {
+     "n": 5860,
+     "p50": 0.0035,
+     "p99": 0.0035,
+     "p999": 0.0035,
+     "max": 0.1003,
+     "over_limit": 1,
+     "limit_s": 0.1
+    },
+    "injected_stalls": 0,
+    "armed_max_without_injected_s": 0.0035,
+    "armed_over_limit_without_injected": 0,
+    "loop_stall_retries": []
+   },
+   "exit_exception": {
+    "armed": {
+     "n": 1449,
+     "p50": 0.0035,
+     "p99": 0.0035,
+     "p999": 0.0035,
+     "max": 0.0034,
+     "over_limit": 0,
+     "limit_s": 0.1
+    },
+    "all": {
+     "n": 5798,
+     "p50": 0.0035,
+     "p99": 0.0035,
+     "p999": 0.004,
+     "max": 0.1003,
+     "over_limit": 1,
+     "limit_s": 0.1
+    },
+    "injected_stalls": 0,
+    "armed_max_without_injected_s": 0.0035,
+    "armed_over_limit_without_injected": 0,
+    "loop_stall_retries": []
+   },
+   "exit_kill": {
+    "armed": null,
+    "all": null,
+    "injected_stalls": 0,
+    "armed_max_without_injected_s": null,
+    "armed_over_limit_without_injected": 0,
+    "loop_stall_retries": []
+   },
+   "knee_breakaway75": {
+    "armed": {
+     "n": 3205,
+     "p50": 0.0035,
+     "p99": 0.0035,
+     "p999": 0.0045,
+     "max": 0.0056,
+     "over_limit": 0,
+     "limit_s": 0.1
+    },
+    "all": {
+     "n": 13175,
+     "p50": 0.0035,
+     "p99": 0.0035,
+     "p999": 0.0045,
+     "max": 0.1008,
+     "over_limit": 2,
+     "limit_s": 0.1
+    },
+    "injected_stalls": 0,
+    "armed_max_without_injected_s": 0.0045,
+    "armed_over_limit_without_injected": 0,
+    "loop_stall_retries": []
+   }
+  },
+  "worst": {
+   "armed_max_without_injected_s": 0.006,
+   "armed_p99_max_s": 0.0045,
+   "armed_p50_max_s": 0.0035,
+   "armed_over_limit_without_injected": 0,
+   "injected_stalls": 1
+  }
+ },
+ "floor_080_ramp": [
+  {
+   "attempt": 0,
+   "plant_breakaway_pwm": 60,
+   "aborted": null,
+   "max_residual": 0.18
+  }
+ ],
+ "accommodations": {},
+ "standing_harness_settings": {
+  "leg_spread": "the plant breaks away at PWM 30 (robot 60-80): isolates the spread from the floor residual, which the stale batched observation drives toward 0.25 first"
+ }
+}

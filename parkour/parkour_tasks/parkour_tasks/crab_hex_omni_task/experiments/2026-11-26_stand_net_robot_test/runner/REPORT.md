@@ -2,25 +2,27 @@
 
 REQ run1, 2026-11-26. Branch `stand-net-robot-runner`: f6a19e90 (robot-stand-network-retrain) with fw2's 0b2ccfe4 merged (tree 5eb2fafe, as the card said). Desktop only. CPU only throughout; no Isaac, no hardware, no downloads.
 
-**Results** (round 4, the final code):
+**Results** (round 5, the final code: cbeda0be and the REPORT commit after it):
 - **A2 passes in both desktop venvs.**
   - The golden reproduces: cams within 1.53e-5, hips and knees within 4.8e-6, and the deadband's zero pattern matches exactly on all 570 stand rows.
   - At pinned neutral rows, model_1500's largest hip or knee residual is 0.022, against the gate of 0.1.
-- **A3 passes 55 of 55 checks in both delivery modes** (round 4, B5): immediate (411.9 s) and batched at the laptop's measured read-batch gaps (430.0 s; 1736 batches, gap p50 0.12 s, max 0.45 s), 8 runner sessions each, loop stall at PLAN's 100 ms. It shows:
+- **A3 passes 55 of 55 checks in every gate run of round 5**: immediate (410.9 s), batched three times (431-433 s) and batched beside 16 busy CPU processes (443.6 s), with no accommodation in any; 8 runner sessions each, loop stall at PLAN's 100 ms. The batched runs replay the laptop's read-batch gaps from a random offset per session (delivered p50 0.157-0.160 s, max 0.413-0.42 s). It shows:
   - every abort rule A3 can drive fires (the few it cannot are unit-tested: see "Rules A3 does not exercise");
   - every exit the runner survives sends H, and no T goes out after an H until the operator re-arms;
   - a lost H is caught and re-sent (S2), and after that dirty watch `arm` refuses with a fresh H (M1);
   - on the floor, held at 0.80 m, no command sends a raw step (S4 / R1, C9); at the table no knee T goes out while its hip is above 560 (C1);
   - the bridge matches the oracle within 0.9 counts, and the plant at the oracle's 0.80 m counts reads the posture map back with SIDE applied;
-  - (round 4) every staleness rule and the post-H watch survive batched delivery with no false trip; ERR FWD aborts only while armed (not at the menu, not mid C SEEK); no torn or lost line reaches the runner.
-- **Unit tests** (6 runner files): 213 pass and 1 skips in isaac_venv; 212 pass and 2 skip in fwtest-venv; the slowest takes 6.7 s. No test can hang: a per-test 60 s wall-clock guard (a watchdog thread, faulthandler, SIGUSR1 into the main thread; no pytest-timeout), the rig's `service()` raises after 30 s, and the scripted console's fallback answers by prompt kind and ends the test after 4.
-- **The full `tests/unit` failure set equals base's** (82 cases, nothing new and nothing gone; round 4: 23 failed, 7553 passed, 195 skipped, 59 errors).
+  - every staleness rule and the post-H watch survive batched delivery with no false trip; ERR FWD aborts only while armed; no torn or lost line reaches the runner;
+  - (round 5) the runner's armed service-pass gaps stay at p50 3.5 ms, p99 4.5 ms, max 5.5-6.5 ms in every run, under load too (torch pinned to one thread).
+- **Unit tests** (6 runner files): 244 pass and 1 skips in isaac_venv; 243 pass and 2 skip in fwtest-venv; the slowest takes 6.7 s. No test can hang: a per-test 60 s wall-clock guard (a watchdog thread, faulthandler, SIGUSR1 into the main thread; no pytest-timeout), the rig's `service()` raises after 30 s, and the scripted console's fallback answers by prompt kind and ends the test after 4.
+- **The full `tests/unit` failure set equals base's** (82 cases, nothing new and nothing gone; round 5: 23 failed, 7584 passed, 195 skipped, 59 errors).
 - **Reviews:**
   - Round 1's fable·high review (21 issues) and the host's round-2 list (`HOST_REVIEW_1.md`) are fixed, except S9, which is open.
   - Round 2's own fable·high review found 13 issues, one a blocker; all are fixed or listed.
   - The host then found the blocking `flush()`, also fixed.
   - The host's round-3 list (`HOST_REVIEW_2.md`: M1-M3, C1-C11, the HOST-1 sheet row) is fixed; that round's fable·high review found 8 issues (2 majors), 7 fixed and 1 kept (it fails safe). See "Round 3".
-  - The host's round-4 list (`HOST_REVIEW_3.md`: B1-B5, M4, S3-2…S3-10, F7) is fixed; this round's fable·high review found 2 majors, 2 mediums, 4 minors and 4 nits, all fixed, and A3 then caught a flaw in the first major's fix (fixed). See "Round 4".
+  - The host's round-4 list (`HOST_REVIEW_3.md`: B1-B5, M4, S3-2…S3-10, F7) is fixed; that round's fable·high review found 2 majors, 2 mediums, 4 minors and 4 nits, all fixed. See "Round 4".
+  - The host's round-5 list (`HOST_REVIEW_4.md`: B1-B3, the mutation survivors, R4-2…R4-4, T4-x, F3) is done, none skipped; this round's fable·high review found 4 mediums, 6 minors and 2 nits, all fixed. See "Round 5".
 
 ## What was built, and where
 
@@ -39,7 +41,7 @@ All paths are under `experiments/2026-11-26_stand_net_robot_test/`.
 | `runner/snr/runner.py`, `steps.py` | One process, one port. The service loop, the start sequence, the shadow / hold / run modes, re-arm and re-home, and the B2-D3 step tools. |
 | `runner/config/` | `agent_SH_HW1124_FT_s19.json` (from agent.yaml, sha256-pinned), `runner_settings.json` (all thresholds, with the provisional ones listed), `session_template.json` (the six B1 strokes), and `make_agent_json.py` (desktop only). |
 | `runner/a2/a2_port_check.py` | A2: golden, neutral rows, sweep → `results/a2_<venv>.json`. |
-| `runner/a3/` | A3: `plant.py` (the 18-joint kinematic plant), `host.py` (three-board PTY host), `drive_runner.py` (the runner as a child process), `rehearse.py` (scenarios and checks) → `results/a3_rehearsal.json`; `--batched` replays the laptop's read-batch gaps (`batch_gaps_run4.json`) → `results/a3_rehearsal_batched.json`. |
+| `runner/a3/` | A3: `plant.py` (the 18-joint kinematic plant), `host.py` (three-board PTY host), `drive_runner.py` (the runner as a child process), `rehearse.py` (scenarios and checks) → `results/a3_rehearsal.json`; `--batched` replays the laptop's read-batch gaps (`batch_gaps_run4.json`, a random offset per session) → `results/a3_rehearsal_batched[_load<N>][_<tag>].json` (round 5: `_run1`-`_run3`, `_load16`); `--load N` runs N busy CPU processes beside it. |
 | `runner/OPERATOR_SHEET.md` | The one page for A4. |
 | `runner/HOST_REVIEW_1.md` … `_3.md` | The host's fix lists for rounds 2-4, committed as received. |
 | `runner/probe_refs/` | The audit's probe scripts, copied for reference (their paths still point at the audit tree). |
@@ -80,7 +82,7 @@ At neutral each knee residual is −SIDE × its hip residual, for example hips (
 
 ## A3: firmware-in-loop rehearsal (fwtest-venv)
 
-Command: `CUDA_VISIBLE_DEVICES= fwtest-venv/bin/python runner/a3/rehearse.py --out <dir> [--batched]`. Round 4's final runs: immediate 411.9 s (`results/a3_rehearsal.json`) and batched 430.0 s (`results/a3_rehearsal_batched.json`), 8 runner sessions each, 55 of 55 checks in both.
+Command: `CUDA_VISIBLE_DEVICES= fwtest-venv/bin/python runner/a3/rehearse.py --out <dir> [--batched] [--load N] [--tag T]`. Round 5's gate runs (see "Round 5"): immediate 410.9 s (`results/a3_rehearsal.json`), batched ×3 (`a3_rehearsal_batched_run{1,2,3}.json`) and batched under load (`a3_rehearsal_batched_load16.json`), 8 runner sessions each, 55 of 55 checks in all five. The summary line also prints the accommodations (anything the harness did to get past a runner abort; none in these runs), the service-pass gap distribution and the S4 ramp's residual. The table below is from round 4's runs except where a row says otherwise.
 
 **Batched delivery (round 4, B5).** The host holds the runner-bound lines and releases them at the laptop's measured read-batch gaps: run 4 of 2026-11-30 (`a3/batch_gaps_run4.json`, 7375 gaps, p50 156 ms, max 344 ms, replayed in order) with the 11-29 max of 410 ms spliced in every 300th batch. The runner's writes reach the firmware at once. A PTY write takes at most ~9.7 kB, so the host keeps the unwritten remainder; every session checks its runner's `raw.log` for torn or fused lines (0 in both modes).
 
@@ -277,11 +279,13 @@ Six files:
   - Round 3 adds the tests in "Round 3": M1, M2 (real SIGINT), N16, N03, N08, the R2 preconditions, M30, C1-C8, C11 and the review's findings. Re-applying the host's mutant strings (M16, M30, M35, N03, N08, N09, N10, N11, N16) and 4 of this round's (M1, M2, C6, C11) to the code: every one is killed, the slowest in 47 s, none hangs.
   - Round 4 adds the tests in "Round 4" (B1-B4, M4, S3-x, F7, the review) and the guards that make a hang a failure. Test feeders stamp each line of a batch separately, as the real reader does.
 
-Results:
-- isaac_venv: 213 passed, 1 skipped (the real-SDK flush test needs pyserial, which isaac_venv lacks).
-- fwtest-venv: 212 passed, 2 skipped (the shim-vs-real-rsl_rl and agent.yaml content checks need rsl_rl or yaml).
+  - Round 5 adds the tests in "Round 5" (B2, B3's reader path and backlog rule, N19, N26-N28, N30 / N31, N33, N34, F2, R4-2…R4-4, T4-7, the soak's read-out spans, the review's M1-M3 and minors, the torch thread pin).
 
-**Full `tests/unit`** in isaac_venv (host gate 2: PYTHONPATH = the worktree's `parkour/parkour_tasks:parkour:.`, `--continue-on-collection-errors`, `-m "not jetson and not isaacsim and not socketcan"`): 23 failed, 7553 passed, 195 skipped, 59 errors (round 4's final tree, 678 s; round 3: 7494 passed, 202 skipped). The failure set **equals base's** (`unit_wt_base.xml`, 82 cases), with nothing new and nothing gone.
+Results:
+- isaac_venv: 244 passed, 1 skipped (the real-SDK flush test needs pyserial, which isaac_venv lacks).
+- fwtest-venv: 243 passed, 2 skipped (the shim-vs-real-rsl_rl and agent.yaml content checks need rsl_rl or yaml).
+
+**Full `tests/unit`** in isaac_venv (host gate 2: PYTHONPATH = the worktree's `parkour/parkour_tasks:parkour:.`, `--continue-on-collection-errors`, `-m "not jetson and not isaacsim and not socketcan"`): 23 failed, 7584 passed, 195 skipped, 59 errors (round 5's final tree, 753 s; round 4: 7553 passed; round 3: 7494 passed, 202 skipped). The failure set **equals base's** (`unit_wt_base.xml`, 82 cases), with nothing new and nothing gone.
 - G1 (the `snr/__init__.py` marker) and G2 (process-wide grad mode) are fixed.
 - A first run showed 7 extra failures, all "writes no bytecode" checks. They came from a stray `sh_core.cpython-312.pyc` left by one of my early ad-hoc probes. After I removed it, the run matched base.
 
@@ -483,7 +487,22 @@ The host's re-check confirmed the batching fixes on the laptop's own logs (0 sta
 
 **Mutation**: the review's 5 surviving mutants plus 4 of mine on the fixed code (no drain at mid-line ends, the re-run gate, the partial age, the soak's never-drained note): **all 9 killed**, none hangs (the floor mutant after its test read 6 pre-H frames per joint, more than the 2 skipped).
 
-A3_ROUND5_RUNS
+**A3, round 5's gate runs** (cbeda0be; `results/a3_rehearsal.json`, `a3_rehearsal_batched_run{1,2,3}.json`, `a3_rehearsal_batched_load16.json`; each batched session starts at its own random offset into run 4's gaps, seed stored):
+
+| Run | Checks | Wall | Accommodations | Batched gaps (main) p50 / max | Armed service-pass gaps, worst session: p50 / p99 / max (without A3's SIGSTOP) | S4 floor 0.80 ramp max residual |
+|---|---|---|---|---|---|---|
+| immediate | **55/55** | 410.9 s | none | - | 3.5 / 4.5 / 6.5 ms | 0.139 |
+| batched 1 | **55/55** | 433.3 s | none | 0.158 / 0.42 s | 3.5 / 4.5 / 5.5 ms | 0.201 |
+| batched 2 | **55/55** | 432.2 s | none | 0.157 / 0.413 s | 3.5 / 4.5 / 6.0 ms | 0.225 |
+| batched 3 | **55/55** | 431.3 s | none | 0.160 / 0.42 s | 3.5 / 4.5 / 5.5 ms | 0.175 |
+| batched beside 16 busy CPU processes (`--load 16`) | **55/55** | 443.6 s | none | 0.160 / 0.42 s | 3.5 / 4.5 / 6.0 ms | 0.180 |
+
+No armed gap over 100 ms in any run apart from A3's own 0.35 s SIGSTOP (`rule_loop_stall`). In every batched run the blocked hip on the ramped target lost its home to the firmware's ERR STALL (T4-4, re-homed as in round 4); on B2's step target the pre-stall H won in these five. The standing harness setting (leg_spread's plant breakaway 30) is in every results file.
+
+**Earlier gate sequences this round, kept for the record** (superseded by the fixes they led to):
+- On f8699f9f-fcba30cb: immediate 55/55 and batched 1 55/55, then batched 2 failed in the main session: on B2's blocked **step** target the firmware's ERR STALL beat the pre-stall H under batching (T4-4 on a step target, not only the ramp) and arm was refused (home lost). The harness now re-homes that case in batched mode and lists it as an accommodation; it stays a strict check in immediate mode.
+- On 03098ea6: immediate 55/55; batched 1 54/55 (the residual session counted D1's last T, which the host logged a few ms late: a harness race, now a 0.3 s wait as the main session has); batched 2 55/55 with one accommodation (the S4 ramp's residual abort at 0.259, redone at breakaway 25); batched 3 55/55; **under `--load 16` 50/52: two `loop_stall` aborts (114 and 124 ms)**. Cause: the runner left torch's default intra-op threads (16 here), and a forward beside busy processes took 65 ms median, 109 ms p99 (measured: 28 busy processes; 1 thread: 0.46 ms / 2.7 ms). **The runner now pins torch to one intra-op thread** (recorded in its start event; tested); the worst armed gap fell from 33-91 ms to 5.5-6.5 ms in every run, loaded or not.
+
 
 ## Rules A3 does not exercise, and where they are tested instead
 
