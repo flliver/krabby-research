@@ -162,13 +162,31 @@ class Host:
                 except OSError:
                     pass
 
+    def delay_rx(self, start_in: float, length: float, delay: float) -> None:
+        """Review r5 follow-up (forcing a branch once): the runner's bytes written in [now + start_in, now + start_in
+        + length] reach the firmware ``delay`` s late, in order (later bytes queue behind them); each line is logged
+        when it is delivered. Nothing is dropped."""
+        t = time.time() + start_in
+        self.delay_window = (t, t + length, float(delay))
+
     def _read_runner(self, now: float) -> None:
         try:
             data = os.read(self.master, 4096)
         except (BlockingIOError, OSError):
             data = b""
-        if not data:
-            return
+        w = getattr(self, "delay_window", None)
+        q = self.__dict__.setdefault("_rx_delayed", [])
+        if data:
+            if w is not None and w[0] <= now <= w[1]:
+                q.append((now + w[2], data))
+            elif q:
+                q.append((max(now, q[-1][0]), data))      # behind the delayed bytes: order kept
+            else:
+                self._deliver(now, data)
+        while q and q[0][0] <= now:
+            self._deliver(now, q.pop(0)[1])
+
+    def _deliver(self, now: float, data: bytes) -> None:
         if now < self.drop_h_until and b"\nH\n" in data:
             self.rx_dropped.append((now, "H"))
             data = data.replace(b"\nH\n", b"\n")

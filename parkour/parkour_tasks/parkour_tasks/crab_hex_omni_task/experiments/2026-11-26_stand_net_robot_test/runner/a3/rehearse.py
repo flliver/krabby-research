@@ -45,6 +45,7 @@ from host import Host  # noqa: E402
 
 PY = sys.executable
 BATCHED = False                                     # --batched: every Session's host delivers in batches
+FORCE_STEP_STALL = False                            # --force-step-stall: delay the step-target H past the firmware's stall
 #: harness settings that always apply (review r5 M4: listed in every results file, beside the per-run accommodations)
 STANDING = {"leg_spread": "the plant breaks away at PWM 30 (robot 60-80): isolates the spread from the floor "
                           "residual, which the stale batched observation drives toward 0.25 first"}
@@ -429,13 +430,37 @@ def recover(s: Session) -> None:
     s.child.menu(60, answer=yes)
 
 
-def rehome(s: Session) -> None:
-    """``seek`` (C 4x real time): after a firmware ERR STALL cleared a home, the only way back (arm refuses)."""
-    s.host.set_speed(4.0)
-    s.child.send("seek")
-    s.child.menu(240, answer=no_jog)
-    s.host.set_speed(1.0)
-    time.sleep(1.0)
+#: the runner's pre-stall must fire within its 0.5 s window plus one batch gap (0.42 s) plus a margin of the PWM
+#: onset in a batch: later than this, a firmware win is the runner's fault, not T4-4's
+STEP_STALL_LATE_MAX_S = 0.5 + 0.42 + 0.25
+
+
+def step_stall_verdict(rule_check: dict, allowed: bool) -> tuple[bool, float | None]:
+    """Review r5 follow-up: a firmware ERR STALL that beats the pre-stall H on the step target is accepted (as an
+    accommodation) only when it may be (batched delivery, or the forced run), the runner's own ``pre_stall`` abort
+    passed its check, and the abort's "over X s" (the PWM >= 60 run it saw) is within ``STEP_STALL_LATE_MAX_S``.
+    Returns (accepted, X)."""
+    m = re.search(r"pre_stall: \w+ PWM >= \d+ with \d+ edges over ([\d.]+) s", str(rule_check.get("line", "")))
+    late = float(m.group(1)) if m else None
+    ok = bool(allowed and rule_check.get("pass") and late is not None and late <= STEP_STALL_LATE_MAX_S)
+    return ok, late
+
+
+def rehome(s: Session, tries: int = 3) -> None:
+    """``seek`` (C 4x real time): after a firmware ERR STALL cleared a home, the only way back (arm refuses). When
+    the last post-H watch was dirty (the joint drove on until the firmware's stall), ``seek`` refuses, sends a fresh
+    H and watches again: then it is sent again once that watch has ended."""
+    for _ in range(tries):
+        t = time.time()
+        s.host.set_speed(4.0)
+        s.child.send("seek")
+        s.child.menu(240, answer=no_jog)
+        s.host.set_speed(1.0)
+        time.sleep(1.0)
+        if any(e["kind"] == "homed" and e["t"] >= t for e in s.child.events()):
+            return
+        time.sleep(1.0)
+    raise RuntimeError(f"re-home did not complete in {tries} tries")
 
 
 def main_session(out: Path) -> dict:
@@ -554,6 +579,10 @@ def main_session(out: Path) -> dict:
 
         def b2_answer(text):
             quiet["n"] += 1
+            if FORCE_STEP_STALL and quiet["n"] == 1:
+                # the runner's bytes from 0.3 s after this answer reach the firmware 0.9 s late: its pre-stall H
+                # (~0.7-1.0 s into the 120-edge step) lands after the firmware's own 1 s ERR STALL
+                h.delay_rx(0.3, 1.2, 0.9)
             return "y"
         s.abort_case("rule_pre_stall_step_target", "pre_stall", lambda: None, mode_cmd="b2 FLHL", settle_before=0.0,
                      timeout=60, answer=b2_answer, rearm=False)
@@ -562,14 +591,18 @@ def main_session(out: Path) -> dict:
         stall_lines = [ln for t, ln in h.tx_log if t >= t0 and ln.startswith("ERR STALL")]
         s.results["step_blocked_home_lost"] = bool(stall_lines)
         sens = [ln for t, ln in h.tx_log if t >= t0 and ln.startswith("SENS FRONT")][-1:]
-        if stall_lines and BATCHED:
+        rule = s.results["checks"].get("rule_pre_stall_step_target", {})
+        ok_late, late_s = step_stall_verdict(rule, BATCHED or FORCE_STEP_STALL)
+        if stall_lines and ok_late:
             # T4-4 (deferred to fw3 + D4, HOST_REVIEW_4 "Not this round"): under batching the pre-stall evidence
-            # arrives up to a batch late and the firmware's 1 s ERR STALL can win, clearing the home. Reported, not
-            # passed silently: the check records it and the run lists the re-home as an accommodation.
+            # arrives up to a batch late and the firmware's 1 s ERR STALL can win, clearing the home. Accepted only
+            # when the runner's own pre-stall abort fired in time (review r5 follow-up); reported, never silent: the
+            # run lists the re-home as an accommodation.
             s.accommodate("T4-4 (deferred): on B2's blocked step target the firmware's ERR STALL beat the runner's "
-                          "pre-stall H under batching (home cleared); re-homed")
+                          f"pre-stall H (the runner fired after {late_s} s of PWM >= 60; home cleared); re-homed"
+                          + (" [forced: --force-step-stall]" if FORCE_STEP_STALL else ""))
             s.check("step_target_pre_stall_before_firmware_stall", True, err_stall_lines=stall_lines, sens_FLHL=sens,
-                    note="batched: the firmware won (T4-4, deferred); listed under accommodations")
+                    pre_stall_after_s=late_s, note="the firmware won (T4-4, deferred); listed under accommodations")
             p.joints["FLHL"].blocked = False
             rehome(s)
             p.joints["FLHL"].blocked = True
@@ -912,9 +945,12 @@ def main() -> int:
     ap.add_argument("--load", type=int, default=0,
                     help="HOST_REVIEW_4 B1: this many busy-loop CPU processes run beside the rehearsal")
     ap.add_argument("--tag", default="", help="a suffix for the results file (repeated runs)")
+    ap.add_argument("--force-step-stall", action="store_true",
+                    help="review r5: delay the step-target H past the firmware's 1 s stall, so the T4-4 branch runs")
     a = ap.parse_args()
-    global BATCHED
+    global BATCHED, FORCE_STEP_STALL
     BATCHED = a.batched
+    FORCE_STEP_STALL = a.force_step_stall
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     load = [subprocess.Popen([PY, "-I", "-c", "while True: pass"], stdin=subprocess.DEVNULL,
@@ -957,7 +993,7 @@ def _run(a, out: Path) -> int:
             "exit_exception": lambda: exit_session(out, "exception"), "exit_kill": lambda: exit_session(out, "kill"),
             "knee_breakaway75": lambda: breakaway_session(out)}
     doc = {"python": sys.version.split()[0], "delivery": "batched" if a.batched else "immediate", "load": a.load,
-           "sessions": {}}
+           "force_step_stall": a.force_step_stall, "sessions": {}}
     t0 = time.time()
     for name, fn in plan.items():
         if a.only and name not in a.only:
@@ -974,6 +1010,7 @@ def _run(a, out: Path) -> int:
     doc["accommodations"] = {k: v["accommodations"] for k, v in doc["sessions"].items() if v.get("accommodations")}
     doc["standing_harness_settings"] = STANDING
     name = ("a3_rehearsal" + ("_batched" if a.batched else "") + (f"_load{a.load}" if a.load else "")
+            + ("_forcedstall" if a.force_step_stall else "")
             + (f"_{'_'.join(a.only)}" if a.only else "") + (f"_{a.tag}" if a.tag else "") + ".json")
     (RUNNER / "results" / name).write_text(json.dumps(doc, indent=1, default=str) + "\n")
     print(f"A3: {doc['n_pass']}/{doc['n_checks']} checks pass; failed {doc['failed']}; accommodations "

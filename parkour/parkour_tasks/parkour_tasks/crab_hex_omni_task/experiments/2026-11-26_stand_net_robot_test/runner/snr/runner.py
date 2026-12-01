@@ -223,6 +223,9 @@ class Runner:
         self._gaps: list = []                # service-loop gaps above 30 ms (gap, armed, step): recorded at exit
         self.svc_gaps = GapHist(self.s.loop_stall_extra_s)         # every service-pass gap (B1)
         self.svc_gaps_armed = GapHist(self.s.loop_stall_extra_s)   # the same while the monitor is armed
+        if self.torch_threads.get("intra") != 1:          # review r5 follow-up: never silent
+            self.console.say(f"WARNING: torch would not run on one thread ({self.torch_threads}): a forward beside "
+                             "other busy programs can take ~100 ms and trip the loop-stall rule; close other programs")
         self.self_check = self.warm_up()
         self.recorder.event("start", settings=settings.to_dict(), strokes=self.S, ckpt_sha256=self.net.ckpt_sha256,
                             rsl_rl=self.net.rsl_mode, h_settled=float(self.sh.H_SETTLED), period_s=self.period,

@@ -2748,3 +2748,28 @@ def test_round5_the_runner_pins_torch_to_one_intra_op_thread(rig):
     r, link, port, con = rig
     assert torch.get_num_threads() == 1 and r.torch_threads["intra"] == 1
     assert any(e["kind"] == "start" and e.get("torch_threads", {}).get("intra") == 1 for e in r.recorder.events)
+
+
+def test_round5_review_the_pin_comes_before_the_first_forward_and_a_failed_pin_is_said(net, tmp_path, monkeypatch):
+    import torch
+
+    from snr import runner as runner_mod
+    from snr.config import Session, Settings
+    from snr.console import ScriptedConsole
+    from snr.recorder import Recorder
+    from snr.runner import Runner
+
+    seen = []
+    real = Runner.warm_up
+    monkeypatch.setattr(Runner, "warm_up", lambda self: (seen.append(torch.get_num_threads()), real(self))[1])
+    rec = Recorder(tmp_path)
+    link, _ = real_link(rec)
+    Runner(Settings(out_dir=str(tmp_path)), Session(strokes=dict(S.STROKES)), ScriptedConsole(), link=link,
+           recorder=rec, net=net)
+    assert seen == [1]                                # pinned before warm_up's first forward
+    monkeypatch.setattr(runner_mod, "torch_threads", lambda t: {"intra": 16, "interop": 1})
+    con = ScriptedConsole()
+    rec2 = Recorder(tmp_path / "b")
+    link2, _ = real_link(rec2)
+    Runner(Settings(out_dir=str(tmp_path)), Session(strokes=dict(S.STROKES)), con, link=link2, recorder=rec2, net=net)
+    assert any("would not run on one thread" in x for x in con.log)
