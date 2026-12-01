@@ -101,9 +101,12 @@ class TestWatchdogSection:
 
     def test_stop_latency_per_board(self, setup_text):
         sec = _section(setup_text)
-        assert "about **0.91 s**" in sec
-        assert "up to about **0.97 s** after the host's last line" in sec
+        assert "last host line to motors off: about 0.9-1.0 s typical** (not a bound)" in sec
+        assert "= about 0.91 s" in sec
+        assert "up to about 0.97 s after the host's last line" in sec
         assert "100 ms Stream timeout" in sec
+        assert "**FRONT's loop pass is the unbounded term**" in sec
+        assert "stops after about **1.25-1.45 s**" in sec
 
     def test_v_rule_and_the_one_write_rule(self, setup_text):
         sec = _section(setup_text)

@@ -764,3 +764,222 @@ class TestReadVersionDocumentation:
         assert "C KA" in KrabbyMCUSDK.send_keepalive.__doc__
         doc = KrabbyMCUSDK.start_keepalive.__doc__
         assert "100 ms" in doc and "watchdog_ready" in doc
+
+
+class TestRound2Helpers:
+    """fw3 review round 2: query retries, trip lines, cut-short lines, V alone."""
+
+    def test_retry_stops_at_the_first_complete_answer(self):
+        calls = []
+
+        def query():
+            calls.append(1)
+            return {r: {} for r in WATCHDOG_ROLES} if len(calls) == 2 else {"FRONT": {}}
+
+        status = krabby_mcu.query_watchdog_retrying(query, 3)
+        assert len(calls) == 2 and sorted(status) == ["FRONT", "LEFT", "RIGHT"]
+
+    def test_retry_gives_up_after_the_tries_and_returns_the_last_answer(self):
+        results = iter([{"FRONT": {}}, {"FRONT": {}, "LEFT": {}}, {"RIGHT": {}}])
+        calls = []
+
+        def query():
+            calls.append(1)
+            return next(results)
+
+        assert krabby_mcu.query_watchdog_retrying(query, 3) == {"RIGHT": {}}
+        assert len(calls) == 3  # exactly the tries, no more
+
+    def test_retry_treats_a_non_dict_as_an_empty_answer_and_always_tries_once(self):
+        assert krabby_mcu.query_watchdog_retrying(lambda: None, 0) == {}
+        assert krabby_mcu.WATCHDOG_QUERY_TRIES == 3
+
+    def test_old_firmware_costs_exactly_the_tries(self):
+        sdk = _sdk(with_reader=True)
+        assert sdk.start_keepalive_if_watchdog(timeout=0.1, tries=3) == {}
+        assert [w[1] for w in sdk.ser.writes] == [b"C WDOG\n"] * 3
+        assert not sdk.keepalive_running
+        _stop(sdk)
+
+    def test_a_lost_first_reply_is_recovered_by_the_second_try(self):
+        sdk = _sdk(with_reader=True)
+        seen = []
+
+        def on_write(data):
+            seen.append(data)
+            if data == b"C WDOG\n" and len(seen) >= 2:
+                sdk.ser.feed(*ALL_WDOG)
+
+        sdk.ser.on_write = on_write
+        status = sdk.start_keepalive_if_watchdog(timeout=0.2, tries=3)
+        assert sorted(status) == ["FRONT", "LEFT", "RIGHT"]
+        assert sdk.keepalive_running
+        _stop(sdk)
+
+    def test_wdog_notice_role(self):
+        f = krabby_mcu.wdog_notice_role
+        assert f("ERR WDOG FRONT no host command for 760 ms: motors off, homes kept; send H to re-arm") == "FRONT"
+        assert f("ERR WDOG LEFT stopped: T refused, send H") == "LEFT"
+        assert f("ERR WDOG RIGHT stopped: jog refused, send H") == "RIGHT"
+        assert f("ERR WDOG BOGUS x") is None
+        assert f("ERR T refused FLHL (no position)") is None
+        assert f("WDOG FRONT on timeout_ms=750") is None
+        assert f(None) is None and f("") is None
+
+    @pytest.mark.parametrize("cmd", ["T", "B", "J", "C"])
+    def test_cut_short_lines_name_their_command(self, cmd):
+        line = f"ERR {cmd} refused (line cut short): send each line in one write"
+        assert krabby_mcu.cut_short_command(line) == cmd
+
+    def test_cut_short_is_not_matched_by_other_refusals(self):
+        f = krabby_mcu.cut_short_command
+        assert f("ERR T refused FLHL (no position)") is None
+        assert f("ERR X refused (line cut short): send each line in one write") is None
+        assert f("CAL ROBOT ERROR usage") is None and f(None) is None
+
+    def test_a_cut_c_line_never_ends_a_calibration_wait(self):
+        line = "ERR C refused (line cut short): send each line in one write"
+        assert not krabby_mcu.cal_robot_finished(line)
+
+    def test_a_cut_c_line_is_recorded_as_a_notice_not_a_cal_line(self):
+        sdk = _sdk()
+        sdk._record_notice_line("ERR C refused (line cut short): send each line in one write")
+        assert sdk.recent_notice_lines(1)[0].startswith("ERR C refused")
+        assert sdk.cal_line_count == 0
+
+
+class TestReadVersionIsSentAlone:
+    def test_the_keepalive_thread_sends_nothing_while_v_is_in_flight(self):
+        sdk = _sdk(with_reader=True)
+        _record_all(sdk)
+        assert sdk.start_keepalive(heartbeat_max_age_s=None)
+        time.sleep(0.25)
+        n_before = sdk.ser.sent_lines().count(b"C KA")
+        assert n_before >= 2
+        reply_after = 0.35
+
+        def deliver():
+            time.sleep(reply_after)
+            sdk.ser.feed("VER a|a|a b|b|b c-REV3|c-REV3|c-REV3")
+
+        threading.Thread(target=deliver, daemon=True).start()
+        t_v = time.monotonic()
+        reply = sdk.read_version(timeout=2.0)
+        t_done = time.monotonic()
+        assert reply.startswith("VER ")
+        lines = sdk.ser.sent_lines()
+        v_index = lines.index(b"V")
+        # nothing at all between the V and the end of read_version (reply + settle)
+        after_v = [d for t, d in sdk.ser.writes[v_index + 1:] if t < t_done - 0.01]
+        assert after_v == []
+        assert t_done - t_v >= reply_after + krabby_mcu.VER_SETTLE_S - 0.05
+        # and the thread resumes afterwards
+        time.sleep(0.3)
+        assert sdk.ser.sent_lines()[-1] == b"C KA"
+        _stop(sdk)
+
+    def test_read_version_waits_for_ferront_to_settle_after_the_reply(self):
+        sdk = _sdk()
+        sdk._last_ver_line = None
+        sdk.ser.on_write = lambda d: setattr(sdk, "_last_ver_line", "VER a|a|a b|b|b c-REV3|c-REV3|c-REV3")
+        t0 = time.monotonic()
+        assert sdk.read_version(timeout=1.0).startswith("VER")
+        assert time.monotonic() - t0 >= krabby_mcu.VER_SETTLE_S - 0.01
+        assert krabby_mcu.VER_SETTLE_S >= 0.15  # FRONT's C cut-short window is 100 ms
+
+    def test_no_reply_means_no_extra_wait_and_the_thread_is_released(self):
+        sdk = _sdk()
+        t0 = time.monotonic()
+        assert sdk.read_version(timeout=0.1) is None
+        assert time.monotonic() - t0 < 0.1 + krabby_mcu.VER_SETTLE_S
+        assert sdk._keepalive_quiet is False
+
+    def test_the_quiet_flag_is_cleared_when_the_write_fails(self):
+        sdk = _sdk()
+        sdk.ser.fail_after = 0
+        with pytest.raises(OSError):
+            sdk.read_version(timeout=0.1)
+        assert sdk._keepalive_quiet is False
+
+    def test_quiet_does_not_count_as_a_stall(self, caplog):
+        sdk = _sdk(with_reader=True)
+        _record_all(sdk)
+        assert sdk.start_keepalive(heartbeat_max_age_s=0.2)
+        sdk.keepalive_heartbeat()
+        sdk._keepalive_quiet = True
+        with caplog.at_level(logging.ERROR, logger="KrabbySDK"):
+            time.sleep(0.5)  # older than the heartbeat age, but V owns the line
+        assert "Keep-alive paused" not in caplog.text
+        sdk._keepalive_quiet = False
+        _stop(sdk)
+
+
+class TestBlockingCallsBeatTheHeartbeat:
+    def test_query_watchdog_beats_while_it_waits(self):
+        sdk = _sdk(with_reader=True)
+        sdk.keepalive_heartbeat()
+        first = sdk._keepalive_heartbeat_at
+        time.sleep(0.05)
+        sdk.query_watchdog(timeout=0.2)  # nobody answers: it waits the whole time
+        assert sdk._keepalive_heartbeat_at > first + 0.15
+        _stop(sdk)
+
+    def test_read_version_beats_while_it_waits(self):
+        sdk = _sdk()
+        sdk.keepalive_heartbeat()
+        first = sdk._keepalive_heartbeat_at
+        time.sleep(0.05)
+        sdk.read_version(timeout=0.2)
+        assert sdk._keepalive_heartbeat_at > first + 0.15
+
+
+class TestRound2SourceNotes:
+    def _src(self):
+        src = open(krabby_mcu.__file__, encoding="utf-8").read()
+        return " ".join(src.replace("\n#", " ").split())
+
+    def test_t_alone_is_not_a_safe_feed(self):
+        src = self._src()
+        assert "T ALONE IS NOT A SAFE FEED" in src
+        assert "0.641 s" in src and "runs 114016 and 140421" in src
+        assert "Every host must run the own-thread keep-alive" in src
+
+    def test_terminal_rules_and_the_c_on_the_table_rule(self):
+        src = self._src()
+        assert "A terminal must send whole lines (line mode)" in src
+        assert "nothing moves from a terminal for more than 0.75 s without a keep-alive" in src
+        assert "Never send C unless the robot is on the table" in src
+        assert "at the 11-30 stand pose (hips 434) or at 535 a stray C curls a loaded knee" in src
+
+    def test_stop_latency_is_typical_not_a_bound(self):
+        src = self._src()
+        assert "about 0.9-1.0 s typical" in src and "not a bound" in src
+        assert "FRONT's loop pass is the unbounded term" in src
+        assert "1.25-1.45 s" in src
+
+    def test_t_law_constants(self):
+        src = self._src()
+        for phrase in (
+            "5 PWM per 10 ms",
+            "PWM = error x 1.0, capped at 150",
+            "starts at PWM 30 and ramps to at most 59",
+            "stop band 4",
+            "hold band 8",
+            "1 reversal per target",
+            "a rest of 0.5 s and a push of 4 edges restores the budget (at most 3 restores per target)",
+            "at most 3 small-correction starts",
+            "ERR STALL at about 1.00-1.05 s",
+            "quiet stop",
+            "Item 9 (a correction of an error under 60) is done in the AIR only",
+            "run 7: 60-100",
+        ):
+            assert phrase in src, phrase
+
+    def test_cut_short_b_j_c_lines_and_host1_scope(self):
+        src = self._src()
+        for cmd in "BJC":
+            assert f"ERR {cmd} refused (line cut short): send each line in one write" in src
+        assert "nothing starts and nothing stops" in src
+        assert 'send V alone' in src
+        assert "a knee CURL jog is not, and a FRONT reset clears the mark" in src
+        assert "bring the hip home first and do not jog that knee at all" in src

@@ -1471,3 +1471,344 @@ class TestCalStatus:
         gui._cal_label = _FakeWidget()
         gui._update_cal_status()
         assert gui._cal_var.get() == ""
+
+
+# --- round 2: re-check, gates, version confirm (B1, B4, U03) -----------------------------
+
+_REV3 = "VER a|a|a b|b|b c-REV3|c-REV3|c-REV3"
+_REV2 = "VER a|a|a b|b|b c-REV2|c-REV3|c-REV3"
+
+
+def _on(state="idle", **override):
+    status = {
+        r: {"enabled": True, "timeout_ms": 750, "state": state, "fw": "x", "pins": "REV3"}
+        for r in ("FRONT", "LEFT", "RIGHT")
+    }
+    for role, fields in override.items():
+        status[role].update(fields)
+    return status
+
+
+class _Now:
+    """threading.Thread stand-in that runs the worker at once."""
+
+    def __init__(self, target, daemon=None):
+        self.target = target
+
+    def start(self):
+        self.target()
+
+
+class _NoThread:
+    """threading.Thread stand-in that never runs the worker (a Hold All re-check is not wanted)."""
+
+    def __init__(self, target, daemon=None):
+        pass
+
+    def start(self):
+        pass
+
+
+def _checked_gui(status=None, reply=_REV3, keepalive=True):
+    """A GUI whose connect-time check has finished: watchdog on, versions matched."""
+    gui = _neutral_gui({"FLHL": 0.5, "FLKL": 0.5}, [])
+    gui._wdog_var = _FakeStringVar()
+    gui._wdog_label = _FakeWidget()
+    gui._notice_var = _FakeStringVar()
+    gui._notice_label = _FakeWidget()
+    gui._wdog_status = _on() if status is None else status
+    gui._ver_reply, gui._ver_checked = reply, True
+    gui._mcu.keepalive_running = keepalive
+    gui._mcu.joints = _hip_joints({})
+    return gui
+
+
+class TestWatchdogRecheck:
+    def _after(self, gui):
+        done = []
+        gui.after = lambda ms, fn, *a: done.append((fn, a))
+        return done
+
+    def test_hold_all_asks_the_watchdog_again_and_refreshes_the_readout(self, monkeypatch):
+        gui = _checked_gui(_on(state="stopped"))
+        done = self._after(gui)
+        monkeypatch.setattr(app.threading, "Thread", _Now)
+        gui._mcu.query_watchdog.return_value = _on()
+        gui._mcu.watchdog_ready.return_value = True
+        gui._hold_all()
+        gui._mcu.send_command_joints_hold.assert_called_once()
+        gui._mcu.query_watchdog.assert_called()
+        assert gui._wdog_checking
+        fn, args = done[0]
+        fn(*args)
+        assert not gui._wdog_checking and gui._wdog_status == _on()
+        assert gui._wdog_label.kwargs["foreground"] == app.STATE_COLOR_OK
+
+    def test_hold_all_before_the_connect_check_finished_does_not_query(self, monkeypatch):
+        gui = _neutral_gui({}, [])  # _wdog_status is None
+        monkeypatch.setattr(app.threading, "Thread", _Now)
+        gui._hold_all()
+        gui._mcu.query_watchdog.assert_not_called()
+
+    def test_hold_all_on_the_stm_path_does_not_query(self, monkeypatch):
+        gui = _checked_gui()
+        gui._stm = True
+        monkeypatch.setattr(app.threading, "Thread", _Now)
+        gui._hold_all()
+        gui._mcu.query_watchdog.assert_not_called()
+
+    def test_a_lost_reply_is_retried_three_times_and_starts_the_keepalive(self, monkeypatch):
+        gui = _checked_gui(status={}, keepalive=False)
+        done = self._after(gui)
+        monkeypatch.setattr(app.threading, "Thread", _Now)
+        gui._mcu.query_watchdog.side_effect = [{"FRONT": {}}, {}, _on()]
+        gui._mcu.watchdog_ready.return_value = True
+        gui._recheck_button()
+        assert gui._mcu.query_watchdog.call_count == 3
+        gui._mcu.start_keepalive.assert_called_once_with(
+            heartbeat_max_age_s=app.KEEPALIVE_HEARTBEAT_MAX_AGE_S
+        )
+        done[0][0](*done[0][1])
+        assert gui._wdog_status == _on()
+
+    def test_the_button_is_refused_during_a_run(self, monkeypatch):
+        gui = _checked_gui()
+        monkeypatch.setattr(app.threading, "Thread", _Now)
+        gui._cal_awaiting_end = True
+        gui._mcu.recent_cal_lines.return_value = ["CAL ROBOT START pwm=128 passes=SEEK"]
+        gui._recheck_button()
+        gui._mcu.query_watchdog.assert_not_called()
+        assert gui._status_var.get() == app.RECHECK_DURING_CALIBRATION_NOTE
+
+    def test_the_button_waits_for_the_connect_check(self, monkeypatch):
+        gui = _checked_gui()
+        gui._startup_busy = True
+        monkeypatch.setattr(app.threading, "Thread", _Now)
+        gui._recheck_button()
+        gui._mcu.query_watchdog.assert_not_called()
+        assert gui._status_var.get() == app.STARTUP_NOTE
+
+    def test_a_second_press_while_checking_does_nothing(self, monkeypatch):
+        gui = _checked_gui()
+        self._after(gui)
+        gui._wdog_checking = True
+        monkeypatch.setattr(app.threading, "Thread", _Now)
+        gui._recheck_button()
+        gui._mcu.query_watchdog.assert_not_called()
+
+    def test_calibrate_and_neutral_wait_for_a_running_recheck(self, monkeypatch):
+        gui = _checked_gui()
+        gui._wdog_checking = True
+        ask = Mock()
+        monkeypatch.setattr(app, "ask_calibration_settings", ask)
+        gui._neutral()
+        gui._calibrate()
+        gui._mcu.send_command_joints.assert_not_called()
+        ask.assert_not_called()
+
+    def test_a_trip_turns_the_readout_red_and_it_stays_red_until_a_requery(self):
+        gui = _checked_gui()
+        gui._update_wdog_label()
+        assert gui._wdog_label.kwargs["foreground"] == app.STATE_COLOR_OK
+        trip = "ERR WDOG FRONT no host command for 760 ms: motors off, homes kept; send H to re-arm"
+        gui._mcu.notice_line_count = 1
+        gui._mcu.recent_notice_lines.return_value = [trip]
+        gui._notice_seen = 0
+        gui._update_notice()
+        assert "FRONT STOPPED: press Hold All" in gui._wdog_var.get()
+        assert gui._wdog_label.kwargs["foreground"] == app.STATE_COLOR_STALE
+        gui._update_wdog_label()  # the next poll must not turn it green again
+        assert gui._wdog_label.kwargs["foreground"] == app.STATE_COLOR_STALE
+
+    def test_session_stores_the_version_reply(self):
+        gui = _checked_gui()
+        gui._ver_var = _FakeStringVar()
+        gui._ver_label = _FakeWidget()
+        gui._ver_checked = False
+        gui._on_watchdog_session(_on(), _REV2)
+        assert gui._ver_reply == _REV2 and gui._ver_checked
+
+    def test_the_session_query_is_retried(self, monkeypatch):
+        gui = _checked_gui()
+        gui._ver_var = _FakeStringVar()
+        gui._ver_label = _FakeWidget()
+        calls = []
+        gui._mcu.query_watchdog.side_effect = lambda: calls.append("query") or (
+            {"FRONT": {}} if len(calls) < 3 else _on()
+        )
+        gui._mcu.read_version.return_value = _REV3
+        gui._mcu.watchdog_ready.return_value = True
+        gui.after = lambda ms, fn, *a: None
+        monkeypatch.setattr(app.threading, "Thread", _Now)
+        gui._start_watchdog_session()
+        assert calls == ["query"] * 3
+        gui._mcu.start_keepalive.assert_called_once()
+
+
+class TestMotionGatesInTheGui:
+    def test_jog_is_refused_without_a_keepalive_and_says_why(self):
+        gui = _checked_gui(keepalive=False)
+        gui._jog_joint("FLHL", 200)
+        gui._mcu.send_command_jog.assert_not_called()
+        assert gui._status_var.get().startswith("Jog refused:")
+        assert "keep-alive is not running" in gui._status_var.get()
+
+    def test_a_release_still_goes_out(self):
+        gui = _checked_gui(keepalive=False)
+        gui._jog_joint("FLHL", 0)
+        gui._mcu.send_command_jog.assert_called_once_with("FLHL", 0)
+
+    def test_jog_goes_out_with_the_keepalive(self):
+        gui = _checked_gui()
+        gui._jog_joint("FLHL", 200)
+        gui._mcu.send_command_jog.assert_called_once_with("FLHL", 200)
+
+    def test_jog_is_refused_for_a_stopped_board(self):
+        gui = _checked_gui(_on(LEFT={"state": "stopped"}))
+        gui._jog_joint("RLHL", -200)
+        gui._mcu.send_command_jog.assert_not_called()
+        assert "LEFT STOPPED" in gui._status_var.get()
+
+    def test_old_firmware_jogs_freely(self):
+        gui = _checked_gui(status={}, keepalive=False)
+        gui._jog_joint("FLHL", 200)
+        gui._mcu.send_command_jog.assert_called_once_with("FLHL", 200)
+
+    def test_neutral_is_refused_without_a_keepalive(self):
+        gui = _checked_gui(keepalive=False)
+        gui._neutral()
+        gui._mcu.send_command_joints.assert_not_called()
+        assert gui._status_var.get().startswith("Neutral refused:")
+
+    def test_calibrate_is_refused_without_a_keepalive_and_never_opens_the_dialog(self, monkeypatch):
+        gui = _checked_gui(keepalive=False)
+        ask = Mock()
+        monkeypatch.setattr(app, "ask_calibration_settings", ask)
+        gui._calibrate()
+        ask.assert_not_called()
+        gui._mcu.send_command_calibrate.assert_not_called()
+        assert gui._status_var.get().startswith("Calibrate refused:")
+
+    def test_everything_in_order_still_works(self, monkeypatch):
+        gui = _checked_gui()
+        monkeypatch.setattr(app, "ask_calibration_settings", lambda parent: CalibrationChoice(128, None))
+        gui._calibrate()
+        gui._mcu.send_command_calibrate.assert_called_once_with(128, None)
+        gui2 = _checked_gui()
+        gui2._neutral()
+        gui2._mcu.send_command_joints.assert_called_once()
+
+
+class TestVersionConfirmInTheGui:
+    def _confirm(self, monkeypatch, answer):
+        asked = []
+
+        def fake(title, message, **kw):
+            asked.append((title, message, kw))
+            return answer
+
+        monkeypatch.setattr(app.messagebox, "askyesno", fake, raising=False)
+        return asked
+
+    def test_a_rev2_hex_asks_before_neutral_and_no_sends_nothing(self, monkeypatch):
+        gui = _checked_gui(reply=_REV2)
+        asked = self._confirm(monkeypatch, False)
+        gui._neutral()
+        assert len(asked) == 1
+        assert asked[0][0] == app.VERSION_CONFIRM_TITLE
+        assert "Neutral blocked: all three boards must report the same version and -REV3" in asked[0][1]
+        assert asked[0][2]["default"] == "no"
+        gui._mcu.send_command_joints.assert_not_called()
+        assert gui._status_var.get().startswith("Neutral blocked:")
+
+    def test_yes_sends_it_once_and_asks_again_next_time(self, monkeypatch):
+        gui = _checked_gui(reply=_REV2)
+        asked = self._confirm(monkeypatch, True)
+        gui._neutral()
+        gui._mcu.send_command_joints.assert_called_once()
+        gui._neutral()
+        assert len(asked) == 2  # no sticky override
+
+    def test_calibrate_asks_before_its_dialog(self, monkeypatch):
+        gui = _checked_gui(reply=None)
+        asked = self._confirm(monkeypatch, False)
+        ask = Mock()
+        monkeypatch.setattr(app, "ask_calibration_settings", ask)
+        gui._calibrate()
+        assert len(asked) == 1 and "Calibrate blocked" in asked[0][1]
+        ask.assert_not_called()
+
+    def test_calibrate_yes_opens_the_dialog_and_sends(self, monkeypatch):
+        gui = _checked_gui(reply=_REV2)
+        self._confirm(monkeypatch, True)
+        monkeypatch.setattr(app, "ask_calibration_settings", lambda parent: CalibrationChoice(128, "SEEK"))
+        gui._calibrate()
+        gui._mcu.send_command_calibrate.assert_called_once_with(128, "SEEK")
+
+    def test_a_matched_set_asks_nothing(self, monkeypatch):
+        gui = _checked_gui()
+        asked = self._confirm(monkeypatch, False)
+        gui._neutral()
+        assert asked == []
+        gui._mcu.send_command_joints.assert_called_once()
+
+    def test_the_confirm_never_overrides_a_hip_that_is_out(self, monkeypatch):
+        gui = _checked_gui(reply=_REV2)
+        monkeypatch.setattr(app.threading, "Thread", _NoThread)
+        gui._hold_all()  # arms HOST-1 (the re-check worker is not run)
+        assert gui._wdog_checking  # Hold All started a re-check ...
+        gui._wdog_checking = False  # ... which has finished
+        gui._mcu.joints = _hip_joints({"FLHL": 0.80})
+        asked = self._confirm(monkeypatch, True)
+        gui._neutral()
+        assert asked == []  # refused by the hip branch before the version gate
+        gui._mcu.send_command_joints.assert_not_called()
+        assert gui._status_var.get().startswith("Neutral refused")
+
+
+class TestNeutralCallSiteU03:
+    """The tk twin of the logic tests: the GUI's Neutral acts on neutral_gate."""
+
+    def test_the_gui_neutral_goes_through_neutral_gate(self, monkeypatch):
+        gui = _checked_gui()
+        seen = []
+        real = app.neutral_gate
+
+        def spy(mcu, **kw):
+            seen.append(kw)
+            return real(mcu, **kw)
+
+        monkeypatch.setattr(app, "neutral_gate", spy)
+        gui._neutral()
+        assert seen and seen[0]["armed"] is False
+
+    def test_a_refusing_gate_sends_nothing_and_a_hip_refusal_is_logged(self, monkeypatch):
+        from firmware.gui.calibration_logic import Gate
+
+        gui = _checked_gui()
+        gui._cal_log_lines = ()
+        monkeypatch.setattr(
+            app, "neutral_gate", lambda mcu, **kw: Gate(False, "Neutral refused: test", app.REASON_HIP)
+        )
+        gui._neutral()
+        gui._mcu.send_command_joints.assert_not_called()
+        gui._mcu.neutral_targets.assert_not_called()
+        assert gui._status_var.get() == "Neutral refused: test"
+        assert gui._cal_log_lines[-1] == "[GUI] Neutral refused: test"
+
+    def test_the_hip_refusal_branch_is_live_in_the_real_gate(self, monkeypatch):
+        gui = _checked_gui()
+        monkeypatch.setattr(app.threading, "Thread", _NoThread)
+        gui._hold_all()
+        gui._wdog_checking = False
+        gui._mcu.joints = _hip_joints({"FLHL": 0.80})
+        gui._neutral()
+        gui._mcu.send_command_joints.assert_not_called()
+        assert gui._status_var.get().startswith("Neutral refused after Hold All")
+
+    def test_explanation_text_describes_the_new_gates(self):
+        text = " ".join(CALIBRATE_EXPLANATION.split())
+        assert "Re-check watchdog button" in text
+        assert "Calibrate, Neutral and every nonzero jog are refused" in text
+        assert "same version and -REV3" in text
+        assert "Never send C unless the robot is on its stand" in text

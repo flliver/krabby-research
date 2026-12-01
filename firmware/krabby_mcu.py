@@ -106,6 +106,52 @@ def parse_wdog_line(line: Optional[str]) -> Optional[Dict[str, object]]:
     return result
 
 
+def wdog_notice_role(line: Optional[str]) -> Optional[str]:
+    """The board named by an ``ERR WDOG <ROLE> ...`` line (a trip or a latched refusal),
+    else None. FRONT, LEFT or RIGHT."""
+    if not line:
+        return None
+    words = line.split()
+    if len(words) >= 3 and words[0] == "ERR" and words[1] == "WDOG" and words[2] in WATCHDOG_ROLES:
+        return words[2]
+    return None
+
+
+def cut_short_command(line: Optional[str]) -> Optional[str]:
+    """``"T"``, ``"B"``, ``"J"`` or ``"C"`` for an ``ERR <x> refused (line cut short): ...``
+    line (a line whose bytes had a gap of 100 ms or more), else None."""
+    if not line:
+        return None
+    words = line.split()
+    if (
+        len(words) >= 3
+        and words[0] == "ERR"
+        and words[1] in ("T", "B", "J", "C")
+        and words[2] == "refused"
+        and line.startswith(f"ERR {words[1]} refused (line cut short)")
+    ):
+        return words[1]
+    return None
+
+
+def query_watchdog_retrying(query, tries: int = 3) -> Dict[str, Dict[str, object]]:
+    """Call ``query()`` (an SDK's ``query_watchdog``) until FRONT, LEFT and RIGHT have all
+    answered or ``tries`` calls were made; returns the last call's records.
+
+    One lost ``WDOG`` line must not leave the keep-alive off and the motion ungated. The
+    last result is returned, not the best: every ``query_watchdog`` clears the SDK's
+    records first, so the last one is what ``watchdog_ready()`` will see. A result that
+    is not a dict counts as an empty answer.
+    """
+    status: Dict[str, Dict[str, object]] = {}
+    for _ in range(max(1, int(tries))):
+        got = query()
+        status = got if isinstance(got, dict) else {}
+        if all(role in status for role in WATCHDOG_ROLES):
+            break
+    return status
+
+
 def _raw_rx_to_stderr() -> bool:
     """When True, every non-empty decoded line is printed to stderr (see __main__.py --debug)."""
     v = os.environ.get("KRABBY_MCU_RAW_RX", "").strip().lower()
@@ -233,12 +279,29 @@ LEG_NAMES = ("FL", "FR", "RL", "ML", "RR", "MR")
 # included). V and unknown letters do not. The keep-alive below is the line for a host
 # with nothing else to say.
 #
-# Worst-case stop latency, last host line to motors off: leader 750 ms + one loop pass
-# (FRONT up to ~60 ms) + a command port's 100 ms Stream timeout (only if a partial
-# line is pending) = ~0.91 s; a follower the same from the last line its leader
-# relayed, i.e. up to ~0.97 s after the host's last line. A "V" makes FRONT block up
-# to 2 x 300 ms in readVerLine and relay nothing meanwhile, so NEVER send V while any
-# joint is live or a calibration runs (read_version is for connect time).
+# Stop latency, last host line to motors off: about 0.9-1.0 s typical (leader 750 ms +
+# one loop pass + a command port's 100 ms Stream timeout when a partial line is
+# pending; a follower the same from the last line its leader relayed, up to ~0.97 s
+# after the host's last line). It is a typical figure, not a bound: FRONT's loop pass
+# is the unbounded term (the follower sum is 0.92 s). A host that hangs with the SDK's
+# heartbeat-gated keep-alive stops feeding after the heartbeat age (0.5 s) and the
+# boards stop about 1.25-1.45 s after the hang. A "V" makes FRONT block up to 2 x
+# 300 ms in readVerLine and relay nothing meanwhile, so NEVER send V while any joint is
+# live or a calibration runs (read_version is for connect time).
+#
+# T ALONE IS NOT A SAFE FEED. The laptop's logged T gaps with a target held reach
+# 0.641 s (runs 114016 and 140421): a T stream plus the boards' own 50-100 ms of loop
+# and relay latency can pass 0.75 s, and two of the logged batch gaps (0.36 + 0.36 or
+# 0.41 + 0.33) add up past it. Every host must run the own-thread keep-alive (C KA,
+# below) whenever a joint is live, not only during C.
+#
+# TERMINALS. A serial terminal that sends each keystroke cannot drive anything: a line
+# whose bytes arrive 100 ms or more apart is cut short (below), and nothing moves from a
+# terminal for more than 0.75 s without a keep-alive. A terminal must send whole lines
+# (line mode), and a terminal C needs a "C KA" every 250 ms or less. Never send C unless
+# the robot is on the table: HipOut refuses a knee move only when a hip is KNOWN past 560
+# edges, so at the 11-30 stand pose (hips 434) or at 535 a stray C curls a loaded knee
+# (hallcal-1125 did).
 WATCHDOG_TIMEOUT_MS = 750
 WATCHDOG_STATUS_COMMAND = "C WDOG"
 WATCHDOG_ROLES = ("FRONT", "LEFT", "RIGHT")
@@ -250,7 +313,9 @@ WDOG_LINE_PREFIX = "WDOG "
 # every KEEPALIVE_PERIOD_S from its own thread, and never let more than
 # KEEPALIVE_MAX_GAP_S pass between any two lines while a joint is live or a
 # calibration runs. Margin (laptop, measured): worst batch gap 0.41 s + 0.1 s period
-# + ~0.1 s loop/relay latency = ~0.6 s < 0.75 s.
+# + ~0.1 s loop/relay latency = ~0.6 s < 0.75 s. The thread is needed whenever a joint
+# is live (a T target held, a jog), not only during C: a T stream alone has gaps of
+# 0.641 s (see above).
 #
 # ONLY SEND IT AFTER A WDOG LINE: firmware before fw3 (hallcal-1125) answers any
 # unknown C subcommand with "CAL ROBOT ERROR usage...", which is a calibration end
@@ -267,6 +332,18 @@ KEEPALIVE_MAX_GAP_S = 0.25
 # forever. heartbeat_max_age_s=None (a free-running thread) is the looser
 # option, for a caller whose loop cannot hang.
 KEEPALIVE_HEARTBEAT_MAX_AGE_S = 0.5
+
+# A host queries C WDOG a few times before it believes a board has no watchdog: one lost
+# line (a relay loss, a late follower) would otherwise leave the keep-alive off and the
+# motion ungated. Each try waits up to its timeout (1 s), so old firmware costs ~3 s.
+WATCHDOG_QUERY_TRIES = 3
+
+# FRONT's loop must be back at its work before the next C line arrives: a board decides
+# that a C line was CUT SHORT (refused, see below) when it is dispatched 100 ms or more
+# after its last loop work, and a V keeps FRONT out of its loop for up to 600 ms. So V is
+# sent alone: read_version stops the keep-alive thread while it waits and then lets
+# FRONT settle this long before any other line, and no host may batch a V with a C.
+VER_SETTLE_S = 0.2
 
 # Hip T envelope (X1). A T that would put a hall hip more than X1_HIP_LIMIT_EDGES
 # edges from its curl switch (fraction > ~0.711 of its 1069-edge range) is refused and
@@ -309,6 +386,21 @@ EXPECTED_PIN_REVISION = 3
 #       cut-short T as another target; the late rest of the line is dropped as unknown.
 #       A host seeing this line must treat EVERY board as held: re-send targets only after
 #       an H, or abort. Every send_* writes a full line in one write (_write_line).
+#       Also printed for a T cut before its first complete name/value pair.
+#     ERR B refused (line cut short): send each line in one write
+#     ERR J refused (line cut short): send each line in one write
+#       the same refusal for a B or J line: the board stops all six of its joints and
+#       FRONT holds LEFT and RIGHT (bare-H prefix), so a cut stop line can never leave a
+#       joint jogging and a cut jog never runs at a wrong PWM.
+#     ERR C refused (line cut short): send each line in one write
+#       a C line cut short: nothing starts and nothing stops (a running calibration
+#       continues). It is NOT a "CAL ROBOT" line, so it never ends a host's calibration
+#       wait (cal_robot_finished is false for it), but it starts with ERR, so a host that
+#       aborts on any ERR line aborts. A board decides a C was cut when the C is
+#       dispatched 100 ms or more after its last loop work: a V sent just before a C in
+#       the same batch makes that C look cut, so send V alone (see VER_SETTLE_S). A
+#       terminal that sends each keystroke can no longer start a calibration by typing
+#       "C WDOG" (the C is refused), but it still cannot drive anything.
 #     ERR STALL <name>, ERR HOME <name> lost (x=<frame>)
 #   REPORT (log it and carry on):
 #     WARN T clamped <names> (to its limits)   a T outside [0, 1] or a Hall inset moved it
@@ -324,11 +416,37 @@ WARN_LINE_PREFIX = "WARN "
 # How many recent ERR/WARN lines the SDK keeps for UIs.
 NOTICE_RECENT_LINES = 64
 
-# The T law (fw3; no host change, but measured coasts must be redone): the PWM ramp is
-# paced by time (5 PWM per 10 ms), errors under 60 edges correct at PWM 30..59, and a
-# T at the current position cuts a joint's PWM at once (EN low) instead of ramping it
-# down over ~0.2 s, so coast after a stop is smaller than hallcal-1125's. Re-measure
-# any coast estimate (such as the host's "skip any move within max(coast, 12)").
+# The T law (fw3; no host change, but measured coasts must be redone), the constants:
+#   - the PWM ramp is paced by time: 5 PWM per 10 ms (0 to 150 in 0.3 s) however slow a
+#     loop pass is;
+#   - an error of 60 edges or more drives at PWM = error x 1.0, capped at 150;
+#   - the small zone, an error under 60: a correction starts at PWM 30 and ramps to at
+#     most 59 (under the 60 ERR STALL band); stop band 4 (inside it the drive is cut
+#     at once, no ramp down); hold band 8 (a joint stopped inside 4 restarts only from
+#     an error of 8, or of 4 right after the target moved by 8 or more);
+#   - a T at the current position cuts a joint's PWM at once (EN low) instead of ramping
+#     it down over ~0.2 s, so coast after a stop is smaller than hallcal-1125's:
+#     re-measure any coast estimate (such as the host's "skip any move within
+#     max(coast, 12)");
+#   - 1 reversal per target: after one reversal for the same target the joint holds
+#     rather than chases a coast; a rest of 0.5 s and a push of 4 edges restores the
+#     budget (at most 3 restores per target);
+#   - the small-error law: a target gets at most 3 small-correction starts. After
+#     that the joint holds silently (drive off, target kept) until the target moves by 8
+#     edges or more, or a push of 4 or more after a 0.5 s rest restores the budget (at
+#     most 3 restores per target). This stops a spring-back buzz;
+#   - ERR STALL at about 1.00-1.05 s (less than 3 edges in 1 s at PWM 60 or more); a
+#     joint driven at PWM 59 or less that moves less than 3 edges in 3 s ends in the
+#     quiet stop (target cleared, home kept, no line).
+# Item 9 (a correction of an error under 60) is done in the AIR only. Under load, an
+# error under 60 edges on a joint that needs PWM 60 or more to break away (run 7:
+# 60-100) is not corrected: it is driven at PWM 59 for 3 s and the quiet stop then
+# clears its target with no line. A host that needs that joint to arrive must send a
+# target 60 or more edges away, or accept the quiet stop.
+#
+# HOST-1 scope: while a hip is marked left out, a knee T and a knee UNCURL jog are
+# refused, but a knee CURL jog is not, and a FRONT reset clears the mark. After a failed
+# sweep, bring the hip home first and do not jog that knee at all.
 
 
 def curl_pwm_sign(joint_name: str) -> Optional[int]:
@@ -762,6 +880,9 @@ class KrabbyMCUSDK:
             status = self.watchdog_status()
             if all(role in status for role in WATCHDOG_ROLES):
                 return status
+            # The caller's own loop is waiting in here, not hung: keep a heartbeat-gated
+            # keep-alive from logging a false "paused" error while the query runs.
+            self.keepalive_heartbeat()
             time.sleep(0.02)
         return self.watchdog_status()
 
@@ -857,7 +978,9 @@ class KrabbyMCUSDK:
         while not stop.is_set():
             max_age = getattr(self, "_keepalive_heartbeat_max_age", None)
             age = time.monotonic() - getattr(self, "_keepalive_heartbeat_at", 0.0)
-            if max_age is not None and age > max_age:
+            if getattr(self, "_keepalive_quiet", False):
+                pass  # read_version is running: V goes alone, so send nothing for now
+            elif max_age is not None and age > max_age:
                 # The host loop stopped checking in: stop feeding, so the boards'
                 # watchdogs trip. Resumes if the loop comes back.
                 if not stalled:
@@ -895,14 +1018,20 @@ class KrabbyMCUSDK:
         self._keepalive_thread = None
 
     def start_keepalive_if_watchdog(
-        self, timeout: float = 1.0, heartbeat_max_age_s: Optional[float] = KEEPALIVE_HEARTBEAT_MAX_AGE_S
+        self,
+        timeout: float = 1.0,
+        heartbeat_max_age_s: Optional[float] = KEEPALIVE_HEARTBEAT_MAX_AGE_S,
+        tries: int = 1,
     ) -> Dict[str, Dict[str, object]]:
         """Query the watchdog and start the keep-alive when every board reports ``on``.
 
-        What every host does once after connecting (no calibration may be running).
-        Returns the WDOG records that arrived; check keepalive_running for the outcome.
+        What every host does once after connecting (no calibration may be running), and
+        again whenever it re-checks the watchdog. ``tries`` queries (WATCHDOG_QUERY_TRIES
+        is the usual 3) run until all three boards have answered. Returns the WDOG records
+        that arrived; check keepalive_running for the outcome. A host that moves anything
+        must call this after connecting and beat keepalive_heartbeat() from its own loop.
         """
-        status = self.query_watchdog(timeout)
+        status = query_watchdog_retrying(lambda: self.query_watchdog(timeout), tries)
         if self.watchdog_ready():
             self.start_keepalive(heartbeat_max_age_s=heartbeat_max_age_s)
         return status
@@ -1074,17 +1203,32 @@ class KrabbyMCUSDK:
         block up to 2 x 300 ms reading the version text and relay nothing meanwhile,
         which can trip a follower's host-silence watchdog (``V`` does not feed it).
         Connect time only. Each board's commit token ends ``-REV<n>``: see pin_revision.
+        The keep-alive thread pauses while it runs (and for VER_SETTLE_S after the reply),
+        so no ``C KA`` is dispatched right behind the ``V``: send V alone, never batched
+        with a C. Never use it as a way to feed the watchdog.
         """
         if not self.ser or not self.ser.is_open:
             return None
         self._last_ver_line = None
-        self._write_line(b"V\n")
-        deadline = time.time() + timeout
-        while time.time() < deadline:
-            if self._last_ver_line is not None:
-                return self._last_ver_line
-            time.sleep(0.02)
-        return None
+        # V goes alone. FRONT is out of its loop for up to 600 ms while it reads the
+        # version text, and a C line dispatched 100 ms or more after its last loop work
+        # is refused as cut short, so a C KA from the keep-alive thread right behind the
+        # V would be refused. The thread pauses (no heartbeat complaint) until the reply
+        # is in and FRONT has had VER_SETTLE_S to get back to its loop.
+        self._keepalive_quiet = True
+        try:
+            self._write_line(b"V\n")
+            deadline = time.time() + timeout
+            while time.time() < deadline:
+                reply = self._last_ver_line
+                if reply is not None:
+                    time.sleep(VER_SETTLE_S)
+                    return reply
+                self.keepalive_heartbeat()
+                time.sleep(0.02)
+            return None
+        finally:
+            self._keepalive_quiet = False
 
     def send_command_calibrate(
         self,

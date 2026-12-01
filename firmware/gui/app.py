@@ -10,16 +10,23 @@ from typing import Dict, List, NamedTuple, Optional
 from firmware.gui.calibration_logic import (
     ARM_HOLD_ALL,
     ARM_JOG_ABORT,
+    CALIBRATION_RUNNING_NOTE,
+    NEUTRAL_DURING_CALIBRATION_NOTE,
+    REASON_HIP,
+    REASON_STARTUP,
+    STARTUP_NOTE,
     CalibrationChoice,
+    apply_watchdog_notices,
     arming_reason,
     cal_log_class,
+    calibrate_gate,
     choice_from_dialog,
     choice_summary,
-    decide_neutral,
     filter_cal_log,
-    hip_positions,
-    left_out_joints,
+    jog_gate,
+    neutral_gate,
     notice_text,
+    recheck_watchdog,
     version_summary,
     watchdog_summary,
 )
@@ -45,6 +52,7 @@ from firmware.krabby_mcu import (
     curl_button,
     is_hip_or_knee,
     logger,
+    query_watchdog_retrying,
 )
 from firmware.mcu_port import McuSerialTarget
 from firmware.interfaces.joint_telemetry import JointTelemetry
@@ -78,14 +86,14 @@ STATE_COLOR_PENDING = "#b26a00"  # amber: an encoder joint that needs homing or 
 STATE_COLOR_MUTED = "#808080"  # grey: no value to show
 DASH = "—"  # em dash: no position or reading for this joint
 NEUTRAL_NOTE_S = 10.0  # how long the Neutral result stays on the status line
-CALIBRATION_RUNNING_NOTE = (
-    "Calibrate: a run is still in progress - wait for it to end, or press Hold All"
+# CALIBRATION_RUNNING_NOTE, NEUTRAL_DURING_CALIBRATION_NOTE and STARTUP_NOTE live in
+# firmware.gui.calibration_logic with the gates that use them (imported above).
+RECHECK_DURING_CALIBRATION_NOTE = (
+    "Re-check watchdog: a calibration run is in progress - C WDOG is for a quiet robot; "
+    "wait for the run to end, or press Hold All (which stops it and re-checks)"
 )
-NEUTRAL_DURING_CALIBRATION_NOTE = (
-    "Neutral: a calibration run is in progress - wait for it to end (Hold All stops it, "
-    "but Neutral then stays refused until every hip is home)"
-)
-STARTUP_NOTE = "Checking the watchdog and firmware version - wait a moment, then try again"
+VERSION_CONFIRM_TITLE = "Firmware version check"
+VERSION_CONFIRM_ASK = "\n\nSend it anyway? (Only if you know what is on each board.)"
 NOTICE_SHOWN_S = 30.0  # how long the newest ERR/WARN line stays on its label
 CAL_LOG_COLORS = {"fail": STATE_COLOR_STALE, "warn": STATE_COLOR_PENDING, "done": STATE_COLOR_OK}
 LEVEL_COLORS = {"ok": STATE_COLOR_OK, "warn": STATE_COLOR_PENDING, "bad": STATE_COLOR_STALE, "": ""}
@@ -171,7 +179,15 @@ CALIBRATE_EXPLANATION = (
     "Watchdog: every board stops its motors when it hears nothing from the host for "
     "750 ms, a calibration run included. The GUI sends a keep-alive every 100 ms once "
     "every board has reported its watchdog (shown under the buttons). If a board trips, "
-    "the run fails (ABORTED W) and the board stays stopped until Hold All (H) re-arms it.\n"
+    "the run fails (ABORTED W) and the board stays stopped until Hold All (H) re-arms it. "
+    "Hold All and the Re-check watchdog button query the watchdog again (three tries) and "
+    "refresh the readout, which turns red after a trip. While a board reports the watchdog "
+    "on and the keep-alive is not running, or a board is stopped, Calibrate, Neutral and "
+    "every nonzero jog are refused with a note: press Hold All or Re-check watchdog.\n"
+    "\n"
+    "Calibrate and Neutral also ask you to confirm unless all three boards report the same "
+    "version and -REV3 (shown under the buttons): a Rev 2 hex, a build older than fw3 or a "
+    "mixed set is refused by default. Never send C unless the robot is on its stand.\n"
     "\n"
     "After a failed or aborted run, after Hold All, or after a jog that aborted a run, "
     "Neutral is refused until every hall hip reads 560 counts or less (a hip with no "
@@ -739,6 +755,9 @@ class KrabbyTestGUI(tk.Tk):
     _wdog_status: Optional[dict] = None
     _ver_text = ""
     _ver_level = ""
+    _ver_reply: Optional[str] = None  # the connect-time V reply (None: no reply)
+    _ver_checked = False  # True once the connect-time check has finished
+    _wdog_checking = False  # True while a re-check (Hold All, button) queries C WDOG
 
     def __init__(
         self,
@@ -784,6 +803,10 @@ class KrabbyTestGUI(tk.Tk):
         ttk.Button(btn_frame, text="Hold All", command=self._hold_all).pack(
             side="left", padx=4
         )
+        if not self._stm:
+            ttk.Button(
+                btn_frame, text="Re-check watchdog", command=self._recheck_button
+            ).pack(side="left", padx=4)
         if not self._stm:
             ttk.Button(btn_frame, text="Neutral (0.5)", command=self._neutral).pack(
                 side="left", padx=4
@@ -932,7 +955,8 @@ class KrabbyTestGUI(tk.Tk):
             status: dict = {}
             reply = None
             try:
-                status = mcu.query_watchdog()
+                # Three tries: one lost WDOG line must not leave the keep-alive off.
+                status = query_watchdog_retrying(mcu.query_watchdog)
                 reply = mcu.read_version()
                 if mcu.watchdog_ready():
                     # Gated on _poll_telemetry's heartbeat: a hung GUI lets the
@@ -946,6 +970,8 @@ class KrabbyTestGUI(tk.Tk):
 
     def _on_watchdog_session(self, status, reply):
         self._wdog_status = status if isinstance(status, dict) else {}
+        self._ver_reply = reply if isinstance(reply, str) else None
+        self._ver_checked = True
         self._ver_text, self._ver_level = version_summary(reply)
         self._startup_busy = False
         self._ver_var.set(self._ver_text)
@@ -972,9 +998,14 @@ class KrabbyTestGUI(tk.Tk):
             return
         now = time.time()
         if count != self._notice_seen:
+            fresh = max(count - self._notice_seen, 1)
             self._notice_seen = count
-            lines = recent(1)
+            lines = recent(fresh)
             if lines:
+                if self._wdog_status:
+                    # A trip or a latched refusal: the readout must not stay green.
+                    self._wdog_status = apply_watchdog_notices(self._wdog_status, lines)
+                    self._update_wdog_label()
                 text, level = notice_text(lines[-1], self._cal_awaiting_end)
                 self._notice_var.set(text)
                 self._notice_label.configure(foreground=LEVEL_COLORS.get(level, ""))
@@ -1105,7 +1136,17 @@ class KrabbyTestGUI(tk.Tk):
         self._cal_label.configure(foreground=colour)
 
     def _jog_joint(self, name: str, pwm: int):
-        if not self._connected or self._startup_busy:
+        if not self._connected:
+            return
+        gate = jog_gate(
+            pwm,
+            startup_busy=self._startup_busy,
+            status=self._wdog_status,
+            keepalive_running=self._keepalive_running(),
+        )
+        if not gate.allowed:
+            if gate.reason != REASON_STARTUP:
+                self._show_note(gate.message)
             return
         if pwm != 0 and self._calibration_in_progress():
             # A jog line aborts the run on the firmware and may leave a hip out.
@@ -1118,6 +1159,45 @@ class KrabbyTestGUI(tk.Tk):
             self._cal_awaiting_end = False  # H aborts any calibration run
             # H keeps every home but may leave a hip out: no Neutral until they are home.
             self._arm_hip_check(ARM_HOLD_ALL)
+            # H re-arms a tripped board: ask again so the readout (and the motion gate)
+            # follows. Only once the connect-time check has finished.
+            if not self._stm and self._wdog_status is not None:
+                self._start_recheck()
+
+    def _start_recheck(self):
+        """Query C WDOG again (three tries) on a worker thread, start the keep-alive if it
+        is not running and every board reports on, and refresh the readout."""
+        if self._startup_busy or self._wdog_checking:
+            return
+        mcu = self._mcu
+        self._wdog_checking = True
+
+        def _do():
+            status: dict = {}
+            try:
+                status = recheck_watchdog(mcu)
+            except Exception:
+                logger.exception("Watchdog re-check failed")
+            self.after(0, self._on_recheck, status)
+
+        threading.Thread(target=_do, daemon=True).start()
+
+    def _on_recheck(self, status):
+        self._wdog_status = status if isinstance(status, dict) else {}
+        self._wdog_checking = False
+        self._update_wdog_label()
+
+    def _recheck_button(self):
+        """The Re-check watchdog button: C WDOG again, keep-alive started if it was not."""
+        if not self._connected or self._stm:
+            return
+        if self._startup_busy:
+            self._show_note(STARTUP_NOTE)
+            return
+        if self._calibration_in_progress():
+            self._show_note(RECHECK_DURING_CALIBRATION_NOTE)
+            return
+        self._start_recheck()
 
     def _calibration_in_progress(self) -> bool:
         """True while a C sent from this window has no robot end line and no Hold All."""
@@ -1142,50 +1222,79 @@ class KrabbyTestGUI(tk.Tk):
         if text:
             self._status_var.set(text)
 
-    def _neutral_decision(self):
-        """HOST-1: the interlock decision (see firmware.gui.calibration_logic)."""
-        lines = list(self._cal_log_lines)
-        recent = getattr(self._mcu, "recent_cal_lines", None)
-        if callable(recent):
-            more = recent()
-            if isinstance(more, (list, tuple)):
-                lines.extend(more)
-        return decide_neutral(
-            self._hip_check_armed,
-            hip_positions(getattr(self._mcu, "joints", None)),
-            self._sensor_states(),
-            left_out_joints(lines),
-            self._hip_check_reason,
+    def _confirm_version_override(self, message: str) -> bool:
+        """B4: the explicit override of a version refusal (a confirm dialog)."""
+        return bool(
+            messagebox.askyesno(
+                VERSION_CONFIRM_TITLE,
+                message + VERSION_CONFIRM_ASK,
+                icon="warning",
+                default="no",
+                parent=self,
+            )
+        )
+
+    def _neutral_gate(self, version_override: bool = False):
+        """The whole refusal decision of Neutral (see firmware.gui.calibration_logic)."""
+        # First: it settles the run state and arms the HOST-1 check on a FAIL / ABORTED
+        # line, which the armed= argument below must see.
+        calibrating = self._calibration_in_progress()
+        return neutral_gate(
+            self._mcu,
+            armed=self._hip_check_armed,
+            arm_reason=self._hip_check_reason,
+            startup_busy=self._startup_busy,
+            checking=self._wdog_checking,
+            calibrating=calibrating,
+            status=self._wdog_status,
+            keepalive_running=self._keepalive_running(),
+            ver_reply=self._ver_reply,
+            ver_checked=self._ver_checked,
+            version_override=version_override,
+            logged_lines=self._cal_log_lines,
         )
 
     def _neutral(self):
         """Send 0.5 to every hip and knee that has a position; yaws are never sent.
 
-        Refused while a calibration run sent from this window is in progress
-        (no robot end line yet): its targets would move joints the run is driving
-        or has parked. Also refused (HOST-1) after a failed or aborted run, Hold All
-        or a jog that aborted a run, until every hall hip is known home: telemetry
-        pos finite and at most 560/1069. Hold All does not lift the refusal; the
-        message names the hips to jog to their curl ends.
+        Every refusal is decided by ``neutral_gate``: the connect-time check, a
+        calibration run sent from this window still in progress (its targets would move
+        joints the run is driving or has parked), a watchdog that would stop the motors
+        (keep-alive not running, or a board stopped: press Hold All), HOST-1 after a
+        failed or aborted run, Hold All or a jog that aborted a run (until every hall hip
+        is known home: telemetry pos finite and at most 560/1069; Hold All does not lift
+        it, the message names the hips to jog to their curl ends), and a version set that
+        is not all the same ``-REV3`` (a confirm dialog can override that one).
         """
         if not self._connected:
             return
-        if self._startup_busy:
-            self._show_note(STARTUP_NOTE)
-            return
-        if self._calibration_in_progress():
-            self._show_note(NEUTRAL_DURING_CALIBRATION_NOTE)
-            return
-        decision = self._neutral_decision()
-        if not decision.allowed:
-            self._show_note(decision.message)
-            self._append_cal_log("[GUI] " + decision.message)
+        gate = self._neutral_gate()
+        if not gate.allowed and gate.overridable:
+            if self._confirm_version_override(gate.message):
+                gate = self._neutral_gate(version_override=True)
+        if not gate.allowed:
+            self._show_note(gate.message)
+            if gate.reason == REASON_HIP:
+                self._append_cal_log("[GUI] " + gate.message)
             return
         self._hip_check_armed = False  # every hall hip is home: the check is satisfied
         cmds, skipped = self._mcu.neutral_targets(0.5)
         if cmds:
             self._mcu.send_command_joints(cmds)
         self._show_note(neutral_note(len(cmds), skipped, self._sensor_states()))
+
+    def _calibrate_gate(self, version_override: bool = False):
+        calibrating = self._calibration_in_progress()
+        return calibrate_gate(
+            startup_busy=self._startup_busy,
+            checking=self._wdog_checking,
+            calibrating=calibrating,
+            status=self._wdog_status,
+            keepalive_running=self._keepalive_running(),
+            ver_reply=self._ver_reply,
+            ver_checked=self._ver_checked,
+            version_override=version_override,
+        )
 
     def _calibrate(self):
         if not self._connected:
@@ -1217,12 +1326,14 @@ class KrabbyTestGUI(tk.Tk):
                 parent=self,
             )
             return
-        if self._startup_busy:
-            self._show_note(STARTUP_NOTE)
-            return
-        if self._calibration_in_progress():
-            # The dialog is modal and would block Hold All; a second C only gets BUSY.
-            self._show_note(CALIBRATION_RUNNING_NOTE)
+        # The dialog is modal and would block Hold All, so a run in progress, a stopped or
+        # unfed watchdog and a version set that is not all -REV3 refuse before it opens.
+        gate = self._calibrate_gate()
+        if not gate.allowed and gate.overridable:
+            if self._confirm_version_override(gate.message):
+                gate = self._calibrate_gate(version_override=True)
+        if not gate.allowed:
+            self._show_note(gate.message)
             return
         choice = ask_calibration_settings(self)
         if choice is None:

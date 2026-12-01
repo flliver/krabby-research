@@ -12,6 +12,15 @@ HOST-1 (the Neutral interlock)
     is known home: telemetry ``pos`` finite and <= 560/1069. A hip with no position
     (nan: its home was lost) counts as NOT home. Hold All is not a way out of the
     refusal: jog each named hip to its curl end.
+
+Motion gates (B1, B4, U03)
+    ``calibrate_gate``, ``neutral_gate`` and ``jog_gate`` hold every reason the GUI or
+    the keyboard menu refuses to send a command, in one place and with no tkinter:
+    the connect-time check is still running, a calibration run is in progress, a board
+    reports its watchdog on while the keep-alive is not running (or a board is stopped),
+    a hip may still be out (HOST-1, Neutral only), and the three boards do not all report
+    the same version and ``-REV3`` (an explicit override is allowed). The call sites
+    only act on the ``Gate`` they return.
 """
 
 from __future__ import annotations
@@ -25,14 +34,19 @@ from firmware.krabby_mcu import (
     HIP_STAND_LIMIT_EDGES,
     HIP_STAND_LIMIT_FRACTION,
     JOINT_GROUP_NAMES,
+    KEEPALIVE_HEARTBEAT_MAX_AGE_S,
     LEG_NAMES,
+    WATCHDOG_QUERY_TRIES,
     WATCHDOG_ROLES,
     build_calibrate_command,
     cal_line_state,
     cal_robot_finished,
+    cut_short_command,
     parse_calibration_pwm,
     parse_ver_reply,
     pin_revision,
+    query_watchdog_retrying,
+    wdog_notice_role,
 )
 
 # --- Calibrate dialog: leg boxes and the command ----------------------------------
@@ -414,7 +428,9 @@ def classify_notice(line: Optional[str], calibrating: bool = False) -> str:
     """"stop", "report" or "" for an ERR or WARN line.
 
     "stop": a board stopped something (watchdog trip or latch, X1 / HOST-1 refusals,
-    ERR STALL / HOME, a cut-short T). "report": log it and carry on (WARN T clamped,
+    ERR STALL / HOME, a cut-short T, B, J or C: a cut C starts with ERR, so hosts abort
+    on it, but it is not a ``CAL ROBOT`` line and never ends a calibration wait).
+    "report": log it and carry on (WARN T clamped,
     and ERR FWD overflow during C, the recommended policy for a relay loss).
     """
     if not line:
@@ -438,8 +454,283 @@ def notice_text(line: Optional[str], calibrating: bool = False) -> Tuple[str, st
         text += "  -  press Hold All (H) to re-arm"
     elif line.startswith("ERR WDOG") and "stopped" in line:
         text += "  -  press Hold All (H) to re-arm"
-    elif line.startswith("ERR T refused (line cut short)"):
+    elif cut_short_command(line) == "C":
+        text += (
+            "  -  a C line arrived in pieces: nothing started and nothing stopped "
+            "(a running calibration carries on); send each line in one write"
+        )
+    elif cut_short_command(line) is not None:
         text += "  -  every board is held: re-send targets only after Hold All (H)"
     elif is_relay_loss(line) and calibrating:
         text += "  -  relay loss, not a board fault: the run carries on"
     return text, ("bad" if kind == "stop" else "warn")
+
+
+# --- Watchdog state kept by the hosts (B1) -----------------------------------------
+
+
+def apply_watchdog_notices(
+    status: Mapping[str, Mapping[str, object]], lines: Iterable[str]
+) -> Dict[str, Dict[str, object]]:
+    """The watchdog records after the ERR lines in ``lines``: a board named by an
+    ``ERR WDOG <ROLE> ...`` line (a trip, or a latched refusal) is ``stopped``.
+
+    Returns a new dict (the input is not changed). A role with no record is not
+    invented: an empty status stays empty (old firmware has no watchdog to trip). The
+    next ``C WDOG`` query replaces the records, so Hold All and the re-check button
+    are how the readout turns green again.
+    """
+    result = {role: dict(rec) for role, rec in status.items()}
+    for line in lines:
+        role = wdog_notice_role(line)
+        if role is not None and role in result:
+            result[role]["state"] = "stopped"
+    return result
+
+
+def new_notice_lines(mcu: object, seen: int) -> Tuple[List[str], int]:
+    """(the ERR / WARN lines that arrived since ``seen``, the new count) from an SDK.
+
+    ``seen`` is the count returned last time (0 at first). An SDK without the notice
+    buffer, or a count that went backwards, gives ([], seen).
+    """
+    count = getattr(mcu, "notice_line_count", None)
+    recent = getattr(mcu, "recent_notice_lines", None)
+    if not isinstance(count, int) or isinstance(count, bool) or not callable(recent):
+        return [], seen
+    new = count - seen
+    if new <= 0:
+        return [], seen
+    lines = recent(new)
+    if not isinstance(lines, (list, tuple)):
+        return [], seen
+    return [str(x) for x in lines], count
+
+
+def recheck_watchdog(
+    mcu: object,
+    tries: int = WATCHDOG_QUERY_TRIES,
+    heartbeat_max_age_s: Optional[float] = KEEPALIVE_HEARTBEAT_MAX_AGE_S,
+) -> Dict[str, Dict[str, object]]:
+    """Query ``C WDOG`` (up to ``tries`` times, until all three boards answer), and start
+    the keep-alive when every board reports the watchdog on and it is not running.
+
+    What a host does at connect time, on Hold All and from its re-check button. Run it
+    only while no calibration runs (on an old leader the query itself prints
+    ``CAL ROBOT ERROR``) and from a worker thread (it waits up to ``tries`` seconds).
+    The records are returned; an SDK without ``query_watchdog`` gives {}.
+    """
+    query = getattr(mcu, "query_watchdog", None)
+    if not callable(query):
+        return {}
+    status = query_watchdog_retrying(query, tries)
+    ready = getattr(mcu, "watchdog_ready", None)
+    start = getattr(mcu, "start_keepalive", None)
+    if callable(ready) and callable(start) and ready():
+        if getattr(mcu, "keepalive_running", False) is not True:
+            start(heartbeat_max_age_s=heartbeat_max_age_s)
+    return status
+
+
+# --- Motion gates: Calibrate, Neutral and jogs (B1, B4, U03) --------------------------
+
+STARTUP_NOTE = "Checking the watchdog and firmware version - wait a moment, then try again"
+CHECKING_NOTE = "Re-checking the watchdog - wait a moment, then try again"
+CALIBRATION_RUNNING_NOTE = (
+    "Calibrate: a run is still in progress - wait for it to end, or press Hold All"
+)
+NEUTRAL_DURING_CALIBRATION_NOTE = (
+    "Neutral: a calibration run is in progress - wait for it to end (Hold All stops it, "
+    "but Neutral then stays refused until every hip is home)"
+)
+
+REASON_STARTUP = "startup"
+REASON_CHECKING = "checking"
+REASON_RUNNING = "running"
+REASON_KEEPALIVE = "keepalive"
+REASON_STOPPED = "stopped"
+REASON_HIP = "hip"
+REASON_VERSION = "version"
+
+
+class Gate(NamedTuple):
+    """May this command be sent now? ``message`` says why not; ``reason`` is one of the
+    REASON_* codes; ``overridable`` is True only for a version refusal."""
+
+    allowed: bool
+    message: str = ""
+    reason: str = ""
+    overridable: bool = False
+
+
+GATE_OK = Gate(True)
+
+
+def keepalive_gate(
+    status: Optional[Mapping[str, Mapping[str, object]]], keepalive_running: bool, what: str
+) -> Gate:
+    """Refuse ``what`` ("Calibrate", "Neutral", "Jog") when a board's watchdog would
+    stop the motors, or has.
+
+    - a board is ``stopped`` (it tripped, or a notice said so): press Hold All (H);
+    - a board reports the watchdog ``on`` and the keep-alive is not running: the board
+      would stop the motors 0.75 s after the command (a jog 0.75 s into the hold, a
+      Calibrate at once as ABORTED W), and a trip then latches FRONT;
+    - no status at all (old firmware, or the check has not finished): allowed.
+    """
+    if not status:
+        return GATE_OK
+    stopped = [r for r in WATCHDOG_ROLES if r in status and status[r].get("state") == "stopped"]
+    if stopped:
+        return Gate(
+            False,
+            f"{what} refused: {', '.join(stopped)} STOPPED (watchdog). Press Hold All (H) to "
+            "re-arm it, then send the command again",
+            REASON_STOPPED,
+        )
+    watching = [r for r in WATCHDOG_ROLES if r in status and status[r].get("enabled") is True]
+    if watching and not keepalive_running:
+        return Gate(
+            False,
+            f"{what} refused: {', '.join(watching)} report the watchdog on but the keep-alive "
+            "is not running, so the board would stop the motors 0.75 s after the command. "
+            "Re-check the watchdog (button, key K, or Hold All); if it stays off, restart "
+            "the tool",
+            REASON_KEEPALIVE,
+        )
+    return GATE_OK
+
+
+def versions_match(reply: Optional[str]) -> bool:
+    """True when FRONT, LEFT and RIGHT all answered V with the same version and a
+    ``-REV3`` commit token (``version_summary``'s "ok")."""
+    return version_summary(reply)[1] == "ok"
+
+
+def version_gate(
+    reply: Optional[str],
+    checked: bool = True,
+    override: bool = False,
+    what: str = "Calibrate and Neutral",
+) -> Gate:
+    """B4: block ``what`` unless all three boards report the same version and ``-REV3``.
+
+    ``checked`` False (the connect-time V has not been read yet: the caller's startup
+    gate covers that) allows. ``override`` is the operator's explicit "send it anyway"
+    (the GUI's confirm dialog, the menu's ``--allow-version-mismatch``). A refusal is
+    ``overridable``: a Rev 2 hex, a build older than fw3, a mixed set, a board that did
+    not answer V, or no reply at all (nothing confirms the set).
+    """
+    if not checked or override or versions_match(reply):
+        return GATE_OK
+    text = version_summary(reply)[0]
+    return Gate(
+        False,
+        f"{what} blocked: all three boards must report the same version and -REV3. "
+        f"{text}. Flash all three with the same Rev 3 build, or override on purpose",
+        REASON_VERSION,
+        True,
+    )
+
+
+def neutral_decision_from_sdk(
+    mcu: object, armed: bool, reason: str = "", logged_lines: Iterable[str] = ()
+) -> NeutralDecision:
+    """HOST-1 for an SDK (or a test double): hip positions, SENS codes and the WARN
+    lines (``logged_lines`` first, then the SDK's recent CAL lines) through
+    ``decide_neutral``. A double without telemetry counts every hip as not home."""
+    lines: List[str] = list(logged_lines)
+    recent = getattr(mcu, "recent_cal_lines", None)
+    if callable(recent):
+        got = recent()
+        if isinstance(got, (list, tuple)):
+            lines.extend(got)
+    getter = getattr(mcu, "sensor_states", None)
+    states = getter() if callable(getter) else None
+    return decide_neutral(
+        armed,
+        hip_positions(getattr(mcu, "joints", None)),
+        states if isinstance(states, dict) else {},
+        left_out_joints(lines),
+        reason,
+    )
+
+
+def calibrate_gate(
+    *,
+    startup_busy: bool = False,
+    checking: bool = False,
+    calibrating: bool = False,
+    status: Optional[Mapping[str, Mapping[str, object]]] = None,
+    keepalive_running: bool = False,
+    ver_reply: Optional[str] = None,
+    ver_checked: bool = False,
+    version_override: bool = False,
+) -> Gate:
+    """Every reason Calibrate is refused, first match wins: the connect-time check is
+    running, a re-check is running, a run is in progress, the watchdog/keep-alive gate,
+    then the version gate (overridable)."""
+    if startup_busy:
+        return Gate(False, STARTUP_NOTE, REASON_STARTUP)
+    if checking:
+        return Gate(False, CHECKING_NOTE, REASON_CHECKING)
+    if calibrating:
+        return Gate(False, CALIBRATION_RUNNING_NOTE, REASON_RUNNING)
+    gate = keepalive_gate(status, keepalive_running, "Calibrate")
+    if not gate.allowed:
+        return gate
+    return version_gate(ver_reply, ver_checked, version_override, "Calibrate")
+
+
+def neutral_gate(
+    mcu: object,
+    *,
+    armed: bool,
+    arm_reason: str = "",
+    startup_busy: bool = False,
+    checking: bool = False,
+    calibrating: bool = False,
+    status: Optional[Mapping[str, Mapping[str, object]]] = None,
+    keepalive_running: bool = False,
+    ver_reply: Optional[str] = None,
+    ver_checked: bool = False,
+    version_override: bool = False,
+    logged_lines: Iterable[str] = (),
+) -> Gate:
+    """Every reason Neutral is refused, first match wins: the connect-time check, a
+    re-check, a run in progress, the watchdog/keep-alive gate, HOST-1 (armed and a hall
+    hip not known home: ``REASON_HIP``, the message names the hips and the joints the
+    run left out), then the version gate (overridable).
+
+    This is the whole call-site decision of the GUI's Neutral button and the menu's key
+    0: they send nothing unless ``allowed``.
+    """
+    if startup_busy:
+        return Gate(False, STARTUP_NOTE, REASON_STARTUP)
+    if checking:
+        return Gate(False, CHECKING_NOTE, REASON_CHECKING)
+    if calibrating:
+        return Gate(False, NEUTRAL_DURING_CALIBRATION_NOTE, REASON_RUNNING)
+    gate = keepalive_gate(status, keepalive_running, "Neutral")
+    if not gate.allowed:
+        return gate
+    decision = neutral_decision_from_sdk(mcu, armed, arm_reason, logged_lines)
+    if not decision.allowed:
+        return Gate(False, decision.message, REASON_HIP)
+    return version_gate(ver_reply, ver_checked, version_override, "Neutral")
+
+
+def jog_gate(
+    pwm: int,
+    *,
+    startup_busy: bool = False,
+    status: Optional[Mapping[str, Mapping[str, object]]] = None,
+    keepalive_running: bool = False,
+) -> Gate:
+    """A jog of 0 (a release) always passes. A nonzero jog is refused during the
+    connect-time check and by the watchdog/keep-alive gate."""
+    if not pwm:
+        return GATE_OK
+    if startup_busy:
+        return Gate(False, STARTUP_NOTE, REASON_STARTUP)
+    return keepalive_gate(status, keepalive_running, "Jog")

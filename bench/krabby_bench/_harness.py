@@ -348,6 +348,20 @@ while time.time() < deadline:
         break
     time.sleep(0.05)
 
+# fw3 boards stop their motors 0.75 s after the last host line while a jog is live, so a
+# 2 s J line with no keep-alive is cut at 0.75 s and every later jog is refused until an
+# H. Query C WDOG (three tries) and start the heartbeat-gated keep-alive; the sampling
+# loops below beat the heartbeat. Old firmware answers nothing and needs no keep-alive.
+wdog = mcu.start_keepalive_if_watchdog(tries=3)
+if wdog and not mcu.keepalive_running:
+    print(json.dumps({
+        "ok": False,
+        "detail": "watchdog answered from " + ",".join(sorted(wdog))
+                  + " only, keep-alive not started: flash all three boards with the same build",
+    }))
+    mcu.close()
+    sys.exit(1)
+
 def peak_while_jogging(joint, signed_pwm, duration):
     # Sample pot/hall during the jog (peak-to-peak), not only start vs end.
     # Start/end alone can miss motion or read a stale pot after stop.
@@ -355,6 +369,7 @@ def peak_while_jogging(joint, signed_pwm, duration):
     mcu.send_command_jog(joint, signed_pwm)
     end_t = time.time() + duration
     while time.time() < end_t:
+        mcu.keepalive_heartbeat()  # the keep-alive feeds only while this loop runs
         jt = mcu.joints.get(joint)
         if jt is not None:
             pots.append(jt.pot)
@@ -366,6 +381,7 @@ def peak_while_jogging(joint, signed_pwm, duration):
     drain_t = time.time() + 0.8
     last = mcu.joints.get(joint)
     while time.time() < drain_t:
+        mcu.keepalive_heartbeat()
         jt = mcu.joints.get(joint)
         if jt is not None:
             pots.append(jt.pot)
@@ -398,6 +414,7 @@ for joint in joints:
     # Wait for this joint specifically (followers lag FRONT over UART).
     j_deadline = time.time() + 8.0
     while time.time() < j_deadline and mcu.joints.get(joint) is None:
+        mcu.keepalive_heartbeat()
         time.sleep(0.05)
     before = mcu.joints.get(joint)
     if before is None:
@@ -435,6 +452,7 @@ mcu.close()
 
 print(json.dumps({
     "ok": all(r.get("ok") for r in results) and bool(results),
+    "keepalive": bool(mcu.keepalive_running),
     "joints": results,
 }))
 """

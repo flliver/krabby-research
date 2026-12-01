@@ -169,7 +169,7 @@ def test_obstacle_handling_and_failure_reasons(setup_text):
 
 
 def test_speeds_pwm_110_to_150_and_80_is_not_accepted(setup_text):
-    assert "| `C <pwm>` | Same, at PWM magnitude `<pwm>` (integer, 110-150) |" in setup_text
+    assert "| `C <pwm>` | Same, at PWM magnitude `<pwm>` (integer, 110-150). Needs `C KA` every 250 ms or less from a terminal |" in setup_text
     assert "pwm 110-150" in setup_text
     assert "40-150" not in setup_text
     step = _line_starting(setup_text, "- Default speed is PWM 128;")

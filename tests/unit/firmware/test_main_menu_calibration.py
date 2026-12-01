@@ -241,8 +241,9 @@ class TestMenuLoopDuringCalibration:
         frames = mcu.jog_frames()
         assert len(frames) == 2
         assert all(all(v == 0 for v in f.values()) for f in frames)
-        assert all(e[0] == "jog" for e in mcu.events[1:])
-        assert ("hold",) not in mcu.events
+        # ESC (the loop's end here) always sends H, once, as the very last event.
+        assert all(e[0] == "jog" for e in mcu.events[1:-1])
+        assert mcu.events[-1] == ("hold",) and mcu.events.count(("hold",)) == 1
 
     def test_run_that_never_answers_resumes_jog_control(self, monkeypatch):
         clock = _Clock()
@@ -400,9 +401,11 @@ class TestMenuLoopDuringCalibration:
         mcu = _run_menu(monkeypatch, [lambda m, p: None], initial_pressed={"0"}, mcu=mcu)
         assert ("T", {"FLHL": 0.5}) in mcu.events
 
-    def test_esc_without_a_run_sends_no_hold(self, monkeypatch):
+    def test_esc_without_a_run_still_sends_hold(self, monkeypatch):
+        # DP-6: ESC always sends H (it re-arms a tripped board), run or no run.
         mcu = _run_menu(monkeypatch, [lambda m, p: None])
-        assert ("hold",) not in mcu.events
+        assert mcu.events[-1] == ("hold",)
+        assert mcu.events.count(("hold",)) == 1
 
 
 class TestMenuJogDirection:
@@ -740,3 +743,269 @@ class TestMenuKeepAlive:
         _run_menu(monkeypatch, steps, initial_pressed={"9"}, mcu=mcu)
         assert mcu.calls.count("V") == 1
         assert menu.V_REFUSED_WHILE_LIVE in capsys.readouterr().out
+
+
+# --- round 2: retries, gates, hold key, ESC, version blocking, key 9 wait ---------------
+
+_REV3 = "VER a|a|a b|b|b c-REV3|c-REV3|c-REV3"
+_REV2 = "VER a|a|a b|b|b c-REV2|c-REV3|c-REV3"
+
+
+def _on(state="idle", **override):
+    status = {
+        role: {"enabled": True, "timeout_ms": 750, "state": state, "fw": "x", "pins": "REV3"}
+        for role in ("FRONT", "LEFT", "RIGHT")
+    }
+    for role, fields in override.items():
+        status[role].update(fields)
+    return status
+
+
+class _GateMcu(_WatchdogMcu):
+    """A watchdog MCU whose queries answer from a script, with a notice buffer."""
+
+    def __init__(self, answers, ready=True, reply=_REV3, running=False):
+        super().__init__(answers[0] if answers else {}, ready, reply)
+        self.answers = list(answers)
+        self.keepalive_running = running
+        self.notices = []
+        self.starts = 0
+
+    @property
+    def notice_line_count(self):
+        return len(self.notices)
+
+    def recent_notice_lines(self, limit=None):
+        return list(self.notices if limit is None else self.notices[-limit:])
+
+    def query_watchdog(self):
+        self.calls.append("query")
+        return self.answers.pop(0) if len(self.answers) > 1 else (self.answers[0] if self.answers else {})
+
+    def start_keepalive(self, period_s=None, heartbeat_max_age_s=None):
+        self.starts += 1
+        return super().start_keepalive(period_s, heartbeat_max_age_s)
+
+
+class TestMenuQueryRetries:
+    def test_a_lost_reply_is_retried_and_the_keepalive_still_starts(self, monkeypatch):
+        partial = {"FRONT": _on()["FRONT"]}
+        mcu = _GateMcu([partial, partial, _on()])
+        _run_menu(monkeypatch, [lambda m, p: None], mcu=mcu)
+        assert mcu.calls[:4] == ["query", "query", "query", "V"]
+        assert mcu.starts == 1
+
+    def test_three_misses_leave_it_off_and_the_menu_says_so(self, monkeypatch, capsys):
+        mcu = _GateMcu([{}], ready=False)
+        _run_menu(monkeypatch, [lambda m, p: None], mcu=mcu)
+        assert mcu.calls.count("query") == 3 and mcu.starts == 0
+        assert "Watchdog: none (old firmware)" in capsys.readouterr().out
+
+    def test_a_complete_answer_is_queried_once(self, monkeypatch):
+        mcu = _GateMcu([_on()])
+        _run_menu(monkeypatch, [lambda m, p: None], mcu=mcu)
+        assert mcu.calls.count("query") == 1
+
+
+class TestMenuHoldAndRecheckKeys:
+    def test_space_sends_h_and_asks_the_watchdog_again(self, monkeypatch, capsys):
+        mcu = _GateMcu([_on(), _on(state="stopped")])
+        steps = [lambda m, p: (p.clear(), p.add(" ")), lambda m, p: p.clear()]
+        _run_menu(monkeypatch, steps, mcu=mcu)
+        assert ("hold",) in mcu.events[:-1]  # before ESC's own H
+        assert mcu.calls.count("query") == 2
+        out = capsys.readouterr().out
+        assert "STOPPED: press Hold All" in out
+
+    def test_space_works_with_no_run_and_no_jog(self, monkeypatch):
+        mcu = _GateMcu([_on()])
+        _run_menu(monkeypatch, [lambda m, p: None], initial_pressed={" "}, mcu=mcu)
+        assert mcu.events[0] == ("hold",)
+
+    def test_space_arms_the_hip_check_like_hold_all(self, monkeypatch, capsys):
+        # HOST-1: after a hold, Neutral waits for every hip to be home
+        mcu = _GateMcu([_on()])
+        mcu.joints = _home_joints(FLHL=0.80)
+        steps = [lambda m, p: (p.clear(), p.add(" ")), lambda m, p: (p.clear(), p.add("0")), lambda m, p: None]
+        _run_menu(monkeypatch, steps, mcu=mcu)
+        assert not any(e[0] in ("neutral_targets", "T") for e in mcu.events)
+        assert "Neutral refused" in capsys.readouterr().out
+
+    def test_space_ends_a_run(self, monkeypatch):
+        steps = [
+            lambda m, p: (p.clear(), m.say("CAL ROBOT START pwm=128 passes=SEEK")),
+            lambda m, p: p.add(" "),
+            lambda m, p: p.clear(),
+            lambda m, p: None,
+        ]
+        mcu = _run_menu(monkeypatch, steps, initial_pressed={"9"}, mcu=_GateMcu([_on()]))
+        assert mcu.events.count(("hold",)) == 2  # SPACE, then ESC
+        assert mcu.jog_frames()  # jog control is back after the hold
+
+    def test_k_rechecks_without_h(self, monkeypatch):
+        mcu = _GateMcu([_on(), _on()])
+        steps = [lambda m, p: (p.clear(), p.add("k")), lambda m, p: p.clear()]
+        _run_menu(monkeypatch, steps, mcu=mcu)
+        assert mcu.calls.count("query") == 2
+        assert mcu.events.count(("hold",)) == 1  # only ESC's
+
+    def test_k_is_refused_while_a_jog_key_is_held(self, monkeypatch, capsys):
+        mcu = _GateMcu([_on()])
+        _run_menu(monkeypatch, [lambda m, p: None], initial_pressed={"k", "q"}, mcu=mcu)
+        assert mcu.calls.count("query") == 1  # the connect-time one only
+        assert menu.RECHECK_REFUSED_TEXT in capsys.readouterr().out
+
+    def test_k_is_refused_during_a_run(self, monkeypatch, capsys):
+        steps = [
+            lambda m, p: (p.clear(), m.say("CAL ROBOT START pwm=128 passes=SEEK")),
+            lambda m, p: p.add("k"),
+            lambda m, p: None,
+        ]
+        mcu = _run_menu(monkeypatch, steps, initial_pressed={"9"}, mcu=_GateMcu([_on()]))
+        assert mcu.calls.count("query") == 1
+        assert menu.RECHECK_REFUSED_TEXT in capsys.readouterr().out
+
+    def test_the_hold_key_is_not_a_jog_key(self):
+        assert menu.HOLD_KEY == " " and menu.HOLD_KEY not in menu.EXTEND_KEYS + menu.RETRACT_KEYS
+        assert menu.RECHECK_KEY == "k" and menu.RECHECK_KEY not in menu.EXTEND_KEYS + menu.RETRACT_KEYS
+        assert "h" in menu.RETRACT_KEYS  # why the hold key had to be SPACE
+
+    def test_help_names_the_keys(self, monkeypatch, capsys):
+        _run_menu(monkeypatch, [lambda m, p: None])
+        out = " ".join(capsys.readouterr().out.split())
+        assert "SPACE: Hold (H) and re-check the watchdog" in out
+        assert "ESC: Hold (H) and quit" in out and "K: re-check watchdog" in out
+
+
+class TestMenuEscAlwaysHolds:
+    def test_esc_with_no_run_sends_h_last(self, monkeypatch):
+        mcu = _run_menu(monkeypatch, [lambda m, p: None], mcu=_GateMcu([_on()]))
+        assert mcu.events[-1] == ("hold",)
+
+    def test_esc_after_a_trip_rearms_the_boards(self, monkeypatch):
+        mcu = _GateMcu([_on()])
+        steps = [lambda m, p: m.notices.append("ERR WDOG FRONT no host command for 760 ms: motors off, homes kept; send H to re-arm")]
+        _run_menu(monkeypatch, steps, mcu=mcu)
+        assert mcu.events[-1] == ("hold",)
+
+
+class TestMenuMotionGates:
+    def test_no_keepalive_while_the_watchdog_is_on_refuses_9_0_and_jogs(self, monkeypatch, capsys):
+        # a missing WDOG reply or a dead thread: the boards would stop 0.75 s after any command
+        mcu = _GateMcu([_on()], ready=False)  # ready False: the keep-alive never started
+        steps = [
+            lambda m, p: (p.clear(), p.add("9")),
+            lambda m, p: (p.clear(), p.add("0")),
+            lambda m, p: (p.clear(), p.add("q")),
+            lambda m, p: p.clear(),
+        ]
+        _run_menu(monkeypatch, steps, initial_pressed=set(), mcu=mcu)
+        names = [e[0] for e in mcu.events]
+        assert "cal" not in names and "neutral_targets" not in names and "T" not in names
+        assert all(all(v == 0 for v in f.values()) for f in mcu.jog_frames())
+        out = capsys.readouterr().out
+        assert "Calibrate refused:" in out and "Neutral refused:" in out and "Jog refused:" in out
+        assert "keep-alive is not running" in out
+
+    def test_a_running_keepalive_lets_them_through(self, monkeypatch):
+        mcu = _GateMcu([_on()])
+        steps = [lambda m, p: (p.clear(), p.add("q")), lambda m, p: p.clear()]
+        _run_menu(monkeypatch, steps, initial_pressed={"9"}, mcu=mcu)
+        assert mcu.events[0] == ("cal", None, None)
+
+    def test_a_tripped_board_stops_the_gates_and_prints_the_hint(self, monkeypatch, capsys):
+        mcu = _GateMcu([_on(), _on()])
+        trip = "ERR WDOG LEFT no host command for 760 ms: motors off, homes kept; send H to re-arm"
+        steps = [
+            lambda m, p: m.notices.append(trip),
+            lambda m, p: p.add("q"),          # refused: LEFT is stopped
+            lambda m, p: (p.clear(), p.add(" ")),  # SPACE: H + re-check (answer: idle)
+            lambda m, p: (p.clear(), p.add("q")),  # allowed again
+            lambda m, p: None,
+        ]
+        _run_menu(monkeypatch, steps, mcu=mcu)
+        out = capsys.readouterr().out
+        assert menu.WATCHDOG_TRIPPED_HINT in out and out.count(menu.WATCHDOG_TRIPPED_HINT) == 1
+        assert "Jog refused: LEFT STOPPED" in out
+        frames = mcu.jog_frames()
+        assert any(f["FLKL"] == 0 for f in frames[:3])
+        assert frames[-2]["FLKL"] == menu.JOG_PWM  # after the re-check it moves
+
+    def test_zero_frames_are_still_sent_while_refused(self, monkeypatch):
+        mcu = _GateMcu([_on()], ready=False)
+        _run_menu(monkeypatch, [lambda m, p: None], initial_pressed={"q"}, mcu=mcu)
+        assert mcu.jog_frames() and all(all(v == 0 for v in f.values()) for f in mcu.jog_frames())
+
+    def test_old_firmware_and_doubles_are_never_gated(self, monkeypatch):
+        mcu = _run_menu(monkeypatch, [lambda m, p: None], initial_pressed={"q"})
+        assert mcu.jog_frames()[0]["FLKL"] == menu.JOG_PWM
+
+
+class TestMenuVersionBlock:
+    def test_a_rev2_hex_blocks_calibrate_and_neutral(self, monkeypatch, capsys):
+        mcu = _GateMcu([_on()], reply=_REV2)
+        steps = [lambda m, p: (p.clear(), p.add("0")), lambda m, p: p.clear()]
+        _run_menu(monkeypatch, steps, initial_pressed={"9"}, mcu=mcu)
+        names = [e[0] for e in mcu.events]
+        assert "cal" not in names and "neutral_targets" not in names
+        out = capsys.readouterr().out
+        assert "Calibrate blocked: all three boards must report the same version and -REV3" in out
+        assert "Neutral blocked: all three boards must report the same version and -REV3" in out
+        assert "FRONT is Rev 2, expected Rev 3" in out
+
+    def test_no_reply_to_v_blocks_too(self, monkeypatch):
+        mcu = _GateMcu([_on()], reply=None)
+        _run_menu(monkeypatch, [lambda m, p: p.clear()], initial_pressed={"9"}, mcu=mcu)
+        assert "cal" not in [e[0] for e in mcu.events]
+
+    def test_the_flag_overrides_it_and_says_so(self, monkeypatch, capsys):
+        mcu = _GateMcu([_on()], reply=_REV2)
+        steps = [lambda m, p: p.clear(), lambda m, p: m.say("CAL ROBOT DONE")]
+        _run_menu(monkeypatch, steps, initial_pressed={"9"}, mcu=mcu, argv=["--allow-version-mismatch"])
+        assert mcu.events[0] == ("cal", None, None)
+        assert menu.VERSION_OVERRIDE_TEXT in capsys.readouterr().out
+
+    def test_the_flag_does_not_override_the_keepalive_gate(self, monkeypatch):
+        mcu = _GateMcu([_on()], reply=_REV2, ready=False)
+        _run_menu(monkeypatch, [lambda m, p: p.clear()], initial_pressed={"9"}, mcu=mcu,
+                  argv=["--allow-version-mismatch"])
+        assert "cal" not in [e[0] for e in mcu.events]
+
+    def test_a_matched_rev3_set_is_not_blocked(self, monkeypatch):
+        mcu = _GateMcu([_on()])
+        _run_menu(monkeypatch, [lambda m, p: p.clear()], initial_pressed={"9"}, mcu=mcu)
+        assert mcu.events[0] == ("cal", None, None)
+
+    def test_the_gate_uses_the_shared_logic(self):
+        from firmware.gui import calibration_logic as logic
+
+        assert menu.calibrate_gate is logic.calibrate_gate and menu.neutral_gate is logic.neutral_gate
+
+
+class TestMenuKey9Wait:
+    def test_the_wait_is_shorter_than_the_heartbeat_age_and_beats_around_it(self, monkeypatch):
+        order = []
+        monkeypatch.setattr(menu.time, "sleep", lambda s: order.append(("sleep", s)))
+        beats = lambda: order.append(("beat",))
+        menu._debounce(beats)
+        assert order[0] == ("beat",) and order[-1] == ("beat",)
+        slept = [x[1] for x in order if x[0] == "sleep"]
+        assert len(slept) == 1 and slept[0] < menu.KEEPALIVE_HEARTBEAT_MAX_AGE_S
+        assert slept[0] <= 0.3
+
+    def test_key_9_uses_it_after_sending_c(self, monkeypatch):
+        calls = []
+        monkeypatch.setattr(menu, "_debounce", lambda hb=None, seconds=0.3: calls.append(hb))
+        mcu = _GateMcu([_on()])
+        _run_menu(monkeypatch, [lambda m, p: p.clear()], initial_pressed={"9"}, mcu=mcu)
+        assert calls and calls[0] == mcu.keepalive_heartbeat
+
+    def test_no_half_second_sleep_is_left_in_the_menu(self):
+        src = open(menu.__file__, encoding="utf-8").read()
+        assert "time.sleep(0.5)" not in src
+
+    def test_a_held_9_does_not_send_a_second_c_during_the_run(self, monkeypatch):
+        mcu = _GateMcu([_on()])
+        _run_menu(monkeypatch, [lambda m, p: None, lambda m, p: None, lambda m, p: None],
+                  initial_pressed={"9"}, mcu=mcu)
+        assert [e for e in mcu.events if e[0] == "cal"] == [("cal", None, None)]

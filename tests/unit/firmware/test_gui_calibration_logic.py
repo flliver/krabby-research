@@ -472,3 +472,343 @@ class TestNotices:
         line = "ERR T refused (line cut short): send each line in one write"
         text, level = notice_text(line)
         assert text.startswith(line) and "every board is held" in text and level == "bad"
+
+
+# --- round 2: watchdog state, retries, gates (B1, B4, U03) -----------------------------
+
+from types import SimpleNamespace  # noqa: E402
+from unittest.mock import Mock  # noqa: E402
+
+from firmware.gui.calibration_logic import (  # noqa: E402
+    Gate,
+    apply_watchdog_notices,
+    calibrate_gate,
+    jog_gate,
+    keepalive_gate,
+    neutral_gate,
+    new_notice_lines,
+    recheck_watchdog,
+    version_gate,
+    versions_match,
+)
+
+REV3_OK = "VER hallcal-1130|hallcal-1130|hallcal-1130 b|b|b abc-REV3|abc-REV3|abc-REV3"
+REV2_FRONT = "VER hallcal-1130|hallcal-1130|hallcal-1130 b|b|b abc-REV2|abc-REV3|abc-REV3"
+OLD_LEFT = "VER hallcal-1130|hallcal-1125|hallcal-1130 b|b|b abc-REV3|6cb51640|abc-REV3"
+
+
+def _on(state="idle", **override):
+    status = {
+        r: {"enabled": True, "timeout_ms": 750, "state": state, "fw": "x", "pins": "REV3"}
+        for r in ("FRONT", "LEFT", "RIGHT")
+    }
+    for role, fields in override.items():
+        status[role].update(fields)
+    return status
+
+
+class _Sdk:
+    """A minimal SDK double for the gates: hips, SENS codes and CAL lines."""
+
+    def __init__(self, hip_pos=0.30, lines=()):
+        self.joints = {n: SimpleNamespace(pos=hip_pos) for n in HIPS}
+        self._lines = list(lines)
+
+    def recent_cal_lines(self, limit=None):
+        return list(self._lines)
+
+    def sensor_states(self):
+        return {}
+
+
+class TestApplyWatchdogNotices:
+    TRIP = "ERR WDOG LEFT no host command for 760 ms: motors off, homes kept; send H to re-arm"
+
+    def test_a_trip_turns_that_board_stopped_and_the_readout_red(self):
+        after = apply_watchdog_notices(_on(), [self.TRIP])
+        assert after["LEFT"]["state"] == "stopped"
+        assert after["FRONT"]["state"] == "idle" and after["RIGHT"]["state"] == "idle"
+        text, level = watchdog_summary(after, True)
+        assert level == "bad" and "LEFT STOPPED: press Hold All" in text
+
+    def test_before_the_notice_it_was_green(self):
+        assert watchdog_summary(_on(), True)[1] == "ok"
+
+    def test_a_latched_refusal_also_marks_the_board_stopped(self):
+        after = apply_watchdog_notices(_on(), ["ERR WDOG RIGHT stopped: jog refused, send H"])
+        assert after["RIGHT"]["state"] == "stopped"
+
+    def test_the_input_is_not_changed_and_other_lines_are_ignored(self):
+        status = _on()
+        after = apply_watchdog_notices(status, ["WARN T clamped FLHL (to its limits)", "ERR STALL FLHL"])
+        assert after == status and after is not status
+        apply_watchdog_notices(status, [self.TRIP])
+        assert status["LEFT"]["state"] == "idle"
+
+    def test_an_empty_status_stays_empty(self):
+        assert apply_watchdog_notices({}, [self.TRIP]) == {}
+
+
+class TestNewNoticeLines:
+    def test_returns_only_the_new_lines_and_the_new_count(self):
+        sdk = SimpleNamespace(
+            notice_line_count=5, recent_notice_lines=lambda n: ["a", "b", "c", "d", "e"][-n:]
+        )
+        assert new_notice_lines(sdk, 3) == (["d", "e"], 5)
+        assert new_notice_lines(sdk, 5) == ([], 5)
+        assert new_notice_lines(sdk, 9) == ([], 9)
+
+    def test_an_sdk_without_the_buffer_gives_nothing(self):
+        assert new_notice_lines(object(), 0) == ([], 0)
+        assert new_notice_lines(Mock(notice_line_count=Mock()), 0) == ([], 0)
+
+
+class TestRecheckWatchdog:
+    def _mcu(self, answers, ready=True, running=False):
+        mcu = Mock()
+        mcu.query_watchdog.side_effect = list(answers)
+        mcu.watchdog_ready.return_value = ready
+        mcu.keepalive_running = running
+        return mcu
+
+    def test_stops_at_the_first_complete_answer_and_starts_the_keepalive(self):
+        mcu = self._mcu([_on(), _on()])
+        status = recheck_watchdog(mcu)
+        assert status == _on() and mcu.query_watchdog.call_count == 1
+        mcu.start_keepalive.assert_called_once_with(
+            heartbeat_max_age_s=logic.KEEPALIVE_HEARTBEAT_MAX_AGE_S
+        )
+
+    def test_a_lost_reply_is_retried_up_to_three_times(self):
+        mcu = self._mcu([{"FRONT": {}}, {"FRONT": {}, "LEFT": {}}, _on()])
+        assert recheck_watchdog(mcu) == _on()
+        assert mcu.query_watchdog.call_count == 3
+        mcu.start_keepalive.assert_called_once()
+
+    def test_three_misses_leave_the_keepalive_off(self):
+        mcu = self._mcu([{}, {}, {}], ready=False)
+        assert recheck_watchdog(mcu) == {}
+        assert mcu.query_watchdog.call_count == 3
+        mcu.start_keepalive.assert_not_called()
+
+    def test_a_running_keepalive_is_not_started_twice(self):
+        mcu = self._mcu([_on()], running=True)
+        recheck_watchdog(mcu)
+        mcu.start_keepalive.assert_not_called()
+
+    def test_an_sdk_without_the_query_gives_an_empty_status(self):
+        assert recheck_watchdog(object()) == {}
+
+
+class TestKeepaliveGate:
+    def test_no_status_means_old_firmware_or_not_checked_and_is_allowed(self):
+        assert keepalive_gate(None, False, "Jog").allowed
+        assert keepalive_gate({}, False, "Calibrate").allowed
+
+    def test_on_and_fed_is_allowed(self):
+        assert keepalive_gate(_on(), True, "Neutral").allowed
+
+    @pytest.mark.parametrize("what", ["Calibrate", "Neutral", "Jog"])
+    def test_on_without_a_keepalive_is_refused_for_all_three(self, what):
+        gate = keepalive_gate(_on(), False, what)
+        assert not gate.allowed and gate.reason == "keepalive" and not gate.overridable
+        assert gate.message.startswith(f"{what} refused:")
+        assert "keep-alive is not running" in gate.message and "0.75 s" in gate.message
+        assert "Re-check the watchdog" in gate.message
+
+    def test_one_board_on_is_enough(self):
+        status = {"FRONT": {"enabled": False}, "LEFT": {"enabled": True}}
+        assert not keepalive_gate(status, False, "Jog").allowed
+
+    def test_all_off_needs_no_keepalive(self):
+        status = {r: {"enabled": False} for r in ("FRONT", "LEFT", "RIGHT")}
+        assert keepalive_gate(status, False, "Jog").allowed
+
+    def test_a_stopped_board_is_refused_even_with_the_keepalive_running(self):
+        gate = keepalive_gate(_on(state="idle", RIGHT={"state": "stopped"}), True, "Calibrate")
+        assert not gate.allowed and gate.reason == "stopped"
+        assert "RIGHT STOPPED" in gate.message and "Hold All (H)" in gate.message
+
+
+class TestVersionGate:
+    def test_a_matched_rev3_set_passes(self):
+        assert versions_match(REV3_OK)
+        assert version_gate(REV3_OK).allowed
+
+    @pytest.mark.parametrize("reply", [REV2_FRONT, OLD_LEFT, None, "garbage"])
+    def test_every_other_set_is_blocked_and_overridable(self, reply):
+        gate = version_gate(reply, what="Neutral")
+        assert not gate.allowed and gate.reason == "version" and gate.overridable
+        assert gate.message.startswith("Neutral blocked: all three boards must report the same version and -REV3.")
+        assert "override on purpose" in gate.message
+
+    def test_a_rev2_board_is_named(self):
+        assert "FRONT is Rev 2, expected Rev 3" in version_gate(REV2_FRONT).message
+
+    def test_a_mixed_set_and_a_missing_board_are_named(self):
+        mixed = "VER hallcal-1130|hallcal-1125|hallcal-1130 b|b|b abc-REV3|def-REV3|abc-REV3"
+        assert "boards run different versions" in version_gate(mixed).message
+        missing = "VER v|v|- b|b|- abc-REV3|abc-REV3|-"
+        assert "RIGHT not reporting" in version_gate(missing).message
+
+    def test_the_override_allows_it(self):
+        assert version_gate(REV2_FRONT, override=True).allowed
+        assert version_gate(None, override=True).allowed
+
+    def test_not_checked_yet_is_allowed(self):
+        # the connect-time check is still running: the startup gate covers that
+        assert version_gate(None, checked=False).allowed
+
+    def test_uses_the_sdk_parse_and_commit_helpers(self):
+        # the pin-revision suffix is read with krabby_mcu.pin_revision, the reply with parse_ver_reply
+        src = open(logic.__file__, encoding="utf-8").read()
+        assert "pin_revision(commit)" in src and "parse_ver_reply(reply)" in src
+
+
+class TestJogGate:
+    def test_a_release_always_passes(self):
+        assert jog_gate(0, startup_busy=True, status=_on(state="idle", LEFT={"state": "stopped"})).allowed
+        assert jog_gate(0, status=_on(), keepalive_running=False).allowed
+
+    def test_a_nonzero_jog_during_startup_is_refused_quietly_by_reason(self):
+        gate = jog_gate(200, startup_busy=True)
+        assert not gate.allowed and gate.reason == "startup" and gate.message == logic.STARTUP_NOTE
+
+    def test_a_nonzero_jog_without_a_keepalive_is_refused(self):
+        gate = jog_gate(-200, status=_on(), keepalive_running=False)
+        assert not gate.allowed and gate.message.startswith("Jog refused:")
+
+    def test_a_nonzero_jog_with_the_keepalive_passes(self):
+        assert jog_gate(200, status=_on(), keepalive_running=True).allowed
+
+    def test_old_firmware_jogs_freely(self):
+        assert jog_gate(200, status={}, keepalive_running=False).allowed
+
+
+class TestCalibrateGate:
+    def _ok(self, **kw):
+        args = dict(status=_on(), keepalive_running=True, ver_reply=REV3_OK, ver_checked=True)
+        args.update(kw)
+        return calibrate_gate(**args)
+
+    def test_everything_in_order_is_allowed(self):
+        assert self._ok().allowed
+
+    def test_order_of_the_refusals(self):
+        assert self._ok(startup_busy=True, checking=True, calibrating=True).reason == "startup"
+        assert self._ok(checking=True, calibrating=True).reason == "checking"
+        assert self._ok(calibrating=True, keepalive_running=False).reason == "running"
+        assert self._ok(keepalive_running=False, ver_reply=REV2_FRONT).reason == "keepalive"
+        assert self._ok(ver_reply=REV2_FRONT).reason == "version"
+
+    def test_messages(self):
+        assert self._ok(startup_busy=True).message == logic.STARTUP_NOTE
+        assert self._ok(calibrating=True).message == logic.CALIBRATION_RUNNING_NOTE
+
+    def test_version_override_lets_it_through_but_not_the_keepalive_refusal(self):
+        assert self._ok(ver_reply=REV2_FRONT, version_override=True).allowed
+        assert not self._ok(keepalive_running=False, version_override=True).allowed
+
+    def test_a_stopped_board_is_refused(self):
+        assert self._ok(status=_on(LEFT={"state": "stopped"})).reason == "stopped"
+
+    def test_the_version_is_not_checked_until_the_connect_check_has_read_it(self):
+        assert calibrate_gate(status=_on(), keepalive_running=True, ver_reply=None, ver_checked=False).allowed
+
+
+class TestNeutralGateU03:
+    """U03: the whole call-site decision of the GUI's Neutral and the menu's key 0 lives
+    here, so these tests fail if the HOST-1 refusal branch (or any other) is disabled."""
+
+    def _gate(self, mcu=None, **kw):
+        args = dict(
+            armed=True, arm_reason=logic.ARM_RUN_FAILED, status=_on(), keepalive_running=True,
+            ver_reply=REV3_OK, ver_checked=True,
+        )
+        args.update(kw)
+        return neutral_gate(mcu if mcu is not None else _Sdk(), **args)
+
+    def test_armed_with_a_hip_out_is_refused_by_the_hip_branch(self):
+        sdk = _Sdk()
+        sdk.joints["FLHL"] = SimpleNamespace(pos=0.80)
+        gate = self._gate(sdk)
+        assert isinstance(gate, Gate) and not gate.allowed and gate.reason == "hip"
+        assert gate.message.startswith("Neutral refused after a failed calibration run")
+        assert "FLHL at 855 counts" in gate.message
+        assert "Hold All" not in gate.message.split("Not home")[1]
+
+    def test_armed_with_a_hip_with_no_position_is_refused(self):
+        sdk = _Sdk()
+        sdk.joints["FRHL"] = SimpleNamespace(pos=float("nan"))
+        gate = self._gate(sdk)
+        assert not gate.allowed and "FRHL no position" in gate.message
+
+    def test_the_refusal_names_what_the_run_left_out(self):
+        sdk = _Sdk(lines=["CAL FRONT WARN FLKL left out at 640 edges: jog it to its curl end"])
+        sdk.joints["FLHL"] = SimpleNamespace(pos=0.80)
+        assert "The run left out: FLKL at 640 edges." in self._gate(sdk).message
+
+    def test_logged_lines_are_read_too(self):
+        sdk = _Sdk()
+        sdk.joints["FLHL"] = SimpleNamespace(pos=0.80)
+        gate = self._gate(sdk, logged_lines=["CAL LEFT WARN RLHL nudged out, not driven back: jog it to its curl end"])
+        assert "RLHL nudged out" in gate.message
+
+    def test_not_armed_never_blocks_on_hip_positions(self):
+        sdk = _Sdk()
+        sdk.joints["FLHL"] = SimpleNamespace(pos=0.95)
+        assert self._gate(sdk, armed=False).allowed
+
+    def test_armed_and_every_hip_home_is_allowed(self):
+        assert self._gate(_Sdk(hip_pos=0.30)).allowed
+
+    def test_a_hip_exactly_at_the_limit_is_home_and_one_past_is_not(self):
+        assert self._gate(_Sdk(hip_pos=560 / 1069)).allowed
+        assert not self._gate(_Sdk(hip_pos=561 / 1069)).allowed
+
+    def test_the_double_without_telemetry_blocks_while_armed(self):
+        assert not self._gate(object()).allowed
+
+    def test_order_of_the_refusals(self):
+        sdk = _Sdk()
+        sdk.joints["FLHL"] = SimpleNamespace(pos=0.80)
+        assert self._gate(sdk, startup_busy=True).reason == "startup"
+        assert self._gate(sdk, checking=True).reason == "checking"
+        running = self._gate(sdk, calibrating=True)
+        assert running.reason == "running" and running.message == logic.NEUTRAL_DURING_CALIBRATION_NOTE
+        assert self._gate(sdk, keepalive_running=False).reason == "keepalive"
+        assert self._gate(sdk).reason == "hip"
+        assert self._gate(_Sdk(), ver_reply=REV2_FRONT).reason == "version"
+
+    def test_a_hip_refusal_is_not_overridable_but_a_version_refusal_is(self):
+        sdk = _Sdk()
+        sdk.joints["FLHL"] = SimpleNamespace(pos=0.80)
+        assert not self._gate(sdk, ver_reply=REV2_FRONT).overridable
+        assert self._gate(_Sdk(), ver_reply=REV2_FRONT).overridable
+        assert self._gate(_Sdk(), ver_reply=REV2_FRONT, version_override=True).allowed
+        assert not self._gate(sdk, ver_reply=REV2_FRONT, version_override=True).allowed
+
+    def test_the_call_sites_act_on_the_gate(self):
+        # the GUI and the menu send nothing unless the gate allows it
+        root = __import__("pathlib").Path(logic.__file__).resolve().parents[1]
+        gui = (root / "gui" / "app.py").read_text(encoding="utf-8")
+        menu = (root / "__main__.py").read_text(encoding="utf-8")
+        assert "neutral_gate(" in gui and "if not gate.allowed:" in gui
+        assert "REASON_HIP" in gui
+        assert "neutral_gate(" in menu and "if not gate.allowed:" in menu
+
+
+class TestCutShortNotices:
+    def test_cut_t_b_j_say_every_board_is_held(self):
+        for cmd in "TBJ":
+            line = f"ERR {cmd} refused (line cut short): send each line in one write"
+            text, level = notice_text(line)
+            assert text.startswith(line) and "every board is held" in text and level == "bad"
+
+    def test_a_cut_c_says_nothing_started_and_nothing_stopped(self):
+        line = "ERR C refused (line cut short): send each line in one write"
+        text, level = notice_text(line, calibrating=True)
+        assert "nothing started and nothing stopped" in text
+        assert "a running calibration carries on" in text and level == "bad"
+        assert classify_notice(line) == "stop"  # it starts with ERR: hosts abort
+        assert not logic.cal_robot_finished(line) and logic.arming_reason(line) is None
