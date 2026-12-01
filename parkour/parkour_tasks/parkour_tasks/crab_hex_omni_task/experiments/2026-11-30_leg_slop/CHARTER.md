@@ -216,3 +216,68 @@ replay`, P2_REANCHOR=1). It equals the bake's own stamp (`SH_HW_a3b201c1_sh_s19/
   three key cells, to fit the budget: 26 rows (~6.5 min each) + 12 tables (~3 min) ~= 3.4 GPU-h, against the plan's
   ~3 GPU-h.
 - **The rigid-sim reference** is the bake's own SH rows and table (D4 off).
+
+### Step 5 first cell: rigid + D4 (23:02)
+
+- **Rows** (SLOPZS_SH_RIGID, hwalkstop + hraise @1,@2; 400 episodes) are identical in outcome to the bake's rigid-sim
+  rows: 0 falls; |h err| median 0.5 cm, p90 0.9 cm; 100 % of holds within 2 cm.
+- **But the stand net's executed residual is 0.000 on every stand step** (bake: non-zero on 15.2 %). Under the
+  runner's inputs its output never leaves the 0.25 deadband: the stand net is inert, and the posture map q(h) alone
+  holds the height. That is stronger than PLAN §3's "expect the net to see almost none of the sag".
+- **R_h's label** (the DAgger label, not executed here) is non-zero on 96 % of stand steps, against 15 % in the bake,
+  once the hip columns are rod-side. This is for step 7, if training is chosen.
+- **Table** (0.635 m, knee_folded / random, 100 envs x 2 seeds): 100 / 100 in every cell, h err median 2-3 mm, the
+  same as the bake. D4 alone costs nothing on rigid legs.
+- **So the smoke's centre-slop collapse is the slop's, not D4's.** That smoke: table 10 / 100 with 9 cm h err; on the
+  rows, 98 / 100 episodes failed, 70 of them during the WALK segments (median 7.7 s, before the first stand). The H19
+  walker, trained on rigid legs, mostly falls under centre slop before the stand net takes over. The rows' stand
+  numbers are therefore read only on the stands reached; the table test is the stand-only measure.
+
+### Step 5 interim (00:20; key cells done, families running)
+
+- **SH centre** rows: 365 / 400 episodes fall (87 under the stand net, 278 walking). On the 240 stands reached, |h
+  err| median is 2.4 cm and 27 % are within 2 cm; the settled offset is +1.5..+2.7 cm above h_cmd. The stand net acts
+  again (residual share 0.17): the dead zone leaves the rods off the command, so the encoder columns move.
+- **SH centre table:** 8-25 / 100 stood, 0 falls; the body ends 5.5-9.3 cm BELOW h_cmd. **SH full table:** 16-25 /
+  100, falls 13-35, 6-8 cm low.
+- **R_h centre table: 8-27 / 100, 6-9.5 cm low, the same as SH.** So the table deficit is the physics plus the posture
+  map, not the stand net. R_h rigid table: 100 / 100, -0.4 cm.
+- **Traces** (R_h centre, seed 1): the rise ends by ~8 s and the height then stays flat to 16 s (-9.4 cm knee_folded,
+  -5.8 cm random). It is a settled offset that no controller corrects, not a slow rise. It grows with h_cmd (-4 cm at
+  0.95-1.01 m, -12 cm at 1.22-1.29 m) and depends on the start pose.
+- **Open:** why the rows' reached stands sit +2.5 cm while table starts sit 6-9 cm low. Candidates: selection bias in
+  the rows (stands are reached mostly by envs whose walker survived), and the review's m4 (hidden offsets put knee
+  targets past the stop at high h). The family cells (offsets / spring / actuator / yaw, table starts) separate them.
+
+### Step 5 complete (01:27; `results/step5_read.{json,md}`, `results/step5_manifest.json`)
+
+- **The sweep:** 13 cells plus the bake's rigid rows, all valid under the reader's checks. 26 rows + 12 tables in
+  2 h 51 min (~2.9 GPU-h, under the 3.4 estimated).
+- **Tables (0.635 m, knee_folded / random x 2 seeds = 400 envs per cell): stood / falls / end height offset.**
+  - Rigid + D4: 400 / 0 / -0.2 cm (SH) and 400 / 0 / -0.4 (R_h); the bake: 400 / 0 / -0.4.
+  - Centre: SH 64 / 1 / -5.5..-9.3 cm; R_h 71 / 0 / -5.8..-9.5. IMU live: 63 / 4, the same.
+  - Full range: SH 81 / **98** / -6..-8; R_h 88 / **35** / -6..-7.
+  - Family ends (SH): soft springs 0 / 0 / -13 cm; stiff springs 16 / 0 / -6..-8; offsets max 0 / 0 / +11; slowest
+    actuators 400 / 0 / -1.2; yaw max 400 / 0 / -0.3.
+- **Rows (walk segments by the H19 walker TDR, stands by SH / R_h).** The walker falls in 65-95 % of slop episodes
+  that include soft springs (centre 278 / 400, full 259 / 400, soft 95 / 100 walking falls). It does not fall with
+  stiff springs, offsets, actuators, yaw or light mass alone. On the stands reached, the settled offset is centre
+  +1.5..+2.7 cm, stiff springs -1.2..-3.0, offsets +10..+12.6, actuators within 1.4, yaw and mass within 0.8. The
+  actuator family has 9 / 100 falls under the stand net.
+- **Reading:**
+  1. Under the runner's inputs the H19 stand net is inert on rigid legs (residual share 0.000): the posture map q(h)
+     does the standing, and on rigid legs that works perfectly. Under slop the net acts (share 0.12-0.39) and falls
+     more than R_h at the full range (98 vs 35 / 400). Its inputs give it nothing to correct with.
+  2. Slop moves the standing height, not the robot's ability to stand. Sag lowers it (soft -13 cm, stiff -6..-8 cm
+     at table heights), the toe drop raises it (+11 cm at 4-5.5 in), and the mix (centre) is -6..-9 cm from a table.
+     Every K3 miss is the |h - h_cmd| <= 4 cm clause, not a fall (except the full range's extremes).
+  3. The offset is not one number. It depends on each robot's draw (-13 to +12 cm across families), on the height
+     (bigger when tall; at 1.28 m the centre draw puts every knee on its -42.8 deg stop), and on the path. Table starts
+     sit 4-6 cm lower than walked-into stands with the same springs (stiff family, no selection bias): compliant legs
+     with friction-pinned feet hold a path-dependent stance.
+  4. The robot runner's inputs carry no height signal (scan = commanded h - 0.3, IMU zeros; live IMU changed
+     nothing). No retraining can learn to correct the height error. A posture-map shift can remove only a guessed mean
+     of a spread wider than the gate's 4 cm.
+  5. Yaw backlash, light mass and the actuator dead zone / breakaway barely touch standing.
+- **Outside this plan but material:** the H19 walker cannot walk on soft legs.
+- **Step 6 (D3) goes to Nick:** `D3_BRIEF.md`.

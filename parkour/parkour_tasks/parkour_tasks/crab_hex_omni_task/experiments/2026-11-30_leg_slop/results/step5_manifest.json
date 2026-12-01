@@ -1,0 +1,258 @@
+{
+ "cells": {
+  "sh_bake_rigid_sim": {
+   "policy": "sh",
+   "knobs": {},
+   "note": "the bake's own rows (D4 off, ROD_OBS off)",
+   "rows": [
+    "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/SH_HW_a3b201c1_sh_s19/hwalkstop__omni/seed001/2026-11-29_19-05-21",
+    "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/SH_HW_a3b201c1_sh_s19/hwalkstop__omni/seed002/2026-11-29_19-12-13",
+    "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/SH_HW_a3b201c1_sh_s19/hraise__omni/seed001/2026-11-29_19-19-02",
+    "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/SH_HW_a3b201c1_sh_s19/hraise__omni/seed002/2026-11-29_19-23-32"
+   ],
+   "table": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/logs/sh_table/2026-11-29_13-59-57_full"
+  },
+  "sh_rigid": {
+   "policy": "sh",
+   "knobs": {
+    "KRABBY_DR_SLOP_ROD_OBS": "1",
+    "SH_RUNNER_OBS": "zeros"
+   },
+   "rows": [
+    "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/leg_slop/phase2/lr/SLOPZS_SH_RIGID/hwalkstop__omni/seed001/2026-12-01_03-36-53",
+    "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/leg_slop/phase2/lr/SLOPZS_SH_RIGID/hwalkstop__omni/seed002/2026-12-01_03-43-58",
+    "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/leg_slop/phase2/lr/SLOPZS_SH_RIGID/hraise__omni/seed001/2026-12-01_03-51-03",
+    "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/leg_slop/phase2/lr/SLOPZS_SH_RIGID/hraise__omni/seed002/2026-12-01_03-55-47"
+   ],
+   "missing_rows": [],
+   "table": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/leg_slop/tables/SLOPZS_SH_RIGID/2026-11-30_23-00-21_full"
+  },
+  "sh_centre": {
+   "policy": "sh",
+   "knobs": {
+    "KRABBY_DR_SLOP_KV": "4500:5500",
+    "KRABBY_DR_SLOP_RATIO": "0.8:1.25",
+    "KRABBY_DR_SLOP_ZETA": "0.45:0.55",
+    "KRABBY_DR_SLOP_PLAY": "3:4",
+    "KRABBY_DR_SLOP_YAW": "25:29",
+    "KRABBY_DR_SLOP_HOME_HIP": "6:9",
+    "KRABBY_DR_SLOP_HOME_KNEE": "8:12",
+    "KRABBY_DR_SLOP_TOE": "2.6:3.3",
+    "KRABBY_DR_SLOP_DEADZONE": "11:13",
+    "KRABBY_DR_SLOP_BREAKAWAY": "0.25:0.35",
+    "KRABBY_DR_SLOP_RAMP": "0.45:0.55",
+    "KRABBY_DR_SLOP_ROD_OBS": "1",
+    "SH_RUNNER_OBS": "zeros",
+    "KRABBY_DR_MASS": "-18:-13"
+   },
+   "rows": [
+    "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/leg_slop/phase2/lr/SLOPZS_SH_CENTRE/hwalkstop__omni/seed001/2026-12-01_04-02-32",
+    "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/leg_slop/phase2/lr/SLOPZS_SH_CENTRE/hwalkstop__omni/seed002/2026-12-01_04-08-06",
+    "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/leg_slop/phase2/lr/SLOPZS_SH_CENTRE/hraise__omni/seed001/2026-12-01_04-13-10",
+    "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/leg_slop/phase2/lr/SLOPZS_SH_CENTRE/hraise__omni/seed002/2026-12-01_04-17-34"
+   ],
+   "missing_rows": [],
+   "table": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/leg_slop/tables/SLOPZS_SH_CENTRE/2026-11-30_23-21-49_full"
+  },
+  "sh_full": {
+   "policy": "sh",
+   "knobs": {
+    "KRABBY_DR_SLOP_KV": "2500:10000",
+    "KRABBY_DR_SLOP_RATIO": "0.3333333:3",
+    "KRABBY_DR_SLOP_ZETA": "0.1:1.0",
+    "KRABBY_DR_SLOP_PLAY": "0:7",
+    "KRABBY_DR_SLOP_YAW": "15:40",
+    "KRABBY_DR_SLOP_HOME_HIP": "0:15",
+    "KRABBY_DR_SLOP_HOME_KNEE": "0:20",
+    "KRABBY_DR_SLOP_TOE": "0:5.5",
+    "KRABBY_DR_SLOP_DEADZONE": "5:20",
+    "KRABBY_DR_SLOP_BREAKAWAY": "0:0.8",
+    "KRABBY_DR_SLOP_RAMP": "0.2:1.0",
+    "KRABBY_DR_SLOP_ROD_OBS": "1",
+    "SH_RUNNER_OBS": "zeros",
+    "KRABBY_DR_MASS": "-31.3:0"
+   },
+   "rows": [
+    "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/leg_slop/phase2/lr/SLOPZS_SH_FULL/hwalkstop__omni/seed001/2026-12-01_04-23-59",
+    "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/leg_slop/phase2/lr/SLOPZS_SH_FULL/hwalkstop__omni/seed002/2026-12-01_04-31-05",
+    "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/leg_slop/phase2/lr/SLOPZS_SH_FULL/hraise__omni/seed001/2026-12-01_04-38-00",
+    "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/leg_slop/phase2/lr/SLOPZS_SH_FULL/hraise__omni/seed002/2026-12-01_04-42-25"
+   ],
+   "missing_rows": [],
+   "table": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/leg_slop/tables/SLOPZS_SH_FULL/2026-11-30_23-46-42_full"
+  },
+  "rh_rigid": {
+   "policy": "rh",
+   "knobs": {
+    "KRABBY_DR_SLOP_ROD_OBS": "1"
+   },
+   "rows": [
+    "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/leg_slop/phase2/lr/SLOPZS_RH_RIGID/hwalkstop__omni/seed001/2026-12-01_04-48-58",
+    "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/leg_slop/phase2/lr/SLOPZS_RH_RIGID/hraise__omni/seed001/2026-12-01_04-55-48"
+   ],
+   "missing_rows": [],
+   "table": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/leg_slop/tables/SLOPZS_RH_RIGID/2026-12-01_00-00-07_full"
+  },
+  "rh_centre": {
+   "policy": "rh",
+   "knobs": {
+    "KRABBY_DR_SLOP_KV": "4500:5500",
+    "KRABBY_DR_SLOP_RATIO": "0.8:1.25",
+    "KRABBY_DR_SLOP_ZETA": "0.45:0.55",
+    "KRABBY_DR_SLOP_PLAY": "3:4",
+    "KRABBY_DR_SLOP_YAW": "25:29",
+    "KRABBY_DR_SLOP_HOME_HIP": "6:9",
+    "KRABBY_DR_SLOP_HOME_KNEE": "8:12",
+    "KRABBY_DR_SLOP_TOE": "2.6:3.3",
+    "KRABBY_DR_SLOP_DEADZONE": "11:13",
+    "KRABBY_DR_SLOP_BREAKAWAY": "0.25:0.35",
+    "KRABBY_DR_SLOP_RAMP": "0.45:0.55",
+    "KRABBY_DR_SLOP_ROD_OBS": "1",
+    "KRABBY_DR_MASS": "-18:-13"
+   },
+   "rows": [
+    "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/leg_slop/phase2/lr/SLOPZS_RH_CENTRE/hwalkstop__omni/seed001/2026-12-01_05-02-13",
+    "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/leg_slop/phase2/lr/SLOPZS_RH_CENTRE/hraise__omni/seed001/2026-12-01_05-07-48"
+   ],
+   "missing_rows": [],
+   "table": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/leg_slop/tables/SLOPZS_RH_CENTRE/2026-12-01_00-12-04_full"
+  },
+  "rh_full": {
+   "policy": "rh",
+   "knobs": {
+    "KRABBY_DR_SLOP_KV": "2500:10000",
+    "KRABBY_DR_SLOP_RATIO": "0.3333333:3",
+    "KRABBY_DR_SLOP_ZETA": "0.1:1.0",
+    "KRABBY_DR_SLOP_PLAY": "0:7",
+    "KRABBY_DR_SLOP_YAW": "15:40",
+    "KRABBY_DR_SLOP_HOME_HIP": "0:15",
+    "KRABBY_DR_SLOP_HOME_KNEE": "0:20",
+    "KRABBY_DR_SLOP_TOE": "0:5.5",
+    "KRABBY_DR_SLOP_DEADZONE": "5:20",
+    "KRABBY_DR_SLOP_BREAKAWAY": "0:0.8",
+    "KRABBY_DR_SLOP_RAMP": "0.2:1.0",
+    "KRABBY_DR_SLOP_ROD_OBS": "1",
+    "KRABBY_DR_MASS": "-31.3:0"
+   },
+   "rows": [
+    "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/leg_slop/phase2/lr/SLOPZS_RH_FULL/hwalkstop__omni/seed001/2026-12-01_05-14-30",
+    "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/leg_slop/phase2/lr/SLOPZS_RH_FULL/hraise__omni/seed001/2026-12-01_05-20-57"
+   ],
+   "missing_rows": [],
+   "table": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/leg_slop/tables/SLOPZS_RH_FULL/2026-12-01_00-24-56_full"
+  },
+  "sh_centre_imu_live": {
+   "policy": "sh",
+   "knobs": {
+    "KRABBY_DR_SLOP_KV": "4500:5500",
+    "KRABBY_DR_SLOP_RATIO": "0.8:1.25",
+    "KRABBY_DR_SLOP_ZETA": "0.45:0.55",
+    "KRABBY_DR_SLOP_PLAY": "3:4",
+    "KRABBY_DR_SLOP_YAW": "25:29",
+    "KRABBY_DR_SLOP_HOME_HIP": "6:9",
+    "KRABBY_DR_SLOP_HOME_KNEE": "8:12",
+    "KRABBY_DR_SLOP_TOE": "2.6:3.3",
+    "KRABBY_DR_SLOP_DEADZONE": "11:13",
+    "KRABBY_DR_SLOP_BREAKAWAY": "0.25:0.35",
+    "KRABBY_DR_SLOP_RAMP": "0.45:0.55",
+    "KRABBY_DR_SLOP_ROD_OBS": "1",
+    "SH_RUNNER_OBS": "live",
+    "KRABBY_DR_MASS": "-18:-13"
+   },
+   "rows": [
+    "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/leg_slop/phase2/lr/SLOPZS_SH_CENTRE_IMU_LIVE/hwalkstop__omni/seed001/2026-12-01_05-27-08",
+    "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/leg_slop/phase2/lr/SLOPZS_SH_CENTRE_IMU_LIVE/hraise__omni/seed001/2026-12-01_05-32-06"
+   ],
+   "missing_rows": [],
+   "table": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/leg_slop/tables/SLOPZS_SH_CENTRE_IMU_LIVE/2026-12-01_00-36-21_full"
+  },
+  "sh_spring_soft": {
+   "policy": "sh",
+   "knobs": {
+    "KRABBY_DR_SLOP_KV": "2500:3200",
+    "KRABBY_DR_SLOP_RATIO": "0.3333333:3",
+    "KRABBY_DR_SLOP_ZETA": "0.1:0.3",
+    "KRABBY_DR_SLOP_PLAY": "5:7",
+    "KRABBY_DR_SLOP_ROD_OBS": "1",
+    "SH_RUNNER_OBS": "zeros"
+   },
+   "rows": [
+    "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/leg_slop/phase2/lr/SLOPZS_SH_SPRING_SOFT/hwalkstop__omni/seed001/2026-12-01_05-38-29"
+   ],
+   "missing_rows": [],
+   "table": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/leg_slop/tables/SLOPZS_SH_SPRING_SOFT/2026-12-01_00-41-18_full"
+  },
+  "sh_spring_stiff": {
+   "policy": "sh",
+   "knobs": {
+    "KRABBY_DR_SLOP_KV": "8000:10000",
+    "KRABBY_DR_SLOP_RATIO": "0.3333333:3",
+    "KRABBY_DR_SLOP_ZETA": "0.7:1.0",
+    "KRABBY_DR_SLOP_PLAY": "0:1",
+    "KRABBY_DR_SLOP_ROD_OBS": "1",
+    "SH_RUNNER_OBS": "zeros"
+   },
+   "rows": [
+    "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/leg_slop/phase2/lr/SLOPZS_SH_SPRING_STIFF/hwalkstop__omni/seed001/2026-12-01_05-43-23"
+   ],
+   "missing_rows": [],
+   "table": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/leg_slop/tables/SLOPZS_SH_SPRING_STIFF/2026-12-01_00-50-49_full"
+  },
+  "sh_offsets_hi": {
+   "policy": "sh",
+   "knobs": {
+    "KRABBY_DR_SLOP_HOME_HIP": "10:15",
+    "KRABBY_DR_SLOP_HOME_KNEE": "14:20",
+    "KRABBY_DR_SLOP_TOE": "4:5.5",
+    "KRABBY_DR_SLOP_ROD_OBS": "1",
+    "SH_RUNNER_OBS": "zeros"
+   },
+   "rows": [
+    "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/leg_slop/phase2/lr/SLOPZS_SH_OFFSETS_HI/hwalkstop__omni/seed001/2026-12-01_05-52-53"
+   ],
+   "missing_rows": [],
+   "table": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/leg_slop/tables/SLOPZS_SH_OFFSETS_HI/2026-12-01_00-59-49_full"
+  },
+  "sh_actuator_hi": {
+   "policy": "sh",
+   "knobs": {
+    "KRABBY_DR_SLOP_DEADZONE": "16:20",
+    "KRABBY_DR_SLOP_BREAKAWAY": "0.6:0.8",
+    "KRABBY_DR_SLOP_RAMP": "0.8:1.0",
+    "KRABBY_DR_SLOP_ROD_OBS": "1",
+    "SH_RUNNER_OBS": "zeros"
+   },
+   "rows": [
+    "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/leg_slop/phase2/lr/SLOPZS_SH_ACTUATOR_HI/hwalkstop__omni/seed001/2026-12-01_06-01-55"
+   ],
+   "missing_rows": [],
+   "table": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/leg_slop/tables/SLOPZS_SH_ACTUATOR_HI/2026-12-01_01-09-08_full"
+  },
+  "sh_yaw_hi": {
+   "policy": "sh",
+   "knobs": {
+    "KRABBY_DR_SLOP_YAW": "34:40",
+    "KRABBY_DR_SLOP_ROD_OBS": "1",
+    "SH_RUNNER_OBS": "zeros"
+   },
+   "rows": [
+    "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/leg_slop/phase2/lr/SLOPZS_SH_YAW_HI/hwalkstop__omni/seed001/2026-12-01_06-11-17"
+   ],
+   "missing_rows": [],
+   "table": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/leg_slop/tables/SLOPZS_SH_YAW_HI/2026-12-01_01-18-17_full"
+  },
+  "sh_mass_lo": {
+   "policy": "sh",
+   "knobs": {
+    "KRABBY_DR_SLOP_ROD_OBS": "1",
+    "SH_RUNNER_OBS": "zeros",
+    "KRABBY_DR_MASS": "-31.3:-25"
+   },
+   "rows": [
+    "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/leg_slop/phase2/lr/SLOPZS_SH_MASS_LO/hwalkstop__omni/seed001/2026-12-01_06-20-28"
+   ],
+   "missing_rows": [],
+   "table": null
+  }
+ }
+}
