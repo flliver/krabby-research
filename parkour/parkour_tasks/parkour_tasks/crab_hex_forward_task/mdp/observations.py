@@ -270,6 +270,11 @@ class CrabHexParkourObservations(ExtremeParkourObservations):
         lin_vel_xy = self.asset.data.root_lin_vel_b[:, :2]
         joint_vel = self.asset.data.joint_vel
         contact_fill = self._get_contact_fill()
+        slop = getattr(action_term, "_slop", None)
+        if slop is not None:
+            # Leg slop (default off; KRABBY_DR_SLOP_ROD_OBS): the hip-pitch / knee columns read the ROD-SIDE (encoder)
+            # angle, as the robot's hall counts do, before the stress / fault hooks, the scales and the history push.
+            joint_pos_delta = slop.rod_obs_delta(action_term, self.asset, joint_pos_delta)
         stress_obs = getattr(self, "_stress_obs", None)
         if stress_obs is not None:
             # DR stress sweep (default off): raw sensor channels, before the scales and the history push.

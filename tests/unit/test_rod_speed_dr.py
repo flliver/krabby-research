@@ -812,10 +812,23 @@ class _StripKneeMount(ast.NodeTransformer):
         return self.generic_visit(node)
 
 
+class _StripSlopHooks(_StripFaultHooks):
+    """The leg-slop hooks (2026-11-30, DEFAULT OFF) removed the same way: every ``slop = getattr(self, "_slop", None)``
+    guard and every ``if slop is not None:`` block (no else). ``tests/unit/test_slop_dr.py`` pins that these are the
+    only slop statements in the hot-path methods."""
+
+    @staticmethod
+    def _is_hook(s) -> bool:
+        guard = ast.unparse(ast.parse('slop = getattr(self, "_slop", None)'))
+        if isinstance(s, ast.Assign) and ast.unparse(s) == guard:
+            return True
+        return isinstance(s, ast.If) and ast.unparse(s.test) == "slop is not None" and not s.orelse
+
+
 def _method_dump(src: str, name: str) -> str:
     cls = next(n for n in ast.parse(src).body if isinstance(n, ast.ClassDef) and n.name == "CrabHexDelayedJointPositionAction")
     fn = next(n for n in cls.body if isinstance(n, ast.FunctionDef) and n.name == name)
-    return ast.dump(_StripKneeMount().visit(_StripFaultHooks().visit(fn)))
+    return ast.dump(_StripKneeMount().visit(_StripFaultHooks().visit(_StripSlopHooks().visit(fn))))
 
 
 @pytest.mark.parametrize("name", ["_apply_pitch_linkage", "process_actions", "apply_actions", "_clip_raw_actions"])
