@@ -2669,7 +2669,7 @@ def test_review_r5_m2_the_60_ms_floor_holds_when_every_line_is_a_drain(rig):
     port = _ScriptPort()
     tee = _scripted_tee(link, port)
     r.tool_h("t")
-    driven = _frame_lines(3, joint={"FLHL": {"en": 1, "pwm": 80}})
+    driven = _frame_lines(6, joint={"FLHL": {"en": 1, "pwm": 80}})       # more than the 2 skipped frames
     _read(tee, port, driven, before_after=[(0, 0)] * len(driven))       # every line a drain, all within ms
     r.service()
     r.wait(0.3)
