@@ -70,6 +70,7 @@ struct JointPlant
     bool springPending = false;
     uint32_t springAtMs = 0;
     int starts = 0;        // breakaways (drive starts that moved)
+    std::vector<uint32_t> startTimes;
     int reversals = 0;     // breakaways opposite to the one before
     int lastStartSign = 0;
 
@@ -83,6 +84,7 @@ struct JointPlant
             if (!moving)
             {
                 ++starts;
+                startTimes.push_back(fakeArduino::now);
                 if (lastStartSign != 0 && sign != lastStartSign) ++reversals;
                 lastStartSign = sign;
             }
@@ -926,16 +928,53 @@ static void test_a_relaxing_joint_stops_restarting()
             run.until(20000);
             const std::string label = "relax " + std::to_string(relax) + " error " + std::to_string(error) +
                 ": starts " + std::to_string(plant.starts);
-            TEST_ASSERT_TRUE_MESSAGE(plant.starts <= ACTUATOR_ENC_MAX_CORRECTIONS + 1, label.c_str());
+            // After its budget, at most one short drive per refill (no 2-3 Hz buzz).
+            TEST_ASSERT_TRUE_MESSAGE(plant.starts <= ACTUATOR_ENC_MAX_CORRECTIONS + 1 +
+                                                         20000 / ACTUATOR_ENC_CORRECTION_REFILL_MS,
+                                     label.c_str());
+            for (size_t i = ACTUATOR_ENC_MAX_CORRECTIONS + 1; i < plant.startTimes.size(); ++i)
+                TEST_ASSERT_TRUE_MESSAGE(plant.startTimes[i] - plant.startTimes[i - 1] >=
+                                             ACTUATOR_ENC_CORRECTION_REFILL_MS - 20,
+                                         label.c_str());
             TEST_ASSERT_TRUE_MESSAGE(actuator.hasTarget, label.c_str());  // held, not dropped
-            for (const auto &sample : run.pwmTrace)
-                if (sample.first > 10000) TEST_ASSERT_EQUAL_INT_MESSAGE(0, sample.second, label.c_str());
             // A new target gets a new budget.
             TEST_ASSERT_TRUE(actuator.setTarget(targetFraction(400 + error + 30, 1069)));
             const int startsBefore = plant.starts;
             run.until(3000);
             TEST_ASSERT_TRUE_MESSAGE(plant.starts > startsBefore, label.c_str());
         }
+}
+
+// Round-2 review F2: a stand target held for a minute (the same T re-sent
+// every 50 ms) under a 10-edge sag every 6 s is corrected after every sag,
+// not only the first five: the spent correction budget refills one start per
+// ACTUATOR_ENC_CORRECTION_REFILL_MS.
+static void test_a_long_hold_is_corrected_after_every_sag()
+{
+    for (int sag : {10, 20})
+    {
+        now = 0;
+        LinearActuator actuator = makeHall(0, 1069);
+        JointPlant plant;
+        plant.x = 500;
+        g_fakeHallCount[0] = -500;
+        const float t = targetFraction(500, 1069);
+        TEST_ASSERT_TRUE(actuator.setTarget(t));
+        const int target = actuator.currentTarget;
+        Run run(actuator, plant, 10);
+        for (int n = 0; n < 10; ++n)
+        {
+            for (int i = 0; i < 120; ++i)  // 6 s, the T re-sent every 50 ms
+            {
+                run.until(50);
+                actuator.setTarget(t);
+            }
+            const std::string label = "sag " + std::to_string(sag) + " #" + std::to_string(n) + ": x " +
+                std::to_string(plant.x);
+            TEST_ASSERT_TRUE_MESSAGE(std::fabs(plant.x - target) < ACTUATOR_ENC_ERR_DEADBAND_EDGES, label.c_str());
+            plant.x -= sag;  // the load pushes it down
+        }
+    }
 }
 
 int main()
@@ -964,5 +1003,6 @@ int main()
     RUN_TEST(test_a_spring_back_plant_cannot_hunt);
     RUN_TEST(test_alternating_refusals_print_once_per_joint);
     RUN_TEST(test_a_relaxing_joint_stops_restarting);
+    RUN_TEST(test_a_long_hold_is_corrected_after_every_sag);
     return UNITY_END();
 }

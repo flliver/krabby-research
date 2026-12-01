@@ -118,6 +118,7 @@ public:
     // Small-correction starts for this target (host review round 2, A2): a
     // joint that relaxes back after each stop cannot buzz for ever.
     uint8_t encCorrections = 0;
+    uint16_t encLastCorrectionMs = 0;  // when the last one started (the refill clock)
 
     // Shared physical slot pins; role election only changes the joint name.
     struct SlotConfig
@@ -515,6 +516,7 @@ public:
                 lastRampTime = millis();
                 if (encCorrections < 0xFF)
                     ++encCorrections;
+                encLastCorrectionMs = static_cast<uint16_t>(millis());
             }
         }
         else
@@ -706,8 +708,13 @@ private:
             if (magnitude < ACTUATOR_ENC_ERR_DEADBAND_EDGES)
                 return 0;
             // Its correction budget for this target is spent: it holds,
-            // whichever side (a spring-back after each stop, review round 2).
-            if (encCorrections >= ACTUATOR_ENC_MAX_CORRECTIONS)
+            // whichever side (a spring-back after each stop, host review
+            // round 2, A2), and regains one start every
+            // ACTUATOR_ENC_CORRECTION_REFILL_MS, so a long hold under
+            // occasional sag is still corrected (round-2 review F2).
+            if (encCorrections >= ACTUATOR_ENC_MAX_CORRECTIONS &&
+                static_cast<uint16_t>(static_cast<uint16_t>(millis()) - encLastCorrectionMs) <
+                    ACTUATOR_ENC_CORRECTION_REFILL_MS)
                 return 0;
             // A coast past the target after the reversal budget is spent is
             // not chased: no limit cycle, whatever the coast.
@@ -811,7 +818,9 @@ public:
         lineChecked_ = false;
         lineCut_ = false;
         telemetrySeen_ = false;
-        resetLoopActivity();
+        // The loop-activity stamp is not reset here: it starts unstamped at
+        // boot, and in the three-board sim (one process) a follower's initAll
+        // must not wipe FRONT's.
     }
 
     // A jog (J, or a B pair). Refused with a line, the joint stopped, while
@@ -871,6 +880,7 @@ public:
     void updateAll()
     {
         LoopActivityStampOnExit stamp(loopActivityClock);
+        finishJogLine();
         if (calibration.isRunning())
         {
             // Calibration owns the drive while it runs, but sensors refresh every
@@ -1403,6 +1413,40 @@ private:
         stopAllActuators();
     }
 
+    // The end of a B or J line's loop pass (updateAll): a B line cut short
+    // before its first whole pair ("B FLKL" + a late " 0", a stop) reached no
+    // handleJog, so it is judged here, by its age: refused whole, every joint
+    // of this board stopped, and the followers (who got the forwarded line
+    // already) sent an H line. Then the line is done: a later direct jog is
+    // never judged by it (round-2 review F4, F7).
+    void finishJogLine()
+    {
+        if (lineLetter_ != 'B' && lineLetter_ != 'J')
+            return;
+        const char letter = lineLetter_;
+        if (!lineChecked_ && isLineCutShort(letter))
+        {
+            stopAllActuators();
+            sendHoldLineToFollowers();
+            printLineCutShort(letter);
+        }
+        lineLetter_ = 0;
+    }
+
+    void sendHoldLineToFollowers()
+    {
+        if (leftLink_ != nullptr)
+        {
+            leftLink_->printChar('H');
+            leftLink_->endLine();
+        }
+        if (rightLink_ != nullptr)
+        {
+            rightLink_->printChar('H');
+            rightLink_->endLine();
+        }
+    }
+
     void holdRobotForWatchdog()
     {
         if (!watchdog_.isStopped() && calibrationSink.output() != nullptr)
@@ -1417,16 +1461,7 @@ private:
         }
         watchdog_.latch();
         stopAllActuators();
-        if (leftLink_ != nullptr)
-        {
-            leftLink_->printChar('H');
-            leftLink_->endLine();
-        }
-        if (rightLink_ != nullptr)
-        {
-            rightLink_->printChar('H');
-            rightLink_->endLine();
-        }
+        sendHoldLineToFollowers();
     }
 
     // The leader's frozen sketch forwards every T, B and J line to LEFT and

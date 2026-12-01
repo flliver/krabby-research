@@ -6,6 +6,7 @@
 #include <res/qw_fnt_5x7.h>
 
 #include "../i2c/arduino_i2c_bus.h"
+#include "../actuator/loop_activity.h"
 #include "../i2c/i2c_recovery.h"
 #include "../imu/imu_constants.h"
 #include "display_frame_model.h"
@@ -62,6 +63,9 @@ public:
     // but ~29 ms at fast mode, so the flush runs fast and the rest of the bus stays default.
     void display()
     {
+        // The frame's I2C transfer blocks the loop: the loop-activity stamp
+        // (fw3 round 2) is taken when it returns.
+        LoopActivityStampOnExit stamp([]() { return static_cast<uint32_t>(millis()); });
         Wire.setClock(SSD1306_TRANSFER_BUS_CLOCK_HZ);
         driver_.display();
         Wire.setClock(I2C_DEFAULT_BUS_CLOCK_HZ);
@@ -131,6 +135,7 @@ private:
 
     bool resetPanel()
     {
+        LoopActivityStampOnExit stamp([]() { return static_cast<uint32_t>(millis()); });
         if (!driver_.reset(true))
             return false;
         isInitialized_ = true;

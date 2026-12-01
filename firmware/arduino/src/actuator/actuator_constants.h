@@ -61,6 +61,11 @@ static constexpr uint8_t ACTUATOR_ENC_MAX_REST_RESTORES = 3;
 // for ever at 2-3 Hz, each start making progress so no stall window ends it
 // (host review round 2, A2). Then it holds, drive off, target kept.
 static constexpr uint8_t ACTUATOR_ENC_MAX_CORRECTIONS = 3;
+// Once the starts are spent, one more is allowed this long after the last
+// (round-2 review F2): a stand hold under an occasional sag is still corrected,
+// at most once per refill, and a spring-back makes at most one short drive per
+// refill instead of buzzing.
+static constexpr uint16_t ACTUATOR_ENC_CORRECTION_REFILL_MS = 2000;
 // A Hall joint's drive floor in update(): PWM under this is EN low. The same
 // value as the sketch's pwmDeadband, named so the stall guard and the small
 // error law use one figure.

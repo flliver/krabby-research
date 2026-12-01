@@ -115,7 +115,8 @@ const ActuatorCalibrationRequest kSweep120 = {CAL_PASS_SWEEP, 120, 0};
 // quadrature halls, which never asks its followers for SENS lines.
 bool hallHwHasQuadrature() { return false; }
 
-void setUp() {}
+// A board that has run a loop pass (an unstamped board judges every C cut).
+void setUp() { noteLoopActivity(0); }
 void tearDown() {}
 
 static void test_leader_roles()

@@ -239,6 +239,7 @@ void boot(BoardRole role, bool links)
     actuatorManager->setCalibrationOutput(&g_usb, role);
     actuatorManager->initAll();
     robotCalibration = RobotCalibration();
+    actuatorManager->updateAll();  // the first loop pass (stamps the loop activity)
     g_powerTail.clear();
     g_usb.output.clear();
 }
@@ -689,6 +690,47 @@ static void test_each_command_letter_feeds_or_not()
     TEST_ASSERT_TRUE(contains(g_usb.output, "ERR WDOG LEFT no host command for "));
 }
 
+// Round-2 review F4, F7: a B stop cut before its first whole pair ("B FLKL" +
+// a late " 0") reaches no handleJog; it is judged at the end of its loop pass:
+// every joint stopped, the followers sent an H line, ERR B refused. A
+// pairless B line read whole is never held against a later jog.
+static void test_a_pairless_cut_b_line_is_refused_at_the_end_of_its_pass()
+{
+    boot(ROLE_FRONT, true);
+    send("JFLKL -100\n");
+    TEST_ASSERT_EQUAL_INT(-100, g_acts[2]->currentPwm);
+    g_left.output.clear();
+    g_usb.output.clear();
+    g_usb.pushSplit("B FLKL", 120, " 0\n");
+    runLoop(300);
+    TEST_ASSERT_EQUAL_INT(0, g_acts[2]->currentPwm);
+    TEST_ASSERT_TRUE_MESSAGE(contains(g_usb.output, "ERR B refused (line cut short): send each line in one write\n"),
+                             g_usb.output.c_str());
+    TEST_ASSERT_TRUE_MESSAGE(contains(g_left.output, "H\n"), g_left.output.c_str());
+
+    send("B\n");
+    runLoop(300);
+    actuatorManager->handleJog("FLKL", 60);  // a direct jog (the sim's API)
+    TEST_ASSERT_EQUAL_INT(60, g_acts[2]->currentPwm);
+    actuatorManager->handleJog("FLKL", 0);
+}
+
+// Round-2 review F5: a C read before the board's first loop pass finished
+// (no loop-activity stamp yet) is judged cut and refused.
+static void test_a_c_before_the_first_loop_pass_is_refused()
+{
+    boot(ROLE_FRONT, true);
+    seeFollowerSens();
+    resetLoopActivity();
+    send("C\n");
+    TEST_ASSERT_FALSE(robotCalibration.isActive());
+    TEST_ASSERT_TRUE(contains(g_usb.output, "ERR C refused (line cut short)"));
+    runLoop(20);
+    send("C\n");
+    TEST_ASSERT_TRUE(robotCalibration.isActive());
+    send("H\n");
+}
+
 int main()
 {
     UNITY_BEGIN();
@@ -701,5 +743,7 @@ int main()
     RUN_TEST(test_typed_lines_never_move_anything);
     RUN_TEST(test_split_lines_are_refused_whole);
     RUN_TEST(test_each_command_letter_feeds_or_not);
+    RUN_TEST(test_a_pairless_cut_b_line_is_refused_at_the_end_of_its_pass);
+    RUN_TEST(test_a_c_before_the_first_loop_pass_is_refused);
     return UNITY_END();
 }

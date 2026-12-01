@@ -33,14 +33,16 @@ inline void noteLoopActivity(uint32_t nowMs)
     state.stamped = true;
 }
 
-// Forgets the last stamp (a board's boot): the first pass is never judged.
+// Forgets the last stamp (a board's boot).
 inline void resetLoopActivity() { loopActivity().stamped = false; }
 
-// True when the last stamp is ms or more old (never before the first stamp).
+// True when the last stamp is ms or more old, or when there is none yet: a C
+// read before the board's first loop pass finished is judged cut (round-2
+// review F5; a host waits for the boot lines before it sends C).
 inline bool isLoopActivityOlderThan(uint32_t nowMs, uint32_t ms)
 {
     const LoopActivity &state = loopActivity();
-    return state.stamped && static_cast<uint32_t>(nowMs - state.lastMs) >= ms;
+    return !state.stamped || static_cast<uint32_t>(nowMs - state.lastMs) >= ms;
 }
 
 // Stamps with clock() when it goes out of scope: at every return of the src
