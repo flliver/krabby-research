@@ -57,7 +57,7 @@ VARS = ("KRABBY_DR_SLOP_KV", "KRABBY_DR_SLOP_RATIO", "KRABBY_DR_SLOP_ZETA", "KRA
         "KRABBY_DR_SLOP_YAW", "KRABBY_DR_SLOP_HOME_HIP", "KRABBY_DR_SLOP_HOME_KNEE", "KRABBY_DR_SLOP_TOE",
         "KRABBY_DR_SLOP_DEADZONE", "KRABBY_DR_SLOP_BREAKAWAY", "KRABBY_DR_SLOP_RAMP", "KRABBY_DR_SLOP_ROD_OBS")
 FULL_ENV = {"KRABBY_DR_SLOP_KV": "2500:10000", "KRABBY_DR_SLOP_RATIO": "0.3333333333:3", "KRABBY_DR_SLOP_ZETA": "0.1:1",
-            "KRABBY_DR_SLOP_PLAY": "0:1", "KRABBY_DR_SLOP_YAW": "15:40", "KRABBY_DR_SLOP_HOME_HIP": "0:15",
+            "KRABBY_DR_SLOP_PLAY": "0:7", "KRABBY_DR_SLOP_YAW": "15:40", "KRABBY_DR_SLOP_HOME_HIP": "0:15",
             "KRABBY_DR_SLOP_HOME_KNEE": "0:20", "KRABBY_DR_SLOP_TOE": "0:5.5", "KRABBY_DR_SLOP_DEADZONE": "5:20",
             "KRABBY_DR_SLOP_BREAKAWAY": "0:0.8", "KRABBY_DR_SLOP_RAMP": "0.2:1", "KRABBY_DR_SLOP_ROD_OBS": "1"}
 
@@ -113,7 +113,7 @@ def test_unset_or_blank_writes_nothing_and_prints_nothing(env):
 def test_the_full_cell_parses_to_the_documented_dict():
     cfg, armed, out = _apply(FULL_ENV)
     spec = cfg.actions.joint_pos.slop_dr
-    assert spec == {"kv": [2500.0, 10000.0], "ratio": [0.3333333333, 3.0], "zeta": [0.1, 1.0], "play_in": [0.0, 1.0],
+    assert spec == {"kv": [2500.0, 10000.0], "ratio": [0.3333333333, 3.0], "zeta": [0.1, 1.0], "play_mm": [0.0, 7.0],
                     "yaw_counts": [15.0, 40.0], "home_hip_counts": [0.0, 15.0], "home_knee_counts": [0.0, 20.0],
                     "toe_in": [0.0, 5.5], "deadzone_counts": [5.0, 20.0], "breakaway_s": [0.0, 0.8],
                     "ramp_s": [0.2, 1.0], "rod_obs": True}
@@ -161,6 +161,7 @@ def test_idempotent():
     ({"KRABBY_DR_SLOP_KV": "1:2", "KRABBY_DR_SLOP_ZETA": "0:1"}, "KRABBY_DR_SLOP_ZETA"),     # ZETA in (0, 2]
     ({"KRABBY_DR_SLOP_KV": "1:2", "KRABBY_DR_SLOP_ZETA": "0.5:2.5"}, "KRABBY_DR_SLOP_ZETA"),
     ({"KRABBY_DR_SLOP_PLAY": "-0.5:1"}, "KRABBY_DR_SLOP_PLAY"),                    # PLAY >= 0
+    ({"KRABBY_DR_SLOP_PLAY": "0:31"}, "KRABBY_DR_SLOP_PLAY"),                      # mm of rod: typo ceiling 30
     ({"KRABBY_DR_SLOP_TOE": "-5.5:0"}, "KRABBY_DR_SLOP_TOE"),                      # sign typo: LOWER is +
     ({"KRABBY_DR_SLOP_HOME_HIP": "-15:15"}, "KRABBY_DR_SLOP_HOME_HIP"),           # |d| range, sign is drawn
     ({"KRABBY_DR_SLOP_BREAKAWAY": "0:8"}, "KRABBY_DR_SLOP_BREAKAWAY"),

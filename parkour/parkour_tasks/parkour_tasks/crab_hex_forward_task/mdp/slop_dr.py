@@ -40,12 +40,15 @@ SLOP_DR_ATTR = "slop_dr"
 SLOP_DR_SEED_SALT = 0x6C6567736C6F70
 
 #: The parsed-spec keys (``slop_knobs`` writes exactly these). Each range key is ``None`` (off) or ``[lo, hi]``.
-RANGE_KEYS = ("kv", "ratio", "zeta", "play_in", "yaw_counts", "home_hip_counts", "home_knee_counts", "toe_in",
+RANGE_KEYS = ("kv", "ratio", "zeta", "play_mm", "yaw_counts", "home_hip_counts", "home_knee_counts", "toe_in",
               "deadzone_counts", "breakaway_s", "ramp_s")
 SPEC_KEYS = RANGE_KEYS + ("rod_obs",)
 
 LEGS = ("FL", "FR", "ML", "MR", "RL", "RR")
 IN_TO_M = 0.0254
+#: The leg geometry every constant below belongs to (``crab_hex_dimensions.LEG_GEOMETRY_HW_2026_11_24``);
+#: ``build_slop_dr`` refuses any other (fix round m1).
+HW_LEG_GEOMETRY = "hw_2026_11_24"
 
 # ----------------------------------------------------------------------------- hw1124 constants (slop_params_v0.json)
 #: ``stiffness.run8_jz_m_per_rad``: (dz_toe/dth_hip, dz_toe/dth_knee) at run 8's per-leg stand pose, m/rad.
@@ -87,7 +90,7 @@ YAW_DEG_PER_COUNT = 3.0 / 26.5
 # ----------------------------------------------------------------------------- the fixed draw layout
 #: name -> width; per leg = 6, per joint = 12 (hip x6 | knee x6). Order is the column order.
 _DRAW_WIDTHS = (
-    ("kv", 6), ("ratio", 6), ("zeta", 12), ("play_in", 12), ("yaw_counts", 6),
+    ("kv", 6), ("ratio", 6), ("zeta", 12), ("play_mm", 12), ("yaw_counts", 6),
     ("home_hip_mag", 6), ("home_hip_sign", 6), ("home_knee_mag", 6), ("home_knee_sign", 6),
     ("toe_in", 6), ("deadzone_counts", 12), ("breakaway_s", 12), ("ramp_s", 12), ("stop_frac", 12),
 )
@@ -106,7 +109,7 @@ DOMAINS = {
     "kv": (0.0, True, 1.0e6),
     "ratio": (0.0, True, 100.0),
     "zeta": (0.0, True, 2.0),
-    "play_in": (0.0, False, 6.0),
+    "play_mm": (0.0, False, 30.0),
     "yaw_counts": (0.0, False, 200.0),
     "home_hip_counts": (0.0, False, 200.0),
     "home_knee_counts": (0.0, False, 200.0),
@@ -189,9 +192,11 @@ def toe_drop_angles(dz_m):
     return -dz_m * TOE_JINV[0][1], -dz_m * TOE_JINV[1][1]
 
 
-def play_half_width(play_in, joint: int):
-    """DESIGN 3.4: b = 0.5 * PLAY_toe_in * 0.0254 / |jz_j| at the neutral (rad); ``joint`` 0 hip, 1 knee."""
-    return 0.5 * play_in * IN_TO_M / abs(NEUTRAL_JZ[joint])
+def play_half_width(play_mm, arm_m):
+    """DESIGN 3.4 (fix round M2, ROD-AXIAL like CHARTER S1-a): the joint half width (rad) of a rod-pin lash of
+    ``play_mm`` (full width, mm of rod) through the rod arm ``arm_m`` = |dL/dtheta| (m/rad):
+    b = 0.5 * lash_m / arm_j. The action term uses each leg's run-8 rod arm (:data:`RUN8_ROD_ARM`)."""
+    return 0.5 * (play_mm / 1000.0) / arm_m
 
 
 def yaw_half_width(counts):
@@ -208,6 +213,34 @@ def dead_band(target, omega_target, live, omega_live, half_width):
     pos = torch.where(inside, live, target - half_width * torch.sign(e))
     vel = torch.where(inside, omega_live, omega_target)
     return pos, vel
+
+
+def hip_geo_bounds(lk) -> tuple[float, float]:
+    """The hip rod lengths (m) the angle map is defined for (law of cosines about the pivot: |A| -+ a), not the
+    stroke window. Inside it ``hip_angle_from_length`` inverts ``hip_actuator_length`` exactly."""
+    a = lk.FEMUR_ATTACH_R_M
+    mag_a = math.hypot(lk.HIP_ANCHOR_U_M, lk.HIP_ANCHOR_D_M)
+    return abs(mag_a - a), mag_a + a
+
+
+def knee_geo_bounds(lk, theta_h, mount):
+    """The knee rod lengths (m) the angle map is defined for at hip angle ``theta_h`` (|W| -+ r): floats on the femur
+    mount, tensors shaped like ``theta_h`` on the hip plate."""
+    r = lk.KNEE_LEVER_M
+    if mount == lk.KNEE_MOUNT_FEMUR:
+        w = math.hypot(lk.FEMUR_LEN_M - lk.KNEE_FEMUR_ANCHOR_S_M, lk.KNEE_FEMUR_ANCHOR_N_M)
+        return abs(w - r), w + r
+    ku = lk.FEMUR_LEN_M * torch.cos(theta_h) - lk.KNEE_ANCHOR_U_M
+    kd = lk.FEMUR_LEN_M * torch.sin(theta_h) - lk.KNEE_ANCHOR_D_M
+    w = torch.sqrt(ku * ku + kd * kd)
+    return (w - r).abs(), w + r
+
+
+def _clamp(x, lo, hi):
+    """``x`` clamped to float or tensor bounds."""
+    if isinstance(lo, torch.Tensor):
+        return torch.maximum(torch.minimum(x, hi), lo)
+    return x.clamp(lo, hi)
 
 
 def _sha16(values: torch.Tensor) -> str:
@@ -268,8 +301,8 @@ class SlopDR:
         self.toe_in = zeros(s["toe_in"] is not None)
         offs_on = s["toe_in"] is not None or s["kv"] is not None
         self.off = [zeros(offs_on), zeros(offs_on)]           # dth_toe + dth_rest, rad
-        self.play_in = [zeros(s["play_in"] is not None), zeros(s["play_in"] is not None)]
-        self.band = [zeros(s["play_in"] is not None), zeros(s["play_in"] is not None)]   # rad, half width
+        self.play_mm = [zeros(s["play_mm"] is not None), zeros(s["play_mm"] is not None)]
+        self.band = [zeros(s["play_mm"] is not None), zeros(s["play_mm"] is not None)]   # rad, half width
         self.yaw_counts = zeros(s["yaw_counts"] is not None)
         self.band_yaw = zeros(s["yaw_counts"] is not None)    # rad, half width, pitch-leg order
         self.gate_on = s["deadzone_counts"] is not None or s["breakaway_s"] is not None
@@ -284,10 +317,13 @@ class SlopDR:
         self.v_frac = [zeros(g), zeros(g)]
         self.move_dir = [zeros(g), zeros(g)]
         self.rod_obs = s["rod_obs"]
+        #: Joint rods (env x leg x {hip, knee}) whose re-synced ENCODER rod fell outside the linkage's geometric domain
+        #: and were clamped to the stroke window instead (fix round M1); cumulative, logged as SLOP/resync_out_of_domain.
+        self.resync_out_of_domain = torch.zeros((), dtype=torch.long, device=device)
         # Flat per-joint ALIASES of the realized draws (``k_hip`` is ``k[0]``, ...): the same tensors, only ever written
         # in place, so ``vars(slop)`` lists every draw as an ``(N, 6)`` tensor (the Kit checks read it that way). The
         # gate's running state (moving / t_wait / v_frac / move_dir) is rebound every substep and is not aliased.
-        for name in ("zeta", "k", "d", "home_counts", "dL", "off", "play_in", "band", "dz_counts", "dz", "delay",
+        for name in ("zeta", "k", "d", "home_counts", "dL", "off", "play_mm", "band", "dz_counts", "dz", "delay",
                      "ramp", "stop_frac"):
             pair = getattr(self, name)
             setattr(self, f"{name}_hip", pair[0])
@@ -313,7 +349,7 @@ class SlopDR:
             return u[:, a:b]
 
         s, out = self.spec, {}
-        for key in ("kv", "ratio", "zeta", "play_in", "yaw_counts", "toe_in", "deadzone_counts", "breakaway_s",
+        for key in ("kv", "ratio", "zeta", "play_mm", "yaw_counts", "toe_in", "deadzone_counts", "breakaway_s",
                     "ramp_s"):
             if s[key] is not None:
                 out[key] = self._range(key, col(key))
@@ -370,10 +406,10 @@ class SlopDR:
             if key in dr:
                 put(self.home_counts[j], dr[key])
                 put(self.dL[j], dr[key] / cpm / 1000.0)
-        if "play_in" in dr:
+        if "play_mm" in dr:
             for j, sl in enumerate((hip, knee)):
-                put(self.play_in[j], dr["play_in"][:, sl])
-                put(self.band[j], play_half_width(dr["play_in"][:, sl], j))
+                put(self.play_mm[j], dr["play_mm"][:, sl])
+                put(self.band[j], play_half_width(dr["play_mm"][:, sl], self._arm[j]))
         if "yaw_counts" in dr:
             put(self.yaw_counts, dr["yaw_counts"])
             put(self.band_yaw, yaw_half_width(dr["yaw_counts"]))
@@ -447,30 +483,54 @@ class SlopDR:
                 act.damping[rows, torch.as_tensor(locs, device=dev_ids.device)] = dd[:, cols].to(act.damping.dtype)
 
     # ------------------------------------------------------------------ the rod side
-    def resync(self, term, sync, theta_h_live, theta_k_live, knee_mount) -> None:
-        """DESIGN 3.7: the encoder rods of the envs in ``sync`` from the live (PHYSICAL) joint, inverting 3.1::
+    def hidden(self) -> bool:
+        """True when a hidden offset (toe drop, rest angle or home offset) separates the encoder from the joint."""
+        return self.off[0] is not None or self.dL[0] is not None or self.dL[1] is not None
+
+    def encoder_rods(self, theta_h, theta_k, knee_mount, rows=None):
+        """DESIGN 3.7: the ENCODER rods that read a PHYSICAL pose ``(theta_h, theta_k)`` (left convention), inverting
+        3.1 (``rows`` selects the envs the offsets come from; None = all)::
 
             hip_rod  = hip_len(th - off_h) - dL_h
             knee_rod = knee_len(th, tk - off_k) - dL_k        (th = the physical hip: what 3.1 hands the knee)
 
-        both clamped to the rod window. Nothing to do when no hidden offset is armed (today's sync stands)."""
-        if self.off[0] is None and self.dL[0] is None and self.dL[1] is None:
-            return
+        NOT clamped to the stroke window (fix round M1: a start just inside a window end must round-trip exactly; the
+        normal slew brings an out-of-window rod back at rod speed, as today's unclamped rigid sync does). Only a rod
+        outside the linkage's GEOMETRIC domain (where the angle map is undefined) falls back to the window clamp.
+        Returns ``(hip_rod, knee_rod, out_hip, out_knee)``, the last two the fallback masks."""
         lk = self.lk
-        th = theta_h_live[sync]
-        tk = theta_k_live[sync]
-        th_in, tk_in = th, tk
+
+        def pick(t):
+            return t if rows is None else t[rows]
+
+        th_in, tk_in = theta_h, theta_k
         if self.off[0] is not None:
-            th_in = th - self.off[0][sync]
-            tk_in = tk - self.off[1][sync]
+            th_in = theta_h - pick(self.off[0])
+            tk_in = theta_k - pick(self.off[1])
         hip_rod = lk.hip_actuator_length(th_in)
-        knee_rod = lk.knee_actuator_length(th, tk_in, mount=knee_mount)
+        knee_rod = lk.knee_actuator_length(theta_h, tk_in, mount=knee_mount)
         if self.dL[0] is not None:
-            hip_rod = hip_rod - self.dL[0][sync]
+            hip_rod = hip_rod - pick(self.dL[0])
         if self.dL[1] is not None:
-            knee_rod = knee_rod - self.dL[1][sync]
-        term._hip_rod_len[sync] = hip_rod.clamp(lk.HIP_LEN_MIN_M, lk.HIP_LEN_MAX_M).to(term._hip_rod_len.dtype)
-        term._knee_rod_len[sync] = knee_rod.clamp(lk.KNEE_LEN_MIN_M, lk.KNEE_LEN_MAX_M).to(term._knee_rod_len.dtype)
+            knee_rod = knee_rod - pick(self.dL[1])
+        h_lo, h_hi = hip_geo_bounds(lk)
+        out_h = (hip_rod < h_lo) | (hip_rod > h_hi)
+        hip_rod = torch.where(out_h, hip_rod.clamp(lk.HIP_LEN_MIN_M, lk.HIP_LEN_MAX_M), hip_rod)
+        k_lo, k_hi = knee_geo_bounds(lk, lk.hip_angle_from_length(hip_rod), knee_mount)
+        out_k = (knee_rod < k_lo) | (knee_rod > k_hi)
+        knee_rod = torch.where(out_k, knee_rod.clamp(lk.KNEE_LEN_MIN_M, lk.KNEE_LEN_MAX_M), knee_rod)
+        return hip_rod, knee_rod, out_h, out_k
+
+    def resync(self, term, sync, theta_h_live, theta_k_live, knee_mount) -> None:
+        """DESIGN 3.7: the encoder rods of the envs in ``sync`` from the live (PHYSICAL) joint (:meth:`encoder_rods`).
+        Nothing to do when no hidden offset is armed (today's unclamped sync stands)."""
+        if not self.hidden():
+            return
+        hip_rod, knee_rod, out_h, out_k = self.encoder_rods(theta_h_live[sync], theta_k_live[sync], knee_mount,
+                                                            rows=sync)
+        term._hip_rod_len[sync] = hip_rod.to(term._hip_rod_len.dtype)
+        term._knee_rod_len[sync] = knee_rod.to(term._knee_rod_len.dtype)
+        self.resync_out_of_domain += out_h.sum() + out_k.sum()
 
     def rod_gate(self, joint: str, lam_cmd, rod, dlam, max_step, dt):
         """DESIGN 3.6: dead zone + breakaway on one rod (``joint`` "hip" / "knee"); returns the rod step. Off (no
@@ -514,18 +574,19 @@ class SlopDR:
 
     def physical_targets(self, term, theta_h_enc, theta_k_enc, knee_mount):
         """DESIGN 3.1: ``(theta_h_phys, theta_k_phys)`` (left convention) from the encoder rods and the hidden
-        offsets; the encoder angles themselves when none is armed."""
+        offsets; the encoder angles themselves when none is armed. The physical rod ``rod + dL`` is clamped only to the
+        linkage's geometric domain (fix round M1), never to the stroke window, so a re-synced start round-trips."""
         lk = self.lk
         th, tk = theta_h_enc, theta_k_enc
         home = self.dL[0] is not None or self.dL[1] is not None
         if self.dL[0] is not None:
-            th = lk.hip_angle_from_length((term._hip_rod_len + self.dL[0]).clamp(lk.HIP_LEN_MIN_M, lk.HIP_LEN_MAX_M))
+            th = lk.hip_angle_from_length((term._hip_rod_len + self.dL[0]).clamp(*hip_geo_bounds(lk)))
         if self.off[0] is not None:
             th = th + self.off[0]
         if home or self.off[0] is not None:
             knee_rod = term._knee_rod_len
             if self.dL[1] is not None:
-                knee_rod = (knee_rod + self.dL[1]).clamp(lk.KNEE_LEN_MIN_M, lk.KNEE_LEN_MAX_M)
+                knee_rod = _clamp(knee_rod + self.dL[1], *knee_geo_bounds(lk, th, knee_mount))
             tk = lk.knee_angle_from_length(knee_rod, th, mount=knee_mount)
         if self.off[1] is not None:
             tk = tk + self.off[1]
@@ -562,21 +623,37 @@ class SlopDR:
         w_live = _nan0(term._asset.data.joint_vel[:, ids])
         return dead_band(theta_hip, omega_hip, live, w_live, self.band_yaw[:, self.yaw_perm])
 
+    def encoder_angles_of(self, term, theta_h, theta_k):
+        """The encoder-frame angles (left convention) the re-sync WILL give a live pose: the angle maps of
+        :meth:`encoder_rods` (the same arithmetic as :meth:`resync`)."""
+        lk = self.lk
+        mount = getattr(term, "knee_mount", lk.DEFAULT_KNEE_MOUNT)
+        hip_rod, knee_rod, _, _ = self.encoder_rods(theta_h, theta_k, mount)
+        enc_h = lk.hip_angle_from_length(hip_rod)
+        return enc_h, lk.knee_angle_from_length(knee_rod, enc_h, mount=mount)
+
     def rod_obs_delta(self, term, asset, joint_pos_delta):
         """DESIGN 3.8 (``rod_obs``): the hip-pitch / knee columns of ``joint_pos_delta`` = the encoder-frame angles
-        minus the default joint position; the live joint while a rod re-sync is pending (or before the first
-        substep). Other columns untouched. Off: ``joint_pos_delta`` itself."""
+        minus the default joint position. While a rod re-sync is pending (or before the first substep) the
+        encoder-frame angles the re-sync WILL produce from the live pose (fix round m2), so the first observation
+        after a reset already reads the encoder frame. Other columns untouched. Off: ``joint_pos_delta`` itself."""
         if not self.rod_obs:
             return joint_pos_delta
+        pids, kids = term._pitch_joint_ids, term._knee_joint_ids
+        sign = term._knee_sign
+        jp = asset.data.joint_pos
+        live_h = _nan0(jp[:, pids])
+        live_k = _nan0(jp[:, kids]) * sign
+        pend_h, pend_k = self.encoder_angles_of(term, live_h, live_k)
+        pend_k = pend_k * sign
         hip_a = getattr(term, "hip_rod_angle", None)
         knee_a = getattr(term, "knee_rod_angle", None)
         if hip_a is None or knee_a is None:
-            return joint_pos_delta
-        pids, kids = term._pitch_joint_ids, term._knee_joint_ids
+            hip_a, knee_a = pend_h, pend_k
         default = asset.data.default_joint_pos
-        live = term._rod_sync_needed.reshape(-1, 1)
-        joint_pos_delta[:, pids] = torch.where(live, joint_pos_delta[:, pids], hip_a - default[:, pids])
-        joint_pos_delta[:, kids] = torch.where(live, joint_pos_delta[:, kids], knee_a - default[:, kids])
+        pending = term._rod_sync_needed.reshape(-1, 1)
+        joint_pos_delta[:, pids] = torch.where(pending, pend_h, hip_a) - default[:, pids]
+        joint_pos_delta[:, kids] = torch.where(pending, pend_k, knee_a) - default[:, kids]
         return joint_pos_delta
 
     # ------------------------------------------------------------------ provenance
@@ -606,9 +683,9 @@ class SlopDR:
             stats("k_knee", self.k[1])
             stats("d_hip", self.d[0])
             stats("d_knee", self.d[1])
-        if self.play_in[0] is not None:
-            rng("play_in")
-            stats("play_in", *self.play_in)
+        if self.play_mm[0] is not None:
+            rng("play_mm")
+            stats("play_mm", *self.play_mm)
             stats("band_hip_rad", self.band[0])
             stats("band_knee_rad", self.band[1])
         if self.yaw_counts is not None:
@@ -632,6 +709,8 @@ class SlopDR:
             stats("deadzone_counts", *self.dz_counts)
             stats("breakaway_s", *self.delay)
             stats("ramp_s", *self.ramp)
+        if self.hidden():
+            out["SLOP/resync_out_of_domain"] = self.resync_out_of_domain.clone()
         out["SLOP/rod_obs"] = torch.tensor(1.0 if self.rod_obs else 0.0)
         return out
 
@@ -644,6 +723,11 @@ def build_slop_dr(action_cfg, term, env, linkage) -> SlopDR | None:
     spec = getattr(action_cfg, SLOP_DR_ATTR, None)
     if not spec:
         return None
+    geometry = getattr(linkage, "LEG_GEOMETRY", None)
+    if geometry != HW_LEG_GEOMETRY:
+        raise ValueError(f"{SLOP_DR_ATTR}: the slop constants (run-8 Jacobians, rod arms, toe J^-1, hanging torques) are "
+                         f"the {HW_LEG_GEOMETRY!r} leg's, but this process runs leg geometry {geometry!r}: set "
+                         "KRABBY_PLANT=A15+B_hw1124 or drop the KRABBY_DR_SLOP_* knobs")
     names = list(term._asset.joint_names)
     legs = [names[j].split("_")[0] for j in term._pitch_joint_ids]
     yaw_legs = [names[j].split("_")[0] for j in getattr(term, "_cam_hip_joint_ids", [])]

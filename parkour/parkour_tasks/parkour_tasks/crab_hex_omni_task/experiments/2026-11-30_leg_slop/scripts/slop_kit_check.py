@@ -83,6 +83,7 @@ def parse_args(argv):
     ap.add_argument("--envs", type=int, default=24)
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--set", action="append", default=[], help="KEY=VALUE (KRABBY_DR_SLOP_* / KRABBY_DR_MASS only)")
+    ap.add_argument("--dose", action="store_true", help="PLAN step 4: read every knob's dose back (after HANG), then stop")
     return ap.parse_known_args(argv)
 
 
@@ -286,6 +287,12 @@ def run(o, app_args, want: dict) -> int:  # noqa: C901 - one linear Kit script
             "hip_absmax": deg_absmax(enc_h - th[None, :]),
             "knee_absmax": deg_absmax(enc_k * knee_sign - tk_m)},
     }
+    if o.dose:
+        rec["dose"] = dose_phases(env, robot, term_a, action, hip_ids, knee_ids, knee_sign, step, dt, N, dev)
+        (out / "slop_kit_check.json").write_text(json.dumps(rec, indent=1) + "\n")
+        print(f"[SKC] wrote {out / 'slop_kit_check.json'} (dose)", flush=True)
+        env.close()
+        return 0
     # ---- 2. YAW
     yaw_at = []
     for sgn in (1.0, -1.0, 1.0):
@@ -356,6 +363,100 @@ def run(o, app_args, want: dict) -> int:  # noqa: C901 - one linear Kit script
 
 
 # ===================================================================================== helpers
+def dose_phases(env, robot, term, action, hip_ids, knee_ids, knee_sign, step, dt, N, dev):  # noqa: C901
+    """PLAN step 4: read each armed knob's dose back from the sim, legs hanging.
+
+    * gains: PhysX hip / knee stiffness and damping == the drawn k / d (per env, per joint);
+    * mass: the articulation's total mass == plant + the drawn body-mass delta;
+    * rod obs: policy obs columns 29-40 == the encoder-frame angle - default (24-col joint block from col 17);
+    * play: a +-T feed-forward on hip and knee, swing - 2T/k == the drawn full band;
+    * dead zone / breakaway: a rod command step of 0.5 x dz moves nothing; 3 x dz starts after ~delay, stops in the band.
+    """
+    import torch  # noqa: PLC0415
+
+    s = getattr(term, "_slop", None)
+    d = {}
+    if s is None:
+        return {"slop": None}
+    view = robot.root_physx_view
+    st_ = view.get_dof_stiffnesses().to(dev)
+    dm_ = view.get_dof_dampings().to(dev)
+    if s.k[0] is not None:
+        d["gains_err_rel"] = {
+            "k_hip": float(((st_[:, hip_ids] - s.k[0]) / s.k[0]).abs().max()),
+            "k_knee": float(((st_[:, knee_ids] - s.k[1]) / s.k[1]).abs().max()),
+            "d_hip": float(((dm_[:, hip_ids] - s.d[0]) / s.d[0]).abs().max()),
+            "d_knee": float(((dm_[:, knee_ids] - s.d[1]) / s.d[1]).abs().max())}
+    m = view.get_masses().to(dev)
+    d["mass_total_kg"] = m.sum(dim=1).cpu().tolist()
+    obs = env.obs_buf["policy"] if isinstance(env.obs_buf, dict) else env.obs_buf
+    if s.rod_obs and term.hip_rod_angle is not None:
+        dflt = robot.data.default_joint_pos
+        d["rod_obs_err_deg"] = {
+            "hip": float((obs[:, 17 + torch.tensor(hip_ids, device=dev)] - (term.hip_rod_angle - dflt[:, hip_ids])).abs().max()) * 57.29578,
+            "knee": float((obs[:, 17 + torch.tensor(knee_ids, device=dev)] - (term.knee_rod_angle - dflt[:, knee_ids])).abs().max()) * 57.29578,
+            "obs_minus_live_hip_absmax_deg": float((obs[:, 17 + torch.tensor(hip_ids, device=dev)] - (robot.data.joint_pos[:, hip_ids] - dflt[:, hip_ids])).abs().max()) * 57.29578}
+    if s.band[0] is not None:
+        th_ff, tk_ff = 40.0, 6.0          # above the hanging leg's gravity torque (hip 17, knee 1 N*m) so the band is crossed
+        at = []
+        for sgn in (1.0, -1.0, 1.0):
+            ff = torch.zeros((N, len(robot.joint_names)), device=dev)
+            ff[:, hip_ids] = sgn * th_ff
+            ff[:, knee_ids] = sgn * tk_ff * knee_sign
+            for _ in range(int(2.0 / dt)):
+                robot.set_joint_effort_target(ff)
+                step()
+            at.append((robot.data.joint_pos[:, hip_ids].clone(), robot.data.joint_pos[:, knee_ids].clone() * knee_sign))
+        robot.set_joint_effort_target(torch.zeros((N, len(robot.joint_names)), device=dev))
+        step()
+        for j, (name, T, k, b) in enumerate((("hip", th_ff, st_[:, hip_ids], s.band[0]),
+                                            ("knee", tk_ff, st_[:, knee_ids], s.band[1]))):
+            sw = 0.5 * ((at[0][j] - at[1][j]) + (at[2][j] - at[1][j]))
+            free = sw - 2.0 * T / k
+            d[f"play_{name}"] = {"swing_minus_2T_over_k_deg": (free * 57.29578).cpu().tolist(),
+                                  "band_full_deg": (2.0 * b * 57.29578).cpu().tolist()}
+    if s.gate_on:
+        from parkour_tasks.crab_hex_forward_task.mdp import crab_hex_linkage as lk  # noqa: PLC0415
+
+        res = {}
+        for j, (name, ids, cols) in enumerate((("hip", hip_ids, slice(6, 12)), ("knee", knee_ids, slice(12, 18)))):
+            mount = getattr(term, "knee_mount", lk.DEFAULT_KNEE_MOUNT)
+            dflt = robot.data.default_joint_pos
+            dz = s.dz[j]
+            for tag, mult, hold_s in (("small", 0.5, 1.5), ("large", 3.0, 3.0)):
+                # the command = the rod's ACTUAL position +- mult x dz (the rod stopped anywhere inside its band, so a
+                # step relative to the old command could cross the dead zone), through the linkage's own inverse
+                a = action.clone()
+                if name == "hip":
+                    rod_t = (term._hip_rod_len + mult * dz).clamp(lk.HIP_LEN_MIN_M, lk.HIP_LEN_MAX_M)
+                    th_c = lk.hip_angle_from_length(rod_t)
+                    a[:, cols] = (th_c - dflt[:, hip_ids]) / 0.25
+                else:
+                    rod_t = (term._knee_rod_len + mult * dz).clamp(lk.KNEE_LEN_MIN_M, lk.KNEE_LEN_MAX_M)
+                    th_h0 = dflt[:, hip_ids]                             # the knee command is read at the default hip
+                    tk_c = lk.knee_angle_from_length(rod_t, th_h0, mount=mount)
+                    a[:, cols] = (tk_c * knee_sign - dflt[:, knee_ids]) / 0.25
+                enc0 = (term.hip_rod_angle if name == "hip" else term.knee_rod_angle * knee_sign).clone()
+                t_move = torch.full_like(enc0, float("nan"))
+                rod_len = term._hip_rod_len if name == "hip" else term._knee_rod_len
+                rod0 = rod_len.clone()
+                for i in range(int(hold_s / dt)):
+                    env.step(a)
+                    rl = term._hip_rod_len if name == "hip" else term._knee_rod_len
+                    moved = (rl - rod0).abs() > 1e-6
+                    t_move = torch.where(torch.isnan(t_move) & moved, torch.full_like(t_move, (i + 1) * dt), t_move)
+                rl = term._hip_rod_len if name == "hip" else term._knee_rod_len
+                res[f"{name}_{tag}"] = {"rod_moved_m_absmax": float((rl - rod0).abs().max()),
+                                        "t_first_move_s": t_move.cpu().tolist(),
+                                        "rod_travel_over_dz": ((rl - rod0).abs() / dz).cpu().tolist()}
+                for _ in range(int(1.5 / dt)):                           # back to the hold pose
+                    env.step(action)
+            res[f"{name}_draws"] = {"dz_m": s.dz[j].cpu().tolist(), "delay_s": s.delay[j].cpu().tolist(),
+                                    "ramp_s": s.ramp[j].cpu().tolist(), "stop_frac": s.stop_frac[j].cpu().tolist()}
+        d["gate"] = res
+    return d
+
+
 def pred_phys_err(term, tgt_h, tgt_k):
     """|joint target - an independent prediction| (deg): the hip / knee angle of the ENCODER rod plus the drawn home
     offset in rod metres (DESIGN 3.1: rod + counts / cpm, clamped to the window), plus the drawn toe + rest offsets."""

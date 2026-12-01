@@ -12,7 +12,8 @@ variable                           value (all ranges ``lo:hi``, lo <= hi)    spe
 ``KRABBY_DR_SLOP_KV``              N/m vertical-equivalent, > 0             ``kv``, leg, log-uniform
 ``KRABBY_DR_SLOP_RATIO``           knee/hip rod-axial stiffness, > 0        ``ratio``, leg, log-uniform; 1:1 with KV
 ``KRABBY_DR_SLOP_ZETA``            damping ratio in (0, 2]                  ``zeta``, joint, uniform; 0.5:0.5 with KV
-``KRABBY_DR_SLOP_PLAY``            toe inches, full width, >= 0             ``play_in``, joint, uniform
+``KRABBY_DR_SLOP_PLAY``            rod-pin lash, MM of rod, full width,     ``play_mm``, joint, uniform; half
+                                   >= 0 (intended 0:7)                      width 0.5 lash / run-8 rod arm
 ``KRABBY_DR_SLOP_YAW``             counts, full width, >= 0                 ``yaw_counts``, leg, uniform
 ``KRABBY_DR_SLOP_HOME_HIP``        counts, |d| in [lo, hi], >= 0            ``home_hip_counts``, joint, random sign
 ``KRABBY_DR_SLOP_HOME_KNEE``       counts, |d| in [lo, hi], >= 0            ``home_knee_counts``, joint, random sign
@@ -61,7 +62,7 @@ _SLOP_PREFIX = "KRABBY_DR_SLOP"
 #: The action-cfg attribute (``crab_hex_forward_task/mdp/slop_dr.SLOP_DR_ATTR``).
 SLOP_DR_ATTR = "slop_dr"
 #: variable -> spec key (``slop_dr.RANGE_KEYS`` + ``rod_obs``).
-SPEC_KEY = {KV_VAR: "kv", RATIO_VAR: "ratio", ZETA_VAR: "zeta", PLAY_VAR: "play_in", YAW_VAR: "yaw_counts",
+SPEC_KEY = {KV_VAR: "kv", RATIO_VAR: "ratio", ZETA_VAR: "zeta", PLAY_VAR: "play_mm", YAW_VAR: "yaw_counts",
             HOME_HIP_VAR: "home_hip_counts", HOME_KNEE_VAR: "home_knee_counts", TOE_VAR: "toe_in",
             DEADZONE_VAR: "deadzone_counts", BREAKAWAY_VAR: "breakaway_s", RAMP_VAR: "ramp_s", ROD_OBS_VAR: "rod_obs"}
 SPEC_KEYS = tuple(SPEC_KEY[v] for v in SLOP_VARS)
@@ -76,7 +77,7 @@ DOMAINS = {
     KV_VAR: (0.0, True, 1.0e6),
     RATIO_VAR: (0.0, True, 100.0),
     ZETA_VAR: (0.0, True, 2.0),
-    PLAY_VAR: (0.0, False, 6.0),
+    PLAY_VAR: (0.0, False, 30.0),
     YAW_VAR: (0.0, False, 200.0),
     HOME_HIP_VAR: (0.0, False, 200.0),
     HOME_KNEE_VAR: (0.0, False, 200.0),

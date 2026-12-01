@@ -26,7 +26,7 @@ env seed + a new salt, reset envs only, env-id order.
 | `KRABBY_DR_SLOP_KV` | N/m, log-uniform | leg | #1 soft series spring (vertical-equivalent at run 8's pose; §2) |
 | `KRABBY_DR_SLOP_RATIO` | knee/hip rod-axial stiffness ratio, log-uniform; default 1 when KV is set | leg | #1 split |
 | `KRABBY_DR_SLOP_ZETA` | damping ratio, uniform; default 0.5 when KV is set | joint (hip, knee) | #1 damping |
-| `KRABBY_DR_SLOP_PLAY` | toe inches, full width, uniform | joint | #6 pin play (dead band, §3.4) |
+| `KRABBY_DR_SLOP_PLAY` | rod-pin lash, mm, full width, uniform (CHARTER S2-a; was toe inches) | joint | #6 pin play (dead band, §3.4) |
 | `KRABBY_DR_SLOP_YAW` | counts full width (3.0 deg / 26.5 counts), uniform | leg | #4 yaw backlash (§3.5) |
 | `KRABBY_DR_SLOP_HOME_HIP` | counts, \|d\| uniform in [lo, hi], random sign | joint | #2 hidden offset |
 | `KRABBY_DR_SLOP_HOME_KNEE` | same | joint | #2 hidden offset |
@@ -93,7 +93,8 @@ out. Realize play on the existing implicit drive by re-anchoring its target each
     |e| <= b : position target = theta_live, velocity target = omega_live   (no spring torque inside the band)
     else     : position target = theta_phys - b * sign(e)                    (continuous at |e| = b)
 
-b (rad, half-width) = 0.5 * PLAY_toe_in * 0.0254 / |jz_j| at the neutral (`stiffness.neutral_jz_m_per_rad`). This is
+b (rad, half-width) = 0.5 * PLAY_mm / 1000 / arm_j, arm_j = the run-8 rod arm |dL/dtheta| (CHARTER S2-a, after the
+physics review: the vertical-toe form gave the knee a 10.6 deg band at 1 in). This is
 passive (inside the band the implicit spring acts as a k*dt drag), so it is stable at any k. Works with rigid gains too.
 
 ### 3.5 Yaw backlash (#4)

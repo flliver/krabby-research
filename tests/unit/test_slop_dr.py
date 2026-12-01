@@ -69,7 +69,7 @@ rsd = _load(FWD_MDP / "rod_speed_dr.py", "rod_speed_dr__slop_dr_test")
 linkage = mkt.linkage
 PARAMS = json.loads(PARAMS_JSON.read_text())
 
-FULL = {"kv": [2500.0, 10000.0], "ratio": [1 / 3, 3.0], "zeta": [0.1, 1.0], "play_in": [0.0, 1.0],
+FULL = {"kv": [2500.0, 10000.0], "ratio": [1 / 3, 3.0], "zeta": [0.1, 1.0], "play_mm": [0.0, 7.0],
         "yaw_counts": [15.0, 40.0], "home_hip_counts": [0.0, 15.0], "home_knee_counts": [0.0, 20.0],
         "toe_in": [0.0, 5.5], "deadzone_counts": [5.0, 20.0], "breakaway_s": [0.0, 0.8], "ramp_s": [0.2, 1.0],
         "rod_obs": True}
@@ -77,6 +77,8 @@ OFF = {k: None for k in sd.RANGE_KEYS} | {"rod_obs": False}
 #: a leg order unlike LEGS, so a by-index slip shows
 TERM_LEGS = ("FL", "ML", "RL", "FR", "MR", "RR")
 DT = 0.005
+#: a linkage stand-in that names the measured leg, for ``build_slop_dr`` (fix round m1); construction never calls it
+HW_LINKAGE_STANDIN = SimpleNamespace(LEG_GEOMETRY="hw_2026_11_24")
 
 
 def _spec(**kw):
@@ -194,9 +196,21 @@ def test_toe_drop_is_j_inverse_of_a_pure_drop():
 
 
 def test_half_widths():
-    assert sd.play_half_width(1.0, 0) == pytest.approx(0.5 * 0.0254 / 0.4460797734793893)
-    assert sd.play_half_width(1.0, 1) == pytest.approx(0.5 * 0.0254 / 0.13787550880813038)
-    assert sd.play_half_width(0.0, 0) == 0.0
+    """PLAY is rod-pin lash in mm (fix round M2): half width = 0.5 * lash / rod arm, the run-8 arm per leg."""
+    arm_h, arm_k = sd.RUN8_ROD_ARM["FL"]
+    assert sd.play_half_width(7.0, arm_h) == pytest.approx(0.5 * 0.007 / arm_h)
+    assert sd.play_half_width(7.0, arm_k) == pytest.approx(0.5 * 0.007 / arm_k)
+    assert sd.play_half_width(0.0, arm_h) == 0.0
+    # 7 mm is about the hip's old 1-in-toe band; the knee is no longer the near-vertical-tibia blow-up (10.6 deg)
+    old_hip = 0.5 * 0.0254 / abs(sd.NEUTRAL_JZ[0])
+    for leg in sd.LEGS:
+        h, k = (sd.play_half_width(7.0, a) for a in sd.RUN8_ROD_ARM[leg])
+        assert 0.8 * old_hip < h < 1.1 * old_hip and math.degrees(2 * k) < 6.0
+    s = _slop(_spec(play_mm=[7.0, 7.0]), n=2, legs=TERM_LEGS)
+    s.reset(None, None)
+    for i, leg in enumerate(TERM_LEGS):
+        assert float(s.band[0][1, i]) == pytest.approx(0.5 * 0.007 / sd.RUN8_ROD_ARM[leg][0], rel=1e-6)
+        assert float(s.band[1][0, i]) == pytest.approx(0.5 * 0.007 / sd.RUN8_ROD_ARM[leg][1], rel=1e-6)
     assert math.degrees(sd.yaw_half_width(26.5)) == pytest.approx(1.5)            # 26.5 counts full width = 3 deg
     assert math.degrees(sd.yaw_half_width(40.0)) == pytest.approx(0.5 * 40 * 3.0 / 26.5)
 
@@ -232,7 +246,7 @@ def _gate(dz_counts=0.0, delay=0.0, ramp=0.5, stop_frac=0.5, n=1):
 
 
 def test_gate_off_returns_the_very_dlam():
-    s = _slop(_spec(play_in=[0.5, 0.5]))
+    s = _slop(_spec(play_mm=[0.5, 0.5]))
     dlam = torch.randn(4, 6)
     assert s.rod_gate("hip", torch.zeros(4, 6), torch.zeros(4, 6), dlam, 1e-3, DT) is dlam
     assert not s.gate_on and s.moving[0] is None
@@ -315,8 +329,8 @@ def test_the_gate_takes_a_per_env_max_step():
     {"ramp_s": [0.5, 0.5]},
     {"deadzone_counts": [5.0, 20.0]},                                              # without ramp
     {"kv": [0.0, 10.0], "ratio": [1.0, 1.0], "zeta": [0.5, 0.5]},
-    {"play_in": [-0.1, 1.0]},
-    {"play_in": [1.0, 0.5]},
+    {"play_mm": [-0.1, 1.0]},
+    {"play_mm": [1.0, 0.5]},
     {"zeta": [0.0, 1.0], "kv": [1.0, 2.0], "ratio": [1.0, 1.0]},
     {"zeta": [0.5, 2.5], "kv": [1.0, 2.0], "ratio": [1.0, 1.0]},
     {"toe_in": [float("nan"), 1.0]},
@@ -496,7 +510,7 @@ def test_reset_writes_the_reset_envs_gains_to_physx_and_the_actuators_and_logs(c
     assert log_dict["keep"] == 1.0
     for key in ("SLOP/kv_lo", "SLOP/kv_hi", "SLOP/kv_mean", "SLOP/k_hip_min", "SLOP/k_knee_max", "SLOP/d_hip_mean",
                 "SLOP/toe_in_mean", "SLOP/home_hip_counts_min", "SLOP/home_knee_abs_counts_max",
-                "SLOP/play_in_max", "SLOP/band_hip_rad_mean", "SLOP/yaw_counts_mean", "SLOP/deadzone_counts_mean",
+                "SLOP/play_mm_max", "SLOP/band_hip_rad_mean", "SLOP/yaw_counts_mean", "SLOP/deadzone_counts_mean",
                 "SLOP/breakaway_s_max", "SLOP/ramp_s_min", "SLOP/off_hip_rad_mean", "SLOP/rod_obs"):
         assert key in log_dict and log_dict[key].ndim == 0, key
     assert float(log_dict["SLOP/kv_lo"]) == 2500.0 and float(log_dict["SLOP/rod_obs"]) == 1.0
@@ -506,7 +520,8 @@ def test_reset_writes_the_reset_envs_gains_to_physx_and_the_actuators_and_logs(c
     only_log = only.reset(None, None)
     assert set(only_log) == {"SLOP/toe_in_lo", "SLOP/toe_in_hi", "SLOP/toe_in_mean", "SLOP/toe_in_min",
                              "SLOP/toe_in_max", "SLOP/off_hip_rad_mean", "SLOP/off_hip_rad_min", "SLOP/off_hip_rad_max",
-                             "SLOP/off_knee_rad_mean", "SLOP/off_knee_rad_min", "SLOP/off_knee_rad_max", "SLOP/rod_obs"}
+                             "SLOP/off_knee_rad_mean", "SLOP/off_knee_rad_min", "SLOP/off_knee_rad_max", "SLOP/rod_obs",
+                             "SLOP/resync_out_of_domain"}
 
 
 def test_no_gain_writes_without_kv():
@@ -551,7 +566,7 @@ def test_resync_inverse_round_trips_through_the_forward_map(mount):
 
 def test_physical_targets_are_the_encoder_ones_when_nothing_hidden_is_armed():
     n = 3
-    s = _slop(_spec(play_in=[0.5, 1.0], rod_obs=True), n=n)
+    s = _slop(_spec(play_mm=[0.5, 1.0], rod_obs=True), n=n)
     s.reset(None, None)
     term = SimpleNamespace(_hip_rod_len=torch.full((n, 6), 0.55), _knee_rod_len=torch.full((n, 6), 0.55))
     th, tk = torch.randn(n, 6), torch.randn(n, 6)
@@ -561,7 +576,9 @@ def test_physical_targets_are_the_encoder_ones_when_nothing_hidden_is_armed():
     assert torch.equal(term._hip_rod_len, torch.full((n, 6), 0.55))
 
 
-def test_the_physical_rod_is_clamped_to_the_window():
+def test_the_physical_rod_is_clamped_to_the_geometric_domain_not_the_window():
+    """Fix round M1: ``rod + dL`` past the stroke window still maps to its own angle (no window clamp); only a rod
+    outside the linkage's geometric domain saturates there."""
     n = 2
     s = _slop(_spec(home_hip_counts=[200.0, 200.0]), n=n)
     s.reset(None, None)
@@ -569,9 +586,158 @@ def test_the_physical_rod_is_clamped_to_the_window():
                            _knee_rod_len=torch.full((n, 6), (linkage.KNEE_LEN_MIN_M + linkage.KNEE_LEN_MAX_M) / 2))
     enc = linkage.hip_angle_from_length(term._hip_rod_len)
     ph, _ = s.physical_targets(term, enc, torch.zeros(n, 6), "hip_plate")
-    lo = linkage.hip_angle_from_length(torch.tensor(linkage.HIP_LEN_MIN_M))
-    hi = linkage.hip_angle_from_length(torch.tensor(linkage.HIP_LEN_MAX_M))
-    assert float(ph.min()) >= min(float(lo), float(hi)) - 1e-6 and float(ph.max()) <= max(float(lo), float(hi)) + 1e-6
+    assert torch.allclose(ph, linkage.hip_angle_from_length(term._hip_rod_len + s.dL[0]), atol=1e-6)
+    assert bool((term._hip_rod_len + s.dL[0] > linkage.HIP_LEN_MAX_M).any())         # some legs really are past it
+    lo, hi = sd.hip_geo_bounds(linkage)
+    s.dL[0].fill_(10.0)
+    ph_far, _ = s.physical_targets(term, enc, torch.zeros(n, 6), "hip_plate")
+    assert torch.allclose(ph_far, linkage.hip_angle_from_length(torch.full((n, 6), hi)), atol=1e-6)
+
+
+@pytest.mark.parametrize("mount", ["hip_plate", "femur"])
+def test_the_geometric_bounds_are_where_the_angle_maps_invert(mount):
+    lo, hi = sd.hip_geo_bounds(linkage)
+    th = torch.linspace(-3.0, 3.0, 20001, dtype=torch.float64)
+    lengths = linkage.hip_actuator_length(th)
+    assert float(lengths.min()) == pytest.approx(lo, abs=1e-6) and float(lengths.max()) == pytest.approx(hi, abs=1e-6)
+    inside = torch.linspace(lo + 1e-6, hi - 1e-6, 101, dtype=torch.float64)
+    assert torch.allclose(linkage.hip_actuator_length(linkage.hip_angle_from_length(inside)), inside, atol=1e-9)
+    h = torch.full((101,), 0.2, dtype=torch.float64)
+    klo, khi = sd.knee_geo_bounds(linkage, h, mount)
+    kin = torch.linspace(0.0, 1.0, 101, dtype=torch.float64) * (torch.as_tensor(khi) - klo - 2e-6) + klo + 1e-6
+    back = linkage.knee_actuator_length(h, linkage.knee_angle_from_length(kin, h, mount=mount), mount=mount)
+    assert torch.allclose(back, kin, atol=1e-9)
+    tk = torch.linspace(-3.0, 3.0, 20001, dtype=torch.float64)
+    kl = linkage.knee_actuator_length(torch.full_like(tk, 0.2), tk, mount=mount)
+    assert float(kl.min()) == pytest.approx(float(torch.as_tensor(klo).reshape(-1)[0]), abs=1e-6)
+    assert float(kl.max()) == pytest.approx(float(torch.as_tensor(khi).reshape(-1)[0]), abs=1e-6)
+
+
+_RETRACTED_PROBE = r'''
+import importlib.util, json, math, sys
+from types import SimpleNamespace
+sys.dont_write_bytecode = True
+fwd, snt_path, slop_path = sys.argv[1:4]
+sys.path.insert(0, fwd)
+import torch
+import crab_hex_linkage as lk
+
+
+def load(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+sd = load("_probe_slop_dr", slop_path)
+snt = load("_probe_sn_table_core", snt_path)
+mount = lk.DEFAULT_KNEE_MOUNT
+out = {"geom": lk.LEG_GEOMETRY, "mount": mount}
+n, dt = 64, 0.005
+spec = {k: None for k in sd.RANGE_KEYS}
+spec.update(toe_in=[0.0, 5.5], home_hip_counts=[15.0, 15.0], home_knee_counts=[20.0, 20.0], rod_obs=False)
+for pose, dtype in (("rod_min", torch.float64), ("knee_folded", torch.float64), ("rod_min", torch.float32),
+                    ("knee_folded", torch.float32)):
+    r = snt.retracted_pose(pose)
+    th0, tk0 = float(r["hip_rad"]), float(r["knee_left_rad"])
+    s = sd.SlopDR(spec, n, "cpu", 3, legs=sd.LEGS, yaw_legs=sd.LEGS, linkage=lk)
+    s.reset(None, None)
+    th = torch.full((n, 6), th0, dtype=dtype)
+    tk = torch.full((n, 6), tk0, dtype=dtype)
+    term = SimpleNamespace(_hip_rod_len=torch.zeros(n, 6, dtype=dtype), _knee_rod_len=torch.zeros(n, 6, dtype=dtype))
+    s.resync(term, torch.ones(n, dtype=torch.bool), th, tk, mount)
+    enc_h = lk.hip_angle_from_length(term._hip_rod_len)
+    enc_k = lk.knee_angle_from_length(term._knee_rod_len, enc_h, mount=mount)
+    ph, pk = s.physical_targets(term, enc_h, enc_k, mount)
+    hip_out = (term._hip_rod_len < lk.HIP_LEN_MIN_M) | (term._hip_rod_len > lk.HIP_LEN_MAX_M)
+    knee_out = (term._knee_rod_len < lk.KNEE_LEN_MIN_M) | (term._knee_rod_len > lk.KNEE_LEN_MAX_M)
+    # the old window clamp, for contrast: how far its targets would have jumped
+    old = SimpleNamespace(_hip_rod_len=term._hip_rod_len.clamp(lk.HIP_LEN_MIN_M, lk.HIP_LEN_MAX_M),
+                          _knee_rod_len=term._knee_rod_len.clamp(lk.KNEE_LEN_MIN_M, lk.KNEE_LEN_MAX_M))
+    oh = lk.hip_angle_from_length(old._hip_rod_len)
+    oph, opk = s.physical_targets(old, oh, lk.knee_angle_from_length(old._knee_rod_len, oh, mount=mount), mount)
+    # the policy holds the pose: the window-clamped command at the rod; today's slew brings the rod in at rod speed
+    speeds, steps = [], 0
+    for _ in range(4000):
+        if not bool(((term._hip_rod_len < lk.HIP_LEN_MIN_M) | (term._hip_rod_len > lk.HIP_LEN_MAX_M)
+                     | (term._knee_rod_len < lk.KNEE_LEN_MIN_M) | (term._knee_rod_len > lk.KNEE_LEN_MAX_M)).any()):
+            break
+        for rod, lo, hi, v in ((term._hip_rod_len, lk.HIP_LEN_MIN_M, lk.HIP_LEN_MAX_M, lk.HIP_SPEED_M_S),
+                               (term._knee_rod_len, lk.KNEE_LEN_MIN_M, lk.KNEE_LEN_MAX_M, lk.KNEE_SPEED_M_S)):
+            dl = (rod.clamp(lo, hi) - rod).clamp(-v * dt, v * dt)
+            rod += dl
+            speeds.append(float(dl.abs().max()) / dt / v)
+        steps += 1
+    out[f"{pose}/{str(dtype).split('.')[-1]}"] = {"th_deg": math.degrees(th0), "tk_deg": math.degrees(tk0),
+                 "err_h": float((ph - th).abs().max()), "err_k": float((pk - tk).abs().max()),
+                 "frac_out": float((hip_out | knee_out).double().mean()),
+                 "old_jump_deg": math.degrees(max(float((oph - th).abs().max()), float((opk - tk).abs().max()))),
+                 "out_of_domain": int(s.resync_out_of_domain), "slew_steps": steps,
+                 "max_speed_frac": max(speeds) if speeds else 0.0}
+print(json.dumps(out))
+'''
+
+
+@pytest.fixture(scope="module")
+def retracted_round_trip():
+    """The table test's retracted starts (sn_table_core.retracted_pose) on the measured leg, in a CHILD process."""
+    snt = OMNI / "experiments" / "2026-10-11_stand_network" / "scripts" / "sn_table_core.py"
+    env = {"PATH": "/usr/bin:/bin", "KRABBY_PLANT": "A15+B_hw1124", "KRABBY_LEG_GEOMETRY": "hw_2026_11_24",
+           "KRABBY_HIP_ACTUATOR": "yh8_500", "CUDA_VISIBLE_DEVICES": ""}
+    r = subprocess.run([sys.executable, "-I", "-B", "-c", _RETRACTED_PROBE, str(FWD_MDP), str(snt), str(SLOP_PY)],
+                       capture_output=True, text=True, timeout=300, env=env)
+    assert r.returncode == 0, r.stderr[-3000:]
+    out = json.loads(r.stdout.strip().splitlines()[-1])
+    assert out["geom"] == "hw_2026_11_24" and out["mount"] == "femur"
+    return out
+
+
+@pytest.mark.parametrize("dtype", ["float64", "float32"])
+@pytest.mark.parametrize("pose", ["rod_min", "knee_folded"])
+def test_retracted_starts_round_trip_with_toe_and_home_at_their_max(retracted_round_trip, pose, dtype):
+    """Fix round M1: TOE 0:5.5 + HOME at their max (15 / 20 counts) at the table test's retracted starts (0.5 deg inside
+    the rod-window ends): the physical target IS the live pose (no jump), the encoder rods really leave the window, and
+    the ordinary slew brings them back at no more than the rated rod speed. The arithmetic round-trips to 1e-6 rad in
+    float64; with the action term's float32 rod state the residual is float32 rod quantization (< 1e-5 rad)."""
+    r = retracted_round_trip[f"{pose}/{dtype}"]
+    tol = 1e-6 if dtype == "float64" else 1e-5
+    assert r["err_h"] < tol and r["err_k"] < tol, r
+    assert r["frac_out"] > 0.2, r                       # the case the window clamp broke
+    assert r["old_jump_deg"] > 1.0, r                   # ... and it did jump
+    assert r["out_of_domain"] == 0, r
+    assert 0 < r["slew_steps"] < 4000 and r["max_speed_frac"] <= 1.0 + 1e-6, r
+
+
+def test_resync_is_unclamped_like_todays_rigid_sync():
+    """An encoder rod just outside the window (inside the geometry) is kept as is: no clamp, nothing counted."""
+    n = 2
+    s = _slop(_spec(home_hip_counts=[15.0, 15.0]), n=n)
+    s.reset(None, None)
+    s.dL[0].fill_(-0.004)                                                # rod = len + 4 mm
+    th = torch.full((n, 6), float(linkage.hip_angle_from_length(torch.tensor(linkage.HIP_LEN_MAX_M - 0.001))))
+    tk = torch.full((n, 6), 0.2)
+    term = SimpleNamespace(_hip_rod_len=torch.zeros(n, 6), _knee_rod_len=torch.zeros(n, 6))
+    s.resync(term, torch.ones(n, dtype=torch.bool), th, tk, "hip_plate")
+    assert torch.allclose(term._hip_rod_len, torch.full((n, 6), linkage.HIP_LEN_MAX_M + 0.003), atol=1e-6)
+    assert int(s.resync_out_of_domain) == 0
+
+
+def test_build_refuses_any_leg_geometry_but_the_measured_legs():
+    """Fix round m1: every embedded constant is hw1124's."""
+    names = [f"{leg}_Hip_Femur_RevoluteJoint" for leg in sd.LEGS]
+    term = SimpleNamespace(_asset=SimpleNamespace(joint_names=names), _pitch_joint_ids=list(range(6)),
+                           num_envs=2, device="cpu")
+    cfg = SimpleNamespace(slop_dr=dict(FULL | {"yaw_counts": None}))
+    assert linkage.LEG_GEOMETRY != "hw_2026_11_24"                        # this process runs the legacy leg
+    with pytest.raises(ValueError, match="hw_2026_11_24"):
+        sd.build_slop_dr(cfg, term, SimpleNamespace(), linkage)
+    with pytest.raises(ValueError, match="hw_2026_11_24"):
+        sd.build_slop_dr(cfg, term, SimpleNamespace(), SimpleNamespace())
+    assert sd.build_slop_dr(SimpleNamespace(), term, SimpleNamespace(), linkage) is None    # unarmed: no check at all
+    s = sd.build_slop_dr(cfg, term, SimpleNamespace(), HW_LINKAGE_STANDIN)
+    assert isinstance(s, sd.SlopDR) and sd.HW_LEG_GEOMETRY == "hw_2026_11_24"
 
 
 # =============================================================================== F. the action term, lifted
@@ -702,7 +868,7 @@ def test_armed_with_every_effect_neutral_is_bitwise_todays_targets():
 def test_armed_targets_are_physical_and_the_band_is_applied():
     n = 4
     sign = torch.tensor([[1.0, -1.0, 1.0, -1.0, 1.0, -1.0]])
-    spec = _spec(toe_in=[2.0, 5.0], home_hip_counts=[5.0, 15.0], home_knee_counts=[5.0, 20.0], play_in=[0.5, 1.0])
+    spec = _spec(toe_in=[2.0, 5.0], home_hip_counts=[5.0, 15.0], home_knee_counts=[5.0, 20.0], play_mm=[0.5, 1.0])
     s = sd.SlopDR(spec, n, "cpu", 3, legs=sd.LEGS, yaw_legs=sd.LEGS, linkage=linkage)
     t = _term(n, slop=s, knee_sign=sign)
     s.reset(t, None)
@@ -765,20 +931,35 @@ def test_yaw_band_uses_the_cam_leg_order():
     s2.reset(None, None)
     pos2, vel2 = s2.yaw_targets(term, torch.full((n, 6), 0.05), torch.full((n, 6), -1.0))
     assert torch.equal(pos2, torch.zeros(n, 6)) and torch.equal(vel2, torch.full((n, 6), 0.7))   # inside: free
-    off = sd.SlopDR(_spec(play_in=[1.0, 1.0]), n, "cpu", 5, legs=sd.LEGS, yaw_legs=(), linkage=linkage)
+    off = sd.SlopDR(_spec(play_mm=[1.0, 1.0]), n, "cpu", 5, legs=sd.LEGS, yaw_legs=(), linkage=linkage)
     a, b = torch.randn(n, 6), torch.randn(n, 6)
     assert off.yaw_targets(term, a, b) == (a, b)
 
 
 # =============================================================================== G. the observation hook
-def test_rod_obs_replaces_only_the_hip_and_knee_columns_and_is_live_while_a_resync_is_pending():
-    n = 3
-    s = sd.SlopDR(_spec(rod_obs=True), n, "cpu", 0, legs=sd.LEGS, yaw_legs=sd.LEGS, linkage=linkage)
+def _obs_term(n, slop_spec, pending, gen_seed=4):
+    s = sd.SlopDR(slop_spec, n, "cpu", 0, legs=sd.LEGS, yaw_legs=sd.LEGS, linkage=linkage)
+    s.reset(None, None)
+    gen = torch.Generator().manual_seed(gen_seed)
     pids, kids = [6, 7, 8, 9, 10, 11], [12, 13, 14, 15, 16, 17]
-    default = torch.randn(n, 24)
-    term = SimpleNamespace(_pitch_joint_ids=pids, _knee_joint_ids=kids, hip_rod_angle=torch.randn(n, 6),
-                           knee_rod_angle=torch.randn(n, 6), _rod_sync_needed=torch.tensor([False, True, False]))
-    asset = SimpleNamespace(data=SimpleNamespace(default_joint_pos=default))
+    jp = torch.zeros(n, 24)
+    jp[:, pids] = (torch.rand(n, 6, generator=gen) - 0.5) * 0.4
+    jp[:, kids] = ((torch.rand(n, 6, generator=gen) - 0.5) * 0.4 + 0.2) * SIGN6
+    default = torch.randn(n, 24, generator=gen)
+    term = SimpleNamespace(_pitch_joint_ids=pids, _knee_joint_ids=kids, _knee_sign=SIGN6,
+                           hip_rod_angle=torch.randn(n, 6, generator=gen), knee_rod_angle=torch.randn(n, 6, generator=gen),
+                           _rod_sync_needed=torch.tensor(pending))
+    asset = SimpleNamespace(data=SimpleNamespace(default_joint_pos=default, joint_pos=jp))
+    return s, term, asset, pids, kids
+
+
+SIGN6 = torch.tensor([[1.0, -1.0, 1.0, -1.0, 1.0, -1.0]])
+
+
+def test_rod_obs_replaces_only_the_hip_and_knee_columns():
+    n = 3
+    s, term, asset, pids, kids = _obs_term(n, _spec(rod_obs=True), [False, True, False])
+    default = asset.data.default_joint_pos
     jpd = torch.randn(n, 24)
     before = jpd.clone()
     out = s.rod_obs_delta(term, asset, jpd)
@@ -786,12 +967,39 @@ def test_rod_obs_replaces_only_the_hip_and_knee_columns_and_is_live_while_a_resy
     assert torch.equal(out[:, others], before[:, others])
     assert torch.equal(out[[0, 2]][:, pids], (term.hip_rod_angle - default[:, pids])[[0, 2]])
     assert torch.equal(out[[0, 2]][:, kids], (term.knee_rod_angle - default[:, kids])[[0, 2]])
-    assert torch.equal(out[1], before[1])                                           # re-sync pending: the live joint
-    never = SimpleNamespace(**{**vars(term), "hip_rod_angle": None})
-    assert torch.equal(s.rod_obs_delta(never, asset, before.clone()), before)       # before the first substep
-    plain = sd.SlopDR(_spec(play_in=[1.0, 1.0]), n, "cpu", 0, legs=sd.LEGS, yaw_legs=(), linkage=linkage)
+    plain = sd.SlopDR(_spec(play_mm=[1.0, 1.0]), n, "cpu", 0, legs=sd.LEGS, yaw_legs=(), linkage=linkage)
     x = torch.randn(n, 24)
     assert plain.rod_obs_delta(term, asset, x) is x                                 # ROD_OBS off: untouched
+
+
+@pytest.mark.parametrize("hidden", [False, True])
+def test_a_pending_resync_reads_the_encoder_angles_the_resync_will_produce(hidden):
+    """Fix round m2: the first observation after a reset is already in the encoder frame -- the angle maps of the
+    rods :meth:`resync` is about to write from the live pose (with no hidden offset: the live pose itself)."""
+    n = 4
+    spec = _spec(rod_obs=True, toe_in=[1.0, 5.5], home_hip_counts=[5.0, 15.0], home_knee_counts=[5.0, 20.0]) \
+        if hidden else _spec(rod_obs=True)
+    s, term, asset, pids, kids = _obs_term(n, spec, [True, False, True, True])
+    out = s.rod_obs_delta(term, asset, torch.zeros(n, 24))
+    default = asset.data.default_joint_pos
+    live_h = asset.data.joint_pos[:, pids]
+    live_k = asset.data.joint_pos[:, kids] * SIGN6
+    rods = SimpleNamespace(_hip_rod_len=torch.zeros(n, 6), _knee_rod_len=torch.zeros(n, 6))
+    s.resync(rods, torch.ones(n, dtype=torch.bool), live_h, live_k, linkage.DEFAULT_KNEE_MOUNT)
+    enc_h = linkage.hip_angle_from_length(rods._hip_rod_len)
+    enc_k = linkage.knee_angle_from_length(rods._knee_rod_len, enc_h, mount=linkage.DEFAULT_KNEE_MOUNT)
+    if not hidden:                                                       # nothing hidden: today's sync, the live pose
+        enc_h = linkage.hip_angle_from_length(linkage.hip_actuator_length(live_h))
+        enc_k = linkage.knee_angle_from_length(linkage.knee_actuator_length(live_h, live_k), enc_h)
+    rows = [0, 2, 3]
+    assert torch.allclose(out[rows][:, pids], (enc_h - default[:, pids])[rows], atol=1e-6)
+    assert torch.allclose(out[rows][:, kids], (enc_k * SIGN6 - default[:, kids])[rows], atol=1e-6)
+    assert torch.equal(out[1, pids], term.hip_rod_angle[1] - default[1, pids])      # not pending: the term's angles
+    gap = float((out[rows][:, pids] - (live_h - default[:, pids])[rows]).abs().max())
+    assert (gap > 1e-3) if hidden else (gap < 1e-5)
+    never = SimpleNamespace(**{**vars(term), "hip_rod_angle": None, "_rod_sync_needed": torch.zeros(n, dtype=torch.bool)})
+    first = s.rod_obs_delta(never, asset, torch.zeros(n, 24))                       # before the first substep
+    assert torch.allclose(first[:, pids], enc_h - default[:, pids], atol=1e-6)
 
 
 def test_the_observation_hook_is_guarded_and_before_the_stress_and_fault_hooks():
@@ -824,18 +1032,18 @@ def test_the_obs_hook_runs_the_real_slop_on_a_lifted_block():
     exec(compile(code, str(OBSERVATIONS_PY), "exec"), ns)
     run = ns["run"]
     n = 2
-    default = torch.zeros(n, 24)
-    obs_term = SimpleNamespace(asset=SimpleNamespace(data=SimpleNamespace(default_joint_pos=default)))
+    s, term, asset, pids, kids = _obs_term(n, _spec(rod_obs=True), [False, False])
+    obs_term = SimpleNamespace(asset=asset)
     x = torch.randn(n, 24)
     assert run(obs_term, SimpleNamespace(), x) is x
     assert run(obs_term, SimpleNamespace(_slop=None), x) is x
-    slop = sd.SlopDR(_spec(rod_obs=True), n, "cpu", 0, legs=sd.LEGS, yaw_legs=(), linkage=linkage)
-    pids, kids = list(range(6)), list(range(6, 12))
-    term = SimpleNamespace(_slop=slop, _pitch_joint_ids=pids, _knee_joint_ids=kids, hip_rod_angle=torch.ones(n, 6),
-                           knee_rod_angle=torch.full((n, 6), 2.0), _rod_sync_needed=torch.zeros(n, dtype=torch.bool))
+    term._slop = s
     y = run(obs_term, term, torch.zeros(n, 24))
-    assert torch.equal(y[:, :6], torch.ones(n, 6)) and torch.equal(y[:, 6:12], torch.full((n, 6), 2.0))
-    assert torch.equal(y[:, 12:], torch.zeros(n, 12))
+    default = asset.data.default_joint_pos
+    assert torch.equal(y[:, pids], term.hip_rod_angle - default[:, pids])
+    assert torch.equal(y[:, kids], term.knee_rod_angle - default[:, kids])
+    others = [c for c in range(24) if c not in pids + kids]
+    assert torch.equal(y[:, others], torch.zeros(n, len(others)))
 
 
 # =============================================================================== H. knob off vs the bake commit
@@ -880,7 +1088,7 @@ def test_every_draw_is_a_flat_tensor_in_vars_and_the_aliases_stay_live():
     s = _slop(n=3)
     s.reset(None, None)
     tensors = {k for k, v in vars(s).items() if isinstance(v, torch.Tensor) and v.ndim >= 1}
-    for name in ("zeta", "k", "d", "home_counts", "dL", "off", "play_in", "band", "dz_counts", "dz", "delay", "ramp",
+    for name in ("zeta", "k", "d", "home_counts", "dL", "off", "play_mm", "band", "dz_counts", "dz", "delay", "ramp",
                  "stop_frac"):
         for j, side in enumerate(("hip", "knee")):
             alias = getattr(s, f"{name}_{side}")

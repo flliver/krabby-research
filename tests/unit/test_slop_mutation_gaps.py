@@ -57,7 +57,7 @@ def _cols(u, name):
 # =============================================================================== draw layout and seed
 def test_draw_column_layout_is_frozen():
     """M110: the column order and widths are the reproducibility contract (a reorder silently reshuffles every draw)."""
-    widths = [("kv", 6), ("ratio", 6), ("zeta", 12), ("play_in", 12), ("yaw_counts", 6), ("home_hip_mag", 6),
+    widths = [("kv", 6), ("ratio", 6), ("zeta", 12), ("play_mm", 12), ("yaw_counts", 6), ("home_hip_mag", 6),
               ("home_hip_sign", 6), ("home_knee_mag", 6), ("home_knee_sign", 6), ("toe_in", 6),
               ("deadzone_counts", 12), ("breakaway_s", 12), ("ramp_s", 12), ("stop_frac", 12)]
     want, c = {}, 0
@@ -111,9 +111,10 @@ def test_play_gate_columns_reach_the_right_joint_from_the_right_draw_column():
     F = tsd.FULL
     for j, sl in enumerate((slice(0, 6), slice(6, 12))):
         cpm = (sd.HIP_COUNTS_PER_MM, sd.KNEE_COUNTS_PER_MM)[j]
-        play = F["play_in"][0] + (F["play_in"][1] - F["play_in"][0]) * _cols(u, "play_in")[:, sl]
-        assert torch.allclose(s.play_in[j].double(), play, atol=1e-6)
-        assert torch.allclose(s.band[j].double(), 0.5 * play * 0.0254 / abs(sd.NEUTRAL_JZ[j]), rtol=1e-4, atol=1e-7)
+        play = F["play_mm"][0] + (F["play_mm"][1] - F["play_mm"][0]) * _cols(u, "play_mm")[:, sl]
+        assert torch.allclose(s.play_mm[j].double(), play, atol=1e-6)
+        arm = torch.tensor([sd.RUN8_ROD_ARM[leg][j] for leg in s.legs], dtype=torch.float64)
+        assert torch.allclose(s.band[j].double(), 0.5 * play / 1000.0 / arm, rtol=1e-4, atol=1e-7)
         dzc = F["deadzone_counts"][0] + (F["deadzone_counts"][1] - F["deadzone_counts"][0]) * _cols(u, "deadzone_counts")[:, sl]
         assert torch.allclose(s.dz_counts[j].double(), dzc, atol=1e-5)
         assert torch.allclose(s.dz[j].double(), dzc / cpm / 1000.0, rtol=1e-4, atol=1e-9)
@@ -133,7 +134,7 @@ def test_the_gate_dead_zone_uses_each_joints_counts_per_mm():
 
 def test_logged_stats_pair_each_name_with_its_own_joint():
     """M107: ``SLOP/k_hip_*`` is the hip stiffness (not the knee's); same for the damping, bands and offsets."""
-    s = tsd._slop(tsd._spec(kv=[2500.0, 10000.0], ratio=[0.2, 5.0], zeta=[0.1, 1.0], play_in=[0.0, 1.0],
+    s = tsd._slop(tsd._spec(kv=[2500.0, 10000.0], ratio=[0.2, 5.0], zeta=[0.1, 1.0], play_mm=[0.0, 1.0],
                             toe_in=[1.0, 5.0]), n=6)
     log = s.reset(None, None)
     pairs = {"k_hip": s.k[0], "k_knee": s.k[1], "d_hip": s.d[0], "d_knee": s.d[1], "band_hip_rad": s.band[0],
@@ -146,7 +147,8 @@ def test_logged_stats_pair_each_name_with_its_own_joint():
 
 # =============================================================================== the re-sync window
 def test_resync_clamps_both_rods_into_their_windows():
-    """M13 (hip) and M13b (knee): an offset that pushes the encoder rod out of the stroke is clamped to the window."""
+    """M13 (hip) and M13b (knee), after fix round M1: an offset that pushes the encoder rod outside even the linkage's
+    GEOMETRIC domain (here +-1 m) falls back to the window clamp, and is counted."""
     n = 2
     s = tsd._slop(tsd._spec(home_hip_counts=[0.0, 0.0], home_knee_counts=[0.0, 0.0]), n=n)
     s.reset(None, None)
@@ -160,11 +162,14 @@ def test_resync_clamps_both_rods_into_their_windows():
     assert torch.allclose(term._hip_rod_len[1], torch.full((6,), linkage.HIP_LEN_MAX_M))
     assert torch.allclose(term._knee_rod_len[0], torch.full((6,), linkage.KNEE_LEN_MIN_M))
     assert torch.allclose(term._knee_rod_len[1], torch.full((6,), linkage.KNEE_LEN_MAX_M))
+    assert int(s.resync_out_of_domain) == 2 * n * 6
+    assert int(s.log()["SLOP/resync_out_of_domain"]) == 2 * n * 6
 
 
-def test_the_physical_knee_rod_is_clamped_to_the_window():
-    """M112: the knee's physical rod (encoder + hidden offset) never leaves the knee stroke. On the hip-plate mount the
-    angle map only saturates for some hip angles, so the hip angle is picked where a 5 mm overshoot would show."""
+def test_the_physical_knee_rod_is_clamped_to_the_geometric_domain_not_the_window():
+    """M112, after fix round M1: the knee's physical rod (encoder + hidden offset) may leave the STROKE (a re-synced
+    start just inside a window end must round-trip), but not the linkage's geometric domain. On the hip-plate mount the
+    hip angle is picked where a 5 mm overshoot past the window shows in the angle."""
     n = 1
     s = tsd._slop(tsd._spec(home_knee_counts=[0.0, 0.0]), n=n)
     s.reset(None, None)
@@ -179,7 +184,12 @@ def test_the_physical_knee_rod_is_clamped_to_the_window():
         s.dL[1].fill_(dl)
         term = SimpleNamespace(_hip_rod_len=torch.zeros(n, 6), _knee_rod_len=torch.full((n, 6), edge))
         _, pk = s.physical_targets(term, h, torch.zeros(n, 6), "hip_plate")
-        assert torch.allclose(pk, at_edge[0, i].expand(n, 6), atol=1e-6)
+        assert torch.allclose(pk, over[0, i].expand(n, 6), atol=1e-6)          # past the window: not clamped there
+        lo, hi = sd.knee_geo_bounds(linkage, h, "hip_plate")
+        s.dL[1].fill_(10.0 * dl / abs(dl))                                    # +-10 m: far outside the geometry
+        _, pk_far = s.physical_targets(term, h, torch.zeros(n, 6), "hip_plate")
+        bound = hi if dl > 0 else lo
+        assert torch.allclose(pk_far, linkage.knee_angle_from_length(bound, h, mount="hip_plate"), atol=1e-6)
 
 
 # =============================================================================== the dead band as wired in after_linkage
@@ -198,7 +208,7 @@ def test_after_linkage_band_widths_live_anchor_and_knee_sign_per_joint(band_h, b
     0.05 rad error one joint is inside its band (target re-anchored on the live state, velocity = the live joint's)
     and the other outside (target pulled back by its own band, velocity kept) -- on legs of both knee signs."""
     n = 3
-    s = sd.SlopDR(tsd._spec(play_in=[1.0, 1.0]), n, "cpu", 0, legs=sd.LEGS, yaw_legs=sd.LEGS, linkage=linkage)
+    s = sd.SlopDR(tsd._spec(play_mm=[1.0, 1.0]), n, "cpu", 0, legs=sd.LEGS, yaw_legs=sd.LEGS, linkage=linkage)
     s.reset(None, None)
     s.band[0].fill_(band_h)
     s.band[1].fill_(band_k)
@@ -222,7 +232,7 @@ def test_non_finite_live_state_is_read_as_zero_by_the_dead_bands():
     later step, as the action term's own NaN guards note). Checked against the band applied to a zero live state, with one
     target outside the band (pulled back) and one inside (passive: velocity = the sanitized 0)."""
     n = 2
-    s = sd.SlopDR(tsd._spec(play_in=[1.0, 1.0], yaw_counts=[20.0, 40.0]), n, "cpu", 0, legs=sd.LEGS,
+    s = sd.SlopDR(tsd._spec(play_mm=[1.0, 1.0], yaw_counts=[20.0, 40.0]), n, "cpu", 0, legs=sd.LEGS,
                   yaw_legs=sd.LEGS, linkage=linkage)
     s.reset(None, None)
     t = tsd._term(n, slop=s, knee_sign=SIGN)
@@ -303,7 +313,7 @@ def test_gate_boundaries_are_exactly_the_documented_comparisons():
 def test_rod_obs_off_leaves_the_values_of_the_very_tensor_untouched():
     """M53: with ROD_OBS unset the hook must not write (the existing test only checks identity, and the write is in place)."""
     n = 3
-    s = sd.SlopDR(tsd._spec(play_in=[1.0, 1.0]), n, "cpu", 0, legs=sd.LEGS, yaw_legs=(), linkage=linkage)
+    s = sd.SlopDR(tsd._spec(play_mm=[1.0, 1.0]), n, "cpu", 0, legs=sd.LEGS, yaw_legs=(), linkage=linkage)
     pids, kids = [6, 7, 8, 9, 10, 11], [12, 13, 14, 15, 16, 17]
     term = SimpleNamespace(_pitch_joint_ids=pids, _knee_joint_ids=kids, hip_rod_angle=torch.randn(n, 6),
                            knee_rod_angle=torch.randn(n, 6), _rod_sync_needed=torch.zeros(n, dtype=torch.bool))
@@ -359,7 +369,7 @@ def test_build_slop_dr_names_the_legs_from_the_joint_names_in_each_order():
                            _knee_joint_ids=list(range(6, 12)), _cam_hip_joint_ids=list(range(12, 18)),
                            num_envs=3, device="cpu")
     env = SimpleNamespace(cfg=SimpleNamespace(seed=7))
-    s = sd.build_slop_dr(SimpleNamespace(slop_dr=dict(tsd.FULL)), term, env, linkage)
+    s = sd.build_slop_dr(SimpleNamespace(slop_dr=dict(tsd.FULL)), term, env, tsd.HW_LINKAGE_STANDIN)
     assert s.legs == tuple(pitch_legs) and s.yaw_legs == tuple(cam_legs)
     assert s.yaw_perm == [pitch_legs.index(x) for x in cam_legs]
     assert s.seed == sd.slop_dr_seed(7) and s.num_envs == 3

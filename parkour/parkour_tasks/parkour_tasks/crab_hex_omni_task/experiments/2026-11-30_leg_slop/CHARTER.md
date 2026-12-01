@@ -75,7 +75,7 @@ mass DR: 159.3 kg, the heavy end). Legs at run 8's per-leg stand counts. Pass li
   predicted 0.01-0.40 in. Run 8's table-height delta is still recorded and reported. The rigid control line becomes:
   compression inside its own bracket +- 0.25 in.
 
-### Step 2 built (22:00)
+### Step 2 built (~21:30)
 
 Builder B: 427504d7 (D4 and the stand-harness layering; 596 CPU tests pass). Builder A: e326bf38 (slop physics;
 test_slop_dr 57 and test_slop_knobs 40 pass, bitwise against 0809db28 when unset). One expected red test:
@@ -84,7 +84,7 @@ test_slop_dr 57 and test_slop_knobs 40 pass, bitwise against 0809db28 when unset
 relock. The first-row-of-episode history (B's deviation 5) keeps the env's previous-episode hip / knee / last-action
 frames for one step. It is left as is.
 
-### Step 3 first read (22:20; `results/step3_check.{json,md}`; runs in `outputs/omni_plan/leg_slop/step3/`)
+### Step 3 first read (21:46; `results/step3_check.{json,md}`; runs in `outputs/omni_plan/leg_slop/step3/`)
 
 - **Passes (pre-registered).** Rigid control: every line. Physical target = an independent prediction from the encoder
   rod, the drawn home offset and the toe + rest offsets: error 0.000 deg (spring and offsets). Encoder vs command
@@ -110,3 +110,75 @@ frames for one step. It is left as is.
     (offsets), inside run 8's 1.5-3 in.
 - **Rigid before / after the build** is not bit-identical in the table phase (hang agrees to 1e-5 deg; the lowering's
   load sharing diverges). A second rigid run on the built code tells GPU non-determinism from a default-path change.
+
+### Step 3 second read (21:57; post-hoc lines, labelled as such)
+
+- **Rigid repeat:** two rigid runs of the built code also differ in the table phase, so this Kit check is not
+  bit-reproducible. The before / after difference is not evidence of a default-path change. The default path's proof
+  stays with the CPU bitwise tests and step 4's H19-row replay through the deterministic eval harness.
+- **Bracket (whole robots, the plan's wording):**
+  - At KV 2500 (16 envs), compression averages 3.39 in (env means 2.87-3.76 in); run 8's table-height delta median is
+    3.80 in.
+  - At KV 10000, compression averages 0.94 in (0.84-1.02 in); run 8's delta median is 1.19 in.
+  - Run 8's 1.5-3 in is bracketed. PASS.
+- **Soft-end stance** (step 1 (b)'s question): every KV-2500 env stands 10 s on the floor (worst tilt 6.5 deg, belly
+  >= 0.47 m). PASS; the low end stays 2.5 kN/m.
+- **Hanging leg at the map angle** (the plan's requirement), live - encoder: hip -0.115 to -0.031 deg and knee -0.208
+  to -0.031 deg at KV 2500; hip within 0.03 deg at KV 10000. Without the rest angle it would be 0.6-2.3 deg. Inside the
+  pre-registered 0.15 / 0.3 deg. PASS. The residual is the rest angle's sh_kin weight (no actuator point masses).
+- **Step 3: the mechanism is verified.** What remains is the base sim's 10-30 % extra compliance, present in rigid
+  too; it is reported. Step 3 closes once the fable physics review is in (a code fix would re-run it).
+
+### Step 4, doses (22:07; `slop_kit_check.py --dose`, `outputs/omni_plan/leg_slop/step4/dose_{centre,lo,hi}`)
+
+Every knob at once, in narrow bands at its centre and at each end (§3), plus KRABBY_DR_MASS and ROD_OBS. 8 envs each,
+legs hanging. Read back from the sim:
+- **Gains:** PhysX hip and knee stiffness and damping equal the drawn values exactly (rel. error 0.0) at all three.
+- **Mass:** total 143.3-144.1, 128.3-129.2 and 158.5-159.3 kg, as drawn.
+- **Rod-side obs:** policy obs columns 29-40 equal the encoder angle minus the default exactly (0.0 deg). They differ
+  from the live joint by up to 16 deg at the high end (the hidden offsets).
+- **Pin play** (a +-40 / +-6 N*m feed-forward, above the hanging gravity torque): free swing / drawn full band is
+  hip 0.98 / knee 0.97 (centre) and 0.99 / 1.00 (high). At the low end the bands (0.006-1.0 deg) are below what the
+  2T/k subtraction resolves.
+- **Dead zone / breakaway** (rod steps relative to the rod's actual position): a 0.5 x dz step moves nothing (0.000
+  mm, hip and knee, all three); a 3 x dz step moves every rod, starting 0.020-0.045 s after the drawn delay (1-2
+  control steps) and stopping 2.0-3.0 dz away (the stop band).
+- A first pass read hip play ~0 and a sub-dead-zone hip move. Both were test faults, not code faults: the +-8 N*m
+  push was under the hanging leg's 17 N*m gravity, and the steps were relative to the old command, not the rod. They
+  were fixed before this read.
+
+### Physics review (fable·high, 2026-11-30 ~22:10) and the fix round
+
+Clean on signs and frames, spring numbers, dead-band continuity and passivity, the dead zone and breakaway, and D4's
+parity. On D4 it independently re-ran the runner's ObsBuilder against RunnerObs: 0.0 difference on every column.
+Four majors, all fixed before step 5:
+- **M1:** the re-sync's window clamp made the joint targets jump 6-17 deg at the table test's retracted starts when
+  TOE or HOME is armed. The legs then unfold at PD speed. Fix (builder A): no stroke-window clamp on the encoder rod
+  at a reset; the normal slew brings it back at rod speed.
+- **M2:** pin play was in vertical-toe inches, so the knee band was 10.6 deg (~6 in of lateral toe lash) at 1 in.
+  **Decision S2-a:** PLAY becomes rod-pin lash in mm, full width per joint, range 0:7 mm (the hip's old 1-in-toe
+  equivalent). This is the same rod-axial reasoning as S1-a.
+- **M3:** ROD_OBS was a separate opt-in. Fix (builder B): every stand harness refuses a physics slop knob without
+  KRABBY_DR_SLOP_ROD_OBS=1.
+- **M4:** the table test recorded a mass draw it never applies (DR off). Fix (builder B): the table test refuses
+  KRABBY_DR_MASS; tables run at 159.3 kg, the heavy end. The rows harness is checked the same way.
+- **Also fixed:** m1 (refuse a non-hw1124 plant) and m2 (the first obs after a reset reads the encoder frame, not the
+  live joint).
+- **Accepted, recorded:**
+  - m3: under D4 the env's hip/knee history frames differ from the runner's on an episode's first steps.
+  - m4: physical targets can sit past a joint stop (the leg rests on its stop with preload, as a real offset leg
+    would).
+  - m5: inside a play band the implicit drive is a k*dt dashpot. At rigid gains a band takes seconds to cross, so the
+    sweep pairs PLAY with KV.
+  - m6: two lock-file tests fail, as PLAN §5 expects. The second is
+    `test_task4_pipeline::test_the_lock_pins_every_out_of_hash_dependency`.
+  - m7 and m8: small; listed in the review.
+- **Interpretation:** each episode starts with an "offset reveal" (the rods drive up to ~30 mm toward the commanded
+  pose in ~1 s), which the robot never does. Metrics skip the first 2 s; the K1 window and the K3 last-3-s window
+  already do.
+
+### Step 4, default path (22:13)
+
+**Bitwise replay PASS.** The H19 SH head on hwalkstop__omni@1 was re-run on this branch with no knob (`slop_rows.py
+replay`, P2_REANCHOR=1). It equals the bake's own stamp (`SH_HW_a3b201c1_sh_s19/.../2026-11-29_19-05-21`) bit for bit:
+100 raw files, 4700 arrays (`results/step4_replay.json`). It is re-run after the fix round.
