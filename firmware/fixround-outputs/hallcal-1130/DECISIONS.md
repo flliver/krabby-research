@@ -345,6 +345,7 @@ New lines and commands:
 - `ERR T|B|J|C refused (line cut short): send each line in one write` (T in round 1; B, J and C in round 2).
 - `ERR T refused <names> (hip limit 760)`, and `ERR T|J refused <KNEE> (hip <HIP> left out at <x>: jog it home)`.
 - `WARN T clamped <names> (to its limits)`.
+- `WARN T quiet stop <JOINT> err <n> tgt <t>` (round 3, the laptop's request): one line per quiet stop (the T stall guard's slow window: PWM above the drive floor but under 60, under 3 edges in 3 s), from the board that stopped it. `<n>` is the signed error left (target − position) and `<t>` the target, both in edges in the joint's T frame (from home). Nothing for a re-sent identical T held by the latch; a different target that re-arms and quiet-stops again prints another. A follower's line waits for its status-line window (D10). Motion is unchanged: before this the same stop happened with no line.
 - The FRONT boot lines `I2C scan: ...` and `IMU: ...`.
 
 Changed lines:
@@ -374,7 +375,8 @@ T, B, J, H, C and V formats are unchanged.
 - send no V while a joint is live, and pause the KA from the V write until the VER reply plus 0.2 s;
 - `J<joint> 0` clears that joint's target (a stop always passes, even latched), while a cut J line stops the whole board with an ERR line;
 - after the correction budget is spent, a held target may sit 8-59 edges off for up to 2 s, and a target move of 8 or more re-arms it; a spring-back joint ticks at 0.5 Hz (D9);
-- check the VER commit token against MANIFEST.md on all three boards before moving.
+- check the VER commit token against MANIFEST.md on all three boards before moving;
+- every `WARN` line (`WARN T clamped`, `WARN T quiet stop`) is a report: log it and carry on, never abort on it.
 
 ## 4. The stand-net runner with this firmware (read only, branch `stand-net-robot-runner`, not edited)
 
@@ -543,4 +545,5 @@ The host reproduced every gate and both hexes. Its safety review drove 7,434 spl
 | B1 | A pairless cut B lost when the next line's hook overwrote it | Fixed: judged at the next hook (`test_a_pairless_cut_b_is_judged_before_the_next_line`) |
 | B2-B4 | SDK tries default, bench harness refusal, commit token everywhere | Fixed in the host tools |
 | B5 | No test of the budget reset on a target move (mutant A5) | `test_a_target_move_resets_the_correction_budget` |
+| Addition | `WARN T quiet stop <JOINT> err <n> tgt <t>` on each quiet stop (the laptop's request, via the host) | Done: a pending flag (`ACTUATOR_FLAG_WARN_QUIET_STOP`, a spare `encFlags` bit) and the signed error are set only in the slow-window branch; the manager prints the line from flash strings, on a follower inside its status-line window. Nothing for the latched early return in `setTarget`. `test_each_quiet_stop_prints_one_warn_line` (one line per stop, none for 10 re-sent identical T, a second after a re-armed target, a negative error, and a follower that holds the line until its window). Cost: no static RAM, 2 B of heap per actuator (12 B per board) |
 | C | Docs | C1 push (0.5 s vs 0.75 s), A2's 0.5 Hz tick and 12 starts, the spent-budget behaviour and the refill owner decision, the stand-tool checklist (§3), config.py lines, S0.3, D11's chips, the hot-crawl range, the runner's keep-alive need, D3's zero jogs, the RAM note |

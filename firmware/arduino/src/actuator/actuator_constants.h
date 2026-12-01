@@ -134,6 +134,9 @@ static constexpr uint8_t ACTUATOR_FLAG_HOME_LOST = 0x04;
 // An ERR line is pending.
 static constexpr uint8_t ACTUATOR_FLAG_ERR_STALL = 0x08;
 static constexpr uint8_t ACTUATOR_FLAG_ERR_HOME = 0x10;
+// A "WARN T quiet stop" line is pending (host review round 3 addition): the
+// T stall guard's slow window stopped the joint quietly.
+static constexpr uint8_t ACTUATOR_FLAG_WARN_QUIET_STOP = 0x20;
 
 static_assert(ACTUATOR_HALL_EXTEND_COUNT_SIGN * ACTUATOR_HALL_EXTEND_COUNT_SIGN == 1,
               "the hall count sign must be +1 or -1");

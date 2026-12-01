@@ -1003,6 +1003,88 @@ static void test_a_target_move_resets_the_correction_budget()
     TEST_ASSERT_TRUE_MESSAGE(plant.starts > spent, std::to_string(plant.starts).c_str());
 }
 
+// Host review round 3 addition: each quiet stop (the T stall guard's slow
+// window: PWM above the drive floor, under 60, no progress for 3 s) prints
+// exactly one "WARN T quiet stop <joint> err <n> tgt <t>" line from the board
+// that stopped. A re-sent identical T after it (held by the latch) prints none;
+// a different target re-arms the guard, and its own quiet stop prints a second
+// line. A follower holds the line for its status-line window (item 10).
+static void test_each_quiet_stop_prints_one_warn_line()
+{
+    Board board;
+    board.boot(ROLE_FRONT);
+    g_fakeHallCount[1] = -400;  // FLHL at x = 400; it never moves (blocked)
+    now = 10000;
+    board.applyT("FLHL", targetFraction(425, CAL_HIP_STROKE_EDGES));  // error 25: PWM under 60
+    TEST_ASSERT_TRUE(board.acts[1]->hasTarget);
+    auto runFed = [&](uint32_t ms) {
+        for (uint32_t elapsed = 0; elapsed < ms; elapsed += 10)
+        {
+            now += 10;
+            if (elapsed % 300 == 0) board.manager.noteHostCommand('C');  // the keep-alive
+            board.manager.updateAll();
+        }
+    };
+    runFed(2900);
+    TEST_ASSERT_TRUE(board.acts[1]->hasTarget);
+    TEST_ASSERT_EQUAL_UINT(0, countOf(board.output.output, "WARN"));
+    runFed(400);
+    TEST_ASSERT_FALSE(board.acts[1]->hasTarget);
+    TEST_ASSERT_EQUAL_UINT(0, countOf(board.output.output, "ERR"));
+    TEST_ASSERT_EQUAL_UINT(1, countOf(board.output.output, "WARN T quiet stop FLHL err 25 tgt 425\n"));
+    TEST_ASSERT_EQUAL_UINT(1, countOf(board.output.output, "WARN"));
+
+    // The same T re-sent (a held key, a streaming host): held, no line.
+    for (int i = 0; i < 10; ++i)
+    {
+        board.applyT("FLHL", targetFraction(425, CAL_HIP_STROKE_EDGES));
+        runFed(300);
+    }
+    TEST_ASSERT_FALSE(board.acts[1]->hasTarget);
+    TEST_ASSERT_EQUAL_UINT(1, countOf(board.output.output, "WARN"));
+
+    // A different target re-arms; its own quiet stop prints a second line.
+    board.applyT("FLHL", targetFraction(445, CAL_HIP_STROKE_EDGES));  // error 45
+    TEST_ASSERT_TRUE(board.acts[1]->hasTarget);
+    runFed(3400);
+    TEST_ASSERT_FALSE(board.acts[1]->hasTarget);
+    TEST_ASSERT_EQUAL_UINT(1, countOf(board.output.output, "WARN T quiet stop FLHL err 45 tgt 445\n"));
+    TEST_ASSERT_EQUAL_UINT(2, countOf(board.output.output, "WARN"));
+    TEST_ASSERT_EQUAL_UINT(0, countOf(board.output.output, "ERR"));
+
+    // A target below the joint gives a negative error.
+    board.applyT("FLHL", targetFraction(380, CAL_HIP_STROKE_EDGES));  // error -20
+    runFed(3400);
+    TEST_ASSERT_EQUAL_UINT(1, countOf(board.output.output, "WARN T quiet stop FLHL err -20 tgt 380\n"));
+    TEST_ASSERT_EQUAL_UINT(3, countOf(board.output.output, "WARN"));
+    g_fakeHallCount[1] = 0;
+
+    // A follower: the line waits for its window, then goes out once.
+    Board follower;
+    follower.boot(ROLE_LEFT);
+    g_fakeHallCount[4] = -400;  // FRHL at x = 400
+    now = 50000;
+    follower.applyT("FRHL", targetFraction(425, CAL_HIP_STROKE_EDGES));
+    Print telemetry;
+    for (uint32_t elapsed = 0; elapsed < 3400 && follower.acts[4]->hasTarget; elapsed += 10)
+    {
+        now += 10;
+        if (elapsed % 300 == 0) follower.manager.noteHostCommand('C');
+        follower.manager.printTelemetry(telemetry);  // every pass carries telemetry: never the window
+        follower.manager.updateAll();
+    }
+    TEST_ASSERT_FALSE(follower.acts[4]->hasTarget);
+    TEST_ASSERT_EQUAL_UINT(0, countOf(follower.output.output, "WARN"));
+    TEST_ASSERT_TRUE(follower.acts[4]->encFlags & ACTUATOR_FLAG_WARN_QUIET_STOP);
+    now += CAL_FOLLOWER_LINE_WINDOW_START_MS;
+    follower.manager.updateAll();
+    TEST_ASSERT_EQUAL_UINT(1, countOf(follower.output.output, "WARN T quiet stop FRHL err 25 tgt 425\n"));
+    now += 10;
+    follower.manager.updateAll();
+    TEST_ASSERT_EQUAL_UINT(1, countOf(follower.output.output, "WARN"));
+    g_fakeHallCount[4] = 0;
+}
+
 int main()
 {
     UNITY_BEGIN();
@@ -1031,5 +1113,6 @@ int main()
     RUN_TEST(test_a_relaxing_joint_stops_restarting);
     RUN_TEST(test_a_long_hold_is_corrected_after_every_sag);
     RUN_TEST(test_a_target_move_resets_the_correction_budget);
+    RUN_TEST(test_each_quiet_stop_prints_one_warn_line);
     return UNITY_END();
 }

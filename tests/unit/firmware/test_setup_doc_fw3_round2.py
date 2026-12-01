@@ -119,7 +119,7 @@ class TestTLawConstants:
         law = self._law(setup_text)
         assert "**Item 9 (correcting a small error) is done in the air only.**" in law
         assert "(run 7: 60-100) is **not corrected**" in law
-        assert "driven at PWM 59 for 3 s and the quiet stop then clears its target with no line" in law
+        assert "driven at PWM 59 for 3 s and the quiet stop then clears its target with no `ERR` line" in law
 
     def test_err_stall_row(self, setup_text):
         row = _bullet(setup_text, "| `ERR STALL <name>` |")
@@ -236,7 +236,7 @@ class TestAcceptanceStep5:
         assert "final error under 8 edges" in step
         assert "the stop band of 4" in step
         assert "item 9 is done in the air only" in step
-        assert "silent quiet stop at 3 s" in step
+        assert "quiet stop at 3 s" in step
 
     def test_the_script_exists_and_is_importable(self):
         script = ROOT / "firmware" / "scripts" / "single_joint_t.py"

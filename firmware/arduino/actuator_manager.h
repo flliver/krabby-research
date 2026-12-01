@@ -98,6 +98,9 @@ public:
     int8_t stallLatchSign = 0;
     bool stallLatchQuiet = false;
     int stallLatchTarget = 0;
+    // Signed error (target - position) when the slow window last stopped the
+    // joint, for its "WARN T quiet stop" line (ACTUATOR_FLAG_WARN_QUIET_STOP).
+    int quietStopErr = 0;
     // Hall small-error control (fw3 item 9; actuator_constants.h): the joint
     // holds (encSettled) until its error reaches the hold band again; encDir
     // is the sign of its last drive and encFlips counts reversals for the
@@ -566,10 +569,14 @@ public:
         }
         else if (stalledMs >= ACTUATOR_T_STALL_SLOW_WINDOW_MS)
         {
+            // One "WARN T quiet stop" line per stop, printed by the manager: a
+            // re-sent target the latch holds (setTarget) prints nothing.
+            quietStopErr = static_cast<int>(constrain((long)currentTarget - pos, -32767L, 32767L));
             stopMotor();
             stallLatchSign = driveSign;
             stallLatchQuiet = true;
             stallLatchTarget = currentTarget;
+            encFlags |= ACTUATOR_FLAG_WARN_QUIET_STOP;
         }
     }
 
@@ -1693,13 +1700,32 @@ private:
     }
 
     // "ERR STALL <name>" / "ERR HOME <name> lost (x=<frame>)" for each pending
-    // guard trip; the pending bits are cleared.
+    // guard trip; the pending bits are cleared. Then "WARN T quiet stop <name>
+    // err <n> tgt <t>" for each pending quiet stop (in the joint's T frame:
+    // edges from home on a Hall joint), held on a follower for its status-line
+    // window (fw3 item 10) like CAL and SENS lines.
     void printPendingErrors()
     {
         const uint8_t errBits = ACTUATOR_FLAG_ERR_STALL | ACTUATOR_FLAG_ERR_HOME;
+        const bool mayPrintWarnings = mayPrintStatusLines();
         for (size_t i = 0; i < count; i++)
         {
             LinearActuator &a = *actuators[i];
+            if ((a.encFlags & ACTUATOR_FLAG_WARN_QUIET_STOP) &&
+                (mayPrintWarnings || calibrationSink.output() == nullptr))
+            {
+                a.encFlags = static_cast<uint8_t>(a.encFlags & ~ACTUATOR_FLAG_WARN_QUIET_STOP);
+                if (calibrationSink.output() != nullptr)
+                {
+                    calibrationSink.printFlash(KRABBY_FLASH_LITERAL("WARN T quiet stop "));
+                    calibrationSink.printText(a.getName());
+                    calibrationSink.printFlash(KRABBY_FLASH_LITERAL(" err "));
+                    calibrationSink.printNumber(a.quietStopErr);
+                    calibrationSink.printFlash(KRABBY_FLASH_LITERAL(" tgt "));
+                    calibrationSink.printNumber(a.stallLatchTarget);
+                    calibrationSink.endLine();
+                }
+            }
             const uint8_t pending = a.encFlags & errBits;
             if (pending == 0)
                 continue;

@@ -351,3 +351,62 @@ class TestRound3FirmwareChangesAreDocumented:
         step5 = _line(setup_text, "5. `T` to one joint, near its curl end")
         assert "logs and skips an `ERR FWD ... overflow` line" in step5
         assert "the first `ERR` line stops the run: no further target is sent" in step5
+
+
+# --- Round-3 addition: the quiet-stop WARN line is a report --------------------------------
+
+QUIET_STOP = "WARN T quiet stop FLHL err 25 tgt 425"
+
+
+class TestQuietStopWarnLine:
+    def test_the_gui_classifies_it_as_a_report(self):
+        from firmware.gui.calibration_logic import apply_watchdog_notices, classify_notice
+
+        assert classify_notice(QUIET_STOP) == "report"
+        assert classify_notice(QUIET_STOP, calibrating=True) == "report"
+        status = {"FRONT": {"state": "armed"}}
+        assert apply_watchdog_notices(status, [QUIET_STOP]) == status
+
+    def test_single_joint_t_logs_it_and_sends_every_target(self):
+        mcu = TestTargetLoopStopsAtTheFirstErr()._mcu_with_err_after(1, QUIET_STOP)
+        status, _ = _run(mcu, [("FLHL", 0.1), ("FLKL", 0.9), ("FLHL", 0.2)])
+        assert [c[1] for c in mcu.calls if c[0] == "T"] == [{"FLHL": 0.1}, {"FLKL": 0.9}, {"FLHL": 0.2}]
+        assert status == 0
+
+    def test_the_sdk_logs_it_as_a_warning_and_keeps_it_for_uis(self, caplog):
+        import logging
+
+        from tests.unit.firmware.test_fw3_host_sdk import TestReaderCapturesFw3Lines
+
+        with caplog.at_level(logging.INFO, logger="KrabbySDK"):
+            sdk = TestReaderCapturesFw3Lines()._read([QUIET_STOP, "WARN T quiet stop FRKL err -20 tgt -380"])
+        levels = [r.levelno for r in caplog.records if "quiet stop" in r.getMessage()]
+        assert levels == [logging.WARNING, logging.WARNING]
+        assert sdk.recent_notice_lines() == [QUIET_STOP, "WARN T quiet stop FRKL err -20 tgt -380"]
+        assert sdk.recent_cal_lines() == []
+
+    def test_setup_documents_the_line(self, setup_text):
+        row = _line(setup_text, "| `WARN T quiet stop <name> err <n> tgt <t>` |")
+        for phrase in (
+            "One line per stop, from the board that stopped it",
+            "`<n>` is the signed error left (target minus position)",
+            "A re-sent identical `T` (held by the latch) prints nothing",
+            "A follower's line waits for its status-line window",
+            "A report, not an error",
+        ):
+            assert phrase in row, phrase
+        assert "`WARN T quiet stop ...` and every other new line are reports" in _flat(setup_text)
+        assert "no host aborts on a `WARN` line" in _flat(setup_text)
+        item = _line(setup_text, "9. **`WARN` lines are reports: log them, never abort on them.**")
+        assert "`WARN T quiet stop <JOINT> err <n> tgt <t>`" in item
+        stall = _line(setup_text, "| `ERR STALL <name>` |")
+        assert "prints nothing" not in stall and "only `WARN T quiet stop`" in stall
+
+    def test_the_glossary_and_the_sdk_comment_document_it(self, glossary_text, mcu_src):
+        row = _line(glossary_text, "| **Quiet stop (T)** |")
+        assert "`WARN T quiet stop <JOINT> err <n> tgt <t>`" in row
+        assert "never abort on them" in row
+        assert "dropped silently" not in glossary_text
+        flat = _flat(mcu_src)
+        assert "# WARN T quiet stop <JOINT> err <n> tgt <t>" in flat
+        assert "Every WARN line is a report" in flat

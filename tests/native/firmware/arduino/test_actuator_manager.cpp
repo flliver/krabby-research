@@ -773,7 +773,8 @@ static void test_stall_guard_stops_hall_and_pot_targets()
     TEST_ASSERT_EQUAL_CHAR('P', pot.sensorStateCode());
 
     // Below PWM 60 (above the drive deadband) a joint that does not move is
-    // stopped after the 3 s window, quietly: no ERR line, an encoder keeps its home.
+    // stopped after the 3 s window, quietly: no ERR line (a WARN line is
+    // pending instead), an encoder keeps its home.
     auto gentle = makeActuator();
     gentle.init();
     gentle.setControlConfig(LinearActuator::ControlConfig(255, 10, 20, 10, 2.0f));
@@ -790,7 +791,8 @@ static void test_stall_guard_stops_hall_and_pot_targets()
     gentle.update();
     TEST_ASSERT_FALSE(gentle.hasTarget);
     TEST_ASSERT_EQUAL_INT(0, gentle.currentPwm);
-    TEST_ASSERT_EQUAL_UINT8(0, gentle.encFlags);
+    TEST_ASSERT_EQUAL_UINT8(ACTUATOR_FLAG_WARN_QUIET_STOP, gentle.encFlags);
+    TEST_ASSERT_EQUAL_INT(25, gentle.quietStopErr);
 
     g_fakeQuadrature = true;
     auto slow = makeActuator(0);

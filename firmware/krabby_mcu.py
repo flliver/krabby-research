@@ -431,6 +431,12 @@ EXPECTED_PIN_REVISION = 3
 #     ERR STALL <name>, ERR HOME <name> lost (x=<frame>)
 #   REPORT (log it and carry on):
 #     WARN T clamped <names> (to its limits)   a T outside [0, 1] or a Hall inset moved it
+#     WARN T quiet stop <JOINT> err <n> tgt <t>   the T stall guard's quiet stop (PWM
+#       under 60, less than 3 edges in 3 s) cleared that joint's target; <n> is the signed
+#       error left (target - position) and <t> the target, in edges from home. One line
+#       per stop, from the board that stopped it; a re-sent identical T prints none.
+# Every WARN line is a report: the SDK logs it (warning level) and records it for UIs,
+# and no host aborts on it.
 #     ERR FWD LEFT|RIGHT: line overflow (>337 B), discarded -- see below
 # A host that aborts on any ERR line (the stand-net runner, the laptop's C SEEK tool)
 # should treat ERR FWD overflow DURING C as a relay loss in FRONT (its 256-B receive
@@ -470,7 +476,7 @@ NOTICE_RECENT_LINES = 64
 #     more edges;
 #   - ERR STALL at about 1.00-1.05 s (less than 3 edges in 1 s at PWM 60 or more); a
 #     joint driven at PWM 59 or less that moves less than 3 edges in 3 s ends in the
-#     quiet stop (target cleared, home kept, no line).
+#     quiet stop (target cleared, home kept, no ERR line; one WARN T quiet stop line).
 # The spent budget in numbers (round 3): 3 starts, then one per 2 s. A joint that springs
 # back after every stop makes 12 starts in 20 s, a permanent 0.5 Hz tick (PWM 59 or less,
 # energised about 11-20 % of the time, no line): EXPECTED behaviour, not a fault, so a
@@ -481,7 +487,7 @@ NOTICE_RECENT_LINES = 64
 # Item 9 (a correction of an error under 60) is done in the AIR only. Under load, an
 # error under 60 edges on a joint that needs PWM 60 or more to break away (run 7:
 # 60-100) is not corrected: it is driven at PWM 59 for 3 s and the quiet stop then
-# clears its target with no line. A host that needs that joint to arrive must send a
+# clears its target with no ERR line (one WARN T quiet stop line reports it). A host that needs that joint to arrive must send a
 # target 60 or more edges away, or accept the quiet stop.
 #
 # HOST-1 scope: while a hip is marked left out, a knee T and a knee UNCURL jog are
