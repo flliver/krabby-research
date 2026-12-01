@@ -150,6 +150,8 @@ Command: `CUDA_VISIBLE_DEVICES= fwtest-venv/bin/python runner/a3/rehearse.py --o
 5. **The hips lag the height command by about a second** (breakaway, then Kp = 1 PWM per edge). The leg-spread rule therefore watches until every hip has stopped driving, not only while the target moves.
 6. **Lag drives the residual (R9, the host's measurement).** A uniform 1 s lag on the down-ramp gives a residual of about 0.23, and 1.5 s exits the deadband. Expect floor residual aborts on loaded down-steps. Read B5's ramp maximum against about 0.15, not only its exits, and consider slower D3 ramps.
 
+7. **Under the laptop's batching the plain 0.9134 → 0.80 m floor ramp nears or trips the 0.25 floor residual limit (round 5).** The observation is up to ~0.4 s stale (T4-7) while the hips wait out their breakaway, and the net answers the apparent lag with residual: the S4 ramp's FLHL residual peaked at 0.143 immediate, 0.18-0.27 batched (the host's three reruns aborted at 0.253-0.265; the reviewer's run reached 0.231). On the robot expect intermittent residual aborts on a floor `run … 0.80` and on D3's down-steps; B5's ramp maximum and D2's observation age are the measurements. Before D3: Nick's call on the limit, the ramp rate or the step size.
+
 ## Deviations from PLAN or the brief, and why
 
 - **Cams and hip-yaws interleave, against the brief's table.** The brief lists cams at 17-22 and hip-yaws at 23-28. In the env's joint order they interleave: hip-yaw at 17+2i, cam at 18+2i. The smoke-capture rows confirm it, and so do sh_dagger_core's `CAM_COLS`. Both are exactly 0 here, so no value changes.
@@ -213,6 +215,8 @@ Command: `CUDA_VISIBLE_DEVICES= fwtest-venv/bin/python runner/a3/rehearse.py --o
   - The jump filter is still open.
 - **`ERR FWD LEFT|RIGHT: line overflow` is one relay-lost follower line (round 4, B4; the host's policy, Nick may overrule).** It is logged and counted (`status`, the exit event and line). While disarmed or during C SEEK it sends no H and clears no floor pass; while armed it aborts (`err_fwd_armed`: the lost line might have been an ERR STALL). Every other ERR line still aborts in every state; this changes PLAN's "any ERR line aborts".
 - **The session file is written by a writer thread (S3-3)**: snapshot in the main thread, temp file plus `os.replace` off it, joined at exit. A slow disk never blocks the loop, armed or not, and the session file's folder gets `out_dir`'s check at start.
+- **`raw.log` rows are queued and written by the recorder's own thread (round 5, B3).** The SDK's reader thread used to take the recorder lock for every RX row and could wait up to 50 ms while an H path flushed, stamping a whole batch late. Now no caller takes the lock for a raw row; the rows reach the file in recording order every ~20 ms, and `flush` / `close` drain the queue. The cost: **a hard kill (SIGKILL, power loss of the laptop) can lose the last ~20 ms of rows** (before, each row reached the OS as written). Past 200000 queued rows (a disk stalled for many seconds) rows are dropped and counted.
+- **The post-H first batch also waits for the port's backlog to drain (round 5, B3)**, where pyserial reports `in_waiting`; a reader that never drains leaves every watch unverified (fail-safe, said on the console). The A4 soak measures how often that happens on the laptop.
 - **`deadband` must be 0.25**, the trained value. The floor residual abort has its own `floor_residual_trigger`, ≤ the deadband (N4).
 - **Start-time numeric self-check of the net path (N5):** the bridge's counts at 0.80 m within 0.5 of 396.9 / 306.5, and the Neutral residual 0.0198 ± 0.002, or the runner refuses to start. The start event records git HEAD.
 - **D3's step heights are spaced by knee c** (R8), so no knee step is shorter than B2's reliable step.
@@ -441,6 +445,46 @@ The laptop's 11-30 logs showed its serial reads arrive in batches (median 0.156 
 
 **Mutation spot check** (scratch copies of the tree, the three runner test files that drive the runner, `-x`, a 600 s outer timeout): 36 mutants on the pre-review code (the host's 9 round-3 survivors and hangs, re-sited; C2 ×3; B1-B4 ×12; S3-x ×11; F7; the soak never writing) and 13 + 5 on the post-review code (the review's fixes; the B2 window rule): **all killed, none hangs**, the slowest in 83 s. B2e (the window's range check) survived first and is now pinned.
 
+## Round 5: the host's review of d5d25319 (`runner/HOST_REVIEW_4.md`)
+
+The host's re-check confirmed the batching fixes on the laptop's own logs (0 staleness trips in 64.6 armed minutes, 0 false STILL DRIVEN on 369 real stops, 0 of 2400 good C1 pushes rejected) and found A3 batched not reproducible, B3's gate failing on an old connection, and the post-H window depending on a fast reader.
+
+| Item | Status |
+|---|---|
+| B1 A3 batched not reproducible (`s4_floor_raw_step_refused_after_floor_h` 3/3 reruns, leg_spread flaky, a D2 `loop_stall` 102 ms) | **fixed and explained.** S4's hips were not left at the start posture by a sleep: **the floor residual rule aborted the 0.80 m ramp ~1.1 s in** (FLHL 0.253-0.265 ≥ 0.25; immediate 0.143), because the batched observation is up to ~0.4 s stale while the hips break away (finding 7). S4 now waits on the hips (settled within 25 of 396.9) or an abort, never a fixed sleep; after a `residual` abort only it is redone once with the plant breaking away at PWM 25, and that is listed as an accommodation. leg_spread: the plant breaks away at PWM 30 (a standing harness setting, in every results file). D2 aborted by `loop_stall` is redone once from D1 and listed. The 100 ms limit is unchanged (Nick's). **The runner's service-pass gap distribution** (every pass; p50 / p99 / p99.9 / max, armed and all) is in `status`, the exit line and event, B3's report, the soak (the main thread runs the runner's 3 ms cadence) and every A3 run (A3's deliberate SIGSTOP stall left out of the worst-case figures). `--load N` runs N busy-loop CPU processes beside A3 |
+| B2 B3's gate FAILs after ~17 min (capped lists sliced at `len()`) | **fixed**: `telemetry.Series` keeps the last 20000 values and counts every append; B3 takes `marks()` and reads `since(mark)`. Test: a B3 rate after 20100 lines per follower, with a 5-frame gap in the old history (so the marks are pinned) |
+| B3 the 60 ms first-batch window vs a slow reader / the recorder lock | **fixed**: (1) `Recorder.raw` never takes the lock: rows go to a queue written in order by the recorder's writer thread every ~20 ms (`flush` / `close` drain it); (2) the tee reads `in_waiting` before and after every line, and the post-H first batch also runs to the first line after the write that drained the port (a batch ending mid-line counts the previous line as the drain: review M1); never-drained watches say so; (3) the soak reports the read-out spans, the share of read batches that never drain, "no backlog" vs "never 0", an implied `post_h_first_batch_s`, and a NOTE for each; B3's report has the batch spans. Tests: the real reader path with a slow per-byte read and a held recorder lock (the 60 ms window alone false-trips, as the control shows); a batch ending mid-line; every line a drain with a pre-H driven batch inside 60 ms (the floor) |
+| N19 vacuous save test | **fixed**: the slow path is `os.fsync` / `os.replace` (asserted called) |
+| N30 / N31 C1 push validity negatives | **added**: not applied (PWM 70 < 0.9 × 80), not still (one edge a frame), too few driven frames |
+| F2 B2's watch / B3's latency read every frame | **added**: rig tests with batched frames: B2 lag counts the first moved frame inside a batch (10, not the batch's last); B3 latency the range [4, 10] |
+| N34 STILL DRIVEN re-send rate | **added**: 7-13 H over 1 s of driven stream |
+| N33 `link_silence_s` range | **added**: 0.44 / 0.71 refused, 0.45 / 0.7 accepted |
+| N26-N28 never-seen = infinitely stale | **added**: follower, joint, IMU |
+| R4-2 a stopped c1 re-run dropped the leg's pushes | **fixed**: the re-run is kept beside the old result (`rerun`) and replaces it only on its own valid PWM-128 push (or on completion); `c1_force_at` counts the re-run's valid pushes too and returns None (D3 refuses) when the re-run tried 128 without a valid push (review M3: the gate can only close) |
+| R4-3 a read-timeout split line | **fixed**: held and joined to the next read (never fed alone); a partial older than 1 s is dropped; an over-long one is dropped up to its newline |
+| R4-4 C SEEK with every rule off | **fixed**: a board silent for `link_silence_s` or a closed link prints `link silent during C SEEK` at once (no H) |
+| T4-2 / T4-9 docs | **done**: a clean watch shows the joints undriven, not that the H arrived; ~0.5 s blind on the laptop (OPERATOR_SHEET and Deviations); the 20 ms-join text replaced |
+| T4-6 `follower_stale_frames` 3 has zero margin over a relay loss (a gap of 3) | **done**: the soak notes a max equal to the limit; **if Nick changes B4's armed ERR FWD policy (so a relay loss no longer aborts), raise the limit to 4** |
+| T4-7 observation age | **done**: p50 / p95 / max per stage in B4, B5 (each ramp and settled gate) and D2 (shadow and run) |
+| T4-8 B3 latency | **done**: a frame range [after the first-batch window, from the send]; nothing gated |
+| F3 A3 replays only run 4's start | **fixed**: a random offset per session (seed printed and stored), the 0.41 s splice at the 50th batch, then every 300th |
+| fw3 compat; the pre-stall rule (T4-4) | not this round |
+
+**The round's fable·high review** (d5d25319..a7383931): no blocker or major.
+
+| # | Severity | Finding | Status |
+|---|---|---|---|
+| M1 | medium | The backlog drain is never seen when driver batches end mid-line (17 % of run 4's batches are ~4096 B fills): every watch would end unverified (fail-safe); the soak misreported it | **fixed** (above) |
+| M2 | medium | The 60 ms floor under the backlog rule was untested (mutant `after = td` survived) | **fixed**: a test through the tee with every line a drain |
+| M3 | medium | R4-2: `valid` unpinned (the R4-2 hazard itself); the gate ignored the re-run's evidence; the completion path untested | **fixed** (above), with tests |
+| M4 | medium | S4's retry turned any abort into a pass and the count hid it | **fixed**: residual aborts only; every accommodation is listed in the summary line and JSON |
+| minors | | A3's worst gap swamped by its own SIGSTOP; nothing tested the writer thread or B3's marks; raw.log can lose ~20 ms on a hard kill; R4-3 partial age / overflow tail | fixed (the hard-kill loss is in Deviations) |
+| nits | | `first_drain_after` scanned from the left; `win_ages` stopped with `ages` | fixed |
+
+**Mutation**: the review's 5 surviving mutants plus 4 of mine on the fixed code (no drain at mid-line ends, the re-run gate, the partial age, the soak's never-drained note): **all 9 killed**, none hangs (the floor mutant after its test read 6 pre-H frames per joint, more than the 2 skipped).
+
+A3_ROUND5_RUNS
+
 ## Rules A3 does not exercise, and where they are tested instead
 
 | Rule | Test |
@@ -479,3 +523,5 @@ The laptop's 11-30 logs showed its serial reads arrive in batches (median 0.156 
 - fw3 (not this round, started 11-30): the host-silence watchdog (~0.75-1 s), a keep-alive, a watchdog-stop line and HOST-1 refusal lines. The runner needs a keep-alive in its two send helpers (armed-and-silent phases: the jog-back's single J, C SEEK's up to 900 s, idle with targets held), handling of the watchdog-stop line, and the compat lists in `HOST_REVIEW_2.md` / `HOST_REVIEW_3.md`.
 - **The pre-stall rule against the loaded ramp** (the host's F3, waits for fw3 item 8 and D4): under the robot's weight FRONT ramps 5-10 PWM per frame, so a loaded joint can be pre-stalled before it breaks away; and under batching the firmware's 1.0 s ERR STALL can fire before the runner's H takes effect. A3's batched run shows the second: a blocked hip on a ramped target lost its home although the runner's pre-stall H came first.
 - `raw.log` rows: an H's TX row is written on the next service pass, so it can land after later RX rows; sort by the monotonic column.
+- **Round 5, for Nick:** the floor residual margin under batching (finding 7) before D3; the 100 ms loop-stall limit, with the service-gap distributions (A3 below; the A4 soak and B3 on the laptop); whether the soak shows read batches that never drain (they would make post-H watches end unverified).
+- **Round 5 items skipped:** none. The pre-stall rule (T4-4) and fw3 compatibility stay out of scope as the host said; A3 batched now re-homes and lists it when the firmware's ERR STALL wins on B2's step target too.

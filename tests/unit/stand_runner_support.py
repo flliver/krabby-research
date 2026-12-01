@@ -63,8 +63,22 @@ def wall_clock_guard():
     main thread cannot take the signal. POSIX only; elsewhere the guard is off."""
     import faulthandler
     import signal
+    import sys
     import threading
 
+    # round 5: the Runner pins torch to one intra-op thread (process-wide); restore torch's own count after each
+    # runner test (snr.runner remembers it) so the rest of a full-suite run keeps its setting
+    try:
+        yield from _guarded(faulthandler, signal, threading)
+    finally:
+        runner_mod = sys.modules.get("snr.runner")
+        orig = getattr(runner_mod, "TORCH_THREADS_BEFORE", None)
+        torch = sys.modules.get("torch")
+        if torch is not None and orig and torch.get_num_threads() != orig:
+            torch.set_num_threads(orig)
+
+
+def _guarded(faulthandler, signal, threading):
     if not hasattr(signal, "pthread_kill") or threading.current_thread() is not threading.main_thread():
         yield
         return

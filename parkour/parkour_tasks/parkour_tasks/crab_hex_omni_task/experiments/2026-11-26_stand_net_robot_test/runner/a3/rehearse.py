@@ -809,6 +809,7 @@ def residual_session(out: Path) -> dict:
         c.send("stage floor")
         c.menu(30, answer=yes)
         s.floor_ready(d2=False)
+        time.sleep(0.3)                                  # the host logs D1's last T a few ms after the runner wrote it
         t0 = time.time()
         c.send("run 10")
         t_ab, ln = c.expect(r"^SAY ABORT -> H sent", 15)

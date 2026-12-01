@@ -2738,3 +2738,13 @@ def test_review_r5_m1_soak_tells_never_drained_from_no_backlog():
     assert any("never read 0" in n for n in a["notes"])
     a2 = analyse([x[:2] for x in rows], Settings())
     assert a2["readout_span_s"]["note"] == "the port reports no backlog" and a2["batches_without_drain"] == {"n": 0}
+
+
+def test_round5_the_runner_pins_torch_to_one_intra_op_thread(rig):
+    """The A3 load run: with torch's default threads a forward beside busy processes took ~65 ms (p99 ~109 ms),
+    tripping the 100 ms loop stall by itself; the runner runs the net on one thread."""
+    import torch
+
+    r, link, port, con = rig
+    assert torch.get_num_threads() == 1 and r.torch_threads["intra"] == 1
+    assert any(e["kind"] == "start" and e.get("torch_threads", {}).get("intra") == 1 for e in r.recorder.events)

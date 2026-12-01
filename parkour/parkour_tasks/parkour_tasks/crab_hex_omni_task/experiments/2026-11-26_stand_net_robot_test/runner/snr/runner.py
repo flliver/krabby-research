@@ -27,6 +27,23 @@ from .obs import ImuSample, JointState, ObsBuilder, Pins
 from .telemetry import GapHist
 
 
+#: torch's own intra-op thread count before the first Runner pinned it (the unit tests restore it after each test)
+TORCH_THREADS_BEFORE: int | None = None
+
+
+def torch_threads(torch) -> dict:
+    """One intra-op thread for the net (see Runner.__init__; a plain forward uses no inter-op pool). Returns what
+    is in force."""
+    global TORCH_THREADS_BEFORE
+    if TORCH_THREADS_BEFORE is None:
+        TORCH_THREADS_BEFORE = torch.get_num_threads()
+    try:
+        torch.set_num_threads(1)
+    except Exception:  # noqa: BLE001
+        pass
+    return {"intra": torch.get_num_threads(), "interop": torch.get_num_interop_threads()}
+
+
 class Abort(Exception):
     """H was sent by the monitor; the current step unwinds to the menu."""
 
@@ -135,6 +152,11 @@ class Runner:
         from . import netpath  # noqa: PLC0415
         from .recorder import Recorder, out_dir_problem  # noqa: PLC0415
 
+        # round 5 (the A3 load run): one forward of the small MLP per step. With torch's default intra-op threads
+        # (one per core) a forward beside other busy processes waited on starved worker threads: 65 ms median,
+        # 109 ms p99 on the desktop with 28 busy processes, enough to trip PLAN's 100 ms loop-stall limit by itself;
+        # one thread: 0.46 ms median, 2.7 ms p99. Set before the first forward (warm_up).
+        self.torch_threads = torch_threads(torch)
         self.torch = torch
         self.s = settings
         self.session = session
@@ -204,7 +226,8 @@ class Runner:
         self.self_check = self.warm_up()
         self.recorder.event("start", settings=settings.to_dict(), strokes=self.S, ckpt_sha256=self.net.ckpt_sha256,
                             rsl_rl=self.net.rsl_mode, h_settled=float(self.sh.H_SETTLED), period_s=self.period,
-                            git_head=git_head(), self_check=self.self_check, console=self.console.kind)
+                            git_head=git_head(), self_check=self.self_check, console=self.console.kind,
+                            torch_threads=self.torch_threads)
 
     # ======================================================================== console
     def say(self, text: str) -> None:
