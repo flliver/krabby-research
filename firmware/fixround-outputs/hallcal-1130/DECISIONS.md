@@ -345,7 +345,7 @@ New lines and commands:
 - `ERR T|B|J|C refused (line cut short): send each line in one write` (T in round 1; B, J and C in round 2).
 - `ERR T refused <names> (hip limit 760)`, and `ERR T|J refused <KNEE> (hip <HIP> left out at <x>: jog it home)`.
 - `WARN T clamped <names> (to its limits)`.
-- `WARN T quiet stop <JOINT> err <n> tgt <t>` (round 3, the laptop's request): one line per quiet stop (the T stall guard's slow window: PWM above the drive floor but under 60, under 3 edges in 3 s), from the board that stopped it. `<n>` is the signed error left (target − position) and `<t>` the target, both in edges in the joint's T frame (from home). Nothing for a re-sent identical T held by the latch; a different target that re-arms and quiet-stops again prints another. A follower's line waits for its status-line window (D10), and a board prints at most one per loop pass (six at once, about 260 B, would overflow FRONT's 256-B ring). Motion is unchanged: before this the same stop happened with no line.
+- `WARN T quiet stop <JOINT> err <n> tgt <t>` (round 3, the laptop's request): one line per quiet stop (the T stall guard's slow window: PWM above the drive floor but under 60, under 3 edges in 3 s), from the board that stopped it. `<n>` is the signed error left (target − position) and `<t>` the target, both in the joint's raw T units: edges from home on the Hall hip and knee joints, raw pot ADC counts on a pot joint (the yaws). The line is advisory (a follower's line can be lost or spliced in FRONT's ring during a T hold): hosts parse it as SETUP's stand-tool checklist item 10 says (`krabby_mcu.parse_quiet_stop_line`, anchored at both ends). Nothing for a re-sent identical T held by the latch; a different target that re-arms and quiet-stops again prints another. A follower's line waits for its status-line window (D10), and a board prints at most one per loop pass (six at once, about 260 B, would overflow FRONT's 256-B ring). Motion is unchanged: before this the same stop happened with no line.
 - The FRONT boot lines `I2C scan: ...` and `IMU: ...`.
 
 Changed lines:
@@ -365,18 +365,9 @@ T, B, J, H, C and V formats are unchanged.
 **The laptop stand driver's three items:**
 1. **Keep-alive format and period:** exactly `C KA\n` in one write, every 100 ms from its own thread, never more than 250 ms between lines while a joint is live or C runs. Only after a WDOG line from every board, since hallcal-1125 answers it with a calibration end line. `KrabbyMCUSDK.start_keepalive()`, gated by default on the driver loop calling `keepalive_heartbeat()` at least every 0.5 s. Tests: `test_fw3_host_sdk.py`, `test_sketch_dispatch` (the keep-alive through the sketch's own code).
 2. **Watchdog detection:** `C WDOG` → three lines `WDOG FRONT|LEFT|RIGHT on timeout_ms=750 state=... cal=on fw=... pins=REV3`, with no WDOG line within about 1 s meaning old firmware. SDK `query_watchdog()`, `parse_wdog_line()`, `watchdog_ready()`. Tests: `test_watchdog_status_query_answers_for_three_boards`, `test_fw3_host_sdk.py`.
-3. **Stop behaviour and latency per board:** about 0.9-1.0 s typical after the host's last line (FRONT about 0.91 s, LEFT/RIGHT about 0.92 s; not a bound, since FRONT's loop pass is unbounded), and about 1.25-1.45 s after a host hangs on the SDK's gated keep-alive. Motors off, targets cleared, homes kept, latched until H; any board's trip stops all three, and the latch is held on FRONT. Tests: `test_follower_watchdog_keepalive_relay_and_trip` (750 ms in the sim), `test_watchdog_trips_latches_and_rearms_on_h`.
+3. **Stop behaviour and latency per board:** about 0.9-1.0 s typical after the host's last line (FRONT about 0.91 s, LEFT/RIGHT about 0.92 s; not a bound, since FRONT's loop pass is unbounded), and about 1.25-1.45 s after a host hangs on the SDK's gated keep-alive. **Dead-host bound** (round 4): from a host's death to motors off is 0.75 s + the 0.1 s read timeout (+ one loop pass), plus up to 0.6 s on the followers when its last write was a C KA queued behind a V (FRONT relays it only after its V wait). Motors off, targets cleared, homes kept, latched until H; any board's trip stops all three, and the latch is held on FRONT. Tests: `test_follower_watchdog_keepalive_relay_and_trip` (750 ms in the sim), `test_watchdog_trips_latches_and_rearms_on_h`.
 
-**Stand-tool checklist** (for the laptop's stand driver and any SDK script; also in SETUP's watchdog section):
-- send `C WDOG` only after the first telemetry frame following a port-open reset;
-- expect one `WDOG <ROLE> on` per role, counted from the lines after its own query, with up to 3 tries;
-- once that handshake passes, run `C KA` for the whole session: idle KA costs nothing, and it must cover the whole C SEEK;
-- share one write lock across every thread, and make one `write()` per whole line;
-- send no V while a joint is live, and pause the KA from the V write until the VER reply plus 0.2 s;
-- `J<joint> 0` clears that joint's target (a stop always passes, even latched), while a cut J line stops the whole board with an ERR line;
-- after the correction budget is spent, a held target may sit 8-59 edges off for up to 2 s, and a target move of 8 or more re-arms it; a spring-back joint ticks at 0.5 Hz (D9);
-- check the VER commit token against MANIFEST.md on all three boards before moving;
-- every `WARN` line (`WARN T clamped`, `WARN T quiet stop`) is a report: log it and carry on, never abort on it.
+**Stand-tool checklist:** the canonical list is SETUP.md's watchdog section (12 items; round 4 made it the only one, host review 3 R3-V2). It covers the C WDOG handshake after the first telemetry frame, one WDOG line per role with up to 3 tries, C KA for the whole session, one write lock and one write per line, no V while a joint is live, `J<joint> 0`, the 0.5 Hz tick and the spent budget, a C that does not start (no `CAL ROBOT START` within about 2 s means not started), the WARN lines (reports; the quiet-stop line is advisory and parsed anchored), the VER commit against MANIFEST.md, and the dead-host bound. The SDK comment in `krabby_mcu.py` summarises it and points there.
 
 ## 4. The stand-net runner with this firmware (read only, branch `stand-net-robot-runner`, not edited)
 
@@ -399,7 +390,7 @@ Safe or marginal phases:
 - Neutral during its settle;
 - fixed/run, B3, B5 (it sends H before the inclinometer prompts, :536);
 - C1 pose (H at :574);
-- **C1 push (`snr/steps.py:601-625`): marginal.** One J line (:612), then a wait until the push ends, normally about 0.5 s (`c1_push_s`), before its H. That is about 0.5 s against 0.75 s, a 0.25 s margin; the `+ 0.2` in `wait(c1_push_s + 0.2)` (:619) is only that wait's timeout cap (0.7 s, a 0.05 s margin if the push never ends early);
+- **C1 push (`snr/steps.py:601-625`): marginal.** One J line (:612), then a wait until the push ends, normally about 0.5 s (`c1_push_s`), before its H. That is about 0.5 s against 0.75 s, a 0.25 s margin; the `+ 0.2` in `wait(c1_push_s + 0.2)` (:619) is only that wait's timeout cap (0.7 s, a 0.05 s margin if the push never ends early). **That margin holds only at the default `c1_push_s` = 0.5 s** (host review 3, R3-V4): a setting of 0.75 s or more trips the watchdog, since the runner sends no keep-alive;
 - shutdown.
 
 **Stop latency for the runner** is the same as any host: about 0.9-1.0 s typical after its last line.
@@ -550,7 +541,7 @@ The host reproduced every gate and both hexes. Its safety review drove 7,434 spl
 
 ## 11. Independent review of round 3 (Fable, high effort, on b72c8b65)
 
-**READY-WITH-CAVEATS.** The firmware changes were correct and safe in every trace the reviewer ran, and it re-ran every gate on a snapshot of `b72c8b65` with the same numbers. The A2 deviation was judged sound: the parser returns KeepAlive or WatchdogStatus only for exactly one token `KA` or `WDOG`. Of 2,192 head and tail fragments of 46 host lines, none parses as either. `C`, `C K` and `C WD` stay refused when late. The quiet-stop WARN addition was reviewed too: its flag-set, one-per-pass cap and follower-window mutants all fail its test. Mutants J0f, C2, the KA exemption, the rate limit and the B1 call each fail exactly their pinning test.
+**READY-WITH-CAVEATS.** The firmware changes were correct and safe in every trace the reviewer ran, and its rerun on a snapshot of `b72c8b65` matched every firmware-dependent number (native, coverage, sketch regions); its Python count there was 1589, and the final 1593 is from the gate run on `4746dd19`, after the review fixes added tests (host review 3, R3-V3). The A2 deviation was judged sound: the parser returns KeepAlive or WatchdogStatus only for exactly one token `KA` or `WDOG`. Of 2,192 head and tail fragments of 46 host lines, none parses as either. `C`, `C K` and `C WD` stay refused when late. The quiet-stop WARN addition was reviewed too: its flag-set, one-per-pass cap and follower-window mutants all fail its test. Mutants J0f, C2, the KA exemption, the rate limit and the B1 call each fail exactly their pinning test.
 
 | Id | Sev | Finding | Done |
 |---|---|---|---|
@@ -564,4 +555,22 @@ The host reproduced every gate and both hexes. Its safety review drove 7,434 spl
 | F8 | info | The stuck-joint sim test uses FLHY, a pot yaw (the stall guard is shared); the Python sim cannot see a late C (A2 is native-only); gcovr marks `calibration_command_dispatch.h:107-112` uncovered though the mutants die | Noted |
 
 **Unverified (reviewer).** In the menu's only-if-needed mode the stop frame for a released jog key goes out once. If FRONT's relay lost that frame on the way to a follower, the yaw jog would run on while 0 is held, because the relayed KA keeps feeding that follower. Not reproduced; listed for the laptop (ESC or SPACE sends H).
+
+## 12. Host review 3 (HOST_REVIEW_3.md, on d3a8382b) and what round 4 did
+
+The host accepted the round-3 firmware and the 4746dd19 hexes. Every gate reproduced and both hexes rebuilt byte-identical. Its safety review found no firmware path that moves a joint, blocks an H or leaves a jog running (13,040 cut C lines, 600 fuzzed menu key sequences). 23 of 24 mutants were killed; the survivor C5 (the OLED stamp) is hardware-only and fails safe. Round 4 is host tools and docs only: **no firmware source changed and the hexes were not rebuilt** (MANIFEST stays at 4746dd19).
+
+| Id | What | Done |
+|---|---|---|
+| 1 (S3-1) | Menu: V or K right after a tap of 0 went out with Neutral's 12 targets live, and Neutral kept running while V or K was held | The menu tracks a Neutral-live flag (set by a Neutral T, cleared by a whole jog frame or H). V, K, 9 and a refused 0 or 9 send the whole zero frame first when it is set; the held 0 still sends its T alone (round 3 A1). Tests: the zero frame precedes V, the K query and the C; a refused 9 or 0 sends it in that same pass; one zero frame is enough; H clears the flag; a held 0 sends only T lines. Five fail with the flag's effect removed |
+| 2 (DP3-1) | single_joint_t crashed on a NaN position after ERR STALL | NaN, an infinity or a non-number reads as "no position", so the run stops on its own line with the ERR summary and H. Tests with a NaN end on FLHL and a NaN start |
+| 3 (DP3-2) | The bench harness's flash stage would overwrite hallcal boards with the S3 release | `run_smoke` refuses (step `hallcal_refuse_flash`, flash skipped) when any board reports a `hallcal-*` version, naming `--skip-flash --skip-bringup`; SETUP step 0 says so. Tests with `requests` stubbed (not installed here) |
+| 4 | Widening A2's exemption to Invalid C lines survived every test | `test_a_late_partial_keepalive_or_status_query_is_refused`: a late `C K` and a late `C WD` print ERR C refused, no usage line, nothing relayed; the whole lines at the same lateness pass. The widened-exemption mutant fails it. Test only |
+| 5 (R3-V1) | The WARN line's units | Edges from home on Hall hips and knees, raw pot ADC counts on pot joints (yaws), in SETUP, GLOSSARY, the SDK comment and §3; "a target 60 or more away" is for Hall joints only |
+| 6 (S3-2) | WARN parsing advice | SETUP checklist item 10, GLOSSARY, the SDK: anchored regex (`krabby_mcu.parse_quiet_stop_line`, tested), a joint the tool holds, `tgt` equal to its own target (within 1 edge), on a Hall joint `\|err\|` 4-59, confirmed by PWM 0, never assume every stop gets a line. **One deviation:** the host's range was 8-59; a quiet stop right after a target move of 8 or more can stop at an error of 4-7 (the drive restarts from the stop band, §11 F3), so 4-59 |
+| 7 (R3-V2) | One stand-tool checklist | SETUP's is canonical (12 items: the old 9, plus the refused-C rule, the VER commit check and the dead-host bound, with the WARN advice in item 10); §3 points to it; the SDK comment summarises it |
+| 8 (S3-4) | A refused C repeated within 1 s is silent | Host rule in SETUP (item 9) and the SDK comment: no `CAL ROBOT START` within about 2 s of a C write means "not started"; wait a second and send again; never wait for an end line without the start. The GUI and menu are unchanged: the menu gives up after its 10 s no-reply timeout, and the GUI waits until Hold All (a follow-up for the tools) |
+| 9 (S3-3) | The dead-host bound | 0.75 s + the 0.1 s read timeout (+ one loop pass), plus up to 0.6 s on the followers when the last write was a C KA queued behind a V: SETUP (stop latency, checklist item 12), the SDK comment, §3 item 3 |
+| 10 (S3-5) | The first press of key 0 | SETUP step 6: with a 500 ms OS key-repeat delay, ERR STALL comes about 1.5 s after the press |
+| 11 (R3-V3, R3-V4) | The reviewer's rerun numbers; the C1 push margin | §11 now says the b72c8b65 rerun matched the firmware-dependent numbers and the Python count is from 4746dd19; §4 says the 0.25 s margin holds only at the default `c1_push_s` 0.5 s, and 0.75 s or more trips the watchdog |
 

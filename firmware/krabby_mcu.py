@@ -1,5 +1,6 @@
 import math
 import os
+import re
 import sys
 import serial
 import time
@@ -7,7 +8,7 @@ import threading
 import logging
 from collections import deque
 from numbers import Integral
-from typing import Dict, Iterable, List, Optional, Sequence, Union
+from typing import Dict, Iterable, List, Optional, Sequence, Tuple, Union
 from firmware.interfaces.battery_telemetry import BatteryTelemetry
 from firmware.interfaces.imu_telemetry import ImuTelemetry
 from firmware.interfaces.joint_telemetry import JointTelemetry
@@ -287,7 +288,9 @@ LEG_NAMES = ("FL", "FR", "RL", "ML", "RR", "MR")
 # after the host's last line). It is a typical figure, not a bound: FRONT's loop pass
 # is the unbounded term (the follower sum is 0.92 s). A host that hangs with the SDK's
 # heartbeat-gated keep-alive stops feeding after the heartbeat age (0.5 s) and the
-# boards stop about 1.25-1.45 s after the hang. A "V" makes FRONT block up to 2 x
+# boards stop about 1.25-1.45 s after the hang. A host that dies (its keep-alive with it):
+# motors off about 0.75 s + the 0.1 s read timeout + one loop pass after its last write,
+# plus up to 0.6 s on the followers if that write was a C KA queued behind a V. A "V" makes FRONT block up to 2 x
 # 300 ms in readVerLine and relay nothing meanwhile, so NEVER send V while any joint is
 # live or a calibration runs (read_version is for connect time).
 #
@@ -349,7 +352,13 @@ WATCHDOG_QUERY_TRIES = 3  # also the default of start_keepalive_if_watchdog()
 # stops the whole board with an ERR line. A whole "C KA" (or "C WDOG") is never refused as
 # cut short: a late one is accepted and still relayed to LEFT and RIGHT (it still feeds the
 # followers). "ERR C refused (line cut short)" (a run or a malformed C) prints at most once
-# per second.
+# per second, so treat no "CAL ROBOT START" within about 2 s of a C write as "not started",
+# wait a second and send it again, and never wait for an end line without having seen the
+# start. WARN lines are reports, and the quiet-stop line is advisory (parse_quiet_stop_line).
+# Check V's commit against MANIFEST.md on all three boards. A dead host: motors off about
+# 0.75 s + the 0.1 s read timeout + one loop pass after its last write, plus up to 0.6 s on
+# the followers if that write was a C KA queued behind a V. SETUP.md's list (12 items) is
+# the canonical one.
 
 # FRONT's loop must be back at its work before the next C line arrives: a board decides
 # that a C line was CUT SHORT (refused, see below) when it is dispatched 100 ms or more
@@ -433,11 +442,17 @@ EXPECTED_PIN_REVISION = 3
 #     WARN T clamped <names> (to its limits)   a T outside [0, 1] or a Hall inset moved it
 #     WARN T quiet stop <JOINT> err <n> tgt <t>   the T stall guard's quiet stop (PWM
 #       under 60, less than 3 edges in 3 s) cleared that joint's target; <n> is the signed
-#       error left (target - position) and <t> the target, in edges from home. One line
+#       error left (target - position) and <t> the target, in edges from home on the Hall
+#       hip and knee joints and in raw pot ADC counts on a pot joint (the yaws). One line
 #       per stop, from the board that stopped it; a re-sent identical T prints none.
+#       ADVISORY: a follower's line can be lost or spliced in FRONT's receive ring during
+#       a T hold. Parse it with parse_quiet_stop_line (anchored at both ends), accept it
+#       only for a joint the host holds with tgt equal to its own target and, on a Hall
+#       joint, |err| 4-59, confirm with telemetry (PWM 0), and never assume every stop
+#       gets a line (SETUP.md's stand-tool checklist, item 10).
+#     ERR FWD LEFT|RIGHT: line overflow (>337 B), discarded -- see below
 # Every WARN line is a report: the SDK logs it (warning level) and records it for UIs,
 # and no host aborts on it.
-#     ERR FWD LEFT|RIGHT: line overflow (>337 B), discarded -- see below
 # A host that aborts on any ERR line (the stand-net runner, the laptop's C SEEK tool)
 # should treat ERR FWD overflow DURING C as a relay loss in FRONT (its 256-B receive
 # ring dropped bytes and fused two lines), not a board fault. Recommended policy:
@@ -446,6 +461,26 @@ EXPECTED_PIN_REVISION = 3
 # one. The root fix needs an arduino.ino or Makefile change.
 ERR_LINE_PREFIX = "ERR "
 WARN_LINE_PREFIX = "WARN "
+# The quiet-stop report, matched whole: a line spliced with another in FRONT's relay ring
+# does not match (host review round 4, S3-2).
+QUIET_STOP_LINE_RE = re.compile(r"^WARN T quiet stop ([A-Z]{4}) err (-?\d+) tgt (-?\d+)$")
+
+
+def parse_quiet_stop_line(line: Optional[str]) -> Optional[Tuple[str, int, int]]:
+    """(joint, err, tgt) from a whole ``WARN T quiet stop <JOINT> err <n> tgt <t>`` line,
+    else None (any other line, a cut or spliced one, a trailing character).
+
+    The line is advisory: accept it only for a joint this host holds, with ``tgt`` equal
+    to the target it sent (in edges; within 1) and, on a Hall joint, ``|err|`` from 4 to
+    59; confirm it with telemetry (PWM 0); never assume every quiet stop gets a line.
+    """
+    if not isinstance(line, str):
+        return None
+    match = QUIET_STOP_LINE_RE.match(line.rstrip("\r\n"))
+    if match is None:
+        return None
+    return match.group(1), int(match.group(2)), int(match.group(3))
+
 # How many recent ERR/WARN lines the SDK keeps for UIs.
 NOTICE_RECENT_LINES = 64
 

@@ -398,7 +398,7 @@ class TestQuietStopWarnLine:
             assert phrase in row, phrase
         assert "`WARN T quiet stop ...` and every other new line are reports" in _flat(setup_text)
         assert "no host aborts on a `WARN` line" in _flat(setup_text)
-        item = _line(setup_text, "9. **`WARN` lines are reports: log them, never abort on them.**")
+        item = _line(setup_text, "10. **`WARN` lines are reports: log them, never abort on them.**")
         assert "`WARN T quiet stop <JOINT> err <n> tgt <t>`" in item
         stall = _line(setup_text, "| `ERR STALL <name>` |")
         assert "prints nothing" not in stall and "only `WARN T quiet stop`" in stall
@@ -540,3 +540,92 @@ class TestBenchNeverFlashesHallcalBoards:
     def test_setup_step_0_says_so(self, setup_text):
         step0 = _line(setup_text, "0. Before step 1, on every power-up")
         assert "**The bench harness on hallcal boards runs with `--skip-flash --skip-bringup` only**" in step0
+
+
+
+# --- Round 4: the WARN parser and the round-4 docs ------------------------------------------
+
+from firmware import krabby_mcu as _mcu_mod
+
+
+class TestParseQuietStopLine:
+    @pytest.mark.parametrize(
+        "line,expected",
+        [
+            ("WARN T quiet stop FLHL err 25 tgt 425", ("FLHL", 25, 425)),
+            ("WARN T quiet stop FRKL err -20 tgt -380", ("FRKL", -20, -380)),
+            ("WARN T quiet stop FLHY err 7 tgt 512\r\n", ("FLHY", 7, 512)),
+        ],
+    )
+    def test_whole_lines_parse(self, line, expected):
+        assert _mcu_mod.parse_quiet_stop_line(line) == expected
+
+    @pytest.mark.parametrize(
+        "line",
+        [
+            None,
+            "",
+            "WARN T quiet stop FLHL err 25 tgt 4",  # fine as a line, checked by tgt
+            "WARN T quiet stop FLHL err 25 tgt 425 ",  # trailing space
+            "WARN T quiet stop FLHL err 25 tgt 42WARN T quiet stop FRHL err 30 tgt 430",  # spliced
+            "xWARN T quiet stop FLHL err 25 tgt 425",
+            "WARN T quiet stop flhl err 25 tgt 425",
+            "WARN T quiet stop FLHL err 25",
+            "WARN T clamped FLHL (to its limits)",
+            "ERR STALL FLHL",
+        ],
+    )
+    def test_other_lines_do_not(self, line):
+        result = _mcu_mod.parse_quiet_stop_line(line)
+        if line == "WARN T quiet stop FLHL err 25 tgt 4":
+            assert result == ("FLHL", 25, 4)  # well formed: the host's tgt check rejects it
+        else:
+            assert result is None
+
+    def test_the_regex_is_the_documented_one(self, setup_text):
+        assert _mcu_mod.QUIET_STOP_LINE_RE.pattern == r"^WARN T quiet stop ([A-Z]{4}) err (-?\d+) tgt (-?\d+)$"
+        assert "`^WARN T quiet stop ([A-Z]{4}) err (-?\\d+) tgt (-?\\d+)$`" in _flat(setup_text)
+
+
+class TestRound4Docs:
+    def _watchdog(self, setup_text):
+        start = setup_text.index("**Host-silence watchdog and keep-alive (fw3)**")
+        return _flat(setup_text[start : setup_text.index("**Status lines**", start)])
+
+    def test_the_warn_units(self, setup_text, glossary_text, mcu_src):
+        row = _line(setup_text, "| `WARN T quiet stop <name> err <n> tgt <t>` |")
+        assert "edges from home on the Hall hip and knee joints, raw pot ADC counts on a pot joint (the yaws)" in row
+        assert "**advisory**" in row
+        assert "raw pot ADC counts on a pot joint, the yaws" in _line(glossary_text, "| **Quiet stop (T)** |")
+        assert "raw pot ADC counts on a pot joint (the yaws)" in _flat(mcu_src)
+
+    def test_the_checklist_has_the_round_4_items(self, setup_text):
+        wd = self._watchdog(setup_text)
+        for phrase in (
+            "9. **A `C` that does not start.**",
+            "**Treat no `CAL ROBOT START` within about 2 s of a `C` write as \"not started\"**",
+            "**Never wait for a run's end line without having seen its start.**",
+            "10. **`WARN` lines are reports: log them, never abort on them.**",
+            "on a Hall joint, send a target 60 or more edges away",
+            "`|err|` from 4 to 59",
+            "confirm it with telemetry (PWM 0 on that joint)",
+            "**never assume every stop gets a line**",
+            "11. **Check `V`'s commit against `MANIFEST.md`**",
+            "12. **The dead-host bound.**",
+            "**up to 0.6 s more on the followers if that last write was a `C KA` queued behind a `V`**",
+        ):
+            assert phrase in wd, phrase
+
+    def test_the_stop_latency_bullet_gives_the_dead_host_bound(self, setup_text):
+        b = _line(setup_text, "- **Stop latency, last host line to motors off")
+        assert "**Dead host:** from a host's death to motors off is 0.75 s + the 0.1 s read timeout" in b
+
+    def test_step_6_notes_the_first_press_of_key_0(self, setup_text):
+        step6 = _line(setup_text, "6. Then Neutral for the whole robot.")
+        assert "**Holding menu key `0`**" in step6 and "about **1.5 s after the press**" in step6
+
+    def test_decisions_points_to_the_one_checklist(self):
+        text = (ROOT / "firmware" / "fixround-outputs" / "hallcal-1130" / "DECISIONS.md").read_text(encoding="utf-8")
+        assert "**Stand-tool checklist:** the canonical list is SETUP.md's watchdog section (12 items" in text
+        assert "**Stand-tool checklist** (for the laptop's stand driver" not in text
+        assert "**That margin holds only at the default `c1_push_s` = 0.5 s**" in text
