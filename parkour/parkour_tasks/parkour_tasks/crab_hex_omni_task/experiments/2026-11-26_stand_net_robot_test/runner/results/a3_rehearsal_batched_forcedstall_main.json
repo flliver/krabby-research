@@ -1,0 +1,557 @@
+{
+ "python": "3.12.3",
+ "delivery": "batched",
+ "load": 0,
+ "force_step_stall": true,
+ "sessions": {
+  "main": {
+   "strokes": {
+    "FLKL": 765,
+    "FRKL": 785,
+    "RLKL": 790,
+    "MLKL": 801,
+    "RRKL": 780,
+    "MRKL": 770
+   },
+   "checks": {
+    "boot_lines_before_seek_ignored": {
+     "pass": true,
+     "note": "a boot banner + ROLE_HINT injected before C SEEK did not abort"
+    },
+    "homes_recovered_nonzero": {
+     "pass": true,
+     "homes": {
+      "FLHL": 416.0,
+      "FRHL": 380.0,
+      "MLHL": 398.0,
+      "MRHL": 390.0,
+      "RLHL": 400.0,
+      "RRHL": 379.0,
+      "FLKL": -492.0,
+      "FRKL": -493.0,
+      "MLKL": -474.0,
+      "MRKL": -457.0,
+      "RLKL": -480.0,
+      "RRKL": -503.0
+     }
+    },
+    "version_line": {
+     "pass": true
+    },
+    "shadow_sends_no_T": {
+     "pass": true,
+     "shadow_steps": 41
+    },
+    "hold_resends_fixed_targets": {
+     "pass": true,
+     "n_T": 30
+    },
+    "bridge_oracle_0.80": {
+     "pass": true,
+     "t_line": "T FLHL 0.371 FLKL 0.599 FRHL 0.371 FRKL 0.610 MLHL 0.371 MLKL 0.617 MRHL 0.371 MRKL 0.602 RLHL 0.371 RLKL 0.612 RRHL 0.3",
+     "fw_minus_oracle": {
+      "FLHL": -0.8999999999999773,
+      "FRHL": -0.8999999999999773,
+      "MLHL": -0.8999999999999773,
+      "MRHL": -0.8999999999999773,
+      "RLHL": -0.8999999999999773,
+      "RRHL": -0.8999999999999773,
+      "FLKL": 0.5,
+      "FRKL": 0.5,
+      "MLKL": 0.5,
+      "MRKL": 0.5,
+      "RLKL": 0.5,
+      "RRKL": 0.5
+     },
+     "plant_minus_target": {
+      "FLHL": 19.2,
+      "FRHL": 19.2,
+      "MLHL": 19.2,
+      "MRHL": 19.2,
+      "RLHL": 19.2,
+      "RRHL": 19.2,
+      "FLKL": 18.6,
+      "FRKL": 18.6,
+      "MLKL": 18.6,
+      "MRKL": 18.6,
+      "RLKL": 18.6,
+      "RRKL": 18.6
+     }
+    },
+    "bridge_oracle_0.9134": {
+     "pass": true,
+     "t_line": "T FLHL 0.500 FLKL 0.491 FRHL 0.500 FRKL 0.504 MLHL 0.500 MLKL 0.514 MRHL 0.500 MRKL 0.494 RLHL 0.500 RLKL 0.507 RRHL 0.5",
+     "fw_minus_oracle": {
+      "FLHL": -0.5,
+      "FRHL": -0.5,
+      "MLHL": -0.5,
+      "MRHL": -0.5,
+      "RLHL": -0.5,
+      "RRHL": -0.5,
+      "FLKL": 0.5,
+      "FRKL": 0.5,
+      "MLKL": 0.5,
+      "MRKL": 0.5,
+      "RLKL": 0.5,
+      "RRKL": 0.5
+     },
+     "plant_minus_target": {
+      "FLHL": -19.0,
+      "FRHL": -19.0,
+      "MLHL": -19.0,
+      "MRHL": -19.0,
+      "RLHL": -19.0,
+      "RRHL": -19.0,
+      "FLKL": -18.8,
+      "FRKL": -18.8,
+      "MLKL": -18.8,
+      "MRKL": -18.8,
+      "RLKL": -18.8,
+      "RRKL": -18.8
+     }
+    },
+    "obs_readback_oracle_0.80": {
+     "pass": true,
+     "hip": [
+      -0.1998,
+      -0.1998,
+      -0.1998,
+      -0.1998,
+      -0.1998,
+      -0.1998
+     ],
+     "knee": [
+      0.1805,
+      -0.1802,
+      0.1805,
+      -0.1829,
+      0.1829,
+      -0.1828
+     ],
+     "want_hip": -0.1993,
+     "want_knee": [
+      0.181,
+      -0.181,
+      0.181,
+      -0.181,
+      0.181,
+      -0.181
+     ]
+    },
+    "operator_h": {
+     "pass": true,
+     "line": "H sent (operator). Disarmed: 'arm' to re-arm.",
+     "latency_s": 0.1,
+     "h_on_wire_s": 0.009,
+     "t_after_h": 0,
+     "rearm_refusals": 0,
+     "t_after_rearm_before_mode": 0
+    },
+    "rule_err_line": {
+     "pass": true,
+     "line": "ABORT -> H sent: err_line: ERR STALL FLHL",
+     "latency_s": 0.108,
+     "h_on_wire_s": 0.014,
+     "t_after_h": 0,
+     "rearm_refusals": 0,
+     "t_after_rearm_before_mode": 0
+    },
+    "rule_err_fwd_armed": {
+     "pass": true,
+     "line": "ABORT -> H sent: err_fwd_armed: ERR FWD RIGHT: line overflow (>337 B), discarded (a follower line was lost while armed: it may have been an ERR STALL)",
+     "latency_s": 0.384,
+     "h_on_wire_s": 0.29,
+     "t_after_h": 0,
+     "rearm_refusals": 0,
+     "t_after_rearm_before_mode": 0
+    },
+    "err_fwd_disarmed_is_counted_not_an_h": {
+     "pass": true,
+     "h": 0,
+     "events": [
+      "line_err_fwd"
+     ]
+    },
+    "rule_boot_banner": {
+     "pass": true,
+     "line": "ABORT -> H sent: boot_or_role: Krabby Ready Rev3. FLHY",
+     "latency_s": 0.106,
+     "h_on_wire_s": 0.01,
+     "t_after_h": 0,
+     "rearm_refusals": 0,
+     "t_after_rearm_before_mode": 0
+    },
+    "rule_role_line": {
+     "pass": true,
+     "line": "ABORT -> H sent: boot_or_role: ROLE:LEFT",
+     "latency_s": 0.153,
+     "h_on_wire_s": 0.058,
+     "t_after_h": 0,
+     "rearm_refusals": 0,
+     "t_after_rearm_before_mode": 0
+    },
+    "rule_sens_left_E": {
+     "pass": true,
+     "line": "ABORT -> H sent: sens_left_E: FLHL E->x",
+     "latency_s": 0.214,
+     "h_on_wire_s": 0.119,
+     "t_after_h": 0,
+     "rearm_refusals": 0,
+     "t_after_rearm_before_mode": 0
+    },
+    "rule_nan_position": {
+     "pass": true,
+     "line": "ABORT -> H sent: nan_position: FLHL; nan_position: FLHL; nan_position: FLHL",
+     "latency_s": 0.318,
+     "h_on_wire_s": 0.221,
+     "t_after_h": 0,
+     "rearm_refusals": 0,
+     "t_after_rearm_before_mode": 0
+    },
+    "rule_follower_age": {
+     "pass": true,
+     "line": "ABORT -> H sent: telemetry_age: LEFT: no line for 5 FRONT frames (limit 3, ~255 ms of board time)",
+     "latency_s": 0.45,
+     "h_on_wire_s": 0.357,
+     "t_after_h": 0,
+     "rearm_refusals": 0,
+     "t_after_rearm_before_mode": 0
+    },
+    "rule_loop_stall": {
+     "pass": true,
+     "line": "ABORT -> H sent: loop_stall: 351 ms between runner loop passes (limit 100 ms)",
+     "latency_s": 0.451,
+     "h_on_wire_s": 0.351,
+     "t_after_h": 0,
+     "rearm_refusals": 0,
+     "t_after_rearm_before_mode": 0
+    },
+    "c1_knee_t_refused_with_its_hip_out": {
+     "pass": true,
+     "refusals": 3,
+     "t_lines": 0
+    },
+    "rule_wrong_way": {
+     "pass": true,
+     "line": "ABORT -> H sent: wrong_way: FLHL error 166 > planned travel 137 + stop band 20 + margin 6",
+     "latency_s": 1.114,
+     "h_on_wire_s": 1.018,
+     "t_after_h": 0,
+     "rearm_refusals": 0,
+     "t_after_rearm_before_mode": 0
+    },
+    "rule_envelope_table": {
+     "pass": true,
+     "line": "ABORT -> H sent: wrong_way: FLHL error grew to 61 (min 0) past the stop band 20 with the target still; envelope: FLHL measured 595 > table limit 560 + 20",
+     "latency_s": 0.377,
+     "h_on_wire_s": 0.283,
+     "t_after_h": 0,
+     "rearm_refusals": 0,
+     "t_after_rearm_before_mode": 0
+    },
+    "rule_pre_stall_step_target": {
+     "pass": true,
+     "line": "ABORT -> H sent: pre_stall: FLHL PWM >= 60 with 0 edges over 0.52 s",
+     "latency_s": 0.827,
+     "h_on_wire_s": 1.643,
+     "t_after_h": 0
+    },
+    "step_target_pre_stall_before_firmware_stall": {
+     "pass": true,
+     "err_stall_lines": [
+      "ERR STALL FLHL"
+     ],
+     "sens_FLHL": [
+      "SENS FRONT FLHY:? FLHL:x FLKL:E FRHY:? FRHL:E FRKL:E"
+     ],
+     "pre_stall_after_s": 0.52,
+     "note": "the firmware won (T4-4, deferred); listed under accommodations"
+    },
+    "ramped_blocked_joint_aborts": {
+     "pass": true,
+     "first": "err_line",
+     "expected": "ERR STALL first (PLAN)",
+     "err_stall_lines": [
+      "ERR STALL FLHL"
+     ],
+     "line": "SAY ABORT -> H sent: err_line: ERR STALL FLHL; sens_left_E: FLHL E->x; nan_position: FLHL; err_line: ERR T refused FLHL (no position); nan_position: FLHL"
+    },
+    "s2_lost_h_is_caught_and_resent": {
+     "pass": true,
+     "dropped": 3,
+     "still_driven": [
+      "SAY !!! STILL DRIVEN - CUT POWER: ['FLHL'] still drive after H (H re-sent) !!!"
+     ],
+     "driven_at_end": [],
+     "h_on_wire_after": 4
+    },
+    "m1_arm_refused_after_a_dirty_watch": {
+     "pass": true,
+     "line": "SAY STOP AND ASK (H sent): after the last H a joint kept driving or was not verified ({'clean': False, 'driven': ['FLHL', 'FLKL', 'FRHL', 'FRKL', 'MLHL', 'MLKL'",
+     "h_after": 3,
+     "t_after": 0
+    },
+    "c1_timed_jogs": {
+     "pass": true,
+     "jogs": [
+      {
+       "pwm": 80,
+       "h_after_s": 0.5
+      },
+      {
+       "pwm": 100,
+       "h_after_s": 0.5
+      },
+      {
+       "pwm": 128,
+       "h_after_s": 0.5
+      },
+      {
+       "pwm": 150,
+       "h_after_s": 0.5
+      }
+     ],
+     "pre_stall_logged_not_aborted": [
+      [],
+      [],
+      [],
+      []
+     ],
+     "aborts": []
+    },
+    "c1_loaded_step_breaks_away": {
+     "pass": true,
+     "loaded": {
+      "step_edges": 64,
+      "from": 534.0,
+      "to": 470.0,
+      "broke_away": true,
+      "pwm_at_breakaway": -56,
+      "final_counts": 489.0,
+      "t": 1796099920.637228,
+      "kind": "c1_loaded_step"
+     }
+    },
+    "rule_tilt_floor": {
+     "pass": true,
+     "line": "ABORT -> H sent: tilt: roll +0.150 pitch -0.000 rad (limit 0.1)",
+     "latency_s": 0.413,
+     "h_on_wire_s": 0.313,
+     "t_after_h": 0,
+     "rearm_refusals": 0,
+     "t_after_rearm_before_mode": 0
+    },
+    "floor_lagging_hip_aborts": {
+     "pass": true,
+     "line": "ABORT -> H sent: residual: at or past the 0.25 floor residual limit: [('FLHL', 0.28), ('FLKL', -0.28)]",
+     "latency_s": 1.008,
+     "h_on_wire_s": 0.915,
+     "t_after_h": 0
+    },
+    "floor_lagging_hip_rule_is_residual_or_leg_spread": {
+     "pass": true,
+     "first": [
+      "residual: at or past the 0.25 floor residual limit: [('FLHL', 0.28), ('FLKL', -0.28)]"
+     ]
+    },
+    "s4_floor_raw_step_refused_after_floor_h": {
+     "pass": true,
+     "refusals": 5,
+     "t_lines": 0,
+     "hips_at_h": [
+      414,
+      414,
+      414,
+      414,
+      414,
+      414
+     ],
+     "h_line": "H sent (operator). Disarmed: 'arm' to re-arm.",
+     "want_hip_0_80": 396.9,
+     "ramps": [
+      {
+       "attempt": 0,
+       "plant_breakaway_pwm": 60,
+       "aborted": null,
+       "max_residual": 0.195
+      }
+     ]
+    },
+    "rule_floor_envelope_commanded": {
+     "pass": true,
+     "line": "ABORT -> H sent: bridge: commanded hip outside the floor envelope 337-594 counts: {'FLHL': 334.6, 'FRHL': 334.6, 'MLHL': 334.6, 'MRHL': 334.6, 'RLHL': 334.6, 'RRHL': 334.6}",
+     "latency_s": 2.008,
+     "h_on_wire_s": 1.913,
+     "t_after_h": 0
+    },
+    "rehome_from_floor_stage": {
+     "pass": true,
+     "aborts": []
+    },
+    "err_fwd_during_c_seek_no_h": {
+     "pass": true,
+     "h_during_seek": 0
+    },
+    "exit_quit": {
+     "pass": true,
+     "rc": 0,
+     "h_after_quit": 4
+    },
+    "no_torn_lines": {
+     "pass": true,
+     "torn": 0,
+     "first": []
+    }
+   },
+   "seek_wall_s": 11.05245327949524,
+   "b2_blocked_quiet_stop_prompts": 0,
+   "step_blocked_home_lost": true,
+   "accommodations": [
+    "T4-4 (deferred): on B2's blocked step target the firmware's ERR STALL beat the runner's pre-stall H (the runner fired after 0.52 s of PWM >= 60; home cleared); re-homed [forced: --force-step-stall]",
+    "rule_floor_envelope_commanded: the floor residual rule fired first (ABORT -> H sent: residual: at or past the 0.25 floor residual limit: [('FLHL', 0.269), ('FLKL', -0.268)]); redone with the plant breaking away at PWM 25"
+   ],
+   "ramped_blocked_first": "err_line",
+   "ramped_blocked_home_lost": true,
+   "floor_lagging_hip_first_rule": [
+    "residual: at or past the 0.25 floor residual limit: [('FLHL', 0.28), ('FLKL', -0.28)]"
+   ],
+   "floor_080_ramp": [
+    {
+     "attempt": 0,
+     "plant_breakaway_pwm": 60,
+     "aborted": null,
+     "max_residual": 0.195
+    }
+   ],
+   "plant_fallbacks": 856,
+   "batched_delivery": {
+    "batches": 1765,
+    "gap_p50_s": 0.158,
+    "gap_max_s": 0.42,
+    "seed": 116747891,
+    "offset": 4532
+   },
+   "service_gaps": {
+    "over_30ms": 35,
+    "armed_over_30ms": 1,
+    "max_armed": [
+     0.3512,
+     true,
+     "run"
+    ],
+    "top_armed": [
+     [
+      0.3512,
+      true,
+      "run"
+     ]
+    ],
+    "recorder_rows_dropped": 0,
+    "err_fwd": {
+     "LEFT": 1,
+     "RIGHT": 2
+    },
+    "batches": {
+     "gaps_s": {
+      "n": 1753,
+      "p50": 0.15777707798406482,
+      "p99": 0.3304511340102181,
+      "max": 0.4202006449922919,
+      "p95": 0.3297887980006635
+     },
+     "lines_per_batch": {
+      "n": 1753,
+      "p50": 10,
+      "p99": 81,
+      "max": 106,
+      "p95": 50
+     },
+     "span_s": {
+      "n": 1753,
+      "p50": 0.003661185037344694,
+      "p99": 0.034302448970265687,
+      "max": 0.04387595399748534,
+      "p95": 0.020761621999554336
+     }
+    },
+    "dist_all": {
+     "n": 87510,
+     "p50": 0.0035,
+     "p99": 0.0045,
+     "p999": 0.005,
+     "max": 0.3512,
+     "over_limit": 35,
+     "limit_s": 0.1
+    },
+    "dist_armed": {
+     "n": 45230,
+     "p50": 0.0035,
+     "p99": 0.0045,
+     "p999": 0.005,
+     "max": 0.3512,
+     "over_limit": 1,
+     "limit_s": 0.1
+    },
+    "t": 1796100008.3037646,
+    "kind": "service_gaps"
+   },
+   "injected_stalls": 1
+  }
+ },
+ "n_pass": 37,
+ "n_checks": 37,
+ "failed": [],
+ "wall_s": 276.8,
+ "service_gaps": {
+  "per_session": {
+   "main": {
+    "armed": {
+     "n": 45230,
+     "p50": 0.0035,
+     "p99": 0.0045,
+     "p999": 0.005,
+     "max": 0.3512,
+     "over_limit": 1,
+     "limit_s": 0.1
+    },
+    "all": {
+     "n": 87510,
+     "p50": 0.0035,
+     "p99": 0.0045,
+     "p999": 0.005,
+     "max": 0.3512,
+     "over_limit": 35,
+     "limit_s": 0.1
+    },
+    "injected_stalls": 1,
+    "armed_max_without_injected_s": 0.005,
+    "armed_over_limit_without_injected": 0,
+    "loop_stall_retries": []
+   }
+  },
+  "worst": {
+   "armed_max_without_injected_s": 0.005,
+   "armed_p99_max_s": 0.0045,
+   "armed_p50_max_s": 0.0035,
+   "armed_over_limit_without_injected": 0,
+   "injected_stalls": 1
+  }
+ },
+ "floor_080_ramp": [
+  {
+   "attempt": 0,
+   "plant_breakaway_pwm": 60,
+   "aborted": null,
+   "max_residual": 0.195
+  }
+ ],
+ "accommodations": {
+  "main": [
+   "T4-4 (deferred): on B2's blocked step target the firmware's ERR STALL beat the runner's pre-stall H (the runner fired after 0.52 s of PWM >= 60; home cleared); re-homed [forced: --force-step-stall]",
+   "rule_floor_envelope_commanded: the floor residual rule fired first (ABORT -> H sent: residual: at or past the 0.25 floor residual limit: [('FLHL', 0.269), ('FLKL', -0.268)]); redone with the plant breaking away at PWM 25"
+  ]
+ },
+ "standing_harness_settings": {
+  "leg_spread": "the plant breaks away at PWM 30 (robot 60-80): isolates the spread from the floor residual, which the stale batched observation drives toward 0.25 first"
+ }
+}
