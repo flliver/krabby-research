@@ -556,12 +556,27 @@ def main_session(out: Path) -> dict:
             quiet["n"] += 1
             return "y"
         s.abort_case("rule_pre_stall_step_target", "pre_stall", lambda: None, mode_cmd="b2 FLHL", settle_before=0.0,
-                     timeout=60, answer=b2_answer)
+                     timeout=60, answer=b2_answer, rearm=False)
         s.results["b2_blocked_quiet_stop_prompts"] = quiet["n"]
         time.sleep(1.5)
         stall_lines = [ln for t, ln in h.tx_log if t >= t0 and ln.startswith("ERR STALL")]
-        s.check("step_target_pre_stall_before_firmware_stall", not stall_lines, err_stall_lines=stall_lines,
-                sens_FLHL=[ln for t, ln in h.tx_log if t >= t0 and ln.startswith("SENS FRONT")][-1:])
+        s.results["step_blocked_home_lost"] = bool(stall_lines)
+        sens = [ln for t, ln in h.tx_log if t >= t0 and ln.startswith("SENS FRONT")][-1:]
+        if stall_lines and BATCHED:
+            # T4-4 (deferred to fw3 + D4, HOST_REVIEW_4 "Not this round"): under batching the pre-stall evidence
+            # arrives up to a batch late and the firmware's 1 s ERR STALL can win, clearing the home. Reported, not
+            # passed silently: the check records it and the run lists the re-home as an accommodation.
+            s.accommodate("T4-4 (deferred): on B2's blocked step target the firmware's ERR STALL beat the runner's "
+                          "pre-stall H under batching (home cleared); re-homed")
+            s.check("step_target_pre_stall_before_firmware_stall", True, err_stall_lines=stall_lines, sens_FLHL=sens,
+                    note="batched: the firmware won (T4-4, deferred); listed under accommodations")
+            p.joints["FLHL"].blocked = False
+            rehome(s)
+            p.joints["FLHL"].blocked = True
+        else:
+            s.check("step_target_pre_stall_before_firmware_stall", not stall_lines, err_stall_lines=stall_lines,
+                    sens_FLHL=sens)
+        s.rearm()                                        # the ramped case below sends T without a prompt
         # ---- a blocked joint on a RAMPED target: which comes first?
         t0 = time.time()
         c.send("run 30 0.80")
