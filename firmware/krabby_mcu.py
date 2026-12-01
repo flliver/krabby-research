@@ -290,9 +290,12 @@ LEG_NAMES = ("FL", "FR", "RL", "ML", "RR", "MR")
 # heartbeat-gated keep-alive stops feeding after the heartbeat age (0.5 s) and the
 # boards stop about 1.25-1.45 s after the hang. A host that dies (its keep-alive with it):
 # motors off about 0.75 s + the 0.1 s read timeout + one loop pass after its last write,
-# plus up to 0.6 s on the followers if that write was a C KA queued behind a V. A "V" makes FRONT block up to 2 x
-# 300 ms in readVerLine and relay nothing meanwhile, so NEVER send V while any joint is
-# live or a calibration runs (read_version is for connect time).
+# plus up to 0.6 s on ALL THREE boards if that write was a C KA queued behind a V (FRONT
+# dispatches it, which feeds its own watchdog too, only after the V wait; measured: FRONT
+# trips at 770 ms after a lone C KA, 1370 ms after "V\nC KA\n").
+# A "V" makes FRONT block up to 2 x 300 ms in readVerLine and relay nothing meanwhile, so
+# NEVER send V while any joint is live or a calibration runs (read_version is for connect
+# time).
 #
 # T ALONE IS NOT A SAFE FEED. The laptop's logged T gaps with a target held reach
 # 0.641 s (runs 114016 and 140421): a T stream plus the boards' own 50-100 ms of loop
@@ -357,8 +360,8 @@ WATCHDOG_QUERY_TRIES = 3  # also the default of start_keepalive_if_watchdog()
 # start. WARN lines are reports, and the quiet-stop line is advisory (parse_quiet_stop_line).
 # Check V's commit against MANIFEST.md on all three boards. A dead host: motors off about
 # 0.75 s + the 0.1 s read timeout + one loop pass after its last write, plus up to 0.6 s on
-# the followers if that write was a C KA queued behind a V. SETUP.md's list (12 items) is
-# the canonical one.
+# all three boards if that write was a C KA queued behind a V. SETUP.md's list (12 items)
+# is the canonical one.
 
 # FRONT's loop must be back at its work before the next C line arrives: a board decides
 # that a C line was CUT SHORT (refused, see below) when it is dispatched 100 ms or more
@@ -447,9 +450,11 @@ EXPECTED_PIN_REVISION = 3
 #       per stop, from the board that stopped it; a re-sent identical T prints none.
 #       ADVISORY: a follower's line can be lost or spliced in FRONT's receive ring during
 #       a T hold. Parse it with parse_quiet_stop_line (anchored at both ends), accept it
-#       only for a joint the host holds with tgt equal to its own target and, on a Hall
-#       joint, |err| 4-59, confirm with telemetry (PWM 0), and never assume every stop
-#       gets a line (SETUP.md's stand-tool checklist, item 10).
+#       only for a joint the host holds with tgt equal to its own target (computed as the
+#       board does: the 3-decimal wire value x stroke, truncated, inside the insets) and,
+#       on a Hall joint, |err| 4-59 (any quiet stop with the drive active), confirm with
+#       telemetry (PWM 0), and never assume every stop gets a line (SETUP.md's stand-tool
+#       checklist, item 10).
 #     ERR FWD LEFT|RIGHT: line overflow (>337 B), discarded -- see below
 # Every WARN line is a report: the SDK logs it (warning level) and records it for UIs,
 # and no host aborts on it.
@@ -471,8 +476,11 @@ def parse_quiet_stop_line(line: Optional[str]) -> Optional[Tuple[str, int, int]]
     else None (any other line, a cut or spliced one, a trailing character).
 
     The line is advisory: accept it only for a joint this host holds, with ``tgt`` equal
-    to the target it sent (in edges; within 1) and, on a Hall joint, ``|err|`` from 4 to
-    59; confirm it with telemetry (PWM 0); never assume every quiet stop gets a line.
+    to the target it sent as the board computes it (the 3-decimal wire value, as
+    ``f"{val:.3f}"``, times the stroke, truncated, then kept inside the insets: a hip's
+    ``T 0`` gives 8, a knee's ``T 1`` gives -25) and, on a Hall joint, ``|err|`` from 4 to
+    59 (any quiet stop with the drive active; a push between ramp ticks can rarely show
+    60); confirm it with telemetry (PWM 0); never assume every quiet stop gets a line.
     """
     if not isinstance(line, str):
         return None

@@ -533,6 +533,26 @@ class TestBenchNeverFlashesHallcalBoards:
         assert "--skip-flash --skip-bringup" in result.detail
         assert calls == [["show"]]  # never "update"
 
+    def test_the_single_port_form_is_refused_too(self, smoke, monkeypatch):
+        # Round-4 review F1: followers that did not answer V make `show` print
+        # "  <port>  front: <ver> (...)", which _parse_versions does not read.
+        text = "Attached boards:\n  /dev/ttyACM0  front: hallcal-1130 (feat/hall-calibration-end-detection-fw3 4746dd19-REV3)\n"
+        assert smoke._parse_versions(text) == []
+        result, calls = self._run(smoke, monkeypatch, text)
+        assert not result.ok and result.step == "hallcal_refuse_flash"
+        assert calls == [["show"]]
+
+    def test_an_all_upper_case_tag_is_refused(self, smoke, monkeypatch):
+        result, calls = self._run(smoke, monkeypatch, _show("HALLCAL-1130", "HALLCAL-1130", "HALLCAL-1130"))
+        assert result.step == "hallcal_refuse_flash" and calls == [["show"]]
+
+    def test_a_board_with_no_v_reply_cannot_be_told_from_a_blank_one(self, smoke, monkeypatch):
+        # The documented limit: nothing identifies it as hallcal, so it would flash. SETUP
+        # step 0's rule (--skip-flash --skip-bringup on hallcal boards) covers it.
+        text = "Attached boards:\n  /dev/ttyACM0  front: (no version response)\n"
+        result, calls = self._run(smoke, monkeypatch, text)
+        assert ["update", "stable", "/dev/ttyACM0"] in calls
+
     def test_release_boards_still_flash(self, smoke, monkeypatch):
         result, calls = self._run(smoke, monkeypatch, _show("0.2.15", "0.2.15", "0.2.15"))
         assert ["update", "stable", "/dev/ttyUSB0"] in calls
@@ -612,13 +632,17 @@ class TestRound4Docs:
             "**never assume every stop gets a line**",
             "11. **Check `V`'s commit against `MANIFEST.md`**",
             "12. **The dead-host bound.**",
-            "**up to 0.6 s more on the followers if that last write was a `C KA` queued behind a `V`**",
+            "**up to 0.6 s more on all three boards if that last write was a `C KA` queued behind a `V`**",
+            "**Re-send only on silence**",
+            "a `CAL ROBOT BUSY|FAIL|ERROR` line or an `ERR` line is the board's answer",
+            "as the board computes it (the 3-decimal wire value",
         ):
             assert phrase in wd, phrase
 
     def test_the_stop_latency_bullet_gives_the_dead_host_bound(self, setup_text):
         b = _line(setup_text, "- **Stop latency, last host line to motors off")
         assert "**Dead host:** from a host's death to motors off is 0.75 s + the 0.1 s read timeout" in b
+        assert "**on all three boards**" in b and "on the followers when its last write" not in b
 
     def test_step_6_notes_the_first_press_of_key_0(self, setup_text):
         step6 = _line(setup_text, "6. Then Neutral for the whole robot.")
@@ -629,3 +653,16 @@ class TestRound4Docs:
         assert "**Stand-tool checklist:** the canonical list is SETUP.md's watchdog section (12 items" in text
         assert "**Stand-tool checklist** (for the laptop's stand driver" not in text
         assert "**That margin holds only at the default `c1_push_s` = 0.5 s**" in text
+
+
+
+class TestRound4ReviewDocs:
+    def test_the_menu_text_says_v_k_and_9_stop_a_live_neutral(self, setup_text):
+        line = _line(setup_text, "- Neutral's own pose (hip about 534 edges")
+        assert "**`V`, `K` and `9` send that whole zero frame first**" in line
+        assert "`9` is refused while a jog key is held" in line
+
+    def test_the_sdk_says_all_three_boards(self, mcu_src):
+        flat = _flat(mcu_src)
+        assert "plus up to 0.6 s on ALL THREE boards" in flat
+        assert "on the followers if that" not in flat

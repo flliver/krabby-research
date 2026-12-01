@@ -1466,3 +1466,38 @@ class TestALiveNeutralStopsBeforeVKAnd9:
         tail = self._after_neutral(mcu.order)
         last_t = len(tail) - 1 - tail[::-1].index("T")
         assert all(x == "T" for x in tail[: last_t + 1]), tail
+
+
+# --- round-4 review F4: 9 never sends C with a jog running ------------------------------------
+
+
+class TestNineNeverGoesBehindAJog:
+    def test_9_with_a_jog_key_held_is_refused_once_and_the_jog_keeps_its_frame(self, monkeypatch, capsys):
+        mcu = _GateMcu([_on()])
+        _run_menu(monkeypatch, [lambda m, p: None] * 4, initial_pressed={"9", "q"}, mcu=mcu)
+        assert not any(e[0] == "cal" for e in mcu.events)
+        frames = mcu.jog_frames()
+        assert frames and all(f["FLKL"] == menu.JOG_PWM for f in frames)
+        assert capsys.readouterr().out.count(menu.CALIBRATE_REFUSED_WHILE_JOGGING) == 1
+
+    def test_a_jog_released_just_before_9_is_stopped_before_the_c(self, monkeypatch):
+        def swap(m, p):
+            p.discard("q")
+            p.add("9")
+
+        mcu = _GateMcu([_on()])
+        _run_menu(monkeypatch, [swap, lambda m, p: p.clear(), lambda m, p: None],
+                  initial_pressed={"q"}, mcu=mcu)
+        kinds = [(e[0], e[1] if e[0] == "jog" else None) for e in mcu.events if e[0] in ("jog", "cal")]
+        cal_at = next(i for i, k in enumerate(kinds) if k[0] == "cal")
+        assert kinds[cal_at - 1] == ("jog", {"FLKL": 0}), kinds[: cal_at + 1]
+
+    def test_9_alone_sends_no_frame_before_the_c(self, monkeypatch):
+        mcu = _GateMcu([_on()])
+        _run_menu(monkeypatch, [lambda m, p: p.clear(), lambda m, p: None], initial_pressed={"9"}, mcu=mcu)
+        before = []
+        for e in mcu.events:
+            if e[0] == "cal":
+                break
+            before.append(e)
+        assert not any(e[0] == "jog" for e in before)

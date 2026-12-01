@@ -137,6 +137,11 @@ NEUTRAL_REFUSED_WHILE_JOGGING = (
     "Neutral refused while a jog key is held: release the jog key, then press 0 "
     "(a jog frame clears every T target, so a stuck joint would never stop with ERR STALL)"
 )
+# Round-4 review F4: 9 with a jog key held (or within the hold window after one) sent C
+# with the jog still running; a refused C left it running on the keep-alive.
+CALIBRATE_REFUSED_WHILE_JOGGING = (
+    "Calibrate (9) refused while a jog key is held: release the jog key, then press 9"
+)
 V_REFUSED_WHILE_LIVE = (
     "V refused: never send it while a joint is live or a calibration runs "
     "(it makes FRONT stop relaying and can trip a follower's watchdog)"
@@ -435,6 +440,7 @@ def main():
         hip_check_armed = False  # HOST-1: set by a failed/aborted run or a jog abort
         hip_check_reason = ""
         refusal_note = None  # last gate refusal printed, so a held key prints it once
+        calibrate_note = None  # the 9-while-jogging refusal, printed once per press of 9
         notice_seen = getattr(mcu, "notice_line_count", 0)
         notice_seen = notice_seen if isinstance(notice_seen, int) else 0
         trip_hinted = False
@@ -613,6 +619,14 @@ def main():
                 continue
             neutral_note = None
             if is_pressed("9") and not cal_watch.active:
+                if any(is_pressed(k) for k in EXTEND_KEYS + RETRACT_KEYS):
+                    # Refused (once per press), as V, K and 0 are: the jog keeps its frame.
+                    if calibrate_note != CALIBRATE_REFUSED_WHILE_JOGGING:
+                        print(CALIBRATE_REFUSED_WHILE_JOGGING)
+                    calibrate_note = CALIBRATE_REFUSED_WHILE_JOGGING
+                    send_jog_frame(only_if_needed=True)  # the held jog key keeps its frame
+                    _debounce(heartbeat)
+                    continue
                 gate = calibrate_gate(
                     status=wdog_status,
                     keepalive_running=_keepalive_running(mcu),
@@ -628,8 +642,9 @@ def main():
                     _debounce(heartbeat)
                     continue
                 refusal_note = None
-                if neutral_live:
-                    send_jog_frame(only_if_needed=True, stop_neutral=True)  # Neutral stops before C
+                # A jog key released just before 9 stops its joints, and a live Neutral
+                # stops, before the C goes out (nothing is sent when nothing runs).
+                send_jog_frame(only_if_needed=True, stop_neutral=True)
                 print("WARNING: This moves the hips and knees to find their limits, one")
                 print("joint at a time (curl first, then a sweep; yaw is not moved).")
                 print("Run it with the robot on its stand. A hip or knee resting fully curled")
@@ -656,6 +671,7 @@ def main():
                 # heartbeat age limit and could log a false "Keep-alive paused" error.
                 _debounce(heartbeat)
                 continue
+            calibrate_note = None
             if is_pressed("v"):
                 if cal_watch.active or any(is_pressed(k) for k in EXTEND_KEYS + RETRACT_KEYS):
                     print(V_REFUSED_WHILE_LIVE)

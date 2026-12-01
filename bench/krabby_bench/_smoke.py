@@ -20,6 +20,7 @@ DEV_LOCAL_VER = "dev-local"
 # the published S3 release. On hallcal boards the harness runs with
 # --skip-flash --skip-bringup only.
 HALLCAL_VER_PREFIX = "hallcal-"
+HALLCAL_SHOW_RE = re.compile(r"hallcal-", re.IGNORECASE)
 
 if "" not in sys.path:
     sys.path.insert(0, "")
@@ -59,6 +60,25 @@ def run_smoke(firmware_channel: str, image_ref: str) -> SmokeResult:
         )
 
     ver_before = _parse_versions(out)
+    # Any mention of a hallcal build anywhere in the show text, not only in the parsed
+    # versions: `show` prints a single-port form ("  <port>  front: hallcal-1130 (...)")
+    # when the followers did not answer V, and _parse_versions reads nothing from it
+    # (round-4 review F1). A board that does not answer V at all still cannot be told
+    # apart from a blank one, so SETUP's rule stands: --skip-flash on hallcal boards.
+    hallcal = [v for v in ver_before if v.lower().startswith(HALLCAL_VER_PREFIX)]
+    if hallcal or HALLCAL_SHOW_RE.search(out):
+        detail = (
+            f"hallcal firmware on the boards: {ver_before or 'see the show output'} - refusing "
+            f"to flash the S3 {firmware_channel} release over a hall-calibration build; on "
+            f"hallcal boards run the harness with --skip-flash --skip-bringup"
+        )
+        log.warning("%s", detail)
+        return SmokeResult(
+            ok=False, step="hallcal_refuse_flash",
+            detail=detail,
+            stdout=out, stderr=err, ver_observed=ver_before, skipped_flash=True,
+        )
+
     # PIN_REV=2 is local-testing only (not future/published). Skip S3 update so
     # we do not overwrite "dev-local" boards with the published artifact.
     if ver_before and all(v == DEV_LOCAL_VER for v in ver_before):
@@ -91,20 +111,6 @@ def run_smoke(firmware_channel: str, image_ref: str) -> SmokeResult:
         log.warning("%s", detail)
         return SmokeResult(
             ok=False, step="dev_local_mixed",
-            detail=detail,
-            stdout=out, stderr=err, ver_observed=ver_before, skipped_flash=True,
-        )
-
-    hallcal = [v for v in ver_before if v.lower().startswith(HALLCAL_VER_PREFIX)]
-    if hallcal:
-        detail = (
-            f"hallcal firmware on the boards: {ver_before} - refusing to flash the S3 "
-            f"{firmware_channel} release over a hall-calibration build; on hallcal boards "
-            f"run the harness with --skip-flash --skip-bringup"
-        )
-        log.warning("%s", detail)
-        return SmokeResult(
-            ok=False, step="hallcal_refuse_flash",
             detail=detail,
             stdout=out, stderr=err, ver_observed=ver_before, skipped_flash=True,
         )
