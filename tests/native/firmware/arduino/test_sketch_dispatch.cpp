@@ -306,6 +306,7 @@ void setUp()
     EEPROM = FakeEEPROM();
     std::fill_n(g_fakeHallCount, 6, 0);
     g_fakeQuadrature = true;
+    resetLoopActivity();  // each test boots its own boards
 }
 
 void tearDown() { freeBoard(); }
@@ -731,6 +732,137 @@ static void test_a_c_before_the_first_loop_pass_is_refused()
     send("H\n");
 }
 
+// Host review round 3, A2: a whole C KA (or C WDOG) dispatched late (a V
+// that waited on a silent follower ahead of it in the batch) is accepted and
+// relayed: it still feeds the followers, and prints no ERR. A late or cut
+// bare C is refused, and a burst of them prints one line a second.
+static void test_a_late_keepalive_is_relayed_and_a_cut_c_line_is_rate_limited()
+{
+    boot(ROLE_FRONT, true);
+    runLoop(20);
+    g_left.output.clear();
+    g_right.output.clear();
+    g_usb.output.clear();
+    g_usb.push("V\nC KA\n");  // neither follower answers V: FRONT blocks 2 x 300 ms
+    dispatchPendingCommands();
+    TEST_ASSERT_TRUE_MESSAGE(contains(g_left.output, "C KA\n"), g_left.output.c_str());
+    TEST_ASSERT_TRUE_MESSAGE(contains(g_right.output, "C KA\n"), g_right.output.c_str());
+    TEST_ASSERT_FALSE_MESSAGE(contains(g_usb.output, "ERR"), g_usb.output.c_str());
+    g_usb.output.clear();
+    g_usb.push("V\nC WDOG\n");
+    dispatchPendingCommands();
+    TEST_ASSERT_TRUE(contains(g_usb.output, "WDOG FRONT on "));
+    TEST_ASSERT_FALSE(contains(g_usb.output, "ERR"));
+
+    seeFollowerSens();
+    g_usb.output.clear();
+    g_usb.pushTyped("CCCCC\n", 150);  // five typed bare Cs within 0.75 s
+    runLoop(900);
+    TEST_ASSERT_FALSE(robotCalibration.isActive());
+    TEST_ASSERT_EQUAL_UINT(1, countOf(g_usb.output, "ERR C refused (line cut short)"));
+    runLoop(1000);
+    g_usb.pushTyped("C\n", 150);
+    runLoop(400);
+    TEST_ASSERT_EQUAL_UINT(2, countOf(g_usb.output, "ERR C refused (line cut short)"));
+}
+
+// Host review round 3, A3 (mutant J0f): `J<joint> 0` and a B pair with 0 clear
+// that joint's T target through the sketch's own dispatch, on a leader and on
+// a follower, and pass on a latched leader; another joint's target is kept.
+static void test_a_zero_jog_clears_that_joints_target()
+{
+    struct Case
+    {
+        BoardRole role;
+        const char *t;
+        const char *zero;
+        int stopped;
+        int kept;
+    };
+    const Case cases[] = {
+        {ROLE_FRONT, "T FLHL 0.5 FRHL 0.5\n", "JFLHL 0\n", 1, 4},
+        {ROLE_LEFT, "T RLHL 0.5 MLHL 0.5\n", "JRLHL 0\n", 1, 4},
+        {ROLE_FRONT, "T FLHL 0.5 FRHL 0.5\n", "B FRHL 0\n", 4, 1},
+    };
+    for (const Case &c : cases)
+    {
+        boot(c.role, c.role == ROLE_FRONT);
+        makeReadyHall(1, 0, CAL_HIP_STROKE_EDGES);
+        makeReadyHall(4, 0, CAL_HIP_STROKE_EDGES);
+        g_fakeHallCount[1] = -534;  // both at 0.5: live, reached targets
+        g_fakeHallCount[4] = -534;
+        send(c.t);
+        TEST_ASSERT_TRUE_MESSAGE(g_acts[c.stopped]->hasTarget && g_acts[c.kept]->hasTarget, c.zero);
+        for (int i = 0; i < 12; ++i)
+        {
+            runLoop(100);
+            g_usb.push("C KA\n");
+        }
+        send(c.zero);
+        for (int i = 0; i < 12; ++i)
+        {
+            runLoop(100);
+            g_usb.push("C KA\n");
+        }
+        TEST_ASSERT_FALSE_MESSAGE(g_acts[c.stopped]->hasTarget, c.zero);
+        TEST_ASSERT_EQUAL_INT_MESSAGE(0, g_acts[c.stopped]->currentPwm, c.zero);
+        TEST_ASSERT_TRUE_MESSAGE(g_acts[c.kept]->hasTarget, c.zero);
+    }
+
+    // Latched: a zero jog passes (no refusal, no follower H prefix).
+    boot(ROLE_FRONT, true);
+    send("JFLKL 60\n");
+    runLoop(HOST_WATCHDOG_TIMEOUT_MS + 50);
+    TEST_ASSERT_TRUE(actuatorManager->isWatchdogStopped());
+    g_usb.output.clear();
+    g_left.output.clear();
+    send("JFLKL 0\n");
+    TEST_ASSERT_EQUAL_INT(0, g_acts[2]->currentPwm);
+    TEST_ASSERT_FALSE(contains(g_usb.output, "refused"));
+    TEST_ASSERT_EQUAL_STRING("JFLKL 0\n", g_left.output.c_str());
+}
+
+// Host review round 3, A4 (mutant C2): the C cut-short boundary is exactly
+// the Stream timeout. A C dispatched 100 ms after the board's last loop work
+// is refused (its read may have waited the whole timeout: a typed C whose
+// stamp and read start share a millisecond); 99 ms is accepted.
+static void test_the_c_cut_short_boundary_is_one_hundred_ms()
+{
+    for (uint32_t after : {ACTUATOR_SERIAL_LINE_TIMEOUT_MS - 1U, static_cast<uint32_t>(ACTUATOR_SERIAL_LINE_TIMEOUT_MS)})
+    {
+        boot(ROLE_FRONT, true);
+        seeFollowerSens();
+        runLoop(10);
+        const uint32_t stamp = loopActivity().lastMs;
+        fakeArduino::now = stamp + after;
+        g_usb.output.clear();
+        send("C\n");
+        const bool refused = after >= ACTUATOR_SERIAL_LINE_TIMEOUT_MS;
+        TEST_ASSERT_EQUAL_MESSAGE(!refused, robotCalibration.isActive(), std::to_string(after).c_str());
+        TEST_ASSERT_EQUAL_MESSAGE(refused, contains(g_usb.output, "ERR C refused (line cut short)"),
+                                  std::to_string(after).c_str());
+        send("H\n");
+    }
+}
+
+// Host review round 3, B1: a pairless cut B whose tail arrives with the next
+// line in one batch is judged when that line's hook runs (not lost when it
+// overwrites the line state): every joint stopped, ERR B refused; the next
+// line then applies.
+static void test_a_pairless_cut_b_is_judged_before_the_next_line()
+{
+    boot(ROLE_FRONT, true);
+    makeReadyHall(1, 0, CAL_HIP_STROKE_EDGES);
+    send("JFLKL -100\n");
+    TEST_ASSERT_EQUAL_INT(-100, g_acts[2]->currentPwm);
+    g_usb.output.clear();
+    g_usb.pushSplit("B FLKL", ACTUATOR_SERIAL_LINE_TIMEOUT_MS, " 0\nT FLHL 0.5\n");
+    dispatchPendingCommands();
+    TEST_ASSERT_EQUAL_INT(0, g_acts[2]->currentPwm);
+    TEST_ASSERT_TRUE_MESSAGE(contains(g_usb.output, "ERR B refused (line cut short)"), g_usb.output.c_str());
+    TEST_ASSERT_TRUE(g_acts[1]->hasTarget);  // the whole T after it applied
+}
+
 int main()
 {
     UNITY_BEGIN();
@@ -745,5 +877,9 @@ int main()
     RUN_TEST(test_each_command_letter_feeds_or_not);
     RUN_TEST(test_a_pairless_cut_b_line_is_refused_at_the_end_of_its_pass);
     RUN_TEST(test_a_c_before_the_first_loop_pass_is_refused);
+    RUN_TEST(test_a_late_keepalive_is_relayed_and_a_cut_c_line_is_rate_limited);
+    RUN_TEST(test_a_zero_jog_clears_that_joints_target);
+    RUN_TEST(test_the_c_cut_short_boundary_is_one_hundred_ms);
+    RUN_TEST(test_a_pairless_cut_b_is_judged_before_the_next_line);
     return UNITY_END();
 }

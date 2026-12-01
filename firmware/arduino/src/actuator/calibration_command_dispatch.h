@@ -86,18 +86,29 @@ inline void dispatchActuatorCalibrationCommand(
     // A C line dispatched the command port's Stream timeout or more after
     // the board's last loop work had its read wait out that timeout: it may
     // have been cut short (a typed "C WDOG" read as "C", a bare C that runs
-    // the whole robot). Refused whole: nothing starts and nothing stops (a
-    // running calibration goes on). ERR, not a CAL ROBOT line, so a host's
-    // calibration wait does not take it for the run's end (review round 2, A1).
-    const bool cutShort = isLoopActivityOlderThan(hooks.nowMs(), ACTUATOR_SERIAL_LINE_TIMEOUT_MS);
+    // the whole robot). A run or a malformed line is refused whole: nothing
+    // starts and nothing stops (a running calibration goes on). ERR, not a
+    // CAL ROBOT line, so a host's calibration wait does not take it for the
+    // run's end (host review round 2, A1). At most one such line per second.
+    // A keep-alive or status query parsed whole (exactly "C KA" / "C WDOG")
+    // has nothing to lose: it is only late (a V or a cut line ahead of it in
+    // the batch), so it is accepted and relayed, and still feeds the
+    // followers (host review round 3, A2).
+    const bool late = isLoopActivityOlderThan(hooks.nowMs(), ACTUATOR_SERIAL_LINE_TIMEOUT_MS);
+    const bool cutShort = late && kind != ActuatorCalibrationCommandKind::KeepAlive &&
+        kind != ActuatorCalibrationCommandKind::WatchdogStatus;
+    const uint32_t now = hooks.nowMs();
     RobotLoopActivityStamp stamp{hooks};
     const bool isLeader = isCalibrationLeaderRole(role);
     board.noteHostCommand('C');
     board.setFollowerLinks(hooks.followerLink(ROLE_LEFT), hooks.followerLink(ROLE_RIGHT));
     if (cutShort)
     {
-        out.printFlash(KRABBY_FLASH_LITERAL("ERR C refused (line cut short): send each line in one write"));
-        out.endLine();
+        if (mayPrintCutShortCLine(now, ACTUATOR_T_REFUSED_LOG_INTERVAL_MS))
+        {
+            out.printFlash(KRABBY_FLASH_LITERAL("ERR C refused (line cut short): send each line in one write"));
+            out.endLine();
+        }
         return;
     }
     if (kind == ActuatorCalibrationCommandKind::KeepAlive)

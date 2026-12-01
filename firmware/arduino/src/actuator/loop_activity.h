@@ -18,12 +18,26 @@ struct LoopActivity
 {
     uint32_t lastMs;
     bool stamped;
+    uint32_t lastCutCLineMs;  // the last "ERR C refused (line cut short)" line
+    bool cutCLinePrinted;
 };
 
 inline LoopActivity &loopActivity()
 {
-    static LoopActivity state = {0, false};
+    static LoopActivity state = {0, false, 0, false};
     return state;
+}
+
+// At most one "ERR C refused (line cut short)" line per intervalMs (host
+// review round 3, A2): a burst of late or typed C lines prints once.
+inline bool mayPrintCutShortCLine(uint32_t nowMs, uint32_t intervalMs)
+{
+    LoopActivity &state = loopActivity();
+    if (state.cutCLinePrinted && static_cast<uint32_t>(nowMs - state.lastCutCLineMs) < intervalMs)
+        return false;
+    state.cutCLinePrinted = true;
+    state.lastCutCLineMs = nowMs;
+    return true;
 }
 
 inline void noteLoopActivity(uint32_t nowMs)
@@ -33,8 +47,12 @@ inline void noteLoopActivity(uint32_t nowMs)
     state.stamped = true;
 }
 
-// Forgets the last stamp (a board's boot).
-inline void resetLoopActivity() { loopActivity().stamped = false; }
+// Forgets the last stamp and the refusal line's rate limit (a board's boot).
+inline void resetLoopActivity()
+{
+    loopActivity().stamped = false;
+    loopActivity().cutCLinePrinted = false;
+}
 
 // True when the last stamp is ms or more old, or when there is none yet: a C
 // read before the board's first loop pass finished is judged cut (round-2

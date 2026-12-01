@@ -909,6 +909,9 @@ public:
     // check in applyCommands.
     void noteHostCommand(char command)
     {
+        // A pairless B (or J) line read in this pass is judged before the
+        // next line's hook overwrites it (host review round 3, B1).
+        finishJogLine();
         const uint32_t now = millis();
         watchdog_.feed(now);
         if (command == 'H')

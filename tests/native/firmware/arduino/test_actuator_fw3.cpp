@@ -977,6 +977,32 @@ static void test_a_long_hold_is_corrected_after_every_sag()
     }
 }
 
+// Host review round 3, B5 (mutant A5): a target move by the hold band or
+// more gives the spent correction budget back at once (no 2 s wait).
+static void test_a_target_move_resets_the_correction_budget()
+{
+    now = 0;
+    LinearActuator actuator = makeHall(0, 1069);
+    JointPlant plant;
+    plant.x = 400;
+    plant.fixedCoast = 2.0;
+    plant.springBack = 8.0;
+    plant.springDelayMs = 50;
+    g_fakeHallCount[0] = -400;
+    TEST_ASSERT_TRUE(actuator.setTarget(targetFraction(420, 1069)));
+    Run run(actuator, plant, 10);
+    run.until(1500);  // the budget is spent within 1.5 s
+    const int spent = plant.starts;
+    TEST_ASSERT_TRUE(spent >= ACTUATOR_ENC_MAX_CORRECTIONS);
+    // Within the refill window the error is held off...
+    run.until(200);
+    TEST_ASSERT_EQUAL_INT(spent, plant.starts);
+    // ...but a target moved by 8 or more starts a correction at once.
+    TEST_ASSERT_TRUE(actuator.setTarget(targetFraction(420 + ACTUATOR_ENC_ERR_DEADBAND_EDGES + 2, 1069)));
+    run.until(100);
+    TEST_ASSERT_TRUE_MESSAGE(plant.starts > spent, std::to_string(plant.starts).c_str());
+}
+
 int main()
 {
     UNITY_BEGIN();
@@ -1004,5 +1030,6 @@ int main()
     RUN_TEST(test_alternating_refusals_print_once_per_joint);
     RUN_TEST(test_a_relaxing_joint_stops_restarting);
     RUN_TEST(test_a_long_hold_is_corrected_after_every_sag);
+    RUN_TEST(test_a_target_move_resets_the_correction_budget);
     return UNITY_END();
 }
