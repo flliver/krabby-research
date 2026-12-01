@@ -15,7 +15,7 @@ REQ run1, 2026-11-26. Branch `stand-net-robot-runner`: f6a19e90 (robot-stand-net
   - every staleness rule and the post-H watch survive batched delivery with no false trip; ERR FWD aborts only while armed; no torn or lost line reaches the runner;
   - (round 5) the runner's armed service-pass gaps stay at p50 3.5 ms, p99 4.5 ms, max 5.0-5.5 ms in every run, under load too (torch pinned to one thread).
 - **Unit tests** (6 runner files): 245 pass and 1 skips in isaac_venv; 244 pass and 2 skip in fwtest-venv; the slowest takes 6.7 s. No test can hang: a per-test 60 s wall-clock guard (a watchdog thread, faulthandler, SIGUSR1 into the main thread; no pytest-timeout), the rig's `service()` raises after 30 s, and the scripted console's fallback answers by prompt kind and ends the test after 4.
-- **The full `tests/unit` failure set equals base's** (82 cases, nothing new and nothing gone; round 5: 23 failed, 7584 passed, 195 skipped, 59 errors).
+- **The full `tests/unit` failure set equals base's** (82 cases, nothing new and nothing gone; round 5's final head: 23 failed, 7578 passed, 202 skipped, 59 errors; on cbeda0be 7584 passed, 195 skipped: the pass / skip split moves between runs, the failure set does not).
 - **Reviews:**
   - Round 1's fable·high review (21 issues) and the host's round-2 list (`HOST_REVIEW_1.md`) are fixed, except S9, which is open.
   - Round 2's own fable·high review found 13 issues, one a blocker; all are fixed or listed.
@@ -285,7 +285,7 @@ Results:
 - isaac_venv: 245 passed, 1 skipped (the real-SDK flush test needs pyserial, which isaac_venv lacks).
 - fwtest-venv: 244 passed, 2 skipped (the shim-vs-real-rsl_rl and agent.yaml content checks need rsl_rl or yaml).
 
-**Full `tests/unit`** in isaac_venv (host gate 2: PYTHONPATH = the worktree's `parkour/parkour_tasks:parkour:.`, `--continue-on-collection-errors`, `-m "not jetson and not isaacsim and not socketcan"`): 23 failed, 7584 passed, 195 skipped, 59 errors (round 5's final tree, 753 s; round 4: 7553 passed; round 3: 7494 passed, 202 skipped). The failure set **equals base's** (`unit_wt_base.xml`, 82 cases), with nothing new and nothing gone.
+**Full `tests/unit`** in isaac_venv (host gate 2: PYTHONPATH = the worktree's `parkour/parkour_tasks:parkour:.`, `--continue-on-collection-errors`, `-m "not jetson and not isaacsim and not socketcan"`): 23 failed, 7578 passed, 202 skipped, 59 errors (round 5's final head, 739 s; cbeda0be: 7584 passed, 195 skipped; round 4: 7553 passed; round 3: 7494 passed, 202 skipped). The failure set **equals base's** (`unit_wt_base.xml`, 82 cases), with nothing new and nothing gone.
 - G1 (the `snr/__init__.py` marker) and G2 (process-wide grad mode) are fixed.
 - A first run showed 7 extra failures, all "writes no bytecode" checks. They came from a stray `sh_core.cpython-312.pyc` left by one of my early ad-hoc probes. After I removed it, the run matched base.
 
