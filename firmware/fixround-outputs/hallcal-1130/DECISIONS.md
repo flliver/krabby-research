@@ -74,7 +74,7 @@ Two logged worst batch gaps in a row (0.36 + 0.36, or 0.41 + 0.33) would pass 0.
 
 ### D3. Latch until H, and the robot stops as one (item 2; review round 1, F-1)
 
-After a trip, T, nonzero jogs and C runs are refused until an H reaches that board. Each refusal prints a line (at most one per second per kind). `C KA` and `C WDOG` are accepted and print nothing extra.
+After a trip, T, nonzero jogs and C runs are refused until an H reaches that board. Each refusal prints a line (at most one per second per kind). `C KA` and `C WDOG` are accepted and print nothing extra. **A latched FRONT refuses only nonzero jogs: `J<joint> 0` and B pairs with 0 pass** (and are forwarded as they are), so a stop always gets through (`test_a_zero_jog_clears_that_joints_target`).
 
 The latch is robot-wide, held on FRONT:
 - FRONT's own trip sends both followers an H line.
@@ -225,8 +225,8 @@ Before and after on the same plant (`firmware/fixround-outputs/hallcal-1130/tlaw
 | `ACTUATOR_ENC_MAX_REVERSALS` | 1 | after one reversal for the same target it holds instead of chasing a coast |
 | `ACTUATOR_ENC_REST_MS` | 500 | once settled and still this long, a push of 4 or more off its rest position (a sag, a bump; never its own coast, which comes while it moves) gives the reversal budget back, so there is no one-sided dead zone under load (review F-4) |
 | `ACTUATOR_ENC_MAX_REST_RESTORES` | 3 | at most this many such restores per target, so a plant that springs back after every stop cannot hunt (review N-3: 33 starts in 40 s uncapped, at most 8 now) |
-| `ACTUATOR_ENC_MAX_CORRECTIONS` | 3 | at most this many small-correction starts per target (a rest restore gives them back), then the joint holds, drive off and target kept, until the target moves by 8 or more. A joint that relaxes 5-8 edges back toward its load after each stop no longer buzzes at 2-3 Hz (host review round 2, A2: 48 starts in 20 s uncapped; `test_a_relaxing_joint_stops_restarting`) |
-| `ACTUATOR_ENC_CORRECTION_REFILL_MS` | 2000 | once those starts are spent, one more is allowed 2 s after the last. A long hold under occasional sag is corrected after every sag, and a spring-back makes at most one short drive per 2 s (round-2 review F2: before the refill, sags 6-10 of a held target were left at 11-51 edges; `test_a_long_hold_is_corrected_after_every_sag`). The hold prints no line |
+| `ACTUATOR_ENC_MAX_CORRECTIONS` | 3 | at most this many small-correction starts per target (a rest restore gives them back), then the joint holds, drive off and target kept, until the target moves by 8 or more. A joint that relaxes 5-8 edges back toward its load after each stop no longer buzzes at about 2.4 Hz (host review round 2, A2: 48 starts in 20 s uncapped; `test_a_relaxing_joint_stops_restarting`) |
+| `ACTUATOR_ENC_CORRECTION_REFILL_MS` | 2000 | once those starts are spent, one more is allowed 2 s after the last. A long hold under occasional sag is corrected after every sag (round-2 review F2: before the refill, sags 6-10 of a held target were left at 11-51 edges; `test_a_long_hold_is_corrected_after_every_sag`). **A joint that springs back after each stop keeps a permanent 0.5 Hz tick: 12 starts in 20 s (3, then one per 2 s), PWM 59 or less, energised about 11-20 % of the time, no line. That tick is expected.** After the budget is spent, a held target with an error of 8-59 sits at PWM 0 for up to 2 s; a target move of 8 or more re-arms the full budget at once (`test_a_target_move_resets_the_correction_budget`). A creep of 20 edges/s under partial load leaves up to about 30 edges between refills: **owner decision before partial-load holds** (§5) |
 | `ACTUATOR_ENC_DRIVE_FLOOR_PWM` | 20 | unchanged |
 
 The alternative is hallcal-1125's law (PWM = error, deadband 12, floor 20). Its dead zone was the joint's own breakaway, not a fixed 20: PWM = error is below the breakaway PWM for any error under it, so in the harness errors up to 39, 49 and 58 stayed uncorrected at breakaways of 40, 50 and 59.
@@ -280,7 +280,7 @@ Boot lines on FRONT (not ERR):
 - `IMU: <chip> id 0x<id> at 0x<addr>`;
 - `I2C scan: 0x6A <ok|-|timeout|skipped> 0x6B ... 0x3D ... 0x40 ... 0x41 ...`.
 
-An LSM6DS3 gets a 100 ms turn-on delay before configuration, on the boot path only. **The 100 ms is an estimate**, not a datasheet figure (`imu_constants.h` says the datasheet figure was not checked offline), and it is not verified on hardware (open, section 5).
+Every accepted chip except the LSM6DSO (0x6C), so both the LSM6DS3 (0x69) and the LSM6DS3TR-C (0x6A), gets a 100 ms turn-on delay before configuration, on the boot path only; the LSM6DSO keeps its 5 ms. **The 100 ms is an estimate**, not a datasheet figure (`imu_constants.h` says the datasheet figure was not checked offline), and it is not verified on hardware (open, section 5).
 
 `test_lsm6dso_adapter` has 34 tests. About 8 are LSM6DS3-specific; the rest are the boot scan (7), the LSM6DSO regressions, recovery and calibration.
 
@@ -293,8 +293,10 @@ An LSM6DS3 gets a 100 ms turn-on delay before configuration, on the boot path on
   - The line is ERR, not a `CAL ROBOT` line, so a host's calibration wait does not take it for the run's end.
   - The sketch-only work between a stamp and the next C read stays well under 100 ms: a blocking telemetry or forwarded-line print of about 10-15 ms, and the 29 ms OLED write.
   - A C read before the board's first loop pass finished (no stamp yet) is judged cut (round-2 review F5): wait for the boot lines. The OLED frame and panel reset stamp too (F6).
+  - **A C KA or C WDOG parsed whole is never judged cut** (host review round 3, A2): one that is only late (a V or a cut line ahead of it in the batch) is accepted and relayed, so it still feeds the followers. Run and malformed C lines are judged. The refusal line prints at most once a second (`test_a_late_keepalive_is_relayed_and_a_cut_c_line_is_rate_limited`). The boundary is exactly 100 ms: refused at 100, accepted at 99 (`test_the_c_cut_short_boundary_is_one_hundred_ms`).
+  - A pairless cut B line is also judged when the next command line's hook runs in the same pass (host review round 3, B1).
   - **Caveats:**
-    - a V answered just before a C in the same batch makes the C look cut: send V alone (the SDK pauses its keep-alive around V);
+    - a V answered just before a Run C in the same batch makes the C look cut: send V alone (the SDK pauses its keep-alive around V);
     - a C whose bytes have a gap of more than about 100 ms minus the loop's tail is refused, a little stricter than T's rule;
     - **`C PWR_SENSE ...` is not judged**: it goes to the frozen sketch's power-calibration tail, so a cut one is applied truncated (round-2 review F8). It is bench-only: send it whole.
 - **Typed lines.** A terminal that sends each keystroke (a byte every 150 ms) can no longer move anything (`test_typed_lines_never_move_anything`: C WDOG, C KA, C FL SEEK 150, C, T, J, B). Before, a typed `C WDOG` dispatched a bare C and ran the whole robot until the watchdog stopped it. Split lines are refused whole, and lines in time are applied (`test_split_lines_are_refused_whole`).
@@ -315,7 +317,7 @@ Hip and knee counts are from each joint's curl switch. Knee T = 1 − k/S.
 | Hip "home" | T 0 | **clamp**: the target goes to 8 (the switch inset), with `WARN T clamped FLHL (to its limits)` (a report, not ERR) |
 | S0.1 | knee 25 → 160, hip at home | **accept** (knee 25 is exactly the stop inset: no clamp line) |
 | S0.2 | hip → pre-hover 539-620, knee 160 | **accept** (≤ 760; HOST-1 is not involved without a failed C) |
-| S0.3 | knee 160 → 338-385, hip 539-620 | **accept**: a knee with its hip past 560 is refused only after a failed or aborted C, and C needs every hip ≤ 535 first |
+| S0.3 | knee 160 → 338-385, hip 539-620 | **accept**: a knee with its hip past 560 is refused only after a failed or aborted C. ("Every hip ≤ 535 before a C" is the laptop's own rule; the firmware's HipOut refuses only past 560) |
 | S0.5 | coordinated descent to hover, hips up to 668 (pad 0) | **accept** |
 | Stage 1 touch | hips 691-713, window to 734 (pad 0) | **accept** |
 | Stage 2a | FL from touch, press ≤ 1.5 in (+33 hip), cap 755 | **accept** |
@@ -364,6 +366,16 @@ T, B, J, H, C and V formats are unchanged.
 2. **Watchdog detection:** `C WDOG` → three lines `WDOG FRONT|LEFT|RIGHT on timeout_ms=750 state=... cal=on fw=... pins=REV3`, with no WDOG line within about 1 s meaning old firmware. SDK `query_watchdog()`, `parse_wdog_line()`, `watchdog_ready()`. Tests: `test_watchdog_status_query_answers_for_three_boards`, `test_fw3_host_sdk.py`.
 3. **Stop behaviour and latency per board:** about 0.9-1.0 s typical after the host's last line (FRONT about 0.91 s, LEFT/RIGHT about 0.92 s; not a bound, since FRONT's loop pass is unbounded), and about 1.25-1.45 s after a host hangs on the SDK's gated keep-alive. Motors off, targets cleared, homes kept, latched until H; any board's trip stops all three, and the latch is held on FRONT. Tests: `test_follower_watchdog_keepalive_relay_and_trip` (750 ms in the sim), `test_watchdog_trips_latches_and_rearms_on_h`.
 
+**Stand-tool checklist** (for the laptop's stand driver and any SDK script; also in SETUP's watchdog section):
+- send `C WDOG` only after the first telemetry frame following a port-open reset;
+- expect one `WDOG <ROLE> on` per role, counted from the lines after its own query, with up to 3 tries;
+- once that handshake passes, run `C KA` for the whole session: idle KA costs nothing, and it must cover the whole C SEEK;
+- share one write lock across every thread, and make one `write()` per whole line;
+- send no V while a joint is live, and pause the KA from the V write until the VER reply plus 0.2 s;
+- `J<joint> 0` clears that joint's target (a stop always passes, even latched), while a cut J line stops the whole board with an ERR line;
+- after the correction budget is spent, a held target may sit 8-59 edges off for up to 2 s, and a target move of 8 or more re-arms it; a spring-back joint ticks at 0.5 Hz (D9);
+- check the VER commit token against MANIFEST.md on all three boards before moving.
+
 ## 4. The stand-net runner with this firmware (read only, branch `stand-net-robot-runner`, not edited)
 
 Line numbers are at the runner's commit `a359e70d` (files under `.../2026-11-26_stand_net_robot_test/runner/`).
@@ -385,7 +397,7 @@ Safe or marginal phases:
 - Neutral during its settle;
 - fixed/run, B3, B5 (it sends H before the inclinometer prompts, :536);
 - C1 pose (H at :574);
-- **C1 push (`snr/steps.py:601-625`): marginal.** One J line (:612), then `wait(c1_push_s + 0.2)` (:619) before its H. That is 0.5 + 0.2 = 0.7 s against 0.75 s, a 0.05 s margin before relay and loop passes;
+- **C1 push (`snr/steps.py:601-625`): marginal.** One J line (:612), then a wait until the push ends, normally about 0.5 s (`c1_push_s`), before its H. That is about 0.5 s against 0.75 s, a 0.25 s margin; the `+ 0.2` in `wait(c1_push_s + 0.2)` (:619) is only that wait's timeout cap (0.7 s, a 0.05 s margin if the push never ends early);
 - shutdown.
 
 **Stop latency for the runner** is the same as any host: about 0.9-1.0 s typical after its last line.
@@ -394,22 +406,23 @@ Safe or marginal phases:
 - a third write helper in `link.py`, beside `_write_stop` and `_send_motion`, gated on `armed or cal_running` (C SEEK runs disarmed);
 - fed only while the runner's main loop is alive (a heartbeat on `last_service_t`);
 - started after `arm()`'s post-H watch, stopped on H, `emergency_h`, `close()` and the first `ERR WDOG`.
-- Its `config.py:34-35` pins `hallcal-1125` / `6cb51640` and needs the new version and the commit prefix.
+- Its `config.py:32-33` pins `hallcal-1125` / `6cb51640` and needs the new version and the commit prefix.
 
 ## 5. Open decisions (owner / follow-up)
 
 1. **D1-D9 defaults** above. Each has a compile-time alternative; nothing needs a decision before flashing unless the owner prefers an alternative.
-2. **Runner keep-alive** (section 4): the stand-net runner needs a `C KA` sender (or a `cal=exempt` build plus no idle targets) before it can run on fw3. The runner is another job's code and was not edited.
+2. **Runner keep-alive** (section 4): the stand-net runner needs a `C KA` sender running from before its first live-target phase and through C SEEK (D1: a T stream alone is not a safe feed) before it can run on fw3. A `cal=exempt` build covers only C SEEK, not its idle targets. The runner is another job's code and was not edited.
 3. **Relay overflow root fix (item 10):** draining the follower links during FRONT's blocking writes, or a 512-B receive ring (`-DSERIAL_RX_BUFFER_SIZE=512` in the Makefile's build flags), needs an `arduino.ino` or Makefile change. Not done (the sketch is frozen for this job).
 4. **The sketch harness stubs the `C PWR_SENSE` tail** of `handleCalibrationCommand`. That bench-only power calibration was untouched by fw3, and its final `if` has a false branch no parsed command can take, so it cannot be held at the sketch gate's 100 %. Everything before it, and the whole dispatch block, is exercised natively.
 5. **LSM6DS3 turn-on delay** (100 ms, an estimate) and the chip's register map: verified only against the fakes, not on hardware.
 6. **FL's final-curl drag** (D7): 11-30 short, against RR 0-21, MR up to 18 on a loose-pivot run and the others up to 7. This is a mechanical inspection item.
 7. **V while live**: the firmware cannot stop FRONT's 0.6 s V wait (it is in the frozen sketch). The rule lives in the hosts: send V alone, never with a joint live and never batched with a C.
 8. **Loaded small corrections (item 9 under load)**: owner choice between a host lead of 60 or more on loaded joints and a loaded-correction law above PWM 60 with its own home-keeping stall window (D9).
-9. **The fw2 F1 hot-crawl term: partly done.** The crawl rule ends crawls of 5 edges/s or less (3 s). A term for hot crawls at 6-15 edges/s (≥ 125 % of iRef for 1.5 s) was built and reverted. It ended two recorded drives early that crawled hot for 1.5 s and then ran on 660+ edges: FLKL quicktest-164238#12 at PWM 80, and MLKL gui-1125-s3#21708 at PWM 128. The review's ≤ 25 % of vRef form would also end FLHL's hard-spot return, which runs 20-25 edges/s at 150-190 % for over 3 s and then reaches its switch. A hot crawl at 6-20 edges/s still runs to its switch or the 120 s move timeout. A discriminating rule needs more traces (for example, require a fall from normal speed before the crawl).
+9. **The fw2 F1 hot-crawl term: partly done.** The crawl rule ends crawls of 5 edges/s or less (3 s). A term for hot crawls (≤ 15 edges/s at ≥ 125 % of iRef for 1.5 s) was built and reverted. It ended two recorded drives early that crawled hot for 1.5 s and then ran on 660+ edges: FLKL quicktest-164238#12 at PWM 80, and MLKL gui-1125-s3#21708 at PWM 128. The review's ≤ 25 % of vRef form would also end FLHL's hard-spot return, which runs 20-25 edges/s at 150-190 % for over 3 s and then reaches its switch. **A hot crawl at 6-20 edges/s** still runs to its switch or the 120 s move timeout (the open range). A discriminating rule needs more traces (for example, require a fall from normal speed before the crawl).
 10. **A travel change over 12 on a knee** (D5) fails every SWEEP until the EEPROM record is wiped or a WARN-only hex is used: decide the recovery beforehand.
 11. **The tk GUI tests**, including the Neutral refusal (mutant U03) and a Tk event-loop stall during C (host DP-3: measure it on the laptop by dragging and resizing the window), must run on the laptop.
 12. **The laptop stand tool** needs C WDOG detection, a heartbeat-gated C KA sender running from before C SEEK and through every hold, H after any ERR WDOG, DONE matched by prefix, and coast re-measured (host S-1, DP-1, DP-7). It is not in this repo.
+13. **The 2 s correction refill against creep under partial load** (D9): a joint creeping 20 edges/s under a partial load can drift about 30 edges between refills, and a shorter refill brings back more of the spring-back tick. Decide before partial-load holds.
 
 ## 6. Independent review (Fable, high effort)
 
@@ -444,7 +457,7 @@ Not closed by either round, and not closable here:
 - the tk GUI tests (no tkinter on the build host; the laptop's Docker run must run them);
 - the LSM6DS3 path on hardware;
 - the three AVR-only `setTimeout` lines (no native build compiles them);
-- the free-RAM gate does not see heap objects. The six `LinearActuator`s and the `ActuatorManager` (with its `LegCalibration`) are allocated with `new`, so the compile-time free RAM excludes the base's heap as well as fw3's additions. fw3 adds about 16 B per actuator (96 B for six; round 2's correction count and its refill clock included) and about 85-90 B to the manager and its sequencer, **about 185 B of heap in all**: the host counted about 158 B before round 2's few bytes. The first draft's "about 7 B and 40 B" was wrong. The loop-activity stamp (5 B) is static and is in the compile-time figure.
+- **RAM: free RAM is a compile-time figure.** It does not see heap objects: The six `LinearActuator`s and the `ActuatorManager` (with its `LegCalibration`) are allocated with `new`, so the compile-time free RAM excludes the base's heap as well as fw3's additions. fw3 adds about 16 B per actuator (96 B for six; round 2's correction count and its refill clock included) and about 85-90 B to the manager and its sequencer, **about 185 B of heap in all**: the host counted about 158 B before round 2's few bytes. The first draft's "about 7 B and 40 B" was wrong. The loop-activity stamp and its rate limit (about 10 B) are static and are in the compile-time figure. The base's heap is roughly 1 KB (six `LinearActuator`s and the manager), so the true free RAM at run time is about 3,282 − 1,000 − 182 ≈ 2.1 KB on Rev 3, less the stack. **First-flash check:** watch for resets or garbled telemetry during C, keep-alive and V (the deepest stacks).
 
 ## 7. Host review 1 (HOST_REVIEW_1.md, on 4a986945) and what this round did
 
@@ -515,3 +528,19 @@ The host reproduced every gate and both hexes. Its safety review found no critic
 | F12 | low | `single_joint_t.py` had no version gate, went on without WDOG answers, exited 0 after ERR lines | Fixed |
 
 No further review round was run on these fixes (the brief asked for one round); all gates were rerun on the final tree.
+
+## 10. Host review 2 (HOST_REVIEW_2.md, on f5655817) and what round 3 did
+
+The host reproduced every gate and both hexes. Its safety review drove 7,434 split and typed lines through the frozen dispatch: nothing moved differently from the whole line, and no whole line was refused. 45 of 48 items were done.
+
+| Id | What | Done |
+|---|---|---|
+| A1 | Menu key 0 sent an all-zero B frame before each Neutral T, defeating ERR STALL | Fixed in the menu: a jog frame only when a jog key is held or a joint is still jogging, zeroing only those; key 0 sends its T alone (see the DONE report for its stuck-joint test) |
+| A2 | A refused C KA fed FRONT but was not relayed; the ERR line was unthrottled | Fixed: a whole C KA / C WDOG is never judged cut, so it is relayed; the refusal line is rate-limited to one per second |
+| A3 | J<joint> 0 pinned only at the actuator level (mutant J0f) | Sketch-level tests on a leader, a follower, a B pair and a latched leader; J0f now fails them |
+| A4 | The C boundary (mutant C2, `>`) | 100 ms refused, 99 ms accepted, through the sketch; C2 now fails it |
+| A5 | single_joint_t --seek aborted on ERR FWD | Fixed in the script (see the DONE report) |
+| B1 | A pairless cut B lost when the next line's hook overwrote it | Fixed: judged at the next hook (`test_a_pairless_cut_b_is_judged_before_the_next_line`) |
+| B2-B4 | SDK tries default, bench harness refusal, commit token everywhere | Fixed in the host tools |
+| B5 | No test of the budget reset on a target move (mutant A5) | `test_a_target_move_resets_the_correction_budget` |
+| C | Docs | C1 push (0.5 s vs 0.75 s), A2's 0.5 Hz tick and 12 starts, the spent-budget behaviour and the refill owner decision, the stand-tool checklist (§3), config.py lines, S0.3, D11's chips, the hot-crawl range, the runner's keep-alive need, D3's zero jogs, the RAM note |
