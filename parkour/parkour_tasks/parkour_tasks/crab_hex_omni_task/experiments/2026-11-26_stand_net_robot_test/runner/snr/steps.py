@@ -934,10 +934,18 @@ def d2(r, args=()) -> None:
 # =========================================================================== D3
 def c1_force_at(r, pwm: int) -> float | None:
     """The largest settled scale reading (kg, as read: PLAN's "about 26 kg on the scale") of a valid push at
-    ``pwm`` on any C1 leg; None when there is none."""
+    ``pwm`` on any C1 leg; None when there is none.
+
+    Review r5 M3 (R4-2): a leg's unfinished re-run counts too, so the gate can only close: its valid pushes join the
+    leg's own in the max, and a re-run that tried ``pwm`` without a valid push makes the answer None (D3 refuses
+    until that leg is measured again)."""
     best = None
     for leg, res in r.session.results.get("c1", {}).items():
-        for p in res.get("pushes", []):
+        rerun = (res.get("rerun") or {}).get("pushes", [])
+        tried = [p for p in rerun if p.get("pwm") == pwm]
+        if tried and not any(p.get("valid") for p in tried):
+            return None
+        for p in list(res.get("pushes", [])) + list(rerun):
             if p.get("pwm") == pwm and p.get("valid"):
                 best = p["scale_kg"] if best is None else max(best, p["scale_kg"])
     return best

@@ -2152,10 +2152,16 @@ def test_b2_b3_gate_passes_after_more_than_20000_follower_lines(rig):
     from snr import steps
 
     r, link, port, con = rig
-    t = time.monotonic() - 20100 * 0.05 - 0.05
+    t = time.monotonic() - 20110 * 0.05 - 0.05
     for _ in range(20100):
         for role, joints in BOARD_JOINTS.items():
             r.state.feed(_line(role, joints), t)
+        t += 0.05
+    for k in range(10):                                # a 5-frame LEFT gap in the old history (review r5: pins marks)
+        r.state.feed(_line("FRONT", BOARD_JOINTS["FRONT"]), t)
+        if k >= 5:
+            r.state.feed(_line("LEFT", BOARD_JOINTS["LEFT"]), t)
+        r.state.feed(_line("RIGHT", BOARD_JOINTS["RIGHT"]), t)
         t += 0.05
     assert len(r.state.follower_front_gaps["LEFT"]) == 20000
     r.s.b3_seconds, r.s.b3_rates_hz = 1.5, (10.0,)
@@ -2170,7 +2176,7 @@ def test_b2_b3_gate_passes_after_more_than_20000_follower_lines(rig):
         th.join()
     out = r.session.results["b3"]["10"]
     assert out["gate"] == "PASS"
-    assert all(g["n"] > 0 and g["max"] == 1 for g in out["follower_front_frame_gaps"].values())
+    assert all(0 < g["n"] < 100 and g["max"] == 1 for g in out["follower_front_frame_gaps"].values())
     assert out["batches"]["gaps_s"]["n"] > 0 and out["loop_gap_p50_s"] is not None
 
 
@@ -2315,9 +2321,16 @@ def test_r4_3_a_line_cut_by_the_read_timeout_is_joined_never_fed_alone():
     got = []
     tee = TeeSerial(P(), lambda t, raw: got.append(raw), lambda t, d: None)
     out = [tee.readline() for _ in range(4)]
-    assert out == [b"", b"FRONT; FLHL 0.500 19 0 0 0 0 0 -500 1\n", b"", b"tail\n"]
-    assert got == [b"FRONT; FLHL 0.500 19 0 0 0 0 0 -500 1\n", b"tail\n"]   # the 5000-byte fragment: dropped
+    assert out == [b"", b"FRONT; FLHL 0.500 19 0 0 0 0 0 -500 1\n", b"", b""]
+    assert got == [b"FRONT; FLHL 0.500 19 0 0 0 0 0 -500 1\n"]   # the 5000-byte line: dropped up to its newline
     assert tee._partial_dropped == 1
+    # a partial older than PARTIAL_MAX_AGE_S (a reset mid-line) is dropped, never glued onto the next line
+    P.reads = [b"FRONT; FLHL 0.5", b"Krabby Ready Rev3. FLHY\n"]
+    tee2 = TeeSerial(P(), lambda t, raw: got.append(raw), lambda t, d: None)
+    object.__setattr__(tee2, "PARTIAL_MAX_AGE_S", 0.05)     # TeeSerial forwards setattr to the port
+    assert tee2.readline() == b""
+    time.sleep(0.1)
+    assert tee2.readline() == b"Krabby Ready Rev3. FLHY\n" and tee2._partial_dropped == 1
 
 
 # ---- N30 / N31: C1 push validity negatives
@@ -2460,7 +2473,7 @@ def test_n34_still_driven_resends_h_about_ten_times_a_second(rig):
 
 
 # ---- R4-2: a stopped C1 re-run keeps the earlier pushes
-@pytest.mark.parametrize("reaches_128", [False, True])
+@pytest.mark.parametrize("reaches_128", [False, True, "invalid"])
 def test_r4_2_a_stopped_c1_rerun_keeps_the_old_pushes_until_its_own_128(rig, monkeypatch, reaches_128):
     from snr import steps
     from snr.runner import StopAndAsk
@@ -2470,23 +2483,28 @@ def test_r4_2_a_stopped_c1_rerun_keeps_the_old_pushes_until_its_own_128(rig, mon
     r.session.results["c1"] = {"FL": old, "FR": {"pushes": [{"pwm": 128, "valid": True, "scale_kg": 20.0}]}}
     stop = threading.Event()
     th = _feeder(link, stop)
+    r.s.c1_max_tries = 1
     seq = [80, 100, 128] if reaches_128 else [80]
 
     def push(r_, hip, knee, pwm, attempt, scale_before=None):
         if not seq:
             raise StopAndAsk("stopped mid-run")
         assert pwm == seq.pop(0)
-        return {"pwm": pwm, "attempt": attempt, "valid": True, "scale_kg": 15.0, "flex_or_lift": False}
+        valid = not (reaches_128 == "invalid" and pwm == 128)
+        return {"pwm": pwm, "attempt": attempt, "valid": valid, "scale_kg": 15.0, "flex_or_lift": False}
     monkeypatch.setattr(steps, "c1_push", push)
     answers(con, [("Re-arm", "y"), ("Scale display", "live"), ("Scale reading before", "0")])
     try:
-        with pytest.raises(StopAndAsk, match="stopped mid-run"):
+        with pytest.raises(StopAndAsk, match="stopped mid-run|never stood still"):
             steps.c1(r, ["FL"])
     finally:
         stop.set()
         th.join()
     fl = r.session.results["c1"]["FL"]
-    if reaches_128:
+    if reaches_128 == "invalid":                       # an invalid 128 never replaces, and the gate refuses
+        assert fl is old and [p["pwm"] for p in fl["rerun"]["pushes"]] == [80, 100, 128]
+        assert steps.c1_force_at(r, 128) is None
+    elif reaches_128:
         assert fl is not old and [p["pwm"] for p in fl["pushes"]] == [80, 100, 128]
         assert fl["replaced"]["pushes"] == old["pushes"] and steps.c1_force_at(r, 128) == 20.0
     else:
@@ -2583,3 +2601,140 @@ def test_b3_t4_6_soak_reports_readout_spans_and_its_notes():
         t += 0.05
     notes = analyse(rx2, Settings())["notes"]
     assert any("zero margin" in n for n in notes)
+
+
+# --------------------------------------------------------------------------- round 5 review (fable·high)
+class _ScriptPort(FakePort):
+    """A port whose reads come from a script: each item is the bytes one readline returns, with the backlog
+    ``in_waiting`` reports before and after it (``(data, before, after)``)."""
+
+    def __init__(self):
+        super().__init__()
+        self.items = []
+        self.cur = (0, 0)
+
+    @property
+    def in_waiting(self):
+        return self.cur[0]
+
+    def readline(self):
+        data, before, after = self.items.pop(0)
+        self.cur = (after, after)
+        return data
+
+
+def _scripted_tee(link, port):
+    from snr.link import TeeSerial
+
+    tee = TeeSerial(port, link._on_rx, link._on_tx, link._on_backlog)
+    link.sdk = FakeSDK(tee)
+    return tee
+
+
+def _read(tee, port, lines, *, before_after):
+    """Read ``lines`` through the tee, each with its (before, after) backlog."""
+    for ln, (b, a) in zip(lines, before_after):
+        port.cur = (b, b)
+        port.items.append((ln.encode() + b"\n", b, a))
+        tee.readline()
+
+
+def test_review_r5_m1_a_batch_ending_mid_line_still_drains():
+    """M1: a driver batch that ends inside a line leaves the backlog > 0 after its last whole line; the next line
+    was not all there when its read began, so the PREVIOUS line is the drain."""
+    from snr.link import Link, TeeSerial
+
+    link = Link.__new__(Link)
+    link._drained = None
+    got = []
+    port = _ScriptPort()
+    tee = TeeSerial(port, lambda t, raw: got.append(t), lambda t, d: None, link._on_backlog)
+    # batch 1: three whole lines, then 37 bytes of the 4th (backlog 37 after the 3rd); the 4th completes later
+    for item in [(b"A" * 99 + b"\n", 300, 200), (b"B" * 99 + b"\n", 200, 100), (b"C" * 99 + b"\n", 137, 37)]:
+        port.cur = (item[1], item[1])
+        port.items.append(item)
+        tee.readline()
+    port.cur = (37, 37)
+    port.items.append((b"D" * 99 + b"\n", 37, 5))
+    tee.readline()
+    assert link.first_drain_after(got[0] - 1) == got[2]          # line C drained batch 1
+    assert link.first_drain_after(got[2]) is None                # D left 5 bytes: no drain yet
+
+
+def test_review_r5_m2_the_60_ms_floor_holds_when_every_line_is_a_drain(rig):
+    """M2: with the backlog reading 0 after every line (undelayed delivery), a pre-H driven batch read within
+    60 ms of the first line after the H is still the first batch: no STILL DRIVEN; and a joint whose only frames
+    are that batch stays unverified."""
+    r, link, port0, con = rig
+    port = _ScriptPort()
+    tee = _scripted_tee(link, port)
+    r.tool_h("t")
+    driven = _frame_lines(3, joint={"FLHL": {"en": 1, "pwm": 80}})
+    _read(tee, port, driven, before_after=[(0, 0)] * len(driven))       # every line a drain, all within ms
+    r.service()
+    r.wait(0.3)
+    assert not any("STILL DRIVEN" in x for x in con.log)
+    r.wait(0.4)
+    assert r.post_h is None and r.post_h_result["clean"] is False and "FLHL" in r.post_h_result["unverified"]
+    # and with undriven frames after the window, the same start verifies clean
+    r.post_h_result = None
+    r.tool_h("t2")
+    _read(tee, port, driven, before_after=[(0, 0)] * len(driven))
+    r.wait(0.08)
+    for _ in range(4):
+        und = _frame_lines(1)
+        _read(tee, port, und, before_after=[(0, 0)] * len(und))
+        r.wait(0.06)
+    assert r.wait_post_h() is True and not any("STILL DRIVEN" in x for x in con.log)
+
+
+def test_review_r5_the_raw_writer_thread_writes_without_a_flush(tmp_path):
+    from snr.recorder import Recorder
+
+    rec = Recorder(tmp_path)
+    rec.raw("RX", 1.0, "hello")
+    end = time.monotonic() + 0.5
+    while time.monotonic() < end and "hello" not in (rec.dir / "raw.log").read_text():
+        time.sleep(0.01)
+    assert "hello" in (rec.dir / "raw.log").read_text()
+    rec.close()
+
+
+def test_review_r5_m3_c1_pwms_without_128_replaces_on_completion(rig, monkeypatch):
+    from snr import steps
+
+    r, link, port, con = rig
+    old = {"pushes": [{"pwm": 128, "valid": True, "scale_kg": 27.0}]}
+    r.session.results["c1"] = {"FL": old}
+    r.s.c1_pwms = (80,)
+    stop = threading.Event()
+    th = _feeder(link, stop)
+    monkeypatch.setattr(steps, "c1_push", lambda r_, h, k, pwm, a, scale_before=None: {
+        "pwm": pwm, "attempt": a, "valid": True, "scale_kg": 15.0, "flex_or_lift": False})
+    monkeypatch.setattr(steps, "c1_loaded_step", lambda r_, hip: {"broke_away": True})
+    answers(con, [("Re-arm", "y"), ("Scale display", "live"), ("Scale reading before", "0")])
+    try:
+        steps.c1(r, ["FL"])
+    finally:
+        stop.set()
+        th.join()
+    fl = r.session.results["c1"]["FL"]
+    assert fl is not old and fl["replaced"]["pushes"] == old["pushes"] and "rerun" not in fl
+    assert steps.c1_force_at(r, 128) is None                     # no 128 evidence left: D3 refuses
+
+
+def test_review_r5_m1_soak_tells_never_drained_from_no_backlog():
+    from snr.config import Settings
+    from snr.soak import analyse
+
+    rows = []
+    t = 0.0
+    for _ in range(20):
+        for role in BOARD_JOINTS:
+            rows.append((t, _line(role, BOARD_JOINTS[role]), 500, 600))
+        t += 0.1
+    a = analyse(rows, Settings())
+    assert a["readout_span_s"]["note"] == "the backlog never read 0"
+    assert any("never read 0" in n for n in a["notes"])
+    a2 = analyse([x[:2] for x in rows], Settings())
+    assert a2["readout_span_s"]["note"] == "the port reports no backlog" and a2["batches_without_drain"] == {"n": 0}

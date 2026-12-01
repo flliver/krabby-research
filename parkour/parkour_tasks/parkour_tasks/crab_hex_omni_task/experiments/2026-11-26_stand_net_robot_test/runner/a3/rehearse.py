@@ -45,6 +45,9 @@ from host import Host  # noqa: E402
 
 PY = sys.executable
 BATCHED = False                                     # --batched: every Session's host delivers in batches
+#: harness settings that always apply (review r5 M4: listed in every results file, beside the per-run accommodations)
+STANDING = {"leg_spread": "the plant breaks away at PWM 30 (robot 60-80): isolates the spread from the floor "
+                          "residual, which the stale batched observation drives toward 0.25 first"}
 PLANT_STROKES = {"FLKL": 765, "FRKL": 785, "MLKL": 801, "MRKL": 770, "RLKL": 790, "RRKL": 780}
 HIPS = ("FLHL", "FRHL", "MLHL", "MRHL", "RLHL", "RRHL")
 KNEES = ("FLKL", "FRKL", "MLKL", "MRKL", "RLKL", "RRKL")
@@ -170,6 +173,7 @@ class Session:
         self.host.start_pty()
         self.child = Child(self.host, self.dir / "session.json", self.dir / "settings.json", self.dir / "runs", *extra)
         self.results: dict = {"strokes": self.strokes, "checks": {}}
+        self.injected_stalls = 0
 
     def check(self, key: str, ok: bool, **info) -> bool:
         self.results["checks"][key] = {"pass": bool(ok), **info}
@@ -224,6 +228,7 @@ class Session:
             if "loop_stall" not in ln or i == tries - 1:
                 raise RuntimeError(f"D2 did not pass: {ln[:200]}")
             self.results.setdefault("loop_stall_retries", []).append(ln[4:160])
+            self.accommodate(f"D2 redone after a loop-stall abort: {ln[4:120]}")
             print(f"  [note] {self.name}: D2 aborted on a loop stall under host load, redone: {ln[4:120]}", flush=True)
             time.sleep(1.5)
 
@@ -238,6 +243,12 @@ class Session:
                 return i
             time.sleep(1.5)
         raise RuntimeError(f"could not re-arm in {tries} tries")
+
+    def accommodate(self, what: str) -> None:
+        """Review r5 M4: anything the harness did to get past a runner abort is listed in the run's summary line and
+        JSON (``accommodations``), so such a run never reads as a plain pass."""
+        self.results.setdefault("accommodations", []).append(what)
+        print(f"  [accommodation] {self.name}: {what}", flush=True)
 
     def wait_hips_or_abort(self, want: float, t0: float, *, timeout: float, tol: float = 25.0):
         """Wait until every plant hip is within ``tol`` of ``want`` and has stopped (two reads 0.3 s apart agree to a
@@ -343,6 +354,7 @@ class Session:
         try:
             gaps = [e for e in self.child.events() if e.get("kind") == "service_gaps"]
             self.results["service_gaps"] = gaps[-1] if gaps else None
+            self.results["injected_stalls"] = self.injected_stalls
         except Exception:  # noqa: BLE001
             pass
         return self.results
@@ -490,6 +502,7 @@ def main_session(out: Path) -> dict:
                      after=lambda: h.silence(left=True, right=True))
 
         def stall_runner():
+            s.injected_stalls += 1                       # excluded from the reported service gaps (review r5)
             os.kill(c.p.pid, signal.SIGSTOP)
             time.sleep(0.35)
             os.kill(c.p.pid, signal.SIGCONT)
@@ -643,8 +656,10 @@ def main_session(out: Path) -> dict:
             p.breakaway_pwm = s.host.breakaway_pwm
             ramps.append({"attempt": attempt, "plant_breakaway_pwm": 25 if attempt else s.host.breakaway_pwm,
                           "aborted": ab, "max_residual": s.max_floor_residual(t_run)})
-            if ab is None:
+            if ab is None or "residual" not in ab:      # review r5 M4: only the residual race is retried
                 break
+            s.accommodate(f"S4: the 0.80 floor ramp aborted ({ab[:90]}); redone with the plant breaking away at "
+                          "PWM 25")
             c.menu(30)
             time.sleep(1.5)
         s.results["floor_080_ramp"] = ramps
@@ -901,13 +916,21 @@ def _service_gap_summary(sessions: dict) -> dict:
     per = {}
     for name, res in sessions.items():
         ev = res.get("service_gaps") or {}
-        per[name] = {"armed": ev.get("dist_armed"), "all": ev.get("dist_all"),
+        k = int(res.get("injected_stalls") or 0)
+        arm = ev.get("dist_armed") or {}
+        top = [g[0] for g in (ev.get("top_armed") or [])]       # the armed gaps over 30 ms, largest first
+        # review r5: the deliberate SIGSTOP stalls (rule_loop_stall) are A3's, not the host's: drop the k largest
+        excl_max = top[k] if len(top) > k else (arm.get("p999") if arm.get("n") else None)
+        per[name] = {"armed": arm or None, "all": ev.get("dist_all"), "injected_stalls": k,
+                     "armed_max_without_injected_s": excl_max,
+                     "armed_over_limit_without_injected": max(0, int(arm.get("over_limit", 0)) - k) if arm else 0,
                      "loop_stall_retries": res.get("loop_stall_retries", [])}
-    arm = [v["armed"] for v in per.values() if v["armed"] and v["armed"].get("n")]
-    worst = {"armed_max_s": max((x["max"] for x in arm), default=None),
-             "armed_p99_max_s": max((x["p99"] for x in arm), default=None),
-             "armed_p50_max_s": max((x["p50"] for x in arm), default=None),
-             "armed_over_limit": sum(x.get("over_limit", 0) for x in arm)}
+    arm = [v for v in per.values() if v["armed"] and v["armed"].get("n")]
+    worst = {"armed_max_without_injected_s": max((v["armed_max_without_injected_s"] or 0 for v in arm), default=None),
+             "armed_p99_max_s": max((v["armed"]["p99"] for v in arm), default=None),
+             "armed_p50_max_s": max((v["armed"]["p50"] for v in arm), default=None),
+             "armed_over_limit_without_injected": sum(v["armed_over_limit_without_injected"] for v in arm),
+             "injected_stalls": sum(v["injected_stalls"] for v in arm)}
     return {"per_session": per, "worst": worst}
 
 
@@ -932,10 +955,13 @@ def _run(a, out: Path) -> int:
     doc["wall_s"] = round(time.time() - t0, 1)
     doc["service_gaps"] = _service_gap_summary(doc["sessions"])
     doc["floor_080_ramp"] = doc["sessions"].get("main", {}).get("floor_080_ramp")
+    doc["accommodations"] = {k: v["accommodations"] for k, v in doc["sessions"].items() if v.get("accommodations")}
+    doc["standing_harness_settings"] = STANDING
     name = ("a3_rehearsal" + ("_batched" if a.batched else "") + (f"_load{a.load}" if a.load else "")
             + (f"_{'_'.join(a.only)}" if a.only else "") + (f"_{a.tag}" if a.tag else "") + ".json")
     (RUNNER / "results" / name).write_text(json.dumps(doc, indent=1, default=str) + "\n")
-    print(f"A3: {doc['n_pass']}/{doc['n_checks']} checks pass; failed {doc['failed']}  ({doc['wall_s']} s)")
+    print(f"A3: {doc['n_pass']}/{doc['n_checks']} checks pass; failed {doc['failed']}; accommodations "
+          f"{doc['accommodations'] or 'none'}  ({doc['wall_s']} s)")
     print(f"A3: service-pass gaps (armed, worst session) {doc['service_gaps']['worst']}; floor 0.80 ramp "
           f"{doc['floor_080_ramp']}")
     return 0 if not doc["failed"] else 1

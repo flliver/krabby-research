@@ -52,20 +52,57 @@ def _start(rx) -> int:
     return 0
 
 
-def readout_spans(rx) -> list:
-    """``rx`` rows ``(t, line, in_waiting)``: the span (s) of each read-out, from the first line read out of a
-    non-empty backlog to the line that left it empty. Rows without a backlog reading are skipped."""
-    spans, t0 = [], None
-    for row in rx:
+def drains(rx) -> list:
+    """Per row ``(t, line, in_waiting after[, in_waiting before])``: True where that line drained the driver -- the
+    backlog read 0 after it, or the NEXT line was not all there when its read began (the driver ran dry inside it:
+    a batch that ends mid-line, review r5 M1). None where the port reports no backlog."""
+    out = []
+    for i, row in enumerate(rx):
         if len(row) < 3 or row[2] is None:
+            out.append(None)
             continue
-        t, _line, w = row[:3]
+        d = row[2] <= 0
+        if not d and i + 1 < len(rx) and len(rx[i + 1]) >= 4 and rx[i + 1][3] is not None:
+            d = rx[i + 1][3] < len(rx[i + 1][1]) + 1          # + its newline
+        out.append(d)
+    return out
+
+
+def readout_spans(rx) -> list:
+    """The span (s) of each read-out: from the first line read after a drain to the line that drained the driver.
+    Rows without a backlog reading are skipped."""
+    spans, t0 = [], None
+    for row, d in zip(rx, drains(rx)):
+        if d is None:
+            continue
         if t0 is None:
-            t0 = t
-        if w <= 0:
-            spans.append(t - t0)
+            t0 = row[0]
+        if d:
+            spans.append(row[0] - t0)
             t0 = None
     return spans
+
+
+def batches_without_drain(rx) -> dict:
+    """Receipt batches (lines within ``BATCH_JOIN_S``) holding no drained line: their read-outs never emptied the
+    port, so the runner's post-H first batch would not end there (review r5 M1)."""
+    dr = drains(rx)
+    if not any(d is not None for d in dr):
+        return {"n": 0}
+    n = bad = 0
+    cur, last = None, None
+    for row, d in zip(rx, dr):
+        if last is None or row[0] - last > BATCH_JOIN_S:
+            if cur is not None:
+                n += 1
+                bad += not cur
+            cur = False
+        cur = cur or bool(d)
+        last = row[0]
+    if cur is not None:
+        n += 1
+        bad += not cur
+    return {"n": n, "without_drain": bad, "share": round(bad / n, 4) if n else None}
 
 
 def analyse(rx, settings=None, svc=None) -> dict:
@@ -96,7 +133,10 @@ def analyse(rx, settings=None, svc=None) -> dict:
            "follower_front_frame_gaps": {b: st.follower_frame_gap_stats(b) for b in ("LEFT", "RIGHT")},
            "err_fwd": dict(st.err_fwd)}
     ro = readout_spans(rx)
-    out["readout_span_s"] = quantiles(ro, p95=True) if ro else {"n": 0, "note": "the port reports no backlog"}
+    has_backlog = any(len(x) >= 3 and x[2] is not None for x in rx)
+    out["readout_span_s"] = quantiles(ro, p95=True) if ro else {
+        "n": 0, "note": "the port reports no backlog" if not has_backlog else "the backlog never read 0"}
+    out["batches_without_drain"] = batches_without_drain(rx)
     if svc is not None:
         out["service_gaps_s"] = svc
     gmax = out["gaps_s"].get("max")
@@ -130,6 +170,13 @@ def analyse(rx, settings=None, svc=None) -> dict:
             notes.append(f"a follower went exactly {settings.follower_stale_frames} FRONT frames without a line: "
                          f"follower_stale_frames {settings.follower_stale_frames} has zero margin over it (T4-6: a "
                          "relay loss is a gap of 3; if the armed ERR FWD policy changes, raise it to 4)")
+        bw = out["batches_without_drain"]
+        if has_backlog and not ro:
+            notes.append("the port reports a backlog but it never read 0: the runner's post-H watch would never "
+                         "verify (every H ends 'H NOT VERIFIED'): stop and ask")
+        elif bw.get("n") and bw["without_drain"] / bw["n"] > 0.01:
+            notes.append(f"{bw['without_drain']} of {bw['n']} read batches never drained the port: an H in one of "
+                         "them ends its post-H watch late or unverified: stop and ask")
         rs = out["readout_span_s"]
         if rs.get("n") and rs["p99"] > settings.post_h_first_batch_s:
             notes.append(f"read-out span p99 {rs['p99']:.3f} s is above post_h_first_batch_s "
@@ -160,15 +207,21 @@ def soak(target, *, baud: int, seconds: float, out_dir, settings=None, say=print
     ser = target.open(baud=baud)
     err: list = []
     part = [b""]
+    before = [None]                          # the backlog just before each read (a batch ending mid-line)
 
     def reader():
         while not stop.is_set():
+            try:
+                before[0] = int(ser.in_waiting)
+            except Exception:  # noqa: BLE001
+                before[0] = None
             try:
                 raw = ser.readline()                 # the SDK reader's own call
             except Exception as exc:  # noqa: BLE001
                 err.append(f"{type(exc).__name__}: {exc}")
                 return
             if raw:
+                w_before = before[0]
                 if part[0]:
                     raw, part[0] = part[0] + raw, b""
                 if not raw.endswith(b"\n"):      # R4-3: a read timeout inside a line: join it to the next read
@@ -180,9 +233,9 @@ def soak(target, *, baud: int, seconds: float, out_dir, settings=None, say=print
                 except Exception:  # noqa: BLE001
                     waiting = None
                 line = raw.decode("utf-8", errors="replace").strip()
-                rx.append((t, line, waiting))
+                rx.append((t, raw.decode("utf-8", errors="replace").rstrip("\r\n"), waiting, w_before))
                 try:
-                    log.write(f"{t:.6f}\tRX\t{waiting}\t{line}\n")
+                    log.write(f"{t:.6f}\tRX\t{w_before}\t{waiting}\t{line}\n")
                 except Exception:  # noqa: BLE001
                     pass
 

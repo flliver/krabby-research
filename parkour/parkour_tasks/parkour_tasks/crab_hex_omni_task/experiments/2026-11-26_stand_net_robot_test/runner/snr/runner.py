@@ -66,7 +66,7 @@ class NetTicker:
         self.last_out = None
         self.n = 0
         self.stats = {"max_res": 0.0, "exits": 0, "rows": 0}
-        self.ages: list = []                 # T4-7: the observation's age per step (s), the whole run
+        self.ages: list = []                 # T4-7: the observation's age per step (s), the whole run (capped)
         self.window_reset()
 
     def window_reset(self) -> None:
@@ -78,9 +78,11 @@ class NetTicker:
         age = self.r.obs_age(time.monotonic())
         self.last_out = self.r.net_step(self.h_target, send=self.send, label=self.label)
         self.n += 1
-        if age is not None and len(self.ages) < 200000:
-            self.ages.append(age)
-            self.win_ages.append(age)
+        if age is not None:
+            if len(self.ages) < 200000:
+                self.ages.append(age)
+            if len(self.win_ages) < 200000:
+                self.win_ages.append(age)
         res = self.last_out["max_res"]
         for d in (self.stats, self.win):
             d["rows"] += 1
@@ -476,8 +478,12 @@ class Runner:
                          "watch the legs, power cut at hand !!!")
             if unverified:
                 ph["dirty"] = True
-                self.say(f"!!! H NOT VERIFIED: no telemetry after the H for {unverified}: watch the legs, power cut "
-                         "at hand !!!")
+                never_drained = getattr(self.link, "backlog_known", False) and ph.get("t_drain") is None
+                if never_drained:              # review r5 M1: telemetry flowed, the reader never emptied the port
+                    ph["note"] = ph.get("note") or "the reader never drained the port's backlog after the H"
+                self.say(f"!!! H NOT VERIFIED: no telemetry after the H for {unverified}"
+                         + (" (the reader never drained the port's backlog after the H: the first batch never ended)"
+                            if never_drained else "") + ": watch the legs, power cut at hand !!!")
             self.post_h_result = {"clean": not ph["dirty"], "driven": ph["driven"], "unverified": unverified,
                                   "jogged": sorted(ph["jogged"])}
             if ph.get("note"):

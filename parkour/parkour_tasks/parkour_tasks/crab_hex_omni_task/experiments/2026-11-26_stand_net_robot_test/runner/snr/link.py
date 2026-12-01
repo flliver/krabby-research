@@ -47,38 +47,78 @@ class TeeSerial:
         object.__setattr__(self, "_on_tx", on_tx)
         object.__setattr__(self, "_on_backlog", on_backlog)
 
-    #: a partial line longer than this without a newline is dropped (never fed as a line)
+    #: a partial line longer than this without a newline is dropped (never fed as a line), up to its next newline
     PARTIAL_MAX = 4096
+    #: a held partial older than this is dropped (a reset mid-line must not glue the boot banner onto it)
+    PARTIAL_MAX_AGE_S = 1.0
+
+    def _get(self, name, default=None):
+        return self.__dict__.get(name, default)
+
+    def _put(self, name, value) -> None:
+        object.__setattr__(self, name, value)
 
     def readline(self, *a, **kw):
-        """One line, stamped as it returns. R4-3: a read that ends without a newline (the 0.5 s read timeout hit
-        inside a line: a stall of 0.5-0.6 s sits under ``link_silence_s``) is held and joined to the next read, never
-        handed on as a line of its own; the SDK skips the empty read in between."""
+        """One line, stamped as it returns.
+
+        R4-3: a read that ends without a newline (the 0.5 s read timeout hit inside a line: a stall of 0.5-0.6 s
+        sits under ``link_silence_s``) is held and joined to the next read, never handed on as a line of its own;
+        the SDK skips the empty read in between. A held partial older than ``PARTIAL_MAX_AGE_S`` is dropped, and an
+        over-long one is dropped together with the rest of its line (up to the next newline).
+
+        HOST_REVIEW_4 B3 (with ``on_backlog``): the port's input backlog is read BEFORE each read and after it. After
+        the read, 0 means this line drained the driver. Before the read, fewer bytes waiting than the line turned out
+        to have means the driver ran dry inside this line (a driver batch that ends mid-line, review r5 M1): the
+        PREVIOUS line was the last whole line of its batch, so it is reported as the drain."""
+        w0 = None
+        if self._on_backlog is not None:
+            try:
+                w0 = int(self._ser.in_waiting)
+            except Exception:  # noqa: BLE001  -- a port without in_waiting: the time window alone
+                w0 = None
         raw = self._ser.readline(*a, **kw)
         if not raw:
             return raw
-        part = self.__dict__.get("_partial_buf")
+        now = time.monotonic()
+        part = self._get("_partial_buf")
+        joined = False
         if part:
-            raw = part + raw
-            object.__setattr__(self, "_partial_buf", b"")
+            if now - self._get("_partial_t", now) > self.PARTIAL_MAX_AGE_S:
+                self._put("_partial_dropped", self._get("_partial_dropped", 0) + 1)
+            else:
+                raw = part + raw
+                joined = True
+            self._put("_partial_buf", b"")
+        if self._get("_discard_to_nl"):        # the rest of an over-long line
+            if raw.endswith(b"\n"):
+                self._put("_discard_to_nl", False)
+            return b""
         if not raw.endswith(b"\n"):
             if len(raw) > self.PARTIAL_MAX:
-                object.__setattr__(self, "_partial_dropped", self.__dict__.get("_partial_dropped", 0) + 1)
-                raw = b""
-            object.__setattr__(self, "_partial_buf", raw)
+                self._put("_partial_dropped", self._get("_partial_dropped", 0) + 1)
+                self._put("_discard_to_nl", True)
+                return b""
+            if not joined:
+                self._put("_partial_t", now)    # the age counts from the line's first fragment
+            self._put("_partial_buf", raw)
             return b""
-        t = time.monotonic()
+        t = now
         waiting = None
         if self._on_backlog is not None:
             try:
                 waiting = int(self._ser.in_waiting)
-            except Exception:  # noqa: BLE001  -- a port without in_waiting: the time window alone
+            except Exception:  # noqa: BLE001
                 waiting = None
-        if waiting is not None:                # before the line is queued: the runner sees the drain with it
+            prev = self._get("_prev_t")
             try:
-                self._on_backlog(t, waiting)
+                if prev is not None and w0 is not None and w0 < len(raw) and not self._get("_prev_drained"):
+                    self._on_backlog(prev, 0)  # the driver ran dry inside this line: the previous one drained it
+                if waiting is not None:        # before the line is queued: the runner sees the drain with it
+                    self._on_backlog(t, waiting)
             except Exception:  # noqa: BLE001
                 pass
+            self._put("_prev_t", t)
+            self._put("_prev_drained", waiting is not None and waiting <= 0)
         try:
             self._on_rx(t, raw)
         except Exception:  # noqa: BLE001  -- recording must never kill the SDK's reader thread
@@ -168,11 +208,12 @@ class Link:
         self.recorder.raw("RX", t, line)
 
     def _on_backlog(self, t: float, waiting: int) -> None:
-        """Reader thread: the input backlog right after the line stamped ``t`` was read."""
+        """Reader thread: the input backlog right after the line stamped ``t`` was read (stamps arrive in order;
+        a mid-line drain reports the previous line's stamp, still the newest)."""
         if self._drained is None:
             self._drained = collections.deque(maxlen=4096)
         self.backlog_known = True
-        if waiting <= 0:
+        if waiting <= 0 and (not self._drained or t > self._drained[-1]):
             self._drained.append(t)
 
     def first_drain_after(self, t: float):
@@ -181,10 +222,12 @@ class Link:
         d = self._drained
         if d is None:
             return None
-        for x in tuple(d):                   # a C-level copy: safe against the reader thread's appends
-            if x > t:
-                return x
-        return None
+        best = None
+        for x in reversed(tuple(d)):         # a C-level copy (safe against the reader's appends); newest first
+            if x <= t:
+                break
+            best = x
+        return best
 
     def _on_tx(self, t: float, data: bytes) -> None:
         for line in data.decode("utf-8", errors="replace").splitlines():
