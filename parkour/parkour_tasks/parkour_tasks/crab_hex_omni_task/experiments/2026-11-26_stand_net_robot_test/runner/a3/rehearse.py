@@ -424,7 +424,7 @@ def recover(s: Session) -> None:
         s.host.plant.set_frame_counts(n, o["hip"])
     for n in KNEES:
         s.host.plant.set_frame_counts(n, o["knee_c"])
-    time.sleep(0.3)
+    time.sleep(1.0)              # past one read batch (0.42 s max batched): the runner must see the new counts
     s.rearm()
     s.child.send("neutral")
     s.child.menu(60, answer=yes)
@@ -579,12 +579,16 @@ def main_session(out: Path) -> dict:
 
         def b2_answer(text):
             quiet["n"] += 1
-            if FORCE_STEP_STALL and quiet["n"] == 1:
-                # the runner's bytes from 0.3 s after this answer reach the firmware 0.9 s late: its pre-stall H
-                # (~0.7-1.0 s into the 120-edge step) lands after the firmware's own 1 s ERR STALL
-                h.delay_rx(0.3, 1.2, 0.9)
+            if FORCE_STEP_STALL:
+                h.delay_rx(0.3, 1.5, 0.9)                # a quiet-stopped 60-edge step: force the 120-edge one
             return "y"
-        s.abort_case("rule_pre_stall_step_target", "pre_stall", lambda: None, mode_cmd="b2 FLHL", settle_before=0.0,
+
+        def force():
+            if FORCE_STEP_STALL:
+                # the runner's bytes from 0.3 s after the step command reach the firmware 0.9 s late: its pre-stall
+                # H (~0.75-0.9 s in) lands after the firmware's own 1 s ERR STALL
+                h.delay_rx(0.3, 1.5, 0.9)
+        s.abort_case("rule_pre_stall_step_target", "pre_stall", force, mode_cmd="b2 FLHL", settle_before=0.0,
                      timeout=60, answer=b2_answer, rearm=False)
         s.results["b2_blocked_quiet_stop_prompts"] = quiet["n"]
         time.sleep(1.5)
