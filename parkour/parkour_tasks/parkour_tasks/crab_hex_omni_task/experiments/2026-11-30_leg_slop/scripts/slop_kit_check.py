@@ -277,6 +277,14 @@ def run(o, app_args, want: dict) -> int:  # noqa: C901 - one linear Kit script
         "damping": {"hip": robot.data.joint_damping[:, hip_ids].cpu().tolist(),
                     "knee": robot.data.joint_damping[:, knee_ids].cpu().tolist()},
         "slop_draws": slop_draws(term_a),
+        "pred_phys_err_deg": pred_phys_err(term_a, tgt_h, tgt_k),
+        "per_leg_deg": {"live_h": (live_h * 180 / math.pi).cpu().tolist(), "live_k": (live_k * 180 / math.pi).cpu().tolist(),
+                        "tgt_h": (tgt_h * 180 / math.pi).cpu().tolist(), "tgt_k": (tgt_k * 180 / math.pi).cpu().tolist(),
+                        "enc_h": None if enc_h is None else (enc_h * 180 / math.pi).cpu().tolist(),
+                        "enc_k": None if enc_k is None else (enc_k * knee_sign * 180 / math.pi).cpu().tolist()},
+        "enc_minus_cmd_deg": None if enc_h is None else {
+            "hip_absmax": deg_absmax(enc_h - th[None, :]),
+            "knee_absmax": deg_absmax(enc_k * knee_sign - tk_m)},
     }
     # ---- 2. YAW
     yaw_at = []
@@ -348,6 +356,27 @@ def run(o, app_args, want: dict) -> int:  # noqa: C901 - one linear Kit script
 
 
 # ===================================================================================== helpers
+def pred_phys_err(term, tgt_h, tgt_k):
+    """|joint target - an independent prediction| (deg): the hip / knee angle of the ENCODER rod plus the drawn home
+    offset in rod metres (DESIGN 3.1: rod + counts / cpm, clamped to the window), plus the drawn toe + rest offsets."""
+    s = getattr(term, "_slop", None)
+    if s is None:
+        return None
+    from parkour_tasks.crab_hex_forward_task.mdp import crab_hex_linkage as lk  # noqa: PLC0415
+
+    dl_h = s.dL[0] if s.dL[0] is not None else 0.0
+    dl_k = s.dL[1] if s.dL[1] is not None else 0.0
+    th = lk.hip_angle_from_length((term._hip_rod_len + dl_h).clamp(lk.HIP_LEN_MIN_M, lk.HIP_LEN_MAX_M))
+    if s.off[0] is not None:
+        th = th + s.off[0]
+    mount = getattr(term, "knee_mount", lk.DEFAULT_KNEE_MOUNT)
+    tk = lk.knee_angle_from_length((term._knee_rod_len + dl_k).clamp(lk.KNEE_LEN_MIN_M, lk.KNEE_LEN_MAX_M), th,
+                                   mount=mount)
+    if s.off[1] is not None:
+        tk = tk + s.off[1]
+    return {"hip_absmax": deg_absmax(tgt_h - th), "knee_absmax": deg_absmax(tgt_k - tk)}
+
+
 def yaw_kp(robot, yaw_ids, n, dev):
     """The Body_Hip follower's kp from its (explicit) actuator cfg; PhysX reads 0 for an explicit drive."""
     import torch  # noqa: PLC0415

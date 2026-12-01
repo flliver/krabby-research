@@ -8,7 +8,8 @@
 set -u
 TMO=${1:?timeout}; OUT=${2:?out}; SCRIPT=${3:?script}; shift 3
 PY=/home/nickmagus/krabby/isaac_venv/bin/python
-if ps -ww -eo args | grep -E '^[^ ]*isaac_venv/bin/python[0-9.]* ' | grep -v -E 'pytest|-m pytest' >/dev/null; then
+# a Kit process = an isaac_venv python started with --headless (CPU-only pythons, e.g. pytest, are not Kit)
+if ps -ww -eo args | grep -E '^[^ ]*isaac_venv/bin/python[0-9.]* .* --headless( |$)' >/dev/null; then
   echo "kit_run.sh: an Isaac python is running; refused" >&2
   ps -ww -eo pid,etime,args | grep -E '[i]saac_venv/bin/python' >&2
   exit 3

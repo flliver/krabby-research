@@ -74,3 +74,39 @@ mass DR: 159.3 kg, the heavy end). Legs at run 8's per-leg stand counts. Pass li
   showed why: the ring floor is rough by +-2-3 cm and the body tilts, so run 8's measure read 0.15-0.83 in against a
   predicted 0.01-0.40 in. Run 8's table-height delta is still recorded and reported. The rigid control line becomes:
   compression inside its own bracket +- 0.25 in.
+
+### Step 2 built (22:00)
+
+Builder B: 427504d7 (D4 and the stand-harness layering; 596 CPU tests pass). Builder A: e326bf38 (slop physics;
+test_slop_dr 57 and test_slop_knobs 40 pass, bitwise against 0809db28 when unset). One expected red test:
+`test_hw1124_launch_hygiene::test_lock_pins_the_hw_files_and_a_legacy_lock_is_unchanged`. The new
+`sh_runner_obs.py` sits in the Task 4 lock's pinned scripts directory, and PLAN §5 already says merging needs a Task 4
+relock. The first-row-of-episode history (B's deviation 5) keeps the env's previous-episode hip / knee / last-action
+frames for one step. It is left as is.
+
+### Step 3 first read (22:20; `results/step3_check.{json,md}`; runs in `outputs/omni_plan/leg_slop/step3/`)
+
+- **Passes (pre-registered).** Rigid control: every line. Physical target = an independent prediction from the encoder
+  rod, the drawn home offset and the toe + rest offsets: error 0.000 deg (spring and offsets). Encoder vs command
+  < 2e-5 deg. Yaw: the swing minus 2T/kp = the drawn full band on 144 / 144 legs in both processes (worst 0.002 deg).
+  Stand: every env (worst tilt 5.5 deg spring, 9.8 deg offsets; belly >= 0.52 m). Compression line, spring: 91 % of
+  legs inside the bracket.
+- **Fails (pre-registered), each a mis-specified line, not a build fault; reasons stated before any re-run:**
+  - **Hang "live = physical target"** (up to 2.06 deg hip, 0.75 deg knee). That holds only for rigid legs. A soft
+    leg hangs below its spring's zero-load target by tau_hang / k (17 N*m / 399 N*m/rad = 2.4 deg at the softest
+    draw), which is the rest angle by design. The plan's requirement is "a hanging leg settles at the map angle",
+    i.e. live = encoder + the hidden toe / home offsets. It is read as a separate, POST-HOC line from per-leg arrays
+    (added to the script). The residual is expected to be (tau_true - tau_sh_kin) / k: the rest angle uses sh_kin's
+    femur + tibia + pad weight at the neutral, without the actuator point masses.
+  - **Compression line, offsets: 84 % < 90 %.** Every miss is ABOVE the free-toe prediction by 10-30 %. The rigid
+    control shows the same excess ratio (0.47 vs 0.40 in, 0.41 vs 0.30 in): base-sim compliance outside the two joint
+    springs (contact, linkage). The 0.25-in absolute tolerance fits rigid compressions, not 2-4 in. Reported, not
+    re-scored.
+  - **Bracket, soft third 2.25 in < 2.5.** With per-leg draws the legs of one robot share the load by stiffness, so
+    soft and stiff legs compress about alike and the soft-third / stiff-third split measures nothing. The plan's
+    bracket ("the centre, low and high draws bracket run 8's 1.5-3 in") needs whole robots at each end. Two more
+    processes run that (KV 2500:2500 and 10000:10000, 16 envs each); the 2500 one is also the soft-end tipping test
+    step 1 (b) asked for. Run 8's own table-height delta over the full range: median 2.15 in (spring), 2.28 in
+    (offsets), inside run 8's 1.5-3 in.
+- **Rigid before / after the build** is not bit-identical in the table phase (hang agrees to 1e-5 deg; the lowering's
+  load sharing diverges). A second rigid run on the built code tells GPU non-determinism from a default-path change.
