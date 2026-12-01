@@ -303,11 +303,27 @@ SLOP_KNOBS = ("KRABBY_DR_SLOP_KV", "KRABBY_DR_SLOP_RATIO", "KRABBY_DR_SLOP_ZETA"
 MASS_KNOB = "KRABBY_DR_MASS"
 SLOP_LAYER_KEYS = SLOP_KNOBS + (MASS_KNOB,)
 _SLOP_PREFIX = "KRABBY_DR_SLOP"
+#: NOTE(leg slop review M3, 2026-11-30): the rod-side observation knob, and every OTHER slop knob (a physics knob: it
+#: moves the physical joint away from the encoder). A stand cell that arms a physics knob must also arm the rod-side
+#: obs (``=1``), else the stand net reads the PHYSICAL joint -- sag and hidden offsets the robot's counts never see.
+ROD_OBS_KNOB = "KRABBY_DR_SLOP_ROD_OBS"
+SLOP_PHYSICS_KNOBS = tuple(k for k in SLOP_KNOBS if k != ROD_OBS_KNOB)
+
+
+def rod_obs_reasons(layer: dict) -> list[str]:
+    """M3: a layer arming any :data:`SLOP_PHYSICS_KNOBS` without ``KRABBY_DR_SLOP_ROD_OBS=1`` -> one reason. A layer
+    with only ROD_OBS (the rigid control) or no slop knob at all passes."""
+    phys = sorted(k for k in layer if k in SLOP_PHYSICS_KNOBS)
+    if phys and str(layer.get(ROD_OBS_KNOB, "")).strip() != "1":
+        return [f"{phys} armed without {ROD_OBS_KNOB}=1 (got {layer.get(ROD_OBS_KNOB)!r}): the stand net would read the "
+                "PHYSICAL hip / knee joint (sag, hidden offsets) the robot's hall counts never see; arm the rod-side obs"]
+    return []
 
 
 def slop_layer(environ) -> dict[str, str]:
     """The slop layer a run names: every :data:`SLOP_LAYER_KEYS` key present in ``environ`` -> its value. Raises
-    ValueError on a ``KRABBY_DR_SLOP*`` name outside :data:`SLOP_KNOBS` or a blank value (set it or unset it)."""
+    ValueError on a ``KRABBY_DR_SLOP*`` name outside :data:`SLOP_KNOBS`, a blank value (set it or unset it), or a
+    physics knob without ``KRABBY_DR_SLOP_ROD_OBS=1`` (:func:`rod_obs_reasons`, review M3)."""
     unknown = sorted(str(k) for k in environ if str(k).startswith(_SLOP_PREFIX) and str(k) not in SLOP_KNOBS)
     if unknown:
         raise ValueError(f"unknown slop knob(s) {unknown} (known: {list(SLOP_KNOBS)})")
@@ -318,6 +334,9 @@ def slop_layer(environ) -> dict[str, str]:
             if not v.strip():
                 raise ValueError(f"{k} is set but blank: set a value or unset it")
             out[k] = v
+    bad = rod_obs_reasons(out)
+    if bad:
+        raise ValueError(bad[0])
     return out
 
 

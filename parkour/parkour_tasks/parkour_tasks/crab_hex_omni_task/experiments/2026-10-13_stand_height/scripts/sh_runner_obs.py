@@ -158,6 +158,21 @@ def check_mode(value) -> str | None:
     return v
 
 
+#: NOTE(leg slop review M3): belt and braces for D4 -- the same rule as ``sn_dagger_spec.rod_obs_reasons``, stdlib here
+ROD_OBS_KNOB = "KRABBY_DR_SLOP_ROD_OBS"
+_SLOP_PREFIX = "KRABBY_DR_SLOP_"
+
+
+def rod_obs_reasons(environ) -> list[str]:
+    """A physics slop knob (any non-blank ``KRABBY_DR_SLOP_*`` but ROD_OBS) in ``environ`` without
+    ``KRABBY_DR_SLOP_ROD_OBS=1`` -> one reason (D4 armed on top would still feed the net the PHYSICAL joint)."""
+    phys = sorted(str(k) for k, v in environ.items() if str(k).startswith(_SLOP_PREFIX) and str(k) != ROD_OBS_KNOB
+                  and str(v).strip())
+    if phys and str(environ.get(ROD_OBS_KNOB, "")).strip() != "1":
+        return [f"{ENV_VAR} with {phys} but no {ROD_OBS_KNOB}=1: the stand net would read the physical joint"]
+    return []
+
+
 def mode_from_env(environ=None) -> str | None:
     import os  # noqa: PLC0415
 

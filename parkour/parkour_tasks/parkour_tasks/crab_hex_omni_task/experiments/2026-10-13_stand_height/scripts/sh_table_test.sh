@@ -74,8 +74,9 @@ run_queue() {
   # the script replaces every KRABBY_* from the eval stamp before Kit; start it from a clean base anyway -- the run
   # plant survives as SN_PLANT (sn_dagger_spec.expand_plant_env expands its leg geometry before the table geometry loads)
   if [ -n "${KRABBY_PLANT:-}" ] && [ -z "${SN_PLANT:-}" ]; then export SN_PLANT=$KRABBY_PLANT; fi
-  # NOTE(leg slop, 2026-11-30): except the slop layer (KRABBY_DR_SLOP_* / KRABBY_DR_MASS): sh_table_test.py layers
-  # those (and only those) on top of the stamp's env_vars, refuses a conflict and records them (meta.slop_env)
+  # NOTE(leg slop, 2026-11-30): except the slop layer (KRABBY_DR_SLOP_*): sh_table_test.py layers those (and only those)
+  # on top of the stamp's env_vars, refuses a conflict and records them (meta.slop_env); KRABBY_DR_MASS is spared only
+  # so that sh_table_test.py refuses it again (review M4: the table test runs DR-off)
   for v in $(env | sed -n 's/^\(KRABBY_[A-Za-z0-9_]*\)=.*/\1/p' | grep -vE '^KRABBY_DR_(SLOP.*|MASS)$'); do unset "$v"; done
   say "SHTABLE QUEUE START stamp=$STAMP jobs=$(grep -c . "$STAMP/jobs.txt")"
   while IFS='|' read -r NAME VIDEO ARGS; do
@@ -213,6 +214,10 @@ else
   done; done
 fi
 STAMP=$BASE/$(date +%Y-%m-%d_%H-%M-%S)_$MODE
+# NOTE(leg slop review M4, 2026-11-30): the table test runs DR-off (sh_table_test.py _compose_env_cfg removes every
+# randomize_* event, the startup mass draw included): a KRABBY_DR_MASS cell would stand at the plant mass (159.3 kg)
+# with a record saying otherwise -- refused (sh_table_test.py refuses it again before Kit)
+[ -z "${KRABBY_DR_MASS+x}" ] || die "KRABBY_DR_MASS is set: the table test runs DR-off (every randomize_* event removed, the startup mass draw included); the robot would stand at the plant mass (159.3 kg), not the drawn one -- unset it"
 FIRST=${JOBS[0]%%|*}
 
 if [ "$DRY" = 1 ]; then

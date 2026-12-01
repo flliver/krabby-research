@@ -444,16 +444,101 @@ def test_table_test_layers_the_slop_env_over_the_stamp(monkeypatch):
         monkeypatch.delenv(k)
     sht = _load(SCRIPTS / "sh_table_test.py", "_t_sro_sh_table_test")
     stamp = {"KRABBY_PLANT": "A15+B_hw1124", "KRABBY_OMNI_STAND_OBS": "0"}
-    environ = {"PATH": "/x", "KRABBY_PLANT": "A15+B", "KRABBY_JUNK": "1", **LAYER}
+    slop_only = {k: v for k, v in LAYER.items() if k != "KRABBY_DR_MASS"}
+    environ = {"PATH": "/x", "KRABBY_PLANT": "A15+B", "KRABBY_JUNK": "1", **slop_only}
     slop, dropped = sht.replace_krabby_env(environ, stamp)
-    assert slop == LAYER and dropped == ["KRABBY_JUNK", "KRABBY_PLANT"]
-    assert {k: v for k, v in environ.items() if k.startswith("KRABBY_")} == {**stamp, **LAYER}
+    assert slop == slop_only and dropped == ["KRABBY_JUNK", "KRABBY_PLANT"]
+    assert {k: v for k, v in environ.items() if k.startswith("KRABBY_")} == {**stamp, **slop_only}
     environ = {"PATH": "/x"}
     assert sht.replace_krabby_env(environ, stamp) == ({}, []) and environ == {"PATH": "/x", **stamp}
     with pytest.raises(SystemExit, match="conflicts"):
-        sht.replace_krabby_env({"KRABBY_DR_MASS": "-31.3:0"}, {**stamp, "KRABBY_DR_MASS": "0:1"})
+        sht.replace_krabby_env({"KRABBY_DR_SLOP_ROD_OBS": "1"}, {**stamp, "KRABBY_DR_SLOP_ROD_OBS": "0"})
     with pytest.raises(SystemExit, match="unknown slop"):
         sht.replace_krabby_env({"KRABBY_DR_SLOP_TYPO": "1"}, stamp)
+    with pytest.raises(SystemExit, match="ROD_OBS"):                     # review M3
+        sht.replace_krabby_env({"KRABBY_DR_SLOP_TOE": "0:4"}, stamp)
+
+
+def test_table_test_refuses_the_mass_knob(monkeypatch, tmp_path):
+    """Review M4: the table test runs DR-off, so KRABBY_DR_MASS is refused (helper, pre-Kit, launcher)."""
+    for k in [k for k in os.environ if k.startswith(("KRABBY_", "SH_RUNNER"))]:
+        monkeypatch.delenv(k)
+    sht = _load(SCRIPTS / "sh_table_test.py", "_t_sro_sh_table_test_m4")
+    stamp = {"KRABBY_PLANT": "A15+B_hw1124"}
+    with pytest.raises(SystemExit, match="DR-off"):
+        sht.replace_krabby_env({"KRABBY_DR_MASS": "-31.3:0", "KRABBY_DR_SLOP_ROD_OBS": "1"}, stamp)
+    o, _ = sht.parse(["--controller", "r_h", "--out", str(tmp_path / "o")])
+    monkeypatch.setenv("KRABBY_DR_MASS", "-31.3:0")
+    assert any("DR-off" in r for r in sht.pre_kit_reasons(o, []))
+    monkeypatch.delenv("KRABBY_DR_MASS")
+    assert not any("DR-off" in r for r in sht.pre_kit_reasons(o, []))
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("KRABBY_", "SH_", "SN_"))}
+    sh = SCRIPTS / "sh_table_test.sh"
+    r = subprocess.run(["bash", str(sh), "--dry-run", "--smoke"], capture_output=True, text=True, timeout=60,
+                       env={**env, "KRABBY_DR_MASS": "-31.3:0", "SH_TABLE_OUT": str(tmp_path / "t")})
+    assert r.returncode != 0 and "KRABBY_DR_MASS" in r.stderr, (r.stdout, r.stderr)
+    r = subprocess.run(["bash", str(sh), "--dry-run", "--smoke"], capture_output=True, text=True, timeout=60,
+                       env={**env, "SH_TABLE_OUT": str(tmp_path / "t")})
+    assert r.returncode == 0 and "KRABBY_DR_MASS" not in r.stderr, (r.stdout, r.stderr)
+
+
+@pytest.mark.parametrize("layer, ok", [
+    ({"KRABBY_DR_SLOP_ROD_OBS": "1"}, True),                                   # the rigid control
+    ({"KRABBY_DR_SLOP_KV": "2500:10000", "KRABBY_DR_SLOP_ROD_OBS": "1"}, True),
+    ({"KRABBY_DR_MASS": "-31.3:0"}, True),                                     # mass alone is not a joint knob
+    ({"KRABBY_DR_SLOP_KV": "2500:10000"}, False),
+    ({"KRABBY_DR_SLOP_TOE": "0:4"}, False),
+    ({"KRABBY_DR_SLOP_HOME_HIP": "0:12"}, False),
+    ({"KRABBY_DR_SLOP_PLAY": "0:0.5", "KRABBY_DR_SLOP_ROD_OBS": "0"}, False),
+    ({"KRABBY_DR_SLOP_DEADZONE": "0:10"}, False),
+    ({"KRABBY_DR_SLOP_BREAKAWAY": "0:0.5"}, False),
+    ({"KRABBY_DR_SLOP_RATIO": "0.333:3"}, False),
+])
+def test_m3_physics_knobs_need_the_rod_side_obs(SPEC, layer, ok):
+    assert SPEC.SLOP_PHYSICS_KNOBS == tuple(k for k in SPEC.SLOP_KNOBS if k != "KRABBY_DR_SLOP_ROD_OBS")
+    if ok:
+        assert SPEC.slop_layer(layer) == layer
+        assert SPEC.env_reasons(SPEC.train_env(layer)) == []
+    else:
+        with pytest.raises(ValueError, match="ROD_OBS"):
+            SPEC.slop_layer(layer)
+        with pytest.raises(ValueError, match="ROD_OBS"):
+            SPEC.train_env(layer)
+        env = {**SPEC.train_env({}), **layer}
+        assert any("ROD_OBS" in r for r in SPEC.env_reasons(env))
+
+
+def test_m3_arming_d4_with_physics_knobs_needs_the_rod_side_obs(C, RO, monkeypatch):
+    assert RO.rod_obs_reasons({"KRABBY_DR_SLOP_ROD_OBS": "1"}) == []
+    assert RO.rod_obs_reasons({"KRABBY_DR_SLOP_KV": "1:2", "KRABBY_DR_SLOP_ROD_OBS": "1"}) == []
+    assert RO.rod_obs_reasons({"KRABBY_DR_SLOP_KV": "1:2"})
+    monkeypatch.setenv("SH_RUNNER_OBS", "zeros")
+    monkeypatch.setenv("KRABBY_DR_SLOP_TOE", "0:4")
+    with pytest.raises(RuntimeError, match="ROD_OBS"):
+        C.arm_runner_obs(FakeEnv(2))
+    monkeypatch.setenv("KRABBY_DR_SLOP_ROD_OBS", "1")
+    assert C.arm_runner_obs(FakeEnv(2))["mode"] == "zeros"
+
+
+def test_rows_mass_event_record_and_refusal():
+    shl = _load(SCRIPTS / "sh_eval_crab_hex_gait.py", "_t_sro_sh_launcher_m4")
+
+    def cfg(mdp, mode="startup"):
+        ev = None if mdp is None else types.SimpleNamespace(
+            mode=mode, func=types.SimpleNamespace(__name__="randomize_rigid_body_mass"),
+            params={"mass_distribution_params": mdp, "operation": "add",
+                    "asset_cfg": types.SimpleNamespace(body_names="body")})
+        return types.SimpleNamespace(events=types.SimpleNamespace(randomize_rigid_body_mass=ev))
+
+    rec = shl.mass_event_record(cfg((-31.3, 0.0)))
+    assert rec == {"mode": "startup", "func": "randomize_rigid_body_mass", "mass_distribution_params": [-31.3, 0.0],
+                   "operation": "add", "recompute_inertia": None, "body_names": "body"}
+    assert shl.mass_event_record(cfg(None)) is None and shl.mass_event_record(None) is None
+    named = {"KRABBY_DR_MASS": "-31.3:0"}
+    assert shl.mass_event_reasons(rec, named) == [] and shl.mass_event_reasons(None, {}) == []
+    assert shl.mass_event_reasons(None, named)
+    assert shl.mass_event_reasons(shl.mass_event_record(cfg((-0.5, 1.5))), named)
+    assert shl.mass_event_reasons(shl.mass_event_record(cfg((-31.3, 0.0), mode="reset")), named)
 
 
 def test_rows_harness_parse_records_runner_obs_and_slop(monkeypatch):
@@ -465,7 +550,8 @@ def test_rows_harness_parse_records_runner_obs_and_slop(monkeypatch):
     o, _ = shl.parse_sh_args(args, {**env, "SH_RUNNER_OBS": "zeros", **LAYER})
     assert o.runner_obs_mode == "zeros" and o.slop_env == LAYER
     assert shl.make_mode_class.__name__                       # (the snap carries slop_env; Kit-side arming: step 4)
-    for bad in ({"SH_RUNNER_OBS": "on"}, {"KRABBY_DR_SLOP_TYPO": "1"}):
+    for bad in ({"SH_RUNNER_OBS": "on"}, {"KRABBY_DR_SLOP_TYPO": "1"},
+                {"SH_RUNNER_OBS": "zeros", "KRABBY_DR_SLOP_KV": "2500:10000"}):
         with pytest.raises(SystemExit):
             shl.parse_sh_args(args, {**env, **bad})
 
@@ -483,10 +569,14 @@ def test_rows_script_slop_and_runner_obs_guards(tmp_path):
     run = lambda extra: subprocess.run(args, capture_output=True, text=True, timeout=60, env={**env, **extra})  # noqa
     r = run({})
     assert r.returncode == 0, r.stderr
-    r = run({"SH_RUNNER_OBS": "zeros", "KRABBY_DR_SLOP_KV": "2500:10000", "KRABBY_DR_MASS": "-31.3:0"})
+    r = run({"SH_RUNNER_OBS": "zeros", "KRABBY_DR_SLOP_KV": "2500:10000", "KRABBY_DR_SLOP_ROD_OBS": "1",
+             "KRABBY_DR_MASS": "-31.3:0"})
+    assert r.returncode == 0, r.stderr
+    r = run({"SH_RUNNER_OBS": "zeros", "KRABBY_DR_SLOP_ROD_OBS": "1"})                  # the rigid control
     assert r.returncode == 0, r.stderr
     for extra, needle in (({"SH_RUNNER_OBS": "on"}, "SH_RUNNER_OBS"), ({"SH_COMMAND": "zero"}, "SH_"),
                           ({"KRABBY_DR_SLOP_TYPO": "1"}, "unknown slop"),
+                          ({"SH_RUNNER_OBS": "zeros", "KRABBY_DR_SLOP_KV": "2500:10000"}, "ROD_OBS"),
                           ({"KRABBY_DR_MASS": "-10:0"}, "conflicts")):
         r = run(extra)
         assert r.returncode == 2 and needle in r.stderr, (extra, r.stderr)

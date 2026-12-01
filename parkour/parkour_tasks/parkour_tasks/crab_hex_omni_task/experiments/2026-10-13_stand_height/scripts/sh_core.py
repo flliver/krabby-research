@@ -661,6 +661,9 @@ def arm_runner_obs(env, environ=None) -> dict | None:
     mode = mod.mode_from_env(environ)
     if mode is None:
         return None
+    bad = mod.rod_obs_reasons(os.environ if environ is None else environ)     # review M3, belt and braces
+    if bad:
+        raise RuntimeError(f"arm_runner_obs: {bad[0]}")
     if _RUNNER_OBS is not None:
         raise RuntimeError("arm_runner_obs: already armed in this process (arm once, after the env is built)")
     _RUNNER_OBS = mod.ArmedRunnerObs(getattr(env, "unwrapped", env), mode)

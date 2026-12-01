@@ -125,6 +125,38 @@ SNL = _load_by_path(SN_LAUNCHER, "_sh_eval_sn_launcher")
 SLOP_SPEC_PATH = CORE.PRED_SCRIPTS / "sn_dagger_spec.py"
 
 
+MASS_KNOB = "KRABBY_DR_MASS"
+
+
+def mass_event_record(env_cfg) -> dict | None:
+    """NOTE(leg slop review M4): the startup mass DR the env cfg ENDED with (``events.randomize_rigid_body_mass``, set
+    by ``apply_flat_walk_knobs`` from ``KRABBY_DR_MASS``, crab_hex_env_cfg.py:584-589); None = no mass draw runs."""
+    ev = getattr(getattr(env_cfg, "events", None), "randomize_rigid_body_mass", None)
+    if ev is None:
+        return None
+    p = dict(getattr(ev, "params", None) or {})
+    a = p.get("asset_cfg")
+    mdp = p.get("mass_distribution_params")
+    return {"mode": getattr(ev, "mode", None), "func": getattr(getattr(ev, "func", None), "__name__", None),
+            "mass_distribution_params": None if mdp is None else [float(x) for x in mdp],
+            "operation": p.get("operation"), "recompute_inertia": p.get("recompute_inertia"),
+            "body_names": getattr(a, "body_names", None)}
+
+
+def mass_event_reasons(rec: dict | None, slop_env: dict) -> list[str]:
+    """A NAMED ``KRABBY_DR_MASS=lo:hi`` must have reached the env cfg as a startup event with exactly (lo, hi)."""
+    if MASS_KNOB not in slop_env:
+        return []
+    try:
+        want = [float(x) for x in str(slop_env[MASS_KNOB]).split(":")]
+    except ValueError:
+        want = None
+    if rec is None or want is None or len(want) != 2 or rec.get("mass_distribution_params") != want \
+            or rec.get("mode") != "startup":
+        return [f"{MASS_KNOB}={slop_env[MASS_KNOB]!r} is named but the env cfg's mass event is {rec!r}"]
+    return []
+
+
 def slop_env_of(environ) -> dict:
     """The run's slop layer (``sn_dagger_spec.slop_layer``; ValueError on a typo / blank); {} without loading the spec
     when no ``KRABBY_DR_SLOP*`` / ``KRABBY_DR_MASS`` key is present."""
@@ -306,6 +338,7 @@ class _HeightMixin:
         self.passes = 0
         self.h_meas_record = None
         self.hold_labels_seen = None
+        self.mass_event = None             # NOTE(leg slop review M4): set by the factory from the built env's cfg
 
     # ---------------------------------------------------------------- wiring
     def trained_arm(self) -> tuple:
@@ -648,6 +681,7 @@ class _HeightMixin:
             # a scripted controller's record shows calls 0) and the slop layer ({} = a rigid row)
             "runner_obs": CORE.runner_obs_record(),
             "slop_env": dict(getattr(self.SH, "slop_env", None) or {}),
+            "mass_event": self.mass_event,      # the realised events.randomize_rigid_body_mass (None = no draw)
         }
 
 
@@ -699,6 +733,12 @@ def install(p2r, opts: argparse.Namespace):
                                    f"the {opts.controller} controller needs {mode_cls.INNER!r}")
             mode.s1_runner = runner
             mode.sn_ctx = ctx
+            # NOTE(leg slop review M4): the realised startup mass event (recorded; a named KRABBY_DR_MASS that did
+            # not reach the env cfg is refused before the first step)
+            mode.mass_event = mass_event_record(getattr(getattr(env, "unwrapped", env), "cfg", None))
+            bad = mass_event_reasons(mode.mass_event, dict(getattr(mode.SH, "slop_env", None) or {}))
+            if bad:
+                raise SystemExit("sh: " + "; ".join(bad) + " -- refused before the first step")
             resolved = getattr(ctx.scenario, "id", None)
             scen_ids = sorted({s for s in (resolved, opts.harness_scenario) if s})
             if opts.command == "zero" and any(EC.has_height_row(opts.harness_manifest, s) for s in scen_ids):

@@ -250,6 +250,8 @@ def pre_kit_reasons(o: argparse.Namespace, rest: list[str]) -> list[str]:
         SPEC.slop_layer(os.environ)
     except ValueError as exc:
         out.append(str(exc))
+    if SPEC.MASS_KNOB in os.environ:
+        out.append(MASS_REFUSAL)
     if db and o.controller != CORE.DEADBAND_CONTROLLER:
         out.append(f"--deadband {db} runs on --controller {CORE.DEADBAND_CONTROLLER} only (a stand network's residual), "
                    f"not {o.controller}")
@@ -447,13 +449,22 @@ def _compose_env_cfg(env_cfg, o, *, event_params, friction, sim_utils, RigidObje
 
 
 # ===================================================================================== the Kit run
+#: NOTE(leg slop review M4, 2026-11-30): the table test runs DR-off (_compose_env_cfg sets every randomize_* event to
+#: None), so a KRABBY_DR_MASS cell would run at the plant mass with a record saying otherwise: refused
+MASS_REFUSAL = ("KRABBY_DR_MASS is set: the table test runs DR-off (_compose_env_cfg removes every randomize_* event, "
+                "the startup mass draw included), so the robot would stand at the plant mass (159.3 kg on A15+B_hw1124), "
+                "not the drawn one; unset it (mass cells run through the rows harness or the DAgger env)")
+
+
 def replace_krabby_env(environ, want: dict) -> tuple[dict, list]:
     """Replace every ``KRABBY_*`` of ``environ`` (in place) by the eval stamp's ``want`` -- plus, NOTE(leg slop,
-    2026-11-30, DESIGN section 4), the launching env's slop layer (``KRABBY_DR_SLOP_*`` / ``KRABBY_DR_MASS``, and only
-    those, ``sn_dagger_spec.slop_layer``) on top; a layered key the stamp carries with another value, or an unknown
-    ``KRABBY_DR_SLOP*`` name, is refused (SystemExit). Returns ``(slop_env, dropped)``. No layer = the stamp's KRABBY_*
-    exactly, as before. (KRABBY_DR_MASS passes and is recorded, but :func:`_compose_env_cfg` removes every randomize_*
-    event: no mass draw runs in the table test.)"""
+    2026-11-30, DESIGN section 4), the launching env's slop layer (``KRABBY_DR_SLOP_*``, and only those,
+    ``sn_dagger_spec.slop_layer``) on top; a layered key the stamp carries with another value, an unknown
+    ``KRABBY_DR_SLOP*`` name or a physics knob without ROD_OBS=1 is refused (SystemExit). Returns ``(slop_env,
+    dropped)``. No layer = the stamp's KRABBY_* exactly, as before. ``KRABBY_DR_MASS`` in ``environ`` is REFUSED
+    (review M4, :data:`MASS_REFUSAL`): the table test runs DR-off."""
+    if SPEC.MASS_KNOB in environ:
+        raise SystemExit(f"[SHT] {MASS_REFUSAL}")
     try:
         slop_env = SPEC.slop_layer(environ)
     except ValueError as exc:

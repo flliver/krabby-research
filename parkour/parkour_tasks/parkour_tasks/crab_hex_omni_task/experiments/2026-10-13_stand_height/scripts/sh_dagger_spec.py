@@ -102,6 +102,7 @@ expected_krabby_env, train_env, env_reasons = PRED.expected_krabby_env, PRED.tra
 #: NOTE(leg slop, 2026-11-30): the slop layer (DESIGN section 4 last bullet), reused from the predecessor spec
 SLOP_KNOBS, MASS_KNOB, SLOP_LAYER_KEYS = PRED.SLOP_KNOBS, PRED.MASS_KNOB, PRED.SLOP_LAYER_KEYS
 slop_layer, layer_conflicts = PRED.slop_layer, PRED.layer_conflicts
+ROD_OBS_KNOB, SLOP_PHYSICS_KNOBS, rod_obs_reasons = PRED.ROD_OBS_KNOB, PRED.SLOP_PHYSICS_KNOBS, PRED.rod_obs_reasons
 EVAL_CARRY, EVAL_CARRY_DEFAULTS, obs_parity_reasons = PRED.EVAL_CARRY, PRED.EVAL_CARRY_DEFAULTS, PRED.obs_parity_reasons
 network_cfg_reasons, path_reasons, read_stands = PRED.network_cfg_reasons, PRED.path_reasons, PRED.read_stands
 beta, sigma_of, SIGMA_TABLE, CONTROL_SHARE = PRED.beta, PRED.sigma_of, PRED.SIGMA_TABLE, PRED.CONTROL_SHARE
