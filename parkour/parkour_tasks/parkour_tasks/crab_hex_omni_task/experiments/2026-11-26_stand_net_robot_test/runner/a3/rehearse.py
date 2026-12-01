@@ -284,9 +284,13 @@ class Session:
         return self.host.runner_lines(t, "T ")
 
     def abort_case(self, key: str, rule: str, trigger, *, mode_cmd="run 30", rearm=True, timeout=15.0,
-                   settle_before=1.5, after=None, answer=None) -> bool:
+                   settle_before=1.5, after=None, answer=None, residual_retry=None) -> bool:
         """Start a mode, fire ``trigger()``, expect the runner's ABORT for ``rule``, H on the wire, no T until
-        re-armed; then re-arm (the floor needs the table answer too)."""
+        re-armed; then re-arm (the floor needs the table answer too).
+
+        ``residual_retry`` (a floor ramp that tests another rule): if the floor residual rule fired first (finding 7:
+        the stale batched observation drives it toward 0.25), call ``residual_retry()`` (back to Neutral, D1 / D2)
+        and redo the case once with the plant breaking away at PWM 25; listed as an accommodation."""
         c = self.child
         c.send(mode_cmd)
         time.sleep(settle_before)
@@ -298,12 +302,30 @@ class Session:
             if after:
                 after()
             return self.check(key, False, error=str(exc)[-600:])
-        time.sleep(0.3)                                   # the host loop logs the runner's H a few ms later
-        hs = self.h_after(t_inj)
+        hs = []
+        t_end = time.time() + 2.0                         # the host logs the runner's H a few ms later (later still
+        time.sleep(0.3)                                   # when --force-step-stall holds it back)
+        while time.time() < t_end:
+            hs = self.h_after(t_inj)
+            if hs:
+                break
+            time.sleep(0.1)
         fired = rule in ln
         c.menu(30)
         if after:
             after()
+        if not fired and residual_retry is not None and "residual:" in ln and rule != "residual":
+            self.accommodate(f"{key}: the floor residual rule fired first ({ln[4:110]}); redone with the plant "
+                             "breaking away at PWM 25")
+            time.sleep(1.5)
+            residual_retry()
+            p = self.host.plant
+            p.breakaway_pwm = 25
+            try:
+                return self.abort_case(key, rule, trigger, mode_cmd=mode_cmd, rearm=rearm, timeout=timeout,
+                                       settle_before=settle_before, after=after, answer=answer)
+            finally:
+                p.breakaway_pwm = self.host.breakaway_pwm
         time.sleep(1.5)
         t_h = hs[0] if hs else None
         t_lines = self.t_after(t_h + 0.05) if t_h else []
@@ -737,7 +759,7 @@ def main_session(out: Path) -> dict:
         recover(s)
         s.floor_ready()
         s.abort_case("rule_floor_envelope_commanded", "bridge", lambda: None, mode_cmd="run 30 0.62",
-                     settle_before=0.0, timeout=30, rearm=False)
+                     settle_before=0.0, timeout=30, rearm=False, residual_retry=lambda: (recover(s), s.floor_ready()))
         recover(s)
         # ---- re-home in the floor stage (the table at 34 in): the stage drops to table, homing completes
         h.set_speed(4.0)
@@ -828,7 +850,8 @@ def leg_spread_session(out: Path) -> dict:
             p.joints["FLHL"].speed_factor = 0.4
         t_run = time.time()
         s.abort_case("rule_leg_spread_floor", "leg_spread", slow, mode_cmd="run 30 0.80", settle_before=0.2,
-                     after=lambda: setattr(p.joints["FLHL"], "speed_factor", 1.0))
+                     after=lambda: setattr(p.joints["FLHL"], "speed_factor", 1.0),
+                     residual_retry=lambda: (recover(s), s.floor_ready()))
         s.results["leg_spread_ramp_max_residual"] = s.max_floor_residual(t_run)
         s.quit()
     except Exception as exc:  # noqa: BLE001
