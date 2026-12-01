@@ -427,6 +427,9 @@ def main():
         print()
 
         prev_jog = {}
+        # Round 4 (S3-1): a Neutral T went out and no whole jog frame or H has cleared it
+        # since. Its 12 targets stay live after 0 is released until such a frame goes.
+        neutral_live = False
         neutral_note = None  # last "0" message, so holding the key does not repeat it
         cal_watch = CalibrationWatch(mcu)
         hip_check_armed = False  # HOST-1: set by a failed/aborted run or a jog abort
@@ -436,7 +439,7 @@ def main():
         notice_seen = notice_seen if isinstance(notice_seen, int) else 0
         trip_hinted = False
 
-        def send_jog_frame(only_if_needed: bool = False) -> None:
+        def send_jog_frame(only_if_needed: bool = False, stop_neutral: bool = False) -> None:
             """Send the jog frame for the keys held right now (zeros for released keys).
 
             Every pass of the loop ends in one of these, including the passes that
@@ -452,8 +455,14 @@ def main():
             pulsed with no ERR STALL. With a jog key held, the whole frame goes (a held
             key keeps its frame); with a key just released, only the joints the last
             frame drove get a zero; with nothing held and nothing to stop, nothing goes.
+
+            ``stop_neutral`` (the V, K and 9 branches, and a refused 0): when Neutral's
+            targets are still live, the whole zero frame goes first, so Neutral stops
+            before a V or a C WDOG goes out (round 4, S3-1). The accepted 0 branch never
+            passes it: Neutral goes on while 0 is held, and a zero frame before each of
+            its T lines would restart the stall window (round 3, A1).
             """
-            nonlocal prev_jog, refusal_note
+            nonlocal prev_jog, refusal_note, neutral_live
             key1 = is_pressed("1")
             key2 = is_pressed("2")
             # No 1/2 → FRONT; 1 → LEFT; 2 → RIGHT; 1+2 → all 18
@@ -486,7 +495,7 @@ def main():
                 else:
                     refusal_note = None
 
-            if only_if_needed and not any(jog_cmds.values()):
+            if only_if_needed and not any(jog_cmds.values()) and not (stop_neutral and neutral_live):
                 stop = {name: 0 for name, pwm in prev_jog.items() if pwm}
                 if not stop:
                     return  # no key held and nothing running: a frame would clear targets
@@ -501,6 +510,7 @@ def main():
                 prev_jog = jog_cmds.copy()
 
             mcu.send_commands_jog(jog_cmds)
+            neutral_live = False  # a whole frame clears every joint's T target
 
         heartbeat = getattr(mcu, "keepalive_heartbeat", None)
         while True:
@@ -531,6 +541,7 @@ def main():
                     cal_watch.stop()
                     hip_check_armed, hip_check_reason = True, ARM_HOLD_ALL
                     prev_jog = {}
+                    neutral_live = False  # H clears every target
                 elif cal_watch.active or any(is_pressed(k) for k in EXTEND_KEYS + RETRACT_KEYS):
                     if refusal_note != RECHECK_REFUSED_TEXT:
                         print(RECHECK_REFUSED_TEXT)
@@ -540,7 +551,8 @@ def main():
                     _debounce(heartbeat)
                     continue
                 if not holding and not cal_watch.active:
-                    send_jog_frame(only_if_needed=True)  # K: a jog key released meanwhile stops its joint
+                    # K: a jog key released meanwhile stops its joint, and a live Neutral stops
+                    send_jog_frame(only_if_needed=True, stop_neutral=True)
                 if callable(getattr(mcu, "query_watchdog", None)):
                     wdog_status = recheck_watchdog(mcu, beat_heartbeat=True)
                     print(watchdog_summary(wdog_status, _keepalive_running(mcu))[0])
@@ -584,7 +596,7 @@ def main():
                     if gate.message != neutral_note:
                         print(gate.message)
                     neutral_note = gate.message
-                    send_jog_frame(only_if_needed=True)
+                    send_jog_frame(only_if_needed=True, stop_neutral=True)
                     _debounce(heartbeat)
                     continue
                 hip_check_armed = False  # every hall hip is home: the check is satisfied
@@ -592,6 +604,7 @@ def main():
                 targets, skipped = mcu.neutral_targets(0.5)
                 if targets:
                     mcu.send_command_joints(targets)
+                    neutral_live = True
                 note = neutral_message(len(targets), skipped, _sensor_states(mcu))
                 if note and note != neutral_note:
                     print(note)
@@ -611,10 +624,12 @@ def main():
                     if gate.message != refusal_note:
                         print(gate.message)
                     refusal_note = gate.message
-                    send_jog_frame(only_if_needed=True)
+                    send_jog_frame(only_if_needed=True, stop_neutral=True)
                     _debounce(heartbeat)
                     continue
                 refusal_note = None
+                if neutral_live:
+                    send_jog_frame(only_if_needed=True, stop_neutral=True)  # Neutral stops before C
                 print("WARNING: This moves the hips and knees to find their limits, one")
                 print("joint at a time (curl first, then a sweep; yaw is not moved).")
                 print("Run it with the robot on its stand. A hip or knee resting fully curled")
@@ -648,7 +663,8 @@ def main():
                         send_jog_frame(only_if_needed=True)  # a held jog key keeps its frame
                     _debounce(heartbeat)
                     continue
-                send_jog_frame(only_if_needed=True)  # zeros only if a jog ran: V never goes behind it
+                # zeros if a jog ran or Neutral is live: V never goes behind a live joint
+                send_jog_frame(only_if_needed=True, stop_neutral=True)
                 reply = mcu.read_version()
                 if boards := (parse_ver_reply(reply) if reply else None):
                     for i, (v, b, c) in enumerate(boards):

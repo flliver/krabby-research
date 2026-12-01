@@ -431,3 +431,112 @@ class TestNeutralWhileJoggingIsDocumented:
         line = _line(setup_text, "- Neutral's own pose (hip about 534 edges")
         assert "**refused while a jog key is held**" in line
         assert "sends its `T` alone" in line
+
+
+# --- Round 4 (DP3-1): a NaN position after ERR STALL is "no position", not a crash -----------
+
+from types import SimpleNamespace
+
+
+class TestSingleJointNanPosition:
+    def _stalling_mcu(self):
+        mcu = _Mcu()
+        orig = mcu.send_command_joints
+
+        def send(cmds):
+            orig(cmds)
+            if "FLHL" in cmds:
+                # the hip's home is cleared by the trip: its position reads NaN
+                mcu.joints["FLHL"] = SimpleNamespace(pos=float("nan"))
+                mcu.notice("ERR STALL FLHL")
+
+        mcu.send_command_joints = send
+        return mcu
+
+    def test_a_nan_end_on_a_hip_reads_no_position_and_the_run_stops_cleanly(self):
+        mcu = self._stalling_mcu()
+        status, out = _run(mcu, [("FLHL", 0.1), ("FLKL", 0.9)])
+        assert status == 1
+        hip = [line for line in out if line.startswith("FLHL: T 0.100")]
+        assert len(hip) == 1 and "end no position" in hip[0] and "edges" not in hip[0], out
+        assert any("stopped by ERR STALL FLHL" in line for line in out)
+        assert [c[1] for c in mcu.calls if c[0] == "T"] == [{"FLHL": 0.1}]
+        assert mcu.calls[-1] == ("H",)
+        assert any("ERR line(s) arrived during the run" in line for line in out) or any(
+            line.startswith("stopped:") for line in out
+        )
+
+    def test_a_nan_start_reads_no_position_too(self):
+        mcu = _Mcu()
+        mcu.joints["FLKL"] = SimpleNamespace(pos=float("nan"))
+        status, out = _run(mcu, [("FLKL", 0.9)])
+        knee = [line for line in out if line.startswith("FLKL: T 0.900")]
+        assert len(knee) == 1 and "start no position" in knee[0], out
+        assert status == 0
+
+    @pytest.mark.parametrize("value", [None, float("nan"), float("inf"), "x"])
+    def test_format_result_never_raises(self, value):
+        text = tool.format_result(
+            {"joint": "FLHL", "target": 0.1, "start": value, "end": value, "notices": []}
+        )
+        assert "start no position" in text and "end no position" in text
+
+
+# --- Round 4 (DP3-2): the bench harness never flashes hallcal boards -------------------------
+
+
+@pytest.fixture
+def smoke(monkeypatch):
+    """bench/krabby_bench/_smoke.py with `requests` stubbed (not installed here; the
+    refusal never reaches S3)."""
+    import importlib
+    import sys as _sys
+
+    monkeypatch.setitem(_sys.modules, "requests", types.ModuleType("requests"))
+    monkeypatch.syspath_prepend(str(ROOT / "bench"))
+    _sys.modules.pop("krabby_bench._smoke", None)
+    module = importlib.import_module("krabby_bench._smoke")
+    yield module
+    _sys.modules.pop("krabby_bench._smoke", None)
+
+
+def _show(*versions):
+    roles = ("front", "left", "right")
+    return "\n".join(
+        f"  {roles[i]} (/dev/ttyUSB0): {v} (feat/hall-calibration-end-detection-fw3 4746dd19-REV3)"
+        for i, v in enumerate(versions)
+    )
+
+
+class TestBenchNeverFlashesHallcalBoards:
+    def _run(self, smoke, monkeypatch, show_output):
+        calls = []
+
+        def fake_firmware(image_ref, args):
+            calls.append(list(args))
+            return 0, show_output, ""
+
+        monkeypatch.setattr(smoke, "_run_firmware", fake_firmware)
+        return smoke.run_smoke("stable", "img"), calls
+
+    @pytest.mark.parametrize(
+        "versions",
+        [
+            ("hallcal-1130", "hallcal-1130", "hallcal-1130"),
+            ("hallcal-1130", "0.2.15", "0.2.15"),  # one hallcal board is enough
+            ("HALLCAL-1125", "hallcal-1125", "hallcal-1125"),
+        ],
+    )
+    def test_any_hallcal_board_refuses_the_flash(self, smoke, monkeypatch, versions):
+        result, calls = self._run(smoke, monkeypatch, _show(*versions))
+        assert not result.ok and result.step == "hallcal_refuse_flash" and result.skipped_flash
+        assert "--skip-flash --skip-bringup" in result.detail
+        assert calls == [["show"]]  # never "update"
+
+    def test_release_boards_still_flash(self, smoke, monkeypatch):
+        result, calls = self._run(smoke, monkeypatch, _show("0.2.15", "0.2.15", "0.2.15"))
+        assert ["update", "stable", "/dev/ttyUSB0"] in calls
+
+    def test_setup_step_0_says_so(self, setup_text):
+        step0 = _line(setup_text, "0. Before step 1, on every power-up")
+        assert "**The bench harness on hallcal boards runs with `--skip-flash --skip-bringup` only**" in step0

@@ -849,6 +849,45 @@ static void test_the_c_cut_short_boundary_is_one_hundred_ms()
 // line in one batch is judged when that line's hook runs (not lost when it
 // overwrites the line state): every joint stopped, ERR B refused; the next
 // line then applies.
+// Host review round 4, item 4: only a C KA or C WDOG parsed whole is exempt
+// from the cut-short check. A late "C K" or "C WD" (a keep-alive or a status
+// query cut short) parses as Invalid and is refused like any cut C: one
+// ERR line, no usage line, nothing relayed, nothing started. Widening the
+// exemption to Invalid lines fails here. The whole lines, equally late, pass.
+static void test_a_late_partial_keepalive_or_status_query_is_refused()
+{
+    for (const char *line : {"C K\n", "C WD\n"})
+    {
+        boot(ROLE_FRONT, true);
+        seeFollowerSens();
+        runLoop(1100);  // past the previous case's one-per-second limit
+        fakeArduino::now = loopActivity().lastMs + ACTUATOR_SERIAL_LINE_TIMEOUT_MS;
+        g_usb.output.clear();
+        g_left.output.clear();
+        g_right.output.clear();
+        send(line);
+        TEST_ASSERT_TRUE_MESSAGE(contains(g_usb.output, "ERR C refused (line cut short)"), line);
+        TEST_ASSERT_FALSE_MESSAGE(contains(g_usb.output, "CAL ROBOT ERROR"), g_usb.output.c_str());
+        TEST_ASSERT_FALSE_MESSAGE(contains(g_usb.output, "WDOG FRONT"), g_usb.output.c_str());
+        TEST_ASSERT_FALSE_MESSAGE(contains(g_left.output, "C "), g_left.output.c_str());
+        TEST_ASSERT_FALSE_MESSAGE(contains(g_right.output, "C "), g_right.output.c_str());
+        TEST_ASSERT_FALSE(robotCalibration.isActive());
+    }
+    // The same lateness with the whole lines: accepted, relayed, no ERR.
+    for (const char *line : {"C KA\n", "C WDOG\n"})
+    {
+        boot(ROLE_FRONT, true);
+        seeFollowerSens();
+        runLoop(10);
+        fakeArduino::now = loopActivity().lastMs + ACTUATOR_SERIAL_LINE_TIMEOUT_MS;
+        g_usb.output.clear();
+        g_left.output.clear();
+        send(line);
+        TEST_ASSERT_FALSE_MESSAGE(contains(g_usb.output, "ERR"), g_usb.output.c_str());
+        TEST_ASSERT_TRUE_MESSAGE(contains(g_left.output, line), g_left.output.c_str());
+    }
+}
+
 static void test_a_pairless_cut_b_is_judged_before_the_next_line()
 {
     boot(ROLE_FRONT, true);
@@ -881,5 +920,6 @@ int main()
     RUN_TEST(test_a_zero_jog_clears_that_joints_target);
     RUN_TEST(test_the_c_cut_short_boundary_is_one_hundred_ms);
     RUN_TEST(test_a_pairless_cut_b_is_judged_before_the_next_line);
+    RUN_TEST(test_a_late_partial_keepalive_or_status_query_is_refused);
     return UNITY_END();
 }

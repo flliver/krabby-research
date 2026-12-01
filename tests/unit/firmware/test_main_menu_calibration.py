@@ -1356,3 +1356,113 @@ class TestMenuNeutralReachesErrStallInTheSim:
         mcu = self._hold_zero(monkeypatch, sim_host, with_idle_zero_frame=True)
         assert any(w.startswith(b"B ") for w in mcu.wire)
         assert mcu.stall_lines("FLHY") == []
+
+
+# --- round 4 (S3-1): a live Neutral stops before V, K or 9 -----------------------------------
+
+_TRIP = "ERR WDOG FRONT no host command for 760 ms: motors off, homes kept; send H to re-arm"
+
+
+class TestALiveNeutralStopsBeforeVKAnd9:
+    """Round 3's only-if-needed frames skipped the zero frame when no jog key had run,
+    so V or K pressed right after a tap of 0 went out with all of Neutral's targets
+    live, and Neutral kept running while V or K was held."""
+
+    def _mcu(self, answers=None):
+        mcu = _GateMcu(answers or [_on()])
+        mcu.neutral = ({"FLHL": 0.5, "FLKL": 0.25}, [])
+        order = []
+        orig_jog, orig_t = mcu.send_commands_jog, mcu.send_command_joints
+        orig_v, orig_q, orig_c = mcu.read_version, mcu.query_watchdog, mcu.send_command_calibrate
+        mcu.send_commands_jog = lambda f: (
+            order.append("zero18" if len(f) == 18 and _zero(f) else ("zero" if _zero(f) else "jog")),
+            orig_jog(f),
+        )[1]
+        mcu.send_command_joints = lambda t: (order.append("T"), orig_t(t))[1]
+        mcu.read_version = lambda *a, **k: (order.append("V"), orig_v())[1]
+        mcu.query_watchdog = lambda beat_heartbeat=False: (order.append("query"), orig_q(beat_heartbeat))[1]
+        mcu.send_command_calibrate = lambda *a, **k: (order.append("C"), orig_c(*a, **k))[1]
+        mcu.order = order
+        return mcu
+
+    @staticmethod
+    def _after_neutral(order):
+        return order[order.index("T"):]
+
+    @staticmethod
+    def _swap(old, new):
+        def step(m, p):
+            p.discard(old)
+            p.add(new)
+
+        return step
+
+    def test_a_tap_of_0_then_v_sends_the_whole_zero_frame_before_the_v(self, monkeypatch):
+        mcu = self._mcu()
+        steps = [self._swap("0", "v"), lambda m, p: p.discard("v"), lambda m, p: None]
+        _run_menu(monkeypatch, steps, initial_pressed={"0"}, mcu=mcu)
+        tail = self._after_neutral(mcu.order)
+        assert "V" in tail and "zero18" in tail
+        assert tail.index("zero18") < tail.index("V"), tail
+
+    def test_a_tap_of_0_then_k_sends_the_whole_zero_frame_before_the_query(self, monkeypatch):
+        mcu = self._mcu([_on(), _on()])
+        steps = [self._swap("0", "k"), lambda m, p: p.discard("k"), lambda m, p: None]
+        _run_menu(monkeypatch, steps, initial_pressed={"0"}, mcu=mcu)
+        tail = self._after_neutral(mcu.order)
+        assert "query" in tail and "zero18" in tail
+        assert tail.index("zero18") < tail.index("query"), tail
+
+    def test_a_tap_of_0_then_9_stops_neutral_before_the_c(self, monkeypatch):
+        mcu = self._mcu()
+        steps = [self._swap("0", "9"), lambda m, p: p.clear(), lambda m, p: None]
+        _run_menu(monkeypatch, steps, initial_pressed={"0"}, mcu=mcu)
+        tail = self._after_neutral(mcu.order)
+        assert "C" in tail and tail.index("zero18") < tail.index("C"), tail
+
+    def test_a_refused_9_and_a_refused_0_stop_a_live_neutral(self, monkeypatch):
+        for key in ("9", "0"):
+            mcu = self._mcu()
+
+            def trip(m, p, key=key):
+                m.notices.append(_TRIP)  # FRONT reads as stopped: 9 and 0 are refused
+                p.discard("0")
+                p.add(key)
+                m.order.append("|refused pass")
+
+            def release(m, p):
+                p.clear()
+                m.order.append("|next pass")
+
+            _run_menu(monkeypatch, [trip, release, lambda m, p: None], initial_pressed={"0"}, mcu=mcu)
+            tail = self._after_neutral(mcu.order)
+            assert "C" not in tail and tail.count("T") == 1, (key, tail)
+            # the zero frame goes in the refused pass itself, not only in the normal pass after
+            refused = tail[tail.index("|refused pass"):tail.index("|next pass")]
+            assert "zero18" in refused, (key, tail)
+
+    def test_the_flag_clears_so_one_zero_frame_is_enough(self, monkeypatch):
+        mcu = self._mcu()
+        steps = [self._swap("0", "v"), lambda m, p: None, lambda m, p: None, lambda m, p: p.clear()]
+        _run_menu(monkeypatch, steps, initial_pressed={"0"}, mcu=mcu)
+        tail = self._after_neutral(mcu.order)
+        assert tail.count("V") >= 2  # V held for several passes
+        first_v = tail.index("V")
+        assert tail[:first_v].count("zero18") == 1
+        assert "zero18" not in tail[first_v:first_v + 3]
+
+    def test_hold_clears_it_too(self, monkeypatch):
+        mcu = self._mcu([_on(), _on()])
+        steps = [self._swap("0", " "), self._swap(" ", "v"), lambda m, p: p.clear(), lambda m, p: None]
+        _run_menu(monkeypatch, steps, initial_pressed={"0"}, mcu=mcu)
+        tail = self._after_neutral(mcu.order)
+        assert "V" in tail and "zero18" not in tail[: tail.index("V")], tail
+
+    def test_a_held_0_still_sends_no_frame_between_its_t_lines(self, monkeypatch):
+        # Round 3, A1: the flag must not put a zero frame in front of each Neutral T.
+        mcu = self._mcu()
+        _run_menu(monkeypatch, [lambda m, p: None] * 5, initial_pressed={"0"}, mcu=mcu)
+        assert mcu.order.count("T") >= 5
+        tail = self._after_neutral(mcu.order)
+        last_t = len(tail) - 1 - tail[::-1].index("T")
+        assert all(x == "T" for x in tail[: last_t + 1]), tail

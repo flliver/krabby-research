@@ -36,6 +36,7 @@ Gates (nothing moves unless they pass; ``H`` is still sent at the end):
 from __future__ import annotations
 
 import argparse
+import math
 import sys
 import time
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
@@ -155,12 +156,26 @@ def wait_for_seek(
     raise RuntimeError(f"no CAL ROBOT end line within {timeout_s:.0f} s")
 
 
+def _position(value) -> Optional[float]:
+    """A telemetry position, or None for "no position". A joint whose home was just
+    cleared (ERR STALL on a Hall joint, a range guard) reports NaN; arithmetic on it
+    crashed the report (round 4, DP3-1), so NaN, an infinity and a non-number all read
+    as no position."""
+    if value is None:
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if math.isfinite(number) else None
+
+
 def settle_target(
     mcu, name: str, value: float, settle_s: float, sleep: Callable[[float], None] = time.sleep
 ) -> Dict[str, object]:
     """Send one ``T``, watch the joint for ``settle_s`` seconds, report where it ended."""
     before = mcu.joints.get(name)
-    start_pos = None if before is None else before.pos
+    start_pos = None if before is None else _position(before.pos)
     seen_notices = mcu.notice_line_count
     mcu.send_command_joints({name: value})
     samples = []
@@ -173,7 +188,7 @@ def settle_target(
     notices: List[str] = []
     if mcu.notice_line_count != seen_notices:
         notices = list(mcu.recent_notice_lines(mcu.notice_line_count - seen_notices))
-    end_pos = samples[-1] if samples else None
+    end_pos = _position(samples[-1]) if samples else None
     return {
         "joint": name,
         "target": value,
@@ -185,11 +200,13 @@ def settle_target(
 
 def format_result(result: Dict[str, object]) -> str:
     def cell(value) -> str:
+        value = _position(value)
         return "no position" if value is None else f"{value:.3f}"
 
-    text = f"{result['joint']}: T {result['target']:.3f}  start {cell(result['start'])}  end {cell(result['end'])}"
-    if result["joint"].endswith("HL") and result["end"] is not None:
-        text += f" (hip {round(result['end'] * HIP_EDGES)} edges, target {round(result['target'] * HIP_EDGES)})"
+    end = _position(result["end"])
+    text = f"{result['joint']}: T {result['target']:.3f}  start {cell(result['start'])}  end {cell(end)}"
+    if result["joint"].endswith("HL") and end is not None:
+        text += f" (hip {round(end * HIP_EDGES)} edges, target {round(result['target'] * HIP_EDGES)})"
     for line in result["notices"]:
         text += f"\n    {line}"
     return text

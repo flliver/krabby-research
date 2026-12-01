@@ -15,6 +15,11 @@ BOARD_COUNT = 3
 # PIN_REV=2 is local-testing only (Uno v0.1) and will not be used going forward.
 # Boards report "dev-local"; do not flash the published S3 hex over them.
 DEV_LOCAL_VER = "dev-local"
+# Hall-calibration fix-round builds (``hallcal-1130`` ...) are flashed by hand from a
+# committed hex (firmware/fixround-outputs/<tag>/MANIFEST.md): never overwrite them with
+# the published S3 release. On hallcal boards the harness runs with
+# --skip-flash --skip-bringup only.
+HALLCAL_VER_PREFIX = "hallcal-"
 
 if "" not in sys.path:
     sys.path.insert(0, "")
@@ -86,6 +91,20 @@ def run_smoke(firmware_channel: str, image_ref: str) -> SmokeResult:
         log.warning("%s", detail)
         return SmokeResult(
             ok=False, step="dev_local_mixed",
+            detail=detail,
+            stdout=out, stderr=err, ver_observed=ver_before, skipped_flash=True,
+        )
+
+    hallcal = [v for v in ver_before if v.lower().startswith(HALLCAL_VER_PREFIX)]
+    if hallcal:
+        detail = (
+            f"hallcal firmware on the boards: {ver_before} - refusing to flash the S3 "
+            f"{firmware_channel} release over a hall-calibration build; on hallcal boards "
+            f"run the harness with --skip-flash --skip-bringup"
+        )
+        log.warning("%s", detail)
+        return SmokeResult(
+            ok=False, step="hallcal_refuse_flash",
             detail=detail,
             stdout=out, stderr=err, ver_observed=ver_before, skipped_flash=True,
         )
