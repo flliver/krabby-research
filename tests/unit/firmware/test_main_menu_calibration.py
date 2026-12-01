@@ -675,8 +675,9 @@ class _WatchdogMcu(_FakeMenuMcu):
         self.keepalive_running = False
         self.calls = []
 
-    def query_watchdog(self):
+    def query_watchdog(self, beat_heartbeat=False):
         self.calls.append("query")
+        self.beat_flags = getattr(self, "beat_flags", []) + [beat_heartbeat]
         return self._status
 
     def read_version(self):
@@ -778,8 +779,9 @@ class _GateMcu(_WatchdogMcu):
     def recent_notice_lines(self, limit=None):
         return list(self.notices if limit is None else self.notices[-limit:])
 
-    def query_watchdog(self):
+    def query_watchdog(self, beat_heartbeat=False):
         self.calls.append("query")
+        self.beat_flags = getattr(self, "beat_flags", []) + [beat_heartbeat]
         return self.answers.pop(0) if len(self.answers) > 1 else (self.answers[0] if self.answers else {})
 
     def start_keepalive(self, period_s=None, heartbeat_max_age_s=None):
@@ -1009,3 +1011,145 @@ class TestMenuKey9Wait:
         _run_menu(monkeypatch, [lambda m, p: None, lambda m, p: None, lambda m, p: None],
                   initial_pressed={"9"}, mcu=mcu)
         assert [e for e in mcu.events if e[0] == "cal"] == [("cal", None, None)]
+
+
+# --- review 2: F3 (a released jog key stops while K, V or 0 is held), F6, F9 ---------------
+
+_CUT_C = "ERR C refused (line cut short): send each line in one write"
+
+
+def _zero(frame):
+    return not any(frame.values())
+
+
+class TestMenuReleasedJogStopsWhileAnotherKeyIsHeld:
+    """The loop used to `continue` before sending the jog frame while K, V or 0 was held:
+    the last nonzero frame kept the joint running after its key was released."""
+
+    @pytest.mark.parametrize("key", ["k", "v", "0"])
+    def test_a_zero_frame_follows_within_one_pass(self, monkeypatch, key):
+        def swap(m, p):
+            p.discard("q")
+            p.add(key)
+
+        steps = [swap] + [lambda m, p: None] * 6
+        mcu = _GateMcu([_on()])
+        mcu.neutral = ({}, [])
+        _run_menu(monkeypatch, steps, initial_pressed={"q"}, mcu=mcu)
+        events = mcu.events
+        nonzero = [i for i, e in enumerate(events) if e[0] == "jog" and not _zero(e[1])]
+        assert nonzero, "the first pass must jog FLKL"
+        after = [e for e in events[nonzero[-1] + 1:] if e[0] == "jog"]
+        # the very next jog frame after the last nonzero one is all zeros, and it arrives in
+        # the first pass with the other key held (before the next sleep step)
+        assert after and _zero(after[0][1])
+        assert all(_zero(f[1]) for f in after)
+        # every pass with the key held sends one (a held key does not skip frames)
+        assert len(after) >= 6
+
+    @pytest.mark.parametrize("key", ["v", "0"])
+    def test_the_zero_frame_precedes_the_v_and_the_neutral_target(self, monkeypatch, key):
+        order = []
+        mcu = _GateMcu([_on()])
+        mcu.neutral = ({"FLHL": 0.5}, [])
+        orig_v = mcu.read_version
+        orig_jog, orig_t = mcu.send_commands_jog, mcu.send_command_joints
+        mcu.send_commands_jog = lambda f: (order.append("zero" if _zero(f) else "jog"), orig_jog(f))[0]
+        mcu.send_command_joints = lambda t: (order.append("T"), orig_t(t))[0]
+        mcu.read_version = lambda: (order.append("V"), orig_v())[1]
+        order.clear()
+
+        def swap(m, p):
+            p.discard("q")
+            p.add(key)
+
+        _run_menu(monkeypatch, [swap, lambda m, p: p.discard(key)], initial_pressed={"q"}, mcu=mcu)
+        loop = order[order.index("jog") + 1:]  # after the first pass's nonzero frame
+        marker = "V" if key == "v" else "T"
+        assert loop.index("zero") < loop.index(marker)
+
+    def test_a_held_jog_key_keeps_its_frame_while_k_is_refused(self, monkeypatch, capsys):
+        mcu = _GateMcu([_on()])
+        _run_menu(monkeypatch, [lambda m, p: None, lambda m, p: None],
+                  initial_pressed={"k", "q"}, mcu=mcu)
+        frames = mcu.jog_frames()
+        assert frames and all(f["FLKL"] == menu.JOG_PWM for f in frames)
+        assert menu.RECHECK_REFUSED_TEXT in capsys.readouterr().out
+
+    def test_space_sends_h_and_no_jog_frame(self, monkeypatch):
+        mcu = _GateMcu([_on(), _on()])
+        steps = [lambda m, p: (p.discard("q"), p.add(" ")), lambda m, p: None]
+        _run_menu(monkeypatch, steps, initial_pressed={"q"}, mcu=mcu)
+        holds = [i for i, e in enumerate(mcu.events) if e == ("hold",)]
+        assert holds
+        between = mcu.events[holds[0] + 1:holds[-1]] if len(holds) > 1 else []
+        assert not any(e[0] == "jog" for e in between)
+
+    def test_a_calibration_run_still_gets_no_jog_frames_with_k_held(self, monkeypatch):
+        steps = [
+            lambda m, p: (p.clear(), m.say("CAL ROBOT START pwm=128 passes=SEEK")),
+            lambda m, p: p.add("k"),
+            lambda m, p: None,
+        ]
+        mcu = _run_menu(monkeypatch, steps, initial_pressed={"9"}, mcu=_GateMcu([_on()]))
+        assert mcu.jog_frames() == []
+
+
+class TestMenuRefusedC:
+    def _refused(self, monkeypatch, notice=_CUT_C, cal_line=None, extra_steps=()):
+        def refuse(m, p):
+            p.clear()
+            if cal_line:
+                m.say(cal_line)
+            m.notices.append(notice)
+
+        mcu = _GateMcu([_on()])
+        mcu.neutral = ({"FLHL": 0.5}, [])
+        steps = [refuse, lambda m, p: None, lambda m, p: None, *extra_steps]
+        return _run_menu(monkeypatch, steps, initial_pressed={"9"}, mcu=mcu)
+
+    def test_a_cut_short_c_ends_the_wait_at_once(self, monkeypatch, capsys):
+        mcu = self._refused(monkeypatch)
+        # jog frames resume without waiting for the 10 s no-reply timeout
+        assert mcu.jog_frames()
+        out = capsys.readouterr().out
+        assert menu.C_REFUSED_NOTE in out
+
+    def test_it_does_not_arm_the_hip_check(self, monkeypatch):
+        # nothing moved: Neutral is not blocked by HOST-1 afterwards
+        mcu = self._refused(
+            monkeypatch,
+            extra_steps=[lambda m, p: p.add("0"), lambda m, p: p.discard("0")],
+        )
+        assert ("T", {"FLHL": 0.5}) in mcu.events
+
+    def test_a_cut_short_c_during_a_live_run_changes_nothing(self, monkeypatch):
+        # a CAL line arrived: a run is live, the refused C was a second one
+        mcu = self._refused(monkeypatch, cal_line="CAL ROBOT START pwm=128 passes=SEEK")
+        assert mcu.jog_frames() == []
+
+    def test_the_watch_object_reports_the_refusal_once(self):
+        class Mcu(_FakeMenuMcu):
+            notice_line_count = 0
+            lines_ = []
+
+            def recent_notice_lines(self, limit=None):
+                return list(self.lines_)
+
+        mcu = Mcu()
+        watch = menu.CalibrationWatch(mcu)
+        watch.start()
+        assert watch.poll() is None and watch.active
+        mcu.lines_.append(_CUT_C)
+        mcu.notice_line_count = 1
+        assert watch.poll() == _CUT_C
+        assert not watch.active and watch.poll() is None
+
+
+class TestMenuBlockingQueriesBeatTheHeartbeat:
+    def test_connect_time_query_and_recheck_pass_beat_heartbeat(self, monkeypatch):
+        mcu = _GateMcu([_on(), _on()])
+        steps = [lambda m, p: (p.clear(), p.add("k")), lambda m, p: p.clear()]
+        _run_menu(monkeypatch, steps, mcu=mcu)
+        assert mcu.beat_flags and all(mcu.beat_flags)
+        assert len(mcu.beat_flags) == 2

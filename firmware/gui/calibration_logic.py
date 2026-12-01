@@ -375,12 +375,23 @@ def watchdog_summary(
     return "Watchdog: " + "; ".join(pieces), level
 
 
+def commit_without_rev(commit_token: str) -> str:
+    """A VER commit token without its ``-REVn`` pin suffix (``c7f305fe-REV3`` ->
+    ``c7f305fe``); a token with no suffix is returned unchanged."""
+    token = str(commit_token)
+    if pin_revision(token) is None:
+        return token
+    return token.rpartition("-REV")[0]
+
+
 def version_summary(reply: Optional[str]) -> Tuple[str, str]:
     """(text, level) for the V reply: each board's firmware and pin revision.
 
-    "ok" only when FRONT, LEFT and RIGHT all answered with the same version and
-    ``-REV3`` commit tokens. A board on an older build (no ``-REV`` suffix), a Rev 2
-    hex, a missing board or mixed versions are "warn".
+    "ok" only when FRONT, LEFT and RIGHT all answered with the same version, the same
+    commit (the token without its ``-REVn`` suffix: a round-2 hex reuses the version
+    tag with a different commit) and ``-REV3`` commit tokens. A board on an older build
+    (no ``-REV`` suffix), a Rev 2 hex, a missing board, mixed versions or mixed commits
+    are "warn".
     """
     boards = parse_ver_reply(reply) if reply else None
     if not boards:
@@ -389,6 +400,7 @@ def version_summary(reply: Optional[str]) -> Tuple[str, str]:
     cells: List[str] = []
     problems: List[str] = []
     versions = set()
+    commits = set()
     for i, role in enumerate(roles):
         if i >= len(boards) or boards[i][0] == "-":
             cells.append(f"{role} -")
@@ -397,6 +409,7 @@ def version_summary(reply: Optional[str]) -> Tuple[str, str]:
         version, _branch, commit = boards[i]
         rev = pin_revision(commit)
         versions.add(version)
+        commits.add(commit_without_rev(commit))
         cells.append(f"{role} {version} REV{rev}" if rev is not None else f"{role} {version} (no -REV)")
         if rev is None:
             problems.append(f"{role} has no -REV suffix (build older than fw3?)")
@@ -404,6 +417,12 @@ def version_summary(reply: Optional[str]) -> Tuple[str, str]:
             problems.append(f"{role} is Rev {rev}, expected Rev {EXPECTED_PIN_REVISION}")
     if len(versions) > 1:
         problems.append("boards run different versions")
+    if len(commits) > 1:
+        problems.append(
+            "boards run different commits ("
+            + ", ".join(sorted(commits))
+            + "): the version tag alone does not tell two builds apart"
+        )
     text = "Version: " + " | ".join(cells)
     if problems:
         return text + "  -  " + "; ".join(problems), "warn"
@@ -507,13 +526,58 @@ def new_notice_lines(mcu: object, seen: int) -> Tuple[List[str], int]:
     return [str(x) for x in lines], count
 
 
+C_REFUSED_NOTE = (
+    "C refused: the line arrived in pieces, so nothing started and nothing moved. "
+    "Send Calibrate again (one write per line; wait for the boot lines after a reset)"
+)
+
+
+def refused_c_line(
+    mcu: object, cal_count_at_send: int, notice_count_at_send: int
+) -> Optional[str]:
+    """The ``ERR C refused (line cut short): ...`` line that answered the C a host just
+    sent, else None.
+
+    A refused C starts nothing and stops nothing, so no ``CAL`` line follows it: a host
+    that waits for the run's end line would wait for ever (the GUI until Hold All, the
+    menu for its 10 s no-reply timeout). It counts only when no ``CAL`` line has arrived
+    since the send (``cal_count_at_send`` is ``cal_line_count`` just before the write):
+    a ``CAL`` line means a run is live, and a cut-short C while one runs is a second,
+    refused C that changes nothing. ``notice_count_at_send`` is ``notice_line_count``
+    just before the write. Never arms the HOST-1 hip check: nothing moved.
+    """
+    cal_count = getattr(mcu, "cal_line_count", None)
+    if isinstance(cal_count, int) and not isinstance(cal_count, bool) and cal_count != cal_count_at_send:
+        return None
+    count = getattr(mcu, "notice_line_count", None)
+    recent = getattr(mcu, "recent_notice_lines", None)
+    if not isinstance(count, int) or isinstance(count, bool) or not callable(recent):
+        return None
+    new = count - notice_count_at_send
+    if new <= 0:
+        return None
+    lines = recent(new)
+    if not isinstance(lines, (list, tuple)):
+        return None
+    for line in lines:
+        if cut_short_command(str(line)) == "C":
+            return str(line)
+    return None
+
+
 def recheck_watchdog(
     mcu: object,
     tries: int = WATCHDOG_QUERY_TRIES,
     heartbeat_max_age_s: Optional[float] = KEEPALIVE_HEARTBEAT_MAX_AGE_S,
+    beat_heartbeat: bool = False,
 ) -> Dict[str, Dict[str, object]]:
     """Query ``C WDOG`` (up to ``tries`` times, until all three boards answer), and start
     the keep-alive when every board reports the watchdog on and it is not running.
+
+    ``beat_heartbeat`` (default False) makes the query beat the keep-alive heartbeat while
+    it waits: True only from a caller that blocks its own control loop (the keyboard
+    menu); the GUI's worker-thread re-check leaves it False so it cannot mask a hung
+    Tk loop.
 
     What a host does at connect time, on Hold All and from its re-check button. Run it
     only while no calibration runs (on an old leader the query itself prints
@@ -523,7 +587,10 @@ def recheck_watchdog(
     query = getattr(mcu, "query_watchdog", None)
     if not callable(query):
         return {}
-    status = query_watchdog_retrying(query, tries)
+    if beat_heartbeat:
+        status = query_watchdog_retrying(lambda: query(beat_heartbeat=True), tries)
+    else:
+        status = query_watchdog_retrying(query, tries)
     ready = getattr(mcu, "watchdog_ready", None)
     start = getattr(mcu, "start_keepalive", None)
     if callable(ready) and callable(start) and ready():
@@ -602,8 +669,9 @@ def keepalive_gate(
 
 
 def versions_match(reply: Optional[str]) -> bool:
-    """True when FRONT, LEFT and RIGHT all answered V with the same version and a
-    ``-REV3`` commit token (``version_summary``'s "ok")."""
+    """True when FRONT, LEFT and RIGHT all answered V with the same version, the same
+    commit (``-REVn`` suffix ignored) and a ``-REV3`` commit token
+    (``version_summary``'s "ok")."""
     return version_summary(reply)[1] == "ok"
 
 
@@ -613,7 +681,8 @@ def version_gate(
     override: bool = False,
     what: str = "Calibrate and Neutral",
 ) -> Gate:
-    """B4: block ``what`` unless all three boards report the same version and ``-REV3``.
+    """B4: block ``what`` unless all three boards report the same version, the same commit
+    and ``-REV3``.
 
     ``checked`` False (the connect-time V has not been read yet: the caller's startup
     gate covers that) allows. ``override`` is the operator's explicit "send it anyway"

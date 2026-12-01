@@ -155,7 +155,7 @@ The GUI and the menu add the host-side half: Neutral is refused after a failed o
 | 825 (FL's absolute top) | 304-312 before this round | **no** |
 
 - **Done this round:** a knee of travel S parks at max(521, S − 304 + 8) from its switch (`CAL_KNEE_PARK_HOME_FRAME_MAX_EDGES` = 304, `legCalibrationParkFromSwitchFor`). Its stop is at least S − 304 in and its home-frame park at most 304 out, for any S up to 825, still inside the 505-541 band. Knees up to 817 are unchanged (521).
-- **The lower end:** with the F2 FAIL default only S inside the quiet band parks (≥ 765, so ≥ 236 out). The WARN-only alternative lets S down to 745 park, at 224-232 out: at the window's bottom edge, an owner caveat of that option.
+- **The lower end:** with the F2 FAIL default only S inside its quiet band (nominal ± 12) parks. With the per-leg table's nominals that is ≥ 765 (≥ 244 out), but under 3a the nominal is the saved stroke, which may be as low as 745, so a knee saved at 745-757 can park S − 521 .. S − 513 = about 224-244 out, at the window's bottom edge (round-2 review F11). The WARN-only alternative lets any S down to 745 park, with the same 224 floor. Nothing in the firmware caps the lower end; it is inside the cleared window down to S = 745.
 
 ### D6. Travel outside the quiet band (F2)
 
@@ -225,7 +225,8 @@ Before and after on the same plant (`firmware/fixround-outputs/hallcal-1130/tlaw
 | `ACTUATOR_ENC_MAX_REVERSALS` | 1 | after one reversal for the same target it holds instead of chasing a coast |
 | `ACTUATOR_ENC_REST_MS` | 500 | once settled and still this long, a push of 4 or more off its rest position (a sag, a bump; never its own coast, which comes while it moves) gives the reversal budget back, so there is no one-sided dead zone under load (review F-4) |
 | `ACTUATOR_ENC_MAX_REST_RESTORES` | 3 | at most this many such restores per target, so a plant that springs back after every stop cannot hunt (review N-3: 33 starts in 40 s uncapped, at most 8 now) |
-| `ACTUATOR_ENC_MAX_CORRECTIONS` | 3 | at most this many small-correction starts per target (a rest restore gives them back), then the joint holds, drive off and target kept, until the target moves by 8 or more. A joint that relaxes 5-8 edges back toward its load after each stop no longer buzzes at 2-3 Hz (host review round 2, A2: 48 starts in 20 s uncapped, at most 4 now; `test_a_relaxing_joint_stops_restarting`) |
+| `ACTUATOR_ENC_MAX_CORRECTIONS` | 3 | at most this many small-correction starts per target (a rest restore gives them back), then the joint holds, drive off and target kept, until the target moves by 8 or more. A joint that relaxes 5-8 edges back toward its load after each stop no longer buzzes at 2-3 Hz (host review round 2, A2: 48 starts in 20 s uncapped; `test_a_relaxing_joint_stops_restarting`) |
+| `ACTUATOR_ENC_CORRECTION_REFILL_MS` | 2000 | once those starts are spent, one more is allowed 2 s after the last. A long hold under occasional sag is corrected after every sag, and a spring-back makes at most one short drive per 2 s (round-2 review F2: before the refill, sags 6-10 of a held target were left at 11-51 edges; `test_a_long_hold_is_corrected_after_every_sag`). The hold prints no line |
 | `ACTUATOR_ENC_DRIVE_FLOOR_PWM` | 20 | unchanged |
 
 The alternative is hallcal-1125's law (PWM = error, deadband 12, floor 20). Its dead zone was the joint's own breakaway, not a fixed 20: PWM = error is below the breakaway PWM for any error under it, so in the harness errors up to 39, 49 and 58 stayed uncorrected at breakaways of 40, 50 and 59.
@@ -286,14 +287,16 @@ An LSM6DS3 gets a 100 ms turn-on delay before configuration, on the boot path on
 ### D12. A line cut short (item 2, found by the sketch harness; B, J and C in host review round 2, A1)
 
 - The command ports' Stream timeout is now 100 ms (was 1000). A line whose read took the whole timeout may be cut short ("0.48" read as "0.4", "B FLHL 0 FLKL 0" as "B FLHL 0 FLK", a typed "C WDOG" as "C").
-- **T, B and J** stamp their line's start in the hook the sketch calls before reading the rest of the line. A line whose read took the timeout is refused whole: `ERR T|B|J refused (line cut short): send each line in one write`, every joint of the board stopped, and FRONT holds the followers. A T cut before its first whole pair is refused too. A B cut before its first pair applies nothing (no src code runs after its read) and prints nothing.
+- **T, B and J** stamp their line's start in the hook the sketch calls before reading the rest of the line. A line whose read took the timeout is refused whole: `ERR T|B|J refused (line cut short): send each line in one write`, every joint of the board stopped, and FRONT holds the followers. A T cut before its first whole pair is refused too. A B cut before its first pair (a stop `B FLKL` + a late ` 0`) reaches no handleJog; it is judged at the end of its loop pass (`finishJogLine` in updateAll): every joint stopped, the followers sent an H line, the same ERR (round-2 review F4).
 - **C** has no hook before its read. The board stamps the end of its src work in each loop pass: the manager's updateAll, printTelemetry, applyCommands, handleJog, holdAll and line hooks, the robot calibration's update and follower lines, and the leader's IMU and power-monitor reads, whose I2C recovery can block (`src/actuator/loop_activity.h`).
   - A C dispatched 100 ms or more after the last stamp waited out the timeout. It is refused whole: `ERR C refused (line cut short): send each line in one write`. Nothing starts, nothing stops, and a running calibration goes on.
   - The line is ERR, not a `CAL ROBOT` line, so a host's calibration wait does not take it for the run's end.
   - The sketch-only work between a stamp and the next C read stays well under 100 ms: a blocking telemetry or forwarded-line print of about 10-15 ms, and the 29 ms OLED write.
+  - A C read before the board's first loop pass finished (no stamp yet) is judged cut (round-2 review F5): wait for the boot lines. The OLED frame and panel reset stamp too (F6).
   - **Caveats:**
-    - a V answered just before a C in the same batch makes the C look cut: send V alone;
-    - a C whose bytes have a gap of more than about 100 ms minus the loop's tail is refused, a little stricter than T's rule.
+    - a V answered just before a C in the same batch makes the C look cut: send V alone (the SDK pauses its keep-alive around V);
+    - a C whose bytes have a gap of more than about 100 ms minus the loop's tail is refused, a little stricter than T's rule;
+    - **`C PWR_SENSE ...` is not judged**: it goes to the frozen sketch's power-calibration tail, so a cut one is applied truncated (round-2 review F8). It is bench-only: send it whole.
 - **Typed lines.** A terminal that sends each keystroke (a byte every 150 ms) can no longer move anything (`test_typed_lines_never_move_anything`: C WDOG, C KA, C FL SEEK 150, C, T, J, B). Before, a typed `C WDOG` dispatched a bare C and ran the whole robot until the watchdog stopped it. Split lines are refused whole, and lines in time are applied (`test_split_lines_are_refused_whole`).
 - FRONT refuses it whole: `ERR T refused (line cut short): send each line in one write`, and its six joints stop.
 - The frozen sketch then forwards the cut payload to LEFT and RIGHT as a complete line, where it would apply as a different target. FRONT now writes a bare `H` to each follower link first, so each follower reads `HT  <payload>` as an H line and holds.
@@ -491,3 +494,24 @@ The host reproduced every gate and both hexes. Its safety review found no critic
 | Missed: full-stroke GUI jogs in SETUP's measurement bullet | done | SETUP: knees only, hip curled |
 | Missed: Neutral moves only the knee after Hold All | done | As HOST-1 |
 | Missed: no documented command flashes the committed hex | done | SETUP "Flashing a committed hex" (as BE-1) |
+
+## 9. Independent review of this round (Fable, high effort, on c7f305fe)
+
+**Verdict: READY-WITH-CAVEATS.** No critical issue, and no firmware path that leaves a motor running. A1, A2 and D5 do what they claim in every case driven through the sketch's own dispatch, and the gates reproduce. Findings and what was done:
+
+| Id | Severity | Finding | Done |
+|---|---|---|---|
+| F1 | major (process) | No round-2 hex yet; the version gate cannot tell round 1 from round 2 under one tag | Hexes rebuilt after the fixes (MANIFEST.md). The GUI, menu and single-joint script now also require the same commit token on all three boards |
+| F2 | medium | A2 left a long hold uncorrected after 5 sags (11-51 edges off) | Fixed: one start regained per 2 s (D9) |
+| F3 | medium | Menu: a jog kept running after its key was released while K, V or 0 was held | Fixed in `firmware/__main__.py`: every pass sends the jog frame |
+| F4 | medium-low | A B stop cut before its first pair was dropped silently | Fixed: judged at the end of its pass (D12) |
+| F5 | low | The first C after boot was never judged | Fixed: unstamped means cut |
+| F6 | low | OLED work unstamped; the GUI stayed "run in progress" after a refused C | Fixed: OLED stamps; the GUI clears its wait on `ERR C refused` |
+| F7 | low (sim) | A pairless B line refused a later direct jog | Fixed with F4 (the line is done after its pass) |
+| F8 | low | A cut `C PWR_SENSE` is applied truncated | Documented (bench-only; the frozen sketch's tail) |
+| F9 | low | read_version's quiet flag outside the write lock; query_watchdog's heartbeat masks a hung Tk loop | Fixed in `krabby_mcu.py` |
+| F10 | low | Bench harness `keepalive` field read after close; no try/finally | Fixed |
+| F11 | low | Docs: D5's lower end, SETUP's park `<switch> + 521`, the quiet-stop "12 edges" | Corrected |
+| F12 | low | `single_joint_t.py` had no version gate, went on without WDOG answers, exited 0 after ERR lines | Fixed |
+
+No further review round was run on these fixes (the brief asked for one round); all gates were rerun on the final tree.

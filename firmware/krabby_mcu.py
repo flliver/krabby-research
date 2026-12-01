@@ -191,6 +191,8 @@ CAL_PASS_NAMES = (CAL_PASS_SEEK, CAL_PASS_SWEEP)  # run order when both are requ
 CAL_KNEE_PARK_EDGES = 264
 CAL_KNEE_PARK_BAND_MIN_EDGES = 244
 CAL_KNEE_PARK_BAND_MAX_EDGES = 280
+# (For a knee travel S above 817 the park is S - 296 from the switch, not 521: at most
+# 304 edges out of the knee's home.)
 # The knee parks in its switch frame: CAL_KNEE_SWITCH_PARK_EDGES toward curl
 # from the uncurl switch its own uncurl proved (at FL's 785 stroke the -264 above),
 # inside CAL_KNEE_SWITCH_BAND_EDGES of it. Its travel S (home to switch) is quiet
@@ -390,17 +392,31 @@ EXPECTED_PIN_REVISION = 3
 #     ERR B refused (line cut short): send each line in one write
 #     ERR J refused (line cut short): send each line in one write
 #       the same refusal for a B or J line: the board stops all six of its joints and
-#       FRONT holds LEFT and RIGHT (bare-H prefix), so a cut stop line can never leave a
-#       joint jogging and a cut jog never runs at a wrong PWM.
+#       FRONT holds LEFT and RIGHT (bare-H prefix). A B cut short BEFORE ITS FIRST
+#       COMPLETE name/pwm pair (the stop "B FLKL" with its " 0" arriving late) has
+#       already been forwarded when FRONT knows it is cut, so no prefix can precede it:
+#       it is refused at the end of that loop pass instead. The board stops all six
+#       joints, sends LEFT and RIGHT an H line (not the bare-H prefix) and prints this
+#       ERR B line. So a cut stop line can never leave a joint jogging (every board ends
+#       held, at the end of that loop pass, not at once) and a cut jog never runs at a
+#       wrong PWM.
 #     ERR C refused (line cut short): send each line in one write
 #       a C line cut short: nothing starts and nothing stops (a running calibration
 #       continues). It is NOT a "CAL ROBOT" line, so it never ends a host's calibration
 #       wait (cal_robot_finished is false for it), but it starts with ERR, so a host that
 #       aborts on any ERR line aborts. A board decides a C was cut when the C is
 #       dispatched 100 ms or more after its last loop work: a V sent just before a C in
-#       the same batch makes that C look cut, so send V alone (see VER_SETTLE_S). A
-#       terminal that sends each keystroke can no longer start a calibration by typing
-#       "C WDOG" (the C is refused), but it still cannot drive anything.
+#       the same batch makes that C look cut, so send V alone (see VER_SETTLE_S). A C
+#       dispatched before the board has finished its first loop pass after boot is
+#       refused the same way: wait for the boot lines before sending C. The OLED write
+#       is stamped like the other loop work, so a C right after an OLED frame is not
+#       falsely refused. A "C PWR_SENSE ..." line cut short is NOT refused: the frozen
+#       sketch applies it truncated (bench-only power calibration), so send it whole.
+#       A terminal that sends each keystroke can no longer start a calibration by typing
+#       "C WDOG" (the C is refused), but it still cannot drive anything. A host that
+#       waits for the run's end line must stop waiting on this line when no CAL line has
+#       followed its C (nothing started, nothing moved, no HOST-1 hip check to arm); the
+#       GUI and the menu do (calibration_logic.refused_c_line).
 #     ERR STALL <name>, ERR HOME <name> lost (x=<frame>)
 #   REPORT (log it and carry on):
 #     WARN T clamped <names> (to its limits)   a T outside [0, 1] or a Hall inset moved it
@@ -434,7 +450,13 @@ NOTICE_RECENT_LINES = 64
 #   - the small-error law: a target gets at most 3 small-correction starts. After
 #     that the joint holds silently (drive off, target kept) until the target moves by 8
 #     edges or more, or a push of 4 or more after a 0.5 s rest restores the budget (at
-#     most 3 restores per target). This stops a spring-back buzz;
+#     most 3 restores per target). This stops a spring-back buzz. The budget also
+#     refills slowly: once the starts are spent the joint regains ONE start every 2 s
+#     (ACTUATOR_ENC_CORRECTION_REFILL_MS = 2000), so a long hold under occasional sag
+#     is corrected again at most once per 2 s, and a joint that relaxes back after each
+#     stop makes at most one short drive per 2 s instead of buzzing at 2-3 Hz. The hold
+#     still prints no line. A host re-arms the full budget by moving the target by 8 or
+#     more edges;
 #   - ERR STALL at about 1.00-1.05 s (less than 3 edges in 1 s at PWM 60 or more); a
 #     joint driven at PWM 59 or less that moves less than 3 edges in 3 s ends in the
 #     quiet stop (target cleared, home kept, no line).
@@ -862,8 +884,16 @@ class KrabbyMCUSDK:
         with self._wdog_lock:
             return {role: dict(rec) for role, rec in self._wdog.items()}
 
-    def query_watchdog(self, timeout: float = 1.0) -> Dict[str, Dict[str, object]]:
+    def query_watchdog(
+        self, timeout: float = 1.0, beat_heartbeat: bool = False
+    ) -> Dict[str, Dict[str, object]]:
         """Send ``C WDOG`` and return the WDOG records that arrive within ``timeout``.
+
+        ``beat_heartbeat`` (default False) beats ``keepalive_heartbeat()`` while the query
+        waits. Pass True only from the host's own blocking control loop (the keyboard
+        menu at connect time and on its re-check keys): its loop is waiting in here, not
+        hung. Never from a worker thread: a worker that beats would mask a hung UI loop,
+        and the gated keep-alive would keep feeding the boards' watchdogs.
 
         Clears the old records first, then waits until FRONT, LEFT and RIGHT have each
         answered or the time is up; whatever arrived is returned (a board missing from
@@ -880,9 +910,11 @@ class KrabbyMCUSDK:
             status = self.watchdog_status()
             if all(role in status for role in WATCHDOG_ROLES):
                 return status
-            # The caller's own loop is waiting in here, not hung: keep a heartbeat-gated
-            # keep-alive from logging a false "paused" error while the query runs.
-            self.keepalive_heartbeat()
+            if beat_heartbeat:
+                # The caller's own loop is waiting in here, not hung: keep a
+                # heartbeat-gated keep-alive from logging a false "paused" error while
+                # the query runs.
+                self.keepalive_heartbeat()
             time.sleep(0.02)
         return self.watchdog_status()
 
@@ -909,6 +941,20 @@ class KrabbyMCUSDK:
         if not self.ser or not self.ser.is_open:
             return False
         self._write_line((KEEPALIVE_COMMAND + "\n").encode("utf-8"))
+        return True
+
+    def _send_keepalive_unless_quiet(self) -> bool:
+        """``send_keepalive`` for the keep-alive thread: the quiet flag is read under the
+        write lock that also guards the writes, so a ``C KA`` that was waiting for the
+        lock while ``read_version`` wrote its ``V`` is dropped, not written behind it.
+        False without an open port (the thread stops)."""
+        if not self.ser or not self.ser.is_open:
+            return False
+        with self._get_write_lock():
+            if getattr(self, "_keepalive_quiet", False):
+                return True  # V owns the line until its settle ends
+            self.ser.write((KEEPALIVE_COMMAND + "\n").encode("utf-8"))
+            self.ser.flush()
         return True
 
     @property
@@ -994,7 +1040,7 @@ class KrabbyMCUSDK:
                     logger.warning("Keep-alive resumed: the host loop is back")
                 stalled = False
                 try:
-                    if not self.send_keepalive():
+                    if not self._send_keepalive_unless_quiet():
                         break  # port closed
                 except Exception as exc:
                     if not stop.is_set():
@@ -1205,7 +1251,10 @@ class KrabbyMCUSDK:
         Connect time only. Each board's commit token ends ``-REV<n>``: see pin_revision.
         The keep-alive thread pauses while it runs (and for VER_SETTLE_S after the reply),
         so no ``C KA`` is dispatched right behind the ``V``: send V alone, never batched
-        with a C. Never use it as a way to feed the watchdog.
+        with a C. The pause flag is set and cleared under the same write lock as the
+        writes, and the thread reads it under that lock, so even a ``C KA`` that was
+        waiting for the lock when the ``V`` was written is dropped, not written behind
+        it. Never use it as a way to feed the watchdog.
         """
         if not self.ser or not self.ser.is_open:
             return None
@@ -1215,9 +1264,14 @@ class KrabbyMCUSDK:
         # is refused as cut short, so a C KA from the keep-alive thread right behind the
         # V would be refused. The thread pauses (no heartbeat complaint) until the reply
         # is in and FRONT has had VER_SETTLE_S to get back to its loop.
-        self._keepalive_quiet = True
+        # The quiet flag is set and cleared under the same write lock as the writes, and
+        # the keep-alive thread reads it under that lock (_send_keepalive_unless_quiet):
+        # no C KA can be written after the V until the settle ends.
         try:
-            self._write_line(b"V\n")
+            with self._get_write_lock():
+                self._keepalive_quiet = True
+                self.ser.write(b"V\n")
+                self.ser.flush()
             deadline = time.time() + timeout
             while time.time() < deadline:
                 reply = self._last_ver_line
@@ -1228,7 +1282,8 @@ class KrabbyMCUSDK:
                 time.sleep(0.02)
             return None
         finally:
-            self._keepalive_quiet = False
+            with self._get_write_lock():
+                self._keepalive_quiet = False
 
     def send_command_calibrate(
         self,

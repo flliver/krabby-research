@@ -878,6 +878,57 @@ class TestReadVersionIsSentAlone:
         assert sdk.ser.sent_lines()[-1] == b"C KA"
         _stop(sdk)
 
+    def test_a_c_ka_already_waiting_for_the_lock_is_dropped_not_written_behind_the_v(self):
+        # F9: the thread had passed its quiet check and was waiting for the write lock
+        # while the V was written. The flag is now read under the lock, so that C KA
+        # sees quiet and writes nothing until the settle ends.
+        sdk = _sdk()
+        late = []
+
+        def on_write(data):
+            if data == b"V\n":
+                t = threading.Thread(target=lambda: late.append(sdk._send_keepalive_unless_quiet()))
+                t.start()
+                late.append(t)
+                sdk._last_ver_line = "VER a|a|a b|b|b c-REV3|c-REV3|c-REV3"
+
+        sdk.ser.on_write = on_write
+        assert sdk.read_version(timeout=1.0).startswith("VER")
+        thread = next(x for x in late if isinstance(x, threading.Thread))
+        thread.join(timeout=2.0)
+        assert not thread.is_alive()
+        lines = sdk.ser.sent_lines()
+        assert lines == [b"V"]  # no C KA behind the V
+        # the settle is over: a C KA goes out again
+        assert sdk._send_keepalive_unless_quiet() is True
+        assert sdk.ser.sent_lines() == [b"V", b"C KA"]
+
+    def test_the_quiet_flag_is_set_and_cleared_under_the_write_lock(self):
+        sdk = _sdk()
+        seen = {}
+
+        def on_write(data):
+            # the V write runs under the lock: the lock is held and quiet is already set
+            seen["locked"] = sdk._get_write_lock().locked()
+            seen["quiet"] = sdk._keepalive_quiet
+            sdk._last_ver_line = "VER a|a|a b|b|b c-REV3|c-REV3|c-REV3"
+
+        sdk.ser.on_write = on_write
+        sdk.read_version(timeout=1.0)
+        assert seen == {"locked": True, "quiet": True}
+        assert sdk._keepalive_quiet is False
+        assert not sdk._get_write_lock().locked()
+
+    def test_the_keepalive_helper_writes_exactly_c_ka_and_stops_on_a_closed_port(self):
+        sdk = _sdk()
+        assert sdk._send_keepalive_unless_quiet() is True
+        assert sdk.ser.sent_lines() == [b"C KA"]
+        sdk._keepalive_quiet = True
+        assert sdk._send_keepalive_unless_quiet() is True
+        assert sdk.ser.sent_lines() == [b"C KA"]  # quiet: nothing written, thread carries on
+        sdk.ser.is_open = False
+        assert sdk._send_keepalive_unless_quiet() is False
+
     def test_read_version_waits_for_ferront_to_settle_after_the_reply(self):
         sdk = _sdk()
         sdk._last_ver_line = None
@@ -920,8 +971,18 @@ class TestBlockingCallsBeatTheHeartbeat:
         sdk.keepalive_heartbeat()
         first = sdk._keepalive_heartbeat_at
         time.sleep(0.05)
-        sdk.query_watchdog(timeout=0.2)  # nobody answers: it waits the whole time
+        sdk.query_watchdog(timeout=0.2, beat_heartbeat=True)  # nobody answers: it waits the whole time
         assert sdk._keepalive_heartbeat_at > first + 0.15
+        _stop(sdk)
+
+    def test_query_watchdog_does_not_beat_unless_asked(self):
+        # A worker thread (the GUI's re-check) must not mask a hung Tk loop.
+        sdk = _sdk(with_reader=True)
+        sdk.keepalive_heartbeat()
+        first = sdk._keepalive_heartbeat_at
+        time.sleep(0.05)
+        sdk.query_watchdog(timeout=0.2)
+        assert sdk._keepalive_heartbeat_at == first
         _stop(sdk)
 
     def test_read_version_beats_while_it_waits(self):

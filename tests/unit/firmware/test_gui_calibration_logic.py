@@ -417,6 +417,21 @@ class TestVersionSummary:
         text, level = version_summary("VER v|v|- b|b|- abc-REV3|abc-REV3|-")
         assert "RIGHT not reporting" in text and level == "warn"
 
+    def test_equal_tags_with_different_commits_warn(self):
+        reply = "VER hallcal-1130|hallcal-1130|hallcal-1130 br|br|br f4bbe61b-REV3|c7f305fe-REV3|c7f305fe-REV3"
+        text, level = version_summary(reply)
+        assert level == "warn"
+        assert "boards run different commits (c7f305fe, f4bbe61b)" in text
+        assert "boards run different versions" not in text
+
+    def test_commit_without_rev(self):
+        from firmware.gui.calibration_logic import commit_without_rev
+
+        assert commit_without_rev("c7f305fe-REV3") == "c7f305fe"
+        assert commit_without_rev("dev-local-REV3") == "dev-local"
+        assert commit_without_rev("6cb51640") == "6cb51640"
+        assert commit_without_rev("abc-REVx") == "abc-REVx"
+
     def test_a_single_board_reply(self):
         text, level = version_summary("VER dev-local dev-local dev-local-REV3")
         assert "LEFT not reporting" in text and level == "warn"
@@ -563,6 +578,50 @@ class TestNewNoticeLines:
         assert new_notice_lines(Mock(notice_line_count=Mock()), 0) == ([], 0)
 
 
+class TestRefusedCLine:
+    """F6: ``ERR C refused (line cut short)`` answers a C that started nothing."""
+
+    CUT_C = "ERR C refused (line cut short): send each line in one write"
+
+    def _mcu(self, notices, cal_count=0):
+        return SimpleNamespace(
+            cal_line_count=cal_count,
+            notice_line_count=len(notices),
+            recent_notice_lines=lambda n: list(notices)[-n:],
+        )
+
+    def test_a_cut_c_since_the_send_is_found(self):
+        assert logic.refused_c_line(self._mcu([self.CUT_C]), 0, 0) == self.CUT_C
+
+    def test_only_notices_after_the_send_count(self):
+        assert logic.refused_c_line(self._mcu([self.CUT_C]), 0, 1) is None
+        mcu = self._mcu(["ERR STALL FLHL", self.CUT_C])
+        assert logic.refused_c_line(mcu, 0, 1) == self.CUT_C
+
+    def test_a_cal_line_since_the_send_means_a_run_is_live(self):
+        assert logic.refused_c_line(self._mcu([self.CUT_C], cal_count=3), 2, 0) is None
+
+    @pytest.mark.parametrize(
+        "line",
+        [
+            "ERR T refused (line cut short): every board is held",
+            "ERR B refused (line cut short): send each line in one write",
+            "ERR WDOG FRONT no host command for 760 ms",
+            "WARN T clamped FLHL",
+        ],
+    )
+    def test_other_notices_do_not_count(self, line):
+        assert logic.refused_c_line(self._mcu([line]), 0, 0) is None
+
+    def test_a_double_without_the_buffers_gives_none(self):
+        assert logic.refused_c_line(object(), 0, 0) is None
+        assert logic.refused_c_line(Mock(), 0, 0) is None
+
+    def test_the_note_says_nothing_moved(self):
+        assert "nothing started and nothing moved" in logic.C_REFUSED_NOTE
+        assert logic.arming_reason(self.CUT_C) is None  # no HOST-1 hip check
+
+
 class TestRecheckWatchdog:
     def _mcu(self, answers, ready=True, running=False):
         mcu = Mock()
@@ -578,6 +637,15 @@ class TestRecheckWatchdog:
         mcu.start_keepalive.assert_called_once_with(
             heartbeat_max_age_s=logic.KEEPALIVE_HEARTBEAT_MAX_AGE_S
         )
+
+    def test_the_query_beats_no_heartbeat_unless_the_caller_asks(self):
+        # F9: the GUI's worker thread must not mask a hung Tk loop
+        mcu = self._mcu([_on()])
+        recheck_watchdog(mcu)
+        mcu.query_watchdog.assert_called_once_with()
+        blocking = self._mcu([_on()])
+        recheck_watchdog(blocking, beat_heartbeat=True)
+        blocking.query_watchdog.assert_called_once_with(beat_heartbeat=True)
 
     def test_a_lost_reply_is_retried_up_to_three_times(self):
         mcu = self._mcu([{"FRONT": {}}, {"FRONT": {}, "LEFT": {}}, _on()])
@@ -644,6 +712,39 @@ class TestVersionGate:
 
     def test_a_rev2_board_is_named(self):
         assert "FRONT is Rev 2, expected Rev 3" in version_gate(REV2_FRONT).message
+
+    # F1: a round-2 hex reuses the tag hallcal-1130 with a different commit.
+    MIXED_ROUNDS = (
+        "VER hallcal-1130|hallcal-1130|hallcal-1130 br|br|br "
+        "f4bbe61b-REV3|c7f305fe-REV3|c7f305fe-REV3"
+    )
+
+    def test_equal_tags_with_different_commits_are_blocked(self):
+        assert not versions_match(self.MIXED_ROUNDS)
+        gate = version_gate(self.MIXED_ROUNDS, what="Calibrate")
+        assert not gate.allowed and gate.reason == "version" and gate.overridable
+        assert gate.message.startswith(
+            "Calibrate blocked: all three boards must report the same version and -REV3."
+        )
+        assert "boards run different commits (c7f305fe, f4bbe61b)" in gate.message
+
+    @pytest.mark.parametrize("odd", ["FRONT", "LEFT", "RIGHT"])
+    def test_one_odd_commit_on_any_board_is_blocked(self, odd):
+        commits = ["c7f305fe-REV3"] * 3
+        commits[("FRONT", "LEFT", "RIGHT").index(odd)] = "f4bbe61b-REV3"
+        reply = "VER t|t|t b|b|b " + "|".join(commits)
+        assert not version_gate(reply).allowed
+
+    def test_the_rev_suffix_is_not_part_of_the_commit(self):
+        # the same commit on all three, each with its own (equal) suffix: allowed
+        reply = "VER t|t|t b|b|b c7f305fe-REV3|c7f305fe-REV3|c7f305fe-REV3"
+        assert version_gate(reply).allowed
+
+    def test_the_override_still_allows_mixed_commits(self):
+        assert version_gate(self.MIXED_ROUNDS, override=True).allowed
+
+    def test_a_dev_local_set_still_passes(self):
+        assert version_gate("VER d|d|d b|b|b dev-local-REV3|dev-local-REV3|dev-local-REV3").allowed
 
     def test_a_mixed_set_and_a_missing_board_are_named(self):
         mixed = "VER hallcal-1130|hallcal-1125|hallcal-1130 b|b|b abc-REV3|def-REV3|abc-REV3"

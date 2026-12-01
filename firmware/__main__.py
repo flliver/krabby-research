@@ -12,6 +12,7 @@ from typing import Dict, NamedTuple, NoReturn, Optional
 from firmware.gui.calibration_logic import (
     ARM_HOLD_ALL,
     ARM_JOG_ABORT,
+    C_REFUSED_NOTE,
     NeutralDecision,
     apply_watchdog_notices,
     arming_reason,
@@ -21,6 +22,7 @@ from firmware.gui.calibration_logic import (
     neutral_gate,
     new_notice_lines,
     recheck_watchdog,
+    refused_c_line,
     version_summary,
     watchdog_summary,
 )
@@ -30,6 +32,7 @@ from firmware.krabby_mcu import (
     LEG_NAMES,
     KrabbyMCUSDK,
     cal_robot_finished,
+    cut_short_command,
     logger,
     normalize_calibration_legs,
     parse_ver_reply,
@@ -198,7 +201,8 @@ def start_watchdog_keepalive(mcu) -> MenuSession:
     query = getattr(mcu, "query_watchdog", None)
     if not callable(query):
         return MenuSession({}, None, False)
-    status = query_watchdog_retrying(query)
+    # The menu blocks its own loop here, so the query may beat the heartbeat.
+    status = query_watchdog_retrying(lambda: query(beat_heartbeat=True))
     reply = mcu.read_version() if callable(getattr(mcu, "read_version", None)) else None
     if mcu.watchdog_ready():
         # Gated on the menu loop's heartbeat: a hung menu lets the watchdogs
@@ -229,7 +233,8 @@ class CalibrationWatch:
     on every ``B`` (also an all-zero one). While a run is active the loop therefore
     sends no jog frames; it resumes when the leader reports the run over
     (``CAL ROBOT DONE|FAIL|ABORTED|ERROR``), when no ``CAL`` line answers the start
-    command within ``NO_REPLY_S`` (firmware that predates the CAL lines), or when the
+    command within ``NO_REPLY_S`` (firmware that predates the CAL lines), when the
+    board answers ``ERR C refused (line cut short)`` (nothing started), or when the
     person presses a jog key (which then deliberately aborts the run).
     """
 
@@ -241,11 +246,14 @@ class CalibrationWatch:
         self.active = False
         self._started_at = 0.0
         self._count_at_start = 0
+        self._notices_at_start = 0
 
     def start(self) -> None:
         self.active = True
         self._started_at = self._clock()
         self._count_at_start = self._mcu.cal_line_count
+        count = getattr(self._mcu, "notice_line_count", 0)
+        self._notices_at_start = count if isinstance(count, int) and not isinstance(count, bool) else 0
 
     def stop(self) -> None:
         self.active = False
@@ -254,6 +262,12 @@ class CalibrationWatch:
         """Return a message when the run has ended (and mark it inactive), else None."""
         if not self.active:
             return None
+        # ``ERR C refused (line cut short)``: nothing started, nothing moved, no CAL line
+        # will follow, so the run is over now (no 10 s wait, and the hip check is not
+        # armed: the message is an ERR line, which arming_reason ignores).
+        if (line := refused_c_line(self._mcu, self._count_at_start, self._notices_at_start)) is not None:
+            self.active = False
+            return line
         # Every line since start(), not just the newest: the leader prints its
         # end line after sending H, so a still-running follower's
         # "CAL <ROLE> ABORTED H" can arrive right after "CAL ROBOT FAIL ...".
@@ -301,7 +315,8 @@ def main():
         help=(
             "Let keys 9 (calibrate) and 0 (Neutral) run although the three boards do not "
             "all report the same version and -REV3 (a Rev 2 hex, a build older than fw3, a "
-            "mixed set). Without it they are refused. Interactive menu only."
+            "mixed set, or the same version tag on different commits). Without it they are "
+            "refused. Interactive menu only."
         ),
     )
     subparsers = parser.add_subparsers(dest="command")
@@ -414,160 +429,15 @@ def main():
         notice_seen = notice_seen if isinstance(notice_seen, int) else 0
         trip_hinted = False
 
-        heartbeat = getattr(mcu, "keepalive_heartbeat", None)
-        while True:
-            if callable(heartbeat):
-                heartbeat()  # the keep-alive feeds only while this loop runs
-            _read_keys()
+        def send_jog_frame() -> None:
+            """Send the jog frame for the keys held right now (zeros for released keys).
 
-            if _quit:
-                # ESC always sends H: it stops a run, re-arms a tripped board and leaves
-                # every joint held, whether or not a run is active.
-                logger.info("ESC — hold (H) and quit")
-                mcu.send_command_joints_hold()
-                break
-
-            # A trip or a latched refusal: the gates below see the board as stopped.
-            lines, notice_seen = new_notice_lines(mcu, notice_seen)
-            if lines and wdog_status:
-                wdog_status = apply_watchdog_notices(wdog_status, lines)
-                if not trip_hinted and any(l.startswith("ERR WDOG") for l in lines):
-                    print(WATCHDOG_TRIPPED_HINT)
-                    trip_hinted = True
-
-            if is_pressed(HOLD_KEY) or is_pressed(RECHECK_KEY):
-                holding = is_pressed(HOLD_KEY)
-                if holding:
-                    # Hold (H): stops everything, re-arms a tripped board, ends a run.
-                    mcu.send_command_joints_hold()
-                    cal_watch.stop()
-                    hip_check_armed, hip_check_reason = True, ARM_HOLD_ALL
-                    prev_jog = {}
-                elif cal_watch.active or any(is_pressed(k) for k in EXTEND_KEYS + RETRACT_KEYS):
-                    if refusal_note != RECHECK_REFUSED_TEXT:
-                        print(RECHECK_REFUSED_TEXT)
-                    refusal_note = RECHECK_REFUSED_TEXT
-                    _debounce(heartbeat)
-                    continue
-                if callable(getattr(mcu, "query_watchdog", None)):
-                    wdog_status = recheck_watchdog(mcu)
-                    print(watchdog_summary(wdog_status, _keepalive_running(mcu))[0])
-                    trip_hinted = False
-                refusal_note = None
-                _debounce(heartbeat)
-                continue
-            if is_pressed("0"):
-                if cal_watch.active and (message := cal_watch.poll()) is not None:
-                    logger.info("CAL  run over: %s", message)
-                    if reason := arming_reason(message):
-                        hip_check_armed, hip_check_reason = True, reason
-                if cal_watch.active:
-                    # Refused (once per press) until the run's end line, a jog key or ESC.
-                    if neutral_note != NEUTRAL_DURING_CALIBRATION:
-                        print(NEUTRAL_DURING_CALIBRATION)
-                    neutral_note = NEUTRAL_DURING_CALIBRATION
-                    _debounce(heartbeat)
-                    continue
-                gate = neutral_gate(
-                    mcu,
-                    armed=hip_check_armed,
-                    arm_reason=hip_check_reason,
-                    status=wdog_status,
-                    keepalive_running=_keepalive_running(mcu),
-                    ver_reply=ver_reply,
-                    ver_checked=ver_checked,
-                    version_override=version_override,
-                )
-                if not gate.allowed:
-                    if gate.message != neutral_note:
-                        print(gate.message)
-                    neutral_note = gate.message
-                    _debounce(heartbeat)
-                    continue
-                hip_check_armed = False  # every hall hip is home: the check is satisfied
-                targets, skipped = mcu.neutral_targets(0.5)
-                if targets:
-                    mcu.send_command_joints(targets)
-                note = neutral_message(len(targets), skipped, _sensor_states(mcu))
-                if note and note != neutral_note:
-                    print(note)
-                neutral_note = note
-                _debounce(heartbeat)
-                continue
-            neutral_note = None
-            if is_pressed("9") and not cal_watch.active:
-                gate = calibrate_gate(
-                    status=wdog_status,
-                    keepalive_running=_keepalive_running(mcu),
-                    ver_reply=ver_reply,
-                    ver_checked=ver_checked,
-                    version_override=version_override,
-                )
-                if not gate.allowed:
-                    if gate.message != refusal_note:
-                        print(gate.message)
-                    refusal_note = gate.message
-                    _debounce(heartbeat)
-                    continue
-                refusal_note = None
-                print("WARNING: This moves the hips and knees to find their limits, one")
-                print("joint at a time (curl first, then a sweep; yaw is not moved).")
-                print("Run it with the robot on its stand. A hip or knee resting fully curled")
-                print("is nudged out a little and straight back so its sensor can be checked")
-                print("(at most 24 hall counts for a hip, 12 for a knee; a curled knee then")
-                print("springs out a little more, to about 20). A joint that still")
-                print("shows no movement stops the run, and the run names it.")
-                print("Hips sweep out 840 counts and back with the knee parked. If it stops")
-                print("with 'no SENS', flash all three boards with the same firmware, or wait")
-                print("a few seconds after connecting and press 9 again. If a knee stops with")
-                print("'curled back only', press 9 again (do not re-curl it first).")
-                print(STOP_A_RUN_TEXT)
-                if cal_legs is not None:
-                    print("Legs: " + ",".join(cal_legs) + " (the other legs never move).")
-                cal_watch.start()  # before sending, so an instant reply is counted
-                sent = (
-                    mcu.send_command_calibrate()
-                    if cal_legs is None
-                    else mcu.send_command_calibrate(legs=cal_legs)
-                )
-                if sent is None:
-                    cal_watch.stop()
-                # 0.3 s with the heartbeat beaten around it: a 0.5 s wait equalled the
-                # heartbeat age limit and could log a false "Keep-alive paused" error.
-                _debounce(heartbeat)
-                continue
-            if is_pressed("v"):
-                if cal_watch.active or any(is_pressed(k) for k in EXTEND_KEYS + RETRACT_KEYS):
-                    print(V_REFUSED_WHILE_LIVE)
-                    _debounce(heartbeat)
-                    continue
-                reply = mcu.read_version()
-                if boards := (parse_ver_reply(reply) if reply else None):
-                    for i, (v, b, c) in enumerate(boards):
-                        role = _BOARD_ROLES[i] if i < len(_BOARD_ROLES) else f"board{i}"
-                        if v != "-":
-                            logger.info("VER  %s  %s  %s  %s", role, v, b, c)
-                    print(version_summary(reply)[0])
-                else:
-                    logger.warning("VER  no response from MCU")
-                _debounce(heartbeat)
-                continue
-
-            if cal_watch.active:
-                if any(is_pressed(k) for k in EXTEND_KEYS + RETRACT_KEYS):
-                    # The jog frame sent below aborts the run on the firmware.
-                    cal_watch.stop()
-                    hip_check_armed, hip_check_reason = True, ARM_JOG_ABORT
-                    logger.warning("CAL  jog key pressed: calibration aborted")
-                else:
-                    # No jog frames while it runs: any B would abort calibration.
-                    if (message := cal_watch.poll()) is not None:
-                        logger.info("CAL  run over: %s", message)
-                        if reason := arming_reason(message):
-                            hip_check_armed, hip_check_reason = True, reason
-                    time.sleep(0.04)
-                    continue
-
+            Every pass of the loop ends in exactly one of these, including the passes
+            that handle K, V, 0 or 9 and ``continue``: a jog key released while one of
+            those is held must stop its joint, not leave the last nonzero frame running.
+            Never called while a calibration run is active (any B aborts it).
+            """
+            nonlocal prev_jog, refusal_note
             key1 = is_pressed("1")
             key2 = is_pressed("2")
             # No 1/2 → FRONT; 1 → LEFT; 2 → RIGHT; 1+2 → all 18
@@ -605,6 +475,176 @@ def main():
                 prev_jog = jog_cmds.copy()
 
             mcu.send_commands_jog(jog_cmds)
+
+        heartbeat = getattr(mcu, "keepalive_heartbeat", None)
+        while True:
+            if callable(heartbeat):
+                heartbeat()  # the keep-alive feeds only while this loop runs
+            _read_keys()
+
+            if _quit:
+                # ESC always sends H: it stops a run, re-arms a tripped board and leaves
+                # every joint held, whether or not a run is active.
+                logger.info("ESC — hold (H) and quit")
+                mcu.send_command_joints_hold()
+                break
+
+            # A trip or a latched refusal: the gates below see the board as stopped.
+            lines, notice_seen = new_notice_lines(mcu, notice_seen)
+            if lines and wdog_status:
+                wdog_status = apply_watchdog_notices(wdog_status, lines)
+                if not trip_hinted and any(l.startswith("ERR WDOG") for l in lines):
+                    print(WATCHDOG_TRIPPED_HINT)
+                    trip_hinted = True
+
+            if is_pressed(HOLD_KEY) or is_pressed(RECHECK_KEY):
+                holding = is_pressed(HOLD_KEY)
+                if holding:
+                    # Hold (H): stops everything, re-arms a tripped board, ends a run.
+                    mcu.send_command_joints_hold()
+                    cal_watch.stop()
+                    hip_check_armed, hip_check_reason = True, ARM_HOLD_ALL
+                    prev_jog = {}
+                elif cal_watch.active or any(is_pressed(k) for k in EXTEND_KEYS + RETRACT_KEYS):
+                    if refusal_note != RECHECK_REFUSED_TEXT:
+                        print(RECHECK_REFUSED_TEXT)
+                    refusal_note = RECHECK_REFUSED_TEXT
+                    if not cal_watch.active:
+                        send_jog_frame()  # a held jog key keeps its frame
+                    _debounce(heartbeat)
+                    continue
+                if not holding and not cal_watch.active:
+                    send_jog_frame()  # K: a jog key released meanwhile stops its joint
+                if callable(getattr(mcu, "query_watchdog", None)):
+                    wdog_status = recheck_watchdog(mcu, beat_heartbeat=True)
+                    print(watchdog_summary(wdog_status, _keepalive_running(mcu))[0])
+                    trip_hinted = False
+                refusal_note = None
+                _debounce(heartbeat)
+                continue
+            if is_pressed("0"):
+                if cal_watch.active and (message := cal_watch.poll()) is not None:
+                    logger.info("CAL  run over: %s", message)
+                    if cut_short_command(message) == "C":
+                        print(C_REFUSED_NOTE)
+                    if reason := arming_reason(message):
+                        hip_check_armed, hip_check_reason = True, reason
+                if cal_watch.active:
+                    # Refused (once per press) until the run's end line, a jog key or ESC.
+                    if neutral_note != NEUTRAL_DURING_CALIBRATION:
+                        print(NEUTRAL_DURING_CALIBRATION)
+                    neutral_note = NEUTRAL_DURING_CALIBRATION
+                    _debounce(heartbeat)
+                    continue
+                gate = neutral_gate(
+                    mcu,
+                    armed=hip_check_armed,
+                    arm_reason=hip_check_reason,
+                    status=wdog_status,
+                    keepalive_running=_keepalive_running(mcu),
+                    ver_reply=ver_reply,
+                    ver_checked=ver_checked,
+                    version_override=version_override,
+                )
+                if not gate.allowed:
+                    if gate.message != neutral_note:
+                        print(gate.message)
+                    neutral_note = gate.message
+                    send_jog_frame()
+                    _debounce(heartbeat)
+                    continue
+                hip_check_armed = False  # every hall hip is home: the check is satisfied
+                send_jog_frame()  # before the T: a released jog key stops, the T goes last
+                targets, skipped = mcu.neutral_targets(0.5)
+                if targets:
+                    mcu.send_command_joints(targets)
+                note = neutral_message(len(targets), skipped, _sensor_states(mcu))
+                if note and note != neutral_note:
+                    print(note)
+                neutral_note = note
+                _debounce(heartbeat)
+                continue
+            neutral_note = None
+            if is_pressed("9") and not cal_watch.active:
+                gate = calibrate_gate(
+                    status=wdog_status,
+                    keepalive_running=_keepalive_running(mcu),
+                    ver_reply=ver_reply,
+                    ver_checked=ver_checked,
+                    version_override=version_override,
+                )
+                if not gate.allowed:
+                    if gate.message != refusal_note:
+                        print(gate.message)
+                    refusal_note = gate.message
+                    send_jog_frame()
+                    _debounce(heartbeat)
+                    continue
+                refusal_note = None
+                print("WARNING: This moves the hips and knees to find their limits, one")
+                print("joint at a time (curl first, then a sweep; yaw is not moved).")
+                print("Run it with the robot on its stand. A hip or knee resting fully curled")
+                print("is nudged out a little and straight back so its sensor can be checked")
+                print("(at most 24 hall counts for a hip, 12 for a knee; a curled knee then")
+                print("springs out a little more, to about 20). A joint that still")
+                print("shows no movement stops the run, and the run names it.")
+                print("Hips sweep out 840 counts and back with the knee parked. If it stops")
+                print("with 'no SENS', flash all three boards with the same firmware, or wait")
+                print("a few seconds after connecting and press 9 again. If a knee stops with")
+                print("'curled back only', press 9 again (do not re-curl it first).")
+                print(STOP_A_RUN_TEXT)
+                if cal_legs is not None:
+                    print("Legs: " + ",".join(cal_legs) + " (the other legs never move).")
+                cal_watch.start()  # before sending, so an instant reply is counted
+                sent = (
+                    mcu.send_command_calibrate()
+                    if cal_legs is None
+                    else mcu.send_command_calibrate(legs=cal_legs)
+                )
+                if sent is None:
+                    cal_watch.stop()
+                # 0.3 s with the heartbeat beaten around it: a 0.5 s wait equalled the
+                # heartbeat age limit and could log a false "Keep-alive paused" error.
+                _debounce(heartbeat)
+                continue
+            if is_pressed("v"):
+                if cal_watch.active or any(is_pressed(k) for k in EXTEND_KEYS + RETRACT_KEYS):
+                    print(V_REFUSED_WHILE_LIVE)
+                    if not cal_watch.active:
+                        send_jog_frame()  # a held jog key keeps its frame
+                    _debounce(heartbeat)
+                    continue
+                send_jog_frame()  # zeros: V never goes out behind a still-running jog
+                reply = mcu.read_version()
+                if boards := (parse_ver_reply(reply) if reply else None):
+                    for i, (v, b, c) in enumerate(boards):
+                        role = _BOARD_ROLES[i] if i < len(_BOARD_ROLES) else f"board{i}"
+                        if v != "-":
+                            logger.info("VER  %s  %s  %s  %s", role, v, b, c)
+                    print(version_summary(reply)[0])
+                else:
+                    logger.warning("VER  no response from MCU")
+                _debounce(heartbeat)
+                continue
+
+            if cal_watch.active:
+                if any(is_pressed(k) for k in EXTEND_KEYS + RETRACT_KEYS):
+                    # The jog frame sent below aborts the run on the firmware.
+                    cal_watch.stop()
+                    hip_check_armed, hip_check_reason = True, ARM_JOG_ABORT
+                    logger.warning("CAL  jog key pressed: calibration aborted")
+                else:
+                    # No jog frames while it runs: any B would abort calibration.
+                    if (message := cal_watch.poll()) is not None:
+                        logger.info("CAL  run over: %s", message)
+                        if cut_short_command(message) == "C":
+                            print(C_REFUSED_NOTE)
+                        if reason := arming_reason(message):
+                            hip_check_armed, hip_check_reason = True, reason
+                    time.sleep(0.04)
+                    continue
+
+            send_jog_frame()
 
             time.sleep(0.04)  # ~25 Hz
 

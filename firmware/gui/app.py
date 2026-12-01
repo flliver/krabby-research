@@ -16,6 +16,7 @@ from firmware.gui.calibration_logic import (
     REASON_STARTUP,
     STARTUP_NOTE,
     CalibrationChoice,
+    C_REFUSED_NOTE,
     apply_watchdog_notices,
     arming_reason,
     cal_log_class,
@@ -26,6 +27,7 @@ from firmware.gui.calibration_logic import (
     jog_gate,
     neutral_gate,
     notice_text,
+    refused_c_line,
     recheck_watchdog,
     version_summary,
     watchdog_summary,
@@ -738,6 +740,8 @@ class KrabbyTestGUI(tk.Tk):
     # True from a sent C until its robot end line or a Hold All press. A class default,
     # because tk.Tk.__getattr__ would recurse on an unset attribute.
     _cal_awaiting_end = False
+    _cal_sent_cal_count = 0  # cal_line_count / notice_line_count just before the last C
+    _cal_sent_notice_count = 0
     # HOST-1: Neutral is refused while armed until every hall hip is home. Class
     # defaults (immutable values), for the same tk.Tk.__getattr__ reason.
     _hip_check_armed = False
@@ -1203,6 +1207,12 @@ class KrabbyTestGUI(tk.Tk):
         """True while a C sent from this window has no robot end line and no Hold All."""
         if not self._cal_awaiting_end:
             return False
+        if refused_c_line(self._mcu, self._cal_sent_cal_count, self._cal_sent_notice_count):
+            # ERR C refused (line cut short): nothing started and nothing moved, so there
+            # is no end line to wait for and no hip to check. Show it and stop waiting.
+            self._cal_awaiting_end = False
+            self._show_note(C_REFUSED_NOTE)
+            return False
         recent = getattr(self._mcu, "recent_cal_lines", None)
         lines = recent() if callable(recent) else []
         if isinstance(lines, (list, tuple)):
@@ -1339,6 +1349,7 @@ class KrabbyTestGUI(tk.Tk):
         if choice is None:
             return
         seen = getattr(self._mcu, "cal_line_count", 0)
+        notice_seen = getattr(self._mcu, "notice_line_count", 0)
         try:
             if choice.legs is None:
                 sent = self._mcu.send_command_calibrate(choice.pwm, choice.passes)
@@ -1350,6 +1361,8 @@ class KrabbyTestGUI(tk.Tk):
             messagebox.showerror("Calibrate", str(exc), parent=self)
             return
         self._cal_awaiting_end = sent is not None
+        self._cal_sent_cal_count = seen if isinstance(seen, int) else 0
+        self._cal_sent_notice_count = notice_seen if isinstance(notice_seen, int) else 0
         if sent is not None:
             # Only a sent C clears the log. Lines counted from before the write are this run's.
             self._cal_log_seen = seen if isinstance(seen, int) else 0

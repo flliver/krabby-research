@@ -367,16 +367,19 @@ def peak_while_jogging(joint, signed_pwm, duration):
     # Start/end alone can miss motion or read a stale pot after stop.
     pots, halls, positions = [], [], []
     mcu.send_command_jog(joint, signed_pwm)
-    end_t = time.time() + duration
-    while time.time() < end_t:
-        mcu.keepalive_heartbeat()  # the keep-alive feeds only while this loop runs
-        jt = mcu.joints.get(joint)
-        if jt is not None:
-            pots.append(jt.pot)
-            halls.append(jt.saf)
-            positions.append(jt.pos)
-        time.sleep(0.05)
-    mcu.send_command_jog(joint, 0)
+    try:
+        end_t = time.time() + duration
+        while time.time() < end_t:
+            mcu.keepalive_heartbeat()  # the keep-alive feeds only while this loop runs
+            jt = mcu.joints.get(joint)
+            if jt is not None:
+                pots.append(jt.pot)
+                halls.append(jt.saf)
+                positions.append(jt.pos)
+            time.sleep(0.05)
+    finally:
+        # A jog 0 always goes out, even when the sampling loop raised.
+        mcu.send_command_jog(joint, 0)
     # Drain a few more samples while PWM ramps down / UART catches up.
     drain_t = time.time() + 0.8
     last = mcu.joints.get(joint)
@@ -410,49 +413,56 @@ def peak_while_jogging(joint, signed_pwm, duration):
     }
 
 results = []
-for joint in joints:
-    # Wait for this joint specifically (followers lag FRONT over UART).
-    j_deadline = time.time() + 8.0
-    while time.time() < j_deadline and mcu.joints.get(joint) is None:
-        mcu.keepalive_heartbeat()
-        time.sleep(0.05)
-    before = mcu.joints.get(joint)
-    if before is None:
-        keys = sorted(k for k, v in mcu.joints.items() if v is not None)
-        results.append({
-            "ok": False,
-            "joint": joint,
-            "detail": f"no telemetry for {joint}",
-            "joints_seen": keys,
-        })
-        continue
-
-    # Use J (same as firmware GUI), not batch B — B forward to LEFT/RIGHT
-    # followers has been unreliable vs J<name> <pwm> (see F4).
-    best = None
-    for sign in (1, -1):
-        sample = peak_while_jogging(joint, sign * abs(pwm), seconds)
-        if sample is None:
+keepalive = False
+try:
+    for joint in joints:
+        # Wait for this joint specifically (followers lag FRONT over UART).
+        j_deadline = time.time() + 8.0
+        while time.time() < j_deadline and mcu.joints.get(joint) is None:
+            mcu.keepalive_heartbeat()
+            time.sleep(0.05)
+        before = mcu.joints.get(joint)
+        if before is None:
+            keys = sorted(k for k, v in mcu.joints.items() if v is not None)
+            results.append({
+                "ok": False,
+                "joint": joint,
+                "detail": f"no telemetry for {joint}",
+                "joints_seen": keys,
+            })
             continue
-        if best is None or sample["pot_peak"] >= best["pot_peak"]:
-            best = sample
 
-    if best is None:
-        results.append({
-            "ok": False,
-            "joint": joint,
-            "detail": f"no samples while jogging {joint}",
-        })
-        continue
+        # Use J (same as firmware GUI), not batch B — B forward to LEFT/RIGHT
+        # followers has been unreliable vs J<name> <pwm> (see F4).
+        best = None
+        for sign in (1, -1):
+            sample = peak_while_jogging(joint, sign * abs(pwm), seconds)
+            if sample is None:
+                continue
+            if best is None or sample["pot_peak"] >= best["pot_peak"]:
+                best = sample
 
-    results.append({"ok": True, "joint": joint, **best})
+        if best is None:
+            results.append({
+                "ok": False,
+                "joint": joint,
+                "detail": f"no samples while jogging {joint}",
+            })
+            continue
 
-mcu.send_command_joints_hold()
-mcu.close()
+        results.append({"ok": True, "joint": joint, **best})
+finally:
+    # Read before close(): close() stops the keep-alive thread, so after it the flag is
+    # always False. H and close always run, even when a jog raised.
+    keepalive = bool(mcu.keepalive_running)
+    try:
+        mcu.send_command_joints_hold()
+    finally:
+        mcu.close()
 
 print(json.dumps({
     "ok": all(r.get("ok") for r in results) and bool(results),
-    "keepalive": bool(mcu.keepalive_running),
+    "keepalive": keepalive,
     "joints": results,
 }))
 """

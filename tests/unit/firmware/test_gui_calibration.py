@@ -806,6 +806,42 @@ class TestCalibrateWhileARunIsInProgress:
         self._start(gui, monkeypatch)
         self._start(gui, monkeypatch).assert_not_called()
 
+    CUT_C = "ERR C refused (line cut short): send each line in one write"
+
+    def _with_notices(self, gui):
+        notices = []
+        gui._mcu.cal_line_count = 0
+        gui._mcu.notice_line_count = 0
+        gui._mcu.recent_notice_lines = lambda n=None: list(notices if n is None else notices[-n:])
+
+        def notice(line):
+            notices.append(line)
+            gui._mcu.notice_line_count = len(notices)
+
+        return notice
+
+    def test_a_refused_c_clears_the_wait_and_arms_no_hip_check(self, monkeypatch):
+        # F6: nothing started and nothing moved, so there is no end line to wait for
+        gui = self._gui([])
+        notice = self._with_notices(gui)
+        self._start(gui, monkeypatch)
+        assert gui._calibration_in_progress()
+        notice(self.CUT_C)
+        assert not gui._calibration_in_progress()
+        assert gui._status_var.get() == app.C_REFUSED_NOTE
+        assert not gui._hip_check_armed
+        # Calibrate opens its dialog again without Hold All
+        self._start(gui, monkeypatch).assert_called_once_with(gui)
+
+    def test_a_cut_c_while_a_run_is_live_does_not_end_the_wait(self, monkeypatch):
+        gui = self._gui([])
+        notice = self._with_notices(gui)
+        self._start(gui, monkeypatch)
+        gui._mcu.cal_line_count = 1  # a CAL line arrived: a run is live
+        gui._mcu.recent_cal_lines.return_value = ["CAL ROBOT START pwm=128 passes=SEEK"]
+        notice(self.CUT_C)
+        assert gui._calibration_in_progress()
+
     def test_hold_all_when_disconnected_sends_nothing(self):
         gui = _gui(connected=False)
         gui._cal_awaiting_end = True

@@ -15,6 +15,17 @@ and sends ``H`` at the end (and on Ctrl-C).
 resets FRONT and clears every home, so a run needs it after each start). Never send
 ``C`` unless the robot is on the table: ``--seek`` is refused without ``--on-table``.
 Keep Hold All (or Ctrl-C here) ready: encoder ``T`` drives at up to PWM 150.
+
+Gates (nothing moves unless they pass; ``H`` is still sent at the end):
+
+- all three boards must report the watchdog on (``C WDOG``) so the keep-alive can run.
+  No answer at all is *not* taken as old firmware any more: it refuses, unless
+  ``--allow-old-firmware`` says so on purpose. Boards that answer but are not all on
+  (a partly covered robot) are always refused;
+- ``V`` must show the same version, the same commit and ``-REV3`` on FRONT, LEFT and
+  RIGHT (the GUI's and the menu's B4 gate); ``--allow-version-mismatch`` overrides it;
+- the exit status is nonzero when any ``ERR`` line arrived during the run (a watchdog
+  trip, a refused line, a stall), also when every target was sent.
 """
 from __future__ import annotations
 
@@ -23,6 +34,7 @@ import sys
 import time
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
+from firmware.gui.calibration_logic import version_gate
 from firmware.krabby_mcu import (
     DEFAULT_BAUD,
     WATCHDOG_QUERY_TRIES,
@@ -72,12 +84,16 @@ def wait_beating(
     mcu.keepalive_heartbeat()
 
 
-def start_keepalive(mcu) -> bool:
+def start_keepalive(mcu, allow_old_firmware: bool = False) -> bool:
     """Query the watchdog (three tries) and start the heartbeat-gated keep-alive.
 
-    True when the keep-alive is running. False on old firmware (no board answered: no
-    watchdog, nothing to feed). Raises RuntimeError when only some boards answered or
-    the keep-alive refused to start: a half-watched robot must not be driven.
+    True when the keep-alive is running (all three boards report the watchdog on).
+    Raises RuntimeError when only some boards answered, a board reports it off, or the
+    keep-alive refused to start: a half-watched robot must not be driven. Raises
+    RuntimeError too when no board answered at all (old firmware, or boards not
+    forwarding: either way nothing feeds a watchdog, and a motor could be left to run on
+    a board whose answer was lost), unless ``allow_old_firmware``: then False is returned
+    (no watchdog, no keep-alive).
     """
     status = mcu.start_keepalive_if_watchdog(tries=WATCHDOG_QUERY_TRIES)
     if mcu.keepalive_running:
@@ -88,6 +104,12 @@ def start_keepalive(mcu) -> bool:
             + ", ".join(sorted(status))
             + " only (or a board reports it off): not every board is covered, so nothing is sent. "
             "Flash all three boards with the same Rev 3 build and run again"
+        )
+    if not allow_old_firmware:
+        raise RuntimeError(
+            "no board answered C WDOG (old firmware, or the boards are not forwarding): "
+            "nothing is sent. Flash all three boards with the same Rev 3 build, or pass "
+            "--allow-old-firmware to move with no keep-alive on purpose"
         )
     return False
 
@@ -165,32 +187,66 @@ def run(
     settle_s: float,
     out: Callable[[str], None] = print,
     sleep: Callable[[float], None] = time.sleep,
+    allow_old_firmware: bool = False,
+    allow_version_mismatch: bool = False,
 ) -> int:
-    """The whole check on a connected SDK. Returns the exit status (0 = every step ran)."""
+    """The whole check on a connected SDK.
+
+    Returns the exit status: 0 only when every step ran and no ``ERR`` line arrived
+    meanwhile, 1 when a gate refused, a step stopped, or an ``ERR`` line was seen.
+    """
     deadline = time.monotonic() + TELEMETRY_WAIT_S
     while time.monotonic() < deadline and not any(v is not None for v in mcu.joints.values()):
         sleep(0.05)
+    errors: List[str] = []
+    seen_notices = mcu.notice_line_count
+
+    def poll_errors() -> None:
+        # Every ERR line of the run, taken as it arrives (the SDK keeps only the last 64).
+        nonlocal seen_notices
+        count = mcu.notice_line_count
+        if count != seen_notices:
+            fresh = mcu.recent_notice_lines(count - seen_notices)
+            seen_notices = count
+            errors.extend(str(x) for x in fresh if str(x).startswith("ERR "))
+
     try:
-        if start_keepalive(mcu):
+        if start_keepalive(mcu, allow_old_firmware):
             out("keep-alive running (C KA every 100 ms, gated on this script's heartbeat)")
         else:
-            out("no board answered C WDOG: old firmware, no keep-alive")
+            out("no board answered C WDOG: old firmware, no keep-alive (--allow-old-firmware)")
+        poll_errors()
+        reply = mcu.read_version()
+        poll_errors()
+        gate = version_gate(reply, True, allow_version_mismatch, "Moving")
+        if not gate.allowed:
+            raise RuntimeError(gate.message + " (or pass --allow-version-mismatch)")
         if seek:
             before = mcu.notice_line_count
             if mcu.send_command_calibrate(pwm, "SEEK") is None:
                 raise RuntimeError("the port is not open: C SEEK was not sent")
             out("C SEEK sent; waiting for the robot's end line (Ctrl-C holds)")
-            end = wait_for_seek(mcu, SEEK_TIMEOUT_S, sleep, before)
+            try:
+                end = wait_for_seek(mcu, SEEK_TIMEOUT_S, sleep, before)
+            finally:
+                poll_errors()
             out(end)
             if not end.startswith("CAL ROBOT DONE"):
                 raise RuntimeError("calibration did not finish: " + end)
         for name, value in targets:
             out(format_result(settle_target(mcu, name, value, settle_s, sleep)))
+            poll_errors()
     except RuntimeError as exc:
         out(f"stopped: {exc}")
         return 1
     finally:
         mcu.send_command_joints_hold()
+        poll_errors()
+    if errors:
+        out(f"{len(errors)} ERR line(s) arrived during the run, so the exit status is 1:")
+        for line in errors:
+            out(f"    {line}")
+        return 1
     return 0
 
 
@@ -209,6 +265,14 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--on-table", action="store_true",
         help="Required with --seek: the robot is on the table (a stray C curls a loaded knee)",
+    )
+    parser.add_argument(
+        "--allow-old-firmware", action="store_true",
+        help="Move although no board answered C WDOG (old firmware: no watchdog, no keep-alive)",
+    )
+    parser.add_argument(
+        "--allow-version-mismatch", action="store_true",
+        help="Move although the boards do not all report the same version, commit and -REV3",
     )
     parser.add_argument("--settle", type=float, default=6.0, help="Seconds to watch each target (default 6)")
     return parser
@@ -237,7 +301,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         print("could not connect", file=sys.stderr)
         return 2
     try:
-        return run(mcu, targets, seek=args.seek, pwm=args.pwm, settle_s=args.settle)
+        return run(
+            mcu, targets, seek=args.seek, pwm=args.pwm, settle_s=args.settle,
+            allow_old_firmware=args.allow_old_firmware,
+            allow_version_mismatch=args.allow_version_mismatch,
+        )
     except KeyboardInterrupt:
         mcu.send_command_joints_hold()
         print("Ctrl-C: H sent", file=sys.stderr)
