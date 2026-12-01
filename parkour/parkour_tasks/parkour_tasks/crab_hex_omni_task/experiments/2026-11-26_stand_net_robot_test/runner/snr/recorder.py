@@ -8,10 +8,17 @@
 No H path may ever block on the recorder (M2): every acquire of its lock is timed (``LOCK_TIMEOUT_S``); on a
 timeout the row is dropped and counted (:attr:`Recorder.dropped`, shown by ``status`` and in the exit event), and
 fsync runs outside the lock. A write that fails sets :attr:`Recorder.logging_failed` (never raised).
+
+raw.log rows never take the lock on the caller's thread (HOST_REVIEW_4 B3): :meth:`Recorder.raw` appends the row to a
+queue and returns; the recorder's own writer thread writes them in order every ~20 ms (and ``flush`` / ``close``
+drain it). The SDK's reader thread records every RX line, and a timed wait there (up to 50 ms while an H path
+flushed) stamped every later line of the batch late, which the post-H watch read as frames made after the H. RX and
+TX rows go through the one queue, so raw.log is in the order the rows were recorded.
 """
 from __future__ import annotations
 
 import base64
+import collections
 import json
 import math
 import os
@@ -21,6 +28,9 @@ from pathlib import Path
 
 
 LOCK_TIMEOUT_S = 0.05
+#: raw rows waiting for the writer thread; past this (a disk stalled for many seconds) rows are dropped and counted
+RAW_QUEUE_MAX = 200000
+RAW_WRITE_PERIOD_S = 0.02
 
 #: folder names of sync clients: a write there can block for seconds (C7)
 SYNCED_DIR_NAMES = ("onedrive", "dropbox", "google drive", "googledrive", "icloud drive", "iclouddrive", "box sync")
@@ -89,8 +99,12 @@ class Recorder:
         self.events: list[dict] = []          # in memory too (gates, the A3 harness)
         #: set (never raised) when a write fails: the runner's service loop turns it into a stop-and-ask (S1)
         self.logging_failed: str | None = None
-        self.dropped = 0                       # rows dropped on a lock timeout (M2)
+        self.dropped = 0                       # rows dropped on a lock timeout (M2) or a full raw queue
         self.lock_timeout_s = LOCK_TIMEOUT_S
+        self._raw_q: collections.deque = collections.deque()
+        self._raw_stop = threading.Event()
+        self._raw_thread = threading.Thread(target=self._raw_loop, name="recorder-raw", daemon=True)
+        self._raw_thread.start()
 
     def _locked(self) -> bool:
         if self._lock.acquire(timeout=self.lock_timeout_s):
@@ -120,8 +134,37 @@ class Recorder:
                 self._lock.release()
 
     def raw(self, direction: str, t: float, line: str) -> None:
-        """``<wall time>\t<monotonic time>\t<RX|TX>\t<line>`` (the runner's timers all run on the monotonic one)."""
-        self._locked_write(self._raw, f"{time.time():.6f}\t{t:.6f}\t{direction}\t{line}\n")
+        """``<wall time>\t<monotonic time>\t<RX|TX>\t<line>`` (the runner's timers all run on the monotonic one).
+        Never blocks and never takes the lock (B3): queued for the writer thread."""
+        if len(self._raw_q) >= RAW_QUEUE_MAX:
+            self.dropped += 1
+            return
+        self._raw_q.append(f"{time.time():.6f}\t{t:.6f}\t{direction}\t{line}\n")
+
+    def _drain_raw(self) -> None:
+        """Write every queued raw row; the caller holds the lock."""
+        rows = []
+        while True:
+            try:
+                rows.append(self._raw_q.popleft())
+            except IndexError:
+                break
+        if rows:
+            self._write(self._raw, "".join(rows))
+
+    def _raw_loop(self) -> None:
+        while not self._raw_stop.wait(RAW_WRITE_PERIOD_S):
+            if not self._raw_q:
+                continue
+            got = self._lock.acquire(timeout=1.0)   # its own thread: waiting here delays nothing but the log
+            try:
+                if got:
+                    self._drain_raw()
+            except Exception:  # noqa: BLE001
+                pass
+            finally:
+                if got:
+                    self._lock.release()
 
     def event(self, kind: str, **data) -> dict:
         rec = {**_clean(data), "t": time.time(), "kind": kind}      # a field never overwrites the timestamp
@@ -154,6 +197,7 @@ class Recorder:
             got = self._locked()
             if not got:
                 return
+            self._drain_raw()
             for fh in (self._raw, self._steps, self._events):
                 try:
                     if not fh.closed:
@@ -174,9 +218,13 @@ class Recorder:
                         self.logging_failed = f"{type(exc).__name__}: {exc}"
 
     def close(self) -> None:
+        self._raw_stop.set()
+        self._raw_thread.join(2.0)
         self.flush()
         got = self._lock.acquire(timeout=1.0)
         try:
+            if got:
+                self._drain_raw()
             for fh in (self._raw, self._steps, self._events):
                 try:
                     fh.close()

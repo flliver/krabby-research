@@ -21,6 +21,7 @@ SDK quirks handled here (CARD "SDK quirks"): ``connect()`` sends H and sleeps 5 
 """
 from __future__ import annotations
 
+import collections
 import logging
 import math
 import queue
@@ -35,20 +36,53 @@ class Disarmed(RuntimeError):
 
 
 class TeeSerial:
-    """Proxy over a pyserial ``Serial``: ``readline`` and ``write`` are recorded; everything else is delegated."""
+    """Proxy over a pyserial ``Serial``: ``readline`` and ``write`` are recorded; everything else is delegated.
 
-    def __init__(self, ser, on_rx, on_tx):
+    ``on_backlog(t, in_waiting)``, if given, gets the port's input backlog right after each line is read (HOST_REVIEW_4
+    B3): 0 means the reader has drained what the driver had, so the next line was read after that."""
+
+    def __init__(self, ser, on_rx, on_tx, on_backlog=None):
         object.__setattr__(self, "_ser", ser)
         object.__setattr__(self, "_on_rx", on_rx)
         object.__setattr__(self, "_on_tx", on_tx)
+        object.__setattr__(self, "_on_backlog", on_backlog)
+
+    #: a partial line longer than this without a newline is dropped (never fed as a line)
+    PARTIAL_MAX = 4096
 
     def readline(self, *a, **kw):
+        """One line, stamped as it returns. R4-3: a read that ends without a newline (the 0.5 s read timeout hit
+        inside a line: a stall of 0.5-0.6 s sits under ``link_silence_s``) is held and joined to the next read, never
+        handed on as a line of its own; the SDK skips the empty read in between."""
         raw = self._ser.readline(*a, **kw)
-        if raw:
+        if not raw:
+            return raw
+        part = self.__dict__.get("_partial_buf")
+        if part:
+            raw = part + raw
+            object.__setattr__(self, "_partial_buf", b"")
+        if not raw.endswith(b"\n"):
+            if len(raw) > self.PARTIAL_MAX:
+                object.__setattr__(self, "_partial_dropped", self.__dict__.get("_partial_dropped", 0) + 1)
+                raw = b""
+            object.__setattr__(self, "_partial_buf", raw)
+            return b""
+        t = time.monotonic()
+        waiting = None
+        if self._on_backlog is not None:
             try:
-                self._on_rx(time.monotonic(), raw)
-            except Exception:  # noqa: BLE001  -- recording must never kill the SDK's reader thread
+                waiting = int(self._ser.in_waiting)
+            except Exception:  # noqa: BLE001  -- a port without in_waiting: the time window alone
+                waiting = None
+        if waiting is not None:                # before the line is queued: the runner sees the drain with it
+            try:
+                self._on_backlog(t, waiting)
+            except Exception:  # noqa: BLE001
                 pass
+        try:
+            self._on_rx(t, raw)
+        except Exception:  # noqa: BLE001  -- recording must never kill the SDK's reader thread
+            pass
         return raw
 
     def write(self, data):
@@ -82,11 +116,11 @@ class TeeSerial:
 class TeeTarget:
     """An ``McuSerialTarget`` whose ``open`` returns the tee-wrapped port."""
 
-    def __init__(self, target, on_rx, on_tx):
-        self.target, self.on_rx, self.on_tx = target, on_rx, on_tx
+    def __init__(self, target, on_rx, on_tx, on_backlog=None):
+        self.target, self.on_rx, self.on_tx, self.on_backlog = target, on_rx, on_tx, on_backlog
 
     def open(self, *, baud, **kw):
-        return TeeSerial(self.target.open(baud=baud, **kw), self.on_rx, self.on_tx)
+        return TeeSerial(self.target.open(baud=baud, **kw), self.on_rx, self.on_tx, self.on_backlog)
 
     def __str__(self) -> str:
         return str(self.target)
@@ -100,6 +134,10 @@ def target_for(port: str):
 
 
 class Link:
+    #: the backlog record (B3): receipt times of lines after which the port's input backlog read 0
+    backlog_known = False
+    _drained = None
+
     def __init__(self, port: str, recorder, *, baud: int = 250000, connect_sleep_s: float | None = None):
         layout.ensure_repo_on_path()
         from firmware import krabby_mcu  # noqa: PLC0415  (imports pyserial)
@@ -111,7 +149,9 @@ class Link:
         self.port = port
         self.armed = False
         self._lock = threading.RLock()      # reentrant: the Ctrl-C handler's H may run inside a send
-        self.sdk = krabby_mcu.KrabbyMCUSDK(target=TeeTarget(target_for(port), self._on_rx, self._on_tx), baud=baud)
+        self._drained = collections.deque(maxlen=4096)
+        self.sdk = krabby_mcu.KrabbyMCUSDK(target=TeeTarget(target_for(port), self._on_rx, self._on_tx,
+                                                            self._on_backlog), baud=baud)
         self.connect_sleep_s = connect_sleep_s
         self.n_tx_t = 0
         self.last_h_t: float | None = None
@@ -126,6 +166,25 @@ class Link:
         if line:
             self.rx.put((t, line))
         self.recorder.raw("RX", t, line)
+
+    def _on_backlog(self, t: float, waiting: int) -> None:
+        """Reader thread: the input backlog right after the line stamped ``t`` was read."""
+        if self._drained is None:
+            self._drained = collections.deque(maxlen=4096)
+        self.backlog_known = True
+        if waiting <= 0:
+            self._drained.append(t)
+
+    def first_drain_after(self, t: float):
+        """The receipt time of the first line read after ``t`` that left the port's backlog empty (the last line of
+        the first read-out after ``t``), or None if none yet. ``None`` too when the port reports no backlog."""
+        d = self._drained
+        if d is None:
+            return None
+        for x in tuple(d):                   # a C-level copy: safe against the reader thread's appends
+            if x > t:
+                return x
+        return None
 
     def _on_tx(self, t: float, data: bytes) -> None:
         for line in data.decode("utf-8", errors="replace").splitlines():

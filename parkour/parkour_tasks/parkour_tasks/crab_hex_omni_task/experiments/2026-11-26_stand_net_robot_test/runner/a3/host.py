@@ -11,8 +11,8 @@ parser), silence a follower's telemetry, pause the whole host, change the pace. 
 every line the firmware prints is logged with its wall time.
 
 Batched delivery (``batched=True``, HOST_REVIEW_3 B5): the runner-bound lines are held and released in batches at
-the laptop's measured read-batch gaps (run 4 of 2026-11-30, replayed in order from ``batch_gaps_run4.json``, the
-11-29 max of 0.41 s spliced in every 300th batch), so the runner sees what the laptop's reader saw: 3-20 lines at
+the laptop's measured read-batch gaps (run 4 of 2026-11-30, replayed in order from ``batch_gaps_run4.json`` from a
+random offset per session, the 11-29 max of 0.41 s spliced in at the 50th batch and then every 300th), so the runner sees what the laptop's reader saw: 3-20 lines at
 once, the newest up to a gap old. The runner's own writes reach the firmware at once either way.
 """
 from __future__ import annotations
@@ -34,20 +34,29 @@ GAPS_JSON = Path(__file__).resolve().parent / "batch_gaps_run4.json"
 
 
 class BatchGaps:
-    """The laptop's read-batch gaps in seconds, in order, cyclically, with the max spliced in."""
+    """The laptop's read-batch gaps in seconds, in order, cyclically, with the max spliced in.
 
-    def __init__(self, path=GAPS_JSON):
+    HOST_REVIEW_4 F3: each session starts at a random offset into run 4 (``seed``: the session's own, printed in its
+    results), so the sessions together see the whole run, not only its first minutes; the 0.41 s max is spliced at
+    the ``first_splice``-th batch (default 50, so even the short exit sessions see it) and then every ``every``-th."""
+
+    def __init__(self, path=GAPS_JSON, *, seed: int | None = None, first_splice: int = 50):
+        import random  # noqa: PLC0415
+
         d = json.loads(Path(path).read_text())
         self.gaps = [g / 1000.0 for g in d["gaps_ms"]]
         self.max_s = d["max_spliced_ms"] / 1000.0
         self.every = int(d["splice_every"])
+        self.first_splice = int(first_splice)
+        self.seed = random.SystemRandom().randrange(1 << 30) if seed is None else int(seed)
+        self.offset = random.Random(self.seed).randrange(len(self.gaps))
         self.i = 0
 
     def next(self) -> float:
         self.i += 1
-        if self.i % self.every == 0:
+        if self.i == self.first_splice or (self.i > self.first_splice and (self.i - self.first_splice) % self.every == 0):
             return self.max_s
-        return self.gaps[self.i % len(self.gaps)]
+        return self.gaps[(self.offset + self.i) % len(self.gaps)]
 
 
 class Host:

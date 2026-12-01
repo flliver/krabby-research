@@ -18,6 +18,7 @@ telemetry never reports: hip x = home - raw, knee c = raw - home).
 from __future__ import annotations
 
 import collections
+import itertools
 import math
 import re
 from dataclasses import dataclass, field
@@ -48,6 +49,38 @@ ERR_FWD_RE = re.compile(r"^ERR FWD (LEFT|RIGHT): line overflow")
 #: Python 3.13 (15.6 ms ticks) a batch read across a tick splits in two here: the soak stamps with perf_counter.
 #: The post-H watch does not chain batches (an undelayed stream would be one endless batch): see Runner._post_h_frames.
 BATCH_JOIN_S = 0.005
+
+
+class Series:
+    """An append-only series that keeps the last ``cap`` values and counts every append (HOST_REVIEW_4 B2).
+
+    ``m = s.mark()`` then ``s.since(m)``: the values appended after the mark, however long the connection has run.
+    (A plain list capped at 20000 and sliced at ``len(list)`` came back empty once full: about 17 minutes of
+    follower lines, which made B3's gate FAIL every rate.) If more than ``cap`` values were appended since the
+    mark, the oldest are gone and ``since`` returns the last ``cap``."""
+
+    def __init__(self, cap: int = 20000):
+        self._d: collections.deque = collections.deque(maxlen=int(cap))
+        self.total = 0
+
+    def append(self, v) -> None:
+        self._d.append(v)
+        self.total += 1
+
+    def mark(self) -> int:
+        return self.total
+
+    def since(self, mark: int = 0) -> list:
+        n = self.total - int(mark)
+        if n <= 0:
+            return []
+        return list(itertools.islice(self._d, max(0, len(self._d) - n), None))
+
+    def __len__(self) -> int:
+        return len(self._d)
+
+    def __iter__(self):
+        return iter(self._d)
 
 
 @dataclass
@@ -146,7 +179,7 @@ class RobotState:
     def __init__(self, *, window_s: float = 2.0):
         self.joints: dict[str, JointRecord] = {}
         self.board_t: dict[str, float] = {}
-        self.board_gaps: dict[str, list] = {b: [] for b in ROLE_TAGS}
+        self.board_gaps: dict[str, Series] = {b: Series() for b in ROLE_TAGS}
         self.sens: dict[str, str] = {}
         self.sens_roles: set = set()
         self.imu: ImuRecord | None = None
@@ -164,14 +197,15 @@ class RobotState:
         self.board_front_at: dict[str, int] = {}               # front_frames at each board's last line
         self.joint_line_at: dict[str, int] = {}                # its board's line count at each joint's last segment
         #: per follower: FRONT frames between consecutive lines of that follower (1 = every FRONT frame)
-        self.follower_front_gaps: dict[str, list] = {"LEFT": [], "RIGHT": []}
+        self.follower_front_gaps: dict[str, Series] = {"LEFT": Series(), "RIGHT": Series()}
         self.err_fwd: dict[str, int] = {"LEFT": 0, "RIGHT": 0}
         # receipt batches (host side)
         self.last_rx_t: float | None = None
         self.batch_t0: float | None = None                     # receipt time of the current batch's first line
         self.batches = 0
-        self.batch_gaps: list = []                             # first line to first line of consecutive batches
-        self.batch_sizes: list = []
+        self.batch_gaps = Series()                             # first line to first line of consecutive batches
+        self.batch_sizes = Series()
+        self.batch_spans = Series()                            # first to last line of each batch (B3: vs the window)
         self._batch_n = 0
         #: per-joint taps: lists that receive every new JointRecord (see :meth:`tapping`)
         self.taps: dict[str, list] = collections.defaultdict(list)
@@ -201,7 +235,7 @@ class RobotState:
             if self.batch_t0 is not None:
                 self.batch_gaps.append(t - self.batch_t0)
                 self.batch_sizes.append(self._batch_n)
-                del self.batch_gaps[:-20000], self.batch_sizes[:-20000]
+                self.batch_spans.append(self.last_rx_t - self.batch_t0)
             self.batch_t0 = t
             self.batches += 1
             self._batch_n = 0
@@ -213,16 +247,13 @@ class RobotState:
         prev = self.board_t.get(role)
         if prev is not None:
             self.board_gaps[role].append(ev.t - prev)
-            del self.board_gaps[role][:-20000]
         self.board_t[role] = ev.t
         self.board_lines[role] += 1
         if role == "FRONT":
             self.front_frames += 1
         elif role in self.follower_front_gaps:
             if role in self.board_front_at:
-                g = self.follower_front_gaps[role]
-                g.append(self.front_frames - self.board_front_at[role])
-                del g[:-20000]
+                self.follower_front_gaps[role].append(self.front_frames - self.board_front_at[role])
         self.board_front_at[role] = self.front_frames
         names = []
         for seg in ev.line.split(";")[1:]:
@@ -342,17 +373,76 @@ class RobotState:
     def raw_counts(self) -> dict:
         return {n: jr.raw for n, jr in self.joints.items()}
 
-    def gap_stats(self, role: str, since_index: int = 0) -> dict:
-        return quantiles(self.board_gaps.get(role, [])[since_index:])
+    def marks(self) -> dict:
+        """Marks on every series, for :meth:`gap_stats` / :meth:`follower_frame_gap_stats` / :meth:`batch_stats`
+        over a window (B3's rates): ``m = state.marks()`` ... ``state.batch_stats(m)``."""
+        return {"board": {b: s.mark() for b, s in self.board_gaps.items()},
+                "follower": {b: s.mark() for b, s in self.follower_front_gaps.items()},
+                "batch": self.batch_gaps.mark(), "batch_size": self.batch_sizes.mark(),
+                "batch_span": self.batch_spans.mark()}
 
-    def follower_frame_gap_stats(self, role: str, since_index: int = 0) -> dict:
+    def gap_stats(self, role: str, marks: dict | None = None) -> dict:
+        s = self.board_gaps.get(role)
+        return quantiles(s.since(marks["board"].get(role, 0) if marks else 0) if s is not None else [])
+
+    def follower_frame_gap_stats(self, role: str, marks: dict | None = None) -> dict:
         """FRONT frames between consecutive lines of ``role`` (board time; batch-immune)."""
-        return quantiles(self.follower_front_gaps.get(role, [])[since_index:])
+        s = self.follower_front_gaps.get(role)
+        return quantiles(s.since(marks["follower"].get(role, 0) if marks else 0) if s is not None else [])
 
-    def batch_stats(self, since_index: int = 0) -> dict:
-        """The host's receipt batches: gaps between them (s) and lines per batch."""
-        return {"gaps_s": quantiles(self.batch_gaps[since_index:], p95=True),
-                "lines_per_batch": quantiles(self.batch_sizes[since_index:], p95=True)}
+    def batch_stats(self, marks: dict | None = None) -> dict:
+        """The host's receipt batches: gaps between them (s), lines per batch, and each batch's span (first to last
+        line, s: HOST_REVIEW_4 B3, against ``post_h_first_batch_s``)."""
+        return {"gaps_s": quantiles(self.batch_gaps.since(marks["batch"] if marks else 0), p95=True),
+                "lines_per_batch": quantiles(self.batch_sizes.since(marks["batch_size"] if marks else 0), p95=True),
+                "span_s": quantiles(self.batch_spans.since(marks["batch_span"] if marks else 0), p95=True)}
+
+
+class GapHist:
+    """A constant-memory distribution of host gaps (s): 0.5 ms bins up to 2 s, the rest kept exactly. For the
+    runner's service-pass gaps (HOST_REVIEW_4 B1: how close the host runs to PLAN's 100 ms loop-stall limit)."""
+
+    BIN_S = 0.0005
+    NBINS = 4000
+
+    def __init__(self, limit_s: float | None = None):
+        self.bins = [0] * self.NBINS
+        self.over: list = []
+        self.n = 0
+        self.max = 0.0
+        self.limit_s = limit_s
+        self.n_over_limit = 0
+
+    def add(self, g: float) -> None:
+        self.n += 1
+        if g > self.max:
+            self.max = g
+        if self.limit_s is not None and g > self.limit_s:
+            self.n_over_limit += 1
+        i = int(g / self.BIN_S)
+        if 0 <= i < self.NBINS:
+            self.bins[i] += 1
+        elif len(self.over) < 10000:
+            self.over.append(g)
+
+    def _q(self, p: float):
+        k = min(self.n - 1, int(p * (self.n - 1) + 0.5))
+        acc = 0
+        for i, c in enumerate(self.bins):
+            acc += c
+            if acc > k:
+                return round((i + 1) * self.BIN_S, 4)       # the bin's upper edge: never under-reports
+        return round(self.max, 4)
+
+    def stats(self) -> dict:
+        if not self.n:
+            return {"n": 0}
+        out = {"n": self.n, "p50": self._q(0.5), "p99": self._q(0.99), "p999": self._q(0.999),
+               "max": round(self.max, 4)}
+        if self.limit_s is not None:
+            out["over_limit"] = self.n_over_limit
+            out["limit_s"] = self.limit_s
+        return out
 
 
 def quantiles(values, *, p95: bool = False) -> dict:

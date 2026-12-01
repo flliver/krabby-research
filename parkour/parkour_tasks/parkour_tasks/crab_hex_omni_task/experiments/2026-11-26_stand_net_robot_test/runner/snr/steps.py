@@ -121,7 +121,11 @@ def status(r) -> None:
           + "; FRONT frames behind: " + " ".join(f"{b} {r.state.follower_frames_behind(b)}" for b in ("LEFT", "RIGHT")))
     bs = r.state.batch_stats()
     r.say(f"  read batches: {r.state.batches} (gap p50 / p95 / max s: {bs['gaps_s'].get('p50')} / "
-          f"{bs['gaps_s'].get('p95')} / {bs['gaps_s'].get('max')}); ERR FWD relay losses {dict(r.state.err_fwd)}")
+          f"{bs['gaps_s'].get('p95')} / {bs['gaps_s'].get('max')}; span p99 / max s: {bs['span_s'].get('p99')} / "
+          f"{bs['span_s'].get('max')}); ERR FWD relay losses {dict(r.state.err_fwd)}")
+    sg = r.svc_gaps_armed.stats()
+    r.say(f"  service-pass gaps while armed (s): p50 {sg.get('p50')} p99 {sg.get('p99')} max {sg.get('max')} "
+          f"(loop-stall limit {r.s.loop_stall_extra_s:g}; all passes {r.svc_gaps.stats()})")
     meas, missing = r.state.positions(r.S)
     for n in L.HIPS_KNEES:
         jr = r.state.joints.get(n)
@@ -339,18 +343,16 @@ def b3(r, args=()) -> None:
     r.refuse_knee_with_hip_out(neutral, what="b3")
     res = _results(r, "b3")
     for hz in r.s.b3_rates_hz:
-        idx = {b: len(r.state.board_gaps[b]) for b in L.BOARDS}
-        fidx = {b: len(r.state.follower_front_gaps[b]) for b in ("LEFT", "RIGHT")}
-        bidx = len(r.state.batch_gaps)
+        marks = r.state.marks()               # B2: total-appended marks, never len() of a capped list
         lines0 = {b: r.state.board_lines[b] for b in L.BOARDS}
         fwd0 = dict(r.state.err_fwd)
 
         def board_report():
             el = max(1e-6, time.monotonic() - t0)
-            return {"host_gaps_s": {b: r.state.gap_stats(b, idx[b]) for b in L.BOARDS},
-                    "follower_front_frame_gaps": {b: r.state.follower_frame_gap_stats(b, fidx[b])
+            return {"host_gaps_s": {b: r.state.gap_stats(b, marks) for b in L.BOARDS},
+                    "follower_front_frame_gaps": {b: r.state.follower_frame_gap_stats(b, marks)
                                                   for b in ("LEFT", "RIGHT")},
-                    "batches": r.state.batch_stats(bidx),
+                    "batches": r.state.batch_stats(marks),
                     "board_hz": {b: (r.state.board_lines[b] - lines0[b]) / el for b in L.BOARDS},
                     "err_fwd": {b: r.state.err_fwd[b] - fwd0[b] for b in fwd0}}
         loop_gaps = []
@@ -385,7 +387,8 @@ def b3(r, args=()) -> None:
         fg = rep_["follower_front_frame_gaps"]
         follower_ok = all(fg[b].get("n", 0) > 0 and fg[b]["max"] <= r.s.follower_stale_frames for b in fg)
         lg = sorted(loop_gaps)
-        out = {**rep_, "loop_gap_p99_s": lg[int(0.99 * (len(lg) - 1))] if lg else None,
+        out = {**rep_, "loop_gap_p50_s": lg[int(0.5 * (len(lg) - 1))] if lg else None,
+               "loop_gap_p99_s": lg[int(0.99 * (len(lg) - 1))] if lg else None,
                "loop_gap_max_s": lg[-1] if lg else None, "sends": tk.n, "latency": lat,
                "gate": "PASS" if follower_ok else "FAIL"}
         res[f"{hz:g}"] = out
@@ -394,8 +397,12 @@ def b3(r, args=()) -> None:
         r.say(f"B3 {hz:g} Hz: follower FRONT-frame gaps max "
               + " ".join(f"{b} {g.get('max')}" for b, g in fg.items())
               + f" (limit {r.s.follower_stale_frames}); host read batches p50 / p95 / max "
-                f"{bg.get('p50')} / {bg.get('p95')} / {bg.get('max')} s (link_silence_s {r.s.link_silence_s:g}); board "
-                f"Hz {({b: round(v, 1) for b, v in rep_['board_hz'].items()})}; latency {lat}; gate {out['gate']}")
+                f"{bg.get('p50')} / {bg.get('p95')} / {bg.get('max')} s (link_silence_s {r.s.link_silence_s:g}); batch "
+                f"span p99 / max {rep_['batches']['span_s'].get('p99')} / {rep_['batches']['span_s'].get('max')} s "
+                f"(post_h_first_batch_s {r.s.post_h_first_batch_s:g}); service-pass gaps p50 / p99 / max "
+                f"{out['loop_gap_p50_s']} / {out['loop_gap_p99_s']} / {out['loop_gap_max_s']} s (loop-stall limit "
+                f"{r.s.loop_stall_extra_s:g}); board Hz {({b: round(v, 1) for b, v in rep_['board_hz'].items()})}; "
+                f"latency {lat}; gate {out['gate']}")
         if not follower_ok:
             r.stop_and_ask(f"B3 {hz:g} Hz: a follower went more than {r.s.follower_stale_frames} FRONT frames "
                            f"without a line, or sent none ({fg}) (D4)")
@@ -403,9 +410,11 @@ def b3(r, args=()) -> None:
 
 def b3_latency(r, tk, neutral: dict) -> dict:
     """All 12 joints step down by ``b3_step_edges`` and back: T send -> the first FRAME that shows a 3-edge move,
-    per joint, read from every frame (taps). Reported as that joint's frame count after the send (board time, ~51
-    ms per frame; the first count includes frames already in flight, up to one read batch) and as host receipt
-    time (inflated by the batching)."""
+    per joint, read from every frame (taps). Reported as a RANGE of frame counts (T4-8; board time, ~51 ms per frame):
+    the upper bound counts every frame received after the send (it includes the frames already in flight in the
+    first read batch, up to one batch); the lower bound counts only frames received after the post-H-style window
+    (``post_h_first_batch_s`` after the first line received after the send). Also as host receipt time (inflated by
+    the batching). Nothing is gated on it (the upper bound least of all)."""
     step = r.s.b3_step_edges
     t_new = {}
     for n, v in neutral.items():
@@ -422,18 +431,32 @@ def b3_latency(r, tk, neutral: dict) -> dict:
                 if n in first:
                     continue
                 for i, jr in enumerate(frames):
-                    if abs(jr.raw - raw0[n]) >= 3:
-                        first[n] = (i + 1, jr.t - t_send)
+                    if jr.t > t_send and abs(jr.raw - raw0[n]) >= 3:
+                        first[n] = (i, jr.t)
                         break
             return len(first) == len(raw0)
 
         r.wait(3.0, until=moved)
+        frames_of = {n: list(fr) for n, fr in taps.items()}
     tk.t_values = dict(neutral)
     r.settle()
-    fr = sorted(v[0] for v in first.values())
-    hs = sorted(v[1] for v in first.values())
-    return {"n": len(fr), "median_frames": fr[len(fr) // 2] if fr else None, "max_frames": fr[-1] if fr else None,
-            "median_receipt_s": hs[len(hs) // 2] if hs else None, "max_receipt_s": hs[-1] if hs else None}
+    ts = [jr.t for fr in frames_of.values() for jr in fr if jr.t > t_send]
+    t1 = min(ts) if ts else None
+    after = None if t1 is None else t1 + float(r.s.post_h_first_batch_s)
+    hi, lo, hs = [], [], []
+    for n, (i, tm) in first.items():
+        post = [jr for jr in frames_of[n][: i + 1] if jr.t > t_send]
+        hi.append(len(post))
+        lo.append(sum(1 for jr in post if after is not None and jr.t > after))
+        hs.append(tm - t_send)
+    hi.sort()
+    lo.sort()
+    hs.sort()
+    med = lambda v: v[len(v) // 2] if v else None  # noqa: E731
+    return {"n": len(hi), "median_frames": [med(lo), med(hi)], "max_frames": [lo[-1] if lo else None,
+                                                                             hi[-1] if hi else None],
+            "frames_range_note": "[lower: after the first-batch window, upper: from the send]",
+            "median_receipt_s": med(hs), "max_receipt_s": hs[-1] if hs else None}
 
 
 # =========================================================================== B4 / D2 gate reader
@@ -458,7 +481,8 @@ def shadow_gate(r, seconds: float, *, label: str) -> dict:
     gate = {"max_neutral_error_edges": worst["angle_err"], "max_residual": tk.stats["max_res"],
             "residual_exits": tk.stats["exits"], "steps": tk.n, "rate_hz": rate,
             "angles_ok": worst["angle_err"] <= r.s.stop_band_edges,
-            "residual_ok": tk.stats["exits"] == 0, "rate_ok": rate >= 0.95 * r.s.net_hz}
+            "residual_ok": tk.stats["exits"] == 0, "rate_ok": rate >= 0.95 * r.s.net_hz,
+            "obs_age_s": tk.age_stats(tk.ages)}
     gate["pass"] = gate["angles_ok"] and gate["residual_ok"] and gate["rate_ok"]
     return gate
 
@@ -485,7 +509,8 @@ def settled_gate(r, tk: NetTicker, *, label: str, window_s: float = 1.0) -> dict
     errs = r.tracking_errors()
     worst = max((abs(e) for e in errs.values()), default=None)
     gate = {"label": label, "settled": ok, "max_error_edges": worst, "errors": {k: round(v, 1) for k, v in errs.items()},
-            "rows": tk.win["rows"], "max_residual": tk.win["max_res"], "residual_exits": tk.win["exits"]}
+            "rows": tk.win["rows"], "max_residual": tk.win["max_res"], "residual_exits": tk.win["exits"],
+            "obs_age_s": tk.age_stats(tk.win_ages)}
     gate["pass"] = bool(ok and worst is not None and worst <= 20.0 and tk.win["rows"] > 0 and tk.win["exits"] == 0)
     r.recorder.event("settled_gate", **gate)
     tk.window_reset()
@@ -508,8 +533,10 @@ def ramp_watch(r, tk: NetTicker, h_to: float, *, label: str) -> dict:
         spread = max(spread, max(prog) - min(prog))
         time.sleep(0.003)
     exits = tk.stats["exits"] - n0
+    ages = list(tk.win_ages)
     tk.window_reset()          # the settled gate that follows reads only its own rows
-    out = {"label": label, "h_to": h_to, "max_lag_edges": lag, "hip_spread_edges": spread, "residual_exits": exits}
+    out = {"label": label, "h_to": h_to, "max_lag_edges": lag, "hip_spread_edges": spread, "residual_exits": exits,
+           "obs_age_s": tk.age_stats(ages)}
     r.recorder.event("ramp", **out)
     return out
 
@@ -564,6 +591,8 @@ def b5(r, args=()) -> None:
     res["ramp_residual_exits"] = exits
     res["complete"] = True
     res["max_hip_spread_edges"] = max((x["hip_spread_edges"] for x in res["ramps"]), default=None)
+    res["obs_age_s"] = {"ramps": [x.get("obs_age_s") for x in res["ramps"]],
+                        "settled": [g.get("obs_age_s") for g in res["gates"]]}
     r.say(f"B5 done: ramp residual exits {exits}; max unloaded hip spread {res['max_hip_spread_edges']} edges "
           f"(leg-spread trigger now {r.s.leg_spread_edges:g}: set it from this, AUDIT 20)")
     if exits:
@@ -613,7 +642,10 @@ def c1(r, args) -> None:
     _require_stage(r, "table")
     leg = args[0].upper()
     hip, knee = f"{leg}HL", f"{leg}KL"
-    res = {"pushes": []}                       # replaces that leg's earlier pushes only once the pose is set (S3-9)
+    res = {"pushes": []}
+    # S3-9 / R4-2: a re-run replaces that leg's earlier result only once it has its own valid PWM-128 push (the push
+    # D3's force gate reads) or completes; until then the old pushes stay and the new run is kept beside them
+    old = _results(r, "c1").get(leg)
     t = dict(r.neutral_t or r.posture_t(r.sh.H_SETTLED))
     t[hip] = t_from_counts(hip, r.s.c1_hip_counts, None)
     t[knee] = t_from_counts(knee, r.s.c1_knee_c, r.S[knee])
@@ -630,7 +662,12 @@ def c1(r, args) -> None:
     if not r.wait_post_h():                    # S3-6 (C3): hands near the leg only after a clean watch
         r.stop_and_ask(f"after the C1 posture H a joint kept driving or was not verified ({r.post_h_result}): hands "
                        "off, power cut at hand")
-    _results(r, "c1")[leg] = res
+    def adopt():
+        _results(r, "c1")[leg] = res
+    if old is None:
+        adopt()
+    else:
+        old["rerun"] = res                     # written as it goes; c1_force_at reads only the leg's own pushes
     r.say("Shim the scale to meet the foot, two plastic sheets under the foot. First press the scale by hand with a "
           "load rising over 2 s: does the display follow live or settle and lock?")
     res["scale_behaviour"] = r.prompt("Scale display: 'live' or 'locks'?", choices={"live", "locks"})
@@ -642,6 +679,10 @@ def c1(r, args) -> None:
                 before = res["pushes"][-1]["scale_kg"] if res["pushes"] else res["scale_before_kg"]
                 push = c1_push(r, hip, knee, int(pwm), attempt, scale_before=before)
                 res["pushes"].append(push)
+                if old is not None and push["valid"] and int(pwm) == 128 and _results(r, "c1").get(leg) is old:
+                    old.pop("rerun", None)
+                    res["replaced"] = {k: v for k, v in old.items() if k != "rerun"}
+                    adopt()
                 r.session.save()
                 if push["flex_or_lift"]:
                     r.stop_and_ask(f"C1 {leg}: mount flex beyond the passive test, or the body lifting")
@@ -653,6 +694,11 @@ def c1(r, args) -> None:
     finally:
         r.monitor.prestall_exempt = set()
     res["breakaway"] = c1_loaded_step(r, hip)
+    if _results(r, "c1").get(leg) is not res:  # complete without a PWM-128 push in c1_pwms: replace now
+        if old is not None:
+            old.pop("rerun", None)
+            res["replaced"] = dict(old)
+        adopt()
     r.session.save()
     r.say(f"C1 {leg} done: {res['breakaway']}. Repeat on a second leg ('c1 <LEG>').")
 
@@ -874,7 +920,8 @@ def d2(r, args=()) -> None:
     end = d1_gate(r, snap)
     rate = tk.n / max(1e-6, r.s.d2_run_s)
     gate = {"shadow": shadow, "run_max_residual": tk.stats["max_res"], "run_exits": tk.stats["exits"],
-            "run_rate_hz": rate, "run_rate_ok": rate >= 0.95 * r.s.net_hz, "d1_gate_at_end": end}
+            "run_rate_hz": rate, "run_rate_ok": rate >= 0.95 * r.s.net_hz, "d1_gate_at_end": end,
+            "run_obs_age_s": tk.age_stats(tk.ages)}
     gate["pass"] = shadow["pass"] and tk.stats["exits"] == 0 and end["pass"] and gate["run_rate_ok"]
     r.session.results["d2"] = gate
     r.recorder.event("d2", **gate)

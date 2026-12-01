@@ -380,3 +380,105 @@ def test_leg_spread_keeps_watching_while_hips_still_drive(settings):
     meas["FLHL"] = 534.0 - 30
     assert m.leg_spread(meas) == []                          # no step in progress by targets alone
     assert [t.rule for t in m.leg_spread(meas, driving=True)] == ["leg_spread"]   # the hips still lag and drive
+
+
+# ------------------------------------------------------------------ round 5 (HOST_REVIEW_4.md)
+def test_n26_a_follower_never_seen_is_infinitely_stale(settings):
+    """N26: a follower that never sent a line is stale (inf FRONT frames behind), not fresh."""
+    from snr.telemetry import RobotState
+
+    st, m = RobotState(), armed(settings)
+    st.feed(front(), 10.0)
+    st.feed(follower("LEFT"), 10.0)                       # RIGHT never seen
+    assert st.follower_frames_behind("RIGHT") == math.inf
+    trig = m.periodic(10.01, st, S.STROKES)
+    assert any(t.rule == "telemetry_age" and "RIGHT" in t.detail for t in trig)
+
+
+def test_n27_a_joint_never_seen_is_infinitely_stale(settings):
+    """N27: a hip / knee whose segment never parsed is stale (inf lines behind)."""
+    from snr.telemetry import RobotState
+
+    st, m = RobotState(), armed(settings)
+    _fresh(st, 10.0)
+    st2 = RobotState()
+    st2.feed(front().replace("FLKL 0.500 1015 0 0 0 0 0 -400 1;", ""), 10.0)    # FLKL never in a FRONT line
+    st2.feed(follower("LEFT"), 10.0)
+    st2.feed(follower("RIGHT"), 10.0)
+    assert st2.joint_lines_behind("FLKL") == math.inf and st.joint_lines_behind("FLKL") == 0
+    trig = m.joint_age(st2)
+    assert [t.rule for t in trig] == ["joint_age"] and "FLKL inf" in trig[0].detail
+
+
+def test_n28_an_imu_never_seen_is_infinitely_stale(settings):
+    """N28: before any IMU segment, the IMU is inf FRONT frames behind; with imu_mode live on the floor that is
+    imu_lost even when the IMU record exists without a frame count."""
+    from snr.telemetry import ImuRecord, RobotState
+
+    st = RobotState()
+    assert st.imu_frames_behind() == math.inf
+    m = armed(settings, stage="floor")
+    m.imu_live = True
+    _fresh(st, 10.0)
+    st.imu_front_at = None                                # a record but no frame count: never fresh
+    st.imu = ImuRecord((0.0, 0.0, 9.8), (0.0, 0.0, 0.0), 25.0, True, 10.0)
+    assert any(t.rule == "imu_lost" for t in m.periodic(10.01, st, S.STROKES))
+
+
+def test_n33_link_silence_range_is_pinned():
+    from snr.config import Settings
+
+    for bad in (0.44, 0.71):
+        assert any("link_silence_s" in p for p in Settings(link_silence_s=bad).problems()), bad
+    for ok in (0.45, 0.7):
+        assert not any("link_silence_s" in p for p in Settings(link_silence_s=ok).problems()), ok
+
+
+def test_b2_series_since_a_mark_survives_the_cap():
+    """B2: a capped history sliced at len() comes back empty once full; marks on the total do not."""
+    from snr.telemetry import Series
+
+    s = Series(cap=100)
+    for i in range(250):
+        s.append(i)
+    m = s.mark()
+    for i in range(250, 260):
+        s.append(i)
+    assert len(s) == 100 and s.since(m) == list(range(250, 260)) and s.since(s.mark()) == []
+    m2 = s.total - 150                                    # more appended since the mark than the cap keeps
+    assert s.since(m2) == list(range(160, 260))
+
+
+def test_b2_b3_window_stats_after_more_than_20000_follower_lines(settings):
+    """B2: after > 20000 lines per follower (about 17 minutes), a window's stats still see the window's lines."""
+    from snr.telemetry import RobotState
+
+    st = RobotState()
+    t = 0.0
+    for _ in range(20500):
+        _fresh(st, t)
+        t += 0.05
+    assert len(st.follower_front_gaps["LEFT"]) == 20000
+    marks = st.marks()
+    for _ in range(40):
+        _fresh(st, t)
+        t += 0.05
+    for b in ("LEFT", "RIGHT"):
+        g = st.follower_frame_gap_stats(b, marks)
+        assert g["n"] == 40 and g["max"] == 1
+    assert st.gap_stats("FRONT", marks)["n"] == 40 and st.batch_stats(marks)["gaps_s"]["n"] == 40
+
+
+def test_b1_gap_hist_quantiles():
+    from snr.telemetry import GapHist
+
+    h = GapHist(0.1)
+    for _ in range(990):
+        h.add(0.004)
+    for _ in range(9):
+        h.add(0.03)
+    h.add(0.102)
+    st = h.stats()
+    assert st["n"] == 1000 and st["p50"] == pytest.approx(0.0045) and st["max"] == pytest.approx(0.102)
+    assert st["over_limit"] == 1 and 0.0045 <= st["p99"] <= 0.0305
+    assert GapHist().stats() == {"n": 0}

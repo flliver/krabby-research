@@ -15,7 +15,14 @@ all three boards stream (the start-up -- a FRONT reset, the role election -- is 
   * frames per second per board, and the FRONT frames between consecutive LEFT / RIGHT lines;
   * the limits they imply for ``link_silence_s`` and ``follower_stale_frames``, against the settings in force. If
     the reader does not batch, the limits simply stay tight. ``post_h_skip_frames`` is not implied by a receive-only
-    soak (it covers FRONT's relay of an H); it stays 2 unless the post-H watch false-trips.
+    soak (it covers FRONT's relay of an H); it stays 2 unless the post-H watch false-trips;
+  * HOST_REVIEW_4 B3: the port's input backlog (``in_waiting``) after every line, and each READ-OUT's span (the lines
+    read from a non-empty backlog until it reads 0: one driver batch, however slowly the reader drains it), against
+    ``post_h_first_batch_s``; a NOTE when its p99 is above it (the runner's post-H watch also waits for that drain);
+  * HOST_REVIEW_4 B1: the main thread runs the runner's own service cadence (``time.sleep(0.003)`` per pass) and
+    reports the gaps between passes (p50 / p99 / p99.9 / max) against PLAN's 100 ms loop-stall limit (``loop_stall_
+    extra_s``; the limit is Nick's decision, this is the data for it);
+  * T4-6: a NOTE when the most FRONT frames between follower lines equals ``follower_stale_frames`` (zero margin).
 
 Limit: this reader is lighter than the runner's (no recorder row and no parser queue per line, an idle main thread),
 so the runner's own delivery can only batch more, never less: the runner's B3 report repeats the measurement.
@@ -27,7 +34,7 @@ import threading
 import time
 from pathlib import Path
 
-from .telemetry import BATCH_JOIN_S, RobotState, quantiles
+from .telemetry import BATCH_JOIN_S, GapHist, RobotState, quantiles
 
 #: fw3's planned host-silence watchdog is about 0.75-1.0 s; the runner's own dead-link limit stays below it
 FW3_WATCHDOG_MIN_S = 0.75
@@ -45,15 +52,33 @@ def _start(rx) -> int:
     return 0
 
 
-def analyse(rx, settings=None) -> dict:
-    """``rx``: ``[(receipt time, line), ...]`` in order. Returns the soak's numbers and the implied limits, from the
-    moment all three boards stream."""
-    i0 = _start(rx)
+def readout_spans(rx) -> list:
+    """``rx`` rows ``(t, line, in_waiting)``: the span (s) of each read-out, from the first line read out of a
+    non-empty backlog to the line that left it empty. Rows without a backlog reading are skipped."""
+    spans, t0 = [], None
+    for row in rx:
+        if len(row) < 3 or row[2] is None:
+            continue
+        t, _line, w = row[:3]
+        if t0 is None:
+            t0 = t
+        if w <= 0:
+            spans.append(t - t0)
+            t0 = None
+    return spans
+
+
+def analyse(rx, settings=None, svc=None) -> dict:
+    """``rx``: ``[(receipt time, line[, in_waiting]), ...]`` in order. Returns the soak's numbers and the implied
+    limits, from the moment all three boards stream. ``svc``: the main thread's service-pass gap stats."""
+    rx = [tuple(x) for x in rx]
+    i0 = _start([x[:2] for x in rx])
     startup_s = rx[i0][0] - rx[0][0] if rx else 0.0
     rx = rx[i0:]
     st = RobotState()
     spans, b0, last = [], None, None
-    for t, line in rx:
+    for row in rx:
+        t, line = row[0], row[1]
         st.feed(line, t)
         if last is None or t - last > BATCH_JOIN_S:
             if b0 is not None:
@@ -70,6 +95,10 @@ def analyse(rx, settings=None) -> dict:
            "board_hz": {b: (st.board_lines[b] / dur if dur > 0 else None) for b in ("FRONT", "LEFT", "RIGHT")},
            "follower_front_frame_gaps": {b: st.follower_frame_gap_stats(b) for b in ("LEFT", "RIGHT")},
            "err_fwd": dict(st.err_fwd)}
+    ro = readout_spans(rx)
+    out["readout_span_s"] = quantiles(ro, p95=True) if ro else {"n": 0, "note": "the port reports no backlog"}
+    if svc is not None:
+        out["service_gaps_s"] = svc
     gmax = out["gaps_s"].get("max")
     fg = [g.get("max") for g in out["follower_front_frame_gaps"].values() if g.get("n")]
     implied = {
@@ -77,6 +106,9 @@ def analyse(rx, settings=None) -> dict:
         "link_silence_s": None if gmax is None else round(max(0.45, 1.3 * gmax + 0.05), 3),
         "follower_stale_frames": (max(fg) + 1) if fg else None,
         "batched": bool(out["gaps_s"].get("p50") is not None and out["gaps_s"]["p50"] > 0.03),
+        # the first-batch window must cover one read-out (the runner also waits for its drain): 1.5 x max + 15 ms
+        "post_h_first_batch_s": (round(1.5 * out["readout_span_s"]["max"] + 0.015, 3)
+                                 if out["readout_span_s"].get("n") else None),
     }
     notes = []
     if implied["link_silence_s"] is not None and implied["link_silence_s"] >= FW3_WATCHDOG_MIN_S:
@@ -93,6 +125,24 @@ def analyse(rx, settings=None) -> dict:
                 "follower_stale_frames"] - 1:
             notes.append(f"a follower went {implied['follower_stale_frames'] - 1} FRONT frames without a line: "
                          f"follower_stale_frames {settings.follower_stale_frames} would trip on it")
+        elif implied["follower_stale_frames"] is not None and settings.follower_stale_frames == implied[
+                "follower_stale_frames"] - 1:
+            notes.append(f"a follower went exactly {settings.follower_stale_frames} FRONT frames without a line: "
+                         f"follower_stale_frames {settings.follower_stale_frames} has zero margin over it (T4-6: a "
+                         "relay loss is a gap of 3; if the armed ERR FWD policy changes, raise it to 4)")
+        rs = out["readout_span_s"]
+        if rs.get("n") and rs["p99"] > settings.post_h_first_batch_s:
+            notes.append(f"read-out span p99 {rs['p99']:.3f} s is above post_h_first_batch_s "
+                         f"{settings.post_h_first_batch_s:g}: the reader drains a batch slowly; the post-H watch "
+                         "waits for the drain, but stop and ask before C1 / B5 hands-on steps")
+        if svc and svc.get("n"):
+            if svc["max"] > settings.loop_stall_extra_s:
+                notes.append(f"a service pass came {svc['max'] * 1e3:.0f} ms after the last one (limit "
+                             f"{settings.loop_stall_extra_s * 1e3:.0f} ms, PLAN): armed, that is a loop_stall abort; "
+                             "Nick decides the limit")
+            elif svc["max"] > 0.5 * settings.loop_stall_extra_s:
+                notes.append(f"service-pass gap max {svc['max'] * 1e3:.0f} ms is above half the "
+                             f"{settings.loop_stall_extra_s * 1e3:.0f} ms loop-stall limit")
     out["implied"] = implied
     out["notes"] = notes
     return out
@@ -109,6 +159,7 @@ def soak(target, *, baud: int, seconds: float, out_dir, settings=None, say=print
     say(f"soak: opening {target} (receive only: nothing is sent; opening may reset FRONT) for {seconds:g} s")
     ser = target.open(baud=baud)
     err: list = []
+    part = [b""]
 
     def reader():
         while not stop.is_set():
@@ -118,20 +169,34 @@ def soak(target, *, baud: int, seconds: float, out_dir, settings=None, say=print
                 err.append(f"{type(exc).__name__}: {exc}")
                 return
             if raw:
+                if part[0]:
+                    raw, part[0] = part[0] + raw, b""
+                if not raw.endswith(b"\n"):      # R4-3: a read timeout inside a line: join it to the next read
+                    part[0] = raw if len(raw) <= 4096 else b""
+                    continue
                 t = time.perf_counter()
-                line = raw.decode("utf-8", errors="replace").strip()
-                rx.append((t, line))
                 try:
-                    log.write(f"{t:.6f}\tRX\t{line}\n")
+                    waiting = int(ser.in_waiting)
+                except Exception:  # noqa: BLE001
+                    waiting = None
+                line = raw.decode("utf-8", errors="replace").strip()
+                rx.append((t, line, waiting))
+                try:
+                    log.write(f"{t:.6f}\tRX\t{waiting}\t{line}\n")
                 except Exception:  # noqa: BLE001
                     pass
 
     th = threading.Thread(target=reader, name="soak-reader", daemon=True)
     th.start()
+    svc = GapHist(getattr(settings, "loop_stall_extra_s", None))
     try:
         end = time.monotonic() + float(seconds)
+        last = time.monotonic()
         while time.monotonic() < end and th.is_alive():
-            time.sleep(0.2)
+            time.sleep(0.003)                    # the runner's service cadence (Runner.wait poll_s)
+            now = time.monotonic()
+            svc.add(now - last)
+            last = now
     finally:
         stop.set()
         try:
@@ -144,7 +209,8 @@ def soak(target, *, baud: int, seconds: float, out_dir, settings=None, say=print
         ser.close()
         log.close()
     rx = [x for x in rx if x[1]]
-    res = analyse(rx, settings) if rx else {"lines": 0, "notes": ["no line received"]}
+    res = analyse(rx, settings, svc.stats()) if rx else {"lines": 0, "notes": ["no line received"],
+                                                          "service_gaps_s": svc.stats()}
     res["reader_error"] = err[0] if err else None
     res["target"] = str(target)
     (d / "soak.json").write_text(json.dumps(res, indent=1, default=str) + "\n")
@@ -153,7 +219,8 @@ def soak(target, *, baud: int, seconds: float, out_dir, settings=None, say=print
         f"start-up; read batches p50 / p95 / p99 / max {g.get('p50')} / {g.get('p95')} / {g.get('p99')} / "
         f"{g.get('max')} s; lines per batch {res.get('lines_per_batch')}; batch span {res.get('batch_span_s')}; "
         f"monotonic resolution {res.get('monotonic_resolution_s')} s; board Hz {res.get('board_hz')}; FRONT frames between follower lines "
-        f"{res.get('follower_front_frame_gaps')}; ERR FWD {res.get('err_fwd')}")
+        f"{res.get('follower_front_frame_gaps')}; ERR FWD {res.get('err_fwd')}; read-out span (backlog) "
+        f"{res.get('readout_span_s')}; service-pass gaps {res.get('service_gaps_s')}")
     say(f"soak: implied {res.get('implied')}")
     for n in res["notes"]:
         say("soak: NOTE " + n)

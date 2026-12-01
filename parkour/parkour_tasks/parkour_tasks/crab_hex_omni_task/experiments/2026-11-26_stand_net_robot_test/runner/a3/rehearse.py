@@ -154,6 +154,8 @@ class Session:
         self.dir = out / name
         self.dir.mkdir(parents=True, exist_ok=True)
         self.host = Host(PLANT_STROKES, breakaway_pwm=breakaway_pwm, batched=BATCHED)
+        if self.host.batches is not None:
+            print(f"  [batched] {name}: gap seed {self.host.batches.seed} offset {self.host.batches.offset}", flush=True)
         self.host.boot()
         t0 = time.time()
         self.strokes = self.host.full_calibration()
@@ -198,17 +200,32 @@ class Session:
         self.child.send("h")
         self.child.expect(r"^SAY Hold key OK", 10)
 
-    def floor_ready(self, *, d2: bool = True) -> None:
-        """On the floor stage at Neutral: D1 (and D2, short in A3) passed in this runner process."""
+    def floor_ready(self, *, d2: bool = True, tries: int = 2) -> None:
+        """On the floor stage at Neutral: D1 (and D2, short in A3) passed in this runner process.
+
+        HOST_REVIEW_4 B1: a D2 aborted by ``loop_stall`` (a host service gap over PLAN's 100 ms under CPU load; the
+        limit is Nick's decision and stays) is recorded in ``results['loop_stall_retries']`` with its line and redone
+        once from D1 (the abort's floor H voids D1); any other abort, or a second stall, fails the session."""
         c = self.child
-        c.send("d1")
-        c.expect(r"^SAY D1 gate PASS", 60,
-                 answer=lambda t: None if t.startswith("snr>") else ("n" if t.startswith("Hip mounts flexing") else "y"))
-        c.menu(30)
-        if d2:
-            c.send("d2")
-            c.expect(r"^SAY D2 gate PASS", 60, answer=lambda t: None if t.startswith("snr>") else "y")
+        for i in range(tries):
+            c.send("d1")
+            c.expect(r"^SAY D1 gate PASS", 60,
+                     answer=lambda t: None if t.startswith("snr>") else ("n" if t.startswith("Hip mounts flexing")
+                                                                       else "y"))
             c.menu(30)
+            if not d2:
+                return
+            c.send("d2")
+            _t, ln = c.expect(r"^SAY (D2 gate PASS|ABORT -> H sent)", 60,
+                              answer=lambda t: None if t.startswith("snr>") else "y")
+            c.menu(30)
+            if "D2 gate PASS" in ln:
+                return
+            if "loop_stall" not in ln or i == tries - 1:
+                raise RuntimeError(f"D2 did not pass: {ln[:200]}")
+            self.results.setdefault("loop_stall_retries", []).append(ln[4:160])
+            print(f"  [note] {self.name}: D2 aborted on a loop stall under host load, redone: {ln[4:120]}", flush=True)
+            time.sleep(1.5)
 
     def rearm(self, tries: int = 3) -> int:
         """``arm``; after a dirty or unverified post-H watch the runner refuses (a fresh H and a new watch, M1), so
@@ -221,6 +238,32 @@ class Session:
                 return i
             time.sleep(1.5)
         raise RuntimeError(f"could not re-arm in {tries} tries")
+
+    def wait_hips_or_abort(self, want: float, t0: float, *, timeout: float, tol: float = 25.0):
+        """Wait until every plant hip is within ``tol`` of ``want`` and has stopped (two reads 0.3 s apart agree to a
+        count), or the runner aborts. Returns the abort line, or None when the hips got there."""
+        end = time.time() + timeout
+        prev = None
+        while time.time() < end:
+            ab = next((ln for t, ln in self.child.lines if t >= t0 and ln.startswith("SAY ABORT")), None)
+            if ab is not None:
+                return ab[4:200]
+            cur = [self.host.plant.frame_counts(n) for n in HIPS]
+            if all(abs(x - want) <= tol for x in cur) and prev is not None and \
+                    all(abs(a - b) <= 1.0 for a, b in zip(cur, prev)):
+                return None
+            prev = cur
+            time.sleep(0.3)
+        return f"timeout: hips {[round(self.host.plant.frame_counts(n)) for n in HIPS]}"
+
+    def max_floor_residual(self, t0: float):
+        """The largest net residual of the floor run rows recorded since ``t0`` (wall time)."""
+        try:
+            rows = [r for r in self.child.steps() if r.get("t", 0) >= t0 and r.get("stage") == "floor"
+                    and r.get("mode") == "run"]
+        except Exception:  # noqa: BLE001
+            return None
+        return round(max((r.get("max_res", 0.0) for r in rows), default=0.0), 3) if rows else None
 
     def h_after(self, t: float) -> list[float]:
         return [tt for tt, ln in self.host.runner_lines(t) if ln == "H"]
@@ -295,7 +338,8 @@ class Session:
             rel = [t for t, _ in self.host.batch_log]
             g = sorted(b - a for a, b in zip(rel, rel[1:]))
             self.results["batched_delivery"] = {"batches": len(rel), "gap_p50_s": round(g[len(g) // 2], 3),
-                                                "gap_max_s": round(g[-1], 3)}
+                                                "gap_max_s": round(g[-1], 3), "seed": self.host.batches.seed,
+                                                "offset": self.host.batches.offset}
         try:
             gaps = [e for e in self.child.events() if e.get("kind") == "service_gaps"]
             self.results["service_gaps"] = gaps[-1] if gaps else None
@@ -582,10 +626,28 @@ def main_session(out: Path) -> dict:
         s.check("floor_lagging_hip_rule_is_residual_or_leg_spread",
                 bool(first) and all(x.split(":")[0] in ("residual", "leg_spread") for x in first), first=first)
         # ---- S4 / R1 (C9): run the floor to 0.80 m, H there; from that posture nothing may send a raw step
-        recover(s)
-        s.floor_ready()
-        c.send("run 30 0.80")
-        time.sleep(5.0)                                  # the 1.4 s ramp plus the legs' lag
+        # HOST_REVIEW_4 B1: no fixed sleep. Wait until the plant's hips settle near 0.80 m (or the run aborts), then
+        # H. Under batching the plain 0.80 floor ramp can trip the floor residual rule (the stale observation drives
+        # FLHL's residual to ~0.25: a finding, reported as floor_080_ramp); S4 tests the refusals after a floor H at
+        # 0.80, not the residual, so after such an abort it is redone once with the plant breaking away at PWM 25
+        # (the hips track the ramp ~0.5 s sooner), and the residual race is kept in the results.
+        ramps = []
+        for attempt in range(2):
+            recover(s)
+            s.floor_ready()
+            if attempt:
+                p.breakaway_pwm = 25
+            t_run = time.time()
+            c.send("run 30 0.80")
+            ab = s.wait_hips_or_abort(ORACLE[0.80]["hip"], t_run, timeout=20.0)
+            p.breakaway_pwm = s.host.breakaway_pwm
+            ramps.append({"attempt": attempt, "plant_breakaway_pwm": 25 if attempt else s.host.breakaway_pwm,
+                          "aborted": ab, "max_residual": s.max_floor_residual(t_run)})
+            if ab is None:
+                break
+            c.menu(30)
+            time.sleep(1.5)
+        s.results["floor_080_ramp"] = ramps
         c.send("h")
         _t, ln_h = c.expect(r"^SAY (H sent \(operator\)|ABORT -> H sent)", 10)
         c.menu(30)
@@ -604,7 +666,7 @@ def main_session(out: Path) -> dict:
         time.sleep(0.5)
         s.check("s4_floor_raw_step_refused_after_floor_h", at_080 and refusals == 5 and not s.t_after(t0),
                 refusals=refusals, t_lines=len(s.t_after(t0)), hips_at_h=hips80, h_line=ln_h[4:80],
-                want_hip_0_80=ORACLE[0.80]["hip"])
+                want_hip_0_80=ORACLE[0.80]["hip"], ramps=ramps)
         recover(s)
         s.floor_ready()
         s.abort_case("rule_floor_envelope_commanded", "bridge", lambda: None, mode_cmd="run 30 0.62",
@@ -681,9 +743,13 @@ def c1_session(s: Session) -> None:
 # ================================================================== the other sessions
 def leg_spread_session(out: Path) -> dict:
     """The leg-spread rule on its own: threshold 30 edges (provisional until B5), one hip at 40 % speed on the
-    0.9134 -> 0.80 m ramp (a moderate lag, below what pushes the net's residual past the deadband)."""
+    0.9134 -> 0.80 m ramp (a moderate lag, below what pushes the net's residual past the deadband).
+
+    HOST_REVIEW_4 B1: the plant breaks away at PWM 30 here (the default 60 holds every hip ~0.7 s into the ramp):
+    under batching the stale observation plus that hold drove FLHL's residual to the 0.25 floor limit before the
+    spread reached 30 edges (the residual rule has its own session; this one isolates the spread)."""
     c1 = {"FL": {"scale_before_kg": 0.0, "pushes": [{"pwm": 128, "valid": True, "applied": True, "scale_kg": 20.0}]}}
-    s = Session("leg_spread", out, settings={"leg_spread_edges": 30.0}, results={"c1": c1})
+    s = Session("leg_spread", out, settings={"leg_spread_edges": 30.0}, results={"c1": c1}, breakaway_pwm=30)
     c, p = s.child, s.host.plant
     try:
         s.start()
@@ -693,8 +759,10 @@ def leg_spread_session(out: Path) -> dict:
 
         def slow():
             p.joints["FLHL"].speed_factor = 0.4
+        t_run = time.time()
         s.abort_case("rule_leg_spread_floor", "leg_spread", slow, mode_cmd="run 30 0.80", settle_before=0.2,
                      after=lambda: setattr(p.joints["FLHL"], "speed_factor", 1.0))
+        s.results["leg_spread_ramp_max_residual"] = s.max_floor_residual(t_run)
         s.quit()
     except Exception as exc:  # noqa: BLE001
         s.check("leg_spread_session_completed", False, error=repr(exc)[-1500:])
@@ -810,17 +878,47 @@ def main() -> int:
     ap.add_argument("--out", default=str(RUNNER / "results" / "a3_runs"))
     ap.add_argument("--only", nargs="*")
     ap.add_argument("--batched", action="store_true", help="the laptop's batched delivery (HOST_REVIEW_3 B5)")
+    ap.add_argument("--load", type=int, default=0,
+                    help="HOST_REVIEW_4 B1: this many busy-loop CPU processes run beside the rehearsal")
+    ap.add_argument("--tag", default="", help="a suffix for the results file (repeated runs)")
     a = ap.parse_args()
     global BATCHED
     BATCHED = a.batched
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
+    load = [subprocess.Popen([PY, "-I", "-c", "while True: pass"], stdin=subprocess.DEVNULL,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) for _ in range(max(0, a.load))]
+    try:
+        return _run(a, out)
+    finally:
+        for q in load:
+            q.kill()
+            q.wait(5)
+
+
+def _service_gap_summary(sessions: dict) -> dict:
+    """HOST_REVIEW_4 B1: each session's runner service-pass gaps (from its exit event), and the worst over all."""
+    per = {}
+    for name, res in sessions.items():
+        ev = res.get("service_gaps") or {}
+        per[name] = {"armed": ev.get("dist_armed"), "all": ev.get("dist_all"),
+                     "loop_stall_retries": res.get("loop_stall_retries", [])}
+    arm = [v["armed"] for v in per.values() if v["armed"] and v["armed"].get("n")]
+    worst = {"armed_max_s": max((x["max"] for x in arm), default=None),
+             "armed_p99_max_s": max((x["p99"] for x in arm), default=None),
+             "armed_p50_max_s": max((x["p50"] for x in arm), default=None),
+             "armed_over_limit": sum(x.get("over_limit", 0) for x in arm)}
+    return {"per_session": per, "worst": worst}
+
+
+def _run(a, out: Path) -> int:
     plan = {"main": lambda: main_session(out), "leg_spread": lambda: leg_spread_session(out),
             "residual": lambda: residual_session(out),
             "exit_sigterm": lambda: exit_session(out, "sigterm"), "exit_sigint": lambda: exit_session(out, "sigint"),
             "exit_exception": lambda: exit_session(out, "exception"), "exit_kill": lambda: exit_session(out, "kill"),
             "knee_breakaway75": lambda: breakaway_session(out)}
-    doc = {"python": sys.version.split()[0], "delivery": "batched" if a.batched else "immediate", "sessions": {}}
+    doc = {"python": sys.version.split()[0], "delivery": "batched" if a.batched else "immediate", "load": a.load,
+           "sessions": {}}
     t0 = time.time()
     for name, fn in plan.items():
         if a.only and name not in a.only:
@@ -832,9 +930,14 @@ def main() -> int:
     doc["n_checks"] = len(checks)
     doc["failed"] = sorted(k for k, v in checks.items() if not v)
     doc["wall_s"] = round(time.time() - t0, 1)
-    name = "a3_rehearsal" + ("_batched" if a.batched else "") + (f"_{'_'.join(a.only)}" if a.only else "") + ".json"
+    doc["service_gaps"] = _service_gap_summary(doc["sessions"])
+    doc["floor_080_ramp"] = doc["sessions"].get("main", {}).get("floor_080_ramp")
+    name = ("a3_rehearsal" + ("_batched" if a.batched else "") + (f"_load{a.load}" if a.load else "")
+            + (f"_{'_'.join(a.only)}" if a.only else "") + (f"_{a.tag}" if a.tag else "") + ".json")
     (RUNNER / "results" / name).write_text(json.dumps(doc, indent=1, default=str) + "\n")
     print(f"A3: {doc['n_pass']}/{doc['n_checks']} checks pass; failed {doc['failed']}  ({doc['wall_s']} s)")
+    print(f"A3: service-pass gaps (armed, worst session) {doc['service_gaps']['worst']}; floor 0.80 ramp "
+          f"{doc['floor_080_ramp']}")
     return 0 if not doc["failed"] else 1
 
 

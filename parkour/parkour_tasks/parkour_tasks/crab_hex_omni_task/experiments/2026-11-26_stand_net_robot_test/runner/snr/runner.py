@@ -24,6 +24,7 @@ from .kin import HIP_FULL_COUNTS, Kin
 from .link import Disarmed, Link
 from .monitor import Monitor, Trigger
 from .obs import ImuSample, JointState, ObsBuilder, Pins
+from .telemetry import GapHist
 
 
 class Abort(Exception):
@@ -65,21 +66,36 @@ class NetTicker:
         self.last_out = None
         self.n = 0
         self.stats = {"max_res": 0.0, "exits": 0, "rows": 0}
+        self.ages: list = []                 # T4-7: the observation's age per step (s), the whole run
         self.window_reset()
 
     def window_reset(self) -> None:
         """Start a fresh window of rows (the settled gates read the rows since the last reset)."""
         self.win = {"max_res": 0.0, "exits": 0, "rows": 0}
+        self.win_ages: list = []
 
     def tick(self, now: float) -> None:
+        age = self.r.obs_age(time.monotonic())
         self.last_out = self.r.net_step(self.h_target, send=self.send, label=self.label)
         self.n += 1
+        if age is not None and len(self.ages) < 200000:
+            self.ages.append(age)
+            self.win_ages.append(age)
         res = self.last_out["max_res"]
         for d in (self.stats, self.win):
             d["rows"] += 1
             d["max_res"] = max(d["max_res"], res)
             if res >= self.r.s.deadband:
                 d["exits"] += 1
+
+    @staticmethod
+    def age_stats(ages) -> dict:
+        """T4-7: p50 / p95 / max of the observation's age (s): how old the oldest hip / knee record in the row was
+        (host receipt; on the laptop up to ~0.37 s, against the action_delay 0 that A2 checked)."""
+        from .telemetry import quantiles  # noqa: PLC0415
+
+        q = quantiles([round(a, 4) for a in ages], p95=True)
+        return {k: q[k] for k in ("n", "p50", "p95", "max") if k in q}
 
 
 class HoldTicker:
@@ -181,6 +197,8 @@ class Runner:
         self._drops_said = 0                 # S3-8: the recorder's dropped-row count last said on the console
         self._session_err_said = None
         self._gaps: list = []                # service-loop gaps above 30 ms (gap, armed, step): recorded at exit
+        self.svc_gaps = GapHist(self.s.loop_stall_extra_s)         # every service-pass gap (B1)
+        self.svc_gaps_armed = GapHist(self.s.loop_stall_extra_s)   # the same while the monitor is armed
         self.self_check = self.warm_up()
         self.recorder.event("start", settings=settings.to_dict(), strokes=self.S, ckpt_sha256=self.net.ckpt_sha256,
                             rsl_rl=self.net.rsl_mode, h_settled=float(self.sh.H_SETTLED), period_s=self.period,
@@ -269,8 +287,13 @@ class Runner:
     def service(self) -> None:
         now = time.monotonic()
         trig: list[Trigger] = list(self.monitor.loop_tick(now, self.period))
-        if self.last_service_t is not None and now - self.last_service_t > 0.03 and len(self._gaps) < 500:
-            self._gaps.append((round(now - self.last_service_t, 4), self.monitor.armed, self.in_step))
+        if self.last_service_t is not None:
+            g = now - self.last_service_t
+            self.svc_gaps.add(g)                # B1: the whole distribution, for the 100 ms decision (Nick's)
+            if self.monitor.armed:
+                self.svc_gaps_armed.add(g)
+            if g > 0.03 and len(self._gaps) < 500:
+                self._gaps.append((round(g, 4), self.monitor.armed, self.in_step))
         self.last_service_t = now
         self._record_emergency_tx()
         self.console.motion_active = (self.ticker is not None or self.jog_active is not None) \
@@ -393,11 +416,25 @@ class Runner:
         batch was read after that one drained the port, so its frames were made after the write. Then that joint's
         first ``post_h_skip_frames`` frames are skipped too (one board frame plus FRONT's relay). Under undelayed
         delivery the window costs about one frame. The window is fixed, never chained: a stream with a line every
-        ~17 ms would chain into one endless "batch" and no watch would ever verify (review r4 follow-up)."""
+        ~17 ms would chain into one endless "batch" and no watch would ever verify (review r4 follow-up).
+
+        HOST_REVIEW_4 B3: where the port reports its input backlog (``in_waiting``, read after every line), the first
+        batch also runs to the first line after the write that left the backlog empty: a slow reader (pyserial reads
+        one byte at a time) can stretch one read-out's stamps past the 60 ms window, but every line before that drain
+        was already waiting in the driver. Until that drain is seen, no frame counts as after the H (a reader that
+        never drains leaves the watch unverified: never clean)."""
         ph = self.post_h
         if ph is None or ph["t1"] is None:
             return []
         after = ph["t1"] + float(self.s.post_h_first_batch_s)
+        if getattr(self.link, "backlog_known", False):
+            td = ph.get("t_drain")
+            if td is None:
+                td = self.link.first_drain_after(ph["t_w"])
+                if td is None:
+                    return []
+                ph["t_drain"] = td
+            after = max(after, td)
         frames = [f for f in self.state.samples.get(n, ()) if f[0] > after]
         return frames[int(self.s.post_h_skip_frames):]
 
@@ -445,6 +482,8 @@ class Runner:
                                   "jogged": sorted(ph["jogged"])}
             if ph.get("note"):
                 self.post_h_result["note"] = ph["note"]
+            if ph.get("t1") is not None and ph.get("t_drain") is not None:     # B3: the first read-out's span
+                self.post_h_result["first_readout_s"] = round(ph["t_drain"] - ph["t1"], 4)
             self.recorder.event("post_h_watch", **self.post_h_result)
             self.post_h = None
 
@@ -686,6 +725,14 @@ class Runner:
         self.last_net = dict(mu=mu, a=a, max_res=max_res, h_lim=h_lim, t_values=bo.t_values, fw=self.bridge.fw_targets(bo.t_values))
         return self.last_net
 
+    def obs_age(self, now: float):
+        """The age (s, host receipt) of the oldest hip / knee record an observation built now would use; None
+        before every joint has a record."""
+        ts = [jr.t for n, jr in self.state.joints.items() if n in L.HIPS_KNEES]
+        if len(ts) < len(L.HIPS_KNEES):
+            return None
+        return max(0.0, now - min(ts))
+
     def telemetry_snapshot(self) -> dict:
         now = time.monotonic()
         js = {n: [jr.pos, jr.raw, jr.pwm, jr.en, jr.current, round(now - jr.t, 4)]
@@ -842,7 +889,28 @@ class Runner:
 
         finished = self.link.krabby_mcu.cal_robot_finished   # DONE, FAIL, ABORTED, ERROR, BUSY ... (the SDK's list)
 
+        silent_said: set = set()
+
+        def link_watch():
+            """R4-4: C SEEK runs with every staleness rule off. Warn at once (no H: an H would not arrive, and the
+            ERR FWD policy is unchanged) when the link closes or a board goes ``link_silence_s`` without a line."""
+            now = time.monotonic()
+            bad = []
+            if not self.link.is_open:
+                bad.append("link")
+            bad += [b for b in L.BOARDS if self.state.age(b, now) > self.s.link_silence_s]
+            for b in bad:
+                if b not in silent_said:
+                    what = "the link is closed" if b == "link" else (
+                        f"{b} sent nothing for {self.state.age(b, now):.2f} s")
+                    self.say(f"!!! WARNING: link silent during C SEEK ({what}): an H cannot reach the robot. Watch "
+                             "the legs, power cut at hand; 'h' still sends H !!!")
+                    self.recorder.event("seek_link_silent", board=b)
+            silent_said.clear()                # said once per silence; again if it recurs after lines came back
+            silent_said.update(bad)
+
         def done():
+            link_watch()
             return any(finished(ln) for ln in self.state.cal_lines[n0:])
 
         if not self.wait(timeout, until=done):
@@ -1073,10 +1141,11 @@ class Runner:
             self.recorder.event("service_gaps", over_30ms=len(self._gaps), armed_over_30ms=len(armed),
                                 max_armed=armed[0] if armed else None, top_armed=armed[:10],
                                 recorder_rows_dropped=self.recorder.dropped, err_fwd=dict(self.state.err_fwd),
-                                batches=self.state.batch_stats())
+                                batches=self.state.batch_stats(), dist_all=self.svc_gaps.stats(),
+                                dist_armed=self.svc_gaps_armed.stats())
             try:
                 self.say(f"recorder rows dropped on a lock timeout: {self.recorder.dropped}; ERR FWD relay losses: "
-                         f"{dict(self.state.err_fwd)}")
+                         f"{dict(self.state.err_fwd)}; service-pass gaps s (armed) {self.svc_gaps_armed.stats()}")
             except Exception:  # noqa: BLE001
                 pass
             flush = getattr(self.session, "flush", None)

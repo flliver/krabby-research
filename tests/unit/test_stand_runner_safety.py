@@ -1006,13 +1006,13 @@ def test_m2_ctrl_c_during_send_t_gets_h_out(rig):
 
     r, link, port, con = rig
     rec = r.recorder
-    orig = rec._write
+    orig = rec.raw
 
-    def write(fh, text):                       # SIGINT inside send_t -> tee -> _on_tx -> recorder.raw (both locks held)
-        if "\tTX\tT " in text:
+    def raw(direction, t, line):               # SIGINT inside send_t -> tee -> _on_tx -> recorder.raw (link lock held;
+        if direction == "TX" and line.startswith("T "):     # round 5 B3: raw() queues, it never takes the recorder lock)
             signal.raise_signal(signal.SIGINT)
-        return orig(fh, text)
-    rec._write = write
+        return orig(direction, t, line)
+    rec.raw = raw
     link.armed = True
     old_int, old_alrm = _install_sigint(r), _alarm(1.0)
     t0 = time.monotonic()
@@ -1022,7 +1022,7 @@ def test_m2_ctrl_c_during_send_t_gets_h_out(rig):
     finally:
         _alarm_off(old_alrm)
         signal.signal(signal.SIGINT, old_int)
-        rec._write = orig
+        rec.raw = orig
     assert time.monotonic() - t0 < 1.0
     assert port.lines()[-2:] == ["T FLHL 0.500", "H"] and not link.armed
 
@@ -1870,8 +1870,13 @@ def test_s3_3_the_session_file_folder_is_checked_and_saves_never_block(net, tmp_
                ScriptedConsole(), link=link, recorder=rec, net=net)
     p = tmp_path / "s.json"
     s = Session(strokes=dict(S.STROKES), path=str(p))
-    real = Path.write_text
-    monkeypatch.setattr(config.Path, "write_text", lambda self, *a, **k: (time.sleep(0.5), real(self, *a, **k))[1])
+    # N19 (round 5): slow the REAL write path (fsync and the rename the writer thread calls), not a function it
+    # never calls; a synchronous save would take >= 0.5 s here
+    real_fsync, real_replace = config.os.fsync, config.os.replace
+    calls = []
+    monkeypatch.setattr(config.os, "fsync", lambda fd: (calls.append("fsync"), time.sleep(0.5), real_fsync(fd))[2])
+    monkeypatch.setattr(config.os, "replace", lambda a, b: (calls.append("replace"), time.sleep(0.25),
+                                                            real_replace(a, b))[2])
     t0 = time.monotonic()
     s.results["x"] = 1
     s.save()
@@ -1879,6 +1884,7 @@ def test_s3_3_the_session_file_folder_is_checked_and_saves_never_block(net, tmp_
     s.save()
     assert time.monotonic() - t0 < 0.1                 # the slow disk is the writer thread's
     assert s.flush(5.0) and json.loads(p.read_text())["results"]["x"] == 2 and not (tmp_path / "s.json.tmp").exists()
+    assert "fsync" in calls and "replace" in calls     # the slow path really ran (N19: never vacuous)
 
 
 def test_s3_5_the_jogged_set_carries_into_the_stop_and_asks_fresh_watch(rig):
@@ -2136,3 +2142,444 @@ def test_review_r4_an_undelayed_stream_still_verifies(rig):
     finally:
         stop.set()
         th.join()
+
+
+# --------------------------------------------------------------------------- round 5 (HOST_REVIEW_4.md)
+# ---- B2
+def test_b2_b3_gate_passes_after_more_than_20000_follower_lines(rig):
+    """B2: B3 run on a connection > 17 minutes old (> 20000 lines per follower): the rate's own lines are counted
+    (round 4 sliced capped lists at len() and FAILed every rate with 'a follower ... sent none')."""
+    from snr import steps
+
+    r, link, port, con = rig
+    t = time.monotonic() - 20100 * 0.05 - 0.05
+    for _ in range(20100):
+        for role, joints in BOARD_JOINTS.items():
+            r.state.feed(_line(role, joints), t)
+        t += 0.05
+    assert len(r.state.follower_front_gaps["LEFT"]) == 20000
+    r.s.b3_seconds, r.s.b3_rates_hz = 1.5, (10.0,)
+    stop = threading.Event()
+    th = _batched_feeder(link, stop, gap=0.3, n=6)
+    answers(con, [("Re-arm", "y")])
+    try:
+        r.wait(0.4)                                    # fresh frames on the old connection
+        steps.b3(r, ())
+    finally:
+        stop.set()
+        th.join()
+    out = r.session.results["b3"]["10"]
+    assert out["gate"] == "PASS"
+    assert all(g["n"] > 0 and g["max"] == 1 for g in out["follower_front_frame_gaps"].values())
+    assert out["batches"]["gaps_s"]["n"] > 0 and out["loop_gap_p50_s"] is not None
+
+
+# ---- B3: the reader path
+class _SlowPort(FakePort):
+    """A port the reader drains one byte at a time (pyserial's readline), ``per_byte`` s each, with a backlog."""
+
+    def __init__(self, per_byte=0.00005):
+        super().__init__()
+        self.buf = bytearray()
+        self.lock = threading.Lock()
+        self.per_byte = per_byte
+
+    def feed(self, lines):
+        with self.lock:
+            self.buf += "".join(ln + "\n" for ln in lines).encode()
+
+    @property
+    def in_waiting(self):
+        with self.lock:
+            return len(self.buf)
+
+    def readline(self):
+        out = bytearray()
+        deadline = time.monotonic() + 0.5
+        while True:
+            with self.lock:
+                b = bytes(self.buf[:1])
+                del self.buf[:1]
+            if not b:
+                if time.monotonic() > deadline:
+                    return bytes(out)
+                time.sleep(0.001)
+                continue
+            out += b
+            if len(out) % 10 == 0:
+                time.sleep(self.per_byte * 10)
+            if b == b"\n":
+                return bytes(out)
+
+
+def _frame_lines(n=6, **kw):
+    return [_seg_line(role, joints, kw) for _ in range(n) for role, joints in BOARD_JOINTS.items()]
+
+
+@pytest.mark.parametrize("backlog", [True, False])
+def test_b3_a_slow_reader_and_a_held_recorder_lock_never_read_as_still_driven(net, tmp_path, backlog):
+    """B3: the reader thread (TeeSerial.readline, the SDK's loop) drains a pre-H driven batch slowly (~0.25 s for
+    18 lines) while another thread holds the recorder's lock (an H path's flush on a slow disk). With the port's
+    backlog read after each line, the whole read-out is the first batch: clean. The control (no backlog reading:
+    the fixed 60 ms window alone) false-trips, which is what the backlog rule fixes."""
+    from snr.config import Session, Settings
+    from snr.console import ScriptedConsole
+    from snr.link import TeeSerial
+    from snr.recorder import Recorder
+    from snr.runner import Runner
+
+    rec = Recorder(tmp_path)
+    link, _ = real_link(rec)
+    port = _SlowPort()
+    link.sdk = FakeSDK(TeeSerial(port, link._on_rx, link._on_tx, link._on_backlog if backlog else None))
+    con = ScriptedConsole()
+    r = Runner(Settings(out_dir=str(tmp_path), post_h_watch_s=0.8), Session(strokes=dict(S.STROKES)), con,
+               link=link, recorder=rec, net=net)
+    stop = threading.Event()
+
+    def reader():
+        while not stop.is_set():
+            link.sdk.ser.readline()
+    th = threading.Thread(target=reader, daemon=True)
+    th.start()
+    try:
+        feed_ready(link)
+        r.service()
+        r.homed = True
+        r.checks_ok.update(boards=True, version=True, hold_key=True)
+        r.recover_homes()
+        S.guard_service(r)
+        port.feed(_frame_lines(2))
+        r.wait(0.3)
+        held = threading.Event()
+
+        def hold_lock():
+            with rec._lock:
+                held.set()
+                time.sleep(0.3)
+        r.tool_h("t")
+        port.feed(_frame_lines(6, joint={"FLHL": {"en": 1, "pwm": 80}}))      # made before the H, read after it
+        threading.Thread(target=hold_lock, daemon=True).start()
+        held.wait(1)
+        t_end = time.monotonic() + 1.4
+        while time.monotonic() < t_end:
+            if port.in_waiting == 0:
+                port.feed(_frame_lines(2))                                       # undriven from here on
+            r.wait(0.1)
+        clean = r.wait_post_h()
+    finally:
+        stop.set()
+        th.join(2)
+    still = any("STILL DRIVEN" in x for x in con.log)
+    if backlog:
+        assert clean and not still and r.post_h_result.get("first_readout_s", 0) > 0.06
+    else:
+        assert still and not clean
+
+
+def test_b3_recorder_raw_rows_never_take_the_lock_and_keep_their_order(tmp_path):
+    from snr.recorder import Recorder
+
+    rec = Recorder(tmp_path)
+    got = threading.Event()
+    release = threading.Event()
+
+    def holder():
+        with rec._lock:
+            got.set()
+            release.wait(5)
+    th = threading.Thread(target=holder, daemon=True)
+    th.start()
+    got.wait(2)
+    t0 = time.monotonic()
+    for i in range(200):
+        rec.raw("RX" if i % 2 else "TX", float(i), f"line {i}")
+    assert time.monotonic() - t0 < 0.02 and rec.dropped == 0
+    release.set()
+    th.join()
+    rec.flush()
+    rows = (rec.dir / "raw.log").read_text().splitlines()
+    assert [r.split("\t")[3] for r in rows] == [f"line {i}" for i in range(200)]
+    rec.close()
+
+
+# ---- R4-3
+def test_r4_3_a_line_cut_by_the_read_timeout_is_joined_never_fed_alone():
+    from snr.link import TeeSerial
+
+    class P(FakePort):
+        reads = [b"FRONT; FLHL 0.5", b"00 19 0 0 0 0 0 -500 1\n", b"x" * 5000, b"tail\n"]
+
+        def readline(self):
+            return self.reads.pop(0) if self.reads else b""
+    got = []
+    tee = TeeSerial(P(), lambda t, raw: got.append(raw), lambda t, d: None)
+    out = [tee.readline() for _ in range(4)]
+    assert out == [b"", b"FRONT; FLHL 0.500 19 0 0 0 0 0 -500 1\n", b"", b"tail\n"]
+    assert got == [b"FRONT; FLHL 0.500 19 0 0 0 0 0 -500 1\n", b"tail\n"]   # the 5000-byte fragment: dropped
+    assert tee._partial_dropped == 1
+
+
+# ---- N30 / N31: C1 push validity negatives
+def _jog_frames(port, during):
+    """``frame(k)`` for _batched_feeder: ``during(i)`` -> FLHL overrides for the i-th frame of the jog (from the jog
+    command to its H), undriven otherwise."""
+    st = {"i": 0}
+
+    def frame(k):
+        lines = port.lines()
+        jogs = [i for i, ln in enumerate(lines) if ln.startswith("JFLHL")]
+        if jogs and "H" not in lines[jogs[-1]:]:
+            o = during(st["i"])
+            st["i"] += 1
+            return {"joint": {"FLHL": o}} if o else {}
+        return {}
+    return frame
+
+
+@pytest.mark.parametrize("case", ["not_applied", "not_still", "too_few_driven"])
+def test_n30_n31_c1_push_validity_negatives(rig, case):
+    from snr import steps
+
+    r, link, port, con = rig
+    during = {"not_applied": lambda i: {"en": 1, "pwm": 70, "raw": -500},           # 70 < 0.9 x 80
+              "not_still": lambda i: {"en": 1, "pwm": 80, "raw": -500 + i},          # one edge a frame
+              "too_few_driven": lambda i: {"en": 1, "pwm": 80, "raw": -500} if i < 3 else None}[case]
+    stop = threading.Event()
+    th = _batched_feeder(link, stop, gap=0.3, n=6, frame=_jog_frames(port, during))
+    answers(con, [("ready for the PWM", "y"), ("Settled scale", "5"), ("flexing", "n")])
+    try:
+        push = steps.c1_push(r, "FLHL", "FLKL", 80, 1, scale_before=1.0)
+    finally:
+        stop.set()
+        th.join()
+    assert push["valid"] is False
+    if case == "not_applied":
+        assert push["applied"] is False and any("NOT APPLIED" in x for x in con.log)
+    elif case == "not_still":
+        assert push["applied"] and push["still_span_edges"] >= r.s.c1_still_edges
+        assert any("NOT still over its last" in x for x in con.log)
+    else:
+        assert push["applied"] and push["still_span_edges"] is None
+        assert len([x for x in push["samples"] if x[4] == 1]) < r.s.c1_still_frames
+
+
+# ---- F2: B2's watch and B3's latency read every frame of a batch
+def _step_feeder(link, port, moved, *, n=6, gap=0.1):
+    """Batches of ``n`` frames per board every ``gap`` s. After the first T line written since start, the next batch
+    is unmoved and the one after moves from its 4th frame on (``moved(kw)`` -> the moved overrides)."""
+    stop = threading.Event()
+    emitted = threading.Event()               # set after every batch: sync the step to a fresh 0.1 s gap
+    n_t0 = len([ln for ln in port.lines() if ln.startswith("T ")])
+    st = {"batches_after_t": None}
+
+    def run():
+        while not stop.is_set():
+            seen = len([ln for ln in port.lines() if ln.startswith("T ")]) > n_t0
+            if seen and st["batches_after_t"] is None:
+                st["batches_after_t"] = 0
+            t = time.monotonic()
+            i = 0
+            for f in range(n):
+                b = st["batches_after_t"]
+                kw = moved({}) if b is not None and (b >= 2 or (b == 1 and f >= 3)) else {}
+                for role, joints in BOARD_JOINTS.items():
+                    link.rx.put((t + i * LINE_DT, _seg_line(role, joints, kw)))
+                    i += 1
+            if st["batches_after_t"] is not None:
+                st["batches_after_t"] += 1
+            emitted.set()
+            stop.wait(gap)
+    th = threading.Thread(target=run, daemon=True)
+    th.start()
+    return stop, th, emitted
+
+
+def _just_after_a_batch(r, emitted):
+    """Right after a feeder batch, with its frames processed: the next batch is ~0.1 s away (no frame in flight)."""
+    emitted.clear()
+    emitted.wait(2)
+    r.service()
+
+
+def test_f2_b2_lag_counts_the_first_moved_frame_inside_a_batch(rig):
+    from snr import steps
+
+    r, link, port, con = rig
+    neutral = r.posture_t(float(r.sh.H_SETTLED))
+    stop, th, emitted = _step_feeder(link, port, lambda kw: {"joint": {"FLHL": {"raw": -490}}})
+    answers(con, [("Re-arm", "y"), ("move as expected", "y")])
+    try:
+        _just_after_a_batch(r, emitted)
+        out = steps.b2_one(r, "FLHL", 10, neutral)
+    finally:
+        stop.set()
+        th.join()
+    assert out["out"]["lag_frames"] == 10          # the 6 frames of the unmoved batch, then the 4th of the next
+
+
+def test_f2_t4_8_b3_latency_is_a_frame_range_from_every_frame(rig):
+    from snr import steps
+    from snr.runner import HoldTicker
+
+    r, link, port, con = rig
+    neutral = r.posture_t(float(r.sh.H_SETTLED))
+    from snr import layout as L
+
+    joints = {n: {"raw": -490} for n in L.HIPS_KNEES}
+    stop, th, emitted = _step_feeder(link, port, lambda kw: {"joint": joints})
+    r._arm_link("t")
+    tk = HoldTicker(r, neutral, label="t", period=0.001)
+    try:
+        _just_after_a_batch(r, emitted)
+        r.monitor.armed = True
+        r.ticker = tk
+        lat = steps.b3_latency(r, tk, neutral)
+    finally:
+        r.ticker = None
+        stop.set()
+        th.join()
+    assert lat["n"] == 12
+    assert lat["median_frames"] == [4, 10] and lat["max_frames"] == [4, 10]   # [after the window, from the send]
+
+
+# ---- N34: the STILL DRIVEN re-send is rate-limited
+def test_n34_still_driven_resends_h_about_ten_times_a_second(rig):
+    r, link, port, con = rig
+    r.tool_h("t")
+    past_first_batch(r, link)
+    n0 = port.lines().count("H")
+    t_end = time.monotonic() + 1.0
+    while time.monotonic() < t_end:                    # a driven frame on every pass, passes every ~2 ms
+        fresh(link, pwm=150, en=1)
+        r.service()
+        time.sleep(0.002)
+    n = port.lines().count("H") - n0
+    assert 7 <= n <= 13, n
+    assert any("STILL DRIVEN" in x for x in con.log)
+
+
+# ---- R4-2: a stopped C1 re-run keeps the earlier pushes
+@pytest.mark.parametrize("reaches_128", [False, True])
+def test_r4_2_a_stopped_c1_rerun_keeps_the_old_pushes_until_its_own_128(rig, monkeypatch, reaches_128):
+    from snr import steps
+    from snr.runner import StopAndAsk
+
+    r, link, port, con = rig
+    old = {"pushes": [{"pwm": 128, "valid": True, "scale_kg": 27.0}]}
+    r.session.results["c1"] = {"FL": old, "FR": {"pushes": [{"pwm": 128, "valid": True, "scale_kg": 20.0}]}}
+    stop = threading.Event()
+    th = _feeder(link, stop)
+    seq = [80, 100, 128] if reaches_128 else [80]
+
+    def push(r_, hip, knee, pwm, attempt, scale_before=None):
+        if not seq:
+            raise StopAndAsk("stopped mid-run")
+        assert pwm == seq.pop(0)
+        return {"pwm": pwm, "attempt": attempt, "valid": True, "scale_kg": 15.0, "flex_or_lift": False}
+    monkeypatch.setattr(steps, "c1_push", push)
+    answers(con, [("Re-arm", "y"), ("Scale display", "live"), ("Scale reading before", "0")])
+    try:
+        with pytest.raises(StopAndAsk, match="stopped mid-run"):
+            steps.c1(r, ["FL"])
+    finally:
+        stop.set()
+        th.join()
+    fl = r.session.results["c1"]["FL"]
+    if reaches_128:
+        assert fl is not old and [p["pwm"] for p in fl["pushes"]] == [80, 100, 128]
+        assert fl["replaced"]["pushes"] == old["pushes"] and steps.c1_force_at(r, 128) == 20.0
+    else:
+        assert fl is old and [p["pwm"] for p in fl["rerun"]["pushes"]] == [80]
+        assert steps.c1_force_at(r, 128) == 27.0     # D3's force gate still sees FL's 27 kg
+
+
+# ---- R4-4: C SEEK warns at once when the link goes silent
+def test_r4_4_seek_warns_on_link_silence_and_sends_no_h(rig):
+    r, link, port, con = rig
+    n_h = port.lines().count("H")
+    stop = threading.Event()
+
+    def run():
+        stop.wait(0.9)                                 # 0.9 s of silence after C SEEK (link_silence_s 0.6)
+        link.rx.put((time.monotonic(), "CAL ROBOT DONE"))
+        while not stop.is_set():
+            feed_ready(link)
+            stop.wait(0.03)
+    th = threading.Thread(target=run, daemon=True)
+    r.wait(0.05)
+    th.start()
+    try:
+        r.seek(timeout=10.0)
+    finally:
+        stop.set()
+        th.join()
+    warn = [x for x in con.log if "link silent during C SEEK" in x]
+    assert warn and "FRONT" in warn[0]
+    assert port.lines().count("H") == n_h and "C SEEK" in port.lines()
+    assert any(e["kind"] == "seek_link_silent" for e in r.recorder.events)
+
+
+# ---- T4-7 / B1 reports
+def test_t4_7_shadow_gate_reports_the_observation_age(rig):
+    from snr import steps
+
+    r, link, port, con = rig
+    stop = threading.Event()
+    th = _batched_feeder(link, stop, gap=0.3, n=6)
+    try:
+        r.wait(0.4)
+        gate = steps.shadow_gate(r, 1.0, label="t")
+    finally:
+        stop.set()
+        th.join()
+    a = gate["obs_age_s"]
+    assert a["n"] >= 8 and 0.0 <= a["p50"] <= a["p95"] <= a["max"] < 0.45
+    assert a["max"] > 0.1                             # the 0.3 s batches show in the age
+
+
+def test_b1_status_and_exit_report_the_service_gaps(rig):
+    from snr import steps
+
+    r, link, port, con = rig
+    r._arm_link("t")
+    r.monitor.armed = True
+    stop = threading.Event()
+    th = _feeder(link, stop)
+    try:
+        r.wait(0.3)
+    finally:
+        stop.set()
+        th.join()
+    st = r.svc_gaps_armed.stats()
+    assert st["n"] > 20 and st["max"] < 0.1 and st["limit_s"] == r.s.loop_stall_extra_s
+    steps.status(r)
+    assert any("service-pass gaps while armed" in x for x in con.log)
+
+
+# ---- soak (B1 / B3 / T4-6)
+def test_b3_t4_6_soak_reports_readout_spans_and_its_notes():
+    from snr.config import Settings
+    from snr.soak import analyse, readout_spans
+
+    rx, t = [], 0.0
+    for _ in range(30):                                # a 6-frame batch per 0.156 s, read out over 90 ms
+        lines = [_line(role, BOARD_JOINTS[role]) for _ in range(6) for role in BOARD_JOINTS]
+        for k, ln in enumerate(lines):
+            rx.append((t + 0.005 * k, ln, (len(lines) - 1 - k) * 200))
+        t += 0.156
+    assert readout_spans(rx)[0] == pytest.approx(0.085)
+    a = analyse(rx, Settings(), {"n": 100, "p50": 0.004, "p99": 0.03, "max": 0.06})
+    assert a["readout_span_s"]["max"] == pytest.approx(0.085) and a["implied"]["post_h_first_batch_s"] > 0.12
+    assert any("read-out span p99" in n for n in a["notes"])
+    assert any("above half the 100 ms loop-stall" in n for n in a["notes"])
+    # T4-6: a follower gap equal to the limit (3 FRONT frames) is a zero-margin note
+    rx2, t = [], 0.0
+    for k in range(40):
+        rx2.append((t, _line("FRONT", BOARD_JOINTS["FRONT"]), 0))
+        if k % 3 == 0:
+            rx2.append((t, _line("LEFT", BOARD_JOINTS["LEFT"]), 0))
+        rx2.append((t, _line("RIGHT", BOARD_JOINTS["RIGHT"]), 0))
+        t += 0.05
+    notes = analyse(rx2, Settings())["notes"]
+    assert any("zero margin" in n for n in notes)
