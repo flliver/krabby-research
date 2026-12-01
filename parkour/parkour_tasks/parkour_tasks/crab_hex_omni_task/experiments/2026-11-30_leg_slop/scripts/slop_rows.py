@@ -128,7 +128,7 @@ def main(argv=None) -> int:
     logs = OUT / "logs"
     logs.mkdir(parents=True, exist_ok=True)
     if cmd == "replay":
-        name = "SLOPRB_" + walker["sha256"][:8]
+        name = (rest[0] if rest else "SLOPRB") + "_" + walker["sha256"][:8]
         sc, es = BAKE_ROW
         if not R.complete_stamp(name, sc, es):
             rc = run_rows(R, head, name, "sh", [f"{sc}@{es}"], {}, logs / "replay.log")
@@ -141,7 +141,7 @@ def main(argv=None) -> int:
         old = R.complete_stamp(bake["SH"], sc, es)
         R.LROUT = lr
         res = {"new": str(new), "bake": str(old), **compare_raw(Path(new), Path(old))}
-        (CAMP / "results" / "step4_replay.json").write_text(json.dumps(res, indent=1) + "\n")
+        (CAMP / "results" / f"step4_replay_{name}.json").write_text(json.dumps(res, indent=1) + "\n")
         print(json.dumps(res, indent=1), flush=True)
         return 0 if res["equal"] else 3
     if cmd == "rows":

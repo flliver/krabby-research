@@ -182,3 +182,37 @@ Four majors, all fixed before step 5:
 **Bitwise replay PASS.** The H19 SH head on hwalkstop__omni@1 was re-run on this branch with no knob (`slop_rows.py
 replay`, P2_REANCHOR=1). It equals the bake's own stamp (`SH_HW_a3b201c1_sh_s19/.../2026-11-29_19-05-21`) bit for bit:
 100 raw files, 4700 arrays (`results/step4_replay.json`). It is re-run after the fix round.
+
+### Step 4 complete (22:40)
+
+- **The fix rounds:** builder A a58f8fb4 (M1, M2 / S2-a, m1, m2) and builder B 4a0bce34 (M3, M4). Step 3's results
+  stand: its starts were mid-range, where the old re-sync clamp never acted, and it armed no PLAY.
+- **Doses re-read after the fixes** (PLAY now 3:4 / 0:0.5 / 6:7 mm): gains exact, mass as drawn, rod obs exact.
+  Play free swing / band is hip 0.99 / knee 0.96 (centre) and 0.99 / 0.99 (high); the knee band is 2.1-2.8 deg
+  (centre) and 4.2-4.9 deg (high), no longer 10 deg. Dead zone and breakaway unchanged and pass.
+- **Bitwise replay on the final code:** SLOPRB2_a3b201c1 equals the bake row bit for bit
+  (`results/step4_replay_SLOPRB2_a3b201c1.json`).
+- **Launchers, every knob at centre + D4 zeros (+ mass on rows):**
+  - Rows (SLOPSM_C hwalkstop@1): run_meta carries slop_env (13 keys). runner_obs: 7475 steps = calls =
+    limiter_notes, fallback 0. mass_event: startup / add / (-16, -15) on "body"; realized body 72.78 kg. The log has
+    the [SLOP] line and "D4 ... ARMED".
+  - Table (SLOPSMT_C2, 0.635 knee_folded, 100 envs x 2 seeds): meta slop_env + runner_obs (825 = 825, fallback 0).
+    The table test refuses < 100 envs per cell without --smoke, so the first try at 16 envs was refused.
+  - DAgger (SLOPSMD_C, 2 iterations x 64 envs, warm start SH): [SLOP] line, D4 armed, run done. runner_obs: 48 steps,
+    49 calls, 1 fallback, as predicted.
+- **Early signal, not a step-5 result:** the table smoke stood 10 / 100 (both seeds) with a 9 cm median height error,
+  against 100 / 100 for the bake. The step-5 rigid + D4 cell separates D4's share from the slop's.
+
+### Step 5 cells (launched 22:42; `scripts/slop_sweep.py`, log `outputs/omni_plan/leg_slop/logs/sweep.log`)
+
+- **Every cell:** ROD_OBS=1; SH cells add SH_RUNNER_OBS=zeros (live in one cell); mass on rows only. Tables are the
+  two gated K3 cells (0.635 m x knee_folded / random), 100 envs x 2 seeds.
+- **Key cells, SH:** rigid (D4 + ROD_OBS only), centre, full range; rows hwalkstop + hraise @1,@2 + table each.
+- **Key cells, R_h:** rigid, centre, full; rows hwalkstop@1 + hraise@1 + table each.
+- **IMU cell:** SH centre with SH_RUNNER_OBS=live; rows @1 x2 + table.
+- **Family ends** (SH only, other knobs off; rows hwalkstop@1 + table): spring soft (KV 2500-3200, ZETA 0.1-0.3,
+  PLAY 5-7 mm), spring stiff, offsets max, actuator slowest, yaw max, mass low (rows only).
+- **Deviation from PLAN step 5:** the per-knob extremes are grouped into one-sided family ends, and R_h runs only the
+  three key cells, to fit the budget: 26 rows (~6.5 min each) + 12 tables (~3 min) ~= 3.4 GPU-h, against the plan's
+  ~3 GPU-h.
+- **The rigid-sim reference** is the bake's own SH rows and table (D4 off).
