@@ -1703,20 +1703,23 @@ private:
     // guard trip; the pending bits are cleared. Then "WARN T quiet stop <name>
     // err <n> tgt <t>" for each pending quiet stop (in the joint's T frame:
     // edges from home on a Hall joint), held on a follower for its status-line
-    // window (fw3 item 10) like CAL and SENS lines.
+    // window (fw3 item 10) like CAL and SENS lines, and at most one per pass:
+    // six joints that stop together would otherwise put about 260 B in one
+    // burst, past the leader's 256-B receive ring. The rest wait their turn.
     void printPendingErrors()
     {
         const uint8_t errBits = ACTUATOR_FLAG_ERR_STALL | ACTUATOR_FLAG_ERR_HOME;
-        const bool mayPrintWarnings = mayPrintStatusLines();
+        bool mayPrintWarning = mayPrintStatusLines();
         for (size_t i = 0; i < count; i++)
         {
             LinearActuator &a = *actuators[i];
             if ((a.encFlags & ACTUATOR_FLAG_WARN_QUIET_STOP) &&
-                (mayPrintWarnings || calibrationSink.output() == nullptr))
+                (mayPrintWarning || calibrationSink.output() == nullptr))
             {
                 a.encFlags = static_cast<uint8_t>(a.encFlags & ~ACTUATOR_FLAG_WARN_QUIET_STOP);
                 if (calibrationSink.output() != nullptr)
                 {
+                    mayPrintWarning = false;
                     calibrationSink.printFlash(KRABBY_FLASH_LITERAL("WARN T quiet stop "));
                     calibrationSink.printText(a.getName());
                     calibrationSink.printFlash(KRABBY_FLASH_LITERAL(" err "));

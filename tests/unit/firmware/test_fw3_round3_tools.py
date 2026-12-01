@@ -392,6 +392,7 @@ class TestQuietStopWarnLine:
             "`<n>` is the signed error left (target minus position)",
             "A re-sent identical `T` (held by the latch) prints nothing",
             "A follower's line waits for its status-line window",
+            "a board prints at most one per loop pass",
             "A report, not an error",
         ):
             assert phrase in row, phrase

@@ -1083,6 +1083,36 @@ static void test_each_quiet_stop_prints_one_warn_line()
     follower.manager.updateAll();
     TEST_ASSERT_EQUAL_UINT(1, countOf(follower.output.output, "WARN"));
     g_fakeHallCount[4] = 0;
+
+    // Item 10: joints that stop in the same pass print one line per pass, so a
+    // follower never bursts six of them (about 260 B) into the leader's ring.
+    Board both;
+    both.boot(ROLE_FRONT);
+    g_fakeHallCount[1] = -400;  // FLHL at x = 400
+    g_fakeHallCount[4] = -400;  // FRHL at x = 400
+    now = 90000;
+    Command pair[2] = {{"FLHL", static_cast<float>(targetFraction(425, CAL_HIP_STROKE_EDGES))},
+                       {"FRHL", static_cast<float>(targetFraction(430, CAL_HIP_STROKE_EDGES))}};
+    both.manager.noteHostCommand('T');
+    both.manager.applyCommands(pair, 2);
+    for (uint32_t elapsed = 0; elapsed < 3400 && (both.acts[1]->hasTarget || both.acts[4]->hasTarget); elapsed += 10)
+    {
+        now += 10;
+        if (elapsed % 300 == 0) both.manager.noteHostCommand('C');
+        both.manager.updateAll();
+    }
+    TEST_ASSERT_FALSE(both.acts[1]->hasTarget);
+    TEST_ASSERT_FALSE(both.acts[4]->hasTarget);
+    TEST_ASSERT_EQUAL_UINT(1, countOf(both.output.output, "WARN"));  // the pass both stopped in
+    now += 10;
+    both.manager.updateAll();
+    TEST_ASSERT_EQUAL_UINT(1, countOf(both.output.output, "WARN T quiet stop FLHL err 25 tgt 425\n"));
+    TEST_ASSERT_EQUAL_UINT(1, countOf(both.output.output, "WARN T quiet stop FRHL err 30 tgt 430\n"));
+    now += 10;
+    both.manager.updateAll();
+    TEST_ASSERT_EQUAL_UINT(2, countOf(both.output.output, "WARN"));
+    g_fakeHallCount[1] = 0;
+    g_fakeHallCount[4] = 0;
 }
 
 int main()
