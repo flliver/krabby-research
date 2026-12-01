@@ -28,8 +28,10 @@ Gates (nothing moves unless they pass; ``H`` is still sent at the end):
   trip, a refused line, a stall), also when every target was sent;
 - while waiting for the ``C SEEK`` end, an ``ERR FWD ... overflow`` line (a relay loss)
   is logged and the wait carries on; any other ``ERR`` line aborts it. In the target
-  loop the first ``ERR`` line other than such a relay loss stops the run: no further
-  target is sent (``H`` still goes out).
+  loop the first ``ERR`` line of any kind stops the run, a relay loss included (after a
+  ``T`` it may be a lost line): no further target is sent (``H`` still goes out).
+  ``WARN`` lines (``WARN T clamped``, ``WARN T quiet stop``) are reports: logged, never
+  a stop.
 """
 from __future__ import annotations
 
@@ -38,7 +40,7 @@ import sys
 import time
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
-from firmware.gui.calibration_logic import is_relay_loss, version_gate
+from firmware.gui.calibration_logic import is_relay_loss, version_gate, version_summary
 from firmware.krabby_mcu import (
     DEFAULT_BAUD,
     WATCHDOG_QUERY_TRIES,
@@ -233,6 +235,8 @@ def run(
         poll_errors()
         reply = mcu.read_version()
         poll_errors()
+        # B4 / round-3 review F6: the commit token, to check against MANIFEST.md (step 0).
+        out(version_summary(reply)[0] + " (check the commit against MANIFEST.md)")
         gate = version_gate(reply, True, allow_version_mismatch, "Moving")
         if not gate.allowed:
             raise RuntimeError(gate.message + " (or pass --allow-version-mismatch)")

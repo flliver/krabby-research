@@ -704,11 +704,21 @@ class TestKeepAlive:
         _record_all(sdk)
         sdk.start_keepalive(period_s=0.01)
         for i in range(25):
+            # Beat the heartbeat (the keep-alive is gated on it) and let the thread at the
+            # lock between batches: on a loaded machine the writes alone outlasted the
+            # heartbeat age and starved the thread (round-3 review F7: 2 of 21 runs).
+            sdk.keepalive_heartbeat()
             sdk.send_command_joints({"FLHL": 0.5, "FLKL": 0.25})
             sdk.send_commands_jog({"FLHL": 100 + i, "FLKL": 0})
             sdk.send_command_jog("FRHL", -50)
             sdk.send_command_joints_hold()
             sdk.send_command_calibrate(128, None, ["FL"]) if i == 3 else None
+            time.sleep(0.002)
+        deadline = time.time() + 5
+        while sdk.ser.sent_lines().count(b"C KA") < 5 and time.time() < deadline:
+            sdk.keepalive_heartbeat()
+            sdk.send_command_joints({"FLHL": 0.5, "FLKL": 0.25})  # still contending
+            time.sleep(0.005)
         sdk.stop_keepalive()
         allowed = {
             b"C KA",

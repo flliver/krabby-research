@@ -1001,6 +1001,33 @@ static void test_a_target_move_resets_the_correction_budget()
     TEST_ASSERT_TRUE(actuator.setTarget(targetFraction(420 + ACTUATOR_ENC_ERR_DEADBAND_EDGES + 2, 1069)));
     run.until(100);
     TEST_ASSERT_TRUE_MESSAGE(plant.starts > spent, std::to_string(plant.starts).c_str());
+    // Round-3 review F3: the whole budget is back, not just one start (dropping only the
+    // count reset, or only the settled reset, would give one start and then hold).
+    run.until(1400);
+    TEST_ASSERT_TRUE_MESSAGE(plant.starts >= spent + ACTUATOR_ENC_MAX_CORRECTIONS,
+                             (std::to_string(spent) + " then " + std::to_string(plant.starts)).c_str());
+}
+
+// Round-3 review F3: a target moved by the hold band or more re-arms a settled
+// joint from the stop band, not the hold band: a joint resting 3 edges past
+// its old target, sent a target 8 further on (a new error of 5), drives at once.
+static void test_a_target_move_starts_a_correction_from_the_stop_band()
+{
+    now = 0;
+    LinearActuator actuator = makeHall(0, 1069);
+    JointPlant plant;
+    plant.x = 403;
+    g_fakeHallCount[0] = -403;
+    TEST_ASSERT_TRUE(actuator.setTarget(targetFraction(400, 1069)));  // error -3: inside the stop band
+    Run run(actuator, plant, 10);
+    run.until(300);
+    TEST_ASSERT_EQUAL_INT(0, plant.starts);
+    TEST_ASSERT_TRUE(actuator.encSettled);
+    TEST_ASSERT_TRUE(actuator.setTarget(targetFraction(400 + ACTUATOR_ENC_ERR_DEADBAND_EDGES, 1069)));  // error 5
+    run.until(200);
+    TEST_ASSERT_EQUAL_INT(1, plant.starts);
+    TEST_ASSERT_TRUE_MESSAGE(std::fabs(plant.x - actuator.currentTarget) < ACTUATOR_ENC_STOP_EDGES + 1,
+                             std::to_string(plant.x).c_str());
 }
 
 // Host review round 3 addition: each quiet stop (the T stall guard's slow
@@ -1143,6 +1170,7 @@ int main()
     RUN_TEST(test_a_relaxing_joint_stops_restarting);
     RUN_TEST(test_a_long_hold_is_corrected_after_every_sag);
     RUN_TEST(test_a_target_move_resets_the_correction_budget);
+    RUN_TEST(test_a_target_move_starts_a_correction_from_the_stop_band);
     RUN_TEST(test_each_quiet_stop_prints_one_warn_line);
     return UNITY_END();
 }

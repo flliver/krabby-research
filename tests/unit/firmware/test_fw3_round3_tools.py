@@ -411,3 +411,23 @@ class TestQuietStopWarnLine:
         flat = _flat(mcu_src)
         assert "# WARN T quiet stop <JOINT> err <n> tgt <t>" in flat
         assert "Every WARN line is a report" in flat
+
+
+# --- Round-3 review F6: single_joint_t shows the commit token ------------------------------
+
+
+class TestSingleJointShowsTheCommit:
+    def test_the_version_line_with_the_commit_is_printed_before_any_target(self):
+        mcu = _Mcu()
+        _, out = _run(mcu, [("FLHL", 0.1)])
+        lines = [line for line in out if line.startswith("Version:") or "check the commit" in line]
+        assert len(lines) == 1, out
+        assert "check the commit against MANIFEST.md" in lines[0]
+        assert out.index(lines[0]) < next(i for i, line in enumerate(out) if "FLHL" in line)
+
+
+class TestNeutralWhileJoggingIsDocumented:
+    def test_setup_says_the_menu_refuses_it(self, setup_text):
+        line = _line(setup_text, "- Neutral's own pose (hip about 534 edges")
+        assert "**refused while a jog key is held**" in line
+        assert "sends its `T` alone" in line

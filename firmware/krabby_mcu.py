@@ -1285,10 +1285,12 @@ class KrabbyMCUSDK:
             return None
         self._last_ver_line = None
         # V goes alone. FRONT is out of its loop for up to 600 ms while it reads the
-        # version text, and a C line dispatched 100 ms or more after its last loop work
-        # is refused as cut short, so a C KA from the keep-alive thread right behind the
-        # V would be refused. The thread pauses (no heartbeat complaint) until the reply
-        # is in and FRONT has had VER_SETTLE_S to get back to its loop.
+        # version text and relays nothing meanwhile, and a C line dispatched 100 ms or
+        # more after its last loop work is refused as cut short. A whole C KA is never
+        # refused that way (it is accepted and relayed late), but any other C behind the
+        # V would be, and a KA queued behind the V reaches the followers only after it.
+        # The thread pauses (no heartbeat complaint) until the reply is in and FRONT has
+        # had VER_SETTLE_S to get back to its loop.
         # The quiet flag is set and cleared under the same write lock as the writes, and
         # the keep-alive thread reads it under that lock (_send_keepalive_unless_quiet):
         # no C KA can be written after the V until the settle ends.

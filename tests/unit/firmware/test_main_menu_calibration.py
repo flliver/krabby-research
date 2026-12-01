@@ -1131,12 +1131,27 @@ class TestMenuIdlePassesSendNoJogFrame:
         assert frames[-1] is zeros[0] or frames[-1] == zeros[0]  # nothing after the zero
         assert len([f for f in frames if not _zero(f)]) >= 1
 
-    def test_a_held_jog_key_still_sends_its_whole_frame_with_zero_held(self, monkeypatch):
+    def test_a_held_jog_key_still_sends_its_whole_frame_with_zero_held(self, monkeypatch, capsys):
         mcu = _GateMcu([_on()])
         mcu.neutral = ({"FLHL": 0.5}, [])
         _run_menu(monkeypatch, [lambda m, p: None] * 3, initial_pressed={"0", "q"}, mcu=mcu)
         frames = mcu.jog_frames()
         assert frames and all(len(f) == 18 and f["FLKL"] == menu.JOG_PWM for f in frames)
+        # round-3 review F1: Neutral is refused (once) while a jog key is held, so no T
+        # goes out beside a frame whose zero pairs would clear it every pass
+        assert _neutral_sends(mcu) == []
+        assert capsys.readouterr().out.count(menu.NEUTRAL_REFUSED_WHILE_JOGGING) == 1
+
+    def test_neutral_goes_out_once_the_jog_key_is_released(self, monkeypatch):
+        mcu = _GateMcu([_on()])
+        mcu.neutral = ({"FLHL": 0.5}, [])
+        steps = [lambda m, p: None, lambda m, p: p.discard("q")] + [lambda m, p: None] * 3
+        _run_menu(monkeypatch, steps, initial_pressed={"0", "q"}, mcu=mcu)
+        events = [e for e in mcu.events if e[0] in ("jog", "T")]
+        first_t = next(i for i, e in enumerate(events) if e[0] == "T")
+        # the released key's stop frame (FLKL only) precedes the first T; no B after it
+        assert [e for e in events[:first_t] if e[0] == "jog"][-1][1] == {"FLKL": 0}
+        assert all(e[0] == "T" for e in events[first_t:])
 
     def test_the_normal_pass_still_sends_a_frame_every_time(self, monkeypatch):
         mcu = _GateMcu([_on()])
@@ -1321,6 +1336,20 @@ class TestMenuNeutralReachesErrStallInTheSim:
         stalls = mcu.stall_lines("FLHY")
         assert stalls, "no ERR STALL FLHY: " + repr(mcu.lines_out[:8])
         assert stalls[0][0] - mcu.first_t_ms <= 1100
+
+    def test_a_held_jog_key_with_key_0_sends_no_t_so_nothing_defeats_the_guard(
+        self, monkeypatch, sim_host
+    ):
+        # Round-3 review F1: with 0 and a jog key held, round 3's menu still sent the full
+        # 18-joint frame (17 zero pairs) before each Neutral T, and FLHY never tripped.
+        # Now Neutral is refused while the jog key is held: only B frames go out.
+        _stuck_joint_sim(sim_host)
+        mcu = _SimMenuMcu(sim_host)
+        mcu.neutral = ({"FLHY": 0.5}, [])
+        steps = [lambda m, p: m.advance()] * 6
+        _run_menu(monkeypatch, steps, initial_pressed={"0", "q"}, mcu=mcu)
+        assert mcu.wire and all(w.startswith(b"B ") for w in mcu.wire), mcu.wire[:3]
+        assert mcu.first_t_ms is None
 
     def test_the_sim_does_show_round_2s_defeat_so_the_test_can_fail(self, monkeypatch, sim_host):
         # The same run with the all-zero B frame in front of each T never trips.

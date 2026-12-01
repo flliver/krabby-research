@@ -130,6 +130,13 @@ STOP_A_RUN_TEXT = (
     "Press ESC to stop a run: it sends H and quits the menu. (A jog key also aborts "
     "it, but drives that joint at PWM 255, so do not use one to stop a run.)"
 )
+# Round-3 review F1: a held jog key sends its whole 18-joint frame every pass, and each
+# zero pair in it clears that joint's T target and stall window, so a Neutral T sent
+# beside it would restart every pass and never reach ERR STALL.
+NEUTRAL_REFUSED_WHILE_JOGGING = (
+    "Neutral refused while a jog key is held: release the jog key, then press 0 "
+    "(a jog frame clears every T target, so a stuck joint would never stop with ERR STALL)"
+)
 V_REFUSED_WHILE_LIVE = (
     "V refused: never send it while a joint is live or a calibration runs "
     "(it makes FRONT stop relaying and can trip a follower's watchdog)"
@@ -553,6 +560,14 @@ def main():
                     if neutral_note != NEUTRAL_DURING_CALIBRATION:
                         print(NEUTRAL_DURING_CALIBRATION)
                     neutral_note = NEUTRAL_DURING_CALIBRATION
+                    _debounce(heartbeat)
+                    continue
+                if any(is_pressed(k) for k in EXTEND_KEYS + RETRACT_KEYS):
+                    # Refused (once per press), as K and V are: the jog keeps its frame.
+                    if neutral_note != NEUTRAL_REFUSED_WHILE_JOGGING:
+                        print(NEUTRAL_REFUSED_WHILE_JOGGING)
+                    neutral_note = NEUTRAL_REFUSED_WHILE_JOGGING
+                    send_jog_frame(only_if_needed=True)  # the held jog key keeps its frame
                     _debounce(heartbeat)
                     continue
                 gate = neutral_gate(
