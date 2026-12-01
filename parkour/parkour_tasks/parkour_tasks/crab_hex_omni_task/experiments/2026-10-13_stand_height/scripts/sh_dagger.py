@@ -220,6 +220,10 @@ def pre_kit_reasons(o: argparse.Namespace, environ) -> list[str]:
     out = []
     out += [f"env: {r}" for r in SPEC.env_reasons(environ)]
     out += [f"env (D5): {r}" for r in SN.env_reasons(environ, env4=False)]
+    try:                                   # NOTE(leg slop D4): SH_RUNNER_OBS = zeros | live | unset
+        SH.load_runner_obs_module().mode_from_env(environ)
+    except ValueError as exc:
+        out.append(f"env: {exc}")
     out += out_dir_reasons(Path(o.out))
     if not SPEC.S1_CKPT.is_file():
         out.append(f"S1 checkpoint missing: {SPEC.S1_CKPT}")
@@ -257,9 +261,13 @@ def emit_env(environ) -> str:
     if got != SPEC.S1_OVERLAY:
         diff = sorted(set(got.items()) ^ set(SPEC.S1_OVERLAY.items()))
         raise SystemExit(f"sh_dagger: the P2__S1_s18 overlay in candidates.yaml differs from S1_OVERLAY: {diff[:6]}")
-    env = SPEC.train_env(environ)
+    try:                                   # NOTE(leg slop): the launching env's slop layer rides through (else today's)
+        layer = SPEC.slop_layer(environ)
+        env = SPEC.train_env(environ)
+    except ValueError as exc:
+        raise SystemExit(f"sh_dagger: {exc}") from exc
     lines = [f"unset {k}" for k in sorted(environ) if str(k).startswith(("KRABBY_",) + SPEC.FORBIDDEN_PREFIXES)]
-    keys = list(SPEC.PROCESS_ENV) + list(SPEC.expected_krabby_env())
+    keys = list(SPEC.PROCESS_ENV) + list(SPEC.expected_krabby_env(layer))
     lines += [f"export {k}={shlex.quote(env[k])}" for k in keys]
     return "\n".join(lines) + "\n"
 
@@ -430,7 +438,7 @@ def _run(o: argparse.Namespace, app_args) -> int:
     env_cfg.seed = o.seed
     agent_cfg = load_cfg_from_registry(SPEC.TASK_ID, "rsl_rl_cfg_entry_point")
     train_cfg = agent_cfg_to_train_dict(agent_cfg)
-    bad = SPEC.cfg_reasons(env_cfg, agent_cfg)
+    bad = SPEC.cfg_reasons(env_cfg, agent_cfg, os.environ)          # + a named KRABBY_DR_MASS reached the cfg
     s1_agent = yaml.safe_load(SPEC.S1_AGENT_YAML.read_text())
     bad += SPEC.network_cfg_reasons(train_cfg, s1_agent)
     if bad:
@@ -451,6 +459,9 @@ def _run(o: argparse.Namespace, app_args) -> int:
         print(f"[SH] change {c['what']}: {c['old']} -> {c['new']} ({c['why']})", flush=True)
     env = ParkourRslRlVecEnvWrapper(gym.make(SPEC.TASK_ID, cfg=env_cfg, render_mode=None),
                                     clip_actions=SH.HARNESS_CLIP)
+    # NOTE(leg slop D4): arm the runner-faithful stand-net inputs on the trainer's OWN sh_core instance (core.SH: its
+    # stand_input and HeightController), right after the env is built; SH_RUNNER_OBS unset = off, None recorded
+    runner_obs = core.SH.arm_runner_obs(env.unwrapped)
     try:
         if int(env.num_obs) != core.NUM_OBS or int(env.num_actions) != core.NUM_ACT:
             raise SystemExit(f"sh_dagger: env obs / action dims {env.num_obs} / {env.num_actions}, want 1149 / 18")
@@ -472,6 +483,8 @@ def _run(o: argparse.Namespace, app_args) -> int:
                             buffer_gb=o.buffer_gb, smoke=o.smoke, deadband=o.deadband,
                             trim_branch=o.trim_branch, trim_min=o.trim_min)
         infos = provenance(o, hashlib.sha256(dump.encode()).hexdigest())
+        infos["sh_dagger"]["runner_obs"] = runner_obs                  # NOTE(leg slop D4): {mode, source} or None
+        infos["sh_dagger"]["slop_env"] = SPEC.slop_layer(os.environ)   # NOTE(leg slop): the layered knobs ({} = rigid)
         infos["sh_dagger"]["clip"] = {**SH.clip_record(o.deadband), "env_clip_actions": float(env.clip_actions),
                                       "config_clip_actions": float(agent_cfg.clip_actions)}
         (out / "run.json").write_text(json.dumps({"opts": opts.to_dict(), **infos, "realized_plant": rplant,

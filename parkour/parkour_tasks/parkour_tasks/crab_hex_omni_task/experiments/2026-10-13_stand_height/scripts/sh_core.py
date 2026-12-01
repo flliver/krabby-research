@@ -94,6 +94,8 @@ R_h        rh_target(obs, h_cmd_limited, params=None, *, clip=RAW_CLIP) -> (targ
 limiter    HeightLimiter(n, device, *, dt, ...)  .state  .reset(rows, value)  .step(target) -> state
 h_meas     h_meas(root_z, terrain_z6) / terrain_z_under_feet(foot_pos_w, mesh, raycast_fn)
 input      stand_net_input(obs, estimator, *, p0, p1, num_prop, mask, h_cmd_limited, restoring=None) -> x
+D4         arm_runner_obs(env, environ=None) -> record | None (SH_RUNNER_OBS=zeros|live; unset = off) /
+           runner_obs_record() -> dict | None / disarm_runner_obs() (tests); see sh_runner_obs.py
 router     s1_clamp(a) / stand_action(a_net, h_cmd_limited, *, deadband=0.0) -> (a_stand, q18) /
            route(stand_eff, a_stand, a_s1) / router_actions(stand_eff, a_net, a_s1, h_cmd_limited, *, deadband=0.0)
            -> RouterOut
@@ -127,6 +129,9 @@ REPO = HERE.parents[6]
 PRED_SCRIPTS = TASK / "experiments" / "2026-10-11_stand_network" / "scripts"
 SN_COMMON_PATH = PRED_SCRIPTS / "sn_common.py"
 SH_KIN_PATH = HERE / "sh_kin.py"
+#: NOTE(leg slop D4, 2026-11-30): the runner-faithful stand-net inputs (default off; SH_RUNNER_OBS=zeros|live)
+RUNNER_OBS_PATH = HERE / "sh_runner_obs.py"
+RUNNER_OBS_VAR = "SH_RUNNER_OBS"
 #: NOTE(stand1, 2026-11-24): the stand pipeline on the leg measured on the robot (plant A15+B_hw1124, set by the trainer's
 #: SN_PLANT -> KRABBY_PLANT; the package import expands it to KRABBY_LEG_GEOMETRY). Read from the env at import, like the
 #: plant's own modules: its own frozen facts and settled height. Default (legacy) bit-identical.
@@ -560,6 +565,8 @@ class HeightLimiter:
         """One env step toward ``clamp(target)``; returns the new state (also kept)."""
         import torch  # noqa: PLC0415
 
+        if _RUNNER_OBS is not None:            # D4 armed only: the pre-step state is the runner's h_prev (no tensor op)
+            _RUNNER_OBS.note_h_prev(self.state)
         t = self.clamp(target)
         d = t - self.state
         # bounded between the state and the target, so a rounding of state + step can never overshoot by an ulp
@@ -604,9 +611,19 @@ def stand_net_input(obs, estimator, *, p0: int, p1: int, num_prop: int, mask, h_
     ``sn_common.stand_net_input(obs, estimator, p0, p1, num_prop, mask)`` -- the estimate on the caller's UNMASKED
     prop ``obs[:, :num_prop]``, a NEW tensor, the mask (iff ``mask``) on it -- then on that new tensor only: column 15 =
     :func:`encode_height` (``h_cmd_limited``) on every row (history frames untouched) and, on ``restoring`` rows ((N,)
-    bool), current-frame columns 5, 8, 9, 10 = 0. ``obs`` is never written."""
+    bool), current-frame columns 5, 8, 9, 10 = 0. ``obs`` is never written.
+
+    D4 (leg slop, default off): when this module instance is armed (:func:`arm_runner_obs`), ``obs`` is first replaced
+    by a NEW tensor carrying the robot runner's synthesized columns (``sh_runner_obs``), so the estimate, the mask and
+    everything after see the runner's row. Unarmed, the path is today's, op for op; ``SH_RUNNER_OBS`` set on an
+    unarmed instance raises (a harness that never armed, or armed another sh_core instance)."""
     import torch  # noqa: PLC0415
 
+    if _RUNNER_OBS is not None:
+        obs = _RUNNER_OBS.input(obs, h_cmd_limited)
+    elif os.environ.get(RUNNER_OBS_VAR, "").strip():
+        raise RuntimeError(f"stand_net_input: {RUNNER_OBS_VAR}={os.environ[RUNNER_OBS_VAR]!r} is set but this sh_core "
+                           f"instance ({__name__}) was never armed (sh_core.arm_runner_obs(env) after the env is built)")
     x = SN.stand_net_input(obs, estimator, p0=p0, p1=p1, num_prop=num_prop, mask=mask)
     if x.data_ptr() == obs.data_ptr():  # pragma: no cover - sn_common always concatenates
         raise RuntimeError("stand_net_input: sn_common returned the caller's tensor")
@@ -621,6 +638,47 @@ def stand_net_input(obs, estimator, *, p0: int, p1: int, num_prop: int, mask, h_
         cols = list(RESTORE_ZERO_COLS)
         x[:, cols] = torch.where(r[:, None], torch.zeros_like(x[:, cols]), x[:, cols])
     return x
+
+
+# ===================================================================================== 5b. D4: runner-faithful inputs
+#: NOTE(leg slop D4, 2026-11-30): the ONE armed ``sh_runner_obs.ArmedRunnerObs`` of this module instance (None = off).
+#: Set only by :func:`arm_runner_obs`; read by :func:`stand_net_input` and :meth:`HeightLimiter.step`.
+_RUNNER_OBS = None
+
+
+def load_runner_obs_module():
+    """``sh_runner_obs`` (stdlib at import), a private instance loaded by path."""
+    return _load_by_path(RUNNER_OBS_PATH, f"{__name__}_runner_obs")
+
+
+def arm_runner_obs(env, environ=None) -> dict | None:
+    """Arm D4 on this module instance for ``env`` (the UNWRAPPED env: ``common_step_counter``,
+    ``episode_length_buf``) when ``SH_RUNNER_OBS`` is ``zeros`` / ``live``; unset or blank = off (nothing changes,
+    returns None). Call ONCE per process, right after the env is built, on the SAME sh_core instance whose
+    ``stand_net_input`` and ``HeightController`` the harness uses. Returns :func:`runner_obs_record`."""
+    global _RUNNER_OBS
+    mod = load_runner_obs_module()
+    mode = mod.mode_from_env(environ)
+    if mode is None:
+        return None
+    if _RUNNER_OBS is not None:
+        raise RuntimeError("arm_runner_obs: already armed in this process (arm once, after the env is built)")
+    _RUNNER_OBS = mod.ArmedRunnerObs(getattr(env, "unwrapped", env), mode)
+    print(f"[SH] D4 runner-faithful stand-net inputs ARMED ({RUNNER_OBS_VAR}={mode}, runner {mod.SOURCE})", flush=True)
+    return runner_obs_record()
+
+
+def runner_obs_record() -> dict | None:
+    """The run-record entry: ``{mode, source, ...counts}`` when armed, else None."""
+    if _RUNNER_OBS is None:
+        return None
+    return {**_RUNNER_OBS.record(), "module": str(RUNNER_OBS_PATH), "module_sha256": _sha256(RUNNER_OBS_PATH)}
+
+
+def disarm_runner_obs() -> None:
+    """Tests only: back to off."""
+    global _RUNNER_OBS
+    _RUNNER_OBS = None
 
 
 # ===================================================================================== 6. the router

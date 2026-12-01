@@ -74,7 +74,9 @@ run_queue() {
   # the script replaces every KRABBY_* from the eval stamp before Kit; start it from a clean base anyway -- the run
   # plant survives as SN_PLANT (sn_dagger_spec.expand_plant_env expands its leg geometry before the table geometry loads)
   if [ -n "${KRABBY_PLANT:-}" ] && [ -z "${SN_PLANT:-}" ]; then export SN_PLANT=$KRABBY_PLANT; fi
-  for v in $(env | sed -n 's/^\(KRABBY_[A-Za-z0-9_]*\)=.*/\1/p'); do unset "$v"; done
+  # NOTE(leg slop, 2026-11-30): except the slop layer (KRABBY_DR_SLOP_* / KRABBY_DR_MASS): sh_table_test.py layers
+  # those (and only those) on top of the stamp's env_vars, refuses a conflict and records them (meta.slop_env)
+  for v in $(env | sed -n 's/^\(KRABBY_[A-Za-z0-9_]*\)=.*/\1/p' | grep -vE '^KRABBY_DR_(SLOP.*|MASS)$'); do unset "$v"; done
   say "SHTABLE QUEUE START stamp=$STAMP jobs=$(grep -c . "$STAMP/jobs.txt")"
   while IFS='|' read -r NAME VIDEO ARGS; do
     [ -n "$NAME" ] || continue

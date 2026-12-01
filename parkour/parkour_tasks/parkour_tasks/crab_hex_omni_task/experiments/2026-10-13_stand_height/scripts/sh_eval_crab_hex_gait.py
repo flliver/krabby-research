@@ -120,6 +120,17 @@ CORE = EC.CORE
 SN = CORE.SN
 #: the predecessor stand_net launcher, a private instance (its P2L loader, StandNetMode, path rules)
 SNL = _load_by_path(SN_LAUNCHER, "_sh_eval_sn_launcher")
+#: NOTE(leg slop, 2026-11-30): the torch-free stand spec holds the slop-layer rule (SLOP_KNOBS / slop_layer); loaded
+#: only when the environment carries a slop-layer key, so a rigid row imports nothing new
+SLOP_SPEC_PATH = CORE.PRED_SCRIPTS / "sn_dagger_spec.py"
+
+
+def slop_env_of(environ) -> dict:
+    """The run's slop layer (``sn_dagger_spec.slop_layer``; ValueError on a typo / blank); {} without loading the spec
+    when no ``KRABBY_DR_SLOP*`` / ``KRABBY_DR_MASS`` key is present."""
+    if not any(str(k).startswith("KRABBY_DR_SLOP") or str(k) == "KRABBY_DR_MASS" for k in environ):
+        return {}
+    return _load_by_path(SLOP_SPEC_PATH, "_sh_eval_slop_spec").slop_layer(environ)
 
 VARIANT = EC.VARIANT
 FLAGS = {"controller": "--sh-controller", "command": "--sh-command", "restore": "--sh-restore",
@@ -216,6 +227,13 @@ def parse_sh_args(argv: list[str], environ=None) -> tuple[argparse.Namespace, li
     reasons = SN.env_reasons(environ)
     if reasons:
         raise SystemExit("sh: environment refused (D5 obs parity / map L10):\n  " + "\n  ".join(reasons))
+    # NOTE(leg slop, 2026-11-30): D4 (SH_RUNNER_OBS = zeros | live | unset) and the slop layer (KRABBY_DR_SLOP_* /
+    # KRABBY_DR_MASS layered onto the walker stamp's env by sh_eval_rows.sh) -- validated before Kit, recorded
+    try:
+        ro_mode = CORE.load_runner_obs_module().mode_from_env(environ)
+        slop_env = slop_env_of(environ)
+    except ValueError as exc:
+        raise SystemExit(f"sh: {exc}") from exc
     hx = harness_args(rest)
     kind = None
     if net:
@@ -235,7 +253,8 @@ def parse_sh_args(argv: list[str], environ=None) -> tuple[argparse.Namespace, li
             raise SystemExit(f"sh: --sh-command manifest: {exc}") from exc
     return argparse.Namespace(controller=ctl, command=cmd, restore=rst, stand_ckpt=(ck if net else None),
                               stand_mask=(mk if net else None), pre_kind=kind, height_row=row,
-                              harness_manifest=hx["manifest"], harness_scenario=hx["scenario"], deadband=db), rest
+                              harness_manifest=hx["manifest"], harness_scenario=hx["scenario"], deadband=db,
+                              runner_obs_mode=ro_mode, slop_env=slop_env), rest
 
 
 # ===================================================================================== the mode
@@ -625,6 +644,10 @@ class _HeightMixin:
             "r_knob": SN.RESTANCE_D3, "r_params": (rp.to_dict() if rp is not None else None),
             "exec_swaps": self.exec_swaps, "calls": self.calls, "passes": self.passes,
             "raw_keys": list(EC.RAW_KEYS),
+            # NOTE(leg slop, 2026-11-30): D4 ({mode, source, counts}; None = off; it acts on stand_net_input only, so
+            # a scripted controller's record shows calls 0) and the slop layer ({} = a rigid row)
+            "runner_obs": CORE.runner_obs_record(),
+            "slop_env": dict(getattr(self.SH, "slop_env", None) or {}),
         }
 
 
@@ -636,7 +659,8 @@ def make_mode_class(p2r, opts: argparse.Namespace):
     net = opts.controller in EC.NET_CONTROLLERS
     base = SNL.make_mode_class(p2r, int(opts.stand_mask), opts.stand_ckpt) if net else p2r.P2RMode
     snap = argparse.Namespace(controller=opts.controller, command=opts.command, restore=opts.restore,
-                              height_row=opts.height_row, deadband=getattr(opts, "deadband", 0.0))
+                              height_row=opts.height_row, deadband=getattr(opts, "deadband", 0.0),
+                              slop_env=dict(getattr(opts, "slop_env", None) or {}))
 
     class StandHeightMode(_HeightMixin, base):
         """The harness's ``policy`` for the stand_height variant (see the module docstring)."""
@@ -664,6 +688,9 @@ def install(p2r, opts: argparse.Namespace):
 
         def factory(env, train_cfg, log_dir=None, device="cpu"):
             runner = inner(env, train_cfg, log_dir=log_dir, device=device)
+            # NOTE(leg slop D4): arm on THE core instance this mode's stand_net_input / HeightController use, right
+            # after the env exists (SH_RUNNER_OBS unset = off: nothing armed, the record carries None)
+            CORE.arm_runner_obs(getattr(env, "unwrapped", env))
             mode = ctx.mode
             if type(mode) is not mode_cls:
                 raise RuntimeError(f"sh: the mode wrapper is {type(mode).__name__}, not StandHeightMode (map L1)")

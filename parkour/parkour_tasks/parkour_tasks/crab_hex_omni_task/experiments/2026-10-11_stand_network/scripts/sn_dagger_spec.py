@@ -293,30 +293,84 @@ FORBIDDEN_ENV = ("KRABBY_PHASE", "KRABBY_SIDE_PHASE", "KRABBY_HEX_USD_PATH", "KR
 FORBIDDEN_PREFIXES = ("P2R_", "SN_STAND_")
 
 
-def expected_krabby_env() -> dict[str, str]:
-    """The trainer process's COMPLETE ``KRABBY_*`` set at start (before the preset's import-time setdefault)."""
+#: NOTE(leg slop, 2026-11-30, DESIGN section 1 / section 4 last bullet): the slop DR knobs (parsed by the omni config's
+#: ``slop_knobs.py``) and the existing startup mass DR. A run NAMES them by carrying them in its launching environment;
+#: they are then layered on top of the walker's KRABBY_* set (the ONLY keys that may be), and recorded. Any other
+#: ``KRABBY_DR_SLOP*`` name is refused here (a typo would run rigid). Unset = today's sets exactly.
+SLOP_KNOBS = ("KRABBY_DR_SLOP_KV", "KRABBY_DR_SLOP_RATIO", "KRABBY_DR_SLOP_ZETA", "KRABBY_DR_SLOP_PLAY",
+              "KRABBY_DR_SLOP_YAW", "KRABBY_DR_SLOP_HOME_HIP", "KRABBY_DR_SLOP_HOME_KNEE", "KRABBY_DR_SLOP_TOE",
+              "KRABBY_DR_SLOP_DEADZONE", "KRABBY_DR_SLOP_BREAKAWAY", "KRABBY_DR_SLOP_RAMP", "KRABBY_DR_SLOP_ROD_OBS")
+MASS_KNOB = "KRABBY_DR_MASS"
+SLOP_LAYER_KEYS = SLOP_KNOBS + (MASS_KNOB,)
+_SLOP_PREFIX = "KRABBY_DR_SLOP"
+
+
+def slop_layer(environ) -> dict[str, str]:
+    """The slop layer a run names: every :data:`SLOP_LAYER_KEYS` key present in ``environ`` -> its value. Raises
+    ValueError on a ``KRABBY_DR_SLOP*`` name outside :data:`SLOP_KNOBS` or a blank value (set it or unset it)."""
+    unknown = sorted(str(k) for k in environ if str(k).startswith(_SLOP_PREFIX) and str(k) not in SLOP_KNOBS)
+    if unknown:
+        raise ValueError(f"unknown slop knob(s) {unknown} (known: {list(SLOP_KNOBS)})")
+    out = {}
+    for k in SLOP_LAYER_KEYS:
+        if k in environ:
+            v = str(environ[k])
+            if not v.strip():
+                raise ValueError(f"{k} is set but blank: set a value or unset it")
+            out[k] = v
+    return out
+
+
+def layer_conflicts(base: dict, layer: dict) -> list[str]:
+    """A layered key already in ``base`` with a DIFFERENT value (one source per key)."""
+    return [f"{k}={layer[k]!r} conflicts with the base env's {base[k]!r}" for k in sorted(layer)
+            if k in base and str(base[k]) != str(layer[k])]
+
+
+def expected_krabby_env(layer: dict | None = None) -> dict[str, str]:
+    """The trainer process's COMPLETE ``KRABBY_*`` set at start (before the preset's import-time setdefault), plus the
+    run's slop ``layer`` (:func:`slop_layer`; None / empty = today's set exactly). A conflicting layer raises."""
     env = dict(DRIVER_ENV)
     env.update(S1_OVERLAY)
     env.update(OVERLAY_CHANGES)
+    if layer:
+        bad = sorted(set(layer) - set(SLOP_LAYER_KEYS))
+        if bad:
+            raise ValueError(f"expected_krabby_env: {bad} are not slop-layer keys {list(SLOP_LAYER_KEYS)}")
+        clash = layer_conflicts(env, layer)
+        if clash:
+            raise ValueError("expected_krabby_env: " + "; ".join(clash))
+        env.update(layer)
     return env
 
 
 def train_env(base: dict) -> dict[str, str]:
     """Map section 3.1: ``base`` with every ``KRABBY_*`` removed, plus :data:`PROCESS_ENV` and
-    :func:`expected_krabby_env` (the preset expands at import with ``setdefault``, so explicit keys win)."""
+    :func:`expected_krabby_env` (the preset expands at import with ``setdefault``, so explicit keys win) with
+    ``base``'s slop layer (:func:`slop_layer`) carried through."""
+    layer = slop_layer(base)
     env = {str(k): str(v) for k, v in base.items() if not str(k).startswith("KRABBY_")
            and not str(k).startswith(FORBIDDEN_PREFIXES)}
     env.update(PROCESS_ENV)
-    env.update(expected_krabby_env())
+    env.update(expected_krabby_env(layer))
     return env
 
 
 def env_reasons(environ) -> list[str]:
     """Pre-Kit, fail closed (map T2 / T3 / section 3.1): the process's ``KRABBY_*`` set EXACTLY
-    :func:`expected_krabby_env` (no extra key, none missing, same values incl. empty strings), the Kit EULA accepted,
-    no forbidden key and no ``P2R_*`` / ``SN_STAND_*`` variable."""
+    :func:`expected_krabby_env` with the process's own slop layer (no extra key, none missing, same values incl. empty
+    strings), the Kit EULA accepted, no forbidden key and no ``P2R_*`` / ``SN_STAND_*`` variable."""
     out = []
-    want = expected_krabby_env()
+    try:
+        layer = slop_layer(environ)
+    except ValueError as exc:
+        out.append(str(exc))
+        layer = {}
+    try:
+        want = expected_krabby_env(layer)
+    except ValueError as exc:
+        out.append(str(exc))
+        want = expected_krabby_env()
     have = {k: str(v) for k, v in environ.items() if str(k).startswith("KRABBY_")}
     for k in sorted(set(want) | set(have)):
         if k not in have:

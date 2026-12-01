@@ -241,6 +241,15 @@ def pre_kit_reasons(o: argparse.Namespace, rest: list[str]) -> list[str]:
     except ValueError as exc:
         out.append(f"--deadband: {exc}")
         db = 0.0
+    # NOTE(leg slop, 2026-11-30): D4 (SH_RUNNER_OBS) and the slop layer's names, before Kit
+    try:
+        SH.load_runner_obs_module().mode_from_env(os.environ)
+    except ValueError as exc:
+        out.append(str(exc))
+    try:
+        SPEC.slop_layer(os.environ)
+    except ValueError as exc:
+        out.append(str(exc))
     if db and o.controller != CORE.DEADBAND_CONTROLLER:
         out.append(f"--deadband {db} runs on --controller {CORE.DEADBAND_CONTROLLER} only (a stand network's residual), "
                    f"not {o.controller}")
@@ -438,6 +447,29 @@ def _compose_env_cfg(env_cfg, o, *, event_params, friction, sim_utils, RigidObje
 
 
 # ===================================================================================== the Kit run
+def replace_krabby_env(environ, want: dict) -> tuple[dict, list]:
+    """Replace every ``KRABBY_*`` of ``environ`` (in place) by the eval stamp's ``want`` -- plus, NOTE(leg slop,
+    2026-11-30, DESIGN section 4), the launching env's slop layer (``KRABBY_DR_SLOP_*`` / ``KRABBY_DR_MASS``, and only
+    those, ``sn_dagger_spec.slop_layer``) on top; a layered key the stamp carries with another value, or an unknown
+    ``KRABBY_DR_SLOP*`` name, is refused (SystemExit). Returns ``(slop_env, dropped)``. No layer = the stamp's KRABBY_*
+    exactly, as before. (KRABBY_DR_MASS passes and is recorded, but :func:`_compose_env_cfg` removes every randomize_*
+    event: no mass draw runs in the table test.)"""
+    try:
+        slop_env = SPEC.slop_layer(environ)
+    except ValueError as exc:
+        raise SystemExit(f"[SHT] {exc}") from exc
+    clash = SPEC.layer_conflicts(want, slop_env)
+    if clash:
+        raise SystemExit("[SHT] slop layer refused: " + "; ".join(clash))
+    dropped = sorted(k for k in environ if k.startswith("KRABBY_") and k not in slop_env
+                     and environ[k] != want.get(k))
+    for k in [k for k in environ if k.startswith("KRABBY_")]:
+        del environ[k]
+    environ.update(want)
+    environ.update(slop_env)
+    return slop_env, dropped
+
+
 def run_kit(o: argparse.Namespace, rest: list[str]) -> int:
     from isaaclab.app import AppLauncher  # noqa: PLC0415
 
@@ -446,12 +478,9 @@ def run_kit(o: argparse.Namespace, rest: list[str]) -> int:
     app_args = ap.parse_args(rest)
     rm_path = SNT.resolve_run_meta(o.eval_run)
     want = SNT.want_env(json.loads(rm_path.read_text()))
-    dropped = sorted(k for k in os.environ if k.startswith("KRABBY_") and os.environ[k] != want.get(k))
-    for k in [k for k in os.environ if k.startswith("KRABBY_")]:
-        del os.environ[k]
-    os.environ.update(want)
-    print(f"[SHT] KRABBY_* replaced by {rm_path} env_vars ({len(want)}); dropped/differing: {dropped or 'none'}",
-          flush=True)
+    slop_env, dropped = replace_krabby_env(os.environ, want)
+    print(f"[SHT] KRABBY_* replaced by {rm_path} env_vars ({len(want)}); dropped/differing: {dropped or 'none'}"
+          + (f"; slop layer {slop_env}" if slop_env else ""), flush=True)
     t0 = time.time()
     simulation_app = AppLauncher(app_args).app
     print(f"[SHT] Kit up in {time.time() - t0:.1f}s, RSS {SNT._rss_gb():.2f} GB", flush=True)
@@ -460,7 +489,7 @@ def run_kit(o: argparse.Namespace, rest: list[str]) -> int:
         if SNT._rss_gb() > o.rss_abort_gb:
             print(f"[SHT][ABORT] RSS {SNT._rss_gb():.1f} GB right after Kit start (DerivedDataCache?)", flush=True)
             return 3
-        return _run(o, app_args, rm_path, want, dropped)
+        return _run(o, app_args, rm_path, want, dropped, slop_env)
     finally:
         simulation_app.close()
 
@@ -470,7 +499,8 @@ CONTROLLER_LABEL = {"r_h": "R_h (height-aware R, D3)", "stand_net": "STAND NET (
                     "amask_old": "A-mask s17 on the old +-1 path"}
 
 
-def _run(o, app_args, rm_path: Path, want: dict, dropped: list) -> int:  # noqa: C901 - one linear Kit script
+def _run(o, app_args, rm_path: Path, want: dict, dropped: list,  # noqa: C901 - one linear Kit script
+         slop_env: dict | None = None) -> int:
     import gymnasium as gym  # noqa: PLC0415
     import numpy as np  # noqa: PLC0415
     import torch  # noqa: PLC0415
@@ -508,10 +538,12 @@ def _run(o, app_args, rm_path: Path, want: dict, dropped: list) -> int:  # noqa:
     out = Path(o.out)
     out.mkdir(parents=True, exist_ok=True)
     rm = json.loads(rm_path.read_text())
+    slop_env = dict(slop_env or {})
+    want_all = {**want, **slop_env}
     krabby_now = {k: v for k, v in sorted(os.environ.items()) if k.startswith("KRABBY_")}
-    if krabby_now != want:
-        raise SystemExit(f"KRABBY_* after the task import differs from the stamp: "
-                         f"{sorted(set(krabby_now.items()) ^ set(want.items()))}")
+    if krabby_now != want_all:
+        raise SystemExit(f"KRABBY_* after the task import differs from the stamp (+ slop layer): "
+                         f"{sorted(set(krabby_now.items()) ^ set(want_all.items()))}")
     cells = CORE.parse_cells(o.cells)
     plan = CORE.plan_envs(cells, o.envs_per_cell, o.seed, jitter=o.jitter, h_cmd=o.h_cmd)
     ep_s = episode_s(o)
@@ -560,6 +592,9 @@ def _run(o, app_args, rm_path: Path, want: dict, dropped: list) -> int:  # noqa:
     CORE.RUNTIME["terrain_probe"] = CORE.make_terrain_probe(mesh, raycast_mesh)
     CORE.RUNTIME["probe_label"] = f"raycast_mesh:{mesh_key}"
     env = ParkourRslRlVecEnvWrapper(raw_env, clip_actions=agent_cfg.clip_actions)
+    # NOTE(leg slop D4): arm on sh_table_core's sh_core instance (SH: controller_actions' stand_net_input and the
+    # HeightController below), right after the env is built; SH_RUNNER_OBS unset = off (None)
+    SH.arm_runner_obs(raw_env.unwrapped)
     cam = None
     try:
         unwrapped = env.unwrapped
@@ -954,6 +989,7 @@ def _run(o, app_args, rm_path: Path, want: dict, dropped: list) -> int:  # noqa:
             SH.RESIDUAL_DEADBAND_KEY: float(o.deadband), "stand_check": stand_check, "r_knob": SN.RESTANCE_D3,
             "crab_failure": fail,
             "eval_run_meta": str(rm_path), "env_vars": want, "krabby_dropped": dropped,
+            "slop_env": slop_env, "runner_obs": SH.runner_obs_record(),
             "harness_overrides": {k: (v if isinstance(v, (int, float, str, bool, type(None))) else repr(v))
                                   for k, v in applied.items()},
             "max_episode_length": int(unwrapped.max_episode_length),
@@ -970,7 +1006,7 @@ def _run(o, app_args, rm_path: Path, want: dict, dropped: list) -> int:  # noqa:
                                           "k3_episode_s", "dt",
                                           "steps", "smoke", "video", "mp4", "stand_sha256", "stand_mask", "r_knob",
                                           "crab_failure", "plan_sha256", "trace_sha256", "envs_per_cell",
-                                          SH.RESIDUAL_DEADBAND_KEY)}
+                                          SH.RESIDUAL_DEADBAND_KEY, "slop_env", "runner_obs")}
         cell_meta["kind"] = CORE.CELL_KIND
         cell_files, aggs = {}, {}
         for cell in cells:

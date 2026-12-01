@@ -40,4 +40,37 @@ PLAN.md (rev 2, audited 2 passes; rev 2 not audited) is the plan. Branch `robot-
 - **Other centres:** homes knee -13..0 and hip -1..+12 counts (laptop: knee +-15 boot to boot); run 8's post-cycle
   offsets -10..+12 counts (dead zone); breakaway to the first 2 counts p50 0.28 s, p90 0.36 s, max 0.61 s (host
   batching inflates it).
-- **Step 2 spec:** DESIGN.md (the knobs, the physics, D4 and the tests).
+- **Step 2 spec:** DESIGN.md (the knobs, the physics, D4 and the tests). Two opus·high builders in parallel (A:
+  physics §1-§3; B: D4 §4), then sonnet·high tests and a fable·high physics review.
+
+### Step 3 pre-registration (written before any Kit run; `scripts/slop_kit_check.py`)
+
+Two processes on the H19 eval env: a rigid control (no slop knob) and the slop run (KV 2500:10000, RATIO 1/3:3, ZETA
+0.1:1.0, TOE 0:5.5, HOME_HIP 0:15, HOME_KNEE 0:20, YAW 15:40; PLAY / DEADZONE / BREAKAWAY off: step 4 doses them; no
+mass DR: 159.3 kg, the heavy end). Legs at run 8's per-leg stand counts. Pass lines:
+- **Hang:** |live - physical target| <= 0.15 deg (hip) and <= 0.3 deg (knee) on every leg; physical - encoder =
+  the drawn offsets + the rest angle within 0.01 deg; the encoder angle within 0.5 deg of the commanded pose.
+- **Yaw:** the +T / -T swing minus 2T/kp within +-15 % (+-0.1 deg) of the drawn full band on >= 90 % of legs.
+- **Lower:** delta_i inside [F_i / S_zz - 0.25 in, F_i * C_zz + 0.25 in] on >= 90 % of legs; legs in the softest
+  third of the drawn vertical stiffness average delta >= 2.5 in and the stiffest third <= 1.6 in (run 8's 1.5-3 in
+  bracketed). Rigid control: every delta <= 0.4 in.
+- **Stand:** every env, 10 s on the floor: |roll|, |pitch| <= 10 deg and the belly >= 5 cm above the floor.
+- A miss is a build bug to fix before step 4, unless it is the stand line at the soft end: then PLAN §3's rule applies
+  (raise the low end to the stable limit and report it; if that limit is above run 8's secant, 4494 N/m, stop and ask).
+
+**Revised 21:20, before any slop run** (a rigid plumbing run on the unmodified 125ac5d6 code, 4 envs, detached copy):
+- **The pose.** Run 8's per-leg counts carry the real robot's own per-leg geometry errors. On the sim's identical legs
+  they leave the toes 0.6-1.7 in apart, so rigid legs read "delta" 0.7-2.1 in and the robot stands on 3-4 feet. The
+  check therefore commands ONE pose on all six legs: run 8's per-leg stand pose averaged.
+- **Two slop processes instead of one.** (i) Spring: KV, RATIO, ZETA and YAW. This one is for the delta, bracket, yaw
+  and stand lines. (ii) Offsets: (i) plus TOE 0:5.5, HOME_HIP 0:15 and HOME_KNEE 0:20. This one is for the hang and
+  offset lines, and the stand line under offsets. A per-leg toe drop makes the loads uneven, so the bracket line reads
+  process (i) only.
+- **The yaw kp** comes from the actuator cfg (2000). PhysX reads 0 for an explicit drive. The rigid swing was 0.859
+  deg = 2T/kp exactly.
+- **The delta line reads each leg's own compression in the body frame**, not run 8's table-height delta. That is the
+  foot's body-frame height at belly free minus its hanging value, against [F_i / S_zz, F_i * C_zz] +- 0.25 in, on
+  >= 90 % of the touching legs. The bracket line reads the same measure. A second rigid plumbing run (averaged pose)
+  showed why: the ring floor is rough by +-2-3 cm and the body tilts, so run 8's measure read 0.15-0.83 in against a
+  predicted 0.01-0.40 in. Run 8's table-height delta is still recorded and reported. The rigid control line becomes:
+  compression inside its own bracket +- 0.25 in.

@@ -99,6 +99,9 @@ REFS_NAME, WALKER_SPEC_VAR, WALKER_OVERRIDE = PRED.REFS_NAME, PRED.WALKER_SPEC_V
 OVERLAY_CHANGES, DRIVER_ENV, PROCESS_ENV = PRED.OVERLAY_CHANGES, PRED.DRIVER_ENV, PRED.PROCESS_ENV
 FORBIDDEN_ENV, FORBIDDEN_PREFIXES = PRED.FORBIDDEN_ENV, PRED.FORBIDDEN_PREFIXES
 expected_krabby_env, train_env, env_reasons = PRED.expected_krabby_env, PRED.train_env, PRED.env_reasons
+#: NOTE(leg slop, 2026-11-30): the slop layer (DESIGN section 4 last bullet), reused from the predecessor spec
+SLOP_KNOBS, MASS_KNOB, SLOP_LAYER_KEYS = PRED.SLOP_KNOBS, PRED.MASS_KNOB, PRED.SLOP_LAYER_KEYS
+slop_layer, layer_conflicts = PRED.slop_layer, PRED.layer_conflicts
 EVAL_CARRY, EVAL_CARRY_DEFAULTS, obs_parity_reasons = PRED.EVAL_CARRY, PRED.EVAL_CARRY_DEFAULTS, PRED.obs_parity_reasons
 network_cfg_reasons, path_reasons, read_stands = PRED.network_cfg_reasons, PRED.path_reasons, PRED.read_stands
 beta, sigma_of, SIGMA_TABLE, CONTROL_SHARE = PRED.beta, PRED.sigma_of, PRED.SIGMA_TABLE, PRED.CONTROL_SHARE
@@ -321,13 +324,35 @@ def _name(fn) -> str:
     return getattr(fn, "__name__", None) or type(fn).__name__
 
 
-def cfg_reasons(env_cfg, agent_cfg) -> list[str]:
+def cfg_reasons(env_cfg, agent_cfg, environ=None) -> list[str]:
     """The predecessor's checks (``PRED.cfg_reasons``: sampler, pool / SLOTS, 40-s episodes, promotion, crab_failure
     thresholds, obs params, action delay, no RSI, runner clip 1.0 in the CONFIG, soft std) plus what THIS trainer's
     semantics rest on: the action term's raw clips (rods +-4.8, cams +-1 -- else the posture offset q would be clipped
     silently), its scales (0.25 rad / unit on the rods), the 0.02-s control step, the push event and the
-    ``crab_failure`` / ``total_terminates`` terms the wrappers wrap, the omni command class (subclassed)."""
+    ``crab_failure`` / ``total_terminates`` terms the wrappers wrap, the omni command class (subclassed).
+
+    NOTE(leg slop, 2026-11-30): ``environ`` (the process env; None = no slop check) -- the slop knobs (``KRABBY_DR_SLOP_*``)
+    are accepted (nothing here inspects the actuator; ``slop_knobs.py`` parses them); a named ``KRABBY_DR_MASS=lo:hi``
+    must reach the cfg as ``events.randomize_rigid_body_mass`` with ``mass_distribution_params == (lo, hi)`` (else the
+    knob would silently run at the plant mass). Unnamed: no new check."""
     out = list(PRED.cfg_reasons(env_cfg, agent_cfg))
+    if environ is not None:
+        try:
+            layer = slop_layer(environ)
+        except ValueError as exc:
+            out.append(str(exc))
+            layer = {}
+        if MASS_KNOB in layer:
+            try:
+                want_m = tuple(float(x) for x in str(layer[MASS_KNOB]).split(":"))
+            except ValueError:
+                want_m = None
+            ev = getattr(getattr(env_cfg, "events", None), "randomize_rigid_body_mass", None)
+            got_m = None if ev is None else tuple(float(x) for x in (ev.params or {}).get("mass_distribution_params")
+                                                   or ())
+            if want_m is None or len(want_m) != 2 or got_m != want_m:
+                out.append(f"{MASS_KNOB}={layer[MASS_KNOB]!r} is named but events.randomize_rigid_body_mass is "
+                           f"{'absent' if ev is None else got_m!r} (the mass draw would not run)")
 
     def get(path):
         try:
