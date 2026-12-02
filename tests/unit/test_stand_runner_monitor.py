@@ -547,24 +547,27 @@ class _FakeChild:
         self.sent.append(x)
 
     host = None
+    ab_offset = 0.0                                      # the ABORT line read this long after the trigger
 
     def expect(self, pat, timeout, answer=None):
         import time
 
         t = time.time()
         if self.host is not None:
-            self.host.t0 = t                             # the runner's H for this abort, logged h_delay from now
-        return t, self.lines_out.pop(0)
+            self.host.t0 = t                             # the runner's H for this abort, logged h_delay from here
+        return t + self.ab_offset, self.lines_out.pop(0)
 
     def menu(self, *a, **kw):
         pass
 
 
 class _FakeHost:
-    def __init__(self, h_delay):
+    def __init__(self, h_delay, *, extra=(), t_after=False):
         import types
 
         self.h_delay = h_delay
+        self.extra = list(extra)                         # other H's, offsets from the trigger
+        self.t_after = t_after                           # a T logged after the H
         self.t0 = None
         self.plant = types.SimpleNamespace(breakaway_pwm=60)
         self.breakaway_pwm = 60
@@ -574,15 +577,34 @@ class _FakeHost:
 
         if self.t0 is None:
             return []
-        out = [(self.t0 + self.h_delay, "H")]
+        out = [(self.t0 + d, "H") for d in self.extra]
+        if self.h_delay is not None:
+            out.append((self.t0 + self.h_delay, "H"))
+            if self.t_after:
+                out.append((self.t0 + self.h_delay + 0.2, "T FLHL 0.500"))
         return [(t, ln) for t, ln in out if t >= since and (prefix is None or ln.startswith(prefix))]
 
 
-def _session(mod, lines, h_delay=0.0):
+def _session(mod, lines, h_delay=0.0, **kw):
+    ab_offset = kw.pop("ab_offset", 0.0)
     s = mod.Session.__new__(mod.Session)
-    s.name, s.results, s.child, s.host = "t", {"checks": {}}, _FakeChild(lines), _FakeHost(h_delay)
+    s.name, s.results, s.child, s.host = "t", {"checks": {}}, _FakeChild(lines), _FakeHost(h_delay, **kw)
     s.child.host = s.host
+    s.child.ab_offset = ab_offset
     return s
+
+
+class _NoSleepTime:
+    """The rehearse module's ``time`` with a no-op sleep (the global ``time.sleep`` stays real for other threads)."""
+
+    @staticmethod
+    def sleep(_s):
+        return None
+
+    def __getattr__(self, name):
+        import time
+
+        return getattr(time, name)
 
 
 @pytest.mark.parametrize("batched", [False, True])
@@ -594,7 +616,7 @@ def test_r6_c1_a3_residual_redo_only_when_batched(batched, monkeypatch):
     mod = _rehearse()
     try:
         monkeypatch.setattr(mod, "BATCHED", batched)
-        monkeypatch.setattr(mod.time, "sleep", lambda s: None)
+        monkeypatch.setattr(mod, "time", _NoSleepTime())
         res = "SAY ABORT -> H sent: residual: FLHL 0.26"
         s = _session(mod, [res, "SAY ABORT -> H sent: bridge: floor envelope"])
         called = []
@@ -614,7 +636,7 @@ def test_r6_c2_a3_fails_an_h_logged_late_after_the_abort_line(forced, monkeypatc
     mod = _rehearse()
     try:
         monkeypatch.setattr(mod, "FORCE_STEP_STALL", forced)
-        monkeypatch.setattr(mod.time, "sleep", lambda s: None)
+        monkeypatch.setattr(mod, "time", _NoSleepTime())
         s = _session(mod, ["SAY ABORT -> H sent: pre_stall: FLHL"], h_delay=0.6)
         late = s.abort_case("rule_pre_stall_step_target", "pre_stall", lambda: None, rearm=False)
         s2 = _session(mod, ["SAY ABORT -> H sent: err_line"], h_delay=0.6)
@@ -625,3 +647,41 @@ def test_r6_c2_a3_fails_an_h_logged_late_after_the_abort_line(forced, monkeypatc
         sys.modules.pop("a3_rehearse_t", None)
     assert late is forced                    # the held-back case only, and only in the forced run
     assert other is False and prompt is True
+
+
+def test_r6_c2_a_residual_redo_fails_when_its_first_abort_let_a_t_through(monkeypatch):
+    import sys
+
+    mod = _rehearse()
+    try:
+        monkeypatch.setattr(mod, "BATCHED", True)
+        monkeypatch.setattr(mod, "time", _NoSleepTime())
+        s = _session(mod, ["SAY ABORT -> H sent: residual: FLHL 0.26"], t_after=True)
+        called = []
+        ok = s.abort_case("k", "bridge", lambda: None, rearm=False, residual_retry=lambda: called.append(1))
+        s2 = _session(mod, ["SAY ABORT -> H sent: residual: FLHL 0.26"], h_delay=None)        # no H at all
+        ok2 = s2.abort_case("k", "bridge", lambda: None, rearm=False, residual_retry=lambda: called.append(1))
+    finally:
+        sys.modules.pop("a3_rehearse_t", None)
+    assert ok is False and ok2 is False and not called
+    assert s.results["residual_redos"][0]["t_after_h"] == 1 and s2.results["residual_redos"][0]["t_after_h"] is None
+
+
+def test_r6_c2_an_earlier_h_is_not_the_aborts_own(monkeypatch):
+    """An H logged between the trigger and 0.5 s before the ABORT line (not the abort's) never passes the case when
+    the abort's own H is missing or late."""
+    import sys
+
+    mod = _rehearse()
+    try:
+        monkeypatch.setattr(mod, "time", _NoSleepTime())
+        s = _session(mod, ["SAY ABORT -> H sent: err_line"], h_delay=None, extra=[0.05], ab_offset=1.0)
+        missing = s.abort_case("rule_err_line", "err_line", lambda: None, rearm=False)
+        s2 = _session(mod, ["SAY ABORT -> H sent: err_line"], h_delay=1.6, extra=[0.05], ab_offset=1.0)
+        late = s2.abort_case("rule_err_line", "err_line", lambda: None, rearm=False)
+        s3 = _session(mod, ["SAY ABORT -> H sent: err_line"], h_delay=0.9, extra=[0.05], ab_offset=1.0)
+        prompt = s3.abort_case("rule_err_line", "err_line", lambda: None, rearm=False)
+    finally:
+        sys.modules.pop("a3_rehearse_t", None)
+    assert missing is False and late is False and prompt is True
+    assert s3.results["checks"]["rule_err_line"]["h_after_abort_line_s"] == pytest.approx(-0.1, abs=0.02)

@@ -20,8 +20,9 @@ all three boards stream (the start-up -- a FRONT reset, the role election -- is 
   * HOST_REVIEW_4 B3: the port's input backlog (``in_waiting``) after every line, and each READ-OUT's span (the lines
     read from a non-empty backlog until it reads 0: one driver batch, however slowly the reader drains it), against
     ``post_h_first_batch_s``; a NOTE when its p99 is above it (the runner's post-H watch also waits for that drain).
-    HOST_REVIEW_5 B1: the stretches between successive drains, with a NOTE for any longer than a post-H watch
-    tolerates (``undrained_limit_s``, the runner's own limit); B2: each row carries the line's raw byte length, so
+    HOST_REVIEW_5 B1: the stretches without a drain (between drains, before the first and after the last), with a
+    NOTE for any longer than a post-H watch tolerates (``undrained_limit_s``, derived from the settings that bound
+    the runner's own watch); B2: each row carries the line's raw byte length, so
     a driver fill that ends between a CRLF's ``\r`` and ``\n`` still counts as a drain;
   * HOST_REVIEW_4 B1: the main thread runs the runner's own service cadence (``time.sleep(0.003)`` per pass) and
     reports the gaps between passes (p50 / p99 / p99.9 / max) against PLAN's 100 ms loop-stall limit (``loop_stall_

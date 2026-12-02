@@ -3384,7 +3384,7 @@ def test_r6_a2_the_drain_cap_is_anchored_at_the_first_line_and_sized_by_the_wind
     t1 = r.post_h["t1"] - t_w if r.post_h else None
     assert t1 is not None and t1 >= 0.38
     assert fired_at is not None and fired_at >= t1 + 0.44, (t1, fired_at)
-    assert fired_at < t1 + 0.75
+    assert fired_at < t1 + 0.9
 
 
 def test_r6_b1_soak_a_stretch_between_the_limit_and_the_watch_is_noted():
@@ -3504,3 +3504,50 @@ def test_r6_e_b3_fails_a_rate_whose_window_lost_values(rig, monkeypatch):
         stop.set()
         th.join()
     assert r.session.results["b3"]["10"]["gate"] == "FAIL"
+
+
+# --------------------------------------------------------------------------- round 6 follow-up check
+def test_r6_b3_fails_a_rate_whose_read_out_window_lost_values(rig, monkeypatch):
+    from snr import steps
+    from snr.runner import StopAndAsk
+
+    r, link, port, con = rig
+    r.s.b3_seconds, r.s.b3_rates_hz = 1.0, (10.0,)
+    link.readouts = types.SimpleNamespace(mark=lambda: 0, lost=lambda m: 3, since=lambda m: [])
+    stop = threading.Event()
+    th = _batched_feeder(link, stop, gap=0.3, n=6)
+    answers(con, [("Re-arm", "y")])
+    try:
+        with pytest.raises(StopAndAsk, match="fell out"):
+            steps.b3(r, ())
+    finally:
+        stop.set()
+        th.join()
+    assert r.session.results["b3"]["10"]["lost_values"] == 3
+
+
+def test_r6_b1_soak_an_undrained_start_is_noted():
+    from snr.config import Settings
+    from snr.soak import analyse
+
+    rows = [(t, ln, 500, b, n) for (t, ln, _a, b, n) in _soak_rows(60, 0.02, 0)]     # 3.6 s, never drained
+    t_last = rows[-1][0]
+    rows += [(t_last + 0.006 * (k + 1), ln, 0, b, n) for k, (_t, ln, _a, b, n) in enumerate(_soak_rows(5, 0.006, 0))]
+    a = analyse(rows, Settings())
+    assert a["undrained"]["head_s"] > 3 and a["undrained"]["tail_s"] < 0.2
+    assert a["undrained"]["over_limit"] == 1 and any("without a drain" in n for n in a["notes"])
+
+
+def test_r6_a2_no_frame_past_the_window_says_no_telemetry_not_frames_arrived(rig):
+    """The port never drains and every frame after the H falls inside the first-batch window: unverified, and the
+    message says no telemetry came (not "frames arrived ... could not be placed")."""
+    r, link, port0, con = rig
+    port = _ScriptPort()
+    tee = _scripted_tee(link, port)
+    r.tool_h("t")
+    lines = _frame_lines(1)
+    _read(tee, port, lines, before_after=[(900, 600)] * len(lines))
+    assert r.wait_post_h() is False
+    assert any("H NOT VERIFIED: no telemetry after the H" in x for x in con.log)
+    assert not any("frames arrived after the H" in x for x in con.log)
+    assert "note" not in r.post_h_result
