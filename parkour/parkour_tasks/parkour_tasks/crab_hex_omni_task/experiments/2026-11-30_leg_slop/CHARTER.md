@@ -303,3 +303,5 @@ replay`, P2_REANCHOR=1). It equals the bake's own stamp (`SH_HW_a3b201c1_sh_s19/
   `results/step5_read.json` on 12-02 and match within rounding. No fable check ran (no new numbers).
 - **Campaign closed.** Branch `robot-stand-network-retrain-leg-slop`, local commits only. The slop knobs and D4 stay
   default-off. Merging needs Nick's yes and a Task 4 relock. Open outside this plan: the H19 walker falls on soft legs.
+- **Laptop told** (Nick, "Yes, tell it"): DONE leg-slop sent 12-02 with the height expectations above. It is
+  informational, with no procedure change; delivery is not confirmed (the Remote Control route reports nothing back).
