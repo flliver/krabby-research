@@ -736,10 +736,9 @@ def c1_push(r, hip: str, knee: str, pwm: int, attempt: int, scale_before: float 
     if not r.wait_post_h():
         r.stop_and_ask(f"the last H was not clean ({r.post_h_result}): no next push until checked")
     r.require(f"Hand on the power cut, ready for the PWM {pwm} push?", why="operator not ready for a C1 push")
+    c1_mark_durable(r, hip[:2], pwm)
     r._arm_link("C1 push")
     r.monitor.armed = True
-    c1_mark_try(r, hip[:2], pwm, valid=False)  # A1: a jog sent but never recorded (dirty watch, Hold) still counts
-    r.session.save()
     with r.state.tapping(hip) as taps:          # every frame (HOST_REVIEW_3 B3): a read batch holds 3-8 of them
         r.jog_active = hip
         r.link.send_jog(hip, pwm)
@@ -971,6 +970,30 @@ def c1_mark_try(r, leg: str, pwm: int, valid: bool) -> None:
         marks[leg] = sorted(have)
     else:
         marks.pop(leg, None)
+
+
+#: HOST_REVIEW_6 A: how long c1_push waits (servicing the link, still disarmed) for the mark to reach session.json
+C1_MARK_FLUSH_S = 2.0
+
+
+def c1_mark_durable(r, leg: str, pwm: int) -> None:
+    """HOST_REVIEW_6 A: mark ``pwm`` on ``leg`` tried-unverified and wait until session.json holds it, before the
+    link is armed: a hard kill (power loss, BSOD, taskkill /F) after the jog then never loses the mark. The wait runs
+    disarmed and services the link (no loop stall while armed); a write that has not landed in
+    :data:`C1_MARK_FLUSH_S`, or failed (``write_error``, e.g. a file held by antivirus), refuses the push with nothing
+    sent. A session with no file (``path`` None: unit tests only; ``stand_runner.py`` always loads one) has nothing
+    to wait for."""
+    c1_mark_try(r, leg, pwm, valid=False)  # A1: a jog sent but never recorded (dirty watch, Hold) still counts
+    r.session.save()
+    if not getattr(r.session, "path", None):
+        return
+    landed = r.wait(C1_MARK_FLUSH_S, until=lambda: r.session.flush(timeout=0), poll_s=0.002)
+    werr = getattr(r.session, "write_error", None)
+    if not landed or werr:
+        r.recorder.event("c1_mark_not_saved", leg=leg, pwm=pwm, landed=landed, error=werr)
+        raise Refused(f"C1 push PWM {pwm} on {leg}: its tried-unverified mark did not reach the session file "
+                      f"({'still writing after %gs' % C1_MARK_FLUSH_S if not landed else werr}); nothing was sent. "
+                      "Fix the disk or file (antivirus, indexer, full disk), then repeat the push")
 
 
 def c1_force_at(r, pwm: int) -> float | None:

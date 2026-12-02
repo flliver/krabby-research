@@ -2887,6 +2887,110 @@ def test_a1_a_128_jog_sent_but_never_recorded_shuts_the_gate(rig):
     assert steps.c1_force_at(r, 128) == 20.0
 
 
+
+# ------------------------------------------------------------------ HOST_REVIEW_6 A: the mark is on disk first
+def _c1_push_rig(rig, tmp_path, pwm=150, en=1):
+    r, link, port, con = rig
+    r.session.path = str(tmp_path / "session.json")
+    r.session.results["c1"] = {"FL": {"pushes": [{"pwm": 128, "valid": True, "scale_kg": 20.0}]}}
+    r.session.save()
+    assert r.session.flush()
+    stop = threading.Event()
+    th = _feeder(link, stop, pwm=pwm, en=en)
+    answers(con, [("Re-arm", "y"), ("ready for the PWM", "y")])
+    # the feeder drives every joint (c1() exempts only the hip): keep the pre-stall rule out of the jog's way
+    r.monitor.prestall_exempt = {j for js in BOARD_JOINTS.values() for j in js}
+    return r, link, port, con, stop, th
+
+
+def test_r7_a_a_stalled_session_write_refuses_the_push_with_nothing_sent(rig, tmp_path, monkeypatch):
+    """os.fsync blocks: the mark never lands, so the push is refused, disarmed, and no J<hip> byte is written."""
+    from snr import config, steps
+    from snr.runner import Refused
+
+    r, link, port, con, stop, th = _c1_push_rig(rig, tmp_path, pwm=0, en=0)
+    monkeypatch.setattr(steps, "C1_MARK_FLUSH_S", 0.25)
+    release = threading.Event()
+    real_fsync = os.fsync
+    monkeypatch.setattr(config.os, "fsync", lambda fd: (release.wait(10), real_fsync(fd))[1])
+    n0 = len(port.lines())
+    try:
+        t0 = time.monotonic()
+        with pytest.raises(Refused, match="did not reach the session file.*nothing was sent"):
+            steps.c1_push(r, "FLHL", "FLKL", 128, 1, scale_before=1.0)
+        assert 0.2 < time.monotonic() - t0 < 2.0
+        assert not link.armed and not r.monitor.armed and r.jog_active is None
+        assert not any(ln.startswith("J") for ln in port.lines()[n0:]), port.lines()[n0:]
+        assert r.session.results["c1_tried_unverified"] == {"FL": [128]}         # kept in memory all the same
+        assert [e["landed"] for e in r.recorder.events if e["kind"] == "c1_mark_not_saved"] == [False]
+    finally:
+        release.set()
+        stop.set()
+        th.join()
+    assert r.session.flush()
+    with open(r.session.path, encoding="utf-8") as fh:                         # it lands once the disk recovers
+        assert json.load(fh)["results"]["c1_tried_unverified"] == {"FL": [128]}
+
+
+def test_r7_a_a_failed_session_write_refuses_the_push(rig, tmp_path, monkeypatch):
+    """os.replace raises PermissionError (antivirus / indexer on Windows): write_error is set, the push refused."""
+    from snr import config, steps
+    from snr.runner import Refused
+
+    r, link, port, con, stop, th = _c1_push_rig(rig, tmp_path, pwm=0, en=0)
+
+    def deny(src, dst):
+        raise PermissionError(13, "file in use", dst)
+    monkeypatch.setattr(config.os, "replace", deny)
+    n0 = len(port.lines())
+    try:
+        with pytest.raises(Refused, match="PermissionError"):
+            steps.c1_push(r, "FLHL", "FLKL", 128, 1, scale_before=1.0)
+    finally:
+        stop.set()
+        th.join()
+    assert not link.armed and not any(ln.startswith("J") for ln in port.lines()[n0:])
+    with open(r.session.path, encoding="utf-8") as fh:
+        assert "c1_tried_unverified" not in json.load(fh)["results"]
+
+
+@pytest.mark.parametrize("slow_disk_s", [0.0, 0.05])
+def test_r7_a_the_mark_is_on_disk_when_the_jog_reaches_the_wire(rig, tmp_path, monkeypatch, slow_disk_s):
+    """The host's harness turned round: at the moment 'JFLHL 128' is written (and at send_jog), session.json holds
+    the PWM in c1_tried_unverified (kills N09: the save after the jog)."""
+    from snr import config, steps
+    from snr.runner import StopAndAsk
+
+    r, link, port, con, stop, th = _c1_push_rig(rig, tmp_path)
+    if slow_disk_s:
+        real_fsync = os.fsync
+        monkeypatch.setattr(config.os, "fsync", lambda fd: (time.sleep(slow_disk_s), real_fsync(fd))[1])
+    seen = {}
+    real_write, real_send = port.write, link.send_jog
+
+    def disk():
+        with open(r.session.path, encoding="utf-8") as fh:
+            return json.load(fh)["results"].get("c1_tried_unverified")
+
+    def write(data):
+        if b"JFLHL 128" in bytes(data) and "wire" not in seen:
+            seen["wire"] = disk()
+        return real_write(data)
+
+    def send_jog(joint, p):
+        seen["send_jog"] = disk()
+        seen["armed"] = link.armed
+        return real_send(joint, p)
+    port.write = write
+    link.send_jog = send_jog
+    try:
+        with pytest.raises(StopAndAsk, match="kept driving"):
+            steps.c1_push(r, "FLHL", "FLKL", 128, 1, scale_before=1.0)
+    finally:
+        stop.set()
+        th.join()
+    assert seen["send_jog"] == {"FL": [128]} and seen["wire"] == {"FL": [128]} and seen["armed"]
+
 def test_review_r5_m1_soak_tells_never_drained_from_no_backlog():
     from snr.config import Settings
     from snr.soak import analyse
