@@ -46,6 +46,10 @@ from host import Host  # noqa: E402
 PY = sys.executable
 BATCHED = False                                     # --batched: every Session's host delivers in batches
 FORCE_STEP_STALL = False                            # --force-step-stall: delay the step-target H past the firmware's stall
+LOAD = 0                                            # --load N: busy CPU processes beside the rehearsal
+#: HOST_REVIEW_5 C2: outside the forced run, the runner's H reaches the wire before it prints ABORT; an H logged by
+#: the host later than this after the ABORT line fails the case
+H_AFTER_ABORT_MAX_S = 0.3
 #: harness settings that always apply (review r5 M4: listed in every results file, beside the per-run accommodations)
 STANDING = {"leg_spread": "the plant breaks away at PWM 30 (robot 60-80): isolates the spread from the floor "
                           "residual, which the stale batched observation drives toward 0.25 first"}
@@ -226,7 +230,9 @@ class Session:
             c.menu(30)
             if "D2 gate PASS" in ln:
                 return
-            if "loop_stall" not in ln or i == tries - 1:
+            # HOST_REVIEW_5 C1: the loop-stall retry only where host load is the point (batched or --load runs);
+            # an immediate, unloaded run fails on any D2 abort as before
+            if "loop_stall" not in ln or i == tries - 1 or not (BATCHED or LOAD > 0):
                 raise RuntimeError(f"D2 did not pass: {ln[:200]}")
             self.results.setdefault("loop_stall_retries", []).append(ln[4:160])
             self.accommodate(f"D2 redone after a loop-stall abort: {ln[4:120]}")
@@ -242,6 +248,11 @@ class Session:
             self.child.menu(60, answer=yes)
             if any(e["kind"] == "armed" and e["t"] >= t for e in self.child.events()):
                 return i
+            # HOST_REVIEW_5 C2: a refusal can hide a false-dirty post-H watch: every retry is listed, with its line
+            why = next((ln[4:200] for tt, ln in reversed(list(self.child.lines)) if tt >= t and ln.startswith(
+                ("SAY", "STOP")) and ("refus" in ln or "not clean" in ln or "post-H" in ln)), "no refusal line seen")
+            self.results.setdefault("rearm_retries", []).append({"try": i + 1, "line": why})
+            self.accommodate(f"arm refused (try {i + 1} of {tries}), retried: {why[:110]}")
             time.sleep(1.5)
         raise RuntimeError(f"could not re-arm in {tries} tries")
 
@@ -314,7 +325,12 @@ class Session:
         c.menu(30)
         if after:
             after()
-        if not fired and residual_retry is not None and "residual:" in ln and rule != "residual":
+        # HOST_REVIEW_5 C1: the residual race exists only under batched delivery (finding 7); an immediate run fails
+        if not fired and residual_retry is not None and "residual:" in ln and rule != "residual" and BATCHED:
+            t_h0 = hs[0] if hs else None
+            self.results.setdefault("residual_redos", []).append({   # C2 nit: the first abort, before the redo
+                "case": key, "line": ln[4:200], "h_on_wire_s": None if t_h0 is None else round(t_h0 - t_inj, 3),
+                "t_after_h": len(self.t_after(t_h0 + 0.05)) if t_h0 else None})
             self.accommodate(f"{key}: the floor residual rule fired first ({ln[4:110]}); redone with the plant "
                              "breaking away at PWM 25")
             time.sleep(1.5)
@@ -329,9 +345,14 @@ class Session:
         time.sleep(1.5)
         t_h = hs[0] if hs else None
         t_lines = self.t_after(t_h + 0.05) if t_h else []
-        ok = fired and bool(hs) and not t_lines
+        # C2: the 2 s wait for the H on the wire exists for the forced run (its H is held back 0.9 s on purpose);
+        # elsewhere an H logged more than H_AFTER_ABORT_MAX_S after the ABORT line fails the case
+        h_late = None if t_h is None else round(t_h - t_ab, 3)
+        h_in_time = t_h is not None and (FORCE_STEP_STALL or h_late <= H_AFTER_ABORT_MAX_S)
+        ok = fired and bool(hs) and not t_lines and h_in_time
         info = {"line": ln[4:200], "latency_s": round(t_ab - t_inj, 3),
-                "h_on_wire_s": None if t_h is None else round(t_h - t_inj, 3), "t_after_h": len(t_lines)}
+                "h_on_wire_s": None if t_h is None else round(t_h - t_inj, 3), "h_after_abort_line_s": h_late,
+                "t_after_h": len(t_lines)}
         if rearm:
             info["rearm_refusals"] = self.rearm()
             info["t_after_rearm_before_mode"] = len(self.t_after(time.time() - 0.5))
@@ -472,7 +493,7 @@ def rehome(s: Session, tries: int = 3) -> None:
     """``seek`` (C 4x real time): after a firmware ERR STALL cleared a home, the only way back (arm refuses). When
     the last post-H watch was dirty (the joint drove on until the firmware's stall), ``seek`` refuses, sends a fresh
     H and watches again: then it is sent again once that watch has ended."""
-    for _ in range(tries):
+    for i in range(tries):
         t = time.time()
         s.host.set_speed(4.0)
         s.child.send("seek")
@@ -480,7 +501,13 @@ def rehome(s: Session, tries: int = 3) -> None:
         s.host.set_speed(1.0)
         time.sleep(1.0)
         if any(e["kind"] == "homed" and e["t"] >= t for e in s.child.events()):
+            s.results.setdefault("rehomes", []).append({"tries": i + 1})
             return
+        # HOST_REVIEW_5 C2: every re-home retry is listed, with the runner's refusal
+        why = next((ln[4:200] for tt, ln in reversed(list(s.child.lines)) if tt >= t and ln.startswith(("SAY", "STOP"))
+                    and ("not clean" in ln or "refus" in ln or "STOP AND ASK" in ln)), "no refusal line seen")
+        s.results.setdefault("rehome_retries", []).append({"try": i + 1, "line": why})
+        s.accommodate(f"re-home: seek did not home (try {i + 1} of {tries}), retried: {why[:110]}")
         time.sleep(1.0)
     raise RuntimeError(f"re-home did not complete in {tries} tries")
 
@@ -730,7 +757,8 @@ def main_session(out: Path) -> dict:
             p.breakaway_pwm = s.host.breakaway_pwm
             ramps.append({"attempt": attempt, "plant_breakaway_pwm": 25 if attempt else s.host.breakaway_pwm,
                           "aborted": ab, "max_residual": s.max_floor_residual(t_run)})
-            if ab is None or "residual" not in ab:      # review r5 M4: only the residual race is retried
+            # review r5 M4: only the residual race is retried; HOST_REVIEW_5 C1: and only under batched delivery
+            if ab is None or "residual" not in ab or not BATCHED:
                 break
             s.accommodate(f"S4: the 0.80 floor ramp aborted ({ab[:90]}); redone with the plant breaking away at "
                           "PWM 25")
@@ -975,9 +1003,10 @@ def main() -> int:
     ap.add_argument("--force-step-stall", action="store_true",
                     help="review r5: delay the step-target H past the firmware's 1 s stall, so the T4-4 branch runs")
     a = ap.parse_args()
-    global BATCHED, FORCE_STEP_STALL
+    global BATCHED, FORCE_STEP_STALL, LOAD
     BATCHED = a.batched
     FORCE_STEP_STALL = a.force_step_stall
+    LOAD = max(0, a.load)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     load = [subprocess.Popen([PY, "-I", "-c", "while True: pass"], stdin=subprocess.DEVNULL,
@@ -997,9 +1026,10 @@ def _service_gap_summary(sessions: dict) -> dict:
         ev = res.get("service_gaps") or {}
         k = int(res.get("injected_stalls") or 0)
         arm = ev.get("dist_armed") or {}
-        top = [g[0] for g in (ev.get("top_armed") or [])]       # the armed gaps over 30 ms, largest first
-        # review r5: the deliberate SIGSTOP stalls (rule_loop_stall) are A3's, not the host's: drop the k largest
-        excl_max = top[k] if len(top) > k else (arm.get("p999") if arm.get("n") else None)
+        # review r5: the deliberate SIGSTOP stalls (rule_loop_stall) are A3's, not the host's: drop the k largest.
+        # HOST_REVIEW_5 C3: from the runner's exact top-16 armed gaps (no 30 ms floor), so this is the true max
+        top = list(arm.get("top") or [])
+        excl_max = top[k] if len(top) > k else (arm.get("max") if k == 0 and arm.get("n") else None)
         per[name] = {"armed": arm or None, "all": ev.get("dist_all"), "injected_stalls": k,
                      "armed_max_without_injected_s": excl_max,
                      "armed_over_limit_without_injected": max(0, int(arm.get("over_limit", 0)) - k) if arm else 0,

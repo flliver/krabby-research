@@ -482,3 +482,48 @@ def test_b1_gap_hist_quantiles():
     assert st["n"] == 1000 and st["p50"] == pytest.approx(0.0045) and st["max"] == pytest.approx(0.102)
     assert st["over_limit"] == 1 and 0.0045 <= st["p99"] <= 0.0305
     assert GapHist().stats() == {"n": 0}
+
+
+def test_c3_gap_hist_keeps_the_top_gaps_and_a3_reads_the_true_max():
+    """HOST_REVIEW_5 C3: the armed max without the injected stall is the true max (round 5 read p99.9 when the
+    runner's over-30 ms list held no more than the injected stall)."""
+    import importlib.util
+    import sys
+
+    from snr.telemetry import GapHist
+
+    h = GapHist(0.1)
+    for _ in range(5000):
+        h.add(0.004)
+    h.add(0.0137)                                       # a real 13.7 ms gap, under the 30 ms floor of the old list
+    h.add(0.35)                                         # A3's SIGSTOP
+    st = h.stats()
+    assert st["top"][:2] == [0.35, 0.0137] and len(st["top"]) == GapHist.TOP_N
+    spec = importlib.util.spec_from_file_location("a3_rehearse_t", str(_runner_dir() / "a3" / "rehearse.py"))
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules["a3_rehearse_t"] = mod
+    try:
+        spec.loader.exec_module(mod)
+        out = mod._service_gap_summary({"s": {"service_gaps": {"dist_armed": st}, "injected_stalls": 1},
+                                        "t": {"service_gaps": {"dist_armed": GapHist(0.1).stats() | {"n": 0}}},
+                                        "u": {"service_gaps": {"dist_armed": _hist([0.004] * 100 + [0.0072])}}})
+    finally:
+        sys.modules.pop("a3_rehearse_t", None)
+    assert out["per_session"]["s"]["armed_max_without_injected_s"] == pytest.approx(0.0137)
+    assert out["per_session"]["u"]["armed_max_without_injected_s"] == pytest.approx(0.0072)   # k = 0: the max
+    assert out["worst"]["armed_max_without_injected_s"] == pytest.approx(0.0137)
+
+
+def _hist(gaps):
+    from snr.telemetry import GapHist
+
+    h = GapHist(0.1)
+    for g in gaps:
+        h.add(g)
+    return h.stats()
+
+
+def _runner_dir():
+    from tests.unit.stand_runner_support import RUNNER
+
+    return RUNNER

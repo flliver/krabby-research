@@ -18,6 +18,7 @@ telemetry never reports: hip x = home - raw, knee c = raw - home).
 from __future__ import annotations
 
 import collections
+import heapq
 import itertools
 import math
 import re
@@ -445,9 +446,17 @@ class GapHist:
         self.max = 0.0
         self.limit_s = limit_s
         self.n_over_limit = 0
+        self._top: list = []                     # HOST_REVIEW_5 C3: the TOP_N largest gaps, exactly (a min-heap)
+
+    #: the largest gaps kept exactly (A3 drops its own injected stalls from the top, then reads the true max)
+    TOP_N = 16
 
     def add(self, g: float) -> None:
         self.n += 1
+        if len(self._top) < self.TOP_N:
+            heapq.heappush(self._top, g)
+        elif g > self._top[0]:
+            heapq.heapreplace(self._top, g)
         if g > self.max:
             self.max = g
         if self.limit_s is not None and g > self.limit_s:
@@ -471,7 +480,7 @@ class GapHist:
         if not self.n:
             return {"n": 0}
         out = {"n": self.n, "p50": self._q(0.5), "p99": self._q(0.99), "p999": self._q(0.999),
-               "max": round(self.max, 4)}
+               "max": round(self.max, 4), "top": [round(x, 4) for x in sorted(self._top, reverse=True)]}
         if self.limit_s is not None:
             out["over_limit"] = self.n_over_limit
             out["limit_s"] = self.limit_s
