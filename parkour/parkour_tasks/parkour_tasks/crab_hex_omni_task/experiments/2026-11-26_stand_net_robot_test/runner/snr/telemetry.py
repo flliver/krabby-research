@@ -53,6 +53,12 @@ BATCH_JOIN_S = 0.005
 FRAME_S = 0.05
 
 
+def starts_a_line(text: str) -> bool:
+    """HOST_REVIEW_5 E: whether ``text`` can be the start of a firmware line (a role tag, SENS / ERR / CAL / VER, or
+    a boot line): the tail of a line whose head was dropped cannot, and is discarded up to its newline."""
+    return classify(text, 0.0).kind != "other"
+
+
 def post_h_drain_cap_s(s) -> float:
     """HOST_REVIEW_5 A2: how long after the first line after an H the post-H watch waits to see the port drain
     before it judges STILL DRIVEN on the frames past the ``post_h_first_batch_s`` window instead (anchored at that
@@ -92,6 +98,11 @@ class Series:
         if n <= 0:
             return []
         return list(itertools.islice(self._d, max(0, len(self._d) - n), None))
+
+    def lost(self, mark: int = 0) -> int:
+        """Values appended since ``mark`` that are no longer kept (HOST_REVIEW_5 E: ``since`` then returns a
+        truncated window; a caller that needs the whole window checks this)."""
+        return max(0, self.total - int(mark) - len(self._d))
 
     def __len__(self) -> int:
         return len(self._d)
@@ -222,7 +233,6 @@ class RobotState:
         self.batches = 0
         self.batch_gaps = Series()                             # first line to first line of consecutive batches
         self.batch_sizes = Series()
-        self.batch_spans = Series()                            # first to last line of each batch (B3: vs the window)
         self._batch_n = 0
         #: per-joint taps: lists that receive every new JointRecord (see :meth:`tapping`)
         self.taps: dict[str, list] = collections.defaultdict(list)
@@ -252,7 +262,6 @@ class RobotState:
             if self.batch_t0 is not None:
                 self.batch_gaps.append(t - self.batch_t0)
                 self.batch_sizes.append(self._batch_n)
-                self.batch_spans.append(self.last_rx_t - self.batch_t0)
             self.batch_t0 = t
             self.batches += 1
             self._batch_n = 0
@@ -395,8 +404,7 @@ class RobotState:
         over a window (B3's rates): ``m = state.marks()`` ... ``state.batch_stats(m)``."""
         return {"board": {b: s.mark() for b, s in self.board_gaps.items()},
                 "follower": {b: s.mark() for b, s in self.follower_front_gaps.items()},
-                "batch": self.batch_gaps.mark(), "batch_size": self.batch_sizes.mark(),
-                "batch_span": self.batch_spans.mark()}
+                "batch": self.batch_gaps.mark(), "batch_size": self.batch_sizes.mark()}
 
     def gap_stats(self, role: str, marks: dict | None = None) -> dict:
         s = self.board_gaps.get(role)
@@ -408,11 +416,19 @@ class RobotState:
         return quantiles(s.since(marks["follower"].get(role, 0) if marks else 0) if s is not None else [])
 
     def batch_stats(self, marks: dict | None = None) -> dict:
-        """The host's receipt batches: gaps between them (s), lines per batch, and each batch's span (first to last
-        line, s: HOST_REVIEW_4 B3, against ``post_h_first_batch_s``)."""
+        """The host's receipt batches (lines within ``BATCH_JOIN_S`` of the previous one): gaps between them (s) and
+        lines per batch. HOST_REVIEW_5 B3: no span here: on ``time.monotonic`` stamps (15.6 ms ticks on the laptop)
+        or with a reader slower than 5 ms a line, a batch splits and its span reads 0; the read-out span is
+        measured from the port's backlog instead (``Link.readouts``, perf_counter)."""
         return {"gaps_s": quantiles(self.batch_gaps.since(marks["batch"] if marks else 0), p95=True),
-                "lines_per_batch": quantiles(self.batch_sizes.since(marks["batch_size"] if marks else 0), p95=True),
-                "span_s": quantiles(self.batch_spans.since(marks["batch_span"] if marks else 0), p95=True)}
+                "lines_per_batch": quantiles(self.batch_sizes.since(marks["batch_size"] if marks else 0), p95=True)}
+
+    def lost(self, marks: dict) -> int:
+        """Values dropped from any series since ``marks`` (HOST_REVIEW_5 E: a window longer than a series' cap)."""
+        n = self.batch_gaps.lost(marks["batch"]) + self.batch_sizes.lost(marks["batch_size"])
+        n += sum(self.board_gaps[b].lost(m) for b, m in marks["board"].items())
+        n += sum(self.follower_front_gaps[b].lost(m) for b, m in marks["follower"].items())
+        return n
 
 
 class GapHist:

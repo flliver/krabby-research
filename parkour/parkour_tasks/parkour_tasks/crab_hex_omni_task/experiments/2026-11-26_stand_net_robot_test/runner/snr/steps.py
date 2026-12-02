@@ -120,9 +120,11 @@ def status(r) -> None:
     r.say("  telemetry age ms (host receipt): " + " ".join(f"{b} {1e3 * r.state.age(b, now):.0f}" for b in L.BOARDS)
           + "; FRONT frames behind: " + " ".join(f"{b} {r.state.follower_frames_behind(b)}" for b in ("LEFT", "RIGHT")))
     bs = r.state.batch_stats()
-    r.say(f"  read batches: {r.state.batches} (gap p50 / p95 / max s: {bs['gaps_s'].get('p50')} / "
-          f"{bs['gaps_s'].get('p95')} / {bs['gaps_s'].get('max')}; span p99 / max s: {bs['span_s'].get('p99')} / "
-          f"{bs['span_s'].get('max')}); ERR FWD relay losses {dict(r.state.err_fwd)}")
+    ro = _readouts(r)
+    r.say(f"  receipt batches (5 ms join): {r.state.batches} (gap p50 / p95 / max s: {bs['gaps_s'].get('p50')} / "
+          f"{bs['gaps_s'].get('p95')} / {bs['gaps_s'].get('max')}); read-out span (backlog, perf_counter) "
+          + (f"p99 / max s: {ro.get('p99')} / {ro.get('max')} (n {ro['n']})" if ro.get("n") else ro.get("note", "none yet"))
+          + f"; ERR FWD relay losses {dict(r.state.err_fwd)}")
     sg = r.svc_gaps_armed.stats()
     r.say(f"  service-pass gaps while armed (s): p50 {sg.get('p50')} p99 {sg.get('p99')} max {sg.get('max')} "
           f"(loop-stall limit {r.s.loop_stall_extra_s:g}; all passes {r.svc_gaps.stats()})")
@@ -187,6 +189,17 @@ def floor_run_gate(r, h) -> None:
 def _require_stage(r, stage: str) -> None:
     if r.stage != stage:
         raise Refused(f"this step runs in the {stage} stage (now {r.stage}): 'stage {stage}'")
+
+
+def _readouts(r, mark: int = 0) -> dict:
+    """HOST_REVIEW_5 B3: the read-out spans (backlog-based, perf_counter) since ``mark``."""
+    fn = getattr(r.link, "readout_stats", None)
+    return fn(mark) if fn is not None else {"n": 0, "note": "no backlog reported"}
+
+
+def _readout_mark(r) -> int:
+    fn = getattr(r.link, "readout_mark", None)
+    return fn() if fn is not None else 0
 
 
 def _results(r, key: str) -> dict:
@@ -344,6 +357,7 @@ def b3(r, args=()) -> None:
     res = _results(r, "b3")
     for hz in r.s.b3_rates_hz:
         marks = r.state.marks()               # B2: total-appended marks, never len() of a capped list
+        ro_mark = _readout_mark(r)
         lines0 = {b: r.state.board_lines[b] for b in L.BOARDS}
         fwd0 = dict(r.state.err_fwd)
 
@@ -353,6 +367,8 @@ def b3(r, args=()) -> None:
                     "follower_front_frame_gaps": {b: r.state.follower_frame_gap_stats(b, marks)
                                                   for b in ("LEFT", "RIGHT")},
                     "batches": r.state.batch_stats(marks),
+                    "readout_span_s": _readouts(r, ro_mark),
+                    "lost_values": r.state.lost(marks),     # E: a window longer than a series' cap is truncated
                     "board_hz": {b: (r.state.board_lines[b] - lines0[b]) / el for b in L.BOARDS},
                     "err_fwd": {b: r.state.err_fwd[b] - fwd0[b] for b in fwd0}}
         loop_gaps = []
@@ -386,6 +402,8 @@ def b3(r, args=()) -> None:
         rep_ = board_report()
         fg = rep_["follower_front_frame_gaps"]
         follower_ok = all(fg[b].get("n", 0) > 0 and fg[b]["max"] <= r.s.follower_stale_frames for b in fg)
+        if rep_["lost_values"]:               # E: never read a truncated window as whole
+            follower_ok = False
         lg = sorted(loop_gaps)
         out = {**rep_, "loop_gap_p50_s": lg[int(0.5 * (len(lg) - 1))] if lg else None,
                "loop_gap_p99_s": lg[int(0.99 * (len(lg) - 1))] if lg else None,
@@ -394,18 +412,22 @@ def b3(r, args=()) -> None:
         res[f"{hz:g}"] = out
         r.recorder.event("b3", hz=hz, **out)
         bg = rep_["batches"]["gaps_s"]
+        ro_ = rep_["readout_span_s"]
         r.say(f"B3 {hz:g} Hz: follower FRONT-frame gaps max "
               + " ".join(f"{b} {g.get('max')}" for b, g in fg.items())
-              + f" (limit {r.s.follower_stale_frames}); host read batches p50 / p95 / max "
-                f"{bg.get('p50')} / {bg.get('p95')} / {bg.get('max')} s (link_silence_s {r.s.link_silence_s:g}); batch "
-                f"span p99 / max {rep_['batches']['span_s'].get('p99')} / {rep_['batches']['span_s'].get('max')} s "
-                f"(post_h_first_batch_s {r.s.post_h_first_batch_s:g}); service-pass gaps p50 / p99 / max "
+              + f" (limit {r.s.follower_stale_frames}); receipt batches (5 ms join) gap p50 / p95 / max "
+                f"{bg.get('p50')} / {bg.get('p95')} / {bg.get('max')} s (link_silence_s {r.s.link_silence_s:g}); "
+                + (f"read-out span (backlog, perf_counter) p99 / max {ro_.get('p99')} / {ro_.get('max')} s"
+                   if ro_.get("n") else f"read-out span: {ro_.get('note', 'none')}")
+                + f" (post_h_first_batch_s {r.s.post_h_first_batch_s:g}); service-pass gaps p50 / p99 / max "
                 f"{out['loop_gap_p50_s']} / {out['loop_gap_p99_s']} / {out['loop_gap_max_s']} s (loop-stall limit "
                 f"{r.s.loop_stall_extra_s:g}); board Hz {({b: round(v, 1) for b, v in rep_['board_hz'].items()})}; "
                 f"latency {lat}; gate {out['gate']}")
         if not follower_ok:
             r.stop_and_ask(f"B3 {hz:g} Hz: a follower went more than {r.s.follower_stale_frames} FRONT frames "
-                           f"without a line, or sent none ({fg}) (D4)")
+                           f"without a line, or sent none ({fg})"
+                           + (f", or {rep_['lost_values']} values fell out of the series' window" if rep_["lost_values"]
+                              else "") + " (D4)")
 
 
 def b3_latency(r, tk, neutral: dict) -> dict:

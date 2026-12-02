@@ -9,16 +9,20 @@ FRONT; nothing moves either way.
 
 It logs every line with its receipt time (``time.perf_counter``, written as it goes) and prints, from the moment
 all three boards stream (the start-up -- a FRONT reset, the role election -- is reported apart):
-  * the read batches (lines received within ``BATCH_JOIN_S`` of each other): gaps p50 / p95 / p99 / max, lines per
-    batch and each batch's span (first to last line), plus the clock resolution of ``time.monotonic`` (the
-    runner's clock: 15.6 ms on Windows before Python 3.13);
+  * the receipt batches (lines received within ``BATCH_JOIN_S`` of each other, labelled "5 ms join"): gaps p50 /
+    p95 / p99 / max and lines per batch, plus the clock resolution of ``time.monotonic`` (the runner's clock: 15.6 ms
+    on Windows before Python 3.13). HOST_REVIEW_5 B3: no span from this join (a reader slower than 5 ms a line splits
+    every batch, and the span then reads 0); the read-out spans below come from the port's backlog;
   * frames per second per board, and the FRONT frames between consecutive LEFT / RIGHT lines;
   * the limits they imply for ``link_silence_s`` and ``follower_stale_frames``, against the settings in force. If
     the reader does not batch, the limits simply stay tight. ``post_h_skip_frames`` is not implied by a receive-only
     soak (it covers FRONT's relay of an H); it stays 2 unless the post-H watch false-trips;
   * HOST_REVIEW_4 B3: the port's input backlog (``in_waiting``) after every line, and each READ-OUT's span (the lines
     read from a non-empty backlog until it reads 0: one driver batch, however slowly the reader drains it), against
-    ``post_h_first_batch_s``; a NOTE when its p99 is above it (the runner's post-H watch also waits for that drain);
+    ``post_h_first_batch_s``; a NOTE when its p99 is above it (the runner's post-H watch also waits for that drain).
+    HOST_REVIEW_5 B1: the stretches between successive drains, with a NOTE for any longer than a post-H watch
+    tolerates (``undrained_limit_s``, the runner's own limit); B2: each row carries the line's raw byte length, so
+    a driver fill that ends between a CRLF's ``\r`` and ``\n`` still counts as a drain;
   * HOST_REVIEW_4 B1: the main thread runs the runner's own service cadence (``time.sleep(0.003)`` per pass) and
     reports the gaps between passes (p50 / p99 / p99.9 / max) against PLAN's 100 ms loop-stall limit (``loop_stall_
     extra_s``; the limit is Nick's decision, this is the data for it);
@@ -34,7 +38,7 @@ import threading
 import time
 from pathlib import Path
 
-from .telemetry import BATCH_JOIN_S, GapHist, RobotState, quantiles
+from .telemetry import BATCH_JOIN_S, GapHist, RobotState, quantiles, starts_a_line, undrained_limit_s
 
 #: fw3's planned host-silence watchdog is about 0.75-1.0 s; the runner's own dead-link limit stays below it
 FW3_WATCHDOG_MIN_S = 0.75
@@ -53,9 +57,11 @@ def _start(rx) -> int:
 
 
 def drains(rx) -> list:
-    """Per row ``(t, line, in_waiting after[, in_waiting before])``: True where that line drained the driver -- the
-    backlog read 0 after it, or the NEXT line was not all there when its read began (the driver ran dry inside it:
-    a batch that ends mid-line, review r5 M1). None where the port reports no backlog."""
+    """Per row ``(t, line, in_waiting after[, in_waiting before[, raw bytes]])``: True where that line drained the
+    driver -- the backlog read 0 after it, or the NEXT line was not all there when its read began (the driver ran dry
+    inside it: a batch that ends mid-line, review r5 M1). HOST_REVIEW_5 B2: "all there" is against the line's raw byte
+    length (CRLF included) when the row carries it, else the stripped line plus its newline. None where the port
+    reports no backlog."""
     out = []
     for i, row in enumerate(rx):
         if len(row) < 3 or row[2] is None:
@@ -63,7 +69,9 @@ def drains(rx) -> list:
             continue
         d = row[2] <= 0
         if not d and i + 1 < len(rx) and len(rx[i + 1]) >= 4 and rx[i + 1][3] is not None:
-            d = rx[i + 1][3] < len(rx[i + 1][1]) + 1          # + its newline
+            nxt = rx[i + 1]
+            nbytes = nxt[4] if len(nxt) >= 5 and nxt[4] is not None else len(nxt[1]) + 1
+            d = nxt[3] < nbytes
         out.append(d)
     return out
 
@@ -83,26 +91,25 @@ def readout_spans(rx) -> list:
     return spans
 
 
-def batches_without_drain(rx) -> dict:
-    """Receipt batches (lines within ``BATCH_JOIN_S``) holding no drained line: their read-outs never emptied the
-    port, so the runner's post-H first batch would not end there (review r5 M1)."""
+def drain_intervals(rx) -> list:
+    """HOST_REVIEW_5 B1: the time (s) between successive drains. An H sent just after one drain is placed by the
+    next, so the longest of these is the longest a post-H watch can wait for its drain. Derived from the drains
+    themselves, never from the 5 ms receipt join (a slow reader splits every join)."""
+    ts = [row[0] for row, d in zip(rx, drains(rx)) if d]
+    return [b - a for a, b in zip(ts, ts[1:])]
+
+
+def undrained(rx, limit_s: float) -> dict:
+    """The drain-to-drain stretches against ``limit_s`` (``undrained_limit_s``): how many a post-H watch could not
+    verify through, and the longest; plus the time from the last drain to the end of the soak."""
+    iv = drain_intervals(rx)
     dr = drains(rx)
     if not any(d is not None for d in dr):
-        return {"n": 0}
-    n = bad = 0
-    cur, last = None, None
-    for row, d in zip(rx, dr):
-        if last is None or row[0] - last > BATCH_JOIN_S:
-            if cur is not None:
-                n += 1
-                bad += not cur
-            cur = False
-        cur = cur or bool(d)
-        last = row[0]
-    if cur is not None:
-        n += 1
-        bad += not cur
-    return {"n": n, "without_drain": bad, "share": round(bad / n, 4) if n else None}
+        return {"n": 0, "note": "the port reports no backlog"}
+    last = max((row[0] for row, d in zip(rx, dr) if d), default=None)
+    tail = (rx[-1][0] - last) if (last is not None and rx) else None
+    return {"n": len(iv), "max_s": round(max(iv), 4) if iv else None, "limit_s": round(limit_s, 4),
+            "over_limit": sum(1 for x in iv if x > limit_s), "tail_s": None if tail is None else round(tail, 4)}
 
 
 def analyse(rx, settings=None, svc=None) -> dict:
@@ -113,22 +120,15 @@ def analyse(rx, settings=None, svc=None) -> dict:
     startup_s = rx[i0][0] - rx[0][0] if rx else 0.0
     rx = rx[i0:]
     st = RobotState()
-    spans, b0, last = [], None, None
     for row in rx:
-        t, line = row[0], row[1]
-        st.feed(line, t)
-        if last is None or t - last > BATCH_JOIN_S:
-            if b0 is not None:
-                spans.append(last - b0)
-            b0 = t
-        last = t
+        st.feed(row[1], row[0])
     dur = (rx[-1][0] - rx[0][0]) if len(rx) > 1 else 0.0
     try:
         res = time.get_clock_info("monotonic").resolution
     except Exception:  # noqa: BLE001
         res = None
     out = {"lines": len(rx), "seconds": dur, "startup_s": startup_s, "batch_join_s": BATCH_JOIN_S,
-           "monotonic_resolution_s": res, **st.batch_stats(), "batch_span_s": quantiles(spans, p95=True),
+           "monotonic_resolution_s": res, **st.batch_stats(),
            "board_hz": {b: (st.board_lines[b] / dur if dur > 0 else None) for b in ("FRONT", "LEFT", "RIGHT")},
            "follower_front_frame_gaps": {b: st.follower_frame_gap_stats(b) for b in ("LEFT", "RIGHT")},
            "err_fwd": dict(st.err_fwd)}
@@ -136,19 +136,32 @@ def analyse(rx, settings=None, svc=None) -> dict:
     has_backlog = any(len(x) >= 3 and x[2] is not None for x in rx)
     out["readout_span_s"] = quantiles(ro, p95=True) if ro else {
         "n": 0, "note": "the port reports no backlog" if not has_backlog else "the backlog never read 0"}
-    out["batches_without_drain"] = batches_without_drain(rx)
+    if settings is None:
+        from .config import Settings  # noqa: PLC0415
+        lim_s = undrained_limit_s(Settings())
+    else:
+        lim_s = undrained_limit_s(settings)
+    out["undrained"] = undrained(rx, lim_s)
+    di = drain_intervals(rx)
+    out["drain_interval_s"] = quantiles(di, p95=True) if di else {"n": 0}
     if svc is not None:
         out["service_gaps_s"] = svc
     gmax = out["gaps_s"].get("max")
     fg = [g.get("max") for g in out["follower_front_frame_gaps"].values() if g.get("n")]
+    rs = out["readout_span_s"]
+    if di:                                   # B3: batched = the drains come apart, not the 5 ms receipt join
+        batched, src = bool(out["drain_interval_s"]["p50"] > 0.03), "drain intervals p50"
+    else:
+        batched, src = bool(out["gaps_s"].get("p50") is not None and out["gaps_s"]["p50"] > 0.03), \
+            "receipt batches (5 ms join) gap p50: the port reports no backlog"
     implied = {
         # a dead link: the batch max with a margin, never below the default floor
         "link_silence_s": None if gmax is None else round(max(0.45, 1.3 * gmax + 0.05), 3),
         "follower_stale_frames": (max(fg) + 1) if fg else None,
-        "batched": bool(out["gaps_s"].get("p50") is not None and out["gaps_s"]["p50"] > 0.03),
-        # the first-batch window must cover one read-out (the runner also waits for its drain): 1.5 x max + 15 ms
-        "post_h_first_batch_s": (round(1.5 * out["readout_span_s"]["max"] + 0.015, 3)
-                                 if out["readout_span_s"].get("n") else None),
+        "batched": batched, "batched_from": src,
+        # the first-batch window must cover a read-out (the runner also waits for its drain): 1.5 x p99 + 15 ms
+        # (B2: p99, not the max: one split fill must not set it), never below the settable 0.03
+        "post_h_first_batch_s": (round(max(0.03, 1.5 * rs["p99"] + 0.015), 3) if rs.get("n") else None),
     }
     notes = []
     if implied["link_silence_s"] is not None and implied["link_silence_s"] >= FW3_WATCHDOG_MIN_S:
@@ -170,14 +183,18 @@ def analyse(rx, settings=None, svc=None) -> dict:
             notes.append(f"a follower went exactly {settings.follower_stale_frames} FRONT frames without a line: "
                          f"follower_stale_frames {settings.follower_stale_frames} has zero margin over it (T4-6: a "
                          "relay loss is a gap of 3; if the armed ERR FWD policy changes, raise it to 4)")
-        bw = out["batches_without_drain"]
+        ud = out["undrained"]
         if has_backlog and not ro:
             notes.append("the port reports a backlog but it never read 0: the runner's post-H watch would never "
                          "verify (every H ends 'H NOT VERIFIED'): stop and ask")
-        elif bw.get("n") and bw["without_drain"] / bw["n"] > 0.01:
-            notes.append(f"{bw['without_drain']} of {bw['n']} read batches never drained the port: an H in one of "
-                         "them ends its post-H watch late or unverified: stop and ask")
-        rs = out["readout_span_s"]
+        elif ud.get("over_limit"):
+            notes.append(f"{ud['over_limit']} of {ud['n']} stretches between drains were longer than "
+                         f"{ud['limit_s']:g} s (max {ud['max_s']:g} s): an H sent in one ends its post-H watch "
+                         "unverified ('frames arrived after the H but could not be placed'): stop and ask")
+        ip = implied["post_h_first_batch_s"]
+        if ip is not None and ip > 0.15:
+            notes.append(f"the read-outs imply post_h_first_batch_s {ip:g}, outside the settable 0.03-0.15: stop "
+                         "and ask")
         if rs.get("n") and rs["p99"] > settings.post_h_first_batch_s:
             notes.append(f"read-out span p99 {rs['p99']:.3f} s is above post_h_first_batch_s "
                          f"{settings.post_h_first_batch_s:g}: the reader drains a batch slowly; the post-H watch "
@@ -201,12 +218,14 @@ def soak(target, *, baud: int, seconds: float, out_dir, settings=None, say=print
     d = Path(out_dir) / f"{stamp}_soak"
     d.mkdir(parents=True, exist_ok=True)
     rx: list = []
+    dropped = [0]
     stop = threading.Event()
     log = open(d / "raw.log", "w", encoding="utf-8", buffering=1)      # written as it goes: a Ctrl-C keeps the run
     say(f"soak: opening {target} (receive only: nothing is sent; opening may reset FRONT) for {seconds:g} s")
     ser = target.open(baud=baud)
     err: list = []
-    part = [b""]
+    part = [b"", 0.0]                        # a held partial line and when its first fragment came
+    discard = [False]                        # dropping the rest of a line up to its newline
     before = [None]                          # the backlog just before each read (a batch ending mid-line)
 
     def reader():
@@ -221,11 +240,33 @@ def soak(target, *, baud: int, seconds: float, out_dir, settings=None, say=print
                 err.append(f"{type(exc).__name__}: {exc}")
                 return
             if raw:
+                # R4-3 / HOST_REVIEW_5 E: the tee's rules (link.TeeSerial.readline): a read without a newline is held
+                # and joined to the next; one held over 1 s, or over 4096 B, is dropped with the rest of its line
+                # (an aged head's tail is kept only when it starts a line: a boot banner, a role tag, SENS/ERR/...)
                 w_before = before[0]
+                now = time.perf_counter()
+                joined = False
                 if part[0]:
-                    raw, part[0] = part[0] + raw, b""
-                if not raw.endswith(b"\n"):      # R4-3: a read timeout inside a line: join it to the next read
-                    part[0] = raw if len(raw) <= 4096 else b""
+                    if now - part[1] > 1.0:
+                        dropped[0] += 1
+                        if not starts_a_line(raw.decode("utf-8", errors="replace").strip()):
+                            discard[0] = True
+                    else:
+                        raw = part[0] + raw
+                        joined = True
+                    part[0] = b""
+                if discard[0]:
+                    if raw.endswith(b"\n"):
+                        discard[0] = False
+                    continue
+                if not raw.endswith(b"\n"):
+                    if len(raw) > 4096:
+                        dropped[0] += 1
+                        discard[0] = True
+                        continue
+                    if not joined:
+                        part[1] = now
+                    part[0] = raw
                     continue
                 t = time.perf_counter()
                 try:
@@ -233,7 +274,7 @@ def soak(target, *, baud: int, seconds: float, out_dir, settings=None, say=print
                 except Exception:  # noqa: BLE001
                     waiting = None
                 line = raw.decode("utf-8", errors="replace").strip()
-                rx.append((t, raw.decode("utf-8", errors="replace").rstrip("\r\n"), waiting, w_before))
+                rx.append((t, raw.decode("utf-8", errors="replace").rstrip("\r\n"), waiting, w_before, len(raw)))
                 try:
                     log.write(f"{t:.6f}\tRX\t{w_before}\t{waiting}\t{line}\n")
                 except Exception:  # noqa: BLE001
@@ -265,15 +306,17 @@ def soak(target, *, baud: int, seconds: float, out_dir, settings=None, say=print
     res = analyse(rx, settings, svc.stats()) if rx else {"lines": 0, "notes": ["no line received"],
                                                           "service_gaps_s": svc.stats()}
     res["reader_error"] = err[0] if err else None
+    res["partials_dropped"] = dropped[0]
     res["target"] = str(target)
     (d / "soak.json").write_text(json.dumps(res, indent=1, default=str) + "\n")
     g = res.get("gaps_s", {})
     say(f"soak: {res['lines']} lines in {res.get('seconds', 0):.1f} s after a {res.get('startup_s', 0):.1f} s "
-        f"start-up; read batches p50 / p95 / p99 / max {g.get('p50')} / {g.get('p95')} / {g.get('p99')} / "
-        f"{g.get('max')} s; lines per batch {res.get('lines_per_batch')}; batch span {res.get('batch_span_s')}; "
+        f"start-up; receipt batches (5 ms join) gap p50 / p95 / p99 / max {g.get('p50')} / {g.get('p95')} / "
+        f"{g.get('p99')} / {g.get('max')} s; lines per batch {res.get('lines_per_batch')}; "
         f"monotonic resolution {res.get('monotonic_resolution_s')} s; board Hz {res.get('board_hz')}; FRONT frames between follower lines "
         f"{res.get('follower_front_frame_gaps')}; ERR FWD {res.get('err_fwd')}; read-out span (backlog) "
-        f"{res.get('readout_span_s')}; service-pass gaps {res.get('service_gaps_s')}")
+        f"{res.get('readout_span_s')} (perf_counter); drain-to-drain {res.get('drain_interval_s')}; undrained "
+        f"stretches {res.get('undrained')}; service-pass gaps {res.get('service_gaps_s')}")
     say(f"soak: implied {res.get('implied')}")
     for n in res["notes"]:
         say("soak: NOTE " + n)

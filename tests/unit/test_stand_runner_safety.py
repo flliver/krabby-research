@@ -1559,7 +1559,7 @@ def test_b1_soak_reads_only_and_reports_the_batches(tmp_path):
     assert tgt.ser.closed and res["reader_error"] is None
     assert 0.25 < res["gaps_s"]["p50"] < 0.35 and res["lines_per_batch"]["p50"] == 18
     assert res["implied"]["batched"] and res["implied"]["follower_stale_frames"] == 2
-    assert any("read batches" in x for x in said) and list(tmp_path.glob("*_soak/raw.log"))
+    assert any("receipt batches (5 ms join)" in x for x in said) and list(tmp_path.glob("*_soak/raw.log"))
     # a batch max near fw3's watchdog is a stop-and-ask note
     rx = [(i * 0.7, _line(role, BOARD_JOINTS[role])) for i in range(5) for role in BOARD_JOINTS]
     assert any("fw3" in n for n in analyse(rx, Settings())["notes"])
@@ -2121,7 +2121,7 @@ def test_review_r4_soak_skips_the_start_up():
         t += 0.156
     a = analyse(rx, Settings())
     assert a["startup_s"] == pytest.approx(2.5) and a["gaps_s"]["max"] < 0.2 and not a["notes"]
-    assert a["batch_span_s"]["max"] < 0.03 and a["monotonic_resolution_s"] is not None
+    assert "batch_span_s" not in a and a["monotonic_resolution_s"] is not None      # HOST_REVIEW_5 B3: retired
 
 
 def test_review_r4_an_undelayed_stream_still_verifies(rig):
@@ -2712,8 +2712,9 @@ def test_a2_a_never_draining_reader_with_a_driven_joint_resends_h_and_the_jog_st
     assert r.post_h_result["clean"] is False and "FLHL" in r.post_h_result["driven"]
     assert port.lines().count("H") - n_h > 3                        # past the 3 of the H itself: re-sent
     assert "JFLHL 0" in port.lines()
-    assert any("could not be placed after it" in x for x in con.log)
-    assert "never drained" in r.post_h_result.get("note", "")
+    assert any("STILL DRIVEN? - CUT POWER" in x and "could not be placed after it" in x for x in con.log)
+    assert any("H NOT VERIFIED: frames arrived after the H but could not be placed after it" in x for x in con.log)
+    assert r.post_h_result["note"].startswith("frames arrived after the H but could not be placed after it")
 
 
 def test_a2_a_drain_seen_after_the_cap_with_undriven_frames_is_clean(rig):
@@ -2900,7 +2901,8 @@ def test_review_r5_m1_soak_tells_never_drained_from_no_backlog():
     assert a["readout_span_s"]["note"] == "the backlog never read 0"
     assert any("never read 0" in n for n in a["notes"])
     a2 = analyse([x[:2] for x in rows], Settings())
-    assert a2["readout_span_s"]["note"] == "the port reports no backlog" and a2["batches_without_drain"] == {"n": 0}
+    assert a2["readout_span_s"]["note"] == "the port reports no backlog"
+    assert a2["undrained"] == {"n": 0, "note": "the port reports no backlog"}
 
 
 def test_round5_the_runner_pins_torch_to_one_intra_op_thread(rig):
@@ -2936,3 +2938,373 @@ def test_round5_review_the_pin_comes_before_the_first_forward_and_a_failed_pin_i
     link2, _ = real_link(rec2)
     Runner(Settings(out_dir=str(tmp_path)), Session(strokes=dict(S.STROKES)), con, link=link2, recorder=rec2, net=net)
     assert any("would not run on one thread" in x for x in con.log)
+
+
+# --------------------------------------------------------------------------- round 6 (HOST_REVIEW_5)
+def _soak_rows(n_frames, dt, after, *, before=None, nbytes=True):
+    rows, t = [], 0.0
+    for _ in range(n_frames):
+        for role in BOARD_JOINTS:
+            ln = _line(role, BOARD_JOINTS[role])
+            raw = len(ln) + 2                              # CRLF
+            rows.append((t, ln, after, raw + 1000 if before is None else before, raw) if nbytes
+                        else (t, ln, after, raw + 1000 if before is None else before))
+            t += dt
+    return rows
+
+
+def test_b1_soak_a_slow_reader_draining_every_read_out_is_no_never_drained_note():
+    """Lines >= 6 ms apart (a reader slower than the 5 ms join), every read-out ending at in_waiting 0."""
+    from snr.config import Settings
+    from snr.soak import analyse
+
+    a = analyse(_soak_rows(60, 0.006, 0), Settings())
+    assert a["undrained"]["over_limit"] == 0 and a["undrained"]["max_s"] < 0.01
+    assert not any("between drains" in n or "never" in n for n in a["notes"])
+
+
+def test_b1_soak_a_real_undrained_stretch_is_noted():
+    from snr.config import Settings
+    from snr.soak import analyse
+    from snr.telemetry import undrained_limit_s
+
+    rows = _soak_rows(10, 0.006, 0) + [(t + 0.06, ln, 500, b, n) for (t, ln, _a, b, n) in _soak_rows(70, 0.006, 0)]
+    rows += [(t + 1.4, ln, 0, b, n) for (t, ln, _a, b, n) in _soak_rows(10, 0.006, 0)]
+    rows.sort(key=lambda x: x[0])
+    a = analyse(rows, Settings())
+    assert a["undrained"]["over_limit"] == 1 and a["undrained"]["max_s"] > undrained_limit_s(Settings())
+    assert any("stretches between drains were longer than" in n for n in a["notes"])
+
+
+def test_b2_soak_a_crlf_line_one_byte_short_makes_the_previous_row_a_drain():
+    from snr.soak import drains
+
+    ln = _line("FRONT", BOARD_JOINTS["FRONT"])
+    raw = len(ln) + 2                                  # CRLF
+    rows = [(0.0, ln, 300, 2000, raw), (0.001, ln, 0, raw - 1, raw)]  # the fill ended between \r and \n
+    assert drains(rows) == [True, True]
+    rows[1] = (0.001, ln, 0, raw, raw)                 # all there: no drain before it
+    assert drains(rows) == [False, True]
+
+
+def test_b2_soak_implied_first_batch_uses_p99_and_flags_out_of_range():
+    from snr.config import Settings
+    from snr.soak import analyse
+
+    rows, t = [], 0.0
+    for i in range(200):                               # 200 read-outs of 18 lines over 22 ms; one of 0.33 s
+        span = 0.33 if i == 100 else 0.022
+        lines = [_line(role, BOARD_JOINTS[role]) for _ in range(6) for role in BOARD_JOINTS]
+        for k, ln in enumerate(lines):
+            rows.append((t + span * k / (len(lines) - 1), ln, (len(lines) - 1 - k) * 300, 9999, len(ln) + 2))
+        t += 0.5
+    a = analyse(rows, Settings())
+    assert a["readout_span_s"]["max"] == pytest.approx(0.33)
+    assert a["implied"]["post_h_first_batch_s"] < 0.06               # one split fill does not set it
+    assert a["implied"]["batched"] is True and a["implied"]["batched_from"] == "drain intervals p50"
+    rows2 = [(t, ln, w, b, n) for (t, ln, w, b, n) in rows]
+    for i in range(len(rows2)):                        # every read-out 0.2 s: implied 0.315, outside 0.03-0.15
+        t, ln, w, b, n = rows2[i]
+        k = i % 18
+        rows2[i] = ((i // 18) * 0.5 + 0.2 * k / 17, ln, w, b, n)
+    a2 = analyse(rows2, Settings())
+    assert a2["implied"]["post_h_first_batch_s"] > 0.15
+    assert any("outside the settable 0.03-0.15" in n for n in a2["notes"])
+
+
+def _reader_link(per_byte, tmp_path):
+    from snr.link import TeeSerial
+    from snr.recorder import Recorder
+
+    rec = Recorder(tmp_path)
+    link, _ = real_link(rec)
+    port = _SlowPort(per_byte=per_byte)
+    link.sdk = FakeSDK(TeeSerial(port, link._on_rx, link._on_tx, link._on_backlog))
+    stop = threading.Event()
+
+    def reader():
+        while not stop.is_set():
+            link.sdk.ser.readline()
+    th = threading.Thread(target=reader, daemon=True)
+    th.start()
+    return link, port, stop, th
+
+
+def test_b3_a_30_us_per_byte_reader_reads_out_above_the_window(tmp_path):
+    """HOST_REVIEW_5 B3: the read-out span comes from the backlog, so a slow reader shows (the 5 ms join read 0)."""
+    link, port, stop, th = _reader_link(0.00003, tmp_path)
+    try:
+        for _ in range(4):
+            port.feed(_frame_lines(6))
+            end = time.monotonic() + 2.0
+            while port.in_waiting and time.monotonic() < end:
+                time.sleep(0.01)
+            time.sleep(0.05)
+    finally:
+        stop.set()
+        th.join(2)
+    ro = link.readout_stats()
+    assert ro["n"] >= 4 and ro["max"] > 0.06 and ro["clock"] == "perf_counter"
+
+
+def test_b3_a_long_read_out_on_a_15_6_ms_monotonic_clock_does_not_read_0(tmp_path, monkeypatch):
+    from snr import link as link_mod
+
+    real = time.monotonic
+    monkeypatch.setattr(link_mod, "time", types.SimpleNamespace(
+        monotonic=lambda: math.floor(real() / 0.0156) * 0.0156, perf_counter=time.perf_counter, sleep=time.sleep))
+    link, port, stop, th = _reader_link(0.00003, tmp_path)
+    try:
+        port.feed(_frame_lines(6))
+        end = real() + 2.0
+        while port.in_waiting and real() < end:
+            time.sleep(0.01)
+        time.sleep(0.05)
+    finally:
+        stop.set()
+        th.join(2)
+    ro = link.readout_stats()
+    assert ro["n"] >= 1 and ro["max"] > 0.06
+
+
+def test_b3_status_and_b3_say_no_backlog_reported_without_in_waiting(rig):
+    from snr import steps
+
+    r, link, port, con = rig
+    steps.status(r)
+    assert any("read-out span (backlog, perf_counter) no backlog reported" in x for x in con.log)
+    assert not any("span p99 / max s: 0" in x for x in con.log)
+
+
+def test_b3_two_rates_each_count_only_their_own_values(rig):
+    """M04-M08: B3's marks: the second rate's counts cover that rate only (batch gaps, lines per batch, follower
+    gaps), and the read-out spans are windowed too."""
+    from snr import steps
+
+    r, link, port, con = rig
+    r.s.b3_seconds, r.s.b3_rates_hz = 1.5, (10.0, 20.0)
+    stop = threading.Event()
+    th = _batched_feeder(link, stop, gap=0.3, n=6)
+    answers(con, [("Re-arm", "y")])
+    try:
+        steps.b3(r, ())
+    finally:
+        stop.set()
+        th.join()
+    for hz in ("10", "20"):
+        out = r.session.results["b3"][hz]
+        assert out["gate"] == "PASS" and out["lost_values"] == 0
+        assert 3 <= out["batches"]["gaps_s"]["n"] <= 7 and 3 <= out["batches"]["lines_per_batch"]["n"] <= 7
+        assert all(3 <= g["n"] <= 40 for g in out["follower_front_frame_gaps"].values())
+        assert out["readout_span_s"] == {"n": 0, "note": "no backlog reported"}
+
+
+def test_m04_window_counts_match_in_the_monitor_state():
+    from snr.telemetry import RobotState
+
+    st = RobotState()
+    t = 0.0
+    for _ in range(30):
+        for role, joints in BOARD_JOINTS.items():
+            st.feed(_line(role, joints), t)
+            t += 0.001
+        t += 0.1
+    m = st.marks()
+    for _ in range(12):
+        for role, joints in BOARD_JOINTS.items():
+            st.feed(_line(role, joints), t)
+            t += 0.001
+        t += 0.1
+    bs = st.batch_stats(m)
+    assert bs["gaps_s"]["n"] == 12 and bs["lines_per_batch"]["n"] == 12 and bs["lines_per_batch"]["p50"] == 3
+    assert st.lost(m) == 0
+
+
+def test_m04_link_readouts_are_windowed_by_their_mark():
+    from snr.link import Link
+
+    link = Link.__new__(Link)
+    for k in range(5):
+        link._on_backlog(float(k), 0, float(k))
+    m = link.readout_mark()
+    for k in range(5, 8):
+        link._on_backlog(float(k), 300, float(k))
+        link._on_backlog(float(k) + 0.1, 0, float(k) + 0.1)
+    ro = link.readout_stats(m)
+    assert ro["n"] == 3 and ro["max"] == pytest.approx(0.1)        # each read-out began at its own first line
+    assert link.readout_stats()["n"] == 8
+
+
+def test_e_series_lost_flags_a_truncated_window():
+    from snr.telemetry import Series
+
+    s = Series(cap=10)
+    m = s.mark()
+    for i in range(25):
+        s.append(i)
+    assert s.lost(m) == 15 and len(s.since(m)) == 10 and s.lost(s.total - 5) == 0
+
+
+def test_m16_a_batch_ending_on_a_newline_drains_only_at_its_last_line():
+    """Each line's in_waiting before its read equals its own length, and the previous line left exactly that many
+    bytes (non-zero): every line was all there, so only the last (backlog 0 after it) is a drain."""
+    from snr.link import Link, TeeSerial
+
+    link = Link.__new__(Link)
+    got = []
+    port = _ScriptPort()
+    tee = TeeSerial(port, lambda t, raw: got.append(t), lambda t, d: None, link._on_backlog)
+    data = [ch.encode() * 99 + b"\n" for ch in "ABCD"]
+    for i, d in enumerate(data):
+        port.cur = (len(d), len(d))
+        port.items.append((d, len(d), len(d) if i < 3 else 0))
+        tee.readline()
+    assert list(link._drained) == [got[3]]
+
+
+def test_m34_after_an_over_long_line_and_its_tail_the_next_line_is_fed():
+    from snr.link import TeeSerial
+
+    class P(FakePort):
+        reads = [b"x" * 5000, b"tail\n", b"FRONT; FLHL 0.500 19 0 0 0 0 0 -500 1\n"]
+
+        def readline(self):
+            return self.reads.pop(0) if self.reads else b""
+    got = []
+    tee = TeeSerial(P(), lambda t, raw: got.append(raw), lambda t, d: None)
+    out = [tee.readline() for _ in range(3)]
+    assert out[2] == b"FRONT; FLHL 0.500 19 0 0 0 0 0 -500 1\n" and got == [out[2]]
+    assert tee._discard_to_nl is False
+
+
+def test_m33_a_partial_ages_from_its_first_fragment(monkeypatch):
+    from snr import link as link_mod
+    from snr.link import TeeSerial
+
+    clock = [100.0]
+    monkeypatch.setattr(link_mod, "time", types.SimpleNamespace(
+        monotonic=lambda: clock[0], perf_counter=lambda: clock[0], sleep=time.sleep))
+
+    class P(FakePort):
+        reads = [b"FRONT; FL", b"HL 0.5", b"00 19 0 0", b" 0 0 0 -500 1\n", b"RIGHT; ok\n"]
+
+        def readline(self):
+            return self.reads.pop(0) if self.reads else b""
+    got = []
+    tee = TeeSerial(P(), lambda t, raw: got.append(raw), lambda t, d: None)
+    for _ in range(4):                                 # three fragments 0.4 s apart, then the tail at 1.2 s
+        assert tee.readline() == b""
+        clock[0] += 0.4
+    assert got == [] and tee._partial_dropped == 1     # dropped, never fed (nor its tail: E)
+    assert tee.readline() == b"RIGHT; ok\n" and got == [b"RIGHT; ok\n"]
+
+
+def test_e_an_aged_partial_keeps_a_tail_that_starts_a_line(monkeypatch):
+    from snr import link as link_mod
+    from snr.link import TeeSerial
+
+    clock = [100.0]
+    monkeypatch.setattr(link_mod, "time", types.SimpleNamespace(
+        monotonic=lambda: clock[0], perf_counter=lambda: clock[0], sleep=time.sleep))
+
+    class P(FakePort):
+        reads = [b"FRONT; FLHL 0.5", b"ERR STALL FLHL\n", b"FRONT; FLHL 0.5", b"0 1\n", b"VER fw\n"]
+
+        def readline(self):
+            return self.reads.pop(0) if self.reads else b""
+    got = []
+    tee = TeeSerial(P(), lambda t, raw: got.append(raw), lambda t, d: None)
+    tee.readline()
+    clock[0] += 1.5
+    assert tee.readline() == b"ERR STALL FLHL\n"           # a line of its own after the reset
+    tee.readline()
+    clock[0] += 1.5
+    assert tee.readline() == b""                            # "0 1": a tail, discarded
+    assert tee.readline() == b"VER fw\n" and got == [b"ERR STALL FLHL\n", b"VER fw\n"]
+
+
+def test_m36_seek_warns_at_once_when_the_link_is_closed(rig):
+    r, link, port, con = rig
+    n_h = port.lines().count("H")
+    stop = threading.Event()
+
+    def run():
+        while not stop.is_set():
+            feed_ready(link)
+            stop.wait(0.03)
+            if link.sdk.running is False and time.monotonic() - t_closed[0] > 0.2:
+                link.sdk.running = True
+                link.rx.put((time.monotonic(), "CAL ROBOT DONE"))
+    t_closed = [time.monotonic()]
+    th = threading.Thread(target=run, daemon=True)
+    th.start()
+    orig = link.send_seek
+
+    def seek_then_close():
+        out = orig()
+        link.sdk.running = False
+        t_closed[0] = time.monotonic()
+        return out
+    link.send_seek = seek_then_close
+    try:
+        r.seek(timeout=10.0)
+    finally:
+        stop.set()
+        th.join()
+    warn = [x for x in con.log if "link silent during C SEEK" in x]
+    assert warn and "the link is closed" in warn[0]
+    assert [e for e in r.recorder.events if e["kind"] == "seek_link_silent"][0]["board"] == "link"
+    assert port.lines().count("H") == n_h
+
+
+def test_m37_m38_seek_warns_once_per_silence_and_again_when_it_returns(rig):
+    r, link, port, con = rig
+    n_h = port.lines().count("H")
+    stop = threading.Event()
+
+    def run():
+        stop.wait(0.9)                                 # silence 1
+        end = time.monotonic() + 0.2
+        while time.monotonic() < end:                  # lines for ~0.2 s
+            feed_ready(link)
+            stop.wait(0.03)
+        stop.wait(0.9)                                 # silence 2
+        link.rx.put((time.monotonic(), "CAL ROBOT DONE"))
+        while not stop.is_set():
+            feed_ready(link)
+            stop.wait(0.03)
+    th = threading.Thread(target=run, daemon=True)
+    r.wait(0.05)
+    th.start()
+    try:
+        r.seek(timeout=10.0)
+    finally:
+        stop.set()
+        th.join()
+    front = [x for x in con.log if "link silent during C SEEK" in x and "FRONT" in x]
+    assert len(front) == 2
+    assert port.lines().count("H") == n_h
+
+
+def test_m19_first_drain_after():
+    import collections
+
+    from snr.link import Link
+
+    link = Link.__new__(Link)
+    link._drained = collections.deque([1.0, 2.0, 3.0])
+    assert link.first_drain_after(1.5) == 2.0 and link.first_drain_after(3.0) is None
+    assert link.first_drain_after(0.5) == 1.0
+
+
+def test_m14_the_raw_queue_stays_at_its_cap_and_counts_drops(tmp_path, monkeypatch):
+    from snr import recorder as rec_mod
+    from snr.recorder import Recorder
+
+    monkeypatch.setattr(rec_mod, "RAW_QUEUE_MAX", 50)
+    rec = Recorder(tmp_path)
+    with rec._lock:                                    # the writer thread stalls on the lock
+        for i in range(80):
+            rec.raw("RX", float(i), f"line {i}")
+        assert len(rec._raw_q) == 50 and rec.dropped == 30
+    rec.close()

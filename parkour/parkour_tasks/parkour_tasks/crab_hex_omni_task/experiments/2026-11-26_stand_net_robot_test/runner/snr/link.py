@@ -29,6 +29,7 @@ import threading
 import time
 
 from . import layout
+from .telemetry import Series, quantiles, starts_a_line
 
 
 class Disarmed(RuntimeError):
@@ -80,16 +81,21 @@ class TeeSerial:
         if not raw:
             return raw
         now = time.monotonic()
+        pc = time.perf_counter()
         part = self._get("_partial_buf")
         joined = False
         if part:
             if now - self._get("_partial_t", now) > self.PARTIAL_MAX_AGE_S:
                 self._put("_partial_dropped", self._get("_partial_dropped", 0) + 1)
+                # HOST_REVIEW_5 E: the aged head is gone; its tail is no line of its own unless it starts one (a
+                # reset mid-line: the boot banner, a role tag, SENS / ERR / CAL / VER)
+                if not starts_a_line(raw.decode("utf-8", errors="replace").strip()):
+                    self._put("_discard_to_nl", True)
             else:
                 raw = part + raw
                 joined = True
             self._put("_partial_buf", b"")
-        if self._get("_discard_to_nl"):        # the rest of an over-long line
+        if self._get("_discard_to_nl"):        # the rest of an over-long or aged line
             if raw.endswith(b"\n"):
                 self._put("_discard_to_nl", False)
             return b""
@@ -112,12 +118,14 @@ class TeeSerial:
             prev = self._get("_prev_t")
             try:
                 if prev is not None and w0 is not None and w0 < len(raw) and not self._get("_prev_drained"):
-                    self._on_backlog(prev, 0)  # the driver ran dry inside this line: the previous one drained it
+                    # the driver ran dry inside this line: the previous one drained it
+                    self._on_backlog(prev, 0, self._get("_prev_pc"))
                 if waiting is not None:        # before the line is queued: the runner sees the drain with it
-                    self._on_backlog(t, waiting)
+                    self._on_backlog(t, waiting, pc)
             except Exception:  # noqa: BLE001
                 pass
             self._put("_prev_t", t)
+            self._put("_prev_pc", pc)
             self._put("_prev_drained", waiting is not None and waiting <= 0)
         try:
             self._on_rx(t, raw)
@@ -177,6 +185,10 @@ class Link:
     #: the backlog record (B3): receipt times of lines after which the port's input backlog read 0
     backlog_known = False
     _drained = None
+    #: HOST_REVIEW_5 B3: each read-out's span (s, perf_counter): from the first line read after a drain to the line
+    #: that drained the driver; and the perf_counter stamp of the current read-out's first line
+    readouts = None
+    _ro_t0 = None
 
     def __init__(self, port: str, recorder, *, baud: int = 250000, connect_sleep_s: float | None = None):
         layout.ensure_repo_on_path()
@@ -207,14 +219,32 @@ class Link:
             self.rx.put((t, line))
         self.recorder.raw("RX", t, line)
 
-    def _on_backlog(self, t: float, waiting: int) -> None:
-        """Reader thread: the input backlog right after the line stamped ``t`` was read (stamps arrive in order;
-        a mid-line drain reports the previous line's stamp, still the newest)."""
+    def _on_backlog(self, t: float, waiting: int, pc: float | None = None) -> None:
+        """Reader thread: the input backlog right after the line stamped ``t`` (and ``pc``, perf_counter) was read
+        (stamps arrive in order; a mid-line drain reports the previous line's stamps, still the newest)."""
         if self._drained is None:
             self._drained = collections.deque(maxlen=4096)
+        if self.readouts is None:
+            self.readouts = Series()
         self.backlog_known = True
         if waiting <= 0 and (not self._drained or t > self._drained[-1]):
             self._drained.append(t)
+        if pc is not None:
+            if self._ro_t0 is None:
+                self._ro_t0 = pc
+            if waiting <= 0:
+                self.readouts.append(pc - self._ro_t0)
+                self._ro_t0 = None
+
+    def readout_stats(self, mark: int = 0) -> dict:
+        """HOST_REVIEW_5 B3: the read-out spans since ``mark`` (``self.readouts.mark()``), perf_counter-stamped; a note
+        when the port reports no backlog."""
+        if not self.backlog_known or self.readouts is None:
+            return {"n": 0, "note": "no backlog reported"}
+        return {**quantiles(self.readouts.since(mark), p95=True), "clock": "perf_counter"}
+
+    def readout_mark(self) -> int:
+        return self.readouts.mark() if self.readouts is not None else 0
 
     def first_drain_after(self, t: float):
         """The receipt time of the first line read after ``t`` that left the port's backlog empty (the last line of
