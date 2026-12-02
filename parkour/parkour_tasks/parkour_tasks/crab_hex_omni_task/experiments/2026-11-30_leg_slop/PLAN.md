@@ -1,5 +1,8 @@
 # Leg slop and compliance in the stand-net sim: plan (rev 2)
 
+**Closed 2026-12-02: steps 1-5 done; D3 = A (Nick: "A: no training"), so step 7 does not run. The report is
+`D3_BRIEF.md` plus the CHARTER.**
+
 **Status: AUDITED (2 passes) 2026-11-30; rev 2 applies Nick's Q1 answer ("Yes, like the runner", D4). Plan only.** No
 training, no long run and no commit without Nick's OK.
 
@@ -192,11 +195,12 @@ that end is raised to the stable limit and the report says so.
   - An explicit actuator is needed only for pin play (#6), under step 1's rule.
   - The earlier "explicit vs lowered gains" choice was a false either/or (audit B1).
   - The laptop proceeded on the old recommendation; this one replaces it unless you object.
-- **D3** (step 6): posture-map correction vs training, and the bar a trained net must clear.
+- **D3** (step 6): posture-map correction vs training, and the bar a trained net must clear. **Settled by Nick
+  2026-12-02: A, no training and no posture-map shift.**
 - **D4, the synthesised inputs: settled by Nick** ("Yes, like the runner", 2026-11-30). §3 lists the construction.
   The runner's settings feed joint velocity as zero, not from the rod side as rev 1 said, and the IMU as zeros.
 - **Q2, audit pass 2.** Does a posture-map shift that absorbs the toe-drop mean count as the geometry refit D1 rules
-  out? Default unless Nick says otherwise: a calibration, not a refit.
+  out? Default unless Nick says otherwise: a calibration, not a refit. Moot after D3 = A (only B needed it).
 
 ## Audit trail (cap 2, reached)
 

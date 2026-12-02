@@ -281,3 +281,25 @@ replay`, P2_REANCHOR=1). It equals the bake's own stamp (`SH_HW_a3b201c1_sh_s19/
   5. Yaw backlash, light mass and the actuator dead zone / breakaway barely touch standing.
 - **Outside this plan but material:** the H19 walker cannot walk on soft legs.
 - **Step 6 (D3) goes to Nick:** `D3_BRIEF.md`.
+
+### Step 6 (D3) decided: A (2026-12-02)
+
+- **Nick, 2026-12-02: "A: no training".** No fine-tune and no posture-map shift. Step 7 does not run. Q2 is moot (only
+  B needed it).
+- **Asked first: does a robot IMU change this?** Not for the height.
+  - The stand net's IMU columns are angular rate (0-2) and roll / pitch (3-4). Most of the height error is common to
+    all legs and tilts nothing, so no IMU column sees it.
+  - The centre live-IMU cell agrees: the net acts more (residual share 0.387 vs 0.167, mean |.| 0.073 vs 0.010), but
+    table stood 63 vs 64 / 400 and the end height is the same.
+  - An IMU might cut the full-range tip-overs (table tilt p90 113-131 deg), untested. A full-range live-IMU cell
+    (~12 min GPU) was offered and declined ("No, decide now").
+  - What would make the height trainable is a sensor that measures it: a downward range finder, or a depth camera
+    filling scan columns 89-196.
+- **What A means on the robot:** the stand test runs the posture map as it is, beside the H19 SH (inert on the
+  runner's inputs on rigid legs). Treat the standing height as uncalibrated: the sim puts it -13..+12 cm from the
+  command by draw, larger at taller commands, and path dependent. The robot test sets its table catch from the real
+  belly (~3 cm under it), not from the command.
+- **Step 8 (report):** `D3_BRIEF.md` plus this CHARTER. Its table numbers were rechecked by hand against
+  `results/step5_read.json` on 12-02 and match within rounding. No fable check ran (no new numbers).
+- **Campaign closed.** Branch `robot-stand-network-retrain-leg-slop`, local commits only. The slop knobs and D4 stay
+  default-off. Merging needs Nick's yes and a Task 4 relock. Open outside this plan: the H19 walker falls on soft legs.

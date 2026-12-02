@@ -49,3 +49,8 @@ Numbers come from `results/step5_read.md` and the CHARTER's step 5 entry.
   runner choice, so the laptop would need to know.
 
 Q2 (whether a posture-map shift counts as the refit you ruled out) only matters for B.
+
+## Decision (Nick, 2026-12-02)
+
+**A: no training, no posture-map shift.** The CHARTER's step 6 entry records it, with the IMU question Nick
+asked before deciding.
