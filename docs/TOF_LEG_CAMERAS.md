@@ -2,6 +2,10 @@
 
 How the three SEN0581 depth cameras (`belly_left_tof`, `belly_right_tof`, `rear_tof`) fit with the front ZED: simulation, Orin bring-up, teleop tiles, and fleet H.265 → S3 recordings. Use this as the **index**; each slice links to the detail doc and a concrete check.
 
+## Camera set
+
+The robot used to carry two MaixSense side cameras. Those are replaced by **three SEN0581 ToF depth cameras** (belly left, belly right, rear). Together with the front ZED, the active set is four cameras: `front_rgbd` plus the three ToF ids above. MaixSense side catalog entries and their simulated counterparts are gone; the MaixSense driver code remains in the repo for optional lab use.
+
 | Slice | Detail docs | Validate with |
 |-------|-------------|----------------|
 | Depth-only HAL + Isaac sim | [SENSOR_INTERFACE.md](SENSOR_INTERFACE.md) | `make test-isaacsim` (ToF integ); [walk_tof_preview.py](../scripts/isaac/walk_tof_preview.py) |
@@ -13,7 +17,7 @@ How the three SEN0581 depth cameras (`belly_left_tof`, `belly_right_tof`, `rear_
 
 ## 1. Simulation (Isaac)
 
-**What changed:** side MaixSense-style sim cameras are gone. Three rendered ToF prims publish **depth-only** `SensorObservation` channels into `rgbd_by_catalog_id` next to `front_rgbd`. Catalog and channel rules: [SENSOR_INTERFACE.md](SENSOR_INTERFACE.md) (depth-only modality + ToF rows).
+Three rendered ToF prims publish **depth-only** `SensorObservation` channels into `rgbd_by_catalog_id` next to `front_rgbd`. Catalog and channel rules: [SENSOR_INTERFACE.md](SENSOR_INTERFACE.md) (depth-only modality + ToF rows).
 
 **Checks:**
 
@@ -22,16 +26,17 @@ How the three SEN0581 depth cameras (`belly_left_tof`, `belly_right_tof`, `rear_
 
    ```bash
    python scripts/isaac/walk_tof_preview.py --out /tmp/tof_preview_hex --steps 120 \
-     --robot hex --usd assets/crab.usda
+     --robot hex --usd assets/crab.usda \
+     --task Isaac-Crab-Hex-Flat-Walk-Play-v0
    ```
 
-   Confirm feet/legs appear in each **belly** depth preview PNG. Script docstring has Go2 / path notes.
+   Confirm feet/legs appear in each **belly** depth preview PNG. Script docstring has Go2 / path notes. (`Isaac-CrabHex-Joystick-v0` does not match `crab.usda` joint names.)
 
 ---
 
 ## 2. Robot bring-up (Orin)
 
-**What changed:** `sen0581` driver + catalog rows; MaixSense side catalog entries removed; per-Orin USB serial → role map.
+`sen0581` driver and catalog rows; per-Orin USB serial → role map via udev.
 
 Follow [SEN0581_SETUP.md](SEN0581_SETUP.md) end to end:
 
@@ -46,7 +51,7 @@ Fleet image / device mounts: [JETSON_DEPLOYMENT.md](JETSON_DEPLOYMENT.md).
 
 ## 3. Teleop depth tiles (sim and robot)
 
-**What changed:** bootstrap advertises front RGB + front depth preview + three ToF `*_gray16_depth` streams; viewer labels (e.g. belly left/right, rear); defaults check **front RGB + three ToF**.
+Bootstrap advertises front RGB + front depth preview + three ToF `*_gray16_depth` streams; viewer labels (e.g. belly left/right, rear); defaults check **front RGB + three ToF**.
 
 Details: [TELEOP.md](TELEOP.md) (catalog / labels / g2g). Field path: [fleet/FIELD-TELEOP.md](../fleet/FIELD-TELEOP.md).
 
@@ -63,7 +68,7 @@ Details: [TELEOP.md](TELEOP.md) (catalog / labels / g2g). Field path: [fleet/FIE
 
 ## 4. Recording and S3 offload
 
-**What changed:** H.265 camera encode in the collector; collector on the release locomotion image; certificate-based upload to **`KrabBags`**; local delete after verified put.
+H.265 camera encode in the collector; collector on the release locomotion image; certificate-based upload to **`KrabBags`**; local delete after verified put.
 
 Operator / consumer path (enable flags, auth, download, decode, training): **[CAMERA_RECORDINGS.md](CAMERA_RECORDINGS.md)**. Encode rates, topics, NVENC→`x265enc` sticky fallback: [DATA_COLLECTOR.md](DATA_COLLECTOR.md).
 
