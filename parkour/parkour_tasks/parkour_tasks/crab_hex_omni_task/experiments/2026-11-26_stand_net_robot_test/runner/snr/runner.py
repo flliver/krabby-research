@@ -24,7 +24,7 @@ from .kin import HIP_FULL_COUNTS, Kin
 from .link import Disarmed, Link
 from .monitor import Monitor, Trigger
 from .obs import ImuSample, JointState, ObsBuilder, Pins
-from .telemetry import GapHist
+from .telemetry import GapHist, post_h_drain_cap_s
 
 
 #: torch's own intra-op thread count before the first Runner pinned it (the unit tests restore it after each test)
@@ -435,7 +435,7 @@ class Runner:
                 self.post_h["dirty"] = True
                 self.post_h["note"] = "an H repeat write failed"
 
-    def _post_h_frames(self, n: str) -> list:
+    def _post_h_frames(self, n: str, now: float | None = None, end: bool = False) -> tuple:
         """A joint's frames that show the board AFTER the H (HOST_REVIEW_3 B2: judged in the stream, never on host
         time). The first read batch after the write may hold frames from before the H (on the laptop a batch holds
         frames up to ~0.41 s old): it is every line received within ``post_h_first_batch_s`` of the first line
@@ -449,28 +449,37 @@ class Runner:
         HOST_REVIEW_4 B3: where the port reports its input backlog (``in_waiting``, read after every line), the first
         batch also runs to the first line after the write that left the backlog empty: a slow reader (pyserial reads
         one byte at a time) can stretch one read-out's stamps past the 60 ms window, but every line before that drain
-        was already waiting in the driver. Until that drain is seen, no frame counts as after the H (a reader that
-        never drains leaves the watch unverified: never clean)."""
+        was already waiting in the driver.
+
+        HOST_REVIEW_5 A2: until that drain is seen, frames are not placed after the H. Past
+        :func:`post_h_drain_cap_s` after the first line (or at the watch's end, ``end``) with no drain seen, the frames
+        past the fixed window are returned anyway with ``placed`` False: STILL DRIVEN (H and ``J<joint> 0`` re-sent)
+        is judged on them, as before the backlog rule (a false re-send is harmless), but they never make the watch
+        clean. Returns ``(frames, placed)``."""
         ph = self.post_h
         if ph is None or ph["t1"] is None:
-            return []
+            return [], True
         after = ph["t1"] + float(self.s.post_h_first_batch_s)
+        placed = True
         if getattr(self.link, "backlog_known", False):
             td = ph.get("t_drain")
             if td is None:
                 td = self.link.first_drain_after(ph["t_w"])
-                if td is None:
-                    return []
+            if td is None:
+                if not (end or (now is not None and now >= ph["t1"] + post_h_drain_cap_s(self.s))):
+                    return [], False
+                placed = False
+            else:
                 ph["t_drain"] = td
-            after = max(after, td)
+                after = max(after, td)
         frames = [f for f in self.state.samples.get(n, ()) if f[0] > after]
-        return frames[int(self.s.post_h_skip_frames):]
+        return frames[int(self.s.post_h_skip_frames):], placed
 
     def _post_h_service(self, now: float) -> None:
         ph = self.post_h
         if ph is None:
             return
-        driven = [n for n in L.HIPS_KNEES if self._driven_after(n)]
+        driven = [n for n in L.HIPS_KNEES if self._driven_after(n, now)]
         if driven and now - ph["last_resend"] >= 0.1:
             ph["dirty"] = True
             ph["last_resend"] = now
@@ -479,11 +488,17 @@ class Runner:
             for j in ph["jogged"]:
                 self.link.send_jog_stop(j)
             ph["until"] = now + self.s.post_h_watch_s
-            self.say(f"!!! STILL DRIVEN - CUT POWER: {driven} still drive after H (H re-sent) !!!")
+            unplaced = ph.get("t_drain") is None and getattr(self.link, "backlog_known", False)
+            self.say(f"!!! STILL DRIVEN - CUT POWER: {driven} still drive after H (H re-sent) !!!" if not unplaced else
+                     f"!!! STILL DRIVEN? - CUT POWER: {driven} drive in frames that arrived after the H but could not "
+                     "be placed after it (the port never drained): H re-sent !!!")
             self.recorder.event("still_driven", joints=driven)
         if now >= ph["until"]:
-            post = {n: self._post_h_frames(n) for n in L.HIPS_KNEES}
-            unverified = [n for n in L.HIPS_KNEES if not post[n]]
+            got = {n: self._post_h_frames(n, now, end=True) for n in L.HIPS_KNEES}
+            post = {n: v[0] for n, v in got.items()}
+            placed = all(v[1] for v in got.values())
+            # A2: frames that could not be placed after the H are judged for "still driven" but verify nothing
+            unverified = [n for n in L.HIPS_KNEES if not post[n] or not placed]
             # the latest post-H frame of a joint still shows it driven: never clean, even on one frame (the two-frame
             # rule only spares the STILL DRIVEN re-send a single corrupt frame mid-watch)
             last_driven = [n for n in L.HIPS_KNEES if post[n] and (post[n][-1][3] != 0 or post[n][-1][2] != 0)]
@@ -497,19 +512,22 @@ class Runner:
                     for j in ph["jogged"]:
                         self.link.send_jog_stop(j)
                     self.say(f"!!! H NOT VERIFIED: {last_driven} still showed EN / PWM in their last frame after the "
-                             "H: H re-sent, watching on; power cut at hand !!!")
+                             "H" + ("" if placed else " (frames that arrived after the H but could not be placed after "
+                                    "it: the port never drained)") + ": H re-sent, watching on; power cut at hand !!!")
                     self.recorder.event("post_h_extended", joints=last_driven)
                     return
                 self.say(f"!!! H NOT VERIFIED: {last_driven} still showed EN / PWM in their last frame after the H: "
                          "watch the legs, power cut at hand !!!")
             if unverified:
                 ph["dirty"] = True
-                never_drained = getattr(self.link, "backlog_known", False) and ph.get("t_drain") is None
-                if never_drained:              # review r5 M1: telemetry flowed, the reader never emptied the port
-                    ph["note"] = ph.get("note") or "the reader never drained the port's backlog after the H"
-                self.say(f"!!! H NOT VERIFIED: no telemetry after the H for {unverified}"
-                         + (" (the reader never drained the port's backlog after the H: the first batch never ended)"
-                            if never_drained else "") + ": watch the legs, power cut at hand !!!")
+                never_drained = not placed
+                if never_drained:              # review r5 M1 / A2: telemetry flowed, the reader never emptied the port
+                    ph["note"] = ph.get("note") or ("frames arrived after the H but could not be placed after it: the "
+                                                    "reader never drained the port's backlog")
+                self.say("!!! H NOT VERIFIED: " + (
+                    f"frames arrived after the H but could not be placed after it (the reader never drained the "
+                    f"port's backlog) for {unverified}" if never_drained else f"no telemetry after the H for {unverified}")
+                    + ": watch the legs, power cut at hand !!!")
             self.post_h_result = {"clean": not ph["dirty"], "driven": ph["driven"], "unverified": unverified,
                                   "jogged": sorted(ph["jogged"])}
             if ph.get("note"):
@@ -519,10 +537,10 @@ class Runner:
             self.recorder.event("post_h_watch", **self.post_h_result)
             self.post_h = None
 
-    def _driven_after(self, n: str) -> bool:
+    def _driven_after(self, n: str, now: float | None = None) -> bool:
         """Driven after the H: the joint's last TWO post-H frames (:meth:`_post_h_frames`) show EN 1 or PWM != 0
         (C11: one corrupted frame, which the parser can accept with a wrong PWM or EN, never reads as STILL DRIVEN)."""
-        fr = self._post_h_frames(n)
+        fr = self._post_h_frames(n, now)[0]
         if len(fr) < 2:
             return False
         a, b = fr[-2], fr[-1]                 # (t, raw, pwm, en, pos)

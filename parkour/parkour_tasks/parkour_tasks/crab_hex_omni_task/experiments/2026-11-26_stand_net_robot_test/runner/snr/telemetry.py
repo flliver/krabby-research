@@ -49,6 +49,23 @@ ERR_FWD_RE = re.compile(r"^ERR FWD (LEFT|RIGHT): line overflow")
 #: Python 3.13 (15.6 ms ticks) a batch read across a tick splits in two here: the soak stamps with perf_counter.
 #: The post-H watch does not chain batches (an undelayed stream would be one endless batch): see Runner._post_h_frames.
 BATCH_JOIN_S = 0.005
+#: one board frame (~50 Hz per board): only to size the undrained-stretch limit below
+FRAME_S = 0.05
+
+
+def post_h_drain_cap_s(s) -> float:
+    """HOST_REVIEW_5 A2: how long after the first line after an H the post-H watch waits to see the port drain
+    before it judges STILL DRIVEN on the frames past the ``post_h_first_batch_s`` window instead (anchored at that
+    first line, which can come up to a batch gap after the write). It stays above the slow read-outs the backlog
+    rule exists for (0.17 s at 20 us/byte, 0.28 s at 40)."""
+    return max(3.0 * float(s.post_h_first_batch_s), 0.3)
+
+
+def undrained_limit_s(s) -> float:
+    """HOST_REVIEW_5 B1: the longest stretch without a drain a post-H watch tolerates and still verifies: the watch,
+    less the frames it needs after the drain (the skipped ones plus two to judge). One limit for the runner's
+    unverified watch and the soak's never-drained note."""
+    return float(s.post_h_watch_s) - (int(s.post_h_skip_frames) + 2) * FRAME_S
 
 
 class Series:

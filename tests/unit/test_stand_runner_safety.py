@@ -2690,6 +2690,63 @@ def test_review_r5_m2_the_60_ms_floor_holds_when_every_line_is_a_drain(rig):
     assert r.wait_post_h() is True and not any("STILL DRIVEN" in x for x in con.log)
 
 
+# ---- HOST_REVIEW_5 A2: a watch that never sees a drain still re-sends H past the cap
+def _stream(r, tee, port, seconds, *, backlog, **kw):
+    """One frame set every ~50 ms for ``seconds``, each line read with ``backlog`` (before, after) bytes waiting."""
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        lines = _frame_lines(1, **kw)
+        _read(tee, port, lines, before_after=[backlog] * len(lines))
+        r.wait(0.05)
+
+
+def test_a2_a_never_draining_reader_with_a_driven_joint_resends_h_and_the_jog_stop(rig):
+    r, link, port0, con = rig
+    port = _ScriptPort()
+    tee = _scripted_tee(link, port)
+    n_h = port.lines().count("H")
+    r.tool_h("t", jogged=["FLHL"])
+    _stream(r, tee, port, 0.7, backlog=(900, 600), joint={"FLHL": {"en": 1, "pwm": 80}})
+    _stream(r, tee, port, 1.2, backlog=(900, 600))                     # then undriven, still never drained
+    r.wait_post_h()
+    assert r.post_h_result["clean"] is False and "FLHL" in r.post_h_result["driven"]
+    assert port.lines().count("H") - n_h > 3                        # past the 3 of the H itself: re-sent
+    assert "JFLHL 0" in port.lines()
+    assert any("could not be placed after it" in x for x in con.log)
+    assert "never drained" in r.post_h_result.get("note", "")
+
+
+def test_a2_a_drain_seen_after_the_cap_with_undriven_frames_is_clean(rig):
+    from snr.telemetry import post_h_drain_cap_s
+
+    r, link, port0, con = rig
+    r.s.post_h_watch_s = 1.0
+    port = _ScriptPort()
+    tee = _scripted_tee(link, port)
+    r.tool_h("t")
+    _stream(r, tee, port, post_h_drain_cap_s(r.s) + 0.15, backlog=(900, 600))   # past the cap, never drained
+    assert r.post_h is not None and r.post_h.get("t_drain") is None
+    _stream(r, tee, port, 0.1, backlog=(0, 0))                         # then the port drains
+    _stream(r, tee, port, 0.4, backlog=(0, 0))
+    assert r.wait_post_h() is True and not any("STILL DRIVEN" in x for x in con.log)
+
+
+def test_a2_a_watch_that_ends_before_the_cap_still_judges_and_resends(rig):
+    """post_h_watch_s 0.5 with post_h_first_batch_s 0.15: the cap (t1 + 0.45 s) lies past the watch's end; the
+    end-of-watch path judges the frames past the window and re-sends H once (extend-once), never clean."""
+    r, link, port0, con = rig
+    r.s.post_h_first_batch_s = 0.15
+    port = _ScriptPort()
+    tee = _scripted_tee(link, port)
+    n_h = port.lines().count("H")
+    r.tool_h("t", jogged=["FLHL"])
+    _stream(r, tee, port, 0.48, backlog=(900, 600), joint={"FLHL": {"en": 1, "pwm": 80}})
+    r.wait(0.1)
+    assert port.lines().count("H") - n_h > 3 and "JFLHL 0" in port.lines()
+    _stream(r, tee, port, 0.6, backlog=(900, 600))
+    assert r.wait_post_h() is False and "FLHL" in r.post_h_result["driven"]
+
+
 def test_review_r5_the_raw_writer_thread_writes_without_a_flush(tmp_path):
     from snr.recorder import Recorder
 
