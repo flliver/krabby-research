@@ -116,10 +116,9 @@ install -m 0644 /opt/krabby-fleet-service/src/systemd/krabby-fleet-service.servi
 install -m 0644 /opt/krabby-fleet-service/src/deploy/coturn.service /etc/systemd/system/krabby-coturn.service
 /usr/bin/pip3.11 install --quiet --upgrade /opt/krabby-fleet-service/src
 
-TURN_AUTH_SECRET_VALUE="\$(aws secretsmanager get-secret-value \\
-  --secret-id '${TURN_AUTH_SECRET_ARN}' \\
-  --region '${AWS_REGION_EFFECTIVE}' \\
-  --query SecretString --output text)"
+# Single-line aws invocations: SSM Run Command has mangled \\-continuations
+# into "Unknown options:  ,  ," on aws-cli v2 (cold instances).
+TURN_AUTH_SECRET_VALUE="\$(aws secretsmanager get-secret-value --secret-id '${TURN_AUTH_SECRET_ARN}' --region '${AWS_REGION_EFFECTIVE}' --query SecretString --output text)"
 
 # coturn runs as turnserver and must traverse /etc/krabby-fleet to read
 # turnserver.conf. Keep the directory world-executable (0755) so that works;
@@ -132,11 +131,7 @@ chmod 0755 /etc/krabby-fleet
 
 # Render coturn conf (shared HMAC secret + public EIP for relay candidates).
 umask 027
-sed -e "s|__TURN_AUTH_SECRET__|\${TURN_AUTH_SECRET_VALUE}|g" \\
-    -e "s|__TURN_REALM__|${DOMAIN_NAME}|g" \\
-    -e "s|__TURN_EXTERNAL_IP__|${PUBLIC_IP}|g" \\
-    /opt/krabby-fleet-service/src/deploy/turnserver.conf.in \\
-    > /etc/krabby-fleet/turnserver.conf
+sed -e "s|__TURN_AUTH_SECRET__|\${TURN_AUTH_SECRET_VALUE}|g" -e "s|__TURN_REALM__|${DOMAIN_NAME}|g" -e "s|__TURN_EXTERNAL_IP__|${PUBLIC_IP}|g" /opt/krabby-fleet-service/src/deploy/turnserver.conf.in > /etc/krabby-fleet/turnserver.conf
 chmod 0640 /etc/krabby-fleet/turnserver.conf
 # turnserver package user needs read access to the conf.
 if id turnserver >/dev/null 2>&1; then
@@ -175,14 +170,10 @@ export FLEET_SERVICE_URL="http://127.0.0.1:8080"
 /usr/local/bin/npm ci
 /usr/local/bin/npm run build
 bash scripts/assemble-standalone.sh /opt/krabby-fleet-portal-src /opt/krabby-fleet-portal
-install -m 0644 /opt/krabby-fleet-portal-src/systemd/krabby-fleet-portal.service \\
-  /etc/systemd/system/krabby-fleet-portal.service
+install -m 0644 /opt/krabby-fleet-portal-src/systemd/krabby-fleet-portal.service /etc/systemd/system/krabby-fleet-portal.service
 chown -R krabby-fleet:krabby-fleet /opt/krabby-fleet-portal
 
-AUTH_SECRET_VALUE="\$(aws secretsmanager get-secret-value \\
-  --secret-id '${PORTAL_AUTH_SECRET_ARN}' \\
-  --region '${AWS_REGION_EFFECTIVE}' \\
-  --query SecretString --output text)"
+AUTH_SECRET_VALUE="\$(aws secretsmanager get-secret-value --secret-id '${PORTAL_AUTH_SECRET_ARN}' --region '${AWS_REGION_EFFECTIVE}' --query SecretString --output text)"
 umask 027
 cat > /etc/krabby-fleet/portal.env <<ENV
 AUTH_SECRET=\${AUTH_SECRET_VALUE}
