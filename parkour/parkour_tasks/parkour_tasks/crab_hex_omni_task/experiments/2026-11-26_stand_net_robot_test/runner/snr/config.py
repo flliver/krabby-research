@@ -266,6 +266,35 @@ RETIRED = {
 }
 
 
+_WINDOWS = os.name == "nt"
+
+
+def replace_durably(src, dst) -> None:
+    """``os.replace`` whose rename survives power loss (round 7 review: the temp file was fsynced but the rename
+    could sit in the file system's journal for seconds). Windows: ``MoveFileExW`` with ``MOVEFILE_WRITE_THROUGH``
+    (returns only once the move is on disk); elsewhere ``os.replace`` then an fsync of the directory."""
+    src, dst = os.fspath(src), os.fspath(dst)
+    if _WINDOWS:
+        _win_move_write_through(src, dst)
+        return
+    os.replace(src, dst)
+    fd = os.open(os.path.dirname(os.path.abspath(dst)) or ".", os.O_RDONLY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def _win_move_write_through(src: str, dst: str) -> None:
+    import ctypes  # noqa: PLC0415  (Windows only)
+
+    k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    k32.MoveFileExW.argtypes = (ctypes.c_wchar_p, ctypes.c_wchar_p, ctypes.c_uint32)
+    k32.MoveFileExW.restype = ctypes.c_int
+    if not k32.MoveFileExW(src, dst, 0x1 | 0x8):     # MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH
+        raise ctypes.WinError(ctypes.get_last_error())
+
+
 @dataclass
 class Session:
     """Per-session values. ``strokes`` = the six ``KNEE ... travel=`` values of B1's full C (required)."""
@@ -311,7 +340,7 @@ class Session:
                     fh.write(data)
                     fh.flush()
                     os.fsync(fh.fileno())
-                os.replace(tmp, self.path)
+                replace_durably(tmp, self.path)
                 self.write_error = None
             except Exception as exc:  # noqa: BLE001
                 self.write_error = f"{type(exc).__name__}: {exc}"
@@ -319,9 +348,10 @@ class Session:
     def flush(self, timeout: float = 5.0) -> bool:
         """Wait (at most ``timeout``) for the last save to reach the disk."""
         w = self._writer
-        if w is not None:
-            w.join(timeout)
-        return self._writer is None or not self._writer.is_alive()
+        if w is None:
+            return True
+        w.join(timeout)
+        return not w.is_alive()
 
     def stroke_problems(self) -> tuple[list, list]:
         """``(refuse, warn)`` messages: refuse if a stroke is missing or outside 745-825, warn outside 765-801."""

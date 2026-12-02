@@ -532,6 +532,15 @@ def rehome(s: Session, tries: int = 3, *, case: str) -> None:
     raise RuntimeError(f"re-home did not complete in {tries} tries")
 
 
+def summary_line(doc: dict) -> str:
+    """The run's first summary line. HOST_REVIEW_6 C (S6-2): a ramped-target re-home is PLAN-expected (D4), not an
+    accommodation, but it is named, so "accommodations none" never reads as "no home lost"."""
+    ramped = any(x.get("case") == "ramped_blocked_joint_aborts" for v in doc.get("rehomes", {}).values() for x in v)
+    return (f"A3: {doc['n_pass']}/{doc['n_checks']} checks pass; failed {doc['failed']}; accommodations "
+            f"{doc['accommodations'] or 'none'}" + ("; ramped-target home lost (PLAN-expected, D4)" if ramped else "")
+            + f"  ({doc['wall_s']} s)")
+
+
 def main_session(out: Path) -> dict:
     s = Session("main", out)
     c, h, p = s.child, s.host, s.host.plant
@@ -1088,15 +1097,12 @@ def _run(a, out: Path) -> int:
     # HOST_REVIEW_6 C (S6-2): every re-home, with its case; the ramped-target one is PLAN-expected (the firmware's
     # 1 s stall wins on a ramp: D4), so it is not an accommodation, but "no accommodation" must not read "no home lost"
     doc["rehomes"] = {k: v["rehomes"] for k, v in doc["sessions"].items() if v.get("rehomes")}
-    ramped = any(x.get("case") == "ramped_blocked_joint_aborts" for v in doc["rehomes"].values() for x in v)
     doc["standing_harness_settings"] = STANDING
     name = ("a3_rehearsal" + ("_batched" if a.batched else "") + (f"_load{a.load}" if a.load else "")
             + ("_forcedstall" if a.force_step_stall else "")
             + (f"_{'_'.join(a.only)}" if a.only else "") + (f"_{a.tag}" if a.tag else "") + ".json")
     (RUNNER / "results" / name).write_text(json.dumps(doc, indent=1, default=str) + "\n")
-    print(f"A3: {doc['n_pass']}/{doc['n_checks']} checks pass; failed {doc['failed']}; accommodations "
-          f"{doc['accommodations'] or 'none'}" + ("; ramped-target home lost (PLAN-expected, D4)" if ramped else "")
-          + f"  ({doc['wall_s']} s)")
+    print(summary_line(doc))
     print(f"A3: service-pass gaps (armed, worst session) {doc['service_gaps']['worst']}; floor 0.80 ramp "
           f"{doc['floor_080_ramp']}")
     return 0 if not doc["failed"] else 1

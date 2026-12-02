@@ -747,8 +747,16 @@ def c1_push(r, hip: str, knee: str, pwm: int, attempt: int, scale_before: float 
     if not r.wait_post_h():
         r.stop_and_ask(f"the last H was not clean ({r.post_h_result}): no next push until checked")
     r.require(f"Hand on the power cut, ready for the PWM {pwm} push?", why="operator not ready for a C1 push")
-    c1_mark_durable(r, hip[:2], pwm)
-    r._arm_link("C1 push")
+    leg = hip[:2]
+    had = pwm in r.session.results.get("c1_tried_unverified", {}).get(leg, [])
+    try:
+        c1_mark_durable(r, leg, pwm)
+        r._arm_link("C1 push")
+    except BaseException:
+        if not had:                          # round 7 review: this push was never sent: take back its own mark
+            c1_mark_try(r, leg, pwm, valid=True)
+            r.session.save()
+        raise
     r.monitor.armed = True
     with r.state.tapping(hip) as taps:          # every frame (HOST_REVIEW_3 B3): a read batch holds 3-8 of them
         r.jog_active = hip
@@ -996,22 +1004,34 @@ C1_MARK_FLUSH_S = 2.0
 
 def c1_mark_durable(r, leg: str, pwm: int) -> None:
     """HOST_REVIEW_6 A: mark ``pwm`` on ``leg`` tried-unverified and wait until session.json holds it, before the
-    link is armed: a hard kill (power loss, BSOD, taskkill /F) after the jog then never loses the mark. The wait runs
-    disarmed and services the link (no loop stall while armed); a write that has not landed in
-    :data:`C1_MARK_FLUSH_S`, or failed (``write_error``, e.g. a file held by antivirus), refuses the push with nothing
-    sent. A session with no file (``path`` None: unit tests only; ``stand_runner.py`` always loads one) has nothing
-    to wait for."""
+    link is armed: a hard kill or power loss after the jog then never loses the mark (the write is fsynced and its
+    rename written through: :func:`config.replace_durably`). The wait runs disarmed and services the link (no loop
+    stall while armed). A failed write (``write_error``, e.g. a file held by antivirus) is retried within the same
+    :data:`C1_MARK_FLUSH_S`; a write still pending or failing at its end stops the push with nothing of it sent (the
+    caller takes the mark back). A session with no file (``path`` None: unit tests only; ``stand_runner.py`` and A3
+    always load one) has nothing to wait for."""
     c1_mark_try(r, leg, pwm, valid=False)  # A1: a jog sent but never recorded (dirty watch, Hold) still counts
     r.session.save()
     if not getattr(r.session, "path", None):
         return
-    landed = r.wait(C1_MARK_FLUSH_S, until=lambda: r.session.flush(timeout=0), poll_s=0.002)
-    werr = getattr(r.session, "write_error", None)
-    if not landed or werr:
-        r.recorder.event("c1_mark_not_saved", leg=leg, pwm=pwm, landed=landed, error=werr)
-        raise Refused(f"C1 push PWM {pwm} on {leg}: its tried-unverified mark did not reach the session file "
-                      f"({'still writing after %gs' % C1_MARK_FLUSH_S if not landed else werr}); nothing was sent. "
-                      "Fix the disk or file (antivirus, indexer, full disk), then repeat the push")
+    deadline = time.monotonic() + C1_MARK_FLUSH_S
+    tries = 1
+    while True:
+        landed = r.wait(max(0.0, deadline - time.monotonic()), until=lambda: r.session.flush(timeout=0),
+                        poll_s=0.002)
+        werr = getattr(r.session, "write_error", None)
+        if landed and not werr:
+            return
+        if not landed or time.monotonic() + 0.15 >= deadline:     # room for the retry's write to land
+            break
+        r.wait(0.05)                           # a failed write: try again while the budget lasts
+        r.session.save()
+        tries += 1
+    r.recorder.event("c1_mark_not_saved", leg=leg, pwm=pwm, landed=landed, error=werr, tries=tries)
+    why = ("still writing" if not landed else "write failed") + (f", last error {werr}" if werr else "")
+    raise StopAndAsk(f"C1 push PWM {pwm} on {leg} not sent: its tried-unverified mark did not reach the session "
+                     f"file in {C1_MARK_FLUSH_S:g} s ({why}; {tries} tries). Fix the disk or file (antivirus, "
+                     f"indexer, full disk), then re-run 'c1 {leg}'")
 
 
 def c1_force_at(r, pwm: int) -> float | None:

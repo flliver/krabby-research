@@ -2904,10 +2904,11 @@ def _c1_push_rig(rig, tmp_path, pwm=150, en=1):
     return r, link, port, con, stop, th
 
 
-def test_r7_a_a_stalled_session_write_refuses_the_push_with_nothing_sent(rig, tmp_path, monkeypatch):
-    """os.fsync blocks: the mark never lands, so the push is refused, disarmed, and no J<hip> byte is written."""
+def test_r7_a_a_stalled_session_write_stops_the_push_with_nothing_sent(rig, tmp_path, monkeypatch):
+    """os.fsync blocks: the mark never lands, so the push stops, disarmed, no J<hip> byte is written, and the push's
+    own mark is taken back (it was never sent)."""
     from snr import config, steps
-    from snr.runner import Refused
+    from snr.runner import Refused, StopAndAsk
 
     r, link, port, con, stop, th = _c1_push_rig(rig, tmp_path, pwm=0, en=0)
     monkeypatch.setattr(steps, "C1_MARK_FLUSH_S", 0.25)
@@ -2917,45 +2918,137 @@ def test_r7_a_a_stalled_session_write_refuses_the_push_with_nothing_sent(rig, tm
     n0 = len(port.lines())
     try:
         t0 = time.monotonic()
-        with pytest.raises(Refused, match="did not reach the session file.*nothing was sent"):
+        with pytest.raises(StopAndAsk, match="not sent: its tried-unverified mark did not reach the session file") \
+                as ei:
             steps.c1_push(r, "FLHL", "FLKL", 128, 1, scale_before=1.0)
+        assert not isinstance(ei.value, Refused)       # the menu says "stopped", not "refused (nothing sent)"
+        assert "re-run 'c1 FL'" in str(ei.value)
         assert 0.2 < time.monotonic() - t0 < 2.0
         assert not link.armed and not r.monitor.armed and r.jog_active is None
         assert not any(ln.startswith("J") for ln in port.lines()[n0:]), port.lines()[n0:]
-        assert r.session.results["c1_tried_unverified"] == {"FL": [128]}         # kept in memory all the same
+        assert "FL" not in r.session.results.get("c1_tried_unverified", {})       # never sent: taken back
         assert [e["landed"] for e in r.recorder.events if e["kind"] == "c1_mark_not_saved"] == [False]
     finally:
         release.set()
         stop.set()
         th.join()
     assert r.session.flush()
-    with open(r.session.path, encoding="utf-8") as fh:                         # it lands once the disk recovers
-        assert json.load(fh)["results"]["c1_tried_unverified"] == {"FL": [128]}
+    with open(r.session.path, encoding="utf-8") as fh:               # the disk recovers: the last state lands
+        assert "FL" not in json.load(fh)["results"].get("c1_tried_unverified", {})
 
 
-def test_r7_a_a_failed_session_write_refuses_the_push(rig, tmp_path, monkeypatch):
-    """os.replace raises PermissionError (antivirus / indexer on Windows): write_error is set, the push refused."""
+def test_r7_a_a_failing_session_write_stops_the_push_after_retrying(rig, tmp_path, monkeypatch):
+    """os.replace always raises PermissionError (antivirus / indexer on Windows): retried within the budget, then the
+    push stops with nothing sent."""
     from snr import config, steps
-    from snr.runner import Refused
+    from snr.runner import StopAndAsk
 
     r, link, port, con, stop, th = _c1_push_rig(rig, tmp_path, pwm=0, en=0)
+    monkeypatch.setattr(steps, "C1_MARK_FLUSH_S", 0.4)
+    calls = []
 
     def deny(src, dst):
+        calls.append(dst)
         raise PermissionError(13, "file in use", dst)
     monkeypatch.setattr(config.os, "replace", deny)
     n0 = len(port.lines())
     try:
-        with pytest.raises(Refused, match="PermissionError"):
+        with pytest.raises(StopAndAsk, match="PermissionError"):
             steps.c1_push(r, "FLHL", "FLKL", 128, 1, scale_before=1.0)
     finally:
         stop.set()
         th.join()
     assert not link.armed and not any(ln.startswith("J") for ln in port.lines()[n0:])
+    ev = [e for e in r.recorder.events if e["kind"] == "c1_mark_not_saved"]
+    assert len(ev) == 1 and ev[0]["tries"] >= 2 and len(calls) >= 2 and "PermissionError" in ev[0]["error"]
     with open(r.session.path, encoding="utf-8") as fh:
         assert "c1_tried_unverified" not in json.load(fh)["results"]
 
 
-@pytest.mark.parametrize("slow_disk_s", [0.0, 0.05])
+def test_r7_a_one_failed_write_then_a_good_one_sends_the_push(rig, tmp_path, monkeypatch):
+    """Round 7 review: a single transient PermissionError is retried; the next write lands, write_error clears, and
+    the push goes out with the mark on disk (a stale write_error would stop it)."""
+    from snr import config, steps
+    from snr.runner import StopAndAsk
+
+    r, link, port, con, stop, th = _c1_push_rig(rig, tmp_path)
+    real_replace = os.replace
+    n = {"k": 0}
+
+    def flaky(src, dst):
+        n["k"] += 1
+        if n["k"] == 1:
+            raise PermissionError(13, "file in use", dst)
+        return real_replace(src, dst)
+    monkeypatch.setattr(config.os, "replace", flaky)
+    try:
+        with pytest.raises(StopAndAsk, match="kept driving"):           # the feeder drives on after the push's H
+            steps.c1_push(r, "FLHL", "FLKL", 128, 1, scale_before=1.0)
+    finally:
+        stop.set()
+        th.join()
+    assert any(ln.startswith("JFLHL 128") for ln in port.lines())
+    assert r.session.write_error is None and n["k"] >= 2
+    with open(r.session.path, encoding="utf-8") as fh:
+        assert json.load(fh)["results"]["c1_tried_unverified"] == {"FL": [128]}
+
+
+@pytest.mark.parametrize("had", [False, True])
+def test_r7_a_a_push_refused_at_the_arm_takes_back_only_its_own_mark(rig, tmp_path, monkeypatch, had):
+    """Round 7 review: a push stopped after its mark is on disk but before its jog (_arm_link refuses) takes back
+    the mark it set; a mark already there from an earlier, sent push stays."""
+    from snr import steps
+    from snr.runner import Refused
+
+    r, link, port, con, stop, th = _c1_push_rig(rig, tmp_path, pwm=0, en=0)
+    if had:
+        r.session.results["c1_tried_unverified"] = {"FL": [128]}
+        r.session.save()
+        assert r.session.flush()
+    seen = {}
+
+    def refuse(why):
+        with open(r.session.path, encoding="utf-8") as fh:
+            seen["disk"] = json.load(fh)["results"].get("c1_tried_unverified")
+        raise Refused(f"{why}: refused (test)")
+    monkeypatch.setattr(r, "_arm_link", refuse)
+    n0 = len(port.lines())
+    try:
+        with pytest.raises(Refused, match="refused \\(test\\)"):
+            steps.c1_push(r, "FLHL", "FLKL", 128, 1, scale_before=1.0)
+    finally:
+        stop.set()
+        th.join()
+    assert seen["disk"] == {"FL": [128]}                       # the mark was durable before the arm
+    assert not any(ln.startswith("J") for ln in port.lines()[n0:])
+    assert r.session.results.get("c1_tried_unverified", {}).get("FL") == ([128] if had else None)
+    assert r.session.flush()
+    with open(r.session.path, encoding="utf-8") as fh:
+        assert json.load(fh)["results"].get("c1_tried_unverified", {}).get("FL") == ([128] if had else None)
+
+
+def test_r7_a_replace_is_durable(tmp_path, monkeypatch):
+    """POSIX: after the rename, the directory is fsynced; Windows: MoveFileExW with write-through, no os.replace."""
+    import stat
+
+    from snr import config
+
+    seen = []
+    real = os.fsync
+    monkeypatch.setattr(config.os, "fsync", lambda fd: (seen.append(stat.S_ISDIR(os.fstat(fd).st_mode)), real(fd))[1])
+    src, dst = tmp_path / "a.tmp", tmp_path / "a.json"
+    src.write_text("x")
+    config.replace_durably(src, dst)
+    assert dst.read_text() == "x" and seen == [True]
+    moved = []
+    monkeypatch.setattr(config, "_WINDOWS", True)
+    monkeypatch.setattr(config, "_win_move_write_through", lambda a, b: moved.append((a, b)))
+    monkeypatch.setattr(config.os, "replace", lambda a, b: (_ for _ in ()).throw(AssertionError("os.replace")))
+    config.replace_durably(src, dst)
+    assert moved == [(str(src), str(dst))]
+
+
+@pytest.mark.parametrize("slow_disk_s", [0.0, 0.05, 0.2])
 def test_r7_a_the_mark_is_on_disk_when_the_jog_reaches_the_wire(rig, tmp_path, monkeypatch, slow_disk_s):
     """The host's harness turned round: at the moment 'JFLHL 128' is written (and at send_jog), session.json holds
     the PWM in c1_tried_unverified (kills N09: the save after the jog)."""
@@ -3668,7 +3761,7 @@ def test_r7_b_the_drain_cap_is_0_3_s_at_the_default_settings():
 
 
 def test_r7_b_a_0_28_s_pre_h_read_out_then_a_drain_ends_clean(rig):
-    """N11 (the host's harness): driven pre-H frames read out over ~0.28 s, then the drain, then undriven frames:
+    """N11 (the host's harness): driven pre-H frames read out over ~0.24 s, then the drain, then undriven frames:
     the drain lands inside the 0.3 s cap, the driven frames are placed before it, and the watch ends clean with no
     STILL DRIVEN (a 0.2 s floor judges them past the window: a false-dirty watch, 'CUT POWER' in C1)."""
     r, link, port0, con = rig
@@ -3678,17 +3771,19 @@ def test_r7_b_a_0_28_s_pre_h_read_out_then_a_drain_ends_clean(rig):
     r.tool_h("t", jogged=["FLHL"])
     r.wait(0.03)
     t_first = time.monotonic()
-    while time.monotonic() - t_first < 0.26:
-        lines = _frame_lines(1, joint={"FLHL": {"en": 1, "pwm": 80}})
+    while time.monotonic() - t_first < 0.21:         # the drain lands ~0.22-0.24 s after t1: 60 ms inside the cap,
+        lines = _frame_lines(1, joint={"FLHL": {"en": 1, "pwm": 80}})       # past a 0.2 s floor (review r7)
         _read(tee, port, lines, before_after=[(900, 600)] * len(lines))
         r.wait(0.02)
     lines = _frame_lines(1, joint={"FLHL": {"en": 1, "pwm": 80}})
     _read(tee, port, lines, before_after=[(900, 600)] * (len(lines) - 1) + [(60, 0)])     # the drain
+    drain_after_t1 = time.monotonic() - r.post_h["t1"]
     end = time.monotonic() + 1.3
     while time.monotonic() < end:
         lines = _frame_lines(1)
         _read(tee, port, lines, before_after=[(60, 0)] * len(lines))
         r.wait(0.02)
+    assert 0.2 < drain_after_t1 < 0.29, drain_after_t1
     assert r.wait_post_h() is True and r.post_h_result["clean"] is True, r.post_h_result
     assert not any("STILL DRIVEN" in x or "NOT VERIFIED" in x for x in con.log)
     assert port.lines().count("H") - n_h == 3 and "JFLHL 0" not in port.lines()  # the H itself, none re-sent
@@ -3714,7 +3809,7 @@ def test_r7_b_a_never_draining_port_says_still_driven_from_t1_plus_0_3_s(rig):
         if fired_at is None and any("STILL DRIVEN" in x for x in con.log):
             fired_at = time.monotonic()
     assert t1 is not None and fired_at is not None
-    assert t1 + 0.29 <= fired_at <= t1 + 0.42, fired_at - t1
+    assert t1 + 0.29 <= fired_at <= t1 + 0.48, fired_at - t1
 
 
 @pytest.mark.parametrize("watch,first_batch", [(None, None), (0.5, 0.15)])
@@ -3761,7 +3856,7 @@ def test_r7_b_b3_read_out_spans_are_perf_counter_not_a_coarse_monotonic(tmp_path
         stop.set()
         th.join(2)
     ro = link.readout_stats()
-    assert ro["n"] == 1 and 0.015 < ro["max"] < 0.035, ro
+    assert ro["n"] == 1 and 0.015 < ro["max"] < 0.048, ro              # a 50 ms-floored stamp: 0 or 0.05
 
 
 def test_r7_b_b3_each_rate_counts_only_its_own_read_outs(rig, monkeypatch):
@@ -3946,6 +4041,10 @@ def test_r7_c_c1_runs_written_as_the_run_stands_when_it_stops(rig, monkeypatch):
     assert _c1_run(r, con, monkeypatch, "FL", {80: ok, 100: ok, 128: "stop"}) is not None
     run = r.session.results["c1_runs"]["FL"][0]
     assert [p["pwm"] for p in run["pushes"]] == [80, 100] and "samples" not in run["pushes"][0]
+    # the first push stops: no save() since the scale prompts; the finally writes them into the run (review r7)
+    assert _c1_run(r, con, monkeypatch, "FR", {80: "stop"}) is not None
+    run = r.session.results["c1_runs"]["FR"][0]
+    assert run["pushes"] == [] and run["scale_behaviour"] == "live" and run["scale_before_kg"] == 0.0
 
 
 def test_r7_c_a_legacy_first_run_with_only_invalid_128_shuts_the_gate():

@@ -860,3 +860,35 @@ def test_r7_b_c_a_rehome_retry_is_listed_and_every_rehome_has_its_case(monkeypat
     assert s.results["rehomes"] == [{"case": "ramped_blocked_joint_aborts", "tries": 2}]
     assert s0.results["rehomes"] == [{"case": "step_target_pre_stall_before_firmware_stall", "tries": 1}]
     assert "accommodations" not in s0.results
+
+
+def test_r7_c_a_residual_redo_first_abort_h_bound_is_0_3_s(monkeypatch):
+    """Round 7 review: the first abort's H 0.4 s after its ABORT line already fails (a 1.0 s bound would pass it)."""
+    import sys
+
+    mod = _rehearse()
+    try:
+        monkeypatch.setattr(mod, "BATCHED", True)
+        monkeypatch.setattr(mod, "time", _NoSleepTime())
+        called = []
+        s = _session(mod, ["SAY ABORT -> H sent: residual: FLHL 0.26"], h_delay=0.4)
+        ok = s.abort_case("k", "bridge", lambda: None, rearm=False, residual_retry=lambda: called.append(1))
+    finally:
+        sys.modules.pop("a3_rehearse_t", None)
+    assert ok is False and not called
+
+
+def test_r7_c_a3_summary_names_a_ramped_target_home_loss():
+    import sys
+
+    mod = _rehearse()
+    try:
+        base = {"n_pass": 55, "n_checks": 55, "failed": [], "accommodations": {}, "wall_s": 1.0}
+        ramped = mod.summary_line({**base, "rehomes": {"main": [{"case": "ramped_blocked_joint_aborts", "tries": 1}]}})
+        step = mod.summary_line({**base, "rehomes": {"main": [{"case": "step_target_pre_stall_before_firmware_stall",
+                                                              "tries": 1}]}})
+        none = mod.summary_line(base)
+    finally:
+        sys.modules.pop("a3_rehearse_t", None)
+    assert "accommodations none; ramped-target home lost (PLAN-expected, D4)" in ramped
+    assert "home lost" not in step and "home lost" not in none
