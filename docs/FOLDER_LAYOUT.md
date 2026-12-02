@@ -296,6 +296,8 @@ reference stamp).
 - [RUNTIME_ARCHITECTURE.md](RUNTIME_ARCHITECTURE.md) -- runtime architecture diagram (HAL, inference, containers).
 - [HAL_GUIDE.md](HAL_GUIDE.md) -- Hardware Abstraction Layer guide.
 - [SENSOR_INTERFACE.md](SENSOR_INTERFACE.md) -- GStreamer multi-sensor interface (HAL).
+- [TOF_LEG_CAMERAS.md](TOF_LEG_CAMERAS.md) -- ToF leg cameras: sim, Orin, teleop, S3 validation index.
+- [SEN0581_SETUP.md](SEN0581_SETUP.md) -- SEN0581 ToF bring-up on Jetson (udev / serial map).
 - [DATA_COLLECTOR.md](DATA_COLLECTOR.md) -- HAL data collector (rosbag2 / mcap).
 - [CAMERA_RECORDINGS.md](CAMERA_RECORDINGS.md) -- fleet camera recordings: S3 download, replay/decode, training use.
 - [JETSON_DEPLOYMENT.md](JETSON_DEPLOYMENT.md) -- Jetson deployment guide.

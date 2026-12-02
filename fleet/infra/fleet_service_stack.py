@@ -230,7 +230,9 @@ class FleetServiceStack(Stack):
             "mkdir -p /etc/caddy /etc/krabby-fleet /opt/krabby-fleet-service "
             "/opt/krabby-fleet-portal /opt/krabby-fleet-portal-src /var/lib/caddy",
             "chown caddy:caddy /var/lib/caddy",
-            "chown root:krabby-fleet /etc/krabby-fleet && chmod 0750 /etc/krabby-fleet",
+            # 0755 so turnserver can traverse to turnserver.conf; secret files
+            # are still 0640 (set by push-fleet-apps.sh).
+            "chown root:krabby-fleet /etc/krabby-fleet && chmod 0755 /etc/krabby-fleet",
             # Provisioning-time config (this stack's domainName), not app
             # code -- baked in here rather than shipped as a repo artifact,
             # since it's specific to this deployment.

@@ -156,6 +156,13 @@ Secrets Manager). The fleet service mints per-session credentials
 default TTL 1h) and returns them from `GET /api/teleop/ice-servers` together
 with Google public STUN.
 
+`push-fleet-apps.sh` writes `/etc/krabby-fleet/turnserver.conf` as
+`root:turnserver` mode `0640` and keeps `/etc/krabby-fleet` mode `0755` so the
+`turnserver` user can traverse the directory and read the conf. Secret env files
+in that directory stay `0640` (not world-readable). If coturn cannot read the
+conf it falls back to package defaults and may advertise a **private** relay IP,
+which breaks public-internet teleop.
+
 ### Force-relay verification
 
 To confirm TURN works when direct ICE fails:

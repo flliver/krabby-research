@@ -121,6 +121,15 @@ TURN_AUTH_SECRET_VALUE="\$(aws secretsmanager get-secret-value \\
   --region '${AWS_REGION_EFFECTIVE}' \\
   --query SecretString --output text)"
 
+# coturn runs as turnserver and must traverse /etc/krabby-fleet to read
+# turnserver.conf. Keep the directory world-executable (0755) so that works;
+# secret files below stay mode 0640 (not world-readable). A prior 0750
+# root:krabby-fleet layout made turnserver fall back to package defaults and
+# advertise a private relay IP.
+mkdir -p /etc/krabby-fleet
+chown root:krabby-fleet /etc/krabby-fleet
+chmod 0755 /etc/krabby-fleet
+
 # Render coturn conf (shared HMAC secret + public EIP for relay candidates).
 umask 027
 sed -e "s|__TURN_AUTH_SECRET__|\${TURN_AUTH_SECRET_VALUE}|g" \\

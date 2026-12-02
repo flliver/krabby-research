@@ -2,10 +2,13 @@
 
 This guide covers **fleet camera (and proprioception) recordings**: how segments are written on the robot, uploaded to S3, downloaded for offline use, **replayed** with the committed H.265 decode tool, and consumed for training or analysis.
 
+ToF leg-camera index (sim → Orin → teleop → this path): [TOF_LEG_CAMERAS.md](TOF_LEG_CAMERAS.md).
+
 Operator / format detail lives elsewhere — this doc does not restate the full collector contract:
 
 - [DATA_COLLECTOR.md](DATA_COLLECTOR.md) — topics, rates, H.265 encode, bag rotation
 - [SENSOR_INTERFACE.md](SENSOR_INTERFACE.md) — catalog cameras and channels
+- [SEN0581_SETUP.md](SEN0581_SETUP.md) — physical ToF cameras on Orin
 - [JETSON_DEPLOYMENT.md](JETSON_DEPLOYMENT.md) — enabling collector / offload on a kit
 - [PUBLISHING.md](PUBLISHING.md) — locomotion `release-latest` (must include `krabby-data-collection`)
 - [fleet/ENROLL.md](../fleet/ENROLL.md) — device cert via on-device CSR (`krabby enroll`)
@@ -96,7 +99,7 @@ Skip if segments already appear in S3. Short checklist; details in [JETSON_DEPLO
 1. Release locomotion image includes pinned `krabby-data-collection` (`release/*` promotes `release-latest`; `main` alone does not).
 2. `/etc/krabby/locomotion.json`: `"data_collector": true`, `"bags_offload": true`.
 3. IoT config has `credential_endpoint`, `bags_bucket`, `bags_role_alias` (re-enroll or hand-edit).
-4. Drive ≥ one closed segment (~5 min); wait until teleop ends if you need upload to proceed.
+4. Drive ≥ one closed segment (~5 min). Offload **pauses while the teleop edge WebSocket is connected** (HAL dials the edge whenever locomotion is started with teleop); closing the browser alone may not resume upload — stop the teleop edge / locomotion session if segments are stuck local.
 
 Host bags dir: `/var/krabby/bags` → container `/data/krabby_bags`.
 
