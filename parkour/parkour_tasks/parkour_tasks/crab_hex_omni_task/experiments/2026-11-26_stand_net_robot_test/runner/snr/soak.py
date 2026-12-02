@@ -38,7 +38,7 @@ import threading
 import time
 from pathlib import Path
 
-from .telemetry import BATCH_JOIN_S, GapHist, RobotState, quantiles, starts_a_line, undrained_limit_s
+from .telemetry import BATCH_JOIN_S, GapHist, LineJoiner, RobotState, quantiles, undrained_limit_s
 
 #: fw3's planned host-silence watchdog is about 0.75-1.0 s; the runner's own dead-link limit stays below it
 FW3_WATCHDOG_MIN_S = 0.75
@@ -100,16 +100,23 @@ def drain_intervals(rx) -> list:
 
 
 def undrained(rx, limit_s: float) -> dict:
-    """The drain-to-drain stretches against ``limit_s`` (``undrained_limit_s``): how many a post-H watch could not
-    verify through, and the longest; plus the time from the last drain to the end of the soak."""
-    iv = drain_intervals(rx)
+    """The stretches without a drain against ``limit_s`` (``undrained_limit_s``): between successive drains, and
+    (review r6) from the soak's first line to the first drain and from the last drain to the soak's end -- a reader
+    that drains early and then falls behind for good must show too. How many a post-H watch could not verify
+    through, and the longest."""
     dr = drains(rx)
     if not any(d is not None for d in dr):
         return {"n": 0, "note": "the port reports no backlog"}
-    last = max((row[0] for row, d in zip(rx, dr) if d), default=None)
-    tail = (rx[-1][0] - last) if (last is not None and rx) else None
-    return {"n": len(iv), "max_s": round(max(iv), 4) if iv else None, "limit_s": round(limit_s, 4),
-            "over_limit": sum(1 for x in iv if x > limit_s), "tail_s": None if tail is None else round(tail, 4)}
+    ts = [row[0] for row, d in zip(rx, dr) if d]
+    if not ts:
+        whole = rx[-1][0] - rx[0][0]
+        return {"n": 1, "max_s": round(whole, 4), "limit_s": round(limit_s, 4), "over_limit": int(whole > limit_s),
+                "head_s": round(whole, 4), "tail_s": round(whole, 4)}
+    head, tail = ts[0] - rx[0][0], rx[-1][0] - ts[-1]
+    iv = [b - a for a, b in zip(ts, ts[1:])]
+    every = [head] + iv + [tail]
+    return {"n": len(iv), "max_s": round(max(every), 4), "limit_s": round(limit_s, 4),
+            "over_limit": sum(1 for x in every if x > limit_s), "head_s": round(head, 4), "tail_s": round(tail, 4)}
 
 
 def analyse(rx, settings=None, svc=None) -> dict:
@@ -188,9 +195,10 @@ def analyse(rx, settings=None, svc=None) -> dict:
             notes.append("the port reports a backlog but it never read 0: the runner's post-H watch would never "
                          "verify (every H ends 'H NOT VERIFIED'): stop and ask")
         elif ud.get("over_limit"):
-            notes.append(f"{ud['over_limit']} of {ud['n']} stretches between drains were longer than "
-                         f"{ud['limit_s']:g} s (max {ud['max_s']:g} s): an H sent in one ends its post-H watch "
-                         "unverified ('frames arrived after the H but could not be placed'): stop and ask")
+            notes.append(f"{ud['over_limit']} stretch(es) without a drain (between drains, or before the first / "
+                         f"after the last: {ud['head_s']:g} / {ud['tail_s']:g} s) were longer than {ud['limit_s']:g} s "
+                         f"(max {ud['max_s']:g} s): an H sent in one ends its post-H watch unverified ('frames "
+                         "arrived after the H but could not be placed'): stop and ask")
         ip = implied["post_h_first_batch_s"]
         if ip is not None and ip > 0.15:
             notes.append(f"the read-outs imply post_h_first_batch_s {ip:g}, outside the settable 0.03-0.15: stop "
@@ -218,14 +226,12 @@ def soak(target, *, baud: int, seconds: float, out_dir, settings=None, say=print
     d = Path(out_dir) / f"{stamp}_soak"
     d.mkdir(parents=True, exist_ok=True)
     rx: list = []
-    dropped = [0]
     stop = threading.Event()
     log = open(d / "raw.log", "w", encoding="utf-8", buffering=1)      # written as it goes: a Ctrl-C keeps the run
     say(f"soak: opening {target} (receive only: nothing is sent; opening may reset FRONT) for {seconds:g} s")
     ser = target.open(baud=baud)
     err: list = []
-    part = [b"", 0.0]                        # a held partial line and when its first fragment came
-    discard = [False]                        # dropping the rest of a line up to its newline
+    joiner = LineJoiner(1.0, 4096)           # the tee's own partial-line rules (link.TeeSerial.readline)
     before = [None]                          # the backlog just before each read (a batch ending mid-line)
 
     def reader():
@@ -240,33 +246,10 @@ def soak(target, *, baud: int, seconds: float, out_dir, settings=None, say=print
                 err.append(f"{type(exc).__name__}: {exc}")
                 return
             if raw:
-                # R4-3 / HOST_REVIEW_5 E: the tee's rules (link.TeeSerial.readline): a read without a newline is held
-                # and joined to the next; one held over 1 s, or over 4096 B, is dropped with the rest of its line
-                # (an aged head's tail is kept only when it starts a line: a boot banner, a role tag, SENS/ERR/...)
+                # R4-3 / HOST_REVIEW_5 E: the tee's rules (telemetry.LineJoiner)
                 w_before = before[0]
-                now = time.perf_counter()
-                joined = False
-                if part[0]:
-                    if now - part[1] > 1.0:
-                        dropped[0] += 1
-                        if not starts_a_line(raw.decode("utf-8", errors="replace").strip()):
-                            discard[0] = True
-                    else:
-                        raw = part[0] + raw
-                        joined = True
-                    part[0] = b""
-                if discard[0]:
-                    if raw.endswith(b"\n"):
-                        discard[0] = False
-                    continue
-                if not raw.endswith(b"\n"):
-                    if len(raw) > 4096:
-                        dropped[0] += 1
-                        discard[0] = True
-                        continue
-                    if not joined:
-                        part[1] = now
-                    part[0] = raw
+                raw = joiner.feed(raw, time.perf_counter())
+                if raw is None:
                     continue
                 t = time.perf_counter()
                 try:
@@ -306,7 +289,7 @@ def soak(target, *, baud: int, seconds: float, out_dir, settings=None, say=print
     res = analyse(rx, settings, svc.stats()) if rx else {"lines": 0, "notes": ["no line received"],
                                                           "service_gaps_s": svc.stats()}
     res["reader_error"] = err[0] if err else None
-    res["partials_dropped"] = dropped[0]
+    res["partials_dropped"] = joiner.dropped
     res["target"] = str(target)
     (d / "soak.json").write_text(json.dumps(res, indent=1, default=str) + "\n")
     g = res.get("gaps_s", {})

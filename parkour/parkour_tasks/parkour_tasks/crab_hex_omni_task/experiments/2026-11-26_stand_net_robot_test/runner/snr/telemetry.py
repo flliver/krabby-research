@@ -50,7 +50,7 @@ ERR_FWD_RE = re.compile(r"^ERR FWD (LEFT|RIGHT): line overflow")
 #: Python 3.13 (15.6 ms ticks) a batch read across a tick splits in two here: the soak stamps with perf_counter.
 #: The post-H watch does not chain batches (an undelayed stream would be one endless batch): see Runner._post_h_frames.
 BATCH_JOIN_S = 0.005
-#: one board frame (~50 Hz per board): only to size the undrained-stretch limit below
+#: about one FRONT frame (~19.5 frames a second): only to size the undrained-stretch limit below
 FRAME_S = 0.05
 
 
@@ -58,6 +58,53 @@ def starts_a_line(text: str) -> bool:
     """HOST_REVIEW_5 E: whether ``text`` can be the start of a firmware line (a role tag, SENS / ERR / CAL / VER, or
     a boot line): the tail of a line whose head was dropped cannot, and is discarded up to its newline."""
     return classify(text, 0.0).kind != "other"
+
+
+class LineJoiner:
+    """R4-3 / HOST_REVIEW_5 E: whole lines from the port's reads, for the tee (``link.TeeSerial``) and the soak's reader
+    alike. A read without a newline (the 0.5 s read timeout inside a line) is held and joined to the next read, never
+    handed on alone. A held partial older than ``max_age_s`` (counted from its first fragment) is dropped; the line
+    its tail completes is then delivered only if it starts a line (:func:`starts_a_line`: a reset mid-line leaves the
+    boot banner, possibly behind a glitch fragment) -- a bare tail is dropped. A partial over ``max_len`` bytes is
+    dropped up to its newline. :meth:`feed` returns the whole line (bytes, newline included) or None."""
+
+    def __init__(self, max_age_s: float = 1.0, max_len: int = 4096):
+        self.max_age_s, self.max_len = float(max_age_s), int(max_len)
+        self.buf = b""
+        self.t0 = 0.0
+        self.dropped = 0
+        self.discard = False                     # dropping the rest of an over-long line, up to its newline
+        self.after_aged = False                  # the next whole line follows a dropped (aged) head
+
+    def feed(self, raw: bytes, now: float):
+        joined = False
+        if self.buf:
+            if now - self.t0 > self.max_age_s:
+                self.dropped += 1
+                self.after_aged = True
+            else:
+                raw = self.buf + raw
+                joined = True
+            self.buf = b""
+        if self.discard:
+            if raw.endswith(b"\n"):
+                self.discard = False
+            return None
+        if not raw.endswith(b"\n"):
+            if len(raw) > self.max_len:
+                self.dropped += 1
+                self.discard = True
+                self.after_aged = False
+                return None
+            if not joined:
+                self.t0 = now                    # the age counts from the line's first fragment
+            self.buf = raw
+            return None
+        if self.after_aged:
+            self.after_aged = False
+            if not starts_a_line(raw.decode("utf-8", errors="replace").strip()):
+                return None                      # the tail of the dropped head
+        return raw
 
 
 def post_h_drain_cap_s(s) -> float:
@@ -69,9 +116,10 @@ def post_h_drain_cap_s(s) -> float:
 
 
 def undrained_limit_s(s) -> float:
-    """HOST_REVIEW_5 B1: the longest stretch without a drain a post-H watch tolerates and still verifies: the watch,
-    less the frames it needs after the drain (the skipped ones plus two to judge). One limit for the runner's
-    unverified watch and the soak's never-drained note."""
+    """HOST_REVIEW_5 B1: the longest stretch without a drain a post-H watch tolerates and still verifies: the watch
+    (``post_h_watch_s``), less the frames it needs after the drain (``post_h_skip_frames`` plus two to judge). The
+    soak's never-drained note uses it; it is derived from the settings that bound the runner's own watch (whose
+    verdict is per joint: a joint with no frame placed after the H is unverified), so the two move together."""
     return float(s.post_h_watch_s) - (int(s.post_h_skip_frames) + 2) * FRAME_S
 
 
@@ -476,11 +524,14 @@ class GapHist:
                 return round((i + 1) * self.BIN_S, 4)       # the bin's upper edge: never under-reports
         return round(self.max, 4)
 
-    def stats(self) -> dict:
+    def stats(self, top: bool = False) -> dict:
+        """The distribution; with ``top`` the exact largest gaps too (the runner's exit event: A3 reads them)."""
         if not self.n:
             return {"n": 0}
         out = {"n": self.n, "p50": self._q(0.5), "p99": self._q(0.99), "p999": self._q(0.999),
-               "max": round(self.max, 4), "top": [round(x, 4) for x in sorted(self._top, reverse=True)]}
+               "max": round(self.max, 4)}
+        if top:
+            out["top"] = [round(x, 4) for x in sorted(self._top, reverse=True)]
         if self.limit_s is not None:
             out["over_limit"] = self.n_over_limit
             out["limit_s"] = self.limit_s

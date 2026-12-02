@@ -497,13 +497,11 @@ def test_c3_gap_hist_keeps_the_top_gaps_and_a3_reads_the_true_max():
         h.add(0.004)
     h.add(0.0137)                                       # a real 13.7 ms gap, under the 30 ms floor of the old list
     h.add(0.35)                                         # A3's SIGSTOP
-    st = h.stats()
+    assert "top" not in h.stats()                       # review r6: the console prints carry no top list
+    st = h.stats(top=True)
     assert st["top"][:2] == [0.35, 0.0137] and len(st["top"]) == GapHist.TOP_N
-    spec = importlib.util.spec_from_file_location("a3_rehearse_t", str(_runner_dir() / "a3" / "rehearse.py"))
-    mod = importlib.util.module_from_spec(spec)
-    sys.modules["a3_rehearse_t"] = mod
+    mod = _rehearse()
     try:
-        spec.loader.exec_module(mod)
         out = mod._service_gap_summary({"s": {"service_gaps": {"dist_armed": st}, "injected_stalls": 1},
                                         "t": {"service_gaps": {"dist_armed": GapHist(0.1).stats() | {"n": 0}}},
                                         "u": {"service_gaps": {"dist_armed": _hist([0.004] * 100 + [0.0072])}}})
@@ -520,10 +518,110 @@ def _hist(gaps):
     h = GapHist(0.1)
     for g in gaps:
         h.add(g)
-    return h.stats()
+    return h.stats(top=True)
 
 
 def _runner_dir():
     from tests.unit.stand_runner_support import RUNNER
 
     return RUNNER
+
+
+def _rehearse():
+    import importlib.util
+    import sys
+
+    spec = importlib.util.spec_from_file_location("a3_rehearse_t", str(_runner_dir() / "a3" / "rehearse.py"))
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules["a3_rehearse_t"] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+class _FakeChild:
+    def __init__(self, lines):
+        self.lines_out = list(lines)
+        self.sent = []
+
+    def send(self, x):
+        self.sent.append(x)
+
+    host = None
+
+    def expect(self, pat, timeout, answer=None):
+        import time
+
+        t = time.time()
+        if self.host is not None:
+            self.host.t0 = t                             # the runner's H for this abort, logged h_delay from now
+        return t, self.lines_out.pop(0)
+
+    def menu(self, *a, **kw):
+        pass
+
+
+class _FakeHost:
+    def __init__(self, h_delay):
+        import types
+
+        self.h_delay = h_delay
+        self.t0 = None
+        self.plant = types.SimpleNamespace(breakaway_pwm=60)
+        self.breakaway_pwm = 60
+
+    def runner_lines(self, since=0.0, prefix=None):
+        import time
+
+        if self.t0 is None:
+            return []
+        out = [(self.t0 + self.h_delay, "H")]
+        return [(t, ln) for t, ln in out if t >= since and (prefix is None or ln.startswith(prefix))]
+
+
+def _session(mod, lines, h_delay=0.0):
+    s = mod.Session.__new__(mod.Session)
+    s.name, s.results, s.child, s.host = "t", {"checks": {}}, _FakeChild(lines), _FakeHost(h_delay)
+    s.child.host = s.host
+    return s
+
+
+@pytest.mark.parametrize("batched", [False, True])
+def test_r6_c1_a3_residual_redo_only_when_batched(batched, monkeypatch):
+    """HOST_REVIEW_5 C1: an immediate run fails a case whose floor residual rule fired first; a batched one redoes
+    it (listed). No A3 run needed: the harness's own decision, with a fake runner and host."""
+    import sys
+
+    mod = _rehearse()
+    try:
+        monkeypatch.setattr(mod, "BATCHED", batched)
+        monkeypatch.setattr(mod.time, "sleep", lambda s: None)
+        res = "SAY ABORT -> H sent: residual: FLHL 0.26"
+        s = _session(mod, [res, "SAY ABORT -> H sent: bridge: floor envelope"])
+        called = []
+        ok = s.abort_case("k", "bridge", lambda: None, rearm=False, residual_retry=lambda: called.append(1))
+    finally:
+        sys.modules.pop("a3_rehearse_t", None)
+    assert ok is batched and bool(called) is batched
+    assert bool(s.results.get("accommodations")) is batched
+    if batched:
+        assert s.results["residual_redos"][0]["t_after_h"] == 0
+
+
+@pytest.mark.parametrize("forced", [False, True])
+def test_r6_c2_a3_fails_an_h_logged_late_after_the_abort_line(forced, monkeypatch):
+    import sys
+
+    mod = _rehearse()
+    try:
+        monkeypatch.setattr(mod, "FORCE_STEP_STALL", forced)
+        monkeypatch.setattr(mod.time, "sleep", lambda s: None)
+        s = _session(mod, ["SAY ABORT -> H sent: pre_stall: FLHL"], h_delay=0.6)
+        late = s.abort_case("rule_pre_stall_step_target", "pre_stall", lambda: None, rearm=False)
+        s2 = _session(mod, ["SAY ABORT -> H sent: err_line"], h_delay=0.6)
+        other = s2.abort_case("rule_err_line", "err_line", lambda: None, rearm=False)
+        s3 = _session(mod, ["SAY ABORT -> H sent: err_line"], h_delay=0.05)
+        prompt = s3.abort_case("rule_err_line", "err_line", lambda: None, rearm=False)
+    finally:
+        sys.modules.pop("a3_rehearse_t", None)
+    assert late is forced                    # the held-back case only, and only in the forced run
+    assert other is False and prompt is True

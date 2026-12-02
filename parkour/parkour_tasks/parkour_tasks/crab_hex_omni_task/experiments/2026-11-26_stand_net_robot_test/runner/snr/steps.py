@@ -197,6 +197,11 @@ def _readouts(r, mark: int = 0) -> dict:
     return fn(mark) if fn is not None else {"n": 0, "note": "no backlog reported"}
 
 
+def _readouts_lost(r, mark: int) -> int:
+    ro = getattr(r.link, "readouts", None)
+    return ro.lost(mark) if ro is not None else 0
+
+
 def _readout_mark(r) -> int:
     fn = getattr(r.link, "readout_mark", None)
     return fn() if fn is not None else 0
@@ -368,7 +373,7 @@ def b3(r, args=()) -> None:
                                                   for b in ("LEFT", "RIGHT")},
                     "batches": r.state.batch_stats(marks),
                     "readout_span_s": _readouts(r, ro_mark),
-                    "lost_values": r.state.lost(marks),     # E: a window longer than a series' cap is truncated
+                    "lost_values": r.state.lost(marks) + _readouts_lost(r, ro_mark),   # E: a truncated window
                     "board_hz": {b: (r.state.board_lines[b] - lines0[b]) / el for b in L.BOARDS},
                     "err_fwd": {b: r.state.err_fwd[b] - fwd0[b] for b in fwd0}}
         loop_gaps = []
@@ -978,6 +983,10 @@ def c1_force_at(r, pwm: int) -> float | None:
         return None
     best = None
     for leg, res in r.session.results.get("c1", {}).items():
+        # a session file written before round 6 keeps an unfinished re-run under "rerun": its tries count too
+        tried = [p for p in (res.get("rerun") or {}).get("pushes", []) if p.get("pwm") == pwm]
+        if tried and not any(p.get("valid") for p in tried):
+            return None
         for p in res.get("pushes", []):
             if p.get("pwm") == pwm and p.get("valid"):
                 best = p["scale_kg"] if best is None else max(best, p["scale_kg"])

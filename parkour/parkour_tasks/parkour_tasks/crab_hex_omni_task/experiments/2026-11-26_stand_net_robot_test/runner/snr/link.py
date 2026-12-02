@@ -29,7 +29,7 @@ import threading
 import time
 
 from . import layout
-from .telemetry import Series, quantiles, starts_a_line
+from .telemetry import LineJoiner, Series, quantiles
 
 
 class Disarmed(RuntimeError):
@@ -53,6 +53,16 @@ class TeeSerial:
     #: a held partial older than this is dropped (a reset mid-line must not glue the boot banner onto it)
     PARTIAL_MAX_AGE_S = 1.0
 
+    @property
+    def _partial_dropped(self) -> int:
+        jn = self.__dict__.get("_joiner")
+        return jn.dropped if jn is not None else 0
+
+    @property
+    def _discard_to_nl(self) -> bool:
+        jn = self.__dict__.get("_joiner")
+        return bool(jn is not None and jn.discard)
+
     def _get(self, name, default=None):
         return self.__dict__.get(name, default)
 
@@ -64,8 +74,9 @@ class TeeSerial:
 
         R4-3: a read that ends without a newline (the 0.5 s read timeout hit inside a line: a stall of 0.5-0.6 s
         sits under ``link_silence_s``) is held and joined to the next read, never handed on as a line of its own;
-        the SDK skips the empty read in between. A held partial older than ``PARTIAL_MAX_AGE_S`` is dropped, and an
-        over-long one is dropped together with the rest of its line (up to the next newline).
+        the SDK skips the empty read in between (:class:`telemetry.LineJoiner`, shared with the soak: an aged
+        partial is dropped and the line its tail completes kept only if it starts a line; an over-long one is
+        dropped up to its next newline).
 
         HOST_REVIEW_4 B3 (with ``on_backlog``): the port's input backlog is read BEFORE each read and after it. After
         the read, 0 means this line drained the driver. Before the read, fewer bytes waiting than the line turned out
@@ -82,31 +93,12 @@ class TeeSerial:
             return raw
         now = time.monotonic()
         pc = time.perf_counter()
-        part = self._get("_partial_buf")
-        joined = False
-        if part:
-            if now - self._get("_partial_t", now) > self.PARTIAL_MAX_AGE_S:
-                self._put("_partial_dropped", self._get("_partial_dropped", 0) + 1)
-                # HOST_REVIEW_5 E: the aged head is gone; its tail is no line of its own unless it starts one (a
-                # reset mid-line: the boot banner, a role tag, SENS / ERR / CAL / VER)
-                if not starts_a_line(raw.decode("utf-8", errors="replace").strip()):
-                    self._put("_discard_to_nl", True)
-            else:
-                raw = part + raw
-                joined = True
-            self._put("_partial_buf", b"")
-        if self._get("_discard_to_nl"):        # the rest of an over-long or aged line
-            if raw.endswith(b"\n"):
-                self._put("_discard_to_nl", False)
-            return b""
-        if not raw.endswith(b"\n"):
-            if len(raw) > self.PARTIAL_MAX:
-                self._put("_partial_dropped", self._get("_partial_dropped", 0) + 1)
-                self._put("_discard_to_nl", True)
-                return b""
-            if not joined:
-                self._put("_partial_t", now)    # the age counts from the line's first fragment
-            self._put("_partial_buf", raw)
+        jn = self._get("_joiner")
+        if jn is None:
+            jn = LineJoiner(self.PARTIAL_MAX_AGE_S, self.PARTIAL_MAX)
+            self._put("_joiner", jn)
+        raw = jn.feed(raw, now)
+        if raw is None:
             return b""
         t = now
         waiting = None

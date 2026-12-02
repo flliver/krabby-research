@@ -2973,7 +2973,7 @@ def test_b1_soak_a_real_undrained_stretch_is_noted():
     rows.sort(key=lambda x: x[0])
     a = analyse(rows, Settings())
     assert a["undrained"]["over_limit"] == 1 and a["undrained"]["max_s"] > undrained_limit_s(Settings())
-    assert any("stretches between drains were longer than" in n for n in a["notes"])
+    assert any("without a drain" in n for n in a["notes"])
 
 
 def test_b2_soak_a_crlf_line_one_byte_short_makes_the_previous_row_a_drain():
@@ -3308,3 +3308,199 @@ def test_m14_the_raw_queue_stays_at_its_cap_and_counts_drops(tmp_path, monkeypat
             rec.raw("RX", float(i), f"line {i}")
         assert len(rec._raw_q) == 50 and rec.dropped == 30
     rec.close()
+
+
+# --------------------------------------------------------------------------- round 6 review (fable·high)
+def test_r6_a1_a_valid_push_on_one_leg_never_clears_another_legs_mark(rig, monkeypatch):
+    from snr import steps
+
+    r, link, port, con = rig
+    ok = [(True, 15.0)]
+    assert _c1_run(r, con, monkeypatch, "FR", {80: ok, 100: ok, 128: [(False, 31.0)]}) is not None
+    assert _c1_run(r, con, monkeypatch, "FL", {80: ok, 100: ok, 128: [(True, 20.0)]}) is None
+    assert steps.c1_force_at(r, 128) is None
+    assert r.session.results["c1_tried_unverified"] == {"FR": [128]}
+
+
+def test_r6_a1_a_hold_during_the_128_push_marks_the_leg(rig):
+    """The real c1_push: the jog goes out and the operator presses Hold before the push's H."""
+    from snr import steps
+    from snr.runner import OperatorHold, StopAndAsk
+
+    r, link, port, con = rig
+    r.session.results["c1"] = {"FL": {"pushes": [{"pwm": 128, "valid": True, "scale_kg": 20.0}]}}
+    r.s.c1_push_s = 1.0
+    stop = threading.Event()
+    th = _feeder(link, stop)
+
+    def hold_after_jog():
+        end = time.monotonic() + 5
+        while time.monotonic() < end and not any(ln.startswith("JFLHL 128") for ln in port.lines()):
+            time.sleep(0.005)
+        time.sleep(0.05)
+        con.press_h()
+    hh = threading.Thread(target=hold_after_jog, daemon=True)
+    hh.start()
+    answers(con, [("Re-arm", "y"), ("ready for the PWM", "y")])
+    try:
+        with pytest.raises((OperatorHold, StopAndAsk)):
+            steps.c1_push(r, "FLHL", "FLKL", 128, 1, scale_before=1.0)
+    finally:
+        stop.set()
+        th.join()
+        hh.join(2)
+    assert any(ln.startswith("JFLHL 128") for ln in port.lines())
+    assert steps.c1_force_at(r, 128) is None
+
+
+def test_r6_a1_a_pre_round_6_session_rerun_still_shuts_the_gate(rig):
+    from snr import steps
+
+    r, link, port, con = rig
+    r.session.results["c1"] = {"FL": {"pushes": [{"pwm": 128, "valid": True, "scale_kg": 20.0}],
+                                      "rerun": {"pushes": [{"pwm": 128, "valid": False, "scale_kg": 31.0}]}}}
+    assert steps.c1_force_at(r, 128) is None
+
+
+def test_r6_a2_the_drain_cap_is_anchored_at_the_first_line_and_sized_by_the_window(rig):
+    """post_h_first_batch_s 0.15 (cap 0.45 s) and the first line 0.4 s after the write: with no drain, no STILL DRIVEN
+    before t1 + 0.45 s (a t_w anchor, or a 0.3 s cap, fires ~0.2 s earlier); after it, H is re-sent."""
+    r, link, port0, con = rig
+    r.s.post_h_first_batch_s = 0.15
+    r.s.post_h_watch_s = 1.5
+    port = _ScriptPort()
+    tee = _scripted_tee(link, port)
+    r.tool_h("t", jogged=["FLHL"])
+    t_w = r.post_h["t_w"]
+    r.wait(0.4)
+    fired_at = None
+    end = time.monotonic() + 0.9
+    while time.monotonic() < end:
+        lines = _frame_lines(1, joint={"FLHL": {"en": 1, "pwm": 80}})
+        _read(tee, port, lines, before_after=[(900, 600)] * len(lines))
+        r.wait(0.02)
+        if fired_at is None and any("STILL DRIVEN" in x for x in con.log):
+            fired_at = time.monotonic() - t_w
+    t1 = r.post_h["t1"] - t_w if r.post_h else None
+    assert t1 is not None and t1 >= 0.38
+    assert fired_at is not None and fired_at >= t1 + 0.44, (t1, fired_at)
+    assert fired_at < t1 + 0.75
+
+
+def test_r6_b1_soak_a_stretch_between_the_limit_and_the_watch_is_noted():
+    from snr.config import Settings
+    from snr.soak import analyse
+    from snr.telemetry import undrained_limit_s
+
+    lim = undrained_limit_s(Settings())
+    assert lim < 0.9 < Settings().post_h_watch_s
+    rows = _soak_rows(10, 0.006, 0)
+    t_last = rows[-1][0]
+    rows += [(t_last + 0.9, ln, 0, b, n) for (_t, ln, _a, b, n) in _soak_rows(1, 0.006, 0)[:1]]
+    rows += [(t_last + 0.9 + 0.006 * (k + 1), ln, 0, b, n) for k, (_t, ln, _a, b, n) in enumerate(_soak_rows(5, 0.006, 0))]
+    a = analyse(rows, Settings())
+    assert a["undrained"]["over_limit"] == 1
+    assert any("without a drain" in n for n in a["notes"])
+
+
+def test_r6_b1_soak_a_reader_that_drains_early_then_never_is_noted():
+    from snr.config import Settings
+    from snr.soak import analyse
+
+    rows = _soak_rows(5, 0.006, 0)
+    t_last = rows[-1][0]
+    rows += [(t_last + 0.006 * (k + 1), ln, 500, b, n) for k, (_t, ln, _a, b, n) in enumerate(_soak_rows(400, 0.006, 0))]
+    a = analyse(rows, Settings())
+    assert a["readout_span_s"].get("n") and a["undrained"]["tail_s"] > 5
+    assert a["undrained"]["over_limit"] == 1 and any("without a drain" in n for n in a["notes"])
+
+
+def test_r6_b2_the_soak_reader_records_each_lines_raw_byte_length(tmp_path, monkeypatch):
+    from snr import soak as soak_mod
+    from snr.config import Settings
+
+    lines = [(_line(role, BOARD_JOINTS[role]) + "\r\n").encode() for _ in range(20) for role in BOARD_JOINTS]
+
+    class Ser:
+        in_waiting = 0
+
+        def __init__(self):
+            self.buf = list(lines)
+
+        def readline(self):
+            if self.buf:
+                return self.buf.pop(0)
+            time.sleep(0.01)
+            return b""
+
+        def write(self, d):
+            raise AssertionError("never writes")
+
+        def close(self):
+            pass
+
+    class T:
+        def open(self, *, baud):
+            return Ser()
+    got = {}
+
+    def capture(rx, settings=None, svc=None):
+        got["rx"] = list(rx)
+        return {"lines": len(rx), "notes": []}
+    monkeypatch.setattr(soak_mod, "analyse", capture)
+    soak_mod.soak(T(), baud=250000, seconds=0.3, out_dir=tmp_path, settings=Settings(), say=lambda *_: None)
+    assert got["rx"] and all(row[4] == len(row[1]) + 2 for row in got["rx"])      # CRLF counted
+
+
+def test_r6_e_line_joiner_keeps_a_banner_behind_a_glitch_after_an_aged_head():
+    from snr.telemetry import LineJoiner
+
+    j = LineJoiner(1.0, 4096)
+    assert j.feed(b"FRONT; FLHL 0.5", 0.0) is None
+    assert j.feed(b"\xff\xfe", 1.5) is None                           # aged head dropped; the glitch is held
+    out = j.feed(b"Krabby Ready Rev3. FLHY\n", 1.6)
+    assert out is not None and out.endswith(b"Krabby Ready Rev3. FLHY\n") and j.dropped == 1
+    assert j.feed(b"FRONT; FLHL 0.5", 2.0) is None
+    assert j.feed(b"ER", 3.5) is None                                  # a short line start, held
+    assert j.feed(b"R STALL FLHL\n", 3.6) == b"ERR STALL FLHL\n"
+    assert j.feed(b"FRONT; FLHL 0.5", 4.0) is None
+    assert j.feed(b" 0 0 -500 1\n", 5.5) is None                       # a bare tail: dropped
+    assert j.feed(b"RIGHT; x\n", 5.6) == b"RIGHT; x\n" and not j.discard
+
+
+def test_r6_b3_a_mid_line_drain_closes_the_read_out_at_the_previous_line(monkeypatch):
+    from snr import link as link_mod
+    from snr.link import Link, TeeSerial
+
+    clock = [1.0]
+    monkeypatch.setattr(link_mod, "time", types.SimpleNamespace(
+        monotonic=lambda: clock[0], perf_counter=lambda: clock[0], sleep=time.sleep))
+    link = Link.__new__(Link)
+    port = _ScriptPort()
+    tee = TeeSerial(port, lambda t, raw: None, lambda t, d: None, link._on_backlog)
+    for item, t in [((b"A" * 99 + b"\n", 300, 200), 1.0), ((b"B" * 99 + b"\n", 200, 37), 1.1),
+                    ((b"C" * 99 + b"\n", 37, 0), 2.0)]:
+        clock[0] = t
+        port.cur = (item[1], item[1])
+        port.items.append(item)
+        tee.readline()
+    assert link.readouts.since(0) == [pytest.approx(0.1), pytest.approx(0.0)]
+
+
+def test_r6_e_b3_fails_a_rate_whose_window_lost_values(rig, monkeypatch):
+    from snr import steps
+    from snr.runner import StopAndAsk
+
+    r, link, port, con = rig
+    r.s.b3_seconds, r.s.b3_rates_hz = 1.0, (10.0,)
+    monkeypatch.setattr(r.state, "lost", lambda marks: 5)
+    stop = threading.Event()
+    th = _batched_feeder(link, stop, gap=0.3, n=6)
+    answers(con, [("Re-arm", "y")])
+    try:
+        with pytest.raises(StopAndAsk, match="fell out"):
+            steps.b3(r, ())
+    finally:
+        stop.set()
+        th.join()
+    assert r.session.results["b3"]["10"]["gate"] == "FAIL"

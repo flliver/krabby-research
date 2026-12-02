@@ -318,7 +318,7 @@ class Session:
         time.sleep(0.3)                                   # when --force-step-stall holds it back)
         while time.time() < t_end:
             hs = self.h_after(t_inj)
-            if hs:
+            if any(t >= t_ab - 0.5 for t in hs):       # the abort's own H, not an earlier one (review r6)
                 break
             time.sleep(0.1)
         fired = rule in ln
@@ -327,10 +327,14 @@ class Session:
             after()
         # HOST_REVIEW_5 C1: the residual race exists only under batched delivery (finding 7); an immediate run fails
         if not fired and residual_retry is not None and "residual:" in ln and rule != "residual" and BATCHED:
-            t_h0 = hs[0] if hs else None
-            self.results.setdefault("residual_redos", []).append({   # C2 nit: the first abort, before the redo
-                "case": key, "line": ln[4:200], "h_on_wire_s": None if t_h0 is None else round(t_h0 - t_inj, 3),
-                "t_after_h": len(self.t_after(t_h0 + 0.05)) if t_h0 else None})
+            own0 = [t for t in hs if t >= t_ab - 0.5]
+            t_h0 = own0[0] if own0 else None
+            first = {"case": key, "line": ln[4:200], "h_on_wire_s": None if t_h0 is None else round(t_h0 - t_inj, 3),
+                     "t_after_h": len(self.t_after(t_h0 + 0.05)) if t_h0 else None}
+            self.results.setdefault("residual_redos", []).append(first)   # C2 nit: the first abort, before the redo
+            if not first["t_after_h"] == 0:     # review r6: the first abort must itself hold (H on the wire, no T after)
+                return self.check(key, False, error="the residual abort before the redo had no H or a T after it",
+                                  first_abort=first)
             self.accommodate(f"{key}: the floor residual rule fired first ({ln[4:110]}); redone with the plant "
                              "breaking away at PWM 25")
             time.sleep(1.5)
@@ -343,13 +347,17 @@ class Session:
             finally:
                 p.breakaway_pwm = self.host.breakaway_pwm
         time.sleep(1.5)
-        t_h = hs[0] if hs else None
+        own = [t for t in hs if t >= t_ab - 0.5]
+        t_h = own[0] if own else None
         t_lines = self.t_after(t_h + 0.05) if t_h else []
         # C2: the 2 s wait for the H on the wire exists for the forced run (its H is held back 0.9 s on purpose);
         # elsewhere an H logged more than H_AFTER_ABORT_MAX_S after the ABORT line fails the case
-        h_late = None if t_h is None else round(t_h - t_ab, 3)
-        h_in_time = t_h is not None and (FORCE_STEP_STALL or h_late <= H_AFTER_ABORT_MAX_S)
-        ok = fired and bool(hs) and not t_lines and h_in_time
+        # review r6: the abort's own H (the first logged from shortly before its ABORT line), not an earlier one,
+        # and the slack only for the one case the forced run holds back
+        h_late = round(t_h - t_ab, 3) if t_h is not None else None
+        held_back = FORCE_STEP_STALL and key == "rule_pre_stall_step_target"
+        h_in_time = h_late is not None and (held_back or h_late <= H_AFTER_ABORT_MAX_S)
+        ok = fired and t_h is not None and not t_lines and h_in_time
         info = {"line": ln[4:200], "latency_s": round(t_ab - t_inj, 3),
                 "h_on_wire_s": None if t_h is None else round(t_h - t_inj, 3), "h_after_abort_line_s": h_late,
                 "t_after_h": len(t_lines)}
