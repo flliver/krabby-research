@@ -644,7 +644,9 @@ def c1(r, args) -> None:
     hip, knee = f"{leg}HL", f"{leg}KL"
     res = {"pushes": []}
     # S3-9 / R4-2: a re-run replaces that leg's earlier result only once it has its own valid PWM-128 push (the push
-    # D3's force gate reads) or completes; until then the old pushes stay and the new run is kept beside them
+    # D3's force gate reads) or completes; until then the old pushes stay. HOST_REVIEW_5 A1: every run of every leg
+    # is kept in session.json ("c1_runs"), and a PWM tried on a leg without a valid push stays marked
+    # ("c1_tried_unverified") until a valid push at that PWM on that leg, whichever run it is in
     old = _results(r, "c1").get(leg)
     t = dict(r.neutral_t or r.posture_t(r.sh.H_SETTLED))
     t[hip] = t_from_counts(hip, r.s.c1_hip_counts, None)
@@ -666,8 +668,7 @@ def c1(r, args) -> None:
         _results(r, "c1")[leg] = res
     if old is None:
         adopt()
-    else:
-        old["rerun"] = res                     # written as it goes; c1_force_at reads only the leg's own pushes
+    r.session.results.setdefault("c1_runs", {}).setdefault(leg, []).append(res)   # written as it goes
     r.say("Shim the scale to meet the foot, two plastic sheets under the foot. First press the scale by hand with a "
           "load rising over 2 s: does the display follow live or settle and lock?")
     res["scale_behaviour"] = r.prompt("Scale display: 'live' or 'locks'?", choices={"live", "locks"})
@@ -679,9 +680,9 @@ def c1(r, args) -> None:
                 before = res["pushes"][-1]["scale_kg"] if res["pushes"] else res["scale_before_kg"]
                 push = c1_push(r, hip, knee, int(pwm), attempt, scale_before=before)
                 res["pushes"].append(push)
+                c1_mark_try(r, leg, int(pwm), valid=bool(push["valid"]))
                 if old is not None and push["valid"] and int(pwm) == 128 and _results(r, "c1").get(leg) is old:
-                    old.pop("rerun", None)
-                    res["replaced"] = {k: v for k, v in old.items() if k != "rerun"}
+                    res["replaced"] = dict(old)
                     adopt()
                 r.session.save()
                 if push["flex_or_lift"]:
@@ -696,7 +697,6 @@ def c1(r, args) -> None:
     res["breakaway"] = c1_loaded_step(r, hip)
     if _results(r, "c1").get(leg) is not res:  # complete without a PWM-128 push in c1_pwms: replace now
         if old is not None:
-            old.pop("rerun", None)
             res["replaced"] = dict(old)
         adopt()
     r.session.save()
@@ -711,6 +711,8 @@ def c1_push(r, hip: str, knee: str, pwm: int, attempt: int, scale_before: float 
     r.require(f"Hand on the power cut, ready for the PWM {pwm} push?", why="operator not ready for a C1 push")
     r._arm_link("C1 push")
     r.monitor.armed = True
+    c1_mark_try(r, hip[:2], pwm, valid=False)  # A1: a jog sent but never recorded (dirty watch, Hold) still counts
+    r.session.save()
     with r.state.tapping(hip) as taps:          # every frame (HOST_REVIEW_3 B3): a read batch holds 3-8 of them
         r.jog_active = hip
         r.link.send_jog(hip, pwm)
@@ -932,20 +934,29 @@ def d2(r, args=()) -> None:
 
 
 # =========================================================================== D3
+def c1_mark_try(r, leg: str, pwm: int, valid: bool) -> None:
+    """HOST_REVIEW_5 A1: a push at ``pwm`` on ``leg`` that is not (yet) valid marks the leg, and the mark sticks
+    across runs and both adopt paths until a valid push at that PWM on that leg."""
+    marks = r.session.results.setdefault("c1_tried_unverified", {})
+    have = set(marks.get(leg, []))
+    have.discard(pwm) if valid else have.add(pwm)
+    if have:
+        marks[leg] = sorted(have)
+    else:
+        marks.pop(leg, None)
+
+
 def c1_force_at(r, pwm: int) -> float | None:
     """The largest settled scale reading (kg, as read: PLAN's "about 26 kg on the scale") of a valid push at
-    ``pwm`` on any C1 leg; None when there is none.
+    ``pwm`` on any C1 leg's adopted result; None when there is none.
 
-    Review r5 M3 (R4-2): a leg's unfinished re-run counts too, so the gate can only close: its valid pushes join the
-    leg's own in the max, and a re-run that tried ``pwm`` without a valid push makes the answer None (D3 refuses
-    until that leg is measured again)."""
+    HOST_REVIEW_5 A1: None too while any leg holds a jog at ``pwm`` with no valid push at that PWM since (sent and
+    never recorded, or recorded invalid, in any run of that leg): the gate stays shut until that leg is measured."""
+    if any(pwm in v for v in r.session.results.get("c1_tried_unverified", {}).values()):
+        return None
     best = None
     for leg, res in r.session.results.get("c1", {}).items():
-        rerun = (res.get("rerun") or {}).get("pushes", [])
-        tried = [p for p in rerun if p.get("pwm") == pwm]
-        if tried and not any(p.get("valid") for p in tried):
-            return None
-        for p in list(res.get("pushes", [])) + list(rerun):
+        for p in res.get("pushes", []):
             if p.get("pwm") == pwm and p.get("valid"):
                 best = p["scale_kg"] if best is None else max(best, p["scale_kg"])
     return best

@@ -3,7 +3,9 @@ host's mutation run (T2: M02 ... M37), and the safety fixes S1-S11 / R2 / N4 / N
 runs over a fake port (no pyserial, no serial device), so the wire is what the tests read."""
 from __future__ import annotations
 
+import json
 import math
+import os
 import queue
 import threading
 import time
@@ -2502,13 +2504,13 @@ def test_r4_2_a_stopped_c1_rerun_keeps_the_old_pushes_until_its_own_128(rig, mon
         th.join()
     fl = r.session.results["c1"]["FL"]
     if reaches_128 == "invalid":                       # an invalid 128 never replaces, and the gate refuses
-        assert fl is old and [p["pwm"] for p in fl["rerun"]["pushes"]] == [80, 100, 128]
+        assert fl is old and [p["pwm"] for p in r.session.results["c1_runs"]["FL"][-1]["pushes"]] == [80, 100, 128]
         assert steps.c1_force_at(r, 128) is None
     elif reaches_128:
         assert fl is not old and [p["pwm"] for p in fl["pushes"]] == [80, 100, 128]
         assert fl["replaced"]["pushes"] == old["pushes"] and steps.c1_force_at(r, 128) == 20.0
     else:
-        assert fl is old and [p["pwm"] for p in fl["rerun"]["pushes"]] == [80]
+        assert fl is old and [p["pwm"] for p in r.session.results["c1_runs"]["FL"][-1]["pushes"]] == [80]
         assert steps.c1_force_at(r, 128) == 27.0     # D3's force gate still sees FL's 27 kg
 
 
@@ -2719,8 +2721,112 @@ def test_review_r5_m3_c1_pwms_without_128_replaces_on_completion(rig, monkeypatc
         stop.set()
         th.join()
     fl = r.session.results["c1"]["FL"]
-    assert fl is not old and fl["replaced"]["pushes"] == old["pushes"] and "rerun" not in fl
+    assert fl is not old and fl["replaced"]["pushes"] == old["pushes"]
     assert steps.c1_force_at(r, 128) is None                     # no 128 evidence left: D3 refuses
+
+
+# ---- HOST_REVIEW_5 A1: D3's force gate stays shut after a PWM tried without a valid push
+def _c1_run(r, con, monkeypatch, leg, plan, *, tries=1, complete=True):
+    """One c1() run through the real code with c1_push stubbed: ``plan`` maps PWM -> list of (valid, kg) per try,
+    or "stop" (the run stops at that push: the operator's n at the ready question); a PWM not in ``plan`` gets one
+    valid push. Returns the StopAndAsk, if any."""
+    from snr import steps
+    from snr.runner import StopAndAsk
+
+    r.s.c1_max_tries = tries
+    left = {p: list(v) if v != "stop" else v for p, v in plan.items()}
+
+    def push(r_, hip, knee, pwm, attempt, scale_before=None):
+        todo = left.get(pwm, [(True, 15.0)])          # a PWM not in the plan: one valid push
+        if todo == "stop" or not todo:               # a used-up list: the run stops before the next try
+            raise StopAndAsk(f"stopped before PWM {pwm}")
+        valid, kg = todo.pop(0)
+        return {"pwm": pwm, "attempt": attempt, "valid": valid, "scale_kg": kg, "flex_or_lift": False}
+    monkeypatch.setattr(steps, "c1_push", push)
+    monkeypatch.setattr(steps, "c1_loaded_step", lambda r_, hip: {"broke_away": True})
+    answers(con, [("Re-arm", "y"), ("Scale display", "live"), ("Scale reading before", "0")])
+    stop = threading.Event()
+    th = _feeder(r.link, stop)
+    try:
+        steps.c1(r, [leg])
+    except StopAndAsk as exc:
+        return exc
+    finally:
+        stop.set()
+        th.join()
+    return None
+
+
+@pytest.mark.parametrize("third", ["stops_at_first_push", "stops_after_80_and_100"])
+def test_a1_c1_force_gate_stays_shut_after_a_rerun_that_tried_128_without_a_valid_push(rig, monkeypatch, third):
+    from snr import steps
+
+    r, link, port, con = rig
+    ok = [(True, 15.0)]
+    assert _c1_run(r, con, monkeypatch, "FL", {80: ok, 100: ok, 128: [(True, 20.0)]}) is None
+    assert steps.c1_force_at(r, 128) == 20.0
+    exc = _c1_run(r, con, monkeypatch, "FL", {80: ok * 3, 100: ok * 3, 128: [(False, 31.0)] * 3}, tries=3)
+    assert exc is not None and "never stood still" in str(exc)
+    assert steps.c1_force_at(r, 128) is None
+    plan = {80: "stop"} if third == "stops_at_first_push" else {80: ok, 100: ok, 128: "stop"}
+    assert _c1_run(r, con, monkeypatch, "FL", plan) is not None
+    assert steps.c1_force_at(r, 128) is None                         # re-run 2's invalid 128 still counts
+    runs = r.session.results["c1_runs"]["FL"]
+    assert len(runs) == 3 and [p["scale_kg"] for p in runs[1]["pushes"] if p["pwm"] == 128] == [31.0] * 3
+    r.session.path = os.path.join(r.s.out_dir, "session_a1.json")    # every run's pushes reach session.json
+    r.session.save()
+    assert r.session.flush()
+    with open(r.session.path, encoding="utf-8") as fh:
+        saved = json.load(fh)
+    assert len(saved["results"]["c1_runs"]["FL"]) == 3 and saved["results"]["c1_tried_unverified"] == {"FL": [128]}
+    assert _c1_run(r, con, monkeypatch, "FL", {80: ok, 100: ok, 128: [(True, 22.0)]}) is None
+    assert steps.c1_force_at(r, 128) == 22.0                         # measured again: the gate reads the new push
+
+
+def test_a1_a_first_run_with_only_invalid_128_tries_shuts_the_gate(rig, monkeypatch):
+    from snr import steps
+
+    r, link, port, con = rig
+    ok = [(True, 15.0)]
+    assert _c1_run(r, con, monkeypatch, "FL", {80: ok, 100: ok, 128: [(True, 20.0)]}) is None
+    assert _c1_run(r, con, monkeypatch, "FR", {80: ok, 100: ok, 128: [(False, 31.0)]}) is not None
+    assert steps.c1_force_at(r, 128) is None                         # FL's 20 kg does not reopen it
+    assert _c1_run(r, con, monkeypatch, "FR", {80: ok, 100: ok, 128: [(False, 31.0), (True, 22.0)]}, tries=2) is None
+    assert steps.c1_force_at(r, 128) == 22.0
+
+
+def test_a1_an_invalid_128_then_a_stop_shuts_the_gate(rig, monkeypatch):
+    from snr import steps
+
+    r, link, port, con = rig
+    ok = [(True, 15.0)]
+    assert _c1_run(r, con, monkeypatch, "FL", {80: ok, 100: ok, 128: [(True, 20.0)]}) is None
+    # one invalid 128 try, then the run stops (Hold / restart) before the second try
+    assert _c1_run(r, con, monkeypatch, "FL", {80: ok, 100: ok, 128: [(False, 31.0)]}, tries=2) is not None
+    assert steps.c1_force_at(r, 128) is None
+
+
+def test_a1_a_128_jog_sent_but_never_recorded_shuts_the_gate(rig):
+    """The real c1_push: the jog goes out, the post-H watch is dirty, and the push is never recorded."""
+    from snr import steps
+    from snr.runner import StopAndAsk
+
+    r, link, port, con = rig
+    r.session.results["c1"] = {"FL": {"pushes": [{"pwm": 128, "valid": True, "scale_kg": 20.0}]}}
+    assert steps.c1_force_at(r, 128) == 20.0
+    stop = threading.Event()
+    th = _feeder(link, stop, pwm=150, en=1)            # FLHL keeps driving after the push's H
+    answers(con, [("Re-arm", "y"), ("ready for the PWM", "y")])
+    try:
+        with pytest.raises(StopAndAsk, match="kept driving"):
+            steps.c1_push(r, "FLHL", "FLKL", 128, 1, scale_before=1.0)
+    finally:
+        stop.set()
+        th.join()
+    assert any(ln.startswith("JFLHL 128") for ln in port.lines()), port.lines()    # the jog was sent
+    assert steps.c1_force_at(r, 128) is None
+    steps.c1_mark_try(r, "FL", 128, valid=True)                       # the next valid 128 push clears it
+    assert steps.c1_force_at(r, 128) == 20.0
 
 
 def test_review_r5_m1_soak_tells_never_drained_from_no_backlog():
