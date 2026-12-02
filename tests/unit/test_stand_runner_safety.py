@@ -2799,7 +2799,8 @@ def _c1_run(r, con, monkeypatch, leg, plan, *, tries=1, complete=True):
         if todo == "stop" or not todo:               # a used-up list: the run stops before the next try
             raise StopAndAsk(f"stopped before PWM {pwm}")
         valid, kg = todo.pop(0)
-        return {"pwm": pwm, "attempt": attempt, "valid": valid, "scale_kg": kg, "flex_or_lift": False}
+        return {"pwm": pwm, "attempt": attempt, "valid": valid, "scale_kg": kg, "flex_or_lift": False,
+                "samples": [(0.0, 100 + k, pwm, 0.5, 1) for k in range(30)]}
     monkeypatch.setattr(steps, "c1_push", push)
     monkeypatch.setattr(steps, "c1_loaded_step", lambda r_, hip: {"broke_away": True})
     answers(con, [("Re-arm", "y"), ("Scale display", "live"), ("Scale reading before", "0")])
@@ -3655,3 +3656,350 @@ def test_r6_a2_no_frame_past_the_window_says_no_telemetry_not_frames_arrived(rig
     assert any("H NOT VERIFIED: no telemetry after the H" in x for x in con.log)
     assert not any("frames arrived after the H" in x for x in con.log)
     assert "note" not in r.post_h_result
+
+
+# ------------------------------------------------------------------ HOST_REVIEW_6 B: the drain cap's 0.3 s floor
+def test_r7_b_the_drain_cap_is_0_3_s_at_the_default_settings():
+    from snr.config import Settings
+    from snr.telemetry import post_h_drain_cap_s
+
+    assert post_h_drain_cap_s(Settings()) == 0.3                                    # 3 x 0.06 = 0.18: the floor rules
+    assert post_h_drain_cap_s(Settings(post_h_first_batch_s=0.15)) == pytest.approx(0.45)
+
+
+def test_r7_b_a_0_28_s_pre_h_read_out_then_a_drain_ends_clean(rig):
+    """N11 (the host's harness): driven pre-H frames read out over ~0.28 s, then the drain, then undriven frames:
+    the drain lands inside the 0.3 s cap, the driven frames are placed before it, and the watch ends clean with no
+    STILL DRIVEN (a 0.2 s floor judges them past the window: a false-dirty watch, 'CUT POWER' in C1)."""
+    r, link, port0, con = rig
+    port = _ScriptPort()
+    tee = _scripted_tee(link, port)
+    n_h = port.lines().count("H")
+    r.tool_h("t", jogged=["FLHL"])
+    r.wait(0.03)
+    t_first = time.monotonic()
+    while time.monotonic() - t_first < 0.26:
+        lines = _frame_lines(1, joint={"FLHL": {"en": 1, "pwm": 80}})
+        _read(tee, port, lines, before_after=[(900, 600)] * len(lines))
+        r.wait(0.02)
+    lines = _frame_lines(1, joint={"FLHL": {"en": 1, "pwm": 80}})
+    _read(tee, port, lines, before_after=[(900, 600)] * (len(lines) - 1) + [(60, 0)])     # the drain
+    end = time.monotonic() + 1.3
+    while time.monotonic() < end:
+        lines = _frame_lines(1)
+        _read(tee, port, lines, before_after=[(60, 0)] * len(lines))
+        r.wait(0.02)
+    assert r.wait_post_h() is True and r.post_h_result["clean"] is True, r.post_h_result
+    assert not any("STILL DRIVEN" in x or "NOT VERIFIED" in x for x in con.log)
+    assert port.lines().count("H") - n_h == 3 and "JFLHL 0" not in port.lines()  # the H itself, none re-sent
+
+
+def test_r7_b_a_never_draining_port_says_still_driven_from_t1_plus_0_3_s(rig):
+    """N13: default settings, a port that never drains, FLHL driven from the first line on: STILL DRIVEN not before
+    t1 + 0.3 s (the cap) and by about t1 + 0.35 s (a 0.5 s floor fires 0.2 s later)."""
+    r, link, port0, con = rig
+    port = _ScriptPort()
+    tee = _scripted_tee(link, port)
+    r.tool_h("t", jogged=["FLHL"])
+    fired_at, t1 = None, None
+    end = time.monotonic() + 0.75
+    while time.monotonic() < end:
+        lines = _frame_lines(1, joint={"FLHL": {"en": 1, "pwm": 80}})
+        _read(tee, port, lines, before_after=[(900, 600)] * len(lines))
+        if t1 is None and r.post_h and r.post_h.get("t1") is not None:
+            t1 = r.post_h["t1"]
+        r.wait(0.01)
+        if t1 is None and r.post_h and r.post_h.get("t1") is not None:
+            t1 = r.post_h["t1"]
+        if fired_at is None and any("STILL DRIVEN" in x for x in con.log):
+            fired_at = time.monotonic()
+    assert t1 is not None and fired_at is not None
+    assert t1 + 0.29 <= fired_at <= t1 + 0.42, fired_at - t1
+
+
+@pytest.mark.parametrize("watch,first_batch", [(None, None), (0.5, 0.15)])
+def test_r7_b_a_never_drained_undriven_watch_is_unverified_on_every_joint(rig, watch, first_batch):
+    """The fix check's F1 probe: a port that never drains, undriven frames for longer than the watch: never clean,
+    all 12 joints unverified, with the never-drained note (not 'no telemetry'). (0.5, 0.15): the watch ends before
+    the cap (t1 + 0.45 s)."""
+    r, link, port0, con = rig
+    if watch is not None:
+        r.s.post_h_watch_s, r.s.post_h_first_batch_s = watch, first_batch
+    port = _ScriptPort()
+    tee = _scripted_tee(link, port)
+    r.tool_h("t")
+    end = time.monotonic() + 1.2
+    while time.monotonic() < end:
+        lines = _frame_lines(1)
+        _read(tee, port, lines, before_after=[(900, 600)] * len(lines))
+        r.wait(0.05)
+    assert r.wait_post_h() is False
+    res = r.post_h_result
+    assert res["clean"] is False and res["driven"] == [] and len(res["unverified"]) == 12, res
+    assert any("H NOT VERIFIED: frames arrived after the H but could not be placed after it (the reader never "
+               "drained" in x for x in con.log), [x for x in con.log if "VERIFIED" in x]
+    assert not any("no telemetry after the H" in x for x in con.log)
+
+
+# ------------------------------------------------------------------ HOST_REVIEW_6 B: B3's clock and per-rate mark
+def test_r7_b_b3_read_out_spans_are_perf_counter_not_a_coarse_monotonic(tmp_path, monkeypatch):
+    """N37: monotonic floored to 50 ms ticks, perf_counter fine: a ~22 ms read-out reads near 0.022 (a monotonic
+    stamp reads 0 or 0.05)."""
+    from snr import link as link_mod
+
+    real = time.monotonic
+    monkeypatch.setattr(link_mod, "time", types.SimpleNamespace(
+        monotonic=lambda: math.floor(real() / 0.05) * 0.05, perf_counter=time.perf_counter, sleep=time.sleep))
+    link, port, stop, th = _reader_link(0.00002, tmp_path)           # 6 lines: ~22 ms from the first to the drain
+    try:
+        port.feed(_frame_lines(2))
+        end = real() + 2.0
+        while port.in_waiting and real() < end:
+            time.sleep(0.005)
+        time.sleep(0.05)
+    finally:
+        stop.set()
+        th.join(2)
+    ro = link.readout_stats()
+    assert ro["n"] == 1 and 0.015 < ro["max"] < 0.035, ro
+
+
+def test_r7_b_b3_each_rate_counts_only_its_own_read_outs(rig, monkeypatch):
+    """N39: read-outs reported during each rate's window (3 per 40 service passes at 10 Hz, 1 per 40 at 20 Hz): each
+    rate's readout_span_s['n'] is its own count (a mark of 0 gives the second rate both)."""
+    from snr import steps
+
+    r, link, port, con = rig
+    r.s.b3_seconds, r.s.b3_rates_hz = 1.0, (10.0, 20.0)
+    per = {"b3_10": 3, "b3_20": 1}
+    sent = {k: 0 for k in per}
+    passes = {k: 0 for k in per}
+    real_service = r.service
+
+    def service():
+        real_service()
+        lab = getattr(r.ticker, "label", None)
+        if lab in per:
+            passes[lab] += 1
+            if passes[lab] % 40 == 0:
+                for _ in range(per[lab]):
+                    pc = time.perf_counter()
+                    link._on_backlog(time.monotonic(), 300, pc)
+                    link._on_backlog(time.monotonic(), 0, pc + 0.02)
+                    sent[lab] += 1
+    monkeypatch.setattr(r, "service", service)
+    stop = threading.Event()
+    th = _batched_feeder(link, stop, gap=0.3, n=6)
+    answers(con, [("Re-arm", "y")])
+    try:
+        steps.b3(r, ())
+    finally:
+        stop.set()
+        th.join()
+    assert sent["b3_10"] > 0 and sent["b3_20"] > 0 and sent["b3_10"] != sent["b3_20"]
+    for hz, lab in (("10", "b3_10"), ("20", "b3_20")):
+        ro = r.session.results["b3"][hz]["readout_span_s"]
+        assert ro["n"] == sent[lab], (hz, ro, sent)
+
+
+# ------------------------------------------------------------------ HOST_REVIEW_6 B: the soak's implied values
+def _readout_rows(n_readouts, span, every, *, lines=18, line_dt=None):
+    """``n_readouts`` read-outs ``every`` s apart, each ``lines`` lines over ``span`` s (or ``line_dt`` apart), the
+    backlog reading 0 after the last line of each."""
+    rows, t = [], 0.0
+    ln = [_line(role, BOARD_JOINTS[role]) for _ in range(lines // 3) for role in BOARD_JOINTS]
+    for _ in range(n_readouts):
+        for k, x in enumerate(ln):
+            dt = line_dt * k if line_dt is not None else span * k / (len(ln) - 1)
+            rows.append((t + dt, x, (len(ln) - 1 - k) * 300, 9999, len(x) + 2))
+        t += every
+    return rows
+
+
+def test_r7_b_soak_batched_comes_from_the_drains_not_the_5_ms_join():
+    """N35: every line 6 ms after the last (the 5 ms join splits each one: join gap p50 0.006), the port draining
+    every 0.2 s (33 lines): batched True from the drain intervals."""
+    from snr.config import Settings
+    from snr.soak import analyse
+
+    rows = _readout_rows(30, None, 0.2, lines=33, line_dt=0.006)
+    a = analyse(rows, Settings())
+    assert a["gaps_s"]["p50"] < 0.03                                  # the join alone would say not batched
+    assert a["drain_interval_s"]["p50"] == pytest.approx(0.2, abs=0.01)
+    assert a["implied"]["batched"] is True and a["implied"]["batched_from"] == "drain intervals p50"
+
+
+def test_r7_b_soak_implied_first_batch_is_never_below_0_03():
+    """N33: read-outs of 5 ms: 1.5 x 0.005 + 0.015 = 0.0225, floored at the settable 0.03."""
+    from snr.config import Settings
+    from snr.soak import analyse
+
+    a = analyse(_readout_rows(100, 0.005, 0.3), Settings())
+    assert a["readout_span_s"]["p99"] == pytest.approx(0.005)
+    assert a["implied"]["post_h_first_batch_s"] == 0.03
+
+
+def test_r7_b_soak_an_implied_first_batch_above_0_15_is_noted():
+    """N34: read-outs of 0.123 s imply ~0.2; with post_h_first_batch_s 0.15 the p99 note stays silent, so the
+    out-of-range note alone shows it."""
+    from snr.config import Settings
+    from snr.soak import analyse
+
+    a = analyse(_readout_rows(100, 0.1233, 0.5), Settings(post_h_first_batch_s=0.15))
+    assert a["implied"]["post_h_first_batch_s"] == pytest.approx(0.2, abs=0.002)
+    assert not any("is above post_h_first_batch_s" in n for n in a["notes"])
+    assert any("outside the settable 0.03-0.15" in n for n in a["notes"]), a["notes"]
+
+
+def test_r7_b_the_soak_readers_joiner_drops_an_aged_head(tmp_path, monkeypatch):
+    """N57: the soak's reader: a fragment, nothing for 1.2 s, then the boot banner: the banner row is clean and one
+    partial was dropped (with no age limit the banner would be glued to the fragment)."""
+    from snr import soak as soak_mod
+    from snr.config import Settings
+
+    class Ser:
+        in_waiting = 0
+
+        def __init__(self):
+            self.t0 = time.monotonic()
+            self.step = 0
+
+        def readline(self):
+            if self.step == 0:
+                self.step = 1
+                return b"FRONT; FLHL 0.5"
+            if self.step == 1 and time.monotonic() - self.t0 > 1.2:
+                self.step = 2
+                return b"Krabby Ready Rev3. FLHY\n"
+            time.sleep(0.01)
+            return b""
+
+        def write(self, d):
+            raise AssertionError("never writes")
+
+        def close(self):
+            pass
+
+    class T:
+        def open(self, *, baud):
+            return Ser()
+    got = {}
+
+    def capture(rx, settings=None, svc=None):
+        got["rx"] = list(rx)
+        return {"lines": len(rx), "notes": []}
+    monkeypatch.setattr(soak_mod, "analyse", capture)
+    res = soak_mod.soak(T(), baud=250000, seconds=1.5, out_dir=tmp_path, settings=Settings(), say=lambda *_: None)
+    assert [row[1] for row in got["rx"]] == ["Krabby Ready Rev3. FLHY"] and res["partials_dropped"] == 1
+
+
+# ------------------------------------------------------------------ HOST_REVIEW_6 B (optional): N72, N53
+def test_r7_b_gap_hist_keeps_the_16_largest():
+    from snr.telemetry import GapHist
+
+    h = GapHist()
+    vals = [0.001 * (k + 1) for k in range(20)]
+    for v in reversed(vals):
+        h.add(v)
+    top = h.stats(top=True)["top"]
+    assert len(top) == 16 and top == [round(v, 4) for v in sorted(vals, reverse=True)[:16]]
+
+
+def test_r7_b_line_joiner_holds_a_4096_byte_partial_and_drops_4097():
+    from snr.telemetry import LineJoiner
+
+    j = LineJoiner(1.0, 4096)
+    head = b"FRONT; " + b"x" * (4096 - 7)
+    assert len(head) == 4096 and j.feed(head, 0.0) is None and j.dropped == 0
+    assert j.feed(b"y\n", 0.1) == head + b"y\n"
+    j2 = LineJoiner(1.0, 4096)
+    assert j2.feed(head + b"x", 0.0) is None and j2.dropped == 1 and j2.discard
+    assert j2.feed(b"tail\n", 0.1) is None and j2.feed(b"RIGHT; x\n", 0.2) == b"RIGHT; x\n"
+
+
+# ------------------------------------------------------------------ HOST_REVIEW_6 C: c1_runs, legacy gate, B3 marks
+def test_r7_c_c1_runs_keep_no_samples_or_replaced_and_the_samples_stay_once(rig, monkeypatch, tmp_path):
+    """S6-4: an adopted re-run: c1_runs' copies hold the pushes without samples and no replaced; the adopted result
+    keeps its samples, and its replaced result the old run's."""
+    r, link, port, con = rig
+    ok = [(True, 15.0)]
+    assert _c1_run(r, con, monkeypatch, "FL", {80: ok, 100: ok, 128: [(True, 20.0)]}) is None
+    assert _c1_run(r, con, monkeypatch, "FL", {80: ok, 100: ok, 128: [(True, 22.0)]}) is None
+    r.session.path = str(tmp_path / "session.json")
+    r.session.save()
+    assert r.session.flush()
+    with open(r.session.path, encoding="utf-8") as fh:
+        saved = json.load(fh)["results"]
+    runs = saved["c1_runs"]["FL"]
+    assert len(runs) == 2 and all("replaced" not in run for run in runs)
+    assert all("samples" not in p for run in runs for p in run["pushes"])
+    assert [p["scale_kg"] for p in runs[1]["pushes"] if p["pwm"] == 128] == [22.0]
+    adopted = saved["c1"]["FL"]
+    assert all(len(p["samples"]) == 30 for p in adopted["pushes"])
+    assert all(len(p["samples"]) == 30 for p in adopted["replaced"]["pushes"])
+    assert "breakaway" in runs[1] and runs[1]["scale_behaviour"] == "live"
+
+
+def test_r7_c_c1_runs_written_as_the_run_stands_when_it_stops(rig, monkeypatch):
+    r, link, port, con = rig
+    ok = [(True, 15.0)]
+    assert _c1_run(r, con, monkeypatch, "FL", {80: ok, 100: ok, 128: "stop"}) is not None
+    run = r.session.results["c1_runs"]["FL"][0]
+    assert [p["pwm"] for p in run["pushes"]] == [80, 100] and "samples" not in run["pushes"][0]
+
+
+def test_r7_c_a_legacy_first_run_with_only_invalid_128_shuts_the_gate():
+    """S6-5 (the host's case): a pre-round-6 session.json, FR's first run tried 128 three times, never valid; FL has
+    20 kg; no mark, no rerun key, no c1_runs."""
+    from snr import steps
+
+    def sess(results):
+        return types.SimpleNamespace(session=types.SimpleNamespace(results=results))
+    fr = {"pushes": [{"pwm": 80, "valid": True, "scale_kg": 15.0}] +
+          [{"pwm": 128, "valid": False, "scale_kg": 31.0, "attempt": k} for k in (1, 2, 3)]}
+    fl = {"pushes": [{"pwm": 128, "valid": True, "scale_kg": 20.0}]}
+    assert steps.c1_force_at(sess({"c1": {"FL": fl, "FR": fr}}), 128) is None
+    assert steps.c1_force_at(sess({"c1": {"FL": fl, "FR": fr}}), 80) == 15.0
+    assert steps.c1_force_at(sess({"c1": {"FL": fl}}), 128) == 20.0
+
+
+def test_r7_c_c1_runs_evidence_shuts_the_gate_without_the_mark():
+    """S6-5: c1_runs alone (the mark lost): a leg whose latest try at 128 is invalid shuts it; a later valid one on
+    that leg reopens it."""
+    from snr import steps
+
+    fl = {"pushes": [{"pwm": 128, "valid": True, "scale_kg": 20.0}]}
+    runs = {"FL": [fl, {"pushes": [{"pwm": 128, "valid": False, "scale_kg": 31.0}]}]}
+    r = types.SimpleNamespace(session=types.SimpleNamespace(results={"c1": {"FL": fl}, "c1_runs": runs}))
+    assert steps.c1_force_at(r, 128) is None
+    runs["FL"].append({"pushes": [{"pwm": 128, "valid": False, "scale_kg": 30.0},
+                                  {"pwm": 128, "valid": True, "scale_kg": 21.0}]})
+    r.session.results["c1"]["FL"] = runs["FL"][-1]
+    assert steps.c1_force_at(r, 128) == 21.0
+
+
+def test_r7_c_b3_a_read_out_during_the_arm_prompt_is_not_in_the_rate(rig, monkeypatch):
+    """S6-6: the marks are taken after the arm: a read-out reported while the arm prompt is open is not counted."""
+    from snr import steps
+
+    r, link, port, con = rig
+    r.s.b3_seconds, r.s.b3_rates_hz = 0.5, (10.0,)
+    real_arm = r.arm
+
+    def arm(**kw):
+        pc = time.perf_counter()
+        link._on_backlog(time.monotonic(), 300, pc)
+        link._on_backlog(time.monotonic(), 0, pc + 0.02)
+        return real_arm(**kw)
+    monkeypatch.setattr(r, "arm", arm)
+    link.armed = False
+    stop = threading.Event()
+    th = _batched_feeder(link, stop, gap=0.3, n=6)
+    answers(con, [("Re-arm", "y")])
+    try:
+        steps.b3(r, ())
+    finally:
+        stop.set()
+        th.join()
+    assert link.readout_stats()["n"] == 1
+    assert r.session.results["b3"]["10"]["readout_span_s"]["n"] == 0

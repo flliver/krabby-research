@@ -104,7 +104,13 @@ def undrained(rx, limit_s: float) -> dict:
     """The stretches without a drain against ``limit_s`` (``undrained_limit_s``): between successive drains, and
     (review r6) from the soak's first line to the first drain and from the last drain to the soak's end -- a reader
     that drains early and then falls behind for good must show too. How many a post-H watch could not verify
-    through, and the longest."""
+    through, and the longest.
+
+    HOST_REVIEW_6 C (fix check F2): ``undrained_limit_s`` assumes the frames after a drain arrive at frame rate; in
+    fact they come with the next read-out, up to one drain interval later. So a one-off stall of about 0.59 s or
+    more followed at once by a near-maximum drain interval could leave a watch unverified with no note here. No
+    modelled reader regime (11-30 laptop logs, 0-70 us/byte) does that; the drain-interval distribution is reported
+    beside this (``drain_interval_s``) for a reader that might."""
     dr = drains(rx)
     if not any(d is not None for d in dr):
         return {"n": 0, "note": "the port reports no backlog"}

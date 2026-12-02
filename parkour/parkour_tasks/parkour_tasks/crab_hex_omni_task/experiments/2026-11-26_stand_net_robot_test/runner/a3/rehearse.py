@@ -326,15 +326,18 @@ class Session:
         if after:
             after()
         # HOST_REVIEW_5 C1: the residual race exists only under batched delivery (finding 7); an immediate run fails
-        if not fired and residual_retry is not None and "residual:" in ln and rule != "residual" and BATCHED:
+        if not fired and residual_retry is not None and residual_redo_allowed(ln, rule):
             own0 = [t for t in hs if t >= t_ab - 0.5]
             t_h0 = own0[0] if own0 else None
             first = {"case": key, "line": ln[4:200], "h_on_wire_s": None if t_h0 is None else round(t_h0 - t_inj, 3),
+                     "h_after_abort_line_s": None if t_h0 is None else round(t_h0 - t_ab, 3),
                      "t_after_h": len(self.t_after(t_h0 + 0.05)) if t_h0 else None}
             self.results.setdefault("residual_redos", []).append(first)   # C2 nit: the first abort, before the redo
-            if not first["t_after_h"] == 0:     # review r6: the first abort must itself hold (H on the wire, no T after)
-                return self.check(key, False, error="the residual abort before the redo had no H or a T after it",
-                                  first_abort=first)
+            # review r6 / HOST_REVIEW_6 C (S6-3): the first abort must itself hold: its own H on the wire within
+            # H_AFTER_ABORT_MAX_S of the ABORT line, and no T after it
+            if not (first["t_after_h"] == 0 and first["h_after_abort_line_s"] <= H_AFTER_ABORT_MAX_S):
+                return self.check(key, False, error="the residual abort before the redo had no H, an H later than "
+                                  f"{H_AFTER_ABORT_MAX_S} s after its ABORT line, or a T after it", first_abort=first)
             self.accommodate(f"{key}: the floor residual rule fired first ({ln[4:110]}); redone with the plant "
                              "breaking away at PWM 25")
             time.sleep(1.5)
@@ -497,7 +500,16 @@ def step_stall_verdict(rule_check: dict, allowed: bool) -> tuple[bool, float | N
     return ok, late
 
 
-def rehome(s: Session, tries: int = 3) -> None:
+def residual_redo_allowed(abort_line, rule: str | None = None, batched: bool | None = None) -> bool:
+    """HOST_REVIEW_5 C1 / HOST_REVIEW_6 B (N60): redo a floor case once after the floor residual rule fired first
+    only under batched delivery (finding 7: the stale batched observation drives FLHL's residual toward 0.25); an
+    immediate run fails it. Shared by S4's plain 0.80 ramp and ``abort_case`` (``rule``: the rule the case tests; a
+    case that tests the residual rule itself is never redone)."""
+    batched = BATCHED if batched is None else batched
+    return bool(batched) and abort_line is not None and "residual:" in abort_line and rule != "residual"
+
+
+def rehome(s: Session, tries: int = 3, *, case: str) -> None:
     """``seek`` (C 4x real time): after a firmware ERR STALL cleared a home, the only way back (arm refuses). When
     the last post-H watch was dirty (the joint drove on until the firmware's stall), ``seek`` refuses, sends a fresh
     H and watches again: then it is sent again once that watch has ended."""
@@ -509,7 +521,7 @@ def rehome(s: Session, tries: int = 3) -> None:
         s.host.set_speed(1.0)
         time.sleep(1.0)
         if any(e["kind"] == "homed" and e["t"] >= t for e in s.child.events()):
-            s.results.setdefault("rehomes", []).append({"tries": i + 1})
+            s.results.setdefault("rehomes", []).append({"case": case, "tries": i + 1})
             return
         # HOST_REVIEW_5 C2: every re-home retry is listed, with the runner's refusal
         why = next((ln[4:200] for tt, ln in reversed(list(s.child.lines)) if tt >= t and ln.startswith(("SAY", "STOP"))
@@ -665,7 +677,7 @@ def main_session(out: Path) -> dict:
             s.check("step_target_pre_stall_before_firmware_stall", True, err_stall_lines=stall_lines, sens_FLHL=sens,
                     pre_stall_after_s=late_s, note="the firmware won (T4-4, deferred); listed under accommodations")
             p.joints["FLHL"].blocked = False
-            rehome(s)
+            rehome(s, case="step_target_pre_stall_before_firmware_stall")
             p.joints["FLHL"].blocked = True
         else:
             s.check("step_target_pre_stall_before_firmware_stall", not stall_lines, err_stall_lines=stall_lines,
@@ -689,7 +701,7 @@ def main_session(out: Path) -> dict:
                 err_stall_lines=stall_lines, line=ln[:200])
         p.joints["FLHL"].blocked = False
         if stall_lines:            # the firmware's 1 s stall won (batched: the pre-stall evidence came late): re-home
-            rehome(s)
+            rehome(s, case="ramped_blocked_joint_aborts")
         recover(s)
         # ---- S2: the host drops every H line for 0.3 s: the post-H watch must see the joints still driven,
         # re-send H and flag it, and the joints must end stopped
@@ -766,7 +778,7 @@ def main_session(out: Path) -> dict:
             ramps.append({"attempt": attempt, "plant_breakaway_pwm": 25 if attempt else s.host.breakaway_pwm,
                           "aborted": ab, "max_residual": s.max_floor_residual(t_run)})
             # review r5 M4: only the residual race is retried; HOST_REVIEW_5 C1: and only under batched delivery
-            if ab is None or "residual" not in ab or not BATCHED:
+            if not residual_redo_allowed(ab):
                 break
             s.accommodate(f"S4: the 0.80 floor ramp aborted ({ab[:90]}); redone with the plant breaking away at "
                           "PWM 25")
@@ -1073,13 +1085,18 @@ def _run(a, out: Path) -> int:
     doc["service_gaps"] = _service_gap_summary(doc["sessions"])
     doc["floor_080_ramp"] = doc["sessions"].get("main", {}).get("floor_080_ramp")
     doc["accommodations"] = {k: v["accommodations"] for k, v in doc["sessions"].items() if v.get("accommodations")}
+    # HOST_REVIEW_6 C (S6-2): every re-home, with its case; the ramped-target one is PLAN-expected (the firmware's
+    # 1 s stall wins on a ramp: D4), so it is not an accommodation, but "no accommodation" must not read "no home lost"
+    doc["rehomes"] = {k: v["rehomes"] for k, v in doc["sessions"].items() if v.get("rehomes")}
+    ramped = any(x.get("case") == "ramped_blocked_joint_aborts" for v in doc["rehomes"].values() for x in v)
     doc["standing_harness_settings"] = STANDING
     name = ("a3_rehearsal" + ("_batched" if a.batched else "") + (f"_load{a.load}" if a.load else "")
             + ("_forcedstall" if a.force_step_stall else "")
             + (f"_{'_'.join(a.only)}" if a.only else "") + (f"_{a.tag}" if a.tag else "") + ".json")
     (RUNNER / "results" / name).write_text(json.dumps(doc, indent=1, default=str) + "\n")
     print(f"A3: {doc['n_pass']}/{doc['n_checks']} checks pass; failed {doc['failed']}; accommodations "
-          f"{doc['accommodations'] or 'none'}  ({doc['wall_s']} s)")
+          f"{doc['accommodations'] or 'none'}" + ("; ramped-target home lost (PLAN-expected, D4)" if ramped else "")
+          + f"  ({doc['wall_s']} s)")
     print(f"A3: service-pass gaps (armed, worst session) {doc['service_gaps']['worst']}; floor 0.80 ramp "
           f"{doc['floor_080_ramp']}")
     return 0 if not doc["failed"] else 1

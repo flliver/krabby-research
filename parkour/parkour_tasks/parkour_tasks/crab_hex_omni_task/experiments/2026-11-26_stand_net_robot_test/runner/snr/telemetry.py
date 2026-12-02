@@ -111,7 +111,13 @@ def post_h_drain_cap_s(s) -> float:
     """HOST_REVIEW_5 A2: how long after the first line after an H the post-H watch waits to see the port drain
     before it judges STILL DRIVEN on the frames past the ``post_h_first_batch_s`` window instead (anchored at that
     first line, which can come up to a batch gap after the write). It stays above the slow read-outs the backlog
-    rule exists for (0.17 s at 20 us/byte, 0.28 s at 40)."""
+    rule exists for (0.17 s at 20 us/byte, 0.28 s at 40).
+
+    HOST_REVIEW_6 C (R6T-1): the cap is not only for slow readers. A batch that ends mid-line is reported as a
+    drain only when the next delivery's first line completes (the previous line is then the drain), 0.09-0.36 s
+    later on the laptop's 11-30 logs, so the cap also passes with an instant reader, on about 5 % of watches. That
+    is harmless: no frame is past the first-batch window then, so nothing reads as STILL DRIVEN (0 re-sends on those
+    logs), and the drain, once reported, places the frames as usual."""
     return max(3.0 * float(s.post_h_first_batch_s), 0.3)
 
 

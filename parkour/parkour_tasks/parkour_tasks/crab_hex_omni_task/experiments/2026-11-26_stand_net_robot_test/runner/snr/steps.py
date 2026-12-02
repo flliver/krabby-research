@@ -361,11 +361,6 @@ def b3(r, args=()) -> None:
     r.refuse_knee_with_hip_out(neutral, what="b3")
     res = _results(r, "b3")
     for hz in r.s.b3_rates_hz:
-        marks = r.state.marks()               # B2: total-appended marks, never len() of a capped list
-        ro_mark = _readout_mark(r)
-        lines0 = {b: r.state.board_lines[b] for b in L.BOARDS}
-        fwd0 = dict(r.state.err_fwd)
-
         def board_report():
             el = max(1e-6, time.monotonic() - t0)
             return {"host_gaps_s": {b: r.state.gap_stats(b, marks) for b in L.BOARDS},
@@ -381,6 +376,12 @@ def b3(r, args=()) -> None:
         tk = HoldTicker(r, neutral, label=f"b3_{hz:g}", period=1.0 / float(hz))
         if not r.link.armed:
             r.arm(why="B3")
+        # HOST_REVIEW_6 C (S6-6): the window starts after the arm prompt, just before t0 (B2: total-appended marks,
+        # never len() of a capped list), so a slow answer neither fills the window nor eats the truncation headroom
+        marks = r.state.marks()
+        ro_mark = _readout_mark(r)
+        lines0 = {b: r.state.board_lines[b] for b in L.BOARDS}
+        fwd0 = dict(r.state.err_fwd)
         r.ticker = tk
         t0 = time.monotonic()
         last = [time.monotonic()]
@@ -695,7 +696,16 @@ def c1(r, args) -> None:
         _results(r, "c1")[leg] = res
     if old is None:
         adopt()
-    r.session.results.setdefault("c1_runs", {}).setdefault(leg, []).append(res)   # written as it goes
+    # HOST_REVIEW_6 C (S6-4): c1_runs keeps every run without its frame samples or the replaced result (the samples
+    # stay once, in the adopted result and its "replaced" chain; every frame is in the recorder's raw log), so
+    # session.json -- saved on the runner thread at every C1 push and D3 step -- stays small
+    runs = r.session.results.setdefault("c1_runs", {}).setdefault(leg, [])
+    run_i = len(runs)
+    runs.append(_c1_lean(res))
+
+    def save():
+        runs[run_i] = _c1_lean(res)
+        r.session.save()
     r.say("Shim the scale to meet the foot, two plastic sheets under the foot. First press the scale by hand with a "
           "load rising over 2 s: does the display follow live or settle and lock?")
     res["scale_behaviour"] = r.prompt("Scale display: 'live' or 'locks'?", choices={"live", "locks"})
@@ -711,7 +721,7 @@ def c1(r, args) -> None:
                 if old is not None and push["valid"] and int(pwm) == 128 and _results(r, "c1").get(leg) is old:
                     res["replaced"] = dict(old)
                     adopt()
-                r.session.save()
+                save()
                 if push["flex_or_lift"]:
                     r.stop_and_ask(f"C1 {leg}: mount flex beyond the passive test, or the body lifting")
                 if push["valid"]:
@@ -721,12 +731,13 @@ def c1(r, args) -> None:
                                f"driven frames in {r.s.c1_max_tries} tries")
     finally:
         r.monitor.prestall_exempt = set()
+        runs[run_i] = _c1_lean(res)            # the menu's own save after a stop writes the run as it stands
     res["breakaway"] = c1_loaded_step(r, hip)
     if _results(r, "c1").get(leg) is not res:  # complete without a PWM-128 push in c1_pwms: replace now
         if old is not None:
             res["replaced"] = dict(old)
         adopt()
-    r.session.save()
+    save()
     r.say(f"C1 {leg} done: {res['breakaway']}. Repeat on a second leg ('c1 <LEG>').")
 
 
@@ -960,6 +971,13 @@ def d2(r, args=()) -> None:
 
 
 # =========================================================================== D3
+def _c1_lean(res: dict) -> dict:
+    """A C1 run for ``c1_runs``: no frame samples, no replaced result (HOST_REVIEW_6 C, S6-4)."""
+    out = {k: v for k, v in res.items() if k not in ("replaced", "pushes")}
+    out["pushes"] = [{k: v for k, v in p.items() if k != "samples"} for p in res.get("pushes", [])]
+    return out
+
+
 def c1_mark_try(r, leg: str, pwm: int, valid: bool) -> None:
     """HOST_REVIEW_5 A1: a push at ``pwm`` on ``leg`` that is not (yet) valid marks the leg, and the mark sticks
     across runs and both adopt paths until a valid push at that PWM on that leg."""
@@ -1001,11 +1019,22 @@ def c1_force_at(r, pwm: int) -> float | None:
     ``pwm`` on any C1 leg's adopted result; None when there is none.
 
     HOST_REVIEW_5 A1: None too while any leg holds a jog at ``pwm`` with no valid push at that PWM since (sent and
-    never recorded, or recorded invalid, in any run of that leg): the gate stays shut until that leg is measured."""
+    never recorded, or recorded invalid, in any run of that leg): the gate stays shut until that leg is measured.
+    HOST_REVIEW_6 C (S6-5): and None when the recorded pushes say so without the mark: a leg whose latest try at
+    ``pwm`` over its ``c1_runs`` is not valid, or an adopted result with tries at ``pwm`` and no valid one."""
     if any(pwm in v for v in r.session.results.get("c1_tried_unverified", {}).values()):
         return None
+    # HOST_REVIEW_6 C (S6-5): the evidence itself, not only the mark (a session.json written before round 6 has no
+    # mark): a leg whose latest try at ``pwm``, over its runs in order, is not valid shuts the gate too
+    for leg, runs in r.session.results.get("c1_runs", {}).items():
+        tries = [p for run in runs for p in run.get("pushes", []) if p.get("pwm") == pwm]
+        if tries and not tries[-1].get("valid"):
+            return None
     best = None
     for leg, res in r.session.results.get("c1", {}).items():
+        adopted = [p for p in res.get("pushes", []) if p.get("pwm") == pwm]
+        if adopted and not any(p.get("valid") for p in adopted):     # e.g. a pre-round-6 first run never valid
+            return None
         # a session file written before round 6 keeps an unfinished re-run under "rerun": its tries count too
         tried = [p for p in (res.get("rerun") or {}).get("pushes", []) if p.get("pwm") == pwm]
         if tried and not any(p.get("valid") for p in tried):

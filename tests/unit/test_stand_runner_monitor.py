@@ -685,3 +685,178 @@ def test_r6_c2_an_earlier_h_is_not_the_aborts_own(monkeypatch):
         sys.modules.pop("a3_rehearse_t", None)
     assert missing is False and late is False and prompt is True
     assert s3.results["checks"]["rule_err_line"]["h_after_abort_line_s"] == pytest.approx(-0.1, abs=0.02)
+
+
+# ------------------------------------------------------------------ HOST_REVIEW_6 B / C: the A3 harness's gates
+def test_r7_b_residual_redo_decision_both_ways():
+    """N60: S4's plain 0.80 ramp and abort_case share one decision: a redo only under batched delivery, only after
+    the floor residual rule, never for the residual rule's own case."""
+    import sys
+
+    mod = _rehearse()
+    try:
+        f = mod.residual_redo_allowed
+        res = "ABORT -> H sent: residual: FLHL 0.26"
+        assert f(res, batched=True) is True and f("SAY " + res, "bridge", batched=True) is True
+        assert f(res, batched=False) is False                          # immediate: the case fails
+        assert f(res, "residual", batched=True) is False               # the residual rule's own case
+        assert f(None, batched=True) is False and f("timeout: hips [1, 2]", batched=True) is False
+        assert f("ABORT -> H sent: leg_spread: FLHL", batched=True) is False
+        mod.BATCHED = True
+        assert f(res) is True                                          # the module flag is the default
+        mod.BATCHED = False
+        assert f(res) is False
+    finally:
+        sys.modules.pop("a3_rehearse_t", None)
+
+
+def test_r7_c_a_residual_redo_fails_when_its_first_abort_h_is_late(monkeypatch):
+    """S6-3: the first abort's own H 1.6 s after its ABORT line fails the case before any redo; the delay is kept in
+    residual_redos. An H 0.1 s after it redoes the case."""
+    import sys
+
+    mod = _rehearse()
+    try:
+        monkeypatch.setattr(mod, "BATCHED", True)
+        monkeypatch.setattr(mod, "time", _NoSleepTime())
+        called = []
+        s = _session(mod, ["SAY ABORT -> H sent: residual: FLHL 0.26"], h_delay=1.6)
+        late = s.abort_case("k", "bridge", lambda: None, rearm=False, residual_retry=lambda: called.append(1))
+        s2 = _session(mod, ["SAY ABORT -> H sent: residual: FLHL 0.26", "SAY ABORT -> H sent: bridge: envelope"],
+                      h_delay=0.1)
+        prompt = s2.abort_case("k", "bridge", lambda: None, rearm=False, residual_retry=lambda: called.append(2))
+    finally:
+        sys.modules.pop("a3_rehearse_t", None)
+    assert late is False and prompt is True and called == [2]
+    assert s.results["residual_redos"][0]["h_after_abort_line_s"] == pytest.approx(1.6, abs=0.02)
+    assert "first_abort" in s.results["checks"]["k"] and "accommodations" not in s.results
+    assert s2.results["residual_redos"][0]["h_after_abort_line_s"] == pytest.approx(0.1, abs=0.02)
+
+
+class _ScriptChild:
+    """A fake runner child for floor_ready / rearm / rehome: ``expect`` pops ``lines``; ``send(cmd)`` of a command
+    in ``ok_after`` makes its success event appear only from that command's ``ok_after[cmd]``-th send on."""
+
+    def __init__(self, lines=(), ok_after=None, refusal=None):
+        import collections
+
+        self.out = list(lines)
+        self.sent = []
+        self.ok_after = dict(ok_after or {})
+        self._ev = []
+        self.lines = collections.deque()
+        self.refusal = refusal
+
+    def send(self, x):
+        import time
+
+        self.sent.append(x)
+        n = self.sent.count(x)
+        kind = {"arm": "armed", "seek": "homed"}.get(x)
+        if kind and n >= self.ok_after.get(x, 1):
+            self._ev.append({"kind": kind, "t": time.time() + 1.0})
+        elif kind and self.refusal:
+            self.lines.append((time.time() + 1.0, self.refusal))
+
+    def expect(self, pat, timeout, answer=None):
+        import time
+
+        return time.time(), self.out.pop(0)
+
+    def menu(self, *a, **kw):
+        pass
+
+    def events(self):
+        return list(self._ev)
+
+
+def _script_session(mod, child):
+    import types
+
+    s = mod.Session.__new__(mod.Session)
+    s.name, s.results, s.child = "t", {"checks": {}}, child
+    s.host = types.SimpleNamespace(set_speed=lambda x: None)
+    return s
+
+
+@pytest.mark.parametrize("batched,load", [(False, 0), (False, 16), (True, 0)])
+def test_r7_b_d2_loop_stall_retry_only_under_batching_or_load(batched, load, monkeypatch):
+    """N61 / N62: D1 PASS, a loop_stall ABORT in D2, D1 PASS, D2 PASS: an immediate unloaded run raises; a batched or
+    loaded one redoes it once, listed in loop_stall_retries and the accommodations."""
+    import sys
+
+    mod = _rehearse()
+    try:
+        monkeypatch.setattr(mod, "BATCHED", batched)
+        monkeypatch.setattr(mod, "LOAD", load)
+        monkeypatch.setattr(mod, "time", _NoSleepTime())
+        s = _script_session(mod, _ScriptChild(["SAY D1 gate PASS", "SAY ABORT -> H sent: loop_stall: gap 0.12 s",
+                                               "SAY D1 gate PASS", "SAY D2 gate PASS"]))
+        if not (batched or load):
+            with pytest.raises(RuntimeError, match="D2 did not pass.*loop_stall"):
+                s.floor_ready()
+            assert "loop_stall_retries" not in s.results and "accommodations" not in s.results
+            return
+        s.floor_ready()
+    finally:
+        sys.modules.pop("a3_rehearse_t", None)
+    assert len(s.results["loop_stall_retries"]) == 1 and "loop_stall" in s.results["loop_stall_retries"][0]
+    assert len(s.results["accommodations"]) == 1 and s.child.sent == ["d1", "d2", "d1", "d2"]
+
+
+def test_r7_b_a_d2_abort_other_than_a_loop_stall_is_never_retried(monkeypatch):
+    import sys
+
+    mod = _rehearse()
+    try:
+        monkeypatch.setattr(mod, "BATCHED", True)
+        monkeypatch.setattr(mod, "LOAD", 16)
+        monkeypatch.setattr(mod, "time", _NoSleepTime())
+        s = _script_session(mod, _ScriptChild(["SAY D1 gate PASS", "SAY ABORT -> H sent: residual: FLHL 0.26",
+                                               "SAY D1 gate PASS", "SAY D2 gate PASS"]))
+        with pytest.raises(RuntimeError, match="residual"):
+            s.floor_ready()
+    finally:
+        sys.modules.pop("a3_rehearse_t", None)
+
+
+def test_r7_b_a_rearm_retry_is_listed_as_an_accommodation(monkeypatch):
+    """N63: the first arm is refused (no armed event): one rearm_retries entry with the refusal line and try 1, one
+    accommodation, and rearm() returns the one refusal."""
+    import sys
+
+    mod = _rehearse()
+    try:
+        monkeypatch.setattr(mod, "time", _NoSleepTime())
+        refusal = "SAY arm refused: the last post-H watch was not clean"
+        s = _script_session(mod, _ScriptChild(ok_after={"arm": 2}, refusal=refusal))
+        n = s.rearm()
+        s0 = _script_session(mod, _ScriptChild())
+        n0 = s0.rearm()
+    finally:
+        sys.modules.pop("a3_rehearse_t", None)
+    assert n == 1 and s.results["rearm_retries"] == [{"try": 1, "line": refusal[4:]}]
+    assert len(s.results["accommodations"]) == 1 and "arm refused (try 1 of 3)" in s.results["accommodations"][0]
+    assert n0 == 0 and "rearm_retries" not in s0.results and "accommodations" not in s0.results
+
+
+def test_r7_b_c_a_rehome_retry_is_listed_and_every_rehome_has_its_case(monkeypatch):
+    """N64 and S6-2: the first seek does not home: one rehome_retries entry with the refusal line and try 1, one
+    accommodation; the re-home is recorded with its case and try count."""
+    import sys
+
+    mod = _rehearse()
+    try:
+        monkeypatch.setattr(mod, "time", _NoSleepTime())
+        refusal = "SAY seek refused: the last post-H watch was not clean"
+        s = _script_session(mod, _ScriptChild(ok_after={"seek": 2}, refusal=refusal))
+        mod.rehome(s, case="ramped_blocked_joint_aborts")
+        s0 = _script_session(mod, _ScriptChild())
+        mod.rehome(s0, case="step_target_pre_stall_before_firmware_stall")
+    finally:
+        sys.modules.pop("a3_rehearse_t", None)
+    assert s.results["rehome_retries"] == [{"try": 1, "line": refusal[4:]}]
+    assert len(s.results["accommodations"]) == 1 and "seek did not home (try 1 of 3)" in s.results["accommodations"][0]
+    assert s.results["rehomes"] == [{"case": "ramped_blocked_joint_aborts", "tries": 2}]
+    assert s0.results["rehomes"] == [{"case": "step_target_pre_stall_before_firmware_stall", "tries": 1}]
+    assert "accommodations" not in s0.results
