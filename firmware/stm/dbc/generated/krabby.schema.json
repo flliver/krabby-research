@@ -1,0 +1,2868 @@
+{
+  "source": "krabby.dbc",
+  "version": "1.0.0",
+  "nodes": [
+    "KRABBY_HOST",
+    "LEG_NODE"
+  ],
+  "message_count": 19,
+  "messages": [
+    {
+      "name": "SET_DUTY",
+      "frame_id": 256,
+      "frame_id_hex": "0x100",
+      "length_bytes": 36,
+      "senders": [
+        "KRABBY_HOST"
+      ],
+      "is_fd": true,
+      "vframe_format": 14,
+      "signals": [
+        {
+          "name": "L1_J1",
+          "start_bit": 0,
+          "length_bits": 16,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 0.001,
+          "offset": 0,
+          "minimum": -1,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "L1_J2",
+          "start_bit": 16,
+          "length_bits": 16,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 0.001,
+          "offset": 0,
+          "minimum": -1,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "L1_J3",
+          "start_bit": 32,
+          "length_bits": 16,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 0.001,
+          "offset": 0,
+          "minimum": -1,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "L2_J1",
+          "start_bit": 48,
+          "length_bits": 16,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 0.001,
+          "offset": 0,
+          "minimum": -1,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "L2_J2",
+          "start_bit": 64,
+          "length_bits": 16,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 0.001,
+          "offset": 0,
+          "minimum": -1,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "L2_J3",
+          "start_bit": 80,
+          "length_bits": 16,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 0.001,
+          "offset": 0,
+          "minimum": -1,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "L3_J1",
+          "start_bit": 96,
+          "length_bits": 16,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 0.001,
+          "offset": 0,
+          "minimum": -1,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "L3_J2",
+          "start_bit": 112,
+          "length_bits": 16,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 0.001,
+          "offset": 0,
+          "minimum": -1,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "L3_J3",
+          "start_bit": 128,
+          "length_bits": 16,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 0.001,
+          "offset": 0,
+          "minimum": -1,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "L4_J1",
+          "start_bit": 144,
+          "length_bits": 16,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 0.001,
+          "offset": 0,
+          "minimum": -1,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "L4_J2",
+          "start_bit": 160,
+          "length_bits": 16,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 0.001,
+          "offset": 0,
+          "minimum": -1,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "L4_J3",
+          "start_bit": 176,
+          "length_bits": 16,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 0.001,
+          "offset": 0,
+          "minimum": -1,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "L5_J1",
+          "start_bit": 192,
+          "length_bits": 16,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 0.001,
+          "offset": 0,
+          "minimum": -1,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "L5_J2",
+          "start_bit": 208,
+          "length_bits": 16,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 0.001,
+          "offset": 0,
+          "minimum": -1,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "L5_J3",
+          "start_bit": 224,
+          "length_bits": 16,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 0.001,
+          "offset": 0,
+          "minimum": -1,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "L6_J1",
+          "start_bit": 240,
+          "length_bits": 16,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 0.001,
+          "offset": 0,
+          "minimum": -1,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "L6_J2",
+          "start_bit": 256,
+          "length_bits": 16,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 0.001,
+          "offset": 0,
+          "minimum": -1,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "L6_J3",
+          "start_bit": 272,
+          "length_bits": 16,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 0.001,
+          "offset": 0,
+          "minimum": -1,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "CALIBRATE_1",
+      "frame_id": 385,
+      "frame_id_hex": "0x181",
+      "length_bytes": 1,
+      "senders": [
+        "KRABBY_HOST"
+      ],
+      "is_fd": true,
+      "vframe_format": 14,
+      "signals": [
+        {
+          "name": "joint",
+          "start_bit": 0,
+          "length_bits": 8,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 2,
+          "maximum": 3,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "CALIBRATE_2",
+      "frame_id": 386,
+      "frame_id_hex": "0x182",
+      "length_bytes": 1,
+      "senders": [
+        "KRABBY_HOST"
+      ],
+      "is_fd": true,
+      "vframe_format": 14,
+      "signals": [
+        {
+          "name": "joint",
+          "start_bit": 0,
+          "length_bits": 8,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 2,
+          "maximum": 3,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "CALIBRATE_3",
+      "frame_id": 387,
+      "frame_id_hex": "0x183",
+      "length_bytes": 1,
+      "senders": [
+        "KRABBY_HOST"
+      ],
+      "is_fd": true,
+      "vframe_format": 14,
+      "signals": [
+        {
+          "name": "joint",
+          "start_bit": 0,
+          "length_bits": 8,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 2,
+          "maximum": 3,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "CALIBRATE_4",
+      "frame_id": 388,
+      "frame_id_hex": "0x184",
+      "length_bytes": 1,
+      "senders": [
+        "KRABBY_HOST"
+      ],
+      "is_fd": true,
+      "vframe_format": 14,
+      "signals": [
+        {
+          "name": "joint",
+          "start_bit": 0,
+          "length_bits": 8,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 2,
+          "maximum": 3,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "CALIBRATE_5",
+      "frame_id": 389,
+      "frame_id_hex": "0x185",
+      "length_bytes": 1,
+      "senders": [
+        "KRABBY_HOST"
+      ],
+      "is_fd": true,
+      "vframe_format": 14,
+      "signals": [
+        {
+          "name": "joint",
+          "start_bit": 0,
+          "length_bits": 8,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 2,
+          "maximum": 3,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "CALIBRATE_6",
+      "frame_id": 390,
+      "frame_id_hex": "0x186",
+      "length_bytes": 1,
+      "senders": [
+        "KRABBY_HOST"
+      ],
+      "is_fd": true,
+      "vframe_format": 14,
+      "signals": [
+        {
+          "name": "joint",
+          "start_bit": 0,
+          "length_bits": 8,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 2,
+          "maximum": 3,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "TELEMETRY_1",
+      "frame_id": 513,
+      "frame_id_hex": "0x201",
+      "length_bytes": 48,
+      "senders": [
+        "LEG_NODE"
+      ],
+      "is_fd": true,
+      "vframe_format": 14,
+      "signals": [
+        {
+          "name": "J1_HALL",
+          "start_bit": 0,
+          "length_bits": 32,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 1,
+          "offset": 0,
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J1_DUTY",
+          "start_bit": 32,
+          "length_bits": 16,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 0.001,
+          "offset": 0,
+          "minimum": -1,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J1_POT",
+          "start_bit": 48,
+          "length_bits": 12,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 4095,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J1_FAULT",
+          "start_bit": 60,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J1_CALIBRATING",
+          "start_bit": 61,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J1_CALIBRATED",
+          "start_bit": 62,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J1_POSITION",
+          "start_bit": 64,
+          "length_bits": 64,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": -1.7976931348623157e+308,
+          "maximum": 1.7976931348623157e+308,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J2_HALL",
+          "start_bit": 128,
+          "length_bits": 32,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 1,
+          "offset": 0,
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J2_DUTY",
+          "start_bit": 160,
+          "length_bits": 16,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 0.001,
+          "offset": 0,
+          "minimum": -1,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J2_POT",
+          "start_bit": 176,
+          "length_bits": 12,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 4095,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J2_FAULT",
+          "start_bit": 188,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J2_CALIBRATING",
+          "start_bit": 189,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J2_CALIBRATED",
+          "start_bit": 190,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J2_POSITION",
+          "start_bit": 192,
+          "length_bits": 64,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": -1.7976931348623157e+308,
+          "maximum": 1.7976931348623157e+308,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J3_HALL",
+          "start_bit": 256,
+          "length_bits": 32,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 1,
+          "offset": 0,
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J3_DUTY",
+          "start_bit": 288,
+          "length_bits": 16,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 0.001,
+          "offset": 0,
+          "minimum": -1,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J3_POT",
+          "start_bit": 304,
+          "length_bits": 12,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 4095,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J3_FAULT",
+          "start_bit": 316,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J3_CALIBRATING",
+          "start_bit": 317,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J3_CALIBRATED",
+          "start_bit": 318,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J3_POSITION",
+          "start_bit": 320,
+          "length_bits": 64,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": -1.7976931348623157e+308,
+          "maximum": 1.7976931348623157e+308,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "TELEMETRY_2",
+      "frame_id": 514,
+      "frame_id_hex": "0x202",
+      "length_bytes": 48,
+      "senders": [
+        "LEG_NODE"
+      ],
+      "is_fd": true,
+      "vframe_format": 14,
+      "signals": [
+        {
+          "name": "J1_HALL",
+          "start_bit": 0,
+          "length_bits": 32,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 1,
+          "offset": 0,
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J1_DUTY",
+          "start_bit": 32,
+          "length_bits": 16,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 0.001,
+          "offset": 0,
+          "minimum": -1,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J1_POT",
+          "start_bit": 48,
+          "length_bits": 12,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 4095,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J1_FAULT",
+          "start_bit": 60,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J1_CALIBRATING",
+          "start_bit": 61,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J1_CALIBRATED",
+          "start_bit": 62,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J1_POSITION",
+          "start_bit": 64,
+          "length_bits": 64,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": -1.7976931348623157e+308,
+          "maximum": 1.7976931348623157e+308,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J2_HALL",
+          "start_bit": 128,
+          "length_bits": 32,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 1,
+          "offset": 0,
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J2_DUTY",
+          "start_bit": 160,
+          "length_bits": 16,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 0.001,
+          "offset": 0,
+          "minimum": -1,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J2_POT",
+          "start_bit": 176,
+          "length_bits": 12,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 4095,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J2_FAULT",
+          "start_bit": 188,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J2_CALIBRATING",
+          "start_bit": 189,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J2_CALIBRATED",
+          "start_bit": 190,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J2_POSITION",
+          "start_bit": 192,
+          "length_bits": 64,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": -1.7976931348623157e+308,
+          "maximum": 1.7976931348623157e+308,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J3_HALL",
+          "start_bit": 256,
+          "length_bits": 32,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 1,
+          "offset": 0,
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J3_DUTY",
+          "start_bit": 288,
+          "length_bits": 16,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 0.001,
+          "offset": 0,
+          "minimum": -1,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J3_POT",
+          "start_bit": 304,
+          "length_bits": 12,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 4095,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J3_FAULT",
+          "start_bit": 316,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J3_CALIBRATING",
+          "start_bit": 317,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J3_CALIBRATED",
+          "start_bit": 318,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J3_POSITION",
+          "start_bit": 320,
+          "length_bits": 64,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": -1.7976931348623157e+308,
+          "maximum": 1.7976931348623157e+308,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "TELEMETRY_3",
+      "frame_id": 515,
+      "frame_id_hex": "0x203",
+      "length_bytes": 48,
+      "senders": [
+        "LEG_NODE"
+      ],
+      "is_fd": true,
+      "vframe_format": 14,
+      "signals": [
+        {
+          "name": "J1_HALL",
+          "start_bit": 0,
+          "length_bits": 32,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 1,
+          "offset": 0,
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J1_DUTY",
+          "start_bit": 32,
+          "length_bits": 16,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 0.001,
+          "offset": 0,
+          "minimum": -1,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J1_POT",
+          "start_bit": 48,
+          "length_bits": 12,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 4095,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J1_FAULT",
+          "start_bit": 60,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J1_CALIBRATING",
+          "start_bit": 61,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J1_CALIBRATED",
+          "start_bit": 62,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J1_POSITION",
+          "start_bit": 64,
+          "length_bits": 64,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": -1.7976931348623157e+308,
+          "maximum": 1.7976931348623157e+308,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J2_HALL",
+          "start_bit": 128,
+          "length_bits": 32,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 1,
+          "offset": 0,
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J2_DUTY",
+          "start_bit": 160,
+          "length_bits": 16,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 0.001,
+          "offset": 0,
+          "minimum": -1,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J2_POT",
+          "start_bit": 176,
+          "length_bits": 12,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 4095,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J2_FAULT",
+          "start_bit": 188,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J2_CALIBRATING",
+          "start_bit": 189,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J2_CALIBRATED",
+          "start_bit": 190,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J2_POSITION",
+          "start_bit": 192,
+          "length_bits": 64,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": -1.7976931348623157e+308,
+          "maximum": 1.7976931348623157e+308,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J3_HALL",
+          "start_bit": 256,
+          "length_bits": 32,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 1,
+          "offset": 0,
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J3_DUTY",
+          "start_bit": 288,
+          "length_bits": 16,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 0.001,
+          "offset": 0,
+          "minimum": -1,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J3_POT",
+          "start_bit": 304,
+          "length_bits": 12,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 4095,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J3_FAULT",
+          "start_bit": 316,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J3_CALIBRATING",
+          "start_bit": 317,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J3_CALIBRATED",
+          "start_bit": 318,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J3_POSITION",
+          "start_bit": 320,
+          "length_bits": 64,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": -1.7976931348623157e+308,
+          "maximum": 1.7976931348623157e+308,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "TELEMETRY_4",
+      "frame_id": 516,
+      "frame_id_hex": "0x204",
+      "length_bytes": 48,
+      "senders": [
+        "LEG_NODE"
+      ],
+      "is_fd": true,
+      "vframe_format": 14,
+      "signals": [
+        {
+          "name": "J1_HALL",
+          "start_bit": 0,
+          "length_bits": 32,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 1,
+          "offset": 0,
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J1_DUTY",
+          "start_bit": 32,
+          "length_bits": 16,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 0.001,
+          "offset": 0,
+          "minimum": -1,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J1_POT",
+          "start_bit": 48,
+          "length_bits": 12,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 4095,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J1_FAULT",
+          "start_bit": 60,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J1_CALIBRATING",
+          "start_bit": 61,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J1_CALIBRATED",
+          "start_bit": 62,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J1_POSITION",
+          "start_bit": 64,
+          "length_bits": 64,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": -1.7976931348623157e+308,
+          "maximum": 1.7976931348623157e+308,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J2_HALL",
+          "start_bit": 128,
+          "length_bits": 32,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 1,
+          "offset": 0,
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J2_DUTY",
+          "start_bit": 160,
+          "length_bits": 16,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 0.001,
+          "offset": 0,
+          "minimum": -1,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J2_POT",
+          "start_bit": 176,
+          "length_bits": 12,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 4095,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J2_FAULT",
+          "start_bit": 188,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J2_CALIBRATING",
+          "start_bit": 189,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J2_CALIBRATED",
+          "start_bit": 190,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J2_POSITION",
+          "start_bit": 192,
+          "length_bits": 64,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": -1.7976931348623157e+308,
+          "maximum": 1.7976931348623157e+308,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J3_HALL",
+          "start_bit": 256,
+          "length_bits": 32,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 1,
+          "offset": 0,
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J3_DUTY",
+          "start_bit": 288,
+          "length_bits": 16,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 0.001,
+          "offset": 0,
+          "minimum": -1,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J3_POT",
+          "start_bit": 304,
+          "length_bits": 12,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 4095,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J3_FAULT",
+          "start_bit": 316,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J3_CALIBRATING",
+          "start_bit": 317,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J3_CALIBRATED",
+          "start_bit": 318,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J3_POSITION",
+          "start_bit": 320,
+          "length_bits": 64,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": -1.7976931348623157e+308,
+          "maximum": 1.7976931348623157e+308,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "TELEMETRY_5",
+      "frame_id": 517,
+      "frame_id_hex": "0x205",
+      "length_bytes": 48,
+      "senders": [
+        "LEG_NODE"
+      ],
+      "is_fd": true,
+      "vframe_format": 14,
+      "signals": [
+        {
+          "name": "J1_HALL",
+          "start_bit": 0,
+          "length_bits": 32,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 1,
+          "offset": 0,
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J1_DUTY",
+          "start_bit": 32,
+          "length_bits": 16,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 0.001,
+          "offset": 0,
+          "minimum": -1,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J1_POT",
+          "start_bit": 48,
+          "length_bits": 12,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 4095,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J1_FAULT",
+          "start_bit": 60,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J1_CALIBRATING",
+          "start_bit": 61,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J1_CALIBRATED",
+          "start_bit": 62,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J1_POSITION",
+          "start_bit": 64,
+          "length_bits": 64,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": -1.7976931348623157e+308,
+          "maximum": 1.7976931348623157e+308,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J2_HALL",
+          "start_bit": 128,
+          "length_bits": 32,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 1,
+          "offset": 0,
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J2_DUTY",
+          "start_bit": 160,
+          "length_bits": 16,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 0.001,
+          "offset": 0,
+          "minimum": -1,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J2_POT",
+          "start_bit": 176,
+          "length_bits": 12,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 4095,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J2_FAULT",
+          "start_bit": 188,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J2_CALIBRATING",
+          "start_bit": 189,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J2_CALIBRATED",
+          "start_bit": 190,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J2_POSITION",
+          "start_bit": 192,
+          "length_bits": 64,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": -1.7976931348623157e+308,
+          "maximum": 1.7976931348623157e+308,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J3_HALL",
+          "start_bit": 256,
+          "length_bits": 32,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 1,
+          "offset": 0,
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J3_DUTY",
+          "start_bit": 288,
+          "length_bits": 16,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 0.001,
+          "offset": 0,
+          "minimum": -1,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J3_POT",
+          "start_bit": 304,
+          "length_bits": 12,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 4095,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J3_FAULT",
+          "start_bit": 316,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J3_CALIBRATING",
+          "start_bit": 317,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J3_CALIBRATED",
+          "start_bit": 318,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J3_POSITION",
+          "start_bit": 320,
+          "length_bits": 64,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": -1.7976931348623157e+308,
+          "maximum": 1.7976931348623157e+308,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "TELEMETRY_6",
+      "frame_id": 518,
+      "frame_id_hex": "0x206",
+      "length_bytes": 48,
+      "senders": [
+        "LEG_NODE"
+      ],
+      "is_fd": true,
+      "vframe_format": 14,
+      "signals": [
+        {
+          "name": "J1_HALL",
+          "start_bit": 0,
+          "length_bits": 32,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 1,
+          "offset": 0,
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J1_DUTY",
+          "start_bit": 32,
+          "length_bits": 16,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 0.001,
+          "offset": 0,
+          "minimum": -1,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J1_POT",
+          "start_bit": 48,
+          "length_bits": 12,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 4095,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J1_FAULT",
+          "start_bit": 60,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J1_CALIBRATING",
+          "start_bit": 61,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J1_CALIBRATED",
+          "start_bit": 62,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J1_POSITION",
+          "start_bit": 64,
+          "length_bits": 64,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": -1.7976931348623157e+308,
+          "maximum": 1.7976931348623157e+308,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J2_HALL",
+          "start_bit": 128,
+          "length_bits": 32,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 1,
+          "offset": 0,
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J2_DUTY",
+          "start_bit": 160,
+          "length_bits": 16,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 0.001,
+          "offset": 0,
+          "minimum": -1,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J2_POT",
+          "start_bit": 176,
+          "length_bits": 12,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 4095,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J2_FAULT",
+          "start_bit": 188,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J2_CALIBRATING",
+          "start_bit": 189,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J2_CALIBRATED",
+          "start_bit": 190,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J2_POSITION",
+          "start_bit": 192,
+          "length_bits": 64,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": -1.7976931348623157e+308,
+          "maximum": 1.7976931348623157e+308,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J3_HALL",
+          "start_bit": 256,
+          "length_bits": 32,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 1,
+          "offset": 0,
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J3_DUTY",
+          "start_bit": 288,
+          "length_bits": 16,
+          "byte_order": "little_endian",
+          "is_signed": true,
+          "factor": 0.001,
+          "offset": 0,
+          "minimum": -1,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J3_POT",
+          "start_bit": 304,
+          "length_bits": 12,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 4095,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J3_FAULT",
+          "start_bit": 316,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J3_CALIBRATING",
+          "start_bit": 317,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J3_CALIBRATED",
+          "start_bit": 318,
+          "length_bits": 1,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "J3_POSITION",
+          "start_bit": 320,
+          "length_bits": 64,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": -1.7976931348623157e+308,
+          "maximum": 1.7976931348623157e+308,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "BOARD_INFO_1",
+      "frame_id": 769,
+      "frame_id_hex": "0x301",
+      "length_bytes": 8,
+      "senders": [
+        "LEG_NODE"
+      ],
+      "is_fd": true,
+      "vframe_format": 14,
+      "signals": [
+        {
+          "name": "major",
+          "start_bit": 0,
+          "length_bits": 8,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 255,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "minor",
+          "start_bit": 8,
+          "length_bits": 8,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 255,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "patch",
+          "start_bit": 16,
+          "length_bits": 8,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 255,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "commit",
+          "start_bit": 32,
+          "length_bits": 32,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 4294967295,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "BOARD_INFO_2",
+      "frame_id": 770,
+      "frame_id_hex": "0x302",
+      "length_bytes": 8,
+      "senders": [
+        "LEG_NODE"
+      ],
+      "is_fd": true,
+      "vframe_format": 14,
+      "signals": [
+        {
+          "name": "major",
+          "start_bit": 0,
+          "length_bits": 8,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 255,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "minor",
+          "start_bit": 8,
+          "length_bits": 8,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 255,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "patch",
+          "start_bit": 16,
+          "length_bits": 8,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 255,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "commit",
+          "start_bit": 32,
+          "length_bits": 32,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 4294967295,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "BOARD_INFO_3",
+      "frame_id": 771,
+      "frame_id_hex": "0x303",
+      "length_bytes": 8,
+      "senders": [
+        "LEG_NODE"
+      ],
+      "is_fd": true,
+      "vframe_format": 14,
+      "signals": [
+        {
+          "name": "major",
+          "start_bit": 0,
+          "length_bits": 8,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 255,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "minor",
+          "start_bit": 8,
+          "length_bits": 8,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 255,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "patch",
+          "start_bit": 16,
+          "length_bits": 8,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 255,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "commit",
+          "start_bit": 32,
+          "length_bits": 32,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 4294967295,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "BOARD_INFO_4",
+      "frame_id": 772,
+      "frame_id_hex": "0x304",
+      "length_bytes": 8,
+      "senders": [
+        "LEG_NODE"
+      ],
+      "is_fd": true,
+      "vframe_format": 14,
+      "signals": [
+        {
+          "name": "major",
+          "start_bit": 0,
+          "length_bits": 8,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 255,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "minor",
+          "start_bit": 8,
+          "length_bits": 8,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 255,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "patch",
+          "start_bit": 16,
+          "length_bits": 8,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 255,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "commit",
+          "start_bit": 32,
+          "length_bits": 32,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 4294967295,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "BOARD_INFO_5",
+      "frame_id": 773,
+      "frame_id_hex": "0x305",
+      "length_bytes": 8,
+      "senders": [
+        "LEG_NODE"
+      ],
+      "is_fd": true,
+      "vframe_format": 14,
+      "signals": [
+        {
+          "name": "major",
+          "start_bit": 0,
+          "length_bits": 8,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 255,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "minor",
+          "start_bit": 8,
+          "length_bits": 8,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 255,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "patch",
+          "start_bit": 16,
+          "length_bits": 8,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 255,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "commit",
+          "start_bit": 32,
+          "length_bits": 32,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 4294967295,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "BOARD_INFO_6",
+      "frame_id": 774,
+      "frame_id_hex": "0x306",
+      "length_bytes": 8,
+      "senders": [
+        "LEG_NODE"
+      ],
+      "is_fd": true,
+      "vframe_format": 14,
+      "signals": [
+        {
+          "name": "major",
+          "start_bit": 0,
+          "length_bits": 8,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 255,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "minor",
+          "start_bit": 8,
+          "length_bits": 8,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 255,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "patch",
+          "start_bit": 16,
+          "length_bits": 8,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 255,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        },
+        {
+          "name": "commit",
+          "start_bit": 32,
+          "length_bits": 32,
+          "byte_order": "little_endian",
+          "is_signed": false,
+          "factor": 1,
+          "offset": 0,
+          "minimum": 0,
+          "maximum": 4294967295,
+          "unit": "",
+          "receivers": [
+            "KRABBY_HOST"
+          ]
+        }
+      ]
+    }
+  ]
+}

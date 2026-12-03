@@ -1,0 +1,72 @@
+{
+  "frames": [
+    {
+      "dbc_name": "SET_DUTY",
+      "can_id_hex": "0x100",
+      "payload": {
+        "L1_J1": 0.0,
+        "L1_J2": 0.12,
+        "L1_J3": -0.08,
+        "L2_J1": 0.0,
+        "L2_J2": 0.15,
+        "L2_J3": -0.1,
+        "L3_J1": 0.0,
+        "L3_J2": 0.11,
+        "L3_J3": -0.09,
+        "L4_J1": 0.0,
+        "L4_J2": 0.14,
+        "L4_J3": -0.07,
+        "L5_J1": 0.0,
+        "L5_J2": 0.13,
+        "L5_J3": -0.11,
+        "L6_J1": 0.0,
+        "L6_J2": 0.1,
+        "L6_J3": -0.06
+      }
+    },
+    {
+      "dbc_name": "CALIBRATE_3",
+      "can_id_hex": "0x183",
+      "payload": {
+        "joint": 2
+      }
+    },
+    {
+      "dbc_name": "TELEMETRY_1",
+      "can_id_hex": "0x201",
+      "payload": {
+        "J1_HALL": 184320,
+        "J1_DUTY": 0.0,
+        "J1_POT": 2048,
+        "J1_FAULT": false,
+        "J1_CALIBRATING": false,
+        "J1_CALIBRATED": false,
+        "J1_POSITION": 0.0,
+        "J2_HALL": 92150,
+        "J2_DUTY": 0.12,
+        "J2_POT": 1100,
+        "J2_FAULT": false,
+        "J2_CALIBRATING": false,
+        "J2_CALIBRATED": true,
+        "J2_POSITION": 0.37,
+        "J3_HALL": -44200,
+        "J3_DUTY": -0.08,
+        "J3_POT": 2900,
+        "J3_FAULT": false,
+        "J3_CALIBRATING": true,
+        "J3_CALIBRATED": false,
+        "J3_POSITION": 0.61
+      }
+    },
+    {
+      "dbc_name": "BOARD_INFO_5",
+      "can_id_hex": "0x305",
+      "payload": {
+        "major": 1,
+        "minor": 2,
+        "patch": 3,
+        "commit": 12648430
+      }
+    }
+  ]
+}

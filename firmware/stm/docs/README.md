@@ -18,6 +18,7 @@ Specs for six CAN-FD leg boards, host tools, and simulation.
 |------|--------|
 | [IDENTITY.md](./IDENTITY.md) | Leg **1–6**, joint **1–3** (Y/H/K); HAL names at host edge only |
 | [CAN_PROTOCOL.md](./CAN_PROTOCOL.md) | CAN-FD, bit rates, message IDs, dual bus |
+| [KRABBY_DBC_REFERENCE.md](./KRABBY_DBC_REFERENCE.md) | DBC vs pseudo-JSON vs CAN_PROTOCOL |
 | [LEG_BOARD_CONTROL.md](./LEG_BOARD_CONTROL.md) | Duty drive, telemetry, on-board calibration |
 | [HARDWARE.md](./HARDWARE.md) | DRV8262, DAC7574, FDCAN2, node switch |
 | [MCU_BUILD.md](./MCU_BUILD.md) | `arm-none-eabi` install, `make stm-build`, `.elf` output |

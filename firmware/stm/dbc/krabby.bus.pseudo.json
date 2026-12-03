@@ -1,0 +1,79 @@
+{
+  "bus": {
+    "physical": "CAN-FD",
+    "arbitration_bitrate_bps": 1000000,
+    "data_bitrate_bps": 5000000,
+    "can_id_bits": 11,
+    "max_payload_bytes": 64
+  },
+  "nodes": [
+    "KRABBY_HOST",
+    "LEG_NODE"
+  ],
+  "topology": {
+    "can0_leg_ids": [1, 3, 5],
+    "can1_leg_ids": [2, 4, 6]
+  },
+  "joints": {
+    "joint_id_1": { "letter": "Y", "joint_index": 0 },
+    "joint_id_2": { "letter": "H", "joint_index": 1 },
+    "joint_id_3": { "letter": "K", "joint_index": 2 }
+  },
+  "messages": {
+    "SET_DUTY": {
+      "dbc_name": "SET_DUTY",
+      "can_id": "0x100",
+      "length_bytes": 36,
+      "payload": {
+        "range_per_joint": [-1.0, 1.0],
+        "signals": {
+          "pattern": "L{leg_id}_J{joint_id}"
+        }
+      }
+    },
+    "CALIBRATE": {
+      "dbc_name_pattern": "CALIBRATE_{leg_id}",
+      "can_id_pattern": "0x180 + leg_id",
+      "leg_id_range": [1, 6],
+      "length_bytes": 1,
+      "payload": {
+        "joint": {
+          "type": "uint8",
+          "allowed_values": [2, 3]
+        }
+      }
+    },
+    "TELEMETRY": {
+      "dbc_name_pattern": "TELEMETRY_{leg_id}",
+      "can_id_pattern": "0x200 + leg_id",
+      "leg_id_range": [1, 6],
+      "rate_hz": 20,
+      "length_bytes": 48,
+      "payload": {
+        "per_joint_pattern": "J{joint_id}_*",
+        "joint_fields": {
+          "HALL": { "type": "int32" },
+          "DUTY": { "type": "float", "range": [-1.0, 1.0] },
+          "POT": { "type": "uint12", "range": [0, 4095] },
+          "FAULT": { "type": "bool" },
+          "CALIBRATING": { "type": "bool" },
+          "CALIBRATED": { "type": "bool" },
+          "POSITION": { "type": "float64", "range": [0.0, 1.0] }
+        }
+      }
+    },
+    "BOARD_INFO": {
+      "dbc_name_pattern": "BOARD_INFO_{leg_id}",
+      "can_id_pattern": "0x300 + leg_id",
+      "leg_id_range": [1, 6],
+      "rate_hz": 1,
+      "length_bytes": 8,
+      "payload": {
+        "major": { "type": "uint8" },
+        "minor": { "type": "uint8" },
+        "patch": { "type": "uint8" },
+        "commit": { "type": "uint32" }
+      }
+    }
+  }
+}
