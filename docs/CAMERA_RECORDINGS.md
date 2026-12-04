@@ -1,6 +1,7 @@
 # Fleet camera recordings
 
 This guide covers **fleet camera (and proprioception) recordings**: how segments are written on the robot, uploaded to S3, downloaded for offline use, **replayed** with the committed H.265 decode tool, and consumed for training or analysis.
+*To prevent rosbags from uploading to S3, set both `data_collector` and `bags_offload` to `false` in `/etc/krabby/locomotion.json`.*
 
 ToF leg-camera index (sim → Orin → teleop → this path): [TOF_LEG_CAMERAS.md](TOF_LEG_CAMERAS.md).
 
