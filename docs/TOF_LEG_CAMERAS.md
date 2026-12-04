@@ -75,7 +75,7 @@ Operator / consumer path (enable flags, auth, download, decode, training): **[CA
 **Short robot checklist:**
 
 1. Release image includes `krabby-data-collection`; `locomotion.json`: `"data_collector": true`, `"bags_offload": true`.
-2. Drive ≥ one closed segment (~5 min). Offload **pauses while the teleop edge WebSocket is connected** (closing the browser alone is not enough if locomotion still dials the edge).
+2. Drive ≥ one closed segment (~5 min). Offload **pauses while a portal teleop viewer session is active**; closing the teleop browser resumes upload (locomotion can stay up).
 3. Confirm objects under `s3://<KrabBags>/<thing>/<YYYY-MM-DD>/…`, then:
 
    ```bash

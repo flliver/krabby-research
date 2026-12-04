@@ -13,7 +13,7 @@ carries three flows for the life of the process:
    ``krabby.teleop_shim`` to a localhost WebSocket that the existing WebRTC
    edge agent dials (``--teleop-ip 127.0.0.1``). SDP/ICE JSON shape is unchanged.
 4. Bags offload: background worker uploading closed rosbag segments to S3 via
-   the IoT credential provider (pauses while the teleop edge WS is connected).
+   the IoT credential provider (pauses while a portal teleop viewer session is active).
 
 No flags — everything needed (thing name, endpoint, cert paths) comes from
 what `krabby enroll` already wrote to `_iot.IOT_DIR`.
@@ -206,9 +206,11 @@ def cmd_agent() -> None:
 
     from krabby.offload import BagsOffloadWorker, load_offload_config
 
+    # Pause uploads for an active portal viewer session (signaling hello/offer/ping),
+    # not merely because locomotion dialed the local teleop edge WebSocket.
     offload_worker = BagsOffloadWorker(
         load_offload_config(),
-        teleop_busy=teleop_shim.robot_edge_connected,
+        teleop_busy=teleop_shim.viewer_session_active,
     )
     offload_worker.start()
 

@@ -70,7 +70,7 @@ There are **two different identities**: robots that **upload**, and people/tools
    It is **not** a general admin role (no bucket delete, no IAM changes, no other buckets by design).
 5. **Bucket hardening** — `KrabBags` is not public (`BlockPublicAccess`), SSE-S3 encrypted, SSL-only (`enforce_ssl`). Objects are not world-readable.
 6. **Prefix convention** — keys are `<thing-name>/<YYYY-MM-DD>/<HHMMSS>_<seq>/…`. Isolation is **by convention in the offloader**, not a per-thing IAM condition on the shared role (same pattern as reported-image upload). Any enrolled robot that can assume `KrabBagsRoleAlias` can write under that shared role’s permissions; fleet robots are treated as trusted peers.
-7. **Enable gates** — nothing uploads unless `"bags_offload": true` in locomotion config **and** collector has closed a segment. Offload also **pauses while teleop** is connected so uploads do not compete with live video.
+7. **Enable gates** — nothing uploads unless `"bags_offload": true` in locomotion config **and** collector has closed a segment. Offload also **pauses while a portal teleop viewer session is active** (signaling `hello` / `offer` / viewer `ping`) so uploads do not compete with live video. Locomotion merely dialing the local teleop edge WebSocket does **not** pause offload.
 
 `krabby-enroll` IAM user keys (if you re-enroll) are **only for enrollment APIs**, not for S3 bag traffic.
 
@@ -99,7 +99,7 @@ Skip if segments already appear in S3. Short checklist; details in [JETSON_DEPLO
 1. Release locomotion image includes pinned `krabby-data-collection` (`release/*` promotes `release-latest`; `main` alone does not).
 2. `/etc/krabby/locomotion.json`: `"data_collector": true`, `"bags_offload": true`.
 3. IoT config has `credential_endpoint`, `bags_bucket`, `bags_role_alias` (re-enroll or hand-edit).
-4. Drive ≥ one closed segment (~5 min). Offload **pauses while the teleop edge WebSocket is connected** (HAL dials the edge whenever locomotion is started with teleop); closing the browser alone may not resume upload — stop the teleop edge / locomotion session if segments are stuck local.
+4. Drive ≥ one closed segment (~5 min). Offload **pauses while a portal teleop viewer session is active** (browser signaling); it resumes after the viewer goes quiet (~10s without `hello`/`offer`/`ping`). Closing the teleop browser is enough — you do **not** need to stop locomotion just to drain S3.
 
 Host bags dir: `/var/krabby/bags` → container `/data/krabby_bags`.
 
@@ -213,7 +213,7 @@ depth = np.load(frames[0])  # float32 meters, HxW
 
 | Symptom | Likely cause |
 |---------|----------------|
-| Nothing in S3 | Collector/offload flags off; segment still open; teleop holding offload; image missing `krabby-data-collection`; missing `credential_endpoint` / bags bucket in IoT config |
+| Nothing in S3 | Collector/offload flags off; segment still open; portal teleop viewer session holding offload; image missing `krabby-data-collection`; missing `credential_endpoint` / bags bucket in IoT config |
 | `AssumeRoleWithCertificate` / credential fetch fails | Device policy missing `AssumeBagsUploadRole`; wrong role alias; cert not attached to thing/policy |
 | AccessDenied on `aws s3 ls/sync` | Your user/role lacks read on `KrabBags` (upload role ≠ download identity) |
 | Empty local `/var/krabby/bags` but no objects you can see | Offload may have succeeded under another account/prefix, or your principal cannot list the bucket |
