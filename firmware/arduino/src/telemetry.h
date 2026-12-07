@@ -76,7 +76,8 @@ inline void appendBatteryTelemetry(
     const PowerMonitorMeasurement& midpointMeasurement,
     Volts inferredBattBVoltage,
     bool isDiverged,
-    uint8_t packRegion)
+    uint8_t packRegion,
+    uint8_t powerSafetyState)
 {
     out.print(TELEMETRY_SEGMENT_DELIMITER);
     out.print(BATT_TELEMETRY_TAG);
@@ -100,6 +101,8 @@ inline void appendBatteryTelemetry(
     out.print(packMeasurement.isValid ? 1 : 0);
     out.print(TELEMETRY_FIELD_SEPARATOR);
     out.print(midpointMeasurement.isValid ? 1 : 0);
+    out.print(TELEMETRY_FIELD_SEPARATOR);
+    out.print(powerSafetyState);
 }
 
 // Legacy eight-field serializer retained for the upstream host simulator.
