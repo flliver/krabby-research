@@ -23,12 +23,15 @@
 #include "src/imu/imu_constants.h"
 #include "src/telemetry.h"
 #include "src/power_monitor/ina228_adapter.h"
-#include "src/power_monitor/voltage_validity.h"
 #include "src/power_monitor/power_calibration.h"
 #include "src/power_monitor/power_measurement.h"
 #include "src/cli/power_calibration_command.h"
 #include "src/power_monitor/power_monitor_constants.h"
-#include "src/power_safety/power_safety_policy.h"
+#include "src/power_monitor/voltage_validity.h"
+#include "src/power_safety/power_safety_controller.h"
+#include "src/power_safety/power_safety_latch.h"
+#include "src/power_safety/power_message.h"
+#include "src/periodic_timer.h"
 #include "version.h"
 #include "src/controller/board_role_election.hpp"
 
@@ -117,6 +120,14 @@ bool wasTelemetryEmittedOnPreviousLoop = false;
 // Leader-only INA228s share the IMU/OLED bus. Pack measures V/I/P/charge
 // using the external shunt; midpoint supplies battery A voltage.
 // Adapter availability is tracked independently at each address.
+PowerSafetyController powerSafetyController;
+PeriodicTimer powerStatusLedToggleTimer(
+    POWER_STATUS_LED_TOGGLE_INTERVAL_MS);
+PeriodicTimer powerSafetyDisplayRefreshTimer(
+    POWER_SAFETY_DISPLAY_REFRESH_INTERVAL_MS);
+static void writeOrinPowerEnabledToPin(bool isPowerEnabled);
+static void recheckPackAfterLatchedBoot();
+
 Ina228Adapter packPowerMonitor(PACK_POWER_MONITOR_ADDRESS,
     PACK_SHUNT_RESISTANCE_OHMS, PACK_SHUNT_MAX_CURRENT_AMPS, true);
 Ina228Adapter midpointPowerMonitor(MIDPOINT_POWER_MONITOR_ADDRESS);
@@ -125,13 +136,19 @@ Ina228Adapter midpointPowerMonitor(MIDPOINT_POWER_MONITOR_ADDRESS);
 Volts inferredBattBVoltage(NAN);
 PowerMonitorMeasurement packMeasurement;
 PowerMonitorMeasurement midpointMeasurement;
-
 // --- I2C sensor cluster (Milestone 16) — leader board only ---
 // The LSM6DSO IMU rides the leader's telemetry tick; followers never touch the bus.
 Lsm6dsoAdapter imuSensor;
 static_assert(
     sizeof(ImuCalibrationRecord) == EEPROM_IMU_CAL_SIZE,
     "update EEPROM_IMU_CAL_SIZE in eeprom_layout.h");
+
+static void logPowerSafetyTransitionResult(
+    PowerSafetyTransitionResult result)
+{
+    if (result == PowerSafetyTransitionResult::PersistenceFailed)
+        Serial.println(F("POWER SAFETY: EEPROM verification failed."));
+}
 
 PowerCalibration powerCalibration;
 
@@ -349,6 +366,13 @@ static void powerMonitorSetup()
         : F("POWER CAL: none/invalid; running identity trims."));
 }
 
+static Volts measureCalibratedPackVoltage(bool &isValid)
+{
+    packMeasurement = powerCalibration.applyPackCalibration(packPowerMonitor.measure());
+    isValid = isBatteryPackVoltageValid(packMeasurement.voltage.value());
+    return packMeasurement.voltage;
+}
+
 // Acquire and calibrate both power monitors without writing telemetry.
 static void readPowerMeasurements()
 {
@@ -510,12 +534,27 @@ void setup()
 
     if (currentRole == ROLE_FRONT || currentRole == ROLE_UNKNOWN)
     {
+        pinMode(ORIN_PWR_PIN, OUTPUT);
         pinMode(STATUS_LED_PIN, OUTPUT);
         digitalWrite(STATUS_LED_PIN, LOW);
+
+        EepromStorage<PowerSafetyLatchRecord, EEPROM_POWER_SAFETY_ADDR> storage;
+        const PowerSafetyLatchLoadResult latchLoadResult =
+            powerSafetyController.loadPowerSafetyStateFromLatch(
+                storage, millis());
+        writeOrinPowerEnabledToPin(
+            powerSafetyController.isOrinPowerCommandedOn());
+
+        if (latchLoadResult == PowerSafetyLatchLoadResult::Corrupt)
+            Serial.println(F("POWER SAFETY: corrupt EEPROM; failing safe."));
+        else if (!powerSafetyController.isOrinPowerCommandedOn())
+            Serial.println(F("POWER SAFETY: restored shutdown latch."));
+
         imuSetup();
         powerMonitorSetup();
         if (!oledRenderer.initialize())
             Serial.println(F("OLED: initialization failed at 0x3D."));
+        recheckPackAfterLatchedBoot();
     }
 
     Serial.print("Krabby Ready ");
@@ -562,8 +601,284 @@ static void parseVerToken(const String& reply, String& ver, String& branch, Stri
     commit.trim();
 }
 
+static void writeOrinPowerEnabledToPin(bool isPowerEnabled)
+{
+    const bool pinIsHigh =
+        isPowerEnabled == IS_ORIN_POWER_ACTIVE_HIGH;
+    digitalWrite(ORIN_PWR_PIN, pinIsHigh ? HIGH : LOW);
+}
+
+static void holdAllActuatorsAcrossBoards()
+{
+    if (actuatorManager) actuatorManager->holdAll();
+    if (leftSerial) leftSerial->println("H");
+    if (rightSerial) rightSerial->println("H");
+}
+
+static void requestBellyDownParking()
+{
+    // TODO: Implement after the actuator lifecycle supports safe parking.
+}
+
+static void updatePowerSafetyDisplay(
+    const PowerSafetyController &controller,
+    Volts packVoltage,
+    bool isPackVoltageValid)
+{
+    const bool blank = !isPackVoltageValid ||
+        controller.lastPackVoltageRegion() == PackVoltageRegion::HardCut;
+    DisplayFrame frame;
+    frame.powerSafetyMode = blank ? PowerSafetyDisplayMode::Blank
+        : controller.state() == PowerSafetyState::OverVoltageLockout
+            ? PowerSafetyDisplayMode::OverVoltage : PowerSafetyDisplayMode::LowBattery;
+    frame.packVoltage = packVoltage;
+    oledRenderer.render(frame);
+}
+
+static void servicePowerSafetySerial()
+{
+    if (!mainSerial) return;
+    while (mainSerial->available())
+    {
+        String line = mainSerial->readStringUntil('\n');
+        if (isShutdownAckLine(line.c_str()))
+            powerSafetyController.acceptShutdownAckIfExpected(millis());
+        else if (line.indexOf(SYNC_TOKEN) >= 0)
+            mainSerial->println(SYNC_TOKEN);
+    }
+}
+
+static void showPowerSafetyLedAndScreen(
+    PowerSafetyController &controller, uint32_t now)
+{
+    controller.setStatusLed(true);
+    powerStatusLedToggleTimer.restart(now);
+    powerSafetyDisplayRefreshTimer.restart(now);
+    digitalWrite(STATUS_LED_PIN, HIGH);
+    updatePowerSafetyDisplay(
+        controller,
+        controller.lastPackVoltage(),
+        controller.isLastPackReadingValid());
+}
+
+static void refreshPowerSafetyLedAndScreen(
+    PowerSafetyController &controller,
+    Volts packVoltage, bool isValid, uint32_t now)
+{
+    if (powerStatusLedToggleTimer.isExpired(now))
+    {
+        powerStatusLedToggleTimer.restart(now);
+        controller.setStatusLed(!controller.isStatusLedOn());
+        digitalWrite(
+            STATUS_LED_PIN, controller.isStatusLedOn() ? HIGH : LOW);
+    }
+    if (powerSafetyDisplayRefreshTimer.isExpired(now))
+    {
+        powerSafetyDisplayRefreshTimer.restart(now);
+        updatePowerSafetyDisplay(
+            controller,
+            packVoltage,
+            isValid);
+    }
+}
+
+static void printPowerMessageHeader(Print &out, PowerMessageType type)
+{
+    out.print(F(POWER_MSG_PREFIX));
+    out.print(' ');
+    out.print(POWER_MSG_SCHEMA);
+    out.print(' ');
+    out.print(powerMessageTypeToken(type));
+}
+
+static void emitPowerMessage(Print &out, PoweringDownReason reason)
+{
+    printPowerMessageHeader(out, PowerMessageType::PoweringDown);
+    out.print(' ');
+    out.print(powerReasonToken(reason));
+    out.println();
+}
+
+static void emitPowerMessage(Print &out, EmergencyShutdownReason reason)
+{
+    printPowerMessageHeader(out, PowerMessageType::EmergencyShutdown);
+    out.print(' ');
+    out.print(powerReasonToken(reason));
+    out.println();
+}
+
+static void emitPowerMessage(Print &out, ResumingReason reason)
+{
+    printPowerMessageHeader(out, PowerMessageType::Resuming);
+    out.print(' ');
+    out.print(powerReasonToken(reason));
+    out.println();
+}
+
+using PowerSafetyStorage =
+    EepromStorage<PowerSafetyLatchRecord, EEPROM_POWER_SAFETY_ADDR>;
+
+static void beginSoftCutShutdown(
+    PowerSafetyController &controller, uint32_t now)
+{
+    PowerSafetyStorage storage;
+    const PowerSafetyTransitionResult result =
+        controller.enterPoweringDown(storage);
+    if (result == PowerSafetyTransitionResult::Rejected)
+        return;
+    logPowerSafetyTransitionResult(result);
+    if (mainSerial)
+    {
+        Serial.println(F("POWER SAFETY: pack below soft cut; powering down."));
+        emitPowerMessage(*mainSerial, PoweringDownReason::UnderVoltageSoft);
+    }
+    requestBellyDownParking();
+    holdAllActuatorsAcrossBoards();
+    controller.armOrinCutoff(now);
+}
+
+static void beginHardCutShutdown(
+    PowerSafetyController &controller, uint32_t now)
+{
+    PowerSafetyStorage storage;
+    const PowerSafetyTransitionResult result =
+        controller.enterSleep(storage, now);
+    if (result == PowerSafetyTransitionResult::Rejected)
+        return;
+    logPowerSafetyTransitionResult(result);
+    holdAllActuatorsAcrossBoards();
+    controller.armOrinCutoffIfNeeded(now);
+    showPowerSafetyLedAndScreen(controller, now);
+}
+
+static void cutPowerForOverVoltage(
+    PowerSafetyController &controller, uint32_t now)
+{
+    PowerSafetyStorage storage;
+    const PowerSafetyTransitionResult result =
+        controller.enterOverVoltageLockout(storage);
+    if (result == PowerSafetyTransitionResult::Rejected)
+        return;
+    logPowerSafetyTransitionResult(result);
+    holdAllActuatorsAcrossBoards();
+    if (mainSerial)
+    {
+        Serial.println(F("POWER SAFETY: pack over voltage; emergency shutdown."));
+        emitPowerMessage(*mainSerial, EmergencyShutdownReason::OverVoltage);
+    }
+    writeOrinPowerEnabledToPin(false);
+    controller.markOrinPowerCut();
+    showPowerSafetyLedAndScreen(controller, now);
+}
+
+static void completeShutdown(
+    PowerSafetyController &controller, uint32_t now)
+{
+    PowerSafetyStorage storage;
+    const PowerSafetyTransitionResult result =
+        controller.completeShutdown(storage, now);
+    if (result == PowerSafetyTransitionResult::Rejected)
+        return;
+    logPowerSafetyTransitionResult(result);
+    writeOrinPowerEnabledToPin(false);
+    controller.markOrinPowerCut();
+    holdAllActuatorsAcrossBoards();
+    showPowerSafetyLedAndScreen(controller, now);
+}
+
+static void beginResume(PowerSafetyController &controller)
+{
+    PowerSafetyStorage storage;
+    const PowerSafetyTransitionResult result =
+        controller.enterResuming(storage);
+    if (result == PowerSafetyTransitionResult::Rejected)
+        return;
+    logPowerSafetyTransitionResult(result);
+    writeOrinPowerEnabledToPin(true);
+    controller.markOrinPowerRestored();
+    controller.setStatusLed(false);
+    digitalWrite(STATUS_LED_PIN, LOW);
+    oledRenderer.invalidate();
+    if (mainSerial)
+    {
+        Serial.println(F("POWER SAFETY: pack voltage recovered; resuming."));
+        emitPowerMessage(*mainSerial, ResumingReason::VoltageRecovered);
+    }
+}
+
+static void completeResume(PowerSafetyController &controller)
+{
+    PowerSafetyStorage storage;
+    logPowerSafetyTransitionResult(controller.enterOperating(storage));
+}
+
+// TODO: Move execution into PowerSafetyController after the actuator hardware + wire
+// boundary is separated from ActuatorManager + arduino.
+static void executePowerSafetyAction(
+    PowerSafetyController &controller,
+    PowerSafetyAction action,
+    uint32_t now)
+{
+    switch (action)
+    {
+        case PowerSafetyAction::None: return;
+        case PowerSafetyAction::BeginSoftCutShutdown: beginSoftCutShutdown(controller, now); return;
+        case PowerSafetyAction::BeginHardCutShutdown: beginHardCutShutdown(controller, now); return;
+        case PowerSafetyAction::OverVoltageShutdown: cutPowerForOverVoltage(controller, now); return;
+        case PowerSafetyAction::CompleteShutdown: completeShutdown(controller, now); return;
+        case PowerSafetyAction::BeginResume: beginResume(controller); return;
+        case PowerSafetyAction::CompleteResume: completeResume(controller); return;
+    }
+}
+
+static void recheckPackAfterLatchedBoot()
+{
+    if (!powerSafetyController.isNormalOperationSuspended())
+        return;
+
+    const uint32_t now = millis();
+    bool isPackValid = false;
+    const Volts packVoltage = measureCalibratedPackVoltage(isPackValid);
+    const PowerSafetyAction action =
+        powerSafetyController.handlePackReading(
+            packVoltage, isPackValid, now);
+    executePowerSafetyAction(powerSafetyController, action, now);
+    if (powerSafetyController.isNormalOperationSuspended())
+        showPowerSafetyLedAndScreen(powerSafetyController, now);
+}
+
 void loop()
 {
+    if ((currentRole == ROLE_FRONT || currentRole == ROLE_UNKNOWN) &&
+        powerSafetyController.isNormalOperationSuspended())
+    {
+        const uint32_t now = millis();
+        servicePowerSafetySerial();
+        PowerSafetyAction action =
+            powerSafetyController.isShutdownCompletionDue(now)
+                ? PowerSafetyAction::CompleteShutdown
+                : PowerSafetyAction::None;
+
+        if (powerSafetyController.isRecoveryPollDue(now))
+        {
+            bool isPackValid = false;
+            const Volts packVoltage = measureCalibratedPackVoltage(isPackValid);
+            action = powerSafetyController.handlePackReading(
+                packVoltage, isPackValid, now);
+        }
+
+        executePowerSafetyAction(powerSafetyController, action, now);
+        if (powerSafetyController.isNormalOperationSuspended())
+        {
+            refreshPowerSafetyLedAndScreen(
+                powerSafetyController,
+                powerSafetyController.lastPackVoltage(),
+                powerSafetyController.isLastPackReadingValid(),
+                now);
+        }
+        return;
+    }
+
     while (mainSerial->available())
     {
         char cmdType = mainSerial->peek();
@@ -571,11 +886,13 @@ void loop()
         {
             mainSerial->read();
             String payload = mainSerial->readStringUntil('\n');
-            size_t cmdCount = parseCommands(payload, cmdBuf, CMD_BUF_SIZE);
-            // Keeping it simple, we send all commands to all actuator managers, and let each actuator manager ignore any commands that aren't for them
-            actuatorManager->applyCommands(cmdBuf, cmdCount);
-            if (leftSerial)  { leftSerial->print("T ");  leftSerial->println(payload); }
-            if (rightSerial) { rightSerial->print("T "); rightSerial->println(payload); }
+            if (!powerSafetyController.shouldBlockActuatorCommands())
+            {
+                size_t cmdCount = parseCommands(payload, cmdBuf, CMD_BUF_SIZE);
+                actuatorManager->applyCommands(cmdBuf, cmdCount);
+                if (leftSerial)  { leftSerial->print("T ");  leftSerial->println(payload); }
+                if (rightSerial) { rightSerial->print("T "); rightSerial->println(payload); }
+            }
         }
         else if (cmdType == 'B')
         {
@@ -590,10 +907,11 @@ void loop()
                 String pwm = nextTok(payload, i, len);
                 if (name.length() == 0 || pwm.length() == 0)
                     break;
-                actuatorManager->handleJog(name, pwm.toInt());
+                if (!powerSafetyController.shouldBlockActuatorCommands())
+                    actuatorManager->handleJog(name, pwm.toInt());
             }
-            if (leftSerial)  { leftSerial->print("B ");  leftSerial->println(payload); }
-            if (rightSerial) { rightSerial->print("B "); rightSerial->println(payload); }
+            if (leftSerial && !powerSafetyController.shouldBlockActuatorCommands())  { leftSerial->print("B ");  leftSerial->println(payload); }
+            if (rightSerial && !powerSafetyController.shouldBlockActuatorCommands()) { rightSerial->print("B "); rightSerial->println(payload); }
         }
         else if (cmdType == 'J')
         {
@@ -605,15 +923,27 @@ void loop()
                 mainSerial->read();
             String name = mainSerial->readStringUntil(' ');
             int pwm = mainSerial->readStringUntil('\n').toInt();
-            actuatorManager->handleJog(name, pwm);
-            // Forward in the same J<name> <pwm> shape the host uses.
-            if (leftSerial)  { leftSerial->print("J");  leftSerial->print(name);  leftSerial->print(" ");  leftSerial->println(pwm); }
-            if (rightSerial) { rightSerial->print("J"); rightSerial->print(name); rightSerial->print(" "); rightSerial->println(pwm); }
+            if (!powerSafetyController.shouldBlockActuatorCommands())
+            {
+                actuatorManager->handleJog(name, pwm);
+                // Forward in the same J<name> <pwm> shape the host uses.
+                if (leftSerial)  { leftSerial->print("J");  leftSerial->print(name);  leftSerial->print(" ");  leftSerial->println(pwm); }
+                if (rightSerial) { rightSerial->print("J"); rightSerial->print(name); rightSerial->print(" "); rightSerial->println(pwm); }
+            }
+        }
+        else if (cmdType == 'P')
+        {
+            String line = mainSerial->readStringUntil('\n');
+            if (isShutdownAckLine(line.c_str()))
+                powerSafetyController.acceptShutdownAckIfExpected(millis());
         }
         else if (cmdType == 'C')
         {
             mainSerial->read();
-            handleCalibrationCommand(mainSerial->readStringUntil('\n'));
+            String command = mainSerial->readStringUntil('\n');
+            if (!powerSafetyController.shouldBlockActuatorCommands() ||
+                command.indexOf("PWR_SENSE") >= 0)
+                handleCalibrationCommand(command);
         }
         else if (cmdType == 'H')
         {
@@ -729,6 +1059,13 @@ void loop()
         wasTelemetryEmittedOnPreviousLoop = true;
         lastTelemetry = telemetryNowMilliseconds;
 
+        if (currentRole == ROLE_FRONT || currentRole == ROLE_UNKNOWN)
+        {
+            readPowerMeasurements();
+            const PowerSafetyAction action = powerSafetyController.handlePackReading(
+                packMeasurement.voltage, isBatteryPackVoltageValid(packMeasurement.voltage.value()), telemetryNowMilliseconds);
+            executePowerSafetyAction(powerSafetyController, action, telemetryNowMilliseconds);
+        }
         mainSerial->print(boardTelemetryRoleLabel(currentRole));
         mainSerial->print(TELEMETRY_SEGMENT_DELIMITER);
         mainSerial->print(TELEMETRY_FIELD_SEPARATOR);
@@ -741,17 +1078,13 @@ void loop()
             imuMeasurement = imuSensor.measure();
             appendImuMeasurement(*mainSerial, imuMeasurement);
 
-            packMeasurement = powerCalibration.applyPackCalibration(packPowerMonitor.measure());
-            midpointMeasurement = powerCalibration.applyMidpointCalibration(midpointPowerMonitor.measure());
-            inferredBattBVoltage = packMeasurement.voltage - midpointMeasurement.voltage;
-
             // Assume divergence when either battery cannot be read.
             const bool isDiverged =
                 areBatteryVoltagesDiverged(midpointMeasurement.voltage, inferredBattBVoltage);
 
             appendBatteryTelemetry(*mainSerial, packMeasurement, midpointMeasurement,
-                inferredBattBVoltage, isDiverged,
-                static_cast<uint8_t>(PackVoltageRegion::Normal));
+                inferredBattBVoltage, isDiverged, static_cast<uint8_t>(powerSafetyController.lastPackVoltageRegion()),
+                static_cast<uint8_t>(powerSafetyController.state()));
         }
         mainSerial->println();
         mainSerial->flush();  // ensure full line is sent before next loop (avoids two "LEFT;" in one buffer on host)
