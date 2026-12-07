@@ -16,6 +16,7 @@
 #include "src/display/display_frame_model.h"
 #include "board_pins.h"
 #include "eeprom_layout.h"
+#include "eeprom_storage.h"
 #include "command.h"
 #include "actuator_manager.h"
 #include "src/actuator/actuator_role_names.h"
@@ -129,46 +130,6 @@ Lsm6dsoAdapter imuSensor;
 static_assert(
     sizeof(ImuCalibrationRecord) == EEPROM_IMU_CAL_SIZE,
     "update EEPROM_IMU_CAL_SIZE in eeprom_layout.h");
-
-// EEPROM binding for ImuCalibrator. Kept out of src/imu/ because it needs
-// <EEPROM.h> and that directory compiles on the host.
-class EepromImuCalibrationStorage
-{
-public:
-    void load(ImuCalibrationRecord &record)
-    {
-        EEPROM.get(EEPROM_IMU_CAL_ADDR, record);
-    }
-
-    void writeRecord(const ImuCalibrationRecord &record)
-    {
-        EEPROM.put(EEPROM_IMU_CAL_ADDR, record);
-    }
-
-    void updateMagic(uint8_t magic)
-    {
-        EEPROM.update(EEPROM_IMU_CAL_ADDR, magic);
-    }
-};
-
-class EepromPowerCalibrationStorage
-{
-public:
-    void load(PowerCalibrationRecord &record)
-    {
-        EEPROM.get(EEPROM_POWER_CAL_ADDR, record);
-    }
-
-    void writeRecord(const PowerCalibrationRecord &record)
-    {
-        EEPROM.put(EEPROM_POWER_CAL_ADDR, record);
-    }
-
-    void updateMagic(uint8_t magic)
-    {
-        EEPROM.update(EEPROM_POWER_CAL_ADDR, magic);
-    }
-};
 
 PowerCalibration powerCalibration;
 
@@ -348,7 +309,7 @@ static void handleCalibrationCommand(const String& line)
             Serial.println(F("POWER CAL: Midpoint offline; voltage calibration needs both; aborting (no write)."));
             return;
         }
-        EepromPowerCalibrationStorage storage;
+        EepromStorage<PowerCalibrationRecord, EEPROM_POWER_CAL_ADDR> storage;
         const PowerCalibration::SaveResult result =
             powerCalibration.captureVoltage(
                 storage,
@@ -377,7 +338,7 @@ static void handleCalibrationCommand(const String& line)
         // match the sensor's convention.
         const Amps knownCurrent(command.firstReference);
         const Amps measuredCurrent = packPowerMonitor.readCurrent();
-        EepromPowerCalibrationStorage storage;
+        EepromStorage<PowerCalibrationRecord, EEPROM_POWER_CAL_ADDR> storage;
         const PowerCalibration::SaveResult result =
             powerCalibration.captureCurrent(
                 storage, measuredCurrent, knownCurrent);
@@ -411,7 +372,7 @@ static void powerMonitorSetup()
     Serial.print(midpointPowerMonitor.address(), HEX);
     Serial.println(isMidpointMonitorUp ? F(") online.") : F(") init FAILED."));
 
-    EepromPowerCalibrationStorage storage;
+    EepromStorage<PowerCalibrationRecord, EEPROM_POWER_CAL_ADDR> storage;
     Serial.println(powerCalibration.load(storage)
         ? F("POWER CAL: loaded from EEPROM.")
         : F("POWER CAL: none/invalid; running identity trims."));
@@ -435,7 +396,7 @@ static void imuSetup()
         return;
     }
 
-    EepromImuCalibrationStorage storage;
+    EepromStorage<ImuCalibrationRecord, EEPROM_IMU_CAL_ADDR> storage;
     logImuCalibrationResult(imuSensor.calibrate(storage, delay));
 
     Serial.println(F("IMU CAL: LSM6DSO online."));
