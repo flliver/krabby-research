@@ -545,8 +545,24 @@ def main():
             nonlocal prev_jog, refusal_note, neutral_live, front_note, knee_note
             if front_silent(mcu):
                 # Round 6, item 3: while FRONT's telemetry is stale nothing automatic goes
-                # out (any byte restarts a reset FRONT's 9 s bootloader wait); a joint it
-                # cannot hear is not driven either. SPACE and ESC still send H.
+                # out (any byte restarts a reset FRONT's 9 s bootloader wait). SPACE and
+                # ESC still send H.
+                # Round 7, item 6: silence is on the host's receive side; FRONT may still
+                # hear the host, so the last frame (a released key's, or Neutral's 12 T
+                # targets) would stay in force. One whole zero frame goes when a joint is
+                # still driven: prev_jog has a nonzero entry, or Neutral is live and this
+                # is not the accepted 0's call (its zero frame would restart the stall
+                # window each pass, round 3 A1). The trigger is that state, not the first
+                # silent pass: a Neutral re-sent during silence stops on the first pass
+                # after 0 is released. On the frozen firmware a zero B frame clears the T
+                # targets (manualDrive(0) drops hasTarget).
+                accepted_zero = only_if_needed and not stop_neutral
+                if any(prev_jog.values()) or (neutral_live and not accepted_zero):
+                    zero_frame = {name: 0 for name in JOINTS_FRONT + JOINTS_LEFT + JOINTS_RIGHT}
+                    _log_jog(zero_frame)
+                    mcu.send_commands_jog(zero_frame)
+                    prev_jog = zero_frame.copy()
+                    neutral_live = False
                 if not front_note:
                     print(FRONT_SILENT_TEXT)
                 front_note = True
@@ -588,8 +604,9 @@ def main():
                 # Round 6, item 8: no knee uncurl while its leg's hip reads past 560 (on
                 # FRONT key "a" is FLKL retract, an uncurl); a curl jog passes.
                 joints = getattr(mcu, "joints", {})
+                sens_states = _sensor_states(mcu)  # a pot hip is not judged as a hall hip
                 for name, pwm in list(jog_cmds.items()):
-                    note = knee_guard_from_joints(name, joints, pwm) if pwm else None
+                    note = knee_guard_from_joints(name, joints, pwm, states=sens_states) if pwm else None
                     if note:
                         jog_cmds[name] = 0
                         if note != knee_note:

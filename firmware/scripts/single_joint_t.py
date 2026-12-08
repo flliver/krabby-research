@@ -24,9 +24,14 @@ Gates (nothing moves unless they pass; ``H`` is still sent at the end):
   (a partly covered robot) are always refused;
 - ``V`` must show the same version, the same commit and ``-REV3`` on FRONT, LEFT and
   RIGHT (the GUI's and the menu's B4 gate); ``--allow-version-mismatch`` overrides it;
-- a knee target is refused, before any ``T`` is sent, while its leg's hall hip reads
-  past 560 edges (knee_guard_from_joints; a hip with no position does not block):
-  the knee would uncurl with the hip out. Jog the hip to its curl end first;
+- a knee target is refused while its leg's hall hip reads past 560 edges
+  (knee_guard_from_joints; a hip with no position does not block, nor does a pot hip,
+  SENS state P): the knee would uncurl with the hip out. Jog the hip to its curl end
+  first. The check runs three times (round 7, item 2): up front on the live hips, up
+  front on the list (a knee after the LAST earlier hip target of its leg, when that
+  target is past 560 edges: nothing is sent, exit 1), and again on the live hips just
+  before each target's ``T``, so a hip that moved during an earlier target stops the run
+  there ("no further target is sent", ``H`` still goes);
 - the exit status is nonzero when any ``ERR`` line arrived during the run (a watchdog
   trip, a refused line, a stall), also when every target was sent. The one exception is
   a tolerated relay loss (``ERR FWD ... overflow`` before the first target, see below):
@@ -49,6 +54,7 @@ from typing import Callable, Dict, List, Optional, Sequence, Tuple
 from firmware.gui.calibration_logic import (
     is_relay_loss,
     knee_guard_from_joints,
+    knee_guard_from_targets,
     version_gate,
     version_summary,
 )
@@ -180,6 +186,14 @@ def wait_for_seek(
     raise RuntimeError(f"no CAL ROBOT end line within {timeout_s:.0f} s")
 
 
+def _sensor_states(mcu) -> Dict[str, str]:
+    """SENS state by joint name from the SDK (``sensor_states()``); empty for a double or
+    firmware without it. A pot hip (state P) is not judged as a hall hip."""
+    getter = getattr(mcu, "sensor_states", None)
+    states = getter() if callable(getter) else None
+    return states if isinstance(states, dict) else {}
+
+
 def _position(value) -> Optional[float]:
     """A telemetry position, or None for "no position". A joint whose home was just
     cleared (ERR STALL on a Hall joint, a range guard) reports NaN; arithmetic on it
@@ -299,7 +313,14 @@ def run(
         # any ERR line at all once the first target is sent, stops the run: no further T.
         tolerated = len(errors)
         # Round 6, item 8 (F9): no T at all while a knee's hip reads past 560 edges.
-        refused = [n for n in (knee_guard_from_joints(name, mcu.joints) for name, _ in targets) if n]
+        # Round 7, item 2: also when an earlier hip target of the list puts it there, and
+        # again on the live hips before each T (below); a pot hip is not judged.
+        refused = [
+            n
+            for n in (knee_guard_from_joints(name, mcu.joints, states=_sensor_states(mcu)) for name, _ in targets)
+            if n
+        ]
+        refused += knee_guard_from_targets(targets, _sensor_states(mcu))
         if refused:
             for note in refused:
                 out(note)
@@ -316,6 +337,9 @@ def run(
             poll_errors()
             if (line := stopping_line()) is not None:
                 raise RuntimeError(f"stopped by {line}: no further target is sent")
+            if note := knee_guard_from_joints(name, mcu.joints, states=_sensor_states(mcu)):
+                out(note)
+                raise RuntimeError(f"{name} refused: its hip is out: no further target is sent")
             out(format_result(settle_target(mcu, name, value, settle_s, sleep)))
             poll_errors()
     except RuntimeError as exc:

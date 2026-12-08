@@ -317,12 +317,50 @@ def knee_guard_note(joint: str, hip_pos: Optional[float], pwm: Optional[int] = N
     )
 
 
-def knee_guard_from_joints(joint: str, joints: object, pwm: Optional[int] = None) -> Optional[str]:
-    """knee_guard_note with the leg's hip position read from an SDK's ``joints`` dict."""
+def knee_guard_from_joints(
+    joint: str,
+    joints: object,
+    pwm: Optional[int] = None,
+    states: Optional[Mapping[str, str]] = None,
+) -> Optional[str]:
+    """knee_guard_note with the leg's hip position read from an SDK's ``joints`` dict.
+
+    ``states`` is the SENS state by joint name (``sensor_states()``): a hip whose state is
+    ``P`` (a pot hip, which has no Hall edge count) is skipped, as hip_report skips it
+    (round 7, item 2, M-3)."""
     name = str(joint).strip().upper()
     if not name.endswith("KL"):
         return None
-    return knee_guard_note(name, hip_positions(joints).get(name[:2] + "HL"), pwm)
+    hip = name[:2] + "HL"
+    if states and states.get(hip) == "P":
+        return None
+    return knee_guard_note(name, hip_positions(joints).get(hip), pwm)
+
+
+def knee_guard_from_targets(
+    targets: Iterable[Tuple[str, float]],
+    states: Optional[Mapping[str, str]] = None,
+) -> List[str]:
+    """Refusal notes for a list of ``(joint, T value)`` targets, judged before any is sent
+    (round 7, item 2): a knee target is refused when the LAST hip target of the same leg
+    before it in the list is past 560 edges (``round(v x 1069)``, as the guard compares:
+    0.524 passes, 0.525 does not). A hip target further back is not looked at, and a pot
+    hip (SENS state ``P``) is skipped. A knee with no earlier hip target is the live
+    guard's business."""
+    last_hip: Dict[str, float] = {}
+    notes: List[str] = []
+    for joint, value in targets:
+        name = str(joint).strip().upper()
+        if name.endswith("HL"):
+            last_hip[name] = value
+        elif name.endswith("KL"):
+            hip = name[:2] + "HL"
+            if hip not in last_hip or (states and states.get(hip) == "P"):
+                continue
+            note = knee_guard_note(name, last_hip[hip])
+            if note:
+                notes.append(note + f" (the list's earlier target {hip}={last_hip[hip]:g} puts it there)")
+    return notes
 
 
 class NeutralDecision(NamedTuple):
