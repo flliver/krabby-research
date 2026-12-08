@@ -9,6 +9,7 @@ import pytest
 
 from firmware.krabby_mcu import KrabbyMCUSDK
 from firmware.mcu_port import McuSerialDevice
+from firmware.sim.connect_while_ticking import connect_while_ticking
 from firmware.sim.host_bridge import HostLibraryNotBuiltError, load_host_bridge
 from firmware.sim.simulated_robot_config import KRABBY_HEX_FIRMWARE_ACTUATOR_IDS
 from firmware.sim.serial_pty_bridge import SimMcuPtyBridge
@@ -143,7 +144,9 @@ def _joint_deltas_after_sdk_jog(rig, hal_joint_name: str, pwm: int, steps: int) 
     with SimMcuPtyBridge(core.bridge) as pty:
         mcu = KrabbyMCUSDK(target=McuSerialDevice(path=pty.slave_path))
         try:
-            assert mcu.connect() is True
+            # connect() waits for a FRONT frame and this sim emits one only when ticked:
+            # connect() runs on a worker thread while this thread keeps ticking.
+            assert connect_while_ticking(mcu.connect, core.tick_firmware_without_physics) is True
             _wait_for_joint_with_firmware_ticks(core, mcu, firmware_id)
             mcu.send_command_jog(firmware_id, pwm)
             for _ in range(steps):

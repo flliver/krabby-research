@@ -138,6 +138,7 @@ def start_serial_sdk_session(
     if not hasattr(os, "openpty"):
         raise RuntimeError("serial_sdk fullsim transport requires Unix PTY support")
 
+    from firmware.sim.connect_while_ticking import connect_while_ticking
     from firmware.sim.serial_pty_bridge import SimMcuPtyBridge
     from hal.server.jetson.krabby_mcusdk import KrabbyMCUSDK as HalKrabbyMCUSDK
 
@@ -156,8 +157,17 @@ def start_serial_sdk_session(
     hal_mcu = HalKrabbyMCUSDK(
         tuple(mcu_joints),
         target=McuSerialDevice(path=pty_slave_path),
-        auto_connect=True,
+        auto_connect=False,
     )
+    # connect() waits for a FRONT frame, and this sim emits telemetry only when ticked:
+    # connect() runs on a worker thread while this thread keeps ticking (the tick reads
+    # the Isaac articulation, so it stays here).
+    try:
+        connect_while_ticking(hal_mcu.connect, core.tick_firmware_without_physics)
+    except BaseException:
+        pty.close()
+        hal_mcu.close()
+        raise
     deadline = time.monotonic() + connect_timeout_s
     while time.monotonic() < deadline:
         firmware_sdk = hal_mcu._mcu  # noqa: SLF001 — wait for telemetry reader
