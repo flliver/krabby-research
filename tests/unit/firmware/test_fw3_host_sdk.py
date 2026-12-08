@@ -29,6 +29,8 @@ from firmware.krabby_mcu import (
     pin_revision,
 )
 
+from tests.unit.firmware.fw3_sdk_fakes import BootingPort, keep_front_fresh, use_fake_boot_clock
+
 WDOG_FRONT = "WDOG FRONT on timeout_ms=750 state=idle cal=on fw=hallcal-1130 pins=REV3"
 WDOG_LEFT = "WDOG LEFT on timeout_ms=750 state=armed cal=on fw=hallcal-1130 pins=REV3"
 WDOG_RIGHT = "WDOG RIGHT on timeout_ms=750 state=stopped cal=exempt fw=hallcal-1130 pins=REV3"
@@ -86,13 +88,17 @@ class _FakePort:
         return bytes(self._stream).split(b"\n")[:-1]
 
 
-def _sdk(with_reader=False, **port_kwargs):
+def _sdk(with_reader=False, fresh=True, **port_kwargs):
     sdk = KrabbyMCUSDK(target=Mock())
     sdk.ser = _FakePort(**port_kwargs)
     if with_reader:
         sdk.running = True
         sdk.thread = threading.Thread(target=sdk._reader_loop, daemon=True)
         sdk.thread.start()
+    if fresh:
+        # Round 6 (item 3): the keep-alive, C WDOG and V go out only while the reader
+        # runs and FRONT's frames are fresh. These tests are about other rules.
+        keep_front_fresh(sdk)
     return sdk
 
 
@@ -471,14 +477,10 @@ class TestWatchdogReady:
     def test_connect_forgets_old_records(self):
         sdk = KrabbyMCUSDK(target=Mock())
         _record_all(sdk)
-        port = _FakePort()
+        port = BootingPort()  # round 6: connect() needs a FRONT frame after its boot wait
         sdk.target.open = Mock(return_value=port)
-        real_sleep = time.sleep
-        try:
-            time.sleep = lambda s: None  # connect() waits 5 s for the boot
-            assert sdk.connect()
-        finally:
-            time.sleep = real_sleep
+        use_fake_boot_clock(sdk)  # the 5 s boot wait runs on a fake clock
+        assert sdk.connect()
         assert sdk.watchdog_status() == {}
         _stop(sdk)
 
@@ -767,7 +769,9 @@ class TestReadVersionDocumentation:
 
     def test_calibrate_docstring_names_the_end_lines_and_the_watchdog(self):
         doc = KrabbyMCUSDK.send_command_calibrate.__doc__
-        assert "CAL ROBOT DONE|FAIL|ABORTED|ERROR" in doc
+        # Round 6, item 7: ERROR ends the wait only before the run's START.
+        assert "CAL ROBOT DONE|FAIL|ABORTED" in doc and "CAL ROBOT ERROR" in doc
+        assert "only\n        before its ``CAL ROBOT START``" in doc
         assert "keep-alive" in doc and "250 ms" in doc
 
     def test_keepalive_docstrings_state_the_format_period_and_rule(self):

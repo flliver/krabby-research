@@ -1,5 +1,7 @@
+import atexit
 import math
 import os
+import queue
 import re
 import struct
 import sys
@@ -29,6 +31,154 @@ if not logging.getLogger().handlers:
         datefmt="%H:%M:%S",
     )
 logger = logging.getLogger("KrabbySDK")
+
+# The SDK's own clock and sleep, taken before any test can patch time.sleep: connect()'s
+# boot wait and the resync pause use them unless an instance sets _clock / _sleep.
+_real_monotonic = time.monotonic
+_real_sleep = time.sleep
+
+
+# --- A console that never blocks the reader (round 6, item 9) ----------------
+# A Windows console with a QuickEdit selection blocks every write to it. The reader
+# logs every CAL, ERR and WARN line, so one selection froze the reader while the
+# keep-alive kept feeding the boards. Console output therefore goes through a queue
+# and one writer thread: a blocked console stalls only that thread.
+class _ConsoleQueue:
+    def __init__(self) -> None:
+        self._queue: "queue.SimpleQueue" = queue.SimpleQueue()
+        self._thread: Optional[threading.Thread] = None
+        self._lock = threading.Lock()
+
+    def put(self, handler: logging.Handler, record: logging.LogRecord) -> None:
+        self._ensure_thread()
+        self._queue.put((handler, record))
+
+    def _ensure_thread(self) -> None:
+        if self._thread is not None and self._thread.is_alive():
+            return
+        with self._lock:
+            if self._thread is None or not self._thread.is_alive():
+                self._thread = threading.Thread(
+                    target=self._run, daemon=True, name="krabby-console"
+                )
+                self._thread.start()
+
+    def _run(self) -> None:
+        while True:
+            item = self._queue.get()
+            if isinstance(item, threading.Event):
+                item.set()
+                continue
+            handler, record = item
+            try:
+                handler.handle(record)
+            except Exception:  # a console error must never stop the writer
+                pass
+
+    def drain(self, timeout: float = 1.0) -> bool:
+        """Wait until everything queued so far has been written (True), or the timeout."""
+        if self._thread is None or not self._thread.is_alive():
+            return True
+        done = threading.Event()
+        self._queue.put(done)
+        return done.wait(timeout)
+
+
+_CONSOLE = _ConsoleQueue()
+atexit.register(_CONSOLE.drain, 1.0)
+
+
+class _QueuedConsoleHandler(logging.Handler):
+    """Stands in for a console handler on the root logger: formats nothing itself, hands
+    each record to the console writer thread, which calls the real handler."""
+
+    def __init__(self, inner: logging.Handler) -> None:
+        super().__init__(level=inner.level)
+        self.inner = inner
+
+    def emit(self, record: logging.LogRecord) -> None:
+        try:
+            # Freeze the message now (as logging.handlers.QueueHandler does): the args
+            # may change before the writer thread formats the record.
+            message = record.getMessage()
+            frozen = logging.makeLogRecord(record.__dict__)
+            frozen.msg = message
+            frozen.args = None
+            if record.exc_info and not record.exc_text:
+                frozen.exc_text = logging.Formatter().formatException(record.exc_info)
+            frozen.exc_info = None
+            _CONSOLE.put(self.inner, frozen)
+        except Exception:
+            self.handleError(record)
+
+
+class _RawStderrHandler(logging.Handler):
+    """The raw-RX print: the bare line to whatever sys.stderr is when it is written."""
+
+    def emit(self, record: logging.LogRecord) -> None:
+        stream = sys.stderr
+        stream.write(record.getMessage() + "\n")
+        stream.flush()
+
+
+_RAW_STDERR = _RawStderrHandler()
+
+
+def install_nonblocking_console() -> None:
+    """Put a queue in front of every console handler on the root logger (a plain
+    ``logging.StreamHandler``, as ``basicConfig`` makes), so no thread that logs ever
+    blocks on the console. Idempotent; file handlers and other handler types (pytest's
+    capture handlers among them) are left as they are."""
+    root = logging.getLogger()
+    for handler in list(root.handlers):
+        if type(handler) is logging.StreamHandler:
+            root.removeHandler(handler)
+            root.addHandler(_QueuedConsoleHandler(handler))
+
+
+def _console_print(text: str) -> None:
+    """Print one line to stderr through the console writer thread (the raw-RX switch)."""
+    _CONSOLE.put(
+        _RAW_STDERR, logging.makeLogRecord({"msg": text, "levelno": logging.INFO, "levelname": "INFO"})
+    )
+
+
+install_nonblocking_console()
+
+# QuickEdit (round 6, item 9): a selection in a Windows console blocks its writers.
+# The menu, the GUI and single_joint_t switch it off at start. Windows API values:
+# SetConsoleMode's ENABLE_QUICK_EDIT_MODE is 0x0040, and ENABLE_EXTENDED_FLAGS (0x0080)
+# must be set for the change to take; STD_INPUT_HANDLE is (DWORD)-10.
+ENABLE_QUICK_EDIT_MODE = 0x0040
+ENABLE_EXTENDED_FLAGS = 0x0080
+STD_INPUT_HANDLE = -10
+
+
+def disable_console_quick_edit(kernel32=None, platform: Optional[str] = None) -> bool:
+    """Switch QuickEdit off on this process's console input (win32 only).
+
+    Returns True when the mode was changed. A no-op (False) off win32, without a
+    console, or when a call fails. ``kernel32`` is for tests (ctypes.windll.kernel32
+    otherwise).
+    """
+    if (sys.platform if platform is None else platform) != "win32":
+        return False
+    try:
+        import ctypes
+
+        if kernel32 is None:
+            kernel32 = ctypes.windll.kernel32  # type: ignore[attr-defined]
+        handle = kernel32.GetStdHandle(STD_INPUT_HANDLE)
+        if not handle or handle == -1:
+            return False
+        mode = ctypes.c_uint32(0)
+        if not kernel32.GetConsoleMode(handle, ctypes.byref(mode)):
+            return False  # not a console (redirected input)
+        new_mode = (mode.value & ~ENABLE_QUICK_EDIT_MODE) | ENABLE_EXTENDED_FLAGS
+        return bool(kernel32.SetConsoleMode(handle, new_mode))
+    except Exception:
+        logger.debug("QuickEdit could not be switched off", exc_info=True)
+        return False
 
 
 def parse_ver_reply(line: str) -> Optional[list[tuple[str, str, str]]]:
@@ -341,6 +491,57 @@ KEEPALIVE_MAX_GAP_S = 0.25
 # forever. heartbeat_max_age_s=None (a free-running thread) is the looser
 # option, for a caller whose loop cannot hang.
 KEEPALIVE_HEARTBEAT_MAX_AGE_S = 0.5
+
+# Round 6, item 1: a write that raised or came back short may have left part of a line
+# in the board's buffer, and the next line would run on into it (a torn C followed by
+# "H\n" reads "CH", a usage error: the Hold is swallowed). Every next write starts with
+# RESYNC_LINE in the same single write: "~" is an unknown first letter, which the frozen
+# sketch reads to its newline and drops, and which does not feed the watchdog. It goes
+# out no sooner than RESYNC_PAUSE_S after the torn write returned: the J handler reads a
+# joint name up to a space, so a J torn before its space ("JFL") would swallow
+# "~\nH\n" and the next line into the name; after 100 ms the firmware judges the torn
+# line cut short instead.
+RESYNC_LINE = b"~\n"
+RESYNC_PAUSE_S = 0.15
+
+# Round 6, item 3: FRONT's telemetry decides whether anything automatic may be written.
+# The keep-alive, the jog re-sends and the watchdog re-checks pause while FRONT's last
+# telemetry frame is older than FRONT_FRAME_MAX_AGE_S (on time.monotonic, so a wall-clock
+# step cannot make stale frames look fresh), and while the reader is not running. 0.7 s:
+# FRONT prints a frame every loop pass, the laptop's RX batch gaps reach 0.41 s (1.7x
+# margin), and the stand-net runner's own bound is 0.6 + 0.3 s; with the boards' 750 ms
+# watchdog, a silent FRONT's followers stop about 1.45 s after its last frame.
+# A FRONT that reset sits in its bootloader while bytes keep arriving and starts the
+# sketch only about 9 s after the last one (computed from the shipped stk500v2 hex, not
+# measured): a keep-alive every 100 ms would hold it there for ever.
+FRONT_FRAME_MAX_AGE_S = 0.7
+FRONT_FRAME_ROLES = ("FRONT", "UNKWN")
+# connect(): the minimum wait after the open before the first write (it clears the
+# bootloader's first-byte window), then the bound on waiting for a FRONT frame
+# received after it: 9.0 s bootloader + up to 3 s election + 1.2-2.9 s IMU init,
+# plus margin.
+CONNECT_MIN_WAIT_S = 5.0
+CONNECT_FRAME_TIMEOUT_S = 18.0
+FRONT_SILENT_TEXT = (
+    "FRONT silent: keep-alive and re-checks paused so a reset board can boot "
+    "(an H now restarts FRONT's 9 s bootloader wait)"
+)
+
+# Round 6, item 2: a calibration this process did not ask for. A bare "C" runs a full
+# SEEK+SWEEP of every leg, and C KA feeds it without ending it. Outside a requested-run
+# window, a line that shows a run going triggers one automatic "~\nH\n". PASS_DONE,
+# FAIL, ABORTED, ERROR and BUSY never match: a follower repeats its result line about
+# 1 s later. PASS and the first MOVE can be lost, so the wider set matches too.
+UNREQUESTED_CAL_RE = re.compile(
+    r"^CAL ROBOT START\b"
+    r"|^CAL (FRONT|LEFT|RIGHT|UNKWN) (PASS (SEEK|SWEEP)\b|MOVE |END |SENSOR |HOME |KNEE |PARK |JOINT )"
+)
+# The requested-run window closes this long after the run's end line, after an ERROR or
+# BUSY before START, or after the C write when no START has come.
+CAL_REQUEST_GRACE_S = 2.0
+# A run that keeps going gets another automatic hold this long after the last one.
+AUTO_HOLD_REARM_S = 1.0
+UNREQUESTED_CAL_NOTICE = "ERR HOST unrequested calibration, H sent"
 
 # A host queries C WDOG a few times before it believes a board has no watchdog: one lost
 # line (a relay loss, a late follower) would otherwise leave the keep-alive off and the
@@ -753,13 +954,51 @@ def cal_robot_finished(line: Optional[str]) -> bool:
     )
 
 
+def _robot_event(line: Optional[str]) -> str:
+    words = line.split() if line else []
+    if len(words) >= 3 and words[0] == "CAL" and words[1] == "ROBOT":
+        return words[2]
+    return ""
+
+
+def calibration_run_end(lines: Sequence[str]) -> Optional[str]:
+    """The line that ended the wait for a run, reading ``lines`` in order (round 6, item 7).
+
+    Before a ``CAL ROBOT START``, ``CAL ROBOT ERROR`` (a refused or malformed C), DONE,
+    FAIL or ABORTED ends the wait. After START only DONE, FAIL or ABORTED does: a damaged
+    keep-alive during a run is a malformed C, and the leader answers it with ``CAL ROBOT
+    ERROR <usage>`` while the run goes on. A later START begins a new run. None while
+    the wait goes on.
+    """
+    started = False
+    end: Optional[str] = None
+    for line in lines:
+        event = _robot_event(line)
+        if event == "START":
+            started = True
+            end = None
+        elif event in ("DONE", "FAIL", "ABORTED"):
+            end = line
+            started = False
+        elif event == "ERROR" and not started:
+            end = line
+    return end
+
+
 def cal_status_line(lines: Sequence[str]) -> Optional[str]:
     """The line a UI should show for a run: its robot end line once there is one, else the newest.
 
     The leader prints ``CAL ROBOT FAIL|ABORTED ...`` after sending H to the followers,
     so a follower's ``CAL <ROLE> ABORTED H`` can arrive after it; the robot line is
-    still the run's result.
+    still the run's result. With a ``CAL ROBOT START`` in the list, only an end line
+    after the newest START counts (an earlier run's DONE must not show while a new run
+    goes on; round 6, BC-5), and an ERROR after that START is not an end (item 7).
     """
+    lines = list(lines)
+    starts = [i for i, line in enumerate(lines) if _robot_event(line) == "START"]
+    if starts:
+        end = calibration_run_end(lines[starts[-1]:])
+        return end if end is not None else lines[-1]
     for line in reversed(lines):
         if cal_robot_finished(line):
             return line
@@ -836,19 +1075,63 @@ class KrabbyMCUSDK:
         self._keepalive_stop = threading.Event()
         self._keepalive_heartbeat_max_age: Optional[float] = None
         self._keepalive_heartbeat_at = 0.0
+        # Round 6, item 1: after a torn write the next write resyncs (RESYNC_LINE).
+        self._resync_pending = False
+        self._resync_not_before = 0.0
+        # Round 6, item 10: what set last_error. "write" (a failed write) clears on the
+        # next whole write or a keep-alive restart; "reader" (the reader is dead) stays.
+        self._last_error_kind: Optional[str] = None
+        # Every H this process writes (Hold All, the automatic hold). UIs end their jog
+        # holds when it changes (round 6, items 2 and 4).
+        self.hold_count = 0
+        self.auto_hold_count = 0
+        # Round 6, item 3: FRONT's last telemetry frame, on the monotonic clock.
+        self.front_frame_monotonic: Optional[float] = None
+        self._front_frame_seq = 0
+        # Round 6, item 2: the requested-run window (None when closed) and the live run.
+        self._cal_request: Optional[Dict[str, object]] = None
+        self._cal_live = False
+        self._last_auto_hold_at: Optional[float] = None
+        # Test hooks for the monotonic clock and sleep (None: the real ones).
+        self._clock = None
+        self._sleep = None
+
+    # --- clock -------------------------------------------------------------------
+    def _now(self) -> float:
+        clock = getattr(self, "_clock", None)
+        return clock() if clock is not None else _real_monotonic()
+
+    def _pause(self, seconds: float) -> None:
+        sleep = getattr(self, "_sleep", None)
+        (sleep if sleep is not None else _real_sleep)(seconds)
 
     def connect(self):
+        """Open the port, start the reader, wait for FRONT, then send H. True on success.
+
+        Nothing is written for at least CONNECT_MIN_WAIT_S (5 s) after the open, which
+        clears a reset FRONT's bootloader first-byte window; then nothing until a FRONT
+        (or lone-board UNKWN) telemetry frame has arrived that was received after those
+        5 s. Boot lines and the "--- SYNC ---" banner do not count: they come before
+        setup() ends. A FRONT that reset is held in its bootloader while bytes arrive and
+        starts the sketch only about 9 s after the last one, so a host must stay silent
+        until FRONT talks (round 6, item 3, F10). With no frame within
+        CONNECT_FRAME_TIMEOUT_S of the open, nothing is written: the reader stops, the
+        port closes, last_error says why and this returns False, as a failed open does.
+        """
         try:
             # Open without toggling DTR so the leader board is not reset on connect.
             # A DTR reset would break three-board role election (followers stay in
             # their assigned roles and stop broadcasting SYNC, so a newly-reset
             # leader can never hear from them).
             self.ser = self.target.open(baud=self.baud)
-            time.sleep(
-                5.0
-            )  # wait for boot + 3-board role election before starting reader
-            self.running = True
+        except Exception:
+            logger.exception("Connection Failed")
+            return False
+        try:
+            install_nonblocking_console()
+            opened_at = self._now()
             self.last_error = None
+            self._last_error_kind = None
             # Drop any sample cached from a prior connection. This connect()
             # deliberately does not reset the board, so the hardware may well
             # still be fine - but a sample held across a disconnect is of
@@ -862,8 +1145,26 @@ class KrabbyMCUSDK:
             with self._sensor_lock:
                 self.joint_sensor_state.clear()
             self.clear_wdog()  # a board may have been re-flashed or reset since
+            self.front_frame_monotonic = None
+            self._resync_pending = False
+            self._end_run_state()  # a new connection: no run of ours, none known live
+            self.running = True
             self.thread = threading.Thread(target=self._reader_loop, daemon=True)
             self.thread.start()
+            while self.running and self._now() - opened_at < CONNECT_MIN_WAIT_S:
+                self._pause(min(0.05, CONNECT_MIN_WAIT_S - (self._now() - opened_at)))
+            boot_seq = self._front_frame_seq
+            deadline = opened_at + CONNECT_FRAME_TIMEOUT_S
+            while self._front_frame_seq == boot_seq:
+                if not self.running or self._now() >= deadline:
+                    reason = (
+                        f"no telemetry from FRONT within {CONNECT_FRAME_TIMEOUT_S:.0f} s of "
+                        "opening the port: nothing was sent (a reset FRONT may still be in "
+                        "its bootloader, or the board is not running the sketch)"
+                    )
+                    self._abandon_connect(reason)
+                    return False
+                self._pause(0.02)
             logger.info("Connected to %s", self.target)
 
             # On startup, immediately command the MCU to hold all joints
@@ -875,6 +1176,40 @@ class KrabbyMCUSDK:
         except Exception:
             logger.exception("Connection Failed")
             return False
+
+    def _abandon_connect(self, reason: str) -> None:
+        """A connect that heard no FRONT frame: write nothing, stop the reader, close."""
+        logger.error("Connection failed: %s", reason)
+        self.running = False
+        ser = self.ser
+        if ser is not None:
+            try:
+                cancel_read = getattr(ser, "cancel_read", None)
+                if callable(cancel_read):
+                    cancel_read()
+            except Exception:
+                logger.debug("cancel_read failed", exc_info=True)
+            try:
+                ser.close()
+            except Exception:
+                logger.debug("Serial close failed", exc_info=True)
+        thread = self.thread
+        if thread is not None and thread is not threading.current_thread() and thread.is_alive():
+            thread.join(timeout=1.0)
+        self.last_error = TimeoutError(reason)
+        self._last_error_kind = "connect"
+
+    # --- FRONT's frames (round 6, item 3) -----------------------------------------
+    def front_frames_fresh(self) -> bool:
+        """True while the reader runs and FRONT's (or a lone board's UNKWN) last telemetry
+        frame is at most FRONT_FRAME_MAX_AGE_S old, on the monotonic clock. While it is
+        False nothing automatic may be written: the keep-alive pauses, and C WDOG, V, the
+        jog re-sends and the delayed zeros wait (an operator's H still goes out)."""
+        thread = getattr(self, "thread", None)
+        if not getattr(self, "running", False) or thread is None or not thread.is_alive():
+            return False
+        at = getattr(self, "front_frame_monotonic", None)
+        return at is not None and self._now() - at <= FRONT_FRAME_MAX_AGE_S
 
     def _reader_loop(self):
         while self.running and self.ser.is_open:
@@ -897,13 +1232,14 @@ class KrabbyMCUSDK:
                 if not line:
                     continue
                 if _raw_rx_to_stderr():
-                    print(f"[serial rx] {line}", file=sys.stderr, flush=True)
+                    _console_print(f"[serial rx] {line}")  # never blocks on the console
                 elif logger.isEnabledFor(logging.DEBUG):
                     logger.debug("serial rx: %s", line)
                 if line.startswith(CAL_LINE_PREFIX):
                     # Calibration status, not telemetry: keep it away from the parser.
                     self._record_cal_line(line)
                     logger.info("[MCU] %s", line)
+                    self._on_cal_line(line)
                     continue
                 if line.startswith(WDOG_LINE_PREFIX):
                     # "C WDOG" answer or a board's boot line: not telemetry.
@@ -914,6 +1250,9 @@ class KrabbyMCUSDK:
                     self._parse_telemetry_line(line)
                     self.last_feedback_ts = time.time()
                     self.role_last_seen[role] = self.last_feedback_ts
+                    if role in FRONT_FRAME_ROLES:
+                        self.front_frame_monotonic = self._now()
+                        self._front_frame_seq += 1
                 elif line.startswith(SENS_LINE_PREFIX):
                     self._record_sensor_line(line)
                 elif line.startswith("VER "):
@@ -942,11 +1281,13 @@ class KrabbyMCUSDK:
                 else:
                     logger.debug("Reader loop stopped: %s", e)
                 self.last_error = e
+                self._last_error_kind = "reader"
                 self.running = False
                 break
             except Exception as exc:
                 logger.exception("Reader loop error")
                 self.last_error = exc
+                self._last_error_kind = "reader"
                 self.running = False
                 break
 
@@ -954,6 +1295,90 @@ class KrabbyMCUSDK:
         with self._cal_lock:
             self._cal_lines.append(line)
             self._cal_line_count += 1
+
+    def _on_cal_line(self, line: str) -> None:
+        """The requested-run window, the live run and the automatic hold (round 6, items
+        2 and 7). Never writes while holding _cal_lock."""
+        now = self._now()
+        event = _robot_event(line)
+        hold = False
+        damaged = False
+        with self._cal_lock:
+            request = getattr(self, "_cal_request", None)
+            if request is not None and request["close_at"] is not None and now >= request["close_at"]:
+                request = self._cal_request = None
+            requested = request is not None
+            if event == "START":
+                self._cal_live = True
+                if request is not None:
+                    request["started"] = True
+                    request["close_at"] = None  # open until the run's end line
+            elif event in ("DONE", "FAIL", "ABORTED"):
+                self._cal_live = False
+                if request is not None:
+                    request["started"] = False
+                    request["close_at"] = now + CAL_REQUEST_GRACE_S
+            elif event == "ERROR":
+                if getattr(self, "_cal_live", False):
+                    damaged = True  # a malformed line during a run: not its end (item 7)
+                elif request is not None and not request["started"]:
+                    request["close_at"] = now + CAL_REQUEST_GRACE_S
+            elif event == "BUSY":
+                if request is not None and not request["started"]:
+                    request["close_at"] = now + CAL_REQUEST_GRACE_S
+            if not requested and UNREQUESTED_CAL_RE.match(line):
+                last = getattr(self, "_last_auto_hold_at", None)
+                if last is None or now - last > AUTO_HOLD_REARM_S:
+                    self._last_auto_hold_at = now
+                    hold = True
+        if damaged:
+            logger.warning(
+                "[MCU] %s: a damaged line during a calibration run, not its end (the run goes on)",
+                line,
+            )
+        if hold:
+            self._automatic_hold(line)
+
+    def _automatic_hold(self, line: str) -> None:
+        """A calibration this process did not ask for: one "~\nH\n" (round 6, item 2).
+        The keep-alive keeps running: the H ends the run, and a stopped keep-alive would
+        also latch the boards (BC-9)."""
+        self.auto_hold_count = getattr(self, "auto_hold_count", 0) + 1
+        logger.error("Unrequested calibration (%s): sending H", line)
+        self._record_notice_line(f"{UNREQUESTED_CAL_NOTICE} ({line})")
+        if not self.ser or not self.ser.is_open:
+            return
+        self._note_hold()
+        try:
+            self._write_line(b"H\n", resync=True)
+        except Exception as exc:
+            logger.error("The automatic H failed: %s", exc)
+
+    def _note_hold(self) -> None:
+        """An H from this process ends every run: no requested window, nothing live."""
+        self.hold_count = getattr(self, "hold_count", 0) + 1
+        self._end_run_state()
+
+    def _end_run_state(self) -> None:
+        lock = getattr(self, "_cal_lock", None)
+        if lock is None:
+            self._cal_request = None
+            self._cal_live = False
+            return
+        with lock:
+            self._cal_request = None
+            self._cal_live = False
+
+    @property
+    def calibration_live(self) -> bool:
+        """True from a ``CAL ROBOT START`` (whoever sent the C) until the run's DONE, FAIL
+        or ABORTED, an H written by this process, connect() or close(). An ERROR after
+        START is not an end (round 6, items 2 and 7)."""
+        lock = getattr(self, "_cal_lock", None)
+        if lock is None:
+            return bool(getattr(self, "_cal_live", False))
+        with lock:
+            return bool(getattr(self, "_cal_live", False))
 
     def recent_cal_lines(self, limit: Optional[int] = None) -> List[str]:
         """Newest-last copy of the recent ``CAL ...`` lines (at most ``limit`` of them)."""
@@ -1037,6 +1462,9 @@ class KrabbyMCUSDK:
         """
         if not self.ser or not self.ser.is_open:
             return {}
+        if not self.front_frames_fresh():
+            logger.warning("%s not sent: %s", WATCHDOG_STATUS_COMMAND, FRONT_SILENT_TEXT)
+            return {}
         self.clear_wdog()
         self._write_line((WATCHDOG_STATUS_COMMAND + "\n").encode("utf-8"))
         deadline = time.time() + timeout
@@ -1087,8 +1515,7 @@ class KrabbyMCUSDK:
         with self._get_write_lock():
             if getattr(self, "_keepalive_quiet", False):
                 return True  # V owns the line until its settle ends
-            self.ser.write((KEEPALIVE_COMMAND + "\n").encode("utf-8"))
-            self.ser.flush()
+            self._write_locked((KEEPALIVE_COMMAND + "\n").encode("utf-8"))
         return True
 
     @property
@@ -1141,6 +1568,10 @@ class KrabbyMCUSDK:
             return False
         self._keepalive_heartbeat_max_age = heartbeat_max_age_s
         self._keepalive_heartbeat_at = time.monotonic()
+        if getattr(self, "_last_error_kind", None) == "write":
+            # A restarted keep-alive clears the old write failure (round 6, item 10).
+            self.last_error = None
+            self._last_error_kind = None
         stop = threading.Event()
         self._keepalive_stop = stop
         thread = threading.Thread(
@@ -1155,11 +1586,19 @@ class KrabbyMCUSDK:
     def _keepalive_loop(self, period_s: float, stop: threading.Event) -> None:
         next_at = time.monotonic()
         stalled = False
+        front_silent = False
         while not stop.is_set():
             max_age = getattr(self, "_keepalive_heartbeat_max_age", None)
             age = time.monotonic() - getattr(self, "_keepalive_heartbeat_at", 0.0)
             if getattr(self, "_keepalive_quiet", False):
                 pass  # read_version is running: V goes alone, so send nothing for now
+            elif not self.front_frames_fresh():
+                # No live reader, or FRONT silent (reset, in its bootloader, unplugged):
+                # every C KA would restart a reset FRONT's 9 s bootloader wait. Resumes
+                # when frames come back (round 6, item 3).
+                if not front_silent:
+                    logger.warning("Keep-alive paused: %s", FRONT_SILENT_TEXT)
+                front_silent = True
             elif max_age is not None and age > max_age:
                 # The host loop stopped checking in: stop feeding, so the boards'
                 # watchdogs trip. Resumes if the loop comes back.
@@ -1172,7 +1611,10 @@ class KrabbyMCUSDK:
             else:
                 if stalled:
                     logger.warning("Keep-alive resumed: the host loop is back")
+                if front_silent:
+                    logger.info("Keep-alive resumed: FRONT's telemetry is back")
                 stalled = False
+                front_silent = False
                 try:
                     if not self._send_keepalive_unless_quiet():
                         break  # port closed
@@ -1180,6 +1622,7 @@ class KrabbyMCUSDK:
                     if not stop.is_set():
                         logger.error("Keep-alive write failed, stopping it: %s", exc)
                         self.last_error = exc
+                        self._last_error_kind = "write"
                     break
             next_at += period_s
             delay = next_at - time.monotonic()
@@ -1362,11 +1805,50 @@ class KrabbyMCUSDK:
         self._write_line(cmd.encode("utf-8"))
         logger.debug("CMD -> %s", cmd.strip())
 
-    def _write_line(self, data: bytes) -> None:
+    def _write_line(self, data: bytes, resync: bool = False) -> None:
         """Write one full line in one write call, under the write lock."""
         with self._get_write_lock():
-            self.ser.write(data)
+            self._write_locked(data, resync)
+
+    def _write_locked(self, data: bytes, resync: bool = False) -> None:
+        """The one ``write()`` behind every line (the caller holds the write lock).
+
+        After a torn write (round 6, item 1: a write() or flush() that raised, or a
+        write() that returned an int other than the length) the next write of any kind
+        starts with RESYNC_LINE in the same single write, no sooner than RESYNC_PAUSE_S
+        after the torn one returned; then the flag clears. A write() returning None
+        counts as whole. ``resync`` puts RESYNC_LINE in front anyway (the automatic
+        hold), once. An exception still propagates.
+        """
+        if getattr(self, "_resync_pending", False):
+            wait = getattr(self, "_resync_not_before", 0.0) - self._now()
+            if wait > 0:
+                self._pause(wait)
+            data = RESYNC_LINE + data
+        elif resync:
+            data = RESYNC_LINE + data
+        try:
+            written = self.ser.write(data)
             self.ser.flush()
+        except Exception:
+            self._mark_torn()
+            raise
+        if isinstance(written, int) and not isinstance(written, bool) and written != len(data):
+            self._mark_torn()
+            logger.error(
+                "Serial write came back short (%d of %d bytes): the next write resyncs",
+                written, len(data),
+            )
+            return
+        self._resync_pending = False
+        if getattr(self, "_last_error_kind", None) == "write":
+            # A whole write after a failed one: the error is history (round 6, item 10).
+            self.last_error = None
+            self._last_error_kind = None
+
+    def _mark_torn(self) -> None:
+        self._resync_pending = True
+        self._resync_not_before = self._now() + RESYNC_PAUSE_S
 
     def _get_write_lock(self) -> threading.Lock:
         # Normally made in __init__; created on first use for an instance built
@@ -1393,6 +1875,9 @@ class KrabbyMCUSDK:
         """
         if not self.ser or not self.ser.is_open:
             return None
+        if not self.front_frames_fresh():
+            logger.warning("V not sent: %s", FRONT_SILENT_TEXT)
+            return None
         self._last_ver_line = None
         # V goes alone. FRONT is out of its loop for up to 600 ms while it reads the
         # version text and relays nothing meanwhile, and a C line dispatched 100 ms or
@@ -1407,8 +1892,7 @@ class KrabbyMCUSDK:
         try:
             with self._get_write_lock():
                 self._keepalive_quiet = True
-                self.ser.write(b"V\n")
-                self.ser.flush()
+                self._write_locked(b"V\n")
             deadline = time.time() + timeout
             while time.time() < deadline:
                 reply = self._last_ver_line
@@ -1437,7 +1921,9 @@ class KrabbyMCUSDK:
         written, even when the port is closed. Returns the command text sent, or None
         if there is no open port.
 
-        A run is ended by ``CAL ROBOT DONE|FAIL|ABORTED|ERROR`` (cal_robot_finished).
+        A run is ended by ``CAL ROBOT DONE|FAIL|ABORTED``, and by ``CAL ROBOT ERROR`` only
+        before its ``CAL ROBOT START`` (calibration_run_end): an ERROR during a run is a
+        damaged line, and the run goes on.
         The watchdog covers it: keep the keep-alive running (start_keepalive) or send
         something every 250 ms. Never send V or a T/B/J line meanwhile (T/B/J/H abort it).
         """
@@ -1445,6 +1931,14 @@ class KrabbyMCUSDK:
         if not self.ser or not self.ser.is_open:
             return None
         self.clear_cal_lines()  # so a UI never shows a previous run's line as current
+        # The requested-run window (round 6, item 2): this run's lines get no automatic
+        # hold. It closes CAL_REQUEST_GRACE_S after the run's end line, after an ERROR or
+        # BUSY before START, or after this write when no START comes.
+        with self._cal_lock:
+            self._cal_request = {
+                "started": False,
+                "close_at": self._now() + CAL_REQUEST_GRACE_S,
+            }
         self._write_line((command + "\n").encode("utf-8"))
         logger.info("CMD -> AUTO-CALIBRATE (%s)", command)
         return command
@@ -1455,6 +1949,7 @@ class KrabbyMCUSDK:
         """
         if not self.ser or not self.ser.is_open:
             return
+        self._note_hold()  # H ends any run: no requested window, nothing live
         self._write_line(b"H\n")
         logger.info("CMD -> H")
 
@@ -1464,6 +1959,7 @@ class KrabbyMCUSDK:
     def close(self):
         self.running = False
         self.stop_keepalive()
+        self._end_run_state()
         if self.ser:
             try:
                 # Interrupt any blocking read so the reader thread can exit cleanly

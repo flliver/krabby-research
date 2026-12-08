@@ -8,6 +8,8 @@ from firmware.interfaces.joint_telemetry import JointTelemetry
 from firmware.krabby_mcu import KrabbyMCUSDK, parse_ver_reply
 
 
+from tests.unit.firmware.fw3_sdk_fakes import BootingPort, keep_front_fresh, use_fake_boot_clock
+
 class TestParseVerReply:
     def test_single_board_reply(self):
         result = parse_ver_reply("VER dev-local dev-local dev-local")
@@ -57,11 +59,13 @@ class TestParseVerReply:
 
 class TestReadVersion:
     def _bare_sdk(self):
-        """KrabbyMCUSDK instance with a mock serial, no reader thread."""
+        """KrabbyMCUSDK instance with a mock serial and a live FRONT (round 6, item 3:
+        V goes out only while FRONT's frames are fresh), no real reader thread."""
         sdk = object.__new__(KrabbyMCUSDK)
         sdk._last_ver_line = None
         sdk.ser = Mock()
         sdk.ser.is_open = True
+        keep_front_fresh(sdk)
         return sdk
 
     def test_sends_v_command_and_returns_ver_line(self):
@@ -140,11 +144,15 @@ class TestConnectClearsHostState:
     """A new connection starts with no telemetry and no SENS states (design 8.2)."""
 
     def _connect(self, monkeypatch, sdk):
-        monkeypatch.setattr(krabby_mcu.time, "sleep", lambda _s: None)
-        port = _QuietSerial(sdk)
+        # Round 6 (item 3): connect() writes nothing until FRONT sends a frame after its
+        # 5 s boot wait, which runs on a fake clock here.
+        port = BootingPort()
         sdk.target = Mock()
         sdk.target.open.return_value = port
+        use_fake_boot_clock(sdk)
         assert sdk.connect() is True
+        sdk.running = False
+        port.close()
         sdk.thread.join(timeout=2.0)
         return port
 
