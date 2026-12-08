@@ -25,6 +25,7 @@ from firmware.gui.app import (
     joint_cells,
     neutral_note,
 )
+from firmware.gui.jog_hold import JogHold
 from firmware.interfaces.imu_telemetry import ImuTelemetry
 from firmware.interfaces.joint_telemetry import JointTelemetry
 
@@ -222,7 +223,7 @@ class TestJointGridColumns:
 
         monkeypatch.setattr(app, "ttk", SimpleNamespace(Label=_Label, Button=_Button))
         monkeypatch.setattr(app.tk, "StringVar", _FakeStringVar)
-        row = JointRow(object(), "FLHL", 1, lambda joint, pwm: None)
+        row = JointRow(object(), "FLHL", 1, JogHold(lambda joint, pwm, hold_epoch=None: None))
         by_header = {
             "Sensor": row.var_sensor,
             "Pos": row.var_pos,

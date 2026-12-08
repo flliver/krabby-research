@@ -28,6 +28,7 @@ from firmware.gui.app import (
     joint_button_labels,
 )
 from firmware.gui.calibration_logic import HIP_NAMES
+from firmware.gui.jog_hold import JogHold
 from firmware.krabby_mcu import (
     CAL_DEFAULT_PWM,
     CAL_PWM_MAX,
@@ -96,8 +97,11 @@ def fake_tk(monkeypatch):
 
 
 def _row(name, fake_tk_fixture=None):
+    """A JointRow wired to a real JogHold (round 7, item 4: JointRow takes a JogHold,
+    and press/release go through it). ``jogs`` records every (joint, pwm) it sends."""
     jogs = []
-    row = JointRow(object(), name, 1, lambda joint, pwm: jogs.append((joint, pwm)))
+    hold = JogHold(lambda joint, pwm, hold_epoch=None: jogs.append((joint, pwm)))
+    row = JointRow(object(), name, 1, hold)
     return row, jogs
 
 
@@ -630,11 +634,47 @@ class TestCalibrateDialogFitsTheScreen:
         assert labels == ["Start calibration", "Cancel"]
 
 
+class _FakeJogHold:
+    """Stands in for ``gui._jog_hold`` in the ``__new__``-built GUIs below.
+
+    ``hold_all(write_h)`` ends every hold and then calls ``write_h`` (the H is still
+    written); the rest are no-ops a test may reach."""
+
+    def __init__(self):
+        self.calls = []
+
+    def end_for_hold(self):
+        self.calls.append("end_for_hold")
+
+    def hold_all(self, write_h):
+        self.calls.append("hold_all")
+        return write_h()
+
+    def on_press(self, name, pwm):
+        return True
+
+    def on_release(self, name):
+        pass
+
+    def on_leave(self, name):
+        pass
+
+    def on_focus_out(self):
+        pass
+
+    def tick(self):
+        pass
+
+
 def _gui(stm=False, connected=True):
     gui = KrabbyTestGUI.__new__(KrabbyTestGUI)
     gui._stm = stm
     gui._connected = connected
+    gui._jog_hold = _FakeJogHold()
     gui._mcu = Mock()
+    # A bare Mock's calibration_live is truthy, and run_live fails closed on an unknown
+    # value (Calibrate and Neutral refused); these GUIs model a board with no live run.
+    gui._mcu.calibration_live = False
     return gui
 
 
@@ -1039,11 +1079,22 @@ class TestNeutralInterlock:
             gui._hold_all()
         return gui
 
-    def test_unarmed_neutral_ignores_hip_positions(self):
+    def test_unarmed_neutral_ignores_a_hip_with_no_position(self):
+        # Round 6, item 8: not armed, a hip with no position does not block Neutral.
         gui = _neutral_gui({"FLHL": 0.5}, [])
-        gui._mcu.joints = _hip_joints({"FLHL": 0.95})
+        gui._mcu.joints = _hip_joints({"FLHL": float("nan")})
         gui._neutral()
         gui._mcu.send_command_joints.assert_called_once()
+        assert not gui._hip_check_armed
+
+    def test_unarmed_neutral_refuses_a_hall_hip_past_560(self):
+        # Round 6, item 8: a hall hip known past 560 refuses Neutral, armed or not.
+        gui = _neutral_gui({"FLHL": 0.5}, [])
+        gui._mcu.joints = _hip_joints({"FLHL": 0.95})
+        assert not gui._hip_check_armed
+        gui._neutral()
+        gui._mcu.send_command_joints.assert_not_called()
+        assert "FLHL at 1016 counts" in gui._status_var.get()
 
     def test_hold_all_arms_it(self):
         gui = self._armed({"RRHL": 0.70})
@@ -1099,8 +1150,9 @@ class TestNeutralInterlock:
         gui._neutral()
         gui._mcu.send_command_joints.assert_called_once()
         assert not gui._hip_check_armed
-        # later: a hip far out, but nothing re-armed the check
-        gui._mcu.joints = _hip_joints({"FLHL": 0.95})
+        # later: a hip with no position, but nothing re-armed the check (round 6, item 8:
+        # unarmed, no position is allowed; a hall hip past 560 would be refused anyway)
+        gui._mcu.joints = _hip_joints({"FLHL": float("nan")})
         gui._neutral()
         assert gui._mcu.send_command_joints.call_count == 2
 
@@ -1132,8 +1184,10 @@ class TestNeutralInterlock:
         gui._mcu.send_command_joints.assert_called_once()
 
     def test_done_does_not_arm_it(self, monkeypatch):
+        # A hip with no position: unarmed Neutral sends (a hall hip past 560 is refused
+        # armed or not, round 6 item 8, so it cannot show that DONE did not arm the check).
         gui = _neutral_gui({"FLHL": 0.5}, [])
-        gui._mcu.joints = _hip_joints({"FLHL": 0.95})
+        gui._mcu.joints = _hip_joints({"FLHL": float("nan")})
         gui._mcu.recent_cal_lines.return_value = []
         monkeypatch.setattr(app, "ask_calibration_settings", Mock(return_value=CalibrationChoice(128, None)))
         gui._calibrate()

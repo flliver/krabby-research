@@ -236,11 +236,20 @@ class TestSdkStorage:
         sdk.battery = _parse()
         sdk.imu = object()
 
-        with mock.patch("firmware.krabby_mcu.serial.Serial"), \
-             mock.patch("firmware.krabby_mcu.time.sleep"), \
-             mock.patch("firmware.krabby_mcu.threading.Thread"), \
-             mock.patch.object(KrabbyMCUSDK, "send_command_joints_hold"):
-            assert sdk.connect() is True
+        # Round 6 (item 3): connect() starts the reader at the open and writes nothing
+        # until FRONT sends a frame after its 5 s boot wait; a fake port supplies frames
+        # (with no BATT or IMU segment) and the wait runs on a fake clock, as
+        # test_imu_telemetry's test_connect_resets_the_imu_cache does.
+        from tests.unit.firmware.fw3_sdk_fakes import BootingPort, use_fake_boot_clock
+
+        port = BootingPort()
+        sdk.target = mock.Mock()
+        sdk.target.open.return_value = port
+        use_fake_boot_clock(sdk)
+        assert sdk.connect() is True
+        sdk.running = False
+        port.close()
+        sdk.thread.join(timeout=2.0)
 
         assert sdk.battery is None
         assert sdk.imu is None
