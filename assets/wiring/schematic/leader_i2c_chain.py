@@ -4,7 +4,7 @@ from pathlib import Path
 import schemdraw.elements as elm
 
 from diagram import Diagram
-from theme import INK, drawing
+from theme import INK, MUTED, drawing
 
 
 WIRE_WIDTH = 1.4
@@ -12,6 +12,7 @@ BUNDLE_WIDTH = 2.4
 OUTLINE_WIDTH = 1.2
 PIN_LENGTH = 0.35
 SENSE_COLOR = "#167b83"
+SWITCHED_COLOR = "#b3261e"
 MODULE_HEIGHT = 3.6
 POWER_Y = -5.7
 
@@ -46,6 +47,17 @@ def build(svg_path: Path) -> None:
             for start, end in zip(points, points[1:]):
                 diagram.add(elm.Line().at(start).to(end).color(color)
                             .linewidth(BUNDLE_WIDTH if bundle else WIRE_WIDTH).hold())
+
+        def ground(at):
+            diagram.add(elm.Ground().at(at).hold())
+
+        def converter_input(box, plus_offset, minus_offset):
+            plus = port(box, "L", plus_offset, "IN +")
+            wire([plus, (plus[0] - 0.45, plus[1])])
+            text((plus[0] - 0.6, plus[1]), "Octopus +", 9, "right")
+            minus = port(box, "L", minus_offset, "IN −")
+            wire([minus, (minus[0] - 0.45, minus[1])])
+            ground((minus[0] - 0.45, minus[1]))
 
         def dot(at):
             diagram.add(elm.Dot(radius=0.055).at(at).hold())
@@ -97,10 +109,11 @@ def build(svg_path: Path) -> None:
             if label:
                 text(((start[0] + end[0]) / 2, start[1] + 0.42), label)
 
-        text((0, 5.4), "Leader — System interconnections", 16, "left")
-        text((0, 4.65), "Board interfaces and battery power · not to scale", align="left")
+        text((-13.0, 10.4), "Leader — System interconnections", 16, "left")
+        text((-13.0, 9.65), "Board interfaces, battery power, and Orin power control · not to scale",
+             align="left")
 
-        leader = board(0, -0.4, 4.0, MODULE_HEIGHT + 0.4, "A1 · Leader Mega", "I²C host")
+        leader = board(0, -1.7, 4.0, MODULE_HEIGHT + 1.7, "A1 · Leader Mega", "I²C host")
         adapter = board(5.8, 0, 3.6, MODULE_HEIGHT, "A2 · Qwiic adapter", "3.3 V interface")
         for offset, mega_name, adapter_name in [
             (2.05, "3V3", "VCC"), (1.5, "GND", "GND"),
@@ -126,19 +139,88 @@ def build(svg_path: Path) -> None:
         midpoint_vbus = port(midpoint, "B", midpoint.width / 2, "VBUS")
         text((pack.x + pack.width / 2, 4.1), "U3: SHUNT open · VBUS open")
 
+        # Orin power control, left of A1. The relay contact sits in PS2's +12 V lead;
+        # 0 V runs straight to the J401, and the USB ground joins it to Mega GND.
+        relay = board(-7.6, 0.55, 4.8, 3.65, "K1 · 5 V relay module", "HiLetgo 30 A · jumper H",
+                      top_connector=True)
+        for mega_y, mega_name, relay_name in [
+            (2.0, "5V", "DC+"), (1.5, "GND", "DC−"), (1.0, "D38", "IN"),
+        ]:
+            wire([port(leader, "L", mega_y - leader.y, mega_name),
+                  port(relay, "R", mega_y - relay.y, relay_name)])
+
+        orin_supply = board(-13.0, 5.0, 4.6, 3.6, "PS2 · Orin converter",
+                            "Pack → 12 V / 5 A · part TBD")
+        converter_input(orin_supply, 2.0, 1.0)
+        orin = board(-2.0, 5.0, 4.6, 3.6, "A3 · Seeed J401 / Orin NX", "auto-power-on enabled")
+        supply_negative = port(orin_supply, "R", 2.0, "OUT −")
+        supply_positive = port(orin_supply, "R", 1.0, "OUT +")
+        orin_negative = port(orin, "L", 2.0, "DC −")
+        orin_positive = port(orin, "L", 1.0, "DC +")
+
+        com = port(relay, "T", 0.8, "COM")
+        normally_open = port(relay, "T", 2.4, "NO")
+        # NC is unused: terminal only, no lead.
+        nc_x = relay.x + 4.0
+        diagram.add(elm.Dot(radius=0.075, open=True, zorder=10)
+                    .at((nc_x, relay.top)).fill("white").linewidth(WIRE_WIDTH).hold())
+        text((nc_x, relay.top - 0.5), "NC")
+        line_y = supply_positive[1]
+        wire([supply_positive, (com[0], line_y), com], color=SWITCHED_COLOR)
+        text(((supply_positive[0] + com[0]) / 2, line_y + 0.3), "+12 V", 9, color=SWITCHED_COLOR)
+        wire([normally_open, (normally_open[0], line_y), orin_positive], color=SWITCHED_COLOR)
+        text(((normally_open[0] + orin_positive[0]) / 2, line_y + 0.3), "switched +12 V", 9,
+             color=SWITCHED_COLOR)
+        wire([supply_negative, orin_negative])
+        text(((supply_negative[0] + orin_negative[0]) / 2, supply_negative[1] + 0.3),
+             "0 V · direct, not through K1", 9)
+
+        usb_orin = port(orin, "B", 0.35 - orin.x, "USB host", bundle=True)
+        usb_mega = port(leader, "T", 0.35, bundle=True)
+        cable(usb_orin, usb_mega)
+        text((0.6, 4.35), "USB serial · BATT and PWR messages", 9, "left")
+
+        # Status LED: D40 → R1 → D1 → ground, with each label beside its part.
+        led_pin = port(leader, "L", 0.0 - leader.y, "D40")
+        resistor = diagram.add(elm.Resistor().at((led_pin[0] - 0.25, 0.0)).left()
+                               .length(1.8).hold())
+        wire([led_pin, resistor.start])
+        led = diagram.add(elm.LED().at(resistor.end).left().length(2.0).hold())
+        ground(led.end)
+        resistor_x = (resistor.start.x + resistor.end.x) / 2
+        text((resistor_x, 0.42), "R1", 9)
+        text((resistor_x, -0.42), "value unrecorded", 9, color=MUTED)
+        text((led.end.x - 0.45, 0.0), "D1 · red status LED", 9, "right")
+
+        mega_supply = board(-13.0, -2.4, 4.6, 3.4, "PS1 · Mega converter",
+                            "Pack → 7.5 V · part TBD")
+        converter_input(mega_supply, 1.5, 1.0)
+        for mega_y, mega_name, supply_name in [(-0.9, "Barrel +", "OUT +"),
+                                               (-1.4, "Barrel −", "OUT −")]:
+            wire([port(leader, "L", mega_y - leader.y, mega_name),
+                  port(mega_supply, "R", mega_y - mega_supply.y, supply_name)])
+        text((-7.6, -0.6), "+7.5 V", 9)
+        text((-7.6, -1.7), "0 V", 9)
+
         shield = board(0, -6.8, 4.0, 3.6, "Krabby-Uno v0.2", "Shield", top_connector=True)
-        mega_headers = port(leader, "B", leader.width / 2, "Shield headers", bundle=True)
+        mega_headers = port(leader, "B", leader.width / 2, bundle=True)
         shield_headers = port(shield, "T", shield.width / 2, "Mega headers", bundle=True)
         cable(mega_headers, shield_headers)
-        text((mega_headers[0] + 0.4, -1.7), "Stacking headers", align="left")
+        text((mega_headers[0] - 0.4, -2.45), "Stacking headers", align="right")
+        mega_ground = port(leader, "B", 3.4, "GND")
+        ground(mega_ground)
 
         motor_power = []
-        for header, role, bottom, shield_offset in [
-            ("J1", "FL", -4.1, 1.3), ("J2", "FR", -9.8, 0.5),
+        for header, role, bottom, height, positive, negative, shield_offset in [
+            ("J1", "FL", -4.1, 3.2, 0.5, 1.5, 1.3), ("J2", "FR", -9.8, 2.7, 1.1, 0.5, 0.5),
         ]:
-            motor = board(7.3, bottom, 4.7, 2.7, f"{role} MCU board", "Motor / actuator control")
+            motor = board(7.3, bottom, 4.7, height, f"{role} MCU board", "Drives 3 motors")
             control = port(motor, "L", 0.8, "2×10", bundle=True)
-            motor_power.append(port(motor, "R", 0.5, "Power +"))
+            motor_power.append(port(motor, "R", positive, "Power +"))
+            # Returns land on the Octopus − bus, drawn as ground.
+            motor_return = port(motor, "R", negative, "Power −")
+            wire([motor_return, (motor_return[0] + 0.5, motor_return[1])])
+            ground((motor_return[0] + 0.5, motor_return[1]))
             source = port(shield, "R", shield_offset, header, bundle=True)
             elbow_x = (shield.right + motor.x) / 2
             wire([source, (elbow_x, source[1]), (elbow_x, control[1]), control], bundle=True)
@@ -192,19 +274,46 @@ def build(svg_path: Path) -> None:
             route_x = (octopus.x + destination[0]) / 2
             wire([output, (route_x, output[1]), (route_x, destination[1]), destination])
 
+        # Pack − and the Octopus − bus are the common ground.
+        wire([battery_a_neg, (battery_a_neg[0] + 0.6, POWER_Y)])
+        ground((battery_a_neg[0] + 0.6, POWER_Y))
+        ground(port(octopus, "B", octopus.width - 0.9, "−"))
+        wire([(bus_x, outputs[1][1]), (bus_x, octopus.y)])
+        converter_feed = port(octopus, "B", bus_x - octopus.x)
+        wire([converter_feed, (converter_feed[0], converter_feed[1] - 0.45)])
+        text((converter_feed[0], converter_feed[1] - 0.8), "to PS1 · PS2", 9)
+
         text((battery_b_pos[0], POWER_Y - 1.35), "Pack + · 24 V nominal", align="right")
         text((battery_a_pos[0], POWER_Y - 1.35), "Midpoint")
         text((battery_a_neg[0], POWER_Y - 1.35), "Pack −")
 
-        text((0, -10.8), "CAUTION: Ensure +3V3 is never accidentally connected to Mega 5V.", align="left")
+        notes = [
+            "⏚ is one common ground, the Octopus − bus: Pack −, the FL / FR board returns, "
+            "and Mega GND (one tie wire) all land there. Motor current returns only through "
+            "the Octopus.",
+            "PS1 and PS2 are pack-fed DC-DC converters on the Octopus (parts TBD). USB also "
+            "ties the J401 ground to Mega GND, so K1 switches only the +12 V lead.",
+            "D38 (ORIN_PWR_PIN) HIGH energizes K1 (jumper H) and closes NO; with J401 "
+            "auto-power-on enabled, that boots the Orin. D40 is STATUS_LED_PIN.",
+            "K1's coil runs from the Mega 5 V rail. If 5 V sags below 4.75 V under the coil, "
+            "feed K1 from a separate regulated 5 V supply.",
+            "CAUTION: Ensure +3V3 is never accidentally connected to Mega 5V. Never connect the "
+            "12–19 V Orin supply to the Mega, or the 24–29.6 V robot pack to the J401.",
+        ]
+        for index, note in enumerate(notes):
+            text((-13.0, -11.0 - 0.65 * index), note, align="left",
+                 color=INK if note.startswith("CAUTION") else MUTED)
 
 
 DIAGRAM = Diagram(
     name=Path(__file__).stem,
-    title="Krabby M16 — Leader system interconnections",
-    hint="Leader Mega and shield, Qwiic sensor chain, and battery power distribution. "
+    title="Krabby — Leader system interconnections",
+    hint="Leader Mega and shield, Qwiic sensor chain, battery power distribution, and "
+         "Orin power control from pack-fed converters. "
          "Two 12 V batteries in series; direct VBUS taps; pack-positive feed through "
          "the 150 A fuse and shunt to the Octopus and FL / FR MCU boards. "
-         "Pack VIN+ senses the fuse side; VIN− senses the outgoing side.",
+         "Pack VIN+ senses the fuse side; VIN− senses the outgoing side. "
+         "D38 drives a relay in the Orin's +12 V lead; D40 drives the status LED; "
+         "USB carries BATT and PWR messages.",
     build=build,
 )

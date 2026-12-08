@@ -1,7 +1,11 @@
-# M16 wiring
+# Wiring
 
-The Schemdraw sheet records the leader Mega's I²C chain: Qwiic adapter →
-LSM6DSO IMU → SSD1306 OLED. The OLED uses address `0x3D`.
+The Schemdraw sheet records the leader Mega's wiring:
+
+- `leader_i2c_chain` — the I²C chain (Qwiic adapter → LSM6DSO IMU → SSD1306 OLED at
+  `0x3D` → INA228 monitors), battery power distribution and common ground, and Orin
+  power control (the D38-switched Orin supply relay, the status LED, and the USB
+  serial link; see [Power safety](../../docs/POWER_SAFETY.md)).
 
 Render and validate the documentation with:
 
