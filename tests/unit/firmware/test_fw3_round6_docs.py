@@ -123,7 +123,9 @@ PINS = [
     ("SETUP.md", "all", "**Hold All, SPACE and ESC still send `H`**, with a note that it restarts a reset FRONT's 9 s bootloader wait", "C.3 operator H"),
     ("SETUP.md", "all", "A held button re-sends its `J<joint> <pwm>` every 100 ms", "C.4 resend"),
     ("SETUP.md", "all", "sends `J<joint> 0` and the same zero again 150 ms later", "C.4 repeat zero"),
-    ("SETUP.md", "all", "Hold All (or the SDK's automatic hold of an unrequested calibration) and a silent FRONT end the hold with nothing sent", "C.4 holds end"),
+    # Round 7, item 1: round 6's sentence ("and a silent FRONT end the hold with nothing
+    # sent") was the host's spec error; only an H ends the hold silently.
+    ("SETUP.md", "all", "Hold All (or the SDK's automatic hold of an unrequested calibration) ends the hold with nothing sent, since an `H` stops every joint", "C.4 holds end"),
     ("SETUP.md", "all", "A `CAL ROBOT ERROR` after the run's `START` is not its end (round 6, item 7)", "C.5 ERROR after START"),
     ("SETUP.md", "all", "refuse a knee `T` or a knee uncurl jog (the jog sign opposite to the knee's curl sign) while that leg's hall hip reads more than 560 edges", "C.6 knee guard"),
     ("SETUP.md", "all", "a hip with no position does not block this guard", "C.6 no position"),
