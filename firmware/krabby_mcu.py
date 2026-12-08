@@ -32,10 +32,9 @@ if not logging.getLogger().handlers:
     )
 logger = logging.getLogger("KrabbySDK")
 
-# The SDK's own clock and sleep, taken before any test can patch time.sleep: connect()'s
-# boot wait and the resync pause use them unless an instance sets _clock / _sleep.
+# The SDK's own monotonic clock: connect()'s frame wait, FRONT's frame age, the resync
+# pause and the requested-run window use it unless an instance sets _clock (tests).
 _real_monotonic = time.monotonic
-_real_sleep = time.sleep
 
 
 # --- A console that never blocks the reader (round 6, item 9) ----------------
@@ -572,7 +571,11 @@ WATCHDOG_QUERY_TRIES = 3  # also the default of start_keepalive_if_watchdog()
 # start. WARN lines are reports, and the quiet-stop line is advisory (parse_quiet_stop_line).
 # Check V's commit against MANIFEST.md on all three boards. A dead host: motors off about
 # 0.75 s + the 0.1 s read timeout + one loop pass after its last write, plus up to 0.6 s on
-# all three boards if that write was a C KA queued behind a V. SETUP.md's list (12 items)
+# all three boards if that write was a C KA queued behind a V. After a FRONT reset the
+# bootloader holds while bytes keep arriving and starts the sketch only about 9 s after
+# the last one (computed from the shipped hex, not measured; F10), so write nothing
+# automatic while FRONT is silent and wait for its lines: meanwhile the followers trip,
+# and FRONT's boot H re-arms them (arduino.ino:655-660). SETUP.md's list (13 items)
 # is the canonical one.
 
 # FRONT's loop must be back at its work before the next C line arrives: a board decides
@@ -611,6 +614,13 @@ EXPECTED_PIN_REVISION = 3
 #     ERR WDOG FRONT stopped: follower watchdog, motors off, homes kept; send H to re-arm
 #       a follower's watchdog tripped: FRONT stopped too, sent both followers H and
 #       latched, so the robot stops as one. FRONT's own trip also sends them H.
+#       After a trip only FRONT stays latched (N-1): FRONT's H re-arms both followers
+#       (holdRobotForWatchdog, actuator_manager.h:1460; noteHostCommand, :917), so C WDOG
+#       shows state=stopped on FRONT and state=idle on LEFT and RIGHT. Use FRONT's state,
+#       or always send H. There is no "one trip line per board" (F4): with two boards
+#       armed and the host silent a host can see FRONT's line only, both lines, or LEFT's
+#       (or RIGHT's) line followed by this FRONT line, in either order. Treat any
+#       ERR WDOG line as robot stopped and send H.
 #     ERR T refused <names> (hip limit 760)            X1: that hip's target stopped
 #     ERR T refused <KNEE> (hip <HIP> left out at <x>: jog it home)   HOST-1 interlock
 #     ERR J refused <KNEE> (hip <HIP> left out at <x>: jog it home)   (the knee stops)
@@ -677,6 +687,24 @@ EXPECTED_PIN_REVISION = 3
 # during C, log it and carry on -- the follower repeats its result line about 1 s
 # later and the leader's 135 s silence watchdog still fails a run that really lost
 # one. The root fix needs an arduino.ino or Makefile change.
+# Which follower lines repeat, and which are lost for good (SETUP.md "Stopping it"):
+#   F6: a follower's "CAL <ROLE> ABORTED <cause>" repeats about 1 s later when exactly one
+#   H reached it (a robot abort by T, B or J, FRONT's watchdog hold, a robot failure). It
+#   does not repeat after a host H, because FRONT sends that follower two; a new run's
+#   START sends H first, which cancels a pending repeat. Hosts ignore follower result
+#   lines outside a run. (The laptop's finding 6 says the old line can arrive inside the
+#   next C; the host's cross-check refutes that on the normal path, only an H lost on the
+#   UART allows it. These notes follow the cross-check. By code reading, not run.)
+#   F1/N-3: HOME, both WARN home-moved lines, "WARN <j> stroke", "nudged out", "left out",
+#   the KNEE travel line and JOINT are printed ONCE (HOME at leg_calibration.h:2239). Only
+#   PASS_DONE, FAIL and ABORTED repeat: once, at least CAL_RESULT_REPEAT_MS (1000)
+#   later (calibration_constants.h:207; leg_calibration.h:2405-2409). A lost home can be
+#   derived from telemetry: home = raw + min + pos*(max - min); for a hip that is
+#   raw + 1069*pos, for a knee raw - S*(1 - pos). Expect +-1 edge while the joint moves,
+#   and for a hip at rest too (pos has three decimals). With no stored stroke (pos NaN)
+#   the formula gives nothing. S comes from the KNEE travel line, from -min in the JOINT
+#   line, or from two frames. A HOME line can legitimately be absent: a full C after a
+#   C SEEK in the same boot printed no knee HOME in the cross-check's sim.
 ERR_LINE_PREFIX = "ERR "
 WARN_LINE_PREFIX = "WARN "
 # The quiet-stop report, matched whole: a line spliced with another in FRONT's relay ring
@@ -1111,7 +1139,9 @@ class KrabbyMCUSDK:
 
     def _pause(self, seconds: float) -> None:
         sleep = getattr(self, "_sleep", None)
-        (sleep if sleep is not None else _real_sleep)(seconds)
+        # time.sleep looked up at call time, so a test that shortens connect()'s one
+        # 5 s boot wait (as the pty tests do) still can.
+        (sleep if sleep is not None else time.sleep)(seconds)
 
     def connect(self):
         """Open the port, start the reader, wait for FRONT, then send H. True on success.
@@ -1159,8 +1189,7 @@ class KrabbyMCUSDK:
             self.running = True
             self.thread = threading.Thread(target=self._reader_loop, daemon=True)
             self.thread.start()
-            while self.running and self._now() - opened_at < CONNECT_MIN_WAIT_S:
-                self._pause(min(0.05, CONNECT_MIN_WAIT_S - (self._now() - opened_at)))
+            self._pause(CONNECT_MIN_WAIT_S)  # one wait, as before round 6
             boot_seq = self._front_frame_seq
             deadline = opened_at + CONNECT_FRAME_TIMEOUT_S
             while self._front_frame_seq == boot_seq:

@@ -45,8 +45,15 @@ class Clock:
         return self.now
 
     def sleep(self, seconds):
-        self.now += max(seconds, 0.0)
-        time.sleep(0.001)
+        # In steps, so a reader sees each scripted line at its own time.
+        left = max(seconds, 0.0)
+        while True:
+            step = min(left, 0.05)
+            self.now += step
+            left -= step
+            time.sleep(0.001)
+            if left <= 0:
+                break
 
 
 class Port:

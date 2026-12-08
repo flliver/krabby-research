@@ -651,7 +651,8 @@ class TestRound4Docs:
 
     def test_decisions_points_to_the_one_checklist(self):
         text = (ROOT / "firmware" / "fixround-outputs" / "hallcal-1130" / "DECISIONS.md").read_text(encoding="utf-8")
-        assert "**Stand-tool checklist:** the canonical list is SETUP.md's watchdog section (12 items" in text
+        # Round 6 added the checklist's item 13 (F10).
+        assert "**Stand-tool checklist:** the canonical list is SETUP.md's watchdog section (13 items" in text
         assert "**Stand-tool checklist** (for the laptop's stand driver" not in text
         assert "**That margin holds only at the default `c1_push_s` = 0.5 s**" in text
 
