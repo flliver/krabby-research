@@ -44,9 +44,9 @@ JOINTS_FRONT = ["FLKL", "FLHL", "FLHY", "FRHY", "FRHL", "FRKL"]
 JOINTS_LEFT = ["RLKL", "RLHL", "RLHY", "MLHY", "MLHL", "MLKL"]
 JOINTS_RIGHT = ["RRKL", "RRHL", "RRHY", "MRHY", "MRHL", "MRKL"]
 # Extend: Q W E R T Y  |  Retract: A S D F G H
-# Other keys: 1 2 (board select), 0 Neutral, 9 calibrate, V version, K re-check the
-# watchdog, SPACE hold (H) and re-check, ESC hold (H) and quit. H is a jog key, so the
-# hold key is SPACE.
+# Other keys: 1 2 3 4 (board select, latched: 1 LEFT, 2 RIGHT, 3 FRONT, 4 all 18), 0 Neutral,
+# 9 calibrate, V version, K re-check the watchdog, SPACE hold (H) and re-check, ESC hold (H)
+# and quit. H is a jog key, so the hold key is SPACE.
 HOLD_KEY = " "
 RECHECK_KEY = "k"
 EXTEND_KEYS = ["q", "w", "e", "r", "t", "y"]
@@ -62,11 +62,47 @@ _HOLD_WINDOW = 0.15  # seconds
 _BOARD_ROLES = ("front  ", "left   ", "right  ")  # padded for log column alignment
 
 
+# Board select is a latch, not a held key (round 6, H3): only the last-pressed key
+# auto-repeats, so a held "1" lapsed within the 150 ms hold window while a jog key was
+# held. Each select key is idempotent (it sets, it never toggles), so a repeat of it can
+# never flip the selection. Start-up default: FRONT.
+BOARD_SELECT_KEYS = {"1": "left", "2": "right", "3": "front", "4": "all"}
+BOARD_SELECT_NAMES = {
+    "left": "LEFT (RLKL..MLKL)",
+    "right": "RIGHT (RRKL..MRKL)",
+    "front": "FRONT (FLKL..FRKL)",
+    "all": "ALL 18 joints",
+}
+_board_select = "front"
+
+# On Windows msvcrt.getwch() returns a function or arrow key (Up, Del, F7, F10, Home,
+# PgDn, Ins, Left...) as TWO characters: a '\x00' or '\xe0' prefix, then a scan code.
+# The scan code is an ordinary letter ('H' for Up, 'S' for Del, 'D' for F10, ...), so
+# recording it would make Up a jog key.
+WIN32_KEY_PREFIXES = ("\x00", "\xe0")
+
+
+def decode_win32_keys(getwch, kbhit) -> list[str]:
+    """Drain the pending Windows console keys into the characters to act on.
+
+    A '\x00' or '\xe0' prefix and the scan-code character after it are both consumed
+    and nothing is returned for the pair. Takes the msvcrt functions as arguments so
+    it can be tested on any OS."""
+    keys: list[str] = []
+    while kbhit():
+        ch = getwch()
+        if ch in WIN32_KEY_PREFIXES:
+            getwch()  # the scan code: not a key
+            continue
+        keys.append(ch)
+    return keys
+
+
 if sys.platform == "win32":
     import msvcrt
 
-    def _next_key() -> Optional[str]:
-        return msvcrt.getwch() if msvcrt.kbhit() else None
+    def _pending_keys() -> list[str]:
+        return decode_win32_keys(msvcrt.getwch, msvcrt.kbhit)
 else:
     def _next_key() -> Optional[str]:
         if not select.select([sys.stdin], [], [], 0)[0]:
@@ -74,15 +110,39 @@ else:
         ch = sys.stdin.buffer.read(1)
         return ch.decode("utf-8", errors="ignore") if ch else None
 
+    def _pending_keys() -> list[str]:
+        keys: list[str] = []
+        while (ch := _next_key()) is not None:
+            keys.append(ch)
+        return keys
+
+
+def _select_board(ch: str) -> bool:
+    """Latch the board a select key names. True when the selection changed."""
+    global _board_select
+    choice = BOARD_SELECT_KEYS.get(ch)
+    if choice is None or choice == _board_select:
+        return False
+    _board_select = choice
+    return True
+
+
+def _reset_board_select() -> None:
+    """Back to FRONT: the menu starts every session on the front board."""
+    global _board_select
+    _board_select = "front"
+
 
 def _read_keys() -> None:
     """Drain all pending keypresses and refresh _last_seen timestamps."""
     global _quit
-    while (ch := _next_key()) is not None:
+    for ch in _pending_keys():
         if ch == "\x1b":
             _quit = True
         elif ch:
             _last_seen[ch.lower()] = time.monotonic()
+            if _select_board(ch):
+                print(f"Board select: {BOARD_SELECT_NAMES[_board_select]}")
 
 
 def is_pressed(k: str) -> bool:
@@ -379,6 +439,7 @@ def main():
     if not mcu.connect():
         return
 
+    _reset_board_select()
     posix = sys.platform != "win32"
     if posix:
         import tty
@@ -392,7 +453,7 @@ def main():
 
         print("\n=== Krabby MCU — Direct key control (18 joints) ===")
         print("Extend: Q W E R T Y  |  Retract: A S D F G H")
-        print("Hold 1: LEFT set  |  Hold 2: RIGHT set  |  Hold 1+2: all 18  |  No 1/2: FRONT")
+        print("Board select (stays until you press another): 1 LEFT  |  2 RIGHT  |  3 FRONT (start-up default)  |  4 all 18")
         print("0: Neutral (0.5)  |  9: Auto-calibrate  |  V: firmware version  |  K: re-check watchdog")
         print("SPACE: Hold (H) and re-check the watchdog  |  ESC: Hold (H) and quit")
         session = start_watchdog_keepalive(mcu)
@@ -469,10 +530,12 @@ def main():
             its T lines would restart the stall window (round 3, A1).
             """
             nonlocal prev_jog, refusal_note, neutral_live
-            key1 = is_pressed("1")
-            key2 = is_pressed("2")
-            # No 1/2 → FRONT; 1 → LEFT; 2 → RIGHT; 1+2 → all 18
-            drive_front = (not key1 and not key2) or (key1 and key2)
+            # The latched board select (keys 1 2 3 4), never a held key. Every frame
+            # names all 18 joints, so the first frame after a change zeroes the joints
+            # of the board just left.
+            drive_front = _board_select in ("front", "all")
+            drive_left = _board_select in ("left", "all")
+            drive_right = _board_select in ("right", "all")
             jog_cmds = {}
             for i in range(6):
                 if is_pressed(EXTEND_KEYS[i]):
@@ -482,8 +545,8 @@ def main():
                 else:
                     pwm = 0
                 jog_cmds[JOINTS_FRONT[i]] = pwm if drive_front else 0
-                jog_cmds[JOINTS_LEFT[i]] = pwm if key1 else 0
-                jog_cmds[JOINTS_RIGHT[i]] = pwm if key2 else 0
+                jog_cmds[JOINTS_LEFT[i]] = pwm if drive_left else 0
+                jog_cmds[JOINTS_RIGHT[i]] = pwm if drive_right else 0
 
             if any(jog_cmds.values()):
                 gate = jog_gate(
