@@ -13,11 +13,14 @@ from firmware.gui.calibration_logic import (
     ARM_HOLD_ALL,
     ARM_JOG_ABORT,
     C_REFUSED_NOTE,
+    HOLD_WHILE_FRONT_SILENT_NOTE,
     NeutralDecision,
     apply_watchdog_notices,
     arming_reason,
     calibrate_gate,
+    front_silent,
     jog_gate,
+    knee_guard_from_joints,
     neutral_decision_from_sdk,
     neutral_gate,
     new_notice_lines,
@@ -27,12 +30,15 @@ from firmware.gui.calibration_logic import (
     watchdog_summary,
 )
 from firmware.krabby_mcu import (
+    FRONT_SILENT_TEXT,
     FULL_CALIBRATION_STATES,
     KEEPALIVE_HEARTBEAT_MAX_AGE_S,
     LEG_NAMES,
     KrabbyMCUSDK,
     cal_robot_finished,
+    calibration_run_end,
     cut_short_command,
+    disable_console_quick_edit,
     logger,
     normalize_calibration_legs,
     parse_ver_reply,
@@ -304,7 +310,9 @@ class CalibrationWatch:
     The loop streams a ``B`` jog frame every 40 ms, and the firmware aborts calibration
     on every ``B`` (also an all-zero one). While a run is active the loop therefore
     sends no jog frames; it resumes when the leader reports the run over
-    (``CAL ROBOT DONE|FAIL|ABORTED|ERROR``), when no ``CAL`` line answers the start
+    (``CAL ROBOT DONE|FAIL|ABORTED``, or ``CAL ROBOT ERROR`` before the run's START:
+    calibration_run_end; an ERROR after START is a damaged line and the run goes on),
+    when no ``CAL`` line answers the start
     command within ``NO_REPLY_S`` (firmware that predates the CAL lines), when the
     board answers ``ERR C refused (line cut short)`` (nothing started), or when the
     person presses a jog key (which then deliberately aborts the run).
@@ -346,10 +354,10 @@ class CalibrationWatch:
         count = self._mcu.cal_line_count
         new_lines = count - self._count_at_start
         if new_lines > 0:
-            for line in self._mcu.recent_cal_lines(new_lines):
-                if cal_robot_finished(line):
-                    self.active = False
-                    return line
+            end = calibration_run_end(self._mcu.recent_cal_lines(new_lines))
+            if end is not None:
+                self.active = False
+                return end
         if (
             count == self._count_at_start
             and self._clock() - self._started_at > self.NO_REPLY_S
@@ -367,6 +375,9 @@ class _Parser(argparse.ArgumentParser):
 
 
 def main():
+    # A QuickEdit selection in a Windows console blocks every write to it, the SDK's log
+    # lines included (round 6, item 9). A no-op off win32 and without a console.
+    disable_console_quick_edit()
     parser = _Parser(
         prog="krabby-firmware",
         description="Krabby firmware tools. With no subcommand, launches the interactive MCU key-control menu.",
@@ -493,6 +504,8 @@ def main():
         print()
 
         prev_jog = {}
+        front_note = False  # the FRONT-silent note was printed (once per silent spell)
+        knee_note = None  # the last knee-guard note printed (round 6, item 8)
         # Round 4 (S3-1): a Neutral T went out and no whole jog frame or H has cleared it
         # since. Its 12 targets stay live after 0 is released until such a frame goes.
         neutral_live = False
@@ -529,7 +542,16 @@ def main():
             passes it: Neutral goes on while 0 is held, and a zero frame before each of
             its T lines would restart the stall window (round 3, A1).
             """
-            nonlocal prev_jog, refusal_note, neutral_live
+            nonlocal prev_jog, refusal_note, neutral_live, front_note, knee_note
+            if front_silent(mcu):
+                # Round 6, item 3: while FRONT's telemetry is stale nothing automatic goes
+                # out (any byte restarts a reset FRONT's 9 s bootloader wait); a joint it
+                # cannot hear is not driven either. SPACE and ESC still send H.
+                if not front_note:
+                    print(FRONT_SILENT_TEXT)
+                front_note = True
+                return
+            front_note = False
             # The latched board select (keys 1 2 3 4), never a held key. Every frame
             # names all 18 joints, so the first frame after a change zeroes the joints
             # of the board just left.
@@ -563,6 +585,16 @@ def main():
                     jog_cmds = {name: 0 for name in jog_cmds}
                 else:
                     refusal_note = None
+                # Round 6, item 8: no knee uncurl while its leg's hip reads past 560 (on
+                # FRONT key "a" is FLKL retract, an uncurl); a curl jog passes.
+                joints = getattr(mcu, "joints", {})
+                for name, pwm in list(jog_cmds.items()):
+                    note = knee_guard_from_joints(name, joints, pwm) if pwm else None
+                    if note:
+                        jog_cmds[name] = 0
+                        if note != knee_note:
+                            print(note)
+                        knee_note = note
 
             if only_if_needed and not any(jog_cmds.values()) and not (stop_neutral and neutral_live):
                 stop = {name: 0 for name, pwm in prev_jog.items() if pwm}
@@ -591,6 +623,8 @@ def main():
                 # ESC always sends H: it stops a run, re-arms a tripped board and leaves
                 # every joint held, whether or not a run is active.
                 logger.info("ESC — hold (H) and quit")
+                if front_silent(mcu):
+                    print(HOLD_WHILE_FRONT_SILENT_NOTE)
                 mcu.send_command_joints_hold()
                 break
 
@@ -605,7 +639,10 @@ def main():
             if is_pressed(HOLD_KEY) or is_pressed(RECHECK_KEY):
                 holding = is_pressed(HOLD_KEY)
                 if holding:
-                    # Hold (H): stops everything, re-arms a tripped board, ends a run.
+                    # Hold (H): stops everything, re-arms a tripped board, ends a run. Never
+                    # refused, even while FRONT is silent (round 6, item 3).
+                    if front_silent(mcu):
+                        print(HOLD_WHILE_FRONT_SILENT_NOTE)
                     mcu.send_command_joints_hold()
                     cal_watch.stop()
                     hip_check_armed, hip_check_reason = True, ARM_HOLD_ALL
@@ -622,7 +659,10 @@ def main():
                 if not holding and not cal_watch.active:
                     # K: a jog key released meanwhile stops its joint, and a live Neutral stops
                     send_jog_frame(only_if_needed=True, stop_neutral=True)
-                if callable(getattr(mcu, "query_watchdog", None)):
+                if front_silent(mcu):
+                    # Round 6, item 3: no C WDOG while FRONT is silent.
+                    print(FRONT_SILENT_TEXT)
+                elif callable(getattr(mcu, "query_watchdog", None)):
                     wdog_status = recheck_watchdog(mcu, beat_heartbeat=True)
                     print(watchdog_summary(wdog_status, _keepalive_running(mcu))[0])
                     trip_hinted = False

@@ -270,9 +270,12 @@ class TestArmingReason:
 
 
 class TestDecideNeutral:
-    def test_unarmed_is_always_allowed(self):
-        d = decide_neutral(False, _positions(FLHL=0.95, RRHL=None))
+    def test_unarmed_is_allowed_unless_a_hip_reads_past_560(self):
+        d = decide_neutral(False, _positions(FLHL=None, RRHL=None))
         assert d.allowed and d.message == "" and d.blocking == ()
+        # Round 6, item 8 (F9): a hip known past 560 refuses Neutral armed or not.
+        d = decide_neutral(False, _positions(FLHL=0.95, RRHL=None))
+        assert not d.allowed and d.blocking == ("FLHL",)
 
     def test_armed_with_every_hip_home_is_allowed(self):
         d = decide_neutral(True, _positions())
@@ -871,10 +874,12 @@ class TestNeutralGateU03:
         gate = self._gate(sdk, logged_lines=["CAL LEFT WARN RLHL nudged out, not driven back: jog it to its curl end"])
         assert "RLHL nudged out" in gate.message
 
-    def test_not_armed_never_blocks_on_hip_positions(self):
+    def test_not_armed_blocks_only_on_a_hip_known_past_560(self):
         sdk = _Sdk()
+        sdk.joints["FLHL"] = SimpleNamespace(pos=None)
+        assert self._gate(sdk, armed=False).allowed  # no position: not known out
         sdk.joints["FLHL"] = SimpleNamespace(pos=0.95)
-        assert self._gate(sdk, armed=False).allowed
+        assert not self._gate(sdk, armed=False).allowed  # round 6, item 8
 
     def test_armed_and_every_hip_home_is_allowed(self):
         assert self._gate(_Sdk(hip_pos=0.30)).allowed

@@ -24,8 +24,13 @@ Gates (nothing moves unless they pass; ``H`` is still sent at the end):
   (a partly covered robot) are always refused;
 - ``V`` must show the same version, the same commit and ``-REV3`` on FRONT, LEFT and
   RIGHT (the GUI's and the menu's B4 gate); ``--allow-version-mismatch`` overrides it;
+- a knee target is refused, before any ``T`` is sent, while its leg's hall hip reads
+  past 560 edges (knee_guard_from_joints; a hip with no position does not block):
+  the knee would uncurl with the hip out. Jog the hip to its curl end first;
 - the exit status is nonzero when any ``ERR`` line arrived during the run (a watchdog
-  trip, a refused line, a stall), also when every target was sent;
+  trip, a refused line, a stall), also when every target was sent. The one exception is
+  a tolerated relay loss (``ERR FWD ... overflow`` before the first target, see below):
+  it is printed as its own count and does not set the exit status;
 - while waiting for the ``C SEEK`` end, an ``ERR FWD ... overflow`` line (a relay loss)
   is logged and the wait carries on; any other ``ERR`` line aborts it. In the target
   loop the first ``ERR`` line of any kind stops the run, a relay loss included (after a
@@ -41,12 +46,19 @@ import sys
 import time
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
-from firmware.gui.calibration_logic import is_relay_loss, version_gate, version_summary
+from firmware.gui.calibration_logic import (
+    is_relay_loss,
+    knee_guard_from_joints,
+    version_gate,
+    version_summary,
+)
 from firmware.krabby_mcu import (
     DEFAULT_BAUD,
     WATCHDOG_QUERY_TRIES,
     KrabbyMCUSDK,
-    cal_robot_finished,
+    HOST_CAL_DEFAULT_PWM,
+    calibration_run_end,
+    disable_console_quick_edit,
 )
 from firmware.mcu_port import McuSerialDevice, McuSerialTarget, McuSerialUrl
 
@@ -128,7 +140,13 @@ def wait_for_seek(
     notices_before: Optional[int] = None,
     out: Callable[[str], None] = print,
 ) -> str:
-    """Wait for ``CAL ROBOT DONE|FAIL|ABORTED|ERROR`` (cal_robot_finished) and return it.
+    """Wait for the run's end line (calibration_run_end) and return it.
+
+    The end is read over the CAL lines in order (the C cleared them): before a ``CAL
+    ROBOT START``, ``ERROR`` (a refused or malformed C), DONE, FAIL or ABORTED ends it;
+    after START only DONE, FAIL or ABORTED does. A ``CAL ROBOT ERROR`` after START is a
+    damaged keep-alive line the leader answered while the run went on: it is logged to
+    ``out`` and the wait carries on.
 
     Raises RuntimeError on an ``ERR`` line that arrived after ``notices_before`` (the
     notice count read before the ``C`` was sent; a stop: abort, as the laptop's tool
@@ -139,10 +157,16 @@ def wait_for_seek(
     """
     deadline = time.monotonic() + timeout_s
     seen_notices = mcu.notice_line_count if notices_before is None else notices_before
+    logged_errors = 0
     while time.monotonic() < deadline:
-        for line in reversed(mcu.recent_cal_lines()):
-            if cal_robot_finished(line):
-                return line
+        cal_lines = list(mcu.recent_cal_lines())
+        end = calibration_run_end(cal_lines)
+        if end is not None:
+            return end
+        errors_now = [x for x in cal_lines if x.startswith("CAL ROBOT ERROR")]
+        for line in errors_now[logged_errors:]:
+            out(f"damaged line during the run, it carries on: {line}")
+        logged_errors = max(logged_errors, len(errors_now))
         if mcu.notice_line_count != seen_notices:
             fresh = [x for x in mcu.recent_notice_lines(mcu.notice_line_count - seen_notices) if x.startswith("ERR ")]
             seen_notices = mcu.notice_line_count
@@ -227,7 +251,9 @@ def run(
     """The whole check on a connected SDK.
 
     Returns the exit status: 0 only when every step ran and no ``ERR`` line arrived
-    meanwhile, 1 when a gate refused, a step stopped, or an ``ERR`` line was seen.
+    meanwhile, 1 when a gate refused, a step stopped, or an ``ERR`` line was seen. A
+    tolerated relay loss (``ERR FWD ... overflow`` before the first target) is the one
+    ``ERR`` line that does not set it: it is printed as a separate count.
     """
     deadline = time.monotonic() + TELEMETRY_WAIT_S
     while time.monotonic() < deadline and not any(v is not None for v in mcu.joints.values()):
@@ -272,6 +298,12 @@ def run(
         # An overflow line during C or V is a tolerated relay loss; any other ERR line, or
         # any ERR line at all once the first target is sent, stops the run: no further T.
         tolerated = len(errors)
+        # Round 6, item 8 (F9): no T at all while a knee's hip reads past 560 edges.
+        refused = [n for n in (knee_guard_from_joints(name, mcu.joints) for name, _ in targets) if n]
+        if refused:
+            for note in refused:
+                out(note)
+            raise RuntimeError("a knee target is refused while its hip is out: no target is sent")
 
         def stopping_line() -> Optional[str]:
             for i, line in enumerate(errors):
@@ -292,9 +324,15 @@ def run(
     finally:
         mcu.send_command_joints_hold()
         poll_errors()
-    if errors:
-        out(f"{len(errors)} ERR line(s) arrived during the run, so the exit status is 1:")
-        for line in errors:
+    relay = [line for line in errors[:tolerated] if is_relay_loss(line)]
+    others = [line for line in errors[:tolerated] if not is_relay_loss(line)] + errors[tolerated:]
+    if relay:
+        out(f"{len(relay)} tolerated relay loss(es) before the first target (not an error, exit status unchanged):")
+        for line in relay:
+            out(f"    {line}")
+    if others:
+        out(f"{len(others)} ERR line(s) arrived during the run, so the exit status is 1:")
+        for line in others:
             out(f"    {line}")
         return 1
     return 0
@@ -311,7 +349,11 @@ def build_parser() -> argparse.ArgumentParser:
     dest.add_argument("--serial-url", default=None, help="Pyserial URL")
     parser.add_argument("--baud", type=int, default=DEFAULT_BAUD)
     parser.add_argument("--seek", action="store_true", help="Send C SEEK first and wait for its end line")
-    parser.add_argument("--pwm", type=int, default=None, help="C SEEK speed, 110-150 (default 128)")
+    parser.add_argument(
+        "--pwm", type=int, default=HOST_CAL_DEFAULT_PWM,
+        help=f"C SEEK speed, 110-150 (default {HOST_CAL_DEFAULT_PWM}: the speed every C on this robot "
+        "has run at; the firmware's own default is 128)",
+    )
     parser.add_argument(
         "--on-table", action="store_true",
         help="Required with --seek: the robot is on the table (a stray C curls a loaded knee)",
@@ -329,6 +371,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
+    disable_console_quick_edit()  # a click in the console must not freeze the reader (round 6, item 9)
     parser = build_parser()
     args = parser.parse_args(argv)
     try:

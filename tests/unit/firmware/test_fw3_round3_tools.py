@@ -46,8 +46,9 @@ class TestSeekWaitSkipsRelayLoss:
         assert any("relay loss during C" in line and RELAY_LOSS in line for line in out)
         assert not any("stopped" in line for line in out)
         assert mcu.calls.count(("H",)) == 1 and mcu.calls[-1] == ("H",)  # only the final H
-        # the line still counts toward the exit status: an ERR line arrived during the run
-        assert status == 1 and any("1 ERR line(s)" in line for line in out)
+        # Round 6, item 12 (H8): a tolerated relay loss is counted apart and no longer
+        # sets the exit status (it was 1 through round 5).
+        assert status == 0 and any("1 tolerated relay loss" in line for line in out)
 
     def test_another_err_line_still_aborts_the_wait_even_beside_an_overflow(self):
         mcu = _SlowSeekMcu(notices=[RELAY_LOSS, "ERR WDOG FRONT no host command for 760 ms: motors off"])

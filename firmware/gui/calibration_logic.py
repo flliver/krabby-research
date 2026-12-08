@@ -31,8 +31,10 @@ from typing import Dict, Iterable, List, Mapping, NamedTuple, Optional, Sequence
 from firmware.krabby_mcu import (
     CAL_HIP_STROKE_EDGES,
     EXPECTED_PIN_REVISION,
+    FRONT_SILENT_TEXT,
     HIP_STAND_LIMIT_EDGES,
     HIP_STAND_LIMIT_FRACTION,
+    JOINT_CURL_PWM_SIGN,
     JOINT_GROUP_NAMES,
     KEEPALIVE_HEARTBEAT_MAX_AGE_S,
     LEG_NAMES,
@@ -268,6 +270,61 @@ def hip_report(
     return report
 
 
+# --- Round 6, item 8 (F9): a host guard on knees while a hip is out ---------------------
+# The firmware's HOST-1 mark is set only by a failed or aborted C, so a hip that was merely
+# jogged past 560 is never marked and its knee is not refused. The hosts refuse a knee T or
+# a knee UNCURL jog (the firmware's own HOST-1 refuses uncurl only) while that leg's hall
+# hip reads past HIP_STAND_LIMIT_EDGES, compared in edges as HipStatus.edges does (T 0.524
+# is 560 edges, inside). A curl jog passes, and a hip with no position does not block.
+
+
+def hip_edges(pos: Optional[float]) -> Optional[int]:
+    """round(pos x 1069), or None for no position (None, NaN, not a number)."""
+    if pos is None:
+        return None
+    try:
+        value = float(pos)
+    except (TypeError, ValueError):
+        return None
+    return round(value * HIP_RANGE_EDGES) if math.isfinite(value) else None
+
+
+def is_knee_uncurl_jog(joint: str, pwm: int) -> bool:
+    """A nonzero knee jog whose sign is opposite to the knee's curl sign."""
+    name = str(joint).strip().upper()
+    if not name.endswith("KL") or not pwm:
+        return False
+    return (pwm > 0) != (JOINT_CURL_PWM_SIGN["KL"] > 0)
+
+
+def knee_guard_note(joint: str, hip_pos: Optional[float], pwm: Optional[int] = None) -> Optional[str]:
+    """The refusal note for a knee ``T`` (``pwm`` None) or a knee uncurl jog while its
+    leg's hip reads past 560 edges; None when it may go (not a knee, a curl jog or a 0,
+    the hip home or with no position)."""
+    name = str(joint).strip().upper()
+    if not name.endswith("KL"):
+        return None
+    if pwm is not None and not is_knee_uncurl_jog(name, pwm):
+        return None
+    edges = hip_edges(hip_pos)
+    if edges is None or edges <= HIP_STAND_LIMIT_EDGES:
+        return None
+    hip = name[:2] + "HL"
+    what = "T" if pwm is None else "uncurl jog"
+    return (
+        f"{name} {what} refused: its hip {hip} reads {edges} counts, past "
+        f"{HIP_STAND_LIMIT_EDGES}. Jog {hip} to its curl end first (a knee curl jog still works)."
+    )
+
+
+def knee_guard_from_joints(joint: str, joints: object, pwm: Optional[int] = None) -> Optional[str]:
+    """knee_guard_note with the leg's hip position read from an SDK's ``joints`` dict."""
+    name = str(joint).strip().upper()
+    if not name.endswith("KL"):
+        return None
+    return knee_guard_note(name, hip_positions(joints).get(name[:2] + "HL"), pwm)
+
+
 class NeutralDecision(NamedTuple):
     allowed: bool
     message: str  # empty when allowed
@@ -306,9 +363,21 @@ def decide_neutral(
 ) -> NeutralDecision:
     """May Neutral be sent now?
 
-    Not armed: yes. Armed (see ARM_*): only when every hall hip is known home. A refusal
-    names the hips that block it and the joints the run's WARN lines said to jog home.
+    Whole refusal, armed or not, while any hall hip reads past 560 edges (round 6, item 8:
+    Neutral sends knee targets, and a knee must not move while its hip is out; a hip with
+    no position does not block this check). Otherwise not armed: yes. Armed (see ARM_*):
+    only when every hall hip is known home (a hip with no position still blocks). A
+    refusal names the hips that block it and the joints the run's WARN lines said to jog
+    home.
     """
+    report = hip_report(positions, states)
+    out = [h for h in report if h.edges is not None and h.edges > HIP_STAND_LIMIT_EDGES]
+    if out and not armed:
+        return NeutralDecision(
+            False,
+            neutral_refusal_message(out, list((left_out or {}).values()), reason),
+            tuple(h.name for h in out),
+        )
     if not armed:
         return NeutralDecision(True, "", ())
     blocking = [h for h in hip_report(positions, states) if not h.home]
@@ -795,6 +864,43 @@ def neutral_gate(
     if not decision.allowed:
         return Gate(False, decision.message, REASON_HIP)
     return version_gate(ver_reply, ver_checked, version_override, "Neutral")
+
+
+# --- Round 6: the live run (item 2), a silent FRONT (item 3), the notice (item 10) -----
+
+
+def run_live(awaiting_end: bool, mcu: object) -> bool:
+    """A calibration run is live (item 2): this window's own C still waits for its end
+    line, or the SDK saw a ``CAL ROBOT START`` with no end line, no H from this process,
+    no connect and no close since, whoever started it. While it is live, Calibrate and
+    Neutral are refused, and a nonzero jog aborts it and arms the hip check."""
+    return bool(awaiting_end) or bool(getattr(mcu, "calibration_live", False))
+
+
+def front_silent(mcu: object) -> bool:
+    """FRONT's telemetry is stale (item 3): nothing automatic may be written. False for
+    an SDK without the check (old adapters)."""
+    fresh = getattr(mcu, "front_frames_fresh", None)
+    if not callable(fresh):
+        return False
+    try:
+        return not fresh()
+    except Exception:
+        return False
+
+
+HOLD_WHILE_FRONT_SILENT_NOTE = (
+    "Hold (H) sent while FRONT is silent: this H restarts a reset FRONT's 9 s bootloader "
+    "wait. Wait for FRONT's telemetry before anything else."
+)
+
+
+def notice_clears_after_recheck(status: Optional[Mapping[str, Mapping[str, object]]]) -> bool:
+    """Hold All's re-check answered and no board reports ``stopped`` (item 10): the old
+    ERR/WARN notice may go. An empty answer (old firmware, FRONT silent) keeps it."""
+    if not status:
+        return False
+    return all(rec.get("state") != "stopped" for rec in status.values())
 
 
 def jog_gate(

@@ -339,7 +339,8 @@ class TestCalibrateExplanationEncoders:
 
     def test_advises_the_default_speed_and_a_curl_only_retry(self):
         text = " ".join(CALIBRATE_EXPLANATION.split())
-        assert f"Use the default speed (PWM {app.CAL_DEFAULT_PWM})" in text
+        # Round 6, item 11: the hosts' default is 150 (CAL_DEFAULT_PWM stays 128).
+        assert f"Use the default speed (PWM {app.HOST_CAL_DEFAULT_PWM}, the speed of every run" in text
         assert app.CAL_DEFAULT_PWM == 128
         assert f"the range is {app.CAL_PWM_MIN}-{app.CAL_PWM_MAX}" in text
         assert f"{app.CAL_PWM_MIN}-{app.CAL_DEFAULT_PWM - 1} is not validated on the robot" in text

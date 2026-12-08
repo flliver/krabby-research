@@ -167,7 +167,10 @@ def disable_console_quick_edit(kernel32=None, platform: Optional[str] = None) ->
         import ctypes
 
         if kernel32 is None:
-            kernel32 = ctypes.windll.kernel32  # type: ignore[attr-defined]
+            windll = getattr(ctypes, "windll", None)
+            if windll is None:
+                return False  # not really Windows (a test that fakes sys.platform)
+            kernel32 = windll.kernel32
         handle = kernel32.GetStdHandle(STD_INPUT_HANDLE)
         if not handle or handle == -1:
             return False
@@ -326,6 +329,11 @@ JOINT_GROUP_NAMES = (
 CAL_PWM_MIN = 110
 CAL_PWM_MAX = 150  # firmware CAL_PWM_MAX: fastest accepted calibration speed
 CAL_DEFAULT_PWM = 128  # firmware CAL_DEFAULT_PWM: speed used when none is given
+# The hosts' own default calibration speed (round 6, item 11, H7): every C on this robot
+# has run at 150, so the GUI dialog and single_joint_t --pwm default to it and the wire
+# text is "C SEEK 150". CAL_DEFAULT_PWM above stays 128: it mirrors the firmware header
+# (a test parses it). Menu key 9 still sends a bare C (the firmware's 128).
+HOST_CAL_DEFAULT_PWM = 150
 CAL_PASS_SEEK = "SEEK"  # curl every leg (knee, hip, knee again); saves nothing
 # Exercise each leg and save its limits. A hall leg runs the table-safe order: knee
 # curl, hip curl, knee uncurl, knee park CAL_KNEE_PARK_EDGES out, hip sweep to

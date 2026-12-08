@@ -25,16 +25,23 @@ from firmware.gui.calibration_logic import (
     choice_from_dialog,
     choice_summary,
     filter_cal_log,
+    HOLD_WHILE_FRONT_SILENT_NOTE,
+    front_silent,
     jog_gate,
+    knee_guard_from_joints,
     neutral_gate,
+    notice_clears_after_recheck,
     notice_text,
     refused_c_line,
     recheck_watchdog,
+    run_live,
     version_summary,
     watchdog_summary,
 )
 from firmware.krabby_mcu import (
     CAL_DEFAULT_PWM,
+    FRONT_SILENT_TEXT,
+    HOST_CAL_DEFAULT_PWM,
     CAL_HIP_NUDGE_EDGES,
     CAL_HIP_STROKE_EDGES,
     CAL_HIP_SWEEP_EDGES,
@@ -52,6 +59,8 @@ from firmware.krabby_mcu import (
     cal_line_state,
     cal_robot_finished,
     cal_status_line,
+    calibration_run_end,
+    disable_console_quick_edit,
     curl_button,
     is_hip_or_knee,
     logger,
@@ -160,7 +169,8 @@ CALIBRATE_EXPLANATION = (
     "the run names it. If a knee stops with \"curled back only\", run Curl only "
     "again.\n"
     "\n"
-    f"Use the default speed (PWM {CAL_DEFAULT_PWM}); the range is {CAL_PWM_MIN}-{CAL_PWM_MAX}, "
+    f"Use the default speed (PWM {HOST_CAL_DEFAULT_PWM}, the speed of every run on this "
+    f"robot); the range is {CAL_PWM_MIN}-{CAL_PWM_MAX}, "
     f"but {CAL_PWM_MIN}-{CAL_DEFAULT_PWM - 1} is not validated on the robot. "
     "PWM 80 stalled mid-stroke with no current signature, so nothing below "
     f"{CAL_PWM_MIN} is accepted. A drive into a limit switch (every hip curl, every knee "
@@ -661,7 +671,7 @@ class CalibrateDialog(tk.Toplevel):
         ttk.Label(
             speed_row, text=f"Speed (PWM {CAL_PWM_MIN}-{CAL_PWM_MAX}, lower is slower):"
         ).pack(side="left")
-        self._speed_var = tk.StringVar(value=str(CAL_DEFAULT_PWM))
+        self._speed_var = tk.StringVar(value=str(HOST_CAL_DEFAULT_PWM))
         self._entry = ttk.Entry(speed_row, textvariable=self._speed_var, width=6)
         self._entry.pack(side="left", padx=(6, 0))
 
@@ -761,6 +771,7 @@ class KrabbyTestGUI(tk.Tk):
     _cal_log_seen = 0
     _cal_log_text = None  # the log pane's Text widget; None until _build_cal_log
     _notice_seen = 0
+    _recheck_after_hold = False
     _notice_until = 0.0
     _wdog_status: Optional[dict] = None
     _ver_text = ""
@@ -778,6 +789,9 @@ class KrabbyTestGUI(tk.Tk):
         virtual: bool = False,
     ):
         super().__init__()
+        # A QuickEdit selection in a Windows console would block every log write
+        # (round 6, item 9). A no-op off win32 and without a console.
+        disable_console_quick_edit()
         self.title("Krabby MCU Test")
         self.resizable(True, True)
         self.protocol("WM_DELETE_WINDOW", self._on_close)
@@ -1136,6 +1150,9 @@ class KrabbyTestGUI(tk.Tk):
         suffix = f" | {note}" if note else ""
         if self._mcu.last_error:
             self._status_var.set(f"Error: {self._mcu.last_error}")
+        elif front_silent(self._mcu):
+            # Round 6, item 3: the keep-alive, the re-checks and the jog re-sends wait.
+            self._status_var.set(f"{FRONT_SILENT_TEXT}{suffix}")
         elif self._mcu.last_feedback_ts:
             age = time.time() - self._mcu.last_feedback_ts
             if age < 1.0:
@@ -1186,6 +1203,12 @@ class KrabbyTestGUI(tk.Tk):
             if gate.reason != REASON_STARTUP:
                 self._show_note(gate.message)
             return False
+        if pwm != 0:
+            # Round 6, item 8: no knee uncurl while its leg's hip reads past 560.
+            note = knee_guard_from_joints(name, getattr(self._mcu, "joints", {}), pwm)
+            if note:
+                self._show_note(note)
+                return False
         if pwm != 0 and self._calibration_in_progress():
             # A jog line aborts the run on the firmware and may leave a hip out.
             self._arm_hip_check(ARM_JOG_ABORT)
@@ -1195,19 +1218,29 @@ class KrabbyTestGUI(tk.Tk):
     def _hold_all(self):
         self._jog_hold.end_for_hold()  # before the H: no J line may follow it
         if self._connected:
-            self._mcu.send_command_joints_hold()
+            silent = front_silent(self._mcu)
+            self._mcu.send_command_joints_hold()  # never refused, FRONT silent or not
             self._cal_awaiting_end = False  # H aborts any calibration run
             # H keeps every home but may leave a hip out: no Neutral until they are home.
             self._arm_hip_check(ARM_HOLD_ALL)
+            if silent:
+                self._show_note(HOLD_WHILE_FRONT_SILENT_NOTE)
             # H re-arms a tripped board: ask again so the readout (and the motion gate)
             # follows. Only once the connect-time check has finished.
             if not self._stm and self._wdog_status is not None:
+                self._recheck_after_hold = True
                 self._start_recheck()
 
     def _start_recheck(self):
         """Query C WDOG again (three tries) on a worker thread, start the keep-alive if it
         is not running and every board reports on, and refresh the readout."""
         if self._startup_busy or self._wdog_checking:
+            return
+        if front_silent(self._mcu):
+            # Round 6, item 3: no C WDOG while FRONT is silent (it would restart a reset
+            # FRONT's bootloader wait, and nothing could answer).
+            self._recheck_after_hold = False
+            self._show_note(FRONT_SILENT_TEXT)
             return
         mcu = self._mcu
         self._wdog_checking = True
@@ -1226,6 +1259,12 @@ class KrabbyTestGUI(tk.Tk):
         self._wdog_status = status if isinstance(status, dict) else {}
         self._wdog_checking = False
         self._update_wdog_label()
+        if self._recheck_after_hold and notice_clears_after_recheck(self._wdog_status):
+            # Round 6, item 10: Hold All's re-check found no board stopped, so the last
+            # ERR/WARN line (a trip, a refusal) is history.
+            self._notice_until = 0.0
+            self._notice_var.set("")
+        self._recheck_after_hold = False
 
     def _recheck_button(self):
         """The Re-check watchdog button: C WDOG again, keep-alive started if it was not."""
@@ -1240,7 +1279,15 @@ class KrabbyTestGUI(tk.Tk):
         self._start_recheck()
 
     def _calibration_in_progress(self) -> bool:
-        """True while a C sent from this window has no robot end line and no Hold All."""
+        """True while a calibration run is live (round 6, item 2: run_live): a C sent from
+        this window with no end line and no Hold All, or any run the SDK saw start (an
+        unrequested one included) with no end, H, connect or close since."""
+        return run_live(self._own_run_in_progress(), self._mcu)
+
+    def _own_run_in_progress(self) -> bool:
+        """True while a C sent from this window has no end line and no Hold All. The end
+        comes from calibration_run_end (round 6, item 7): an ERROR after the run's START is
+        a damaged line, not its end."""
         if not self._cal_awaiting_end:
             return False
         if refused_c_line(self._mcu, self._cal_sent_cal_count, self._cal_sent_notice_count):
@@ -1252,13 +1299,13 @@ class KrabbyTestGUI(tk.Tk):
         recent = getattr(self._mcu, "recent_cal_lines", None)
         lines = recent() if callable(recent) else []
         if isinstance(lines, (list, tuple)):
-            for line in reversed(lines):
-                if cal_robot_finished(line):
-                    self._cal_awaiting_end = False
-                    reason = arming_reason(line)
-                    if reason:
-                        self._arm_hip_check(reason)
-                    return False
+            end = calibration_run_end(lines)
+            if end is not None:
+                self._cal_awaiting_end = False
+                reason = arming_reason(end)
+                if reason:
+                    self._arm_hip_check(reason)
+                return False
         return True
 
     def _show_note(self, text: str):

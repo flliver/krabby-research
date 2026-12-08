@@ -58,7 +58,6 @@ class TestCalibrationWatch:
             "CAL ROBOT DONE",
             "CAL ROBOT FAIL LEFT: no CAL report for 135 s",
             "CAL ROBOT ABORTED H",
-            "CAL ROBOT ERROR usage: C [SEEK|SWEEP] [pwm], pwm 40-150",
         ],
     )
     def test_ends_on_robot_end_line(self, final):
@@ -71,6 +70,18 @@ class TestCalibrationWatch:
         assert watch.poll() == final
         assert not watch.active
         assert watch.poll() is None
+
+    def test_an_error_after_start_is_a_damaged_line_not_the_end(self):
+        # Round 6, item 7 (H15): a damaged keep-alive during a run is a malformed C, which
+        # the leader answers with CAL ROBOT ERROR <usage> while the run goes on.
+        watch, mcu, _ = _watch()
+        watch.start()
+        mcu.say("CAL ROBOT START pwm=80 passes=SEEK,SWEEP")
+        assert watch.poll() is None
+        mcu.say("CAL ROBOT ERROR usage: C [SEEK|SWEEP] [pwm], pwm 40-150")
+        assert watch.poll() is None and watch.active
+        mcu.say("CAL ROBOT DONE")
+        assert watch.poll() == "CAL ROBOT DONE"
 
     def test_robot_end_line_followed_by_a_follower_line_still_ends_the_run(self):
         # The leader prints "CAL ROBOT FAIL" after sending H; a still-running
@@ -391,7 +402,9 @@ class TestMenuLoopDuringCalibration:
         ]
         mcu = _FakeMenuMcu()
         mcu.neutral = ({"FLHL": 0.5}, [])
-        mcu.joints = _home_joints(FLHL=0.9)  # unarmed: positions are not even looked at
+        # Unarmed: a hip with no position does not block (armed it would). Round 6, item 8:
+        # a hip known past 560 now refuses Neutral armed or not.
+        mcu.joints = _home_joints(FLHL=None)
         mcu = _run_menu(monkeypatch, steps, initial_pressed={"9"}, mcu=mcu)
         assert ("T", {"FLHL": 0.5}) in mcu.events
 
