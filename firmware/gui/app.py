@@ -7,6 +7,7 @@ import threading
 import time
 from typing import Dict, List, NamedTuple, Optional
 
+from firmware.gui.jog_hold import JogHold
 from firmware.gui.calibration_logic import (
     ARM_HOLD_ALL,
     ARM_JOG_ABORT,
@@ -67,6 +68,7 @@ EXTEND_DIRECTION = +1
 TELEMETRY_REFRESH_MS = (
     100  # GUI poll period; decoupled from the firmware's telemetry tick
 )
+JOG_TICK_MS = 50  # the jog hold's own tick: 100 ms re-sends, 150 ms delayed zero
 ROLE_STALE_S = 1.0  # a board counts as present if its telemetry arrived within this window
 
 # Placeholder for a joint cell before its first telemetry arrives.
@@ -322,10 +324,9 @@ def neutral_note(
 class JointRow:
     """One row in the telemetry grid: name, jog buttons, live values."""
 
-    def __init__(self, parent: tk.Widget, name: str, row: int, jog_cb):
+    def __init__(self, parent: tk.Widget, name: str, row: int, hold: JogHold):
         self.name = name
-        self._jog_cb = jog_cb
-        self._active_dir = 0
+        self._hold = hold
 
         self.lbl_name = ttk.Label(parent, text=name, font=FONT_JOINT_NAME, width=6)
         self.lbl_name.grid(row=row, column=0, padx=4, pady=2, sticky="w")
@@ -333,17 +334,11 @@ class JointRow:
         retract_text, extend_text = joint_button_labels(name)
         self.btn_retract = ttk.Button(parent, text=retract_text, width=16)
         self.btn_retract.grid(row=row, column=1, padx=2, pady=2)
-        self.btn_retract.bind(
-            "<ButtonPress-1>", lambda e: self._start_jog(RETRACT_DIRECTION)
-        )
-        self.btn_retract.bind("<ButtonRelease-1>", lambda e: self._stop_jog())
+        self._bind_jog(self.btn_retract, RETRACT_DIRECTION)
 
         self.btn_extend = ttk.Button(parent, text=extend_text, width=16)
         self.btn_extend.grid(row=row, column=2, padx=2, pady=2)
-        self.btn_extend.bind(
-            "<ButtonPress-1>", lambda e: self._start_jog(EXTEND_DIRECTION)
-        )
-        self.btn_extend.bind("<ButtonRelease-1>", lambda e: self._stop_jog())
+        self._bind_jog(self.btn_extend, EXTEND_DIRECTION)
 
         self.var_sensor = tk.StringVar(value="")
         self.var_pos = tk.StringVar(value=NO_VALUE_TEXT)
@@ -371,13 +366,24 @@ class JointRow:
             row=row, column=8, padx=4
         )
 
-    def _start_jog(self, direction: int):
-        self._active_dir = direction
-        self._jog_cb(self.name, direction * JOG_PWM)
+    def _bind_jog(self, button, direction: int):
+        # The logic (re-sends, stops, the repeated zero) is in JogHold; Tk only reports.
+        button.bind(
+            "<ButtonPress-1>",
+            lambda e: self._hold.on_press(self.name, direction * JOG_PWM),
+        )
+        button.bind("<ButtonRelease-1>", lambda e: self._hold.on_release(self.name))
+        button.bind("<Leave>", lambda e: self._hold.on_leave(self.name))
 
-    def _stop_jog(self):
-        self._active_dir = 0
-        self._jog_cb(self.name, 0)
+    def is_pressed(self) -> bool:
+        """True while either jog button is pressed (ttk's own pressed state); False
+        once the grab is lost."""
+        try:
+            return any(
+                b.instate(["pressed"]) for b in (self.btn_retract, self.btn_extend)
+            )
+        except tk.TclError:
+            return False
 
     def update_from_telemetry(
         self, jt: Optional[JointTelemetry], sensor_state: Optional[str] = None
@@ -782,12 +788,39 @@ class KrabbyTestGUI(tk.Tk):
         )
         self._joint_rows: Dict[str, JointRow] = {}
         self._connected = False
+        self._jog_hold = JogHold(
+            self._jog_joint,
+            is_pressed=self._jog_pressed,
+            hold_count=lambda: getattr(self._mcu, "hold_count", 0),
+            frames_fresh=self._front_frames_fresh,
+        )
         self._neutral_text = ""  # result of the last Neutral press, shown for a while
         self._neutral_until = 0.0
         self._cal_awaiting_end = False
 
+        self.bind("<FocusOut>", self._on_focus_out)
         self._build_ui()
         self._connect()
+        self.after(JOG_TICK_MS, self._jog_tick)
+
+    def _jog_pressed(self, name: str) -> bool:
+        jr = self._joint_rows.get(name)
+        return jr is not None and jr.is_pressed()
+
+    def _front_frames_fresh(self) -> bool:
+        fresh = getattr(self._mcu, "front_frames_fresh", None)
+        return True if not callable(fresh) else bool(fresh())
+
+    def _on_focus_out(self, event):
+        # <FocusOut> reaches the toplevel for every child too: only the window itself.
+        if event.widget is self:
+            self._jog_hold.on_focus_out()
+
+    def _jog_tick(self):
+        try:
+            self._jog_hold.tick()
+        finally:
+            self.after(JOG_TICK_MS, self._jog_tick)
 
     def _build_ui(self):
         top = ttk.Frame(self, padding=8)
@@ -880,7 +913,7 @@ class KrabbyTestGUI(tk.Tk):
             )
             row += 1
             for jname in joint_names:
-                jr = JointRow(self._grid_frame, jname, row, self._jog_joint)
+                jr = JointRow(self._grid_frame, jname, row, self._jog_hold)
                 self._joint_rows[jname] = jr
                 row += 1
 
@@ -1139,9 +1172,10 @@ class KrabbyTestGUI(tk.Tk):
         self._cal_var.set(text)
         self._cal_label.configure(foreground=colour)
 
-    def _jog_joint(self, name: str, pwm: int):
+    def _jog_joint(self, name: str, pwm: int) -> bool:
+        """Send one J line; True when it was sent, False when a gate refused it."""
         if not self._connected:
-            return
+            return False
         gate = jog_gate(
             pwm,
             startup_busy=self._startup_busy,
@@ -1151,13 +1185,15 @@ class KrabbyTestGUI(tk.Tk):
         if not gate.allowed:
             if gate.reason != REASON_STARTUP:
                 self._show_note(gate.message)
-            return
+            return False
         if pwm != 0 and self._calibration_in_progress():
             # A jog line aborts the run on the firmware and may leave a hip out.
             self._arm_hip_check(ARM_JOG_ABORT)
         self._mcu.send_command_jog(name, pwm)
+        return True
 
     def _hold_all(self):
+        self._jog_hold.end_for_hold()  # before the H: no J line may follow it
         if self._connected:
             self._mcu.send_command_joints_hold()
             self._cal_awaiting_end = False  # H aborts any calibration run
@@ -1370,6 +1406,7 @@ class KrabbyTestGUI(tk.Tk):
 
     def _on_close(self):
         self._connected = False
+        self._jog_hold.end_for_hold()
         try:
             self._mcu.send_command_joints_hold()
         except Exception:
