@@ -267,7 +267,23 @@ class TestUnrequestedCalibration:
         _stop(sdk)
 
     @pytest.mark.parametrize(
-        "line", ["CAL LEFT PASS_DONE SEEK", "CAL LEFT ABORTED H", "CAL RIGHT FAIL FLKL x"]
+        "line",
+        [
+            "CAL LEFT PASS_DONE SEEK",
+            "CAL LEFT ABORTED H",
+            "CAL RIGHT FAIL FLKL x",
+            # Round 7, item 9 (M-4): every robot-level and follower result, error and busy
+            # line, also with no window open (mutants Y1-Y6 and M4 widened the pattern).
+            DONE,
+            "CAL ROBOT ABORTED H",
+            "CAL ROBOT FAIL LEFT: no link, no SWEEP until every board is linked",
+            "CAL ROBOT ERROR usage: C [pwm] [SEEK|SWEEP] [legs]",
+            "CAL ROBOT BUSY",
+            "CAL LEFT ERROR usage",
+            "CAL LEFT BUSY",
+            "CAL LEFT FAIL FLKL x",
+            "CAL RIGHT ABORTED H",
+        ],
     )
     @pytest.mark.parametrize("case", ["1.2 s after our run", "3 s after our run", "never sent a C"])
     def test_result_lines_never_trigger(self, line, case):
@@ -442,11 +458,29 @@ class TestKeepAliveGates:
         assert sdk.ser.writes == []
 
     def test_a_wall_clock_step_back_cannot_make_old_frames_fresh(self, monkeypatch):
-        sdk, clock = _sdk()
-        clock.now += FRONT_FRAME_MAX_AGE_S + 0.1
-        real_time = time.time
-        monkeypatch.setattr(krabby_mcu.time, "time", lambda: real_time() - 3600.0)
-        assert sdk.front_frames_fresh() is False
+        # Round 7, item 9 (T-2): on the real clock source. No _clock is set, so the
+        # reader stamps the frame with the real _now() (a fake clock could not see
+        # _real_monotonic = time.time).
+        sdk = KrabbyMCUSDK(target=Mock())
+        sdk.ser = Port()
+        sdk.running = True
+        sdk.thread = threading.Thread(target=sdk._reader_loop, daemon=True)
+        sdk.thread.start()
+        try:
+            sdk.ser.feed(FRAME)
+            assert _wait(lambda: sdk.front_frame_monotonic is not None)
+            assert abs(sdk.front_frame_monotonic - time.monotonic()) < 1.0
+            real_time = time.time
+            monkeypatch.setattr(krabby_mcu.time, "time", lambda: real_time() - 3600.0)
+            assert sdk.front_frames_fresh() is True  # the wall clock does not age it
+            real_monotonic = krabby_mcu._real_monotonic
+            monkeypatch.setattr(
+                krabby_mcu, "_real_monotonic",
+                lambda: real_monotonic() + FRONT_FRAME_MAX_AGE_S + 0.1,
+            )
+            assert sdk.front_frames_fresh() is False  # the monotonic clock does
+        finally:
+            _stop(sdk)
 
     def test_the_operators_hold_still_goes_out(self):
         sdk, clock = _sdk()
@@ -616,12 +650,16 @@ class _FakeKernel32:
 
 
 class TestQuickEdit:
-    def test_quick_edit_cleared_and_extended_flags_set(self):
-        k = _FakeKernel32(mode=0x1F7)  # QuickEdit (0x40) on, extended flags (0x80) on
+    # Round 7, item 9 (M-7, Y14): also from a mode with 0x80 clear, where only the code
+    # can set it (a SetConsoleMode without ENABLE_EXTENDED_FLAGS leaves QuickEdit's
+    # clearing without effect).
+    @pytest.mark.parametrize("start", [0x1F7, 0x177])  # QuickEdit on; extended flags on, off
+    def test_quick_edit_cleared_and_extended_flags_set(self, start):
+        k = _FakeKernel32(mode=start)
         assert krabby_mcu.disable_console_quick_edit(kernel32=k, platform="win32") is True
         assert k.set_to & 0x40 == 0
         assert k.set_to & 0x80 == 0x80
-        assert k.set_to == (0x1F7 & ~0x40) | 0x80
+        assert k.set_to == (start & ~0x40) | 0x80
         assert ("GetStdHandle", -10) in k.calls
 
     def test_the_flag_values_are_the_windows_api_ones(self):

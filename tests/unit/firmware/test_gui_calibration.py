@@ -1903,3 +1903,138 @@ class TestNeutralCallSiteU03:
         assert "Calibrate, Neutral and every nonzero jog are refused" in text
         assert "same version and -REV3" in text
         assert "Never send C unless the robot is on its stand" in text
+
+
+class _RecordingHold:
+    """Records what JointRow's Tk bindings call."""
+
+    def __init__(self):
+        self.calls = []
+
+    def on_press(self, name, pwm):
+        self.calls.append(("press", name, pwm))
+        return True
+
+    def on_release(self, name):
+        self.calls.append(("release", name))
+
+    def on_leave(self, name):
+        self.calls.append(("leave", name))
+
+
+class TestTheJogHoldWiring:
+    """Round 7, item 9 (HOST_REVIEW_6 T-3, M-2): the Tk wiring of the jog hold, by
+    behaviour. test_fw3_round7_tk_wiring.py pins the same lines in the source where
+    tkinter is missing. Mutants A1-A8, J4b2, J4c2 and the three-line deletion."""
+
+    @pytest.mark.parametrize("button, sign", [("btn_retract", -1), ("btn_extend", +1)])
+    def test_press_leave_and_release_reach_the_hold(self, fake_tk, button, sign):
+        hold = _RecordingHold()
+        row = JointRow(object(), "FLKL", 1, hold)
+        widget = getattr(row, button)
+        widget.bindings["<ButtonPress-1>"](None)
+        widget.bindings["<Leave>"](None)
+        widget.bindings["<ButtonRelease-1>"](None)
+        assert hold.calls == [
+            ("press", "FLKL", sign * JOG_PWM),
+            ("leave", "FLKL"),
+            ("release", "FLKL"),
+        ]
+
+    def test_the_window_wires_focus_out_the_tick_and_the_holds_inputs(self, fake_tk, monkeypatch):
+        binds, afters = [], []
+        monkeypatch.setattr(app.tk.Tk, "__init__", lambda self, *a, **k: None)
+        stubs = {
+            "title": lambda self, *a: None,
+            "resizable": lambda self, *a: None,
+            "protocol": lambda self, *a: None,
+            "bind": lambda self, seq, cb: binds.append((seq, cb)),
+            "after": lambda self, ms, cb: afters.append((ms, cb)),
+            "_build_ui": lambda self: None,
+            "_connect": lambda self: None,
+        }
+        for name, fn in stubs.items():
+            monkeypatch.setattr(KrabbyTestGUI, name, fn, raising=False)
+        mcu = Mock()
+        mcu.hold_count = 7
+        monkeypatch.setattr(app, "create_mcu_sdk", lambda **kw: mcu)
+        gui = KrabbyTestGUI()
+        assert ("<FocusOut>", gui._on_focus_out) in binds  # A1
+        assert (app.JOG_TICK_MS, gui._jog_tick) in afters  # A2
+        hold = gui._jog_hold
+        assert isinstance(hold, JogHold)
+        assert hold._send == gui._jog_joint
+        assert hold._is_pressed == gui._jog_pressed  # A3
+        assert hold._read_hold_count() == 7  # A4
+        assert hold._frames_fresh == gui._front_frames_fresh  # A8
+
+    def test_focus_out_of_a_child_widget_is_ignored(self):
+        gui = _gui()
+        gui._jog_hold = Mock()
+        gui._on_focus_out(SimpleNamespace(widget=object()))
+        gui._jog_hold.on_focus_out.assert_not_called()  # A7
+        gui._on_focus_out(SimpleNamespace(widget=gui))
+        gui._jog_hold.on_focus_out.assert_called_once_with()
+
+    def test_the_tick_reschedules_itself_even_when_it_raises(self, monkeypatch):
+        afters = []
+        monkeypatch.setattr(
+            KrabbyTestGUI, "after", lambda self, ms, cb: afters.append((ms, cb)), raising=False
+        )
+        gui = _gui()
+        gui._jog_hold = Mock()
+        gui._jog_hold.tick.side_effect = RuntimeError("tick failed")
+        with pytest.raises(RuntimeError):
+            gui._jog_tick()
+        assert afters == [(app.JOG_TICK_MS, gui._jog_tick)]
+
+    def test_hold_all_goes_through_the_joghold(self):
+        gui = _gui()
+        gui._hold_all()
+        assert gui._jog_hold.calls == ["hold_all"]  # J4c2, on item 1's call site
+        gui._mcu.send_command_joints_hold.assert_called_once_with()
+
+    def test_hold_all_ends_the_jog_hold_before_the_h(self):
+        # By behaviour, so it holds for round 6's end_for_hold() call and round 7's
+        # hold_all (J4c2 at 62e60739 and re-expressed at HEAD).
+        gui = _gui()
+        gui._jog_hold = JogHold(lambda joint, pwm, hold_epoch=None: True)
+        assert gui._jog_hold.on_press("FLKL", 200)
+        seen = []
+        gui._mcu.send_command_joints_hold.side_effect = lambda: seen.append(gui._jog_hold.active)
+        gui._hold_all()
+        assert seen == [None]
+
+    def test_close_ends_the_hold_before_the_h(self, monkeypatch):  # A5
+        order = []
+        monkeypatch.setattr(
+            KrabbyTestGUI, "destroy", lambda self: order.append("destroy"), raising=False
+        )
+        gui = _gui()
+        gui._jog_hold = Mock()
+        gui._jog_hold.end_for_hold.side_effect = lambda: order.append("end")
+        gui._mcu.send_command_joints_hold.side_effect = lambda: order.append("H")
+        gui._mcu.close.side_effect = lambda: order.append("close")
+        gui._on_close()
+        assert order == ["end", "H", "close", "destroy"]
+
+    def test_close_tries_the_h_again_when_it_raises(self, monkeypatch):  # item 1
+        order = []
+        monkeypatch.setattr(
+            KrabbyTestGUI, "destroy", lambda self: order.append("destroy"), raising=False
+        )
+        gui = _gui()
+        gui._jog_hold = Mock()
+        gui._jog_hold.end_for_hold.side_effect = lambda: order.append("end")
+        answers = [OSError("write timeout"), None]
+
+        def hold():
+            order.append("H")
+            answer = answers.pop(0)
+            if answer is not None:
+                raise answer
+
+        gui._mcu.send_command_joints_hold.side_effect = hold
+        gui._mcu.close.side_effect = lambda: order.append("close")
+        gui._on_close()
+        assert order == ["end", "H", "H", "close", "destroy"]  # A5, and item 1
