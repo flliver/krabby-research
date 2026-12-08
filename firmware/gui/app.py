@@ -59,6 +59,7 @@ from firmware.krabby_mcu import (
     cal_line_state,
     cal_robot_finished,
     cal_status_line,
+    cal_status_view,
     calibration_run_end,
     disable_console_quick_edit,
     curl_button,
@@ -1182,15 +1183,21 @@ class KrabbyTestGUI(tk.Tk):
         # The run's robot end line stays shown even if a follower line follows it.
         recent = getattr(self._mcu, "recent_cal_lines", None)
         if callable(recent):
-            line = cal_status_line(recent())
+            # Round 7, item 11: an ERROR during a live run shows as a damaged line, in the
+            # running colour (cal_status_view); cal_status_line itself is unchanged.
+            line, state = cal_status_view(recent())
+            text = f"Calibration: {line}" if line else ""
+            colour = CAL_STATUS_COLORS.get(state, "") if line else ""
         else:
-            line = getattr(self._mcu, "latest_cal_line", None)
-        text, colour = cal_status_text(line)
+            text, colour = cal_status_text(getattr(self._mcu, "latest_cal_line", None))
         self._cal_var.set(text)
         self._cal_label.configure(foreground=colour)
 
-    def _jog_joint(self, name: str, pwm: int) -> bool:
-        """Send one J line; True when it was sent, False when a gate refused it."""
+    def _jog_joint(self, name: str, pwm: int, hold_epoch: Optional[int] = None) -> Optional[bool]:
+        """Send one J line: True when it was sent, False when a gate refused it, None when
+        the SDK dropped it for its ``hold_epoch`` (round 7, item 5: an H was written since
+        the hold began; not a refusal, so no J 0 follows, and the next tick ends the hold
+        on the moved hold_count)."""
         if not self._connected:
             return False
         gate = jog_gate(
@@ -1205,21 +1212,38 @@ class KrabbyTestGUI(tk.Tk):
             return False
         if pwm != 0:
             # Round 6, item 8: no knee uncurl while its leg's hip reads past 560.
-            note = knee_guard_from_joints(name, getattr(self._mcu, "joints", {}), pwm)
+            note = knee_guard_from_joints(
+                name, getattr(self._mcu, "joints", {}), pwm, states=self._sensor_states()
+            )
             if note:
                 self._show_note(note)
                 return False
         if pwm != 0 and self._calibration_in_progress():
             # A jog line aborts the run on the firmware and may leave a hip out.
             self._arm_hip_check(ARM_JOG_ABORT)
+        if hold_epoch is not None and hasattr(self._mcu, "hold_count"):
+            # The SDK checks the epoch and writes under one lock (round 7, item 5). An SDK
+            # without hold_count (the STM adapter) gets the plain call.
+            wrote = self._mcu.send_command_jog(name, pwm, hold_epoch=hold_epoch)
+            return None if wrote is False else True
         self._mcu.send_command_jog(name, pwm)
         return True
 
     def _hold_all(self):
-        self._jog_hold.end_for_hold()  # before the H: no J line may follow it
+        if not self._connected:
+            self._jog_hold.end_for_hold()
+            return
         if self._connected:
             silent = front_silent(self._mcu)
-            self._mcu.send_command_joints_hold()  # never refused, FRONT silent or not
+            try:
+                # Never refused, FRONT silent or not. JogHold.hold_all ends every hold and
+                # writes the H; if the write raises, the held joint's J<name> 0 is owed and
+                # goes out on the next fresh tick (round 7, item 1).
+                self._jog_hold.hold_all(self._mcu.send_command_joints_hold)
+            except Exception as exc:
+                logger.error("Hold (H) failed: %s", exc)
+                self._show_note(f"Hold (H) failed: {exc}. Press Hold All again.")
+                return
             self._cal_awaiting_end = False  # H aborts any calibration run
             # H keeps every home but may leave a hip out: no Neutral until they are home.
             self._arm_hip_check(ARM_HOLD_ALL)
@@ -1457,6 +1481,11 @@ class KrabbyTestGUI(tk.Tk):
         try:
             self._mcu.send_command_joints_hold()
         except Exception:
-            pass
+            # Round 7, item 1: once more (the SDK prefixes ~\n after its 150 ms pause).
+            # close() then stops the keep-alive, and the boards' watchdogs stop the joint.
+            try:
+                self._mcu.send_command_joints_hold()
+            except Exception:
+                pass
         self._mcu.close()
         self.destroy()

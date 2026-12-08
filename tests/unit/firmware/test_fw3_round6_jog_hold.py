@@ -34,7 +34,9 @@ class Rig:
             frames_fresh=lambda: self.fresh,
         )
 
-    def send(self, name, pwm):
+    def send(self, name, pwm, hold_epoch=None):
+        # Round 7, item 5: JogHold passes the hold's epoch (None for a zero).
+        self.epochs = getattr(self, "epochs", []) + [hold_epoch]
         if pwm != 0 and self.refuse_nonzero:
             return False
         self.lines.append((round(self.t - 100.0, 3), f"{name} {pwm}"))  # the wire line is J<name> <pwm>
@@ -145,7 +147,7 @@ def test_hold_all_ends_the_hold_without_any_hold_count():
     lines = []
     t = [0.0]
     h = JogHold(
-        lambda n, p: lines.append((n, p)) or True,
+        lambda n, p, e=None: lines.append((n, p)) or True,  # round 7: the epoch is passed
         clock=lambda: t[0],
         is_pressed=lambda n: True,
     )
@@ -183,31 +185,41 @@ def test_hold_all_drops_a_pending_second_zero():
 
 
 def test_stale_frames_end_the_hold_and_returning_frames_do_not_resume_it():
+    # Rewritten in round 7 (item 1): round 6's "nothing sent" was the host's spec error.
+    # The hold ends with one zero while stale; the zero is owed and paid again (with its
+    # repeat) on the first fresh tick; nothing nonzero follows until a new press.
     r = Rig()
     r.press_hold_run(seconds=0.25)
     r.lines.clear()
     r.fresh = False
     r.run(0.5)
-    assert r.lines == []  # nothing sent: not even a zero
+    assert r.texts() == ["FLKL 0"]  # one zero at the stale end, then nothing
     assert r.hold.active is None
     r.fresh = True
     r.run(1.0)
-    assert r.lines == []  # no nonzero line (and no zero) until a new press
+    assert r.texts() == ["FLKL 0", "FLKL 0", "FLKL 0"]  # the owed zero and its repeat
+    assert r.nonzero() == []  # no nonzero line until a new press
     r.pressed = True
+    r.lines.clear()
     assert r.hold.on_press("FLKL", 200)  # a new press works again
     assert r.texts() == ["FLKL 200"]
 
 
 def test_stale_frames_send_no_delayed_zero_and_no_press_goes_out():
+    # Rewritten in round 7 (item 1): a pending second zero is deferred while stale, never
+    # dropped, and goes on the first fresh tick; a press while stale sends nothing.
     r = Rig()
     r.press_hold_run(seconds=0.1)
     r.hold.on_release("FLKL")
     r.lines.clear()
     r.fresh = False
     r.run(0.5)
-    assert r.lines == []
+    assert r.lines == []  # the repeat waits while stale
     assert not r.hold.on_press("FLKL", 200)
     assert r.lines == []
+    r.fresh = True
+    r.run(0.05)
+    assert r.texts() == ["FLKL 0"]  # the deferred second zero
 
 
 def test_focus_out_with_nothing_held_sends_nothing():
@@ -278,7 +290,7 @@ def test_resend_goes_through_send_every_time_so_the_gate_runs_each_time():
     r = Rig()
     calls = []
     orig = r.send
-    r.hold._send = lambda n, p: (calls.append((n, p)), orig(n, p))[1]
+    r.hold._send = lambda n, p, e=None: (calls.append((n, p)), orig(n, p, e))[1]
     r.press_hold_run(seconds=0.45)
     assert calls == [("FLKL", -200)] * 5
 
@@ -287,7 +299,7 @@ def test_missing_interfaces_fall_back_to_fresh_and_no_hold_count():
     # an SDK without front_frames_fresh / hold_count, and no is_pressed query
     lines = []
     t = [0.0]
-    h = JogHold(lambda n, p: lines.append((n, p)) or True, clock=lambda: t[0])
+    h = JogHold(lambda n, p, e=None: lines.append((n, p)) or True, clock=lambda: t[0])
     assert h.on_press("FLKL", 200)
     for _ in range(4):
         t[0] += 0.05

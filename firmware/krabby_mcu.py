@@ -1041,6 +1041,24 @@ def cal_status_line(lines: Sequence[str]) -> Optional[str]:
     return lines[-1] if lines else None
 
 
+DAMAGED_LINE_TEXT = "damaged line, the run goes on: "
+
+
+def cal_status_view(lines: Sequence[str]) -> Tuple[Optional[str], str]:
+    """(text, state) for a UI's run label (round 7, item 11): cal_status_line's line and
+    cal_line_state's class, except that while the newest ``CAL ROBOT START`` has no end
+    line after it, a ``CAL ROBOT ERROR`` is a damaged line (a malformed C during the run,
+    which the leader answers while the run goes on): its text says so and its state is
+    "running", not "fail". cal_status_line itself is unchanged."""
+    lines = list(lines)
+    line = cal_status_line(lines)
+    if _robot_event(line) == "ERROR":
+        starts = [i for i, item in enumerate(lines) if _robot_event(item) == "START"]
+        if starts and calibration_run_end(lines[starts[-1]:]) is None:
+            return DAMAGED_LINE_TEXT + str(line), "running"
+    return line, cal_line_state(line)
+
+
 def cal_line_state(line: Optional[str]) -> str:
     """Classify a CAL line for display: "fail", "done" or "running" ("" for None)."""
     if not line:
@@ -1128,6 +1146,9 @@ class KrabbyMCUSDK:
         self._cal_request: Optional[Dict[str, object]] = None
         self._cal_live = False
         self._last_auto_hold_at: Optional[float] = None
+        # Round 7, item 10: False from connect()'s start until its first post-wait FRONT
+        # frame; meanwhile a matching CAL line draws no automatic hold. True otherwise.
+        self._connect_ready = True
         # Test hooks for the monotonic clock and sleep (None: the real ones).
         self._clock = None
         self._sleep = None
@@ -1186,6 +1207,11 @@ class KrabbyMCUSDK:
             self.front_frame_monotonic = None
             self._resync_pending = False
             self._end_run_state()  # a new connection: no run of ours, none known live
+            # Round 7, item 10: no automatic hold until FRONT's first post-wait frame. A
+            # CAL line in the first seconds may be stale bytes from a FRONT the open just
+            # reset, and an H then would land in its bootloader's first-byte window (F10);
+            # a run that really is going ends at connect's own H below.
+            self._connect_ready = False
             self.running = True
             self.thread = threading.Thread(target=self._reader_loop, daemon=True)
             self.thread.start()
@@ -1202,6 +1228,7 @@ class KrabbyMCUSDK:
                     self._abandon_connect(reason)
                     return False
                 self._pause(0.02)
+            self._connect_ready = True
             logger.info("Connected to %s", self.target)
 
             # On startup, immediately command the MCU to hold all joints
@@ -1235,13 +1262,19 @@ class KrabbyMCUSDK:
             thread.join(timeout=1.0)
         self.last_error = TimeoutError(reason)
         self._last_error_kind = "connect"
+        self._connect_ready = True
 
     # --- FRONT's frames (round 6, item 3) -----------------------------------------
     def front_frames_fresh(self) -> bool:
         """True while the reader runs and FRONT's (or a lone board's UNKWN) last telemetry
         frame is at most FRONT_FRAME_MAX_AGE_S old, on the monotonic clock. While it is
-        False nothing automatic may be written: the keep-alive pauses, and C WDOG, V, the
-        jog re-sends and the delayed zeros wait (an operator's H still goes out)."""
+        False nothing automatic may be written: the keep-alive pauses, C WDOG and V wait,
+        and the GUI's jog hold ends with no re-send. Two writes still go out: an
+        operator's H, and the GUI's one ``J<name> 0`` at the moment a hold ends on stale
+        frames (round 7, item 1: round 6's "nothing sent" was the host's spec error; the
+        firmware keeps the last J, and the keep-alive resumes on the first new frame, so a
+        silent end left the joint driving). That zero is owed and paid again, with its
+        150 ms repeat, on the first fresh call; a pending second zero waits for it."""
         thread = getattr(self, "thread", None)
         if not getattr(self, "running", False) or thread is None or not thread.is_alive():
             return False
@@ -1340,34 +1373,53 @@ class KrabbyMCUSDK:
         event = _robot_event(line)
         hold = False
         damaged = False
+        waiting = False
         with self._cal_lock:
             request = getattr(self, "_cal_request", None)
             if request is not None and request["close_at"] is not None and now >= request["close_at"]:
                 request = self._cal_request = None
             requested = request is not None
+            closing = request is not None and bool(request.get("closing"))
             if event == "START":
                 self._cal_live = True
-                if request is not None:
+                if request is not None and not closing:
+                    # The C's own window: open until the run's end line. A START inside a
+                    # CLOSING window (after our H or the run's end line) does not re-open
+                    # it (round 7, item 7): another run, or one that survived our H, gets
+                    # the automatic hold at its first matching line after the 2 s.
                     request["started"] = True
-                    request["close_at"] = None  # open until the run's end line
+                    request["close_at"] = None
             elif event in ("DONE", "FAIL", "ABORTED"):
                 self._cal_live = False
                 if request is not None:
                     request["started"] = False
                     request["close_at"] = now + CAL_REQUEST_GRACE_S
+                    request["closing"] = True
             elif event == "ERROR":
                 if getattr(self, "_cal_live", False):
                     damaged = True  # a malformed line during a run: not its end (item 7)
-                elif request is not None and not request["started"]:
+                elif request is not None and not request["started"] and not closing:
                     request["close_at"] = now + CAL_REQUEST_GRACE_S
             elif event == "BUSY":
-                if request is not None and not request["started"]:
+                if request is not None and not request["started"] and not closing:
                     request["close_at"] = now + CAL_REQUEST_GRACE_S
             if not requested and UNREQUESTED_CAL_RE.match(line):
-                last = getattr(self, "_last_auto_hold_at", None)
-                if last is None or now - last > AUTO_HOLD_REARM_S:
-                    self._last_auto_hold_at = now
-                    hold = True
+                if not getattr(self, "_connect_ready", True):
+                    # Round 7, item 10: inside connect()'s wait. No H, no notice, and the
+                    # 1 s re-arm clock does not start: the hold goes after the first
+                    # post-wait frame if the run is still printing (connect's own H
+                    # ends a run that is really going).
+                    waiting = True
+                else:
+                    last = getattr(self, "_last_auto_hold_at", None)
+                    if last is None or now - last > AUTO_HOLD_REARM_S:
+                        self._last_auto_hold_at = now
+                        hold = True
+        if waiting:
+            logger.error(
+                "[MCU] %s: a calibration line during connect()'s boot wait: no H yet "
+                "(stale bytes, or a run connect's own H ends)", line,
+            )
         if damaged:
             logger.warning(
                 "[MCU] %s: a damaged line during a calibration run, not its end (the run goes on)",
@@ -1385,16 +1437,73 @@ class KrabbyMCUSDK:
         self._record_notice_line(f"{UNREQUESTED_CAL_NOTICE} ({line})")
         if not self.ser or not self.ser.is_open:
             return
-        self._note_hold()
         try:
-            self._write_line(b"H\n", resync=True)
+            self._write_hold(resync=True)
         except Exception as exc:
+            # hold_count did not move (round 7, item 5): the GUI's jog hold stays, so its
+            # release still sends J<name> 0; the run's next line retries the H.
             logger.error("The automatic H failed: %s", exc)
 
-    def _note_hold(self) -> None:
-        """An H from this process ends every run: no requested window, nothing live."""
-        self.hold_count = getattr(self, "hold_count", 0) + 1
-        self._end_run_state()
+    def _write_hold(self, resync: bool = False) -> bool:
+        """Write one H from this process (round 7, items 5 and 7). True when it went out
+        whole.
+
+        The live run ends at once (an H aborts any run). ``hold_count``, the hold epoch
+        that send_command_jog checks, rises only after the H's write returned whole,
+        inside the same _write_lock hold, so no jog line checked against the old epoch can
+        follow it. A requested window then becomes a CLOSING one: CAL_REQUEST_GRACE_S more
+        for the run's lines in flight, and a START does not re-open it. A write that
+        raised or came back short moves nothing and drops the window at once: the run's
+        next progress line draws the automatic hold, the lost H's retry. An exception
+        propagates. Only the counter moves under _write_lock (the window and the live
+        state take _cal_lock, never inside it).
+        """
+        self._end_live()
+        whole = False
+        try:
+            with self._get_write_lock():
+                whole = self._write_locked(b"H\n", resync)
+                if whole:
+                    self.hold_count = getattr(self, "hold_count", 0) + 1
+        finally:
+            if whole:
+                self._close_window_after_hold()
+            else:
+                self._drop_window()
+        return whole
+
+    def _end_live(self) -> None:
+        lock = getattr(self, "_cal_lock", None)
+        if lock is None:
+            self._cal_live = False
+            return
+        with lock:
+            self._cal_live = False
+
+    def _drop_window(self) -> None:
+        lock = getattr(self, "_cal_lock", None)
+        if lock is None:
+            self._cal_request = None
+            return
+        with lock:
+            self._cal_request = None
+
+    def _close_window_after_hold(self) -> None:
+        """A whole H with a requested window open: the window becomes a closing one."""
+        lock = getattr(self, "_cal_lock", None)
+        if lock is None:
+            return
+        now = self._now()
+        with lock:
+            request = getattr(self, "_cal_request", None)
+            if request is None:
+                return
+            if request["close_at"] is not None and now >= request["close_at"]:
+                self._cal_request = None  # already over
+                return
+            request["started"] = False
+            request["close_at"] = now + CAL_REQUEST_GRACE_S
+            request["closing"] = True
 
     def _end_run_state(self) -> None:
         lock = getattr(self, "_cal_lock", None)
@@ -1833,21 +1942,34 @@ class KrabbyMCUSDK:
         cmd = " ".join(parts) + " \n"
         self._write_line(cmd.encode("utf-8"))
 
-    def send_command_jog(self, joint_name: str, pwm: int):
-        """Send J<name> <pwm> (-255 to 255)"""
+    def send_command_jog(self, joint_name: str, pwm: int, hold_epoch: Optional[int] = None) -> bool:
+        """Send J<name> <pwm> (-255 to 255). True when it was written.
+
+        ``hold_epoch`` (round 7, item 5): the ``hold_count`` a GUI jog hold saw when it
+        began. A nonzero line whose epoch is older than the current one is dropped (False):
+        an H was written since, and a J after it would drive the joint again. The check and
+        the write happen under one _write_lock hold, and an H's count moves under that lock
+        too, so no such J can follow the H on the wire. A 0, or no epoch (every other
+        caller), is always written.
+        """
         if not self.ser or not self.ser.is_open:
-            return
+            return False
         pwm = max(-255, min(255, int(pwm)))
         cmd = f"J{joint_name} {pwm}\n"
-        self._write_line(cmd.encode("utf-8"))
-        logger.debug("CMD -> %s", cmd.strip())
-
-    def _write_line(self, data: bytes, resync: bool = False) -> None:
-        """Write one full line in one write call, under the write lock."""
         with self._get_write_lock():
-            self._write_locked(data, resync)
+            if hold_epoch is not None and pwm != 0 and hold_epoch < getattr(self, "hold_count", 0):
+                logger.debug("CMD dropped (an H since its hold began): %s", cmd.strip())
+                return False
+            self._write_locked(cmd.encode("utf-8"))
+        logger.debug("CMD -> %s", cmd.strip())
+        return True
 
-    def _write_locked(self, data: bytes, resync: bool = False) -> None:
+    def _write_line(self, data: bytes, resync: bool = False) -> bool:
+        """Write one full line in one write call, under the write lock. True when whole."""
+        with self._get_write_lock():
+            return self._write_locked(data, resync)
+
+    def _write_locked(self, data: bytes, resync: bool = False) -> bool:
         """The one ``write()`` behind every line (the caller holds the write lock).
 
         After a torn write (round 6, item 1: a write() or flush() that raised, or a
@@ -1855,7 +1977,8 @@ class KrabbyMCUSDK:
         starts with RESYNC_LINE in the same single write, no sooner than RESYNC_PAUSE_S
         after the torn one returned; then the flag clears. A write() returning None
         counts as whole. ``resync`` puts RESYNC_LINE in front anyway (the automatic
-        hold), once. An exception still propagates.
+        hold), once. An exception still propagates. Returns True when the write was
+        whole, False when it came back short.
         """
         if getattr(self, "_resync_pending", False):
             wait = getattr(self, "_resync_not_before", 0.0) - self._now()
@@ -1876,12 +1999,13 @@ class KrabbyMCUSDK:
                 "Serial write came back short (%d of %d bytes): the next write resyncs",
                 written, len(data),
             )
-            return
+            return False
         self._resync_pending = False
         if getattr(self, "_last_error_kind", None) == "write":
             # A whole write after a failed one: the error is history (round 6, item 10).
             self.last_error = None
             self._last_error_kind = None
+        return True
 
     def _mark_torn(self) -> None:
         self._resync_pending = True
@@ -1975,6 +2099,7 @@ class KrabbyMCUSDK:
             self._cal_request = {
                 "started": False,
                 "close_at": self._now() + CAL_REQUEST_GRACE_S,
+                "closing": False,  # the C's own window: its START opens it to the end line
             }
         self._write_line((command + "\n").encode("utf-8"))
         logger.info("CMD -> AUTO-CALIBRATE (%s)", command)
@@ -1986,8 +2111,10 @@ class KrabbyMCUSDK:
         """
         if not self.ser or not self.ser.is_open:
             return
-        self._note_hold()  # H ends any run: no requested window, nothing live
-        self._write_line(b"H\n")
+        # Round 7, items 5 and 7: the live run ends at once; hold_count moves only on a
+        # whole H, under the write lock; the requested window closes 2 s later (a whole
+        # H) or at once (a failed or short one). An exception propagates.
+        self._write_hold()
         logger.info("CMD -> H")
 
     def wait_for_move(self, seconds):

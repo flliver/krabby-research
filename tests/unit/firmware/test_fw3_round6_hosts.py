@@ -211,7 +211,8 @@ class TestKneeGuard:
         assert all(f["FLKL"] != 0 for f in mcu.jog_frames())
 
     def test_the_gui_jog_runs_the_guard(self):
-        assert 'note = knee_guard_from_joints(name, getattr(self._mcu, "joints", {}), pwm)' in APP_SRC
+        # Round 7, item 2: the guard also gets the SENS states (a pot hip is skipped).
+        assert 'name, getattr(self._mcu, "joints", {}), pwm, states=self._sensor_states()' in APP_SRC
 
 
 # --- item 10: the notice after Hold All ----------------------------------------------------------
