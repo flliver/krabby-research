@@ -49,3 +49,9 @@ from 93128968 (contains dcb270af). Nothing pushed or merged; nothing touches the
   KL 0.60 per class, G 1.5. "Accept bands (Recommended)": the residual-0 bands and the band rule. "5 s
   (Recommended)": T_end. Correction to the T_end question's text: joints finish 0.46 s (median) after the limiter
   reaches h_cmd (spread p95 1.30 s, max 4.86 s), not "about 2-3 s"; 5 s still covers the worst.
+- 2026-12-10 10:25 step 5 pre-GPU, teacher form (results/step5_teacher/teach_v1_read.json; sn3_res0.py --executors,
+  sn3_teach_read.py): 32 paired draws x {res0, ol, olr, clr, olr@0, clr@0}, true tilt over the hold's last 1 s.
+  res0 |pitch| median 4.17 (p90 6.70), |roll| 1.31; olr@0.25 0.94 / 0.36; clr@0.25 0.04 (p90 0.98) / 0.12 (p90 0.66);
+  clr beats res0 by >= 0.5 deg on 91 % (roll) / 100 % (pitch) of draws where res0 tilts > 1 deg. F5 deadband
+  reachability: PASS at 0.25 (no deadband question). clr costs ~1.8 pauses per run (res0 0.09), no plant stops.
+  First clr version used raw femur z (mount offsets), diverged; fixed to the tilt-only height (R p - p).

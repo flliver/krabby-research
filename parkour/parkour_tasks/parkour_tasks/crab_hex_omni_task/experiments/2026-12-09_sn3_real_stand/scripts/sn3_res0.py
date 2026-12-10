@@ -122,6 +122,16 @@ def main(argv=None) -> int:
     ap.add_argument("--t-end", type=float, default=5.0)
     ap.add_argument("--hold", type=float, default=60.0)
     ap.add_argument("--a-type", default="0.19,0.19")
+    ap.add_argument("--executors", default="res0",
+                    help="comma list; every plant draw runs once per executor (paired): res0 = q18(h_lim) only; "
+                         "ol = the privileged open-loop teacher (per-leg floor offset + homes); olr = ol with each "
+                         "leg's correction ramped in over 1 s after its touchdown; clr = olr + closed-loop tilt "
+                         "feedback once the belly is off the table. '@d' sets the deadband on the teacher's residual "
+                         "(default --deadband), e.g. clr@0")
+    ap.add_argument("--deadband", type=float, default=0.25, help="action units, on the teacher's residual")
+    ap.add_argument("--cl-gain", type=float, default=0.3, help="clr: integral gain per goal tick (m per m)")
+    ap.add_argument("--cl-max", type=float, default=0.04, help="clr: integral limit (m)")
+    ap.add_argument("--td-ramp", type=float, default=1.0, help="olr / clr: ramp after touchdown (s)")
     o, rest = ap.parse_known_args(sys.argv[1:] if argv is None else argv)
     KIT = _load(HERE / "sn3_kit.py", "sn3_kit")
     want = KIT.prepare_process_env()
@@ -159,7 +169,14 @@ def run(o, app_args, want, KIT) -> int:  # noqa: C901 - one linear Kit script
     RP = _load(HERE / "sn3_replay.py", "sn3_replay_mod")
     out_dir = Path(o.out)
     out_dir.mkdir(parents=True, exist_ok=True)
-    N = int(o.n_nominal) + int(o.n_spread)
+    execs = []
+    for x in o.executors.split(","):
+        name, _, d = x.strip().partition("@")
+        if name not in ("res0", "ol", "olr", "clr"):
+            raise ValueError(f"executor {name!r}")
+        execs.append((name, float(d) if d else float(o.deadband)))
+    n_draw = int(o.n_nominal) + int(o.n_spread)
+    N = n_draw * len(execs)
     env_cfg = parse_env_cfg(KIT.TASK_ID, device=app_args.device, num_envs=N)
     env_cfg.seed = int(o.seed)
     notes = KIT.compose(env_cfg, episode_s=600.0)
@@ -173,8 +190,15 @@ def run(o, app_args, want, KIT) -> int:  # noqa: C901 - one linear Kit script
     terr = sc.ground_reference()
     dt = float(env.step_dt)
     gen = torch.Generator().manual_seed(int(o.seed))
-    D = draw_plant(torch, N, int(o.n_nominal), gen, dev)
+    D0 = draw_plant(torch, n_draw, int(o.n_nominal), gen, dev)
+    D = {k_: v.repeat(len(execs), *([1] * (v.dim() - 1))) for k_, v in D0.items()}   # env e: draw e % n_draw
     nom = D["nominal"]
+    ex_id = torch.arange(N, device=dev) // n_draw
+    ex_name = [execs[int(i)][0] for i in ex_id]
+    ex_db = torch.tensor([execs[int(i)][1] for i in ex_id], device=dev)
+    is_t = torch.tensor([n != "res0" for n in ex_name], device=dev)
+    is_ramp = torch.tensor([n in ("olr", "clr") for n in ex_name], device=dev)
+    is_cl = torch.tensor([n == "clr" for n in ex_name], device=dev)
     print(f"[SN3Z] N={N} (nominal {int(nom.sum())}) dt={dt} front={front} terrain={terr} q range "
           f"{qmap.lo}..{qmap.hi}", flush=True)
 
@@ -259,6 +283,14 @@ def run(o, app_args, want, KIT) -> int:  # noqa: C901 - one linear Kit script
     tcs.p_out = torch.full_like(tcs.b_out, P_SEED)
     toe0 = sc.toe_bottom_z()
     floors = toe0 - D["clear_in"] * IN
+    # the teacher's privileged per-leg offset: a leg over a lower floor follows a higher h (a longer leg); zero-mean,
+    # so the commanded rise is unchanged on average
+    f_leg = floors.mean(dim=1, keepdim=True) - floors
+    bn = list(sc.robot.body_names)
+    fem_ids = [bn.index(f"{l}_Femur") if f"{l}_Femur" in bn else bn.index(f"{l}_Hip") for l in W.LEGS]
+    home12 = torch.cat([D["home_h"], D["home_k"]], dim=1)
+    t_td = torch.full((N, 6), float("inf"), device=dev)
+    I_cl = torch.zeros((N, 6), device=dev)
     sc.place_pads(torch.arange(N, device=dev), floors)
     for _ in range(int(round(0.3 / dt))):
         tick()
@@ -304,6 +336,7 @@ def run(o, app_args, want, KIT) -> int:  # noqa: C901 - one linear Kit script
     gate_on = torch.zeros((N, 12), device=dev)
     leg_gate_on = torch.zeros((N, 6), device=dev)
     t_start_N = t_sim[0]
+    res_log = []
     k_goal = -1
     h_lim = h_start
     t_reach = None
@@ -316,7 +349,37 @@ def run(o, app_args, want, KIT) -> int:  # noqa: C901 - one linear Kit script
             h_lim = min(h_start + float(o.rate) * kk * g_dt, h_cmd)      # tick k uses h_lim before its step
             if h_lim >= h_cmd and t_reach is None:
                 t_reach = tn
-            goal = maps.action_to_out(qmap(torch.full((N,), h_lim, device=dev)))
+            base = qmap(torch.full((N,), h_lim, device=dev))
+            goal = maps.action_to_out(base)
+            if bool(is_t.any()):
+                lf_now = sc.load_frac(D["mass"])
+                t_td = torch.where((lf_now >= W.LOAD_FRAC_LOADED) & torch.isinf(t_td), torch.full_like(t_td, tn), t_td)
+                w = torch.where(is_ramp[:, None], ((tn - t_td) / float(o.td_ramp)).clamp(0.0, 1.0),
+                                torch.ones_like(t_td))
+                w = torch.nan_to_num(w, nan=0.0)
+                gaps_now = sc.corner_gaps()
+                lifted = (gaps_now > 0.1 * IN).all(dim=1)
+                # tilt-induced height of each hip pivot: (R p)_z - p_z, p = the pivot in the body frame (the mounts'
+                # own height differences cancel); a level body gives e = 0
+                from isaaclab.utils.math import quat_apply, quat_apply_inverse  # noqa: PLC0415
+                rq = sc.robot.data.root_quat_w[:, None, :].expand(-1, 6, -1).reshape(-1, 4)
+                rel = (sc.robot.data.body_pos_w[:, fem_ids, :] - sc.robot.data.root_pos_w[:, None, :]).reshape(-1, 3)
+                pb = quat_apply_inverse(rq, rel)
+                e = (quat_apply(rq, pb)[:, 2] - pb[:, 2]).reshape(N, 6)
+                e = e - e.mean(dim=1, keepdim=True)
+                upd = is_cl[:, None] & lifted[:, None] & torch.isfinite(t_td)
+                I_cl = torch.where(upd, (I_cl - float(o.cl_gain) * e).clamp(-o.cl_max, o.cl_max), I_cl)
+                h_leg = h_lim + w * f_leg + I_cl                               # (N, 6)
+                qa = qmap(h_leg.reshape(-1)).reshape(N, 6, 12)
+                li = torch.arange(6, device=dev)
+                tact = torch.cat([qa[:, li, li], qa[:, li, 6 + li]], dim=1)   # each leg's own hip / knee
+                tout = maps.action_to_out(tact) + home12 * torch.cat([w, w], dim=1)
+                res = (maps.out_to_action(tout) - base).clamp(-1.0, 1.0)
+                res = torch.where(res.abs() < ex_db[:, None], torch.zeros_like(res), res)
+                tgoal = maps.action_to_out(base + res)
+                goal = torch.where(is_t[:, None], tgoal, goal)
+                if is_t.any():
+                    res_log.append(res[is_t].abs().mean().item())
         tick(goal)
         gate_on += (tcs.gate >= 1.0).float()
         leg_gate_on += ((tcs.gate[:, :6] >= 1.0) | (tcs.gate[:, 6:] >= 1.0)).float()
@@ -351,6 +414,9 @@ def run(o, app_args, want, KIT) -> int:  # noqa: C901 - one linear Kit script
         "args": vars(o), "l1_cell": L1_CELL, "h_start": h_start, "h_cmd": h_cmd, "t_ramp_s": t_ramp,
         "t_reach_s": t_reach, "t_N_s": t_N, "goal_hz": o.goal_hz, "limiter_step_first": False,
         "draws": {k_: v.cpu().tolist() for k_, v in D.items()},
+        "executors": execs, "env_executor": ex_name, "env_deadband": ex_db.cpu().tolist(), "n_draw": n_draw,
+        "f_leg_m": f_leg.cpu().tolist(), "I_cl_end_m": I_cl.cpu().tolist(), "t_touchdown_s": t_td.cpu().tolist(),
+        "teacher_res_absmean_by_tick": res_log[::10],
         "speeds": {"v_up": servo.v_up.cpu().tolist(), "v_air": servo.v_air.cpu().tolist(),
                    "v_down": servo.v_down.cpu().tolist()},
         "is": {"f_air_over_rated_hover": f_air.cpu().tolist(), "u_air_hover": u_air.cpu().tolist(),
