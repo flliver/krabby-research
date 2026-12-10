@@ -100,7 +100,7 @@ PINS = [
     ("krabby_mcu.py", "source", 'logger.error("The automatic H came back short: the H may not have reached the boards")', "3 automatic H log"),
     ("krabby_mcu.py", "send_command_joints_hold", "False when the write came back short (no exception): the H may not have reached the boards", "3 hold docstring short"),
     ("krabby_mcu.py", "send_command_joints_hold", "False too when the port is closed: no H was written.", "3 hold docstring closed"),
-    ("jog_hold.py", "hold_all", "the H may not have reached the boards, and the firmware keeps the last J", "3 hold_all docstring"),
+    ("jog_hold.py", "hold_all", "the H may not have reached the boards, and the firmware may keep the last J", "3 hold_all docstring"),
     # DECISIONS §17
     ("DECISIONS.md", "s17", "| 1 (S8-2 medium) |", "s17 row 1"),
     ("DECISIONS.md", "s17", "| 2 (M8-1 medium, C3 medium, S8-1 minor; a host decision) |", "s17 row 2"),

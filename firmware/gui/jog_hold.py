@@ -152,7 +152,7 @@ class JogHold:
         When it raised or came back short (it returned False: the H did not go out
         whole), the joint that was held, any pending zero and anything already owed
         become owed zeros (paid on the next fresh call): the H may not have reached the
-        boards, and the firmware keeps the last J. An exception propagates. Only False is
+        boards, and the firmware may keep the last J. An exception propagates. Only False is
         a failure: None (the STM adapter's H, a fake) counts as whole."""
         held = self._active[0] if self._active is not None else None
         unpaid = set(self._pending_zero) | set(self._owed)
