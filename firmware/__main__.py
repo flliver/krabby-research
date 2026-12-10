@@ -263,6 +263,10 @@ RECHECK_REFUSED_TEXT = (
     "Re-check refused: a calibration run is in progress or a jog key is held "
     "(C WDOG is for a quiet robot); press SPACE to hold first"
 )
+# Round 9, item 2: K, V, 0 and 9 after a SPACE whose H did not go out whole.
+HOLD_NOT_WHOLE_REFUSED_TEXT = (
+    "Refused: the last Hold (H) did not go out whole. Press SPACE again first."
+)
 VERSION_OVERRIDE_TEXT = (
     "WARNING: --allow-version-mismatch is set: Calibrate and Neutral are NOT blocked "
     "on a version set that is not all the same -REV3"
@@ -518,6 +522,13 @@ def main():
         notice_seen = getattr(mcu, "notice_line_count", 0)
         notice_seen = notice_seen if isinstance(notice_seen, int) else 0
         trip_hinted = False
+        # Round 9, item 2 (a host decision): an H is owed. A SPACE whose H answered False
+        # sets it; a later SPACE whose H went out whole (True, or None from the STM
+        # adapter) clears it. While it is set, K, V, 0 and 9 are refused and their pass
+        # sends only what an idle pass sends: stopping comes first, and nothing but a stop
+        # goes out while the H is lost. Jog keys and ESC are unchanged.
+        h_owed = False
+        h_owed_note_key = None  # the refused key whose note was printed, once per press
 
         def send_jog_frame(only_if_needed: bool = False, stop_neutral: bool = False) -> None:
             """Send the jog frame for the keys held right now (zeros for released keys).
@@ -525,7 +536,9 @@ def main():
             Every pass of the loop ends in one of these, including the passes that
             handle K, V, 0 or 9 and ``continue``: a jog key released while one of those
             is held must stop its joint, not leave the last nonzero frame running.
-            Never called while a calibration run is active (any B aborts it).
+            Never called while a calibration run is active (any B aborts it). While an H
+            is owed (round 9, item 2), a refused K, V, 0 or 9 calls it with no arguments,
+            as an idle pass does.
 
             ``only_if_needed`` is what those ``continue`` branches pass: they send a
             frame only when it changes something, because a B pair runs manualDrive(0)
@@ -631,10 +644,23 @@ def main():
             neutral_live = False  # a whole frame clears every joint's T target
 
         heartbeat = getattr(mcu, "keepalive_heartbeat", None)
+
+        def refuse_while_h_owed(key: str) -> None:
+            """K, V, 0 or 9 while an H is owed (round 9, item 2): the note once per press
+            of ``key``, then what an idle pass sends, and the debounce."""
+            nonlocal h_owed_note_key
+            if h_owed_note_key != key:
+                print(HOLD_NOT_WHOLE_REFUSED_TEXT)
+            h_owed_note_key = key
+            send_jog_frame()  # an idle pass's frame: no C WDOG, V, T or C goes out
+            _debounce(heartbeat)
+
         while True:
             if callable(heartbeat):
                 heartbeat()  # the keep-alive feeds only while this loop runs
             _read_keys()
+            if h_owed_note_key is not None and not is_pressed(h_owed_note_key):
+                h_owed_note_key = None  # released: its next press prints the note again
 
             if _quit:
                 # ESC always sends H: it stops a run, re-arms a tripped board and leaves
@@ -664,17 +690,28 @@ def main():
                     cal_watch.stop()
                     hip_check_armed, hip_check_reason = True, ARM_HOLD_ALL
                     if whole is False:
-                        # Round 8, item 1: the H did not go out whole (a short write), so
-                        # it changed nothing on the boards. prev_jog and neutral_live stay,
-                        # and the next pass stops the live joint the usual way (K, V, 0
-                        # and 9 send the stop frame first; the silent branch sends its one
-                        # zero frame). This pass sends no C WDOG behind a live joint (S3-1).
-                        # None (an STM adapter) counts as whole.
+                        h_owed = True
+                        # Round 8, item 1: the H did not go out whole (a short write). It may
+                        # not have reached the boards (a short write can still deliver the H
+                        # byte), so the menu treats it as lost: prev_jog and neutral_live
+                        # stay, and this pass sends nothing more (no C WDOG behind a live
+                        # joint, S3-1). Round 9, item 2: until a later SPACE's H goes out
+                        # whole, K, V, 0 and 9 are refused and their pass sends what an idle
+                        # pass sends. With fresh frames and no jog key held that is the whole
+                        # zero frame: it stops a jogged joint and Neutral, and aborts a run
+                        # (the watch is stopped above). While FRONT is silent it is the one
+                        # zero frame for a jogged joint or a live Neutral, and nothing for a
+                        # run. The SDK also answers a run's next progress line with its own
+                        # H. None (an STM adapter) counts as whole.
                         print("Hold (H) did not go out whole. Press SPACE again.")
                         _debounce(heartbeat)
                         continue
+                    h_owed = False
                     prev_jog = {}
                     neutral_live = False  # H clears every target
+                elif h_owed:
+                    refuse_while_h_owed(RECHECK_KEY)
+                    continue
                 elif cal_watch.active or any(is_pressed(k) for k in EXTEND_KEYS + RETRACT_KEYS):
                     if refusal_note != RECHECK_REFUSED_TEXT:
                         print(RECHECK_REFUSED_TEXT)
@@ -697,6 +734,9 @@ def main():
                 _debounce(heartbeat)
                 continue
             if is_pressed("0"):
+                if h_owed:
+                    refuse_while_h_owed("0")
+                    continue
                 if cal_watch.active and (message := cal_watch.poll()) is not None:
                     logger.info("CAL  run over: %s", message)
                     if cut_short_command(message) == "C":
@@ -749,6 +789,9 @@ def main():
                 continue
             neutral_note = None
             if is_pressed("9") and not cal_watch.active:
+                if h_owed:
+                    refuse_while_h_owed("9")
+                    continue
                 if any(is_pressed(k) for k in EXTEND_KEYS + RETRACT_KEYS):
                     # Refused (once per press), as V, K and 0 are: the jog keeps its frame.
                     if calibrate_note != CALIBRATE_REFUSED_WHILE_JOGGING:
@@ -803,6 +846,9 @@ def main():
                 continue
             calibrate_note = None
             if is_pressed("v"):
+                if h_owed:
+                    refuse_while_h_owed("v")
+                    continue
                 if cal_watch.active or any(is_pressed(k) for k in EXTEND_KEYS + RETRACT_KEYS):
                     print(V_REFUSED_WHILE_LIVE)
                     if not cal_watch.active:

@@ -53,22 +53,27 @@ def _space_then(key, h_answer=False, start="q"):
 
 
 class TestALostSpaceH:
+    # Round 9, item 2: after a lost SPACE H, K and V are refused (HOST_REVIEW_8.md). The
+    # refused pass sends the idle frame, so the jogged joint gets the whole zero frame, not
+    # the one-joint stop frame, and no query or V follows.
     @pytest.mark.parametrize("key, query", [("k", ("query",)), ("v", ("V",))])
-    def test_the_jogged_joint_stops_before_the_next_query(self, monkeypatch, key, query):
+    def test_the_jogged_joint_stops_and_the_query_is_refused(self, monkeypatch, capsys, key, query):
         mcu = _HoldAnswerMcu(False)
         _run_menu(monkeypatch, _space_then(key), initial_pressed={"q"}, mcu=mcu)
         after = _after_first_hold(mcu)
-        assert after[0] == ("jog", {"FLKL": 0})  # nothing goes out between SPACE and it
-        assert after[1] == query
+        assert after[0][0] == "jog" and len(after[0][1]) == 18 and ms._zero(after[0][1])
+        assert menu.HOLD_NOT_WHOLE_REFUSED_TEXT in capsys.readouterr().out
+        assert query not in after and ("query",) not in after
 
-    def test_a_live_neutral_stops_with_a_whole_zero_frame_before_the_query(self, monkeypatch):
+    def test_a_live_neutral_stops_with_a_whole_zero_frame_and_the_query_is_refused(self, monkeypatch, capsys):
         mcu = _HoldAnswerMcu(False)
         _run_menu(monkeypatch, _space_then("k", start="0"), initial_pressed={"0"}, mcu=mcu)
         events = [e for e in mcu.events if e[0] in ("jog", "hold", "query", "V", "T")]
         assert ("T", ms.NEUTRAL) in events[:events.index(("hold",))]  # Neutral went first
         after = _after_first_hold(mcu)
         assert after[0][0] == "jog" and ms._zero(after[0][1])
-        assert after[1] == ("query",)
+        assert menu.HOLD_NOT_WHOLE_REFUSED_TEXT in capsys.readouterr().out
+        assert ("query",) not in after
 
     def test_silence_after_it_gets_one_whole_zero_frame(self, monkeypatch):
         mcu = _HoldAnswerMcu(False)
