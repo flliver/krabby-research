@@ -1,6 +1,6 @@
 {
  "schema": "sn3-step4-keys-v0",
- "what": "sn3 step 4 export keys for the laptop's posture-only path (DATA laptop section 5, section 2's key names); PROPOSED = Nick has not OK'd it yet",
+ "what": "sn3 step 4 export keys for the laptop's posture-only path (DATA laptop section 5, section 2's key names)",
  "plant": "A15+B_hw1124 (KRABBY_PLANT, command env only; realized in every run record)",
  "joint_names": [
   "FL_Body_Hip_RevoluteJoint",
@@ -212,7 +212,7 @@
  },
  "res0_bands": {
   "file": "res0_bands.json",
-  "sha256": "1c334568c4d72b464870c1736d6c34ac8ee0fbe1ce96f2bdf698d31a31e50537",
+  "sha256": "488f4e5193d8e5aaf0687427090c0de2dec96fd04d66535daca3067e79600af0",
   "status": "Nick 2026-12-10 round 3b (8b band set and selection rules); res0_v4"
  },
  "floors": "world-fixed from the 23.5-in L1 fit: clearance at table T = fit - (23.5 - T) in, clamped at 0 (Nick 3a); at 23.0 FL and RR rest on their floors at the hover (toe load 0.12). These are the L1 plant's EFFECTIVE floors, not the shop floor; on 12-07 every up 1 ran in the air from the 23.5-in hover, so this is not a prediction that the robot's toes touch at 23.0",

@@ -7,7 +7,7 @@
  "limiter": "step-first per 0.02-s net tick: tick k uses h_lim = min(h_start + 0.005 x 0.02 (k + 1), h_cmd); goal ticks (9.2 Hz) send q18 of that tick's h_lim (POSTURE PATH; the network path's order is the same, sn3_export.json)",
  "eightb": {
   "schema": "sn3-bands8b-v0",
-  "status": "PROPOSED (Nick round 3b)",
+  "status": "Nick 2026-12-10 (round 3b, adopted as proposed)",
   "source": "../results/step4_res0_v4/res0_bands_v4.json",
   "rules": "* mean corner gap (the robot's typed corner gaps, averaged; the belly starts on the table): the fitted robot is\n  expected in the NOMINAL regime (the box spread rises ~1 in more); band = nominal range +- 0.25 in (the ruler's step).\n* root rise: sim only (the robot cannot measure it): reported, not compared.\n* corner gaps: \"do not compare\" (Nick 12-10: the tape-mark lever is unknown; mean gap only).\n* roll / pitch change over step N (firmware frame): the union rule [min(spread p5, nominal min), max(spread p95,\n  nominal max)]; pitch beyond the 4-deg IMU stop tests nothing on the robot (the stop fires first): the band is cut at\n  -4 / +4 and the cut stated.\n* pauses: no band (the per-joint bands are [0, 0] by construction: the L1 plant has no force stall); every robot pause\n  goes to Nick with its far-hip share.\n* clamps, lift c RRHL / RLHL, lift E RR / RL: the union rule.\n* first-jump c / E rows: their sn3_res0_read status (\"no data\" rows are listed, never dropped).",
   "quantities": {
@@ -486,7 +486,7 @@
    "spread_p5": 3.3728896260261534,
    "spread_p50": 3.885633945465088,
    "spread_p95": 4.343328046798706,
-   "band_proposed": [
+   "band_reference": [
     2.4731,
     4.3433
    ]
@@ -500,7 +500,7 @@
    "spread_p5": 3.512577512860298,
    "spread_p50": 4.029632538557053,
    "spread_p95": 4.474471917748451,
-   "band_proposed": [
+   "band_reference": [
     2.5677,
     4.4745
    ]
@@ -514,7 +514,7 @@
    "spread_p5": 1.9598756432533264,
    "spread_p50": 2.880834460258484,
    "spread_p95": 3.6998297929763795,
-   "band_proposed": [
+   "band_reference": [
     1.4145,
     3.6998
    ]
@@ -528,7 +528,7 @@
    "spread_p5": 2.980856466293335,
    "spread_p50": 3.892773151397705,
    "spread_p95": 4.787927055358885,
-   "band_proposed": [
+   "band_reference": [
     2.6775,
     4.7879
    ]
@@ -542,7 +542,7 @@
    "spread_p5": 3.0883158564567568,
    "spread_p50": 4.152453184127808,
    "spread_p95": 5.055151462554932,
-   "band_proposed": [
+   "band_reference": [
     2.3168,
     5.0552
    ]
@@ -556,7 +556,7 @@
    "spread_p5": 4.3386544466018675,
    "spread_p50": 5.141550540924072,
    "spread_p95": 5.836872601509094,
-   "band_proposed": [
+   "band_reference": [
     3.6257,
     5.8369
    ]
@@ -570,7 +570,7 @@
    "spread_p5": 0.560376039147377,
    "spread_p50": 1.2772589921951294,
    "spread_p95": 1.8618241190910327,
-   "band_proposed": [
+   "band_reference": [
     0.5604,
     1.8618
    ]
@@ -584,7 +584,7 @@
    "spread_p5": -5.381869983673096,
    "spread_p50": -2.644102692604065,
    "spread_p95": 0.5713985800743058,
-   "band_proposed": [
+   "band_reference": [
     -5.3819,
     0.5714
    ]
@@ -598,7 +598,7 @@
    "spread_p5": 0.0014418721199035646,
    "spread_p50": 0.014753341674804688,
    "spread_p95": 0.0382961750030517,
-   "band_proposed": [
+   "band_reference": [
     0.0014,
     0.0486
    ]
@@ -612,7 +612,7 @@
    "spread_p5": 0.0,
    "spread_p50": 0.0,
    "spread_p95": 1.0,
-   "band_proposed": [
+   "band_reference": [
     0.0,
     1.0
    ]
@@ -626,7 +626,7 @@
    "spread_p5": 0.0,
    "spread_p50": 0.0,
    "spread_p95": 0.0,
-   "band_proposed": [
+   "band_reference": [
     0.0,
     0.0
    ]
@@ -640,7 +640,7 @@
    "spread_p5": 0.0,
    "spread_p50": 0.0,
    "spread_p95": 0.0,
-   "band_proposed": [
+   "band_reference": [
     0.0,
     0.0
    ]
@@ -654,7 +654,7 @@
    "spread_p5": 89.0,
    "spread_p50": 102.0,
    "spread_p95": 112.44999999999999,
-   "band_proposed": [
+   "band_reference": [
     89.0,
     112.45
    ]
@@ -668,7 +668,7 @@
    "spread_p5": 0.0,
    "spread_p50": 0.0,
    "spread_p95": 0.0,
-   "band_proposed": [
+   "band_reference": [
     0.0,
     0.0
    ]
@@ -682,7 +682,7 @@
    "spread_p5": 0.0,
    "spread_p50": 0.0,
    "spread_p95": 0.0,
-   "band_proposed": [
+   "band_reference": [
     0.0,
     0.0
    ]
@@ -696,7 +696,7 @@
    "spread_p5": 0.0,
    "spread_p50": 0.0,
    "spread_p95": 0.0,
-   "band_proposed": [
+   "band_reference": [
     0.0,
     0.0
    ]
@@ -710,7 +710,7 @@
    "spread_p5": 0.0,
    "spread_p50": 0.0,
    "spread_p95": 0.0,
-   "band_proposed": [
+   "band_reference": [
     0.0,
     0.0
    ]
@@ -724,7 +724,7 @@
    "spread_p5": 0.0,
    "spread_p50": 0.0,
    "spread_p95": 0.0,
-   "band_proposed": [
+   "band_reference": [
     0.0,
     0.0
    ]
@@ -738,7 +738,7 @@
    "spread_p5": 0.0,
    "spread_p50": 0.0,
    "spread_p95": 0.0,
-   "band_proposed": [
+   "band_reference": [
     0.0,
     0.0
    ]
@@ -752,7 +752,7 @@
    "spread_p5": 0.0,
    "spread_p50": 0.0,
    "spread_p95": 0.0,
-   "band_proposed": [
+   "band_reference": [
     0.0,
     0.0
    ]
@@ -766,7 +766,7 @@
    "spread_p5": 0.0,
    "spread_p50": 0.0,
    "spread_p95": 0.0,
-   "band_proposed": [
+   "band_reference": [
     0.0,
     0.0
    ]
@@ -780,7 +780,7 @@
    "spread_p5": 0.0,
    "spread_p50": 0.0,
    "spread_p95": 0.0,
-   "band_proposed": [
+   "band_reference": [
     0.0,
     0.0
    ]
@@ -794,7 +794,7 @@
    "spread_p5": 0.0,
    "spread_p50": 0.0,
    "spread_p95": 0.0,
-   "band_proposed": [
+   "band_reference": [
     0.0,
     0.0
    ]
@@ -808,7 +808,7 @@
    "spread_p5": 0.0,
    "spread_p50": 0.0,
    "spread_p95": 0.0,
-   "band_proposed": [
+   "band_reference": [
     0.0,
     0.0
    ]
@@ -822,7 +822,7 @@
    "spread_p5": 0.0,
    "spread_p50": 0.0,
    "spread_p95": 0.0,
-   "band_proposed": [
+   "band_reference": [
     0.0,
     0.0
    ]
@@ -836,7 +836,7 @@
    "spread_p5": 0.0,
    "spread_p50": 0.0,
    "spread_p95": 0.0,
-   "band_proposed": [
+   "band_reference": [
     0.0,
     0.0
    ]
@@ -850,7 +850,7 @@
    "spread_p5": 0.0,
    "spread_p50": 0.0,
    "spread_p95": 0.0,
-   "band_proposed": [
+   "band_reference": [
     0.0,
     0.0
    ]
@@ -864,7 +864,7 @@
    "spread_p5": 0.0,
    "spread_p50": 0.0,
    "spread_p95": 0.0,
-   "band_proposed": [
+   "band_reference": [
     0.0,
     0.0
    ]
@@ -878,7 +878,7 @@
    "spread_p5": 0.0,
    "spread_p50": 0.0,
    "spread_p95": 0.0,
-   "band_proposed": [
+   "band_reference": [
     0.0,
     0.0
    ]
@@ -892,7 +892,7 @@
    "spread_p5": 0.0,
    "spread_p50": 0.0,
    "spread_p95": 0.0,
-   "band_proposed": [
+   "band_reference": [
     0.0,
     1.0
    ]
@@ -906,7 +906,7 @@
    "spread_p5": 0.0,
    "spread_p50": 0.0,
    "spread_p95": 0.0,
-   "band_proposed": [
+   "band_reference": [
     0.0,
     0.0
    ]
@@ -920,7 +920,7 @@
    "spread_p5": 0.0,
    "spread_p50": 0.0,
    "spread_p95": 0.0,
-   "band_proposed": [
+   "band_reference": [
     0.0,
     0.0
    ]
@@ -934,7 +934,7 @@
    "spread_p5": 0.0,
    "spread_p50": 0.0,
    "spread_p95": 0.0,
-   "band_proposed": [
+   "band_reference": [
     0.0,
     0.0
    ]
@@ -948,7 +948,7 @@
    "spread_p5": 0.0,
    "spread_p50": 0.0,
    "spread_p95": 0.0,
-   "band_proposed": [
+   "band_reference": [
     0.0,
     0.0
    ]
@@ -962,7 +962,7 @@
    "spread_p5": 0.0,
    "spread_p50": 0.0,
    "spread_p95": 0.0,
-   "band_proposed": [
+   "band_reference": [
     0.0,
     0.0
    ]
@@ -976,7 +976,7 @@
    "spread_p5": 0.0,
    "spread_p50": 0.0,
    "spread_p95": 0.0,
-   "band_proposed": [
+   "band_reference": [
     0.0,
     0.0
    ]
@@ -990,7 +990,7 @@
    "spread_p5": 0.0,
    "spread_p50": 0.0,
    "spread_p95": 0.0,
-   "band_proposed": [
+   "band_reference": [
     0.0,
     0.0
    ]
@@ -1004,7 +1004,7 @@
    "spread_p5": 0.07601185142993927,
    "spread_p50": 0.1544916182756424,
    "spread_p95": 0.7097236245870586,
-   "band_proposed": [
+   "band_reference": [
     0.076,
     0.7097
    ]
@@ -1018,7 +1018,7 @@
    "spread_p5": 0.04496545158326626,
    "spread_p50": 0.07107601314783096,
    "spread_p95": 0.3475321024656295,
-   "band_proposed": [
+   "band_reference": [
     0.045,
     0.3475
    ]
@@ -1032,7 +1032,7 @@
    "spread_p5": 0.07082922272384166,
    "spread_p50": 0.1001974418759346,
    "spread_p95": 0.28282331079244605,
-   "band_proposed": [
+   "band_reference": [
     0.0708,
     0.2828
    ]
@@ -1046,7 +1046,7 @@
    "spread_p5": 0.02270483784377575,
    "spread_p50": 0.04047384113073349,
    "spread_p95": 0.3219151124358166,
-   "band_proposed": [
+   "band_reference": [
     0.0227,
     0.3219
    ]
@@ -1060,7 +1060,7 @@
    "spread_p5": 0.06426456607878209,
    "spread_p50": 0.11944719403982162,
    "spread_p95": 0.6521717876195904,
-   "band_proposed": [
+   "band_reference": [
     0.0643,
     0.6522
    ]
@@ -1074,7 +1074,7 @@
    "spread_p5": 0.030602173879742622,
    "spread_p50": 0.08440276980400085,
    "spread_p95": 0.3677690237760537,
-   "band_proposed": [
+   "band_reference": [
     0.0306,
     0.3678
    ]
@@ -1088,17 +1088,17 @@
    "spread_p5": 0.0,
    "spread_p50": 0.0,
    "spread_p95": 0.2271624833345413,
-   "band_proposed": [
-    0.0,
-    0.2272
-   ],
    "status": "no data: FRONT first-jump c / E (row 20's FRONT group drop puts c near 0 when all twelve drive)",
    "toe_load_check": {
     "air_share": 0.0021413276231263384,
     "samples": 467,
     "nominal_envs": 16,
     "spread_envs": 112
-   }
+   },
+   "band_reference": [
+    0.0,
+    0.2272
+   ]
   },
   "c_lift_FLHL": {
    "n_spread": 85,
@@ -1109,17 +1109,17 @@
    "spread_p5": 0.2688915252685547,
    "spread_p50": 0.5696851015090942,
    "spread_p95": 0.9958913564682007,
-   "band_proposed": [
-    0.2689,
-    0.9959
-   ],
    "status": "band",
    "toe_load_check": {
     "loaded_share": 0.9337600890620651,
     "samples": 3593,
     "nominal_envs": 16,
     "spread_envs": 85
-   }
+   },
+   "band_reference": [
+    0.2689,
+    0.9959
+   ]
   },
   "c_jump_FRHL": {
    "n_spread": 112,
@@ -1130,17 +1130,17 @@
    "spread_p5": 0.0,
    "spread_p50": 0.0,
    "spread_p95": 0.041850817948579776,
-   "band_proposed": [
-    0.0,
-    0.0419
-   ],
    "status": "no data: FRONT first-jump c / E (row 20's FRONT group drop puts c near 0 when all twelve drive)",
    "toe_load_check": {
     "air_share": 0.19700214132762311,
     "samples": 467,
     "nominal_envs": 16,
     "spread_envs": 112
-   }
+   },
+   "band_reference": [
+    0.0,
+    0.0419
+   ]
   },
   "c_lift_FRHL": {
    "n_spread": 66,
@@ -1151,17 +1151,17 @@
    "spread_p5": 0.003464706242084503,
    "spread_p50": 0.2675170749425888,
    "spread_p95": 0.7304638922214508,
-   "band_proposed": [
-    0.0035,
-    0.7305
-   ],
    "status": "band",
    "toe_load_check": {
     "loaded_share": 0.8544366899302094,
     "samples": 1003,
     "nominal_envs": 16,
     "spread_envs": 66
-   }
+   },
+   "band_reference": [
+    0.0035,
+    0.7305
+   ]
   },
   "c_jump_MLHL": {
    "n_spread": 112,
@@ -1172,17 +1172,17 @@
    "spread_p5": 0.0,
    "spread_p50": 0.08557264506816864,
    "spread_p95": 0.4133010953664779,
-   "band_proposed": [
-    0.0,
-    0.4133
-   ],
    "status": "band",
    "toe_load_check": {
     "air_share": 0.6363636363636364,
     "samples": 451,
     "nominal_envs": 16,
     "spread_envs": 112
-   }
+   },
+   "band_reference": [
+    0.0,
+    0.4133
+   ]
   },
   "c_lift_MLHL": {
    "n_spread": 51,
@@ -1193,17 +1193,17 @@
    "spread_p5": 0.32353661954402924,
    "spread_p50": 0.6531171202659607,
    "spread_p95": 1.1113262176513672,
-   "band_proposed": [
-    0.3235,
-    1.1113
-   ],
    "status": "band",
    "toe_load_check": {
     "loaded_share": 0.7524630541871922,
     "samples": 812,
     "nominal_envs": 1,
     "spread_envs": 51
-   }
+   },
+   "band_reference": [
+    0.3235,
+    1.1113
+   ]
   },
   "c_jump_MRHL": {
    "n_spread": 112,
@@ -1214,17 +1214,17 @@
    "spread_p5": 0.0,
    "spread_p50": 0.16319242119789124,
    "spread_p95": 0.42818389683961866,
-   "band_proposed": [
-    0.0,
-    0.4282
-   ],
    "status": "no data (air): touchdown_dominated, only 48 % of the selected samples are in the air; tests touchdown time, not the air law",
    "toe_load_check": {
     "air_share": 0.47844827586206895,
     "samples": 464,
     "nominal_envs": 16,
     "spread_envs": 112
-   }
+   },
+   "band_reference": [
+    0.0,
+    0.4282
+   ]
   },
   "c_lift_MRHL": {
    "n_spread": 37,
@@ -1235,17 +1235,17 @@
    "spread_p5": 0.1211557537317276,
    "spread_p50": 0.5572682619094849,
    "spread_p95": 0.8701130986213682,
-   "band_proposed": [
-    0.1212,
-    0.8701
-   ],
    "status": "band",
    "toe_load_check": {
     "loaded_share": 0.95929203539823,
     "samples": 565,
     "nominal_envs": 2,
     "spread_envs": 37
-   }
+   },
+   "band_reference": [
+    0.1212,
+    0.8701
+   ]
   },
   "c_jump_RLHL": {
    "n_spread": 112,
@@ -1256,17 +1256,17 @@
    "spread_p5": 0.015852630883455277,
    "spread_p50": 0.2730820029973984,
    "spread_p95": 0.5816332757472987,
-   "band_proposed": [
-    0.0,
-    0.5816
-   ],
    "status": "no data (air): touchdown_dominated, only 5 % of the selected samples are in the air; tests touchdown time, not the air law",
    "toe_load_check": {
     "air_share": 0.05321507760532151,
     "samples": 451,
     "nominal_envs": 16,
     "spread_envs": 112
-   }
+   },
+   "band_reference": [
+    0.0,
+    0.5816
+   ]
   },
   "c_lift_RLHL": {
    "n_spread": 92,
@@ -1277,17 +1277,17 @@
    "spread_p5": 0.338551227748394,
    "spread_p50": 0.7279133200645447,
    "spread_p95": 1.2136581063270568,
-   "band_proposed": [
-    0.3386,
-    1.2137
-   ],
    "status": "band",
    "toe_load_check": {
     "loaded_share": 0.9613601236476044,
     "samples": 2588,
     "nominal_envs": 16,
     "spread_envs": 92
-   }
+   },
+   "band_reference": [
+    0.3386,
+    1.2137
+   ]
   },
   "c_jump_RRHL": {
    "n_spread": 112,
@@ -1298,17 +1298,17 @@
    "spread_p5": 0.07022091411054135,
    "spread_p50": 0.3770880550146103,
    "spread_p95": 0.7700896114110946,
-   "band_proposed": [
-    0.0702,
-    0.7701
-   ],
    "status": "no data (air): touchdown_dominated, only 0 % of the selected samples are in the air; tests touchdown time, not the air law",
    "toe_load_check": {
     "air_share": 0.0,
     "samples": 464,
     "nominal_envs": 16,
     "spread_envs": 112
-   }
+   },
+   "band_reference": [
+    0.0702,
+    0.7701
+   ]
   },
   "c_lift_RRHL": {
    "n_spread": 74,
@@ -1319,17 +1319,17 @@
    "spread_p5": 0.46418613493442534,
    "spread_p50": 0.9323093891143799,
    "spread_p95": 1.4470410883426665,
-   "band_proposed": [
-    0.4642,
-    1.447
-   ],
    "status": "band",
    "toe_load_check": {
     "loaded_share": 0.9986604152712659,
     "samples": 1493,
     "nominal_envs": 16,
     "spread_envs": 74
-   }
+   },
+   "band_reference": [
+    0.4642,
+    1.447
+   ]
   },
   "c_jump_FLKL": {
    "n_spread": 99,
@@ -1340,17 +1340,17 @@
    "spread_p5": 0.0,
    "spread_p50": 0.0,
    "spread_p95": 0.07092955410480495,
-   "band_proposed": [
-    0.0,
-    0.0709
-   ],
    "status": "no data: FRONT first-jump c / E (row 20's FRONT group drop puts c near 0 when all twelve drive)",
    "toe_load_check": {
     "air_share": 0.0034965034965034965,
     "samples": 286,
     "nominal_envs": 4,
     "spread_envs": 99
-   }
+   },
+   "band_reference": [
+    0.0,
+    0.0709
+   ]
   },
   "c_lift_FLKL": {
    "n_spread": 8,
@@ -1358,17 +1358,17 @@
    "spread_p5": 0.0,
    "spread_p50": 0.0,
    "spread_p95": 0.01667547011747956,
-   "band_proposed": [
-    0.0,
-    0.0167
-   ],
    "status": "no data: 0 nominal / 8 spread envs",
    "toe_load_check": {
     "loaded_share": 1.0,
     "samples": 11,
     "nominal_envs": 0,
     "spread_envs": 8
-   }
+   },
+   "band_reference": [
+    0.0,
+    0.0167
+   ]
   },
   "c_jump_FRKL": {
    "n_spread": 21,
@@ -1376,17 +1376,17 @@
    "spread_p5": 0.0,
    "spread_p50": 0.0,
    "spread_p95": 0.0,
-   "band_proposed": [
-    0.0,
-    0.0
-   ],
    "status": "no data: FRONT first-jump c / E (row 20's FRONT group drop puts c near 0 when all twelve drive)",
    "toe_load_check": {
     "air_share": 0.4230769230769231,
     "samples": 26,
     "nominal_envs": 0,
     "spread_envs": 21
-   }
+   },
+   "band_reference": [
+    0.0,
+    0.0
+   ]
   },
   "c_lift_FRKL": {
    "n_spread": 8,
@@ -1394,17 +1394,17 @@
    "spread_p5": 0.0,
    "spread_p50": 0.0,
    "spread_p95": 0.05755591243505473,
-   "band_proposed": [
-    0.0,
-    0.0576
-   ],
    "status": "no data: 0 nominal / 8 spread envs",
    "toe_load_check": {
     "loaded_share": 1.0,
     "samples": 11,
     "nominal_envs": 0,
     "spread_envs": 8
-   }
+   },
+   "band_reference": [
+    0.0,
+    0.0576
+   ]
   },
   "c_jump_MLKL": {
    "n_spread": 86,
@@ -1415,17 +1415,17 @@
    "spread_p5": 0.0,
    "spread_p50": 0.10910200700163841,
    "spread_p95": 0.35746991634368896,
-   "band_proposed": [
-    0.0,
-    0.3575
-   ],
    "status": "band",
    "toe_load_check": {
     "air_share": 0.689873417721519,
     "samples": 158,
     "nominal_envs": 11,
     "spread_envs": 86
-   }
+   },
+   "band_reference": [
+    0.0,
+    0.3575
+   ]
   },
   "c_lift_MLKL": {
    "n_spread": 4,
@@ -1436,17 +1436,17 @@
    "spread_p5": 0.0,
    "spread_p50": 0.0,
    "spread_p95": 0.056273916363716106,
-   "band_proposed": [
-    0.0,
-    0.0563
-   ],
    "status": "no data: 1 nominal / 4 spread envs",
    "toe_load_check": {
     "loaded_share": 0.42857142857142855,
     "samples": 7,
     "nominal_envs": 1,
     "spread_envs": 4
-   }
+   },
+   "band_reference": [
+    0.0,
+    0.0563
+   ]
   },
   "c_jump_MRKL": {
    "n_spread": 7,
@@ -1454,17 +1454,17 @@
    "spread_p5": 0.0,
    "spread_p50": 0.15219512581825256,
    "spread_p95": 0.25026022791862484,
-   "band_proposed": [
-    0.0,
-    0.2503
-   ],
    "status": "no data (air): touchdown_dominated, only 29 % of the selected samples are in the air; tests touchdown time, not the air law",
    "toe_load_check": {
     "air_share": 0.2857142857142857,
     "samples": 7,
     "nominal_envs": 0,
     "spread_envs": 7
-   }
+   },
+   "band_reference": [
+    0.0,
+    0.2503
+   ]
   },
   "c_lift_MRKL": {
    "n_spread": 6,
@@ -1472,17 +1472,17 @@
    "spread_p5": 0.012695902958512306,
    "spread_p50": 0.1103709265589714,
    "spread_p95": 0.3136826455593109,
-   "band_proposed": [
-    0.0127,
-    0.3137
-   ],
    "status": "no data: 0 nominal / 6 spread envs",
    "toe_load_check": {
     "loaded_share": 0.5714285714285714,
     "samples": 7,
     "nominal_envs": 0,
     "spread_envs": 6
-   }
+   },
+   "band_reference": [
+    0.0127,
+    0.3137
+   ]
   },
   "c_jump_RLKL": {
    "n_spread": 36,
@@ -1493,17 +1493,17 @@
    "spread_p5": 0.0,
    "spread_p50": 0.18783535063266754,
    "spread_p95": 0.48348867893218994,
-   "band_proposed": [
-    0.0,
-    0.4835
-   ],
    "status": "no data (air): touchdown_dominated, only 11 % of the selected samples are in the air; tests touchdown time, not the air law",
    "toe_load_check": {
     "air_share": 0.11267605633802817,
     "samples": 71,
     "nominal_envs": 7,
     "spread_envs": 36
-   }
+   },
+   "band_reference": [
+    0.0,
+    0.4835
+   ]
   },
   "c_lift_RLKL": {
    "n_spread": 5,
@@ -1514,17 +1514,17 @@
    "spread_p5": 0.0,
    "spread_p50": 0.0,
    "spread_p95": 0.1698632925748825,
-   "band_proposed": [
-    0.0,
-    0.1699
-   ],
    "status": "band",
    "toe_load_check": {
     "loaded_share": 1.0,
     "samples": 8,
     "nominal_envs": 2,
     "spread_envs": 5
-   }
+   },
+   "band_reference": [
+    0.0,
+    0.1699
+   ]
   },
   "c_jump_RRKL": {
    "n_spread": 8,
@@ -1532,17 +1532,17 @@
    "spread_p5": 0.09889967069029808,
    "spread_p50": 0.19504618644714355,
    "spread_p95": 0.48919144123792646,
-   "band_proposed": [
-    0.0989,
-    0.4892
-   ],
    "status": "no data (air): touchdown_dominated, only 0 % of the selected samples are in the air; tests touchdown time, not the air law",
    "toe_load_check": {
     "air_share": 0.0,
     "samples": 14,
     "nominal_envs": 0,
     "spread_envs": 8
-   }
+   },
+   "band_reference": [
+    0.0989,
+    0.4892
+   ]
   },
   "c_lift_RRKL": {
    "n_spread": 6,
@@ -1553,17 +1553,17 @@
    "spread_p5": 0.10708125121891499,
    "spread_p50": 0.2841501533985138,
    "spread_p95": 0.4807620421051979,
-   "band_proposed": [
-    0.1071,
-    0.673
-   ],
    "status": "band",
    "toe_load_check": {
     "loaded_share": 1.0,
     "samples": 9,
     "nominal_envs": 1,
     "spread_envs": 6
-   }
+   },
+   "band_reference": [
+    0.1071,
+    0.673
+   ]
   },
   "E_jump_FL": {
    "n_spread": 112,
@@ -1574,17 +1574,17 @@
    "spread_p5": -0.5,
    "spread_p50": -0.5,
    "spread_p95": -0.5,
-   "band_proposed": [
-    -0.5,
-    -0.5
-   ],
    "status": "no data: FRONT first-jump c / E (row 20's FRONT group drop puts c near 0 when all twelve drive)",
    "toe_load_check": {
     "air_share": 0.12276785714285714,
     "samples": 896,
     "nominal_envs": 16,
     "spread_envs": 112
-   }
+   },
+   "band_reference": [
+    -0.5,
+    -0.5
+   ]
   },
   "E_lift_FL": {
    "n_spread": 86,
@@ -1595,17 +1595,17 @@
    "spread_p5": -0.2782386541366577,
    "spread_p50": 0.052123188972473145,
    "spread_p95": 0.4956797659397125,
-   "band_proposed": [
-    -0.2782,
-    0.4957
-   ],
    "status": "band",
    "toe_load_check": {
     "loaded_share": 0.9339255968906163,
     "samples": 3602,
     "nominal_envs": 16,
     "spread_envs": 86
-   }
+   },
+   "band_reference": [
+    -0.2782,
+    0.4957
+   ]
   },
   "E_jump_FR": {
    "n_spread": 112,
@@ -1616,17 +1616,17 @@
    "spread_p5": -0.5,
    "spread_p50": -0.5,
    "spread_p95": -0.5,
-   "band_proposed": [
-    -0.5,
-    -0.5
-   ],
    "status": "no data: FRONT first-jump c / E (row 20's FRONT group drop puts c near 0 when all twelve drive)",
    "toe_load_check": {
     "air_share": 0.4575892857142857,
     "samples": 896,
     "nominal_envs": 16,
     "spread_envs": 112
-   }
+   },
+   "band_reference": [
+    -0.5,
+    -0.5
+   ]
   },
   "E_lift_FR": {
    "n_spread": 69,
@@ -1637,17 +1637,17 @@
    "spread_p5": -0.5,
    "spread_p50": -0.233290433883667,
    "spread_p95": 0.21569116115570067,
-   "band_proposed": [
-    -0.5,
-    0.2157
-   ],
    "status": "band",
    "toe_load_check": {
     "loaded_share": 0.8560157790927022,
     "samples": 1014,
     "nominal_envs": 16,
     "spread_envs": 69
-   }
+   },
+   "band_reference": [
+    -0.5,
+    0.2157
+   ]
   },
   "E_jump_ML": {
    "n_spread": 112,
@@ -1658,17 +1658,17 @@
    "spread_p5": -0.5,
    "spread_p50": -0.4338182061910629,
    "spread_p95": -0.2266430139541626,
-   "band_proposed": [
-    -0.5,
-    -0.2266
-   ],
    "status": "band",
    "toe_load_check": {
     "air_share": 0.7991071428571429,
     "samples": 896,
     "nominal_envs": 16,
     "spread_envs": 112
-   }
+   },
+   "band_reference": [
+    -0.5,
+    -0.2266
+   ]
   },
   "E_lift_ML": {
    "n_spread": 54,
@@ -1679,17 +1679,17 @@
    "spread_p5": -0.3733406633138656,
    "spread_p50": 0.13867324590682983,
    "spread_p95": 0.6017425060272213,
-   "band_proposed": [
-    -0.5,
-    0.6017
-   ],
    "status": "band",
    "toe_load_check": {
     "loaded_share": 0.7496947496947497,
     "samples": 819,
     "nominal_envs": 2,
     "spread_envs": 54
-   }
+   },
+   "band_reference": [
+    -0.5,
+    0.6017
+   ]
   },
   "E_jump_MR": {
    "n_spread": 112,
@@ -1700,17 +1700,17 @@
    "spread_p5": -0.5,
    "spread_p50": -0.3999147117137909,
    "spread_p95": -0.14025548547506356,
-   "band_proposed": [
-    -0.5,
-    -0.1403
-   ],
    "status": "band",
    "toe_load_check": {
     "air_share": 0.6774553571428571,
     "samples": 896,
     "nominal_envs": 16,
     "spread_envs": 112
-   }
+   },
+   "band_reference": [
+    -0.5,
+    -0.1403
+   ]
   },
   "E_lift_MR": {
    "n_spread": 41,
@@ -1721,17 +1721,17 @@
    "spread_p5": -0.4350346028804779,
    "spread_p50": 0.01227635145187378,
    "spread_p95": 0.35979926586151123,
-   "band_proposed": [
-    -0.435,
-    0.3598
-   ],
    "status": "band",
    "toe_load_check": {
     "loaded_share": 0.9545454545454546,
     "samples": 572,
     "nominal_envs": 2,
     "spread_envs": 41
-   }
+   },
+   "band_reference": [
+    -0.435,
+    0.3598
+   ]
   },
   "E_jump_RL": {
    "n_spread": 112,
@@ -1742,17 +1742,17 @@
    "spread_p5": -0.5,
    "spread_p50": -0.33556731045246124,
    "spread_p95": -0.015192413330078354,
-   "band_proposed": [
-    -0.5,
-    -0.0152
-   ],
    "status": "no data (air): touchdown_dominated, only 29 % of the selected samples are in the air; tests touchdown time, not the air law",
    "toe_load_check": {
     "air_share": 0.2924107142857143,
     "samples": 896,
     "nominal_envs": 16,
     "spread_envs": 112
-   }
+   },
+   "band_reference": [
+    -0.5,
+    -0.0152
+   ]
   },
   "E_lift_RL": {
    "n_spread": 94,
@@ -1763,17 +1763,17 @@
    "spread_p5": -0.18336788713932037,
    "spread_p50": 0.21084463596343994,
    "spread_p95": 0.7120929121971129,
-   "band_proposed": [
-    -0.1834,
-    0.7121
-   ],
    "status": "band",
    "toe_load_check": {
     "loaded_share": 0.9614643545279383,
     "samples": 2595,
     "nominal_envs": 16,
     "spread_envs": 94
-   }
+   },
+   "band_reference": [
+    -0.1834,
+    0.7121
+   ]
   },
   "E_jump_RR": {
    "n_spread": 112,
@@ -1784,17 +1784,17 @@
    "spread_p5": -0.46339090168476105,
    "spread_p50": -0.2142653465270996,
    "spread_p95": 0.11723302006721481,
-   "band_proposed": [
-    -0.5,
-    0.1172
-   ],
    "status": "no data (air): touchdown_dominated, only 10 % of the selected samples are in the air; tests touchdown time, not the air law",
    "toe_load_check": {
     "air_share": 0.09933035714285714,
     "samples": 896,
     "nominal_envs": 16,
     "spread_envs": 112
-   }
+   },
+   "band_reference": [
+    -0.5,
+    0.1172
+   ]
   },
   "E_lift_RR": {
    "n_spread": 76,
@@ -1805,17 +1805,17 @@
    "spread_p5": -0.07135659083724022,
    "spread_p50": 0.4236900508403778,
    "spread_p95": 0.9452519118785858,
-   "band_proposed": [
-    -0.0714,
-    0.9453
-   ],
    "status": "band",
    "toe_load_check": {
     "loaded_share": 0.9986684420772304,
     "samples": 1502,
     "nominal_envs": 16,
     "spread_envs": 76
-   }
+   },
+   "band_reference": [
+    -0.0714,
+    0.9453
+   ]
   },
   "pwm150_RRHL_lift_c": {
    "n_spread": 74,
@@ -1826,7 +1826,7 @@
    "spread_p5": 0.46418613493442534,
    "spread_p50": 0.9323093891143799,
    "spread_p95": 1.4470410883426665,
-   "band_proposed": [
+   "band_reference": [
     0.4642,
     1.447
    ]
@@ -1840,17 +1840,17 @@
    "spread_p5": 0.06510618925094605,
    "spread_p50": 0.19727708399295807,
    "spread_p95": 0.37340884804725644,
-   "band_proposed": [
-    0.0651,
-    0.3734
-   ],
    "status": "no data (air): touchdown_dominated, only 31 % of the selected samples are in the air; tests touchdown time, not the air law",
    "toe_load_check": {
     "air_share": 0.31346153846153846,
     "samples": 2080,
     "nominal_envs": 16,
     "spread_envs": 112
-   }
+   },
+   "band_reference": [
+    0.0651,
+    0.3734
+   ]
   },
   "c_jump_all_pooled": {
    "n_spread": 112,
@@ -1861,17 +1861,17 @@
    "spread_p5": 0.0,
    "spread_p50": 0.07273393124341965,
    "spread_p95": 0.22355613335967053,
-   "band_proposed": [
-    0.0,
-    0.2236
-   ],
    "status": "no data (air): touchdown_dominated, only 23 % of the selected samples are in the air; tests touchdown time, not the air law",
    "toe_load_check": {
     "air_share": 0.22760072158749248,
     "samples": 3326,
     "nominal_envs": 16,
     "spread_envs": 112
-   }
+   },
+   "band_reference": [
+    0.0,
+    0.2236
+   ]
   },
   "first_jump_FLHL_counts": {
    "n_spread": 112,
@@ -1882,7 +1882,7 @@
    "spread_p5": 158.6201400756836,
    "spread_p50": 166.35255432128906,
    "spread_p95": 176.7027587890625,
-   "band_proposed": [
+   "band_reference": [
     158.6201,
     176.7028
    ]
@@ -1896,7 +1896,7 @@
    "spread_p5": 115.29659729003906,
    "spread_p50": 125.91049194335938,
    "spread_p95": 134.06624755859374,
-   "band_proposed": [
+   "band_reference": [
     115.2966,
     134.0662
    ]
@@ -1910,7 +1910,7 @@
    "spread_p5": 186.19642181396483,
    "spread_p50": 195.6439437866211,
    "spread_p95": 204.49051666259766,
-   "band_proposed": [
+   "band_reference": [
     186.1964,
     204.4905
    ]
@@ -1924,7 +1924,7 @@
    "spread_p5": 98.0866928100586,
    "spread_p50": 106.45245361328125,
    "spread_p95": 116.57896270751952,
-   "band_proposed": [
+   "band_reference": [
     98.0867,
     116.579
    ]
@@ -1938,7 +1938,7 @@
    "spread_p5": 137.26468505859376,
    "spread_p50": 145.96670532226562,
    "spread_p95": 155.74666442871094,
-   "band_proposed": [
+   "band_reference": [
     137.2647,
     155.7467
    ]
@@ -1952,7 +1952,7 @@
    "spread_p5": 86.6157470703125,
    "spread_p50": 94.82087707519531,
    "spread_p95": 104.91584014892578,
-   "band_proposed": [
+   "band_reference": [
     86.6157,
     104.9158
    ]
@@ -1966,7 +1966,7 @@
    "spread_p5": 44.82249755859375,
    "spread_p50": 54.15229797363281,
    "spread_p95": 63.111203002929685,
-   "band_proposed": [
+   "band_reference": [
     44.8225,
     63.1112
    ]
@@ -1980,7 +1980,7 @@
    "spread_p5": 32.72511520385742,
    "spread_p50": 42.58179473876953,
    "spread_p95": 50.357017517089844,
-   "band_proposed": [
+   "band_reference": [
     32.7251,
     50.357
    ]
@@ -1994,7 +1994,7 @@
    "spread_p5": 52.9353515625,
    "spread_p50": 61.848915100097656,
    "spread_p95": 70.69009246826171,
-   "band_proposed": [
+   "band_reference": [
     52.9354,
     70.6901
    ]
@@ -2008,7 +2008,7 @@
    "spread_p5": 27.34705810546875,
    "spread_p50": 38.701087951660156,
    "spread_p95": 45.7279670715332,
-   "band_proposed": [
+   "band_reference": [
     27.3471,
     45.728
    ]
@@ -2022,7 +2022,7 @@
    "spread_p5": 38.538475799560544,
    "spread_p50": 47.596649169921875,
    "spread_p95": 56.864864349365234,
-   "band_proposed": [
+   "band_reference": [
     38.5385,
     56.8649
    ]
@@ -2036,7 +2036,7 @@
    "spread_p5": 22.82325439453125,
    "spread_p50": 32.194549560546875,
    "spread_p95": 40.69836349487305,
-   "band_proposed": [
+   "band_reference": [
     22.8233,
     40.6984
    ]

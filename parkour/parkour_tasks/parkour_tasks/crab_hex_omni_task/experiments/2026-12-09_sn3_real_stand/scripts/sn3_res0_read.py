@@ -63,7 +63,7 @@ def summary(vals, nominal):
                    spread_p95=float(np.percentile(vs, 95)))
     lo = min([x for x in (out.get("spread_p5"), out.get("nominal_min")) if x is not None])
     hi = max([x for x in (out.get("spread_p95"), out.get("nominal_max")) if x is not None])
-    out["band_proposed"] = [round(lo, 4), round(hi, 4)]
+    out["band_reference"] = [round(lo, 4), round(hi, 4)]
     return out
 
 
@@ -254,7 +254,7 @@ def main(argv=None) -> int:
             continue
         print(f"{k:24s} nom {b.get('nominal_median', float('nan')):+7.3f} spread p5/50/95 "
               f"{b.get('spread_p5', float('nan')):+7.3f} {b.get('spread_p50', float('nan')):+7.3f} "
-              f"{b.get('spread_p95', float('nan')):+7.3f}  band {b['band_proposed']} {b.get('status', '')}")
+              f"{b.get('spread_p95', float('nan')):+7.3f}  band {b['band_reference']} {b.get('status', '')}")
     print("pooled", json.dumps(pooled))
     print("last motion", json.dumps(last_motion))
     return 0

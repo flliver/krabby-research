@@ -22,9 +22,9 @@ Every file below changed except `maps.json`.
 |---|---|---|
 | `exports/step4/q_table.json` | 6fe94e38022a1f53 | q(h), root h 0.700-0.900 m, 0.5-mm grid (401 rows): h, q_hip, q_knee_left (action units), **hip out counts, knee MAP k** (robot knee out = k - 785 + S[leg]); clamp h to the range. Also holds the knee S table, the round-trip check, row 3 and the per-leg top pose |
 | `exports/step4/maps.json` | eaa10554facf60f6 | count <-> angle per joint TYPE (hip 0..1069 out from the curl switch; knee k = out + 785 - S[leg]), defaults, local slopes. Knee `valid_counts` is [0, 785] (the map's frame), but the plant's knee rod window is [0, 779], and on legs with S > 785 (FR, ML, MR, RL, RR) the curl end has negative k: clamp k to [0, 779] |
-| `exports/step4/step4_keys.json` | 61c14a227fec6aee | section 5's keys (section 2) |
+| `exports/step4/step4_keys.json` | f240aeb46f04bf8a | section 5's keys (section 2) |
 | `exports/step4/sn3_cs.py` | f7d97d7dda86e92d | the shared current-sense function (stdlib only), identical to `scripts/sn3_cs.py` that the sim runs |
-| `exports/step4/res0_bands.json` | 1c334568c4d72b46 | the residual-0 re-run's bands: Nick's 8b set (`eightb`), the selection rules, the no-data rows, the T_end evidence, the per-quantity reference bands |
+| `exports/step4/res0_bands.json` | 488f4e5193d8e5aa | the residual-0 re-run's bands: Nick's 8b set (`eightb`), the selection rules, the no-data rows, the T_end evidence, the per-quantity reference bands |
 | `results/step4_res0/RES0.md` | | the re-run: what runs, the band table, the reading |
 | `results/step4_replay/STEP4_REPLAY.md` | | the sim-real plant (L1) and the section 2 replay of 12-07, RUN-Q |
 | `CHARTER.md`, `HOST_FIXLIST_step4_r1.md` | | the job log; the host's fix list |
