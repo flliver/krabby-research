@@ -406,6 +406,21 @@ def run(o, app_args, want, KIT) -> int:  # noqa: C901, PLR0915 - one linear Kit 
         crouch = torch.ones(N, dtype=torch.bool, device=dev)
         a_net_first2 = []
         tilt_dev = torch.zeros(N, device=dev)
+        paused_at_end = torch.zeros((N, 12), dtype=torch.bool, device=dev)
+        unl_run = torch.zeros((N, 6), device=dev)       # time since the leg last carried >= 0.05 of its share
+        unl_max = torch.zeros((N, 6), device=dev)       # longest such run after the leg's touchdown
+        tilt_abs_max = torch.zeros(N, device=dev)
+        z_min_rel_top = torch.full((N,), float('inf'), device=dev)
+
+        def track_legs(lf_x):
+            nonlocal unl_run, unl_max, tilt_abs_max, z_min_rel_top
+            after = torch.isfinite(t_td)
+            unl_run = torch.where(after & (lf_x < 0.05), unl_run + dt, torch.zeros_like(unl_run))
+            unl_max = torch.maximum(unl_max, unl_run)
+            r_, p_ = sc.roll_pitch()
+            tilt_abs_max = torch.maximum(tilt_abs_max, torch.maximum(r_.abs(), p_.abs()))
+            z_min_rel_top = torch.minimum(z_min_rel_top, sc.corner_gaps().min(dim=1).values)
+
         nan_any = torch.zeros(N, dtype=torch.bool, device=dev)
         lab_hip_min = torch.full((N,), float("inf"), device=dev)
         lab_hip_all = []
@@ -423,6 +438,7 @@ def run(o, app_args, want, KIT) -> int:  # noqa: C901, PLR0915 - one linear Kit 
                 a_net = fwd(row)
             # ---- the teacher's label at this state
             lf_now = sc.load_frac(D["mass"])
+            track_legs(lf_now)
             t_td = torch.where((lf_now >= W.LOAD_FRAC_LOADED) & torch.isinf(t_td), torch.full_like(t_td, tn), t_td)
             w = torch.nan_to_num(((tn - t_td) / float(o.td_ramp)).clamp(0.0, 1.0), nan=0.0)
             gaps_now = sc.corner_gaps()
@@ -456,6 +472,8 @@ def run(o, app_args, want, KIT) -> int:  # noqa: C901, PLR0915 - one linear Kit 
                                                      torch.zeros(N, device=dev, dtype=torch.long))))
             phase_cnt += torch.nn.functional.one_hot(ph, 4).float() * active[:, None].float()
             lab_hip_min = torch.where(active, torch.minimum(lab_hip_min, label[:, :6].min(dim=1).values), lab_hip_min)
+            if not record_rows and kt % 5 == 0:
+                lab_hip_all.append(torch.where(active[:, None], label[:, :6], torch.full_like(label[:, :6], float('nan'))).cpu())
             if record_rows:
                 keep = active & (torch.rand(N, generator=gen_dev, device=dev) < float(o.keep))
                 kk = torch.nonzero(keep).squeeze(-1)
@@ -492,6 +510,7 @@ def run(o, app_args, want, KIT) -> int:  # noqa: C901, PLR0915 - one linear Kit 
             # ---- per-env end of step N: J0
             ending = active & (tn >= t_end_env)
             if bool(ending.any()):
+                paused_at_end |= ending[:, None] & (servo.state == W.PAUSED)
                 servo.state = torch.where(ending[:, None], torch.full_like(servo.state, W.IDLE), servo.state)
                 servo.pwm = torch.where(ending[:, None], torch.zeros_like(servo.pwm), servo.pwm)
                 active = active & ~ending
@@ -505,6 +524,9 @@ def run(o, app_args, want, KIT) -> int:  # noqa: C901, PLR0915 - one linear Kit 
                     "stats_N": {k_: v.clone() for k_, v in servo.stats.items()},
                     "stop_N": servo.stop_flag.clone(), "sat_max_s": sat_max, "nan": nan_any,
                     "tilt_dev_N": tilt_dev, "lab_hip_min": lab_hip_min, "phase_ticks": phase_cnt,
+                    "lab_hip_samples": (torch.stack(lab_hip_all, dim=1) if lab_hip_all else None),
+                    "paused_at_end": paused_at_end.clone(), "unl_max_N": unl_max.clone(), "tilt_abs_max_N": tilt_abs_max.clone(),
+                    "corner_gap_min_N": z_min_rel_top.clone(),
                     "I_cl": I_cl, "t_td": t_td, "e83_samples": torch.stack(e83_rows, dim=1),
                     "lf_samples": torch.stack(lf_rows, dim=1), "label_end": label_end})
         a2 = torch.stack(a_net_first2, dim=1)                                       # (N, T, 6) hips
@@ -515,13 +537,14 @@ def run(o, app_args, want, KIT) -> int:  # noqa: C901, PLR0915 - one linear Kit 
             n_h = int(round(hold_s / dt))
             ser_r, ser_p = [], []
             for i in range(n_h):
-                tick()
+                track_legs(tick())
                 if i >= n_h - int(round(1.0 / dt)):
                     r_, p_ = sc.roll_pitch()
                     ser_r.append(r_)
                     ser_p.append(p_)
             lf_h = sc.load_frac(D["mass"])
-            res.update({"roll_hold_last1s": torch.stack(ser_r).mean(0), "pitch_hold_last1s": torch.stack(ser_p).mean(0),
+            res.update({"unl_max_all": unl_max, "tilt_abs_max_all": tilt_abs_max, "corner_gap_min_all": z_min_rel_top,
+                        "roll_hold_last1s": torch.stack(ser_r).mean(0), "pitch_hold_last1s": torch.stack(ser_p).mean(0),
                         "gaps_hold": sc.corner_gaps(), "lf_hold_end": lf_h})
         if record_rows and rows["obs"]:
             res["rows"] = {k_: torch.cat(v) for k_, v in rows.items()}
@@ -603,6 +626,11 @@ def run(o, app_args, want, KIT) -> int:  # noqa: C901, PLR0915 - one linear Kit 
                "lf_hold_end": c(res["lf_hold_end"]), "stats_N": {k_: c(v) for k_, v in res["stats_N"].items()},
                "plant_stop_N": c(res["stop_N"]), "sat_max_s": c(res["sat_max_s"]), "nan": c(res["nan"]),
                "tilt_dev_N_deg": c(torch.rad2deg(res["tilt_dev_N"])), "onset_crouch": c(res["onset_crouch"]),
+               "paused_at_T_end": c(res["paused_at_end"]), "unloaded_max_s_N": c(res["unl_max_N"]), "unloaded_max_s_all": c(res["unl_max_all"]),
+               "tilt_abs_max_deg_N": c(torch.rad2deg(res["tilt_abs_max_N"])),
+               "tilt_abs_max_deg_all": c(torch.rad2deg(res["tilt_abs_max_all"])),
+               "corner_gap_min_in_all": c(res["corner_gap_min_all"] / IN),
+               "t_end_N_s": c((res["h_cmd"] - res["h_start"]) / float(o.rate) + float(o.t_end)),
                "lab_hip_min": c(res["lab_hip_min"]), "phase_ticks": c(res["phase_ticks"]),
                "t_touchdown_s": c(res["t_td"]), "I_cl_end_m": c(res["I_cl"])}
         n0r = res["n0_resid"]
@@ -611,7 +639,14 @@ def run(o, app_args, want, KIT) -> int:  # noqa: C901, PLR0915 - one linear Kit 
                           "lo": c(n0r[net_ids.cpu()].amin(dim=(0, 1))) if net_ids.numel() else None,
                           "hi": c(n0r[net_ids.cpu()].amax(dim=(0, 1))) if net_ids.numel() else None}
         (out_dir / "eval.json").write_text(json.dumps(rec) + "\n")
-        torch.save({"e83_samples": res["e83_samples"].cpu(), "n0_resid": n0r}, out_dir / "eval_extra.pt")
+        lh = res["lab_hip_samples"]
+        lhv = lh[torch.isfinite(lh)]
+        rec["hip_label_teacher"] = {"what": "the teacher's hip labels (action units, pre-deadband, clamped +-1) at every 5th step-N tick, all envs (the label is computed whoever executes)", "n": int(lhv.numel()), "min": float(lhv.min()),
+                                    "p0_1": float(torch.quantile(lhv, 0.001)), "p1": float(torch.quantile(lhv, 0.01)),
+                                    "p5": float(torch.quantile(lhv, 0.05)), "median": float(lhv.median()),
+                                    "share_at_minus1": float((lhv <= -0.999).float().mean())}
+        (out_dir / "eval.json").write_text(json.dumps(rec) + "\n")
+        torch.save({"e83_samples": res["e83_samples"].cpu(), "n0_resid": n0r, "lab_hip_samples": lh}, out_dir / "eval_extra.pt")
         if g_ids is not None:
             torch.save({"golden": res["golden"], "draws": {k_: v[g_ids].cpu() for k_, v in D.items()},
                         "ids": g_ids.cpu(), "table_in": tab[g_ids].cpu(), "rise_in": rise[g_ids].cpu(),

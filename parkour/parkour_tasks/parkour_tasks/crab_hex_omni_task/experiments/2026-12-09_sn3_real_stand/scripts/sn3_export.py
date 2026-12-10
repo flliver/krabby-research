@@ -232,8 +232,111 @@ def main(argv=None) -> int:
     report["ckpt"] = {"path": o.ckpt, "sha256": sha256(o.ckpt), "iter": ck.get("iter")}
     report["eval_dir"] = o.eval_dir
     (out / "golden_report.json").write_text(json.dumps(report, indent=1) + "\n")
+    write_keys(out, ev, ck, report, o, CS, W)
     print(json.dumps({k: report[k] for k in ("n_sequences", "n_ticks", "max_abs", "pass_1e-5", "onnx")}, indent=1))
     return 0 if report["pass_1e-5"] else 1
+
+
+def write_keys(out: Path, ev: dict, ck: dict, report: dict, o, CS, W):
+    """sn3_export.json: every key of the laptop's DATA section 2 list, with units and conventions."""
+    import shutil  # noqa: PLC0415
+
+    for name in ("q_table.json", "maps.json"):
+        shutil.copyfile(STEP4 / name, out / name)
+    shutil.copyfile(HERE / "sn3_cs.py", out / "sn3_cs.py")
+    probe = json.loads((EXP / "results" / "step5_probe" / "probe_summary.json").read_text())
+    home = json.loads((EXP / "exports" / "step5" / "bodyhip_cam_home.json").read_text())
+    q = json.loads((STEP4 / "q_table.json").read_text())
+    n0 = ev.get("n0_band") or {}
+    hl = ev.get("hip_label_teacher") or {}
+    cs = CS.CurrentSense()
+    keys = {
+        "schema": "sn3-export-v0",
+        "plant": "A15+B_hw1124 + L1 (Nick 2026-12-10)",
+        "onnx": {"path": "stand_net.onnx", "sha256": report["onnx"]["sha256"], "opset": report["onnx"]["opset"],
+                 "input": "obs [batch, 1149] float32 (the runner's ENV-layout row)", "output": "a_net [batch, 18] float32",
+                 "full_forward": True,
+                 "forward": "est = estimator(obs[:, 0:75] with col 15 = 0); x = obs with E 65-82 = 0 in the current step "
+                            "and in the 10 history frames (259 + 89 j + 65..82) and E 207-215 = est; a_net = "
+                            "actor(x, hist_encoding=True). The runner passes its row unmasked, E 207-215 = 0."},
+        "checkpoint": {"path": o.ckpt, "sha256": report["ckpt"]["sha256"], "iter": report["ckpt"]["iter"]},
+        "golden_folder": "golden/", "golden_schema": "sn3-golden-v0", "golden_report": "golden_report.json",
+        "joint_names": probe["joint_names"], "action_joint_names": probe["action_joint_names"],
+        "obs_joint_order_E17_64": "E 17-28 Body_Hip / CamShaft pairs FL FR ML MR RL RR; E 29-34 hips FL FR ML MR RL RR; "
+                                  "E 35-40 knees (same order, right knees negated); velocities +24",
+        "h0": q["h0_m"], "height_obs_scale": q["height_obs_scale"],
+        "e15": "E 15 = (h_lim - h0) / height_obs_scale, current row only; history frames hold 0",
+        "q": {"file": "q_table.json", "schema": q["schema"], "h_range_m": q["h_range_m"], "grid_step_m": q["grid_step_m"],
+              "columns": q["columns"], "node_at_h0_has_q0": False,
+              "note": "h0 = 0.9134 lies outside the table's range; q is absolute about the mid-stroke defaults"},
+        "maps": {"file": "maps.json", "per": "joint TYPE (one hip table over out 0..1069, one knee table over "
+                                             "k = out + knee_switch_count - S[leg], 0..785); per leg only via S",
+                 "knee_S": dict(W.S_KNEE), "angle_convention": "knee angles LEFT convention for every leg; the obs "
+                 "column and the action of FR, MR, RR knees are -left (the runner negates them)"},
+        "knee_switch_count": int(W.KNEE_SWITCH),
+        "deadband": float(o.deadband), "deadband_rule": "after clamp(a_net[6:18], +-1): r <- 0 where |r| < 0.25; hips "
+                                                        "and knees only; cams not executed",
+        "a_stand": "a_stand[0:6] = 0 (cams); a_stand[6:18] = q18(h_lim) + deadband(clamp(a_net[6:18], +-1))",
+        "command_rise_in": [2.0, 4.0], "command_rule": "h_cmd = h_start + rise (in) x 0.0254, rise in [2, 4] belly inches, "
+                                                       "fixed for step N; h_start = table_in x 0.0254 + 0.15875 m",
+        "t_end_s": 5.0,
+        "limiter_rate_m_s": float(o.rate), "limiter_step_first": False,
+        "limiter_rule": "tick k (0.02 s apart) uses h_lim_k = min(h_start + 0.005 x 0.02 k, h_cmd); tick 0 uses h_start",
+        "goal_rule": "each T line (>= 0.10 s apart; 0.109 s in training) sends the PREVIOUS tick's a_stand[6:18] -> "
+                     "hw1124 angle -> out counts as the 12 goals; envelope clamp per IO-MAP section 2",
+        "n0_band": {"joints": n0.get("joints"), "lo": n0.get("lo"), "hi": n0.get("hi"), "n0_band_units": "action",
+                    "definition": "a_stand - q18(h_start) per joint, over the first 1 s of N0 from reset (motors off, "
+                                  "h_lim HELD at h_start, frames live), all student eval episodes (16 nominal + 112 "
+                                  "spread draws); then reset() before step N"},
+        "lowest_hip_label": hl.get("min"), "lowest_hip_label_units": "action (hip residual, pre-deadband)",
+        "hip_label_percentiles": hl,
+        "tile_flags": home["tile_flags_E11_12"],
+        "bodyhip_cam_E17_28": home["E17_28"], "bodyhip_cam_E41_52": home["E41_52"],
+        "current_sense": {"file": "sn3_cs.py", "sha256": sha256(out / "sn3_cs.py"), "constants": cs.constants(),
+                          "adapter": "reset(); update(joint, t, is_, pwm, en) on every board frame (pwm = pwmR - pwmL, "
+                                     "fw sign); joint_value(joint); leg_values(legs) -> [max(hip, knee) - 0.5]; "
+                                     "set_seed(joint, 'out'|'in', B, P0)",
+                          "alpha": cs.constants()["alpha"], "G": cs.G,
+                          "t_d_start": "t0 = the time of the first DRIVEN frame of a stretch (en 1 and |pwm| >= 60); a "
+                                       "sign change starts a new stretch",
+                          "frame_below_60_inside_a_move": "ends the stretch: state reset, value 0 (leg value -0.5 if "
+                                                          "both joints stopped)",
+                          "P": "the mean |pwm| of the same K frames as the IS mean (K-frame boxcar), not per frame",
+                          "K": "6; 8 on the LEFT / RIGHT knees (RLKL MLKL RRKL MRKL); FRONT knees 6",
+                          "seed_min_frames": CS.SEED_MIN_FRAMES},
+        "input_contract": {
+            "runner_applies_mask": False, "last_action_cols_10_17": "zero", "scan_refresh_ticks": 1,
+            "scan_rule": "E 89-196 = clip(h_lim - 0.3, -1, 1) every tick",
+            "history_refill_ticks": [0, 1],
+            "history_rule": "tick 0 sees zeros; after building ticks 0 and 1 all 10 frames are set to that tick's frame; "
+                            "from tick 2 a normal push (frames oldest first, 89 wide = E 0-88 with col 15 = 0)",
+            "base_lin_vel_E197_199": 0.0, "E206": 100.0, "E5_10_13_14_16": 0.0,
+            "E0_2": "[-0.25 gx, -0.25 gy, +0.25 gz] of the FRONT IMU (fw frame, rad/s)",
+            "E3_4": "[-roll_fw, -pitch_fw] rad, roll_fw = atan2(ay, az), pitch_fw = atan2(-ax, hypot(ay, az))",
+            "E53_64": "0.05 x (angle(newest frame) - angle(previous frame of that board)) / (max(1, round(gap / "
+                      "0.051)) x 0.051), gap = their t_rx difference; 0 until the board has two frames",
+            "E65_74": "the previous tick's a_stand cols 0-9 (E 65-70 = 0: cams), 0 on tick 0",
+            "E83_88": "the shared function's leg values, held between frames",
+            "frames_used": "a tick uses every line with t_rx <= the tick's t",
+            "reset": "reset() clears the history, the tick counter, the last action and the function's stretches; "
+                     "the goldens start at reset with each board's lines from the 0.12-s pre-roll"},
+        "envelope": {"hips": [175, 650], "knees": [175, 380], "rising_hip": "goal > current out -> goal <= 755 - L "
+                     "(605 at L 150), judged against the current out (Q-ENVELOPE)"},
+    }
+    keys["answers_laptop_section7"] = {
+        "Q-BODYHIP": "E 17-28 and E 41-52 all 0: Body_Hip at its cam-0 crank value IS 0 (crank atan2(K sin 0, 1 + K cos 0) "
+                     "= 0, and every Body_Hip / CamShaft default is 0; sn3_train --mode probe).",
+        "Q-SCAN": "clip(h_lim - 0.3, -1, 1) every tick, from the limited command (not the raw command, not held).",
+        "Q-HIST": "Yes: tick 0 sees zeros; ticks 0 and 1 refill all 10 frames; limiter_step_first False (tick 0 uses "
+                  "h_lim = h_start).",
+        "Q-TILE": "(0, 1) 'flat': the sn3 env itself reads (0, 1) on every env (probe), and the fine-tune fed (0, 1).",
+        "Q-RIGHTKNEE": "maps.json takes LEFT-convention knee angles for every leg; the runner negates the right knees "
+                       "(FR, MR, RR) in E 35-40 / E 59-64 and in action cols 13, 15, 17.",
+        "Q-N0": "with h_lim HELD at h_start (motors off), over the first 1 s from reset; then reset() before step N.",
+        "Q-ENVELOPE": "rising judged against the current out: a hip goal above the joint's current out is capped at "
+                      "755 - L (605 at L 150); otherwise 650 (sn3_wrapper.LeadServo.clamp_goals)."}
+    (out / "sn3_export.json").write_text(json.dumps(keys, indent=1) + "\n")
+    return keys
 
 
 if __name__ == "__main__":

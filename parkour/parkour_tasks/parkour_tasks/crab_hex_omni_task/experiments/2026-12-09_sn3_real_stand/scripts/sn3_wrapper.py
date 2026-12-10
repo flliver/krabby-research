@@ -278,6 +278,11 @@ class LeadServo:
             "drive_s_sum": torch.zeros((n, 12), device=d),
             "cuts": torch.zeros((n, 12), dtype=torch.long, device=d),
             "delay_sum": torch.zeros((n, 12), device=d),
+            # AUDIT-TRAIL 21 diagnostics (no effect on the plant): driven ticks, and those where fw3's ramp target
+            # min(|error|, L) would sit below the modelled PWM / below 60
+            "driven_ticks": torch.zeros((n, 12), dtype=torch.long, device=d),
+            "driven_ticks_err_lt_pwm": torch.zeros((n, 12), dtype=torch.long, device=d),
+            "driven_ticks_err_lt_60": torch.zeros((n, 12), dtype=torch.long, device=d),
         }
 
     def reset(self, ids, out0):
@@ -455,6 +460,11 @@ class LeadServo:
         driving = (self.state == WAIT) | (self.state == MOVE)
         self.t_drive = torch.where(driving, self.t_drive + dt, self.t_drive)
         self.pwm = torch.where(driving, torch.minimum(self.L, (PWM_RAMP_PER_S * (self.t_drive - PWM_LATENCY_S)).clamp_min(0.0)), torch.zeros_like(self.pwm))
+        dv = self.driven()
+        e_abs = (self.goal - self.out).abs()
+        self.stats["driven_ticks"] += dv.long()
+        self.stats["driven_ticks_err_lt_pwm"] += (dv & (e_abs < self.pwm)).long()
+        self.stats["driven_ticks_err_lt_60"] += (dv & (e_abs < 60.0)).long()
         return self.out
 
     def driven(self):
