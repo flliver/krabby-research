@@ -75,3 +75,21 @@ from 93128968 (contains dcb270af). Nothing pushed or merged; nothing touches the
   saturation. Teacher in the 50-Hz path: pitch 0.1-0.2 deg vs res0 4.5 deg. Eval -> goldens -> ONNX chain on the
   smoke checkpoint: runner rows from lines vs sim 1.7e-6, ONNX vs torch CPU 5e-6, opset 17. 72 s/iter at 1024 envs.
   Envelope clamps and pause windows fire in every rollout (clamps / pauses counted per env, smoke + train logs).
+- 2026-12-10 ~11:50 host fix list r1 (HOST_FIXLIST_step4_r1.md, sha 378e36db...) replaces the HOLD-NOTE. Item 1 done
+  (17dc59f5): q(h) refit with the knee points in map k; reproduces the list's expected values (delta 2.815 in, u
+  0.3707 - 0.2857 (h - 0.8), 0.812 m -> hip 541.29 / knee k 304.23, h_cmd 550.16 / 309.07, h_start 450.55 / 260.06;
+  hips move <= 0.66 count); row 3 in one frame -2.41 / -3.64 (k frame, target 307.87; out frame 315.06 vs 318.7),
+  leave-one-out (no RUN-SU up 6) -2.54 / -3.99; knee round trip mean -0.27, points -5.46..+3.02: pass.
+- **train_v1 (started 10:51) = OLD BASIS, VOID**: committed q (knees ~10 counts out), toe-relative floors at every
+  table, b_in at the defaults. Not exported, not a warm start; logs kept in outputs/omni_plan/sn3_real/train_v1. Same
+  for every step-5 smoke before this entry (teach_*, t_smoke*, e_smoke).
+- **Nick round 3a (2026-12-10, AskUserQuestion in this session):**
+  - floor rule: WORLD floors from the 23.5-in fit, clearance = fit - (23.5 - table) in, clamped at 0 (a toe at or
+    inside its floor rests exactly on it at the hover); the spread / training range restated on this basis = the
+    world floor +-25 mm per leg, bounded so no toe starts inside its floor (clamp at the env's own hover toe).
+  - corner gaps: use the MEAN gap only; the per-corner bands are "do not compare"; 8b scores on the mean gap and the
+    IMU tilt; the accepted floor fit stands (no lever refit).
+  - warm start: keep H19 SH model_5000; train_v1 stops when the first corrected GPU job is ready.
+  - PWM-150: accept the knee air-c shortfall (robot FLKL 0.65, MLKL 0.35, RRKL 1.30 vs ~0.1); knee air c is no 8b
+    trigger; the end-stop cause stays untested.
+  - told: q(h) changes with the knee fix (row 3 -2.4 / -3.6 in one frame; +6.7 of +-8 as committed).

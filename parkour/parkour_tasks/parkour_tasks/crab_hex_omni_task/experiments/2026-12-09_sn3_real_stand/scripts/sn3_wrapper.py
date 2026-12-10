@@ -21,7 +21,10 @@ What it models (SIM-MATCH rows 4-10, PLAN section 3; every number cites its row)
   goal at L every 1.0 s with a fresh delay; it clears when it moves, or when its goal comes back within SKIP; a joint not
   cleared 10 s after its first trip raises ``stop_flag`` (a plant-driven stop). The L1 plant has no force stall: only
   the delay draws can trip (PLAN's known gap).
-* The modelled DRIVE PWM for current sense (row 20): 0 before the T write, then a 5-per-10-ms ramp to L
+* The modelled DRIVE PWM for current sense (row 20; AUDIT-TRAIL 21): fw3's error is to its T target, which the
+  runner's lead servo sets to out + dir x L and re-sends while the joint runs, so fw3 drives at about L (robot gate-1
+  pwm_max median 148 at L 150 on moves < 30 counts); the model holds L where the robot reads L less the travel
+  since the last T line. 0 before the T write, then a 5-per-10-ms ramp to L
   (row 8) after a T-write latency, L while driven, 0 from the stop; ``driven`` = the T write + DRIVEN_AFTER_S
   (0.234 s, the robot's measured delay; row 20 said 0.12 s, Nick 2026-12-10) to the stop.
 
@@ -278,11 +281,6 @@ class LeadServo:
             "drive_s_sum": torch.zeros((n, 12), device=d),
             "cuts": torch.zeros((n, 12), dtype=torch.long, device=d),
             "delay_sum": torch.zeros((n, 12), device=d),
-            # AUDIT-TRAIL 21 diagnostics (no effect on the plant): driven ticks, and those where fw3's ramp target
-            # min(|error|, L) would sit below the modelled PWM / below 60
-            "driven_ticks": torch.zeros((n, 12), dtype=torch.long, device=d),
-            "driven_ticks_err_lt_pwm": torch.zeros((n, 12), dtype=torch.long, device=d),
-            "driven_ticks_err_lt_60": torch.zeros((n, 12), dtype=torch.long, device=d),
         }
 
     def reset(self, ids, out0):
@@ -460,11 +458,6 @@ class LeadServo:
         driving = (self.state == WAIT) | (self.state == MOVE)
         self.t_drive = torch.where(driving, self.t_drive + dt, self.t_drive)
         self.pwm = torch.where(driving, torch.minimum(self.L, (PWM_RAMP_PER_S * (self.t_drive - PWM_LATENCY_S)).clamp_min(0.0)), torch.zeros_like(self.pwm))
-        dv = self.driven()
-        e_abs = (self.goal - self.out).abs()
-        self.stats["driven_ticks"] += dv.long()
-        self.stats["driven_ticks_err_lt_pwm"] += (dv & (e_abs < self.pwm)).long()
-        self.stats["driven_ticks_err_lt_60"] += (dv & (e_abs < 60.0)).long()
         return self.out
 
     def driven(self):

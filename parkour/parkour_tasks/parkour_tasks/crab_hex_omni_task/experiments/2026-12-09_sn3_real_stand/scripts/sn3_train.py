@@ -344,9 +344,10 @@ def run(o, app_args, want, KIT) -> int:  # noqa: C901, PLR0915 - one linear Kit 
         u_air = (isg.a_type * f_air).clamp_min(ISM.U_MIN)
         tcs.b_out = ((isg.b100 * (110.0 / 100.0) ** isg.alpha * (1.0 + u_air) - 0.5) * D["b_err"]).clamp_min(0.5)
         tcs.p_out = torch.full_like(tcs.b_out, 110.0)
-        tcs.b_in, tcs.p_in = b_in0.clone(), p_in0.clone()
+        tcs.b_in, tcs.p_in = R0.seed_in(torch, sc, isg, ISM, D["b_err_in"])
         toe0 = sc.toe_bottom_z()
-        floors = toe0 - D["clear_in"] * IN
+        clear_eff = R0.floor_clear_in(D["clear_in"], table_in)    # world floors (Nick round 3a)
+        floors = toe0 - clear_eff * IN
         f_leg = floors.mean(dim=1, keepdim=True) - floors
         sc.place_pads(ids_all, floors)
         for _ in range(int(round(PADS_S / dt))):
@@ -431,7 +432,7 @@ def run(o, app_args, want, KIT) -> int:  # noqa: C901, PLR0915 - one linear Kit 
         label_end = torch.zeros((N, 12), device=dev)
         for kt in range(n_ticks):
             tn = kt * dt
-            h_lim = torch.minimum(h_start + float(o.rate) * tn, h_cmd)
+            h_lim = torch.minimum(h_start + float(o.rate) * (tn + dt), h_cmd)    # step-first (fix r1 item 11)
             cs_legs = tcs.leg_values()
             row = robs.build(h_lim, cs_legs, last_a)
             with torch.no_grad():

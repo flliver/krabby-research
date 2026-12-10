@@ -188,7 +188,7 @@
  },
  "current_sense": {
   "file": "sn3_cs.py",
-  "sha256": "9e8c63a057e94ed443285caf7f9cf7e1aaa9779bf1a74ff5db679db37e8cc1bf",
+  "sha256": "f7d97d7dda86e92d36c3648ca98b6874e131c084bfa18e2b034153e607ce3bc8",
   "alpha": {
    "HL": 0.35,
    "KL": 0.6,
@@ -208,7 +208,8 @@
     "value": 0.234,
     "status": "Nick 2026-12-10 (robot measured)"
    }
-  }
+  },
+  "signature": "CurrentSense(*, alpha=None, g=1.5, seeds_out=None, seeds_in=None) (keyword-only)"
  },
  "res0_bands": {
   "file": "res0_bands.json",

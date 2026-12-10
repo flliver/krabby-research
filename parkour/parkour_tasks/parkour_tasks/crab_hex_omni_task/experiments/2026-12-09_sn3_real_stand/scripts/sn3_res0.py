@@ -9,7 +9,8 @@ row 10) at L 150 on all twelve, from the run-like start, exactly as PLAN section
   the floors under each toe at the fitted clearances (Nick 2026-12-10 accepted the L1 fit: STEP4_REPLAY.md 3b);
 * step N: h_lim starts at h_start = table + 0.15875 m root and ramps at 0.005 m/s to h_cmd = table + 3 in belly
   (+ 0.15875 m); the runner's goal tick is 9.2 Hz; tick k's goal uses h_lim before that tick's limiter step
-  (limiter_step_first = False: tick 0 drives q18(h_start)); T_end = 5 s after h_lim reaches h_cmd (PROPOSED);
+  (limiter step-first per 0.02-s net tick: tick k uses h_lim = min(h_start + 0.005 x 0.02 (k + 1), h_cmd); a goal
+  tick sends q18 of that tick's h_lim); step N ends (h_cmd - h_start) / rate + T_end (5 s, Nick) after its first tick;
 * then J0 (every joint stops, PWM 0) and the 60-s hold.
 
 Envs: ``--n-nominal`` at the accepted L1 cell (159.3 kg, play 7 mm, per-leg kv, fitted clearances, tilt 2.6 / 0, homes
@@ -82,6 +83,31 @@ class QMap:
         return torch.cat([qh[:, None].expand(-1, 6), qk[:, None] * side[None, :]], dim=1).float()
 
 
+FIT_TABLE_IN = 23.5      # the L1 floor fit's table (sn3_replay TABLE_IN): its clearances are from the 23.5-in hover
+P_SEED_IN = 150.0        # the IN seeds' P0 (sn3_cs SEED_IN_DEFAULT: the robot's C SEEK 150)
+
+
+def floor_clear_in(clear_fit_in, table_in):
+    """World-fixed floors (Nick round 3a, 2026-12-10): the clearance below the hover toes at table ``table_in`` (in,
+    scalar or (N,)) = the 23.5-in-basis clearance - (23.5 - table), clamped at 0 (a toe at or inside its floor rests
+    exactly on it). (N, 6) inches."""
+    import torch  # noqa: PLC0415
+
+    t = torch.as_tensor(table_in, dtype=clear_fit_in.dtype, device=clear_fit_in.device)
+    if t.dim() == 1:
+        t = t[:, None]
+    return (clear_fit_in - (FIT_TABLE_IN - t)).clamp_min(0.0)
+
+
+def seed_in(torch, sc, isg, ISM, b_err_in):
+    """IN seeds like the OUT seeds (fix list r1 item 4): the sim's own level at P0 150 at the hanging rod load along IN,
+    less the 0.5-count integer-frame floor bias, times the env's own U(0.85, 1.15) error (SIM-MATCH row 20)."""
+    f_in = sc.force_along_over_rated(-torch.ones_like(isg.b100))
+    u_in = (isg.a_type * f_in).clamp_min(ISM.U_MIN)
+    b = ((isg.b100 * (P_SEED_IN / 100.0) ** isg.alpha * (1.0 + u_in) - 0.5) * b_err_in).clamp_min(0.5)
+    return b, torch.full_like(b, P_SEED_IN)
+
+
 def draw_plant(torch, N, n_nom, gen, device):
     """Per-env plant draws (see the module doc). Returns a dict of (N, ...) tensors + the nominal mask."""
     def U(shape, lo, hi):
@@ -98,13 +124,16 @@ def draw_plant(torch, N, n_nom, gen, device):
         "kv": torch.where(nm, kv_n, U((N, 6), 4000.0, 8000.0)),
         "play_h": torch.where(nm, torch.full((N, 6), L1_CELL["play"]), U((N, 6), 0.0, 7.0)),
         "play_k": torch.where(nm, torch.full((N, 6), L1_CELL["play"]), U((N, 6), 0.0, 7.0)),
-        "clear_in": torch.where(nm, clr_n, (clr_n + U((N, 6), -25.0, 25.0) / 25.4).clamp_min(0.0)),
+        # floor clearances on the 23.5-in fit basis (the world floor; Nick round 3a): unclamped here, placed by
+        # floor_clear_in() at the env's own table (clamped at 0 there)
+        "clear_in": torch.where(nm, clr_n, clr_n + U((N, 6), -25.0, 25.0) / 25.4),
         "hover_d": torch.where(nom[:, None], torch.zeros(N, 12), U((N, 12), -10.0, 10.0)),
         "home_h": torch.where(nm, torch.zeros(N, 6), U((N, 6), -3.0, 3.0)),
         "home_k": torch.where(nm, torch.zeros(N, 6), U((N, 6), -20.0, 5.0)),
         "tilt_pitch": torch.where(nom, torch.full((N,), TILT_NOMINAL[0]), U((N,), 1.5, 3.5)),
         "tilt_roll": torch.where(nom, torch.full((N,), TILT_NOMINAL[1]), U((N,), -1.0, 1.0)),
         "b_err": torch.where(nom[:, None], torch.ones(N, 12), U((N, 12), 0.85, 1.15)),
+        "b_err_in": torch.where(nom[:, None], torch.ones(N, 12), U((N, 12), 0.85, 1.15)),
     }
     return {k: v.to(device) for k, v in d.items()}
 
@@ -281,8 +310,10 @@ def run(o, app_args, want, KIT) -> int:  # noqa: C901 - one linear Kit script
     P_SEED = 110.0
     tcs.b_out = ((isg.b100 * (P_SEED / 100.0) ** isg.alpha * (1.0 + u_air) - 0.5) * D["b_err"]).clamp_min(0.5)
     tcs.p_out = torch.full_like(tcs.b_out, P_SEED)
+    tcs.b_in, tcs.p_in = seed_in(torch, sc, isg, ISM, D["b_err_in"])
     toe0 = sc.toe_bottom_z()
-    floors = toe0 - D["clear_in"] * IN
+    clear_eff = floor_clear_in(D["clear_in"], o.table_in)
+    floors = toe0 - clear_eff * IN
     # the teacher's privileged per-leg offset: a leg over a lower floor follows a higher h (a longer leg); zero-mean,
     # so the commanded rise is unchanged on average
     f_leg = floors.mean(dim=1, keepdim=True) - floors
@@ -307,6 +338,7 @@ def run(o, app_args, want, KIT) -> int:  # noqa: C901 - one linear Kit script
     n_steps_H = int(round(float(o.hold) / dt))
     gaps0 = sc.corner_gaps()
     r0, p0 = sc.roll_pitch()
+    lf_start = sc.load_frac(D["mass"]).clone()               # starting toe loads (FL / RR on floors)
     z0 = sc.robot.data.root_pos_w[:, 2].clone()
     out_start = servo.out.clone()
     goal0 = maps.action_to_out(qmap(torch.full((N,), h_start, device=dev)))
@@ -344,11 +376,11 @@ def run(o, app_args, want, KIT) -> int:  # noqa: C901 - one linear Kit script
         tn = t_sim[0] - t_start_N
         kk = int(math.floor(tn / g_dt + 1e-9))
         goal = None
+        h_lim = min(h_start + float(o.rate) * dt * (i + 1), h_cmd)       # per net tick, step-first (fix r1 item 11)
+        if h_lim >= h_cmd and t_reach is None:
+            t_reach = tn
         if kk != k_goal:
             k_goal = kk
-            h_lim = min(h_start + float(o.rate) * kk * g_dt, h_cmd)      # tick k uses h_lim before its step
-            if h_lim >= h_cmd and t_reach is None:
-                t_reach = tn
             base = qmap(torch.full((N,), h_lim, device=dev))
             goal = maps.action_to_out(base)
             if bool(is_t.any()):
@@ -412,8 +444,9 @@ def run(o, app_args, want, KIT) -> int:  # noqa: C901 - one linear Kit script
         "env_vars": want, "import_roots": roots, "compose_notes": notes, "front": front, "terrain": terr,
         "corner_labels": sc.corner_labels, "dt": dt, "N": N, "seed": o.seed, "joints": list(W.JOINTS),
         "args": vars(o), "l1_cell": L1_CELL, "h_start": h_start, "h_cmd": h_cmd, "t_ramp_s": t_ramp,
-        "t_reach_s": t_reach, "t_N_s": t_N, "goal_hz": o.goal_hz, "limiter_step_first": False,
+        "t_reach_s": t_reach, "t_N_s": t_N, "goal_hz": o.goal_hz, "limiter_step_first": True,
         "draws": {k_: v.cpu().tolist() for k_, v in D.items()},
+        "clear_eff_in": clear_eff.cpu().tolist(), "fit_table_in": FIT_TABLE_IN, "lf_start_N": lf_start.cpu().tolist(),
         "executors": execs, "env_executor": ex_name, "env_deadband": ex_db.cpu().tolist(), "n_draw": n_draw,
         "f_leg_m": f_leg.cpu().tolist(), "I_cl_end_m": I_cl.cpu().tolist(), "t_touchdown_s": t_td.cpu().tolist(),
         "teacher_res_absmean_by_tick": res_log[::10],

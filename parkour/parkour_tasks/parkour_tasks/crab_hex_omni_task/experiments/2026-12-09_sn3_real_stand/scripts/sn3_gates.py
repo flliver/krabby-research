@@ -133,10 +133,6 @@ def main(argv=None) -> int:
         "joints_paused_at_T_end_student": int(np.array(r["paused_at_T_end"])[sn].sum()),
         "joints_paused_at_T_end_control": int(np.array(r["paused_at_T_end"])[cn].sum()),
         "paused_at_T_end_rule": "a joint still paused at T_end is NOT a plant stop (the stop flag needs 10 s of pause inside step N); it is counted here",
-        "audit21_driven_share_err_lt_pwm": float(np.array(r["stats_N"]["driven_ticks_err_lt_pwm"])[S].sum()
-                                                 / max(1, np.array(r["stats_N"]["driven_ticks"])[S].sum())),
-        "audit21_driven_share_err_lt_60": float(np.array(r["stats_N"]["driven_ticks_err_lt_60"])[S].sum()
-                                                / max(1, np.array(r["stats_N"]["driven_ticks"])[S].sum())),
         "all_draws_policy_stops": int(pol_stop.sum()), "all_draws_plant_stops_student": int(stop[S].sum()),
         "all_draws_plant_stops_control": int(stop[C].sum()),
         "all_draws_pauses_per_run_student": float(pauses[S].sum(1).mean()),

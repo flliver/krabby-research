@@ -1,4 +1,4 @@
-"""REQ sn3: the SHARED current-sense function (IO-MAP row 83-88). Numpy + stdlib only; the laptop runner imports this
+"""REQ sn3: the SHARED current-sense function (IO-MAP row 83-88). Stdlib only; the laptop runner imports this
 file unchanged, and the sim feeds its synthetic IS frames through the same class (SIM-MATCH row 20).
 
 Per joint j, on every telemetry frame of j's board (``update``):
@@ -45,10 +45,10 @@ K_LR_KNEE = 8
 #: + pwm (pwmR, extend) moves a hip OUT and a knee IN (bundle README 5.5)
 OUT_PWM_SIGN = {"HL": +1.0, "KL": -1.0}
 
-#: PROPOSED (sn3 step 4 fit, per joint class): IS ~ PWM^alpha from the L 110 air IN moves vs the C SEEK 150 strokes
+#: Nick 2026-12-10 (sn3 step 4 fit, per joint class): IS ~ PWM^alpha from the L 110 air IN moves vs the C SEEK 150 strokes
 #: (P3 m7.out, reproduced): hips median ratio 1.13 -> 0.35, knees 1.25 -> 0.60
 ALPHA = {"HL": 0.35, "KL": 0.60}
-G = 1.5                      # PROPOSED (IO-MAP row 83-88, ASSUMED there)
+G = 1.5                      # Nick 2026-12-10 (IO-MAP row 83-88, ASSUMED there)
 C_OFFSET = 0.1
 C_MAX = 1.5
 GATE_T0 = 0.10
@@ -83,11 +83,16 @@ def gate(t_d: float) -> float:
 def seed_from_stretch(t, is_, pwm, en, joint: str, min_frames: int = SEED_MIN_FRAMES):
     """(B0, P0) from one uncurl's frames (lists, one entry per frame of that joint): the mean IS and the mean |pwm| over
     its gate-1 frames (driven, t_d >= 0.40 s, same stretch as the first driven frame). None if fewer than
-    ``min_frames`` gate-1 frames (keep the default)."""
+    ``min_frames`` gate-1 frames (keep the default). The stretch must move the joint OUT (pwm sign = OUT_PWM_SIGN of
+    its type), else ValueError; en and pwm are coerced as :meth:`CurrentSense.update` does."""
+    if joint not in JOINTS:
+        raise ValueError(f"unknown joint {joint!r}")
+    out_sign = OUT_PWM_SIGN[joint_type(joint)]
     t0 = None
     sgn = 0.0
     sel_is, sel_p = [], []
     for ti, ii, pi, ei in zip(t, is_, pwm, en):
+        pi, ei = float(pi), int(ei)
         drv = ei == 1 and abs(pi) >= DRIVEN_PWM
         if not drv:
             if t0 is not None:
@@ -95,6 +100,8 @@ def seed_from_stretch(t, is_, pwm, en, joint: str, min_frames: int = SEED_MIN_FR
             continue
         s = math.copysign(1.0, pi)
         if t0 is None:
+            if s != out_sign:
+                raise ValueError(f"{joint}: the stretch moves IN (pwm sign {s:+.0f}); seeds come from an OUT uncurl")
             t0, sgn = ti, s
         elif s != sgn:
             break
@@ -147,6 +154,8 @@ class CurrentSense:
             s.reset()
 
     def set_seed(self, joint: str, direction: str, B: float, P0: float):
+        if joint not in self.st:
+            raise ValueError(f"unknown joint {joint!r}")
         if direction not in ("out", "in"):
             raise ValueError(f"direction {direction!r}")
         if not (B > 0 and P0 > 0):

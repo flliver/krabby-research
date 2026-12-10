@@ -183,7 +183,7 @@ def main(argv=None) -> int:
             while li < len(lines) and lines[li][0] <= t_tick:
                 lr.feed(lines[li][0], lines[li][1])
                 li += 1
-            h_lim = min(h_start + o.rate * kt * dt, h_cmd)
+            h_lim = min(h_start + o.rate * (kt + 1) * dt, h_cmd)   # step-first
             row = lr.build(h_lim, last_a)
             sim_row = tk["obs"][gi].numpy()
             e["obs_runner_vs_sim"] = max(e["obs_runner_vs_sim"], float(np.abs(row - sim_row).max()))
@@ -213,7 +213,7 @@ def main(argv=None) -> int:
                                   "feed every line with t_rx <= a tick's t before that tick; seeds before the first "
                                   "line; obs = the runner row BEFORE the ONNX's mask and estimator write; a_stand "
                                   "= q18(h_lim) + deadband(clamp(a_net[6:], +-1), 0.25), cams 0; tick 0 uses "
-                                  "h_lim = h_start and last action 0",
+                                  "h_lim = min(h_start + 0.005 x 0.02, h_cmd) (step-first) and last action 0",
                          "sim_draws": draws},
                "lines": lines, "ticks": tick_out,
                "replay_max_abs": e}
@@ -280,8 +280,10 @@ def write_keys(out: Path, ev: dict, ck: dict, report: dict, o, CS, W):
         "command_rise_in": [2.0, 4.0], "command_rule": "h_cmd = h_start + rise (in) x 0.0254, rise in [2, 4] belly inches, "
                                                        "fixed for step N; h_start = table_in x 0.0254 + 0.15875 m",
         "t_end_s": 5.0,
-        "limiter_rate_m_s": float(o.rate), "limiter_step_first": False,
-        "limiter_rule": "tick k (0.02 s apart) uses h_lim_k = min(h_start + 0.005 x 0.02 k, h_cmd); tick 0 uses h_start",
+        "limiter_rate_m_s": float(o.rate), "limiter_step_first": True,
+        "limiter_rule": "STEP-FIRST, as the trainer runs: tick k (0.02 s apart, k = 0 at step N's first tick) uses h_lim_k = "
+                        "min(h_start + 0.005 x 0.02 (k + 1), h_cmd) (sh_core's order). (Step-last would be "
+                        "min(h_start + 0.005 x 0.02 k, h_cmd); not used.) Re-exported at DONE if the trainer changes",
         "goal_rule": "each T line (>= 0.10 s apart; 0.109 s in training) sends the PREVIOUS tick's a_stand[6:18] -> "
                      "hw1124 angle -> out counts as the 12 goals; envelope clamp per IO-MAP section 2",
         "n0_band": {"joints": n0.get("joints"), "lo": n0.get("lo"), "hi": n0.get("hi"), "n0_band_units": "action",
@@ -327,8 +329,8 @@ def write_keys(out: Path, ev: dict, ck: dict, report: dict, o, CS, W):
         "Q-BODYHIP": "E 17-28 and E 41-52 all 0: Body_Hip at its cam-0 crank value IS 0 (crank atan2(K sin 0, 1 + K cos 0) "
                      "= 0, and every Body_Hip / CamShaft default is 0; sn3_train --mode probe).",
         "Q-SCAN": "clip(h_lim - 0.3, -1, 1) every tick, from the limited command (not the raw command, not held).",
-        "Q-HIST": "Yes: tick 0 sees zeros; ticks 0 and 1 refill all 10 frames; limiter_step_first False (tick 0 uses "
-                  "h_lim = h_start).",
+        "Q-HIST": "Yes: tick 0 sees zeros; ticks 0 and 1 refill all 10 frames; limiter_step_first TRUE (tick 0 uses "
+                  "h_lim = min(h_start + 0.005 x 0.02, h_cmd)).",
         "Q-TILE": "(0, 1) 'flat': the sn3 env itself reads (0, 1) on every env (probe), and the fine-tune fed (0, 1).",
         "Q-RIGHTKNEE": "maps.json takes LEFT-convention knee angles for every leg; the runner negates the right knees "
                        "(FR, MR, RR) in E 35-40 / E 59-64 and in action cols 13, 15, 17.",
