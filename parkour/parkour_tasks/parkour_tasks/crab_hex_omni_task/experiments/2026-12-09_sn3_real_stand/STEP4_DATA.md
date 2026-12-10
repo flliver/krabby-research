@@ -32,9 +32,9 @@ byte-identical to r1.
 |---|---|---|
 | `exports/step4/q_table.json` | 6fe94e38022a1f53 | q(h), root h 0.700-0.900 m, on a 0.5-mm grid (401 rows): h, q_hip, q_knee_left (action units), **hip out counts, knee MAP k** (robot knee out = k - 785 + S[leg]). Clamp h to the range. Also holds the knee S table, the round-trip check, row 3 and the per-leg top pose |
 | `exports/step4/maps.json` | eaa10554facf60f6 | count <-> angle per joint TYPE (hip 0..1069 out from the curl switch; knee k = out + 785 - S[leg]), defaults, local slopes. The knee's `valid_counts` is [0, 785], the map's frame. But the plant's knee rod window is [0, 779], and on legs with S > 785 (FR, ML, MR, RL, RR) the curl end has negative k. So clamp k to [0, 779] |
-| `exports/step4/step4_keys.json` | a8c8d40e64a707f9 | section 5's keys (section 2) |
+| `exports/step4/step4_keys.json` | b3cc8ffa547f216e | section 5's keys (section 2) |
 | `exports/step4/sn3_cs.py` | f7d97d7dda86e92d | the shared current-sense function (stdlib only), identical to `scripts/sn3_cs.py` that the sim runs |
-| `exports/step4/res0_bands.json` | 8956f4d7747f729e | the residual-0 re-run's bands: the 8b set and its trigger list (`eightb`), the reader and selection rules, the no-data rows, the T_end evidence, the first-jump counts, the per-quantity reference bands. Built by `scripts/sn3_step4_bands_export.py` from `scripts/sn3_res0_read.py` + `scripts/sn3_bands8b.py` |
+| `exports/step4/res0_bands.json` | bd9bbeadf7eec5f8 | the residual-0 re-run's bands: the 8b set and its trigger list (`eightb`), the reader and selection rules, the no-data rows, the T_end evidence, the first-jump counts, the per-quantity reference bands. Built by `scripts/sn3_step4_bands_export.py` from `scripts/sn3_res0_read.py` + `scripts/sn3_bands8b.py` |
 | `results/step4_res0/RES0.md` | | the re-run: what runs, the band table, the reading |
 | `results/step4_replay/STEP4_REPLAY.md` | | the sim-real plant (L1) and the section 2 replay of 12-07, RUN-Q |
 | `CHARTER.md`, `HOST_FIXLIST_step4_r1.md` | | the job log; the host's fix list r1 |
@@ -116,7 +116,8 @@ PLAN section 3's step N with residual 0 in the L1 plant: 16 nominal envs (the ro
 * **Reader rules:**
   - **value:** each c / E row's value is the per-run median over the selected frames;
   - **t:** runs from step N's first T write to step N's end (J0);
-  - **tilt change:** from step N's first tick to J0, in the firmware frame (= -sim);
+  - **tilt change:** in the sim, the change between two single, noise-free states: the state before step N's first tick and the state at J0, in the firmware frame (= -sim). On the robot: END - PRE on 1-s medians, END the second ending at the J0 write, PRE the second ending at step N's first T write (also the runner's stop reference) (host reading, open with Nick (Q-TILT-SCORE));
+  - **180-degree rule:** it applies to the network's E 0-4 only. The tilt rows are compared in firmware-frame degrees, not negated;
   - **gate:** sn3_cs.gate(t - the first driven frame of the stretch), the same as `CurrentSense.st[j].g`.
 * **Selection rules.** They are robot-observable; the sim's toe load only checks them.
   - **LIFT rows:** gate = 1 and t >= 3.0 s, per joint. For E: either joint of the leg at gate = 1.
@@ -130,7 +131,7 @@ PLAN section 3's step N with residual 0 in the L1 plant: 16 nominal envs (the ro
 |---|---|---|---|---|
 | mean typed corner gap (in) | 2.57 .. 2.68 | 3.51 .. 4.47 (min 3.35, max 4.72) | **2.31 .. 3.125** (inclusive) | bottom: nominal min - 0.25 in (3b); top: Nick 3b-2 (the q(h) target + half a ruler step). The typed mean of four corners read to 0.25 in moves in 1/16-in steps: a typed mean <= 2.25 or >= 3.1875 (four-corner sum >= 12.75 in) trips |
 | roll change, firmware frame (deg) | +1.47 .. +1.66 | +0.56 .. +1.86 | **+0.56 .. +1.87** | union rule |
-| pitch change, firmware frame (deg) | -2.21 .. -1.44 | -5.38 .. +0.57 | **-4.0 .. +0.58** | union rule, cut at the 4° IMU stop (the stop fires first beyond it). 22 % of spread envs (25 of 112) are past -4° at step N's end, and 41 % cross it in some 0.1-s sample during step N; 0 of 16 nominal |
+| pitch change, firmware frame (deg) | -2.21 .. -1.44 | -5.38 .. +0.57 | **-4.0 .. +0.58** | union rule, cut at the 4° IMU stop (the stop fires first beyond it). 22 % of spread envs (25 of 112) are past -4° at step N's end. On the runner's statistic (1-s medians of max(\|droll\|, \|dpitch\|) > 4), 38 of 112 spread envs (34 %) stop, 0 of 16 nominal (worst d 2.41°); 13 of the 38 would have ended inside the band. Raw 0.1-s samples: 46 of 112 (41 %) cross -4° |
 | clamps per run | 0 | 0 | **0** | union rule |
 | lift c RRHL / RLHL | 0.87 .. 1.01 / 0.62 .. 0.75 | 0.46 .. 1.45 / 0.34 .. 1.21 | **0.46 .. 1.45 / 0.33 .. 1.22** | union rule, lift selection (loaded samples 100 % / 96 %) |
 | lift E 83-88 RR / RL | +0.37 .. +0.51 / +0.12 .. +0.25 | -0.07 .. +0.95 / -0.18 .. +0.71 | **-0.08 .. +0.95 / -0.19 .. +0.72** | union rule, lift selection (loaded 100 % / 96 %) |
@@ -149,7 +150,7 @@ PLAN section 3's step N with residual 0 in the L1 plant: 16 nominal envs (the ro
 Not triggers (reported on the robot run):
 - **root rise:** sim only (nominal 2.47-2.59 in; spread p5-p95 3.37-4.34, min 3.17, max 4.64). The robot cannot measure it.
 - **corner gaps FL / FR / RL / RR:** do not compare. The tape-mark lever is unknown (Nick 3a: mean gap only).
-- **pauses:** no band. Pauses are rare in L1 (no force stall; 0.09 % of starts). Envs with a pause: 1 of 16 nominal (MLKL) and 11 of 112 spread. The per-joint reference bands are [0, 0], except MLKL [0, 1]. Every robot pause goes to Nick with its far-hip share, and so does a joint still paused at J0 (AUDIT-TRAIL 20's 8b half; host fix list r2 B4 / C (the early-end widening: the host's recheck of 88ff630d); Nick told 12-10 13:31 EST (the job showed him the scope and the IMU-stop part at 13:07)).
+- **pauses:** no band. Pauses are rare in L1 (no force stall; 0.09 % of starts). Envs with a pause: 1 of 16 nominal (MLKL) and 11 of 112 spread. The per-joint reference bands are [0, 0], except MLKL [0, 1]. Every robot pause goes to Nick as a per-pause list (joint, step-N time, start out -> goal, breakaway or creep, window, re-drives, how and when it cleared) with the counts 'f far-hip of k hip pauses; m pauses in all' ('n/a' when k = 0). Far-hip = a hip breakaway trip whose move started at out > 558 (the 0.5-s window; whole counts, so 559 or more), either direction. A creep trip is never far-hip. A joint still paused at J0 goes to Nick the same way. The sim's 3 far-hip pauses (res0_v4, host reading) are downward corrections at the top: start out 558.39-558.91, goal 550.16, at about 16 s; in whole counts at most 1 of them is far-hip; the hip delay law they trip on was fitted to upward L-150 breakaways only. (Joint at J0: AUDIT-TRAIL 20's 8b half; host fix list r2 B4 / C (the early-end widening: the host's recheck of 88ff630d); Nick told 12-10 13:31 EST (the job showed him the scope and the IMU-stop part at 13:07)).
 - **first-jump c MLHL / MLKL:** reference only (Nick 3b-2).
   - MLHL: 64 % air; nominal 0.05-0.29, spread p95 0.41.
   - MLKL: 69 % air; nominal 0.00-0.18, spread p95 0.36.
@@ -162,7 +163,7 @@ Not triggers (reported on the robot run):
 
 **Any trigger out of band (clamps included) is not a stop.** Main reports it to Nick before step 9, and he decides (PLAN-DRAFT:77, which lists rise, tilt change, pauses and E 83-88; clamps are the host's reading).
 
-**A step N that ends early** (the IMU stop, the 10-s pause clear-timeout of PLAN-DRAFT:109, or ERR) goes to Nick with its cause; an IMU stop also counts as an out-of-band tilt. Its gap, roll and lift rows are reported, not scored: the bands were built from full-length runs. The pitch cut follows the runner's actual step-N IMU threshold, ASSUMED to be about 4° until step 7. (host fix list r2 B4 / C (the early-end widening: the host's recheck of 88ff630d); Nick told 12-10 13:31 EST (the job showed him the scope and the IMU-stop part at 13:07).)
+**A step N that ends early** (the IMU stop, the 10-s pause clear-timeout of PLAN-DRAFT:109, or ERR) goes to Nick with its cause; an IMU stop also counts as an out-of-band tilt. Its gap, roll and lift rows are reported, not scored: the bands were built from full-length runs. The pitch cut follows the runner's step-N IMU rule: the laptop's runner rule of 12-10: NET_IMU_DEG = 4.0; it stops when d = max(|droll|, |dpitch|) > 4.0, strictly, on 1-s medians by time on the laptop's receive clock (at least 5 OK frames); the reference is the trailing 1-s median taken when step N's move is created, before the first T write (logged as step_N_start imu_ref); checked on every engine tick through J0 and the settle; per-joint pauses don't suspend it (stand_drive.py md5 915b0416, L408-410, L464, L2449-2461, L3276-3285, L4010, L4019, the laptop's build of record). (host fix list r2 B4 / C (the early-end widening: the host's recheck of 88ff630d); Nick told 12-10 13:31 EST (the job showed him the scope and the IMU-stop part at 13:07).)
 
 **Out-of-band expectations:** a nominal-like run falls outside none of the scored triggers. A box-like run misses at least the gap band.
 
@@ -286,7 +287,7 @@ The law:
     - pitch past -4°: 22 %, not 14 %;
     - the sim pauses rarely (not "0 by construction");
     - the deadband was never his decision;
-    - the 12-07 stand-up's pitch +0.28 / roll +1.32 lie inside the 8b bands.
+    - the 12-07 stand-up's pitch +0.28 / roll +1.30 (1-s medians) lie inside the 8b bands.
   - Told after 3b-2 (the host, 13:31 EST): the 12-07 pitch +0.28 sits 0.30° under the +0.58 top edge; the sim's nominal step N reads -1.9°.
 
 ## 9. The section 2 replay at the final settings (verify5) and RUN-Q
@@ -299,11 +300,13 @@ The law:
   - **Nick:** he had accepted L1 on "14 of 18". Told 12 of 18, and gate-time misses 11 -> 12, he kept L1 (round 3b).
 * **Independent checks:** the floors, per-leg kv and hip a_type were fitted to this same replay, so RUN-Q's mean rise and the PWM-150 point are the only checks outside the fit.
 * **RL@4 miss:** sim -0.09 against robot +0.08, on the 12-07 replay (not a step-N row). RL's lift rows are 8b triggers, so an RL reading near a band edge should be read with this residual in mind.
-* **Tilt on the robot's record:** the 12-07 stand-up moved roll +1.32 and pitch +0.28 (IMU +0.25), both inside the 8b bands.
+* **Tilt on the robot's record:** the 12-07 stand-up moved roll +1.30 and pitch +0.28 (1-s medians; IMU pitch +0.25), both inside the 8b bands.
+  - The replay does record tilt (replay.json increments d_roll_deg / d_pitch_deg). At 12-07's up 6 the sim reads firmware roll +0.61 / pitch +0.84 (replay_verify5, 8 envs) against the robot's +1.30 / +0.28: same signs, different sizes.
+  - The robot's roll moved +0.29 and +0.54° at ups 2-3 with the belly typed on the table.
   - Pitch sits 0.30° under the +0.58 top edge, while the sim's nominal step N reads -1.9°.
   - The procedures differ: per-leg goals at 23.5 on 12-07, against one q(h) pose at 23.0 in 8b.
 * **RUN-Q:** pass.
   - sim 0.81 in per up (0.76 over ups 2-5);
   - robot: the typed-gap mean is 0.81 (0.72 without up 1), and the run's summary says 0.85;
   - tolerance ±0.1 in on the mean.
-  - Tilt and drive times are not compared.
+  - Tilt and drive times are not gated.

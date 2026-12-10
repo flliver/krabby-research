@@ -10,7 +10,8 @@ Quantities (PLAN step 8b's trigger list; robot layout FL FR ML MR RL RR, firmwar
   belly-corner gaps above the table at that time, and each corner's gap;
 * d_roll_fw_deg / d_pitch_fw_deg: the body tilt change over step N (firmware frame = -sim); hold_imu_change_deg: the
   largest of |roll|, |pitch| change over the 60-s hold (PLAN section 3's pass: under 0.5 deg);
-* pauses per joint (first trips per env), with the far-hip share (hip pauses whose start was past 558); re-drives;
+* pauses per joint (first trips per env), with the far-hip share of HIP pauses (a hip breakaway trip whose move started
+  past 558; 0 of 0 reads 0.0 = n/a); re-drive trips (re-drives that tripped again; re-drives sent are not counted);
   clamps per joint (goal ticks clamped by the envelope); plant-driven stops (a joint not cleared in 10 s);
 * E 83-88 per leg (the shared function's leg value, max(hip, knee) - 0.5) and per joint c, selected by ROBOT-OBSERVABLE
   rules only (fix list r1 item 3; the robot has no toe load): t = step-N time from its first T write (tick 0), gate =

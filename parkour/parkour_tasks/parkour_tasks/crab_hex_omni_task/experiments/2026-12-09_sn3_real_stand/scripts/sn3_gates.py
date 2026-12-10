@@ -20,7 +20,7 @@ G5 run-like (the NOMINAL draws only, not the fitted-plant draws: 23.0-in table, 
    with a policy-caused step-N stop (roll / pitch change > 4 deg from step N's start; the residual at +-1 for > 1 s;
    NaN; the 60-s limit cannot fire: step N lasts t_ramp + T_end); plant-driven stops (the wrapper's stop flag: a
    pause not cleared in 10 s) no more than the control's on the same draws. Pauses reported per joint with the
-   far-hip share, no gate.
+   far-hip share (denominator: all pauses), no gate.
 G6 no onset crouch: 0 student episodes whose raw hip outputs a_net are all <= -0.08 at one tick within step N's
    first 2 s.
 
@@ -144,6 +144,7 @@ def main(argv=None) -> int:
         "pauses_by_joint_student": dict(zip(JOINTS, pauses[sn].sum(0).tolist())),
         "pauses_by_joint_control": dict(zip(JOINTS, pauses[cn].sum(0).tolist())),
         "far_hip_share_student": float(far[sn].sum() / max(1, pauses[sn].sum())),
+        "far_hip_share_student_denominator": "all pauses (0 of 0 reads 0.0 = n/a)",
         "clamps_per_run_student": float(clamps[sn].sum(1).mean()), "clamps_per_run_control": float(clamps[cn].sum(1).mean()),
         "joints_paused_at_T_end_student": int(np.array(r["paused_at_T_end"])[sn].sum()),
         "joints_paused_at_T_end_control": int(np.array(r["paused_at_T_end"])[cn].sum()),

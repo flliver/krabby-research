@@ -15,13 +15,14 @@ Rules (Nick rounds 3b / 3b-2, plus the host's reader rules):
   inclusive: [nominal min - 0.25 in, 3.125 in].
   - The top edge is Nick's (3b-2: the q(h) target plus half a ruler step), so a typed mean >= 3.1875 trips.
   - The bottom edge, 2.31, means a typed mean <= 2.25 trips.
-* root rise: sim only (the robot cannot measure it): reported, not compared.
+* root rise: sim only (the robot cannot measure it): reported, not gated.
 * corner gaps: "do not compare" (Nick 12-10: the tape-mark lever is unknown; mean gap only).
-* roll / pitch change over step N (step N's first tick -> J0, firmware frame): the union rule [min(spread p5,
+* roll / pitch change over step N (sim: the state before step N's first tick -> the state at J0, single noise-free
+  states, firmware frame; robot: END - PRE on 1-s medians, host reading, open with Nick (Q-TILT-SCORE); the 180-degree rule is for E 0-4 only): the union rule [min(spread p5,
   nominal min), max(spread p95, nominal max)]. Pitch beyond the 4-deg IMU stop tests nothing on the robot (the stop
   fires first), so the pitch band is cut at -4 / +4, and the cut is stated.
-* pauses: no band. They are rare in L1 (no force stall; the shares are in the row). Every robot pause goes to Nick
-  with its far-hip share; so does a joint still paused at J0 [host fix list r2 B4 / C (the early-end widening: the host's recheck of 88ff630d); Nick told 12-10 13:31 EST (the job showed him the scope and the IMU-stop part at 13:07)].
+* pauses: no band. They are rare in L1 (no force stall; the shares are in the row). Every robot pause
+  goes to Nick as a per-pause list (joint, step-N time, start out -> goal, breakaway or creep, window, re-drives, how and when it cleared) with the counts 'f far-hip of k hip pauses; m pauses in all' ('n/a' when k = 0). Far-hip = a hip breakaway trip whose move started at out > 558 (the 0.5-s window; whole counts, so 559 or more), either direction. A creep trip is never far-hip. The sim's 3 far-hip pauses (res0_v4, host reading) are downward corrections at the top: start out 558.39-558.91, goal 550.16, at about 16 s; in whole counts at most 1 of them is far-hip; the hip delay law they trip on was fitted to upward L-150 breakaways only. So does a joint still paused at J0 [host fix list r2 B4 / C (the early-end widening: the host's recheck of 88ff630d); Nick told 12-10 13:31 EST (the job showed him the scope and the IMU-stop part at 13:07)].
 * clamps, lift c RRHL / RLHL, lift E RR / RL: the union rule. Selection: gate = 1 (E: either joint of the leg) and
   step-N time >= 3.0 s.
 * first-jump E ML / MR: the union rule. Selection: either joint of the leg at gate > 0 (max of the hip and knee gates > 0) and t <= 1.0 s (Nick 3b-2: adopted as exported).
@@ -87,6 +88,16 @@ def main(argv=None) -> int:
     inN = np.where(z["phase"] == 1)[0]
     dp_fw = -np.degrees(z["pitch"][inN] - z["pitch"][inN[0]])
     cross = (dp_fw < -IMU_STOP_DEG).any(axis=0)
+    # the runner's statistic: 1-s trailing medians of max(|droll|, |dpitch|) vs the start, strictly > 4, through J0 + 1 s
+    R_fw, P_fw = -np.degrees(z["roll"]), -np.degrees(z["pitch"])
+    i_end = min(int(inN[-1]) + 10, R_fw.shape[0] - 1)
+    rstop = np.zeros(R_fw.shape[1], dtype=bool)
+    rdmax = np.zeros(R_fw.shape[1])
+    for kk in range(int(inN[0]), i_end + 1):
+        lo_ = max(int(inN[0]), kk - 9)
+        dd = np.maximum(np.abs(np.median(R_fw[lo_:kk + 1], 0) - R_fw[inN[0]]), np.abs(np.median(P_fw[lo_:kk + 1], 0) - P_fw[inN[0]]))
+        rdmax = np.maximum(rdmax, dd)
+        rstop |= dd > IMU_STOP_DEG
     pauses = np.asarray(res0["stats_N"]["pauses"])
     starts = np.asarray(res0["stats_N"]["starts"])
     q = {}
@@ -109,7 +120,7 @@ def main(argv=None) -> int:
              "estimates). Box plants read a MEAN GAP of p5 %.2f / p95 %.2f (min %.2f, max %.2f): all above the top edge" % (
                  b["nominal_min"], b["nominal_max"], float(np.percentile(gsp, 5)), float(np.percentile(gsp, 95)),
                  float(gsp.min()), float(gsp.max())))
-    row("rise_root_in", "sim only", None, None, "not compared (the robot cannot measure the root rise)", "sim only")
+    row("rise_root_in", "sim only", None, None, "not gated (the robot cannot measure the root rise)", "sim only")
     for c in ("FL", "FR", "RL", "RR"):
         row(f"gap_{c}_in", "-", None, None, "do not compare (Nick 12-10: mean gap only; tape-mark lever unknown)",
             "do not compare")
@@ -121,14 +132,18 @@ def main(argv=None) -> int:
         "union rule, cut at the 4-deg IMU stop", NICK, uncut=[out_lo(lo), out_hi(hi)],
         note=("the union reaches %.2f deg; below -4 deg the robot's IMU stop fires first. Spread envs past -4 deg at "
               "step N's end: %d of %d (%.0f %%); crossing -4 deg in any 0.1-s sample during step N: %d (%.0f %%); "
-              "nominal: %d of %d at the end, %d during" % (
+              "nominal: %d of %d at the end, %d during (raw 0.1-s samples). Runner statistic (1-s trailing medians of "
+              "max(|droll|, |dpitch|) from the first step-N sample, strictly > 4, through J0 + 1 s): %d of %d spread envs "
+              "stop (%.0f %%), %d of %d nominal (worst d %.2f deg); %d of the stopped would have ended inside the band" % (
                   lo, int(sp_end.sum()), int((~nom).sum()), 100 * sp_end.mean(), int(cross[~nom].sum()),
                   100 * cross[~nom].mean(), int((per_env["d_pitch_fw_deg"][nom] < -IMU_STOP_DEG).sum()), int(nom.sum()),
-                  int(cross[nom].sum()))))
+                  int(cross[nom].sum()), int(rstop[~nom].sum()), int((~nom).sum()), 100 * rstop[~nom].mean(),
+                  int(rstop[nom].sum()), int(nom.sum()), float(rdmax[nom].max()),
+                  int((rstop & ~nom & (per_env["d_pitch_fw_deg"] >= -IMU_STOP_DEG)).sum()))))
     pe = pauses.sum(1) > 0
     row("pauses_total", "-", None, None,
         "no band: rare in L1 (no force stall; %.2f %% of starts; envs with a pause: %d of %d nominal, %d of %d spread); "
-        "every robot pause, including a joint still paused at J0, goes to Nick with its far-hip share" % (
+        "every robot pause, including a joint still paused at J0, goes to Nick as a per-pause list (joint, step-N time, start out -> goal, breakaway or creep, window, re-drives, how and when it cleared) with the counts \'f far-hip of k hip pauses; m pauses in all\' (\'n/a\' when k = 0). Far-hip = a hip breakaway trip whose move started at out > 558 (the 0.5-s window; whole counts, so 559 or more), either direction. A creep trip is never far-hip. The sim's 3 far-hip pauses (res0_v4, host reading) are downward corrections at the top: start out 558.39-558.91, goal 550.16, at about 16 s; in whole counts at most 1 of them is far-hip; the hip delay law they trip on was fitted to upward L-150 breakaways only." % (
             100 * pauses.sum() / max(starts.sum(), 1), int(pe[nom].sum()), int(nom.sum()), int(pe[~nom].sum()),
             int((~nom).sum())), "report every pause")
     lo, hi = union(B["clamps_total"])

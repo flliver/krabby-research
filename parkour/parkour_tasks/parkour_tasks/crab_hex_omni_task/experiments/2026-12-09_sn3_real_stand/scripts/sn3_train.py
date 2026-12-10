@@ -835,6 +835,7 @@ def smoke_checks(o, res, D, ex, rw, out_dir, torch, fwd, Reservoir, net_rec, W):
     out["mean_delay_s_per_start"] = float(st["delay_sum"].sum().item() / max(1, int(st["starts"].sum().item())))
     out["pauses_per_loaded_start"] = float(st["pauses"].sum().item() / max(1, sl))
     out["far_hip_pause_share"] = float(st["pauses_far_hip"].sum().item() / max(1, st["pauses"].sum().item()))
+    out["far_hip_pause_share_denominator"] = "all pauses (0 of 0 reads 0.0 = n/a)"
     out["onset_crouch_envs"] = int(res["onset_crouch"].sum())
     out["sat_gt1s_envs"] = int((res["sat_max_s"] > 1.0).sum())
     out["net"] = net_rec

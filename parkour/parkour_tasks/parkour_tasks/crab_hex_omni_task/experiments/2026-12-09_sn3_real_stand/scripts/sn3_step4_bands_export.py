@@ -55,13 +55,18 @@ def main() -> int:
         "limiter": "step-first per 0.02-s net tick; goal ticks (9.2 Hz) send q18 of that tick's h_lim",
         "reader": {"value": "per-run median over the selected frames (c / E rows)",
                    "time": "t from step N's first T write to step N's end (J0)",
-                   "tilt": "change from step N's first tick to J0, firmware frame (= -sim)",
+                   "tilt": "sim: the change between two single, noise-free states, before step N's first tick and at "
+                           "J0, firmware frame (= -sim); robot: END - PRE on 1-s medians (END the second ending at the J0 "
+                           "write, PRE the second ending at step N's first T write, also the runner's stop reference) "
+                           "(host reading, open with Nick (Q-TILT-SCORE))",
+                   "angle_rule": "the 180-degree rule applies to the network's E 0-4 only; the tilt rows compare "
+                                 "firmware-frame degrees, not negated",
                    "gate": "sn3_cs.gate(t - the first driven frame of the stretch), the same as CurrentSense.st[j].g",
                    "early_end": "a step N that ends early (the IMU stop, the 10-s pause clear-timeout of PLAN-DRAFT:109, "
                                 "or ERR) goes to Nick with its cause (an IMU stop also as an out-of-band tilt); its gap, "
                                 "roll and lift rows are reported, not scored (bands from full-length runs). The pitch cut "
-                                "follows the runner's actual step-N IMU threshold (ASSUMED about 4 deg until step 7) [host fix list r2 B4 / C (the early-end widening: the host's recheck of 88ff630d); Nick told 12-10 13:31 EST (the job showed him the scope and the IMU-stop part at 13:07)]",
-                   "pauses": "every pause goes to Nick with its far-hip share; so does a joint still paused at J0 [host fix list r2 B4 / C (the early-end widening: the host's recheck of 88ff630d); Nick told 12-10 13:31 EST (the job showed him the scope and the IMU-stop part at 13:07)]",
+                                "follows the laptop's runner rule of 12-10: NET_IMU_DEG = 4.0; it stops when d = max(|droll|, |dpitch|) > 4.0, strictly, on 1-s medians by time on the laptop's receive clock (at least 5 OK frames); the reference is the trailing 1-s median taken when step N's move is created, before the first T write (logged as step_N_start imu_ref); checked on every engine tick through J0 and the settle; per-joint pauses don't suspend it (stand_drive.py md5 915b0416, L408-410, L464, L2449-2461, L3276-3285, L4010, L4019, the laptop's build of record) [host fix list r2 B4 / C (the early-end widening: the host's recheck of 88ff630d); Nick told 12-10 13:31 EST (the job showed him the scope and the IMU-stop part at 13:07)]",
+                   "pauses": "every pause goes to Nick as a per-pause list (joint, step-N time, start out -> goal, breakaway or creep, window, re-drives, how and when it cleared) with the counts 'f far-hip of k hip pauses; m pauses in all' ('n/a' when k = 0). Far-hip = a hip breakaway trip whose move started at out > 558 (the 0.5-s window; whole counts, so 559 or more), either direction. A creep trip is never far-hip. The sim's 3 far-hip pauses (res0_v4, host reading) are downward corrections at the top: start out 558.39-558.91, goal 550.16, at about 16 s; in whole counts at most 1 of them is far-hip; the hip delay law they trip on was fitted to upward L-150 breakaways only. So does a joint still paused at J0 [host fix list r2 B4 / C (the early-end widening: the host's recheck of 88ff630d); Nick told 12-10 13:31 EST (the job showed him the scope and the IMU-stop part at 13:07)]",
                    "no_data_rows": "the laptop computes the no-data rows (per-leg first-jump c and E, pooled) on the robot "
                                    "run and reports them unscored"},
         "eightb": b8,
@@ -82,6 +87,10 @@ def main() -> int:
                                         if k.startswith("first_jump_")}},
         "t_end_evidence": v4["last_motion"],
         "pooled": v4["pooled"],
+        "pooled_notes": {"far_hip_share_of_hip_pauses": "denominator = hip pauses; the nominal 0.0 is 0 of 0 hip "
+                                                        "pauses (n/a): the reader divides by max(.., 1)",
+                         "redrives": "re-drive trips (re-drives that tripped again); the wrapper does not count re-drives "
+                                     "sent"},
         "reference_band_rule": "reference band = [min(spread p5, nominal min), max(spread p95, nominal max)] (Nick 12-10 "
                                "round 1). Reference rows are context only; the 8b edges are eightb.quantities.<trigger>",
         "bands": bands,

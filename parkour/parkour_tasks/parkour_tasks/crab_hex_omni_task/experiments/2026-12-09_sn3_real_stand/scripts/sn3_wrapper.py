@@ -29,7 +29,8 @@ What it models (SIM-MATCH rows 4-10, PLAN section 3; every number cites its row)
   (0.234 s, the robot's measured delay; row 20 said 0.12 s, Nick 2026-12-10) to the stop.
 
 It also books the statistics the gates read: per-move drive time (T write to the cut: stand_drive's drive_s), skips,
-clamps, pauses (with the far-hip share), re-drives, starts, end errors.
+clamps, pauses (with the far-hip count), re-drive trips (re-drives that tripped again; re-drives sent are not counted),
+starts, end errors.
 """
 from __future__ import annotations
 

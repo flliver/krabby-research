@@ -66,7 +66,7 @@ leg at gate > 0 (max of the hip and knee gates > 0), t <= 1.0 s.
 
 Pooled: pauses per start nominal 0.0006 / spread
 0.0010; hip pauses nominal 0,
-spread 4 (far-hip share 0.75);
+spread 4 (far-hip share of hip pauses 0.75; nominal 0 of 0 = n/a);
 plant stops 0.
 
 ## Reading
@@ -77,9 +77,10 @@ plant stops 0.
   typed gap on [nominal min - one ruler step, 3.125] (Nick 3b-2: the sim's nominal sits low by its plant's sag, the
   clamped FL / RR floors and servo shortfall; q(h) predicts ~2.92-2.96); the retrain adds a 25 % fitted-plant share.
 * **Tilt.** Sim nominal at 23.0 with one q(h) pose: roll +1.56 / pitch -1.91 deg (v3 read roll +1.38 on the old
-  floors). Robot 12-07 at 23.5 with per-leg goals: roll +1.32 / pitch +0.28; different table and procedure, both inside
+  floors). Robot 12-07 at 23.5 with per-leg goals: roll +1.30 / pitch +0.28 (1-s medians); different table and procedure, both inside
   the 8b bands. Pitch's union reached -5.38; below -4 deg the robot's IMU stop fires first: 25 of 112 spread envs (22 %)
-  end step N past -4, 41 % cross it during step N; 0 of 16 nominal.
+  end step N past -4; on the runner's statistic (1-s medians) 38 (34 %) stop, 13 of them would have
+  ended inside the band; raw 0.1-s samples: 41 % cross; 0 of 16 nominal (worst 2.41).
 * **First jump has no air data.** With the world floors FL and RR start on their floors and the rest touch down near
   the gate's opening (~0.63 s after the T write): RL 29 %, RR 10 %, pooled LEFT/RIGHT 31 % of the selected samples are
   in the air (E rows; the gate-1 c rows RLHL / RRHL 5 % / 0 %); FRONT rows read ~0 (group drop). ML / MR first-jump E
@@ -91,6 +92,6 @@ plant stops 0.
   envs still driving at J0 (censored at >= 4.96 s). Nick kept 5 s.
 * **Pauses.** Rare in L1 (no force stall): about 0.1 % of starts; envs with a pause 1 of 16 nominal (MLKL) and 11 of
   112 spread; per-joint reference bands [0, 0] except MLKL [0, 1] (PLAN expects 0.5-2.1 trips per robot run). Every
-  robot pause, including a joint paused at J0, goes to Nick with its far-hip share.
+  robot pause, including a joint paused at J0, goes to Nick as a per-pause list with 'f far-hip of k hip pauses; m in all'.
 * **IN seeds** now follow the OUT rule; IN-moving driven samples are a small share of step N, so the 8b bands barely
   move; the retrain's knee IN corrections get the matched level.

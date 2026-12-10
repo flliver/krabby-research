@@ -70,7 +70,7 @@ from 93128968 (contains dcb270af). Nothing pushed or merged; nothing touches the
   Dose: E 83-88 driven+loaded -0.01 vs driven+unloaded -0.40 (per leg +0.15..+0.49); the network's copy keeps
   E 83-88 (current + 10 history frames) and zeroes E 65-82; cams E 17-28 = 0 (= home, probe); teacher hip
   correction vs floor offset Spearman 0.89, sign agreement 99 % (|f| > 30 mm); deadband 0.25, limiter 0.005 m/s
-  logged; loaded start delay mean 0.37 s; pauses 0.021 per loaded start, far-hip share 0.96 (robot: L110 1 trip
+  logged; loaded start delay mean 0.37 s; pauses 0.021 per loaded start, far-hip share 0.96 of ALL pauses (robot: L110 1 trip
   in 370 loaded starts, far hips >= 0.5 s breakaway 21-36 %: reported, not asserted); 0 onset crouch, 0
   saturation. Teacher in the 50-Hz path: pitch 0.1-0.2 deg vs res0 4.5 deg. Eval -> goldens -> ONNX chain on the
   smoke checkpoint: runner rows from lines vs sim 1.7e-6, ONNX vs torch CPU 5e-6, opset 17. 72 s/iter at 1024 envs.
@@ -120,7 +120,7 @@ from 93128968 (contains dcb270af). Nothing pushed or merged; nothing touches the
   exports/step4/res0_bands.json): mean typed gap = nominal +- 0.25 in (2.31-2.93); root rise sim-only; corner gaps do
   not compare; roll change fw 0.56..1.87; pitch change -4.0..0.58 (cut at the IMU stop); clamps 0; lift rows (gate 1,
   step-N t >= 3 s) c RRHL 0.46-1.45, RLHL 0.33-1.22, E RR -0.08..0.95, RL -0.19..0.72; pauses: no band, each goes
-  to Nick with its far-hip share. 8b runs WITHOUT per-leg first-jump air c (no data on FL FR RL RR and the pooled
+  to Nick (later spelled out as a per-pause list with far-hip of hip-pause counts, host 12-10). 8b runs WITHOUT per-leg first-jump air c (no data on FL FR RL RR and the pooled
   row; ML / MR first-jump E keep bands). L1 still accepted at the final replay: CS medians inside +-0.15 on 12 of 18
   (he had been told 14), gate-time misses 12 of 18 (was 11), FLHL@5 drive ratio 0.477.
 - 2026-12-10 STEP4 re-issue r1 (STEP4_DATA.md, exports/step4/res0_bands.json v1 from res0_v4, RES0.md regenerated,
@@ -201,3 +201,12 @@ from 93128968 (contains dcb270af). Nothing pushed or merged; nothing touches the
     The trainer does not end an episode on a plant stop (the joint keeps re-driving every 1 s), so those episodes'
     rows reach the label buffer: at most ~1 env of 1024 per iteration. Goes in REPORT.
   - 16: eval smoke with --n-fit > 0 first (planned).
+- 2026-12-10 host addendum (the laptop's three questions on 865de13f; no blockers): strings only, folded in. Tilt:
+  sim = two noise-free states (before step N's first tick, at J0); robot END - PRE on 1-s medians (host reading, open
+  with Nick as Q-TILT-SCORE); the runner's IMU rule (NET_IMU_DEG 4.0, strict, 1-s medians, ref at step N's move
+  creation) replaces "ASSUMED about 4 deg"; runner statistic reproduced here: 38 of 112 spread envs stop (34 %), 0 of
+  16 nominal (worst 2.41), 13 of the 38 would have ended in band (raw 0.1-s: 46 / 41 %); replay tilt at 12-07 up 6
+  checked: sim fw +0.61 / +0.84 vs robot +1.30 / +0.28; robot roll quoted as +1.30 (1-s medians). Pauses: the
+  per-pause list text with "f far-hip of k hip pauses; m in all"; denominators named; "re-drive trips". Table scope
+  (C): HELD until the host relays Nick's answer. Re-pinned res0_bands.json bd9bbeadf7eec5f8, step4_keys.json
+  b3cc8ffa547f216e (numeric content identical to 88ff630d; they ride with DONE).
