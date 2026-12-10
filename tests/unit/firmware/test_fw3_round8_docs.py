@@ -74,8 +74,8 @@ PINS = [
     # item 1: the GUI (jog paragraph) and the menu (SPACE)
     ("SETUP.md", "jog", "a Hold All whose `H` write raised or came back short (round 8, item 1) owes the held joint's zero and every unpaid zero the same way and shows `Hold (H) failed: ... Press Hold All again.`", "1 GUI short Hold All"),
     ("SETUP.md", "jog", "and closing the window tries the `H` twice on either", "1 close twice on either"),
-    ("SETUP.md", "keys", "**A SPACE whose `H` did not go out whole (round 8, item 1)**, a write that came back short, says so (`Hold (H) did not go out whole. Press SPACE again.`) and leaves the joints as they were, so press SPACE again", "1 SPACE short"),
-    ("SETUP.md", "keys", "That SPACE sends no `C WDOG`, and the next pass stops a joint still driven before anything else goes out", "1 SPACE no query"),
+    ("SETUP.md", "keys", "**A SPACE whose `H` did not go out whole (round 8, item 1)**, a write that came back short, says so (`Hold (H) did not go out whole. Press SPACE again.`): the `H` may not have reached the boards, and the menu treats it as lost, so press SPACE again", "1 SPACE short"),
+    ("SETUP.md", "keys", "That SPACE sends nothing more in its pass (no `C WDOG`).", "1 SPACE no query"),
     ("jog_hold.py", "source", "When it raised or came back short (it returned False: the H did not go out whole), the joint that was held, any pending zero and anything already owed become owed zeros", "1 hold_all docstring"),
     ("jog_hold.py", "source", "Only False is a failure: None (the STM adapter's H, a fake) counts as whole.", "1 None is whole"),
     # item 2

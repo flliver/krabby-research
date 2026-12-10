@@ -1462,7 +1462,7 @@ class KrabbyMCUSDK:
                 logger.error("The automatic H failed: %s", exc)
             else:
                 if not whole:
-                    logger.error("The automatic H came back short: no H reached the boards")
+                    logger.error("The automatic H came back short: the H may not have reached the boards")
         # A failed H moved nothing (round 7, item 5). The reader set _last_auto_hold_at
         # before this call, so the retry comes at the run's first matching line more
         # than AUTO_HOLD_REARM_S after this one (round 8, item 6).
@@ -2137,8 +2137,9 @@ class KrabbyMCUSDK:
         Send the 'H' command to hold all joints at their current positions.
 
         Returns True only when the H went out whole (round 8, item 1). False when the
-        write came back short (no exception) or the port is closed: no H was written, so
-        hold_count did not move and the firmware keeps the last J. A raising write raises.
+        write came back short (no exception): the H may not have reached the boards, so
+        hold_count did not move and the firmware may keep the last J. False too when the
+        port is closed: no H was written. A raising write raises.
         """
         if not self.ser or not self.ser.is_open:
             logger.error("CMD -> H not sent: the port is closed")
@@ -2150,7 +2151,7 @@ class KrabbyMCUSDK:
         if whole:
             logger.info("CMD -> H")
         else:
-            logger.error("CMD -> H did not go out whole (a short write): no H reached the boards")
+            logger.error("CMD -> H did not go out whole (a short write): the H may not have reached the boards")
         return whole
 
     def wait_for_move(self, seconds):
