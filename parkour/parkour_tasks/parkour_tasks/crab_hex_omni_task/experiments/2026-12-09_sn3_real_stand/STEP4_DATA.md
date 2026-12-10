@@ -4,7 +4,7 @@ From the sn3 job (desktop, branch `robot-stand-network-retrain-real`), 2026-12-1
 (PLAN step 8b) and its runner (DATA laptop 12-10 section 5). Information only: it starts nothing and asks for no robot
 motion. Files are in `exports/step4/` on the job branch (paths below relative to this experiment folder,
 `parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-12-09_sn3_real_stand/`). PROPOSED = Nick has
-not OK'd it yet; everything else is measured, settled, or Nick's 12-10 answer.
+not OK'd it yet; everything else is measured, settled, or Nick's 12-10 answer (section 8).
 
 ## 1. Files
 
@@ -14,7 +14,7 @@ not OK'd it yet; everything else is measured, settled, or Nick's 12-10 answer.
 | `exports/step4/maps.json` | count <-> angle per joint TYPE (hip 0..1069 counts out from the curl switch; knee k = out + 785 - S[leg], 0..785), defaults (hip 534.5 counts = -0.0289 rad; knee 389.5 = 0.1968 rad left), local slopes (counts per 0.25 rad) |
 | `exports/step4/step4_keys.json` | section 5's keys under section 2's names (below) |
 | `exports/step4/sn3_cs.py` | the shared current-sense function (numpy-free stdlib + math; sha256 9e8c63a0...), identical to `scripts/sn3_cs.py` that the sim runs |
-| `exports/step4/res0_bands.json` | the residual-0 stream's bands (PROPOSED), with definitions |
+| `exports/step4/res0_bands.json` | the residual-0 stream's bands (Nick OK'd 12-10), with definitions |
 | `results/step4_res0/RES0.md` | the residual-0 stream: what runs, the band table, the reading |
 | `results/step4_replay/STEP4_REPLAY.md` | the sim-real plant (L1) and the section 2 replay of 12-07, RUN-Q, Nick's decisions |
 | `CHARTER.md` | the job log |
@@ -28,7 +28,8 @@ not OK'd it yet; everything else is measured, settled, or Nick's 12-10 answer.
 * `knee_switch_count`: **785** (the 11-24 FL out-from-curl switch read; CHARTER).
 * `h0` 0.9134 m, `height_obs_scale` 0.4: E 15 = (h_lim - h0) / 0.4. h0 lies above q's range; no node has q = 0.
 * `command_rise_in`: (2.0, 4.0) PROPOSED (the runner's refusal band; the run uses 3.0). Training tables 22.5-24.0 in.
-* `t_end_s`: 5.0 PROPOSED.
+* `t_end_s`: **5.0** (Nick 12-10). Residual-0: the last joint motion ends 0.46 s (median) after h_lim reaches h_cmd;
+  spread p95 1.30 s, max 4.86 s.
 * `limiter_step_first`: **false**: tick k drives q18(h_lim) with h_lim = min(h_start + 0.005 x k / 9.2, h_cmd), the
   value before tick k's limiter step; tick 0 drives q18(h_start). `limiter_rate_m_s` 0.005; goal tick 9.2 Hz.
 * `deadband`: 0.25 action units (changes only if step 5's pre-GPU smoke fails it).
@@ -40,12 +41,12 @@ At root 0.812 m q gives hips 540.7 / knees 314.6 counts against the robot's up-6
 605 envelope. The map: belly 3.04 in (sd 0.13) below the rigid hw1124 height of the mean loaded pose over ten RUN-SU /
 RUN-Q points; mean toe reach u = 0.389 - 0.298 (h - 0.8) m (resid sd 3.7 mm).
 
-## 4. The residual-0 bands (PROPOSED; `res0_bands.json`, table in RES0.md)
+## 4. The residual-0 bands (Nick OK'd the bands and the rule 12-10; `res0_bands.json`, table in RES0.md)
 
 PLAN section 3's step N with residual 0 in the sim-real plant (L1 as Nick accepted it 12-10), 16 nominal (the robot as
-fitted) + 112 spread envs. Band rule (ASSUMED): [min(spread p5, nominal min), max(spread p95, nominal max)].
+fitted) + 112 spread envs. Band rule: [min(spread p5, nominal min), max(spread p95, nominal max)].
 
-| 8b trigger quantity | nominal | PROPOSED band |
+| 8b trigger quantity | nominal | band |
 |---|---|---|
 | rise (root, in) | 2.32 | 2.23 .. 4.01 |
 | mean corner gap (in) | 2.39 | 2.30 .. 4.13 |
@@ -64,7 +65,7 @@ Every quantity, per joint and per leg (pauses, clamps, gate share, air and lift 
 is in `res0_bands.json`. The L1 plant has no force stall, so the sim pauses about 0.13 per run, against P1's 0.5-2.1
 expected trips: a robot run with more pauses than the band is the known gap, not by itself a plant mismatch.
 
-## 5. PWM-150 point (SIM-MATCH section 2; PROPOSED bands)
+## 5. PWM-150 point (SIM-MATCH section 2; shown to Nick with the level law, adopted 12-10)
 
 Sim band, RRHL's loaded c at L 150: 0.30 .. 1.12 (nominal 0.75). The robot's two loaded L-150 RRHL moves read 0.66
 (inside) and 1.5 (above, at C_MAX 1.5). Air c at L 150 (LEFT/RIGHT, gate 1): nominal 0.12, spread median 0.07
@@ -77,8 +78,8 @@ Sim band, RRHL's loaded c at L 150: 0.30 .. 1.12 (nominal 0.75). The robot's two
 frame of that joint's board; `joint_value(joint)`; `leg_values(legs=LEGS)` -> E 83 + i = max(hip, knee) - 0.5;
 `constants()`; and `seed_from_stretch(t, is_, pwm, en, joint, min_frames=20) -> (B0, P0) | None` for step U.
 
-* alpha per joint CLASS: HL 0.35, KL 0.60 (PROPOSED; P3 m7 reproduced: hip ratio median 1.13, knee 1.25). G 1.5
-  (PROPOSED). c = clip(0.1 + G u, 0, 1.5); u = (IS_f - B(P)) / B(P); B(P) = B0 (P / P0)^alpha.
+* alpha per joint CLASS: HL 0.35, KL 0.60 (Nick 12-10; P3 m7 reproduced: hip ratio median 1.13, knee 1.25). G 1.5
+  (Nick 12-10). c = clip(0.1 + G u, 0, 1.5); u = (IS_f - B(P)) / B(P); B(P) = B0 (P / P0)^alpha.
 * Where t_d starts: the stretch's first DRIVEN frame (EN 1 and |pwm| >= 60); the T write, start delay and ramp to 60
   are not counted. Gate g = clip((t_d - 0.10) / 0.30, 0, 1).
 * A frame at |pwm| < 60 inside a move (or EN 0, or a sign flip) ENDS the stretch: filter and clock reset; a sign flip
@@ -103,5 +104,5 @@ frame of that joint's board; `joint_value(joint)`; `leg_values(legs=LEGS)` -> E 
 ## 8. Nick's decisions so far (asked in the sn3 job session, 2026-12-10)
 
 Accept the L1 plant as fitted (FLHL@5's stall time and the current-sense residuals documented); the sim's driven clock
-= the robot's measured 0.234 s; a_type knee = hip = 0.19. Still PROPOSED here: alpha, G, the residual-0 bands, the
-PWM-150 bands, T_end, the command range.
+= the robot's measured 0.234 s; a_type knee = hip = 0.19; alpha HL 0.35 / KL 0.60 per class and G 1.5; the residual-0
+bands and their rule; T_end 5 s. Still PROPOSED: the command range (2.0, 4.0) in (round 2 settles the training range).
