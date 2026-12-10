@@ -21,7 +21,8 @@ A jog button held down must not outlive the hold:
   pending second zero is deferred while stale, never dropped. A Hold All whose H write
   raised or came back short (round 8, item 1) owes a zero for the joint that was held and
   for every unpaid zero (``hold_all``). Every owed joint is paid in the same call, each
-  with its repeat armed, even when one zero's write raised (round 8, item 2). After a hold
+  with its repeat armed, even when one zero's write raised (round 8, item 2). Each repeat
+  is timed from when that zero's write returned or raised (round 9, item 1). After a hold
   ends, for any reason, no nonzero J goes out until the next ``on_press``, and a press
   while stale sends nothing, also right after an H (round 8, item 3);
 * a stop event with no hold active and nothing owed sends nothing at all (any J line, a
@@ -150,9 +151,9 @@ class JogHold:
         ``write_h()`` (the SDK's send_command_joints_hold) and return its value unchanged.
         When it raised or came back short (it returned False: the H did not go out
         whole), the joint that was held, any pending zero and anything already owed
-        become owed zeros (paid on the next fresh call): no H reached the boards, and the
-        firmware keeps the last J. An exception propagates. Only False is a failure: None
-        (the STM adapter's H, a fake) counts as whole."""
+        become owed zeros (paid on the next fresh call): the H may not have reached the
+        boards, and the firmware keeps the last J. An exception propagates. Only False is
+        a failure: None (the STM adapter's H, a fake) counts as whole."""
         held = self._active[0] if self._active is not None else None
         unpaid = set(self._pending_zero) | set(self._owed)
         self._end_all_silently()
@@ -214,12 +215,15 @@ class JogHold:
                 self._send(joint, 0, None)
             return "stale"
         if self._owed:
-            now = self._clock()
             owed = sorted(self._owed)
             self._owed.clear()
             # Round 8, item 2: every owed joint is paid in this call, each with its repeat
             # armed (S-4), and the first error is raised after the loop: no owed joint is
-            # left neither sent, owed nor pending.
+            # left neither sent, owed nor pending. Round 9, item 1: each repeat is timed
+            # from when that zero's write returned or raised (the clock is read after the
+            # send, as _stop does). A write after a torn H waits out the SDK's 0.15 s
+            # resync pause, so a clock read before the loop put the repeat 0-50 ms after
+            # the zero.
             first_error: Optional[BaseException] = None
             for joint in owed:
                 try:
@@ -228,7 +232,7 @@ class JogHold:
                     if first_error is None:
                         first_error = exc
                 finally:
-                    self._pending_zero[joint] = now + self._repeat_zero_delay_s
+                    self._pending_zero[joint] = self._clock() + self._repeat_zero_delay_s
             if first_error is not None:
                 raise first_error
         return "fresh"
