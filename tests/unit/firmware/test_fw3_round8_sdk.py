@@ -12,11 +12,7 @@ import pytest
 import serial
 
 from firmware import krabby_mcu
-from firmware.krabby_mcu import (
-    CONNECT_MIN_WAIT_S,
-    UNREQUESTED_CAL_FAILED_NOTICE,
-    UNREQUESTED_CAL_NOTICE,
-)
+from firmware.krabby_mcu import CONNECT_MIN_WAIT_S, UNREQUESTED_CAL_NOTICE
 from tests.unit.firmware.test_fw3_round6_sdk import FRAME, MOVE, START, _holds, _sdk, _stop
 from tests.unit.firmware.test_fw3_round7_sdk import (
     _feed_settled,
@@ -25,6 +21,16 @@ from tests.unit.firmware.test_fw3_round7_sdk import (
 )
 
 H_ONLY = [b"H\n"]
+
+
+@pytest.fixture
+def stop_after():
+    """Stops every SDK handed to it at teardown, also when the test failed: a reader left
+    running would keep reading (and, on a copy of the old code, write) after the test."""
+    made = []
+    yield made.append
+    for sdk in made:
+        _stop(sdk)
 
 
 # --- item 1: send_command_joints_hold returns True only for a whole H ---------------------------
@@ -113,11 +119,12 @@ def _a_run_afterwards_draws_the_hold(sdk, port, clock):
 
 
 class TestTheReadyFlagOnEveryExit:
-    def test_a_keyboard_interrupt_in_the_5_s_pause(self):
+    def test_a_keyboard_interrupt_in_the_5_s_pause(self, stop_after):
         sdk, port, clock = _sync_connect(
             [(0.5, FRAME, 0.05)],
             sleep=_raising_sleep(lambda s: s == CONNECT_MIN_WAIT_S, KeyboardInterrupt()),
         )
+        stop_after(sdk)
         with pytest.raises(KeyboardInterrupt):
             sdk.connect()
         assert sdk._connect_ready is True
@@ -126,22 +133,24 @@ class TestTheReadyFlagOnEveryExit:
         assert data == [b"~\nH\n"] and count == 1
         _stop(sdk)
 
-    def test_an_exception_in_the_5_s_pause(self):
+    def test_an_exception_in_the_5_s_pause(self, stop_after):
         sdk, port, clock = _sync_connect(
             [(0.5, FRAME, 0.05)],
             sleep=_raising_sleep(lambda s: s == CONNECT_MIN_WAIT_S, RuntimeError("pause")),
         )
+        stop_after(sdk)
         assert sdk.connect() is False
         assert sdk._connect_ready is True
         data, count = _a_run_afterwards_draws_the_hold(sdk, port, clock)
         assert data == [b"~\nH\n"] and count == 1
         _stop(sdk)
 
-    def test_an_exception_in_a_later_frame_wait_pause(self):
+    def test_an_exception_in_a_later_frame_wait_pause(self, stop_after):
         sdk, port, clock = _sync_connect(
             [],  # no frame: connect() waits in 0.02 s pauses
             sleep=_raising_sleep(lambda s: s == 0.02, RuntimeError("pause")),
         )
+        stop_after(sdk)
         assert sdk.connect() is False
         assert sdk._connect_ready is True
         data, count = _a_run_afterwards_draws_the_hold(sdk, port, clock)
@@ -153,16 +162,18 @@ class TestTheReadyFlagOnEveryExit:
 
 
 def _notices(sdk):
-    lines = sdk.recent_notice_lines()
+    """(the "H sent" notices, every other unrequested-calibration notice)."""
+    lines = [n for n in sdk.recent_notice_lines()
+             if n.startswith("ERR HOST unrequested calibration")]
     sent = [n for n in lines if n.startswith(UNREQUESTED_CAL_NOTICE)]
-    failed = [n for n in lines if n.startswith(UNREQUESTED_CAL_FAILED_NOTICE)]
-    return sent, failed
+    return sent, [n for n in lines if n not in sent]
 
 
 class TestTheAutomaticHoldsNotice:
     @pytest.mark.parametrize("fault", ["raise", "short"])
-    def test_a_failed_automatic_h_says_so_and_is_retried_after_the_rearm(self, fault):
+    def test_a_failed_automatic_h_says_so_and_is_retried_after_the_rearm(self, stop_after, fault):
         sdk, clock = _sdk(reader=True)
+        stop_after(sdk)
         if fault == "raise":
             sdk.ser.mode = "raise_after_first_byte"
         else:
@@ -170,7 +181,8 @@ class TestTheAutomaticHoldsNotice:
             sdk.ser.short_by = len(b"~\nH\n")  # a count of 0, no exception
         _feed_settled(sdk, clock, 1000.0, START)
         sent, failed = _notices(sdk)
-        assert sent == [] and failed == [f"{UNREQUESTED_CAL_FAILED_NOTICE} ({START})"]
+        failed_notice = f"{krabby_mcu.UNREQUESTED_CAL_FAILED_NOTICE} ({START})"
+        assert sent == [] and failed == [failed_notice]
         assert _holds(sdk) == []
         writes = len(sdk.ser.writes)
         _feed_settled(sdk, clock, 1000.5, MOVE)
@@ -182,8 +194,9 @@ class TestTheAutomaticHoldsNotice:
         assert sdk.auto_hold_count == 2  # attempts
         _stop(sdk)
 
-    def test_a_whole_automatic_h_records_only_the_sent_notice(self):  # keep
+    def test_a_whole_automatic_h_records_only_the_sent_notice(self, stop_after):  # keep
         sdk, clock = _sdk(reader=True)
+        stop_after(sdk)
         _feed_settled(sdk, clock, 1000.0, START)
         assert sdk.ser.data() == [b"~\nH\n"]
         assert _notices(sdk) == ([f"{UNREQUESTED_CAL_NOTICE} ({START})"], [])
@@ -194,12 +207,13 @@ class TestTheAutomaticHoldsNotice:
         sdk.ser.is_open = False
         sdk._automatic_hold(START)
         assert sdk.ser.data() == []
-        assert _notices(sdk) == ([], [f"{UNREQUESTED_CAL_FAILED_NOTICE} ({START})"])
+        assert _notices(sdk) == ([], [f"{krabby_mcu.UNREQUESTED_CAL_FAILED_NOTICE} ({START})"])
         assert sdk.auto_hold_count == 1
 
     def test_the_failed_notice_keeps_the_notices_start(self):
-        assert UNREQUESTED_CAL_FAILED_NOTICE.startswith("ERR HOST unrequested calibration")
-        assert "retried after 1 s" in UNREQUESTED_CAL_FAILED_NOTICE
+        notice = krabby_mcu.UNREQUESTED_CAL_FAILED_NOTICE
+        assert notice.startswith("ERR HOST unrequested calibration")
+        assert "retried after 1 s" in notice
 
 
 # --- item 5: the review's SDK cases (tests only) -----------------------------------------------
@@ -230,8 +244,9 @@ def test_the_epoch_moves_inside_the_write_lock():  # M7-1: O3
 
 
 class TestConnectsWaitDeterministically:  # M7-4 and T7-1
-    def test_a_line_after_the_pause_before_the_first_frame_draws_nothing(self):  # O10
+    def test_a_line_after_the_pause_before_the_first_frame_draws_nothing(self, stop_after):  # O10
         sdk, port, clock = _sync_connect([(5.3, MOVE, None), (6.0, FRAME, 0.05)])
+        stop_after(sdk)
         assert sdk.connect() is True
         assert port.data() == H_ONLY
         assert port.writes[0][0] >= 6.0
@@ -239,8 +254,9 @@ class TestConnectsWaitDeterministically:  # M7-4 and T7-1
         assert sdk._test_cal_returns[0] == 1  # the MOVE was handled inside the wait
         _stop(sdk)
 
-    def test_the_rearm_clock_does_not_start_inside_the_wait(self):  # O17
+    def test_the_rearm_clock_does_not_start_inside_the_wait(self, stop_after):  # O17
         sdk, port, clock = _sync_connect([(5.3, MOVE, None), (6.0, FRAME, 0.05)])
+        stop_after(sdk)
         assert sdk.connect() is True
         t_move = clock.now + 0.05
         assert t_move - 5.3 < 1.0  # inside AUTO_HOLD_REARM_S of the wait-time line
@@ -250,7 +266,7 @@ class TestConnectsWaitDeterministically:  # M7-4 and T7-1
         assert port.writes[1][0] - 5.3 < 1.0
         _stop(sdk)
 
-    def test_the_flag_is_cleared_before_the_reader_starts(self, monkeypatch):  # N18
+    def test_the_flag_is_cleared_before_the_reader_starts(self, stop_after, monkeypatch):  # N18
         real_thread = threading.Thread
         handled = threading.Event()
         box = {}
@@ -267,6 +283,7 @@ class TestConnectsWaitDeterministically:  # M7-4 and T7-1
 
         sdk, port, clock = _sync_connect([(0.0, MOVE, None), (6.0, FRAME, 0.05)],
                                          on_write=on_write)
+        stop_after(sdk)
         orig = sdk._on_cal_line
 
         def wrapped(line):
@@ -288,8 +305,9 @@ class TestConnectsWaitDeterministically:  # M7-4 and T7-1
 
 
 class TestTheClosingWindowsEdges:  # M7-6
-    def test_busy_inside_a_closing_window_does_not_extend_it(self):  # O26
+    def test_busy_inside_a_closing_window_does_not_extend_it(self, stop_after):  # O26
         sdk, clock = _sdk(reader=True)
+        stop_after(sdk)
         sdk.send_command_calibrate()
         _feed_settled(sdk, clock, 1000.1, START, MOVE)
         clock.now = 1000.2
@@ -299,8 +317,9 @@ class TestTheClosingWindowsEdges:  # M7-6
         assert _holds(sdk) == [b"H\n", b"~\nH\n"]
         _stop(sdk)
 
-    def test_an_h_after_the_window_expired_does_not_reopen_it(self):  # N11
+    def test_an_h_after_the_window_expired_does_not_reopen_it(self, stop_after):  # N11
         sdk, clock = _sdk(reader=True)
+        stop_after(sdk)
         sdk.send_command_calibrate()  # open until 1002.0, no START
         clock.now = 1003.0
         sdk.send_command_joints_hold()

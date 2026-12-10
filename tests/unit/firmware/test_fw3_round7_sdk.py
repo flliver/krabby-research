@@ -37,6 +37,9 @@ from tests.unit.firmware.test_fw3_round6_sdk import (
 ROOT = Path(__file__).resolve().parents[3]
 APP_SRC = (ROOT / "firmware" / "gui" / "app.py").read_text(encoding="utf-8")
 USAGE = "CAL ROBOT ERROR usage: C [LEGS] [SEEK|SWEEP] [pwm]"
+# The real sleep, kept for the reader-side helpers below: the menu tests monkeypatch the
+# global time.sleep to step their script, and a reader left running must not step it.
+_real_sleep = time.sleep
 
 
 def _jog_send(sdk):
@@ -85,7 +88,7 @@ def _feed_settled(sdk, clock, t, *lines):
     sdk.ser.feed(*lines)
     deadline = time.monotonic() + 2.0
     while box[0] < before + len(lines) and time.monotonic() < deadline:
-        time.sleep(0.001)
+        _real_sleep(0.001)
     assert box[0] >= before + len(lines), "the reader did not handle the lines in 2 s"
 
 
@@ -100,7 +103,7 @@ class SyncBootPort(BootPort):
         self.handed_at_last_idle = 0  # ``handed`` at the last empty read
 
     def readline(self):
-        time.sleep(0.0005)
+        _real_sleep(0.0005)
         with self.lock:
             now = self.clock()
             due = [(t, i) for i, (t, _line, _every) in enumerate(self.script) if t <= now]
@@ -142,7 +145,7 @@ def sync_sleep(clock, port):
             left -= step
             deadline = time.monotonic() + 2.0
             while not port.drained() and time.monotonic() < deadline:
-                time.sleep(0.0005)
+                _real_sleep(0.0005)
             if left <= 1e-12:
                 break
 
