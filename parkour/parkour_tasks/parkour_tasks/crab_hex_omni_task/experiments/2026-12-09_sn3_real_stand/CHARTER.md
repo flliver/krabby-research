@@ -186,3 +186,18 @@ from 93128968 (contains dcb270af). Nothing pushed or merged; nothing touches the
   widened (IMU stop, 10-s pause clear-timeout, ERR); host reader rules labelled; "reference or no data" wording
   (64 / 20 / 10); exact status-object list; first-jump table marked rounded; stale lines. Re-pinned res0_bands.json
   8956f4d7747f729e, step4_keys.json a8c8d40e64a707f9 (they ride with DONE). Item 9 (IMU threshold) waits on the laptop.
+- 2026-12-10 host STEP4 check items 11-16 (before DONE; no train_v2 effect, its process loaded ba3dd04e code):
+  - 11: sn3_export's guards now run first in main(), before anything is written: the checkpoint's args.out must be
+    train_v2's dir (mode train), STEP4 q_table sha must be 6fe94e38..., and eval.json's args.ckpt must be the checkpoint.
+    Tested: a train_v1 checkpoint and a mismatched eval both refuse with nothing written. The export's q block gains
+    sha256 and trained_on_sha256 (named in DONE).
+  - 12: eval.json records q_table {path, sha256, knee_S_q_table, knee_S_wrapper}. DEFERRED to the next training launch:
+    the q sha / knee S in the checkpoint dict, and the S_KNEE assert.
+  - 13: eval also records the teacher's h_leg above q's 0.90 m top (ticks, per-leg max); both clamps go in the FYI.
+  - 14: owed to Nick before the export: (1) the teacher's h_leg clamps (0.70 floor and 0.90 top), (2) MR / RR hip
+    headroom at the 605 rising cap. sn3_gates.py now writes fyi_before_export (both, run-like / box / all) and
+    plant_stops_by_executor.
+  - 15: train_log.jsonl: teacher plant stops at iterations 4, 6, 30, 53, 54 (1 env each), and the net's first at 82.
+    The trainer does not end an episode on a plant stop (the joint keeps re-driving every 1 s), so those episodes'
+    rows reach the label buffer: at most ~1 env of 1024 per iteration. Goes in REPORT.
+  - 16: eval smoke with --n-fit > 0 first (planned).

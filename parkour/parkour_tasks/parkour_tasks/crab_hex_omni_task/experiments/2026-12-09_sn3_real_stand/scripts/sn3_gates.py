@@ -158,6 +158,48 @@ def main(argv=None) -> int:
     out["n0_band"] = r.get("n0_band")
     out["lab_hip_min_teacher_envs"] = (float(np.min(np.array(r["lab_hip_min"])[T])) if T.size else None)
     out["lab_hip_min_all_envs"] = float(np.min(np.array(r["lab_hip_min"])))
+    # ---- FYIs for Nick before the export (host train-check items 1-2, STEP4 check items 13-14); not gates
+    LEGS = ("FL", "FR", "ML", "MR", "RL", "RR")
+    fyi = {}
+    act = np.array(r["teacher_hleg_below_q_floor"]["active_ticks"], dtype=float) if "teacher_hleg_below_q_floor" in r else None
+    if act is not None:
+        groups = {"teacher_runlike": T[(nom_all | fit_all)[T]] if T.size else T, "teacher_box": T[~(nom_all | fit_all)[T]] if T.size else T,
+                  "all_envs": np.arange(len(ex))}
+        for key, tag in (("teacher_hleg_below_q_floor", "below_0p70"), ("teacher_hleg_above_q_top", "above_0p90")):
+            ticks = np.array(r[key]["ticks"], dtype=float)
+            ext = np.array(r[key]["hleg_min_m" if tag == "below_0p70" else "hleg_max_m"], dtype=float)
+            fyi[tag] = {"what": r[key]["what"]}
+            for g, ids in groups.items():
+                if ids.size == 0:
+                    continue
+                fyi[tag][g] = {"n_envs": int(ids.size),
+                               "tick_share_per_leg": {l: float(ticks[ids, i].sum() / max(act[ids].sum(), 1)) for i, l in enumerate(LEGS)},
+                               "env_share_any_per_leg": {l: float((ticks[ids, i] > 0).mean()) for i, l in enumerate(LEGS)},
+                               "extreme_m_per_leg": {l: float(np.min(ext[ids, i]) if tag == "below_0p70" else np.max(ext[ids, i]))
+                                                     for i, l in enumerate(LEGS)}}
+    if "hip_headroom" in r:
+        hh = r["hip_headroom"]
+        cap = np.array(hh["cap"], dtype=float)
+        out_end = np.array(hh["hip_out_end"], dtype=float)
+        capt = np.array(hh["cap_ticks"], dtype=float)
+        fyi["hip_headroom"] = {"what": hh["what"], "cap": [float(x) for x in cap]}
+        for name, ids in (("net", S), ("teacher", T), ("res0", C)):
+            if ids.size == 0:
+                continue
+            rl = ids[(nom_all | fit_all)[ids]]
+            if rl.size == 0:
+                continue
+            room = cap[None, :] - out_end[rl]
+            fyi["hip_headroom"][f"{name}_runlike"] = {
+                "n_envs": int(rl.size),
+                "headroom_counts_median_per_leg": {l: float(np.nanmedian(room[:, i])) for i, l in enumerate(LEGS)},
+                "headroom_counts_min_per_leg": {l: float(np.nanmin(room[:, i])) for i, l in enumerate(LEGS)},
+                "cap_tick_share_per_leg": {l: float(capt[rl, i].sum() / max(act[rl].sum() if act is not None else 1, 1))
+                                           for i, l in enumerate(LEGS)},
+                "clamps_mean": float(clamps[rl].sum(axis=1).mean())}
+    out["fyi_before_export"] = fyi
+    tst = np.array(r["plant_stop_N"], dtype=bool)
+    out["plant_stops_by_executor"] = {n: int(tst[ids].sum()) for n, ids in (("net", S), ("res0", C), ("teacher", T)) if ids.size}
     if o.out:
         Path(o.out).write_text(json.dumps(out, indent=1) + "\n")
     for k, g in out["gates"].items():

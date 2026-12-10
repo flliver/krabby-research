@@ -123,10 +123,21 @@ def main(argv=None) -> int:
     OB = _load(HERE / "sn3_obs.py", "sn3_obs")
     CS = _load(HERE / "sn3_cs.py", "sn3_cs")
     W = _load(HERE / "sn3_wrapper.py", "sn3_wrapper")
+    # guards first, before anything is written (host STEP4 check item 11): the checkpoint must come from train_v2,
+    # the eval must be of this checkpoint, and STEP4's q table must be the one train_v2 trained on
+    ck = torch.load(o.ckpt, map_location="cpu", weights_only=False)
+    ck_args = ((ck.get("infos") or {}).get("sn3") or {}).get("args") or {}
+    if ck_args.get("mode") != "train" or Path(str(ck_args.get("out", ""))).resolve() != TRAINED_RUN_DIR.resolve():
+        raise SystemExit(f"checkpoint {o.ckpt} is not from {TRAINED_RUN_DIR} (args.out {ck_args.get('out')!r})")
+    q_sha = sha256(STEP4 / "q_table.json")
+    if q_sha != TRAINED_Q_SHA:
+        raise SystemExit(f"STEP4 q_table.json sha {q_sha[:16]} != the table train_v2 trained on ({TRAINED_Q_SHA[:16]})")
+    ev_args = json.loads((Path(o.eval_dir) / "eval.json").read_text())["args"]
+    if Path(str(ev_args.get("ckpt"))).resolve() != Path(o.ckpt).resolve():
+        raise SystemExit(f"eval {o.eval_dir} is of {ev_args.get('ckpt')!r}, not {o.ckpt}")
     out = Path(o.out)
     (out / "golden").mkdir(parents=True, exist_ok=True)
     pol, est, rec = NET.build("cpu")
-    ck = torch.load(o.ckpt, map_location="cpu", weights_only=False)
     pol.load_state_dict(ck["model_state_dict"], strict=True)
     fwd = NET.forward_module(pol, est).eval()
     onnx_path = out / "stand_net.onnx"
@@ -239,14 +250,13 @@ def main(argv=None) -> int:
 
 # the q table train_v2 trained on (exports/step4/q_table.json at 7bb27eff, mtime 11:33:48 before the 12:04:09 launch)
 TRAINED_Q_SHA = "6fe94e38022a1f531bc8084c1f5d66eff0864db64416b5155dc5ed986ab08b9b"
+TRAINED_RUN_DIR = Path("/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/sn3_real/train_v2")
 
 def write_keys(out: Path, ev: dict, ck: dict, report: dict, o, CS, W):
     """sn3_export.json: every key of the laptop's DATA section 2 list, with units and conventions."""
     import shutil  # noqa: PLC0415
 
-    q_sha = sha256(STEP4 / "q_table.json")
-    if q_sha != TRAINED_Q_SHA:
-        raise SystemExit(f"STEP4 q_table.json sha {q_sha[:16]} != the table train_v2 trained on ({TRAINED_Q_SHA[:16]})")
+    q_sha = sha256(STEP4 / "q_table.json")     # checked against TRAINED_Q_SHA at the top of main()
     for name in ("q_table.json", "maps.json"):
         shutil.copyfile(STEP4 / name, out / name)
     shutil.copyfile(HERE / "sn3_cs.py", out / "sn3_cs.py")

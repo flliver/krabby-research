@@ -29,6 +29,7 @@ clip 1.0, on actor.actor_backbone + scan_encoder + history_encoder (round 2).
 from __future__ import annotations
 
 import argparse
+import hashlib
 import importlib.util
 import json
 import math
@@ -219,6 +220,7 @@ def run(o, app_args, want, KIT) -> int:  # noqa: C901, PLR0915 - one linear Kit 
     maps = W.CountMaps(device=dev)
     qmap = R0.QMap(torch, dev)
     H_Q_LO = float(qmap.lo)                  # the q table's lower end (0.70 m); QMap clamps h there
+    H_Q_HI = float(qmap.hi)                  # and its top (0.90 m)
     sc = KIT.Scene(env, maps)
     obs_env, _ = env.reset()
     front = sc.calibrate_front()
@@ -420,6 +422,8 @@ def run(o, app_args, want, KIT) -> int:  # noqa: C901, PLR0915 - one linear Kit 
         z_min_rel_top = torch.full((N,), float('inf'), device=dev)
         hleg_lo_ticks = torch.zeros((N, 6), device=dev)   # step-N ticks with the teacher's h_leg below q's 0.70 m floor
         hleg_min = torch.full((N, 6), float('inf'), device=dev)
+        hleg_hi_ticks = torch.zeros((N, 6), device=dev)   # ... above q's 0.90 m top
+        hleg_max = torch.full((N, 6), float('-inf'), device=dev)
         act_ticks = torch.zeros(N, device=dev)
         hip_out_end = torch.full((N, 6), float('nan'), device=dev)  # hip out counts at J0 (end of step N)
         hip_cap_ticks = torch.zeros((N, 6), device=dev)    # step-N ticks with the hip goal on the 755 - L rising cap
@@ -469,6 +473,8 @@ def run(o, app_args, want, KIT) -> int:  # noqa: C901, PLR0915 - one linear Kit 
             qa = qmap(h_leg.reshape(-1)).reshape(N, 6, 12)
             hleg_lo_ticks += (active[:, None] & (h_leg < H_Q_LO)).float()
             hleg_min = torch.where(active[:, None], torch.minimum(hleg_min, h_leg), hleg_min)
+            hleg_hi_ticks += (active[:, None] & (h_leg > H_Q_HI)).float()
+            hleg_max = torch.where(active[:, None], torch.maximum(hleg_max, h_leg), hleg_max)
             act_ticks += active.float()
             hip_cap_ticks += (active[:, None] & (servo.goal[:, :6] >= W.HIP_RISE_TOP - servo.L[:, :6] - 1e-3)).float()
             tact = torch.cat([qa[:, li, li], qa[:, li, 6 + li]], dim=1)
@@ -545,6 +551,7 @@ def run(o, app_args, want, KIT) -> int:  # noqa: C901, PLR0915 - one linear Kit 
                     "paused_at_end": paused_at_end.clone(), "unl_max_N": unl_max.clone(), "tilt_abs_max_N": tilt_abs_max.clone(),
                     "corner_gap_min_N": z_min_rel_top.clone(),
                     "hleg_lo_ticks": hleg_lo_ticks, "hleg_min": hleg_min, "act_ticks": act_ticks,
+                    "hleg_hi_ticks": hleg_hi_ticks, "hleg_max": hleg_max,
                     "hip_out_end": hip_out_end, "hip_cap_ticks": hip_cap_ticks,
                     "I_cl": I_cl, "t_td": t_td, "e83_samples": torch.stack(e83_rows, dim=1),
                     "lf_samples": torch.stack(lf_rows, dim=1), "label_end": label_end})
@@ -655,6 +662,13 @@ def run(o, app_args, want, KIT) -> int:  # noqa: C901, PLR0915 - one linear Kit 
                "teacher_hleg_below_q_floor": {"what": "the teacher's per-leg height h_lim + w f_leg + I_cl below q's 0.70 m floor (QMap clamps it there): step-N ticks per env x leg (FL..RR), the active-tick count, the per-leg minimum h_leg (m); computed for every env whoever executes (host train-check item 1)", "q_floor_m": H_Q_LO,
                                               "ticks": c(res["hleg_lo_ticks"]), "active_ticks": c(res["act_ticks"]),
                                               "hleg_min_m": c(res["hleg_min"])},
+               "teacher_hleg_above_q_top": {"what": "the same height above q's 0.90 m top (QMap clamps it there too): "
+                                            "step-N ticks per env x leg and the per-leg maximum h_leg (m) (host STEP4 check item 13)",
+                                            "q_top_m": H_Q_HI, "ticks": c(res["hleg_hi_ticks"]), "hleg_max_m": c(res["hleg_max"])},
+               "q_table": {"path": str(R0.Q_JSON), "sha256": hashlib.sha256(Path(R0.Q_JSON).read_bytes()).hexdigest(),
+                           "knee_S_q_table": json.loads(Path(R0.Q_JSON).read_text()).get("knee_S"),
+                           "knee_S_wrapper": dict(W.S_KNEE), "note": "host STEP4 check item 12; the checkpoint-dict copy "
+                           "and the S_KNEE assert are deferred to the next training launch"},
                "hip_headroom": {"what": "hip out counts at J0 per env x leg (FL..RR), headroom = (755 - L) - out, and step-N ticks with the hip goal on the rising cap (host train-check item 2)", "cap": c(W.HIP_RISE_TOP - servo.L[0, :6]),
                                 "hip_out_end": c(res["hip_out_end"]), "cap_ticks": c(res["hip_cap_ticks"])}}
         n0r = res["n0_resid"]
