@@ -45,3 +45,7 @@ from 93128968 (contains dcb270af). Nothing pushed or merged; nothing touches the
   spread 3.1-4.0; 0.13 pauses per run, no clamps, no plant stops. The function's OUT seeds in the sim = a step-U
   measurement (hanging rod load, integer floor bias); with the plant's bare level air c read 0 everywhere (v1/v2).
   STEP4 DATA: STEP4_DATA.md + exports/step4/{step4_keys.json, sn3_cs.py, res0_bands.json}.
+- **Nick's round-1 decisions 2026-12-10 (AskUserQuestion here):** "Adopt as proposed (Recommended)": alpha HL 0.35 /
+  KL 0.60 per class, G 1.5. "Accept bands (Recommended)": the residual-0 bands and the band rule. "5 s
+  (Recommended)": T_end. Correction to the T_end question's text: joints finish 0.46 s (median) after the limiter
+  reaches h_cmd (spread p95 1.30 s, max 4.86 s), not "about 2-3 s"; 5 s still covers the worst.

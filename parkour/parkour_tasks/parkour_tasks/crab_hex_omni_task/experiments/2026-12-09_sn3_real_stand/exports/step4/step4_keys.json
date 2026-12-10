@@ -113,7 +113,8 @@
  ],
  "t_end_s": {
   "value": 5.0,
-  "status": "PROPOSED"
+  "status": "Nick 2026-12-10",
+  "evidence": "residual-0: last joint motion after h_lim reaches h_cmd, median 0.46 s, spread p95 1.30 s, max 4.86 s"
  },
  "limiter_step_first": false,
  "limiter_rule": "tick k drives q18(h_lim) with h_lim = min(h_start + rate * k / goal_hz, h_cmd), i.e. h_lim before tick k's limiter step; tick 0 drives q18(h_start)",
@@ -131,11 +132,11 @@
   "alpha": {
    "HL": 0.35,
    "KL": 0.6,
-   "status": "PROPOSED"
+   "status": "Nick 2026-12-10"
   },
   "G": {
    "value": 1.5,
-   "status": "PROPOSED"
+   "status": "Nick 2026-12-10"
   },
   "sim_only": {
    "a_type": {
@@ -151,6 +152,6 @@
  },
  "res0_bands": {
   "file": "res0_bands.json",
-  "status": "PROPOSED"
+  "status": "Nick 2026-12-10 (bands and the band rule)"
  }
 }
