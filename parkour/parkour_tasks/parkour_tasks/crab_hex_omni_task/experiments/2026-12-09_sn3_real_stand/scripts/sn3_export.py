@@ -132,7 +132,10 @@ def main(argv=None) -> int:
     q_sha = sha256(STEP4 / "q_table.json")
     if q_sha != TRAINED_Q_SHA:
         raise SystemExit(f"STEP4 q_table.json sha {q_sha[:16]} != the table train_v2 trained on ({TRAINED_Q_SHA[:16]})")
-    ev_args = json.loads((Path(o.eval_dir) / "eval.json").read_text())["args"]
+    ev_json = json.loads((Path(o.eval_dir) / "eval.json").read_text())
+    ev_args = ev_json["args"]
+    if (ev_json.get("q_table") or {}).get("sha256") != TRAINED_Q_SHA:
+        raise SystemExit(f"eval {o.eval_dir} ran on q_table sha {(ev_json.get('q_table') or {}).get('sha256')!r}, not {TRAINED_Q_SHA[:16]}")
     if Path(str(ev_args.get("ckpt"))).resolve() != Path(o.ckpt).resolve():
         raise SystemExit(f"eval {o.eval_dir} is of {ev_args.get('ckpt')!r}, not {o.ckpt}")
     out = Path(o.out)

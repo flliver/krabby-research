@@ -101,7 +101,7 @@ from 93128968 (contains dcb270af). Nothing pushed or merged; nothing touches the
   censored last-motion; robot gate-1 PWM (L 150: 147.8 per-move median, 9 moves; L 110: 103.7, 335 moves; the
   model holds L); goal-error PWM diagnostics dropped; cs nits (sn3_cs sha now f7d97d7d...).
 - 2026-12-10 11:44:08 res0 re-run (res0_v4, world floors, refit q, IN seeds, step-first): nominal rise 2.47-2.59 in
-  (host estimate 2.5-2.7), mean gap 2.57-2.68, roll change fw +1.56 (robot +1.32), pitch -1.91; FL / RR start on
+  (host estimate 2.5-2.7), mean gap 2.57-2.68, roll change fw +1.56 (robot +1.32 run summary; +1.30 on 1-s medians), pitch -1.91; FL / RR start on
   their floors (toe load 0.12); spread ROOT rise min 3.17, p5-p95 3.37-4.34 (mean gap min 3.35, p5-p95 3.51-4.47). T_end evidence from h_lim reaching h_cmd: last motion
   nominal max 2.16 s, spread p95 2.35 s, 1 of 128 still driving at J0 (>= 4.96 s, censored).
 - **Nick round 3b, first part (2026-12-10):** T_end stays 5 s (told the corrected evidence above); the retrain adds
@@ -185,7 +185,7 @@ from 93128968 (contains dcb270af). Nothing pushed or merged; nothing touches the
   written as "either joint of the leg at gate > 0" (the reader's code already was); "not a stop" line; early-end rule
   widened (IMU stop, 10-s pause clear-timeout, ERR); host reader rules labelled; "reference or no data" wording
   (64 / 20 / 10); exact status-object list; first-jump table marked rounded; stale lines. Re-pinned res0_bands.json
-  8956f4d7747f729e, step4_keys.json a8c8d40e64a707f9 (they ride with DONE). Item 9 (IMU threshold) waits on the laptop.
+  8956f4d7747f729e, step4_keys.json a8c8d40e64a707f9 (superseded by the 4eb3850f re-pin below). Item 9 (IMU threshold) waits on the laptop.
 - 2026-12-10 host STEP4 check items 11-16 (before DONE; no train_v2 effect, its process loaded ba3dd04e code):
   - 11: sn3_export's guards now run first in main(), before anything is written: the checkpoint's args.out must be
     train_v2's dir (mode train), STEP4 q_table sha must be 6fe94e38..., and eval.json's args.ckpt must be the checkpoint.
@@ -195,7 +195,7 @@ from 93128968 (contains dcb270af). Nothing pushed or merged; nothing touches the
     the q sha / knee S in the checkpoint dict, and the S_KNEE assert.
   - 13: eval also records the teacher's h_leg above q's 0.90 m top (ticks, per-leg max); both clamps go in the FYI.
   - 14: owed to Nick before the export: (1) the teacher's h_leg clamps (0.70 floor and 0.90 top), (2) MR / RR hip
-    headroom at the 605 rising cap. sn3_gates.py now writes fyi_before_export (both, run-like / box / all) and
+    headroom at the 605 rising cap. sn3_gates.py now writes fyi_before_export (the h_leg clamps by run-like / box / all; hip headroom run-like, per executor) and
     plant_stops_by_executor.
   - 15: train_log.jsonl: teacher plant stops at iterations 4, 6, 30, 53, 54 (1 env each), and the net's first at 82.
     The trainer does not end an episode on a plant stop (the joint keeps re-driving every 1 s), so those episodes'
@@ -210,3 +210,11 @@ from 93128968 (contains dcb270af). Nothing pushed or merged; nothing touches the
   per-pause list text with "f far-hip of k hip pauses; m in all"; denominators named; "re-drive trips". Table scope
   (C): HELD until the host relays Nick's answer. Re-pinned res0_bands.json bd9bbeadf7eec5f8, step4_keys.json
   b3cc8ffa547f216e (numeric content identical to 88ff630d; they ride with DONE).
+- 2026-12-10 host check of 86d14f00 / ed015cf8 / 4eb3850f: nothing blocks the eval (launch on this code after "train
+  done"; no edits to sn3_train or its modules before it). String pass done: redrives_total "what", the J0 sentence
+  moved before the far-hip sentence, host-rule label on the J0 restatements, "string changes since 88ff630d" block in
+  the DATA, "or a host reading" beside "Nothing is PROPOSED", CHARTER labels; gates.json plant_stops_by_executor_scope;
+  export also refuses an eval whose q_table.sha256 != TRAINED_Q_SHA. Re-pinned res0_bands.json 5437bc8131afa227,
+  step4_keys.json 37233ed2a33785eb (supersede the 4eb3850f pins; numbers identical to 88ff630d). Owed: the FYI to Nick
+  (clamps, MR / RR headroom, with the far-hip context), REPORT item 15 (5 teacher stops it 4/6/30/53/54, net stops
+  82/94/100/121/124/126 by it 138, 0 res0), the eval smoke (model_200, small N, --n-fit 2, --hold 2) before the eval.

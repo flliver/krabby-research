@@ -6,7 +6,14 @@ fix lists r1 and r2 (`HOST_FIXLIST_step4_r1.md`; r2 is in the host's notes folde
 It is for the laptop's posture-only run (PLAN step 8b) and its runner (DATA laptop 12-10 section 5). It is information
 only: it starts nothing and asks for no robot motion. Files are in `exports/step4/` on the job branch (paths relative
 to `parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-12-09_sn3_real_stand/`). Every value here is
-measured, settled, or Nick's answer (section 8). Nothing is PROPOSED.
+measured, settled, Nick's answer (section 8), or a host reading labelled as such (Q-TILT-SCORE is open with Nick).
+Nothing is PROPOSED.
+
+**String changes since 88ff630d (relayed as 865de13f): no value, edge or motion key.** In `res0_bands.json`:
+- `reader.imu_stop` is replaced by `reader.early_end` (the IMU stop, the 10-s pause clear-timeout, or ERR; the runner's IMU rule);
+- added: `not_a_stop`, `reader.angle_rule`, `pooled_notes.*`, and a `what` text on `bands.redrives_total`;
+- reworded: the first-jump E rule (either joint of the leg at gate > 0), the tilt statistic, the pause list, the trigger rule, the host-rule labels, and the step4_keys status-object list.
+The one computed addition is the runner statistic in the pitch note (`scripts/sn3_bands8b.py`).
 
 **r2 changes from r1 (591d5795).** Scoring only: the motion files `q_table.json`, `maps.json` and `sn3_cs.py` are
 byte-identical to r1.
@@ -32,9 +39,9 @@ byte-identical to r1.
 |---|---|---|
 | `exports/step4/q_table.json` | 6fe94e38022a1f53 | q(h), root h 0.700-0.900 m, on a 0.5-mm grid (401 rows): h, q_hip, q_knee_left (action units), **hip out counts, knee MAP k** (robot knee out = k - 785 + S[leg]). Clamp h to the range. Also holds the knee S table, the round-trip check, row 3 and the per-leg top pose |
 | `exports/step4/maps.json` | eaa10554facf60f6 | count <-> angle per joint TYPE (hip 0..1069 out from the curl switch; knee k = out + 785 - S[leg]), defaults, local slopes. The knee's `valid_counts` is [0, 785], the map's frame. But the plant's knee rod window is [0, 779], and on legs with S > 785 (FR, ML, MR, RL, RR) the curl end has negative k. So clamp k to [0, 779] |
-| `exports/step4/step4_keys.json` | b3cc8ffa547f216e | section 5's keys (section 2) |
+| `exports/step4/step4_keys.json` | 37233ed2a33785eb | section 5's keys (section 2) |
 | `exports/step4/sn3_cs.py` | f7d97d7dda86e92d | the shared current-sense function (stdlib only), identical to `scripts/sn3_cs.py` that the sim runs |
-| `exports/step4/res0_bands.json` | bd9bbeadf7eec5f8 | the residual-0 re-run's bands: the 8b set and its trigger list (`eightb`), the reader and selection rules, the no-data rows, the T_end evidence, the first-jump counts, the per-quantity reference bands. Built by `scripts/sn3_step4_bands_export.py` from `scripts/sn3_res0_read.py` + `scripts/sn3_bands8b.py` |
+| `exports/step4/res0_bands.json` | 5437bc8131afa227 | the residual-0 re-run's bands: the 8b set and its trigger list (`eightb`), the reader and selection rules, the no-data rows, the T_end evidence, the first-jump counts, the per-quantity reference bands. Built by `scripts/sn3_step4_bands_export.py` from `scripts/sn3_res0_read.py` + `scripts/sn3_bands8b.py` |
 | `results/step4_res0/RES0.md` | | the re-run: what runs, the band table, the reading |
 | `results/step4_replay/STEP4_REPLAY.md` | | the sim-real plant (L1) and the section 2 replay of 12-07, RUN-Q |
 | `CHARTER.md`, `HOST_FIXLIST_step4_r1.md` | | the job log; the host's fix list r1 |

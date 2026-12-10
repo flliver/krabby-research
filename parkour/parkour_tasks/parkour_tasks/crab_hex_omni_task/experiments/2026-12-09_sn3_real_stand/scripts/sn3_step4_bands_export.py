@@ -28,6 +28,9 @@ def main() -> int:
         b = dict(b)
         if k in trig:
             b["status"] = "8b trigger: see eightb.quantities." + k
+        if k == "redrives_total":
+            b["what"] = ("re-drive trips (re-drives that tripped again); re-drives sent are not counted (sn3_wrapper "
+                         "stats['redrives'])")
         elif b.get("status") in (None, "reference"):
             b["status"] = "reference"
         bands[k] = b
@@ -66,7 +69,7 @@ def main() -> int:
                                 "or ERR) goes to Nick with its cause (an IMU stop also as an out-of-band tilt); its gap, "
                                 "roll and lift rows are reported, not scored (bands from full-length runs). The pitch cut "
                                 "follows the laptop's runner rule of 12-10: NET_IMU_DEG = 4.0; it stops when d = max(|droll|, |dpitch|) > 4.0, strictly, on 1-s medians by time on the laptop's receive clock (at least 5 OK frames); the reference is the trailing 1-s median taken when step N's move is created, before the first T write (logged as step_N_start imu_ref); checked on every engine tick through J0 and the settle; per-joint pauses don't suspend it (stand_drive.py md5 915b0416, L408-410, L464, L2449-2461, L3276-3285, L4010, L4019, the laptop's build of record) [host fix list r2 B4 / C (the early-end widening: the host's recheck of 88ff630d); Nick told 12-10 13:31 EST (the job showed him the scope and the IMU-stop part at 13:07)]",
-                   "pauses": "every pause goes to Nick as a per-pause list (joint, step-N time, start out -> goal, breakaway or creep, window, re-drives, how and when it cleared) with the counts 'f far-hip of k hip pauses; m pauses in all' ('n/a' when k = 0). Far-hip = a hip breakaway trip whose move started at out > 558 (the 0.5-s window; whole counts, so 559 or more), either direction. A creep trip is never far-hip. The sim's 3 far-hip pauses (res0_v4, host reading) are downward corrections at the top: start out 558.39-558.91, goal 550.16, at about 16 s; in whole counts at most 1 of them is far-hip; the hip delay law they trip on was fitted to upward L-150 breakaways only. So does a joint still paused at J0 [host fix list r2 B4 / C (the early-end widening: the host's recheck of 88ff630d); Nick told 12-10 13:31 EST (the job showed him the scope and the IMU-stop part at 13:07)]",
+                   "pauses": "every pause goes to Nick as a per-pause list (joint, step-N time, start out -> goal, breakaway or creep, window, re-drives, how and when it cleared) with the counts 'f far-hip of k hip pauses; m pauses in all' ('n/a' when k = 0). Far-hip = a hip breakaway trip whose move started at out > 558 (the 0.5-s window; whole counts, so 559 or more), either direction. A creep trip is never far-hip. A joint still paused at J0 goes to Nick the same way [host fix list r2 B4 / C (the early-end widening: the host's recheck of 88ff630d); Nick told 12-10 13:31 EST (the job showed him the scope and the IMU-stop part at 13:07)]. The sim's 3 far-hip pauses (res0_v4, host reading) are downward corrections at the top: start out 558.39-558.91, goal 550.16, at about 16 s; in whole counts at most 1 of them is far-hip; the hip delay law they trip on was fitted to upward L-150 breakaways only.",
                    "no_data_rows": "the laptop computes the no-data rows (per-leg first-jump c and E, pooled) on the robot "
                                    "run and reports them unscored"},
         "eightb": b8,
@@ -89,8 +92,8 @@ def main() -> int:
         "pooled": v4["pooled"],
         "pooled_notes": {"far_hip_share_of_hip_pauses": "denominator = hip pauses; the nominal 0.0 is 0 of 0 hip "
                                                         "pauses (n/a): the reader divides by max(.., 1)",
-                         "redrives": "re-drive trips (re-drives that tripped again); the wrapper does not count re-drives "
-                                     "sent"},
+                         "redrives": "bands.redrives_total counts re-drive trips (re-drives that tripped again); "
+                                     "re-drives sent are not counted"},
         "reference_band_rule": "reference band = [min(spread p5, nominal min), max(spread p95, nominal max)] (Nick 12-10 "
                                "round 1). Reference rows are context only; the 8b edges are eightb.quantities.<trigger>",
         "bands": bands,

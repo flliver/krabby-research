@@ -200,6 +200,7 @@ def main(argv=None) -> int:
                 "clamps_mean": float(clamps[rl].sum(axis=1).mean())}
     out["fyi_before_export"] = fyi
     tst = np.array(r["plant_stop_N"], dtype=bool)
+    out["plant_stops_by_executor_scope"] = "all draws; G5 scores nominal only"
     out["plant_stops_by_executor"] = {n: int(tst[ids].sum()) for n, ids in (("net", S), ("res0", C), ("teacher", T)) if ids.size}
     if o.out:
         Path(o.out).write_text(json.dumps(out, indent=1) + "\n")

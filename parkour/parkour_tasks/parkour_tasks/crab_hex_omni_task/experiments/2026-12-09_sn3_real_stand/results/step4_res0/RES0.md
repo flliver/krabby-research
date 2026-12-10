@@ -92,6 +92,6 @@ plant stops 0.
   envs still driving at J0 (censored at >= 4.96 s). Nick kept 5 s.
 * **Pauses.** Rare in L1 (no force stall): about 0.1 % of starts; envs with a pause 1 of 16 nominal (MLKL) and 11 of
   112 spread; per-joint reference bands [0, 0] except MLKL [0, 1] (PLAN expects 0.5-2.1 trips per robot run). Every
-  robot pause, including a joint paused at J0, goes to Nick as a per-pause list with 'f far-hip of k hip pauses; m in all'.
+  robot pause, including a joint paused at J0 (host fix list r2 B4 / C (the early-end widening: the host's recheck of 88ff630d); Nick told 12-10 13:31 EST (the job showed him the scope and the IMU-stop part at 13:07)), goes to Nick as a per-pause list with 'f far-hip of k hip pauses; m in all'.
 * **IN seeds** now follow the OUT rule; IN-moving driven samples are a small share of step N, so the 8b bands barely
   move; the retrain's knee IN corrections get the matched level.
