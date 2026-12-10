@@ -80,8 +80,12 @@ class TestTheZeroIsPaidOnStaleFrames:
     def test_a_hold_all_while_a_zero_is_owed_settles_it(self):
         r = _rig()
         r.press_hold_run(seconds=0.25)
+        r.lines.clear()
         r.fresh = False
         r.run(0.1)
+        # Round 8, item 5 (T7-5): the stale end and the owed zero first, so the test
+        # fails where a stale end is silent (62e60739).
+        assert r.texts() == ["FLKL 0"] and r.hold.owed_zero_joints == ["FLKL"]
         r.lines.clear()
         r.hold_count += 1  # the H went out (Hold All or the automatic hold)
         r.fresh = True
@@ -98,6 +102,8 @@ class TestTheZeroIsPaidOnStaleFrames:
         fresh["v"] = False
         t[0] += 0.05
         h.tick()  # stale: one zero, one owed
+        assert lines == [("FLKL", 200), ("FLKL", 0)]  # round 8, item 5 (T7-5)
+        assert h.owed_zero_joints == ["FLKL"]
         lines.clear()
         h.end_for_hold()  # the H that follows goes out whole (no hold_count here)
         fresh["v"] = True
@@ -154,8 +160,10 @@ class TestTheZeroIsPaidOnStaleFrames:
     def test_a_press_while_stale_sends_nothing_and_no_nonzero_after_the_fresh_zeros(self):
         r = _rig()
         r.press_hold_run(seconds=0.25)
+        r.lines.clear()
         r.fresh = False
         r.run(0.1)
+        assert r.texts() == ["FLKL 0"] and r.hold.owed_zero_joints == ["FLKL"]  # T7-5
         r.lines.clear()
         assert not r.hold.on_press("FLKL", 200)
         assert r.lines == []

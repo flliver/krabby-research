@@ -107,8 +107,10 @@ class TestTheWindow:
 class TestTheHolds:
     def test_hold_all_goes_through_joghold(self):  # J4c2, re-expressed on item 1
         lines = _code_lines(_method("KrabbyTestGUI", "_hold_all"))
-        assert "self._jog_hold.hold_all(self._mcu.send_command_joints_hold)" in lines
-        assert "self._mcu.send_command_joints_hold()" not in lines  # no bare H here
+        # Round 8, item 1: hold_all's value is kept, and False (a short H) is a failure.
+        assert "whole = self._jog_hold.hold_all(self._mcu.send_command_joints_hold)" in lines
+        assert "if whole is False:" in lines
+        assert not any("send_command_joints_hold()" in ln for ln in lines)  # no bare H here
 
     def test_hold_all_while_disconnected_still_ends_the_hold(self):
         lines = _code_lines(_method("KrabbyTestGUI", "_hold_all"))
@@ -117,11 +119,15 @@ class TestTheHolds:
     def test_on_close_ends_the_hold_before_its_first_h(self):  # A5
         lines = _code_lines(_method("KrabbyTestGUI", "_on_close"))
         end = lines.index("self._jog_hold.end_for_hold()")
-        first_h = lines.index("self._mcu.send_command_joints_hold()")
-        assert end < first_h < lines.index("self._mcu.close()")
+        hs = [i for i, ln in enumerate(lines) if "self._mcu.send_command_joints_hold()" in ln]
+        assert end < hs[0] < lines.index("self._mcu.close()")
 
-    def test_on_close_tries_the_h_twice(self):  # item 1
+    def test_on_close_tries_the_h_twice(self):  # item 1; round 8, item 1: also on False
         lines = _code_lines(_method("KrabbyTestGUI", "_on_close"))
-        hs = [i for i, ln in enumerate(lines) if ln == "self._mcu.send_command_joints_hold()"]
+        hs = [i for i, ln in enumerate(lines) if "self._mcu.send_command_joints_hold()" in ln]
         assert len(hs) == 2
+        assert lines[hs[0]] == "whole = self._mcu.send_command_joints_hold()"
+        assert lines[hs[1]] == "self._mcu.send_command_joints_hold()"
+        retry_if = lines.index("if whole is False:")
+        assert hs[0] < lines.index("whole = False") < retry_if < hs[1]
         assert lines.index("self._mcu.close()") > hs[1]

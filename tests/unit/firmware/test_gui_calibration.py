@@ -2038,3 +2038,98 @@ class TestTheJogHoldWiring:
         gui._mcu.close.side_effect = lambda: order.append("close")
         gui._on_close()
         assert order == ["end", "H", "H", "close", "destroy"]  # A5, and item 1
+
+
+class TestAShortHoldAll:
+    """Round 8, item 1 (S7-1): send_command_joints_hold returning False (the H did not go
+    out whole, no exception) is a failed Hold All, as a raise is. None stays whole: the
+    STM adapter's H returns None."""
+
+    @staticmethod
+    def _hold_gui(hold, answer):
+        gui = _gui()
+        gui._jog_hold = hold
+        gui._mcu.send_command_joints_hold.return_value = answer
+        gui._cal_awaiting_end = True
+        gui.notes, gui.armed = [], []
+        gui._show_note = gui.notes.append
+        gui._arm_hip_check = gui.armed.append
+        return gui
+
+    @staticmethod
+    def _is_the_failed_note(notes):
+        return (
+            len(notes) == 1
+            and notes[0].startswith("Hold (H) failed: ")
+            and "did not go out whole" in notes[0]
+            and notes[0].endswith("Press Hold All again.")
+        )
+
+    def test_a_short_h_with_a_jog_held_shows_the_note_and_owes_the_zero(self):
+        hold = JogHold(lambda joint, pwm, hold_epoch=None: True)
+        assert hold.on_press("FLKL", 200)
+        gui = self._hold_gui(hold, False)
+        gui._hold_all()
+        assert self._is_the_failed_note(gui.notes)
+        assert gui._cal_awaiting_end is True  # not cleared: no H reached the boards
+        assert gui.armed == []  # no hip check
+        assert hold.owed_zero_joints == ["FLKL"]
+
+    def test_a_short_h_with_no_jog_hold_shows_the_note(self):
+        gui = self._hold_gui(JogHold(lambda joint, pwm, hold_epoch=None: True), False)
+        gui._hold_all()
+        assert self._is_the_failed_note(gui.notes)
+        assert gui._cal_awaiting_end is True and gui.armed == []
+
+    def test_none_through_the_real_joghold_is_a_whole_h(self):
+        gui = self._hold_gui(JogHold(lambda joint, pwm, hold_epoch=None: True), None)
+        gui._hold_all()
+        assert gui.notes == []
+        assert gui._cal_awaiting_end is False
+        assert gui.armed == [app.ARM_HOLD_ALL]
+
+    @pytest.mark.parametrize("side_effect", [None, lambda: None])
+    def test_a_mock_sdk_is_a_whole_h(self, side_effect):  # keep
+        gui = _gui()
+        gui._mcu.send_command_joints_hold.side_effect = side_effect
+        gui._cal_awaiting_end = True
+        gui.notes, gui.armed = [], []
+        gui._show_note = gui.notes.append
+        gui._arm_hip_check = gui.armed.append
+        gui._hold_all()
+        assert gui.notes == [] and gui._cal_awaiting_end is False
+        assert gui.armed == [app.ARM_HOLD_ALL]
+
+    def test_close_tries_the_h_again_when_it_comes_back_short(self, monkeypatch):
+        order = []
+        monkeypatch.setattr(
+            KrabbyTestGUI, "destroy", lambda self: order.append("destroy"), raising=False
+        )
+        gui = _gui()
+        gui._jog_hold = Mock()
+        gui._jog_hold.end_for_hold.side_effect = lambda: order.append("end")
+        answers = [False, True]
+        gui._mcu.send_command_joints_hold.side_effect = lambda: (order.append("H"), answers.pop(0))[1]
+        gui._mcu.close.side_effect = lambda: order.append("close")
+        gui._on_close()
+        assert order == ["end", "H", "H", "close", "destroy"]
+
+
+class TestTheGuiKneeGuardReadsTheHipsState:
+    """Round 8, item 5 (T7-3, spec S7-3): round 7 item 2's GUI call site, by behaviour. A
+    pot hip (SENS state P) is skipped; a hall hip past 560 refuses the knee's uncurl."""
+
+    @pytest.mark.parametrize("state, sent", [("P", True), ("H", False)])
+    def test_an_flkl_uncurl_with_flhl_at_0_9(self, state, sent):
+        from firmware import krabby_mcu
+
+        uncurl = -200 if krabby_mcu.JOINT_CURL_PWM_SIGN["KL"] > 0 else 200
+        gui = _checked_gui()
+        gui._mcu.joints = {"FLHL": SimpleNamespace(pos=0.9)}
+        gui._mcu.sensor_states = lambda: {"FLHL": state}
+        gui._jog_joint("FLKL", uncurl)
+        if sent:
+            gui._mcu.send_command_jog.assert_called_once_with("FLKL", uncurl)
+        else:
+            gui._mcu.send_command_jog.assert_not_called()
+            assert "FLKL uncurl jog refused" in gui._status_var.get()

@@ -7,19 +7,26 @@ import random
 import threading
 import time
 from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
 import serial
 
 from firmware import krabby_mcu
 from firmware.gui.jog_hold import JogHold
-from firmware.krabby_mcu import CAL_REQUEST_GRACE_S, DAMAGED_LINE_TEXT, cal_status_view
+from firmware.krabby_mcu import (
+    CAL_REQUEST_GRACE_S,
+    DAMAGED_LINE_TEXT,
+    KrabbyMCUSDK,
+    cal_status_view,
+)
 from tests.unit.firmware.test_fw3_round6_sdk import (
     DONE,
     FRAME,
     MOVE,
     START,
     BootPort,
+    Clock,
     _connect,
     _feed_at,
     _holds,
@@ -48,6 +55,119 @@ def _j_after_h(data, joint=b"JFLKL -200"):
         if d.endswith(b"H\n"):
             return [x for x in data[i + 1:] if x.startswith(joint)]
     return []
+
+
+def _count_returns(sdk):
+    """A test-side wrapper on ``sdk._on_cal_line`` that counts the calls that returned
+    (round 8, item 5, T7-4: ``cal_line_count`` rises before ``_on_cal_line`` runs, so a
+    count-based wait can look before the automatic hold has been written)."""
+    box = getattr(sdk, "_test_cal_returns", None)
+    if box is None:
+        box = sdk._test_cal_returns = [0]
+        orig = sdk._on_cal_line
+
+        def wrapped(line):
+            try:
+                return orig(line)
+            finally:
+                box[0] += 1
+
+        sdk._on_cal_line = wrapped
+    return box
+
+
+def _feed_settled(sdk, clock, t, *lines):
+    """``_feed_at`` without the fixed 20 ms: waits (bounded) until ``_on_cal_line`` has
+    returned for every line fed, so a hold it writes is already on the wire."""
+    box = _count_returns(sdk)
+    clock.now = t
+    before = box[0]
+    sdk.ser.feed(*lines)
+    deadline = time.monotonic() + 2.0
+    while box[0] < before + len(lines) and time.monotonic() < deadline:
+        time.sleep(0.001)
+    assert box[0] >= before + len(lines), "the reader did not handle the lines in 2 s"
+
+
+class SyncBootPort(BootPort):
+    """A board that boots on the fake clock and is read in time order (a serial stream is
+    FIFO), whose ``drained()`` says when the reader has handled every line due."""
+
+    def __init__(self, clock, script):
+        super().__init__(clock, script)
+        self.lock = threading.Lock()
+        self.handed = 0  # lines returned by readline
+        self.handed_at_last_idle = 0  # ``handed`` at the last empty read
+
+    def readline(self):
+        time.sleep(0.0005)
+        with self.lock:
+            now = self.clock()
+            due = [(t, i) for i, (t, _line, _every) in enumerate(self.script) if t <= now]
+            if not due:
+                self.handed_at_last_idle = self.handed
+                return b""
+            t, i = min(due)
+            _t, line, every = self.script[i]
+            if every:
+                self.script[i] = (t + every, line, every)
+            else:
+                self.script.pop(i)
+            self.handed += 1
+            return line.encode() + b"\n"
+
+    def drained(self):
+        """Nothing due is unread, and the reader came back for more after the last line
+        (the reader handles one line before it reads the next)."""
+        with self.lock:
+            now = self.clock()
+            if any(t <= now for t, _line, _every in self.script):
+                return False
+            return self.handed_at_last_idle == self.handed
+
+    def add(self, t, line, every=None):
+        with self.lock:
+            self.script.append((t, line, every))
+
+
+def sync_sleep(clock, port):
+    """A sleep for the SDK's ``_sleep`` hook: the fake clock advances in 50 ms steps, and
+    after each step the reader handles every line due before the clock moves on."""
+
+    def sleep(seconds):
+        left = max(seconds, 0.0)
+        while True:
+            step = min(left, 0.05)
+            clock.now += step
+            left -= step
+            deadline = time.monotonic() + 2.0
+            while not port.drained() and time.monotonic() < deadline:
+                time.sleep(0.0005)
+            if left <= 1e-12:
+                break
+
+    return sleep
+
+
+def _sync_connect(script, sleep=None, on_write=None):
+    """connect() against a SyncBootPort. ``sleep(clock, port)`` may wrap sync_sleep (it
+    returns the hook); ``on_write(sdk, data)`` runs before each write is recorded."""
+    clock = Clock(start=0.0)
+    sdk = KrabbyMCUSDK(target=Mock())
+    sdk._clock = clock
+    port = SyncBootPort(clock, script)
+    sdk._sleep = (sleep or (lambda c, p: sync_sleep(c, p)))(clock, port)
+    if on_write is not None:
+        real_write = port.write
+
+        def write(data):
+            on_write(sdk, bytes(data))
+            return real_write(data)
+
+        port.write = write
+    sdk.target.open.return_value = port
+    _count_returns(sdk)
+    return sdk, port, clock
 
 
 # --- item 5: the hold epoch ------------------------------------------------------------------
@@ -216,11 +336,11 @@ class TestOurHoldClosesTheWindow:
     def test_a_line_in_flight_after_our_hold_draws_nothing(self):
         sdk, clock = _sdk(reader=True)
         sdk.send_command_calibrate(150)
-        _feed_at(sdk, clock, 1000.1, START, MOVE)
+        _feed_settled(sdk, clock, 1000.1, START, MOVE)
         clock.now = 1000.2
         sdk.send_command_joints_hold()
         assert sdk.calibration_live is False  # the live run ends at the H
-        _feed_at(sdk, clock, 1000.7, END_LEFT)
+        _feed_settled(sdk, clock, 1000.7, END_LEFT)
         assert sdk.ser.data() == [b"C 150\n", b"H\n"]
         assert sdk.auto_hold_count == 0
         assert not any("unrequested" in n for n in sdk.recent_notice_lines())
@@ -229,12 +349,12 @@ class TestOurHoldClosesTheWindow:
     def test_the_same_runs_move_after_the_2_s_draws_the_hold(self):
         sdk, clock = _sdk(reader=True)
         sdk.send_command_calibrate()
-        _feed_at(sdk, clock, 1000.1, START, MOVE)
+        _feed_settled(sdk, clock, 1000.1, START, MOVE)
         clock.now = 1000.2
         sdk.send_command_joints_hold()
-        _feed_at(sdk, clock, 1000.7, MOVE)
+        _feed_settled(sdk, clock, 1000.7, MOVE)
         assert _holds(sdk) == [b"H\n"]
-        _feed_at(sdk, clock, 1000.2 + 2.1, MOVE)
+        _feed_settled(sdk, clock, 1000.2 + 2.1, MOVE)
         assert _holds(sdk) == [b"H\n", b"~\nH\n"]
         _stop(sdk)
 
@@ -242,9 +362,9 @@ class TestOurHoldClosesTheWindow:
         sdk, clock = _sdk(reader=True)
         sdk.send_command_calibrate()
         sdk.send_command_joints_hold()  # +0 ms
-        _feed_at(sdk, clock, 1000.3, START)
+        _feed_settled(sdk, clock, 1000.3, START)
         assert _holds(sdk) == [b"H\n"]
-        _feed_at(sdk, clock, 1000.0 + 2.5, MOVE)
+        _feed_settled(sdk, clock, 1000.0 + 2.5, MOVE)
         assert _holds(sdk) == [b"H\n", b"~\nH\n"]
         _stop(sdk)
 
@@ -252,7 +372,7 @@ class TestOurHoldClosesTheWindow:
         sdk, clock = _sdk(reader=True)
         sdk.send_command_calibrate()
         sdk.send_command_joints_hold()
-        _feed_at(sdk, clock, 1000.3, START, "CAL ROBOT ABORTED H")
+        _feed_settled(sdk, clock, 1000.3, START, "CAL ROBOT ABORTED H")
         assert _holds(sdk) == [b"H\n"]
         assert sdk.auto_hold_count == 0
         _stop(sdk)
@@ -260,22 +380,22 @@ class TestOurHoldClosesTheWindow:
     def test_a_failed_hold_drops_the_window_at_once(self):
         sdk, clock = _sdk(reader=True)
         sdk.send_command_calibrate()
-        _feed_at(sdk, clock, 1000.1, START)
+        _feed_settled(sdk, clock, 1000.1, START)
         sdk.ser.mode = "raise_after_first_byte"
         with pytest.raises(serial.SerialTimeoutException):
             sdk.send_command_joints_hold()
         assert sdk.calibration_live is False
-        _feed_at(sdk, clock, 1000.6, MOVE)
+        _feed_settled(sdk, clock, 1000.6, MOVE)
         assert sdk.ser.data()[-1] == b"~\nH\n"  # the lost H's retry
         _stop(sdk)
 
     def test_a_start_one_second_after_our_done_is_another_run(self):
         sdk, clock = _sdk(reader=True)
         sdk.send_command_calibrate()
-        _feed_at(sdk, clock, 1000.1, START, DONE)
-        _feed_at(sdk, clock, 1001.1, START)  # no new C
+        _feed_settled(sdk, clock, 1000.1, START, DONE)
+        _feed_settled(sdk, clock, 1001.1, START)  # no new C
         assert _holds(sdk) == []
-        _feed_at(sdk, clock, 1000.1 + 2.5, MOVE)
+        _feed_settled(sdk, clock, 1000.1 + 2.5, MOVE)
         assert _holds(sdk) == [b"~\nH\n"]
         _stop(sdk)
 
@@ -283,9 +403,9 @@ class TestOurHoldClosesTheWindow:
         # A long run: its START opens the window until its end line.
         sdk, clock = _sdk(reader=True)
         sdk.send_command_calibrate()
-        _feed_at(sdk, clock, 1000.5, START)
-        _feed_at(sdk, clock, 1010.0, MOVE)
-        _feed_at(sdk, clock, 1100.0, "CAL FRONT END FLKL curl hall=0 travel=-3")
+        _feed_settled(sdk, clock, 1000.5, START)
+        _feed_settled(sdk, clock, 1010.0, MOVE)
+        _feed_settled(sdk, clock, 1100.0, "CAL FRONT END FLKL curl hall=0 travel=-3")
         assert sdk.ser.data() == [b"C\n"]
         _stop(sdk)
 
@@ -302,10 +422,22 @@ class TestNoAutomaticHoldInsideConnect:
         _stop(sdk)
 
     def test_start_and_move_during_the_wait_with_frames_flowing(self):
-        sdk, port, ok = _connect(
-            [(0.5, FRAME, 0.05), (2.0, START, None), (2.5, "CAL FRONT MOVE FLKL curl", None)]
+        # Round 8, item 5 (T7-1): the port is read in time order and the clock waits for
+        # the reader, so START and MOVE are handled during the wait, after the first
+        # frame; that is checked at the moment connect's H is written.
+        at_h = []
+
+        def on_write(sdk, data):
+            if data == b"H\n":
+                at_h.append((sdk.cal_line_count, sdk._test_cal_returns[0],
+                             sdk.front_frame_monotonic is not None))
+
+        sdk, port, clock = _sync_connect(
+            [(0.5, FRAME, 0.05), (2.0, START, None), (2.5, "CAL FRONT MOVE FLKL curl", None)],
+            on_write=on_write,
         )
-        assert ok is True
+        assert sdk.connect() is True
+        assert at_h == [(2, 2, True)]  # both lines handled before connect's H, frames seen
         assert port.data() == [b"H\n"]
         assert port.writes[0][0] >= 5.0
         assert sdk.calibration_live is False

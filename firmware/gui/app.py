@@ -79,6 +79,8 @@ TELEMETRY_REFRESH_MS = (
     100  # GUI poll period; decoupled from the firmware's telemetry tick
 )
 JOG_TICK_MS = 50  # the jog hold's own tick: 100 ms re-sends, 150 ms delayed zero
+# Round 8, item 1: why Hold All failed when send_command_joints_hold returned False.
+HOLD_NOT_WHOLE_REASON = "the H did not go out whole"
 ROLE_STALE_S = 1.0  # a board counts as present if its telemetry arrived within this window
 
 # Placeholder for a joint cell before its first telemetry arrives.
@@ -1237,12 +1239,19 @@ class KrabbyTestGUI(tk.Tk):
             silent = front_silent(self._mcu)
             try:
                 # Never refused, FRONT silent or not. JogHold.hold_all ends every hold and
-                # writes the H; if the write raises, the held joint's J<name> 0 is owed and
-                # goes out on the next fresh tick (round 7, item 1).
-                self._jog_hold.hold_all(self._mcu.send_command_joints_hold)
+                # writes the H; if the write raises or comes back short, the held joint's
+                # J<name> 0 is owed and goes out on the next fresh tick (round 7, item 1;
+                # round 8, item 1).
+                whole = self._jog_hold.hold_all(self._mcu.send_command_joints_hold)
             except Exception as exc:
                 logger.error("Hold (H) failed: %s", exc)
                 self._show_note(f"Hold (H) failed: {exc}. Press Hold All again.")
+                return
+            if whole is False:
+                # Round 8, item 1: a short write (no exception) is a failed H too. Only
+                # False: the STM adapter's H returns None.
+                logger.error("Hold (H) failed: %s", HOLD_NOT_WHOLE_REASON)
+                self._show_note(f"Hold (H) failed: {HOLD_NOT_WHOLE_REASON}. Press Hold All again.")
                 return
             self._cal_awaiting_end = False  # H aborts any calibration run
             # H keeps every home but may leave a hip out: no Neutral until they are home.
@@ -1479,10 +1488,13 @@ class KrabbyTestGUI(tk.Tk):
         self._connected = False
         self._jog_hold.end_for_hold()
         try:
-            self._mcu.send_command_joints_hold()
+            whole = self._mcu.send_command_joints_hold()
         except Exception:
-            # Round 7, item 1: once more (the SDK prefixes ~\n after its 150 ms pause).
-            # close() then stops the keep-alive, and the boards' watchdogs stop the joint.
+            whole = False
+        if whole is False:
+            # Round 7, item 1 (a raise) and round 8, item 1 (a short write): once more (the
+            # SDK prefixes ~\n after its 150 ms pause). close() then stops the keep-alive,
+            # and the boards' watchdogs stop the joint.
             try:
                 self._mcu.send_command_joints_hold()
             except Exception:

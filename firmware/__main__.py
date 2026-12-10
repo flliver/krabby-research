@@ -660,9 +660,19 @@ def main():
                     # refused, even while FRONT is silent (round 6, item 3).
                     if front_silent(mcu):
                         print(HOLD_WHILE_FRONT_SILENT_NOTE)
-                    mcu.send_command_joints_hold()
+                    whole = mcu.send_command_joints_hold()
                     cal_watch.stop()
                     hip_check_armed, hip_check_reason = True, ARM_HOLD_ALL
+                    if whole is False:
+                        # Round 8, item 1: the H did not go out whole (a short write), so
+                        # it changed nothing on the boards. prev_jog and neutral_live stay,
+                        # and the next pass stops the live joint the usual way (K, V, 0
+                        # and 9 send the stop frame first; the silent branch sends its one
+                        # zero frame). This pass sends no C WDOG behind a live joint (S3-1).
+                        # None (an STM adapter) counts as whole.
+                        print("Hold (H) did not go out whole. Press SPACE again.")
+                        _debounce(heartbeat)
+                        continue
                     prev_jog = {}
                     neutral_live = False  # H clears every target
                 elif cal_watch.active or any(is_pressed(k) for k in EXTEND_KEYS + RETRACT_KEYS):

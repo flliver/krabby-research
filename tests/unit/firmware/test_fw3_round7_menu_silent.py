@@ -13,8 +13,8 @@ from tests.unit.firmware.test_main_menu_calibration import _on, _run_menu
 NEUTRAL = {"FLHL": 0.5, "FLKL": 0.25}
 
 
-def _mcu(fresh=True):
-    mcu = _SilentGateMcu([_on()], fresh=fresh)
+def _mcu(fresh=True, answers=None):
+    mcu = _SilentGateMcu([_on()] if answers is None else answers, fresh=fresh)
     mcu.neutral = (dict(NEUTRAL), [])
     return mcu
 
@@ -76,8 +76,10 @@ def both(*edits):
 
 
 class TestAJogKeyStillDriven:
-    def test_a_held_key_gets_one_whole_zero_frame_on_the_silence_pass_and_none_after(self, monkeypatch):
-        passes = _go(monkeypatch, _mcu(), stale, nothing, nothing, nothing, initial="q")
+    # Round 8, item 5 (spec S7-4): also with an empty watchdog status (old firmware).
+    @pytest.mark.parametrize("answers", [[_on()], []], ids=["watchdog_on", "no_status"])
+    def test_a_held_key_gets_one_whole_zero_frame_on_the_silence_pass_and_none_after(self, monkeypatch, answers):
+        passes = _go(monkeypatch, _mcu(answers=answers), stale, nothing, nothing, nothing, initial="q")
         assert [f["FLKL"] for f in _frames(passes[0])] == [menu.JOG_PWM]  # fresh: the key's frame
         zero = _frames(passes[1])
         assert len(zero) == 1 and _zero(zero[0])  # the silence pass: one whole zero frame

@@ -549,6 +549,10 @@ CAL_REQUEST_GRACE_S = 2.0
 # A run that keeps going gets another automatic hold this long after the last one.
 AUTO_HOLD_REARM_S = 1.0
 UNREQUESTED_CAL_NOTICE = "ERR HOST unrequested calibration, H sent"
+# Round 8, item 6: an automatic H that raised, came back short or found the port closed.
+UNREQUESTED_CAL_FAILED_NOTICE = (
+    f"ERR HOST unrequested calibration, H failed (retried after {AUTO_HOLD_REARM_S:g} s)"
+)
 
 # A host queries C WDOG a few times before it believes a board has no watchdog: one lost
 # line (a relay loss, a late follower) would otherwise leave the keep-alive off and the
@@ -1147,7 +1151,9 @@ class KrabbyMCUSDK:
         self._cal_live = False
         self._last_auto_hold_at: Optional[float] = None
         # Round 7, item 10: False from connect()'s start until its first post-wait FRONT
-        # frame; meanwhile a matching CAL line draws no automatic hold. True otherwise.
+        # frame; meanwhile a matching CAL line draws no automatic hold. True otherwise:
+        # connect() restores it on every exit, an exception or a KeyboardInterrupt inside
+        # its wait included (round 8, item 4).
         self._connect_ready = True
         # Test hooks for the monotonic clock and sleep (None: the real ones).
         self._clock = None
@@ -1212,31 +1218,37 @@ class KrabbyMCUSDK:
             # reset, and an H then would land in its bootloader's first-byte window (F10);
             # a run that really is going ends at connect's own H below.
             self._connect_ready = False
-            self.running = True
-            self.thread = threading.Thread(target=self._reader_loop, daemon=True)
-            self.thread.start()
-            self._pause(CONNECT_MIN_WAIT_S)  # one wait, as before round 6
-            boot_seq = self._front_frame_seq
-            deadline = opened_at + CONNECT_FRAME_TIMEOUT_S
-            while self._front_frame_seq == boot_seq:
-                if not self.running or self._now() >= deadline:
-                    reason = (
-                        f"no telemetry from FRONT within {CONNECT_FRAME_TIMEOUT_S:.0f} s of "
-                        "opening the port: nothing was sent (a reset FRONT may still be in "
-                        "its bootloader, or the board is not running the sketch)"
-                    )
-                    self._abandon_connect(reason)
-                    return False
-                self._pause(0.02)
-            self._connect_ready = True
-            logger.info("Connected to %s", self.target)
+            try:
+                self.running = True
+                self.thread = threading.Thread(target=self._reader_loop, daemon=True)
+                self.thread.start()
+                self._pause(CONNECT_MIN_WAIT_S)  # one wait, as before round 6
+                boot_seq = self._front_frame_seq
+                deadline = opened_at + CONNECT_FRAME_TIMEOUT_S
+                while self._front_frame_seq == boot_seq:
+                    if not self.running or self._now() >= deadline:
+                        reason = (
+                            f"no telemetry from FRONT within {CONNECT_FRAME_TIMEOUT_S:.0f} s "
+                            "of opening the port: nothing was sent (a reset FRONT may still "
+                            "be in its bootloader, or the board is not running the sketch)"
+                        )
+                        self._abandon_connect(reason)
+                        return False
+                    self._pause(0.02)
+                self._connect_ready = True
+                logger.info("Connected to %s", self.target)
 
-            # On startup, immediately command the MCU to hold all joints
-            # at their current positions so the legs don't drift or move
-            # unexpectedly before the user issues a command.
-            self.send_command_joints_hold()
+                # On startup, immediately command the MCU to hold all joints
+                # at their current positions so the legs don't drift or move
+                # unexpectedly before the user issues a command.
+                self.send_command_joints_hold()
 
-            return True
+                return True
+            finally:
+                # Round 8, item 4: on every exit, an exception or a KeyboardInterrupt
+                # inside the wait included. Left False, this SDK would never send an
+                # automatic hold again (its reader keeps running).
+                self._connect_ready = True
         except Exception:
             logger.exception("Connection Failed")
             return False
@@ -1269,12 +1281,14 @@ class KrabbyMCUSDK:
         """True while the reader runs and FRONT's (or a lone board's UNKWN) last telemetry
         frame is at most FRONT_FRAME_MAX_AGE_S old, on the monotonic clock. While it is
         False nothing automatic may be written: the keep-alive pauses, C WDOG and V wait,
-        and the GUI's jog hold ends with no re-send. Two writes still go out: an
-        operator's H, and the GUI's one ``J<name> 0`` at the moment a hold ends on stale
+        and the GUI's jog hold ends with no re-send. Three writes still go out: an
+        operator's H; the GUI's one ``J<name> 0`` at the moment a hold ends on stale
         frames (round 7, item 1: round 6's "nothing sent" was the host's spec error; the
         firmware keeps the last J, and the keep-alive resumes on the first new frame, so a
-        silent end left the joint driving). That zero is owed and paid again, with its
-        150 ms repeat, on the first fresh call; a pending second zero waits for it."""
+        silent end left the joint driving); and the menu's one whole zero frame when a
+        joint is still driven (round 7, item 6: a held or just-released jog key, or a live
+        Neutral). The GUI's zero is owed and paid again, with its 150 ms repeat, on the
+        first fresh call; a pending second zero waits for it."""
         thread = getattr(self, "thread", None)
         if not getattr(self, "running", False) or thread is None or not thread.is_alive():
             return False
@@ -1431,18 +1445,29 @@ class KrabbyMCUSDK:
     def _automatic_hold(self, line: str) -> None:
         """A calibration this process did not ask for: one "~\nH\n" (round 6, item 2).
         The keep-alive keeps running: the H ends the run, and a stopped keep-alive would
-        also latch the boards (BC-9)."""
+        also latch the boards (BC-9).
+
+        The "H sent" notice is recorded only after a whole write (round 8, item 6). A
+        raised or short write, or a closed port, records UNREQUESTED_CAL_FAILED_NOTICE
+        instead. auto_hold_count counts attempts."""
         self.auto_hold_count = getattr(self, "auto_hold_count", 0) + 1
         logger.error("Unrequested calibration (%s): sending H", line)
-        self._record_notice_line(f"{UNREQUESTED_CAL_NOTICE} ({line})")
+        whole = False
         if not self.ser or not self.ser.is_open:
-            return
-        try:
-            self._write_hold(resync=True)
-        except Exception as exc:
-            # hold_count did not move (round 7, item 5): the GUI's jog hold stays, so its
-            # release still sends J<name> 0; the run's next line retries the H.
-            logger.error("The automatic H failed: %s", exc)
+            logger.error("The automatic H was not sent: the port is closed")
+        else:
+            try:
+                whole = self._write_hold(resync=True)
+            except Exception as exc:
+                logger.error("The automatic H failed: %s", exc)
+            else:
+                if not whole:
+                    logger.error("The automatic H came back short: no H reached the boards")
+        # A failed H moved nothing (round 7, item 5). The reader set _last_auto_hold_at
+        # before this call, so the retry comes at the run's first matching line more
+        # than AUTO_HOLD_REARM_S after this one (round 8, item 6).
+        notice = UNREQUESTED_CAL_NOTICE if whole else UNREQUESTED_CAL_FAILED_NOTICE
+        self._record_notice_line(f"{notice} ({line})")
 
     def _write_hold(self, resync: bool = False) -> bool:
         """Write one H from this process (round 7, items 5 and 7). True when it went out
@@ -1453,8 +1478,10 @@ class KrabbyMCUSDK:
         inside the same _write_lock hold, so no jog line checked against the old epoch can
         follow it. A requested window then becomes a CLOSING one: CAL_REQUEST_GRACE_S more
         for the run's lines in flight, and a START does not re-open it. A write that
-        raised or came back short moves nothing and drops the window at once: the run's
-        next progress line draws the automatic hold, the lost H's retry. An exception
+        raised or came back short moves nothing and drops the window at once. After a
+        failed operator H, the run's next progress line draws the automatic hold, the lost
+        H's retry; after a failed automatic H, the retry waits for AUTO_HOLD_REARM_S (round
+        8, item 6). An exception
         propagates. Only the counter moves under _write_lock (the window and the live
         state take _cal_lock, never inside it).
         """
@@ -2105,17 +2132,26 @@ class KrabbyMCUSDK:
         logger.info("CMD -> AUTO-CALIBRATE (%s)", command)
         return command
 
-    def send_command_joints_hold(self):
+    def send_command_joints_hold(self) -> bool:
         """
         Send the 'H' command to hold all joints at their current positions.
+
+        Returns True only when the H went out whole (round 8, item 1). False when the
+        write came back short (no exception) or the port is closed: no H was written, so
+        hold_count did not move and the firmware keeps the last J. A raising write raises.
         """
         if not self.ser or not self.ser.is_open:
-            return
+            logger.error("CMD -> H not sent: the port is closed")
+            return False
         # Round 7, items 5 and 7: the live run ends at once; hold_count moves only on a
         # whole H, under the write lock; the requested window closes 2 s later (a whole
         # H) or at once (a failed or short one). An exception propagates.
-        self._write_hold()
-        logger.info("CMD -> H")
+        whole = self._write_hold()
+        if whole:
+            logger.info("CMD -> H")
+        else:
+            logger.error("CMD -> H did not go out whole (a short write): no H reached the boards")
+        return whole
 
     def wait_for_move(self, seconds):
         time.sleep(seconds)

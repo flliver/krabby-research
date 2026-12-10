@@ -19,9 +19,11 @@ A jog button held down must not outlive the hold:
   one write allowed while stale), and the zero is OWED: it goes out again, with its 150 ms
   repeat, on the first call that sees fresh frames, before anything else is sent. A
   pending second zero is deferred while stale, never dropped. A Hold All whose H write
-  raised owes a zero for the joint that was held (``hold_all``). After a hold ends, for
-  any reason, no nonzero J goes out until the next ``on_press``, and a press while stale
-  sends nothing;
+  raised or came back short (round 8, item 1) owes a zero for the joint that was held and
+  for every unpaid zero (``hold_all``). Every owed joint is paid in the same call, each
+  with its repeat armed, even when one zero's write raised (round 8, item 2). After a hold
+  ends, for any reason, no nonzero J goes out until the next ``on_press``, and a press
+  while stale sends nothing, also right after an H (round 8, item 3);
 * a stop event with no hold active and nothing owed sends nothing at all (any J line, a
   0 included, aborts a calibration run on the firmware).
 
@@ -108,8 +110,12 @@ class JogHold:
     def on_press(self, name: str, pwm: int) -> bool:
         """ButtonPress: send ``J<name> <pwm>`` and start the hold. False when nothing
         was started (a gate refused, or FRONT's frames are stale)."""
-        if self._check_automatic_ends() == "stale":
-            return False  # stale: nothing goes out; after an H a press is a new intent
+        status = self._check_automatic_ends()  # settles an H and pays owed zeros first
+        if status == "stale" or not self._fresh():
+            # Stale: nothing goes out, also when an H came in the same tick period
+            # ("hold" is checked before freshness; round 8, item 3). With fresh frames a
+            # press after an H is a new intent.
+            return False
         if self._active is not None and self._active[0] != name:
             # The release of the earlier hold was missed: end it, do not orphan it.
             self._stop(self._active[0])
@@ -140,21 +146,24 @@ class JogHold:
         self._end_all_silently()
 
     def hold_all(self, write_h: Callable[[], object]) -> object:
-        """Hold All (round 7, item 1): end every hold, then call ``write_h()`` (the SDK's
-        send_command_joints_hold). When it raises, the joint that was held, any pending
-        zero and anything already owed become owed zeros (paid on the next fresh call),
-        and the exception propagates: no H reached the boards, and the firmware keeps the
-        last J."""
+        """Hold All (round 7, item 1; round 8, item 1): end every hold, then call
+        ``write_h()`` (the SDK's send_command_joints_hold) and return its value unchanged.
+        When it raised or came back short (it returned False: the H did not go out
+        whole), the joint that was held, any pending zero and anything already owed
+        become owed zeros (paid on the next fresh call): no H reached the boards, and the
+        firmware keeps the last J. An exception propagates. Only False is a failure: None
+        (the STM adapter's H, a fake) counts as whole."""
         held = self._active[0] if self._active is not None else None
         unpaid = set(self._pending_zero) | set(self._owed)
         self._end_all_silently()
         try:
-            return write_h()
+            result = write_h()
         except BaseException:
-            if held is not None:
-                self._owed.add(held)
-            self._owed.update(unpaid)
+            self._owe(held, unpaid)
             raise
+        if result is False:
+            self._owe(held, unpaid)
+        return result
 
     def tick(self) -> None:
         """Call about every 50 ms: owed zeros, re-sends, lost-grab and stale-frame checks,
@@ -208,12 +217,28 @@ class JogHold:
             now = self._clock()
             owed = sorted(self._owed)
             self._owed.clear()
+            # Round 8, item 2: every owed joint is paid in this call, each with its repeat
+            # armed (S-4), and the first error is raised after the loop: no owed joint is
+            # left neither sent, owed nor pending.
+            first_error: Optional[BaseException] = None
             for joint in owed:
                 try:
                     self._send(joint, 0, None)
+                except BaseException as exc:
+                    if first_error is None:
+                        first_error = exc
                 finally:
                     self._pending_zero[joint] = now + self._repeat_zero_delay_s
+            if first_error is not None:
+                raise first_error
         return "fresh"
+
+    def _owe(self, held: Optional[str], unpaid: Set[str]) -> None:
+        """A Hold All whose H did not go out whole: the held joint and every unpaid zero
+        are owed."""
+        if held is not None:
+            self._owed.add(held)
+        self._owed.update(unpaid)
 
     def _end_all_silently(self) -> None:
         self._active = None
