@@ -27,7 +27,7 @@ from tests.unit.firmware.test_fw3_round6_sdk import (
     START,
     BootPort,
     Clock,
-    _connect,
+    _connect as _connect_r6,
     _feed_at,
     _holds,
     _sdk,
@@ -152,11 +152,31 @@ def sync_sleep(clock, port):
     return sleep
 
 
+# Every SDK _sync_connect or _connect makes; the autouse fixture below stops them at
+# teardown, so a test that fails before its own _stop leaves no reader running into the
+# next test (the menu tests patch time.sleep, which such a reader would call).
+_SYNC_MADE = []
+
+
+def _connect(script, **kwargs):
+    sdk, port, ok = _connect_r6(script, **kwargs)
+    _SYNC_MADE.append(sdk)
+    return sdk, port, ok
+
+
+@pytest.fixture(autouse=True)
+def _stop_sync_sdks():
+    yield
+    while _SYNC_MADE:
+        _stop(_SYNC_MADE.pop())
+
+
 def _sync_connect(script, sleep=None, on_write=None):
     """connect() against a SyncBootPort. ``sleep(clock, port)`` may wrap sync_sleep (it
     returns the hook); ``on_write(sdk, data)`` runs before each write is recorded."""
     clock = Clock(start=0.0)
     sdk = KrabbyMCUSDK(target=Mock())
+    _SYNC_MADE.append(sdk)
     sdk._clock = clock
     port = SyncBootPort(clock, script)
     sdk._sleep = (sleep or (lambda c, p: sync_sleep(c, p)))(clock, port)
