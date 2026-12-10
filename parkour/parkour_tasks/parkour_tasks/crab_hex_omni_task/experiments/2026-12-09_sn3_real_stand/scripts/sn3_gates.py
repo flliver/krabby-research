@@ -4,10 +4,12 @@
 
 Gates (student = executor ``net``; control = ``res0``, the posture map only, on the SAME draws):
 
-G1 level, per axis (roll, pitch), on the SPREAD draws (uneven floors + tilt randomised): statistic = the true body
+G1 level, per axis (roll, pitch), on the NON-NOMINAL draws (box + fitted plant; uneven floors + tilt randomised): statistic = the true body
    tilt (sim quaternion euler, deg; no IMU bias) averaged over the LAST 1 s of the 60-s hold, per episode; among the
    draws where |control| > 1 deg on that axis, the share with |student| <= |control| - 0.5 deg must be >= 0.75.
-G2 belly: the change of the mean of the four belly-corner gaps above the table plane, step N's start -> its END (the robot's "top", typed
+G2 belly (scoring: Nick 2026-12-10, after the corrected teacher re-check: RUN-LIKE draws = the nominal + the
+   fitted-plant draws; the box-spread share is reported beside the control's, no gate): the change of the mean of the
+   four belly-corner gaps above the table plane, step N's start -> its END (the robot's "top", typed
    by Nick before the hold) within +-1 in of the commanded rise, in >= 90 % of student episodes (all draws).
 G3 every leg loaded: the longest stretch with toe load < 0.05 of the leg's share AFTER that leg's touchdown, over
    step N and the hold, >= 0.5 s in <= 2 % of student episodes.
@@ -46,6 +48,7 @@ def main(argv=None) -> int:
     nd = int(r["n_draw"])
     ex = np.array(r["env_executor"])
     nom_all = np.array(r["draws"]["nominal"], dtype=bool)
+    fit_all = np.array(r["draws"].get("fit_plant", [False] * len(nom_all)), dtype=bool)
     roll = np.array(r["roll_hold_last1s_deg"])
     pitch = np.array(r["pitch_hold_last1s_deg"])
     gap0 = np.array(r["gaps0_in"]).mean(axis=1)
@@ -73,8 +76,11 @@ def main(argv=None) -> int:
         raise SystemExit("eval must hold one net and one res0 env per draw")
     draw = np.arange(nd)
     nom = nom_all[S]
+    fitp = fit_all[S]
+    runlike = nom | fitp
     spread = ~nom
     out = {"schema": "sn3-gates-v0", "eval_dir": o.eval_dir, "n_draw": nd, "n_nominal": int(nom.sum()),
+           "n_fit_plant": int(fitp.sum()),
            "n_spread": int(spread.sum()), "statistics": {}, "gates": {}}
     # ---- G1 level
     g1 = {}
@@ -96,14 +102,22 @@ def main(argv=None) -> int:
     out["gates"]["G1_level"] = {"pass": all(g1[a]["pass"] for a in ("roll", "pitch")), **g1,
                                 "rule": f"spread draws, |control| > {o.tilted} deg: share(|s| <= |c| - {o.margin}) >= "
                                         f"{o.share}; true tilt, mean over the hold's last 1 s"}
-    # ---- G2 belly
+    # ---- G2 belly (run-like draws: nominal + fitted plant)
     err = np.abs(gapN[S] - rise[S])
-    out["gates"]["G2_belly"] = {"share_within_1in": float((err <= 1.0).mean()), "pass": bool((err <= 1.0).mean() >= 0.9),
-                                "err_median_in": float(np.median(err)), "err_p90_in": float(np.percentile(err, 90)),
-                                "control_share_within_1in": float((np.abs(gapN[C] - rise[C]) <= 1.0).mean()),
-                                "student_gap_N_median_in": float(np.median(gapN[S])),
-                                "student_gap_hold_end_median_in": float(np.median(gapH[S])),
-                                "hold_end_share_within_1in": float((np.abs(gapH[S] - rise[S]) <= 1.0).mean())}
+    errc = np.abs(gapN[C] - rise[C])
+    ok, okc = err <= 1.0, errc <= 1.0
+    sh = float(ok[runlike].mean()) if runlike.any() else None
+    box = ~runlike
+    out["gates"]["G2_belly"] = {"n_runlike": int(runlike.sum()), "share_within_1in_runlike": sh,
+                                "pass": bool(sh is not None and sh >= 0.9),
+                                "control_share_runlike": float(okc[runlike].mean()) if runlike.any() else None,
+                                "box_spread_share_student": float(ok[box].mean()) if box.any() else None,
+                                "box_spread_share_control": float(okc[box].mean()) if box.any() else None,
+                                "err_median_in_runlike": float(np.median(err[runlike])) if runlike.any() else None,
+                                "student_rise_N_median_in": float(np.median(gapN[S])),
+                                "hold_end_share_within_1in_runlike": float((np.abs(gapH[S] - rise[S]) <= 1.0)[runlike].mean())
+                                if runlike.any() else None,
+                                "rule": "run-like = nominal + fitted-plant draws: share(|rise - command| <= 1 in) >= 0.9"}
     # ---- G3 loaded
     u = unl[S] >= 0.5
     out["gates"]["G3_loaded"] = {"share_unloaded_ge_0p5s": float(u.mean()), "pass": bool(u.mean() <= 0.02),

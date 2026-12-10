@@ -67,6 +67,8 @@ def main(argv=None) -> int:
     ap.add_argument("--ckpt", default=None, help="eval / resume: a checkpoint of this trainer (default: the warm start)")
     ap.add_argument("--n-nominal", type=int, default=16)
     ap.add_argument("--n-spread", type=int, default=112)
+    ap.add_argument("--n-fit", type=int, default=16, help="eval: fitted-plant draws (kv / play / mass at the fit, the "
+                    "rest spread), after the nominal ones (Nick 2026-12-10: G2 is scored on nominal + these)")
     ap.add_argument("--executors", default="res0,teacher,net", help="eval: paired executors")
     ap.add_argument("--table-lo", type=float, default=22.5)
     ap.add_argument("--table-hi", type=float, default=24.0)
@@ -90,6 +92,8 @@ def main(argv=None) -> int:
     ap.add_argument("--w-max", type=float, default=20.0)
     ap.add_argument("--ctl-share", type=float, default=0.05, help="each of the teacher / res0 control slices")
     ap.add_argument("--nominal-share", type=float, default=0.05, help="train: share of L1-cell draws (run-like)")
+    ap.add_argument("--fit-plant-share", type=float, default=0.25,
+                    help="train: share with the fitted cell's kv / play / mass, other draws spread (Nick 3b)")
     ap.add_argument("--ckpt-every", type=int, default=25)
     ap.add_argument("--n-golden", type=int, default=20)
     ap.add_argument("--golden-ticks", type=int, default=50)
@@ -199,7 +203,7 @@ def run(o, app_args, want, KIT) -> int:  # noqa: C901, PLR0915 - one linear Kit 
     # ------------------------------------------------------------------ envs and executors
     if o.mode == "eval":
         execs = [x.strip() for x in o.executors.split(",")]
-        n_draw = int(o.n_nominal) + int(o.n_spread)
+        n_draw = int(o.n_nominal) + int(o.n_fit) + int(o.n_spread)
         N = n_draw * len(execs)
     elif o.mode == "probe":
         execs, n_draw, N = ["res0"], 8, 8
@@ -554,7 +558,7 @@ def run(o, app_args, want, KIT) -> int:  # noqa: C901, PLR0915 - one linear Kit 
         return res
 
     def draws_train(n_nom):
-        D = R0.draw_plant(torch, N, n_nom, gen, dev)
+        D = R0.draw_plant(torch, N, n_nom, gen, dev, n_fit=int(round(o.fit_plant_share * N)))
         tab = (o.table_lo + (o.table_hi - o.table_lo) * torch.rand(N, generator=gen)).to(dev)
         rise = (o.rise_lo + (o.rise_hi - o.rise_lo) * torch.rand(N, generator=gen)).to(dev)
         tab = torch.where(D["nominal"], torch.full_like(tab, 23.0), tab)
@@ -597,7 +601,7 @@ def run(o, app_args, want, KIT) -> int:  # noqa: C901, PLR0915 - one linear Kit 
 
     # ================================================================== eval
     if o.mode == "eval":
-        D0 = R0.draw_plant(torch, n_draw, int(o.n_nominal), gen, dev)
+        D0 = R0.draw_plant(torch, n_draw, int(o.n_nominal), gen, dev, n_fit=int(o.n_fit))
         tab0 = (o.table_lo + (o.table_hi - o.table_lo) * torch.rand(n_draw, generator=gen)).to(dev)
         tab0 = torch.where(D0["nominal"], torch.full_like(tab0, 23.0), tab0)
         D = {k_: v.repeat(len(execs), *([1] * (v.dim() - 1))) for k_, v in D0.items()}

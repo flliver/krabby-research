@@ -108,8 +108,10 @@ def seed_in(torch, sc, isg, ISM, b_err_in):
     return b, torch.full_like(b, P_SEED_IN)
 
 
-def draw_plant(torch, N, n_nom, gen, device):
-    """Per-env plant draws (see the module doc). Returns a dict of (N, ...) tensors + the nominal mask."""
+def draw_plant(torch, N, n_nom, gen, device, n_fit=0):
+    """Per-env plant draws (see the module doc). Returns a dict of (N, ...) tensors + the nominal mask. ``n_fit`` envs
+    after the nominal ones keep the FITTED cell's kv / play / mass with every other draw spread (Nick round 3b,
+    2026-12-10: the fitted cell sits at the box's corner, outside the spread's rise)."""
     def U(shape, lo, hi):
         return lo + (hi - lo) * torch.rand(shape, generator=gen)
 
@@ -135,6 +137,14 @@ def draw_plant(torch, N, n_nom, gen, device):
         "b_err": torch.where(nom[:, None], torch.ones(N, 12), U((N, 12), 0.85, 1.15)),
         "b_err_in": torch.where(nom[:, None], torch.ones(N, 12), U((N, 12), 0.85, 1.15)),
     }
+    fp = torch.zeros(N, dtype=torch.bool)
+    fp[n_nom:n_nom + int(n_fit)] = True
+    if bool(fp.any()):
+        d["mass"] = torch.where(fp, torch.full((N,), L1_CELL["mass"]), d["mass"])
+        d["kv"] = torch.where(fp[:, None], kv_n, d["kv"])
+        d["play_h"] = torch.where(fp[:, None], torch.full((N, 6), L1_CELL["play"]), d["play_h"])
+        d["play_k"] = torch.where(fp[:, None], torch.full((N, 6), L1_CELL["play"]), d["play_k"])
+    d["fit_plant"] = fp
     return {k: v.to(device) for k, v in d.items()}
 
 

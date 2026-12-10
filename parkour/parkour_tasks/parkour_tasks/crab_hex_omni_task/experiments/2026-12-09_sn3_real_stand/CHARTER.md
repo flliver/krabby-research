@@ -93,3 +93,24 @@ from 93128968 (contains dcb270af). Nothing pushed or merged; nothing touches the
   - PWM-150: accept the knee air-c shortfall (robot FLKL 0.65, MLKL 0.35, RRKL 1.30 vs ~0.1); knee air c is no 8b
     trigger; the end-stop cause stays untested.
   - told: q(h) changes with the knee fix (row 3 -2.4 / -3.6 in one frame; +6.7 of +-8 as committed).
+- 2026-12-10 ~11:50 code fixes 7bb27eff (fix list r1 items 2-5, 11, 14): world floors (clearance = fit - (23.5 -
+  table) in, clamp 0) in sn3_res0 / sn3_train / the teacher runs; b_in seeded like b_out (sim level at P0 150 at
+  the hanging rod load along IN, - 0.5, x its own U(0.85, 1.15)); step-first limiter per 0.02-s net tick in
+  sn3_res0, sn3_train and the golden builder; robot-observable CS band rules with toe-load checks and no-data rows;
+  censored last-motion; robot gate-1 PWM (L 150: 147.8 per-move median, 9 moves; L 110: 103.7, 335 moves; the
+  model holds L); goal-error PWM diagnostics dropped; cs nits (sn3_cs sha now f7d97d7d...).
+- 2026-12-10 11:43 res0 re-run (res0_v4, world floors, refit q, IN seeds, step-first): nominal rise 2.47-2.59 in
+  (host estimate 2.5-2.7), mean gap 2.57-2.70, roll change fw +1.56 (robot +1.32), pitch -1.91; FL / RR start on
+  their floors (toe load 0.12); spread rise 3.17-4.34 in. T_end evidence from h_lim reaching h_cmd: last motion
+  nominal max 2.16 s, spread p95 2.35 s, 1 of 128 still driving at J0 (>= 4.96 s, censored).
+- **Nick round 3b, first part (2026-12-10):** T_end stays 5 s (told the corrected evidence above); the retrain adds
+  a 25 % FITTED-PLANT share (the fitted cell's kv / play / mass, every other draw spread; sn3_train
+  --fit-plant-share 0.25) beside the 5 % fully nominal envs and the box draws.
+- 2026-12-10 11:59 step-5 re-check on the corrected plant (teach_v2; results/step5_teacher_v2/): clr@0.25 beats res0
+  by >= 0.5 deg on 100 % (roll) / 97 % (pitch) of tilted draws (v1 91 / 100); |pitch| median 0.01 (p90 1.56), |roll|
+  0.11 (p90 0.54); deadband 0.25 still passes (clr@0.25 vs clr@0: medians 0.11 / 0.01 vs 0.02 / 0.00). Belly within
+  +-1 in of 3: clr 72 % (v1 97 %), res0 38 % (v1 72 %): the world floors make the box plants rise ~1 in high (gap
+  medians 3.8-4.1 in); the fitted plant rises 2.55 in. Pauses clr 2.1 / run (res0 0.06), 0 plant stops.
+- **Nick (2026-12-10, before the retrain):** G2 belly is scored on the RUN-LIKE draws = nominal + 16 added
+  fitted-plant eval draws (sn3_train --n-fit 16), >= 90 % within +-1 in; the box-spread share is reported beside the
+  control's, no gate. G1 runs on every non-nominal draw (box + fitted plant).
