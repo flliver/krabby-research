@@ -1,0 +1,203 @@
+{
+ "n_sequences": 20,
+ "n_ticks": 50,
+ "max_abs": {
+  "obs_runner_vs_sim": 1.2516975402832031e-06,
+  "a_net_onnx_vs_torch_cpu": 2.7418136596679688e-06,
+  "a_stand_vs_sim": 1.3113021850585938e-06,
+  "info_a_net_cpu_vs_sim_gpu": 5.602836608886719e-06
+ },
+ "per_seq": [
+  {
+   "seq": 0,
+   "obs_runner_vs_sim": 5.364418029785156e-07,
+   "a_net_onnx_vs_torch_cpu": 2.1457672119140625e-06,
+   "a_stand_vs_sim": 5.364418029785156e-07,
+   "info_a_net_cpu_vs_sim_gpu": 3.516674041748047e-06,
+   "n_lines": 4703
+  },
+  {
+   "seq": 1,
+   "obs_runner_vs_sim": 5.364418029785156e-07,
+   "a_net_onnx_vs_torch_cpu": 2.1457672119140625e-06,
+   "a_stand_vs_sim": 5.364418029785156e-07,
+   "info_a_net_cpu_vs_sim_gpu": 4.172325134277344e-06,
+   "n_lines": 4703
+  },
+  {
+   "seq": 2,
+   "obs_runner_vs_sim": 5.364418029785156e-07,
+   "a_net_onnx_vs_torch_cpu": 1.7881393432617188e-06,
+   "a_stand_vs_sim": 5.364418029785156e-07,
+   "info_a_net_cpu_vs_sim_gpu": 3.4570693969726562e-06,
+   "n_lines": 4704
+  },
+  {
+   "seq": 3,
+   "obs_runner_vs_sim": 3.2782554626464844e-07,
+   "a_net_onnx_vs_torch_cpu": 2.384185791015625e-06,
+   "a_stand_vs_sim": 3.2782554626464844e-07,
+   "info_a_net_cpu_vs_sim_gpu": 3.5762786865234375e-06,
+   "n_lines": 4703
+  },
+  {
+   "seq": 4,
+   "obs_runner_vs_sim": 2.384185791015625e-07,
+   "a_net_onnx_vs_torch_cpu": 1.6689300537109375e-06,
+   "a_stand_vs_sim": 2.384185791015625e-07,
+   "info_a_net_cpu_vs_sim_gpu": 2.9206275939941406e-06,
+   "n_lines": 4704
+  },
+  {
+   "seq": 5,
+   "obs_runner_vs_sim": 3.2782554626464844e-07,
+   "a_net_onnx_vs_torch_cpu": 1.430511474609375e-06,
+   "a_stand_vs_sim": 3.2782554626464844e-07,
+   "info_a_net_cpu_vs_sim_gpu": 2.562999725341797e-06,
+   "n_lines": 4703
+  },
+  {
+   "seq": 6,
+   "obs_runner_vs_sim": 2.980232238769531e-07,
+   "a_net_onnx_vs_torch_cpu": 2.3245811462402344e-06,
+   "a_stand_vs_sim": 2.980232238769531e-07,
+   "info_a_net_cpu_vs_sim_gpu": 3.6954879760742188e-06,
+   "n_lines": 4704
+  },
+  {
+   "seq": 7,
+   "obs_runner_vs_sim": 3.5762786865234375e-07,
+   "a_net_onnx_vs_torch_cpu": 2.1457672119140625e-06,
+   "a_stand_vs_sim": 3.5762786865234375e-07,
+   "info_a_net_cpu_vs_sim_gpu": 3.5315752029418945e-06,
+   "n_lines": 4704
+  },
+  {
+   "seq": 8,
+   "obs_runner_vs_sim": 5.066394805908203e-07,
+   "a_net_onnx_vs_torch_cpu": 2.384185791015625e-06,
+   "a_stand_vs_sim": 5.066394805908203e-07,
+   "info_a_net_cpu_vs_sim_gpu": 4.76837158203125e-06,
+   "n_lines": 4704
+  },
+  {
+   "seq": 9,
+   "obs_runner_vs_sim": 1.0132789611816406e-06,
+   "a_net_onnx_vs_torch_cpu": 2.7418136596679688e-06,
+   "a_stand_vs_sim": 1.0132789611816406e-06,
+   "info_a_net_cpu_vs_sim_gpu": 5.602836608886719e-06,
+   "n_lines": 4704
+  },
+  {
+   "seq": 10,
+   "obs_runner_vs_sim": 1.2516975402832031e-06,
+   "a_net_onnx_vs_torch_cpu": 1.5497207641601562e-06,
+   "a_stand_vs_sim": 1.2516975402832031e-06,
+   "info_a_net_cpu_vs_sim_gpu": 3.6954879760742188e-06,
+   "n_lines": 4703
+  },
+  {
+   "seq": 11,
+   "obs_runner_vs_sim": 8.344650268554688e-07,
+   "a_net_onnx_vs_torch_cpu": 2.1457672119140625e-06,
+   "a_stand_vs_sim": 8.344650268554688e-07,
+   "info_a_net_cpu_vs_sim_gpu": 3.814697265625e-06,
+   "n_lines": 4703
+  },
+  {
+   "seq": 12,
+   "obs_runner_vs_sim": 1.2516975402832031e-06,
+   "a_net_onnx_vs_torch_cpu": 2.1457672119140625e-06,
+   "a_stand_vs_sim": 1.2516975402832031e-06,
+   "info_a_net_cpu_vs_sim_gpu": 3.0994415283203125e-06,
+   "n_lines": 4703
+  },
+  {
+   "seq": 13,
+   "obs_runner_vs_sim": 2.682209014892578e-07,
+   "a_net_onnx_vs_torch_cpu": 2.1457672119140625e-06,
+   "a_stand_vs_sim": 2.682209014892578e-07,
+   "info_a_net_cpu_vs_sim_gpu": 3.725290298461914e-06,
+   "n_lines": 4703
+  },
+  {
+   "seq": 14,
+   "obs_runner_vs_sim": 1.1324882507324219e-06,
+   "a_net_onnx_vs_torch_cpu": 2.2649765014648438e-06,
+   "a_stand_vs_sim": 1.1324882507324219e-06,
+   "info_a_net_cpu_vs_sim_gpu": 3.2186508178710938e-06,
+   "n_lines": 4703
+  },
+  {
+   "seq": 15,
+   "obs_runner_vs_sim": 4.172325134277344e-07,
+   "a_net_onnx_vs_torch_cpu": 2.2649765014648438e-06,
+   "a_stand_vs_sim": 9.5367431640625e-07,
+   "info_a_net_cpu_vs_sim_gpu": 3.2782554626464844e-06,
+   "n_lines": 4704
+  },
+  {
+   "seq": 16,
+   "obs_runner_vs_sim": 5.960464477539062e-07,
+   "a_net_onnx_vs_torch_cpu": 2.384185791015625e-06,
+   "a_stand_vs_sim": 5.960464477539062e-07,
+   "info_a_net_cpu_vs_sim_gpu": 2.7418136596679688e-06,
+   "n_lines": 4704
+  },
+  {
+   "seq": 17,
+   "obs_runner_vs_sim": 2.682209014892578e-07,
+   "a_net_onnx_vs_torch_cpu": 2.4437904357910156e-06,
+   "a_stand_vs_sim": 2.682209014892578e-07,
+   "info_a_net_cpu_vs_sim_gpu": 3.2186508178710938e-06,
+   "n_lines": 4703
+  },
+  {
+   "seq": 18,
+   "obs_runner_vs_sim": 2.384185791015625e-07,
+   "a_net_onnx_vs_torch_cpu": 2.0265579223632812e-06,
+   "a_stand_vs_sim": 2.384185791015625e-07,
+   "info_a_net_cpu_vs_sim_gpu": 2.7418136596679688e-06,
+   "n_lines": 4703
+  },
+  {
+   "seq": 19,
+   "obs_runner_vs_sim": 1.1920928955078125e-06,
+   "a_net_onnx_vs_torch_cpu": 2.652406692504883e-06,
+   "a_stand_vs_sim": 1.3113021850585938e-06,
+   "info_a_net_cpu_vs_sim_gpu": 4.827976226806641e-06,
+   "n_lines": 4703
+  }
+ ],
+ "pass_1e-5": true,
+ "golden_values": "obs = the numpy LineRunner row from the lines (float32); a_net = the torch CPU float32 forward on it; a_stand from that a_net; the sim ran the same net on the GPU (TF32), its a_net differs by info_a_net_cpu_vs_sim_gpu",
+ "onnx": {
+  "path": "exports/step5/stand_net.onnx",
+  "sha256": "455a7389c96258d87a3064e4d652c45e017dbcd6bb81f4e69b5ded3e95eaa9a4",
+  "opset": 17,
+  "inputs": [
+   [
+    "obs",
+    [
+     "batch",
+     1149
+    ]
+   ]
+  ],
+  "outputs": [
+   [
+    "a_net",
+    [
+     "batch",
+     18
+    ]
+   ]
+  ]
+ },
+ "ckpt": {
+  "path": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/sn3_real/train_v2/model_200.pt",
+  "sha256": "cf12c0fd708d504c41fbad508ff71aa2b0486d9f60ef699681af1b3c9523d68e",
+  "iter": 200
+ },
+ "eval_dir": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/sn3_real/eval_v2"
+}
