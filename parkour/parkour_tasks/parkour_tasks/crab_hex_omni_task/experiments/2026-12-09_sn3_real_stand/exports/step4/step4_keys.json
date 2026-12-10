@@ -165,7 +165,7 @@
    2.0,
    4.0
   ],
-  "status": "PROPOSED (the runner's own refusal band, table + 2..4 in of belly; the run uses 3.0)"
+  "status": "Nick 2026-12-10 round 2 (the runner's refusal band, table + 2..4 in of belly; the run uses 3.0)"
  },
  "table_in_training": [
   22.5,
@@ -173,18 +173,17 @@
  ],
  "t_end_s": {
   "value": 5.0,
-  "status": "Nick 2026-12-10",
-  "evidence": "residual-0: last joint motion after h_lim reaches h_cmd, median 0.46 s, spread p95 1.30 s, max 4.86 s"
+  "status": "Nick 2026-12-10 (re-confirmed round 3b on the corrected evidence)"
  },
- "limiter_step_first": false,
- "limiter_rule": "tick k drives q18(h_lim) with h_lim = min(h_start + rate * k / goal_hz, h_cmd), i.e. h_lim before tick k's limiter step; tick 0 drives q18(h_start)",
+ "limiter_step_first": true,
+ "limiter_rule": "STEP-FIRST per 0.02-s net tick (k = 0 at step N's first tick): h_lim_k = min(h_start + 0.005 x 0.02 (k + 1), h_cmd). Posture path (8b): a 9.2-Hz goal tick sends q18 of that tick's h_lim. Network path: the same order (sn3_export.json at DONE). Step-last (min(h_start + 0.005 x 0.02 k, h_cmd)) is not used",
  "limiter_rate_m_s": 0.005,
  "goal_hz": 9.2,
  "h_start_rule": "table + 0.15875 m root (belly on the table)",
  "deadband": {
   "value": 0.25,
   "units": "action",
-  "status": "current (changes only if step 5's pre-GPU smoke fails it)"
+  "status": "Nick 2026-12-10 round 2 (passed the pre-GPU teacher test; re-checked on the corrected plant)"
  },
  "current_sense": {
   "file": "sn3_cs.py",
@@ -213,6 +212,10 @@
  },
  "res0_bands": {
   "file": "res0_bands.json",
-  "status": "Nick 2026-12-10 (bands and the band rule)"
- }
+  "sha256": "1c334568c4d72b464870c1736d6c34ac8ee0fbe1ce96f2bdf698d31a31e50537",
+  "status": "Nick 2026-12-10 round 3b (8b band set and selection rules); res0_v4"
+ },
+ "floors": "world-fixed from the 23.5-in L1 fit: clearance at table T = fit - (23.5 - T) in, clamped at 0 (Nick 3a); at 23.0 FL and RR rest on their floors at the hover (toe load 0.12). These are the L1 plant's EFFECTIVE floors, not the shop floor; on 12-07 every up 1 ran in the air from the 23.5-in hover, so this is not a prediction that the robot's toes touch at 23.0",
+ "drive_pwm_model": "sim holds |PWM| = L once its 5-per-10-ms ramp reaches L (AUDIT-TRAIL 21: fw3's error is to the lead target out + dir x L, so the robot drives at about L); robot gate-1 mean |pwm_fw| per move: L 150 median 147.8 (9 moves), L 110 103.7 (335 moves) (results/step4_fix_r1/pwm_robot_gate1.json). The IS generator and the function share P and the level law, so u and c barely move",
+ "key_status_note": "{value, status} objects: command_rise_in, t_end_s, deadband; the rest are plain values. 8b's MOTION depends on: q (q_table.json), maps, knee_switch_count, knee S, h_start_rule, limiter_*, goal_hz, command_rise_in, t_end_s (final). For SCORING only (may be re-issued): res0_bands, current_sense bands, row3_gate. h0 0.9134 is final (round 2 kept H19 SH model_5000, whose encoding it is)"
 }

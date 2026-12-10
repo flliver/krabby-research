@@ -123,8 +123,9 @@ MLHL 0.0, MRHL 0.1. The sim side comes with the residual-0 stream.
 `verify5_read.json`, `verify5_cs_cmp.json`. The table is unchanged by the clock (it moves PWM, not the rods): all
 rows pass on medians except FLHL@5 0.477. Current sense at a_type 0.19 / 0.19: corners above the middles on both
 sides, downs below air; medians outside +-0.15 on 6 of 18 leg-ups (ML@4 one-sided, RL@4 -0.09 vs +0.08, FL@5 +0.08 vs
--0.10, ML@5 -0.50 vs -0.33, MR@5 -0.29 vs -0.46, MR@6 -0.24 vs -0.40): the knee's a_type 0.19 adds two misses against
-verify4's knee 1.0 (4 misses). Time with gate > 0: the sim/robot ratio median 0.92 (p10 0.54, p90 1.38); 12 of 18
+-0.10, ML@5 -0.50 vs -0.33, MR@5 -0.29 vs -0.46, MR@6 -0.24 vs -0.40): the clock and the knee a_type 0.19 TOGETHER
+add two misses against verify4 (4 misses at the 0.12-s clock with knee 1.0; corrected 12-10, fix list r1 item 9: not
+the knee a_type alone). ML's hip lost its gate-1 frames at ups 4-5 (a gating effect, not a level change). Time with gate > 0: the sim/robot ratio median 0.92 (p10 0.54, p90 1.38); 12 of 18
 outside +-20 %, against 11 at the 0.12-s clock: the clock was not what made gate time miss; per-move gate time follows
 each move's own drive time (the robot's stalls and np retries stretch some, the sim's short skips shorten others).
 

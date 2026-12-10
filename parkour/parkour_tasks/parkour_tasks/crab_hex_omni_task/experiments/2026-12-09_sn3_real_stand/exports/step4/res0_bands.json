@@ -1,43 +1,469 @@
 {
- "schema": "sn3-res0-bands-v0",
- "source": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/sn3_real/res0_v3",
- "N": 128,
- "n_nominal": 16,
- "h_start_m": 0.74295,
- "h_cmd_m": 0.81915,
- "t_reach_s": 15.339999999999737,
- "t_N_s": 20.24000000000001,
- "goal_hz": 9.2,
- "limiter_step_first": false,
- "l1_cell": {
-  "mass": 159.3,
-  "play": 7.0,
-  "kv": [
-   4000.0,
-   4000.0,
-   4000.0,
-   4000.0,
-   4000.0,
-   5522.0
-  ],
-  "clear": [
-   0.235,
-   1.562,
-   2.5,
-   2.125,
-   1.036,
-   0.0
-  ]
+ "schema": "sn3-res0-bands-v1",
+ "status": "8b band set adopted by Nick 2026-12-10 (round 3b); per-quantity reference bands below",
+ "source_run": "outputs/omni_plan/sn3_real/res0_v4 (sn3_res0.py at 7bb27eff: world floors, refit q, IN seeds, step-first limiter; 16 nominal + 112 spread envs, seed 11, table 23.0 in, rise 3.0 in, T_end 5 s, 60-s hold)",
+ "floors": "world-fixed from the 23.5-in L1 fit: clearance at table T = fit - (23.5 - T) in, clamped at 0 (Nick 3a); at 23.0 FL and RR rest on their floors at the hover (toe load 0.12). These are the L1 plant's EFFECTIVE floors, not the shop floor; on 12-07 every up 1 ran in the air from the 23.5-in hover, so this is not a prediction that the robot's toes touch at 23.0",
+ "step_n_end": "(h_cmd - h_start) / 0.005 + T_end (5 s) from step N's first tick (the runner's rule; 20.24 s at 23.0 + 3 in)",
+ "limiter": "step-first per 0.02-s net tick: tick k uses h_lim = min(h_start + 0.005 x 0.02 (k + 1), h_cmd); goal ticks (9.2 Hz) send q18 of that tick's h_lim (POSTURE PATH; the network path's order is the same, sn3_export.json)",
+ "eightb": {
+  "schema": "sn3-bands8b-v0",
+  "status": "PROPOSED (Nick round 3b)",
+  "source": "../results/step4_res0_v4/res0_bands_v4.json",
+  "rules": "* mean corner gap (the robot's typed corner gaps, averaged; the belly starts on the table): the fitted robot is\n  expected in the NOMINAL regime (the box spread rises ~1 in more); band = nominal range +- 0.25 in (the ruler's step).\n* root rise: sim only (the robot cannot measure it): reported, not compared.\n* corner gaps: \"do not compare\" (Nick 12-10: the tape-mark lever is unknown; mean gap only).\n* roll / pitch change over step N (firmware frame): the union rule [min(spread p5, nominal min), max(spread p95,\n  nominal max)]; pitch beyond the 4-deg IMU stop tests nothing on the robot (the stop fires first): the band is cut at\n  -4 / +4 and the cut stated.\n* pauses: no band (the per-joint bands are [0, 0] by construction: the L1 plant has no force stall); every robot pause\n  goes to Nick with its far-hip share.\n* clamps, lift c RRHL / RLHL, lift E RR / RL: the union rule.\n* first-jump c / E rows: their sn3_res0_read status (\"no data\" rows are listed, never dropped).",
+  "quantities": {
+   "gap_mean_in": {
+    "nominal_range": [
+     2.5676718950271606,
+     2.6758143603801727
+    ],
+    "nominal_median": 2.6347558945417404,
+    "spread_p5_p95": [
+     3.512577512860298,
+     4.474471917748451
+    ],
+    "expected_regime": "nominal (fitted plant)",
+    "band_8b": [
+     2.31,
+     2.93
+    ],
+    "rule": "nominal range +- 0.25 in (ruler step); the box spread (p5..p95 shown) is not robot-like on height",
+    "status": "band"
+   },
+   "rise_root_in": {
+    "nominal_range": [
+     2.473060131072998,
+     2.588390350341797
+    ],
+    "nominal_median": 2.546339750289917,
+    "spread_p5_p95": [
+     3.3728896260261534,
+     4.343328046798706
+    ],
+    "expected_regime": "sim only",
+    "band_8b": null,
+    "rule": "not compared (the robot cannot measure the root rise)",
+    "status": "sim only"
+   },
+   "gap_FL_in": {
+    "nominal_range": [
+     3.625749111175537,
+     3.8673529624938965
+    ],
+    "nominal_median": 3.742573857307434,
+    "spread_p5_p95": [
+     4.3386544466018675,
+     5.836872601509094
+    ],
+    "expected_regime": "-",
+    "band_8b": null,
+    "rule": "do not compare (Nick 12-10: mean gap only; tape-mark lever unknown)",
+    "status": "do not compare"
+   },
+   "gap_FR_in": {
+    "nominal_range": [
+     2.316838502883911,
+     2.556643486022949
+    ],
+    "nominal_median": 2.4696043729782104,
+    "spread_p5_p95": [
+     3.0883158564567568,
+     5.055151462554932
+    ],
+    "expected_regime": "-",
+    "band_8b": null,
+    "rule": "do not compare (Nick 12-10: mean gap only; tape-mark lever unknown)",
+    "status": "do not compare"
+   },
+   "gap_RL_in": {
+    "nominal_range": [
+     2.6775474548339844,
+     2.9238853454589844
+    ],
+    "nominal_median": 2.8083499670028687,
+    "spread_p5_p95": [
+     2.980856466293335,
+     4.787927055358885
+    ],
+    "expected_regime": "-",
+    "band_8b": null,
+    "rule": "do not compare (Nick 12-10: mean gap only; tape-mark lever unknown)",
+    "status": "do not compare"
+   },
+   "gap_RR_in": {
+    "nominal_range": [
+     1.4144816398620605,
+     1.6149746179580688
+    ],
+    "nominal_median": 1.5068930983543396,
+    "spread_p5_p95": [
+     1.9598756432533264,
+     3.6998297929763795
+    ],
+    "expected_regime": "-",
+    "band_8b": null,
+    "rule": "do not compare (Nick 12-10: mean gap only; tape-mark lever unknown)",
+    "status": "do not compare"
+   },
+   "d_roll_fw_deg": {
+    "nominal_range": [
+     1.4731488227844238,
+     1.6594353914260864
+    ],
+    "nominal_median": 1.5564019680023193,
+    "spread_p5_p95": [
+     0.560376039147377,
+     1.8618241190910327
+    ],
+    "expected_regime": "both (floors spread)",
+    "band_8b": [
+     0.56,
+     1.87
+    ],
+    "rule": "union rule",
+    "status": "band"
+   },
+   "d_pitch_fw_deg": {
+    "nominal_range": [
+     -2.214142322540283,
+     -1.436320424079895
+    ],
+    "nominal_median": -1.9130539298057556,
+    "spread_p5_p95": [
+     -5.381869983673096,
+     0.5713985800743058
+    ],
+    "expected_regime": "both (floors spread)",
+    "band_8b": [
+     -4.0,
+     0.58
+    ],
+    "rule": "union rule, cut at the 4-deg IMU stop",
+    "status": "band",
+    "uncut": [
+     -5.39,
+     0.58
+    ],
+    "note": "the union reaches -5.38 deg: below -4 deg the robot's IMU stop fires first, so that part tests nothing; share of spread envs beyond -4 deg: 0.22"
+   },
+   "pauses_total": {
+    "nominal_range": [
+     0.0,
+     1.0
+    ],
+    "nominal_median": 0.0,
+    "spread_p5_p95": [
+     0.0,
+     1.0
+    ],
+    "expected_regime": "-",
+    "band_8b": null,
+    "rule": "no band: per-joint bands are [0, 0] by construction (L1 has no force stall); every robot pause goes to Nick with its far-hip share",
+    "status": "report every pause"
+   },
+   "clamps_total": {
+    "nominal_range": [
+     0.0,
+     0.0
+    ],
+    "nominal_median": 0.0,
+    "spread_p5_p95": [
+     0.0,
+     0.0
+    ],
+    "expected_regime": "both",
+    "band_8b": [
+     0.0,
+     0.0
+    ],
+    "rule": "union rule",
+    "status": "band"
+   },
+   "c_lift_RRHL": {
+    "nominal_range": [
+     0.869779109954834,
+     1.013115406036377
+    ],
+    "nominal_median": 0.929548442363739,
+    "spread_p5_p95": [
+     0.46418613493442534,
+     1.4470410883426665
+    ],
+    "expected_regime": "both",
+    "band_8b": [
+     0.46,
+     1.45
+    ],
+    "rule": "union rule; selection: gate = 1 and step-N time >= 3.0 s (robot-observable)",
+    "status": "band",
+    "toe_load_check": {
+     "loaded_share": 0.9986604152712659,
+     "samples": 1493,
+     "nominal_envs": 16,
+     "spread_envs": 74
+    }
+   },
+   "c_lift_RLHL": {
+    "nominal_range": [
+     0.6247398853302002,
+     0.7456215023994446
+    ],
+    "nominal_median": 0.7153769433498383,
+    "spread_p5_p95": [
+     0.338551227748394,
+     1.2136581063270568
+    ],
+    "expected_regime": "both",
+    "band_8b": [
+     0.33,
+     1.22
+    ],
+    "rule": "union rule; selection: gate = 1 and step-N time >= 3.0 s (robot-observable)",
+    "status": "band",
+    "toe_load_check": {
+     "loaded_share": 0.9613601236476044,
+     "samples": 2588,
+     "nominal_envs": 16,
+     "spread_envs": 92
+    }
+   },
+   "E_lift_RR": {
+    "nominal_range": [
+     0.369779109954834,
+     0.513115406036377
+    ],
+    "nominal_median": 0.4295484572649002,
+    "spread_p5_p95": [
+     -0.07135659083724022,
+     0.9452519118785858
+    ],
+    "expected_regime": "both",
+    "band_8b": [
+     -0.08,
+     0.95
+    ],
+    "rule": "union rule; selection: gate = 1 and step-N time >= 3.0 s (robot-observable)",
+    "status": "band",
+    "toe_load_check": {
+     "loaded_share": 0.9986684420772304,
+     "samples": 1502,
+     "nominal_envs": 16,
+     "spread_envs": 76
+    }
+   },
+   "E_lift_RL": {
+    "nominal_range": [
+     0.1247398853302002,
+     0.24562150239944458
+    ],
+    "nominal_median": 0.21537694334983826,
+    "spread_p5_p95": [
+     -0.18336788713932037,
+     0.7120929121971129
+    ],
+    "expected_regime": "both",
+    "band_8b": [
+     -0.19,
+     0.72
+    ],
+    "rule": "union rule; selection: gate = 1 and step-N time >= 3.0 s (robot-observable)",
+    "status": "band",
+    "toe_load_check": {
+     "loaded_share": 0.9614643545279383,
+     "samples": 2595,
+     "nominal_envs": 16,
+     "spread_envs": 94
+    }
+   },
+   "c_jump_leftright_pooled": {
+    "nominal_range": [
+     0.10012412816286087,
+     0.2551766335964203
+    ],
+    "nominal_median": 0.19108189642429352,
+    "spread_p5_p95": [
+     0.06510618925094605,
+     0.37340884804725644
+    ],
+    "expected_regime": "-",
+    "band_8b": null,
+    "rule": "union rule; selection: gate = 1 (E: gate > 0) and step-N time <= 1.0 s",
+    "status": "no data (air): touchdown_dominated, only 31 % of the selected samples are in the air; tests touchdown time, not the air law",
+    "toe_load_check": {
+     "air_share": 0.31346153846153846,
+     "samples": 2080,
+     "nominal_envs": 16,
+     "spread_envs": 112
+    }
+   },
+   "c_jump_all_pooled": {
+    "nominal_range": [
+     0.028739083558321,
+     0.19545260071754456
+    ],
+    "nominal_median": 0.10989519953727722,
+    "spread_p5_p95": [
+     0.0,
+     0.22355613335967053
+    ],
+    "expected_regime": "-",
+    "band_8b": null,
+    "rule": "union rule; selection: gate = 1 (E: gate > 0) and step-N time <= 1.0 s",
+    "status": "no data (air): touchdown_dominated, only 23 % of the selected samples are in the air; tests touchdown time, not the air law",
+    "toe_load_check": {
+     "air_share": 0.22760072158749248,
+     "samples": 3326,
+     "nominal_envs": 16,
+     "spread_envs": 112
+    }
+   },
+   "E_jump_RL": {
+    "nominal_range": [
+     -0.48629531264305115,
+     -0.23785662651062012
+    ],
+    "nominal_median": -0.3412824422121048,
+    "spread_p5_p95": [
+     -0.5,
+     -0.015192413330078354
+    ],
+    "expected_regime": "-",
+    "band_8b": null,
+    "rule": "union rule; selection: gate = 1 (E: gate > 0) and step-N time <= 1.0 s",
+    "status": "no data (air): touchdown_dominated, only 29 % of the selected samples are in the air; tests touchdown time, not the air law",
+    "toe_load_check": {
+     "air_share": 0.2924107142857143,
+     "samples": 896,
+     "nominal_envs": 16,
+     "spread_envs": 112
+    }
+   },
+   "E_jump_RR": {
+    "nominal_range": [
+     -0.5,
+     -0.22289475798606873
+    ],
+    "nominal_median": -0.3209124058485031,
+    "spread_p5_p95": [
+     -0.46339090168476105,
+     0.11723302006721481
+    ],
+    "expected_regime": "-",
+    "band_8b": null,
+    "rule": "union rule; selection: gate = 1 (E: gate > 0) and step-N time <= 1.0 s",
+    "status": "no data (air): touchdown_dominated, only 10 % of the selected samples are in the air; tests touchdown time, not the air law",
+    "toe_load_check": {
+     "air_share": 0.09933035714285714,
+     "samples": 896,
+     "nominal_envs": 16,
+     "spread_envs": 112
+    }
+   },
+   "E_jump_ML": {
+    "nominal_range": [
+     -0.5,
+     -0.30455681681632996
+    ],
+    "nominal_median": -0.4279455691576004,
+    "spread_p5_p95": [
+     -0.5,
+     -0.2266430139541626
+    ],
+    "expected_regime": "-",
+    "band_8b": [
+     -0.5,
+     -0.22
+    ],
+    "rule": "union rule; selection: gate = 1 (E: gate > 0) and step-N time <= 1.0 s",
+    "status": "band",
+    "toe_load_check": {
+     "air_share": 0.7991071428571429,
+     "samples": 896,
+     "nominal_envs": 16,
+     "spread_envs": 112
+    }
+   },
+   "E_jump_MR": {
+    "nominal_range": [
+     -0.5,
+     -0.3516213297843933
+    ],
+    "nominal_median": -0.4403749853372574,
+    "spread_p5_p95": [
+     -0.5,
+     -0.14025548547506356
+    ],
+    "expected_regime": "-",
+    "band_8b": [
+     -0.5,
+     -0.14
+    ],
+    "rule": "union rule; selection: gate = 1 (E: gate > 0) and step-N time <= 1.0 s",
+    "status": "band",
+    "toe_load_check": {
+     "air_share": 0.6774553571428571,
+     "samples": 896,
+     "nominal_envs": 16,
+     "spread_envs": 112
+    }
+   }
+  },
+  "expected_out_of_band": {
+   "scored": [
+    "gap_mean_in",
+    "d_roll_fw_deg",
+    "d_pitch_fw_deg",
+    "clamps_total"
+   ],
+   "nominal_like": {
+    "mean": 0.0,
+    "max": 0
+   },
+   "spread_like": {
+    "mean": 1.1607142857142858,
+    "share_ge1": 1.0,
+    "share_ge2": 0.15178571428571427
+   },
+   "note": "a spread-like run misses the nominal-anchored gap band by construction; the robot is expected nominal-like. The lift c / E rows are not scored per env here: under the union rule each is outside for ~10 % of spread envs and for no nominal env, by construction"
+  }
  },
- "band_rule": "PROPOSED = [min(spread p5, nominal min), max(spread p95, nominal max)] (ASSUMED)",
- "definitions": "sn3 step 4: bands of the residual-0 stream (SIM-MATCH section 2) from sn3_res0.py's res0.json + res0_series.npz.\n\nPer env, then per quantity: the nominal envs' median and range, the spread envs' 5 / 50 / 95 %, and the PROPOSED band\n= [min(spread p5, nominal min), max(spread p95, nominal max)] (ASSUMED rule; Nick OKs the bands, PLAN section 1).\n\nQuantities (PLAN step 8b's trigger list; robot layout FL FR ML MR RL RR, firmware tilt frame):\n* rise_root_in: root rise over step N (start -> T_end after h_lim reaches h_cmd); gap_mean_in: the mean of the four\n  belly-corner gaps above the table at that time, and each corner's gap;\n* d_roll_fw_deg / d_pitch_fw_deg: the body tilt change over step N (firmware frame = -sim); hold_imu_change_deg: the\n  largest of |roll|, |pitch| change over the 60-s hold (PLAN section 3's pass: under 0.5 deg);\n* pauses per joint (first trips per env), with the far-hip share (hip pauses whose start was past 558); re-drives;\n  clamps per joint (goal ticks clamped by the envelope); plant-driven stops (a joint not cleared in 10 s);\n* E 83-88 per leg (the shared function's leg value, max(hip, knee) - 0.5) and per joint c: first-jump AIR c (step N's\n  first 3 s, the joint's gate = 1 frames with its leg's toe load < 0.15 of body weight / 6; ungated frames read c ~ 0\n  from the IS lag and the filter fill; most toes touch down before the 0.4-s gate opens, so few envs have them: n is\n  reported) and first-jump air E (gate > 0); LIFT c and E (step N, gate = 1, toe load >= 0.7); the share of step-N time\n  with gate = 1 per leg; the FRONT joints' air c sits near 0 when all twelve drive (row 20's FRONT group drop);\n* PWM-150 point (SIM-MATCH section 2): RRHL's loaded c at L 150 (gate = 1, RR load >= 0.15) and the air c of every\n  joint at L 150 (gate-1 air frames as above; should sit about 0.1).\n\n    python -I sn3_res0_read.py RUN_DIR [--out bands.json]\n",
+ "selection_rules": {
+  "time": "step-N time t from step N's first T write (tick 0)",
+  "gate": "the shared function's gate of the joint (sn3_cs.gate of t_d), computed identically on both sides",
+  "lift": "c_lift_<joint>: gate = 1 and t >= 3.0 s; E_lift_<leg>: the leg's gate = 1 (either joint) and t >= 3.0 s; per joint / per leg, not pooled; the per-env value is the median over those samples",
+  "first_jump": "c_jump_<joint>: gate = 1 and t <= 1.0 s; E_jump_<leg>: the leg's gate > 0 and t <= 1.0 s; pooled rows pool the joints' samples per env (median)",
+  "toe_load_check": "sim only: the share of selected samples with toe load < 0.15 x weight/6 (first-jump) or >= 0.7 (lift), per row (bands.<row>.toe_load_check)",
+  "no_data": "FRONT first-jump c / E (group drop); first-jump rows with < 50 % air samples (touchdown-dominated); rows with no nominal sample or < 5 spread envs. Listed, never dropped. Nick 12-10: 8b runs without per-leg first-jump air c"
+ },
+ "t_end_evidence": {
+  "t_ramp_s": 15.240000000000009,
+  "t_end_s": 5.0,
+  "sample_s": 0.10000000000000009,
+  "state_last_s": {
+   "nominal_max": 1.9599999999996882,
+   "spread_p50": 0.4599999999997202,
+   "spread_p95": 2.149999999999682,
+   "max": 4.959999999999624
+  },
+  "motion_last_s": {
+   "nominal_max": 2.159999999999684,
+   "spread_p50": 0.6599999999997159,
+   "spread_p95": 2.3499999999996777,
+   "max": 4.959999999999624
+  },
+  "still_driving_at_J0": {
+   "n": 1,
+   "of": 128,
+   "nominal": 0
+  },
+  "reading": "a 'max' equal to the last step-N sample is CENSORED: report '>= x s, n still driving'"
+ },
  "pooled": {
   "far_hip_share_of_hip_pauses": {
    "nominal": 0.0,
-   "spread": 0.5,
+   "spread": 0.75,
    "hip_pauses": {
     "nominal": 0,
-    "spread": 2
+    "spread": 4
    }
   },
   "plant_stop_share": {
@@ -45,197 +471,136 @@
    "spread": 0.0
   },
   "pause_rate_per_start": {
-   "nominal": 0.0006142506142506142,
-   "spread": 0.001312910284463895
+   "nominal": 0.0006373486297004461,
+   "spread": 0.0009706167828465543
   }
  },
- "first_jump_air_c_pooled": {
-  "FLHL": {
-   "frames": 5,
-   "envs": 3,
-   "median_c": 0.0
-  },
-  "FRHL": {
-   "frames": 189,
-   "envs": 78,
-   "median_c": 0.0
-  },
-  "MLHL": {
-   "frames": 542,
-   "envs": 119,
-   "median_c": 0.06581804156303406
-  },
-  "MRHL": {
-   "frames": 362,
-   "envs": 104,
-   "median_c": 0.13317635655403137
-  },
-  "RLHL": {
-   "frames": 90,
-   "envs": 53,
-   "median_c": 0.11092272400856018
-  },
-  "RRHL": {
-   "frames": 1,
-   "envs": 1,
-   "median_c": 0.19895228743553162
-  },
-  "FLKL": {
-   "frames": 4,
-   "envs": 3,
-   "median_c": 0.0
-  },
-  "FRKL": {
-   "frames": 44,
-   "envs": 36,
-   "median_c": 0.0
-  },
-  "MLKL": {
-   "frames": 223,
-   "envs": 116,
-   "median_c": 0.06254182755947113
-  },
-  "MRKL": {
-   "frames": 29,
-   "envs": 26,
-   "median_c": 0.07213282585144043
-  },
-  "RLKL": {
-   "frames": 44,
-   "envs": 34,
-   "median_c": 0.06468121707439423
-  },
-  "RRKL": {
-   "frames": 0,
-   "envs": 0,
-   "median_c": null
-  }
- },
+ "reference_band_rule": "per-quantity reference band = [min(spread p5, nominal min), max(spread p95, nominal max)] (the round-1 union rule; Nick 12-10). The 8b set above overrides it where it differs",
  "bands": {
   "rise_root_in": {
    "n_spread": 112,
    "n_nominal": 16,
-   "nominal_median": 2.3180387020111084,
-   "nominal_min": 2.2286787033081055,
-   "nominal_max": 2.4260427951812744,
-   "spread_p5": 3.0872332572937013,
-   "spread_p50": 3.64119029045105,
-   "spread_p95": 4.006765389442443,
+   "nominal_median": 2.546339750289917,
+   "nominal_min": 2.473060131072998,
+   "nominal_max": 2.588390350341797,
+   "spread_p5": 3.3728896260261534,
+   "spread_p50": 3.885633945465088,
+   "spread_p95": 4.343328046798706,
    "band_proposed": [
-    2.2287,
-    4.0068
+    2.4731,
+    4.3433
    ]
   },
   "gap_mean_in": {
    "n_spread": 112,
    "n_nominal": 16,
-   "nominal_median": 2.388058662414551,
-   "nominal_min": 2.301055818796158,
-   "nominal_max": 2.4938198924064636,
-   "spread_p5": 3.2641333431005477,
-   "spread_p50": 3.7634489834308624,
-   "spread_p95": 4.130515712499618,
+   "nominal_median": 2.6347558945417404,
+   "nominal_min": 2.5676718950271606,
+   "nominal_max": 2.6758143603801727,
+   "spread_p5": 3.512577512860298,
+   "spread_p50": 4.029632538557053,
+   "spread_p95": 4.474471917748451,
    "band_proposed": [
-    2.3011,
-    4.1305
+    2.5677,
+    4.4745
    ]
   },
   "gap_RR_in": {
    "n_spread": 112,
    "n_nominal": 16,
-   "nominal_median": 1.4725664258003235,
-   "nominal_min": 1.350261926651001,
-   "nominal_max": 1.6131234169006348,
-   "spread_p5": 1.7408240199089051,
-   "spread_p50": 2.69268000125885,
-   "spread_p95": 3.5018662452697753,
+   "nominal_median": 1.5068930983543396,
+   "nominal_min": 1.4144816398620605,
+   "nominal_max": 1.6149746179580688,
+   "spread_p5": 1.9598756432533264,
+   "spread_p50": 2.880834460258484,
+   "spread_p95": 3.6998297929763795,
    "band_proposed": [
-    1.3503,
-    3.5019
+    1.4145,
+    3.6998
    ]
   },
   "gap_RL_in": {
    "n_spread": 112,
    "n_nominal": 16,
-   "nominal_median": 2.6233168840408325,
-   "nominal_min": 2.419839382171631,
-   "nominal_max": 2.7790160179138184,
-   "spread_p5": 2.6753647685050965,
-   "spread_p50": 3.6339123249053955,
-   "spread_p95": 4.599380278587342,
+   "nominal_median": 2.8083499670028687,
+   "nominal_min": 2.6775474548339844,
+   "nominal_max": 2.9238853454589844,
+   "spread_p5": 2.980856466293335,
+   "spread_p50": 3.892773151397705,
+   "spread_p95": 4.787927055358885,
    "band_proposed": [
-    2.4198,
-    4.5994
+    2.6775,
+    4.7879
    ]
   },
   "gap_FR_in": {
    "n_spread": 112,
    "n_nominal": 16,
-   "nominal_median": 2.1555089950561523,
-   "nominal_min": 2.062227725982666,
-   "nominal_max": 2.286170482635498,
-   "spread_p5": 2.7673639059066772,
-   "spread_p50": 3.8651779890060425,
-   "spread_p95": 4.782903838157654,
+   "nominal_median": 2.4696043729782104,
+   "nominal_min": 2.316838502883911,
+   "nominal_max": 2.556643486022949,
+   "spread_p5": 3.0883158564567568,
+   "spread_p50": 4.152453184127808,
+   "spread_p95": 5.055151462554932,
    "band_proposed": [
-    2.0622,
-    4.7829
+    2.3168,
+    5.0552
    ]
   },
   "gap_FL_in": {
    "n_spread": 112,
    "n_nominal": 16,
-   "nominal_median": 3.2916253805160522,
-   "nominal_min": 3.1527795791625977,
-   "nominal_max": 3.4319586753845215,
-   "spread_p5": 3.8457005977630616,
-   "spread_p50": 4.813392639160156,
-   "spread_p95": 5.602371191978454,
+   "nominal_median": 3.742573857307434,
+   "nominal_min": 3.625749111175537,
+   "nominal_max": 3.8673529624938965,
+   "spread_p5": 4.3386544466018675,
+   "spread_p50": 5.141550540924072,
+   "spread_p95": 5.836872601509094,
    "band_proposed": [
-    3.1528,
-    5.6024
+    3.6257,
+    5.8369
    ]
   },
   "d_roll_fw_deg": {
    "n_spread": 112,
    "n_nominal": 16,
-   "nominal_median": 1.382860541343689,
-   "nominal_min": 1.2797315120697021,
-   "nominal_max": 1.4606631994247437,
-   "spread_p5": 0.48782028853893283,
-   "spread_p50": 1.160203218460083,
-   "spread_p95": 1.8180481135845183,
+   "nominal_median": 1.5564019680023193,
+   "nominal_min": 1.4731488227844238,
+   "nominal_max": 1.6594353914260864,
+   "spread_p5": 0.560376039147377,
+   "spread_p50": 1.2772589921951294,
+   "spread_p95": 1.8618241190910327,
    "band_proposed": [
-    0.4878,
-    1.818
+    0.5604,
+    1.8618
    ]
   },
   "d_pitch_fw_deg": {
    "n_spread": 112,
    "n_nominal": 16,
-   "nominal_median": -1.400400459766388,
-   "nominal_min": -1.8948583602905273,
-   "nominal_max": -1.0370138883590698,
-   "spread_p5": -5.350624847412109,
-   "spread_p50": -2.506761312484741,
-   "spread_p95": 1.1496649205684635,
+   "nominal_median": -1.9130539298057556,
+   "nominal_min": -2.214142322540283,
+   "nominal_max": -1.436320424079895,
+   "spread_p5": -5.381869983673096,
+   "spread_p50": -2.644102692604065,
+   "spread_p95": 0.5713985800743058,
    "band_proposed": [
-    -5.3506,
-    1.1497
+    -5.3819,
+    0.5714
    ]
   },
   "hold_imu_change_deg": {
    "n_spread": 112,
    "n_nominal": 16,
-   "nominal_median": 0.032491207122802734,
-   "nominal_min": 0.006570696830749512,
-   "nominal_max": 0.07462668418884277,
-   "spread_p5": 0.0009878158569335937,
-   "spread_p50": 0.014637112617492676,
-   "spread_p95": 0.04269409179687497,
+   "nominal_median": 0.024561405181884766,
+   "nominal_min": 0.0022950172424316406,
+   "nominal_max": 0.04860365390777588,
+   "spread_p5": 0.0014418721199035646,
+   "spread_p50": 0.014753341674804688,
+   "spread_p95": 0.0382961750030517,
    "band_proposed": [
-    0.001,
-    0.0746
+    0.0014,
+    0.0486
    ]
   },
   "pauses_total": {
@@ -283,15 +648,15 @@
   "starts_total": {
    "n_spread": 112,
    "n_nominal": 16,
-   "nominal_median": 102.5,
+   "nominal_median": 98.0,
    "nominal_min": 94.0,
-   "nominal_max": 109.0,
-   "spread_p5": 89.55,
+   "nominal_max": 104.0,
+   "spread_p5": 89.0,
    "spread_p50": 102.0,
-   "spread_p95": 114.0,
+   "spread_p95": 112.44999999999999,
    "band_proposed": [
-    89.55,
-    114.0
+    89.0,
+    112.45
    ]
   },
   "pauses_FLHL": {
@@ -523,13 +888,13 @@
    "n_nominal": 16,
    "nominal_median": 0.0,
    "nominal_min": 0.0,
-   "nominal_max": 0.0,
+   "nominal_max": 1.0,
    "spread_p5": 0.0,
    "spread_p50": 0.0,
    "spread_p95": 0.0,
    "band_proposed": [
     0.0,
-    0.0
+    1.0
    ]
   },
   "clamps_MLKL": {
@@ -579,13 +944,13 @@
    "n_nominal": 16,
    "nominal_median": 0.0,
    "nominal_min": 0.0,
-   "nominal_max": 1.0,
+   "nominal_max": 0.0,
    "spread_p5": 0.0,
    "spread_p50": 0.0,
    "spread_p95": 0.0,
    "band_proposed": [
     0.0,
-    1.0
+    0.0
    ]
   },
   "clamps_RLKL": {
@@ -633,273 +998,380 @@
   "gate_share_FL": {
    "n_spread": 112,
    "n_nominal": 16,
-   "nominal_median": 0.3321816623210907,
-   "nominal_min": 0.3089832365512848,
-   "nominal_max": 0.3603159189224243,
+   "nominal_median": 0.3460019826889038,
+   "nominal_min": 0.32872655987739563,
+   "nominal_max": 0.36623892188072205,
    "spread_p5": 0.07601185142993927,
-   "spread_p50": 0.1505429521203041,
-   "spread_p95": 0.6796150475740432,
+   "spread_p50": 0.1544916182756424,
+   "spread_p95": 0.7097236245870586,
    "band_proposed": [
     0.076,
-    0.6796
+    0.7097
    ]
   },
   "gate_share_FR": {
    "n_spread": 112,
    "n_nominal": 16,
-   "nominal_median": 0.07847976684570312,
-   "nominal_min": 0.05231984332203865,
-   "nominal_max": 0.09476801753044128,
-   "spread_p5": 0.03553800657391548,
-   "spread_p50": 0.06219151429831982,
-   "spread_p95": 0.2798124551773069,
+   "nominal_median": 0.10069102421402931,
+   "nominal_min": 0.08390918374061584,
+   "nominal_max": 0.1135241910815239,
+   "spread_p5": 0.04496545158326626,
+   "spread_p50": 0.07107601314783096,
+   "spread_p95": 0.3475321024656295,
    "band_proposed": [
-    0.0355,
-    0.2798
+    0.045,
+    0.3475
    ]
   },
   "gate_share_ML": {
    "n_spread": 112,
    "n_nominal": 16,
-   "nominal_median": 0.07107601314783096,
-   "nominal_min": 0.06515301764011383,
-   "nominal_max": 0.07601185142993927,
-   "spread_p5": 0.0681145116686821,
-   "spread_p50": 0.09378085285425186,
-   "spread_p95": 0.2616979494690893,
+   "nominal_median": 0.07601185142993927,
+   "nominal_min": 0.07107601314783096,
+   "nominal_max": 0.07996051758527756,
+   "spread_p5": 0.07082922272384166,
+   "spread_p50": 0.1001974418759346,
+   "spread_p95": 0.28282331079244605,
    "band_proposed": [
-    0.0652,
-    0.2617
+    0.0708,
+    0.2828
    ]
   },
   "gate_share_MR": {
    "n_spread": 112,
    "n_nominal": 16,
-   "nominal_median": 0.03504442423582077,
+   "nominal_median": 0.03553800657391548,
    "nominal_min": 0.027640672400593758,
-   "nominal_max": 0.037512343376874924,
+   "nominal_max": 0.04047384113073349,
    "spread_p5": 0.02270483784377575,
-   "spread_p50": 0.03553800657391548,
-   "spread_p95": 0.3146100744605064,
+   "spread_p50": 0.04047384113073349,
+   "spread_p95": 0.3219151124358166,
    "band_proposed": [
     0.0227,
-    0.3146
+    0.3219
    ]
   },
   "gate_share_RL": {
    "n_spread": 112,
    "n_nominal": 16,
-   "nominal_median": 0.16041462123394012,
-   "nominal_min": 0.14313919842243195,
-   "nominal_max": 0.17867720127105713,
-   "spread_p5": 0.05779862049967051,
-   "spread_p50": 0.1140177734196186,
-   "spread_p95": 0.5654491931200023,
+   "nominal_median": 0.18065153807401657,
+   "nominal_min": 0.16979271173477173,
+   "nominal_max": 0.20138204097747803,
+   "spread_p5": 0.06426456607878209,
+   "spread_p50": 0.11944719403982162,
+   "spread_p95": 0.6521717876195904,
    "band_proposed": [
-    0.0578,
-    0.5654
+    0.0643,
+    0.6522
    ]
   },
   "gate_share_RR": {
    "n_spread": 112,
    "n_nominal": 16,
-   "nominal_median": 0.172260619699955,
-   "nominal_min": 0.1411648690700531,
-   "nominal_max": 0.19348470866680145,
+   "nominal_median": 0.15547878295183182,
+   "nominal_min": 0.14215202629566193,
+   "nominal_max": 0.182625874876976,
    "spread_p5": 0.030602173879742622,
-   "spread_p50": 0.08045409992337227,
-   "spread_p95": 0.36520238369703256,
+   "spread_p50": 0.08440276980400085,
+   "spread_p95": 0.3677690237760537,
    "band_proposed": [
     0.0306,
-    0.3652
+    0.3678
    ]
   },
-  "c_air_FLHL": {
-   "n_spread": 3,
-   "n_nominal": 0,
-   "spread_p5": 0.0,
-   "spread_p50": 0.0,
-   "spread_p95": 0.0,
-   "band_proposed": [
-    0.0,
-    0.0
-   ]
-  },
-  "c_lift_FLHL": {
+  "c_jump_FLHL": {
    "n_spread": 112,
-   "n_nominal": 16,
-   "nominal_median": 0.6023025512695312,
-   "nominal_min": 0.5665501952171326,
-   "nominal_max": 0.6738047003746033,
-   "spread_p5": 0.18768317177891733,
-   "spread_p50": 0.48272618651390076,
-   "spread_p95": 0.8742041885852813,
-   "band_proposed": [
-    0.1877,
-    0.8742
-   ]
-  },
-  "c_air_FRHL": {
-   "n_spread": 62,
    "n_nominal": 16,
    "nominal_median": 0.0,
    "nominal_min": 0.0,
    "nominal_max": 0.0,
    "spread_p5": 0.0,
    "spread_p50": 0.0,
-   "spread_p95": 0.0,
+   "spread_p95": 0.2271624833345413,
    "band_proposed": [
     0.0,
-    0.0
-   ]
+    0.2272
+   ],
+   "status": "no data: FRONT first-jump c / E (row 20's FRONT group drop puts c near 0 when all twelve drive)",
+   "toe_load_check": {
+    "air_share": 0.0021413276231263384,
+    "samples": 467,
+    "nominal_envs": 16,
+    "spread_envs": 112
+   }
+  },
+  "c_lift_FLHL": {
+   "n_spread": 85,
+   "n_nominal": 16,
+   "nominal_median": 0.6439538896083832,
+   "nominal_min": 0.6023025512695312,
+   "nominal_max": 0.6976415514945984,
+   "spread_p5": 0.2688915252685547,
+   "spread_p50": 0.5696851015090942,
+   "spread_p95": 0.9958913564682007,
+   "band_proposed": [
+    0.2689,
+    0.9959
+   ],
+   "status": "band",
+   "toe_load_check": {
+    "loaded_share": 0.9337600890620651,
+    "samples": 3593,
+    "nominal_envs": 16,
+    "spread_envs": 85
+   }
+  },
+  "c_jump_FRHL": {
+   "n_spread": 112,
+   "n_nominal": 16,
+   "nominal_median": 0.0,
+   "nominal_min": 0.0,
+   "nominal_max": 0.0,
+   "spread_p5": 0.0,
+   "spread_p50": 0.0,
+   "spread_p95": 0.041850817948579776,
+   "band_proposed": [
+    0.0,
+    0.0419
+   ],
+   "status": "no data: FRONT first-jump c / E (row 20's FRONT group drop puts c near 0 when all twelve drive)",
+   "toe_load_check": {
+    "air_share": 0.19700214132762311,
+    "samples": 467,
+    "nominal_envs": 16,
+    "spread_envs": 112
+   }
   },
   "c_lift_FRHL": {
-   "n_spread": 99,
+   "n_spread": 66,
    "n_nominal": 16,
-   "nominal_median": 0.29634520411491394,
-   "nominal_min": 0.1620018482208252,
-   "nominal_max": 0.3634313642978668,
-   "spread_p5": 0.0,
-   "spread_p50": 0.22329866886138916,
-   "spread_p95": 0.6457134783267972,
+   "nominal_median": 0.27762578427791595,
+   "nominal_min": 0.19147935509681702,
+   "nominal_max": 0.422399640083313,
+   "spread_p5": 0.003464706242084503,
+   "spread_p50": 0.2675170749425888,
+   "spread_p95": 0.7304638922214508,
    "band_proposed": [
-    0.0,
-    0.6457
-   ]
+    0.0035,
+    0.7305
+   ],
+   "status": "band",
+   "toe_load_check": {
+    "loaded_share": 0.8544366899302094,
+    "samples": 1003,
+    "nominal_envs": 16,
+    "spread_envs": 66
+   }
   },
-  "c_air_MLHL": {
-   "n_spread": 103,
+  "c_jump_MLHL": {
+   "n_spread": 112,
    "n_nominal": 16,
-   "nominal_median": 0.13592514023184776,
-   "nominal_min": 0.06445756554603577,
-   "nominal_max": 0.30259594321250916,
+   "nominal_median": 0.14185141026973724,
+   "nominal_min": 0.052551448345184326,
+   "nominal_max": 0.2906935214996338,
    "spread_p5": 0.0,
-   "spread_p50": 0.03992769867181778,
-   "spread_p95": 0.3296084463596344,
+   "spread_p50": 0.08557264506816864,
+   "spread_p95": 0.4133010953664779,
    "band_proposed": [
     0.0,
-    0.3296
-   ]
+    0.4133
+   ],
+   "status": "band",
+   "toe_load_check": {
+    "air_share": 0.6363636363636364,
+    "samples": 451,
+    "nominal_envs": 16,
+    "spread_envs": 112
+   }
   },
   "c_lift_MLHL": {
-   "n_spread": 69,
-   "n_nominal": 16,
-   "nominal_median": 0.504993200302124,
-   "nominal_min": 0.3144967257976532,
-   "nominal_max": 0.6955434679985046,
-   "spread_p5": 0.30948452949523925,
-   "spread_p50": 0.6309205889701843,
-   "spread_p95": 1.083180475234985,
+   "n_spread": 51,
+   "n_nominal": 1,
+   "nominal_median": 0.6774117350578308,
+   "nominal_min": 0.6774117350578308,
+   "nominal_max": 0.6774117350578308,
+   "spread_p5": 0.32353661954402924,
+   "spread_p50": 0.6531171202659607,
+   "spread_p95": 1.1113262176513672,
    "band_proposed": [
-    0.3095,
-    1.0832
-   ]
+    0.3235,
+    1.1113
+   ],
+   "status": "band",
+   "toe_load_check": {
+    "loaded_share": 0.7524630541871922,
+    "samples": 812,
+    "nominal_envs": 1,
+    "spread_envs": 51
+   }
   },
-  "c_air_MRHL": {
-   "n_spread": 88,
+  "c_jump_MRHL": {
+   "n_spread": 112,
    "n_nominal": 16,
-   "nominal_median": 0.14835219085216522,
-   "nominal_min": 0.04159712791442871,
-   "nominal_max": 0.22848033905029297,
+   "nominal_median": 0.15504179149866104,
+   "nominal_min": 0.041646312922239304,
+   "nominal_max": 0.28187307715415955,
    "spread_p5": 0.0,
-   "spread_p50": 0.08991490304470062,
-   "spread_p95": 0.3955946758389471,
+   "spread_p50": 0.16319242119789124,
+   "spread_p95": 0.42818389683961866,
    "band_proposed": [
     0.0,
-    0.3956
-   ]
+    0.4282
+   ],
+   "status": "no data (air): touchdown_dominated, only 48 % of the selected samples are in the air; tests touchdown time, not the air law",
+   "toe_load_check": {
+    "air_share": 0.47844827586206895,
+    "samples": 464,
+    "nominal_envs": 16,
+    "spread_envs": 112
+   }
   },
   "c_lift_MRHL": {
-   "n_spread": 44,
-   "n_nominal": 0,
-   "spread_p5": 0.264183109998703,
-   "spread_p50": 0.5109162926673889,
-   "spread_p95": 0.8188673049211502,
-   "band_proposed": [
-    0.2642,
-    0.8189
-   ]
-  },
-  "c_air_RLHL": {
    "n_spread": 37,
+   "n_nominal": 2,
+   "nominal_median": 0.42333100736141205,
+   "nominal_min": 0.41536518931388855,
+   "nominal_max": 0.43129682540893555,
+   "spread_p5": 0.1211557537317276,
+   "spread_p50": 0.5572682619094849,
+   "spread_p95": 0.8701130986213682,
+   "band_proposed": [
+    0.1212,
+    0.8701
+   ],
+   "status": "band",
+   "toe_load_check": {
+    "loaded_share": 0.95929203539823,
+    "samples": 565,
+    "nominal_envs": 2,
+    "spread_envs": 37
+   }
+  },
+  "c_jump_RLHL": {
+   "n_spread": 112,
    "n_nominal": 16,
-   "nominal_median": 0.20916905254125595,
-   "nominal_min": 0.020253121852874756,
-   "nominal_max": 0.3830264210700989,
-   "spread_p5": 0.0,
-   "spread_p50": 0.06793943792581558,
-   "spread_p95": 0.29353723526000974,
+   "nominal_median": 0.21677037328481674,
+   "nominal_min": 0.0,
+   "nominal_max": 0.3528057634830475,
+   "spread_p5": 0.015852630883455277,
+   "spread_p50": 0.2730820029973984,
+   "spread_p95": 0.5816332757472987,
    "band_proposed": [
     0.0,
-    0.383
-   ]
+    0.5816
+   ],
+   "status": "no data (air): touchdown_dominated, only 5 % of the selected samples are in the air; tests touchdown time, not the air law",
+   "toe_load_check": {
+    "air_share": 0.05321507760532151,
+    "samples": 451,
+    "nominal_envs": 16,
+    "spread_envs": 112
+   }
   },
   "c_lift_RLHL": {
-   "n_spread": 111,
+   "n_spread": 92,
    "n_nominal": 16,
-   "nominal_median": 0.6247663795948029,
-   "nominal_min": 0.5641797780990601,
-   "nominal_max": 0.6851798295974731,
-   "spread_p5": 0.29076308012008667,
-   "spread_p50": 0.6210203170776367,
-   "spread_p95": 0.9846435785293579,
+   "nominal_median": 0.7153769433498383,
+   "nominal_min": 0.6247398853302002,
+   "nominal_max": 0.7456215023994446,
+   "spread_p5": 0.338551227748394,
+   "spread_p50": 0.7279133200645447,
+   "spread_p95": 1.2136581063270568,
    "band_proposed": [
-    0.2908,
-    0.9846
-   ]
+    0.3386,
+    1.2137
+   ],
+   "status": "band",
+   "toe_load_check": {
+    "loaded_share": 0.9613601236476044,
+    "samples": 2588,
+    "nominal_envs": 16,
+    "spread_envs": 92
+   }
   },
-  "c_air_RRHL": {
-   "n_spread": 1,
-   "n_nominal": 0,
-   "spread_p5": 0.19895228743553162,
-   "spread_p50": 0.19895228743553162,
-   "spread_p95": 0.19895228743553162,
+  "c_jump_RRHL": {
+   "n_spread": 112,
+   "n_nominal": 16,
+   "nominal_median": 0.3083220273256302,
+   "nominal_min": 0.1888551414012909,
+   "nominal_max": 0.4636445939540863,
+   "spread_p5": 0.07022091411054135,
+   "spread_p50": 0.3770880550146103,
+   "spread_p95": 0.7700896114110946,
    "band_proposed": [
-    0.199,
-    0.199
-   ]
+    0.0702,
+    0.7701
+   ],
+   "status": "no data (air): touchdown_dominated, only 0 % of the selected samples are in the air; tests touchdown time, not the air law",
+   "toe_load_check": {
+    "air_share": 0.0,
+    "samples": 464,
+    "nominal_envs": 16,
+    "spread_envs": 112
+   }
   },
   "c_lift_RRHL": {
-   "n_spread": 111,
+   "n_spread": 74,
    "n_nominal": 16,
-   "nominal_median": 0.8100834488868713,
-   "nominal_min": 0.6787135004997253,
-   "nominal_max": 0.8698675632476807,
-   "spread_p5": 0.32444050908088684,
-   "spread_p50": 0.7024304866790771,
-   "spread_p95": 1.1391745805740356,
+   "nominal_median": 0.929548442363739,
+   "nominal_min": 0.869779109954834,
+   "nominal_max": 1.013115406036377,
+   "spread_p5": 0.46418613493442534,
+   "spread_p50": 0.9323093891143799,
+   "spread_p95": 1.4470410883426665,
    "band_proposed": [
-    0.3244,
-    1.1392
-   ]
+    0.4642,
+    1.447
+   ],
+   "status": "band",
+   "toe_load_check": {
+    "loaded_share": 0.9986604152712659,
+    "samples": 1493,
+    "nominal_envs": 16,
+    "spread_envs": 74
+   }
   },
-  "c_air_FLKL": {
-   "n_spread": 3,
-   "n_nominal": 0,
+  "c_jump_FLKL": {
+   "n_spread": 99,
+   "n_nominal": 4,
+   "nominal_median": 0.0,
+   "nominal_min": 0.0,
+   "nominal_max": 0.0,
    "spread_p5": 0.0,
    "spread_p50": 0.0,
-   "spread_p95": 0.0,
+   "spread_p95": 0.07092955410480495,
    "band_proposed": [
     0.0,
-    0.0
-   ]
+    0.0709
+   ],
+   "status": "no data: FRONT first-jump c / E (row 20's FRONT group drop puts c near 0 when all twelve drive)",
+   "toe_load_check": {
+    "air_share": 0.0034965034965034965,
+    "samples": 286,
+    "nominal_envs": 4,
+    "spread_envs": 99
+   }
   },
   "c_lift_FLKL": {
-   "n_spread": 86,
-   "n_nominal": 2,
-   "nominal_median": 0.005170177668333054,
-   "nominal_min": 0.0,
-   "nominal_max": 0.010340355336666107,
+   "n_spread": 8,
+   "n_nominal": 0,
    "spread_p5": 0.0,
    "spread_p50": 0.0,
-   "spread_p95": 0.2810991182923317,
+   "spread_p95": 0.01667547011747956,
    "band_proposed": [
     0.0,
-    0.2811
-   ]
+    0.0167
+   ],
+   "status": "no data: 0 nominal / 8 spread envs",
+   "toe_load_check": {
+    "loaded_share": 1.0,
+    "samples": 11,
+    "nominal_envs": 0,
+    "spread_envs": 8
+   }
   },
-  "c_air_FRKL": {
-   "n_spread": 36,
+  "c_jump_FRKL": {
+   "n_spread": 21,
    "n_nominal": 0,
    "spread_p5": 0.0,
    "spread_p50": 0.0,
@@ -907,117 +1379,194 @@
    "band_proposed": [
     0.0,
     0.0
-   ]
+   ],
+   "status": "no data: FRONT first-jump c / E (row 20's FRONT group drop puts c near 0 when all twelve drive)",
+   "toe_load_check": {
+    "air_share": 0.4230769230769231,
+    "samples": 26,
+    "nominal_envs": 0,
+    "spread_envs": 21
+   }
   },
   "c_lift_FRKL": {
-   "n_spread": 13,
-   "n_nominal": 2,
-   "nominal_median": 0.007653567939996719,
-   "nominal_min": 0.0,
-   "nominal_max": 0.015307135879993439,
+   "n_spread": 8,
+   "n_nominal": 0,
    "spread_p5": 0.0,
    "spread_p50": 0.0,
-   "spread_p95": 0.036296163499355216,
+   "spread_p95": 0.05755591243505473,
    "band_proposed": [
     0.0,
-    0.0363
-   ]
+    0.0576
+   ],
+   "status": "no data: 0 nominal / 8 spread envs",
+   "toe_load_check": {
+    "loaded_share": 1.0,
+    "samples": 11,
+    "nominal_envs": 0,
+    "spread_envs": 8
+   }
   },
-  "c_air_MLKL": {
-   "n_spread": 101,
-   "n_nominal": 15,
-   "nominal_median": 0.03559860587120056,
+  "c_jump_MLKL": {
+   "n_spread": 86,
+   "n_nominal": 11,
+   "nominal_median": 0.03376884385943413,
    "nominal_min": 0.0,
-   "nominal_max": 0.19441747665405273,
+   "nominal_max": 0.1837705373764038,
    "spread_p5": 0.0,
-   "spread_p50": 0.09586772322654724,
-   "spread_p95": 0.32984596490859985,
+   "spread_p50": 0.10910200700163841,
+   "spread_p95": 0.35746991634368896,
    "band_proposed": [
     0.0,
-    0.3298
-   ]
+    0.3575
+   ],
+   "status": "band",
+   "toe_load_check": {
+    "air_share": 0.689873417721519,
+    "samples": 158,
+    "nominal_envs": 11,
+    "spread_envs": 86
+   }
   },
   "c_lift_MLKL": {
    "n_spread": 4,
-   "n_nominal": 0,
-   "spread_p5": 0.0,
-   "spread_p50": 0.0,
-   "spread_p95": 0.037305416539311395,
-   "band_proposed": [
-    0.0,
-    0.0373
-   ]
-  },
-  "c_air_MRKL": {
-   "n_spread": 25,
    "n_nominal": 1,
    "nominal_median": 0.0,
    "nominal_min": 0.0,
    "nominal_max": 0.0,
    "spread_p5": 0.0,
-   "spread_p50": 0.07213282585144043,
-   "spread_p95": 0.25307697653770445,
+   "spread_p50": 0.0,
+   "spread_p95": 0.056273916363716106,
    "band_proposed": [
     0.0,
-    0.2531
-   ]
+    0.0563
+   ],
+   "status": "no data: 1 nominal / 4 spread envs",
+   "toe_load_check": {
+    "loaded_share": 0.42857142857142855,
+    "samples": 7,
+    "nominal_envs": 1,
+    "spread_envs": 4
+   }
+  },
+  "c_jump_MRKL": {
+   "n_spread": 7,
+   "n_nominal": 0,
+   "spread_p5": 0.0,
+   "spread_p50": 0.15219512581825256,
+   "spread_p95": 0.25026022791862484,
+   "band_proposed": [
+    0.0,
+    0.2503
+   ],
+   "status": "no data (air): touchdown_dominated, only 29 % of the selected samples are in the air; tests touchdown time, not the air law",
+   "toe_load_check": {
+    "air_share": 0.2857142857142857,
+    "samples": 7,
+    "nominal_envs": 0,
+    "spread_envs": 7
+   }
   },
   "c_lift_MRKL": {
-   "n_spread": 4,
+   "n_spread": 6,
    "n_nominal": 0,
-   "spread_p5": 0.0,
-   "spread_p50": 0.03248269855976105,
-   "spread_p95": 0.29065400809049596,
+   "spread_p5": 0.012695902958512306,
+   "spread_p50": 0.1103709265589714,
+   "spread_p95": 0.3136826455593109,
    "band_proposed": [
-    0.0,
-    0.2907
-   ]
+    0.0127,
+    0.3137
+   ],
+   "status": "no data: 0 nominal / 6 spread envs",
+   "toe_load_check": {
+    "loaded_share": 0.5714285714285714,
+    "samples": 7,
+    "nominal_envs": 0,
+    "spread_envs": 6
+   }
   },
-  "c_air_RLKL": {
-   "n_spread": 20,
-   "n_nominal": 14,
-   "nominal_median": 0.0753592774271965,
-   "nominal_min": 0.002286471426486969,
-   "nominal_max": 0.21988412737846375,
+  "c_jump_RLKL": {
+   "n_spread": 36,
+   "n_nominal": 7,
+   "nominal_median": 0.04533650353550911,
+   "nominal_min": 0.009615279734134674,
+   "nominal_max": 0.17979322373867035,
    "spread_p5": 0.0,
-   "spread_p50": 0.05881478264927864,
-   "spread_p95": 0.3123946800827981,
+   "spread_p50": 0.18783535063266754,
+   "spread_p95": 0.48348867893218994,
    "band_proposed": [
     0.0,
-    0.3124
-   ]
+    0.4835
+   ],
+   "status": "no data (air): touchdown_dominated, only 11 % of the selected samples are in the air; tests touchdown time, not the air law",
+   "toe_load_check": {
+    "air_share": 0.11267605633802817,
+    "samples": 71,
+    "nominal_envs": 7,
+    "spread_envs": 36
+   }
   },
   "c_lift_RLKL": {
-   "n_spread": 21,
+   "n_spread": 5,
    "n_nominal": 2,
-   "nominal_median": 0.04613875970244408,
-   "nominal_min": 0.0,
-   "nominal_max": 0.09227751940488815,
-   "spread_p5": 0.0043541863560676575,
-   "spread_p50": 0.24917498230934143,
-   "spread_p95": 0.5354592800140381,
+   "nominal_median": 0.031483013182878494,
+   "nominal_min": 0.0022806450724601746,
+   "nominal_max": 0.060685381293296814,
+   "spread_p5": 0.0,
+   "spread_p50": 0.0,
+   "spread_p95": 0.1698632925748825,
    "band_proposed": [
     0.0,
-    0.5355
-   ]
+    0.1699
+   ],
+   "status": "band",
+   "toe_load_check": {
+    "loaded_share": 1.0,
+    "samples": 8,
+    "nominal_envs": 2,
+    "spread_envs": 5
+   }
   },
-  "c_air_RRKL": null,
-  "c_lift_RRKL": {
-   "n_spread": 23,
-   "n_nominal": 1,
-   "nominal_median": 0.5506564378738403,
-   "nominal_min": 0.5506564378738403,
-   "nominal_max": 0.5506564378738403,
-   "spread_p5": 0.002401915937662127,
-   "spread_p50": 0.28639477491378784,
-   "spread_p95": 0.5276661396026611,
+  "c_jump_RRKL": {
+   "n_spread": 8,
+   "n_nominal": 0,
+   "spread_p5": 0.09889967069029808,
+   "spread_p50": 0.19504618644714355,
+   "spread_p95": 0.48919144123792646,
    "band_proposed": [
-    0.0024,
-    0.5507
-   ]
+    0.0989,
+    0.4892
+   ],
+   "status": "no data (air): touchdown_dominated, only 0 % of the selected samples are in the air; tests touchdown time, not the air law",
+   "toe_load_check": {
+    "air_share": 0.0,
+    "samples": 14,
+    "nominal_envs": 0,
+    "spread_envs": 8
+   }
   },
-  "E_air_FL": {
-   "n_spread": 71,
+  "c_lift_RRKL": {
+   "n_spread": 6,
+   "n_nominal": 1,
+   "nominal_median": 0.6729568243026733,
+   "nominal_min": 0.6729568243026733,
+   "nominal_max": 0.6729568243026733,
+   "spread_p5": 0.10708125121891499,
+   "spread_p50": 0.2841501533985138,
+   "spread_p95": 0.4807620421051979,
+   "band_proposed": [
+    0.1071,
+    0.673
+   ],
+   "status": "band",
+   "toe_load_check": {
+    "loaded_share": 1.0,
+    "samples": 9,
+    "nominal_envs": 1,
+    "spread_envs": 6
+   }
+  },
+  "E_jump_FL": {
+   "n_spread": 112,
    "n_nominal": 16,
    "nominal_median": -0.5,
    "nominal_min": -0.5,
@@ -1028,23 +1577,37 @@
    "band_proposed": [
     -0.5,
     -0.5
-   ]
+   ],
+   "status": "no data: FRONT first-jump c / E (row 20's FRONT group drop puts c near 0 when all twelve drive)",
+   "toe_load_check": {
+    "air_share": 0.12276785714285714,
+    "samples": 896,
+    "nominal_envs": 16,
+    "spread_envs": 112
+   }
   },
   "E_lift_FL": {
-   "n_spread": 112,
+   "n_spread": 86,
    "n_nominal": 16,
-   "nominal_median": 0.10229918360710144,
-   "nominal_min": 0.06655019521713257,
-   "nominal_max": 0.17380470037460327,
-   "spread_p5": -0.3033629208803177,
-   "spread_p50": -0.017273813486099243,
-   "spread_p95": 0.37420418858528126,
+   "nominal_median": 0.14395388960838318,
+   "nominal_min": 0.10230255126953125,
+   "nominal_max": 0.1976415514945984,
+   "spread_p5": -0.2782386541366577,
+   "spread_p50": 0.052123188972473145,
+   "spread_p95": 0.4956797659397125,
    "band_proposed": [
-    -0.3034,
-    0.3742
-   ]
+    -0.2782,
+    0.4957
+   ],
+   "status": "band",
+   "toe_load_check": {
+    "loaded_share": 0.9339255968906163,
+    "samples": 3602,
+    "nominal_envs": 16,
+    "spread_envs": 86
+   }
   },
-  "E_air_FR": {
+  "E_jump_FR": {
    "n_spread": 112,
    "n_nominal": 16,
    "nominal_median": -0.5,
@@ -1056,341 +1619,427 @@
    "band_proposed": [
     -0.5,
     -0.5
-   ]
+   ],
+   "status": "no data: FRONT first-jump c / E (row 20's FRONT group drop puts c near 0 when all twelve drive)",
+   "toe_load_check": {
+    "air_share": 0.4575892857142857,
+    "samples": 896,
+    "nominal_envs": 16,
+    "spread_envs": 112
+   }
   },
   "E_lift_FR": {
-   "n_spread": 99,
-   "n_nominal": 16,
-   "nominal_median": -0.21204930543899536,
-   "nominal_min": -0.3379981517791748,
-   "nominal_max": -0.13656863570213318,
-   "spread_p5": -0.5,
-   "spread_p50": -0.2809287905693054,
-   "spread_p95": 0.14571347832679712,
-   "band_proposed": [
-    -0.5,
-    0.1457
-   ]
-  },
-  "E_air_ML": {
-   "n_spread": 112,
-   "n_nominal": 16,
-   "nominal_median": -0.39981967210769653,
-   "nominal_min": -0.48864102363586426,
-   "nominal_max": -0.30455681681632996,
-   "spread_p5": -0.5,
-   "spread_p50": -0.4609018564224243,
-   "spread_p95": -0.23931046128273029,
-   "band_proposed": [
-    -0.5,
-    -0.2393
-   ]
-  },
-  "E_lift_ML": {
    "n_spread": 69,
    "n_nominal": 16,
-   "nominal_median": 0.0049932003021240234,
-   "nominal_min": -0.1855032742023468,
-   "nominal_max": 0.19554346799850464,
-   "spread_p5": -0.19051547050476073,
-   "spread_p50": 0.13092058897018433,
-   "spread_p95": 0.5648037672042845,
-   "band_proposed": [
-    -0.1905,
-    0.5648
-   ]
-  },
-  "E_air_MR": {
-   "n_spread": 112,
-   "n_nominal": 16,
-   "nominal_median": -0.40429820120334625,
-   "nominal_min": -0.5,
-   "nominal_max": -0.2982161045074463,
+   "nominal_median": -0.22237422317266464,
+   "nominal_min": -0.308520644903183,
+   "nominal_max": -0.07760034501552582,
    "spread_p5": -0.5,
-   "spread_p50": -0.46348415315151215,
-   "spread_p95": -0.21872566193342213,
+   "spread_p50": -0.233290433883667,
+   "spread_p95": 0.21569116115570067,
    "band_proposed": [
     -0.5,
-    -0.2187
-   ]
+    0.2157
+   ],
+   "status": "band",
+   "toe_load_check": {
+    "loaded_share": 0.8560157790927022,
+    "samples": 1014,
+    "nominal_envs": 16,
+    "spread_envs": 69
+   }
+  },
+  "E_jump_ML": {
+   "n_spread": 112,
+   "n_nominal": 16,
+   "nominal_median": -0.4279455691576004,
+   "nominal_min": -0.5,
+   "nominal_max": -0.30455681681632996,
+   "spread_p5": -0.5,
+   "spread_p50": -0.4338182061910629,
+   "spread_p95": -0.2266430139541626,
+   "band_proposed": [
+    -0.5,
+    -0.2266
+   ],
+   "status": "band",
+   "toe_load_check": {
+    "air_share": 0.7991071428571429,
+    "samples": 896,
+    "nominal_envs": 16,
+    "spread_envs": 112
+   }
+  },
+  "E_lift_ML": {
+   "n_spread": 54,
+   "n_nominal": 2,
+   "nominal_median": -0.1612941324710846,
+   "nominal_min": -0.5,
+   "nominal_max": 0.1774117350578308,
+   "spread_p5": -0.3733406633138656,
+   "spread_p50": 0.13867324590682983,
+   "spread_p95": 0.6017425060272213,
+   "band_proposed": [
+    -0.5,
+    0.6017
+   ],
+   "status": "band",
+   "toe_load_check": {
+    "loaded_share": 0.7496947496947497,
+    "samples": 819,
+    "nominal_envs": 2,
+    "spread_envs": 54
+   }
+  },
+  "E_jump_MR": {
+   "n_spread": 112,
+   "n_nominal": 16,
+   "nominal_median": -0.4403749853372574,
+   "nominal_min": -0.5,
+   "nominal_max": -0.3516213297843933,
+   "spread_p5": -0.5,
+   "spread_p50": -0.3999147117137909,
+   "spread_p95": -0.14025548547506356,
+   "band_proposed": [
+    -0.5,
+    -0.1403
+   ],
+   "status": "band",
+   "toe_load_check": {
+    "air_share": 0.6774553571428571,
+    "samples": 896,
+    "nominal_envs": 16,
+    "spread_envs": 112
+   }
   },
   "E_lift_MR": {
-   "n_spread": 44,
-   "n_nominal": 0,
-   "spread_p5": -0.3092602640390396,
-   "spread_p50": 0.010916292667388916,
-   "spread_p95": 0.3188673093914986,
+   "n_spread": 41,
+   "n_nominal": 2,
+   "nominal_median": -0.07666898518800735,
+   "nominal_min": -0.08463481068611145,
+   "nominal_max": -0.06870315968990326,
+   "spread_p5": -0.4350346028804779,
+   "spread_p50": 0.01227635145187378,
+   "spread_p95": 0.35979926586151123,
    "band_proposed": [
-    -0.3093,
-    0.3189
-   ]
+    -0.435,
+    0.3598
+   ],
+   "status": "band",
+   "toe_load_check": {
+    "loaded_share": 0.9545454545454546,
+    "samples": 572,
+    "nominal_envs": 2,
+    "spread_envs": 41
+   }
   },
-  "E_air_RL": {
-   "n_spread": 100,
-   "n_nominal": 16,
-   "nominal_median": -0.4673040211200714,
-   "nominal_min": -0.5,
-   "nominal_max": -0.32859379053115845,
-   "spread_p5": -0.5,
-   "spread_p50": -0.49995291233062744,
-   "spread_p95": -0.3865373462438584,
-   "band_proposed": [
-    -0.5,
-    -0.3286
-   ]
-  },
-  "E_lift_RL": {
-   "n_spread": 111,
-   "n_nominal": 16,
-   "nominal_median": 0.12476637959480286,
-   "nominal_min": 0.06417977809906006,
-   "nominal_max": 0.18517982959747314,
-   "spread_p5": -0.20923691987991333,
-   "spread_p50": 0.11394393444061279,
-   "spread_p95": 0.4846435785293579,
-   "band_proposed": [
-    -0.2092,
-    0.4846
-   ]
-  },
-  "E_air_RR": {
-   "n_spread": 61,
-   "n_nominal": 16,
-   "nominal_median": -0.5,
-   "nominal_min": -0.5,
-   "nominal_max": -0.48103559017181396,
-   "spread_p5": -0.5,
-   "spread_p50": -0.5,
-   "spread_p95": -0.42957717180252075,
-   "band_proposed": [
-    -0.5,
-    -0.4296
-   ]
-  },
-  "E_lift_RR": {
-   "n_spread": 111,
-   "n_nominal": 16,
-   "nominal_median": 0.31008344888687134,
-   "nominal_min": 0.17871350049972534,
-   "nominal_max": 0.36986756324768066,
-   "spread_p5": -0.17555949836969376,
-   "spread_p50": 0.20243045687675476,
-   "spread_p95": 0.6391745805740356,
-   "band_proposed": [
-    -0.1756,
-    0.6392
-   ]
-  },
-  "pwm150_RRHL_loaded_c": {
+  "E_jump_RL": {
    "n_spread": 112,
    "n_nominal": 16,
-   "nominal_median": 0.7533140778541565,
-   "nominal_min": 0.6548202037811279,
-   "nominal_max": 0.845974326133728,
-   "spread_p5": 0.30165070891380313,
-   "spread_p50": 0.6490125954151154,
-   "spread_p95": 1.1168567597866055,
+   "nominal_median": -0.3412824422121048,
+   "nominal_min": -0.48629531264305115,
+   "nominal_max": -0.23785662651062012,
+   "spread_p5": -0.5,
+   "spread_p50": -0.33556731045246124,
+   "spread_p95": -0.015192413330078354,
    "band_proposed": [
-    0.3017,
-    1.1169
+    -0.5,
+    -0.0152
+   ],
+   "status": "no data (air): touchdown_dominated, only 29 % of the selected samples are in the air; tests touchdown time, not the air law",
+   "toe_load_check": {
+    "air_share": 0.2924107142857143,
+    "samples": 896,
+    "nominal_envs": 16,
+    "spread_envs": 112
+   }
+  },
+  "E_lift_RL": {
+   "n_spread": 94,
+   "n_nominal": 16,
+   "nominal_median": 0.21537694334983826,
+   "nominal_min": 0.1247398853302002,
+   "nominal_max": 0.24562150239944458,
+   "spread_p5": -0.18336788713932037,
+   "spread_p50": 0.21084463596343994,
+   "spread_p95": 0.7120929121971129,
+   "band_proposed": [
+    -0.1834,
+    0.7121
+   ],
+   "status": "band",
+   "toe_load_check": {
+    "loaded_share": 0.9614643545279383,
+    "samples": 2595,
+    "nominal_envs": 16,
+    "spread_envs": 94
+   }
+  },
+  "E_jump_RR": {
+   "n_spread": 112,
+   "n_nominal": 16,
+   "nominal_median": -0.3209124058485031,
+   "nominal_min": -0.5,
+   "nominal_max": -0.22289475798606873,
+   "spread_p5": -0.46339090168476105,
+   "spread_p50": -0.2142653465270996,
+   "spread_p95": 0.11723302006721481,
+   "band_proposed": [
+    -0.5,
+    0.1172
+   ],
+   "status": "no data (air): touchdown_dominated, only 10 % of the selected samples are in the air; tests touchdown time, not the air law",
+   "toe_load_check": {
+    "air_share": 0.09933035714285714,
+    "samples": 896,
+    "nominal_envs": 16,
+    "spread_envs": 112
+   }
+  },
+  "E_lift_RR": {
+   "n_spread": 76,
+   "n_nominal": 16,
+   "nominal_median": 0.4295484572649002,
+   "nominal_min": 0.369779109954834,
+   "nominal_max": 0.513115406036377,
+   "spread_p5": -0.07135659083724022,
+   "spread_p50": 0.4236900508403778,
+   "spread_p95": 0.9452519118785858,
+   "band_proposed": [
+    -0.0714,
+    0.9453
+   ],
+   "status": "band",
+   "toe_load_check": {
+    "loaded_share": 0.9986684420772304,
+    "samples": 1502,
+    "nominal_envs": 16,
+    "spread_envs": 76
+   }
+  },
+  "pwm150_RRHL_lift_c": {
+   "n_spread": 74,
+   "n_nominal": 16,
+   "nominal_median": 0.929548442363739,
+   "nominal_min": 0.869779109954834,
+   "nominal_max": 1.013115406036377,
+   "spread_p5": 0.46418613493442534,
+   "spread_p50": 0.9323093891143799,
+   "spread_p95": 1.4470410883426665,
+   "band_proposed": [
+    0.4642,
+    1.447
    ]
   },
-  "pwm150_air_c_leftright": {
-   "n_spread": 111,
+  "c_jump_leftright_pooled": {
+   "n_spread": 112,
    "n_nominal": 16,
-   "nominal_median": 0.12283727899193764,
-   "nominal_min": 0.045741185545921326,
-   "nominal_max": 0.19545260071754456,
-   "spread_p5": 0.0,
-   "spread_p50": 0.07343641668558121,
-   "spread_p95": 0.3147158771753311,
+   "nominal_median": 0.19108189642429352,
+   "nominal_min": 0.10012412816286087,
+   "nominal_max": 0.2551766335964203,
+   "spread_p5": 0.06510618925094605,
+   "spread_p50": 0.19727708399295807,
+   "spread_p95": 0.37340884804725644,
    "band_proposed": [
-    0.0,
-    0.3147
-   ]
+    0.0651,
+    0.3734
+   ],
+   "status": "no data (air): touchdown_dominated, only 31 % of the selected samples are in the air; tests touchdown time, not the air law",
+   "toe_load_check": {
+    "air_share": 0.31346153846153846,
+    "samples": 2080,
+    "nominal_envs": 16,
+    "spread_envs": 112
+   }
   },
-  "pwm150_air_c_all": {
-   "n_spread": 111,
+  "c_jump_all_pooled": {
+   "n_spread": 112,
    "n_nominal": 16,
-   "nominal_median": 0.0916343703866005,
-   "nominal_min": 0.02868964523077011,
+   "nominal_median": 0.10989519953727722,
+   "nominal_min": 0.028739083558321,
    "nominal_max": 0.19545260071754456,
    "spread_p5": 0.0,
-   "spread_p50": 0.04214168339967728,
-   "spread_p95": 0.3123849034309387,
+   "spread_p50": 0.07273393124341965,
+   "spread_p95": 0.22355613335967053,
    "band_proposed": [
     0.0,
-    0.3124
-   ]
+    0.2236
+   ],
+   "status": "no data (air): touchdown_dominated, only 23 % of the selected samples are in the air; tests touchdown time, not the air law",
+   "toe_load_check": {
+    "air_share": 0.22760072158749248,
+    "samples": 3326,
+    "nominal_envs": 16,
+    "spread_envs": 112
+   }
   },
   "first_jump_FLHL_counts": {
    "n_spread": 112,
    "n_nominal": 16,
-   "nominal_median": 167.51971435546875,
-   "nominal_min": 167.51971435546875,
-   "nominal_max": 167.51971435546875,
-   "spread_p5": 158.5871810913086,
-   "spread_p50": 166.31959533691406,
-   "spread_p95": 176.6697998046875,
+   "nominal_median": 167.55267333984375,
+   "nominal_min": 167.55267333984375,
+   "nominal_max": 167.55267333984375,
+   "spread_p5": 158.6201400756836,
+   "spread_p50": 166.35255432128906,
+   "spread_p95": 176.7027587890625,
    "band_proposed": [
-    158.5872,
-    176.6698
+    158.6201,
+    176.7028
    ]
   },
   "first_jump_FRHL_counts": {
    "n_spread": 112,
    "n_nominal": 16,
-   "nominal_median": 124.51971435546875,
-   "nominal_min": 124.51971435546875,
-   "nominal_max": 124.51971435546875,
-   "spread_p5": 115.26363830566406,
-   "spread_p50": 125.87753295898438,
-   "spread_p95": 134.03328857421874,
+   "nominal_median": 124.55267333984375,
+   "nominal_min": 124.55267333984375,
+   "nominal_max": 124.55267333984375,
+   "spread_p5": 115.29659729003906,
+   "spread_p50": 125.91049194335938,
+   "spread_p95": 134.06624755859374,
    "band_proposed": [
-    115.2636,
-    134.0333
+    115.2966,
+    134.0662
    ]
   },
   "first_jump_MLHL_counts": {
    "n_spread": 112,
    "n_nominal": 16,
-   "nominal_median": 195.51971435546875,
-   "nominal_min": 195.51971435546875,
-   "nominal_max": 195.51971435546875,
-   "spread_p5": 186.16346282958983,
-   "spread_p50": 195.6109848022461,
-   "spread_p95": 204.45755767822266,
+   "nominal_median": 195.55267333984375,
+   "nominal_min": 195.55267333984375,
+   "nominal_max": 195.55267333984375,
+   "spread_p5": 186.19642181396483,
+   "spread_p50": 195.6439437866211,
+   "spread_p95": 204.49051666259766,
    "band_proposed": [
-    186.1635,
-    204.4576
+    186.1964,
+    204.4905
    ]
   },
   "first_jump_MRHL_counts": {
    "n_spread": 112,
    "n_nominal": 16,
-   "nominal_median": 107.51971435546875,
-   "nominal_min": 107.51971435546875,
-   "nominal_max": 107.51971435546875,
-   "spread_p5": 98.0537338256836,
-   "spread_p50": 106.41949462890625,
-   "spread_p95": 116.54600372314452,
+   "nominal_median": 107.55267333984375,
+   "nominal_min": 107.55267333984375,
+   "nominal_max": 107.55267333984375,
+   "spread_p5": 98.0866928100586,
+   "spread_p50": 106.45245361328125,
+   "spread_p95": 116.57896270751952,
    "band_proposed": [
-    98.0537,
-    116.546
+    98.0867,
+    116.579
    ]
   },
   "first_jump_RLHL_counts": {
    "n_spread": 112,
    "n_nominal": 16,
-   "nominal_median": 146.51971435546875,
-   "nominal_min": 146.51971435546875,
-   "nominal_max": 146.51971435546875,
-   "spread_p5": 137.23172607421876,
-   "spread_p50": 145.93374633789062,
-   "spread_p95": 155.71370544433594,
+   "nominal_median": 146.55267333984375,
+   "nominal_min": 146.55267333984375,
+   "nominal_max": 146.55267333984375,
+   "spread_p5": 137.26468505859376,
+   "spread_p50": 145.96670532226562,
+   "spread_p95": 155.74666442871094,
    "band_proposed": [
-    137.2317,
-    155.7137
+    137.2647,
+    155.7467
    ]
   },
   "first_jump_RRHL_counts": {
    "n_spread": 112,
    "n_nominal": 16,
-   "nominal_median": 95.51971435546875,
-   "nominal_min": 95.51971435546875,
-   "nominal_max": 95.51971435546875,
-   "spread_p5": 86.5827880859375,
-   "spread_p50": 94.78791809082031,
-   "spread_p95": 104.88288116455078,
+   "nominal_median": 95.55267333984375,
+   "nominal_min": 95.55267333984375,
+   "nominal_max": 95.55267333984375,
+   "spread_p5": 86.6157470703125,
+   "spread_p50": 94.82087707519531,
+   "spread_p95": 104.91584014892578,
    "band_proposed": [
-    86.5828,
-    104.8829
+    86.6157,
+    104.9158
    ]
   },
   "first_jump_FLKL_counts": {
    "n_spread": 112,
    "n_nominal": 16,
-   "nominal_median": 64.84359741210938,
-   "nominal_min": 64.84359741210938,
-   "nominal_max": 64.84359741210938,
-   "spread_p5": 55.60361022949219,
-   "spread_p50": 64.93341064453125,
-   "spread_p95": 73.89231567382812,
+   "nominal_median": 54.06248474121094,
+   "nominal_min": 54.06248474121094,
+   "nominal_max": 54.06248474121094,
+   "spread_p5": 44.82249755859375,
+   "spread_p50": 54.15229797363281,
+   "spread_p95": 63.111203002929685,
    "band_proposed": [
-    55.6036,
-    73.8923
+    44.8225,
+    63.1112
    ]
   },
   "first_jump_FRKL_counts": {
    "n_spread": 112,
    "n_nominal": 16,
-   "nominal_median": 51.843597412109375,
-   "nominal_min": 51.843597412109375,
-   "nominal_max": 51.843597412109375,
-   "spread_p5": 43.50624313354492,
-   "spread_p50": 53.36292266845703,
-   "spread_p95": 61.138145446777344,
+   "nominal_median": 41.062469482421875,
+   "nominal_min": 41.062469482421875,
+   "nominal_max": 41.062469482421875,
+   "spread_p5": 32.72511520385742,
+   "spread_p50": 42.58179473876953,
+   "spread_p95": 50.357017517089844,
    "band_proposed": [
-    43.5062,
-    61.1381
+    32.7251,
+    50.357
    ]
   },
   "first_jump_MLKL_counts": {
    "n_spread": 112,
    "n_nominal": 16,
-   "nominal_median": 72.84359741210938,
-   "nominal_min": 72.84359741210938,
-   "nominal_max": 72.84359741210938,
-   "spread_p5": 63.7164794921875,
-   "spread_p50": 72.63004302978516,
-   "spread_p95": 81.47122039794921,
+   "nominal_median": 62.062469482421875,
+   "nominal_min": 62.062469482421875,
+   "nominal_max": 62.062469482421875,
+   "spread_p5": 52.9353515625,
+   "spread_p50": 61.848915100097656,
+   "spread_p95": 70.69009246826171,
    "band_proposed": [
-    63.7165,
-    81.4712
+    52.9354,
+    70.6901
    ]
   },
   "first_jump_MRKL_counts": {
    "n_spread": 112,
    "n_nominal": 16,
-   "nominal_median": 46.843597412109375,
-   "nominal_min": 46.843597412109375,
-   "nominal_max": 46.843597412109375,
-   "spread_p5": 38.12818603515625,
-   "spread_p50": 49.482215881347656,
-   "spread_p95": 56.5090950012207,
+   "nominal_median": 36.062469482421875,
+   "nominal_min": 36.062469482421875,
+   "nominal_max": 36.062469482421875,
+   "spread_p5": 27.34705810546875,
+   "spread_p50": 38.701087951660156,
+   "spread_p95": 45.7279670715332,
    "band_proposed": [
-    38.1282,
-    56.5091
+    27.3471,
+    45.728
    ]
   },
   "first_jump_RLKL_counts": {
    "n_spread": 112,
    "n_nominal": 16,
-   "nominal_median": 58.843597412109375,
-   "nominal_min": 58.843597412109375,
-   "nominal_max": 58.843597412109375,
-   "spread_p5": 49.319603729248044,
-   "spread_p50": 58.377777099609375,
-   "spread_p95": 67.64599227905273,
+   "nominal_median": 48.062469482421875,
+   "nominal_min": 48.062469482421875,
+   "nominal_max": 48.062469482421875,
+   "spread_p5": 38.538475799560544,
+   "spread_p50": 47.596649169921875,
+   "spread_p95": 56.864864349365234,
    "band_proposed": [
-    49.3196,
-    67.646
+    38.5385,
+    56.8649
    ]
   },
   "first_jump_RRKL_counts": {
    "n_spread": 112,
    "n_nominal": 16,
-   "nominal_median": 42.843597412109375,
-   "nominal_min": 42.843597412109375,
-   "nominal_max": 42.843597412109375,
-   "spread_p5": 33.60438232421875,
-   "spread_p50": 42.975677490234375,
-   "spread_p95": 51.47949142456055,
+   "nominal_median": 32.062469482421875,
+   "nominal_min": 32.062469482421875,
+   "nominal_max": 32.062469482421875,
+   "spread_p5": 22.82325439453125,
+   "spread_p50": 32.194549560546875,
+   "spread_p95": 40.69836349487305,
    "band_proposed": [
-    33.6044,
-    51.4795
+    22.8233,
+    40.6984
    ]
   }
- },
- "status": "Nick 2026-12-10: bands and the band rule accepted"
+ }
 }

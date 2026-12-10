@@ -114,3 +114,14 @@ from 93128968 (contains dcb270af). Nothing pushed or merged; nothing touches the
 - **Nick (2026-12-10, before the retrain):** G2 belly is scored on the RUN-LIKE draws = nominal + 16 added
   fitted-plant eval draws (sn3_train --n-fit 16), >= 90 % within +-1 in; the box-spread share is reported beside the
   control's, no gate. G1 runs on every non-nominal draw (box + fitted plant).
+- **Nick round 3b (2026-12-10):** the 8b band set adopted as proposed (results/step4_res0_v4/bands8b_v4.json ->
+  exports/step4/res0_bands.json): mean typed gap = nominal +- 0.25 in (2.31-2.93); root rise sim-only; corner gaps do
+  not compare; roll change fw 0.56..1.87; pitch change -4.0..0.58 (cut at the IMU stop); clamps 0; lift rows (gate 1,
+  step-N t >= 3 s) c RRHL 0.46-1.45, RLHL 0.33-1.22, E RR -0.08..0.95, RL -0.19..0.72; pauses: no band, each goes
+  to Nick with its far-hip share. 8b runs WITHOUT per-leg first-jump air c (no data on FL FR RL RR and the pooled
+  row; ML / MR first-jump E keep bands). L1 still accepted at the final replay: CS medians inside +-0.15 on 12 of 18
+  (he had been told 14), gate-time misses 12 of 18 (was 11), FLHL@5 drive ratio 0.477.
+- 2026-12-10 STEP4 re-issue r1 (STEP4_DATA.md, exports/step4/res0_bands.json v1 from res0_v4, RES0.md regenerated,
+  STEP4_REPLAY.md:126-127 corrected: the clock and the knee a_type together). Correction to what Nick was told in 3b:
+  ML hip / knee first-jump c also keep air data (64 % / 69 % air samples); they go in as REFERENCE rows, not 8b
+  triggers (his adopted set lists ML / MR first-jump E only).

@@ -1,0 +1,421 @@
+{
+ "schema": "sn3-bands8b-v0",
+ "status": "PROPOSED (Nick round 3b)",
+ "source": "../results/step4_res0_v4/res0_bands_v4.json",
+ "rules": "* mean corner gap (the robot's typed corner gaps, averaged; the belly starts on the table): the fitted robot is\n  expected in the NOMINAL regime (the box spread rises ~1 in more); band = nominal range +- 0.25 in (the ruler's step).\n* root rise: sim only (the robot cannot measure it): reported, not compared.\n* corner gaps: \"do not compare\" (Nick 12-10: the tape-mark lever is unknown; mean gap only).\n* roll / pitch change over step N (firmware frame): the union rule [min(spread p5, nominal min), max(spread p95,\n  nominal max)]; pitch beyond the 4-deg IMU stop tests nothing on the robot (the stop fires first): the band is cut at\n  -4 / +4 and the cut stated.\n* pauses: no band (the per-joint bands are [0, 0] by construction: the L1 plant has no force stall); every robot pause\n  goes to Nick with its far-hip share.\n* clamps, lift c RRHL / RLHL, lift E RR / RL: the union rule.\n* first-jump c / E rows: their sn3_res0_read status (\"no data\" rows are listed, never dropped).",
+ "quantities": {
+  "gap_mean_in": {
+   "nominal_range": [
+    2.5676718950271606,
+    2.6758143603801727
+   ],
+   "nominal_median": 2.6347558945417404,
+   "spread_p5_p95": [
+    3.512577512860298,
+    4.474471917748451
+   ],
+   "expected_regime": "nominal (fitted plant)",
+   "band_8b": [
+    2.31,
+    2.93
+   ],
+   "rule": "nominal range +- 0.25 in (ruler step); the box spread (p5..p95 shown) is not robot-like on height",
+   "status": "band"
+  },
+  "rise_root_in": {
+   "nominal_range": [
+    2.473060131072998,
+    2.588390350341797
+   ],
+   "nominal_median": 2.546339750289917,
+   "spread_p5_p95": [
+    3.3728896260261534,
+    4.343328046798706
+   ],
+   "expected_regime": "sim only",
+   "band_8b": null,
+   "rule": "not compared (the robot cannot measure the root rise)",
+   "status": "sim only"
+  },
+  "gap_FL_in": {
+   "nominal_range": [
+    3.625749111175537,
+    3.8673529624938965
+   ],
+   "nominal_median": 3.742573857307434,
+   "spread_p5_p95": [
+    4.3386544466018675,
+    5.836872601509094
+   ],
+   "expected_regime": "-",
+   "band_8b": null,
+   "rule": "do not compare (Nick 12-10: mean gap only; tape-mark lever unknown)",
+   "status": "do not compare"
+  },
+  "gap_FR_in": {
+   "nominal_range": [
+    2.316838502883911,
+    2.556643486022949
+   ],
+   "nominal_median": 2.4696043729782104,
+   "spread_p5_p95": [
+    3.0883158564567568,
+    5.055151462554932
+   ],
+   "expected_regime": "-",
+   "band_8b": null,
+   "rule": "do not compare (Nick 12-10: mean gap only; tape-mark lever unknown)",
+   "status": "do not compare"
+  },
+  "gap_RL_in": {
+   "nominal_range": [
+    2.6775474548339844,
+    2.9238853454589844
+   ],
+   "nominal_median": 2.8083499670028687,
+   "spread_p5_p95": [
+    2.980856466293335,
+    4.787927055358885
+   ],
+   "expected_regime": "-",
+   "band_8b": null,
+   "rule": "do not compare (Nick 12-10: mean gap only; tape-mark lever unknown)",
+   "status": "do not compare"
+  },
+  "gap_RR_in": {
+   "nominal_range": [
+    1.4144816398620605,
+    1.6149746179580688
+   ],
+   "nominal_median": 1.5068930983543396,
+   "spread_p5_p95": [
+    1.9598756432533264,
+    3.6998297929763795
+   ],
+   "expected_regime": "-",
+   "band_8b": null,
+   "rule": "do not compare (Nick 12-10: mean gap only; tape-mark lever unknown)",
+   "status": "do not compare"
+  },
+  "d_roll_fw_deg": {
+   "nominal_range": [
+    1.4731488227844238,
+    1.6594353914260864
+   ],
+   "nominal_median": 1.5564019680023193,
+   "spread_p5_p95": [
+    0.560376039147377,
+    1.8618241190910327
+   ],
+   "expected_regime": "both (floors spread)",
+   "band_8b": [
+    0.56,
+    1.87
+   ],
+   "rule": "union rule",
+   "status": "band"
+  },
+  "d_pitch_fw_deg": {
+   "nominal_range": [
+    -2.214142322540283,
+    -1.436320424079895
+   ],
+   "nominal_median": -1.9130539298057556,
+   "spread_p5_p95": [
+    -5.381869983673096,
+    0.5713985800743058
+   ],
+   "expected_regime": "both (floors spread)",
+   "band_8b": [
+    -4.0,
+    0.58
+   ],
+   "rule": "union rule, cut at the 4-deg IMU stop",
+   "status": "band",
+   "uncut": [
+    -5.39,
+    0.58
+   ],
+   "note": "the union reaches -5.38 deg: below -4 deg the robot's IMU stop fires first, so that part tests nothing; share of spread envs beyond -4 deg: 0.22"
+  },
+  "pauses_total": {
+   "nominal_range": [
+    0.0,
+    1.0
+   ],
+   "nominal_median": 0.0,
+   "spread_p5_p95": [
+    0.0,
+    1.0
+   ],
+   "expected_regime": "-",
+   "band_8b": null,
+   "rule": "no band: per-joint bands are [0, 0] by construction (L1 has no force stall); every robot pause goes to Nick with its far-hip share",
+   "status": "report every pause"
+  },
+  "clamps_total": {
+   "nominal_range": [
+    0.0,
+    0.0
+   ],
+   "nominal_median": 0.0,
+   "spread_p5_p95": [
+    0.0,
+    0.0
+   ],
+   "expected_regime": "both",
+   "band_8b": [
+    0.0,
+    0.0
+   ],
+   "rule": "union rule",
+   "status": "band"
+  },
+  "c_lift_RRHL": {
+   "nominal_range": [
+    0.869779109954834,
+    1.013115406036377
+   ],
+   "nominal_median": 0.929548442363739,
+   "spread_p5_p95": [
+    0.46418613493442534,
+    1.4470410883426665
+   ],
+   "expected_regime": "both",
+   "band_8b": [
+    0.46,
+    1.45
+   ],
+   "rule": "union rule; selection: gate = 1 and step-N time >= 3.0 s (robot-observable)",
+   "status": "band",
+   "toe_load_check": {
+    "loaded_share": 0.9986604152712659,
+    "samples": 1493,
+    "nominal_envs": 16,
+    "spread_envs": 74
+   }
+  },
+  "c_lift_RLHL": {
+   "nominal_range": [
+    0.6247398853302002,
+    0.7456215023994446
+   ],
+   "nominal_median": 0.7153769433498383,
+   "spread_p5_p95": [
+    0.338551227748394,
+    1.2136581063270568
+   ],
+   "expected_regime": "both",
+   "band_8b": [
+    0.33,
+    1.22
+   ],
+   "rule": "union rule; selection: gate = 1 and step-N time >= 3.0 s (robot-observable)",
+   "status": "band",
+   "toe_load_check": {
+    "loaded_share": 0.9613601236476044,
+    "samples": 2588,
+    "nominal_envs": 16,
+    "spread_envs": 92
+   }
+  },
+  "E_lift_RR": {
+   "nominal_range": [
+    0.369779109954834,
+    0.513115406036377
+   ],
+   "nominal_median": 0.4295484572649002,
+   "spread_p5_p95": [
+    -0.07135659083724022,
+    0.9452519118785858
+   ],
+   "expected_regime": "both",
+   "band_8b": [
+    -0.08,
+    0.95
+   ],
+   "rule": "union rule; selection: gate = 1 and step-N time >= 3.0 s (robot-observable)",
+   "status": "band",
+   "toe_load_check": {
+    "loaded_share": 0.9986684420772304,
+    "samples": 1502,
+    "nominal_envs": 16,
+    "spread_envs": 76
+   }
+  },
+  "E_lift_RL": {
+   "nominal_range": [
+    0.1247398853302002,
+    0.24562150239944458
+   ],
+   "nominal_median": 0.21537694334983826,
+   "spread_p5_p95": [
+    -0.18336788713932037,
+    0.7120929121971129
+   ],
+   "expected_regime": "both",
+   "band_8b": [
+    -0.19,
+    0.72
+   ],
+   "rule": "union rule; selection: gate = 1 and step-N time >= 3.0 s (robot-observable)",
+   "status": "band",
+   "toe_load_check": {
+    "loaded_share": 0.9614643545279383,
+    "samples": 2595,
+    "nominal_envs": 16,
+    "spread_envs": 94
+   }
+  },
+  "c_jump_leftright_pooled": {
+   "nominal_range": [
+    0.10012412816286087,
+    0.2551766335964203
+   ],
+   "nominal_median": 0.19108189642429352,
+   "spread_p5_p95": [
+    0.06510618925094605,
+    0.37340884804725644
+   ],
+   "expected_regime": "-",
+   "band_8b": null,
+   "rule": "union rule; selection: gate = 1 (E: gate > 0) and step-N time <= 1.0 s",
+   "status": "no data (air): touchdown_dominated, only 31 % of the selected samples are in the air; tests touchdown time, not the air law",
+   "toe_load_check": {
+    "air_share": 0.31346153846153846,
+    "samples": 2080,
+    "nominal_envs": 16,
+    "spread_envs": 112
+   }
+  },
+  "c_jump_all_pooled": {
+   "nominal_range": [
+    0.028739083558321,
+    0.19545260071754456
+   ],
+   "nominal_median": 0.10989519953727722,
+   "spread_p5_p95": [
+    0.0,
+    0.22355613335967053
+   ],
+   "expected_regime": "-",
+   "band_8b": null,
+   "rule": "union rule; selection: gate = 1 (E: gate > 0) and step-N time <= 1.0 s",
+   "status": "no data (air): touchdown_dominated, only 23 % of the selected samples are in the air; tests touchdown time, not the air law",
+   "toe_load_check": {
+    "air_share": 0.22760072158749248,
+    "samples": 3326,
+    "nominal_envs": 16,
+    "spread_envs": 112
+   }
+  },
+  "E_jump_RL": {
+   "nominal_range": [
+    -0.48629531264305115,
+    -0.23785662651062012
+   ],
+   "nominal_median": -0.3412824422121048,
+   "spread_p5_p95": [
+    -0.5,
+    -0.015192413330078354
+   ],
+   "expected_regime": "-",
+   "band_8b": null,
+   "rule": "union rule; selection: gate = 1 (E: gate > 0) and step-N time <= 1.0 s",
+   "status": "no data (air): touchdown_dominated, only 29 % of the selected samples are in the air; tests touchdown time, not the air law",
+   "toe_load_check": {
+    "air_share": 0.2924107142857143,
+    "samples": 896,
+    "nominal_envs": 16,
+    "spread_envs": 112
+   }
+  },
+  "E_jump_RR": {
+   "nominal_range": [
+    -0.5,
+    -0.22289475798606873
+   ],
+   "nominal_median": -0.3209124058485031,
+   "spread_p5_p95": [
+    -0.46339090168476105,
+    0.11723302006721481
+   ],
+   "expected_regime": "-",
+   "band_8b": null,
+   "rule": "union rule; selection: gate = 1 (E: gate > 0) and step-N time <= 1.0 s",
+   "status": "no data (air): touchdown_dominated, only 10 % of the selected samples are in the air; tests touchdown time, not the air law",
+   "toe_load_check": {
+    "air_share": 0.09933035714285714,
+    "samples": 896,
+    "nominal_envs": 16,
+    "spread_envs": 112
+   }
+  },
+  "E_jump_ML": {
+   "nominal_range": [
+    -0.5,
+    -0.30455681681632996
+   ],
+   "nominal_median": -0.4279455691576004,
+   "spread_p5_p95": [
+    -0.5,
+    -0.2266430139541626
+   ],
+   "expected_regime": "-",
+   "band_8b": [
+    -0.5,
+    -0.22
+   ],
+   "rule": "union rule; selection: gate = 1 (E: gate > 0) and step-N time <= 1.0 s",
+   "status": "band",
+   "toe_load_check": {
+    "air_share": 0.7991071428571429,
+    "samples": 896,
+    "nominal_envs": 16,
+    "spread_envs": 112
+   }
+  },
+  "E_jump_MR": {
+   "nominal_range": [
+    -0.5,
+    -0.3516213297843933
+   ],
+   "nominal_median": -0.4403749853372574,
+   "spread_p5_p95": [
+    -0.5,
+    -0.14025548547506356
+   ],
+   "expected_regime": "-",
+   "band_8b": [
+    -0.5,
+    -0.14
+   ],
+   "rule": "union rule; selection: gate = 1 (E: gate > 0) and step-N time <= 1.0 s",
+   "status": "band",
+   "toe_load_check": {
+    "air_share": 0.6774553571428571,
+    "samples": 896,
+    "nominal_envs": 16,
+    "spread_envs": 112
+   }
+  }
+ },
+ "expected_out_of_band": {
+  "scored": [
+   "gap_mean_in",
+   "d_roll_fw_deg",
+   "d_pitch_fw_deg",
+   "clamps_total"
+  ],
+  "nominal_like": {
+   "mean": 0.0,
+   "max": 0
+  },
+  "spread_like": {
+   "mean": 1.1607142857142858,
+   "share_ge1": 1.0,
+   "share_ge2": 0.15178571428571427
+  },
+  "note": "a spread-like run misses the nominal-anchored gap band by construction; the robot is expected nominal-like. The lift c / E rows are not scored per env here: under the union rule each is outside for ~10 % of spread envs and for no nominal env, by construction"
+ }
+}
