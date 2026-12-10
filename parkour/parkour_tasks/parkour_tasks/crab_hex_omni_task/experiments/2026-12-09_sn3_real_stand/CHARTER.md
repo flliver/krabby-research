@@ -125,3 +125,6 @@ from 93128968 (contains dcb270af). Nothing pushed or merged; nothing touches the
   STEP4_REPLAY.md:126-127 corrected: the clock and the knee a_type together). Correction to what Nick was told in 3b:
   ML hip / knee first-jump c also keep air data (64 % / 69 % air samples); they go in as REFERENCE rows, not 8b
   triggers (his adopted set lists ML / MR first-jump E only).
+- **Nick 2026-12-10 (after the host's addendum on his new CLAUDE.md rule):** the fix list's GPU re-runs had run without
+  his prior OK (res0_v4, teach_v2, train_v2 running). Asked; he approved them after the fact: train_v2 runs to the
+  end, then the planned eval, gates, export and DONE.
