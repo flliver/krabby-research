@@ -2,8 +2,9 @@
  "schema": "sn3-res0-bands-v2",
  "status": "Nick 2026-12-10 round 3b (band set), Nick 2026-12-10 round 3b-2 (first-jump E edges, ML c reference, gap top)",
  "source_run": "outputs/omni_plan/sn3_real/res0_v4 (sn3_res0.py at 7bb27eff: world floors, refit q, IN seeds, step-first limiter; 16 nominal + 112 spread envs, seed 11, table 23.0 in, rise 3.0 in, T_end 5 s, 60-s hold)",
- "trigger_rule": "8b scores ONLY eightb.triggers (the edges in eightb.quantities); every row under bands is reference, never a trigger",
- "scope": "the 8b bands hold only at table 23.0 in and a +3.0-in command; otherwise 8b is reported to Nick unscored, or re-banded at the run's table and command",
+ "trigger_rule": "8b scores ONLY eightb.triggers. Rows under bands carry no 8b edges (reference, no data, or a pointer to eightb.quantities); the triggers' edges are in eightb.quantities",
+ "not_a_stop": "any eightb trigger out of band (clamps included) is not a stop: main reports it to Nick before step 9 and he decides (PLAN-DRAFT:77 lists rise, tilt change, pauses and E 83-88; clamps are the host's reading)",
+ "scope": "the 8b bands hold only at table 23.0 in and a +3.0-in command; otherwise 8b is reported to Nick unscored, or re-banded at the run's table and command [host fix list r2 B4 / C (the early-end widening: the host's recheck of 88ff630d); Nick told 12-10 13:31 EST (the job showed him the scope and the IMU-stop part at 13:07)]",
  "floors": "world-fixed from the 23.5-in L1 fit: clearance at table T = fit - (23.5 - T) in, clamped at 0 (Nick 3a); at 23.0 FL and RR rest on their floors at the hover (toe load 0.12). These are the L1 plant's EFFECTIVE floors, not the shop floor; on 12-07 every up 1 ran in the air from the 23.5-in hover, so this does not predict that the robot's toes touch at 23.0",
  "step_n_timing": "step-first: driven ticks k = 0 .. N_end - 1 (0.02 s apart; tick k uses h_lim = min(h_start + 0.005 x 0.02 (k + 1), h_cmd)); h_lim reaches h_cmd at tick 761 (15.22 s) at 3 in; N_end = 762 + 250 = 1012 (J0 at 20.24 s from the first tick). Both sims currently run one more tick (1013, J0 at 20.26 s); fixed at the next code touch. The T_end evidence counts from 15.24 s",
  "limiter": "step-first per 0.02-s net tick; goal ticks (9.2 Hz) send q18 of that tick's h_lim",
@@ -12,8 +13,8 @@
   "time": "t from step N's first T write to step N's end (J0)",
   "tilt": "change from step N's first tick to J0, firmware frame (= -sim)",
   "gate": "sn3_cs.gate(t - the first driven frame of the stretch), the same as CurrentSense.st[j].g",
-  "imu_stop": "a step-N IMU stop goes to Nick as a stop and an out-of-band tilt; on a truncated step N the gap, roll and lift rows are reported, not scored (bands from full-length runs). The cut follows the runner's actual step-N IMU threshold (ASSUMED about 4 deg until step 7)",
-  "pauses": "every pause, including a joint still paused at J0, goes to Nick with its far-hip share",
+  "early_end": "a step N that ends early (the IMU stop, the 10-s pause clear-timeout of PLAN-DRAFT:109, or ERR) goes to Nick with its cause (an IMU stop also as an out-of-band tilt); its gap, roll and lift rows are reported, not scored (bands from full-length runs). The pitch cut follows the runner's actual step-N IMU threshold (ASSUMED about 4 deg until step 7) [host fix list r2 B4 / C (the early-end widening: the host's recheck of 88ff630d); Nick told 12-10 13:31 EST (the job showed him the scope and the IMU-stop part at 13:07)]",
+  "pauses": "every pause goes to Nick with its far-hip share; so does a joint still paused at J0 [host fix list r2 B4 / C (the early-end widening: the host's recheck of 88ff630d); Nick told 12-10 13:31 EST (the job showed him the scope and the IMU-stop part at 13:07)]",
   "no_data_rows": "the laptop computes the no-data rows (per-leg first-jump c and E, pooled) on the robot run and reports them unscored"
  },
  "eightb": {
@@ -32,8 +33,8 @@
    "E_jump_ML",
    "E_jump_MR"
   ],
-  "trigger_rule": "8b scores only these rows; everything else (here and under bands) is reference, never a trigger",
-  "rules": "* scope: the bands hold only at table 23.0 in and a +3.0-in command. Otherwise 8b is reported to Nick unscored, or\n  re-banded at the run's table and command.\n* mean typed corner gap: the four corners are typed to 0.25 in, so their mean moves in 1/16-in steps. The band is\n  inclusive: [nominal min - 0.25 in, 3.125 in].\n  - The top edge is Nick's (3b-2: the q(h) target plus half a ruler step), so a typed mean >= 3.1875 trips.\n  - The bottom edge, 2.31, means a typed mean <= 2.25 trips.\n* root rise: sim only (the robot cannot measure it): reported, not compared.\n* corner gaps: \"do not compare\" (Nick 12-10: the tape-mark lever is unknown; mean gap only).\n* roll / pitch change over step N (step N's first tick -> J0, firmware frame): the union rule [min(spread p5,\n  nominal min), max(spread p95, nominal max)]. Pitch beyond the 4-deg IMU stop tests nothing on the robot (the stop\n  fires first), so the pitch band is cut at -4 / +4, and the cut is stated.\n* pauses: no band. They are rare in L1 (no force stall; the shares are in the row). Every robot pause, including a\n  joint still paused at J0, goes to Nick with its far-hip share.\n* clamps, lift c RRHL / RLHL, lift E RR / RL: the union rule. Selection: gate = 1 (E: either joint of the leg) and\n  step-N time >= 3.0 s.\n* first-jump E ML / MR: the union rule. Selection: the leg's gate > 0 and t <= 1.0 s (Nick 3b-2: adopted as exported).\n* first-jump c ML hip / knee: reference only (Nick 3b-2).\n* every other first-jump row: no data. The laptop computes these rows on the robot run and reports them unscored.\n* a step N that the IMU stop ends goes to Nick as a stop and as an out-of-band tilt. The gap, roll and lift rows of a\n  truncated step N are reported, not scored: the bands were built from full-length runs.\n* the value of each c / E row is the per-run median over the selected frames.",
+  "trigger_rule": "8b scores only these rows; every other row is reference or no data, none is a trigger",
+  "rules": "* scope: the bands hold only at table 23.0 in and a +3.0-in command. Otherwise 8b is reported to Nick unscored, or\n  re-banded at the run's table and command. [host fix list r2 B4 / C (the early-end widening: the host's recheck of 88ff630d); Nick told 12-10 13:31 EST (the job showed him the scope and the IMU-stop part at 13:07)]\n* mean typed corner gap: the four corners are typed to 0.25 in, so their mean moves in 1/16-in steps. The band is\n  inclusive: [nominal min - 0.25 in, 3.125 in].\n  - The top edge is Nick's (3b-2: the q(h) target plus half a ruler step), so a typed mean >= 3.1875 trips.\n  - The bottom edge, 2.31, means a typed mean <= 2.25 trips.\n* root rise: sim only (the robot cannot measure it): reported, not compared.\n* corner gaps: \"do not compare\" (Nick 12-10: the tape-mark lever is unknown; mean gap only).\n* roll / pitch change over step N (step N's first tick -> J0, firmware frame): the union rule [min(spread p5,\n  nominal min), max(spread p95, nominal max)]. Pitch beyond the 4-deg IMU stop tests nothing on the robot (the stop\n  fires first), so the pitch band is cut at -4 / +4, and the cut is stated.\n* pauses: no band. They are rare in L1 (no force stall; the shares are in the row). Every robot pause goes to Nick\n  with its far-hip share; so does a joint still paused at J0 [host fix list r2 B4 / C (the early-end widening: the host's recheck of 88ff630d); Nick told 12-10 13:31 EST (the job showed him the scope and the IMU-stop part at 13:07)].\n* clamps, lift c RRHL / RLHL, lift E RR / RL: the union rule. Selection: gate = 1 (E: either joint of the leg) and\n  step-N time >= 3.0 s.\n* first-jump E ML / MR: the union rule. Selection: either joint of the leg at gate > 0 (max of the hip and knee gates > 0) and t <= 1.0 s (Nick 3b-2: adopted as exported).\n* first-jump c ML hip / knee: reference only (Nick 3b-2).\n* every other first-jump row: no data. The laptop computes these rows on the robot run and reports them unscored.\n* a step N that ends early (the IMU stop, the 10-s pause clear-timeout of PLAN-DRAFT:109, or ERR) goes to Nick with\n  its cause (an IMU stop also as an out-of-band tilt). The gap, roll and lift rows of such a step N are reported, not\n  scored: the bands were built from full-length runs. [host fix list r2 B4 / C (the early-end widening: the host's recheck of 88ff630d); Nick told 12-10 13:31 EST (the job showed him the scope and the IMU-stop part at 13:07)]\n* any trigger out of band (clamps included) is not a stop: main reports it to Nick before step 9 and he decides\n  (PLAN-DRAFT:77 lists rise, tilt change, pauses and E 83-88; clamps are the host's reading).\n* the value of each c / E row is the per-run median over the selected frames.",
   "quantities": {
    "gap_mean_in": {
     "nominal_range": [
@@ -331,7 +332,7 @@
      -0.5,
      -0.22
     ],
-    "rule": "union rule; selection: the leg's gate > 0 and step-N time <= 1.0 s",
+    "rule": "union rule; selection: either joint of the leg at gate > 0 (max of the hip and knee gates > 0) and step-N time <= 1.0 s",
     "status": "Nick 2026-12-10 round 3b (trigger), Nick 2026-12-10 round 3b-2 (edges and rule, adopted as exported)",
     "trigger": true,
     "toe_load_check": {
@@ -356,7 +357,7 @@
      -0.5,
      -0.14
     ],
-    "rule": "union rule; selection: the leg's gate > 0 and step-N time <= 1.0 s",
+    "rule": "union rule; selection: either joint of the leg at gate > 0 (max of the hip and knee gates > 0) and step-N time <= 1.0 s",
     "status": "Nick 2026-12-10 round 3b (trigger), Nick 2026-12-10 round 3b-2 (edges and rule, adopted as exported)",
     "trigger": true,
     "toe_load_check": {
@@ -575,7 +576,7 @@
   "gate": "the shared function's gate of the joint (sn3_cs), computed identically on both sides",
   "lift": "c_lift_<joint>: gate = 1 and t >= 3.0 s; E_lift_<leg>: either joint of the leg at gate = 1 and t >= 3.0 s",
   "first_jump_c": "c_jump_<joint>: gate = 1 and t <= 1.0 s; pooled rows pool their joints' samples per env",
-  "first_jump_E": "E_jump_<leg>: the leg's gate > 0 and t <= 1.0 s (Nick 3b-2, adopted as exported)",
+  "first_jump_E": "E_jump_<leg>: either joint of the leg at gate > 0 (max of the hip and knee gates > 0) and t <= 1.0 s (Nick 3b-2, adopted as exported)",
   "toe_load_check": "sim only: the share of selected samples with toe load < 0.15 x weight/6 (first jump) or >= 0.7 (lift), per row (bands.<row>.toe_load_check)",
   "no_data": "FRONT first-jump c / E (group drop); first-jump rows with < 50 % air samples (touchdown-dominated); rows with no nominal sample or < 5 spread envs. Listed, never dropped"
  },

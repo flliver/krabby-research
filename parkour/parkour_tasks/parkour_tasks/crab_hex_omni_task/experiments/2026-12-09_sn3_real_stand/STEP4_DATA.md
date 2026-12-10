@@ -14,7 +14,7 @@ byte-identical to r1.
   - first-jump E ML / MR: adopted as exported;
   - ML first-jump c: reference only;
   - the gap band's top edge is now 3.125 in.
-- There is an explicit trigger list, and every other row is reference.
+- There is an explicit trigger list. Every other row is reference or no data; none is a trigger.
 - Pause, pitch and deadband labels are corrected.
 - Reader, scope, IMU-stop and timing rules are added.
 
@@ -32,9 +32,9 @@ byte-identical to r1.
 |---|---|---|
 | `exports/step4/q_table.json` | 6fe94e38022a1f53 | q(h), root h 0.700-0.900 m, on a 0.5-mm grid (401 rows): h, q_hip, q_knee_left (action units), **hip out counts, knee MAP k** (robot knee out = k - 785 + S[leg]). Clamp h to the range. Also holds the knee S table, the round-trip check, row 3 and the per-leg top pose |
 | `exports/step4/maps.json` | eaa10554facf60f6 | count <-> angle per joint TYPE (hip 0..1069 out from the curl switch; knee k = out + 785 - S[leg]), defaults, local slopes. The knee's `valid_counts` is [0, 785], the map's frame. But the plant's knee rod window is [0, 779], and on legs with S > 785 (FR, ML, MR, RL, RR) the curl end has negative k. So clamp k to [0, 779] |
-| `exports/step4/step4_keys.json` | 56b42be2ef089e88 | section 5's keys (section 2) |
+| `exports/step4/step4_keys.json` | a8c8d40e64a707f9 | section 5's keys (section 2) |
 | `exports/step4/sn3_cs.py` | f7d97d7dda86e92d | the shared current-sense function (stdlib only), identical to `scripts/sn3_cs.py` that the sim runs |
-| `exports/step4/res0_bands.json` | 5d74c3e9f0c41567 | the residual-0 re-run's bands: the 8b set and its trigger list (`eightb`), the reader and selection rules, the no-data rows, the T_end evidence, the first-jump counts, the per-quantity reference bands. Built by `scripts/sn3_step4_bands_export.py` from `scripts/sn3_res0_read.py` + `scripts/sn3_bands8b.py` |
+| `exports/step4/res0_bands.json` | 8956f4d7747f729e | the residual-0 re-run's bands: the 8b set and its trigger list (`eightb`), the reader and selection rules, the no-data rows, the T_end evidence, the first-jump counts, the per-quantity reference bands. Built by `scripts/sn3_step4_bands_export.py` from `scripts/sn3_res0_read.py` + `scripts/sn3_bands8b.py` |
 | `results/step4_res0/RES0.md` | | the re-run: what runs, the band table, the reading |
 | `results/step4_replay/STEP4_REPLAY.md` | | the sim-real plant (L1) and the section 2 replay of 12-07, RUN-Q |
 | `CHARTER.md`, `HOST_FIXLIST_step4_r1.md` | | the job log; the host's fix list r1 |
@@ -43,9 +43,9 @@ The v3 bands file is kept as `results/step4_res0/res0_bands_v3_SUPERSEDED.json`;
 
 ## 2. Section 5 keys (`step4_keys.json`)
 
-Which keys are `{value, status}` objects:
-- top level: `command_rise_in`, `t_end_s`, `deadband`;
-- nested: `current_sense.G`, `current_sense.alpha`, `current_sense.sim_only`.
+Which keys carry a status, exactly:
+- top level, `{value, status}`: `command_rise_in`, `t_end_s`, `deadband` (deadband also has `units`); `res0_bands` carries a status beside its file and sha;
+- nested: `current_sense.G` `{value, status}`, `current_sense.alpha` `{HL, KL, status}`, `current_sense.sim_only.a_type` `{hip, knee, status}`, `current_sense.sim_only.driven_after_T_write_s` `{value, status}`.
 
 Every other key is a plain value.
 
@@ -97,13 +97,13 @@ The results:
   | hip | 168 (159-177) | 125 (115-134) | 196 (186-204) | 108 (98-117) | 147 (137-156) | 96 (87-105) |
   | knee | 54 (45-63) | 41 (33-50) | 62 (53-71) | 36 (27-46) | 48 (39-57) | 32 (23-41) |
 
-  These supersede PLAN section 3 step 3's ASSUMED ranges (`res0_bands.json -> first_jump_counts`).
+  These supersede PLAN section 3 step 3's ASSUMED ranges. The table is rounded; `res0_bands.json -> first_jump_counts` governs.
 
 ## 4. The residual-0 bands (re-run v4; Nick's 8b set, rounds 3b and 3b-2)
 
 PLAN section 3's step N with residual 0 in the L1 plant: 16 nominal envs (the robot as fitted) and 112 spread envs (box draws; RES0.md).
 
-**Scope.** The 8b bands hold only at table 23.0 in and a +3.0-in command. At any other table or command, 8b is either reported to Nick unscored or re-banded at the run's table and command.
+**Scope.** The 8b bands hold only at table 23.0 in and a +3.0-in command. At any other table or command, 8b is either reported to Nick unscored or re-banded at the run's table and command. (host fix list r2 B4 / C (the early-end widening: the host's recheck of 88ff630d); Nick told 12-10 13:31 EST (the job showed him the scope and the IMU-stop part at 13:07).)
 
 * **Floor basis** (Nick, round 3a): the L1 fit's floors are fixed in the WORLD. The clearance below the hover toes at table T is fit - (23.5 - T) in, clamped at 0.
   - **At 23.0:** FL 0 (fit -0.27), FR 1.06, ML 2.00, MR 1.63, RL 0.54, RR 0 (fit -0.50). So FL and RR rest on their floors at the hover, with a starting toe load of 0.12 of weight/6.
@@ -121,10 +121,10 @@ PLAN section 3's step N with residual 0 in the L1 plant: 16 nominal envs (the ro
 * **Selection rules.** They are robot-observable; the sim's toe load only checks them.
   - **LIFT rows:** gate = 1 and t >= 3.0 s, per joint. For E: either joint of the leg at gate = 1.
   - **FIRST-JUMP c rows:** gate = 1 and t <= 1.0 s. Pooled rows (`c_jump_leftright_pooled`, `c_jump_all_pooled`) take a per-env median over their joints' pooled samples.
-  - **FIRST-JUMP E rows:** the leg's gate > 0 and t <= 1.0 s (Nick 3b-2: adopted as exported).
+  - **FIRST-JUMP E rows:** either joint of the leg at gate > 0 (max of the hip and knee gates > 0) and t <= 1.0 s (Nick 3b-2: adopted as exported).
   - Each row's toe-load check is in `exports/step4/res0_bands.json -> bands.<row>.toe_load_check`.
 
-**8b scores only `eightb.triggers`; everything under `bands` is reference, never a trigger.** The triggers (Nick 12-10):
+**8b scores only `eightb.triggers`. Rows under `bands` carry no 8b edges (reference, no data, or a pointer to `eightb.quantities`); none is a trigger.** The triggers (Nick 12-10):
 
 | 8b trigger | nominal (16) | spread p5 .. p95 (112) | 8b band | rule |
 |---|---|---|---|---|
@@ -134,7 +134,7 @@ PLAN section 3's step N with residual 0 in the L1 plant: 16 nominal envs (the ro
 | clamps per run | 0 | 0 | **0** | union rule |
 | lift c RRHL / RLHL | 0.87 .. 1.01 / 0.62 .. 0.75 | 0.46 .. 1.45 / 0.34 .. 1.21 | **0.46 .. 1.45 / 0.33 .. 1.22** | union rule, lift selection (loaded samples 100 % / 96 %) |
 | lift E 83-88 RR / RL | +0.37 .. +0.51 / +0.12 .. +0.25 | -0.07 .. +0.95 / -0.18 .. +0.71 | **-0.08 .. +0.95 / -0.19 .. +0.72** | union rule, lift selection (loaded 100 % / 96 %) |
-| first-jump E ML / MR | -0.50 .. -0.30 / -0.50 .. -0.35 | -0.50 .. -0.23 / -0.50 .. -0.14 | **-0.50 .. -0.22 / -0.50 .. -0.14** | union rule; selection: the leg's gate > 0, t <= 1.0 s (80 % / 68 % air samples) |
+| first-jump E ML / MR | -0.50 .. -0.30 / -0.50 .. -0.35 | -0.50 .. -0.23 / -0.50 .. -0.14 | **-0.50 .. -0.22 / -0.50 .. -0.14** | union rule; selection: either joint of the leg at gate > 0 (max of the hip and knee gates > 0) and t <= 1.0 s (80 % / 68 % air samples) |
 
 **The gap band's expected behaviour** (host estimates from the ten fit points, not measurements):
 - A healthy robot should read about 2.80-2.84 in (90 % range about 2.55-3.11), so it stays inside about 97 % of the time.
@@ -149,7 +149,7 @@ PLAN section 3's step N with residual 0 in the L1 plant: 16 nominal envs (the ro
 Not triggers (reported on the robot run):
 - **root rise:** sim only (nominal 2.47-2.59 in; spread p5-p95 3.37-4.34, min 3.17, max 4.64). The robot cannot measure it.
 - **corner gaps FL / FR / RL / RR:** do not compare. The tape-mark lever is unknown (Nick 3a: mean gap only).
-- **pauses:** no band. Pauses are rare in L1 (no force stall; 0.09 % of starts). Envs with a pause: 1 of 16 nominal (MLKL) and 11 of 112 spread. The per-joint reference bands are [0, 0], except MLKL [0, 1]. Every robot pause goes to Nick with its far-hip share, including a joint still paused at J0 (AUDIT-TRAIL 20's 8b half).
+- **pauses:** no band. Pauses are rare in L1 (no force stall; 0.09 % of starts). Envs with a pause: 1 of 16 nominal (MLKL) and 11 of 112 spread. The per-joint reference bands are [0, 0], except MLKL [0, 1]. Every robot pause goes to Nick with its far-hip share, and so does a joint still paused at J0 (AUDIT-TRAIL 20's 8b half; host fix list r2 B4 / C (the early-end widening: the host's recheck of 88ff630d); Nick told 12-10 13:31 EST (the job showed him the scope and the IMU-stop part at 13:07)).
 - **first-jump c MLHL / MLKL:** reference only (Nick 3b-2).
   - MLHL: 64 % air; nominal 0.05-0.29, spread p95 0.41.
   - MLKL: 69 % air; nominal 0.00-0.18, spread p95 0.36.
@@ -160,7 +160,9 @@ Not triggers (reported on the robot run):
   - AUDIT-TRAIL 13 names 8b's first jump as the first measurement of the out-direction air law at 150.
 - **knee lift-c rows** rest on few gate-1 samples. They are reference only.
 
-**A step N that the IMU stop ends** goes to Nick as a stop and as an out-of-band tilt. On a truncated step N, the gap, roll and lift rows are reported, not scored: the bands were built from full-length runs. The cut follows the runner's actual step-N IMU threshold, ASSUMED to be about 4° until step 7.
+**Any trigger out of band (clamps included) is not a stop.** Main reports it to Nick before step 9, and he decides (PLAN-DRAFT:77, which lists rise, tilt change, pauses and E 83-88; clamps are the host's reading).
+
+**A step N that ends early** (the IMU stop, the 10-s pause clear-timeout of PLAN-DRAFT:109, or ERR) goes to Nick with its cause; an IMU stop also counts as an out-of-band tilt. Its gap, roll and lift rows are reported, not scored: the bands were built from full-length runs. The pitch cut follows the runner's actual step-N IMU threshold, ASSUMED to be about 4° until step 7. (host fix list r2 B4 / C (the early-end widening: the host's recheck of 88ff630d); Nick told 12-10 13:31 EST (the job showed him the scope and the IMU-stop part at 13:07).)
 
 **Out-of-band expectations:** a nominal-like run falls outside none of the scored triggers. A box-like run misses at least the gap band.
 
@@ -275,7 +277,7 @@ The law:
   - 8b runs without per-leg first-jump air c, which makes ML / MR first-jump E triggers;
   - L1 is still accepted at the final replay (section 9).
 * **Round 3b-2.** The exact question text is in CHARTER.md:
-  - first-jump E ML / MR: **adopted as exported**. The rule is gate > 0; the edges are ML -0.50..-0.22, MR -0.50..-0.14.
+  - first-jump E ML / MR: **adopted as exported**. The rule is either joint of the leg at gate > 0; the edges are ML -0.50..-0.22, MR -0.50..-0.14.
     - He was shown the gate = 1 alternative: ML -0.50..-0.08, MR no data.
     - He was also shown the host's robot check on the 12-07 step-U air uncurls (L 110): median E ML -0.38 / -0.43, MR -0.45 / -0.44.
   - ML first-jump c: **reference only**.
@@ -285,6 +287,7 @@ The law:
     - the sim pauses rarely (not "0 by construction");
     - the deadband was never his decision;
     - the 12-07 stand-up's pitch +0.28 / roll +1.32 lie inside the 8b bands.
+  - Told after 3b-2 (the host, 13:31 EST): the 12-07 pitch +0.28 sits 0.30° under the +0.58 top edge; the sim's nominal step N reads -1.9°.
 
 ## 9. The section 2 replay at the final settings (verify5) and RUN-Q
 

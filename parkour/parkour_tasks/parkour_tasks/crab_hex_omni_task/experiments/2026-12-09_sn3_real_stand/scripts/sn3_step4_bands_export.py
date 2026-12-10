@@ -37,10 +37,13 @@ def main() -> int:
         "source_run": "outputs/omni_plan/sn3_real/res0_v4 (sn3_res0.py at 7bb27eff: world floors, refit q, IN seeds, "
                       "step-first limiter; 16 nominal + 112 spread envs, seed 11, table 23.0 in, rise 3.0 in, T_end 5 s, "
                       "60-s hold)",
-        "trigger_rule": "8b scores ONLY eightb.triggers (the edges in eightb.quantities); every row under bands is "
-                        "reference, never a trigger",
+        "trigger_rule": "8b scores ONLY eightb.triggers. Rows under bands carry no 8b edges (reference, no data, or a "
+                        "pointer to eightb.quantities); the triggers' edges are in eightb.quantities",
+        "not_a_stop": "any eightb trigger out of band (clamps included) is not a stop: main reports it to Nick before "
+                      "step 9 and he decides (PLAN-DRAFT:77 lists rise, tilt change, pauses and E 83-88; clamps are the "
+                      "host's reading)",
         "scope": "the 8b bands hold only at table 23.0 in and a +3.0-in command; otherwise 8b is reported to Nick "
-                 "unscored, or re-banded at the run's table and command",
+                 "unscored, or re-banded at the run's table and command [host fix list r2 B4 / C (the early-end widening: the host's recheck of 88ff630d); Nick told 12-10 13:31 EST (the job showed him the scope and the IMU-stop part at 13:07)]",
         "floors": "world-fixed from the 23.5-in L1 fit: clearance at table T = fit - (23.5 - T) in, clamped at 0 (Nick 3a); "
                   "at 23.0 FL and RR rest on their floors at the hover (toe load 0.12). These are the L1 plant's "
                   "EFFECTIVE floors, not the shop floor; on 12-07 every up 1 ran in the air from the 23.5-in hover, so "
@@ -54,10 +57,11 @@ def main() -> int:
                    "time": "t from step N's first T write to step N's end (J0)",
                    "tilt": "change from step N's first tick to J0, firmware frame (= -sim)",
                    "gate": "sn3_cs.gate(t - the first driven frame of the stretch), the same as CurrentSense.st[j].g",
-                   "imu_stop": "a step-N IMU stop goes to Nick as a stop and an out-of-band tilt; on a truncated step N "
-                               "the gap, roll and lift rows are reported, not scored (bands from full-length runs). The "
-                               "cut follows the runner's actual step-N IMU threshold (ASSUMED about 4 deg until step 7)",
-                   "pauses": "every pause, including a joint still paused at J0, goes to Nick with its far-hip share",
+                   "early_end": "a step N that ends early (the IMU stop, the 10-s pause clear-timeout of PLAN-DRAFT:109, "
+                                "or ERR) goes to Nick with its cause (an IMU stop also as an out-of-band tilt); its gap, "
+                                "roll and lift rows are reported, not scored (bands from full-length runs). The pitch cut "
+                                "follows the runner's actual step-N IMU threshold (ASSUMED about 4 deg until step 7) [host fix list r2 B4 / C (the early-end widening: the host's recheck of 88ff630d); Nick told 12-10 13:31 EST (the job showed him the scope and the IMU-stop part at 13:07)]",
+                   "pauses": "every pause goes to Nick with its far-hip share; so does a joint still paused at J0 [host fix list r2 B4 / C (the early-end widening: the host's recheck of 88ff630d); Nick told 12-10 13:31 EST (the job showed him the scope and the IMU-stop part at 13:07)]",
                    "no_data_rows": "the laptop computes the no-data rows (per-leg first-jump c and E, pooled) on the robot "
                                    "run and reports them unscored"},
         "eightb": b8,
@@ -67,7 +71,7 @@ def main() -> int:
             "lift": "c_lift_<joint>: gate = 1 and t >= 3.0 s; E_lift_<leg>: either joint of the leg at gate = 1 and "
                     "t >= 3.0 s",
             "first_jump_c": "c_jump_<joint>: gate = 1 and t <= 1.0 s; pooled rows pool their joints' samples per env",
-            "first_jump_E": "E_jump_<leg>: the leg's gate > 0 and t <= 1.0 s (Nick 3b-2, adopted as exported)",
+            "first_jump_E": "E_jump_<leg>: either joint of the leg at gate > 0 (max of the hip and knee gates > 0) and t <= 1.0 s (Nick 3b-2, adopted as exported)",
             "toe_load_check": "sim only: the share of selected samples with toe load < 0.15 x weight/6 (first jump) or "
                               ">= 0.7 (lift), per row (bands.<row>.toe_load_check)",
             "no_data": "FRONT first-jump c / E (group drop); first-jump rows with < 50 % air samples (touchdown-dominated); "
@@ -91,8 +95,10 @@ def main() -> int:
                      "status": "spec default 0.25 (IO-MAP section 2); passed the pre-GPU teacher test and the "
                                "corrected-plant re-check; no question needed (brief)"}
     k["key_status_note"] = (
-        "{value, status} objects at the top level: command_rise_in, t_end_s, deadband; nested ones: current_sense.G, "
-        "current_sense.alpha, current_sense.sim_only (where present); the rest are plain values. 8b's MOTION depends on "
+        "Status objects, exactly: top level {value, status}: command_rise_in, t_end_s, deadband (deadband also has "
+        "units); res0_bands carries a status beside its file and sha; nested: current_sense.G {value, status}, "
+        "current_sense.alpha {HL, KL, status}, current_sense.sim_only.a_type {hip, knee, status}, "
+        "current_sense.sim_only.driven_after_T_write_s {value, status}; the rest are plain values. 8b's MOTION depends on "
         "(final): q (q_table.json), maps, knee_switch_count, knee S, h_start_rule, limiter_*, goal_hz, command_rise_in, "
         "t_end_s, and row3_gate.top_pose_out_per_leg / envelope_hip_max (they feed the run-on gate). SCORING only (may "
         "be re-issued): res0_bands, the current-sense bands, the rest of row3_gate. h0 0.9134 is final (round 2 kept "

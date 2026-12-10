@@ -212,7 +212,7 @@
  },
  "res0_bands": {
   "file": "res0_bands.json",
-  "sha256": "5d74c3e9f0c4156759c2250d2741caadea2a70929e36bc53725a965086b5c27d",
+  "sha256": "8956f4d7747f729e90bf9ed65512b12472ee884b7863822f632b0df78e86bc3c",
   "status": "Nick 2026-12-10 round 3b (band set), Nick 2026-12-10 round 3b-2 (first-jump E edges, ML c reference, gap top)",
   "triggers": [
    "gap_mean_in",
@@ -229,5 +229,5 @@
  },
  "floors": "world-fixed from the 23.5-in L1 fit: clearance at table T = fit - (23.5 - T) in, clamped at 0 (Nick 3a); at 23.0 FL and RR rest on their floors at the hover (toe load 0.12). These are the L1 plant's EFFECTIVE floors, not the shop floor; on 12-07 every up 1 ran in the air from the 23.5-in hover, so this is not a prediction that the robot's toes touch at 23.0",
  "drive_pwm_model": "sim holds |PWM| = L once its 5-per-10-ms ramp reaches L (AUDIT-TRAIL 21: fw3's error is to the lead target out + dir x L, so the robot drives at about L); robot gate-1 mean |pwm_fw| per move: L 150 median 147.8 (9 moves), L 110 103.7 (335 moves) (results/step4_fix_r1/pwm_robot_gate1.json). The IS generator and the function share P and the level law, so u and c barely move",
- "key_status_note": "{value, status} objects at the top level: command_rise_in, t_end_s, deadband; nested ones: current_sense.G, current_sense.alpha, current_sense.sim_only (where present); the rest are plain values. 8b's MOTION depends on (final): q (q_table.json), maps, knee_switch_count, knee S, h_start_rule, limiter_*, goal_hz, command_rise_in, t_end_s, and row3_gate.top_pose_out_per_leg / envelope_hip_max (they feed the run-on gate). SCORING only (may be re-issued): res0_bands, the current-sense bands, the rest of row3_gate. h0 0.9134 is final (round 2 kept H19 SH model_5000, whose encoding it is)"
+ "key_status_note": "Status objects, exactly: top level {value, status}: command_rise_in, t_end_s, deadband (deadband also has units); res0_bands carries a status beside its file and sha; nested: current_sense.G {value, status}, current_sense.alpha {HL, KL, status}, current_sense.sim_only.a_type {hip, knee, status}, current_sense.sim_only.driven_after_T_write_s {value, status}; the rest are plain values. 8b's MOTION depends on (final): q (q_table.json), maps, knee_switch_count, knee S, h_start_rule, limiter_*, goal_hz, command_rise_in, t_end_s, and row3_gate.top_pose_out_per_leg / envelope_hip_max (they feed the run-on gate). SCORING only (may be re-issued): res0_bands, the current-sense bands, the rest of row3_gate. h0 0.9134 is final (round 2 kept H19 SH model_5000, whose encoding it is)"
 }

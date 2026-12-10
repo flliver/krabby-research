@@ -16,7 +16,7 @@ through the limiter and the L1 lead servo at L 150 on all twelve, the shared cur
   (clearance = fit - 0.5 in at 23.0, clamped at 0: FL and RR rest on their floors, toe load 0.12; Nick 3a); spread
   clearances = the world floor +- 25 mm, bounded at the env's own hover toes.
 * Step N: h_start 0.7430 m -> h_cmd 0.8192 m at 0.005 m/s, **h_lim stepped per 0.02-s net tick, step-first**, goal
-  ticks 9.2 Hz send q18 of that tick's h_lim; h_lim reaches h_cmd at 15.24 s; step N ends
+  ticks 9.2 Hz send q18 of that tick's h_lim; h_lim reaches h_cmd at tick 761 (15.22 s); step N ends
   **(h_cmd - h_start) / rate + T_end = 20.24 s from its first tick** (T_end 5 s, Nick, re-confirmed 3b); J0; 60-s hold.
 * 16 nominal (the accepted L1 cell) + 112 spread (the L1 training draws), seed 11.
 * Seeds: OUT as the robot's step U measures (v3); **IN seeded the same way** (the sim's level at P0 150 at the hanging
@@ -27,9 +27,10 @@ through the limiter and the L1 lead servo at L 150 on all twelve, the shared cur
 ## Bands
 
 Selection rules (robot-observable; the toe load only checks them): t = step-N time from its first T write; lift rows
-gate = 1 (E: either joint) and t >= 3.0 s; first-jump c rows gate = 1, first-jump E rows the leg's gate > 0, t <= 1.0 s.
-"8b band" = Nick's 12-10 set (rounds 3b / 3b-2); only the rows marked TRIGGER are scored in 8b, every other row is
-reference; "reference" = the union rule [min(spread p5, nominal min), max(spread p95, nominal max)]. Units: in, deg
+gate = 1 (E: either joint) and t >= 3.0 s; first-jump c rows gate = 1, first-jump E rows either joint of the
+leg at gate > 0 (max of the hip and knee gates > 0), t <= 1.0 s.
+"8b band" = Nick's 12-10 set (rounds 3b / 3b-2); only the rows marked TRIGGER are scored in 8b; every other row is reference or no data, none is a trigger;
+"reference" = the union rule [min(spread p5, nominal min), max(spread p95, nominal max)]. Units: in, deg
 (firmware frame = -sim), counts per run, c and E dimensionless.
 
 | quantity | nominal min .. max | spread p5 .. p95 | 8b band | role | toe-load check |
@@ -55,7 +56,7 @@ reference; "reference" = the union rule [min(spread p5, nominal min), max(spread
 | E_jump_RR | -0.50 .. -0.22 | -0.46 .. +0.12 | no data (air): touchdown_dominated, only 10 % air | no data, reported unscored | air 10% |
 | c_jump_leftright_pooled | +0.10 .. +0.26 | +0.07 .. +0.37 | no data (air): touchdown_dominated, only 31 % air | no data, reported unscored | air 31% |
 | c_jump_all_pooled | +0.03 .. +0.20 | +0.00 .. +0.22 | no data (air): touchdown_dominated, only 23 % air | no data, reported unscored | air 23% |
-| c_jump_RRHL | +0.19 .. +0.46 | +0.07 .. +0.77 | reference only | no data | air 0% |
+| c_jump_RRHL | +0.19 .. +0.46 | +0.07 .. +0.77 | no data (air): 0 % air | no data | air 0% |
 | c_jump_MLHL | +0.05 .. +0.29 | +0.00 .. +0.41 | reference only | reference | air 64% |
 | c_jump_MLKL | +0.00 .. +0.18 | +0.00 .. +0.36 | reference only | reference | air 69% |
 | E_lift_FL | +0.10 .. +0.20 | -0.28 .. +0.50 | reference only | reference | loaded 93% |
@@ -82,7 +83,7 @@ plant stops 0.
 * **First jump has no air data.** With the world floors FL and RR start on their floors and the rest touch down near
   the gate's opening (~0.63 s after the T write): RL 29 %, RR 10 %, pooled LEFT/RIGHT 31 % of the selected samples are
   in the air (E rows; the gate-1 c rows RLHL / RRHL 5 % / 0 %); FRONT rows read ~0 (group drop). ML / MR first-jump E
-  are triggers (gate > 0; Nick 3b-2 adopted them as exported); ML hip / knee first-jump c have air data (64 / 69 %)
+  are triggers (either joint at gate > 0; Nick 3b-2 adopted them as exported); ML hip / knee first-jump c have air data (64 / 69 %)
   and stay reference only (Nick 3b-2). The no-data rows are computed on the robot run and reported unscored.
 * **T_end evidence** (from h_lim reaching h_cmd): last motion nominal max 2.16 s
   (last driven state 1.96 s); spread p50 0.66,

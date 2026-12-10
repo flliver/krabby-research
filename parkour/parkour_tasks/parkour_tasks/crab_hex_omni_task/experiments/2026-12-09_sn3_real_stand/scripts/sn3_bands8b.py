@@ -8,9 +8,9 @@ Reads sn3_res0_read.py's bands JSON (``res0_bands_v4.json``) and writes the 8b b
 - the expected number of out-of-band triggers per run, nominal-like and spread-like (each env scored against the bands).
 Band edges are rounded OUTWARD (0.01), except the gap's top edge, which is Nick's.
 
-Rules (Nick 2026-12-10, rounds 3b and 3b-2):
+Rules (Nick rounds 3b / 3b-2, plus the host's reader rules):
 * scope: the bands hold only at table 23.0 in and a +3.0-in command. Otherwise 8b is reported to Nick unscored, or
-  re-banded at the run's table and command.
+  re-banded at the run's table and command. [host fix list r2 B4 / C (the early-end widening: the host's recheck of 88ff630d); Nick told 12-10 13:31 EST (the job showed him the scope and the IMU-stop part at 13:07)]
 * mean typed corner gap: the four corners are typed to 0.25 in, so their mean moves in 1/16-in steps. The band is
   inclusive: [nominal min - 0.25 in, 3.125 in].
   - The top edge is Nick's (3b-2: the q(h) target plus half a ruler step), so a typed mean >= 3.1875 trips.
@@ -20,15 +20,18 @@ Rules (Nick 2026-12-10, rounds 3b and 3b-2):
 * roll / pitch change over step N (step N's first tick -> J0, firmware frame): the union rule [min(spread p5,
   nominal min), max(spread p95, nominal max)]. Pitch beyond the 4-deg IMU stop tests nothing on the robot (the stop
   fires first), so the pitch band is cut at -4 / +4, and the cut is stated.
-* pauses: no band. They are rare in L1 (no force stall; the shares are in the row). Every robot pause, including a
-  joint still paused at J0, goes to Nick with its far-hip share.
+* pauses: no band. They are rare in L1 (no force stall; the shares are in the row). Every robot pause goes to Nick
+  with its far-hip share; so does a joint still paused at J0 [host fix list r2 B4 / C (the early-end widening: the host's recheck of 88ff630d); Nick told 12-10 13:31 EST (the job showed him the scope and the IMU-stop part at 13:07)].
 * clamps, lift c RRHL / RLHL, lift E RR / RL: the union rule. Selection: gate = 1 (E: either joint of the leg) and
   step-N time >= 3.0 s.
-* first-jump E ML / MR: the union rule. Selection: the leg's gate > 0 and t <= 1.0 s (Nick 3b-2: adopted as exported).
+* first-jump E ML / MR: the union rule. Selection: either joint of the leg at gate > 0 (max of the hip and knee gates > 0) and t <= 1.0 s (Nick 3b-2: adopted as exported).
 * first-jump c ML hip / knee: reference only (Nick 3b-2).
 * every other first-jump row: no data. The laptop computes these rows on the robot run and reports them unscored.
-* a step N that the IMU stop ends goes to Nick as a stop and as an out-of-band tilt. The gap, roll and lift rows of a
-  truncated step N are reported, not scored: the bands were built from full-length runs.
+* a step N that ends early (the IMU stop, the 10-s pause clear-timeout of PLAN-DRAFT:109, or ERR) goes to Nick with
+  its cause (an IMU stop also as an out-of-band tilt). The gap, roll and lift rows of such a step N are reported, not
+  scored: the bands were built from full-length runs. [host fix list r2 B4 / C (the early-end widening: the host's recheck of 88ff630d); Nick told 12-10 13:31 EST (the job showed him the scope and the IMU-stop part at 13:07)]
+* any trigger out of band (clamps included) is not a stop: main reports it to Nick before step 9 and he decides
+  (PLAN-DRAFT:77 lists rise, tilt change, pauses and E 83-88; clamps are the host's reading).
 * the value of each c / E row is the per-run median over the selected frames.
 
     python -I sn3_bands8b.py BANDS_JSON [--out FILE]
@@ -136,7 +139,7 @@ def main(argv=None) -> int:
             "step-N time >= 3.0 s", NICK, toe_load_check=B[k].get("toe_load_check"))
     for k in ("E_jump_ML", "E_jump_MR"):
         lo, hi = union(B[k])
-        row(k, "-", out_lo(lo), out_hi(hi), "union rule; selection: the leg's gate > 0 and step-N time <= 1.0 s",
+        row(k, "-", out_lo(lo), out_hi(hi), "union rule; selection: either joint of the leg at gate > 0 (max of the hip and knee gates > 0) and step-N time <= 1.0 s",
             f"{NICK} (trigger), {NICK2} (edges and rule, adopted as exported)", toe_load_check=B[k].get("toe_load_check"))
     for k in ("c_jump_MLHL", "c_jump_MLKL"):
         row(k, "-", None, None, "reference only (Nick 3b-2); selection: gate = 1 and step-N time <= 1.0 s",
@@ -156,8 +159,8 @@ def main(argv=None) -> int:
         oob += ((x < lo) | (x > hi)).astype(int)
     doc = {"schema": "sn3-bands8b-v1", "status": f"{NICK} (band set), {NICK2} (first-jump E edges, ML c reference, gap top)",
            "source": o.bands_json, "triggers": list(TRIGGERS),
-           "trigger_rule": "8b scores only these rows; everything else (here and under bands) is reference, never a trigger",
-           "rules": __doc__.split("Rules (Nick 2026-12-10, rounds 3b and 3b-2):")[1].split("    python -I")[0].strip(),
+           "trigger_rule": "8b scores only these rows; every other row is reference or no data, none is a trigger",
+           "rules": __doc__.split("Rules (Nick rounds 3b / 3b-2, plus the host's reader rules):")[1].split("    python -I")[0].strip(),
            "quantities": q,
            "expected_out_of_band": {
                "scored_per_env": scored, "nominal_like": {"mean": float(oob[nom].mean()), "max": int(oob[nom].max())},

@@ -15,8 +15,8 @@ Quantities (PLAN step 8b's trigger list; robot layout FL FR ML MR RL RR, firmwar
 * E 83-88 per leg (the shared function's leg value, max(hip, knee) - 0.5) and per joint c, selected by ROBOT-OBSERVABLE
   rules only (fix list r1 item 3; the robot has no toe load): t = step-N time from its first T write (tick 0), gate =
   the shared function's gate of that joint, computed identically on both sides from en / pwm / time:
-  - FIRST-JUMP c (``c_jump_<joint>``): gate = 1 and t <= 1.0 s; first-jump E (``E_jump_<leg>``): the leg's gate > 0
-    and t <= 1.0 s. Per joint (not pooled); the pooled LEFT/RIGHT row pools ML MR RL RR hips and knees per env.
+  - FIRST-JUMP c (``c_jump_<joint>``): gate = 1 and t <= 1.0 s; first-jump E (``E_jump_<leg>``): either joint of the
+    leg at gate > 0 (max of the hip and knee gates > 0) and t <= 1.0 s. Per joint (not pooled); the pooled LEFT/RIGHT row pools ML MR RL RR hips and knees per env.
   - LIFT c (``c_lift_<joint>``): gate = 1 and t >= 3.0 s in step N; LIFT E (``E_lift_<leg>``): the leg's gate = 1 and
     t >= 3.0 s.
   - PWM-150 point: RRHL's c under the lift rule (``pwm150_RRHL_lift_c``) and the first-jump c pooled (all joints /

@@ -100,9 +100,9 @@ from 93128968 (contains dcb270af). Nothing pushed or merged; nothing touches the
   sn3_res0, sn3_train and the golden builder; robot-observable CS band rules with toe-load checks and no-data rows;
   censored last-motion; robot gate-1 PWM (L 150: 147.8 per-move median, 9 moves; L 110: 103.7, 335 moves; the
   model holds L); goal-error PWM diagnostics dropped; cs nits (sn3_cs sha now f7d97d7d...).
-- 2026-12-10 11:43 res0 re-run (res0_v4, world floors, refit q, IN seeds, step-first): nominal rise 2.47-2.59 in
+- 2026-12-10 11:44:08 res0 re-run (res0_v4, world floors, refit q, IN seeds, step-first): nominal rise 2.47-2.59 in
   (host estimate 2.5-2.7), mean gap 2.57-2.68, roll change fw +1.56 (robot +1.32), pitch -1.91; FL / RR start on
-  their floors (toe load 0.12); spread rise 3.17-4.34 in. T_end evidence from h_lim reaching h_cmd: last motion
+  their floors (toe load 0.12); spread ROOT rise min 3.17, p5-p95 3.37-4.34 (mean gap min 3.35, p5-p95 3.51-4.47). T_end evidence from h_lim reaching h_cmd: last motion
   nominal max 2.16 s, spread p95 2.35 s, 1 of 128 still driving at J0 (>= 4.96 s, censored).
 - **Nick round 3b, first part (2026-12-10):** T_end stays 5 s (told the corrected evidence above); the retrain adds
   a 25 % FITTED-PLANT share (the fitted cell's kv / play / mass, every other draw spread; sn3_train
@@ -135,7 +135,7 @@ from 93128968 (contains dcb270af). Nothing pushed or merged; nothing touches the
   --buffer-rows 2500000` (defaults: fit_plant_share 0.25, nominal_share 0.05 -> box 717 / 1024 = 70 %; t_end 5; warm
   start H19 SH model_5000 sha 3cdde4bf; no resume); eval later with --n-fit 16. q table: exports/step4/q_table.json
   sha256 6fe94e38022a1f53... (mtime 11:33:48, before launch); sn3_export now refuses a different STEP4 table.
-  Provisional on L1 (item 9) from 12:04:09 until Nick's "Still accept L1" (round 3b, ~12:20), final on its training
+  Provisional on L1 (item 9) from 12:04:09 until Nick's "Still accept L1" (round 3b, 12:09:35), final on its training
   inputs after it. t_smoke3 (before launch, same code): every dose check passed. Nick approved the run after the fact.
 - 12:36 host train-side check (sn3_TRAINCHECK_v2_r1.md): nothing voids train_v2; 24 confirmed findings (2 medium),
   9 refuted. Medium 1: the teacher's per-leg goal clamps at q's 0.70 m floor (FL nominal h_leg ~0.685 m early in the
@@ -171,7 +171,7 @@ from 93128968 (contains dcb270af). Nothing pushed or merged; nothing touches the
     changed pitch +0.28 / roll +1.32 deg, both inside the 8b bands (different procedure: per-leg goals at 23.5 vs one
     q(h) pose at 23.0). OK?" -> **"Noted"**.
 - 2026-12-10 host fix list r2 (STEP4 recheck of 591d5795; sn3_FIXLIST_step4_r2.md): Nick's round 3b-2 above (A1-A4);
-  B1-B10 and the C ride-alongs done in one commit: eightb.triggers (10 rows) with every other row "reference"; gap top
+  B1-B10 and the C ride-alongs done in one commit: eightb.triggers (10 rows); every other row reference or no data, none a trigger (64 reference, 20 no data, 10 pointers to eightb); gap top
   3.125 (trips at a typed mean >= 3.1875); pitch 22 % / 41 %; pauses "rare in L1" (1 of 16 nominal, 11 of 112 spread);
   deadband relabelled as the spec default; v3 bands renamed res0_bands_v3_SUPERSEDED.json; reader / scope / IMU-stop /
   timing / IN-seed / seed_from_stretch / build / first-jump-count lines in the DATA; motion keys incl. row3 top pose;
@@ -179,3 +179,10 @@ from 93128968 (contains dcb270af). Nothing pushed or merged; nothing touches the
   only; training's loaded copy unchanged in behaviour). New committed builder scripts/sn3_step4_bands_export.py
   reproduces exports/step4/res0_bands.json and the step4_keys re-pin. Motion files byte-identical to 591d5795
   (q_table 6fe94e38, maps eaa10554, sn3_cs f7d97d7d). Deferred: none.
+- 2026-12-10 host STEP4 check of 88ff630d: relay-ready; the host pushed export-only branch sn3-step4-exports-20261210
+  @ 865de13f (Nick's choice, 13:32 EST) and relayed STEP4 to the laptop. Text items 1-8 folded in (strings only, no
+  value / edge / motion-key change; numeric content of res0_bands.json identical to 88ff630d): first-jump E rule
+  written as "either joint of the leg at gate > 0" (the reader's code already was); "not a stop" line; early-end rule
+  widened (IMU stop, 10-s pause clear-timeout, ERR); host reader rules labelled; "reference or no data" wording
+  (64 / 20 / 10); exact status-object list; first-jump table marked rounded; stale lines. Re-pinned res0_bands.json
+  8956f4d7747f729e, step4_keys.json a8c8d40e64a707f9 (they ride with DONE). Item 9 (IMU threshold) waits on the laptop.
