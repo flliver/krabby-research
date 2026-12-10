@@ -1,0 +1,96 @@
+# sn3 step 4 — the sim-real plant (SIM-MATCH L1) and the §2 replay of the 12-07 stand-up
+
+Status 2026-12-10 01:30: **the §2 table passes at the soft edge of the stated ranges, except one stall-driven joint-up on
+the band edge; the current-sense traces do not pass their per-leg band. This is a brief §5 stop: Nick decides.**
+
+Raw runs (git-ignored): `parkour/outputs/omni_plan/sn3_real/replay_*` in the main checkout (`replay.json`,
+`cs_series.npz`, `kit.log`). Small results are copied here.
+
+## 1. What was built (scripts/)
+
+| file | what |
+|---|---|
+| `sn3_wrapper.py` | L1 lead servo in robot out counts (rows 4-10): envelope, skip bands, per-joint air / loaded speeds, start delays, coast regimes, no-progress pause rule, PWM ramp, `driven` = T write + 0.12 s (row 20) |
+| `sn3_kit.py` | the Kit scene: H19 eval env on plant A15+B_hw1124 (this checkout's USD), tilted kinematic table, six per-leg floor pads, per-env mass, per-env slop override, encoder-exact start pose, corner gaps, F_m / F_rated |
+| `sn3_replay.py` | the §2 replay (open loop, RUN-SU's CLIMB-SU goals and per-increment L), with the IS chain recorded |
+| `sn3_replay_read.py` | §2 table scorer (rows on the median over reps) |
+| `sn3_floor_fit.py`, `sn3_joint_fit.py` | the row-17 floor fit (gaps + tilt), and floors + a_type (gaps + tilt + per-leg hip load) |
+| `sn3_is.py` | IS generator (row 20 / CS-FEED §4) + the shared function batched in torch (frame-for-frame equal to `sn3_cs.py`, max diff 7.5e-5, float32) |
+| `sn3_cs_trace.py` | per-leg E 83-88 trace statistics, robot (frames_joint through `sn3_cs`) vs sim (npz), identical definitions |
+| `sn3_pwm150.py` | the PWM-150 point, robot side |
+| `kit_run.sh` | launcher: single-Isaac guard, disk / DDC rule, env stripped, MemoryMax 45G scope, timeout |
+
+Import trap (host update 2): each run records `import_roots`; `parkour_isaaclab`, `parkour_tasks`, `parkour_actions` and
+`slop_dr` all resolve to this worktree (the shared checkout's .pth entries are dropped from sys.path before import;
+`verify2_run_record_head.txt`). Plant: realised env = the H19 eval env (31 keys) with KRABBY_HEX_USD_PATH -> this
+checkout's byte-identical USD, plus the slop allocation knobs; the encoder round-trip at the start is exact (hip
+6e-6 deg, knee 1.3e-5 deg).
+
+L1 build decisions (mine, not in SIM-MATCH verbatim): (1) speed ramps from air to loaded between load fraction 0.15
+and 0.7 (the coast regimes' bounds; row 5 says "when loaded"); (2) the replay feeds each joint the robot's own loaded
+speed at the increment's L (median of RUN-SU ups 4-6 moves at that L) and its up-1 air speed, clamped into rows 5-6;
+(3) per-leg floors are pads 1.0 in below each toe at the settled hover plus the fitted clearance; (4) home offsets 0 and
+TOE off in the replay (the floors absorb toe height).
+
+## 2. The §2 table
+
+Robot (computed from the bundle by `sn3_replay_read.robot_reference`): lift-off up 4; top gap 2.1875 in; tilt change
+roll +1.32 / pitch +0.28 deg (belly_gaps IMU: +1.33 / +0.25); skips up 2: 4, up 3: 1; drive_s per joint ups 4-6 with
+the three H-stopped records replaced by SIM-MATCH's motor-on times.
+
+Plant grid (sens1, 288 envs): kv {4,5,6,8} kN/m x mass {128, 143.6, 159.3} kg x play {0, 3.5, 7} mm, with flat 1.0 in
+clearance and per-leg +1 in designs. **Only the soft cells can be fitted: kv 4000 (row 11's lower bound) with play
+3.5-7 mm.** Stiffer cells (kv >= 6000 or play 0) put most floors at the 2.5 in bound and still miss the gaps (fit cost
+>= 180 vs 2.7-17 for the soft cells). With the flat 1.0 in floors of the spec ("toes ~1 in clear") the sim lifts one
+increment early (gap 1.38 in after up 4 vs 0.19) and pitches 2.65 deg where the robot moved 0.28.
+
+Best cell, kv 4000 N/m, mass 159.3 kg, play 3.5 mm, fitted clearances FL FR ML MR RL RR = 1.84 2.26 2.50 0.88 0.84
+1.83 in (mean 1.69; ML at the 2.5 bound I set):
+
+| row | robot | band | verify2 (n 6) | verify3 (n 8, other seeds) |
+|---|---|---|---|---|
+| lift-off up | 4 | 3-5 | 4 (all reps) | 4 (all reps) |
+| top mean gap | 2.19 in | 1.7-2.7 | 2.13 | 2.15 |
+| drive ratio, every joint-up | | 0.5-2 | 0.50-1.73 | **0.46**-1.75 (FLHL@5) |
+| tilt change roll / pitch | +1.32 / +0.28 | +-1.5 | +0.53 / +0.23 | +0.51 / -0.21 |
+| skips per up | 0,4,1,0,0,0 | +-2 | 0,3,1,0,0,0 | 0,3,0.5,0,0,0 |
+
+**FLHL@5 sits on the band edge (0.461-0.504).** The robot's 3.73 s is a merged time: record 16 aborted by RRHL's
+no-progress trip, record 17 FLHL's own no-progress trip (breakaway > 0.75 s at L 110), record 18 the L 150 retry.
+L1 has no mid-move stall (rows 7, 10: stalls are L2), so the sim cannot spend that time. Same story, inside the band,
+for RRHL@5/6.
+
+## 3. Current-sense traces (§2, CS-FEED §4)
+
+Robot (RUN-SU frames through `sn3_cs` at its defaults), per-leg medians over gate-1 frames, ups 4 / 5 / 6:
+FL +0.09 / -0.10 / +0.03, FR -0.40 / -0.24 / -0.23, ML none / -0.33 / -0.37, MR -0.36 / -0.46 / -0.40,
+RL +0.08 / -0.02 / -0.06, RR +0.18 / +0.38 / +0.30. Hip u (ups 4-6): RR 0.39-0.52, FL / RL 0.2-0.33, FR 0-0.11,
+ML / MR about 0. Robot loaded speeds agree (FLHL 12.7, RRHL 24.7, MLHL 82 c/s): FL and RR carry the load, the middles
+little.
+
+Sim: no floor set inside 0-2.5 in reproduces that contrast; the sim spreads load over all six legs (predicted u 0.1-0.3
+everywhere, MR among the highest). Joint fit (sens2, floors + a_hip): cost 108 -> 48-64 only.
+
+| criterion (ASSUMED in §2) | result |
+|---|---|
+| per leg and up 4-6, median within +-0.15 | **fails** (22-26 of 36 leg-ups per cell) |
+| corners above middles | passes in 3 of 4 verify3 cells, both sides |
+| downs below the air level | passes (sim); the robot's downs are too short to reach gate 1 |
+| t_gate within +-20 % | **fails** on short moves; part of it is the spec: the robot's \|pwm\| reaches 60 about 0.22-0.27 s after the T write (frames_joint), row 20 says 0.12 s |
+
+**a_type** (the sim-only knob fitted here): hip **0.19** (fitted on the function's own u: sim u = -0.064 + 1.347 a,
+robot pooled 0.198; the F_m / F_rated shortcut gives 0.12 and reads 0.3 low through the FRONT factor, floor() and lag).
+Knee: not identifiable from this replay (robot: 4 gated knee leg-ups; sim knee u does not respond: -0.07 at a 1,
+-0.04 at 0.12).
+
+## 4. PWM-150 point (robot side, `pwm150_robot.json`)
+
+C SEEK at 150 (fw2, air, in): hips 0.05-0.33; knees 0.08-1.3 (the stroke's gate-1 frames include the curl end stop,
+so the end-stop stall inflates some knees). Loaded L 150 on fw3: RRHL 1.5 (saturated, u 1.11) at RUN-SU up 6 and 0.66
+on the 12-07 morning run; FLHL 0.98 / 0.53. L 110 loaded rises for comparison: RRHL 0.76, FLHL / RLHL 0.47, FRHL 0.26,
+MLHL 0.0, MRHL 0.1. The sim side comes with the residual-0 stream.
+
+## 5. Not done yet
+
+RUN-Q's 0.85 in per up check; the residual-0 stream and its bands; the PWM-150 sim band. These wait on the decision
+below only for which plant they run on.

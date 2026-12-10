@@ -1,0 +1,524 @@
+{
+ "cseek_air_in_150": {
+  "FLHL": {
+   "median_c": 0.33387096774193553,
+   "n": 535
+  },
+  "FLKL": {
+   "median_c": 0.6535714285714288,
+   "n": 369
+  },
+  "FRHL": {
+   "median_c": 0.09122807017543848,
+   "n": 420
+  },
+  "FRKL": {
+   "median_c": 0.12173913043478254,
+   "n": 301
+  },
+  "MLHL": {
+   "median_c": 0.1756302521008403,
+   "n": 296
+  },
+  "MLKL": {
+   "median_c": 0.35167356258900095,
+   "n": 269
+  },
+  "MRHL": {
+   "median_c": 0.04841269841269839,
+   "n": 391
+  },
+  "MRKL": {
+   "median_c": 0.10371287128712878,
+   "n": 279
+  },
+  "RLHL": {
+   "median_c": 0.19574468085106378,
+   "n": 312
+  },
+  "RLKL": {
+   "median_c": 0.0802631578947368,
+   "n": 286
+  },
+  "RRHL": {
+   "median_c": 0.1267175572519085,
+   "n": 384
+  },
+  "RRKL": {
+   "median_c": 1.2984797297297297,
+   "n": 390
+  }
+ },
+ "moves": [
+  {
+   "run": "standdrive-standup-20261207-164438",
+   "joint": "FLKL",
+   "L": 150,
+   "label": "S climb up 1",
+   "rec": "12",
+   "median_c": null,
+   "median_u": null,
+   "n_gate1": 0
+  },
+  {
+   "run": "standdrive-standup-20261207-164438",
+   "joint": "FLKL",
+   "L": 150,
+   "label": "S climb up 3",
+   "rec": "14",
+   "median_c": null,
+   "median_u": null,
+   "n_gate1": 0
+  },
+  {
+   "run": "standdrive-standup-20261207-164438",
+   "joint": "FLHL",
+   "L": 110,
+   "label": "S climb up 4",
+   "rec": "15",
+   "median_c": 0.592295228299919,
+   "median_u": 0.32819681886661267,
+   "n_gate1": 48
+  },
+  {
+   "run": "standdrive-standup-20261207-164438",
+   "joint": "FLKL",
+   "L": 150,
+   "label": "S climb up 4",
+   "rec": "15",
+   "median_c": null,
+   "median_u": null,
+   "n_gate1": 0
+  },
+  {
+   "run": "standdrive-standup-20261207-164438",
+   "joint": "MLHL",
+   "L": 110,
+   "label": "S climb up 4",
+   "rec": "15",
+   "median_c": null,
+   "median_u": null,
+   "n_gate1": 0
+  },
+  {
+   "run": "standdrive-standup-20261207-164438",
+   "joint": "MLKL",
+   "L": 110,
+   "label": "S climb up 4",
+   "rec": "15",
+   "median_c": null,
+   "median_u": null,
+   "n_gate1": 0
+  },
+  {
+   "run": "standdrive-standup-20261207-164438",
+   "joint": "RLHL",
+   "L": 110,
+   "label": "S climb up 4",
+   "rec": "15",
+   "median_c": 0.5771127358784909,
+   "median_u": 0.3180751572523272,
+   "n_gate1": 8
+  },
+  {
+   "run": "standdrive-standup-20261207-164438",
+   "joint": "RLKL",
+   "L": 110,
+   "label": "S climb up 4",
+   "rec": "15",
+   "median_c": null,
+   "median_u": null,
+   "n_gate1": 0
+  },
+  {
+   "run": "standdrive-standup-20261207-164438",
+   "joint": "FRHL",
+   "L": 110,
+   "label": "S climb up 4",
+   "rec": "15",
+   "median_c": 0.10099404048124157,
+   "median_u": 0.0006626936541610385,
+   "n_gate1": 6
+  },
+  {
+   "run": "standdrive-standup-20261207-164438",
+   "joint": "FRKL",
+   "L": 110,
+   "label": "S climb up 4",
+   "rec": "15",
+   "median_c": null,
+   "median_u": null,
+   "n_gate1": 0
+  },
+  {
+   "run": "standdrive-standup-20261207-164438",
+   "joint": "MRHL",
+   "L": 110,
+   "label": "S climb up 4",
+   "rec": "15",
+   "median_c": 0.13693819596964593,
+   "median_u": 0.024625463979763954,
+   "n_gate1": 5
+  },
+  {
+   "run": "standdrive-standup-20261207-164438",
+   "joint": "MRKL",
+   "L": 110,
+   "label": "S climb up 4",
+   "rec": "15",
+   "median_c": null,
+   "median_u": null,
+   "n_gate1": 0
+  },
+  {
+   "run": "standdrive-standup-20261207-164438",
+   "joint": "RRHL",
+   "L": 110,
+   "label": "S climb up 4",
+   "rec": "15",
+   "median_c": 0.6775375453986756,
+   "median_u": 0.3850250302657838,
+   "n_gate1": 17
+  },
+  {
+   "run": "standdrive-standup-20261207-164438",
+   "joint": "RRKL",
+   "L": 110,
+   "label": "S climb up 4",
+   "rec": "15",
+   "median_c": null,
+   "median_u": null,
+   "n_gate1": 0
+  },
+  {
+   "run": "standdrive-standup-20261207-164438",
+   "joint": "FLHL",
+   "L": 110,
+   "label": "S climb up 5",
+   "rec": "16",
+   "median_c": 0.22349668142568963,
+   "median_u": 0.08233112095045975,
+   "n_gate1": 34
+  },
+  {
+   "run": "standdrive-standup-20261207-164438",
+   "joint": "FLKL",
+   "L": 150,
+   "label": "S climb up 5",
+   "rec": "16",
+   "median_c": null,
+   "median_u": null,
+   "n_gate1": 0
+  },
+  {
+   "run": "standdrive-standup-20261207-164438",
+   "joint": "MLHL",
+   "L": 110,
+   "label": "S climb up 5",
+   "rec": "16",
+   "median_c": 0.0,
+   "median_u": -0.07151762988457896,
+   "n_gate1": 1
+  },
+  {
+   "run": "standdrive-standup-20261207-164438",
+   "joint": "MLKL",
+   "L": 110,
+   "label": "S climb up 5",
+   "rec": "16",
+   "median_c": 0.16806024162772845,
+   "median_u": 0.045373494418485635,
+   "n_gate1": 3
+  },
+  {
+   "run": "standdrive-standup-20261207-164438",
+   "joint": "RLHL",
+   "L": 110,
+   "label": "S climb up 5",
+   "rec": "16",
+   "median_c": 0.4768913780319665,
+   "median_u": 0.2512609186879777,
+   "n_gate1": 16
+  },
+  {
+   "run": "standdrive-standup-20261207-164438",
+   "joint": "RLKL",
+   "L": 110,
+   "label": "S climb up 5",
+   "rec": "16",
+   "median_c": 0.4169754149794309,
+   "median_u": 0.21131694331962061,
+   "n_gate1": 2
+  },
+  {
+   "run": "standdrive-standup-20261207-164438",
+   "joint": "FRHL",
+   "L": 110,
+   "label": "S climb up 5",
+   "rec": "16",
+   "median_c": 0.25537099640699024,
+   "median_u": 0.10358066427132684,
+   "n_gate1": 12
+  },
+  {
+   "run": "standdrive-standup-20261207-164438",
+   "joint": "FRKL",
+   "L": 110,
+   "label": "S climb up 5",
+   "rec": "16",
+   "median_c": null,
+   "median_u": null,
+   "n_gate1": 0
+  },
+  {
+   "run": "standdrive-standup-20261207-164438",
+   "joint": "MRHL",
+   "L": 110,
+   "label": "S climb up 5",
+   "rec": "16",
+   "median_c": 0.041708653304986076,
+   "median_u": -0.03886089779667595,
+   "n_gate1": 7
+  },
+  {
+   "run": "standdrive-standup-20261207-164438",
+   "joint": "MRKL",
+   "L": 110,
+   "label": "S climb up 5",
+   "rec": "16",
+   "median_c": null,
+   "median_u": null,
+   "n_gate1": 0
+  },
+  {
+   "run": "standdrive-standup-20261207-164438",
+   "joint": "RRHL",
+   "L": 110,
+   "label": "S climb up 5",
+   "rec": "16",
+   "median_c": 0.8838493544180357,
+   "median_u": 0.5225662362786905,
+   "n_gate1": 35
+  },
+  {
+   "run": "standdrive-standup-20261207-164438",
+   "joint": "RRKL",
+   "L": 110,
+   "label": "S climb up 5",
+   "rec": "16",
+   "median_c": null,
+   "median_u": null,
+   "n_gate1": 0
+  },
+  {
+   "run": "standdrive-standup-20261207-164438",
+   "joint": "FLHL",
+   "L": 110,
+   "label": "S climb up 5",
+   "rec": "17",
+   "median_c": 0.4708127690445614,
+   "median_u": 0.24720851269637423,
+   "n_gate1": 3
+  },
+  {
+   "run": "standdrive-standup-20261207-164438",
+   "joint": "FLHL",
+   "L": 150,
+   "label": "S climb up 5",
+   "rec": "18",
+   "median_c": 0.9774842117683725,
+   "median_u": 0.5849894745122484,
+   "n_gate1": 7
+  },
+  {
+   "run": "standdrive-standup-20261207-164438",
+   "joint": "FLHL",
+   "L": 150,
+   "label": "S climb up 6",
+   "rec": "19",
+   "median_c": 0.5287990063115179,
+   "median_u": 0.2858660042076786,
+   "n_gate1": 18
+  },
+  {
+   "run": "standdrive-standup-20261207-164438",
+   "joint": "FLKL",
+   "L": 150,
+   "label": "S climb up 6",
+   "rec": "19",
+   "median_c": null,
+   "median_u": null,
+   "n_gate1": 0
+  },
+  {
+   "run": "standdrive-standup-20261207-164438",
+   "joint": "MLHL",
+   "L": 110,
+   "label": "S climb up 6",
+   "rec": "19",
+   "median_c": 0.0,
+   "median_u": -0.15148249926840895,
+   "n_gate1": 1
+  },
+  {
+   "run": "standdrive-standup-20261207-164438",
+   "joint": "MLKL",
+   "L": 110,
+   "label": "S climb up 6",
+   "rec": "19",
+   "median_c": 0.13039113894617443,
+   "median_u": 0.020260759297449624,
+   "n_gate1": 2
+  },
+  {
+   "run": "standdrive-standup-20261207-164438",
+   "joint": "RLHL",
+   "L": 110,
+   "label": "S climb up 6",
+   "rec": "19",
+   "median_c": 0.4361383792091802,
+   "median_u": 0.22409225280612016,
+   "n_gate1": 15
+  },
+  {
+   "run": "standdrive-standup-20261207-164438",
+   "joint": "RLKL",
+   "L": 110,
+   "label": "S climb up 6",
+   "rec": "19",
+   "median_c": 0.39328192671951967,
+   "median_u": 0.1955212844796798,
+   "n_gate1": 1
+  },
+  {
+   "run": "standdrive-standup-20261207-164438",
+   "joint": "FRHL",
+   "L": 110,
+   "label": "S climb up 6",
+   "rec": "19",
+   "median_c": 0.2660299241955278,
+   "median_u": 0.11068661613035186,
+   "n_gate1": 23
+  },
+  {
+   "run": "standdrive-standup-20261207-164438",
+   "joint": "FRKL",
+   "L": 110,
+   "label": "S climb up 6",
+   "rec": "19",
+   "median_c": null,
+   "median_u": null,
+   "n_gate1": 0
+  },
+  {
+   "run": "standdrive-standup-20261207-164438",
+   "joint": "MRHL",
+   "L": 110,
+   "label": "S climb up 6",
+   "rec": "19",
+   "median_c": 0.09734799591981967,
+   "median_u": -0.0017680027201202242,
+   "n_gate1": 8
+  },
+  {
+   "run": "standdrive-standup-20261207-164438",
+   "joint": "MRKL",
+   "L": 110,
+   "label": "S climb up 6",
+   "rec": "19",
+   "median_c": null,
+   "median_u": null,
+   "n_gate1": 0
+  },
+  {
+   "run": "standdrive-standup-20261207-164438",
+   "joint": "RRHL",
+   "L": 110,
+   "label": "S climb up 6",
+   "rec": "19",
+   "median_c": 0.7635317760979982,
+   "median_u": 0.44235451739866544,
+   "n_gate1": 33
+  },
+  {
+   "run": "standdrive-standup-20261207-164438",
+   "joint": "RRKL",
+   "L": 110,
+   "label": "S climb up 6",
+   "rec": "19",
+   "median_c": null,
+   "median_u": null,
+   "n_gate1": 0
+  },
+  {
+   "run": "standdrive-standup-20261207-164438",
+   "joint": "RRHL",
+   "L": 150,
+   "label": "S climb up 6",
+   "rec": "20",
+   "median_c": 1.5,
+   "median_u": 1.110976716741081,
+   "n_gate1": 5
+  },
+  {
+   "run": "standdrive-20261207-095008",
+   "joint": "FLKL",
+   "L": 150,
+   "label": "8 climb up 1",
+   "rec": "41",
+   "median_c": 0.0,
+   "median_u": -0.22264336264507095,
+   "n_gate1": 1
+  },
+  {
+   "run": "standdrive-20261207-095008",
+   "joint": "FLKL",
+   "L": 150,
+   "label": "8 climb up 2",
+   "rec": "42",
+   "median_c": 0.1367081077065031,
+   "median_u": 0.024472071804335388,
+   "n_gate1": 2
+  },
+  {
+   "run": "standdrive-20261207-095008",
+   "joint": "FLKL",
+   "L": 150,
+   "label": "8 climb up 3",
+   "rec": "43",
+   "median_c": 0.07300024484355641,
+   "median_u": -0.0179998367709624,
+   "n_gate1": 5
+  },
+  {
+   "run": "standdrive-20261207-095008",
+   "joint": "FLKL",
+   "L": 150,
+   "label": "8 climb up 4",
+   "rec": "44",
+   "median_c": 0.49337638455759647,
+   "median_u": 0.26225092303839764,
+   "n_gate1": 8
+  },
+  {
+   "run": "standdrive-20261207-095008",
+   "joint": "FLKL",
+   "L": 150,
+   "label": "8 climb up 5",
+   "rec": "46",
+   "median_c": 0.6582173600189807,
+   "median_u": 0.37214490667932043,
+   "n_gate1": 10
+  },
+  {
+   "run": "standdrive-20261207-095008",
+   "joint": "RRHL",
+   "L": 150,
+   "label": "8 climb up 5",
+   "rec": "46",
+   "median_c": 0.6642368110100285,
+   "median_u": 0.37615787400668566,
+   "n_gate1": 8
+  }
+ ]
+}
