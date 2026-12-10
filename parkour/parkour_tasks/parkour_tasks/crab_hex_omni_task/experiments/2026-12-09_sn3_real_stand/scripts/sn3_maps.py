@@ -21,8 +21,8 @@ MAPS (refit v4, ``crab_hex_dimensions.HW_FIT_2026_11_24``; the plant's own linka
 
 RE-ANCHORED q(h) (SIM-MATCH row 3). The robot's loaded standing poses (RUN-SU ups 4-6 and RUN-Q's climb, belly = typed
 table + mean corner gap, joints at the counts read when the gaps were typed; bundle ``derived/belly_gaps.csv``) sit a
-near-constant ``DELTA`` below the rigid hw1124 model height of their mean pose (3.04 in, sd 0.13 over 10 points from two
-runs), with the toe reach falling linearly with height. So ``q(h)`` = the left-leg action whose rigid pose puts the toe
+near-constant ``DELTA`` below the rigid hw1124 model height of their mean pose (2.815 in after 17dc59f5's knee-frame
+fix; the fitted values are in q_table.json's fit block; 10 points from two runs), with the toe reach falling linearly with height. So ``q(h)`` = the left-leg action whose rigid pose puts the toe
 centre at reach ``u(h) = U_A + U_B (h - 0.8)`` with the rigid (pad-corner) model height ``h + DELTA`` (sh_kin's IK and
 tilted-pad drop). It is ABSOLUTE action units about the mid-stroke defaults (no zero anchor in range). E 15 stays
 ``(h_lim - H0) / 0.4`` with ``H0`` = the hw1124 settled height 0.9134 (the warm start's own encoding; unchanged).

@@ -237,10 +237,16 @@ def main(argv=None) -> int:
     return 0 if report["pass_1e-5"] else 1
 
 
+# the q table train_v2 trained on (exports/step4/q_table.json at 7bb27eff, mtime 11:33:48 before the 12:04:09 launch)
+TRAINED_Q_SHA = "6fe94e38022a1f531bc8084c1f5d66eff0864db64416b5155dc5ed986ab08b9b"
+
 def write_keys(out: Path, ev: dict, ck: dict, report: dict, o, CS, W):
     """sn3_export.json: every key of the laptop's DATA section 2 list, with units and conventions."""
     import shutil  # noqa: PLC0415
 
+    q_sha = sha256(STEP4 / "q_table.json")
+    if q_sha != TRAINED_Q_SHA:
+        raise SystemExit(f"STEP4 q_table.json sha {q_sha[:16]} != the table train_v2 trained on ({TRAINED_Q_SHA[:16]})")
     for name in ("q_table.json", "maps.json"):
         shutil.copyfile(STEP4 / name, out / name)
     shutil.copyfile(HERE / "sn3_cs.py", out / "sn3_cs.py")
@@ -266,7 +272,7 @@ def write_keys(out: Path, ev: dict, ck: dict, report: dict, o, CS, W):
                                   "E 35-40 knees (same order, right knees negated); velocities +24",
         "h0": q["h0_m"], "height_obs_scale": q["height_obs_scale"],
         "e15": "E 15 = (h_lim - h0) / height_obs_scale, current row only; history frames hold 0",
-        "q": {"file": "q_table.json", "schema": q["schema"], "h_range_m": q["h_range_m"], "grid_step_m": q["grid_step_m"],
+        "q": {"file": "q_table.json", "sha256": q_sha, "trained_on_sha256": TRAINED_Q_SHA, "schema": q["schema"], "h_range_m": q["h_range_m"], "grid_step_m": q["grid_step_m"],
               "columns": q["columns"], "node_at_h0_has_q0": False,
               "note": "h0 = 0.9134 lies outside the table's range; q is absolute about the mid-stroke defaults"},
         "maps": {"file": "maps.json", "per": "joint TYPE (one hip table over out 0..1069, one knee table over "
@@ -288,8 +294,9 @@ def write_keys(out: Path, ev: dict, ck: dict, report: dict, o, CS, W):
                      "hw1124 angle -> out counts as the 12 goals; envelope clamp per IO-MAP section 2",
         "n0_band": {"joints": n0.get("joints"), "lo": n0.get("lo"), "hi": n0.get("hi"), "n0_band_units": "action",
                     "definition": "a_stand - q18(h_start) per joint, over the first 1 s of N0 from reset (motors off, "
-                                  "h_lim HELD at h_start, frames live), all student eval episodes (16 nominal + 112 "
-                                  "spread draws); then reset() before step N"},
+                                  "h_lim HELD at h_start, frames live), all student eval episodes ("
+                                  f"{ev['args']['n_nominal']} nominal + {ev['args'].get('n_fit', 0)} fitted-plant + "
+                                  f"{ev['args']['n_spread']} box draws); then reset() before step N"},
         "lowest_hip_label": hl.get("min"), "lowest_hip_label_units": "action (hip residual, pre-deadband)",
         "hip_label_percentiles": hl,
         "tile_flags": home["tile_flags_E11_12"],

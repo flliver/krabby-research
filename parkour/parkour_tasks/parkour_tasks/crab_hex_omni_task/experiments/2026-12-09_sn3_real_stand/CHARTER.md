@@ -11,7 +11,7 @@ from 93128968 (contains dcb270af). Nothing pushed or merged; nothing touches the
 ### 2026-12-09/10, step 0 and step 4 (CPU part)
 
 - Step 0: branch cut at 93128968, dcb270af an ancestor, tree clean. Disk 298 GB free, Kit DDC 1.1 GB, GPU idle.
-- **Row 3 re-anchor (SIM-MATCH row 3, a hard gate): PASS.** The existing hw1124 q(h) (sh_kin: reach U0 0.523 m, the
+- **[SUPERSEDED by 17dc59f5: knee points were not in map k; see the fix-list item 1 entry]** **Row 3 re-anchor (SIM-MATCH row 3, a hard gate): PASS.** The existing hw1124 q(h) (sh_kin: reach U0 0.523 m, the
   settled anchor) gives hips 412 / knees 315 counts at root 0.812 m against the robot's up-6 mean goals 543.7 / 318.7:
   the hip is 131 counts short. Re-anchored map (`scripts/sn3_maps.py`): over the ten loaded standing points of RUN-SU
   (ups 4-6) and RUN-Q (belly-free, gate, ups 1-5), the belly sits a near-constant 3.04 in (sd 0.13) below the rigid
@@ -75,14 +75,15 @@ from 93128968 (contains dcb270af). Nothing pushed or merged; nothing touches the
   saturation. Teacher in the 50-Hz path: pitch 0.1-0.2 deg vs res0 4.5 deg. Eval -> goldens -> ONNX chain on the
   smoke checkpoint: runner rows from lines vs sim 1.7e-6, ONNX vs torch CPU 5e-6, opset 17. 72 s/iter at 1024 envs.
   Envelope clamps and pause windows fire in every rollout (clamps / pauses counted per env, smoke + train logs).
-- 2026-12-10 ~11:50 host fix list r1 (HOST_FIXLIST_step4_r1.md, sha 378e36db...) replaces the HOLD-NOTE. Item 1 done
+- 2026-12-10 11:31 host fix list r1 (item 1 committed 11:34:02) (HOST_FIXLIST_step4_r1.md, sha 378e36db...) replaces the HOLD-NOTE. Item 1 done
   (17dc59f5): q(h) refit with the knee points in map k; reproduces the list's expected values (delta 2.815 in, u
   0.3707 - 0.2857 (h - 0.8), 0.812 m -> hip 541.29 / knee k 304.23, h_cmd 550.16 / 309.07, h_start 450.55 / 260.06;
   hips move <= 0.66 count); row 3 in one frame -2.41 / -3.64 (k frame, target 307.87; out frame 315.06 vs 318.7),
   leave-one-out (no RUN-SU up 6) -2.54 / -3.99; knee round trip mean -0.27, points -5.46..+3.02: pass.
 - **train_v1 (started 10:51) = OLD BASIS, VOID**: committed q (knees ~10 counts out), toe-relative floors at every
   table, b_in at the defaults. Not exported, not a warm start; logs kept in outputs/omni_plan/sn3_real/train_v1. Same
-  for every step-5 smoke before this entry (teach_*, t_smoke*, e_smoke).
+  for the step-5 runs before this entry, by name: teach_smoke, teach_v1, t_probe, t_smoke, t_smoke2, e_smoke, train_v1
+  (teach_v2 and t_smoke3 are on the new basis). train_v1 stopped 11:42:41 at iteration 40.
 - **Nick round 3a (2026-12-10, AskUserQuestion in this session):**
   - floor rule: WORLD floors from the 23.5-in fit, clearance = fit - (23.5 - table) in, clamped at 0 (a toe at or
     inside its floor rests exactly on it at the hover); the spread / training range restated on this basis = the
@@ -93,7 +94,7 @@ from 93128968 (contains dcb270af). Nothing pushed or merged; nothing touches the
   - PWM-150: accept the knee air-c shortfall (robot FLKL 0.65, MLKL 0.35, RRKL 1.30 vs ~0.1); knee air c is no 8b
     trigger; the end-stop cause stays untested.
   - told: q(h) changes with the knee fix (row 3 -2.4 / -3.6 in one frame; +6.7 of +-8 as committed).
-- 2026-12-10 ~11:50 code fixes 7bb27eff (fix list r1 items 2-5, 11, 14): world floors (clearance = fit - (23.5 -
+- 2026-12-10 11:39:34 code fixes 7bb27eff (fix list r1 items 2-5, 11, 14): world floors (clearance = fit - (23.5 -
   table) in, clamp 0) in sn3_res0 / sn3_train / the teacher runs; b_in seeded like b_out (sim level at P0 150 at
   the hanging rod load along IN, - 0.5, x its own U(0.85, 1.15)); step-first limiter per 0.02-s net tick in
   sn3_res0, sn3_train and the golden builder; robot-observable CS band rules with toe-load checks and no-data rows;
@@ -113,7 +114,8 @@ from 93128968 (contains dcb270af). Nothing pushed or merged; nothing touches the
   medians 3.8-4.1 in); the fitted plant rises 2.55 in. Pauses clr 2.1 / run (res0 0.06), 0 plant stops.
 - **Nick (2026-12-10, before the retrain):** G2 belly is scored on the RUN-LIKE draws = nominal + 16 added
   fitted-plant eval draws (sn3_train --n-fit 16), >= 90 % within +-1 in; the box-spread share is reported beside the
-  control's, no gate. G1 runs on every non-nominal draw (box + fitted plant).
+  control's, no gate.
+  (Job consequence, not Nick's words: G1 runs on every non-nominal draw, box + fitted plant.)
 - **Nick round 3b (2026-12-10):** the 8b band set adopted as proposed (results/step4_res0_v4/bands8b_v4.json ->
   exports/step4/res0_bands.json): mean typed gap = nominal +- 0.25 in (2.31-2.93); root rise sim-only; corner gaps do
   not compare; roll change fw 0.56..1.87; pitch change -4.0..0.58 (cut at the IMU stop); clamps 0; lift rows (gate 1,
@@ -128,3 +130,18 @@ from 93128968 (contains dcb270af). Nothing pushed or merged; nothing touches the
 - **Nick 2026-12-10 (after the host's addendum on his new CLAUDE.md rule):** the fix list's GPU re-runs had run without
   his prior OK (res0_v4, teach_v2, train_v2 running). Asked; he approved them after the fact: train_v2 runs to the
   end, then the planned eval, gates, export and DONE.
+- 2026-12-10 timing corrections (host train-check): res0_fix_smoke 11:42:54; res0_v4 started 11:44:08.
+- **train_v2 launch** 12:04:09 at ba3dd04e: `sn3_train.py --mode train --num-envs 1024 --iters 200 --mb-per-iter 128
+  --buffer-rows 2500000` (defaults: fit_plant_share 0.25, nominal_share 0.05 -> box 717 / 1024 = 70 %; t_end 5; warm
+  start H19 SH model_5000 sha 3cdde4bf; no resume); eval later with --n-fit 16. q table: exports/step4/q_table.json
+  sha256 6fe94e38022a1f53... (mtime 11:33:48, before launch); sn3_export now refuses a different STEP4 table.
+  Provisional on L1 (item 9) from 12:04:09 until Nick's "Still accept L1" (round 3b, ~12:20), final on its training
+  inputs after it. t_smoke3 (before launch, same code): every dose check passed. Nick approved the run after the fact.
+- 12:36 host train-side check (sn3_TRAINCHECK_v2_r1.md): nothing voids train_v2; 24 confirmed findings (2 medium),
+  9 refuted. Medium 1: the teacher's per-leg goal clamps at q's 0.70 m floor (FL nominal h_leg ~0.685 m early in the
+  rise; 78 % of spread draws start FL below 0.70) -> eval now records teacher_hleg_below_q_floor; FYI to Nick before
+  the export; a later retrain would give the teacher a wider internal table. FYI 2: MR / RR hips end on the 605 rising
+  cap on the fitted plant at a 3-in rise -> eval records hip_headroom. Text / record fixes done (export q sha guard,
+  n0 text from the eval's counts, gate texts, teach reader spread-only: clr@0.25 100 % roll / 96 % pitch). Item 9
+  (integer step-end tick, share asserts) deferred to the next code touch so the eval matches training. On-floor
+  shares in training: FL / RR on their floors in 51 / 63 % of draws, RL 15 %, FR 3 % (Nick's 3a rule).

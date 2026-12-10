@@ -18,15 +18,16 @@
   a plant-driven stop: that needs 10 s of pause (the wrapper's stop flag), and step N ends 5 s after the limiter reaches
   the command. Step 5's gate G5 compares plant stops and reports paused-at-T_end beside them; 8b should book it the same
   way (not cleared, not a stop).
-* **21, the "modelled drive PWM" for L1.** The sim's definition (sn3_wrapper, SIM-MATCH row 20 with Nick's 0.234-s
-  clock): 0 before the T write; after a latency of 0.234 - 60/500 = 0.114 s, fw3's ramp of 5 per 10 ms up to L; L while
-  driven; 0 from the stop. "Driven" = PWM >= 60 = the T write + 0.234 s to the stop. **It does not take min(|error|, L)**:
-  the sim holds L where fw3 would ramp to the smaller error. Measured on the eval (gates.json ->
-  `G5_runlike.audit21_*`): RESULT_AUDIT21. The L1 speeds were fitted to robot moves, which already include fw3's error
-  term, so the motion is matched; the current-sense input P (mean |PWM|) is the part that differs on short moves.
+* **21, the "modelled drive PWM" for L1.** fw3's error is to its T target, which the runner's lead servo sets to
+  out + dir x L and re-sends while the joint runs, so fw3 drives at about L. The sim (sn3_wrapper, SIM-MATCH row 20,
+  Nick's 0.234-s clock): 0 before the T write; after a latency of 0.114 s, fw3's ramp of 5 per 10 ms up to L (|PWM|
+  crosses 60 at 0.234 s); L while driven, where the robot reads L less the travel since the last T line; 0 from the
+  stop. Robot gate-1 mean |pwm_fw| per move (fw3 runs, results/step4_fix_r1/pwm_robot_gate1.json): L 150 median
+  147.8 (n 9 moves), L 110 103.7 (n 335). So held-L is close; the IS generator and the function share P and the
+  level law, so u and c barely move. (An earlier draft compared PWM with |goal - out|; that was wrong and is dropped.)
 * **22, the PWM-150 air half passes by construction.** Agreed: the IN seeds come from the same strokes, so the air half
-  at 150 is not an independent test. The loaded law at 150 rests on RRHL's 2 loaded moves (sim c 0.30-1.12, nominal
-  0.75; RES0.md) and 8b's first jump. Step 5 adds no robot evidence here.
+  at 150 is not an independent test. The loaded law at 150 rests on RRHL's 2 loaded moves (sim lift band
+  0.46-1.45, nominal 0.87-1.01; RES0.md v4) and 8b's first jump. Step 5 adds no robot evidence here.
 * **23, the out-direction air speed at 150.** Still ASSUMED: the sim draws 0.75-0.90 x rated for hips (rated 26.6 mm/s x
   5.273 = 140.3 counts/s), 0.60-0.75 for knees (sn3_wrapper AIR_FRAC_L150). The rated figures come from the hw1124 plant
   facts; no datasheet was checked (no network fetches from the desktop). The in-direction hips' measured 0.89 x rated

@@ -6,9 +6,10 @@ height limiter, the L1 lead servo (sn3_wrapper: envelope clamp, skip zone, delay
 row 10) at L 150 on all twelve, from the run-like start, exactly as PLAN section 3 runs step N:
 
 * start: table 23.0 in, tilted (FL/FR end high), belly on it, the joints at the measured hover (RUN-SU stand_zero),
-  the floors under each toe at the fitted clearances (Nick 2026-12-10 accepted the L1 fit: STEP4_REPLAY.md 3b);
+  the floors fixed in the WORLD from the 23.5-in L1 fit: clearance = fit - (23.5 - table) in, clamped at the env's
+  hover toe (Nick 2026-12-10 3a; the L1 fit: STEP4_REPLAY.md 3b);
 * step N: h_lim starts at h_start = table + 0.15875 m root and ramps at 0.005 m/s to h_cmd = table + 3 in belly
-  (+ 0.15875 m); the runner's goal tick is 9.2 Hz; tick k's goal uses h_lim before that tick's limiter step
+  (+ 0.15875 m); the runner's goal tick is 9.2 Hz
   (limiter step-first per 0.02-s net tick: tick k uses h_lim = min(h_start + 0.005 x 0.02 (k + 1), h_cmd); a goal
   tick sends q18 of that tick's h_lim); step N ends (h_cmd - h_start) / rate + T_end (5 s, Nick) after its first tick;
 * then J0 (every joint stops, PWM 0) and the 60-s hold.
@@ -16,10 +17,11 @@ row 10) at L 150 on all twelve, from the run-like start, exactly as PLAN section
 Envs: ``--n-nominal`` at the accepted L1 cell (159.3 kg, play 7 mm, per-leg kv, fitted clearances, tilt 2.6 / 0, homes
 0, the hover exactly, the robot's own L-150 loaded speeds, the shared function's nominal B_j); ``--n-spread`` with the
 L1 training draws (SIM-MATCH rows 2, 5-8, 11, 14, 17, 18, 20; table fixed at the run's 23.0 in): mass U(128, 159.3) kg,
-kv U(4, 8) kN/m and play U(0, 7) mm per leg, clearance = fit + U(-25, +25) mm (>= 0: no toe inside its floor), hover
+kv U(4, 8) kN/m and play U(0, 7) mm per leg, clearance = the world floor + U(-25, +25) mm (clamped at the hover toe), hover
 + U(-10, 10) counts, homes U(-3, 3) hips / U(-20, 5) knees, tilt U(1.5, 3.5) pitch / U(-1, 1) roll, speeds per rows
 5-6, B_j(100) U(6, 14) with a_type x U(0.7, 1.3); the function's OUT seeds = the sim's step-U measurement (the plant
-level at L 110 and the hanging rod load, less the integer frames' floor bias) x U(0.85, 1.15), IN seeds default.
+level at L 110 and the hanging rod load, less the integer frames' floor bias) x U(0.85, 1.15); the IN seeds the same
+way at P0 150 along IN (seed_in) x their own U(0.85, 1.15).
 
 Writes ``res0.json`` (per-env scalars) and ``res0_series.npz`` (0.1-s samples). Bands: sn3_res0_read.py.
 
@@ -311,8 +313,8 @@ def run(o, app_args, want, KIT) -> int:  # noqa: C901 - one linear Kit script
         tick()
     # the function's OUT seeds = what the robot's step U measures (PLAN section 3 step 2): each joint's single-joint
     # uncurl in the air with the legs hanging, so the plant's level at that joint's hanging rod load (no FRONT group
-    # drop: one joint at a time), times the seed's error draw (row 20). The IN seeds keep their defaults (as on the
-    # robot). F along OUT at the settled hover stands in for the uncurl's load.
+    # drop: one joint at a time), times the seed's error draw (row 20). The IN seeds follow the same rule (seed_in,
+    # fix list r1). F along OUT at the settled hover stands in for the uncurl's load.
     # Step U runs at L 110 (P0 = 110) and its seed is the mean of the INTEGER IS frames, so it carries the frames' floor
     # bias (about -0.5 count; the sim's IS is floored like fw3's): B = level(110) x (1 + u_air) - 0.5.
     f_air = sc.force_along_over_rated(torch.ones((N, 12), device=dev))

@@ -10,12 +10,13 @@ G1 level, per axis (roll, pitch), on the NON-NOMINAL draws (box + fitted plant; 
 G2 belly (scoring: Nick 2026-12-10, after the corrected teacher re-check: RUN-LIKE draws = the nominal + the
    fitted-plant draws; the box-spread share is reported beside the control's, no gate): the change of the mean of the
    four belly-corner gaps above the table plane, step N's start -> its END (the robot's "top", typed
-   by Nick before the hold) within +-1 in of the commanded rise, in >= 90 % of student episodes (all draws).
+   by Nick before the hold) within +-1 in of the commanded rise, in >= 90 % of student episodes on the run-like draws
+   (nominal + fitted plant).
 G3 every leg loaded: the longest stretch with toe load < 0.05 of the leg's share AFTER that leg's touchdown, over
    step N and the hold, >= 0.5 s in <= 2 % of student episodes.
 G4 falls: 0 student episodes with |roll| or |pitch| > 15 deg at any time, or a belly corner below the table plane
    by more than 0.5 in.
-G5 run-like (the NOMINAL draws: 23.0-in table, the robot's fitted floors, homes 0, tilt 2.6 deg): 0 student episodes
+G5 run-like (the NOMINAL draws only, not the fitted-plant draws: 23.0-in table, the robot's fitted floors, homes 0, tilt 2.6 deg): 0 student episodes
    with a policy-caused step-N stop (roll / pitch change > 4 deg from step N's start; the residual at +-1 for > 1 s;
    NaN; the 60-s limit cannot fire: step N lasts t_ramp + T_end); plant-driven stops (the wrapper's stop flag: a
    pause not cleared in 10 s) no more than the control's on the same draws. Pauses reported per joint with the
@@ -81,7 +82,7 @@ def main(argv=None) -> int:
     spread = ~nom
     out = {"schema": "sn3-gates-v0", "eval_dir": o.eval_dir, "n_draw": nd, "n_nominal": int(nom.sum()),
            "n_fit_plant": int(fitp.sum()),
-           "n_spread": int(spread.sum()), "statistics": {}, "gates": {}}
+           "n_non_nominal": int(spread.sum()), "n_box": int((~(nom | fitp)).sum()), "statistics": {}, "gates": {}}
     # ---- G1 level
     g1 = {}
     for axis, v in (("roll", roll), ("pitch", pitch)):
@@ -100,7 +101,7 @@ def main(argv=None) -> int:
             g1[axis]["teacher_share_beating"] = float((t_ <= c - o.margin)[m].mean()) if m.any() else None
             g1[axis]["teacher_abs_median"] = float(np.median(t_[spread]))
     out["gates"]["G1_level"] = {"pass": all(g1[a]["pass"] for a in ("roll", "pitch")), **g1,
-                                "rule": f"spread draws, |control| > {o.tilted} deg: share(|s| <= |c| - {o.margin}) >= "
+                                "rule": f"non-nominal draws (box + fitted plant), |control| > {o.tilted} deg: share(|s| <= |c| - {o.margin}) >= "
                                         f"{o.share}; true tilt, mean over the hold's last 1 s"}
     # ---- G2 belly (run-like draws: nominal + fitted plant)
     err = np.abs(gapN[S] - rise[S])

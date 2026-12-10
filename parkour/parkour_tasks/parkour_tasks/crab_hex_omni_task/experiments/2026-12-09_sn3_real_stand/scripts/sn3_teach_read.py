@@ -79,6 +79,7 @@ def main(argv=None) -> int:
         b = np.array(base)[draw]
         ar, ap_ = np.abs(roll[es]), np.abs(pitch[es])
         br, bp = np.abs(roll[b]), np.abs(pitch[b])
+        sp = ~nom[es]
         row = {
             "n": int(len(es)),
             "abs_roll_median": float(np.median(ar)), "abs_pitch_median": float(np.median(ap_)),
@@ -91,10 +92,10 @@ def main(argv=None) -> int:
             "beats_res0": {f"m{m:g}": {"roll": float(np.mean(ar <= br - m)), "pitch": float(np.mean(ap_ <= bp - m)),
                                        "both": float(np.mean((ar <= br - m) & (ap_ <= bp - m)))} for m in MARGINS},
             "no_worse_both_0p1": float(np.mean((ar <= br + 0.1) & (ap_ <= bp + 0.1))),
-            "beats_axis_where_res0_tilted_gt1": {
-                "roll": (float(np.mean((ar <= br - 0.5)[br > 1.0])) if (br > 1.0).any() else None),
-                "pitch": (float(np.mean((ap_ <= bp - 0.5)[bp > 1.0])) if (bp > 1.0).any() else None),
-                "n_roll": int((br > 1.0).sum()), "n_pitch": int((bp > 1.0).sum())},
+            "beats_axis_where_res0_tilted_gt1": {          # spread (non-nominal) draws only, like G1
+                "roll": (float(np.mean((ar <= br - 0.5)[sp & (br > 1.0)])) if (sp & (br > 1.0)).any() else None),
+                "pitch": (float(np.mean((ap_ <= bp - 0.5)[sp & (bp > 1.0)])) if (sp & (bp > 1.0)).any() else None),
+                "n_roll": int((sp & (br > 1.0)).sum()), "n_pitch": int((sp & (bp > 1.0)).sum()), "draws": "spread only"},
         }
         rows[lab] = row
     doc = {"schema": "sn3-teach-read-v0", "source": str(d), "n_draw": nd, "rows": rows}

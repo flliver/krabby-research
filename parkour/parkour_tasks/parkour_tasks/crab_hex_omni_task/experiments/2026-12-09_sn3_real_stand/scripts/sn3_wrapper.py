@@ -22,8 +22,8 @@ What it models (SIM-MATCH rows 4-10, PLAN section 3; every number cites its row)
   cleared 10 s after its first trip raises ``stop_flag`` (a plant-driven stop). The L1 plant has no force stall: only
   the delay draws can trip (PLAN's known gap).
 * The modelled DRIVE PWM for current sense (row 20; AUDIT-TRAIL 21): fw3's error is to its T target, which the
-  runner's lead servo sets to out + dir x L and re-sends while the joint runs, so fw3 drives at about L (robot gate-1
-  pwm_max median 148 at L 150 on moves < 30 counts); the model holds L where the robot reads L less the travel
+  runner's lead servo sets to out + dir x L and re-sends while the joint runs, so fw3 drives at about L (moves.csv's
+  pwm_max median 148 at L 150, n 13 moves < 30 counts; the gate-1 per-move mean |pwm_fw| median is 147.8, 9 moves); the model holds L where the robot reads L less the travel
   since the last T line. 0 before the T write, then a 5-per-10-ms ramp to L
   (row 8) after a T-write latency, L while driven, 0 from the stop; ``driven`` = the T write + DRIVEN_AFTER_S
   (0.234 s, the robot's measured delay; row 20 said 0.12 s, Nick 2026-12-10) to the stop.

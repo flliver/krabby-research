@@ -6,22 +6,24 @@ Episode (PLAN section 3, SIM-MATCH rows 17-20; the same start as step 4's residu
   reset on the tilted table at the measured hover (per-env draws) -> 0.8 s settle -> the current-sense seeds (the
   sim's step U) -> the floor pads -> a 0.12-s pre-roll (the runner's builder and the shared function reset, boards
   send frames) -> [eval: N0, 1 s, network shadow with h_lim held at h_start, no goals, then reset + pre-roll again]
-  -> step N at 50 Hz net ticks: h_lim_k = min(h_start + 0.005 x 0.02 k, h_cmd); the runner's 1149 row
+  -> step N at 50 Hz net ticks: h_lim_k = min(h_start + 0.005 x 0.02 (k + 1), h_cmd) (step-first); the runner's 1149 row
   (sn3_obs.TorchRunnerObs); a_stand_k = q18(h_lim_k) + deadband(clamp(residual, +-1), 0.25), cams 0; each T line
   (every 0.109 s) sends the PREVIOUS tick's a_stand as goals to the lead servo (sn3_wrapper, L 150); an env's step N
-  ends T_end = 5 s after its h_lim reaches h_cmd, then J0 (PWM 0) -> [eval: the 60-s hold].
+  ends (h_cmd - h_start) / rate + T_end (5 s) from its first tick, then J0 (PWM 0) -> [eval: the 60-s hold].
 
 Executors per env: ``res0`` (residual 0), ``teacher`` (the privileged closed-loop teacher, Nick 2026-12-10: per-leg
 floor offset + homes ramped in over 1 s after each leg's touchdown + an integral on the tilt-induced hip-pivot heights
 once the belly is off the table, +-40 mm, gain 0.3 per T line), ``net`` (the student, StandForward = the ONNX).
 DAgger: every env-tick of step N is labelled with the teacher's residual at that state (pre-deadband, clamped +-1);
 beta 1 -> 0 over the first third (teacher-executed share), plus a fixed 5 % teacher and 5 % res0 control slice.
+Plant draws: 5 % nominal, 25 % fitted plant (--fit-plant-share, Nick 3b: the L1 cell's mass / kv / play, the rest
+spread), the rest the box.
 Rows (compacted E 0-206 + 399-1148, label hips/knees, phase) go to a reservoir; loss = phase-weighted MSE on the
 12 hip/knee entries (equal loss share per phase: hover / lift-off / rise / hold; weights capped at 20x), Adam 3e-4,
 clip 1.0, on actor.actor_backbone + scan_encoder + history_encoder (round 2).
 
     kit_run.sh <tmo> <out> sn3_train.py --mode train --iters 150 --num-envs 1024 [--smoke]
-    kit_run.sh <tmo> <out> sn3_train.py --mode eval --ckpt model.pt --n-nominal 16 --n-spread 112
+    kit_run.sh <tmo> <out> sn3_train.py --mode eval --ckpt model.pt --n-nominal 16 --n-fit 16 --n-spread 112
     kit_run.sh <tmo> <out> sn3_train.py --mode probe
 """
 from __future__ import annotations
@@ -216,6 +218,7 @@ def run(o, app_args, want, KIT) -> int:  # noqa: C901, PLR0915 - one linear Kit 
     dev = env.device
     maps = W.CountMaps(device=dev)
     qmap = R0.QMap(torch, dev)
+    H_Q_LO = float(qmap.lo)                  # the q table's lower end (0.70 m); QMap clamps h there
     sc = KIT.Scene(env, maps)
     obs_env, _ = env.reset()
     front = sc.calibrate_front()
@@ -261,7 +264,6 @@ def run(o, app_args, want, KIT) -> int:  # noqa: C901, PLR0915 - one linear Kit 
     servo = W.LeadServo(N, device=dev, seed=o.seed)
     isg = ISM.ISGenerator(N, dev, seed=o.seed + 7)
     tcs = ISM.TorchCS(N, dev)
-    b_in0, p_in0 = tcs.b_in.clone(), tcs.p_in.clone()
     bn = list(sc.robot.body_names)
     fem_ids = [bn.index(f"{l}_Femur") if f"{l}_Femur" in bn else bn.index(f"{l}_Hip") for l in W.LEGS]
     li = torch.arange(6, device=dev)
@@ -416,6 +418,11 @@ def run(o, app_args, want, KIT) -> int:  # noqa: C901, PLR0915 - one linear Kit 
         unl_max = torch.zeros((N, 6), device=dev)       # longest such run after the leg's touchdown
         tilt_abs_max = torch.zeros(N, device=dev)
         z_min_rel_top = torch.full((N,), float('inf'), device=dev)
+        hleg_lo_ticks = torch.zeros((N, 6), device=dev)   # step-N ticks with the teacher's h_leg below q's 0.70 m floor
+        hleg_min = torch.full((N, 6), float('inf'), device=dev)
+        act_ticks = torch.zeros(N, device=dev)
+        hip_out_end = torch.full((N, 6), float('nan'), device=dev)  # hip out counts at J0 (end of step N)
+        hip_cap_ticks = torch.zeros((N, 6), device=dev)    # step-N ticks with the hip goal on the 755 - L rising cap
 
         def track_legs(lf_x):
             nonlocal unl_run, unl_max, tilt_abs_max, z_min_rel_top
@@ -460,6 +467,10 @@ def run(o, app_args, want, KIT) -> int:  # noqa: C901, PLR0915 - one linear Kit 
             base = qmap(h_lim)
             h_leg = h_lim[:, None] + w * f_leg + I_cl
             qa = qmap(h_leg.reshape(-1)).reshape(N, 6, 12)
+            hleg_lo_ticks += (active[:, None] & (h_leg < H_Q_LO)).float()
+            hleg_min = torch.where(active[:, None], torch.minimum(hleg_min, h_leg), hleg_min)
+            act_ticks += active.float()
+            hip_cap_ticks += (active[:, None] & (servo.goal[:, :6] >= W.HIP_RISE_TOP - servo.L[:, :6] - 1e-3)).float()
             tact = torch.cat([qa[:, li, li], qa[:, li, 6 + li]], dim=1)
             tout = maps.action_to_out(tact) + home12 * torch.cat([w, w], dim=1)
             label = (maps.out_to_action(tout) - base).clamp(-1.0, 1.0)
@@ -516,6 +527,7 @@ def run(o, app_args, want, KIT) -> int:  # noqa: C901, PLR0915 - one linear Kit 
             ending = active & (tn >= t_end_env)
             if bool(ending.any()):
                 paused_at_end |= ending[:, None] & (servo.state == W.PAUSED)
+                hip_out_end = torch.where(ending[:, None], servo.out[:, :6], hip_out_end)
                 servo.state = torch.where(ending[:, None], torch.full_like(servo.state, W.IDLE), servo.state)
                 servo.pwm = torch.where(ending[:, None], torch.zeros_like(servo.pwm), servo.pwm)
                 active = active & ~ending
@@ -532,6 +544,8 @@ def run(o, app_args, want, KIT) -> int:  # noqa: C901, PLR0915 - one linear Kit 
                     "lab_hip_samples": (torch.stack(lab_hip_all, dim=1) if lab_hip_all else None),
                     "paused_at_end": paused_at_end.clone(), "unl_max_N": unl_max.clone(), "tilt_abs_max_N": tilt_abs_max.clone(),
                     "corner_gap_min_N": z_min_rel_top.clone(),
+                    "hleg_lo_ticks": hleg_lo_ticks, "hleg_min": hleg_min, "act_ticks": act_ticks,
+                    "hip_out_end": hip_out_end, "hip_cap_ticks": hip_cap_ticks,
                     "I_cl": I_cl, "t_td": t_td, "e83_samples": torch.stack(e83_rows, dim=1),
                     "lf_samples": torch.stack(lf_rows, dim=1), "label_end": label_end})
         a2 = torch.stack(a_net_first2, dim=1)                                       # (N, T, 6) hips
@@ -637,7 +651,12 @@ def run(o, app_args, want, KIT) -> int:  # noqa: C901, PLR0915 - one linear Kit 
                "corner_gap_min_in_all": c(res["corner_gap_min_all"] / IN),
                "t_end_N_s": c((res["h_cmd"] - res["h_start"]) / float(o.rate) + float(o.t_end)),
                "lab_hip_min": c(res["lab_hip_min"]), "phase_ticks": c(res["phase_ticks"]),
-               "t_touchdown_s": c(res["t_td"]), "I_cl_end_m": c(res["I_cl"])}
+               "t_touchdown_s": c(res["t_td"]), "I_cl_end_m": c(res["I_cl"]),
+               "teacher_hleg_below_q_floor": {"what": "the teacher's per-leg height h_lim + w f_leg + I_cl below q's 0.70 m floor (QMap clamps it there): step-N ticks per env x leg (FL..RR), the active-tick count, the per-leg minimum h_leg (m); computed for every env whoever executes (host train-check item 1)", "q_floor_m": H_Q_LO,
+                                              "ticks": c(res["hleg_lo_ticks"]), "active_ticks": c(res["act_ticks"]),
+                                              "hleg_min_m": c(res["hleg_min"])},
+               "hip_headroom": {"what": "hip out counts at J0 per env x leg (FL..RR), headroom = (755 - L) - out, and step-N ticks with the hip goal on the rising cap (host train-check item 2)", "cap": c(W.HIP_RISE_TOP - servo.L[0, :6]),
+                                "hip_out_end": c(res["hip_out_end"]), "cap_ticks": c(res["hip_cap_ticks"])}}
         n0r = res["n0_resid"]
         rec["n0_band"] = {"what": "a_stand - q18(h_start) per joint over the first 1 s of N0 (motors off, h_lim held at "
                                   "h_start), net envs", "joints": list(W.JOINTS),
