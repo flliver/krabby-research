@@ -178,7 +178,8 @@ def run(o, app_args, want, KIT) -> int:  # noqa: C901 - one linear Kit script
     combos = [(c, d) for c in cells for d in designs]
     if o.combos:
         lst = json.loads(Path(o.combos).read_text())
-        combos = [({k: float(v) for k, v in c.items() if k != "clear"}, [float(x) for x in c["clear"]]) for c in lst]
+        combos = [({k: ([float(x) for x in v] if isinstance(v, list) else float(v)) for k, v in c.items() if k != "clear"},
+                   [float(x) for x in c["clear"]]) for c in lst]
         cells = [c for c, _ in combos]
         designs = [d for _, d in combos]
     N = len(combos) * int(o.reps)
@@ -205,8 +206,11 @@ def run(o, app_args, want, KIT) -> int:  # noqa: C901 - one linear Kit script
 
     # ------------------------------------------------------------------ per-env draws (the plant knobs of the cell)
     mass = torch.tensor([c["mass"] for c in env_cell], device=dev)
-    kv = torch.tensor([c["kv"] for c in env_cell], device=dev)[:, None].expand(N, 6)
-    play = torch.tensor([c["play"] for c in env_cell], device=dev)[:, None].expand(N, 6)
+    def per_leg(key):   # a cell value is one number (all legs) or six (FL FR ML MR RL RR)
+        return torch.tensor([(c[key] if isinstance(c[key], list) else [c[key]] * 6) for c in env_cell], device=dev)
+
+    kv = per_leg("kv")
+    play = per_leg("play")
     draws = {"kv": kv, "ratio": torch.ones(N, 6), "zeta_h": torch.full((N, 6), 0.5), "zeta_k": torch.full((N, 6), 0.5),
              "play_h": play, "play_k": play, "home_h": torch.zeros(N, 6), "home_k": torch.zeros(N, 6),
              "yaw": torch.full((N, 6), 27.0), "cam": sc.cam_angles(torch.zeros(N, 6))}

@@ -1,7 +1,8 @@
 # sn3 step 4 — the sim-real plant (SIM-MATCH L1) and the §2 replay of the 12-07 stand-up
 
-Status 2026-12-10 01:30: **the §2 table passes at the soft edge of the stated ranges, except one stall-driven joint-up on
-the band edge; the current-sense traces do not pass their per-leg band. This is a brief §5 stop: Nick decides.**
+Status 2026-12-10 01:35: **the §2 table passes at the soft edge of the stated ranges except one stall-driven joint-up on
+the band edge (FLHL@5, 0.46-0.50 of the robot's time); with per-leg spring kv (inside row 11's 4-8 kN/m) the
+current-sense medians match on 14 of 18 leg-ups, and gate time fails +-20 %. Brief §5 stop: Nick decides (section 6).**
 
 Raw runs (git-ignored): `parkour/outputs/omni_plan/sn3_real/replay_*` in the main checkout (`replay.json`,
 `cs_series.npz`, `kit.log`). Small results are copied here.
@@ -83,12 +84,34 @@ robot pooled 0.198; the F_m / F_rated shortcut gives 0.12 and reads 0.3 low thro
 Knee: not identifiable from this replay (robot: 4 gated knee leg-ups; sim knee u does not respond: -0.07 at a 1,
 -0.04 at 0.12).
 
+## 3b. Per-leg spring kv (sens3 -> verify4)
+
+Row 11's spring is per leg; kv was uniform above. Floors and per-leg kv (4-8 kN/m) fitted jointly (sens3: +2 kN/m and
++0.5 in per leg around two bases, 4 reps), verified with n 8 at a_type hip 0.19:
+
+| plant (159.3 kg) | §2 table | CS medians outside +-0.15 (of 18) | t_gate fails |
+|---|---|---|---|
+| play 7, kv FL..RR 4.0 4.0 4.0 4.0 4.0 5.5 kN/m, clear 0.24 1.56 2.50 2.13 1.04 0.00 in | all rows but FLHL@5 0.477 | 4: MR@5 (-0.26 vs -0.46), RR@5 (+0.15 vs +0.38), MR@6 (-0.25 vs -0.40), ML@4 (robot never fully gated) | 11 |
+| play 3.5, kv 4.25 4.0 4.0 4.0 5.8 7.3, clear 1.29 2.19 2.50 2.50 2.50 1.12 | all rows but FLHL@5 0.488 | 5 | 12 |
+| play 3.5, kv 4.0 all, clear 1.84 2.26 2.50 0.88 0.84 1.83 (gaps-only fit) | all rows but FLHL@5 0.472 | 10 | 11 |
+
+Per-leg medians sim / robot for the first row, ups 4 / 5 / 6: FL +0.16/+0.09, +0.02/-0.10, +0.08/+0.03; FR -0.41/-0.40,
+-0.32/-0.24, -0.32/-0.23; ML -0.35/none, -0.33/-0.33, -0.27/-0.37; MR -0.34/-0.36, -0.26/-0.46, -0.25/-0.40;
+RL -0.04/+0.08, -0.12/-0.02, -0.09/-0.06; RR +0.22/+0.18, +0.15/+0.38, +0.19/+0.30. Corners above middles on both
+sides; downs below air.
+
 ## 4. PWM-150 point (robot side, `pwm150_robot.json`)
 
 C SEEK at 150 (fw2, air, in): hips 0.05-0.33; knees 0.08-1.3 (the stroke's gate-1 frames include the curl end stop,
 so the end-stop stall inflates some knees). Loaded L 150 on fw3: RRHL 1.5 (saturated, u 1.11) at RUN-SU up 6 and 0.66
 on the 12-07 morning run; FLHL 0.98 / 0.53. L 110 loaded rises for comparison: RRHL 0.76, FLHL / RLHL 0.47, FRHL 0.26,
 MLHL 0.0, MRHL 0.1. The sim side comes with the residual-0 stream.
+
+## 6. The decision (asked 2026-12-10)
+
+Accept this L1 (the first row of 3b) with FLHL@5's stall time and the current-sense residuals documented, or add an
+L2 stall model first, or stop. Also: the driven-clock start (row 20: +0.12 s; robot frames: about 0.22-0.27 s) and the
+knee a_type (not identifiable here).
 
 ## 5. Not done yet
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""sn3 step 4: joint fit of SIM-MATCH's two FITTED knobs -- row 17's six per-leg floors (toe clearance at the hover, in)
-and section 2's sim-only IS gain a_type (hip) -- to the 12-07 stand-up.
+"""sn3 step 4: joint fit to the 12-07 stand-up of SIM-MATCH's FITTED knobs -- row 17's six per-leg floors (toe clearance
+at the hover, in) and section 2's sim-only IS gain a_type (hip) -- plus, where the run perturbs them, row 11's per-leg
+series spring kv inside its stated 4-8 kN/m (setting a row's value inside its range).
 
 Input: a replay dir from ``sn3_replay.py --combos`` where each plant cell has a base clearance vector and six
 single-leg +STEP perturbations (several reps each; the run's cs_series.npz has F_m / F_rated at a_type 1).
@@ -43,6 +44,7 @@ LEGS = TR.LEGS
 UPS = ("up 4", "up 5", "up 6")
 W_U = 1 / 0.10
 CLEAR_LO, CLEAR_HI = 0.0, 2.5
+KV_LO, KV_HI = 4.0, 8.0          # kN/m, SIM-MATCH row 11
 
 
 def main(argv=None) -> int:
@@ -59,55 +61,70 @@ def main(argv=None) -> int:
     u_keys = [(n, l) for n in UPS for l in LEGS]
     u_r = np.array([robot["stats"][n][l]["u_hip"] if robot["stats"][n][l]["u_hip"] is not None else np.nan
                     for n, l in u_keys])
-    # group envs: plant cell -> clear design -> env ids
+    # group envs: plant cell (all but clear / kv) -> parameter vector (clear 6 in, kv 6 kN/m) -> env ids
+    def pvec(cell):
+        kv = cell["kv"] if isinstance(cell["kv"], list) else [cell["kv"]] * 6
+        return list(cell["clear"]) + [x / 1000.0 for x in kv]
+
     groups = {}
     for e, cell in enumerate(rec["env_cell"]):
-        pk = json.dumps({k: v for k, v in cell.items() if k != "clear"}, sort_keys=True)
-        groups.setdefault(pk, {}).setdefault(json.dumps(cell["clear"]), []).append(e)
+        pk = json.dumps({k: v for k, v in cell.items() if k not in ("clear", "kv")}, sort_keys=True)
+        groups.setdefault(pk, {}).setdefault(json.dumps(pvec(cell)), []).append(e)
+    lo = np.array([CLEAR_LO] * 6 + [KV_LO] * 6)
+    hi = np.array([CLEAR_HI] * 6 + [KV_HI] * 6)
+    names = [f"clear_{l}" for l in LEGS] + [f"kv_{l}" for l in LEGS]
     out = []
     for pk, designs in groups.items():
         dk = list(designs)
-        clears = [np.array(json.loads(k)) for k in dk]
-        # the base = the design every other one differs from in exactly one leg
-        base_i = max(range(len(dk)), key=lambda i: sum(int((np.abs(c - clears[i]) > 1e-9).sum() == 1) for c in clears))
-        base = clears[base_i]
+        P = [np.array(json.loads(k)) for k in dk]
+        base_i = max(range(len(dk)), key=lambda i: sum(int((np.abs(c - P[i]) > 1e-9).sum() == 1) for c in P))
+        base = P[base_i]
 
         def obs(i):
             envs = designs[dk[i]]
             y = np.median(np.stack([FF.sim_y(rec, e) for e in envs]), axis=0)
-            ck = json.dumps(json.loads(pk) | {"clear": json.loads(dk[i])}, sort_keys=True)
-            st = sim[ck]
+            st = sim[json.dumps(rec["env_cell"][envs[0]], sort_keys=True)]
             f = np.array([st[n][l]["f_over_hip"] if st[n][l]["f_over_hip"] is not None else np.nan for n, l in u_keys])
             return y, f
 
         y0, f0 = obs(base_i)
-        Jy = np.zeros((14, 6))
-        Jf = np.zeros((18, 6))
-        for i, c in enumerate(clears):
+        npar = len(base)
+        Jy = np.zeros((14, npar))
+        Jf = np.zeros((18, npar))
+        free = np.zeros(npar, dtype=bool)
+        for i, c in enumerate(P):
             if i == base_i:
                 continue
             diff = c - base
-            leg = int(np.argmax(np.abs(diff)))
-            step = float(diff[leg])
+            if int((np.abs(diff) > 1e-9).sum()) != 1:
+                continue
+            k = int(np.argmax(np.abs(diff)))
+            step = float(diff[k])
             y, f = obs(i)
-            Jy[:, leg] = (y - y0) / step
-            Jf[:, leg] = np.nan_to_num((f - f0) / step)
+            Jy[:, k] = (y - y0) / step
+            Jf[:, k] = np.nan_to_num((f - f0) / step)
+            free[k] = True
         ok = ~np.isnan(u_r) & ~np.isnan(f0)
         w_y = np.array([FF.W_GAP] * 12 + [FF.W_TILT] * 2)
-        dlt = np.zeros(6)
+        lo_d = np.where(free, lo - base, -1e-12)
+        hi_d = np.where(free, hi - base, 1e-12)
+        dlt = np.zeros(npar)
         a = 0.15
-        for _ in range(30):
+        for _ in range(40):
             f = f0 + Jf @ dlt
             a = float(np.dot(f[ok], u_r[ok]) / max(np.dot(f[ok], f[ok]), 1e-9))
             A = np.vstack([w_y[:, None] * Jy, W_U * a * Jf[ok]])
             b = np.concatenate([w_y * (y_r - y0), W_U * (u_r[ok] - a * f0[ok])])
-            dlt = lsq_linear(A, b, bounds=(CLEAR_LO - base, CLEAR_HI - base)).x
+            dlt = lsq_linear(A, b, bounds=(lo_d, hi_d)).x
         y_fit = y0 + Jy @ dlt
         f_fit = f0 + Jf @ dlt
         cost = lambda yy, ff, aa: float(((w_y * (yy - y_r)) ** 2).sum() + ((W_U * (aa * ff[ok] - u_r[ok])) ** 2).sum())
         a0 = float(np.dot(f0[ok], u_r[ok]) / max(np.dot(f0[ok], f0[ok]), 1e-9))
-        out.append({"cell": json.loads(pk), "base_clear_in": base.round(3).tolist(),
-                    "clear_fit_in": (base + dlt).round(3).tolist(), "a_hip_fit": a, "a_hip_at_base": a0,
+        fit = base + dlt
+        out.append({"cell": json.loads(pk), "free": [n for n, fr in zip(names, free) if fr],
+                    "base": dict(zip(names, base.round(3).tolist())),
+                    "clear_fit_in": fit[:6].round(3).tolist(), "kv_fit_n_per_m": (fit[6:] * 1000).round(0).tolist(),
+                    "a_hip_fit_on_force": a, "a_hip_at_base_on_force": a0,
                     "cost_base": cost(y0, f0, a0), "cost_fit": cost(y_fit, f_fit, a),
                     "pred_gaps": y_fit[:12].round(2).tolist(), "pred_tilt_fw": y_fit[12:].round(2).tolist(),
                     "pred_u_hip": {f"{n}/{l}": round(a * float(f_fit[k]), 3) for k, (n, l) in enumerate(u_keys) if ok[k]},
@@ -119,8 +136,9 @@ def main(argv=None) -> int:
     if o.out:
         Path(o.out).write_text(json.dumps(res, indent=1) + "\n")
     for r in out:
-        print(f"{r['cell']} cost {r['cost_base']:.1f}->{r['cost_fit']:.1f} a_hip {r['a_hip_at_base']:.3f}->"
-              f"{r['a_hip_fit']:.3f} clear {r['clear_fit_in']} gaps {r['pred_gaps']} tilt {r['pred_tilt_fw']}")
+        print(f"{r['cell']} free {len(r['free'])} cost {r['cost_base']:.1f}->{r['cost_fit']:.1f} a(force) "
+              f"{r['a_hip_at_base_on_force']:.3f}->{r['a_hip_fit_on_force']:.3f} clear {r['clear_fit_in']} kv "
+              f"{r['kv_fit_n_per_m']} gaps {r['pred_gaps']} tilt {r['pred_tilt_fw']}")
         print("    u pred", r["pred_u_hip"])
     print("    u robot", out[0]["robot_u_hip"])
     return 0
