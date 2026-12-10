@@ -1,6 +1,6 @@
 """fw3 round 9 docs (HOST_REVIEW_8.md): item 1's sentence in SETUP.md and the jog_hold module
-docstring, and item 3's lost-H text (SETUP.md's menu keys, the SPACE comment, the SDK's two log
-lines and the hold docstrings).
+docstring, item 3's lost-H text (SETUP.md's menu keys, the SPACE comment, the SDK's two log
+lines and the hold docstrings), and DECISIONS.md §17.
 
 ``PINS`` is the table, so a mutation run can remove each sentence in turn from a copy of the
 docs. Point the test at the copy with ``FW3_ROUND9_DOCS_DIR`` (a directory holding any of
@@ -101,6 +101,15 @@ PINS = [
     ("krabby_mcu.py", "send_command_joints_hold", "False when the write came back short (no exception): the H may not have reached the boards", "3 hold docstring short"),
     ("krabby_mcu.py", "send_command_joints_hold", "False too when the port is closed: no H was written.", "3 hold docstring closed"),
     ("jog_hold.py", "hold_all", "the H may not have reached the boards, and the firmware keeps the last J", "3 hold_all docstring"),
+    # DECISIONS §17
+    ("DECISIONS.md", "s17", "| 1 (S8-2 medium) |", "s17 row 1"),
+    ("DECISIONS.md", "s17", "| 2 (M8-1 medium, C3 medium, S8-1 minor; a host decision) |", "s17 row 2"),
+    ("DECISIONS.md", "s17", "**One path is slower than 683360fe, on purpose.** A run, a lost `H`, FRONT silent, every hall hip reading home, then `0`", "s17 the slower path"),
+    ("DECISIONS.md", "s17", "**M8-1(b) is equivalent.**", "s17 M8-1(b)"),
+    ("DECISIONS.md", "s17", "§16's sentence \"`K`, `V`, `0` and `9` send the stop frame first\" is replaced by item 2", "s17 the deviation amended"),
+    ("DECISIONS.md", "s17", "§16's reading of item 1, \"the boards got no `H`\", is not exact", "s17 the reading corrected"),
+    ("DECISIONS.md", "s17", "HOST_REVIEW_7.md's \"since the H changed nothing on the boards\" (its line 101) was the host's own wording", "s17 HOST_REVIEW_7's wording"),
+    ("DECISIONS.md", "s17", "| S-7 | Still DEFERRED", "s17 S-7 deferred"),
 ]
 
 
@@ -130,3 +139,10 @@ def test_the_old_lost_h_wording_is_gone():
     assert "send the stop frame first" not in keys
     assert "and leaves the joints as they were" not in keys
     assert "K, V, 0 and 9 send the stop frame first" not in _source("__main__.py")
+
+
+def test_every_section_17_row_is_there():
+    s17 = _section_17()
+    for item in range(1, 6):
+        assert f"| {item} (" in s17, item
+    assert "## 16." not in s17  # §17 is the last section and §16 is before it
