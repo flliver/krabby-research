@@ -33,6 +33,7 @@ from firmware.krabby_mcu import (
     CAL_DEFAULT_PWM,
     CAL_PWM_MAX,
     CAL_PWM_MIN,
+    HOST_CAL_DEFAULT_PWM,
     JOINT_GROUP_NAMES,
     LEG_NAMES,
     build_calibrate_command,
@@ -540,12 +541,12 @@ class TestCalibrateDialogCurlOnlyBox:
         dialog, _ = build_dialog()
         dialog._curl_only_var.set(True)
         dialog._on_start()
-        assert dialog.result == CalibrationChoice(CAL_DEFAULT_PWM, "SEEK")
+        assert dialog.result == CalibrationChoice(HOST_CAL_DEFAULT_PWM, "SEEK")
 
     def test_unticked_start_yields_the_full_run(self, build_dialog):
         dialog, _ = build_dialog()
         dialog._on_start()
-        assert dialog.result == CalibrationChoice(CAL_DEFAULT_PWM, None)
+        assert dialog.result == CalibrationChoice(HOST_CAL_DEFAULT_PWM, None)
 
     def test_cancel_with_box_ticked_returns_nothing(self, build_dialog):
         dialog, _ = build_dialog()
@@ -560,7 +561,7 @@ class TestCalibrateDialogCurlOnlyBox:
         second, _ = build_dialog()
         assert second._curl_only_var.get() is False
         second._on_start()
-        assert second.result == CalibrationChoice(CAL_DEFAULT_PWM, None)
+        assert second.result == CalibrationChoice(HOST_CAL_DEFAULT_PWM, None)
 
 
 class TestCalibrateDialogLegBoxes:
@@ -580,7 +581,7 @@ class TestCalibrateDialogLegBoxes:
     def test_untouched_start_sends_the_bare_run(self, build_dialog):
         dialog, _ = build_dialog()
         dialog._on_start()
-        assert dialog.result == CalibrationChoice(CAL_DEFAULT_PWM, None, None)
+        assert dialog.result == CalibrationChoice(HOST_CAL_DEFAULT_PWM, None, None)
 
     def test_unticking_legs_builds_the_leg_list(self, build_dialog):
         dialog, _ = build_dialog()
@@ -590,7 +591,7 @@ class TestCalibrateDialogLegBoxes:
         assert dialog.result.legs == ("FL", "RR")
         assert build_calibrate_command(
             dialog.result.pwm, dialog.result.passes, dialog.result.legs
-        ) == "C FL,RR 128"
+        ) == "C FL,RR 150"
 
     def test_no_leg_ticked_is_refused(self, build_dialog):
         dialog, _ = build_dialog()
