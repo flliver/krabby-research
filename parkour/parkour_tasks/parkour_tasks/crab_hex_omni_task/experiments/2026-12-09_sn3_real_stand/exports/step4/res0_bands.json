@@ -844,6 +844,7 @@
     0.0,
     0.0
    ],
+   "status": "reference",
    "what": "re-drive trips (re-drives that tripped again); re-drives sent are not counted (sn3_wrapper stats['redrives'])"
   },
   "clamps_total": {

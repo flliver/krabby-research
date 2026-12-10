@@ -218,3 +218,9 @@ from 93128968 (contains dcb270af). Nothing pushed or merged; nothing touches the
   step4_keys.json 37233ed2a33785eb (supersede the 4eb3850f pins; numbers identical to 88ff630d). Owed: the FYI to Nick
   (clamps, MR / RR headroom, with the far-hip context), REPORT item 15 (5 teacher stops it 4/6/30/53/54, net stops
   82/94/100/121/124/126 by it 138, 0 res0), the eval smoke (model_200, small N, --n-fit 2, --hold 2) before the eval.
+- 2026-12-10 host check of eee9551b: a defect in my builder edit (the inserted `if k == "redrives_total"` became the
+  head of the if/elif chain, so redrives_total lost status "reference"; my check compared numbers only). Fixed; the
+  check now diffs key paths: vs 4eb3850f only /bands/redrives_total/what added; vs 88ff630d /reader/imu_stop removed,
+  /reader/early_end, /reader/angle_rule, /not_a_stop, /pooled_notes/*, /bands/redrives_total/what added; no
+  non-string change in res0_bands.json or step4_keys.json. Re-pinned res0_bands.json ae9262fc70b90aaa, step4_keys.json
+  f40db6c1f9b23cd4 (supersede the eee9551b pins).

@@ -212,7 +212,7 @@
  },
  "res0_bands": {
   "file": "res0_bands.json",
-  "sha256": "5437bc8131afa227ac558b16b616661882dae04a0ba6fc9471013119f0cd61e3",
+  "sha256": "ae9262fc70b90aaa04a764932e43db0d002709b3157789abf3f1589382a4a015",
   "status": "Nick 2026-12-10 round 3b (band set), Nick 2026-12-10 round 3b-2 (first-jump E edges, ML c reference, gap top)",
   "triggers": [
    "gap_mean_in",

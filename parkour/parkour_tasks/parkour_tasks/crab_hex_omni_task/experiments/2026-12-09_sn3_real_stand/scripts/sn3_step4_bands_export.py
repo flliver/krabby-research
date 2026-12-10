@@ -28,11 +28,11 @@ def main() -> int:
         b = dict(b)
         if k in trig:
             b["status"] = "8b trigger: see eightb.quantities." + k
+        elif b.get("status") in (None, "reference"):
+            b["status"] = "reference"
         if k == "redrives_total":
             b["what"] = ("re-drive trips (re-drives that tripped again); re-drives sent are not counted (sn3_wrapper "
                          "stats['redrives'])")
-        elif b.get("status") in (None, "reference"):
-            b["status"] = "reference"
         bands[k] = b
     doc = {
         "schema": "sn3-res0-bands-v2",
