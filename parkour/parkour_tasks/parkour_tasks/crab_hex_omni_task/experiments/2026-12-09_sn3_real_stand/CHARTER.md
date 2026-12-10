@@ -55,3 +55,23 @@ from 93128968 (contains dcb270af). Nothing pushed or merged; nothing touches the
   clr beats res0 by >= 0.5 deg on 91 % (roll) / 100 % (pitch) of draws where res0 tilts > 1 deg. F5 deadband
   reachability: PASS at 0.25 (no deadband question). clr costs ~1.8 pauses per run (res0 0.09), no plant stops.
   First clr version used raw femur z (mount offsets), diverged; fixed to the tilt-only height (R p - p).
+- 2026-12-10 round 2 (Nick, AskUserQuestion in the job session): teacher = closed loop + touchdown ramp; warm start =
+  H19 SH model_5000 (3cdde4bf; sim S1 = H19 TDR a3b201c1 walker spec; h0 0.9134 = the step-4 q(h) anchor, so q(h) and
+  maps are unchanged and no host notice is needed); trainable = backbone + scan encoder + history encoder (estimator,
+  priv encoder frozen); eval gates adopted as proposed (level: per axis, student |tilt| over the hold's last 1 s
+  <= control - 0.5 deg in >= 75 % of episodes where the residual-0 control tilts > 1 deg on that axis; belly within
+  +-1 in of the command in >= 90 %; leg unloaded >= 0.5 s after touchdown in <= 2 %; 0 falls; 0 policy-caused stops,
+  plant stops no worse than control; no onset crouch); floor offsets fit +-25 mm per leg; row weights = equal loss
+  share per phase (hover / lift-off / rise / hold), capped 20; command range (2.0, 4.0) in. Deadband stays 0.25 (the
+  pre-GPU teacher test passed through it).
+- 2026-12-10 10:55 step 5 pre-GPU smoke PASS (results/step5_smoke/, results/step5_probe/): sn3_train.py (one episode
+  loop for train / eval / N0 / goldens; DAgger with the round-2 teacher), sn3_obs.py (runner builder: torch from
+  frames + an independent numpy LineRunner from fw3 lines), sn3_net.py (StandForward = the ONNX), sn3_export.py.
+  Dose: E 83-88 driven+loaded -0.01 vs driven+unloaded -0.40 (per leg +0.15..+0.49); the network's copy keeps
+  E 83-88 (current + 10 history frames) and zeroes E 65-82; cams E 17-28 = 0 (= home, probe); teacher hip
+  correction vs floor offset Spearman 0.89, sign agreement 99 % (|f| > 30 mm); deadband 0.25, limiter 0.005 m/s
+  logged; loaded start delay mean 0.37 s; pauses 0.021 per loaded start, far-hip share 0.96 (robot: L110 1 trip
+  in 370 loaded starts, far hips >= 0.5 s breakaway 21-36 %: reported, not asserted); 0 onset crouch, 0
+  saturation. Teacher in the 50-Hz path: pitch 0.1-0.2 deg vs res0 4.5 deg. Eval -> goldens -> ONNX chain on the
+  smoke checkpoint: runner rows from lines vs sim 1.7e-6, ONNX vs torch CPU 5e-6, opset 17. 72 s/iter at 1024 envs.
+  Envelope clamps and pause windows fire in every rollout (clamps / pauses counted per env, smoke + train logs).

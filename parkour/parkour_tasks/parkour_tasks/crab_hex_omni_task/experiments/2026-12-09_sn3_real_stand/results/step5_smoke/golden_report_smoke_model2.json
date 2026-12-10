@@ -1,0 +1,75 @@
+{
+ "n_sequences": 4,
+ "n_ticks": 50,
+ "max_abs": {
+  "obs_runner_vs_sim": 1.7285346984863281e-06,
+  "a_net_onnx_vs_torch_cpu": 5.245208740234375e-06,
+  "a_stand_vs_sim": 1.7285346984863281e-06,
+  "info_a_net_cpu_vs_sim_gpu": 1.0728836059570312e-05
+ },
+ "per_seq": [
+  {
+   "seq": 0,
+   "obs_runner_vs_sim": 5.364418029785156e-07,
+   "a_net_onnx_vs_torch_cpu": 5.245208740234375e-06,
+   "a_stand_vs_sim": 5.364418029785156e-07,
+   "info_a_net_cpu_vs_sim_gpu": 7.867813110351562e-06,
+   "n_lines": 1310
+  },
+  {
+   "seq": 1,
+   "obs_runner_vs_sim": 4.76837158203125e-07,
+   "a_net_onnx_vs_torch_cpu": 4.76837158203125e-06,
+   "a_stand_vs_sim": 1.3113021850585938e-06,
+   "info_a_net_cpu_vs_sim_gpu": 1.0728836059570312e-05,
+   "n_lines": 1311
+  },
+  {
+   "seq": 2,
+   "obs_runner_vs_sim": 1.7285346984863281e-06,
+   "a_net_onnx_vs_torch_cpu": 4.76837158203125e-06,
+   "a_stand_vs_sim": 1.7285346984863281e-06,
+   "info_a_net_cpu_vs_sim_gpu": 7.62939453125e-06,
+   "n_lines": 1311
+  },
+  {
+   "seq": 3,
+   "obs_runner_vs_sim": 6.556510925292969e-07,
+   "a_net_onnx_vs_torch_cpu": 5.245208740234375e-06,
+   "a_stand_vs_sim": 9.5367431640625e-07,
+   "info_a_net_cpu_vs_sim_gpu": 9.298324584960938e-06,
+   "n_lines": 1311
+  }
+ ],
+ "pass_1e-5": true,
+ "golden_values": "obs = the numpy LineRunner row from the lines (float32); a_net = the torch CPU float32 forward on it; a_stand from that a_net; the sim ran the same net on the GPU (TF32), its a_net differs by info_a_net_cpu_vs_sim_gpu",
+ "onnx": {
+  "path": "/tmp/claude-1000/s/855379679479/scratchpad/exp_smoke/stand_net.onnx",
+  "sha256": "1a9b57e384fb7d05d7adbf47c380265e13d1bcceddc5765426dfaa6ad2a412a5",
+  "opset": 17,
+  "inputs": [
+   [
+    "obs",
+    [
+     "batch",
+     1149
+    ]
+   ]
+  ],
+  "outputs": [
+   [
+    "a_net",
+    [
+     "batch",
+     18
+    ]
+   ]
+  ]
+ },
+ "ckpt": {
+  "path": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/sn3_real/t_smoke2/model_2.pt",
+  "sha256": "eeca1ebba81e16a21b17728c2717eb92e668e73c47439757a891e7b017881635",
+  "iter": 2
+ },
+ "eval_dir": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/sn3_real/e_smoke"
+}
