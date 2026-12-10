@@ -49,7 +49,7 @@ H0 = 0.9134                           # hw1124 settled root height = the E 15 an
 KNEE_SWITCH_COUNT = 785               # the knee map's count frame: k = out + 785 - S[leg]
 ROD_SCALE = 0.25                      # rad per action unit (hip and knee)
 
-# refit v4 (copy; test_sn3_maps pins it to crab_hex_dimensions.HW_FIT_2026_11_24)
+# refit v4 (copy; export() pins it to crab_hex_dimensions.HW_FIT_2026_11_24)
 FIT = {"a_f": 6.7296, "dp": -3.18149, "uA": 0.678564, "zA": 6.69509, "Lh0": 5.16579, "hip_cpm": 5.27336,
        "r": 3.44963, "dk": 17.0837, "D": 17.1406, "b0": 19.5308}
 KNEE_CPM = 5.33
@@ -154,8 +154,16 @@ LOADED_POINTS = (
     ("Q up4", 25.125, (507, 495, 549, 521, 528, 535), (279, 290, 297, 304, 321, 330)),
     ("Q up5", 25.9375, (530, 517, 568, 544, 555, 566), (290, 299, 307, 317, 340, 344)),
 )
-#: SIM-MATCH row 3: RUN-SU's up-6 GOALS, means per joint type (standup-climb.json increment 6)
+#: the order of the six values in LOADED_POINTS' hips / knees (belly_gaps.csv column order)
+POINT_LEG_ORDER = ("FL", "ML", "RL", "FR", "MR", "RR")
+#: knee strokes S by leg name (climb_file.py:88, the table the runner uses; FR / MR are the boards' pre-swap values,
+#: kept for the run: IO-MAP:53, SIM-MATCH row 14). k = out + 785 - S[leg]. Must equal sn3_wrapper.S_KNEE.
+S_KNEE = {"FL": 777, "FR": 790, "ML": 792, "MR": 807, "RL": 797, "RR": 812}
+LEGS_SIM = ("FL", "FR", "ML", "MR", "RL", "RR")
+#: SIM-MATCH row 3: RUN-SU's up-6 GOALS, means per joint type (standup-climb.json increment 6), robot OUT frame
+#: (knee goals per leg 290 296 317 318 341 350 out; their k-frame mean = 318.7 + mean(785 - S) = 307.87)
 UP6_GOAL_MEAN = (543.7, 318.7)
+UP6_KNEE_GOAL_MEAN_K = UP6_GOAL_MEAN[1] + (KNEE_SWITCH_COUNT - sum(S_KNEE.values()) / 6.0)   # 307.87
 ROW3_TOL = (15.0, 8.0)
 ROW3_ROOT_M = 0.597 + 0.159 + 0.056   # 0.812 (table 23.5 + belly-root + mean gap 2.19 in), SIM-MATCH row 3
 ENVELOPE_HIP_MAX_L150 = 605.0
@@ -184,13 +192,15 @@ def fit_q(K=None) -> dict:
     rows = []
     for label, belly, hips, knees in LOADED_POINTS:
         th = hip_angle_rad(np.array(hips, float))
-        tk = knee_angle_left_rad(np.array(knees, float))
+        k_map = knee_k_from_out(np.array(knees, float), [S_KNEE[l] for l in POINT_LEG_ORDER])   # robot out -> map k
+        tk = knee_angle_left_rad(k_map)
         u, z = K.toe_uz(th, tk)
         hg = K.h_geom(th, tk)
         rows.append(dict(label=label, belly_in=belly, h_meas=belly * IN + BELLY_BELOW_ROOT_M, u_mean=float(np.mean(u)),
                          h_rigid_mean=float(np.mean(hg)), rigid_toe_dev_in=[round(float(x), 3) for x in
                                                                               (hg - np.mean(hg)) / IN],
-                         hip_mean=float(np.mean(hips)), knee_mean=float(np.mean(knees))))
+                         hip_mean=float(np.mean(hips)), knee_out_mean=float(np.mean(knees)),
+                         knee_k_mean=float(np.mean(k_map))))
     h = np.array([r["h_meas"] for r in rows])
     d = np.array([r["h_rigid_mean"] for r in rows]) - h
     u = np.array([r["u_mean"] for r in rows])
@@ -235,19 +245,63 @@ def q_interp(h, table):
     return np.interp(hc, th, tqh), np.interp(hc, th, tqk)
 
 
+def knee_out_per_leg(k):
+    """Robot knee OUT counts per leg (FL FR ML MR RL RR) for map count k: out = k - 785 + S[leg]."""
+    return [float(k) - KNEE_SWITCH_COUNT + S_KNEE[l] for l in LEGS_SIM]
+
+
 def row3_gate(table) -> dict:
+    """SIM-MATCH row 3 in ONE frame per joint: hips in out counts (no S); knees in map k against the k-frame mean of
+    the up-6 goals, and (the same check) the six legs' out counts against the out-frame mean 318.7."""
     qh, qk = q_interp(ROW3_ROOT_M, table)
     hc, kc = float(hip_counts_from_action(qh)), float(knee_counts_from_action_left(qk))
+    k_out_mean = float(np.mean(knee_out_per_leg(kc)))
     h_top = 23.0 * IN + 3.0 * IN + BELLY_BELOW_ROOT_M
     qh_top, qk_top = q_interp(h_top, table)
     hip_top = float(hip_counts_from_action(qh_top))
-    err = (hc - UP6_GOAL_MEAN[0], kc - UP6_GOAL_MEAN[1])
-    return {"root_m": ROW3_ROOT_M, "q_counts": [round(hc, 2), round(kc, 2)], "target_counts": list(UP6_GOAL_MEAN),
+    k_top = float(knee_counts_from_action_left(qk_top))
+    err = (hc - UP6_GOAL_MEAN[0], kc - UP6_KNEE_GOAL_MEAN_K)
+    return {"root_m": ROW3_ROOT_M,
+            "frames": "hip: robot out counts (= map counts); knee: map k = out + 785 - S[leg] (S by leg name)",
+            "q_counts": [round(hc, 2), round(kc, 2)], "target_counts": [UP6_GOAL_MEAN[0], round(UP6_KNEE_GOAL_MEAN_K, 2)],
             "err_counts": [round(err[0], 2), round(err[1], 2)], "tol_counts": list(ROW3_TOL),
+            "knee_out_frame": {"q_out_six_leg_mean": round(k_out_mean, 2), "target_out_mean": UP6_GOAL_MEAN[1],
+                               "err": round(k_out_mean - UP6_GOAL_MEAN[1], 2)},
             "pass_anchor": abs(err[0]) <= ROW3_TOL[0] and abs(err[1]) <= ROW3_TOL[1],
-            "top_root_m": round(h_top, 5), "top_hip_counts": round(hip_top, 2),
-            "top_knee_counts": round(float(knee_counts_from_action_left(qk_top)), 2),
+            "reproduction_note": "the gate point (RUN-SU up 6, 0.812 m) is one of the ten fit points: a reproduction "
+                                 "check; leave_one_out gives the error with that point left out of the fit",
+            "top_root_m": round(h_top, 5), "top_hip_counts": round(hip_top, 2), "top_knee_k": round(k_top, 2),
+            "top_pose_out_per_leg": {"legs": list(LEGS_SIM), "hip_out": [round(hip_top, 2)] * 6,
+                                     "knee_out": [round(x, 2) for x in knee_out_per_leg(k_top)]},
             "envelope_hip_max": ENVELOPE_HIP_MAX_L150, "pass_envelope": hip_top <= ENVELOPE_HIP_MAX_L150}
+
+
+def round_trip(fit, table) -> dict:
+    """Knees only (fix list r1 item 1): at each fit point, q(h_meas)'s knee k -> per-leg out -> six-leg mean, minus the
+    measured six-leg mean out. Pass: ten-point mean within +-2 counts and every point within +-8."""
+    res = []
+    for r in fit["points"]:
+        _, qk = q_interp(r["h_meas"], table)
+        k = float(knee_counts_from_action_left(qk))
+        res.append(round(float(np.mean(knee_out_per_leg(k))) - r["knee_out_mean"], 3))
+    m = float(np.mean(res))
+    return {"per_point_counts": dict(zip([r["label"] for r in fit["points"]], res)), "mean_counts": round(m, 3),
+            "pass": abs(m) <= 2.0 and all(abs(x) <= 8.0 for x in res), "tol": {"mean": 2.0, "each": 8.0}}
+
+
+def leave_one_out(K, label="SU up6") -> dict:
+    """Refit without one point and read row 3 at 0.812 m."""
+    global LOADED_POINTS
+    keep = LOADED_POINTS
+    try:
+        LOADED_POINTS = tuple(p for p in keep if p[0] != label)
+        f = fit_q(K)
+        h, qh, qk = q_table(f, K)
+        g = row3_gate((h, qh, qk))
+    finally:
+        LOADED_POINTS = keep
+    return {"left_out": label, "q_counts": g["q_counts"], "err_counts": g["err_counts"],
+            "delta_in": round(f["delta_m"] / IN, 4)}
 
 
 def maps_table():
@@ -279,6 +333,10 @@ def export(out_dir: Path) -> dict:
     fit = fit_q(K)
     h, qh, qk = q_table(fit, K)
     gate = row3_gate((h, qh, qk))
+    rt = round_trip(fit, (h, qh, qk))
+    loo = leave_one_out(K)
+    if not rt["pass"]:
+        raise RuntimeError(f"sn3_maps: knee round trip fails {rt}")
     out_dir.mkdir(parents=True, exist_ok=True)
     qrows = [[round(float(a), 6), float(b), float(c), round(float(hip_counts_from_action(b)), 3),
               round(float(knee_counts_from_action_left(c)), 3)] for a, b, c in zip(h, qh, qk)]
@@ -286,7 +344,7 @@ def export(out_dir: Path) -> dict:
         "schema": "sn3-q-v0",
         "plant": "A15+B_hw1124",
         "what": "re-anchored posture map q(h): the loaded robot's standing pose at root height h (SIM-MATCH row 3)",
-        "columns": ["h_root_m", "q_hip_action", "q_knee_left_action", "hip_counts", "knee_map_counts_k"],
+        "columns": ["h_root_m", "q_hip_action", "q_knee_left_action", "hip_out_counts", "knee_map_counts_k (robot out = k - 785 + S[leg])"],
         "h_range_m": [Q_H_LO, Q_H_HI], "grid_step_m": Q_STEP,
         "outside_range": "clamp h to the range before interpolating (linear)",
         "action_units": "absolute about the mid-stroke defaults (angle = default + 0.25 rad x action); right legs' "
@@ -294,7 +352,10 @@ def export(out_dir: Path) -> dict:
         "h0_m": H0, "height_obs_scale": HEIGHT_OBS_SCALE,
         "e15": "E 15 = (h_lim - h0) / height_obs_scale, current step only",
         "fit": {k_: v for k_, v in fit.items() if k_ != "points"}, "fit_points": fit["points"],
-        "row3_gate": gate,
+        "row3_gate": gate, "knee_round_trip": rt, "row3_leave_one_out": loo,
+        "knee_S": dict(S_KNEE), "knee_S_source": "climb_file.py:88 (the runner's table); refuse a runner whose S "
+                                                 "differs (refit then)",
+        "knee_out_rule": "robot knee out = k - 785 + S[leg]",
         "rows": qrows,
     }
     hc, ha, hs, kc, ka, ks = maps_table()
@@ -324,7 +385,7 @@ def export(out_dir: Path) -> dict:
     }
     (out_dir / "q_table.json").write_text(json.dumps(qdoc, indent=1) + "\n")
     (out_dir / "maps.json").write_text(json.dumps(mdoc, indent=1) + "\n")
-    return {"fit": {k_: v for k_, v in fit.items() if k_ != "points"}, "row3_gate": gate}
+    return {"fit": {k_: v for k_, v in fit.items() if k_ != "points"}, "row3_gate": gate, "knee_round_trip": rt, "row3_leave_one_out": loo}
 
 
 if __name__ == "__main__":

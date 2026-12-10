@@ -63,12 +63,39 @@
    "h_root_m",
    "q_hip_action",
    "q_knee_left_action",
-   "hip_counts",
-   "knee_map_counts_k"
+   "hip_out_counts",
+   "knee_map_counts_k (robot out = k - 785 + S[leg])"
   ],
   "outside_range": "clamp h to the range before interpolating (linear)",
   "node_at_h0_is_zero": false,
-  "note": "h0 (0.9134) lies above the table's range; no node in 0.700-0.900 m has q = 0 (q is absolute about the mid-stroke defaults)"
+  "note": "h0 (0.9134) lies above the table's range; no node in 0.700-0.900 m has q = 0 (q is absolute about the mid-stroke defaults)",
+  "sha256": "6fe94e38022a1f531bc8084c1f5d66eff0864db64416b5155dc5ed986ab08b9b",
+  "knee_S": {
+   "FL": 777,
+   "FR": 790,
+   "ML": 792,
+   "MR": 807,
+   "RL": 797,
+   "RR": 812
+  },
+  "knee_out_rule": "robot knee out = k - 785 + S[leg]",
+  "knee_round_trip": {
+   "mean_counts": -0.27,
+   "pass": true
+  },
+  "row3_leave_one_out": {
+   "left_out": "SU up6",
+   "q_counts": [
+    541.16,
+    303.87
+   ],
+   "err_counts": [
+    -2.54,
+    -3.99
+   ],
+   "delta_in": 2.8043
+  },
+  "refit": "2026-12-10 fix list r1 item 1: knee points converted out -> k (S by leg name) before the fit"
  },
  "maps": {
   "file": "maps.json",
@@ -77,26 +104,59 @@
  },
  "row3_gate": {
   "root_m": 0.812,
+  "frames": "hip: robot out counts (= map counts); knee: map k = out + 785 - S[leg] (S by leg name)",
   "q_counts": [
-   540.73,
-   314.6
+   541.29,
+   304.23
   ],
   "target_counts": [
    543.7,
-   318.7
+   307.87
   ],
   "err_counts": [
-   -2.97,
-   -4.1
+   -2.41,
+   -3.64
   ],
   "tol_counts": [
    15.0,
    8.0
   ],
+  "knee_out_frame": {
+   "q_out_six_leg_mean": 315.06,
+   "target_out_mean": 318.7,
+   "err": -3.64
+  },
   "pass_anchor": true,
+  "reproduction_note": "the gate point (RUN-SU up 6, 0.812 m) is one of the ten fit points: a reproduction check; leave_one_out gives the error with that point left out of the fit",
   "top_root_m": 0.81915,
-  "top_hip_counts": 549.58,
-  "top_knee_counts": 319.41,
+  "top_hip_counts": 550.16,
+  "top_knee_k": 309.07,
+  "top_pose_out_per_leg": {
+   "legs": [
+    "FL",
+    "FR",
+    "ML",
+    "MR",
+    "RL",
+    "RR"
+   ],
+   "hip_out": [
+    550.16,
+    550.16,
+    550.16,
+    550.16,
+    550.16,
+    550.16
+   ],
+   "knee_out": [
+    301.07,
+    314.07,
+    316.07,
+    331.07,
+    321.07,
+    336.07
+   ]
+  },
   "envelope_hip_max": 605.0,
   "pass_envelope": true
  },
