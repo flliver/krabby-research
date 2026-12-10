@@ -224,3 +224,22 @@ from 93128968 (contains dcb270af). Nothing pushed or merged; nothing touches the
   /reader/early_end, /reader/angle_rule, /not_a_stop, /pooled_notes/*, /bands/redrives_total/what added; no
   non-string change in res0_bands.json or step4_keys.json. Re-pinned res0_bands.json ae9262fc70b90aaa, step4_keys.json
   f40db6c1f9b23cd4 (supersede the eee9551b pins).
+- 2026-12-10 15:54 train_v2 done (model_200.pt sha256 cf12c0fd708d504c41fbad508ff71aa2b0486d9f60ef699681af1b3c9523d68e;
+  net plant stops in training 8, its 82 / 94 / 100 / 121 / 124 / 126 / 182 / 199; teacher 5, its 4 / 6 / 30 / 53 / 54;
+  res0 0). Smoke e_smoke200 (eval + gates + export into the scratchpad) clean. Full eval eval_v2 at 09269130 (15:56-15:59):
+  G1 G2 G4 G6 PASS, G3 FAIL (8 / 144 student, control 9 / 144, teacher 2 / 144; all box draws, MR leg), G5 FAIL (1
+  nominal student run, raw tilt change 4.168 deg). Fable-high gate-statistic check: every gate computes its docstring's
+  statistic; G3 is behaviour (student MR hip ends 550-574 where the teacher reaches 572-607); G5's raw statistic is
+  stricter than the runner's 1-s median rule (0.06-0.70 deg on the 20 golden envs); G4's corner term is an overhang dip,
+  not a fall; G1 depends on whether IMU-stopped runs count.
+- 2026-12-10 Nick (AskUserQuestion, after the check): "Replay G5, then export (Recommended)" -> an eval-only
+  --record-imu flag (no random draws: the eval replays unchanged) and sn3_g5_runner.py score G5 on the runner's rule;
+  then export model_200 with G3 written up as a known limit (MR reach on low MR floors); robot use stays his call.
+  "Pass, both readings shown (Recommended)" -> REPORT keeps G1 PASS as defined and prints the stopped-as-loss reading.
+  Replay eval_v2r launched 16:17 (same args + --record-imu).
+- 2026-12-10 16:20 replay eval_v2r: eval.json identical to eval_v2 in every record key (args differ only in out and
+  record_imu). G5 on the runner's rule (sn3_g5_runner.py): 0 nominal student stops (worst draw 5 at 3.942 deg vs
+  4.168 raw); PASS. G1 second reading (stopped runs as losses): roll 0.831, pitch 0.772, PASS. Exported model_200 to
+  exports/step5 from eval_v2 (ONNX 455a7389, sn3_export.json cb6e01ed). REPORT.md written (supersedes
+  REPORT_AUDIT_DRAFT.md for AUDIT-TRAIL 7, 12, 19-23). The FYI items went to Nick with the report, not before the
+  export (my order slip; the export is local and uncommitted until this entry).

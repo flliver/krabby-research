@@ -99,6 +99,9 @@ def main(argv=None) -> int:
                     help="train: share with the fitted cell's kv / play / mass, other draws spread (Nick 3b)")
     ap.add_argument("--ckpt-every", type=int, default=25)
     ap.add_argument("--n-golden", type=int, default=20)
+    ap.add_argument("--record-imu", action="store_true", help="eval only: save every tick's FRONT IMU accel and its "
+                    "fired flag for all envs to imu_all.pt (the runner's 1-s-median IMU stop is scored from it, "
+                    "sn3_g5_runner.py); draws no random numbers, so the eval replays unchanged")
     ap.add_argument("--golden-ticks", type=int, default=50)
     o, rest = ap.parse_known_args(sys.argv[1:] if argv is None else argv)
     KIT = _load(HERE / "sn3_kit.py", "sn3_kit")
@@ -314,6 +317,7 @@ def run(o, app_args, want, KIT) -> int:  # noqa: C901, PLR0915 - one linear Kit 
         gyro_bias[:, 2] = math.radians(-0.21) + (torch.rand(N, generator=gen).to(dev) - 0.5) * math.radians(0.2)
         last_fired = [None]
         rec_frames = {"t": [], "fired": [], "out": [], "is": [], "pwm": [], "en": [], "imu": []} if golden_ids is not None else None
+        imu_all = {"t": [], "acc": [], "fired": []} if (n0 and getattr(o, "record_imu", False)) else None
 
         def tick(goal=None, goal_mask=None):
             lf = sc.load_frac(D["mass"])
@@ -335,6 +339,10 @@ def run(o, app_args, want, KIT) -> int:  # noqa: C901, PLR0915 - one linear Kit 
             out_q = servo.quantised()
             robs.frames(fired_b, t_rx, out_q, imu)
             last_fired[0] = fired_b
+            if imu_all is not None:
+                imu_all["t"].append(float(t_rx[0]))
+                imu_all["acc"].append(imu[:, :3].cpu())
+                imu_all["fired"].append(fired_b[:, 0].cpu())
             if rec_frames is not None:
                 g = golden_ids
                 rec_frames["t"].append(float(t_rx[0]))
@@ -576,6 +584,9 @@ def run(o, app_args, want, KIT) -> int:  # noqa: C901, PLR0915 - one linear Kit 
             res["rows"] = {k_: torch.cat(v) for k_, v in rows.items()}
         if golden_ids is not None:
             res["golden"] = {"ticks": golden_ticks, "frames": rec_frames, "t_N0": res["t_N0"], "dt": dt}
+        if imu_all is not None:
+            res["imu_all"] = {"t": torch.tensor(imu_all["t"], dtype=torch.float64), "acc": torch.stack(imu_all["acc"]),
+                              "fired": torch.stack(imu_all["fired"]), "t_N0": res["t_N0"]}
         return res
 
     def draws_train(n_nom):
@@ -685,6 +696,8 @@ def run(o, app_args, want, KIT) -> int:  # noqa: C901, PLR0915 - one linear Kit 
                                     "share_at_minus1": float((lhv <= -0.999).float().mean())}
         (out_dir / "eval.json").write_text(json.dumps(rec) + "\n")
         torch.save({"e83_samples": res["e83_samples"].cpu(), "n0_resid": n0r, "lab_hip_samples": lh}, out_dir / "eval_extra.pt")
+        if "imu_all" in res:
+            torch.save(res["imu_all"], out_dir / "imu_all.pt")
         if g_ids is not None:
             torch.save({"golden": res["golden"], "draws": {k_: v[g_ids].cpu() for k_, v in D.items()},
                         "ids": g_ids.cpu(), "table_in": tab[g_ids].cpu(), "rise_in": rise[g_ids].cpu(),
