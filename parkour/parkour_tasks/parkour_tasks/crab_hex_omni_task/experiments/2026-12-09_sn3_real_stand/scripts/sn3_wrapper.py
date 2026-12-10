@@ -22,7 +22,8 @@ What it models (SIM-MATCH rows 4-10, PLAN section 3; every number cites its row)
   cleared 10 s after its first trip raises ``stop_flag`` (a plant-driven stop). The L1 plant has no force stall: only
   the delay draws can trip (PLAN's known gap).
 * The modelled DRIVE PWM for current sense (row 20): 0 before the T write, then a 5-per-10-ms ramp to L
-  (row 8), L while driven, 0 from the stop; ``driven`` = the T write + 0.12 s to the stop (row 20).
+  (row 8) after a T-write latency, L while driven, 0 from the stop; ``driven`` = the T write + DRIVEN_AFTER_S
+  (0.234 s, the robot's measured delay; row 20 said 0.12 s, Nick 2026-12-10) to the stop.
 
 It also books the statistics the gates read: per-move drive time (T write to the cut: stand_drive's drive_s), skips,
 clamps, pauses (with the far-hip share), re-drives, starts, end errors.
@@ -102,7 +103,12 @@ CLEAR_S = 10.0
 
 # ---------------------------------------------------------------------------------------------- row 20: drive PWM
 PWM_RAMP_PER_S = 500.0         # 5 PWM per 10 ms (row 8)
-DRIVEN_AFTER_S = 0.12          # driven = from the T write + 0.12 s to the stop (row 20)
+#: driven = |PWM| >= 60 = from the T write + this delay to the stop. Row 20 says 0.12 s; Nick 2026-12-10: use the robot's
+#: measured delay -- fw3 frames_joint, T write (record t0) to the joint's first EN 1 and |pwm_fw| >= 60 frame, median
+#: 0.234 s (n 414 moves, p10 0.203, p90 0.281; front 0.218, LEFT/RIGHT 0.235). Modelled as a T-write latency before
+#: the 5-per-10-ms ramp, so the ramp still crosses 60 exactly at DRIVEN_AFTER_S.
+DRIVEN_AFTER_S = 0.234
+PWM_LATENCY_S = DRIVEN_AFTER_S - 60.0 / PWM_RAMP_PER_S
 
 IDLE, WAIT, MOVE, COAST, PAUSED = 0, 1, 2, 3, 4
 STATE_NAMES = ("idle", "wait", "move", "coast", "paused")
@@ -448,11 +454,11 @@ class LeadServo:
         # --- time and the modelled drive PWM
         driving = (self.state == WAIT) | (self.state == MOVE)
         self.t_drive = torch.where(driving, self.t_drive + dt, self.t_drive)
-        self.pwm = torch.where(driving, torch.minimum(self.L, PWM_RAMP_PER_S * self.t_drive), torch.zeros_like(self.pwm))
+        self.pwm = torch.where(driving, torch.minimum(self.L, (PWM_RAMP_PER_S * (self.t_drive - PWM_LATENCY_S)).clamp_min(0.0)), torch.zeros_like(self.pwm))
         return self.out
 
     def driven(self):
-        """(N, 12) EN 1 and |PWM| >= 60 (row 20: the T write + 0.12 s to the stop)."""
+        """(N, 12) EN 1 and |PWM| >= 60: the T write + DRIVEN_AFTER_S to the stop."""
         return ((self.state == WAIT) | (self.state == MOVE)) & (self.t_drive >= DRIVEN_AFTER_S)
 
     def quantised(self):

@@ -1,6 +1,6 @@
 # sn3 step 4 — the sim-real plant (SIM-MATCH L1) and the §2 replay of the 12-07 stand-up
 
-Status 2026-12-10 01:35: **the §2 table passes at the soft edge of the stated ranges except one stall-driven joint-up on
+Status 2026-12-10 08:50: Nick accepted the L1 plant (section 5); RUN-Q passes (section 7). Earlier (01:35): **the §2 table passes at the soft edge of the stated ranges except one stall-driven joint-up on
 the band edge (FLHL@5, 0.46-0.50 of the robot's time); with per-leg spring kv (inside row 11's 4-8 kN/m) the
 current-sense medians match on 14 of 18 leg-ups, and gate time fails +-20 %. Brief §5 stop: Nick decides (section 6).**
 
@@ -107,13 +107,35 @@ so the end-stop stall inflates some knees). Loaded L 150 on fw3: RRHL 1.5 (satur
 on the 12-07 morning run; FLHL 0.98 / 0.53. L 110 loaded rises for comparison: RRHL 0.76, FLHL / RLHL 0.47, FRHL 0.26,
 MLHL 0.0, MRHL 0.1. The sim side comes with the residual-0 stream.
 
-## 6. The decision (asked 2026-12-10)
+## 5. Nick's decisions (2026-12-10, asked in the sn3 job session)
 
-Accept this L1 (the first row of 3b) with FLHL@5's stall time and the current-sense residuals documented, or add an
-L2 stall model first, or stop. Also: the driven-clock start (row 20: +0.12 s; robot frames: about 0.22-0.27 s) and the
-knee a_type (not identifiable here).
+1. **Accept L1** = the first row of 3b (159.3 kg, play 7 mm, kv FL..RR 4.0 4.0 4.0 4.0 4.0 5.5 kN/m, clearances
+   0.24 1.56 2.50 2.13 1.04 0.00 in). FLHL@5's drive time (0.46-0.50 of the robot's, band 0.5-2) is the robot's
+   no-progress trips + L-150 retry, an L2 stall the L1 plant does not model; the current-sense misses are documented.
+2. **Driven clock = the robot's measured delay.** fw3 frames_joint, T write to the joint's first EN 1 and
+   |pwm_fw| >= 60 frame: median 0.234 s (n 414 moves, p10 0.203, p90 0.281; FRONT 0.218, LEFT/RIGHT 0.235). The
+   wrapper now waits 0.114 s after the T write, then ramps 5 PWM per 10 ms, so |PWM| crosses 60 at 0.234 s
+   (sn3_wrapper DRIVEN_AFTER_S, PWM_LATENCY_S). Row 20 said 0.12 s.
+3. **a_type knee = hip = 0.19** (x U(0.7, 1.3) per episode in training).
 
-## 5. Not done yet
+## 6. Verify5: the accepted plant at the decisions (n 8, with downs)
 
-RUN-Q's 0.85 in per up check; the residual-0 stream and its bands; the PWM-150 sim band. These wait on the decision
-below only for which plant they run on.
+`verify5_read.json`, `verify5_cs_cmp.json`. The table is unchanged by the clock (it moves PWM, not the rods): all
+rows pass on medians except FLHL@5 0.477. Current sense at a_type 0.19 / 0.19: corners above the middles on both
+sides, downs below air; medians outside +-0.15 on 6 of 18 leg-ups (ML@4 one-sided, RL@4 -0.09 vs +0.08, FL@5 +0.08 vs
+-0.10, ML@5 -0.50 vs -0.33, MR@5 -0.29 vs -0.46, MR@6 -0.24 vs -0.40): the knee's a_type 0.19 adds two misses against
+verify4's knee 1.0 (4 misses). Time with gate > 0: the sim/robot ratio median 0.92 (p10 0.54, p90 1.38); 12 of 18
+outside +-20 %, against 11 at the 0.12-s clock: the clock was not what made gate time miss; per-move gate time follows
+each move's own drive time (the robot's stalls and np retries stretch some, the sim's short skips shorten others).
+
+## 7. RUN-Q's 0.85 in per up (SIM-MATCH section 2)
+
+`runq1_read.json`. After RUN-SU's ups the table parks (RUN-Q stands belly-free), the joints go to RUN-Q's up-1 start
+pose, then RUN-Q's five B2 ups and five downs at its L, n 8 on the accepted plant. Root rise per up, sim median:
+0.99 0.78 0.77 0.73 0.77 in (mean 0.81); robot measured (typed gaps) 1.19 0.50 0.94 0.63 0.81 (mean 0.81); B2's model
+0.83-0.85. Downs 0.89 0.72 0.78 0.80 0.82. **Pass** (mean 0.81 against the robot's 0.81 and B2's 0.85). No pauses on
+the ups.
+
+## 8. Not done here
+
+The residual-0 stream and its bands, and the PWM-150 sim band: `results/step4_res0/`.

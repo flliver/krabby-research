@@ -29,3 +29,19 @@ from 93128968 (contains dcb270af). Nothing pushed or merged; nothing touches the
 - Level law (IO-MAP row 83-88): P3 m7 reproduced from the bundle (extract.py + m7_is_steady.py): hips ratio median 1.13
   -> alpha 0.35, knees 1.25 -> 0.60 (PROPOSED per class; per joint the knee ratios spread 0.93-1.37 on 3 strokes each).
   The shared function: `scripts/sn3_cs.py`.
+- 2026-12-10 01:30 SIM-MATCH §2 replay (results/step4_replay/STEP4_REPLAY.md): table passes on the soft-edge plant
+  except FLHL@5's stall-driven drive time (0.46-0.50); current-sense medians 14 of 18 leg-ups; gate time fails. Brief §5
+  stop, asked Nick in this session (push-notified).
+- **Nick's decisions 2026-12-10 (asked here, AskUserQuestion):** (1) "Accept L1 (Recommended)": the L1 plant = 159.3 kg,
+  play 7 mm, per-leg kv FL..RR 4.0 4.0 4.0 4.0 4.0 5.5 kN/m, fitted clearances 0.24 1.56 2.50 2.13 1.04 0.00 in;
+  FLHL@5 documented as an L2 stall, the 4 current-sense misses documented; go on to the residual-0 stream.
+  (2) "Robot's measured ~0.22 s (Recommended)": the sim's driven clock starts at the robot's measured T-write-to-|PWM|>=60
+  delay (fitted from frames_joint), not row 20's 0.12 s. (3) "Same as hip, 0.19 (Recommended)": a_type hip = knee = 0.19
+  (x U(0.7, 1.3) per episode in training).
+- 2026-12-10 08:30 verify5 (accepted plant, new clock, a_type 0.19/0.19): table as before (FLHL@5 0.477); CS medians
+  12 of 18 leg-ups; gate time unchanged by the clock (12 of 18 outside +-20 %). RUN-Q: sim 0.81 in per up = robot 0.81
+  (B2 0.85): PASS (STEP4_REPLAY.md 6-7).
+- 2026-12-10 08:50 residual-0 stream (results/step4_res0/RES0.md, scripts/sn3_res0.py + _read.py): nominal rise 2.3 in,
+  spread 3.1-4.0; 0.13 pauses per run, no clamps, no plant stops. The function's OUT seeds in the sim = a step-U
+  measurement (hanging rod load, integer floor bias); with the plant's bare level air c read 0 everywhere (v1/v2).
+  STEP4 DATA: STEP4_DATA.md + exports/step4/{step4_keys.json, sn3_cs.py, res0_bands.json}.

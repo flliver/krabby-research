@@ -84,13 +84,19 @@ def _load(path: Path, name: str):
     return mod
 
 
-def climb_plan():
-    """{(direction, level): {joint: (goal, L_last)}} for RUN-SU."""
+RUN_Q = "standdrive-20261207-095008"
+
+
+def climb_plan(run=RUN_SU):
+    """{(direction, level): {joint: (goal, L_last)}} for a run's B2 climb (climb_increments.csv). For RUN-Q also
+    ('start', 0): each joint's start count of up 1 (the standing pose the climb began from)."""
     out = {}
     for r in csv.DictReader(open(CLIMB_CSV)):
-        if r["run_id"] != RUN_SU:
+        if r["run_id"] != run:
             continue
         out.setdefault((r["direction"], int(r["level"])), {})[r["joint"]] = (float(r["plan_goal"]), float(r["L"]))
+        if run == RUN_Q and r["direction"] == "up" and int(r["level"]) == 1:
+            out.setdefault(("start", 0), {})[r["joint"]] = (float(r["start"]), float(r["L"]))
     return out
 
 
@@ -124,6 +130,9 @@ def main(argv=None) -> int:
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--grid", default=DEFAULT_GRID)
     ap.add_argument("--no-downs", action="store_true")
+    ap.add_argument("--run-q", action="store_true",
+                    help="after RUN-SU's ups (no downs): park the table, go to RUN-Q's start pose, run RUN-Q's ups 1-5 "
+                         "and downs 4-0 (SIM-MATCH section 2: 'the same check for RUN-Q's 0.85 in per up')")
     ap.add_argument("--clear", default="sens",
                     help="per-leg toe clearance designs (in, legs FL FR ML MR RL RR): 'sens' = base 1.0 + each leg "
                          "+1.0 + all +1.0; or a json list of 6-lists")
@@ -188,8 +197,11 @@ def run(o, app_args, want, KIT) -> int:  # noqa: C901 - one linear Kit script
     for e in range(N):
         env_cell[e]["clear"] = env_clear[e]
     plan = climb_plan()
-    downs = [] if o.no_downs else [("down", k) for k in (5, 4, 3, 2, 1, 0)]
+    downs = [] if (o.no_downs or o.run_q) else [("down", k) for k in (5, 4, 3, 2, 1, 0)]
     seq = [("up", k) for k in range(1, 7)] + downs
+    plan_q = climb_plan(RUN_Q) if o.run_q else {}
+    if o.run_q:
+        seq += [("park", 0), ("Qstart", 0)] + [("Qup", k) for k in range(1, 6)] + [("Qdown", k) for k in (4, 3, 2, 1, 0)]
 
     env_cfg = parse_env_cfg(KIT.TASK_ID, device=app_args.device, num_envs=N)
     env_cfg.seed = int(o.seed)
@@ -335,9 +347,22 @@ def run(o, app_args, want, KIT) -> int:  # noqa: C901 - one linear Kit script
     per_inc = []
     for k_inc, (direction, level) in enumerate(seq):
         inc_id[0] = k_inc
-        goals_d = plan[(direction, level)]
+        if direction == "park":                       # RUN-Q stands belly-free: take the table away, settle 1 s
+            tq = sc.table.data.root_quat_w.clone()
+            tp = sc.table.data.root_pos_w.clone()
+            tp[:, 2] = KIT.PARK_Z
+            sc.table.write_root_pose_to_sim(torch.cat([tp, tq], dim=-1))
+            for _ in range(int(round(1.0 / dt))):
+                tick(cs=log_tick)
+            continue
+        if direction.startswith("Q"):
+            key = {"Qstart": ("start", 0), "Qup": ("up", level), "Qdown": ("down", level)}[direction]
+            goals_d = plan_q[key]
+            L = torch.tensor([goals_d[j][1] for j in W.JOINTS], device=dev).expand(N, 12).clone()
+        else:
+            goals_d = plan[(direction, level)]
+            L = torch.tensor([L_for(j, direction, level) for j in W.JOINTS], device=dev).expand(N, 12).clone()
         goal = torch.tensor([goals_d[j][0] for j in W.JOINTS], device=dev).expand(N, 12).clone()
-        L = torch.tensor([L_for(j, direction, level) for j in W.JOINTS], device=dev).expand(N, 12).clone()
         v_up_now = torch.where(L >= 150, v_up_L[150].expand(N, 12), v_up_L[110].expand(N, 12))
         servo.set_params(slice(None), L=L, v_up=v_up_now)
         s0 = {k: v.clone() for k, v in servo.stats.items()}
@@ -362,6 +387,7 @@ def run(o, app_args, want, KIT) -> int:  # noqa: C901 - one linear Kit script
             "busy_at_timeout": (servo.state != W.IDLE).sum(dim=1).tolist(),
             "gap_mean_in": (gaps.mean(dim=1) / IN).tolist(),
             "gaps_in": (gaps / IN).tolist(), "corner_labels": sc.corner_labels,
+            "root_z_rel_ground_in": ((sc.robot.data.root_pos_w[:, 2] - sc.z_ground) / IN).tolist(),
             "d_roll_deg": ((r - r0) * 180 / math.pi).tolist(),
             "d_pitch_deg": ((p - p0) * 180 / math.pi).tolist(),
             "t_on_s": t_on.tolist(),

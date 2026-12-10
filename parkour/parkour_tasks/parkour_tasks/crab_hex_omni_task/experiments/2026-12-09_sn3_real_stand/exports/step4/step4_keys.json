@@ -1,0 +1,156 @@
+{
+ "schema": "sn3-step4-keys-v0",
+ "what": "sn3 step 4 export keys for the laptop's posture-only path (DATA laptop section 5, section 2's key names); PROPOSED = Nick has not OK'd it yet",
+ "plant": "A15+B_hw1124 (KRABBY_PLANT, command env only; realized in every run record)",
+ "joint_names": [
+  "FL_Body_Hip_RevoluteJoint",
+  "FL_Body_CamShaft_RevoluteJoint",
+  "FR_Body_Hip_RevoluteJoint",
+  "FR_Body_CamShaft_RevoluteJoint",
+  "ML_Body_Hip_RevoluteJoint",
+  "ML_Body_CamShaft_RevoluteJoint",
+  "MR_Body_Hip_RevoluteJoint",
+  "MR_Body_CamShaft_RevoluteJoint",
+  "RL_Body_Hip_RevoluteJoint",
+  "RL_Body_CamShaft_RevoluteJoint",
+  "RR_Body_Hip_RevoluteJoint",
+  "RR_Body_CamShaft_RevoluteJoint",
+  "FL_Hip_Femur_RevoluteJoint",
+  "FR_Hip_Femur_RevoluteJoint",
+  "ML_Hip_Femur_RevoluteJoint",
+  "MR_Hip_Femur_RevoluteJoint",
+  "RL_Hip_Femur_RevoluteJoint",
+  "RR_Hip_Femur_RevoluteJoint",
+  "FL_Femur_Tibia_RevoluteJoint",
+  "FR_Femur_Tibia_RevoluteJoint",
+  "ML_Femur_Tibia_RevoluteJoint",
+  "MR_Femur_Tibia_RevoluteJoint",
+  "RL_Femur_Tibia_RevoluteJoint",
+  "RR_Femur_Tibia_RevoluteJoint"
+ ],
+ "action_joint_names": [
+  "FL_Body_CamShaft_RevoluteJoint",
+  "FR_Body_CamShaft_RevoluteJoint",
+  "ML_Body_CamShaft_RevoluteJoint",
+  "MR_Body_CamShaft_RevoluteJoint",
+  "RL_Body_CamShaft_RevoluteJoint",
+  "RR_Body_CamShaft_RevoluteJoint",
+  "FL_Hip_Femur_RevoluteJoint",
+  "FR_Hip_Femur_RevoluteJoint",
+  "ML_Hip_Femur_RevoluteJoint",
+  "MR_Hip_Femur_RevoluteJoint",
+  "RL_Hip_Femur_RevoluteJoint",
+  "RR_Hip_Femur_RevoluteJoint",
+  "FL_Femur_Tibia_RevoluteJoint",
+  "FR_Femur_Tibia_RevoluteJoint",
+  "ML_Femur_Tibia_RevoluteJoint",
+  "MR_Femur_Tibia_RevoluteJoint",
+  "RL_Femur_Tibia_RevoluteJoint",
+  "RR_Femur_Tibia_RevoluteJoint"
+ ],
+ "knee_switch_count": 785,
+ "h0": 0.9134,
+ "height_obs_scale": 0.4,
+ "e15": "E 15 = (h_lim - h0) / height_obs_scale, current step only",
+ "q": {
+  "file": "q_table.json",
+  "h_range_m": [
+   0.7,
+   0.9
+  ],
+  "grid_step_m": 0.0005,
+  "columns": [
+   "h_root_m",
+   "q_hip_action",
+   "q_knee_left_action",
+   "hip_counts",
+   "knee_map_counts_k"
+  ],
+  "outside_range": "clamp h to the range before interpolating (linear)",
+  "node_at_h0_is_zero": false,
+  "note": "h0 (0.9134) lies above the table's range; no node in 0.700-0.900 m has q = 0 (q is absolute about the mid-stroke defaults)"
+ },
+ "maps": {
+  "file": "maps.json",
+  "per": "joint type (hip, knee); per-leg differences enter through homes, S and the knee shift k = out + 785 - S[leg]",
+  "knee_angle_convention": "LEFT for every leg; the runner negates right knees (FR, MR, RR) for the obs column and the action"
+ },
+ "row3_gate": {
+  "root_m": 0.812,
+  "q_counts": [
+   540.73,
+   314.6
+  ],
+  "target_counts": [
+   543.7,
+   318.7
+  ],
+  "err_counts": [
+   -2.97,
+   -4.1
+  ],
+  "tol_counts": [
+   15.0,
+   8.0
+  ],
+  "pass_anchor": true,
+  "top_root_m": 0.81915,
+  "top_hip_counts": 549.58,
+  "top_knee_counts": 319.41,
+  "envelope_hip_max": 605.0,
+  "pass_envelope": true
+ },
+ "command_rise_in": {
+  "value": [
+   2.0,
+   4.0
+  ],
+  "status": "PROPOSED (the runner's own refusal band, table + 2..4 in of belly; the run uses 3.0)"
+ },
+ "table_in_training": [
+  22.5,
+  24.0
+ ],
+ "t_end_s": {
+  "value": 5.0,
+  "status": "PROPOSED"
+ },
+ "limiter_step_first": false,
+ "limiter_rule": "tick k drives q18(h_lim) with h_lim = min(h_start + rate * k / goal_hz, h_cmd), i.e. h_lim before tick k's limiter step; tick 0 drives q18(h_start)",
+ "limiter_rate_m_s": 0.005,
+ "goal_hz": 9.2,
+ "h_start_rule": "table + 0.15875 m root (belly on the table)",
+ "deadband": {
+  "value": 0.25,
+  "units": "action",
+  "status": "current (changes only if step 5's pre-GPU smoke fails it)"
+ },
+ "current_sense": {
+  "file": "sn3_cs.py",
+  "sha256": "9e8c63a057e94ed443285caf7f9cf7e1aaa9779bf1a74ff5db679db37e8cc1bf",
+  "alpha": {
+   "HL": 0.35,
+   "KL": 0.6,
+   "status": "PROPOSED"
+  },
+  "G": {
+   "value": 1.5,
+   "status": "PROPOSED"
+  },
+  "sim_only": {
+   "a_type": {
+    "hip": 0.19,
+    "knee": 0.19,
+    "status": "Nick 2026-12-10"
+   },
+   "driven_after_T_write_s": {
+    "value": 0.234,
+    "status": "Nick 2026-12-10 (robot measured)"
+   }
+  }
+ },
+ "res0_bands": {
+  "file": "res0_bands.json",
+  "status": "PROPOSED"
+ }
+}
