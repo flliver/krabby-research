@@ -1,0 +1,233 @@
+{
+ "schema": "sn3-step4-keys-v0",
+ "what": "sn3 step 4 export keys for the laptop's posture-only path (DATA laptop section 5, section 2's key names)",
+ "plant": "A15+B_hw1124 (KRABBY_PLANT, command env only; realized in every run record)",
+ "joint_names": [
+  "FL_Body_Hip_RevoluteJoint",
+  "FL_Body_CamShaft_RevoluteJoint",
+  "FR_Body_Hip_RevoluteJoint",
+  "FR_Body_CamShaft_RevoluteJoint",
+  "ML_Body_Hip_RevoluteJoint",
+  "ML_Body_CamShaft_RevoluteJoint",
+  "MR_Body_Hip_RevoluteJoint",
+  "MR_Body_CamShaft_RevoluteJoint",
+  "RL_Body_Hip_RevoluteJoint",
+  "RL_Body_CamShaft_RevoluteJoint",
+  "RR_Body_Hip_RevoluteJoint",
+  "RR_Body_CamShaft_RevoluteJoint",
+  "FL_Hip_Femur_RevoluteJoint",
+  "FR_Hip_Femur_RevoluteJoint",
+  "ML_Hip_Femur_RevoluteJoint",
+  "MR_Hip_Femur_RevoluteJoint",
+  "RL_Hip_Femur_RevoluteJoint",
+  "RR_Hip_Femur_RevoluteJoint",
+  "FL_Femur_Tibia_RevoluteJoint",
+  "FR_Femur_Tibia_RevoluteJoint",
+  "ML_Femur_Tibia_RevoluteJoint",
+  "MR_Femur_Tibia_RevoluteJoint",
+  "RL_Femur_Tibia_RevoluteJoint",
+  "RR_Femur_Tibia_RevoluteJoint"
+ ],
+ "action_joint_names": [
+  "FL_Body_CamShaft_RevoluteJoint",
+  "FR_Body_CamShaft_RevoluteJoint",
+  "ML_Body_CamShaft_RevoluteJoint",
+  "MR_Body_CamShaft_RevoluteJoint",
+  "RL_Body_CamShaft_RevoluteJoint",
+  "RR_Body_CamShaft_RevoluteJoint",
+  "FL_Hip_Femur_RevoluteJoint",
+  "FR_Hip_Femur_RevoluteJoint",
+  "ML_Hip_Femur_RevoluteJoint",
+  "MR_Hip_Femur_RevoluteJoint",
+  "RL_Hip_Femur_RevoluteJoint",
+  "RR_Hip_Femur_RevoluteJoint",
+  "FL_Femur_Tibia_RevoluteJoint",
+  "FR_Femur_Tibia_RevoluteJoint",
+  "ML_Femur_Tibia_RevoluteJoint",
+  "MR_Femur_Tibia_RevoluteJoint",
+  "RL_Femur_Tibia_RevoluteJoint",
+  "RR_Femur_Tibia_RevoluteJoint"
+ ],
+ "knee_switch_count": 785,
+ "h0": 0.9134,
+ "height_obs_scale": 0.4,
+ "e15": "E 15 = (h_lim - h0) / height_obs_scale, current step only",
+ "q": {
+  "file": "q_table.json",
+  "h_range_m": [
+   0.7,
+   0.9
+  ],
+  "grid_step_m": 0.0005,
+  "columns": [
+   "h_root_m",
+   "q_hip_action",
+   "q_knee_left_action",
+   "hip_out_counts",
+   "knee_map_counts_k (robot out = k - 785 + S[leg])"
+  ],
+  "outside_range": "clamp h to the range before interpolating (linear)",
+  "node_at_h0_is_zero": false,
+  "note": "h0 (0.9134) lies above the table's range; no node in 0.700-0.900 m has q = 0 (q is absolute about the mid-stroke defaults)",
+  "sha256": "6fe94e38022a1f531bc8084c1f5d66eff0864db64416b5155dc5ed986ab08b9b",
+  "knee_S": {
+   "FL": 777,
+   "FR": 790,
+   "ML": 792,
+   "MR": 807,
+   "RL": 797,
+   "RR": 812
+  },
+  "knee_out_rule": "robot knee out = k - 785 + S[leg]",
+  "knee_round_trip": {
+   "mean_counts": -0.27,
+   "pass": true
+  },
+  "row3_leave_one_out": {
+   "left_out": "SU up6",
+   "q_counts": [
+    541.16,
+    303.87
+   ],
+   "err_counts": [
+    -2.54,
+    -3.99
+   ],
+   "delta_in": 2.8043
+  },
+  "refit": "2026-12-10 fix list r1 item 1: knee points converted out -> k (S by leg name) before the fit"
+ },
+ "maps": {
+  "file": "maps.json",
+  "per": "joint type (hip, knee); per-leg differences enter through homes, S and the knee shift k = out + 785 - S[leg]",
+  "knee_angle_convention": "LEFT for every leg; the runner negates right knees (FR, MR, RR) for the obs column and the action"
+ },
+ "row3_gate": {
+  "root_m": 0.812,
+  "frames": "hip: robot out counts (= map counts); knee: map k = out + 785 - S[leg] (S by leg name)",
+  "q_counts": [
+   541.29,
+   304.23
+  ],
+  "target_counts": [
+   543.7,
+   307.87
+  ],
+  "err_counts": [
+   -2.41,
+   -3.64
+  ],
+  "tol_counts": [
+   15.0,
+   8.0
+  ],
+  "knee_out_frame": {
+   "q_out_six_leg_mean": 315.06,
+   "target_out_mean": 318.7,
+   "err": -3.64
+  },
+  "pass_anchor": true,
+  "reproduction_note": "the gate point (RUN-SU up 6, 0.812 m) is one of the ten fit points: a reproduction check; leave_one_out gives the error with that point left out of the fit",
+  "top_root_m": 0.81915,
+  "top_hip_counts": 550.16,
+  "top_knee_k": 309.07,
+  "top_pose_out_per_leg": {
+   "legs": [
+    "FL",
+    "FR",
+    "ML",
+    "MR",
+    "RL",
+    "RR"
+   ],
+   "hip_out": [
+    550.16,
+    550.16,
+    550.16,
+    550.16,
+    550.16,
+    550.16
+   ],
+   "knee_out": [
+    301.07,
+    314.07,
+    316.07,
+    331.07,
+    321.07,
+    336.07
+   ]
+  },
+  "envelope_hip_max": 605.0,
+  "pass_envelope": true
+ },
+ "command_rise_in": {
+  "value": [
+   2.0,
+   4.0
+  ],
+  "status": "Nick 2026-12-10 round 2 (the runner's refusal band, table + 2..4 in of belly; the run uses 3.0)"
+ },
+ "table_in_training": [
+  22.5,
+  24.0
+ ],
+ "t_end_s": {
+  "value": 5.0,
+  "status": "Nick 2026-12-10 (re-confirmed round 3b on the corrected evidence)"
+ },
+ "limiter_step_first": true,
+ "limiter_rule": "STEP-FIRST per 0.02-s net tick (k = 0 at step N's first tick): h_lim_k = min(h_start + 0.005 x 0.02 (k + 1), h_cmd). Posture path (8b): a 9.2-Hz goal tick sends q18 of that tick's h_lim. Network path: the same order (sn3_export.json at DONE). Step-last (min(h_start + 0.005 x 0.02 k, h_cmd)) is not used",
+ "limiter_rate_m_s": 0.005,
+ "goal_hz": 9.2,
+ "h_start_rule": "table + 0.15875 m root (belly on the table)",
+ "deadband": {
+  "value": 0.25,
+  "units": "action",
+  "status": "spec default 0.25 (IO-MAP section 2); passed the pre-GPU teacher test and the corrected-plant re-check; no question needed (brief)"
+ },
+ "current_sense": {
+  "file": "sn3_cs.py",
+  "sha256": "f7d97d7dda86e92d36c3648ca98b6874e131c084bfa18e2b034153e607ce3bc8",
+  "alpha": {
+   "HL": 0.35,
+   "KL": 0.6,
+   "status": "Nick 2026-12-10"
+  },
+  "G": {
+   "value": 1.5,
+   "status": "Nick 2026-12-10"
+  },
+  "sim_only": {
+   "a_type": {
+    "hip": 0.19,
+    "knee": 0.19,
+    "status": "Nick 2026-12-10"
+   },
+   "driven_after_T_write_s": {
+    "value": 0.234,
+    "status": "Nick 2026-12-10 (robot measured)"
+   }
+  },
+  "signature": "CurrentSense(*, alpha=None, g=1.5, seeds_out=None, seeds_in=None) (keyword-only)"
+ },
+ "res0_bands": {
+  "file": "res0_bands.json",
+  "sha256": "5d74c3e9f0c4156759c2250d2741caadea2a70929e36bc53725a965086b5c27d",
+  "status": "Nick 2026-12-10 round 3b (band set), Nick 2026-12-10 round 3b-2 (first-jump E edges, ML c reference, gap top)",
+  "triggers": [
+   "gap_mean_in",
+   "d_roll_fw_deg",
+   "d_pitch_fw_deg",
+   "clamps_total",
+   "c_lift_RRHL",
+   "c_lift_RLHL",
+   "E_lift_RR",
+   "E_lift_RL",
+   "E_jump_ML",
+   "E_jump_MR"
+  ]
+ },
+ "floors": "world-fixed from the 23.5-in L1 fit: clearance at table T = fit - (23.5 - T) in, clamped at 0 (Nick 3a); at 23.0 FL and RR rest on their floors at the hover (toe load 0.12). These are the L1 plant's EFFECTIVE floors, not the shop floor; on 12-07 every up 1 ran in the air from the 23.5-in hover, so this is not a prediction that the robot's toes touch at 23.0",
+ "drive_pwm_model": "sim holds |PWM| = L once its 5-per-10-ms ramp reaches L (AUDIT-TRAIL 21: fw3's error is to the lead target out + dir x L, so the robot drives at about L); robot gate-1 mean |pwm_fw| per move: L 150 median 147.8 (9 moves), L 110 103.7 (335 moves) (results/step4_fix_r1/pwm_robot_gate1.json). The IS generator and the function share P and the level law, so u and c barely move",
+ "key_status_note": "{value, status} objects at the top level: command_rise_in, t_end_s, deadband; nested ones: current_sense.G, current_sense.alpha, current_sense.sim_only (where present); the rest are plain values. 8b's MOTION depends on (final): q (q_table.json), maps, knee_switch_count, knee S, h_start_rule, limiter_*, goal_hz, command_rise_in, t_end_s, and row3_gate.top_pose_out_per_leg / envelope_hip_max (they feed the run-on gate). SCORING only (may be re-issued): res0_bands, the current-sense bands, the rest of row3_gate. h0 0.9134 is final (round 2 kept H19 SH model_5000, whose encoding it is)"
+}
