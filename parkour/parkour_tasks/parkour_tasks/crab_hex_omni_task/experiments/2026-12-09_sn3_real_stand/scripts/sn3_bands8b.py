@@ -1,23 +1,35 @@
 #!/usr/bin/env python3
-"""sn3 step 4 fix r1 item 8: how PLAN 8b's reader uses the residual-0 bands (PROPOSED until Nick's round 3b OK).
+"""sn3 step 4: how PLAN 8b's reader uses the residual-0 bands (Nick 2026-12-10 rounds 3b and 3b-2).
 
-Reads sn3_res0_read.py's bands JSON (``res0_bands_v4.json``) and writes the 8b band set: per headline quantity the
-nominal range (16 envs = the fitted plant), the spread p5..p95 (112 box envs), which regime a fitted-like robot is
-expected in, the 8b band, its rule and status; plus the expected number of out-of-band headline quantities for a
-nominal-like and a spread-like run (each env scored against the bands). Band edges are rounded OUTWARD (0.01).
+Reads sn3_res0_read.py's bands JSON (``res0_bands_v4.json``) and writes the 8b band set:
+- per headline quantity: the nominal range (16 envs = the fitted plant), the spread p5..p95 (112 box envs), the
+  regime a fitted-like robot is expected in, the 8b band, its rule and status;
+- the TRIGGER list (the only rows 8b scores; everything else is reference);
+- the expected number of out-of-band triggers per run, nominal-like and spread-like (each env scored against the bands).
+Band edges are rounded OUTWARD (0.01), except the gap's top edge, which is Nick's.
 
-Rules (PROPOSED):
-* mean corner gap (the robot's typed corner gaps, averaged; the belly starts on the table): the fitted robot is
-  expected in the NOMINAL regime (the box spread rises ~1 in more); band = nominal range +- 0.25 in (the ruler's step).
+Rules (Nick 2026-12-10, rounds 3b and 3b-2):
+* scope: the bands hold only at table 23.0 in and a +3.0-in command. Otherwise 8b is reported to Nick unscored, or
+  re-banded at the run's table and command.
+* mean typed corner gap: the four corners are typed to 0.25 in, so their mean moves in 1/16-in steps. The band is
+  inclusive: [nominal min - 0.25 in, 3.125 in].
+  - The top edge is Nick's (3b-2: the q(h) target plus half a ruler step), so a typed mean >= 3.1875 trips.
+  - The bottom edge, 2.31, means a typed mean <= 2.25 trips.
 * root rise: sim only (the robot cannot measure it): reported, not compared.
 * corner gaps: "do not compare" (Nick 12-10: the tape-mark lever is unknown; mean gap only).
-* roll / pitch change over step N (firmware frame): the union rule [min(spread p5, nominal min), max(spread p95,
-  nominal max)]; pitch beyond the 4-deg IMU stop tests nothing on the robot (the stop fires first): the band is cut at
-  -4 / +4 and the cut stated.
-* pauses: no band (the per-joint bands are [0, 0] by construction: the L1 plant has no force stall); every robot pause
-  goes to Nick with its far-hip share.
-* clamps, lift c RRHL / RLHL, lift E RR / RL: the union rule.
-* first-jump c / E rows: their sn3_res0_read status ("no data" rows are listed, never dropped).
+* roll / pitch change over step N (step N's first tick -> J0, firmware frame): the union rule [min(spread p5,
+  nominal min), max(spread p95, nominal max)]. Pitch beyond the 4-deg IMU stop tests nothing on the robot (the stop
+  fires first), so the pitch band is cut at -4 / +4, and the cut is stated.
+* pauses: no band. They are rare in L1 (no force stall; the shares are in the row). Every robot pause, including a
+  joint still paused at J0, goes to Nick with its far-hip share.
+* clamps, lift c RRHL / RLHL, lift E RR / RL: the union rule. Selection: gate = 1 (E: either joint of the leg) and
+  step-N time >= 3.0 s.
+* first-jump E ML / MR: the union rule. Selection: the leg's gate > 0 and t <= 1.0 s (Nick 3b-2: adopted as exported).
+* first-jump c ML hip / knee: reference only (Nick 3b-2).
+* every other first-jump row: no data. The laptop computes these rows on the robot run and reports them unscored.
+* a step N that the IMU stop ends goes to Nick as a stop and as an out-of-band tilt. The gap, roll and lift rows of a
+  truncated step N are reported, not scored: the bands were built from full-length runs.
+* the value of each c / E row is the per-run median over the selected frames.
 
     python -I sn3_bands8b.py BANDS_JSON [--out FILE]
 """
@@ -31,7 +43,12 @@ from pathlib import Path
 import numpy as np
 
 RULER_IN = 0.25
+GAP_TOP_IN = 3.125          # Nick 2026-12-10 round 3b-2
 IMU_STOP_DEG = 4.0
+NICK = "Nick 2026-12-10 round 3b"
+NICK2 = "Nick 2026-12-10 round 3b-2"
+TRIGGERS = ("gap_mean_in", "d_roll_fw_deg", "d_pitch_fw_deg", "clamps_total", "c_lift_RRHL", "c_lift_RLHL",
+            "E_lift_RR", "E_lift_RL", "E_jump_ML", "E_jump_MR")
 
 
 def out_lo(x):
@@ -55,73 +72,104 @@ def main(argv=None) -> int:
     o = ap.parse_args(argv)
     src = json.loads(Path(o.bands_json).read_text())
     B = src["bands"]
-    res0 = json.loads((Path(src["source"]) / "res0.json").read_text())
+    run = Path(src["source"])
+    res0 = json.loads((run / "res0.json").read_text())
+    z = np.load(run / "res0_series.npz")
     nom = np.asarray(res0["draws"]["nominal"], dtype=bool)
     gN = np.asarray(res0["gaps_N_in"])
     per_env = {"gap_mean_in": gN.mean(1), "d_roll_fw_deg": np.asarray(res0["d_roll_fw_N_deg"]),
                "d_pitch_fw_deg": np.asarray(res0["d_pitch_fw_N_deg"]),
                "clamps_total": np.asarray(res0["stats_N"]["clamps"]).sum(1)}
+    # pitch during step N (0.1-s samples, firmware frame = -sim, change from step N's first sample)
+    inN = np.where(z["phase"] == 1)[0]
+    dp_fw = -np.degrees(z["pitch"][inN] - z["pitch"][inN[0]])
+    cross = (dp_fw < -IMU_STOP_DEG).any(axis=0)
+    pauses = np.asarray(res0["stats_N"]["pauses"])
+    starts = np.asarray(res0["stats_N"]["starts"])
     q = {}
 
-    def row(key, regime, lo, hi, rule, status="band", **kw):
+    def row(key, regime, lo, hi, rule, status, **kw):
         b = B[key]
         q[key] = {"nominal_range": [b.get("nominal_min"), b.get("nominal_max")], "nominal_median": b.get("nominal_median"),
                   "spread_p5_p95": [b.get("spread_p5"), b.get("spread_p95")], "expected_regime": regime,
-                  "band_8b": None if lo is None else [out_lo(lo), out_hi(hi)], "rule": rule, "status": status, **kw}
+                  "band_8b": None if lo is None else [lo, hi], "rule": rule, "status": status,
+                  "trigger": key in TRIGGERS, **kw}
 
     b = B["gap_mean_in"]
-    row("gap_mean_in", "nominal (fitted plant)", b["nominal_min"] - RULER_IN, b["nominal_max"] + RULER_IN,
-        "nominal range +- 0.25 in (ruler step); the box spread (p5..p95 shown) is not robot-like on height")
-    b = B["rise_root_in"]
+    gsp = per_env["gap_mean_in"][~nom]
+    row("gap_mean_in", "nominal (fitted plant)", out_lo(b["nominal_min"] - RULER_IN), GAP_TOP_IN,
+        "inclusive [nominal min - 0.25 in, 3.125 in]; the typed mean of four corners read to 0.25 in moves in 1/16-in "
+        "steps: a typed mean <= 2.25 or >= 3.1875 trips", f"{NICK} (bottom), {NICK2} (top 3.125)",
+        typed_grid_in=0.0625, trips_at_or_below=2.25, trips_at_or_above=3.1875,
+        note="the sim's nominal %.2f-%.2f sits low: its plant carries the 12-07 stand-up sag (~0.16 in), FL / RR floors "
+             "clamped at 23.0 (~0.12, sim only) and servo shortfall (~0.08); q(h) itself predicts ~2.92-2.96 (host "
+             "estimates). Box plants read a MEAN GAP of p5 %.2f / p95 %.2f (min %.2f, max %.2f): all above the top edge" % (
+                 b["nominal_min"], b["nominal_max"], float(np.percentile(gsp, 5)), float(np.percentile(gsp, 95)),
+                 float(gsp.min()), float(gsp.max())))
     row("rise_root_in", "sim only", None, None, "not compared (the robot cannot measure the root rise)", "sim only")
     for c in ("FL", "FR", "RL", "RR"):
         row(f"gap_{c}_in", "-", None, None, "do not compare (Nick 12-10: mean gap only; tape-mark lever unknown)",
             "do not compare")
     lo, hi = union(B["d_roll_fw_deg"])
-    row("d_roll_fw_deg", "both (floors spread)", lo, hi, "union rule")
+    row("d_roll_fw_deg", "both (floors spread)", out_lo(lo), out_hi(hi), "union rule", NICK)
     lo, hi = union(B["d_pitch_fw_deg"])
-    cut = lo < -IMU_STOP_DEG
-    row("d_pitch_fw_deg", "both (floors spread)", max(lo, -IMU_STOP_DEG), min(hi, IMU_STOP_DEG),
-        "union rule, cut at the 4-deg IMU stop", uncut=[out_lo(lo), out_hi(hi)],
-        note=("the union reaches %.2f deg: below -4 deg the robot's IMU stop fires first, so that part tests nothing; "
-              "share of spread envs beyond -4 deg: %.2f" % (lo, float((per_env["d_pitch_fw_deg"][~nom] < -4).mean())))
-        if cut else None)
-    row("pauses_total", "-", None, None, "no band: per-joint bands are [0, 0] by construction (L1 has no force stall); "
-        "every robot pause goes to Nick with its far-hip share", "report every pause")
+    sp_end = per_env["d_pitch_fw_deg"][~nom] < -IMU_STOP_DEG
+    row("d_pitch_fw_deg", "both (floors spread)", out_lo(max(lo, -IMU_STOP_DEG)), out_hi(min(hi, IMU_STOP_DEG)),
+        "union rule, cut at the 4-deg IMU stop", NICK, uncut=[out_lo(lo), out_hi(hi)],
+        note=("the union reaches %.2f deg; below -4 deg the robot's IMU stop fires first. Spread envs past -4 deg at "
+              "step N's end: %d of %d (%.0f %%); crossing -4 deg in any 0.1-s sample during step N: %d (%.0f %%); "
+              "nominal: %d of %d at the end, %d during" % (
+                  lo, int(sp_end.sum()), int((~nom).sum()), 100 * sp_end.mean(), int(cross[~nom].sum()),
+                  100 * cross[~nom].mean(), int((per_env["d_pitch_fw_deg"][nom] < -IMU_STOP_DEG).sum()), int(nom.sum()),
+                  int(cross[nom].sum()))))
+    pe = pauses.sum(1) > 0
+    row("pauses_total", "-", None, None,
+        "no band: rare in L1 (no force stall; %.2f %% of starts; envs with a pause: %d of %d nominal, %d of %d spread); "
+        "every robot pause, including a joint still paused at J0, goes to Nick with its far-hip share" % (
+            100 * pauses.sum() / max(starts.sum(), 1), int(pe[nom].sum()), int(nom.sum()), int(pe[~nom].sum()),
+            int((~nom).sum())), "report every pause")
     lo, hi = union(B["clamps_total"])
-    row("clamps_total", "both", lo, hi, "union rule")
+    row("clamps_total", "both", out_lo(lo), out_hi(hi), "union rule", NICK)
     for k in ("c_lift_RRHL", "c_lift_RLHL", "E_lift_RR", "E_lift_RL"):
         lo, hi = union(B[k])
-        row(k, "both", lo, hi, "union rule; selection: gate = 1 and step-N time >= 3.0 s (robot-observable)",
-            B[k].get("status", "band"), toe_load_check=B[k].get("toe_load_check"))
-    for k in ("c_jump_leftright_pooled", "c_jump_all_pooled", "E_jump_RL", "E_jump_RR", "E_jump_ML", "E_jump_MR"):
-        st = B[k].get("status", "band")
+        row(k, "both", out_lo(lo), out_hi(hi), "union rule; selection: gate = 1 (E: either joint of the leg) and "
+            "step-N time >= 3.0 s", NICK, toe_load_check=B[k].get("toe_load_check"))
+    for k in ("E_jump_ML", "E_jump_MR"):
         lo, hi = union(B[k])
-        row(k, "-", None if st != "band" else lo, None if st != "band" else hi,
-            "union rule; selection: gate = 1 (E: gate > 0) and step-N time <= 1.0 s", st,
+        row(k, "-", out_lo(lo), out_hi(hi), "union rule; selection: the leg's gate > 0 and step-N time <= 1.0 s",
+            f"{NICK} (trigger), {NICK2} (edges and rule, adopted as exported)", toe_load_check=B[k].get("toe_load_check"))
+    for k in ("c_jump_MLHL", "c_jump_MLKL"):
+        row(k, "-", None, None, "reference only (Nick 3b-2); selection: gate = 1 and step-N time <= 1.0 s",
+            "reference (" + NICK2 + ")", reference_band=B[k].get("band_reference"),
             toe_load_check=B[k].get("toe_load_check"))
-    # expected out-of-band count per run (headline quantities with a band, scored per env)
-    scored = {k: v for k, v in q.items() if v["band_8b"] is not None and k in per_env}
+    for k in ("c_jump_leftright_pooled", "c_jump_all_pooled", "E_jump_RL", "E_jump_RR", "E_jump_FL", "E_jump_FR"):
+        row(k, "-", None, None, "not scored; the laptop computes it on the robot run and reports it (Nick 3b: 8b runs "
+            "without per-leg first-jump air c)", B[k].get("status", "reference"), toe_load_check=B[k].get("toe_load_check"))
+    # expected out-of-band count per run (per-env triggers)
+    scored = [k for k in TRIGGERS if k in per_env]
     oob = np.zeros(len(nom), dtype=int)
-    for k, v in scored.items():
+    for k in scored:
         x = per_env[k]
-        lo, hi = v["band_8b"]
+        lo, hi = q[k]["band_8b"]
         if k == "d_pitch_fw_deg":
             x = np.clip(x, -IMU_STOP_DEG, IMU_STOP_DEG)     # beyond the stop the robot run ends; not a band miss
         oob += ((x < lo) | (x > hi)).astype(int)
-    doc = {"schema": "sn3-bands8b-v0", "status": "PROPOSED (Nick round 3b)", "source": o.bands_json,
-           "rules": __doc__.split("Rules (PROPOSED):")[1].split("    python -I")[0].strip(), "quantities": q,
+    doc = {"schema": "sn3-bands8b-v1", "status": f"{NICK} (band set), {NICK2} (first-jump E edges, ML c reference, gap top)",
+           "source": o.bands_json, "triggers": list(TRIGGERS),
+           "trigger_rule": "8b scores only these rows; everything else (here and under bands) is reference, never a trigger",
+           "rules": __doc__.split("Rules (Nick 2026-12-10, rounds 3b and 3b-2):")[1].split("    python -I")[0].strip(),
+           "quantities": q,
            "expected_out_of_band": {
-               "scored": list(scored), "nominal_like": {"mean": float(oob[nom].mean()), "max": int(oob[nom].max())},
+               "scored_per_env": scored, "nominal_like": {"mean": float(oob[nom].mean()), "max": int(oob[nom].max())},
                "spread_like": {"mean": float(oob[~nom].mean()), "share_ge1": float((oob[~nom] >= 1).mean()),
                                "share_ge2": float((oob[~nom] >= 2).mean())},
-               "note": "a spread-like run misses the nominal-anchored gap band by construction; the robot is expected "
-                       "nominal-like. The lift c / E rows are not scored per env here: under the union rule each is "
+               "note": "a spread-like run misses the gap band (box mean gap above 3.125 in); the robot is expected "
+                       "nominal-like. The c / E triggers are not scored per env here: under the union rule each is "
                        "outside for ~10 % of spread envs and for no nominal env, by construction"}}
     if o.out:
         Path(o.out).write_text(json.dumps(doc, indent=1) + "\n")
     for k, v in q.items():
-        print(f"{k:26s} {str(v['band_8b']):22s} {v['status'][:60]}")
+        print(f"{k:26s} {'T' if v['trigger'] else ' '} {str(v['band_8b']):22s} {v['status'][:70]}")
     print(json.dumps(doc["expected_out_of_band"]))
     return 0
 

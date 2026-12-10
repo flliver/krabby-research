@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """sn3 step 4: bands of the residual-0 stream (SIM-MATCH section 2) from sn3_res0.py's res0.json + res0_series.npz.
 
-Per env, then per quantity: the nominal envs' median and range, the spread envs' 5 / 50 / 95 %, and the PROPOSED band
-= [min(spread p5, nominal min), max(spread p95, nominal max)] (ASSUMED rule; Nick OKs the bands, PLAN section 1).
+Per env, then per quantity: the nominal envs' median and range, the spread envs' 5 / 50 / 95 %, and the REFERENCE band
+= [min(spread p5, nominal min), max(spread p95, nominal max)] (Nick 2026-12-10 round 1). Which rows 8b scores, and
+their edges, is sn3_bands8b.py's ``triggers`` list (Nick rounds 3b / 3b-2); every row here is reference.
 
 Quantities (PLAN step 8b's trigger list; robot layout FL FR ML MR RL RR, firmware tilt frame):
 * rise_root_in: root rise over step N (start -> T_end after h_lim reaches h_cmd); gap_mean_in: the mean of the four
@@ -220,7 +221,7 @@ def main(argv=None) -> int:
                    "samples are in the air; tests touchdown time, not the air law")
         elif chk is not None and (chk["nominal_envs"] == 0 or chk["spread_envs"] < MIN_SPREAD_ENVS):
             why = f"no data: {chk['nominal_envs']} nominal / {chk['spread_envs']} spread envs"
-        b_["status"] = why or "band"
+        b_["status"] = why or "reference"
         if chk is not None:
             b_["toe_load_check"] = chk
     hip_p = st["pauses"][:, :6]
@@ -238,7 +239,7 @@ def main(argv=None) -> int:
     doc = {"schema": "sn3-res0-bands-v0", "source": str(d), "N": N, "n_nominal": int(nom.sum()),
            "h_start_m": r["h_start"], "h_cmd_m": r["h_cmd"], "t_reach_s": r["t_reach_s"], "t_N_s": r["t_N_s"],
            "goal_hz": r["goal_hz"], "limiter_step_first": r["limiter_step_first"], "l1_cell": r["l1_cell"],
-           "band_rule": "PROPOSED = [min(spread p5, nominal min), max(spread p95, nominal max)] (ASSUMED)",
+           "band_rule": "reference = [min(spread p5, nominal min), max(spread p95, nominal max)] (Nick 2026-12-10 round 1); 8b scores only sn3_bands8b.py's triggers",
            "definitions": __doc__, "pooled": pooled, "last_motion": last_motion, "bands": bands}
     if o.out:
         Path(o.out).write_text(json.dumps(doc, indent=1) + "\n")

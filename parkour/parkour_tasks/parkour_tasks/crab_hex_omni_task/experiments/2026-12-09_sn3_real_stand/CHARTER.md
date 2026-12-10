@@ -101,7 +101,7 @@ from 93128968 (contains dcb270af). Nothing pushed or merged; nothing touches the
   censored last-motion; robot gate-1 PWM (L 150: 147.8 per-move median, 9 moves; L 110: 103.7, 335 moves; the
   model holds L); goal-error PWM diagnostics dropped; cs nits (sn3_cs sha now f7d97d7d...).
 - 2026-12-10 11:43 res0 re-run (res0_v4, world floors, refit q, IN seeds, step-first): nominal rise 2.47-2.59 in
-  (host estimate 2.5-2.7), mean gap 2.57-2.70, roll change fw +1.56 (robot +1.32), pitch -1.91; FL / RR start on
+  (host estimate 2.5-2.7), mean gap 2.57-2.68, roll change fw +1.56 (robot +1.32), pitch -1.91; FL / RR start on
   their floors (toe load 0.12); spread rise 3.17-4.34 in. T_end evidence from h_lim reaching h_cmd: last motion
   nominal max 2.16 s, spread p95 2.35 s, 1 of 128 still driving at J0 (>= 4.96 s, censored).
 - **Nick round 3b, first part (2026-12-10):** T_end stays 5 s (told the corrected evidence above); the retrain adds
@@ -111,7 +111,7 @@ from 93128968 (contains dcb270af). Nothing pushed or merged; nothing touches the
   by >= 0.5 deg on 100 % (roll) / 97 % (pitch) of tilted draws (v1 91 / 100); |pitch| median 0.01 (p90 1.56), |roll|
   0.11 (p90 0.54); deadband 0.25 still passes (clr@0.25 vs clr@0: medians 0.11 / 0.01 vs 0.02 / 0.00). Belly within
   +-1 in of 3: clr 72 % (v1 97 %), res0 38 % (v1 72 %): the world floors make the box plants rise ~1 in high (gap
-  medians 3.8-4.1 in); the fitted plant rises 2.55 in. Pauses clr 2.1 / run (res0 0.06), 0 plant stops.
+  medians 3.8-4.1 in); the fitted plant rises 2.55 in (ROOT rise, the res0_v4 nominal median; teach_v2 nominal envs: res0 root 2.53 / mean gap 2.62, clr 2.67 / 2.63). Pauses clr 2.1 / run (res0 0.06), 0 plant stops.
 - **Nick (2026-12-10, before the retrain):** G2 belly is scored on the RUN-LIKE draws = nominal + 16 added
   fitted-plant eval draws (sn3_train --n-fit 16), >= 90 % within +-1 in; the box-spread share is reported beside the
   control's, no gate.
@@ -145,3 +145,37 @@ from 93128968 (contains dcb270af). Nothing pushed or merged; nothing touches the
   n0 text from the eval's counts, gate texts, teach reader spread-only: clr@0.25 100 % roll / 96 % pitch). Item 9
   (integer step-end tick, share asserts) deferred to the next code touch so the eval matches training. On-floor
   shares in training: FL / RR on their floors in 51 / 63 % of draws, RL 15 %, FR 3 % (Nick's 3a rule).
+- **Nick round 3b-2 (2026-12-10, host fix list r2 A1-A4; exact question text, his answers in bold):**
+  - A1: "sn3 8b bands, first-jump E (the host found I labelled these as yours without showing you them). Your 3b
+    answer made ML / MR first-jump E 8b triggers, but you never saw their edges or rule. As exported (E selection: the
+    leg's gate > 0, first 1.0 s): ML -0.50..-0.22, MR -0.50..-0.14. Under gate = 1 instead: ML -0.50..-0.08; MR drops
+    to 47.8 % air samples = no data under the 50 % rule. Robot check (host, exported sn3_cs.py on 12-07's 12 step-U air
+    uncurls, L 110, one joint at a time, not L 150 with all twelve): median E ML -0.38 hip / -0.43 knee, MR -0.45 /
+    -0.44, i.e. 0.16-0.29 inside the edges; gate > 0 vs gate = 1 differ by <= 0.04 there. Which?"
+    -> **"Adopt as exported"** (gate > 0; ML -0.50..-0.22, MR -0.50..-0.14 scored).
+  - A2: "sn3 8b: ML hip / knee first-jump air c turned out to HAVE air data (64 % / 69 % of selected samples in the
+    air; reference bands 0..0.41 hip, 0..0.36 knee). Your 3b question had said per-leg first-jump air c had no data and
+    only ML / MR E kept a band. Keep ML c as reference only, or score it in 8b?" -> **"Reference only"**.
+  - A3: "sn3 8b mean typed belly gap: you adopted 2.31-2.93 in, but the top edge sits below the 3.0-in command. Host
+    estimate for a healthy robot: 2.80-2.84 in, 90 % range ~2.55-3.11, so ~30 % (0.15-0.45) chance of a typed mean >
+    2.93; the typed mean moves in 1/16-in steps, so 2.9375 already trips. The sim's 2.63 is low because its plant
+    carries the 12-07 stand-up sag (~0.16 in), the FL/RR floors are clamped at 23.0 (~0.12, sim only) and servo
+    shortfall (~0.08); q(h) itself predicts ~2.92-2.96. Box-like plants read a mean gap >= 3.35 (p5 3.51; the 3.17-4.34
+    I quoted earlier was root rise). A gap trip is not a stop: it comes to you. Percentages are estimates from the ten
+    fit points. Top edge (lower 2.31 stays)?" -> **"3.125 in"** (trips at a typed mean >= 3.1875).
+  - A4 FYI: "sn3 FYI, four corrections to my round-3b question (no decision needed): (1) pitch past -4 deg: 22 % of
+    spread envs at step N's end (25 of 112), 34-41 % cross it during step N, 0 of 16 nominal (I said 14 %, the
+    -4.5-deg share); band and your adoption stand. (2) The sim does pause: 1 of 16 nominal (MLKL) and 11 of 112 spread
+    envs, ~0.1 % of starts (I said 0 by construction); every robot pause still comes to you. (3) The deadband 0.25 was
+    never your decision: it is the spec default and passed both teacher tests; relabelled. (4) The 12-07 stand-up
+    changed pitch +0.28 / roll +1.32 deg, both inside the 8b bands (different procedure: per-leg goals at 23.5 vs one
+    q(h) pose at 23.0). OK?" -> **"Noted"**.
+- 2026-12-10 host fix list r2 (STEP4 recheck of 591d5795; sn3_FIXLIST_step4_r2.md): Nick's round 3b-2 above (A1-A4);
+  B1-B10 and the C ride-alongs done in one commit: eightb.triggers (10 rows) with every other row "reference"; gap top
+  3.125 (trips at a typed mean >= 3.1875); pitch 22 % / 41 %; pauses "rare in L1" (1 of 16 nominal, 11 of 112 spread);
+  deadband relabelled as the spec default; v3 bands renamed res0_bands_v3_SUPERSEDED.json; reader / scope / IMU-stop /
+  timing / IN-seed / seed_from_stretch / build / first-jump-count lines in the DATA; motion keys incl. row3 top pose;
+  row-3 targets labelled rounded (exact 543.667 / k 307.833 -> -2.38 / -3.60); stdlib labels in sn3_is (docstring
+  only; training's loaded copy unchanged in behaviour). New committed builder scripts/sn3_step4_bands_export.py
+  reproduces exports/step4/res0_bands.json and the step4_keys re-pin. Motion files byte-identical to 591d5795
+  (q_table 6fe94e38, maps eaa10554, sn3_cs f7d97d7d). Deferred: none.

@@ -2,5 +2,5 @@
  "frames": 4000,
  "max_abs_diff_joint": 7.50422477722168e-05,
  "leg_diff": 2.485513687133789e-05,
- "what": "sn3_is.TorchCS vs the numpy shared function sn3_cs.CurrentSense, frame for frame (random driven / stopped / flipping streams), python -I sn3_is.py"
+ "what": "sn3_is.TorchCS vs the stdlib shared function sn3_cs.CurrentSense, frame for frame (random driven / stopped / flipping streams), python -I sn3_is.py"
 }

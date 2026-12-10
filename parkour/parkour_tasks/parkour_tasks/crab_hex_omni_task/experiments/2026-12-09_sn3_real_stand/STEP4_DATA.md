@@ -1,39 +1,57 @@
-# DATA sn3 STEP4 (re-issue r1): the posture map, the maps, row 3, the residual-0 bands, the current-sense function
+# DATA sn3 STEP4 (re-issue r2): the posture map, the maps, row 3, the residual-0 bands, the current-sense function
 
-From the sn3 job (desktop, branch `robot-stand-network-retrain-real`), 2026-12-10, re-issued after the host's fix list
-r1 (`HOST_FIXLIST_step4_r1.md`). For the laptop's posture-only run (PLAN step 8b) and its runner (DATA laptop 12-10
-section 5). Information only: it starts nothing and asks for no robot motion. Files are in `exports/step4/` on the job
-branch (paths relative to `parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-12-09_sn3_real_stand/`).
-Every value here is measured, settled, or Nick's answer (section 8); nothing is PROPOSED.
+From the sn3 job (desktop, branch `robot-stand-network-retrain-real`), 2026-12-10. This re-issue follows the host's
+fix lists r1 and r2 (`HOST_FIXLIST_step4_r1.md`; r2 is in the host's notes folder, `sn3_FIXLIST_step4_r2.md`).
 
-**What changed since the first issue (cf0b55f9):**
+It is for the laptop's posture-only run (PLAN step 8b) and its runner (DATA laptop 12-10 section 5). It is information
+only: it starts nothing and asks for no robot motion. Files are in `exports/step4/` on the job branch (paths relative
+to `parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-12-09_sn3_real_stand/`). Every value here is
+measured, settled, or Nick's answer (section 8). Nothing is PROPOSED.
+
+**r2 changes from r1 (591d5795).** Scoring only: the motion files `q_table.json`, `maps.json` and `sn3_cs.py` are
+byte-identical to r1.
+- Nick's round 3b-2:
+  - first-jump E ML / MR: adopted as exported;
+  - ML first-jump c: reference only;
+  - the gap band's top edge is now 3.125 in.
+- There is an explicit trigger list, and every other row is reference.
+- Pause, pitch and deadband labels are corrected.
+- Reader, scope, IMU-stop and timing rules are added.
+
+**r1 changes from the first issue (cf0b55f9):**
 - q(h) is refit with the knee points in map k (section 3).
 - The floors are fixed in the world (section 4).
 - The current-sense selection rules are robot-observable, and there is a new 8b band set (section 4).
 - The limiter steps first, once per net tick (section 2).
-- The IN seeds are matched, and the T_end evidence is corrected.
+- The sim's IN seeds are matched, and the T_end evidence is corrected.
 - The replay and PWM-150 verdicts are added (sections 5 and 9).
-
-Every file below changed except `maps.json`.
 
 ## 1. Files
 
 | file | sha256 (first 16) | what |
 |---|---|---|
-| `exports/step4/q_table.json` | 6fe94e38022a1f53 | q(h), root h 0.700-0.900 m, 0.5-mm grid (401 rows): h, q_hip, q_knee_left (action units), **hip out counts, knee MAP k** (robot knee out = k - 785 + S[leg]); clamp h to the range. Also holds the knee S table, the round-trip check, row 3 and the per-leg top pose |
-| `exports/step4/maps.json` | eaa10554facf60f6 | count <-> angle per joint TYPE (hip 0..1069 out from the curl switch; knee k = out + 785 - S[leg]), defaults, local slopes. Knee `valid_counts` is [0, 785] (the map's frame), but the plant's knee rod window is [0, 779], and on legs with S > 785 (FR, ML, MR, RL, RR) the curl end has negative k: clamp k to [0, 779] |
-| `exports/step4/step4_keys.json` | f240aeb46f04bf8a | section 5's keys (section 2) |
+| `exports/step4/q_table.json` | 6fe94e38022a1f53 | q(h), root h 0.700-0.900 m, on a 0.5-mm grid (401 rows): h, q_hip, q_knee_left (action units), **hip out counts, knee MAP k** (robot knee out = k - 785 + S[leg]). Clamp h to the range. Also holds the knee S table, the round-trip check, row 3 and the per-leg top pose |
+| `exports/step4/maps.json` | eaa10554facf60f6 | count <-> angle per joint TYPE (hip 0..1069 out from the curl switch; knee k = out + 785 - S[leg]), defaults, local slopes. The knee's `valid_counts` is [0, 785], the map's frame. But the plant's knee rod window is [0, 779], and on legs with S > 785 (FR, ML, MR, RL, RR) the curl end has negative k. So clamp k to [0, 779] |
+| `exports/step4/step4_keys.json` | 56b42be2ef089e88 | section 5's keys (section 2) |
 | `exports/step4/sn3_cs.py` | f7d97d7dda86e92d | the shared current-sense function (stdlib only), identical to `scripts/sn3_cs.py` that the sim runs |
-| `exports/step4/res0_bands.json` | 488f4e5193d8e5aa | the residual-0 re-run's bands: Nick's 8b set (`eightb`), the selection rules, the no-data rows, the T_end evidence, the per-quantity reference bands |
+| `exports/step4/res0_bands.json` | 5d74c3e9f0c41567 | the residual-0 re-run's bands: the 8b set and its trigger list (`eightb`), the reader and selection rules, the no-data rows, the T_end evidence, the first-jump counts, the per-quantity reference bands. Built by `scripts/sn3_step4_bands_export.py` from `scripts/sn3_res0_read.py` + `scripts/sn3_bands8b.py` |
 | `results/step4_res0/RES0.md` | | the re-run: what runs, the band table, the reading |
 | `results/step4_replay/STEP4_REPLAY.md` | | the sim-real plant (L1) and the section 2 replay of 12-07, RUN-Q |
-| `CHARTER.md`, `HOST_FIXLIST_step4_r1.md` | | the job log; the host's fix list |
+| `CHARTER.md`, `HOST_FIXLIST_step4_r1.md` | | the job log; the host's fix list r1 |
+
+The v3 bands file is kept as `results/step4_res0/res0_bands_v3_SUPERSEDED.json`; it is not an export.
 
 ## 2. Section 5 keys (`step4_keys.json`)
 
-`command_rise_in`, `t_end_s` and `deadband` are `{value, status}` objects; every other key is a plain value.
-- **8b's motion depends on** (final): q, maps, knee_switch_count, the knee S, h_start_rule, the limiter keys, goal_hz, command_rise_in and t_end_s.
-- **Scoring only** (may be re-issued): res0_bands, the current-sense bands, row3_gate.
+Which keys are `{value, status}` objects:
+- top level: `command_rise_in`, `t_end_s`, `deadband`;
+- nested: `current_sense.G`, `current_sense.alpha`, `current_sense.sim_only`.
+
+Every other key is a plain value.
+
+What each key is used for:
+- **8b's motion depends on these (final):** q, maps, knee_switch_count, the knee S, h_start_rule, the limiter keys, goal_hz, command_rise_in, t_end_s, and `row3_gate.top_pose_out_per_leg` / `envelope_hip_max`, which feed the run-on gate.
+- **Scoring only (may be re-issued):** res0_bands, the current-sense bands, and the rest of row3_gate.
 
 The keys:
 * `joint_names` (24, hw1124 env order) and `action_joint_names` (18): unchanged.
@@ -48,7 +66,7 @@ The keys:
   - Posture path (8b): each 9.2-Hz goal tick sends q18 of that tick's h_lim.
   - The network path uses the same order (exported again at DONE).
   - Step-last, min(h_start + 0.005 x 0.02 k, h_cmd), is not used.
-* `deadband` 0.25 action units (Nick, round 2; re-checked on the corrected plant).
+* `deadband` 0.25 action units: the spec default (IO-MAP section 2). It passed the pre-GPU teacher test and the corrected-plant re-check. No question to Nick was needed (brief); it was never his decision.
 * `floors`: the floor basis (section 4). `drive_pwm_model`: section 6.
 
 ## 3. Row 3 (a hard gate): PASS, in one frame
@@ -58,9 +76,9 @@ The keys:
 - **Change:** hips move by under 0.7 count anywhere. Knees move by -9.9..-11.1 k counts (about 1.3°, or 0.1 action units).
 
 The results:
-* **At root 0.812 m** (tolerance 15 for hips, 8 for knees):
-  - hip **541.29** out against the up-6 mean goal of 543.7 (err -2.41);
-  - knee **k 304.23** against the goals' k-frame mean of 307.87 (err -3.64).
+* **At root 0.812 m** (tolerance 15 for hips, 8 for knees). The targets are ROUNDED goal means. The exact means are 543.667 hip, 318.667 knee out, and k 307.833, which give errors of -2.38 / -3.60.
+  - hip **541.29** out against the up-6 mean goal 543.7 (err -2.41);
+  - knee **k 304.23** against the goals' k-frame mean 307.87 (err -3.64).
   - The same knee check in the OUT frame: the six legs' knee outs average 315.06 against 318.7 (-3.64).
   - The first issue's q read +6.7 in one frame, not the -4.1 it reported.
 * **Reproduction check:** the gate point (RUN-SU up 6, 0.812 m) is one of the ten fit points. Refit without it, the errors are -2.54 / -3.99.
@@ -72,52 +90,90 @@ The results:
   - hips 550.16 out, under the 605 envelope;
   - knee k 309.07, giving outs FL 301.07, FR 314.07, ML 316.07, MR 331.07, RL 321.07, RR 336.07 (the run-on gate's input).
 * **At h_start** (0.74295 m): hip 450.55, knee k 260.06.
+* **First jump** (hover -> q(h_start), out counts; nominal, then the reference range):
 
-## 4. The residual-0 bands (re-run v4; Nick adopted the 8b set 12-10, round 3b)
+  | | FL | FR | ML | MR | RL | RR |
+  |---|---|---|---|---|---|---|
+  | hip | 168 (159-177) | 125 (115-134) | 196 (186-204) | 108 (98-117) | 147 (137-156) | 96 (87-105) |
+  | knee | 54 (45-63) | 41 (33-50) | 62 (53-71) | 36 (27-46) | 48 (39-57) | 32 (23-41) |
 
-PLAN section 3's step N with residual 0 in the L1 plant: 16 nominal envs (the robot as fitted) and 112 spread envs (RES0.md).
+  These supersede PLAN section 3 step 3's ASSUMED ranges (`res0_bands.json -> first_jump_counts`).
+
+## 4. The residual-0 bands (re-run v4; Nick's 8b set, rounds 3b and 3b-2)
+
+PLAN section 3's step N with residual 0 in the L1 plant: 16 nominal envs (the robot as fitted) and 112 spread envs (box draws; RES0.md).
+
+**Scope.** The 8b bands hold only at table 23.0 in and a +3.0-in command. At any other table or command, 8b is either reported to Nick unscored or re-banded at the run's table and command.
 
 * **Floor basis** (Nick, round 3a): the L1 fit's floors are fixed in the WORLD. The clearance below the hover toes at table T is fit - (23.5 - T) in, clamped at 0.
   - **At 23.0:** FL 0 (fit -0.27), FR 1.06, ML 2.00, MR 1.63, RL 0.54, RR 0 (fit -0.50). So FL and RR rest on their floors at the hover, with a starting toe load of 0.12 of weight/6.
   - **Spread floors:** the world floor ±25 mm, bounded at the env's own hover toes.
   - **What they are:** the L1 plant's EFFECTIVE floors, not the shop floor. On 12-07 every joint's up 1 ran in the air from the 23.5-in hover, so this does not predict that the robot's toes touch at 23.0. The robot-side rule for step U stays stand_drive's.
-* **Step N** ends (h_cmd - h_start) / rate + T_end after its first tick: 15.24 + 5 = 20.24 s.
-* **Selection rules.** They are robot-observable; the sim's toe load only checks them. t = step-N time from its first T write; gate = the shared function's gate of the joint.
-  - **LIFT rows:** gate = 1 and t >= 3.0 s, per joint or per leg. For E, either joint of the leg at gate 1.
-  - **FIRST-JUMP rows:** gate = 1 (E: gate > 0) and t <= 1.0 s.
-  - **Pooled rows** (`c_jump_leftright_pooled`, `c_jump_all_pooled`): a per-env median over their joints' pooled samples.
-  - Each row's toe-load check is in `res0_bands.json -> bands.<row>.toe_load_check`.
+* **Step N timing** (step-first): driven ticks k = 0 .. N_end - 1, 0.02 s apart.
+  - At 3 in, h_lim reaches h_cmd at tick 761 (15.22 s).
+  - N_end = 762 + 250 = 1012, so J0 comes at 20.24 s from the first tick. The rule "(h_cmd - h_start) / rate + T_end from the first tick" (15.24 + 5) is T_end plus one tick after the reach. The T_end evidence counts from 15.24 s.
+  - Both sims currently run one more tick (1013, J0 at 20.26 s). This is fixed at the next code touch, not mid-run.
+* **Reader rules:**
+  - **value:** each c / E row's value is the per-run median over the selected frames;
+  - **t:** runs from step N's first T write to step N's end (J0);
+  - **tilt change:** from step N's first tick to J0, in the firmware frame (= -sim);
+  - **gate:** sn3_cs.gate(t - the first driven frame of the stretch), the same as `CurrentSense.st[j].g`.
+* **Selection rules.** They are robot-observable; the sim's toe load only checks them.
+  - **LIFT rows:** gate = 1 and t >= 3.0 s, per joint. For E: either joint of the leg at gate = 1.
+  - **FIRST-JUMP c rows:** gate = 1 and t <= 1.0 s. Pooled rows (`c_jump_leftright_pooled`, `c_jump_all_pooled`) take a per-env median over their joints' pooled samples.
+  - **FIRST-JUMP E rows:** the leg's gate > 0 and t <= 1.0 s (Nick 3b-2: adopted as exported).
+  - Each row's toe-load check is in `exports/step4/res0_bands.json -> bands.<row>.toe_load_check`.
 
-**The 8b band set (Nick 12-10):**
+**8b scores only `eightb.triggers`; everything under `bands` is reference, never a trigger.** The triggers (Nick 12-10):
 
-| 8b quantity | nominal (16) | spread p5 .. p95 (112) | 8b band | rule |
+| 8b trigger | nominal (16) | spread p5 .. p95 (112) | 8b band | rule |
 |---|---|---|---|---|
-| mean typed corner gap (in) | 2.57 .. 2.68 | 3.51 .. 4.47 | **2.31 .. 2.93** | nominal ±0.25 in (ruler step); the robot is expected nominal-like |
-| root rise (in) | 2.47 .. 2.59 | 3.37 .. 4.34 | sim only | the robot cannot measure it |
-| corner gaps FL / FR / RL / RR | | | do not compare | the tape-mark lever is unknown (Nick 3a: mean gap only) |
+| mean typed corner gap (in) | 2.57 .. 2.68 | 3.51 .. 4.47 (min 3.35, max 4.72) | **2.31 .. 3.125** (inclusive) | bottom: nominal min - 0.25 in (3b); top: Nick 3b-2 (the q(h) target + half a ruler step). The typed mean of four corners read to 0.25 in moves in 1/16-in steps: a typed mean <= 2.25 or >= 3.1875 (four-corner sum >= 12.75 in) trips |
 | roll change, firmware frame (deg) | +1.47 .. +1.66 | +0.56 .. +1.86 | **+0.56 .. +1.87** | union rule |
-| pitch change, firmware frame (deg) | -2.21 .. -1.44 | -5.38 .. +0.57 | **-4.0 .. +0.58** | union rule cut at the 4° IMU stop (beyond it the stop fires first; 14 % of spread envs) |
+| pitch change, firmware frame (deg) | -2.21 .. -1.44 | -5.38 .. +0.57 | **-4.0 .. +0.58** | union rule, cut at the 4° IMU stop (the stop fires first beyond it). 22 % of spread envs (25 of 112) are past -4° at step N's end, and 41 % cross it in some 0.1-s sample during step N; 0 of 16 nominal |
 | clamps per run | 0 | 0 | **0** | union rule |
-| pauses | 0 | 0 .. 1 per run | none | L1 has no force stall, so the bands are [0, 0] by construction; every robot pause goes to Nick with its far-hip share |
 | lift c RRHL / RLHL | 0.87 .. 1.01 / 0.62 .. 0.75 | 0.46 .. 1.45 / 0.34 .. 1.21 | **0.46 .. 1.45 / 0.33 .. 1.22** | union rule, lift selection (loaded samples 100 % / 96 %) |
 | lift E 83-88 RR / RL | +0.37 .. +0.51 / +0.12 .. +0.25 | -0.07 .. +0.95 / -0.18 .. +0.71 | **-0.08 .. +0.95 / -0.19 .. +0.72** | union rule, lift selection (loaded 100 % / 96 %) |
-| first-jump E ML / MR | -0.50 .. -0.30 / -0.50 .. -0.35 | -0.50 .. -0.23 / -0.50 .. -0.14 | **-0.50 .. -0.22 / -0.50 .. -0.14** | union rule, first-jump selection (80 % / 68 % air samples) |
-| first-jump air c, per leg and pooled | | | **no data** | FL, FR: FRONT group drop (c ~ 0); RL 29 %, RR 10 %, pooled LEFT/RIGHT 31 % air samples: touchdown-dominated. Nick: 8b runs without per-leg first-jump air c |
+| first-jump E ML / MR | -0.50 .. -0.30 / -0.50 .. -0.35 | -0.50 .. -0.23 / -0.50 .. -0.14 | **-0.50 .. -0.22 / -0.50 .. -0.14** | union rule; selection: the leg's gate > 0, t <= 1.0 s (80 % / 68 % air samples) |
 
-Notes on the table:
-- **Reference rows with air data** (not 8b triggers): first-jump c MLHL (64 % air; nominal 0.05-0.29, spread p95 0.41) and MLKL (69 %; nominal 0.00-0.18, spread p95 0.36).
-- **Out-of-band expectations:** a nominal-like run falls outside none of the scored bands. A box-like run misses at least the gap band by construction, because the box rises about 1 in more.
-- **Knee lift-c bands** rest on few gate-1 samples and are not 8b triggers.
-- **Full detail:** every quantity per joint and per leg, with nominal range, spread p5 / p50 / p95, status and toe-load check, is in `res0_bands.json -> bands`. The reference rule there is [min(spread p5, nominal min), max(spread p95, nominal max)].
+**The gap band's expected behaviour** (host estimates from the ten fit points, not measurements):
+- A healthy robot should read about 2.80-2.84 in (90 % range about 2.55-3.11), so it stays inside about 97 % of the time.
+- All 112 box envs are caught with 0.16 in to spare.
+- The sim's nominal 2.63 sits low, for three reasons:
+  - the plant carries the 12-07 stand-up sag (about 0.16 in);
+  - the FL / RR floors are clamped at 23.0 (about 0.12; sim only);
+  - servo shortfall (about 0.08).
+- q(h) itself predicts about 2.92-2.96.
+- A gap trip is not a stop: it goes to Nick (PLAN-DRAFT:77).
 
-**T_end evidence** (from h_lim reaching h_cmd, 0.1-s samples; computed by `scripts/sn3_res0_read.py`, `last_motion`):
+Not triggers (reported on the robot run):
+- **root rise:** sim only (nominal 2.47-2.59 in; spread p5-p95 3.37-4.34, min 3.17, max 4.64). The robot cannot measure it.
+- **corner gaps FL / FR / RL / RR:** do not compare. The tape-mark lever is unknown (Nick 3a: mean gap only).
+- **pauses:** no band. Pauses are rare in L1 (no force stall; 0.09 % of starts). Envs with a pause: 1 of 16 nominal (MLKL) and 11 of 112 spread. The per-joint reference bands are [0, 0], except MLKL [0, 1]. Every robot pause goes to Nick with its far-hip share, including a joint still paused at J0 (AUDIT-TRAIL 20's 8b half).
+- **first-jump c MLHL / MLKL:** reference only (Nick 3b-2).
+  - MLHL: 64 % air; nominal 0.05-0.29, spread p95 0.41.
+  - MLKL: 69 % air; nominal 0.00-0.18, spread p95 0.36.
+- **the other first-jump rows have no data.** The laptop computes them on the robot run and reports them unscored (Nick 3b: 8b runs without per-leg first-jump air c).
+  - FL / FR c and E: FRONT group drop (c ~ 0).
+  - E_jump RL / RR: 29 % / 10 % air samples. These are E rows; the gate-1 c rows RLHL / RRHL have 5 % / 0 %.
+  - Pooled LEFT/RIGHT: 31 % air (touchdown-dominated).
+  - AUDIT-TRAIL 13 names 8b's first jump as the first measurement of the out-direction air law at 150.
+- **knee lift-c rows** rest on few gate-1 samples. They are reference only.
+
+**A step N that the IMU stop ends** goes to Nick as a stop and as an out-of-band tilt. On a truncated step N, the gap, roll and lift rows are reported, not scored: the bands were built from full-length runs. The cut follows the runner's actual step-N IMU threshold, ASSUMED to be about 4° until step 7.
+
+**Out-of-band expectations:** a nominal-like run falls outside none of the scored triggers. A box-like run misses at least the gap band.
+
+**Full detail:** every quantity per joint and per leg, with nominal range, spread p5 / p50 / p95, status and toe-load check, is in `exports/step4/res0_bands.json -> bands`. Those are the reference bands, built by the round-1 rule [min(spread p5, nominal min), max(spread p95, nominal max)].
+
+**T_end evidence** (0.1-s samples, from h_lim reaching h_cmd; `scripts/sn3_res0_read.py`, `last_motion`):
 - the last joint motion ends by 2.16 s on the nominal plant (last driven state 1.96 s);
 - spread p50 0.66 s, p95 2.35 s;
-- 1 of 128 envs (the slowest speed draw) is still driving at J0: >= 4.96 s, censored.
+- 1 of 128 envs (the slowest FLHL draw) is still driving at J0: >= 4.96 s, censored.
 
 Nick kept 5 s.
 
-**IN seeds** now follow the OUT rule: the sim's level at P0 150 at the hanging rod load along IN, - 0.5, x its own U(0.85, 1.15). IN-moving driven samples are a small share of step N.
+**IN seeds.** In the sim they now follow the OUT rule: the sim's level at P0 150 at the hanging rod load along IN, - 0.5, x its own U(0.85, 1.15). On the robot, the IN seeds stay at the module defaults (SEED_IN_DEFAULT: C SEEK 150 strokes, P0 150). Step U replaces only the OUT seeds; pass no seeds_in.
 
 ## 5. PWM-150 point (SIM-MATCH section 2): verdicts
 
@@ -126,11 +182,11 @@ Nick kept 5 s.
   - **Knees MISS.** FLKL 0.65, MLKL 0.35, RRKL 1.30.
   - **Cause untested.** The end-stop explanation (the stroke's gate-1 frames include the curl stop) is UNTESTED: `sn3_pwm150.py` removes no end-stop frames.
   - **Nick 12-10 (round 3a):** the knee shortfall is accepted, and knee air c is not an 8b trigger.
-  - **Sim side:** the sim no longer has a robot-observable air band at 150, since the first-jump rows have no air data (section 4). The air half passes by construction anyway (AUDIT-TRAIL 22).
+  - **Sim side:** the sim has no scored air-c band at 150. ML first-jump c is reference only, and the other first-jump c rows have no data (section 4). The air half passes by construction anyway (AUDIT-TRAIL 22).
 * **Loaded half:**
   - **RRHL:** 1 of 2 robot moves is inside the sim lift band 0.46-1.45 (0.66). The other reads 1.5 on 5 gate-1 frames (saturated).
-  - **FLHL:** 0.98 / 0.53, against the sim's reference lift band 0.27-1.00.
-  - The loaded law at 150 rests on these moves and 8b's first jump.
+  - **FLHL:** 0.98 / 0.53, against the sim's reference lift band 0.26-1.00 (FLHL is not an 8b trigger).
+  - The loaded law at 150 rests on these moves and on 8b's lift triggers (RRHL, RLHL; E RR, RL).
 
 ## 6. The shared current-sense function
 
@@ -145,7 +201,9 @@ Nick kept 5 s.
 - `joint_value(joint)`.
 - `leg_values(legs=LEGS)` -> E 83 + i = max(hip, knee) - 0.5.
 - `constants()`.
-- `seed_from_stretch(t, is_, pwm, en, joint, min_frames=20) -> (B0, P0) | None`. It now checks that the stretch moves the joint OUT, and coerces en and pwm as update() does.
+- `seed_from_stretch(t, is_, pwm, en, joint, min_frames=20) -> (B0, P0) | None`. It coerces en and pwm as update() does.
+  - It raises ValueError on an IN stretch or an unknown joint. The runner then keeps the default OUT seed and logs it.
+  - It returns None with fewer than 20 gate-1 frames.
 
 The law:
 * alpha HL 0.35, KL 0.60 per joint class; G 1.5 (Nick 12-10).
@@ -163,7 +221,7 @@ The law:
 - **Robot gate-1 mean |pwm_fw| per move** (fw3 runs, `results/step4_fix_r1/pwm_robot_gate1.json`):
   - L 150: median 147.8 (9 moves; RUN-SU 147.8 over 3 moves);
   - L 110: 103.7 (335 moves; RUN-SU 104.0 over 61 moves).
-- 8b runs fw3 hallcal-1130 (4746dd19-REV3).
+- **Build:** the robot numbers above are from hallcal-1130 (4746dd19-REV3), the build on the boards per README:21. If 8b runs another build, repeat the gate-1 PWM check on its frames.
 - The IS generator and the function share P and the level law, so u and c barely move.
 
 **Caveats.**
@@ -193,7 +251,8 @@ The law:
   - the sim's driven clock = the robot's measured 0.234 s;
   - a_type knee = hip = 0.19;
   - alpha HL 0.35 / KL 0.60 and G 1.5;
-  - T_end 5 s.
+  - T_end 5 s;
+  - the reference band rule [min(spread p5, nominal min), max(spread p95, nominal max)].
 * **Round 2:**
   - teacher = closed loop + touchdown ramp;
   - warm start H19 SH model_5000;
@@ -212,9 +271,20 @@ The law:
   - T_end stays 5 s on the corrected evidence;
   - the retrain adds a 25 % fitted-plant share, because the fitted cell sits outside the box spread on rise;
   - the step-5 belly gate is scored on nominal + fitted-plant draws;
-  - the 8b band set and selection rules above;
-  - 8b runs without per-leg first-jump air c;
+  - the 8b band set and its selection rules: the gap, tilt, clamp and lift rows above, with the gap top since revised;
+  - 8b runs without per-leg first-jump air c, which makes ML / MR first-jump E triggers;
   - L1 is still accepted at the final replay (section 9).
+* **Round 3b-2.** The exact question text is in CHARTER.md:
+  - first-jump E ML / MR: **adopted as exported**. The rule is gate > 0; the edges are ML -0.50..-0.22, MR -0.50..-0.14.
+    - He was shown the gate = 1 alternative: ML -0.50..-0.08, MR no data.
+    - He was also shown the host's robot check on the 12-07 step-U air uncurls (L 110): median E ML -0.38 / -0.43, MR -0.45 / -0.44.
+  - ML first-jump c: **reference only**.
+  - gap band top edge: **3.125 in**; the bottom stays 2.31.
+  - FYIs noted:
+    - pitch past -4°: 22 %, not 14 %;
+    - the sim pauses rarely (not "0 by construction");
+    - the deadband was never his decision;
+    - the 12-07 stand-up's pitch +0.28 / roll +1.32 lie inside the 8b bands.
 
 ## 9. The section 2 replay at the final settings (verify5) and RUN-Q
 
@@ -225,7 +295,10 @@ The law:
   - **Ordering checks:** corners above middles and downs below air both pass.
   - **Nick:** he had accepted L1 on "14 of 18". Told 12 of 18, and gate-time misses 11 -> 12, he kept L1 (round 3b).
 * **Independent checks:** the floors, per-leg kv and hip a_type were fitted to this same replay, so RUN-Q's mean rise and the PWM-150 point are the only checks outside the fit.
-* **RL up-4 offset:** sim -0.09 against robot +0.08. It sits next to the lift bands.
+* **RL@4 miss:** sim -0.09 against robot +0.08, on the 12-07 replay (not a step-N row). RL's lift rows are 8b triggers, so an RL reading near a band edge should be read with this residual in mind.
+* **Tilt on the robot's record:** the 12-07 stand-up moved roll +1.32 and pitch +0.28 (IMU +0.25), both inside the 8b bands.
+  - Pitch sits 0.30° under the +0.58 top edge, while the sim's nominal step N reads -1.9°.
+  - The procedures differ: per-leg goals at 23.5 on 12-07, against one q(h) pose at 23.0 in 8b.
 * **RUN-Q:** pass.
   - sim 0.81 in per up (0.76 over ups 2-5);
   - robot: the typed-gap mean is 0.81 (0.72 without up 1), and the run's summary says 0.85;

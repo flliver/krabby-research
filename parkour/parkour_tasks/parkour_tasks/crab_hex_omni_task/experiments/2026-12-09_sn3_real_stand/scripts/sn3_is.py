@@ -11,7 +11,7 @@ Two parts:
   (SIM-MATCH row 12) and held; per frame ``IS = floor(y (1 + 0.12 n) + alt)``, alt = +-0.30 y alternating frames on the
   LEFT/RIGHT knees; IS >= 0.
 * :class:`TorchCS` -- the SHARED function (sn3_cs.CurrentSense) on (N, 12) tensors, frame for frame identical to the
-  numpy class (checked by :func:`selftest`): driven = en and |pwm_fw| >= 60, stretch clock, K-frame boxcar (8 on the
+  stdlib class (checked by :func:`selftest`): driven = en and |pwm_fw| >= 60, stretch clock, K-frame boxcar (8 on the
   LEFT/RIGHT knees), level law, ``c = clip(0.1 + G u, 0, 1.5)``, gate, ``E[83 + leg] = max(hip, knee) - 0.5``, held
   between the leg's frames.
 
@@ -221,7 +221,7 @@ class TorchCS:
 
 
 def selftest(n_frames=4000, seed=3):
-    """Frame-for-frame equality with the numpy shared function on random driven / stopped / flipping streams."""
+    """Frame-for-frame equality with the stdlib shared function (sn3_cs) on random driven / stopped / flipping streams."""
     cs = _cs()
     g = torch.Generator().manual_seed(seed)
     tcs = TorchCS(1, "cpu")
