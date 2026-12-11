@@ -243,3 +243,8 @@ from 93128968 (contains dcb270af). Nothing pushed or merged; nothing touches the
   exports/step5 from eval_v2 (ONNX 455a7389, sn3_export.json cb6e01ed). REPORT.md written (supersedes
   REPORT_AUDIT_DRAFT.md for AUDIT-TRAIL 7, 12, 19-23). The FYI items went to Nick with the report, not before the
   export (my order slip; the export is local and uncommitted until this entry).
+- 2026-12-10 golden re-emit (host REQ, Nick "Yes, re-emit"): the laptop's step-5 review found every golden line failed
+  the runner's strict parse (field 2 = pot must be an integer 0..1023; _seg wrote 0.000). _seg now writes 0. Re-ran
+  the step-5 export on CPU (same ckpt / eval_v2 / args). Only the 20 golden/seq_XX.json changed: 94,068 lines,
+  564,408 joint segments, field 2 only; setup, ticks and replay_max_abs identical. ONNX 455a7389, sn3_export.json
+  cb6e01ed and golden_report.json byte-identical (max_abs a_net_onnx_vs_torch_cpu 2.74e-6, pass_1e-5 true).

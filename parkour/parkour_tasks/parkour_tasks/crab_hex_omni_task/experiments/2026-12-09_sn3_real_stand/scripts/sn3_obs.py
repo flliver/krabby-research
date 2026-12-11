@@ -183,7 +183,7 @@ def _seg(name, pos, is_, en, pwm_fw, count):
     pl = max(-int(pwm_fw), 0)
     pr = max(int(pwm_fw), 0)
     p = "nan" if pos is None else f"{pos:.3f}"
-    return f"{name} {p} 0.000 {int(is_)} {int(en)} {int(en)} {pl} {pr} {int(count)} 1"
+    return f"{name} {p} 0 {int(is_)} {int(en)} {int(en)} {pl} {pr} {int(count)} 1"
 
 
 def frame_lines(board: str, out12: dict, is12: dict, pwm12: dict, en12: dict, homes: dict, imu=None,
