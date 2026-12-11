@@ -4,6 +4,8 @@
 #include <type_traits>
 
 #include "src/telemetry.h"
+#include "src/power_safety/power_safety_policy.h"
+#include "src/power_monitor/voltage_validity.h"
 #include "unity.h"
 
 
@@ -73,12 +75,14 @@ struct BatteryInputs
     Volts inferredB;
     bool isDiverged;
     uint8_t region;
+    uint8_t powerSafetyState = 0;
 };
 
 static void serializeInputs(StringOutput &out, const BatteryInputs &inputs)
 {
     appendBatteryTelemetry(out, inputs.pack, inputs.midpoint,
-        inputs.inferredB, inputs.isDiverged, inputs.region);
+        inputs.inferredB, inputs.isDiverged, inputs.region,
+        inputs.powerSafetyState);
 }
 
 static BatteryInputs distinctiveFrame(
@@ -141,7 +145,7 @@ static void test_serializes_exact_tag_delimiters_order_units_and_precision()
     serializeInputs(out, distinctiveFrame(false, 0));
 
     TEST_ASSERT_EQUAL_STRING(
-        ";BATT 26.55 -12.34 327.6 1450.2 13.35 13.20 0 0 1 1",
+        ";BATT 26.55 -12.34 327.6 1450.2 13.35 13.20 0 0 1 1 0",
         out.text().c_str());
 }
 
@@ -152,7 +156,7 @@ static void test_serializes_divergence_and_full_byte_state_fields()
     serializeInputs(out, distinctiveFrame(true, 255));
 
     TEST_ASSERT_EQUAL_STRING(
-        ";BATT 26.55 -12.34 327.6 1450.2 13.35 13.20 1 255 1 1",
+        ";BATT 26.55 -12.34 327.6 1450.2 13.35 13.20 1 255 1 1 0",
         out.text().c_str());
 }
 
@@ -167,13 +171,13 @@ static void test_serializes_positive_zero_and_negative_pack_current_without_sign
     serializeInputs(negative, frameWithCurrent(-12.34f));
 
     TEST_ASSERT_EQUAL_STRING(
-        ";BATT 26.55 12.34 327.6 1450.2 13.35 13.20 0 0 1 1",
+        ";BATT 26.55 12.34 327.6 1450.2 13.35 13.20 0 0 1 1 0",
         positive.text().c_str());
     TEST_ASSERT_EQUAL_STRING(
-        ";BATT 26.55 0.00 327.6 1450.2 13.35 13.20 0 0 1 1",
+        ";BATT 26.55 0.00 327.6 1450.2 13.35 13.20 0 0 1 1 0",
         zero.text().c_str());
     TEST_ASSERT_EQUAL_STRING(
-        ";BATT 26.55 -12.34 327.6 1450.2 13.35 13.20 0 0 1 1",
+        ";BATT 26.55 -12.34 327.6 1450.2 13.35 13.20 0 0 1 1 0",
         negative.text().c_str());
 }
 
@@ -188,13 +192,13 @@ static void test_serializes_zero_fractional_and_positive_pack_power_in_watts()
     serializeInputs(positive, frameWithPower(327.64f));
 
     TEST_ASSERT_EQUAL_STRING(
-        ";BATT 26.55 -12.34 0.0 1450.2 13.35 13.20 0 0 1 1",
+        ";BATT 26.55 -12.34 0.0 1450.2 13.35 13.20 0 0 1 1 0",
         zero.text().c_str());
     TEST_ASSERT_EQUAL_STRING(
-        ";BATT 26.55 -12.34 0.3 1450.2 13.35 13.20 0 0 1 1",
+        ";BATT 26.55 -12.34 0.3 1450.2 13.35 13.20 0 0 1 1 0",
         fractional.text().c_str());
     TEST_ASSERT_EQUAL_STRING(
-        ";BATT 26.55 -12.34 327.6 1450.2 13.35 13.20 0 0 1 1",
+        ";BATT 26.55 -12.34 327.6 1450.2 13.35 13.20 0 0 1 1 0",
         positive.text().c_str());
 }
 
@@ -209,13 +213,13 @@ static void test_serializes_positive_zero_and_negative_accumulated_charge()
     serializeInputs(negative, frameWithCharge(-1450.24f));
 
     TEST_ASSERT_EQUAL_STRING(
-        ";BATT 26.55 -12.34 327.6 1450.2 13.35 13.20 0 0 1 1",
+        ";BATT 26.55 -12.34 327.6 1450.2 13.35 13.20 0 0 1 1 0",
         positive.text().c_str());
     TEST_ASSERT_EQUAL_STRING(
-        ";BATT 26.55 -12.34 327.6 0.0 13.35 13.20 0 0 1 1",
+        ";BATT 26.55 -12.34 327.6 0.0 13.35 13.20 0 0 1 1 0",
         zero.text().c_str());
     TEST_ASSERT_EQUAL_STRING(
-        ";BATT 26.55 -12.34 327.6 -1450.2 13.35 13.20 0 0 1 1",
+        ";BATT 26.55 -12.34 327.6 -1450.2 13.35 13.20 0 0 1 1 0",
         negative.text().c_str());
 }
 
@@ -230,13 +234,13 @@ static void test_serializes_distinct_battery_a_voltages_as_the_fifth_payload()
     serializeInputs(high, frameWithBatteryA(13.4f));
 
     TEST_ASSERT_EQUAL_STRING(
-        ";BATT 26.55 -12.34 327.6 1450.2 12.00 13.20 0 0 1 1",
+        ";BATT 26.55 -12.34 327.6 1450.2 12.00 13.20 0 0 1 1 0",
         low.text().c_str());
     TEST_ASSERT_EQUAL_STRING(
-        ";BATT 26.55 -12.34 327.6 1450.2 12.73 13.20 0 0 1 1",
+        ";BATT 26.55 -12.34 327.6 1450.2 12.73 13.20 0 0 1 1 0",
         intermediate.text().c_str());
     TEST_ASSERT_EQUAL_STRING(
-        ";BATT 26.55 -12.34 327.6 1450.2 13.40 13.20 0 0 1 1",
+        ";BATT 26.55 -12.34 327.6 1450.2 13.40 13.20 0 0 1 1 0",
         high.text().c_str());
 }
 
@@ -251,13 +255,13 @@ static void test_serializes_distinct_battery_b_voltages_as_the_sixth_payload()
     serializeInputs(high, frameWithBatteryB(13.4f));
 
     TEST_ASSERT_EQUAL_STRING(
-        ";BATT 26.55 -12.34 327.6 1450.2 13.35 12.00 0 0 1 1",
+        ";BATT 26.55 -12.34 327.6 1450.2 13.35 12.00 0 0 1 1 0",
         low.text().c_str());
     TEST_ASSERT_EQUAL_STRING(
-        ";BATT 26.55 -12.34 327.6 1450.2 13.35 12.68 0 0 1 1",
+        ";BATT 26.55 -12.34 327.6 1450.2 13.35 12.68 0 0 1 1 0",
         intermediate.text().c_str());
     TEST_ASSERT_EQUAL_STRING(
-        ";BATT 26.55 -12.34 327.6 1450.2 13.35 13.40 0 0 1 1",
+        ";BATT 26.55 -12.34 327.6 1450.2 13.35 13.40 0 0 1 1 0",
         high.text().c_str());
 }
 
@@ -273,24 +277,24 @@ static void assertSerializes(uint8_t region, const char* expected)
 // serializer that swapped or merged the two fields cannot pass.
 static void test_serializes_every_pack_region_as_the_eighth_payload()
 {
-    assertSerializes(PACK_REGION_NORMAL,
-        ";BATT 26.55 -12.34 327.6 1450.2 13.35 13.20 0 0 1 1");
-    assertSerializes(PACK_REGION_WARN,
-        ";BATT 26.55 -12.34 327.6 1450.2 13.35 13.20 0 1 1 1");
-    assertSerializes(PACK_REGION_SOFT_CUT,
-        ";BATT 26.55 -12.34 327.6 1450.2 13.35 13.20 0 2 1 1");
-    assertSerializes(PACK_REGION_HARD_CUT,
-        ";BATT 26.55 -12.34 327.6 1450.2 13.35 13.20 0 3 1 1");
-    assertSerializes(PACK_REGION_OVER_VOLT,
-        ";BATT 26.55 -12.34 327.6 1450.2 13.35 13.20 0 4 1 1");
+    assertSerializes(static_cast<uint8_t>(PackVoltageRegion::Normal),
+        ";BATT 26.55 -12.34 327.6 1450.2 13.35 13.20 0 0 1 1 0");
+    assertSerializes(static_cast<uint8_t>(PackVoltageRegion::Warn),
+        ";BATT 26.55 -12.34 327.6 1450.2 13.35 13.20 0 1 1 1 0");
+    assertSerializes(static_cast<uint8_t>(PackVoltageRegion::SoftCut),
+        ";BATT 26.55 -12.34 327.6 1450.2 13.35 13.20 0 2 1 1 0");
+    assertSerializes(static_cast<uint8_t>(PackVoltageRegion::HardCut),
+        ";BATT 26.55 -12.34 327.6 1450.2 13.35 13.20 0 3 1 1 0");
+    assertSerializes(static_cast<uint8_t>(PackVoltageRegion::OverVolt),
+        ";BATT 26.55 -12.34 327.6 1450.2 13.35 13.20 0 4 1 1 0");
 }
 
 // The region byte is full width: an unknown value stays visible rather than
 // being coerced onto one we know, so a newer firmware is still readable.
 static void test_serializes_an_unknown_region_byte()
 {
-    assertSerializes(200, ";BATT 26.55 -12.34 327.6 1450.2 13.35 13.20 0 200 1 1");
-    assertSerializes(255, ";BATT 26.55 -12.34 327.6 1450.2 13.35 13.20 0 255 1 1");
+    assertSerializes(200, ";BATT 26.55 -12.34 327.6 1450.2 13.35 13.20 0 200 1 1 0");
+    assertSerializes(255, ";BATT 26.55 -12.34 327.6 1450.2 13.35 13.20 0 255 1 1 0");
 }
 
 // TASK-3 §4 says to append the frame the same way as the Task 1 IMU segment, and
@@ -301,22 +305,22 @@ static void test_serializes_each_monitor_validity_independently()
     StringOutput both;
     serializeInputs(both, distinctiveFrame(false, 0, true, true));
     TEST_ASSERT_EQUAL_STRING(
-        ";BATT 26.55 -12.34 327.6 1450.2 13.35 13.20 0 0 1 1", both.text().c_str());
+        ";BATT 26.55 -12.34 327.6 1450.2 13.35 13.20 0 0 1 1 0", both.text().c_str());
 
     StringOutput packDown;
     serializeInputs(packDown, distinctiveFrame(false, 0, false, true));
     TEST_ASSERT_EQUAL_STRING(
-        ";BATT 26.55 -12.34 327.6 1450.2 13.35 13.20 0 0 0 1", packDown.text().c_str());
+        ";BATT 26.55 -12.34 327.6 1450.2 13.35 13.20 0 0 0 1 0", packDown.text().c_str());
 
     StringOutput midDown;
     serializeInputs(midDown, distinctiveFrame(false, 0, true, false));
     TEST_ASSERT_EQUAL_STRING(
-        ";BATT 26.55 -12.34 327.6 1450.2 13.35 13.20 0 0 1 0", midDown.text().c_str());
+        ";BATT 26.55 -12.34 327.6 1450.2 13.35 13.20 0 0 1 0 0", midDown.text().c_str());
 
     StringOutput neither;
     serializeInputs(neither, distinctiveFrame(false, 0, false, false));
     TEST_ASSERT_EQUAL_STRING(
-        ";BATT 26.55 -12.34 327.6 1450.2 13.35 13.20 0 0 0 0", neither.text().c_str());
+        ";BATT 26.55 -12.34 327.6 1450.2 13.35 13.20 0 0 0 0 0", neither.text().c_str());
 }
 
 // The case the old early-return discarded: four good Pack fields thrown away
@@ -327,12 +331,40 @@ static void test_a_dead_midpoint_still_carries_the_pack_fields()
     serializeInputs(out, distinctiveFrame(false, 0, true, false));
 
     TEST_ASSERT_EQUAL_STRING(
-        ";BATT 26.55 -12.34 327.6 1450.2 13.35 13.20 0 0 1 0", out.text().c_str());
+        ";BATT 26.55 -12.34 327.6 1450.2 13.35 13.20 0 0 1 0 0", out.text().c_str());
+}
+
+static void test_battery_divergence_preserves_strict_threshold_and_symmetry()
+{
+    const struct { float a, b; bool diverged; } cases[] = {
+        {13.0f, 13.0f, false},
+        {13.0f, 13.25f, false},
+        {13.0f, 13.5f, false},
+        {13.0f, 13.5009765625f, true},
+        // Finite but implausible voltages are handled by separate range checks.
+        {-1.0f, -1.0f, false},
+        {25.0f, 25.25f, false},
+    };
+    for (const auto &sample : cases)
+    {
+        TEST_ASSERT_EQUAL(sample.diverged,
+            areBatteryVoltagesDiverged(Volts(sample.a), Volts(sample.b)));
+        TEST_ASSERT_EQUAL(sample.diverged,
+            areBatteryVoltagesDiverged(Volts(sample.b), Volts(sample.a)));
+    }
+    const float invalid[] = {NAN, INFINITY, -INFINITY};
+    for (float value : invalid)
+    {
+        TEST_ASSERT_TRUE(areBatteryVoltagesDiverged(Volts(value), Volts(13.0f)));
+        TEST_ASSERT_TRUE(areBatteryVoltagesDiverged(Volts(13.0f), Volts(value)));
+        TEST_ASSERT_TRUE(areBatteryVoltagesDiverged(Volts(value), Volts(value)));
+    }
 }
 
 int main()
 {
     UNITY_BEGIN();
+    RUN_TEST(test_battery_divergence_preserves_strict_threshold_and_symmetry);
     RUN_TEST(test_serializes_exact_tag_delimiters_order_units_and_precision);
     RUN_TEST(test_serializes_divergence_and_full_byte_state_fields);
     RUN_TEST(test_serializes_positive_zero_and_negative_pack_current_without_sign_change);

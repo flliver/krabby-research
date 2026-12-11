@@ -9,7 +9,6 @@
 #include "controller/board_role.h"
 #include "imu/imu_measurement.h"
 #include "units/electrical_units.h"
-#include "power/battery_measurement.h"
 
 static constexpr uint16_t TELEMETRY_INTERVAL_MS = 50;
 
@@ -69,17 +68,6 @@ void appendImuMeasurement(
     out.print(measurement.didSucceed() ? 1 : 0);
 }
 
-// Voltage-region codes carried in BATT telemetry. Task 3 emits NORMAL;
-// power-management transitions are implemented in Task 4.
-enum PackVoltageRegion : uint8_t
-{
-    PACK_REGION_NORMAL = 0,
-    PACK_REGION_WARN = 1,
-    PACK_REGION_SOFT_CUT = 2,
-    PACK_REGION_HARD_CUT = 3,
-    PACK_REGION_OVER_VOLT = 4
-};
-
 template <typename Output>
 inline void appendBatteryTelemetry(
     Output& out,
@@ -87,7 +75,8 @@ inline void appendBatteryTelemetry(
     const PowerMonitorMeasurement& midpointMeasurement,
     Volts inferredBattBVoltage,
     bool isDiverged,
-    uint8_t packRegion)
+    uint8_t packRegion,
+    uint8_t powerSafetyState)
 {
     out.print(TELEMETRY_SEGMENT_DELIMITER);
     out.print(BATT_TELEMETRY_TAG);
@@ -111,33 +100,6 @@ inline void appendBatteryTelemetry(
     out.print(packMeasurement.isValid ? 1 : 0);
     out.print(TELEMETRY_FIELD_SEPARATOR);
     out.print(midpointMeasurement.isValid ? 1 : 0);
-}
-
-// Legacy eight-field serializer retained for the upstream host simulator.
-// Hardware telemetry uses appendBatteryTelemetry with per-monitor validity.
-template <typename Output>
-void appendBatteryMeasurement(
-    Output &output,
-    const BatteryMeasurement &measurement)
-{
-    if (!measurement.didSucceed()) return;
-
-    output.print(TELEMETRY_SEGMENT_DELIMITER);
-    output.print(BATT_TELEMETRY_TAG);
-    output.print(TELEMETRY_FIELD_SEPARATOR);
-    output.print(measurement.packVolts, 2);
-    output.print(TELEMETRY_FIELD_SEPARATOR);
-    output.print(measurement.packAmps, 3);
-    output.print(TELEMETRY_FIELD_SEPARATOR);
-    output.print(measurement.packWatts, 2);
-    output.print(TELEMETRY_FIELD_SEPARATOR);
-    output.print(measurement.packChargeCoulombs, 1);
-    output.print(TELEMETRY_FIELD_SEPARATOR);
-    output.print(measurement.battAVolts, 2);
-    output.print(TELEMETRY_FIELD_SEPARATOR);
-    output.print(measurement.battBVolts, 2);
-    output.print(TELEMETRY_FIELD_SEPARATOR);
-    output.print(static_cast<int>(measurement.divergenceFlag));
-    output.print(TELEMETRY_FIELD_SEPARATOR);
-    output.print(static_cast<int>(measurement.powerState));
+    out.print(TELEMETRY_FIELD_SEPARATOR);
+    out.print(powerSafetyState);
 }

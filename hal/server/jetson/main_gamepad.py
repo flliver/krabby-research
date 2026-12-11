@@ -57,6 +57,7 @@ def main() -> None:
     signal.signal(signal.SIGINT, signal_handler)
     signal.signal(signal.SIGTERM, signal_handler)
 
+    power_daemon = None
     hal_server = None
     collector_stop = collector_thread = None
 
@@ -67,6 +68,15 @@ def main() -> None:
             command_bind,
             stm=args.stm,
         )
+        # Battery power-safety handling lives in the Mega firmware; the STM CAN path has none.
+        if not args.stm and hal_server._mcusdk is not None:
+            from hal.server.jetson.power_daemon import OrinPowerDaemon, build_host_poweroff_requester
+            power_daemon = OrinPowerDaemon(
+                hal_server._mcusdk.firmware_sdk,
+                request_poweroff=build_host_poweroff_requester(),
+            )
+            power_daemon.start()
+
         warn_if_mcu_missing(hal_server)
         logger.info("HAL server initialized")
         logger.info(
@@ -88,6 +98,8 @@ def main() -> None:
         sys.exit(1)
 
     finally:
+        if power_daemon is not None:
+            power_daemon.stop()
         stop_thread(collector_stop, collector_thread, "HalDataCollector")
         if hal_server:
             hal_server.close()
