@@ -357,7 +357,8 @@ square FL −165.5, FR +150.5, RL +224.2, RR −125.5; ML and MR square. sn3's s
 - **Sign check (smokes before the full run).** The settled-stand fore-aft foot spread is the mean x of the FL/FR toes
   to the mean x of the RL/RR toes, in the body frame. It grows from 32.3 in at square to 41.6 in at mid-travel
   (+9.3 in), against the robot's ≈ 23.0 → 31.5 in (+8.5 in), so the signs stand. The absolute values differ by about
-  9 in from the robot's; the robot's measure may be defined differently, and this is asked back to the laptop.
+  9 in. The laptop says its 23.0 / 31.5 in figures come from a model (12-02 mid-yaw work), with no recorded
+  reference point or pose, so only the change is comparable. Closed.
 - **Where the feet move** (body frame, in): front toes x ≈ −16.4 → −21.0, rear toes ≈ +16 → +19..+21.6. The left
   corner feet also move about 5 in inward; the right corner feet barely move sideways.
 - Runs are in `outputs/omni_plan/walk1b_flfr_tabledown_mid/{S,smoke_square,smoke_mid}`. Tables:
