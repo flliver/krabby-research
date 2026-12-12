@@ -495,3 +495,46 @@ Setup:
 **Answer:** dropping the yaw rule alone does not give a robot walk with the untuned TDR through the servo. It buys a
 few cm of shuffle instead of nothing, and opens a hand-back problem: the cams must be squared before sn3 takes over. It
 does make the fine-tune easier, since TDR keeps the cam sweep it already relies on.
+
+# walk1b arm V: the v0.3 boards' servo model (Nick, 2026-12-12)
+
+Model (plan approved 12-12): the D arm, plus the plant's existing rod gate (`slop_dr.SlopDR.rod_gate`), in the TDR
+phase only.
+- TDR's hip and knee targets go every 0.02 s (host position loop); no PWM ramp; stop and restart on reversal.
+- Gate settings: dead zone 3 counts, ramp 0.02 s, breakaway hips 0.23 s / knees 0.04 s. That is the measured loaded
+  start delay minus fw3's 0.234-s T-write-to-drive.
+- Rod speed × 0.7. Envelope hips 175..650, with no 605 cap. Cams free.
+
+Setup: sn3 stands and takes back through the fw3 lead servo as before. The stand rise is 2.330 in, identical to the
+fw3 free-cam run, so the gate is pass-through outside TDR. FL/FR leading at 0.05, table down 6 in, 64 envs per cell.
+Every assert passes. Runs: `outputs/omni_plan/walk1b_v03/{V1,V2,V3}`.
+
+| run | knees | breakaway | 10-s cell: success, falls (TDR) | dist at 10 s p50 (p10–p90) | 30-s cell: success, falls (TDR) | swings per foot in 30 s |
+|---|---|---|---|---|---|---|
+| fw3 servo (a0aeafb9) | 175..380 | measured fw3 | 0.86, 0 | 0.026 (−0.002–0.068) | 0.62, 0 | 1–3 |
+| fw3 servo | 0..779 | measured fw3 | 0.80, 0 | 0.044 (−0.023–0.094) | 0.61, 6 | 3–6 |
+| **V1** | 175..380 | 0.23 / 0.04 s | 0.36, 4 | 0.079 (0.004–0.131) | **0.00, 46** | 1–4 |
+| **V2** | 0..779 | 0.23 / 0.04 s | 0.67, 8 | **0.231 (0.130–0.401)** | 0.34, 37 | 4–6 |
+| **V3** | 175..380 | none | 0.19, 19 | 0.147 (0.062–0.395) | 0.00, 58 | 1–4 |
+
+**Results:**
+- **With the new boards TDR's commands get through, and it moves 3–5× farther in 10 s.** It covers 8–23 cm against
+  3–4 cm through the fw3 servo (command 0.05 = 0.5 m in 10 s).
+- **But the untuned gait becomes unstable, and most 30-s walks fall.** The falls are rolls and yaws of up to 180°,
+  with the belly on the floor (root 0.36 m). The 30-s cells' distance p50s (−0.30, 1.36, 1.10 m) come from falling
+  and sliding envs, not walking.
+- **The fw3 servo's sluggishness was acting as a filter.** It hid an unstable gait. Removing the breakaway delay (V3)
+  makes it worse.
+- **The robot's knee window hurts most.** V1 falls far more than V2.
+  - Pinned at 380, the FR, MR and RR knees carry about 1.0–2.2 kN p50 in V1 B.
+  - Even at 0..779 the knees spend 20–53 % of the walk above 0.9 kN.
+  - The v0.3 current limit, wherever it is set, would cap these forces; the sim doesn't.
+- **Still mostly sliding.** Even in V2 A, stance slip toward FL/FR (10 cm) outweighs swing travel (1 cm) over 10 s.
+- **The hand-back with the cams off square still fails** in the envs that survive the walk.
+- **Cams peak at 3–4.8 rad/s.** Whether the real yaw motors reach that is unchecked.
+
+**Answer:** the v0.3 boards remove the controller limits, and TDR then commands real motion, but this untuned TDR is
+not a stable walker on the soft-leg, 159-kg, sn3-pose plant. Swapping the boards alone gives no robot walk. The
+fine-tune is still needed, now against a controller that can actually track it: free cams, a host loop at 50 Hz, the
+measured breakaway and leg slop, the knee window chosen with forces in mind, and a cam squaring step before the
+hand-back.

@@ -34,10 +34,11 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("run")
     ap.add_argument("--marks", default="10,20,30,45,60")
+    ap.add_argument("--arm", default="S", help="the run's arm tag (walk1b_<arm>.json/.npz)")
     o = ap.parse_args()
     run = Path(o.run)
-    js = json.loads((run / "walk1b_S.json").read_text())
-    z = np.load(run / "walk1b_S.npz")
+    js = json.loads((run / f"walk1b_{o.arm}.json").read_text())
+    z = np.load(run / f"walk1b_{o.arm}.npz")
     marks = [float(v) for v in o.marks.split(",")]
     kin = RD.sh_kin()
     fh, fk, st = RD.rod_forces(z, kin)
@@ -121,7 +122,7 @@ def main() -> int:
         r["knee_above_hi_tlines_p50"] = np.median(hi, 0).tolist()
         r["knee_below_lo_tlines_p50"] = np.median(lo, 0).tolist()
         out[g] = r
-    (run / "walk1b_long.json").write_text(json.dumps(out, indent=1))
+    (run / f"walk1b_long_{o.arm}.json").write_text(json.dumps(out, indent=1))
     return 0
 
 

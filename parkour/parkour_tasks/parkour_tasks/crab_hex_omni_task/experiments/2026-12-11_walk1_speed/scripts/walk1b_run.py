@@ -100,7 +100,10 @@ def sha256(p: Path) -> str:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(allow_abbrev=False)
     ap.add_argument("--out", required=True)
-    ap.add_argument("--arm", choices=("S", "D"), required=True)
+    ap.add_argument("--arm", choices=("S", "D", "V"), required=True)
+    ap.add_argument("--v3-breakaway", default="0.23,0.04", help="arm V: TDR-phase rod-gate breakaway hip,knee s (Nick 2026-12-12 v0.3 model)")
+    ap.add_argument("--v3-deadzone", type=float, default=3.0, help="arm V: TDR-phase rod-gate dead zone, counts (host deadband)")
+    ap.add_argument("--v3-ramp", type=float, default=0.02, help="arm V: TDR-phase rod-gate ramp to speed, s (no PWM ramp)")
     ap.add_argument("--per-cell", type=int, default=64)
     ap.add_argument("--n-ctl", type=int, default=16, help="arm S: envs per control (K1 pads, K2 plane)")
     ap.add_argument("--hold", type=float, default=60.0)
@@ -127,6 +130,11 @@ def main(argv=None) -> int:
 
     os.environ["KRABBY_STRESS_VXY_ZERO"] = "1"
     want["KRABBY_STRESS_VXY_ZERO"] = "1"
+    if o.arm == "V":   # arm the plant's rod gate (dead zone / breakaway / ramp) as pass-through; V writes it in TDR only
+        for k_, v_ in (("KRABBY_DR_SLOP_DEADZONE", "0:0"), ("KRABBY_DR_SLOP_BREAKAWAY", "0:0"),
+                       ("KRABBY_DR_SLOP_RAMP", "0.001:0.001")):
+            os.environ[k_] = v_
+            want[k_] = v_
     from isaaclab.app import AppLauncher  # noqa: PLC0415
 
     ap2 = argparse.ArgumentParser(allow_abbrev=False)
@@ -223,6 +231,8 @@ def run(o, app_args, want, KIT, env_box) -> int:  # noqa: C901, PLR0915 - one li
     WALK_S.update({"A": float(o.walk_a), "B": float(o.walk_b)})
     knee_env_tdr = tuple(float(v) for v in o.tdr_knee_env.split(","))
     knee_hi_cl = torch.zeros((N, 6), dtype=torch.long, device=dev)
+    v3_hi_cl = torch.zeros((N, 12), dtype=torch.long, device=dev)
+    v3_lo_cl = torch.zeros((N, 12), dtype=torch.long, device=dev)
     knee_lo_cl = torch.zeros((N, 6), dtype=torch.long, device=dev)
     walk_s = torch.tensor([WALK_S[g.split("_")[1]] if not g.startswith("K") else 0.0 for g in gname], device=dev)
     cam_free = torch.tensor([g.endswith("_free") for g in gname], device=dev)
@@ -693,6 +703,29 @@ def run(o, app_args, want, KIT, env_box) -> int:  # noqa: C901, PLR0915 - one li
             seg_start[k_][ids] = servo.stats[k_][ids].clone()
 
     seg_close("stepN", ids_all)
+    gate_chk = {"tdr_ok": None, "off_ok": None}
+    v3_brk = tuple(float(v) for v in o.v3_breakaway.split(","))
+
+    def set_gate(ids, dz_c, delays, ramp):
+        """arm V: write the rod gate (slop_dr.SlopDR.rod_gate) for envs ``ids``: dead zone counts, breakaway (hip,
+        knee) s, ramp s; clears the gate's running state."""
+        SDm = sc.SD
+        for j, cpm in enumerate((SDm.HIP_COUNTS_PER_MM, SDm.KNEE_COUNTS_PER_MM)):
+            s.dz_counts[j][ids] = float(dz_c)
+            s.dz[j][ids] = float(dz_c) / cpm / 1000.0
+            s.delay[j][ids] = float(delays[j])
+            s.ramp[j][ids] = float(ramp)
+            s.moving[j][ids] = False
+            s.t_wait[j][ids] = 0.0
+            s.v_frac[j][ids] = 0.0
+
+    if o.arm == "V":
+        check("v3_gate_armed", bool(s.gate_on) and float(s.delay[0].abs().max()) == 0.0
+              and float(s.dz[1].abs().max()) == 0.0, f"gate_on {s.gate_on}; pass-through through step N")
+        set_gate(torch.nonzero(walk_env).squeeze(-1), o.v3_deadzone, v3_brk, o.v3_ramp)
+        rec["v3"] = {"breakaway_hip_knee_s": list(v3_brk), "deadzone_counts": float(o.v3_deadzone),
+                     "ramp_s": float(o.v3_ramp), "rod_speed_scale": 0.7, "hip_env": list(W.HIP_ENV),
+                     "knee_env": list(knee_env_tdr)}
     if float(o.table_drop_in) > 0.0:
         tb = sc.table
         wid = torch.nonzero(walk_env).squeeze(-1)
@@ -767,7 +800,9 @@ def run(o, app_args, want, KIT, env_box) -> int:  # noqa: C901, PLR0915 - one li
         if bool(m.any()):
             ids = torch.nonzero(m).squeeze(-1)
             seg_close("tdr", ids)
-            if o.arm == "D":
+            if o.arm == "V":
+                set_gate(ids, 0.0, (0.0, 0.0), 0.001)
+            if o.arm in ("D", "V"):
                 servo.reset(ids, enc_out_from_obs(last_obs[0])[ids])
                 for k_ in servo.stats:                                # reset zeroed the counters: new baseline
                     seg_start[k_][ids] = servo.stats[k_][ids].clone()
@@ -898,6 +933,23 @@ def run(o, app_args, want, KIT, env_box) -> int:  # noqa: C901, PLR0915 - one li
         else:
             a_d = a_tdr.clone()
             a_d[:, :6] = torch.where(cam_free[:, None], a_d[:, :6], torch.zeros_like(a_d[:, :6]))
+            if o.arm == "V" and bool(in_tdr.any()):   # the envelope, in out counts (hips HIP_ENV, knees the TDR window)
+                gv = maps.action_to_out(a_d[:, 6:])
+                lo_ = torch.tensor([W.HIP_ENV[0]] * 6 + [knee_env_tdr[0]] * 6, device=dev, dtype=gv.dtype)
+                hi_ = torch.tensor([W.HIP_ENV[1]] * 6 + [knee_env_tdr[1]] * 6, device=dev, dtype=gv.dtype)
+                gc = torch.maximum(torch.minimum(gv, hi_), lo_)
+                clp = (gc != gv) & in_tdr[:, None]
+                v3_hi_cl += ((gv > hi_) & in_tdr[:, None]).long()
+                v3_lo_cl += ((gv < lo_) & in_tdr[:, None]).long()
+                a_d[:, 6:] = torch.where(clp, maps.out_to_action(gc).to(a_d.dtype), a_d[:, 6:])
+                if bool(clp.any()):
+                    back = maps.action_to_out(a_d[:, 6:])
+                    viol["v3_env_out"] = max(viol.get("v3_env_out", 0.0),
+                                             float(((back - hi_).clamp(min=0) + (lo_ - back).clamp(min=0))[in_tdr].max()))
+                if gate_chk["tdr_ok"] is None:
+                    it_ = in_tdr
+                    gate_chk["tdr_ok"] = bool((s.delay[0][it_] == v3_brk[0]).all() and (s.delay[1][it_] == v3_brk[1]).all()
+                                              and (s.dz_counts[1][it_] == float(o.v3_deadzone)).all())
             a_env = torch.where(in_tdr[:, None], a_d, a_env)
             rs_tensor = torch.where(in_tdr[:, None], torch.full_like(rs_tensor, 0.7), torch.ones_like(rs_tensor))
             term._rod_speed_scale = rs_tensor
@@ -926,7 +978,7 @@ def run(o, app_args, want, KIT, env_box) -> int:  # noqa: C901, PLR0915 - one li
         tick_is()
         ring_push(a_view)
         tick_count += 1
-        if o.arm == "D":
+        if o.arm in ("D", "V"):
             rsr = getattr(term, "_rod_speed_scale", None)
             if rsr is not rs_tensor:
                 viol["rs_mismatch"] += 1
@@ -982,6 +1034,12 @@ def run(o, app_args, want, KIT, env_box) -> int:  # noqa: C901, PLR0915 - one li
             print(f"[W1B] t={t_sim[0]:.1f}s phases tdr/hbpre/hb/hold/done {cnt} falls {int((fell_t >= 0).sum())} "
                   f"({time.time() - t_main0:.0f}s)", flush=True)
     term._rod_speed_scale = None
+    if o.arm == "V":
+        check("v3_gate_in_tdr", gate_chk["tdr_ok"] is True, f"gate held V values on the first TDR tick: {gate_chk['tdr_ok']}")
+        off_ok = float(s.delay[0].abs().max()) == 0.0 and float(s.delay[1].abs().max()) == 0.0 and float(s.dz[1].abs().max()) == 0.0
+        check("v3_gate_off_after_tdr", off_ok, "every env back to pass-through after its TDR phase")
+        check("v3_envelope", viol.get("v3_env_out", 0.0) < 1.0,
+              f"clamped targets read back {viol.get('v3_env_out', 0.0):.3f} counts past the envelope at most")
     check("episode_complete", bool((ph == 5).all()), f"phases at exit {ph.tolist() if N <= 16 else int((ph == 5).sum())}/{N} done, {it} ticks")
     # ------------------------------------------------------------------ assertions on the run
     exp_hb = trans["tdr_start"] + tdr_len
@@ -1028,7 +1086,7 @@ def run(o, app_args, want, KIT, env_box) -> int:  # noqa: C901, PLR0915 - one li
         return x.detach().cpu().tolist()
 
     rec["per_env"] = {
-        "group": gname, "knee_goal_above_hi_tlines": L(knee_hi_cl), "knee_goal_below_lo_tlines": L(knee_lo_cl), "success": L(success), "fell_t": L(fell_t), "fell_phase": L(fell_ph), "sat_on_table_t": L(sat_t),
+        "group": gname, "v3_above_env_ticks": L(v3_hi_cl), "v3_below_env_ticks": L(v3_lo_cl), "knee_goal_above_hi_tlines": L(knee_hi_cl), "knee_goal_below_lo_tlines": L(knee_lo_cl), "success": L(success), "fell_t": L(fell_t), "fell_phase": L(fell_ph), "sat_on_table_t": L(sat_t),
         "standing_end": L(standing), "belly_contact_s": L(belly_ticks * dt), "nonfoot_contact_s": L(nonfoot_ticks * dt),
         "nonfoot_peak_N": L(nonfoot_peak), "trans": {k_: L(v) for k_, v in trans.items()},
         "pos": {k_: L(v) for k_, v in pos_mark.items()}, "yaw": {k_: L(v) for k_, v in yaw_mark.items()},

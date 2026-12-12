@@ -5,7 +5,7 @@ CPC = 0.123 / 19.5
 PH = dict(stepN_settled=1, pre=2, walk=3, post=4, hb_pre=5, hb=6, hold=7, done=8)
 name = {2: "TDR pre (cmd 0)", 3: "walk", 4: "TDR post (cmd 0)", 5: "hand-back", 6: "hand-back", 7: "hold", 8: "hold"}
 import os
-for arm in [a for a in "SD" if os.path.isfile(f"{R}/{a}/walk1b_{a}.json")]:
+for arm in [a for a in "SDV" if os.path.isfile(f"{R}/{a}/walk1b_{a}.json")]:
     j = json.load(open(f"{R}/{arm}/walk1b_{arm}.json")); z = np.load(f"{R}/{arm}/walk1b_{arm}.npz")
     ph = z["phase"].astype(int); g = np.asarray(j["per_env"]["group"])
     print(f"=== arm {arm}: sn3 ckpt {j['stand_ckpt']['sha256'][:16]}, TDR {j['tdr_ckpt']['sha256'][:16]}")
