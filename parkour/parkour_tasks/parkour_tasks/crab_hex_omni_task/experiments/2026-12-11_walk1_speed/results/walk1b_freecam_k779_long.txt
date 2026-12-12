@@ -1,0 +1,23 @@
+run /home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/walk1b_freecam/k779  walk lengths {'A': 10.0, 'B': 30.0}  TDR knee window [0.0, 779.0]
+
+== S_A_free (n=64)
+  distance toward FL/FR from walk start, m p50 (p10-p90): 5 s 0.026 (-0.009-0.068); 10 s 0.044 (-0.023-0.094)
+  swing phases (lift > 5 mm) per foot p50/p90: FL 1/2  FR 2/3  ML 1/2  MR 1/2  RL 1/2  RR 2/3
+  stance slip path per foot p50/p90: FL 0.138/0.187 m  FR 0.0793/0.139 m  ML 0.08/0.146 m  MR 0.101/0.149 m  RL 0.116/0.139 m  RR 0.0938/0.157 m
+  stance slip toward FL/FR per foot p50/p90: FL -0.0545/-0.021 m  FR -0.00449/0.0326 m  ML 0.000558/0.028 m  MR 0.00849/0.0431 m  RL 0.0608/0.0828 m  RR 0.0171/0.0377 m
+  swing travel toward FL/FR per foot p50/p90: FL -0.0161/-0 m  FR 8.46e-05/0.00185 m  ML -0/0.00456 m  MR 0.000856/0.0162 m  RL 0.0173/0.0346 m  RR 0.00547/0.0227 m
+  body travel toward FL/FR over the walk p50 0.044 m; mean over feet p50: stance slip toward FL/FR 0.007 m, swing travel 0.002 m
+  share of walk time knee rod > 0.9 kN, p50/p90 over envs: FL 0.59/0.71  FR 0.35/0.46  ML 0.42/0.50  MR 0.50/0.59  RL 0.27/0.40  RR 0.45/0.55
+  knee goals above the window top per env (T lines) p50/max: FL 0/0  FR 0/0  ML 0/0  MR 0/0  RL 0/0  RR 0/0; total p50 0
+  knee goals below the window bottom per env p50/max: FL 0/0  FR 0/0  ML 0/0  MR 0/0  RL 0/0  RR 0/0
+
+== S_B_free (n=64)
+  distance toward FL/FR from walk start, m p50 (p10-p90): 5 s 0.031 (-0.009-0.073); 10 s 0.049 (-0.009-0.129); 20 s 0.056 (-0.017-0.203); 30 s 0.076 (-0.017-0.281)
+  swing phases (lift > 5 mm) per foot p50/p90: FL 4/6  FR 5/8  ML 3/6  MR 5/7  RL 4/7  RR 6/8
+  stance slip path per foot p50/p90: FL 0.38/0.577 m  FR 0.306/0.556 m  ML 0.456/1 m  MR 0.403/0.583 m  RL 0.305/0.361 m  RR 0.388/0.651 m
+  stance slip toward FL/FR per foot p50/p90: FL -0.0769/-0.0224 m  FR 0.017/0.061 m  ML 0.0226/0.116 m  MR 0.0485/0.103 m  RL 0.0552/0.108 m  RR 0.0174/0.0693 m
+  swing travel toward FL/FR per foot p50/p90: FL -0.0285/0.000863 m  FR -0.00193/0.00807 m  ML 0.00151/0.0457 m  MR 0.0118/0.0639 m  RL 0.0192/0.0479 m  RR 0.0448/0.294 m
+  body travel toward FL/FR over the walk p50 0.076 m; mean over feet p50: stance slip toward FL/FR 0.011 m, swing travel 0.006 m
+  share of walk time knee rod > 0.9 kN, p50/p90 over envs: FL 0.58/0.73  FR 0.45/0.65  ML 0.43/0.53  MR 0.58/0.70  RL 0.35/0.48  RR 0.34/0.46
+  knee goals above the window top per env (T lines) p50/max: FL 0/0  FR 0/0  ML 0/0  MR 0/0  RL 0/0  RR 0/0; total p50 0
+  knee goals below the window bottom per env p50/max: FL 0/0  FR 0/0  ML 0/0  MR 0/0  RL 0/0  RR 0/0

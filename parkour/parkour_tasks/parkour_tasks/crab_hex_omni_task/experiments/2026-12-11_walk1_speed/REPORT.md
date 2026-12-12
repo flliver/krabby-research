@@ -454,3 +454,44 @@ distance toward FL/FR goes 4 mm at 10 s, −1 at 20, −4 at 30, −6 at 45, −
   - Closest belly–table gap 6.18 / 6.24 in.
 - **Hand-back and hold are clean.** Settle 4.97 / 5.03 s p50 and no stop flags; the servo is paused at the J0 in 6 /
   6 envs. Hold drift is 2 mm, end tilt 0.7° p50 and 1.3° max.
+
+# walk1b free cams through the servo ("changed firmware": no yaw rule), knees 175..380 vs 0..779 (Nick, 2026-12-12)
+
+Setup:
+- S arm; FL/FR leading (travel dir π, 0.05); table down 6 in after step N; cams free and starting square (sn3's pose).
+- Walks of 10 s (A) and 30 s (B); 64 envs per cell.
+- Two Kit runs: TDR-phase knee window 175..380 (`k380`) and 0..779 (`k779`).
+- The sim never modelled the yaw rule, so free cams = the changed firmware.
+- Runs: `outputs/omni_plan/walk1b_freecam/{k380,k779}`. Results: `results/walk1b_freecam_*`. Every assert passes.
+
+| cell | success | falls | belly contact envs (first in) | dist p50 (p10–p90) m, end of walk | swings per foot p50 (B) | knee > 0.9 kN share p50 |
+|---|---|---|---|---|---|---|
+| k380 A 10 s | 0.86 | 0 | 2 (hand-back) | 0.026 (−0.002–0.068) | — | FR/MR/RR 0.40–0.46 |
+| k380 B 30 s | 0.62 | 0 | 11 (hold 6, hand-back 4, TDR post 1) | 0.038 (0.004–0.092) | 1–3 | FR/MR/RR 0.45–0.48 |
+| k779 A 10 s | 0.80 | 1 (hold) | 5 (hand-back/hold) | 0.044 (−0.023–0.094) | — | 0.27–0.59, all legs |
+| k779 B 30 s | 0.61 | 6 (TDR) | 25 (18 in the walk) | 0.076 (−0.017–0.281) | 3–6 | 0.34–0.58, all legs |
+
+**Results:**
+- **Free cams beat held cams, but it still isn't a walk.** At the robot's knee window it covers 2.6 cm in 10 s and
+  3.8 cm in 30 s. Held cams gave 0.4 cm in 10 s and −8 mm at 60 s, at 0.10 with mid-travel cams, so not the same setup.
+- **Mostly a shuffle.**
+  - Each stance foot slides 0.2–0.46 m of path over 30 s, with feet sliding opposite ways (FL back, RL/RR forward).
+  - Lifts are rare: 1–3 per foot in 30 s at 175..380.
+  - The net foot travel (~0.3–1 cm mean) is much less than the body's 4–8 cm, so the body mostly shifts over planted
+    feet.
+- **The knee window still binds.** Knee goals are above 380 on ~70–90 % of T lines at k380.
+- **Knee forces are high either way.** FR, MR and RR spend ~45 % of the walk above 0.9 kN at k380; all knees spend
+  27–59 % at k779.
+- **Failures mostly come after the walk, at the hand-back.** sn3 takes over with the cams wherever TDR left them,
+  not square.
+  - Hold-end tilt max 21–26° (k380), 29–180° (k779); min root 0.52 m (k380 B).
+  - On the robot the runner would have to square the cams before sn3 takes back.
+- **k779 B degenerates.** 18 envs put the belly on the table mid-walk, 6 fall in the TDR phase, and |yaw| reaches
+  177° in one env. FR and MR cams make full turns in some envs (±1000 counts), so that cell's distance p90 (0.28 m)
+  comes from unstable envs.
+- **Cam rates.** Peak cam rate is 1.8–2.5 rad/s at k380 and up to 3.3 rad/s at k779. Whether the real yaw motors
+  reach that is unchecked.
+
+**Answer:** dropping the yaw rule alone does not give a robot walk with the untuned TDR through the servo. It buys a
+few cm of shuffle instead of nothing, and opens a hand-back problem: the cams must be squared before sn3 takes over. It
+does make the fine-tune easier, since TDR keeps the cam sweep it already relies on.

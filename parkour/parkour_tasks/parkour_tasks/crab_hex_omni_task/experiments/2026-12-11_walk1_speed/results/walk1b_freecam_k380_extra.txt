@@ -1,0 +1,25 @@
+=== arm S: sn3 ckpt cf12c0fd708d504c, TDR a3b201c15c9bd749
+
+S_A_free
+  cam stand angle rad (env median) FL..RR [-0.004000000189989805, -0.004000000189989805, -0.12700000405311584, -0.054999999701976776, -0.004000000189989805, -0.004000000189989805]
+  cam min/max rad (TDR phase, all envs) ['-0.099/1.222', '-0.768/0.841', '-0.370/0.636', '-0.697/0.542', '-1.119/-0.002', '-0.556/0.889']
+  cam delta from stand rad min/max ['-0.094/+1.226', '-0.763/+0.845', '-0.242/+0.763', '-0.644/+0.596', '-1.114/+0.000', '-0.552/+0.894']  counts ['-15/+194', '-121/+134', '-38/+121', '-102/+94', '-177/+0', '-87/+142']
+  cam peak |rate| rad/s [2.25, 2.4000000953674316, 1.840000033378601, 1.899999976158142, 1.8600000143051147, 2.25]
+  yaw change over walk deg p10/p50/p90 [-0.2, 0.7, 1.4] | |yaw| max 2.4 | hand-in->walk end p50 1.0
+  sideways (sim +y = toward FR side) m p10/p50/p90 [-0.077, 0.073, 0.227]
+  root above floor while walking m p10/p50/p90 [0.807, 0.823, 0.838]
+  root above floor, minimum after hand-in m p10/p50/min [0.773, 0.793, 0.674] | at the hold end p10/p50/min [0.788, 0.804, 0.676]
+  belly contact (body force > 5 N, after hand-in): 2/64 envs; first contact in {'hand-back': 2}; envs touching per phase {'TDR pre (cmd 0)': 0, 'walk': 0, 'TDR post (cmd 0)': 0, 'hand-back': 2, 'hold': 2}
+   corner depth below table top at contact, per-env max, in p50/p90/max [2.94, 2.98, 2.98]  contact time per env s p50/max [80.4, 80.64]
+
+S_B_free
+  cam stand angle rad (env median) FL..RR [-0.004000000189989805, -0.004000000189989805, -0.12700000405311584, -0.054999999701976776, -0.004000000189989805, -0.004000000189989805]
+  cam min/max rad (TDR phase, all envs) ['-0.334/1.220', '-0.796/0.998', '-0.398/0.618', '-0.669/1.266', '-1.104/0.181', '-1.001/0.945']
+  cam delta from stand rad min/max ['-0.330/+1.225', '-0.793/+1.002', '-0.271/+0.746', '-0.614/+1.320', '-1.100/+0.184', '-0.997/+0.948']  counts ['-52/+194', '-126/+159', '-43/+118', '-97/+209', '-174/+29', '-158/+150']
+  cam peak |rate| rad/s [2.4100000858306885, 2.490000009536743, 2.009999990463257, 1.9900000095367432, 1.940000057220459, 2.2200000286102295]
+  yaw change over walk deg p10/p50/p90 [-0.5, 0.6, 1.7] | |yaw| max 3.3 | hand-in->walk end p50 0.8
+  sideways (sim +y = toward FR side) m p10/p50/p90 [-0.179, 0.077, 0.264]
+  root above floor while walking m p10/p50/p90 [0.802, 0.821, 0.836]
+  root above floor, minimum after hand-in m p10/p50/min [0.692, 0.779, 0.523] | at the hold end p10/p50/min [0.695, 0.795, 0.528]
+  belly contact (body force > 5 N, after hand-in): 11/64 envs; first contact in {'hold': 6, 'hand-back': 4, 'TDR post (cmd 0)': 1}; envs touching per phase {'TDR pre (cmd 0)': 0, 'walk': 0, 'TDR post (cmd 0)': 1, 'hand-back': 5, 'hold': 11}
+   corner depth below table top at contact, per-env max, in p50/p90/max [4.41, 8.6, 8.96]  contact time per env s p50/max [59.56, 67.0]
