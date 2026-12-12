@@ -1,0 +1,1139 @@
+{
+ "center": {
+  "FL_clear": 0.235,
+  "FL_home_h": 0.0,
+  "FL_home_k": 0.0,
+  "table_rise": 0.0,
+  "imu_zero_roll": 0.0,
+  "imu_zero_pitch": 0.0
+ },
+ "designs": [
+  {
+   "label": "center",
+   "clear": [
+    0.235,
+    1.562,
+    2.5,
+    2.125,
+    1.036,
+    0.0
+   ],
+   "home_h": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "home_k": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "table_rise_in": 0.0,
+   "imu_zero_deg": [
+    0.0,
+    0.0
+   ],
+   "theta": {
+    "FL_clear": 0.235,
+    "FL_home_h": 0.0,
+    "FL_home_k": 0.0,
+    "table_rise": 0.0,
+    "imu_zero_roll": 0.0,
+    "imu_zero_pitch": 0.0
+   },
+   "other": {}
+  },
+  {
+   "label": "FL_clear=0.0",
+   "clear": [
+    0.0,
+    1.562,
+    2.5,
+    2.125,
+    1.036,
+    0.0
+   ],
+   "home_h": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "home_k": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "table_rise_in": 0.0,
+   "imu_zero_deg": [
+    0.0,
+    0.0
+   ],
+   "theta": {
+    "FL_clear": 0.0,
+    "FL_home_h": 0.0,
+    "FL_home_k": 0.0,
+    "table_rise": 0.0,
+    "imu_zero_roll": 0.0,
+    "imu_zero_pitch": 0.0
+   },
+   "other": {}
+  },
+  {
+   "label": "FL_clear=0.5",
+   "clear": [
+    0.5,
+    1.562,
+    2.5,
+    2.125,
+    1.036,
+    0.0
+   ],
+   "home_h": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "home_k": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "table_rise_in": 0.0,
+   "imu_zero_deg": [
+    0.0,
+    0.0
+   ],
+   "theta": {
+    "FL_clear": 0.5,
+    "FL_home_h": 0.0,
+    "FL_home_k": 0.0,
+    "table_rise": 0.0,
+    "imu_zero_roll": 0.0,
+    "imu_zero_pitch": 0.0
+   },
+   "other": {}
+  },
+  {
+   "label": "FL_clear=0.75",
+   "clear": [
+    0.75,
+    1.562,
+    2.5,
+    2.125,
+    1.036,
+    0.0
+   ],
+   "home_h": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "home_k": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "table_rise_in": 0.0,
+   "imu_zero_deg": [
+    0.0,
+    0.0
+   ],
+   "theta": {
+    "FL_clear": 0.75,
+    "FL_home_h": 0.0,
+    "FL_home_k": 0.0,
+    "table_rise": 0.0,
+    "imu_zero_roll": 0.0,
+    "imu_zero_pitch": 0.0
+   },
+   "other": {}
+  },
+  {
+   "label": "FL_clear=1.25",
+   "clear": [
+    1.25,
+    1.562,
+    2.5,
+    2.125,
+    1.036,
+    0.0
+   ],
+   "home_h": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "home_k": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "table_rise_in": 0.0,
+   "imu_zero_deg": [
+    0.0,
+    0.0
+   ],
+   "theta": {
+    "FL_clear": 1.25,
+    "FL_home_h": 0.0,
+    "FL_home_k": 0.0,
+    "table_rise": 0.0,
+    "imu_zero_roll": 0.0,
+    "imu_zero_pitch": 0.0
+   },
+   "other": {}
+  },
+  {
+   "label": "FL_clear=2.0",
+   "clear": [
+    2.0,
+    1.562,
+    2.5,
+    2.125,
+    1.036,
+    0.0
+   ],
+   "home_h": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "home_k": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "table_rise_in": 0.0,
+   "imu_zero_deg": [
+    0.0,
+    0.0
+   ],
+   "theta": {
+    "FL_clear": 2.0,
+    "FL_home_h": 0.0,
+    "FL_home_k": 0.0,
+    "table_rise": 0.0,
+    "imu_zero_roll": 0.0,
+    "imu_zero_pitch": 0.0
+   },
+   "other": {}
+  },
+  {
+   "label": "FL_clear=3.0",
+   "clear": [
+    3.0,
+    1.562,
+    2.5,
+    2.125,
+    1.036,
+    0.0
+   ],
+   "home_h": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "home_k": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "table_rise_in": 0.0,
+   "imu_zero_deg": [
+    0.0,
+    0.0
+   ],
+   "theta": {
+    "FL_clear": 3.0,
+    "FL_home_h": 0.0,
+    "FL_home_k": 0.0,
+    "table_rise": 0.0,
+    "imu_zero_roll": 0.0,
+    "imu_zero_pitch": 0.0
+   },
+   "other": {}
+  },
+  {
+   "label": "FL_home_h=5",
+   "clear": [
+    0.235,
+    1.562,
+    2.5,
+    2.125,
+    1.036,
+    0.0
+   ],
+   "home_h": [
+    5.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "home_k": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "table_rise_in": 0.0,
+   "imu_zero_deg": [
+    0.0,
+    0.0
+   ],
+   "theta": {
+    "FL_clear": 0.235,
+    "FL_home_h": 5.0,
+    "FL_home_k": 0.0,
+    "table_rise": 0.0,
+    "imu_zero_roll": 0.0,
+    "imu_zero_pitch": 0.0
+   },
+   "other": {}
+  },
+  {
+   "label": "FL_home_h=-5",
+   "clear": [
+    0.235,
+    1.562,
+    2.5,
+    2.125,
+    1.036,
+    0.0
+   ],
+   "home_h": [
+    -5.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "home_k": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "table_rise_in": 0.0,
+   "imu_zero_deg": [
+    0.0,
+    0.0
+   ],
+   "theta": {
+    "FL_clear": 0.235,
+    "FL_home_h": -5.0,
+    "FL_home_k": 0.0,
+    "table_rise": 0.0,
+    "imu_zero_roll": 0.0,
+    "imu_zero_pitch": 0.0
+   },
+   "other": {}
+  },
+  {
+   "label": "FL_home_k=10",
+   "clear": [
+    0.235,
+    1.562,
+    2.5,
+    2.125,
+    1.036,
+    0.0
+   ],
+   "home_h": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "home_k": [
+    10.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "table_rise_in": 0.0,
+   "imu_zero_deg": [
+    0.0,
+    0.0
+   ],
+   "theta": {
+    "FL_clear": 0.235,
+    "FL_home_h": 0.0,
+    "FL_home_k": 10.0,
+    "table_rise": 0.0,
+    "imu_zero_roll": 0.0,
+    "imu_zero_pitch": 0.0
+   },
+   "other": {}
+  },
+  {
+   "label": "FL_home_k=-10",
+   "clear": [
+    0.235,
+    1.562,
+    2.5,
+    2.125,
+    1.036,
+    0.0
+   ],
+   "home_h": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "home_k": [
+    -10.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "table_rise_in": 0.0,
+   "imu_zero_deg": [
+    0.0,
+    0.0
+   ],
+   "theta": {
+    "FL_clear": 0.235,
+    "FL_home_h": 0.0,
+    "FL_home_k": -10.0,
+    "table_rise": 0.0,
+    "imu_zero_roll": 0.0,
+    "imu_zero_pitch": 0.0
+   },
+   "other": {}
+  },
+  {
+   "label": "table_rise=0.5",
+   "clear": [
+    0.235,
+    1.562,
+    2.5,
+    2.125,
+    1.036,
+    0.0
+   ],
+   "home_h": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "home_k": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "table_rise_in": 0.5,
+   "imu_zero_deg": [
+    0.0,
+    0.0
+   ],
+   "theta": {
+    "FL_clear": 0.235,
+    "FL_home_h": 0.0,
+    "FL_home_k": 0.0,
+    "table_rise": 0.5,
+    "imu_zero_roll": 0.0,
+    "imu_zero_pitch": 0.0
+   },
+   "other": {}
+  },
+  {
+   "label": "table_rise=1",
+   "clear": [
+    0.235,
+    1.562,
+    2.5,
+    2.125,
+    1.036,
+    0.0
+   ],
+   "home_h": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "home_k": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "table_rise_in": 1.0,
+   "imu_zero_deg": [
+    0.0,
+    0.0
+   ],
+   "theta": {
+    "FL_clear": 0.235,
+    "FL_home_h": 0.0,
+    "FL_home_k": 0.0,
+    "table_rise": 1.0,
+    "imu_zero_roll": 0.0,
+    "imu_zero_pitch": 0.0
+   },
+   "other": {}
+  },
+  {
+   "label": "imu_zero_roll=0.75",
+   "clear": [
+    0.235,
+    1.562,
+    2.5,
+    2.125,
+    1.036,
+    0.0
+   ],
+   "home_h": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "home_k": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "table_rise_in": 0.0,
+   "imu_zero_deg": [
+    0.75,
+    0.0
+   ],
+   "theta": {
+    "FL_clear": 0.235,
+    "FL_home_h": 0.0,
+    "FL_home_k": 0.0,
+    "table_rise": 0.0,
+    "imu_zero_roll": 0.75,
+    "imu_zero_pitch": 0.0
+   },
+   "other": {}
+  },
+  {
+   "label": "imu_zero_roll=-0.75",
+   "clear": [
+    0.235,
+    1.562,
+    2.5,
+    2.125,
+    1.036,
+    0.0
+   ],
+   "home_h": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "home_k": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "table_rise_in": 0.0,
+   "imu_zero_deg": [
+    -0.75,
+    0.0
+   ],
+   "theta": {
+    "FL_clear": 0.235,
+    "FL_home_h": 0.0,
+    "FL_home_k": 0.0,
+    "table_rise": 0.0,
+    "imu_zero_roll": -0.75,
+    "imu_zero_pitch": 0.0
+   },
+   "other": {}
+  },
+  {
+   "label": "imu_zero_pitch=0.75",
+   "clear": [
+    0.235,
+    1.562,
+    2.5,
+    2.125,
+    1.036,
+    0.0
+   ],
+   "home_h": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "home_k": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "table_rise_in": 0.0,
+   "imu_zero_deg": [
+    0.0,
+    0.75
+   ],
+   "theta": {
+    "FL_clear": 0.235,
+    "FL_home_h": 0.0,
+    "FL_home_k": 0.0,
+    "table_rise": 0.0,
+    "imu_zero_roll": 0.0,
+    "imu_zero_pitch": 0.75
+   },
+   "other": {}
+  },
+  {
+   "label": "imu_zero_pitch=-0.75",
+   "clear": [
+    0.235,
+    1.562,
+    2.5,
+    2.125,
+    1.036,
+    0.0
+   ],
+   "home_h": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "home_k": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "table_rise_in": 0.0,
+   "imu_zero_deg": [
+    0.0,
+    -0.75
+   ],
+   "theta": {
+    "FL_clear": 0.235,
+    "FL_home_h": 0.0,
+    "FL_home_k": 0.0,
+    "table_rise": 0.0,
+    "imu_zero_roll": 0.0,
+    "imu_zero_pitch": -0.75
+   },
+   "other": {}
+  },
+  {
+   "label": "FR_clear=2.062",
+   "clear": [
+    0.235,
+    2.0620000000000003,
+    2.5,
+    2.125,
+    1.036,
+    0.0
+   ],
+   "home_h": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "home_k": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "table_rise_in": 0.0,
+   "imu_zero_deg": [
+    0.0,
+    0.0
+   ],
+   "theta": {
+    "FL_clear": 0.235,
+    "FL_home_h": 0.0,
+    "FL_home_k": 0.0,
+    "table_rise": 0.0,
+    "imu_zero_roll": 0.0,
+    "imu_zero_pitch": 0.0
+   },
+   "other": {
+    "FR": 2.0620000000000003
+   }
+  },
+  {
+   "label": "FR_clear=1.062",
+   "clear": [
+    0.235,
+    1.062,
+    2.5,
+    2.125,
+    1.036,
+    0.0
+   ],
+   "home_h": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "home_k": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "table_rise_in": 0.0,
+   "imu_zero_deg": [
+    0.0,
+    0.0
+   ],
+   "theta": {
+    "FL_clear": 0.235,
+    "FL_home_h": 0.0,
+    "FL_home_k": 0.0,
+    "table_rise": 0.0,
+    "imu_zero_roll": 0.0,
+    "imu_zero_pitch": 0.0
+   },
+   "other": {
+    "FR": 1.062
+   }
+  },
+  {
+   "label": "ML_clear=3",
+   "clear": [
+    0.235,
+    1.562,
+    3.0,
+    2.125,
+    1.036,
+    0.0
+   ],
+   "home_h": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "home_k": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "table_rise_in": 0.0,
+   "imu_zero_deg": [
+    0.0,
+    0.0
+   ],
+   "theta": {
+    "FL_clear": 0.235,
+    "FL_home_h": 0.0,
+    "FL_home_k": 0.0,
+    "table_rise": 0.0,
+    "imu_zero_roll": 0.0,
+    "imu_zero_pitch": 0.0
+   },
+   "other": {
+    "ML": 3.0
+   }
+  },
+  {
+   "label": "ML_clear=2",
+   "clear": [
+    0.235,
+    1.562,
+    2.0,
+    2.125,
+    1.036,
+    0.0
+   ],
+   "home_h": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "home_k": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "table_rise_in": 0.0,
+   "imu_zero_deg": [
+    0.0,
+    0.0
+   ],
+   "theta": {
+    "FL_clear": 0.235,
+    "FL_home_h": 0.0,
+    "FL_home_k": 0.0,
+    "table_rise": 0.0,
+    "imu_zero_roll": 0.0,
+    "imu_zero_pitch": 0.0
+   },
+   "other": {
+    "ML": 2.0
+   }
+  },
+  {
+   "label": "MR_clear=2.625",
+   "clear": [
+    0.235,
+    1.562,
+    2.5,
+    2.625,
+    1.036,
+    0.0
+   ],
+   "home_h": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "home_k": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "table_rise_in": 0.0,
+   "imu_zero_deg": [
+    0.0,
+    0.0
+   ],
+   "theta": {
+    "FL_clear": 0.235,
+    "FL_home_h": 0.0,
+    "FL_home_k": 0.0,
+    "table_rise": 0.0,
+    "imu_zero_roll": 0.0,
+    "imu_zero_pitch": 0.0
+   },
+   "other": {
+    "MR": 2.625
+   }
+  },
+  {
+   "label": "MR_clear=1.625",
+   "clear": [
+    0.235,
+    1.562,
+    2.5,
+    1.625,
+    1.036,
+    0.0
+   ],
+   "home_h": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "home_k": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "table_rise_in": 0.0,
+   "imu_zero_deg": [
+    0.0,
+    0.0
+   ],
+   "theta": {
+    "FL_clear": 0.235,
+    "FL_home_h": 0.0,
+    "FL_home_k": 0.0,
+    "table_rise": 0.0,
+    "imu_zero_roll": 0.0,
+    "imu_zero_pitch": 0.0
+   },
+   "other": {
+    "MR": 1.625
+   }
+  },
+  {
+   "label": "RL_clear=1.536",
+   "clear": [
+    0.235,
+    1.562,
+    2.5,
+    2.125,
+    1.536,
+    0.0
+   ],
+   "home_h": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "home_k": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "table_rise_in": 0.0,
+   "imu_zero_deg": [
+    0.0,
+    0.0
+   ],
+   "theta": {
+    "FL_clear": 0.235,
+    "FL_home_h": 0.0,
+    "FL_home_k": 0.0,
+    "table_rise": 0.0,
+    "imu_zero_roll": 0.0,
+    "imu_zero_pitch": 0.0
+   },
+   "other": {
+    "RL": 1.536
+   }
+  },
+  {
+   "label": "RL_clear=0.536",
+   "clear": [
+    0.235,
+    1.562,
+    2.5,
+    2.125,
+    0.536,
+    0.0
+   ],
+   "home_h": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "home_k": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "table_rise_in": 0.0,
+   "imu_zero_deg": [
+    0.0,
+    0.0
+   ],
+   "theta": {
+    "FL_clear": 0.235,
+    "FL_home_h": 0.0,
+    "FL_home_k": 0.0,
+    "table_rise": 0.0,
+    "imu_zero_roll": 0.0,
+    "imu_zero_pitch": 0.0
+   },
+   "other": {
+    "RL": 0.536
+   }
+  },
+  {
+   "label": "RR_clear=1",
+   "clear": [
+    0.235,
+    1.562,
+    2.5,
+    2.125,
+    1.036,
+    1.0
+   ],
+   "home_h": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "home_k": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "table_rise_in": 0.0,
+   "imu_zero_deg": [
+    0.0,
+    0.0
+   ],
+   "theta": {
+    "FL_clear": 0.235,
+    "FL_home_h": 0.0,
+    "FL_home_k": 0.0,
+    "table_rise": 0.0,
+    "imu_zero_roll": 0.0,
+    "imu_zero_pitch": 0.0
+   },
+   "other": {
+    "RR": 1.0
+   }
+  },
+  {
+   "label": "RR_clear=1.5",
+   "clear": [
+    0.235,
+    1.562,
+    2.5,
+    2.125,
+    1.036,
+    1.5
+   ],
+   "home_h": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "home_k": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "table_rise_in": 0.0,
+   "imu_zero_deg": [
+    0.0,
+    0.0
+   ],
+   "theta": {
+    "FL_clear": 0.235,
+    "FL_home_h": 0.0,
+    "FL_home_k": 0.0,
+    "table_rise": 0.0,
+    "imu_zero_roll": 0.0,
+    "imu_zero_pitch": 0.0
+   },
+   "other": {
+    "RR": 1.5
+   }
+  }
+ ]
+}

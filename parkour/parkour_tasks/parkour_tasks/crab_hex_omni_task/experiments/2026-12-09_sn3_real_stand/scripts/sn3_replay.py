@@ -223,14 +223,30 @@ def run(o, app_args, want, KIT) -> int:  # noqa: C901 - one linear Kit script
 
     kv = per_leg("kv")
     play = per_leg("play")
+    # sn3r1 (run-11 refit): optional per-cell homes, table rise and IMU zero; absent = the original replay exactly
+    def per_leg_opt(key):
+        if not any(key in c for c in env_cell):
+            return torch.zeros(N, 6)
+        return torch.tensor([(c.get(key, 0.0) if isinstance(c.get(key, 0.0), list) else [c.get(key, 0.0)] * 6)
+                             for c in env_cell], device=dev)
+
+    home_h_d, home_k_d = per_leg_opt("home_h"), per_leg_opt("home_k")
+    rise_A = torch.tensor([float(c.get("table_rise_in", 0.0)) * IN for c in env_cell], device=dev)
+    rise_on = bool((rise_A != 0).any())
+    if any("imu_zero_deg" in c for c in env_cell):
+        iz = torch.tensor([[float(x) for x in c.get("imu_zero_deg", [0.0, 0.0])] for c in env_cell], device=dev)
+        tilt_p = TILT_FRONT_UP_DEG - iz[:, 1] * sc.front_sign     # reading pitch_fw = 2.6 x front_sign; true = reading - zero
+        tilt_r = iz[:, 0] * sc.left_sign                          # reading roll_fw = 0
+    else:
+        tilt_p, tilt_r = torch.full((N,), TILT_FRONT_UP_DEG), torch.zeros(N)
     draws = {"kv": kv, "ratio": torch.ones(N, 6), "zeta_h": torch.full((N, 6), 0.5), "zeta_k": torch.full((N, 6), 0.5),
-             "play_h": play, "play_k": play, "home_h": torch.zeros(N, 6), "home_k": torch.zeros(N, 6),
+             "play_h": play, "play_k": play, "home_h": home_h_d, "home_k": home_k_d,
              "yaw": torch.full((N, 6), 27.0), "cam": sc.cam_angles(torch.zeros(N, 6))}
     hover = torch.tensor([HOVER[j] for j in W.JOINTS], device=dev, dtype=torch.float32).expand(N, 12).clone()
     jp = sc.physical_joints(hover, draws)
     KIT.START.update({
         "z_ground": sc.z_ground.clone(),
-        "q_table": sc.table_quat(torch.full((N,), TILT_FRONT_UP_DEG), torch.zeros(N)),
+        "q_table": sc.table_quat(tilt_p, tilt_r),
         "top_rel": torch.full((N,), TABLE_IN * IN, device=dev),
         "joint_pos": jp,
         "body_mass": (mass - (KIT.PLANT_MASS_KG - KIT.BODY_MASS_KG)),
@@ -276,6 +292,17 @@ def run(o, app_args, want, KIT) -> int:  # noqa: C901 - one linear Kit script
     inc_id = [-1]
     cs_rec = {k: [] for k in ("t", "inc", "fired", "value", "gate", "c", "u", "f_over", "driven", "pwm", "dir", "is_")}
 
+    # sn3r1: the hydraulic table (load-driven kinematic rise; only when a cell sets table_rise_in)
+    rise_z0 = sc.table.data.root_pos_w.clone()
+    rise_bf = torch.ones(N, device=dev)
+
+    def table_rise():
+        bf = (1.0 - sc.foot_force().sum(dim=1) / (m_total * 9.81)).clamp(0.0, 1.0)
+        rise_bf.copy_(rise_bf + (bf - rise_bf) * (1.0 - math.exp(-dt / 0.3)))
+        pos = rise_z0.clone()
+        pos[:, 2] = pos[:, 2] + rise_A * (1.0 - rise_bf)
+        sc.table.write_root_pose_to_sim(torch.cat([pos, sc.table.data.root_quat_w], dim=-1))
+
     def tick(goal_line=None, cs=None):
         lf = sc.load_frac(m_total)
         if goal_line is not None:
@@ -283,6 +310,8 @@ def run(o, app_args, want, KIT) -> int:  # noqa: C901 - one linear Kit script
             servo.set_goals(g, em, (lf[:, servo.leg_of_col] >= W.LOAD_FRAC_LOADED))
         out = servo.step(dt, lf)
         env.step(sc.env_action(out))
+        if rise_on:
+            table_rise()
         t_sim[0] += dt
         drv = servo.driven()
         f_over = sc.force_along_over_rated(servo.dir)
