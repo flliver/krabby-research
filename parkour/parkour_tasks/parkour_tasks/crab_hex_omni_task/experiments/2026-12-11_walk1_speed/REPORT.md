@@ -303,3 +303,47 @@ Against RL/RR leading:
 - **Held cams no longer help in S** (0.58 / 0.23 vs free 0.52 / 0.20). Only D with free cams over 5 s stays at 0.89.
 - **FR hip walk/stand** (Nick's pick) rises to ×0.61–1.01 at p50 and ×1.22–1.64 at p90, against ≤ ×1.15 when RL/RR led.
   FL hip reaches ×1.9–2.0 at p90 in D with held cams. RR and RL hips unload (×0.2–0.5 at p50).
+
+# walk1b, FL/FR leading, table lowered 6 in after the stand (laptop re-run, Nick's yes 2026-12-12)
+
+Only arm S, with the cams held: the robot-feasible version, needing no firmware change and keeping Nick's yaw rule.
+Everything else is as in the FL/FR section above. The one change: at the end of sn3's step N, before the hand to
+TDR, the table drops 6.00 in (world z). It stays down through the walk, the hand-back and the hold, and is never
+raised again. The `table_drop` assert confirms the move: the walk envs' minimum belly-corner gap goes from 1.20 to
+7.20 in one tick after the drop. Every assert passes.
+
+Runs: `outputs/omni_plan/walk1b_flfr_tabledown/S` (smoke in `smoke/`). Tables:
+`results/walk1b_flfr_tabledown_table.{md,json}` and `results/walk1b_flfr_tabledown_extra.txt`.
+
+| cell | success | falls | belly–table contact | toward FL/FR m p50 (p10–p90) | toward FR side m p50 | yaw over walk deg p50 (max) |
+|---|---|---|---|---|---|---|
+| S A held | **1.00** | 0 | 0 | 0.08 (0.03–0.15) | +0.06 | 0.0 (0.8) |
+| S B held | **1.00** | 0 | 0 | 0.10 (0.05–0.15) | +0.05 | 0.1 (1.3) |
+
+Root above the floor (m):
+
+| cell | while walking p10/p50/p90 | minimum after hand-in p10/p50/min | hold end p10/p50/min |
+|---|---|---|---|
+| S A held | 0.831/0.846/0.859 | 0.803/0.810/0.788 | 0.813/0.817/0.811 |
+| S B held | 0.824/0.842/0.857 | 0.803/0.809/0.778 | 0.813/0.818/0.808 |
+
+- **The table was the whole failure.** With the table in place these same cells scored 0.58 / 0.23. With it down,
+  every env walks, hands back and holds. The closest any belly corner came to the lowered table was 4.00 in (A) and
+  1.76 in (B).
+- **The hand-back to sn3 is clean.**
+  - sn3's 5-s window runs to its end in every env (last servo move at 5.12 s, the window's end).
+  - No stop flags fire; the servo is paused at the J0 in 7 envs (A) and 5 envs (B).
+  - Over the 60-s hold, xy drift is 6 mm (p50) and z drift is 0.
+  - Tilt at the hold end is 0.9° p50, 3.1° max (A) and 4.0° max (B).
+- **The walk is still short,** 0.08–0.10 m toward FL/FR. TDR's hip goals are clamped on the servo's 605 rising cap
+  (about 300 clamps per env over 11 s for A, about 440 over 16 s for B).
+
+Stance rod force, settled stand → walk p50 (walk/stand at p50 / p90):
+
+| cell | FR hip | FL hip | other hips p90 | knees p50 | knees p90 |
+|---|---|---|---|---|---|
+| S A held | 934 → 964 N (×1.05 / ×1.64) | ×0.64 / ×1.16 | ×0.81–1.10 | ×2.3–4.3 | ×4.9–5.6 |
+| S B held | 922 → 689 N (×0.74 / ×1.54) | ×0.58 / ×1.11 | ×0.81–1.04 | ×2.3–5.4 | ×4.3–8.0 |
+
+- Knee forces: stand 175–350 N, walk p50 430–1320 N.
+- RL's knee carries 0 N in the stand, so its ratio is undefined; it walks at 730–750 N.

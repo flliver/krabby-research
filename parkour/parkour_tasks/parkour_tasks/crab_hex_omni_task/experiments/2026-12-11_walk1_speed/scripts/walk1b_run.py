@@ -105,6 +105,10 @@ def main(argv=None) -> int:
     ap.add_argument("--n-ctl", type=int, default=16, help="arm S: envs per control (K1 pads, K2 plane)")
     ap.add_argument("--hold", type=float, default=60.0)
     ap.add_argument("--seed", type=int, default=19)
+    ap.add_argument("--cells", default="", help="comma list of walk cells to keep, e.g. A_held,B_held (default: all four)")
+    ap.add_argument("--table-drop-in", type=float, default=0.0,
+                    help="lower the table this many inches (world z) at the end of step N, before the hand to TDR; it "
+                         "stays down to the end (laptop re-run 2026-12-12, Nick's yes)")
     ap.add_argument("--travel-dir", type=float, default=0.0,
                     help="world travel direction of the walk command, rad; heading stays 0. 0 = TDR's forward (sim +x, "
                          "the RL/RR end leads); pi = the FL/FR end leads (Nick 2026-12-12)")
@@ -169,6 +173,10 @@ def run(o, app_args, want, KIT, env_box) -> int:  # noqa: C901, PLR0915 - one li
 
     # ------------------------------------------------------------------ groups
     cells = [(cl, cam) for cl in ("A", "B") for cam in ("free", "held")]
+    if o.cells:
+        keep = {c.strip() for c in o.cells.split(",") if c.strip()}
+        cells = [(cl, cam) for cl, cam in cells if f"{cl}_{cam}" in keep]
+        assert cells, f"--cells {o.cells!r} keeps nothing"
     groups = [f"{o.arm}_{cl}_{cam}" for cl, cam in cells]
     n_per = int(o.per_cell)
     gsize = [n_per] * len(groups)
@@ -658,6 +666,17 @@ def run(o, app_args, want, KIT, env_box) -> int:  # noqa: C901, PLR0915 - one li
             seg_start[k_][ids] = servo.stats[k_][ids].clone()
 
     seg_close("stepN", ids_all)
+    if float(o.table_drop_in) > 0.0:
+        tb = sc.table
+        wid = torch.nonzero(walk_env).squeeze(-1)
+        g_before = sc.corner_gaps()[wid].min().item() / IN
+        tp = tb.data.root_pos_w.clone()
+        tp[:, 2] -= float(o.table_drop_in) * IN
+        tb.write_root_pose_to_sim(torch.cat([tp, tb.data.root_quat_w], dim=-1)[wid], env_ids=wid)
+        drop_chk = {"wid": wid, "g_before": g_before, "z_want": tp[wid, 2].clone()}
+        rec["table_drop_in"] = float(o.table_drop_in)
+    else:
+        drop_chk = None
     ph = torch.where(walk_env, torch.full((N,), 1, device=dev), torch.full((N,), 4, device=dev))
     t_ph = torch.zeros(N, device=dev, dtype=torch.float64)    # float64: no tick drift in the phase clocks
     # K envs: J0 now (sn3's end of step N)
@@ -708,6 +727,14 @@ def run(o, app_args, want, KIT, env_box) -> int:  # noqa: C901, PLR0915 - one li
     max_ticks = int(math.ceil((float(tdr_len.max()) + PREROLL_S + T_END + float(o.hold) + 2.0) / dt))
     while bool((ph < 5).any()) and it < max_ticks:
         it += 1
+        if drop_chk is not None and it == 2:                        # one env tick after the pose write
+            w_ = drop_chk["wid"]
+            dz = (sc.table.data.root_pos_w[w_, 2] - drop_chk["z_want"]).abs().max().item()
+            g_after = sc.corner_gaps()[w_].min().item() / IN
+            check("table_drop", dz < 1e-3 and g_after > drop_chk["g_before"] + float(o.table_drop_in) - 0.5,
+                  f"table z off target max {dz:.1e} m; walk envs' min belly-corner gap {drop_chk['g_before']:.2f} in "
+                  f"before, {g_after:.2f} in one tick after the {o.table_drop_in:.2f}-in drop")
+            drop_chk = None
         # ---- transitions at the top of the tick (sn3's "ending" check before the tick)
         m = (ph == 1) & (t_ph >= tdr_len - 1e-6)                     # TDR end -> hand-back pre-roll
         if bool(m.any()):

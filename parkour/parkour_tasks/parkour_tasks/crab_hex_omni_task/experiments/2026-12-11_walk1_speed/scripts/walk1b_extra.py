@@ -4,7 +4,8 @@ R = sys.argv[1] if len(sys.argv) > 1 else "/home/nickmagus/krabby/krabby-researc
 CPC = 0.123 / 19.5
 PH = dict(stepN_settled=1, pre=2, walk=3, post=4, hb_pre=5, hb=6, hold=7, done=8)
 name = {2: "TDR pre (cmd 0)", 3: "walk", 4: "TDR post (cmd 0)", 5: "hand-back", 6: "hand-back", 7: "hold", 8: "hold"}
-for arm in "SD":
+import os
+for arm in [a for a in "SD" if os.path.isfile(f"{R}/{a}/walk1b_{a}.json")]:
     j = json.load(open(f"{R}/{arm}/walk1b_{arm}.json")); z = np.load(f"{R}/{arm}/walk1b_{arm}.npz")
     ph = z["phase"].astype(int); g = np.asarray(j["per_env"]["group"])
     print(f"=== arm {arm}: sn3 ckpt {j['stand_ckpt']['sha256'][:16]}, TDR {j['tdr_ckpt']['sha256'][:16]}")
@@ -36,6 +37,12 @@ for arm in "SD":
         print("  sideways (sim +y = toward FR side) m p10/p50/p90", np.round(np.percentile(dy, [10, 50, 90]), 3).tolist())
         h = z["h_plane"][:, m][wk]
         print("  root above floor while walking m p10/p50/p90", np.round(np.percentile(h, [10, 50, 90]), 3).tolist())
+        H = z["h_plane"][:, m]
+        hmin = np.where(np.isin(P, (2, 3, 4, 5, 6, 7, 8)), H, np.inf).min(0)
+        last = np.array([np.nonzero(P[:, i] >= 7)[0].max() if (P[:, i] >= 7).any() else -1 for i in range(m.sum())])
+        hend = np.array([H[k, i] if k >= 0 else np.nan for i, k in enumerate(last)])
+        print("  root above floor, minimum after hand-in m p10/p50/min", np.round([np.percentile(hmin, 10), np.median(hmin), hmin.min()], 3).tolist(),
+              "| at the hold end p10/p50/min", np.round([np.nanpercentile(hend, 10), np.nanmedian(hend), np.nanmin(hend)], 3).tolist())
         bf = z["body_f"][:, m]; gap = z["gap_min"][:, m]
         cont = (bf > 5.0) & np.isin(P, (2, 3, 4, 5, 6, 7, 8))
         envs = cont.any(0)
