@@ -9,20 +9,27 @@ Every number below comes from a json in this folder.
 
 - **Not reproduced.** The open-loop replay of run 11 in the L1 plant does not reproduce the nose-down. The servo arm
   (S, 16 draws) reaches **+2.58° (median; range 2.10..2.78)** at 12.91 s, against the gyro's **+4.54°**.
-- **The miss starts at about 9 s.** The sim tracks the robot until roughly 7 s (S +2.74 vs +2.79) and then plateaus,
-  while the robot keeps pitching nose-down (+3.30 at 9 s, +4.54 at 12.91 s).
+- **The miss opens after about 7 s.** The sim tracks the robot until roughly 7 s (S +2.74 vs +2.79) and then
+  plateaus. By 8 s it is 0.4-0.6° short (robot +3.27, S +2.71, K +2.84), and the robot adds another +1.24° after 9 s
+  (+3.30 at 9 s, +4.54 at 12.91 s).
 - **The actuator model is not the cause.** In arm K the joints follow the robot's own logged positions, so the
   actuator model is bypassed entirely. K still ends at **+2.72°**: S and K differ by only 0.14°.
 - **The fit did not converge.** The free parameters were FL floor, FL homes, table rise and IMU zero. The run was
-  2 Gauss-Newton rounds (the cap) plus one noise-paired re-run of round 1. At every θ̂ the linear prediction missed
-  the verified cost by 57-91 %, and the best verified point is only about 10 % below nominal.
-- **No tested setting reproduces run 11's end pitch.** No single tested FL, home, table or IMU setting, and no other
-  leg's floor, takes K's 12.91 s pitch past +2.9°. The one exception is FL clearance 3.0 in (+3.55°), which triples
-  the 12-07 and 8b χ².
-- **The moves that help run 11 and 8b break 12-07.** 12-07 is fitted best near nominal.
-- **What the evidence points to:** something outside joint kinematics plus rigid floors and table, acting from about
-  9 s on. Candidates include compliance or creep, foot slip, and a table that tilts as well as sinks under load. The
-  last ~1.8° of the nose-down is not in this parameter family.
+  2 Gauss-Newton rounds (the cap) plus one noise-paired re-run of round 1.
+  - At every θ̂ the linear prediction missed the verified cost by 57-91 %.
+  - The fitted θ̂ points verify at 92.7-106.7 against nominal's 105.2.
+  - Single one-step moves did as well or better: ML floor +0.5 scored 90.6, the lowest verified total, and FL
+    clearance 0.75 scored 94.3.
+- **No tested point reproduces run 11's end pitch** (+4.54°; the rule's lower edge is +3.4).
+  - **One-at-a-time from nominal:** only FL clearance 3.0 in passes +2.9° (+3.55°), and it costs 12-07 13× its
+    χ² (8.4 → 109) and 8b 3.2-3.6×.
+  - **Verified combined points:** they reach +3.05..+3.50, and three of them touch +3.4 on K.
+  - **Shortfall:** about 1.0-1.5° remains at θ̂, against 1.8° at nominal.
+- **The combinations that help run 11 most cost 12-07 most.** At the fitted θ̂ points (FL about 1.4 in with IMU zero
+  about +1°), 12-07 rises from 8.4 to 51-62.
+- **What the evidence points to:** something outside joint kinematics plus rigid floors, acting mostly after about
+  7 s. Candidates (none tested): compliance or creep, foot slip, or a support this model does not capture. At least
+  1° of the nose-down is not in this parameter family.
 
 ## (a) Pitch and roll against the gyro
 
@@ -79,10 +86,9 @@ S fails the first two (2.58°; no median crossing) and passes the third (|0.72 +
 - Yet its current sense reads inactive on every one of the robot's own FL drive pulses (share 0.000 on pulses,
   0.042 overall).
 - The current-sense model's FL pulses are short and low-PWM, so the gate never opens.
-- The FL "inactive on pulses" fit row was 0 at every design, so it carried no information.
+- The FL "inactive on pulses" fit row was 0 at every design, so it carried no information about FL load.
 
-**K matches the robot's shares within about 0.04 for ML, RL and RR.** It under-reads FR (0.19 vs 0.26) and
-over-reads MR (0.20 vs 0.16). S, on its own goal-driven PWM, over-reads RL and RR about 2× (0.41 and 0.46).
+**K is within about 0.04 of the robot's shares for ML, MR, RL and RR.** It under-reads FR (0.19 vs 0.26). S, on its own goal-driven PWM, over-reads RL and RR about 2.5× (0.41 and 0.46).
 
 **Belly gaps at the end** (corners FL FR RL RR, inches): K 1.45, 0.91, 2.78, 2.23. The front is lowest, consistent
 with the nose-down so far.
@@ -98,8 +104,9 @@ speeds over a different window: same trend, different definition.
 
 **Sim FR hip force over rated, on the same drives:**
 - **K: 0.40, 1.73, 1.90, 1.84, 1.75, 2.08, 2.12.** K's speeds equal the robot's by construction.
-- **S: 1.77-2.02**, at a constant 14-19 c/s once loaded. Its goals are the robot's, but its speed model has no
-  force stall.
+- **S: 1.75-2.17** across the recorded draws, at a constant 14-19 c/s once loaded. Its goals are the robot's, but
+  its speed model has no force stall.
+- K's speeds track the robot's within a few c/s; its second drive is the exception, 28.6 c/s against 22.4.
 
 **At the end, S hips are at F/rated:**
 - FL 1.84, FR 2.18, ML 2.05, MR 1.13, RL 1.55;
@@ -125,7 +132,7 @@ still misses the nose-down. S-vs-K end positions differ by under 10 counts on ev
 - table rise A, with a prior of 0.5 ± 0.15 in;
 - IMU zero roll and pitch, with a prior of 0 ± 1°.
 
-**Verified χ²** (data rows only, 38 rows):
+**Verified χ²** (35 data rows; the 3 prior rows are not included):
 
 | point | total | 12-07 | 8b r2 | 8b r3 | run 11 | run 11 Δpitch @12.91 |
 |---|---|---|---|---|---|---|
@@ -139,7 +146,13 @@ still misses the nose-down. S-vs-K end positions differ by under 10 counts on ev
 - Every linearisation over-promised by 57-91 %. With the 12-07 rows at their 12-07 weights, the parameters that
   improve 8b and run 11 (FL clearance about 1.4 in, IMU zero about +1° in roll and pitch) raise 12-07 from 8.4 to
   51-62.
-- At the cap, the best verified point (92.7) is 12 % below nominal, and it gets there by giving up the 12-07 fit.
+- At the cap, the best fitted point (92.7) is 12 % below nominal, and it gets there by giving up the 12-07 fit.
+- Single one-step moves from nominal did as well or better without that cost:
+  - ML floor +0.5: total 90.6, with every dataset better (12-07 4.3, 8b 31.4 and 23.7, run 11 31.2);
+  - FL clearance 0.75: total 94.3, 12-07 13.3;
+  - FL clearance 1.25: total 93.2, 12-07 24.2.
+
+  So the 12-07 damage comes from the fitted combinations, not from the direction of the move.
 - I am not proposing it as a plant: θ̂ is not identified. The FL homes swing from −10 to +9 between rounds, and
   their σ in rounds 1 and 2 (22-36 counts) exceeds their bounds.
 
@@ -158,12 +171,15 @@ still misses the nose-down. S-vs-K end positions differ by under 10 counts on ev
 | | run 11 | 0.15 |
 
 Notes:
-- Run 11 has little leverage on any single parameter: its rows move by tenths of a degree, while the miss is 1.8°.
+- In the recentred round, run 11 has little leverage on any single parameter. In rounds 1 and 2 it carried 0.68
+  and 0.77 of IMU zero roll.
 - **Table rise A goes to its bound 0 in every round, and each dataset worsens with A > 0** (one-at-a-time: A 0.5 →
   total 171, A 1.0 → 385).
-- This is confounded, not evidence against Nick's 0.5-in sink. A uniform rise is close to a uniform shift of all six
-  floors, and the 12-07 floor fit already absorbed whatever the table did that day, with only FL free here. A
-  *tilting* table (front sinking more as weight moves forward) is outside the model.
+- As modelled, the data reject A > 0 (σ_A 0.08-0.11).
+- I don't read this as evidence against Nick's 0.5-in sink, because of a likely confound (untested): a uniform rise
+  is close to a uniform shift of all six floors, and the 12-07 floor fit, with only FL free here, would have absorbed
+  whatever the table did that day.
+- No design shifted all the floors together with A.
 
 **One-at-a-time sensitivities** (`sens_r2_one_at_a_time.json`; K, nominal centre). Run 11's end pitch, +2.73 at
 nominal, moves to:
@@ -178,32 +194,47 @@ nominal, moves to:
 
 Nothing in the family supplies the +1.2° the robot adds after 9 s.
 
-**Should another leg be freed?** No.
-- The linear score test flagged FR and MR (rounds 1 and 2) and RL (the recentred round).
-- None of them verifies. At θ̂, FR alone verifies at χ² 154 and MR alone at 139, against 103; RL alone verifies
-  at 97.8 against 97.3.
-- The one-step improvement worth noting is ML clearance +0.5 (to 3.0 in). It drops the total from 105.2 to 90.6 and
-  12-07 from 8.4 to 4.3, but leaves run 11's end pitch unchanged (+2.77).
+**Should another leg be freed?** Not the legs the score test flagged. ML is open.
+- **Flagged legs, none verified:**
+  - The linear score test flagged FR and MR (rounds 1 and 2) and RL (the recentred round).
+  - At round 2's θ̂ (verified 103.0): FR alone 176.4, MR alone 153.1, FR+MR 258.2.
+  - At the recentred θ̂ (97.3): RL alone 97.8.
+- **ML (not flagged; untested at θ̂):**
+  - The score test gave ML Δχ² 0.1-0.4, but that test is linear and the linearisation was off by 57-91 %.
+  - As a one-step move from nominal, ML clearance +0.5 (to 3.0 in) is the best verified point: total 90.6 vs 105.2,
+    with all four datasets better.
+  - It leaves run 11's end pitch unchanged (+2.77), so it would not close run 11.
+  - It was never verified at θ̂; that is a candidate follow-up, not done here.
 
 ## Implications for steps 2-4 (no work done on them)
 
 1. **A force-limited actuator is needed for FR's joint trajectory, but will not by itself make the sim reproduce run
    11's attitude.**
    - The sim's FR hip sits at about 2× rated through the slowdown.
-   - K, which has the stall built in through the robot's own positions, still ends 1.8° short.
-2. **IMU sway is not supported as the cause.** Gyro and 1-s medians agree. In sim, the IMU zero only moves the
-   start tilt, and that lowers run 11's end pitch.
-3. **The missing nose-down is in the body's support, not the joints.** Candidates, none tested here:
+   - K, which has the stall built in through the robot's own positions, still ends 1.8° short at nominal (1.0-1.5° at the fitted points).
+2. **IMU sway is not supported as the cause:** the gyro and the 1-s medians agree (+4.54 vs +4.53).
+   - In sim, the IMU zero only moves the start tilt.
+   - Alone, a ±0.75° step lowers run 11's end pitch.
+   - In combination with FL about 1.4 in, it helps (+3.45 at round 2's θ̂ with homes at 0).
+3. **The missing nose-down (at least 1°) is in the body's support, not the joint positions.** Candidates, none
+   tested here:
    - leg or frame compliance and creep under load (L1 models 7 counts of play, no flex);
    - feet sliding on the pads;
-   - the table tilting as it sinks (front more).
+   - floors or homes that differ from L1 in a way this family can't express.
 
-   A front-vs-rear belly-gap reading at the end of a stand, or a level on the table under load, would separate them.
-   That is the laptop's call with Nick.
-4. **Current sense cannot certify FL's load.** "FL never active" is reproduced with FL fully loaded in sim (K). A
-   fix built on the premise that FL is unloaded rests on no evidence from this run.
-5. **No plant change is recommended from this fit.** L1's floors stay as they are. The fit's θ̂ is not identified,
-   and it trades the 12-07 fit for 8b and run 11 without closing run 11.
+   In K the feet carry about 99 % of the weight from 3 s on, and every belly corner ends 0.9-2.8 in clear. So a
+   table that tilts under the belly can explain it only if the real belly was still resting after 9 s.
+   A front-vs-rear belly-gap reading at the end of a stand would tell these apart. That is the laptop's call with
+   Nick.
+4. **Current sense cannot certify FL's load.** "FL never active" is reproduced with FL fully loaded in sim (K), so
+   the current sense gives no evidence that FL is unloaded.
+   - Run 11's attitude rows do lean towards FL reaching its floor late: its χ² falls monotonically with FL clearance,
+     from 35.6 at 0.235 to 11.0 at 3.0.
+   - Only FL 3.0 gets near the robot's roll sign (−0.06 vs −0.25).
+   - A run-11-specific FL clearance, not shared with 12-07 and 8b, was never tested.
+5. **No plant change is recommended from this fit.** The fit's θ̂ is not identified, and it trades the 12-07 fit
+   for 8b and run 11 without closing run 11.
+   - ML floor +0.5 is the one cheap candidate. It is unverified at θ̂ and doesn't affect run 11.
 
 ## Method notes and caveats
 
@@ -217,11 +248,12 @@ Nothing in the family supplies the +1.2° the robot adds after 9 s.
 - **Rounds.**
   - Round 1 used one 12-07 replay per design.
   - The noise-paired re-run (`--crn`: every design's rep r shares rep r's servo draws; 4 reps) measured the 12-07
-    rep spread at σ ≤ 0.14 per row. Noise was not the cause of the miss.
+    rep spread at σ ≤ 0.14 per row (read from the run outputs; no json here). Noise was not the cause of the miss.
   - The recentred round is the plan's second Gauss-Newton round; the cap stops it there.
 - **K's current sense** runs on the robot's logged PWM and EN. K's hip-force reading is 0 on undriven joints
   (direction 0).
-- **8b in S** (4 draws, nominal) over-pitches: −1.7..−2.5° against the robot's −0.95/−0.99. 8b top gaps: sim RR is
+- **8b in S** (4 draws, nominal; run outputs, no json here) over-pitches: −1.7..−2.5° against the robot's
+  −0.95/−0.99. 8b top gaps: sim RR is
   about 1 in low, FL about 0.6 in high.
 
 ## Files
