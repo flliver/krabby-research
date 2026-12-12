@@ -419,3 +419,38 @@ Other hips at 0.10, p50/p90 (A; B):
 - RR 392/567; 422/592
 
 The plant enforces no rod-force limit.
+
+# walk1b long walks at 0.10, mid-travel, robot knee window 175..380 (laptop request, Nick's yes 2026-12-12)
+
+Setup as in the 0.10 mid-travel section, with two changes:
+- the walks last 30 s (A) and 60 s (B), then the 3-s cmd 0, the hand-back and the 60-s hold;
+- in the TDR phase, knee goals are clamped to the robot runner's 175..380 out counts (Nick D1), not 0..779.
+
+The harness gained `--walk-a/--walk-b`, `--tdr-knee-env`, a per-env count of knee goals beyond the window, and toe
+positions in the series. The read-out is `scripts/walk1b_long.py`.
+- Swing = toe more than 5 mm above its loaded-stance baseline.
+- Stance slip = toe travel while the foot carries > 50 N.
+
+Run: `outputs/omni_plan/walk1b_mid_v010_long/S`. Results: `results/walk1b_mid_v010_long_*`. Every assert passes.
+
+**Result: with the robot's knee window, TDR does not walk at all.** Both cells are 1.00 with 0 falls, but the
+distance toward FL/FR goes 4 mm at 10 s, −1 at 20, −4 at 30, −6 at 45, −8 mm at 60 s (B, p50). A matches. With
+0..779 the same cells made 30 / 60 mm in 5 / 10 s.
+
+- **Knees pinned.** TDR asks for FL, MR and RL knee goals above 380 on every T line (330 of 330 in A, 606 of 606 in
+  B). FR is above on 126 / 214, ML on 72 / 145, RR on 202 / 346. None are ever below 175. So three knees sit at 380 the
+  whole walk.
+- **Stepping or sliding: neither.**
+  - Only ML ever lifts (4 / 6 swings p50). ML carries about 0 N; its knee rod reads 0 N.
+  - The other five feet never leave the ground. They wiggle 1–2 cm of stance path, with a net ≤ 0.5 mm toward FL/FR.
+- **Loads move to the hips.**
+  - Hip walk p50 / p90 (N): FL 1346/1437, MR 1327/1399, RL 1170/1225, RR 590/723, FR 171/368 (A); B is similar.
+  - Knees stay under 0.9 kN all the time (share 0.00 for every knee); knee p50 0–682 N.
+- **Servo.** Hip clamps are about 909 (A) and 1700 (B) per env, from total clamps minus knee clamps. Skips are 1739 /
+  3191 per env.
+- **Other.**
+  - Yaw ≤ 0.3°; drift toward the FL/ML/RL side 5 / 12 mm.
+  - Root while walking 0.833/0.837/0.841 (A) and 0.834/0.838/0.842 m (B); minimum 0.801 m.
+  - Closest belly–table gap 6.18 / 6.24 in.
+- **Hand-back and hold are clean.** Settle 4.97 / 5.03 s p50 and no stop flags; the servo is paused at the J0 in 6 /
+  6 envs. Hold drift is 2 mm, end tilt 0.7° p50 and 1.3° max.

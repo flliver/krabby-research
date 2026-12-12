@@ -112,6 +112,10 @@ def main(argv=None) -> int:
     ap.add_argument("--cam-place", default="0,0,0,0,0,0",
                     help="cam placement past square, counts FL,FR,ML,MR,RL,RR (sn3_kit.cam_angles), held from the start "
                          "(laptop: robot mid-travel -165.5,150.5,0,0,224.2,-125.5; Nick's yes 2026-12-12)")
+    ap.add_argument("--walk-a", type=float, default=WALK_S["A"], help="cell A walk length s (laptop long-walk run: 30)")
+    ap.add_argument("--walk-b", type=float, default=WALK_S["B"], help="cell B walk length s (laptop long-walk run: 60)")
+    ap.add_argument("--tdr-knee-env", default=f"{KNEE_ENV_TDR[0]:g},{KNEE_ENV_TDR[1]:g}",
+                    help="knee goal window (out counts) in the TDR phase; the robot runner's is 175,380 (Nick D1)")
     ap.add_argument("--speed", type=float, default=V_WALK, help="walk command speed m/s (laptop 0.10 run, Nick's yes)")
     ap.add_argument("--travel-dir", type=float, default=0.0,
                     help="world travel direction of the walk command, rad; heading stays 0. 0 = TDR's forward (sim +x, "
@@ -216,6 +220,10 @@ def run(o, app_args, want, KIT, env_box) -> int:  # noqa: C901, PLR0915 - one li
     is_k1 = torch.tensor([g == "K1_pads" for g in gname], device=dev)
     is_ctl = torch.tensor([g.startswith("K") for g in gname], device=dev)
     walk_env = ~is_ctl
+    WALK_S.update({"A": float(o.walk_a), "B": float(o.walk_b)})
+    knee_env_tdr = tuple(float(v) for v in o.tdr_knee_env.split(","))
+    knee_hi_cl = torch.zeros((N, 6), dtype=torch.long, device=dev)
+    knee_lo_cl = torch.zeros((N, 6), dtype=torch.long, device=dev)
     walk_s = torch.tensor([WALK_S[g.split("_")[1]] if not g.startswith("K") else 0.0 for g in gname], device=dev)
     cam_free = torch.tensor([g.endswith("_free") for g in gname], device=dev)
     tdr_len = PRE_S + walk_s + POST_S
@@ -244,6 +252,8 @@ def run(o, app_args, want, KIT, env_box) -> int:  # noqa: C901, PLR0915 - one li
            "env_vars": want, "import_roots": roots, "compose_notes": notes, "front": front, "terrain": terr,
            "dt": dt, "args": vars(o), "phase_names": PH_NAMES, "nonfoot_links": [cs_names[i] for i in nonfoot_sids],
            "plan_note": "plan text said 544 / 512 envs; 4 cells x per-cell per arm (+ 2 controls in S) is the count"}
+    rec["walk_s_cells"] = dict(WALK_S)
+    rec["tdr_knee_env"] = list(knee_env_tdr)
     print(f"[W1B] arm {o.arm} N={N} groups {list(zip(groups, gsize))} dt={dt} front={front}", flush=True)
     check("dt", abs(dt - 0.02) < 1e-9, f"step_dt {dt}")
 
@@ -572,7 +582,7 @@ def run(o, app_args, want, KIT, env_box) -> int:  # noqa: C901, PLR0915 - one li
             "nonfoot_fmax": f[:, nonfoot_sids, :].norm(dim=-1).max(dim=1).values,
             "gap_min": sc.corner_gaps().min(dim=1).values,
             "cam_q": robot.data.joint_pos[:, sc.cam_ids], "cam_v": robot.data.joint_vel[:, sc.cam_ids],
-            "servo_out": servo.out, "cmd_b": cmd_term.vel_command_b, "t": torch.full((N,), t_sim[0], device=dev)}
+            "servo_out": servo.out, "cmd_b": cmd_term.vel_command_b, "toe_pos": robot.data.body_pos_w[:, sc.foot_ids, :], "t": torch.full((N,), t_sim[0], device=dev)}
         for k_, v in items.items():
             SER.setdefault(k_, []).append(v.detach().float().cpu().clone() if k_ != "phase" else v.detach().cpu().to(torch.int8).clone())
 
@@ -864,7 +874,9 @@ def run(o, app_args, want, KIT, env_box) -> int:  # noqa: C901, PLR0915 - one li
                 viol["rt_outside"] = viol.get("rt_outside", 0) + int((sent_tdr[:, None] & ~inner).sum())
                 if bool(inner.any()):
                     viol["rt_err"] = max(viol["rt_err"], rt[inner].max().item())
-                W.KNEE_ENV = KNEE_ENV_TDR
+                W.KNEE_ENV = knee_env_tdr
+                knee_hi_cl += ((g_out[:, 6:] > knee_env_tdr[1]) & sent_tdr[:, None]).long()
+                knee_lo_cl += ((g_out[:, 6:] < knee_env_tdr[0]) & sent_tdr[:, None]).long()
                 try:
                     servo.set_goals(g_out, sent_tdr, loaded)
                 finally:
@@ -1016,7 +1028,7 @@ def run(o, app_args, want, KIT, env_box) -> int:  # noqa: C901, PLR0915 - one li
         return x.detach().cpu().tolist()
 
     rec["per_env"] = {
-        "group": gname, "success": L(success), "fell_t": L(fell_t), "fell_phase": L(fell_ph), "sat_on_table_t": L(sat_t),
+        "group": gname, "knee_goal_above_hi_tlines": L(knee_hi_cl), "knee_goal_below_lo_tlines": L(knee_lo_cl), "success": L(success), "fell_t": L(fell_t), "fell_phase": L(fell_ph), "sat_on_table_t": L(sat_t),
         "standing_end": L(standing), "belly_contact_s": L(belly_ticks * dt), "nonfoot_contact_s": L(nonfoot_ticks * dt),
         "nonfoot_peak_N": L(nonfoot_peak), "trans": {k_: L(v) for k_, v in trans.items()},
         "pos": {k_: L(v) for k_, v in pos_mark.items()}, "yaw": {k_: L(v) for k_, v in yaw_mark.items()},
