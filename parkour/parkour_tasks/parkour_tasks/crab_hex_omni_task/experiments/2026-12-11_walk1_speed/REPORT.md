@@ -184,7 +184,15 @@ works in the sim without falls when TDR drives through the lead servo, as the ro
   applies. TDR's hip goals are clamped on 22–71 % of T lines, and FR and MR sit on the cap 14–18 % of the walk.
   Knees never clamp in the 0..779 window.
 - **Held cams are better through the servo:** success 0.89 (5 s) and 0.80 (10 s), against 0.52 / 0.42 with free cams.
-- **Every failure is "sat on table"**, the belly brushing the table while TDR rocks. There are no falls.
+- **Every failure is "sat on table"**, the belly touching the table; there are no falls. *Corrected 2026-12-12
+  from the logs (the first version said "while TDR rocks"):*
+  - no cell has any belly contact in TDR's opening 3 s at command 0;
+  - in arm S, most contacts begin at sn3's **hand-back**: 25/30 envs (A free), 6/6 (A held), 17/37 (B free), 7/13
+    (B held). The rest begin during the walk or its closing cmd-0 3 s;
+  - in arm D with held cams over 10 s, 41/46 begin during the walk.
+
+  Per-cell cams, yaw, root height and contact depth and timing are in `results/walk1b_extra.txt` (from the saved
+  series, no new runs).
 - **The hand-back is clean everywhere:** sn3 settles in its 5 s, the 60-s hold drifts 5–14 mm, no stop flags fire.
 
 With direct targets (arm D, rods ×0.7), TDR goes further (0.10–0.31 m) and free cams are the better variant (0.89 / 0.78).
