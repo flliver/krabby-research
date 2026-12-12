@@ -1,0 +1,749 @@
+{
+ "plant_expansion": {
+  "KRABBY_HEX_USD_PATH": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/mystifying-greider-d7a3bf/assets/variants/crab_simple__splay15_axis2p5in_body194lb_hw1124.usda",
+  "KRABBY_LEG_GEOMETRY": "hw_2026_11_24",
+  "KRABBY_HIP_ACTUATOR": "yh8_500",
+  "KRABBY_HEX_SPAWN_Z": "0.940"
+ },
+ "rules": {
+  "dx_min_m": 0.3,
+  "tilt_max_deg": 20.0,
+  "h_min_m": 0.6,
+  "stance_n": 50.0,
+  "rated_n": 500.0,
+  "success_line": 0.9
+ },
+ "gravel": {
+  "rows": [
+   {
+    "arm": "Z",
+    "v": 0.05,
+    "n": 64,
+    "success": 1.0,
+    "falls": 0,
+    "standing_end": 1.0,
+    "dx_median_m": 1.2941093444824219,
+    "dx_p10_m": 1.16285400390625,
+    "speed_ratio_median": 2.650194764137268,
+    "tilt_p95_deg": 4.865788102149963,
+    "hip_rod_n": {
+     "p50": 1369.6000346383796,
+     "p90": 2930.6066479591377
+    },
+    "knee_rod_n": {
+     "p50": 1626.2418911743553,
+     "p90": 3735.6403575488384
+    },
+    "hip_flag_over_500n": true,
+    "stance_samples": 97219
+   },
+   {
+    "arm": "Z",
+    "v": 0.1,
+    "n": 64,
+    "success": 1.0,
+    "falls": 0,
+    "standing_end": 1.0,
+    "dx_median_m": 1.9424091577529907,
+    "dx_p10_m": 1.6319668769836426,
+    "speed_ratio_median": 2.0173299312591553,
+    "tilt_p95_deg": 7.88599908351898,
+    "hip_rod_n": {
+     "p50": 1361.4949980187685,
+     "p90": 2882.1227086496647
+    },
+    "knee_rod_n": {
+     "p50": 1703.5512140274907,
+     "p90": 4034.96688551438
+    },
+    "hip_flag_over_500n": true,
+    "stance_samples": 94614
+   },
+   {
+    "arm": "Z",
+    "v": 0.15,
+    "n": 64,
+    "success": 0.921875,
+    "falls": 5,
+    "standing_end": 0.921875,
+    "dx_median_m": 2.1412858963012695,
+    "dx_p10_m": 1.6875736236572265,
+    "speed_ratio_median": 1.3983024160067241,
+    "tilt_p95_deg": 12.663999557495117,
+    "hip_rod_n": {
+     "p50": 1582.0837774505162,
+     "p90": 3303.3614757613936
+    },
+    "knee_rod_n": {
+     "p50": 1718.805950178206,
+     "p90": 4096.5272275764155
+    },
+    "hip_flag_over_500n": true,
+    "stance_samples": 86305
+   },
+   {
+    "arm": "Z",
+    "v": 0.2,
+    "n": 64,
+    "success": 0.265625,
+    "falls": 47,
+    "standing_end": 0.265625,
+    "dx_median_m": 1.8814897537231445,
+    "dx_p10_m": 0.804482650756836,
+    "speed_ratio_median": 1.0628221929073334,
+    "tilt_p95_deg": 19.694212913513184,
+    "hip_rod_n": {
+     "p50": 1710.4380205087118,
+     "p90": 3401.9497008739977
+    },
+    "knee_rod_n": {
+     "p50": 1642.7091472517673,
+     "p90": 4189.707294660815
+    },
+    "hip_flag_over_500n": true,
+    "stance_samples": 59699
+   },
+   {
+    "arm": "Z",
+    "v": 0.25,
+    "n": 64,
+    "success": 0.3125,
+    "falls": 44,
+    "standing_end": 0.3125,
+    "dx_median_m": 1.7755374908447266,
+    "dx_p10_m": 0.7473030090332031,
+    "speed_ratio_median": 0.8450379371643066,
+    "tilt_p95_deg": 20.430529785156264,
+    "hip_rod_n": {
+     "p50": 1719.8533669733552,
+     "p90": 3554.0162116163456
+    },
+    "knee_rod_n": {
+     "p50": 1646.9416549887487,
+     "p90": 4261.066480229151
+    },
+    "hip_flag_over_500n": true,
+    "stance_samples": 56001
+   },
+   {
+    "arm": "C",
+    "v": 0.05,
+    "n": 64,
+    "success": 1.0,
+    "falls": 0,
+    "standing_end": 1.0,
+    "dx_median_m": 0.5950899124145508,
+    "dx_p10_m": 0.48026018142700194,
+    "speed_ratio_median": 1.160745993256569,
+    "tilt_p95_deg": 2.3686073541641233,
+    "hip_rod_n": {
+     "p50": 1409.3759173290077,
+     "p90": 3342.7319644648746
+    },
+    "knee_rod_n": {
+     "p50": 1693.2633654738052,
+     "p90": 4022.8079405806116
+    },
+    "hip_flag_over_500n": true,
+    "stance_samples": 97258
+   },
+   {
+    "arm": "C",
+    "v": 0.1,
+    "n": 64,
+    "success": 1.0,
+    "falls": 0,
+    "standing_end": 1.0,
+    "dx_median_m": 1.1876399517059326,
+    "dx_p10_m": 1.041555404663086,
+    "speed_ratio_median": 1.1535537987947464,
+    "tilt_p95_deg": 2.2679888010025007,
+    "hip_rod_n": {
+     "p50": 1365.6626103221697,
+     "p90": 2991.562828197452
+    },
+    "knee_rod_n": {
+     "p50": 1564.3671271639278,
+     "p90": 3913.241066426171
+    },
+    "hip_flag_over_500n": true,
+    "stance_samples": 98267
+   },
+   {
+    "arm": "C",
+    "v": 0.15,
+    "n": 64,
+    "success": 1.0,
+    "falls": 0,
+    "standing_end": 1.0,
+    "dx_median_m": 1.8179750442504883,
+    "dx_p10_m": 1.6682188272476197,
+    "speed_ratio_median": 1.2234443426132202,
+    "tilt_p95_deg": 2.291576623916626,
+    "hip_rod_n": {
+     "p50": 1389.786626591755,
+     "p90": 2907.0059206551605
+    },
+    "knee_rod_n": {
+     "p50": 1499.1238126610322,
+     "p90": 3811.737385071522
+    },
+    "hip_flag_over_500n": true,
+    "stance_samples": 96670
+   },
+   {
+    "arm": "C",
+    "v": 0.2,
+    "n": 64,
+    "success": 1.0,
+    "falls": 0,
+    "standing_end": 1.0,
+    "dx_median_m": 2.2755656242370605,
+    "dx_p10_m": 2.149780035018921,
+    "speed_ratio_median": 1.1528529226779938,
+    "tilt_p95_deg": 2.617637801170349,
+    "hip_rod_n": {
+     "p50": 1418.2224376182721,
+     "p90": 2984.007478584321
+    },
+    "knee_rod_n": {
+     "p50": 1492.467400356329,
+     "p90": 3838.189314472282
+    },
+    "hip_flag_over_500n": true,
+    "stance_samples": 94583
+   },
+   {
+    "arm": "C",
+    "v": 0.25,
+    "n": 64,
+    "success": 1.0,
+    "falls": 0,
+    "standing_end": 1.0,
+    "dx_median_m": 2.6084463596343994,
+    "dx_p10_m": 2.354916977882385,
+    "speed_ratio_median": 1.042569875717163,
+    "tilt_p95_deg": 2.7193091392517084,
+    "hip_rod_n": {
+     "p50": 1475.223222360713,
+     "p90": 3096.4149066835976
+    },
+    "knee_rod_n": {
+     "p50": 1479.795376088878,
+     "p90": 3860.7288305198053
+    },
+    "hip_flag_over_500n": true,
+    "stance_samples": 92931
+   }
+  ],
+  "asserts": {
+   "usd_from_this_checkout": {
+    "pass": true,
+    "detail": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/mystifying-greider-d7a3bf/assets/variants/crab_simple__splay15_axis2p5in_body194lb_hw1124.usda"
+   },
+   "rod_speed_knob": {
+    "pass": true,
+    "detail": "_rod_speed_scale 0.7"
+   },
+   "gravel_normal_friction": {
+    "pass": true,
+    "detail": "mu_eff {'rt_mu_eff_attr': [0.8004210183696485, 1.499730736410248], 'shape_mu_min_max': [0.8004209995269775, 1.4997307062149048]}"
+   },
+   "terrain_realised": {
+    "pass": true,
+    "detail": "tiles ['rt_gravel'], d range (0.0008241442847065628, 0.29623180627822876)"
+   },
+   "vxy_knob": {
+    "pass": true,
+    "detail": "StressObs vxy_zero=True"
+   },
+   "total_mass": {
+    "pass": true,
+    "detail": "128.002..128.002 kg"
+   },
+   "start_pose_q0819": {
+    "pass": true,
+    "detail": "rod targets vs q(0.819): hip 1.23e-07 knee 5.96e-08 rad; live dev p50/max hip 0.0081/0.0542 knee 0.0068/0.1849 rad; |joint vel| max 0.320; fell in hold 0"
+   },
+   "scan_flat_follows_encoder": {
+    "pass": true,
+    "detail": "108 columns one value (max col spread 0.0e+00); scan = clip(sensor_z - floor_enc - 0.3), max residual 0.0e+00; sensor_z - root_z p1/p50/p99 -0.0011/0.0000/0.0013 m; unclipped share 1.000; scan range 0.523..0.664"
+   },
+   "vxy_slot": {
+    "pass": true,
+    "detail": "max |Z slot| 0.00e+00; max |C slot - 2 cmd| 0.00e+00; history newest frame C 0.00e+00"
+   },
+   "vel3_hidden": {
+    "pass": true,
+    "detail": "cols 197-199 written as Z 0 / C 2 cmd (max write error 0.0e+00); the stock value they replaced was live (max |2 v| 2.345, p50 |2 v_x| 0.214)"
+   }
+  },
+  "all_asserts_pass": true,
+  "source": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/walk1/gravel/walk1_gravel_sweep.json",
+  "wall_s": 50.15370488166809
+ },
+ "flat": {
+  "rows": [
+   {
+    "arm": "Z",
+    "v": 0.05,
+    "n": 64,
+    "success": 1.0,
+    "falls": 0,
+    "standing_end": 1.0,
+    "dx_median_m": 1.2470088005065918,
+    "dx_p10_m": 1.1075419425964355,
+    "speed_ratio_median": 2.505328357219696,
+    "tilt_p95_deg": 4.832379579544067,
+    "hip_rod_n": {
+     "p50": 1304.1954275195976,
+     "p90": 2620.685807691555
+    },
+    "knee_rod_n": {
+     "p50": 1661.8514695148401,
+     "p90": 3785.2065213460205
+    },
+    "hip_flag_over_500n": true,
+    "stance_samples": 96744
+   },
+   {
+    "arm": "Z",
+    "v": 0.1,
+    "n": 64,
+    "success": 1.0,
+    "falls": 0,
+    "standing_end": 1.0,
+    "dx_median_m": 1.7571606636047363,
+    "dx_p10_m": 1.5033769607543945,
+    "speed_ratio_median": 1.880601942539215,
+    "tilt_p95_deg": 8.689669895172115,
+    "hip_rod_n": {
+     "p50": 1423.1901739255954,
+     "p90": 2875.982951043352
+    },
+    "knee_rod_n": {
+     "p50": 1615.7214290106022,
+     "p90": 3916.808831773457
+    },
+    "hip_flag_over_500n": true,
+    "stance_samples": 92075
+   },
+   {
+    "arm": "Z",
+    "v": 0.15,
+    "n": 64,
+    "success": 0.59375,
+    "falls": 26,
+    "standing_end": 0.59375,
+    "dx_median_m": 1.8851172924041748,
+    "dx_p10_m": 1.2604867935180666,
+    "speed_ratio_median": 1.2664867440859477,
+    "tilt_p95_deg": 17.292370605468747,
+    "hip_rod_n": {
+     "p50": 1735.1752453340043,
+     "p90": 3422.3003293892357
+    },
+    "knee_rod_n": {
+     "p50": 1575.6209636076367,
+     "p90": 4003.3277999860406
+    },
+    "hip_flag_over_500n": true,
+    "stance_samples": 75013
+   },
+   {
+    "arm": "Z",
+    "v": 0.2,
+    "n": 64,
+    "success": 0.265625,
+    "falls": 47,
+    "standing_end": 0.265625,
+    "dx_median_m": 1.6467328071594238,
+    "dx_p10_m": 0.6577476501464844,
+    "speed_ratio_median": 1.020348146557808,
+    "tilt_p95_deg": 20.368445682525632,
+    "hip_rod_n": {
+     "p50": 1764.5636605415302,
+     "p90": 3546.944836158269
+    },
+    "knee_rod_n": {
+     "p50": 1548.3387412458333,
+     "p90": 4107.536685643021
+    },
+    "hip_flag_over_500n": true,
+    "stance_samples": 53346
+   },
+   {
+    "arm": "Z",
+    "v": 0.25,
+    "n": 64,
+    "success": 0.09375,
+    "falls": 58,
+    "standing_end": 0.09375,
+    "dx_median_m": 0.964627742767334,
+    "dx_p10_m": 0.5667524337768555,
+    "speed_ratio_median": 0.8361782431602478,
+    "tilt_p95_deg": 21.397079467773438,
+    "hip_rod_n": {
+     "p50": 1864.6447417049305,
+     "p90": 3788.098552497484
+    },
+    "knee_rod_n": {
+     "p50": 1462.1326768405245,
+     "p90": 3915.726696505855
+    },
+    "hip_flag_over_500n": true,
+    "stance_samples": 35814
+   },
+   {
+    "arm": "C",
+    "v": 0.05,
+    "n": 64,
+    "success": 0.984375,
+    "falls": 0,
+    "standing_end": 1.0,
+    "dx_median_m": 0.5543670654296875,
+    "dx_p10_m": 0.4113333702087402,
+    "speed_ratio_median": 1.0932742059230804,
+    "tilt_p95_deg": 2.2455962300300594,
+    "hip_rod_n": {
+     "p50": 1255.709370080345,
+     "p90": 2759.765071750706
+    },
+    "knee_rod_n": {
+     "p50": 1578.6635020255972,
+     "p90": 3975.781470231332
+    },
+    "hip_flag_over_500n": true,
+    "stance_samples": 97119
+   },
+   {
+    "arm": "C",
+    "v": 0.1,
+    "n": 64,
+    "success": 1.0,
+    "falls": 0,
+    "standing_end": 1.0,
+    "dx_median_m": 1.1551017761230469,
+    "dx_p10_m": 1.0218995571136475,
+    "speed_ratio_median": 1.1689560115337372,
+    "tilt_p95_deg": 2.136987495422363,
+    "hip_rod_n": {
+     "p50": 1312.4620572093766,
+     "p90": 2726.1858580400376
+    },
+    "knee_rod_n": {
+     "p50": 1581.8628185952548,
+     "p90": 3824.0445660217565
+    },
+    "hip_flag_over_500n": true,
+    "stance_samples": 98030
+   },
+   {
+    "arm": "C",
+    "v": 0.15,
+    "n": 64,
+    "success": 1.0,
+    "falls": 0,
+    "standing_end": 1.0,
+    "dx_median_m": 1.7916598320007324,
+    "dx_p10_m": 1.6540904998779298,
+    "speed_ratio_median": 1.2216103076934814,
+    "tilt_p95_deg": 2.3981096148490884,
+    "hip_rod_n": {
+     "p50": 1392.5449154411021,
+     "p90": 2882.079070936809
+    },
+    "knee_rod_n": {
+     "p50": 1630.6739690349486,
+     "p90": 3883.6017873996148
+    },
+    "hip_flag_over_500n": true,
+    "stance_samples": 96608
+   },
+   {
+    "arm": "C",
+    "v": 0.2,
+    "n": 64,
+    "success": 1.0,
+    "falls": 0,
+    "standing_end": 1.0,
+    "dx_median_m": 2.239948272705078,
+    "dx_p10_m": 2.1013832092285156,
+    "speed_ratio_median": 1.153777539730072,
+    "tilt_p95_deg": 2.6978745818138092,
+    "hip_rod_n": {
+     "p50": 1409.2585964383907,
+     "p90": 2994.7752435981974
+    },
+    "knee_rod_n": {
+     "p50": 1625.590992652912,
+     "p90": 3920.6144208707647
+    },
+    "hip_flag_over_500n": true,
+    "stance_samples": 94316
+   },
+   {
+    "arm": "C",
+    "v": 0.25,
+    "n": 64,
+    "success": 1.0,
+    "falls": 0,
+    "standing_end": 1.0,
+    "dx_median_m": 2.6302967071533203,
+    "dx_p10_m": 2.3567836761474608,
+    "speed_ratio_median": 1.0471954345703125,
+    "tilt_p95_deg": 2.8196707963943477,
+    "hip_rod_n": {
+     "p50": 1499.3326538262068,
+     "p90": 3212.3029240298874
+    },
+    "knee_rod_n": {
+     "p50": 1639.7050353916109,
+     "p90": 4071.08746632425
+    },
+    "hip_flag_over_500n": true,
+    "stance_samples": 92292
+   }
+  ],
+  "asserts": {
+   "usd_from_this_checkout": {
+    "pass": true,
+    "detail": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/mystifying-greider-d7a3bf/assets/variants/crab_simple__splay15_axis2p5in_body194lb_hw1124.usda"
+   },
+   "rod_speed_knob": {
+    "pass": true,
+    "detail": "_rod_speed_scale 0.7"
+   },
+   "terrain_realised": {
+    "pass": true,
+    "detail": "tiles ['parkour_flat'], d range None"
+   },
+   "vxy_knob": {
+    "pass": true,
+    "detail": "StressObs vxy_zero=True"
+   },
+   "total_mass": {
+    "pass": true,
+    "detail": "128.002..128.002 kg"
+   },
+   "start_pose_q0819": {
+    "pass": true,
+    "detail": "rod targets vs q(0.819): hip 1.23e-07 knee 5.96e-08 rad; live dev p50/max hip 0.0055/0.0542 knee 0.0055/0.2332 rad; |joint vel| max 0.770; fell in hold 0"
+   },
+   "scan_flat_follows_encoder": {
+    "pass": true,
+    "detail": "108 columns one value (max col spread 0.0e+00); scan = clip(sensor_z - floor_enc - 0.3), max residual 0.0e+00; sensor_z - root_z p1/p50/p99 -0.0011/0.0000/0.0013 m; unclipped share 1.000; scan range 0.515..0.668"
+   },
+   "vxy_slot": {
+    "pass": true,
+    "detail": "max |Z slot| 0.00e+00; max |C slot - 2 cmd| 0.00e+00; history newest frame C 0.00e+00"
+   },
+   "vel3_hidden": {
+    "pass": true,
+    "detail": "cols 197-199 written as Z 0 / C 2 cmd (max write error 0.0e+00); the stock value they replaced was live (max |2 v| 2.062, p50 |2 v_x| 0.196)"
+   }
+  },
+  "all_asserts_pass": true,
+  "source": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/walk1/flat/walk1_flat_sweep.json",
+  "wall_s": 58.72194480895996
+ },
+ "anchor": {
+  "rows": [
+   {
+    "arm": "A",
+    "v": 0.15,
+    "n": 64,
+    "success": 1.0,
+    "falls": 0,
+    "standing_end": 1.0,
+    "dx_median_m": 1.6110668182373047,
+    "dx_p10_m": 1.5641254425048827,
+    "speed_ratio_median": 1.0757774114608765,
+    "tilt_p95_deg": 2.635523211956024,
+    "hip_rod_n": {
+     "p50": 2042.2119603182607,
+     "p90": 3811.380179898471
+    },
+    "knee_rod_n": {
+     "p50": 1654.0681804386627,
+     "p90": 3723.5422732894936
+    },
+    "hip_flag_over_500n": true,
+    "stance_samples": 99034
+   }
+  ],
+  "asserts": {
+   "usd_from_this_checkout": {
+    "pass": true,
+    "detail": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/mystifying-greider-d7a3bf/assets/variants/crab_simple__splay15_axis2p5in_body194lb_hw1124.usda"
+   },
+   "rod_speed_knob": {
+    "pass": true,
+    "detail": "_rod_speed_scale None (anchor: nominal)"
+   },
+   "terrain_realised": {
+    "pass": true,
+    "detail": "tiles ['parkour_flat'], d range None"
+   },
+   "vxy_knob": {
+    "pass": true,
+    "detail": "anchor: no stress obs (stock vxy)"
+   },
+   "total_mass": {
+    "pass": true,
+    "detail": "159.302..159.302 kg (stock)"
+   }
+  },
+  "all_asserts_pass": true,
+  "source": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/walk1/anchor/walk1_flat_anchor.json",
+  "wall_s": 37.157997131347656
+ },
+ "smoke": {
+  "rows": [
+   {
+    "arm": "Z",
+    "v": 0.15,
+    "n": 2,
+    "success": 0.5,
+    "falls": 0,
+    "standing_end": 1.0,
+    "dx_median_m": 0.3199949264526367,
+    "dx_p10_m": 0.22548274993896483,
+    "speed_ratio_median": -0.1067596177260081,
+    "tilt_p95_deg": 10.061941432952885,
+    "hip_rod_n": {
+     "p50": 966.3241271952754,
+     "p90": 2015.0310490895063
+    },
+    "knee_rod_n": {
+     "p50": 2610.9339225235653,
+     "p90": 4615.46400809997
+    },
+    "hip_flag_over_500n": true,
+    "stance_samples": 525
+   },
+   {
+    "arm": "C",
+    "v": 0.15,
+    "n": 2,
+    "success": 1.0,
+    "falls": 0,
+    "standing_end": 1.0,
+    "dx_median_m": 0.33955955505371094,
+    "dx_p10_m": 0.31233940124511717,
+    "speed_ratio_median": 1.0708204905192058,
+    "tilt_p95_deg": 2.3132701992988585,
+    "hip_rod_n": {
+     "p50": 1004.2684975523327,
+     "p90": 1968.7677995206602
+    },
+    "knee_rod_n": {
+     "p50": 1751.5751104964263,
+     "p90": 4275.731833154299
+    },
+    "hip_flag_over_500n": true,
+    "stance_samples": 614
+   }
+  ],
+  "asserts": {
+   "usd_from_this_checkout": {
+    "pass": true,
+    "detail": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/mystifying-greider-d7a3bf/assets/variants/crab_simple__splay15_axis2p5in_body194lb_hw1124.usda"
+   },
+   "rod_speed_knob": {
+    "pass": true,
+    "detail": "_rod_speed_scale 0.7"
+   },
+   "gravel_normal_friction": {
+    "pass": true,
+    "detail": "mu_eff {'rt_mu_eff_attr': [0.8844558840551392, 1.3062547036416592], 'shape_mu_min_max': [0.8844558596611023, 1.3062547445297241]}"
+   },
+   "terrain_realised": {
+    "pass": true,
+    "detail": "tiles ['rt_gravel'], d range (0.008267734199762344, 0.24991051852703094)"
+   },
+   "vxy_knob": {
+    "pass": true,
+    "detail": "StressObs vxy_zero=True"
+   },
+   "total_mass": {
+    "pass": true,
+    "detail": "128.002..128.002 kg"
+   },
+   "start_pose_q0819": {
+    "pass": true,
+    "detail": "rod targets vs q(0.819): hip 1.23e-07 knee 5.96e-08 rad; live dev p50/max hip 0.0014/0.0401 knee 0.0034/0.0594 rad; |joint vel| max 0.166; fell in hold 0"
+   },
+   "scan_flat_follows_encoder": {
+    "pass": true,
+    "detail": "108 columns one value (max col spread 0.0e+00); scan = clip(sensor_z - floor_enc - 0.3), max residual 0.0e+00; sensor_z - root_z p1/p50/p99 0.0000/0.0000/0.0000 m; unclipped share 1.000; scan range 0.553..0.638"
+   },
+   "vxy_slot": {
+    "pass": true,
+    "detail": "max |Z slot| 0.00e+00; max |C slot - 2 cmd| 0.00e+00; history newest frame C 0.00e+00"
+   },
+   "vel3_hidden": {
+    "pass": true,
+    "detail": "cols 197-199 written as Z 0 / C 2 cmd (max write error 0.0e+00); the stock value they replaced was live (max |2 v| 1.445, p50 |2 v_x| 0.251)"
+   }
+  },
+  "all_asserts_pass": true,
+  "source": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/walk1/smoke/walk1_gravel_smoke.json",
+  "wall_s": 15.33424973487854
+ },
+ "answer": {
+  "Z": [
+   {
+    "v": 0.05,
+    "success": 1.0,
+    "hip_p50_n": 1369.6000346383796,
+    "hip_flag": true
+   },
+   {
+    "v": 0.1,
+    "success": 1.0,
+    "hip_p50_n": 1361.4949980187685,
+    "hip_flag": true
+   },
+   {
+    "v": 0.15,
+    "success": 0.921875,
+    "hip_p50_n": 1582.0837774505162,
+    "hip_flag": true
+   }
+  ],
+  "C": [
+   {
+    "v": 0.05,
+    "success": 1.0,
+    "hip_p50_n": 1409.3759173290077,
+    "hip_flag": true
+   },
+   {
+    "v": 0.1,
+    "success": 1.0,
+    "hip_p50_n": 1365.6626103221697,
+    "hip_flag": true
+   },
+   {
+    "v": 0.15,
+    "success": 1.0,
+    "hip_p50_n": 1389.786626591755,
+    "hip_flag": true
+   },
+   {
+    "v": 0.2,
+    "success": 1.0,
+    "hip_p50_n": 1418.2224376182721,
+    "hip_flag": true
+   },
+   {
+    "v": 0.25,
+    "success": 1.0,
+    "hip_p50_n": 1475.223222360713,
+    "hip_flag": true
+   }
+  ],
+  "sentence": "yes at 0.15 m/s"
+ }
+}

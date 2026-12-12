@@ -1,0 +1,167 @@
+# walk1 -- REPORT (2026-12-11)
+
+**Question (Nick):** "is there a forward velocity at which the current robot (without depth) can take a few steps
+with the current stand network on a slightly uneven stone driveway".
+
+**Answer (the plan's rule): yes at 0.15 m/s.** Gravel success was 1.00 at 0.05 and 0.10 m/s and 0.92 at 0.15 m/s,
+with no velocity input (arm Z), and the hip flag was on in every cell.
+
+Read it as **"yes at 0.05-0.10 m/s, marginal at 0.15"**:
+- Z at 0.15 is 0.92 on gravel but only 0.59 on flat.
+- Without velocity feedback the walker over-speeds: commanded 0.05 / 0.10 / 0.15 m/s, it walks about 0.13 / 0.19 /
+  0.20 m/s.
+- Above that it falls, typically 5-9 s into the walk.
+
+The command trick (arm C, the velocity slots fed the command) gave 1.00 at every speed, 0.05-0.25 m/s, with the
+commanded speed achieved.
+
+**Added later: every arm drifts sideways.** At 0.05 under Z it goes about 1.3 m forward and about 0.6 m to
+the left (see the drift section). The stock anchor walks straight.
+
+**The big caveat: the hip flag.** Every cell (anchor included) needs a stance hip rod force p50 of 1.3-1.9 kN and a
+p90 of 2.6-3.8 kN. The hip actuators are rated 500 N. The sim does not enforce rod force, so on the real robot the
+hips, not balance, are the likely limit.
+
+Setup, definitions and the "what this misses" list: [CHARTER.md](CHARTER.md). Full tables:
+[results/walk1_table.md](results/walk1_table.md) and `results/walk1_table.json`.
+
+## Gravel b1 (the answer table)
+
+64 envs per cell. The robot has 128 kg total mass, rod speed 0.7, a flat height scan from leg encoders, no velocity
+input, and starts from the stand net's q(0.819) posture. Each episode is 3 s at 0, 10 s at v, then 3 s at 0.
+
+| arm | v (m/s) | success | falls | dx median (p10) m | walk vx mean m/s | tilt p95 deg | hip rod p50 / p90 N | knee rod p50 / p90 N |
+|---|---|---|---|---|---|---|---|---|
+| Z | 0.05 | **1.00** | 0/64 | 1.29 (1.16) | 0.131 | 4.9 | 1370 / 2931 | 1626 / 3736 |
+| Z | 0.10 | **1.00** | 0/64 | 1.94 (1.63) | 0.188 | 7.9 | 1361 / 2882 | 1704 / 4035 |
+| Z | 0.15 | **0.92** | 5/64 | 2.14 (1.69) | 0.200 | 12.7 | 1582 / 3303 | 1719 / 4097 |
+| Z | 0.20 | 0.27 | 47/64 | 1.88 (0.80) | 0.232 | 19.7 | 1710 / 3402 | 1643 / 4190 |
+| Z | 0.25 | 0.31 | 44/64 | 1.78 (0.75) | 0.238 | 20.4 | 1720 / 3554 | 1647 / 4261 |
+| C | 0.05 | 1.00 | 0/64 | 0.60 (0.48) | 0.057 | 2.4 | 1409 / 3343 | 1693 / 4023 |
+| C | 0.10 | 1.00 | 0/64 | 1.19 (1.04) | 0.113 | 2.3 | 1366 / 2992 | 1564 / 3913 |
+| C | 0.15 | 1.00 | 0/64 | 1.82 (1.67) | 0.174 | 2.3 | 1390 / 2907 | 1499 / 3812 |
+| C | 0.20 | 1.00 | 0/64 | 2.28 (2.15) | 0.222 | 2.6 | 1418 / 2984 | 1492 / 3838 |
+| C | 0.25 | 1.00 | 0/64 | 2.61 (2.35) | 0.246 | 2.7 | 1475 / 3096 | 1480 / 3861 |
+
+- **Hip flag:** hip rod p50 is over 500 N in every cell (it is also on in the flat and anchor tables).
+- **Walk vx mean:** the mean forward body velocity over alive walk-phase steps.
+- **When the falls happen:** Z falls are almost all in the walk phase, at a median of 9.5 / 6.9 / 4.9 s into the walk
+  at 0.15 / 0.20 / 0.25. So even the failing Z cells usually take several steps first; they fail the plan's "whole
+  10 s walk plus the stop" rule.
+- **Distance:** dx is measured from the walk's start to its end, including the 3 s pre and post phases. With a 2.1 m
+  walk the robot leaves the 1.7 m spawn pad (0.020 m roughness) and reaches the b1 band (0.020-0.029 m).
+
+## Sideways drift (found after the first commit, from the same data)
+
+Every cell of the simulated current robot drifts toward +y (the robot's left, +x being forward). The stock anchor,
+which sees true velocity, walks straight: dy -0.02 m over 1.59 m.
+
+| run | arm | v | pre (3 s at 0) dx / dy m | walk (10 s) dx / dy m | post (3 s at 0) dx / dy m |
+|---|---|---|---|---|---|
+| gravel | Z | 0.05 | 0.01 / 0.14 | 1.32 / 0.59 | -0.01 / 0.20 |
+| gravel | Z | 0.15 | 0.02 / 0.11 | 2.10 / 0.57 | 0.02 / 0.17 |
+| gravel | C | 0.05 | 0.01 / 0.11 | 0.56 / 0.71 | 0.01 / 0.23 |
+| gravel | C | 0.15 | 0.01 / 0.13 | 1.74 / 0.42 | 0.05 / 0.19 |
+| flat | Z | 0.05 | 0.00 / 0.12 | 1.23 / 0.49 | -0.02 / 0.15 |
+| flat | C | 0.05 | -0.00 / 0.10 | 0.53 / 0.49 | 0.01 / 0.15 |
+| anchor | A | 0.15 | -0.01 / 0.00 | 1.59 / -0.02 | 0.02 / -0.01 |
+
+- **How the numbers were taken:** medians over envs alive at the end. Over the whole 16 s, the Z path angle at 0.05
+  is p50 31-35 deg off straight.
+- **What it is not:** the body-frame command is [v, ~0.003, 0], so it is not a command error.
+- **Likely cause, not tested:** both arms hide the true lateral velocity (Z zeroes cols 197-199; C writes the command,
+  vy = 0), so nothing tells the walker it is sliding sideways. The flat scan, the 128 kg mass, the rod speed and the
+  start posture also differ from the anchor, so the cause is not isolated.
+- **What else is missing:** yaw heading was not recorded, so heading change vs side-slip is not split.
+- **What the success rule misses:** it counts only dx, so drift does not lower it. For a robot test this matters as
+  much as the falls: at 0.05 under Z, the walk goes about 1.3 m forward and about 0.6 m sideways.
+
+## Flat control
+
+| arm | v | success | falls | walk vx mean | tilt p95 | hip rod p50 N |
+|---|---|---|---|---|---|---|
+| Z | 0.05 / 0.10 / 0.15 / 0.20 / 0.25 | 1.00 / 1.00 / 0.59 / 0.27 / 0.09 | 0 / 0 / 26 / 47 / 58 | 0.125 / 0.179 / 0.192 / 0.230 / 0.268 | 4.8 / 8.7 / 17.3 / 20.4 / 21.4 | 1304-1865 |
+| C | 0.05 / 0.10 / 0.15 / 0.20 / 0.25 | 0.98 / 1.00 / 1.00 / 1.00 / 1.00 | 0 at every speed | 0.053 / 0.116 / 0.177 / 0.222 / 0.251 | 2.1-2.8 | 1256-1499 |
+
+- **C at 0.05:** the 0.98 is one env with dx below 0.3 m; it did not fall.
+- **Flat is not easier than this gravel:** Z at 0.15 scores 0.59 on flat against 0.92 on gravel. b1 gravel
+  (0.020-0.029 m) barely differs from the flat tiles' 0.02 m roughness.
+- **Friction differs between the two tile kinds:** gravel tiles take mu 0.8-1.5 through the friction contract, flat
+  tiles TDR's material event (shape mu 0.64-2.0). Whether that or 64-env noise explains the 0.15 gap was not tested.
+  Either way, 0.15 under Z is a cliff edge, not a safe speed.
+
+## Anchor (stock TDR, flat, 0.15 m/s)
+
+- **Result:** success 1.00 (0/64 falls), speed ratio 1.08, tilt p95 2.6 deg, hip rod p50 / p90 2042 / 3811 N.
+- **Reference:** TDR's stock forward row (RSDT_a3b201c1_T00_nominal_L000_A, suite__omni) has survival 1.000 and ratio
+  1.000, but at **0.25 m/s** and over its own window.
+- **Verdict:** survival matches. The ratio is +0.08, outside the +-0.05 resolution, and was measured at a different
+  speed. The C cells show the same low-speed over-speed (1.15-1.22 at 0.10-0.20, 1.04 at 0.25), so this looks like
+  speed dependence, not a broken harness. Not verified: an anchor at 0.25 m/s (about 1 min) would settle it, but it
+  is not in the plan.
+
+## A finding the plan did not foresee: velocity reaches TDR twice
+
+- **Where it enters:** TDR slices the env observation as prop 75 / "scan" 132 / priv_explicit 9. Its scan slice (env
+  cols 75-206) includes the env's priv_explicit, so it carries **2 x the true body velocity at cols 197-199**.
+- **What the knob misses:** `KRABBY_STRESS_VXY_ZERO` only clears the cols 13-14 slot (and the history), so it does
+  not remove velocity from this walker.
+- **What this run did:** it wrote cols 197-199 like the slot (Z: 0, C: 2 x command), checked by the `vel3_hidden`
+  smoke assert. Without that, arm Z would have measured a robot that can still sense its velocity.
+- **Status:** the knob-only variant was not run, since it would be an extra arm. The sn3 job got an FYI at 03:55.
+- **Who else is affected:** any earlier "no velocity sensor" result that used only the knob on a 75-prop teacher.
+
+## Checks (smoke: 4 envs, gravel; every production run re-asserts them)
+
+All passed in the final smoke (attempt 4) and in all three production runs:
+- the USD came from this checkout;
+- rod speed knob 0.7;
+- gravel mu_eff within 0.80-1.50;
+- tiles `rt_gravel` with d <= 0.3 (flat: `parkour_flat`);
+- VXY knob on;
+- total mass 128.00 kg (anchor 159.3);
+- start pose q(0.819): rod targets match to within 1e-7 rad, no falls in the 2 s hold (live joints lag the targets: p50 under 0.01 rad, worst env up to 0.23 rad on a knee in the 640-env runs);
+- scan: one value per row that follows the encoder formula, with residual 0;
+- vxy slot: Z = 0, C = 2 x cmd, in the current row and the newest history frame;
+- `vel3_hidden`.
+
+Tile flags (obs 11-12) read (1, 0) on gravel and (0, 1) on flat.
+
+Smoke attempts 1-3 found bugs in the harness, not the data:
+1. the gravel friction contract was missing;
+2. the network layout was misread (75/132), and the Kit process then hung in `app.close()` with the env still open,
+   so the script now closes the env first;
+3. the history-frame check compared against the wrong step's command (the history is pushed after the observation
+   is built).
+
+**Exit codes:** `kit_run.sh`'s END line reports rc=0 even when asserts fail, because `app.close()` exits the
+process. The run json's `all_asserts_pass` is the authority.
+
+## What this misses (from the charter)
+
+- The stand net's per-leg residuals: the start is its held posture only.
+- Loaded rod slowdown.
+- **Rod drive force is not enforced.** This is the biggest gap given the hip numbers above.
+- Leg slop; encoder and IMU noise.
+- Real gravel is loose; this gravel is rigid.
+- b1 roughness is close to flat.
+- Normal friction, not the low-mu gravel row.
+
+## Runs
+
+All runs used:
+- outputs under `parkour/outputs/omni_plan/walk1/` (main checkout, git-ignored);
+- seed 1;
+- checkpoint sha256 `a3b201c1...0b572`;
+- eval env file sha256 `35cae0a5...14a3e`;
+- USD `crab_simple__splay15_axis2p5in_body194lb_hw1124.usda`, sha256 `a5d29d5d...997c0`.
+
+| run | command (from `scripts/`, via `kit_run.sh`) | wall | asserts |
+|---|---|---|---|
+| smoke (attempt 4) | `walk1_sweep.py --terrain gravel --mode smoke --per-cell 2` | 16 s | pass |
+| gravel | `walk1_sweep.py --terrain gravel --mode sweep --per-cell 64` | 50 s | pass |
+| flat | `walk1_sweep.py --terrain flat --mode sweep --per-cell 64` | 59 s | pass |
+| anchor | `walk1_sweep.py --terrain flat --mode anchor --per-cell 64` | 37 s | pass |
+| table | `isaac_venv/bin/python -I walk1_read.py --root <outputs>/omni_plan/walk1 --out ../results` | CPU | - |
+
+Earlier smoke logs are kept as `smoke/kit.attempt{1,2}.log` and `smoke/attempt3/`.
