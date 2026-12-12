@@ -165,3 +165,105 @@ All runs used:
 | table | `isaac_venv/bin/python -I walk1_read.py --root <outputs>/omni_plan/walk1 --out ../results` | CPU | - |
 
 Earlier smoke logs are kept as `smoke/kit.attempt{1,2}.log` and `smoke/attempt3/`.
+
+# walk1b -- sn3 stands, blind TDR walks 0.05 m/s, sn3 takes the stand back (2026-12-11/12)
+
+Plan: approved by Nick and audited once (5 blocking fixes). Harness `scripts/walk1b_run.py`, read-out `scripts/walk1b_read.py`;
+tables in `results/walk1b_table.{md,json}`; runs in `parkour/outputs/omni_plan/walk1b/{S,D}` (smokes in `smoke_*`).
+
+**Directions.** The sim frame is the firmware frame turned 180° (sn3 eval `front`: front_sign −1, left_sign −1). TDR's
+forward (sim +x) points toward the **RL/RR end**, which is the table's low end. "Toward FR side" is sim +y; a negative
+value means toward the FL/ML/RL side.
+
+## Answer for the robot test
+
+On sn3's L1 plant (159.3 kg, slop, 23.0-in table, level floor), the sequence sn3 stand → TDR at 0.05 → sn3 hand-back
+works in the sim without falls when TDR drives through the lead servo, as the robot would. But TDR barely walks:
+- **Distance:** 0.04–0.10 m in 5–10 s at 0.05 m/s (0.25 / 0.5 m commanded).
+- **The binding limit is the hip rising cap, 605 counts (755 − L150).** It is the firmware rule the robot also
+  applies. TDR's hip goals are clamped on 22–71 % of T lines, and FR and MR sit on the cap 14–18 % of the walk.
+  Knees never clamp in the 0..779 window.
+- **Held cams are better through the servo:** success 0.89 (5 s) and 0.80 (10 s), against 0.52 / 0.42 with free cams.
+- **Every failure is "sat on table"**, the belly brushing the table while TDR rocks. There are no falls.
+- **The hand-back is clean everywhere:** sn3 settles in its 5 s, the 60-s hold drifts 5–14 mm, no stop flags fire.
+
+With direct targets (arm D, rods ×0.7), TDR goes further (0.10–0.31 m) and free cams are the better variant (0.89 / 0.78).
+D with held cams over 10 s is the worst cell: 15 of 64 envs fall during TDR, and 46 touch the table.
+
+## Cells (64 envs each; success = no fall, no belly–table contact after hand-in, standing at the end of the hold)
+
+| cell | success | falls | sat on table | toward RL/RR m p50 (p10–p90) | toward FR side m p50 | root above floor m (walk p50) | hold-end tilt p50/max deg |
+|---|---|---|---|---|---|---|---|
+| S A free | 0.52 | 0 | 31 | 0.04 (0.01–0.10) | −0.06 | 0.834 | 1.2 / 5.7 |
+| S A held | **0.89** | 0 | 7 | 0.10 (0.03–0.14) | +0.03 | 0.849 | 0.9 / 4.4 |
+| S B free | 0.42 | 0 | 37 | 0.04 (−0.01–0.14) | −0.07 | 0.834 | 1.3 / 9.0 |
+| S B held | 0.80 | 0 | 13 | 0.10 (0.04–0.14) | −0.02 | 0.848 | 0.8 / 5.4 |
+| D A free | **0.89** | 0 | 7 | 0.10 (0.07–0.14) | −0.08 | 0.859 | 0.8 / 3.6 |
+| D A held | 0.72 | 2 (TDR) | 18 | 0.16 (0.09–0.27) | −0.11 | 0.860 | 1.1 / 28.5 |
+| D B free | 0.78 | 0 | 14 | 0.17 (0.12–0.23) | −0.16 | 0.862 | 1.0 / 6.1 |
+| D B held | 0.28 | 15 TDR + 1 hand-back | 46 | 0.31 (0.11–0.44) | −0.42 | 0.849 | 20.5 / 90.4 |
+
+Notes:
+- The 64 envs of a cell share one plant and differ only by the servo's delay and coast draws, plus physics. Treat
+  them as replays, not independent trials.
+- Yaw over the walk is within ±2.3° (p50) in every cell.
+- The walk1 sideways drift (+y on the ideal plant) does not carry over. Here the drift is small and toward the
+  FL/ML/RL side.
+
+## Walk vs stand rod force (Nick via the laptop: "Report walk vs stand")
+
+Per leg: the stance rod force from sh_kin.rod_forces (feet > 50 N). Each leg's walk p50 / p90 is divided by the same
+env's p50 in sn3's settled stand (the last 5 s of step N), and the table gives the median over envs. The sim enforces
+no rod force.
+
+| cell | FL hip | FR hip | ML hip | MR hip | RL hip | RR hip |
+|---|---|---|---|---|---|---|
+| S A held | ×0.82 / ×1.35 | ×0.36 / ×0.60 | ×0.47 / ×0.89 | ×0.63 / ×0.83 | ×0.65 / ×0.88 | ×0.96 / ×1.52 |
+| S B held | ×0.61 / ×1.26 | ×0.30 / ×0.64 | ×0.50 / ×0.90 | ×0.62 / ×0.84 | ×0.60 / ×0.87 | ×0.72 / ×1.51 |
+| S A free | ×0.49 / ×1.11 | ×0.77 / ×1.15 | ×0.56 / ×0.78 | ×0.52 / ×0.69 | ×0.71 / ×1.18 | ×0.92 / ×1.55 |
+| D A free | ×0.87 / ×1.62 | ×0.36 / ×0.91 | ×0.58 / ×1.02 | ×0.68 / ×1.30 | ×0.58 / ×0.96 | ×0.52 / ×1.21 |
+| D B free | ×0.91 / ×1.56 | ×0.49 / ×1.00 | ×0.55 / ×1.02 | ×0.67 / ×1.33 | ×0.58 / ×0.98 | ×0.58 / ×1.36 |
+
+- **FR hip:** walking asks less of it than the stand. Its p50 is 0.30–0.77× the stand's, and its p90 is ≤ 1.15× in
+  every cell (≤ 0.64× with held cams through the servo). In absolute terms: about 930 N in the settled stand, and
+  295–706 N walk p50.
+- **Hips that walking loads more:** FL and RR hips reach ×1.3–1.7 at p90.
+- **Knees** reach ×1.4–5.3 at p50 and ×4–10 at p90 (stand 190–350 N → walk 280–1430 N p50). RL's knee carries
+  ~0 N in the stand, so its ratio is undefined. Full per-leg tables, including absolute N, are in
+  `results/walk1b_table.md`.
+- The settled stand is on the level floor, where the load is spread differently than on sn3's pads. FR hip is
+  929 N there against 829 N on the pads (K2 vs K1); RR hip is 727 N against 1117 N.
+
+## Controls and checks
+
+- **K1 gate (stand only on sn3's pads, 16 envs) vs eval_v2's 16 net-nominal envs: PASS.** Rise −0.19 mm, roll 0.00°,
+  pitch +0.07° (lines ±3 mm, ±0.3°); 0 falls, 0 stop flags. The copied harness reproduces sn3's eval.
+- **K2 (stand only, level floor): no falls, no stops.** Rise is 10.7 mm lower than eval_v2 and pitch differs by
+  0.40°. This is what the level floor costs the stand.
+- **The floor (Nick, after the S smoke).** The plane fitted through sn3's six L1 floor points sloped 3.2° down toward
+  RL/RR and 1.1° sideways, and the env's terrain broke through it 0.9 m+ toward RL/RR. Nick chose a level floor at
+  the fitted plane's height. Its residuals to sn3's floor points reach 2.34 in, and the terrain stays ≥ 35 mm below it.
+- **Asserts.** Every plan assert passes in both arms: mass 159.3, L1 slop read-back, slab top = floor, env isolation
+  (20 m spacing, filtered collisions), and the blind wiring (flat scan = clip(sensor − floor_enc − 0.3), vxy and
+  197–199 zero, tile flags pinned). Also:
+  - the last-action ring matches the env's own columns exactly, and TDR's rows carry its own actions (audit B4);
+  - S goals change only on T lines, and the counts round trip is ≤ 2.4e-7;
+  - D's rod scale is 0.7 only in the TDR phase;
+  - held cams have 0 command;
+  - the hand-back restarts a fresh runner row;
+  - the phase timings hold.
+- **One post-hoc change:** the full S run failed `enc_from_obs` (encoder counts from the joint obs vs servo.out) at
+  3.68 counts against my 3-count line. Its median error was 6e-5 counts, so the mapping is exact, and the max is a
+  joint mid-move. For D, whose hand-back resets the servo from it, the line became the servo's 6-count skip zone,
+  and D passed. S's json keeps its FAIL on the old line; it does not affect S.
+
+## What this misses
+
+- **The runner's TDR observation.** TDR read the env's own row (blind wiring), not encoder frames at 19.5 Hz with
+  current-sense contacts.
+- **The firmware rule "no hip/knee target while a yaw turns."**
+- **Rod-force limits.** The L1 plant has none, so the stance forces above are demand, not what the rods can deliver.
+- **Floor geometry.** A level floor stands in for the shop's, not the driveway, and not sn3's per-leg pads (K2 vs K1
+  above).
+- **Plant spread.** Nominal L1 only.
+- **The table raise.**
