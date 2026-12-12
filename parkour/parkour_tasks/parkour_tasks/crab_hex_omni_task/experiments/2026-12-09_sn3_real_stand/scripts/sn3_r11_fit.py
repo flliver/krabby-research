@@ -120,6 +120,8 @@ def write_designs(out_dir: Path, center: dict, scan: bool = True, verify: bool =
             ds.append(theta_design(center, f"{leg}_free", other={leg: max(0.0, c)}))
         if len(moved) > 1:
             ds.append(theta_design(center, "+".join(moved) + "_free", other={k: max(0.0, v) for k, v in moved.items()}))
+    if verify:                 # the unidentified FL homes held at nominal (their sigma exceeds their bounds)
+        ds.append(theta_design({**center, "FL_home_h": 0.0, "FL_home_k": 0.0}, "center_homes0"))
     # 12-07: sn3_replay --combos (the L1 cell + the design's keys)
     combos = [{"mass": L1["mass"], "kv": L1["kv"], "play": L1["play"], "clear": d["clear"], "home_h": d["home_h"],
                "home_k": d["home_k"], "table_rise_in": d["table_rise_in"], "imu_zero_deg": d["imu_zero_deg"]}
@@ -222,7 +224,10 @@ def collect(runs: dict) -> dict:
             idx = json.loads((Path(runs["_designs"]) / "design_index.json").read_text())["designs"] \
                 if "_designs" in runs else None
             labels = [x["label"] for x in idx] if idx else [str(i) for i in range(rec["N"])]
-            sim = {labels[e]: y_1207(FF, rec, e) for e in range(rec["N"])}
+            acc = {}
+            for e in range(rec["N"]):       # combo-major: env e = design e % n, rep e // n (--crn pairs the reps)
+                acc.setdefault(labels[e % len(labels)], []).append(y_1207(FF, rec, e))
+            sim = {k: np.mean(v, axis=0) for k, v in acc.items()}
             out[ds_name] = {"robot": y_robot_1207(FF), "sim": sim}
         elif ds_name.startswith("_"):
             continue

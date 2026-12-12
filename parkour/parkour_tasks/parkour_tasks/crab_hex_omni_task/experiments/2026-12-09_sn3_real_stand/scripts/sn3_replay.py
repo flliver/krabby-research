@@ -127,6 +127,9 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(allow_abbrev=False)
     ap.add_argument("--out", required=True)
     ap.add_argument("--reps", type=int, default=2)
+    ap.add_argument("--crn", action="store_true",
+                    help="sn3r1: common random numbers -- every combo's env of rep r gets rep r's servo draws (delays, "
+                         "coasts), so designs differ only by their keys (paired finite differences)")
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--grid", default=DEFAULT_GRID)
     ap.add_argument("--no-downs", action="store_true")
@@ -252,6 +255,27 @@ def run(o, app_args, want, KIT) -> int:  # noqa: C901 - one linear Kit script
         "body_mass": (mass - (KIT.PLANT_MASS_KG - KIT.BODY_MASS_KG)),
     })
     KIT.DONE["flag"] = torch.ones(N, dtype=torch.bool, device=dev)
+    if o.crn:      # sn3r1: the wrapper's (N, ...) draws -> (reps, ...) indexed by each env's rep (combo-major layout)
+        _real = torch
+        _rep = torch.arange(N) // len(combos)
+
+        class _CRN:
+            def __getattr__(self, k):
+                return getattr(_real, k)
+
+            def _draw(self, fn, shape, **kw):
+                shape = tuple(shape)
+                if shape and shape[0] == N:
+                    return fn((int(o.reps),) + shape[1:], **kw)[_rep]
+                return fn(shape, **kw)
+
+            def rand(self, shape, **kw):
+                return self._draw(_real.rand, shape, **kw)
+
+            def randn(self, shape, **kw):
+                return self._draw(_real.randn, shape, **kw)
+
+        W.torch = _CRN()
     servo = W.LeadServo(N, device=dev, seed=o.seed)
     hold_act = sc.env_action(hover)
     env.step(hold_act)                                   # every env resets into the start (sn3_start_event)
