@@ -275,3 +275,31 @@ no rod force.
   above).
 - **Plant spread.** Nominal L1 only.
 - **The table raise.**
+
+# walk1b, FL/FR end leading (Nick 2026-12-12: "walk forward" = the FL/FR end leads)
+
+Same harness, plant, level floor and cells; only the walk command changes. Travel direction π, heading 0: TDR walks
+backward in its own frame (body command vx −0.05, checked every run). Toward the FL/FR end is the table's **high**
+end. Runs are in `outputs/omni_plan/walk1b_flfr`. Tables: `results/walk1b_flfr_table.{md,json}` and
+`results/walk1b_flfr_extra.txt`. Every assert passes; K1 passes again (same stand).
+
+| cell | success | falls | sat on table (first contact during the walk) | toward FL/FR m p50 (p10–p90) | toward FR side m p50 | yaw over walk deg p50 (max) | root above floor m p10/p50/p90 |
+|---|---|---|---|---|---|---|---|
+| S A free | 0.52 | 0 | 29 (7) | 0.03 (−0.01–0.06) | −0.06 | 0.1 (2.0) | 0.815/0.833/0.852 |
+| S A held | 0.58 | 0 | 27 (23) | 0.09 (0.04–0.14) | +0.06 | 0.0 (0.8) | 0.830/0.847/0.858 |
+| S B free | 0.20 | 0 | 51 (30) | 0.04 (0.00–0.11) | −0.03 | 0.2 (2.5) | 0.815/0.834/0.853 |
+| S B held | 0.23 | 0 | 49 (49) | 0.12 (0.05–0.16) | +0.07 | 0.2 (1.2) | 0.828/0.842/0.856 |
+| D A free | **0.89** | 0 | 7 (4) | 0.07 (0.03–0.13) | −0.16 | 0.5 (2.7) | 0.836/0.856/0.875 |
+| D A held | 0.27 | 0 | 47 (43) | 0.12 (0.08–0.16) | −0.11 | −0.2 (0.9) | 0.844/0.859/0.875 |
+| D B free | 0.39 | 0 | 39 (30) | 0.16 (0.09–0.23) | −0.20 | 1.0 (2.8) | 0.833/0.860/0.878 |
+| D B held | 0.00 | 0 | 64 (64) | 0.13 (0.10–0.17) | −0.23 | −0.7 (1.4) | 0.844/0.859/0.875 |
+
+Against RL/RR leading:
+- **No falls in any cell.** RL/RR leading had 17 in D.
+- **More belly–table contact, and it now starts during the walk itself.** RL/RR leading mostly started at the
+  hand-back. Walking toward the table's high end, the belly meets the table; there is still no contact in TDR's
+  opening 3 s at cmd 0.
+- **Distances are similar,** 0.03–0.16 m. The servo still clamps TDR's hips at the 605 rising cap.
+- **Held cams no longer help in S** (0.58 / 0.23 vs free 0.52 / 0.20). Only D with free cams over 5 s stays at 0.89.
+- **FR hip walk/stand** (Nick's pick) rises to ×0.61–1.01 at p50 and ×1.22–1.64 at p90, against ≤ ×1.15 when RL/RR led.
+  FL hip reaches ×1.9–2.0 at p90 in D with held cams. RR and RL hips unload (×0.2–0.5 at p50).

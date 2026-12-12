@@ -105,6 +105,9 @@ def main(argv=None) -> int:
     ap.add_argument("--n-ctl", type=int, default=16, help="arm S: envs per control (K1 pads, K2 plane)")
     ap.add_argument("--hold", type=float, default=60.0)
     ap.add_argument("--seed", type=int, default=19)
+    ap.add_argument("--travel-dir", type=float, default=0.0,
+                    help="world travel direction of the walk command, rad; heading stays 0. 0 = TDR's forward (sim +x, "
+                         "the RL/RR end leads); pi = the FL/FR end leads (Nick 2026-12-12)")
     o, rest = ap.parse_known_args(sys.argv[1:] if argv is None else argv)
     KIT = _load(SN3S / "sn3_kit.py", "sn3_kit")
     want = KIT.prepare_process_env()
@@ -286,7 +289,7 @@ def run(o, app_args, want, KIT, env_box) -> int:  # noqa: C901, PLR0915 - one li
 
     def hook_rows(speed):
         z = torch.zeros(N, device=dev)
-        cmd_term.travel_dir_w[:] = z
+        cmd_term.travel_dir_w[:] = z + float(o.travel_dir)
         cmd_term.speed_cmd[:] = speed
         cmd_term.heading_target[:] = z
         cmd_term.type_id[:] = -1
@@ -843,6 +846,11 @@ def run(o, app_args, want, KIT, env_box) -> int:  # noqa: C901, PLR0915 - one li
             rs_tensor = torch.where(in_tdr[:, None], torch.full_like(rs_tensor, 0.7), torch.ones_like(rs_tensor))
             term._rod_speed_scale = rs_tensor
         held_tdr = in_tdr & ~cam_free
+        if bool(walking.any()):
+            cb = cmd_term.vel_command_b[walking]
+            viol.setdefault("cmd_b_walk", [])
+            if len(viol["cmd_b_walk"]) < 5:
+                viol["cmd_b_walk"].append([float(cb[:, 0].mean()), float(cb[:, 1].mean()), float(cb[:, 2].abs().max())])
         if bool(held_tdr.any()):
             viol["held_cam_cmd"] = max(viol["held_cam_cmd"], a_env[held_tdr, :6].abs().max().item())
         a_view = torch.where(in_tdr[:, None], a_tdr, a_env)
@@ -945,6 +953,12 @@ def run(o, app_args, want, KIT, env_box) -> int:  # noqa: C901, PLR0915 - one li
     else:
         check("rod_scale_tdr_only", viol["rs_mismatch"] == 0, "per-env scale tensor 0.7 in the TDR phase, 1.0 "
               f"elsewhere, read back after every step ({viol['rs_mismatch']} mismatches)")
+    cbw = viol.get("cmd_b_walk", [])
+    if cbw:
+        want_x = V_WALK * math.cos(float(o.travel_dir))
+        ok_c = all(abs(c[0] - want_x) < 0.01 and abs(c[1]) < 0.01 and c[2] < 1e-6 for c in cbw[1:])
+        check("walk_command_direction", ok_c, f"body-frame command while walking (vx, vy, max|wz|) {cbw}; want vx "
+              f"{want_x:+.3f} (travel dir {o.travel_dir:.4f} rad)")
     check("held_cams_zero", viol["held_cam_cmd"] == 0.0, f"held cam command max {viol['held_cam_cmd']:.1e}; held cam "
           f"joint |vel| max {viol['held_cam_vel_max']:.3f} rad/s (physics)")
     check("handback_runner_fresh", bool(viol["hb_runner_fresh"]), "robs tick counter 0 and history 0 at each hand-back")
