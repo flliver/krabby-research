@@ -15,6 +15,9 @@ Read it as **"yes at 0.05-0.10 m/s, marginal at 0.15"**:
 The command trick (arm C, the velocity slots fed the command) gave 1.00 at every speed, 0.05-0.25 m/s, with the
 commanded speed achieved.
 
+**Added later: every arm drifts sideways.** At 0.05 under Z it goes about 1.3 m forward and about 0.6 m to
+the left (see the drift section). The stock anchor walks straight.
+
 **The big caveat: the hip flag.** Every cell (anchor included) needs a stance hip rod force p50 of 1.3-1.9 kN and a
 p90 of 2.6-3.8 kN. The hip actuators are rated 500 N. The sim does not enforce rod force, so on the real robot the
 hips, not balance, are the likely limit.
@@ -47,6 +50,31 @@ input, and starts from the stand net's q(0.819) posture. Each episode is 3 s at 
   10 s walk plus the stop" rule.
 - **Distance:** dx is measured from the walk's start to its end, including the 3 s pre and post phases. With a 2.1 m
   walk the robot leaves the 1.7 m spawn pad (0.020 m roughness) and reaches the b1 band (0.020-0.029 m).
+
+## Sideways drift (found after the first commit, from the same data)
+
+Every cell of the simulated current robot drifts toward +y (the robot's left, +x being forward). The stock anchor,
+which sees true velocity, walks straight: dy -0.02 m over 1.59 m.
+
+| run | arm | v | pre (3 s at 0) dx / dy m | walk (10 s) dx / dy m | post (3 s at 0) dx / dy m |
+|---|---|---|---|---|---|
+| gravel | Z | 0.05 | 0.01 / 0.14 | 1.32 / 0.59 | -0.01 / 0.20 |
+| gravel | Z | 0.15 | 0.02 / 0.11 | 2.10 / 0.57 | 0.02 / 0.17 |
+| gravel | C | 0.05 | 0.01 / 0.11 | 0.56 / 0.71 | 0.01 / 0.23 |
+| gravel | C | 0.15 | 0.01 / 0.13 | 1.74 / 0.42 | 0.05 / 0.19 |
+| flat | Z | 0.05 | 0.00 / 0.12 | 1.23 / 0.49 | -0.02 / 0.15 |
+| flat | C | 0.05 | -0.00 / 0.10 | 0.53 / 0.49 | 0.01 / 0.15 |
+| anchor | A | 0.15 | -0.01 / 0.00 | 1.59 / -0.02 | 0.02 / -0.01 |
+
+- **How the numbers were taken:** medians over envs alive at the end. Over the whole 16 s, the Z path angle at 0.05
+  is p50 31-35 deg off straight.
+- **What it is not:** the body-frame command is [v, ~0.003, 0], so it is not a command error.
+- **Likely cause, not tested:** both arms hide the true lateral velocity (Z zeroes cols 197-199; C writes the command,
+  vy = 0), so nothing tells the walker it is sliding sideways. The flat scan, the 128 kg mass, the rod speed and the
+  start posture also differ from the anchor, so the cause is not isolated.
+- **What else is missing:** yaw heading was not recorded, so heading change vs side-slip is not split.
+- **What the success rule misses:** it counts only dx, so drift does not lower it. For a robot test this matters as
+  much as the falls: at 0.05 under Z, the walk goes about 1.3 m forward and about 0.6 m sideways.
 
 ## Flat control
 
