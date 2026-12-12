@@ -384,3 +384,38 @@ square FL −165.5, FR +150.5, RL +224.2, RR −125.5; ML and MR square. sn3's s
   - FR hip 439 / 357 (×0.41 / ×0.34 of its stand p50; p90 ×0.54 / ×0.55);
   - FL hip 744 / 705 (×1.34 / ×1.21; p90 ×1.55 / ×1.50);
   - knees: FL 1544 / 1620, FR 203 / 394, ML 313 / 275, MR 1625 / 1584, RL 1136 / 1156, RR 700 / 727.
+
+# walk1b, mid-travel corner cams at a 0.10 command (laptop request, Nick's yes 2026-12-12)
+
+Identical to the mid-travel section, except the walk command is vx −0.10 in TDR's frame (FL/FR leading), checked
+every tick (`--speed 0.10`). Runs: `outputs/omni_plan/walk1b_flfr_tabledown_mid_v010/S`. Tables:
+`results/walk1b_flfr_tabledown_mid_v010_*`. Every assert passes.
+
+| cell | cmd | success | falls | toward FL/FR m p50 (p10–p90) | drift toward FR side m p50 | yaw over walk deg p50 (max) | root walking p10/p50/p90 m | root min m | root hold end p50 (min) m | closest belly–table gap in | skips / env | hip clamps (605) / env | hold drift xy mm | hold-end tilt p50/max deg |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| S A held | 0.05 | 1.00 | 0 | 0.01 (0.00–0.02) | −0.02 | 0.0 (0.4) | 0.849/0.865/0.873 | 0.802 | 0.824 (0.812) | 6.62 | 181 | 301 | 1 | 0.6/2.0 |
+| S A held | 0.10 | 1.00 | 0 | 0.03 (0.02–0.05) | 0.00 | 0.0 (0.3) | 0.849/0.860/0.867 | 0.802 | 0.823 (0.814) | 6.73 | 225 | 299 | 1 | 0.6/3.2 |
+| S B held | 0.05 | 1.00 | 0 | 0.01 (0.00–0.04) | −0.02 | 0.0 (0.5) | 0.847/0.864/0.873 | 0.801 | 0.824 (0.813) | 6.77 | 259 | 423 | 1 | 0.6/1.1 |
+| S B held | 0.10 | 1.00 | 0 | 0.06 (0.03–0.09) | −0.02 | 0.0 (0.4) | 0.847/0.861/0.868 | 0.801 | 0.824 (0.812) | 6.37 | 341 | 431 | 1 | 0.6/1.0 |
+
+- **Doubling the command buys 2–5 cm and does not clear the dead zone.** Skips rise further, from 181 / 259 to
+  225 / 341 per env, and hip clamps at the 605 cap stay the same. TDR still makes ~6 % of the commanded distance:
+  0.03 of 0.5 m (A) and 0.06 of 1.0 m (B).
+- **Stand and hand-back are unchanged and clean.** No contact, no falls, sn3's window runs to its end, no stop flags.
+  The servo is paused at the hand-back J0 in 11 / 11 envs.
+
+Walk rod force, p50 / p90 (N; 0.05 → 0.10):
+
+| cell | FR hip | FL knee | FR knee | ML knee | MR knee | RL knee | RR knee |
+|---|---|---|---|---|---|---|---|
+| A | 439/647 → 236/489 | 1544/1743 → 1625/1860 | 203/721 → 503/899 | 313/512 → 227/457 | 1625/1739 → 1635/1730 | 1136/1351 → 1190/1336 | 700/1042 → 459/684 |
+| B | 357/643 → 200/554 | 1620/1961 → 1685/1967 | 394/848 → 685/1040 | 275/549 → 240/444 | 1584/1735 → 1606/1716 | 1156/1337 → 1211/1321 | 727/1233 → 440/797 |
+
+Other hips at 0.10, p50/p90 (A; B):
+- FL 658/838; 635/784
+- ML 84/477; 265/664
+- MR 851/984; 818/964
+- RL 827/1038; 769/981
+- RR 392/567; 422/592
+
+The plant enforces no rod-force limit.

@@ -112,6 +112,7 @@ def main(argv=None) -> int:
     ap.add_argument("--cam-place", default="0,0,0,0,0,0",
                     help="cam placement past square, counts FL,FR,ML,MR,RL,RR (sn3_kit.cam_angles), held from the start "
                          "(laptop: robot mid-travel -165.5,150.5,0,0,224.2,-125.5; Nick's yes 2026-12-12)")
+    ap.add_argument("--speed", type=float, default=V_WALK, help="walk command speed m/s (laptop 0.10 run, Nick's yes)")
     ap.add_argument("--travel-dir", type=float, default=0.0,
                     help="world travel direction of the walk command, rad; heading stays 0. 0 = TDR's forward (sim +x, "
                          "the RL/RR end leads); pi = the FL/FR end leads (Nick 2026-12-12)")
@@ -385,6 +386,7 @@ def run(o, app_args, want, KIT, env_box) -> int:  # noqa: C901, PLR0915 - one li
              "zeta_k": torch.full((N, 6), 0.5), "play_h": D["play_h"], "play_k": D["play_k"],
              "home_h": D["home_h"], "home_k": D["home_k"], "yaw": torch.full((N, 6), 27.0),
              "cam": sc.cam_angles(torch.tensor([[float(v) for v in o.cam_place.split(",")]] * N))}
+    rec["speed"] = float(o.speed)
     rec["cam_place_counts"] = [float(v) for v in o.cam_place.split(",")]
     jp = sc.physical_joints(hover, draws)
     KIT.START.update({"z_ground": sc.z_ground.clone(), "q_table": sc.table_quat(D["tilt_pitch"], D["tilt_roll"]),
@@ -798,7 +800,7 @@ def run(o, app_args, want, KIT, env_box) -> int:  # noqa: C901, PLR0915 - one li
             pos_mark["walk_end"] = torch.where(we[:, None], robot.data.root_pos_w, pos_mark["walk_end"])
             yaw_mark["walk_end"] = torch.where(we, yaw_now(), yaw_mark["walk_end"])
             trans["walk_end"] = torch.where(we, torch.full_like(t_ph, t_sim[0]), trans["walk_end"])
-        cstate["speed"] = torch.where(walking, torch.full((N,), V_WALK, device=dev), torch.zeros(N, device=dev))
+        cstate["speed"] = torch.where(walking, torch.full((N,), float(o.speed), device=dev), torch.zeros(N, device=dev))
         # ---- TDR (all envs computed; used where ph == 1)
         ob = last_obs[0].clone()
         fs = flat_scan()
@@ -997,7 +999,7 @@ def run(o, app_args, want, KIT, env_box) -> int:  # noqa: C901, PLR0915 - one li
               f"elsewhere, read back after every step ({viol['rs_mismatch']} mismatches)")
     cbw = viol.get("cmd_b_walk", [])
     if cbw:
-        want_x = V_WALK * math.cos(float(o.travel_dir))
+        want_x = float(o.speed) * math.cos(float(o.travel_dir))
         ok_c = all(abs(c[0] - want_x) < 0.01 and abs(c[1]) < 0.01 and c[2] < 1e-6 for c in cbw[1:])
         check("walk_command_direction", ok_c, f"body-frame command while walking (vx, vy, max|wz|) {cbw}; want vx "
               f"{want_x:+.3f} (travel dir {o.travel_dir:.4f} rad)")

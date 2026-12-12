@@ -1,0 +1,23 @@
+=== arm S: sn3 ckpt cf12c0fd708d504c, TDR a3b201c15c9bd749
+
+S_A_held
+  cam stand angle rad (env median) FL..RR [-1.0470000505447388, 0.9459999799728394, -0.12600000202655792, -0.05400000140070915, 1.4110000133514404, -0.7950000166893005]
+  cam min/max rad (TDR phase, all envs) ['-1.050/-1.044', '0.943/0.949', '-0.129/-0.123', '-0.057/-0.051', '1.408/1.414', '-0.798/-0.792']
+  cam delta from stand rad min/max ['-0.002/+0.001', '-0.002/+0.001', '-0.002/+0.001', '-0.002/+0.001', '-0.002/+0.001', '-0.002/+0.001']  counts ['-0/+0', '-0/+0', '-0/+0', '-0/+0', '-0/+0', '-0/+0']
+  cam peak |rate| rad/s [0.009999999776482582, 0.009999999776482582, 0.009999999776482582, 0.009999999776482582, 0.009999999776482582, 0.009999999776482582]
+  yaw change over walk deg p10/p50/p90 [-0.2, -0.0, 0.1] | |yaw| max 0.3 | hand-in->walk end p50 0.0
+  sideways (sim +y = toward FR side) m p10/p50/p90 [-0.027, -0.003, 0.009]
+  root above floor while walking m p10/p50/p90 [0.849, 0.86, 0.867]
+  root above floor, minimum after hand-in m p10/p50/min [0.805, 0.807, 0.802] | at the hold end p10/p50/min [0.818, 0.823, 0.814]
+  belly contact (body force > 5 N, after hand-in): 0/64 envs; first contact in {}; envs touching per phase {'TDR pre (cmd 0)': 0, 'walk': 0, 'TDR post (cmd 0)': 0, 'hand-back': 0, 'hold': 0}
+
+S_B_held
+  cam stand angle rad (env median) FL..RR [-1.0479999780654907, 0.9449999928474426, -0.12700000405311584, -0.054999999701976776, 1.409999966621399, -0.7960000038146973]
+  cam min/max rad (TDR phase, all envs) ['-1.051/-1.044', '0.942/0.949', '-0.130/-0.123', '-0.058/-0.051', '1.407/1.414', '-0.799/-0.792']
+  cam delta from stand rad min/max ['-0.002/+0.001', '-0.002/+0.001', '-0.002/+0.001', '-0.002/+0.001', '-0.002/+0.001', '-0.002/+0.001']  counts ['-0/+0', '-0/+0', '-0/+0', '-0/+0', '-0/+0', '-0/+0']
+  cam peak |rate| rad/s [0.019999999552965164, 0.019999999552965164, 0.019999999552965164, 0.019999999552965164, 0.019999999552965164, 0.019999999552965164]
+  yaw change over walk deg p10/p50/p90 [-0.1, -0.0, 0.1] | |yaw| max 0.4 | hand-in->walk end p50 0.0
+  sideways (sim +y = toward FR side) m p10/p50/p90 [-0.045, -0.022, 0.002]
+  root above floor while walking m p10/p50/p90 [0.847, 0.861, 0.868]
+  root above floor, minimum after hand-in m p10/p50/min [0.804, 0.806, 0.801] | at the hold end p10/p50/min [0.817, 0.824, 0.812]
+  belly contact (body force > 5 N, after hand-in): 0/64 envs; first contact in {}; envs touching per phase {'TDR pre (cmd 0)': 0, 'walk': 0, 'TDR post (cmd 0)': 0, 'hand-back': 0, 'hold': 0}
