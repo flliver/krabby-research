@@ -109,6 +109,9 @@ def main(argv=None) -> int:
     ap.add_argument("--table-drop-in", type=float, default=0.0,
                     help="lower the table this many inches (world z) at the end of step N, before the hand to TDR; it "
                          "stays down to the end (laptop re-run 2026-12-12, Nick's yes)")
+    ap.add_argument("--cam-place", default="0,0,0,0,0,0",
+                    help="cam placement past square, counts FL,FR,ML,MR,RL,RR (sn3_kit.cam_angles), held from the start "
+                         "(laptop: robot mid-travel -165.5,150.5,0,0,224.2,-125.5; Nick's yes 2026-12-12)")
     ap.add_argument("--travel-dir", type=float, default=0.0,
                     help="world travel direction of the walk command, rad; heading stays 0. 0 = TDR's forward (sim +x, "
                          "the RL/RR end leads); pi = the FL/FR end leads (Nick 2026-12-12)")
@@ -381,7 +384,8 @@ def run(o, app_args, want, KIT, env_box) -> int:  # noqa: C901, PLR0915 - one li
     draws = {"kv": D["kv"], "ratio": torch.ones(N, 6), "zeta_h": torch.full((N, 6), 0.5),
              "zeta_k": torch.full((N, 6), 0.5), "play_h": D["play_h"], "play_k": D["play_k"],
              "home_h": D["home_h"], "home_k": D["home_k"], "yaw": torch.full((N, 6), 27.0),
-             "cam": sc.cam_angles(torch.zeros(N, 6))}
+             "cam": sc.cam_angles(torch.tensor([[float(v) for v in o.cam_place.split(",")]] * N))}
+    rec["cam_place_counts"] = [float(v) for v in o.cam_place.split(",")]
     jp = sc.physical_joints(hover, draws)
     KIT.START.update({"z_ground": sc.z_ground.clone(), "q_table": sc.table_quat(D["tilt_pitch"], D["tilt_roll"]),
                       "top_rel": table_in * IN, "joint_pos": jp,
@@ -650,6 +654,17 @@ def run(o, app_args, want, KIT, env_box) -> int:  # noqa: C901, PLR0915 - one li
              "stats_N": {k_: v.tolist() for k_, v in servo.stats.items()},
              "t_end_N_s": t_end_env.tolist(), "h_start": h_start.tolist(), "h_cmd": h_cmd.tolist()}
     rec["stepN"] = stepN
+    from isaaclab.utils.math import quat_apply_inverse  # noqa: PLC0415
+    toe_w = robot.data.body_pos_w[:, sc.foot_ids, :] - robot.data.root_pos_w[:, None, :]
+    toe_b = quat_apply_inverse(robot.data.root_quat_w[:, None, :].expand(-1, 6, -1).reshape(-1, 4),
+                               toe_w.reshape(-1, 3)).reshape(N, 6, 3)
+    # LEGS = FL FR ML MR RL RR: fore-aft spread = |mean x(FL, FR) - mean x(RL, RR)|, body frame, settled stand
+    spread = (toe_b[:, [0, 1], 0].mean(1) - toe_b[:, [4, 5], 0].mean(1)).abs() / IN
+    rec["footprint_settled"] = {"fore_aft_spread_in": spread.tolist(), "toe_body_xy_in": (toe_b[..., :2] / IN).tolist(),
+                                "cam_q_rad": robot.data.joint_pos[:, sc.cam_ids].tolist()}
+    print(f"[W1B] settled stand: fore-aft foot spread (FL/FR mean x to RL/RR mean x) median "
+          f"{float(spread.median()):.2f} in; cam q median {robot.data.joint_pos[:, sc.cam_ids].median(0).values.tolist()}; "
+          f"toe body x/y median (in) {(toe_b[..., :2] / IN).median(0).values.tolist()}", flush=True)
     print(f"[W1B] step N done t={t_sim[0]:.2f}s rise_N median {float(((zN - z0) / IN).median()):.3f} in, stops "
           f"{int(servo.stop_flag.sum())}", flush=True)
 

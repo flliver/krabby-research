@@ -347,3 +347,39 @@ Stance rod force, settled stand → walk p50 (walk/stand at p50 / p90):
 
 - Knee forces: stand 175–350 N, walk p50 430–1320 N.
 - RL's knee carries 0 N in the stand, so its ratio is undefined; it walks at 730–750 N.
+
+# walk1b, table down, corner cams at the robot's mid-travel (laptop request, Nick's yes 2026-12-12)
+
+Same as the table-down section, except that the corner cams are held at mid-travel from the start: counts past
+square FL −165.5, FR +150.5, RL +224.2, RR −125.5; ML and MR square. sn3's stand therefore runs on that layout too.
+- **What each net reads.** TDR reads the true sim cam angles (env obs E 17-28 and 41-52). sn3 reads its constant cam
+  home (E 17-28 = 0), so it never sees the yaws.
+- **Sign check (smokes before the full run).** The settled-stand fore-aft foot spread is the mean x of the FL/FR toes
+  to the mean x of the RL/RR toes, in the body frame. It grows from 32.3 in at square to 41.6 in at mid-travel
+  (+9.3 in), against the robot's ≈ 23.0 → 31.5 in (+8.5 in), so the signs stand. The absolute values differ by about
+  9 in from the robot's; the robot's measure may be defined differently, and this is asked back to the laptop.
+- **Where the feet move** (body frame, in): front toes x ≈ −16.4 → −21.0, rear toes ≈ +16 → +19..+21.6. The left
+  corner feet also move about 5 in inward; the right corner feet barely move sideways.
+- Runs are in `outputs/omni_plan/walk1b_flfr_tabledown_mid/{S,smoke_square,smoke_mid}`. Tables:
+  `results/walk1b_flfr_tabledown_mid_table.{md,json}` and `results/walk1b_flfr_tabledown_mid_extra.txt`. Every assert
+  passes.
+
+| cell | cams | success | falls | closest belly–table gap in | toward FL/FR m p50 (p10–p90) | drift toward FR side m p50 | yaw over walk deg p50 (max) | root walking p10/p50/p90 m | root min after hand-in m | root at hold end p50 (min) m | hold drift xy mm p50 | hold-end tilt deg p50/max |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| S A held | square | 1.00 | 0 | 4.00 | 0.08 (0.03–0.15) | +0.06 | 0.0 (0.8) | 0.831/0.846/0.859 | 0.788 | 0.817 (0.811) | 6 | 0.9/3.1 |
+| S A held | **mid-travel** | 1.00 | 0 | 6.62 | **0.01 (0.00–0.02)** | −0.02 | 0.0 (0.4) | 0.849/0.865/0.873 | 0.802 | 0.824 (0.812) | 1 | 0.6/2.0 |
+| S B held | square | 1.00 | 0 | 1.76 | 0.10 (0.05–0.15) | +0.05 | 0.1 (1.3) | 0.824/0.842/0.857 | 0.778 | 0.818 (0.808) | 6 | 0.9/4.0 |
+| S B held | **mid-travel** | 1.00 | 0 | 6.77 | **0.01 (0.00–0.04)** | −0.02 | 0.0 (0.5) | 0.847/0.864/0.873 | 0.801 | 0.824 (0.813) | 1 | 0.6/1.1 |
+
+- **At mid-travel, sn3 still stands and takes the stand back cleanly, but TDR does not walk.** It makes 1 cm in 5–10 s
+  against 8–10 cm with square cams. It shuffles in place: lead-servo skips (goal moves inside the 6-count skip zone)
+  rise from 78 / 103 to 181 / 259 per env, while hip clamps at the 605 cap stay about the same (300 / 423).
+- **Hold:** paused at the hand-back J0 in 13 (A) and 14 (B) envs. One B env ends with a servo stop flag (raised after
+  the hand to TDR); it still stands.
+- **Loads move.** In sn3's settled stand the FL, FR and ML knees carry about 0 N (MR 100, RL 40–55, RR 155 N), and the
+  hips take the load. Hip stand load (N), square → mid-travel: FL 695 → 555, FR 930 → 1105, ML 1200 → 1240,
+  MR 1120 → 800, RL 1025 → 980, RR 725 → 970.
+- **Walk p50, mid-travel (N; A / B).** Ratios to a ≈ 0 N stand knee mean nothing, so these are absolute values:
+  - FR hip 439 / 357 (×0.41 / ×0.34 of its stand p50; p90 ×0.54 / ×0.55);
+  - FL hip 744 / 705 (×1.34 / ×1.21; p90 ×1.55 / ×1.50);
+  - knees: FL 1544 / 1620, FR 203 / 394, ML 313 / 275, MR 1625 / 1584, RL 1136 / 1156, RR 700 / 727.
