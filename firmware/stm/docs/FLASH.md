@@ -11,27 +11,30 @@ In-field programming of leg-board **application** firmware over CAN-FD using **O
 - **Bootloader:** **OpenBLT** on **STM32G474**, CAN-FD transport + **XCP** programming protocol
 - **Artifacts:** **`leg_app.elf`**, **`leg_bootloader.elf`** on S3 (`krabby-firmware-public`)
 - **Host:** `firmware/stm/flash.py`, invoked from CLI **`update`**
-- **Preserved NV:** provisioning + joint cal (`LEG_BOARD_CONTROL.md`, `PROVISIONING.md`)
+- **Preserved NV:** the config page (schema 4: watchdog, safe state, travel limits, polarity, joint calibration endpoints; `LEG_BOARD_CONTROL.md`). Leg identity is the node switch, not NV (`PROVISIONING.md`)
 
 ## Critical points
 
 - **Scope:** normal **`update`** flashes **application** only. **`leg_bootloader.elf`** is for factory/recovery (separate CLI flag **`--bootloader`**, manufacturing use); not run on every fleet OTA.
 - **Dual artifact CI:** each release branch build publishes **`leg_app.elf`**, **`leg_bootloader.elf`**, **`leg_app_sha256`**, **`leg_boot_elf_sha256`** via `firmware/manifest.py` and `publish-firmware.yml`.
-- **Memory model (linker scripts in `firmware/stm/` must match the OpenBLT layout in `firmware/stm/uno-v0.3/`):**
+- **Memory model (the linker script `firmware/stm/uno-v0.3/STM32G474xx_FLASH.ld` is the single source; the merged app links against it unchanged):**
 
 | Region | Flash start | Size | Erased on app OTA |
 |--------|-------------|------|-------------------|
-| Bootloader (OpenBLT) | `0x08000000` | **24 KiB** | **Never** by `update` |
-| Application image | `0x08006000` | **100 KiB** | Yes (full app slot) |
-| Config / NV mirror | `0x0801F800` | **2 KiB** | **Never** by `update` |
+| Bootloader (OpenBLT) | `0x08000000` | **12 KiB** (`0x08000000`–`0x08002FFF`), write-protected | **Never** by `update` |
+| Application image | `0x08003000` | **112 KiB** (`0x08003000`–`0x0801EFFF`) | Yes (full app slot) |
+| Config page | `0x0801F000` | **4 KiB** (`0x0801F000`–`0x0801FFFF`, flash page 31) | **Never** by `update` |
 
-Application link base **`0x08006000`**. Config page holds a copy of leg/cal NV (`LEG_BOARD_CONTROL.md`); MCU also mirrors hot fields in RAM/EEPROM emulation — both must survive app programming. Bootloader update reprograms **`0x08000000`–`0x08005FFF`** only via **`--bootloader`**.
+Application link base **`0x08003000`**. Flash is **DBANK=0** (single 128 KiB bank, 4 KiB pages); with DBANK=1 page 31 is not this page, so the firmware refuses to write the config page if the option bit is set. The config page holds Denny's **schema 4** image: a 16-byte header (magic `0x4B524346`, schema, size, CRC32) then the 224-byte dataset (4 pages x 14 `int32` fields; field table in `LEG_BOARD_CONTROL.md`). Images of **schema 2 and 3** (four 12-field pages) decode and migrate in RAM on read, without touching flash; a page with no magic, a bad CRC or an invalid dataset falls back to defaults (STATUS `NO_CONFIG`). The calibration endpoints (`calibration_min` / `calibration_max`, motor fields 7/8) live in this image. The old separate calibration record on page 31 (Bruce's firmware) no longer exists. Bootloader update reprograms **`0x08000000`–`0x08002FFF`** only via **`--bootloader`**.
+
+- **OpenBLT validity marker:** OpenBLT starts the app only if the checksum slot at **`0x080031D8`** (app base + `0x1D8`, the vector-table signature word `g_openblt_checksum` in `uno-v0.3/startup_stm32g474xx.s`) matches the vector table. The linker script has `ASSERT(g_openblt_checksum == 0x080031D8, ...)`, so a build fails if the slot moves. The linked `.elf` carries a placeholder (`0x55AA11EE`) there; the programming tools (`uno-v0.3/tools/openblt_canable.py`, `package_load_me_first.py`) write the real value, the two's complement of the sum of the first seven vector words.
+- **Build type and size:** MCU builds default to **MinSizeRel (`-Os`)** (`firmware/stm/CMakeLists.txt`, set whenever the cross build gets no `CMAKE_BUILD_TYPE`). At `-O0` the merged image with USB (about 117 KB projected) would not fit the 112 KiB slot. Current merged image with the USB console: **FLASH 52,804 B** (of 114,688 B in the slot; the v03merge gate was 102,400 B). Without USB it was 35,324 B at the step-6 build.
 - **Boot entry (application running):**
   1. Host starts an OpenBLT programming session for **one** leg on its bus (OpenBLT CAN transport).
   2. Application finishes current CAN RX, de-energizes bridges (safe state), acknowledges, resets into OpenBLT.
   3. Within **200 ms**, the node is in **bootloader** mode (visible to the host via OpenBLT / CLI diagnostics).
-- **Boot entry (cold power):** OpenBLT runs when (a) application vector table fails CRC, (b) a latched “enter bootloader” flag is set in backup register (STM32 startup).
-- **Boot exit (success):** OpenBLT validates programmed app CRC, clears session latch, jumps to **`0x08006000`**; application runs and **`BOARD_INFO_*`** reflects the new build when telemetry is up.
+- **Boot entry (cold power):** OpenBLT runs when (a) the application vector table fails the checksum at `0x080031D8`, (b) a latched “enter bootloader” flag is set in backup register (STM32 startup).
+- **Boot exit (success):** OpenBLT validates the programmed app (checksum slot above), clears session latch, jumps to **`0x08003000`**; application runs and **`BOARD_INFO_*`** reflects the new build when telemetry is up.
 - **Boot exit (abort):** host aborts the session; OpenBLT stays running; operator may retry **`update`** without power cycle.
 
 ### Host `krabby-firmware --stm update`
@@ -57,7 +60,7 @@ Operator contract matches **`HOST_INTEGRATION.md`**; wire steps:
 | OpenBLT running, app slot incomplete | Node stays in **bootloader**; re-run **same** `krabby-firmware --stm update` (same branch/commit); OpenBLT resumes programming (erase/program from last completed sector per OpenBLT log). |
 | OpenBLT running, transfer idle | Same — retry **`update`**. |
 | Valid app + incomplete session flag | Application runs; retry **`update`** starts a new session. |
-| NV / config page | Unchanged — leg ID and cal remain (`show` / telemetry confirm). |
+| Config page | Unchanged — limits and cal endpoints remain (`CONFIG GET`, telemetry confirm). |
 
 **Power loss during update:** cut power mid-flash, restore power, run **`update`** again until complete — no manual JTAG.
 
@@ -65,18 +68,17 @@ Operator contract matches **`HOST_INTEGRATION.md`**; wire steps:
 
 - **Transport:** CAN-FD, same bit timing as application (`CAN_PROTOCOL.md`).
 - **Connection:** logical **point-to-point** per leg index (host addresses one node even on daisy chain).
-- **Clock / MCU:** **STM32G474**; OpenBLT port uses on-chip flash driver; vector table offset for app **`0x06000`**.
+- **Clock / MCU:** **STM32G474**; OpenBLT port uses on-chip flash driver; vector table offset for app **`0x3000`** (`0x08003000`).
 - **Watchdog:** held off during programming session; re-enabled in application.
 
 ### Regions that must survive application `update`
 
 | Data | Location | Verified after OTA |
 |------|----------|---------------------|
-| `leg_code` | NV / config page | `krabby-firmware --stm show` |
-| Joint `minStop` / `maxStop` | NV / config page | autocal status + telemetry limits |
+| Config page (schema 4: limits, polarity, safe state, watchdog, `calibration_min` / `calibration_max`) | `0x0801F000` | `CONFIG GET` over CAN / USB; telemetry `position` |
 | OpenBLT bootloader | `0x08000000` | unchanged unless `--bootloader` |
 
-Host **`update`** must not send **`ProvisionSet`**; provisioning is independent (`PROVISIONING.md`).
+Host **`update`** must not send **`ProvisionSet`**; leg identity is the node switch (`PROVISIONING.md`).
 
 ## Reference
 
@@ -110,7 +112,7 @@ Host **`update`** must not send **`ProvisionSet`**; provisioning is independent 
 
 | Piece | Location |
 |-------|----------|
-| OpenBLT + linker memory map | `firmware/stm/` STM32 tree |
+| OpenBLT + linker memory map | `firmware/stm/uno-v0.3/` (`Bootloader/`, `STM32G474xx_FLASH.ld`); merged app in `firmware/stm/{core,board,sim}` |
 | `flash.py` + CLI `update` | `firmware/stm/flash.py`, `cli_stm.py` |
 | CI publish `.elf` | `firmware/manifest.py`, `publish-firmware.yml` |
 
