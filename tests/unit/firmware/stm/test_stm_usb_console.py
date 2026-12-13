@@ -522,6 +522,37 @@ def test_driver_fault_latches_disarms_usb_and_blocks_rearm(lib) -> None:
     assert arm(board) == OK and motor(board, 64) == OK and board.duty(0) > 0.0
 
 
+def latch_fault_under_usb(board: Board) -> None:
+    assert arm(board) == OK and motor(board, 64) == OK
+    board.set_fault(0, True)
+    board.tick(1)
+    assert node_status(board)["node_status"] & NODE_HW_INHIBIT
+
+
+@pytest.mark.parametrize("op", [SET, DEFAULTS, LOAD])
+def test_usb_config_write_clears_the_fault_latch_and_needs_a_new_arm(lib, op: int) -> None:
+    board = board_with_pots(lib)
+    assert request(board, SAVE)[0] == OK  # for LOAD
+    latch_fault_under_usb(board)
+    # Neither a USB keep-alive nor GET/SAVE clears it.
+    assert motor(board, 0) == DISARMED
+    assert request(board, GET, 0, 4, 4)[0] == OK
+    assert request(board, SAVE)[0] == OK
+    assert node_status(board)["node_status"] & NODE_HW_INHIBIT
+    if op == SET:
+        assert request(board, SET, 1, 16, 4, struct.pack("<i", 100))[0] == OK  # motor 1 CURRENT_VREF_MV
+    elif op == DEFAULTS:
+        assert request(board, DEFAULTS, 255)[0] == OK
+    else:
+        assert request(board, LOAD)[0] == OK
+    status = node_status(board)
+    assert not status["node_status"] & (NODE_HW_INHIBIT | NODE_ARMED)
+    assert not status["motor_status"][0] & MOTOR_DRIVER_FAULT
+    assert board.duty(0) == 0.0
+    assert motor(board, 64) == DISARMED  # not driving after the clear: USB needs a new ARM
+    assert arm(board) == OK and motor(board, 64) == OK and board.duty(0) > 0.0
+
+
 # ------------------------------------------------------- line assembly (CDC_AppPoll)
 
 

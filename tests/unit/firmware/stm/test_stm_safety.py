@@ -28,6 +28,7 @@ OUTPUT_REVERSED = 12
 NORMALIZED_LIMITS = 13
 
 SET_DUTY_PERIOD_MS = 50  # host stream rate (20 Hz), well inside the default timeout
+KEEPALIVE_50HZ_MS = 20
 
 
 @pytest.fixture(scope="module")
@@ -418,23 +419,37 @@ def test_stuck_pot_applies_during_calibration(lib, stuck) -> None:
 # ---------------------------------------------------------------- fault latch
 
 
-def test_driver_fault_while_driving_latches_and_all_zero_set_duty_clears(lib) -> None:
-    board = Board(lib, 5)
+def latch_fault_while_driving(board: Board, motor: int = 0) -> None:
     board.set_duty(0.5, 0.4, 0.0)
-    board.set_fault(0, True)
+    board.set_fault(motor, True)
     board.tick(1)
+    assert board.status()["FAULT_LATCHED"] == 1
+
+
+def test_driver_fault_while_driving_latches_and_no_set_duty_clears(lib) -> None:
+    """The latch is sticky: zero-duty slices and keep-alives never clear it, not even once the
+    driver stops reporting its fault."""
+    board = Board(lib, 5)
+    latch_fault_while_driving(board)
     status = board.status()
-    assert status["FAULT_LATCHED"] == 1
     assert status["J1_DRIVER_FAULT"] == 1
     for motor in range(3):
         assert board.duty(motor) == 0.0
         assert not board.brake(motor)
     board.set_duty(0.5, 0.4, 0.0)
     assert board.duty(1) == 0.0
-    board.set_duty(0.0, 0.0, 0.0)  # clears the driver fault (Bruce) and then the latch
-    assert board.status()["FAULT_LATCHED"] == 0
+    board.set_duty(0.0, 0.0, 0.0)
+    status = board.status()
+    assert status["FAULT_LATCHED"] == 1
+    assert status["J1_DRIVER_FAULT"] == 1  # a zero slice no longer pulses the driver's fault clear
+    board.set_fault(0, False)
+    stream(board, 1000, (0.0, 0.0, 0.0))
+    assert board.status()["FAULT_LATCHED"] == 1
     board.set_duty(0.5, 0.4, 0.0)
-    assert board.duty(0) == pytest.approx(0.5)
+    for motor in range(3):
+        assert board.duty(motor) == 0.0
+        assert not board.brake(motor)
+    assert board.status()["FAULT_LATCHED"] == 1
 
 
 def test_fault_on_an_idle_hi_z_motor_does_not_latch(lib) -> None:
@@ -459,9 +474,10 @@ def test_fault_before_the_first_set_duty_does_not_latch(lib) -> None:
     assert board.status()["FAULT_LATCHED"] == 0
 
 
-def test_fault_on_an_idle_motor_held_in_brake_latches(lib) -> None:
+def test_fault_on_an_idle_motor_held_in_brake_latches_and_stays_asleep(lib) -> None:
     """uno-v0.3 app_service.c:652-656: a zero-duty driver held awake in brake that reports
-    nFAULT stops the whole board, not only a commanded motor."""
+    nFAULT stops the whole board, not only a commanded motor. Under a 50 Hz zero keep-alive
+    stream the faulted driver stays asleep (Hi-Z) and the latch holds."""
     board = Board(lib, 5)
     board.set_duty(0.5, 0.0, 0.0)
     assert board.brake(2)  # default safe state 0 = brake
@@ -473,20 +489,78 @@ def test_fault_on_an_idle_motor_held_in_brake_latches(lib) -> None:
     for motor in range(3):
         assert board.duty(motor) == 0.0
         assert not board.brake(motor)
-    board.set_duty(0.0, 0.0, 0.0)  # clears the driver fault and then the latch
-    assert board.status()["FAULT_LATCHED"] == 0
-    assert board.brake(2)
+    for _ in range(50):  # 1 s of keep-alives at 50 Hz
+        board.set_duty(0.0, 0.0, 0.0)
+        for _ in range(KEEPALIVE_50HZ_MS):
+            board.tick(1)
+            for motor in range(3):
+                assert board.duty(motor) == 0.0
+                assert not board.brake(motor)
+    status = board.status()
+    assert status["FAULT_LATCHED"] == 1
+    assert status["J3_DRIVER_FAULT"] == 1
 
 
-def test_config_write_clears_the_fault_latch(lib) -> None:
+def config_write_over_can(board: Board, op: str) -> None:
+    if op == "set":
+        board.set_ok(0, TELEMETRY_MS, 20)
+    elif op == "defaults":
+        assert board.config_raw(ids.CONFIG_OP_DEFAULTS, ids.CONFIG_PAGE_ALL)["result"] == ids.CONFIG_RESULT_OK
+    else:
+        assert board.config_raw(ids.CONFIG_OP_LOAD)["result"] == ids.CONFIG_RESULT_OK
+
+
+def assert_not_driving(board: Board) -> None:
+    for motor in range(3):
+        assert board.duty(motor) == 0.0
+        assert not board.brake(motor)
+
+
+@pytest.mark.parametrize("op", ["set", "defaults", "load"])
+def test_config_write_over_can_clears_the_fault_latch(lib, op: str) -> None:
+    """Only a config write (or reset) clears the latch. GET and SAVE are not config writes.
+    The clear leaves the board not driving; CAN drives again on its next SET_DUTY."""
     board = Board(lib, 5)
+    assert board.config_raw(ids.CONFIG_OP_SAVE)["result"] == ids.CONFIG_RESULT_OK  # for LOAD
+    latch_fault_while_driving(board)
+    board.get(0, TELEMETRY_MS)
+    assert board.config_raw(ids.CONFIG_OP_SAVE)["result"] == ids.CONFIG_RESULT_OK
+    assert board.status()["FAULT_LATCHED"] == 1
+    config_write_over_can(board, op)
+    status = board.status()
+    assert status["FAULT_LATCHED"] == 0
+    assert status["J1_DRIVER_FAULT"] == 0  # the clear pulses the faulting driver's fault clear
+    assert_not_driving(board)
+    board.tick(10)
+    assert_not_driving(board)
+    board.set_duty(0.5, 0.4, 0.0)
+    assert board.duty(0) == pytest.approx(0.5)
+    assert board.duty(1) == pytest.approx(0.4)
+
+
+def test_reset_clears_the_fault_latch(lib) -> None:
+    board = Board(lib, 5)
+    latch_fault_while_driving(board)
+    board.reset()
+    status = board.status()
+    assert status["FAULT_LATCHED"] == 0
+    assert status["J1_DRIVER_FAULT"] == 0
+    assert_not_driving(board)
+    board.set_duty(0.5, 0.0, 0.0)
+    assert board.duty(0) == pytest.approx(0.5)
+
+
+def test_a_fault_still_present_after_the_clear_relatches(lib) -> None:
+    """The clear is not a bypass: a driver that faults again once awake latches again."""
+    board = Board(lib, 5)
+    latch_fault_while_driving(board)
+    board.set_ok(0, TELEMETRY_MS, 20)
+    assert board.status()["FAULT_LATCHED"] == 0
     board.set_duty(0.5, 0.0, 0.0)
     board.set_fault(0, True)
     board.tick(1)
     assert board.status()["FAULT_LATCHED"] == 1
-    board.set_fault(0, False)
-    board.set_ok(0, TELEMETRY_MS, 20)
-    assert board.status()["FAULT_LATCHED"] == 0
+    assert_not_driving(board)
 
 
 # ---------------------------------------------------------------- board errors

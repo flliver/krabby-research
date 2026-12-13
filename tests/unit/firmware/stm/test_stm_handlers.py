@@ -255,7 +255,7 @@ def test_telemetry_tx_rate_and_payload(stm_host_lib) -> None:
     assert decoded_info["minor"] == 1
 
 
-def test_set_duty_zero_on_fault_clears(stm_host_lib) -> None:
+def test_zero_set_duty_after_a_drive_stops_the_motor(stm_host_lib) -> None:
     leg = _leg_for_node(stm_host_lib, 1)
     payload = codec.set_duty_values_from_grid(((0.5, 0.0, 0.0),) + ((0.0, 0.0, 0.0),) * 5)
     _frame_id, data = codec.encode_set_duty(payload)

@@ -242,23 +242,8 @@ void safety_on_set_duty(leg_t *leg, const int16_t duty[3], uint32_t now_ms) {
     for (int motor = 0; motor < 3; motor++) {
         st->command[motor] = motor == cal_motor ? 0 : clamp_duty(duty[motor]);
     }
-    /* Bruce's zero-duty fault clear, per joint. Not while that joint's calibration drive
-     * runs: a keep-alive must not hide a driver fault from the fault stop in safety_tick. */
-    for (int motor = 0; motor < 3; motor++) {
-        if (st->command[motor] == 0 && !st->cal_active[motor] && read_fault(leg, motor)) {
-            clear_fault(leg, motor);
-        }
-    }
-    /* The fault latch clears on an all-zero slice once no driver still reports a fault. */
-    if (all_zero && st->fault_latched) {
-        bool any_fault = false;
-        for (int motor = 0; motor < 3; motor++) {
-            any_fault = any_fault || read_fault(leg, motor);
-        }
-        if (!any_fault) {
-            st->fault_latched = false;
-        }
-    }
+    /* The fault latch is sticky: no SET_DUTY clears it, zero-duty keep-alives included
+     * (only reset or a config write does, in safety_on_config_applied). */
     apply_all(leg, st);
     krabby_irq_restore(mask);
 }
@@ -397,8 +382,15 @@ void safety_on_config_applied(leg_t *leg, bool hardware_ok) {
     }
     const uint32_t mask = krabby_irq_save();
     st->hw_error = !hardware_ok;
+    /* The only fault-latch clear: reset (app_init applies the config) or a config write
+     * (SET, DEFAULTS, LOAD). Each faulting driver gets its fault-clear pulse (DRV8262
+     * nSLEEP) here too. The caller has disarmed: CAN drives again on its next SET_DUTY,
+     * USB needs a new ARM. */
     st->fault_latched = false;
     for (int motor = 0; motor < 3; motor++) {
+        if (read_fault(leg, motor)) {
+            clear_fault(leg, motor);
+        }
         st->pot_stuck[motor] = false;
         st->stuck_timing[motor] = false;
     }

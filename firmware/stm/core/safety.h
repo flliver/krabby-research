@@ -11,7 +11,10 @@
  *     then output_reversed applied to the electrical PH direction.
  *   - pot-0 rule and the stuck-pot latch (POT_STUCK).
  *   - fault latch (FAULT_LATCHED): a driver fault on a driving motor or on an idle motor
- *     held awake in brake stops every motor (Hi-Z); node-invalid (switch 0 or 7 never drives).
+ *     held awake in brake stops every motor (Hi-Z). The latch is sticky: no SET_DUTY clears
+ *     it (zero-duty keep-alives included); only reset or a config write (SET, DEFAULTS,
+ *     LOAD; not SAVE or GET) does, in safety_on_config_applied, which also pulses each
+ *     faulting driver's fault clear. Node-invalid: switch 0 or 7 never drives.
  *   - board errors (KRABBY_BOARD_ERROR_*: ADC/encoder or PWM start) keep every motor off,
  *     Hi-Z, while the board reports them (STATUS SENSOR_ERROR / READY 0).
  *
@@ -29,8 +32,8 @@
  *     last accepted MOTOR, checked in SysTick; it disarms USB and needs an explicit re-ARM.
  *   - a USB command is a command[] like a SET_DUTY slice, so it goes through the same
  *     limits, polarity, pot-0/stuck-pot, fault latch, board-error and node-invalid inhibits.
- *   - USB ARM is refused while the fault latch is set; the latch only clears where it always
- *     has (safety_on_set_duty, safety_on_config_applied). A latching fault disarms USB.
+ *   - USB ARM is refused while the fault latch is set (only reset or a config write clears
+ *     it, see above). A latching fault disarms USB.
  *
  * Interrupt safety: safety_check_timeout() may run from SysTick. All state it
  * touches is volatile, and the main-loop paths that evaluate and write motor
@@ -84,7 +87,9 @@ void safety_set_calibration_drive(leg_t *leg, int motor, int power);
 /* Config write / SAVE / LOAD / reboot: commands 0, USB disarmed, every motor Hi-Z until the
  * next SET_DUTY (or USB ARM + MOTOR). */
 void safety_disarm(leg_t *leg);
-/* After a config apply: clears POT_STUCK and the fault latch; hardware_ok false = DAC failure. */
+/* After a config apply (reset included): clears POT_STUCK and the fault latch (the only place
+ * the latch clears) and pulses each faulting driver's fault clear; hardware_ok false = DAC
+ * failure. */
 void safety_on_config_applied(leg_t *leg, bool hardware_ok);
 /* SAVE rule (D5): every applied duty 0 and no calibration drive running. */
 bool safety_save_allowed(leg_t *leg);

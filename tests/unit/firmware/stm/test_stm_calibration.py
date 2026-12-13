@@ -567,7 +567,8 @@ def test_board_sensor_error_aborts_calibration(lib, k) -> None:
 
 
 def test_driver_fault_during_calibration_latches_despite_keepalives(lib, k) -> None:
-    """The fault stop holds: a zero keep-alive in the same tick must not clear the fault."""
+    """The fault stop holds: a zero keep-alive in the same tick does not clear the fault, and
+    the latch stays set (driver asleep) under the keep-alive stream that follows."""
     board = Board(lib, 3)
     plant = Plant(board, 1, POT_LO, POT_HI, POT_START, rate=1.0)
     run = Run(board, [plant])
@@ -580,6 +581,9 @@ def test_driver_fault_during_calibration_latches_despite_keepalives(lib, k) -> N
     assert board.duty(1) == 0.0
     run.ms(k.window_ms * 2)
     assert run.reports == []
+    status = board.status()
+    assert status["FAULT_LATCHED"] == 1 and status["J2_DRIVER_FAULT"] == 1
+    assert board.duty(1) == 0.0 and not board.brake(1)
 
 
 def test_manual_endpoints_still_work_after_calibration(lib, k) -> None:
