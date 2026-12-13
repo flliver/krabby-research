@@ -17,7 +17,7 @@ Exercise **`krabby.dbc`** on **`vcan0`** without hardware — Isaac fullsim and 
 - **`leg_id` 1…6** per board; every node shares the same virtual bus.
 - **Same DBC and IDs** as hardware (`CAN_PROTOCOL.md`); pin enforced in tests.
 - **FD:** bring-up matches robot (1M/5M intent); `is_fd=True`, `bitrate_switch=True` on send.
-- **Acceptance shape:** `krabby-firmware-stm --virtual duty 1 1.0 0 0` moves only leg 1 joint 1 in Isaac; reverse duty reverses hall.
+- **Acceptance shape:** `krabby-firmware-stm --virtual duty 1 1.0 0 0` (streams at 50 Hz until Ctrl-C or `--duration`) moves only leg 1 joint 1 in Isaac; reverse duty reverses hall. The sim boards run the same 250 ms command timeout on the sim clock, so a one-shot (`--once`) duty moves the joint only briefly.
 
 ### `vcan0` bring-up
 
@@ -41,13 +41,13 @@ firmware/stm/scripts/vcan0-lifecycle.sh run -- CMD   # up, run CMD, down on exit
 
 ### CLI on the bus (no Isaac)
 
-`candump vcan0` in one terminal, then `krabby-firmware-stm --virtual duty 1 0.5 0 0` in another.
+`candump vcan0` in one terminal, then `krabby-firmware-stm --virtual duty 1 0.5 0 0 --duration 2` in another (a bare `duty` streams until Ctrl-C).
 
 ### Target operator flow (Isaac sim on the bus)
 
 ```bash
 python -m firmware.sim.run_can_sim --bus vcan0   # terminal A
-krabby-firmware-stm --virtual duty 1 0.5 0 0   # terminal B
+krabby-firmware-stm --virtual duty 1 0.5 0 0   # terminal B (streams until Ctrl-C)
 ```
 
 ### Environment

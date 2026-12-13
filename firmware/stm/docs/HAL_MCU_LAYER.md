@@ -24,7 +24,7 @@ Contract between **`hal/`** and leg CAN transport when **`--stm`** / **`KRABBY_M
 ### `KrabbyStmMCUSDK` (target)
 
 - Build table from **`mcu_joints`** → `(leg_id, joint_id)`.
-- **`apply_command`:** clamp to **±1.0**, one **`set_duties()`** → **`SET_DUTY`** each tick.
+- **`apply_command`:** clamp to **±1.0**, one **`set_duties()`** → **`SET_DUTY`** each tick. The tick is also the keep-alive: the board stops 250 ms after the last `SET_DUTY` (auto-resumes on the next), so the HAL must keep ticking (zero duties included) while the robot is meant to be live.
 - **`connect`:** dual bus or `virtual=True` on `vcan0`.
 - Reader fills **`joints[name]`** from **`TELEMETRY_*`** decode.
 
