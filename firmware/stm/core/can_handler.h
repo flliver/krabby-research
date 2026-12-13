@@ -13,3 +13,7 @@
  * CONFIG_REPLY (0x480 + leg_id). An unprovisioned node (switch 0 or 7) ignores all.
  */
 void can_handler_on_frame(leg_t *leg, uint32_t can_id, const uint8_t *data, uint8_t len);
+
+/* Send one CONFIG_REPLY_n for this leg (request replies; the end-of-calibration report). */
+void can_handler_send_config_reply(leg_t *leg, uint8_t seq, uint8_t op, uint8_t page, uint8_t field,
+                                   unsigned result, int32_t value);

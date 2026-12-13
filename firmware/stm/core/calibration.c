@@ -1,9 +1,28 @@
 /*
- * On-board stall calibration (CALIBRATE_n). Step 3 of the v03merge plan: the
- * endpoints now live in config motor fields 7/8 (calibration_min/max, in the
- * selected feedback units) and are SAVEd under the SAVE rule; the drive goes
- * through safety (stuck-pot, invalid-sensor inhibit, fault latch, polarity).
- * The stall detector and phase logic are Bruce's, unchanged; step 4 reworks them.
+ * On-board stall calibration (CALIBRATE_n, plan D5).
+ *
+ * Phases (calibration_tick):
+ *   IDLE    --CALIBRATE joint 1..3, SET_DUTY stream live-->  EXTEND
+ *   EXTEND  drive +KRABBY_CAL_DRIVE_POWER until the selected feedback stalls -> record max,
+ *           then RETRACT
+ *   RETRACT drive -KRABBY_CAL_DRIVE_POWER until it stalls -> record min, stop the drive,
+ *           back to IDLE, then (outside the critical section) span check, store fields 7/8
+ *           and SAVE, and send the end-of-calibration report (calibration.h).
+ * Aborts (drive 0, back to IDLE, nothing written, no report):
+ *   - a phase lasts KRABBY_CAL_PHASE_TIMEOUT_MS without a stall;
+ *   - safety inhibits the drive: invalid sensor (pot >= 4095), POT_STUCK, fault latch,
+ *     DAC error (the driver-fault stop latches in safety_tick, which aborts);
+ *   - the SET_DUTY stream is not live (checked here; the timeout itself aborts from
+ *     safety_check_timeout, possibly in SysTick);
+ *   - a SET_DUTY with any nonzero duty for this leg (safety_on_set_duty);
+ *   - a config SET or DEFAULTS (config.c).
+ * The drive goes through safety's calibration path: it ignores travel limits but keeps
+ * every inhibit, the stuck-pot check and output_reversed.
+ *
+ * Timeout supervision: calibration starts only while the host's SET_DUTY stream is live
+ * (a valid SET_DUTY within watchdog_timeout, not since timed out or disarmed), so the D2
+ * timer is already running when the drive starts; zero-duty keep-alives refresh it.
+ * CALIBRATE itself does not refresh the timer: under D2 only a valid SET_DUTY does.
  */
 #include "calibration.h"
 
@@ -11,32 +30,34 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "can_handler.h"
 #include "config.h"
 #include "critical.h"
 #include "safety.h"
 
-#define KRABBY_CAL_EXTEND_POWER 600
-#define KRABBY_CAL_RETRACT_POWER 600
-#define KRABBY_CAL_STALL_QUIET_MS 250u
-#define KRABBY_CAL_STALL_TIMEOUT_MS 10000u
+const uint32_t krabby_cal_stall_pot_counts = KRABBY_CAL_STALL_POT_COUNTS;
+const uint32_t krabby_cal_stall_encoder_counts = KRABBY_CAL_STALL_ENCODER_COUNTS;
+const uint32_t krabby_cal_stall_window_ms = KRABBY_CAL_STALL_WINDOW_MS;
+const uint32_t krabby_cal_phase_timeout_ms = KRABBY_CAL_PHASE_TIMEOUT_MS;
+const uint32_t krabby_cal_drive_power = KRABBY_CAL_DRIVE_POWER;
+const uint32_t krabby_cal_min_span_pot_counts = KRABBY_CAL_MIN_SPAN_POT_COUNTS;
+const uint32_t krabby_cal_min_span_encoder_counts = KRABBY_CAL_MIN_SPAN_ENCODER_COUNTS;
 
 typedef enum {
     KRABBY_CAL_IDLE = 0,
     KRABBY_CAL_EXTEND,
     KRABBY_CAL_RETRACT,
-    KRABBY_CAL_SAVE,
 } cal_phase_t;
 
-/* phase/joint_id are volatile: the SysTick command timeout aborts calibration. The
- * main-loop paths that change them run inside krabby_irq_save()/restore(). */
+/* phase/joint_id are volatile: the SysTick command timeout aborts calibration. Every
+ * main-loop path that touches this state runs inside krabby_irq_save()/restore(). */
 typedef struct {
     volatile cal_phase_t phase;
     volatile uint8_t joint_id;
     uint32_t phase_start_ms;
-    int32_t stall_last_hall;
-    uint32_t stall_quiet_since_ms;
-    int32_t extended_feedback;
-    int32_t retracted_feedback;
+    int32_t stall_ref;         /* feedback when the stall window last restarted */
+    uint32_t stall_since_ms;   /* when it restarted */
+    int32_t extended_feedback; /* max end */
 } cal_state_t;
 
 static cal_state_t s_cal[6];
@@ -52,26 +73,48 @@ static int motor_index(uint8_t joint_id) {
     return (int)joint_id - 1;
 }
 
-static void reset_stall_watch(cal_state_t *st, leg_t *leg, int motor, uint32_t now_ms) {
-    st->stall_last_hall = read_hall(leg, motor);
-    st->stall_quiet_since_ms = now_ms;
+static bool encoder_motor(leg_t *leg, int motor) {
+    return leg_config_field(leg, (unsigned)motor + 1u, LEG_CFG_FEEDBACK_SOURCE) != 0;
 }
 
-static bool hall_stalled(leg_t *leg, int motor, cal_state_t *st, uint32_t now_ms) {
-    const int32_t hall = read_hall(leg, motor);
-    const int32_t delta = hall - st->stall_last_hall;
-    const int32_t abs_delta = delta < 0 ? -delta : delta;
-    if (abs_delta > KRABBY_CAL_STALL_ENCODER_COUNTS) {
-        st->stall_last_hall = hall;
-        st->stall_quiet_since_ms = now_ms;
+static void start_phase(cal_state_t *st, leg_t *leg, int motor, cal_phase_t phase, uint32_t now_ms) {
+    st->phase = phase;
+    st->phase_start_ms = now_ms;
+    st->stall_ref = safety_feedback(leg, motor);
+    st->stall_since_ms = now_ms;
+}
+
+/* D5 stall: the selected feedback moved less than its threshold for the stall window. */
+static bool stalled(cal_state_t *st, leg_t *leg, int motor, uint32_t now_ms) {
+    const int32_t threshold = encoder_motor(leg, motor) ? KRABBY_CAL_STALL_ENCODER_COUNTS
+                                                        : KRABBY_CAL_STALL_POT_COUNTS;
+    const int32_t fb = safety_feedback(leg, motor);
+    const int64_t delta = (int64_t)fb - (int64_t)st->stall_ref;
+    if (delta >= threshold || delta <= -threshold) {
+        st->stall_ref = fb;
+        st->stall_since_ms = now_ms;
         return false;
     }
-    return (now_ms - st->stall_quiet_since_ms) >= KRABBY_CAL_STALL_QUIET_MS;
+    return (uint32_t)(now_ms - st->stall_since_ms) >= KRABBY_CAL_STALL_WINDOW_MS;
 }
 
-static void cal_finish_idle(leg_t *leg, cal_state_t *st, int motor) {
+/* A pot at or below the stuck threshold cannot be the extended (max) end: let the D4
+ * stuck-pot check decide instead of recording it (its time is longer than the window). */
+static bool extend_stall_suppressed(leg_t *leg, int motor) {
+    return !encoder_motor(leg, motor) && read_pot(leg, motor) <= KRABBY_POT_STUCK_THRESHOLD_COUNTS;
+}
+
+static void stop_idle(leg_t *leg, cal_state_t *st, int motor) {
     st->phase = KRABBY_CAL_IDLE;
-    safety_set_calibration_drive(leg, motor, 0);
+    if (motor >= 0) {
+        safety_set_calibration_drive(leg, motor, 0);
+    }
+}
+
+/* Drive the phase's direction; false if safety inhibits it (calibration must abort). */
+static bool drive(leg_t *leg, int motor, int power) {
+    safety_set_calibration_drive(leg, motor, power);
+    return safety_applied(leg, motor) != 0;
 }
 
 static double clamp01(double value) {
@@ -96,19 +139,14 @@ void calibration_init(leg_t *leg) {
 
 void calibration_on_command(leg_t *leg, uint8_t joint_id) {
     cal_state_t *st = state_for(leg);
-    if (st == NULL || joint_id < 2u || joint_id > 3u) {
+    if (st == NULL || joint_id < 1u || joint_id > 3u) {
         return;
     }
     const uint32_t mask = krabby_irq_save();
-    if (st->phase == KRABBY_CAL_IDLE) {
-        const int motor = motor_index(joint_id);
-        const uint32_t now_ms = safety_clock(leg); /* same clock as calibration_tick */
+    if (st->phase == KRABBY_CAL_IDLE && safety_cmd_live(leg)) {
         st->joint_id = joint_id;
-        st->phase = KRABBY_CAL_EXTEND;
-        st->phase_start_ms = now_ms;
-        st->extended_feedback = 0;
-        st->retracted_feedback = 0;
-        reset_stall_watch(st, leg, motor, now_ms);
+        /* same clock as calibration_tick (app_tick's now_ms) */
+        start_phase(st, leg, motor_index(joint_id), KRABBY_CAL_EXTEND, safety_clock(leg));
     }
     krabby_irq_restore(mask);
 }
@@ -118,53 +156,60 @@ void calibration_tick(leg_t *leg, uint32_t now_ms) {
     if (st == NULL) {
         return;
     }
-    bool save = false;
-    int save_motor = 0;
+    bool finished = false;
+    uint8_t joint_id = 0u;
     int32_t cal_min = 0;
     int32_t cal_max = 0;
     const uint32_t mask = krabby_irq_save();
     const int motor = motor_index(st->joint_id);
     if (st->phase == KRABBY_CAL_IDLE) {
         /* nothing */
-    } else if (motor < 0) {
+    } else if (motor < 0 || motor > 2) {
         st->phase = KRABBY_CAL_IDLE;
-    } else if ((now_ms - st->phase_start_ms) >= KRABBY_CAL_STALL_TIMEOUT_MS || read_fault(leg, motor)) {
-        cal_finish_idle(leg, st, motor);
-    } else {
-        switch (st->phase) {
-            case KRABBY_CAL_EXTEND:
-                safety_set_calibration_drive(leg, motor, KRABBY_CAL_EXTEND_POWER);
-                if (hall_stalled(leg, motor, st, now_ms)) {
-                    st->extended_feedback = safety_feedback(leg, motor);
-                    st->phase = KRABBY_CAL_RETRACT;
-                    reset_stall_watch(st, leg, motor, now_ms);
-                }
-                break;
-            case KRABBY_CAL_RETRACT:
-                safety_set_calibration_drive(leg, motor, -KRABBY_CAL_RETRACT_POWER);
-                if (hall_stalled(leg, motor, st, now_ms)) {
-                    st->retracted_feedback = safety_feedback(leg, motor);
-                    st->phase = KRABBY_CAL_SAVE;
-                }
-                break;
-            case KRABBY_CAL_SAVE:
-                cal_finish_idle(leg, st, motor);
-                save = true;
-                save_motor = motor;
-                cal_min = st->retracted_feedback;
-                cal_max = st->extended_feedback;
-                break;
-            default:
-                st->phase = KRABBY_CAL_IDLE;
-                break;
+    } else if (!safety_cmd_live(leg) || (uint32_t)(now_ms - st->phase_start_ms) >= KRABBY_CAL_PHASE_TIMEOUT_MS) {
+        stop_idle(leg, st, motor);
+    } else if (st->phase == KRABBY_CAL_EXTEND) {
+        if (!drive(leg, motor, KRABBY_CAL_DRIVE_POWER)) {
+            stop_idle(leg, st, motor);
+        } else if (stalled(st, leg, motor, now_ms) && !extend_stall_suppressed(leg, motor)) {
+            st->extended_feedback = safety_feedback(leg, motor);
+            start_phase(st, leg, motor, KRABBY_CAL_RETRACT, now_ms);
+            if (!drive(leg, motor, -KRABBY_CAL_DRIVE_POWER)) {
+                stop_idle(leg, st, motor);
+            }
         }
+    } else if (st->phase == KRABBY_CAL_RETRACT) {
+        if (!drive(leg, motor, -KRABBY_CAL_DRIVE_POWER)) {
+            stop_idle(leg, st, motor);
+        } else if (stalled(st, leg, motor, now_ms)) {
+            cal_min = safety_feedback(leg, motor);
+            cal_max = st->extended_feedback;
+            joint_id = st->joint_id;
+            stop_idle(leg, st, motor);
+            finished = true;
+        }
+    } else {
+        stop_idle(leg, st, motor);
     }
     krabby_irq_restore(mask);
-    if (save) {
-        /* Flash work stays outside the critical section. A refused SAVE keeps the new
-         * endpoints in RAM; reporting it is step 4. */
-        (void)leg_config_store_calibration(leg, save_motor, cal_min, cal_max);
+    if (!finished) {
+        return;
     }
+    /* Flash work stays outside the critical section. */
+    const int done_motor = motor_index(joint_id);
+    const int64_t span64 = (int64_t)cal_max - (int64_t)cal_min;
+    const int32_t span = span64 > INT32_MAX ? INT32_MAX : (span64 < INT32_MIN ? INT32_MIN : (int32_t)span64);
+    const int64_t min_span = encoder_motor(leg, done_motor) ? KRABBY_CAL_MIN_SPAN_ENCODER_COUNTS
+                                                            : KRABBY_CAL_MIN_SPAN_POT_COUNTS;
+    unsigned result;
+    if (span64 < min_span) {
+        result = LEG_CONFIG_RESULT_RANGE;
+    } else {
+        /* SAVE rule (D5) inside: refused with BUSY unless every applied duty is 0. */
+        result = leg_config_store_calibration(leg, done_motor, cal_min, cal_max);
+    }
+    can_handler_send_config_reply(leg, (uint8_t)KRABBY_CAL_REPORT_SEQ, (uint8_t)LEG_CONFIG_OP_SAVE, joint_id,
+                                  (uint8_t)LEG_CFG_CALIBRATION_MIN, result, span);
 }
 
 bool calibration_joint_calibrating(leg_t *leg, uint8_t joint_id) {
@@ -218,11 +263,7 @@ void calibration_abort(leg_t *leg) {
     }
     const uint32_t mask = krabby_irq_save();
     if (st->phase != KRABBY_CAL_IDLE) {
-        const int motor = motor_index(st->joint_id);
-        st->phase = KRABBY_CAL_IDLE;
-        if (motor >= 0) {
-            safety_set_calibration_drive(leg, motor, 0);
-        }
+        stop_idle(leg, st, motor_index(st->joint_id));
     }
     krabby_irq_restore(mask);
 }

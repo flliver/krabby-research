@@ -309,7 +309,7 @@
           "is_signed": false,
           "factor": 1,
           "offset": 0,
-          "minimum": 2,
+          "minimum": 1,
           "maximum": 3,
           "unit": "",
           "receivers": [
@@ -337,7 +337,7 @@
           "is_signed": false,
           "factor": 1,
           "offset": 0,
-          "minimum": 2,
+          "minimum": 1,
           "maximum": 3,
           "unit": "",
           "receivers": [
@@ -365,7 +365,7 @@
           "is_signed": false,
           "factor": 1,
           "offset": 0,
-          "minimum": 2,
+          "minimum": 1,
           "maximum": 3,
           "unit": "",
           "receivers": [
@@ -393,7 +393,7 @@
           "is_signed": false,
           "factor": 1,
           "offset": 0,
-          "minimum": 2,
+          "minimum": 1,
           "maximum": 3,
           "unit": "",
           "receivers": [
@@ -421,7 +421,7 @@
           "is_signed": false,
           "factor": 1,
           "offset": 0,
-          "minimum": 2,
+          "minimum": 1,
           "maximum": 3,
           "unit": "",
           "receivers": [
@@ -449,7 +449,7 @@
           "is_signed": false,
           "factor": 1,
           "offset": 0,
-          "minimum": 2,
+          "minimum": 1,
           "maximum": 3,
           "unit": "",
           "receivers": [

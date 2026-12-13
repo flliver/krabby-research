@@ -39,7 +39,7 @@
       "payload": {
         "joint": {
           "type": "uint8",
-          "allowed_values": [2, 3]
+          "allowed_values": [1, 2, 3]
         }
       }
     },

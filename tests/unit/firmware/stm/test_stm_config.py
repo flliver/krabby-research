@@ -231,6 +231,8 @@ def test_save_refused_while_a_duty_is_applied(lib) -> None:
 
 def test_save_refused_while_calibration_drives(lib) -> None:
     board = Board(lib, 5)
+    board.set_pot(1, 2000)
+    board.set_duty(0.0, 0.0, 0.0)  # calibration starts only with a live SET_DUTY stream
     board.frame(ids.calibrate_can_id(5), bytes([2]))
     board.tick(1)
     assert board.lib.calibration_joint_calibrating(board.leg, 2)

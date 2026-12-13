@@ -142,12 +142,17 @@ def test_timeout_aborts_a_calibration_drive(lib) -> None:
     board = Board(lib, 5)
     board.set_duty(0.0, 0.0, 0.0)
     board.frame(ids.calibrate_can_id(5), bytes([3]))
+    last = board.now
     limit = timeout_ms(board)
-    for _ in range(limit + 5):
-        board.set_hall(2, board.now)  # keep moving so the stall detector never ends the phase
+    for _ in range(limit - 1):
+        board.set_pot(2, 1000 + 2 * (board.now - last))  # keeps moving: no stall ends the phase
         board.tick(1)
+    assert board.lib.calibration_joint_calibrating(board.leg, 3)
+    assert board.duty(2) > 0.0
+    board.tick(1)
     assert not board.lib.calibration_joint_calibrating(board.leg, 3)
     assert board.duty(2) == 0.0
+    assert board.status()["CMD_TIMEOUT"] == 1
 
 
 # ---------------------------------------------------------------- D4 limits and polarity
@@ -383,16 +388,31 @@ def test_stuck_pot_never_applies_to_encoder_motors(lib, stuck) -> None:
 
 
 def test_stuck_pot_applies_during_calibration(lib, stuck) -> None:
+    """The joint moves (hall) but its pot reads 0: the extend phase must not record a stall
+    at the pot's 0 (the stall rule defers to D4), so POT_STUCK latches and calibration ends
+    without writing anything. Zero-duty keep-alives keep the stream live meanwhile."""
     _threshold, stuck_ms = stuck
     board = Board(lib, 4)
     board.set_pot(1, 0)
+    writes = board.write_count()
+    board.set_duty(0.0, 0.0, 0.0)
     board.frame(ids.calibrate_can_id(4), bytes([2]))
-    for _ in range(stuck_ms + 2):
-        board.set_hall(1, board.now)  # moving: the extend phase does not end on a stall
+    assert board.lib.calibration_joint_calibrating(board.leg, 2)
+    t0 = board.now
+    last = board.now
+    while board.lib.calibration_joint_calibrating(board.leg, 2) and board.now - t0 < 2 * stuck_ms:
+        if board.now - last >= SET_DUTY_PERIOD_MS:
+            board.set_duty(0.0, 0.0, 0.0)
+            last = board.now
+        board.set_hall(1, board.now)
         board.tick(1)
+    assert board.now - t0 >= stuck_ms
     assert board.lib.safety_pot_stuck(board.leg, 1)
+    assert not board.lib.calibration_joint_calibrating(board.leg, 2)
     assert board.duty(1) == 0.0
     assert board.status()["J2_POT_STUCK"] == 1
+    assert board.write_count() == writes
+    assert board.get(2, CALIBRATION_MIN) == 0 and board.get(2, CALIBRATION_MAX) == 4095
 
 
 # ---------------------------------------------------------------- fault latch

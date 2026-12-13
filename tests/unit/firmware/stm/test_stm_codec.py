@@ -157,3 +157,13 @@ def test_decode_status_zero_and_flags() -> None:
 def test_status_config_decoders_reject_bad_leg(fn) -> None:
     with pytest.raises(Exception):
         fn(0, bytes(24))
+
+
+def test_encode_calibrate_accepts_joint_one_and_rejects_out_of_range() -> None:
+    """D5: firmware calibrates joint 1 (yaw); the DBC range is 1..3."""
+    frame_id, data = codec.encode_calibrate(3, 1)
+    assert frame_id == ids.calibrate_can_id(3)
+    assert data == bytes([1])
+    for bad in (0, 4):
+        with pytest.raises(Exception):
+            codec.encode_calibrate(3, bad)

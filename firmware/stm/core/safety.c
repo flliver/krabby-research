@@ -188,22 +188,32 @@ void safety_on_set_duty(leg_t *leg, const int16_t duty[3], uint32_t now_ms) {
     st->cmd_live = true;
     st->cmd_timeout = false;
     st->idle_configured = true;
+    /* D5: any nonzero duty in this leg's slice aborts a calibration; zero-duty keep-alives
+     * only refresh the timer. The calibrating joint's duty in the aborting frame is dropped. */
     bool all_zero = true;
     for (int motor = 0; motor < 3; motor++) {
-        int16_t value = clamp_duty(duty[motor]);
-        if (value != 0 && calibration_blocks_duty(leg, motor)) {
-            /* A nonzero duty aborts calibration; this frame's duty for that joint is dropped. */
-            calibration_abort(leg);
-            value = 0;
-        }
-        st->command[motor] = value;
-        if (value != 0) {
+        if (clamp_duty(duty[motor]) != 0) {
             all_zero = false;
         }
     }
-    /* Bruce's zero-duty fault clear, per joint. */
+    int cal_motor = -1;
+    if (!all_zero) {
+        for (int motor = 0; motor < 3; motor++) {
+            if (calibration_blocks_duty(leg, motor)) {
+                cal_motor = motor;
+            }
+        }
+        if (cal_motor >= 0) {
+            calibration_abort(leg);
+        }
+    }
     for (int motor = 0; motor < 3; motor++) {
-        if (st->command[motor] == 0 && read_fault(leg, motor)) {
+        st->command[motor] = motor == cal_motor ? 0 : clamp_duty(duty[motor]);
+    }
+    /* Bruce's zero-duty fault clear, per joint. Not while that joint's calibration drive
+     * runs: a keep-alive must not hide a driver fault from the fault stop in safety_tick. */
+    for (int motor = 0; motor < 3; motor++) {
+        if (st->command[motor] == 0 && !st->cal_active[motor] && read_fault(leg, motor)) {
             clear_fault(leg, motor);
         }
     }
@@ -360,6 +370,11 @@ bool safety_save_allowed(leg_t *leg) {
         }
     }
     return true;
+}
+
+bool safety_cmd_live(leg_t *leg) {
+    safety_state_t *st = state_for(leg);
+    return st != NULL && st->cmd_live;
 }
 
 bool safety_cmd_timeout(leg_t *leg) {

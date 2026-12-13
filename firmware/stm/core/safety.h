@@ -69,6 +69,8 @@ void safety_on_config_applied(leg_t *leg, bool hardware_ok);
 bool safety_save_allowed(leg_t *leg);
 
 bool safety_node_invalid(leg_t *leg);
+/* A valid SET_DUTY arrived within watchdog_timeout and no timeout or disarm since. */
+bool safety_cmd_live(leg_t *leg);
 bool safety_cmd_timeout(leg_t *leg);
 bool safety_fault_latched(leg_t *leg);
 bool safety_hw_error(leg_t *leg);

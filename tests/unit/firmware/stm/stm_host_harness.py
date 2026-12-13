@@ -62,6 +62,7 @@ def load_stm_host_lib() -> ctypes.CDLL:
         "leg_config_defaults_all": ([ctypes.POINTER(ctypes.c_int32 * 56)], None),
         "calibration_joint_calibrating": ([LEG_P, ctypes.c_uint8], ctypes.c_bool),
         "calibration_joint_calibrated": ([LEG_P, ctypes.c_uint8], ctypes.c_bool),
+        "calibration_active": ([LEG_P], ctypes.c_bool),
         "safety_node_invalid": ([LEG_P], ctypes.c_bool),
         "safety_pot_stuck": ([LEG_P, ctypes.c_int], ctypes.c_bool),
     }
@@ -72,9 +73,14 @@ def load_stm_host_lib() -> ctypes.CDLL:
     return lib
 
 
-def placeholder(lib: ctypes.CDLL, name: str) -> int:
-    """A compiled PLACEHOLDER constant exported by core/safety.c (tests never repeat numbers)."""
+def exported_u32(lib: ctypes.CDLL, name: str) -> int:
+    """A compiled constant exported by core/ as `const uint32_t` (tests never repeat numbers)."""
     return int(ctypes.c_uint32.in_dll(lib, name).value)
+
+
+def placeholder(lib: ctypes.CDLL, name: str) -> int:
+    """A compiled PLACEHOLDER constant (step-0b DATA) exported by core/."""
+    return exported_u32(lib, name)
 
 
 def u8_buffer(data: bytes):
@@ -239,3 +245,6 @@ class Board:
 
     def write_count(self) -> int:
         return int(self.lib.krabby_sim_config_write_count(self.pins))
+
+    def last_write_hiz(self) -> bool:
+        return bool(self.lib.krabby_sim_config_last_write_hiz(self.pins))
