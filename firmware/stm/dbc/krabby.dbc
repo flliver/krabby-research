@@ -1,4 +1,4 @@
-VERSION "1.0.0"
+VERSION "1.1.0"
 
 NS_ :
     NS_DESC_
@@ -210,6 +210,204 @@ BO_ 518 TELEMETRY_6: 48 LEG_NODE
  SG_ J3_CALIBRATED : 318|1@1+ (1,0) [0|1] "" KRABBY_HOST
  SG_ J3_POSITION : 320|64@1+ (1,0) [-1.7976931348623157E+308|1.7976931348623157E+308] "" KRABBY_HOST
 
+BO_ 641 STATUS_1: 24 LEG_NODE
+ SG_ uptime_ms : 0|32@1+ (1,0) [0|4294967295] "ms" KRABBY_HOST
+ SG_ READY : 32|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ NO_CONFIG : 33|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ CMD_TIMEOUT : 34|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ FAULT_LATCHED : 35|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ SENSOR_ERROR : 36|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ NODE_INVALID : 37|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J1_ACTIVE : 40|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J1_LOWER : 41|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J1_UPPER : 42|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J1_INHIBITED : 43|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J1_DRIVER_FAULT : 44|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J1_POT_STUCK : 45|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J2_ACTIVE : 48|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J2_LOWER : 49|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J2_UPPER : 50|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J2_INHIBITED : 51|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J2_DRIVER_FAULT : 52|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J2_POT_STUCK : 53|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J3_ACTIVE : 56|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J3_LOWER : 57|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J3_UPPER : 58|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J3_INHIBITED : 59|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J3_DRIVER_FAULT : 60|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J3_POT_STUCK : 61|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J1_CURRENT_MA : 64|16@1+ (1,0) [0|65535] "mA" KRABBY_HOST
+ SG_ J1_DAC_CODE : 80|16@1+ (1,0) [0|4095] "" KRABBY_HOST
+ SG_ J2_CURRENT_MA : 96|16@1+ (1,0) [0|65535] "mA" KRABBY_HOST
+ SG_ J2_DAC_CODE : 112|16@1+ (1,0) [0|4095] "" KRABBY_HOST
+ SG_ J3_CURRENT_MA : 128|16@1+ (1,0) [0|65535] "mA" KRABBY_HOST
+ SG_ J3_DAC_CODE : 144|16@1+ (1,0) [0|4095] "" KRABBY_HOST
+
+BO_ 642 STATUS_2: 24 LEG_NODE
+ SG_ uptime_ms : 0|32@1+ (1,0) [0|4294967295] "ms" KRABBY_HOST
+ SG_ READY : 32|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ NO_CONFIG : 33|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ CMD_TIMEOUT : 34|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ FAULT_LATCHED : 35|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ SENSOR_ERROR : 36|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ NODE_INVALID : 37|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J1_ACTIVE : 40|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J1_LOWER : 41|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J1_UPPER : 42|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J1_INHIBITED : 43|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J1_DRIVER_FAULT : 44|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J1_POT_STUCK : 45|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J2_ACTIVE : 48|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J2_LOWER : 49|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J2_UPPER : 50|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J2_INHIBITED : 51|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J2_DRIVER_FAULT : 52|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J2_POT_STUCK : 53|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J3_ACTIVE : 56|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J3_LOWER : 57|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J3_UPPER : 58|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J3_INHIBITED : 59|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J3_DRIVER_FAULT : 60|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J3_POT_STUCK : 61|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J1_CURRENT_MA : 64|16@1+ (1,0) [0|65535] "mA" KRABBY_HOST
+ SG_ J1_DAC_CODE : 80|16@1+ (1,0) [0|4095] "" KRABBY_HOST
+ SG_ J2_CURRENT_MA : 96|16@1+ (1,0) [0|65535] "mA" KRABBY_HOST
+ SG_ J2_DAC_CODE : 112|16@1+ (1,0) [0|4095] "" KRABBY_HOST
+ SG_ J3_CURRENT_MA : 128|16@1+ (1,0) [0|65535] "mA" KRABBY_HOST
+ SG_ J3_DAC_CODE : 144|16@1+ (1,0) [0|4095] "" KRABBY_HOST
+
+BO_ 643 STATUS_3: 24 LEG_NODE
+ SG_ uptime_ms : 0|32@1+ (1,0) [0|4294967295] "ms" KRABBY_HOST
+ SG_ READY : 32|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ NO_CONFIG : 33|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ CMD_TIMEOUT : 34|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ FAULT_LATCHED : 35|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ SENSOR_ERROR : 36|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ NODE_INVALID : 37|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J1_ACTIVE : 40|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J1_LOWER : 41|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J1_UPPER : 42|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J1_INHIBITED : 43|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J1_DRIVER_FAULT : 44|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J1_POT_STUCK : 45|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J2_ACTIVE : 48|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J2_LOWER : 49|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J2_UPPER : 50|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J2_INHIBITED : 51|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J2_DRIVER_FAULT : 52|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J2_POT_STUCK : 53|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J3_ACTIVE : 56|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J3_LOWER : 57|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J3_UPPER : 58|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J3_INHIBITED : 59|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J3_DRIVER_FAULT : 60|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J3_POT_STUCK : 61|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J1_CURRENT_MA : 64|16@1+ (1,0) [0|65535] "mA" KRABBY_HOST
+ SG_ J1_DAC_CODE : 80|16@1+ (1,0) [0|4095] "" KRABBY_HOST
+ SG_ J2_CURRENT_MA : 96|16@1+ (1,0) [0|65535] "mA" KRABBY_HOST
+ SG_ J2_DAC_CODE : 112|16@1+ (1,0) [0|4095] "" KRABBY_HOST
+ SG_ J3_CURRENT_MA : 128|16@1+ (1,0) [0|65535] "mA" KRABBY_HOST
+ SG_ J3_DAC_CODE : 144|16@1+ (1,0) [0|4095] "" KRABBY_HOST
+
+BO_ 644 STATUS_4: 24 LEG_NODE
+ SG_ uptime_ms : 0|32@1+ (1,0) [0|4294967295] "ms" KRABBY_HOST
+ SG_ READY : 32|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ NO_CONFIG : 33|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ CMD_TIMEOUT : 34|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ FAULT_LATCHED : 35|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ SENSOR_ERROR : 36|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ NODE_INVALID : 37|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J1_ACTIVE : 40|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J1_LOWER : 41|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J1_UPPER : 42|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J1_INHIBITED : 43|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J1_DRIVER_FAULT : 44|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J1_POT_STUCK : 45|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J2_ACTIVE : 48|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J2_LOWER : 49|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J2_UPPER : 50|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J2_INHIBITED : 51|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J2_DRIVER_FAULT : 52|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J2_POT_STUCK : 53|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J3_ACTIVE : 56|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J3_LOWER : 57|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J3_UPPER : 58|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J3_INHIBITED : 59|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J3_DRIVER_FAULT : 60|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J3_POT_STUCK : 61|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J1_CURRENT_MA : 64|16@1+ (1,0) [0|65535] "mA" KRABBY_HOST
+ SG_ J1_DAC_CODE : 80|16@1+ (1,0) [0|4095] "" KRABBY_HOST
+ SG_ J2_CURRENT_MA : 96|16@1+ (1,0) [0|65535] "mA" KRABBY_HOST
+ SG_ J2_DAC_CODE : 112|16@1+ (1,0) [0|4095] "" KRABBY_HOST
+ SG_ J3_CURRENT_MA : 128|16@1+ (1,0) [0|65535] "mA" KRABBY_HOST
+ SG_ J3_DAC_CODE : 144|16@1+ (1,0) [0|4095] "" KRABBY_HOST
+
+BO_ 645 STATUS_5: 24 LEG_NODE
+ SG_ uptime_ms : 0|32@1+ (1,0) [0|4294967295] "ms" KRABBY_HOST
+ SG_ READY : 32|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ NO_CONFIG : 33|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ CMD_TIMEOUT : 34|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ FAULT_LATCHED : 35|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ SENSOR_ERROR : 36|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ NODE_INVALID : 37|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J1_ACTIVE : 40|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J1_LOWER : 41|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J1_UPPER : 42|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J1_INHIBITED : 43|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J1_DRIVER_FAULT : 44|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J1_POT_STUCK : 45|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J2_ACTIVE : 48|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J2_LOWER : 49|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J2_UPPER : 50|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J2_INHIBITED : 51|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J2_DRIVER_FAULT : 52|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J2_POT_STUCK : 53|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J3_ACTIVE : 56|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J3_LOWER : 57|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J3_UPPER : 58|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J3_INHIBITED : 59|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J3_DRIVER_FAULT : 60|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J3_POT_STUCK : 61|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J1_CURRENT_MA : 64|16@1+ (1,0) [0|65535] "mA" KRABBY_HOST
+ SG_ J1_DAC_CODE : 80|16@1+ (1,0) [0|4095] "" KRABBY_HOST
+ SG_ J2_CURRENT_MA : 96|16@1+ (1,0) [0|65535] "mA" KRABBY_HOST
+ SG_ J2_DAC_CODE : 112|16@1+ (1,0) [0|4095] "" KRABBY_HOST
+ SG_ J3_CURRENT_MA : 128|16@1+ (1,0) [0|65535] "mA" KRABBY_HOST
+ SG_ J3_DAC_CODE : 144|16@1+ (1,0) [0|4095] "" KRABBY_HOST
+
+BO_ 646 STATUS_6: 24 LEG_NODE
+ SG_ uptime_ms : 0|32@1+ (1,0) [0|4294967295] "ms" KRABBY_HOST
+ SG_ READY : 32|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ NO_CONFIG : 33|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ CMD_TIMEOUT : 34|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ FAULT_LATCHED : 35|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ SENSOR_ERROR : 36|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ NODE_INVALID : 37|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J1_ACTIVE : 40|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J1_LOWER : 41|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J1_UPPER : 42|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J1_INHIBITED : 43|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J1_DRIVER_FAULT : 44|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J1_POT_STUCK : 45|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J2_ACTIVE : 48|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J2_LOWER : 49|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J2_UPPER : 50|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J2_INHIBITED : 51|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J2_DRIVER_FAULT : 52|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J2_POT_STUCK : 53|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J3_ACTIVE : 56|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J3_LOWER : 57|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J3_UPPER : 58|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J3_INHIBITED : 59|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J3_DRIVER_FAULT : 60|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J3_POT_STUCK : 61|1@1+ (1,0) [0|1] "" KRABBY_HOST
+ SG_ J1_CURRENT_MA : 64|16@1+ (1,0) [0|65535] "mA" KRABBY_HOST
+ SG_ J1_DAC_CODE : 80|16@1+ (1,0) [0|4095] "" KRABBY_HOST
+ SG_ J2_CURRENT_MA : 96|16@1+ (1,0) [0|65535] "mA" KRABBY_HOST
+ SG_ J2_DAC_CODE : 112|16@1+ (1,0) [0|4095] "" KRABBY_HOST
+ SG_ J3_CURRENT_MA : 128|16@1+ (1,0) [0|65535] "mA" KRABBY_HOST
+ SG_ J3_DAC_CODE : 144|16@1+ (1,0) [0|4095] "" KRABBY_HOST
+
 BO_ 769 BOARD_INFO_1: 8 LEG_NODE
  SG_ major : 0|8@1+ (1,0) [0|255] "" KRABBY_HOST
  SG_ minor : 8|8@1+ (1,0) [0|255] "" KRABBY_HOST
@@ -246,6 +444,96 @@ BO_ 774 BOARD_INFO_6: 8 LEG_NODE
  SG_ patch : 16|8@1+ (1,0) [0|255] "" KRABBY_HOST
  SG_ commit : 32|32@1+ (1,0) [0|4294967295] "" KRABBY_HOST
 
+BO_ 1025 CONFIG_REQUEST_1: 8 KRABBY_HOST
+ SG_ seq : 0|8@1+ (1,0) [0|255] "" KRABBY_HOST
+ SG_ op : 8|8@1+ (1,0) [1|5] "" KRABBY_HOST
+ SG_ page : 16|8@1+ (1,0) [0|255] "" KRABBY_HOST
+ SG_ field : 24|8@1+ (1,0) [0|13] "" KRABBY_HOST
+ SG_ value : 32|32@1- (1,0) [-2147483648|2147483647] "" KRABBY_HOST
+
+BO_ 1026 CONFIG_REQUEST_2: 8 KRABBY_HOST
+ SG_ seq : 0|8@1+ (1,0) [0|255] "" KRABBY_HOST
+ SG_ op : 8|8@1+ (1,0) [1|5] "" KRABBY_HOST
+ SG_ page : 16|8@1+ (1,0) [0|255] "" KRABBY_HOST
+ SG_ field : 24|8@1+ (1,0) [0|13] "" KRABBY_HOST
+ SG_ value : 32|32@1- (1,0) [-2147483648|2147483647] "" KRABBY_HOST
+
+BO_ 1027 CONFIG_REQUEST_3: 8 KRABBY_HOST
+ SG_ seq : 0|8@1+ (1,0) [0|255] "" KRABBY_HOST
+ SG_ op : 8|8@1+ (1,0) [1|5] "" KRABBY_HOST
+ SG_ page : 16|8@1+ (1,0) [0|255] "" KRABBY_HOST
+ SG_ field : 24|8@1+ (1,0) [0|13] "" KRABBY_HOST
+ SG_ value : 32|32@1- (1,0) [-2147483648|2147483647] "" KRABBY_HOST
+
+BO_ 1028 CONFIG_REQUEST_4: 8 KRABBY_HOST
+ SG_ seq : 0|8@1+ (1,0) [0|255] "" KRABBY_HOST
+ SG_ op : 8|8@1+ (1,0) [1|5] "" KRABBY_HOST
+ SG_ page : 16|8@1+ (1,0) [0|255] "" KRABBY_HOST
+ SG_ field : 24|8@1+ (1,0) [0|13] "" KRABBY_HOST
+ SG_ value : 32|32@1- (1,0) [-2147483648|2147483647] "" KRABBY_HOST
+
+BO_ 1029 CONFIG_REQUEST_5: 8 KRABBY_HOST
+ SG_ seq : 0|8@1+ (1,0) [0|255] "" KRABBY_HOST
+ SG_ op : 8|8@1+ (1,0) [1|5] "" KRABBY_HOST
+ SG_ page : 16|8@1+ (1,0) [0|255] "" KRABBY_HOST
+ SG_ field : 24|8@1+ (1,0) [0|13] "" KRABBY_HOST
+ SG_ value : 32|32@1- (1,0) [-2147483648|2147483647] "" KRABBY_HOST
+
+BO_ 1030 CONFIG_REQUEST_6: 8 KRABBY_HOST
+ SG_ seq : 0|8@1+ (1,0) [0|255] "" KRABBY_HOST
+ SG_ op : 8|8@1+ (1,0) [1|5] "" KRABBY_HOST
+ SG_ page : 16|8@1+ (1,0) [0|255] "" KRABBY_HOST
+ SG_ field : 24|8@1+ (1,0) [0|13] "" KRABBY_HOST
+ SG_ value : 32|32@1- (1,0) [-2147483648|2147483647] "" KRABBY_HOST
+
+BO_ 1153 CONFIG_REPLY_1: 12 LEG_NODE
+ SG_ seq : 0|8@1+ (1,0) [0|255] "" KRABBY_HOST
+ SG_ op : 8|8@1+ (1,0) [1|5] "" KRABBY_HOST
+ SG_ page : 16|8@1+ (1,0) [0|255] "" KRABBY_HOST
+ SG_ field : 24|8@1+ (1,0) [0|13] "" KRABBY_HOST
+ SG_ result : 32|8@1+ (1,0) [0|7] "" KRABBY_HOST
+ SG_ value : 64|32@1- (1,0) [-2147483648|2147483647] "" KRABBY_HOST
+
+BO_ 1154 CONFIG_REPLY_2: 12 LEG_NODE
+ SG_ seq : 0|8@1+ (1,0) [0|255] "" KRABBY_HOST
+ SG_ op : 8|8@1+ (1,0) [1|5] "" KRABBY_HOST
+ SG_ page : 16|8@1+ (1,0) [0|255] "" KRABBY_HOST
+ SG_ field : 24|8@1+ (1,0) [0|13] "" KRABBY_HOST
+ SG_ result : 32|8@1+ (1,0) [0|7] "" KRABBY_HOST
+ SG_ value : 64|32@1- (1,0) [-2147483648|2147483647] "" KRABBY_HOST
+
+BO_ 1155 CONFIG_REPLY_3: 12 LEG_NODE
+ SG_ seq : 0|8@1+ (1,0) [0|255] "" KRABBY_HOST
+ SG_ op : 8|8@1+ (1,0) [1|5] "" KRABBY_HOST
+ SG_ page : 16|8@1+ (1,0) [0|255] "" KRABBY_HOST
+ SG_ field : 24|8@1+ (1,0) [0|13] "" KRABBY_HOST
+ SG_ result : 32|8@1+ (1,0) [0|7] "" KRABBY_HOST
+ SG_ value : 64|32@1- (1,0) [-2147483648|2147483647] "" KRABBY_HOST
+
+BO_ 1156 CONFIG_REPLY_4: 12 LEG_NODE
+ SG_ seq : 0|8@1+ (1,0) [0|255] "" KRABBY_HOST
+ SG_ op : 8|8@1+ (1,0) [1|5] "" KRABBY_HOST
+ SG_ page : 16|8@1+ (1,0) [0|255] "" KRABBY_HOST
+ SG_ field : 24|8@1+ (1,0) [0|13] "" KRABBY_HOST
+ SG_ result : 32|8@1+ (1,0) [0|7] "" KRABBY_HOST
+ SG_ value : 64|32@1- (1,0) [-2147483648|2147483647] "" KRABBY_HOST
+
+BO_ 1157 CONFIG_REPLY_5: 12 LEG_NODE
+ SG_ seq : 0|8@1+ (1,0) [0|255] "" KRABBY_HOST
+ SG_ op : 8|8@1+ (1,0) [1|5] "" KRABBY_HOST
+ SG_ page : 16|8@1+ (1,0) [0|255] "" KRABBY_HOST
+ SG_ field : 24|8@1+ (1,0) [0|13] "" KRABBY_HOST
+ SG_ result : 32|8@1+ (1,0) [0|7] "" KRABBY_HOST
+ SG_ value : 64|32@1- (1,0) [-2147483648|2147483647] "" KRABBY_HOST
+
+BO_ 1158 CONFIG_REPLY_6: 12 LEG_NODE
+ SG_ seq : 0|8@1+ (1,0) [0|255] "" KRABBY_HOST
+ SG_ op : 8|8@1+ (1,0) [1|5] "" KRABBY_HOST
+ SG_ page : 16|8@1+ (1,0) [0|255] "" KRABBY_HOST
+ SG_ field : 24|8@1+ (1,0) [0|13] "" KRABBY_HOST
+ SG_ result : 32|8@1+ (1,0) [0|7] "" KRABBY_HOST
+ SG_ value : 64|32@1- (1,0) [-2147483648|2147483647] "" KRABBY_HOST
+
 BA_DEF_ BO_  "VFrameFormat" ENUM  "StandardCAN","ExtendedCAN","reserved","J1939PG","reserved","reserved","reserved","reserved","reserved","reserved","reserved","reserved","reserved","reserved","StandardCAN_FD","ExtendedCAN_FD";
 BA_DEF_DEF_  "VFrameFormat" "0";
 BA_ "VFrameFormat" BO_ 256 14;
@@ -261,9 +549,78 @@ BA_ "VFrameFormat" BO_ 515 14;
 BA_ "VFrameFormat" BO_ 516 14;
 BA_ "VFrameFormat" BO_ 517 14;
 BA_ "VFrameFormat" BO_ 518 14;
+BA_ "VFrameFormat" BO_ 641 14;
+BA_ "VFrameFormat" BO_ 642 14;
+BA_ "VFrameFormat" BO_ 643 14;
+BA_ "VFrameFormat" BO_ 644 14;
+BA_ "VFrameFormat" BO_ 645 14;
+BA_ "VFrameFormat" BO_ 646 14;
 BA_ "VFrameFormat" BO_ 769 14;
 BA_ "VFrameFormat" BO_ 770 14;
 BA_ "VFrameFormat" BO_ 771 14;
 BA_ "VFrameFormat" BO_ 772 14;
 BA_ "VFrameFormat" BO_ 773 14;
 BA_ "VFrameFormat" BO_ 774 14;
+BA_ "VFrameFormat" BO_ 1025 14;
+BA_ "VFrameFormat" BO_ 1026 14;
+BA_ "VFrameFormat" BO_ 1027 14;
+BA_ "VFrameFormat" BO_ 1028 14;
+BA_ "VFrameFormat" BO_ 1029 14;
+BA_ "VFrameFormat" BO_ 1030 14;
+BA_ "VFrameFormat" BO_ 1153 14;
+BA_ "VFrameFormat" BO_ 1154 14;
+BA_ "VFrameFormat" BO_ 1155 14;
+BA_ "VFrameFormat" BO_ 1156 14;
+BA_ "VFrameFormat" BO_ 1157 14;
+BA_ "VFrameFormat" BO_ 1158 14;
+
+CM_ BO_ 641 "STATUS_n (0x280+n, n=1..6), LEG_NODE -> host, 24 bytes, sent every 50 ms with TELEMETRY_n. 20 bytes are used (24 is the next legal CAN-FD length); bytes 20..23 are reserved (zero). Byte map: 0..3 uptime_ms u32 LE; 4 node flags (bit0 READY, 1 NO_CONFIG, 2 CMD_TIMEOUT, 3 FAULT_LATCHED, 4 SENSOR_ERROR, 5 NODE_INVALID, 6..7 reserved); 5/6/7 motor 1/2/3 flags (bit0 ACTIVE, 1 LOWER, 2 UPPER, 3 INHIBITED, 4 DRIVER_FAULT, 5 POT_STUCK, 6..7 reserved); 8..9 J1_CURRENT_MA u16; 10..11 J1_DAC_CODE u16; 12..13 J2_CURRENT_MA; 14..15 J2_DAC_CODE; 16..17 J3_CURRENT_MA; 18..19 J3_DAC_CODE. Motor m is joint m (same numbering as SET_DUTY and TELEMETRY). Every flag is 1 = set.";
+CM_ BO_ 1025 "CONFIG_REQUEST_n (0x400+n, n=1..6), host -> LEG_NODE, 8 bytes. Byte map: 0 seq u8 (echoed in the reply); 1 op u8 (1 GET, 2 SET, 3 SAVE, 4 LOAD, 5 DEFAULTS); 2 page u8 (0 node page, 1..3 motor pages; 255 = all pages, DEFAULTS only); 3 field u8 (0..13, int32 field index within the page; send 0 for SAVE, LOAD and DEFAULTS); 4..7 value i32 LE (SET only; send 0 otherwise). Page and field numbering is the uno-v0.3 configuration schema 4. One request in flight per node.";
+CM_ BO_ 1153 "CONFIG_REPLY_n (0x480+n, n=1..6), LEG_NODE -> host, 12 bytes. Byte map: 0 seq u8 (echo); 1 op u8 (echo); 2 page u8 (echo); 3 field u8 (echo); 4 result u8 (0 OK, see value table); 5..7 reserved (zero); 8..11 value i32 LE (the field value for GET, the stored value for SET, 0 otherwise). Result 7 (BUSY_ARMED) is the uno-v0.3 busy/armed refusal: SAVE or LOAD refused because a duty is applied or a calibration is running.";
+CM_ BO_ 642 "STATUS_2: same layout as STATUS_1.";
+CM_ BO_ 643 "STATUS_3: same layout as STATUS_1.";
+CM_ BO_ 644 "STATUS_4: same layout as STATUS_1.";
+CM_ BO_ 645 "STATUS_5: same layout as STATUS_1.";
+CM_ BO_ 646 "STATUS_6: same layout as STATUS_1.";
+CM_ BO_ 1026 "CONFIG_REQUEST_2: same layout as CONFIG_REQUEST_1.";
+CM_ BO_ 1027 "CONFIG_REQUEST_3: same layout as CONFIG_REQUEST_1.";
+CM_ BO_ 1028 "CONFIG_REQUEST_4: same layout as CONFIG_REQUEST_1.";
+CM_ BO_ 1029 "CONFIG_REQUEST_5: same layout as CONFIG_REQUEST_1.";
+CM_ BO_ 1030 "CONFIG_REQUEST_6: same layout as CONFIG_REQUEST_1.";
+CM_ BO_ 1154 "CONFIG_REPLY_2: same layout as CONFIG_REPLY_1.";
+CM_ BO_ 1155 "CONFIG_REPLY_3: same layout as CONFIG_REPLY_1.";
+CM_ BO_ 1156 "CONFIG_REPLY_4: same layout as CONFIG_REPLY_1.";
+CM_ BO_ 1157 "CONFIG_REPLY_5: same layout as CONFIG_REPLY_1.";
+CM_ BO_ 1158 "CONFIG_REPLY_6: same layout as CONFIG_REPLY_1.";
+
+CM_ SG_ 1025 op "Configuration operation.";
+CM_ SG_ 1026 op "Configuration operation.";
+CM_ SG_ 1027 op "Configuration operation.";
+CM_ SG_ 1028 op "Configuration operation.";
+CM_ SG_ 1029 op "Configuration operation.";
+CM_ SG_ 1030 op "Configuration operation.";
+CM_ SG_ 1153 result "Result code; same values as the uno-v0.3 application protocol (APPLICATION_PROTOCOL.md).";
+CM_ SG_ 1154 result "Result code; same values as the uno-v0.3 application protocol (APPLICATION_PROTOCOL.md).";
+CM_ SG_ 1155 result "Result code; same values as the uno-v0.3 application protocol (APPLICATION_PROTOCOL.md).";
+CM_ SG_ 1156 result "Result code; same values as the uno-v0.3 application protocol (APPLICATION_PROTOCOL.md).";
+CM_ SG_ 1157 result "Result code; same values as the uno-v0.3 application protocol (APPLICATION_PROTOCOL.md).";
+CM_ SG_ 1158 result "Result code; same values as the uno-v0.3 application protocol (APPLICATION_PROTOCOL.md).";
+
+VAL_ 1025 op 1 "GET" 2 "SET" 3 "SAVE" 4 "LOAD" 5 "DEFAULTS";
+VAL_ 1026 op 1 "GET" 2 "SET" 3 "SAVE" 4 "LOAD" 5 "DEFAULTS";
+VAL_ 1027 op 1 "GET" 2 "SET" 3 "SAVE" 4 "LOAD" 5 "DEFAULTS";
+VAL_ 1028 op 1 "GET" 2 "SET" 3 "SAVE" 4 "LOAD" 5 "DEFAULTS";
+VAL_ 1029 op 1 "GET" 2 "SET" 3 "SAVE" 4 "LOAD" 5 "DEFAULTS";
+VAL_ 1030 op 1 "GET" 2 "SET" 3 "SAVE" 4 "LOAD" 5 "DEFAULTS";
+VAL_ 1153 op 1 "GET" 2 "SET" 3 "SAVE" 4 "LOAD" 5 "DEFAULTS";
+VAL_ 1154 op 1 "GET" 2 "SET" 3 "SAVE" 4 "LOAD" 5 "DEFAULTS";
+VAL_ 1155 op 1 "GET" 2 "SET" 3 "SAVE" 4 "LOAD" 5 "DEFAULTS";
+VAL_ 1156 op 1 "GET" 2 "SET" 3 "SAVE" 4 "LOAD" 5 "DEFAULTS";
+VAL_ 1157 op 1 "GET" 2 "SET" 3 "SAVE" 4 "LOAD" 5 "DEFAULTS";
+VAL_ 1158 op 1 "GET" 2 "SET" 3 "SAVE" 4 "LOAD" 5 "DEFAULTS";
+VAL_ 1153 result 0 "OK" 1 "FORMAT" 2 "RANGE_MODE" 3 "DISARMED" 4 "HARDWARE" 5 "NO_SAVED_CONFIG" 6 "REBOOT_AUTH" 7 "BUSY_ARMED";
+VAL_ 1154 result 0 "OK" 1 "FORMAT" 2 "RANGE_MODE" 3 "DISARMED" 4 "HARDWARE" 5 "NO_SAVED_CONFIG" 6 "REBOOT_AUTH" 7 "BUSY_ARMED";
+VAL_ 1155 result 0 "OK" 1 "FORMAT" 2 "RANGE_MODE" 3 "DISARMED" 4 "HARDWARE" 5 "NO_SAVED_CONFIG" 6 "REBOOT_AUTH" 7 "BUSY_ARMED";
+VAL_ 1156 result 0 "OK" 1 "FORMAT" 2 "RANGE_MODE" 3 "DISARMED" 4 "HARDWARE" 5 "NO_SAVED_CONFIG" 6 "REBOOT_AUTH" 7 "BUSY_ARMED";
+VAL_ 1157 result 0 "OK" 1 "FORMAT" 2 "RANGE_MODE" 3 "DISARMED" 4 "HARDWARE" 5 "NO_SAVED_CONFIG" 6 "REBOOT_AUTH" 7 "BUSY_ARMED";
+VAL_ 1158 result 0 "OK" 1 "FORMAT" 2 "RANGE_MODE" 3 "DISARMED" 4 "HARDWARE" 5 "NO_SAVED_CONFIG" 6 "REBOOT_AUTH" 7 "BUSY_ARMED";

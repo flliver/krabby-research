@@ -87,6 +87,83 @@ def encode_calibrate(leg_id: int, joint_id: int) -> tuple[int, bytes]:
     return message.frame_id, data
 
 
+def decode_status(leg_id: int, data: bytes) -> dict[str, Any]:
+    """Decode STATUS_n; flag bits and enums are returned as plain ints."""
+    name = f"STATUS_{leg_id}"
+    db = load_database()
+    msg = db.get_message_by_name(name)
+    if msg.frame_id != ids.status_can_id(leg_id):
+        raise ValueError(f"DBC/id mismatch for {name}")
+    return msg.decode(data, decode_choices=False)
+
+
+def encode_config_request(
+    leg_id: int, seq: int, op: int, page: int = 0, field: int = 0, value: int = 0
+) -> tuple[int, bytes]:
+    if leg_id not in ids.LEG_IDS:
+        raise ValueError(f"leg_id out of range: {leg_id!r}")
+    if not 0 <= seq <= 255:
+        raise ValueError(f"seq out of range: {seq!r}")
+    if op not in ids.CONFIG_OPS:
+        raise ValueError(f"op out of range: {op!r}")
+    if page not in ids.CONFIG_PAGES and not (
+        op == ids.CONFIG_OP_DEFAULTS and page == ids.CONFIG_PAGE_ALL
+    ):
+        raise ValueError(f"page out of range for op {op}: {page!r}")
+    if not 0 <= field <= ids.CONFIG_FIELD_MAX:
+        raise ValueError(f"field out of range: {field!r}")
+    if not -(2**31) <= value < 2**31:
+        raise ValueError(f"value out of int32 range: {value!r}")
+    db = load_database()
+    message = db.get_message_by_name(f"CONFIG_REQUEST_{leg_id}")
+    data = message.encode({"seq": seq, "op": op, "page": page, "field": field, "value": value})
+    return message.frame_id, data
+
+
+def decode_config_request(leg_id: int, data: bytes) -> dict[str, Any]:
+    name = f"CONFIG_REQUEST_{leg_id}"
+    db = load_database()
+    msg = db.get_message_by_name(name)
+    if msg.frame_id != ids.config_request_can_id(leg_id):
+        raise ValueError(f"DBC/id mismatch for {name}")
+    return msg.decode(data, decode_choices=False)
+
+
+def encode_config_reply(
+    leg_id: int,
+    seq: int,
+    op: int,
+    page: int,
+    field: int,
+    result: int,
+    value: int = 0,
+) -> tuple[int, bytes]:
+    if leg_id not in ids.LEG_IDS:
+        raise ValueError(f"leg_id out of range: {leg_id!r}")
+    db = load_database()
+    message = db.get_message_by_name(f"CONFIG_REPLY_{leg_id}")
+    data = message.encode(
+        {
+            "seq": seq,
+            "op": op,
+            "page": page,
+            "field": field,
+            "result": result,
+            "value": value,
+        }
+    )
+    return message.frame_id, data
+
+
+def decode_config_reply(leg_id: int, data: bytes) -> dict[str, Any]:
+    name = f"CONFIG_REPLY_{leg_id}"
+    db = load_database()
+    msg = db.get_message_by_name(name)
+    if msg.frame_id != ids.config_reply_can_id(leg_id):
+        raise ValueError(f"DBC/id mismatch for {name}")
+    return msg.decode(data, decode_choices=False)
+
+
 def decode_board_info(leg_id: int, data: bytes) -> dict[str, Any]:
     name = f"BOARD_INFO_{leg_id}"
     db = load_database()

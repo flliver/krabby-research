@@ -41,7 +41,38 @@ LEG_ID_BY_DBC_SUFFIX: Final = {
 CAN_ID_SET_DUTY: Final = 0x100
 CAN_ID_CALIBRATE_BASE: Final = 0x180
 CAN_ID_TELEMETRY_BASE: Final = 0x200
+CAN_ID_STATUS_BASE: Final = 0x280
 CAN_ID_BOARD_INFO_BASE: Final = 0x300
+CAN_ID_CONFIG_REQUEST_BASE: Final = 0x400
+CAN_ID_CONFIG_REPLY_BASE: Final = 0x480
+
+# CONFIG_REQUEST_n / CONFIG_REPLY_n ``op`` values (krabby.dbc value table).
+CONFIG_OP_GET: Final = 1
+CONFIG_OP_SET: Final = 2
+CONFIG_OP_SAVE: Final = 3
+CONFIG_OP_LOAD: Final = 4
+CONFIG_OP_DEFAULTS: Final = 5
+CONFIG_OPS: Final = (
+    CONFIG_OP_GET,
+    CONFIG_OP_SET,
+    CONFIG_OP_SAVE,
+    CONFIG_OP_LOAD,
+    CONFIG_OP_DEFAULTS,
+)
+
+# CONFIG_REPLY_n ``result`` values (uno-v0.3 application protocol result codes).
+CONFIG_RESULT_OK: Final = 0
+CONFIG_RESULT_FORMAT: Final = 1
+CONFIG_RESULT_RANGE_MODE: Final = 2
+CONFIG_RESULT_DISARMED: Final = 3
+CONFIG_RESULT_HARDWARE: Final = 4
+CONFIG_RESULT_NO_SAVED_CONFIG: Final = 5
+CONFIG_RESULT_REBOOT_AUTH: Final = 6
+CONFIG_RESULT_BUSY_ARMED: Final = 7
+
+CONFIG_PAGE_ALL: Final = 255
+CONFIG_PAGES: Final = (0, 1, 2, 3)
+CONFIG_FIELD_MAX: Final = 13
 
 
 def leg_id_to_index(leg_id: int) -> int:
@@ -92,6 +123,36 @@ def telemetry_can_id_for_index(leg_index: int) -> int:
     return telemetry_can_id(leg_index_to_id(leg_index))
 
 
+def status_can_id(leg_id: int) -> int:
+    if leg_id not in LEG_IDS:
+        raise ValueError(f"leg_id out of range: {leg_id!r}")
+    return CAN_ID_STATUS_BASE + leg_id
+
+
+def status_can_id_for_index(leg_index: int) -> int:
+    return status_can_id(leg_index_to_id(leg_index))
+
+
+def config_request_can_id(leg_id: int) -> int:
+    if leg_id not in LEG_IDS:
+        raise ValueError(f"leg_id out of range: {leg_id!r}")
+    return CAN_ID_CONFIG_REQUEST_BASE + leg_id
+
+
+def config_request_can_id_for_index(leg_index: int) -> int:
+    return config_request_can_id(leg_index_to_id(leg_index))
+
+
+def config_reply_can_id(leg_id: int) -> int:
+    if leg_id not in LEG_IDS:
+        raise ValueError(f"leg_id out of range: {leg_id!r}")
+    return CAN_ID_CONFIG_REPLY_BASE + leg_id
+
+
+def config_reply_can_id_for_index(leg_index: int) -> int:
+    return config_reply_can_id(leg_index_to_id(leg_index))
+
+
 def board_info_can_id(leg_id: int) -> int:
     if leg_id not in LEG_IDS:
         raise ValueError(f"leg_id out of range: {leg_id!r}")
@@ -105,6 +166,24 @@ def board_info_can_id_for_index(leg_index: int) -> int:
 def telemetry_leg_id_from_frame(can_id: int) -> int | None:
     """Inverse of ``telemetry_can_id``; ``None`` if *can_id* is not a leg telemetry frame."""
     leg_id = can_id - CAN_ID_TELEMETRY_BASE
+    return leg_id if leg_id in LEG_IDS else None
+
+
+def status_leg_id_from_frame(can_id: int) -> int | None:
+    """Inverse of ``status_can_id``; ``None`` if *can_id* is not a leg status frame."""
+    leg_id = can_id - CAN_ID_STATUS_BASE
+    return leg_id if leg_id in LEG_IDS else None
+
+
+def config_request_leg_id_from_frame(can_id: int) -> int | None:
+    """Inverse of ``config_request_can_id``; ``None`` if *can_id* is not a config request."""
+    leg_id = can_id - CAN_ID_CONFIG_REQUEST_BASE
+    return leg_id if leg_id in LEG_IDS else None
+
+
+def config_reply_leg_id_from_frame(can_id: int) -> int | None:
+    """Inverse of ``config_reply_can_id``; ``None`` if *can_id* is not a config reply."""
+    leg_id = can_id - CAN_ID_CONFIG_REPLY_BASE
     return leg_id if leg_id in LEG_IDS else None
 
 

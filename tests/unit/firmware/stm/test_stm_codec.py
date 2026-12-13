@@ -56,3 +56,104 @@ def test_decode_telemetry_extreme_wire_values() -> None:
     assert fields["J1_DUTY"] == pytest.approx(-0.5)
     assert fields["J1_HALL"] == -2_000_000_000
     assert math.isnan(dbc_float64(fields["J1_POSITION"]))
+
+
+def test_config_request_roundtrip_and_wire_bytes() -> None:
+    frame_id, data = codec.encode_config_request(
+        4, seq=7, op=ids.CONFIG_OP_SET, page=2, field=4, value=1000
+    )
+    assert frame_id == ids.config_request_can_id(4) == 0x404
+    assert data == bytes([7, 2, 2, 4]) + (1000).to_bytes(4, "little")
+    assert codec.decode_config_request(4, data) == {
+        "seq": 7,
+        "op": 2,
+        "page": 2,
+        "field": 4,
+        "value": 1000,
+    }
+    assert codec.decode_frame(frame_id, data)[0] == "CONFIG_REQUEST_4"
+
+
+def test_config_request_negative_value_and_defaults_all() -> None:
+    _, data = codec.encode_config_request(1, 255, ids.CONFIG_OP_SET, 1, 5, -(2**31))
+    assert codec.decode_config_request(1, data)["value"] == -(2**31)
+    _, data = codec.encode_config_request(
+        1, 1, ids.CONFIG_OP_DEFAULTS, page=ids.CONFIG_PAGE_ALL
+    )
+    assert codec.decode_config_request(1, data)["page"] == 255
+    _, save = codec.encode_config_request(1, 2, ids.CONFIG_OP_SAVE)
+    assert save == bytes([2, 3, 0, 0, 0, 0, 0, 0])
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"leg_id": 0},
+        {"leg_id": 7},
+        {"op": 0},
+        {"op": 6},
+        {"page": 4},
+        {"page": 255, "op": ids.CONFIG_OP_GET},
+        {"field": 14},
+        {"field": -1},
+        {"seq": 256},
+        {"value": 2**31},
+        {"value": -(2**31) - 1},
+    ],
+)
+def test_config_request_rejects_out_of_range(kwargs: dict) -> None:
+    args = {"leg_id": 1, "seq": 0, "op": ids.CONFIG_OP_GET, "page": 1, "field": 0, "value": 0}
+    args.update(kwargs)
+    with pytest.raises(ValueError):
+        codec.encode_config_request(**args)
+
+
+def test_config_reply_roundtrip_and_busy_result() -> None:
+    frame_id, data = codec.encode_config_reply(
+        2,
+        seq=9,
+        op=ids.CONFIG_OP_SAVE,
+        page=0,
+        field=0,
+        result=ids.CONFIG_RESULT_BUSY_ARMED,
+        value=-5,
+    )
+    assert frame_id == ids.config_reply_can_id(2) == 0x482
+    assert len(data) == 12
+    assert data[:5] == bytes([9, 3, 0, 0, 7])
+    assert data[8:] == (-5).to_bytes(4, "little", signed=True)
+    fields = codec.decode_config_reply(2, data)
+    assert fields == {
+        "seq": 9,
+        "op": ids.CONFIG_OP_SAVE,
+        "page": 0,
+        "field": 0,
+        "result": 7,
+        "value": -5,
+    }
+    name, decoded = codec.decode_frame(frame_id, data)
+    assert name == "CONFIG_REPLY_2"
+    assert str(decoded["result"]) == "BUSY_ARMED"
+
+
+def test_decode_status_zero_and_flags() -> None:
+    zeros = codec.decode_status(1, bytes(24))
+    assert zeros["uptime_ms"] == 0
+    assert zeros["READY"] == 0
+    assert zeros["J3_POT_STUCK"] == 0
+    db = codec.load_database()
+    msg = db.get_message_by_name("STATUS_5")
+    values = {s.name: 0 for s in msg.signals}
+    values.update(uptime_ms=4_000_000_000, FAULT_LATCHED=1, J2_INHIBITED=1, J2_CURRENT_MA=1500)
+    fields = codec.decode_status(5, msg.encode(values))
+    assert fields["uptime_ms"] == 4_000_000_000
+    assert fields["FAULT_LATCHED"] == 1
+    assert fields["J2_INHIBITED"] == 1
+    assert fields["J2_CURRENT_MA"] == 1500
+    assert fields["J1_INHIBITED"] == 0
+
+
+@pytest.mark.parametrize("fn", [codec.decode_status, codec.decode_config_reply, codec.decode_config_request])
+def test_status_config_decoders_reject_bad_leg(fn) -> None:
+    with pytest.raises(Exception):
+        fn(0, bytes(24))

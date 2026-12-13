@@ -1,6 +1,6 @@
 # `krabby.dbc`
 
-Leg-board CAN bus schema: 19 CAN-FD messages, 11-bit IDs (`VFrameFormat` = StandardCAN_FD).
+Leg-board CAN bus schema: 37 CAN-FD messages (1.1.0), 11-bit IDs (`VFrameFormat` = StandardCAN_FD).
 
 **Integrity pin:** `krabby.sha256`
 
