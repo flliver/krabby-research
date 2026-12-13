@@ -122,11 +122,18 @@ def _build_parser() -> argparse.ArgumentParser:
 
     p_clear = sub.add_parser(
         "clear-fault",
-        help="Clear a latched fault (a harmless CONFIG write) and report FAULT_LATCHED.",
+        help=(
+            "Clear a latched fault (a harmless CONFIG write): latch cleared; drivers asleep; "
+            "a persisting driver fault will re-latch on the next drive."
+        ),
         description=(
             "The fault latch is sticky: it clears only on reset or a CONFIG SET/DEFAULTS/LOAD. "
             "This reads node watchdog_timeout and SETs the same value back, then reports "
-            "FAULT_LATCHED from STATUS before and after."
+            "FAULT_LATCHED from STATUS before and after. Only the latch is cleared (latch "
+            "cleared; drivers asleep; a persisting driver fault will re-latch on the next "
+            "drive): the config write sleeps every driver (the DRV8262 fault reset), so a "
+            "driver fault that is still present shows again only on the next drive. Exit "
+            "status follows the latch."
         ),
     )
     p_clear.add_argument("leg_id", type=int, help="Leg id 1..6")

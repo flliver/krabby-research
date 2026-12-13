@@ -230,6 +230,8 @@ class KrabbyMCUCANSDK:
             raise ValueError(f"leg_id out of range: {leg_id!r}")
         if hz <= 0.0:
             raise ValueError(f"hz must be positive, got {hz!r}")
+        if not self._buses:
+            raise RuntimeError("not connected")
         period = 1.0 / hz
         start = _monotonic()
         end = None if duration_s is None else start + float(duration_s)
@@ -241,6 +243,9 @@ class KrabbyMCUCANSDK:
                 if delay > 0.0:
                     _sleep(delay)
                 if frames == 0:
+                    # Other legs may hold cached duties from earlier calls: zero them first.
+                    with self._lock:
+                        self._duty = [[0.0, 0.0, 0.0] for _ in range(6)]
                     self.set_duty(leg_id, j1, j2, j3)
                 else:
                     self.resend_duties()
@@ -416,7 +421,9 @@ class KrabbyMCUCANSDK:
         the STATUS flags before (``None`` if none arrived) and after.
         """
         page, field = 0, ids.CONFIG_FIELD_WATCHDOG_TIMEOUT
-        before = self.wait_status(leg_id, timeout_s=timeout_s)
+        before = self.wait_status(
+            leg_id, after_count=self.status_count(leg_id), timeout_s=timeout_s
+        )
         get = self.config_get(leg_id, page, field, timeout_s=timeout_s)
         result: dict[str, Any] = {"get": get, "set": None, "before": before, "after": None}
         if not get.ok:

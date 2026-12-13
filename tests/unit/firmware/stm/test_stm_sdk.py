@@ -356,7 +356,8 @@ def _fire_later(delays_and_msgs, sdk: KrabbyMCUCANSDK) -> None:
 
 def test_clear_fault_reads_then_sets_the_same_value_and_reports_the_latch() -> None:
     sdk, bus = _scripted_sdk()
-    sdk._on_message(_status_msg(1, FAULT_LATCHED=1, J2_DRIVER_FAULT=1))  # noqa: SLF001
+    # The "before" snapshot is a STATUS that arrives after the call starts.
+    _fire_later([(0.01, _status_msg(1, FAULT_LATCHED=1, J2_DRIVER_FAULT=1))], sdk)
 
     def handler(leg, r):
         value = 40 if r["op"] == ids.CONFIG_OP_GET else r["value"]
@@ -374,6 +375,25 @@ def test_clear_fault_reads_then_sets_the_same_value_and_reports_the_latch() -> N
     assert result["before"]["FAULT_LATCHED"] == 1
     assert result["after"]["FAULT_LATCHED"] == 0
     assert result["set"].ok
+
+
+def test_clear_fault_before_snapshot_is_fresh_on_a_long_lived_sdk() -> None:
+    sdk, bus = _scripted_sdk()
+    # An old STATUS from earlier use of this SDK: latched, and nothing newer yet.
+    sdk._on_message(_status_msg(1, FAULT_LATCHED=1))  # noqa: SLF001
+    assert sdk.status_count(1) == 1
+    _answer_config(
+        sdk,
+        bus,
+        lambda leg, r: [_reply_msg(leg, r["seq"], r["op"], r["page"], r["field"], 2)],
+    )
+    # No new STATUS: the cached one must not be reported as "before".
+    result = sdk.clear_fault(1, timeout_s=0.05)
+    assert result["before"] is None
+    # A newer STATUS (latch already gone) is what "before" reports.
+    _fire_later([(0.01, _status_msg(1, FAULT_LATCHED=0))], sdk)
+    result = sdk.clear_fault(1, timeout_s=0.5)
+    assert result["before"]["FAULT_LATCHED"] == 0
 
 
 def test_clear_fault_stops_when_the_get_or_set_fails() -> None:
@@ -625,6 +645,26 @@ def test_stream_duty_does_not_burst_to_catch_up(fake_clock, monkeypatch) -> None
     sdk.stream_duty(1, 0.5, 0.0, 0.0, duration_s=2.0, final_zero=False)
     times = [t for t, _m in _duty_frames(log)]
     assert min(b - a for a, b in zip(times, times[1:])) >= 0.02 - 1e-6
+
+
+def test_stream_duty_holds_every_other_leg_at_zero_on_a_reused_sdk(fake_clock) -> None:
+    sdk, log = _timed_sdk(fake_clock)
+    sdk.set_duty(3, 0.7, -0.4, 0.2)  # earlier use of this SDK: leg 3 is cached
+    log.clear()
+    sdk.stream_duty(2, 0.5, 0.0, 0.0, duration_s=0.2)
+    duty = _duty_frames(log)
+    assert len(duty) == 11  # 10 stream frames + the closing zero
+    for _t, msg in duty[:-1]:
+        values = _decoded_duties(msg)
+        assert values["L2_J1"] == pytest.approx(0.5)
+        assert all(v == 0.0 for k, v in values.items() if not k.startswith("L2_"))
+    assert bytes(duty[-1][1].data) == bytes(36)
+
+
+def test_stream_duty_requires_a_connection() -> None:
+    sdk = KrabbyMCUCANSDK(virtual=True)
+    with pytest.raises(RuntimeError, match="not connected"):
+        sdk.stream_duty(1, 0.5, 0.0, 0.0, duration_s=0.1)
 
 
 def test_stream_duty_validates_arguments() -> None:

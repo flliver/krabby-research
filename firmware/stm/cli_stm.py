@@ -287,6 +287,11 @@ def cmd_clear_fault(args: argparse.Namespace) -> int:
             _print_reply(args.leg_id, reply)
     print(f"leg {args.leg_id}: FAULT_LATCHED before: {_latched(result['before'])}")
     print(f"leg {args.leg_id}: FAULT_LATCHED after: {_latched(result['after'])}")
+    if result["after"] is not None and not result["after"].get("FAULT_LATCHED"):
+        print(
+            f"leg {args.leg_id}: latch cleared; drivers asleep; a persisting driver fault "
+            "will re-latch on the next drive"
+        )
     if result["set"] is None or not result["set"].ok:
         return 1
     after = result["after"]

@@ -479,6 +479,8 @@ def test_cli_clear_fault_reports_the_latch_before_and_after(fake_sdk, capsys) ->
     assert "FAULT_LATCHED before: yes" in out
     assert "FAULT_LATCHED after: no" in out
     assert "node.watchdog_timeout" in out
+    # Only the latch is cleared: the output says what that does and does not prove.
+    assert "latch cleared; drivers asleep; a persisting driver fault will re-latch on the next drive" in out
     assert ("clear_fault", 1, {"timeout_s": 1.0}) in fake_sdk.instance.calls
 
 
@@ -499,6 +501,15 @@ def test_cli_clear_fault_fails_unless_the_latch_is_seen_clear(fake_sdk, capsys, 
 
     monkeypatch.setattr(fake_sdk, "__init__", init)
     assert main(["clear-fault", "1"]) == 1
+    # No "latch cleared" claim when the latch was not seen clear.
+    assert "latch cleared" not in capsys.readouterr().out
+
+
+def test_cli_clear_fault_help_says_what_the_clear_means(capsys) -> None:
+    with pytest.raises(SystemExit):
+        main(["clear-fault", "--help"])
+    text = "".join(capsys.readouterr().out.split())  # argparse may wrap at the hyphen
+    assert "driversasleep" in text and "re-latchonthenextdrive" in text
 
 
 def test_cli_clear_fault_timeout_exits_one(fake_sdk, capsys, monkeypatch) -> None:

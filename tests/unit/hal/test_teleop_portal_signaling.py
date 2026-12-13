@@ -241,6 +241,91 @@ def test_freshness_gate_keeps_payloads_without_a_usable_timestamp() -> None:
     assert gate.admit(_sent_offset(clock, 9000.0)) is True
 
 
+def test_freshness_gate_default_clock_is_monotonic(monkeypatch) -> None:
+    """A wall-clock step (NTP) must not make payloads look stale: only time.monotonic counts."""
+    wall = {"now": 5_000_000.0}
+    monkeypatch.setattr(teleop_portal_signaling.time, "time", lambda: wall["now"])
+    mono = {"now": 100.0}
+    monkeypatch.setattr(teleop_portal_signaling.time, "monotonic", lambda: mono["now"])
+    gate = _ControlFreshnessGate()
+    assert gate.admit({"sent_browser_ms": 100_000.0 - 20.0}) is True
+    wall["now"] += 3_600_000.0  # the robot's wall clock steps forward an hour
+    mono["now"] += 0.05
+    assert gate.admit({"sent_browser_ms": 100_050.0 - 20.0}) is True  # still fresh
+    mono["now"] += 0.5
+    assert gate.admit({"sent_browser_ms": 100_550.0 - 400.0}) is False  # genuinely stale
+
+
+def test_signaling_loop_closes_the_old_peer_connection_before_the_offer_reset(monkeypatch) -> None:
+    """D9 resets the baseline per data channel. The control handler receives no channel
+    identity, so the guarantee is ordering: the previous peer connection (and its data channel)
+    is closed before ``on_signaling_json(offer)`` runs the reset, on the same event loop, so a
+    late payload from the old channel cannot land after the reset."""
+    from teleop.edge import signaling_session
+    from teleop.edge.config import TeleopEdgeSettings as Settings
+
+    events: list[str] = []
+
+    class FakePc:
+        def __init__(self, name: str) -> None:
+            self.name = name
+
+        async def close(self) -> None:
+            events.append(f"close {self.name}")
+
+    made = iter([FakePc("old"), FakePc("new")])
+
+    async def fake_first_offer(payload, **kwargs):
+        pc = next(made)
+        events.append(f"answer {pc.name}")
+        return None, "sdp", pc
+
+    class Msg:
+        type = signaling_session.WSMsgType.TEXT
+
+        def __init__(self, data: str) -> None:
+            self.data = data
+
+    class Ws:
+        def __init__(self, msgs) -> None:
+            self._msgs = msgs
+
+        def __aiter__(self):
+            async def gen():
+                for m in self._msgs:
+                    yield m
+
+            return gen()
+
+        async def send_str(self, _text: str) -> None:
+            pass
+
+    monkeypatch.setattr(signaling_session, "handle_first_offer_message", fake_first_offer)
+    offer = '{"type": "offer", "sdp": "x"}'
+    settings = Settings(
+        mode="agent",
+        server_signaling_ws_url="ws://127.0.0.1:1/ws",
+        server_reconnect_s=1.0,
+        max_video_m_lines=1,
+        stun_turn_servers=[],
+    )
+    asyncio.run(
+        signaling_session.run_robot_signaling_loop(
+            Ws([Msg(offer), Msg(offer)]),
+            teleop_settings=settings,
+            on_signaling_json=lambda p: events.append(f"signaling {p['type']}"),
+        )
+    )
+    assert events == [
+        "signaling offer",
+        "answer old",
+        "close old",
+        "signaling offer",  # the reset happens here, after the old channel is gone
+        "answer new",
+        "close new",  # loop teardown
+    ]
+
+
 class _WiredTeleop:
     """start_hal_teleop_signaling_thread with the network and HAL stubbed out, so a test can
     call the real control/signaling callbacks it hands to portal_client_loop."""
@@ -316,7 +401,7 @@ def _control(sent_ms: float | None, marker: float) -> dict:
 
 
 def test_control_handler_drops_stale_payloads_and_resets_on_offer(wired_teleop) -> None:
-    now_ms = time.time() * 1000.0
+    now_ms = time.monotonic() * 1000.0
     # Browser clock 7 s behind the robot's: a constant skew the gate must cancel.
     skew = 7000.0
     wired_teleop.on_control(_control(now_ms - skew - 5.0, 1.0))  # baseline ~7000
@@ -337,7 +422,7 @@ def test_control_handler_drops_stale_payloads_and_resets_on_offer(wired_teleop) 
 
 
 def test_control_handler_stale_payload_does_not_change_operator_override(wired_teleop) -> None:
-    now_ms = time.time() * 1000.0
+    now_ms = time.monotonic() * 1000.0
     first = _control(now_ms, 1.0)
     first["operator_override"] = True
     wired_teleop.on_control(first)
