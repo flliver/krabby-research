@@ -217,3 +217,21 @@ def test_status_flag_names_match_the_dbc_signals() -> None:
     for joint in ids.JOINT_IDS:
         for name in ids.STATUS_MOTOR_FLAGS:
             assert f"J{joint}_{name}" in fields
+
+
+def test_decode_telemetry_position_is_a_float_not_its_bit_pattern() -> None:
+    """Jn_POSITION travels as float64 bits; decode returns the float (JSON prints 0.5636)."""
+    import json
+
+    db = codec.load_database()
+    msg = db.get_message_by_name("TELEMETRY_1")
+    base = msg.decode(bytes(msg.length))
+    base["J1_POSITION"] = struct.unpack("<Q", struct.pack("<d", 0.5636))[0]
+    base["J2_POSITION"] = struct.unpack("<Q", struct.pack("<d", float("nan")))[0]
+    wire = msg.encode(base)
+
+    for fields in (codec.decode_telemetry(1, wire), codec.decode_frame(msg.frame_id, wire)[1]):
+        assert isinstance(fields["J1_POSITION"], float)
+        assert fields["J1_POSITION"] == 0.5636
+        assert math.isnan(fields["J2_POSITION"])
+        assert json.loads(json.dumps(fields))["J1_POSITION"] == 0.5636

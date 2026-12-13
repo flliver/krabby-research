@@ -127,6 +127,8 @@ class CanRobotCore:
             msg = self.bus.recv(timeout=0.0)
             if msg is None:
                 break
+            if msg.is_extended_id:
+                continue  # like the boards' filter: 11-bit standard IDs only
             route_rx_to_legs(
                 int(msg.arbitration_id),
                 bytes(msg.data),

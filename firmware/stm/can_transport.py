@@ -88,9 +88,11 @@ def open_socketcan_fd(channel: str, **extra: Any):
 def send_fd_frame(bus, arbitration_id: int, data: bytes) -> None:
     import can
 
+    # The boards filter 11-bit standard IDs; python-can defaults to 29-bit extended.
     message = can.Message(
         arbitration_id=arbitration_id,
         data=data,
+        is_extended_id=False,
         is_fd=True,
         bitrate_switch=True,
     )

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import struct
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Final
@@ -60,13 +61,22 @@ def encode_set_duty(payload: dict[str, float] | None = None) -> tuple[int, bytes
     return msg.frame_id, data
 
 
+def _float64_positions(fields: dict[str, Any]) -> dict[str, Any]:
+    """Jn_POSITION is an IEEE float64 on the wire; the DBC declares it as a 64-bit unsigned
+    signal, so cantools returns the bit pattern. Reinterpret it as the float it is."""
+    for key, value in fields.items():
+        if key.endswith("_POSITION") and isinstance(value, int):
+            fields[key] = struct.unpack("<d", struct.pack("<Q", value & 0xFFFFFFFFFFFFFFFF))[0]
+    return fields
+
+
 def decode_frame(arbitration_id: int, data: bytes) -> tuple[str, dict[str, Any]] | None:
     db = load_database()
     try:
         message = db.get_message_by_frame_id(arbitration_id)
     except KeyError:
         return None
-    return message.name, message.decode(data)
+    return message.name, _float64_positions(message.decode(data))
 
 
 def decode_telemetry(leg_id: int, data: bytes) -> dict[str, Any]:
@@ -75,7 +85,7 @@ def decode_telemetry(leg_id: int, data: bytes) -> dict[str, Any]:
     msg = db.get_message_by_name(name)
     if msg.frame_id != ids.telemetry_can_id(leg_id):
         raise ValueError(f"DBC/id mismatch for {name}")
-    return msg.decode(data)
+    return _float64_positions(msg.decode(data))
 
 
 def encode_calibrate(leg_id: int, joint_id: int) -> tuple[int, bytes]:

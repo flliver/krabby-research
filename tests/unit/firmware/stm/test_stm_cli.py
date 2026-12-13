@@ -135,6 +135,7 @@ def test_cmd_duty_once_sends_one_fd_frame(monkeypatch) -> None:
     assert msg.arbitration_id == ids.set_duty_can_id()
     assert msg.is_fd is True
     assert msg.bitrate_switch is True
+    assert msg.is_extended_id is False
     assert len(msg.data) == 36
     assert msg.data == (500).to_bytes(2, "little", signed=True) + b"\x00" * 34
 

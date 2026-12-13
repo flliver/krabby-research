@@ -86,6 +86,7 @@ def test_sdk_set_duty_tx_on_socketcan_vcan(vcan_up: str) -> None:
     msg = next(m for m in received if m.arbitration_id == ids.set_duty_can_id())
     assert msg.is_fd is True
     assert msg.bitrate_switch is True
+    assert msg.is_extended_id is False  # the boards filter 11-bit standard IDs
     # SocketCAN FD may pad msg.data to the next DLC bucket (e.g. 48); krabby.dbc SET_DUTY is 36 bytes.
     payload = bytes(msg.data)[:SET_DUTY_LENGTH]
     assert len(payload) == SET_DUTY_LENGTH
