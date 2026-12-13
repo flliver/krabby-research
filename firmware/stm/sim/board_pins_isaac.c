@@ -16,6 +16,7 @@ typedef struct {
     bool fault[KRABBY_ISAACS_JOINTS];
     uint16_t current_ma[KRABBY_ISAACS_JOINTS];
     uint16_t dac_code[KRABBY_ISAACS_JOINTS];
+    uint8_t board_errors; /* KRABBY_BOARD_ERROR_* injected by tests */
     /* In-memory stand-in for the 4 KiB configuration flash page (erased = 0xFF). */
     uint8_t config_page[KRABBY_CONFIG_PAGE_BYTES];
     uint32_t config_writes;
@@ -172,6 +173,10 @@ static void isaac_emergency_stop(board_pins_t *self) {
     memset(isaac->brake, 0, sizeof(isaac->brake));
 }
 
+static uint8_t isaac_board_errors(board_pins_t *self) {
+    return ((isaac_pins_t *)self)->board_errors;
+}
+
 static void bind_isaac_vtable(isaac_pins_t *isaac) {
     isaac->base.init = isaac_init;
     isaac->base.node_id = isaac_node_id;
@@ -187,6 +192,7 @@ static void bind_isaac_vtable(isaac_pins_t *isaac) {
     isaac->base.set_current_limit = isaac_set_current_limit;
     isaac->base.read_current_ma = isaac_read_current_ma;
     isaac->base.emergency_stop = isaac_emergency_stop;
+    isaac->base.board_errors = isaac_board_errors;
 }
 
 board_pins_t *board_pins_isaac_create(uint8_t node_id) {
@@ -244,6 +250,13 @@ void krabby_sim_set_current_ma(leg_t *leg, int motor, uint16_t ma) {
     isaac_pins_t *isaac = pins_of_leg(leg, motor);
     if (isaac != NULL) {
         isaac->current_ma[motor] = ma;
+    }
+}
+
+void krabby_sim_set_board_errors(leg_t *leg, uint8_t flags) {
+    isaac_pins_t *isaac = pins_of_leg(leg, 0);
+    if (isaac != NULL) {
+        isaac->board_errors = flags;
     }
 }
 

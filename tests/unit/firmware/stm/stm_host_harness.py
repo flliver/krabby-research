@@ -42,6 +42,7 @@ def load_stm_host_lib() -> ctypes.CDLL:
         "krabby_sim_set_fault": ([LEG_P, ctypes.c_int, ctypes.c_int], None),
         "krabby_sim_get_safe_brake": ([LEG_P, ctypes.c_int], ctypes.c_int),
         "krabby_sim_set_current_ma": ([LEG_P, ctypes.c_int, ctypes.c_uint16], None),
+        "krabby_sim_set_board_errors": ([LEG_P, ctypes.c_uint8], None),
         "krabby_sim_pop_tx": (
             [LEG_P, ctypes.POINTER(ctypes.c_uint32), U8_P, ctypes.POINTER(ctypes.c_uint8)],
             ctypes.c_int,
@@ -237,6 +238,9 @@ class Board:
 
     def set_fault(self, motor: int, fault: bool) -> None:
         self.lib.krabby_sim_set_fault(ctypes.byref(self.leg), motor, 1 if fault else 0)
+
+    def set_board_errors(self, flags: int) -> None:
+        self.lib.krabby_sim_set_board_errors(ctypes.byref(self.leg), flags)
 
     def page_bytes(self, size: int = 4096) -> bytes:
         buf = (ctypes.c_uint8 * size)()

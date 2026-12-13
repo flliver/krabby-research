@@ -10,7 +10,10 @@
  *   - travel limits (native or normalized units) checked on the logical duty,
  *     then output_reversed applied to the electrical PH direction.
  *   - pot-0 rule and the stuck-pot latch (POT_STUCK).
- *   - fault latch (FAULT_LATCHED) and node-invalid (switch 0 or 7 never drives).
+ *   - fault latch (FAULT_LATCHED): a driver fault on a driving motor or on an idle motor
+ *     held awake in brake stops every motor (Hi-Z); node-invalid (switch 0 or 7 never drives).
+ *   - board errors (KRABBY_BOARD_ERROR_*: ADC/encoder or PWM start) keep every motor off,
+ *     Hi-Z, while the board reports them (STATUS SENSOR_ERROR / READY 0).
  *
  * Time: one core clock per leg, the now_ms that app_tick() receives (main.c passes
  * HAL_GetTick(); the host sim passes its sim clock, the same value it gives

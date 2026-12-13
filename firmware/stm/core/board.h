@@ -30,4 +30,5 @@ bool config_page_write(leg_t *leg, const uint8_t *src, size_t size);
 bool set_current_limit(leg_t *leg, int motor, int32_t vref_mv, uint16_t *dac_code);
 uint16_t read_current_ma(leg_t *leg, int motor);
 void emergency_stop(leg_t *leg);
+uint8_t read_board_errors(leg_t *leg);
 uint32_t leg_now_ms(leg_t *leg);

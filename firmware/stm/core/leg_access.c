@@ -2,6 +2,10 @@
 
 #include <stddef.h>
 
+/* Exported copies of the board error flags so host tests read them instead of repeating them. */
+const uint32_t krabby_board_error_sensor = KRABBY_BOARD_ERROR_SENSOR;
+const uint32_t krabby_board_error_output = KRABBY_BOARD_ERROR_OUTPUT;
+
 static int wire_joint(int motor) {
     return motor + 1;
 }
@@ -83,6 +87,13 @@ void emergency_stop(leg_t *leg) {
         return;
     }
     leg->pins->emergency_stop(leg->pins);
+}
+
+uint8_t read_board_errors(leg_t *leg) {
+    if (leg == NULL || leg->pins == NULL || leg->pins->board_errors == NULL) {
+        return 0u;
+    }
+    return leg->pins->board_errors(leg->pins);
 }
 
 uint32_t leg_now_ms(leg_t *leg) {

@@ -5,6 +5,7 @@
 #include "hw_handles.h"
 
 #include "stm32_cubemx_init.h"
+#include "board_pins_stm32.h"
 
 #include "stm32g4xx_hal.h"
 
@@ -21,7 +22,9 @@ extern TIM_HandleTypeDef htim8;
 static void system_clock_config(void);
 static void mx_fdcan2_init(void);
 
+/* uno-v0.3/Src/main.c Error_Handler: every driver asleep, then halt. */
 void Error_Handler(void) {
+    board_stm32_emergency_sleep();
     __disable_irq();
     for (;;) {
     }

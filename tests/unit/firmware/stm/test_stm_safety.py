@@ -12,7 +12,7 @@ import pytest
 
 from firmware.stm import codec, ids
 
-from tests.unit.firmware.stm.stm_host_harness import Board, load_stm_host_lib, placeholder
+from tests.unit.firmware.stm.stm_host_harness import Board, exported_u32, load_stm_host_lib, placeholder
 
 WATCHDOG_TIMEOUT = 1
 TELEMETRY_MS = 2
@@ -437,15 +437,45 @@ def test_driver_fault_while_driving_latches_and_all_zero_set_duty_clears(lib) ->
     assert board.duty(0) == pytest.approx(0.5)
 
 
-def test_fault_on_an_idle_motor_does_not_latch(lib) -> None:
+def test_fault_on_an_idle_hi_z_motor_does_not_latch(lib) -> None:
+    """An asleep driver's fault does not count (uno-v0.3 qualifies nFAULT on awake drivers)."""
     board = Board(lib, 5)
+    board.set_ok(3, SAFE_STATE, 1)  # motor 3 Hi-Z when idle
     board.set_duty(0.5, 0.0, 0.0)
+    assert not board.brake(2)
     board.set_fault(2, True)
     board.tick(1)
     status = board.status()
     assert status["FAULT_LATCHED"] == 0
     assert status["J3_DRIVER_FAULT"] == 1
     assert board.duty(0) == pytest.approx(0.5)
+
+
+def test_fault_before_the_first_set_duty_does_not_latch(lib) -> None:
+    """Boot is Hi-Z on every motor (no brake until a SET_DUTY), so nothing is awake."""
+    board = Board(lib, 5)
+    board.set_fault(0, True)
+    board.tick(10)
+    assert board.status()["FAULT_LATCHED"] == 0
+
+
+def test_fault_on_an_idle_motor_held_in_brake_latches(lib) -> None:
+    """uno-v0.3 app_service.c:652-656: a zero-duty driver held awake in brake that reports
+    nFAULT stops the whole board, not only a commanded motor."""
+    board = Board(lib, 5)
+    board.set_duty(0.5, 0.0, 0.0)
+    assert board.brake(2)  # default safe state 0 = brake
+    board.set_fault(2, True)
+    board.tick(1)
+    status = board.status()
+    assert status["FAULT_LATCHED"] == 1
+    assert status["J3_DRIVER_FAULT"] == 1
+    for motor in range(3):
+        assert board.duty(motor) == 0.0
+        assert not board.brake(motor)
+    board.set_duty(0.0, 0.0, 0.0)  # clears the driver fault and then the latch
+    assert board.status()["FAULT_LATCHED"] == 0
+    assert board.brake(2)
 
 
 def test_config_write_clears_the_fault_latch(lib) -> None:
@@ -457,6 +487,38 @@ def test_config_write_clears_the_fault_latch(lib) -> None:
     board.set_fault(0, False)
     board.set_ok(0, TELEMETRY_MS, 20)
     assert board.status()["FAULT_LATCHED"] == 0
+
+
+# ---------------------------------------------------------------- board errors
+
+
+@pytest.mark.parametrize("flag_name", ["krabby_board_error_sensor", "krabby_board_error_output"])
+def test_board_error_stops_every_motor_hi_z_while_reported(lib, flag_name: str) -> None:
+    """uno-v0.3 motor_poll: hw_error or sensor_error disarms with every driver asleep."""
+    flag = exported_u32(lib, flag_name)
+    sensor = exported_u32(lib, "krabby_board_error_sensor")
+    board = Board(lib, 4)
+    board.set_duty(0.5, -0.3, 0.0)
+    assert board.brake(2)
+    board.set_board_errors(flag)
+    board.tick(1)
+    for motor in range(3):
+        assert board.duty(motor) == 0.0
+        assert not board.brake(motor)
+    status = board.status()
+    assert status["READY"] == 0
+    assert status["SENSOR_ERROR"] == (1 if flag & sensor else 0)
+    assert status["J1_INHIBITED"] == 1 and status["J2_INHIBITED"] == 1
+    board.set_duty(0.5, -0.3, 0.0)
+    assert board.duty(0) == 0.0
+
+    board.set_board_errors(0)
+    board.set_duty(0.5, -0.3, 0.0)
+    assert board.duty(0) == pytest.approx(0.5)
+    assert board.duty(1) == pytest.approx(-0.3)
+    status = board.status()
+    assert (status["READY"], status["SENSOR_ERROR"]) == (1, 0)
+    assert status["J1_INHIBITED"] == 0
 
 
 # ---------------------------------------------------------------- D8 node invalid

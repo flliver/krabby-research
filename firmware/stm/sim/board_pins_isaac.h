@@ -14,6 +14,8 @@ void krabby_sim_set_fault(leg_t *leg, int motor, int fault);
 /* 1 when the motor's zero-duty policy is brake, 0 when Hi-Z. */
 int krabby_sim_get_safe_brake(leg_t *leg, int motor);
 void krabby_sim_set_current_ma(leg_t *leg, int motor, uint16_t ma);
+/* KRABBY_BOARD_ERROR_* flags the board reports (ADC/encoder or PWM start failures). */
+void krabby_sim_set_board_errors(leg_t *leg, uint8_t flags);
 /* Configuration page fixtures: load before app_init, read back after SAVE. */
 int krabby_sim_config_page_load(board_pins_t *pins, const uint8_t *data, size_t size);
 int krabby_sim_config_page_read(board_pins_t *pins, uint8_t *dst, size_t size);

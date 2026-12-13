@@ -34,6 +34,7 @@ typedef struct {
     volatile bool hw_error;          /* current-limit DAC failed to program or verify */
     volatile bool cal_active[3];
     volatile int16_t cal_drive[3];
+    volatile bool brake[3];          /* zero-duty policy last sent: brake (driver awake) */
     bool pot_stuck[3];
     bool stuck_timing[3];
     uint32_t stuck_since_ms[3];
@@ -117,7 +118,7 @@ static int16_t evaluate(leg_t *leg, const safety_state_t *st, int motor) {
     const int32_t *mc = motor_cfg(leg, motor);
     const int16_t value = desired(st, motor);
     if (value == 0 || mc == NULL || safety_node_invalid(leg) || st->fault_latched || st->hw_error ||
-        st->pot_stuck[motor]) {
+        st->pot_stuck[motor] || read_board_errors(leg) != 0u) {
         return 0;
     }
     if (st->cal_active[motor]) {
@@ -139,8 +140,11 @@ static void drive(leg_t *leg, safety_state_t *st, int motor, int16_t value) {
     st->applied[motor] = value;
     const bool reversed = mc != NULL && mc[LEG_CFG_OUTPUT_REVERSED];
     const int electrical = reversed ? -(int)value : (int)value;
+    /* uno-v0.3 safe_outputs: no brake on a hardware or sensor error (forced Hi-Z). */
     const bool brake = mc != NULL && st->idle_configured && mc[LEG_CFG_SAFE_STATE] == 0 &&
-                       !st->fault_latched && !st->hw_error && !safety_node_invalid(leg);
+                       !st->fault_latched && !st->hw_error && !safety_node_invalid(leg) &&
+                       read_board_errors(leg) == 0u;
+    st->brake[motor] = brake;
     set_safe_state(leg, motor, brake);
     send_pwm(leg, motor, electrical >= 0, electrical < 0 ? -electrical : electrical);
 }
@@ -299,9 +303,12 @@ void safety_tick(leg_t *leg, uint32_t now_ms) {
     /* Denny's race guard: evaluation and output writes are atomic w.r.t. SysTick. */
     const uint32_t mask = krabby_irq_save();
     if (!safety_node_invalid(leg)) {
+        /* uno-v0.3 motor_poll (app_service.c:652-656, 690-693): a fault on a driver that is
+         * awake counts, whether it is driving or held awake at zero duty in brake. An asleep
+         * (Hi-Z) idle driver's fault does not latch. */
         for (int motor = 0; motor < 3; motor++) {
             if (!st->fault_latched && read_fault(leg, motor) &&
-                (st->applied[motor] != 0 || desired(st, motor) != 0)) {
+                (st->applied[motor] != 0 || desired(st, motor) != 0 || st->brake[motor])) {
                 latch_fault(leg, st);
             }
         }
@@ -424,7 +431,7 @@ uint8_t safety_motor_flags(leg_t *leg, int motor) {
         }
     }
     if (safety_node_invalid(leg) || st->fault_latched || st->hw_error || st->pot_stuck[motor] ||
-        (desired(st, motor) != 0 && st->applied[motor] == 0)) {
+        read_board_errors(leg) != 0u || (desired(st, motor) != 0 && st->applied[motor] == 0)) {
         flags |= KRABBY_MOTOR_FLAG_INHIBITED;
     }
     if (read_fault(leg, motor)) {

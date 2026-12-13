@@ -177,11 +177,13 @@ void telemetry_handler_send_status(leg_t *leg, uint32_t now_ms) {
     struct krabby_status_1_t msg;
     memset(&msg, 0, sizeof(msg));
     msg.uptime_ms = now_ms;
-    msg.ready = safety_hw_error(leg) ? 0u : 1u;
+    const uint8_t board_errors = read_board_errors(leg);
+    /* uno-v0.3 node_status: READY = no hardware (DAC/PWM) and no sensor error. */
+    msg.ready = (safety_hw_error(leg) || board_errors != 0u) ? 0u : 1u;
     msg.no_config = leg_config_no_config(leg) ? 1u : 0u;
     msg.cmd_timeout = safety_cmd_timeout(leg) ? 1u : 0u;
     msg.fault_latched = safety_fault_latched(leg) ? 1u : 0u;
-    msg.sensor_error = 0u; /* TODO v03merge step 5: ADC/encoder start or conversion errors from the board */
+    msg.sensor_error = (board_errors & KRABBY_BOARD_ERROR_SENSOR) ? 1u : 0u;
     msg.node_invalid = safety_node_invalid(leg) ? 1u : 0u;
     fill_status_motor(leg, 0, &msg.j1_active, &msg.j1_lower, &msg.j1_upper, &msg.j1_inhibited,
                       &msg.j1_driver_fault, &msg.j1_pot_stuck, &msg.j1_current_ma, &msg.j1_dac_code);

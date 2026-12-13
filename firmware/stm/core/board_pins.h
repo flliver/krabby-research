@@ -7,6 +7,12 @@
 /* The one reserved configuration flash page (0x0801F000..0x0801FFFF on the MCU). */
 #define KRABBY_CONFIG_PAGE_BYTES 4096u
 
+/* board_errors() flags: what the board itself detects (uno-v0.3 sensor_error / hw_error). */
+#define KRABBY_BOARD_ERROR_SENSOR 0x01u /* ADC/encoder start failed, or the last ADC sample failed */
+#define KRABBY_BOARD_ERROR_OUTPUT 0x02u /* the PWM timer would not start */
+extern const uint32_t krabby_board_error_sensor;
+extern const uint32_t krabby_board_error_output;
+
 typedef struct board_pins board_pins_t;
 
 /*
@@ -22,6 +28,8 @@ struct board_pins {
     void (*set_safe_state)(board_pins_t *self, int joint, bool brake);
     uint16_t (*read_pot)(board_pins_t *self, int joint);
     int32_t (*read_hall)(board_pins_t *self, int joint);
+    /* Driver fault. The MCU reports nFAULT only for a driver that is awake and past its wake
+     * delay (uno-v0.3 fault qualification); the sim reports its fault flag as set. */
     bool (*read_fault)(board_pins_t *self, int joint);
     void (*clear_fault)(board_pins_t *self, int joint);
     /* Read the first `size` bytes (<= KRABBY_CONFIG_PAGE_BYTES) of the configuration page. */
@@ -33,6 +41,8 @@ struct board_pins {
     uint16_t (*read_current_ma)(board_pins_t *self, int joint);
     /* Every driver asleep (Hi-Z) and every PWM 0. */
     void (*emergency_stop)(board_pins_t *self);
+    /* KRABBY_BOARD_ERROR_* flags; any of them keeps every motor off (Hi-Z). */
+    uint8_t (*board_errors)(board_pins_t *self);
 };
 
 /* board/board_pins_stm32.c — MCU build */

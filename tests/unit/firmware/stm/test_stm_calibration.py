@@ -548,6 +548,24 @@ def test_invalid_sensor_inhibits_and_aborts_calibration(lib, k) -> None:
     assert board.write_count() == writes
 
 
+def test_board_sensor_error_aborts_calibration(lib, k) -> None:
+    board = Board(lib, 2)
+    plant = Plant(board, 1, POT_LO, POT_HI, POT_START, rate=1.0)
+    run = Run(board, [plant])
+    writes = board.write_count()
+    start_calibration(board, run, 2)
+    run.ms(200)
+    assert board.duty(1) > 0
+    board.set_board_errors(exported_u32(lib, "krabby_board_error_sensor"))
+    run.ms(1)
+    assert board.duty(1) == 0.0
+    assert not calibrating(board, 2)
+    board.set_board_errors(0)
+    run.ms(k.window_ms * 2)
+    assert run.reports == []
+    assert board.write_count() == writes
+
+
 def test_driver_fault_during_calibration_latches_despite_keepalives(lib, k) -> None:
     """The fault stop holds: a zero keep-alive in the same tick must not clear the fault."""
     board = Board(lib, 3)
