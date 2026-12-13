@@ -157,6 +157,67 @@ class _ControlLatencyReporter:
         return ordered[lo] + ((ordered[hi] - ordered[lo]) * frac)
 
 
+# Control payloads older than this (by the browser's sent_browser_ms, see _ControlFreshnessGate)
+# are dropped, so a stalled link cannot replay a burst of stale gamepad state into the robot.
+CONTROL_MAX_AGE_MS = 250.0
+
+
+class _ControlFreshnessGate:
+    """Drop gamepad payloads that are stale by the browser's ``sent_browser_ms`` (plan D9).
+
+    The browser and robot wall clocks are not synchronised, so ``offset = robot_now_ms -
+    sent_browser_ms`` includes an unknown clock skew plus the best-case link delay. A payload's
+    age is its offset minus the running minimum offset seen so far in this data-channel
+    session; the minimum is the freshest payload yet, so the skew cancels. Payloads whose age
+    exceeds ``max_age_ms`` are dropped. The baseline is the running minimum, not the first
+    payload: a first payload that was itself delayed would otherwise make every later fresh
+    payload look early, and a stalled link would look healthy.
+
+    A payload without a usable ``sent_browser_ms`` (missing, bool, non-number, non-finite) is
+    never dropped and does not move the baseline: it is handled exactly as before this gate
+    existed.
+
+    ``reset()`` starts a new session (the minimum is forgotten); it is called on each WebRTC
+    offer, which is when a new data channel follows. Thread-safe.
+    """
+
+    def __init__(
+        self,
+        max_age_ms: float = CONTROL_MAX_AGE_MS,
+        now_ms: Callable[[], float] = lambda: time.time() * 1000.0,
+    ) -> None:
+        self._max_age_ms = max_age_ms
+        self._now_ms = now_ms
+        self._lock = threading.Lock()
+        self._min_offset_ms: float | None = None
+        self.dropped = 0
+
+    def reset(self) -> None:
+        with self._lock:
+            self._min_offset_ms = None
+            self.dropped = 0
+
+    def admit(self, payload: dict[str, Any]) -> bool:
+        """True if the payload should be applied, False if it is stale and must be dropped."""
+        raw_sent_ms = payload.get("sent_browser_ms")
+        if isinstance(raw_sent_ms, bool) or not isinstance(raw_sent_ms, (int, float)):
+            return True
+        sent_ms = float(raw_sent_ms)
+        if not math.isfinite(sent_ms):
+            return True
+        offset_ms = self._now_ms() - sent_ms
+        if not math.isfinite(offset_ms):
+            return True
+        with self._lock:
+            if self._min_offset_ms is None or offset_ms < self._min_offset_ms:
+                self._min_offset_ms = offset_ms
+            age_ms = offset_ms - self._min_offset_ms
+            if age_ms > self._max_age_ms:
+                self.dropped += 1
+                return False
+        return True
+
+
 class _OperatorOverrideGate:
     """Latest ``operator_override`` flag from portal control frames (thread-safe)."""
 
@@ -442,6 +503,9 @@ def start_hal_teleop_signaling_thread(
         factory = _make_track_factory()
 
         def _on_signaling_json(payload: dict[str, Any]) -> None:
+            if payload.get("type") == "offer":
+                # A new offer builds a new peer connection and data channel: new baseline.
+                control_freshness.reset()
             catalog_state.apply_from_payload(payload)
 
         def _hello_ack_payload() -> dict[str, Any]:
@@ -465,6 +529,13 @@ def start_hal_teleop_signaling_thread(
             if payload.get("type") != "control":
                 return
             control_latency.observe_payload(payload)
+            if not control_freshness.admit(payload):
+                _warn_rate_limited(
+                    "Dropped stale control message (older than "
+                    f"{CONTROL_MAX_AGE_MS:.0f} ms by sent_browser_ms); "
+                    f"{control_freshness.dropped} dropped this session"
+                )
+                return
             operator_override_gate.set(bool(payload.get("operator_override", False)))
             st = payload.get("state")
             if not isinstance(st, dict):
@@ -479,6 +550,7 @@ def start_hal_teleop_signaling_thread(
 
         _last_bad_control_warn_mono = [0.0]
         control_latency = _ControlLatencyReporter()
+        control_freshness = _ControlFreshnessGate()
 
         async def _run() -> None:
             task = asyncio.create_task(

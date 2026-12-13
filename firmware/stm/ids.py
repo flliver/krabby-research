@@ -74,6 +74,101 @@ CONFIG_PAGE_ALL: Final = 255
 CONFIG_PAGES: Final = (0, 1, 2, 3)
 CONFIG_FIELD_MAX: Final = 13
 
+CONFIG_OP_NAMES: Final = {
+    CONFIG_OP_GET: "GET",
+    CONFIG_OP_SET: "SET",
+    CONFIG_OP_SAVE: "SAVE",
+    CONFIG_OP_LOAD: "LOAD",
+    CONFIG_OP_DEFAULTS: "DEFAULTS",
+}
+# Same names as the krabby.dbc ``result`` value table.
+CONFIG_RESULT_NAMES: Final = {
+    CONFIG_RESULT_OK: "OK",
+    CONFIG_RESULT_FORMAT: "FORMAT",
+    CONFIG_RESULT_RANGE_MODE: "RANGE_MODE",
+    CONFIG_RESULT_DISARMED: "DISARMED",
+    CONFIG_RESULT_HARDWARE: "HARDWARE",
+    CONFIG_RESULT_NO_SAVED_CONFIG: "NO_SAVED_CONFIG",
+    CONFIG_RESULT_REBOOT_AUTH: "REBOOT_AUTH",
+    CONFIG_RESULT_BUSY_ARMED: "BUSY_ARMED",
+}
+
+# Schema 4 field names (uno-v0.3 docs/config_schema.json). Page 0 is the node page (named
+# fields 0..7; 8..11 are reserved wire fields); pages 1..3 are motors 1..3 = joints 1..3.
+CONFIG_NODE_FIELD_NAMES: Final = (
+    "watchdog_mode",
+    "watchdog_timeout",
+    "telemetry_ms",
+    "board_filter_shift",
+    "ntc_beta",
+    "ntc_nominal_ohms",
+    "ntc_pullup_ohms",
+    "ntc_nominal_mC",
+)
+CONFIG_MOTOR_FIELD_NAMES: Final = (
+    "control_mode",
+    "feedback_source",
+    "report_mode",
+    "current_limit_mode",
+    "current_vref_mv",
+    "lower_limit",
+    "upper_limit",
+    "calibration_min",
+    "calibration_max",
+    "adc_filter_shift",
+    "safe_state",
+    "travel_limits_enabled",
+    "output_reversed",
+    "normalized_limits",
+)
+CONFIG_FIELD_WATCHDOG_TIMEOUT: Final = 1
+CONFIG_FIELD_CALIBRATION_MIN: Final = 7
+
+# End-of-calibration report: one unsolicited CONFIG_REPLY_n (firmware core/calibration.h).
+# seq 0 (host requests never use it), op SAVE, page = joint 1..3, field 7, value = span.
+CALIBRATION_REPORT_SEQ: Final = 0
+
+# STATUS_n flag signal names, in bit order (krabby.dbc).
+STATUS_NODE_FLAGS: Final = (
+    "READY",
+    "NO_CONFIG",
+    "CMD_TIMEOUT",
+    "FAULT_LATCHED",
+    "SENSOR_ERROR",
+    "NODE_INVALID",
+)
+STATUS_MOTOR_FLAGS: Final = (
+    "ACTIVE",
+    "LOWER",
+    "UPPER",
+    "INHIBITED",
+    "DRIVER_FAULT",
+    "POT_STUCK",
+)
+
+
+def config_field_name(page: int, field: int) -> str:
+    """Schema-4 name of a field, or ``field<N>`` when it has none (reserved node fields)."""
+    names = CONFIG_NODE_FIELD_NAMES if page == 0 else CONFIG_MOTOR_FIELD_NAMES
+    if 0 <= field < len(names):
+        return names[field]
+    return f"field{field}"
+
+
+def config_field_index(page: int, field: int | str) -> int:
+    """Field number from an int, a numeric string or a schema-4 field name for *page*."""
+    if isinstance(field, int):
+        return field
+    text = str(field).strip()
+    try:
+        return int(text, 0)
+    except ValueError:
+        pass
+    names = CONFIG_NODE_FIELD_NAMES if page == 0 else CONFIG_MOTOR_FIELD_NAMES
+    if text in names:
+        return names.index(text)
+    raise ValueError(f"unknown field {field!r} for page {page}")
+
 
 def leg_id_to_index(leg_id: int) -> int:
     if not 1 <= leg_id <= 6:

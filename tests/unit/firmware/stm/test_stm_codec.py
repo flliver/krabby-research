@@ -167,3 +167,53 @@ def test_encode_calibrate_accepts_joint_one_and_rejects_out_of_range() -> None:
     for bad in (0, 4):
         with pytest.raises(Exception):
             codec.encode_calibrate(3, bad)
+
+
+def test_config_result_and_op_names_match_the_dbc_value_tables() -> None:
+    db = codec.load_database()
+    reply = db.get_message_by_name("CONFIG_REPLY_1")
+    request = db.get_message_by_name("CONFIG_REQUEST_1")
+    results = {int(k): v.name if hasattr(v, "name") else str(v) for k, v in reply.get_signal_by_name("result").choices.items()}
+    assert results == ids.CONFIG_RESULT_NAMES
+    ops = {int(k): v.name if hasattr(v, "name") else str(v) for k, v in request.get_signal_by_name("op").choices.items()}
+    assert ops == ids.CONFIG_OP_NAMES
+
+
+def test_config_field_names_and_index_lookup() -> None:
+    assert ids.config_field_index(0, "watchdog_timeout") == ids.CONFIG_FIELD_WATCHDOG_TIMEOUT
+    assert ids.config_field_index(2, "calibration_min") == ids.CONFIG_FIELD_CALIBRATION_MIN
+    assert ids.config_field_index(1, "13") == 13
+    assert ids.config_field_index(1, "0x4") == 4
+    assert ids.config_field_index(3, 5) == 5
+    assert ids.config_field_name(0, 1) == "watchdog_timeout"
+    assert ids.config_field_name(1, 12) == "output_reversed"
+    assert ids.config_field_name(0, 9) == "field9"  # reserved node field
+    with pytest.raises(ValueError):
+        ids.config_field_index(0, "output_reversed")  # a motor field name on the node page
+    with pytest.raises(ValueError):
+        ids.config_field_index(1, "nope")
+
+
+def test_calibration_report_wire_layout() -> None:
+    """The unsolicited end-of-calibration reply: seq 0, op SAVE, page = joint, field 7,
+    value = span (firmware core/calibration.h)."""
+    frame_id, data = codec.encode_config_reply(
+        2, ids.CALIBRATION_REPORT_SEQ, ids.CONFIG_OP_SAVE, 3, ids.CONFIG_FIELD_CALIBRATION_MIN,
+        ids.CONFIG_RESULT_BUSY_ARMED, 781,
+    )
+    assert frame_id == ids.config_reply_can_id(2) == 0x482
+    assert len(data) == 12
+    assert data[:5] == bytes([0, 3, 3, 7, 7])
+    assert int.from_bytes(data[8:12], "little", signed=True) == 781
+    fields = codec.decode_config_reply(2, data)
+    assert (fields["seq"], fields["op"], fields["page"], fields["field"]) == (0, 3, 3, 7)
+    assert fields["result"] == 7 and fields["value"] == 781
+
+
+def test_status_flag_names_match_the_dbc_signals() -> None:
+    fields = codec.decode_status(1, bytes(24))
+    for name in ids.STATUS_NODE_FLAGS:
+        assert name in fields
+    for joint in ids.JOINT_IDS:
+        for name in ids.STATUS_MOTOR_FLAGS:
+            assert f"J{joint}_{name}" in fields

@@ -39,14 +39,35 @@ class StmSdkVirtualPeer:
         if self._set_duty_msg is None:
             self._set_duty_msg = codec.load_database().get_message_by_name("SET_DUTY")
 
-    def drain(self) -> None:
+    def _forwarded(self, can_id: int) -> bool:
+        """Frames the boards act on: SET_DUTY, CALIBRATE_n and CONFIG_REQUEST_n."""
+        return (
+            can_id == ids.set_duty_can_id()
+            or ids.config_request_leg_id_from_frame(can_id) is not None
+            or can_id in {ids.calibrate_can_id(leg_id) for leg_id in ids.LEG_IDS}
+        )
+
+    def drain(self) -> bool:
+        """Apply one pending host frame to every leg board; True if a frame was handled."""
         msg = self.peer_bus.recv(timeout=0.0)
-        if msg is None or int(msg.arbitration_id) != ids.set_duty_can_id():
-            return
+        if msg is None or not self._forwarded(int(msg.arbitration_id)):
+            return False
+        can_id = int(msg.arbitration_id)
         data = bytes(msg.data)
-        self.last_set_duty = self._set_duty_msg.decode(data)
+        if can_id == ids.set_duty_can_id():
+            self.last_set_duty = self._set_duty_msg.decode(data)
         for leg in self.legs.values():
-            self.bridge.inject_rx(leg, ids.set_duty_can_id(), data)
+            self.bridge.inject_rx(leg, can_id, data)
+            self.bridge.set_tick_ms(self.tick)
+            self.bridge.app_tick(leg, self.tick)
+            for frame_id, payload in self.bridge.drain_tx(leg):
+                can_transport.send_fd_frame(self.peer_bus, frame_id, payload)
+        self.tick = min(self.tick + 50, 10_000)
+        return True
+
+    def idle_tick(self) -> None:
+        """Advance every board 50 sim ms with no host frame (status/telemetry keep flowing)."""
+        for leg in self.legs.values():
             self.bridge.set_tick_ms(self.tick)
             self.bridge.app_tick(leg, self.tick)
             for frame_id, payload in self.bridge.drain_tx(leg):
