@@ -1,6 +1,7 @@
 #include "board.h"
 
 #include <stddef.h>
+#include <string.h>
 
 /* Exported copies of the board error flags so host tests read them instead of repeating them. */
 const uint32_t krabby_board_error_sensor = KRABBY_BOARD_ERROR_SENSOR;
@@ -101,4 +102,40 @@ uint32_t leg_now_ms(leg_t *leg) {
         return 0;
     }
     return leg->pins->now_ms(leg->pins);
+}
+
+uint8_t read_node_switch(leg_t *leg) {
+    if (leg == NULL || leg->pins == NULL || leg->pins->node_id == NULL) {
+        return 0u;
+    }
+    return leg->pins->node_id(leg->pins);
+}
+
+bool read_adc_snapshot(leg_t *leg, board_adc_snapshot_t *out) {
+    if (out == NULL) {
+        return false;
+    }
+    memset(out, 0, sizeof(*out));
+    if (leg == NULL || leg->pins == NULL || leg->pins->read_adc == NULL) {
+        return false;
+    }
+    return leg->pins->read_adc(leg->pins, out);
+}
+
+bool read_uid(leg_t *leg, uint32_t uid[3]) {
+    if (uid == NULL) {
+        return false;
+    }
+    uid[0] = uid[1] = uid[2] = 0u;
+    if (leg == NULL || leg->pins == NULL || leg->pins->read_uid == NULL) {
+        return false;
+    }
+    return leg->pins->read_uid(leg->pins, uid);
+}
+
+void board_reboot(leg_t *leg) {
+    if (leg == NULL || leg->pins == NULL || leg->pins->reboot == NULL) {
+        return;
+    }
+    leg->pins->reboot(leg->pins);
 }

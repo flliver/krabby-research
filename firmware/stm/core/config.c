@@ -301,6 +301,29 @@ static unsigned load_config(leg_t *leg, leg_config_state_t *st) {
     return apply_config(leg, st);
 }
 
+/* App_Request op 5 (app_service.c:451-474): validate the whole prospective dataset, then
+ * disarm and apply. One field over CAN; a byte range of whole fields over USB. */
+unsigned leg_config_set_fields(leg_t *leg, unsigned page, unsigned first, unsigned count,
+                               const int32_t *values) {
+    leg_config_state_t *st = slot(leg);
+    if (st == NULL) {
+        return LEG_CONFIG_RESULT_HARDWARE;
+    }
+    if (values == NULL || count == 0u || !leg_config_field_in_range(page, first) ||
+        !leg_config_field_in_range(page, first + count - 1u)) {
+        return LEG_CONFIG_RESULT_RANGE;
+    }
+    leg_config_t next = st->cfg;
+    memcpy(&next.f[page][first], values, count * sizeof(int32_t));
+    if (!leg_config_valid(&next)) {
+        return LEG_CONFIG_RESULT_RANGE;
+    }
+    calibration_abort(leg);
+    safety_disarm(leg);
+    replace_config(st, &next);
+    return apply_config(leg, st);
+}
+
 unsigned leg_config_request(leg_t *leg, unsigned op, unsigned page, unsigned field, int32_t value,
                             int32_t *value_out) {
     leg_config_state_t *st = slot(leg);
@@ -323,25 +346,14 @@ unsigned leg_config_request(leg_t *leg, unsigned op, unsigned page, unsigned fie
             out = st->cfg.f[page][field];
             result = LEG_CONFIG_RESULT_OK;
             break;
-        case LEG_CONFIG_OP_SET: {
+        case LEG_CONFIG_OP_SET:
             if (!leg_config_field_in_range(page, field)) {
                 result = LEG_CONFIG_RESULT_RANGE;
                 break;
             }
-            leg_config_t next = st->cfg;
-            next.f[page][field] = value;
-            if (!leg_config_valid(&next)) {
-                result = LEG_CONFIG_RESULT_RANGE;
-                out = st->cfg.f[page][field];
-                break;
-            }
-            calibration_abort(leg);
-            safety_disarm(leg);
-            replace_config(st, &next);
-            result = apply_config(leg, st);
+            result = leg_config_set_fields(leg, page, field, 1u, &value);
             out = st->cfg.f[page][field];
             break;
-        }
         case LEG_CONFIG_OP_SAVE:
             if (page || field || value) {
                 result = LEG_CONFIG_RESULT_FORMAT;

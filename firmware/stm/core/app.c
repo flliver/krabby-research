@@ -9,6 +9,7 @@
 #include "krabby/board_ids.h"
 #include "safety.h"
 #include "telemetry_handler.h"
+#include "usb_console.h"
 
 void app_init(leg_t *leg, board_pins_t *pins) {
     if (leg == NULL) {
@@ -33,6 +34,7 @@ void app_init(leg_t *leg, board_pins_t *pins) {
     calibration_init(leg);
     safety_init(leg);
     leg_config_init(leg);
+    usb_console_init(leg);
 }
 
 void app_tick(leg_t *leg, uint32_t now_ms) {
@@ -51,4 +53,5 @@ void app_tick(leg_t *leg, uint32_t now_ms) {
     calibration_tick(leg, now_ms);
     safety_tick(leg, now_ms);
     telemetry_handler_tick(leg, now_ms);
+    usb_console_tick(leg, now_ms);
 }

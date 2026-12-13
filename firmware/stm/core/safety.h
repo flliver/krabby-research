@@ -20,9 +20,22 @@
  * krabby_sim_set_tick_ms). app_tick() publishes it with safety_set_clock() before it
  * drains RX, so a SET_DUTY is stamped with the tick that processed it. Never wall time.
  *
+ * USB drive owner (plan D6), ported from uno-v0.3 App_Request ARM/DISARM/MOTOR and App_Tick:
+ *   - a USB MOTOR command needs a USB ARM; ARM and MOTOR are refused (BUSY) while a
+ *     SET_DUTY has arrived in the last KRABBY_USB_CAN_HOLDOFF_MS; any SET_DUTY disarms USB.
+ *   - one owner at a time: USB ARM ends the CAN stream's ownership (no CMD_TIMEOUT, so the
+ *     CAN command timeout has nothing left to stop), and a SET_DUTY ends USB's.
+ *   - USB's own watchdog: Denny's, node field 1 (watchdog_timeout x 10 ms) from ARM or the
+ *     last accepted MOTOR, checked in SysTick; it disarms USB and needs an explicit re-ARM.
+ *   - a USB command is a command[] like a SET_DUTY slice, so it goes through the same
+ *     limits, polarity, pot-0/stuck-pot, fault latch, board-error and node-invalid inhibits.
+ *   - USB ARM is refused while the fault latch is set; the latch only clears where it always
+ *     has (safety_on_set_duty, safety_on_config_applied). A latching fault disarms USB.
+ *
  * Interrupt safety: safety_check_timeout() may run from SysTick. All state it
  * touches is volatile, and the main-loop paths that evaluate and write motor
- * outputs run inside krabby_irq_save()/restore() (Denny's race guard).
+ * outputs run inside krabby_irq_save()/restore() (Denny's race guard). The USB
+ * epoch is read from the USB RX interrupt (safety_usb_epoch).
  */
 
 #include <stdbool.h>
@@ -48,9 +61,13 @@
 #define KRABBY_MOTOR_FLAG_DRIVER_FAULT 0x10u
 #define KRABBY_MOTOR_FLAG_POT_STUCK 0x20u
 
+/* D6: a USB ARM or MOTOR is refused while a SET_DUTY arrived less than this long ago. */
+#define KRABBY_USB_CAN_HOLDOFF_MS 1000u
+
 /* Exported copies of the placeholders so host tests read them instead of repeating numbers. */
 extern const uint32_t krabby_pot_stuck_threshold_counts;
 extern const uint32_t krabby_pot_stuck_time_ms;
+extern const uint32_t krabby_usb_can_holdoff_ms;
 
 void safety_init(leg_t *leg);
 /* Publish the core clock for this tick (app_tick does this first). */
@@ -64,7 +81,8 @@ bool safety_check_timeout(leg_t *leg, uint32_t now_ms);
 void safety_tick(leg_t *leg, uint32_t now_ms);
 /* Calibration drive request (logical, -1000..1000); 0 ends it. Ignores travel limits (D5). */
 void safety_set_calibration_drive(leg_t *leg, int motor, int power);
-/* Config write / SAVE / LOAD: commands 0, every motor Hi-Z until the next SET_DUTY. */
+/* Config write / SAVE / LOAD / reboot: commands 0, USB disarmed, every motor Hi-Z until the
+ * next SET_DUTY (or USB ARM + MOTOR). */
 void safety_disarm(leg_t *leg);
 /* After a config apply: clears POT_STUCK and the fault latch; hardware_ok false = DAC failure. */
 void safety_on_config_applied(leg_t *leg, bool hardware_ok);
@@ -82,3 +100,21 @@ int16_t safety_applied(leg_t *leg, int motor);
 uint8_t safety_motor_flags(leg_t *leg, int motor);
 /* Selected feedback (config motor field 1): pot counts or encoder counts. */
 int32_t safety_feedback(leg_t *leg, int motor);
+/* Last command of the current owner (CAN slice or USB MOTOR), logical, raw; 0 when none. */
+int16_t safety_command(leg_t *leg, int motor);
+
+/* ---- USB drive owner (D6). Results are LEG_CONFIG_RESULT_* codes. ---- */
+/* USB ARM: OK, BUSY (SET_DUTY within the hold-off), HARDWARE (node invalid, fault latch,
+ * DAC or board error). Clears the USB timeout, starts its watchdog, outputs stay Hi-Z. */
+unsigned safety_usb_arm(leg_t *leg, uint32_t now_ms);
+/* USB MOTOR (logical, -1000..1000): OK, DISARMED (not armed, or `stale`: the request
+ * started before the current ARM generation), BUSY (SET_DUTY within the hold-off). */
+unsigned safety_usb_motor(leg_t *leg, const int16_t duty[3], bool stale, uint32_t now_ms);
+/* USB DISARM: ends USB ownership (configured safe state). A CAN-owned drive is untouched. */
+void safety_usb_disarm(leg_t *leg);
+bool safety_usb_armed(leg_t *leg);
+/* Set when the USB watchdog disarmed USB; cleared only by a USB ARM (Denny's timed_out). */
+bool safety_usb_timed_out(leg_t *leg);
+/* ARM generation; changes on every USB arm, disarm, timeout and SET_DUTY takeover.
+ * Safe from the USB RX interrupt. */
+uint32_t safety_usb_epoch(leg_t *leg);

@@ -32,3 +32,8 @@ uint16_t read_current_ma(leg_t *leg, int motor);
 void emergency_stop(leg_t *leg);
 uint8_t read_board_errors(leg_t *leg);
 uint32_t leg_now_ms(leg_t *leg);
+/* Raw node switch 0..7 (0 when the board has no node_id hook). */
+uint8_t read_node_switch(leg_t *leg);
+bool read_adc_snapshot(leg_t *leg, board_adc_snapshot_t *out);
+bool read_uid(leg_t *leg, uint32_t uid[3]);
+void board_reboot(leg_t *leg);

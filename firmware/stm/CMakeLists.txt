@@ -11,6 +11,12 @@ set(KRABBY_LEG_FW_GIT_SHA "dev-local" CACHE STRING "Git SHA embedded in NodeStat
 option(KRABBY_STM_BUILD_FIRMWARE "Build MCU app/bootloader targets" OFF)
 option(KRABBY_STM_HOST_LIBRARY "Build host libkrabby_stm_host for sim/tests" OFF)
 
+# The MCU app builds at -Os unless a build type is given (v03merge: the merged image with USB
+# does not fit the 112 KiB app partition at -O0). Cross builds only; host builds keep theirs.
+if(KRABBY_STM_BUILD_FIRMWARE AND CMAKE_CROSSCOMPILING AND NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE MinSizeRel CACHE STRING "MCU app build type (default MinSizeRel: -Os)" FORCE)
+endif()
+
 set(KRABBY_STM_CORE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/core)
 set(KRABBY_STM_DBC_GEN_DIR ${CMAKE_CURRENT_SOURCE_DIR}/dbc/generated)
 
@@ -28,6 +34,7 @@ set(KRABBY_STM_CORE_SOURCES
     ${KRABBY_STM_CORE_DIR}/leg_access.c
     ${KRABBY_STM_CORE_DIR}/safety.c
     ${KRABBY_STM_CORE_DIR}/telemetry_handler.c
+    ${KRABBY_STM_CORE_DIR}/usb_console.c
 )
 
 if(KRABBY_STM_HOST_LIBRARY)
@@ -47,6 +54,7 @@ if(KRABBY_STM_HOST_LIBRARY)
         OUTPUT_NAME krabby_stm_host
         POSITION_INDEPENDENT_CODE ON
     )
+    target_link_libraries(krabby_stm_host PRIVATE m) # logf: USB SENSORS NTC temperature
 endif()
 
 if(KRABBY_STM_BUILD_FIRMWARE)
@@ -67,10 +75,12 @@ if(KRABBY_STM_BUILD_FIRMWARE)
         ${CMAKE_CURRENT_SOURCE_DIR}/include
         ${KRABBY_STM_DBC_GEN_DIR}
     )
+    target_link_libraries(krabby_leg_core PUBLIC m) # logf: USB SENSORS NTC temperature
     set(KRABBY_LEG_BOARD_HW_SOURCES
         ${CMAKE_CURRENT_SOURCE_DIR}/board/board_pins_stm32.c
         ${CMAKE_CURRENT_SOURCE_DIR}/board/can_stm32.c
         ${CMAKE_CURRENT_SOURCE_DIR}/board/stm32_bringup.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/board/usb_cdc_stm32.c
     )
     if(CMAKE_CROSSCOMPILING)
         list(APPEND KRABBY_LEG_BOARD_HW_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/board/stm32_cubemx_init.c)

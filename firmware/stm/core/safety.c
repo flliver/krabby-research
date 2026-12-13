@@ -15,19 +15,25 @@
 
 const uint32_t krabby_pot_stuck_threshold_counts = KRABBY_POT_STUCK_THRESHOLD_COUNTS;
 const uint32_t krabby_pot_stuck_time_ms = KRABBY_POT_STUCK_TIME_MS;
+const uint32_t krabby_usb_can_holdoff_ms = KRABBY_USB_CAN_HOLDOFF_MS;
 
 /*
  * Fields marked volatile are shared with interrupt context (SysTick runs
- * safety_check_timeout, which reads the timestamp, commands and latches and
- * writes the outputs; it also aborts a calibration drive). The stuck-pot
- * fields are touched only from the main loop.
+ * safety_check_timeout, which reads the timestamps, commands and latches and
+ * writes the outputs; it also aborts a calibration drive; the USB RX interrupt
+ * reads usb_epoch). The stuck-pot fields are touched only from the main loop.
  */
 typedef struct {
-    volatile int16_t command[3];     /* last SET_DUTY slice, logical, raw */
+    volatile int16_t command[3];     /* current owner's command (SET_DUTY slice or USB MOTOR) */
     volatile int16_t applied[3];     /* logical duty last sent (after limits/inhibits) */
     volatile uint32_t clock_ms;      /* core clock: now_ms of the current app_tick */
     volatile uint32_t last_cmd_ms;   /* clock_ms of the last valid SET_DUTY */
-    volatile bool cmd_live;          /* a SET_DUTY arrived since boot / timeout / disarm */
+    volatile bool cmd_live;          /* CAN owns: a SET_DUTY arrived since boot / timeout / disarm */
+    volatile bool set_duty_seen;     /* any SET_DUTY since boot (last_cmd_ms is meaningful) */
+    volatile bool usb_armed;         /* USB owns (D6); never together with cmd_live */
+    volatile bool usb_timed_out;     /* Denny's timed_out: the USB watchdog fired; ARM clears */
+    volatile uint32_t usb_last_ms;   /* USB ARM or last accepted USB MOTOR */
+    volatile uint32_t usb_epoch;     /* Denny's command_epoch */
     volatile bool cmd_timeout;       /* STATUS CMD_TIMEOUT */
     volatile bool idle_configured;   /* zero duty uses the configured safe state, else Hi-Z */
     volatile bool fault_latched;     /* STATUS FAULT_LATCHED */
@@ -109,7 +115,24 @@ static int16_t desired(const safety_state_t *st, int motor) {
     if (st->cal_active[motor]) {
         return st->cal_drive[motor];
     }
-    return st->cmd_live ? st->command[motor] : 0;
+    return (st->cmd_live || st->usb_armed) ? st->command[motor] : 0;
+}
+
+/* Denny's disarm() for the USB owner (app_service.c:148-155): new ARM generation, commands
+ * 0. The caller re-applies the outputs. */
+static void usb_release(safety_state_t *st) {
+    if (st->usb_armed) {
+        st->usb_armed = false;
+        for (int motor = 0; motor < 3; motor++) {
+            st->command[motor] = 0;
+        }
+    }
+    st->usb_epoch++;
+}
+
+/* D6 hold-off: a SET_DUTY arrived less than KRABBY_USB_CAN_HOLDOFF_MS ago. */
+static bool can_holdoff(const safety_state_t *st, uint32_t now_ms) {
+    return st->set_duty_seen && (uint32_t)(now_ms - st->last_cmd_ms) < KRABBY_USB_CAN_HOLDOFF_MS;
 }
 
 /* Logical duty after inhibits and travel limits (Denny's motor_poll order: limits on the
@@ -187,8 +210,13 @@ void safety_on_set_duty(leg_t *leg, const int16_t duty[3], uint32_t now_ms) {
         return;
     }
     const uint32_t mask = krabby_irq_save();
+    /* D6: any SET_DUTY disarms USB; CAN takes over from here. */
+    if (st->usb_armed) {
+        usb_release(st);
+    }
     /* Timer refresh and commands publish together, so SysTick never expires in between. */
     st->last_cmd_ms = now_ms;
+    st->set_duty_seen = true;
     st->cmd_live = true;
     st->cmd_timeout = false;
     st->idle_configured = true;
@@ -256,6 +284,16 @@ bool safety_check_timeout(leg_t *leg, uint32_t now_ms) {
         }
         fired = true;
     }
+    /* Denny's App_Tick (app_service.c:156-162) for the USB owner: timed_out, disarm(0). */
+    if (st->usb_armed && (uint32_t)(now_ms - st->usb_last_ms) >= timeout_ms) {
+        usb_release(st);
+        st->usb_timed_out = true;
+        st->idle_configured = true;
+        for (int motor = 0; motor < 3; motor++) {
+            drive(leg, st, motor, 0);
+        }
+        fired = true;
+    }
     krabby_irq_restore(mask);
     return fired;
 }
@@ -263,6 +301,10 @@ bool safety_check_timeout(leg_t *leg, uint32_t now_ms) {
 static void latch_fault(leg_t *leg, safety_state_t *st) {
     st->fault_latched = true;
     calibration_abort(leg);
+    /* Denny's motor_poll: a driver fault disarms (USB needs a fresh ARM, refused while latched). */
+    if (st->usb_armed) {
+        usb_release(st);
+    }
 }
 
 /* D4: pot motors only, limits on or off, calibration included. */
@@ -338,6 +380,7 @@ void safety_disarm(leg_t *leg) {
         return;
     }
     const uint32_t mask = krabby_irq_save();
+    usb_release(st);
     st->cmd_live = false;
     st->idle_configured = false;
     for (int motor = 0; motor < 3; motor++) {
@@ -441,4 +484,105 @@ uint8_t safety_motor_flags(leg_t *leg, int motor) {
         flags |= KRABBY_MOTOR_FLAG_POT_STUCK;
     }
     return flags;
+}
+
+int16_t safety_command(leg_t *leg, int motor) {
+    safety_state_t *st = state_for(leg);
+    if (st == NULL || motor < 0 || motor > 2 || !(st->cmd_live || st->usb_armed)) {
+        return 0;
+    }
+    return st->command[motor];
+}
+
+/* ---- USB drive owner (D6) ---- */
+
+/* App_Request op 9 ARM (app_service.c:494-517). Denny re-runs dac_setup and refuses on
+ * hw_error/sensor_error; here the DAC result of the last config apply (hw_error) and the
+ * board errors stand in, plus the merged refusals: node invalid, the fault latch and the
+ * SET_DUTY hold-off. ARM alone stays Hi-Z (idle_configured false) until a MOTOR arrives. */
+unsigned safety_usb_arm(leg_t *leg, uint32_t now_ms) {
+    safety_state_t *st = state_for(leg);
+    if (st == NULL || safety_node_invalid(leg)) {
+        return LEG_CONFIG_RESULT_HARDWARE;
+    }
+    unsigned result = LEG_CONFIG_RESULT_OK;
+    const uint32_t mask = krabby_irq_save();
+    if (can_holdoff(st, now_ms)) {
+        result = LEG_CONFIG_RESULT_BUSY;
+    } else if (st->fault_latched || st->hw_error || read_board_errors(leg) != 0u) {
+        result = LEG_CONFIG_RESULT_HARDWARE;
+    } else {
+        calibration_abort(leg);
+        usb_release(st);
+        /* One owner: the CAN stream (if any) ends here without a CMD_TIMEOUT, so the CAN
+         * command timeout can never zero the USB-armed drive. */
+        st->cmd_live = false;
+        for (int motor = 0; motor < 3; motor++) {
+            st->command[motor] = 0;
+        }
+        st->idle_configured = false;
+        /* Publish the ARM boundary atomically (app_service.c:506-516). */
+        st->usb_timed_out = false;
+        st->usb_last_ms = now_ms;
+        st->usb_armed = true;
+        apply_all(leg, st);
+    }
+    krabby_irq_restore(mask);
+    return result;
+}
+
+/* App_Request op 11 MOTOR (app_service.c:521-547): validation and timer refresh are atomic
+ * with respect to SysTick. Denny's fresh_command becomes idle_configured: a zero command
+ * then follows the configured safe state. */
+unsigned safety_usb_motor(leg_t *leg, const int16_t duty[3], bool stale, uint32_t now_ms) {
+    safety_state_t *st = state_for(leg);
+    if (st == NULL || duty == NULL) {
+        return LEG_CONFIG_RESULT_DISARMED;
+    }
+    unsigned result = LEG_CONFIG_RESULT_OK;
+    const uint32_t mask = krabby_irq_save();
+    if (!st->usb_armed || stale || safety_node_invalid(leg)) {
+        result = LEG_CONFIG_RESULT_DISARMED;
+    } else if (can_holdoff(st, now_ms)) {
+        result = LEG_CONFIG_RESULT_BUSY;
+    } else {
+        st->usb_last_ms = now_ms;
+        st->idle_configured = true;
+        for (int motor = 0; motor < 3; motor++) {
+            st->command[motor] = clamp_duty(duty[motor]);
+        }
+        apply_all(leg, st);
+    }
+    krabby_irq_restore(mask);
+    return result;
+}
+
+/* App_Request op 10 DISARM (app_service.c:518-520, disarm(0)): safe policy, not forced Hi-Z. */
+void safety_usb_disarm(leg_t *leg) {
+    safety_state_t *st = state_for(leg);
+    if (st == NULL) {
+        return;
+    }
+    const uint32_t mask = krabby_irq_save();
+    if (st->usb_armed) {
+        st->idle_configured = true;
+    }
+    usb_release(st);
+    apply_all(leg, st);
+    krabby_irq_restore(mask);
+}
+
+bool safety_usb_armed(leg_t *leg) {
+    safety_state_t *st = state_for(leg);
+    return st != NULL && st->usb_armed;
+}
+
+bool safety_usb_timed_out(leg_t *leg) {
+    safety_state_t *st = state_for(leg);
+    return st != NULL && st->usb_timed_out;
+}
+
+uint32_t safety_usb_epoch(leg_t *leg) {
+    safety_state_t *st = state_for(leg);
+    return st == NULL ? 0u : st->usb_epoch;
 }

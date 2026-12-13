@@ -11,6 +11,7 @@
  *   - IPROPI current in mA:                                  sensor_payload :397-398
  *   - config page erase/program:                             save_config :258-297
  *   - node switch:                                           App/Src/board.c Board_GetNodeId
+ *   - USB console ADC snapshot, UID, reboot (plan D6):       sensor_payload, App_Request :435-440, App_Poll :755-758
  *
  * Interrupt sharing (-Os): core's safety_check_timeout runs from SysTick and calls
  * set_safe_state/send_pwm here; the fault handlers and the XCP re-entry call
@@ -39,7 +40,6 @@
 #include <stdint.h>
 
 #define KRABBY_STM_JOINTS 3U
-#define KRABBY_ADC_CHANNELS 8U
 /* Denny: 2 ms asleep before a new phase, 2 ms after wake before PWM or fault qualification. */
 #define KRABBY_WAKE_MS 2U
 /* ADC rank order (CubeMX MX_ADC1/2_Init, identical in uno-v0.3/Src/main.c and
@@ -621,6 +621,33 @@ static uint8_t stm32_board_errors(board_pins_t *self) {
     return (uint8_t)(s_hw->errors | (s_hw->sensor_error ? KRABBY_BOARD_ERROR_SENSOR : 0U));
 }
 
+/* USB SENSORS/STATUS (sensor_payload :364-400, status_payload :359-360): the latest raw and
+ * filtered ADC channels and the sample counters. Main loop only, like adc_sample. */
+static bool stm32_read_adc(board_pins_t *self, board_adc_snapshot_t *out) {
+    (void)self;
+    memcpy(out->raw, s_hw->raw_adc, sizeof(out->raw));
+    memcpy(out->filtered, s_hw->filtered, sizeof(out->filtered));
+    out->samples = s_hw->adc_samples;
+    out->errors = s_hw->adc_errors;
+    return true;
+}
+
+/* App_Request op 14 (:435-440): factory 96-bit silicon identifier. */
+static bool stm32_read_uid(board_pins_t *self, uint32_t uid[3]) {
+    (void)self;
+    uid[0] = HAL_GetUIDw0();
+    uid[1] = HAL_GetUIDw1();
+    uid[2] = HAL_GetUIDw2();
+    return true;
+}
+
+/* App_Poll (:755-758): every driver asleep, then reset. */
+static void stm32_reboot(board_pins_t *self) {
+    (void)self;
+    board_stm32_emergency_sleep();
+    NVIC_SystemReset();
+}
+
 void board_pins_stm32_poll(leg_t *leg) {
     const uint32_t now = HAL_GetTick();
     if (now != s_hw->last_sample_ms) {
@@ -648,6 +675,9 @@ board_pins_t *board_pins_stm32(void) {
     base->read_current_ma = stm32_read_current_ma;
     base->emergency_stop = stm32_emergency_stop;
     base->board_errors = stm32_board_errors;
+    base->read_adc = stm32_read_adc;
+    base->read_uid = stm32_read_uid;
+    base->reboot = stm32_reboot;
     return base;
 }
 

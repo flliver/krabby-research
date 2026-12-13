@@ -66,6 +66,17 @@ def load_stm_host_lib() -> ctypes.CDLL:
         "calibration_active": ([LEG_P], ctypes.c_bool),
         "safety_node_invalid": ([LEG_P], ctypes.c_bool),
         "safety_pot_stuck": ([LEG_P, ctypes.c_int], ctypes.c_bool),
+        "safety_usb_epoch": ([LEG_P], ctypes.c_uint32),
+        "usb_console_line": (
+            [LEG_P, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_size_t, ctypes.c_uint32, ctypes.c_uint32],
+            ctypes.c_uint,
+        ),
+        "usb_console_rx_byte": (
+            [LEG_P, ctypes.c_uint8, ctypes.c_uint32, ctypes.c_char_p, ctypes.c_size_t, ctypes.c_uint32],
+            ctypes.c_uint,
+        ),
+        "usb_console_rx_overflow": ([LEG_P], None),
+        "krabby_sim_reboot_count": ([ctypes.c_void_p], ctypes.c_uint32),
     }
     for name, (argtypes, restype) in sigs.items():
         fn = getattr(lib, name)
@@ -252,3 +263,41 @@ class Board:
 
     def last_write_hiz(self) -> bool:
         return bool(self.lib.krabby_sim_config_last_write_hiz(self.pins))
+
+    # ---- USB console (core/usb_console.c, as the board's CDC poll drives it) ----
+    USB_RESPONSE_MAX = 320
+
+    def usb_epoch(self) -> int:
+        return int(self.lib.safety_usb_epoch(ctypes.byref(self.leg)))
+
+    def usb(self, line: str, *, epoch: int | None = None) -> str:
+        """One complete text line at the current sim time; `epoch` = the ARM generation the
+        line's first byte was stamped with (default: current, i.e. not stale)."""
+        self._sync_clock()
+        out = ctypes.create_string_buffer(self.USB_RESPONSE_MAX)
+        buf = ctypes.create_string_buffer(line.encode("ascii"), 256)
+        stamp = self.usb_epoch() if epoch is None else epoch
+        n = self.lib.usb_console_line(ctypes.byref(self.leg), buf, out, len(out), stamp, self.now)
+        return out.raw[:n].decode("ascii")
+
+    def usb_bytes(self, data: bytes) -> list[str]:
+        """Feed raw received bytes one at a time; return every reply produced."""
+        self._sync_clock()
+        replies = []
+        out = ctypes.create_string_buffer(self.USB_RESPONSE_MAX)
+        for byte in data:
+            n = self.lib.usb_console_rx_byte(
+                ctypes.byref(self.leg), byte, self.usb_epoch(), out, len(out), self.now
+            )
+            if n:
+                replies.append(out.raw[:n].decode("ascii"))
+        return replies
+
+    def app(self, packet: bytes, *, epoch: int | None = None) -> bytes:
+        """`app <hex>`: one raw request; returns the decoded response bytes."""
+        reply = self.usb("app " + packet.hex(), epoch=epoch)
+        assert reply.startswith("APP ") and reply.endswith("\r\n"), reply
+        return bytes.fromhex(reply[4:-2])
+
+    def reboot_count(self) -> int:
+        return int(self.lib.krabby_sim_reboot_count(self.pins))

@@ -21,6 +21,7 @@ typedef struct {
     uint8_t config_page[KRABBY_CONFIG_PAGE_BYTES];
     uint32_t config_writes;
     bool config_last_write_hiz;
+    uint32_t reboots; /* USB REBOOT_NOW resets requested (the sim does not reset itself) */
 } isaac_pins_t;
 
 static isaac_pins_t s_pins[KRABBY_ISAAC_NODES];
@@ -177,6 +178,38 @@ static uint8_t isaac_board_errors(board_pins_t *self) {
     return ((isaac_pins_t *)self)->board_errors;
 }
 
+/* The sim's ADC model: raw = filtered; pot channels carry the sim pot, IPROPI channels the
+ * code the board would read for the sim current (inverse of the board's mA conversion);
+ * NTC and VBUS read 0. One sample group per sim millisecond, no errors. */
+static bool isaac_read_adc(board_pins_t *self, board_adc_snapshot_t *out) {
+    isaac_pins_t *isaac = (isaac_pins_t *)self;
+    memset(out, 0, sizeof(*out));
+    for (int m = 0; m < KRABBY_ISAACS_JOINTS; m++) {
+        const uint64_t ipropi = (uint64_t)isaac->current_ma[m] * 4095u * 1430u * 212u / (3300u * 1000000u);
+        out->raw[KRABBY_ADC_CH_IPROPI(m)] = (uint16_t)(ipropi > 4095u ? 4095u : ipropi);
+        out->raw[KRABBY_ADC_CH_POT(m)] = isaac->pot[m];
+    }
+    memcpy(out->filtered, out->raw, sizeof(out->filtered));
+    out->samples = (uint32_t)s_sim_tick_ms;
+    return true;
+}
+
+/* A fixed per-switch identity for the sim twin (no silicon): "KRAB", "SIM\0", node. */
+static bool isaac_read_uid(board_pins_t *self, uint32_t uid[3]) {
+    isaac_pins_t *isaac = (isaac_pins_t *)self;
+    uid[0] = 0x4B524142u;
+    uid[1] = 0x53494D00u;
+    uid[2] = isaac->node_id;
+    return true;
+}
+
+static void isaac_reboot(board_pins_t *self) {
+    isaac_pins_t *isaac = (isaac_pins_t *)self;
+    memset(isaac->duty, 0, sizeof(isaac->duty));
+    memset(isaac->brake, 0, sizeof(isaac->brake));
+    isaac->reboots++;
+}
+
 static void bind_isaac_vtable(isaac_pins_t *isaac) {
     isaac->base.init = isaac_init;
     isaac->base.node_id = isaac_node_id;
@@ -193,6 +226,9 @@ static void bind_isaac_vtable(isaac_pins_t *isaac) {
     isaac->base.read_current_ma = isaac_read_current_ma;
     isaac->base.emergency_stop = isaac_emergency_stop;
     isaac->base.board_errors = isaac_board_errors;
+    isaac->base.read_adc = isaac_read_adc;
+    isaac->base.read_uid = isaac_read_uid;
+    isaac->base.reboot = isaac_reboot;
 }
 
 board_pins_t *board_pins_isaac_create(uint8_t node_id) {
@@ -287,4 +323,9 @@ uint32_t krabby_sim_config_write_count(board_pins_t *pins) {
 int krabby_sim_config_last_write_hiz(board_pins_t *pins) {
     isaac_pins_t *isaac = pins_of(pins);
     return isaac != NULL && isaac->config_last_write_hiz ? 1 : 0;
+}
+
+uint32_t krabby_sim_reboot_count(board_pins_t *pins) {
+    isaac_pins_t *isaac = pins_of(pins);
+    return isaac == NULL ? 0u : isaac->reboots;
 }

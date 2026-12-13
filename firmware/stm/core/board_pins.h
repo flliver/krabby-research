@@ -15,6 +15,21 @@ extern const uint32_t krabby_board_error_output;
 
 typedef struct board_pins board_pins_t;
 
+/* ADC channel order of the v0.3 board (uno-v0.3 adc_sample and the USB SENSORS payload):
+ * 0..2 M1..M3 IPROPI, 3 NTC, 4 VBUS, 5..7 M1..M3 pot. */
+#define KRABBY_ADC_CHANNELS 8u
+#define KRABBY_ADC_CH_IPROPI(m) (m)
+#define KRABBY_ADC_CH_NTC 3u
+#define KRABBY_ADC_CH_VBUS 4u
+#define KRABBY_ADC_CH_POT(m) (5u + (m))
+
+typedef struct {
+    uint16_t raw[KRABBY_ADC_CHANNELS];
+    uint16_t filtered[KRABBY_ADC_CHANNELS];
+    uint32_t samples; /* completed sample groups */
+    uint32_t errors;  /* failed sample groups */
+} board_adc_snapshot_t;
+
 /*
  * Hardware seam. Joints are wire-numbered 1..3. Core applies travel limits and
  * output_reversed before send_pwm, so `direction` here is the electrical PH level.
@@ -43,6 +58,11 @@ struct board_pins {
     void (*emergency_stop)(board_pins_t *self);
     /* KRABBY_BOARD_ERROR_* flags; any of them keeps every motor off (Hi-Z). */
     uint8_t (*board_errors)(board_pins_t *self);
+    /* USB console (plan D6): ADC snapshot for STATUS/SENSORS, the 96-bit silicon UID, and a
+     * reset (every driver asleep first). Core calls reboot only after its reply delay. */
+    bool (*read_adc)(board_pins_t *self, board_adc_snapshot_t *out);
+    bool (*read_uid)(board_pins_t *self, uint32_t uid[3]);
+    void (*reboot)(board_pins_t *self);
 };
 
 /* board/board_pins_stm32.c — MCU build */

@@ -23,4 +23,7 @@ uint32_t krabby_sim_config_write_count(board_pins_t *pins);
 /* 1 when every joint was Hi-Z with zero duty at the last page write. */
 int krabby_sim_config_last_write_hiz(board_pins_t *pins);
 
+/* Resets the USB console's REBOOT_NOW requested from these pins. */
+uint32_t krabby_sim_reboot_count(board_pins_t *pins);
+
 int board_pins_isaac_slot(const board_pins_t *pins);

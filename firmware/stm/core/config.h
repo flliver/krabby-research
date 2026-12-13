@@ -103,7 +103,12 @@ const leg_config_t *leg_config(leg_t *leg);
 int32_t leg_config_field(leg_t *leg, unsigned page, unsigned field);
 bool leg_config_no_config(leg_t *leg);
 uint16_t leg_config_dac_code(leg_t *leg, int motor);
-/* One CONFIG_REQUEST (CAN; USB later). Returns a result code; *value_out for the reply. */
+/* SET `count` consecutive fields of one page: the whole prospective dataset must be valid
+ * (else RANGE, nothing changes); then calibration abort, disarm and apply. */
+unsigned leg_config_set_fields(leg_t *leg, unsigned page, unsigned first, unsigned count,
+                               const int32_t *values);
+/* One CONFIG_REQUEST (CAN, or a USB request mapped onto it). Returns a result code;
+ * *value_out for the reply. */
 unsigned leg_config_request(leg_t *leg, unsigned op, unsigned page, unsigned field, int32_t value,
                             int32_t *value_out);
 /* End of calibration: set motor fields 7/8 in RAM, then SAVE under the SAVE rule.
