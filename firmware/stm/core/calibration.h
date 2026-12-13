@@ -12,8 +12,11 @@
 
 /* Stall rule (D5): the selected feedback (config motor field 1) moved less than its threshold
  * for KRABBY_CAL_STALL_WINDOW_MS. */
-#define KRABBY_CAL_STALL_POT_COUNTS 8     /* PLACEHOLDER: set from step-0b DATA */
-#define KRABBY_CAL_STALL_ENCODER_COUNTS 2 /* PLACEHOLDER: set from step-0b DATA */
+/* Step-0b bench DATA (2026-12-13): the slowest measured rates at drive 20 are ~9 pot counts
+ * (SLA08) and ~19 encoder counts (YH8, vref 1000) per 250 ms; the 0.6 calibration drive gives
+ * ~82 encoder counts per 250 ms. */
+#define KRABBY_CAL_STALL_POT_COUNTS 8
+#define KRABBY_CAL_STALL_ENCODER_COUNTS 2
 #define KRABBY_CAL_STALL_WINDOW_MS 250u
 /* Each phase (extend, retract) aborts the calibration if it has not stalled by then. */
 #define KRABBY_CAL_PHASE_TIMEOUT_MS 10000u

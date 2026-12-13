@@ -91,7 +91,7 @@ def exported_u32(lib: ctypes.CDLL, name: str) -> int:
 
 
 def placeholder(lib: ctypes.CDLL, name: str) -> int:
-    """A compiled PLACEHOLDER constant (step-0b DATA) exported by core/."""
+    """A compiled bench constant (step-0b DATA) exported by core/."""
     return exported_u32(lib, name)
 
 

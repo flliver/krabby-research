@@ -1,6 +1,6 @@
 """Drive safety in core/ (plan D2, D4, D8) through libkrabby_stm_host on the sim clock.
 
-Placeholder values (stuck-pot threshold and time) are read from the library's exported
+Bench constants (stuck-pot threshold and time, step-0b DATA) are read from the library's exported
 constants, never repeated here.
 """
 

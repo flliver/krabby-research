@@ -51,8 +51,11 @@
 
 /* Stuck-pot latch (D4): an extend duty applied this long while the filtered pot stays
  * at or below the threshold stops the motor and latches POT_STUCK. */
-#define KRABBY_POT_STUCK_THRESHOLD_COUNTS 8u /* PLACEHOLDER: set from step-0b DATA */
-#define KRABBY_POT_STUCK_TIME_MS 1000u       /* PLACEHOLDER: set from step-0b DATA */
+/* Step-0b bench DATA (2026-12-13, SLA08 at vref 1000): the unplugged pot holds at exactly 0
+ * (threshold 0; a healthy SLA08 rests at 2 at full retract); lift at the lowest jog duty is
+ * <= 0.5 s, so 2x lift is under the 1 s floor. */
+#define KRABBY_POT_STUCK_THRESHOLD_COUNTS 0u
+#define KRABBY_POT_STUCK_TIME_MS 1000u
 
 /* A pot reading at or above this is invalid (railed / disconnected). */
 #define KRABBY_POT_INVALID_COUNTS 4095u
@@ -70,7 +73,7 @@
 /* D6: a USB ARM or MOTOR is refused while a SET_DUTY arrived less than this long ago. */
 #define KRABBY_USB_CAN_HOLDOFF_MS 1000u
 
-/* Exported copies of the placeholders so host tests read them instead of repeating numbers. */
+/* Exported copies of the bench constants so host tests read them instead of repeating numbers. */
 extern const uint32_t krabby_pot_stuck_threshold_counts;
 extern const uint32_t krabby_pot_stuck_time_ms;
 extern const uint32_t krabby_usb_can_holdoff_ms;

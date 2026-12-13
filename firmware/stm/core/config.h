@@ -28,7 +28,8 @@
 #define LEG_CONFIG_PAGE_ALL 255u
 
 /* Compiled current_vref_mv default for every motor; each actuator's value is SET and SAVEd
- * per board. PLACEHOLDER: set from step-0b DATA (M2 vref; Nick: stays 100 mV for now). */
+ * per board (D3). Step-0b DATA (2026-12-13): the YH8 on M2 needs >= 200 mV to move and was
+ * measured at 1000 mV; set that per board with SET + SAVE, the compiled default stays 100. */
 #define LEG_CONFIG_DEFAULT_VREF_MV 100
 
 /* Node page fields. */
@@ -82,7 +83,7 @@ typedef struct {
     int32_t f[LEG_CONFIG_PAGES][LEG_CONFIG_FIELDS];
 } leg_config_t;
 
-/* Exported copy of the placeholder so host tests read it instead of repeating the number. */
+/* Exported copy of the default so host tests read it instead of repeating the number. */
 extern const int32_t leg_config_default_vref_mv;
 
 /* ---- Pure functions (no leg state; host tests call them through ctypes). ---- */

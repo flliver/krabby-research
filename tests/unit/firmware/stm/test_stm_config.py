@@ -42,7 +42,7 @@ OUTPUT_REVERSED = 12
 NORMALIZED_LIMITS = 13
 
 # Compiled defaults, as documented in APPLICATION_PROTOCOL.md "Configuration schema 4",
-# except current_vref_mv, which is a step-0b placeholder read from the library.
+# except current_vref_mv, which is read from the library (D3).
 DOC_DEFAULT_NODE = [0, 25, 0, 3, 0, 10000, 10000, 25000, 0, 0, 0, 0, 0, 0]
 DOC_DEFAULT_MOTOR = [0, 0, 0, 0, None, 0, 4095, 0, 4095, 3, 0, 0, 0, 0]
 
