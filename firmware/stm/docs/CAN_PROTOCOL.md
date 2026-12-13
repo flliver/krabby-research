@@ -13,7 +13,7 @@ CAN-FD link between the host and six leg controller nodes (three joints each).
 
 ## Critical points
 
-- **Link:** CAN-FD, up to **64-byte** payload; **BRS** on data phase.
+- **Link:** CAN-FD, up to **64-byte** payload, 1 Mbit/s arbitration / 5 Mbit/s data. The boards send with **BRS** and accept FD frames with or without it; the host sends with BRS unless `KRABBY_CAN_BRS=0` (`HOST_INTEGRATION.md`).
 - **Bit timing:** **1 Mbit/s** arbitration, **5 Mbit/s** data (`can_setup_orin.sh`, `python-can` `fd=True`, FDCAN2 on board).
 - **IDs:** **11-bit standard** only; numeric table below matches `krabby.dbc` and `ids.py`.
 - **Topology:** three legs daisy-chained per bus; **120 Ω** at each bus end.

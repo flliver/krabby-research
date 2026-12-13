@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import time
 from unittest import mock
 
@@ -127,6 +128,7 @@ def _duty_args(**overrides) -> argparse.Namespace:
 
 
 def test_cmd_duty_once_sends_one_fd_frame(monkeypatch) -> None:
+    monkeypatch.delenv("KRABBY_CAN_BRS", raising=False)
     captured, opened = _fake_bus_env(monkeypatch)
     assert cli_stm.cmd_duty(_duty_args(once=True)) == 0
     assert opened == ["vcan0"]
@@ -138,6 +140,23 @@ def test_cmd_duty_once_sends_one_fd_frame(monkeypatch) -> None:
     assert msg.is_extended_id is False
     assert len(msg.data) == 36
     assert msg.data == (500).to_bytes(2, "little", signed=True) + b"\x00" * 34
+
+
+def test_no_brs_flag_sends_frames_without_the_data_phase(monkeypatch) -> None:
+    """--no-brs (before the subcommand) = KRABBY_CAN_BRS=0 for this process (Orin mttcan)."""
+    monkeypatch.setenv("KRABBY_CAN_BRS", "1")  # registers the var so teardown restores it
+    captured, _opened = _fake_bus_env(monkeypatch)
+    assert main(["--no-brs", "--virtual", "duty", "1", "0.5", "0", "0", "--once"]) == 0
+    assert os.environ["KRABBY_CAN_BRS"] == "0"
+    (msg,) = captured
+    assert msg.bitrate_switch is False
+    assert msg.is_fd is True
+    assert msg.is_extended_id is False
+
+
+def test_no_brs_flag_parses_before_the_subcommand() -> None:
+    assert _build_parser().parse_args(["--no-brs", "status", "1"]).no_brs is True
+    assert _build_parser().parse_args(["status", "1"]).no_brs is False
 
 
 def test_cmd_duty_streams_at_50_hz_and_closes_with_zero(monkeypatch) -> None:

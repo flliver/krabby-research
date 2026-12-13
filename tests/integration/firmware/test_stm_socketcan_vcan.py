@@ -57,8 +57,12 @@ def vcan_up():
     )
 
 
-def test_sdk_set_duty_tx_on_socketcan_vcan(vcan_up: str) -> None:
+@pytest.mark.parametrize("brs", [True, False], ids=["brs_on", "brs_off"])
+def test_sdk_set_duty_tx_on_socketcan_vcan(vcan_up: str, monkeypatch, brs: bool) -> None:
+    """KRABBY_CAN_BRS=0 (Orin mttcan) clears BRS on the wire; IDs stay 11-bit either way."""
     import can
+
+    monkeypatch.setenv("KRABBY_CAN_BRS", "1" if brs else "0")
 
     rx = can.interface.Bus(
         channel=vcan_up,
@@ -85,7 +89,7 @@ def test_sdk_set_duty_tx_on_socketcan_vcan(vcan_up: str) -> None:
     assert received, f"no frames on {vcan_up}"
     msg = next(m for m in received if m.arbitration_id == ids.set_duty_can_id())
     assert msg.is_fd is True
-    assert msg.bitrate_switch is True
+    assert msg.bitrate_switch is brs
     assert msg.is_extended_id is False  # the boards filter 11-bit standard IDs
     # SocketCAN FD may pad msg.data to the next DLC bucket (e.g. 48); krabby.dbc SET_DUTY is 36 bytes.
     payload = bytes(msg.data)[:SET_DUTY_LENGTH]

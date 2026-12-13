@@ -18,6 +18,14 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Use vcan0 (sim boards) instead of can0+can1.",
     )
+    parser.add_argument(
+        "--no-brs",
+        action="store_true",
+        help=(
+            "Send CAN-FD frames without the 5 Mbit/s data phase (same as KRABBY_CAN_BRS=0), "
+            "for a controller that cannot send it, such as the Orin's built-in mttcan."
+        ),
+    )
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_duty = sub.add_parser(
@@ -156,6 +164,10 @@ def _build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
+    if args.no_brs:
+        import os
+
+        os.environ["KRABBY_CAN_BRS"] = "0"
     handler = cli_stm._COMMANDS.get(args.command)
     if handler is None:
         parser.error(f"unknown command {args.command!r}")

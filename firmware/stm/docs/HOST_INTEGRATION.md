@@ -17,7 +17,7 @@ Python package layout, **`krabby-firmware-stm`** CLI, and CAN SDK on the Orin or
 - **Two stacks:** default **USB Mega**; leg path via **`krabby-firmware-stm`** or **`krabby-firmware --stm`** when unified entry ships.
 - **DBC:** `firmware/stm/dbc/krabby.dbc` only.
 - **Connect:**
-  - Robot: **`can0`** + **`can1`**, CAN-FD **1M/5M**, BRS.
+  - Robot: **`can0`** + **`can1`**, CAN-FD **1M/5M**. Host TX uses BRS unless `KRABBY_CAN_BRS=0` (CLI `--no-brs`): the Orin's built-in mttcan cannot send a 5 Mbit/s data phase (bus-off even with TDC), so it needs BRS off; the MCP2518FD can keep it on. Either way bring the link up with `dbitrate 5000000 fd on`, because the boards send with BRS.
   - Sim: **`vcan0`**, MTU **72**, `virtual=True`.
 - **SDK:** `set_duty(leg, j1, j2, j3)` / `set_duties(18 values)` → one **`SET_DUTY`** per TX on **each** open bus; background thread decodes **`TELEMETRY_*`**, **`STATUS_*`**, **`CONFIG_REPLY_*`** and **`BOARD_INFO_*`**. A board stops 250 ms after the last `SET_DUTY`, so a caller must resend at 50 Hz (`stream_duty`) for as long as it wants motion.
 - **CLI:**
@@ -26,6 +26,7 @@ Python package layout, **`krabby-firmware-stm`** CLI, and CAN SDK on the Orin or
   - `config get|set|save|load|defaults`, `status`, `clear-fault`
   - `telemetry`
   - `--virtual` — `vcan0` / sim boards
+  - `--no-brs` — send without the 5 Mbit/s data phase (Orin mttcan)
   - usage and outputs: `LEG_BOARD_CONTROL.md`
 - **Known limitation:** `firmware/gui/stm_adapter.py` still sends one-shot duties and an unsupervised `CALIBRATE`. The merged firmware stops 250 ms after the last `SET_DUTY` and calibration needs a live `SET_DUTY` stream, so that adapter needs a 50 Hz resend (and zero keep-alives during calibration) before it can drive the merged firmware. Not done yet.
 - **CLI still to wire:** `show`, host `provision`, `update` (OpenBLT), `sweep_18_joints` — see `FLASH.md`, `PROVISIONING.md`.
@@ -47,6 +48,7 @@ Python package layout, **`krabby-firmware-stm`** CLI, and CAN SDK on the Orin or
 | `KRABBY_MCU_STM` | `1` → CAN SDK in HAL/GUI when wired |
 | `KRABBY_CAN_IFACES` | Robot: `can0,can1` |
 | `KRABBY_CAN_IFACE` | Single iface / `vcan0` |
+| `KRABBY_CAN_BRS` | Host TX bit-rate switch; `0` / `off` / `false` sends FD frames at 1 Mbit/s throughout (default on) |
 
 ## Reference
 
