@@ -1,0 +1,509 @@
+"""Drive safety in core/ (plan D2, D4, D8) through libkrabby_stm_host on the sim clock.
+
+Placeholder values (stuck-pot threshold and time) are read from the library's exported
+constants, never repeated here.
+"""
+
+from __future__ import annotations
+
+import ctypes
+
+import pytest
+
+from firmware.stm import codec, ids
+
+from tests.unit.firmware.stm.stm_host_harness import Board, load_stm_host_lib, placeholder
+
+WATCHDOG_TIMEOUT = 1
+TELEMETRY_MS = 2
+FEEDBACK_SOURCE = 1
+CURRENT_VREF_MV = 4
+LOWER_LIMIT = 5
+UPPER_LIMIT = 6
+CALIBRATION_MIN = 7
+CALIBRATION_MAX = 8
+SAFE_STATE = 10
+TRAVEL_LIMITS = 11
+OUTPUT_REVERSED = 12
+NORMALIZED_LIMITS = 13
+
+SET_DUTY_PERIOD_MS = 50  # host stream rate (20 Hz), well inside the default timeout
+
+
+@pytest.fixture(scope="module")
+def lib():
+    return load_stm_host_lib()
+
+
+@pytest.fixture(scope="module")
+def stuck(lib) -> tuple[int, int]:
+    return (
+        placeholder(lib, "krabby_pot_stuck_threshold_counts"),
+        placeholder(lib, "krabby_pot_stuck_time_ms"),
+    )
+
+
+def timeout_ms(board: Board) -> int:
+    return board.get(0, WATCHDOG_TIMEOUT) * 10
+
+
+def stream(board: Board, ms: int, duty: tuple[float, float, float]) -> None:
+    """Send SET_DUTY now and every SET_DUTY_PERIOD_MS while the clock runs ms milliseconds."""
+    board.set_duty(*duty)
+    last = board.now
+    for _ in range(ms):
+        if board.now - last >= SET_DUTY_PERIOD_MS:
+            board.set_duty(*duty)
+            last = board.now
+        board.tick(1)
+
+
+def logical_duty(board: Board, motor: int) -> float:
+    return float(board.telemetry()[f"J{motor + 1}_DUTY"])
+
+
+# ---------------------------------------------------------------- D2 command timeout
+
+
+def test_boot_stays_off_and_hi_z_until_first_set_duty(lib) -> None:
+    board = Board(lib, 1)
+    board.tick(1000)
+    status = board.status()
+    assert status["CMD_TIMEOUT"] == 0
+    for motor in range(3):
+        assert board.duty(motor) == 0.0
+        assert not board.brake(motor)
+    board.set_duty(0.5, 0.0, 0.0)
+    assert board.duty(0) == pytest.approx(0.5)
+
+
+def test_silence_stops_at_the_timeout_and_next_set_duty_resumes(lib) -> None:
+    board = Board(lib, 1)
+    board.set_ok(2, SAFE_STATE, 1)  # motor 2 Hi-Z; motors 1 and 3 keep the brake default
+    limit = timeout_ms(board)
+    board.set_duty(0.5, -0.25, 0.0)
+    last_frame = board.now
+    board.tick(limit - 1)
+    assert board.duty(0) == pytest.approx(0.5)
+    assert board.duty(1) == pytest.approx(-0.25)
+    assert board.status()["CMD_TIMEOUT"] == 0
+
+    board.tick(1)
+    assert board.now - last_frame == limit
+    for motor in range(3):
+        assert board.duty(motor) == 0.0
+    assert board.status()["CMD_TIMEOUT"] == 1
+    telemetry = board.telemetry()
+    assert telemetry["J1_DUTY"] == 0.0 and telemetry["J2_DUTY"] == 0.0
+    assert [board.brake(m) for m in range(3)] == [True, False, True]  # configured safe states
+
+    board.tick(500)
+    assert board.duty(0) == 0.0
+    assert board.status()["CMD_TIMEOUT"] == 1
+
+    board.set_duty(0.5, -0.25, 0.0)
+    assert board.duty(0) == pytest.approx(0.5)
+    assert board.duty(1) == pytest.approx(-0.25)
+    assert board.status()["CMD_TIMEOUT"] == 0
+
+
+def test_streaming_set_duty_keeps_driving(lib) -> None:
+    board = Board(lib, 2)
+    stream(board, 3 * timeout_ms(board), (0.0, 0.7, 0.0))
+    assert board.duty(1) == pytest.approx(0.7)
+    assert board.status()["CMD_TIMEOUT"] == 0
+
+
+def test_timeout_follows_the_configured_watchdog(lib) -> None:
+    board = Board(lib, 3)
+    board.set_ok(0, WATCHDOG_TIMEOUT, 1)
+    limit = timeout_ms(board)
+    board.set_duty(0.0, 0.0, 0.4)
+    board.tick(limit - 1)
+    assert board.duty(2) == pytest.approx(0.4)
+    board.tick(1)
+    assert board.duty(2) == 0.0
+
+
+def test_truncated_set_duty_does_not_refresh_the_timeout(lib) -> None:
+    board = Board(lib, 4)
+    limit = timeout_ms(board)
+    board.set_duty(0.5, 0.0, 0.0)
+    start = board.now
+    board.tick(limit - 10)
+    _fid, data = codec.encode_set_duty(codec.set_duty_values_from_grid(((0.9, 0.9, 0.9),) * 6))
+    board.frame(ids.set_duty_can_id(), data[:-1])
+    board.tick(start + limit - board.now)
+    assert board.duty(0) == 0.0
+    assert board.status()["CMD_TIMEOUT"] == 1
+
+
+def test_timeout_aborts_a_calibration_drive(lib) -> None:
+    board = Board(lib, 5)
+    board.set_duty(0.0, 0.0, 0.0)
+    board.frame(ids.calibrate_can_id(5), bytes([3]))
+    limit = timeout_ms(board)
+    for _ in range(limit + 5):
+        board.set_hall(2, board.now)  # keep moving so the stall detector never ends the phase
+        board.tick(1)
+    assert not board.lib.calibration_joint_calibrating(board.leg, 3)
+    assert board.duty(2) == 0.0
+
+
+# ---------------------------------------------------------------- D4 limits and polarity
+
+LIMIT_SETUPS = {
+    # name: (config writes on motor page 2, sensor kind, positions below/at-lower/mid/at-upper/above)
+    "native_pot": (
+        [(UPPER_LIMIT, 3000), (LOWER_LIMIT, 1000)],
+        "pot",
+        (900, 1000, 2000, 3000, 3100),
+    ),
+    "normalized_pot": (
+        [
+            (CALIBRATION_MIN, 1000),
+            (CALIBRATION_MAX, 3000),
+            (UPPER_LIMIT, 49152),
+            (LOWER_LIMIT, 16384),
+            (NORMALIZED_LIMITS, 1),
+        ],
+        "pot",
+        # (pot - 1000) * 65535 / 2000: 1500 -> 16383, 2600 -> 52428
+        (1400, 1500, 2000, 2600, 2700),
+    ),
+    "native_encoder": (
+        [(FEEDBACK_SOURCE, 1), (LOWER_LIMIT, -500), (UPPER_LIMIT, 500)],
+        "hall",
+        (-600, -500, 0, 500, 600),
+    ),
+}
+
+
+def _limit_board(lib, setup: str, reversed_: int) -> tuple[Board, str, tuple[int, ...]]:
+    writes, sensor, positions = LIMIT_SETUPS[setup]
+    board = Board(lib, 2)
+    for field, value in writes:
+        board.set_ok(2, field, value)
+    board.set_ok(2, TRAVEL_LIMITS, 1)
+    board.set_ok(2, OUTPUT_REVERSED, reversed_)
+    board.set_pot(1, 2000)
+    return board, sensor, positions
+
+
+def _place(board: Board, sensor: str, value: int) -> None:
+    if sensor == "pot":
+        board.set_pot(1, value)
+    else:
+        board.set_hall(1, value)
+
+
+@pytest.mark.parametrize("reversed_", [0, 1])
+@pytest.mark.parametrize("setup", sorted(LIMIT_SETUPS))
+def test_limits_block_and_allow_retreat(lib, setup: str, reversed_: int) -> None:
+    board, sensor, (below, at_lower, mid, at_upper, above) = _limit_board(lib, setup, reversed_)
+    sign = -1.0 if reversed_ else 1.0
+    cases = [
+        (below, -0.5, 0.0, (1, 0)),
+        (below, 0.5, 0.5, (1, 0)),
+        (at_lower, -0.5, 0.0, (1, 0)),
+        (at_lower, 0.5, 0.5, (1, 0)),
+        (mid, -0.5, -0.5, (0, 0)),
+        (mid, 0.5, 0.5, (0, 0)),
+        (at_upper, 0.5, 0.0, (0, 1)),
+        (at_upper, -0.5, -0.5, (0, 1)),
+        (above, 0.5, 0.0, (0, 1)),
+        (above, -0.5, -0.5, (0, 1)),
+    ]
+    for position, command, applied, (lower_flag, upper_flag) in cases:
+        _place(board, sensor, position)
+        board.set_duty(0.0, command, 0.0)
+        # Limits judge the logical command; output_reversed flips only the electrical PH.
+        assert logical_duty(board, 1) == pytest.approx(applied), (position, command)
+        assert board.duty(1) == pytest.approx(sign * applied), (position, command)
+        status = board.status()
+        assert (status["J2_LOWER"], status["J2_UPPER"]) == (lower_flag, upper_flag), position
+        assert status["J2_INHIBITED"] == (1 if applied == 0.0 else 0)
+
+
+@pytest.mark.parametrize("reversed_", [0, 1])
+def test_limit_reached_while_driving_stops_without_a_new_frame(lib, reversed_: int) -> None:
+    board, sensor, (_b, _l, mid, at_upper, _a) = _limit_board(lib, "native_pot", reversed_)
+    _place(board, sensor, mid)
+    board.set_duty(0.0, 0.5, 0.0)
+    board.tick(5)
+    assert logical_duty(board, 1) == pytest.approx(0.5)
+    _place(board, sensor, at_upper)
+    board.tick(1)
+    assert board.duty(1) == 0.0
+    assert board.status()["J2_UPPER"] == 1
+
+
+def test_limits_off_ignore_positions(lib) -> None:
+    board = Board(lib, 2)
+    board.set_ok(2, UPPER_LIMIT, 3000)
+    board.set_ok(2, LOWER_LIMIT, 1000)
+    for pot in (0, 500, 3500, 4095):
+        board.set_pot(1, pot)
+        for command in (-0.5, 0.5):
+            board.set_duty(0.0, command, 0.0)
+            assert board.duty(1) == pytest.approx(command), (pot, command)
+        status = board.status()
+        assert status["J2_LOWER"] == 0 and status["J2_UPPER"] == 0
+
+
+# ---------------------------------------------------------------- D4 pot-0 rule
+
+
+def test_pot_zero_with_limits_on_counts_as_at_lower(lib) -> None:
+    board = Board(lib, 3)
+    board.set_ok(3, LOWER_LIMIT, -100)  # pot 0 is above this lower limit numerically
+    board.set_ok(3, TRAVEL_LIMITS, 1)
+    board.set_pot(2, 0)
+    board.set_duty(0.0, 0.0, -0.5)
+    assert board.duty(2) == 0.0
+    board.set_duty(0.0, 0.0, 0.5)
+    assert board.duty(2) == pytest.approx(0.5)
+    assert board.status()["J3_LOWER"] == 1
+
+
+def test_pot_railed_with_limits_on_inhibits_both_ways(lib) -> None:
+    board = Board(lib, 3)
+    board.set_ok(3, TRAVEL_LIMITS, 1)
+    board.set_ok(3, UPPER_LIMIT, 1_000_000)
+    board.set_pot(2, 4095)
+    for command in (-0.5, 0.5):
+        board.set_duty(0.0, 0.0, command)
+        assert board.duty(2) == 0.0
+    assert board.status()["J3_INHIBITED"] == 1
+
+
+def test_pot_zero_with_limits_off_drives_both_ways(lib) -> None:
+    board = Board(lib, 3)
+    board.set_pot(2, 0)
+    for command in (-0.5, 0.5):
+        board.set_duty(0.0, 0.0, command)
+        assert board.duty(2) == pytest.approx(command)
+
+
+# ---------------------------------------------------------------- D4 stuck pot
+
+
+def _stuck_board(lib, limits_on: bool, pot: int) -> Board:
+    board = Board(lib, 4)
+    if limits_on:
+        board.set_ok(3, TRAVEL_LIMITS, 1)
+    board.set_pot(2, pot)
+    return board
+
+
+def _latch(board: Board, stuck_ms: int) -> None:
+    """Extend for one tick less than the stuck time, check still driving, then latch on time."""
+    stream(board, stuck_ms - 1, (0.0, 0.0, 0.5))
+    assert board.duty(2) == pytest.approx(0.5)
+    assert board.status()["J3_POT_STUCK"] == 0
+    board.tick(1)
+    assert board.duty(2) == 0.0
+    status = board.status()
+    assert status["J3_POT_STUCK"] == 1
+    assert status["J3_INHIBITED"] == 1
+
+
+@pytest.mark.parametrize("limits_on", [False, True])
+def test_stuck_pot_latches_and_zero_duty_does_not_clear(lib, stuck, limits_on: bool) -> None:
+    threshold, stuck_ms = stuck
+    board = _stuck_board(lib, limits_on, threshold)
+    _latch(board, stuck_ms)
+    stream(board, 3 * SET_DUTY_PERIOD_MS, (0.0, 0.0, 0.0))
+    assert board.status()["J3_POT_STUCK"] == 1
+    for command in (0.5, -0.5):
+        stream(board, SET_DUTY_PERIOD_MS, (0.0, 0.0, command))
+        assert board.duty(2) == 0.0
+    # Other motors keep driving.
+    stream(board, SET_DUTY_PERIOD_MS, (0.3, 0.0, 0.5))
+    assert board.duty(0) == pytest.approx(0.3)
+    assert board.duty(2) == 0.0
+
+
+@pytest.mark.parametrize("limits_on", [False, True])
+def test_stuck_pot_clears_when_the_pot_rises(lib, stuck, limits_on: bool) -> None:
+    threshold, stuck_ms = stuck
+    board = _stuck_board(lib, limits_on, threshold)
+    _latch(board, stuck_ms)
+    board.set_pot(2, threshold + 1)
+    stream(board, 2, (0.0, 0.0, 0.5))
+    assert board.status()["J3_POT_STUCK"] == 0
+    assert board.duty(2) == pytest.approx(0.5)
+
+
+@pytest.mark.parametrize("limits_on", [False, True])
+def test_stuck_pot_clears_on_reset(lib, stuck, limits_on: bool) -> None:
+    threshold, stuck_ms = stuck
+    board = _stuck_board(lib, limits_on, threshold)
+    if limits_on:
+        board.set_ok(0, TELEMETRY_MS, 0)
+        assert board.config_raw(ids.CONFIG_OP_SAVE)["result"] == ids.CONFIG_RESULT_OK
+    _latch(board, stuck_ms)
+    board.reset()
+    assert board.status()["J3_POT_STUCK"] == 0
+    board.set_duty(0.0, 0.0, 0.5)
+    assert board.duty(2) == pytest.approx(0.5)
+
+
+@pytest.mark.parametrize("limits_on", [False, True])
+def test_stuck_pot_clears_on_config_write(lib, stuck, limits_on: bool) -> None:
+    threshold, stuck_ms = stuck
+    board = _stuck_board(lib, limits_on, threshold)
+    _latch(board, stuck_ms)
+    board.set_ok(0, TELEMETRY_MS, 100)
+    assert board.status()["J3_POT_STUCK"] == 0
+    board.set_duty(0.0, 0.0, 0.5)
+    assert board.duty(2) == pytest.approx(0.5)
+
+
+def test_stuck_pot_needs_extend_and_a_low_pot(lib, stuck) -> None:
+    threshold, stuck_ms = stuck
+    retract = _stuck_board(lib, False, 0)
+    stream(retract, 2 * stuck_ms, (0.0, 0.0, -0.5))
+    assert retract.duty(2) == pytest.approx(-0.5)
+    assert retract.status()["J3_POT_STUCK"] == 0
+
+    healthy = _stuck_board(lib, False, threshold + 1)
+    stream(healthy, 2 * stuck_ms, (0.0, 0.0, 0.5))
+    assert healthy.duty(2) == pytest.approx(0.5)
+    assert healthy.status()["J3_POT_STUCK"] == 0
+
+
+def test_stuck_pot_never_applies_to_encoder_motors(lib, stuck) -> None:
+    _threshold, stuck_ms = stuck
+    board = _stuck_board(lib, False, 0)
+    board.set_ok(3, FEEDBACK_SOURCE, 1)
+    stream(board, 2 * stuck_ms, (0.0, 0.0, 0.5))
+    assert board.duty(2) == pytest.approx(0.5)
+    assert board.status()["J3_POT_STUCK"] == 0
+
+
+def test_stuck_pot_applies_during_calibration(lib, stuck) -> None:
+    _threshold, stuck_ms = stuck
+    board = Board(lib, 4)
+    board.set_pot(1, 0)
+    board.frame(ids.calibrate_can_id(4), bytes([2]))
+    for _ in range(stuck_ms + 2):
+        board.set_hall(1, board.now)  # moving: the extend phase does not end on a stall
+        board.tick(1)
+    assert board.lib.safety_pot_stuck(board.leg, 1)
+    assert board.duty(1) == 0.0
+    assert board.status()["J2_POT_STUCK"] == 1
+
+
+# ---------------------------------------------------------------- fault latch
+
+
+def test_driver_fault_while_driving_latches_and_all_zero_set_duty_clears(lib) -> None:
+    board = Board(lib, 5)
+    board.set_duty(0.5, 0.4, 0.0)
+    board.set_fault(0, True)
+    board.tick(1)
+    status = board.status()
+    assert status["FAULT_LATCHED"] == 1
+    assert status["J1_DRIVER_FAULT"] == 1
+    for motor in range(3):
+        assert board.duty(motor) == 0.0
+        assert not board.brake(motor)
+    board.set_duty(0.5, 0.4, 0.0)
+    assert board.duty(1) == 0.0
+    board.set_duty(0.0, 0.0, 0.0)  # clears the driver fault (Bruce) and then the latch
+    assert board.status()["FAULT_LATCHED"] == 0
+    board.set_duty(0.5, 0.4, 0.0)
+    assert board.duty(0) == pytest.approx(0.5)
+
+
+def test_fault_on_an_idle_motor_does_not_latch(lib) -> None:
+    board = Board(lib, 5)
+    board.set_duty(0.5, 0.0, 0.0)
+    board.set_fault(2, True)
+    board.tick(1)
+    status = board.status()
+    assert status["FAULT_LATCHED"] == 0
+    assert status["J3_DRIVER_FAULT"] == 1
+    assert board.duty(0) == pytest.approx(0.5)
+
+
+def test_config_write_clears_the_fault_latch(lib) -> None:
+    board = Board(lib, 5)
+    board.set_duty(0.5, 0.0, 0.0)
+    board.set_fault(0, True)
+    board.tick(1)
+    assert board.status()["FAULT_LATCHED"] == 1
+    board.set_fault(0, False)
+    board.set_ok(0, TELEMETRY_MS, 20)
+    assert board.status()["FAULT_LATCHED"] == 0
+
+
+# ---------------------------------------------------------------- D8 node invalid
+
+
+@pytest.mark.parametrize("node", [0, 7])
+def test_unprovisioned_node_never_drives(lib, node: int) -> None:
+    board = Board(lib, node)
+    assert board.lib.safety_node_invalid(board.leg)
+    assert board.leg.leg_index == ids.LEG_INDEX_UNASSIGNED
+    board.set_duty(1.0, -1.0, 1.0, all_legs=True)
+    for can_id in range(ids.CAN_ID_CALIBRATE_BASE, ids.CAN_ID_CALIBRATE_BASE + 8):
+        board.frame(can_id, bytes([2]))
+    board.tick(100)
+    for motor in range(3):
+        assert board.duty(motor) == 0.0
+        assert not board.brake(motor)
+    for joint in (1, 2, 3):
+        assert not board.lib.calibration_joint_calibrating(board.leg, joint)
+    assert board.drain() == []
+
+
+# ---------------------------------------------------------------- STATUS
+
+
+def _doc_dac_code(vref_mv: int) -> int:
+    # APPLICATION_PROTOCOL.md: round-to-nearest VREF_mV*4096*101/(3300*100).
+    return round(vref_mv * 4096 * 101 / (3300 * 100))
+
+
+def test_status_boot_flags_and_motor_fields(lib) -> None:
+    board = Board(lib, 6)
+    board.lib.krabby_sim_set_current_ma(board.leg, 1, 1234)
+    status = board.status()
+    assert status["uptime_ms"] == board.now
+    assert (status["READY"], status["NO_CONFIG"], status["CMD_TIMEOUT"]) == (1, 1, 0)
+    assert (status["FAULT_LATCHED"], status["SENSOR_ERROR"], status["NODE_INVALID"]) == (0, 0, 0)
+    assert status["J2_CURRENT_MA"] == 1234
+    vref = board.get(1, CURRENT_VREF_MV)
+    for joint in (1, 2, 3):
+        assert status[f"J{joint}_DAC_CODE"] == _doc_dac_code(vref)
+        assert status[f"J{joint}_ACTIVE"] == 0
+    board.set_ok(2, CURRENT_VREF_MV, 1000)
+    assert board.status()["J2_DAC_CODE"] == _doc_dac_code(1000)
+    board.set_duty(0.0, 0.0, -0.2)
+    status = board.status()
+    assert status["J3_ACTIVE"] == 1 and status["J1_ACTIVE"] == 0
+
+
+def test_status_rides_with_telemetry_every_50_ms(lib) -> None:
+    board = Board(lib, 6)
+    board.drain()
+    sent: list[tuple[int, int]] = []
+    for _ in range(300):
+        board.tick(1)
+        sent.extend((board.now, cid) for cid, _payload in board.drain())
+    telemetry_times = [t for t, cid in sent if cid == ids.telemetry_can_id(6)]
+    status_times = [t for t, cid in sent if cid == ids.status_can_id(6)]
+    assert len(telemetry_times) >= 5
+    assert status_times == telemetry_times
+    assert all(b - a == 50 for a, b in zip(telemetry_times, telemetry_times[1:]))
+    order = [cid for _t, cid in sent if cid in (ids.telemetry_can_id(6), ids.status_can_id(6))]
+    assert order[0::2] == [ids.status_can_id(6)] * len(status_times)
+
+
+def test_placeholders_are_exported(lib, stuck) -> None:
+    threshold, stuck_ms = stuck
+    assert threshold > 0
+    assert stuck_ms >= 1000  # D4: at least 1 s
+    assert ctypes.c_uint32.in_dll(lib, "krabby_pot_stuck_time_ms").value == stuck_ms

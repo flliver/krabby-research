@@ -24,7 +24,9 @@ set(KRABBY_STM_CORE_SOURCES
     ${KRABBY_STM_CORE_DIR}/app.c
     ${KRABBY_STM_CORE_DIR}/calibration.c
     ${KRABBY_STM_CORE_DIR}/can_handler.c
+    ${KRABBY_STM_CORE_DIR}/config.c
     ${KRABBY_STM_CORE_DIR}/leg_access.c
+    ${KRABBY_STM_CORE_DIR}/safety.c
     ${KRABBY_STM_CORE_DIR}/telemetry_handler.c
 )
 

@@ -45,10 +45,11 @@ def route_rx_to_legs(
         for leg in legs:
             inject(leg, can_id, data)
         return
-    base = ids.CAN_ID_CALIBRATE_BASE
-    if base < can_id <= base + len(legs):
-        leg_id = can_id - base
-        inject(legs[leg_id - 1], can_id, data)
+    for base in (ids.CAN_ID_CALIBRATE_BASE, ids.CAN_ID_CONFIG_REQUEST_BASE):
+        if base < can_id <= base + len(legs):
+            leg_id = can_id - base
+            inject(legs[leg_id - 1], can_id, data)
+            return
 
 
 @dataclass(frozen=True, slots=True)
@@ -157,13 +158,11 @@ class CanRobotCore:
         self.bridge.set_tick_ms(self._sim_ms)
         for leg in self.legs:
             self.bridge.app_tick(leg, self._sim_ms)
+            frames = self.bridge.drain_tx(leg)
             if self.bus is None:
                 continue
-            tx = self.bridge.last_tx(leg)
-            if tx is None:
-                continue
-            frame_id, payload = tx
-            send_fd_frame(self.bus, frame_id, payload)
+            for frame_id, payload in frames:
+                send_fd_frame(self.bus, frame_id, payload)
 
     def _apply_duties(self) -> None:
         for joint in self.joints:

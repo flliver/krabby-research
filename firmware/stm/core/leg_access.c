@@ -13,6 +13,13 @@ void send_pwm(leg_t *leg, int motor, bool direction, int power_0_to_1000) {
     leg->pins->send_pwm(leg->pins, wire_joint(motor), direction, power_0_to_1000);
 }
 
+void set_safe_state(leg_t *leg, int motor, bool brake) {
+    if (leg == NULL || leg->pins == NULL || leg->pins->set_safe_state == NULL) {
+        return;
+    }
+    leg->pins->set_safe_state(leg->pins, wire_joint(motor), brake);
+}
+
 uint16_t read_pot(leg_t *leg, int motor) {
     if (leg == NULL || leg->pins == NULL || leg->pins->read_pot == NULL) {
         return 0;
@@ -41,18 +48,41 @@ void clear_fault(leg_t *leg, int motor) {
     leg->pins->clear_fault(leg->pins, wire_joint(motor));
 }
 
-bool save_joint_calibration(leg_t *leg, int motor, const joint_cal_t *cal) {
-    if (leg == NULL || leg->pins == NULL || leg->pins->save_calibration == NULL || cal == NULL) {
+bool config_page_read(leg_t *leg, uint8_t *dst, size_t size) {
+    if (leg == NULL || leg->pins == NULL || leg->pins->config_read == NULL || dst == NULL ||
+        size > KRABBY_CONFIG_PAGE_BYTES) {
         return false;
     }
-    return leg->pins->save_calibration(leg->pins, wire_joint(motor), cal);
+    return leg->pins->config_read(leg->pins, dst, size);
 }
 
-bool load_joint_calibration(leg_t *leg, int motor, joint_cal_t *cal) {
-    if (leg == NULL || leg->pins == NULL || leg->pins->load_calibration == NULL || cal == NULL) {
+bool config_page_write(leg_t *leg, const uint8_t *src, size_t size) {
+    if (leg == NULL || leg->pins == NULL || leg->pins->config_write == NULL || src == NULL ||
+        size > KRABBY_CONFIG_PAGE_BYTES) {
         return false;
     }
-    return leg->pins->load_calibration(leg->pins, wire_joint(motor), cal);
+    return leg->pins->config_write(leg->pins, src, size);
+}
+
+bool set_current_limit(leg_t *leg, int motor, int32_t vref_mv, uint16_t *dac_code) {
+    if (leg == NULL || leg->pins == NULL || leg->pins->set_current_limit == NULL || dac_code == NULL) {
+        return false;
+    }
+    return leg->pins->set_current_limit(leg->pins, wire_joint(motor), vref_mv, dac_code);
+}
+
+uint16_t read_current_ma(leg_t *leg, int motor) {
+    if (leg == NULL || leg->pins == NULL || leg->pins->read_current_ma == NULL) {
+        return 0;
+    }
+    return leg->pins->read_current_ma(leg->pins, wire_joint(motor));
+}
+
+void emergency_stop(leg_t *leg) {
+    if (leg == NULL || leg->pins == NULL || leg->pins->emergency_stop == NULL) {
+        return;
+    }
+    leg->pins->emergency_stop(leg->pins);
 }
 
 uint32_t leg_now_ms(leg_t *leg) {

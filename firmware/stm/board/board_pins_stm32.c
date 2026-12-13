@@ -23,14 +23,7 @@ static stm32_pins_t s_stm32_pins;
 #include <stdint.h>
 
 #define KRABBY_STM_JOINTS 3U
-#define KRABBY_STM_CAL_MAGIC 0x4B43414CU
 #define KRABBY_STM_DAC_LIMIT 100U
-
-typedef struct __attribute__((packed)) {
-    uint32_t magic;
-    joint_cal_t joints[KRABBY_STM_JOINTS];
-    uint32_t crc;
-} krabby_stm_cal_flash_t;
 
 typedef struct {
     board_pins_t base;
@@ -38,8 +31,7 @@ typedef struct {
     uint8_t node_id;
     uint16_t pot[KRABBY_STM_JOINTS];
     int32_t hall[KRABBY_STM_JOINTS];
-    joint_cal_t cal[KRABBY_STM_JOINTS];
-    bool cal_valid[KRABBY_STM_JOINTS];
+    bool safe_brake[KRABBY_STM_JOINTS];
     int16_t cmd_power[KRABBY_STM_JOINTS];
     bool cmd_extend[KRABBY_STM_JOINTS];
     int8_t phase[KRABBY_STM_JOINTS];
@@ -67,18 +59,6 @@ static const uint32_t s_pwm_ch[KRABBY_STM_JOINTS] = {TIM_CHANNEL_1, TIM_CHANNEL_
 
 static int stm32_joint_index(int joint) {
     return joint - 1;
-}
-
-static uint32_t krabby_crc32(const void *data, unsigned size) {
-    const uint8_t *p = (const uint8_t *)data;
-    uint32_t crc = ~0U;
-    while (size-- > 0U) {
-        crc ^= *p++;
-        for (unsigned bit = 0; bit < 8U; bit++) {
-            crc = (crc >> 1) ^ ((crc & 1U) ? 0xEDB88320U : 0U);
-        }
-    }
-    return ~crc;
 }
 
 static uint8_t krabby_read_node_switch(void) {
@@ -238,51 +218,6 @@ static void krabby_encoder_poll(void) {
     }
 }
 
-static bool krabby_load_cal_flash(void) {
-    const krabby_stm_cal_flash_t *flash = (const krabby_stm_cal_flash_t *)KRABBY_CONFIG_BASE;
-    if (flash->magic != KRABBY_STM_CAL_MAGIC) {
-        return false;
-    }
-    const uint32_t crc = krabby_crc32(flash->joints, sizeof(flash->joints));
-    if (flash->crc != crc) {
-        return false;
-    }
-    memcpy(s_hw_pins.cal, flash->joints, sizeof(s_hw_pins.cal));
-    for (unsigned i = 0; i < KRABBY_STM_JOINTS; i++) {
-        s_hw_pins.cal_valid[i] = true;
-    }
-    return true;
-}
-
-static bool krabby_save_cal_flash(void) {
-    krabby_stm_cal_flash_t image = {0};
-    image.magic = KRABBY_STM_CAL_MAGIC;
-    memcpy(image.joints, s_hw_pins.cal, sizeof(image.joints));
-    image.crc = krabby_crc32(image.joints, sizeof(image.joints));
-
-    FLASH_EraseInitTypeDef erase = {0};
-    uint32_t page_error = 0U;
-    erase.TypeErase = FLASH_TYPEERASE_PAGES;
-    erase.Banks = FLASH_BANK_1;
-    erase.Page = 31U;
-    erase.NbPages = 1U;
-
-    if (HAL_FLASH_Unlock() != HAL_OK) {
-        return false;
-    }
-    const uint32_t primask = __get_PRIMASK();
-    __disable_irq();
-    HAL_StatusTypeDef status = HAL_FLASHEx_Erase(&erase, &page_error);
-    for (unsigned offset = 0; offset < sizeof(image) && status == HAL_OK; offset += 8U) {
-        uint64_t word = 0U;
-        memcpy(&word, (const uint8_t *)&image + offset, 8U);
-        status = HAL_FLASH_Program(FLASH_TYPEPROGRAM_DOUBLEWORD, KRABBY_CONFIG_BASE + offset, word);
-    }
-    HAL_FLASH_Lock();
-    __set_PRIMASK(primask);
-    return status == HAL_OK;
-}
-
 static void stm32_init(board_pins_t *self) {
     (void)self;
     memset(&s_hw_pins, 0, sizeof(s_hw_pins));
@@ -307,7 +242,6 @@ static void stm32_init(board_pins_t *self) {
         s_hw_pins.enc_previous[i] = (uint16_t)__HAL_TIM_GET_COUNTER(s_enc_timer[i]);
     }
     krabby_adc_sample();
-    (void)krabby_load_cal_flash();
     for (unsigned i = 0; i < KRABBY_STM_JOINTS; i++) {
         HAL_GPIO_WritePin(s_sleep_port[i], s_sleep_pin[i], GPIO_PIN_SET);
         s_hw_pins.wake_at[i] = HAL_GetTick() + 2U;
@@ -380,28 +314,61 @@ static void stm32_clear_fault(board_pins_t *self, int joint) {
     s_hw_pins.waiting[idx] = 2U;
 }
 
-static bool stm32_save_cal(board_pins_t *self, int joint, const joint_cal_t *cal) {
+/* TODO v03merge step 5: brake/Hi-Z safe state in krabby_motor_poll (zero power still sleeps). */
+static void stm32_set_safe_state(board_pins_t *self, int joint, bool brake) {
     (void)self;
     const int idx = stm32_joint_index(joint);
-    if (idx < 0 || cal == NULL) {
-        return false;
+    if (idx < 0 || idx >= (int)KRABBY_STM_JOINTS) {
+        return;
     }
-    s_hw_pins.cal[idx] = *cal;
-    s_hw_pins.cal_valid[idx] = true;
-    return krabby_save_cal_flash();
+    s_hw_pins.safe_brake[idx] = brake;
 }
 
-static bool stm32_load_cal(board_pins_t *self, int joint, joint_cal_t *cal) {
+/* TODO v03merge step 5: read the 4 KiB page at KRABBY_CONFIG_BASE (core then uses defaults). */
+static bool stm32_config_read(board_pins_t *self, uint8_t *dst, size_t size) {
     (void)self;
-    const int idx = stm32_joint_index(joint);
-    if (idx < 0 || cal == NULL) {
-        return false;
+    (void)dst;
+    (void)size;
+    return false;
+}
+
+/* TODO v03merge step 5: erase page 31 and program the image, header last (Denny's save_config). */
+static bool stm32_config_write(board_pins_t *self, const uint8_t *src, size_t size) {
+    (void)self;
+    (void)src;
+    (void)size;
+    return false;
+}
+
+/* TODO v03merge step 5: DAC7574 write + readback from the configured vref. Until then this
+ * reports failure, so core latches hw_error and never drives on this image. */
+static bool stm32_set_current_limit(board_pins_t *self, int joint, int32_t vref_mv, uint16_t *dac_code) {
+    (void)self;
+    (void)joint;
+    (void)vref_mv;
+    if (dac_code != NULL) {
+        *dac_code = 0U;
     }
-    if (!s_hw_pins.cal_valid[idx]) {
-        return false;
+    return false;
+}
+
+/* TODO v03merge step 5: IPROPI current in mA. */
+static uint16_t stm32_read_current_ma(board_pins_t *self, int joint) {
+    (void)self;
+    (void)joint;
+    return 0U;
+}
+
+/* Minimal stop (step 5 ports App_EmergencySleep): every driver asleep, no PWM. */
+static void stm32_emergency_stop(board_pins_t *self) {
+    (void)self;
+    for (unsigned i = 0; i < KRABBY_STM_JOINTS; i++) {
+        s_hw_pins.cmd_power[i] = 0;
+        __HAL_TIM_SET_COMPARE(&htim1, s_pwm_ch[i], 0U);
+        s_hw_pins.applied_duty[i] = 0.0f;
+        HAL_GPIO_WritePin(s_sleep_port[i], s_sleep_pin[i], GPIO_PIN_RESET);
+        s_hw_pins.waiting[i] = 0U;
     }
-    *cal = s_hw_pins.cal[idx];
-    return true;
 }
 
 void board_pins_stm32_poll(leg_t *leg) {
@@ -425,8 +392,12 @@ board_pins_t *board_pins_stm32(void) {
     pins->base.read_hall = stm32_read_hall;
     pins->base.read_fault = stm32_read_fault;
     pins->base.clear_fault = stm32_clear_fault;
-    pins->base.save_calibration = stm32_save_cal;
-    pins->base.load_calibration = stm32_load_cal;
+    pins->base.set_safe_state = stm32_set_safe_state;
+    pins->base.config_read = stm32_config_read;
+    pins->base.config_write = stm32_config_write;
+    pins->base.set_current_limit = stm32_set_current_limit;
+    pins->base.read_current_ma = stm32_read_current_ma;
+    pins->base.emergency_stop = stm32_emergency_stop;
     return &pins->base;
 }
 
@@ -489,18 +460,48 @@ static void stm32_clear_fault(board_pins_t *self, int joint) {
     (void)joint;
 }
 
-static bool stm32_save_cal(board_pins_t *self, int joint, const joint_cal_t *cal) {
+/* Host smoke link only: no hardware behind these. TODO v03merge step 5. */
+static void stm32_set_safe_state(board_pins_t *self, int joint, bool brake) {
     (void)self;
     (void)joint;
-    (void)cal;
+    (void)brake;
+}
+
+static bool stm32_config_read(board_pins_t *self, uint8_t *dst, size_t size) {
+    (void)self;
+    (void)dst;
+    (void)size;
     return false;
 }
 
-static bool stm32_load_cal(board_pins_t *self, int joint, joint_cal_t *cal) {
+static bool stm32_config_write(board_pins_t *self, const uint8_t *src, size_t size) {
+    (void)self;
+    (void)src;
+    (void)size;
+    return false;
+}
+
+static bool stm32_set_current_limit(board_pins_t *self, int joint, int32_t vref_mv, uint16_t *dac_code) {
     (void)self;
     (void)joint;
-    (void)cal;
+    (void)vref_mv;
+    if (dac_code != NULL) {
+        *dac_code = 0U;
+    }
     return false;
+}
+
+static uint16_t stm32_read_current_ma(board_pins_t *self, int joint) {
+    (void)self;
+    (void)joint;
+    return 0U;
+}
+
+static void stm32_emergency_stop(board_pins_t *self) {
+    stm32_pins_t *pins = (stm32_pins_t *)self;
+    for (unsigned i = 0; i < 3U; i++) {
+        pins->applied_duty[i] = 0.0f;
+    }
 }
 
 void board_pins_stm32_poll(leg_t *leg) {
@@ -517,8 +518,12 @@ board_pins_t *board_pins_stm32(void) {
     pins->base.read_hall = stm32_read_hall;
     pins->base.read_fault = stm32_read_fault;
     pins->base.clear_fault = stm32_clear_fault;
-    pins->base.save_calibration = stm32_save_cal;
-    pins->base.load_calibration = stm32_load_cal;
+    pins->base.set_safe_state = stm32_set_safe_state;
+    pins->base.config_read = stm32_config_read;
+    pins->base.config_write = stm32_config_write;
+    pins->base.set_current_limit = stm32_set_current_limit;
+    pins->base.read_current_ma = stm32_read_current_ma;
+    pins->base.emergency_stop = stm32_emergency_stop;
     return &pins->base;
 }
 

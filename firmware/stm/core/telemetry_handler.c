@@ -1,5 +1,7 @@
 /*
- * TX: TELEMETRY_<leg_id> (0x200 + leg_id) at 50 ms; BOARD_INFO_<leg_id> at 1 s.
+ * TX: STATUS_<leg_id> (0x280 + leg_id) then TELEMETRY_<leg_id> (0x200 + leg_id) every
+ * 50 ms; BOARD_INFO_<leg_id> at 1 s. TELEMETRY's layout is unchanged; its duty is the
+ * applied duty in logical sign, and position comes from config calibration_min/max.
  */
 #include "telemetry_handler.h"
 
@@ -10,8 +12,10 @@
 
 #include "board_can.h"
 #include "calibration.h"
+#include "config.h"
 #include "krabby.h"
 #include "krabby/board_ids.h"
+#include "safety.h"
 #include "version.h"
 
 #define KRABBY_TELEMETRY_PERIOD_MS 50u
@@ -52,10 +56,14 @@ static bool board_info_due(uint32_t now_ms, uint32_t *last_ms) {
 }
 
 static double joint_position(leg_t *leg, int motor) {
-    if (motor == 0) {
-        return (double)NAN;
-    }
     return calibration_joint_position(leg, (uint8_t)(motor + 1));
+}
+
+/* Board pins report the electrical duty; telemetry reports it in logical sign. */
+static double logical_applied_duty(leg_t *leg, int motor) {
+    const double electrical = (double)read_applied_duty(leg, motor);
+    const bool reversed = leg_config_field(leg, (unsigned)motor + 1u, LEG_CFG_OUTPUT_REVERSED) != 0;
+    return reversed ? -electrical : electrical;
 }
 
 static void fill_joint(
@@ -70,7 +78,7 @@ static void fill_joint(
     uint8_t *calibrated,
     uint64_t *position
 ) {
-    const double applied = (double)read_applied_duty(leg, motor);
+    const double applied = logical_applied_duty(leg, motor);
     *hall = read_hall(leg, motor);
     *duty = krabby_telemetry_1_j1_duty_encode(applied);
     *pot = read_pot(leg, motor);
@@ -123,7 +131,10 @@ static int pack_board_info(uint8_t leg_index, const struct krabby_board_info_1_t
     }
 }
 
-static void send_telemetry(leg_t *leg) {
+void telemetry_handler_send_telemetry(leg_t *leg) {
+    if (leg == NULL || leg->leg_index >= KRABBY_LEG_COUNT) {
+        return;
+    }
     struct krabby_telemetry_1_t msg;
     memset(&msg, 0, sizeof(msg));
     fill_joint(leg, 0, 1, &msg.j1_hall, &msg.j1_duty, &msg.j1_pot, &msg.j1_fault, &msg.j1_calibrating, &msg.j1_calibrated,
@@ -142,6 +153,49 @@ static void send_telemetry(leg_t *leg) {
     if (!can_send(leg, krabby_can_telemetry_id_for_index(leg_index), buf, (uint8_t)packed)) {
         return;
     }
+}
+
+static void fill_status_motor(leg_t *leg, int motor, uint8_t *active, uint8_t *lower, uint8_t *upper,
+                              uint8_t *inhibited, uint8_t *driver_fault, uint8_t *pot_stuck,
+                              uint16_t *current_ma, uint16_t *dac_code) {
+    const uint8_t flags = safety_motor_flags(leg, motor);
+    *active = (flags & KRABBY_MOTOR_FLAG_ACTIVE) ? 1u : 0u;
+    *lower = (flags & KRABBY_MOTOR_FLAG_LOWER) ? 1u : 0u;
+    *upper = (flags & KRABBY_MOTOR_FLAG_UPPER) ? 1u : 0u;
+    *inhibited = (flags & KRABBY_MOTOR_FLAG_INHIBITED) ? 1u : 0u;
+    *driver_fault = (flags & KRABBY_MOTOR_FLAG_DRIVER_FAULT) ? 1u : 0u;
+    *pot_stuck = (flags & KRABBY_MOTOR_FLAG_POT_STUCK) ? 1u : 0u;
+    *current_ma = read_current_ma(leg, motor);
+    *dac_code = leg_config_dac_code(leg, motor);
+}
+
+/* STATUS_n shares one layout for every n (krabby.dbc), so the _1 codec serves all legs. */
+void telemetry_handler_send_status(leg_t *leg, uint32_t now_ms) {
+    if (leg == NULL || leg->leg_index >= KRABBY_LEG_COUNT) {
+        return;
+    }
+    struct krabby_status_1_t msg;
+    memset(&msg, 0, sizeof(msg));
+    msg.uptime_ms = now_ms;
+    msg.ready = safety_hw_error(leg) ? 0u : 1u;
+    msg.no_config = leg_config_no_config(leg) ? 1u : 0u;
+    msg.cmd_timeout = safety_cmd_timeout(leg) ? 1u : 0u;
+    msg.fault_latched = safety_fault_latched(leg) ? 1u : 0u;
+    msg.sensor_error = 0u; /* TODO v03merge step 5: ADC/encoder start or conversion errors from the board */
+    msg.node_invalid = safety_node_invalid(leg) ? 1u : 0u;
+    fill_status_motor(leg, 0, &msg.j1_active, &msg.j1_lower, &msg.j1_upper, &msg.j1_inhibited,
+                      &msg.j1_driver_fault, &msg.j1_pot_stuck, &msg.j1_current_ma, &msg.j1_dac_code);
+    fill_status_motor(leg, 1, &msg.j2_active, &msg.j2_lower, &msg.j2_upper, &msg.j2_inhibited,
+                      &msg.j2_driver_fault, &msg.j2_pot_stuck, &msg.j2_current_ma, &msg.j2_dac_code);
+    fill_status_motor(leg, 2, &msg.j3_active, &msg.j3_lower, &msg.j3_upper, &msg.j3_inhibited,
+                      &msg.j3_driver_fault, &msg.j3_pot_stuck, &msg.j3_current_ma, &msg.j3_dac_code);
+    uint8_t buf[KRABBY_STATUS_1_LENGTH];
+    const int packed = krabby_status_1_pack(buf, &msg, sizeof(buf));
+    if (packed < 0) {
+        return;
+    }
+    const krabby_leg_index_t leg_index = (krabby_leg_index_t)leg->leg_index;
+    (void)can_send(leg, krabby_can_status_id_for_index(leg_index), buf, (uint8_t)packed);
 }
 
 static void send_board_info(leg_t *leg) {
@@ -169,7 +223,8 @@ void telemetry_handler_tick(leg_t *leg, uint32_t now_ms) {
     }
     telemetry_schedule_t *sched = &s_schedule[leg->leg_index];
     if (telemetry_due(now_ms, &sched->last_telemetry_ms)) {
-        send_telemetry(leg);
+        telemetry_handler_send_status(leg, now_ms);
+        telemetry_handler_send_telemetry(leg);
     }
     if (board_info_due(now_ms, &sched->last_board_info_ms)) {
         send_board_info(leg);

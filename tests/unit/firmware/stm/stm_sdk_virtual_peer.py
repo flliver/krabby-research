@@ -49,9 +49,8 @@ class StmSdkVirtualPeer:
             self.bridge.inject_rx(leg, ids.set_duty_can_id(), data)
             self.bridge.set_tick_ms(self.tick)
             self.bridge.app_tick(leg, self.tick)
-            tx = self.bridge.last_tx(leg)
-            if tx is not None:
-                can_transport.send_fd_frame(self.peer_bus, tx[0], tx[1])
+            for frame_id, payload in self.bridge.drain_tx(leg):
+                can_transport.send_fd_frame(self.peer_bus, frame_id, payload)
         self.tick = min(self.tick + 50, 10_000)
 
     def leg_duty(self, leg_id: int, motor: int) -> float:

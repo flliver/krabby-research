@@ -9,12 +9,13 @@ from pathlib import Path
 
 import pytest
 
+from firmware.sim.can_board_bridge import stm_host_library_candidates
 from firmware.stm import codec, ids
 
 from tests.unit.firmware.stm.dbc_test_utils import dbc_float64
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
-LIB_PATH = REPO_ROOT / "firmware" / "build" / "stm-host" / "libkrabby_stm_host.so"
+LIB_PATH = stm_host_library_candidates()[0]
 
 
 class Leg(ctypes.Structure):
@@ -226,7 +227,7 @@ def test_calibrate_joint_three_stall_finishes_on_host(stm_host_lib) -> None:
 def _run_stall_cal_flat_pot_host(
     stm_host_lib, leg: Leg, leg_id: int, joint_id: int, motor: int
 ) -> None:
-    """Stall cal with identical pot at both ends so position uses hall interpolation."""
+    """Stall cal with identical pot at both ends; the hall moves 800 -> 200."""
     cal_id = ids.calibrate_can_id(leg_id)
     buf = (ctypes.c_uint8 * 1)(joint_id)
     stm_host_lib.can_handler_on_frame(ctypes.byref(leg), cal_id, buf, 1)
@@ -249,8 +250,18 @@ def _run_stall_cal_flat_pot_host(
     stm_host_lib.krabby_sim_set_pot(ctypes.byref(leg), motor, flat_pot)
     for ms in range(340, 340 + 260):
         stm_host_lib.app_tick(ctypes.byref(leg), ms)
+    assert not stm_host_lib.calibration_joint_calibrating(ctypes.byref(leg), joint_id)
 
-    assert stm_host_lib.calibration_joint_calibrated(ctypes.byref(leg), joint_id)
+
+def _config_set(stm_host_lib, leg: Leg, page: int, field: int, value: int) -> int:
+    """CONFIG_REQUEST SET on this leg; returns the CONFIG_REPLY result code."""
+    leg_id = int(leg.leg_index) + 1
+    frame_id, data = codec.encode_config_request(leg_id, 1, ids.CONFIG_OP_SET, page, field, value)
+    buf = (ctypes.c_uint8 * len(data)).from_buffer_copy(data)
+    stm_host_lib.can_handler_on_frame(ctypes.byref(leg), frame_id, buf, len(data))
+    last_id, payload = _last_tx(stm_host_lib, leg)
+    assert last_id == ids.config_reply_can_id(leg_id)
+    return int(codec.decode_config_reply(leg_id, payload)["result"])
 
 
 def test_set_duty_during_cal_aborts_and_retains_prior_cal(stm_host_lib) -> None:
@@ -300,14 +311,27 @@ def test_calibrate_never_stall_times_out_without_save(stm_host_lib) -> None:
     assert not stm_host_lib.calibration_joint_calibrated(ctypes.byref(leg), joint_id)
 
 
-def test_telemetry_position_uses_hall_when_pot_span_flat(stm_host_lib) -> None:
+def test_telemetry_position_uses_hall_when_feedback_source_is_encoder(stm_host_lib) -> None:
+    """Rewritten for config fields 7/8: endpoints are in the selected feedback units, so a
+    joint whose pot is flat calibrates on the encoder once feedback_source = 1."""
     leg = _leg_for_node(stm_host_lib, 4)
+    assert _config_set(stm_host_lib, leg, 2, 1, 1) == ids.CONFIG_RESULT_OK  # J2 feedback_source = encoder
     _run_stall_cal_flat_pot_host(stm_host_lib, leg, 4, 2, 1)
+    assert stm_host_lib.calibration_joint_calibrated(ctypes.byref(leg), 2)
 
     stm_host_lib.krabby_sim_set_hall(ctypes.byref(leg), 1, 500)
     stm_host_lib.krabby_sim_set_pot(ctypes.byref(leg), 1, 1500)
     decoded = _decode_telemetry_at(stm_host_lib, leg, 650)
     assert dbc_float64(decoded["J2_POSITION"]) == pytest.approx(0.5, abs=0.02)
+
+
+def test_flat_pot_does_not_calibrate_a_pot_joint(stm_host_lib) -> None:
+    """With pot feedback (default) a flat pot gives calibration_min == max: not stored."""
+    leg = _leg_for_node(stm_host_lib, 4)
+    _run_stall_cal_flat_pot_host(stm_host_lib, leg, 4, 2, 1)
+    assert not stm_host_lib.calibration_joint_calibrated(ctypes.byref(leg), 2)
+    decoded = _decode_telemetry_at(stm_host_lib, leg, 650)
+    assert math.isnan(dbc_float64(decoded["J2_POSITION"]))
 
 
 def test_telemetry_joint_position_at_calibration_stops(stm_host_lib) -> None:
