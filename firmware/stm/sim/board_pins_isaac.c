@@ -13,7 +13,8 @@ typedef struct {
     bool brake[KRABBY_ISAACS_JOINTS];
     uint16_t pot[KRABBY_ISAACS_JOINTS];
     int32_t hall[KRABBY_ISAACS_JOINTS];
-    bool fault[KRABBY_ISAACS_JOINTS];
+    bool fault[KRABBY_ISAACS_JOINTS];      /* injected nFAULT condition; only tests clear it */
+    bool fault_seen[KRABBY_ISAACS_JOINTS]; /* the board's sticky fault-seen record */
     uint16_t current_ma[KRABBY_ISAACS_JOINTS];
     uint16_t dac_code[KRABBY_ISAACS_JOINTS];
     uint8_t board_errors; /* KRABBY_BOARD_ERROR_* injected by tests */
@@ -51,11 +52,13 @@ static isaac_pins_t *pins_of_leg(leg_t *leg, int motor) {
     return pins_of(leg->pins);
 }
 
+/* A reset sleeps every driver and forgets what the board saw; an injected fault condition
+ * persists (like the pot), so it re-latches once a driver is awake again. */
 static void isaac_init(board_pins_t *self) {
     isaac_pins_t *isaac = (isaac_pins_t *)self;
     memset(isaac->duty, 0, sizeof(isaac->duty));
     memset(isaac->brake, 0, sizeof(isaac->brake));
-    memset(isaac->fault, 0, sizeof(isaac->fault));
+    memset(isaac->fault_seen, 0, sizeof(isaac->fault_seen));
 }
 
 static uint8_t isaac_node_id(board_pins_t *self) {
@@ -104,20 +107,30 @@ static int32_t isaac_read_hall(board_pins_t *self, int joint) {
     return isaac->hall[joint - 1];
 }
 
+/* Qualified like the MCU's stm32_read_fault: an asleep (Hi-Z) driver's nFAULT does not
+ * count. Awake = driving or held in brake (the sim has no wake delay). A qualified fault is
+ * remembered (the MCU's fault-seen bit) until clear_fault. */
 static bool isaac_read_fault(board_pins_t *self, int joint) {
     isaac_pins_t *isaac = (isaac_pins_t *)self;
     if (joint < 1 || joint > KRABBY_ISAACS_JOINTS) {
         return false;
     }
-    return isaac->fault[joint - 1];
+    const int mi = joint - 1;
+    const bool awake = isaac->duty[mi] != 0.0f || isaac->brake[mi];
+    if (awake && isaac->fault[mi]) {
+        isaac->fault_seen[mi] = true;
+    }
+    return isaac->fault_seen[mi];
 }
 
+/* Config-write clear: forget the fault-seen record. The injected condition stays; core has
+ * already put the driver to sleep (the DRV8262 reset). */
 static void isaac_clear_fault(board_pins_t *self, int joint) {
     isaac_pins_t *isaac = (isaac_pins_t *)self;
     if (joint < 1 || joint > KRABBY_ISAACS_JOINTS) {
         return;
     }
-    isaac->fault[joint - 1] = false;
+    isaac->fault_seen[joint - 1] = false;
 }
 
 static bool isaac_config_read(board_pins_t *self, uint8_t *dst, size_t size) {

@@ -106,12 +106,12 @@ static int16_t to_raw(int8_t value) {
 }
 
 static bool board_ready(leg_t *leg) {
-    return !safety_hw_error(leg) && read_board_errors(leg) == 0u;
+    return !safety_hw_error(leg) && safety_board_errors(leg) == 0u;
 }
 
 /* node_status (:347-350) on the merged state. */
 static uint8_t node_status(leg_t *leg, const usb_console_state_t *st) {
-    const uint8_t errors = read_board_errors(leg);
+    const uint8_t errors = safety_board_errors(leg);
     uint8_t flags = board_ready(leg) ? KRABBY_USB_NODE_READY : 0u;
     if (leg_config_no_config(leg)) {
         flags |= KRABBY_USB_NODE_NO_CONFIG;
@@ -372,9 +372,11 @@ unsigned usb_console_request(leg_t *leg, const uint8_t *in, unsigned len, uint8_
                 result = LEG_CONFIG_RESULT_REBOOT_AUTH;
                 break;
             }
-            /* Reboot first disarms and sleeps every driver (disarm(1)). */
+            /* Reboot first disarms and sleeps every driver (disarm(1)). The inhibit holds
+             * them off until the reset: a CAN SET_DUTY would otherwise auto-resume (D2). */
             calibration_abort(leg);
             safety_disarm(leg);
+            safety_inhibit_all(leg);
             emergency_stop(leg);
             st->reboot_at = now_ms + KRABBY_USB_REBOOT_DELAY_MS;
             st->reboot_pending = true;

@@ -177,7 +177,7 @@ void telemetry_handler_send_status(leg_t *leg, uint32_t now_ms) {
     struct krabby_status_1_t msg;
     memset(&msg, 0, sizeof(msg));
     msg.uptime_ms = now_ms;
-    const uint8_t board_errors = read_board_errors(leg);
+    const uint8_t board_errors = safety_board_errors(leg); /* sensor error latched */
     /* uno-v0.3 node_status: READY = no hardware (DAC/PWM) and no sensor error. */
     msg.ready = (safety_hw_error(leg) || board_errors != 0u) ? 0u : 1u;
     msg.no_config = leg_config_no_config(leg) ? 1u : 0u;

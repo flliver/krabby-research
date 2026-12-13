@@ -414,29 +414,32 @@ def test_limits_on_still_drive_to_and_save_the_true_ends(lib, k, case: str) -> N
 # ---------------------------------------------------------------- SAVE rule and span
 
 
-def test_save_refused_while_a_duty_is_applied_is_reported(lib, k) -> None:
-    """A held nonzero duty on another joint (no keep-alives since, long watchdog) is still
-    applied when calibration ends: SAVE refused with BUSY_ARMED, reported, endpoints kept
-    in RAM only; a CONFIG SAVE with every duty at 0 persists them."""
+@pytest.mark.parametrize("held", [(0.0, 0.0, 0.3), (0.0, 0.3, 0.0), (-0.2, 0.0, 0.0)])
+def test_calibrate_refused_while_a_duty_is_commanded(lib, k, held) -> None:
+    """CALIBRATE never starts while any command in this leg's SET_DUTY slice is nonzero (the
+    calibrating joint's or another's): a nonzero duty would abort it anyway (D5). Nothing
+    starts, nothing is reported, the held drive is untouched. Once the slice is all zero the
+    same CALIBRATE runs. (So the end-of-calibration SAVE can no longer meet an applied duty;
+    a CONFIG SAVE while driving still gets BUSY_ARMED, test_stm_config.py.)"""
     board = Board(lib, 2)
     board.set_ok(0, WATCHDOG_TIMEOUT, 255)
     board.set_pot(2, 2000)  # joint 3 rests well above the stuck threshold
     plant = Plant(board, 1, POT_LO, POT_HI, POT_START, rate=20.0)
     run = Run(board, [plant])
-    writes = board.write_count()
-    board.set_duty(0.0, 0.0, 0.3)
+    board.set_duty(*held)
     board.frame(ids.calibrate_can_id(2), bytes([2]))
-    assert calibrating(board, 2)
-    finish(board, run, 2, k, keepalive=False)
-    assert board.status()["CMD_TIMEOUT"] == 0  # it finished, not the watchdog
+    run.collect()
+    assert not calibrating(board, 2)
+    for motor in range(3):
+        assert board.duty(motor) == pytest.approx(held[motor])
+    board.tick(k.window_ms)
+    run.collect()
+    assert not calibrating(board, 2)
+    assert run.reports == []
 
-    assert run.reports == [report(2, ids.CONFIG_RESULT_BUSY_ARMED, POT_HI - POT_LO)]
-    assert board.write_count() == writes
-    assert board.duty(2) == pytest.approx(0.3)  # the refused SAVE left the drive alone
-    assert endpoints(board, 2) == (POT_LO, POT_HI)  # RAM
-
-    board.set_duty(0.0, 0.0, 0.0)
-    assert board.config_raw(ids.CONFIG_OP_SAVE)["result"] == ids.CONFIG_RESULT_OK
+    start_calibration(board, run, 2)  # zero keep-alive, then CALIBRATE
+    finish(board, run, 2, k)
+    assert run.reports == [report(2, ids.CONFIG_RESULT_OK, POT_HI - POT_LO)]
     assert saved_endpoints(board, 2) == (POT_LO, POT_HI)
 
 

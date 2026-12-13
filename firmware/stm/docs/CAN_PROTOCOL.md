@@ -19,7 +19,7 @@ CAN-FD link between the host and six leg controller nodes (three joints each).
 - **Topology:** three legs daisy-chained per bus; **120 Ω** at each bus end.
 - **Bus assignment:** `can0` → **`leg_id` 1, 3, 5**; `can1` → **2, 4, 6** (`IDENTITY.md`).
 - **Host TX:** every **`SET_DUTY`** is sent on **both** `can0` and `can1`; each board applies only its **`leg_id`** slice (six int16 duties in the 36-byte frame).
-- **Commands:** one **`SET_DUTY`** (`0x100`) carries all **18** joint duties (scale **0.001**, **−1.0…1.0**). Per-leg **`CALIBRATE`** (`0x180 + leg_id`) starts on-board stall cal for joint **1, 2 or 3** (host CLI asks for `--yaw-ok` on joint 1; the firmware accepts it).
+- **Commands:** one **`SET_DUTY`** (`0x100`) carries all **18** joint duties (scale **0.001**, **−1.0…1.0**). Per-leg **`CALIBRATE`** (`0x180 + leg_id`) starts on-board stall cal for joint **1, 2 or 3** (host CLI asks for `--yaw-ok` on joint 1; the firmware accepts it). The board ignores it unless a `SET_DUTY` stream is live and every duty in this leg's slice is 0.
 - **Telemetry:** each node **`TELEMETRY_<leg_id>`** (`0x200 + leg_id`) at **50 ms**; **`STATUS_<leg_id>`** (`0x280 + leg_id`) at **50 ms**, sent just before it; **`BOARD_INFO_<leg_id>`** (`0x300 + leg_id`) at **1 Hz** (version + git commit).
 - **Config:** **`CONFIG_REQUEST_<leg_id>`** (`0x400 + leg_id`) host → leg, **`CONFIG_REPLY_<leg_id>`** (`0x480 + leg_id`) leg → host: get / set / save / load / defaults on Denny's schema-4 config (below, `LEG_BOARD_CONTROL.md`). One request in flight per node.
 - **Command timeout:** if no valid **`SET_DUTY`** arrives for **`watchdog_timeout` x 10 ms** (node field 1, default 25 = **250 ms**, range 1..255), the node stops: all three duties go to 0 and each motor takes its configured safe state (brake or Hi-Z), and **`STATUS`** reports **`CMD_TIMEOUT`**. The next **`SET_DUTY`** clears the flag and drives again (auto-resume; there is no ARM message on CAN). After boot the board stays off until the first **`SET_DUTY`**. A host that wants to keep the board alive while commanding nothing must stream zero-duty **`SET_DUTY`** frames.
@@ -54,13 +54,13 @@ CAN-FD link between the host and six leg controller nodes (three joints each).
 | Bytes | Field |
 |-------|-------|
 | 0..3 | `uptime_ms` u32 LE |
-| 4 | node flags: bit0 `READY` (no DAC/PWM or sensor error), 1 `NO_CONFIG` (page empty or invalid, defaults in use), 2 `CMD_TIMEOUT`, 3 `FAULT_LATCHED`, 4 `SENSOR_ERROR`, 5 `NODE_INVALID`; 6..7 reserved |
-| 5 / 6 / 7 | motor 1 / 2 / 3 flags: bit0 `ACTIVE` (applied duty nonzero), 1 `LOWER`, 2 `UPPER` (travel-limit state; only with limits on), 3 `INHIBITED` (a command is being held at 0), 4 `DRIVER_FAULT` (nFAULT pin), 5 `POT_STUCK`; 6..7 reserved |
+| 4 | node flags: bit0 `READY` (no DAC/PWM or sensor error), 1 `NO_CONFIG` (page empty or invalid, defaults in use), 2 `CMD_TIMEOUT`, 3 `FAULT_LATCHED`, 4 `SENSOR_ERROR` (sticky, see below), 5 `NODE_INVALID` (never seen on CAN: an unprovisioned node is silent; USB only); 6..7 reserved |
+| 5 / 6 / 7 | motor 1 / 2 / 3 flags: bit0 `ACTIVE` (applied duty nonzero), 1 `LOWER`, 2 `UPPER` (travel-limit state; only with limits on), 3 `INHIBITED` (a command is being held at 0), 4 `DRIVER_FAULT` (qualified nFAULT: an awake driver past its wake delay, remembered with the latch until a config write; an asleep driver's fault is not visible), 5 `POT_STUCK`; 6..7 reserved |
 | 8..9, 10..11 | `J1_CURRENT_MA` u16, `J1_DAC_CODE` u16 |
 | 12..13, 14..15 | `J2_CURRENT_MA`, `J2_DAC_CODE` |
 | 16..17, 18..19 | `J3_CURRENT_MA`, `J3_DAC_CODE` |
 
-Motor *m* is joint *m*. `current_ma` is nominal (`HARDWARE.md`); `dac_code` is the 12-bit DAC7574 code programmed (and read back) for the motor's `current_vref_mv`. **`FAULT_LATCHED` is sticky:** a driver fault on a driving motor, or on an idle motor held awake in brake, latches the whole board off (Hi-Z). No `SET_DUTY` clears it, zero-duty keep-alives included; only a reset or a config write (`SET`, `DEFAULTS`, `LOAD`) does. `SAVE` and `GET` do not.
+Motor *m* is joint *m*. `current_ma` is nominal (`HARDWARE.md`); `dac_code` is the 12-bit DAC7574 code programmed (and read back) for the motor's `current_vref_mv`. **`FAULT_LATCHED` is sticky:** a driver fault on a driving motor, or on an idle motor held awake in brake, latches the whole board off (Hi-Z). No `SET_DUTY` clears it, zero-duty keep-alives included; only a reset or a config write (`SET`, `DEFAULTS`, `LOAD`) does. `SAVE` and `GET` do not. The write leaves every driver asleep (the DRV8262 fault reset); a driver fault that persists re-latches on the next drive. **`SENSOR_ERROR` is sticky the same way:** a sensor error the board reports latches it and keeps every motor off (Hi-Z) until a reset or a config write; a board still reporting it latches again at once.
 
 ### `CONFIG_REQUEST_<n>` (8 B) and `CONFIG_REPLY_<n>` (12 B)
 

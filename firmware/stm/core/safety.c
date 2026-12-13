@@ -38,9 +38,11 @@ typedef struct {
     volatile bool idle_configured;   /* zero duty uses the configured safe state, else Hi-Z */
     volatile bool fault_latched;     /* STATUS FAULT_LATCHED */
     volatile bool hw_error;          /* current-limit DAC failed to program or verify */
+    volatile bool sensor_latched;    /* STATUS SENSOR_ERROR: the board reported a sensor error */
     volatile bool cal_active[3];
     volatile int16_t cal_drive[3];
     volatile bool brake[3];          /* zero-duty policy last sent: brake (driver awake) */
+    volatile bool reboot_pending;    /* USB REBOOT_NOW accepted: nothing drives until the reset */
     bool pot_stuck[3];
     bool stuck_timing[3];
     uint32_t stuck_since_ms[3];
@@ -130,6 +132,16 @@ static void usb_release(safety_state_t *st) {
     st->usb_epoch++;
 }
 
+/* Board errors with the sensor error latched: once the board reports it, it stays until reset
+ * or a config write (safety_on_config_applied), like the fault latch. Safe from SysTick. */
+static uint8_t board_errors(leg_t *leg, safety_state_t *st) {
+    const uint8_t errors = read_board_errors(leg);
+    if ((errors & KRABBY_BOARD_ERROR_SENSOR) != 0u) {
+        st->sensor_latched = true;
+    }
+    return (uint8_t)(errors | (st->sensor_latched ? KRABBY_BOARD_ERROR_SENSOR : 0u));
+}
+
 /* D6 hold-off: a SET_DUTY arrived less than KRABBY_USB_CAN_HOLDOFF_MS ago. */
 static bool can_holdoff(const safety_state_t *st, uint32_t now_ms) {
     return st->set_duty_seen && (uint32_t)(now_ms - st->last_cmd_ms) < KRABBY_USB_CAN_HOLDOFF_MS;
@@ -137,11 +149,11 @@ static bool can_holdoff(const safety_state_t *st, uint32_t now_ms) {
 
 /* Logical duty after inhibits and travel limits (Denny's motor_poll order: limits on the
  * logical command first; the caller applies output_reversed afterwards). */
-static int16_t evaluate(leg_t *leg, const safety_state_t *st, int motor) {
+static int16_t evaluate(leg_t *leg, safety_state_t *st, int motor) {
     const int32_t *mc = motor_cfg(leg, motor);
     const int16_t value = desired(st, motor);
-    if (value == 0 || mc == NULL || safety_node_invalid(leg) || st->fault_latched || st->hw_error ||
-        st->pot_stuck[motor] || read_board_errors(leg) != 0u) {
+    if (value == 0 || mc == NULL || safety_node_invalid(leg) || st->reboot_pending || st->fault_latched ||
+        st->hw_error || st->pot_stuck[motor] || board_errors(leg, st) != 0u) {
         return 0;
     }
     if (st->cal_active[motor]) {
@@ -163,10 +175,11 @@ static void drive(leg_t *leg, safety_state_t *st, int motor, int16_t value) {
     st->applied[motor] = value;
     const bool reversed = mc != NULL && mc[LEG_CFG_OUTPUT_REVERSED];
     const int electrical = reversed ? -(int)value : (int)value;
-    /* uno-v0.3 safe_outputs: no brake on a hardware or sensor error (forced Hi-Z). */
+    /* uno-v0.3 safe_outputs: no brake on a hardware or sensor error (forced Hi-Z). A pending
+     * reboot keeps every driver asleep too (Denny's disarm(1) before the reset). */
     const bool brake = mc != NULL && st->idle_configured && mc[LEG_CFG_SAFE_STATE] == 0 &&
-                       !st->fault_latched && !st->hw_error && !safety_node_invalid(leg) &&
-                       read_board_errors(leg) == 0u;
+                       !st->reboot_pending && !st->fault_latched && !st->hw_error &&
+                       !safety_node_invalid(leg) && board_errors(leg, st) == 0u;
     st->brake[motor] = brake;
     set_safe_state(leg, motor, brake);
     send_pwm(leg, motor, electrical >= 0, electrical < 0 ? -electrical : electrical);
@@ -329,6 +342,8 @@ void safety_tick(leg_t *leg, uint32_t now_ms) {
     (void)safety_check_timeout(leg, now_ms);
     /* Denny's race guard: evaluation and output writes are atomic w.r.t. SysTick. */
     const uint32_t mask = krabby_irq_save();
+    /* Every tick, so a one-sample board sensor error latches even with every motor idle. */
+    (void)board_errors(leg, st);
     if (!safety_node_invalid(leg)) {
         /* uno-v0.3 motor_poll (app_service.c:652-656, 690-693): a fault on a driver that is
          * awake counts, whether it is driving or held awake at zero duty in brake. An asleep
@@ -383,14 +398,15 @@ void safety_on_config_applied(leg_t *leg, bool hardware_ok) {
     const uint32_t mask = krabby_irq_save();
     st->hw_error = !hardware_ok;
     /* The only fault-latch clear: reset (app_init applies the config) or a config write
-     * (SET, DEFAULTS, LOAD). Each faulting driver gets its fault-clear pulse (DRV8262
-     * nSLEEP) here too. The caller has disarmed: CAN drives again on its next SET_DUTY,
-     * USB needs a new ARM. */
+     * (SET, DEFAULTS, LOAD). The caller has disarmed, so every driver is asleep (Hi-Z), and
+     * that sleep is the DRV8262 fault reset; clear_fault drops the board's fault-seen record.
+     * A driver fault that persists re-latches on the next drive (or brake wake), once the
+     * driver is awake again. CAN drives again on its next SET_DUTY, USB needs a new ARM. */
     st->fault_latched = false;
+    /* The sensor-error latch clears here too; a board still reporting it re-latches at once. */
+    st->sensor_latched = false;
     for (int motor = 0; motor < 3; motor++) {
-        if (read_fault(leg, motor)) {
-            clear_fault(leg, motor);
-        }
+        clear_fault(leg, motor);
         st->pot_stuck[motor] = false;
         st->stuck_timing[motor] = false;
     }
@@ -419,6 +435,30 @@ bool safety_cmd_live(leg_t *leg) {
     return st != NULL && st->cmd_live;
 }
 
+bool safety_commands_zero(leg_t *leg) {
+    safety_state_t *st = state_for(leg);
+    if (st == NULL) {
+        return false;
+    }
+    for (int motor = 0; motor < 3; motor++) {
+        if (st->command[motor] != 0) {
+            return false;
+        }
+    }
+    return true;
+}
+
+void safety_inhibit_all(leg_t *leg) {
+    safety_state_t *st = state_for(leg);
+    if (st == NULL) {
+        return;
+    }
+    const uint32_t mask = krabby_irq_save();
+    st->reboot_pending = true;
+    apply_all(leg, st);
+    krabby_irq_restore(mask);
+}
+
 bool safety_cmd_timeout(leg_t *leg) {
     safety_state_t *st = state_for(leg);
     return st != NULL && st->cmd_timeout;
@@ -432,6 +472,17 @@ bool safety_fault_latched(leg_t *leg) {
 bool safety_hw_error(leg_t *leg) {
     safety_state_t *st = state_for(leg);
     return st != NULL && st->hw_error;
+}
+
+uint8_t safety_board_errors(leg_t *leg) {
+    safety_state_t *st = state_for(leg);
+    if (st == NULL) {
+        return read_board_errors(leg);
+    }
+    const uint32_t mask = krabby_irq_save();
+    const uint8_t errors = board_errors(leg, st);
+    krabby_irq_restore(mask);
+    return errors;
 }
 
 bool safety_pot_stuck(leg_t *leg, int motor) {
@@ -466,7 +517,7 @@ uint8_t safety_motor_flags(leg_t *leg, int motor) {
         }
     }
     if (safety_node_invalid(leg) || st->fault_latched || st->hw_error || st->pot_stuck[motor] ||
-        read_board_errors(leg) != 0u || (desired(st, motor) != 0 && st->applied[motor] == 0)) {
+        board_errors(leg, st) != 0u || (desired(st, motor) != 0 && st->applied[motor] == 0)) {
         flags |= KRABBY_MOTOR_FLAG_INHIBITED;
     }
     if (read_fault(leg, motor)) {
@@ -501,7 +552,7 @@ unsigned safety_usb_arm(leg_t *leg, uint32_t now_ms) {
     const uint32_t mask = krabby_irq_save();
     if (can_holdoff(st, now_ms)) {
         result = LEG_CONFIG_RESULT_BUSY;
-    } else if (st->fault_latched || st->hw_error || read_board_errors(leg) != 0u) {
+    } else if (st->fault_latched || st->hw_error || board_errors(leg, st) != 0u) {
         result = LEG_CONFIG_RESULT_HARDWARE;
     } else {
         calibration_abort(leg);

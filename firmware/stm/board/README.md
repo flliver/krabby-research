@@ -10,8 +10,8 @@ STM32G474 leg controller: pin HAL, FDCAN2, USB CDC, fault handlers, and `main.c`
 | `hw_handles.h` | `hfdcan2`, app flash base |
 | `can_stm32.c` | FDCAN start, IRQ RX queue, `can_send` / `can_receive`; XCP `CONNECT` re-entry (`0x667 + node switch`, 2 bytes, first `0xFF`: drivers asleep, then reset into OpenBLT) |
 | `usb_cdc_stm32.c` / `.h` | USB CDC class callbacks, RX ring (volatile, ARM generation stamped per byte), main-loop poll feeding `core/usb_console.c`; the USB device stack itself is Denny's, compiled from `uno-v0.3/` |
-| `stm32g4xx_it.c` | ISRs (replaces `uno-v0.3/Src/stm32g4xx_it.c`): every fault handler and NMI put all drivers to sleep (`board_stm32_emergency_sleep`); SysTick runs the core command timeout; FDCAN2 and USB IRQs |
-| `board_pins_stm32.c` | `board_pins_t` for DRV8262 (brake / Hi-Z, wake sequencing, qualified nFAULT), DAC7574 current limit with I2C readback, ADC + per-channel IIR filter (pot = `filtered[5+m]`, IPROPI mA), encoders, node switch (PC13 = bit 2, PB4 = bit 1, PB5 = bit 0; 0 and 7 reach core as unprovisioned), config page read/write at `0x0801F000` (refuses DBANK=1) |
+| `stm32g4xx_it.c` | ISRs (replaces `uno-v0.3/Src/stm32g4xx_it.c`): every fault handler and NMI put all drivers to sleep (`board_stm32_emergency_sleep`), except an NMI for a flash double-ECC error inside the config page, which returns so the boot read falls back to defaults; SysTick runs the core command timeout; FDCAN2 and USB IRQs |
+| `board_pins_stm32.c` | `board_pins_t` for DRV8262 (brake / Hi-Z, wake sequencing, qualified nFAULT, sticky fault-seen bit), DAC7574 current limit with I2C readback, ADC + per-channel IIR filter (pot = `filtered[5+m]`, IPROPI mA), encoders, node switch (PC13 = bit 2, PB4 = bit 1, PB5 = bit 0; 0 and 7 reach core as unprovisioned), config page read/write at `0x0801F000` (refuses DBANK=1) |
 | `main.c` | `stm32_hw_init()` → `app_init` → `app_tick` loop |
 
 Each hardware function in `board_pins_stm32.c` names the `uno-v0.3/App/Src/app_service.c` lines it was ported from. The HAL, USB middleware, linker script and startup come from `firmware/stm/uno-v0.3/` (`../cmake/cubemx_from_hw.cmake`).

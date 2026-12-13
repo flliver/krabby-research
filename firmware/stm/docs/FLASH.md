@@ -29,11 +29,11 @@ Application link base **`0x08003000`**. Flash is **DBANK=0** (single 128 KiB ban
 
 - **OpenBLT validity marker:** OpenBLT starts the app only if the checksum slot at **`0x080031D8`** (app base + `0x1D8`, the vector-table signature word `g_openblt_checksum` in `uno-v0.3/startup_stm32g474xx.s`) matches the vector table. The linker script has `ASSERT(g_openblt_checksum == 0x080031D8, ...)`, so a build fails if the slot moves. The linked `.elf` carries a placeholder (`0x55AA11EE`) there; the programming tools (`uno-v0.3/tools/openblt_canable.py`, `package_load_me_first.py`) write the real value, the two's complement of the sum of the first seven vector words.
 - **Build type and size:** MCU builds default to **MinSizeRel (`-Os`)** (`firmware/stm/CMakeLists.txt`, set whenever the cross build gets no `CMAKE_BUILD_TYPE`). At `-O0` the merged image with USB (about 117 KB projected) would not fit the 112 KiB slot. Current merged image with the USB console: **FLASH 52,804 B** (of 114,688 B in the slot; the v03merge gate was 102,400 B). Without USB it was 35,324 B at the step-6 build.
-- **Boot entry (application running):**
-  1. Host starts an OpenBLT programming session for **one** leg on its bus (OpenBLT CAN transport).
-  2. Application finishes current CAN RX, de-energizes bridges (safe state), acknowledges, resets into OpenBLT.
-  3. Within **200 ms**, the node is in **bootloader** mode (visible to the host via OpenBLT / CLI diagnostics).
-- **Boot entry (cold power):** OpenBLT runs when (a) the application vector table fails the checksum at `0x080031D8`, (b) a latched “enter bootloader” flag is set in backup register (STM32 startup).
+- **Boot entry (application running):** the XCP re-entry, as in OpenBLT's demo application (`board/can_stm32.c` RX interrupt, the same test as `uno-v0.3/App/Src/can_bridge.c`).
+  1. Host sends the XCP CONNECT frame for **one** leg: standard ID **`0x667` + node switch**, classic DLC **2**, first byte **`0xFF`**.
+  2. The application puts every driver to sleep (emergency sleep) and calls `NVIC_SystemReset`. It sends no reply or acknowledgement of its own.
+  3. After the reset OpenBLT runs and holds its **2 s backdoor window** (`BOOT_BACKDOOR_ENTRY_TIMEOUT_MS 2000`, backdoor hooks off, `uno-v0.3/Bootloader/blt_conf.h`). The host repeats CONNECT until OpenBLT answers on **`0x7E1` + node switch**; then the node stays in the bootloader for the session.
+- **Boot entry (cold power or any reset):** OpenBLT stays in the bootloader when the application vector table fails the checksum at `0x080031D8`. There is no backup-register or other "enter bootloader" flag. Otherwise it opens the same 2 s backdoor window and starts the application only if no XCP CONNECT arrived. That window runs on **every** reset (power-on, REBOOT_NOW, XCP re-entry, fault reset), so the application, and its CAN traffic, starts about 2 s after the reset.
 - **Boot exit (success):** OpenBLT validates the programmed app (checksum slot above), clears session latch, jumps to **`0x08003000`**; application runs and **`BOARD_INFO_*`** reflects the new build when telemetry is up.
 - **Boot exit (abort):** host aborts the session; OpenBLT stays running; operator may retry **`update`** without power cycle.
 
@@ -69,7 +69,12 @@ Operator contract matches **`HOST_INTEGRATION.md`**; wire steps:
 - **Transport:** CAN-FD, same bit timing as application (`CAN_PROTOCOL.md`).
 - **Connection:** logical **point-to-point** per leg index (host addresses one node even on daisy chain).
 - **Clock / MCU:** **STM32G474**; OpenBLT port uses on-chip flash driver; vector table offset for app **`0x3000`** (`0x08003000`).
-- **Watchdog:** held off during programming session; re-enabled in application.
+- **Watchdog:** none. Neither OpenBLT (COP hooks off) nor the merged application enables the independent watchdog (IWDG); the application's command timeout (`LEG_BOARD_CONTROL.md`) is a software timer, not a hardware watchdog.
+
+### Bench checklist (flash and config)
+
+- **Option bytes: DBANK=0** (single bank, 4 KiB pages). The config write refuses DBANK=1, but the boot-time config read at `0x0801F000` is not guarded, so with DBANK=1 the board would read part of the application as its config (a bad CRC then falls back to defaults). Check DBANK before the first boot of a new board.
+- Power lost during a config SAVE (about 25 to 45 ms of erase and program) can leave a doubleword with a double ECC error in page 31. The NMI handler recognises an ECC error inside the config page and returns, so the board boots on defaults with `NO_CONFIG`; write the config again.
 
 ### Regions that must survive application `update`
 

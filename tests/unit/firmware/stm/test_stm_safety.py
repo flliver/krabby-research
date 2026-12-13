@@ -453,7 +453,8 @@ def test_driver_fault_while_driving_latches_and_no_set_duty_clears(lib) -> None:
 
 
 def test_fault_on_an_idle_hi_z_motor_does_not_latch(lib) -> None:
-    """An asleep driver's fault does not count (uno-v0.3 qualifies nFAULT on awake drivers)."""
+    """An asleep driver's fault does not count (uno-v0.3 qualifies nFAULT on awake drivers), and
+    STATUS cannot show it either: the MCU's read_fault is the same qualified read."""
     board = Board(lib, 5)
     board.set_ok(3, SAFE_STATE, 1)  # motor 3 Hi-Z when idle
     board.set_duty(0.5, 0.0, 0.0)
@@ -462,7 +463,7 @@ def test_fault_on_an_idle_hi_z_motor_does_not_latch(lib) -> None:
     board.tick(1)
     status = board.status()
     assert status["FAULT_LATCHED"] == 0
-    assert status["J3_DRIVER_FAULT"] == 1
+    assert status["J3_DRIVER_FAULT"] == 0
     assert board.duty(0) == pytest.approx(0.5)
 
 
@@ -519,26 +520,41 @@ def assert_not_driving(board: Board) -> None:
 @pytest.mark.parametrize("op", ["set", "defaults", "load"])
 def test_config_write_over_can_clears_the_fault_latch(lib, op: str) -> None:
     """Only a config write (or reset) clears the latch. GET and SAVE are not config writes.
-    The clear leaves the board not driving; CAN drives again on its next SET_DUTY."""
+    The write clears the latch and leaves every driver asleep (the DRV8262 fault reset), so
+    the board is not driving and a still-present nFAULT is not visible. A driver fault that
+    persists re-latches on the next drive; once it is gone, CAN drives on its next SET_DUTY."""
     board = Board(lib, 5)
     assert board.config_raw(ids.CONFIG_OP_SAVE)["result"] == ids.CONFIG_RESULT_OK  # for LOAD
     latch_fault_while_driving(board)
     board.get(0, TELEMETRY_MS)
     assert board.config_raw(ids.CONFIG_OP_SAVE)["result"] == ids.CONFIG_RESULT_OK
     assert board.status()["FAULT_LATCHED"] == 1
-    config_write_over_can(board, op)
+    config_write_over_can(board, op)  # the driver fault is still present
     status = board.status()
     assert status["FAULT_LATCHED"] == 0
-    assert status["J1_DRIVER_FAULT"] == 0  # the clear pulses the faulting driver's fault clear
+    assert status["J1_DRIVER_FAULT"] == 0  # asleep: not qualified
     assert_not_driving(board)
     board.tick(10)
     assert_not_driving(board)
+    assert board.status()["FAULT_LATCHED"] == 0
+    board.set_duty(0.5, 0.4, 0.0)  # wakes the faulted driver: the fault re-latches
+    board.tick(1)
+    status = board.status()
+    assert status["FAULT_LATCHED"] == 1 and status["J1_DRIVER_FAULT"] == 1
+    assert_not_driving(board)
+
+    board.set_fault(0, False)
+    config_write_over_can(board, op)
+    assert board.status()["FAULT_LATCHED"] == 0
     board.set_duty(0.5, 0.4, 0.0)
+    board.tick(1)
     assert board.duty(0) == pytest.approx(0.5)
     assert board.duty(1) == pytest.approx(0.4)
+    assert board.status()["FAULT_LATCHED"] == 0
 
 
 def test_reset_clears_the_fault_latch(lib) -> None:
+    """A reset clears the latch too; a driver fault that persists re-latches on the next drive."""
     board = Board(lib, 5)
     latch_fault_while_driving(board)
     board.reset()
@@ -547,13 +563,22 @@ def test_reset_clears_the_fault_latch(lib) -> None:
     assert status["J1_DRIVER_FAULT"] == 0
     assert_not_driving(board)
     board.set_duty(0.5, 0.0, 0.0)
+    board.tick(1)
+    assert board.status()["FAULT_LATCHED"] == 1
+    assert_not_driving(board)
+    board.set_fault(0, False)
+    board.reset()
+    board.set_duty(0.5, 0.0, 0.0)
+    board.tick(1)
     assert board.duty(0) == pytest.approx(0.5)
+    assert board.status()["FAULT_LATCHED"] == 0
 
 
 def test_a_fault_still_present_after_the_clear_relatches(lib) -> None:
     """The clear is not a bypass: a driver that faults again once awake latches again."""
     board = Board(lib, 5)
     latch_fault_while_driving(board)
+    board.set_fault(0, False)
     board.set_ok(0, TELEMETRY_MS, 20)
     assert board.status()["FAULT_LATCHED"] == 0
     board.set_duty(0.5, 0.0, 0.0)
@@ -563,12 +588,28 @@ def test_a_fault_still_present_after_the_clear_relatches(lib) -> None:
     assert_not_driving(board)
 
 
+def test_a_fault_pulse_seen_once_is_reported_until_the_config_write(lib) -> None:
+    """The board's fault-seen record: a qualified nFAULT that releases before the next read
+    still shows as DRIVER_FAULT with the latch, until the config write clears both."""
+    board = Board(lib, 5)
+    latch_fault_while_driving(board)
+    board.set_fault(0, False)
+    board.tick(10)
+    status = board.status()
+    assert status["FAULT_LATCHED"] == 1 and status["J1_DRIVER_FAULT"] == 1
+    board.set_ok(0, TELEMETRY_MS, 20)
+    status = board.status()
+    assert status["FAULT_LATCHED"] == 0 and status["J1_DRIVER_FAULT"] == 0
+
+
 # ---------------------------------------------------------------- board errors
 
 
 @pytest.mark.parametrize("flag_name", ["krabby_board_error_sensor", "krabby_board_error_output"])
-def test_board_error_stops_every_motor_hi_z_while_reported(lib, flag_name: str) -> None:
-    """uno-v0.3 motor_poll: hw_error or sensor_error disarms with every driver asleep."""
+def test_board_error_stops_every_motor_hi_z(lib, flag_name: str) -> None:
+    """uno-v0.3 motor_poll: hw_error or sensor_error disarms with every driver asleep. The
+    output error is the board's own (the sim releases it here); the sensor error latches in
+    core and needs a config write once the board stops reporting it."""
     flag = exported_u32(lib, flag_name)
     sensor = exported_u32(lib, "krabby_board_error_sensor")
     board = Board(lib, 4)
@@ -587,12 +628,92 @@ def test_board_error_stops_every_motor_hi_z_while_reported(lib, flag_name: str) 
     assert board.duty(0) == 0.0
 
     board.set_board_errors(0)
+    if flag & sensor:
+        board.set_duty(0.5, -0.3, 0.0)
+        assert board.duty(0) == 0.0
+        assert board.status()["SENSOR_ERROR"] == 1
+        board.set_ok(0, TELEMETRY_MS, 20)
     board.set_duty(0.5, -0.3, 0.0)
     assert board.duty(0) == pytest.approx(0.5)
     assert board.duty(1) == pytest.approx(-0.3)
     status = board.status()
     assert (status["READY"], status["SENSOR_ERROR"]) == (1, 0)
     assert status["J1_INHIBITED"] == 0
+
+
+def latch_sensor_error(board: Board) -> None:
+    """One board tick of sensor error while driving, then the board recovers."""
+    board.set_duty(0.5, -0.3, 0.0)
+    board.set_board_errors(exported_u32(board.lib, "krabby_board_error_sensor"))
+    board.tick(1)
+    board.set_board_errors(0)
+    board.tick(1)
+    assert_not_driving(board)
+    assert board.status()["SENSOR_ERROR"] == 1
+
+
+def assert_sensor_latched(board: Board) -> None:
+    """Held under a 50 Hz stream, nonzero commands included: every motor off and Hi-Z."""
+    for _ in range(10):
+        board.set_duty(0.5, -0.3, 0.4)
+        for _ in range(KEEPALIVE_50HZ_MS):
+            board.tick(1)
+            assert_not_driving(board)
+    status = board.status()
+    assert status["SENSOR_ERROR"] == 1 and status["READY"] == 0
+    assert status["J1_INHIBITED"] == 1
+
+
+@pytest.mark.parametrize("op", ["set", "defaults", "load"])
+def test_sensor_error_latches_until_a_config_write(lib, op: str) -> None:
+    """Sticky like the fault latch (Denny disarms on sensor_error): the latch holds after the board stops reporting
+    it; GET and SAVE leave it; SET, DEFAULTS and LOAD clear it (CAN drives on the next frame)."""
+    board = Board(lib, 4)
+    assert board.config_raw(ids.CONFIG_OP_SAVE)["result"] == ids.CONFIG_RESULT_OK  # for LOAD
+    latch_sensor_error(board)
+    assert_sensor_latched(board)
+    board.get(0, TELEMETRY_MS)
+    board.set_duty(0.0, 0.0, 0.0)
+    assert board.config_raw(ids.CONFIG_OP_SAVE)["result"] == ids.CONFIG_RESULT_OK
+    assert_sensor_latched(board)
+    config_write_over_can(board, op)
+    status = board.status()
+    assert status["SENSOR_ERROR"] == 0 and status["READY"] == 1
+    assert_not_driving(board)
+    board.set_duty(0.5, -0.3, 0.0)
+    board.tick(1)
+    assert board.duty(0) == pytest.approx(0.5)
+    assert board.duty(1) == pytest.approx(-0.3)
+
+
+def test_sensor_error_latch_clears_on_reset(lib) -> None:
+    board = Board(lib, 4)
+    latch_sensor_error(board)
+    board.reset()
+    assert board.status()["SENSOR_ERROR"] == 0
+    board.set_duty(0.5, 0.0, 0.0)
+    assert board.duty(0) == pytest.approx(0.5)
+
+
+def test_sensor_error_still_reported_relatches_after_the_clear(lib) -> None:
+    board = Board(lib, 4)
+    board.set_board_errors(exported_u32(lib, "krabby_board_error_sensor"))
+    board.set_ok(0, TELEMETRY_MS, 20)
+    assert board.status()["SENSOR_ERROR"] == 1
+    board.set_duty(0.5, 0.0, 0.0)
+    assert_not_driving(board)
+
+
+def test_a_one_tick_sensor_error_latches_with_every_motor_idle(lib) -> None:
+    """Boot is Hi-Z (no motor evaluated nonzero): safety_tick still records it."""
+    board = Board(lib, 4)
+    board.set_board_errors(exported_u32(lib, "krabby_board_error_sensor"))
+    board.tick(1)
+    board.set_board_errors(0)
+    board.tick(10)
+    assert board.status()["SENSOR_ERROR"] == 1
+    board.set_duty(0.5, 0.0, 0.0)
+    assert_not_driving(board)
 
 
 # ---------------------------------------------------------------- D8 node invalid
@@ -660,6 +781,6 @@ def test_status_rides_with_telemetry_every_50_ms(lib) -> None:
 
 def test_placeholders_are_exported(lib, stuck) -> None:
     threshold, stuck_ms = stuck
-    assert threshold > 0
+    assert threshold >= 0  # D4: exactly 0 is legal (a pot that holds at 0)
     assert stuck_ms >= 1000  # D4: at least 1 s
     assert ctypes.c_uint32.in_dll(lib, "krabby_pot_stuck_time_ms").value == stuck_ms

@@ -58,6 +58,10 @@ typedef struct {
     volatile bool safe_brake[KRABBY_STM_JOINTS];    /* zero power: true brake, false Hi-Z */
     volatile uint8_t waiting[KRABBY_STM_JOINTS];    /* 1 asleep before phase, 2 waking */
     volatile uint32_t wake_at[KRABBY_STM_JOINTS];
+    /* Sticky: a qualified nFAULT was seen (motor poll or read_fault). ORed into read_fault
+     * so a pulse shorter than one main-loop pass still latches in core; cleared only by
+     * clear_fault (core's config-write latch clear) or init. */
+    volatile bool fault_seen[KRABBY_STM_JOINTS];
     /* Main loop only (the motor poll and core's main-loop calls). */
     uint8_t pwm_started;
     uint8_t node_id;
@@ -217,9 +221,10 @@ static void krabby_motor_poll(uint32_t now) {
     const uint32_t mask = krabby_irq_save();
     for (unsigned i = 0; i < KRABBY_STM_JOINTS; i++) {
         if (krabby_fault_qualified(i, now)) {
-            /* :652-656 / :690-693: a qualified driver fault stops the whole board. The driver
-             * is left awake so read_fault keeps reporting it; core latches FAULT_LATCHED on
-             * its next tick and puts every driver to sleep. */
+            /* :652-656 / :690-693: a qualified driver fault stops the whole board. The
+             * fault-seen bit keeps read_fault reporting it even if nFAULT releases first;
+             * core latches FAULT_LATCHED on its next tick and puts every driver to sleep. */
+            s_hw->fault_seen[i] = true;
             for (unsigned j = 0; j < KRABBY_STM_JOINTS; j++) {
                 krabby_neutral(j);
             }
@@ -300,6 +305,7 @@ static void krabby_motor_poll(uint32_t now) {
         }
         /* :690-694 fault on the awake, phased driver: stop the whole board. */
         if (krabby_read_nfault(i)) {
+            s_hw->fault_seen[i] = true;
             for (unsigned j = 0; j < KRABBY_STM_JOINTS; j++) {
                 krabby_neutral(j);
             }
@@ -478,13 +484,18 @@ static bool stm32_read_fault(board_pins_t *self, int joint) {
         return false;
     }
     const uint32_t mask = krabby_irq_save();
-    const bool fault = krabby_fault_qualified((unsigned)idx, HAL_GetTick()) != 0;
+    if (krabby_fault_qualified((unsigned)idx, HAL_GetTick()) != 0) {
+        s_hw->fault_seen[idx] = true;
+    }
+    const bool fault = s_hw->fault_seen[idx];
     krabby_irq_restore(mask);
     return fault;
 }
 
-/* DRV8262 latched faults clear on an nSLEEP pulse. Sleep now; the poll holds the driver
- * asleep 2 ms before it wakes again (brake or drive), like a reversal. */
+/* Core's config-write latch clear (every motor, after its disarm). Forget the fault-seen
+ * bit and keep the driver asleep: the sleep is the DRV8262 fault reset. The poll holds it
+ * asleep 2 ms more before it wakes again (brake or drive), like a reversal; a fault that
+ * persists is qualified again past the wake delay and re-latches. */
 static void stm32_clear_fault(board_pins_t *self, int joint) {
     (void)self;
     const int idx = stm32_joint_index(joint);
@@ -492,6 +503,7 @@ static void stm32_clear_fault(board_pins_t *self, int joint) {
         return;
     }
     const uint32_t mask = krabby_irq_save();
+    s_hw->fault_seen[idx] = false;
     krabby_neutral((unsigned)idx);
     krabby_sleep((unsigned)idx);
     s_hw->wake_at[idx] = HAL_GetTick() + KRABBY_WAKE_MS;
@@ -535,6 +547,8 @@ static bool stm32_config_write(board_pins_t *self, const uint8_t *src, size_t si
     if (HAL_FLASH_Unlock() != HAL_OK) {
         return false;
     }
+    /* A stale SR error flag would make the erase's FLASH_WaitForLastOperation fail first. */
+    __HAL_FLASH_CLEAR_FLAG(FLASH_FLAG_SR_ERRORS);
     const uint32_t primask = __get_PRIMASK();
     __disable_irq();
     HAL_StatusTypeDef status = HAL_FLASHEx_Erase(&erase, &error);

@@ -13,10 +13,13 @@
  *   - fault latch (FAULT_LATCHED): a driver fault on a driving motor or on an idle motor
  *     held awake in brake stops every motor (Hi-Z). The latch is sticky: no SET_DUTY clears
  *     it (zero-duty keep-alives included); only reset or a config write (SET, DEFAULTS,
- *     LOAD; not SAVE or GET) does, in safety_on_config_applied, which also pulses each
- *     faulting driver's fault clear. Node-invalid: switch 0 or 7 never drives.
+ *     LOAD; not SAVE or GET) does, in safety_on_config_applied. The write leaves every
+ *     driver asleep (the DRV8262 fault reset); a driver fault that persists re-latches on
+ *     the next drive. Node-invalid: switch 0 or 7 never drives.
  *   - board errors (KRABBY_BOARD_ERROR_*: ADC/encoder or PWM start) keep every motor off,
- *     Hi-Z, while the board reports them (STATUS SENSOR_ERROR / READY 0).
+ *     Hi-Z (STATUS SENSOR_ERROR / READY 0). The sensor error latches like the fault latch:
+ *     it holds after the board stops reporting it, until reset or a config write (SET,
+ *     DEFAULTS, LOAD) in safety_on_config_applied. (The board keeps its output error itself.)
  *
  * Time: one core clock per leg, the now_ms that app_tick() receives (main.c passes
  * HAL_GetTick(); the host sim passes its sim clock, the same value it gives
@@ -87,9 +90,9 @@ void safety_set_calibration_drive(leg_t *leg, int motor, int power);
 /* Config write / SAVE / LOAD / reboot: commands 0, USB disarmed, every motor Hi-Z until the
  * next SET_DUTY (or USB ARM + MOTOR). */
 void safety_disarm(leg_t *leg);
-/* After a config apply (reset included): clears POT_STUCK and the fault latch (the only place
- * the latch clears) and pulses each faulting driver's fault clear; hardware_ok false = DAC
- * failure. */
+/* After a config apply (reset included): clears POT_STUCK, the fault latch and the sensor-error
+ * latch (the only place the latches clear) and each motor's board fault-seen record (clear_fault); every driver is
+ * asleep after the caller's disarm. hardware_ok false = DAC failure. */
 void safety_on_config_applied(leg_t *leg, bool hardware_ok);
 /* SAVE rule (D5): every applied duty 0 and no calibration drive running. */
 bool safety_save_allowed(leg_t *leg);
@@ -97,9 +100,16 @@ bool safety_save_allowed(leg_t *leg);
 bool safety_node_invalid(leg_t *leg);
 /* A valid SET_DUTY arrived within watchdog_timeout and no timeout or disarm since. */
 bool safety_cmd_live(leg_t *leg);
+/* Every command in this leg's current slice (SET_DUTY or USB MOTOR) is 0. */
+bool safety_commands_zero(leg_t *leg);
+/* USB REBOOT_NOW accepted: every motor off and Hi-Z, and nothing (SET_DUTY or USB) drives
+ * again until the reset (safety_init). */
+void safety_inhibit_all(leg_t *leg);
 bool safety_cmd_timeout(leg_t *leg);
 bool safety_fault_latched(leg_t *leg);
 bool safety_hw_error(leg_t *leg);
+/* read_board_errors with the sensor error latched (see above); STATUS and USB report this. */
+uint8_t safety_board_errors(leg_t *leg);
 bool safety_pot_stuck(leg_t *leg, int motor);
 int16_t safety_applied(leg_t *leg, int motor);
 uint8_t safety_motor_flags(leg_t *leg, int motor);

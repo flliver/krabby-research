@@ -2,7 +2,7 @@
  * On-board stall calibration (CALIBRATE_n, plan D5).
  *
  * Phases (calibration_tick):
- *   IDLE    --CALIBRATE joint 1..3, SET_DUTY stream live-->  EXTEND
+ *   IDLE    --CALIBRATE joint 1..3, SET_DUTY stream live, this leg's slice all 0-->  EXTEND
  *   EXTEND  drive +KRABBY_CAL_DRIVE_POWER until the selected feedback stalls -> record max,
  *           then RETRACT
  *   RETRACT drive -KRABBY_CAL_DRIVE_POWER until it stalls -> record min, stop the drive,
@@ -143,7 +143,8 @@ void calibration_on_command(leg_t *leg, uint8_t joint_id) {
         return;
     }
     const uint32_t mask = krabby_irq_save();
-    if (st->phase == KRABBY_CAL_IDLE && safety_cmd_live(leg)) {
+    /* D5: never start while this leg's slice commands a nonzero duty (one would abort it). */
+    if (st->phase == KRABBY_CAL_IDLE && safety_cmd_live(leg) && safety_commands_zero(leg)) {
         st->joint_id = joint_id;
         /* same clock as calibration_tick (app_tick's now_ms) */
         start_phase(st, leg, motor_index(joint_id), KRABBY_CAL_EXTEND, safety_clock(leg));

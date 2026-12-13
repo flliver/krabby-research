@@ -341,6 +341,34 @@ def test_reboot_authorization(lib) -> None:
     assert board.reboot_count() == 0
 
 
+def test_nothing_drives_between_reboot_now_and_the_reset(lib) -> None:
+    """REBOOT_NOW disarms and sleeps every driver; until the reset neither a CAN SET_DUTY (which
+    would otherwise auto-resume, D2) nor a USB ARM + MOTOR drives or wakes a driver."""
+    board = board_with_pots(lib)
+    delay = exported_u32(lib, "krabby_usb_reboot_delay_ms")
+    key = struct.pack("<I", REBOOT_KEY)
+    board.set_duty(0.5, -0.4, 0.0)
+    assert board.duty(0) == pytest.approx(0.5)
+    request(board, REBOOT_ARM)
+    assert request(board, REBOOT_NOW, data=key)[0] == OK
+    for _ in range(delay - 1):
+        board.set_duty(0.5, -0.4, 0.3)
+        board.tick(1)
+        for m in range(3):
+            assert board.duty(m) == 0.0 and not board.brake(m)
+    assert board.reboot_count() == 0
+    board.tick(1)
+    assert board.reboot_count() == 1
+
+    usb = board_with_pots(lib, 2)  # no SET_DUTY, so no hold-off: USB ARM is accepted
+    request(usb, REBOOT_ARM)
+    assert request(usb, REBOOT_NOW, data=key)[0] == OK
+    assert arm(usb) == OK and motor(usb, 64, -64, 64) == OK
+    usb.tick(delay - 1)
+    for m in range(3):
+        assert usb.duty(m) == 0.0 and not usb.brake(m)
+
+
 # ------------------------------------------------------- D6 motor path and arbitration
 
 
@@ -547,10 +575,20 @@ def test_usb_config_write_clears_the_fault_latch_and_needs_a_new_arm(lib, op: in
         assert request(board, LOAD)[0] == OK
     status = node_status(board)
     assert not status["node_status"] & (NODE_HW_INHIBIT | NODE_ARMED)
-    assert not status["motor_status"][0] & MOTOR_DRIVER_FAULT
+    assert not status["motor_status"][0] & MOTOR_DRIVER_FAULT  # asleep: not qualified
     assert board.duty(0) == 0.0
     assert motor(board, 64) == DISARMED  # not driving after the clear: USB needs a new ARM
-    assert arm(board) == OK and motor(board, 64) == OK and board.duty(0) > 0.0
+    # The driver fault is still present: the next drive wakes the driver and re-latches.
+    assert arm(board) == OK and motor(board, 64) == OK
+    board.tick(1)
+    status = node_status(board)
+    assert status["node_status"] & NODE_HW_INHIBIT and status["motor_status"][0] & MOTOR_DRIVER_FAULT
+    assert board.duty(0) == 0.0
+    board.set_fault(0, False)
+    assert request(board, SET, 1, 16, 4, struct.pack("<i", 100))[0] == OK
+    assert arm(board) == OK and motor(board, 64) == OK
+    board.tick(1)
+    assert board.duty(0) > 0.0
 
 
 # ------------------------------------------------------- line assembly (CDC_AppPoll)
