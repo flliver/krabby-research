@@ -13,12 +13,28 @@ phase-outs, and fix-then-decide.
 | [CANDIDATES_DETAIL.md](CANDIDATES_DETAIL.md) | Long form of each candidate: evidence with file:line and ledger pointers, literature, hypothesis and falsifier, decision test, dependencies, risks, cost, and what the adversarial review changed. Also the full per-term table, ordering, dropped candidates, and numbered references. |
 | [../lit-review-omni-reward-simplification.md](../lit-review-omni-reward-simplification.md) | The literature review behind the catalogue, in the house style. Citations were verified by opening each source. |
 
+## Revision 1 (2026-09-25)
+
+The head of record moved from X08:c6 to **W**, the clock-free head from the clock-deprecation campaign's wave 2
+(`../2026-09-23_clock_deprecation_w2/`).
+
+CANDIDATES.md now opens with a Revision 1 section covering:
+- W's re-measured reward economy;
+- the settled clock coordination (the clock is kept through c6 and removed at c6x);
+- the fork and control changes (fork W with clock-hide; W-like controls);
+- the move_turn nose-dive gap;
+- the replay-tool action-clip caveat.
+
+It also carries per-candidate **Rev 1** lines. clock-hold-twin is closed, apex-term-retire is rescoped,
+posture-penalty-drop is blocked, and clockless-tripod-prior and soft-pitch-constraint are promoted.
+
 ## How to use
 
 Say: **"Plan the `<candidate name>` candidate from the omni reward simplification plan"**. That session then:
 1. enters plan mode;
 2. reads the candidate's section in both files;
-3. checks the status of the candidate's dependencies: other candidates, the clock-deprecation session, M1b, ladder state;
+3. checks the status of the candidate's dependencies: other candidates, the clock campaign's follow-ups (move_turn
+   nose-dive and turning), M1b, ladder state;
 4. re-verifies the cited evidence at the current HEAD;
 5. plans only that candidate, with the standing discipline:
    - the offline replay gate first;

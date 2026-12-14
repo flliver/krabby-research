@@ -252,3 +252,27 @@ The ranking weighs literature evidence, fit to the diagnosis and cost. Every new
 - **Repo evidence without URLs:** the walker/creeper replay reproduces the logs only to about 15 % and overestimates foot idle about 2×. The pre-clip vs post-clip returns are estimates because the two sides average differently. The provenance comes from a git weight trace.
 - **Conflicting figure:** the share of envs where orientation is masked was reported both as 50 % (the tile mix) and as 20 % on 1a–1c (`KRABBY_FLAT_TERRAIN_FLAT_FRAC` 0.8). We used the preset value.
 - **Opened and correct, but omitted for length:** Tan et al. 2018, Peng et al. 2020, Schilling et al. 2020, dm_control quadruped, Hybrid Reward Architecture, Colas et al. 2018, IsaacGymEnvs `ant.py`.
+## Addendum 2026-09-25: the head of record changed
+
+This addendum records two changes. The literature above is unchanged.
+
+**New head of record.** The omni phase-1 head is now **W**, the clock-free head from the clock-deprecation campaign's
+wave 2. Its recipe is C1d with the clock held through c6, then a c6x stage of 4000 its with the clock rewards at ε and
+the clock observation zeroed. The §1 income shares above are X08:c6's.
+
+On W (last 10 % of c6x):
+- The two exp kernels take **58.3 %** of |income| and **86.5 %** of positive income.
+- The terms that require motion take 4.0 % of positive income.
+- The zero clip forgives 13.6 % of the late return.
+
+So the review's central observation, that the largest incomes pay for holding still, is stronger on W, not weaker.
+W's move_turn failure is a forward nose-dive: survival 0.365 against 0.865 for its clock-held twin. It argues against
+removing the only remaining tilt price (§6, **posture-penalty-drop**) until that failure is addressed. Details and
+per-candidate revisions: `2026-09-23_reward_simplification/CANDIDATES.md`, Revision 1.
+
+**A tool caveat.** Figures in §4–§8 and §12 quoted from `2026-09-16_1805_omni_formation/replay_reward_economy.md`
+(the walker vs creeper NET margins) carry that tool's action-clip bug. It clips at the action term's per-joint limits
+instead of the runner's `clip_actions` 1.0, and so overstates action_rate about 3× on walkers (commit 3714934c fixed
+the clock-economy replay; the OF tool keeps the bug on purpose). With the runner's clip, the c6 walker out-earns the
+creeper in every category (`2026-09-23_clock_deprecation/STEP0_READOUT.md`, 2026-09-25 addendum). The literature
+claims are unaffected.

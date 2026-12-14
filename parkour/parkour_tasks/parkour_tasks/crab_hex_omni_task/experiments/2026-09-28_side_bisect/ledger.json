@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "entries": [
+    {
+      "id": "D01",
+      "kind": "measurement",
+      "candidate": null,
+      "question": "what turn rate can this plant actually deliver?",
+      "options": [
+        "RECORD"
+      ],
+      "chosen": "RECORD",
+      "status": "final",
+      "evidence": {
+        "turn_rate": {
+          "yaw_smoke_3_training_rad_s": 0.086,
+          "yaw_smoke_3_eval_rad_s": [
+            0.063,
+            0.094
+          ],
+          "per_head_yaw_progress_at_5000_it": [
+            0.09,
+            0.1
+          ],
+          "kinematic_bound_rad_s": [
+            0.15,
+            0.18
+          ],
+          "shipped_ang_vel_max": 0.3,
+          "note": "the commanded cap is ~2x the plant's estimated turn ceiling, and the move+turn slot is infeasible at any commandable speed (walk floor 0.21 m/s => omega <= 0.01 rad/s at r_foot 1.2 m) -- so move+turn is scored relatively and every cap candidate is screened directly instead of probed"
+        }
+      },
+      "code_sha": "07a0037ed5d9b6bcccfd7b7c21a722cc74647593e58e6c34d98eb05174fb24a3",
+      "eval_sha": "933c9d8ff52a999fef1fecbcda3ab5f2fb6e8d4cae1853339b3cc143c53c4539",
+      "tools_sha": "e6f77a3bad237488f3a5d9d5dfc5d555f894535206de6c8158bf771a58330190",
+      "decided_at": "2026-09-29T00:40:08",
+      "decided_by": "record",
+      "history": []
+    }
+  ]
+}

@@ -2,6 +2,19 @@
 
 *2026-09-23. Long-form companion to [CANDIDATES.md](CANDIDATES.md), which holds the condensed catalogue, the waves and the per-term verdicts. This is the output of the read-only research workflow `wf_15be1644-c4a` (92 agents). The independent final check's catalogue corrections are applied, and each is marked "(final check)". To start a candidate, say "Plan the `<name>` candidate from the omni reward simplification plan" (see README.md).*
 
+> **Revision 1 (2026-09-25).** The omni phase-1 head of record is now **W**, which is clock-free:
+> `crab_hex_omni_flat_walk/2026-09-25_14-53-27_seed3_X03_c6x_A15pB/model_11995.pt`. Its recipe is C1d with the clock
+> held through c6, then a clock-free c6x stage of 4000 its. W replaces X08:c6.
+>
+> This long form is the 2026-09-23 record, measured against X08:c6. The per-candidate changes (Rev 1 lines), W's
+> re-measured reward economy, and the closed, rescoped, blocked and promoted candidates are in
+> [CANDIDATES.md](CANDIDATES.md), Revision 1. Where they conflict, CANDIDATES.md wins.
+>
+> Two cautions for reading this file:
+> - Income figures below are X08:c6's.
+> - Every NET or COMMAND margin quoted from `2026-09-16_1805_omni_formation/replay_reward_economy.md` (the OF tool)
+>   carries its action-clip bug: action_rate is overstated about 3× on walkers (see 3714934c).
+
 **Baseline and conventions.**
 - The incumbent head is X08:c6, the C1d turn-first curriculum, model_7996, which is a 1c recipe on the flat stages.
 - The reward registers 37 names. There are also 6 knob-gated functions, the per-step zero clip, and the terminations.

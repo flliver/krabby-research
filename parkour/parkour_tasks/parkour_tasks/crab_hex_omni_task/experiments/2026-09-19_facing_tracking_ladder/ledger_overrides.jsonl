@@ -1,0 +1,2 @@
+{"action": "overrule", "at": "2026-09-22T13:02:57", "choice": "ADOPT", "decision": "D12", "uuid": "ffe48b44-e33e-48c3-8cdd-377605870188", "why": "user 2026-09-22: adopt the turn-first curriculum -- turning beats B0 (turn facing_closed 0.419->0.618, move_turn survival 0.58->0.75); the diagonal tripod cost (0.476->0.396) is accepted"}
+{"action": "confirm", "at": "2026-09-22T20:06:06", "choice": "REJECT", "decision": "D13", "uuid": "28c0e6b4-9942-4ff6-9a7b-96d3e15be7df", "why": "user confirm"}
