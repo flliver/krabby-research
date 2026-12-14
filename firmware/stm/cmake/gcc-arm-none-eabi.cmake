@@ -1,4 +1,4 @@
-# Toolchain for STM32G474 leg firmware (same CPU/FPU flags as firmware/stm/uno-v0.3).
+# Toolchain for STM32G474 leg firmware (same CPU/FPU flags as the CubeMX tree in firmware/stm/cubemx).
 
 set(CMAKE_SYSTEM_NAME Generic)
 set(CMAKE_SYSTEM_PROCESSOR arm)
@@ -30,7 +30,7 @@ set(CMAKE_C_FLAGS_RELEASE "-Os -g0")
 
 if(NOT KRABBY_HW_FIRMWARE)
     get_filename_component(KRABBY_HW_FIRMWARE
-        "${CMAKE_CURRENT_LIST_DIR}/../uno-v0.3" ABSOLUTE)
+        "${CMAKE_CURRENT_LIST_DIR}/../cubemx" ABSOLUTE)
     set(KRABBY_HW_FIRMWARE "${KRABBY_HW_FIRMWARE}" CACHE PATH
         "Reference CubeMX tree (linker + startup + HAL)")
 endif()

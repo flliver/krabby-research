@@ -157,6 +157,79 @@ class _ControlLatencyReporter:
         return ordered[lo] + ((ordered[hi] - ordered[lo]) * frac)
 
 
+# Control payloads older than this (by the browser's sent_browser_ms, see _ControlFreshnessGate)
+# are dropped, so a stalled link cannot replay a burst of stale gamepad state into the robot.
+CONTROL_MAX_AGE_MS = 250.0
+
+
+class _ControlFreshnessGate:
+    """Drop gamepad payloads that are stale by the browser's ``sent_browser_ms`` (plan D9).
+
+    The browser and robot clocks are not synchronised, so ``offset = robot_now_ms -
+    sent_browser_ms`` includes an unknown clock skew plus the best-case link delay. The robot
+    side uses ``time.monotonic()``: the skew cancels whatever the robot timebase is, and a
+    monotonic one cannot step (an NTP step of the wall clock would otherwise make every later
+    payload look stale). A payload's
+    age is its offset minus the running minimum offset seen so far in this data-channel
+    session; the minimum is the freshest payload yet, so the skew cancels. Payloads whose age
+    exceeds ``max_age_ms`` are dropped. The baseline is the running minimum, not the first
+    payload: a first payload that was itself delayed would otherwise make every later fresh
+    payload look early, and a stalled link would look healthy.
+
+    A payload without a usable ``sent_browser_ms`` (missing, bool, non-number, non-finite) is
+    never dropped and does not move the baseline: it is handled exactly as before this gate
+    existed.
+
+    Drift limit (by design, not corrected): the baseline is a pure running minimum and only
+    ever moves down. If the browser clock runs slow relative to the robot's, the offset grows
+    without bound against that fixed minimum (50 ppm is 180 ms per hour), so after a long
+    enough session every payload looks stale and is dropped (fails stopped). The gate does not
+    try to absorb drift; a reconnect (a new offer) resets it.
+
+    ``reset()`` starts a new session (the minimum is forgotten); it is called on each WebRTC
+    offer, which is when a new data channel follows. The signaling loop closes the previous
+    peer connection (and so its data channel) before it reports the new offer, and both run on
+    the same event loop, so a late payload from the old channel cannot arrive after the reset
+    and become the new baseline. Thread-safe.
+    """
+
+    def __init__(
+        self,
+        max_age_ms: float = CONTROL_MAX_AGE_MS,
+        now_ms: Callable[[], float] = lambda: time.monotonic() * 1000.0,
+    ) -> None:
+        self._max_age_ms = max_age_ms
+        self._now_ms = now_ms
+        self._lock = threading.Lock()
+        self._min_offset_ms: float | None = None
+        self.dropped = 0
+
+    def reset(self) -> None:
+        with self._lock:
+            self._min_offset_ms = None
+            self.dropped = 0
+
+    def admit(self, payload: dict[str, Any]) -> bool:
+        """True if the payload should be applied, False if it is stale and must be dropped."""
+        raw_sent_ms = payload.get("sent_browser_ms")
+        if isinstance(raw_sent_ms, bool) or not isinstance(raw_sent_ms, (int, float)):
+            return True
+        sent_ms = float(raw_sent_ms)
+        if not math.isfinite(sent_ms):
+            return True
+        offset_ms = self._now_ms() - sent_ms
+        if not math.isfinite(offset_ms):
+            return True
+        with self._lock:
+            if self._min_offset_ms is None or offset_ms < self._min_offset_ms:
+                self._min_offset_ms = offset_ms
+            age_ms = offset_ms - self._min_offset_ms
+            if age_ms > self._max_age_ms:
+                self.dropped += 1
+                return False
+        return True
+
+
 class _OperatorOverrideGate:
     """Latest ``operator_override`` flag from portal control frames (thread-safe)."""
 
@@ -183,6 +256,7 @@ class _ViewerCatalogIds:
         self._teleop_settings = teleop_settings
         self._lock = threading.Lock()
         self._active = list(bootstrap)
+        self._viewer_picked = False  # True once the browser sent a non-empty ``catalog_ids``
 
     def apply_from_payload(self, payload: dict[str, Any]) -> None:
         parsed = parse_viewer_catalog_ids_from_payload(
@@ -193,6 +267,20 @@ class _ViewerCatalogIds:
         new_ids = list(self._bootstrap) if not parsed else list(parsed)
         with self._lock:
             self._active = new_ids
+            self._viewer_picked = bool(parsed)
+
+    def ids_for_track_count(self, track_count: int) -> list[str]:
+        """Active ids for an offer with *track_count* recvonly video lines.
+
+        When the browser has not picked ids (no ``catalog_ids`` yet, or ``[]``), an offer
+        with fewer lines than the bootstrap list gets the first *track_count* bootstrap ids:
+        the page sends ``[]`` with one line to mean "the robot's default camera". An
+        explicit list is returned unchanged, so it must still match the line count.
+        """
+        with self._lock:
+            if not self._viewer_picked and 1 <= track_count <= len(self._bootstrap):
+                self._active = list(self._bootstrap[:track_count])
+        return self.snapshot_poll_ids()
 
     def snapshot_poll_ids(self) -> list[str]:
         with self._lock:
@@ -274,7 +362,7 @@ def start_hal_teleop_signaling_thread(
         ]
 
         def _validate_sensor_pipeline_binding(track_count: int) -> None:
-            selected = catalog_state.snapshot_poll_ids()
+            selected = catalog_state.ids_for_track_count(track_count)
             if len(selected) != track_count:
                 raise ValueError(
                     "offer rejected: recvonly video m-line count "
@@ -442,6 +530,10 @@ def start_hal_teleop_signaling_thread(
         factory = _make_track_factory()
 
         def _on_signaling_json(payload: dict[str, Any]) -> None:
+            if payload.get("type") == "offer":
+                # A new offer builds a new peer connection and data channel: new baseline.
+                # The loop has already closed the old peer connection (see the gate docstring).
+                control_freshness.reset()
             catalog_state.apply_from_payload(payload)
 
         def _hello_ack_payload() -> dict[str, Any]:
@@ -465,6 +557,13 @@ def start_hal_teleop_signaling_thread(
             if payload.get("type") != "control":
                 return
             control_latency.observe_payload(payload)
+            if not control_freshness.admit(payload):
+                _warn_rate_limited(
+                    "Dropped stale control message (older than "
+                    f"{CONTROL_MAX_AGE_MS:.0f} ms by sent_browser_ms); "
+                    f"{control_freshness.dropped} dropped this session"
+                )
+                return
             operator_override_gate.set(bool(payload.get("operator_override", False)))
             st = payload.get("state")
             if not isinstance(st, dict):
@@ -479,6 +578,7 @@ def start_hal_teleop_signaling_thread(
 
         _last_bad_control_warn_mono = [0.0]
         control_latency = _ControlLatencyReporter()
+        control_freshness = _ControlFreshnessGate()
 
         async def _run() -> None:
             task = asyncio.create_task(

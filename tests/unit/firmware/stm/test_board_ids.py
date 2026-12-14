@@ -61,7 +61,10 @@ def test_grant_can_message_ids_unique() -> None:
         frames.add(ids.calibrate_can_id(leg_id))
         frames.add(ids.telemetry_can_id(leg_id))
         frames.add(ids.board_info_can_id(leg_id))
-    assert len(frames) == 1 + 6 * 3
+        frames.add(ids.status_can_id(leg_id))
+        frames.add(ids.config_request_can_id(leg_id))
+        frames.add(ids.config_reply_can_id(leg_id))
+    assert len(frames) == 1 + 6 * 6
 
 
 def test_ids_match_krabby_dbc() -> None:
@@ -70,6 +73,30 @@ def test_ids_match_krabby_dbc() -> None:
         assert ids.calibrate_can_id(leg_id) == EXPECTED_FRAME_IDS[f"CALIBRATE_{leg_id}"]
         assert ids.telemetry_can_id(leg_id) == EXPECTED_FRAME_IDS[f"TELEMETRY_{leg_id}"]
         assert ids.board_info_can_id(leg_id) == EXPECTED_FRAME_IDS[f"BOARD_INFO_{leg_id}"]
+        assert ids.status_can_id(leg_id) == EXPECTED_FRAME_IDS[f"STATUS_{leg_id}"]
+        assert ids.config_request_can_id(leg_id) == EXPECTED_FRAME_IDS[f"CONFIG_REQUEST_{leg_id}"]
+        assert ids.config_reply_can_id(leg_id) == EXPECTED_FRAME_IDS[f"CONFIG_REPLY_{leg_id}"]
+
+
+def test_status_and_config_frame_leg_id_round_trip() -> None:
+    for leg_id in ids.LEG_IDS:
+        assert ids.status_leg_id_from_frame(ids.status_can_id(leg_id)) == leg_id
+        assert ids.config_request_leg_id_from_frame(ids.config_request_can_id(leg_id)) == leg_id
+        assert ids.config_reply_leg_id_from_frame(ids.config_reply_can_id(leg_id)) == leg_id
+        assert ids.status_can_id_for_index(ids.leg_id_to_index(leg_id)) == ids.status_can_id(leg_id)
+        assert ids.config_request_can_id_for_index(
+            ids.leg_id_to_index(leg_id)
+        ) == ids.config_request_can_id(leg_id)
+        assert ids.config_reply_can_id_for_index(
+            ids.leg_id_to_index(leg_id)
+        ) == ids.config_reply_can_id(leg_id)
+    assert ids.status_leg_id_from_frame(ids.CAN_ID_STATUS_BASE) is None
+    assert ids.config_request_leg_id_from_frame(ids.CAN_ID_CONFIG_REQUEST_BASE + 7) is None
+    assert ids.config_reply_leg_id_from_frame(ids.telemetry_can_id(1)) is None
+    for fn in (ids.status_can_id, ids.config_request_can_id, ids.config_reply_can_id):
+        for bad in (0, 7):
+            with pytest.raises(ValueError):
+                fn(bad)
 
 
 def test_provisioning_switch_equals_leg_id() -> None:

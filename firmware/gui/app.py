@@ -14,6 +14,7 @@ JOG_PWM = 200  # jog magnitude sent while a Retract/Extend button is held
 TELEMETRY_REFRESH_MS = (
     100  # GUI poll period; decoupled from the firmware's telemetry tick
 )
+KEEPALIVE_MS = 20  # STM: resend SET_DUTY at 50 Hz (the board stops motors 250 ms after the last)
 ROLE_STALE_S = 1.0  # a board counts as present if its telemetry arrived within this window
 
 # Placeholder for a joint cell before its first telemetry arrives.
@@ -48,11 +49,13 @@ class JointRow:
         self.btn_retract.grid(row=row, column=1, padx=2, pady=2)
         self.btn_retract.bind("<ButtonPress-1>", lambda e: self._start_jog(1))
         self.btn_retract.bind("<ButtonRelease-1>", lambda e: self._stop_jog())
+        self.btn_retract.bind("<Leave>", lambda e: self._leave())
 
         self.btn_extend = ttk.Button(parent, text="Extend \u25b6", width=10)
         self.btn_extend.grid(row=row, column=2, padx=2, pady=2)
         self.btn_extend.bind("<ButtonPress-1>", lambda e: self._start_jog(-1))
         self.btn_extend.bind("<ButtonRelease-1>", lambda e: self._stop_jog())
+        self.btn_extend.bind("<Leave>", lambda e: self._leave())
 
         self.var_pot = tk.StringVar(value=NO_VALUE_TEXT)
         self.var_cur = tk.StringVar(value=NO_VALUE_TEXT)
@@ -75,6 +78,11 @@ class JointRow:
     def _start_jog(self, direction: int):
         self._active_dir = direction
         self._jog_cb(self.name, direction * JOG_PWM)
+
+    def _leave(self):
+        """Pointer left a button: if it was held, stop (the release may never reach us)."""
+        if self._active_dir:
+            self._stop_jog()
 
     def _stop_jog(self):
         self._active_dir = 0
@@ -317,6 +325,11 @@ class KrabbyTestGUI(tk.Tk):
         self._connected = False
 
         self._build_ui()
+        if self._stm:
+            # The STM stream keeps a held jog alive, so a lost release must not leave it
+            # running: stop all jogs on focus loss and on any button release in the window.
+            self.bind("<FocusOut>", self._on_focus_out)
+            self.bind_all("<ButtonRelease>", lambda e: self._stop_all_jogs())
         self._connect()
 
     def _build_ui(self):
@@ -398,11 +411,20 @@ class KrabbyTestGUI(tk.Tk):
             self._connected = True
             self._status_var.set(f"Connected: {self._mcu.target}")
             self._poll_telemetry()
+            if self._stm:
+                self._keepalive_tick()
         else:
             self._status_var.set("Connection failed")
             messagebox.showerror(
                 "Connection Error", f"Could not connect to {self._mcu.target}"
             )
+
+    def _keepalive_tick(self):
+        """STM: keep the SET_DUTY stream alive so a held jog keeps driving until release."""
+        if not self._connected:
+            return
+        self._mcu.keepalive()
+        self.after(KEEPALIVE_MS, self._keepalive_tick)
 
     def _poll_telemetry(self):
         if not self._connected:
@@ -429,7 +451,9 @@ class KrabbyTestGUI(tk.Tk):
                 f"Role: {leader}  left={'LEFT' in fresh}  right={'RIGHT' in fresh}"
             )
 
-        if self._mcu.last_error:
+        if self._stm and self._mcu.calibrating:
+            self._status_var.set("Calibrating (all duties held at zero, jogs disabled)...")
+        elif self._mcu.last_error:
             self._status_var.set(f"Error: {self._mcu.last_error}")
         elif self._mcu.last_feedback_ts:
             age = time.time() - self._mcu.last_feedback_ts
@@ -446,6 +470,14 @@ class KrabbyTestGUI(tk.Tk):
         if not self._connected:
             return
         self._mcu.send_command_jog(name, pwm)
+
+    def _on_focus_out(self, event):
+        if event.widget is self:  # the window itself, not a child changing focus
+            self._stop_all_jogs()
+
+    def _stop_all_jogs(self):
+        if self._connected and self._stm:
+            self._mcu.stop_all_jogs()
 
     def _hold_all(self):
         if self._connected:
@@ -466,7 +498,7 @@ class KrabbyTestGUI(tk.Tk):
         if self._stm:
             joint_name = simpledialog.askstring(
                 "Calibrate",
-                "Joint name (e.g. FLHL for hip pitch, FLKL for knee):",
+                "Joint name (e.g. FLHL for hip pitch, FLKL for knee, FLHY for hip yaw):",
                 parent=self,
             )
             if not joint_name:
@@ -479,21 +511,56 @@ class KrabbyTestGUI(tk.Tk):
                     parent=self,
                 )
                 return
-            try:
-                self._mcu.send_calibration_for_joint(joint_name)
-            except ValueError as exc:
-                messagebox.showerror("Calibrate", str(exc), parent=self)
-                return
-            messagebox.showinfo(
-                "Calibrate",
-                f"Sent calibrate for {joint_name} (stall on joints 2-3 only).",
+            if self._mcu.is_yaw_joint(joint_name) and not messagebox.askyesno(
+                "Calibrate yaw",
+                f"{joint_name} is a hip yaw joint. Calibration drives it to both of its stops "
+                "(stall detection). Make sure the yaw sweep is clear. Continue?",
                 parent=self,
-            )
+            ):
+                return
+            if self._mcu.calibrating:
+                messagebox.showerror(
+                    "Calibrate", "A calibration is already running.", parent=self
+                )
+                return
+            try:
+                self._mcu.start_calibration(
+                    joint_name,
+                    lambda outcome, error, name=joint_name: self._on_calibration_done_thread(
+                        name, outcome, error
+                    ),
+                )
+            except (ValueError, RuntimeError) as exc:
+                messagebox.showerror("Calibrate", str(exc), parent=self)
             return
         if messagebox.askyesno(
             "Calibrate", "This will move ALL limbs to find limits. Continue?"
         ):
             self._mcu.send_command_calibrate()
+
+    def _on_calibration_done_thread(self, joint_name, outcome, error):
+        """Worker thread: hand the result to the Tk thread."""
+        try:
+            self.after(0, self._show_calibration_result, joint_name, outcome, error)
+        except (RuntimeError, tk.TclError):
+            pass  # window already closed
+
+    def _show_calibration_result(self, joint_name, outcome, error):
+        from firmware.gui.stm_adapter import describe_calibration
+
+        if not self._connected:
+            return
+        self._status_var.set(f"Connected: {self._mcu.target}")
+        if error is not None:
+            messagebox.showerror(
+                "Calibrate", f"{joint_name}: calibration failed: {error}", parent=self
+            )
+            return
+        text = describe_calibration(joint_name, outcome)
+        if outcome.state == "report" and outcome.report is not None and outcome.report.ok:
+            messagebox.showinfo("Calibrate", text, parent=self)
+        else:
+            messagebox.showwarning("Calibrate", text, parent=self)
 
     def _on_close(self):
         self._connected = False

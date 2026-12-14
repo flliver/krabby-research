@@ -1,9 +1,9 @@
-# Reuse STM32CubeMX HAL + startup from firmware/stm/uno-v0.3 (OpenBLT linker layout).
-# KRABBY_HW_FIRMWARE defaults there via Makefile / gcc-arm-none-eabi.cmake — update all three
-# if the CubeMX tree moves or is copied under firmware/stm/.
+# Reuse STM32CubeMX HAL + startup from firmware/stm/cubemx (OpenBLT linker layout).
+# KRABBY_HW_FIRMWARE defaults there via Makefile / CMakeLists.txt / gcc-arm-none-eabi.cmake —
+# update all three if the CubeMX tree moves.
 
 if(NOT KRABBY_HW_FIRMWARE)
-    message(FATAL_ERROR "KRABBY_HW_FIRMWARE must point at firmware/stm/uno-v0.3")
+    message(FATAL_ERROR "KRABBY_HW_FIRMWARE must point at firmware/stm/cubemx")
 endif()
 
 set(_HW "${KRABBY_HW_FIRMWARE}")
@@ -58,7 +58,13 @@ set(KRABBY_STM32_HAL_Src
     ${_HW}/Drivers/STM32G4xx_HAL_Driver/Src/stm32g4xx_hal_tim_ex.c
 )
 
+# USB CDC device (plan D6): Denny's CubeMX USB glue and the ST middleware, unchanged. The
+# CDC class callbacks (USBD_Interface_fops_FS) come from board/usb_cdc_stm32.c instead of
+# cubemx/Src/usbd_cdc_if.c, which was tied to Denny's original App/ (removed).
 set(KRABBY_USB_Src
+    ${_HW}/Src/usb_device.c
+    ${_HW}/Src/usbd_conf.c
+    ${_HW}/Src/usbd_desc.c
     ${_HW}/Middlewares/ST/STM32_USB_Device_Library/Core/Src/usbd_core.c
     ${_HW}/Middlewares/ST/STM32_USB_Device_Library/Core/Src/usbd_ctlreq.c
     ${_HW}/Middlewares/ST/STM32_USB_Device_Library/Core/Src/usbd_ioreq.c
@@ -81,7 +87,7 @@ function(krabby_stm_link_cubemx app_target)
     list(REMOVE_ITEM _crt_c "${_startup}")
     set_source_files_properties("${_startup}" PROPERTIES LANGUAGE ASM)
     target_sources(${app_target} PRIVATE "${_startup}" ${_crt_c})
-    target_link_libraries(${app_target} PRIVATE krabby_cubemx_hal m)
+    target_link_libraries(${app_target} PRIVATE krabby_cubemx_hal krabby_cubemx_usb m)
     set_target_properties(${app_target} PROPERTIES
         OUTPUT_NAME krabby_leg_app
         SUFFIX ".elf"

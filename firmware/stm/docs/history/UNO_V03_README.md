@@ -1,5 +1,7 @@
 # Krabby Uno v0.3 STM32 firmware
 
+> **Merged leg firmware:** the production leg firmware (`krabby.dbc` protocol, sim twin, and these drivers and safety features ported into `core/` and `board/`) now lives in `firmware/stm/{core,board,sim}`. This directory remains the CubeMX/HAL/USB/linker/startup source for that build, the OpenBLT bootloader and the GUIs/tools; its `App/` is the frozen bench reference image and is not the leg firmware any more. See `../README.md` and `../docs/FLASH.md`.
+
 STM32G474RBT3 (128 KiB flash), CubeMX + GCC/CMake/Ninja, FDCAN2 PB12 RX / PB13 TX, USB CDC. This directory is a firmware subproject of the surrounding repository; do not stage unrelated parent-repository changes when committing it.
 
 Located at `firmware/stm/uno-v0.3/`. Run this document's build and tool commands from this directory. The parent `firmware/stm/` has a separate DBC application and simulation stack; its `stm-build` target does not build this hardware-tested application. PCB definitions and CAD revisions are under `hardware/Uno-v0.3/pcb/`.

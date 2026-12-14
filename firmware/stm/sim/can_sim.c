@@ -7,6 +7,7 @@
 
 #define KRABBY_CAN_SIM_LEGS 6
 #define KRABBY_CAN_SIM_RX_DEPTH 8
+#define KRABBY_CAN_SIM_TX_DEPTH 8
 
 typedef struct {
     uint32_t id;
@@ -19,6 +20,11 @@ typedef struct {
     can_rx_slot_t queue[KRABBY_CAN_SIM_RX_DEPTH];
     uint8_t head;
     uint8_t tail;
+    /* TX FIFO: one tick can send several frames (STATUS, TELEMETRY, CONFIG_REPLY). When full,
+     * the oldest frame is dropped so the newest is always kept. */
+    can_rx_slot_t tx_queue[KRABBY_CAN_SIM_TX_DEPTH];
+    uint8_t tx_head;
+    uint8_t tx_count;
     uint32_t last_tx_id;
     uint8_t last_tx_data[64];
     uint8_t last_tx_len;
@@ -49,6 +55,14 @@ bool can_send(leg_t *leg, uint32_t can_id, const uint8_t *data, uint8_t len) {
     bus->last_tx_id = can_id;
     bus->last_tx_len = len;
     memcpy(bus->last_tx_data, data, len);
+    can_rx_slot_t *slot = &bus->tx_queue[bus->tx_head];
+    slot->id = can_id;
+    slot->len = len;
+    memcpy(slot->data, data, len);
+    bus->tx_head = (uint8_t)((bus->tx_head + 1u) % KRABBY_CAN_SIM_TX_DEPTH);
+    if (bus->tx_count < KRABBY_CAN_SIM_TX_DEPTH) {
+        bus->tx_count++;
+    }
     return true;
 }
 
@@ -100,4 +114,22 @@ int krabby_sim_last_tx(leg_t *leg, uint32_t *can_id, uint8_t *data, uint8_t *len
     *len = bus->last_tx_len;
     memcpy(data, bus->last_tx_data, *len);
     return 0;
+}
+/* Oldest unread TX frame: 1 and the frame, or 0 when the FIFO is empty. */
+int krabby_sim_pop_tx(leg_t *leg, uint32_t *can_id, uint8_t *data, uint8_t *len) {
+    if (leg == NULL || can_id == NULL || data == NULL || len == NULL || leg->leg_index >= KRABBY_CAN_SIM_LEGS) {
+        return 0;
+    }
+    can_sim_bus_t *bus = &s_bus[leg->leg_index];
+    if (bus->tx_count == 0u) {
+        return 0;
+    }
+    const uint8_t index =
+        (uint8_t)((bus->tx_head + KRABBY_CAN_SIM_TX_DEPTH - bus->tx_count) % KRABBY_CAN_SIM_TX_DEPTH);
+    const can_rx_slot_t *slot = &bus->tx_queue[index];
+    *can_id = slot->id;
+    *len = slot->len;
+    memcpy(data, slot->data, slot->len);
+    bus->tx_count--;
+    return 1;
 }

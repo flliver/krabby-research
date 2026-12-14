@@ -34,7 +34,10 @@ typedef enum {
 #define KRABBY_CAN_ID_SET_DUTY 0x100u
 #define KRABBY_CAN_ID_CALIBRATE_BASE 0x180u
 #define KRABBY_CAN_ID_TELEMETRY_BASE 0x200u
+#define KRABBY_CAN_ID_STATUS_BASE 0x280u
 #define KRABBY_CAN_ID_BOARD_INFO_BASE 0x300u
+#define KRABBY_CAN_ID_CONFIG_REQUEST_BASE 0x400u
+#define KRABBY_CAN_ID_CONFIG_REPLY_BASE 0x480u
 
 static inline uint8_t krabby_leg_id_from_index(krabby_leg_index_t leg) {
     return (uint8_t)((unsigned)leg + 1u);
@@ -59,6 +62,22 @@ static inline uint32_t krabby_can_telemetry_id(uint8_t leg_id) {
 
 static inline uint32_t krabby_can_telemetry_id_for_index(krabby_leg_index_t leg) {
     return krabby_can_telemetry_id(krabby_leg_id_from_index(leg));
+}
+
+static inline uint32_t krabby_can_status_id(uint8_t leg_id) {
+    return KRABBY_CAN_ID_STATUS_BASE + (uint32_t)leg_id;
+}
+
+static inline uint32_t krabby_can_status_id_for_index(krabby_leg_index_t leg) {
+    return krabby_can_status_id(krabby_leg_id_from_index(leg));
+}
+
+static inline uint32_t krabby_can_config_request_id_for_index(krabby_leg_index_t leg) {
+    return KRABBY_CAN_ID_CONFIG_REQUEST_BASE + (uint32_t)krabby_leg_id_from_index(leg);
+}
+
+static inline uint32_t krabby_can_config_reply_id_for_index(krabby_leg_index_t leg) {
+    return KRABBY_CAN_ID_CONFIG_REPLY_BASE + (uint32_t)krabby_leg_id_from_index(leg);
 }
 
 static inline uint32_t krabby_can_board_info_id(uint8_t leg_id) {

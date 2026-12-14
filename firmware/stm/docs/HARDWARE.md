@@ -24,7 +24,7 @@ Electrical and interconnect contract for one leg controller PCB driving three jo
 - **Flash:** **128 KB** on **STM32G474RBT3** — application + OpenBLT must fit linker regions in `FLASH.md`.
 - **Pack / VM rail:** actuator VM **`VM_PROTECTED`** after **LM5069**; per-channel fused feeds **`VM_FUSED_M1`**, **`VM_FUSED_M2`**, **`VM_FUSED_M3`** to each bridge.
 - **Logic rails:** **`VOUT_3V3`** supplies MCU and signal conditioning; **`EN_5V`** gates board logic enable; **`CAN_5V_PASS`** feeds the transceiver segment (see schematic power tree).
-- **Interlocks / safe disable:** bridge **`M#_SLEEP`** (active level per DRV8262/STSPIN datasheets), **`M#_FAULT`** inputs to MCU, **`LM5069`** shutdown on input abuse, firmware safe state in `LEG_BOARD_CONTROL.md` (all bridges off on stale CAN).
+- **Interlocks / safe disable:** bridge **`M#_SLEEP`** (active level per DRV8262/STSPIN datasheets), **`M#_FAULT`** inputs to MCU, **`LM5069`** shutdown on input abuse, firmware safe state in `LEG_BOARD_CONTROL.md` (all duties 0 and each bridge to its configured brake or Hi-Z state after 250 ms without `SET_DUTY`).
 - **CAN-FD physical:** **`CANH`**, **`CANL`**, common-mode choke **`CANH_CHOKE`**, **`CANL_CHOKE`**; MCU **`FDCAN2_TX`**, **`FDCAN2_RX`** to **MCP2562FD**. **No 120 Ω termination on the PCB** — bus termination is **external** at each physical bus end (`CAN_PROTOCOL.md`). Daisy: one **4-pin** CAN harness through the board; schematic note requires **CAN connector pin 4** connected per **`SCH-001`**.
 - **Status LEDs:** **`STATUS_LED`** (**`PC8`**) boot/identity; **`CAN_ACTIVITY_LED`** (**`PC9`**) toggles on CAN traffic (operator only).
 - **FDCAN2 MCU pins:** **`PB12`** RX, **`PB13`** TX to **MCP2562FD**; transceiver **STB** tied **low** (always active — firmware does not gate standby).
@@ -40,12 +40,14 @@ Electrical and interconnect contract for one leg controller PCB driving three jo
 | Pack power | **XT30** input, fusing, hot-swap | Robot battery harness |
 | CAN | Transceiver + connectors **`U8`**, **`U9`** | Daisy to Orin host and adjacent leg boards |
 | PCB temperature | **`PCB_TEMP_ADC`** | — |
-| Leg identity | **`NODE_ID0`–`NODE_ID2`** (`PC13`, `PB4`, `PB5`) | Closed switch = logic **1** (bit weight `NODE_ID0` = LSB); encodes leg **1–6** at boot (`PROVISIONING.md`) |
+| Leg identity | **`NODE_ID0`–`NODE_ID2`** (`PC13`, `PB4`, `PB5`) = switch **SW1.1–SW1.3** | Active-low (closed = pin low = bit set). **`NODE_ID0` / SW1.1 / `PC13` = bit 2 (MSB, weight 4)**, **`NODE_ID1` / SW1.2 / `PB4` = bit 1 (weight 2)**, **`NODE_ID2` / SW1.3 / `PB5` = bit 0 (weight 1)**; encodes leg **1–6** at boot (see below, `PROVISIONING.md`) |
 | Qwiic IMU (optional) | **I2C1** Qwiic port | Off-board **Qwiic** 6-DOF module; **0 or 1** per robot (`ROBOT_SENSORS.md`) |
 | Krabby screen (optional) | **I2C1** Qwiic port | **SparkFun Qwiic OLED** (SSD1306 **`0x3D`**); **0 or 1** per robot; UI from CAN mirror (`DISPLAY.md`) |
 | Pack monitor (optional) | **I2C1** Qwiic port | **INA228** pack **`0x40`**, midpoint **`0x41`**; **0 or 1** per robot; **`QwiicBattery`** on CAN (`PACK_MONITOR.md`) |
 
 - **Analog scaling:** pot and current signals route to **12-bit ADC** inputs named in schematic **`M#_POT_ADC`**; scaling constants live in `board/board_pins_stm32.c` derived from **`SCH-001`** divider values.
+- **ADC channels (firmware order):** ADC1 `[0..2]` = M1..M3 **IPROPI**, `[3]` NTC, ADC2 `[4]` VBUS, `[5..7]` = M1..M3 pot (`PA7`, `PC4`, `PC5`). Each channel has its own IIR filter (shift from motor field 9 for pot and IPROPI, node field 3 for NTC and VBUS). The pot a joint uses is **`filtered[5 + m]`** (`m` = 0..2); the IPROPI current is `filtered[m]`.
+- **IPROPI current (nominal):** 1.43 kΩ sense resistor (`R59`/`R60`/`R61`) and the DRV8262's nominal 212 µA/A mirror: `mA = ADC x 3300 x 10^6 / (4095 x 1430 x 212)`, so full scale (4095) reads about 10,885 mA. This is a datasheet-nominal scale, **not calibrated**; it feeds `STATUS_<n>` `J#_CURRENT_MA`.
 - **Pot divider:** **1 kΩ** + **15 kΩ** series from **5 V**, **22 kΩ** to ground at ADC — full travel ≈ **3590** of **4095** counts (send raw ADC in telemetry).
 - **Firmware pin map:** generate **`firmware/stm/board_pins.h`** from **`SCH-001`** pinout in **`hardware/`**; table below matches current schematic nets — reconcile PDF if the spin edits labels.
 
@@ -89,6 +91,18 @@ Per joint **`#` ∈ {1, 2, 3}** (schematic motor index):
 | Position ADC | `M#_POT_ADC` | `M#_POT_ADC` |
 | Hall edges | `M#_HALL_A_BUF`, `M#_HALL_B_BUF` | same |
 
+### Node switch (leg identity)
+
+Three switches `SW1.1`–`SW1.3` on `NODE_ID0`–`NODE_ID2`, active-low (closed pulls the pin low and sets the bit). Read at boot by the application (`board/board_pins_stm32.c`, from `uno-v0.3/App/Src/board.c`) and by OpenBLT (`bootloader/main.c`), in the same order:
+
+| Net | Switch | Pin | Bit | Weight |
+|-----|--------|-----|-----|--------|
+| `NODE_ID0` | SW1.1 | `PC13` | 2 (MSB) | 4 |
+| `NODE_ID1` | SW1.2 | `PB4` | 1 | 2 |
+| `NODE_ID2` | SW1.3 | `PB5` | 0 (LSB) | 1 |
+
+`leg_id` = the 3-bit value. **Leg 1 = only SW1 position 3 closed** (value 1); leg 2 = position 2 only; leg 3 = positions 2 and 3; leg 4 = position 1 only; leg 5 = positions 1 and 3; leg 6 = positions 1 and 2. **0 (all open) and 7 (all closed) are unprovisioned:** no leg slice, no CAN handling or telemetry, motors off; the USB console still works and USB jog is blocked. OpenBLT uses `0x667 + value` (host → node) and `0x7E1 + value` (node → host) for its CAN IDs.
+
 ### CAN connector (daisy)
 
 | Signal | Schematic net | Notes |
@@ -109,5 +123,5 @@ Per joint **`#` ∈ {1, 2, 3}** (schematic motor index):
 | Hall A | `PA5` | `PC7` | `PB2` | **TIM2** CH1 / **TIM3** CH2 / **TIM5** CH1 encoder |
 | Hall B | `PB3` | `PC6` | `PC12` | **TIM2** CH2 / **TIM3** CH1 / **TIM5** CH2 encoder |
 | CAN | `PB12` RX, `PB13` TX | — | — | **FDCAN2** |
-| Node ID | `PC13`, `PB4`, `PB5` | — | — | Switches, see `PROVISIONING.md` |
+| Node ID | `PC13` (bit 2), `PB4` (bit 1), `PB5` (bit 0) | — | — | Switches, active-low; see *Node switch* above and `PROVISIONING.md` |
 | I2C (DAC + Qwiic) | `PA15` SCL, `PB7` SDA | — | — | **I2C1** — **DAC7574** `0x4C`; **Qwiic** chain: IMU, OLED, other (`DISPLAY.md`, `ROBOT_SENSORS.md`) |

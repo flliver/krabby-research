@@ -1,4 +1,9 @@
-"""E2E: ZMQ JointCommand (duty) -> fullsim HAL CAN -> SET_DUTY -> env.step."""
+"""E2E: ZMQ JointCommand (duty) -> fullsim HAL CAN -> SET_DUTY -> env.step.
+
+The board stops a joint 250 ms after the last SET_DUTY (plan D2), so the drive re-applies the
+command through the HAL (put_joint_command + apply_command, as a streaming teleop client does)
+at least every ``REAPPLY_MS`` of sim time.
+"""
 
 from __future__ import annotations
 
@@ -18,9 +23,12 @@ from hal.server.robot_definition_krabby_hex import KRABBY_HEX_DEFINITION
 pytestmark = pytest.mark.isaacsim
 
 HAL_JOINT = "FL_hip_pitch"
-DRIVE_STEPS = 40
+# Long enough (at the 5 ms physics step, 500 ms) to outlast the board's 250 ms command timeout.
+DRIVE_STEPS = 100
 COMMAND_DUTY = 0.5
 MIN_JOINT_DELTA_RAD = 0.03
+# Re-apply the command at least this often (sim ms; the board's timeout is 250 ms).
+REAPPLY_MS = 50
 
 
 def _vcan0_up() -> bool:
@@ -137,9 +145,19 @@ def test_hal_fullsim_can_teleop_command_e2e(fullsim_can_hal_server):
         assert abs(action[0, hal_joint_idx].item()) > 0.05
 
         core = server._three_board_core
+        reapplied = 0
+        start_ms = core._sim_ms
+        last_apply_ms = start_ms
         with torch.inference_mode():
             for _ in range(DRIVE_STEPS):
+                if core._sim_ms - last_apply_ms >= REAPPLY_MS:
+                    client.put_joint_command(_make_teleop_command(values))
+                    server.apply_command()
+                    last_apply_ms = core._sim_ms
+                    reapplied += 1
                 core.step()
+        assert reapplied >= 1, "drive was too short to exercise the re-apply path"
+        assert core._sim_ms - start_ms > 300, "drive must outlast the 250 ms board command timeout"
 
         after_sim = robot.data.joint_pos[0, joint_index].item()
         assert abs(after_sim - before_sim) > MIN_JOINT_DELTA_RAD

@@ -21,7 +21,11 @@ def _clamp_duty(value: float) -> float:
 
 
 class KrabbyStmMCUSDK:
-    """Maps HAL ``JointCommand`` duties [-1, 1] to ``KrabbyMCUCANSDK.set_duties``."""
+    """Maps HAL ``JointCommand`` duties [-1, 1] to ``KrabbyMCUCANSDK.set_duties``.
+
+    Each duty is clamped to [-1, 1], then scaled by ``max_duty``, so full stick
+    sends ``±max_duty``.
+    """
 
     def __init__(
         self,
@@ -29,19 +33,25 @@ class KrabbyStmMCUSDK:
         *,
         virtual: bool = False,
         auto_connect: bool = True,
+        max_duty: float = 1.0,
     ) -> None:
         if len(mcu_joints) != 18:
             raise ValueError(
                 f"mcu_joints must have 18 names (STM expects 18 duties), got {len(mcu_joints)}"
             )
+        max_duty = float(max_duty)
+        if not 0.0 < max_duty <= 1.0:
+            raise ValueError(f"max_duty must be in (0, 1], got {max_duty!r}")
         self._mcu_joints = mcu_joints
+        self._max_duty = max_duty
         self._sdk = KrabbyMCUCANSDK(virtual=virtual)
         self._bus_up = False
 
         logger.info(
-            "KrabbyStmMCUSDK initialized (virtual=%s, auto_connect=%s)",
+            "KrabbyStmMCUSDK initialized (virtual=%s, auto_connect=%s, max_duty=%.2f)",
             virtual,
             auto_connect,
+            max_duty,
         )
         if auto_connect:
             self.connect()
@@ -76,7 +86,7 @@ class KrabbyStmMCUSDK:
                 raise ValueError(
                     f"command must contain key {name!r} (and all names in mcu_joints)"
                 )
-            duties.append(_clamp_duty(float(cmd_dict[name])))
+            duties.append(_clamp_duty(float(cmd_dict[name])) * self._max_duty)
         self._sdk.set_duties(tuple(duties))
         logger.debug(
             "KrabbyStmMCUSDK: set_duties for %d joints (timestamp_ns=%s)",
@@ -84,7 +94,19 @@ class KrabbyStmMCUSDK:
             command.timestamp_ns,
         )
 
+    def stop(self) -> None:
+        """Send all-zero duties on every bus that still works (best effort)."""
+        if not self._bus_up:
+            return
+        failed = self._sdk.stop()
+        if failed:
+            logger.error("STM CAN SDK: zero SET_DUTY not sent on %s", ", ".join(failed))
+
     def close(self) -> None:
+        try:
+            self.stop()
+        except Exception:
+            logger.error("STM CAN SDK: zeroing duties on close failed", exc_info=True)
         self._sdk.close()
         self._bus_up = False
         logger.info("STM CAN SDK connection closed")
