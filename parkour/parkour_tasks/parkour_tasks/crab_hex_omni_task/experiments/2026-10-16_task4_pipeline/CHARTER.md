@@ -993,5 +993,6 @@ then run a fresh seed (F19) end to end. This is grant M18 Task 4.
   recorder's reference check), tools/launch_candidates.sh and tools/pipeline/{distill.sh, gate_read.py,
   payload_read.py, pipeline.py, report.py, tp_lib.py}; code_sha / eval_sha / tools_sha move too. `pipeline.py
   check` against this lock therefore reports drift on main from that merge on. This lock stays the build record of
-  R18 / F19 (also kept by the local task4-pin-* tags); a new Task 4 run needs `pipeline.py lock` first. The current
-  recipe lock is experiments/2026-11-25_hw1124_full_retrain/pipeline.lock.json (run H19).
+  R18 / F19 (also kept by the local task4-pin-* tags); a new Task 4 run needs `pipeline.py lock` first. The H19 run's
+  own lock, experiments/2026-11-25_hw1124_full_retrain/pipeline.lock.json, is likewise H19's build record (it already
+  drifted before this merge: realized_plant.py and seven hw_* scripts); a new run on either recipe locks afresh.

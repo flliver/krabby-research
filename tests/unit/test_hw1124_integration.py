@@ -842,7 +842,16 @@ P4_ENV_CHECKS = {"P4 c1_problems empty", "P4 build_problems empty", "P4 names ab
                  "P4 ok"}
 
 
-@pytest.mark.skipif(not (RSD / "results/stand/sn_calib.json").is_file(), reason="RSD's stand records are absent")
+#: untracked main-checkout inputs the two record-replay tests below read (rsd_lib.MAIN / short_arm select.RUN19):
+#: absent on CI and in a fresh clone, so those tests skip there
+_MAIN = Path("/home/nickmagus/krabby/krabby-research")
+_F19_CANDIDATES = _MAIN / T4.relative_to(REPO) / "F19/candidates.yaml"
+_RUN19_C1 = Path("/home/nickmagus/krabby/krabby-research/.claude/worktrees/rough-terrain/parkour/logs/rsl_rl/"
+                 "crab_hex_omni_teacher/2026-11-10_23-43-01_RT_s19/model_29500.pt")
+
+
+@pytest.mark.skipif(not (RSD / "results/stand/sn_calib.json").is_file() or not _F19_CANDIDATES.is_file(),
+                    reason="RSD's stand records or the main checkout's F19 run are absent")
 def test_p2_stand_selftest_logic_passes(tmp_path):
     env = {k: v for k, v in os.environ.items() if not k.startswith(("KRABBY_", "HWC_", "RSD_", "RT_TP_", "TP_"))}
     r = subprocess.run([sys.executable, "-I", "-B", str(RT_CAMP / "p2/p2_stand.py"), "selftest", "--out",
@@ -868,7 +877,8 @@ print(json.dumps({"rc": rc, "guard_ok": real["ok"], "guard_problems": real["prob
 """
 
 
-@pytest.mark.skipif(not (RT_CAMP / "results/step9/gates.json").is_file(), reason="the RT step-9 record is absent")
+@pytest.mark.skipif(not (RT_CAMP / "results/step9/gates.json").is_file() or not _RUN19_C1.is_file(),
+                    reason="the RT step-9 record or the RT_s19 run dir (c1 checkpoint) is absent")
 def test_short_arm_select_check_reproduces_the_record_with_this_branchs_pipeline_tools():
     """select.py --check fails ONLY its by-design git guard ("tools/pipeline unchanged since c2054a8c": PLAN step 2
     changed it); with that guard alone bypassed, (i) the sweep's 29500 numbers and (ii) step 9's suite lines are

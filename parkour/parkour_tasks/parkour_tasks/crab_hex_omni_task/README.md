@@ -28,8 +28,7 @@ linkage, femur-mounted knee, YH8-523D 500 N actuators; 159.3 kg). It is NOT the 
 sets `KRABBY_PLANT=A15+B_hw1124` in its own command env (the commands below do), which the config package expands at
 import into `KRABBY_LEG_GEOMETRY=hw_2026_11_24`, `KRABBY_HIP_ACTUATOR=yh8_500`, `KRABBY_HEX_SPAWN_Z=0.940` and the hw1124
 variant USD; never export those keys globally. Leaving the plant unset is SILENT: the head loads and walks the legacy
-robot. This plant exists only on this branch (`robot-stand-network-retrain`); merging needs the default-plant-mass
-decision and a Task 4 relock (followup `hw1124_merge`).
+robot. The plant reached main on 2026-12-14 with the 194 lb default plant (followup `hw1124_merge`).
 
 **Current head:** TDR = `policy/h19_10_p3c_rodspeed_dr/model_31990.pt` (seed 19; H19_TDR_s19 `model_31990`): T*
 (`policy/h19_9_p3c_payload270/model_28991.pt`, payload 0-270 kg, stable at every level to 270 kg on the sim plant)

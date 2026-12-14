@@ -386,6 +386,12 @@ def test_rsd_chain_mode_repoints_and_follows_d13(tmp_path, top):
     assert got["hwc_dry"] == "refused"                    # not a dry config
 
 
+#: the F19 T* checkpoint rsd_train.py checks for (untracked, main checkout only; absent on CI)
+_F19_TSTAR = Path("/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_teacher/"
+                  "2026-10-22_11-14-00_seed19_X08_p3b_A15pB/model_25992.pt")
+
+
+@pytest.mark.skipif(not _F19_TSTAR.is_file(), reason="the F19 T* checkpoint (main checkout) is absent")
 def test_rsd_train_dry_flag_only_on_a_dry_config(tmp_path):
     got = _py(CHAIN_PROBE % str(EXP), HWC_CONFIG=_cfg(tmp_path, dry=True))
     assert got["hwc_dry"] == "accepted"

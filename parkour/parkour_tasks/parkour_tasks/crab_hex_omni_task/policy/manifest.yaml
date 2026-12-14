@@ -61,9 +61,9 @@
 #   comparison is stack against stack (a stand net carries its walker's estimator).
 #   PINS: every H19 stage, TDR, PICK and the stand nets ran at code_sha 84c0272b / eval_sha 04bbbfe0 (the campaign
 #   lock, H19/stage_reads, results/H19/rsd/g1.json pin). The bake touches no file in Task 4's pipeline.lock.json and
-#   nothing under the code / eval pathspecs, so neither hash moves. A15+B_hw1124 exists ONLY on this branch
-#   (robot-stand-network-retrain): merging it needs the user's call on the default plant's mass (194 lb here, 350 lb on
-#   main) and a Task 4 relock (followup hw1124_merge). Commit A of this bake (701f2f70) holds the record. sha256 of
+#   nothing under the code / eval pathspecs, so neither hash moves. MERGED to main 2026-12-14 (branch
+#   feat/hw1124-policy-of-record): the user kept the 194 lb default plant (the 350 lb body = A15+B_350lb) and left the
+#   Task 4 lock unrelocked as the R18/F19 build record (followup hw1124_merge). Commit A of this bake (701f2f70) holds the record. sha256 of
 #   every new stage, export and stand file re-hashed 2026-11-30.
 # EARLIER (the superseded rough-terrain record; its blocks are kept verbatim under `superseded:` F19_RT / RT_student /
 # SH_RT, and the manifest as it stood is policy/manifest.yaml at F19_RT.record_commit, 701f2f70):
@@ -340,8 +340,8 @@ obs_contract:
     in the command''s own env (the commands below do; eval_crab_hex_gait.py also takes --plant A15+B_hw1124) and
     the omni config package expands it at import (crab_hex_phases.activate_phase, setdefault) into the 4 plant keys
     of `eval_env.plant_env`; never export them globally, and never set KRABBY_HEX_USD_PATH by hand (an explicit value
-    wins over the plant and eval_crab_hex_gait.py refuses a mismatch). This plant exists ONLY on the branch robot-stand-network-retrain
-    (crab_hex_phases.PLANTS); main has no A15+B_hw1124 until that branch merges (followup hw1124_merge).
+    wins over the plant and eval_crab_hex_gait.py refuses a mismatch). The plant is defined in
+    crab_hex_phases.PLANTS (on main since the 2026-12-14 merge, followup hw1124_merge).
     run_phases.EVAL_CARRY carries the eval_env below (and the per-stage KRABBY_OMNI_CLOCK_HIDE) into DRIVER
     evals only. scripts/rsl_rl/play.py, scripts/eval_crab_hex_gait.py run by hand, and any exported jit / onnx
     policy set NONE of it -- export the whole carry block. LOUD if missing -- KRABBY_STD_PARAM=soft: every stage
@@ -7984,13 +7984,15 @@ followups:
     gated campaign on it'
 - id: hw1124_merge
   recorded: '2026-11-30 (H19 bake)'
-  headline: 'This record exists only on robot-stand-network-retrain: merging needs the default-plant-mass decision and a
-    Task 4 relock.'
-  detail: 'Plant A15+B_hw1124 (crab_hex_phases.PLANTS / PLANT_ENV, the hw1124 variant USD) and the branch''s default
-    plant mass (194 lb here, 350 lb on main and robot-stand) are on this branch only, unmerged and unpushed. The bake
-    commits touch neither code_sha 84c0272b nor eval_sha 04bbbfe0 nor Task 4''s pipeline.lock.json (BAKE_PLAN step 9).
-    MERGING is a separate decision: the user''s call on the default plant''s mass, then a Task 4 relock and a CI-faithful
-    simulation before any CI run is called green.'
+  headline: 'MERGED to main 2026-12-14 (feat/hw1124-policy-of-record): 194 lb default plant kept, Task 4 lock not
+    relocked.'
+  detail: 'Recorded 2026-11-30: plant A15+B_hw1124 and the 194 lb default plant (350 lb on main) were on
+    robot-stand-network-retrain only; merging needed the default-plant-mass decision and a Task 4 relock. Resolved
+    2026-12-14 by the user: A15+B stays the 194 lb body (the 350 lb bytes are plant A15+B_350lb, which every head trained
+    before 2026-11-16 ran on: replay those with KRABBY_PLANT=A15+B_350lb), and Task 4''s pipeline.lock.json stays the R18 /
+    F19 build record (29 of its 348 files drift; Task 4 CHARTER 2026-12-14). Still open: the Task 4 readers
+    (realized_plant.robot_kg, payload_read / report ROBOT_KG) and sh_kin take A15+B as the 230.06 kg robot of every
+    recorded A15+B stamp, so a NEW run on the 194 lb A15+B is read at the wrong mass.'
   evidence:
   - experiments/2026-11-25_hw1124_full_retrain/BAKE_PLAN.md
   - experiments/2026-11-25_hw1124_full_retrain/REPORT.md

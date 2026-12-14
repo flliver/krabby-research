@@ -136,7 +136,8 @@ The 1a–2c heads of record were trained by the lineage driver (`experiments/202
 via `run_morph_exposure.py`) with `KRABBY_HEX_USD_PATH` set directly to the variant file
 `assets/variants/crab_simple__splay15_axis2p5in.usda` and no `KRABBY_PLANT` (see the windows' `env` in that
 campaign's `state.json`); only the 3a head ran with `KRABBY_PLANT=A15+B`, which then resolved to the same file.
-That file is byte-identical to today's main asset `assets/crab.usda`, so none of them needs a plant setting now
+That file is plant `A15+B_350lb`: since the 2026-11-16 body-mass correction the main asset `assets/crab.usda` (A15+B)
+has a 194 lb body, so replay or extend these heads with `KRABBY_PLANT=A15+B_350lb` / `--plant A15+B_350lb`
 ([§1](#hexapod-asset-canonical)).
 
 Modes `2a/2b/2c` build the flat-walk MDP inside `Teacher-v0` (same rewards, terminations,
@@ -570,7 +571,7 @@ estimator path even on `Isaac-Crab-Hex-Student-v0` — the diagnostic that found
 `--task Isaac-Crab-Hex-Student-v0` and `KRABBY_STUDENT_MDP=1` plus the same explicit knobs a teacher eval uses.
 
 **`--plant <name>`** (2026-09-09): plant to evaluate on, by name ([§1](#hexapod-asset-canonical)).
-Optional — the default is the main asset (A15+B), which is what the A15+B heads of record need.
+Optional — the default is the main asset (A15+B, 194 lb since 2026-11-16); the forward heads of record need `--plant A15+B_350lb`.
 Set as `KRABBY_PLANT` (setdefault) before the task package import — an already-exported `KRABBY_PLANT` or
 `KRABBY_HEX_USD_PATH` wins over the flag, and the harness refuses to run when the spawned USD disagrees with
 `--plant` (the abort message names only `KRABBY_HEX_USD_PATH`). A manifest `env:` block cannot select the plant

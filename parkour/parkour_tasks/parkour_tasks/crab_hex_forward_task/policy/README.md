@@ -92,11 +92,11 @@ P=parkour_tasks/parkour_tasks/crab_hex_forward_task
 # task README section 4.1b) -- same policy, different process state.
 KRABBY_LIN_VEL_X=0.0:0.35 KRABBY_TRACK_SIGMA2=0.1 KRABBY_TRACK_L1_W=-1.0 KRABBY_CLOCK_W=1.0 KRABBY_APEX_W=1.0 KRABBY_STUDENT_MDP=1 \
   python $P/scripts/eval_crab_hex_gait.py --headless --manifest $P/experiments/eval/scenarios_morph.yaml \
-  --scenario slow__A15pB --task Isaac-Crab-Hex-Student-v0 --checkpoint $P/policy/3a_student/model_24995.pt --save-raw
+  --scenario slow__A15pB --plant A15+B_350lb --task Isaac-Crab-Hex-Student-v0 --checkpoint $P/policy/3a_student/model_24995.pt --save-raw
 # a teacher-stage head (2c) on the same canary: drop KRABBY_STUDENT_MDP and the --task override
 KRABBY_LIN_VEL_X=0.0:0.35 KRABBY_TRACK_SIGMA2=0.1 KRABBY_TRACK_L1_W=-1.0 KRABBY_CLOCK_W=1.0 KRABBY_APEX_W=1.0 \
   python $P/scripts/eval_crab_hex_gait.py --headless --manifest $P/experiments/eval/scenarios_morph.yaml \
-  --scenario slow__A15pB --checkpoint $P/policy/2c_teacher/model_19996.pt
+  --scenario slow__A15pB --plant A15+B_350lb --checkpoint $P/policy/2c_teacher/model_19996.pt
 ```
 
 Resuming training from a stage head: `KRABBY_PHASE=<next preset> ... train.py --resume --checkpoint <policy path>`
