@@ -87,7 +87,7 @@ Production robots pull **`public.ecr.aws/t7t7b3i3/krabby-locomotion:release-late
 
 **Order (every locomotion release):**
 
-1. On **`main`**, set the full pin bundle in [`images/locomotion/requirements.release.txt`](../images/locomotion/requirements.release.txt) (all `krabby-*==…` lines must be compatible — pre-push smoke imports HAL).
+1. In a PR to **`main`**, set the full pin bundle in [`images/locomotion/requirements.release.txt`](../images/locomotion/requirements.release.txt) (all `krabby-*==…` lines must be compatible — pre-push smoke imports HAL).
 2. **Publish PyPI packages first** in dependency order (e.g. `firmware-v*` before rebuilding the image if HAL imports firmware). Wait until the **Publish packages to PyPI** workflow is green and `pip index versions <package>` lists each pin.
 3. Run locally: build full [`Dockerfile.release`](../images/locomotion/Dockerfile.release) with `--load`, then `docker run --rm --network host … --help | grep teleop-ip` (same as CI pre-push gate).
 4. **Cut a new release branch** from **`main`**: `git checkout -b release/0.2.N main` (pick the next patch version **N**; use a **new N** for each attempt).
