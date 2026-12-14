@@ -428,3 +428,11 @@ C:L310 gives SH_T18 as 1.73 s / it, but that is the smoke's figure; its `status.
 - Videos: `video_sh_*_sanity.json`.
 - Height-row eval stamps: `parkour/outputs/omni_plan/phase2/lr/SH_T17{,z}/…`.
 - Code: `scripts/sh_core.py`, `sh_kin.py`, `sh_dagger*.py`, `sh_eval_*`, `sh_table_*`, `sh_read.py`, `sh_observe_read.py`, `sh_record_video.*`.
+
+## Don't repeat (added 2026-12-14)
+
+Added when the experiment records were brought in line with CONTRIBUTING.md; drawn from the records cited, no new analysis.
+
+- Don't train or gate a stand-up from the ground or from tables below 0.635 m this way: a loaded, folded knee cannot extend (PD demand ≈ 2500 N·m against the 400 N·m effort cap) and R_h has the same limit; a ground get-up needs its own scripted motion and a hip-force check (REPORT.md §1 "Not delivered", §4 item 4, §10).
+- Don't run the student without the hard 0.25 hip/knee residual deadband, nor the deadband without the trim branch: sub-mm residual load flicker failed K3 and K6 on the pilot SH_P18, and the deadband alone exposed the cam trim the student never learned; key the trim branch on the saturated label (|label| ≥ 0.0999), since "cam label non-zero" would have inverted the weights (REPORT.md §4 items 7–9).
+- Don't pin the restore band below R's own settled p99 deviation: at 4 mm, 119 / 600 (hwalkstop) and 36 / 200 (hraise) R_h restores timed out on hip-rod PD sag; δ = the smallest whole mm ≥ R's p99 gave 8 mm (REPORT.md §4 item 2).

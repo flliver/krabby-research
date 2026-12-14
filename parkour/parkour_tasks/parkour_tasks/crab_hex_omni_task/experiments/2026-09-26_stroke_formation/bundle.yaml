@@ -1,0 +1,19 @@
+campaign: 2026-09-26_stroke_formation
+era: B
+dates: 2026-09-26..2026-09-27
+question: If the centring term (P) or the stroke term (S) is armed from iteration 0 of omni formation, does the
+  lateral posture (the body leading its six-foot centroid by about 0.23 m on side holds) fail to form, and does
+  either arm lengthen side strides?
+verdict: 'STOP RULE 2026-09-27: neither arm passed the t3 gate (S_f fails its stroke-lengthening test; P_f fails
+  its posture test and, separately, health), so Stage 2 did not run (GATE_t3.md verdict; CHARTER.md status line).'
+plant: A15+B
+aliases: []
+records:
+- GATE_t3.md
+- CHARTER.md
+- REPORT.md
+- CHANGELOG.md
+- state.json
+head:
+  none: Stage 1 t3 screens only (B_f, S_f, P_f at seeds 3 and 2); the stop rule ended the campaign without a bake
+paths_note: false

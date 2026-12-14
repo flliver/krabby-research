@@ -1,0 +1,17 @@
+campaign: 2026-09-28_side_speed_investigation
+era: B
+dates: 2026-09-28..2026-09-28
+question: 'Why is omni side walking slow: the plant, the reward pricing, or the policy''s gait (a read-only, zero-GPU
+  investigation)?'
+verdict: 'Diagnosis 2026-09-28, not causal proof (nothing trained or evaluated): side speed is capped by a lean-and-shuffle
+  gait attractor, not by the plant or reward pricing, and CPU-1 narrows its cause to an omni-config constant, to
+  be bisected in side-only runs (REPORT.md Verdict).'
+plant: A15+B
+aliases: []
+records:
+- REPORT.md
+- REPORT_draft.md
+- CPU1_lineage.txt
+head:
+  none: read-only investigation; nothing was trained
+paths_note: false

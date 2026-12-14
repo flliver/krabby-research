@@ -1,0 +1,18 @@
+campaign: 2026-12-09_sn3_real_stand
+era: B
+dates: "2026-12-09..2026-12-11"
+question: Can a stand-network student trained on a sim plant matched to the real robot (A15+B_hw1124 + L1), with the
+  step-4 posture map, bands and current-sense function, pass its sim gates and stand the real robot level on a 3-in rise
+  (REQ sn3, PLAN-DRAFT steps 4-5)?
+verdict: 'FAILED. Sim student train_v2 model_200 passed G1 G2 G4 G6 and G5 on the runner rule, G3 failed (known limit), and
+  was exported 2026-12-10; on the robot, run 11 (2026-12-11) ended NET NOT PASSED (IMU stop at a +4.05 deg 1-s median
+  pitch change), and the open-loop sim replay did not reproduce the nose-down (RECORD.md; full records on branch
+  robot-stand-network-retrain-real-r11 @ be22d77a)'
+plant: A15+B_hw1124 + L1 (159.3 kg, play 7 mm, fitted per-leg clearances; Nick accepted 2026-12-10)
+aliases: []
+records: [RECORD.md]
+head:
+  none: "the student train_v2/model_200.pt (sha256 cf12c0fd...) is a run output outside git; its ONNX export is in
+    exports/step5/ on branch robot-stand-network-retrain-real-r11, and the robot ran export d7bc9ce7
+    (sn3-step5-exports-20261210)"
+paths_note: false

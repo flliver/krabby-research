@@ -1,0 +1,24 @@
+campaign: 2026-10-07_omni_phase2
+era: B
+dates: "2026-10-06..2026-10-11"
+question: Does phase 2 on a direction-agnostic obstacle field (walls after the anchor stop), carrying the baked
+  side-first B recipe, improve each seed's phase-1 head on obstacles without losing the flat omni task? Siblings
+  S1 (action_rate -0.05), F1 (stand stance; E1 dropped); A0 ring control; p2b levers CL / TG
+verdict: 'BAKED 2026-10-08 — P2__S1_s18 is the omni phase-2 head of record (stage `6_p2a_field`); recipe read on
+  S1 ADOPTABLE (2/3 PASS, gain 3/3); CHARTER 7 judging unanimous S1 s18 but fragile (walls tie with S1 s16 at n
+  = 400: 0.8125 vs 0.815); F1 dropped; p2b (CL, TG) closed with no lever adopted. Record: CHARTER.md 2026-10-08
+  BAKE APPLIED entry. SUPERSEDED 2026-10-24 by the F19 lineage (current = T*), user decision in experiments/2026-10-16_task4_pipeline;
+  the stage files stay in policy/ (policy/manifest.yaml superseded: S1_s18).'
+plant: A15+B
+aliases: []
+records:
+- CHARTER.md
+- P2B_PLAN.md
+- judging_inputs.md
+- judging_result.json
+- candidates.yaml
+head:
+  policy: 6_p2a_field/model_19994.pt
+  why: 'P2__S1_s18 (S1 s18), the omni phase-2 head of record baked 2026-10-08; superseded-but-kept: superseded 2026-10-24
+    by the F19 lineage, the file stays in policy/ (the Task 4 lock pins it)'
+paths_note: false

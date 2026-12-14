@@ -1,0 +1,15 @@
+campaign: 2026-10-28_site_teacher
+era: B
+dates: "2026-10-28..2026-10-31"
+question: Can a construction-site omni teacher (site hazard terrain, observation layout v2, per-kind curriculum,
+  site DR) clearly beat T* on construction hazards, measurably depend on its terrain perception, and not regress on
+  T*'s rows or payload?
+verdict: 'Not accepted, closed 2026-10-31 on Nick''s decision 4: step-9 gates a, b, c, d FAIL and e passes (primaries
+  0/200 for both teachers; the curriculum never reached the eval band); T* and F19 stay of record, nothing baked.
+  (RECORD.md; full records on branch worktree-sen0581-cameras @ 2a3e3c51)'
+plant: A15+B
+aliases: []
+records: [RECORD.md]
+head:
+  none: "not accepted; the seed-A p3b model_28992.pt is not a head (T* F19 p3b model_25992 stays the comparison teacher)"
+paths_note: false

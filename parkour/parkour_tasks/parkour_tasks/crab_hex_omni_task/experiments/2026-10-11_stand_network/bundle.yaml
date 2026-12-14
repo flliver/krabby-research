@@ -1,0 +1,25 @@
+campaign: 2026-10-11_stand_network
+era: B
+dates: 2026-10-11..2026-10-13
+question: Can a stand network trained separately from omni locomotion (DAgger imitation of the scripted re-stance
+  controller R, S1 frozen in the loop), routed at the latched stand slot next to the walking head of record S1 s18,
+  pass the pre-registered closed-loop gates G1–G5 (still, homed / settled, falls incl. exit handovers, walls unchanged,
+  handover) at three training seeds?
+verdict: 'ADOPTED 2026-10-13, campaign CLOSED (CHARTER.md section 3, 2026-10-13 entries): arm A-mask passed G1–G5
+  at es1 and es2 at all three training seeds (REPORT.md status, 2026-10-12), and the user adopted A-mask s17 as
+  the stand network of record (policy/stand_net/model_4000.pt). SUPERSEDED 2026-10-15 as the stand network of record
+  by the height-commanded SH_T17 (2026-10-13_stand_height); the file stays in stand_net/ (policy/manifest.yaml superseded:
+  SN_Amask_s17).'
+plant: A15+B
+aliases: []
+records:
+- CHARTER.md
+- REPORT.md
+- PLAN.md
+- head_SN_Amask_s17.md
+- calib.md
+head:
+  policy: stand_net/model_4000.pt
+  why: A-mask s17 (SN_Amask_s17 model_4000), the stand network of record 2026-10-13..2026-10-15; superseded-but-kept
+    as SH_T17's warm-start ancestor
+paths_note: false
