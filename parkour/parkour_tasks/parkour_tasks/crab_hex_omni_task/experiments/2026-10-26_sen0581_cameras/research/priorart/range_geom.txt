@@ -1,0 +1,17 @@
+max horizontal ground reach for a ray hitting flat ground within R=1.5 m, camera height h
+ h=0.60 m -> reach 1.37 m; steepest-usable depression 23.6 deg below horizontal
+ h=0.75 m -> reach 1.30 m; steepest-usable depression 30.0 deg below horizontal
+ h=0.85 m -> reach 1.24 m; steepest-usable depression 34.5 deg below horizontal
+ h=0.93 m -> reach 1.18 m; steepest-usable depression 38.3 deg below horizontal
+ h=1.00 m -> reach 1.12 m; steepest-usable depression 41.8 deg below horizontal
+ h=1.10 m -> reach 1.02 m; steepest-usable depression 47.2 deg below horizontal
+ h=1.19 m -> reach 0.91 m; steepest-usable depression 52.5 deg below horizontal
+straight-down camera (70H x 60V): footprint and corner slant range
+ h=0.60: footprint 0.84 x 0.69 m, corner range 0.81 m ok
+ h=0.85: footprint 1.19 x 0.98 m, corner range 1.15 m ok
+ h=0.93: footprint 1.30 x 1.07 m, corner range 1.26 m ok
+ h=1.10: footprint 1.54 x 1.27 m, corner range 1.49 m ok
+ h=1.19: footprint 1.67 x 1.37 m, corner range 1.61 m CLIPPED
+angular pixel: 70/100=0.70 deg H, 60/100=0.60 deg V; footprint of 1 px at 1.0 m = 12.2 mm
+tibia ~ (assume 1-in = 25 mm wide plate/tube, GUESS) at 0.5 m spans 4.1 px; at 1.2 m 1.7 px
+motion during one 20 fps frame at 0.35 m/s: 17.5 mm

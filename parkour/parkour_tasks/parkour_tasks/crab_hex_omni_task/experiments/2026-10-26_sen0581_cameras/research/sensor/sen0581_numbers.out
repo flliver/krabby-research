@@ -1,0 +1,37 @@
+UNIT=0: p=255 -> 2500.0 mm; p for 150/200 mm: 62.5 72.1
+  UNIT=0 step at  150 mm =   4.8 mm (half-step rms  1.4 mm)
+  UNIT=0 step at  200 mm =   5.5 mm (half-step rms  1.6 mm)
+  UNIT=0 step at  300 mm =   6.8 mm (half-step rms  2.0 mm)
+  UNIT=0 step at  500 mm =   8.8 mm (half-step rms  2.5 mm)
+  UNIT=0 step at  800 mm =  11.1 mm (half-step rms  3.2 mm)
+  UNIT=0 step at 1000 mm =  12.4 mm (half-step rms  3.6 mm)
+  UNIT=0 step at 1500 mm =  15.2 mm (half-step rms  4.4 mm)
+  UNIT=0 step at 2000 mm =  17.5 mm (half-step rms  5.1 mm)
+  UNIT=0 step at 2500 mm =  19.6 mm (half-step rms  5.7 mm)
+UNIT=1: step 1 mm, ceiling p=255 -> 255 mm
+UNIT=2: step 2 mm, ceiling p=255 -> 510 mm
+UNIT=3: step 3 mm, ceiling p=255 -> 765 mm
+UNIT=4: step 4 mm, ceiling p=255 -> 1020 mm
+UNIT=5: step 5 mm, ceiling p=255 -> 1275 mm
+UNIT=6: step 6 mm, ceiling p=255 -> 1530 mm
+UNIT=7: step 7 mm, ceiling p=255 -> 1785 mm
+UNIT=8: step 8 mm, ceiling p=255 -> 2040 mm
+UNIT=9: step 9 mm, ceiling p=255 -> 2295 mm
+UNIT=10: step 10 mm, ceiling p=255 -> 2550 mm
+100x100: frame 10022 B; UART 8N1 fps ceilings: 115200:   1.1 921600:   9.2 1000000:  10.0 2000000:  20.0 3000000:  29.9 | USB full-speed CDC ~1 MB/s -> 99.8
+50x50: frame 2522 B; UART 8N1 fps ceilings: 115200:   4.6 921600:  36.5 1000000:  39.7 2000000:  79.3 3000000: 119.0 | USB full-speed CDC ~1 MB/s -> 396.5
+25x25: frame 647 B; UART 8N1 fps ceilings: 115200:  17.8 921600: 142.4 1000000: 154.6 2000000: 309.1 3000000: 463.7 | USB full-speed CDC ~1 MB/s -> 1545.6
+datasheet 70x60: fx=71.4 fy=86.6 px; IFOV h=0.70 deg/px
+jconnell measured 66.6x66.6: fx=76.1 fy=76.1 px; IFOV h=0.67 deg/px
+jconnell f=76.1 px -> FOV 66.6 deg
+d=0.2 m: pixel footprint   2.6 mm; 25.4 mm edge-on leg =  9.7 px; 127 mm face =  48.3 px
+d=0.4 m: pixel footprint   5.3 mm; 25.4 mm edge-on leg =  4.8 px; 127 mm face =  24.2 px
+d=0.6 m: pixel footprint   7.9 mm; 25.4 mm edge-on leg =  3.2 px; 127 mm face =  16.1 px
+d=0.8 m: pixel footprint  10.5 mm; 25.4 mm edge-on leg =  2.4 px; 127 mm face =  12.1 px
+d=1.0 m: pixel footprint  13.1 mm; 25.4 mm edge-on leg =  1.9 px; 127 mm face =   9.7 px
+d=1.3 m: pixel footprint  17.1 mm; 25.4 mm edge-on leg =  1.5 px; 127 mm face =   7.4 px
+d=1.5 m: pixel footprint  19.7 mm; 25.4 mm edge-on leg =  1.3 px; 127 mm face =   6.4 px
+4 units: 5V x 0.5A x 4 = 10.0 W ( 2.0 A at 5 V )
+CW f_mod 60 MHz -> unambiguous range 2.50 m
+CW f_mod 75 MHz -> unambiguous range 2.00 m
+CW f_mod 100 MHz -> unambiguous range 1.50 m

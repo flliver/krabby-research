@@ -713,6 +713,141 @@ chains:
         floor: {kind: none}
 
 
+  C_40:
+    notes: "Control (ROOT_CAUSE.md, user 2026-09-30): C's overlay with one hand at C_lr's per-hand share -- pool stand 0.6 / side_l 0.4, scalar cmd obs, fa mirror, RSI off, band 0.35. Splits the interaction barrier (i) from rate x lock-in (ii)."
+    stages:
+      - stage: s1
+        base: "1b"
+        iters: 3000
+        from_scratch: true
+        resume_from: scratch
+        overlay:
+          KRABBY_OMNI_CMD_POOL: "stand:0.6,side_l:0.4"
+          KRABBY_OMNI_DIR_BAND: ""
+          KRABBY_OMNI_SLOTS: "0.6:0.4:0:0"
+          KRABBY_OMNI_MIRROR_IMAGES: fa
+          KRABBY_OMNI_CMD_OBS: scalar
+          KRABBY_RSI_FRAC: "0"
+          KRABBY_OMNI_SPEED_ELLIPSE: "0.35:0.35:0.25"
+        eval: [side22_25]
+        categories: [side, stand]
+        floor: {kind: none}
+
+  C_lr_20_rsi:
+    notes: "Episode-length ladder (user 2026-09-30): C_lr_10_rsi with 20-s single-command episodes (resample 30 s > episode, so one command per episode); all else identical."
+    stages:
+      - stage: s1
+        base: "1b"
+        iters: 3000
+        from_scratch: true
+        resume_from: scratch
+        overlay:
+          KRABBY_OMNI_CMD_POOL: "stand:0.2,side_l:0.4,side_r:0.4"
+          KRABBY_OMNI_DIR_BAND: ""
+          KRABBY_OMNI_SLOTS: "0.2:0.8:0:0"
+          KRABBY_OMNI_MIRROR_IMAGES: fa
+          KRABBY_OMNI_SPEED_ELLIPSE: "0.35:0.35:0.25"
+          KRABBY_EPISODE_S: "20"
+          KRABBY_RESAMPLE_S: "30:30"
+          KRABBY_RSI_FRAC: "0.2"
+          KRABBY_RSI_BANK: "/home/nickmagus/krabby/krabby-research/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-09-28_side_bisect/rsi_bank_side_lr.npz"
+          KRABBY_OMNI_RSI_SOURCE: all
+        eval: [side22_25]
+        categories: [side, stand]
+        floor: {kind: none}
+
+  C_lr_30_rsi:
+    notes: "Episode-length ladder (user 2026-09-30): C_lr_10_rsi with 30-s single-command episodes (resample 40 s > episode, so one command per episode); all else identical."
+    stages:
+      - stage: s1
+        base: "1b"
+        iters: 3000
+        from_scratch: true
+        resume_from: scratch
+        overlay:
+          KRABBY_OMNI_CMD_POOL: "stand:0.2,side_l:0.4,side_r:0.4"
+          KRABBY_OMNI_DIR_BAND: ""
+          KRABBY_OMNI_SLOTS: "0.2:0.8:0:0"
+          KRABBY_OMNI_MIRROR_IMAGES: fa
+          KRABBY_OMNI_SPEED_ELLIPSE: "0.35:0.35:0.25"
+          KRABBY_EPISODE_S: "30"
+          KRABBY_RESAMPLE_S: "40:40"
+          KRABBY_RSI_FRAC: "0.2"
+          KRABBY_RSI_BANK: "/home/nickmagus/krabby/krabby-research/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-09-28_side_bisect/rsi_bank_side_lr.npz"
+          KRABBY_OMNI_RSI_SOURCE: all
+        eval: [side22_25]
+        categories: [side, stand]
+        floor: {kind: none}
+
+  C_lr_40_rsi:
+    notes: "Episode-length ladder (user 2026-09-30): C_lr_10_rsi with 40-s single-command episodes (resample 50 s > episode, so one command per episode); all else identical."
+    stages:
+      - stage: s1
+        base: "1b"
+        iters: 3000
+        from_scratch: true
+        resume_from: scratch
+        overlay:
+          KRABBY_OMNI_CMD_POOL: "stand:0.2,side_l:0.4,side_r:0.4"
+          KRABBY_OMNI_DIR_BAND: ""
+          KRABBY_OMNI_SLOTS: "0.2:0.8:0:0"
+          KRABBY_OMNI_MIRROR_IMAGES: fa
+          KRABBY_OMNI_SPEED_ELLIPSE: "0.35:0.35:0.25"
+          KRABBY_EPISODE_S: "40"
+          KRABBY_RESAMPLE_S: "50:50"
+          KRABBY_RSI_FRAC: "0.2"
+          KRABBY_RSI_BANK: "/home/nickmagus/krabby/krabby-research/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-09-28_side_bisect/rsi_bank_side_lr.npz"
+          KRABBY_OMNI_RSI_SOURCE: all
+        eval: [side22_25]
+        categories: [side, stand]
+        floor: {kind: none}
+
+  C_lr_50_rsi:
+    notes: "Episode-length ladder (user 2026-09-30): C_lr_10_rsi with 50-s single-command episodes (resample 60 s > episode, so one command per episode); all else identical."
+    stages:
+      - stage: s1
+        base: "1b"
+        iters: 3000
+        from_scratch: true
+        resume_from: scratch
+        overlay:
+          KRABBY_OMNI_CMD_POOL: "stand:0.2,side_l:0.4,side_r:0.4"
+          KRABBY_OMNI_DIR_BAND: ""
+          KRABBY_OMNI_SLOTS: "0.2:0.8:0:0"
+          KRABBY_OMNI_MIRROR_IMAGES: fa
+          KRABBY_OMNI_SPEED_ELLIPSE: "0.35:0.35:0.25"
+          KRABBY_EPISODE_S: "50"
+          KRABBY_RESAMPLE_S: "60:60"
+          KRABBY_RSI_FRAC: "0.2"
+          KRABBY_RSI_BANK: "/home/nickmagus/krabby/krabby-research/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-09-28_side_bisect/rsi_bank_side_lr.npz"
+          KRABBY_OMNI_RSI_SOURCE: all
+        eval: [side22_25]
+        categories: [side, stand]
+        floor: {kind: none}
+
+  C_lr_60_rsi:
+    notes: "Episode-length ladder (user 2026-09-30): C_lr_10_rsi with 60-s single-command episodes (resample 70 s > episode, so one command per episode); all else identical."
+    stages:
+      - stage: s1
+        base: "1b"
+        iters: 3000
+        from_scratch: true
+        resume_from: scratch
+        overlay:
+          KRABBY_OMNI_CMD_POOL: "stand:0.2,side_l:0.4,side_r:0.4"
+          KRABBY_OMNI_DIR_BAND: ""
+          KRABBY_OMNI_SLOTS: "0.2:0.8:0:0"
+          KRABBY_OMNI_MIRROR_IMAGES: fa
+          KRABBY_OMNI_SPEED_ELLIPSE: "0.35:0.35:0.25"
+          KRABBY_EPISODE_S: "60"
+          KRABBY_RESAMPLE_S: "70:70"
+          KRABBY_RSI_FRAC: "0.2"
+          KRABBY_RSI_BANK: "/home/nickmagus/krabby/krabby-research/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-09-28_side_bisect/rsi_bank_side_lr.npz"
+          KRABBY_OMNI_RSI_SOURCE: all
+        eval: [side22_25]
+        categories: [side, stand]
+        floor: {kind: none}
+
 references:
   O: {chain: O, seed: 3}
   C: {chain: C, seed: 3}
@@ -761,6 +896,21 @@ references:
   C_lr_rsi33_s2: {chain: C_lr_rsi33, seed: 2}
   C_lr_10_rsi33: {chain: C_lr_10_rsi33, seed: 3}
   C_lr_10_rsi33_s2: {chain: C_lr_10_rsi33, seed: 2}
+  # added 2026-09-30 (user: 'Run those two controls' -- ROOT_CAUSE.md C_fa and C_40)
+  C_fa_s2: {chain: C_fa, seed: 2}
+  C_40: {chain: C_40, seed: 3}
+  C_40_s2: {chain: C_40, seed: 2}
+  # added 2026-09-30 (user: episode-length ladder on C_lr_10_rsi, 20..60 s in 10-s steps; seed 2 for any fast step)
+  C_lr_20_rsi: {chain: C_lr_20_rsi, seed: 3}
+  C_lr_20_rsi_s2: {chain: C_lr_20_rsi, seed: 2}
+  C_lr_30_rsi: {chain: C_lr_30_rsi, seed: 3}
+  C_lr_30_rsi_s2: {chain: C_lr_30_rsi, seed: 2}
+  C_lr_40_rsi: {chain: C_lr_40_rsi, seed: 3}
+  C_lr_40_rsi_s2: {chain: C_lr_40_rsi, seed: 2}
+  C_lr_50_rsi: {chain: C_lr_50_rsi, seed: 3}
+  C_lr_50_rsi_s2: {chain: C_lr_50_rsi, seed: 2}
+  C_lr_60_rsi: {chain: C_lr_60_rsi, seed: 3}
+  C_lr_60_rsi_s2: {chain: C_lr_60_rsi, seed: 2}
 
 # ---------------------------------------------------------------------------- ranked candidates
 # Empty by design (header comment): every arm here runs through `references:`, never the ordinary

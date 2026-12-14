@@ -1,0 +1,86 @@
+=== M3: full yaw x pitch x roll x H foot grid for the end-face cameras (in_range toes)
+F5_front_bot n_grid_cells_with_a_toe_in_range: 0 of 378
+F5_front_top n_grid_cells_with_a_toe_in_range: 0 of 378
+F5_rear_top n_grid_cells_with_a_toe_in_range: 0 of 378
+F5F6_rear_bot n_grid_cells_with_a_toe_in_range: 0 of 378
+F6_rear_bot_y300 n_grid_cells_with_a_toe_in_range: 63 of 378
+    (-30, 50, 'LAN', 1.09, 'rear-left', 1.152)
+    (-30, 50, 'LAN', 1.35, 'rear-left', 1.372)
+    (-30, 50, 'POR', 1.09, 'rear-left', 1.152)
+    (-30, 50, 'POR', 1.35, 'rear-left', 1.372)
+    (-30, 60, 'LAN', 1.09, 'rear-left', 1.152)
+    (-30, 60, 'LAN', 1.35, 'rear-left', 1.371)
+    (-30, 60, 'POR', 1.09, 'rear-left', 1.152)
+    (-30, 60, 'POR', 1.35, 'rear-left', 1.371)
+    (-30, 70, 'LAN', 1.09, 'rear-left', 1.151)
+    (-30, 70, 'LAN', 1.35, 'rear-left', 1.371)
+    (-30, 70, 'LAN', 1.35, 'mid-left', 1.431)
+    (-30, 70, 'POR', 1.09, 'rear-left', 1.151)
+    (-30, 70, 'POR', 1.35, 'rear-left', 1.371)
+    (-30, 70, 'POR', 1.35, 'mid-left', 1.432)
+    (-30, 80, 'LAN', 1.09, 'rear-left', 1.152)
+    (-30, 80, 'LAN', 1.35, 'rear-left', 1.371)
+    (-30, 80, 'LAN', 1.35, 'mid-left', 1.431)
+    (-30, 80, 'POR', 1.09, 'rear-left', 1.152)
+    (-30, 80, 'POR', 1.35, 'rear-left', 1.371)
+    (-30, 80, 'POR', 1.35, 'mid-left', 1.432)
+    (-20, 50, 'LAN', 1.35, 'rear-left', 1.372)
+    (-20, 50, 'POR', 1.35, 'rear-left', 1.372)
+    (-20, 60, 'LAN', 1.09, 'rear-left', 1.152)
+    (-20, 60, 'LAN', 1.35, 'rear-left', 1.372)
+    (-20, 60, 'POR', 1.09, 'rear-left', 1.152)
+    (-20, 60, 'POR', 1.35, 'rear-left', 1.372)
+    (-20, 70, 'LAN', 1.09, 'rear-left', 1.152)
+    (-20, 70, 'LAN', 1.35, 'rear-left', 1.371)
+    (-20, 70, 'POR', 1.09, 'rear-left', 1.152)
+    (-20, 70, 'POR', 1.35, 'rear-left', 1.371)
+    (-20, 80, 'LAN', 1.09, 'rear-left', 1.152)
+    (-20, 80, 'LAN', 1.35, 'rear-left', 1.371)
+    (-20, 80, 'LAN', 1.35, 'mid-left', 1.43)
+    (-20, 80, 'POR', 1.09, 'rear-left', 1.152)
+    (-20, 80, 'POR', 1.35, 'rear-left', 1.371)
+    (-20, 80, 'POR', 1.35, 'mid-left', 1.432)
+    (-10, 60, 'LAN', 1.35, 'rear-left', 1.372)
+    (-10, 60, 'POR', 1.35, 'rear-left', 1.372)
+    (-10, 70, 'LAN', 1.35, 'rear-left', 1.372)
+    (-10, 70, 'POR', 1.35, 'rear-left', 1.372)
+
+=== M3: independent F6_y300 toe check (yaw0 p60 LAN) by hand
+1.35 fc 1.04 |rc/fc| 0.645 (lim 0.7 ) |dc/fc| 0.568 (lim 0.577 ) range 1.372
+1.09 fc 0.815 |rc/fc| 0.823 (lim 0.7 ) |dc/fc| 0.566 (lim 0.577 ) range 1.152
+front-left toe H 0.72 horizontal bearing from +x 89.5 deg; ahead of face x: 0.033
+front-left toe H 1.09 horizontal bearing from +x 89.5 deg; ahead of face x: 0.033
+front-left toe H 1.35 horizontal bearing from +x 89.5 deg; ahead of face x: 0.033
+toe reach from wall along leg plane (m) 0.396 -> front toe x at 40deg: 0.546 ahead of face: 0.191
+
+=== K3: researcher's own composite score (score_side) best entry per side candidate
+   (3, 1.6136, 'F2_y450', 0, 50, 'LAN')
+   (3, 1.5951, 'F2_y500', 0, 60, 'LAN')
+   (3, 1.5935, 'F1_mid', -20, 70, 'POR')
+   (3, 1.5759, 'F3_y550', -20, 60, 'LAN')
+   (3, 1.5703, 'F2_y550', 0, 60, 'LAN')
+   (3, 1.5642, 'F3_y590', -20, 60, 'LAN')
+   (3, 1.5532, 'F2_y590', 0, 60, 'LAN')
+   (3, 1.5524, 'F1_bot', -20, 70, 'POR')
+   (3, 1.4847, 'F4b_drop_inboard', 0, 60, 'LAN')
+   (2, 1.2375, 'F4a_under_pivot', -10, 60, 'LAN')
+   (1, 1.3685, 'F1_top', -20, 70, 'POR')
+F3_y550 clearance min over ROM (any link, legs FR/MR/RR): (0.0397, 'FR', 'tibia')
+F1_bot  clearance min over ROM: (0.0651, 'MR', 'hip_act')
+F2_y500 clearance min over ROM: (0.0, 'MR', 'tibia')
+F1_bot envelope lowest z -0.1406 body bottom -0.15875
+
+=== M4: plate tip / body corner tilt geometry
+plate bottom z (a_min*IN): -0.30481 body bottom: -0.15875 gap: 0.1461
+plate bottom tip at outline b= 0.0 -> u = 2.5in - b = 2.5 in outboard of the wall; tip y = 0.6731
+outer plate axes x = +- 0.2921 ; body ends x = +- 0.3556 ; corner outboard of outer plate by 0.0635
+  pitch 10 deg about outer plate bottom edge: body-end bottom corner height = 0.133 m
+  pitch 20 deg about outer plate bottom edge: body-end bottom corner height = 0.116 m
+  pitch 30 deg about outer plate bottom edge: body-end bottom corner height = 0.095 m
+  pitch 45 deg about outer plate bottom edge: body-end bottom corner height = 0.058 m
+  pitch 60 deg about outer plate bottom edge: body-end bottom corner height = 0.018 m
+  corner touches at pitch = 66.5 deg
+plate tips (x,y,z): [[-0.2921, -0.6731, -0.3048], [-0.2921, 0.6731, -0.3048], [0.0, -0.6731, -0.3048], [0.0, 0.6731, -0.3048], [0.2921, -0.6731, -0.3048], [0.2921, 0.6731, -0.3048]]
+  F3_y550: S=[-0.14604999999999999, 0.55, -0.15875] lowest z -0.1895; |x| 0.167 < 0.292 and |y| 0.571 < 0.673 -> inside tip hull footprint; height above tip plane 0.1153
+  F2_y500: S=[0.0, 0.5, -0.15875] lowest z -0.1895; |x| 0.021 < 0.292 and |y| 0.521 < 0.673 -> inside tip hull footprint; height above tip plane 0.1153
+  F2_y590: S=[0.0, 0.59, -0.15875] lowest z -0.1895; |x| 0.021 < 0.292 and |y| 0.611 < 0.673 -> inside tip hull footprint; height above tip plane 0.1153

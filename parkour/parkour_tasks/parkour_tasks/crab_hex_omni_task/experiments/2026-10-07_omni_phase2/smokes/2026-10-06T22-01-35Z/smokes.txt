@@ -1,0 +1,5 @@
+S1 PASS
+S2 PASS
+S3 PASS toe_radius_max 1.0697 m, resets 256
+S4 PASS reach_edge_frac 0.9589552283287048, field_frac_mean 0.5809172987937927, block_steps_mean 584.0037231445312, off_tile_block_steps_mean 9.641929626464844
+SMOKES PASS /home/nickmagus/krabby/krabby-research/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-07_omni_phase2/smokes/2026-10-06T22-01-35Z/smokes.json

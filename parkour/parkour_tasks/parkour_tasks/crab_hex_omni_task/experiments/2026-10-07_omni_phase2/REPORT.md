@@ -1,0 +1,1429 @@
+# Candidate ladder `2026-10-07_omni_phase2`
+
+Plant **A15+B** (`assets/crab.usda (main)`), screen seed 18, confirm seed 16, 400 iterations per screen.
+
+Driver: `parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/tools/run_candidates.py` (overlays on the `KRABBY_OMNI_PHASE` presets; the ledger is `ledger.json`, the user's answers go through `ledger_cli.py`).
+
+`code_sha` `dfcc53107d66797d91fe495d30f1c8e1f6cea3dbc31a7043686e906152e983ef` · `candidates.yaml` sha256 `2c6d37bdf4eb758add8e0823cac62343c43e4f8483cdd9c63fec019ba2f64915`
+
+| rank | id | kind | chain | change | conditional |
+|---|---|---|---|---|---|
+| 0 | P2__CAL1_s18 | baseline | P2__CAL1_s18 | the incumbent recipe at equal compute | — |
+
+### X02:p2a_cal — ref:P2__CAL1b_s18 s18 (reference) — 2026-10-06T18:34:53
+
+- recipe `093ded2b9bea` on chain `P2__CAL1b_s18`, base `093ded2b9bea`, code_sha `dfcc53107d66`
+- overlay `{'KRABBY_OMNI_CMD_POOL': 'stand:0.15,fwd:0.14,side_l:0.09,side_r:0.09,back:0.09,omni:0.14,turn:0.1,fwd_turn:0.06,side_l_turn:0.035,side_r_turn:0.035,omni_turn:0.07', 'KRABBY_OMNI_SLOTS': '0.15:0.55:0.1:0.2', 'KRABBY_OMNI_DIR_BAND': '', 'KRABBY_OMNI_FACING': '0.2:1.2', 'KRABBY_YAW_W': '0.2', 'KRABBY_CLOCK_W': '0.001', 'KRABBY_APEX_W': '0.001', 'KRABBY_OMNI_CLOCK_HIDE': '1', 'KRABBY_OMNI_MIRROR_IMAGES': 'fa', 'KRABBY_RSI_FRAC': '0', 'KRABBY_OMNI_SPEED_ELLIPSE': '0.35:0.35:0.25', 'KRABBY_ACTION_BOUND_LOSS': '0.001', 'KRABBY_ACTION_BOUND_RAMP': '0.0001:0.001:500', 'KRABBY_ACTION_BOUND': '1.1', 'KRABBY_STD_PARAM': 'soft', 'KRABBY_INIT_STD': '0.8', 'KRABBY_ENTROPY_COEF': '0.0025', 'KRABBY_ACTION_RATE_W': '0', 'KRABBY_PPO_HAND_DIAG': '1', 'KRABBY_PHASEOUT': '', 'KRABBY_FLAT_TERRAIN_GEOM': 'field', 'KRABBY_FIELD_PAD_R': '1.7', 'KRABBY_FIELD_BLOCKS': '14:28', 'KRABBY_FIELD_KINDS': '0.4:0.4:0.2', 'KRABBY_FIELD_EDGES': 'ramp', 'KRABBY_TERRAIN_PROMOTE': '0.45:0.25'}`
+- status **ok** | checkpoint `2026-10-06_18-25-03_seed18_X02_p2a_cal_A15pB/model_15394.pt` | resume `model_14995.pt` | 400 its | wall 0.17 h
+- smoke fail@2k 0.249 fail@end 0.249 coll@2k -0.003 ep_len@2k 1752.155
+- training translation floor: track_ratio_mean (last 500 its) 0.791 (gate floor 0.6)
+- exposure (ring): reach_edge 0.926 | reach_obst 0.811 | field_frac 0.507 (steps 916.454) | goals_passed 1.643
+- terrain-promotion telemetry: track_ratio_mean 0.816 (move rows only 0.849) | heading_err_rms_mean 0.227 | block_steps_mean 481.440 | r_max_mean 3.605
+- failure share flat 0.205 | obst 0.218 | campaign-wide 0.228
+- slot fractions (logged): stand 0.166 | move 0.500 | turn 0.090 | move_turn 0.179 | rsi_frac_actual 0.000 | terrain_levels 6.032 | mean ep len 1791.377 | prints 400
+- check PASS: plant is A15+B (params/env.yaml usd path)
+- check PASS: episode_length_s 40 in params
+- check PASS: experiment crab_hex_omni_teacher
+- check PASS: exposure telemetry logged (Metrics/base_parkour/reach_obst_frac)
+- check PASS: gait income telemetry logged (Episode_Reward/reward_clock_schedule)
+- check PASS: mirror-symmetry loss active (Loss/symmetry or mirror)
+- check PASS: terrain-promotion telemetry logged (Metrics/base_parkour/track_ratio_mean)
+- check PASS: yaw-progress reward logged (Episode_Reward/reward_yaw_progress)
+- check PASS: yaw-progress telemetry logged (Metrics/base_velocity/yaw_progress)
+- check PASS: omni parkour class (OmniParkourEvent) in params/env.yaml
+- check PASS: omni reset func (reset_root_state_ring) in params/env.yaml
+- check PASS: omni command class (CrabHexOmniCommand) in params/env.yaml
+- check PASS: omni obs func (CrabHexOmniParkourObservations) in params/env.yaml
+- check PASS: field generator installed (omni_field_sparse/omni_field_dense sub-terrains, no omni_ring_*) in params/env.yaml
+- check FAIL: omni RSI bank path (rsi_bank_omni.npz) in params/env.yaml
+- WATCH gate_1c: n/a (no slow row on this stage)
+- overlay PASS: overlay KRABBY_ACTION_BOUND=1.1 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_BOUND_LOSS=0.001 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_BOUND_RAMP=0.0001:0.001:500 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_RATE_W=0 in params/env.yaml
+- overlay PASS: overlay KRABBY_APEX_W=0.001 in params/env.yaml
+- overlay PASS: overlay KRABBY_CLOCK_W=0.001 in params/env.yaml
+- overlay PASS: overlay KRABBY_ENTROPY_COEF=0.0025 in params/agent.yaml
+- overlay PASS: overlay KRABBY_FIELD_BLOCKS=14:28 in params/env.yaml
+- overlay PASS: overlay KRABBY_FIELD_EDGES=ramp in params/env.yaml
+- overlay PASS: overlay KRABBY_FIELD_KINDS=0.4:0.4:0.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_FIELD_PAD_R=1.7 in params/env.yaml
+- overlay PASS: overlay KRABBY_FLAT_TERRAIN_GEOM=field in params/env.yaml
+- overlay PASS: overlay KRABBY_INIT_STD=0.8 in params/agent.yaml
+- overlay PASS: overlay KRABBY_OMNI_CLOCK_HIDE=1 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_CMD_POOL=stand:0.15,fwd:0.14,side_l:0.09,side_r:0.09,back:0.09,omni:0.14,turn:0.1,fwd_turn:0.06,side_l_turn:0.035,side_r_turn:0.035,omni_turn:0.07 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_DIR_BAND= in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_FACING=0.2:1.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_MIRROR_IMAGES=fa in params/agent.yaml
+- overlay PASS: overlay KRABBY_OMNI_SLOTS=0.15:0.55:0.1:0.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_SPEED_ELLIPSE=0.35:0.35:0.25 in params/env.yaml
+- overlay PASS: overlay KRABBY_PHASEOUT= in params/env.yaml
+- overlay PASS: overlay KRABBY_PPO_HAND_DIAG=1 in params/agent.yaml
+- overlay PASS: overlay KRABBY_RSI_FRAC=0 in params/env.yaml
+- overlay PASS: overlay KRABBY_STD_PARAM=soft in params/agent.yaml
+- overlay PASS: overlay KRABBY_TERRAIN_PROMOTE=0.45:0.25 in params/env.yaml
+- overlay PASS: overlay KRABBY_YAW_W=0.2 in params/env.yaml
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND_LOSS consumed
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND_RAMP consumed
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND consumed
+- overlay PASS: log: [KNOB] KRABBY_STD_PARAM consumed
+- overlay PASS: log: [KNOB] KRABBY_INIT_STD consumed
+- overlay PASS: log: [KNOB] KRABBY_PPO_HAND_DIAG consumed
+- overlay PASS: log: no PPO-construction field dropped by the runner
+- overlay PASS: log: Mean action_bound printed (the bound loss ran)
+- floor PASS: no floor at this stage
+
+>>> ENTRY X02:p2a_cal
+
+### X03:p2a_cal — ref:P2__CAL2_s18 s18 (reference) — 2026-10-06T18:46:26
+
+- recipe `50b2592f88e6` on chain `P2__CAL2_s18`, base `50b2592f88e6`, code_sha `dfcc53107d66`
+- overlay `{'KRABBY_OMNI_CMD_POOL': 'stand:0.15,fwd:0.14,side_l:0.09,side_r:0.09,back:0.09,omni:0.14,turn:0.1,fwd_turn:0.06,side_l_turn:0.035,side_r_turn:0.035,omni_turn:0.07', 'KRABBY_OMNI_SLOTS': '0.15:0.55:0.1:0.2', 'KRABBY_OMNI_DIR_BAND': '', 'KRABBY_OMNI_FACING': '0.2:1.2', 'KRABBY_YAW_W': '0.2', 'KRABBY_CLOCK_W': '0.001', 'KRABBY_APEX_W': '0.001', 'KRABBY_OMNI_CLOCK_HIDE': '1', 'KRABBY_OMNI_MIRROR_IMAGES': 'fa', 'KRABBY_RSI_FRAC': '0', 'KRABBY_OMNI_SPEED_ELLIPSE': '0.35:0.35:0.25', 'KRABBY_ACTION_BOUND_LOSS': '0.001', 'KRABBY_ACTION_BOUND_RAMP': '0.0001:0.001:500', 'KRABBY_ACTION_BOUND': '1.1', 'KRABBY_STD_PARAM': 'soft', 'KRABBY_INIT_STD': '0.8', 'KRABBY_ENTROPY_COEF': '0.0025', 'KRABBY_ACTION_RATE_W': '0', 'KRABBY_PPO_HAND_DIAG': '1', 'KRABBY_PHASEOUT': '', 'KRABBY_FLAT_TERRAIN_GEOM': 'field', 'KRABBY_FIELD_PAD_R': '1.7', 'KRABBY_FIELD_BLOCKS': '14:28', 'KRABBY_FIELD_KINDS': '0.4:0.4:0.2', 'KRABBY_FIELD_EDGES': 'ramp', 'KRABBY_TERRAIN_PROMOTE': '0.75:0.4'}`
+- status **ok** | checkpoint `2026-10-06_18-36-36_seed18_X03_p2a_cal_A15pB/model_15394.pt` | resume `model_14995.pt` | 400 its | wall 0.17 h
+- smoke fail@2k 0.222 fail@end 0.222 coll@2k -0.002 ep_len@2k 1794.573
+- training translation floor: track_ratio_mean (last 500 its) 0.790 (gate floor 0.6)
+- exposure (ring): reach_edge 0.898 | reach_obst 0.775 | field_frac 0.492 (steps 880.622) | goals_passed 1.599
+- terrain-promotion telemetry: track_ratio_mean 0.812 (move rows only 0.842) | heading_err_rms_mean 0.218 | block_steps_mean 459.542 | r_max_mean 3.514
+- failure share flat 0.253 | obst 0.282 | campaign-wide 0.239
+- slot fractions (logged): stand 0.097 | move 0.478 | turn 0.106 | move_turn 0.166 | rsi_frac_actual 0.000 | terrain_levels 5.091 | mean ep len 1748.542 | prints 400
+- check PASS: plant is A15+B (params/env.yaml usd path)
+- check PASS: episode_length_s 40 in params
+- check PASS: experiment crab_hex_omni_teacher
+- check PASS: exposure telemetry logged (Metrics/base_parkour/reach_obst_frac)
+- check PASS: gait income telemetry logged (Episode_Reward/reward_clock_schedule)
+- check PASS: mirror-symmetry loss active (Loss/symmetry or mirror)
+- check PASS: terrain-promotion telemetry logged (Metrics/base_parkour/track_ratio_mean)
+- check PASS: yaw-progress reward logged (Episode_Reward/reward_yaw_progress)
+- check PASS: yaw-progress telemetry logged (Metrics/base_velocity/yaw_progress)
+- check PASS: omni parkour class (OmniParkourEvent) in params/env.yaml
+- check PASS: omni reset func (reset_root_state_ring) in params/env.yaml
+- check PASS: omni command class (CrabHexOmniCommand) in params/env.yaml
+- check PASS: omni obs func (CrabHexOmniParkourObservations) in params/env.yaml
+- check PASS: field generator installed (omni_field_sparse/omni_field_dense sub-terrains, no omni_ring_*) in params/env.yaml
+- check FAIL: omni RSI bank path (rsi_bank_omni.npz) in params/env.yaml
+- WATCH gate_1c: n/a (no slow row on this stage)
+- overlay PASS: overlay KRABBY_ACTION_BOUND=1.1 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_BOUND_LOSS=0.001 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_BOUND_RAMP=0.0001:0.001:500 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_RATE_W=0 in params/env.yaml
+- overlay PASS: overlay KRABBY_APEX_W=0.001 in params/env.yaml
+- overlay PASS: overlay KRABBY_CLOCK_W=0.001 in params/env.yaml
+- overlay PASS: overlay KRABBY_ENTROPY_COEF=0.0025 in params/agent.yaml
+- overlay PASS: overlay KRABBY_FIELD_BLOCKS=14:28 in params/env.yaml
+- overlay PASS: overlay KRABBY_FIELD_EDGES=ramp in params/env.yaml
+- overlay PASS: overlay KRABBY_FIELD_KINDS=0.4:0.4:0.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_FIELD_PAD_R=1.7 in params/env.yaml
+- overlay PASS: overlay KRABBY_FLAT_TERRAIN_GEOM=field in params/env.yaml
+- overlay PASS: overlay KRABBY_INIT_STD=0.8 in params/agent.yaml
+- overlay PASS: overlay KRABBY_OMNI_CLOCK_HIDE=1 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_CMD_POOL=stand:0.15,fwd:0.14,side_l:0.09,side_r:0.09,back:0.09,omni:0.14,turn:0.1,fwd_turn:0.06,side_l_turn:0.035,side_r_turn:0.035,omni_turn:0.07 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_DIR_BAND= in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_FACING=0.2:1.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_MIRROR_IMAGES=fa in params/agent.yaml
+- overlay PASS: overlay KRABBY_OMNI_SLOTS=0.15:0.55:0.1:0.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_SPEED_ELLIPSE=0.35:0.35:0.25 in params/env.yaml
+- overlay PASS: overlay KRABBY_PHASEOUT= in params/env.yaml
+- overlay PASS: overlay KRABBY_PPO_HAND_DIAG=1 in params/agent.yaml
+- overlay PASS: overlay KRABBY_RSI_FRAC=0 in params/env.yaml
+- overlay PASS: overlay KRABBY_STD_PARAM=soft in params/agent.yaml
+- overlay PASS: overlay KRABBY_TERRAIN_PROMOTE=0.75:0.4 in params/env.yaml
+- overlay PASS: overlay KRABBY_YAW_W=0.2 in params/env.yaml
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND_LOSS consumed
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND_RAMP consumed
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND consumed
+- overlay PASS: log: [KNOB] KRABBY_STD_PARAM consumed
+- overlay PASS: log: [KNOB] KRABBY_INIT_STD consumed
+- overlay PASS: log: [KNOB] KRABBY_PPO_HAND_DIAG consumed
+- overlay PASS: log: no PPO-construction field dropped by the runner
+- overlay PASS: log: Mean action_bound printed (the bound loss ran)
+- floor PASS: no floor at this stage
+
+>>> ENTRY X03:p2a_cal
+
+### X04:p2a_cal — ref:P2__CALW1_s18 s18 (reference) — 2026-10-06T22:11:00
+
+- recipe `ce8cb026a40b` on chain `P2__CALW1_s18`, base `ce8cb026a40b`, code_sha `dfcc53107d66`
+- overlay `{'KRABBY_OMNI_CMD_POOL': 'stand:0.15,fwd:0.14,side_l:0.09,side_r:0.09,back:0.09,omni:0.14,turn:0.1,fwd_turn:0.06,side_l_turn:0.035,side_r_turn:0.035,omni_turn:0.07', 'KRABBY_OMNI_SLOTS': '0.15:0.55:0.1:0.2', 'KRABBY_OMNI_DIR_BAND': '', 'KRABBY_OMNI_FACING': '0.2:1.2', 'KRABBY_YAW_W': '0.2', 'KRABBY_CLOCK_W': '0.001', 'KRABBY_APEX_W': '0.001', 'KRABBY_OMNI_CLOCK_HIDE': '1', 'KRABBY_OMNI_MIRROR_IMAGES': 'fa', 'KRABBY_RSI_FRAC': '0', 'KRABBY_OMNI_SPEED_ELLIPSE': '0.35:0.35:0.25', 'KRABBY_ACTION_BOUND_LOSS': '0.001', 'KRABBY_ACTION_BOUND_RAMP': '0.0001:0.001:500', 'KRABBY_ACTION_BOUND': '1.1', 'KRABBY_STD_PARAM': 'soft', 'KRABBY_INIT_STD': '0.8', 'KRABBY_ENTROPY_COEF': '0.0025', 'KRABBY_ACTION_RATE_W': '0', 'KRABBY_PPO_HAND_DIAG': '1', 'KRABBY_PHASEOUT': '', 'KRABBY_FLAT_TERRAIN_GEOM': 'field', 'KRABBY_FIELD_PAD_R': '1.7', 'KRABBY_FIELD_BLOCKS': '14:28', 'KRABBY_FIELD_KINDS': '0.4:0.4:0.2', 'KRABBY_FIELD_EDGES': 'wall', 'KRABBY_FLAT_TERRAIN_DIFF': '0.20:1.0', 'KRABBY_TERRAIN_PROMOTE': '0.45:0.25'}`
+- status **ok** | checkpoint `2026-10-06_21-59-10_seed18_X04_p2a_cal_A15pB/model_15394.pt` | resume `model_14995.pt` | 400 its | wall 0.20 h
+- smoke fail@2k 0.337 fail@end 0.337 coll@2k -0.002 ep_len@2k 1699.360
+- training translation floor: track_ratio_mean (last 500 its) 0.781 (gate floor 0.6)
+- exposure (ring): reach_edge 0.903 | reach_obst 0.793 | field_frac 0.459 (steps 772.744) | goals_passed 1.518
+- terrain-promotion telemetry: track_ratio_mean 0.793 (move rows only 0.824) | heading_err_rms_mean 0.225 | block_steps_mean 384.847 | r_max_mean 3.407
+- failure share flat 0.252 | obst 0.379 | campaign-wide 0.289
+- slot fractions (logged): stand 0.119 | move 0.527 | turn 0.085 | move_turn 0.129 | rsi_frac_actual 0.000 | terrain_levels 6.270 | mean ep len 1710.064 | prints 400
+- check PASS: plant is A15+B (params/env.yaml usd path)
+- check PASS: episode_length_s 40 in params
+- check PASS: experiment crab_hex_omni_teacher
+- check PASS: exposure telemetry logged (Metrics/base_parkour/reach_obst_frac)
+- check PASS: gait income telemetry logged (Episode_Reward/reward_clock_schedule)
+- check PASS: mirror-symmetry loss active (Loss/symmetry or mirror)
+- check PASS: terrain-promotion telemetry logged (Metrics/base_parkour/track_ratio_mean)
+- check PASS: yaw-progress reward logged (Episode_Reward/reward_yaw_progress)
+- check PASS: yaw-progress telemetry logged (Metrics/base_velocity/yaw_progress)
+- check PASS: omni parkour class (OmniParkourEvent) in params/env.yaml
+- check PASS: omni reset func (reset_root_state_ring) in params/env.yaml
+- check PASS: omni command class (CrabHexOmniCommand) in params/env.yaml
+- check PASS: omni obs func (CrabHexOmniParkourObservations) in params/env.yaml
+- check PASS: field generator installed (omni_field_sparse/omni_field_dense sub-terrains, no omni_ring_*) in params/env.yaml
+- check FAIL: omni RSI bank path (rsi_bank_omni.npz) in params/env.yaml
+- WATCH gate_1c: n/a (no slow row on this stage)
+- overlay PASS: overlay KRABBY_ACTION_BOUND=1.1 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_BOUND_LOSS=0.001 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_BOUND_RAMP=0.0001:0.001:500 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_RATE_W=0 in params/env.yaml
+- overlay PASS: overlay KRABBY_APEX_W=0.001 in params/env.yaml
+- overlay PASS: overlay KRABBY_CLOCK_W=0.001 in params/env.yaml
+- overlay PASS: overlay KRABBY_ENTROPY_COEF=0.0025 in params/agent.yaml
+- overlay PASS: overlay KRABBY_FIELD_BLOCKS=14:28 in params/env.yaml
+- overlay PASS: overlay KRABBY_FIELD_EDGES=wall in params/env.yaml
+- overlay PASS: overlay KRABBY_FIELD_KINDS=0.4:0.4:0.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_FIELD_PAD_R=1.7 in params/env.yaml
+- overlay PASS: overlay KRABBY_FLAT_TERRAIN_DIFF=0.20:1.0 in params/env.yaml
+- overlay PASS: overlay KRABBY_FLAT_TERRAIN_GEOM=field in params/env.yaml
+- overlay PASS: overlay KRABBY_INIT_STD=0.8 in params/agent.yaml
+- overlay PASS: overlay KRABBY_OMNI_CLOCK_HIDE=1 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_CMD_POOL=stand:0.15,fwd:0.14,side_l:0.09,side_r:0.09,back:0.09,omni:0.14,turn:0.1,fwd_turn:0.06,side_l_turn:0.035,side_r_turn:0.035,omni_turn:0.07 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_DIR_BAND= in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_FACING=0.2:1.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_MIRROR_IMAGES=fa in params/agent.yaml
+- overlay PASS: overlay KRABBY_OMNI_SLOTS=0.15:0.55:0.1:0.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_SPEED_ELLIPSE=0.35:0.35:0.25 in params/env.yaml
+- overlay PASS: overlay KRABBY_PHASEOUT= in params/env.yaml
+- overlay PASS: overlay KRABBY_PPO_HAND_DIAG=1 in params/agent.yaml
+- overlay PASS: overlay KRABBY_RSI_FRAC=0 in params/env.yaml
+- overlay PASS: overlay KRABBY_STD_PARAM=soft in params/agent.yaml
+- overlay PASS: overlay KRABBY_TERRAIN_PROMOTE=0.45:0.25 in params/env.yaml
+- overlay PASS: overlay KRABBY_YAW_W=0.2 in params/env.yaml
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND_LOSS consumed
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND_RAMP consumed
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND consumed
+- overlay PASS: log: [KNOB] KRABBY_STD_PARAM consumed
+- overlay PASS: log: [KNOB] KRABBY_INIT_STD consumed
+- overlay PASS: log: [KNOB] KRABBY_PPO_HAND_DIAG consumed
+- overlay PASS: log: no PPO-construction field dropped by the runner
+- overlay PASS: log: Mean action_bound printed (the bound loss ran)
+- floor PASS: no floor at this stage
+
+>>> ENTRY X04:p2a_cal
+
+### X05:p2a_cal — ref:P2__CALW2_s18 s18 (reference) — 2026-10-06T22:37:39
+
+- recipe `ef19835a42e1` on chain `P2__CALW2_s18`, base `ef19835a42e1`, code_sha `dfcc53107d66`
+- overlay `{'KRABBY_OMNI_CMD_POOL': 'stand:0.15,fwd:0.14,side_l:0.09,side_r:0.09,back:0.09,omni:0.14,turn:0.1,fwd_turn:0.06,side_l_turn:0.035,side_r_turn:0.035,omni_turn:0.07', 'KRABBY_OMNI_SLOTS': '0.15:0.55:0.1:0.2', 'KRABBY_OMNI_DIR_BAND': '', 'KRABBY_OMNI_FACING': '0.2:1.2', 'KRABBY_YAW_W': '0.2', 'KRABBY_CLOCK_W': '0.001', 'KRABBY_APEX_W': '0.001', 'KRABBY_OMNI_CLOCK_HIDE': '1', 'KRABBY_OMNI_MIRROR_IMAGES': 'fa', 'KRABBY_RSI_FRAC': '0', 'KRABBY_OMNI_SPEED_ELLIPSE': '0.35:0.35:0.25', 'KRABBY_ACTION_BOUND_LOSS': '0.001', 'KRABBY_ACTION_BOUND_RAMP': '0.0001:0.001:500', 'KRABBY_ACTION_BOUND': '1.1', 'KRABBY_STD_PARAM': 'soft', 'KRABBY_INIT_STD': '0.8', 'KRABBY_ENTROPY_COEF': '0.0025', 'KRABBY_ACTION_RATE_W': '0', 'KRABBY_PPO_HAND_DIAG': '1', 'KRABBY_PHASEOUT': '', 'KRABBY_FLAT_TERRAIN_GEOM': 'field', 'KRABBY_FIELD_PAD_R': '1.7', 'KRABBY_FIELD_BLOCKS': '14:28', 'KRABBY_FIELD_KINDS': '0.4:0.4:0.2', 'KRABBY_FIELD_EDGES': 'wall', 'KRABBY_FLAT_TERRAIN_DIFF': '0.20:1.0', 'KRABBY_TERRAIN_PROMOTE': '0.7:0.4'}`
+- status **ok** | checkpoint `2026-10-06_22-25-50_seed18_X05_p2a_cal_A15pB/model_15394.pt` | resume `model_14995.pt` | 400 its | wall 0.20 h
+- smoke fail@2k 0.279 fail@end 0.279 coll@2k -0.002 ep_len@2k 1724.858
+- training translation floor: track_ratio_mean (last 500 its) 0.791 (gate floor 0.6)
+- exposure (ring): reach_edge 0.909 | reach_obst 0.794 | field_frac 0.485 (steps 832.409) | goals_passed 1.555
+- terrain-promotion telemetry: track_ratio_mean 0.814 (move rows only 0.844) | heading_err_rms_mean 0.213 | block_steps_mean 416.035 | r_max_mean 3.624
+- failure share flat 0.194 | obst 0.344 | campaign-wide 0.296
+- slot fractions (logged): stand 0.121 | move 0.523 | turn 0.094 | move_turn 0.126 | rsi_frac_actual 0.000 | terrain_levels 5.718 | mean ep len 1695.013 | prints 400
+- check PASS: plant is A15+B (params/env.yaml usd path)
+- check PASS: episode_length_s 40 in params
+- check PASS: experiment crab_hex_omni_teacher
+- check PASS: exposure telemetry logged (Metrics/base_parkour/reach_obst_frac)
+- check PASS: gait income telemetry logged (Episode_Reward/reward_clock_schedule)
+- check PASS: mirror-symmetry loss active (Loss/symmetry or mirror)
+- check PASS: terrain-promotion telemetry logged (Metrics/base_parkour/track_ratio_mean)
+- check PASS: yaw-progress reward logged (Episode_Reward/reward_yaw_progress)
+- check PASS: yaw-progress telemetry logged (Metrics/base_velocity/yaw_progress)
+- check PASS: omni parkour class (OmniParkourEvent) in params/env.yaml
+- check PASS: omni reset func (reset_root_state_ring) in params/env.yaml
+- check PASS: omni command class (CrabHexOmniCommand) in params/env.yaml
+- check PASS: omni obs func (CrabHexOmniParkourObservations) in params/env.yaml
+- check PASS: field generator installed (omni_field_sparse/omni_field_dense sub-terrains, no omni_ring_*) in params/env.yaml
+- check FAIL: omni RSI bank path (rsi_bank_omni.npz) in params/env.yaml
+- WATCH gate_1c: n/a (no slow row on this stage)
+- overlay PASS: overlay KRABBY_ACTION_BOUND=1.1 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_BOUND_LOSS=0.001 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_BOUND_RAMP=0.0001:0.001:500 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_RATE_W=0 in params/env.yaml
+- overlay PASS: overlay KRABBY_APEX_W=0.001 in params/env.yaml
+- overlay PASS: overlay KRABBY_CLOCK_W=0.001 in params/env.yaml
+- overlay PASS: overlay KRABBY_ENTROPY_COEF=0.0025 in params/agent.yaml
+- overlay PASS: overlay KRABBY_FIELD_BLOCKS=14:28 in params/env.yaml
+- overlay PASS: overlay KRABBY_FIELD_EDGES=wall in params/env.yaml
+- overlay PASS: overlay KRABBY_FIELD_KINDS=0.4:0.4:0.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_FIELD_PAD_R=1.7 in params/env.yaml
+- overlay PASS: overlay KRABBY_FLAT_TERRAIN_DIFF=0.20:1.0 in params/env.yaml
+- overlay PASS: overlay KRABBY_FLAT_TERRAIN_GEOM=field in params/env.yaml
+- overlay PASS: overlay KRABBY_INIT_STD=0.8 in params/agent.yaml
+- overlay PASS: overlay KRABBY_OMNI_CLOCK_HIDE=1 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_CMD_POOL=stand:0.15,fwd:0.14,side_l:0.09,side_r:0.09,back:0.09,omni:0.14,turn:0.1,fwd_turn:0.06,side_l_turn:0.035,side_r_turn:0.035,omni_turn:0.07 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_DIR_BAND= in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_FACING=0.2:1.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_MIRROR_IMAGES=fa in params/agent.yaml
+- overlay PASS: overlay KRABBY_OMNI_SLOTS=0.15:0.55:0.1:0.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_SPEED_ELLIPSE=0.35:0.35:0.25 in params/env.yaml
+- overlay PASS: overlay KRABBY_PHASEOUT= in params/env.yaml
+- overlay PASS: overlay KRABBY_PPO_HAND_DIAG=1 in params/agent.yaml
+- overlay PASS: overlay KRABBY_RSI_FRAC=0 in params/env.yaml
+- overlay PASS: overlay KRABBY_STD_PARAM=soft in params/agent.yaml
+- overlay PASS: overlay KRABBY_TERRAIN_PROMOTE=0.7:0.4 in params/env.yaml
+- overlay PASS: overlay KRABBY_YAW_W=0.2 in params/env.yaml
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND_LOSS consumed
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND_RAMP consumed
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND consumed
+- overlay PASS: log: [KNOB] KRABBY_STD_PARAM consumed
+- overlay PASS: log: [KNOB] KRABBY_INIT_STD consumed
+- overlay PASS: log: [KNOB] KRABBY_PPO_HAND_DIAG consumed
+- overlay PASS: log: no PPO-construction field dropped by the runner
+- overlay PASS: log: Mean action_bound printed (the bound loss ran)
+- floor PASS: no floor at this stage
+
+>>> ENTRY X05:p2a_cal
+
+### X06:p2a — ref:P2__A1_s18 s18 (reference) — 2026-10-07T03:10:34
+
+- recipe `dab6e30a6828` on chain `P2__A1_s18`, base `dab6e30a6828`, code_sha `dfcc53107d66`
+- overlay `{'KRABBY_OMNI_CMD_POOL': 'stand:0.15,fwd:0.14,side_l:0.09,side_r:0.09,back:0.09,omni:0.14,turn:0.1,fwd_turn:0.06,side_l_turn:0.035,side_r_turn:0.035,omni_turn:0.07', 'KRABBY_OMNI_SLOTS': '0.15:0.55:0.1:0.2', 'KRABBY_OMNI_DIR_BAND': '', 'KRABBY_OMNI_FACING': '0.2:1.2', 'KRABBY_YAW_W': '0.2', 'KRABBY_CLOCK_W': '0.001', 'KRABBY_APEX_W': '0.001', 'KRABBY_OMNI_CLOCK_HIDE': '1', 'KRABBY_OMNI_MIRROR_IMAGES': 'fa', 'KRABBY_RSI_FRAC': '0', 'KRABBY_OMNI_SPEED_ELLIPSE': '0.35:0.35:0.25', 'KRABBY_ACTION_BOUND_LOSS': '0.001', 'KRABBY_ACTION_BOUND_RAMP': '0.0001:0.001:500', 'KRABBY_ACTION_BOUND': '1.1', 'KRABBY_STD_PARAM': 'soft', 'KRABBY_INIT_STD': '0.8', 'KRABBY_ENTROPY_COEF': '0.0025', 'KRABBY_ACTION_RATE_W': '0', 'KRABBY_PPO_HAND_DIAG': '1', 'KRABBY_PHASEOUT': '', 'KRABBY_FLAT_TERRAIN_GEOM': 'field', 'KRABBY_FIELD_PAD_R': '1.7', 'KRABBY_FIELD_BLOCKS': '14:28', 'KRABBY_FIELD_KINDS': '0.4:0.4:0.2', 'KRABBY_FIELD_EDGES': 'wall', 'KRABBY_FLAT_TERRAIN_DIFF': '0.20:1.0', 'KRABBY_TERRAIN_PROMOTE': '0.7:0.4'}`
+- status **ok** | checkpoint `2026-10-07_00-59-10_seed18_X06_p2a_A15pB/model_19994.pt` | resume `model_14995.pt` | 5000 its | wall 2.07 h
+- smoke fail@2k 0.212 fail@end 0.177 coll@2k -0.002 ep_len@2k 1825.866
+- training translation floor: track_ratio_mean (last 500 its) 0.813 (gate floor 0.6)
+- exposure (ring): reach_edge 0.980 | reach_obst 0.901 | field_frac 0.552 (steps 995.971) | goals_passed 1.762
+- terrain-promotion telemetry: track_ratio_mean 0.806 (move rows only 0.828) | heading_err_rms_mean 0.215 | block_steps_mean 534.422 | r_max_mean 3.533
+- failure share flat 0.129 | obst 0.320 | campaign-wide 0.179
+- slot fractions (logged): stand 0.116 | move 0.515 | turn 0.046 | move_turn 0.242 | rsi_frac_actual 0.000 | terrain_levels 6.026 | mean ep len 1824.037 | prints 5000
+- slow canary (omni manifest): walking-hold tripod None (gated; by hold: n/a; episode None) | completion None | tracking None | falls None/None | pitch-fwd share None
+- per-direction speed_ratio: fwd None / lat_l None / diag None / back None
+- check PASS: plant is A15+B (params/env.yaml usd path)
+- check PASS: episode_length_s 40 in params
+- check PASS: experiment crab_hex_omni_teacher
+- check PASS: exposure telemetry logged (Metrics/base_parkour/reach_obst_frac)
+- check PASS: gait income telemetry logged (Episode_Reward/reward_clock_schedule)
+- check PASS: mirror-symmetry loss active (Loss/symmetry or mirror)
+- check PASS: terrain-promotion telemetry logged (Metrics/base_parkour/track_ratio_mean)
+- check PASS: yaw-progress reward logged (Episode_Reward/reward_yaw_progress)
+- check PASS: yaw-progress telemetry logged (Metrics/base_velocity/yaw_progress)
+- check PASS: omni parkour class (OmniParkourEvent) in params/env.yaml
+- check PASS: omni reset func (reset_root_state_ring) in params/env.yaml
+- check PASS: omni command class (CrabHexOmniCommand) in params/env.yaml
+- check PASS: omni obs func (CrabHexOmniParkourObservations) in params/env.yaml
+- check PASS: field generator installed (omni_field_sparse/omni_field_dense sub-terrains, no omni_ring_*) in params/env.yaml
+- check FAIL: omni RSI bank path (rsi_bank_omni.npz) in params/env.yaml
+- suite trained categories: decisive stand, fwd, side, back, diag, turn, move_turn
+- suite stand: n 100 surv 1.000 drift 0.030 [decisive]
+- suite fwd: n 100 surv 1.000 ratio 0.993 tripod 0.530 [decisive]
+- suite side: n 200 surv 1.000 ratio 1.045 tripod 0.688 (l: surv 1.000 ratio 1.100 tripod 0.717; r: surv 1.000 ratio 1.004 tripod 0.667) [decisive]
+- suite back: n 100 surv 1.000 ratio 1.026 tripod 0.617 [decisive]
+- suite diag: n 100 surv 1.000 ratio 0.969 tripod 0.652 [decisive]
+- suite turn: n 200 surv 1.000 closed 0.928 progress 0.128 (l: surv 1.000 closed 0.928 progress 0.127; r: surv 1.000 closed 0.928 progress 0.129) [decisive]
+- suite move_turn: n 200 surv 1.000 closed 0.735 progress 0.096 ratio 0.807 (l: surv 1.000 closed 0.805 progress 0.106 ratio 0.801; r: surv 1.000 closed 0.655 progress 0.085 ratio 0.818) [decisive]
+- WATCH gate_1c: PASS -- formation gate passed — walking-hold tripod 0.530 (by hold: back 0.617, diag 0.652, fwd 0.530, lat_l 0.717, lat_r 0.667, move_turn 0.663, move_turn_r 0.536, settle 0.754, stand 0.765, turn_l90 0.744, turn_r90 0.765), completion 1.000, yaw-progress rate turn_l90 0.127, turn_r90 0.129 rad/s (net turn_l90 0.122, turn_r90 0.121), per-direction speed_ratio lat_l 1.100, diag 0.969, back 1.026, move_turn 0.801 on slow__omni, training track_ratio_mean 0.813 (need >= 0.6 over the last 500 its)
+- overlay PASS: overlay KRABBY_ACTION_BOUND=1.1 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_BOUND_LOSS=0.001 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_BOUND_RAMP=0.0001:0.001:500 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_RATE_W=0 in params/env.yaml
+- overlay PASS: overlay KRABBY_APEX_W=0.001 in params/env.yaml
+- overlay PASS: overlay KRABBY_CLOCK_W=0.001 in params/env.yaml
+- overlay PASS: overlay KRABBY_ENTROPY_COEF=0.0025 in params/agent.yaml
+- overlay PASS: overlay KRABBY_FIELD_BLOCKS=14:28 in params/env.yaml
+- overlay PASS: overlay KRABBY_FIELD_EDGES=wall in params/env.yaml
+- overlay PASS: overlay KRABBY_FIELD_KINDS=0.4:0.4:0.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_FIELD_PAD_R=1.7 in params/env.yaml
+- overlay PASS: overlay KRABBY_FLAT_TERRAIN_DIFF=0.20:1.0 in params/env.yaml
+- overlay PASS: overlay KRABBY_FLAT_TERRAIN_GEOM=field in params/env.yaml
+- overlay PASS: overlay KRABBY_INIT_STD=0.8 in params/agent.yaml
+- overlay PASS: overlay KRABBY_OMNI_CLOCK_HIDE=1 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_CMD_POOL=stand:0.15,fwd:0.14,side_l:0.09,side_r:0.09,back:0.09,omni:0.14,turn:0.1,fwd_turn:0.06,side_l_turn:0.035,side_r_turn:0.035,omni_turn:0.07 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_DIR_BAND= in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_FACING=0.2:1.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_MIRROR_IMAGES=fa in params/agent.yaml
+- overlay PASS: overlay KRABBY_OMNI_SLOTS=0.15:0.55:0.1:0.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_SPEED_ELLIPSE=0.35:0.35:0.25 in params/env.yaml
+- overlay PASS: overlay KRABBY_PHASEOUT= in params/env.yaml
+- overlay PASS: overlay KRABBY_PPO_HAND_DIAG=1 in params/agent.yaml
+- overlay PASS: overlay KRABBY_RSI_FRAC=0 in params/env.yaml
+- overlay PASS: overlay KRABBY_STD_PARAM=soft in params/agent.yaml
+- overlay PASS: overlay KRABBY_TERRAIN_PROMOTE=0.7:0.4 in params/env.yaml
+- overlay PASS: overlay KRABBY_YAW_W=0.2 in params/env.yaml
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND_LOSS consumed
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND_RAMP consumed
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND consumed
+- overlay PASS: log: [KNOB] KRABBY_STD_PARAM consumed
+- overlay PASS: log: [KNOB] KRABBY_INIT_STD consumed
+- overlay PASS: log: [KNOB] KRABBY_PPO_HAND_DIAG consumed
+- overlay PASS: log: no PPO-construction field dropped by the runner
+- overlay PASS: log: Mean action_bound printed (the bound loss ran)
+- floor PASS: no floor at this stage
+
+>>> ENTRY X06:p2a
+
+### X07:p2a — ref:P2__A0_s18 s18 (reference) — 2026-10-07T06:30:43
+
+- recipe `a9e10a26d795` on chain `P2__A0_s18`, base `a9e10a26d795`, code_sha `dfcc53107d66`
+- overlay `{'KRABBY_OMNI_CMD_POOL': 'stand:0.15,fwd:0.14,side_l:0.09,side_r:0.09,back:0.09,omni:0.14,turn:0.1,fwd_turn:0.06,side_l_turn:0.035,side_r_turn:0.035,omni_turn:0.07', 'KRABBY_OMNI_SLOTS': '0.15:0.55:0.1:0.2', 'KRABBY_OMNI_DIR_BAND': '', 'KRABBY_OMNI_FACING': '0.2:1.2', 'KRABBY_YAW_W': '0.2', 'KRABBY_CLOCK_W': '0.001', 'KRABBY_APEX_W': '0.001', 'KRABBY_OMNI_CLOCK_HIDE': '1', 'KRABBY_OMNI_MIRROR_IMAGES': 'fa', 'KRABBY_RSI_FRAC': '0', 'KRABBY_OMNI_SPEED_ELLIPSE': '0.35:0.35:0.25', 'KRABBY_ACTION_BOUND_LOSS': '0.001', 'KRABBY_ACTION_BOUND_RAMP': '0.0001:0.001:500', 'KRABBY_ACTION_BOUND': '1.1', 'KRABBY_STD_PARAM': 'soft', 'KRABBY_INIT_STD': '0.8', 'KRABBY_ENTROPY_COEF': '0.0025', 'KRABBY_ACTION_RATE_W': '0', 'KRABBY_PPO_HAND_DIAG': '1', 'KRABBY_PHASEOUT': '', 'KRABBY_FLAT_TERRAIN_GEOM': 'ring', 'KRABBY_FLAT_TERRAIN_DIFF': '0.20:1.0', 'KRABBY_TERRAIN_PROMOTE': '0.7:0.4'}`
+- status **ok** | checkpoint `2026-10-07_04-27-49_seed18_X07_p2a_A15pB/model_19994.pt` | resume `model_14995.pt` | 5000 its | wall 1.93 h
+- smoke fail@2k 0.151 fail@end 0.169 coll@2k -0.001 ep_len@2k 1849.028
+- training translation floor: track_ratio_mean (last 500 its) 0.828 (gate floor 0.6)
+- exposure (ring): reach_edge 0.953 | reach_obst 0.791 | field_frac 0.489 (steps 939.029) | goals_passed 1.711
+- terrain-promotion telemetry: track_ratio_mean 0.826 (move rows only 0.849) | heading_err_rms_mean 0.220 | block_steps_mean 367.846 | r_max_mean 3.787
+- failure share flat 0.128 | obst 0.156 | campaign-wide 0.151
+- slot fractions (logged): stand 0.122 | move 0.521 | turn 0.175 | move_turn 0.137 | rsi_frac_actual 0.000 | terrain_levels 5.946 | mean ep len 1862.010 | prints 5000
+- slow canary (omni manifest): walking-hold tripod None (gated; by hold: n/a; episode None) | completion None | tracking None | falls None/None | pitch-fwd share None
+- per-direction speed_ratio: fwd None / lat_l None / diag None / back None
+- check PASS: plant is A15+B (params/env.yaml usd path)
+- check PASS: episode_length_s 40 in params
+- check PASS: experiment crab_hex_omni_teacher
+- check PASS: exposure telemetry logged (Metrics/base_parkour/reach_obst_frac)
+- check PASS: gait income telemetry logged (Episode_Reward/reward_clock_schedule)
+- check PASS: mirror-symmetry loss active (Loss/symmetry or mirror)
+- check PASS: terrain-promotion telemetry logged (Metrics/base_parkour/track_ratio_mean)
+- check PASS: yaw-progress reward logged (Episode_Reward/reward_yaw_progress)
+- check PASS: yaw-progress telemetry logged (Metrics/base_velocity/yaw_progress)
+- check PASS: omni parkour class (OmniParkourEvent) in params/env.yaml
+- check PASS: omni reset func (reset_root_state_ring) in params/env.yaml
+- check PASS: omni command class (CrabHexOmniCommand) in params/env.yaml
+- check PASS: omni obs func (CrabHexOmniParkourObservations) in params/env.yaml
+- check PASS: ring generator installed (omni_ring_sparse/dense sub-terrain) in params/env.yaml
+- check FAIL: omni RSI bank path (rsi_bank_omni.npz) in params/env.yaml
+- suite trained categories: decisive stand, fwd, side, back, diag, turn, move_turn
+- suite stand: n 100 surv 1.000 drift 0.025 [decisive]
+- suite fwd: n 100 surv 1.000 ratio 0.995 tripod 0.579 [decisive]
+- suite side: n 200 surv 1.000 ratio 1.062 tripod 0.777 (l: surv 1.000 ratio 1.075 tripod 0.795; r: surv 1.000 ratio 1.052 tripod 0.755) [decisive]
+- suite back: n 100 surv 1.000 ratio 1.032 tripod 0.649 [decisive]
+- suite diag: n 100 surv 1.000 ratio 0.985 tripod 0.638 [decisive]
+- suite turn: n 200 surv 1.000 closed 0.896 progress 0.118 (l: surv 1.000 closed 0.893 progress 0.118; r: surv 1.000 closed 0.899 progress 0.118) [decisive]
+- suite move_turn: n 200 surv 1.000 closed 0.767 progress 0.100 ratio 0.777 (l: surv 1.000 closed 0.796 progress 0.104 ratio 0.804; r: surv 1.000 closed 0.725 progress 0.094 ratio 0.749) [decisive]
+- WATCH gate_1c: PASS -- formation gate passed — walking-hold tripod 0.519 (by hold: back 0.649, diag 0.638, fwd 0.579, lat_l 0.795, lat_r 0.755, move_turn 0.676, move_turn_r 0.519, settle 0.000, stand 0.877, turn_l90 0.772, turn_r90 0.765), completion 1.000, yaw-progress rate turn_l90 0.118, turn_r90 0.118 rad/s (net turn_l90 0.117, turn_r90 0.117), per-direction speed_ratio lat_l 1.075, diag 0.985, back 1.032, move_turn 0.804 on slow__omni, training track_ratio_mean 0.828 (need >= 0.6 over the last 500 its)
+- overlay PASS: overlay KRABBY_ACTION_BOUND=1.1 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_BOUND_LOSS=0.001 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_BOUND_RAMP=0.0001:0.001:500 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_RATE_W=0 in params/env.yaml
+- overlay PASS: overlay KRABBY_APEX_W=0.001 in params/env.yaml
+- overlay PASS: overlay KRABBY_CLOCK_W=0.001 in params/env.yaml
+- overlay PASS: overlay KRABBY_ENTROPY_COEF=0.0025 in params/agent.yaml
+- overlay PASS: overlay KRABBY_FLAT_TERRAIN_DIFF=0.20:1.0 in params/env.yaml
+- overlay PASS: overlay KRABBY_FLAT_TERRAIN_GEOM=ring in params/env.yaml
+- overlay PASS: overlay KRABBY_INIT_STD=0.8 in params/agent.yaml
+- overlay PASS: overlay KRABBY_OMNI_CLOCK_HIDE=1 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_CMD_POOL=stand:0.15,fwd:0.14,side_l:0.09,side_r:0.09,back:0.09,omni:0.14,turn:0.1,fwd_turn:0.06,side_l_turn:0.035,side_r_turn:0.035,omni_turn:0.07 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_DIR_BAND= in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_FACING=0.2:1.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_MIRROR_IMAGES=fa in params/agent.yaml
+- overlay PASS: overlay KRABBY_OMNI_SLOTS=0.15:0.55:0.1:0.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_SPEED_ELLIPSE=0.35:0.35:0.25 in params/env.yaml
+- overlay PASS: overlay KRABBY_PHASEOUT= in params/env.yaml
+- overlay PASS: overlay KRABBY_PPO_HAND_DIAG=1 in params/agent.yaml
+- overlay PASS: overlay KRABBY_RSI_FRAC=0 in params/env.yaml
+- overlay PASS: overlay KRABBY_STD_PARAM=soft in params/agent.yaml
+- overlay PASS: overlay KRABBY_TERRAIN_PROMOTE=0.7:0.4 in params/env.yaml
+- overlay PASS: overlay KRABBY_YAW_W=0.2 in params/env.yaml
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND_LOSS consumed
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND_RAMP consumed
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND consumed
+- overlay PASS: log: [KNOB] KRABBY_STD_PARAM consumed
+- overlay PASS: log: [KNOB] KRABBY_INIT_STD consumed
+- overlay PASS: log: [KNOB] KRABBY_PPO_HAND_DIAG consumed
+- overlay PASS: log: no PPO-construction field dropped by the runner
+- overlay PASS: log: Mean action_bound printed (the bound loss ran)
+- floor PASS: no floor at this stage
+
+>>> ENTRY X07:p2a
+
+### X08:p2a — ref:P2__S1_s18 s18 (reference) — 2026-10-07T10:01:34
+
+- recipe `889a4c4d372f` on chain `P2__S1_s18`, base `889a4c4d372f`, code_sha `dfcc53107d66`
+- overlay `{'KRABBY_OMNI_CMD_POOL': 'stand:0.15,fwd:0.14,side_l:0.09,side_r:0.09,back:0.09,omni:0.14,turn:0.1,fwd_turn:0.06,side_l_turn:0.035,side_r_turn:0.035,omni_turn:0.07', 'KRABBY_OMNI_SLOTS': '0.15:0.55:0.1:0.2', 'KRABBY_OMNI_DIR_BAND': '', 'KRABBY_OMNI_FACING': '0.2:1.2', 'KRABBY_YAW_W': '0.2', 'KRABBY_CLOCK_W': '0.001', 'KRABBY_APEX_W': '0.001', 'KRABBY_OMNI_CLOCK_HIDE': '1', 'KRABBY_OMNI_MIRROR_IMAGES': 'fa', 'KRABBY_RSI_FRAC': '0', 'KRABBY_OMNI_SPEED_ELLIPSE': '0.35:0.35:0.25', 'KRABBY_ACTION_BOUND_LOSS': '0.001', 'KRABBY_ACTION_BOUND_RAMP': '0.0001:0.001:500', 'KRABBY_ACTION_BOUND': '1.1', 'KRABBY_STD_PARAM': 'soft', 'KRABBY_INIT_STD': '0.8', 'KRABBY_ENTROPY_COEF': '0.0025', 'KRABBY_ACTION_RATE_W': '-0.05', 'KRABBY_PPO_HAND_DIAG': '1', 'KRABBY_PHASEOUT': '', 'KRABBY_FLAT_TERRAIN_GEOM': 'field', 'KRABBY_FIELD_PAD_R': '1.7', 'KRABBY_FIELD_BLOCKS': '14:28', 'KRABBY_FIELD_KINDS': '0.4:0.4:0.2', 'KRABBY_FIELD_EDGES': 'wall', 'KRABBY_FLAT_TERRAIN_DIFF': '0.20:1.0', 'KRABBY_TERRAIN_PROMOTE': '0.7:0.4'}`
+- status **ok** | checkpoint `2026-10-07_07-50-10_seed18_X08_p2a_A15pB/model_19994.pt` | resume `model_14995.pt` | 5000 its | wall 2.07 h
+- smoke fail@2k 0.212 fail@end 0.128 coll@2k -0.003 ep_len@2k 1855.198
+- training translation floor: track_ratio_mean (last 500 its) 0.820 (gate floor 0.6)
+- exposure (ring): reach_edge 0.981 | reach_obst 0.909 | field_frac 0.548 (steps 1022.872) | goals_passed 1.842
+- terrain-promotion telemetry: track_ratio_mean 0.821 (move rows only 0.849) | heading_err_rms_mean 0.204 | block_steps_mean 546.979 | r_max_mean 3.745
+- failure share flat 0.095 | obst 0.225 | campaign-wide 0.155
+- slot fractions (logged): stand 0.118 | move 0.585 | turn 0.100 | move_turn 0.143 | rsi_frac_actual 0.000 | terrain_levels 6.241 | mean ep len 1893.012 | prints 5000
+- slow canary (omni manifest): walking-hold tripod None (gated; by hold: n/a; episode None) | completion None | tracking None | falls None/None | pitch-fwd share None
+- per-direction speed_ratio: fwd None / lat_l None / diag None / back None
+- check PASS: plant is A15+B (params/env.yaml usd path)
+- check PASS: episode_length_s 40 in params
+- check PASS: experiment crab_hex_omni_teacher
+- check PASS: exposure telemetry logged (Metrics/base_parkour/reach_obst_frac)
+- check PASS: gait income telemetry logged (Episode_Reward/reward_clock_schedule)
+- check PASS: mirror-symmetry loss active (Loss/symmetry or mirror)
+- check PASS: terrain-promotion telemetry logged (Metrics/base_parkour/track_ratio_mean)
+- check PASS: yaw-progress reward logged (Episode_Reward/reward_yaw_progress)
+- check PASS: yaw-progress telemetry logged (Metrics/base_velocity/yaw_progress)
+- check PASS: omni parkour class (OmniParkourEvent) in params/env.yaml
+- check PASS: omni reset func (reset_root_state_ring) in params/env.yaml
+- check PASS: omni command class (CrabHexOmniCommand) in params/env.yaml
+- check PASS: omni obs func (CrabHexOmniParkourObservations) in params/env.yaml
+- check PASS: field generator installed (omni_field_sparse/omni_field_dense sub-terrains, no omni_ring_*) in params/env.yaml
+- check FAIL: omni RSI bank path (rsi_bank_omni.npz) in params/env.yaml
+- suite trained categories: decisive stand, fwd, side, back, diag, turn, move_turn
+- suite stand: n 100 surv 1.000 drift 0.034 [decisive]
+- suite fwd: n 100 surv 1.000 ratio 1.050 tripod 0.740 [decisive]
+- suite side: n 200 surv 1.000 ratio 1.051 tripod 0.752 (l: surv 1.000 ratio 1.107 tripod 0.772; r: surv 1.000 ratio 1.025 tripod 0.739) [decisive]
+- suite back: n 100 surv 1.000 ratio 1.087 tripod 0.733 [decisive]
+- suite diag: n 100 surv 1.000 ratio 1.015 tripod 0.760 [decisive]
+- suite turn: n 200 surv 1.000 closed 0.958 progress 0.158 (l: surv 1.000 closed 0.958 progress 0.155; r: surv 1.000 closed 0.959 progress 0.160) [decisive]
+- suite move_turn: n 200 surv 1.000 closed 0.747 progress 0.097 ratio 0.807 (l: surv 1.000 closed 0.762 progress 0.100 ratio 0.744; r: surv 1.000 closed 0.737 progress 0.096 ratio 0.863) [decisive]
+- WATCH gate_1c: PASS -- formation gate passed — walking-hold tripod 0.695 (by hold: back 0.733, diag 0.760, fwd 0.740, lat_l 0.772, lat_r 0.739, move_turn 0.736, move_turn_r 0.695, settle 0.742, stand 0.759, turn_l90 0.804, turn_r90 0.768), completion 1.000, yaw-progress rate turn_l90 0.155, turn_r90 0.160 rad/s (net turn_l90 0.125, turn_r90 0.126), per-direction speed_ratio lat_l 1.107, diag 1.015, back 1.087, move_turn 0.744 on slow__omni, training track_ratio_mean 0.820 (need >= 0.6 over the last 500 its)
+- overlay PASS: overlay KRABBY_ACTION_BOUND=1.1 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_BOUND_LOSS=0.001 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_BOUND_RAMP=0.0001:0.001:500 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_RATE_W=-0.05 in params/env.yaml
+- overlay PASS: overlay KRABBY_APEX_W=0.001 in params/env.yaml
+- overlay PASS: overlay KRABBY_CLOCK_W=0.001 in params/env.yaml
+- overlay PASS: overlay KRABBY_ENTROPY_COEF=0.0025 in params/agent.yaml
+- overlay PASS: overlay KRABBY_FIELD_BLOCKS=14:28 in params/env.yaml
+- overlay PASS: overlay KRABBY_FIELD_EDGES=wall in params/env.yaml
+- overlay PASS: overlay KRABBY_FIELD_KINDS=0.4:0.4:0.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_FIELD_PAD_R=1.7 in params/env.yaml
+- overlay PASS: overlay KRABBY_FLAT_TERRAIN_DIFF=0.20:1.0 in params/env.yaml
+- overlay PASS: overlay KRABBY_FLAT_TERRAIN_GEOM=field in params/env.yaml
+- overlay PASS: overlay KRABBY_INIT_STD=0.8 in params/agent.yaml
+- overlay PASS: overlay KRABBY_OMNI_CLOCK_HIDE=1 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_CMD_POOL=stand:0.15,fwd:0.14,side_l:0.09,side_r:0.09,back:0.09,omni:0.14,turn:0.1,fwd_turn:0.06,side_l_turn:0.035,side_r_turn:0.035,omni_turn:0.07 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_DIR_BAND= in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_FACING=0.2:1.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_MIRROR_IMAGES=fa in params/agent.yaml
+- overlay PASS: overlay KRABBY_OMNI_SLOTS=0.15:0.55:0.1:0.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_SPEED_ELLIPSE=0.35:0.35:0.25 in params/env.yaml
+- overlay PASS: overlay KRABBY_PHASEOUT= in params/env.yaml
+- overlay PASS: overlay KRABBY_PPO_HAND_DIAG=1 in params/agent.yaml
+- overlay PASS: overlay KRABBY_RSI_FRAC=0 in params/env.yaml
+- overlay PASS: overlay KRABBY_STD_PARAM=soft in params/agent.yaml
+- overlay PASS: overlay KRABBY_TERRAIN_PROMOTE=0.7:0.4 in params/env.yaml
+- overlay PASS: overlay KRABBY_YAW_W=0.2 in params/env.yaml
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND_LOSS consumed
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND_RAMP consumed
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND consumed
+- overlay PASS: log: [KNOB] KRABBY_STD_PARAM consumed
+- overlay PASS: log: [KNOB] KRABBY_INIT_STD consumed
+- overlay PASS: log: [KNOB] KRABBY_PPO_HAND_DIAG consumed
+- overlay PASS: log: no PPO-construction field dropped by the runner
+- overlay PASS: log: Mean action_bound printed (the bound loss ran)
+- floor PASS: no floor at this stage
+
+>>> ENTRY X08:p2a
+
+### X09:p2a — ref:P2__F1_s18 s18 (reference) — 2026-10-07T14:05:13
+
+- recipe `a2a8978c2b20` on chain `P2__F1_s18`, base `a2a8978c2b20`, code_sha `dfcc53107d66`
+- overlay `{'KRABBY_OMNI_CMD_POOL': 'stand:0.15,fwd:0.14,side_l:0.09,side_r:0.09,back:0.09,omni:0.14,turn:0.1,fwd_turn:0.06,side_l_turn:0.035,side_r_turn:0.035,omni_turn:0.07', 'KRABBY_OMNI_SLOTS': '0.15:0.55:0.1:0.2', 'KRABBY_OMNI_DIR_BAND': '', 'KRABBY_OMNI_FACING': '0.2:1.2', 'KRABBY_YAW_W': '0.2', 'KRABBY_CLOCK_W': '0.001', 'KRABBY_APEX_W': '0.001', 'KRABBY_OMNI_CLOCK_HIDE': '1', 'KRABBY_OMNI_MIRROR_IMAGES': 'fa', 'KRABBY_RSI_FRAC': '0', 'KRABBY_OMNI_SPEED_ELLIPSE': '0.35:0.35:0.25', 'KRABBY_ACTION_BOUND_LOSS': '0.001', 'KRABBY_ACTION_BOUND_RAMP': '0.0001:0.001:500', 'KRABBY_ACTION_BOUND': '1.1', 'KRABBY_STD_PARAM': 'soft', 'KRABBY_INIT_STD': '0.8', 'KRABBY_ENTROPY_COEF': '0.0025', 'KRABBY_ACTION_RATE_W': '0', 'KRABBY_PPO_HAND_DIAG': '1', 'KRABBY_PHASEOUT': '', 'KRABBY_FLAT_TERRAIN_GEOM': 'field', 'KRABBY_FIELD_PAD_R': '1.7', 'KRABBY_FIELD_BLOCKS': '14:28', 'KRABBY_FIELD_KINDS': '0.4:0.4:0.2', 'KRABBY_FIELD_EDGES': 'wall', 'KRABBY_FLAT_TERRAIN_DIFF': '0.20:1.0', 'KRABBY_TERRAIN_PROMOTE': '0.7:0.4', 'KRABBY_STAND_STANCE_W': '0.9'}`
+- status **ok** | checkpoint `2026-10-07_11-52-19_seed18_X09_p2a_A15pB/model_19994.pt` | resume `model_14995.pt` | 5000 its | wall 2.10 h
+- smoke fail@2k 0.191 fail@end 0.218 coll@2k -0.003 ep_len@2k 1838.512
+- training translation floor: track_ratio_mean (last 500 its) 0.807 (gate floor 0.6)
+- exposure (ring): reach_edge 0.972 | reach_obst 0.913 | field_frac 0.553 (steps 1032.128) | goals_passed 1.798
+- terrain-promotion telemetry: track_ratio_mean 0.799 (move rows only 0.823) | heading_err_rms_mean 0.203 | block_steps_mean 544.010 | r_max_mean 3.587
+- failure share flat 0.117 | obst 0.236 | campaign-wide 0.224
+- slot fractions (logged): stand 0.119 | move 0.586 | turn 0.129 | move_turn 0.133 | rsi_frac_actual 0.000 | terrain_levels 6.092 | mean ep len 1833.483 | prints 5000
+- slow canary (omni manifest): walking-hold tripod None (gated; by hold: n/a; episode None) | completion None | tracking None | falls None/None | pitch-fwd share None
+- per-direction speed_ratio: fwd None / lat_l None / diag None / back None
+- check PASS: plant is A15+B (params/env.yaml usd path)
+- check PASS: episode_length_s 40 in params
+- check PASS: experiment crab_hex_omni_teacher
+- check PASS: exposure telemetry logged (Metrics/base_parkour/reach_obst_frac)
+- check PASS: gait income telemetry logged (Episode_Reward/reward_clock_schedule)
+- check PASS: mirror-symmetry loss active (Loss/symmetry or mirror)
+- check PASS: terrain-promotion telemetry logged (Metrics/base_parkour/track_ratio_mean)
+- check PASS: yaw-progress reward logged (Episode_Reward/reward_yaw_progress)
+- check PASS: yaw-progress telemetry logged (Metrics/base_velocity/yaw_progress)
+- check PASS: omni parkour class (OmniParkourEvent) in params/env.yaml
+- check PASS: omni reset func (reset_root_state_ring) in params/env.yaml
+- check PASS: omni command class (CrabHexOmniCommand) in params/env.yaml
+- check PASS: omni obs func (CrabHexOmniParkourObservations) in params/env.yaml
+- check PASS: field generator installed (omni_field_sparse/omni_field_dense sub-terrains, no omni_ring_*) in params/env.yaml
+- check FAIL: omni RSI bank path (rsi_bank_omni.npz) in params/env.yaml
+- suite trained categories: decisive stand, fwd, side, back, diag, turn, move_turn
+- suite stand: n 100 surv 1.000 drift 0.031 [decisive]
+- suite fwd: n 100 surv 1.000 ratio 1.014 tripod 0.604 [decisive]
+- suite side: n 200 surv 1.000 ratio 1.086 tripod 0.756 (l: surv 1.000 ratio 1.088 tripod 0.777; r: surv 1.000 ratio 1.084 tripod 0.735) [decisive]
+- suite back: n 100 surv 1.000 ratio 1.077 tripod 0.675 [decisive]
+- suite diag: n 100 surv 1.000 ratio 0.951 tripod 0.713 [decisive]
+- suite turn: n 200 surv 1.000 closed 0.927 progress 0.128 (l: surv 1.000 closed 0.920 progress 0.124; r: surv 1.000 closed 0.931 progress 0.134) [decisive]
+- suite move_turn: n 200 surv 0.995 closed 0.609 progress 0.080 ratio 0.725 (l: surv 0.990 closed 0.679 progress 0.089 ratio 0.688; r: surv 1.000 closed 0.550 progress 0.071 ratio 0.771) [decisive]
+- WATCH gate_1c: PASS -- formation gate passed — walking-hold tripod 0.604 (by hold: back 0.675, diag 0.713, fwd 0.604, lat_l 0.777, lat_r 0.735, move_turn 0.675, move_turn_r 0.702, settle 0.795, stand 0.789, turn_l90 0.703, turn_r90 0.776), completion 0.999, yaw-progress rate turn_l90 0.124, turn_r90 0.134 rad/s (net turn_l90 0.121, turn_r90 0.121), per-direction speed_ratio lat_l 1.088, diag 0.951, back 1.077, move_turn 0.688 on slow__omni, training track_ratio_mean 0.807 (need >= 0.6 over the last 500 its)
+- overlay PASS: overlay KRABBY_ACTION_BOUND=1.1 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_BOUND_LOSS=0.001 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_BOUND_RAMP=0.0001:0.001:500 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_RATE_W=0 in params/env.yaml
+- overlay PASS: overlay KRABBY_APEX_W=0.001 in params/env.yaml
+- overlay PASS: overlay KRABBY_CLOCK_W=0.001 in params/env.yaml
+- overlay PASS: overlay KRABBY_ENTROPY_COEF=0.0025 in params/agent.yaml
+- overlay PASS: overlay KRABBY_FIELD_BLOCKS=14:28 in params/env.yaml
+- overlay PASS: overlay KRABBY_FIELD_EDGES=wall in params/env.yaml
+- overlay PASS: overlay KRABBY_FIELD_KINDS=0.4:0.4:0.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_FIELD_PAD_R=1.7 in params/env.yaml
+- overlay PASS: overlay KRABBY_FLAT_TERRAIN_DIFF=0.20:1.0 in params/env.yaml
+- overlay PASS: overlay KRABBY_FLAT_TERRAIN_GEOM=field in params/env.yaml
+- overlay PASS: overlay KRABBY_INIT_STD=0.8 in params/agent.yaml
+- overlay PASS: overlay KRABBY_OMNI_CLOCK_HIDE=1 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_CMD_POOL=stand:0.15,fwd:0.14,side_l:0.09,side_r:0.09,back:0.09,omni:0.14,turn:0.1,fwd_turn:0.06,side_l_turn:0.035,side_r_turn:0.035,omni_turn:0.07 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_DIR_BAND= in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_FACING=0.2:1.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_MIRROR_IMAGES=fa in params/agent.yaml
+- overlay PASS: overlay KRABBY_OMNI_SLOTS=0.15:0.55:0.1:0.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_SPEED_ELLIPSE=0.35:0.35:0.25 in params/env.yaml
+- overlay PASS: overlay KRABBY_PHASEOUT= in params/env.yaml
+- overlay PASS: overlay KRABBY_PPO_HAND_DIAG=1 in params/agent.yaml
+- overlay PASS: overlay KRABBY_RSI_FRAC=0 in params/env.yaml
+- overlay PASS: overlay KRABBY_STAND_STANCE_W=0.9 in params/env.yaml
+- overlay PASS: overlay KRABBY_STD_PARAM=soft in params/agent.yaml
+- overlay PASS: overlay KRABBY_TERRAIN_PROMOTE=0.7:0.4 in params/env.yaml
+- overlay PASS: overlay KRABBY_YAW_W=0.2 in params/env.yaml
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND_LOSS consumed
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND_RAMP consumed
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND consumed
+- overlay PASS: log: [KNOB] KRABBY_STD_PARAM consumed
+- overlay PASS: log: [KNOB] KRABBY_INIT_STD consumed
+- overlay PASS: log: [KNOB] KRABBY_PPO_HAND_DIAG consumed
+- overlay PASS: log: no PPO-construction field dropped by the runner
+- overlay PASS: log: Mean action_bound printed (the bound loss ran)
+- floor PASS: no floor at this stage
+
+>>> ENTRY X09:p2a
+
+### X10:p2a — ref:P2__S1_s16 s16 (reference) — 2026-10-07T17:47:50
+
+- recipe `52414b5adb13` on chain `P2__S1_s16`, base `52414b5adb13`, code_sha `dfcc53107d66`
+- overlay `{'KRABBY_OMNI_CMD_POOL': 'stand:0.15,fwd:0.14,side_l:0.09,side_r:0.09,back:0.09,omni:0.14,turn:0.1,fwd_turn:0.06,side_l_turn:0.035,side_r_turn:0.035,omni_turn:0.07', 'KRABBY_OMNI_SLOTS': '0.15:0.55:0.1:0.2', 'KRABBY_OMNI_DIR_BAND': '', 'KRABBY_OMNI_FACING': '0.2:1.2', 'KRABBY_YAW_W': '0.2', 'KRABBY_CLOCK_W': '0.001', 'KRABBY_APEX_W': '0.001', 'KRABBY_OMNI_CLOCK_HIDE': '1', 'KRABBY_OMNI_MIRROR_IMAGES': 'fa', 'KRABBY_RSI_FRAC': '0', 'KRABBY_OMNI_SPEED_ELLIPSE': '0.35:0.35:0.25', 'KRABBY_ACTION_BOUND_LOSS': '0.001', 'KRABBY_ACTION_BOUND_RAMP': '0.0001:0.001:500', 'KRABBY_ACTION_BOUND': '1.1', 'KRABBY_STD_PARAM': 'soft', 'KRABBY_INIT_STD': '0.8', 'KRABBY_ENTROPY_COEF': '0.0025', 'KRABBY_ACTION_RATE_W': '-0.05', 'KRABBY_PPO_HAND_DIAG': '1', 'KRABBY_PHASEOUT': '', 'KRABBY_FLAT_TERRAIN_GEOM': 'field', 'KRABBY_FIELD_PAD_R': '1.7', 'KRABBY_FIELD_BLOCKS': '14:28', 'KRABBY_FIELD_KINDS': '0.4:0.4:0.2', 'KRABBY_FIELD_EDGES': 'wall', 'KRABBY_FLAT_TERRAIN_DIFF': '0.20:1.0', 'KRABBY_TERRAIN_PROMOTE': '0.7:0.4'}`
+- status **ok** | checkpoint `2026-10-07_15-34-26_seed16_X10_p2a_A15pB/model_19994.pt` | resume `model_14995.pt` | 5000 its | wall 2.10 h
+- smoke fail@2k 0.145 fail@end 0.165 coll@2k -0.002 ep_len@2k 1875.570
+- training translation floor: track_ratio_mean (last 500 its) 0.812 (gate floor 0.6)
+- exposure (ring): reach_edge 0.984 | reach_obst 0.903 | field_frac 0.560 (steps 1029.285) | goals_passed 1.759
+- terrain-promotion telemetry: track_ratio_mean 0.805 (move rows only 0.829) | heading_err_rms_mean 0.207 | block_steps_mean 529.746 | r_max_mean 3.652
+- failure share flat 0.118 | obst 0.269 | campaign-wide 0.197
+- slot fractions (logged): stand 0.145 | move 0.512 | turn 0.106 | move_turn 0.119 | rsi_frac_actual 0.000 | terrain_levels 5.829 | mean ep len 1835.171 | prints 5000
+- slow canary (omni manifest): walking-hold tripod None (gated; by hold: n/a; episode None) | completion None | tracking None | falls None/None | pitch-fwd share None
+- per-direction speed_ratio: fwd None / lat_l None / diag None / back None
+- check PASS: plant is A15+B (params/env.yaml usd path)
+- check PASS: episode_length_s 40 in params
+- check PASS: experiment crab_hex_omni_teacher
+- check PASS: exposure telemetry logged (Metrics/base_parkour/reach_obst_frac)
+- check PASS: gait income telemetry logged (Episode_Reward/reward_clock_schedule)
+- check PASS: mirror-symmetry loss active (Loss/symmetry or mirror)
+- check PASS: terrain-promotion telemetry logged (Metrics/base_parkour/track_ratio_mean)
+- check PASS: yaw-progress reward logged (Episode_Reward/reward_yaw_progress)
+- check PASS: yaw-progress telemetry logged (Metrics/base_velocity/yaw_progress)
+- check PASS: omni parkour class (OmniParkourEvent) in params/env.yaml
+- check PASS: omni reset func (reset_root_state_ring) in params/env.yaml
+- check PASS: omni command class (CrabHexOmniCommand) in params/env.yaml
+- check PASS: omni obs func (CrabHexOmniParkourObservations) in params/env.yaml
+- check PASS: field generator installed (omni_field_sparse/omni_field_dense sub-terrains, no omni_ring_*) in params/env.yaml
+- check FAIL: omni RSI bank path (rsi_bank_omni.npz) in params/env.yaml
+- suite trained categories: decisive stand, fwd, side, back, diag, turn, move_turn
+- suite stand: n 100 surv 1.000 drift 0.036 [decisive]
+- suite fwd: n 100 surv 1.000 ratio 0.996 tripod 0.695 [decisive]
+- suite side: n 200 surv 1.000 ratio 1.039 tripod 0.706 (l: surv 1.000 ratio 1.005 tripod 0.718; r: surv 1.000 ratio 1.070 tripod 0.691) [decisive]
+- suite back: n 100 surv 1.000 ratio 1.041 tripod 0.717 [decisive]
+- suite diag: n 100 surv 1.000 ratio 0.947 tripod 0.770 [decisive]
+- suite turn: n 200 surv 1.000 closed 0.963 progress 0.161 (l: surv 1.000 closed 0.959 progress 0.156; r: surv 1.000 closed 0.969 progress 0.164) [decisive]
+- suite move_turn: n 200 surv 0.995 closed 0.636 progress 0.083 ratio 0.723 (l: surv 1.000 closed 0.588 progress 0.077 ratio 0.726; r: surv 0.990 closed 0.707 progress 0.092 ratio 0.720) [decisive]
+- WATCH gate_1c: PASS -- formation gate passed — walking-hold tripod 0.681 (by hold: back 0.717, diag 0.770, fwd 0.695, lat_l 0.718, lat_r 0.691, move_turn 0.707, move_turn_r 0.681, settle 0.657, stand 0.805, turn_l90 0.815, turn_r90 0.813), completion 0.999, yaw-progress rate turn_l90 0.156, turn_r90 0.164 rad/s (net turn_l90 0.126, turn_r90 0.127), per-direction speed_ratio lat_l 1.005, diag 0.947, back 1.041, move_turn 0.726 on slow__omni, training track_ratio_mean 0.812 (need >= 0.6 over the last 500 its)
+- overlay PASS: overlay KRABBY_ACTION_BOUND=1.1 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_BOUND_LOSS=0.001 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_BOUND_RAMP=0.0001:0.001:500 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_RATE_W=-0.05 in params/env.yaml
+- overlay PASS: overlay KRABBY_APEX_W=0.001 in params/env.yaml
+- overlay PASS: overlay KRABBY_CLOCK_W=0.001 in params/env.yaml
+- overlay PASS: overlay KRABBY_ENTROPY_COEF=0.0025 in params/agent.yaml
+- overlay PASS: overlay KRABBY_FIELD_BLOCKS=14:28 in params/env.yaml
+- overlay PASS: overlay KRABBY_FIELD_EDGES=wall in params/env.yaml
+- overlay PASS: overlay KRABBY_FIELD_KINDS=0.4:0.4:0.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_FIELD_PAD_R=1.7 in params/env.yaml
+- overlay PASS: overlay KRABBY_FLAT_TERRAIN_DIFF=0.20:1.0 in params/env.yaml
+- overlay PASS: overlay KRABBY_FLAT_TERRAIN_GEOM=field in params/env.yaml
+- overlay PASS: overlay KRABBY_INIT_STD=0.8 in params/agent.yaml
+- overlay PASS: overlay KRABBY_OMNI_CLOCK_HIDE=1 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_CMD_POOL=stand:0.15,fwd:0.14,side_l:0.09,side_r:0.09,back:0.09,omni:0.14,turn:0.1,fwd_turn:0.06,side_l_turn:0.035,side_r_turn:0.035,omni_turn:0.07 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_DIR_BAND= in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_FACING=0.2:1.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_MIRROR_IMAGES=fa in params/agent.yaml
+- overlay PASS: overlay KRABBY_OMNI_SLOTS=0.15:0.55:0.1:0.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_SPEED_ELLIPSE=0.35:0.35:0.25 in params/env.yaml
+- overlay PASS: overlay KRABBY_PHASEOUT= in params/env.yaml
+- overlay PASS: overlay KRABBY_PPO_HAND_DIAG=1 in params/agent.yaml
+- overlay PASS: overlay KRABBY_RSI_FRAC=0 in params/env.yaml
+- overlay PASS: overlay KRABBY_STD_PARAM=soft in params/agent.yaml
+- overlay PASS: overlay KRABBY_TERRAIN_PROMOTE=0.7:0.4 in params/env.yaml
+- overlay PASS: overlay KRABBY_YAW_W=0.2 in params/env.yaml
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND_LOSS consumed
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND_RAMP consumed
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND consumed
+- overlay PASS: log: [KNOB] KRABBY_STD_PARAM consumed
+- overlay PASS: log: [KNOB] KRABBY_INIT_STD consumed
+- overlay PASS: log: [KNOB] KRABBY_PPO_HAND_DIAG consumed
+- overlay PASS: log: no PPO-construction field dropped by the runner
+- overlay PASS: log: Mean action_bound printed (the bound loss ran)
+- floor PASS: no floor at this stage
+
+>>> ENTRY X10:p2a
+
+### X11:p2a — ref:P2__S1_s17 s17 (reference) — 2026-10-07T21:18:26
+
+- recipe `7b40faa7c2b5` on chain `P2__S1_s17`, base `7b40faa7c2b5`, code_sha `dfcc53107d66`
+- overlay `{'KRABBY_OMNI_CMD_POOL': 'stand:0.15,fwd:0.14,side_l:0.09,side_r:0.09,back:0.09,omni:0.14,turn:0.1,fwd_turn:0.06,side_l_turn:0.035,side_r_turn:0.035,omni_turn:0.07', 'KRABBY_OMNI_SLOTS': '0.15:0.55:0.1:0.2', 'KRABBY_OMNI_DIR_BAND': '', 'KRABBY_OMNI_FACING': '0.2:1.2', 'KRABBY_YAW_W': '0.2', 'KRABBY_CLOCK_W': '0.001', 'KRABBY_APEX_W': '0.001', 'KRABBY_OMNI_CLOCK_HIDE': '1', 'KRABBY_OMNI_MIRROR_IMAGES': 'fa', 'KRABBY_RSI_FRAC': '0', 'KRABBY_OMNI_SPEED_ELLIPSE': '0.35:0.35:0.25', 'KRABBY_ACTION_BOUND_LOSS': '0.001', 'KRABBY_ACTION_BOUND_RAMP': '0.0001:0.001:500', 'KRABBY_ACTION_BOUND': '1.1', 'KRABBY_STD_PARAM': 'soft', 'KRABBY_INIT_STD': '0.8', 'KRABBY_ENTROPY_COEF': '0.0025', 'KRABBY_ACTION_RATE_W': '-0.05', 'KRABBY_PPO_HAND_DIAG': '1', 'KRABBY_PHASEOUT': '', 'KRABBY_FLAT_TERRAIN_GEOM': 'field', 'KRABBY_FIELD_PAD_R': '1.7', 'KRABBY_FIELD_BLOCKS': '14:28', 'KRABBY_FIELD_KINDS': '0.4:0.4:0.2', 'KRABBY_FIELD_EDGES': 'wall', 'KRABBY_FLAT_TERRAIN_DIFF': '0.20:1.0', 'KRABBY_TERRAIN_PROMOTE': '0.7:0.4'}`
+- status **ok** | checkpoint `2026-10-07_19-05-32_seed17_X11_p2a_A15pB/model_19994.pt` | resume `model_14995.pt` | 5000 its | wall 2.10 h
+- smoke fail@2k 0.149 fail@end 0.312 coll@2k -0.001 ep_len@2k 1865.401
+- training translation floor: track_ratio_mean (last 500 its) 0.817 (gate floor 0.6)
+- exposure (ring): reach_edge 0.967 | reach_obst 0.885 | field_frac 0.525 (steps 935.360) | goals_passed 1.735
+- terrain-promotion telemetry: track_ratio_mean 0.815 (move rows only 0.836) | heading_err_rms_mean 0.211 | block_steps_mean 479.103 | r_max_mean 3.417
+- failure share flat 0.234 | obst 0.353 | campaign-wide 0.334
+- slot fractions (logged): stand 0.156 | move 0.461 | turn 0.085 | move_turn 0.167 | rsi_frac_actual 0.000 | terrain_levels 5.938 | mean ep len 1693.538 | prints 5000
+- slow canary (omni manifest): walking-hold tripod None (gated; by hold: n/a; episode None) | completion None | tracking None | falls None/None | pitch-fwd share None
+- per-direction speed_ratio: fwd None / lat_l None / diag None / back None
+- check PASS: plant is A15+B (params/env.yaml usd path)
+- check PASS: episode_length_s 40 in params
+- check PASS: experiment crab_hex_omni_teacher
+- check PASS: exposure telemetry logged (Metrics/base_parkour/reach_obst_frac)
+- check PASS: gait income telemetry logged (Episode_Reward/reward_clock_schedule)
+- check PASS: mirror-symmetry loss active (Loss/symmetry or mirror)
+- check PASS: terrain-promotion telemetry logged (Metrics/base_parkour/track_ratio_mean)
+- check PASS: yaw-progress reward logged (Episode_Reward/reward_yaw_progress)
+- check PASS: yaw-progress telemetry logged (Metrics/base_velocity/yaw_progress)
+- check PASS: omni parkour class (OmniParkourEvent) in params/env.yaml
+- check PASS: omni reset func (reset_root_state_ring) in params/env.yaml
+- check PASS: omni command class (CrabHexOmniCommand) in params/env.yaml
+- check PASS: omni obs func (CrabHexOmniParkourObservations) in params/env.yaml
+- check PASS: field generator installed (omni_field_sparse/omni_field_dense sub-terrains, no omni_ring_*) in params/env.yaml
+- check FAIL: omni RSI bank path (rsi_bank_omni.npz) in params/env.yaml
+- suite trained categories: decisive stand, fwd, side, back, diag, turn, move_turn
+- suite stand: n 100 surv 1.000 drift 0.035 [decisive]
+- suite fwd: n 100 surv 1.000 ratio 1.009 tripod 0.623 [decisive]
+- suite side: n 200 surv 1.000 ratio 1.061 tripod 0.778 (l: surv 1.000 ratio 1.072 tripod 0.779; r: surv 1.000 ratio 1.052 tripod 0.774) [decisive]
+- suite back: n 100 surv 1.000 ratio 1.017 tripod 0.741 [decisive]
+- suite diag: n 100 surv 1.000 ratio 1.008 tripod 0.719 [decisive]
+- suite turn: n 200 surv 1.000 closed 0.948 progress 0.145 (l: surv 1.000 closed 0.936 progress 0.141; r: surv 1.000 closed 0.971 progress 0.149) [decisive]
+- suite move_turn: n 200 surv 0.990 closed 0.579 progress 0.076 ratio 0.765 (l: surv 1.000 closed 0.676 progress 0.090 ratio 0.772; r: surv 0.980 closed 0.423 progress 0.055 ratio 0.756) [decisive]
+- WATCH gate_1c: PASS -- formation gate passed — walking-hold tripod 0.425 (by hold: back 0.741, diag 0.719, fwd 0.623, lat_l 0.779, lat_r 0.774, move_turn 0.683, move_turn_r 0.425, settle 0.286, stand 0.789, turn_l90 0.749, turn_r90 0.754), completion 0.998, yaw-progress rate turn_l90 0.141, turn_r90 0.149 rad/s (net turn_l90 0.124, turn_r90 0.126), per-direction speed_ratio lat_l 1.072, diag 1.008, back 1.017, move_turn 0.772 on slow__omni, training track_ratio_mean 0.817 (need >= 0.6 over the last 500 its)
+- overlay PASS: overlay KRABBY_ACTION_BOUND=1.1 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_BOUND_LOSS=0.001 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_BOUND_RAMP=0.0001:0.001:500 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_RATE_W=-0.05 in params/env.yaml
+- overlay PASS: overlay KRABBY_APEX_W=0.001 in params/env.yaml
+- overlay PASS: overlay KRABBY_CLOCK_W=0.001 in params/env.yaml
+- overlay PASS: overlay KRABBY_ENTROPY_COEF=0.0025 in params/agent.yaml
+- overlay PASS: overlay KRABBY_FIELD_BLOCKS=14:28 in params/env.yaml
+- overlay PASS: overlay KRABBY_FIELD_EDGES=wall in params/env.yaml
+- overlay PASS: overlay KRABBY_FIELD_KINDS=0.4:0.4:0.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_FIELD_PAD_R=1.7 in params/env.yaml
+- overlay PASS: overlay KRABBY_FLAT_TERRAIN_DIFF=0.20:1.0 in params/env.yaml
+- overlay PASS: overlay KRABBY_FLAT_TERRAIN_GEOM=field in params/env.yaml
+- overlay PASS: overlay KRABBY_INIT_STD=0.8 in params/agent.yaml
+- overlay PASS: overlay KRABBY_OMNI_CLOCK_HIDE=1 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_CMD_POOL=stand:0.15,fwd:0.14,side_l:0.09,side_r:0.09,back:0.09,omni:0.14,turn:0.1,fwd_turn:0.06,side_l_turn:0.035,side_r_turn:0.035,omni_turn:0.07 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_DIR_BAND= in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_FACING=0.2:1.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_MIRROR_IMAGES=fa in params/agent.yaml
+- overlay PASS: overlay KRABBY_OMNI_SLOTS=0.15:0.55:0.1:0.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_SPEED_ELLIPSE=0.35:0.35:0.25 in params/env.yaml
+- overlay PASS: overlay KRABBY_PHASEOUT= in params/env.yaml
+- overlay PASS: overlay KRABBY_PPO_HAND_DIAG=1 in params/agent.yaml
+- overlay PASS: overlay KRABBY_RSI_FRAC=0 in params/env.yaml
+- overlay PASS: overlay KRABBY_STD_PARAM=soft in params/agent.yaml
+- overlay PASS: overlay KRABBY_TERRAIN_PROMOTE=0.7:0.4 in params/env.yaml
+- overlay PASS: overlay KRABBY_YAW_W=0.2 in params/env.yaml
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND_LOSS consumed
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND_RAMP consumed
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND consumed
+- overlay PASS: log: [KNOB] KRABBY_STD_PARAM consumed
+- overlay PASS: log: [KNOB] KRABBY_INIT_STD consumed
+- overlay PASS: log: [KNOB] KRABBY_PPO_HAND_DIAG consumed
+- overlay PASS: log: no PPO-construction field dropped by the runner
+- overlay PASS: log: Mean action_bound printed (the bound loss ran)
+- floor PASS: no floor at this stage
+
+>>> ENTRY X11:p2a
+
+### X12:p2b — ref:P2__C0_s18 s18 (reference) — 2026-10-08T05:53:18
+
+- recipe `e5249dce2d0d` on chain `P2__C0_s18`, base `e5249dce2d0d`, code_sha `e3fe70fbdd64`
+- overlay `{'KRABBY_OMNI_CMD_POOL': 'stand:0.15,fwd:0.14,side_l:0.09,side_r:0.09,back:0.09,omni:0.14,turn:0.1,fwd_turn:0.06,side_l_turn:0.035,side_r_turn:0.035,omni_turn:0.07', 'KRABBY_OMNI_SLOTS': '0.15:0.55:0.1:0.2', 'KRABBY_OMNI_DIR_BAND': '', 'KRABBY_OMNI_FACING': '0.2:1.2', 'KRABBY_YAW_W': '0.2', 'KRABBY_CLOCK_W': '0.001', 'KRABBY_APEX_W': '0.001', 'KRABBY_OMNI_CLOCK_HIDE': '1', 'KRABBY_OMNI_MIRROR_IMAGES': 'fa', 'KRABBY_RSI_FRAC': '0', 'KRABBY_OMNI_SPEED_ELLIPSE': '0.35:0.35:0.25', 'KRABBY_ACTION_BOUND_LOSS': '0.001', 'KRABBY_ACTION_BOUND_RAMP': '0.0001:0.001:500', 'KRABBY_ACTION_BOUND': '1.1', 'KRABBY_STD_PARAM': 'soft', 'KRABBY_INIT_STD': '0.8', 'KRABBY_ENTROPY_COEF': '0.0025', 'KRABBY_ACTION_RATE_W': '-0.05', 'KRABBY_PPO_HAND_DIAG': '1', 'KRABBY_PHASEOUT': '', 'KRABBY_FLAT_TERRAIN_GEOM': 'field', 'KRABBY_FIELD_PAD_R': '1.7', 'KRABBY_FIELD_BLOCKS': '14:28', 'KRABBY_FIELD_KINDS': '0.4:0.4:0.2', 'KRABBY_FIELD_EDGES': 'wall', 'KRABBY_FLAT_TERRAIN_DIFF': '0.20:1.0', 'KRABBY_TERRAIN_PROMOTE': '0.7:0.4'}`
+- status **ok** | checkpoint `2026-10-08_03-41-54_seed18_X12_p2b_A15pB/model_24993.pt` | resume `model_19994.pt` | 5000 its | wall 2.07 h
+- smoke fail@2k 0.201 fail@end 0.200 coll@2k -0.001 ep_len@2k 1801.314
+- training translation floor: track_ratio_mean (last 500 its) 0.839 (gate floor 0.6)
+- exposure (ring): reach_edge 0.975 | reach_obst 0.916 | field_frac 0.561 (steps 1037.515) | goals_passed 1.770
+- terrain-promotion telemetry: track_ratio_mean 0.829 (move rows only 0.858) | heading_err_rms_mean 0.210 | block_steps_mean 531.226 | r_max_mean 3.729
+- failure share flat 0.112 | obst 0.259 | campaign-wide 0.184
+- slot fractions (logged): stand 0.144 | move 0.501 | turn 0.119 | move_turn 0.166 | rsi_frac_actual 0.000 | terrain_levels 5.960 | mean ep len 1820.075 | prints 5000
+- slow canary (omni manifest): walking-hold tripod None (gated; by hold: n/a; episode None) | completion None | tracking None | falls None/None | pitch-fwd share None
+- per-direction speed_ratio: fwd None / lat_l None / diag None / back None
+- check PASS: plant is A15+B (params/env.yaml usd path)
+- check PASS: episode_length_s 40 in params
+- check PASS: experiment crab_hex_omni_teacher
+- check PASS: exposure telemetry logged (Metrics/base_parkour/reach_obst_frac)
+- check PASS: gait income telemetry logged (Episode_Reward/reward_clock_schedule)
+- check PASS: mirror-symmetry loss active (Loss/symmetry or mirror)
+- check PASS: terrain-promotion telemetry logged (Metrics/base_parkour/track_ratio_mean)
+- check PASS: yaw-progress reward logged (Episode_Reward/reward_yaw_progress)
+- check PASS: yaw-progress telemetry logged (Metrics/base_velocity/yaw_progress)
+- check PASS: omni parkour class (OmniParkourEvent) in params/env.yaml
+- check PASS: omni reset func (reset_root_state_ring) in params/env.yaml
+- check PASS: omni command class (CrabHexOmniCommand) in params/env.yaml
+- check PASS: omni obs func (CrabHexOmniParkourObservations) in params/env.yaml
+- check PASS: field generator installed (omni_field_sparse/omni_field_dense sub-terrains, no omni_ring_*) in params/env.yaml
+- check FAIL: omni RSI bank path (rsi_bank_omni.npz) in params/env.yaml
+- suite trained categories: decisive stand, fwd, side, back, diag, turn, move_turn
+- suite stand: n 100 surv 1.000 drift 0.035 [decisive]
+- suite fwd: n 100 surv 1.000 ratio 1.042 tripod 0.701 [decisive]
+- suite side: n 200 surv 1.000 ratio 1.077 tripod 0.743 (l: surv 1.000 ratio 1.062 tripod 0.703; r: surv 1.000 ratio 1.091 tripod 0.784) [decisive]
+- suite back: n 100 surv 1.000 ratio 1.081 tripod 0.676 [decisive]
+- suite diag: n 100 surv 1.000 ratio 0.996 tripod 0.644 [decisive]
+- suite turn: n 200 surv 1.000 closed 0.963 progress 0.148 (l: surv 1.000 closed 0.953 progress 0.141; r: surv 1.000 closed 0.971 progress 0.152) [decisive]
+- suite move_turn: n 200 surv 1.000 closed 0.723 progress 0.094 ratio 0.749 (l: surv 1.000 closed 0.710 progress 0.093 ratio 0.803; r: surv 1.000 closed 0.738 progress 0.096 ratio 0.713) [decisive]
+- WATCH gate_1c: PASS -- formation gate passed — walking-hold tripod 0.628 (by hold: back 0.676, diag 0.644, fwd 0.701, lat_l 0.703, lat_r 0.784, move_turn 0.628, move_turn_r 0.680, settle 0.000, stand 0.759, turn_l90 0.780, turn_r90 0.761), completion 1.000, yaw-progress rate turn_l90 0.141, turn_r90 0.152 rad/s (net turn_l90 0.124, turn_r90 0.127), per-direction speed_ratio lat_l 1.062, diag 0.996, back 1.081, move_turn 0.803 on slow__omni, training track_ratio_mean 0.839 (need >= 0.6 over the last 500 its)
+- overlay PASS: overlay KRABBY_ACTION_BOUND=1.1 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_BOUND_LOSS=0.001 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_BOUND_RAMP=0.0001:0.001:500 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_RATE_W=-0.05 in params/env.yaml
+- overlay PASS: overlay KRABBY_APEX_W=0.001 in params/env.yaml
+- overlay PASS: overlay KRABBY_CLOCK_W=0.001 in params/env.yaml
+- overlay PASS: overlay KRABBY_ENTROPY_COEF=0.0025 in params/agent.yaml
+- overlay PASS: overlay KRABBY_FIELD_BLOCKS=14:28 in params/env.yaml
+- overlay PASS: overlay KRABBY_FIELD_EDGES=wall in params/env.yaml
+- overlay PASS: overlay KRABBY_FIELD_KINDS=0.4:0.4:0.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_FIELD_PAD_R=1.7 in params/env.yaml
+- overlay PASS: overlay KRABBY_FLAT_TERRAIN_DIFF=0.20:1.0 in params/env.yaml
+- overlay PASS: overlay KRABBY_FLAT_TERRAIN_GEOM=field in params/env.yaml
+- overlay PASS: overlay KRABBY_INIT_STD=0.8 in params/agent.yaml
+- overlay PASS: overlay KRABBY_OMNI_CLOCK_HIDE=1 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_CMD_POOL=stand:0.15,fwd:0.14,side_l:0.09,side_r:0.09,back:0.09,omni:0.14,turn:0.1,fwd_turn:0.06,side_l_turn:0.035,side_r_turn:0.035,omni_turn:0.07 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_DIR_BAND= in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_FACING=0.2:1.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_MIRROR_IMAGES=fa in params/agent.yaml
+- overlay PASS: overlay KRABBY_OMNI_SLOTS=0.15:0.55:0.1:0.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_SPEED_ELLIPSE=0.35:0.35:0.25 in params/env.yaml
+- overlay PASS: overlay KRABBY_PHASEOUT= in params/env.yaml
+- overlay PASS: overlay KRABBY_PPO_HAND_DIAG=1 in params/agent.yaml
+- overlay PASS: overlay KRABBY_RSI_FRAC=0 in params/env.yaml
+- overlay PASS: overlay KRABBY_STD_PARAM=soft in params/agent.yaml
+- overlay PASS: overlay KRABBY_TERRAIN_PROMOTE=0.7:0.4 in params/env.yaml
+- overlay PASS: overlay KRABBY_YAW_W=0.2 in params/env.yaml
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND_LOSS consumed
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND_RAMP consumed
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND consumed
+- overlay PASS: log: [KNOB] KRABBY_STD_PARAM consumed
+- overlay PASS: log: [KNOB] KRABBY_INIT_STD consumed
+- overlay PASS: log: [KNOB] KRABBY_PPO_HAND_DIAG consumed
+- overlay PASS: log: no PPO-construction field dropped by the runner
+- overlay PASS: log: Mean action_bound printed (the bound loss ran)
+- floor PASS: no floor at this stage
+
+>>> ENTRY X12:p2b
+
+### X13:p2b — ref:P2__CL_s18 s18 (reference) — 2026-10-08T09:33:07
+
+- recipe `ee2a24ad7ab4` on chain `P2__CL_s18`, base `ee2a24ad7ab4`, code_sha `e3fe70fbdd64`
+- overlay `{'KRABBY_OMNI_CMD_POOL': 'stand:0.15,fwd:0.14,side_l:0.09,side_r:0.09,back:0.09,omni:0.14,turn:0.1,fwd_turn:0.06,side_l_turn:0.035,side_r_turn:0.035,omni_turn:0.07', 'KRABBY_OMNI_SLOTS': '0.15:0.55:0.1:0.2', 'KRABBY_OMNI_DIR_BAND': '', 'KRABBY_OMNI_FACING': '0.2:1.2', 'KRABBY_YAW_W': '0.2', 'KRABBY_CLOCK_W': '0.001', 'KRABBY_APEX_W': '0.001', 'KRABBY_OMNI_CLOCK_HIDE': '1', 'KRABBY_OMNI_MIRROR_IMAGES': 'fa', 'KRABBY_RSI_FRAC': '0', 'KRABBY_OMNI_SPEED_ELLIPSE': '0.35:0.35:0.25', 'KRABBY_ACTION_BOUND_LOSS': '0.001', 'KRABBY_ACTION_BOUND_RAMP': '0.0001:0.001:500', 'KRABBY_ACTION_BOUND': '1.1', 'KRABBY_STD_PARAM': 'soft', 'KRABBY_INIT_STD': '0.8', 'KRABBY_ENTROPY_COEF': '0.0025', 'KRABBY_ACTION_RATE_W': '-0.05', 'KRABBY_PPO_HAND_DIAG': '1', 'KRABBY_PHASEOUT': '', 'KRABBY_FLAT_TERRAIN_GEOM': 'field', 'KRABBY_FIELD_PAD_R': '1.7', 'KRABBY_FIELD_BLOCKS': '14:28', 'KRABBY_FIELD_KINDS': '0.4:0.4:0.2', 'KRABBY_FIELD_EDGES': 'wall', 'KRABBY_FLAT_TERRAIN_DIFF': '0.20:1.0', 'KRABBY_TERRAIN_PROMOTE': '0.7:0.4', 'KRABBY_FOOT_CLEAR_W': '1.0', 'KRABBY_FOOT_CLEAR_MIN': '0.03', 'KRABBY_FOOT_CLEAR_FLAT': '1', 'KRABBY_SWING_MIN_CLEAR_W': '-0.4', 'KRABBY_FOOT_CLEAR_TERRAIN': '1'}`
+- status **ok** | checkpoint `2026-10-08_07-20-14_seed18_X13_p2b_A15pB/model_24993.pt` | resume `model_19994.pt` | 5000 its | wall 2.10 h
+- smoke fail@2k 0.149 fail@end 0.241 coll@2k -0.002 ep_len@2k 1834.411
+- training translation floor: track_ratio_mean (last 500 its) 0.825 (gate floor 0.6)
+- exposure (ring): reach_edge 0.971 | reach_obst 0.893 | field_frac 0.546 (steps 995.664) | goals_passed 1.773
+- terrain-promotion telemetry: track_ratio_mean 0.818 (move rows only 0.842) | heading_err_rms_mean 0.198 | block_steps_mean 515.417 | r_max_mean 3.662
+- failure share flat 0.169 | obst 0.284 | campaign-wide 0.239
+- slot fractions (logged): stand 0.130 | move 0.431 | turn 0.076 | move_turn 0.177 | rsi_frac_actual 0.000 | terrain_levels 6.261 | mean ep len 1780.256 | prints 5000
+- slow canary (omni manifest): walking-hold tripod None (gated; by hold: n/a; episode None) | completion None | tracking None | falls None/None | pitch-fwd share None
+- per-direction speed_ratio: fwd None / lat_l None / diag None / back None
+- check PASS: plant is A15+B (params/env.yaml usd path)
+- check PASS: episode_length_s 40 in params
+- check PASS: experiment crab_hex_omni_teacher
+- check PASS: exposure telemetry logged (Metrics/base_parkour/reach_obst_frac)
+- check PASS: gait income telemetry logged (Episode_Reward/reward_clock_schedule)
+- check PASS: mirror-symmetry loss active (Loss/symmetry or mirror)
+- check PASS: terrain-promotion telemetry logged (Metrics/base_parkour/track_ratio_mean)
+- check PASS: yaw-progress reward logged (Episode_Reward/reward_yaw_progress)
+- check PASS: yaw-progress telemetry logged (Metrics/base_velocity/yaw_progress)
+- check PASS: omni parkour class (OmniParkourEvent) in params/env.yaml
+- check PASS: omni reset func (reset_root_state_ring) in params/env.yaml
+- check PASS: omni command class (CrabHexOmniCommand) in params/env.yaml
+- check PASS: omni obs func (CrabHexOmniParkourObservations) in params/env.yaml
+- check PASS: field generator installed (omni_field_sparse/omni_field_dense sub-terrains, no omni_ring_*) in params/env.yaml
+- check FAIL: omni RSI bank path (rsi_bank_omni.npz) in params/env.yaml
+- suite trained categories: decisive stand, fwd, side, back, diag, turn, move_turn
+- suite stand: n 100 surv 1.000 drift 0.035 [decisive]
+- suite fwd: n 100 surv 1.000 ratio 1.048 tripod 0.644 [decisive]
+- suite side: n 200 surv 1.000 ratio 1.061 tripod 0.709 (l: surv 1.000 ratio 1.094 tripod 0.743; r: surv 1.000 ratio 1.011 tripod 0.686) [decisive]
+- suite back: n 100 surv 1.000 ratio 1.100 tripod 0.696 [decisive]
+- suite diag: n 100 surv 1.000 ratio 0.996 tripod 0.706 [decisive]
+- suite turn: n 200 surv 1.000 closed 0.955 progress 0.151 (l: surv 1.000 closed 0.958 progress 0.152; r: surv 1.000 closed 0.952 progress 0.150) [decisive]
+- suite move_turn: n 200 surv 0.990 closed 0.622 progress 0.080 ratio 0.712 (l: surv 0.980 closed 0.581 progress 0.075 ratio 0.689; r: surv 1.000 closed 0.664 progress 0.086 ratio 0.730) [decisive]
+- WATCH gate_1c: PASS -- formation gate passed — walking-hold tripod 0.548 (by hold: back 0.696, diag 0.706, fwd 0.644, lat_l 0.743, lat_r 0.686, move_turn 0.637, move_turn_r 0.548, settle 0.000, stand 0.779, turn_l90 0.829, turn_r90 0.802), completion 0.998, yaw-progress rate turn_l90 0.152, turn_r90 0.150 rad/s (net turn_l90 0.125, turn_r90 0.126), per-direction speed_ratio lat_l 1.094, diag 0.996, back 1.100, move_turn 0.689 on slow__omni, training track_ratio_mean 0.825 (need >= 0.6 over the last 500 its)
+- overlay PASS: overlay KRABBY_ACTION_BOUND=1.1 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_BOUND_LOSS=0.001 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_BOUND_RAMP=0.0001:0.001:500 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_RATE_W=-0.05 in params/env.yaml
+- overlay PASS: overlay KRABBY_APEX_W=0.001 in params/env.yaml
+- overlay PASS: overlay KRABBY_CLOCK_W=0.001 in params/env.yaml
+- overlay PASS: overlay KRABBY_ENTROPY_COEF=0.0025 in params/agent.yaml
+- overlay PASS: overlay KRABBY_FIELD_BLOCKS=14:28 in params/env.yaml
+- overlay PASS: overlay KRABBY_FIELD_EDGES=wall in params/env.yaml
+- overlay PASS: overlay KRABBY_FIELD_KINDS=0.4:0.4:0.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_FIELD_PAD_R=1.7 in params/env.yaml
+- overlay PASS: overlay KRABBY_FLAT_TERRAIN_DIFF=0.20:1.0 in params/env.yaml
+- overlay PASS: overlay KRABBY_FLAT_TERRAIN_GEOM=field in params/env.yaml
+- overlay PASS: overlay KRABBY_FOOT_CLEAR_FLAT=1 in params/env.yaml
+- overlay PASS: overlay KRABBY_FOOT_CLEAR_MIN=0.03 in params/env.yaml
+- overlay PASS: overlay KRABBY_FOOT_CLEAR_TERRAIN=1 in params/env.yaml
+- overlay PASS: overlay KRABBY_FOOT_CLEAR_W=1.0 in params/env.yaml
+- overlay PASS: overlay KRABBY_INIT_STD=0.8 in params/agent.yaml
+- overlay PASS: overlay KRABBY_OMNI_CLOCK_HIDE=1 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_CMD_POOL=stand:0.15,fwd:0.14,side_l:0.09,side_r:0.09,back:0.09,omni:0.14,turn:0.1,fwd_turn:0.06,side_l_turn:0.035,side_r_turn:0.035,omni_turn:0.07 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_DIR_BAND= in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_FACING=0.2:1.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_MIRROR_IMAGES=fa in params/agent.yaml
+- overlay PASS: overlay KRABBY_OMNI_SLOTS=0.15:0.55:0.1:0.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_SPEED_ELLIPSE=0.35:0.35:0.25 in params/env.yaml
+- overlay PASS: overlay KRABBY_PHASEOUT= in params/env.yaml
+- overlay PASS: overlay KRABBY_PPO_HAND_DIAG=1 in params/agent.yaml
+- overlay PASS: overlay KRABBY_RSI_FRAC=0 in params/env.yaml
+- overlay PASS: overlay KRABBY_STD_PARAM=soft in params/agent.yaml
+- overlay PASS: overlay KRABBY_SWING_MIN_CLEAR_W=-0.4 in params/env.yaml
+- overlay PASS: overlay KRABBY_TERRAIN_PROMOTE=0.7:0.4 in params/env.yaml
+- overlay PASS: overlay KRABBY_YAW_W=0.2 in params/env.yaml
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND_LOSS consumed
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND_RAMP consumed
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND consumed
+- overlay PASS: log: [KNOB] KRABBY_STD_PARAM consumed
+- overlay PASS: log: [KNOB] KRABBY_INIT_STD consumed
+- overlay PASS: log: [KNOB] KRABBY_PPO_HAND_DIAG consumed
+- overlay PASS: log: no PPO-construction field dropped by the runner
+- overlay PASS: log: Mean action_bound printed (the bound loss ran)
+- floor PASS: no floor at this stage
+
+>>> ENTRY X13:p2b
+
+### X14:p2b — ref:P2__TG_s18 s18 (reference) — 2026-10-08T13:08:17
+
+- recipe `3db9019c842d` on chain `P2__TG_s18`, base `3db9019c842d`, code_sha `e3fe70fbdd64`
+- overlay `{'KRABBY_OMNI_CMD_POOL': 'stand:0.15,fwd:0.14,side_l:0.09,side_r:0.09,back:0.09,omni:0.14,turn:0.1,fwd_turn:0.06,side_l_turn:0.035,side_r_turn:0.035,omni_turn:0.07', 'KRABBY_OMNI_SLOTS': '0.15:0.55:0.1:0.2', 'KRABBY_OMNI_DIR_BAND': '', 'KRABBY_OMNI_FACING': '0.2:1.2', 'KRABBY_YAW_W': '0.2', 'KRABBY_CLOCK_W': '0.001', 'KRABBY_APEX_W': '0.001', 'KRABBY_OMNI_CLOCK_HIDE': '1', 'KRABBY_OMNI_MIRROR_IMAGES': 'fa', 'KRABBY_RSI_FRAC': '0', 'KRABBY_OMNI_SPEED_ELLIPSE': '0.35:0.35:0.25', 'KRABBY_ACTION_BOUND_LOSS': '0.001', 'KRABBY_ACTION_BOUND_RAMP': '0.0001:0.001:500', 'KRABBY_ACTION_BOUND': '1.1', 'KRABBY_STD_PARAM': 'soft', 'KRABBY_INIT_STD': '0.8', 'KRABBY_ENTROPY_COEF': '0.0025', 'KRABBY_ACTION_RATE_W': '-0.05', 'KRABBY_PPO_HAND_DIAG': '1', 'KRABBY_PHASEOUT': '', 'KRABBY_FLAT_TERRAIN_GEOM': 'field', 'KRABBY_FIELD_PAD_R': '1.7', 'KRABBY_FIELD_BLOCKS': '14:28', 'KRABBY_FIELD_KINDS': '0.4:0.4:0.2', 'KRABBY_FIELD_EDGES': 'wall', 'KRABBY_FLAT_TERRAIN_DIFF': '0.20:1.0', 'KRABBY_TERRAIN_PROMOTE': '0.7:0.4', 'KRABBY_ORIENT_ALL_TILES': '1', 'KRABBY_ORIENT_W': '-2.3'}`
+- status **ok** | checkpoint `2026-10-08_10-57-24_seed18_X14_p2b_A15pB/model_24993.pt` | resume `model_19994.pt` | 5000 its | wall 2.07 h
+- smoke fail@2k 0.157 fail@end 0.116 coll@2k -0.002 ep_len@2k 1843.761
+- training translation floor: track_ratio_mean (last 500 its) 0.821 (gate floor 0.6)
+- exposure (ring): reach_edge 0.982 | reach_obst 0.891 | field_frac 0.568 (steps 1056.621) | goals_passed 1.808
+- terrain-promotion telemetry: track_ratio_mean 0.817 (move rows only 0.845) | heading_err_rms_mean 0.215 | block_steps_mean 539.697 | r_max_mean 3.844
+- failure share flat 0.113 | obst 0.242 | campaign-wide 0.132
+- slot fractions (logged): stand 0.155 | move 0.506 | turn 0.122 | move_turn 0.151 | rsi_frac_actual 0.000 | terrain_levels 5.752 | mean ep len 1885.064 | prints 5000
+- slow canary (omni manifest): walking-hold tripod None (gated; by hold: n/a; episode None) | completion None | tracking None | falls None/None | pitch-fwd share None
+- per-direction speed_ratio: fwd None / lat_l None / diag None / back None
+- check PASS: plant is A15+B (params/env.yaml usd path)
+- check PASS: episode_length_s 40 in params
+- check PASS: experiment crab_hex_omni_teacher
+- check PASS: exposure telemetry logged (Metrics/base_parkour/reach_obst_frac)
+- check PASS: gait income telemetry logged (Episode_Reward/reward_clock_schedule)
+- check PASS: mirror-symmetry loss active (Loss/symmetry or mirror)
+- check PASS: terrain-promotion telemetry logged (Metrics/base_parkour/track_ratio_mean)
+- check PASS: yaw-progress reward logged (Episode_Reward/reward_yaw_progress)
+- check PASS: yaw-progress telemetry logged (Metrics/base_velocity/yaw_progress)
+- check PASS: omni parkour class (OmniParkourEvent) in params/env.yaml
+- check PASS: omni reset func (reset_root_state_ring) in params/env.yaml
+- check PASS: omni command class (CrabHexOmniCommand) in params/env.yaml
+- check PASS: omni obs func (CrabHexOmniParkourObservations) in params/env.yaml
+- check PASS: field generator installed (omni_field_sparse/omni_field_dense sub-terrains, no omni_ring_*) in params/env.yaml
+- check FAIL: omni RSI bank path (rsi_bank_omni.npz) in params/env.yaml
+- suite trained categories: decisive stand, fwd, side, back, diag, turn, move_turn
+- suite stand: n 100 surv 1.000 drift 0.031 [decisive]
+- suite fwd: n 100 surv 1.000 ratio 1.065 tripod 0.737 [decisive]
+- suite side: n 200 surv 1.000 ratio 1.069 tripod 0.734 (l: surv 1.000 ratio 1.073 tripod 0.749; r: surv 1.000 ratio 1.067 tripod 0.719) [decisive]
+- suite back: n 100 surv 1.000 ratio 1.107 tripod 0.757 [decisive]
+- suite diag: n 100 surv 1.000 ratio 1.016 tripod 0.721 [decisive]
+- suite turn: n 200 surv 1.000 closed 0.969 progress 0.160 (l: surv 1.000 closed 0.975 progress 0.160; r: surv 1.000 closed 0.963 progress 0.160) [decisive]
+- suite move_turn: n 200 surv 0.975 closed 0.647 progress 0.085 ratio 0.794 (l: surv 0.950 closed 0.735 progress 0.095 ratio 0.741; r: surv 1.000 closed 0.600 progress 0.079 ratio 0.821) [decisive]
+- WATCH gate_1c: PASS -- formation gate passed — walking-hold tripod 0.683 (by hold: back 0.757, diag 0.721, fwd 0.737, lat_l 0.749, lat_r 0.719, move_turn 0.704, move_turn_r 0.683, settle 0.000, stand 0.831, turn_l90 0.803, turn_r90 0.821), completion 0.995, yaw-progress rate turn_l90 0.160, turn_r90 0.160 rad/s (net turn_l90 0.127, turn_r90 0.127), per-direction speed_ratio lat_l 1.073, diag 1.016, back 1.107, move_turn 0.741 on slow__omni, training track_ratio_mean 0.821 (need >= 0.6 over the last 500 its)
+- overlay PASS: overlay KRABBY_ACTION_BOUND=1.1 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_BOUND_LOSS=0.001 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_BOUND_RAMP=0.0001:0.001:500 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_RATE_W=-0.05 in params/env.yaml
+- overlay PASS: overlay KRABBY_APEX_W=0.001 in params/env.yaml
+- overlay PASS: overlay KRABBY_CLOCK_W=0.001 in params/env.yaml
+- overlay PASS: overlay KRABBY_ENTROPY_COEF=0.0025 in params/agent.yaml
+- overlay PASS: overlay KRABBY_FIELD_BLOCKS=14:28 in params/env.yaml
+- overlay PASS: overlay KRABBY_FIELD_EDGES=wall in params/env.yaml
+- overlay PASS: overlay KRABBY_FIELD_KINDS=0.4:0.4:0.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_FIELD_PAD_R=1.7 in params/env.yaml
+- overlay PASS: overlay KRABBY_FLAT_TERRAIN_DIFF=0.20:1.0 in params/env.yaml
+- overlay PASS: overlay KRABBY_FLAT_TERRAIN_GEOM=field in params/env.yaml
+- overlay PASS: overlay KRABBY_INIT_STD=0.8 in params/agent.yaml
+- overlay PASS: overlay KRABBY_OMNI_CLOCK_HIDE=1 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_CMD_POOL=stand:0.15,fwd:0.14,side_l:0.09,side_r:0.09,back:0.09,omni:0.14,turn:0.1,fwd_turn:0.06,side_l_turn:0.035,side_r_turn:0.035,omni_turn:0.07 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_DIR_BAND= in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_FACING=0.2:1.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_MIRROR_IMAGES=fa in params/agent.yaml
+- overlay PASS: overlay KRABBY_OMNI_SLOTS=0.15:0.55:0.1:0.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_SPEED_ELLIPSE=0.35:0.35:0.25 in params/env.yaml
+- overlay PASS: overlay KRABBY_ORIENT_ALL_TILES=1 in params/env.yaml
+- overlay PASS: overlay KRABBY_ORIENT_W=-2.3 in params/env.yaml
+- overlay PASS: overlay KRABBY_PHASEOUT= in params/env.yaml
+- overlay PASS: overlay KRABBY_PPO_HAND_DIAG=1 in params/agent.yaml
+- overlay PASS: overlay KRABBY_RSI_FRAC=0 in params/env.yaml
+- overlay PASS: overlay KRABBY_STD_PARAM=soft in params/agent.yaml
+- overlay PASS: overlay KRABBY_TERRAIN_PROMOTE=0.7:0.4 in params/env.yaml
+- overlay PASS: overlay KRABBY_YAW_W=0.2 in params/env.yaml
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND_LOSS consumed
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND_RAMP consumed
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND consumed
+- overlay PASS: log: [KNOB] KRABBY_STD_PARAM consumed
+- overlay PASS: log: [KNOB] KRABBY_INIT_STD consumed
+- overlay PASS: log: [KNOB] KRABBY_PPO_HAND_DIAG consumed
+- overlay PASS: log: no PPO-construction field dropped by the runner
+- overlay PASS: log: Mean action_bound printed (the bound loss ran)
+- floor PASS: no floor at this stage
+
+>>> ENTRY X14:p2b
+
+### X15:p2s — ref:P2__ST2_s18 s18 (reference) — 2026-10-09T03:37:46
+
+- recipe `baada491d623` on chain `P2__ST2_s18`, base `baada491d623`, code_sha `ae892cec7f2b`
+- overlay `{'KRABBY_OMNI_CMD_POOL': 'stand:0.15,fwd:0.14,side_l:0.09,side_r:0.09,back:0.09,omni:0.14,turn:0.1,fwd_turn:0.06,side_l_turn:0.035,side_r_turn:0.035,omni_turn:0.07', 'KRABBY_OMNI_SLOTS': '0.15:0.55:0.1:0.2', 'KRABBY_OMNI_DIR_BAND': '', 'KRABBY_OMNI_FACING': '0.2:1.2', 'KRABBY_YAW_W': '0.2', 'KRABBY_CLOCK_W': '0.001', 'KRABBY_APEX_W': '0.001', 'KRABBY_OMNI_CLOCK_HIDE': '1', 'KRABBY_OMNI_MIRROR_IMAGES': 'fa', 'KRABBY_RSI_FRAC': '0', 'KRABBY_OMNI_SPEED_ELLIPSE': '0.35:0.35:0.25', 'KRABBY_ACTION_BOUND_LOSS': '0.001', 'KRABBY_ACTION_BOUND_RAMP': '0.0001:0.001:500', 'KRABBY_ACTION_BOUND': '1.1', 'KRABBY_STD_PARAM': 'soft', 'KRABBY_INIT_STD': '0.8', 'KRABBY_ENTROPY_COEF': '0.0025', 'KRABBY_ACTION_RATE_W': '-0.05', 'KRABBY_PPO_HAND_DIAG': '1', 'KRABBY_PHASEOUT': '', 'KRABBY_FLAT_TERRAIN_GEOM': 'field', 'KRABBY_FIELD_PAD_R': '1.7', 'KRABBY_FIELD_BLOCKS': '14:28', 'KRABBY_FIELD_KINDS': '0.4:0.4:0.2', 'KRABBY_FIELD_EDGES': 'wall', 'KRABBY_FLAT_TERRAIN_DIFF': '0.20:1.0', 'KRABBY_TERRAIN_PROMOTE': '0.7:0.4', 'KRABBY_STAND_SUPPORT_W': '1.1', 'KRABBY_STAND_SLIDE_W': '-1.25'}`
+- status **ok** | checkpoint `2026-10-09_01-18-22_seed18_X15_p2s_A15pB/model_24993.pt` | resume `model_19994.pt` | 5000 its | wall 2.20 h
+- smoke fail@2k 0.263 fail@end 0.219 coll@2k -0.001 ep_len@2k 1775.201
+- training translation floor: track_ratio_mean (last 500 its) 0.792 (gate floor 0.6)
+- exposure (ring): reach_edge 0.965 | reach_obst 0.888 | field_frac 0.531 (steps 981.776) | goals_passed 1.731
+- terrain-promotion telemetry: track_ratio_mean 0.795 (move rows only 0.817) | heading_err_rms_mean 0.193 | block_steps_mean 487.806 | r_max_mean 3.562
+- failure share flat 0.169 | obst 0.261 | campaign-wide 0.199
+- slot fractions (logged): stand 0.133 | move 0.406 | turn 0.086 | move_turn 0.184 | rsi_frac_actual 0.000 | terrain_levels 5.983 | mean ep len 1780.425 | prints 5000
+- slow canary (omni manifest): walking-hold tripod None (gated; by hold: n/a; episode None) | completion None | tracking None | falls None/None | pitch-fwd share None
+- per-direction speed_ratio: fwd None / lat_l None / diag None / back None
+- check PASS: plant is A15+B (params/env.yaml usd path)
+- check PASS: episode_length_s 40 in params
+- check PASS: experiment crab_hex_omni_teacher
+- check PASS: exposure telemetry logged (Metrics/base_parkour/reach_obst_frac)
+- check PASS: gait income telemetry logged (Episode_Reward/reward_clock_schedule)
+- check PASS: mirror-symmetry loss active (Loss/symmetry or mirror)
+- check PASS: terrain-promotion telemetry logged (Metrics/base_parkour/track_ratio_mean)
+- check PASS: yaw-progress reward logged (Episode_Reward/reward_yaw_progress)
+- check PASS: yaw-progress telemetry logged (Metrics/base_velocity/yaw_progress)
+- check PASS: omni parkour class (OmniParkourEvent) in params/env.yaml
+- check PASS: omni reset func (reset_root_state_ring) in params/env.yaml
+- check PASS: omni command class (CrabHexOmniCommand) in params/env.yaml
+- check PASS: omni obs func (CrabHexOmniParkourObservations) in params/env.yaml
+- check PASS: field generator installed (omni_field_sparse/omni_field_dense sub-terrains, no omni_ring_*) in params/env.yaml
+- check FAIL: omni RSI bank path (rsi_bank_omni.npz) in params/env.yaml
+- suite trained categories: decisive stand, fwd, side, back, diag, turn, move_turn
+- suite stand: n 100 surv 1.000 drift 0.028 [decisive]
+- suite fwd: n 100 surv 1.000 ratio 0.992 tripod 0.629 [decisive]
+- suite side: n 200 surv 1.000 ratio 0.990 tripod 0.704 (l: surv 1.000 ratio 1.034 tripod 0.702; r: surv 1.000 ratio 0.974 tripod 0.708) [decisive]
+- suite back: n 100 surv 0.990 ratio 1.022 tripod 0.639 [decisive]
+- suite diag: n 100 surv 1.000 ratio 0.970 tripod 0.660 [decisive]
+- suite turn: n 200 surv 1.000 closed 0.947 progress 0.155 (l: surv 1.000 closed 0.951 progress 0.156; r: surv 1.000 closed 0.943 progress 0.153) [decisive]
+- suite move_turn: n 200 surv 1.000 closed 0.685 progress 0.089 ratio 0.709 (l: surv 1.000 closed 0.686 progress 0.090 ratio 0.718; r: surv 1.000 closed 0.685 progress 0.089 ratio 0.704) [decisive]
+- WATCH gate_1c: PASS -- formation gate passed — walking-hold tripod 0.564 (by hold: back 0.639, diag 0.660, fwd 0.629, lat_l 0.702, lat_r 0.708, move_turn 0.564, move_turn_r 0.624, settle 0.006, stand 0.000, turn_l90 0.499, turn_r90 0.506), completion 0.999, yaw-progress rate turn_l90 0.156, turn_r90 0.153 rad/s (net turn_l90 0.125, turn_r90 0.123), per-direction speed_ratio lat_l 1.034, diag 0.970, back 1.022, move_turn 0.718 on slow__omni, training track_ratio_mean 0.792 (need >= 0.6 over the last 500 its)
+- overlay PASS: overlay KRABBY_ACTION_BOUND=1.1 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_BOUND_LOSS=0.001 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_BOUND_RAMP=0.0001:0.001:500 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_RATE_W=-0.05 in params/env.yaml
+- overlay PASS: overlay KRABBY_APEX_W=0.001 in params/env.yaml
+- overlay PASS: overlay KRABBY_CLOCK_W=0.001 in params/env.yaml
+- overlay PASS: overlay KRABBY_ENTROPY_COEF=0.0025 in params/agent.yaml
+- overlay PASS: overlay KRABBY_FIELD_BLOCKS=14:28 in params/env.yaml
+- overlay PASS: overlay KRABBY_FIELD_EDGES=wall in params/env.yaml
+- overlay PASS: overlay KRABBY_FIELD_KINDS=0.4:0.4:0.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_FIELD_PAD_R=1.7 in params/env.yaml
+- overlay PASS: overlay KRABBY_FLAT_TERRAIN_DIFF=0.20:1.0 in params/env.yaml
+- overlay PASS: overlay KRABBY_FLAT_TERRAIN_GEOM=field in params/env.yaml
+- overlay PASS: overlay KRABBY_INIT_STD=0.8 in params/agent.yaml
+- overlay PASS: overlay KRABBY_OMNI_CLOCK_HIDE=1 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_CMD_POOL=stand:0.15,fwd:0.14,side_l:0.09,side_r:0.09,back:0.09,omni:0.14,turn:0.1,fwd_turn:0.06,side_l_turn:0.035,side_r_turn:0.035,omni_turn:0.07 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_DIR_BAND= in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_FACING=0.2:1.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_MIRROR_IMAGES=fa in params/agent.yaml
+- overlay PASS: overlay KRABBY_OMNI_SLOTS=0.15:0.55:0.1:0.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_SPEED_ELLIPSE=0.35:0.35:0.25 in params/env.yaml
+- overlay PASS: overlay KRABBY_PHASEOUT= in params/env.yaml
+- overlay PASS: overlay KRABBY_PPO_HAND_DIAG=1 in params/agent.yaml
+- overlay PASS: overlay KRABBY_RSI_FRAC=0 in params/env.yaml
+- overlay PASS: overlay KRABBY_STAND_SLIDE_W=-1.25 in params/env.yaml
+- overlay PASS: overlay KRABBY_STAND_SUPPORT_W=1.1 in params/env.yaml
+- overlay PASS: overlay KRABBY_STD_PARAM=soft in params/agent.yaml
+- overlay PASS: overlay KRABBY_TERRAIN_PROMOTE=0.7:0.4 in params/env.yaml
+- overlay PASS: overlay KRABBY_YAW_W=0.2 in params/env.yaml
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND_LOSS consumed
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND_RAMP consumed
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND consumed
+- overlay PASS: log: [KNOB] KRABBY_STD_PARAM consumed
+- overlay PASS: log: [KNOB] KRABBY_INIT_STD consumed
+- overlay PASS: log: [KNOB] KRABBY_PPO_HAND_DIAG consumed
+- overlay PASS: log: no PPO-construction field dropped by the runner
+- overlay PASS: log: Mean action_bound printed (the bound loss ran)
+- floor PASS: no floor at this stage
+
+>>> ENTRY X15:p2s
+
+### X16:p2r — ref:P2__Z1_s18 s18 (reference) — 2026-10-09T20:27:28
+
+- recipe `a3b6e3f69878` on chain `P2__Z1_s18`, base `a3b6e3f69878`, code_sha `d9f0022fcbeb`
+- overlay `{'KRABBY_OMNI_CMD_POOL': 'stand:0.15,fwd:0.14,side_l:0.09,side_r:0.09,back:0.09,omni:0.14,turn:0.1,fwd_turn:0.06,side_l_turn:0.035,side_r_turn:0.035,omni_turn:0.07', 'KRABBY_OMNI_SLOTS': '0.15:0.55:0.1:0.2', 'KRABBY_OMNI_DIR_BAND': '', 'KRABBY_OMNI_FACING': '0.2:1.2', 'KRABBY_YAW_W': '0.2', 'KRABBY_CLOCK_W': '0.001', 'KRABBY_APEX_W': '0.001', 'KRABBY_OMNI_CLOCK_HIDE': '1', 'KRABBY_OMNI_MIRROR_IMAGES': 'fa', 'KRABBY_RSI_FRAC': '0', 'KRABBY_OMNI_SPEED_ELLIPSE': '0.35:0.35:0.25', 'KRABBY_ACTION_BOUND_LOSS': '0.001', 'KRABBY_ACTION_BOUND_RAMP': '0.0001:0.001:500', 'KRABBY_ACTION_BOUND': '1.1', 'KRABBY_STD_PARAM': 'soft', 'KRABBY_INIT_STD': '0.8', 'KRABBY_ENTROPY_COEF': '0.0025', 'KRABBY_ACTION_RATE_W': '-0.05', 'KRABBY_PPO_HAND_DIAG': '1', 'KRABBY_PHASEOUT': '', 'KRABBY_FLAT_TERRAIN_GEOM': 'field', 'KRABBY_FIELD_PAD_R': '1.7', 'KRABBY_FIELD_BLOCKS': '14:28', 'KRABBY_FIELD_KINDS': '0.4:0.4:0.2', 'KRABBY_FIELD_EDGES': 'wall', 'KRABBY_FLAT_TERRAIN_DIFF': '0.20:1.0', 'KRABBY_TERRAIN_PROMOTE': '0.7:0.4', 'KRABBY_OMNI_STAND_OBS': 'clock', 'KRABBY_ANCHOR_W': '1.0', 'KRABBY_ANCHOR_CKPT': 'parkour/outputs/omni_plan/phase2/graft/S1_s18_c15/model_19994.pt', 'KRABBY_STAND_PRIOR_W': '1.0'}`
+- status **ok** | checkpoint `2026-10-09_18-12-04_seed18_X16_p2r_A15pB/model_24993.pt` | resume `model_19994.pt` | 5000 its | wall 2.13 h
+- smoke fail@2k 0.169 fail@end 0.196 coll@2k -0.002 ep_len@2k 1840.618
+- training translation floor: track_ratio_mean (last 500 its) 0.810 (gate floor 0.6)
+- exposure (ring): reach_edge 0.975 | reach_obst 0.892 | field_frac 0.549 (steps 1015.050) | goals_passed 1.781
+- terrain-promotion telemetry: track_ratio_mean 0.810 (move rows only 0.834) | heading_err_rms_mean 0.215 | block_steps_mean 537.628 | r_max_mean 3.654
+- failure share flat 0.127 | obst 0.257 | campaign-wide 0.236
+- slot fractions (logged): stand 0.131 | move 0.472 | turn 0.129 | move_turn 0.189 | rsi_frac_actual 0.000 | terrain_levels 6.030 | mean ep len 1792.370 | prints 5000
+- slow canary (omni manifest): walking-hold tripod None (gated; by hold: n/a; episode None) | completion None | tracking None | falls None/None | pitch-fwd share None
+- per-direction speed_ratio: fwd None / lat_l None / diag None / back None
+- check PASS: plant is A15+B (params/env.yaml usd path)
+- check PASS: episode_length_s 40 in params
+- check PASS: experiment crab_hex_omni_teacher
+- check PASS: exposure telemetry logged (Metrics/base_parkour/reach_obst_frac)
+- check PASS: gait income telemetry logged (Episode_Reward/reward_clock_schedule)
+- check PASS: mirror-symmetry loss active (Loss/symmetry or mirror)
+- check PASS: terrain-promotion telemetry logged (Metrics/base_parkour/track_ratio_mean)
+- check PASS: yaw-progress reward logged (Episode_Reward/reward_yaw_progress)
+- check PASS: yaw-progress telemetry logged (Metrics/base_velocity/yaw_progress)
+- check PASS: omni parkour class (OmniParkourEvent) in params/env.yaml
+- check PASS: omni reset func (reset_root_state_ring) in params/env.yaml
+- check PASS: omni command class (CrabHexOmniCommand) in params/env.yaml
+- check PASS: omni obs func (CrabHexOmniParkourObservations) in params/env.yaml
+- check PASS: field generator installed (omni_field_sparse/omni_field_dense sub-terrains, no omni_ring_*) in params/env.yaml
+- check FAIL: omni RSI bank path (rsi_bank_omni.npz) in params/env.yaml
+- suite trained categories: decisive stand, fwd, side, back, diag, turn, move_turn
+- suite stand: n 100 surv 1.000 drift 0.003 [decisive]
+- suite fwd: n 100 surv 1.000 ratio 1.055 tripod 0.755 [decisive]
+- suite side: n 200 surv 1.000 ratio 1.068 tripod 0.768 (l: surv 1.000 ratio 1.124 tripod 0.789; r: surv 1.000 ratio 1.037 tripod 0.747) [decisive]
+- suite back: n 100 surv 1.000 ratio 1.086 tripod 0.725 [decisive]
+- suite diag: n 100 surv 1.000 ratio 1.017 tripod 0.762 [decisive]
+- suite turn: n 200 surv 1.000 closed 0.963 progress 0.157 (l: surv 1.000 closed 0.960 progress 0.157; r: surv 1.000 closed 0.964 progress 0.158) [decisive]
+- suite move_turn: n 200 surv 1.000 closed 0.730 progress 0.095 ratio 0.792 (l: surv 1.000 closed 0.745 progress 0.098 ratio 0.729; r: surv 1.000 closed 0.714 progress 0.093 ratio 0.841) [decisive]
+- WATCH gate_1c: PASS -- formation gate passed — walking-hold tripod 0.694 (by hold: back 0.725, diag 0.762, fwd 0.755, lat_l 0.789, lat_r 0.747, move_turn 0.716, move_turn_r 0.694, settle 0.000, stand 0.000, turn_l90 0.810, turn_r90 0.766), completion 1.000, yaw-progress rate turn_l90 0.157, turn_r90 0.158 rad/s (net turn_l90 0.126, turn_r90 0.126), per-direction speed_ratio lat_l 1.124, diag 1.017, back 1.086, move_turn 0.729 on slow__omni, training track_ratio_mean 0.810 (need >= 0.6 over the last 500 its)
+- overlay PASS: overlay KRABBY_ACTION_BOUND=1.1 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_BOUND_LOSS=0.001 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_BOUND_RAMP=0.0001:0.001:500 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_RATE_W=-0.05 in params/env.yaml
+- overlay PASS: overlay KRABBY_ANCHOR_CKPT=parkour/outputs/omni_plan/phase2/graft/S1_s18_c15/model_19994.pt in params/agent.yaml
+- overlay PASS: overlay KRABBY_ANCHOR_W=1.0 in params/agent.yaml
+- overlay PASS: overlay KRABBY_APEX_W=0.001 in params/env.yaml
+- overlay PASS: overlay KRABBY_CLOCK_W=0.001 in params/env.yaml
+- overlay PASS: overlay KRABBY_ENTROPY_COEF=0.0025 in params/agent.yaml
+- overlay PASS: overlay KRABBY_FIELD_BLOCKS=14:28 in params/env.yaml
+- overlay PASS: overlay KRABBY_FIELD_EDGES=wall in params/env.yaml
+- overlay PASS: overlay KRABBY_FIELD_KINDS=0.4:0.4:0.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_FIELD_PAD_R=1.7 in params/env.yaml
+- overlay PASS: overlay KRABBY_FLAT_TERRAIN_DIFF=0.20:1.0 in params/env.yaml
+- overlay PASS: overlay KRABBY_FLAT_TERRAIN_GEOM=field in params/env.yaml
+- overlay PASS: overlay KRABBY_INIT_STD=0.8 in params/agent.yaml
+- overlay PASS: overlay KRABBY_OMNI_CLOCK_HIDE=1 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_CMD_POOL=stand:0.15,fwd:0.14,side_l:0.09,side_r:0.09,back:0.09,omni:0.14,turn:0.1,fwd_turn:0.06,side_l_turn:0.035,side_r_turn:0.035,omni_turn:0.07 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_DIR_BAND= in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_FACING=0.2:1.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_MIRROR_IMAGES=fa in params/agent.yaml
+- overlay PASS: overlay KRABBY_OMNI_SLOTS=0.15:0.55:0.1:0.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_SPEED_ELLIPSE=0.35:0.35:0.25 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_STAND_OBS=clock in params/env.yaml
+- overlay PASS: overlay KRABBY_PHASEOUT= in params/env.yaml
+- overlay PASS: overlay KRABBY_PPO_HAND_DIAG=1 in params/agent.yaml
+- overlay PASS: overlay KRABBY_RSI_FRAC=0 in params/env.yaml
+- overlay PASS: overlay KRABBY_STAND_PRIOR_W=1.0 in params/agent.yaml
+- overlay PASS: overlay KRABBY_STD_PARAM=soft in params/agent.yaml
+- overlay PASS: overlay KRABBY_TERRAIN_PROMOTE=0.7:0.4 in params/env.yaml
+- overlay PASS: overlay KRABBY_YAW_W=0.2 in params/env.yaml
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND_LOSS consumed
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND_RAMP consumed
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND consumed
+- overlay PASS: log: [KNOB] KRABBY_STD_PARAM consumed
+- overlay PASS: log: [KNOB] KRABBY_INIT_STD consumed
+- overlay PASS: log: [KNOB] KRABBY_PPO_HAND_DIAG consumed
+- overlay PASS: log: no PPO-construction field dropped by the runner
+- overlay PASS: log: Mean action_bound printed (the bound loss ran)
+- overlay PASS: log: [KNOB] KRABBY_ANCHOR_W consumed
+- overlay PASS: log: [KNOB] KRABBY_ANCHOR_CKPT consumed
+- overlay PASS: log: [KNOB] KRABBY_STAND_PRIOR_W consumed
+- overlay PASS: log: no statue field dropped by the runner
+- overlay PASS: log: Mean anchor printed (the KRABBY_ANCHOR_W loss ran)
+- overlay PASS: log: Mean stand_prior printed (the KRABBY_STAND_PRIOR_W loss ran)
+- floor PASS: no floor at this stage
+
+>>> ENTRY X16:p2r
+
+### X17:p2r — ref:P2__Z2_s18 s18 (reference) — 2026-10-10T14:39:46
+
+- recipe `aef3dc94fed6` on chain `P2__Z2_s18`, base `aef3dc94fed6`, code_sha `d6ce86990a9e`
+- overlay `{'KRABBY_OMNI_CMD_POOL': 'stand:0.15,fwd:0.14,side_l:0.09,side_r:0.09,back:0.09,omni:0.14,turn:0.1,fwd_turn:0.06,side_l_turn:0.035,side_r_turn:0.035,omni_turn:0.07', 'KRABBY_OMNI_SLOTS': '0.15:0.55:0.1:0.2', 'KRABBY_OMNI_DIR_BAND': '', 'KRABBY_OMNI_FACING': '0.2:1.2', 'KRABBY_YAW_W': '0.2', 'KRABBY_CLOCK_W': '0.001', 'KRABBY_APEX_W': '0.001', 'KRABBY_OMNI_CLOCK_HIDE': '1', 'KRABBY_OMNI_MIRROR_IMAGES': 'fa', 'KRABBY_RSI_FRAC': '0', 'KRABBY_OMNI_SPEED_ELLIPSE': '0.35:0.35:0.25', 'KRABBY_ACTION_BOUND_LOSS': '0.001', 'KRABBY_ACTION_BOUND_RAMP': '0.0001:0.001:500', 'KRABBY_ACTION_BOUND': '1.1', 'KRABBY_STD_PARAM': 'soft', 'KRABBY_INIT_STD': '0.8', 'KRABBY_ENTROPY_COEF': '0.0025', 'KRABBY_ACTION_RATE_W': '-0.05', 'KRABBY_PPO_HAND_DIAG': '1', 'KRABBY_PHASEOUT': '', 'KRABBY_FLAT_TERRAIN_GEOM': 'field', 'KRABBY_FIELD_PAD_R': '1.7', 'KRABBY_FIELD_BLOCKS': '14:28', 'KRABBY_FIELD_KINDS': '0.4:0.4:0.2', 'KRABBY_FIELD_EDGES': 'wall', 'KRABBY_FLAT_TERRAIN_DIFF': '0.20:1.0', 'KRABBY_TERRAIN_PROMOTE': '0.7:0.4', 'KRABBY_OMNI_STAND_OBS': 'clock', 'KRABBY_ANCHOR_W': '1.0', 'KRABBY_ANCHOR_CKPT': 'parkour/outputs/omni_plan/phase2/graft/S1_s18_c15/model_19994.pt', 'KRABBY_STAND_PRIOR_W': '1.0', 'KRABBY_STAND_PRIOR_TARGET': 'restance', 'KRABBY_RESTANCE': 'lift=-0.5,rho=1,up_frac=0.5,down_frac=0.4,k_c=2,k_h=0.3,trim=0.03,eps_c=0.1,eps_air=0.05,tilt_max=0.1'}`
+- status **ok** | checkpoint `2026-10-10_12-18-22_seed18_X17_p2r_A15pB/model_24993.pt` | resume `model_19994.pt` | 5000 its | wall 2.23 h
+- smoke fail@2k 0.163 fail@end 0.175 coll@2k -0.002 ep_len@2k 1862.794
+- training translation floor: track_ratio_mean (last 500 its) 0.811 (gate floor 0.6)
+- exposure (ring): reach_edge 0.977 | reach_obst 0.892 | field_frac 0.548 (steps 1020.185) | goals_passed 1.804
+- terrain-promotion telemetry: track_ratio_mean 0.810 (move rows only 0.835) | heading_err_rms_mean 0.204 | block_steps_mean 529.340 | r_max_mean 3.671
+- failure share flat 0.118 | obst 0.232 | campaign-wide 0.181
+- slot fractions (logged): stand 0.136 | move 0.396 | turn 0.089 | move_turn 0.228 | rsi_frac_actual 0.000 | terrain_levels 6.036 | mean ep len 1860.701 | prints 5000
+- slow canary (omni manifest): walking-hold tripod None (gated; by hold: n/a; episode None) | completion None | tracking None | falls None/None | pitch-fwd share None
+- per-direction speed_ratio: fwd None / lat_l None / diag None / back None
+- check PASS: plant is A15+B (params/env.yaml usd path)
+- check PASS: episode_length_s 40 in params
+- check PASS: experiment crab_hex_omni_teacher
+- check PASS: exposure telemetry logged (Metrics/base_parkour/reach_obst_frac)
+- check PASS: gait income telemetry logged (Episode_Reward/reward_clock_schedule)
+- check PASS: mirror-symmetry loss active (Loss/symmetry or mirror)
+- check PASS: terrain-promotion telemetry logged (Metrics/base_parkour/track_ratio_mean)
+- check PASS: yaw-progress reward logged (Episode_Reward/reward_yaw_progress)
+- check PASS: yaw-progress telemetry logged (Metrics/base_velocity/yaw_progress)
+- check PASS: omni parkour class (OmniParkourEvent) in params/env.yaml
+- check PASS: omni reset func (reset_root_state_ring) in params/env.yaml
+- check PASS: omni command class (CrabHexOmniCommand) in params/env.yaml
+- check PASS: omni obs func (CrabHexOmniParkourObservations) in params/env.yaml
+- check PASS: field generator installed (omni_field_sparse/omni_field_dense sub-terrains, no omni_ring_*) in params/env.yaml
+- check FAIL: omni RSI bank path (rsi_bank_omni.npz) in params/env.yaml
+- suite trained categories: decisive stand, fwd, side, back, diag, turn, move_turn
+- suite stand: n 100 surv 1.000 drift 0.019 [decisive]
+- suite fwd: n 100 surv 1.000 ratio 1.051 tripod 0.731 [decisive]
+- suite side: n 200 surv 1.000 ratio 1.067 tripod 0.755 (l: surv 1.000 ratio 1.117 tripod 0.770; r: surv 1.000 ratio 1.027 tripod 0.742) [decisive]
+- suite back: n 100 surv 1.000 ratio 1.108 tripod 0.737 [decisive]
+- suite diag: n 100 surv 1.000 ratio 1.011 tripod 0.761 [decisive]
+- suite turn: n 200 surv 1.000 closed 0.958 progress 0.158 (l: surv 1.000 closed 0.960 progress 0.162; r: surv 1.000 closed 0.956 progress 0.157) [decisive]
+- suite move_turn: n 200 surv 1.000 closed 0.712 progress 0.093 ratio 0.778 (l: surv 1.000 closed 0.721 progress 0.095 ratio 0.713; r: surv 1.000 closed 0.708 progress 0.092 ratio 0.841) [decisive]
+- WATCH gate_1c: PASS -- formation gate passed — walking-hold tripod 0.680 (by hold: back 0.737, diag 0.761, fwd 0.731, lat_l 0.770, lat_r 0.742, move_turn 0.704, move_turn_r 0.680, settle 0.000, stand 0.227, turn_l90 0.798, turn_r90 0.752), completion 1.000, yaw-progress rate turn_l90 0.162, turn_r90 0.157 rad/s (net turn_l90 0.127, turn_r90 0.124), per-direction speed_ratio lat_l 1.117, diag 1.011, back 1.108, move_turn 0.713 on slow__omni, training track_ratio_mean 0.811 (need >= 0.6 over the last 500 its)
+- overlay PASS: overlay KRABBY_ACTION_BOUND=1.1 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_BOUND_LOSS=0.001 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_BOUND_RAMP=0.0001:0.001:500 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_RATE_W=-0.05 in params/env.yaml
+- overlay PASS: overlay KRABBY_ANCHOR_CKPT=parkour/outputs/omni_plan/phase2/graft/S1_s18_c15/model_19994.pt in params/agent.yaml
+- overlay PASS: overlay KRABBY_ANCHOR_W=1.0 in params/agent.yaml
+- overlay PASS: overlay KRABBY_APEX_W=0.001 in params/env.yaml
+- overlay PASS: overlay KRABBY_CLOCK_W=0.001 in params/env.yaml
+- overlay PASS: overlay KRABBY_ENTROPY_COEF=0.0025 in params/agent.yaml
+- overlay PASS: overlay KRABBY_FIELD_BLOCKS=14:28 in params/env.yaml
+- overlay PASS: overlay KRABBY_FIELD_EDGES=wall in params/env.yaml
+- overlay PASS: overlay KRABBY_FIELD_KINDS=0.4:0.4:0.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_FIELD_PAD_R=1.7 in params/env.yaml
+- overlay PASS: overlay KRABBY_FLAT_TERRAIN_DIFF=0.20:1.0 in params/env.yaml
+- overlay PASS: overlay KRABBY_FLAT_TERRAIN_GEOM=field in params/env.yaml
+- overlay PASS: overlay KRABBY_INIT_STD=0.8 in params/agent.yaml
+- overlay PASS: overlay KRABBY_OMNI_CLOCK_HIDE=1 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_CMD_POOL=stand:0.15,fwd:0.14,side_l:0.09,side_r:0.09,back:0.09,omni:0.14,turn:0.1,fwd_turn:0.06,side_l_turn:0.035,side_r_turn:0.035,omni_turn:0.07 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_DIR_BAND= in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_FACING=0.2:1.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_MIRROR_IMAGES=fa in params/agent.yaml
+- overlay PASS: overlay KRABBY_OMNI_SLOTS=0.15:0.55:0.1:0.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_SPEED_ELLIPSE=0.35:0.35:0.25 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_STAND_OBS=clock in params/env.yaml
+- overlay PASS: overlay KRABBY_PHASEOUT= in params/env.yaml
+- overlay PASS: overlay KRABBY_PPO_HAND_DIAG=1 in params/agent.yaml
+- overlay PASS: overlay KRABBY_RESTANCE=lift=-0.5,rho=1,up_frac=0.5,down_frac=0.4,k_c=2,k_h=0.3,trim=0.03,eps_c=0.1,eps_air=0.05,tilt_max=0.1 in params/agent.yaml
+- overlay PASS: overlay KRABBY_RSI_FRAC=0 in params/env.yaml
+- overlay PASS: overlay KRABBY_STAND_PRIOR_TARGET=restance in params/agent.yaml
+- overlay PASS: overlay KRABBY_STAND_PRIOR_W=1.0 in params/agent.yaml
+- overlay PASS: overlay KRABBY_STD_PARAM=soft in params/agent.yaml
+- overlay PASS: overlay KRABBY_TERRAIN_PROMOTE=0.7:0.4 in params/env.yaml
+- overlay PASS: overlay KRABBY_YAW_W=0.2 in params/env.yaml
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND_LOSS consumed
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND_RAMP consumed
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND consumed
+- overlay PASS: log: [KNOB] KRABBY_STD_PARAM consumed
+- overlay PASS: log: [KNOB] KRABBY_INIT_STD consumed
+- overlay PASS: log: [KNOB] KRABBY_PPO_HAND_DIAG consumed
+- overlay PASS: log: no PPO-construction field dropped by the runner
+- overlay PASS: log: Mean action_bound printed (the bound loss ran)
+- overlay PASS: log: [KNOB] KRABBY_ANCHOR_W consumed
+- overlay PASS: log: [KNOB] KRABBY_ANCHOR_CKPT consumed
+- overlay PASS: log: [KNOB] KRABBY_STAND_PRIOR_W consumed
+- overlay PASS: log: [KNOB] KRABBY_STAND_PRIOR_TARGET consumed
+- overlay PASS: log: [KNOB] KRABBY_RESTANCE consumed
+- overlay PASS: log: no statue field dropped by the runner
+- overlay PASS: log: Mean anchor printed (the KRABBY_ANCHOR_W loss ran)
+- overlay PASS: log: Mean stand_prior printed (the KRABBY_STAND_PRIOR_W loss ran)
+- overlay PASS: log: Mean restance_nonzero printed (the KRABBY_STAND_PRIOR_TARGET loss ran)
+- overlay PASS: log: [PPO] construction names stand_prior_target=restance
+- floor PASS: no floor at this stage
+
+>>> ENTRY X17:p2r
+
+### X18:p2r — ref:P2__Z2c_s18 s18 (reference) — 2026-10-10T21:25:09
+
+- recipe `034cecd445a9` on chain `P2__Z2c_s18`, base `034cecd445a9`, code_sha `07e02578eb29`
+- overlay `{'KRABBY_OMNI_CMD_POOL': 'stand:0.15,fwd:0.14,side_l:0.09,side_r:0.09,back:0.09,omni:0.14,turn:0.1,fwd_turn:0.06,side_l_turn:0.035,side_r_turn:0.035,omni_turn:0.07', 'KRABBY_OMNI_SLOTS': '0.15:0.55:0.1:0.2', 'KRABBY_OMNI_DIR_BAND': '', 'KRABBY_OMNI_FACING': '0.2:1.2', 'KRABBY_YAW_W': '0.2', 'KRABBY_CLOCK_W': '0.001', 'KRABBY_APEX_W': '0.001', 'KRABBY_OMNI_CLOCK_HIDE': '1', 'KRABBY_OMNI_MIRROR_IMAGES': 'fa', 'KRABBY_RSI_FRAC': '0', 'KRABBY_OMNI_SPEED_ELLIPSE': '0.35:0.35:0.25', 'KRABBY_ACTION_BOUND_LOSS': '0.001', 'KRABBY_ACTION_BOUND_RAMP': '0.0001:0.001:500', 'KRABBY_ACTION_BOUND': '1.1', 'KRABBY_STD_PARAM': 'soft', 'KRABBY_INIT_STD': '0.8', 'KRABBY_ENTROPY_COEF': '0.0025', 'KRABBY_ACTION_RATE_W': '-0.05', 'KRABBY_PPO_HAND_DIAG': '1', 'KRABBY_PHASEOUT': '', 'KRABBY_FLAT_TERRAIN_GEOM': 'field', 'KRABBY_FIELD_PAD_R': '1.7', 'KRABBY_FIELD_BLOCKS': '14:28', 'KRABBY_FIELD_KINDS': '0.4:0.4:0.2', 'KRABBY_FIELD_EDGES': 'wall', 'KRABBY_FLAT_TERRAIN_DIFF': '0.20:1.0', 'KRABBY_TERRAIN_PROMOTE': '0.7:0.4', 'KRABBY_OMNI_STAND_OBS': 'clock', 'KRABBY_ANCHOR_W': '1.0', 'KRABBY_ANCHOR_CKPT': 'parkour/outputs/omni_plan/phase2/graft/S1_s18_c15/model_19994.pt', 'KRABBY_STAND_PRIOR_W': '1.0', 'KRABBY_STAND_PRIOR_TARGET': 'restance', 'KRABBY_RESTANCE': 'lift=-0.5,rho=1,up_frac=0.5,down_frac=0.4,k_c=2,k_h=1,trim=0.1,eps_c=0.1,eps_air=0.05,tilt_max=0.1,eps_step=0.3', 'KRABBY_BC_W': '1.0', 'KRABBY_BC_BANK': 'parkour/outputs/omni_plan/phase2/lr/P2R_RSTg_s18/walkstop__omni/seed001/2026-10-10_22-18-27/p2r_stand_bank.npz,parkour/outputs/omni_plan/phase2/lr/P2R_RSTg_s18/suite__omni/seed001/2026-10-10_22-24-03/p2r_stand_bank.npz,parkour/outputs/omni_plan/phase2/lr/P2R_RSTg_s18/field_turn__omni/seed001/2026-10-10_22-38-42/p2r_stand_bank.npz,parkour/outputs/omni_plan/phase2/lr/P2R_RSTg_s18/field_hard__omni/seed001/2026-10-10_22-41-00/p2r_stand_bank.npz,parkour/outputs/omni_plan/phase2/lr/P2R_RSTresg_s18/walkstop__omni/seed001/2026-10-10_22-44-47/p2r_stand_bank.npz,parkour/outputs/omni_plan/phase2/lr/P2R_RSTresg_s18/suite__omni/seed001/2026-10-10_22-47-41/p2r_stand_bank.npz', 'KRABBY_BC_BATCH': '2048'}`
+- status **ok** | checkpoint `2026-10-10_19-01-45_seed18_X18_p2r_A15pB/model_24993.pt` | resume `model_19994.pt` | 5000 its | wall 2.27 h
+- smoke fail@2k 0.176 fail@end 0.171 coll@2k -0.002 ep_len@2k 1852.064
+- training translation floor: track_ratio_mean (last 500 its) 0.808 (gate floor 0.6)
+- exposure (ring): reach_edge 0.980 | reach_obst 0.898 | field_frac 0.546 (steps 999.743) | goals_passed 1.795
+- terrain-promotion telemetry: track_ratio_mean 0.808 (move rows only 0.830) | heading_err_rms_mean 0.213 | block_steps_mean 535.705 | r_max_mean 3.715
+- failure share flat 0.117 | obst 0.274 | campaign-wide 0.190
+- slot fractions (logged): stand 0.128 | move 0.553 | turn 0.077 | move_turn 0.153 | rsi_frac_actual 0.000 | terrain_levels 5.979 | mean ep len 1827.992 | prints 5000
+- slow canary (omni manifest): walking-hold tripod None (gated; by hold: n/a; episode None) | completion None | tracking None | falls None/None | pitch-fwd share None
+- per-direction speed_ratio: fwd None / lat_l None / diag None / back None
+- check PASS: plant is A15+B (params/env.yaml usd path)
+- check PASS: episode_length_s 40 in params
+- check PASS: experiment crab_hex_omni_teacher
+- check PASS: exposure telemetry logged (Metrics/base_parkour/reach_obst_frac)
+- check PASS: gait income telemetry logged (Episode_Reward/reward_clock_schedule)
+- check PASS: mirror-symmetry loss active (Loss/symmetry or mirror)
+- check PASS: terrain-promotion telemetry logged (Metrics/base_parkour/track_ratio_mean)
+- check PASS: yaw-progress reward logged (Episode_Reward/reward_yaw_progress)
+- check PASS: yaw-progress telemetry logged (Metrics/base_velocity/yaw_progress)
+- check PASS: omni parkour class (OmniParkourEvent) in params/env.yaml
+- check PASS: omni reset func (reset_root_state_ring) in params/env.yaml
+- check PASS: omni command class (CrabHexOmniCommand) in params/env.yaml
+- check PASS: omni obs func (CrabHexOmniParkourObservations) in params/env.yaml
+- check PASS: field generator installed (omni_field_sparse/omni_field_dense sub-terrains, no omni_ring_*) in params/env.yaml
+- check FAIL: omni RSI bank path (rsi_bank_omni.npz) in params/env.yaml
+- suite trained categories: decisive stand, fwd, side, back, diag, turn, move_turn
+- suite stand: n 100 surv 1.000 drift 0.030 [decisive]
+- suite fwd: n 100 surv 1.000 ratio 1.053 tripod 0.739 [decisive]
+- suite side: n 200 surv 1.000 ratio 1.062 tripod 0.759 (l: surv 1.000 ratio 1.109 tripod 0.773; r: surv 1.000 ratio 1.035 tripod 0.745) [decisive]
+- suite back: n 100 surv 1.000 ratio 1.105 tripod 0.729 [decisive]
+- suite diag: n 100 surv 1.000 ratio 1.011 tripod 0.766 [decisive]
+- suite turn: n 200 surv 1.000 closed 0.961 progress 0.159 (l: surv 1.000 closed 0.952 progress 0.155; r: surv 1.000 closed 0.969 progress 0.160) [decisive]
+- suite move_turn: n 200 surv 1.000 closed 0.734 progress 0.096 ratio 0.786 (l: surv 1.000 closed 0.757 progress 0.099 ratio 0.723; r: surv 1.000 closed 0.719 progress 0.093 ratio 0.845) [decisive]
+- WATCH gate_1c: PASS -- formation gate passed — walking-hold tripod 0.701 (by hold: back 0.729, diag 0.766, fwd 0.739, lat_l 0.773, lat_r 0.745, move_turn 0.714, move_turn_r 0.701, settle 0.030, stand 0.175, turn_l90 0.812, turn_r90 0.780), completion 1.000, yaw-progress rate turn_l90 0.155, turn_r90 0.160 rad/s (net turn_l90 0.125, turn_r90 0.127), per-direction speed_ratio lat_l 1.109, diag 1.011, back 1.105, move_turn 0.723 on slow__omni, training track_ratio_mean 0.808 (need >= 0.6 over the last 500 its)
+- overlay PASS: overlay KRABBY_ACTION_BOUND=1.1 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_BOUND_LOSS=0.001 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_BOUND_RAMP=0.0001:0.001:500 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_RATE_W=-0.05 in params/env.yaml
+- overlay PASS: overlay KRABBY_ANCHOR_CKPT=parkour/outputs/omni_plan/phase2/graft/S1_s18_c15/model_19994.pt in params/agent.yaml
+- overlay PASS: overlay KRABBY_ANCHOR_W=1.0 in params/agent.yaml
+- overlay PASS: overlay KRABBY_APEX_W=0.001 in params/env.yaml
+- overlay PASS: overlay KRABBY_BC_BANK=parkour/outputs/omni_plan/phase2/lr/P2R_RSTg_s18/walkstop__omni/seed001/2026-10-10_22-18-27/p2r_stand_bank.npz,parkour/outputs/omni_plan/phase2/lr/P2R_RSTg_s18/suite__omni/seed001/2026-10-10_22-24-03/p2r_stand_bank.npz,parkour/outputs/omni_plan/phase2/lr/P2R_RSTg_s18/field_turn__omni/seed001/2026-10-10_22-38-42/p2r_stand_bank.npz,parkour/outputs/omni_plan/phase2/lr/P2R_RSTg_s18/field_hard__omni/seed001/2026-10-10_22-41-00/p2r_stand_bank.npz,parkour/outputs/omni_plan/phase2/lr/P2R_RSTresg_s18/walkstop__omni/seed001/2026-10-10_22-44-47/p2r_stand_bank.npz,parkour/outputs/omni_plan/phase2/lr/P2R_RSTresg_s18/suite__omni/seed001/2026-10-10_22-47-41/p2r_stand_bank.npz in params/agent.yaml
+- overlay PASS: overlay KRABBY_BC_BATCH=2048 in params/agent.yaml
+- overlay PASS: overlay KRABBY_BC_W=1.0 in params/agent.yaml
+- overlay PASS: overlay KRABBY_CLOCK_W=0.001 in params/env.yaml
+- overlay PASS: overlay KRABBY_ENTROPY_COEF=0.0025 in params/agent.yaml
+- overlay PASS: overlay KRABBY_FIELD_BLOCKS=14:28 in params/env.yaml
+- overlay PASS: overlay KRABBY_FIELD_EDGES=wall in params/env.yaml
+- overlay PASS: overlay KRABBY_FIELD_KINDS=0.4:0.4:0.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_FIELD_PAD_R=1.7 in params/env.yaml
+- overlay PASS: overlay KRABBY_FLAT_TERRAIN_DIFF=0.20:1.0 in params/env.yaml
+- overlay PASS: overlay KRABBY_FLAT_TERRAIN_GEOM=field in params/env.yaml
+- overlay PASS: overlay KRABBY_INIT_STD=0.8 in params/agent.yaml
+- overlay PASS: overlay KRABBY_OMNI_CLOCK_HIDE=1 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_CMD_POOL=stand:0.15,fwd:0.14,side_l:0.09,side_r:0.09,back:0.09,omni:0.14,turn:0.1,fwd_turn:0.06,side_l_turn:0.035,side_r_turn:0.035,omni_turn:0.07 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_DIR_BAND= in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_FACING=0.2:1.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_MIRROR_IMAGES=fa in params/agent.yaml
+- overlay PASS: overlay KRABBY_OMNI_SLOTS=0.15:0.55:0.1:0.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_SPEED_ELLIPSE=0.35:0.35:0.25 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_STAND_OBS=clock in params/env.yaml
+- overlay PASS: overlay KRABBY_PHASEOUT= in params/env.yaml
+- overlay PASS: overlay KRABBY_PPO_HAND_DIAG=1 in params/agent.yaml
+- overlay PASS: overlay KRABBY_RESTANCE=lift=-0.5,rho=1,up_frac=0.5,down_frac=0.4,k_c=2,k_h=1,trim=0.1,eps_c=0.1,eps_air=0.05,tilt_max=0.1,eps_step=0.3 in params/agent.yaml
+- overlay PASS: overlay KRABBY_RSI_FRAC=0 in params/env.yaml
+- overlay PASS: overlay KRABBY_STAND_PRIOR_TARGET=restance in params/agent.yaml
+- overlay PASS: overlay KRABBY_STAND_PRIOR_W=1.0 in params/agent.yaml
+- overlay PASS: overlay KRABBY_STD_PARAM=soft in params/agent.yaml
+- overlay PASS: overlay KRABBY_TERRAIN_PROMOTE=0.7:0.4 in params/env.yaml
+- overlay PASS: overlay KRABBY_YAW_W=0.2 in params/env.yaml
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND_LOSS consumed
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND_RAMP consumed
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND consumed
+- overlay PASS: log: [KNOB] KRABBY_STD_PARAM consumed
+- overlay PASS: log: [KNOB] KRABBY_INIT_STD consumed
+- overlay PASS: log: [KNOB] KRABBY_PPO_HAND_DIAG consumed
+- overlay PASS: log: no PPO-construction field dropped by the runner
+- overlay PASS: log: Mean action_bound printed (the bound loss ran)
+- overlay PASS: log: [KNOB] KRABBY_ANCHOR_W consumed
+- overlay PASS: log: [KNOB] KRABBY_ANCHOR_CKPT consumed
+- overlay PASS: log: [KNOB] KRABBY_STAND_PRIOR_W consumed
+- overlay PASS: log: [KNOB] KRABBY_STAND_PRIOR_TARGET consumed
+- overlay PASS: log: [KNOB] KRABBY_RESTANCE consumed
+- overlay PASS: log: no statue field dropped by the runner
+- overlay PASS: log: Mean anchor printed (the KRABBY_ANCHOR_W loss ran)
+- overlay PASS: log: Mean stand_prior printed (the KRABBY_STAND_PRIOR_W loss ran)
+- overlay PASS: log: Mean restance_nonzero printed (the KRABBY_STAND_PRIOR_TARGET loss ran)
+- overlay PASS: log: [PPO] construction names stand_prior_target=restance
+- overlay PASS: log: [KNOB] KRABBY_BC_W consumed
+- overlay PASS: log: [KNOB] KRABBY_BC_BANK consumed
+- overlay PASS: log: [KNOB] KRABBY_BC_BATCH consumed
+- overlay PASS: log: no BC field dropped by the runner
+- overlay PASS: log: [PPO] construction names bc_coef=1.0
+- overlay PASS: log: [PPO] construction names bc_bank_rows > 0
+- overlay PASS: log: [PPO] construction names bc_batch_size=2048
+- overlay PASS: log: Mean bc printed (the BC term ran)
+- overlay PASS: log: Mean bc_mb0 printed (the BC term ran)
+- floor PASS: no floor at this stage
+
+>>> ENTRY X18:p2r
+
+### X20:p2r — ref:P2__Z2dR1_s18 s18 (reference) — 2026-10-11T11:36:53
+
+- recipe `9f0c1170f37c` on chain `P2__Z2dR1_s18`, base `9f0c1170f37c`, code_sha `14301cd2f2ba`
+- overlay `{'KRABBY_OMNI_CMD_POOL': 'stand:0.15,fwd:0.14,side_l:0.09,side_r:0.09,back:0.09,omni:0.14,turn:0.1,fwd_turn:0.06,side_l_turn:0.035,side_r_turn:0.035,omni_turn:0.07', 'KRABBY_OMNI_SLOTS': '0.15:0.55:0.1:0.2', 'KRABBY_OMNI_DIR_BAND': '', 'KRABBY_OMNI_FACING': '0.2:1.2', 'KRABBY_YAW_W': '0.2', 'KRABBY_CLOCK_W': '0.001', 'KRABBY_APEX_W': '0.001', 'KRABBY_OMNI_CLOCK_HIDE': '1', 'KRABBY_OMNI_MIRROR_IMAGES': 'fa', 'KRABBY_RSI_FRAC': '0', 'KRABBY_OMNI_SPEED_ELLIPSE': '0.35:0.35:0.25', 'KRABBY_ACTION_BOUND_LOSS': '0.001', 'KRABBY_ACTION_BOUND_RAMP': '0.0001:0.001:500', 'KRABBY_ACTION_BOUND': '1.1', 'KRABBY_STD_PARAM': 'soft', 'KRABBY_INIT_STD': '0.8', 'KRABBY_ENTROPY_COEF': '0.0025', 'KRABBY_ACTION_RATE_W': '-0.05', 'KRABBY_PPO_HAND_DIAG': '1', 'KRABBY_PHASEOUT': '', 'KRABBY_FLAT_TERRAIN_GEOM': 'field', 'KRABBY_FIELD_PAD_R': '1.7', 'KRABBY_FIELD_BLOCKS': '14:28', 'KRABBY_FIELD_KINDS': '0.4:0.4:0.2', 'KRABBY_FIELD_EDGES': 'wall', 'KRABBY_FLAT_TERRAIN_DIFF': '0.20:1.0', 'KRABBY_TERRAIN_PROMOTE': '0.7:0.4', 'KRABBY_OMNI_STAND_OBS': 'clock', 'KRABBY_ANCHOR_W': '1.0', 'KRABBY_ANCHOR_CKPT': 'parkour/outputs/omni_plan/phase2/graft/S1_s18_c15/model_19994.pt', 'KRABBY_STAND_PRIOR_W': '1.0', 'KRABBY_STAND_PRIOR_TARGET': 'restance', 'KRABBY_RESTANCE': 'lift=-0.5,rho=1,up_frac=0.5,down_frac=0.4,k_c=2,k_h=1,trim=0.1,eps_c=0.1,eps_air=0.05,tilt_max=0.1,eps_step=0.3', 'KRABBY_OMNI_STAND_MASK': '1', 'KRABBY_BC_W': '1.0', 'KRABBY_BC_BANK': 'parkour/outputs/omni_plan/phase2/lr/P2R_RSTg_s18/walkstop__omni/seed001/2026-10-10_22-18-27/p2r_stand_bank.npz,parkour/outputs/omni_plan/phase2/lr/P2R_RSTg_s18/suite__omni/seed001/2026-10-10_22-24-03/p2r_stand_bank.npz,parkour/outputs/omni_plan/phase2/lr/P2R_RSTg_s18/field_turn__omni/seed001/2026-10-10_22-38-42/p2r_stand_bank.npz,parkour/outputs/omni_plan/phase2/lr/P2R_RSTg_s18/field_hard__omni/seed001/2026-10-10_22-41-00/p2r_stand_bank.npz,parkour/outputs/omni_plan/phase2/lr/P2R_RSTresg_s18/walkstop__omni/seed001/2026-10-10_22-44-47/p2r_stand_bank.npz,parkour/outputs/omni_plan/phase2/lr/P2R_RSTresg_s18/suite__omni/seed001/2026-10-10_22-47-41/p2r_stand_bank.npz,parkour/outputs/omni_plan/phase2/lr/P2R_OBSZ2c_s18/suite__omni/seed001/2026-10-11_02-23-04/p2r_stand_bank.npz', 'KRABBY_BC_BATCH': '2048'}`
+- status **ok** | checkpoint `2026-10-11_09-13-29_seed18_X20_p2r_A15pB/model_24993.pt` | resume `model_19994.pt` | 5000 its | wall 2.27 h
+- smoke fail@2k 0.190 fail@end 0.184 coll@2k -0.002 ep_len@2k 1845.641
+- training translation floor: track_ratio_mean (last 500 its) 0.804 (gate floor 0.6)
+- exposure (ring): reach_edge 0.983 | reach_obst 0.912 | field_frac 0.553 (steps 1023.994) | goals_passed 1.818
+- terrain-promotion telemetry: track_ratio_mean 0.802 (move rows only 0.826) | heading_err_rms_mean 0.210 | block_steps_mean 545.534 | r_max_mean 3.705
+- failure share flat 0.122 | obst 0.236 | campaign-wide 0.167
+- slot fractions (logged): stand 0.151 | move 0.444 | turn 0.068 | move_turn 0.197 | rsi_frac_actual 0.000 | terrain_levels 5.999 | mean ep len 1845.543 | prints 5000
+- slow canary (omni manifest): walking-hold tripod None (gated; by hold: n/a; episode None) | completion None | tracking None | falls None/None | pitch-fwd share None
+- per-direction speed_ratio: fwd None / lat_l None / diag None / back None
+- check PASS: plant is A15+B (params/env.yaml usd path)
+- check PASS: episode_length_s 40 in params
+- check PASS: experiment crab_hex_omni_teacher
+- check PASS: exposure telemetry logged (Metrics/base_parkour/reach_obst_frac)
+- check PASS: gait income telemetry logged (Episode_Reward/reward_clock_schedule)
+- check PASS: mirror-symmetry loss active (Loss/symmetry or mirror)
+- check PASS: terrain-promotion telemetry logged (Metrics/base_parkour/track_ratio_mean)
+- check PASS: yaw-progress reward logged (Episode_Reward/reward_yaw_progress)
+- check PASS: yaw-progress telemetry logged (Metrics/base_velocity/yaw_progress)
+- check PASS: omni parkour class (OmniParkourEvent) in params/env.yaml
+- check PASS: omni reset func (reset_root_state_ring) in params/env.yaml
+- check PASS: omni command class (CrabHexOmniCommand) in params/env.yaml
+- check PASS: omni obs func (CrabHexOmniParkourObservations) in params/env.yaml
+- check PASS: field generator installed (omni_field_sparse/omni_field_dense sub-terrains, no omni_ring_*) in params/env.yaml
+- check FAIL: omni RSI bank path (rsi_bank_omni.npz) in params/env.yaml
+- suite trained categories: decisive stand, fwd, side, back, diag, turn, move_turn
+- suite stand: n 100 surv 1.000 drift 0.035 [decisive]
+- suite fwd: n 100 surv 1.000 ratio 1.056 tripod 0.735 [decisive]
+- suite side: n 200 surv 1.000 ratio 1.058 tripod 0.748 (l: surv 1.000 ratio 1.103 tripod 0.764; r: surv 1.000 ratio 1.037 tripod 0.737) [decisive]
+- suite back: n 100 surv 1.000 ratio 1.082 tripod 0.727 [decisive]
+- suite diag: n 100 surv 1.000 ratio 1.018 tripod 0.755 [decisive]
+- suite turn: n 200 surv 1.000 closed 0.963 progress 0.161 (l: surv 1.000 closed 0.963 progress 0.158; r: surv 1.000 closed 0.964 progress 0.163) [decisive]
+- suite move_turn: n 200 surv 1.000 closed 0.738 progress 0.096 ratio 0.794 (l: surv 1.000 closed 0.729 progress 0.095 ratio 0.723; r: surv 1.000 closed 0.743 progress 0.097 ratio 0.847) [decisive]
+- WATCH gate_1c: PASS -- formation gate passed — walking-hold tripod 0.697 (by hold: back 0.727, diag 0.755, fwd 0.735, lat_l 0.764, lat_r 0.737, move_turn 0.721, move_turn_r 0.697, settle 0.000, stand 0.846, turn_l90 0.807, turn_r90 0.772), completion 1.000, yaw-progress rate turn_l90 0.158, turn_r90 0.163 rad/s (net turn_l90 0.126, turn_r90 0.126), per-direction speed_ratio lat_l 1.103, diag 1.018, back 1.082, move_turn 0.723 on slow__omni, training track_ratio_mean 0.804 (need >= 0.6 over the last 500 its)
+- overlay PASS: overlay KRABBY_ACTION_BOUND=1.1 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_BOUND_LOSS=0.001 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_BOUND_RAMP=0.0001:0.001:500 in params/agent.yaml
+- overlay PASS: overlay KRABBY_ACTION_RATE_W=-0.05 in params/env.yaml
+- overlay PASS: overlay KRABBY_ANCHOR_CKPT=parkour/outputs/omni_plan/phase2/graft/S1_s18_c15/model_19994.pt in params/agent.yaml
+- overlay PASS: overlay KRABBY_ANCHOR_W=1.0 in params/agent.yaml
+- overlay PASS: overlay KRABBY_APEX_W=0.001 in params/env.yaml
+- overlay PASS: overlay KRABBY_BC_BANK=parkour/outputs/omni_plan/phase2/lr/P2R_RSTg_s18/walkstop__omni/seed001/2026-10-10_22-18-27/p2r_stand_bank.npz,parkour/outputs/omni_plan/phase2/lr/P2R_RSTg_s18/suite__omni/seed001/2026-10-10_22-24-03/p2r_stand_bank.npz,parkour/outputs/omni_plan/phase2/lr/P2R_RSTg_s18/field_turn__omni/seed001/2026-10-10_22-38-42/p2r_stand_bank.npz,parkour/outputs/omni_plan/phase2/lr/P2R_RSTg_s18/field_hard__omni/seed001/2026-10-10_22-41-00/p2r_stand_bank.npz,parkour/outputs/omni_plan/phase2/lr/P2R_RSTresg_s18/walkstop__omni/seed001/2026-10-10_22-44-47/p2r_stand_bank.npz,parkour/outputs/omni_plan/phase2/lr/P2R_RSTresg_s18/suite__omni/seed001/2026-10-10_22-47-41/p2r_stand_bank.npz,parkour/outputs/omni_plan/phase2/lr/P2R_OBSZ2c_s18/suite__omni/seed001/2026-10-11_02-23-04/p2r_stand_bank.npz in params/agent.yaml
+- overlay PASS: overlay KRABBY_BC_BATCH=2048 in params/agent.yaml
+- overlay PASS: overlay KRABBY_BC_W=1.0 in params/agent.yaml
+- overlay PASS: overlay KRABBY_CLOCK_W=0.001 in params/env.yaml
+- overlay PASS: overlay KRABBY_ENTROPY_COEF=0.0025 in params/agent.yaml
+- overlay PASS: overlay KRABBY_FIELD_BLOCKS=14:28 in params/env.yaml
+- overlay PASS: overlay KRABBY_FIELD_EDGES=wall in params/env.yaml
+- overlay PASS: overlay KRABBY_FIELD_KINDS=0.4:0.4:0.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_FIELD_PAD_R=1.7 in params/env.yaml
+- overlay PASS: overlay KRABBY_FLAT_TERRAIN_DIFF=0.20:1.0 in params/env.yaml
+- overlay PASS: overlay KRABBY_FLAT_TERRAIN_GEOM=field in params/env.yaml
+- overlay PASS: overlay KRABBY_INIT_STD=0.8 in params/agent.yaml
+- overlay PASS: overlay KRABBY_OMNI_CLOCK_HIDE=1 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_CMD_POOL=stand:0.15,fwd:0.14,side_l:0.09,side_r:0.09,back:0.09,omni:0.14,turn:0.1,fwd_turn:0.06,side_l_turn:0.035,side_r_turn:0.035,omni_turn:0.07 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_DIR_BAND= in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_FACING=0.2:1.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_MIRROR_IMAGES=fa in params/agent.yaml
+- overlay PASS: overlay KRABBY_OMNI_SLOTS=0.15:0.55:0.1:0.2 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_SPEED_ELLIPSE=0.35:0.35:0.25 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_STAND_MASK=1 in params/env.yaml
+- overlay PASS: overlay KRABBY_OMNI_STAND_OBS=clock in params/env.yaml
+- overlay PASS: overlay KRABBY_PHASEOUT= in params/env.yaml
+- overlay PASS: overlay KRABBY_PPO_HAND_DIAG=1 in params/agent.yaml
+- overlay PASS: overlay KRABBY_RESTANCE=lift=-0.5,rho=1,up_frac=0.5,down_frac=0.4,k_c=2,k_h=1,trim=0.1,eps_c=0.1,eps_air=0.05,tilt_max=0.1,eps_step=0.3 in params/agent.yaml
+- overlay PASS: overlay KRABBY_RSI_FRAC=0 in params/env.yaml
+- overlay PASS: overlay KRABBY_STAND_PRIOR_TARGET=restance in params/agent.yaml
+- overlay PASS: overlay KRABBY_STAND_PRIOR_W=1.0 in params/agent.yaml
+- overlay PASS: overlay KRABBY_STD_PARAM=soft in params/agent.yaml
+- overlay PASS: overlay KRABBY_TERRAIN_PROMOTE=0.7:0.4 in params/env.yaml
+- overlay PASS: overlay KRABBY_YAW_W=0.2 in params/env.yaml
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND_LOSS consumed
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND_RAMP consumed
+- overlay PASS: log: [KNOB] KRABBY_ACTION_BOUND consumed
+- overlay PASS: log: [KNOB] KRABBY_STD_PARAM consumed
+- overlay PASS: log: [KNOB] KRABBY_INIT_STD consumed
+- overlay PASS: log: [KNOB] KRABBY_PPO_HAND_DIAG consumed
+- overlay PASS: log: no PPO-construction field dropped by the runner
+- overlay PASS: log: Mean action_bound printed (the bound loss ran)
+- overlay PASS: log: [KNOB] KRABBY_ANCHOR_W consumed
+- overlay PASS: log: [KNOB] KRABBY_ANCHOR_CKPT consumed
+- overlay PASS: log: [KNOB] KRABBY_STAND_PRIOR_W consumed
+- overlay PASS: log: [KNOB] KRABBY_STAND_PRIOR_TARGET consumed
+- overlay PASS: log: [KNOB] KRABBY_RESTANCE consumed
+- overlay PASS: log: [KNOB] KRABBY_OMNI_STAND_MASK consumed
+- overlay PASS: log: no statue field dropped by the runner
+- overlay PASS: log: Mean anchor printed (the KRABBY_ANCHOR_W loss ran)
+- overlay PASS: log: Mean stand_prior printed (the KRABBY_STAND_PRIOR_W loss ran)
+- overlay PASS: log: Mean restance_nonzero printed (the KRABBY_STAND_PRIOR_TARGET loss ran)
+- overlay PASS: log: [PPO] construction names stand_prior_target=restance
+- overlay PASS: log: [KNOB] KRABBY_BC_W consumed
+- overlay PASS: log: [KNOB] KRABBY_BC_BANK consumed
+- overlay PASS: log: [KNOB] KRABBY_BC_BATCH consumed
+- overlay PASS: log: no BC field dropped by the runner
+- overlay PASS: log: [PPO] construction names bc_coef=1.0
+- overlay PASS: log: [PPO] construction names bc_bank_rows > 0
+- overlay PASS: log: [PPO] construction names bc_batch_size=2048
+- overlay PASS: log: Mean bc printed (the BC term ran)
+- overlay PASS: log: Mean bc_mb0 printed (the BC term ran)
+- overlay PASS: log: [PPO] construction names bc_stand_mask=True
+- floor PASS: no floor at this stage
+
+>>> ENTRY X20:p2r
+

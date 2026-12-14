@@ -6,9 +6,24 @@
     "X03:c3": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-09-19_18-15-09_seed3_X03_c3_A15pB/model_2997.pt",
     "X03:c4": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-09-19_18-39-10_seed3_X03_c4_A15pB/model_4496.pt",
     "X04:c1": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-09-19_19-19-10_seed3_X04_c1_A15pB/model_999.pt",
-    "X04:c2": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-09-19_19-47-11_seed3_X04_c2_A15pB/model_1998.pt"
+    "X04:c2": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-09-19_19-47-11_seed3_X04_c2_A15pB/model_1998.pt",
+    "X05:1c": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-09-21_23-29-27_seed3_X05_1c_A15pB_c/model_7999.pt",
+    "X03:c5": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-09-21_19-11-53_seed3_X03_c5_A15pB/model_5995.pt",
+    "X03:c6": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-09-21_19-47-54_seed3_X03_c6_A15pB/model_7994.pt",
+    "X04:c3": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-09-21_20-41-25_seed3_X04_c3_A15pB/model_2997.pt",
+    "X04:c4": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-09-21_21-07-25_seed3_X04_c4_A15pB/model_4496.pt",
+    "X04:c5": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-09-21_21-57-56_seed3_X04_c5_A15pB/model_5995.pt",
+    "X04:c6": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-09-21_22-33-56_seed3_X04_c6_A15pB/model_7994.pt",
+    "X06:1c": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-09-22_02-37-01_seed3_X06_1c_A15pB/model_7999.pt",
+    "X08:t3": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-09-22_09-10-29_seed3_X08_t3_A15pB/model_2999.pt",
+    "X08:c4": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-09-22_10-32-02_seed3_X08_c4_A15pB/model_4498.pt",
+    "X08:c5": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-09-22_11-22-06_seed3_X08_c5_A15pB/model_5997.pt",
+    "X08:c6": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-09-22_11-58-07_seed3_X08_c6_A15pB/model_7996.pt",
+    "X09:t3": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-09-22_15-37-55_seed3_X09_t3_A15pB/model_2999.pt",
+    "X09:m2": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-09-22_16-54-58_seed3_X09_m2_A15pB/model_7998.pt"
   },
   "seed2": {
-    "X02:1c": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-09-19_14-16-00_seed2_X02_1c_A15pB/model_7999.pt"
+    "X02:1c": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-09-19_14-16-00_seed2_X02_1c_A15pB/model_7999.pt",
+    "X07:1c": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-09-22_08-16-57_seed2_X07_1c_A15pB_c/model_7999.pt"
   }
 }
