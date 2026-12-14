@@ -42,6 +42,7 @@ class FleetConfig:
     ci_github_actions_role_arn: str = ""
     deploy_hosted_zone_name: str = ""
     deploy_github_owner: str = ""
+    deploy_github_owner_id: str = ""
     deploy_github_repo: str = ""
     deploy_github_branch: str = ""
     deploy_github_oidc_provider_arn: str = ""
@@ -60,6 +61,7 @@ class FleetConfig:
             "domainName": self.domain,
             "hostedZoneName": self.deploy_hosted_zone_name,
             "githubOwner": self.deploy_github_owner,
+            "githubOwnerId": self.deploy_github_owner_id,
             "githubRepo": self.deploy_github_repo,
             "githubBranch": self.deploy_github_branch,
             "githubOidcProviderArn": self.deploy_github_oidc_provider_arn,
@@ -96,6 +98,7 @@ class FleetConfig:
         if self.deploy_hosted_zone_name:
             out["FLEET_CDK_HOSTED_ZONE_NAME"] = self.deploy_hosted_zone_name
             out["FLEET_CDK_GITHUB_OWNER"] = self.deploy_github_owner
+            out["FLEET_CDK_GITHUB_OWNER_ID"] = self.deploy_github_owner_id
             out["FLEET_CDK_GITHUB_REPO"] = self.deploy_github_repo
             out["FLEET_CDK_GITHUB_BRANCH"] = self.deploy_github_branch
             out["FLEET_CDK_GITHUB_OIDC_PROVIDER_ARN"] = (
@@ -183,6 +186,7 @@ def load_fleet_config(path: Path | None = None) -> FleetConfig:
     ci_github_actions_role_arn = _optional_str(raw, "ci", "github_actions_role_arn")
     deploy_hosted_zone_name = _optional_str(raw, "deploy", "hosted_zone_name")
     deploy_github_owner = _optional_str(raw, "deploy", "github_owner")
+    deploy_github_owner_id = _optional_str(raw, "deploy", "github_owner_id")
     deploy_github_repo = _optional_str(raw, "deploy", "github_repo")
     deploy_github_branch = _optional_str(raw, "deploy", "github_branch")
     deploy_github_oidc_provider_arn = _optional_str(
@@ -206,6 +210,7 @@ def load_fleet_config(path: Path | None = None) -> FleetConfig:
         ci_github_actions_role_arn=ci_github_actions_role_arn,
         deploy_hosted_zone_name=deploy_hosted_zone_name,
         deploy_github_owner=deploy_github_owner,
+        deploy_github_owner_id=deploy_github_owner_id,
         deploy_github_repo=deploy_github_repo,
         deploy_github_branch=deploy_github_branch,
         deploy_github_oidc_provider_arn=deploy_github_oidc_provider_arn,

@@ -55,6 +55,7 @@ jobs:
             FLEET_CDK_DOMAIN_NAME \
             FLEET_CDK_HOSTED_ZONE_NAME \
             FLEET_CDK_GITHUB_OWNER \
+            FLEET_CDK_GITHUB_OWNER_ID \
             FLEET_CDK_GITHUB_REPO \
             FLEET_CDK_GITHUB_BRANCH \
             FLEET_CDK_GITHUB_OIDC_PROVIDER_ARN \
@@ -92,6 +93,7 @@ jobs:
             -c "domainName=${FLEET_CDK_DOMAIN_NAME}" \
             -c "hostedZoneName=${FLEET_CDK_HOSTED_ZONE_NAME}" \
             -c "githubOwner=${FLEET_CDK_GITHUB_OWNER}" \
+            -c "githubOwnerId=${FLEET_CDK_GITHUB_OWNER_ID}" \
             -c "githubRepo=${FLEET_CDK_GITHUB_REPO}" \
             -c "githubBranch=${FLEET_CDK_GITHUB_BRANCH}" \
             -c "githubOidcProviderArn=${FLEET_CDK_GITHUB_OIDC_PROVIDER_ARN}" \
@@ -108,6 +110,7 @@ jobs:
             -c "domainName=${FLEET_CDK_DOMAIN_NAME}" \
             -c "hostedZoneName=${FLEET_CDK_HOSTED_ZONE_NAME}" \
             -c "githubOwner=${FLEET_CDK_GITHUB_OWNER}" \
+            -c "githubOwnerId=${FLEET_CDK_GITHUB_OWNER_ID}" \
             -c "githubRepo=${FLEET_CDK_GITHUB_REPO}" \
             -c "githubBranch=${FLEET_CDK_GITHUB_BRANCH}" \
             -c "githubOidcProviderArn=${FLEET_CDK_GITHUB_OIDC_PROVIDER_ARN}" \
@@ -155,6 +158,7 @@ jobs:
             -c "domainName=${FLEET_CDK_DOMAIN_NAME}" \
             -c "hostedZoneName=${FLEET_CDK_HOSTED_ZONE_NAME}" \
             -c "githubOwner=${FLEET_CDK_GITHUB_OWNER}" \
+            -c "githubOwnerId=${FLEET_CDK_GITHUB_OWNER_ID}" \
             -c "githubRepo=${FLEET_CDK_GITHUB_REPO}" \
             -c "githubBranch=${FLEET_CDK_GITHUB_BRANCH}" \
             -c "githubOidcProviderArn=${FLEET_CDK_GITHUB_OIDC_PROVIDER_ARN}" \
