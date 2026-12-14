@@ -35,6 +35,9 @@ agent, point it at this file. The model is trunk-based development with
   leaves `main` working. Say when the flag can be removed.
 - **Replacing something in use:** put an interface over the old code, build the
   new code behind it over several PRs, switch, then delete the old code.
+- **Long training runs:** a branch may stay open while it waits on GPU time. The
+  day or two counts development, not run time, and the branch takes no new work
+  while it waits. Merge `main` in as usual.
 
 ## Recommended: AI-led review
 
@@ -48,3 +51,11 @@ write most of the code ([continuous review](https://trunkbaseddevelopment.com/co
 - The author fixes the defects, then reviews the intent and the decisions, and
   settles any disagreement with the reviewer. It adds no human approval step.
 - It doesn't replace CI or tests.
+
+## Recommended: experiment records
+
+Also not part of the team agreement. A failed or abandoned run's code never
+merges, so without a record nobody knows it was tried. When a training run,
+sweep or eval ends, kept or not, land a short record on `main`: the question,
+what ran (commit, config, command), the result, and what not to repeat. Use the
+task's `experiments/` folder ([docs/FOLDER_LAYOUT.md](docs/FOLDER_LAYOUT.md#experiments-and-the-keep-set)).
