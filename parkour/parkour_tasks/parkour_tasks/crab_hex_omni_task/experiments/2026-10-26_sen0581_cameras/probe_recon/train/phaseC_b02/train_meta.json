@@ -1,0 +1,286 @@
+{
+ "tool": "s81_recon_train.py",
+ "started_utc": "2026-10-27T13:15:17.034108+00:00",
+ "argv": [
+  "s81_recon_train.py",
+  "--data",
+  "runs/phaseC",
+  "--out",
+  "train/phaseC_b02",
+  "--rigs",
+  "R_S2_E1",
+  "--seeds",
+  "",
+  "--zero-seeds",
+  "1,2",
+  "--shuffle-seeds",
+  "1,2",
+  "--res-seeds",
+  "",
+  "--loss-beta",
+  "0.2"
+ ],
+ "args": {
+  "data": "runs/phaseC",
+  "out": "train/phaseC_b02",
+  "rigs": "R_S2_E1",
+  "rows": null,
+  "seeds": "",
+  "zero_seeds": "1,2",
+  "shuffle_seeds": "1,2",
+  "res_rig": null,
+  "res_seeds": "",
+  "pilot": false,
+  "device": "cuda",
+  "max_epochs": 40,
+  "min_epochs": 40,
+  "patience": 4,
+  "batch": 256,
+  "micro_batch": 64,
+  "eval_batch": 128,
+  "lr": 0.002,
+  "lr_sched": "onecycle",
+  "pct_start": 0.1,
+  "loss_beta": 0.2,
+  "input_norm": "centred",
+  "feat_norm": "ln",
+  "gpu_mem_frac": 0.0,
+  "latent": 32,
+  "scan_weight": 0.5,
+  "max_minutes": 0.0,
+  "max_train_samples": 0,
+  "only": null,
+  "force": false,
+  "skip_test": false
+ },
+ "rows": [
+  "field_hard",
+  "holes",
+  "hraise",
+  "hwalkstop",
+  "suite"
+ ],
+ "row_reports": [
+  {
+   "samples": 17052,
+   "align_mismatch": 0,
+   "beyond_raw": 0,
+   "invalid_step": 2,
+   "cat_neg": 0,
+   "suite": false,
+   "waves_with_samples": [
+    0
+   ],
+   "kept": 17050,
+   "episodes": 100,
+   "gt_zref_vs_raw_terrain_z": {
+    "max_abs_m": 9.5367431640625e-07,
+    "median_abs_m": 2.384185791015625e-07
+   },
+   "ring_nan_frac": 0.0,
+   "row": "field_hard",
+   "stamp": "runs/phaseC/field_hard/field_hard__omni/seed001/2026-10-27_10-22-38",
+   "parts": 12,
+   "samples_raw": 17052,
+   "bytes": 2619157104,
+   "meta": "runs/phaseC/field_hard/recon/recon_meta.json"
+  },
+  {
+   "samples": 15232,
+   "align_mismatch": 0,
+   "beyond_raw": 0,
+   "invalid_step": 11,
+   "cat_neg": 0,
+   "suite": false,
+   "waves_with_samples": [
+    0
+   ],
+   "kept": 15221,
+   "episodes": 100,
+   "gt_zref_vs_raw_terrain_z": {
+    "max_abs_m": 9.5367431640625e-07,
+    "median_abs_m": 2.384185791015625e-07
+   },
+   "ring_nan_frac": 0.0,
+   "row": "holes",
+   "stamp": "runs/phaseC/holes/holes__omni/seed001/2026-10-27_10-07-56",
+   "parts": 11,
+   "samples_raw": 15232,
+   "bytes": 2339609208,
+   "meta": "runs/phaseC/holes/recon/recon_meta.json"
+  },
+  {
+   "samples": 11850,
+   "align_mismatch": 0,
+   "beyond_raw": 0,
+   "invalid_step": 0,
+   "cat_neg": 0,
+   "suite": false,
+   "waves_with_samples": [
+    0
+   ],
+   "kept": 11850,
+   "episodes": 50,
+   "gt_zref_vs_raw_terrain_z": {
+    "max_abs_m": 9.5367431640625e-07,
+    "median_abs_m": 2.384185791015625e-07
+   },
+   "ring_nan_frac": 0.0,
+   "row": "hraise",
+   "stamp": "runs/phaseC/hraise/hraise__omni/seed001/2026-10-27_11-19-48",
+   "parts": 8,
+   "samples_raw": 11850,
+   "bytes": 1820138008,
+   "meta": "runs/phaseC/hraise/recon/recon_meta.json"
+  },
+  {
+   "samples": 18600,
+   "align_mismatch": 0,
+   "beyond_raw": 0,
+   "invalid_step": 0,
+   "cat_neg": 0,
+   "suite": false,
+   "waves_with_samples": [
+    0
+   ],
+   "kept": 18600,
+   "episodes": 50,
+   "gt_zref_vs_raw_terrain_z": {
+    "max_abs_m": 9.5367431640625e-07,
+    "median_abs_m": 2.384185791015625e-07
+   },
+   "ring_nan_frac": 0.0,
+   "row": "hwalkstop",
+   "stamp": "runs/phaseC/hwalkstop/hwalkstop__omni/seed001/2026-10-27_10-49-40",
+   "parts": 13,
+   "samples_raw": 18600,
+   "bytes": 2856926888,
+   "meta": "runs/phaseC/hwalkstop/recon/recon_meta.json"
+  },
+  {
+   "samples": 18500,
+   "align_mismatch": 0,
+   "beyond_raw": 0,
+   "invalid_step": 0,
+   "cat_neg": 0,
+   "suite": true,
+   "waves_with_samples": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "kept": 18500,
+   "episodes": 500,
+   "gt_zref_vs_raw_terrain_z": {
+    "max_abs_m": 9.5367431640625e-07,
+    "median_abs_m": 2.384185791015625e-07
+   },
+   "ring_nan_frac": 0.0,
+   "row": "suite",
+   "stamp": "runs/phaseC/suite/suite__omni/seed001/2026-10-27_10-13-21",
+   "parts": 20,
+   "samples_raw": 18500,
+   "bytes": 2841589520,
+   "meta": "runs/phaseC/suite/recon/recon_meta.json"
+  }
+ ],
+ "plan": [
+  "ZERO__100__s1",
+  "ZERO__100__s2",
+  "SHUF__100__s1",
+  "SHUF__100__s2"
+ ],
+ "n_samples": 81221,
+ "split_counts": {
+  "train": 50873,
+  "val": 6413,
+  "test": 23935
+ },
+ "split_episodes": {
+  "field_hard": {
+   "train": 60,
+   "test": 30,
+   "val": 10
+  },
+  "holes": {
+   "train": 66,
+   "test": 25,
+   "val": 9
+  },
+  "hraise": {
+   "test": 14,
+   "train": 33,
+   "val": 3
+  },
+  "hwalkstop": {
+   "train": 32,
+   "test": 15,
+   "val": 3
+  },
+  "suite": {
+   "test": 150,
+   "train": 303,
+   "val": 47
+  }
+ },
+ "rig_cameras": {
+  "R_S2_E1": [
+   "S2|hwleft|t20|p60",
+   "S2|hwright|t20|p60",
+   "E1|hwfront|t0|p60",
+   "E1|hwrear|t0|p60"
+  ]
+ },
+ "device": "cuda",
+ "sha256": {
+  "trainer": "42238fee3af848782c535a023cd51762398fb145052b3716a38b835b4da9f854",
+  "recon_lib": "26e25497411d01f907dfa1150ad153bd836265a6cac48a1e47958b0b670d3425"
+ },
+ "ended_utc": "2026-10-27T13:37:54.200162+00:00",
+ "nets": {
+  "ZERO__100__s1": {
+   "best_epoch": 24,
+   "best_val_ring_mae_m": 0.011898112654235186,
+   "best_val_hazard_mae_m": 0.12854620590588905,
+   "test_ring_mae_m_mean": 0.011687579489593149,
+   "epochs_run": 40,
+   "wall_s": 54.701998472213745,
+   "n_params": 4053528
+  },
+  "ZERO__100__s2": {
+   "best_epoch": 30,
+   "best_val_ring_mae_m": 0.011875669869329537,
+   "best_val_hazard_mae_m": 0.12771964910223058,
+   "test_ring_mae_m_mean": 0.011687905169337234,
+   "epochs_run": 40,
+   "wall_s": 55.31034708023071,
+   "n_params": 4053528
+  },
+  "SHUF__100__s1": {
+   "best_epoch": 11,
+   "best_val_ring_mae_m": 0.011940715525062979,
+   "best_val_hazard_mae_m": 0.13343055055707068,
+   "test_ring_mae_m_mean": 0.011797148054339675,
+   "epochs_run": 40,
+   "wall_s": 621.174243927002,
+   "n_params": 4053528
+  },
+  "SHUF__100__s2": {
+   "best_epoch": 7,
+   "best_val_ring_mae_m": 0.01195260640174903,
+   "best_val_hazard_mae_m": 0.13392647273664848,
+   "test_ring_mae_m_mean": 0.011856374167849928,
+   "epochs_run": 40,
+   "wall_s": 621.4467840194702,
+   "n_params": 4053528
+  }
+ },
+ "complete": true
+}

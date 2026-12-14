@@ -1,0 +1,9 @@
+S81P8ROW shake_on start (launcher harness, stride 1, cadence 5, cameras step8)
+S81P8ROW shake_on rc=0 stamp=/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-26_sen0581_cameras/probe_isaac/runs/shake_on/s81shake__omni/seed001/2026-10-27_07-48-20 wall=65s log=/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-26_sen0581_cameras/probe_isaac/runs/shake_on/shake_on.log
+S81P8ROW shake_off start (launcher harness, stride 1, cadence 5, cameras none)
+S81P8ROW shake_off rc=0 stamp=/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-26_sen0581_cameras/probe_isaac/runs/shake_off/s81shake__omni/seed001/2026-10-27_07-49-24 wall=34s log=/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-26_sen0581_cameras/probe_isaac/runs/shake_off/shake_off.log
+S81P8ROW shake_stand start (launcher sh, stride 1, cadence 5, cameras step8)
+S81P8ROW shake_stand rc=8 stamp= wall=11s log=/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-26_sen0581_cameras/probe_isaac/runs/shake_stand/shake_stand.log
+S81P8 rollout neutrality (shake_on vs shake_off) rc=0 -> results/rollout_neutrality_shake.json
+S81P8 reader rc=0 rows=[ shake_on] -> results/summary.md (log runs/reader.log)
+S81P8 END rc=1 done=[shake_on shake_off] failed=[shake_stand]

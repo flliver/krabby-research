@@ -1,0 +1,2 @@
+EARLY_READ it=3000 verdict=RECORD_NOTIFY json=/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-28_site_teacher/results/step8/early_3000.json
+EARLY_READ it=6000 verdict=RECORD_NOTIFY json=/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-28_site_teacher/results/step8/early_6000.json

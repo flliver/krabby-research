@@ -1,0 +1,37 @@
+{
+ "field_hard@1": {
+  "stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/site_teacher/preflight/PF/lr/T4PF_p2a/field_hard__omni/seed001/2026-10-29_10-38-41",
+  "job": {
+   "key": "field_hard@1",
+   "row": "field_hard@1",
+   "family": "field_hard",
+   "es": 1,
+   "name": "T4PF_p2a",
+   "ckpt": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-29_06-26-41_seed19_X03_p2a_A15pB/model_147.pt",
+   "env_file": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-28_site_teacher/chain/preflight/PF/envs/p2a.field_hard.env",
+   "level_file": null,
+   "manifest": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-07_omni_phase2/scenarios_p2.yaml",
+   "scenario": "field_hard__omni",
+   "args": [],
+   "strip": [
+    "KRABBY_SITE_GROUND_COMBINE",
+    "KRABBY_SITE_FOOT_FRICTION",
+    "KRABBY_SITE_FOOT_DYN_RATIO",
+    "KRABBY_SITE_FOOT_RESTITUTION",
+    "KRABBY_SITE_ACTION_DELAY",
+    "KRABBY_SITE_PROP_NOISE",
+    "KRABBY_SITE_ROD_SCALE",
+    "KRABBY_SITE_CAM_SCALE",
+    "KRABBY_SITE_PROMOTE",
+    "KRABBY_SITE_CRASH_N",
+    "KRABBY_SITE_VOID_W",
+    "KRABBY_SITE_EDGE_W",
+    "KRABBY_SITE_BLOCKER_W",
+    "KRABBY_SITE_SLACK",
+    "KRABBY_SITE_IMPACT"
+   ],
+   "level": null
+  },
+  "at": "2026-10-29T06:39:34"
+ }
+}

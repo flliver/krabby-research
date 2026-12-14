@@ -1,0 +1,365 @@
+{
+ "aggregate": {
+  "cams_homed_end": 2,
+  "fail_reasons": [
+   "episode 100 steps < the 150-step window"
+  ],
+  "falls": 0,
+  "falls_hip_contact": 0,
+  "falls_per100": 0.0,
+  "falls_tilt": 0,
+  "feet4_share": {
+   "max": null,
+   "mean": null,
+   "median": null,
+   "min": null,
+   "n": 0,
+   "p90": null
+  },
+  "feet5_share": {
+   "max": null,
+   "mean": null,
+   "median": null,
+   "min": null,
+   "n": 0,
+   "p90": null
+  },
+  "feet6_share": {
+   "max": null,
+   "mean": null,
+   "median": null,
+   "min": null,
+   "n": 0,
+   "p90": null
+  },
+  "fell_off_table": 0,
+  "h_cmd_m": {
+   "max": 1.2457500000000001,
+   "mean": 1.1455000000000002,
+   "median": 1.1455000000000002,
+   "min": 1.04525,
+   "n": 2,
+   "p90": 1.2457500000000001
+  },
+  "h_err_window_median_m": {
+   "max": 0.4364482461611431,
+   "mean": 0.3345822996695837,
+   "median": 0.3345822996695837,
+   "min": 0.2327163531780243,
+   "n": 2,
+   "p90": 0.4364482461611431
+  },
+  "h_err_window_p90_m": {
+   "max": 0.43896654240290334,
+   "mean": 0.33727337586879735,
+   "median": 0.33727337586879735,
+   "min": 0.23558020933469137,
+   "n": 2,
+   "p90": 0.43896654240290334
+  },
+  "hip_contact_pre_arm_envs": 0,
+  "homed": 2,
+  "homed_share": 1.0,
+  "lift_off_s": {
+   "max": 1.5,
+   "mean": 1.47,
+   "median": 1.47,
+   "min": 1.44,
+   "n": 2,
+   "p90": 1.5
+  },
+  "limiter_arrived_before_window": 0,
+  "max_tilt_rad": {
+   "max": 0.02278549797204322,
+   "mean": 0.01827436491687023,
+   "median": 0.01827436491687023,
+   "min": 0.013763231861697242,
+   "n": 2,
+   "p90": 0.02278549797204322
+  },
+  "n_envs": 2,
+  "n_fail_rise_only": 0,
+  "n_stood": 0,
+  "n_stood_5down": 0,
+  "n_stood_6down": 0,
+  "rise_corner_min_window_m": {
+   "max": -0.005012929439544678,
+   "mean": -0.005193948745727539,
+   "median": -0.005193948745727539,
+   "min": -0.0053749680519104,
+   "n": 2,
+   "p90": -0.005012929439544678
+  },
+  "rise_min_window_m": {
+   "max": -0.005000650882720947,
+   "mean": -0.005000710487365723,
+   "median": -0.005000710487365723,
+   "min": -0.005000770092010498,
+   "n": 2,
+   "p90": -0.005000650882720947
+  },
+  "rise_share": {
+   "max": null,
+   "mean": null,
+   "median": null,
+   "min": null,
+   "n": 0,
+   "p90": null
+  },
+  "settled": 2,
+  "stood_share": 0.0,
+  "terminated": 0,
+  "within_2cm_first_s": {
+   "max": null,
+   "mean": null,
+   "median": null,
+   "min": null,
+   "n": 0,
+   "p90": null
+  }
+ },
+ "kind": "sh_table_cell",
+ "meta": {
+  "cell": "table_0p635__knee_folded",
+  "controller": "stand_net",
+  "crab_failure": {
+   "contact_force_threshold": 500.0,
+   "hip_body_names": [
+    ".*_Hip"
+   ],
+   "limit_angle": 0.5,
+   "sensor": "contact_forces"
+  },
+  "dt": 0.02,
+  "envs_per_cell": 2,
+  "episode_s": 2.0,
+  "gated": true,
+  "jitter": true,
+  "job_summary": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-26_sen0581_cameras/probe_floor/runs/shakedown/c_s1/sht/stats_stand_net_s1_summary.json",
+  "k3_episode_s": 16.0,
+  "kind": "sh_table_cell",
+  "label": "SH_T4F19_floor",
+  "mp4": null,
+  "plan_sha256": "69ddd2e2885a1df8837963c5adc9dfc3b1f847eed7d44c73ab4fd53938e573f2",
+  "pose": "knee_folded",
+  "r_knob": "lift=-0.5,rho=1,up_frac=0.5,down_frac=0.4,k_c=2,k_h=1,trim=0.1,eps_c=0.1,eps_air=0.05,tilt_max=0.1,eps_step=0.3",
+  "residual_deadband": 0.25,
+  "seed": 1,
+  "smoke": true,
+  "stand_mask": 1,
+  "stand_sha256": "c12692343fcc31d114ee69b56f59c4879c4969f03414832d4a6a3edbbfe55927",
+  "start": "table",
+  "steps": 100,
+  "surface": "table_0p635",
+  "top_m": 0.635,
+  "trace_sha256": "09955e4704c23a2be5e019e65cd5449aba0f84311f0d8e7fa146096ffae14f38",
+  "video": false
+ },
+ "per_env": [
+  {
+   "cam_max_last5_rad": 0.0255281925201416,
+   "cams_homed_end": true,
+   "cell": "table_0p635__knee_folded",
+   "clauses": {
+    "feet4": false,
+    "h_tol": false,
+    "no_fall": true,
+    "not_terminated": true,
+    "rise": false
+   },
+   "env": 0,
+   "fall": false,
+   "fall_hip_contact": false,
+   "fall_tilt": false,
+   "fell_off_table": false,
+   "final_feet_on_floor": 5,
+   "final_root_z_m": 0.9061810970306396,
+   "final_table_frame_xy_m": [
+    -0.011709213256835938,
+    0.008087158203125
+   ],
+   "floor_reference_z": 0.0187225341796875,
+   "h_cmd_m": 1.2457500000000001,
+   "h_err_window_max_m": 0.4415513176918031,
+   "h_err_window_median_m": 0.4364482461611431,
+   "h_err_window_p90_m": 0.43896654240290334,
+   "h_init": 0.8189558784166971,
+   "h_meas_end_m": 0.8993160724639893,
+   "hip_contact_armed_s": 0.02,
+   "hip_contact_pre_arm_steps": 0,
+   "hip_force_armed_max_n": 0.0,
+   "hip_force_pre_arm_max_n": null,
+   "homed": true,
+   "k": 0,
+   "lift_off_s": 1.44,
+   "limiter_arrived_before_window": false,
+   "limiter_arrived_s": null,
+   "max_tilt_rad": 0.013763231861697242,
+   "reasons": [
+    "episode 100 steps < the 150-step window"
+   ],
+   "rise_corner_end_m": 0.08240127563476562,
+   "rise_corner_min_window_m": -0.0053749680519104,
+   "rise_end_m": 0.08870857954025269,
+   "rise_min_window_m": -0.005000650882720947,
+   "rise_only_fail": false,
+   "settled": true,
+   "settled_s": 0.0,
+   "spawn_h_meas": 0.8189558784166971,
+   "spawn_lowest_z": 0.6587225198745728,
+   "spawn_root_z": 0.817472517490387,
+   "stand_slot_share": 1.0,
+   "standing_since_s": null,
+   "steps": 100,
+   "stood": false,
+   "stood_5down": false,
+   "stood_6down": false,
+   "terminated": false,
+   "window_shares": {
+    "feet4": null,
+    "feet5": null,
+    "feet6": null,
+    "h_tol": null,
+    "rise": null
+   },
+   "within_2cm_first_s": null
+  },
+  {
+   "cam_max_last5_rad": 0.026160717010498047,
+   "cams_homed_end": true,
+   "cell": "table_0p635__knee_folded",
+   "clauses": {
+    "feet4": false,
+    "h_tol": false,
+    "no_fall": true,
+    "not_terminated": true,
+    "rise": false
+   },
+   "env": 1,
+   "fall": false,
+   "fall_hip_contact": false,
+   "fall_tilt": false,
+   "fell_off_table": false,
+   "final_feet_on_floor": 5,
+   "final_root_z_m": 0.904997706413269,
+   "final_table_frame_xy_m": [
+    0.00021960213780403137,
+    -0.02485397458076477
+   ],
+   "floor_reference_z": 0.019443511962890625,
+   "h_cmd_m": 1.04525,
+   "h_err_window_max_m": 0.23645331605275477,
+   "h_err_window_median_m": 0.2327163531780243,
+   "h_err_window_p90_m": 0.23558020933469137,
+   "h_init": 0.8181746602058411,
+   "h_meas_end_m": 0.9033536513646444,
+   "hip_contact_armed_s": 0.02,
+   "hip_contact_pre_arm_steps": 0,
+   "hip_force_armed_max_n": 0.0,
+   "hip_force_pre_arm_max_n": null,
+   "homed": true,
+   "k": 1,
+   "lift_off_s": 1.5,
+   "limiter_arrived_before_window": false,
+   "limiter_arrived_s": null,
+   "max_tilt_rad": 0.02278549797204322,
+   "reasons": [
+    "episode 100 steps < the 150-step window"
+   ],
+   "rise_corner_end_m": 0.0804242491722107,
+   "rise_corner_min_window_m": -0.005012929439544678,
+   "rise_end_m": 0.08680421113967896,
+   "rise_min_window_m": -0.005000770092010498,
+   "rise_only_fail": false,
+   "settled": true,
+   "settled_s": 0.0,
+   "spawn_h_meas": 0.8181746602058411,
+   "spawn_lowest_z": 0.6594434976577759,
+   "spawn_root_z": 0.8181934952735901,
+   "stand_slot_share": 1.0,
+   "standing_since_s": null,
+   "steps": 100,
+   "stood": false,
+   "stood_5down": false,
+   "stood_6down": false,
+   "terminated": false,
+   "window_shares": {
+    "feet4": null,
+    "feet5": null,
+    "feet6": null,
+    "h_tol": null,
+    "rise": null
+   },
+   "within_2cm_first_s": null
+  }
+ ],
+ "plan": [
+  {
+   "cell": "table_0p635__knee_folded",
+   "env": 0,
+   "fold_tries": 0,
+   "h_cmd": 1.2457500000000001,
+   "h_cmd_range": [
+    0.9450000000000001,
+    1.346
+   ],
+   "h_init_plan": 0.79875,
+   "hip_rad": -0.7766715171374766,
+   "k": 0,
+   "knee_left_rad": 1.3552061292286781,
+   "need_s": 11.266611581659653,
+   "pose": "knee_folded",
+   "sizing": {
+    "need_s": 11.266611581659653,
+    "ramp_s": 5.587500000000002,
+    "reach_s": 6.766611581659654,
+    "rise_to_cmd_s": 4.5106554785662265,
+    "rise_to_init_s": 1.1791115816596516
+   },
+   "spawn_h_plan": 0.79875,
+   "spawn_root_rel": 0.79875,
+   "start": "table",
+   "surface": "table_0p635",
+   "table_offset": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "top": 0.635
+  },
+  {
+   "cell": "table_0p635__knee_folded",
+   "env": 1,
+   "fold_tries": 0,
+   "h_cmd": 1.04525,
+   "h_cmd_range": [
+    0.9450000000000001,
+    1.346
+   ],
+   "h_init_plan": 0.79875,
+   "hip_rad": -0.7766715171374766,
+   "k": 1,
+   "knee_left_rad": 1.3552061292286781,
+   "need_s": 8.760361581659652,
+   "pose": "knee_folded",
+   "sizing": {
+    "need_s": 8.760361581659652,
+    "ramp_s": 3.0812500000000007,
+    "reach_s": 4.2603615816596525,
+    "rise_to_cmd_s": 3.18222144748347,
+    "rise_to_init_s": 1.1791115816596516
+   },
+   "spawn_h_plan": 0.79875,
+   "spawn_root_rel": 0.79875,
+   "start": "table",
+   "surface": "table_0p635",
+   "table_offset": [
+    -0.016902156111137306,
+    0.02886041081101696,
+    0.16797053692865774
+   ],
+   "top": 0.635
+  }
+ ],
+ "stood_definition": "K3 STOOD iff, over the last 3.0 s (150 control steps): (1) the ROOT risen >= 0.10 m above its realised spawn root z on >= 95 % of the steps (>= 143 of 150; the belly centre's rise -- a tilted chassis' lowest corner is not used, it drops ~1 cm per degree of tilt); (2) >= 4 of 6 footpads loaded on the floor (net contact >= 20 N, footpad centre z <= 0.15 m) on >= 95 % of the steps (>= 143 of 150); (3) |h_meas - h_cmd| <= 0.04 m on >= 95 % of the steps (h_meas = root z - mean terrain z under the six feet; h_cmd = the env's command); and over the whole episode (4) no fall: tilt <= 0.5 rad, no ARMED hip contact (any hip link > 500 N; armed from step 0 on a table, on the ground from the first step the belly has risen >= 0.10 m above its spawn height -- PLAN H5), on a table never more than 0.05 m below the table-top plane; (5) no termination (time-out only, 2 s past the episode). Reported: 5-down / 6-down STOOD, window shares, the envs that fail ONLY the rise clause (``rise_only_fail``), the lowest-corner rise, |h - h_cmd| median / p90 / max, limiter arrival, first time within 2 cm, lift-off, standing-since, falls by cause, pre-arm hip contacts, HOMED (every cam <= 0.10 rad over the last 5 s), settled, cams homed on the final step. The hip-contact ARMING (4) keeps the lowest-corner rise (the trainer's re-arm rule, sh_starts.post_physics)."
+}

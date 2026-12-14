@@ -1,0 +1,17 @@
+{
+ "part": "b",
+ "rc": 0,
+ "floor_json": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-26_sen0581_cameras/probe_floor/runs/full_20261027T081458Z/b/limp_floor.json",
+ "required": [
+  "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-26_sen0581_cameras/probe_floor/runs/full_20261027T081458Z/b/limp_floor.npz",
+  "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-26_sen0581_cameras/probe_floor/runs/full_20261027T081458Z/b/limp_terrain_mesh.npz"
+ ],
+ "missing": [],
+ "floor_complete": true,
+ "steps_recorded": 151,
+ "num_envs": 225,
+ "hook_wall_s": 2.68,
+ "ok": true,
+ "written_at": "2026-10-27T05:32:03",
+ "complete": true
+}

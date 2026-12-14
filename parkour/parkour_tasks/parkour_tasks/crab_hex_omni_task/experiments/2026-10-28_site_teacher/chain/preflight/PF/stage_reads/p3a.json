@@ -1,0 +1,14 @@
+{
+ "stage": "p3a",
+ "chain": "PF_p3a",
+ "xid": "X04",
+ "seed": "19",
+ "ckpt": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-29_06-39-45_seed19_X04_p3a_A15pB/model_196.pt",
+ "sha256": "e4cc49ad83621dda23dcbc75b639086f9cdd71c6890e2f7cdf7c95f08a7ab2af",
+ "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-29_06-39-45_seed19_X04_p3a_A15pB",
+ "iteration": 196,
+ "code_sha": "f996a87d2b6d6d27a3f3dab9b84a0b92c70df8cc419de9809fc7e8d984d38dd6",
+ "eval_sha": "7c561db4d00f954e6cf724c80399d7e0fc4ca71110233e1aa4e809673a2615df",
+ "driver_stamp": null,
+ "recorded_at": "2026-10-29T06:45:34"
+}

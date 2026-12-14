@@ -1,0 +1,129 @@
+seed: 42
+device: cuda:0
+num_steps_per_env: 24
+max_iterations: 50000
+empirical_normalization: false
+obs_groups: {}
+clip_actions: 1.0
+check_for_nan: true
+save_interval: 100
+experiment_name: crab_hex_omni_student
+run_name: ''
+logger: tensorboard
+neptune_project: isaaclab
+wandb_project: isaaclab
+resume: false
+load_run: .*
+load_checkpoint: model_.*.pt
+class_name: OnPolicyRunner
+actor: {}
+critic: {}
+algorithm:
+  class_name: DistillationWithExtractor
+  num_learning_epochs: 5
+  num_mini_batches: 4
+  learning_rate: 0.0002
+  schedule: adaptive
+  gamma: 0.99
+  lam: 0.95
+  entropy_coef: 0.01
+  desired_kl: 0.01
+  max_grad_norm: 1.0
+  optimizer: adam
+  value_loss_coef: 1.0
+  use_clipped_value_loss: true
+  clip_param: 0.2
+  normalize_advantage_per_mini_batch: false
+  share_cnn_encoders: false
+  rnd_cfg: null
+  symmetry_cfg: null
+policy:
+  class_name: CrabHexActorCriticRMA
+  init_noise_std: 0.8
+  noise_std_type: soft
+  state_dependent_std: false
+  actor_obs_normalization: {}
+  critic_obs_normalization: {}
+  actor_hidden_dims:
+  - 512
+  - 256
+  - 128
+  critic_hidden_dims:
+  - 512
+  - 256
+  - 128
+  activation: elu
+  tanh_encoder_output: false
+  scan_encoder_dims:
+  - 128
+  - 64
+  - 32
+  priv_encoder_dims:
+  - 64
+  - 20
+  actor:
+    num_priv_explicit: 9
+    num_priv_latent: 41
+    num_prop: 75
+    num_scan: 132
+    num_hist: 10
+    class_name: Actor
+    state_history_encoder:
+      num_priv_explicit: 9
+      num_priv_latent: 41
+      num_prop: 75
+      num_scan: 132
+      num_hist: 10
+      class_name: StateHistoryEncoder
+      channel_size: 10
+estimator:
+  num_priv_explicit: 9
+  num_priv_latent: 41
+  num_prop: 75
+  num_scan: 132
+  num_hist: 10
+  class_name: DefaultEstimator
+  train_with_estimated_states: true
+  hidden_dims:
+  - 128
+  - 64
+  learning_rate: 0.0001
+depth_encoder:
+  num_priv_explicit: 9
+  num_priv_latent: 41
+  num_prop: 89
+  num_scan: 132
+  num_hist: 10
+  backbone_class_name: DepthOnlyFCBackbone58x87
+  encoder_class_name: RecurrentMultiDepthBackbone
+  depth_shape: !!python/tuple
+  - 58
+  - 87
+  hidden_dims: 512
+  learning_rate: 0.001
+  num_steps_per_env: 120
+  num_cameras: 4
+  latent_dim: 32
+  grad_checkpoint: true
+  omni_student: true
+  zero_depth: false
+  camera_rig: v0
+  depth_groups: !!python/tuple
+  - depth_front
+  - depth_left
+  - depth_right
+  - depth_rear
+  s81_groups: !!python/tuple []
+  s81_shape: null
+  camera_knobs:
+    rig: v0
+    far_run: 1.5
+    binn: 1
+    targets: full
+    sensor: true
+    timing: true
+    grazing: true
+    fov: nominal
+    extrinsics: true
+runner_class_name: OnPolicyRunnerCrabHex
+resume_alg_state: true

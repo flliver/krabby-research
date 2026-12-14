@@ -1,0 +1,507 @@
+{
+ "parts": {
+  "a": {
+   "fk": {
+    "n_states": 20000,
+    "max_mm": 0.0152,
+    "p99_mm": 0.0085,
+    "worst_link": "FL_Footpad",
+    "pass_le_5mm": true
+   },
+   "terrain_recheck": {
+    "n_sample": 3000,
+    "n_compared_min": 3000,
+    "max_abs_diff_c_min_mm": 0.0029,
+    "max_abs_diff_c_low_mm": 0.0024,
+    "pass_le_1mm": true,
+    "mesh_points": 3170960,
+    "mesh_tris": 6250008
+   },
+   "terrain_dense": {
+    "screen_mm": 60.0,
+    "bound": {
+     "raster_cell_m": 0.05,
+     "small_tri_span_bound_m": 0.25,
+     "small_tri_span_max_m": 0.24,
+     "n_big_tris": 8,
+     "big_tri_max_z_m": 0.0,
+     "filter_radius_cells": 8,
+     "rho_max_m": 0.0726,
+     "raster": [
+      2803,
+      4803
+     ]
+    },
+    "selection": {
+     "n_pairs": 16852560,
+     "n_selected": 2116,
+     "all_pairs": false,
+     "screen_mm": 60.0,
+     "n_cmin_below_screen": 959,
+     "n_lb_below_screen": 2116,
+     "n_lb_only": 1157,
+     "n_table_edge": 0,
+     "n_table_edge_only": 0,
+     "lb_le_cmin_violations": 0
+    },
+    "select_wall_s": 2.6,
+    "cast": {
+     "n_pairs_cast": 2116,
+     "n_rays": 1028376,
+     "n_jobs": 10,
+     "crop_tris_max": 223,
+     "wall_s": 0.1
+    },
+    "dense_le_corner_max_excess_mm": 0.0018,
+    "pass_dense_le_corner": true,
+    "n_cast_with_miss": 0,
+    "max_correction_mm": 18.88,
+    "n_corrected_gt_1mm": 427,
+    "n_corrected_gt_10mm": 4,
+    "worst_correction": {
+     "camera_index": 43,
+     "env": 44,
+     "k": 1518,
+     "cell": "env44",
+     "corner_mm": 89.14,
+     "dense_mm": 70.26,
+     "relief_mm": 85.25
+    },
+    "guaranteed_min_dense_mm_of_unselected": 60.01,
+    "n_le0_corner": 234,
+    "n_le0_dense": 241,
+    "n_lt10_corner": 338,
+    "n_lt10_dense": 343
+   },
+   "legs": {
+    "n_states": 351095,
+    "unique_states": {
+     "FL_Hip": 1119,
+     "FL_Femur": 90221,
+     "FL_Tibia": 298331,
+     "FL_Footpad": 298331,
+     "FR_Hip": 1114,
+     "FR_Femur": 98042,
+     "FR_Tibia": 300506,
+     "FR_Footpad": 300506,
+     "ML_Hip": 1105,
+     "ML_Femur": 99082,
+     "ML_Tibia": 305296,
+     "ML_Footpad": 305296,
+     "MR_Hip": 1091,
+     "MR_Femur": 83804,
+     "MR_Tibia": 304892,
+     "MR_Footpad": 304892,
+     "RL_Hip": 1121,
+     "RL_Femur": 98632,
+     "RL_Tibia": 305320,
+     "RL_Footpad": 305320,
+     "RR_Hip": 1121,
+     "RR_Femur": 93344,
+     "RR_Tibia": 292445,
+     "RR_Footpad": 292445
+    },
+    "point_queries": 2258405172,
+    "wall_s": 59.8,
+    "quantisation_check": {
+     "n_states": 600,
+     "n_values_below_cut": 22800,
+     "max_abs_err_mm": 0.038,
+     "p99_abs_err_mm": 0.026
+    },
+    "cut_mm": 150.0
+   }
+  },
+  "b": {
+   "fk": {
+    "n_states": 20000,
+    "max_mm": 0.0155,
+    "p99_mm": 0.0092,
+    "worst_link": "ML_Footpad",
+    "pass_le_5mm": true
+   },
+   "terrain_recheck": {
+    "n_sample": 3000,
+    "n_compared_min": 3000,
+    "max_abs_diff_c_min_mm": 0.0033,
+    "max_abs_diff_c_low_mm": 0.0033,
+    "pass_le_1mm": true,
+    "mesh_points": 3175232,
+    "mesh_tris": 6250008
+   },
+   "terrain_dense": {
+    "screen_mm": 60.0,
+    "bound": {
+     "raster_cell_m": 0.05,
+     "small_tri_span_bound_m": 0.25,
+     "small_tri_span_max_m": 0.08,
+     "n_big_tris": 8,
+     "big_tri_max_z_m": 0.0,
+     "filter_radius_cells": 8,
+     "rho_max_m": 0.0726,
+     "raster": [
+      2803,
+      4803
+     ]
+    },
+    "selection": {
+     "n_pairs": 1630800,
+     "n_selected": 1630800,
+     "all_pairs": true,
+     "screen_mm": 60.0,
+     "n_cmin_below_screen": 109842,
+     "n_lb_below_screen": 112753,
+     "n_lb_only": 2911,
+     "n_table_edge": 0,
+     "n_table_edge_only": 0,
+     "lb_le_cmin_violations": 0
+    },
+    "select_wall_s": 0.7,
+    "cast": {
+     "n_pairs_cast": 1630800,
+     "n_rays": 878185800,
+     "n_jobs": 225,
+     "crop_tris_max": 1664,
+     "wall_s": 9.1
+    },
+    "dense_le_corner_max_excess_mm": 0.0053,
+    "pass_dense_le_corner": true,
+    "n_cast_with_miss": 0,
+    "max_correction_mm": 15.57,
+    "n_corrected_gt_1mm": 98664,
+    "n_corrected_gt_10mm": 50,
+    "worst_correction": {
+     "camera_index": 30,
+     "env": 206,
+     "k": 13,
+     "cell": "roll+85_pitch+60",
+     "corner_mm": 1162.24,
+     "dense_mm": 1146.67,
+     "relief_mm": 46.87
+    },
+    "guaranteed_min_dense_mm_of_unselected": null,
+    "n_le0_corner": 89347,
+    "n_le0_dense": 89493,
+    "n_lt10_corner": 100381,
+    "n_lt10_dense": 100486
+   },
+   "legs": {
+    "n_states": 33975,
+    "unique_states": {
+     "FL_Hip": 1108,
+     "FL_Femur": 13311,
+     "FL_Tibia": 18339,
+     "FL_Footpad": 18339,
+     "FR_Hip": 1111,
+     "FR_Femur": 13236,
+     "FR_Tibia": 18409,
+     "FR_Footpad": 18409,
+     "ML_Hip": 1125,
+     "ML_Femur": 17220,
+     "ML_Tibia": 18451,
+     "ML_Footpad": 18451,
+     "MR_Hip": 1123,
+     "MR_Femur": 17197,
+     "MR_Tibia": 18577,
+     "MR_Footpad": 18577,
+     "RL_Hip": 1116,
+     "RL_Femur": 13009,
+     "RL_Tibia": 18143,
+     "RL_Footpad": 18143,
+     "RR_Hip": 1114,
+     "RR_Femur": 12464,
+     "RR_Tibia": 18122,
+     "RR_Footpad": 18122
+    },
+    "point_queries": 459644154,
+    "wall_s": 20.1,
+    "quantisation_check": {
+     "n_states": 600,
+     "n_values_below_cut": 22800,
+     "max_abs_err_mm": 0.873,
+     "p99_abs_err_mm": 0.036
+    },
+    "cut_mm": 150.0
+   }
+  },
+  "c_s1": {
+   "fk": {
+    "n_states": 20000,
+    "max_mm": 0.0149,
+    "p99_mm": 0.0086,
+    "worst_link": "FL_Footpad",
+    "pass_le_5mm": true
+   },
+   "terrain_recheck": {
+    "n_sample": 3000,
+    "n_compared_min": 3000,
+    "max_abs_diff_c_min_mm": 0.0029,
+    "max_abs_diff_c_low_mm": 0.0029,
+    "pass_le_1mm": true,
+    "mesh_points": 3175232,
+    "mesh_tris": 6250008
+   },
+   "terrain_dense": {
+    "screen_mm": 60.0,
+    "bound": {
+     "raster_cell_m": 0.05,
+     "small_tri_span_bound_m": 0.25,
+     "small_tri_span_max_m": 0.08,
+     "n_big_tris": 8,
+     "big_tri_max_z_m": 0.0,
+     "filter_radius_cells": 8,
+     "rho_max_m": 0.0726,
+     "raster": [
+      2803,
+      4803
+     ]
+    },
+    "selection": {
+     "n_pairs": 57600000,
+     "n_selected": 2286834,
+     "all_pairs": false,
+     "screen_mm": 60.0,
+     "n_cmin_below_screen": 635003,
+     "n_lb_below_screen": 690798,
+     "n_lb_only": 55795,
+     "n_table_edge": 1697726,
+     "n_table_edge_only": 1596036,
+     "lb_le_cmin_violations": 0
+    },
+    "select_wall_s": 11.1,
+    "cast": {
+     "n_pairs_cast": 2286834,
+     "n_rays": 1307130144,
+     "n_jobs": 1370,
+     "crop_tris_max": 392,
+     "wall_s": 19.1
+    },
+    "dense_le_corner_max_excess_mm": 662.4991,
+    "pass_dense_le_corner": false,
+    "n_cast_with_miss": 0,
+    "max_correction_mm": 660.97,
+    "n_corrected_gt_1mm": 102804,
+    "n_corrected_gt_10mm": 345,
+    "worst_correction": {
+     "camera_index": 43,
+     "env": 428,
+     "k": 233,
+     "cell": "table_0p635__rod_min",
+     "corner_mm": 1107.82,
+     "dense_mm": 446.84,
+     "relief_mm": 665.75
+    },
+    "guaranteed_min_dense_mm_of_unselected": 60.0,
+    "n_le0_corner": 89304,
+    "n_le0_dense": 89378,
+    "n_lt10_corner": 98897,
+    "n_lt10_dense": 98967
+   },
+   "legs": {
+    "n_states": 1200000,
+    "unique_states": {
+     "FL_Hip": 1039,
+     "FL_Femur": 71914,
+     "FL_Tibia": 234830,
+     "FL_Footpad": 234830,
+     "FR_Hip": 920,
+     "FR_Femur": 57509,
+     "FR_Tibia": 228985,
+     "FR_Footpad": 228985,
+     "ML_Hip": 985,
+     "ML_Femur": 51414,
+     "ML_Tibia": 235683,
+     "ML_Footpad": 235683,
+     "MR_Hip": 1024,
+     "MR_Femur": 54373,
+     "MR_Tibia": 232359,
+     "MR_Footpad": 232359,
+     "RL_Hip": 1029,
+     "RL_Femur": 65064,
+     "RL_Tibia": 237931,
+     "RL_Footpad": 237931,
+     "RR_Hip": 954,
+     "RR_Femur": 62100,
+     "RR_Tibia": 229153,
+     "RR_Footpad": 229153
+    },
+    "point_queries": 1386029130,
+    "wall_s": 50.8,
+    "quantisation_check": {
+     "n_states": 600,
+     "n_values_below_cut": 22800,
+     "max_abs_err_mm": 0.03,
+     "p99_abs_err_mm": 0.015
+    },
+    "cut_mm": 150.0
+   }
+  },
+  "c_s2": {
+   "fk": {
+    "n_states": 20000,
+    "max_mm": 0.0148,
+    "p99_mm": 0.0086,
+    "worst_link": "RR_Tibia",
+    "pass_le_5mm": true
+   },
+   "terrain_recheck": {
+    "n_sample": 3000,
+    "n_compared_min": 3000,
+    "max_abs_diff_c_min_mm": 0.0019,
+    "max_abs_diff_c_low_mm": 0.0019,
+    "pass_le_1mm": true,
+    "mesh_points": 3175232,
+    "mesh_tris": 6250008
+   },
+   "terrain_dense": {
+    "screen_mm": 60.0,
+    "bound": {
+     "raster_cell_m": 0.05,
+     "small_tri_span_bound_m": 0.25,
+     "small_tri_span_max_m": 0.08,
+     "n_big_tris": 8,
+     "big_tri_max_z_m": 0.0,
+     "filter_radius_cells": 8,
+     "rho_max_m": 0.0726,
+     "raster": [
+      2803,
+      4803
+     ]
+    },
+    "selection": {
+     "n_pairs": 57600000,
+     "n_selected": 2355540,
+     "all_pairs": false,
+     "screen_mm": 60.0,
+     "n_cmin_below_screen": 645062,
+     "n_lb_below_screen": 694119,
+     "n_lb_only": 49057,
+     "n_table_edge": 1785584,
+     "n_table_edge_only": 1661421,
+     "lb_le_cmin_violations": 0
+    },
+    "select_wall_s": 10.3,
+    "cast": {
+     "n_pairs_cast": 2355540,
+     "n_rays": 1339857240,
+     "n_jobs": 1345,
+     "crop_tris_max": 918,
+     "wall_s": 19.4
+    },
+    "dense_le_corner_max_excess_mm": 679.3231,
+    "pass_dense_le_corner": false,
+    "n_cast_with_miss": 0,
+    "max_correction_mm": 679.32,
+    "n_corrected_gt_1mm": 100244,
+    "n_corrected_gt_10mm": 743,
+    "worst_correction": {
+     "camera_index": 33,
+     "env": 848,
+     "k": 473,
+     "cell": "table_0p6985__random",
+     "corner_mm": 825.77,
+     "dense_mm": 146.45,
+     "relief_mm": 719.6
+    },
+    "guaranteed_min_dense_mm_of_unselected": 60.0,
+    "n_le0_corner": 94765,
+    "n_le0_dense": 94996,
+    "n_lt10_corner": 106591,
+    "n_lt10_dense": 106687
+   },
+   "legs": {
+    "n_states": 1200000,
+    "unique_states": {
+     "FL_Hip": 1021,
+     "FL_Femur": 70595,
+     "FL_Tibia": 236143,
+     "FL_Footpad": 236143,
+     "FR_Hip": 993,
+     "FR_Femur": 55476,
+     "FR_Tibia": 230419,
+     "FR_Footpad": 230419,
+     "ML_Hip": 771,
+     "ML_Femur": 48799,
+     "ML_Tibia": 232560,
+     "ML_Footpad": 232560,
+     "MR_Hip": 1019,
+     "MR_Femur": 51475,
+     "MR_Tibia": 234551,
+     "MR_Footpad": 234551,
+     "RL_Hip": 1008,
+     "RL_Femur": 63311,
+     "RL_Tibia": 237332,
+     "RL_Footpad": 237332,
+     "RR_Hip": 1015,
+     "RR_Femur": 59280,
+     "RR_Tibia": 228383,
+     "RR_Footpad": 228383
+    },
+    "point_queries": 1320982392,
+    "wall_s": 48.8,
+    "quantisation_check": {
+     "n_states": 600,
+     "n_values_below_cut": 22800,
+     "max_abs_err_mm": 0.024,
+     "p99_abs_err_mm": 0.015
+    },
+    "cut_mm": 150.0
+   }
+  }
+ },
+ "fk_pass": true,
+ "terrain_recheck_pass": true,
+ "terrain_dense_pass": false,
+ "reader_sha": "603c5cc951c22c9d",
+ "run": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-26_sen0581_cameras/probe_floor/runs/full_20261027T081458Z",
+ "dense_selftest": {
+  "first": {
+   "camera": "S2|hwright|t10|p50",
+   "block_edge_x_m": -0.28648,
+   "block_h_m": 0.0754,
+   "corner_clearance_mm": 14.329,
+   "corner_expected_mm": 14.329,
+   "lower_bound_mm": -13.284,
+   "selected": true,
+   "dense_clearance_mm": -5.0,
+   "dense_expected_mm": -5.0,
+   "relief_mm": 75.404,
+   "would_corner_screen_60mm_select": true,
+   "pass_": true
+  },
+  "largest_corner_clearance": {
+   "camera": "S4|hwleft|t0|p40",
+   "block_edge_x_m": 0.40463,
+   "block_h_m": 0.11668,
+   "corner_clearance_mm": 57.032,
+   "corner_expected_mm": 57.032,
+   "lower_bound_mm": -39.384,
+   "selected": true,
+   "dense_clearance_mm": -5.0,
+   "dense_expected_mm": -5.0,
+   "relief_mm": 116.685,
+   "would_corner_screen_60mm_select": true,
+   "pass_": true
+  },
+  "table_edge": {
+   "camera": "S2|hwright|t10|p50",
+   "table_edge_x_m": -0.28648,
+   "table_top_m": 0.0754,
+   "corner_clearance_mm": 14.329,
+   "lower_bound_mm": -13.284,
+   "selected": true,
+   "table_edge_selected": true,
+   "dense_clearance_mm": -5.0,
+   "dense_expected_mm": -5.0,
+   "pass_": true
+  },
+  "search": {
+   "trials": 100000,
+   "valid_cases": 17577,
+   "pass_": true
+  },
+  "pass": true,
+  "complete": true
+ },
+ "complete": true
+}

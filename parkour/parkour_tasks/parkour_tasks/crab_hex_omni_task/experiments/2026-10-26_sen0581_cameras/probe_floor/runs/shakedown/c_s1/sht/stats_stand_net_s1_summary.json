@@ -1,0 +1,1369 @@
+{
+ "cell_files": {
+  "ground__rod_min": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-26_sen0581_cameras/probe_floor/runs/shakedown/c_s1/sht/stats_stand_net_s1__ground__rod_min.json",
+  "table_0p635__knee_folded": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-26_sen0581_cameras/probe_floor/runs/shakedown/c_s1/sht/stats_stand_net_s1__table_0p635__knee_folded.json",
+  "table_0p6985__random": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-26_sen0581_cameras/probe_floor/runs/shakedown/c_s1/sht/stats_stand_net_s1__table_0p6985__random.json"
+ },
+ "cells": {
+  "ground__rod_min": {
+   "cams_homed_end": 0,
+   "fail_reasons": [
+    "episode 100 steps < the 150-step window"
+   ],
+   "falls": 0,
+   "falls_hip_contact": 0,
+   "falls_per100": 0.0,
+   "falls_tilt": 0,
+   "feet4_share": {
+    "max": null,
+    "mean": null,
+    "median": null,
+    "min": null,
+    "n": 0,
+    "p90": null
+   },
+   "feet5_share": {
+    "max": null,
+    "mean": null,
+    "median": null,
+    "min": null,
+    "n": 0,
+    "p90": null
+   },
+   "feet6_share": {
+    "max": null,
+    "mean": null,
+    "median": null,
+    "min": null,
+    "n": 0,
+    "p90": null
+   },
+   "fell_off_table": 0,
+   "h_cmd_m": {
+    "max": 1.18925,
+    "mean": 1.0325,
+    "median": 1.0325,
+    "min": 0.87575,
+    "n": 2,
+    "p90": 1.18925
+   },
+   "h_err_window_median_m": {
+    "max": 0.7734533127943674,
+    "mean": 0.6226456028223037,
+    "median": 0.6226456028223037,
+    "min": 0.47183789285024014,
+    "n": 2,
+    "p90": 0.7734533127943674
+   },
+   "h_err_window_p90_m": {
+    "max": 0.8716295398076375,
+    "mean": 0.7162908551096916,
+    "median": 0.7162908551096916,
+    "min": 0.5609521704117458,
+    "n": 2,
+    "p90": 0.8716295398076375
+   },
+   "hip_contact_pre_arm_envs": 0,
+   "homed": 0,
+   "homed_share": 0.0,
+   "lift_off_s": {
+    "max": 0.86,
+    "mean": 0.8400000000000001,
+    "median": 0.8400000000000001,
+    "min": 0.8200000000000001,
+    "n": 2,
+    "p90": 0.86
+   },
+   "limiter_arrived_before_window": 0,
+   "max_tilt_rad": {
+    "max": 0.08213276976679622,
+    "mean": 0.05633211320262546,
+    "median": 0.05633211320262546,
+    "min": 0.0305314566384547,
+    "n": 2,
+    "p90": 0.08213276976679622
+   },
+   "n_envs": 2,
+   "n_fail_rise_only": 0,
+   "n_stood": 0,
+   "n_stood_5down": 0,
+   "n_stood_6down": 0,
+   "rise_corner_min_window_m": {
+    "max": -0.017562389373779297,
+    "mean": -0.02330685406923294,
+    "median": -0.02330685406923294,
+    "min": -0.029051318764686584,
+    "n": 2,
+    "p90": -0.017562389373779297
+   },
+   "rise_min_window_m": {
+    "max": -0.011280417442321777,
+    "mean": -0.017557844519615173,
+    "median": -0.017557844519615173,
+    "min": -0.02383527159690857,
+    "n": 2,
+    "p90": -0.011280417442321777
+   },
+   "rise_share": {
+    "max": null,
+    "mean": null,
+    "median": null,
+    "min": null,
+    "n": 0,
+    "p90": null
+   },
+   "settled": 1,
+   "stood_share": 0.0,
+   "terminated": 0,
+   "within_2cm_first_s": {
+    "max": null,
+    "mean": null,
+    "median": null,
+    "min": null,
+    "n": 0,
+    "p90": null
+   }
+  },
+  "table_0p635__knee_folded": {
+   "cams_homed_end": 2,
+   "fail_reasons": [
+    "episode 100 steps < the 150-step window"
+   ],
+   "falls": 0,
+   "falls_hip_contact": 0,
+   "falls_per100": 0.0,
+   "falls_tilt": 0,
+   "feet4_share": {
+    "max": null,
+    "mean": null,
+    "median": null,
+    "min": null,
+    "n": 0,
+    "p90": null
+   },
+   "feet5_share": {
+    "max": null,
+    "mean": null,
+    "median": null,
+    "min": null,
+    "n": 0,
+    "p90": null
+   },
+   "feet6_share": {
+    "max": null,
+    "mean": null,
+    "median": null,
+    "min": null,
+    "n": 0,
+    "p90": null
+   },
+   "fell_off_table": 0,
+   "h_cmd_m": {
+    "max": 1.2457500000000001,
+    "mean": 1.1455000000000002,
+    "median": 1.1455000000000002,
+    "min": 1.04525,
+    "n": 2,
+    "p90": 1.2457500000000001
+   },
+   "h_err_window_median_m": {
+    "max": 0.4364482461611431,
+    "mean": 0.3345822996695837,
+    "median": 0.3345822996695837,
+    "min": 0.2327163531780243,
+    "n": 2,
+    "p90": 0.4364482461611431
+   },
+   "h_err_window_p90_m": {
+    "max": 0.43896654240290334,
+    "mean": 0.33727337586879735,
+    "median": 0.33727337586879735,
+    "min": 0.23558020933469137,
+    "n": 2,
+    "p90": 0.43896654240290334
+   },
+   "hip_contact_pre_arm_envs": 0,
+   "homed": 2,
+   "homed_share": 1.0,
+   "lift_off_s": {
+    "max": 1.5,
+    "mean": 1.47,
+    "median": 1.47,
+    "min": 1.44,
+    "n": 2,
+    "p90": 1.5
+   },
+   "limiter_arrived_before_window": 0,
+   "max_tilt_rad": {
+    "max": 0.02278549797204322,
+    "mean": 0.01827436491687023,
+    "median": 0.01827436491687023,
+    "min": 0.013763231861697242,
+    "n": 2,
+    "p90": 0.02278549797204322
+   },
+   "n_envs": 2,
+   "n_fail_rise_only": 0,
+   "n_stood": 0,
+   "n_stood_5down": 0,
+   "n_stood_6down": 0,
+   "rise_corner_min_window_m": {
+    "max": -0.005012929439544678,
+    "mean": -0.005193948745727539,
+    "median": -0.005193948745727539,
+    "min": -0.0053749680519104,
+    "n": 2,
+    "p90": -0.005012929439544678
+   },
+   "rise_min_window_m": {
+    "max": -0.005000650882720947,
+    "mean": -0.005000710487365723,
+    "median": -0.005000710487365723,
+    "min": -0.005000770092010498,
+    "n": 2,
+    "p90": -0.005000650882720947
+   },
+   "rise_share": {
+    "max": null,
+    "mean": null,
+    "median": null,
+    "min": null,
+    "n": 0,
+    "p90": null
+   },
+   "settled": 2,
+   "stood_share": 0.0,
+   "terminated": 0,
+   "within_2cm_first_s": {
+    "max": null,
+    "mean": null,
+    "median": null,
+    "min": null,
+    "n": 0,
+    "p90": null
+   }
+  },
+  "table_0p6985__random": {
+   "cams_homed_end": 2,
+   "fail_reasons": [
+    "episode 100 steps < the 150-step window"
+   ],
+   "falls": 0,
+   "falls_hip_contact": 0,
+   "falls_per100": 0.0,
+   "falls_tilt": 0,
+   "feet4_share": {
+    "max": null,
+    "mean": null,
+    "median": null,
+    "min": null,
+    "n": 0,
+    "p90": null
+   },
+   "feet5_share": {
+    "max": null,
+    "mean": null,
+    "median": null,
+    "min": null,
+    "n": 0,
+    "p90": null
+   },
+   "feet6_share": {
+    "max": null,
+    "mean": null,
+    "median": null,
+    "min": null,
+    "n": 0,
+    "p90": null
+   },
+   "fell_off_table": 0,
+   "h_cmd_m": {
+    "max": 1.261625,
+    "mean": 1.17725,
+    "median": 1.17725,
+    "min": 1.092875,
+    "n": 2,
+    "p90": 1.261625
+   },
+   "h_err_window_median_m": {
+    "max": 0.3553403001626333,
+    "mean": 0.2826342902183533,
+    "median": 0.2826342902183533,
+    "min": 0.2099282802740733,
+    "n": 2,
+    "p90": 0.3553403001626333
+   },
+   "h_err_window_p90_m": {
+    "max": 0.39438238755861915,
+    "mean": 0.3038885028759638,
+    "median": 0.3038885028759638,
+    "min": 0.21339461819330852,
+    "n": 2,
+    "p90": 0.39438238755861915
+   },
+   "hip_contact_pre_arm_envs": 0,
+   "homed": 2,
+   "homed_share": 1.0,
+   "lift_off_s": {
+    "max": 0.9400000000000001,
+    "mean": 0.9400000000000001,
+    "median": 0.9400000000000001,
+    "min": 0.9400000000000001,
+    "n": 1,
+    "p90": 0.9400000000000001
+   },
+   "limiter_arrived_before_window": 0,
+   "max_tilt_rad": {
+    "max": 0.011388639466151925,
+    "mean": 0.010586298451505632,
+    "median": 0.010586298451505632,
+    "min": 0.00978395743685934,
+    "n": 2,
+    "p90": 0.011388639466151925
+   },
+   "n_envs": 2,
+   "n_fail_rise_only": 0,
+   "n_stood": 0,
+   "n_stood_5down": 0,
+   "n_stood_6down": 0,
+   "rise_corner_min_window_m": {
+    "max": -0.005490601062774658,
+    "mean": -0.0056397318840026855,
+    "median": -0.0056397318840026855,
+    "min": -0.005788862705230713,
+    "n": 2,
+    "p90": -0.005490601062774658
+   },
+   "rise_min_window_m": {
+    "max": -0.0050005316734313965,
+    "mean": -0.005000650882720947,
+    "median": -0.005000650882720947,
+    "min": -0.005000770092010498,
+    "n": 2,
+    "p90": -0.0050005316734313965
+   },
+   "rise_share": {
+    "max": null,
+    "mean": null,
+    "median": null,
+    "min": null,
+    "n": 0,
+    "p90": null
+   },
+   "settled": 2,
+   "stood_share": 0.0,
+   "terminated": 0,
+   "within_2cm_first_s": {
+    "max": null,
+    "mean": null,
+    "median": null,
+    "min": null,
+    "n": 0,
+    "p90": null
+   }
+  }
+ },
+ "doses": {
+  "agent_clip_actions": 1.0,
+  "all_rows_max_abs_action": 2.732323169708252,
+  "env_clip_actions": 4.8,
+  "height_controller": {
+   "dt": 0.02,
+   "engage_m": 0.02,
+   "h_max": 1.346,
+   "h_min": 0.719,
+   "rate_m_s": 0.08,
+   "rod_tol_m": 0.008,
+   "settle_steps": 10,
+   "timeout_s": 5.312500000000001,
+   "timeout_steps": 266
+  },
+  "limiter_arrived_before_window": 0,
+  "mid_run_resets": 0,
+  "r_h_label_excess_max": null,
+  "restore_counts": {
+   "completed": 0,
+   "engaged": 0,
+   "merged": 0,
+   "reset_cut": 0,
+   "timed_out": 0
+  },
+  "s1_rows": 0,
+  "s1_rows_max_abs_action": null,
+  "stand_rows": 600,
+  "stand_rows_max_abs_cam_action": 0.284406453371048,
+  "stand_rows_max_abs_hip_action": 2.732323169708252,
+  "stand_rows_max_abs_knee_action": 0.5668485164642334,
+  "stand_rows_min_hip_action": -2.732323169708252,
+  "stand_rows_rule": "rows the stand controller executed (s1: none; amask_old: the latched slot; else the effective stand vector slot | restoring)",
+  "stand_rows_share_hip_beyond_1": 0.6416666666666667
+ },
+ "env_changes": [
+  {
+   "new": null,
+   "old": {
+    "func": "terminate_episode_no_goals",
+    "mode": null,
+    "params": {
+     "asset_cfg": "SceneEntityCfg(name='robot', joint_names=None, joint_ids=slice(None, None, None), fixed_tendon_names=None, fixed_tendon_ids=slice(None, None, None), body_names=None, body_ids=slice(None, None, None), object_collection_names=None, object_collection_ids=slice(None, None, None), preserve_order=False)"
+    },
+    "time_out": true
+   },
+   "what": "terminations.total_terminates",
+   "why": "disabled: falls are RECORDED by the K3 classifier (crab_failure's tilt / hip-contact clauses applied there, the hip contact armed per PLAN H5)"
+  },
+  {
+   "new": null,
+   "old": {
+    "func": "terminate_crab_hex_failure",
+    "mode": null,
+    "params": {
+     "asset_cfg": "SceneEntityCfg(name='robot', joint_names=None, joint_ids=slice(None, None, None), fixed_tendon_names=None, fixed_tendon_ids=slice(None, None, None), body_names=None, body_ids=slice(None, None, None), object_collection_names=None, object_collection_ids=slice(None, None, None), preserve_order=False)",
+     "contact_force_threshold": "500.0",
+     "hip_contact_sensor_cfg": "SceneEntityCfg(name='contact_forces', joint_names=None, joint_ids=slice(None, None, None), fixed_tendon_names=None, fixed_tendon_ids=slice(None, None, None), body_names=['.*_Hip'], body_ids=slice(None, None, None), object_collection_names=None, object_collection_ids=slice(None, None, None), preserve...",
+     "limit_angle": "0.5",
+     "minimum_root_height_z": "None"
+    },
+    "time_out": false
+   },
+   "what": "terminations.crab_failure",
+   "why": "disabled: falls are RECORDED by the K3 classifier (crab_failure's tilt / hip-contact clauses applied there, the hip contact armed per PLAN H5)"
+  },
+  {
+   "new": "isaaclab.envs.mdp.time_out (time_out=True)",
+   "old": null,
+   "what": "terminations.total_terminates",
+   "why": "keep a time-out: episode_length_s = 2.0 + 2 s, never reached inside the 2.0-s loop"
+  },
+  {
+   "new": "kept",
+   "old": "ring spawn (tile centre, yaw pinned 0)",
+   "what": "events.reset_root_state",
+   "why": "parkour spawn bookkeeping; sh_start (last) overrides z, joints and the table"
+  },
+  {
+   "new": null,
+   "old": "reset_joints_by_scale (0.95, 1.05)",
+   "what": "events.reset_robot_joints",
+   "why": "sh_start writes the retracted joints"
+  },
+  {
+   "new": [
+    1.3,
+    1.3
+   ],
+   "old": [
+    0.6,
+    2.0
+   ],
+   "what": "events.physics_material.friction_range",
+   "why": "one pinned friction (the range's midpoint unless --friction)"
+  },
+  {
+   "new": "kept",
+   "old": "zero force / torque",
+   "what": "events.base_external_force_torque",
+   "why": "a no-op"
+  },
+  {
+   "new": "sh_table_core.sh_start (reset, LAST)",
+   "old": null,
+   "what": "events.sh_start",
+   "why": "per env: pose; floor reference = the highest terrain point under the robot; root z = floor + (table: top + 0.16375; ground: the pose's depth + 0.005); table top = floor + top by z placement (ground: parked)"
+  },
+  {
+   "new": "kinematic cuboid 0.9 x 0.7 x 1.0 m, terrain material RigidBodyMaterialCfg",
+   "old": null,
+   "what": "scene.sh_table",
+   "why": "the table (top by z placement per env)"
+  },
+  {
+   "new": "unchanged",
+   "old": false,
+   "what": "observations.policy.enable_corruption",
+   "why": "recorded only (the eval env's value)"
+  }
+ ],
+ "events_after": {
+  "base_external_force_torque": {
+   "func": "apply_external_force_torque",
+   "mode": "reset",
+   "params": {
+    "asset_cfg": "SceneEntityCfg(name='robot', joint_names=None, joint_ids=slice(None, None, None), fixed_tendon_names=None, fixed_tendon_ids=slice(None, None, None), body_names='body', body_ids=slice(None, None, None), object_collection_names=None, object_collection_ids=slice(None, None, None), preserve_order=False)...",
+    "force_range": "(0.0, 0.0)",
+    "torque_range": "(-0.0, 0.0)"
+   },
+   "time_out": null
+  },
+  "physics_material": {
+   "func": "randomize_rigid_body_material",
+   "mode": "startup",
+   "params": {
+    "asset_cfg": "SceneEntityCfg(name='robot', joint_names=None, joint_ids=slice(None, None, None), fixed_tendon_names=None, fixed_tendon_ids=slice(None, None, None), body_names='.*', body_ids=slice(None, None, None), object_collection_names=None, object_collection_ids=slice(None, None, None), preserve_order=False)",
+    "friction_range": "(1.3, 1.3)",
+    "num_buckets": "64"
+   },
+   "time_out": null
+  },
+  "push_by_setting_velocity": null,
+  "random_camera_position": null,
+  "randomize_rigid_body_com": null,
+  "randomize_rigid_body_mass": null,
+  "reset_robot_joints": null,
+  "reset_root_state": {
+   "func": "reset_root_state_ring",
+   "mode": "reset",
+   "params": {
+    "asset_cfg": "SceneEntityCfg(name='robot', joint_names=None, joint_ids=slice(None, None, None), fixed_tendon_names=None, fixed_tendon_ids=slice(None, None, None), body_names=None, body_ids=slice(None, None, None), object_collection_names=None, object_collection_ids=slice(None, None, None), preserve_order=False)",
+    "offset": "0.0",
+    "yaw_range": "(0.0, 0.0)"
+   },
+   "time_out": null
+  },
+  "sh_start": {
+   "func": "sh_start",
+   "mode": "reset",
+   "params": {
+    "joint_pos": "[[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.7766715171374766, -0.7766715171374766, -0.7766715171374766, -0.7766715171374766, -0.7766715171374766, -0.7766715171374766, 1.3552061292286781, -1.3552061292286781, 1.3552061292286781, -1.3552061292286781, 1.3552061292286781, -1.3552061...",
+    "probe_xy_b": "[[[-0.30853500936401, -0.6709362899693557], [-0.41637996522275694, -1.0734191445742223], [-0.29955385602724344, -0.637418169405976], [-0.30853500936401, 0.6709362899693557], [-0.41637996522275694, 1.0734191445742223], [-0.29955385602724344, 0.637418169405976], [0.0, -0.6730999999999999], [0.0, -1.08...",
+    "root_rel": "[0.79875, 0.79875, 0.311, 0.311, 0.8622500000000001, 0.8622500000000001]",
+    "start_code": "[1, 1, 2, 2, 1, 1]",
+    "table_offsets": "[[0.0, 0.0, 0.0], [-0.016902156111137306, 0.02886041081101696, 0.16797053692865774], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [-0.005491686733051806, -0.00016857587983115652, -0.049110406599186904]]",
+    "table_top_rel": "[0.635, 0.635, nan, nan, 0.6985, 0.6985]"
+   },
+   "time_out": null
+  }
+ },
+ "events_before": {
+  "base_external_force_torque": {
+   "func": "apply_external_force_torque",
+   "mode": "reset",
+   "params": {
+    "asset_cfg": "SceneEntityCfg(name='robot', joint_names=None, joint_ids=slice(None, None, None), fixed_tendon_names=None, fixed_tendon_ids=slice(None, None, None), body_names='body', body_ids=slice(None, None, None), object_collection_names=None, object_collection_ids=slice(None, None, None), preserve_order=False)...",
+    "force_range": "(0.0, 0.0)",
+    "torque_range": "(-0.0, 0.0)"
+   },
+   "time_out": null
+  },
+  "physics_material": {
+   "func": "randomize_rigid_body_material",
+   "mode": "startup",
+   "params": {
+    "asset_cfg": "SceneEntityCfg(name='robot', joint_names=None, joint_ids=slice(None, None, None), fixed_tendon_names=None, fixed_tendon_ids=slice(None, None, None), body_names='.*', body_ids=slice(None, None, None), object_collection_names=None, object_collection_ids=slice(None, None, None), preserve_order=False)",
+    "friction_range": "(0.6, 2.0)",
+    "num_buckets": "64"
+   },
+   "time_out": null
+  },
+  "push_by_setting_velocity": null,
+  "random_camera_position": null,
+  "randomize_rigid_body_com": null,
+  "randomize_rigid_body_mass": null,
+  "reset_robot_joints": {
+   "func": "reset_joints_by_scale",
+   "mode": "reset",
+   "params": {
+    "position_range": "(0.95, 1.05)",
+    "velocity_range": "(0.0, 0.0)"
+   },
+   "time_out": null
+  },
+  "reset_root_state": {
+   "func": "reset_root_state_ring",
+   "mode": "reset",
+   "params": {
+    "asset_cfg": "SceneEntityCfg(name='robot', joint_names=None, joint_ids=slice(None, None, None), fixed_tendon_names=None, fixed_tendon_ids=slice(None, None, None), body_names=None, body_ids=slice(None, None, None), object_collection_names=None, object_collection_ids=slice(None, None, None), preserve_order=False)",
+    "offset": "0.0",
+    "yaw_range": "(-3.14159, 3.14159)"
+   },
+   "time_out": null
+  }
+ },
+ "facts": {
+  "cells": [
+   "table_0p635__knee_folded",
+   "ground__rod_min",
+   "table_0p6985__random"
+  ],
+  "clip": {
+   "harness_clip_actions": 4.8,
+   "residual_clamp": 1.0,
+   "residual_deadband": 0.0,
+   "residual_deadband_rule": "after the +-1 clamp, before + q, hip / knee columns 6-17 only (cams never): r <- r if |r| >= deadband else 0 (hard); 0 = off",
+   "s1_action": "clamp(S1, +-1)",
+   "s1_clamp": 1.0,
+   "stand_action": "q18(h_lim) + clamp(a_net, +-1), rods +-4.8, cams +-1",
+   "stand_cam_clamp": 1.0,
+   "stand_rod_clamp": 4.8
+  },
+  "controllers": [
+   "r_h",
+   "stand_net",
+   "posture_only",
+   "s1",
+   "amask_old"
+  ],
+  "envs_per_cell": 100,
+  "floor_rule": "floor reference = the highest terrain point under the pose's pivot / knee / toe points and the body corners / centre (raycast at spawn); table top and root z are above it",
+  "gating": {
+   "gated_cells": [
+    "table_0p635__knee_folded",
+    "table_0p635__random",
+    "table_0p6985__knee_folded",
+    "table_0p6985__random",
+    "table_0p762__knee_folded",
+    "table_0p762__random"
+   ],
+   "gated_poses": [
+    "knee_folded",
+    "random"
+   ],
+   "gated_start_types": [
+    "tables"
+   ],
+   "gated_tops_m": [
+    0.635,
+    0.6985,
+    0.762
+   ],
+   "reported_cells": [
+    "table_0p4572__knee_folded",
+    "table_0p4572__rod_min",
+    "table_0p4572__random",
+    "table_0p635__rod_min",
+    "table_0p6985__rod_min",
+    "table_0p762__rod_min",
+    "ground__knee_folded",
+    "ground__rod_min",
+    "ground__random"
+   ],
+   "reported_start_types": [
+    "ground"
+   ],
+   "reported_tops_m": [
+    0.4572
+   ],
+   "rule": "CHARTER section 3, USER DECISION at the step-4 stop (narrow stand-up to tall tables): the K3 line (tables pooled over the 6 gated cells per env seed) and the R_h floor (per gated top pooled over the gated poses) read the gated cells only; the reported cells (the 18-in table, every rod_min cell, every ground cell) are run and read, never gated"
+  },
+  "h_max": 1.346,
+  "h_min": 0.719,
+  "k3_cells": [
+   "table_0p4572__knee_folded",
+   "table_0p4572__rod_min",
+   "table_0p4572__random",
+   "table_0p635__knee_folded",
+   "table_0p635__rod_min",
+   "table_0p635__random",
+   "table_0p6985__knee_folded",
+   "table_0p6985__rod_min",
+   "table_0p6985__random",
+   "table_0p762__knee_folded",
+   "table_0p762__rod_min",
+   "table_0p762__random",
+   "ground__knee_folded",
+   "ground__rod_min",
+   "ground__random"
+  ],
+  "k3_episode_s": 16.0,
+  "k3_gated_cells": [
+   "table_0p635__knee_folded",
+   "table_0p635__random",
+   "table_0p6985__knee_folded",
+   "table_0p6985__random",
+   "table_0p762__knee_folded",
+   "table_0p762__random"
+  ],
+  "k3_read": {
+   "falls_floor_per100": 1.0,
+   "rate_pp": 0.05,
+   "rh_floor": {
+    "falls_per100": 1.0,
+    "stood": 0.9
+   },
+   "se_k": 2.0
+  },
+  "k3_reported_cells": [
+   "table_0p4572__knee_folded",
+   "table_0p4572__rod_min",
+   "table_0p4572__random",
+   "table_0p635__rod_min",
+   "table_0p6985__rod_min",
+   "table_0p762__rod_min",
+   "ground__knee_folded",
+   "ground__rod_min",
+   "ground__random"
+  ],
+  "k3_reported_tops_m": [
+   0.4572
+  ],
+  "k3_tops_m": [
+   0.635,
+   0.6985,
+   0.762
+  ],
+  "poses": {
+   "knee_folded": {
+    "first_contact_on_ground": "tibia_or_pad",
+    "ground_spawn_root_rel_m": 0.5611401406139288,
+    "hip_binding": "joint_stop",
+    "hip_deg": -44.5,
+    "knee_binding": "plate_clearance",
+    "knee_left_deg": 77.64759157506408,
+    "lowest_parts_z_body_m": {
+     "belly": -0.15875,
+     "femur": -0.306,
+     "hip_plate": -0.306,
+     "tibia_or_pad": -0.5561401406139288
+    },
+    "rods_m": [
+     0.45715102029432336,
+     0.571999884278222
+    ],
+    "table_top_min_m": 0.4123901406139288
+   },
+   "random": {
+    "hip_grid_deg": [
+     -44.5,
+     -44.0,
+     -43.5,
+     -43.0,
+     -42.5,
+     -42.0,
+     -41.5,
+     -41.0,
+     -40.5,
+     -40.0,
+     -39.5,
+     -39.0,
+     -38.5,
+     -38.0,
+     -37.5,
+     -37.0,
+     -36.5,
+     -36.0,
+     -35.5,
+     -35.0,
+     -34.5,
+     -34.0,
+     -33.5,
+     -33.0,
+     -32.5,
+     -32.0,
+     -31.5,
+     -31.0,
+     -30.5,
+     -29.999999999999996
+    ],
+    "knee_range_deg_at_grid": [
+     [
+      -41.59450033238155,
+      77.64759157506408
+     ],
+     [
+      -41.54584830968401,
+      77.64759157506408
+     ],
+     [
+      -41.50432980090982,
+      77.64759157506408
+     ],
+     [
+      -41.469963081972246,
+      77.64759157506408
+     ],
+     [
+      -41.44276768791494,
+      77.64759157506408
+     ],
+     [
+      -41.422764441478314,
+      77.64759157506408
+     ],
+     [
+      -41.40997548623761,
+      77.64759157506408
+     ],
+     [
+      -41.40442432446089,
+      77.64759157506408
+     ],
+     [
+      -41.406135859851624,
+      77.64759157506408
+     ],
+     [
+      -41.41513644536403,
+      77.64759157506408
+     ],
+     [
+      -41.43145393630573,
+      77.64759157506408
+     ],
+     [
+      -41.45511774896419,
+      77.64759157506408
+     ],
+     [
+      -41.4861589250265,
+      77.64759157506408
+     ],
+     [
+      -41.52461020208763,
+      77.64759157506408
+     ],
+     [
+      -41.57050609057984,
+      77.64759157506408
+     ],
+     [
+      -41.623882957491446,
+      77.64759157506408
+     ],
+     [
+      -41.68477911728161,
+      77.64759157506408
+     ],
+     [
+      -41.75323493044554,
+      77.64759157506408
+     ],
+     [
+      -41.8292929102305,
+      77.64759157506408
+     ],
+     [
+      -41.912997838059944,
+      77.64759157506408
+     ],
+     [
+      -42.00439688828094,
+      77.64759157506408
+     ],
+     [
+      -42.10353976291939,
+      77.64759157506408
+     ],
+     [
+      -42.21047883720102,
+      77.64759157506408
+     ],
+     [
+      -42.325269316679105,
+      77.64759157506408
+     ],
+     [
+      -42.447969406906736,
+      77.64759157506408
+     ],
+     [
+      -42.578640496690056,
+      77.64759157506408
+     ],
+     [
+      -42.71734735608565,
+      77.64759157506408
+     ],
+     [
+      -42.864158350428795,
+      77.64759157506408
+     ],
+     [
+      -43.01914567183789,
+      77.64759157506408
+     ],
+     [
+      -43.182385589803786,
+      77.64759157506408
+     ]
+    ],
+    "rule": "hip uniform on the 0.5-deg grid, knee uniform in [k_lo, k_hi] at that hip; on a table rejection-sampled until legs >= 2 cm above the floor and tibias clear of the table"
+   },
+   "rod_min": {
+    "first_contact_on_ground": "femur+hip_plate",
+    "ground_spawn_root_rel_m": 0.311,
+    "hip_binding": "joint_stop",
+    "hip_deg": -44.5,
+    "knee_binding": "rod_min",
+    "knee_left_deg": -41.59450033238155,
+    "lowest_parts_z_body_m": {
+     "belly": -0.15875,
+     "femur": -0.306,
+     "hip_plate": -0.306,
+     "tibia_or_pad": 0.08065296251144384
+    },
+    "rods_m": [
+     0.45715102029432336,
+     0.45
+    ],
+    "table_top_min_m": 0.16225
+   }
+  },
+  "provenance": {
+   "sh_core": {
+    "clip": {
+     "harness_clip_actions": 4.8,
+     "residual_clamp": 1.0,
+     "residual_deadband": 0.0,
+     "residual_deadband_rule": "after the +-1 clamp, before + q, hip / knee columns 6-17 only (cams never): r <- r if |r| >= deadband else 0 (hard); 0 = off",
+     "s1_action": "clamp(S1, +-1)",
+     "s1_clamp": 1.0,
+     "stand_action": "q18(h_lim) + clamp(a_net, +-1), rods +-4.8, cams +-1",
+     "stand_cam_clamp": 1.0,
+     "stand_rod_clamp": 4.8
+    },
+    "facts_json_sha256": "c7c4acf777683ecb743d7a1c97c813ebb424cc2ddd07268b84d25f5108587a94",
+    "h_max": 1.346,
+    "h_min": 0.719,
+    "h_settled": 1.064,
+    "height_col": 15,
+    "height_obs_scale": 0.4,
+    "q_grid_step_m": 0.0005,
+    "q_snap_m": 1e-06,
+    "rate_m_s": 0.08,
+    "residual_deadband_probe": 0.25,
+    "restance_d3": "lift=-0.5,rho=1,up_frac=0.5,down_frac=0.4,k_c=2,k_h=1,trim=0.1,eps_c=0.1,eps_air=0.05,tilt_max=0.1,eps_step=0.3",
+    "restance_sha256": "7a16b8d100241b6a3bdc52385c446cbf839781dfb1cc1dfe85ee54ed8b058aa4",
+    "restore_engage_m": 0.02,
+    "restore_rod_tol_m": 0.008,
+    "restore_settle_s": 0.2,
+    "restore_timeout_s": 5.312500000000001,
+    "restore_zero_cols": [
+     5,
+     8,
+     9,
+     10
+    ],
+    "sh_core_sha256": "e78b05bb173e014540e124d1391293f97be233ad4a7707e3bf2c5b16b018681f",
+    "sh_kin_sha256": "f12f271ff6d3eb4dd0e72518bb38813c1c3a8fd29252343499277fc8f80fe85f",
+    "sn_common_sha256": "3cdbd64575be1624e402aa746d7e76072b72a51a97c8fae3879a5aea462b5f93",
+    "stand_net_ckpt": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/policy/stand_net/model_4000.pt",
+    "stand_net_sha256": "769cf25331402afdfb23756100ec7c215dacf984a321e90a7b39d2969e4941ff"
+   }
+  },
+  "stood_definition": "K3 STOOD iff, over the last 3.0 s (150 control steps): (1) the ROOT risen >= 0.10 m above its realised spawn root z on >= 95 % of the steps (>= 143 of 150; the belly centre's rise -- a tilted chassis' lowest corner is not used, it drops ~1 cm per degree of tilt); (2) >= 4 of 6 footpads loaded on the floor (net contact >= 20 N, footpad centre z <= 0.15 m) on >= 95 % of the steps (>= 143 of 150); (3) |h_meas - h_cmd| <= 0.04 m on >= 95 % of the steps (h_meas = root z - mean terrain z under the six feet; h_cmd = the env's command); and over the whole episode (4) no fall: tilt <= 0.5 rad, no ARMED hip contact (any hip link > 500 N; armed from step 0 on a table, on the ground from the first step the belly has risen >= 0.10 m above its spawn height -- PLAN H5), on a table never more than 0.05 m below the table-top plane; (5) no termination (time-out only, 2 s past the episode). Reported: 5-down / 6-down STOOD, window shares, the envs that fail ONLY the rise clause (``rise_only_fail``), the lowest-corner rise, |h - h_cmd| median / p90 / max, limiter arrival, first time within 2 cm, lift-off, standing-since, falls by cause, pre-arm hip contacts, HOMED (every cam <= 0.10 rad over the last 5 s), settled, cams homed on the final step. The hip-contact ARMING (4) keeps the lowest-corner rise (the trainer's re-arm rule, sh_starts.post_physics).",
+  "surfaces": {
+   "ground": {
+    "cmd_lo_m": null,
+    "cmd_rule": "[max(h_min, spawn + 0.14625), h_max]",
+    "gated_poses": [],
+    "spawn_root_above_floor_m": null,
+    "start": "ground",
+    "table_center_above_floor_m": -5.0,
+    "top_m": null
+   },
+   "table_0p4572": {
+    "cmd_lo_m": 0.7672,
+    "cmd_rule": "[top + 0.31, h_max]",
+    "gated_poses": [],
+    "spawn_root_above_floor_m": 0.62095,
+    "start": "table",
+    "table_center_above_floor_m": -0.042800000000000005,
+    "top_m": 0.4572
+   },
+   "table_0p635": {
+    "cmd_lo_m": 0.9450000000000001,
+    "cmd_rule": "[top + 0.31, h_max]",
+    "gated_poses": [
+     "knee_folded",
+     "random"
+    ],
+    "spawn_root_above_floor_m": 0.79875,
+    "start": "table",
+    "table_center_above_floor_m": 0.135,
+    "top_m": 0.635
+   },
+   "table_0p6985": {
+    "cmd_lo_m": 1.0085,
+    "cmd_rule": "[top + 0.31, h_max]",
+    "gated_poses": [
+     "knee_folded",
+     "random"
+    ],
+    "spawn_root_above_floor_m": 0.8622500000000001,
+    "start": "table",
+    "table_center_above_floor_m": 0.1985,
+    "top_m": 0.6985
+   },
+   "table_0p762": {
+    "cmd_lo_m": 1.072,
+    "cmd_rule": "[top + 0.31, h_max]",
+    "gated_poses": [
+     "knee_folded",
+     "random"
+    ],
+    "spawn_root_above_floor_m": 0.92575,
+    "start": "table",
+    "table_center_above_floor_m": 0.262,
+    "top_m": 0.762
+   }
+  },
+  "table": {
+   "jitter": {
+    "xy_m": 0.03,
+    "yaw_deg": 10.0
+   },
+   "park_center_z_m": -5.0,
+   "size_m": [
+    0.9,
+    0.7,
+    1.0
+   ]
+  },
+  "train_top_range_m": [
+   0.635,
+   0.805
+  ]
+ },
+ "meta": {
+  "app_args": {
+   "active_gpu": 0,
+   "anim_recording_enabled": false,
+   "anim_recording_start_time": 0,
+   "anim_recording_stop_time": 10,
+   "cpu": false,
+   "create_new_stage": false,
+   "device": "cuda:0",
+   "enable_cameras": false,
+   "headless": true,
+   "hide_ui": true,
+   "info": false,
+   "kit_args": "",
+   "physics_gpu": 0,
+   "rendering_mode": null,
+   "verbose": false,
+   "xr": false
+  },
+  "cells": [
+   "table_0p635__knee_folded",
+   "ground__rod_min",
+   "table_0p6985__random"
+  ],
+  "clip": {
+   "agent_cfg": 1.0,
+   "harness_clip_actions": 4.8,
+   "realised": 4.8,
+   "residual_clamp": 1.0,
+   "residual_deadband": 0.25,
+   "residual_deadband_rule": "after the +-1 clamp, before + q, hip / knee columns 6-17 only (cams never): r <- r if |r| >= deadband else 0 (hard); 0 = off",
+   "s1_action": "clamp(S1, +-1)",
+   "s1_clamp": 1.0,
+   "stand_action": "q18(h_lim) + deadband(clamp(a_net, +-1), 0.25 on hip / knee), rods +-4.8, cams +-1",
+   "stand_cam_clamp": 1.0,
+   "stand_rod_clamp": 4.8
+  },
+  "controller": "stand_net",
+  "crab_failure": {
+   "contact_force_threshold": 500.0,
+   "hip_body_names": [
+    ".*_Hip"
+   ],
+   "limit_angle": 0.5,
+   "sensor": "contact_forces"
+  },
+  "dt": 0.02,
+  "env_vars": {
+   "KRABBY_ACTION_LPF_HZ": "0",
+   "KRABBY_ACTION_LPF_OBS": "0",
+   "KRABBY_APEX_W": "1.0",
+   "KRABBY_CLOCK_W": "1.0",
+   "KRABBY_FLAT_TERRAIN_GEOM": "ring",
+   "KRABBY_INIT_STD": "0.8",
+   "KRABBY_LIN_VEL_X": "0.0:0.35",
+   "KRABBY_OMNI_ANG_VEL_CLIP": "0.2",
+   "KRABBY_OMNI_ANG_VEL_MAX": "0.3",
+   "KRABBY_OMNI_CLOCK_HIDE": "1",
+   "KRABBY_OMNI_CLOCK_TURN_R": "1.2",
+   "KRABBY_OMNI_CMD_OBS": "0",
+   "KRABBY_OMNI_COMMAND_FRAME": "world",
+   "KRABBY_OMNI_FACING_OBS_CLIP": "0.6",
+   "KRABBY_OMNI_FACING_OBS_ENCODING": "raw",
+   "KRABBY_OMNI_RELAY_HYST": "0",
+   "KRABBY_OMNI_SPEED_ELLIPSE": "0.35:0.35:0.25",
+   "KRABBY_OMNI_STAND_HOLD": "0",
+   "KRABBY_OMNI_STAND_OBS": "0",
+   "KRABBY_OMNI_STAND_PARK": "0",
+   "KRABBY_OMNI_YAW_RANGE": "-3.14159:3.14159",
+   "KRABBY_PLANT": "A15+B",
+   "KRABBY_PLAY_DEBUG_VIS": "0",
+   "KRABBY_RSI_FRAC": "0",
+   "KRABBY_STD_PARAM": "soft",
+   "KRABBY_TRACK_L1_W": "-1.0",
+   "KRABBY_TRACK_SIGMA2": "0.1"
+  },
+  "envs_per_cell": 2,
+  "episode_s": 2.0,
+  "eval_run_meta": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/gait_eval/omni_phases/F19/seed19_X08_p3b_A15pB/suite__omni/seed001/2026-10-22_16-32-02/run_meta.json",
+  "h_cmd_fixed": null,
+  "harness_overrides": {
+   "episode_length_s": 4.0,
+   "freeze_terrain_levels": true,
+   "seed": 1,
+   "spawn_yaw_pin": 0.0
+  },
+  "jitter": true,
+  "joint_limits_sim": {
+   "FL_Body_CamShaft_RevoluteJoint": [
+    -3.4028234663852886e+38,
+    3.4028234663852886e+38
+   ],
+   "FL_Body_Hip_RevoluteJoint": [
+    -0.48869219422340393,
+    0.48869219422340393
+   ],
+   "FL_Femur_Tibia_RevoluteJoint": [
+    -0.8726646304130554,
+    1.483529806137085
+   ],
+   "FL_Hip_Femur_RevoluteJoint": [
+    -0.7853981852531433,
+    1.0471975803375244
+   ],
+   "FR_Body_CamShaft_RevoluteJoint": [
+    -3.4028234663852886e+38,
+    3.4028234663852886e+38
+   ],
+   "FR_Body_Hip_RevoluteJoint": [
+    -0.48869219422340393,
+    0.48869219422340393
+   ],
+   "FR_Femur_Tibia_RevoluteJoint": [
+    -1.483529806137085,
+    0.8726646304130554
+   ],
+   "FR_Hip_Femur_RevoluteJoint": [
+    -0.7853981852531433,
+    1.0471975803375244
+   ],
+   "ML_Body_CamShaft_RevoluteJoint": [
+    -3.4028234663852886e+38,
+    3.4028234663852886e+38
+   ],
+   "ML_Body_Hip_RevoluteJoint": [
+    -0.48869219422340393,
+    0.48869219422340393
+   ],
+   "ML_Femur_Tibia_RevoluteJoint": [
+    -0.8726646304130554,
+    1.483529806137085
+   ],
+   "ML_Hip_Femur_RevoluteJoint": [
+    -0.7853981852531433,
+    1.0471975803375244
+   ],
+   "MR_Body_CamShaft_RevoluteJoint": [
+    -3.4028234663852886e+38,
+    3.4028234663852886e+38
+   ],
+   "MR_Body_Hip_RevoluteJoint": [
+    -0.48869219422340393,
+    0.48869219422340393
+   ],
+   "MR_Femur_Tibia_RevoluteJoint": [
+    -1.483529806137085,
+    0.8726646304130554
+   ],
+   "MR_Hip_Femur_RevoluteJoint": [
+    -0.7853981852531433,
+    1.0471975803375244
+   ],
+   "RL_Body_CamShaft_RevoluteJoint": [
+    -3.4028234663852886e+38,
+    3.4028234663852886e+38
+   ],
+   "RL_Body_Hip_RevoluteJoint": [
+    -0.48869219422340393,
+    0.48869219422340393
+   ],
+   "RL_Femur_Tibia_RevoluteJoint": [
+    -0.8726646304130554,
+    1.483529806137085
+   ],
+   "RL_Hip_Femur_RevoluteJoint": [
+    -0.7853981852531433,
+    1.0471975803375244
+   ],
+   "RR_Body_CamShaft_RevoluteJoint": [
+    -3.4028234663852886e+38,
+    3.4028234663852886e+38
+   ],
+   "RR_Body_Hip_RevoluteJoint": [
+    -0.48869219422340393,
+    0.48869219422340393
+   ],
+   "RR_Femur_Tibia_RevoluteJoint": [
+    -1.483529806137085,
+    0.8726646304130554
+   ],
+   "RR_Hip_Femur_RevoluteJoint": [
+    -0.7853981852531433,
+    1.0471975803375244
+   ]
+  },
+  "k3_episode_s": 16.0,
+  "kind": "sh_table_job",
+  "krabby_dropped": [],
+  "label": "SH_T4F19_floor",
+  "latch_preexisting": false,
+  "max_episode_length": 200,
+  "mp4": null,
+  "num_envs": 6,
+  "observed_command_slots": {
+   "5": 2,
+   "8": 0,
+   "9": 1
+  },
+  "peak_rss_gb": 6.693355560302734,
+  "plan_sha256": "69ddd2e2885a1df8837963c5adc9dfc3b1f847eed7d44c73ab4fd53938e573f2",
+  "provenance": {
+   "clip": {
+    "harness_clip_actions": 4.8,
+    "residual_clamp": 1.0,
+    "residual_deadband": 0.25,
+    "residual_deadband_rule": "after the +-1 clamp, before + q, hip / knee columns 6-17 only (cams never): r <- r if |r| >= deadband else 0 (hard); 0 = off",
+    "s1_action": "clamp(S1, +-1)",
+    "s1_clamp": 1.0,
+    "stand_action": "q18(h_lim) + deadband(clamp(a_net, +-1), 0.25 on hip / knee), rods +-4.8, cams +-1",
+    "stand_cam_clamp": 1.0,
+    "stand_rod_clamp": 4.8
+   },
+   "facts_json_sha256": "c7c4acf777683ecb743d7a1c97c813ebb424cc2ddd07268b84d25f5108587a94",
+   "h_max": 1.346,
+   "h_min": 0.719,
+   "h_settled": 1.064,
+   "height_col": 15,
+   "height_obs_scale": 0.4,
+   "q_grid_step_m": 0.0005,
+   "q_snap_m": 1e-06,
+   "rate_m_s": 0.08,
+   "residual_deadband_probe": 0.25,
+   "restance_d3": "lift=-0.5,rho=1,up_frac=0.5,down_frac=0.4,k_c=2,k_h=1,trim=0.1,eps_c=0.1,eps_air=0.05,tilt_max=0.1,eps_step=0.3",
+   "restance_sha256": "7a16b8d100241b6a3bdc52385c446cbf839781dfb1cc1dfe85ee54ed8b058aa4",
+   "restore_engage_m": 0.02,
+   "restore_rod_tol_m": 0.008,
+   "restore_settle_s": 0.2,
+   "restore_timeout_s": 5.312500000000001,
+   "restore_zero_cols": [
+    5,
+    8,
+    9,
+    10
+   ],
+   "sh_core_sha256": "e78b05bb173e014540e124d1391293f97be233ad4a7707e3bf2c5b16b018681f",
+   "sh_kin_sha256": "f12f271ff6d3eb4dd0e72518bb38813c1c3a8fd29252343499277fc8f80fe85f",
+   "sn_common_sha256": "3cdbd64575be1624e402aa746d7e76072b72a51a97c8fae3879a5aea462b5f93",
+   "stand_net_ckpt": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/policy/stand_net/model_4000.pt",
+   "stand_net_sha256": "769cf25331402afdfb23756100ec7c215dacf984a321e90a7b39d2969e4941ff"
+  },
+  "r_knob": "lift=-0.5,rho=1,up_frac=0.5,down_frac=0.4,k_c=2,k_h=1,trim=0.1,eps_c=0.1,eps_air=0.05,tilt_max=0.1,eps_step=0.3",
+  "residual_deadband": 0.25,
+  "s1_ckpt": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-22_11-14-00_seed19_X08_p3b_A15pB/model_25992.pt",
+  "s1_sha256": "03b6009a6e952133f6c21c36c8d315b76f945d431615ef6d6798b7f4a5f59fc7",
+  "seed": 1,
+  "shas": {
+   "core": "82a81e2a47cf400c1791a65f1418fedf16281a48bf93fa62403aa878c0988ad6",
+   "facts_json": "c7c4acf777683ecb743d7a1c97c813ebb424cc2ddd07268b84d25f5108587a94",
+   "harness": "462332f1cdc0cc9cbb278f812ee522f0e4d585276491b5d46df8ac6e8edede29",
+   "p2l": "5953930142697401baef707da3b438926cce855a0113e97af2e6aacd7ba817f3",
+   "restance_module": "7a16b8d100241b6a3bdc52385c446cbf839781dfb1cc1dfe85ee54ed8b058aa4",
+   "script": "1a8fd9141fc65daaccf0590085789fb41ab51f563335581b8dfaf7c7058180c8",
+   "sh_core": "e78b05bb173e014540e124d1391293f97be233ad4a7707e3bf2c5b16b018681f",
+   "sh_kin": "f12f271ff6d3eb4dd0e72518bb38813c1c3a8fd29252343499277fc8f80fe85f",
+   "sn_common": "3cdbd64575be1624e402aa746d7e76072b72a51a97c8fae3879a5aea462b5f93",
+   "sn_dagger_core": "737f2e9734039399d44c1777b9f9346e99f0fe46d4353208ab365f00bd59d050",
+   "sn_table_core": "2a2413b5294f2d9f6816e17e27ae126276a87d87c2cac175191642a5981e0c84",
+   "sn_table_test": "5e8d701fff0902e98ea47480b89f42c490453e76b06a31e7e279f031e86e07cb"
+  },
+  "smoke": true,
+  "stand_check": {
+   "arm": "mask",
+   "estimator_equals_s1": true,
+   "iterations": 5000,
+   "seed": 19,
+   "sha256": "c12692343fcc31d114ee69b56f59c4879c4969f03414832d4a6a3edbbfe55927",
+   "stand_mask": 1,
+   "tag": "sh_dagger",
+   "w15_norm_before": null,
+   "w15_zero_after": false,
+   "zero_w15": false
+  },
+  "stand_ckpt": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/stand_height/runs/SH_T4F19_sh_s19/model_5000.pt",
+  "stand_mask": 1,
+  "stand_sha256": "c12692343fcc31d114ee69b56f59c4879c4969f03414832d4a6a3edbbfe55927",
+  "start_state": {
+   "floor_reference_m": {
+    "ground": [
+     0.015813827514648438,
+     0.020994186401367188,
+     0.026174545288085938
+    ],
+    "table": [
+     0.0149383544921875,
+     0.019083023071289062,
+     0.021999359130859375
+    ]
+   },
+   "joint_pos_max_err": 2.7661504531373282e-08,
+   "probe": "raycast_mesh:/World/ground",
+   "root_quat_err_max": 0.0,
+   "root_xy_from_origin_max": 0.0,
+   "root_z_vs_event_err_max": 0.0,
+   "root_z_vs_floor_plus_plan_err_max": 2.9563903880536202e-08,
+   "table_xy_err_max": 1.5887006981074592e-06,
+   "table_z_err_max": 2.2411346445316838e-08
+  },
+  "steps": 100,
+  "table_pose_check": {
+   "after_step1_xy_err_max": 0.0,
+   "after_step1_z_err_max": 2.9802322387695312e-08,
+   "end_xy_err_max": 0.0,
+   "end_z_err_max": 2.9802322387695312e-08
+  },
+  "task": "Isaac-Crab-Hex-Omni-Walk-Play-v0",
+  "terrain_mesh": "/World/ground",
+  "trace_sha256": "09955e4704c23a2be5e019e65cd5449aba0f84311f0d8e7fa146096ffae14f38",
+  "video": false,
+  "wall_s": 6.6601502895355225
+ },
+ "routing": {
+  "controller": "stand_net",
+  "enter_rule": "latched_stand_slot (P2L rederive_on_reset)",
+  "non_stand_steps": 0,
+  "resets_rederived": 12,
+  "restoring_steps": 0,
+  "stand_eff_share": 1.0,
+  "stand_slot_share": 1.0,
+  "yaw_cmd_nonzero_steps": 0
+ },
+ "stood_definition": "K3 STOOD iff, over the last 3.0 s (150 control steps): (1) the ROOT risen >= 0.10 m above its realised spawn root z on >= 95 % of the steps (>= 143 of 150; the belly centre's rise -- a tilted chassis' lowest corner is not used, it drops ~1 cm per degree of tilt); (2) >= 4 of 6 footpads loaded on the floor (net contact >= 20 N, footpad centre z <= 0.15 m) on >= 95 % of the steps (>= 143 of 150); (3) |h_meas - h_cmd| <= 0.04 m on >= 95 % of the steps (h_meas = root z - mean terrain z under the six feet; h_cmd = the env's command); and over the whole episode (4) no fall: tilt <= 0.5 rad, no ARMED hip contact (any hip link > 500 N; armed from step 0 on a table, on the ground from the first step the belly has risen >= 0.10 m above its spawn height -- PLAN H5), on a table never more than 0.05 m below the table-top plane; (5) no termination (time-out only, 2 s past the episode). Reported: 5-down / 6-down STOOD, window shares, the envs that fail ONLY the rise clause (``rise_only_fail``), the lowest-corner rise, |h - h_cmd| median / p90 / max, limiter arrival, first time within 2 cm, lift-off, standing-since, falls by cause, pre-arm hip contacts, HOMED (every cam <= 0.10 rad over the last 5 s), settled, cams homed on the final step. The hip-contact ARMING (4) keeps the lowest-corner rise (the trainer's re-arm rule, sh_starts.post_physics).",
+ "terminations_after": {
+  "crab_failure": null,
+  "total_terminates": {
+   "func": "time_out",
+   "mode": null,
+   "params": {},
+   "time_out": true
+  }
+ },
+ "terminations_before": {
+  "crab_failure": {
+   "func": "terminate_crab_hex_failure",
+   "mode": null,
+   "params": {
+    "asset_cfg": "SceneEntityCfg(name='robot', joint_names=None, joint_ids=slice(None, None, None), fixed_tendon_names=None, fixed_tendon_ids=slice(None, None, None), body_names=None, body_ids=slice(None, None, None), object_collection_names=None, object_collection_ids=slice(None, None, None), preserve_order=False)",
+    "contact_force_threshold": "500.0",
+    "hip_contact_sensor_cfg": "SceneEntityCfg(name='contact_forces', joint_names=None, joint_ids=slice(None, None, None), fixed_tendon_names=None, fixed_tendon_ids=slice(None, None, None), body_names=['.*_Hip'], body_ids=slice(None, None, None), object_collection_names=None, object_collection_ids=slice(None, None, None), preserve...",
+    "limit_angle": "0.5",
+    "minimum_root_height_z": "None"
+   },
+   "time_out": false
+  },
+  "total_terminates": {
+   "func": "terminate_episode_no_goals",
+   "mode": null,
+   "params": {
+    "asset_cfg": "SceneEntityCfg(name='robot', joint_names=None, joint_ids=slice(None, None, None), fixed_tendon_names=None, fixed_tendon_ids=slice(None, None, None), body_names=None, body_ids=slice(None, None, None), object_collection_names=None, object_collection_ids=slice(None, None, None), preserve_order=False)"
+   },
+   "time_out": true
+  }
+ }
+}

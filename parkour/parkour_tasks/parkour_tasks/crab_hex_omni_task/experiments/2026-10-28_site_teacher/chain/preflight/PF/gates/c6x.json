@@ -1,0 +1,76 @@
+{
+ "run": "PF",
+ "stage": "c6x",
+ "read_at": "2026-10-29T06:26:30",
+ "thresholds": {
+  "file": "thresholds_v1_2.json",
+  "version": "v1.2",
+  "sha256": "969b2988ca288529b49fe4b49aa1437c5b8e5be1e91b0a239e70469b4ff781e2"
+ },
+ "verdict": "HALT",
+ "gate0": [],
+ "decisive": [
+  {
+   "id": "c6x.floor.es1",
+   "pass": false,
+   "missing": true,
+   "why": "no suite stamp at env seed 1"
+  },
+  {
+   "id": "c6x.floor.side22_notslow",
+   "pass": false,
+   "missing": true,
+   "why": "no side22 stamp"
+  },
+  {
+   "id": "c6x.live_collapse",
+   "statistic": "live rules (unvalidated)",
+   "value": 0,
+   "pass": true,
+   "unvalidated": true,
+   "rate": null
+  }
+ ],
+ "halt_lines": [
+  "c6x.floor.es1",
+  "c6x.floor.side22_notslow"
+ ],
+ "watch_flags": [
+  {
+   "id": "c6x.floor.es1",
+   "why": "misses the STANDARD (0.90 / 0.70 / FAST-FAST) line (WATCH)",
+   "value": null,
+   "line": null
+  },
+  {
+   "id": "c6x.floor.side22_fastfast",
+   "why": "misses the STANDARD (0.90 / 0.70 / FAST-FAST) line (WATCH)",
+   "value": null,
+   "line": null
+  }
+ ],
+ "watch": {},
+ "trained_categories": [
+  "stand",
+  "fwd",
+  "side",
+  "back",
+  "diag",
+  "turn",
+  "move_turn"
+ ],
+ "head": {
+  "stage": "c6x",
+  "chain": "PF_c6x",
+  "xid": "X02",
+  "seed": "19",
+  "ckpt": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-10-29_06-22-41_seed19_X02_c6x_A15pB/model_98.pt",
+  "sha256": "185b5e548b3a043944ac09e1a9ad9fe6e09250314bf334545af6dddca1d563ad",
+  "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-10-29_06-22-41_seed19_X02_c6x_A15pB",
+  "iteration": 98,
+  "code_sha": "f996a87d2b6d6d27a3f3dab9b84a0b92c70df8cc419de9809fc7e8d984d38dd6",
+  "eval_sha": "7c561db4d00f954e6cf724c80399d7e0fc4ca71110233e1aa4e809673a2615df",
+  "driver_stamp": null,
+  "recorded_at": "2026-10-29T06:26:30"
+ }
+}

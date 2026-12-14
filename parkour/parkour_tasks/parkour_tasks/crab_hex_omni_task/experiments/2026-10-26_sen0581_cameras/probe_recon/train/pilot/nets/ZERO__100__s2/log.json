@@ -1,0 +1,106 @@
+{
+ "net": "ZERO__100__s2",
+ "seed": 2,
+ "zero_depth": true,
+ "shuffled_images": false,
+ "res": 100,
+ "n_params": 4053528,
+ "best_epoch": 4,
+ "best_val_ring_mae_m": 0.019439806719159833,
+ "epochs_run": 9,
+ "history": [
+  {
+   "epoch": 0,
+   "train_loss": 0.2117278115489544,
+   "val_ring_mae_m": 0.019711815506581905,
+   "epoch_s": 0.07124853134155273,
+   "samples_per_s": 140129.20423774753
+  },
+  {
+   "epoch": 1,
+   "train_loss": 0.12236946935837086,
+   "val_ring_mae_m": 0.0194864915399572,
+   "epoch_s": 0.07010173797607422,
+   "samples_per_s": 142421.57595875222
+  },
+  {
+   "epoch": 2,
+   "train_loss": 0.12112802190658374,
+   "val_ring_mae_m": 0.019464915850001017,
+   "epoch_s": 0.07108736038208008,
+   "samples_per_s": 140446.9085128219
+  },
+  {
+   "epoch": 3,
+   "train_loss": 0.12066661451871578,
+   "val_ring_mae_m": 0.01945796608391212,
+   "epoch_s": 0.07088541984558105,
+   "samples_per_s": 140847.01793047777
+  },
+  {
+   "epoch": 4,
+   "train_loss": 0.12099866339793572,
+   "val_ring_mae_m": 0.019439806719159833,
+   "epoch_s": 0.0732579231262207,
+   "samples_per_s": 136285.5998906485
+  },
+  {
+   "epoch": 5,
+   "train_loss": 0.11968464213304031,
+   "val_ring_mae_m": 0.019450704991450657,
+   "epoch_s": 0.0665132999420166,
+   "samples_per_s": 150105.31741326346
+  },
+  {
+   "epoch": 6,
+   "train_loss": 0.11955915926358639,
+   "val_ring_mae_m": 0.019470386843766854,
+   "epoch_s": 0.06566452980041504,
+   "samples_per_s": 152045.55686831241
+  },
+  {
+   "epoch": 7,
+   "train_loss": 0.1188521438684219,
+   "val_ring_mae_m": 0.01947232746319142,
+   "epoch_s": 0.06611132621765137,
+   "samples_per_s": 151017.9960258357
+  },
+  {
+   "epoch": 8,
+   "train_loss": 0.11790670206149419,
+   "val_ring_mae_m": 0.019477389451701486,
+   "epoch_s": 0.06533551216125488,
+   "samples_per_s": 152811.2303667023
+  }
+ ],
+ "n_train": 9853,
+ "n_val": 1252,
+ "n_test": 4116,
+ "test_ring_mae_m_mean": 0.02140036294820155,
+ "wall_s": 0.7870826721191406,
+ "samples_seen": 88677,
+ "device": "cuda",
+ "args": {
+  "data": "runs/phaseC",
+  "out": "train/pilot",
+  "rigs": "R_S2_E1",
+  "rows": null,
+  "seeds": "1,2",
+  "zero_seeds": "1,2",
+  "shuffle_seeds": "",
+  "res_rig": null,
+  "res_seeds": "1,2",
+  "pilot": true,
+  "device": "cuda",
+  "max_epochs": 30,
+  "patience": 4,
+  "batch": 256,
+  "lr": 0.0005,
+  "latent": 32,
+  "scan_weight": 0.5,
+  "max_minutes": 0.0,
+  "max_train_samples": 0,
+  "only": null,
+  "force": false
+ }
+}

@@ -1,0 +1,57 @@
+{
+ "run": "A",
+ "stage": "p3a",
+ "class": "FAIL",
+ "why": "decisive line(s) failed: ['p3a.capability.stable_at_90', 'p3a.capability.zero_kg_paired']",
+ "at": "2026-10-31T09:05:58",
+ "status": "accepted",
+ "lines": [
+  {
+   "id": "p3a.capability.stable_at_90",
+   "statistic": "stable at 90 kg (every level <= 90)",
+   "value": 45,
+   "line": 90,
+   "direction": ">=",
+   "rate": null,
+   "unvalidated": true
+  },
+  {
+   "id": "p3a.capability.zero_kg_paired",
+   "statistic": "paired 0-kg check vs the run's own p2a",
+   "value": 1.7998306406078746,
+   "line": 1.0,
+   "direction": "<=",
+   "rate": null,
+   "unvalidated": true
+  }
+ ],
+ "chance_rate_sum": null,
+ "chance_rate_unmodelled": [
+  {
+   "id": "p3a.capability.stable_at_90",
+   "rate_status": null
+  },
+  {
+   "id": "p3a.capability.zero_kg_paired",
+   "rate_status": null
+  }
+ ],
+ "chance_rate_note": "each failed decisive line's chance-HALT rate from thresholds.json (PLAN Rule; reported, not capped), summed over the lines WITH a modelled rate; chance_rate_unmodelled lists the rest -- degenerate fixed-t lines (sigma_hat 0: rate None, 'degenerate/unvalidated', CHARTER 2026-10-21 decision C), live-kill and drift lines (unvalidated, no rate)",
+ "gate": "parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-28_site_teacher/chain/A/gates/p3a.json",
+ "subtree": [
+  "p3b",
+  "tstar"
+ ],
+ "options": [
+  "accept-chance",
+  "amend",
+  "abort"
+ ],
+ "resolution": {
+  "by": "user",
+  "at": "2026-10-31T09:56:14",
+  "kind": "accept-chance",
+  "why": "user 2026-10-31: accept, disclose (NOT chance) -- stable_at_90 FAIL max_stable 45: move_turn surv 90 kg 0.885/0.825 vs 0.885 (right-hand hold 0.79/0.69, real); paired 0-kg FAIL use 1.80: move_turn ratio 0.787->0.715 / 0.791->0.732 (R18/F19 drift class), mt facing 0.73->0.59; all else held/improved; CHARTER 303f64de",
+  "disclosure": "accepted as chance: the run continues and stays eligible as the deliverable, disclosed in the CHARTER and the report (PLAN On FAIL)"
+ }
+}

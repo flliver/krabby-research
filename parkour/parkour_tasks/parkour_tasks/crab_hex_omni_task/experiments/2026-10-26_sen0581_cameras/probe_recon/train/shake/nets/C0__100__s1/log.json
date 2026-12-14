@@ -1,0 +1,69 @@
+{
+ "net": "C0__100__s1",
+ "seed": 1,
+ "zero_depth": false,
+ "res": 100,
+ "n_params": 4053528,
+ "best_epoch": 3,
+ "best_val_ring_mae_m": Infinity,
+ "epochs_run": 4,
+ "history": [
+  {
+   "epoch": 0,
+   "train_loss": 0.3073684925834338,
+   "val_ring_mae_m": NaN,
+   "epoch_s": 5.941671848297119,
+   "samples_per_s": 161.57068658632429
+  },
+  {
+   "epoch": 1,
+   "train_loss": 0.10391439149777094,
+   "val_ring_mae_m": NaN,
+   "epoch_s": 5.8529441356658936,
+   "samples_per_s": 164.02001757544198
+  },
+  {
+   "epoch": 2,
+   "train_loss": 0.08472200905283292,
+   "val_ring_mae_m": NaN,
+   "epoch_s": 5.872966289520264,
+   "samples_per_s": 163.4608394931581
+  },
+  {
+   "epoch": 3,
+   "train_loss": 0.08010557219386101,
+   "val_ring_mae_m": NaN,
+   "epoch_s": 5.735135793685913,
+   "samples_per_s": 167.3892361985413
+  }
+ ],
+ "n_train": 913,
+ "n_val": 0,
+ "n_test": 855,
+ "test_ring_mae_m_mean": 0.011419696957076012,
+ "wall_s": 26.090040922164917,
+ "samples_seen": 3652,
+ "device": "cpu",
+ "args": {
+  "data": "runs/shake",
+  "out": "train/shake",
+  "rigs": "R_S3_E1,C0",
+  "rows": "shake,holes8,shake_stand",
+  "seeds": "1,2",
+  "zero_seeds": "1,2",
+  "res_rig": "R_S3_E1",
+  "res_seeds": "1,2",
+  "pilot": false,
+  "device": "cpu",
+  "max_epochs": 4,
+  "patience": 4,
+  "batch": 64,
+  "lr": 0.0005,
+  "latent": 32,
+  "scan_weight": 0.5,
+  "max_minutes": 0.0,
+  "max_train_samples": 0,
+  "only": null,
+  "force": false
+ }
+}

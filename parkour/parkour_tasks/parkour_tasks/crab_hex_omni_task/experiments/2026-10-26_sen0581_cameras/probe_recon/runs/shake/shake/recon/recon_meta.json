@@ -1,0 +1,1102 @@
+{
+ "tool": "s81_recon_collect.py",
+ "started_utc": "2026-10-27T08:40:45.016839+00:00",
+ "ended_utc": "2026-10-27T08:41:25.404475+00:00",
+ "argv": [
+  "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_forward_task/scripts/eval_crab_hex_gait.py",
+  "--headless",
+  "--manifest",
+  "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-26_sen0581_cameras/probe_recon/manifests/scenarios_recon.yaml",
+  "--scenario",
+  "recon_shake__omni",
+  "--env-seed",
+  "1",
+  "--checkpoint",
+  "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-22_11-14-00_seed19_X08_p3b_A15pB/model_25992.pt",
+  "--save-raw",
+  "--no-plot",
+  "--output-root",
+  "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-26_sen0581_cameras/probe_recon/runs/shake/shake",
+  "--task",
+  "Isaac-Crab-Hex-Omni-Student-Play-v0",
+  "--policy-role",
+  "teacher"
+ ],
+ "opts": {
+  "probe_out": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-26_sen0581_cameras/probe_recon/runs/shake/shake/recon",
+  "cameras_json": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-26_sen0581_cameras/probe_recon/cameras/shake_R_S3_E1_C0.json",
+  "no_cameras": false,
+  "launcher": "harness",
+  "cadence": 20,
+  "skip_start": 30,
+  "env_stride": 1,
+  "env_chunk": 25,
+  "extrinsics": "on",
+  "flush_every": 1500,
+  "rng_base": 811,
+  "cameras": "step8",
+  "timing_sweep": false,
+  "race_check_samples": 0
+ },
+ "env_seed": 1,
+ "num_envs": 8,
+ "waves": 1,
+ "cameras": [
+  {
+   "name": "S3|hwleft|t0|p60",
+   "attr": "rc00_S3_hwleft_t0_p60",
+   "lens": [
+    0.0,
+    -0.5,
+    -0.184
+   ],
+   "yaw_deg": -90.0,
+   "pitch_deg": 60.0,
+   "role": "side_hwleft",
+   "rigs": [
+    "R_S3_E1"
+   ]
+  },
+  {
+   "name": "S3|hwright|t0|p60",
+   "attr": "rc01_S3_hwright_t0_p60",
+   "lens": [
+    0.0,
+    0.5,
+    -0.184
+   ],
+   "yaw_deg": 90.0,
+   "pitch_deg": 60.0,
+   "role": "side_hwright",
+   "rigs": [
+    "R_S3_E1"
+   ]
+  },
+  {
+   "name": "E1|hwfront|t0|p60",
+   "attr": "rc02_E1_hwfront_t0_p60",
+   "lens": [
+    -0.381,
+    0.0,
+    -0.133
+   ],
+   "yaw_deg": 180.0,
+   "pitch_deg": 60.0,
+   "role": "end_hwfront",
+   "rigs": [
+    "R_S3_E1"
+   ]
+  },
+  {
+   "name": "E1|hwrear|t0|p60",
+   "attr": "rc03_E1_hwrear_t0_p60",
+   "lens": [
+    0.381,
+    0.0,
+    -0.133
+   ],
+   "yaw_deg": 0.0,
+   "pitch_deg": 60.0,
+   "role": "end_hwrear",
+   "rigs": [
+    "R_S3_E1"
+   ]
+  },
+  {
+   "name": "C0s|hwleft|t0|p54",
+   "attr": "rc04_C0s_hwleft_t0_p54",
+   "lens": [
+    0.146,
+    -0.645,
+    0.1
+   ],
+   "yaw_deg": -90.0,
+   "pitch_deg": 54.0,
+   "role": "side_hwleft",
+   "rigs": [
+    "C0"
+   ]
+  },
+  {
+   "name": "C0s|hwright|t0|p54",
+   "attr": "rc05_C0s_hwright_t0_p54",
+   "lens": [
+    0.146,
+    0.645,
+    0.1
+   ],
+   "yaw_deg": 90.0,
+   "pitch_deg": 54.0,
+   "role": "side_hwright",
+   "rigs": [
+    "C0"
+   ]
+  },
+  {
+   "name": "C0e|hwfront|t0|p55",
+   "attr": "rc06_C0e_hwfront_t0_p55",
+   "lens": [
+    -0.381,
+    0.0,
+    0.124
+   ],
+   "yaw_deg": 180.0,
+   "pitch_deg": 55.0,
+   "role": "end_hwfront",
+   "rigs": [
+    "C0"
+   ]
+  },
+  {
+   "name": "C0e|hwrear|t0|p55",
+   "attr": "rc07_C0e_hwrear_t0_p55",
+   "lens": [
+    0.381,
+    0.0,
+    0.124
+   ],
+   "yaw_deg": 0.0,
+   "pitch_deg": 55.0,
+   "role": "end_hwrear",
+   "rigs": [
+    "C0"
+   ]
+  }
+ ],
+ "rigs": {
+  "R_S3_E1": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "C0": [
+   4,
+   5,
+   6,
+   7
+  ]
+ },
+ "camera_spec": {
+  "pose_source": "step8_set",
+  "file": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-26_sen0581_cameras/probe_recon/cameras/shake_R_S3_E1_C0.json",
+  "file_sha256": "9de2d52fcd78723d841a39f7e839ed990e0f38d1e6096ceddf2ebfcbf2725801",
+  "registry_check": {
+   "R_S3_E1": {
+    "max_lens_m": 0.0,
+    "max_angle_deg": 0.0,
+    "ok": true
+   },
+   "C0": {
+    "max_lens_m": 0.0,
+    "max_angle_deg": 0.0,
+    "ok": true
+   }
+  }
+ },
+ "ring": {
+  "names": [
+   "foot_FL",
+   "foot_FR",
+   "foot_ML",
+   "foot_MR",
+   "foot_RL",
+   "foot_RR",
+   "anchor_FL",
+   "anchor_FR",
+   "anchor_ML",
+   "anchor_MR",
+   "anchor_RL",
+   "anchor_RR"
+  ],
+  "K": 113,
+  "offsets_b": [
+   [
+    -0.30000000000000004,
+    0.0
+   ],
+   [
+    -0.25,
+    -0.15000000000000002
+   ],
+   [
+    -0.25,
+    -0.1
+   ],
+   [
+    -0.25,
+    -0.05
+   ],
+   [
+    -0.25,
+    0.0
+   ],
+   [
+    -0.25,
+    0.05
+   ],
+   [
+    -0.25,
+    0.1
+   ],
+   [
+    -0.25,
+    0.15000000000000002
+   ],
+   [
+    -0.2,
+    -0.2
+   ],
+   [
+    -0.2,
+    -0.15000000000000002
+   ],
+   [
+    -0.2,
+    -0.1
+   ],
+   [
+    -0.2,
+    -0.05
+   ],
+   [
+    -0.2,
+    0.0
+   ],
+   [
+    -0.2,
+    0.05
+   ],
+   [
+    -0.2,
+    0.1
+   ],
+   [
+    -0.2,
+    0.15000000000000002
+   ],
+   [
+    -0.2,
+    0.2
+   ],
+   [
+    -0.15000000000000002,
+    -0.25
+   ],
+   [
+    -0.15000000000000002,
+    -0.2
+   ],
+   [
+    -0.15000000000000002,
+    -0.15000000000000002
+   ],
+   [
+    -0.15000000000000002,
+    -0.1
+   ],
+   [
+    -0.15000000000000002,
+    -0.05
+   ],
+   [
+    -0.15000000000000002,
+    0.0
+   ],
+   [
+    -0.15000000000000002,
+    0.05
+   ],
+   [
+    -0.15000000000000002,
+    0.1
+   ],
+   [
+    -0.15000000000000002,
+    0.15000000000000002
+   ],
+   [
+    -0.15000000000000002,
+    0.2
+   ],
+   [
+    -0.15000000000000002,
+    0.25
+   ],
+   [
+    -0.1,
+    -0.25
+   ],
+   [
+    -0.1,
+    -0.2
+   ],
+   [
+    -0.1,
+    -0.15000000000000002
+   ],
+   [
+    -0.1,
+    -0.1
+   ],
+   [
+    -0.1,
+    -0.05
+   ],
+   [
+    -0.1,
+    0.0
+   ],
+   [
+    -0.1,
+    0.05
+   ],
+   [
+    -0.1,
+    0.1
+   ],
+   [
+    -0.1,
+    0.15000000000000002
+   ],
+   [
+    -0.1,
+    0.2
+   ],
+   [
+    -0.1,
+    0.25
+   ],
+   [
+    -0.05,
+    -0.25
+   ],
+   [
+    -0.05,
+    -0.2
+   ],
+   [
+    -0.05,
+    -0.15000000000000002
+   ],
+   [
+    -0.05,
+    -0.1
+   ],
+   [
+    -0.05,
+    -0.05
+   ],
+   [
+    -0.05,
+    0.0
+   ],
+   [
+    -0.05,
+    0.05
+   ],
+   [
+    -0.05,
+    0.1
+   ],
+   [
+    -0.05,
+    0.15000000000000002
+   ],
+   [
+    -0.05,
+    0.2
+   ],
+   [
+    -0.05,
+    0.25
+   ],
+   [
+    0.0,
+    -0.30000000000000004
+   ],
+   [
+    0.0,
+    -0.25
+   ],
+   [
+    0.0,
+    -0.2
+   ],
+   [
+    0.0,
+    -0.15000000000000002
+   ],
+   [
+    0.0,
+    -0.1
+   ],
+   [
+    0.0,
+    -0.05
+   ],
+   [
+    0.0,
+    0.0
+   ],
+   [
+    0.0,
+    0.05
+   ],
+   [
+    0.0,
+    0.1
+   ],
+   [
+    0.0,
+    0.15000000000000002
+   ],
+   [
+    0.0,
+    0.2
+   ],
+   [
+    0.0,
+    0.25
+   ],
+   [
+    0.0,
+    0.30000000000000004
+   ],
+   [
+    0.05,
+    -0.25
+   ],
+   [
+    0.05,
+    -0.2
+   ],
+   [
+    0.05,
+    -0.15000000000000002
+   ],
+   [
+    0.05,
+    -0.1
+   ],
+   [
+    0.05,
+    -0.05
+   ],
+   [
+    0.05,
+    0.0
+   ],
+   [
+    0.05,
+    0.05
+   ],
+   [
+    0.05,
+    0.1
+   ],
+   [
+    0.05,
+    0.15000000000000002
+   ],
+   [
+    0.05,
+    0.2
+   ],
+   [
+    0.05,
+    0.25
+   ],
+   [
+    0.1,
+    -0.25
+   ],
+   [
+    0.1,
+    -0.2
+   ],
+   [
+    0.1,
+    -0.15000000000000002
+   ],
+   [
+    0.1,
+    -0.1
+   ],
+   [
+    0.1,
+    -0.05
+   ],
+   [
+    0.1,
+    0.0
+   ],
+   [
+    0.1,
+    0.05
+   ],
+   [
+    0.1,
+    0.1
+   ],
+   [
+    0.1,
+    0.15000000000000002
+   ],
+   [
+    0.1,
+    0.2
+   ],
+   [
+    0.1,
+    0.25
+   ],
+   [
+    0.15000000000000002,
+    -0.25
+   ],
+   [
+    0.15000000000000002,
+    -0.2
+   ],
+   [
+    0.15000000000000002,
+    -0.15000000000000002
+   ],
+   [
+    0.15000000000000002,
+    -0.1
+   ],
+   [
+    0.15000000000000002,
+    -0.05
+   ],
+   [
+    0.15000000000000002,
+    0.0
+   ],
+   [
+    0.15000000000000002,
+    0.05
+   ],
+   [
+    0.15000000000000002,
+    0.1
+   ],
+   [
+    0.15000000000000002,
+    0.15000000000000002
+   ],
+   [
+    0.15000000000000002,
+    0.2
+   ],
+   [
+    0.15000000000000002,
+    0.25
+   ],
+   [
+    0.2,
+    -0.2
+   ],
+   [
+    0.2,
+    -0.15000000000000002
+   ],
+   [
+    0.2,
+    -0.1
+   ],
+   [
+    0.2,
+    -0.05
+   ],
+   [
+    0.2,
+    0.0
+   ],
+   [
+    0.2,
+    0.05
+   ],
+   [
+    0.2,
+    0.1
+   ],
+   [
+    0.2,
+    0.15000000000000002
+   ],
+   [
+    0.2,
+    0.2
+   ],
+   [
+    0.25,
+    -0.15000000000000002
+   ],
+   [
+    0.25,
+    -0.1
+   ],
+   [
+    0.25,
+    -0.05
+   ],
+   [
+    0.25,
+    0.0
+   ],
+   [
+    0.25,
+    0.05
+   ],
+   [
+    0.25,
+    0.1
+   ],
+   [
+    0.25,
+    0.15000000000000002
+   ],
+   [
+    0.30000000000000004,
+    0.0
+   ]
+  ],
+  "nominal_stance_b": [
+   [
+    -0.44,
+    -0.99
+   ],
+   [
+    -0.44,
+    0.99
+   ],
+   [
+    -0.02,
+    -1.05
+   ],
+   [
+    -0.02,
+    1.05
+   ],
+   [
+    0.4,
+    -1.01
+   ],
+   [
+    0.4,
+    1.01
+   ]
+  ],
+  "step_m": 0.15,
+  "reference": "median terrain z under the six footpads (world-down cast on the ground mesh)",
+  "frame": "body-yaw (gravity-aligned, rotated by root yaw)"
+ },
+ "son_keys": [
+  "scale_err",
+  "bias_m",
+  "sigma0_m",
+  "k_per_m",
+  "p_mix",
+  "dropout",
+  "near_m"
+ ],
+ "son_ranges": {
+  "scale_err": [
+   -0.01,
+   0.01
+  ],
+  "bias_m": [
+   -0.01,
+   0.01
+  ],
+  "sigma0_m": [
+   0.003,
+   0.016
+  ],
+  "k_per_m": [
+   0.002,
+   0.01
+  ],
+  "p_mix": [
+   0.3,
+   1.0
+  ],
+  "dropout": [
+   0.0,
+   0.03
+  ],
+  "near_m": [
+   0.15,
+   0.2
+  ]
+ },
+ "extrinsics": {
+  "on": true,
+  "pos_jitter_m": 0.005,
+  "rot_jitter_rad": 0.03490658503988659,
+  "order": "dx dy dz (m, body), roll pitch yaw (rad, body)"
+ },
+ "far_run_m": 1.5,
+ "image_contract": "uint8: 0 invalid, 1 + round(254 depth_norm) valid; depth_norm = clip((d - 0.15) / (1.5 - 0.15), 0, 1)",
+ "img50": "omni_s81_math.bin2x2_masked of the RAW cast (+ incidence), then the D4 stack at 50 x 50 (the rig term's BINN 2 path)",
+ "prop": "obs[:, :89], tile flags 11-12 := (1, 0), columns 13-14 (privileged velocity) removed -> 87",
+ "scan": "obs[:, 89:197] (teacher height scan as the teacher sees it)",
+ "d3_timing": "omitted: every sampled step's images are cast at that step's state (no capture clock, latency or frame drop)",
+ "timing": {
+  "samples_total": 27,
+  "sampled_steps": 26,
+  "envs_mean": 8.0,
+  "ms_mean": 21.775977054718307,
+  "ms_per_env_mean": 2.7219971318397884,
+  "cast_ms_mean": 13.850595770726123,
+  "gt_ms_mean": 0.9433680813974485,
+  "images_ms_mean": 6.581340320945646
+ },
+ "timing_samples": [
+  {
+   "wave": 0,
+   "t": 40,
+   "n": 8,
+   "ms": 297.47587407473475,
+   "race_check": false,
+   "cast": 271.7433179495856,
+   "points": 16.73416909761727,
+   "pixels": 7.672771927900612
+  },
+  {
+   "wave": 0,
+   "t": 60,
+   "n": 8,
+   "ms": 21.57469908706844,
+   "race_check": false,
+   "cast": 13.839668012224138,
+   "points": 0.9462599409744143,
+   "pixels": 6.46304409019649
+  },
+  {
+   "wave": 0,
+   "t": 80,
+   "n": 8,
+   "ms": 22.140813060104847,
+   "race_check": false,
+   "cast": 13.750649057328701,
+   "points": 0.9420709684491158,
+   "pixels": 7.141006062738597
+  },
+  {
+   "wave": 0,
+   "t": 100,
+   "n": 8,
+   "ms": 21.45454997662455,
+   "race_check": false,
+   "cast": 13.83680896833539,
+   "points": 0.8640110027045012,
+   "pixels": 6.451714085415006
+  },
+  {
+   "wave": 0,
+   "t": 120,
+   "n": 8,
+   "ms": 21.449650987051427,
+   "race_check": false,
+   "cast": 13.63225991372019,
+   "points": 1.0308800265192986,
+   "pixels": 6.4534940756857395
+  },
+  {
+   "wave": 0,
+   "t": 140,
+   "n": 8,
+   "ms": 21.34735102299601,
+   "race_check": false,
+   "cast": 13.774798018857837,
+   "points": 0.8506920421496034,
+   "pixels": 6.410173955373466
+  },
+  {
+   "wave": 0,
+   "t": 160,
+   "n": 8,
+   "ms": 21.351171075366437,
+   "race_check": false,
+   "cast": 13.715748907998204,
+   "points": 0.8555609965696931,
+   "pixels": 6.4785940339788795
+  },
+  {
+   "wave": 0,
+   "t": 180,
+   "n": 8,
+   "ms": 21.892065997235477,
+   "race_check": false,
+   "cast": 13.911898015066981,
+   "points": 0.8800810901448131,
+   "pixels": 6.772139924578369
+  },
+  {
+   "wave": 0,
+   "t": 200,
+   "n": 8,
+   "ms": 23.35263101849705,
+   "race_check": false,
+   "cast": 15.323322964832187,
+   "points": 0.8561610011383891,
+   "pixels": 6.8324110470712185
+  },
+  {
+   "wave": 0,
+   "t": 220,
+   "n": 8,
+   "ms": 21.935575059615076,
+   "race_check": false,
+   "cast": 13.741538976319134,
+   "points": 0.9525900240987539,
+   "pixels": 6.627851980738342
+  },
+  {
+   "wave": 0,
+   "t": 240,
+   "n": 8,
+   "ms": 21.38096105773002,
+   "race_check": false,
+   "cast": 13.604091014713049,
+   "points": 1.010259031318128,
+   "pixels": 6.462263991124928
+  },
+  {
+   "wave": 0,
+   "t": 260,
+   "n": 8,
+   "ms": 21.275911945849657,
+   "race_check": false,
+   "cast": 13.469411060214043,
+   "points": 1.0557699715718627,
+   "pixels": 6.444144062697887
+  },
+  {
+   "wave": 0,
+   "t": 280,
+   "n": 8,
+   "ms": 23.071193019859493,
+   "race_check": false,
+   "cast": 14.840477961115539,
+   "points": 0.9670109720900655,
+   "pixels": 6.917378981597722
+  },
+  {
+   "wave": 0,
+   "t": 300,
+   "n": 8,
+   "ms": 21.78093697875738,
+   "race_check": false,
+   "cast": 13.805499067530036,
+   "points": 0.9977689478546381,
+   "pixels": 6.55498297419399
+  },
+  {
+   "wave": 0,
+   "t": 320,
+   "n": 8,
+   "ms": 21.265611983835697,
+   "race_check": false,
+   "cast": 13.646319974213839,
+   "points": 0.8704210631549358,
+   "pixels": 6.442334037274122
+  },
+  {
+   "wave": 0,
+   "t": 340,
+   "n": 8,
+   "ms": 21.584079018794,
+   "race_check": false,
+   "cast": 13.95921700168401,
+   "points": 0.8855609921738505,
+   "pixels": 6.427904008887708
+  },
+  {
+   "wave": 0,
+   "t": 360,
+   "n": 8,
+   "ms": 21.63405902683735,
+   "race_check": false,
+   "cast": 13.571451068855822,
+   "points": 1.0775689734146,
+   "pixels": 6.569752935320139
+  },
+  {
+   "wave": 0,
+   "t": 380,
+   "n": 8,
+   "ms": 21.82194695342332,
+   "race_check": false,
+   "cast": 13.758428976871073,
+   "points": 1.0827090591192245,
+   "pixels": 6.60975300706923
+  },
+  {
+   "wave": 0,
+   "t": 400,
+   "n": 8,
+   "ms": 21.516149980016053,
+   "race_check": false,
+   "cast": 13.664330006577075,
+   "points": 0.8989110356196761,
+   "pixels": 6.4947729697450995
+  },
+  {
+   "wave": 0,
+   "t": 420,
+   "n": 8,
+   "ms": 22.712787031196058,
+   "race_check": false,
+   "cast": 14.067746000364423,
+   "points": 1.1412979802116752,
+   "pixels": 6.9542290875688195
+  },
+  {
+   "wave": 0,
+   "t": 440,
+   "n": 8,
+   "ms": 22.103913011960685,
+   "race_check": false,
+   "cast": 13.910638052038848,
+   "points": 1.13006797619164,
+   "pixels": 6.606383016332984
+  },
+  {
+   "wave": 0,
+   "t": 460,
+   "n": 8,
+   "ms": 21.710307919420302,
+   "race_check": false,
+   "cast": 13.867537956684828,
+   "points": 0.8834009058773518,
+   "pixels": 6.446584011428058
+  },
+  {
+   "wave": 0,
+   "t": 480,
+   "n": 8,
+   "ms": 21.44904003944248,
+   "race_check": false,
+   "cast": 13.647219981066883,
+   "points": 0.855100923217833,
+   "pixels": 6.465943995863199
+  },
+  {
+   "wave": 0,
+   "t": 500,
+   "n": 8,
+   "ms": 21.97033609263599,
+   "race_check": false,
+   "cast": 13.986707082949579,
+   "points": 0.862591085024178,
+   "pixels": 6.552363047376275
+  },
+  {
+   "wave": 0,
+   "t": 520,
+   "n": 8,
+   "ms": 21.74359792843461,
+   "race_check": false,
+   "cast": 13.959947042167187,
+   "points": 0.8578820852562785,
+   "pixels": 6.458692951127887
+  },
+  {
+   "wave": 0,
+   "t": 540,
+   "n": 8,
+   "ms": 21.425801096484065,
+   "race_check": false,
+   "cast": 13.543470995500684,
+   "points": 0.8714110590517521,
+   "pixels": 6.538002984598279
+  },
+  {
+   "wave": 0,
+   "t": 560,
+   "n": 8,
+   "ms": 21.230263053439558,
+   "race_check": false,
+   "cast": 13.286303961649537,
+   "points": 0.9015309624373913,
+   "pixels": 6.538933026604354
+  }
+ ],
+ "written": {
+  "samples": 216,
+  "bytes": 22369544,
+  "parts": [
+   {
+    "file": "part_w00_000.npz",
+    "samples": 216,
+    "bytes": 22369544
+   }
+  ]
+ },
+ "bytes_per_sample": 103562.70370370371,
+ "gt_check": {
+  "samples": 216,
+  "ring_nan": 0,
+  "zref_nan": 0
+ },
+ "selfcheck": {
+  "obs_width": 1149,
+  "prop_width": 87,
+  "scan_width": 108,
+  "ring_points": 113,
+  "valid_frac_100_first": 0.6275265216827393,
+  "valid_frac_50_first": 0.6124500036239624
+ },
+ "notes": [],
+ "sha256": {
+  "collector": "d868d1fc89c0435577b6a4710a562636723f26a3ef16b8b8eeb8d72d1fd276b8",
+  "recon_lib": "1bdaace629fbcb13db7a32ccd76fb342796f564d29181d2b322904514f56c0b7",
+  "probe8": "d3cd961ae61d814252b84093ec05e237f14eb260e07affaacc33d55fafc853f2",
+  "probe_lib": "20167a8e2656813a94fdbc655318b245c7b103d524ebda6108dc3b38485d878c",
+  "spec": "910dfb26125510b08e64e1c4ff4609e2b540e72d8ece4b1dd7ce28b3233118ab"
+ },
+ "krabby_env": {
+  "KRABBY_ACTION_LPF_HZ": "0",
+  "KRABBY_ACTION_LPF_OBS": "0",
+  "KRABBY_APEX_W": "1.0",
+  "KRABBY_CLOCK_W": "1.0",
+  "KRABBY_FIELD_BLOCKS": "14:28",
+  "KRABBY_FIELD_EDGES": "wall",
+  "KRABBY_FIELD_KINDS": "0:0:1",
+  "KRABBY_FIELD_PAD_R": "1.7",
+  "KRABBY_FIELD_SIZE_SCALE": "0.6",
+  "KRABBY_FLAT_TERRAIN_DIFF": "4.0:6.0",
+  "KRABBY_FLAT_TERRAIN_FLAT_FRAC": "0.0",
+  "KRABBY_FLAT_TERRAIN_GEOM": "field",
+  "KRABBY_FLAT_TERRAIN_MODE": "light",
+  "KRABBY_INIT_STD": "0.8",
+  "KRABBY_LIN_VEL_X": "0.0:0.35",
+  "KRABBY_OMNI_ANG_VEL_CLIP": "0.2",
+  "KRABBY_OMNI_ANG_VEL_MAX": "0.3",
+  "KRABBY_OMNI_CLOCK_HIDE": "1",
+  "KRABBY_OMNI_CLOCK_TURN_R": "1.2",
+  "KRABBY_OMNI_CMD_OBS": "0",
+  "KRABBY_OMNI_COMMAND_FRAME": "world",
+  "KRABBY_OMNI_FACING_OBS_CLIP": "0.6",
+  "KRABBY_OMNI_FACING_OBS_ENCODING": "raw",
+  "KRABBY_OMNI_RELAY_HYST": "0",
+  "KRABBY_OMNI_SPEED_ELLIPSE": "0.35:0.35:0.25",
+  "KRABBY_OMNI_STAND_HOLD": "0",
+  "KRABBY_OMNI_STAND_OBS": "0",
+  "KRABBY_OMNI_STAND_PARK": "0",
+  "KRABBY_OMNI_YAW_RANGE": "-3.14159:3.14159",
+  "KRABBY_PLANT": "A15+B",
+  "KRABBY_PLAY_DEBUG_VIS": "0",
+  "KRABBY_RSI_FRAC": "0",
+  "KRABBY_STD_PARAM": "soft",
+  "KRABBY_TRACK_L1_W": "-1.0",
+  "KRABBY_TRACK_SIGMA2": "0.1"
+ },
+ "gpu_max_mem_allocated_gb": 0.17649269104003906,
+ "complete": true
+}

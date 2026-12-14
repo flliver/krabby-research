@@ -1,0 +1,45 @@
+{
+ "run": "PF",
+ "stage": "p3a",
+ "class": "FAIL",
+ "why": "decisive line(s) failed: ['p3a.floor.es1', 'p3a.floor.es2', 'p3a.floor.side22_fastfast']",
+ "at": "2026-10-29T06:45:34",
+ "status": "open",
+ "lines": [
+  {
+   "id": "p3a.floor.es1",
+   "why": "no suite stamp at env seed 1"
+  },
+  {
+   "id": "p3a.floor.es2",
+   "why": "no suite stamp at env seed 2"
+  },
+  {
+   "id": "p3a.floor.side22_fastfast",
+   "why": "no side22 stamp"
+  }
+ ],
+ "chance_rate_sum": null,
+ "chance_rate_unmodelled": [
+  {
+   "id": "p3a.floor.es1",
+   "rate_status": null
+  },
+  {
+   "id": "p3a.floor.es2",
+   "rate_status": null
+  },
+  {
+   "id": "p3a.floor.side22_fastfast",
+   "rate_status": null
+  }
+ ],
+ "chance_rate_note": "each failed decisive line's chance-HALT rate from thresholds.json (PLAN Rule; reported, not capped), summed over the lines WITH a modelled rate; chance_rate_unmodelled lists the rest -- degenerate fixed-t lines (sigma_hat 0: rate None, 'degenerate/unvalidated', CHARTER 2026-10-21 decision C), live-kill and drift lines (unvalidated, no rate)",
+ "gate": "parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-28_site_teacher/chain/preflight/PF/gates/p3a.json",
+ "subtree": [],
+ "options": [
+  "accept-chance",
+  "amend",
+  "abort"
+ ]
+}

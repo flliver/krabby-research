@@ -1,0 +1,244 @@
+{
+ "run": "PF",
+ "stage": "p2a",
+ "read_at": "2026-10-29T06:39:34",
+ "thresholds": {
+  "file": "thresholds_v1_2.json",
+  "version": "v1.2",
+  "sha256": "969b2988ca288529b49fe4b49aa1437c5b8e5be1e91b0a239e70469b4ff781e2"
+ },
+ "verdict": "HALT",
+ "gate0": [],
+ "decisive": [
+  {
+   "id": "p2a.floor.survival.fwd.es1",
+   "statistic": "translate survival, fwd",
+   "value": 0.0,
+   "line": 0.9,
+   "direction": ">=",
+   "pass": false,
+   "missing": false,
+   "rate": 0.0,
+   "unvalidated": false,
+   "env_seed": 1,
+   "thresholds_id": "p2a.floor.survival.fwd.es1"
+  },
+  {
+   "id": "p2a.floor.ratio.fwd.es1",
+   "statistic": "translate ratio, fwd",
+   "value": 0.5620621601541298,
+   "line": 0.7,
+   "direction": ">=",
+   "pass": false,
+   "missing": false,
+   "rate": 0.009319592588325683,
+   "unvalidated": false,
+   "env_seed": 1,
+   "thresholds_id": "p2a.floor.ratio.fwd.es1"
+  },
+  {
+   "id": "p2a.floor.survival.side.es1",
+   "statistic": "translate survival, side",
+   "value": 0.21,
+   "line": 0.9,
+   "direction": ">=",
+   "pass": false,
+   "missing": false,
+   "rate": 0.0,
+   "unvalidated": true,
+   "env_seed": 1,
+   "thresholds_id": "p2a.floor.survival.side.es1"
+  },
+  {
+   "id": "p2a.floor.ratio.side.es1",
+   "statistic": "translate ratio, side",
+   "value": 0.3119435077727347,
+   "line": 0.7,
+   "direction": ">=",
+   "pass": false,
+   "missing": false,
+   "rate": 0.0013607710937450816,
+   "unvalidated": false,
+   "env_seed": 1,
+   "thresholds_id": "p2a.floor.ratio.side.es1"
+  },
+  {
+   "id": "p2a.floor.survival.back.es1",
+   "statistic": "translate survival, back",
+   "value": 0.0,
+   "line": 0.9,
+   "direction": ">=",
+   "pass": false,
+   "missing": false,
+   "rate": 0.0,
+   "unvalidated": false,
+   "env_seed": 1,
+   "thresholds_id": "p2a.floor.survival.back.es1"
+  },
+  {
+   "id": "p2a.floor.ratio.back.es1",
+   "statistic": "translate ratio, back",
+   "value": 0.9206725980887693,
+   "line": 0.7,
+   "direction": ">=",
+   "pass": true,
+   "missing": false,
+   "rate": 0.012870970837051268,
+   "unvalidated": false,
+   "env_seed": 1,
+   "thresholds_id": "p2a.floor.ratio.back.es1"
+  },
+  {
+   "id": "p2a.floor.survival.diag.es1",
+   "statistic": "translate survival, diag",
+   "value": 0.0,
+   "line": 0.9,
+   "direction": ">=",
+   "pass": false,
+   "missing": false,
+   "rate": 0.0,
+   "unvalidated": false,
+   "env_seed": 1,
+   "thresholds_id": "p2a.floor.survival.diag.es1"
+  },
+  {
+   "id": "p2a.floor.ratio.diag.es1",
+   "statistic": "translate ratio, diag",
+   "value": 0.6392958401893157,
+   "line": 0.7,
+   "direction": ">=",
+   "pass": false,
+   "missing": false,
+   "rate": 0.013629913445113767,
+   "unvalidated": false,
+   "env_seed": 1,
+   "thresholds_id": "p2a.floor.ratio.diag.es1"
+  },
+  {
+   "id": "p2a.floor.es2",
+   "pass": false,
+   "missing": true,
+   "why": "no suite stamp at env seed 2"
+  },
+  {
+   "id": "p2a.floor.side22_fastfast",
+   "pass": false,
+   "missing": true,
+   "why": "no side22 stamp"
+  },
+  {
+   "id": "p2a.capability.field_hard",
+   "pass": false,
+   "missing": true,
+   "why": "field_hard needs env seeds [1, 2, 3, 4], got 1 stamps"
+  },
+  {
+   "id": "p2a.live_collapse",
+   "statistic": "live rules (unvalidated)",
+   "value": 0,
+   "pass": true,
+   "unvalidated": true,
+   "rate": null
+  }
+ ],
+ "halt_lines": [
+  "p2a.floor.survival.fwd.es1",
+  "p2a.floor.ratio.fwd.es1",
+  "p2a.floor.survival.side.es1",
+  "p2a.floor.ratio.side.es1",
+  "p2a.floor.survival.back.es1",
+  "p2a.floor.survival.diag.es1",
+  "p2a.floor.ratio.diag.es1",
+  "p2a.floor.es2",
+  "p2a.floor.side22_fastfast",
+  "p2a.capability.field_hard"
+ ],
+ "watch_flags": [],
+ "watch": {
+  "field_hard@1": {
+   "completion": 0.0,
+   "n": 100
+  },
+  "suite@1": {
+   "back": {
+    "n": 100,
+    "survival": 0.0,
+    "ratio": 0.9206725980887693,
+    "facing_closed": null,
+    "yaw_progress": 0.0009356582811334009,
+    "tripod": 0.2283856487689037
+   },
+   "diag": {
+    "n": 100,
+    "survival": 0.0,
+    "ratio": 0.6392958401893157,
+    "facing_closed": null,
+    "yaw_progress": -0.008028780760858873,
+    "tripod": 0.0
+   },
+   "fwd": {
+    "n": 100,
+    "survival": 0.0,
+    "ratio": 0.5620621601541298,
+    "facing_closed": null,
+    "yaw_progress": -0.04104333688640812,
+    "tripod": 0.0
+   },
+   "move_turn": {
+    "n": 200,
+    "survival": 0.0,
+    "ratio": 0.6245845106686208,
+    "facing_closed": -0.0014290734759715429,
+    "yaw_progress": -0.0018803563250435816,
+    "tripod": 0.012425647895513758
+   },
+   "side": {
+    "n": 200,
+    "survival": 0.21,
+    "ratio": 0.3119435077727347,
+    "facing_closed": null,
+    "yaw_progress": -0.010093953636677035,
+    "tripod": 0.15492919622112883
+   },
+   "stand": {
+    "n": 100,
+    "survival": 0.65,
+    "ratio": null,
+    "facing_closed": null,
+    "yaw_progress": -0.003690073705677475,
+    "tripod": 0.12401384211468645
+   },
+   "turn": {
+    "n": 200,
+    "survival": 0.545,
+    "ratio": null,
+    "facing_closed": 0.02456804883346203,
+    "yaw_progress": 0.00397595473365707,
+    "tripod": 0.14456631190957775
+   }
+  }
+ },
+ "trained_categories": [
+  "stand",
+  "fwd",
+  "side",
+  "back",
+  "diag",
+  "turn",
+  "move_turn"
+ ],
+ "head": {
+  "stage": "p2a",
+  "chain": "PF_p2a",
+  "xid": "X03",
+  "seed": "19",
+  "ckpt": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-29_06-26-41_seed19_X03_p2a_A15pB/model_147.pt",
+  "sha256": "1e711e3f71735353ab9b15f55f0d5db0f2b187672309b39fa9454310575bfe66",
+  "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-29_06-26-41_seed19_X03_p2a_A15pB",
+  "iteration": 147,
+  "code_sha": "f996a87d2b6d6d27a3f3dab9b84a0b92c70df8cc419de9809fc7e8d984d38dd6",
+  "eval_sha": "7c561db4d00f954e6cf724c80399d7e0fc4ca71110233e1aa4e809673a2615df",
+  "driver_stamp": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/gait_eval/omni_phases/PF/seed19_X03_p2a_A15pB/suite__omni/seed001/2026-10-29_10-30-41",
+  "recorded_at": "2026-10-29T06:38:31"
+ }
+}

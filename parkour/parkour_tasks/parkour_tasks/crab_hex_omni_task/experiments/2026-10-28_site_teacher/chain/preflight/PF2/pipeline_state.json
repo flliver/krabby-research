@@ -1,0 +1,251 @@
+{
+ "schema": 1,
+ "run": "PF2",
+ "created": "2026-10-29T17:34:35",
+ "status": "parked",
+ "pin": {
+  "lock_sha256": "405d3061203846b17492c3db62eed4785d458c7b6f9af4cb8a47f45e7819b80c",
+  "at": "2026-10-29T17:34:35",
+  "code_sha": "794c4816a5191d87670f663fee2ed57ba31c7d54f1dcb74ce27bd5fe2a2df995",
+  "eval_sha": "4f04a278f439078dbf6a6fe8abe67dbbecce1e841d552ff5300f588dfad220c5"
+ },
+ "stages": {
+  "s1": {
+   "status": "halt",
+   "history": [
+    {
+     "at": "2026-10-29T17:34:35",
+     "from": "pending",
+     "to": "training",
+     "why": "launch"
+    },
+    {
+     "at": "2026-10-29T17:44:36",
+     "from": "training",
+     "to": "rows",
+     "why": "head recorded"
+    },
+    {
+     "at": "2026-10-29T17:48:13",
+     "from": "rows",
+     "to": "gate",
+     "why": "rows done"
+    },
+    {
+     "at": "2026-10-29T17:48:14",
+     "from": "gate",
+     "to": "halt",
+     "why": "FAIL: decisive line(s) failed: ['s1.floor.survival.fwd.es1', 's1.floor.survival.side.es1', 's1.floor.ratio.side.es1', 's1.floor.survival.back.es1', 's1.floor.ratio.back.es1', 's1.floor.side22_notslow']"
+    }
+   ],
+   "unit": "cands-PF2-1793309675",
+   "live_resolve": {
+    "state": "ok",
+    "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-10-29_17-34-46_seed19_X01_s1_A15pB",
+    "why": "the driver is evaluating the window it just trained (seed19_X01_s1_A15pB_suite__omni): 2026-10-29_17-34-46_seed19_X01_s1_A15pB as resolved during training",
+    "window": {
+     "started": "2026-10-29T17:34:36",
+     "resume": null,
+     "target_final": 49,
+     "phase": "1b"
+    },
+    "tag": "seed19_X01_s1_A15pB",
+    "log": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-28_site_teacher/chain/preflight/PF2/logs/seed19_X01_s1_A15pB_train.log",
+    "at": "2026-10-29T17:38:35"
+   },
+   "live": {
+    "last_rc": 0,
+    "last": 49,
+    "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-10-29_17-34-46_seed19_X01_s1_A15pB"
+   },
+   "gate": {
+    "verdict": "HALT",
+    "path": "parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-28_site_teacher/chain/preflight/PF2/gates/s1.json"
+   }
+  },
+  "c6x": {
+   "status": "halt",
+   "history": [
+    {
+     "at": "2026-10-29T17:48:14",
+     "from": "pending",
+     "to": "training",
+     "why": "launch"
+    },
+    {
+     "at": "2026-10-29T17:52:15",
+     "from": "training",
+     "to": "rows",
+     "why": "head recorded"
+    },
+    {
+     "at": "2026-10-29T17:52:15",
+     "from": "rows",
+     "to": "gate",
+     "why": "rows done"
+    },
+    {
+     "at": "2026-10-29T17:52:15",
+     "from": "gate",
+     "to": "halt",
+     "why": "FAIL: decisive line(s) failed: ['c6x.floor.es1', 'c6x.floor.side22_notslow']"
+    }
+   ],
+   "unit": "cands-PF2-1793310495",
+   "live_resolve": {
+    "state": "ok",
+    "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-10-29_17-48-26_seed19_X02_c6x_A15pB",
+    "why": "2026-10-29_17-48-26_seed19_X02_c6x_A15pB (seed19_X02_c6x_A15pB_train.log)",
+    "window": {
+     "started": "2026-10-29T17:48:15",
+     "resume": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-10-29_17-34-46_seed19_X01_s1_A15pB/model_49.pt",
+     "target_final": 98,
+     "phase": "1a"
+    },
+    "tag": "seed19_X02_c6x_A15pB",
+    "log": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-28_site_teacher/chain/preflight/PF2/logs/seed19_X02_c6x_A15pB_train.log",
+    "at": "2026-10-29T17:50:15"
+   },
+   "live": {
+    "last_rc": 0,
+    "last": 98,
+    "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-10-29_17-48-26_seed19_X02_c6x_A15pB"
+   },
+   "gate": {
+    "verdict": "HALT",
+    "path": "parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-28_site_teacher/chain/preflight/PF2/gates/c6x.json"
+   }
+  },
+  "p2a": {
+   "status": "halt",
+   "history": [
+    {
+     "at": "2026-10-29T17:52:15",
+     "from": "pending",
+     "to": "training",
+     "why": "launch"
+    },
+    {
+     "at": "2026-10-29T18:04:16",
+     "from": "training",
+     "to": "rows",
+     "why": "head recorded"
+    },
+    {
+     "at": "2026-10-29T18:05:16",
+     "from": "rows",
+     "to": "gate",
+     "why": "rows done"
+    },
+    {
+     "at": "2026-10-29T18:05:16",
+     "from": "gate",
+     "to": "halt",
+     "why": "FAIL: decisive line(s) failed: ['p2a.floor.survival.fwd.es1', 'p2a.floor.survival.side.es1', 'p2a.floor.ratio.side.es1', 'p2a.floor.survival.back.es1', 'p2a.floor.ratio.back.es1', 'p2a.floor.survival.diag.es1', 'p2a.floor.es2', 'p2a.floor.side22_fastfast', 'p2a.capability.field_hard']"
+    }
+   ],
+   "unit": "cands-PF2-1793310735",
+   "live_resolve": {
+    "state": "ok",
+    "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-29_17-52-26_seed19_X03_p2a_A15pB",
+    "why": "the driver is evaluating the window it just trained (seed19_X03_p2a_A15pB_suite__omni): 2026-10-29_17-52-26_seed19_X03_p2a_A15pB as resolved during training",
+    "window": {
+     "started": "2026-10-29T17:52:16",
+     "resume": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-10-29_17-48-26_seed19_X02_c6x_A15pB/model_98.pt",
+     "target_final": 147,
+     "phase": "2a"
+    },
+    "tag": "seed19_X03_p2a_A15pB",
+    "log": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-28_site_teacher/chain/preflight/PF2/logs/seed19_X03_p2a_A15pB_train.log",
+    "at": "2026-10-29T17:58:15"
+   },
+   "live": {
+    "last_rc": 0,
+    "last": 147,
+    "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-29_17-52-26_seed19_X03_p2a_A15pB"
+   },
+   "gate": {
+    "verdict": "HALT",
+    "path": "parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-28_site_teacher/chain/preflight/PF2/gates/p2a.json"
+   }
+  },
+  "p3a": {
+   "status": "halt",
+   "history": [
+    {
+     "at": "2026-10-29T18:05:16",
+     "from": "pending",
+     "to": "training",
+     "why": "launch"
+    },
+    {
+     "at": "2026-10-29T18:11:17",
+     "from": "training",
+     "to": "rows",
+     "why": "head recorded"
+    },
+    {
+     "at": "2026-10-29T18:11:17",
+     "from": "rows",
+     "to": "gate",
+     "why": "rows done"
+    },
+    {
+     "at": "2026-10-29T18:11:17",
+     "from": "gate",
+     "to": "halt",
+     "why": "FAIL: decisive line(s) failed: ['p3a.floor.es1', 'p3a.floor.es2', 'p3a.floor.side22_fastfast']"
+    }
+   ],
+   "unit": "cands-PF2-1793311516",
+   "live_resolve": {
+    "state": "ok",
+    "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-29_18-05-28_seed19_X04_p3a_A15pB",
+    "why": "2026-10-29_18-05-28_seed19_X04_p3a_A15pB (seed19_X04_p3a_A15pB_train.log)",
+    "window": {
+     "started": "2026-10-29T18:05:17",
+     "resume": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-29_17-52-26_seed19_X03_p2a_A15pB/model_147.pt",
+     "target_final": 196,
+     "phase": "2a"
+    },
+    "tag": "seed19_X04_p3a_A15pB",
+    "log": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-28_site_teacher/chain/preflight/PF2/logs/seed19_X04_p3a_A15pB_train.log",
+    "at": "2026-10-29T18:07:17"
+   },
+   "live": {
+    "last_rc": 0,
+    "last": 196,
+    "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-29_18-05-28_seed19_X04_p3a_A15pB"
+   },
+   "gate": {
+    "verdict": "HALT",
+    "path": "parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-28_site_teacher/chain/preflight/PF2/gates/p3a.json"
+   }
+  }
+ },
+ "halts": {
+  "s1": {
+   "class": "FAIL",
+   "status": "open",
+   "record": "parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-28_site_teacher/chain/preflight/PF2/halts/s1.1.json"
+  },
+  "c6x": {
+   "class": "FAIL",
+   "status": "open",
+   "record": "parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-28_site_teacher/chain/preflight/PF2/halts/c6x.1.json"
+  },
+  "p2a": {
+   "class": "FAIL",
+   "status": "open",
+   "record": "parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-28_site_teacher/chain/preflight/PF2/halts/p2a.1.json"
+  },
+  "p3a": {
+   "class": "FAIL",
+   "status": "open",
+   "record": "parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-28_site_teacher/chain/preflight/PF2/halts/p3a.1.json"
+  }
+ },
+ "accepted": [],
+ "amendments": [],
+ "injected": []
+}

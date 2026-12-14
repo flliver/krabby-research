@@ -1,0 +1,14 @@
+{
+ "stage": "s1",
+ "chain": "PF2_s1",
+ "xid": "X01",
+ "seed": "19",
+ "ckpt": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-10-29_17-34-46_seed19_X01_s1_A15pB/model_49.pt",
+ "sha256": "cb8aafaa4295520bcafcc1fe64595c6380f088a66bab2f7610d4025dc10ed154",
+ "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-10-29_17-34-46_seed19_X01_s1_A15pB",
+ "iteration": 49,
+ "code_sha": "794c4816a5191d87670f663fee2ed57ba31c7d54f1dcb74ce27bd5fe2a2df995",
+ "eval_sha": "4f04a278f439078dbf6a6fe8abe67dbbecce1e841d552ff5300f588dfad220c5",
+ "driver_stamp": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/gait_eval/omni_phases/PF2/seed19_X01_s1_A15pB/suite__omni/seed001/2026-10-29_21-36-46",
+ "recorded_at": "2026-10-29T17:44:36"
+}

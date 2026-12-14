@@ -1,0 +1,110 @@
+seed: 19
+device: cuda:0
+num_steps_per_env: 24
+max_iterations: {}
+empirical_normalization: false
+obs_groups: {}
+clip_actions: 1.0
+check_for_nan: true
+save_interval: 100
+experiment_name: crab_hex_omni_teacher
+run_name: ''
+logger: tensorboard
+neptune_project: isaaclab
+wandb_project: isaaclab
+resume: false
+load_run: .*
+load_checkpoint: model_.*.pt
+class_name: OnPolicyRunner
+actor: {}
+critic: {}
+algorithm:
+  class_name: PPOWithExtractor
+  num_learning_epochs: 5
+  num_mini_batches: 16
+  learning_rate: 0.0003
+  schedule: adaptive
+  gamma: 0.99
+  lam: 0.95
+  entropy_coef: 0.0025
+  desired_kl: 0.01
+  max_grad_norm: 1.0
+  optimizer: adam
+  value_loss_coef: 1.0
+  use_clipped_value_loss: true
+  clip_param: 0.2
+  normalize_advantage_per_mini_batch: false
+  share_cnn_encoders: false
+  rnd_cfg: null
+  symmetry_cfg:
+    use_data_augmentation: false
+    use_mirror_loss: true
+    data_augmentation_func: parkour_tasks.crab_hex_omni_task.mdp.crab_hex_omni_mirror:crab_hex_omni_symmetry_augmentation_fa
+    mirror_loss_coeff: 0.5
+  dagger_update_freq: 20
+  priv_reg_coef_schedual:
+  - 0.0
+  - 0.1
+  - 2000.0
+  - 3000.0
+  action_bound_loss_coef: 0.001
+  action_bound_loss_ramp:
+  - 0.0001
+  - 0.001
+  - 500
+  action_bound: 1.1
+  hand_diag_vy_obs_col: 9
+policy:
+  class_name: CrabHexActorCriticRMA
+  init_noise_std: 0.8
+  noise_std_type: soft
+  state_dependent_std: false
+  actor_obs_normalization: {}
+  critic_obs_normalization: {}
+  actor_hidden_dims:
+  - 512
+  - 256
+  - 128
+  critic_hidden_dims:
+  - 512
+  - 256
+  - 128
+  activation: elu
+  tanh_encoder_output: false
+  scan_encoder_dims:
+  - 128
+  - 64
+  - 32
+  priv_encoder_dims:
+  - 64
+  - 20
+  actor:
+    num_priv_explicit: 9
+    num_priv_latent: 41
+    num_prop: 75
+    num_scan: 132
+    num_hist: 10
+    class_name: Actor
+    state_history_encoder:
+      num_priv_explicit: 9
+      num_priv_latent: 41
+      num_prop: 75
+      num_scan: 132
+      num_hist: 10
+      class_name: StateHistoryEncoder
+      channel_size: 10
+estimator:
+  num_priv_explicit: 9
+  num_priv_latent: 41
+  num_prop: 75
+  num_scan: 132
+  num_hist: 10
+  class_name: DefaultEstimator
+  train_with_estimated_states: true
+  hidden_dims:
+  - 128
+  - 64
+  learning_rate: 0.0001
+depth_encoder: null
+runner_class_name: OnPolicyRunnerCrabHex
+resume_alg_state: true

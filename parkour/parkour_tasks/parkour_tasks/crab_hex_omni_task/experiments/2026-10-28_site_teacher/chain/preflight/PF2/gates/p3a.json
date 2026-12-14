@@ -1,0 +1,70 @@
+{
+ "run": "PF2",
+ "stage": "p3a",
+ "read_at": "2026-10-29T18:11:17",
+ "thresholds": {
+  "file": "thresholds_v1_2.json",
+  "version": "v1.2",
+  "sha256": "969b2988ca288529b49fe4b49aa1437c5b8e5be1e91b0a239e70469b4ff781e2"
+ },
+ "verdict": "HALT",
+ "gate0": [],
+ "decisive": [
+  {
+   "id": "p3a.floor.es1",
+   "pass": false,
+   "missing": true,
+   "why": "no suite stamp at env seed 1"
+  },
+  {
+   "id": "p3a.floor.es2",
+   "pass": false,
+   "missing": true,
+   "why": "no suite stamp at env seed 2"
+  },
+  {
+   "id": "p3a.floor.side22_fastfast",
+   "pass": false,
+   "missing": true,
+   "why": "no side22 stamp"
+  },
+  {
+   "id": "p3a.live_collapse",
+   "statistic": "live rules (unvalidated)",
+   "value": 0,
+   "pass": true,
+   "unvalidated": true,
+   "rate": null
+  }
+ ],
+ "halt_lines": [
+  "p3a.floor.es1",
+  "p3a.floor.es2",
+  "p3a.floor.side22_fastfast"
+ ],
+ "watch_flags": [],
+ "watch": {},
+ "trained_categories": [
+  "stand",
+  "fwd",
+  "side",
+  "back",
+  "diag",
+  "turn",
+  "move_turn"
+ ],
+ "head": {
+  "stage": "p3a",
+  "chain": "PF2_p3a",
+  "xid": "X04",
+  "seed": "19",
+  "ckpt": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-29_18-05-28_seed19_X04_p3a_A15pB/model_196.pt",
+  "sha256": "fcc33bc527cbe5aa906d17c34e4902d8b605bab8f375c576053db216e3289a5e",
+  "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-29_18-05-28_seed19_X04_p3a_A15pB",
+  "iteration": 196,
+  "code_sha": "794c4816a5191d87670f663fee2ed57ba31c7d54f1dcb74ce27bd5fe2a2df995",
+  "eval_sha": "4f04a278f439078dbf6a6fe8abe67dbbecce1e841d552ff5300f588dfad220c5",
+  "driver_stamp": null,
+  "recorded_at": "2026-10-29T18:11:17"
+ }
+}

@@ -1,0 +1,269 @@
+{
+ "part": "a",
+ "driver": "s81_floor_fall.py (runpy wrapper of the unmodified eval harness)",
+ "eval_harness": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_forward_task/scripts/eval_crab_hex_gait.py",
+ "harness_argv": [
+  "--headless",
+  "--manifest",
+  "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-07_omni_phase2/scenarios_p2.yaml",
+  "--scenario",
+  "field_hard__omni",
+  "--env-seed",
+  "2",
+  "--checkpoint",
+  "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-22_11-14-00_seed19_X08_p3b_A15pB/model_25992.pt",
+  "--save-raw",
+  "--no-plot",
+  "--output-root",
+  "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-26_sen0581_cameras/probe_floor/runs/full_20261027T081458Z_a2/a/stamps/lr/T4F19_floor_tstar",
+  "--task",
+  "Isaac-Crab-Hex-Omni-Student-Play-v0",
+  "--policy-role",
+  "teacher"
+ ],
+ "hold_s": 5.0,
+ "hold_steps": 250,
+ "step_dt": 0.02,
+ "test_trigger_step": null,
+ "test_trigger_env": 0,
+ "krabby_env": {
+  "KRABBY_ACTION_LPF_HZ": "0",
+  "KRABBY_ACTION_LPF_OBS": "0",
+  "KRABBY_APEX_W": "1.0",
+  "KRABBY_CLOCK_W": "1.0",
+  "KRABBY_FIELD_BLOCKS": "14:28",
+  "KRABBY_FIELD_EDGES": "wall",
+  "KRABBY_FIELD_KINDS": "0.4:0.4:0.2",
+  "KRABBY_FIELD_PAD_R": "1.7",
+  "KRABBY_FLAT_TERRAIN_DIFF": "0.70:1.0",
+  "KRABBY_FLAT_TERRAIN_FLAT_FRAC": "0.0",
+  "KRABBY_FLAT_TERRAIN_GEOM": "field",
+  "KRABBY_FLAT_TERRAIN_MODE": "light",
+  "KRABBY_INIT_STD": "0.8",
+  "KRABBY_LIN_VEL_X": "0.0:0.35",
+  "KRABBY_OMNI_ANG_VEL_CLIP": "0.2",
+  "KRABBY_OMNI_ANG_VEL_MAX": "0.3",
+  "KRABBY_OMNI_CLOCK_HIDE": "1",
+  "KRABBY_OMNI_CLOCK_TURN_R": "1.2",
+  "KRABBY_OMNI_CMD_OBS": "0",
+  "KRABBY_OMNI_COMMAND_FRAME": "world",
+  "KRABBY_OMNI_FACING_OBS_CLIP": "0.6",
+  "KRABBY_OMNI_FACING_OBS_ENCODING": "raw",
+  "KRABBY_OMNI_RELAY_HYST": "0",
+  "KRABBY_OMNI_SPEED_ELLIPSE": "0.35:0.35:0.25",
+  "KRABBY_OMNI_STAND_HOLD": "0",
+  "KRABBY_OMNI_STAND_OBS": "0",
+  "KRABBY_OMNI_STAND_PARK": "0",
+  "KRABBY_OMNI_YAW_RANGE": "-3.14159:3.14159",
+  "KRABBY_PLANT": "A15+B",
+  "KRABBY_PLAY_DEBUG_VIS": "0",
+  "KRABBY_RSI_FRAC": "0",
+  "KRABBY_STD_PARAM": "soft",
+  "KRABBY_TRACK_L1_W": "-1.0",
+  "KRABBY_TRACK_SIGMA2": "0.1"
+ },
+ "trigger_events": [
+  {
+   "env": 58,
+   "trigger_k": 1203,
+   "end_k": 1453,
+   "held_steps": 250
+  },
+  {
+   "env": 57,
+   "trigger_k": 1403,
+   "end_k": 1653,
+   "held_steps": 250
+  },
+  {
+   "env": 43,
+   "trigger_k": 1406,
+   "end_k": 1656,
+   "held_steps": 250
+  },
+  {
+   "env": 28,
+   "trigger_k": 1408,
+   "end_k": 1658,
+   "held_steps": 250
+  },
+  {
+   "env": 46,
+   "trigger_k": 1440,
+   "end_k": 1690,
+   "held_steps": 250
+  },
+  {
+   "env": 58,
+   "trigger_k": 1454,
+   "end_k": 1704,
+   "held_steps": 250
+  },
+  {
+   "env": 60,
+   "trigger_k": 1608,
+   "end_k": 1858,
+   "held_steps": 250
+  },
+  {
+   "env": 51,
+   "trigger_k": 1610,
+   "end_k": 1860,
+   "held_steps": 250
+  },
+  {
+   "env": 99,
+   "trigger_k": 1614,
+   "end_k": 1864,
+   "held_steps": 250
+  },
+  {
+   "env": 57,
+   "trigger_k": 1654,
+   "end_k": 1904,
+   "held_steps": 250
+  },
+  {
+   "env": 43,
+   "trigger_k": 1657,
+   "end_k": 1907,
+   "held_steps": 250
+  },
+  {
+   "env": 88,
+   "trigger_k": 1673,
+   "end_k": 1923,
+   "held_steps": 250
+  },
+  {
+   "env": 46,
+   "trigger_k": 1691,
+   "end_k": 1941,
+   "held_steps": 250
+  },
+  {
+   "env": 60,
+   "trigger_k": 1859,
+   "end_k": 2109,
+   "held_steps": 250
+  },
+  {
+   "env": 51,
+   "trigger_k": 1861,
+   "end_k": 2111,
+   "held_steps": 250
+  },
+  {
+   "env": 99,
+   "trigger_k": 1865,
+   "end_k": 2115,
+   "held_steps": 250
+  },
+  {
+   "env": 88,
+   "trigger_k": 1924,
+   "end_k": 2174,
+   "held_steps": 250
+  },
+  {
+   "env": 41,
+   "trigger_k": 2039,
+   "end_k": 2289,
+   "held_steps": 250
+  },
+  {
+   "env": 41,
+   "trigger_k": 2290,
+   "end_k": 2540,
+   "held_steps": 250
+  }
+ ],
+ "open_triggers_at_close": [
+  {
+   "env": 90,
+   "trigger_k": 3666,
+   "end_k": null,
+   "held_steps": 8
+  }
+ ],
+ "crab_failure_cfg": {
+  "asset_cfg": "SceneEntityCfg(name='robot', joint_names=None, joint_ids=slice(None, None, None), fixed_tendon_names=None, fixed_tendon_ids=slice(None, None, None), body_names=None, body_ids=slice(None, None, None), object_collection_names=None, object_collection_ids=slice(None, None, None), preserve_order=False)",
+  "limit_angle": "0.5",
+  "minimum_root_height_z": "None",
+  "contact_force_threshold": "500.0",
+  "hip_contact_sensor_cfg": "SceneEntityCfg(name='contact_forces', joint_names=None, joint_ids=slice(None, None, None), fixed_tendon_names=None, fixed_tendon_ids=slice(None, None, None), body_names=['.*_Hip'], body_ids=[4, 9, 14, 19, 24, 29], object_collection_names=None, object_collection_ids=slice(None, None, None), preserve_order=False)"
+ },
+ "total_terminates_rule": "|roll|,|pitch| > 1.5 rad or root z < -0.25 or time-out; only the time-out acts inside the hold window",
+ "harness_history_root": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-26_sen0581_cameras/probe_floor/runs/full_20261027T081458Z_a2/a/metrics_history",
+ "tag": "fall",
+ "steps_recorded": 3675,
+ "num_envs": 100,
+ "n_cameras": 48,
+ "corners_per_camera": 18,
+ "terrain_mesh_key": "/World/ground",
+ "envelopes": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-26_sen0581_cameras/probe_floor/results/envelopes.npz",
+ "hook_wall_s": 5.44,
+ "wall_s": 188.72,
+ "joint_names": [
+  "FL_Body_Hip_RevoluteJoint",
+  "FL_Body_CamShaft_RevoluteJoint",
+  "FR_Body_Hip_RevoluteJoint",
+  "FR_Body_CamShaft_RevoluteJoint",
+  "ML_Body_Hip_RevoluteJoint",
+  "ML_Body_CamShaft_RevoluteJoint",
+  "MR_Body_Hip_RevoluteJoint",
+  "MR_Body_CamShaft_RevoluteJoint",
+  "RL_Body_Hip_RevoluteJoint",
+  "RL_Body_CamShaft_RevoluteJoint",
+  "RR_Body_Hip_RevoluteJoint",
+  "RR_Body_CamShaft_RevoluteJoint",
+  "FL_Hip_Femur_RevoluteJoint",
+  "FR_Hip_Femur_RevoluteJoint",
+  "ML_Hip_Femur_RevoluteJoint",
+  "MR_Hip_Femur_RevoluteJoint",
+  "RL_Hip_Femur_RevoluteJoint",
+  "RR_Hip_Femur_RevoluteJoint",
+  "FL_Femur_Tibia_RevoluteJoint",
+  "FR_Femur_Tibia_RevoluteJoint",
+  "ML_Femur_Tibia_RevoluteJoint",
+  "MR_Femur_Tibia_RevoluteJoint",
+  "RL_Femur_Tibia_RevoluteJoint",
+  "RR_Femur_Tibia_RevoluteJoint"
+ ],
+ "body_names": [
+  "body",
+  "FL_Hip",
+  "FL_CamShaft",
+  "FR_Hip",
+  "FR_CamShaft",
+  "ML_Hip",
+  "ML_CamShaft",
+  "MR_Hip",
+  "MR_CamShaft",
+  "RL_Hip",
+  "RL_CamShaft",
+  "RR_Hip",
+  "RR_CamShaft",
+  "FL_Femur",
+  "FR_Femur",
+  "ML_Femur",
+  "MR_Femur",
+  "RL_Femur",
+  "RR_Femur",
+  "FL_Tibia",
+  "FR_Tibia",
+  "ML_Tibia",
+  "MR_Tibia",
+  "RL_Tibia",
+  "RR_Tibia",
+  "FL_Footpad",
+  "FR_Footpad",
+  "ML_Footpad",
+  "MR_Footpad",
+  "RL_Footpad",
+  "RR_Footpad"
+ ],
+ "table": false,
+ "record_index": "the PRE-step state of step k (= an eval harness's record index t)",
+ "complete": true
+}

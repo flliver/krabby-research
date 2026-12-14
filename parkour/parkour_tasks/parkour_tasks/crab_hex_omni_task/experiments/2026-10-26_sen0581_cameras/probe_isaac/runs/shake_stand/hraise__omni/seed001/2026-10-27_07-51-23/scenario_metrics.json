@@ -1,0 +1,1514 @@
+{
+  "aggregate": {
+    "direction_by_hold": {
+      "back": {
+        "cross_track_ratio": {
+          "mean": 0.01598008461094897,
+          "median": 0.01598008461094897,
+          "n": 2,
+          "p25": 0.01577103705781406,
+          "p75": 0.01618913216408388
+        },
+        "direction_error_rad": {
+          "mean": 0.025026128599809745,
+          "median": 0.025026128599809745,
+          "n": 2,
+          "p25": 0.024831862562180278,
+          "p75": 0.025220394637439216
+        },
+        "travel_speed_m_s": {
+          "mean": 0.12769944603140565,
+          "median": 0.12769944603140565,
+          "n": 2,
+          "p25": 0.1270197007477848,
+          "p75": 0.1283791913150265
+        }
+      },
+      "fwd": {
+        "cross_track_ratio": {
+          "mean": 0.011209549570532402,
+          "median": 0.011209549570532402,
+          "n": 2,
+          "p25": 0.01009738647918629,
+          "p75": 0.012321712661878512
+        },
+        "direction_error_rad": {
+          "mean": 0.011263217798170078,
+          "median": 0.011263217798170078,
+          "n": 2,
+          "p25": 0.010052801495992296,
+          "p75": 0.01247363410034786
+        },
+        "travel_speed_m_s": {
+          "mean": 0.24973943138892274,
+          "median": 0.24973943138892274,
+          "n": 2,
+          "p25": 0.2475882675979586,
+          "p75": 0.2518905951798869
+        }
+      },
+      "lat_l": {
+        "cross_track_ratio": {
+          "mean": 0.0061582288741040886,
+          "median": 0.0061582288741040886,
+          "n": 2,
+          "p25": 0.0038497538218044015,
+          "p75": 0.008466703926403776
+        },
+        "direction_error_rad": {
+          "mean": 0.01145296169057814,
+          "median": 0.01145296169057814,
+          "n": 2,
+          "p25": 0.007208876576220548,
+          "p75": 0.01569704680493573
+        },
+        "travel_speed_m_s": {
+          "mean": 0.10602467774094526,
+          "median": 0.10602467774094526,
+          "n": 2,
+          "p25": 0.10499849280052452,
+          "p75": 0.10705086268136599
+        }
+      }
+    },
+    "facing_by_hold": {
+      "back": {
+        "facing_closed": {
+          "mean": null,
+          "median": null,
+          "n": 0,
+          "p25": null,
+          "p75": null
+        },
+        "heading_error_final_abs": {
+          "mean": 0.010882130591198802,
+          "median": 0.010882130591198802,
+          "n": 2,
+          "p25": 0.006730772671289742,
+          "p75": 0.015033488511107862
+        },
+        "heading_error_initial_abs": {
+          "mean": 0.038313948549330235,
+          "median": 0.038313948549330235,
+          "n": 2,
+          "p25": 0.02896263962611556,
+          "p75": 0.04766525747254491
+        },
+        "heading_error_max_abs": {
+          "mean": 0.07425272092223167,
+          "median": 0.07425272092223167,
+          "n": 2,
+          "p25": 0.07296820171177387,
+          "p75": 0.07553724013268948
+        },
+        "heading_error_rms": {
+          "mean": 0.039225974104827456,
+          "median": 0.039225974104827456,
+          "n": 2,
+          "p25": 0.03495806103342342,
+          "p75": 0.04349388717623149
+        },
+        "net_yaw_rate_toward": {
+          "mean": 0.0061495098925661296,
+          "median": 0.0061495098925661296,
+          "n": 2,
+          "p25": 0.005499516017152928,
+          "p75": 0.006799503767979331
+        },
+        "settle_time_s": {
+          "mean": 0.0,
+          "median": 0.0,
+          "n": 2,
+          "p25": 0.0,
+          "p75": 0.0
+        },
+        "yaw_progress_rate": {
+          "mean": null,
+          "median": null,
+          "n": 0,
+          "p25": null,
+          "p75": null
+        },
+        "yaw_rate_ratio": {
+          "mean": null,
+          "median": null,
+          "n": 0,
+          "p25": null,
+          "p75": null
+        }
+      },
+      "fwd": {
+        "facing_closed": {
+          "mean": null,
+          "median": null,
+          "n": 0,
+          "p25": null,
+          "p75": null
+        },
+        "heading_error_final_abs": {
+          "mean": 0.04662277456372976,
+          "median": 0.04662277456372976,
+          "n": 2,
+          "p25": 0.037491335067898035,
+          "p75": 0.05575421405956149
+        },
+        "heading_error_initial_abs": {
+          "mean": 0.06942734867334366,
+          "median": 0.06942734867334366,
+          "n": 2,
+          "p25": 0.06876600906252861,
+          "p75": 0.0700886882841587
+        },
+        "heading_error_max_abs": {
+          "mean": 0.0951208584010601,
+          "median": 0.0951208584010601,
+          "n": 2,
+          "p25": 0.09510876052081585,
+          "p75": 0.09513295628130436
+        },
+        "heading_error_rms": {
+          "mean": 0.04573042863184737,
+          "median": 0.04573042863184737,
+          "n": 2,
+          "p25": 0.04559215167297129,
+          "p75": 0.045868705590723445
+        },
+        "net_yaw_rate_toward": {
+          "mean": 0.014506265404634178,
+          "median": 0.014506265404634178,
+          "n": 2,
+          "p25": 0.01328216801630333,
+          "p75": 0.015730362792965025
+        },
+        "settle_time_s": {
+          "mean": 0.0,
+          "median": 0.0,
+          "n": 2,
+          "p25": 0.0,
+          "p75": 0.0
+        },
+        "yaw_progress_rate": {
+          "mean": null,
+          "median": null,
+          "n": 0,
+          "p25": null,
+          "p75": null
+        },
+        "yaw_rate_ratio": {
+          "mean": null,
+          "median": null,
+          "n": 0,
+          "p25": null,
+          "p75": null
+        }
+      },
+      "lat_l": {
+        "facing_closed": {
+          "mean": null,
+          "median": null,
+          "n": 0,
+          "p25": null,
+          "p75": null
+        },
+        "heading_error_final_abs": {
+          "mean": 0.03551383875310421,
+          "median": 0.03551383875310421,
+          "n": 2,
+          "p25": 0.03038098383694887,
+          "p75": 0.04064669366925955
+        },
+        "heading_error_initial_abs": {
+          "mean": 0.10609856992959976,
+          "median": 0.10609856992959976,
+          "n": 2,
+          "p25": 0.08656633272767067,
+          "p75": 0.12563080713152885
+        },
+        "heading_error_max_abs": {
+          "mean": 0.10618910193443298,
+          "median": 0.10618910193443298,
+          "n": 2,
+          "p25": 0.08668272197246552,
+          "p75": 0.12569548189640045
+        },
+        "heading_error_rms": {
+          "mean": 0.08748219850061933,
+          "median": 0.08748219850061933,
+          "n": 2,
+          "p25": 0.0710635804776423,
+          "p75": 0.10390081652359637
+        },
+        "net_yaw_rate_toward": {
+          "mean": 0.008823091397061944,
+          "median": 0.008823091397061944,
+          "n": 2,
+          "p25": 0.007023168611340225,
+          "p75": 0.010623014182783663
+        },
+        "settle_time_s": {
+          "mean": 0.0,
+          "median": 0.0,
+          "n": 2,
+          "p25": 0.0,
+          "p75": 0.0
+        },
+        "yaw_progress_rate": {
+          "mean": 0.002508459931804998,
+          "median": 0.002508459931804998,
+          "n": 1,
+          "p25": 0.002508459931804998,
+          "p75": 0.002508459931804998
+        },
+        "yaw_rate_ratio": {
+          "mean": 0.014550778336271353,
+          "median": 0.014550778336271353,
+          "n": 1,
+          "p25": 0.014550778336271353,
+          "p75": 0.014550778336271353
+        }
+      },
+      "stand": {
+        "facing_closed": {
+          "mean": null,
+          "median": null,
+          "n": 0,
+          "p25": null,
+          "p75": null
+        },
+        "heading_error_final_abs": {
+          "mean": 0.03831993229687214,
+          "median": 0.03831993229687214,
+          "n": 2,
+          "p25": 0.02896611113101244,
+          "p75": 0.04767375346273184
+        },
+        "heading_error_initial_abs": {
+          "mean": 0.037758996710181236,
+          "median": 0.037758996710181236,
+          "n": 2,
+          "p25": 0.02875188458710909,
+          "p75": 0.046766108833253384
+        },
+        "heading_error_max_abs": {
+          "mean": 0.038807958364486694,
+          "median": 0.038807958364486694,
+          "n": 2,
+          "p25": 0.029661875218153,
+          "p75": 0.04795404151082039
+        },
+        "heading_error_rms": {
+          "mean": 0.038179552510652956,
+          "median": 0.038179552510652956,
+          "n": 2,
+          "p25": 0.02892930833349817,
+          "p75": 0.047429796687807745
+        },
+        "net_yaw_rate_toward": {
+          "mean": -5.609355866909028e-05,
+          "median": -5.609355866909028e-05,
+          "n": 2,
+          "p25": -9.076446294784546e-05,
+          "p75": -2.1422654390335088e-05
+        },
+        "settle_time_s": {
+          "mean": 0.0,
+          "median": 0.0,
+          "n": 2,
+          "p25": 0.0,
+          "p75": 0.0
+        },
+        "yaw_progress_rate": {
+          "mean": null,
+          "median": null,
+          "n": 0,
+          "p25": null,
+          "p75": null
+        },
+        "yaw_rate_ratio": {
+          "mean": null,
+          "median": null,
+          "n": 0,
+          "p25": null,
+          "p75": null
+        }
+      }
+    },
+    "facing_error_rms": {
+      "mean": 0.07772148807363118,
+      "median": 0.07772148807363118,
+      "n": 2,
+      "p25": 0.0639397297215788,
+      "p75": 0.09150324642568355
+    },
+    "fall_classes": {
+      "none": 2
+    },
+    "motion_by_hold": {
+      "back": {
+        "contact_churn_per_s": {
+          "mean": 9.6875,
+          "median": 9.6875,
+          "n": 2,
+          "p25": 9.46875,
+          "p75": 9.90625
+        },
+        "foot_lift_count": {
+          "mean": 39.5,
+          "median": 39.5,
+          "n": 2,
+          "p25": 38.75,
+          "p75": 40.25
+        },
+        "n_steps": {
+          "mean": 400.0,
+          "median": 400.0,
+          "n": 2,
+          "p25": 400.0,
+          "p75": 400.0
+        },
+        "path_len_m": {
+          "mean": 0.9248778305819274,
+          "median": 0.9248778305819274,
+          "n": 2,
+          "p25": 0.9217094413069504,
+          "p75": 0.9280462198569044
+        },
+        "pos_drift_m": {
+          "mean": 0.900081261802993,
+          "median": 0.900081261802993,
+          "n": 2,
+          "p25": 0.8932245714496623,
+          "p75": 0.9069379521563237
+        },
+        "speed_abs_mean_m_s": {
+          "mean": 0.11511508936830456,
+          "median": 0.11511508936830456,
+          "n": 2,
+          "p25": 0.11481438976222585,
+          "p75": 0.11541578897438325
+        },
+        "yaw_drift_rad": {
+          "mean": 0.049196081958948784,
+          "median": 0.049196081958948784,
+          "n": 2,
+          "p25": 0.04399613042098751,
+          "p75": 0.054396033496910065
+        }
+      },
+      "fwd": {
+        "contact_churn_per_s": {
+          "mean": 9.625,
+          "median": 9.625,
+          "n": 2,
+          "p25": 9.4375,
+          "p75": 9.8125
+        },
+        "foot_lift_count": {
+          "mean": 38.5,
+          "median": 38.5,
+          "n": 2,
+          "p25": 37.75,
+          "p75": 39.25
+        },
+        "n_steps": {
+          "mean": 400.0,
+          "median": 400.0,
+          "n": 2,
+          "p25": 400.0,
+          "p75": 400.0
+        },
+        "path_len_m": {
+          "mean": 2.016027652867841,
+          "median": 2.016027652867841,
+          "n": 2,
+          "p25": 1.997799921654078,
+          "p75": 2.0342553840816042
+        },
+        "pos_drift_m": {
+          "mean": 2.000434918623963,
+          "median": 2.000434918623963,
+          "n": 2,
+          "p25": 1.9825619206842577,
+          "p75": 2.0183079165636686
+        },
+        "speed_abs_mean_m_s": {
+          "mean": 0.25025819871527677,
+          "median": 0.25025819871527677,
+          "n": 2,
+          "p25": 0.24775756501155605,
+          "p75": 0.2527588324189975
+        },
+        "yaw_drift_rad": {
+          "mean": -0.11605012901127434,
+          "median": -0.11605012901127434,
+          "n": 2,
+          "p25": -0.1258429055953878,
+          "p75": -0.10625735242716088
+        }
+      },
+      "lat_l": {
+        "contact_churn_per_s": {
+          "mean": 5.375,
+          "median": 5.375,
+          "n": 2,
+          "p25": 5.25,
+          "p75": 5.5
+        },
+        "foot_lift_count": {
+          "mean": 22.5,
+          "median": 22.5,
+          "n": 2,
+          "p25": 22.25,
+          "p75": 22.75
+        },
+        "n_steps": {
+          "mean": 400.0,
+          "median": 400.0,
+          "n": 2,
+          "p25": 400.0,
+          "p75": 400.0
+        },
+        "path_len_m": {
+          "mean": 0.7601983362294862,
+          "median": 0.7601983362294862,
+          "n": 2,
+          "p25": 0.7519950242126378,
+          "p75": 0.7684016482463345
+        },
+        "pos_drift_m": {
+          "mean": 0.7405872163693106,
+          "median": 0.7405872163693106,
+          "n": 2,
+          "p25": 0.7323411287889554,
+          "p75": 0.7488333039496656
+        },
+        "speed_abs_mean_m_s": {
+          "mean": 0.09511172854529669,
+          "median": 0.09511172854529669,
+          "n": 2,
+          "p25": 0.09402653113777902,
+          "p75": 0.09619692595281436
+        },
+        "yaw_drift_rad": {
+          "mean": 0.07058474031405249,
+          "median": 0.07058474031405249,
+          "n": 2,
+          "p25": 0.05618535386515454,
+          "p75": 0.08498412676295042
+        }
+      },
+      "stand": {
+        "contact_churn_per_s": {
+          "mean": 10.75,
+          "median": 10.75,
+          "n": 2,
+          "p25": 8.675,
+          "p75": 12.825
+        },
+        "foot_lift_count": {
+          "mean": 54.0,
+          "median": 54.0,
+          "n": 2,
+          "p25": 43.5,
+          "p75": 64.5
+        },
+        "n_steps": {
+          "mean": 500.0,
+          "median": 500.0,
+          "n": 2,
+          "p25": 500.0,
+          "p75": 500.0
+        },
+        "path_len_m": {
+          "mean": 0.020957995801574897,
+          "median": 0.020957995801574897,
+          "n": 2,
+          "p25": 0.016565892241494382,
+          "p75": 0.025350099361655415
+        },
+        "pos_drift_m": {
+          "mean": 0.006003574048032049,
+          "median": 0.006003574048032049,
+          "n": 2,
+          "p25": 0.005744769887885951,
+          "p75": 0.006262378208178147
+        },
+        "speed_abs_mean_m_s": {
+          "mean": 0.0021294922574224637,
+          "median": 0.0021294922574224637,
+          "n": 2,
+          "p25": 0.0016709412500026072,
+          "p75": 0.0025880432648423208
+        },
+        "yaw_drift_rad": {
+          "mean": -0.0005609300296475789,
+          "median": -0.0005609300296475789,
+          "n": 2,
+          "p25": -0.0009076388897668502,
+          "p75": -0.00021422116952830774
+        }
+      }
+    },
+    "n_episodes": 2,
+    "n_unscored_episodes": 0,
+    "orientation": {
+      "pitch_max_abs": {
+        "mean": 0.16876529767062753,
+        "median": 0.16876529767062753,
+        "n": 2,
+        "p25": 0.15566640977611657,
+        "p75": 0.1818641855651385
+      },
+      "pitch_rms": {
+        "mean": 0.03592278800700276,
+        "median": 0.03592278800700276,
+        "n": 2,
+        "p25": 0.03423757979090648,
+        "p75": 0.03760799622309902
+      },
+      "roll_max_abs": {
+        "mean": 0.03946065669016141,
+        "median": 0.03946065669016141,
+        "n": 2,
+        "p25": 0.03920992398691303,
+        "p75": 0.03971138939340979
+      },
+      "roll_rms": {
+        "mean": 0.007705046759462245,
+        "median": 0.007705046759462245,
+        "n": 2,
+        "p25": 0.007439941080638088,
+        "p75": 0.007970152438286401
+      }
+    },
+    "schedule_completion_rate": 1.0,
+    "shaft_mean_abs_vel": {
+      "mean": 0.28978620107472564,
+      "median": 0.28978620107472564,
+      "n": 2,
+      "p25": 0.2878088175761767,
+      "p75": 0.2917635845732745
+    },
+    "shaft_one_direction_ratio": {
+      "mean": 0.019326842942026606,
+      "median": 0.019326842942026606,
+      "n": 2,
+      "p25": 0.018750796476517416,
+      "p75": 0.019902889407535797
+    },
+    "slip_ratio": {
+      "mean": 0.6797053833527266,
+      "median": 0.6797053833527266,
+      "n": 2,
+      "p25": 0.49857656354488233,
+      "p75": 0.8608342031605707
+    },
+    "support_polygon": {
+      "prefall_frac_neg_margin": {
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p25": null,
+        "p75": null
+      },
+      "prefall_fwd_ray_margin_m": {
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p25": null,
+        "p75": null
+      },
+      "prefall_lead_contact_tip_deg": {
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p25": null,
+        "p75": null
+      },
+      "prefall_tip_angle_fwd_deg": {
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p25": null,
+        "p75": null
+      },
+      "walking_frac_neg_margin": {
+        "mean": 0.012143018865615382,
+        "median": 0.012143018865615382,
+        "n": 2,
+        "p25": 0.01111070316181105,
+        "p75": 0.013175334569419713
+      },
+      "walking_fwd_ray_margin_m": {
+        "mean": 0.3387366988632463,
+        "median": 0.3387366988632463,
+        "n": 2,
+        "p25": 0.32999120765256523,
+        "p75": 0.34748219007392733
+      },
+      "walking_lead_contact_tip_deg": {
+        "mean": 23.02270680504124,
+        "median": 23.02270680504124,
+        "n": 2,
+        "p25": 22.880810399805885,
+        "p75": 23.16460321027659
+      },
+      "walking_tip_angle_fwd_deg": {
+        "mean": 18.069024030360044,
+        "median": 18.069024030360044,
+        "n": 2,
+        "p25": 17.55291424921193,
+        "p75": 18.585133811508157
+      }
+    },
+    "termination_reasons": {
+      "schedule_complete": 2
+    },
+    "tippy_tap_fraction": {
+      "mean": 0.660526281794577,
+      "median": 0.660526281794577,
+      "n": 2,
+      "p25": 0.6141827388872383,
+      "p75": 0.7068698247019157
+    },
+    "tracking_by_hold": {
+      "back": {
+        "achieved_vx": {
+          "mean": 0.1276594357297192,
+          "median": 0.1276594357297192,
+          "n": 2,
+          "p25": 0.1269805241259364,
+          "p75": 0.12833834733350197
+        },
+        "cmd_vx_mean": 0.20000000321439335,
+        "ratio": {
+          "mean": 0.6382971683848468,
+          "median": 0.6382971683848468,
+          "n": 2,
+          "p25": 0.6349026106582742,
+          "p75": 0.6416917261114193
+        }
+      },
+      "fwd": {
+        "achieved_vx": {
+          "mean": 0.24972297613759137,
+          "median": 0.24972297613759137,
+          "n": 2,
+          "p25": 0.24756855042863754,
+          "p75": 0.2518774018465452
+        },
+        "cmd_vx_mean": 0.2499999961895602,
+        "ratio": {
+          "mean": 0.9988919197532218,
+          "median": 0.9988919197532218,
+          "n": 2,
+          "p25": 0.9902742174239709,
+          "p75": 1.0075096220824724
+        }
+      },
+      "lat_l": {
+        "achieved_vx": {
+          "mean": 0.10601370544278405,
+          "median": 0.10601370544278405,
+          "n": 2,
+          "p25": 0.10499277817276595,
+          "p75": 0.10703463271280213
+        },
+        "cmd_vx_mean": 0.20000000338469232,
+        "ratio": {
+          "mean": 0.530068518240066,
+          "median": 0.530068518240066,
+          "n": 2,
+          "p25": 0.524963882060992,
+          "p75": 0.53517315441914
+        }
+      },
+      "stand": {
+        "achieved_vx": {
+          "mean": -0.0006128939472490755,
+          "median": -0.0006128939472490755,
+          "n": 2,
+          "p25": -0.0006375007357438436,
+          "p75": -0.0005882871587543074
+        },
+        "cmd_vx_mean": 0.0,
+        "ratio": {
+          "mean": null,
+          "median": null,
+          "n": 0,
+          "p25": null,
+          "p75": null
+        }
+      }
+    },
+    "tracking_ratio": {
+      "mean": 0.7224192021260448,
+      "median": 0.7224192021260448,
+      "n": 2,
+      "p25": 0.7167135700477457,
+      "p75": 0.7281248342043439
+    },
+    "tripod_score": {
+      "mean": 0.13712859213398162,
+      "median": 0.13712859213398162,
+      "n": 2,
+      "p25": 0.12319585380240865,
+      "p75": 0.15106133046555462
+    },
+    "tripod_score_by_hold": {
+      "back": {
+        "mean": 0.4475668887902381,
+        "median": 0.4475668887902381,
+        "n": 2,
+        "p25": 0.3996534484538649,
+        "p75": 0.4954803291266113
+      },
+      "fwd": {
+        "mean": 0.6423662921605309,
+        "median": 0.6423662921605309,
+        "n": 2,
+        "p25": 0.6211302492667907,
+        "p75": 0.663602335054271
+      },
+      "lat_l": {
+        "mean": 0.2612002064257307,
+        "median": 0.2612002064257307,
+        "n": 2,
+        "p25": 0.2577992354350148,
+        "p75": 0.2646011774164466
+      },
+      "stand": {
+        "mean": 0.0,
+        "median": 0.0,
+        "n": 2,
+        "p25": 0.0,
+        "p75": 0.0
+      }
+    }
+  },
+  "episodes": [
+    {
+      "env_index": 0,
+      "facing_error_rms": 0.05015797136952643,
+      "n_steps": 4775,
+      "slip_ratio_mean": 0.31744774373703816,
+      "termination_reason": "schedule_complete",
+      "tippy_tap_fraction": 0.7532133676092545,
+      "tracking_ratio": 0.733830466282643,
+      "tripod_score": 0.1649940687971276
+    },
+    {
+      "env_index": 1,
+      "facing_error_rms": 0.10528500477773592,
+      "n_steps": 4775,
+      "slip_ratio_mean": 1.041963022968415,
+      "termination_reason": "schedule_complete",
+      "tippy_tap_fraction": 0.5678391959798995,
+      "tracking_ratio": 0.7110079379694466,
+      "tripod_score": 0.10926311547083566
+    }
+  ],
+  "run_meta": {
+    "action_dim": 18,
+    "action_joint_names": [
+      "FL_Body_CamShaft_RevoluteJoint",
+      "FR_Body_CamShaft_RevoluteJoint",
+      "ML_Body_CamShaft_RevoluteJoint",
+      "MR_Body_CamShaft_RevoluteJoint",
+      "RL_Body_CamShaft_RevoluteJoint",
+      "RR_Body_CamShaft_RevoluteJoint",
+      "FL_Hip_Femur_RevoluteJoint",
+      "FR_Hip_Femur_RevoluteJoint",
+      "ML_Hip_Femur_RevoluteJoint",
+      "MR_Hip_Femur_RevoluteJoint",
+      "RL_Hip_Femur_RevoluteJoint",
+      "RR_Hip_Femur_RevoluteJoint",
+      "FL_Femur_Tibia_RevoluteJoint",
+      "FR_Femur_Tibia_RevoluteJoint",
+      "ML_Femur_Tibia_RevoluteJoint",
+      "MR_Femur_Tibia_RevoluteJoint",
+      "RL_Femur_Tibia_RevoluteJoint",
+      "RR_Femur_Tibia_RevoluteJoint"
+    ],
+    "ang_vel_clip": 0.2,
+    "ang_vel_max": 0.3,
+    "body_masses_kg": [
+      158.75732421875,
+      7.413239479064941,
+      0.30000001192092896,
+      7.413239479064941,
+      0.30000001192092896,
+      7.413239479064941,
+      0.30000001192092896,
+      7.413239479064941,
+      0.30000001192092896,
+      7.413239479064941,
+      0.30000001192092896,
+      7.413239479064941,
+      0.30000001192092896,
+      2.066343069076538,
+      2.066343069076538,
+      2.066343069076538,
+      2.066343069076538,
+      2.066343069076538,
+      2.066343069076538,
+      2.054537296295166,
+      2.054537296295166,
+      2.054537296295166,
+      2.054537296295166,
+      2.054537296295166,
+      2.054537296295166,
+      0.05000000074505806,
+      0.05000000074505806,
+      0.05000000074505806,
+      0.05000000074505806,
+      0.05000000074505806,
+      0.05000000074505806
+    ],
+    "body_names": [
+      "body",
+      "FL_Hip",
+      "FL_CamShaft",
+      "FR_Hip",
+      "FR_CamShaft",
+      "ML_Hip",
+      "ML_CamShaft",
+      "MR_Hip",
+      "MR_CamShaft",
+      "RL_Hip",
+      "RL_CamShaft",
+      "RR_Hip",
+      "RR_CamShaft",
+      "FL_Femur",
+      "FR_Femur",
+      "ML_Femur",
+      "MR_Femur",
+      "RL_Femur",
+      "RR_Femur",
+      "FL_Tibia",
+      "FR_Tibia",
+      "ML_Tibia",
+      "MR_Tibia",
+      "RL_Tibia",
+      "RR_Tibia",
+      "FL_Footpad",
+      "FR_Footpad",
+      "ML_Footpad",
+      "MR_Footpad",
+      "RL_Footpad",
+      "RR_Footpad"
+    ],
+    "checkpoint": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-22_11-14-00_seed19_X08_p3b_A15pB/model_25992.pt",
+    "checkpoint_sha256": "03b6009a6e952133f6c21c36c8d315b76f945d431615ef6d6798b7f4a5f59fc7",
+    "command_conversion": {
+      "body_command": "written by the command term's _update_command (world->body + facing P-control)",
+      "cmd_applied_instant": "the command the step's own observation was built from",
+      "heading_err_per_step": "wrap_to_pi(heading_target - heading_w)",
+      "hook": "cmd_term.schedule_hook(ScheduleRow(speed, dir, face))",
+      "raw_series": [
+        "travel_yaw",
+        "heading_err"
+      ],
+      "row_fields": [
+        "speed (m/s)",
+        "dir (world rad)",
+        "face (world rad)"
+      ],
+      "schedule_state_check": "max |travel_dir_w - row.dir| / |speed_cmd - row.speed| / |wrap(heading_target - row.face)| over every step -- proves no reset-driven _resample_command leaked a random command into an observation",
+      "spawn_yaw_pin_note": "every reset (including mid-schedule falls) re-spawns at the pinned spawn yaw, not at the current hold's face, so an env that falls during a turn hold restarts facing face0 with the hold's facing error re-opened. The COMMAND is still the scheduled row (schedule_state_max_deviation proves it); only the body's starting yaw is the spawn pin.",
+      "travel_yaw_per_step": "atan2(vel_command_b[:, 1], vel_command_b[:, 0])",
+      "written_at": "command_manager.compute() inside env.step(), once per step"
+    },
+    "command_frame": "world",
+    "command_override_max_deviation": 0.0,
+    "dt": 0.02,
+    "env_overrides": {
+      "episode_length_s": 96.0,
+      "freeze_terrain_levels": true,
+      "seed": 1,
+      "spawn_yaw_pin": 0.0
+    },
+    "env_vars": {
+      "KRABBY_ACTION_LPF_HZ": "0",
+      "KRABBY_ACTION_LPF_OBS": "0",
+      "KRABBY_APEX_W": "1.0",
+      "KRABBY_CLOCK_W": "1.0",
+      "KRABBY_FLAT_TERRAIN_GEOM": "ring",
+      "KRABBY_INIT_STD": "0.8",
+      "KRABBY_LIN_VEL_X": "0.0:0.35",
+      "KRABBY_OMNI_ANG_VEL_CLIP": "0.2",
+      "KRABBY_OMNI_ANG_VEL_MAX": "0.3",
+      "KRABBY_OMNI_CLOCK_HIDE": "1",
+      "KRABBY_OMNI_CLOCK_TURN_R": "1.2",
+      "KRABBY_OMNI_CMD_OBS": "0",
+      "KRABBY_OMNI_COMMAND_FRAME": "world",
+      "KRABBY_OMNI_FACING_OBS_CLIP": "0.6",
+      "KRABBY_OMNI_FACING_OBS_ENCODING": "raw",
+      "KRABBY_OMNI_RELAY_HYST": "0",
+      "KRABBY_OMNI_SPEED_ELLIPSE": "0.35:0.35:0.25",
+      "KRABBY_OMNI_STAND_HOLD": "0",
+      "KRABBY_OMNI_STAND_OBS": "0",
+      "KRABBY_OMNI_STAND_PARK": "0",
+      "KRABBY_OMNI_YAW_RANGE": "-3.14159:3.14159",
+      "KRABBY_PLANT": "A15+B",
+      "KRABBY_PLAY_DEBUG_VIS": "0",
+      "KRABBY_RSI_FRAC": "0",
+      "KRABBY_STD_PARAM": "soft",
+      "KRABBY_TRACK_L1_W": "-1.0",
+      "KRABBY_TRACK_SIGMA2": "0.1"
+    },
+    "env_vars_manifest": {},
+    "foot_body_ids": [
+      25,
+      26,
+      27,
+      28,
+      29,
+      30
+    ],
+    "foot_body_names": [
+      "FL_Footpad",
+      "FR_Footpad",
+      "ML_Footpad",
+      "MR_Footpad",
+      "RL_Footpad",
+      "RR_Footpad"
+    ],
+    "heading_control_stiffness": 1.5,
+    "hold_dirs": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      1.5707963,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      3.1415927
+    ],
+    "hold_faces": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "hold_labels": [
+      "fwd",
+      "stand",
+      "stand",
+      "stand",
+      "stand",
+      "stand",
+      "lat_l",
+      "stand",
+      "stand",
+      "stand",
+      "stand",
+      "stand",
+      "back"
+    ],
+    "hold_speeds": [
+      0.25,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.2,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.2
+    ],
+    "joint_names": [
+      "FL_Body_Hip_RevoluteJoint",
+      "FL_Body_CamShaft_RevoluteJoint",
+      "FR_Body_Hip_RevoluteJoint",
+      "FR_Body_CamShaft_RevoluteJoint",
+      "ML_Body_Hip_RevoluteJoint",
+      "ML_Body_CamShaft_RevoluteJoint",
+      "MR_Body_Hip_RevoluteJoint",
+      "MR_Body_CamShaft_RevoluteJoint",
+      "RL_Body_Hip_RevoluteJoint",
+      "RL_Body_CamShaft_RevoluteJoint",
+      "RR_Body_Hip_RevoluteJoint",
+      "RR_Body_CamShaft_RevoluteJoint",
+      "FL_Hip_Femur_RevoluteJoint",
+      "FR_Hip_Femur_RevoluteJoint",
+      "ML_Hip_Femur_RevoluteJoint",
+      "MR_Hip_Femur_RevoluteJoint",
+      "RL_Hip_Femur_RevoluteJoint",
+      "RR_Hip_Femur_RevoluteJoint",
+      "FL_Femur_Tibia_RevoluteJoint",
+      "FR_Femur_Tibia_RevoluteJoint",
+      "ML_Femur_Tibia_RevoluteJoint",
+      "MR_Femur_Tibia_RevoluteJoint",
+      "RL_Femur_Tibia_RevoluteJoint",
+      "RR_Femur_Tibia_RevoluteJoint"
+    ],
+    "leg_link_names": [
+      "FL_Femur",
+      "FL_Hip",
+      "FL_Tibia",
+      "FR_Femur",
+      "FR_Hip",
+      "FR_Tibia",
+      "ML_Femur",
+      "ML_Hip",
+      "ML_Tibia",
+      "MR_Femur",
+      "MR_Hip",
+      "MR_Tibia",
+      "RL_Femur",
+      "RL_Hip",
+      "RL_Tibia",
+      "RR_Femur",
+      "RR_Hip",
+      "RR_Tibia"
+    ],
+    "n_steps_per_env": [
+      4775,
+      4775
+    ],
+    "n_steps_planned": 4775,
+    "notes": "stand-height K2 / K4 row (PLAN H7): consecutive stand holds at one facing (the latched slot stays stand) whose height changes inside the stand, raises and lowers of 0.11-0.63 m; heights from the stand_height block below.",
+    "num_envs": 2,
+    "num_prop": 75,
+    "obs_dim_actual": 1149,
+    "obs_dim_warning": "num_prop=75 but observation width is 1149; train and play share this slicing so it is self-consistent, but the 'scan' slice is not the height scan.",
+    "observed_command_slots": {
+      "5": 2,
+      "8": 0,
+      "9": 1
+    },
+    "observed_command_slots_source": "CrabHexOmniParkourObservations.OBSERVED_COMMAND_SLOTS",
+    "p2r_mode": {
+      "bank": null,
+      "bank_rows": null,
+      "bank_seen": null,
+      "enter_rule": "latched_stand_slot",
+      "harness_sha256": "462332f1cdc0cc9cbb278f812ee522f0e4d585276491b5d46df8ac6e8edede29",
+      "latch_preexisting": false,
+      "launcher_sha256": "5953930142697401baef707da3b438926cce855a0113e97af2e6aacd7ba817f3",
+      "priv_cols": [
+        207,
+        216
+      ],
+      "raw_series": [
+        "p2r_stand_mode",
+        "sh_stand_slot",
+        "sh_restoring",
+        "sh_engaged",
+        "sh_completed",
+        "sh_timed_out",
+        "sh_merged",
+        "sh_reset_cut",
+        "sh_leave_off_height",
+        "sh_h_cmd",
+        "sh_h_lim",
+        "sh_q18",
+        "sh_a_net",
+        "sh_stand_action",
+        "sh_s1_action",
+        "sh_rh_target",
+        "sh_rh_branch",
+        "sh_h_meas"
+      ],
+      "resets_rederived": 2,
+      "rng_restored": true,
+      "s1_checkpoint_sha256": "03b6009a6e952133f6c21c36c8d315b76f945d431615ef6d6798b7f4a5f59fc7",
+      "settle_mode_share_by_wave": null,
+      "specialist": {
+        "path": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/stand_height/runs/SH_T4F19_sh_s19/model_5000.pt",
+        "sha256": "c12692343fcc31d114ee69b56f59c4879c4969f03414832d4a6a3edbbfe55927"
+      },
+      "stand_height": {
+        "calls": 4775,
+        "clip": {
+          "harness_clip_actions": 4.8,
+          "residual_clamp": 1.0,
+          "residual_deadband": 0.25,
+          "residual_deadband_rule": "after the +-1 clamp, before + q, hip / knee columns 6-17 only (cams never): r <- r if |r| >= deadband else 0 (hard); 0 = off",
+          "s1_action": "clamp(S1, +-1)",
+          "s1_clamp": 1.0,
+          "stand_action": "q18(h_lim) + deadband(clamp(a_net, +-1), 0.25 on hip / knee), rods +-4.8, cams +-1",
+          "stand_cam_clamp": 1.0,
+          "stand_rod_clamp": 4.8,
+          "wrapper_clip_before": 1.0,
+          "wrapper_clip_realised": 4.8
+        },
+        "command": "manifest",
+        "common": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-13_stand_height/scripts/sh_eval_common.py",
+        "common_sha256": "d7f058b097c35b2b2e8211c3105f282f9b36bf5d2fbf44bd9bfccb0919afaccd",
+        "control": "stand_net",
+        "controller": {
+          "dt": 0.02,
+          "engage_m": 0.02,
+          "h_max": 1.346,
+          "h_min": 0.719,
+          "rate_m_s": 0.08,
+          "restore": "armed",
+          "rod_tol_m": 0.008,
+          "settle_steps": 10,
+          "timeout_s": 5.312500000000001,
+          "timeout_steps": 266
+        },
+        "core": {
+          "clip": {
+            "harness_clip_actions": 4.8,
+            "residual_clamp": 1.0,
+            "residual_deadband": 0.25,
+            "residual_deadband_rule": "after the +-1 clamp, before + q, hip / knee columns 6-17 only (cams never): r <- r if |r| >= deadband else 0 (hard); 0 = off",
+            "s1_action": "clamp(S1, +-1)",
+            "s1_clamp": 1.0,
+            "stand_action": "q18(h_lim) + deadband(clamp(a_net, +-1), 0.25 on hip / knee), rods +-4.8, cams +-1",
+            "stand_cam_clamp": 1.0,
+            "stand_rod_clamp": 4.8
+          },
+          "facts_json_sha256": "c7c4acf777683ecb743d7a1c97c813ebb424cc2ddd07268b84d25f5108587a94",
+          "h_max": 1.346,
+          "h_min": 0.719,
+          "h_settled": 1.064,
+          "height_col": 15,
+          "height_obs_scale": 0.4,
+          "q_grid_step_m": 0.0005,
+          "q_snap_m": 1e-06,
+          "rate_m_s": 0.08,
+          "residual_deadband_probe": 0.25,
+          "restance_d3": "lift=-0.5,rho=1,up_frac=0.5,down_frac=0.4,k_c=2,k_h=1,trim=0.1,eps_c=0.1,eps_air=0.05,tilt_max=0.1,eps_step=0.3",
+          "restance_sha256": "7a16b8d100241b6a3bdc52385c446cbf839781dfb1cc1dfe85ee54ed8b058aa4",
+          "restore_engage_m": 0.02,
+          "restore_rod_tol_m": 0.008,
+          "restore_settle_s": 0.2,
+          "restore_timeout_s": 5.312500000000001,
+          "restore_zero_cols": [
+            5,
+            8,
+            9,
+            10
+          ],
+          "sh_core_sha256": "e78b05bb173e014540e124d1391293f97be233ad4a7707e3bf2c5b16b018681f",
+          "sh_kin_sha256": "f12f271ff6d3eb4dd0e72518bb38813c1c3a8fd29252343499277fc8f80fe85f",
+          "sn_common_sha256": "3cdbd64575be1624e402aa746d7e76072b72a51a97c8fae3879a5aea462b5f93",
+          "stand_net_ckpt": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/policy/stand_net/model_4000.pt",
+          "stand_net_sha256": "769cf25331402afdfb23756100ec7c215dacf984a321e90a7b39d2969e4941ff"
+        },
+        "estimator_equals_s1": true,
+        "events_alive": {
+          "completed": 4,
+          "engaged": 4,
+          "leave_off_height": 4,
+          "merged": 0,
+          "timed_out": 0
+        },
+        "events_all_rows": {
+          "completed": 4,
+          "engaged": 4,
+          "merged": 0,
+          "reset_cut": 0,
+          "timed_out": 0
+        },
+        "exec_swaps": 4775,
+        "executor": "q18(h_lim) + clamp(a_net, +-1), rods +-4.8, cams +-1; input column 15 = (h_lim - 1.064) / 0.4",
+        "forward": "act_inference(sh_core.stand_net_input(obs, stand_estimator, mask, h_cmd_limited, restoring), hist_encoding=True)",
+        "h_meas": {
+          "definition": "sh_core.h_meas(root_pos_w[..., 2], terrain_z) on the harness's raw buffers",
+          "reason": null,
+          "terrain_source": "raycast_mesh",
+          "valid": true
+        },
+        "height_row": {
+          "gates": [
+            "K2",
+            "K4"
+          ],
+          "hold_heights": [
+            null,
+            1.064,
+            1.25,
+            0.85,
+            1.346,
+            0.719,
+            null,
+            1.064,
+            0.95,
+            1.15,
+            1.3,
+            0.8,
+            null
+          ],
+          "labels": [
+            "fwd",
+            "stand",
+            "stand",
+            "stand",
+            "stand",
+            "stand",
+            "lat_l",
+            "stand",
+            "stand",
+            "stand",
+            "stand",
+            "stand",
+            "back"
+          ],
+          "manifest": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-13_stand_height/scenarios_sh.yaml",
+          "manifest_sha256": "e815a5c049022715f2d91afcb0af8a505028efc3019ac0ce8b3f280707547347",
+          "scenario": "hraise__omni"
+        },
+        "hist_encoding": true,
+        "hold_heights": [
+          null,
+          1.064,
+          1.25,
+          0.85,
+          1.346,
+          0.719,
+          null,
+          1.064,
+          0.95,
+          1.15,
+          1.3,
+          0.8,
+          null
+        ],
+        "hold_labels": [
+          "fwd",
+          "stand",
+          "stand",
+          "stand",
+          "stand",
+          "stand",
+          "lat_l",
+          "stand",
+          "stand",
+          "stand",
+          "stand",
+          "stand",
+          "back"
+        ],
+        "inner_mode": "st2",
+        "mask_after_estimate": true,
+        "mask_fn": "crab_hex_omni_restance.stand_mask_obs",
+        "mask_rows": "all",
+        "old_path": false,
+        "p2r_launcher": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-07_omni_phase2/scripts/p2r_mode_eval_crab_hex_gait.py",
+        "p2r_launcher_sha256": "5953930142697401baef707da3b438926cce855a0113e97af2e6aacd7ba817f3",
+        "passes": 1,
+        "r_knob": "lift=-0.5,rho=1,up_frac=0.5,down_frac=0.4,k_c=2,k_h=1,trim=0.1,eps_c=0.1,eps_air=0.05,tilt_max=0.1,eps_step=0.3",
+        "r_params": {
+          "down_frac": 0.4,
+          "eps_air": 0.05,
+          "eps_c": 0.1,
+          "eps_step": 0.3,
+          "k_c": 2.0,
+          "k_h": 1.0,
+          "lift": -0.5,
+          "rho": 1.0,
+          "tilt_max": 0.1,
+          "trim": 0.1,
+          "up_frac": 0.5
+        },
+        "raw_keys": [
+          "sh_stand_slot",
+          "sh_restoring",
+          "sh_engaged",
+          "sh_completed",
+          "sh_timed_out",
+          "sh_merged",
+          "sh_reset_cut",
+          "sh_leave_off_height",
+          "sh_h_cmd",
+          "sh_h_lim",
+          "sh_q18",
+          "sh_a_net",
+          "sh_stand_action",
+          "sh_s1_action",
+          "sh_rh_target",
+          "sh_rh_branch",
+          "sh_h_meas"
+        ],
+        "recorded_actions": "the harness's raw 'actions' keep its pre-clip convention: S1 rows = S1's raw output; stand rows = the stand controller's value before the router's clamps (network: where(q != 0, a_net + q, a_net); scripted: its executed target). The EXECUTED action is sh_core.route(stand_eff, sh_stand_action, S1) = where(p2r_stand_mode, sh_stand_action, clamp(actions, +-1)), swapped in at env.step.",
+        "residual_deadband": 0.25,
+        "restore": "armed",
+        "sn_launcher": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-11_stand_network/scripts/sn_stand_net_eval_crab_hex_gait.py",
+        "sn_launcher_sha256": "ccefcb1ad2d197102f368aaa51fbbcdd184b292677cce1866fc079116d0b6f4c",
+        "stand_ckpt": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/stand_height/runs/SH_T4F19_sh_s19/model_5000.pt",
+        "stand_ckpt_kind": "sh_dagger",
+        "stand_mask": 1,
+        "stats": {
+          "completed": 4,
+          "engaged": 4,
+          "est_abs_max_s1_rows": [
+            0.012295802123844624,
+            0.017974892631173134,
+            0.13355061411857605,
+            1.385455846786499,
+            1.0000520944595337,
+            3.958045635954477e-05,
+            1.000003695487976,
+            0.00038657159893773496,
+            1.0000017881393433
+          ],
+          "est_abs_max_stand_off_height": [
+            0.04925093054771423,
+            0.061207227408885956,
+            0.22950629889965057,
+            1.9353442192077637,
+            1.0000619888305664,
+            6.652234151260927e-05,
+            1.0000097751617432,
+            0.00035516166826710105,
+            1.000028371810913
+          ],
+          "est_rows_off_height": 6958,
+          "hip_below_minus_1_rows": 2092,
+          "hip_beyond_1_rows": 3784,
+          "leave_off_height": 4,
+          "merged": 0,
+          "restore_rows_alive": 798,
+          "rh_minus_q_abs_max": 1.0,
+          "s1_exec_abs_max": 1.0,
+          "stand_cam_exec_abs_max": 1.0,
+          "stand_rod_exec_abs_max": 2.7480502128601074,
+          "stand_rows_alive": 7798,
+          "stand_rows_differ_from_s1": 7798,
+          "timed_out": 0
+        },
+        "trained_infos_keys": [
+          "arm",
+          "beta",
+          "buffer_gb",
+          "clip",
+          "control_share",
+          "core",
+          "created",
+          "facts_json_sha256",
+          "first_stand_s",
+          "forward",
+          "frozen",
+          "h_cmd_atom",
+          "height_command",
+          "iterations",
+          "iterations_done",
+          "krabby_env_sha256",
+          "label",
+          "lr",
+          "minibatch",
+          "minibatches",
+          "mode",
+          "num_envs",
+          "onset_share",
+          "pose_shares",
+          "r_knob",
+          "residual_deadband",
+          "restance_module_sha256",
+          "s1",
+          "s1_sha256",
+          "seed",
+          "sh_core_sha256",
+          "sh_dagger_core_sha256",
+          "sh_dagger_sha256",
+          "sh_dagger_spec_sha256",
+          "sh_kin_sha256",
+          "sh_starts_sha256",
+          "sigma_table",
+          "smoke",
+          "sn_common_sha256",
+          "sn_dagger_spec_pred_sha256",
+          "sn_table_core_sha256",
+          "stand_mask",
+          "start_shares",
+          "steps_per_iter",
+          "table_cmd_margin_m",
+          "table_park_clear_m",
+          "task",
+          "tops_m",
+          "trainable",
+          "trim_branch",
+          "trim_min",
+          "up_rise_m",
+          "w_max",
+          "warm_start",
+          "warm_start_cli"
+        ],
+        "trained_residual_deadband": 0.25,
+        "trained_stand_mask": 1,
+        "w15": null,
+        "wrapper": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-13_stand_height/scripts/sh_eval_crab_hex_gait.py",
+        "wrapper_sha256": "d5c6bc7f8e30fbb0d291fb8dc9a756c614a5f93594a24ab58f13ce5d5ef91fc3"
+      },
+      "stand_mask": 1,
+      "stand_mode_share": 0.8165445026178011,
+      "stand_mode_share_by_hold": {
+        "back": 0.435,
+        "fwd": 0.0,
+        "lat_l": 0.5625,
+        "stand": 1.0
+      },
+      "switches_per_episode_mean": 4.0,
+      "variant": "stand_height"
+    },
+    "payload": null,
+    "plant": "A15+B",
+    "plant_requested": "A15+B",
+    "policy_sees_command_channel": {
+      "vx": true,
+      "vy": true,
+      "wz": true
+    },
+    "robot_num_joints": 24,
+    "role": "teacher",
+    "scenario_id": "hraise__omni",
+    "schedule_state_max_deviation": 0.0,
+    "sensor_foot_ids": [
+      3,
+      8,
+      13,
+      18,
+      23,
+      28
+    ],
+    "spawn_yaw_pin": 0.0,
+    "spawn_yaw_pin_rsi": null,
+    "speed_ellipse": {
+      "back": 0.25,
+      "fwd": 0.35,
+      "lat": 0.25
+    },
+    "started_utc": "2026-10-27T07:51:23.331285+00:00",
+    "task": "Isaac-Crab-Hex-Omni-Walk-Play-v0",
+    "termination_reason": [
+      "schedule_complete",
+      "schedule_complete"
+    ],
+    "terrain_source": "raycast_mesh",
+    "travel_yaw": 0.0,
+    "travel_yaw_by_hold": {
+      "back": -3.1087443828582764,
+      "fwd": -0.005171869415789843,
+      "lat_l": 1.6529265642166138,
+      "stand": 0.0
+    },
+    "travel_yaw_mode": "per_step",
+    "usd_path": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/sen0581-cameras/assets/crab.usda",
+    "usd_path_requested": "<default>",
+    "zero_actions": false
+  },
+  "scenario_id": "hraise__omni"
+}
