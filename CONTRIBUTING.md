@@ -19,7 +19,9 @@ agent, point it at this file. The model is trunk-based development with
 
 - **One change, one branch, one PR**, cut from a freshly fetched `main`, with one
   developer (and their own agents) writing to it.
-- **No new scope on an open branch.** Anything you find along the way goes on a
+- **Avoid scope creep on an open branch.** What the change needs in order to work
+  is part of it; say so in the PR. If that fix is useful on its own, land it first
+  as its own PR and merge `main` in. Other work you find along the way goes on a
   new branch, or in a note for later.
 - **Merge `main` into your branch** before the PR, and never merge one feature
   branch into another. A branch merges into `main` once, to close it.
