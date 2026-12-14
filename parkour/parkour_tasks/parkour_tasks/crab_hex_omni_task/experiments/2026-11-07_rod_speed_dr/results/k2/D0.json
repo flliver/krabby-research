@@ -1,0 +1,147 @@
+{
+ "all_ok": true,
+ "calls": [],
+ "checks": {
+  "d0.ceiling_hip": {
+   "detail": "per-env max |hip rod speed| / rated 0.028: min 1.0000000 max 1.0000000 (worst rel err 3.09e-08, tol 0.0001) over 256 envs",
+   "ok": true
+  },
+  "d0.ceiling_knee": {
+   "detail": "per-env max |knee rod speed| / rated 0.033: min 1.0000000 max 1.0000000 (worst rel err 5.42e-09, tol 0.0001) over 256 envs",
+   "ok": true
+  },
+  "d0.no_cfg_attribute": {
+   "detail": "actions.joint_pos.rod_speed_dr = 'ABSENT'",
+   "ok": true
+  },
+  "d0.no_dr_knob_line": {
+   "detail": "[]",
+   "ok": true
+  },
+  "d0.no_dr_line": {
+   "detail": "[]",
+   "ok": true
+  },
+  "d0.no_dr_log_keys": {
+   "detail": "[]",
+   "ok": true
+  },
+  "d0.no_dr_object": {
+   "detail": "term._rod_speed_dr present=False",
+   "ok": true
+  },
+  "d0.no_scale": {
+   "detail": "term._rod_speed_scale present=False",
+   "ok": true
+  },
+  "d0.no_tapped_calls": {
+   "detail": "0 calls",
+   "ok": true
+  },
+  "env.imports_this_checkout": {
+   "detail": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/dr-stress-sweep/parkour/parkour_tasks/parkour_tasks/__init__.py",
+   "ok": true
+  },
+  "env.knob_env_var": {
+   "detail": "KRABBY_DR_ROD_SPEED=None, group D0 wants '(unset)'",
+   "ok": true
+  },
+  "env.rated_speeds": {
+   "detail": "linkage hip=0.028 knee=0.033, want 0.028 / 0.033",
+   "ok": true
+  },
+  "env.shape": {
+   "detail": "T=600 N=256 done=(600, 256) hip=(600, 256)",
+   "ok": true
+  },
+  "forced.resets_happened": {
+   "detail": "forced subsets all done at their step: [True, True, True]; total done env-steps 554",
+   "ok": true
+  }
+ },
+ "complete": true,
+ "done_env_steps": 554,
+ "dr_lines": [],
+ "final_counter": 600,
+ "group": "D0",
+ "initial_counter": 0,
+ "krabby_env": {
+  "KRABBY_ACTION_BOUND": "1.1",
+  "KRABBY_ACTION_BOUND_LOSS": "0.001",
+  "KRABBY_ACTION_BOUND_RAMP": "0.0001:0.001:500",
+  "KRABBY_ACTION_RATE_W": "-0.05",
+  "KRABBY_AIRTIME_W": "0.8",
+  "KRABBY_APEX_W": "0.001",
+  "KRABBY_CLOCK_W": "0.001",
+  "KRABBY_COLLISION_W": "-2.0",
+  "KRABBY_DR_COM": "0.01",
+  "KRABBY_DR_MASS": "-0.5:1.5",
+  "KRABBY_DR_PUSH": "0.5",
+  "KRABBY_EDGE_W": "-0.3",
+  "KRABBY_ENTROPY_COEF": "0.0025",
+  "KRABBY_EPISODE_S": "40",
+  "KRABBY_FIELD_BLOCKS": "14:28",
+  "KRABBY_FIELD_EDGES": "wall",
+  "KRABBY_FIELD_KINDS": "0.4:0.4:0.2",
+  "KRABBY_FIELD_PAD_R": "1.7",
+  "KRABBY_FLAT_TERRAIN_CURRICULUM": "1",
+  "KRABBY_FLAT_TERRAIN_DIFF": "0.20:1.0",
+  "KRABBY_FLAT_TERRAIN_FLAT_FRAC": "0.5",
+  "KRABBY_FLAT_TERRAIN_GEOM": "field",
+  "KRABBY_FLAT_TERRAIN_MODE": "light",
+  "KRABBY_HEX_TEACHER_MODE": "2a",
+  "KRABBY_INIT_STD": "0.8",
+  "KRABBY_LIN_VEL_X": "0.0:0.35",
+  "KRABBY_OMNI_ANG_VEL_MAX": "0.3",
+  "KRABBY_OMNI_ANG_VEL_STD": "0.5",
+  "KRABBY_OMNI_CLOCK_COMBINE": "product",
+  "KRABBY_OMNI_CLOCK_HIDE": "1",
+  "KRABBY_OMNI_CLOCK_TURN_R": "1.2",
+  "KRABBY_OMNI_CMD_POOL": "stand:0.15,fwd:0.14,side_l:0.09,side_r:0.09,back:0.09,omni:0.14,turn:0.1,fwd_turn:0.06,side_l_turn:0.035,side_r_turn:0.035,omni_turn:0.07",
+  "KRABBY_OMNI_DIR_BAND": "",
+  "KRABBY_OMNI_FACING": "0.2:1.2",
+  "KRABBY_OMNI_FACING_OBS_CLIP": "0.6",
+  "KRABBY_OMNI_MIRROR_IMAGES": "fa",
+  "KRABBY_OMNI_PHASE": "2a",
+  "KRABBY_OMNI_RSI_SOURCE": "all",
+  "KRABBY_OMNI_SLOTS": "0.15:0.55:0.1:0.2",
+  "KRABBY_OMNI_SPEED_ELLIPSE": "0.35:0.35:0.25",
+  "KRABBY_OMNI_YAW_RANGE": "-3.14159:3.14159",
+  "KRABBY_PAYLOAD_COM_XY": "0.10",
+  "KRABBY_PAYLOAD_COM_Z": "0.309",
+  "KRABBY_PAYLOAD_KG": "0:180",
+  "KRABBY_PAYLOAD_ZERO_FRAC": "0.25",
+  "KRABBY_PHASEOUT": "",
+  "KRABBY_PLANT": "A15+B",
+  "KRABBY_PPO_HAND_DIAG": "1",
+  "KRABBY_RESAMPLE_S": "10:10",
+  "KRABBY_RSI_BANK": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/dr-stress-sweep/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-09-16_1805_omni_formation/rsi_bank_omni.npz",
+  "KRABBY_RSI_FRAC": "0",
+  "KRABBY_STAND_FRAC": "0.2",
+  "KRABBY_STD_PARAM": "soft",
+  "KRABBY_STRIDE_W": "0.5",
+  "KRABBY_STUMBLE_W": "-1.0",
+  "KRABBY_TERRAIN_PROMOTE": "0.7:0.4",
+  "KRABBY_TRACK_L1_W": "-2.0",
+  "KRABBY_TRACK_SIGMA2": "0.04",
+  "KRABBY_YAW_PROGRESS_W": "1.0",
+  "KRABBY_YAW_W": "0.2"
+ },
+ "max_episode_length": 2000,
+ "n_calls": 0,
+ "num_envs": 256,
+ "parkour_tasks_file": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/dr-stress-sweep/parkour/parkour_tasks/parkour_tasks/__init__.py",
+ "pre": {
+  "cfg_attr": "ABSENT",
+  "cfg_seed": 7,
+  "rd_present": false,
+  "scale_present": false
+ },
+ "seed": 7,
+ "step_dt": 0.02,
+ "steps": 600,
+ "task": "Isaac-Crab-Hex-Omni-Teacher-v0",
+ "tool": "rsd_smoke.py",
+ "total_action_dim": 18,
+ "wall_s": 53.56770944595337
+}
