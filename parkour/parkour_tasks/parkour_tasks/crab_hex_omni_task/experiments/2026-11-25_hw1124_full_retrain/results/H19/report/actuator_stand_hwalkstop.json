@@ -1,0 +1,46 @@
+{
+ "available": true,
+ "label": "sim plant, force side not enforced",
+ "steps": 747500,
+ "torque_note": "applied_torque is the implicit-actuator ESTIMATE (not a measured force)",
+ "cap_share": {
+  "hip": 0.004820066889632107,
+  "knee": 0.07451505016722408
+ },
+ "rod_force_n": {
+  "hip": {
+   "p50": 862.1399943474937,
+   "p90": 3464.777423874039,
+   "rated": 500.0,
+   "self_lock": 4500.0
+  },
+  "knee": {
+   "p50": 391.4641603052413,
+   "p90": 2334.8335109558006,
+   "rated": 500.0,
+   "self_lock": 4500.0
+  }
+ },
+ "sum_foot_force_ratio": 0.995331074521183,
+ "sum_foot_force_note": "median over episodes of the per-episode median sum |F_foot| / (159.3 + L) g); WATCH on level rows (hard only at the step-8 zero-action settle)",
+ "plant_facts": {
+  "plant": "A15+B_hw1124",
+  "robot_kg": 159.3,
+  "rated_n": {
+   "hip": 500.0,
+   "knee": 500.0
+  },
+  "rated_speed_m_s": {
+   "hip": 0.0266,
+   "knee": 0.0335
+  },
+  "cap_nm": {
+   "hip": 1000.0,
+   "knee": 400.0
+  },
+  "self_lock_n": {
+   "hip": 4500.0,
+   "knee": 4500.0
+  }
+ }
+}

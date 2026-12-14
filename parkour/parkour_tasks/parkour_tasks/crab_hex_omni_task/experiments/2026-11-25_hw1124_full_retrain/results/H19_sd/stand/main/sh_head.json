@@ -1,0 +1,48 @@
+{
+ "stage": "sh",
+ "name": "SH_HW_d76f9f50_sh_s19",
+ "ckpt": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19_sd/stand/main/stand_height/runs/SH_HW_d76f9f50_sh_s19/model_20.pt",
+ "sha256": "71c24ec10a8a16f78878237e28f8e7fb03b7630d8ba07928cf02863ca56209be",
+ "train_log": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19_sd/stand/main/stand_height/runs/SH_HW_d76f9f50_sh_s19/train_log.jsonl",
+ "krabby_env_sha256": "a52e1703068e09c297bbb211aa4898e1b4f89ca993fab6834144c89f9e3827fd",
+ "krabby_env_vs_f19": "equal except the worktree RSI bank path (bytes identical)",
+ "status": {
+  "arm": "mask",
+  "checkpoints": [
+   "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19_sd/stand/main/stand_height/runs/SH_HW_d76f9f50_sh_s19/model_20.pt"
+  ],
+  "final_checkpoint": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19_sd/stand/main/stand_height/runs/SH_HW_d76f9f50_sh_s19/model_20.pt",
+  "iterations_run": 20,
+  "iterations_schedule": 20,
+  "mode": "dagger",
+  "opt_steps": 320,
+  "residual_deadband": 0.25,
+  "s_per_iter": 1.6820706725120544,
+  "status": "done",
+  "student_forwards": 480,
+  "trim_branch": true,
+  "trim_diag_loaded": "probe foot_loaded (contact >= FOOT_LOADED_N, footpad <= FOOT_FLOOR_M above the floor)",
+  "trim_min": 0.0999,
+  "wall_s": 33.64141273498535
+ },
+ "args": [
+  "--mode",
+  "dagger",
+  "--arm",
+  "mask",
+  "--seed",
+  "19",
+  "--iterations",
+  "20",
+  "--deadband",
+  "0.25",
+  "--trim-branch",
+  "--trim-min",
+  "0.0999",
+  "--warm-start",
+  "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19_sd/stand/main/stand_network/runs/SN_HW_d76f9f50_sn_s19/model_20.pt",
+  "--warm-sha",
+  "6655f1768be1e7e7e2324ecb70fb8a97c0ed1493bc8c280400583b0e5fc58b14"
+ ],
+ "recorded_at": "2026-11-28T01:09:08"
+}

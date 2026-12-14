@@ -1,0 +1,74 @@
+{
+ "line": "main",
+ "student": {
+  "name": "PICK",
+  "checkpoint": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_student/2026-11-28_17-07-52_H19_ST_s19/model_35000.pt",
+  "sha256": "8327babd1e481438bf0fdf4d3e28f92aa2a58fb6aa2589d95bef0b944821876e",
+  "sha8": "8327babd",
+  "role": "student",
+  "iteration": 35000
+ },
+ "teacher": {
+  "name": "TEACHER",
+  "checkpoint": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-28_05-20-00_H19_TDR_s19/model_31990.pt",
+  "sha256": "a3b201c15c9bd7498caca0aa5ec5fba1c8e0c45151e5dee22665779685c0b572",
+  "sha8": "a3b201c1",
+  "role": "teacher",
+  "iteration": 31990
+ },
+ "rows": {
+  "field_hard": {
+   "row": "field_hard",
+   "student": 0.9625,
+   "tstar": 0.945,
+   "se_diff": 0.014231012569385214,
+   "margin": 0.05,
+   "binds": "floor",
+   "floor": 0.05,
+   "se": 0.028462025138770428,
+   "split": 0.0,
+   "line": 0.8949999999999999,
+   "pass": true,
+   "n": 400,
+   "launches": 1,
+   "teacher": 0.945
+  },
+  "field_light_L000": {
+   "row": "field_light",
+   "student": 1.0,
+   "tstar": 1.0,
+   "se_diff": 0.0,
+   "margin": 0.05,
+   "binds": "floor",
+   "floor": 0.05,
+   "se": 0.0,
+   "split": 0.0,
+   "line": 0.95,
+   "pass": true,
+   "n": 200,
+   "launches": 1,
+   "teacher": 1.0
+  },
+  "field_light_x07_L090": {
+   "row": "field_light",
+   "student": 0.995,
+   "tstar": 1.0,
+   "se_diff": 0.003498836804478742,
+   "margin": 0.05,
+   "binds": "floor",
+   "floor": 0.05,
+   "se": 0.006997673608957484,
+   "split": 0.0,
+   "line": 0.95,
+   "pass": true,
+   "n": 200,
+   "launches": 2,
+   "teacher": 1.0
+  }
+ },
+ "problems": [],
+ "relaunch_due": [],
+ "class_rule": "P2.md Class handling (double launch x0.7 L090; one-sided relaunch window 0.04)",
+ "verdict": "PASS",
+ "fails": []
+}

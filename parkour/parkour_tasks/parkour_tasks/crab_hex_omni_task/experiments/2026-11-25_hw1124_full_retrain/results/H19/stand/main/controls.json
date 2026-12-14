@@ -1,0 +1,39 @@
+{
+ "HOLD": "HOLD_HW_a3b201c1",
+ "R": "RH0_HW_a3b201c1",
+ "rows": [
+  "suite__omni@1",
+  "suite__omni@2",
+  "walkstop__omni@1",
+  "walkstop__omni@2",
+  "field_hard__omni@1",
+  "field_hard__omni@2",
+  "field_hard__omni@3",
+  "field_hard__omni@4",
+  "field_turn__omni@1"
+ ],
+ "walker": {
+  "ckpt": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-28_05-20-00_H19_TDR_s19/model_31990.pt",
+  "sha256": "a3b201c15c9bd7498caca0aa5ec5fba1c8e0c45151e5dee22665779685c0b572",
+  "iter": 31990,
+  "counter": 33600,
+  "learning_rate": 1e-05,
+  "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-28_05-20-00_H19_TDR_s19",
+  "name": "H19_TDR_s19",
+  "recorded_at": "2026-11-28T17:07:41",
+  "role": "teacher",
+  "source": "TDR (fallback)",
+  "suite_slots": {
+   "1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/rt/lr/RT6_a3b201c1_R_suite/suite__omni/seed001",
+   "2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/rt/lr/RT6_a3b201c1_R_suite/suite__omni/seed002"
+  }
+ },
+ "sn_control_names": {
+  "HOLD": "HOLD_HW_a3b201c1",
+  "R": "RH0_HW_a3b201c1",
+  "R_SN": "RH0_HW_a3b201c1"
+ },
+ "guard_ref": "REFS_HW_a3b201c1",
+ "plant": "A15+B_hw1124",
+ "written_at": "2026-11-29T08:46:21"
+}

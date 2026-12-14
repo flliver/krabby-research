@@ -11,6 +11,9 @@
 set -u
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 SCR=/home/nickmagus/krabby/krabby-research/.claude/worktrees/rough-terrain/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-10_rough_terrain/scripts
+# hw1124 chain ($HWC_CONFIG set; experiments/2026-11-25_hw1124_full_retrain): this checkout's machinery (its rt_machinery
+# carries the chain's roots and lock); unset = the arm's recorded rough-terrain worktree, unchanged
+[ -n "${HWC_CONFIG:-}" ] && SCR=$(cd "$HERE/../scripts" && pwd)
 PY=/home/nickmagus/krabby/isaac_venv/bin/python
 BLOCK=${1:?block: strain|ssel|sconf1|sconf2}; shift
 case "$BLOCK" in strain|ssel|sconf1|sconf2) ;; *) echo "RT_LAUNCH refused: unknown block $BLOCK"; exit 2 ;; esac
@@ -20,6 +23,10 @@ for x in "$@"; do
   esac
 done
 OUT=${RT_TP_OUT:-/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/rough_terrain}
+# hw1124 chain ($HWC_CONFIG set, RT_TP_OUT unset): the chain's own RT output root (rt_machinery's HWC hook)
+if [ -n "${HWC_CONFIG:-}" ] && [ -z "${RT_TP_OUT:-}" ]; then
+  OUT=$("$PY" -I -B -c "import sys; sys.path.insert(0, '$SCR'); import rt_machinery as M; print(M.OUT)") || { echo "RT_LAUNCH refused: chain config unreadable"; exit 2; }
+fi
 mkdir -p "$OUT/logs"
 LOG=$OUT/logs/queue_$BLOCK.log
 # Refuse BEFORE rotating while another queue holds the lock: rotating a live queue's log moves it out from under

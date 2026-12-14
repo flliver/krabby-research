@@ -31,11 +31,23 @@ TR=("$PY" -I -B "$HERE/rsd_train.py")
 OUT=${RSD_TP_OUT:-/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/rod_speed_dr}
 QLOG=$OUT/queue.log
 OMNI=$W/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task
-CK_TSTAR=$OMNI/policy/f19_8_p3b_payload180/model_25992.pt
-EF=$OMNI/experiments/2026-10-16_task4_pipeline/F19/envs/p3b.distill.env
+# hw1124 chain (experiments/2026-11-25_hw1124_full_retrain, PLAN step 4): the RSD_Q_* variables re-point the queue at
+# that run's T*, its stage env, its run names and its final iteration; unset = the recorded campaign's values. With
+# them, $HWC_CONFIG must name the chain config too (rsd_train / rsd_gate read the rest of the chain from it).
+CK_TSTAR=${RSD_Q_TSTAR:-$OMNI/policy/f19_8_p3b_payload180/model_25992.pt}
+EF=${RSD_Q_ENV_FILE:-$OMNI/experiments/2026-10-16_task4_pipeline/F19/envs/p3b.distill.env}
 RUNS=$W/parkour/logs/rsl_rl/crab_hex_omni_teacher
 SRUNS=$W/parkour/logs/rsl_rl/crab_hex_omni_student
-ST_NAME=RSD_ST_s19
+ST_NAME=${RSD_Q_ST_NAME:-RSD_ST_s19}
+TDR_NAME=${RSD_Q_TDR_NAME:-RSD_TDR_s19}
+TCTL_NAME=${RSD_Q_TCTL_NAME:-RSD_TCTL_s19}
+FINAL=${RSD_Q_FINAL_ITER:-28991}
+TR_EXTRA=()
+[ -n "${RSD_Q_ITERS:-}" ] && TR_EXTRA+=(--iterations "$RSD_Q_ITERS")
+[ "${RSD_Q_HWC_DRY:-0}" = 1 ] && TR_EXTRA+=(--hwc-dry)
+if [ -n "${RSD_Q_TSTAR:-}${RSD_Q_ENV_FILE:-}" ] && [ -z "${HWC_CONFIG:-}" ]; then
+  echo "rsd_queue.sh: RSD_Q_TSTAR / RSD_Q_ENV_FILE re-point the queue only with HWC_CONFIG set" >&2; exit 2
+fi
 mkdir -p "$OUT"
 
 say() { echo "RSDQ $* $(date -Iseconds)" | tee -a "$QLOG"; }
@@ -46,10 +58,10 @@ run() {  # STAGE CMD...  -> the command's rc; output appended to $OUT/STAGE.driv
   "$@" >> "$OUT/$stage.driver.out" 2>&1
 }
 verdict() { "$PY" -B -I -c 'import json,sys; print((json.load(open(sys.argv[1])) or {}).get("verdict"))' "$1" 2>/dev/null; }
-one_run_dir() {  # NAME -> the single run dir *_NAME holding model_28991.pt, else empty
+one_run_dir() {  # NAME -> the single run dir *_NAME holding model_$FINAL.pt (28991), else empty
   local d n=0 hit=""
   for d in "$RUNS"/*_"$1"; do [ -d "$d" ] && { n=$((n + 1)); hit=$d; }; done
-  [ "$n" -eq 1 ] && [ -f "$hit/model_28991.pt" ] && echo "$hit"
+  [ "$n" -eq 1 ] && [ -f "$hit/model_$FINAL.pt" ] && echo "$hit"
 }
 one_student_dir() {  # -> the single student run dir *_$ST_NAME, else empty
   local d n=0 hit=""
@@ -88,18 +100,18 @@ for s in "$@"; do
         v=$(verdict "$CD/results/bridge_TSTAR.json")
       fi
       [ "$v" = PASS ] || stop bridge "verdict=$v (results/bridge_TSTAR.json)" ;;
-    train_tdr) run train_tdr "${TR[@]}" --arm dr --name RSD_TDR_s19 --checkpoint "$CK_TSTAR" --env-file "$EF" \
-                 --wait-idle || stop train_tdr "rc=$? (see train/RSD_TDR_s19.log)" ;;
+    train_tdr) run train_tdr "${TR[@]}" --arm dr --name "$TDR_NAME" --checkpoint "$CK_TSTAR" --env-file "$EF" \
+                 "${TR_EXTRA[@]}" --wait-idle || stop train_tdr "rc=$? (see train/$TDR_NAME.log)" ;;
     policy_tdr)
-      d=$(one_run_dir RSD_TDR_s19); [ -n "$d" ] || stop policy_tdr "no single RSD_TDR_s19 run dir with model_28991.pt"
-      run policy_tdr "${G[@]}" policy add TDR --checkpoint "$d/model_28991.pt" --role teacher || stop policy_tdr "rc=$?" ;;
+      d=$(one_run_dir "$TDR_NAME"); [ -n "$d" ] || stop policy_tdr "no single $TDR_NAME run dir with model_$FINAL.pt"
+      run policy_tdr "${G[@]}" policy add TDR --checkpoint "$d/model_$FINAL.pt" --role teacher || stop policy_tdr "rc=$?" ;;
     g1_tdr) run g1_tdr "${G[@]}" g1 --policy TDR || stop g1_tdr "rc=$?" ;;
     read_g1) run read_g1 "${G[@]}" read g1 --tdr TDR || stop read_g1 "rc=$?" ;;
-    train_tctl) run train_tctl "${TR[@]}" --arm ctl --name RSD_TCTL_s19 --checkpoint "$CK_TSTAR" --env-file "$EF" \
-                  --wait-idle || stop train_tctl "rc=$? (see train/RSD_TCTL_s19.log)" ;;
+    train_tctl) run train_tctl "${TR[@]}" --arm ctl --name "$TCTL_NAME" --checkpoint "$CK_TSTAR" --env-file "$EF" \
+                  "${TR_EXTRA[@]}" --wait-idle || stop train_tctl "rc=$? (see train/$TCTL_NAME.log)" ;;
     policy_tctl)
-      d=$(one_run_dir RSD_TCTL_s19); [ -n "$d" ] || stop policy_tctl "no single RSD_TCTL_s19 run dir with model_28991.pt"
-      run policy_tctl "${G[@]}" policy add TCTL --checkpoint "$d/model_28991.pt" --role teacher || stop policy_tctl "rc=$?" ;;
+      d=$(one_run_dir "$TCTL_NAME"); [ -n "$d" ] || stop policy_tctl "no single $TCTL_NAME run dir with model_$FINAL.pt"
+      run policy_tctl "${G[@]}" policy add TCTL --checkpoint "$d/model_$FINAL.pt" --role teacher || stop policy_tctl "rc=$?" ;;
     tctl) run tctl "${G[@]}" tctl --policy TCTL || stop tctl "rc=$?" ;;
     closing) run closing "${G[@]}" closing --policy TDR || stop closing "rc=$?" ;;
     read_g1c) run read_g1c "${G[@]}" read g1 --tdr TDR --tctl TCTL || stop read_g1c "rc=$?" ;;

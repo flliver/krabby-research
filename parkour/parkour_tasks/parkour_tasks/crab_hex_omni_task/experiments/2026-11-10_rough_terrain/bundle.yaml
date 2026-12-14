@@ -7,8 +7,9 @@ question: Can a blind fine-tune of TDR on a traversable rough-terrain mix (slope
   re-paired stand nets?
 verdict: 'BAKED 2026-11-14 (user: "Yes, bake", 23:25; done 2026-11-15 01:50 in local commit B): the full run was
   NOT ACCEPTED, but the early checkpoint c1 (+509 iterations) passed G on fresh seeds and was taken forward by a
-  disclosed overrule of R tracking; c1, its student C1S and SH/SN_RT are the omni policy of record (REPORT.md status
-  and section 1; CHARTER.md 2026-11-15 01:50 BAKE DONE). Current in policy/manifest.yaml (current: rt_11_p3b_rough).'
+  disclosed overrule of R tracking; c1, its student C1S and SH/SN_RT were the omni policy of record (REPORT.md status
+  and section 1; CHARTER.md 2026-11-15 01:50 BAKE DONE) until 2026-11-30, superseded by H19 (2026-11-25_hw1124_full_retrain);
+  files kept in policy/.'
 plant: A15+B
 aliases: []
 records:
@@ -20,6 +21,6 @@ records:
 - p2/P2.md
 head:
   policy: rt_11_p3b_rough/model_29500.pt
-  why: 'c1 = RT_s19 model_29500, the current omni teacher and shipping head (current: rt_11_p3b_rough); its student
+  why: 'c1 = RT_s19 model_29500, the omni teacher and shipping head 2026-11-14..11-30 (superseded by H19, files kept); its student
     C1S is bundled as ONNX exports in rt_12_student/, and SH_RT / SN_RT in rt_stand_net/'
 paths_note: false

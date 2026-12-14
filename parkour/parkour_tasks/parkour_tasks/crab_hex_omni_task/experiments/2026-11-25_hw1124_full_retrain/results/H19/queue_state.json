@@ -1,0 +1,227 @@
+{
+ "run": "H19",
+ "done": {
+  "tstar_check": {
+   "at": "2026-11-28T03:08:24",
+   "wall_s": 0.0
+  },
+  "envs": {
+   "at": "2026-11-28T03:08:24",
+   "wall_s": 0.0
+  },
+  "rsd_pin": {
+   "at": "2026-11-28T03:08:24",
+   "wall_s": 0.1
+  },
+  "refarm": {
+   "at": "2026-11-28T05:19:49",
+   "wall_s": 7885.0
+  },
+  "train_tdr": {
+   "at": "2026-11-28T06:34:50",
+   "wall_s": 4501.6
+  },
+  "g1_rows": {
+   "at": "2026-11-28T10:02:19",
+   "wall_s": 12448.3
+  },
+  "g1": {
+   "at": "2026-11-28T12:29:54",
+   "wall_s": 27.7
+  },
+  "rt_prep": {
+   "at": "2026-11-28T12:29:55",
+   "wall_s": 0.3
+  },
+  "rt_baseline": {
+   "at": "2026-11-28T15:08:24",
+   "wall_s": 9509.4
+  },
+  "rt_freeze": {
+   "at": "2026-11-28T15:08:27",
+   "wall_s": 3.3
+  },
+  "rt_train": {
+   "at": "2026-11-28T15:44:29",
+   "wall_s": 2161.9
+  },
+  "rt_pool": {
+   "at": "2026-11-28T15:44:30",
+   "wall_s": 0.8
+  },
+  "rt_screen": {
+   "at": "2026-11-28T17:07:33",
+   "wall_s": 4982.9
+  },
+  "rt_pick": {
+   "at": "2026-11-28T17:07:41",
+   "wall_s": 7.9
+  },
+  "rt_confirm": {
+   "at": "2026-11-28T17:07:41",
+   "wall_s": 0.0
+  },
+  "distill": {
+   "at": "2026-11-29T02:45:49",
+   "wall_s": 34687.8
+  },
+  "selection": {
+   "at": "2026-11-29T05:37:51",
+   "wall_s": 10322.6
+  },
+  "student_rows": {
+   "at": "2026-11-29T06:53:04",
+   "wall_s": 4512.6
+  },
+  "student_read": {
+   "at": "2026-11-29T06:53:05",
+   "wall_s": 1.1
+  },
+  "student_watch": {
+   "at": "2026-11-29T06:53:05",
+   "wall_s": 0.0
+  },
+  "stand_preflight": {
+   "at": "2026-11-29T06:59:29",
+   "wall_s": 384.0
+  },
+  "stand_refs": {
+   "at": "2026-11-29T07:34:58",
+   "wall_s": 2128.9
+  },
+  "stand_controls": {
+   "at": "2026-11-29T08:46:21",
+   "wall_s": 4282.9
+  },
+  "stand_rh_rows": {
+   "at": "2026-11-29T09:08:39",
+   "wall_s": 1338.6
+  },
+  "stand_rh_table": {
+   "at": "2026-11-29T09:13:52",
+   "wall_s": 312.8
+  },
+  "stand_sn_train": {
+   "at": "2026-11-29T10:55:53",
+   "wall_s": 6120.9
+  },
+  "stand_sn_rows": {
+   "at": "2026-11-29T11:31:30",
+   "wall_s": 2137.1
+  },
+  "stand_sn_read": {
+   "at": "2026-11-29T11:31:54",
+   "wall_s": 23.4
+  },
+  "stand_sh_train": {
+   "at": "2026-11-29T13:59:56",
+   "wall_s": 8882.6
+  },
+  "stand_sh_table": {
+   "at": "2026-11-29T14:05:11",
+   "wall_s": 314.3
+  },
+  "stand_sh_rows": {
+   "at": "2026-11-29T15:04:35",
+   "wall_s": 3564.0
+  },
+  "stand_sh_read": {
+   "at": "2026-11-29T15:05:52",
+   "wall_s": 76.9
+  },
+  "done": {
+   "at": "2026-11-29T15:05:52",
+   "wall_s": 0.0
+  }
+ },
+ "stop": null,
+ "overrides": {
+  "g1": "feed_rt"
+ },
+ "injected": [],
+ "events": [
+  {
+   "at": "2026-11-28T10:10:03",
+   "control": "tctl",
+   "held": "S1_g1",
+   "by": "parent"
+  },
+  {
+   "at": "2026-11-28T12:29:27",
+   "ack": "S1_g1",
+   "stop": {
+    "id": "S1_g1",
+    "stage": "g1",
+    "why": "G1 FAIL-REGRESSION: N ok True, R FAIL (a G1 N or R failure: stop and ask)",
+    "at": "2026-11-28T10:02:53"
+   }
+  },
+  {
+   "at": "2026-11-28T12:29:27",
+   "resolve": "g1=feed_rt",
+   "by": "parent"
+  }
+ ],
+ "decisions": [
+  {
+   "n": 1,
+   "stage": "tstar_check",
+   "action": "proceed"
+  },
+  {
+   "n": 2,
+   "stage": "g1",
+   "action": "stop"
+  },
+  {
+   "n": 3,
+   "stage": "g1",
+   "action": "feed_rt"
+  },
+  {
+   "n": 4,
+   "stage": "rt_freeze",
+   "action": "proceed"
+  },
+  {
+   "n": 5,
+   "stage": "rt_pick",
+   "action": "fallback_tdr"
+  },
+  {
+   "n": 6,
+   "stage": "selection_main",
+   "action": "continue"
+  },
+  {
+   "n": 7,
+   "stage": "student_read",
+   "action": "continue"
+  },
+  {
+   "n": 8,
+   "stage": "stand_sn_read",
+   "action": "accept_chance"
+  },
+  {
+   "n": 9,
+   "stage": "stand_sh_read",
+   "action": "accept_chance"
+  },
+  {
+   "n": 10,
+   "stage": "done",
+   "action": "done"
+  }
+ ],
+ "g1": {
+  "verdict": "FAIL-REGRESSION",
+  "disclose": true
+ },
+ "teacher": {
+  "kind": "tdr",
+  "sha256": "a3b201c15c9bd7498caca0aa5ec5fba1c8e0c45151e5dee22665779685c0b572",
+  "why": "D14: empty pick pool (Q is empty: no candidate gains on both slopes and ledge_down without a regression -- stop and ask) -> TDR is the teacher for the student and stands (disclosed)"
+ },
+ "skip_confirm": true
+}

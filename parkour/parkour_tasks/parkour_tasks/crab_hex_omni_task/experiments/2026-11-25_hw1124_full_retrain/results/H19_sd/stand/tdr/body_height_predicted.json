@@ -1,0 +1,58 @@
+{
+ "at": "2026-11-28T03:01:39",
+ "controls_source": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/results/H19_sd/stand/tdr/sn_calib.json",
+ "tol": 0.03,
+ "plan_line": 1.095,
+ "mode": "predicted",
+ "c1_suite_stamps": {
+  "1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19_sd/rt/lr/RT6_de6dcb7a_R_suite/suite__omni/seed001/2026-11-28_01-54-30",
+  "2": null
+ },
+ "refs": {
+  "suite es1": 0.93239,
+  "walkstop es1": 0.93137,
+  "suite es2": null,
+  "walkstop es2": null
+ },
+ "note": "walkstop = c1 suite - REFS(TDR)'s (suite - walkstop) per seed (RSD sn_calib.json); suite = p2s_summary on c1's own 0-kg suite rows",
+ "lines": {
+  "suite es1": {
+   "refs": 0.93239,
+   "controls": {
+    "R": null,
+    "HOLD": null
+   },
+   "class": "UNREADABLE"
+  },
+  "walkstop es1": {
+   "refs": 0.93137,
+   "controls": {
+    "R": null,
+    "HOLD": null
+   },
+   "class": "UNREADABLE"
+  },
+  "suite es2": {
+   "refs": null,
+   "controls": {
+    "R": null,
+    "HOLD": null
+   },
+   "class": "UNREADABLE"
+  },
+  "walkstop es2": {
+   "refs": null,
+   "controls": {
+    "R": null,
+    "HOLD": null
+   },
+   "class": "UNREADABLE"
+  }
+ },
+ "notify": [
+  "suite es1",
+  "walkstop es1",
+  "suite es2",
+  "walkstop es2"
+ ]
+}

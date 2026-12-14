@@ -1,0 +1,767 @@
+{
+ "window": [
+  1666,
+  2500
+ ],
+ "rc": 0,
+ "premise": {
+  "absent_kinds": {
+   "ground": {
+    "records": 0,
+    "share": 0.0
+   }
+  },
+  "by_kind": {
+   "random": {
+    "beta_r": {
+     "abs_dh": {
+      "median": null,
+      "n": 0,
+      "p90": null
+     },
+     "fall": {
+      "k": 0,
+      "n": 0,
+      "p": null,
+      "se": null
+     },
+     "homed": {
+      "k": 0,
+      "n": 0,
+      "p": null,
+      "se": null
+     },
+     "stood": {
+      "k": 0,
+      "n": 0,
+      "p": null,
+      "se": null
+     }
+    },
+    "control": {
+     "abs_dh": {
+      "median": 0.003935107327187215,
+      "n": 194,
+      "p90": 0.007376002773332927
+     },
+     "fall": {
+      "k": 0,
+      "n": 202,
+      "p": 0.0,
+      "se": 0.0
+     },
+     "homed": {
+      "k": 193,
+      "n": 195,
+      "p": 0.9897435897435898,
+      "se": 0.0072150897092926455
+     },
+     "stood": {
+      "k": 0,
+      "n": 0,
+      "p": null,
+      "se": null
+     }
+    },
+    "student": {
+     "abs_dh": {
+      "median": 0.003518759307884034,
+      "n": 634,
+      "p90": 0.007619530488278073
+     },
+     "fall": {
+      "k": 1,
+      "n": 666,
+      "p": 0.0015015015015015015,
+      "se": 0.0015003738246608619
+     },
+     "homed": {
+      "k": 626,
+      "n": 631,
+      "p": 0.9920760697305864,
+      "se": 0.003529621448951534
+     },
+     "stood": {
+      "k": 0,
+      "n": 0,
+      "p": null,
+      "se": null
+     }
+    }
+   },
+   "table": {
+    "beta_r": {
+     "abs_dh": {
+      "median": 0.008150846009434387,
+      "n": 3,
+      "p90": 0.008373937399784693
+     },
+     "fall": {
+      "k": 0,
+      "n": 3,
+      "p": 0.0,
+      "se": 0.0
+     },
+     "homed": {
+      "k": 3,
+      "n": 3,
+      "p": 1.0,
+      "se": 0.0
+     },
+     "stood": {
+      "k": 1,
+      "n": 1,
+      "p": 1.0,
+      "se": 0.0
+     }
+    },
+    "control": {
+     "abs_dh": {
+      "median": 0.0027428302431191653,
+      "n": 663,
+      "p90": 0.006987032953898112
+     },
+     "fall": {
+      "k": 0,
+      "n": 698,
+      "p": 0.0,
+      "se": 0.0
+     },
+     "homed": {
+      "k": 643,
+      "n": 652,
+      "p": 0.9861963190184049,
+      "se": 0.004569359705475899
+     },
+     "stood": {
+      "k": 392,
+      "n": 432,
+      "p": 0.9074074074074074,
+      "se": 0.013945927686960862
+     }
+    },
+    "student": {
+     "abs_dh": {
+      "median": 0.0027333243052164446,
+      "n": 2811,
+      "p90": 0.0070068382581075506
+     },
+     "fall": {
+      "k": 1,
+      "n": 2939,
+      "p": 0.0003402517863218782,
+      "se": 0.0003401938957580697
+     },
+     "homed": {
+      "k": 2752,
+      "n": 2777,
+      "p": 0.9909974792942023,
+      "se": 0.0017923812803668034
+     },
+     "stood": {
+      "k": 1614,
+      "n": 1806,
+      "p": 0.893687707641196,
+      "se": 0.007253134994558654
+     }
+    }
+   },
+   "walk": {
+    "beta_r": {
+     "abs_dh": {
+      "median": 0.005204784286491737,
+      "n": 3,
+      "p90": 0.01687922511263658
+     },
+     "fall": {
+      "k": 0,
+      "n": 4,
+      "p": 0.0,
+      "se": 0.0
+     },
+     "homed": {
+      "k": 4,
+      "n": 4,
+      "p": 1.0,
+      "se": 0.0
+     },
+     "stood": {
+      "k": 0,
+      "n": 0,
+      "p": null,
+      "se": null
+     }
+    },
+    "control": {
+     "abs_dh": {
+      "median": 0.003487005170186408,
+      "n": 689,
+      "p90": 0.009182495363330915
+     },
+     "fall": {
+      "k": 0,
+      "n": 760,
+      "p": 0.0,
+      "se": 0.0
+     },
+     "homed": {
+      "k": 668,
+      "n": 680,
+      "p": 0.9823529411764705,
+      "se": 0.005049117590117684
+     },
+     "stood": {
+      "k": 0,
+      "n": 0,
+      "p": null,
+      "se": null
+     }
+    },
+    "student": {
+     "abs_dh": {
+      "median": 0.0035815191228356635,
+      "n": 3088,
+      "p90": 0.008760581090483093
+     },
+     "fall": {
+      "k": 3,
+      "n": 3454,
+      "p": 0.0008685581933989577,
+      "se": 0.0005012444848601073
+     },
+     "homed": {
+      "k": 2944,
+      "n": 2988,
+      "p": 0.9852744310575636,
+      "se": 0.002203557316395287
+     },
+     "stood": {
+      "k": 0,
+      "n": 0,
+      "p": null,
+      "se": null
+     }
+    }
+   }
+  },
+  "checks": [
+   {
+    "check": "walk homed student >= 0.5 x R_h",
+    "control": 0.9823529411764705,
+    "ratio": 1.0029739717352444,
+    "stop": false,
+    "student": 0.9852744310575636
+   },
+   {
+    "check": "random homed student >= 0.5 x R_h",
+    "control": 0.9897435897435898,
+    "ratio": 1.002356650764064,
+    "stop": false,
+    "student": 0.9920760697305864
+   },
+   {
+    "check": "table stood student >= 0.5 x R_h",
+    "control": 0.9074074074074074,
+    "ratio": 0.9848803308698895,
+    "stop": false,
+    "student": 0.893687707641196
+   },
+   {
+    "check": "fall share student <= 2 x R_h + 0.01",
+    "control": 0.0,
+    "stop": false,
+    "student": 0.0007083156254426973
+   },
+   {
+    "check": "restore-timeout share (sigma-0 episodes) student <= 2 x R_h + 0.01",
+    "control": 0.0012315270935960591,
+    "stop": false,
+    "student": 0.0005820721769499418
+   }
+  ],
+  "restore": {
+   "beta_r": {
+    "sigma0": {
+     "ground": {
+      "completed": 0,
+      "engaged": 0,
+      "merged": 0,
+      "reset_cut": 0,
+      "timed_out": 0,
+      "timeout_share": {
+       "k": 0,
+       "n": 0,
+       "p": null,
+       "se": null
+      }
+     },
+     "random": {
+      "completed": 0,
+      "engaged": 0,
+      "merged": 0,
+      "reset_cut": 0,
+      "timed_out": 0,
+      "timeout_share": {
+       "k": 0,
+       "n": 0,
+       "p": null,
+       "se": null
+      }
+     },
+     "table": {
+      "completed": 2,
+      "engaged": 2,
+      "merged": 0,
+      "reset_cut": 0,
+      "timed_out": 0,
+      "timeout_share": {
+       "k": 0,
+       "n": 2,
+       "p": 0.0,
+       "se": 0.0
+      }
+     },
+     "walk": {
+      "completed": 4,
+      "engaged": 4,
+      "merged": 0,
+      "reset_cut": 1,
+      "timed_out": 0,
+      "timeout_share": {
+       "k": 0,
+       "n": 4,
+       "p": 0.0,
+       "se": 0.0
+      }
+     }
+    },
+    "sigma_pos": {
+     "ground": {
+      "completed": 0,
+      "engaged": 0,
+      "merged": 0,
+      "reset_cut": 0,
+      "timed_out": 0,
+      "timeout_share": {
+       "k": 0,
+       "n": 0,
+       "p": null,
+       "se": null
+      }
+     },
+     "random": {
+      "completed": 1,
+      "engaged": 1,
+      "merged": 0,
+      "reset_cut": 0,
+      "timed_out": 0,
+      "timeout_share": {
+       "k": 0,
+       "n": 1,
+       "p": 0.0,
+       "se": 0.0
+      }
+     },
+     "table": {
+      "completed": 2,
+      "engaged": 2,
+      "merged": 0,
+      "reset_cut": 0,
+      "timed_out": 0,
+      "timeout_share": {
+       "k": 0,
+       "n": 2,
+       "p": 0.0,
+       "se": 0.0
+      }
+     },
+     "walk": {
+      "completed": 4,
+      "engaged": 2,
+      "merged": 0,
+      "reset_cut": 0,
+      "timed_out": 0,
+      "timeout_share": {
+       "k": 0,
+       "n": 4,
+       "p": 0.0,
+       "se": 0.0
+      }
+     }
+    }
+   },
+   "control": {
+    "sigma0": {
+     "ground": {
+      "completed": 0,
+      "engaged": 0,
+      "merged": 0,
+      "reset_cut": 0,
+      "timed_out": 0,
+      "timeout_share": {
+       "k": 0,
+       "n": 0,
+       "p": null,
+       "se": null
+      }
+     },
+     "random": {
+      "completed": 93,
+      "engaged": 97,
+      "merged": 1,
+      "reset_cut": 2,
+      "timed_out": 0,
+      "timeout_share": {
+       "k": 0,
+       "n": 93,
+       "p": 0.0,
+       "se": 0.0
+      }
+     },
+     "table": {
+      "completed": 368,
+      "engaged": 407,
+      "merged": 8,
+      "reset_cut": 29,
+      "timed_out": 1,
+      "timeout_share": {
+       "k": 1,
+       "n": 369,
+       "p": 0.0027100271002710027,
+       "se": 0.002706352485563547
+      }
+     },
+     "walk": {
+      "completed": 350,
+      "engaged": 386,
+      "merged": 8,
+      "reset_cut": 28,
+      "timed_out": 0,
+      "timeout_share": {
+       "k": 0,
+       "n": 350,
+       "p": 0.0,
+       "se": 0.0
+      }
+     }
+    },
+    "sigma_pos": {
+     "ground": {
+      "completed": 0,
+      "engaged": 0,
+      "merged": 0,
+      "reset_cut": 0,
+      "timed_out": 0,
+      "timeout_share": {
+       "k": 0,
+       "n": 0,
+       "p": null,
+       "se": null
+      }
+     },
+     "random": {
+      "completed": 0,
+      "engaged": 0,
+      "merged": 0,
+      "reset_cut": 0,
+      "timed_out": 0,
+      "timeout_share": {
+       "k": 0,
+       "n": 0,
+       "p": null,
+       "se": null
+      }
+     },
+     "table": {
+      "completed": 0,
+      "engaged": 0,
+      "merged": 0,
+      "reset_cut": 0,
+      "timed_out": 0,
+      "timeout_share": {
+       "k": 0,
+       "n": 0,
+       "p": null,
+       "se": null
+      }
+     },
+     "walk": {
+      "completed": 0,
+      "engaged": 0,
+      "merged": 0,
+      "reset_cut": 0,
+      "timed_out": 0,
+      "timeout_share": {
+       "k": 0,
+       "n": 0,
+       "p": null,
+       "se": null
+      }
+     }
+    }
+   },
+   "student": {
+    "sigma0": {
+     "ground": {
+      "completed": 0,
+      "engaged": 0,
+      "merged": 0,
+      "reset_cut": 0,
+      "timed_out": 0,
+      "timeout_share": {
+       "k": 0,
+       "n": 0,
+       "p": null,
+       "se": null
+      }
+     },
+     "random": {
+      "completed": 311,
+      "engaged": 338,
+      "merged": 2,
+      "reset_cut": 26,
+      "timed_out": 0,
+      "timeout_share": {
+       "k": 0,
+       "n": 311,
+       "p": 0.0,
+       "se": 0.0
+      }
+     },
+     "table": {
+      "completed": 1519,
+      "engaged": 1642,
+      "merged": 30,
+      "reset_cut": 84,
+      "timed_out": 0,
+      "timeout_share": {
+       "k": 0,
+       "n": 1519,
+       "p": 0.0,
+       "se": 0.0
+      }
+     },
+     "walk": {
+      "completed": 1604,
+      "engaged": 1748,
+      "merged": 28,
+      "reset_cut": 112,
+      "timed_out": 2,
+      "timeout_share": {
+       "k": 2,
+       "n": 1606,
+       "p": 0.0012453300124533001,
+       "se": 0.0008800328186500971
+      }
+     }
+    },
+    "sigma_pos": {
+     "ground": {
+      "completed": 0,
+      "engaged": 0,
+      "merged": 0,
+      "reset_cut": 0,
+      "timed_out": 0,
+      "timeout_share": {
+       "k": 0,
+       "n": 0,
+       "p": null,
+       "se": null
+      }
+     },
+     "random": {
+      "completed": 348,
+      "engaged": 376,
+      "merged": 3,
+      "reset_cut": 18,
+      "timed_out": 6,
+      "timeout_share": {
+       "k": 6,
+       "n": 354,
+       "p": 0.01694915254237288,
+       "se": 0.006860572436310627
+      }
+     },
+     "table": {
+      "completed": 1537,
+      "engaged": 1696,
+      "merged": 38,
+      "reset_cut": 100,
+      "timed_out": 24,
+      "timeout_share": {
+       "k": 24,
+       "n": 1561,
+       "p": 0.015374759769378604,
+       "se": 0.0031141404811284214
+      }
+     },
+     "walk": {
+      "completed": 1545,
+      "engaged": 1747,
+      "merged": 29,
+      "reset_cut": 131,
+      "timed_out": 49,
+      "timeout_share": {
+       "k": 49,
+       "n": 1594,
+       "p": 0.030740276035131745,
+       "se": 0.004323443683578962
+      }
+     }
+    }
+   }
+  },
+  "restore_pooled": {
+   "beta_r": {
+    "completed": 6,
+    "engaged": 6,
+    "merged": 0,
+    "reset_cut": 1,
+    "timed_out": 0,
+    "timeout_share": {
+     "k": 0,
+     "n": 6,
+     "p": 0.0,
+     "se": 0.0
+    }
+   },
+   "control": {
+    "completed": 811,
+    "engaged": 890,
+    "merged": 17,
+    "reset_cut": 59,
+    "timed_out": 1,
+    "timeout_share": {
+     "k": 1,
+     "n": 812,
+     "p": 0.0012315270935960591,
+     "se": 0.0012307685304852234
+    }
+   },
+   "student": {
+    "completed": 3434,
+    "engaged": 3728,
+    "merged": 60,
+    "reset_cut": 222,
+    "timed_out": 2,
+    "timeout_share": {
+     "k": 2,
+     "n": 3436,
+     "p": 0.0005820721769499418,
+     "se": 0.0004114673793011741
+    }
+   }
+  },
+  "restore_pooled_all_sigma": {
+   "beta_r": {
+    "completed": 13,
+    "engaged": 11,
+    "merged": 0,
+    "reset_cut": 1,
+    "timed_out": 0,
+    "timeout_share": {
+     "k": 0,
+     "n": 13,
+     "p": 0.0,
+     "se": 0.0
+    }
+   },
+   "control": {
+    "completed": 811,
+    "engaged": 890,
+    "merged": 17,
+    "reset_cut": 59,
+    "timed_out": 1,
+    "timeout_share": {
+     "k": 1,
+     "n": 812,
+     "p": 0.0012315270935960591,
+     "se": 0.0012307685304852234
+    }
+   },
+   "student": {
+    "completed": 6864,
+    "engaged": 7547,
+    "merged": 130,
+    "reset_cut": 471,
+    "timed_out": 81,
+    "timeout_share": {
+     "k": 81,
+     "n": 6945,
+     "p": 0.011663066954643628,
+     "se": 0.0012883171013996662
+    }
+   }
+  },
+  "stop": false,
+  "stop_reasons": [],
+  "trim_diag": {
+   "bin": 0.001,
+   "by_window": [
+    {
+     "exec_toward_home": {
+      "median": 0.030000000000000027,
+      "p25": 0.010000000000000009,
+      "p75": 0.05800000000000005
+     },
+     "iterations": 334,
+     "n": 119014,
+     "ratio": 0.3,
+     "rh_toward_home": {
+      "median": 0.10000000000000009
+     },
+     "window": [
+      1666,
+      2000
+     ]
+    },
+    {
+     "exec_toward_home": {
+      "median": 0.03299999999999992,
+      "p25": 0.01200000000000001,
+      "p75": 0.06099999999999994
+     },
+     "iterations": 500,
+     "n": 165389,
+     "ratio": 0.3299999999999989,
+     "rh_toward_home": {
+      "median": 0.10000000000000009
+     },
+     "window": [
+      2000,
+      2500
+     ]
+    }
+   ],
+   "definition": "student-executed sigma-0 stand rows; legs with R_h branch HOLD, |c| in TRIM_BAND (0.1, 0.3] and the foot loaded; executed cam command vs R_h's cam label, both signed toward home (-sign(c) x value); ratio = median executed / median R_h",
+   "pooled": {
+    "exec_toward_home": {
+     "median": 0.03200000000000003,
+     "p25": 0.01100000000000012,
+     "p75": 0.06000000000000005
+    },
+    "iterations": 834,
+    "n": 284403,
+    "ratio": 0.32,
+    "rh_toward_home": {
+     "median": 0.10000000000000009
+    },
+    "window": [
+     1666,
+     2500
+    ]
+   },
+   "recorded": true,
+   "trim_band": [
+    0.1,
+    0.3
+   ],
+   "window_its": 500
+  },
+  "window": [
+   1666,
+   2500
+  ]
+ },
+ "at": "2026-11-29T12:45:56"
+}

@@ -1,0 +1,1316 @@
+{
+ "run": "dry",
+ "stage": "p2a",
+ "read_at": "2026-11-26T16:08:21",
+ "thresholds": {
+  "file": "thresholds_v1_2_hw1124.json",
+  "version": "v1.2",
+  "sha256": "ae86f9619c1948f2af26f808f9a9718f81e250c46c2bfd5e5b81145947ad1e2b"
+ },
+ "verdict": "HALT",
+ "gate0": [],
+ "decisive": [
+  {
+   "id": "p2a.floor.survival.fwd.es1",
+   "statistic": "translate survival, fwd",
+   "value": 1.0,
+   "line": 0.9,
+   "direction": ">=",
+   "pass": true,
+   "missing": false,
+   "rate": 0.0,
+   "unvalidated": false,
+   "env_seed": 1,
+   "thresholds_id": "p2a.floor.survival.fwd.es1"
+  },
+  {
+   "id": "p2a.floor.ratio.fwd.es1",
+   "statistic": "translate ratio, fwd",
+   "value": 0.06391027816138406,
+   "line": 0.7,
+   "direction": ">=",
+   "pass": false,
+   "missing": false,
+   "rate": 0.009319592588325683,
+   "unvalidated": false,
+   "env_seed": 1,
+   "thresholds_id": "p2a.floor.ratio.fwd.es1"
+  },
+  {
+   "id": "p2a.floor.survival.side.es1",
+   "statistic": "translate survival, side",
+   "value": 1.0,
+   "line": 0.9,
+   "direction": ">=",
+   "pass": true,
+   "missing": false,
+   "rate": 0.0,
+   "unvalidated": true,
+   "env_seed": 1,
+   "thresholds_id": "p2a.floor.survival.side.es1"
+  },
+  {
+   "id": "p2a.floor.ratio.side.es1",
+   "statistic": "translate ratio, side",
+   "value": 0.0063214327018487415,
+   "line": 0.7,
+   "direction": ">=",
+   "pass": false,
+   "missing": false,
+   "rate": 0.0013607710937450816,
+   "unvalidated": false,
+   "env_seed": 1,
+   "thresholds_id": "p2a.floor.ratio.side.es1"
+  },
+  {
+   "id": "p2a.floor.survival.back.es1",
+   "statistic": "translate survival, back",
+   "value": 1.0,
+   "line": 0.9,
+   "direction": ">=",
+   "pass": true,
+   "missing": false,
+   "rate": 0.0,
+   "unvalidated": false,
+   "env_seed": 1,
+   "thresholds_id": "p2a.floor.survival.back.es1"
+  },
+  {
+   "id": "p2a.floor.ratio.back.es1",
+   "statistic": "translate ratio, back",
+   "value": -0.03323737874826829,
+   "line": 0.7,
+   "direction": ">=",
+   "pass": false,
+   "missing": false,
+   "rate": 0.012870970837051268,
+   "unvalidated": false,
+   "env_seed": 1,
+   "thresholds_id": "p2a.floor.ratio.back.es1"
+  },
+  {
+   "id": "p2a.floor.survival.diag.es1",
+   "statistic": "translate survival, diag",
+   "value": 1.0,
+   "line": 0.9,
+   "direction": ">=",
+   "pass": true,
+   "missing": false,
+   "rate": 0.0,
+   "unvalidated": false,
+   "env_seed": 1,
+   "thresholds_id": "p2a.floor.survival.diag.es1"
+  },
+  {
+   "id": "p2a.floor.ratio.diag.es1",
+   "statistic": "translate ratio, diag",
+   "value": 0.01479991592519113,
+   "line": 0.7,
+   "direction": ">=",
+   "pass": false,
+   "missing": false,
+   "rate": 0.013629913445113767,
+   "unvalidated": false,
+   "env_seed": 1,
+   "thresholds_id": "p2a.floor.ratio.diag.es1"
+  },
+  {
+   "id": "p2a.floor.survival.fwd.es2",
+   "statistic": "translate survival, fwd",
+   "value": 1.0,
+   "line": 0.9,
+   "direction": ">=",
+   "pass": true,
+   "missing": false,
+   "rate": 0.0,
+   "unvalidated": false,
+   "env_seed": 2,
+   "thresholds_id": "p2a.floor.survival.fwd.es2"
+  },
+  {
+   "id": "p2a.floor.ratio.fwd.es2",
+   "statistic": "translate ratio, fwd",
+   "value": 0.05944265918703333,
+   "line": 0.7,
+   "direction": ">=",
+   "pass": false,
+   "missing": false,
+   "rate": 0.0095953910178814,
+   "unvalidated": false,
+   "env_seed": 2,
+   "thresholds_id": "p2a.floor.ratio.fwd.es2"
+  },
+  {
+   "id": "p2a.floor.survival.side.es2",
+   "statistic": "translate survival, side",
+   "value": 1.0,
+   "line": 0.9,
+   "direction": ">=",
+   "pass": true,
+   "missing": false,
+   "rate": 0.0,
+   "unvalidated": true,
+   "env_seed": 2,
+   "thresholds_id": "p2a.floor.survival.side.es2"
+  },
+  {
+   "id": "p2a.floor.ratio.side.es2",
+   "statistic": "translate ratio, side",
+   "value": 0.0051948386287589375,
+   "line": 0.7,
+   "direction": ">=",
+   "pass": false,
+   "missing": false,
+   "rate": 0.002009614485109632,
+   "unvalidated": false,
+   "env_seed": 2,
+   "thresholds_id": "p2a.floor.ratio.side.es2"
+  },
+  {
+   "id": "p2a.floor.survival.back.es2",
+   "statistic": "translate survival, back",
+   "value": 1.0,
+   "line": 0.9,
+   "direction": ">=",
+   "pass": true,
+   "missing": false,
+   "rate": 0.0,
+   "unvalidated": false,
+   "env_seed": 2,
+   "thresholds_id": "p2a.floor.survival.back.es2"
+  },
+  {
+   "id": "p2a.floor.ratio.back.es2",
+   "statistic": "translate ratio, back",
+   "value": -0.032881906894360304,
+   "line": 0.7,
+   "direction": ">=",
+   "pass": false,
+   "missing": false,
+   "rate": 0.013733721824122226,
+   "unvalidated": false,
+   "env_seed": 2,
+   "thresholds_id": "p2a.floor.ratio.back.es2"
+  },
+  {
+   "id": "p2a.floor.survival.diag.es2",
+   "statistic": "translate survival, diag",
+   "value": 1.0,
+   "line": 0.9,
+   "direction": ">=",
+   "pass": true,
+   "missing": false,
+   "rate": 0.0,
+   "unvalidated": false,
+   "env_seed": 2,
+   "thresholds_id": "p2a.floor.survival.diag.es2"
+  },
+  {
+   "id": "p2a.floor.ratio.diag.es2",
+   "statistic": "translate ratio, diag",
+   "value": 0.014921609569681485,
+   "line": 0.7,
+   "direction": ">=",
+   "pass": false,
+   "missing": false,
+   "rate": 0.012787063637716947,
+   "unvalidated": false,
+   "env_seed": 2,
+   "thresholds_id": "p2a.floor.ratio.diag.es2"
+  },
+  {
+   "id": "p2a.floor.side22_fastfast",
+   "thresholds_id": "p2a.floor.side22_fastfast",
+   "statistic": "side22_25lr feet_ss class, both hands FAST/FAST",
+   "value": [
+    "DEAD",
+    "DEAD"
+   ],
+   "medians": {
+    "lat_l_022": 0.0013232500681843017,
+    "lat_r_022": 0.0027468768646919193,
+    "lat_l_025": 0.0058534902357977765,
+    "lat_r_025": 0.001243002449884883
+   },
+   "line": "fastfast",
+   "pass": false,
+   "missing": false,
+   "rate": 0.04454578668986031,
+   "unvalidated": false
+  },
+  {
+   "id": "p2a.capability.field_hard",
+   "statistic": "field_hard completion pooled es1-4 (n = 400)",
+   "value": 0.985,
+   "line": 0.635,
+   "direction": ">=",
+   "pass": true,
+   "missing": false,
+   "rate": 0.04338065845313875,
+   "unvalidated": false,
+   "thresholds_id": "p2a.capability.field_hard",
+   "n": 400,
+   "per_env_seed": [
+    0.99,
+    1.0,
+    0.99,
+    0.96
+   ]
+  },
+  {
+   "id": "p2a.live_collapse",
+   "statistic": "live rules (unvalidated)",
+   "value": 0,
+   "pass": true,
+   "unvalidated": true,
+   "rate": null
+  }
+ ],
+ "halt_lines": [
+  "p2a.floor.ratio.fwd.es1",
+  "p2a.floor.ratio.side.es1",
+  "p2a.floor.ratio.back.es1",
+  "p2a.floor.ratio.diag.es1",
+  "p2a.floor.ratio.fwd.es2",
+  "p2a.floor.ratio.side.es2",
+  "p2a.floor.ratio.back.es2",
+  "p2a.floor.ratio.diag.es2",
+  "p2a.floor.side22_fastfast"
+ ],
+ "watch_flags": [],
+ "watch": {
+  "dirsweep_body@1": {
+   "d000": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": 0.07942970664075957,
+    "facing_closed": null,
+    "yaw_progress": -0.007029422598942701,
+    "tripod": 0.16769502920822912
+   },
+   "d022": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": 0.032210761547823416,
+    "facing_closed": null,
+    "yaw_progress": -0.10482059914911084,
+    "tripod": 0.10488256935234677
+   },
+   "d045": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": 0.006217723288653509,
+    "facing_closed": null,
+    "yaw_progress": null,
+    "tripod": 0.0
+   },
+   "d068": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": -0.0007259438310371338,
+    "facing_closed": null,
+    "yaw_progress": -0.0633461250032509,
+    "tripod": 0.0
+   },
+   "d090": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": 0.023148224112469584,
+    "facing_closed": null,
+    "yaw_progress": -0.015889526808466864,
+    "tripod": 0.0008573243517688002
+   },
+   "d112": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": -0.004413598797159197,
+    "facing_closed": null,
+    "yaw_progress": 0.0009739183005876839,
+    "tripod": 0.0004887702187323964
+   },
+   "d135": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": 0.008606013887964866,
+    "facing_closed": null,
+    "yaw_progress": null,
+    "tripod": 0.009931512513267723
+   },
+   "d158": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": -0.017584971222561963,
+    "facing_closed": null,
+    "yaw_progress": null,
+    "tripod": 0.13889386233673745
+   },
+   "d180": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": -0.031123564097915286,
+    "facing_closed": null,
+    "yaw_progress": null,
+    "tripod": 0.30483270654515326
+   },
+   "d202": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": -0.005506462453149311,
+    "facing_closed": null,
+    "yaw_progress": null,
+    "tripod": 0.27400791729609714
+   },
+   "d225": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": -0.03899406448711898,
+    "facing_closed": null,
+    "yaw_progress": null,
+    "tripod": 0.15157539681062038
+   },
+   "d248": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": -0.00893179217725503,
+    "facing_closed": null,
+    "yaw_progress": null,
+    "tripod": 0.032958773820074144
+   },
+   "d270": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": -0.013075446978500984,
+    "facing_closed": null,
+    "yaw_progress": -0.00433684597789709,
+    "tripod": 0.0
+   },
+   "d292": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": -0.010540609173738117,
+    "facing_closed": null,
+    "yaw_progress": -0.002423611007433272,
+    "tripod": 0.0
+   },
+   "d315": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": 0.02463133031064483,
+    "facing_closed": null,
+    "yaw_progress": null,
+    "tripod": 0.0024515690769223723
+   },
+   "d338": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": 0.057793726767155426,
+    "facing_closed": null,
+    "yaw_progress": null,
+    "tripod": 0.19527640198844387
+   }
+  },
+  "dirsweep_body@2": {
+   "d000": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": 0.07835361888187331,
+    "facing_closed": null,
+    "yaw_progress": null,
+    "tripod": 0.18608995250725033
+   },
+   "d022": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": 0.0060735749530399005,
+    "facing_closed": null,
+    "yaw_progress": -0.12220387051526743,
+    "tripod": 0.0917481638429342
+   },
+   "d045": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": -0.001512384020505017,
+    "facing_closed": null,
+    "yaw_progress": -0.000803986255449098,
+    "tripod": 0.0
+   },
+   "d068": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": -0.0030887484476596954,
+    "facing_closed": null,
+    "yaw_progress": -0.0518016006952044,
+    "tripod": 0.0
+   },
+   "d090": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": 0.017727612099139374,
+    "facing_closed": null,
+    "yaw_progress": -0.022255868560168892,
+    "tripod": 0.00703346789129074
+   },
+   "d112": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": -0.0024447421119325316,
+    "facing_closed": null,
+    "yaw_progress": 0.0010228819332244686,
+    "tripod": 0.0001568022562319654
+   },
+   "d135": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": 0.010318679278759277,
+    "facing_closed": null,
+    "yaw_progress": null,
+    "tripod": 3.0276870087737383e-05
+   },
+   "d158": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": -0.0005147324231473082,
+    "facing_closed": null,
+    "yaw_progress": null,
+    "tripod": 0.15413271132686193
+   },
+   "d180": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": -0.032893977243693334,
+    "facing_closed": null,
+    "yaw_progress": null,
+    "tripod": 0.332078524345234
+   },
+   "d202": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": -0.012790028609790846,
+    "facing_closed": null,
+    "yaw_progress": null,
+    "tripod": 0.22378900570364096
+   },
+   "d225": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": -0.04391430631272565,
+    "facing_closed": null,
+    "yaw_progress": null,
+    "tripod": 0.14452886083333988
+   },
+   "d248": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": -0.012645095052025115,
+    "facing_closed": null,
+    "yaw_progress": null,
+    "tripod": 0.011107897581588122
+   },
+   "d270": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": -0.014604361714098596,
+    "facing_closed": null,
+    "yaw_progress": -0.006221560418534057,
+    "tripod": 0.0
+   },
+   "d292": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": -0.010927570073906795,
+    "facing_closed": null,
+    "yaw_progress": null,
+    "tripod": 0.0
+   },
+   "d315": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": 0.029549374573589013,
+    "facing_closed": null,
+    "yaw_progress": null,
+    "tripod": 0.034776460884790576
+   },
+   "d338": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": 0.058884066879740446,
+    "facing_closed": null,
+    "yaw_progress": null,
+    "tripod": 0.2023872405464329
+   }
+  },
+  "field_hard@1": {
+   "completion": 0.99,
+   "n": 100
+  },
+  "field_hard@2": {
+   "completion": 1.0,
+   "n": 100
+  },
+  "field_hard@3": {
+   "completion": 0.99,
+   "n": 100
+  },
+  "field_hard@4": {
+   "completion": 0.96,
+   "n": 100
+  },
+  "field_light@1": {
+   "completion": 0.98,
+   "n": 100
+  },
+  "field_light@2": {
+   "completion": 0.99,
+   "n": 100
+  },
+  "field_suite@1": {
+   "back": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": -0.03263535419865793,
+    "facing_closed": null,
+    "yaw_progress": -0.5206369310617447,
+    "tripod": 0.01828166443996424
+   },
+   "diag": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": -0.0019139476686296,
+    "facing_closed": null,
+    "yaw_progress": -0.04337680430494641,
+    "tripod": 0.0
+   },
+   "fwd": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": 0.0902596688561339,
+    "facing_closed": null,
+    "yaw_progress": null,
+    "tripod": 0.0
+   },
+   "move_turn": {
+    "n": 200,
+    "survival": 1.0,
+    "ratio": 0.050705622754026757,
+    "facing_closed": -0.043430028570018986,
+    "yaw_progress": -0.005576448932357985,
+    "tripod": 0.030811024486082132
+   },
+   "side": {
+    "n": 200,
+    "survival": 1.0,
+    "ratio": 0.028672544916275355,
+    "facing_closed": null,
+    "yaw_progress": -0.0026265163896297497,
+    "tripod": 0.001275360062492627
+   },
+   "stand": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": null,
+    "facing_closed": null,
+    "yaw_progress": -0.006686328030708764,
+    "tripod": 0.00022577179943691032
+   },
+   "turn": {
+    "n": 200,
+    "survival": 1.0,
+    "ratio": null,
+    "facing_closed": 0.026402283465661036,
+    "yaw_progress": 0.00393175272019107,
+    "tripod": 0.050296485607059266
+   }
+  },
+  "field_turn@1": {
+   "completion": 0.94,
+   "n": 100
+  },
+  "field_turn@2": {
+   "completion": 0.93,
+   "n": 100
+  },
+  "grid_body@1": {
+   "g_v0_w0": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": null,
+    "facing_closed": null,
+    "yaw_progress": -0.0067271295574388166,
+    "tripod": 0.01004318929534934
+   },
+   "g_v0_w0p08": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": null,
+    "facing_closed": null,
+    "yaw_progress": 0.013097310078122574,
+    "tripod": 0.012626651041400781
+   },
+   "g_v0_w0p15": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": null,
+    "facing_closed": null,
+    "yaw_progress": 0.013278921305771641,
+    "tripod": 0.013328424985717072
+   },
+   "g_v0_w0p3": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": null,
+    "facing_closed": null,
+    "yaw_progress": 0.012899429927821424,
+    "tripod": 0.006389847904191225
+   },
+   "g_v0p22_fwd_w0": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": 0.07821241757565917,
+    "facing_closed": null,
+    "yaw_progress": -0.0024126827833242715,
+    "tripod": 0.17235813324888252
+   },
+   "g_v0p22_fwd_w0p08": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": -0.004040114134929091,
+    "facing_closed": null,
+    "yaw_progress": 0.004172214007133108,
+    "tripod": 0.028205912999887672
+   },
+   "g_v0p22_fwd_w0p15": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": -0.002137735238836569,
+    "facing_closed": null,
+    "yaw_progress": 0.0036963863225930463,
+    "tripod": 0.015522326699780145
+   },
+   "g_v0p22_fwd_w0p3": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": -0.019418607564109146,
+    "facing_closed": null,
+    "yaw_progress": -0.0002063610058849562,
+    "tripod": 0.0
+   },
+   "g_v0p22_lat_w0": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": 0.02308233261959246,
+    "facing_closed": null,
+    "yaw_progress": -0.01943341129042049,
+    "tripod": 0.0
+   },
+   "g_v0p22_lat_w0p08": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": 0.0008793586781068627,
+    "facing_closed": null,
+    "yaw_progress": 0.0005128641446636612,
+    "tripod": 0.0
+   },
+   "g_v0p22_lat_w0p15": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": 0.026201970894685123,
+    "facing_closed": null,
+    "yaw_progress": 0.006329168037770513,
+    "tripod": 0.00197689473890119
+   },
+   "g_v0p22_lat_w0p3": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": 0.05308740072154758,
+    "facing_closed": null,
+    "yaw_progress": 0.02363477114583592,
+    "tripod": 0.005560872560492496
+   },
+   "g_v0p3_fwd_w0": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": 0.02889513894192449,
+    "facing_closed": null,
+    "yaw_progress": -0.008021611616445275,
+    "tripod": 0.2475233615605935
+   },
+   "g_v0p3_fwd_w0p08": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": -0.10082204359938271,
+    "facing_closed": null,
+    "yaw_progress": -0.018213130370735246,
+    "tripod": 0.02829522132843376
+   },
+   "g_v0p3_fwd_w0p15": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": -0.10473571992979974,
+    "facing_closed": null,
+    "yaw_progress": -0.01897238441293567,
+    "tripod": 0.01639574688917528
+   },
+   "g_v0p3_fwd_w0p3": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": -0.08906300864242127,
+    "facing_closed": null,
+    "yaw_progress": -0.01773535877496989,
+    "tripod": 0.010315624827219401
+   },
+   "g_v0p3_lat_w0": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": 0.008317673009968735,
+    "facing_closed": null,
+    "yaw_progress": -0.010324476721567347,
+    "tripod": 0.0
+   },
+   "g_v0p3_lat_w0p08": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": 0.001477107941956761,
+    "facing_closed": null,
+    "yaw_progress": 0.003784546692904732,
+    "tripod": 0.020694601001348366
+   },
+   "g_v0p3_lat_w0p15": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": 0.029893832292756963,
+    "facing_closed": null,
+    "yaw_progress": 0.013069703792210282,
+    "tripod": 0.0
+   },
+   "g_v0p3_lat_w0p3": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": 0.034606518273866634,
+    "facing_closed": null,
+    "yaw_progress": 0.008363762310960025,
+    "tripod": 0.0
+   }
+  },
+  "grid_body@2": {
+   "g_v0_w0": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": null,
+    "facing_closed": null,
+    "yaw_progress": -0.008999558000857978,
+    "tripod": 0.0
+   },
+   "g_v0_w0p08": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": null,
+    "facing_closed": null,
+    "yaw_progress": 0.012839054494226666,
+    "tripod": 0.0
+   },
+   "g_v0_w0p15": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": null,
+    "facing_closed": null,
+    "yaw_progress": 0.011765304607350362,
+    "tripod": 0.011133250434890869
+   },
+   "g_v0_w0p3": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": null,
+    "facing_closed": null,
+    "yaw_progress": 0.012836573150870008,
+    "tripod": 0.0033130629534486597
+   },
+   "g_v0p22_fwd_w0": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": 0.07777612981422968,
+    "facing_closed": null,
+    "yaw_progress": null,
+    "tripod": 0.1970643956620428
+   },
+   "g_v0p22_fwd_w0p08": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": -0.004332055328368755,
+    "facing_closed": null,
+    "yaw_progress": 0.0042914371738095505,
+    "tripod": 0.030409937001035527
+   },
+   "g_v0p22_fwd_w0p15": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": -0.0006112924111723188,
+    "facing_closed": null,
+    "yaw_progress": 0.003240278579704287,
+    "tripod": 0.03218167475731919
+   },
+   "g_v0p22_fwd_w0p3": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": -0.016197490029740195,
+    "facing_closed": null,
+    "yaw_progress": -0.0012905527465445978,
+    "tripod": 0.014047993055412444
+   },
+   "g_v0p22_lat_w0": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": 0.01844714026321434,
+    "facing_closed": null,
+    "yaw_progress": -0.018721464296321537,
+    "tripod": 0.0005734015990996211
+   },
+   "g_v0p22_lat_w0p08": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": 0.005324091175510193,
+    "facing_closed": null,
+    "yaw_progress": 0.0012364128058731452,
+    "tripod": 0.0
+   },
+   "g_v0p22_lat_w0p15": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": 0.026289910993226393,
+    "facing_closed": null,
+    "yaw_progress": 0.007087539896711827,
+    "tripod": 0.002742741127139967
+   },
+   "g_v0p22_lat_w0p3": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": 0.05249984123132839,
+    "facing_closed": null,
+    "yaw_progress": 0.022415945473705984,
+    "tripod": 0.0010517264202467716
+   },
+   "g_v0p3_fwd_w0": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": 0.024983665528682704,
+    "facing_closed": null,
+    "yaw_progress": -0.008154544434638335,
+    "tripod": 0.2796884810060375
+   },
+   "g_v0p3_fwd_w0p08": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": -0.10073063107144861,
+    "facing_closed": null,
+    "yaw_progress": -0.018106732342063492,
+    "tripod": 0.028183734528952065
+   },
+   "g_v0p3_fwd_w0p15": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": -0.10096513450056196,
+    "facing_closed": null,
+    "yaw_progress": -0.019073648112231258,
+    "tripod": 0.013162100567291814
+   },
+   "g_v0p3_fwd_w0p3": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": -0.08506720380525279,
+    "facing_closed": null,
+    "yaw_progress": -0.017603632355093497,
+    "tripod": 0.02367209468976441
+   },
+   "g_v0p3_lat_w0": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": 0.011789834314962151,
+    "facing_closed": null,
+    "yaw_progress": -0.008521778186763775,
+    "tripod": 0.0
+   },
+   "g_v0p3_lat_w0p08": {
+    "n": 100,
+    "survival": 0.99,
+    "ratio": 0.00447231803551961,
+    "facing_closed": null,
+    "yaw_progress": 0.0049182906818597254,
+    "tripod": 0.005724536960194271
+   },
+   "g_v0p3_lat_w0p15": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": 0.03204988061332828,
+    "facing_closed": null,
+    "yaw_progress": 0.011912338440094608,
+    "tripod": 0.0
+   },
+   "g_v0p3_lat_w0p3": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": 0.03448223816786647,
+    "facing_closed": null,
+    "yaw_progress": 0.008946633626124145,
+    "tripod": 0.0
+   }
+  },
+  "ring_obst@1": {
+   "completion": 0.97,
+   "n": 100
+  },
+  "ring_obst@2": {
+   "completion": 0.98,
+   "n": 100
+  },
+  "side22@1": {
+   "class": [
+    "DEAD",
+    "DEAD"
+   ],
+   "median": {
+    "lat_l_022": 0.0013232500681843017,
+    "lat_r_022": 0.0027468768646919193,
+    "lat_l_025": 0.0058534902357977765,
+    "lat_r_025": 0.001243002449884883
+   }
+  },
+  "suite@1": {
+   "back": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": -0.03323737874826829,
+    "facing_closed": null,
+    "yaw_progress": null,
+    "tripod": 0.3115817882884642
+   },
+   "diag": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": 0.01479991592519113,
+    "facing_closed": null,
+    "yaw_progress": -0.000385860821474938,
+    "tripod": 0.02604806343397932
+   },
+   "fwd": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": 0.06391027816138406,
+    "facing_closed": null,
+    "yaw_progress": -0.0010655146288227515,
+    "tripod": 0.16664145746937642
+   },
+   "move_turn": {
+    "n": 200,
+    "survival": 0.94,
+    "ratio": 0.08385085980840598,
+    "facing_closed": -0.011071606939033973,
+    "yaw_progress": -0.002049401548010792,
+    "tripod": 0.013204723603790556
+   },
+   "side": {
+    "n": 200,
+    "survival": 1.0,
+    "ratio": 0.0063214327018487415,
+    "facing_closed": null,
+    "yaw_progress": -0.009239182626191613,
+    "tripod": 0.0
+   },
+   "stand": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": null,
+    "facing_closed": null,
+    "yaw_progress": -0.009700923848742667,
+    "tripod": 0.011217216338969565
+   },
+   "turn": {
+    "n": 200,
+    "survival": 1.0,
+    "ratio": null,
+    "facing_closed": 0.04640438804413166,
+    "yaw_progress": 0.005584240578106119,
+    "tripod": 0.016929736615438853
+   }
+  },
+  "suite@2": {
+   "back": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": -0.032881906894360304,
+    "facing_closed": null,
+    "yaw_progress": null,
+    "tripod": 0.3328899321082273
+   },
+   "diag": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": 0.014921609569681485,
+    "facing_closed": null,
+    "yaw_progress": -0.0016023695202062973,
+    "tripod": 0.03486867037721819
+   },
+   "fwd": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": 0.05944265918703333,
+    "facing_closed": null,
+    "yaw_progress": null,
+    "tripod": 0.179677660376495
+   },
+   "move_turn": {
+    "n": 200,
+    "survival": 0.95,
+    "ratio": 0.09591742788147611,
+    "facing_closed": -0.005690045607975369,
+    "yaw_progress": -0.0013070732691145774,
+    "tripod": 0.014496398761615835
+   },
+   "side": {
+    "n": 200,
+    "survival": 1.0,
+    "ratio": 0.0051948386287589375,
+    "facing_closed": null,
+    "yaw_progress": -0.014697843318885212,
+    "tripod": 0.0
+   },
+   "stand": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": null,
+    "facing_closed": null,
+    "yaw_progress": -0.007421855471190313,
+    "tripod": 0.0
+   },
+   "turn": {
+    "n": 200,
+    "survival": 1.0,
+    "ratio": null,
+    "facing_closed": 0.03093936414088949,
+    "yaw_progress": 0.004365194128309516,
+    "tripod": 0.005836710855936504
+   }
+  },
+  "suite_body@1": {
+   "back": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": -0.03244011477494045,
+    "facing_closed": null,
+    "yaw_progress": null,
+    "tripod": 0.34385601844166747
+   },
+   "diag": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": 0.021096829049064455,
+    "facing_closed": null,
+    "yaw_progress": -0.0009944808711721139,
+    "tripod": 0.03780394066840222
+   },
+   "fwd": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": 0.06136906876103074,
+    "facing_closed": null,
+    "yaw_progress": -0.0016912966966629028,
+    "tripod": 0.1903976930293642
+   },
+   "move_turn": {
+    "n": 200,
+    "survival": 1.0,
+    "ratio": 0.02883753487156042,
+    "facing_closed": null,
+    "yaw_progress": 0.0021644421260492855,
+    "tripod": 0.08343604648259347
+   },
+   "side": {
+    "n": 200,
+    "survival": 1.0,
+    "ratio": 0.0033972868475012066,
+    "facing_closed": null,
+    "yaw_progress": -0.015605644408303003,
+    "tripod": 0.0
+   },
+   "stand": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": null,
+    "facing_closed": null,
+    "yaw_progress": -0.0067271295574388166,
+    "tripod": 0.01004318929534934
+   },
+   "turn": {
+    "n": 200,
+    "survival": 1.0,
+    "ratio": null,
+    "facing_closed": null,
+    "yaw_progress": 0.005344347987406156,
+    "tripod": 0.05921298170736278
+   }
+  },
+  "suite_body@2": {
+   "back": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": -0.03284701812571979,
+    "facing_closed": null,
+    "yaw_progress": null,
+    "tripod": 0.3297644874233963
+   },
+   "diag": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": 0.023668252850426067,
+    "facing_closed": null,
+    "yaw_progress": -0.0004754396047762089,
+    "tripod": 0.04585308656156401
+   },
+   "fwd": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": 0.057509830211863365,
+    "facing_closed": null,
+    "yaw_progress": null,
+    "tripod": 0.19824309729727338
+   },
+   "move_turn": {
+    "n": 200,
+    "survival": 1.0,
+    "ratio": 0.03472129189753781,
+    "facing_closed": null,
+    "yaw_progress": 0.002443153437770967,
+    "tripod": 0.12299271321901055
+   },
+   "side": {
+    "n": 200,
+    "survival": 1.0,
+    "ratio": 0.003241274750987948,
+    "facing_closed": null,
+    "yaw_progress": -0.017734682548325508,
+    "tripod": 0.0
+   },
+   "stand": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": null,
+    "facing_closed": null,
+    "yaw_progress": -0.008999558000857978,
+    "tripod": 0.0
+   },
+   "turn": {
+    "n": 200,
+    "survival": 1.0,
+    "ratio": null,
+    "facing_closed": null,
+    "yaw_progress": 0.005025519923962422,
+    "tripod": 0.03808049909895404
+   }
+  },
+  "turnlevels_body@1": {
+   "turn_0p08": {
+    "n": 200,
+    "survival": 1.0,
+    "ratio": null,
+    "facing_closed": null,
+    "yaw_progress": 0.010002571031308777,
+    "tripod": 0.017143790350897324
+   },
+   "turn_0p15": {
+    "n": 200,
+    "survival": 1.0,
+    "ratio": null,
+    "facing_closed": null,
+    "yaw_progress": 0.0058463969182279965,
+    "tripod": 0.047276236899941544
+   },
+   "turn_ceiling": {
+    "n": 200,
+    "survival": 1.0,
+    "ratio": null,
+    "facing_closed": null,
+    "yaw_progress": 0.005468961762033464,
+    "tripod": 0.051658952182338555
+   },
+   "turn_w_max": {
+    "n": 200,
+    "survival": 1.0,
+    "ratio": null,
+    "facing_closed": null,
+    "yaw_progress": 0.00543490073986957,
+    "tripod": 0.04620994904015682
+   },
+   "turn_w_min": {
+    "n": 200,
+    "survival": 1.0,
+    "ratio": null,
+    "facing_closed": null,
+    "yaw_progress": 0.007097964348666446,
+    "tripod": 0.0
+   }
+  },
+  "turnlevels_body@2": {
+   "turn_0p08": {
+    "n": 200,
+    "survival": 1.0,
+    "ratio": null,
+    "facing_closed": null,
+    "yaw_progress": 0.010106094663300112,
+    "tripod": 0.003990489902511037
+   },
+   "turn_0p15": {
+    "n": 200,
+    "survival": 1.0,
+    "ratio": null,
+    "facing_closed": null,
+    "yaw_progress": 0.006210035121614957,
+    "tripod": 0.03022036523351249
+   },
+   "turn_ceiling": {
+    "n": 200,
+    "survival": 1.0,
+    "ratio": null,
+    "facing_closed": null,
+    "yaw_progress": 0.004990458109846357,
+    "tripod": 0.04974602740907721
+   },
+   "turn_w_max": {
+    "n": 200,
+    "survival": 1.0,
+    "ratio": null,
+    "facing_closed": null,
+    "yaw_progress": 0.0046519808028044046,
+    "tripod": 0.03656441609495947
+   },
+   "turn_w_min": {
+    "n": 200,
+    "survival": 1.0,
+    "ratio": null,
+    "facing_closed": null,
+    "yaw_progress": 0.007025790905404229,
+    "tripod": 0.0
+   }
+  }
+ },
+ "trained_categories": [
+  "stand",
+  "fwd",
+  "side",
+  "back",
+  "diag",
+  "turn",
+  "move_turn"
+ ],
+ "head": {
+  "stage": "p2a",
+  "chain": "dry_p2a",
+  "xid": "X06",
+  "seed": "19",
+  "ckpt": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-26_13-54-53_seed19_X06_p2a_A15pB_hw1124/model_114.pt",
+  "sha256": "5a8615647bcbdff3030f0dee414c17ce93a76ee4e67f2f433f6f01ae4ceb77da",
+  "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-26_13-54-53_seed19_X06_p2a_A15pB_hw1124",
+  "iteration": 114,
+  "code_sha": "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+  "eval_sha": "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+  "driver_stamp": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/gait_eval/omni_phases/dry/seed19_X06_p2a_A15pB_hw1124/suite__omni/seed001/2026-11-26_18-56-53",
+  "recorded_at": "2026-11-26T14:04:42"
+ }
+}

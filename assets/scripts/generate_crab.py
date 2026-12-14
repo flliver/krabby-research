@@ -96,10 +96,22 @@ class MorphVariant:
 
     row_splay_deg: float = dims.OUTER_ROW_SPLAY_DEG
     outer_axis_from_end_in: float = dims.OUTER_LEG_AXIS_FROM_BODY_END_IN
+    # Body (chassis) mass, lb. Not a mount transform: the 2026-11-16 body-mass correction. Every
+    # plant generated before it carries ``dims.LEGACY_BODY_MASS_LB`` (350) and keeps its file name;
+    # any other body mass adds a ``_body<lb>lb`` suffix to the tag.
+    body_mass_lb: float = dims.BODY_MASS_LB
+    # Pitch-joint ranges (2026-11-24): ``legacy`` (every plant before it) or ``hw_2026_11_24``, the leg measured on
+    # the robot (dims.pitch_sim_limits_deg; the matching linkage is selected at run time by KRABBY_LEG_GEOMETRY,
+    # which the plant table sets). Explicit here so the generator never reads the environment.
+    leg_geometry: str = dims.LEG_GEOMETRY_LEGACY
 
     def __post_init__(self) -> None:
+        if self.leg_geometry not in dims.LEG_GEOMETRIES:
+            raise ValueError(f"leg_geometry must be one of {dims.LEG_GEOMETRIES}, got {self.leg_geometry!r}")
         if not 0.0 <= self.row_splay_deg <= 20.0:
             raise ValueError(f"row_splay_deg must be within [0, 20] deg, got {self.row_splay_deg}")
+        if not self.body_mass_lb > 0.0:
+            raise ValueError(f"body_mass_lb must be positive, got {self.body_mass_lb}")
         if not 0.0 < self.outer_axis_from_end_in < dims.BODY_LENGTH_X_IN / 2.0:
             raise ValueError(
                 f"outer_axis_from_end_in must lie inside the half body length, got "
@@ -108,35 +120,68 @@ class MorphVariant:
 
     @property
     def tag(self) -> str:
-        return f"splay{int(round(self.row_splay_deg)):02d}_axis{self.outer_axis_from_end_in:g}in".replace(".", "p")
+        tag = f"splay{int(round(self.row_splay_deg)):02d}_axis{self.outer_axis_from_end_in:g}in"
+        if self.body_mass_lb != dims.LEGACY_BODY_MASS_LB:
+            tag += f"_body{self.body_mass_lb:g}lb"
+        if self.leg_geometry == dims.LEG_GEOMETRY_HW_2026_11_24:
+            tag += "_hw1124"
+        return tag.replace(".", "p")
+
+    @property
+    def pitch_limits_deg(self):
+        """(hip, left knee, right knee) joint limits, degrees."""
+        return dims.pitch_sim_limits_deg(self.leg_geometry)
+
+    @property
+    def body_mass_kg(self) -> float:
+        return self.body_mass_lb * dims.LB_TO_KG
+
+    @property
+    def total_mass_kg(self) -> float:
+        return self.body_mass_kg + 6.0 * dims.LEG_MASS_KG
 
 
 DEFAULT_VARIANT = MorphVariant()
 LEGACY_GOLDEN_VARIANT = MorphVariant(
     row_splay_deg=dims.LEGACY_OUTER_ROW_SPLAY_DEG,
     outer_axis_from_end_in=dims.LEGACY_OUTER_LEG_AXIS_FROM_BODY_END_IN,
+    body_mass_lb=dims.LEGACY_BODY_MASS_LB,
 )
+_L = dims.LEGACY_BODY_MASS_LB
 MAIN_ASSET = REPO_ROOT / "assets" / "crab.usda"
 VARIANTS_DIR = REPO_ROOT / "assets" / "variants"
 # Hand-authored historical asset (2026-08-09 campaign-baseline Cube model); never generated here.
 HAND_AUTHORED_ASSET = REPO_ROOT / "assets" / "crab_simple.usda"
 
 # Named plants (the training-side table in ``crab_hex_phases.PLANTS`` is locked to this one by
-# a unit test). ``A15+B`` IS the main asset; its variant file is kept byte-identical so the runs
-# that recorded ``assets/variants/crab_simple__splay15_axis2p5in.usda`` stay resolvable.
+# a unit test). ``A15+B`` IS the main asset; its variant file is kept byte-identical to it. Since the
+# 2026-11-16 body-mass correction that file is ``crab_simple__splay15_axis2p5in_body194lb.usda``; the
+# file the a15b-lineage / phase-pipeline / omni runs recorded, ``crab_simple__splay15_axis2p5in.usda``,
+# keeps its 350 lb bytes as plant ``A15+B_350lb``.
 # ``legacy_golden`` is the 2026-08-20 measured-hardware build (splay 0, axes 5.5 in).
 VARIANTS: dict[str, MorphVariant] = {
     "A15+B": DEFAULT_VARIANT,
+    # the plant of record up to 2026-11-16 (350 lb body): every trained policy of record; its file
+    # name is the one those runs recorded
+    "A15+B_350lb": MorphVariant(15.0, 2.5, _L),
+    # the 2026-11-16 body without its ~44 lb of batteries (also the USD of plant A15+B_yh8hip)
+    "A15+B_nobatt": MorphVariant(15.0, 2.5, dims.BODY_NO_BATTERY_MASS_LB),
+    # the A15+B body (194 lb) with the leg MEASURED on the robot on 2026-11-24 (pitch ranges; plus, at run time,
+    # KRABBY_LEG_GEOMETRY=hw_2026_11_24 + KRABBY_HIP_ACTUATOR=yh8_500 from the plant table)
+    "A15+B_hw1124": MorphVariant(15.0, 2.5, dims.BODY_MASS_LB, dims.LEG_GEOMETRY_HW_2026_11_24),
     "legacy_golden": LEGACY_GOLDEN_VARIANT,
-    "B": MorphVariant(0.0, 2.5),
-    "A10": MorphVariant(10.0, 5.5),
-    "A15": MorphVariant(15.0, 5.5),
-    "A20": MorphVariant(20.0, 5.5),
-    "A10+B": MorphVariant(10.0, 2.5),
-    "A20+B": MorphVariant(20.0, 2.5),
+    "B": MorphVariant(0.0, 2.5, _L),
+    "A10": MorphVariant(10.0, 5.5, _L),
+    "A15": MorphVariant(15.0, 5.5, _L),
+    "A20": MorphVariant(20.0, 5.5, _L),
+    "A10+B": MorphVariant(10.0, 2.5, _L),
+    "A20+B": MorphVariant(20.0, 2.5, _L),
 }
 VARIANT_NOTES = {
-    "A15+B": "plant of record = assets/crab.usda (this file is byte-identical to it)",
+    "A15+B": "plant of record = assets/crab.usda (this file is byte-identical to it); 194 lb body (incl. batteries) since 2026-11-16",
+    "A15+B_nobatt": "A15+B with the 2026-11-16 body minus its batteries (150 lb); the USD of the 500 N hip plant A15+B_yh8hip",
+    "A15+B_350lb": "the plant of record up to 2026-11-16 (350 lb all-inclusive body): every trained policy of record",
+    "A15+B_hw1124": "A15+B (194 lb body) with the leg measured on the robot 2026-11-24: femur pivot and hip plate ~5.8 in higher, measured pitch ranges (refit in experiments/2026-11-24_stand_retrain); needs KRABBY_PLANT=A15+B_hw1124 (sets the linkage)",
     "legacy_golden": "2026-08-20 measured-hardware build (splay 0, axes 5.5 in); every head between the 2026-08-20 rebuild and the a15b lineage",
     "B": "re-hinge only", "A10": "splay only", "A15": "splay only", "A20": "splay only",
     "A10+B": "splay + re-hinge", "A20+B": "splay + re-hinge",
@@ -157,16 +202,19 @@ def variant_files() -> dict[str, Path]:
 
 
 def manifest_text() -> str:
-    rows = ["| plant | tag | splay (deg) | outer axis (in) | file | note |", "|---|---|---|---|---|---|"]
+    rows = ["| plant | tag | splay (deg) | outer axis (in) | body (lb) | file | note |", "|---|---|---|---|---|---|---|"]
     for name, v in VARIANTS.items():
         rel = variant_asset_path(name).relative_to(REPO_ROOT)
-        rows.append(f"| `{name}` | `{v.tag}` | {v.row_splay_deg:g} | {v.outer_axis_from_end_in:g} | "
+        rows.append(f"| `{name}` | `{v.tag}` | {v.row_splay_deg:g} | {v.outer_axis_from_end_in:g} | {v.body_mass_lb:g} | "
                     f"`{rel}` | {VARIANT_NOTES.get(name, '')} |")
     return (
         "# Crab-hexapod plant variants\n\n"
         "GENERATED by `assets/scripts/generate_crab.py --all-variants` -- do not hand-edit.\n\n"
         "The MAIN asset is `assets/crab.usda` (plant of record `A15+B`: 15 deg outward splay of the "
-        "front/rear leg mounts, outer yaw axes 2.5 in from the body ends). `legacy_golden` is the "
+        "front/rear leg mounts, outer yaw axes 2.5 in from the body ends; 194 lb body since the 2026-11-16 "
+        "body-mass correction, batteries included; `A15+B_nobatt` leaves them out). `A15+B_350lb` is the same geometry with the earlier "
+        "350 lb all-inclusive body that every trained policy of record used; the other variants keep "
+        "that 350 lb body too. `legacy_golden` is the "
         "2026-08-20 measured-hardware build (splay 0, axes 5.5 in) that every head from the 2026-08-20 "
         "rebuild up to the a15b lineage was trained on. `assets/crab_simple.usda` is NOT in this table: "
         "it is the hand-authored Cube model of the 2026-08-09 campaign baseline, kept as a historical "
@@ -356,7 +404,9 @@ class Leg:
         self.x = {"F": -outer_x, "M": 0.0, "R": outer_x}[row]
 
         wall_y = dims.LEG_MOUNT_Y_M
-        pivot_z = dims.FEMUR_PIVOT_Z_M
+        # femur pivot of the variant's leg geometry (the measured leg's sits higher and further out than the CAD's);
+        # the hip plate stays where the CAD puts it, so a moved pivot is a moved hole in the plate
+        pivot_out, pivot_z = dims.femur_pivot_m(variant.leg_geometry)
         plate_len = dims.HIP_PLATE_LENGTH_IN * IN
         plate_w = dims.HIP_PLATE_WIDTH_IN * IN
         femur_len = dims.FEMUR_PART_LENGTH_IN * IN
@@ -369,13 +419,16 @@ class Leg:
         self.pivot_z = pivot_z
         self.yaw_y = sy * wall_y
         self.hip_center_y = sy * (wall_y + plate_w / 2.0)
-        self.hip_center_z = dims.HIP_PLATE_CENTER_Z_M  # == 0 by the invariant
-        self.pivot_y = sy * (wall_y + dims.FEMUR_PIVOT_OUTBOARD_M)
+        # Hip plate height of the variant's leg geometry: the CAD centres it on the body (== 0); the measured leg's plate
+        # sits higher with its pivot, bottom end ~flush with the belly (DATA p2, 2026-11-24; at the CAD height its lower
+        # end blocked the curled tibia in Isaac, raised the tibia meets the belly near the robot's hip 941-1003 counts).
+        self.hip_center_z = dims.hip_plate_center_z_m(variant.leg_geometry)
+        self.pivot_y = sy * (wall_y + pivot_out)
         self.femur_center_y = sy * (
-            wall_y + dims.FEMUR_PIVOT_OUTBOARD_M + dims.FEMUR_HINGE_TO_HINGE_M / 2.0
+            wall_y + pivot_out + dims.FEMUR_HINGE_TO_HINGE_M / 2.0
         )
         self.knee_y = sy * (
-            wall_y + dims.FEMUR_PIVOT_OUTBOARD_M + dims.FEMUR_HINGE_TO_HINGE_M
+            wall_y + pivot_out + dims.FEMUR_HINGE_TO_HINGE_M
         )
         self.tibia_center_z = pivot_z - (tibia_len / 2.0 - tibia_above)
         self.toe_z = pivot_z - dims.TIBIA_KNEE_TO_TOE_M
@@ -415,7 +468,9 @@ class Leg:
             self.hip_center_z / dims.BODY_SIZE_M[2],
         )
         self.yaw_pos1_y = -sy * plate_w / 2.0  # plate's inboard edge, at the wall (metric)
-        self.hipfemur_pos0_z = pivot_z - self.hip_center_z  # -0.2413 on the plate
+        self.hipfemur_pos0_z = pivot_z - self.hip_center_z  # on the plate: -0.2413 (CAD); the measured leg's hole is lower
+        # pivot offset from the plate's mid-width, outboard (+sy in the plate frame); 0 for the CAD pivot
+        self.hipfemur_pos0_y = sy * (pivot_out - plate_w / 2.0)
         self.hipfemur_pos1_y = -sy * dims.FEMUR_HINGE_TO_HINGE_M / 2.0
         self.kneejoint_pos0_y = sy * dims.FEMUR_HINGE_TO_HINGE_M / 2.0
         self.kneejoint_pos1_z = tibia_len / 2.0 - tibia_above  # knee above tibia center
@@ -473,10 +528,9 @@ class Leg:
         self.hip_com, self.hip_diag = com, tuple(diag)
 
         self.flip = name not in LEFT  # 180-deg Z frame flip on right-leg pitch joints
-        knee_lo, knee_hi = (
-            dims.KNEE_SIM_LIMITS_LEFT_DEG if not self.flip else dims.KNEE_SIM_LIMITS_RIGHT_DEG
-        )
-        self.knee_limits = (knee_lo, knee_hi)
+        hip_lim, knee_left, knee_right = variant.pitch_limits_deg
+        self.hip_limits = hip_lim
+        self.knee_limits = knee_left if not self.flip else knee_right
 
 
 def leg_block(leg: Leg) -> str:
@@ -599,7 +653,7 @@ def joint_blocks(leg: Leg) -> str:
     p = leg.name
     rot0_flip = "(0, 0, 1, 0)" if leg.flip else "(1, 0, 0, 0)"
     knee_lo, knee_hi = leg.knee_limits
-    hip_lo, hip_hi = dims.HIP_SIM_LIMITS_DEG
+    hip_lo, hip_hi = leg.hip_limits
     yaw_lim = dims.YAW_HARD_LIMIT_DEG
     return f'''        def PhysicsRevoluteJoint "{p}_Body_Hip_RevoluteJoint"
         {{
@@ -645,7 +699,7 @@ def joint_blocks(leg: Leg) -> str:
             rel physics:body1 = </krabby/Leg_{p}/{p}_Femur>
             float physics:breakForce = 3.4028235e38
             float physics:breakTorque = 3.4028235e38
-            point3f physics:localPos0 = {v3(0, 0, leg.hipfemur_pos0_z)}
+            point3f physics:localPos0 = {v3(0, leg.hipfemur_pos0_y, leg.hipfemur_pos0_z) if abs(leg.hipfemur_pos0_y) > 1e-12 else v3(0, 0, leg.hipfemur_pos0_z)}
             point3f physics:localPos1 = {v3(0, leg.hipfemur_pos1_y, 0)}
             quatf physics:localRot0 = {rot0_flip}
             quatf physics:localRot1 = (1, 0, 0, 0)
@@ -1032,7 +1086,7 @@ def materials_block() -> str:
 '''
 
 
-def chassis_block() -> str:
+def chassis_block(body_mass_kg: float = dims.BODY_MASS_KG) -> str:
     bx, by, bz = dims.BODY_SIZE_M
     return f'''    def Xform "chassis"
     {{
@@ -1045,7 +1099,7 @@ def chassis_block() -> str:
             prepend apiSchemas = ["PhysicsMassAPI", "PhysicsRigidBodyAPI", "PhysxRigidBodyAPI", "PhysicsCollisionAPI", "PhysxCollisionAPI", "MaterialBindingAPI"]
         )
         {{
-            float physics:mass = {n(dims.BODY_MASS_KG)}
+            float physics:mass = {n(body_mass_kg)}
             float3[] extent = [(-0.5, -0.5, -0.5), (0.5, 0.5, 0.5)]
             rel material:binding = </krabby/PlyWood> (
                 bindMaterialAs = "weakerThanDescendants"
@@ -1086,7 +1140,7 @@ def Xform "krabby" (
     parts.append("\n")
     parts.append("\n".join(fixed_joint_block(legs[name]) for name in JOINT_LEG_ORDER))
     parts.append("    }\n")
-    parts.append("\n" + chassis_block())
+    parts.append("\n" + chassis_block(variant.body_mass_kg))
     parts.append("\n" + GRAPHS_BLOCK)
     parts.append("}\n")
     return "".join(parts)
@@ -1139,7 +1193,7 @@ def main() -> None:
         parser.error("assets/crab_simple.usda is the hand-authored historical Cube model; this generator never writes it")
     text = generate(variant)
     out.write_text(text)
-    total = dims.TOTAL_MASS_KG
+    total = variant.total_mass_kg
     print(
         f"wrote {out} ({len(text.splitlines())} lines); total robot mass {total:.2f} kg; "
         f"variant {variant.tag}"

@@ -1,0 +1,143 @@
+# Stand network -- gate calibration (PLAN.md step 2)
+
+Generated 2026-11-27T23:20:32-05:00 by `scripts/sn_calib.py` (CPU, read-only; readers: phase-2 `p2_read.py` sha256 6ac9bf30dd3f, `p2s_stand.py` 73643b387577). Every number below is from an existing reader; the D5 validity rule and every other departure from p2_read's rules is listed under Deviations.
+
+**Lands as listed: 0 / 12 expected cells yes, 0 mismatch(es), 12 pending.**
+
+## D6 gates: expected vs observed
+
+Values: es1/es2 suffix = env seed; bold = a failing clause (its line in brackets); ? = pending; n/a = does not apply.
+
+| gate | reference | expected | observed | lands as listed | values |
+|---|---|---|---|---|---|
+| G1 STILL | REFS | FAIL | PENDING | pending: PENDING | steps es1 ?; clear es1 ?; offgnd es1 ?; hover es1 ?; taps es1 ?; KS es1 ?; steps es2 ?; clear es2 ?; offgnd es2 ?; hover es2 ?; taps es2 ?; KS es2 ? |
+| G1 STILL | HOLD | PASS | PENDING | pending: PENDING | steps es1 ?; clear es1 ?; offgnd es1 ?; hover es1 ?; taps es1 ?; KS es1 ?; steps es2 ?; clear es2 ?; offgnd es2 ?; hover es2 ?; taps es2 ?; KS es2 ? |
+| G1 STILL | R | PASS | PENDING | pending: PENDING | steps es1 ?; clear es1 ?; offgnd es1 ?; hover es1 ?; taps es1 ?; KS es1 ?; steps es2 ?; clear es2 ?; offgnd es2 ?; hover es2 ?; taps es2 ?; KS es2 ? |
+| G1 STILL | SN_T4F19_sn_s19 | -- | PENDING | reported | steps es1 ?; clear es1 ?; offgnd es1 ?; hover es1 ?; taps es1 ?; KS es1 ?; steps es2 ?; clear es2 ?; offgnd es2 ?; hover es2 ?; taps es2 ?; KS es2 ? |
+| G2 HOMED | REFS | FAIL | PENDING | pending: PENDING | homed es1 ?; settled es1 ?; settle med es1 ?; post steps es1 ?; post taps es1 ?; post KS es1 ?; homed es2 ?; settled es2 ?; settle med es2 ?; post steps es2 ?; post taps es2 ?; post KS es2 ? |
+| G2 HOMED | HOLD | FAIL | PENDING | pending: PENDING | homed es1 ?; settled es1 ?; settle med es1 ?; post steps es1 ?; post taps es1 ?; post KS es1 ?; homed es2 ?; settled es2 ?; settle med es2 ?; post steps es2 ?; post taps es2 ?; post KS es2 ? |
+| G2 HOMED | R | PASS | PENDING | pending: PENDING | homed es1 ?; settled es1 ?; settle med es1 ?; post steps es1 ?; post taps es1 ?; post KS es1 ?; homed es2 ?; settled es2 ?; settle med es2 ?; post steps es2 ?; post taps es2 ?; post KS es2 ? |
+| G2 HOMED | SN_T4F19_sn_s19 | -- | PENDING | reported | homed es1 ?; settled es1 ?; settle med es1 ?; post steps es1 ?; post taps es1 ?; post KS es1 ?; homed es2 ?; settled es2 ?; settle med es2 ?; post steps es2 ?; post taps es2 ?; post KS es2 ? |
+| G3 FALLS | REFS | -- | PENDING | reported | ws falls es1 ?; suite falls es1 ?; exit falls es1 ?; ws falls es2 ?; suite falls es2 ?; exit falls es2 ? |
+| G3 FALLS | HOLD | PASS | PENDING | pending: PENDING | ws falls es1 ?; suite falls es1 ?; exit falls es1 ?; ws falls es2 ?; suite falls es2 ?; exit falls es2 ? |
+| G3 FALLS | R | PASS | PENDING | pending: PENDING | ws falls es1 ?; suite falls es1 ?; exit falls es1 ?; ws falls es2 ?; suite falls es2 ?; exit falls es2 ? |
+| G3 FALLS | SN_T4F19_sn_s19 | -- | PENDING | reported | ws falls es1 ?; suite falls es1 ?; exit falls es1 ?; ws falls es2 ?; suite falls es2 ?; exit falls es2 ? |
+| G4 WALLS | REFS | -- | PENDING | reported | field_hard ?; field_turn es1 ?; stand-fall FT ?; stand-fall FH ? |
+| G4 WALLS | HOLD | PASS | PENDING | pending: PENDING | field_hard ?; field_turn es1 ?; stand-fall FT ?; stand-fall FH ? |
+| G4 WALLS | R | PASS | PENDING | pending: PENDING | field_hard ?; field_turn es1 ?; stand-fall FT ?; stand-fall FH ? |
+| G4 WALLS | SN_T4F19_sn_s19 | -- | PENDING | reported | field_hard ?; field_turn es1 ?; stand-fall FT ?; stand-fall FH ? |
+| G5 HANDOVER | REFS | -- | PENDING | reported | onset es1 ?; stalls es1 ?; onset es2 ?; stalls es2 ?; onset pooled ?; height ?; height ?; height ?; height ? |
+| G5 HANDOVER | HOLD | PASS | PENDING | pending: PENDING | onset es1 ?; stalls es1 ?; onset es2 ?; stalls es2 ?; onset pooled ?; height ?; height ?; height ?; height ? |
+| G5 HANDOVER | R | PASS | PENDING | pending: PENDING | onset es1 ?; stalls es1 ?; onset es2 ?; stalls es2 ?; onset pooled ?; height ?; height ?; height ?; height ? |
+| G5 HANDOVER | SN_T4F19_sn_s19 | -- | PENDING | reported | onset es1 ?; stalls es1 ?; onset es2 ?; stalls es2 ?; onset pooled ?; height ?; height ?; height ?; height ? |
+
+## Identity check: SN_RSTg_s18 vs P2R_RSTg_s18, field_hard es1, raw keys bitwise
+
+**PENDING** -- stamp missing (P2R_RSTg_s18 False, SN_RSTg_s18 False)
+
+- stamps: reference `None`, re-run `None`
+
+## R's walkstop onset (no earlier read had it)
+
+| | es1 | es2 | pooled |
+|---|---|---|---|
+| R median onset (s) | -- | -- | -- |
+| censored | None | None | |
+| stalled (reached, censored) / reached | None / None | None / None | |
+| REFS / HOLD pooled (s) | | | -- / -- |
+
+Per pair: es1 null; es2 null. p2s_stand.episode_onset_latency via p2_read.walkstop_read (stand -> lat_l / back, 5-step trailing mean reaches 0.5 x |cmd| and holds 0.5 s); pooled = p2_read.p2s_onset.
+
+## Negative-control coverage (reported, no verdict changes)
+
+A gate no reference fails is unexercised as a negative control: the calibration shows its known-good pass but never shows its line can bind, so its sensitivity rests on the line definitions, not on an observed fail. D6 lists no known-bad for G3-G5, so this is not a mismatch.
+
+- **G1 STILL**: **no reference fails -- unexercised as a negative control** (D6 known-bad: REFS)
+- **G2 HOMED**: **no reference fails -- unexercised as a negative control** (D6 known-bad: HOLD, REFS)
+- **G3 FALLS**: **no reference fails -- unexercised as a negative control** (D6 lists no known-bad)
+- **G4 WALLS**: **no reference fails -- unexercised as a negative control** (D6 lists no known-bad)
+- **G5 HANDOVER**: **no reference fails -- unexercised as a negative control** (D6 lists no known-bad)
+
+Margins are |line - value| on passing clauses. A margin of 0 at value 0 means different things: `suite falls` is `== 0` (one fall fails), but the G4 stand-fall lines are HOLD + 2 SE of the POOLED difference, which is 0 only while head and HOLD both read 0 falls and moves with the head's own count (one fall in 100 vs HOLD's 0 draws a line of about 0.02 and passes), so a 0 margin there is not a tight pass.
+
+## Pending
+
+- G1 STILL x REFS: PENDING -- steps_per_s suite es1; clearance_m suite es1; off_ground_share suite es1; hover_episodes_per_100 suite es1; taps_per_s suite es1; ks_m_s suite es1; steps_per_s suite es2; clearance_m suite es2; off_ground_share suite es2; hover_episodes_per_100 suite es2; taps_per_s suite es2; ks_m_s suite es2
+- G2 HOMED x REFS: PENDING -- homed walkstop es1; settled walkstop es1; median settle walkstop es1 <= probe + 1.0 s; post_settle_steps_per_s walkstop es1; post_settle_taps_per_s walkstop es1; post_settle_ks_m_s walkstop es1; homed walkstop es2; settled walkstop es2; median settle walkstop es2 <= probe + 1.0 s; post_settle_steps_
+- G3 FALLS x REFS: PENDING -- walkstop stand falls (count) es1 <= 1 (Z1 floor term, hw1124 D8); suite stand falls es1 == 0; walkstop exit-handover falls within 2 s es1 <= max(1, R's); walkstop stand falls (count) es2 <= 1 (Z1 floor term, hw1124 D8); suite stand falls es2 == 0; walkstop exit-handover falls within 2 s es2 <= max(1
+- G4 WALLS x REFS: PENDING -- field_hard es1+2+3+4 completion >= REFS - max(0.05, 2 SE); field_turn es1 completion >= REFS - max(0.05, band); field_turn__omni@1 stand-fall rate <= HOLD + 2 SE(diff); field_hard__omni@1-4 stand-fall rate <= HOLD + 2 SE(diff)
+- G5 HANDOVER x REFS: PENDING -- walkstop onset median es1 <= REFS + max(0.3, band); walkstop onset stalls es1 <= REFS + 1; walkstop onset median es2 <= REFS + max(0.3, band); walkstop onset stalls es2 <= REFS + 1; walkstop onset median pooled es1+es2 <= REFS + max(0.3, band) (p2s_cost); pending: REFS_T4F19 suite es1 body height; p
+- G1 STILL x HOLD: PENDING -- steps_per_s suite es1; clearance_m suite es1; off_ground_share suite es1; hover_episodes_per_100 suite es1; taps_per_s suite es1; ks_m_s suite es1; steps_per_s suite es2; clearance_m suite es2; off_ground_share suite es2; hover_episodes_per_100 suite es2; taps_per_s suite es2; ks_m_s suite es2
+- G2 HOMED x HOLD: PENDING -- homed walkstop es1; settled walkstop es1; median settle walkstop es1 <= probe + 1.0 s; post_settle_steps_per_s walkstop es1; post_settle_taps_per_s walkstop es1; post_settle_ks_m_s walkstop es1; homed walkstop es2; settled walkstop es2; median settle walkstop es2 <= probe + 1.0 s; post_settle_steps_
+- G3 FALLS x HOLD: PENDING -- walkstop stand falls (count) es1 <= 1 (Z1 floor term, hw1124 D8); suite stand falls es1 == 0; walkstop exit-handover falls within 2 s es1 <= max(1, R's); walkstop stand falls (count) es2 <= 1 (Z1 floor term, hw1124 D8); suite stand falls es2 == 0; walkstop exit-handover falls within 2 s es2 <= max(1
+- G4 WALLS x HOLD: PENDING -- field_hard es1+2+3+4 completion >= REFS - max(0.05, 2 SE); field_turn es1 completion >= REFS - max(0.05, band); field_turn__omni@1 stand-fall rate <= HOLD + 2 SE(diff); field_hard__omni@1-4 stand-fall rate <= HOLD + 2 SE(diff)
+- G5 HANDOVER x HOLD: PENDING -- walkstop onset median es1 <= REFS + max(0.3, band); walkstop onset stalls es1 <= REFS + 1; walkstop onset median es2 <= REFS + max(0.3, band); walkstop onset stalls es2 <= REFS + 1; walkstop onset median pooled es1+es2 <= REFS + max(0.3, band) (p2s_cost); pending: REFS_T4F19 suite es1 body height; p
+- G1 STILL x R: PENDING -- steps_per_s suite es1; clearance_m suite es1; off_ground_share suite es1; hover_episodes_per_100 suite es1; taps_per_s suite es1; ks_m_s suite es1; steps_per_s suite es2; clearance_m suite es2; off_ground_share suite es2; hover_episodes_per_100 suite es2; taps_per_s suite es2; ks_m_s suite es2
+- G2 HOMED x R: PENDING -- homed walkstop es1; settled walkstop es1; median settle walkstop es1 <= probe + 1.0 s; post_settle_steps_per_s walkstop es1; post_settle_taps_per_s walkstop es1; post_settle_ks_m_s walkstop es1; homed walkstop es2; settled walkstop es2; median settle walkstop es2 <= probe + 1.0 s; post_settle_steps_
+- G3 FALLS x R: PENDING -- walkstop stand falls (count) es1 <= 1 (Z1 floor term, hw1124 D8); suite stand falls es1 == 0; walkstop exit-handover falls within 2 s es1 <= max(1, R's); walkstop stand falls (count) es2 <= 1 (Z1 floor term, hw1124 D8); suite stand falls es2 == 0; walkstop exit-handover falls within 2 s es2 <= max(1
+- G4 WALLS x R: PENDING -- field_hard es1 completion >= REFS - max(0.05, 2 SE); field_turn es1 completion >= REFS - max(0.05, band); field_turn__omni@1 stand-fall rate <= HOLD + 2 SE(diff); field_hard__omni@1-4 stand-fall rate <= HOLD + 2 SE(diff)
+- G5 HANDOVER x R: PENDING -- walkstop onset median es1 <= REFS + max(0.3, band); walkstop onset stalls es1 <= REFS + 1; walkstop onset median es2 <= REFS + max(0.3, band); walkstop onset stalls es2 <= REFS + 1; walkstop onset median pooled es1+es2 <= REFS + max(0.3, band) (p2s_cost); pending: REFS_T4F19 suite es1 body height; p
+- G1 STILL x SN_T4F19_sn_s19: PENDING -- steps_per_s suite es1; clearance_m suite es1; off_ground_share suite es1; hover_episodes_per_100 suite es1; taps_per_s suite es1; ks_m_s suite es1; steps_per_s suite es2; clearance_m suite es2; off_ground_share suite es2; hover_episodes_per_100 suite es2; taps_per_s suite es2; ks_m_s suite es2
+- G2 HOMED x SN_T4F19_sn_s19: PENDING -- homed walkstop es1; settled walkstop es1; median settle walkstop es1 <= probe + 1.0 s; post_settle_steps_per_s walkstop es1; post_settle_taps_per_s walkstop es1; post_settle_ks_m_s walkstop es1; homed walkstop es2; settled walkstop es2; median settle walkstop es2 <= probe + 1.0 s; post_settle_steps_
+- G3 FALLS x SN_T4F19_sn_s19: PENDING -- walkstop stand falls (count) es1 <= 1 (Z1 floor term, hw1124 D8); suite stand falls es1 == 0; walkstop exit-handover falls within 2 s es1 <= max(1, R's); walkstop stand falls (count) es2 <= 1 (Z1 floor term, hw1124 D8); suite stand falls es2 == 0; walkstop exit-handover falls within 2 s es2 <= max(1
+- G4 WALLS x SN_T4F19_sn_s19: PENDING -- field_hard es1+2+3+4 completion >= REFS - max(0.05, 2 SE); field_turn es1 completion >= REFS - max(0.05, band); field_turn__omni@1 stand-fall rate <= HOLD + 2 SE(diff); field_hard__omni@1-4 stand-fall rate <= HOLD + 2 SE(diff)
+- G5 HANDOVER x SN_T4F19_sn_s19: PENDING -- walkstop onset median es1 <= REFS + max(0.3, band); walkstop onset stalls es1 <= REFS + 1; walkstop onset median es2 <= REFS + max(0.3, band); walkstop onset stalls es2 <= REFS + 1; walkstop onset median pooled es1+es2 <= REFS + max(0.3, band) (p2s_cost); pending: REFS_T4F19 suite es1 body height; p
+- identity check: PENDING -- stamp missing (P2R_RSTg_s18 False, SN_RSTg_s18 False)
+
+## INVALID cells
+
+- none
+
+## Plan's listed numbers vs computed (reported)
+
+| what | listed | computed |
+|---|---|---|
+| REFS suite stand steps/s es1 / es2 | 2.83 | --, -- |
+| ST2M suite stand taps/s es1 / es2 | 16 | --, -- |
+| HOLD field_hard pooled n=400 | 0.81 | -- |
+| HOLD walkstop onset pooled (s) | 0.12 | -- |
+| REFS walkstop onset pooled (s) | 0.14 | -- |
+| R median-settle line es1 / es2 (s) | [3.92, 3.96] | --, -- |
+| R walkstop homed es1 / es2 | [0.97, 0.977] | --, -- |
+
+## Reported only (not gated)
+
+| reference | seed | six-down suite / walkstop | hip yaw mean / max walkstop (deg) | settle median walkstop (s) | KS suite / walkstop / post-settle |
+|---|---|---|---|---|---|
+| REFS | es1 | -- / -- | -- / -- | -- | -- / -- / -- |
+| REFS | es2 | -- / -- | -- / -- | -- | -- / -- / -- |
+| HOLD | es1 | -- / -- | -- / -- | -- | -- / -- / -- |
+| HOLD | es2 | -- / -- | -- / -- | -- | -- / -- / -- |
+| R | es1 | -- / -- | -- / -- | -- | -- / -- / -- |
+| R | es2 | -- / -- | -- / -- | -- | -- / -- / -- |
+| SN_T4F19_sn_s19 | es1 | -- / -- | -- / -- | -- | -- / -- / -- |
+| SN_T4F19_sn_s19 | es2 | -- / -- | -- / -- | -- | -- / -- / -- |
+
+## Validity
+
+- **REFS** (REFS_T4F19, rule `obs0`): valid on every stamp read
+- **HOLD** (P2R_HOLD_s18, rule `tier1`): valid on every stamp read
+- **R** (P2R_RSTg_s18 + SN_RSTg_s18 (field_hard), rule `rh0`): valid on every stamp read
+  - field_hard source: {"name": "P2R_RSTg_s18", "seeds": [1], "partial": true, "sn_complete_seeds": [], "note": "SN_RSTg_s18 field_hard complete at es- only: R's field_hard is P2R_RSTg_s18 es1 (n = 100), PARTIAL"}
+- **SN_T4F19_sn_s19** (SN_T4F19_sn_s19, rule `stand_net`): valid on every stamp read
+
+## Deviations from p2_read's rules
+
+1. VALIDITY (D5): REFS_S1_s18, P2R_HOLD_s18, P2R_ST2M_s18 and C0R_s18 run STAND_OBS=0 (col 15 = 0). p2_read's Z2 env rule (z2_env_reasons: 'STAND_OBS=clock or INVALID') would read every one of their stamps INVALID; sn_calib replaces it for them with the D5 obs-parity rule (STAND_OBS exactly '0', absent fails closed; proxy off; env-level STAND_MASK off) + p2_read.invalid_reasons vs REFS (ENV4, row env block, bridged code-state sidecar) + walkstop_flat_fails (+ p2r_mode_fails variant hold / st2 driving REFS's S1 for HOLD / ST2M). The p2_read reasons bypassed are recorded per stamp in calib.json rows.<role>.bypassed_p2_read_reasons.
+2. VALIDITY (D5, campaign heads; --head): STAND_OBS exactly '0' + run_meta.p2r_mode.variant == 'stand_net' + p2r_mode.s1_checkpoint_sha256 == REFS's + proxy / env mask off + invalid_reasons vs REFS, fail closed -- in place of p2_read's Z2 'STAND_OBS=clock or INVALID'. Plus (verifier fix): every stamp names its stand checkpoint sha (p2r_mode.specialist.sha256, the p2r launcher's second-network record) and its mask flag (p2r_mode.stand_mask, 0 / 1), and ALL of a head's stamps carry ONE sha and ONE mask -- A-mask and A-full share the variant and S1's sha, so a NAME mixing both arms or a re-trained checkpoint would otherwise read valid. These two field names are a contract the step-3 launcher must write (constants STAND_NET_CKPT_KEY / STAND_NET_MASK_KEY); a launcher that names them otherwise reads INVALID on every stamp until they are aligned. No stand_net stamp exists yet: exercised by --selftest only.
+3. VALIDITY kept from p2_read (not a deviation, recorded): R stamps (P2R_RSTg_s18, SN_RSTg_s18) use p2_read.rst_invalid_reasons unchanged (STAND_OBS=clock, proxy off, p2r_mode variant restance on REFS's S1, raw stand bit; PLAN 'Left for implementation': R keeps the clock rule); Z1 / Z2d use p2_read's Z2 head rule (z_clock_invalid_reasons + z2_invalid_reasons incl. the mask rule and raw stand bit) + invalid_reasons vs REFS.
+4. READ PATH: REFS / HOLD (and ST2M, C0R) are calibrated by calling z2_stand_gates / still_clauses / z2_field_vs_hold / z2_height_vs_refs directly on their summaries (p2_read.z2_light_point reads), not through p2_read's --p2r-z2 path, which reads them INVALID and reads one Z head only. Z1 / Z2d are read the same way: the --p2r-z2 ladder rungs that are not D6 gates (HAND LOSS, DOSE, FLAT FAIL, attribution) are not run.
+5. G2 / G3 are subsets of p2_read.z2_stand_gates' clauses (relative=True, probe P2R_RSTg_s18): its STILL clauses are G1's (cross-checked equal to still_clauses), its walkstop-falls clause is G3's, the rest is G2. Its own combined verdict (which also needs the suite Z2 read for the reported six-down) is recorded per seed.
+6. G3 exit clause: p2_read.p2r_hold_reads returns n_episodes 0 (not None, contrary to its docstring) when no episode carries p2r_stand_mode; sn_calib maps n_episodes == 0 or < the raw episode count to None -> INVALID for a stamp with run_meta.p2r_mode (and for a stand_net head), and to n/a for a plain single-network eval without p2r_mode (REFS, Z1, Z2d, C0R: no stand-mode switch, no exit). R's line source must read ok.
+7. G3 exit clause DENOMINATOR (verifier fix; the plan says only 'raw count per env seed (200 exits)'): a raw count is only comparable on R's set, so per env seed the head must read R's raw episode count and schedule (stand -> move boundaries per episode, from run_meta.hold_labels), R must have made every scheduled exit (R: 200 of 200), and the head may make no exit beyond the schedule (D5 switch contract) -- any of these broken -> INVALID. A scheduled exit the head's episode never made FAILS the clause closed, unless that episode fell inside a stand-mode segment (p2r_hold_reads' falls_in_stand_mode definition): a stand fall is the walkstop stand-falls clause's, which keeps its pre-registered max(1, Z1's) per 300 floor instead of being double-counted here. Exits, design exits, excused / unexcused missing exits are in calib.json rows.<role>.exit_reads.<seed>.audit.
+8. G4 field_hard line: p2s_verdict / p2r_tier1_verdict's inline OBSTACLE LOSS expression restated with p2_read.se_need, P2S_OBST_FH 0.05, P2B_SE_K 2 (fh >= REFS - max(0.05, 2 SE)); pooled with p2_read.pooled_seeds.
+9. G4 field_turn band: p2_read has one -- p2s_cost's inline band_ft = max(binom_se(REFS, n), COMP_BAND_FLOOR 0.04) -- restated (line REFS - max(P2S_FT_FLOOR 0.05, band)); es1 only (REFS and R have no field_turn es2).
+10. G4 stand-fall clause: p2_read.z2_field_vs_hold on field_turn es1 and on a pooled field_hard es1-4 pseudo-row (n = 400 each side; R PARTIAL: es1, n = 100), not the RSTg precedent's field_hard es1 row (whose result is reported); its completion-vs-HOLD clauses are reported, not gated (D6 G4's completion lines are vs REFS).
+11. G4 for R: SN_RSTg_s18 field_hard es1-4 when all four are complete, else P2R_RSTg_s18 es1 (n = 100) and the field_hard clauses PARTIAL (provisional verdict shown); suite / walkstop / field_turn stay P2R_RSTg_s18's.
+12. G5 onset: read per env seed (D6 'each at es1 and es2': walkstop_read onset median vs REFS same seed) AND pooled es1+es2 (p2s_onset, p2s_cost's own statistic), line REFS + max(0.3, p2s_stand_bands onset band); all must hold. A present walkstop read whose every onset is censored (median None) fails closed.
+13. G5 onset STALLS (verifier fix; not in D6 or p2s_cost): walkstop_read's median and p2s_onset drop censored onsets, so a head after which S1 never gets going on most handovers would pass on the few that do -- the 'Out: S1 sees the student's actions' failure D5 says onset measures. Added per env seed: stalled onsets (a stand -> move hold the episode reached whose p2s_stand.episode_onset_latency is None) <= REFS's same-seed count + 1 (REFS / R / HOLD: 0 of 200 each), head and REFS on the same episode count and onset pairs (else INVALID). Onsets of move holds the episode never reached (it ended first) are not stalls: that is a fall, G3's. Counting censored onsets as +inf in the median was the alternative: not adopted, it only binds once half the onsets stall. The same hole remains in p2s_cost (phase-2 code, not edited).
+14. G5 body height: p2_read.z2_height_vs_refs (suite stand AND walkstop stands, per seed, 0.03 m) -- the Z2 premise version -- not p2s_cost's es1/es2-mean suite height.
+15. VERDICT combination: an evaluated failing clause is decisive (FAIL) even when another clause is PENDING; p2_read's z2_stand_gates / p2r_rst_gate return PENDING in that case. A MISSING stamp is PENDING, never a FAIL. A head's COMPLETE stamp (p2_read.newest_stamp returns complete stamps only) whose read or statistic is None fails its clause closed, and a LINE source's (REFS / HOLD / R / Z1) complete stamp with no readable statistic makes the gate INVALID (the line cannot be drawn) -- on every gate (verifier fix: G4 read such a stamp PENDING). p2_read keys PENDING on the summary, not the stamp: a stamp whose summary is None reads PENDING there; here it does not, because a complete stamp with no statistic is a broken eval, not a pending one.
+16. C0R_s18: every gate computed and reported (no expectation); D6 names it only as G4's attribution floor.
+
+Full per-clause values, lines, stamp paths and code states: `calib.json`.

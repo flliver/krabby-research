@@ -125,6 +125,41 @@ NOTIFY_RE = re.compile(r"^RTQ NOTIFY ")
 ITER_RE = re.compile(r"Learning iteration (\d+)/(\d+)")
 BLOCKS = ("smoke", "baseline", "train", "gate")
 
+# ---- hw1124 chain (experiments/2026-11-25_hw1124_full_retrain, PLAN step 4). $HWC_CONFIG names the chain config;
+# unset (every recorded RT / short-arm / P2 run) = every value above, unchanged. Set: THIS run's TDR (heads.tdr: its
+# checkpoint, sha, iteration, restored counter, training env and run params), the chain's RT run (name, iterations,
+# seed), its RT_train.env (generated, hw_envs.py), its re-frozen thresholds file, its plant's spawn z, and the chain's
+# own output / results / env / lock roots (no slot, record or lock of the RT campaign is touched).
+HWC = None
+if os.environ.get("HWC_CONFIG", "").strip():
+    _hs = importlib.util.spec_from_file_location(
+        "_rtm_hw_chain", str(EXPS / "2026-11-25_hw1124_full_retrain" / "scripts" / "hw_chain.py"))
+    _hm = importlib.util.module_from_spec(_hs)
+    _hs.loader.exec_module(_hm)
+    HWC = _hm.load_config(required=True)
+    if not os.environ.get("RT_TP_OUT"):
+        OUT = Path(HWC["out"]["rt"])
+    SMOKE_OUT, LOGS, TRAIN_OUT = OUT / "smoke", OUT / "logs", OUT / "train"
+    RSD_LR = Path(HWC["out"]["rsd"]) / "lr"
+    RESULTS = Path(HWC["results"]["rt"])
+    RUNS = RESULTS / "runs"
+    PIN_PATH = RESULTS / "pin.json"
+    STOP_FILE = RESULTS / "STOP_QUEUE"
+    LOCK_PATH = RESULTS / ".isaac.lock"
+    ENVS = Path(HWC["envs"]["rt"])
+    RT_TRAIN_ENV = ENVS / "RT_train.env"
+    SMOKE_TRAIN_ENV, SMOKE_REF_ENV = ENVS / "RT_smoke_train.env", ENVS / "RT_smoke_ref.env"
+    TDR_TRAIN_ENV = Path(HWC["envs"]["rsd"]) / f"{HWC['names']['tdr']}.train.env"     # rsd_train's record
+    THRESHOLDS = Path(HWC.get("rt_thresholds") or (EXPS / "2026-11-25_hw1124_full_retrain"
+                                                   / f"thresholds_rough_hw1124_{HWC['run']}.json"))
+    _tdr = (HWC.get("heads") or {}).get("tdr") or {}
+    TDR_CK = Path(_tdr.get("ckpt") or "/UNBOUND/TDR/model_0.pt")
+    TDR_SHA = _tdr.get("sha256") or "0" * 64
+    TDR_ITER, TDR_COUNTER = int(_tdr.get("iter") or 0), _tdr.get("counter")
+    TRAIN_NAME = HWC["names"]["rt"]
+    TRAIN_ITERS, TRAIN_ENVS, TRAIN_SEED = int(HWC["iters"]["rt"]), int(HWC["num_envs"]), int(HWC["seed"])
+    SPAWN_Z_M = float(HWC["spawn_z"])
+
 
 # ============================================================================== small helpers
 def now_iso() -> str:
@@ -272,6 +307,8 @@ def train_env_problems(env_file: Path = RT_TRAIN_ENV) -> list[str]:
 #: TDR's own run params (the p3b EXTEND run the fine-tune resumes; its recorded env.yaml / agent.yaml)
 TDR_PARAMS = (MAIN / "parkour" / "logs" / "rsl_rl" / "crab_hex_omni_teacher" / "2026-11-07_19-49-46_RSD_TDR_s19"
               / "params")
+if HWC is not None:
+    TDR_PARAMS = Path(((HWC.get("heads") or {}).get("tdr") or {}).get("run_dir") or "/UNBOUND/TDR") / "params"
 ABSENT = "<absent>"
 _ROOT_RE = re.compile(re.escape(str(MAIN)) + r"(?:/\.claude/worktrees/[^/\s'\"]+)?")
 

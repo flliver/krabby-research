@@ -30,14 +30,20 @@ import sys
 sys.dont_write_bytecode = True
 
 import argparse  # noqa: E402
+import os  # noqa: E402
 from pathlib import Path  # noqa: E402
 
-SCR = Path("/home/nickmagus/krabby/krabby-research/.claude/worktrees/rough-terrain/parkour/parkour_tasks/"
-           "parkour_tasks/crab_hex_omni_task/experiments/2026-11-10_rough_terrain/scripts")
+#: hw1124 chain ($HWC_CONFIG set; experiments/2026-11-25_hw1124_full_retrain): the machinery of THIS checkout, whose
+#: rt_machinery carries the chain's TDR, RT run name / iterations / seed and RT_train.env (its HWC hook). Unset = the
+#: arm's recorded launch (the rough-terrain worktree's scripts, RT_s20s / 1010 / seed 20), unchanged.
+HWC = bool(os.environ.get("HWC_CONFIG", "").strip())
+SCR = (Path(__file__).resolve().parents[1] / "scripts" if HWC else
+       Path("/home/nickmagus/krabby/krabby-research/.claude/worktrees/rough-terrain/parkour/parkour_tasks/"
+            "parkour_tasks/crab_hex_omni_task/experiments/2026-11-10_rough_terrain/scripts"))
 sys.path.insert(0, str(SCR))
 import rt_machinery as M  # noqa: E402  (exactly this module name: rt_train's ``import rt_machinery as M`` is this object)
 
-NAME, ITERS, SEED = "RT_s20s", 1010, 20
+NAME, ITERS, SEED = ("RT_s20s", 1010, 20) if not HWC else (M.TRAIN_NAME, M.TRAIN_ITERS, M.TRAIN_SEED)
 
 
 def refuse(why: str) -> int:
@@ -61,7 +67,10 @@ def main(argv=None) -> int:
         return refuse(f"--checkpoint must stay TDR's {M.TDR_CK} (got {ns.checkpoint!r})")
     if ns.env_file is not None and ns.env_file != str(M.RT_TRAIN_ENV):
         return refuse(f"--env-file must stay {M.RT_TRAIN_ENV} (got {ns.env_file!r})")
-    if (M.TRAIN_NAME, M.TRAIN_ITERS, M.TRAIN_SEED, M.TRAIN_ENVS) != ("RT_s19", 6000, 19, 256):
+    if HWC:
+        if M.HWC is None or M.TDR_SHA == "0" * 64:
+            return refuse("$HWC_CONFIG is set but rt_machinery carries no chain TDR (heads.tdr unrecorded)")
+    elif (M.TRAIN_NAME, M.TRAIN_ITERS, M.TRAIN_SEED, M.TRAIN_ENVS) != ("RT_s19", 6000, 19, 256):
         return refuse("rt_machinery's TRAIN_* are not the step-8 values this launcher overrides: the machinery moved")
     M.TRAIN_NAME, M.TRAIN_ITERS, M.TRAIN_SEED = NAME, ITERS, SEED
     import rt_train  # noqa: PLC0415  (after the override; module level only reads M.TRAIN_OUT)

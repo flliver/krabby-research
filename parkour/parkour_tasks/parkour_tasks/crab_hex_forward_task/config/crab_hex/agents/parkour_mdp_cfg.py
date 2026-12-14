@@ -11,6 +11,8 @@ from isaaclab_tasks.manager_based.locomotion.velocity.mdp.rewards import feet_sl
 
 from parkour_isaaclab.envs.mdp import rewards as mdp_rewards
 from parkour_tasks.crab_hex_forward_task.mdp import crab_hex_clock_reward as clock_reward
+from parkour_tasks.crab_hex_forward_task.mdp import crab_hex_dimensions as _dims
+from parkour_tasks.crab_hex_forward_task.config.crab_hex import crab_hex_phases as _phases
 from parkour_isaaclab.envs.mdp import terminations as parkour_terminations
 from parkour_tasks.crab_hex_forward_task.config.crab_hex.crab_hex_mdp_terminations import (
     terminate_crab_hex_failure,
@@ -79,7 +81,14 @@ CAM_VEL_SCALE = math.pi
 # clearance rewards; = -(settled root height above the terrain SURFACE). Measured
 # (campaign 2026-08-20_1506_hardware_morphology, vertical-plate battery): settled root
 # 1.064 above z=0, surface ~0.017 -> root-to-surface ~1.047 -> -1.05.
-GROUND_OFFSET_FROM_ROOT_M = -1.05
+# NOTE(hw1124 full retrain, PLAN step 3 / CHARTER D5, 2026-11-26): PLANT-DERIVED, selected by the
+# leg geometry this process's dimensions module was imported with (KRABBY_LEG_GEOMETRY, expanded
+# from KRABBY_PLANT by crab_hex_phases.activate_phase at the package import, before this module):
+# legacy = the literal -1.05 (bit-identical); the measured leg (hw_2026_11_24, settled 0.9134) =
+# -round(0.9134 - 0.017, 2) = -0.90. One source: crab_hex_phases.ground_offset_from_root_m. Feeds
+# reward_clock_swing_apex (weight 1.0 in s1-c6), reward_foot_clearance and
+# penalty_swing_min_clearance (both classes), and the eval harness's no-mesh terrain fallback.
+GROUND_OFFSET_FROM_ROOT_M = _phases.ground_offset_from_root_m(_dims.LEG_GEOMETRY_NAME)
 # Swing clearance bands, scaled from the old 0.05/0.20 (and 0.03 micro-swing) by leg growth.
 MIN_CLEARANCE_M = 0.07
 MAX_CLEARANCE_M = 0.26

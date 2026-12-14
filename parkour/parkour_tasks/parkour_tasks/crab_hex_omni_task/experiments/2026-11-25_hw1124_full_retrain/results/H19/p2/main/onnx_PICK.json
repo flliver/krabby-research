@@ -1,0 +1,94 @@
+{
+ "at": "2026-11-30T15:27:51",
+ "campaign": "hw1124 full retrain H19",
+ "checkpoint": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_student/2026-11-28_17-07-52_H19_ST_s19/model_35000.pt",
+ "checkpoint_iter": 35000,
+ "checkpoint_sha256": "8327babd1e481438bf0fdf4d3e28f92aa2a58fb6aa2589d95bef0b944821876e",
+ "complete": true,
+ "files": {
+  "depth_jit": {
+   "path": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/onnx/PICK_8327babd/depth_latest.pt",
+   "sha256": "54550f85911e2ac02c86dd17f87602ee801844197b29e303c2a0dd7ffa0e14b0"
+  },
+  "depth_onnx": {
+   "path": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/onnx/PICK_8327babd/depth_latest.onnx",
+   "sha256": "7b2c039e6b7143b6c0d8b8419829c6b1156483648feba26940757098f0fe1866"
+  },
+  "io": {
+   "path": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/onnx/PICK_8327babd/omni_student_io.json",
+   "sha256": "4ee03d02cbf1f6736d4fa392d18bc36af0e893e008543e2f744cac65439bff1a"
+  },
+  "policy_jit": {
+   "path": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/onnx/PICK_8327babd/policy.pt",
+   "sha256": "4755e48508793a3e2b4b1a49fc64fe2826e89948fee2c985aec0cb825facc80e"
+  },
+  "policy_onnx": {
+   "path": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/onnx/PICK_8327babd/policy.onnx",
+   "sha256": "2f9dae7b3a0ac96d5cc08af5a859da57edfff7460a8aa9b0e03c68e50d0f55f5"
+  }
+ },
+ "io_differs_on": [],
+ "io_equal_c31000": true,
+ "io_reference": {
+  "bundled": {
+   "path": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/policy/rt_12_student/omni_student_io.json",
+   "sha256": "4ee03d02cbf1f6736d4fa392d18bc36af0e893e008543e2f744cac65439bff1a"
+  },
+  "rsd_export": {
+   "path": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/rough_terrain_p2/onnx/PICK_6b48ef33/omni_student_io.json",
+   "sha256": "4ee03d02cbf1f6736d4fa392d18bc36af0e893e008543e2f744cac65439bff1a"
+  }
+ },
+ "ok": true,
+ "onnx_vs_c31000_bundle": {
+  "depth_onnx": {
+   "c31000_bundled": "cca6952df6796660eff14f5caafcd75edd825d1fe5ed28d8b1b3edeb9cae88fa",
+   "equal": false,
+   "new": "7b2c039e6b7143b6c0d8b8419829c6b1156483648feba26940757098f0fe1866"
+  },
+  "policy_onnx": {
+   "c31000_bundled": "86d1c80142609ddf22ab66f900ef4f24dc998622300b0c5dc5a473c36e6db4be",
+   "equal": false,
+   "new": "2f9dae7b3a0ac96d5cc08af5a859da57edfff7460a8aa9b0e03c68e50d0f55f5"
+  }
+ },
+ "out_dir": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/onnx/PICK_8327babd",
+ "parity": {
+  "checkpoint": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_student/2026-11-28_17-07-52_H19_ST_s19/model_35000.pt",
+  "checkpoint_iter": 35000,
+  "complete": true,
+  "encodes": 25,
+  "max_abs_action_err": 1.0728836059570312e-06,
+  "max_abs_latent_err": 1.1920928955078125e-07,
+  "max_abs_raw_action_err": 1.9073486328125e-06,
+  "onnx_dir": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/onnx/PICK_8327babd",
+  "parity_ok": true,
+  "runtime": "onnx.reference",
+  "steps_compared": 120,
+  "tol": 0.0001,
+  "tool": "onnx_parity.py",
+  "wall_s": 8.462117910385132
+ },
+ "parity_ok": true,
+ "pick": {
+  "ckpt": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_student/2026-11-28_17-07-52_H19_ST_s19/model_35000.pt",
+  "sha256": "8327babd1e481438bf0fdf4d3e28f92aa2a58fb6aa2589d95bef0b944821876e"
+ },
+ "record": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/rod_speed_dr/onnx/G0_record.npz",
+ "record_sha256": "0012cd155099a2ec2f9293eb8cad20c9d6a0d3ab80ec14df75f7a73ae557ff8c",
+ "rsd_onnx_rc": 0,
+ "rsd_onnx_record": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/onnx/PICK_8327babd/rsd_onnx.json",
+ "rule": "P2.md step 6: parity <= 1e-4 vs the .pt (rsd_onnx.py / onnx_parity.py, unchanged); I/O json == c31000's omni_student_io.json; exported into a P2 output dir, never policy/",
+ "schema": "p2_onnx_pick_v1",
+ "sha256": {
+  "depth_jit": "54550f85911e2ac02c86dd17f87602ee801844197b29e303c2a0dd7ffa0e14b0",
+  "depth_onnx": "7b2c039e6b7143b6c0d8b8419829c6b1156483648feba26940757098f0fe1866",
+  "io": "4ee03d02cbf1f6736d4fa392d18bc36af0e893e008543e2f744cac65439bff1a",
+  "policy_jit": "4755e48508793a3e2b4b1a49fc64fe2826e89948fee2c985aec0cb825facc80e",
+  "policy_onnx": "2f9dae7b3a0ac96d5cc08af5a859da57edfff7460a8aa9b0e03c68e50d0f55f5",
+  "pt": "8327babd1e481438bf0fdf4d3e28f92aa2a58fb6aa2589d95bef0b944821876e"
+ },
+ "tol": 0.0001,
+ "tool": "p2_onnx.py",
+ "wall_s": 10.69455862045288
+}

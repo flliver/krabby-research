@@ -71,6 +71,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import math
+import os
 import sys
 from pathlib import Path
 
@@ -84,6 +85,29 @@ LINKAGE_PATH = FWD_MDP / "crab_hex_linkage.py"
 DIMS_PATH = FWD_MDP / "crab_hex_dimensions.py"
 FOOT_FK_PATH = FWD_MDP / "crab_hex_foot_fk.py"
 USD_PATH = REPO / "assets" / "crab.usda"
+PHASES_PATH = TASKS / "crab_hex_forward_task" / "config" / "crab_hex" / "crab_hex_phases.py"
+
+# ------------------------------------------------------------------ the leg geometry (hw1124 retrain step 3)
+#: NOTE(hw1124 full retrain, PLAN step 3, 2026-11-26): the leg geometry these hulls describe, by
+#: ``crab_hex_dimensions``' own rule (KRABBY_LEG_GEOMETRY at import, default legacy; the plant ``A15+B_hw1124`` sets it at
+#: the package import -- a process that loads this file earlier must have the plant's env expanded, refused otherwise,
+#: as ``sh_kin`` does). ``legacy`` (default): every constant below and every result bit-identical. ``hw_2026_11_24`` (the
+#: leg measured on the robot): the femur pivot / joint limits / linkage follow the by-path dimensions and linkage modules
+#: as before; the hip-plate hull moves with the RAISED plate (its centre ``crab_hex_dimensions.hip_plate_center_z_m``, the
+#: generator's own placement; the plate's outline, width and the femur / tibia / footpad / body hulls are the same CAD
+#: parts -- pinned against both USDs by the tests); the standing root is the plant's settled height
+#: (``crab_hex_phases.SETTLED_ROOT_Z_M``).
+LEG_GEOMETRY_LEGACY, LEG_GEOMETRY_HW = "legacy", "hw_2026_11_24"
+LEG_GEOMETRY = os.environ.get("KRABBY_LEG_GEOMETRY", "").strip() or LEG_GEOMETRY_LEGACY
+if LEG_GEOMETRY not in (LEG_GEOMETRY_LEGACY, LEG_GEOMETRY_HW):
+    raise ValueError(f"sn_table_core: KRABBY_LEG_GEOMETRY={LEG_GEOMETRY!r}; known: legacy, {LEG_GEOMETRY_HW}")
+HW_LEG = LEG_GEOMETRY == LEG_GEOMETRY_HW
+if os.environ.get("KRABBY_PLANT", "").strip() == "A15+B_hw1124" and not HW_LEG:
+    raise RuntimeError("sn_table_core: KRABBY_PLANT=A15+B_hw1124 but the leg geometry was not expanded "
+                       "(KRABBY_LEG_GEOMETRY); load it after the plant env is set (the package import or "
+                       "crab_hex_phases.activate_phase)")
+if HW_LEG:
+    USD_PATH = REPO / "assets" / "variants" / "crab_simple__splay15_axis2p5in_body194lb_hw1124.usda"
 
 IN_TO_M = 0.0254
 LEGS = ("FL", "FR", "ML", "MR", "RL", "RR")
@@ -163,8 +187,12 @@ TIBIA_OUTLINE_YZ = (
     (-0.01572768, 0.47661322), (0.0, 0.47837598), (0.01572768, 0.47661322), (0.03057398, 0.47131986),
     (0.04365498, 0.46250098), (0.05409184, 0.45015404), (0.06100064, 0.43427904), (0.0635, 0.41487598),
 )
-#: body box half extents (x, y, z) from ``crab_hex_dimensions.BODY_SIZE_M`` (pinned by the tests)
+#: body box half extents (x, y, z) from ``crab_hex_dimensions.BODY_SIZE_M`` (pinned by the tests; the SAME body box on
+#: the measured leg's plant, pinned against its USD too)
 BODY_HALF_M = (0.3556, 0.6096, 0.15875)
+#: the hip-plate core segment's CENTRE height (body frame): legacy 0.0 (the CAD plate centred on the body; the USD's
+#: 1.27e-5 m is inside the hull's 1.2-mm conservatism); the measured leg: the raised plate's centre (set below)
+PLATE_CORE_Z_M = 0.0
 
 
 # ===================================================================================== by-path module loaders
@@ -189,6 +217,7 @@ def dims():
     """``crab_hex_dimensions`` (stdlib only)."""
     if "dims" not in _MODS:
         _MODS["dims"] = _exec_by_path(DIMS_PATH, "_snt_crab_hex_dimensions")
+        _check_geometry(_MODS["dims"], "crab_hex_dimensions")
     return _MODS["dims"]
 
 
@@ -213,7 +242,75 @@ def foot_fk():
     """``crab_hex_foot_fk`` (numpy; loads its own dims by path)."""
     if "fk" not in _MODS:
         _MODS["fk"] = _exec_by_path(FOOT_FK_PATH, "_snt_crab_hex_foot_fk")
+        _check_geometry(_MODS["fk"].dims, "crab_hex_foot_fk's dimensions")
     return _MODS["fk"]
+
+
+def phases():
+    """``crab_hex_phases`` (pure Python; the plants' settled heights), loaded by path. It defines a dataclass, so the
+    private instance is registered in ``sys.modules`` under its private name while it executes (and stays there)."""
+    if "phases" not in _MODS:
+        name = "_snt_crab_hex_phases"
+        if name not in sys.modules:
+            spec = importlib.util.spec_from_file_location(name, str(PHASES_PATH))
+            if spec is None or spec.loader is None:  # pragma: no cover
+                raise ImportError(f"sn_table_core: cannot load {PHASES_PATH}")
+            mod = importlib.util.module_from_spec(spec)
+            sys.modules[name] = mod
+            old = sys.dont_write_bytecode
+            sys.dont_write_bytecode = True
+            try:
+                spec.loader.exec_module(mod)
+            except BaseException:
+                sys.modules.pop(name, None)
+                raise
+            finally:
+                sys.dont_write_bytecode = old
+        _MODS["phases"] = sys.modules[name]
+    return _MODS["phases"]
+
+
+def _check_geometry(d, what: str) -> None:
+    """A by-path dimensions module must carry the geometry this module was imported for (the env did not change)."""
+    got = getattr(d, "LEG_GEOMETRY_NAME", LEG_GEOMETRY_LEGACY)
+    if got != LEG_GEOMETRY:
+        raise RuntimeError(f"sn_table_core: {what} loaded leg geometry {got!r}, this module {LEG_GEOMETRY!r} "
+                           "(KRABBY_LEG_GEOMETRY changed after import)")
+
+
+def standing_root_z() -> float:
+    """The plant's settled (walking) root height: legacy 1.064 (the literal); the measured leg's from
+    ``crab_hex_phases.SETTLED_ROOT_Z_M``."""
+    if not HW_LEG:
+        return 1.064
+    return float(phases().settled_root_z_m(LEG_GEOMETRY))
+
+
+def plate_core_segment():
+    """The hip-plate stadium's core segment ``((u, z_lo), (u, z_hi))`` in the leg plane (body frame z)."""
+    if not HW_LEG:
+        return (PLATE_CORE_U_M, -PLATE_CORE_HALF_Z_M), (PLATE_CORE_U_M, PLATE_CORE_HALF_Z_M)
+    return ((PLATE_CORE_U_M, PLATE_CORE_Z_M - PLATE_CORE_HALF_Z_M),
+            (PLATE_CORE_U_M, PLATE_CORE_Z_M + PLATE_CORE_HALF_Z_M))
+
+
+def plate_z_range():
+    """``(bottom, top)`` z of the hip-plate hull (body frame): legacy -(0.2413 + 0.0647) .. +(0.2413 + 0.0647)."""
+    if not HW_LEG:
+        return -(PLATE_CORE_HALF_Z_M + PLATE_RADIUS_M), PLATE_CORE_HALF_Z_M + PLATE_RADIUS_M
+    return (PLATE_CORE_Z_M - (PLATE_CORE_HALF_Z_M + PLATE_RADIUS_M),
+            PLATE_CORE_Z_M + (PLATE_CORE_HALF_Z_M + PLATE_RADIUS_M))
+
+
+def plate_bottom_z() -> float:
+    """The hip-plate hull's lowest z (body frame); legacy -(0.2413 + 0.0647) = -0.306 (bit-identical)."""
+    return plate_z_range()[0]
+
+
+if HW_LEG:
+    # the raised plate (generate_crab: ``hip_center_z = dims.hip_plate_center_z_m(geometry)``): its centre 0.1704 m above
+    # the body centre, the hull's bottom at 0.1704 - 0.306 = -0.1356 m (the USD mesh's at -0.1344; the belly at -0.15875)
+    PLATE_CORE_Z_M = float(dims().hip_plate_center_z_m(LEG_GEOMETRY_HW))
 
 
 def _t(x):
@@ -354,8 +451,7 @@ def link_clearances(hip: float, knee: float) -> dict:
     """Leg-plane clearances (m; 0 = touching / overlapping) between the NON-adjacent link pairs the articulation's
     self-collision checks: tibia+pad vs hip plate, tibia+pad vs body, femur vs body."""
     tib = tibia_hull(hip, knee)
-    a = (PLATE_CORE_U_M, -PLATE_CORE_HALF_Z_M)
-    b = (PLATE_CORE_U_M, PLATE_CORE_HALF_Z_M)
+    a, b = plate_core_segment()
     plate = max(0.0, poly_seg_distance(tib, a, b) - PLATE_RADIUS_M)
     body = poly_poly_distance(tib, body_rect())
     lp = leg_plane_points(hip, knee)
@@ -367,18 +463,27 @@ def link_clearances(hip: float, knee: float) -> dict:
 def max_clear_knee_fold(hip: float, *, clearance: float = PLATE_CLEARANCE_M, step_rad: float = 1e-3) -> dict:
     """Sweep the knee (LEFT convention) up from its default toward the fold stop (minus the margin) at ``hip``; the
     answer is the last angle before the tibia + footpad hull comes within ``clearance`` of the hip plate or the body
-    (the sweep stops at the FIRST violation, so every fold up to the answer is clear)."""
+    (the sweep stops at the FIRST violation, so every fold up to the answer is clear).
+
+    NOTE(hw1124 retrain step 3): legacy judges ``min_m`` (which also holds the knee-independent femur-body gap, 0.039 m
+    there: never binding) -- unchanged. The measured leg judges the TIBIA pair only, as documented: its femur pivot sits
+    3.04 in out from the wall, so the femur hull's knee-independent gap to the body is 0.0126 m < 0.02 at EVERY knee
+    (the real pivot is there; a fold search cannot change it)."""
     lim = joint_limits_rad()
     k = defaults_rad()["knee_left"]
     k_hi = lim["knee_left"][1] - math.radians(LIMIT_MARGIN_DEG)
+
+    def judged(c):
+        return min(c["tibia_plate_m"], c["tibia_body_m"]) if HW_LEG else c["min_m"]
+
     c0 = link_clearances(hip, k)
-    if c0["min_m"] < clearance:
+    if judged(c0) < clearance:
         raise ValueError(f"max_clear_knee_fold: the default knee is already within {clearance} m at hip {hip}")
     best, best_c, binding = k, c0, "joint_stop"
     while k + step_rad <= k_hi + 1e-12:
         k += step_rad
         c = link_clearances(hip, k)
-        if c["min_m"] < clearance:
+        if judged(c) < clearance:
             binding = "plate_clearance" if c["tibia_plate_m"] <= c["tibia_body_m"] else "body_clearance"
             break
         best, best_c = k, c
@@ -493,7 +598,7 @@ def table_leg_clearance(pose: dict, root_z: float) -> dict:
                      "inside_table_footprint_nominal": in_table(tx, ty),
                      "lateral_clear_of_worst_table_m": abs(ty) - tmax}
     lowest_leg_z = min(t["pad_bottom_world_z"] for t in toes.values())
-    plate_bottom_world = root_z + (-PLATE_CORE_HALF_Z_M - PLATE_RADIUS_M)
+    plate_bottom_world = root_z + (plate_bottom_z() if HW_LEG else (-PLATE_CORE_HALF_Z_M - PLATE_RADIUS_M))
     return {"leg_inner_abs_y_m": inner, "table_max_abs_y_m": tmax, "lateral_clearance_m": inner - tmax,
             "toes": toes, "lowest_toe_pad_world_z_m": lowest_leg_z,
             "hip_plate_bottom_world_z_m": plate_bottom_world,
@@ -616,8 +721,9 @@ def build_facts(pose_name: str, *, SN=None) -> dict:
                             f"{SPAWN_CLEARANCE_M} = {rz:.5f} m (root link chassis/body = the 0.7112 x 1.2192 x 0.3175 m "
                             "box, centred on the root frame)",
         "body_size_m": list(d.BODY_SIZE_M), "body_half_m": list(BODY_HALF_M),
-        "standing_root_z_m": 1.064,
-        "standing_belly_gap_m": 1.064 - BODY_HALF_M[2] - TABLE_TOP_M,
+        "standing_root_z_m": standing_root_z(),
+        "standing_belly_gap_m": standing_root_z() - BODY_HALF_M[2] - TABLE_TOP_M,
+        **({"leg_geometry": LEG_GEOMETRY} if HW_LEG else {}),
         "table": {"size_m": [TABLE_X_M, TABLE_Y_M, TABLE_HEIGHT_M], "top_z_m": TABLE_TOP_M,
                   "top_in": TABLE_TOP_IN, "base_z_m": TABLE_BASE_Z_M, "center_z_m": TABLE_CENTER_Z_M,
                   "kind": "kinematic RigidObject cuboid per env ({ENV_REGEX_NS}/SnTable), terrain material",
@@ -627,8 +733,7 @@ def build_facts(pose_name: str, *, SN=None) -> dict:
                        "yaw_axis_x_m": [round(foot_fk().mount_x(leg), 4) for leg in LEGS],
                        "splay_deg": float(d.OUTER_ROW_SPLAY_DEG),
                        "hip_plate_u_m": [0.0, 2 * PLATE_CORE_U_M],
-                       "hip_plate_z_body_m": [-(PLATE_CORE_HALF_Z_M + PLATE_RADIUS_M),
-                                              PLATE_CORE_HALF_Z_M + PLATE_RADIUS_M]},
+                       "hip_plate_z_body_m": list(plate_z_range())},
         "table_leg_clearance": table_leg_clearance(pose, rz),
         "slew_zero_action": slew_timeline(pose, root_z=rz),
         "height_scan": "the height scanner ray-casts /World/ground only (RayCasterCfg.mesh_prim_paths of the forward "

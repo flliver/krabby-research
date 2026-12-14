@@ -1,0 +1,351 @@
+{
+ "params": {
+  "a_f": 5.125569888836939,
+  "dp": -0.561355895547893,
+  "A": 15.805795550988158,
+  "A_dir": -2.0613504330390424,
+  "Lh0": 12.820384241828846,
+  "hip_cpm": 5.413912935426902,
+  "r": 3.534103357613951,
+  "dk": 35.396230874138745,
+  "D": 18.397697803569724,
+  "b0": 18.048518910540036,
+  "psi": -9.706498700138006,
+  "ta": 32.15006798077988,
+  "tb": 0.16826597797593007,
+  "pu": 3.692010136303228,
+  "ph": 2.450098072605519,
+  "uA": -0.5685280055530728,
+  "zA": 15.79556738159598
+ },
+ "poses": {
+  "A": {
+   "model_in": [
+    5.4172337321828135,
+    -9.83281998981272
+   ],
+   "measured_in": [
+    5.0,
+    -10.0
+   ],
+   "resid_in": [
+    0.41723373218281345,
+    0.16718001018728046
+   ]
+  },
+  "B": {
+   "model_in": [
+    17.571424350980806,
+    -13.04503502507875
+   ],
+   "measured_in": [
+    16.0,
+    -13.0
+   ],
+   "resid_in": [
+    1.5714243509808057,
+    -0.045035025078750124
+   ]
+  },
+  "C": {
+   "model_in": [
+    4.630469616580784,
+    -18.49924573784526
+   ],
+   "measured_in": [
+    5.0,
+    -19.0
+   ],
+   "resid_in": [
+    -0.3695303834192156,
+    0.5007542621547394
+   ]
+  },
+  "D": {
+   "model_in": [
+    -15.423163123434971,
+    -5.666727995661992
+   ],
+   "measured_in": [
+    -16.5,
+    -6.0
+   ],
+   "resid_in": [
+    1.0768368765650287,
+    0.3332720043380082
+   ]
+  },
+  "A_photo": {
+   "model_in": [
+    5.4172337321828135,
+    -9.83281998981272
+   ],
+   "measured_in": [
+    5.6,
+    -8.7
+   ],
+   "resid_in": [
+    -0.1827662678171862,
+    -1.1328199898127203
+   ]
+  }
+ },
+ "hip_deg_at_counts": {
+  "0": -46.2203197659471,
+  "100": -37.459879722449806,
+  "200": -29.13408068290657,
+  "300": -20.98214105960592,
+  "400": -12.820758171568734,
+  "475": -6.59781834988939,
+  "500": -4.490755117509186,
+  "600": 4.176094927208428,
+  "700": 13.392459289331015,
+  "800": 23.476577262777383,
+  "900": 35.00235603528116,
+  "1000": 49.33749995571478,
+  "1069": 63.38242241834377
+ },
+ "knee_interior_deg_at_counts": {
+  "0": 18.04851891054004,
+  "24": 21.96059828500855,
+  "100": 33.21760460929077,
+  "157": 40.907927849051596,
+  "175": 43.245137110822235,
+  "200": 46.434522913985326,
+  "300": 58.73638532949368,
+  "400": 70.7349035916256,
+  "500": 82.97723214928459,
+  "600": 96.22516123315788,
+  "700": 112.2545583054405,
+  "779": 133.57798303114555
+ },
+ "hip_rod_in": [
+  12.820384241828846,
+  20.594172752136632
+ ],
+ "hip_dead_centre_margin_mm": 8.564694267286994,
+ "first_belly_contact_knee0": 922.3894931059427,
+ "first_belly_contact_knee24": 987.4962727995053,
+ "min_belly_gap_in": {
+  "157": 5.175019967092955,
+  "175": 6.3706363114885605,
+  "300": 14.662575295476188
+ },
+ "cost": 14.25579441561623,
+ "spread_over_near_best_starts": {
+  "n": 39,
+  "hip_deg@0": [
+   -46.22031984294433,
+   -46.2203197659471
+  ],
+  "hip_deg@300": [
+   -20.982141077260266,
+   -20.98214105960592
+  ],
+  "hip_deg@600": [
+   4.176094927208428,
+   4.176094971467647
+  ],
+  "hip_deg@800": [
+   23.476577262777383,
+   23.476577371796424
+  ],
+  "hip_deg@1000": [
+   49.33749995571478,
+   49.3375002282735
+  ],
+  "hip_deg@1069": [
+   63.38242241834377,
+   63.38242291024835
+  ],
+  "knee_int@157": [
+   40.907927849051596,
+   40.907928127061
+  ],
+  "knee_int@300": [
+   58.73638532949368,
+   58.73638570397675
+  ],
+  "knee_int@500": [
+   82.97723214928459,
+   82.97723261828095
+  ],
+  "knee_int@700": [
+   112.2545583054405,
+   112.25455886304562
+  ],
+  "knee_int@779": [
+   133.57798303114555,
+   133.57798365393512
+  ]
+ },
+ "data": {
+  "_note": "FL leg data for refit_leg.py. Leg-plane inches: side = horizontal from the side wall (+ out), height from the belly plane (+ up). [value, sigma] pairs. Sources: docs/leg-geometry-measurements-2026-11-24.md (poses, facts) and the laptop DATA replies named per entry.",
+  "poses": {
+   "A": {
+    "counts": [
+     0,
+     0
+    ],
+    "side_in": 5.0,
+    "height_in": -10.0,
+    "sigma_in": 1.0
+   },
+   "B": {
+    "counts": [
+     0,
+     157
+    ],
+    "side_in": 16.0,
+    "height_in": -13.0,
+    "sigma_in": 1.0
+   },
+   "C": {
+    "counts": [
+     475,
+     157
+    ],
+    "side_in": 5.0,
+    "height_in": -19.0,
+    "sigma_in": 1.0
+   },
+   "D": {
+    "counts": [
+     1069,
+     157
+    ],
+    "side_in": -16.5,
+    "height_in": -6.0,
+    "sigma_in": 1.0
+   },
+   "A_photo": {
+    "counts": [
+     0,
+     0
+    ],
+    "side_in": 5.6,
+    "height_in": -8.7,
+    "sigma_in": 1.5,
+    "_src": "DATA h1-femur photo estimate, lower confidence"
+   }
+  },
+  "direct": {
+   "_src": "DATA p1 (pivot) and DATA h1 (hip triangle at count 0), 2026-11-24, ruler centre to centre ~1/8 in",
+   "pivot_outboard_in": [
+    3.75,
+    0.15
+   ],
+   "pivot_above_belly_in": [
+    2.5,
+    0.15
+   ],
+   "hip_PA_in": [
+    15.875,
+    0.2
+   ],
+   "hip_PF_in": [
+    4.625,
+    0.2
+   ],
+   "hip_L0_in": [
+    12.625,
+    0.15
+   ],
+   "hip_L_at_counts_in": {
+    "1069": [
+     20.75,
+     0.15
+    ]
+   },
+   "femur_deg_below_horizontal_at_hip_counts": {
+    "0": [
+     -40.6,
+     3.0
+    ],
+    "612": [
+     3.5,
+     2.0
+    ]
+   },
+   "knee_interior_deg_at_knee_counts": {
+    "0": [
+     15.0,
+     5.0
+    ]
+   },
+   "_src_femur": "DATA h1-femur: phone level along the femur edge at hip count 0, base level; sigma 3 deg because the femur's edges taper ~7 deg between its ends and its middle",
+   "_src_femur_612": "DATA h1-femur-600: hip 612 (exact), knee 163, phone centred on the femur's middle (asked, not confirmed): +3.5 deg",
+   "_src_h2": "DATA h2: A-F 21 1/8 in at the extend switch, exactly 1069 counts; speed at PWM 128, leg hanging: 0->612 ~65 counts/s, 612->1069 ~36 counts/s mid-run",
+   "_src_method": "DATA h1-method / -method2: A-F read outer edge to outer edge (centre = read - (r_A + r_F), PROVISIONAL 3/8 in actuator pins -> -0.375 +- 0.125 in); A-P, P-F same-side edge to same-side edge (~centre; the mean of the count-0 and full-extension reads, sigma widened for the unknown pivot-bolt radius)"
+  },
+  "facts": {
+   "belly_contact_knee0_hip_counts": [
+    941,
+    1003
+   ],
+   "no_contact_knee_counts": [
+    157,
+    175
+   ]
+  },
+  "priors": {
+   "_why": "loose priors for what the data leave free: lever = the as-built 3.0 in hole; both actuators 5.33 counts/mm (the hip's rough 5.5 is within 1 sigma); the rest wide",
+   "r": [
+    3.0,
+    0.5
+   ],
+   "hip_cpm": [
+    5.33,
+    0.25
+   ],
+   "D": [
+    18.3,
+    4.0
+   ],
+   "dk": [
+    40.0,
+    20.0
+   ],
+   "b0": [
+    8.0,
+    5.0
+   ],
+   "ta": [
+    31.3,
+    1.0
+   ],
+   "tb": [
+    0.0,
+    0.5
+   ],
+   "psi": [
+    -6.4,
+    10.0
+   ],
+   "dp": [
+    -6.0,
+    5.0
+   ],
+   "A_dir": [
+    -7.5,
+    5.0
+   ]
+  },
+  "photo": {
+   "_src": "DATA h1-femur photo estimates (+-5 deg, perspective)",
+   "A_dir_deg": [
+    -7.5,
+    5.0
+   ],
+   "dp_deg": [
+    -6.0,
+    5.0
+   ],
+   "knee_interior_at_count0_deg": [
+    15.0,
+    5.0
+   ],
+   "femur_pivot_to_knee_in_UNVERIFIED_not_used": 27.6
+  }
+ }
+}

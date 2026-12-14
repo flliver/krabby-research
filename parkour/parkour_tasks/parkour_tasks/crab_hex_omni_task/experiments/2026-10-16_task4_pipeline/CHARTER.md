@@ -986,3 +986,13 @@ then run a fresh seed (F19) end to end. This is grant M18 Task 4.
   omni fault_knobs.py, omni_knobs.py, crab_hex_omni_observations.py), all inert unless KRABBY_FAULT is set. The
   sweep's grid ran at these shas' predecessors and its follow-up at 9376f6b1 / 29668608 (fault sweep CHARTER §10).
   R18 / F19 / rough-terrain stamps keep their own shas; no re-read.
+- 2026-12-14 NO relock for the hw1124 merge (Nick: leave the lock as the build record). The hw1124 full retrain
+  (branch robot-stand-network-retrain @ 0809db28, merged into main on feat/hw1124-policy-of-record) changes 29 of
+  the 348 locked files: assets/crab.usda (A15+B body 350 -> 194 lb; the 350 lb bytes are plant A15+B_350lb), the
+  stand-network and stand-height scripts (incl. sh_core.py, so stand stamps made before it fail the video
+  recorder's reference check), tools/launch_candidates.sh and tools/pipeline/{distill.sh, gate_read.py,
+  payload_read.py, pipeline.py, report.py, tp_lib.py}; code_sha / eval_sha / tools_sha move too. `pipeline.py
+  check` against this lock therefore reports drift on main from that merge on. This lock stays the build record of
+  R18 / F19 (also kept by the local task4-pin-* tags); a new Task 4 run needs `pipeline.py lock` first. The H19 run's
+  own lock, experiments/2026-11-25_hw1124_full_retrain/pipeline.lock.json, is likewise H19's build record (it already
+  drifted before this merge: realized_plant.py and seven hw_* scripts); a new run on either recipe locks afresh.

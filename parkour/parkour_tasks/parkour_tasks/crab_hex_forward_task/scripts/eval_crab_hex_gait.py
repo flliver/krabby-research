@@ -1775,7 +1775,16 @@ def main() -> None:
                 if mesh is not None:
                     buf["terrain_z"][t] = _terrain_z_under_feet(fp, mesh, device)
                 else:
-                    buf["terrain_z"][t] = (robot.data.root_pos_w[:, 2] - 1.05).unsqueeze(1).expand(-1, 6)
+                    # NOTE(hw1124 retrain step 3): the root-offset fallback uses the plant's nominal ground, the
+                    # training config's own GROUND_OFFSET_FROM_ROOT_M (crab_hex_phases.ground_offset_from_root_m;
+                    # -1.05 on the legacy leg: root_z + (-1.05) is bitwise root_z - 1.05; -0.90 on the measured leg)
+                    from parkour_tasks.crab_hex_forward_task.config.crab_hex.agents import (  # noqa: PLC0415
+                        parkour_mdp_cfg as _mdp_cfg,
+                    )
+
+                    buf["terrain_z"][t] = (
+                        robot.data.root_pos_w[:, 2] + _mdp_cfg.GROUND_OFFSET_FROM_ROOT_M
+                    ).unsqueeze(1).expand(-1, 6)
                 buf["root_pos_w"][t] = robot.data.root_pos_w
                 buf["root_quat_w"][t] = robot.data.root_quat_w
                 buf["root_lin_vel_b"][t] = robot.data.root_lin_vel_b
@@ -1864,6 +1873,16 @@ def main() -> None:
     run_dir = out_root / scenario.id / f"seed{scenario.env_seed:03d}" / started.strftime("%Y-%m-%d_%H-%M-%S")
     run_dir.mkdir(parents=True, exist_ok=True)
 
+    # hw1124 retrain PLAN step 2: the realized-plant stamp, read here (long after plant activation at ``import
+    # parkour_tasks``): plant / USD / leg geometry / hip actuator / spawn z + the import roots this process ran on.
+    # Isaac-free helper loaded by path from this checkout; a missing helper fails the row (never a silent unstamped row).
+    _rp_spec = importlib.util.spec_from_file_location(
+        "_realized_plant",
+        _SCRIPT_DIR.parents[1] / "crab_hex_omni_task" / "experiments" / "tools" / "realized_plant.py",
+    )
+    _rp_mod = importlib.util.module_from_spec(_rp_spec)
+    _rp_spec.loader.exec_module(_rp_mod)
+
     run_meta = {
         "scenario_id": scenario.id,
         "task": scenario.task,
@@ -1915,6 +1934,8 @@ def main() -> None:
         # Task 4 E1 (every row): the payload reset event's record (per-env kg / CoM / totals + its knob
         # values), read after the reset that applied it; None when the event is off.
         "payload": _payload_run_meta_record(payload_reads, suite_mode),
+        # the plant this process realized (PLAN step 2; the readers refuse a stamp that is not the spec's plant)
+        "realized_plant": _rp_mod.build(),
     }
     if omni_step is not None:
         # Omni depth-student runs only (a forward / teacher run's key set is unchanged).

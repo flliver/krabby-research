@@ -1446,7 +1446,7 @@ def Xform "krabby" (
             prepend apiSchemas = ["PhysicsMassAPI", "PhysicsRigidBodyAPI", "PhysxRigidBodyAPI", "PhysicsCollisionAPI", "PhysxCollisionAPI", "MaterialBindingAPI"]
         )
         {
-            float physics:mass = 158.7573295
+            float physics:mass = 87.99691978
             float3[] extent = [(-0.5, -0.5, -0.5), (0.5, 0.5, 0.5)]
             rel material:binding = </krabby/PlyWood> (
                 bindMaterialAs = "weakerThanDescendants"

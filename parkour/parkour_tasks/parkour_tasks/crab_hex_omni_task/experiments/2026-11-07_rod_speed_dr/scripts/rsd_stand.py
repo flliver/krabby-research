@@ -146,6 +146,11 @@ def child_env(extra: dict) -> dict:
     env = pp().clean_env()
     env["PYTHONPATH"] = PYTHONPATH
     env["OMNI_KIT_ACCEPT_EULA"] = "yes"
+    if L.HWC is not None:
+        # the hw1124 chain: the stand trainers / rows / readers run on the chain's plant (clean_env stripped every
+        # KRABBY_*; the DAgger spec's SN_PLANT follows KRABBY_PLANT -- set both, PLAN step 2 / 4)
+        env["KRABBY_PLANT"] = L.HWC["plant"]
+        env["SN_PLANT"] = L.HWC["plant"]
     env.update({k: str(v) for k, v in extra.items()})
     return env
 
@@ -209,9 +214,12 @@ def walker_problems(stamp: Path, sc: str, es: int) -> list[str]:
     ev = m.get("env_vars") or {}
     if ev != {**env_vars(TSTAR_DRIVER), **(m.get("env_vars_manifest") or {})}:
         bad.append("env_vars != the driver env + this row's manifest env")
-    f19 = complete_stamp("REFS_T4F19", sc, es)
-    if f19 is None or ev != env_vars(f19):
-        bad.append("env_vars != REFS_T4F19's same row")
+    if L.HWC is None:                      # the hw1124 chain has no legacy-plant comparator (PLAN step 4)
+        f19 = complete_stamp("REFS_T4F19", sc, es)
+        if f19 is None or ev != env_vars(f19):
+            bad.append("env_vars != REFS_T4F19's same row")
+    elif ev.get("KRABBY_PLANT") != L.HWC["plant"]:
+        bad.append(f"env_vars KRABBY_PLANT {ev.get('KRABBY_PLANT')!r} != the chain's {L.HWC['plant']!r}")
     odd = [k for k in ev if k.startswith(("KRABBY_DR_", "KRABBY_STRESS_", "KRABBY_PAYLOAD_"))]
     if odd:
         bad.append(f"keys {odd}")
@@ -229,6 +237,17 @@ def krabby_env_problems(ke: Path) -> list[str]:
     if not ref:
         return [f"no F19 reference {F19_KE}"]
     want = dict(ref)
+    if L.HWC is not None:
+        # the hw1124 chain: F19's trainer env with ONLY the plant swapped (its name and its expansion; the USD path
+        # compared by file name, as gate_read does)
+        for k in ("KRABBY_PLANT", "KRABBY_HEX_USD_PATH", "KRABBY_LEG_GEOMETRY", "KRABBY_HIP_ACTUATOR",
+                  "KRABBY_HEX_SPAWN_Z"):
+            want.pop(k, None)
+        want.update(L.HWC.get("plant_env") or {"KRABBY_PLANT": L.HWC["plant"]})
+        got = dict(got)
+        for d in (want, got):
+            if "KRABBY_HEX_USD_PATH" in d:
+                d["KRABBY_HEX_USD_PATH"] = Path(d["KRABBY_HEX_USD_PATH"]).name
     if "KRABBY_RSI_BANK" in want:
         want["KRABBY_RSI_BANK"] = ref["KRABBY_RSI_BANK"].replace(str(L.MAIN), str(L.W), 1)
     bad = [f"{k}: {got.get(k)!r} != {want.get(k)!r}" for k in sorted(set(got) | set(want)) if got.get(k) != want.get(k)]

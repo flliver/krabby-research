@@ -1,0 +1,13 @@
+{
+ "g1": [
+  "TCTL_DUE",
+  "NOT_PASS"
+ ],
+ "rt_confirm": [
+  "G_FAIL_ALSO"
+ ],
+ "stand": {
+  "sn_read": "HALT",
+  "sh_read": "HALT"
+ }
+}

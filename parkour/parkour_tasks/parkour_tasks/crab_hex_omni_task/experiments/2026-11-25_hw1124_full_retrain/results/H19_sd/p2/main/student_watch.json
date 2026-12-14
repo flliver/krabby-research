@@ -1,0 +1,49 @@
+{
+ "student": {
+  "cand": "c29078",
+  "ckpt": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_student/2026-11-27_22-23-07_H19_sd_ST_s19/model_29078.pt",
+  "sha256": "5708d498b50d490b469d23ea893f6681c6b5c52a059a6f9f4f460100cce301fd",
+  "iter": 29078,
+  "teacher": "TEACHER",
+  "policy": "PICK"
+ },
+ "teacher": {
+  "ckpt": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_21-05-24_H19_sd_RT_s19/model_29029.pt",
+  "sha256": "d76f9f5030981519a9dcdd2a0068841438f36a397b391d0f93f271a385d7bf13",
+  "iter": 29029,
+  "counter": 30492,
+  "learning_rate": 2.2500000000000005e-05,
+  "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_21-05-24_H19_sd_RT_s19",
+  "cid": "c1",
+  "its_after_tdr": 19,
+  "role": "teacher",
+  "source": "RT pick",
+  "suite_slots": {
+   "1": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19_sd/rt/lr/RTA_d76f9f50_R_suite/suite__omni/seed001",
+   "2": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19_sd/rt/lr/RTA_d76f9f50_R_suite/suite__omni/seed002"
+  },
+  "recorded_at": "2026-11-27T22:22:56"
+ },
+ "lines": {
+  "slopes": {
+   "row": "rt_slopes_b2__omni",
+   "status": "INCOMPLETE",
+   "why": [
+    "rt_slopes_b2__omni es2 5708d498: MISSING ['no complete stamp with this sha256 / scenario / env seed / composed env / args']",
+    "rt_slopes_b2__omni es2 d76f9f50: MISSING ['no complete stamp with this sha256 / scenario / env seed / composed env / args']"
+   ],
+   "injected": true
+  },
+  "ledge_down": {
+   "row": "rt_ledge_down_b2__omni",
+   "status": "INCOMPLETE",
+   "why": [
+    "rt_ledge_down_b2__omni es1 5708d498: MISSING ['no complete stamp with this sha256 / scenario / env seed / composed env / args']",
+    "rt_ledge_down_b2__omni es2 5708d498: MISSING ['no complete stamp with this sha256 / scenario / env seed / composed env / args']",
+    "rt_ledge_down_b2__omni es1 d76f9f50: MISSING ['no complete stamp with this sha256 / scenario / env seed / composed env / args']",
+    "rt_ledge_down_b2__omni es2 d76f9f50: MISSING ['no complete stamp with this sha256 / scenario / env seed / composed env / args']"
+   ],
+   "injected": true
+  }
+ }
+}

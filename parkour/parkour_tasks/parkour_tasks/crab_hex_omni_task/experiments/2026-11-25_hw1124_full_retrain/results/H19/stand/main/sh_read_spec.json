@@ -1,0 +1,36 @@
+{
+ "seeds": [
+  1,
+  2
+ ],
+ "k5": {
+  "amask": "SN_Amask_s17"
+ },
+ "refs": "REFS_HW_a3b201c1",
+ "roles": {
+  "R_h": {
+   "name": "SH_RH_HW_a3b201c1",
+   "table": {
+    "1": [
+     "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/logs/rh_table/2026-11-29_09-08-40_full/stats_r_h_s1__*.json"
+    ],
+    "2": [
+     "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/logs/rh_table/2026-11-29_09-08-40_full/stats_r_h_s2__*.json"
+    ]
+   }
+  },
+  "SH_HW_a3b201c1_sh_s19": {
+   "name": "SH_HW_a3b201c1_sh_s19",
+   "head": true,
+   "k5_name": "SH_HW_a3b201c1_sh_s19z",
+   "table": {
+    "1": [
+     "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/logs/sh_table/2026-11-29_13-59-57_full/stats_stand_net_s1__*.json"
+    ],
+    "2": [
+     "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/logs/sh_table/2026-11-29_13-59-57_full/stats_stand_net_s2__*.json"
+    ]
+   }
+  }
+ }
+}

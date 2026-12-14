@@ -216,7 +216,16 @@ def h_meas_series(raw: dict, run_meta: dict | None):
 # ===================================================================================== the schedule manifest
 MANIFEST_BLOCK = "stand_height"
 MANIFEST_BLOCK_VERSION = 1
-ROW_KEYS = ("hold_heights", "gates", "notes")
+ROW_KEYS = ("hold_heights", "gates", "notes", "hold_heights_by_plant")
+#: NOTE(hw1124 full retrain, PLAN step 3, 2026-11-26): a row's heights are PLANT-KEYED. ``hold_heights`` is the legacy
+#: plant's list (unchanged); ``hold_heights_by_plant.<plant>`` the list of a plant with its own frozen facts (today
+#: ``A15+B_hw1124``: facts_hw1124.json), chosen by the plant this process's core runs (:data:`RUN_HEIGHT_PLANT`). In a
+#: plant-keyed list the tokens ``h_min`` / ``h_max`` / ``h_settled`` stand for that plant's frozen values (sh_core:
+#: H_MIN / H_MAX / H_SETTLED, from its facts file) -- the walk level and the range ends are never restated as numbers.
+HEIGHT_TOKENS = ("h_min", "h_max", "h_settled")
+#: the plant key of this process's height rows: ``A15+B_hw1124`` on the measured leg (sh_core.HW_LEG), else None (the
+#: legacy ``hold_heights``)
+RUN_HEIGHT_PLANT = "A15+B_hw1124" if CORE.HW_LEG else None
 #: the label every stand hold carries (p2s_stand / the K-readers key stands on it)
 STAND_LABEL = "stand"
 #: gate-window rules (module docstring)
@@ -326,11 +335,17 @@ def height_row_reasons(holds: list[dict], hold_heights: list, *, h_min: float | 
     return out
 
 
-def height_row(manifest, scenario: str) -> dict:
+_RUN_PLANT = object()
+
+
+def height_row(manifest, scenario: str, plant=_RUN_PLANT) -> dict:
     """The validated height row ``scenario`` of ``manifest`` (raises ValueError with every reason):
     ``{manifest, manifest_sha256, scenario, labels, hold_heights, gates}`` (``hold_heights``: one entry per hold, a
     height on stand holds, None on walk holds; run_meta records this dict as ``p2r_mode.stand_height.height_row`` and
-    the list as ``p2r_mode.stand_height.hold_heights``)."""
+    the list as ``p2r_mode.stand_height.hold_heights``). ``plant``: the height list's plant key (default
+    :data:`RUN_HEIGHT_PLANT`; None = the legacy ``hold_heights``); a plant-keyed row's record also names its
+    ``plant`` (a legacy record is unchanged). The rules are checked against THIS process's frozen range and walk level
+    (sh_core), so a plant key must match the core's plant."""
     path = Path(manifest)
     data = read_yaml(path)
     blk = _block(data, path)
@@ -344,15 +359,28 @@ def height_row(manifest, scenario: str) -> dict:
     extra = sorted(set(row) - set(ROW_KEYS))
     if extra:
         raise ValueError(f"{path}: {MANIFEST_BLOCK}.rows.{scenario} carries unknown keys {extra} (only {ROW_KEYS})")
+    plant = RUN_HEIGHT_PLANT if plant is _RUN_PLANT else plant
+    key = "hold_heights"
     hraw = row.get("hold_heights")
+    if plant is not None:
+        by = row.get("hold_heights_by_plant")
+        if not isinstance(by, dict) or plant not in by:
+            raise ValueError(f"{path}: {MANIFEST_BLOCK}.rows.{scenario} has no hold_heights_by_plant.{plant} (the "
+                             f"legacy hold_heights are the legacy plant's range; refused on {plant})")
+        key, hraw = f"hold_heights_by_plant.{plant}", by[plant]
     if not isinstance(hraw, list) or not hraw:
-        raise ValueError(f"{path}: {MANIFEST_BLOCK}.rows.{scenario}.hold_heights must be a non-empty list (one entry "
+        raise ValueError(f"{path}: {MANIFEST_BLOCK}.rows.{scenario}.{key} must be a non-empty list (one entry "
                          "per hold)")
+    token_value = {"h_min": CORE.H_MIN, "h_max": CORE.H_MAX, "h_settled": CORE.H_SETTLED}
     hold_heights = []
     for i, v in enumerate(hraw):
+        if plant is not None and isinstance(v, str) and v in HEIGHT_TOKENS:
+            hold_heights.append(float(token_value[v]))
+            continue
         f = None if v is None else _num(v)
         if v is not None and f is None:
-            raise ValueError(f"{path}: hold_heights[{i}] = {v!r} is neither null nor a finite number")
+            raise ValueError(f"{path}: {key}[{i}] = {v!r} is neither null nor a finite number"
+                             + (f" nor one of {HEIGHT_TOKENS}" if plant is not None else ""))
         hold_heights.append(f)
     scen = [s for s in (data.get("scenarios") or []) if isinstance(s, dict) and s.get("id") == scenario]
     if len(scen) != 1:
@@ -368,12 +396,15 @@ def height_row(manifest, scenario: str) -> dict:
             raise ValueError(f"{path}: {scenario} hold {i} must be a world-frame hold with speed / dir / face / hold_s")
         holds.append({"label": str(hd.get("label") or f"hold{i}"), "speed": float(hd["speed"]),
                       "face": float(hd["face"]), "hold_s": float(hd["hold_s"])})
+    if plant != RUN_HEIGHT_PLANT:
+        raise ValueError(f"{path}: height row {scenario} asked for plant {plant!r}'s heights, but this process's core "
+                         f"runs {RUN_HEIGHT_PLANT or 'the legacy plant'!r} (its frozen range / walk level check them)")
     reasons = height_row_reasons(holds, hold_heights)
     if reasons:
         raise ValueError(f"{path}: height row {scenario} refused:\n  " + "\n  ".join(reasons))
     return {"manifest": str(path.resolve()), "manifest_sha256": sha256_file(path), "scenario": scenario,
             "labels": [h["label"] for h in holds], "hold_heights": list(hold_heights),
-            "gates": list(row.get("gates") or [])}
+            "gates": list(row.get("gates") or []), **({"plant": plant} if plant is not None else {})}
 
 
 def zero_hold_heights(hold_labels) -> list:

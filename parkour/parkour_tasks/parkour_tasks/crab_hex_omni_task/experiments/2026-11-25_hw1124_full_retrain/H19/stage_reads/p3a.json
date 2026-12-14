@@ -1,0 +1,14 @@
+{
+ "stage": "p3a",
+ "chain": "H19_p3a",
+ "xid": "X07",
+ "seed": "19",
+ "ckpt": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_05-51-17_seed19_X07_p3a_A15pB_hw1124/model_22993.pt",
+ "sha256": "2004508174649d8c7ceb14d7c3b376b27a75695a6c04a1a428477905911762ea",
+ "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_05-51-17_seed19_X07_p3a_A15pB_hw1124",
+ "iteration": 22993,
+ "code_sha": "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+ "eval_sha": "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+ "driver_stamp": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/gait_eval/omni_phases/H19/seed19_X07_p3a_A15pB_hw1124/suite__omni/seed001/2026-11-27_12-07-19",
+ "recorded_at": "2026-11-27T07:14:57"
+}

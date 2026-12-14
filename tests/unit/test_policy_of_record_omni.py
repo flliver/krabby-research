@@ -1,43 +1,29 @@
 """The omni-walk POLICY OF RECORD (``crab_hex_omni_task/policy/``) stays consistent.
 
 ``policy/manifest.yaml`` declares the shipped head (``current``) and the stage heads it was trained through. Since the
-2026-11-14 bake (user decision "Yes, bake", 23:25, answering "Bake c1, C1S and the new stand nets as the omni policy of
-record?"; experiments/2026-11-10_rough_terrain BAKE_PLAN.md) that is the ROUGH-TERRAIN PAIRING at seed 19: the Task 4
-deliverable run F19's stages f19_1_s1 (preset 1b) -> f19_2_c4 -> f19_3_c5 -> f19_4_c6 -> f19_5_c6x_clockfree (preset 1a)
--> f19_6_p2a_field -> f19_7_p3a_payload90 -> f19_8_p3b_payload180 (preset 2a; = T*, a live stage), each with its overlay
-from F19/candidates.yaml, then rsd_9_p3b_rodspeed_dr (= TDR, T* + 3000 iterations under the training-only rod-speed DR;
-a LIVE stage, c1's resume point), rt_11_p3b_rough (= c1, current: TDR + 509 iterations on the rough-terrain mix
-envs/RT_train.env, the short arm's pre-registered pick, run RT_s19 model_29500) and the depth student rt_12_student (=
-C1S, kind ``distill``, distilled from c1 on the same mix; its 122 MB checkpoint is NOT bundled -- ``bundled: false``,
-cited by sha256 -- and its folder holds the ONNX deploy export + io json). The shared training assets (``assets:``, the
-omni RSI bank) stay. Every declared file must be present, tracked by git, sha-pinned to the manifest, and the only
-checkpoint in its folder; the README is generated from the manifest by ``experiments/tools/bundle_policy.py --sync``.
-The c6x and later heads were trained with the gait clock hidden, and their observation contract must say so. Every
-stage's STOCK eval environment must be exactly what the driver's suite eval builds from that stage's preset + overlay,
-the tracked F19 env file and (when on disk) its eval stamps' run_meta; the DR, rough-terrain and friction knobs never
-reach it. The rough-terrain KIND rows run their own env (``obs_contract.kind_rows``: manifests/envs/rt_kind_eval.env +
-the row's block of manifests/scenarios_rt.yaml, KRABBY_RT_FRICTION on the gravel rows only), as every recorded kind
-stamp did.
+2026-11-30 bake (user decision "Yes, bake", answering "Bake H19 as the omni policy of record per BAKE_PLAN.md?";
+experiments/2026-11-25_hw1124_full_retrain BAKE_PLAN.md) that is the H19 LINEAGE on the measured-leg plant
+A15+B_hw1124, seed 19: the Task 4 pipeline retrained from scratch -- h19_1_s1 (preset 1b) -> h19_2_c4 .. h19_5_c6x_clockfree
+(1a) -> h19_6_p2a_field -> h19_7_p3a_payload90 -> h19_8_p3b_payload180 -> h19_9_p3c_payload270 (2a; = T*), each with
+its overlay from H19/candidates.yaml (F19's key for key) -- then h19_10_p3c_rodspeed_dr (= TDR, current: T* + 3000
+iterations of the training-only rod-speed DR; G1 FAIL-REGRESSION accepted) and the depth student h19_11_student (= PICK,
+kind ``distill``, distilled from TDR; its 122 MB checkpoint is cited by sha256, its folder holds the ONNX export). The
+stand network of record is SH_HW_a3b201c1_sh_s19 (h19_stand_net/, beside TDR) with SN_HW its warm-start ancestor. The
+plant is NOT the main asset: the contract carries KRABBY_PLANT=A15+B_hw1124 and the 4 keys it expands to
+(``obs_contract.eval_env.plant_env``), and every H19 stamp ran exactly that 31-key env.
 
-The STAND NETWORK OF RECORD (``stand_network:``, folder ``rt_stand_net/``) is SH_RT_6d1f29be_sh_s19, trained and gated
-beside c1, with SN_RT_6d1f29be_sn_s19 its bundled warm-start ancestor; its contract constants must be the stand-height
-campaign's ``sh_core`` and the checkpoint's; its routing env and walker override must be c1's (the campaign's
-results/p2/stand/walker_spec.json); its K1-K6 table must be the campaign's stand reads (results/p2/stand/
-sh_lazy_rh_read.json / sh_read.json), the superseded SH_RSD_TDR's (the rod-speed DR campaign's results/stand/
-sh_lazy_rh_read.json) and R_h beside S1 (head_SH_T17.json); its pipeline gate (results/p2/stand/gates/sh.json) HALTed on
-7 of 101 lines, and every failed line is re-anchored by a recorded rule (gates/sh_reanchor.json, remaining []); no K4
-line failed, so no gates/sh_decision.json exists.
+THE LIVE CHECKS are the tests without a ``record`` prefix (bottom of this file). THE SUPERSEDED ROUGH-TERRAIN RECORD
+(c1 / C1S / SH_RT on the legacy plant, the policy of record 2026-11-14 .. 2026-11-30) moved VERBATIM to ``superseded:``
+(F19_RT, a lineage entry with its stage blocks, baked / recipe / construction and observation contract; RT_student;
+SH_RT; SN_RT), every file kept in place. Every check written for that record still runs, as ``test_record_*``, on the
+RECORD VIEW (``_rec()``) rebuilt from those entries, and test_record_view_is_the_manifest_at_record_commit pins that view
+to policy/manifest.yaml at F19_RT.record_commit.
 
-SUPERSEDED, KEPT: nothing was deleted at the 2026-10-24, 2026-11-09 and 2026-11-14 bakes. The seed-18 lineage (1_fb6k ..
-6_p2a_field, S1 s18), SH_T17 (stand_net/model_5000.pt), A-mask s17 (stand_net/model_4000.pt -- the fixed path sh_core
-and the stand campaign tests load), F19's student exports (f19_9_student/, F19_student), F19's stand nets
-(f19_stand_net/, SH_T4F19 + SN_T4F19), the rod-speed DR student exports (rsd_10_student/, RSD_student) and its stand
-nets (rsd_stand_net/, SH_RSD_TDR + SN_RSD_TDR) stay in ``policy/`` as ``superseded[].files``: present, sha-pinned,
-byte-identical to the files they were baked with, and their full records kept verbatim (equal to the manifest at
-``record_commit``). F19 and the rod-speed DR pairing (RSD) are recorded as superseded ``current`` entries (their stages
-stay live). W (superseded 2026-10-06) left the folder and stays recoverable from git history.
+SUPERSEDED, KEPT: nothing was deleted at the 2026-10-24, 2026-11-09, 2026-11-14 and 2026-11-30 bakes; every kept file
+(``superseded[].files``) is present, sha-pinned and byte-identical to the file it was baked with. W (superseded
+2026-10-06) left the folder and stays recoverable from git history.
 
-Untracked inputs (run dirs, stamps, the stand runs, the ONNX source dir, the videos) are read from this checkout or, in
+Untracked inputs (run dirs, stamps, the stand runs, the ONNX source dirs, the videos) are read from this checkout or, in
 a git worktree, from the main checkout; every test that needs one skips when it is on neither (CI's depth-1 checkout has
 none, and no history: the history checks skip naming the missing commits).
 """
@@ -173,6 +159,28 @@ def _tool():
 
 def _m() -> dict:
     return yaml.safe_load((POLICY / "manifest.yaml").read_text())
+
+
+#: the 2026-11-30 H19 bake moved the rough-terrain record (every block above) to `superseded:` VERBATIM -- the walker
+#: lineage F19_RT (stages f19_1_s1 .. rt_11_p3b_rough, baked / recipe / construction / obs_contract), RT_student (the
+#: rt_12_student block), SH_RT (the stand_network block) and SN_RT. Every check written for that record runs on this
+#: RECORD VIEW, rebuilt from those entries; test_record_view_is_the_manifest_at_record_commit pins it to the manifest as
+#: it stood (policy/manifest.yaml at F19_RT.record_commit).
+H19_SUP = ("F19_RT", "RT_student", "SH_RT", "SN_RT")
+
+
+def _rec(m: dict | None = None) -> dict:
+    """The superseded rough-terrain record as the manifest it was (every key the record checks read)."""
+    m = _m() if m is None else m
+    f = _sup(m, "F19_RT")
+    r = {k: copy.deepcopy(v) for k, v in m.items() if k != "stand_network"}
+    r.update(plant=f["plant_was"], current=f["current_was"], heads=dict(f["heads_were"]), baked=f["baked"],
+             recipe=f["recipe"], construction=copy.deepcopy(f["construction"]),
+             obs_contract=copy.deepcopy(f["obs_contract"]),
+             stages=copy.deepcopy([*f["stages"], _sup(m, "RT_student")["block"]]),
+             stand_network=copy.deepcopy(_sup(m, "SH_RT")["block"]),
+             superseded=[copy.deepcopy(e) for e in m["superseded"] if e["id"] not in H19_SUP])
+    return r
 
 
 def _json(p: Path) -> dict:
@@ -312,16 +320,17 @@ def _kind_env(rid: str) -> dict[str, str]:
 
 
 # ------------------------------------------------------------------------------ the lineage of record
-def test_manifest_and_files_are_consistent():
+def test_record_manifest_and_files_are_consistent():
     tool = _tool()
-    m = tool.load_manifest()
+    m = _rec()
     assert m["task"] == "crab_hex_omni_task" and m["plant"] == "A15+B" and m["seed"] == 19
+    # every record file is still present at its sha (kept in place); only the README is the live record's, not this one's
     problems = tool.check(m)
-    assert not problems, problems
+    assert problems == [f"{(POLICY / 'README.md').relative_to(REPO)}: stale (bundle_policy.py --sync)"], problems
 
 
-def test_stage_order_and_chain():
-    m = _m()
+def test_record_stage_order_and_chain():
+    m = _rec()
     assert [s["dir"] for s in m["stages"]] == STAGES
     assert [s["phase"] for s in m["stages"]] == ["1b"] + ["1a"] * 4 + ["2a"] * 6
     assert [s["stage"] for s in m["stages"]] == ["s1", "c4", "c5", "c6", "c6x", "p2a", "p3a", "p3b", "p3b_dr", "p3b_rt",
@@ -342,7 +351,7 @@ def test_stage_order_and_chain():
     assert not (set(STAGES) | {STAND_DIR}) & kept_dirs
 
 
-def test_stage_files_are_one_resume_chain():
+def test_record_stage_files_are_one_resume_chain():
     """Each F19 stage file is the checkpoint the next stage resumed from, read from the F19 driver's own tracked state
     (F19/state.json, whose candidates.yaml must still be the one the driver ran), at the manifest seed, with exactly the
     sha256 the deliverable record lists; TDR is the rod-speed DR campaign's run RSD_TDR_s19 resumed from the bundled T*
@@ -350,7 +359,7 @@ def test_stage_files_are_one_resume_chain():
     run RT_s19 resumed from the bundled TDR file (its run record) at model_29500 -- NOT the run's final file, the short
     arm's pre-registered pick (results/short_arm/selection.json), the policy the confirm gate read; the distill stage is
     the student the campaign distilled from c1 and selected (results/p2/sel.json, the distill run record)."""
-    m = _m()
+    m = _rec()
     dl = _deliverable()
     heads = dl["stage_heads_by_sha256"]
     st = _json(F19 / "state.json")
@@ -450,17 +459,17 @@ def test_stage_files_are_one_resume_chain():
     assert sel["candidates_by_sha"][stu["distill"]["selected"]]["sha256"] == stu["sha256"]
 
 
-def test_every_policy_file_is_tracked_and_nothing_else():
-    m = _m()
+def test_record_every_policy_file_is_tracked_and_nothing_else():
+    m = _rec()
     tracked = _tracked()
     rel = POLICY.relative_to(REPO)
     tool = _tool()
     expected = {f"{rel}/{f}" for f in tool.expected_files(m)}
     assert expected <= tracked, f"policy files not in git's index (git add them): {sorted(expected - tracked)}"
-    # a superseded file that LEFT must leave the index too, not only the folder (--sync stages only what it writes)
-    assert tracked <= expected, f"tracked files the manifest does not name (git rm them): {sorted(tracked - expected)}"
+    # the record's every file is still tracked and on disk (the H19 bake deleted nothing; the live check is
+    # test_every_policy_file_is_tracked_and_nothing_else)
     on_disk = {str(p.relative_to(REPO)) for p in POLICY.rglob("*") if p.is_file() and "__pycache__" not in p.parts}
-    assert on_disk == expected, sorted(on_disk ^ expected)
+    assert expected <= on_disk, sorted(expected - on_disk)
     assert len(expected) == 36
     # the superseded-but-kept files are expected, tracked and on disk; no student checkpoint is among them
     kept = {f"{rel}/{f['dir']}/{f['file']}" for e in m["superseded"] for f in e.get("files") or []}
@@ -478,11 +487,18 @@ def test_every_policy_file_is_tracked_and_nothing_else():
         assert not list((POLICY / d).glob("*.pt")), d
 
 
-def test_readme_is_generated_from_the_manifest():
+def test_record_readme_is_generated_from_the_manifest():
     tool = _tool()
-    m = tool.load_manifest()
-    assert (POLICY / "README.md").read_text() == tool.readme_text(m), "policy/README.md drifted: run bundle_policy.py --sync"
-    text = (POLICY / "README.md").read_text()
+    m = _rec()
+    # the record's README (policy/README.md at F19_RT.record_commit) is exactly what the tool renders from the record
+    # view (with the record's own follow-ups and asset text, which the H19 bake revised): the moved blocks are verbatim and the
+    # renderer is unchanged for a main-plant manifest
+    rc = _sup(_m(), "F19_RT")["record_commit"]
+    if not _missing_commits(rc):
+        old = yaml.safe_load(_git_blob(rc, str((POLICY / "manifest.yaml").relative_to(REPO))))
+        m["followups"], m["assets"] = old["followups"], old["assets"]
+        assert _git_blob(rc, str((POLICY / "README.md").relative_to(REPO))).decode() == tool.readme_text(m)
+    text = tool.readme_text(m)
     for s in m["stages"]:
         assert f"`{s['dir']}/`" in text and s["sha256"] in text
     for a in m.get("assets", []):
@@ -525,12 +541,12 @@ def test_readme_is_generated_from_the_manifest():
     assert f"**Current head:** [`{C1}/model_29500.pt`]" in text
 
 
-def test_rsi_bank_asset_is_the_bank_the_omni_presets_use():
+def test_record_rsi_bank_asset_is_the_bank_the_omni_presets_use():
     """The bundled RSI bank is byte-identical to the bank every KRABBY_OMNI_PHASE preset seeds resets from."""
     ph = _load(PKG / "config" / "crab_hex" / "crab_hex_omni_phases.py", "crab_hex_omni_phases_policy_test")
 
     tool = _tool()
-    m = tool.load_manifest()
+    m = _rec()
     banks = [a for a in m.get("assets", []) if a["file"].startswith("rsi_bank")]
     assert banks, "policy manifest declares no RSI bank asset"
     preset_bank = Path(ph.OMNI_BANK)
@@ -560,7 +576,7 @@ def test_rsi_bank_asset_is_the_bank_the_omni_presets_use():
     assert stu["distill"]["env_file"] in banks[0]["used_by"] and "KRABBY_RSI_FRAC=0" in banks[0]["used_by"]
 
 
-def test_obs_contract_current_head_is_clock_hidden():
+def test_record_obs_contract_current_head_is_clock_hidden():
     """c6x and every later head (the student included) trained with KRABBY_OMNI_CLOCK_HIDE=1; the earlier stages with the
     clock visible; the manifest's carried semantics cover exactly the driver's EVAL_CARRY set minus the body-only
     envelope keys (every head here is a WORLD-frame head), and every stage's full (STOCK) eval env is EXACTLY what the
@@ -569,7 +585,7 @@ def test_obs_contract_current_head_is_clock_hidden():
     p3b.env). The training-only rod-speed DR, rough-terrain and friction knobs are in no eval or play env and are not
     carried; c1's only overlay key in its eval env is the geometry, which a stock row sets to ring."""
     tool = _tool()
-    m = tool.load_manifest()
+    m = _rec()
     cur = tool.stage_by_dir(m, m["current"])
     assert str(cur["obs_contract"][HIDE]) == "1"
     assert tool.eval_env(m, cur)[HIDE] == "1"
@@ -621,14 +637,14 @@ def test_obs_contract_current_head_is_clock_hidden():
     assert envf == {"p3b.env"} and tool.eval_env(m, old) == _env_file(F19 / "envs/p3b.env")
 
 
-def test_kind_rows_contract_is_the_campaign_manifest():
+def test_record_kind_rows_contract_is_the_campaign_manifest():
     """The rough-terrain KIND rows' env (``obs_contract.kind_rows``, data only): this branch's code (the P2 pin), the
     campaign's frozen rt_kind_eval.env (= the stock eval env minus the geometry: 26 keys) + each row's block copied
     VERBATIM from the frozen manifests/scenarios_rt.yaml; the rows of record are exactly the bands every c1 / C1S gate and
     read row used (the confirm's G kinds + solved rows, the P2 read's T / T-reg / report kinds, the terrain videos);
     KRABBY_RT_FRICTION is in the gravel rows' block only, with c1's training value; the hazard text states the rule."""
     tool = _tool()
-    m = tool.load_manifest()
+    m = _rec()
     kr = m["obs_contract"]["kind_rows"]
     c1 = tool.stage_by_dir(m, C1)
     pin = _json(P2 / "pin.json")
@@ -667,14 +683,14 @@ def test_kind_rows_contract_is_the_campaign_manifest():
     assert "code_sha 89c1916b" in kr["what"] and "VERBATIM" in kr["what"] and FRICTION in kr["what"]
 
 
-def test_eval_stamps_are_the_stage_files_under_the_manifest_env():
+def test_record_eval_stamps_are_the_stage_files_under_the_manifest_env():
     """Every stage's eval stamps (untracked; this checkout or the main one, skipped when on neither) scored exactly the
     stage's file, under exactly the manifest's eval env, with the policy width 1149; the suite@1 stamp's per-category
     suite numbers are the manifest's; every obstacle row's per-seed completion is its stamp's; every recorded KIND row
     (c1's confirm rows and TDR's references, C1S's and c31000's P2 read rows) ran rt_kind_eval.env + its row block,
     KRABBY_RT_FRICTION on gravel only; c1's x0.7 L090 stress seeds are its confirm stamps'."""
     tool = _tool()
-    m = tool.load_manifest()
+    m = _rec()
     rp = _load(RUN_PHASES, "omni_run_phases_policy_stamp_test")
     seen = 0
     for s in m["stages"]:
@@ -745,7 +761,7 @@ def test_eval_stamps_are_the_stage_files_under_the_manifest_env():
         pytest.skip("no eval stamp of a stage on this machine (raw stamps are untracked)")
 
 
-def test_recipe_construction_is_what_every_stage_trained():
+def test_record_recipe_construction_is_what_every_stage_trained():
     """The manifest's runner-side construction block (and each stage's removal set) is in every RL stage's overlay,
     except the keys a stage declares in its own ``construction_delta`` -- which must be what that overlay trained and
     never a POLICY-structure knob; the F19 s1 .. p2a overlays are byte-identical to the superseded seed-18 lineage's
@@ -754,7 +770,7 @@ def test_recipe_construction_is_what_every_stage_trained():
     PLANNED_SET + the site mix (scripts/rt_machinery.py; its recorded and tracked env); the distill stage trained under
     c1's composed env (preset + plant + overlay + the rough-terrain keys + the DR without its ramp) minus exactly the
     student-runner-refused knobs (STD_PARAM / INIT_STD kept), as c31000 did under TDR's and F19's student under T*'s."""
-    m = _m()
+    m = _rec()
     con = m["construction"]
     assert con["ppo"]["KRABBY_STD_PARAM"] == m["obs_contract"]["eval_env"]["carry"]["KRABBY_STD_PARAM"]
     assert str(con["ppo"]["KRABBY_INIT_STD"]) == str(m["obs_contract"]["eval_env"]["carry"]["KRABBY_INIT_STD"])
@@ -842,7 +858,7 @@ def test_recipe_construction_is_what_every_stage_trained():
     assert old_st["distill"]["stripped"] == [k for k in refused if k in odenv] == st["distill"]["stripped"]
 
 
-def test_payload_and_field_stages_with_their_evals_of_record():
+def test_record_payload_and_field_stages_with_their_evals_of_record():
     """p2a: preset 2a on the teacher task, the wall field, the clock still removed; p3a / p3b / TDR / c1: the same + their
     payload knobs; the F19 curves and max_stable exactly as the tracked gate records say, TDR's as G1's nominal cells
     and c1's as the confirm's completion rows (180 kg read for neither); every obstacle row pooled consistently and equal
@@ -850,7 +866,7 @@ def test_payload_and_field_stages_with_their_evals_of_record():
     calibration; c1: the P2 stand re-pair's REFS(c1) calibration and the P2 selection's teacher rows); T* = p3b by the
     recorded rule; every stage FAST / FAST and its gate record's verdict and head sha as the manifest says; c1's confirm
     block is the confirm gate's (gates_fresh.json, HALT_R, overruled by the user); the student's selection and P2 read."""
-    m = _m()
+    m = _rec()
     st = {s["dir"]: s for s in m["stages"]}
     p2a = st["f19_6_p2a_field"]
     assert (p2a["task"], p2a["play_task"]) == ("Isaac-Crab-Hex-Omni-Teacher-v0", "Isaac-Crab-Hex-Omni-Walk-Play-v0")
@@ -1114,7 +1130,7 @@ def test_payload_and_field_stages_with_their_evals_of_record():
     assert rd["Tr"]["E"]["flags"] == [] and rr["E"].startswith("no flag")
 
 
-def test_distill_stage_is_the_student_with_its_exports():
+def test_record_distill_stage_is_the_student_with_its_exports():
     """rt_12_student: kind distill on the Student task, NOT bundled (its .pt is over GitHub's 100 MiB limit), cited by
     the selection record's sha256; its folder holds exactly the ONNX deploy export + io json, the parity-tested export's
     bytes (results/p2/onnx_PICK.json; the source dir is the P2 export dir in the main checkout, the run dir has no
@@ -1123,7 +1139,7 @@ def test_distill_stage_is_the_student_with_its_exports():
     (when on disk) is that sha, over the limit, and carries c1's weights bitwise; the export sources (when on disk) are
     the bundled bytes."""
     tool = _tool()
-    m = tool.load_manifest()
+    m = _rec()
     s = tool.stage_by_dir(m, STUDENT)
     assert (s["kind"], s["bundled"], s["task"], s["play_task"]) == (
         "distill", False, "Isaac-Crab-Hex-Omni-Student-v0", "Isaac-Crab-Hex-Omni-Student-Play-v0")
@@ -1192,7 +1208,7 @@ def test_distill_stage_is_the_student_with_its_exports():
     assert ck["iter"] == 34499 and {"depth_actor_state_dict", "depth_encoder_state_dict"} <= set(ck)
 
 
-def test_superseded_rsd_student_is_kept_with_its_exports():
+def test_record_superseded_rsd_student_is_kept_with_its_exports():
     """The superseded rod-speed DR student (superseded[RSD_student]): its block is the RSD-era distill stage (c31000,
     cited by the rod-speed DR selection's sha256, distilled from TDR -- still a live stage); its three kept files are
     that block's exports, the parity-tested export's bytes (that campaign's results/onnx_PICK.json); the io json is
@@ -1200,7 +1216,7 @@ def test_superseded_rsd_student_is_kept_with_its_exports():
     that campaign's records; it is the P2 read's reference (read.json); the run file (when on disk) carries TDR's
     weights."""
     tool = _tool()
-    m = tool.load_manifest()
+    m = _rec()
     e = _sup(m, "RSD_student")
     s = e["block"]
     tdr = tool.stage_by_dir(m, TDR)
@@ -1292,13 +1308,13 @@ def test_superseded_rsd_student_is_kept_with_its_exports():
     assert ck["iter"] == 31000
 
 
-def test_superseded_f19_student_is_kept_with_its_exports():
+def test_record_superseded_f19_student_is_kept_with_its_exports():
     """The superseded F19 student (superseded[F19_student]): its block is the F19-era distill stage (c28000, cited by the
     deliverable's sha256, distilled from T*); its three kept files are that block's exports, byte-identical to Task 4's
     tracked keep-set copies (bundle.yaml extra heads); the io json is the 1149-wide, 4-camera, clip-1.0 contract; the
     selection record is F19's gate; the run file (when on disk) is that sha and carries T*'s weights."""
     tool = _tool()
-    m = tool.load_manifest()
+    m = _rec()
     e = _sup(m, "F19_student")
     s = e["block"]
     dl = _deliverable()
@@ -1350,11 +1366,11 @@ def test_superseded_f19_student_is_kept_with_its_exports():
     assert ck["iter"] == 28000
 
 
-def test_c1_source_is_the_bundled_file_and_a_fine_tune_of_tdr():
+def test_record_c1_source_is_the_bundled_file_and_a_fine_tune_of_tdr():
     """The c1 source run file (untracked; in both checkouts since the run dir's hard link) is byte-identical to the
     bundled copy; the bundled c1 differs from TDR in every policy weight (a real fine-tune) with the same keys / shapes."""
     tool = _tool()
-    m = tool.load_manifest()
+    m = _rec()
     c1, tdr = tool.stage_by_dir(m, C1), tool.stage_by_dir(m, TDR)
     p = tool.stage_path(c1)
     assert tool.sha256_of(p) == c1["sha256"] and p.stat().st_size <= tool.MAX_FILE_BYTES
@@ -1371,22 +1387,24 @@ def test_c1_source_is_the_bundled_file_and_a_fine_tune_of_tdr():
     assert tool.sha256_of(src) == c1["sha256"]
 
 
-def test_bundle_policy_check_is_clean():
-    out = subprocess.run([sys.executable, str(TOOL), "--check"], cwd=REPO, capture_output=True, text=True)
-    assert out.returncode == 0, out.stdout + out.stderr
-    assert f"1 cited, not bundled: {STUDENT}" in out.stdout and "+ 18 kept superseded files" in out.stdout
-    assert "11 stages" in out.stdout
-    assert f"stand network {STAND_DIR}" in out.stdout and f"current {C1}: OK" in out.stdout
+def test_record_bundle_policy_check_is_clean():
+    """The record view passes the tool's file check (every file present at its sha, no stray checkpoint) apart from
+    the README, which renders the live record; its shape is the record's --check line."""
+    tool = _tool()
+    m = _rec()
+    assert tool.check(m) == [f"{(POLICY / 'README.md').relative_to(REPO)}: stale (bundle_policy.py --sync)"]
+    assert len(m["stages"]) == 11 and [s["dir"] for s in m["stages"] if not tool.is_bundled(s)] == [STUDENT]
+    assert len(tool.kept_files(m)) == 18 and m["stand_network"]["dir"] == STAND_DIR and m["current"] == C1
 
 
 # ------------------------------------------------------------------------------ superseded heads (kept / left)
-def test_superseded_heads_are_recorded_and_recoverable():
+def test_record_superseded_heads_are_recorded_and_recoverable():
     """W left policy/ at the 2026-10-06 bake and is recoverable, byte-exact, from the commit the manifest names. Nothing
     left at the 2026-10-24, the 2026-11-09 or the 2026-11-14 bake: every kept file (the seed-18 lineage, SH_T17, A-mask
     s17, F19's student exports, SH_T4F19, SN_T4F19, c31000's exports, SH_RSD_TDR, SN_RSD_TDR) is present with its
     recorded sha, byte-identical to the file it was baked / adopted with, and its record is the manifest at
     record_commit verbatim (F19: the manifest before the 2026-11-09 bake; RSD: the manifest before this bake)."""
-    m = _m()
+    m = _rec()
     tool = _tool()
     sups = m.get("superseded") or []
     assert [s["id"] for s in sups] == ["W", "SN_Amask_s17", "S1_s18", "SH_T17", "F19", "F19_student", "SH_T4F19",
@@ -1527,7 +1545,7 @@ def test_superseded_heads_are_recorded_and_recoverable():
             assert (n["headline"], n.get("levers")) == (o["headline"], o.get("levers")), k
 
 
-def test_kept_superseded_paths_stay_valid_for_their_users():
+def test_record_kept_superseded_paths_stay_valid_for_their_users():
     """The fixed paths other code names keep resolving to the same bytes: sh_core's warm-start pin (A-mask s17 at
     stand_net/model_4000.pt), the Task 4 pipeline's bundled_s1 (6_p2a_field) and its lock, p2_read's lookup of the
     seed-18 c6x categories by sha (now under superseded S1_s18), the dose smokes' superseded-W resolution, the DR
@@ -1536,7 +1554,7 @@ def test_kept_superseded_paths_stay_valid_for_their_users():
     TDR (the live rsd_9 file, rt_machinery.TDR_CK) and P2's ONNX export check (p2_onnx.py: the kept rsd_10_student io
     json and graphs, c31000's sha)."""
     tool = _tool()
-    m = tool.load_manifest()
+    m = _rec()
     core = _load_nobc(SH_CORE, "sh_core_policy_kept_test")
     assert Path(core.STAND_NET_CKPT).resolve() == AMASK_KEPT.resolve()
     assert core.STAND_NET_SHA256 == tool.sha256_of(AMASK_KEPT) == _sup(m, "SN_Amask_s17")["files"][0]["sha256"]
@@ -1597,12 +1615,12 @@ def test_kept_superseded_paths_stay_valid_for_their_users():
         assert s in head, s
 
 
-def test_rsd_lib_manifest_student_sha_falls_back_to_the_superseded_f19_student_block():
+def test_record_rsd_lib_manifest_student_sha_falls_back_to_the_superseded_f19_student_block():
     """c28000 is no stage of the manifest: rsd_lib.manifest_student_sha reads its sha from the superseded F19_student
     block (manifest only, no run file, so this runs on CI too). rsd_lib is loaded as a private instance and the process
     state it touches (sys.dont_write_bytecode, the shared 'tp_lib' module) is restored."""
     pytest.importorskip("numpy")
-    m = _m()
+    m = _rec()
     assert not [s for s in m["stages"] if s["dir"] in (OLD_STUDENT, RSD_STUDENT)]
     blk = _sup(m, "F19_student")["block"]
     saved = (sys.dont_write_bytecode, sys.modules.get("tp_lib"))
@@ -1620,11 +1638,11 @@ def test_rsd_lib_manifest_student_sha_falls_back_to_the_superseded_f19_student_b
             sys.modules["tp_lib"] = saved[1]
 
 
-def test_superseded_sh_t17_block_still_matches_its_campaign_reads():
+def test_record_superseded_sh_t17_block_still_matches_its_campaign_reads():
     """The kept SH_T17 record (superseded[SH_T17].block): its K1-K6 table is still the stand-height campaign's reads
     (head_SH_T{18,16,17}.json, step4b_read.json), its checkpoint (the kept stand_net/model_5000.pt) is the height net
     trained beside the kept S1 s18 (6_p2a_field) and warm-started from the kept A-mask s17."""
-    m = _m()
+    m = _rec()
     blk = _sup(m, "SH_T17")["block"]
     gt = blk["evals"]["gate_table"]
     step4b = _json(SH_CAMPAIGN / "step4b_read.json")
@@ -1681,12 +1699,12 @@ def _family_line(counts: dict) -> str:
     return ", ".join(f"{a} / {b}" for a, b in (counts[k] for k in ("G1", "G2", "G3", "G4", "G5")))
 
 
-def test_stand_network_file_is_bundled_with_the_manifest_sha():
+def test_record_stand_network_file_is_bundled_with_the_manifest_sha():
     """The adopted SH_RT file sits in its own folder (not a stage / asset / kept dir) with the manifest sha (the
     campaign's head record and gate name the same), beside the walking head of record c1 it was trained and gated with;
     the folder holds exactly it and its warm-start ancestor; no stand decision was needed (no gates/sh_decision.json)."""
     tool = _tool()
-    m = tool.load_manifest()
+    m = _rec()
     sn = _stand(m)
     assert (sn["dir"], sn["file"]) == (STAND_DIR, "model_5000.pt")
     assert (sn["id"], sn["arm"], sn["stand_mask"], sn["training_seed"], sn["iterations"]) == (
@@ -1721,7 +1739,7 @@ def test_stand_network_file_is_bundled_with_the_manifest_sha():
     assert args[args.index("--warm-start") + 1].endswith("/" + sn["warm_start"]["source"])
 
 
-def test_superseded_sh_rsd_tdr_is_kept_with_its_ancestor():
+def test_record_superseded_sh_rsd_tdr_is_kept_with_its_ancestor():
     """The superseded rod-speed DR stand nets (superseded[SH_RSD_TDR] / [SN_RSD_TDR]): their kept files in
     rsd_stand_net/ are that campaign's stand heads (results/stand/sh_head.json / sn_head.json, its gates); SH_RSD_TDR's
     block pins TDR (still a live stage) as its walker and SN_RSD_TDR as its warm start, whose SN gate HALTed on the four
@@ -1729,7 +1747,7 @@ def test_superseded_sh_rsd_tdr_is_kept_with_its_ancestor():
     counts its block states; its K4 HALT was accepted and disclosed by the user (gates/sh_decision.json); its walker
     override is TDR's; the checkpoints (when torch is there) were trained beside TDR."""
     tool = _tool()
-    m = tool.load_manifest()
+    m = _rec()
     sh, sn_old = _sup(m, "SH_RSD_TDR"), _sup(m, "SN_RSD_TDR")
     blk = sh["block"]
     tdr = tool.stage_by_dir(m, TDR)
@@ -1795,13 +1813,13 @@ def test_superseded_sh_rsd_tdr_is_kept_with_its_ancestor():
                    for k in t["estimator_state_dict"])
 
 
-def test_superseded_sh_t4f19_is_kept_with_its_ancestor():
+def test_record_superseded_sh_t4f19_is_kept_with_its_ancestor():
     """The superseded F19 stand nets (superseded[SH_T4F19] / [SN_T4F19]): their kept files in f19_stand_net/ are the
     deliverable's stand heads, byte-identical to Task 4's tracked keep-set copies; SH_T4F19's block pins T* (still a
     live stage) as its walker and SN_T4F19 as its warm start, whose gate passed (F19/gates/sn.json) with the per-family
     counts its block states; its walker override is T*'s; the checkpoint (when torch is there) was trained beside T*."""
     tool = _tool()
-    m = tool.load_manifest()
+    m = _rec()
     sh, sn_old = _sup(m, "SH_T4F19"), _sup(m, "SN_T4F19")
     blk = sh["block"]
     dl = _deliverable()
@@ -1834,9 +1852,9 @@ def test_superseded_sh_t4f19_is_kept_with_its_ancestor():
     assert (info["seed"], info["stand_mask"], info["residual_deadband"]) == (19, 1, 0.25)
 
 
-def test_expected_files_include_the_stand_network():
+def test_record_expected_files_include_the_stand_network():
     tool = _tool()
-    m = tool.load_manifest()
+    m = _rec()
     files = tool.expected_files(m)
     # the stand network of record AND its bundled warm-start ancestor; every superseded stand file stays expected
     new = {f"{STAND_DIR}/model_5000.pt", f"{STAND_DIR}/model_4000.pt"}
@@ -1858,10 +1876,10 @@ def test_expected_files_include_the_stand_network():
         S18_STAGES, _sup(m, "S1_s18")["stages"])}
 
 
-def test_stand_network_source_is_the_bundled_file():
+def test_record_stand_network_source_is_the_bundled_file():
     """The source run files (untracked; this checkout or the main one) are byte-identical to the bundled copies."""
     tool = _tool()
-    m = tool.load_manifest()
+    m = _rec()
     sn = _stand(m)
     for f in tool.stand_files(sn):
         src = _local(f["source"])
@@ -1870,7 +1888,7 @@ def test_stand_network_source_is_the_bundled_file():
         assert tool.sha256_of(src) == f["sha256"] == tool.sha256_of(f["path"])
 
 
-def test_stand_warm_start_is_the_ancestor_sh_rt_records():
+def test_record_stand_warm_start_is_the_ancestor_sh_rt_records():
     """The bundled warm start (``stand_network.warm_start``, same folder) is the file SH_RT was warm-started from: its
     sha256 equals SH_RT's checkpoint ``infos.sh_dagger.warm_start`` / ``warm_start_cli`` (which name its source run) and
     the campaign's SN head record; it is itself the stand net trained beside c1, whose SN gate HALTed on the four G5
@@ -1879,7 +1897,7 @@ def test_stand_warm_start_is_the_ancestor_sh_rt_records():
     (G1-G5 from gates/sn.json), and whose estimator is c1's; sh_core's own pinned default warm start stays the kept A-mask
     s17 file."""
     tool = _tool()
-    m = tool.load_manifest()
+    m = _rec()
     sn = _stand(m)
     ws = sn["warm_start"]
     head = _json(RTS / "sn_head.json")
@@ -1932,7 +1950,7 @@ def test_stand_warm_start_is_the_ancestor_sh_rt_records():
     assert all(torch.equal(wck["estimator_state_dict"][k], t["estimator_state_dict"][k]) for k in t["estimator_state_dict"])
 
 
-def test_stand_network_checkpoint_is_the_height_net_beside_the_walker():
+def test_record_stand_network_checkpoint_is_the_height_net_beside_the_walker():
     """infos.sh_dagger (and the predecessor's infos.sn_dagger block): mask 1 as the manifest says, trained beside the
     walking stage the block names (s1_sha256 == c1's sha), with R's validated constants, the trainer flags of record
     (deadband 0.25 in the loop, the trim branch at the saturated label), warm-started from the bundled SN_RT, under the
@@ -1940,7 +1958,7 @@ def test_stand_network_checkpoint_is_the_height_net_beside_the_walker():
     checkpoint and the estimator is c1's, bitwise."""
     torch = pytest.importorskip("torch")
     tool = _tool()
-    m = tool.load_manifest()
+    m = _rec()
     sn = _stand(m)
     w = tool.stage_by_dir(m, sn["walker"]["stage"])
     assert w["dir"] == C1
@@ -1992,7 +2010,7 @@ def test_stand_network_checkpoint_is_the_height_net_beside_the_walker():
     assert "std_raw" in a and "std" not in a          # soft std, as the walker (KRABBY_STD_PARAM=soft)
 
 
-def test_stand_network_contract_is_the_campaign_core():
+def test_record_stand_network_contract_is_the_campaign_core():
     """Every number of deployment.constants is the stand-height campaign's sh_core (the ONE implementation the trainer,
     the launcher, the table test and the recorder import) and identical to the superseded SH_RSD_TDR, SH_T4F19 and SH_T17
     contracts' (the same recipe on a new walker); the contract text differs from SH_RSD_TDR's only in the walker-specific
@@ -2001,7 +2019,7 @@ def test_stand_network_contract_is_the_campaign_core():
     posture; column 15 = 0 at 1.064."""
     torch = pytest.importorskip("torch")
     tool = _tool()
-    m = tool.load_manifest()
+    m = _rec()
     sn = _stand(m)
     dep = sn["deployment"]
     c = dep["constants"]
@@ -2066,7 +2084,7 @@ def test_stand_network_contract_is_the_campaign_core():
         assert dep.get(k), k
 
 
-def test_stand_network_routing_env_is_the_walkers():
+def test_record_stand_network_routing_env_is_the_walkers():
     """Both networks run in one process under c1's carry env (= TDR's = T*'s): the block's env_required is exactly the
     walker's carry values, its env_off knobs are off there, the launcher's D5 rule (sn_common.env_reasons) accepts that
     env, which is T*'s tracked F19 eval env (and, when on disk, the env of every SH_RT height stamp); the walker override
@@ -2074,7 +2092,7 @@ def test_stand_network_routing_env_is_the_walkers():
     REFS_RT_6d1f29be) and parses under sn_dagger_spec; every script the commands name exists; a re-run uses fresh names,
     the trained deadband, mask 1 and the bundled file."""
     tool = _tool()
-    m = tool.load_manifest()
+    m = _rec()
     sn = _stand(m)
     w = tool.stage_by_dir(m, sn["walker"]["stage"])
     assert w["dir"] == C1
@@ -2121,7 +2139,7 @@ def test_stand_network_routing_env_is_the_walkers():
     spec_mod = _load_nobc(SN_SPEC, "sn_dagger_spec_policy_test")
     parsed = spec_mod.walker_spec_override({"SN_WALKER_SPEC": json.dumps(here, sort_keys=True)})
     assert parsed["S1_SHA256"] == w["sha256"] and parsed["REFS_NAME"] == "REFS_RT_6d1f29be"
-    text = (POLICY / "README.md").read_text()
+    text = tool.readme_text(m)
     # the README's exports, run as written from parkour/ (bash), give exactly the resolved values at run time -- the
     # absolute paths every consumer requires (sn_dagger_spec refuses a relative one), this checkout's, not the writer's
     exports = [ln for ln in text.splitlines() if ln.startswith(("export SN_WALKER_", "export P2_REANCHOR="))]
@@ -2183,13 +2201,13 @@ def _check_videos(videos: dict, sn: dict, w: dict, head: dict, src_ck: str | Non
     return seen
 
 
-def test_stand_network_videos_ran_the_bundled_pair():
+def test_record_stand_network_videos_ran_the_bundled_pair():
     """This bake's walker + stand mix videos (untracked, P2 step 10 in the main checkout; skipped when absent): each
     sanity record names c1 and SH_RT by sha (recorded from the source files, whose shas are the bundled ones), mask 1,
     the trained deadband, the restore armed, no fall, the validator's pass, the terrain its name says, and the adopted
     head's hraise@1 stamp as its reference row; the stand block cites both."""
     tool = _tool()
-    m = tool.load_manifest()
+    m = _rec()
     sn = _stand(m)
     w = tool.stage_by_dir(m, sn["walker"]["stage"])
     head = next(h for h in sn["evals"]["heads"] if h.get("adopted"))
@@ -2201,11 +2219,11 @@ def test_stand_network_videos_ran_the_bundled_pair():
         pytest.skip("the bake's stand mix videos are not on this machine (videos are untracked)")
 
 
-def test_superseded_sh_rsd_tdr_videos_ran_its_pair():
+def test_record_superseded_sh_rsd_tdr_videos_ran_its_pair():
     """The superseded rod-speed DR bake's mix videos (untracked; skipped when absent) ran TDR + SH_RSD_TDR, as its kept
     block says."""
     tool = _tool()
-    m = tool.load_manifest()
+    m = _rec()
     blk = _sup(m, "SH_RSD_TDR")["block"]
     w = tool.stage_by_dir(m, blk["walker"]["stage"])
     assert w["dir"] == TDR
@@ -2354,7 +2372,7 @@ def _gate_counts(g: dict) -> dict:
     return {K: f"{a} / {b}" for K, (a, b) in counts.items()}
 
 
-def test_stand_network_gate_table_matches_the_campaign_reads():
+def test_record_stand_network_gate_table_matches_the_campaign_reads():
     """Every cell of the manifest's K1-K6 table is its read at the manifest's rounding: the re-anchored and the original
     reads beside c1 (results/p2/stand/sh_lazy_rh_read.json / sh_read.json), the superseded SH_RSD_TDR's beside TDR (the
     rod-speed DR campaign's results/stand/sh_lazy_rh_read.json) and R_h beside S1 (head_SH_T17.json); the lines name the
@@ -2364,7 +2382,7 @@ def test_stand_network_gate_table_matches_the_campaign_reads():
     101 lines, exactly the ids sh_reanchor.json covers (4 body-height on R / HOLD, 3 K6 on the lazy R_h control),
     nothing remaining and no K4 line failed (no sh_decision.json); the head's stamps are the ones the re-anchored read
     used."""
-    m = _m()
+    m = _rec()
     sn = _stand(m)
     ev = sn["evals"]
     gt = ev["gate_table"]
@@ -2431,13 +2449,13 @@ def test_stand_network_gate_table_matches_the_campaign_reads():
         assert f"{txt} STOOD {pair}" in sn["deployment"]["scope"] or f"{txt} {pair}" in sn["deployment"]["scope"], cell
 
 
-def test_superseded_sh_rsd_tdr_block_still_matches_its_campaign_reads():
+def test_record_superseded_sh_rsd_tdr_block_still_matches_its_campaign_reads():
     """The kept SH_RSD_TDR record (superseded[SH_RSD_TDR].block): its K1-K6 table is still the rod-speed DR stand reads
     (results/stand/sh_lazy_rh_read.json / sh_read.json), the superseded SH_T4F19's (F19/stand/sh_lazy_rh_read.json) and
     R_h beside S1 (head_SH_T17.json); both reads list exactly the two K5-control INVALID mismatches; its pipeline gate
     (results/stand/gates/sh.json) HALTed on 12 of 101 lines = 10 re-anchored (4 body-height on R / HOLD, 6 K6 on the lazy
     R_h control) + 2 K4 lines accepted and disclosed by the user (gates/sh_decision.json, 18:10 "Accept and disclose")."""
-    m = _m()
+    m = _rec()
     blk = _sup(m, "SH_RSD_TDR")["block"]
     ev = blk["evals"]
     reads = _rsd_sh_reads()
@@ -2499,12 +2517,12 @@ def test_superseded_sh_rsd_tdr_block_still_matches_its_campaign_reads():
             assert rd[f"es{k}"][row]["stamp"].endswith(adopted[0]["stamps"][f"{row}@{k}"]), (row, k)
 
 
-def test_superseded_sh_t4f19_block_still_matches_its_campaign_reads():
+def test_record_superseded_sh_t4f19_block_still_matches_its_campaign_reads():
     """The kept SH_T4F19 record (superseded[SH_T4F19].block): its K1-K6 table is still the F19 stand reads
     (F19/stand/sh_lazy_rh_read.json / sh_read.json) and the superseded SH_T17's (head_SH_T17.json); its re-anchored read
     failed only the K5 identity, its original read K4 / K5 / K6; its pipeline gate (F19/gates/sh.json) HALTed on one K6
     line, an accepted halt of the F19 deliverable."""
-    m = _m()
+    m = _rec()
     blk = _sup(m, "SH_T4F19")["block"]
     ev = blk["evals"]
     reads = _f19_sh_reads()
@@ -2527,12 +2545,11 @@ def test_superseded_sh_t4f19_block_still_matches_its_campaign_reads():
     assert "sh" in {h["stage"] for h in _deliverable()["accepted_halts"]}
 
 
-def test_readme_has_the_stand_network_section():
+def test_record_readme_has_the_stand_network_section():
     tool = _tool()
-    m = tool.load_manifest()
+    m = _rec()
     sn = _stand(m)
-    text = (POLICY / "README.md").read_text()
-    assert text == tool.readme_text(m)
+    text = tool.readme_text(m)
     path = f"{sn['dir']}/{sn['file']}"
     assert "## Stand network of record" in text and "### Deployment contract (as evaluated)" in text
     assert f"**Stand network of record:** [`{path}`]({path})" in text
@@ -2575,7 +2592,7 @@ def test_readme_has_the_stand_network_section():
         assert f"### `{f}` --" in text
 
 
-def test_bake_disclosures_are_recorded():
+def test_record_bake_disclosures_are_recorded():
     """The bake's disclosures (BAKE_PLAN section 3 item 6) are in the manifest, each number read from its record: the
     USER_DECIDES read (T PARTIAL: ledge_down +0.171, slopes +0.094 under the 0.10 floor; T-reg ledge_up -0.055 against
     0.05; Tr diag es9 over by 0.00076; N PASS; no E flag); the R-tracking overrule at HALT_R (17:25 "A": back fails es5 /
@@ -2586,7 +2603,7 @@ def test_bake_disclosures_are_recorded():
     camera use UNVERIFIED; and the pins / merge state (this branch's code_sha 89c1916b / eval_sha 9fe964d7; main's
     de3772e2 / cd5ae167; the merge prep of 2026-11-15: origin/main b99b9232 merged in at 87cbbdec, the Task 4 relock
     at code 89c1916b / eval cd5ae167, no re-read)."""
-    m = _m()
+    m = _rec()
     sn = _stand(m)
     c1, stu = _stage(m, C1), _stage(m, STUDENT)
     fu = {f["id"]: f for f in m["followups"]}
@@ -2722,7 +2739,7 @@ def test_bake_disclosures_are_recorded():
     assert "c31000" in fu["camera_use_unverified"]["detail"]
 
 
-def test_pins_are_the_campaign_pin_and_the_bake_touches_no_pinned_path():
+def test_record_pins_are_the_campaign_pin_and_the_bake_touches_no_pinned_path():
     """Every c1 / C1S / stand record names this branch's pin (code_sha 89c1916b / eval_sha 9fe964d7: results/pin.json =
     results/p2/pin.json = the run's PF1 = the distill / selection / read / stand records); no policy file of this bake,
     nor this test file, is in Task 4's lock or under the code / eval pathspecs (read from run_candidates.py's source), so
@@ -2743,7 +2760,7 @@ def test_pins_are_the_campaign_pin_and_the_bake_touches_no_pinned_path():
     assert (gf["guards"]["pin"]["code_sha"], gf["guards"]["pin"]["eval_sha"]) == want and gf["guards"]["pin"]["ok"]
     for k, cs in _json(RTS / "walker_spec.json")["code_state"].items():
         assert (cs["code_sha"], cs["eval_sha"], cs["dirty"]) == (*want, False), k
-    m = _m()
+    m = _rec()
     assert m["obs_contract"]["kind_rows"]["code_sha"] == want[0]
     # nothing this bake writes is hash-pinned: the Task 4 lock lists only the kept 6_p2a_field / stand_net files
     lock = _json(T4 / "pipeline.lock.json")
@@ -2760,11 +2777,11 @@ def test_pins_are_the_campaign_pin_and_the_bake_touches_no_pinned_path():
         assert not [s for s in specs if rel == s or rel.startswith(s + "/")], rel
 
 
-def test_user_decisions_are_quoted_from_the_charter():
+def test_record_user_decisions_are_quoted_from_the_charter():
     """The user's words the manifest records (baked / adoption) are quoted verbatim from the campaign's CHARTER; the
     bake's own answer, "Yes, bake", is the button answering BAKE_PLAN's question (the CHARTER's BAKE DONE entry, once
     written, must carry the same words)."""
-    m = _m()
+    m = _rec()
     charter = (RT / "CHARTER.md").read_text()
     quotes = ["Approve, start step 0", "Plan short arm", "Audit, up to 2 passes", "Approve + es2 suite", "A",
               "accept the defaults and audit", "Accept as is"]
@@ -2782,7 +2799,7 @@ def test_user_decisions_are_quoted_from_the_charter():
         "the CHARTER's BAKE DONE entry must quote the user's answer, its time and the question"
 
 
-def test_bake_cites_commit_a_records():
+def test_record_bake_cites_commit_a_records():
     """The records this bake cites are the rough-terrain campaign's commit A (21b5063f) byte for byte: the stand
     re-pair's head / gate / re-anchor / read records, the walker spec, and the selection / read / export records."""
     rels = ["results/p2/stand/sh_head.json", "results/p2/stand/sn_head.json", "results/p2/stand/walker_spec.json",
@@ -2804,11 +2821,17 @@ def test_bake_cites_commit_a_records():
     assert _git_blob(RT_RECORD_COMMIT, f"{base}/BAKE_PLAN.md")
 
 
-def test_followups_track_the_new_head():
+def test_record_followups_track_the_new_head():
     """Every follow-up carried over is revised for the rough-terrain bake (2026-11-14) and keeps the schema (and its
     earlier revisions); the stand ones name SH_RT; the five new ones (loose ground, the flat-tracking costs, the ledge_up
-    regress, the walk-stop settle, the merge relock) exist and cite tracked evidence."""
-    m = _m()
+    regress, the walk-stop settle, the merge relock) exist and cite tracked evidence. Read on the record's own
+    follow-ups (policy/manifest.yaml at F19_RT.record_commit; the H19 bake revised five and added five,
+    test_followups_track_the_new_head)."""
+    m = _rec()
+    rc = _sup(_m(), "F19_RT")["record_commit"]
+    if _missing_commits(rc):
+        pytest.skip(f"no history for the record commit {rc[:8]} (shallow clone)")
+    m["followups"] = yaml.safe_load(_git_blob(rc, str((POLICY / "manifest.yaml").relative_to(REPO))))["followups"]
     fu = {f["id"]: f for f in m["followups"]}
     carried_f19 = ("move_turn", "c0_side_first_n1", "action_jitter", "phase2_clock_free", "stand_march",
                    "stand_switch_keying", "stand_trim_underfit", "two_network_export", "stand_ground_getup",
@@ -2858,11 +2881,11 @@ def test_followups_track_the_new_head():
     assert f"{lu['new']:.3f} vs {lu['tdr']:.3f} ({lu['diff']:.3f}" in fu["ledge_up_regress"]["detail"]
 
 
-def test_readme_without_the_stand_network_is_unchanged():
+def test_record_readme_without_the_stand_network_is_unchanged():
     """The stand section is purely additive: a manifest without the block renders the same README minus the new
     section, its header line and its maintenance bullet; only the heads line changes (it gains `stand`)."""
     tool = _tool()
-    m = tool.load_manifest()
+    m = _rec()
     bare = copy.deepcopy(m)
     del bare["stand_network"]
     bare["heads"].pop("stand")
@@ -2880,10 +2903,10 @@ def test_readme_without_the_stand_network_is_unchanged():
     assert heads_new == [heads_old[0][:-1] + f", stand [`{STAND_DIR}/`]({STAND_DIR}/) (`model_5000.pt`)."]
 
 
-def test_readme_without_the_superseded_files_is_unchanged():
+def test_record_readme_without_the_superseded_files_is_unchanged():
     """The superseded-kept section is purely additive too: without `files:` the README loses that section only."""
     tool = _tool()
-    m = tool.load_manifest()
+    m = _rec()
     bare = copy.deepcopy(m)
     for e in bare["superseded"]:
         e.pop("files", None)
@@ -2898,7 +2921,7 @@ def test_readme_without_the_superseded_files_is_unchanged():
 
 # ------------------------------------------------------------------------------ the tool's validation and checks
 def _mutated_manifest(tmp_path: Path, mutate) -> Path:
-    m = _m()
+    m = _rec()
     mutate(m)
     p = tmp_path / "manifest.yaml"
     p.write_text(yaml.safe_dump(m, sort_keys=False))
@@ -2994,13 +3017,13 @@ def _st(m, d):
     (lambda m: _sup(m, "RSD_student").update(files=[]), "files must be a non-empty list"),
     (lambda m: m["superseded"].append({"files": []}), "mapping with an id"),
 ])
-def test_manifest_is_validated(tmp_path, mutate, why):
+def test_record_manifest_is_validated(tmp_path, mutate, why):
     tool = _tool()
     with pytest.raises(SystemExit, match=re.escape(why)):
         tool.load_manifest(_mutated_manifest(tmp_path, mutate))
 
 
-def test_stand_env_values_render_checkout_independent():
+def test_record_stand_env_values_render_checkout_independent():
     """``evaluate.env`` -> ``export K=<word>`` run from parkour/: a ``$REPO/`` path becomes ``"$PWD/..."``, a mapping
     its sort_keys JSON with each such path spliced in double quotes, anything else single-quoted as is."""
     tool = _tool()
@@ -3041,11 +3064,11 @@ def _kept_set(m: dict) -> set[str]:
         f"{RSD_STAND}/model_5000.pt", f"{RSD_STAND}/model_4000.pt"}
 
 
-def test_check_flags_problems_in_kept_and_distill_folders(tmp_path):
+def test_record_check_flags_problems_in_kept_and_distill_folders(tmp_path):
     """--check on a sandbox copy: clean as is; flags a missing kept file, a stray checkpoint beside kept files, the
     student checkpoint dropped into its (unbundled) folder, a wrong sha on a kept file and a stale README."""
     tool = _load(TOOL, "bundle_policy_omni_sandbox")
-    m = tool.load_manifest()
+    m = _rec()
     pol = _sandbox(tmp_path, tool, m)
     assert tool.check(m) == []
     (pol / "stand_net" / "model_4000.pt").unlink()
@@ -3069,7 +3092,7 @@ def test_check_flags_problems_in_kept_and_distill_folders(tmp_path):
     assert "README.md: stale" in probs
 
 
-def test_sync_refuses_a_file_over_the_per_file_limit(tmp_path):
+def test_record_sync_refuses_a_file_over_the_per_file_limit(tmp_path):
     """--sync never bundles a file over GitHub's 100 MiB limit (a sparse 101 MiB source is refused before hashing)."""
     tool = _load(TOOL, "bundle_policy_omni_limit")
     big = tmp_path / "big.pt"
@@ -3081,9 +3104,9 @@ def test_sync_refuses_a_file_over_the_per_file_limit(tmp_path):
     assert not (tmp_path / "policy").exists()
 
 
-def test_sync_verifies_kept_files_and_never_touches_them(tmp_path):
+def test_record_sync_verifies_kept_files_and_never_touches_them(tmp_path):
     tool = _load(TOOL, "bundle_policy_omni_kept")
-    m = tool.load_manifest()
+    m = _rec()
     _sandbox(tmp_path, tool, m)
     kept = tool.kept_files(m)
     assert {f"{k['dir']}/{k['file']}" for k in kept} == _kept_set(m) and len(kept) == 18
@@ -3096,3 +3119,662 @@ def test_sync_verifies_kept_files_and_never_touches_them(tmp_path):
         (tool.POLICY / d / "model_5000.pt").unlink()
         with pytest.raises(SystemExit, match="never recreates a superseded file"):
             tool._verify_kept(next(k for k in kept if k["dir"] == d and k["file"] == "model_5000.pt"))
+
+
+# ==============================================================================================================
+# THE POLICY OF RECORD SINCE THE 2026-11-30 BAKE: H19 on the measured-leg plant A15+B_hw1124 (live checks). Every check
+# above is the superseded rough-terrain record's (`test_record_*`, on the record view); each has a live counterpart here.
+# ==============================================================================================================
+HW = PKG / "experiments" / "2026-11-25_hw1124_full_retrain"
+HWREL = "experiments/2026-11-25_hw1124_full_retrain"
+HWR = HW / "results" / "H19"
+HWS = HWR / "stand" / "main"
+PLANT_HW = "A15+B_hw1124"
+H19_STAGES = ["h19_1_s1", "h19_2_c4", "h19_3_c5", "h19_4_c6", "h19_5_c6x_clockfree", "h19_6_p2a_field",
+              "h19_7_p3a_payload90", "h19_8_p3b_payload180", "h19_9_p3c_payload270"]
+H19_ID = dict(zip(H19_STAGES, ["s1", "c4", "c5", "c6", "c6x", "p2a", "p3a", "p3b", "p3c"]))
+H19_XID = dict(zip(H19_STAGES, [f"X0{i}" for i in range(1, 10)]))
+H_TSTAR, H_TDR, H_STUDENT, H_STAND = "h19_9_p3c_payload270", "h19_10_p3c_rodspeed_dr", "h19_11_student", "h19_stand_net"
+H_LIVE = [*H19_STAGES, H_TDR, H_STUDENT]
+H_HIDDEN = set(H_LIVE[4:])
+#: the bake's commit A (the record this bake cites) and the commit the record view must equal (HEAD at commit B)
+H19_COMMIT_A = "701f2f700bf54f42972b6e88998afa83e0f07316"
+PLANT_KEYS = ("KRABBY_LEG_GEOMETRY", "KRABBY_HIP_ACTUATOR", "KRABBY_HEX_SPAWN_Z", "KRABBY_HEX_USD_PATH")
+#: every file of the superseded rough-terrain record that stays in place (15) on top of the 18 kept before
+RT_KEPT = {**{d: ("model_5999.pt", "model_7498.pt", "model_8997.pt", "model_10996.pt", "model_14995.pt",
+                  "model_19994.pt", "model_22993.pt", "model_25992.pt")[i] for i, d in enumerate(F19_STAGES)},
+           TDR: "model_28991.pt", C1: "model_29500.pt"}
+
+
+def _hw_phases():
+    return _load(PKG.parents[0] / "crab_hex_forward_task" / "config" / "crab_hex" / "crab_hex_phases.py",
+                 "crab_hex_phases_policy_hw")
+
+
+def _plant_env_at(m: dict, root: Path) -> dict[str, str]:
+    """The manifest's plant keys with the USD path resolved against ``root`` (a stamp records its checkout's path)."""
+    pe = {k: str(v) for k, v in m["obs_contract"]["eval_env"]["plant_env"].items()}
+    pe["KRABBY_HEX_USD_PATH"] = str(root / pe["KRABBY_HEX_USD_PATH"].removeprefix(REPO_TOKEN + "/"))
+    return pe
+
+
+def _stamp_env_ok(meta_env: dict, want27: dict, m: dict) -> bool:
+    """A recorded stamp's env_vars == the manifest's 27-key eval env + its 4 plant keys (the USD path as recorded,
+    under whichever checkout ran the row)."""
+    usd = meta_env.get("KRABBY_HEX_USD_PATH", "")
+    rel = m["obs_contract"]["eval_env"]["plant_env"]["KRABBY_HEX_USD_PATH"].removeprefix(REPO_TOKEN + "/")
+    if not usd.endswith("/" + rel):
+        return False
+    root = Path(usd[: -len(rel) - 1])
+    return meta_env == {**want27, **_plant_env_at(m, root)}
+
+
+def test_manifest_and_files_are_consistent():
+    tool = _tool()
+    m = tool.load_manifest()
+    assert m["task"] == "crab_hex_omni_task" and m["plant"] == PLANT_HW and m["seed"] == 19
+    problems = tool.check(m)
+    assert not problems, problems
+
+
+def test_stage_order_and_chain():
+    m = _m()
+    assert [s["dir"] for s in m["stages"]] == H_LIVE
+    assert [s["phase"] for s in m["stages"]] == ["1b"] + ["1a"] * 4 + ["2a"] * 6
+    assert [s["stage"] for s in m["stages"]] == ["s1", "c4", "c5", "c6", "c6x", "p2a", "p3a", "p3b", "p3c", "p3c_dr",
+                                                 "st_tdr"]
+    assert [s.get("kind") for s in m["stages"]] == ["rl"] * 10 + ["distill"]
+    assert m["stages"][0]["resume_from"] == "scratch"
+    for prev, s in zip(m["stages"], m["stages"][1:]):
+        assert f"`{prev['dir']}/`" in s["resume_from"], f"{s['dir']} must resume from {prev['dir']}"
+    assert m["current"] == m["stages"][-2]["dir"] == H_TDR
+    assert m["heads"] == {"phase1": "h19_5_c6x_clockfree", "phase2": "h19_6_p2a_field", "payload": H_TDR,
+                          "student": H_STUDENT, "stand": H_STAND}
+    kept_dirs = {f["dir"] for e in m["superseded"] for f in e.get("files") or []}
+    assert kept_dirs == {*S18_STAGES, "stand_net", OLD_STUDENT, OLD_STAND, RSD_STUDENT, RSD_STAND, *F19_STAGES, TDR, C1,
+                         STUDENT, STAND_DIR}
+    assert not (set(H_LIVE) | {H_STAND}) & kept_dirs
+    assert [e["id"] for e in m["superseded"]][-4:] == list(H19_SUP)
+
+
+def test_stage_files_are_one_resume_chain():
+    """Each H19 pipeline stage file is the checkpoint the next stage resumed from (the H19 driver's tracked state.json,
+    whose candidates.yaml is the one it ran), seed 19, plant A15+B_hw1124, at exactly the stage read's sha256; T* = p3c
+    by the pipeline's rule (stage_reads/tstar.json); TDR is run H19_TDR_s19 resumed from T*'s run file (its run record:
+    PF3 facts, final file); the student is the selection's PICK, distilled from TDR (the distill record)."""
+    m = _m()
+    st = _json(HW / "H19" / "state.json")
+    assert _sha(HW / "H19" / "candidates.yaml") == st["ladder"]["candidates_sha256"]
+    assert st["plant"] == PLANT_HW
+    by_ckpt = {_rel_logs(e["ckpt"]): e for e in st["keys"]["seed19"].values() if isinstance(e, dict) and e.get("ckpt")}
+    prev = None
+    for s in m["stages"][:9]:
+        sid = H19_ID[s["dir"]]
+        rd = _json(HW / "H19" / "stage_reads" / f"{sid}.json")
+        assert (rd["sha256"], _rel_logs(rd["ckpt"]), rd["xid"], rd["seed"]) == (s["sha256"], s["source"], H19_XID[s["dir"]],
+                                                                                "19"), s["dir"]
+        assert s["overlay_ref"] == f"{HWREL}/H19/candidates.yaml chains.H19_{sid} stage {sid}", s["dir"]
+        e = by_ckpt[s["source"]]
+        assert _rel_logs(e.get("resume")) == prev, s["dir"]
+        assert e["env"] == {"KRABBY_OMNI_PHASE": s["phase"], "KRABBY_PLANT": PLANT_HW} and e["phase"] == sid, s["dir"]
+        assert (e["task"], e["status"]) == (s["task"], "ok") and "_A15pB_hw1124/" in s["source"], s["dir"]
+        prev = s["source"]
+    ts = _json(HW / "H19" / "stage_reads" / "tstar.json")
+    tstar, tdr, stu = _stage(m, H_TSTAR), _stage(m, H_TDR), _stage(m, H_STUDENT)
+    assert (ts["stage"], ts["sha256"], _rel_logs(ts["ckpt"])) == ("p3c", tstar["sha256"], tstar["source"])
+    run = _json(PKG / tdr["run_record"])
+    assert tdr["run_record"] == f"{HWREL}/results/H19/rsd/runs/H19_TDR_s19.json"
+    assert (run["status"], run["rc"], run["task"], run["arm"], run["name"]) == ("ok", 0, tdr["task"], "dr", "H19_TDR_s19")
+    assert _rel_logs(run["cli"]["checkpoint"]) == tstar["source"] and run["cli"]["dr"] == "0.6:1.35:12000"
+    facts = run["preflight"]["PF3"]["data"]["facts"]
+    assert (facts["sha256"], facts["iter"], facts["counter"]) == (tstar["sha256"], 28991, 30450)
+    assert f"counter {facts['counter']}" in tdr["resume_from"]
+    final = run["pf14"]["data"]["final"]
+    assert (final["sha256"], _rel_logs(final["path"]), final["iter"]) == (tdr["sha256"], tdr["source"], 31990)
+    assert all(p["ok"] for p in run["preflight"].values()) and run["pf14"]["ok"]
+    argv = run["trainer_argv"]
+    assert argv[argv.index("--seed") + 1] == "19" and "--resume" in argv
+    pol = _json(HWR / "rsd" / "policies.json")["policies"]
+    assert (pol["TSTAR"]["sha256"], pol["TDR"]["sha256"]) == (tstar["sha256"], tdr["sha256"])
+    sel = _json(HWR / "p2" / "main" / "sel.json")
+    pk = sel["pick"]
+    assert (pk["sha256"], _rel_logs(pk["ckpt"]), pk["cand"], pk["policy"]) == (stu["sha256"], stu["source"],
+                                                                              stu["distill"]["selected"], "PICK")
+    assert sel["verdict"] == "SELECTED" and stu["file"] == f"model_{pk['iter']}.pt"
+    assert sel["teacher"]["sha256"] == tdr["sha256"] and _rel_logs(sel["teacher"]["checkpoint"]) == tdr["source"]
+    assert _rel_logs(sel["student_run"]) == str(Path(stu["source"]).parent)
+    assert [c["iter"] for c in sel["candidates"]] == stu["distill"]["candidates"]
+    assert sel["ranked"] == [f"c{i}" for i in stu["distill"]["prescreen_rank"]]
+    dj = _json(HWR / "p2" / "H19_ST_s19.distill.json")
+    assert dj["teacher"]["sha256"] == tdr["sha256"] and _rel_logs(dj["teacher"]["ckpt"]) == tdr["source"]
+    assert dj["name"] == stu["distill"]["run_name"] and dj["env_file"].endswith("/" + stu["distill"]["env_file"])
+    assert stu["distill"]["teacher"] == H_TDR and Path(stu["source"]).parent.name.endswith("_" + dj["name"])
+
+
+def test_sources_are_the_bundled_files():
+    """Every bundled H19 file is byte-identical to its source run file (when the source is on disk in either checkout)
+    and to the record that produced it: the ONNX trio to onnx_PICK.json, the stand pair to sn_head / sh_head."""
+    m = _m()
+    seen = 0
+    for s in m["stages"]:
+        files = [(s["file"], s["source"], s["sha256"])] + [(e["file"], e["source"], e["sha256"]) for e in s.get("exports") or []]
+        for f, src, sha in files:
+            dst = POLICY / s["dir"] / f
+            if dst.exists():
+                assert _sha(dst) == sha, (s["dir"], f)
+            loc = _local(src)
+            if loc is not None:
+                assert _sha(loc) == sha, (s["dir"], f, src)
+                seen += 1
+    on = _json(HWR / "p2" / "main" / "onnx_PICK.json")
+    stu = _stage(m, H_STUDENT)
+    ex = {e["file"]: e for e in stu["exports"]}
+    assert on["parity_ok"] and on["io_equal_c31000"] and on["checkpoint_sha256"] == stu["sha256"]
+    assert (ex["policy.onnx"]["sha256"], ex["depth_latest.onnx"]["sha256"], ex["omni_student_io.json"]["sha256"]) == (
+        on["sha256"]["policy_onnx"], on["sha256"]["depth_onnx"], on["sha256"]["io"])
+    assert on["parity"]["max_abs_action_err"] <= on["tol"] and on["parity"]["max_abs_latent_err"] <= on["tol"]
+    assert "1.07e-6" in ex["policy.onnx"]["what"] and "1.19e-7" in ex["policy.onnx"]["what"]
+    sn = m["stand_network"]
+    sh, snh = _json(HWS / "sh_head.json"), _json(HWS / "sn_head.json")
+    assert (sh["sha256"], _rel_logs(sh["ckpt"])) == (sn["sha256"], sn["source"])
+    assert (snh["sha256"], _rel_logs(snh["ckpt"])) == (sn["warm_start"]["sha256"], sn["warm_start"]["source"])
+    for f, sha in ((sn["file"], sn["sha256"]), (sn["warm_start"]["file"], sn["warm_start"]["sha256"])):
+        assert _sha(POLICY / H_STAND / f) == sha
+        loc = _local({sn["file"]: sn["source"], sn["warm_start"]["file"]: sn["warm_start"]["source"]}[f])
+        if loc is not None:
+            assert _sha(loc) == sha
+    assert seen or pytest.skip("no source run file on this machine")
+
+
+def test_every_policy_file_is_tracked_and_nothing_else():
+    m = _m()
+    tracked = _tracked()
+    rel = POLICY.relative_to(REPO)
+    tool = _tool()
+    expected = {f"{rel}/{f}" for f in tool.expected_files(m)}
+    assert expected <= tracked, f"policy files not in git's index (git add them): {sorted(expected - tracked)}"
+    assert tracked <= expected, f"tracked files the manifest does not name (git rm them): {sorted(tracked - expected)}"
+    on_disk = {str(p.relative_to(REPO)) for p in POLICY.rglob("*") if p.is_file() and "__pycache__" not in p.parts}
+    assert on_disk == expected, sorted(on_disk ^ expected)
+    assert len(expected) == 51
+    kept = {f"{rel}/{f['dir']}/{f['file']}" for e in m["superseded"] for f in e.get("files") or []}
+    rec_kept = {f"{rel}/{f['dir']}/{f['file']}" for e in m["superseded"] if e["id"] not in H19_SUP
+                for f in e.get("files") or []}
+    assert len(rec_kept) == 18 and len(kept) == 33
+    assert kept - rec_kept == {f"{rel}/{d}/{f}" for d, f in RT_KEPT.items()} | {
+        *(f"{rel}/{STUDENT}/{f}" for f in STUDENT_EXPORTS), f"{rel}/{STAND_DIR}/model_5000.pt",
+        f"{rel}/{STAND_DIR}/model_4000.pt"}
+    assert kept <= expected & tracked & on_disk
+    st = _stage(m, H_STUDENT)
+    assert f"{rel}/{H_STUDENT}/{st['file']}" not in expected | tracked | on_disk
+    assert not list((POLICY / H_STUDENT).glob("*.pt"))
+    assert {p.name for p in (POLICY / H_STUDENT).iterdir()} == set(STUDENT_EXPORTS)
+
+
+def test_bundle_policy_check_is_clean():
+    out = subprocess.run([sys.executable, str(TOOL), "--check"], cwd=REPO, capture_output=True, text=True)
+    assert out.returncode == 0, out.stdout + out.stderr
+    assert out.stdout.strip().splitlines()[-1] == (
+        "policy of record: 11 stages (1 cited, not bundled: h19_11_student) + stand network h19_stand_net (+ warm-start "
+        "ancestor model_4000.pt) + 33 kept superseded files, current h19_10_p3c_rodspeed_dr: OK")
+
+
+def test_readme_is_generated_from_the_manifest():
+    tool = _tool()
+    m = tool.load_manifest()
+    text = (POLICY / "README.md").read_text()
+    assert text == tool.readme_text(m), "policy/README.md drifted: run bundle_policy.py --sync"
+    for s in m["stages"]:
+        assert f"`{s['dir']}/`" in text and s["sha256"] in text
+    for f in m["followups"]:
+        assert f"`{f['id']}`" in text and f["headline"] in text
+    # the plant is NOT the main asset: the README says so, and every play / eval command sets it
+    assert f"Plant: **{PLANT_HW}** -- NOT the main asset" in text and "(the main asset `assets/crab.usda`;" not in text
+    assert text.count(f"  KRABBY_PLANT={PLANT_HW} \\") >= 2 and "KRABBY_PLANT=A15+B \\" not in text
+    assert "KRABBY_OMNI_CLOCK_HIDE=1" in text and "KRABBY_STD_PARAM=soft" in text
+    assert f"policy/{H_TDR}/model_31990.pt" in text and f"**Current head:** [`{H_TDR}/model_31990.pt`]" in text
+    for k, d in (("phase1", "h19_5_c6x_clockfree"), ("phase2", "h19_6_p2a_field"), ("payload", H_TDR),
+                 ("student", H_STUDENT), ("stand", H_STAND)):
+        assert f"{k} [`{d}/`]" in text, k
+    assert f"## The depth student -- [`{H_STUDENT}/`]({H_STUDENT}/) (kind `distill`)" in text
+    for old in (STUDENT, RSD_STUDENT, OLD_STUDENT):
+        assert f"## The depth student -- [`{old}/`]" not in text, old
+    assert f"| `{H_TSTAR}/` | `0:270` | 0 yes, 45 yes, 90 yes, 135 yes, 180 yes, 225 yes, 270 yes | 270 |" in text
+    assert "## Superseded heads kept in this folder" in text
+    for e in m["superseded"]:
+        for f in e.get("files") or []:
+            assert f"[`{f['dir']}/{f['file']}`]({f['dir']}/{f['file']}) -- sha256 `{f['sha256']}`" in text
+
+
+def test_obs_contract_and_the_plant_keys():
+    """c6x and every later H19 head trained clock-hidden; the carried semantics are the driver's EVAL_CARRY set; the
+    fixed block names the hw1124 plant; `plant_env` is exactly what crab_hex_phases expands KRABBY_PLANT=A15+B_hw1124
+    into (the hw1124 USD, sha-pinned); every stage's eval env + plant keys is what run_phases.eval_env_for builds from
+    its preset + overlay on this plant plus the plant's PLANT_ENV facts, and the tracked H19 env file the pipeline
+    evaluated it with."""
+    tool = _tool()
+    m = tool.load_manifest()
+    for s in m["stages"]:
+        assert str(s["obs_contract"][HIDE]) == ("1" if s["dir"] in H_HIDDEN else "0"), s["dir"]
+    c6x = tool.eval_env(m, _stage(m, "h19_5_c6x_clockfree"))
+    for d in H_LIVE[5:]:
+        assert tool.eval_env(m, _stage(m, d)) == c6x, d
+    oc = m["obs_contract"]
+    assert oc["width"] == 1149 and oc["eval_env"]["fixed"]["KRABBY_PLANT"] == PLANT_HW == m["plant"]
+    rec = _rec(m)
+    old = rec["obs_contract"]["eval_env"]
+    assert oc["eval_env"]["carry"] == old["carry"]
+    assert {k: v for k, v in oc["eval_env"]["fixed"].items() if k != "KRABBY_PLANT"} == {
+        k: v for k, v in old["fixed"].items() if k != "KRABBY_PLANT"} and old["fixed"]["KRABBY_PLANT"] == "A15+B"
+    ph = _hw_phases()
+    pe = oc["eval_env"]["plant_env"]
+    assert list(pe) == list(PLANT_KEYS)
+    assert {k: pe[k] for k in PLANT_KEYS[:3]} == ph.PLANT_ENV[PLANT_HW]
+    usd = oc["eval_env"]["plant_usd"]
+    assert pe["KRABBY_HEX_USD_PATH"] == f"{REPO_TOKEN}/{usd['path']}" == f"{REPO_TOKEN}/assets/{ph.PLANTS[PLANT_HW]}"
+    assert _sha(REPO / usd["path"]) == usd["sha256"]
+    assert ph.phase_env("2a", PLANT_HW)["KRABBY_HEX_USD_PATH"] == str(REPO / usd["path"])
+    rp = _load(RUN_PHASES, "omni_run_phases_policy_hw")
+    plan = _json(HW / "H19" / "plan.json")
+    for s in m["stages"]:
+        base, ov = _overlay(s["overlay_ref"])
+        assert base == s["phase"], s["dir"]
+        # the driver's eval env (run_phases sets KRABBY_PLANT + the USD) + the plant's non-USD facts (PLANT_ENV), which
+        # the pipeline writes into every H19 env file and every stamp records
+        want = {**rp.eval_env_for(rp.ph.PHASES[s["phase"]], m["plant"], keep=rp.CANARY_KEYS,
+                                  keep_source=rp.ph.FORMATION, carry_overlay=ov), **ph.PLANT_ENV[PLANT_HW]}
+        ev = {**tool.eval_env(m, s), **_plant_env_at(m, REPO)}
+        assert ev == want, (s["dir"], {k for k in set(ev) | set(want) if ev.get(k) != want.get(k)})
+        assert len(ev) == 31 and DR_VAR not in ev and FRICTION not in ev and ev[GEOM] == "ring", s["dir"]
+        envf = _env_file(HW / "H19" / plan["stages"][s["stage"] if s["dir"] in H19_STAGES else "p3c"]["env"])
+        # the pipeline's env file names the plant; the harness adds the USD path from it at run time (30 + 1 keys)
+        assert envf == {k: v for k, v in ev.items() if k != "KRABBY_HEX_USD_PATH"}, s["dir"]
+    assert f"KRABBY_PLANT={PLANT_HW}" in oc["hazard"] and "SILENT" in oc["hazard"] and "never export" in oc["hazard"]
+
+
+def test_kind_rows_contract_is_the_campaign_manifest():
+    """The H19 kind rows (the RT screen and the student terrain read): the campaign's generated rt_kind_eval.env = the
+    stock eval env minus its geometry and the USD path (29 keys), each row's block verbatim from the rough-terrain
+    campaign's scenarios_rt.yaml; every recorded student terrain stamp (when on disk) ran exactly that env plus the USD
+    path the harness expands from the plant."""
+    tool = _tool()
+    m = tool.load_manifest()
+    kr = m["obs_contract"]["kind_rows"]
+    assert kr["env_file"] == f"{HWREL}/results/H19/rt/manifests/envs/rt_kind_eval.env"
+    assert kr["manifest"] == "experiments/2026-11-10_rough_terrain/manifests/scenarios_rt.yaml"
+    assert kr["code_sha"] == _json(HWR / "rsd" / "g1.json")["pin"]["code_sha"]
+    kenv = _env_file(PKG / kr["env_file"])
+    ev = {**tool.eval_env(m, _stage(m, H_TDR)), **_plant_env_at(m, REPO)}
+    assert kenv == {k: v for k, v in ev.items() if k not in (GEOM, "KRABBY_HEX_USD_PATH")} and len(kenv) == 29
+    assert kr["recorded_env_keys"] == {"stock": 31, "kind_row": 37, "gravel_row": 38}
+    sc = _scenarios_rt()
+    for rid, blk in kr["rows"].items():
+        assert list(blk.items()) == [(k, str(v)) for k, v in sc[rid]["env"].items()], rid
+    szs = _json(HWR / "rt" / "szs_read.json")
+    assert set(kr["rows"]) == {v["row"] for v in szs["lines"].values()} == {"rt_slopes_b3__omni", "rt_ledge_down_b2__omni"}
+    seen = 0
+    for rid in kr["rows"]:
+        for root in _checkouts():
+            for st in sorted((root / "parkour/outputs/omni_plan/hw1124_H19/rt/lr").glob(f"RTS_8327babd_{rid[:-6]}*/{rid}/seed00*/*")):
+                if not (st / "run_meta.json").is_file():
+                    continue
+                meta = _json(st / "run_meta.json")
+                env = meta["env_vars"]
+                assert {k: v for k, v in env.items() if k != "KRABBY_HEX_USD_PATH"} == _at_checkout(
+                    {**kenv, **{k: str(v) for k, v in sc[rid]["env"].items()}}), st
+                assert len(env) == kr["recorded_env_keys"]["kind_row"] and meta["checkpoint_sha256"] == _stage(m, H_STUDENT)["sha256"]
+                assert (meta["task"], meta["role"]) == ("Isaac-Crab-Hex-Omni-Student-Play-v0", "student"), st
+                seen += 1
+    if not seen:
+        pytest.skip("no student terrain stamp on this machine")
+
+
+def test_eval_stamps_are_the_stage_files_under_the_manifest_env():
+    """Every H19 stage's eval stamps (untracked; this checkout or the main one) scored exactly the stage's file under the
+    manifest's 27-key eval env + the 4 plant keys, width 1149; the suite@1 stamp's per-category numbers are the
+    manifest's; every obstacle row's per-seed completion is its stamp's."""
+    tool = _tool()
+    m = tool.load_manifest()
+    rp = _load(RUN_PHASES, "omni_run_phases_policy_hw_stamp")
+    seen = 0
+    for s in m["stages"]:
+        for key in ("stamp", "es2_stamp"):
+            st = _local(s["evals"].get(key) or "") if s["evals"].get(key) else None
+            if st is None or not (st / "run_meta.json").is_file():
+                continue
+            meta = _json(st / "run_meta.json")
+            assert meta["checkpoint_sha256"] == s["sha256"], (s["dir"], key)
+            assert _stamp_env_ok(meta["env_vars"], tool.eval_env(m, s), m), (s["dir"], key)
+            assert meta["obs_dim_actual"] == 1149, (s["dir"], key)
+            seen += 1
+            if key != "stamp":
+                continue
+            cat = rp.summarize(_json(st / "scenario_metrics.json")["aggregate"])["cat"]
+            for c, e in s["evals"]["categories"].items():
+                for k, v in e.items():
+                    got = cat[c][k]
+                    assert (got == v) if k == "n" else abs(round(got, 3) - v) < 1e-9, (s["dir"], c, k, got, v)
+        for name, r in (s["evals"].get("rows") or {}).items():
+            for k, stamp in enumerate(r.get("stamps") or [] if r.get("per_env_seed") else []):
+                st = _local(stamp)
+                if st is None or not (st / "scenario_metrics.json").is_file():
+                    continue
+                got = _json(st / "scenario_metrics.json")["aggregate"]["schedule_completion_rate"]
+                assert abs(got - r["per_env_seed"][k]) < 5e-4, (s["dir"], name, k, got)
+                seen += 1
+    if not seen:
+        pytest.skip("no eval stamp of an H19 stage on this machine (raw stamps are untracked)")
+
+
+def test_recipe_construction_is_what_every_stage_trained():
+    """The construction block (and each stage's removal set) is in every H19 RL overlay except a stage's own
+    construction_delta; each H19 overlay is F19's (the record's) key for key, p3c included; the payload knobs are on
+    the payload stages only; TDR trained T*'s p3c overlay + exactly the DR knob (its run record and tracked env); the
+    student trained TDR's env with the DR without its ramp, minus exactly the student-runner-refused knobs."""
+    m = _m()
+    con = m["construction"]
+    assert con == _rec(m)["construction"] | {"runner_fixed": con["runner_fixed"]}
+    deltas = {s["dir"]: s.get("construction_delta") or {} for s in m["stages"]}
+    assert {d: v for d, v in deltas.items() if v} == {d: {"KRABBY_ACTION_RATE_W": "-0.05"} for d in (
+        "h19_6_p2a_field", "h19_7_p3a_payload90", "h19_8_p3b_payload180", H_TSTAR, H_TDR)}
+    for s in m["stages"]:
+        if s["kind"] == "distill":
+            continue
+        _, ov = _overlay(s["overlay_ref"])
+        delta = {k: str(v) for k, v in deltas[s["dir"]].items()}
+        for blk in ("ppo", "every_stage"):
+            for k, v in con[blk].items():
+                assert ov.get(k) == delta.get(k, str(v)), (s["dir"], k)
+        for k, v in (s.get("removal_set") or {}).items():
+            assert ov.get(k) == str(v), (s["dir"], k)
+        pay = {k: v for k, v in ov.items() if k.startswith("KRABBY_PAYLOAD_")}
+        assert pay == {k: str(v) for k, v in ((s.get("payload") or {}).get("knobs") or {}).items()}, s["dir"]
+        sid = s["stage"].removesuffix("_dr")
+        _, f19 = _overlay(f"experiments/2026-10-16_task4_pipeline/F19/candidates.yaml chains.F19_{sid} stage {sid}")
+        assert ov == f19, f"{s['dir']}: the H19 overlay differs from F19's"
+    tstar, tdr, stu = _stage(m, H_TSTAR), _stage(m, H_TDR), _stage(m, H_STUDENT)
+    assert tdr["overlay_ref"] == tstar["overlay_ref"] == stu["overlay_ref"]
+    assert tdr["overlay_delta"] == {DR_VAR: "0.6:1.35:12000"} == {DR_VAR: tdr["dr"][DR_VAR]}
+    _, ov = _overlay(tdr["overlay_ref"])
+    plant3 = {k: v for k, v in m["obs_contract"]["eval_env"]["plant_env"].items() if k != "KRABBY_HEX_USD_PATH"}
+    composed = {"KRABBY_OMNI_PHASE": tdr["phase"], "KRABBY_PLANT": m["plant"], **plant3, **ov, **tdr["overlay_delta"]}
+    assert _json(PKG / tdr["run_record"])["env"]["krabby"] == composed == _krabby(_env_file(PKG / tdr["env_file"]))
+    src = (PKG / "config" / "crab_hex" / "omni_student_spec.py").read_text()
+    refused = next(ast.literal_eval(n.value) for n in ast.walk(ast.parse(src)) if isinstance(n, ast.Assign)
+                   and any(getattr(t, "id", None) == "STUDENT_RUNNER_KNOBS_REFUSED" for t in n.targets))
+    denv = _env_file(PKG / stu["distill"]["env_file"])
+    assert denv == {**composed, **stu["distill"]["dr"]} and stu["distill"]["dr"] == {DR_VAR: "0.6:1.35"}
+    assert stu["distill"]["stripped"] == [k for k in refused if k in denv]
+    assert {"KRABBY_STD_PARAM", "KRABBY_INIT_STD"} <= set(denv) - set(stu["distill"]["stripped"])
+    assert (stu["distill"]["seed"], stu["distill"]["num_envs"]) == (19, 192)
+
+
+def test_payload_stages_and_gates_of_record():
+    """Every H19 Task 4 stage's gate record says what the manifest says (verdict, no halt line / watch flag, FAST /
+    FAST); the payload curves, max_stable and paired 0-kg checks are the gate files'; T* = p3c (max stable 270);
+    TDR's G1 is FAIL-REGRESSION (S, N PASS; R FAIL on the same 3 lines at both seeds), accepted, with G1 N as its curve."""
+    m = _m()
+    for s in m["stages"][:9]:
+        g = _json(PKG / s["gate"]["record"])
+        assert g["verdict"] == s["gate"]["verdict"] == "PASS" and not g["halt_lines"] and not g["watch_flags"], s["dir"]
+        assert g["head"]["sha256"] == s["sha256"] and g["thresholds"]["version"] == "v1.2", s["dir"]
+        side = [x for x in g["decisive"] if "side22" in x["id"]]
+        assert "/".join(side[0]["value"]) == s["evals"]["lr"]["hands"] == "FAST/FAST", s["dir"]
+        if s.get("payload"):
+            p = s["payload"]
+            assert {int(k): v for k, v in g["curve"].items()} == {int(k): v for k, v in p["curve"].items()}, s["dir"]
+            assert g["max_stable"] == p["max_stable_kg"] and g["zero_kg"]["verdict"] == "PASS", s["dir"]
+            assert f"max margin use {g['zero_kg']['max_margin_used']:.2f}" in p["zero_kg_check"], s["dir"]
+    assert _stage(m, H_TSTAR)["payload"]["max_stable_kg"] == 270
+    tdr = _stage(m, H_TDR)
+    g1 = _json(PKG / tdr["gate"]["record"])
+    assert g1["verdict"] == tdr["gate"]["verdict"] == "FAIL-REGRESSION"
+    assert g1["policies"]["tdr"]["sha256"] == tdr["sha256"] and g1["policies"]["old"]["sha256"] == _stage(m, H_TSTAR)["sha256"]
+    assert g1["R"]["fails"] == tdr["evals"]["tracking"]["fails"] and len(g1["R"]["fails"]) == 6
+    assert all(c["seeds"][k]["pass"] for c in g1["S"].values() for k in ("1", "2"))
+    for name, cell in _STRESS_CELLS.items():
+        assert _seed_values(g1["S"][cell]) == tdr["evals"]["stress"][name]["tdr"], name
+    npool = g1["N_pooled"]
+    assert {_cell_kg(c): v["head"] for c, v in npool.items()} == {int(k): v for k, v in tdr["payload"]["field_light_by_kg"].items()}
+    assert all(v["pass"] for v in npool.values())
+    assert "11:58" in tdr["gate"]["accepted"] and '"Accept"' in tdr["gate"]["accepted"]
+
+
+def test_distill_stage_is_the_student_with_its_exports():
+    """The student is `kind: distill`, not bundled (122 MB, cited by sha), its folder holds the ONNX trio whose io json is
+    byte-identical to the superseded C1S's; the selection, N read, zero-shot and terrain reads are the campaign's; the
+    pairing checks (PICK's teacher / estimator == TDR's; SN / SH estimator == TDR's; SH warm start == SN) all pass."""
+    m = _m()
+    st = _stage(m, H_STUDENT)
+    assert st["kind"] == "distill" and st["bundled"] is False and "122244457 bytes" in st["not_bundled"]
+    assert [e["file"] for e in st["exports"]] == list(STUDENT_EXPORTS)
+    assert (POLICY / H_STUDENT / "omni_student_io.json").read_bytes() == (POLICY / STUDENT / "omni_student_io.json").read_bytes()
+    loc = _local(st["source"])
+    if loc is not None:
+        assert loc.stat().st_size == 122244457
+    n = _json(HWR / "p2" / "main" / "student_n.json")
+    assert n["verdict"] == "PASS"
+    for k, v in st["evals"]["n_read"].items():
+        if isinstance(v, dict):
+            r = n["rows"][{"x07_L090": "field_light_x07_L090"}.get(k, k)]
+            assert (r["student"], r["tstar"], r["pass"]) == (v["student"], v["tdr"], v["pass"]), k
+    zs = _json(HWR / "p2" / "zs" / "zs_n.json")["sides"]["student"]
+    assert zs["zero_shot"]["sha256"] == _rec(m)["stages"][-1]["sha256"] and zs["new"]["sha256"] == st["sha256"]
+    for k in ("field_hard", "field_light_L000", "x07_L090"):
+        v, r = st["evals"]["zero_shot"][k], zs["rows"][{"x07_L090": "field_light_x07_L090"}.get(k, k)]
+        assert r["pass"] and (r["n"], r["launches"]) == (v["n"], 2), k
+        assert max(abs(r["new"] - v["pick"]), abs(r["zero_shot"] - v["c1s"]), abs(r["line"] - v["line"])) < 1e-6, k
+    szs = _json(HWR / "rt" / "szs_read.json")
+    assert szs["verdict"] == st["evals"]["terrain"]["verdict"] == "NON-INFERIOR"
+    assert (szs["new"]["sha256"], szs["zero_shot"]["sha256"]) == (st["sha256"], _rec(m)["stages"][-1]["sha256"])
+    for kind, row in (("slopes", "slopes_b3"), ("ledge_down", "ledge_down_b2")):
+        v, w = szs["lines"][kind], st["evals"]["terrain"][row]
+        assert [v["success"]["new"], v["success"]["zero_shot"]] == w["success"]
+        assert [v["completion"]["new"], v["completion"]["zero_shot"]] == w["completion"]
+    pr = _json(HWR / "bake" / "pairing.json")
+    assert pr["ok"] and all(pr["checks"].values()) and len(pr["checks"]) == 6
+    sel = _json(HWR / "p2" / "main" / "sel.json")
+    paired = {d["id"].split(".")[-1]: d for d in sel["blocks"][st["distill"]["selected"]]["decisive"] if "completion" in d["id"]}
+    for row, v in st["evals"]["paired_completion"].items():
+        d = paired[row]
+        assert (d["value"], d["tstar"], d["pass"]) == (v["student"], v["tdr"], v["pass"]) and abs(d["line"] - v["line"]) < 1e-9, row
+
+
+def test_stand_network_is_the_h19_pair_beside_tdr():
+    """The stand net of record is SH_HW beside TDR (walker sha), warm-started from SN_HW (its training args); its
+    estimator is TDR's (when the files are on disk, CPU); its gates are the campaign's PASS reads with the family
+    counts the block states; its K1-K6 table is the reads' (this plant's head and R_h, the record stack zero-shot, SH_RT's
+    own read); its contract constants are sh_core's under KRABBY_PLANT=A15+B_hw1124 (a fresh process); its evaluate env is
+    walker_spec.json's spec, checkout-independent."""
+    m = _m()
+    sn = m["stand_network"]
+    tdr = _stage(m, H_TDR)
+    assert (sn["walker"]["stage"], sn["walker"]["sha256"], sn["dir"]) == (H_TDR, tdr["sha256"], H_STAND)
+    sh = _json(HWS / "sh_head.json")
+    args = sh["args"]
+    assert args[args.index("--warm-sha") + 1] == sn["warm_start"]["sha256"]
+    assert _rel_logs(args[args.index("--warm-start") + 1]) == sn["warm_start"]["source"]
+    assert args[args.index("--deadband") + 1] == "0.25" and sn["deployment"]["constants"]["residual_deadband"] == 0.25
+    for name, gid, counts in (("sn", "sn", {"G1": "8 / 8", "G2": "8 / 8", "G3": "6 / 6", "G4": "4 / 4", "G5": "9 / 9"}),
+                              ("sh", "sh", {"K1": "20 / 20", "K2": "4 / 4", "K3": "4 / 4", "K4": "6 / 6", "K5": "43 / 43",
+                                            "K6": "24 / 24"})):
+        g = _json(HWS / "gates" / f"{gid}.json")
+        assert g["verdict"] == "PASS" and not g["halt_lines"] and g["head"]["walker"]["sha256"] == tdr["sha256"]
+        assert _gate_counts(g) == counts, name
+        assert (HWS / "gates" / f"{gid}.keymismatch_20261129.json").is_file()
+        assert _json(HWS / "gates" / f"{gid}.keymismatch_20261129.json")["verdict"] == "HALT"
+    assert sn["evals"]["pipeline_gate"]["lines"] == {"K1": "20 / 20", "K2": "4 / 4", "K3": "4 / 4", "K4": "6 / 6",
+                                                     "K5": "43 / 43", "K6": "24 / 24"}
+    assert _json(HWS / "gates" / "sh_zs.json")["verdict"] == "HALT"
+    reads = {"hw": _json(HWS / "sh_read.json"), "zs": _json(HWS / "zs_sh_read.json"), "RT": _json(RTS / "sh_lazy_rh_read.json")}
+    _check_gate_table(sn["evals"]["gate_table"], reads, {"R_h_TDR": ("hw", "R_h"), "SH_HW": ("hw", sn["id"]),
+                                                          "SH_RT_zs": ("zs", "SHZS_RT_6d1f29be"),
+                                                          "SH_RT": ("RT", "SH_RT_6d1f29be_sh_s19")}, "SH_HW")
+    ws = _json(HWS / "walker_spec.json")["spec"]
+    env = sn["evaluate"]["env"]
+    assert _names_recorded(env["SN_WALKER_CK"], ws["S1_CKPT"]) and _names_recorded(env["SN_WALKER_ST"], ws["REFS_ENV_STAMP"])
+    spec = env["SN_WALKER_SPEC"]
+    assert set(spec) == set(ws) and spec["S1_OVERLAY"] == ws["S1_OVERLAY"] and spec["S1_SHA256"] == tdr["sha256"]
+    for k in ("CANDIDATES", "REFS_ENV_STAMP", "S1_AGENT_YAML", "S1_CKPT"):
+        assert _names_recorded(spec[k], ws[k]), k
+    assert (spec["OVERLAY_CHAIN"], spec["REFS_NAME"]) == (ws["OVERLAY_CHAIN"], ws["REFS_NAME"]) == ("F19_p2a", "REFS_HW_a3b201c1")
+    # the contract constants: sh_core under the hw1124 plant, in its own process (it reads the plant at import)
+    code = ("import importlib.util,json,sys;sys.dont_write_bytecode=True;"
+            f"s=importlib.util.spec_from_file_location('c',{str(SH_CORE)!r});c=importlib.util.module_from_spec(s);"
+            "s.loader.exec_module(c);print(json.dumps([c.HW_LEG,c.H_SETTLED,c.H_MIN,c.H_MAX,c.RESTORE_TIMEOUT_S,"
+            "c.HEIGHT_RATE_M_S,c.HEIGHT_COL,c.HEIGHT_OBS_SCALE,c.Q_GRID_STEP_M,c.RESTORE_ENGAGE_M,c.RESTORE_ROD_TOL_M,"
+            "c.RESTORE_SETTLE_S,list(c.RESTORE_ZERO_COLS)]))")
+    pe = {k: v for k, v in m["obs_contract"]["eval_env"]["plant_env"].items() if k != "KRABBY_HEX_USD_PATH"}
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=REPO,
+                         env={"PATH": "/usr/bin:/bin", "KRABBY_PLANT": PLANT_HW, **pe})
+    assert out.returncode == 0, out.stderr[-2000:]
+    hw, hs, hmin, hmax, tmo, rate, col, scale, grid, eng, tol, settle, zc = json.loads(out.stdout.strip().splitlines()[-1])
+    c = sn["deployment"]["constants"]
+    assert hw is True and (c["h_settled_m"], c["h_min_m"], c["h_max_m"]) == (hs, hmin, hmax) == (0.9134, 0.602, 1.289)
+    assert abs(c["restore_timeout_s"] - tmo) < 1e-3 and abs(tmo - (max(hs - hmin, hmax - hs) / rate + 1.0)) < 1e-9
+    assert (c["rate_m_s"], c["height_col"], c["height_obs_scale"], c["q_grid_step_m"], c["restore_engage_m"],
+            c["restore_rod_tol_m"], c["restore_settle_s"], c["restore_zero_cols"]) == (rate, col, scale, grid, eng, tol,
+                                                                                         settle, zc)
+    old = _rec(m)["stand_network"]["deployment"]["constants"]
+    assert {k: v for k, v in c.items() if k not in ("h_settled_m", "h_min_m", "h_max_m", "restore_timeout_s")} == {
+        k: v for k, v in old.items() if k not in ("h_settled_m", "h_min_m", "h_max_m", "restore_timeout_s")}
+    assert sn["deployment"]["env_required"]["KRABBY_PLANT"] == PLANT_HW
+    # the estimator and the PICK teacher are TDR's, bitwise (CPU; skipped when the source files are not on disk)
+    torch = pytest.importorskip("torch")
+    tdr_f = POLICY / H_TDR / tdr["file"]
+    ck = torch.load(tdr_f, map_location="cpu", weights_only=False)
+    for f in (sn["file"], sn["warm_start"]["file"]):
+        s = torch.load(POLICY / H_STAND / f, map_location="cpu", weights_only=False)
+        assert s["estimator_state_dict"].keys() == ck["estimator_state_dict"].keys()
+        assert all(torch.equal(s["estimator_state_dict"][k], ck["estimator_state_dict"][k]) for k in ck["estimator_state_dict"]), f
+        assert s["model_state_dict"]["critic.0.weight"].shape[1] == 1149
+
+
+def test_record_view_is_the_manifest_at_record_commit():
+    """The four new superseded entries hold the rough-terrain record VERBATIM: rebuilt into the record view, every key the
+    record carried (but its follow-ups and asset text, which the H19 bake revised) equals policy/manifest.yaml at
+    F19_RT.record_commit, and the twelve earlier superseded entries are byte-for-byte that manifest's; every kept file
+    entry is the record block's own file (dir, file, sha256, source)."""
+    m = _m()
+    f = _sup(m, "F19_RT")
+    rec = _rec(m)
+    assert f["record_commit"] == H19_COMMIT_A and f["kind"] == "lineage" and f["current_was"] == C1
+    files = {(x["dir"], x["file"]): x for x in f["files"]}
+    assert set(files) == {(s["dir"], s["file"]) for s in f["stages"]} == set(RT_KEPT.items())
+    for s in f["stages"]:
+        x = files[(s["dir"], s["file"])]
+        assert (x["sha256"], x["source"]) == (s["sha256"], s["source"]), s["dir"]
+    blk = _sup(m, "RT_student")["block"]
+    assert {(x["file"], x["sha256"], x["source"]) for x in _sup(m, "RT_student")["files"]} == {
+        (e["file"], e["sha256"], e["source"]) for e in blk["exports"]}
+    sh = _sup(m, "SH_RT")
+    assert [(x["dir"], x["file"], x["sha256"], x["source"]) for x in sh["files"]] == [
+        (sh["block"]["dir"], sh["block"]["file"], sh["block"]["sha256"], sh["block"]["source"])]
+    ws = sh["block"]["warm_start"]
+    assert [(x["dir"], x["file"], x["sha256"], x["source"]) for x in _sup(m, "SN_RT")["files"]] == [
+        (sh["block"]["dir"], ws["file"], ws["sha256"], ws["source"])]
+    if _missing_commits(f["record_commit"]):
+        pytest.skip(f"no history for the record commit {f['record_commit'][:8]} (shallow clone)")
+    old = yaml.safe_load(_git_blob(f["record_commit"], str((POLICY / "manifest.yaml").relative_to(REPO))))
+    for k in ("task", "plant", "seed", "current", "heads", "baked", "recipe", "construction", "obs_contract", "stages",
+              "stand_network", "superseded"):
+        assert rec[k] == old[k], k
+    assert [f["id"] for f in m["followups"]][:len(old["followups"])] == [f["id"] for f in old["followups"]]
+
+
+def test_bake_disclosures_are_recorded():
+    """BAKE_PLAN section 3 item 5: the record carries its own disclosures -- one seed, force-free sim (rods 4-16 x rated,
+    MEAS f1), G1 FAIL-REGRESSION accepted, the empty RT pick pool, the stand reader-key fix (de0f0ab3), the knife-edge
+    body-height controls, thresholds calibrated on the legacy plant, camera use untested, the zero-shot comparison."""
+    text = (POLICY / "manifest.yaml").read_text()
+    header = text[:text.index("\ntask: ")]
+    m = _m()
+    live = json.dumps({k: m[k] for k in ("baked", "recipe", "obs_contract", "stages", "stand_network")})
+    for needle in ("one training seed", "FORCE-FREE", "4-16 x", "MEAS f1", "FAIL-REGRESSION", "de0f0ab3",
+                   "KNIFE-EDGE", "calibrated on the legacy plant", "camera use", "stack against stack", "no rough-terrain walker"):
+        assert needle.lower() in header.lower(), needle
+    assert "0.961 vs 0.884" in header and "0.945 vs 0.8975" in header and "101 / 101 against c1 + SH_RT's 99 / 101" in header
+    for needle in ("FAIL-REGRESSION", "EMPTY PICK POOL", "de0f0ab3", "KNIFE-EDGE", "NOT TESTED", "keymismatch_20261129",
+                   "0.475 vs 0.195", "99 / 101"):
+        assert needle in live, needle
+    ids = {f["id"] for f in m["followups"]}
+    assert {"no_rt_walker_hw1124", "g1_tracking_regression", "force_free_rods", "thresholds_legacy_plant",
+            "hw1124_merge"} <= ids
+    rep = (HW / "REPORT.md").read_text()
+    for x in ("FAIL-REGRESSION", "4-16", "de0f0ab3", "KNIFE-EDGE", "0.961", "0.884", "0.475", "0.195"):
+        assert x in rep, x
+
+
+def test_user_decisions_are_quoted_from_the_charter():
+    """The decisions the bake cites are the CHARTER's, quoted exactly: "Yes, bake" (2026-11-30), "Accept" (11-28 11:58,
+    S1_g1), "1" (11-29 20:58, measure then bake), and the plan's "Go"."""
+    ch = (HW / "CHARTER.md").read_text()
+    m = _m()
+    baked = m["baked"]
+    for quote, where in (('"Yes, bake"', "2026-11-30 BAKE APPROVED"), ('"Accept"', "2026-11-28 11:58 NICK ANSWERED S1_g1"),
+                         ('"1"', "2026-11-29 20:58 BAKE STEP 10"), ('"Go"', "plan approved to execute 2026-11-26")):
+        i = ch.index(where)
+        assert quote in ch[i:i + 400], (quote, where)
+        assert quote in baked, quote
+    assert "Bake H19 as the omni policy of record per BAKE_PLAN.md?" in ch and "Bake H19 as the omni policy of record per BAKE_PLAN.md?" in baked
+    assert "Yes, bake" in (HW / "BAKE_PLAN.md").read_text()
+
+
+def test_bake_cites_commit_a_records():
+    """Every campaign record the live manifest cites under experiments/2026-11-25_hw1124_full_retrain/ is tracked (commit
+    A, 701f2f70, holds the record); when history is present, commit A is HEAD's ancestor and holds them."""
+    m = _m()
+    live = json.dumps({k: m[k] for k in ("stages", "stand_network", "obs_contract", "recipe", "baked")})
+    cited = sorted(set(re.findall(r"experiments/2026-11-25_hw1124_full_retrain/[A-Za-z0-9_./<>-]+?\.(?:json|env|yaml|md)", live)))
+    cited = [c for c in cited if "<" not in c]
+    assert len(cited) > 25
+    tracked = set(subprocess.run(["git", "ls-files", "--", str(HW.relative_to(REPO))], cwd=REPO, capture_output=True,
+                                 text=True, check=True).stdout.split())
+    for c in cited:
+        assert str((PKG / c).relative_to(REPO)) in tracked, c
+    if _missing_commits(H19_COMMIT_A):
+        pytest.skip("no history for commit A (shallow clone)")
+    assert subprocess.run(["git", "merge-base", "--is-ancestor", H19_COMMIT_A, "HEAD"], cwd=REPO).returncode == 0
+    files_a = set(subprocess.run(["git", "ls-tree", "-r", "--name-only", H19_COMMIT_A, "--", str(HW.relative_to(REPO))],
+                                 cwd=REPO, capture_output=True, text=True, check=True).stdout.split())
+    for c in cited:
+        if not c.endswith("BAKE_PLAN.md") and "CHARTER" not in c:
+            assert str((PKG / c).relative_to(REPO)) in files_a, c
+
+
+def test_pins_untouched_by_the_bake():
+    """The bake touches no pinned path: no live policy file, the manifest, the README or bundle_policy.py is in Task 4's
+    pipeline.lock.json or the hw1124 campaign's lock (their policy pins are the long-kept seed-18 / stand_net files)."""
+    rel = POLICY.relative_to(REPO)
+    m = _m()
+    tool = _tool()
+    live = {f"{rel}/{f}" for f in tool.expected_files(m)} - {f"{rel}/{k['dir']}/{k['file']}" for k in tool.kept_files(m)}
+    for lock in (T4 / "pipeline.lock.json", HW / "pipeline.lock.json"):
+        files = _json(lock)["files"]
+        names = set(files) if isinstance(files, dict) else {x["path"] for x in files}
+        assert not live & names, (lock, live & names)
+        assert str(TOOL.relative_to(REPO)) not in names
+        assert {n for n in names if n.startswith(f"{rel}/")} <= {f"{rel}/6_p2a_field/model_19994.pt",
+                                                                 f"{rel}/stand_net/model_4000.pt", f"{rel}/stand_net/model_5000.pt"}
+
+
+def test_followups_track_the_new_head():
+    """The H19 bake keeps every follow-up, revises five with an H19 note and adds five; each new one cites tracked
+    evidence."""
+    m = _m()
+    fu = {f["id"]: f for f in m["followups"]}
+    new = ("no_rt_walker_hw1124", "g1_tracking_regression", "force_free_rods", "thresholds_legacy_plant", "hw1124_merge")
+    assert list(fu)[-5:] == list(new) and len(fu) == 34
+    revised = ("camera_use_unverified", "payload_sim_plant", "student_checkpoint_not_bundled", "rod_speed_dr_one_seed",
+               "walker_stance_height_shift")
+    for k in revised:
+        assert fu[k]["recorded"].endswith("revised 2026-11-30 (H19 bake)") and fu[k]["detail"].startswith(
+            "H19 BAKE (2026-11-30): "), k
+    for k in new:
+        f = fu[k]
+        assert f["recorded"] == "2026-11-30 (H19 bake)" and f["headline"] and f["detail"] and f["levers"], k
+        for ev in f["evidence"]:
+            assert (PKG / ev).exists(), (k, ev)
+    for k, f in fu.items():
+        if k not in revised and k not in new:
+            assert "2026-11-30" not in json.dumps(f), k

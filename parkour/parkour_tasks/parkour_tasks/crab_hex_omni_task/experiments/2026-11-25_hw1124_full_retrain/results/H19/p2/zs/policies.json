@@ -1,0 +1,28 @@
+{
+ "policies": {
+  "ZS_C1S": {
+   "checkpoint": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_student/2026-11-12_15-08-00_RT_ST_s19/model_34499.pt",
+   "sha256": "6b48ef33d26b9523c764f48c664897d756838bb1ca70424492f8f7bdf54236a1",
+   "role": "student",
+   "added_at": "2026-11-29T15:21:43"
+  },
+  "ZS_C1": {
+   "checkpoint": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/policy/rt_11_p3b_rough/model_29500.pt",
+   "sha256": "6d1f29be8bf4504fd53fd20018dbab38ff60c6ccb32d7bd885f3ab15eaaed3c1",
+   "role": "teacher",
+   "added_at": "2026-11-29T15:21:43"
+  },
+  "PICK": {
+   "checkpoint": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_student/2026-11-28_17-07-52_H19_ST_s19/model_35000.pt",
+   "sha256": "8327babd1e481438bf0fdf4d3e28f92aa2a58fb6aa2589d95bef0b944821876e",
+   "role": "student",
+   "added_at": "2026-11-29T15:21:43"
+  },
+  "TEACHER": {
+   "checkpoint": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-28_05-20-00_H19_TDR_s19/model_31990.pt",
+   "sha256": "a3b201c15c9bd7498caca0aa5ec5fba1c8e0c45151e5dee22665779685c0b572",
+   "role": "teacher",
+   "added_at": "2026-11-29T15:21:43"
+  }
+ }
+}

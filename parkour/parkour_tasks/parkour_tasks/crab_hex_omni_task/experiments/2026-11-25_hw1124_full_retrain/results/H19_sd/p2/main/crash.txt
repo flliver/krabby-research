@@ -1,0 +1,28 @@
+Traceback (most recent call last):
+  File "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-07_rod_speed_dr/scripts/rsd_gate.py", line 658, in main
+    return run_phase(a)
+           ^^^^^^^^^^^^
+  File "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-07_rod_speed_dr/scripts/rsd_gate.py", line 558, in run_phase
+    ph_sel(a, R)
+  File "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-07_rod_speed_dr/scripts/rsd_gate.py", line 394, in ph_sel
+    pres[cid] = L.prescreen_read({"iter": c["iter"], "ckpt": c["ckpt"]}, stamps, lst)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-07_rod_speed_dr/scripts/rsd_lib.py", line 1589, in prescreen_read
+    fh = G.completion([stamps[k] for k in st["prescreen_rows"] if k.startswith("field_hard")])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/tools/pipeline/gate_read.py", line 180, in completion
+    return L.thresholds_mod().field_completion([Path(s) for s in stamps])
+                                               ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/tools/pipeline/gate_read.py", line 180, in <listcomp>
+    return L.thresholds_mod().field_completion([Path(s) for s in stamps])
+                                                ^^^^^^^
+  File "/usr/lib/python3.11/pathlib.py", line 871, in __new__
+    self = cls._from_parts(args)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/pathlib.py", line 509, in _from_parts
+    drv, root, parts = self._parse_args(args)
+                       ^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/pathlib.py", line 493, in _parse_args
+    a = os.fspath(a)
+        ^^^^^^^^^^^^
+TypeError: expected str, bytes or os.PathLike object, not NoneType

@@ -1,0 +1,44 @@
+{
+ "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-28_15-08-39_H19_RT_s19",
+ "tdr_iter": 31990,
+ "iters": 1010,
+ "saved": [
+  32000,
+  32100,
+  32200,
+  32300,
+  32400,
+  32500,
+  32600,
+  32700,
+  32800,
+  32900,
+  32999
+ ],
+ "candidates": [
+  {
+   "id": "c1",
+   "iter": 32500,
+   "its_after_tdr": 510,
+   "seed": 19,
+   "updates": 511,
+   "run": "H19_RT_s19",
+   "file_iter": 32500,
+   "ckpt": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-28_15-08-39_H19_RT_s19/model_32500.pt",
+   "sha256": "154aed8fc64b6c718105790c25ffd099c573e9ec25b659d036971095dae93967"
+  },
+  {
+   "id": "c2",
+   "iter": 32999,
+   "its_after_tdr": 1009,
+   "seed": 19,
+   "updates": 1010,
+   "run": "H19_RT_s19",
+   "file_iter": 32999,
+   "ckpt": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-28_15-08-39_H19_RT_s19/model_32999.pt",
+   "sha256": "e2fe07de928ce20b5b010ebe1d3cbe2c48abab01d270a522968848aaf6399330"
+  }
+ ],
+ "problems": [],
+ "rule": "the first save at or after TDR + 500 / + 1000 its on the absolute 100-grid, capped at the final save (hw_chain.rt_candidates)"
+}

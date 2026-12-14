@@ -1,0 +1,223 @@
+{
+ "legacy": {
+  "geometry": "legacy",
+  "knee_mount": "hip_plate",
+  "hip_joint_limits_deg": [
+   -45.0,
+   60.0
+  ],
+  "knee_joint_limits_left_deg": [
+   -50.0,
+   85.0
+  ],
+  "knee_interior_rom_deg": [
+   5.0,
+   140.0
+  ],
+  "hip_rod_window_mm": [
+   450.0,
+   650.0
+  ],
+  "hip_angle_at_rod_window_deg": [
+   -48.713218195475385,
+   74.04258422122739
+  ],
+  "knee_rod_window_mm": [
+   450.0,
+   650.0
+  ],
+  "knee_interior_at_rod_window_deg": [
+   -7.044702740351113,
+   172.9552972596489
+  ],
+  "hip_pin_radius_in": 4.74,
+  "hip_pin_phase_deg": 0.0,
+  "hip_anchor_u_d_in": [
+   0.0,
+   -21.0
+  ],
+  "knee_lever_in": 2.9999999999999996,
+  "knee_femur_anchor_s_n_in": [
+   2.2642222939755543,
+   -2.5624571027558845
+  ],
+  "knee_lever_phase_deg": 0.0,
+  "hip_force_n": 2000.0,
+  "knee_force_n": 500.0,
+  "hip_speed_mm_s": 28.0,
+  "knee_speed_mm_s": 33.0,
+  "default_hip_deg": 1.5567262208513537,
+  "default_knee_interior_deg": 72.22649801610473,
+  "hip_arm_mm_per_rad": {
+   "lo": 95.8844394109273,
+   "default": 116.7191350167506,
+   "hi": 29.081488927484486
+  },
+  "knee_arm_mm_per_rad_default": 72.24012143352054,
+  "hip_max_joint_speed_deg_s_at_default": 13.744805649357076,
+  "hip_max_torque_nm_at_default": 233.4382700335012,
+  "default_toe_z_below_root_m": 1.0361343919824217,
+  "default_toe_out_of_wall_m": 0.37423374632376305,
+  "knee_hip_coupling_m_per_rad_default": 0.06429859744662514
+ },
+ "hw_2026_11_24": {
+  "geometry": "hw_2026_11_24",
+  "knee_mount": "femur",
+  "hip_joint_limits_deg": [
+   -42.253536786571374,
+   67.87548584708804
+  ],
+  "knee_joint_limits_left_deg": [
+   -42.817080833684855,
+   70.46919999999994
+  ],
+  "knee_interior_rom_deg": [
+   19.530800000000063,
+   132.81708083368486
+  ],
+  "hip_rod_window_mm": [
+   131.21106600000002,
+   333.92811926395314
+  ],
+  "hip_angle_at_rod_window_deg": [
+   -42.25353678657135,
+   67.87548584708809
+  ],
+  "knee_rod_window_mm": [
+   362.24060304616586,
+   508.394449200012
+  ],
+  "knee_interior_at_rod_window_deg": [
+   19.530799999999985,
+   132.81708083368474
+  ],
+  "hip_pin_radius_in": 6.7296,
+  "hip_pin_phase_deg": 3.18149,
+  "hip_anchor_u_d_in": [
+   0.678564,
+   -6.69509
+  ],
+  "knee_lever_in": 3.44963,
+  "knee_femur_anchor_s_n_in": [
+   5.859400000000001,
+   0.0
+  ],
+  "knee_lever_phase_deg": 17.0837,
+  "hip_force_n": 500.0,
+  "knee_force_n": 500.0,
+  "hip_speed_mm_s": 26.599999999999998,
+  "knee_speed_mm_s": 33.5,
+  "default_hip_deg": -1.6584589162956176,
+  "default_knee_interior_deg": 78.72690544110202,
+  "hip_arm_mm_per_rad": {
+   "lo": 157.17361564844427,
+   "default": 125.27819009222362,
+   "hi": 38.27080936831507
+  },
+  "knee_arm_mm_per_rad_default": 87.18116211054156,
+  "hip_max_joint_speed_deg_s_at_default": 12.165467380443845,
+  "hip_max_torque_nm_at_default": 62.63909504611181,
+  "default_toe_z_below_root_m": 0.8906967342699157,
+  "default_toe_out_of_wall_m": 0.5233455574793895,
+  "knee_hip_coupling_m_per_rad_default": 0.0,
+  "fk_poses": {
+   "A": {
+    "counts": [
+     0,
+     0
+    ],
+    "measured_in": [
+     5.0,
+     -10.0
+    ],
+    "sim_tip_in": [
+     4.546547014268034,
+     -10.611645189962612
+    ],
+    "sim_ref_in": [
+     5.07430528836141,
+     -9.59476389249254
+    ],
+    "fit_in": [
+     4.225331582776194,
+     -9.123845547694721
+    ]
+   },
+   "B": {
+    "counts": [
+     0,
+     157
+    ],
+    "measured_in": [
+     16.0,
+     -13.0
+    ],
+    "sim_tip_in": [
+     19.542399452882226,
+     -14.473192835149396
+    ],
+    "sim_ref_in": [
+     19.537686350766435,
+     -13.319196052091105
+    ],
+    "fit_in": [
+     18.574260833275577,
+     -13.323401714139552
+    ]
+   },
+   "C": {
+    "counts": [
+     475,
+     157
+    ],
+    "measured_in": [
+     5.0,
+     -19.0
+    ],
+    "sim_tip_in": [
+     6.873686048014305,
+     -21.275013949198435
+    ],
+    "sim_ref_in": [
+     7.518642686510412,
+     -20.333125004008746
+    ],
+    "fit_in": [
+     6.7322991634487,
+     -19.75764581534598
+    ]
+   },
+   "D": {
+    "counts": [
+     1069,
+     157
+    ],
+    "measured_in": [
+     -16.5,
+     -6.0
+    ],
+    "sim_tip_in": [
+     -18.240787981907946,
+     -7.689966287953777
+    ],
+    "sim_ref_in": [
+     -17.191096795440817,
+     -8.08252249356004
+    ],
+    "fit_in": [
+     -16.863364386038445,
+     -7.1459291295660154
+    ]
+   }
+  },
+  "fit_clearance": {
+   "first_belly_contact_hip_counts_knee0": 931.6512409531209,
+   "first_belly_contact_hip_counts_knee24": 1004.721952099004,
+   "min_belly_gap_in": {
+    "157": 7.153475081925878,
+    "175": 8.530881600667186,
+    "300": 16.799405434703583
+   }
+  }
+ }
+}

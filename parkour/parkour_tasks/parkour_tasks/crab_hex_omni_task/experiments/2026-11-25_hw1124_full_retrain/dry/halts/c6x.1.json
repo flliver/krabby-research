@@ -1,0 +1,84 @@
+{
+ "run": "dry",
+ "stage": "c6x",
+ "class": "FAIL",
+ "why": "decisive line(s) failed: ['c6x.floor.ratio.fwd.es1', 'c6x.floor.ratio.side.es1', 'c6x.floor.ratio.back.es1', 'c6x.floor.ratio.diag.es1', 'c6x.floor.side22_notslow']",
+ "at": "2026-11-26T13:54:28",
+ "status": "accepted",
+ "lines": [
+  {
+   "id": "c6x.floor.ratio.fwd.es1",
+   "statistic": "translate ratio, fwd",
+   "value": 0.0062496373195913505,
+   "line": 0.5,
+   "direction": ">=",
+   "rate": 0.0018260468205130783,
+   "unvalidated": true,
+   "env_seed": 1
+  },
+  {
+   "id": "c6x.floor.ratio.side.es1",
+   "statistic": "translate ratio, side",
+   "value": 0.030468230897149576,
+   "line": 0.5,
+   "direction": ">=",
+   "rate": 0.004314771833954672,
+   "unvalidated": false,
+   "env_seed": 1
+  },
+  {
+   "id": "c6x.floor.ratio.back.es1",
+   "statistic": "translate ratio, back",
+   "value": -0.025534536976258217,
+   "line": 0.5,
+   "direction": ">=",
+   "rate": 0.005174832582693344,
+   "unvalidated": true,
+   "env_seed": 1
+  },
+  {
+   "id": "c6x.floor.ratio.diag.es1",
+   "statistic": "translate ratio, diag",
+   "value": 0.038549765842853495,
+   "line": 0.5,
+   "direction": ">=",
+   "rate": 0.0023848506573832416,
+   "unvalidated": true,
+   "env_seed": 1
+  },
+  {
+   "id": "c6x.floor.side22_notslow",
+   "statistic": "side22_25lr feet_ss class, both hands not SLOW / DEAD",
+   "value": [
+    "DEAD",
+    "DEAD"
+   ],
+   "line": "notslow",
+   "rate": 0.006321526977745795,
+   "unvalidated": false
+  }
+ ],
+ "chance_rate_sum": 0.02002202887229013,
+ "chance_rate_unmodelled": [],
+ "chance_rate_note": "each failed decisive line's chance-HALT rate from thresholds.json (PLAN Rule; reported, not capped), summed over the lines WITH a modelled rate; chance_rate_unmodelled lists the rest -- degenerate fixed-t lines (sigma_hat 0: rate None, 'degenerate/unvalidated', CHARTER 2026-10-21 decision C), live-kill and drift lines (unvalidated, no rate)",
+ "gate": "parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/dry/gates/c6x.json",
+ "subtree": [
+  "p2a",
+  "p3a",
+  "p3b",
+  "p3c",
+  "tstar"
+ ],
+ "options": [
+  "accept-chance",
+  "amend",
+  "abort"
+ ],
+ "resolution": {
+  "by": "user",
+  "at": "2026-11-26T13:54:42",
+  "kind": "accept-chance",
+  "why": "dry pass: 20-iteration stand-in; FAIL is expected, readers returned verdicts (mechanics check)",
+  "disclosure": "accepted as chance: the run continues and stays eligible as the deliverable, disclosed in the CHARTER and the report (PLAN On FAIL)"
+ }
+}

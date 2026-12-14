@@ -1,0 +1,366 @@
+{
+ "run": "H19_sd",
+ "decisions": [
+  {
+   "n": 1,
+   "at": "2026-11-27T19:16:29",
+   "stage": "tstar_check",
+   "by": "queue (decide-record-notify, CHARTER D4)",
+   "action": "proceed",
+   "why": "T* p3c max_stable 270 kg: G1's top nominal cell is L270 (D13)",
+   "inputs": {
+    "tstar": {
+     "stage": "p3c",
+     "ckpt": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_14-47-43_seed19_X09_p3c_A15pB_hw1124/model_28991.pt",
+     "sha256": "108a36f47644f03a1205bae9763d8ff412fb3821980cb98fa3bea9e52e99b8ec",
+     "iteration": 28991,
+     "max_stable": 270,
+     "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_14-47-43_seed19_X09_p3c_A15pB_hw1124",
+     "tag": "seed19_X09_p3c_A15pB_hw1124",
+     "counter": 30450,
+     "learning_rate": 1.0000000000000004e-05,
+     "orch_log": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/orchestrator.log",
+     "orch_line": 34,
+     "train_log": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/logs/seed19_X09_p3c_A15pB_hw1124_train.log",
+     "params": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_14-47-43_seed19_X09_p3c_A15pB_hw1124/params",
+     "env": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/envs/p3c.env",
+     "distill_env": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/envs/p3c.distill.env",
+     "train_env": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/envs/p3c.train.env",
+     "row_env": {
+      "field_hard": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/envs/p3c.field_hard.env",
+      "field_light": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/envs/p3c.field_light.env",
+      "field_suite": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/envs/p3c.field_suite.env",
+      "field_turn": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/envs/p3c.field_turn.env",
+      "ring_obst": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/H19/envs/p3c.ring_obst.env"
+     },
+     "trained": [
+      "stand",
+      "fwd",
+      "side",
+      "back",
+      "diag",
+      "turn",
+      "move_turn"
+     ],
+     "trained_csv": "stand,fwd,side,back,diag,turn,move_turn",
+     "driver_suite_root": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/gait_eval/omni_phases/H19/seed19_X09_p3c_A15pB_hw1124/suite__omni/seed001"
+    }
+   }
+  },
+  {
+   "n": 2,
+   "at": "2026-11-27T19:43:10",
+   "stage": "train_tdr",
+   "by": "queue (decide-record-notify, CHARTER D4)",
+   "action": "stop",
+   "why": "rsd_train H19_sd_TDR_s19 rc=6 (see /home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19_sd/rsd/train/H19_sd_TDR_s19.log)",
+   "inputs": {}
+  },
+  {
+   "n": 3,
+   "at": "2026-11-27T20:22:01",
+   "stage": "g1",
+   "by": "queue (decide-record-notify, CHARTER D4)",
+   "action": "tctl_due",
+   "why": "DRY-PASS INJECTED TCTL-DUE (read: G1 PASS)",
+   "disclose": false,
+   "verdict": "PASS",
+   "parts": {
+    "n_cells": {
+     "T00_nominal_L000_A": "pass",
+     "T00_nominal_L090_A": "pass",
+     "T00_nominal_L270_A": "pass"
+    },
+    "n_pooled": {
+     "T00_nominal_L000_A": true,
+     "T00_nominal_L090_A": true,
+     "T00_nominal_L270_A": true
+    },
+    "r": "PASS",
+    "n_ok": true,
+    "r_ok": true
+   },
+   "injected": true,
+   "inputs": {
+    "g1": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/results/H19_sd/rsd/g1.json",
+    "verdict": "PASS"
+   }
+  },
+  {
+   "n": 4,
+   "at": "2026-11-27T20:33:54",
+   "stage": "g1",
+   "by": "queue (decide-record-notify, CHARTER D4)",
+   "action": "feed_rt",
+   "why": "DRY-PASS INJECTED a not-PASS verdict on a PASS read: G1 FAIL-STRESS with N and R passing: TDR still feeds RT, verdict disclosed (PLAN Rules)",
+   "disclose": true,
+   "verdict": "FAIL-STRESS",
+   "parts": {
+    "n_cells": {
+     "T00_nominal_L000_A": "pass",
+     "T00_nominal_L090_A": "pass",
+     "T00_nominal_L270_A": "pass"
+    },
+    "n_pooled": {
+     "T00_nominal_L000_A": true,
+     "T00_nominal_L090_A": true,
+     "T00_nominal_L270_A": true
+    },
+    "r": "PASS",
+    "n_ok": true,
+    "r_ok": true
+   },
+   "injected": true,
+   "inputs": {
+    "g1": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/results/H19_sd/rsd/g1.json",
+    "verdict": "PASS"
+   }
+  },
+  {
+   "n": 5,
+   "at": "2026-11-27T20:33:54",
+   "stage": "rt_prep",
+   "by": "queue (decide-record-notify, CHARTER D4)",
+   "action": "stop",
+   "why": "hw_rt rows-doc rc=1: ts/rt_spec.py\", line 332, in render_rows\n    return json.dumps(build_rows(spec), indent=1) + \"\\n\"\n                      ^^^^^^^^^^^^^^^^\n  File \"/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-10_rough_terrain/scripts/rt_spec.py\", line 317, in build_rows\n    raise FileNotFoundError(f\"retention row {r['id']}: {key} {r[key]} missing\")\nFileNotFoundError: retention row R_field_light: env_file experiments/2026-11-25_hw1124_full_retrain/envs/H19_sd/rsd/T00_nominal_L000_A__field_light.env missing\n",
+   "inputs": {}
+  },
+  {
+   "n": 6,
+   "at": "2026-11-27T21:05:12",
+   "stage": "rt_freeze",
+   "by": "queue (decide-record-notify, CHARTER D4)",
+   "action": "proceed",
+   "why": "RT re-freeze: gated ['slopes', 'ledge_up', 'ledge_down', 'pits', 'rubble'], screening bands {'slopes': 'b2', 'ledge_down': 'b2'} (D10)",
+   "bands": {
+    "slopes": "b2",
+    "ledge_down": "b2"
+   },
+   "gated": [
+    "slopes",
+    "ledge_up",
+    "ledge_down",
+    "pits",
+    "rubble"
+   ],
+   "solved": [
+    "hills",
+    "gravel"
+   ],
+   "injected": {
+    "by": "short post-T* dry (CHARTER D16)",
+    "source": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-10_rough_terrain/thresholds_rough_v1.json",
+    "source_sha256": "ce45e01b370d9530ba7fe8867e72a81b112052697a8ea97d5a86235d3b1a5254",
+    "real": {
+     "rc": 2,
+     "error": null,
+     "decision": null
+    },
+    "why": "one kind row per family: make_thresholds needs TDR's es3 success on all 21 kind rows"
+   },
+   "inputs": {
+    "thresholds": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/thresholds_rough_hw1124_H19_sd.json",
+    "sha256": "7287007a9438eb76c176e565804e4c8ab26fba5ffc394335e16afe398f2e70ad"
+   }
+  },
+  {
+   "n": 7,
+   "at": "2026-11-27T21:23:51",
+   "stage": "rt_pick",
+   "by": "queue (decide-record-notify, CHARTER D4)",
+   "action": "confirm",
+   "why": "pick c1 (19 its after TDR) tier injected",
+   "winner": {
+    "id": "c1",
+    "iter": 29029,
+    "its_after_tdr": 19,
+    "seed": 19,
+    "updates": 20,
+    "run": "H19_sd_RT_s19",
+    "file_iter": 29029,
+    "ckpt": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-27_21-05-24_H19_sd_RT_s19/model_29029.pt",
+    "sha256": "d76f9f5030981519a9dcdd2a0068841438f36a397b391d0f93f271a385d7bf13"
+   },
+   "tier": "injected",
+   "flag": null,
+   "inputs": {
+    "selection": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/results/H19_sd/rt/selection.json",
+    "sha256": "f59f68c2ccef64e38b6c4795ddb466500f54faed6851476b8c5bc151cb0c2223"
+   }
+  },
+  {
+   "n": 8,
+   "at": "2026-11-27T22:22:55",
+   "stage": "rt_confirm",
+   "by": "queue (decide-record-notify, CHARTER D4)",
+   "action": "pick",
+   "why": "SHORT DRY INJECTED ACCEPT (read INCOMPLETE): RT G and R pass on the fresh rows: the pick is the teacher",
+   "injected": true,
+   "inputs": {
+    "gates": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/results/H19_sd/rt/gates_fresh.json",
+    "verdict": "INCOMPLETE"
+   }
+  },
+  {
+   "n": 9,
+   "at": "2026-11-27T22:22:56",
+   "stage": "rt_confirm:inject",
+   "by": "queue (decide-record-notify, CHARTER D4)",
+   "action": "fallback_line_also",
+   "why": "DRY-PASS INJECTED RT G FAIL: the TDR fallback line runs too (distill -> selection -> SN beside TDR)",
+   "injected": true,
+   "inputs": {}
+  },
+  {
+   "n": 10,
+   "at": "2026-11-27T22:53:08",
+   "stage": "selection_main",
+   "by": "queue (decide-record-notify, CHARTER D4)",
+   "action": "continue",
+   "why": "student pick c29078",
+   "pick": {
+    "cand": "c29078",
+    "ckpt": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_student/2026-11-27_22-23-07_H19_sd_ST_s19/model_29078.pt",
+    "sha256": "5708d498b50d490b469d23ea893f6681c6b5c52a059a6f9f4f460100cce301fd",
+    "iter": 29078,
+    "teacher": "TEACHER",
+    "policy": "PICK"
+   },
+   "inputs": {
+    "sel": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/results/H19_sd/p2/main/sel.json"
+   }
+  },
+  {
+   "n": 11,
+   "at": "2026-11-27T23:08:14",
+   "stage": "student_read",
+   "by": "queue (decide-record-notify, CHARTER D4)",
+   "action": "continue",
+   "why": "SHORT DRY INJECTED PASS (read INCOMPLETE): student N PASS",
+   "injected": true,
+   "inputs": {
+    "n": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/results/H19_sd/p2/main/student_n.json",
+    "verdict": "INCOMPLETE"
+   }
+  },
+  {
+   "n": 12,
+   "at": "2026-11-27T23:13:20",
+   "stage": "stand_preflight",
+   "by": "queue (decide-record-notify, CHARTER D4)",
+   "action": "stop",
+   "why": "stand step infrastructure failure rc 1: P2ST preflight END rc=1 Infra: pipeline.yaml thresholds /home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-16_task4_pipeline/thresholds_v1_2.json != /home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/thresholds_v1_2_hw1124.json (fix, then retry)",
+   "inputs": {
+    "note": "P2ST preflight END rc=1 Infra: pipeline.yaml thresholds /home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-16_task4_pipeline/thresholds_v1_2.json != /home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/thresholds_v1_2_hw1124.json"
+   }
+  },
+  {
+   "n": 13,
+   "at": "2026-11-28T00:46:38",
+   "stage": "stand_sh_train",
+   "by": "queue (decide-record-notify, CHARTER D4)",
+   "action": "stop",
+   "why": "stand step infrastructure failure rc 1: P2ST sh_train END rc=1 Infra: the sn gate missing (/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/results/H19_sd/stand/main/gates/sn.json) (fix, then retry)",
+   "inputs": {
+    "note": "P2ST sh_train END rc=1 Infra: the sn gate missing (/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/results/H19_sd/stand/main/gates/sn.json)"
+   }
+  },
+  {
+   "n": 14,
+   "at": "2026-11-28T01:07:07",
+   "stage": "stand_sn_read",
+   "by": "queue (decide-record-notify, CHARTER D4)",
+   "action": "accept_chance",
+   "why": "P2ST sn_read END rc=4 SN gate HALT; not re-anchored: ['stand.D1.G1.off_ground_share suite es1', 'stand.D1.G1.hover_episodes_per_100 suite es1', 'stand.D1.G1.clearance_m suite es2', 'stand.D1.G1.off_ground_share suite es2', 'stand.D1.G1.hover_episodes_per_100 suite es2', 'stand.D1.G1.ks_m_s suite es2', 'stand.D1.G2.homed walkstop es1', 'stand.D1.G2.settled walkstop es1', 'stand.D1.G2.post_settle_ks_m_s walkstop es1', 'stand.D1.G2.homed walkstop es2', 'stand.D1.G2.settled walkstop es2', 'stand.D1.G2.median settle walkstop es2 <= probe + 1.0 s', 'stand.D1.G2.post_settle_ks_m_s walkstop es2', \"stand.D1.G3.walkstop stand falls (count) es1 <= max(1, Z1's count)\", \"stand.D1.G3.walkstop stand falls (count) es2 <= max(1, Z1's count)\", 'stand.D1.G3.suite stand falls es2 == 0', \"stand.D1.G3.walkstop exit-handover falls within 2 s es2 <= max(1, R's)\", 'stand.D1.G4.field_hard es1+2+3+4 completion >= REFS - max(0.05, 2 SE)', 'stand.D1.G4.field_hard__omni@1-4 stand-fall rate <= HOLD + 2 SE(diff)', 'stand.D1.G5.walkstop onset median es1 <= REFS + max(0.3, band)', 'stand.D1.G5.walkstop onset median es2 <= REFS + max(0.3, band)', 'stand.D1.G5.walkstop onset stalls es2 <= REFS + 1', 'stand.D1.G5.walkstop onset median pooled es1+es2 <= REFS + max(0.3, band) (p2s_cost)', 'stand.D1.G5.suite es1 |body height - REFS| <= 0.03', 'stand.D1.G5.walkstop es1 |body height - REFS| <= 0.03', 'stand.D1.G5.suite es2 |body height - REFS| <= 0.03', 'stand.D1.G5.walkstop es2 |body height - REFS| <= 0.03'] (R / HOLD lazy controls or the user's call: STAND_REPAIR.md section 4; P2.md 'Other stand HALT') -> accept-chance after the re-anchor rules (PLAN Rules; cause undetermined)",
+   "disclose": true,
+   "injected": true,
+   "inputs": {
+    "note": "P2ST sn_read END rc=4 SN gate HALT; not re-anchored: ['stand.D1.G1.off_ground_share suite es1', 'stand.D1.G1.hover_episodes_per_100 suite es1', 'stand.D1.G1.clearance_m suite es2', 'stand.D1.G1.off_ground_share suite es2', 'stand.D1.G1.hover_episodes_per_100 suite es2', 'stand.D1.G1.ks_m_s suite es2', 'stand.D1.G2.homed walkstop es1', 'stand.D1.G2.settled walkstop es1', 'stand.D1.G2.post_settle_ks_m_s walkstop es1', 'stand.D1.G2.homed walkstop es2', 'stand.D1.G2.settled walkstop es2', 'stand.D1.G2.median settle walkstop es2 <= probe + 1.0 s', 'stand.D1.G2.post_settle_ks_m_s walkstop es2', \"stand.D1.G3.walkstop stand falls (count) es1 <= max(1, Z1's count)\", \"stand.D1.G3.walkstop stand falls (count) es2 <= max(1, Z1's count)\", 'stand.D1.G3.suite stand falls es2 == 0', \"stand.D1.G3.walkstop exit-handover falls within 2 s es2 <= max(1, R's)\", 'stand.D1.G4.field_hard es1+2+3+4 completion >= REFS - max(0.05, 2 SE)', 'stand.D1.G4.field_hard__omni@1-4 stand-fall rate <= HOLD + 2 SE(diff)', 'stand.D1.G5.walkstop onset median es1 <= REFS + max(0.3, band)', 'stand.D1.G5.walkstop onset median es2 <= REFS + max(0.3, band)', 'stand.D1.G5.walkstop onset stalls es2 <= REFS + 1', 'stand.D1.G5.walkstop onset median pooled es1+es2 <= REFS + max(0.3, band) (p2s_cost)', 'stand.D1.G5.suite es1 |body height - REFS| <= 0.03', 'stand.D1.G5.walkstop es1 |body height - REFS| <= 0.03', 'stand.D1.G5.suite es2 |body height - REFS| <= 0.03', 'stand.D1.G5.walkstop es2 |body height - REFS| <= 0.03'] (R / HOLD lazy controls or the user's call: STAND_REPAIR.md section 4; P2.md 'Other stand HALT')",
+    "gate": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/results/H19_sd/stand/main/gates/sn.json",
+    "gate_sha256": "c5006f40d151c4ded209e884f1fb10b9d5c090b706617af6f78bf1eb05b89fd5"
+   }
+  },
+  {
+   "n": 15,
+   "at": "2026-11-28T01:42:23",
+   "stage": "stand_sh_read",
+   "by": "queue (decide-record-notify, CHARTER D4)",
+   "action": "stop",
+   "why": "stand step stopped: rc=4",
+   "inputs": {
+    "note": "rc=4",
+    "gate": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/results/H19_sd/stand/main/gates/sh.json",
+    "gate_sha256": "d46a840f6d7f5c3d43027e7e5faacf5ac249196d815d2c96e464bd285b2e8e3b"
+   }
+  },
+  {
+   "n": 16,
+   "at": "2026-11-28T01:46:15",
+   "stage": "stand_sh_read",
+   "by": "queue (decide-record-notify, CHARTER D4)",
+   "action": "accept_chance",
+   "why": "P2ST sh_read END rc=4 SH gate HALT; not covered: ['stand.D2.K1.p90 bin0 es1 <= 0.04', 'stand.D2.K1.median bin0 es2 <= 0.02', 'stand.D2.K1.p90 bin0 es2 <= 0.04', 'stand.D2.K1.median bin1 es2 <= 0.02', 'stand.D2.K1.p90 bin1 es2 <= 0.04', 'stand.D2.K1.median bin2 es2 <= 0.02', 'stand.D2.K1.p90 bin2 es2 <= 0.04', 'stand.D2.K1.median bin3 es2 <= 0.02', 'stand.D2.K1.p90 bin3 es2 <= 0.04', 'stand.D2.K1.median bin4 es2 <= 0.02', 'stand.D2.K1.p90 bin4 es2 <= 0.04', 'stand.D2.K2.time-to-2cm excess p90 es1 <= 0 s', \"stand.D2.K2.stand falls es1 <= max(1, R_h's)\", 'stand.D2.K2.time-to-2cm excess p90 es2 <= 0 s', \"stand.D2.K2.stand falls es2 <= max(1, R_h's)\", \"stand.D2.K3.STOOD rate tables es1 >= R_h's - max(0.05, 2 SE)\", \"stand.D2.K3.STOOD rate tables es2 >= R_h's - max(0.05, 2 SE)\", \"stand.D2.K4.miss es1 <= max(1, R_h's)\", 'stand.D2.K4.onset excess p90 es1 <= 0 s', \"stand.D2.K4.miss es2 <= max(1, R_h's)\", \"stand.D2.K4.exit falls es2 <= max(1, R_h's)\", 'stand.D2.K4.onset excess p90 es2 <= 0 s', \"stand.D2.K6.homed share bin0 es1 >= R_h's - max(0.05, 2 SE)\", \"stand.D2.K6.settled share bin0 es1 >= R_h's - max(0.05, 2 SE)\", \"stand.D2.K6.homed share bin1 es1 >= R_h's - max(0.05, 2 SE)\", \"stand.D2.K6.settled share bin1 es1 >= R_h's - max(0.05, 2 SE)\", \"stand.D2.K6.homed share bin2 es1 >= R_h's - max(0.05, 2 SE)\", \"stand.D2.K6.settled share bin2 es1 >= R_h's - max(0.05, 2 SE)\", \"stand.D2.K6.homed share bin3 es1 >= R_h's - max(0.05, 2 SE)\", \"stand.D2.K6.settled share bin3 es1 >= R_h's - max(0.05, 2 SE)\", \"stand.D2.K6.homed share bin4 es1 >= R_h's - max(0.05, 2 SE)\", \"stand.D2.K6.settled share bin4 es1 >= R_h's - max(0.05, 2 SE)\", 'stand.D2.K6.stillness steps/s pooled es1 <= 0.5', 'stand.D2.K6.stillness taps/s pooled es1 <= 1', \"stand.D2.K6.homed share bin0 es2 >= R_h's - max(0.05, 2 SE)\", \"stand.D2.K6.settled share bin0 es2 >= R_h's - max(0.05, 2 SE)\", \"stand.D2.K6.homed share bin1 es2 >= R_h's - max(0.05, 2 SE)\", \"stand.D2.K6.settled share bin1 es2 >= R_h's - max(0.05, 2 SE)\", \"stand.D2.K6.homed share bin2 es2 >= R_h's - max(0.05, 2 SE)\", \"stand.D2.K6.settled share bin2 es2 >= R_h's - max(0.05, 2 SE)\", \"stand.D2.K6.homed share bin3 es2 >= R_h's - max(0.05, 2 SE)\", \"stand.D2.K6.settled share bin3 es2 >= R_h's - max(0.05, 2 SE)\", \"stand.D2.K6.homed share bin4 es2 >= R_h's - max(0.05, 2 SE)\", \"stand.D2.K6.settled share bin4 es2 >= R_h's - max(0.05, 2 SE)\", 'stand.D2.K6.stillness steps/s pooled es2 <= 0.5', 'stand.D2.K6.stillness taps/s pooled es2 <= 1', 'stand.D2.K5.G1.off_ground_share suite es1', 'stand.D2.K5.G1.hover_episodes_per_100 suite es1', 'stand.D2.K5.G1.steps_per_s suite es2', 'stand.D2.K5.G1.clearance_m suite es2', 'stand.D2.K5.G1.off_ground_share suite es2', 'stand.D2.K5.G1.hover_episodes_per_100 suite es2', 'stand.D2.K5.G1.taps_per_s suite es2', 'stand.D2.K5.G1.ks_m_s suite es2', 'stand.D2.K5.G2.homed walkstop es1', 'stand.D2.K5.G2.settled walkstop es1', 'stand.D2.K5.G2.median settle walkstop es1 <= probe + 1.0 s', 'stand.D2.K5.G2.post_settle_steps_per_s walkstop es1', 'stand.D2.K5.G2.post_settle_taps_per_s walkstop es1', 'stand.D2.K5.G2.post_settle_ks_m_s walkstop es1', 'stand.D2.K5.G2.homed walkstop es2', 'stand.D2.K5.G2.settled walkstop es2', 'stand.D2.K5.G2.median settle walkstop es2 <= probe + 1.0 s', 'stand.D2.K5.G2.post_settle_steps_per_s walkstop es2', 'stand.D2.K5.G2.post_settle_taps_per_s walkstop es2', 'stand.D2.K5.G2.post_settle_ks_m_s walkstop es2', \"stand.D2.K5.G3.walkstop stand falls (count) es1 <= max(1, Z1's count)\", \"stand.D2.K5.G3.walkstop stand falls (count) es2 <= max(1, Z1's count)\", 'stand.D2.K5.G3.suite stand falls es2 == 0', \"stand.D2.K5.G3.walkstop exit-handover falls within 2 s es2 <= max(1, R's)\", 'stand.D2.K5.G4.field_hard es1+2+3+4 completion >= REFS - max(0.05, 2 SE)', 'stand.D2.K5.G4.field_turn es1 completion >= REFS - max(0.05, band)', 'stand.D2.K5.G4.field_turn__omni@1 stand-fall rate <= HOLD + 2 SE(diff)', 'stand.D2.K5.G4.field_hard__omni@1-4 stand-fall rate <= HOLD + 2 SE(diff)', 'stand.D2.K5.G5.walkstop onset median es1 <= REFS + max(0.3, band)', 'stand.D2.K5.G5.walkstop onset median es2 <= REFS + max(0.3, band)', 'stand.D2.K5.G5.walkstop onset stalls es2 <= REFS + 1', 'stand.D2.K5.G5.walkstop onset median pooled es1+es2 <= REFS + max(0.3, band) (p2s_cost)', 'stand.D2.K5.G5.suite es2 |body height - REFS| <= 0.03', 'stand.D2.K5.G5.walkstop es2 |body height - REFS| <= 0.03'] (lazy controls exhausted: the user's call; STAND_REPAIR.md section 4, P2.md Decision rules) -> accept-chance after the re-anchor rules (PLAN Rules; cause undetermined)",
+   "disclose": true,
+   "injected": true,
+   "inputs": {
+    "note": "P2ST sh_read END rc=4 SH gate HALT; not covered: ['stand.D2.K1.p90 bin0 es1 <= 0.04', 'stand.D2.K1.median bin0 es2 <= 0.02', 'stand.D2.K1.p90 bin0 es2 <= 0.04', 'stand.D2.K1.median bin1 es2 <= 0.02', 'stand.D2.K1.p90 bin1 es2 <= 0.04', 'stand.D2.K1.median bin2 es2 <= 0.02', 'stand.D2.K1.p90 bin2 es2 <= 0.04', 'stand.D2.K1.median bin3 es2 <= 0.02', 'stand.D2.K1.p90 bin3 es2 <= 0.04', 'stand.D2.K1.median bin4 es2 <= 0.02', 'stand.D2.K1.p90 bin4 es2 <= 0.04', 'stand.D2.K2.time-to-2cm excess p90 es1 <= 0 s', \"stand.D2.K2.stand falls es1 <= max(1, R_h's)\", 'stand.D2.K2.time-to-2cm excess p90 es2 <= 0 s', \"stand.D2.K2.stand falls es2 <= max(1, R_h's)\", \"stand.D2.K3.STOOD rate tables es1 >= R_h's - max(0.05, 2 SE)\", \"stand.D2.K3.STOOD rate tables es2 >= R_h's - max(0.05, 2 SE)\", \"stand.D2.K4.miss es1 <= max(1, R_h's)\", 'stand.D2.K4.onset excess p90 es1 <= 0 s', \"stand.D2.K4.miss es2 <= max(1, R_h's)\", \"stand.D2.K4.exit falls es2 <= max(1, R_h's)\", 'stand.D2.K4.onset excess p90 es2 <= 0 s', \"stand.D2.K6.homed share bin0 es1 >= R_h's - max(0.05, 2 SE)\", \"stand.D2.K6.settled share bin0 es1 >= R_h's - max(0.05, 2 SE)\", \"stand.D2.K6.homed share bin1 es1 >= R_h's - max(0.05, 2 SE)\", \"stand.D2.K6.settled share bin1 es1 >= R_h's - max(0.05, 2 SE)\", \"stand.D2.K6.homed share bin2 es1 >= R_h's - max(0.05, 2 SE)\", \"stand.D2.K6.settled share bin2 es1 >= R_h's - max(0.05, 2 SE)\", \"stand.D2.K6.homed share bin3 es1 >= R_h's - max(0.05, 2 SE)\", \"stand.D2.K6.settled share bin3 es1 >= R_h's - max(0.05, 2 SE)\", \"stand.D2.K6.homed share bin4 es1 >= R_h's - max(0.05, 2 SE)\", \"stand.D2.K6.settled share bin4 es1 >= R_h's - max(0.05, 2 SE)\", 'stand.D2.K6.stillness steps/s pooled es1 <= 0.5', 'stand.D2.K6.stillness taps/s pooled es1 <= 1', \"stand.D2.K6.homed share bin0 es2 >= R_h's - max(0.05, 2 SE)\", \"stand.D2.K6.settled share bin0 es2 >= R_h's - max(0.05, 2 SE)\", \"stand.D2.K6.homed share bin1 es2 >= R_h's - max(0.05, 2 SE)\", \"stand.D2.K6.settled share bin1 es2 >= R_h's - max(0.05, 2 SE)\", \"stand.D2.K6.homed share bin2 es2 >= R_h's - max(0.05, 2 SE)\", \"stand.D2.K6.settled share bin2 es2 >= R_h's - max(0.05, 2 SE)\", \"stand.D2.K6.homed share bin3 es2 >= R_h's - max(0.05, 2 SE)\", \"stand.D2.K6.settled share bin3 es2 >= R_h's - max(0.05, 2 SE)\", \"stand.D2.K6.homed share bin4 es2 >= R_h's - max(0.05, 2 SE)\", \"stand.D2.K6.settled share bin4 es2 >= R_h's - max(0.05, 2 SE)\", 'stand.D2.K6.stillness steps/s pooled es2 <= 0.5', 'stand.D2.K6.stillness taps/s pooled es2 <= 1', 'stand.D2.K5.G1.off_ground_share suite es1', 'stand.D2.K5.G1.hover_episodes_per_100 suite es1', 'stand.D2.K5.G1.steps_per_s suite es2', 'stand.D2.K5.G1.clearance_m suite es2', 'stand.D2.K5.G1.off_ground_share suite es2', 'stand.D2.K5.G1.hover_episodes_per_100 suite es2', 'stand.D2.K5.G1.taps_per_s suite es2', 'stand.D2.K5.G1.ks_m_s suite es2', 'stand.D2.K5.G2.homed walkstop es1', 'stand.D2.K5.G2.settled walkstop es1', 'stand.D2.K5.G2.median settle walkstop es1 <= probe + 1.0 s', 'stand.D2.K5.G2.post_settle_steps_per_s walkstop es1', 'stand.D2.K5.G2.post_settle_taps_per_s walkstop es1', 'stand.D2.K5.G2.post_settle_ks_m_s walkstop es1', 'stand.D2.K5.G2.homed walkstop es2', 'stand.D2.K5.G2.settled walkstop es2', 'stand.D2.K5.G2.median settle walkstop es2 <= probe + 1.0 s', 'stand.D2.K5.G2.post_settle_steps_per_s walkstop es2', 'stand.D2.K5.G2.post_settle_taps_per_s walkstop es2', 'stand.D2.K5.G2.post_settle_ks_m_s walkstop es2', \"stand.D2.K5.G3.walkstop stand falls (count) es1 <= max(1, Z1's count)\", \"stand.D2.K5.G3.walkstop stand falls (count) es2 <= max(1, Z1's count)\", 'stand.D2.K5.G3.suite stand falls es2 == 0', \"stand.D2.K5.G3.walkstop exit-handover falls within 2 s es2 <= max(1, R's)\", 'stand.D2.K5.G4.field_hard es1+2+3+4 completion >= REFS - max(0.05, 2 SE)', 'stand.D2.K5.G4.field_turn es1 completion >= REFS - max(0.05, band)', 'stand.D2.K5.G4.field_turn__omni@1 stand-fall rate <= HOLD + 2 SE(diff)', 'stand.D2.K5.G4.field_hard__omni@1-4 stand-fall rate <= HOLD + 2 SE(diff)', 'stand.D2.K5.G5.walkstop onset median es1 <= REFS + max(0.3, band)', 'stand.D2.K5.G5.walkstop onset median es2 <= REFS + max(0.3, band)', 'stand.D2.K5.G5.walkstop onset stalls es2 <= REFS + 1', 'stand.D2.K5.G5.walkstop onset median pooled es1+es2 <= REFS + max(0.3, band) (p2s_cost)', 'stand.D2.K5.G5.suite es2 |body height - REFS| <= 0.03', 'stand.D2.K5.G5.walkstop es2 |body height - REFS| <= 0.03'] (lazy controls exhausted: the user's call; STAND_REPAIR.md section 4, P2.md Decision rules)",
+    "gate": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/results/H19_sd/stand/main/gates/sh.json",
+    "gate_sha256": "1fa2a42f4ed05c864898e3c304ef683e288d8d1429f159fa79973ca4503a4876"
+   }
+  },
+  {
+   "n": 17,
+   "at": "2026-11-28T02:13:56",
+   "stage": "selection_tdr",
+   "by": "queue (decide-record-notify, CHARTER D4)",
+   "action": "continue",
+   "why": "student pick c29059",
+   "pick": {
+    "cand": "c29059",
+    "ckpt": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_student/2026-11-28_01-46-26_H19_sd_STT_s19/model_29059.pt",
+    "sha256": "1d2c500e56765cc249ea45bbe0a07b4cef01fed34c11d9f0f2176385791e565d",
+    "iter": 29059,
+    "teacher": "TEACHER",
+    "policy": "PICK"
+   },
+   "inputs": {
+    "sel": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/results/H19_sd/p2/tdr/sel.json"
+   }
+  },
+  {
+   "n": 18,
+   "at": "2026-11-28T02:20:11",
+   "stage": "fallback_stand_preflight",
+   "by": "queue (decide-record-notify, CHARTER D4)",
+   "action": "stop",
+   "why": "stand step stopped: P2ST preflight END rc=4 pre-flight failed (/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/results/H19_sd/stand/tdr/preflight.json)",
+   "inputs": {
+    "note": "P2ST preflight END rc=4 pre-flight failed (/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/results/H19_sd/stand/tdr/preflight.json)"
+   }
+  },
+  {
+   "n": 19,
+   "at": "2026-11-28T03:01:39",
+   "stage": "fallback_stand_sn_read",
+   "by": "queue (decide-record-notify, CHARTER D4)",
+   "action": "accept_chance",
+   "why": "P2ST sn_read END rc=4 SN gate HALT; not re-anchored: ['stand.D1.G1.hover_episodes_per_100 suite es1', 'stand.D1.G1.clearance_m suite es2', 'stand.D1.G1.off_ground_share suite es2', 'stand.D1.G1.hover_episodes_per_100 suite es2', 'stand.D1.G1.ks_m_s suite es2', 'stand.D1.G2.homed walkstop es1', 'stand.D1.G2.settled walkstop es1', 'stand.D1.G2.median settle walkstop es1 <= probe + 1.0 s', 'stand.D1.G2.post_settle_ks_m_s walkstop es1', 'stand.D1.G2.homed walkstop es2', 'stand.D1.G2.settled walkstop es2', 'stand.D1.G2.median settle walkstop es2 <= probe + 1.0 s', 'stand.D1.G2.post_settle_ks_m_s walkstop es2', \"stand.D1.G3.walkstop stand falls (count) es1 <= max(1, Z1's count)\", \"stand.D1.G3.walkstop exit-handover falls within 2 s es1 <= max(1, R's)\", \"stand.D1.G3.walkstop stand falls (count) es2 <= max(1, Z1's count)\", 'stand.D1.G3.suite stand falls es2 == 0', \"stand.D1.G3.walkstop exit-handover falls within 2 s es2 <= max(1, R's)\", 'stand.D1.G4.field_hard es1+2+3+4 completion >= REFS - max(0.05, 2 SE)', 'stand.D1.G4.field_turn__omni@1 stand-fall rate <= HOLD + 2 SE(diff)', 'stand.D1.G4.field_hard__omni@1-4 stand-fall rate <= HOLD + 2 SE(diff)', 'stand.D1.G5.walkstop onset median es1 <= REFS + max(0.3, band)', 'stand.D1.G5.walkstop onset median es2 <= REFS + max(0.3, band)', 'stand.D1.G5.walkstop onset stalls es2 <= REFS + 1', 'stand.D1.G5.walkstop onset median pooled es1+es2 <= REFS + max(0.3, band) (p2s_cost)', 'stand.D1.G5.suite es1 |body height - REFS| <= 0.03', 'stand.D1.G5.walkstop es1 |body height - REFS| <= 0.03', 'stand.D1.G5.suite es2 |body height - REFS| <= 0.03', 'stand.D1.G5.walkstop es2 |body height - REFS| <= 0.03'] (R / HOLD lazy controls or the user's call: STAND_REPAIR.md section 4; P2.md 'Other stand HALT') -> accept-chance after the re-anchor rules (PLAN Rules; cause undetermined)",
+   "disclose": true,
+   "injected": true,
+   "inputs": {
+    "note": "P2ST sn_read END rc=4 SN gate HALT; not re-anchored: ['stand.D1.G1.hover_episodes_per_100 suite es1', 'stand.D1.G1.clearance_m suite es2', 'stand.D1.G1.off_ground_share suite es2', 'stand.D1.G1.hover_episodes_per_100 suite es2', 'stand.D1.G1.ks_m_s suite es2', 'stand.D1.G2.homed walkstop es1', 'stand.D1.G2.settled walkstop es1', 'stand.D1.G2.median settle walkstop es1 <= probe + 1.0 s', 'stand.D1.G2.post_settle_ks_m_s walkstop es1', 'stand.D1.G2.homed walkstop es2', 'stand.D1.G2.settled walkstop es2', 'stand.D1.G2.median settle walkstop es2 <= probe + 1.0 s', 'stand.D1.G2.post_settle_ks_m_s walkstop es2', \"stand.D1.G3.walkstop stand falls (count) es1 <= max(1, Z1's count)\", \"stand.D1.G3.walkstop exit-handover falls within 2 s es1 <= max(1, R's)\", \"stand.D1.G3.walkstop stand falls (count) es2 <= max(1, Z1's count)\", 'stand.D1.G3.suite stand falls es2 == 0', \"stand.D1.G3.walkstop exit-handover falls within 2 s es2 <= max(1, R's)\", 'stand.D1.G4.field_hard es1+2+3+4 completion >= REFS - max(0.05, 2 SE)', 'stand.D1.G4.field_turn__omni@1 stand-fall rate <= HOLD + 2 SE(diff)', 'stand.D1.G4.field_hard__omni@1-4 stand-fall rate <= HOLD + 2 SE(diff)', 'stand.D1.G5.walkstop onset median es1 <= REFS + max(0.3, band)', 'stand.D1.G5.walkstop onset median es2 <= REFS + max(0.3, band)', 'stand.D1.G5.walkstop onset stalls es2 <= REFS + 1', 'stand.D1.G5.walkstop onset median pooled es1+es2 <= REFS + max(0.3, band) (p2s_cost)', 'stand.D1.G5.suite es1 |body height - REFS| <= 0.03', 'stand.D1.G5.walkstop es1 |body height - REFS| <= 0.03', 'stand.D1.G5.suite es2 |body height - REFS| <= 0.03', 'stand.D1.G5.walkstop es2 |body height - REFS| <= 0.03'] (R / HOLD lazy controls or the user's call: STAND_REPAIR.md section 4; P2.md 'Other stand HALT')",
+    "gate": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/results/H19_sd/stand/tdr/gates/sn.json",
+    "gate_sha256": "d7fc1797660a786ff5d4299084efaecb25f96136356881bf6a2d17283a1d3b96"
+   }
+  },
+  {
+   "n": 20,
+   "at": "2026-11-28T03:01:39",
+   "stage": "done",
+   "by": "queue (decide-record-notify, CHARTER D4)",
+   "action": "done",
+   "why": "the chain ran to its end",
+   "inputs": {}
+  }
+ ]
+}

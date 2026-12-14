@@ -1,0 +1,337 @@
+{
+ "run": "H19_sd",
+ "done": {
+  "tstar_check": {
+   "at": "2026-11-27T19:16:29",
+   "wall_s": 0.0
+  },
+  "envs": {
+   "at": "2026-11-27T19:16:29",
+   "wall_s": 0.0
+  },
+  "rsd_pin": {
+   "at": "2026-11-27T19:16:29",
+   "wall_s": 0.1
+  },
+  "refarm": {
+   "at": "2026-11-27T19:40:37",
+   "wall_s": 1448.5
+  },
+  "train_tdr": {
+   "at": "2026-11-27T19:47:10",
+   "wall_s": 61.4
+  },
+  "g1_rows": {
+   "at": "2026-11-27T20:21:57",
+   "wall_s": 2087.4
+  },
+  "g1": {
+   "at": "2026-11-27T20:33:54",
+   "wall_s": 717.3
+  },
+  "rt_prep": {
+   "at": "2026-11-27T20:36:36",
+   "wall_s": 0.3
+  },
+  "rt_baseline": {
+   "at": "2026-11-27T21:05:11",
+   "wall_s": 1714.8
+  },
+  "rt_freeze": {
+   "at": "2026-11-27T21:05:12",
+   "wall_s": 1.1
+  },
+  "rt_train": {
+   "at": "2026-11-27T21:06:28",
+   "wall_s": 76.1
+  },
+  "rt_pool": {
+   "at": "2026-11-27T21:06:29",
+   "wall_s": 0.7
+  },
+  "rt_screen": {
+   "at": "2026-11-27T21:23:50",
+   "wall_s": 1041.5
+  },
+  "rt_pick": {
+   "at": "2026-11-27T21:23:51",
+   "wall_s": 0.7
+  },
+  "rt_confirm": {
+   "at": "2026-11-27T22:22:56",
+   "wall_s": 3544.7
+  },
+  "distill": {
+   "at": "2026-11-27T22:31:07",
+   "wall_s": 491.2
+  },
+  "selection": {
+   "at": "2026-11-27T22:53:08",
+   "wall_s": 1320.6
+  },
+  "student_rows": {
+   "at": "2026-11-27T23:08:14",
+   "wall_s": 906.2
+  },
+  "student_read": {
+   "at": "2026-11-27T23:08:14",
+   "wall_s": 0.3
+  },
+  "student_watch": {
+   "at": "2026-11-27T23:13:20",
+   "wall_s": 305.8
+  },
+  "stand_preflight": {
+   "at": "2026-11-27T23:42:48",
+   "wall_s": 368.3
+  },
+  "stand_refs": {
+   "at": "2026-11-27T23:57:48",
+   "wall_s": 900.6
+  },
+  "stand_controls": {
+   "at": "2026-11-28T00:28:20",
+   "wall_s": 1831.4
+  },
+  "stand_rh_rows": {
+   "at": "2026-11-28T00:39:25",
+   "wall_s": 665.4
+  },
+  "stand_rh_table": {
+   "at": "2026-11-28T00:44:38",
+   "wall_s": 312.3
+  },
+  "stand_sn_train": {
+   "at": "2026-11-28T00:46:38",
+   "wall_s": 120.3
+  },
+  "stand_sn_rows": {
+   "at": "2026-11-28T01:06:56",
+   "wall_s": 922.5
+  },
+  "stand_sn_read": {
+   "at": "2026-11-28T01:07:07",
+   "wall_s": 10.9
+  },
+  "stand_sh_train": {
+   "at": "2026-11-28T01:09:08",
+   "wall_s": 120.3
+  },
+  "stand_sh_table": {
+   "at": "2026-11-28T01:14:22",
+   "wall_s": 313.9
+  },
+  "stand_sh_rows": {
+   "at": "2026-11-28T01:41:22",
+   "wall_s": 1620.9
+  },
+  "stand_sh_read": {
+   "at": "2026-11-28T01:46:15",
+   "wall_s": 59.9
+  },
+  "fallback_distill": {
+   "at": "2026-11-28T01:51:58",
+   "wall_s": 343.4
+  },
+  "fallback_selection": {
+   "at": "2026-11-28T02:13:56",
+   "wall_s": 1317.6
+  },
+  "fallback_stand_preflight": {
+   "at": "2026-11-28T02:29:06",
+   "wall_s": 370.2
+  },
+  "fallback_stand_refs": {
+   "at": "2026-11-28T02:44:11",
+   "wall_s": 904.6
+  },
+  "fallback_stand_sn_train": {
+   "at": "2026-11-28T02:46:11",
+   "wall_s": 120.3
+  },
+  "fallback_stand_sn_rows": {
+   "at": "2026-11-28T03:01:33",
+   "wall_s": 921.8
+  },
+  "fallback_stand_sn_read": {
+   "at": "2026-11-28T03:01:39",
+   "wall_s": 6.7
+  },
+  "done": {
+   "at": "2026-11-28T03:01:39",
+   "wall_s": 0.0
+  }
+ },
+ "stop": null,
+ "overrides": {},
+ "injected": [
+  "g1:TCTL_DUE",
+  "g1:NOT_PASS",
+  "rt_confirm:G_FAIL_ALSO"
+ ],
+ "events": [
+  {
+   "at": "2026-11-27T19:46:08",
+   "ack": "S1_train_tdr",
+   "stop": {
+    "id": "S1_train_tdr",
+    "stage": "train_tdr",
+    "why": "rsd_train H19_sd_TDR_s19 rc=6 (see /home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19_sd/rsd/train/H19_sd_TDR_s19.log)",
+    "at": "2026-11-27T19:43:10"
+   }
+  },
+  {
+   "at": "2026-11-27T20:36:36",
+   "ack": "S2_rt_prep",
+   "stop": {
+    "id": "S2_rt_prep",
+    "stage": "rt_prep",
+    "why": "hw_rt rows-doc rc=1: ts/rt_spec.py\", line 332, in render_rows\n    return json.dumps(build_rows(spec), indent=1) + \"\\n\"\n                      ^^^^^^^^^^^^^^^^\n  File \"/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-10_rough_terrain/scripts/rt_spec.py\", line 317, in build_rows\n    raise FileNotFoundError(f\"retention row {r['id']}: {key} {r[key]} missing\")\nFileNotFoundError: retention row R_field_light: env_file experiments/2026-11-25_hw1124_full_retrain/envs/H19_sd/rsd/T00_nominal_L000_A__field_light.env missing\n",
+    "at": "2026-11-27T20:33:54"
+   }
+  },
+  {
+   "at": "2026-11-27T23:36:40",
+   "ack": "S3_stand_preflight",
+   "stop": {
+    "id": "S3_stand_preflight",
+    "stage": "stand_preflight",
+    "why": "stand step infrastructure failure rc 1: P2ST preflight END rc=1 Infra: pipeline.yaml thresholds /home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-16_task4_pipeline/thresholds_v1_2.json != /home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/thresholds_v1_2_hw1124.json (fix, then retry)",
+    "at": "2026-11-27T23:13:20"
+   }
+  },
+  {
+   "at": "2026-11-28T00:51:34",
+   "ack": "S4_stand_sh_train",
+   "stop": {
+    "id": "S4_stand_sh_train",
+    "stage": "stand_sh_train",
+    "why": "stand step infrastructure failure rc 1: P2ST sh_train END rc=1 Infra: the sn gate missing (/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/results/H19_sd/stand/main/gates/sn.json) (fix, then retry)",
+    "at": "2026-11-28T00:46:38"
+   }
+  },
+  {
+   "at": "2026-11-28T01:45:15",
+   "ack": "S5_stand_sh_read",
+   "stop": {
+    "id": "S5_stand_sh_read",
+    "stage": "stand_sh_read",
+    "why": "stand step stopped: rc=4",
+    "at": "2026-11-28T01:42:23"
+   }
+  },
+  {
+   "at": "2026-11-28T02:22:56",
+   "ack": "S6_fallback_stand_preflight",
+   "stop": {
+    "id": "S6_fallback_stand_preflight",
+    "stage": "fallback_stand_preflight",
+    "why": "stand step stopped: P2ST preflight END rc=4 pre-flight failed (/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/results/H19_sd/stand/tdr/preflight.json)",
+    "at": "2026-11-28T02:20:11"
+   }
+  }
+ ],
+ "decisions": [
+  {
+   "n": 1,
+   "stage": "tstar_check",
+   "action": "proceed"
+  },
+  {
+   "n": 3,
+   "stage": "g1",
+   "action": "tctl_due"
+  },
+  {
+   "n": 4,
+   "stage": "g1",
+   "action": "feed_rt"
+  },
+  {
+   "n": 6,
+   "stage": "rt_freeze",
+   "action": "proceed"
+  },
+  {
+   "n": 7,
+   "stage": "rt_pick",
+   "action": "confirm"
+  },
+  {
+   "n": 8,
+   "stage": "rt_confirm",
+   "action": "pick"
+  },
+  {
+   "n": 9,
+   "stage": "rt_confirm:inject",
+   "action": "fallback_line_also"
+  },
+  {
+   "n": 10,
+   "stage": "selection_main",
+   "action": "continue"
+  },
+  {
+   "n": 11,
+   "stage": "student_read",
+   "action": "continue"
+  },
+  {
+   "n": 12,
+   "stage": "stand_preflight",
+   "action": "stop"
+  },
+  {
+   "n": 13,
+   "stage": "stand_sh_train",
+   "action": "stop"
+  },
+  {
+   "n": 14,
+   "stage": "stand_sn_read",
+   "action": "accept_chance"
+  },
+  {
+   "n": 15,
+   "stage": "stand_sh_read",
+   "action": "stop"
+  },
+  {
+   "n": 16,
+   "stage": "stand_sh_read",
+   "action": "accept_chance"
+  },
+  {
+   "n": 17,
+   "stage": "selection_tdr",
+   "action": "continue"
+  },
+  {
+   "n": 18,
+   "stage": "fallback_stand_preflight",
+   "action": "stop"
+  },
+  {
+   "n": 19,
+   "stage": "fallback_stand_sn_read",
+   "action": "accept_chance"
+  },
+  {
+   "n": 20,
+   "stage": "done",
+   "action": "done"
+  }
+ ],
+ "tctl_due": true,
+ "g1": {
+  "verdict": "PASS",
+  "disclose": true
+ },
+ "teacher": {
+  "kind": "pick",
+  "sha256": "d76f9f5030981519a9dcdd2a0068841438f36a397b391d0f93f271a385d7bf13",
+  "why": "SHORT DRY INJECTED ACCEPT (read INCOMPLETE): RT G and R pass on the fresh rows: the pick is the teacher"
+ },
+ "fallback_line": true
+}

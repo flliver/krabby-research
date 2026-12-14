@@ -1,0 +1,3956 @@
+{
+ "plant": "A15+B_hw1124",
+ "usd": "crab_simple__splay15_axis2p5in_body194lb_hw1124.usda",
+ "leg_geometry": "hw_2026_11_24",
+ "grid_step_counts": 2.0,
+ "arm_fd_vs_linkage_rel_err_max": 6.172575674560244e-05,
+ "reach_min_m": 0.1,
+ "model": {
+  "masses_kg": {
+   "femur": 2.066343108,
+   "tibia": 2.054537224,
+   "pad": 0.05
+  },
+  "tib_com_below_knee_m": 0.26668943508,
+  "pad_half_m": [
+   0.02,
+   0.03
+  ]
+ },
+ "pad_corner+leg_weight": {
+  "body_194lb": {
+   "mass_kg": 159.30164034400002,
+   "six_feet": {
+    "mu_0.0": [
+     {
+      "height_m": 0.6,
+      "rod_force_n": 493.0201675959673,
+      "hip_counts": 100.0,
+      "knee_counts": 128.0,
+      "contact_out_of_wall_m": 0.4199945117366953
+     },
+     {
+      "height_m": 0.65,
+      "rod_force_n": 528.6009671879017,
+      "hip_counts": 184.0,
+      "knee_counts": 160.0,
+      "contact_out_of_wall_m": 0.43596909164983283
+     },
+     {
+      "height_m": 0.7,
+      "rod_force_n": 557.2042573010377,
+      "hip_counts": 262.0,
+      "knee_counts": 192.0,
+      "contact_out_of_wall_m": 0.4457072673397868
+     },
+     {
+      "height_m": 0.74,
+      "rod_force_n": 579.445719095985,
+      "hip_counts": 324.0,
+      "knee_counts": 220.0,
+      "contact_out_of_wall_m": 0.45129926574322554
+     },
+     {
+      "height_m": 0.8,
+      "rod_force_n": 604.5589512334557,
+      "hip_counts": 406.0,
+      "knee_counts": 260.0,
+      "contact_out_of_wall_m": 0.4535264772408638
+     },
+     {
+      "height_m": 0.9,
+      "rod_force_n": 637.565291559787,
+      "hip_counts": 534.0,
+      "knee_counts": 332.0,
+      "contact_out_of_wall_m": 0.44666183882365124
+     },
+     {
+      "height_m": 0.913,
+      "rod_force_n": 639.0721254751084,
+      "hip_counts": 544.0,
+      "knee_counts": 338.0,
+      "contact_out_of_wall_m": 0.44519249768055535
+     },
+     {
+      "height_m": 1.0,
+      "rod_force_n": 657.494920666002,
+      "hip_counts": 648.0,
+      "knee_counts": 408.0,
+      "contact_out_of_wall_m": 0.427469800400675
+     },
+     {
+      "height_m": 1.064,
+      "rod_force_n": 666.8402563167548,
+      "hip_counts": 710.0,
+      "knee_counts": 456.0,
+      "contact_out_of_wall_m": 0.4123872275113828
+     },
+     {
+      "height_m": 1.15,
+      "rod_force_n": 675.4310204117085,
+      "hip_counts": 810.0,
+      "knee_counts": 544.0,
+      "contact_out_of_wall_m": 0.3772214825091364
+     },
+     {
+      "height_m": 1.25,
+      "rod_force_n": 680.3301209080514,
+      "hip_counts": 896.0,
+      "knee_counts": 634.0,
+      "contact_out_of_wall_m": 0.33779246219486003
+     },
+     {
+      "height_m": 1.289,
+      "rod_force_n": 682.3071875704849,
+      "hip_counts": 922.0,
+      "knee_counts": 664.0,
+      "contact_out_of_wall_m": 0.3238060259299467
+     },
+     {
+      "height_m": 1.35,
+      "rod_force_n": 691.838927772946,
+      "hip_counts": 968.0,
+      "knee_counts": 720.0,
+      "contact_out_of_wall_m": 0.2962036663950524
+     }
+    ],
+    "mu_0.45": [
+     {
+      "height_m": 0.6,
+      "rod_force_n": 464.19188334951707,
+      "hip_counts": 170.0,
+      "knee_counts": 88.0,
+      "contact_out_of_wall_m": 0.2831744583843844
+     },
+     {
+      "height_m": 0.65,
+      "rod_force_n": 511.46866390732424,
+      "hip_counts": 256.0,
+      "knee_counts": 118.0,
+      "contact_out_of_wall_m": 0.2937249824262482
+     },
+     {
+      "height_m": 0.7,
+      "rod_force_n": 551.1485266480887,
+      "hip_counts": 296.0,
+      "knee_counts": 168.0,
+      "contact_out_of_wall_m": 0.3695778017174321
+     },
+     {
+      "height_m": 0.74,
+      "rod_force_n": 575.4075750295349,
+      "hip_counts": 348.0,
+      "knee_counts": 198.0,
+      "contact_out_of_wall_m": 0.3870344406500942
+     },
+     {
+      "height_m": 0.8,
+      "rod_force_n": 604.288427487617,
+      "hip_counts": 412.0,
+      "knee_counts": 254.0,
+      "contact_out_of_wall_m": 0.43629512616264693
+     },
+     {
+      "height_m": 0.9,
+      "rod_force_n": 630.6430323803735,
+      "hip_counts": 506.0,
+      "knee_counts": 376.0,
+      "contact_out_of_wall_m": 0.5597626737260932
+     },
+     {
+      "height_m": 0.913,
+      "rod_force_n": 633.1605024530393,
+      "hip_counts": 522.0,
+      "knee_counts": 376.0,
+      "contact_out_of_wall_m": 0.5405640804317049
+     },
+     {
+      "height_m": 1.0,
+      "rod_force_n": 635.5142750496625,
+      "hip_counts": 626.0,
+      "knee_counts": 528.0,
+      "contact_out_of_wall_m": 0.6765137524270393
+     },
+     {
+      "height_m": 1.064,
+      "rod_force_n": 632.2174904798966,
+      "hip_counts": 694.0,
+      "knee_counts": 584.0,
+      "contact_out_of_wall_m": 0.6738252169701042
+     },
+     {
+      "height_m": 1.15,
+      "rod_force_n": 628.4715241294688,
+      "hip_counts": 768.0,
+      "knee_counts": 638.0,
+      "contact_out_of_wall_m": 0.6441318589773912
+     },
+     {
+      "height_m": 1.25,
+      "rod_force_n": 624.8722317968784,
+      "hip_counts": 862.0,
+      "knee_counts": 716.0,
+      "contact_out_of_wall_m": 0.6031599452353512
+     },
+     {
+      "height_m": 1.289,
+      "rod_force_n": 634.5270896067534,
+      "hip_counts": 908.0,
+      "knee_counts": 750.0,
+      "contact_out_of_wall_m": 0.5632973358038177
+     },
+     {
+      "height_m": 1.35,
+      "rod_force_n": 647.7868068846781,
+      "hip_counts": 948.0,
+      "knee_counts": 772.0,
+      "contact_out_of_wall_m": 0.49967797157092
+     }
+    ],
+    "mu_0.8": [
+     {
+      "height_m": 0.6,
+      "rod_force_n": 463.14794357869636,
+      "hip_counts": 194.0,
+      "knee_counts": 82.0,
+      "contact_out_of_wall_m": 0.25388007582962246
+     },
+     {
+      "height_m": 0.65,
+      "rod_force_n": 511.94214347763614,
+      "hip_counts": 262.0,
+      "knee_counts": 116.0,
+      "contact_out_of_wall_m": 0.2850689270288486
+     },
+     {
+      "height_m": 0.7,
+      "rod_force_n": 551.7191334107904,
+      "hip_counts": 296.0,
+      "knee_counts": 166.0,
+      "contact_out_of_wall_m": 0.36545215171379936
+     },
+     {
+      "height_m": 0.74,
+      "rod_force_n": 575.9813583806937,
+      "hip_counts": 344.0,
+      "knee_counts": 200.0,
+      "contact_out_of_wall_m": 0.39446310890543484
+     },
+     {
+      "height_m": 0.8,
+      "rod_force_n": 603.3617859639725,
+      "hip_counts": 414.0,
+      "knee_counts": 248.0,
+      "contact_out_of_wall_m": 0.42297442421005077
+     },
+     {
+      "height_m": 0.9,
+      "rod_force_n": 631.7659779364208,
+      "hip_counts": 514.0,
+      "knee_counts": 374.0,
+      "contact_out_of_wall_m": 0.5466007412444879
+     },
+     {
+      "height_m": 0.913,
+      "rod_force_n": 633.2197607820244,
+      "hip_counts": 522.0,
+      "knee_counts": 398.0,
+      "contact_out_of_wall_m": 0.5803580176824016
+     },
+     {
+      "height_m": 1.0,
+      "rod_force_n": 635.0943005661235,
+      "hip_counts": 630.0,
+      "knee_counts": 536.0,
+      "contact_out_of_wall_m": 0.6853694854798856
+     },
+     {
+      "height_m": 1.064,
+      "rod_force_n": 634.9665401120653,
+      "hip_counts": 684.0,
+      "knee_counts": 560.0,
+      "contact_out_of_wall_m": 0.6450625598365793
+     },
+     {
+      "height_m": 1.15,
+      "rod_force_n": 629.0835370169427,
+      "hip_counts": 770.0,
+      "knee_counts": 636.0,
+      "contact_out_of_wall_m": 0.6360847175830029
+     },
+     {
+      "height_m": 1.25,
+      "rod_force_n": 629.547740963544,
+      "hip_counts": 856.0,
+      "knee_counts": 698.0,
+      "contact_out_of_wall_m": 0.5766907021945271
+     },
+     {
+      "height_m": 1.289,
+      "rod_force_n": 630.1304365655249,
+      "hip_counts": 892.0,
+      "knee_counts": 734.0,
+      "contact_out_of_wall_m": 0.5676374161312204
+     },
+     {
+      "height_m": 1.35,
+      "rod_force_n": 644.7111286507063,
+      "hip_counts": 948.0,
+      "knee_counts": 772.0,
+      "contact_out_of_wall_m": 0.49967797157092
+     }
+    ]
+   },
+   "three_feet": {
+    "tripod_same_posture": [
+     {
+      "height_m": 0.6,
+      "rod_force_n": 1610.0673797771833,
+      "hip_counts": 104.0,
+      "knee_counts": 126.0,
+      "contact_out_of_wall_m": 0.4129599965467459,
+      "foot_load_fraction_FL_MR_RL": [
+       0.25173202032311737,
+       0.4965359593537652,
+       0.2517320203231174
+      ]
+     },
+     {
+      "height_m": 0.65,
+      "rod_force_n": 1725.7169679217654,
+      "hip_counts": 190.0,
+      "knee_counts": 158.0,
+      "contact_out_of_wall_m": 0.427485949465321,
+      "foot_load_fraction_FL_MR_RL": [
+       0.251768084872306,
+       0.4964638302553881,
+       0.251768084872306
+      ]
+     },
+     {
+      "height_m": 0.7,
+      "rod_force_n": 1823.8533978532648,
+      "hip_counts": 268.0,
+      "knee_counts": 190.0,
+      "contact_out_of_wall_m": 0.4369182011823159,
+      "foot_load_fraction_FL_MR_RL": [
+       0.25179097219347085,
+       0.49641805561305835,
+       0.2517909721934708
+      ]
+     },
+     {
+      "height_m": 0.74,
+      "rod_force_n": 1885.950021114593,
+      "hip_counts": 328.0,
+      "knee_counts": 216.0,
+      "contact_out_of_wall_m": 0.43995720066763055,
+      "foot_load_fraction_FL_MR_RL": [
+       0.2517982595647003,
+       0.4964034808705995,
+       0.25179825956470026
+      ]
+     },
+     {
+      "height_m": 0.8,
+      "rod_force_n": 1968.7053485350973,
+      "hip_counts": 408.0,
+      "knee_counts": 254.0,
+      "contact_out_of_wall_m": 0.44020694418353795,
+      "foot_load_fraction_FL_MR_RL": [
+       0.25179885657996076,
+       0.4964022868400785,
+       0.25179885657996076
+      ]
+     },
+     {
+      "height_m": 0.9,
+      "rod_force_n": 2068.4718379403803,
+      "hip_counts": 534.0,
+      "knee_counts": 324.0,
+      "contact_out_of_wall_m": 0.4322995654794005,
+      "foot_load_fraction_FL_MR_RL": [
+       0.2517798163498021,
+       0.49644036730039576,
+       0.25177981634980207
+      ]
+     },
+     {
+      "height_m": 0.913,
+      "rod_force_n": 2081.808336573295,
+      "hip_counts": 550.0,
+      "knee_counts": 334.0,
+      "contact_out_of_wall_m": 0.43061903573999466,
+      "foot_load_fraction_FL_MR_RL": [
+       0.25177573286807287,
+       0.49644853426385455,
+       0.2517757328680727
+      ]
+     },
+     {
+      "height_m": 1.0,
+      "rod_force_n": 2134.937881587865,
+      "hip_counts": 646.0,
+      "knee_counts": 398.0,
+      "contact_out_of_wall_m": 0.4130012757318669,
+      "foot_load_fraction_FL_MR_RL": [
+       0.2517321242465243,
+       0.49653575150695145,
+       0.25173212424652425
+      ]
+     },
+     {
+      "height_m": 1.064,
+      "rod_force_n": 2161.175662121311,
+      "hip_counts": 714.0,
+      "knee_counts": 450.0,
+      "contact_out_of_wall_m": 0.3951448058256862,
+      "foot_load_fraction_FL_MR_RL": [
+       0.251686380456009,
+       0.4966272390879821,
+       0.25168638045600894
+      ]
+     },
+     {
+      "height_m": 1.15,
+      "rod_force_n": 2182.9950395619603,
+      "hip_counts": 796.0,
+      "knee_counts": 522.0,
+      "contact_out_of_wall_m": 0.3674168929005093,
+      "foot_load_fraction_FL_MR_RL": [
+       0.2516120698485289,
+       0.4967758603029423,
+       0.25161206984852885
+      ]
+     },
+     {
+      "height_m": 1.25,
+      "rod_force_n": 2198.54205793163,
+      "hip_counts": 894.0,
+      "knee_counts": 624.0,
+      "contact_out_of_wall_m": 0.32382981389256266,
+      "foot_load_fraction_FL_MR_RL": [
+       0.2514864320431667,
+       0.4970271359136667,
+       0.2514864320431666
+      ]
+     },
+     {
+      "height_m": 1.289,
+      "rod_force_n": 2204.4678903414324,
+      "hip_counts": 918.0,
+      "knee_counts": 652.0,
+      "contact_out_of_wall_m": 0.31130066734722694,
+      "foot_load_fraction_FL_MR_RL": [
+       0.2514481416073258,
+       0.49710371678534826,
+       0.25144814160732587
+      ]
+     },
+     {
+      "height_m": 1.35,
+      "rod_force_n": 2228.634157211772,
+      "hip_counts": 968.0,
+      "knee_counts": 714.0,
+      "contact_out_of_wall_m": 0.2823773799900905,
+      "foot_load_fraction_FL_MR_RL": [
+       0.25135568914968853,
+       0.4972886217006229,
+       0.2513556891496886
+      ]
+     }
+    ],
+    "tripod_per_leg_posture": [
+     {
+      "height_m": 0.6,
+      "rod_force_n": 1545.4354970660495,
+      "corner_counts": [
+       148.0,
+       100.0
+      ],
+      "middle_counts": [
+       100.0,
+       124.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.26242998269253826,
+       0.4751400346149235
+      ]
+     },
+     {
+      "height_m": 0.65,
+      "rod_force_n": 1646.3883028320977,
+      "corner_counts": [
+       260.0,
+       136.0
+      ],
+      "middle_counts": [
+       196.0,
+       160.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.26386444471985265,
+       0.4722711105602947
+      ]
+     },
+     {
+      "height_m": 0.7,
+      "rod_force_n": 1723.7435126293906,
+      "corner_counts": [
+       320.0,
+       156.0
+      ],
+      "middle_counts": [
+       272.0,
+       192.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.2656270434469972,
+       0.46874591310600555
+      ]
+     },
+     {
+      "height_m": 0.74,
+      "rod_force_n": 1767.4492610969448,
+      "corner_counts": [
+       392.0,
+       184.0
+      ],
+      "middle_counts": [
+       328.0,
+       216.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.266531810543908,
+       0.466936378912184
+      ]
+     },
+     {
+      "height_m": 0.8,
+      "rod_force_n": 1838.0847606156033,
+      "corner_counts": [
+       492.0,
+       228.0
+      ],
+      "middle_counts": [
+       408.0,
+       256.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.26888540477522754,
+       0.46222919044954497
+      ]
+     },
+     {
+      "height_m": 0.9,
+      "rod_force_n": 1903.41436275733,
+      "corner_counts": [
+       612.0,
+       292.0
+      ],
+      "middle_counts": [
+       540.0,
+       328.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.2712598910481835,
+       0.457480217903633
+      ]
+     },
+     {
+      "height_m": 0.913,
+      "rod_force_n": 1909.9731889129428,
+      "corner_counts": [
+       632.0,
+       304.0
+      ],
+      "middle_counts": [
+       552.0,
+       336.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.27205600433247046,
+       0.4558879913350591
+      ]
+     },
+     {
+      "height_m": 1.0,
+      "rod_force_n": 1935.524202907639,
+      "corner_counts": [
+       728.0,
+       372.0
+      ],
+      "middle_counts": [
+       648.0,
+       400.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.2742367347727824,
+       0.45152653045443525
+      ]
+     },
+     {
+      "height_m": 1.064,
+      "rod_force_n": 1946.9213315554025,
+      "corner_counts": [
+       792.0,
+       428.0
+      ],
+      "middle_counts": [
+       716.0,
+       452.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.27539474114425655,
+       0.4492105177114869
+      ]
+     },
+     {
+      "height_m": 1.15,
+      "rod_force_n": 1957.3330311980228,
+      "corner_counts": [
+       860.0,
+       492.0
+      ],
+      "middle_counts": [
+       796.0,
+       524.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.2783007292798701,
+       0.4433985414402598
+      ]
+     },
+     {
+      "height_m": 1.25,
+      "rod_force_n": 1954.9583649816032,
+      "corner_counts": [
+       948.0,
+       604.0
+      ],
+      "middle_counts": [
+       900.0,
+       632.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.2794816099794603,
+       0.4410367800410793
+      ]
+     },
+     {
+      "height_m": 1.289,
+      "rod_force_n": 1953.984660938091,
+      "corner_counts": [
+       976.0,
+       648.0
+      ],
+      "middle_counts": [
+       928.0,
+       664.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.27929168458078096,
+       0.44141663083843813
+      ]
+     },
+     {
+      "height_m": 1.35,
+      "rod_force_n": 1996.3811107011736,
+      "corner_counts": [
+       1004.0,
+       696.0
+      ],
+      "middle_counts": [
+       972.0,
+       720.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.2779482115631138,
+       0.4441035768737725
+      ]
+     }
+    ]
+   }
+  },
+  "body_150lb_no_batteries": {
+   "mass_kg": 139.343576064,
+   "six_feet": {
+    "mu_0.0": [
+     {
+      "height_m": 0.6,
+      "rod_force_n": 422.43737142765343,
+      "hip_counts": 98.0,
+      "knee_counts": 128.0,
+      "contact_out_of_wall_m": 0.421222933599429
+     },
+     {
+      "height_m": 0.65,
+      "rod_force_n": 454.75874458580563,
+      "hip_counts": 186.0,
+      "knee_counts": 162.0,
+      "contact_out_of_wall_m": 0.43887627556456593
+     },
+     {
+      "height_m": 0.7,
+      "rod_force_n": 478.4564885636508,
+      "hip_counts": 264.0,
+      "knee_counts": 194.0,
+      "contact_out_of_wall_m": 0.44823734363291307
+     },
+     {
+      "height_m": 0.74,
+      "rod_force_n": 495.32298954693323,
+      "hip_counts": 322.0,
+      "knee_counts": 220.0,
+      "contact_out_of_wall_m": 0.4530126193189063
+     },
+     {
+      "height_m": 0.8,
+      "rod_force_n": 517.9292425430594,
+      "hip_counts": 404.0,
+      "knee_counts": 260.0,
+      "contact_out_of_wall_m": 0.45547770751045885
+     },
+     {
+      "height_m": 0.9,
+      "rod_force_n": 545.553919307431,
+      "hip_counts": 528.0,
+      "knee_counts": 330.0,
+      "contact_out_of_wall_m": 0.4503036766639899
+     },
+     {
+      "height_m": 0.913,
+      "rod_force_n": 548.5586611273858,
+      "hip_counts": 548.0,
+      "knee_counts": 342.0,
+      "contact_out_of_wall_m": 0.44739536158022625
+     },
+     {
+      "height_m": 1.0,
+      "rod_force_n": 564.321704555745,
+      "hip_counts": 648.0,
+      "knee_counts": 410.0,
+      "contact_out_of_wall_m": 0.4309677756908303
+     },
+     {
+      "height_m": 1.064,
+      "rod_force_n": 570.9999945879595,
+      "hip_counts": 708.0,
+      "knee_counts": 456.0,
+      "contact_out_of_wall_m": 0.4157781687792116
+     },
+     {
+      "height_m": 1.15,
+      "rod_force_n": 579.7552120118627,
+      "hip_counts": 808.0,
+      "knee_counts": 544.0,
+      "contact_out_of_wall_m": 0.3814888304148234
+     },
+     {
+      "height_m": 1.25,
+      "rod_force_n": 584.2744188393896,
+      "hip_counts": 882.0,
+      "knee_counts": 620.0,
+      "contact_out_of_wall_m": 0.3479996562063836
+     },
+     {
+      "height_m": 1.289,
+      "rod_force_n": 586.75306639423,
+      "hip_counts": 924.0,
+      "knee_counts": 668.0,
+      "contact_out_of_wall_m": 0.3260669520702688
+     },
+     {
+      "height_m": 1.35,
+      "rod_force_n": 593.5902401367372,
+      "hip_counts": 964.0,
+      "knee_counts": 716.0,
+      "contact_out_of_wall_m": 0.30105915216265
+     }
+    ],
+    "mu_0.45": [
+     {
+      "height_m": 0.6,
+      "rod_force_n": 395.14156624056915,
+      "hip_counts": 168.0,
+      "knee_counts": 88.0,
+      "contact_out_of_wall_m": 0.2844291844590395
+     },
+     {
+      "height_m": 0.65,
+      "rod_force_n": 436.9786416953676,
+      "hip_counts": 254.0,
+      "knee_counts": 118.0,
+      "contact_out_of_wall_m": 0.29515080996897186
+     },
+     {
+      "height_m": 0.7,
+      "rod_force_n": 471.0960828463992,
+      "hip_counts": 294.0,
+      "knee_counts": 168.0,
+      "contact_out_of_wall_m": 0.3711636651179915
+     },
+     {
+      "height_m": 0.74,
+      "rod_force_n": 492.83149880444347,
+      "hip_counts": 332.0,
+      "knee_counts": 208.0,
+      "contact_out_of_wall_m": 0.4206734713620512
+     },
+     {
+      "height_m": 0.8,
+      "rod_force_n": 517.8590068691814,
+      "hip_counts": 398.0,
+      "knee_counts": 266.0,
+      "contact_out_of_wall_m": 0.47268041964152685
+     },
+     {
+      "height_m": 0.9,
+      "rod_force_n": 541.0028367346182,
+      "hip_counts": 510.0,
+      "knee_counts": 370.0,
+      "contact_out_of_wall_m": 0.5441327097310943
+     },
+     {
+      "height_m": 0.913,
+      "rod_force_n": 543.2642233900046,
+      "hip_counts": 522.0,
+      "knee_counts": 378.0,
+      "contact_out_of_wall_m": 0.5441804405231024
+     },
+     {
+      "height_m": 1.0,
+      "rod_force_n": 545.1853794341263,
+      "hip_counts": 618.0,
+      "knee_counts": 524.0,
+      "contact_out_of_wall_m": 0.6809074978486143
+     },
+     {
+      "height_m": 1.064,
+      "rod_force_n": 542.526044899799,
+      "hip_counts": 682.0,
+      "knee_counts": 576.0,
+      "contact_out_of_wall_m": 0.6786626520480445
+     },
+     {
+      "height_m": 1.15,
+      "rod_force_n": 538.4651623042691,
+      "hip_counts": 770.0,
+      "knee_counts": 642.0,
+      "contact_out_of_wall_m": 0.6482831008447191
+     },
+     {
+      "height_m": 1.25,
+      "rod_force_n": 542.906665373266,
+      "hip_counts": 874.0,
+      "knee_counts": 708.0,
+      "contact_out_of_wall_m": 0.5537034193719698
+     },
+     {
+      "height_m": 1.289,
+      "rod_force_n": 539.6855984562994,
+      "hip_counts": 908.0,
+      "knee_counts": 752.0,
+      "contact_out_of_wall_m": 0.5685714106667527
+     },
+     {
+      "height_m": 1.35,
+      "rod_force_n": 554.6623315394457,
+      "hip_counts": 948.0,
+      "knee_counts": 772.0,
+      "contact_out_of_wall_m": 0.49967797157092
+     }
+    ],
+    "mu_0.8": [
+     {
+      "height_m": 0.6,
+      "rod_force_n": 394.29393095092064,
+      "hip_counts": 174.0,
+      "knee_counts": 86.0,
+      "contact_out_of_wall_m": 0.27593360093819436
+     },
+     {
+      "height_m": 0.65,
+      "rod_force_n": 437.37398931347707,
+      "hip_counts": 260.0,
+      "knee_counts": 116.0,
+      "contact_out_of_wall_m": 0.28649787949854566
+     },
+     {
+      "height_m": 0.7,
+      "rod_force_n": 471.5758850806321,
+      "hip_counts": 294.0,
+      "knee_counts": 166.0,
+      "contact_out_of_wall_m": 0.36703456582070226
+     },
+     {
+      "height_m": 0.74,
+      "rod_force_n": 492.3174799491096,
+      "hip_counts": 342.0,
+      "knee_counts": 200.0,
+      "contact_out_of_wall_m": 0.39619046800543856
+     },
+     {
+      "height_m": 0.8,
+      "rod_force_n": 517.9292425430594,
+      "hip_counts": 404.0,
+      "knee_counts": 260.0,
+      "contact_out_of_wall_m": 0.45547770751045885
+     },
+     {
+      "height_m": 0.9,
+      "rod_force_n": 541.8226225934418,
+      "hip_counts": 508.0,
+      "knee_counts": 372.0,
+      "contact_out_of_wall_m": 0.5501361455485279
+     },
+     {
+      "height_m": 0.913,
+      "rod_force_n": 543.1591811274345,
+      "hip_counts": 516.0,
+      "knee_counts": 396.0,
+      "contact_out_of_wall_m": 0.5840325577631413
+     },
+     {
+      "height_m": 1.0,
+      "rod_force_n": 545.8956132361825,
+      "hip_counts": 622.0,
+      "knee_counts": 512.0,
+      "contact_out_of_wall_m": 0.6529513878899662
+     },
+     {
+      "height_m": 1.064,
+      "rod_force_n": 544.380579102838,
+      "hip_counts": 688.0,
+      "knee_counts": 566.0,
+      "contact_out_of_wall_m": 0.6497000862216591
+     },
+     {
+      "height_m": 1.15,
+      "rod_force_n": 538.9941625438315,
+      "hip_counts": 772.0,
+      "knee_counts": 640.0,
+      "contact_out_of_wall_m": 0.6401965927067401
+     },
+     {
+      "height_m": 1.25,
+      "rod_force_n": 540.3356009740323,
+      "hip_counts": 856.0,
+      "knee_counts": 700.0,
+      "contact_out_of_wall_m": 0.581212414913016
+     },
+     {
+      "height_m": 1.289,
+      "rod_force_n": 542.4410718007023,
+      "hip_counts": 892.0,
+      "knee_counts": 736.0,
+      "contact_out_of_wall_m": 0.5726223220253052
+     },
+     {
+      "height_m": 1.35,
+      "rod_force_n": 552.1050508255319,
+      "hip_counts": 948.0,
+      "knee_counts": 774.0,
+      "contact_out_of_wall_m": 0.5054985081580514
+     }
+    ]
+   },
+   "three_feet": {
+    "tripod_same_posture": [
+     {
+      "height_m": 0.6,
+      "rod_force_n": 1401.1197615023468,
+      "hip_counts": 104.0,
+      "knee_counts": 126.0,
+      "contact_out_of_wall_m": 0.4129599965467459,
+      "foot_load_fraction_FL_MR_RL": [
+       0.2517320203231174,
+       0.4965359593537652,
+       0.2517320203231174
+      ]
+     },
+     {
+      "height_m": 0.65,
+      "rod_force_n": 1498.2331632081793,
+      "hip_counts": 190.0,
+      "knee_counts": 158.0,
+      "contact_out_of_wall_m": 0.427485949465321,
+      "foot_load_fraction_FL_MR_RL": [
+       0.251768084872306,
+       0.4964638302553881,
+       0.251768084872306
+      ]
+     },
+     {
+      "height_m": 0.7,
+      "rod_force_n": 1582.2493445964637,
+      "hip_counts": 268.0,
+      "knee_counts": 190.0,
+      "contact_out_of_wall_m": 0.4369182011823159,
+      "foot_load_fraction_FL_MR_RL": [
+       0.25179097219347085,
+       0.4964180556130583,
+       0.2517909721934708
+      ]
+     },
+     {
+      "height_m": 0.74,
+      "rod_force_n": 1641.8615159374951,
+      "hip_counts": 328.0,
+      "knee_counts": 216.0,
+      "contact_out_of_wall_m": 0.43995720066763055,
+      "foot_load_fraction_FL_MR_RL": [
+       0.25179825956470026,
+       0.49640348087059943,
+       0.25179825956470026
+      ]
+     },
+     {
+      "height_m": 0.8,
+      "rod_force_n": 1711.565087001203,
+      "hip_counts": 410.0,
+      "knee_counts": 256.0,
+      "contact_out_of_wall_m": 0.44204075714014684,
+      "foot_load_fraction_FL_MR_RL": [
+       0.25180323173580144,
+       0.496393536528397,
+       0.25180323173580144
+      ]
+     },
+     {
+      "height_m": 0.9,
+      "rod_force_n": 1801.8463694339457,
+      "hip_counts": 540.0,
+      "knee_counts": 328.0,
+      "contact_out_of_wall_m": 0.4321938316361139,
+      "foot_load_fraction_FL_MR_RL": [
+       0.2517795598139612,
+       0.4964408803720774,
+       0.25177955981396116
+      ]
+     },
+     {
+      "height_m": 0.913,
+      "rod_force_n": 1810.0020092105792,
+      "hip_counts": 550.0,
+      "knee_counts": 334.0,
+      "contact_out_of_wall_m": 0.43061903573999466,
+      "foot_load_fraction_FL_MR_RL": [
+       0.25177573286807287,
+       0.49644853426385455,
+       0.25177573286807275
+      ]
+     },
+     {
+      "height_m": 1.0,
+      "rod_force_n": 1856.4797787957627,
+      "hip_counts": 648.0,
+      "knee_counts": 400.0,
+      "contact_out_of_wall_m": 0.41351074723249326,
+      "foot_load_fraction_FL_MR_RL": [
+       0.25173340619537715,
+       0.4965331876092456,
+       0.25173340619537715
+      ]
+     },
+     {
+      "height_m": 1.064,
+      "rod_force_n": 1881.4274975585417,
+      "hip_counts": 718.0,
+      "knee_counts": 454.0,
+      "contact_out_of_wall_m": 0.3952342520222379,
+      "foot_load_fraction_FL_MR_RL": [
+       0.2516866136040644,
+       0.4966267727918713,
+       0.25168661360406425
+      ]
+     },
+     {
+      "height_m": 1.15,
+      "rod_force_n": 1899.3260833738764,
+      "hip_counts": 808.0,
+      "knee_counts": 534.0,
+      "contact_out_of_wall_m": 0.3636201245592096,
+      "foot_load_fraction_FL_MR_RL": [
+       0.2516015684764222,
+       0.49679686304715565,
+       0.2516015684764221
+      ]
+     },
+     {
+      "height_m": 1.25,
+      "rod_force_n": 1911.2315570962646,
+      "hip_counts": 890.0,
+      "knee_counts": 620.0,
+      "contact_out_of_wall_m": 0.3268909265965352,
+      "foot_load_fraction_FL_MR_RL": [
+       0.251495633135155,
+       0.49700873372969,
+       0.25149563313515505
+      ]
+     },
+     {
+      "height_m": 1.289,
+      "rod_force_n": 1917.7543884001693,
+      "hip_counts": 926.0,
+      "knee_counts": 662.0,
+      "contact_out_of_wall_m": 0.3077573637688814,
+      "foot_load_fraction_FL_MR_RL": [
+       0.25143712532281276,
+       0.4971257493543744,
+       0.25143712532281276
+      ]
+     },
+     {
+      "height_m": 1.35,
+      "rod_force_n": 1941.7919438863225,
+      "hip_counts": 974.0,
+      "knee_counts": 722.0,
+      "contact_out_of_wall_m": 0.27925273769366327,
+      "foot_load_fraction_FL_MR_RL": [
+       0.2513453454356529,
+       0.49730930912869425,
+       0.2513453454356529
+      ]
+     }
+    ],
+    "tripod_per_leg_posture": [
+     {
+      "height_m": 0.6,
+      "rod_force_n": 1342.277748766437,
+      "corner_counts": [
+       144.0,
+       100.0
+      ],
+      "middle_counts": [
+       108.0,
+       128.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.2626180587367769,
+       0.47476388252644625
+      ]
+     },
+     {
+      "height_m": 0.65,
+      "rod_force_n": 1430.85419720794,
+      "corner_counts": [
+       236.0,
+       128.0
+      ],
+      "middle_counts": [
+       192.0,
+       160.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.2641990603247313,
+       0.47160187935053743
+      ]
+     },
+     {
+      "height_m": 0.7,
+      "rod_force_n": 1496.1643054017095,
+      "corner_counts": [
+       328.0,
+       160.0
+      ],
+      "middle_counts": [
+       272.0,
+       192.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.2654021850900288,
+       0.46919562981994245
+      ]
+     },
+     {
+      "height_m": 0.74,
+      "rod_force_n": 1542.533640881517,
+      "corner_counts": [
+       400.0,
+       188.0
+      ],
+      "middle_counts": [
+       324.0,
+       216.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.2668641024831615,
+       0.46627179503367694
+      ]
+     },
+     {
+      "height_m": 0.8,
+      "rod_force_n": 1597.127797701884,
+      "corner_counts": [
+       488.0,
+       228.0
+      ],
+      "middle_counts": [
+       408.0,
+       256.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.2683298657519841,
+       0.4633402684960318
+      ]
+     },
+     {
+      "height_m": 0.9,
+      "rod_force_n": 1658.817022773124,
+      "corner_counts": [
+       612.0,
+       292.0
+      ],
+      "middle_counts": [
+       540.0,
+       328.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.2712598910481835,
+       0.4574802179036331
+      ]
+     },
+     {
+      "height_m": 0.913,
+      "rod_force_n": 1658.546163519653,
+      "corner_counts": [
+       624.0,
+       300.0
+      ],
+      "middle_counts": [
+       552.0,
+       336.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.2715089025056502,
+       0.4569821949886997
+      ]
+     },
+     {
+      "height_m": 1.0,
+      "rod_force_n": 1684.1648977078269,
+      "corner_counts": [
+       728.0,
+       372.0
+      ],
+      "middle_counts": [
+       648.0,
+       400.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.2742367347727824,
+       0.4515265304544353
+      ]
+     },
+     {
+      "height_m": 1.064,
+      "rod_force_n": 1692.6689445775069,
+      "corner_counts": [
+       792.0,
+       428.0
+      ],
+      "middle_counts": [
+       720.0,
+       456.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.27540227767327347,
+       0.44919544465345307
+      ]
+     },
+     {
+      "height_m": 1.15,
+      "rod_force_n": 1694.185052681552,
+      "corner_counts": [
+       868.0,
+       504.0
+      ],
+      "middle_counts": [
+       796.0,
+       524.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.2781759327956372,
+       0.4436481344087256
+      ]
+     },
+     {
+      "height_m": 1.25,
+      "rod_force_n": 1695.2281716403932,
+      "corner_counts": [
+       944.0,
+       600.0
+      ],
+      "middle_counts": [
+       900.0,
+       632.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.27862250229207297,
+       0.442754995415854
+      ]
+     },
+     {
+      "height_m": 1.289,
+      "rod_force_n": 1697.3031830353732,
+      "corner_counts": [
+       968.0,
+       636.0
+      ],
+      "middle_counts": [
+       924.0,
+       660.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.27893286202814577,
+       0.4421342759437084
+      ]
+     },
+     {
+      "height_m": 1.35,
+      "rod_force_n": 1725.923169176272,
+      "corner_counts": [
+       1004.0,
+       696.0
+      ],
+      "middle_counts": [
+       972.0,
+       720.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.2779482115631138,
+       0.44410357687377244
+      ]
+     }
+    ]
+   }
+  }
+ },
+ "bare_toe+leg_weight": {
+  "body_194lb": {
+   "mass_kg": 159.30164034400002,
+   "six_feet": {
+    "mu_0.0": [
+     {
+      "height_m": 0.6,
+      "rod_force_n": 506.9432958154437,
+      "hip_counts": 140.0,
+      "knee_counts": 154.0,
+      "contact_out_of_wall_m": 0.4265917601469605
+     },
+     {
+      "height_m": 0.65,
+      "rod_force_n": 538.65290287857,
+      "hip_counts": 220.0,
+      "knee_counts": 186.0,
+      "contact_out_of_wall_m": 0.43962417646004975
+     },
+     {
+      "height_m": 0.7,
+      "rod_force_n": 565.7040337695493,
+      "hip_counts": 294.0,
+      "knee_counts": 218.0,
+      "contact_out_of_wall_m": 0.4474847821747384
+     },
+     {
+      "height_m": 0.74,
+      "rod_force_n": 586.7203241139798,
+      "hip_counts": 354.0,
+      "knee_counts": 246.0,
+      "contact_out_of_wall_m": 0.4509512479855957
+     },
+     {
+      "height_m": 0.8,
+      "rod_force_n": 609.214834501195,
+      "hip_counts": 432.0,
+      "knee_counts": 286.0,
+      "contact_out_of_wall_m": 0.4520802879034092
+     },
+     {
+      "height_m": 0.9,
+      "rod_force_n": 640.4847181467044,
+      "hip_counts": 558.0,
+      "knee_counts": 360.0,
+      "contact_out_of_wall_m": 0.4433305895308024
+     },
+     {
+      "height_m": 0.913,
+      "rod_force_n": 643.9304656029292,
+      "hip_counts": 570.0,
+      "knee_counts": 368.0,
+      "contact_out_of_wall_m": 0.44218136613586173
+     },
+     {
+      "height_m": 1.0,
+      "rod_force_n": 660.5299846953437,
+      "hip_counts": 670.0,
+      "knee_counts": 438.0,
+      "contact_out_of_wall_m": 0.42296900698946194
+     },
+     {
+      "height_m": 1.064,
+      "rod_force_n": 668.7337921445516,
+      "hip_counts": 730.0,
+      "knee_counts": 486.0,
+      "contact_out_of_wall_m": 0.4069769205043812
+     },
+     {
+      "height_m": 1.15,
+      "rod_force_n": 677.2435759802834,
+      "hip_counts": 812.0,
+      "knee_counts": 560.0,
+      "contact_out_of_wall_m": 0.37850036520893854
+     },
+     {
+      "height_m": 1.25,
+      "rod_force_n": 686.7078255909169,
+      "hip_counts": 900.0,
+      "knee_counts": 652.0,
+      "contact_out_of_wall_m": 0.3385709185755345
+     },
+     {
+      "height_m": 1.289,
+      "rod_force_n": 694.5184568764628,
+      "hip_counts": 938.0,
+      "knee_counts": 696.0,
+      "contact_out_of_wall_m": 0.31809592370893364
+     },
+     {
+      "height_m": 1.35,
+      "rod_force_n": 712.385310232476,
+      "hip_counts": 986.0,
+      "knee_counts": 754.0,
+      "contact_out_of_wall_m": 0.287905678434367
+     }
+    ],
+    "mu_0.45": [
+     {
+      "height_m": 0.6,
+      "rod_force_n": 481.5270183294095,
+      "hip_counts": 216.0,
+      "knee_counts": 108.0,
+      "contact_out_of_wall_m": 0.2793771611066462
+     },
+     {
+      "height_m": 0.65,
+      "rod_force_n": 525.0985006994958,
+      "hip_counts": 264.0,
+      "knee_counts": 152.0,
+      "contact_out_of_wall_m": 0.33928351669708995
+     },
+     {
+      "height_m": 0.7,
+      "rod_force_n": 561.3901564898678,
+      "hip_counts": 334.0,
+      "knee_counts": 188.0,
+      "contact_out_of_wall_m": 0.35747869936934984
+     },
+     {
+      "height_m": 0.74,
+      "rod_force_n": 584.0030455065875,
+      "hip_counts": 364.0,
+      "knee_counts": 234.0,
+      "contact_out_of_wall_m": 0.41975911619138884
+     },
+     {
+      "height_m": 0.8,
+      "rod_force_n": 609.2148345011951,
+      "hip_counts": 432.0,
+      "knee_counts": 286.0,
+      "contact_out_of_wall_m": 0.4520802879034092
+     },
+     {
+      "height_m": 0.9,
+      "rod_force_n": 633.1544234344208,
+      "hip_counts": 530.0,
+      "knee_counts": 416.0,
+      "contact_out_of_wall_m": 0.5753070605222679
+     },
+     {
+      "height_m": 0.913,
+      "rod_force_n": 634.7237688576761,
+      "hip_counts": 542.0,
+      "knee_counts": 446.0,
+      "contact_out_of_wall_m": 0.6134922146969074
+     },
+     {
+      "height_m": 1.0,
+      "rod_force_n": 635.6948847233986,
+      "hip_counts": 654.0,
+      "knee_counts": 598.0,
+      "contact_out_of_wall_m": 0.733925467534413
+     },
+     {
+      "height_m": 1.064,
+      "rod_force_n": 627.7301437177387,
+      "hip_counts": 738.0,
+      "knee_counts": 718.0,
+      "contact_out_of_wall_m": 0.8387267598809827
+     },
+     {
+      "height_m": 1.15,
+      "rod_force_n": 617.8723899805098,
+      "hip_counts": 822.0,
+      "knee_counts": 776.0,
+      "contact_out_of_wall_m": 0.8173224270306825
+     },
+     {
+      "height_m": 1.25,
+      "rod_force_n": 629.8591376551655,
+      "hip_counts": 886.0,
+      "knee_counts": 770.0,
+      "contact_out_of_wall_m": 0.647259742079272
+     },
+     {
+      "height_m": 1.289,
+      "rod_force_n": 642.1719795843974,
+      "hip_counts": 914.0,
+      "knee_counts": 768.0,
+      "contact_out_of_wall_m": 0.5640929290672458
+     },
+     {
+      "height_m": 1.35,
+      "rod_force_n": 682.8730336214456,
+      "hip_counts": 968.0,
+      "knee_counts": 774.0,
+      "contact_out_of_wall_m": 0.40791041239384146
+     }
+    ],
+    "mu_0.8": [
+     {
+      "height_m": 0.6,
+      "rod_force_n": 482.28675205965516,
+      "hip_counts": 196.0,
+      "knee_counts": 114.0,
+      "contact_out_of_wall_m": 0.3051319722142086
+     },
+     {
+      "height_m": 0.65,
+      "rod_force_n": 525.578300943328,
+      "hip_counts": 266.0,
+      "knee_counts": 152.0,
+      "contact_out_of_wall_m": 0.33785036195521734
+     },
+     {
+      "height_m": 0.7,
+      "rod_force_n": 562.2046833162074,
+      "hip_counts": 318.0,
+      "knee_counts": 200.0,
+      "contact_out_of_wall_m": 0.39355241495767346
+     },
+     {
+      "height_m": 0.74,
+      "rod_force_n": 584.9391619350554,
+      "hip_counts": 364.0,
+      "knee_counts": 236.0,
+      "contact_out_of_wall_m": 0.4235053147938987
+     },
+     {
+      "height_m": 0.8,
+      "rod_force_n": 609.214834501195,
+      "hip_counts": 432.0,
+      "knee_counts": 286.0,
+      "contact_out_of_wall_m": 0.4520802879034092
+     },
+     {
+      "height_m": 0.9,
+      "rod_force_n": 633.1415583733328,
+      "hip_counts": 528.0,
+      "knee_counts": 416.0,
+      "contact_out_of_wall_m": 0.5777178726260579
+     },
+     {
+      "height_m": 0.913,
+      "rod_force_n": 634.3996895073483,
+      "hip_counts": 538.0,
+      "knee_counts": 442.0,
+      "contact_out_of_wall_m": 0.6113690688759499
+     },
+     {
+      "height_m": 1.0,
+      "rod_force_n": 634.6862071581737,
+      "hip_counts": 732.0,
+      "knee_counts": 778.0,
+      "contact_out_of_wall_m": 0.9935810421773548
+     },
+     {
+      "height_m": 1.064,
+      "rod_force_n": 624.0789917959638,
+      "hip_counts": 766.0,
+      "knee_counts": 778.0,
+      "contact_out_of_wall_m": 0.934402086644665
+     },
+     {
+      "height_m": 1.15,
+      "rod_force_n": 618.7378148097911,
+      "hip_counts": 816.0,
+      "knee_counts": 776.0,
+      "contact_out_of_wall_m": 0.8301994791553328
+     },
+     {
+      "height_m": 1.25,
+      "rod_force_n": 627.9594808438512,
+      "hip_counts": 886.0,
+      "knee_counts": 774.0,
+      "contact_out_of_wall_m": 0.6584847847834282
+     },
+     {
+      "height_m": 1.289,
+      "rod_force_n": 647.4274038738469,
+      "hip_counts": 926.0,
+      "knee_counts": 778.0,
+      "contact_out_of_wall_m": 0.556922473100371
+     },
+     {
+      "height_m": 1.35,
+      "rod_force_n": 681.6134371534458,
+      "hip_counts": 968.0,
+      "knee_counts": 770.0,
+      "contact_out_of_wall_m": 0.3966568653295332
+     }
+    ]
+   },
+   "three_feet": {
+    "tripod_same_posture": [
+     {
+      "height_m": 0.6,
+      "rod_force_n": 1650.861926709887,
+      "hip_counts": 140.0,
+      "knee_counts": 150.0,
+      "contact_out_of_wall_m": 0.41808497378342185,
+      "foot_load_fraction_FL_MR_RL": [
+       0.2517448596570804,
+       0.49651028068583913,
+       0.2517448596570804
+      ]
+     },
+     {
+      "height_m": 0.65,
+      "rod_force_n": 1756.9594071152585,
+      "hip_counts": 222.0,
+      "knee_counts": 182.0,
+      "contact_out_of_wall_m": 0.43013837904182933,
+      "foot_load_fraction_FL_MR_RL": [
+       0.2517745625278463,
+       0.49645087494430734,
+       0.2517745625278463
+      ]
+     },
+     {
+      "height_m": 0.7,
+      "rod_force_n": 1842.8058619346575,
+      "hip_counts": 298.0,
+      "knee_counts": 214.0,
+      "contact_out_of_wall_m": 0.4365869433268503,
+      "foot_load_fraction_FL_MR_RL": [
+       0.25179017532007786,
+       0.4964196493598444,
+       0.25179017532007786
+      ]
+     },
+     {
+      "height_m": 0.74,
+      "rod_force_n": 1910.7343331922614,
+      "hip_counts": 358.0,
+      "knee_counts": 242.0,
+      "contact_out_of_wall_m": 0.43997886371918365,
+      "foot_load_fraction_FL_MR_RL": [
+       0.25179831136166003,
+       0.49640337727668016,
+       0.25179831136165987
+      ]
+     },
+     {
+      "height_m": 0.8,
+      "rod_force_n": 1984.6632690518784,
+      "hip_counts": 438.0,
+      "knee_counts": 282.0,
+      "contact_out_of_wall_m": 0.438916037066387,
+      "foot_load_fraction_FL_MR_RL": [
+       0.2517957676152754,
+       0.49640846476944916,
+       0.2517957676152754
+      ]
+     },
+     {
+      "height_m": 0.9,
+      "rod_force_n": 2083.0100522890093,
+      "hip_counts": 562.0,
+      "knee_counts": 354.0,
+      "contact_out_of_wall_m": 0.4280496125344327,
+      "foot_load_fraction_FL_MR_RL": [
+       0.2517694641703534,
+       0.4964610716592931,
+       0.2517694641703534
+      ]
+     },
+     {
+      "height_m": 0.913,
+      "rod_force_n": 2094.355870561982,
+      "hip_counts": 574.0,
+      "knee_counts": 362.0,
+      "contact_out_of_wall_m": 0.42682137835720685,
+      "foot_load_fraction_FL_MR_RL": [
+       0.2517664567419454,
+       0.4964670865161091,
+       0.2517664567419454
+      ]
+     },
+     {
+      "height_m": 1.0,
+      "rod_force_n": 2146.053962976567,
+      "hip_counts": 672.0,
+      "knee_counts": 430.0,
+      "contact_out_of_wall_m": 0.40636678913004404,
+      "foot_load_fraction_FL_MR_RL": [
+       0.25171531415624454,
+       0.4965693716875107,
+       0.2517153141562446
+      ]
+     },
+     {
+      "height_m": 1.064,
+      "rod_force_n": 2171.7116274707187,
+      "hip_counts": 734.0,
+      "knee_counts": 480.0,
+      "contact_out_of_wall_m": 0.3898164486655015,
+      "foot_load_fraction_FL_MR_RL": [
+       0.2516724172004101,
+       0.4966551655991798,
+       0.25167241720041006
+      ]
+     },
+     {
+      "height_m": 1.15,
+      "rod_force_n": 2201.339839251412,
+      "hip_counts": 816.0,
+      "knee_counts": 554.0,
+      "contact_out_of_wall_m": 0.35950039177270643,
+      "foot_load_fraction_FL_MR_RL": [
+       0.2515900817482098,
+       0.49681983650358036,
+       0.25159008174820985
+      ]
+     },
+     {
+      "height_m": 1.25,
+      "rod_force_n": 2223.9834392105877,
+      "hip_counts": 914.0,
+      "knee_counts": 660.0,
+      "contact_out_of_wall_m": 0.3154824183829505,
+      "foot_load_fraction_FL_MR_RL": [
+       0.25146103550963145,
+       0.49707792898073694,
+       0.2514610355096316
+      ]
+     },
+     {
+      "height_m": 1.289,
+      "rod_force_n": 2240.2156042954452,
+      "hip_counts": 936.0,
+      "knee_counts": 686.0,
+      "contact_out_of_wall_m": 0.30323976732968866,
+      "foot_load_fraction_FL_MR_RL": [
+       0.2514229573097174,
+       0.4971540853805652,
+       0.2514229573097174
+      ]
+     },
+     {
+      "height_m": 1.35,
+      "rod_force_n": 2290.1269365087524,
+      "hip_counts": 984.0,
+      "knee_counts": 746.0,
+      "contact_out_of_wall_m": 0.2754167881810837,
+      "foot_load_fraction_FL_MR_RL": [
+       0.2513325483396505,
+       0.49733490332069896,
+       0.2513325483396506
+      ]
+     }
+    ],
+    "tripod_per_leg_posture": [
+     {
+      "height_m": 0.6,
+      "rod_force_n": 1578.8872949551853,
+      "corner_counts": [
+       184.0,
+       120.0
+      ],
+      "middle_counts": [
+       144.0,
+       152.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.26345720979657783,
+       0.47308558040684434
+      ]
+     },
+     {
+      "height_m": 0.65,
+      "rod_force_n": 1669.6191280537096,
+      "corner_counts": [
+       272.0,
+       148.0
+      ],
+      "middle_counts": [
+       228.0,
+       184.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.26472167704276095,
+       0.4705566459144781
+      ]
+     },
+     {
+      "height_m": 0.7,
+      "rod_force_n": 1741.1536089272645,
+      "corner_counts": [
+       360.0,
+       180.0
+      ],
+      "middle_counts": [
+       300.0,
+       216.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.26636858168554756,
+       0.4672628366289049
+      ]
+     },
+     {
+      "height_m": 0.74,
+      "rod_force_n": 1793.6454800693452,
+      "corner_counts": [
+       436.0,
+       212.0
+      ],
+      "middle_counts": [
+       360.0,
+       244.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.26762146183001473,
+       0.4647570763399706
+      ]
+     },
+     {
+      "height_m": 0.8,
+      "rod_force_n": 1847.8705987382318,
+      "corner_counts": [
+       520.0,
+       252.0
+      ],
+      "middle_counts": [
+       440.0,
+       284.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.2691759940628986,
+       0.4616480118742028
+      ]
+     },
+     {
+      "height_m": 0.9,
+      "rod_force_n": 1909.970396639452,
+      "corner_counts": [
+       648.0,
+       324.0
+      ],
+      "middle_counts": [
+       564.0,
+       356.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.2725044301222471,
+       0.45499113975550576
+      ]
+     },
+     {
+      "height_m": 0.913,
+      "rod_force_n": 1913.6021147944575,
+      "corner_counts": [
+       660.0,
+       332.0
+      ],
+      "middle_counts": [
+       576.0,
+       364.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.272852317389407,
+       0.45429536522118596
+      ]
+     },
+     {
+      "height_m": 1.0,
+      "rod_force_n": 1942.4073318207415,
+      "corner_counts": [
+       752.0,
+       400.0
+      ],
+      "middle_counts": [
+       684.0,
+       440.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.2748801559295239,
+       0.4502396881409522
+      ]
+     },
+     {
+      "height_m": 1.064,
+      "rod_force_n": 1957.4788301640037,
+      "corner_counts": [
+       812.0,
+       456.0
+      ],
+      "middle_counts": [
+       748.0,
+       492.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.27580092729183114,
+       0.4483981454163377
+      ]
+     },
+     {
+      "height_m": 1.15,
+      "rod_force_n": 1955.6788372944402,
+      "corner_counts": [
+       884.0,
+       532.0
+      ],
+      "middle_counts": [
+       816.0,
+       556.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.27866623015585557,
+       0.4426675396882889
+      ]
+     },
+     {
+      "height_m": 1.25,
+      "rod_force_n": 1971.7865488472619,
+      "corner_counts": [
+       964.0,
+       640.0
+      ],
+      "middle_counts": [
+       904.0,
+       648.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.2798828363440548,
+       0.4402343273118904
+      ]
+     },
+     {
+      "height_m": 1.289,
+      "rod_force_n": 1985.2522454501795,
+      "corner_counts": [
+       984.0,
+       672.0
+      ],
+      "middle_counts": [
+       940.0,
+       692.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.2792446644644941,
+       0.44151067107101183
+      ]
+     },
+     {
+      "height_m": 1.35,
+      "rod_force_n": 2055.3748149435355,
+      "corner_counts": [
+       1016.0,
+       728.0
+      ],
+      "middle_counts": [
+       988.0,
+       752.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.2773093509244887,
+       0.4453812981510226
+      ]
+     }
+    ]
+   }
+  },
+  "body_150lb_no_batteries": {
+   "mass_kg": 139.343576064,
+   "six_feet": {
+    "mu_0.0": [
+     {
+      "height_m": 0.6,
+      "rod_force_n": 434.69299702050506,
+      "hip_counts": 136.0,
+      "knee_counts": 154.0,
+      "contact_out_of_wall_m": 0.429084854477861
+     },
+     {
+      "height_m": 0.65,
+      "rod_force_n": 462.50472324832447,
+      "hip_counts": 218.0,
+      "knee_counts": 186.0,
+      "contact_out_of_wall_m": 0.4410323145453018
+     },
+     {
+      "height_m": 0.7,
+      "rod_force_n": 486.6807387852625,
+      "hip_counts": 294.0,
+      "knee_counts": 220.0,
+      "contact_out_of_wall_m": 0.4513464299906628
+     },
+     {
+      "height_m": 0.74,
+      "rod_force_n": 501.7259901281632,
+      "hip_counts": 350.0,
+      "knee_counts": 246.0,
+      "contact_out_of_wall_m": 0.4544214094034665
+     },
+     {
+      "height_m": 0.8,
+      "rod_force_n": 523.0048534987328,
+      "hip_counts": 432.0,
+      "knee_counts": 288.0,
+      "contact_out_of_wall_m": 0.45569062957476913
+     },
+     {
+      "height_m": 0.9,
+      "rod_force_n": 549.7006362008933,
+      "hip_counts": 558.0,
+      "knee_counts": 362.0,
+      "contact_out_of_wall_m": 0.44678638714020924
+     },
+     {
+      "height_m": 0.913,
+      "rod_force_n": 551.7673730871177,
+      "hip_counts": 568.0,
+      "knee_counts": 368.0,
+      "contact_out_of_wall_m": 0.4446967929627964
+     },
+     {
+      "height_m": 1.0,
+      "rod_force_n": 566.7287748689633,
+      "hip_counts": 670.0,
+      "knee_counts": 440.0,
+      "contact_out_of_wall_m": 0.42636849030472734
+     },
+     {
+      "height_m": 1.064,
+      "rod_force_n": 573.8849488172871,
+      "hip_counts": 730.0,
+      "knee_counts": 488.0,
+      "contact_out_of_wall_m": 0.4103949328823664
+     },
+     {
+      "height_m": 1.15,
+      "rod_force_n": 581.407953003218,
+      "hip_counts": 812.0,
+      "knee_counts": 562.0,
+      "contact_out_of_wall_m": 0.3820388184951533
+     },
+     {
+      "height_m": 1.25,
+      "rod_force_n": 590.1606956058082,
+      "hip_counts": 902.0,
+      "knee_counts": 656.0,
+      "contact_out_of_wall_m": 0.34098007000369795
+     },
+     {
+      "height_m": 1.289,
+      "rod_force_n": 596.7010706651283,
+      "hip_counts": 932.0,
+      "knee_counts": 690.0,
+      "contact_out_of_wall_m": 0.3237909978055091
+     },
+     {
+      "height_m": 1.35,
+      "rod_force_n": 609.6710208971247,
+      "hip_counts": 980.0,
+      "knee_counts": 748.0,
+      "contact_out_of_wall_m": 0.29528946893317876
+     }
+    ],
+    "mu_0.45": [
+     {
+      "height_m": 0.6,
+      "rod_force_n": 409.698272128306,
+      "hip_counts": 214.0,
+      "knee_counts": 108.0,
+      "contact_out_of_wall_m": 0.2806525431967234
+     },
+     {
+      "height_m": 0.65,
+      "rod_force_n": 449.0027331717971,
+      "hip_counts": 262.0,
+      "knee_counts": 152.0,
+      "contact_out_of_wall_m": 0.340713705191563
+     },
+     {
+      "height_m": 0.7,
+      "rod_force_n": 480.99715727083816,
+      "hip_counts": 310.0,
+      "knee_counts": 202.0,
+      "contact_out_of_wall_m": 0.40381661548038256
+     },
+     {
+      "height_m": 0.74,
+      "rod_force_n": 500.30688075252317,
+      "hip_counts": 356.0,
+      "knee_counts": 240.0,
+      "contact_out_of_wall_m": 0.4379713365800962
+     },
+     {
+      "height_m": 0.8,
+      "rod_force_n": 522.3646589234658,
+      "hip_counts": 426.0,
+      "knee_counts": 294.0,
+      "contact_out_of_wall_m": 0.4724540204011753
+     },
+     {
+      "height_m": 0.9,
+      "rod_force_n": 542.9101326235404,
+      "hip_counts": 532.0,
+      "knee_counts": 398.0,
+      "contact_out_of_wall_m": 0.5412624447481137
+     },
+     {
+      "height_m": 0.913,
+      "rod_force_n": 544.2168232315472,
+      "hip_counts": 540.0,
+      "knee_counts": 436.0,
+      "contact_out_of_wall_m": 0.59832632678473
+     },
+     {
+      "height_m": 1.0,
+      "rod_force_n": 545.4957500512884,
+      "hip_counts": 666.0,
+      "knee_counts": 652.0,
+      "contact_out_of_wall_m": 0.8196682854161881
+     },
+     {
+      "height_m": 1.064,
+      "rod_force_n": 537.3985685279117,
+      "hip_counts": 738.0,
+      "knee_counts": 720.0,
+      "contact_out_of_wall_m": 0.8432170890620785
+     },
+     {
+      "height_m": 1.15,
+      "rod_force_n": 528.8059596405718,
+      "hip_counts": 812.0,
+      "knee_counts": 770.0,
+      "contact_out_of_wall_m": 0.8222717853508588
+     },
+     {
+      "height_m": 1.25,
+      "rod_force_n": 539.025784221318,
+      "hip_counts": 882.0,
+      "knee_counts": 768.0,
+      "contact_out_of_wall_m": 0.6522489303265622
+     },
+     {
+      "height_m": 1.289,
+      "rod_force_n": 552.1043089481963,
+      "hip_counts": 914.0,
+      "knee_counts": 778.0,
+      "contact_out_of_wall_m": 0.5924585811831675
+     },
+     {
+      "height_m": 1.35,
+      "rod_force_n": 586.9046586298571,
+      "hip_counts": 970.0,
+      "knee_counts": 778.0,
+      "contact_out_of_wall_m": 0.41228389406112015
+     }
+    ],
+    "mu_0.8": [
+     {
+      "height_m": 0.6,
+      "rod_force_n": 411.64107612100463,
+      "hip_counts": 214.0,
+      "knee_counts": 110.0,
+      "contact_out_of_wall_m": 0.28499006516468184
+     },
+     {
+      "height_m": 0.65,
+      "rod_force_n": 449.45187260523164,
+      "hip_counts": 264.0,
+      "knee_counts": 152.0,
+      "contact_out_of_wall_m": 0.33928351669708995
+     },
+     {
+      "height_m": 0.7,
+      "rod_force_n": 481.20349327690724,
+      "hip_counts": 328.0,
+      "knee_counts": 192.0,
+      "contact_out_of_wall_m": 0.3700435614463836
+     },
+     {
+      "height_m": 0.74,
+      "rod_force_n": 499.8424757801436,
+      "hip_counts": 372.0,
+      "knee_counts": 226.0,
+      "contact_out_of_wall_m": 0.39777909276792006
+     },
+     {
+      "height_m": 0.8,
+      "rod_force_n": 523.0048534987328,
+      "hip_counts": 432.0,
+      "knee_counts": 288.0,
+      "contact_out_of_wall_m": 0.45569062957476913
+     },
+     {
+      "height_m": 0.9,
+      "rod_force_n": 543.3373216947031,
+      "hip_counts": 528.0,
+      "knee_counts": 418.0,
+      "contact_out_of_wall_m": 0.5812388828643982
+     },
+     {
+      "height_m": 0.913,
+      "rod_force_n": 545.0930015194326,
+      "hip_counts": 546.0,
+      "knee_counts": 450.0,
+      "contact_out_of_wall_m": 0.6155810697939972
+     },
+     {
+      "height_m": 1.0,
+      "rod_force_n": 541.7842677327617,
+      "hip_counts": 730.0,
+      "knee_counts": 778.0,
+      "contact_out_of_wall_m": 0.9968795177609409
+     },
+     {
+      "height_m": 1.064,
+      "rod_force_n": 533.6262371222198,
+      "hip_counts": 762.0,
+      "knee_counts": 764.0,
+      "contact_out_of_wall_m": 0.9049454775327876
+     },
+     {
+      "height_m": 1.15,
+      "rod_force_n": 528.8602693248636,
+      "hip_counts": 814.0,
+      "knee_counts": 776.0,
+      "contact_out_of_wall_m": 0.8344406085152529
+     },
+     {
+      "height_m": 1.25,
+      "rod_force_n": 537.5650464529812,
+      "hip_counts": 882.0,
+      "knee_counts": 772.0,
+      "contact_out_of_wall_m": 0.6633592144192193
+     },
+     {
+      "height_m": 1.289,
+      "rod_force_n": 551.4468875844582,
+      "hip_counts": 920.0,
+      "knee_counts": 774.0,
+      "contact_out_of_wall_m": 0.5633517135262233
+     },
+     {
+      "height_m": 1.35,
+      "rod_force_n": 590.6159120162638,
+      "hip_counts": 974.0,
+      "knee_counts": 778.0,
+      "contact_out_of_wall_m": 0.3978416293384922
+     }
+    ]
+   },
+   "three_feet": {
+    "tripod_same_posture": [
+     {
+      "height_m": 0.6,
+      "rod_force_n": 1432.4136558668893,
+      "hip_counts": 140.0,
+      "knee_counts": 150.0,
+      "contact_out_of_wall_m": 0.41808497378342185,
+      "foot_load_fraction_FL_MR_RL": [
+       0.25174485965708043,
+       0.4965102806858391,
+       0.25174485965708043
+      ]
+     },
+     {
+      "height_m": 0.65,
+      "rod_force_n": 1524.1639888668492,
+      "hip_counts": 222.0,
+      "knee_counts": 182.0,
+      "contact_out_of_wall_m": 0.43013837904182933,
+      "foot_load_fraction_FL_MR_RL": [
+       0.2517745625278463,
+       0.49645087494430734,
+       0.2517745625278463
+      ]
+     },
+     {
+      "height_m": 0.7,
+      "rod_force_n": 1608.9058062729678,
+      "hip_counts": 302.0,
+      "knee_counts": 216.0,
+      "contact_out_of_wall_m": 0.4372713564183887,
+      "foot_load_fraction_FL_MR_RL": [
+       0.2517918211933088,
+       0.49641635761338226,
+       0.25179182119330884
+      ]
+     },
+     {
+      "height_m": 0.74,
+      "rod_force_n": 1659.6493994164002,
+      "hip_counts": 358.0,
+      "knee_counts": 242.0,
+      "contact_out_of_wall_m": 0.43997886371918365,
+      "foot_load_fraction_FL_MR_RL": [
+       0.25179831136166,
+       0.49640337727668016,
+       0.25179831136165987
+      ]
+     },
+     {
+      "height_m": 0.8,
+      "rod_force_n": 1728.8045614520688,
+      "hip_counts": 436.0,
+      "knee_counts": 282.0,
+      "contact_out_of_wall_m": 0.4409014616849742,
+      "foot_load_fraction_FL_MR_RL": [
+       0.2518005153559769,
+       0.49639896928804633,
+       0.251800515355977
+      ]
+     },
+     {
+      "height_m": 0.9,
+      "rod_force_n": 1813.3639136149382,
+      "hip_counts": 564.0,
+      "knee_counts": 356.0,
+      "contact_out_of_wall_m": 0.42901835406084093,
+      "foot_load_fraction_FL_MR_RL": [
+       0.2517718312434911,
+       0.4964563375130177,
+       0.2517718312434912
+      ]
+     },
+     {
+      "height_m": 0.913,
+      "rod_force_n": 1819.0724336405906,
+      "hip_counts": 574.0,
+      "knee_counts": 362.0,
+      "contact_out_of_wall_m": 0.42682137835720685,
+      "foot_load_fraction_FL_MR_RL": [
+       0.25176645674194537,
+       0.4964670865161091,
+       0.2517664567419454
+      ]
+     },
+     {
+      "height_m": 1.0,
+      "rod_force_n": 1867.2794652915377,
+      "hip_counts": 676.0,
+      "knee_counts": 434.0,
+      "contact_out_of_wall_m": 0.40699251902091943,
+      "foot_load_fraction_FL_MR_RL": [
+       0.2517169088702046,
+       0.4965661822595909,
+       0.2517169088702046
+      ]
+     },
+     {
+      "height_m": 1.064,
+      "rod_force_n": 1888.7360255403955,
+      "hip_counts": 736.0,
+      "knee_counts": 482.0,
+      "contact_out_of_wall_m": 0.38971632285852115,
+      "foot_load_fraction_FL_MR_RL": [
+       0.25167215340476123,
+       0.4966556931904775,
+       0.25167215340476123
+      ]
+     },
+     {
+      "height_m": 1.15,
+      "rod_force_n": 1917.025024567297,
+      "hip_counts": 816.0,
+      "knee_counts": 556.0,
+      "contact_out_of_wall_m": 0.36300301590204526,
+      "foot_load_fraction_FL_MR_RL": [
+       0.2515998539706079,
+       0.4968002920587842,
+       0.2515998539706079
+      ]
+     },
+     {
+      "height_m": 1.25,
+      "rod_force_n": 1932.6434588694292,
+      "hip_counts": 910.0,
+      "knee_counts": 656.0,
+      "contact_out_of_wall_m": 0.31886881689783575,
+      "foot_load_fraction_FL_MR_RL": [
+       0.2514713928891406,
+       0.4970572142217189,
+       0.2514713928891405
+      ]
+     },
+     {
+      "height_m": 1.289,
+      "rod_force_n": 1949.7055924936599,
+      "hip_counts": 942.0,
+      "knee_counts": 694.0,
+      "contact_out_of_wall_m": 0.30137850368617586,
+      "foot_load_fraction_FL_MR_RL": [
+       0.25141707963958926,
+       0.49716584072082165,
+       0.25141707963958915
+      ]
+     },
+     {
+      "height_m": 1.35,
+      "rod_force_n": 2000.6006487518487,
+      "hip_counts": 984.0,
+      "knee_counts": 746.0,
+      "contact_out_of_wall_m": 0.2754167881810837,
+      "foot_load_fraction_FL_MR_RL": [
+       0.2513325483396506,
+       0.4973349033206989,
+       0.2513325483396505
+      ]
+     }
+    ],
+    "tripod_per_leg_posture": [
+     {
+      "height_m": 0.6,
+      "rod_force_n": 1369.361599026239,
+      "corner_counts": [
+       184.0,
+       120.0
+      ],
+      "middle_counts": [
+       144.0,
+       152.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.26345720979657783,
+       0.47308558040684434
+      ]
+     },
+     {
+      "height_m": 0.65,
+      "rod_force_n": 1451.0453884953502,
+      "corner_counts": [
+       272.0,
+       148.0
+      ],
+      "middle_counts": [
+       224.0,
+       184.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.2650610460885798,
+       0.4698779078228405
+      ]
+     },
+     {
+      "height_m": 0.7,
+      "rod_force_n": 1511.0929617946683,
+      "corner_counts": [
+       376.0,
+       188.0
+      ],
+      "middle_counts": [
+       300.0,
+       216.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.26612113428819556,
+       0.46775773142360894
+      ]
+     },
+     {
+      "height_m": 0.74,
+      "rod_force_n": 1558.0064791566565,
+      "corner_counts": [
+       416.0,
+       204.0
+      ],
+      "middle_counts": [
+       360.0,
+       244.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.26714330972760175,
+       0.4657133805447965
+      ]
+     },
+     {
+      "height_m": 0.8,
+      "rod_force_n": 1601.6935510498743,
+      "corner_counts": [
+       520.0,
+       252.0
+      ],
+      "middle_counts": [
+       440.0,
+       284.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.26917599406289866,
+       0.46164801187420273
+      ]
+     },
+     {
+      "height_m": 0.9,
+      "rod_force_n": 1659.277329456921,
+      "corner_counts": [
+       640.0,
+       320.0
+      ],
+      "middle_counts": [
+       564.0,
+       356.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.2719098570899851,
+       0.45618028582002973
+      ]
+     },
+     {
+      "height_m": 0.913,
+      "rod_force_n": 1661.707317336803,
+      "corner_counts": [
+       652.0,
+       328.0
+      ],
+      "middle_counts": [
+       576.0,
+       364.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.27221469720589986,
+       0.4555706055882003
+      ]
+     },
+     {
+      "height_m": 1.0,
+      "rod_force_n": 1690.1965143490613,
+      "corner_counts": [
+       752.0,
+       404.0
+      ],
+      "middle_counts": [
+       672.0,
+       432.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.2746018122874446,
+       0.4507963754251107
+      ]
+     },
+     {
+      "height_m": 1.064,
+      "rod_force_n": 1699.326893800077,
+      "corner_counts": [
+       812.0,
+       456.0
+      ],
+      "middle_counts": [
+       736.0,
+       484.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.2767533278042697,
+       0.44649334439146054
+      ]
+     },
+     {
+      "height_m": 1.15,
+      "rod_force_n": 1695.222663498843,
+      "corner_counts": [
+       888.0,
+       540.0
+      ],
+      "middle_counts": [
+       816.0,
+       556.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.2781967290532847,
+       0.4436065418934306
+      ]
+     },
+     {
+      "height_m": 1.25,
+      "rod_force_n": 1718.9335618101927,
+      "corner_counts": [
+       964.0,
+       640.0
+      ],
+      "middle_counts": [
+       916.0,
+       664.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.27959553723723957,
+       0.4408089255255209
+      ]
+     },
+     {
+      "height_m": 1.289,
+      "rod_force_n": 1723.0480804647104,
+      "corner_counts": [
+       988.0,
+       680.0
+      ],
+      "middle_counts": [
+       940.0,
+       692.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.2791115862124362,
+       0.4417768275751276
+      ]
+     },
+     {
+      "height_m": 1.35,
+      "rod_force_n": 1778.5052762177027,
+      "corner_counts": [
+       1016.0,
+       728.0
+      ],
+      "middle_counts": [
+       988.0,
+       752.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.2773093509244887,
+       0.4453812981510226
+      ]
+     }
+    ]
+   }
+  }
+ },
+ "pad_corner+no_leg_weight": {
+  "body_194lb": {
+   "mass_kg": 159.30164034400002,
+   "six_feet": {
+    "mu_0.0": [
+     {
+      "height_m": 0.6,
+      "rod_force_n": 563.9322907191665,
+      "hip_counts": 104.0,
+      "knee_counts": 124.0,
+      "contact_out_of_wall_m": 0.4083772826003788
+     },
+     {
+      "height_m": 0.65,
+      "rod_force_n": 604.3438870177747,
+      "hip_counts": 190.0,
+      "knee_counts": 156.0,
+      "contact_out_of_wall_m": 0.42317395408728087
+     },
+     {
+      "height_m": 0.7,
+      "rod_force_n": 637.774672267407,
+      "hip_counts": 270.0,
+      "knee_counts": 188.0,
+      "contact_out_of_wall_m": 0.4312503022586887
+     },
+     {
+      "height_m": 0.74,
+      "rod_force_n": 660.3634886935544,
+      "hip_counts": 330.0,
+      "knee_counts": 214.0,
+      "contact_out_of_wall_m": 0.4342805539460264
+     },
+     {
+      "height_m": 0.8,
+      "rod_force_n": 688.4280890558462,
+      "hip_counts": 410.0,
+      "knee_counts": 252.0,
+      "contact_out_of_wall_m": 0.4344641535587033
+     },
+     {
+      "height_m": 0.9,
+      "rod_force_n": 725.8370529873454,
+      "hip_counts": 540.0,
+      "knee_counts": 324.0,
+      "contact_out_of_wall_m": 0.42503257042715675
+     },
+     {
+      "height_m": 0.913,
+      "rod_force_n": 729.3379791656822,
+      "hip_counts": 554.0,
+      "knee_counts": 332.0,
+      "contact_out_of_wall_m": 0.42207891841412853
+     },
+     {
+      "height_m": 1.0,
+      "rod_force_n": 747.1039314533427,
+      "hip_counts": 652.0,
+      "knee_counts": 398.0,
+      "contact_out_of_wall_m": 0.40405765935185245
+     },
+     {
+      "height_m": 1.064,
+      "rod_force_n": 755.9913108046272,
+      "hip_counts": 722.0,
+      "knee_counts": 452.0,
+      "contact_out_of_wall_m": 0.38487110930360585
+     },
+     {
+      "height_m": 1.15,
+      "rod_force_n": 764.6572761486558,
+      "hip_counts": 798.0,
+      "knee_counts": 520.0,
+      "contact_out_of_wall_m": 0.35977402071853665
+     },
+     {
+      "height_m": 1.25,
+      "rod_force_n": 765.6278138298159,
+      "hip_counts": 894.0,
+      "knee_counts": 620.0,
+      "contact_out_of_wall_m": 0.3161701058457158
+     },
+     {
+      "height_m": 1.289,
+      "rod_force_n": 768.3146774033049,
+      "hip_counts": 926.0,
+      "knee_counts": 658.0,
+      "contact_out_of_wall_m": 0.2996533859578961
+     },
+     {
+      "height_m": 1.35,
+      "rod_force_n": 775.623316886909,
+      "hip_counts": 972.0,
+      "knee_counts": 716.0,
+      "contact_out_of_wall_m": 0.2726338642924105
+     }
+    ],
+    "mu_0.45": [
+     {
+      "height_m": 0.6,
+      "rod_force_n": 541.394487906483,
+      "hip_counts": 156.0,
+      "knee_counts": 92.0,
+      "contact_out_of_wall_m": 0.30139997391344764
+     },
+     {
+      "height_m": 0.65,
+      "rod_force_n": 592.300272727331,
+      "hip_counts": 244.0,
+      "knee_counts": 122.0,
+      "contact_out_of_wall_m": 0.31102342592375387
+     },
+     {
+      "height_m": 0.7,
+      "rod_force_n": 632.6203540679069,
+      "hip_counts": 286.0,
+      "knee_counts": 172.0,
+      "contact_out_of_wall_m": 0.38573983927953315
+     },
+     {
+      "height_m": 0.74,
+      "rod_force_n": 659.0554982936435,
+      "hip_counts": 338.0,
+      "knee_counts": 202.0,
+      "contact_out_of_wall_m": 0.40360714778601625
+     },
+     {
+      "height_m": 0.8,
+      "rod_force_n": 688.4280890558463,
+      "hip_counts": 410.0,
+      "knee_counts": 252.0,
+      "contact_out_of_wall_m": 0.4344641535587033
+     },
+     {
+      "height_m": 0.9,
+      "rod_force_n": 715.8861770278845,
+      "hip_counts": 508.0,
+      "knee_counts": 374.0,
+      "contact_out_of_wall_m": 0.5537625160165066
+     },
+     {
+      "height_m": 0.913,
+      "rod_force_n": 717.4536137064919,
+      "hip_counts": 520.0,
+      "knee_counts": 392.0,
+      "contact_out_of_wall_m": 0.5719389177402631
+     },
+     {
+      "height_m": 1.0,
+      "rod_force_n": 721.2631837710545,
+      "hip_counts": 620.0,
+      "knee_counts": 518.0,
+      "contact_out_of_wall_m": 0.6669226698590256
+     },
+     {
+      "height_m": 1.064,
+      "rod_force_n": 718.0393820701879,
+      "hip_counts": 688.0,
+      "knee_counts": 574.0,
+      "contact_out_of_wall_m": 0.6648634305300857
+     },
+     {
+      "height_m": 1.15,
+      "rod_force_n": 713.9406056138088,
+      "hip_counts": 772.0,
+      "knee_counts": 638.0,
+      "contact_out_of_wall_m": 0.636130178422703
+     },
+     {
+      "height_m": 1.25,
+      "rod_force_n": 712.4556829750968,
+      "hip_counts": 872.0,
+      "knee_counts": 724.0,
+      "contact_out_of_wall_m": 0.5966377597829012
+     },
+     {
+      "height_m": 1.289,
+      "rod_force_n": 714.4567731901095,
+      "hip_counts": 892.0,
+      "knee_counts": 734.0,
+      "contact_out_of_wall_m": 0.5676374161312204
+     },
+     {
+      "height_m": 1.35,
+      "rod_force_n": 728.984824159541,
+      "hip_counts": 948.0,
+      "knee_counts": 772.0,
+      "contact_out_of_wall_m": 0.49967797157092
+     }
+    ],
+    "mu_0.8": [
+     {
+      "height_m": 0.6,
+      "rod_force_n": 541.7750834374901,
+      "hip_counts": 166.0,
+      "knee_counts": 90.0,
+      "contact_out_of_wall_m": 0.2904112467176064
+     },
+     {
+      "height_m": 0.65,
+      "rod_force_n": 593.7021171018063,
+      "hip_counts": 224.0,
+      "knee_counts": 132.0,
+      "contact_out_of_wall_m": 0.3470936718604233
+     },
+     {
+      "height_m": 0.7,
+      "rod_force_n": 633.3740381527547,
+      "hip_counts": 302.0,
+      "knee_counts": 162.0,
+      "contact_out_of_wall_m": 0.3524376568589226
+     },
+     {
+      "height_m": 0.74,
+      "rod_force_n": 660.3634886935544,
+      "hip_counts": 330.0,
+      "knee_counts": 214.0,
+      "contact_out_of_wall_m": 0.4342805539460264
+     },
+     {
+      "height_m": 0.8,
+      "rod_force_n": 688.4280890558462,
+      "hip_counts": 410.0,
+      "knee_counts": 252.0,
+      "contact_out_of_wall_m": 0.4344641535587033
+     },
+     {
+      "height_m": 0.9,
+      "rod_force_n": 716.1662821145823,
+      "hip_counts": 506.0,
+      "knee_counts": 374.0,
+      "contact_out_of_wall_m": 0.5561350312832843
+     },
+     {
+      "height_m": 0.913,
+      "rod_force_n": 717.9259715342107,
+      "hip_counts": 518.0,
+      "knee_counts": 400.0,
+      "contact_out_of_wall_m": 0.5888511512807247
+     },
+     {
+      "height_m": 1.0,
+      "rod_force_n": 721.2580729879078,
+      "hip_counts": 620.0,
+      "knee_counts": 512.0,
+      "contact_out_of_wall_m": 0.6558915192752409
+     },
+     {
+      "height_m": 1.064,
+      "rod_force_n": 719.1703403896398,
+      "hip_counts": 686.0,
+      "knee_counts": 566.0,
+      "contact_out_of_wall_m": 0.6530465425643308
+     },
+     {
+      "height_m": 1.15,
+      "rod_force_n": 714.9423117605138,
+      "hip_counts": 780.0,
+      "knee_counts": 650.0,
+      "contact_out_of_wall_m": 0.6444714137763831
+     },
+     {
+      "height_m": 1.25,
+      "rod_force_n": 717.0965111357306,
+      "hip_counts": 858.0,
+      "knee_counts": 706.0,
+      "contact_out_of_wall_m": 0.5899275489518708
+     },
+     {
+      "height_m": 1.289,
+      "rod_force_n": 721.0682554282214,
+      "hip_counts": 892.0,
+      "knee_counts": 722.0,
+      "contact_out_of_wall_m": 0.5383627483545712
+     },
+     {
+      "height_m": 1.35,
+      "rod_force_n": 731.739719981889,
+      "hip_counts": 952.0,
+      "knee_counts": 768.0,
+      "contact_out_of_wall_m": 0.4747703429498846
+     }
+    ]
+   },
+   "three_feet": {
+    "tripod_same_posture": [
+     {
+      "height_m": 0.6,
+      "rod_force_n": 1680.1543921178202,
+      "hip_counts": 104.0,
+      "knee_counts": 124.0,
+      "contact_out_of_wall_m": 0.4083772826003788,
+      "foot_load_fraction_FL_MR_RL": [
+       0.2517204311332057,
+       0.49655913773358856,
+       0.2517204311332057
+      ]
+     },
+     {
+      "height_m": 0.65,
+      "rod_force_n": 1800.286164511815,
+      "hip_counts": 190.0,
+      "knee_counts": 156.0,
+      "contact_out_of_wall_m": 0.42317395408728087,
+      "foot_load_fraction_FL_MR_RL": [
+       0.2517574839997697,
+       0.4964850320004604,
+       0.25175748399976966
+      ]
+     },
+     {
+      "height_m": 0.7,
+      "rod_force_n": 1899.722056317077,
+      "hip_counts": 270.0,
+      "knee_counts": 188.0,
+      "contact_out_of_wall_m": 0.4312503022586887,
+      "foot_load_fraction_FL_MR_RL": [
+       0.2517772682992656,
+       0.49644546340146883,
+       0.25177726829926567
+      ]
+     },
+     {
+      "height_m": 0.74,
+      "rod_force_n": 1966.9485453386594,
+      "hip_counts": 330.0,
+      "knee_counts": 214.0,
+      "contact_out_of_wall_m": 0.4342805539460264,
+      "foot_load_fraction_FL_MR_RL": [
+       0.2517846131946187,
+       0.49643077361076265,
+       0.2517846131946187
+      ]
+     },
+     {
+      "height_m": 0.8,
+      "rod_force_n": 2050.5376677915333,
+      "hip_counts": 410.0,
+      "knee_counts": 252.0,
+      "contact_out_of_wall_m": 0.4344641535587033,
+      "foot_load_fraction_FL_MR_RL": [
+       0.2517850568576001,
+       0.49642988628479967,
+       0.2517850568576001
+      ]
+     },
+     {
+      "height_m": 0.9,
+      "rod_force_n": 2162.163502338457,
+      "hip_counts": 540.0,
+      "knee_counts": 324.0,
+      "contact_out_of_wall_m": 0.42503257042715675,
+      "foot_load_fraction_FL_MR_RL": [
+       0.25176206406111995,
+       0.4964758718777601,
+       0.25176206406112
+      ]
+     },
+     {
+      "height_m": 0.913,
+      "rod_force_n": 2172.6560232162906,
+      "hip_counts": 554.0,
+      "knee_counts": 332.0,
+      "contact_out_of_wall_m": 0.42207891841412853,
+      "foot_load_fraction_FL_MR_RL": [
+       0.25175477793097656,
+       0.4964904441380468,
+       0.2517547779309765
+      ]
+     },
+     {
+      "height_m": 1.0,
+      "rod_force_n": 2225.986490352625,
+      "hip_counts": 652.0,
+      "knee_counts": 398.0,
+      "contact_out_of_wall_m": 0.40405765935185245,
+      "foot_load_fraction_FL_MR_RL": [
+       0.25170941232339555,
+       0.49658117535320895,
+       0.2517094123233955
+      ]
+     },
+     {
+      "height_m": 1.064,
+      "rod_force_n": 2252.920707316503,
+      "hip_counts": 722.0,
+      "knee_counts": 452.0,
+      "contact_out_of_wall_m": 0.38487110930360585,
+      "foot_load_fraction_FL_MR_RL": [
+       0.2516593251891301,
+       0.49668134962174,
+       0.2516593251891299
+      ]
+     },
+     {
+      "height_m": 1.15,
+      "rod_force_n": 2279.374389393803,
+      "hip_counts": 798.0,
+      "knee_counts": 520.0,
+      "contact_out_of_wall_m": 0.35977402071853665,
+      "foot_load_fraction_FL_MR_RL": [
+       0.25159084768077267,
+       0.4968183046384547,
+       0.25159084768077267
+      ]
+     },
+     {
+      "height_m": 1.25,
+      "rod_force_n": 2283.440748499272,
+      "hip_counts": 894.0,
+      "knee_counts": 620.0,
+      "contact_out_of_wall_m": 0.3161701058457158,
+      "foot_load_fraction_FL_MR_RL": [
+       0.2514631448800749,
+       0.49707371023985036,
+       0.25146314488007476
+      ]
+     },
+     {
+      "height_m": 1.289,
+      "rod_force_n": 2291.929297917461,
+      "hip_counts": 926.0,
+      "knee_counts": 658.0,
+      "contact_out_of_wall_m": 0.2996533859578961,
+      "foot_load_fraction_FL_MR_RL": [
+       0.2514116106628384,
+       0.4971767786743232,
+       0.2514116106628384
+      ]
+     },
+     {
+      "height_m": 1.35,
+      "rod_force_n": 2314.5543361117393,
+      "hip_counts": 972.0,
+      "knee_counts": 716.0,
+      "contact_out_of_wall_m": 0.2726338642924105,
+      "foot_load_fraction_FL_MR_RL": [
+       0.25132319540951253,
+       0.49735360918097493,
+       0.2513231954095125
+      ]
+     }
+    ],
+    "tripod_per_leg_posture": [
+     {
+      "height_m": 0.6,
+      "rod_force_n": 1607.4938430576972,
+      "corner_counts": [
+       152.0,
+       100.0
+      ],
+      "middle_counts": [
+       104.0,
+       124.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.2624576168816728,
+       0.4750847662366544
+      ]
+     },
+     {
+      "height_m": 0.65,
+      "rod_force_n": 1715.4090288069372,
+      "corner_counts": [
+       244.0,
+       128.0
+      ],
+      "middle_counts": [
+       188.0,
+       156.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.2642418332700595,
+       0.471516333459881
+      ]
+     },
+     {
+      "height_m": 0.7,
+      "rod_force_n": 1798.3370107685787,
+      "corner_counts": [
+       328.0,
+       156.0
+      ],
+      "middle_counts": [
+       268.0,
+       188.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.26586753028754156,
+       0.4682649394249168
+      ]
+     },
+     {
+      "height_m": 0.74,
+      "rod_force_n": 1858.4593945742406,
+      "corner_counts": [
+       392.0,
+       180.0
+      ],
+      "middle_counts": [
+       332.0,
+       216.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.26714717433645613,
+       0.4657056513270878
+      ]
+     },
+     {
+      "height_m": 0.8,
+      "rod_force_n": 1922.2172684181455,
+      "corner_counts": [
+       492.0,
+       224.0
+      ],
+      "middle_counts": [
+       416.0,
+       256.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.26892530881994986,
+       0.4621493823601003
+      ]
+     },
+     {
+      "height_m": 0.9,
+      "rod_force_n": 1987.2999908646639,
+      "corner_counts": [
+       620.0,
+       292.0
+      ],
+      "middle_counts": [
+       540.0,
+       324.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.271838139303502,
+       0.45632372139299604
+      ]
+     },
+     {
+      "height_m": 0.913,
+      "rod_force_n": 1994.8647816629905,
+      "corner_counts": [
+       640.0,
+       304.0
+      ],
+      "middle_counts": [
+       560.0,
+       336.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.2723557029131465,
+       0.4552885941737071
+      ]
+     },
+     {
+      "height_m": 1.0,
+      "rod_force_n": 2022.4854071484451,
+      "corner_counts": [
+       736.0,
+       372.0
+      ],
+      "middle_counts": [
+       648.0,
+       396.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.27528564181426585,
+       0.44942871637146836
+      ]
+     },
+     {
+      "height_m": 1.064,
+      "rod_force_n": 2034.1418727857765,
+      "corner_counts": [
+       796.0,
+       424.0
+      ],
+      "middle_counts": [
+       716.0,
+       448.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.2766033995096808,
+       0.44679320098063835
+      ]
+     },
+     {
+      "height_m": 1.15,
+      "rod_force_n": 2036.1143295748752,
+      "corner_counts": [
+       876.0,
+       504.0
+      ],
+      "middle_counts": [
+       812.0,
+       532.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.27864103474396895,
+       0.44271793051206215
+      ]
+     },
+     {
+      "height_m": 1.25,
+      "rod_force_n": 2036.4868570459791,
+      "corner_counts": [
+       948.0,
+       600.0
+      ],
+      "middle_counts": [
+       888.0,
+       612.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.2798305567366021,
+       0.44033888652679576
+      ]
+     },
+     {
+      "height_m": 1.289,
+      "rod_force_n": 2034.8450599673272,
+      "corner_counts": [
+       972.0,
+       636.0
+      ],
+      "middle_counts": [
+       928.0,
+       660.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.2795646641409186,
+       0.4408706717181628
+      ]
+     },
+     {
+      "height_m": 1.35,
+      "rod_force_n": 2078.6985536496077,
+      "corner_counts": [
+       1004.0,
+       696.0
+      ],
+      "middle_counts": [
+       972.0,
+       716.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.2766636514151392,
+       0.4466726971697216
+      ]
+     }
+    ]
+   }
+  },
+  "body_150lb_no_batteries": {
+   "mass_kg": 139.343576064,
+   "six_feet": {
+    "mu_0.0": [
+     {
+      "height_m": 0.6,
+      "rod_force_n": 493.2801814035533,
+      "hip_counts": 104.0,
+      "knee_counts": 124.0,
+      "contact_out_of_wall_m": 0.4083772826003788
+     },
+     {
+      "height_m": 0.65,
+      "rod_force_n": 528.6288214460716,
+      "hip_counts": 190.0,
+      "knee_counts": 156.0,
+      "contact_out_of_wall_m": 0.42317395408728087
+     },
+     {
+      "height_m": 0.7,
+      "rod_force_n": 557.8712395231988,
+      "hip_counts": 270.0,
+      "knee_counts": 188.0,
+      "contact_out_of_wall_m": 0.4312503022586887
+     },
+     {
+      "height_m": 0.74,
+      "rod_force_n": 577.6300220007399,
+      "hip_counts": 330.0,
+      "knee_counts": 214.0,
+      "contact_out_of_wall_m": 0.4342805539460264
+     },
+     {
+      "height_m": 0.8,
+      "rod_force_n": 602.1785562584165,
+      "hip_counts": 410.0,
+      "knee_counts": 252.0,
+      "contact_out_of_wall_m": 0.4344641535587033
+     },
+     {
+      "height_m": 0.9,
+      "rod_force_n": 634.9007479433725,
+      "hip_counts": 540.0,
+      "knee_counts": 324.0,
+      "contact_out_of_wall_m": 0.42503257042715675
+     },
+     {
+      "height_m": 0.913,
+      "rod_force_n": 637.9630615025557,
+      "hip_counts": 554.0,
+      "knee_counts": 332.0,
+      "contact_out_of_wall_m": 0.42207891841412853
+     },
+     {
+      "height_m": 1.0,
+      "rod_force_n": 653.5032111118076,
+      "hip_counts": 652.0,
+      "knee_counts": 398.0,
+      "contact_out_of_wall_m": 0.40405765935185245
+     },
+     {
+      "height_m": 1.064,
+      "rod_force_n": 661.2771374691955,
+      "hip_counts": 722.0,
+      "knee_counts": 452.0,
+      "contact_out_of_wall_m": 0.38487110930360585
+     },
+     {
+      "height_m": 1.15,
+      "rod_force_n": 668.8573896152251,
+      "hip_counts": 798.0,
+      "knee_counts": 520.0,
+      "contact_out_of_wall_m": 0.35977402071853665
+     },
+     {
+      "height_m": 1.25,
+      "rod_force_n": 669.706333737242,
+      "hip_counts": 894.0,
+      "knee_counts": 620.0,
+      "contact_out_of_wall_m": 0.3161701058457158
+     },
+     {
+      "height_m": 1.289,
+      "rod_force_n": 672.0565743117745,
+      "hip_counts": 926.0,
+      "knee_counts": 658.0,
+      "contact_out_of_wall_m": 0.2996533859578961
+     },
+     {
+      "height_m": 1.35,
+      "rod_force_n": 678.4495528122392,
+      "hip_counts": 972.0,
+      "knee_counts": 716.0,
+      "contact_out_of_wall_m": 0.2726338642924105
+     }
+    ],
+    "mu_0.45": [
+     {
+      "height_m": 0.6,
+      "rod_force_n": 473.5660213122767,
+      "hip_counts": 156.0,
+      "knee_counts": 92.0,
+      "contact_out_of_wall_m": 0.30139997391344764
+     },
+     {
+      "height_m": 0.65,
+      "rod_force_n": 518.0940882170731,
+      "hip_counts": 244.0,
+      "knee_counts": 122.0,
+      "contact_out_of_wall_m": 0.31102342592375387
+     },
+     {
+      "height_m": 0.7,
+      "rod_force_n": 553.362678729103,
+      "hip_counts": 286.0,
+      "knee_counts": 172.0,
+      "contact_out_of_wall_m": 0.38573983927953315
+     },
+     {
+      "height_m": 0.74,
+      "rod_force_n": 576.4859028354422,
+      "hip_counts": 338.0,
+      "knee_counts": 202.0,
+      "contact_out_of_wall_m": 0.40360714778601625
+     },
+     {
+      "height_m": 0.8,
+      "rod_force_n": 602.1785562584166,
+      "hip_counts": 410.0,
+      "knee_counts": 252.0,
+      "contact_out_of_wall_m": 0.4344641535587033
+     },
+     {
+      "height_m": 0.9,
+      "rod_force_n": 626.1965648717712,
+      "hip_counts": 508.0,
+      "knee_counts": 374.0,
+      "contact_out_of_wall_m": 0.5537625160165066
+     },
+     {
+      "height_m": 0.913,
+      "rod_force_n": 627.5676256567034,
+      "hip_counts": 520.0,
+      "knee_counts": 392.0,
+      "contact_out_of_wall_m": 0.5719389177402631
+     },
+     {
+      "height_m": 1.0,
+      "rod_force_n": 630.8999147336784,
+      "hip_counts": 620.0,
+      "knee_counts": 518.0,
+      "contact_out_of_wall_m": 0.6669226698590256
+     },
+     {
+      "height_m": 1.064,
+      "rod_force_n": 628.080006184401,
+      "hip_counts": 688.0,
+      "knee_counts": 574.0,
+      "contact_out_of_wall_m": 0.6648634305300857
+     },
+     {
+      "height_m": 1.15,
+      "rod_force_n": 624.4947438626481,
+      "hip_counts": 772.0,
+      "knee_counts": 638.0,
+      "contact_out_of_wall_m": 0.636130178422703
+     },
+     {
+      "height_m": 1.25,
+      "rod_force_n": 623.1958593677383,
+      "hip_counts": 872.0,
+      "knee_counts": 724.0,
+      "contact_out_of_wall_m": 0.5966377597829012
+     },
+     {
+      "height_m": 1.289,
+      "rod_force_n": 624.9462435193668,
+      "hip_counts": 892.0,
+      "knee_counts": 734.0,
+      "contact_out_of_wall_m": 0.5676374161312204
+     },
+     {
+      "height_m": 1.35,
+      "rod_force_n": 637.6541514288466,
+      "hip_counts": 948.0,
+      "knee_counts": 772.0,
+      "contact_out_of_wall_m": 0.49967797157092
+     }
+    ],
+    "mu_0.8": [
+     {
+      "height_m": 0.6,
+      "rod_force_n": 473.898934031882,
+      "hip_counts": 166.0,
+      "knee_counts": 90.0,
+      "contact_out_of_wall_m": 0.2904112467176064
+     },
+     {
+      "height_m": 0.65,
+      "rod_force_n": 519.3203028863179,
+      "hip_counts": 224.0,
+      "knee_counts": 132.0,
+      "contact_out_of_wall_m": 0.3470936718604233
+     },
+     {
+      "height_m": 0.7,
+      "rod_force_n": 554.0219377008148,
+      "hip_counts": 302.0,
+      "knee_counts": 162.0,
+      "contact_out_of_wall_m": 0.3524376568589226
+     },
+     {
+      "height_m": 0.74,
+      "rod_force_n": 577.6300220007399,
+      "hip_counts": 330.0,
+      "knee_counts": 214.0,
+      "contact_out_of_wall_m": 0.4342805539460264
+     },
+     {
+      "height_m": 0.8,
+      "rod_force_n": 602.1785562584165,
+      "hip_counts": 410.0,
+      "knee_counts": 252.0,
+      "contact_out_of_wall_m": 0.4344641535587033
+     },
+     {
+      "height_m": 0.9,
+      "rod_force_n": 626.4415770660582,
+      "hip_counts": 506.0,
+      "knee_counts": 374.0,
+      "contact_out_of_wall_m": 0.5561350312832843
+     },
+     {
+      "height_m": 0.913,
+      "rod_force_n": 627.9808042577149,
+      "hip_counts": 518.0,
+      "knee_counts": 400.0,
+      "contact_out_of_wall_m": 0.5888511512807247
+     },
+     {
+      "height_m": 1.0,
+      "rod_force_n": 630.8954442536595,
+      "hip_counts": 620.0,
+      "knee_counts": 512.0,
+      "contact_out_of_wall_m": 0.6558915192752409
+     },
+     {
+      "height_m": 1.064,
+      "rod_force_n": 629.0692726870651,
+      "hip_counts": 686.0,
+      "knee_counts": 566.0,
+      "contact_out_of_wall_m": 0.6530465425643308
+     },
+     {
+      "height_m": 1.15,
+      "rod_force_n": 625.3709515171691,
+      "hip_counts": 780.0,
+      "knee_counts": 650.0,
+      "contact_out_of_wall_m": 0.6444714137763831
+     },
+     {
+      "height_m": 1.25,
+      "rod_force_n": 627.2552625879738,
+      "hip_counts": 858.0,
+      "knee_counts": 706.0,
+      "contact_out_of_wall_m": 0.5899275489518708
+     },
+     {
+      "height_m": 1.289,
+      "rod_force_n": 630.7294079372142,
+      "hip_counts": 892.0,
+      "knee_counts": 722.0,
+      "contact_out_of_wall_m": 0.5383627483545712
+     },
+     {
+      "height_m": 1.35,
+      "rod_force_n": 640.0639008497617,
+      "hip_counts": 952.0,
+      "knee_counts": 768.0,
+      "contact_out_of_wall_m": 0.4747703429498846
+     }
+    ]
+   },
+   "three_feet": {
+    "tripod_same_posture": [
+     {
+      "height_m": 0.6,
+      "rod_force_n": 1469.6566892328997,
+      "hip_counts": 104.0,
+      "knee_counts": 124.0,
+      "contact_out_of_wall_m": 0.4083772826003788,
+      "foot_load_fraction_FL_MR_RL": [
+       0.25172043113320575,
+       0.4965591377335886,
+       0.25172043113320575
+      ]
+     },
+     {
+      "height_m": 0.65,
+      "rod_force_n": 1574.7377839921112,
+      "hip_counts": 190.0,
+      "knee_counts": 156.0,
+      "contact_out_of_wall_m": 0.42317395408728087,
+      "foot_load_fraction_FL_MR_RL": [
+       0.25175748399976966,
+       0.4964850320004604,
+       0.2517574839997697
+      ]
+     },
+     {
+      "height_m": 0.7,
+      "rod_force_n": 1661.7158761406777,
+      "hip_counts": 270.0,
+      "knee_counts": 188.0,
+      "contact_out_of_wall_m": 0.4312503022586887,
+      "foot_load_fraction_FL_MR_RL": [
+       0.2517772682992656,
+       0.4964454634014688,
+       0.2517772682992657
+      ]
+     },
+     {
+      "height_m": 0.74,
+      "rod_force_n": 1720.519912095775,
+      "hip_counts": 330.0,
+      "knee_counts": 214.0,
+      "contact_out_of_wall_m": 0.4342805539460264,
+      "foot_load_fraction_FL_MR_RL": [
+       0.2517846131946187,
+       0.49643077361076265,
+       0.2517846131946187
+      ]
+     },
+     {
+      "height_m": 0.8,
+      "rod_force_n": 1793.6365932390634,
+      "hip_counts": 410.0,
+      "knee_counts": 252.0,
+      "contact_out_of_wall_m": 0.4344641535587033,
+      "foot_load_fraction_FL_MR_RL": [
+       0.2517850568576001,
+       0.49642988628479967,
+       0.2517850568576001
+      ]
+     },
+     {
+      "height_m": 0.9,
+      "rod_force_n": 1891.2774143461675,
+      "hip_counts": 540.0,
+      "knee_counts": 324.0,
+      "contact_out_of_wall_m": 0.42503257042715675,
+      "foot_load_fraction_FL_MR_RL": [
+       0.25176206406112006,
+       0.4964758718777601,
+       0.25176206406112
+      ]
+     },
+     {
+      "height_m": 0.913,
+      "rod_force_n": 1900.4553824944317,
+      "hip_counts": 554.0,
+      "knee_counts": 332.0,
+      "contact_out_of_wall_m": 0.42207891841412853,
+      "foot_load_fraction_FL_MR_RL": [
+       0.2517547779309765,
+       0.49649044413804677,
+       0.2517547779309765
+      ]
+     },
+     {
+      "height_m": 1.0,
+      "rod_force_n": 1947.1043560259866,
+      "hip_counts": 652.0,
+      "knee_counts": 398.0,
+      "contact_out_of_wall_m": 0.40405765935185245,
+      "foot_load_fraction_FL_MR_RL": [
+       0.2517094123233955,
+       0.49658117535320906,
+       0.25170941232339544
+      ]
+     },
+     {
+      "height_m": 1.064,
+      "rod_force_n": 1970.6641266732056,
+      "hip_counts": 722.0,
+      "knee_counts": 452.0,
+      "contact_out_of_wall_m": 0.38487110930360585,
+      "foot_load_fraction_FL_MR_RL": [
+       0.25165932518913003,
+       0.49668134962174,
+       0.25165932518913003
+      ]
+     },
+     {
+      "height_m": 1.15,
+      "rod_force_n": 1993.803566121231,
+      "hip_counts": 798.0,
+      "knee_counts": 520.0,
+      "contact_out_of_wall_m": 0.35977402071853665,
+      "foot_load_fraction_FL_MR_RL": [
+       0.25159084768077256,
+       0.4968183046384547,
+       0.2515908476807727
+      ]
+     },
+     {
+      "height_m": 1.25,
+      "rod_force_n": 1997.3604724913907,
+      "hip_counts": 894.0,
+      "knee_counts": 620.0,
+      "contact_out_of_wall_m": 0.3161701058457158,
+      "foot_load_fraction_FL_MR_RL": [
+       0.25146314488007476,
+       0.4970737102398504,
+       0.25146314488007476
+      ]
+     },
+     {
+      "height_m": 1.289,
+      "rod_force_n": 2004.7855362193736,
+      "hip_counts": 926.0,
+      "knee_counts": 658.0,
+      "contact_out_of_wall_m": 0.2996533859578961,
+      "foot_load_fraction_FL_MR_RL": [
+       0.25141161066283846,
+       0.4971767786743232,
+       0.25141161066283835
+      ]
+     },
+     {
+      "height_m": 1.35,
+      "rod_force_n": 2024.5760024303138,
+      "hip_counts": 972.0,
+      "knee_counts": 716.0,
+      "contact_out_of_wall_m": 0.2726338642924105,
+      "foot_load_fraction_FL_MR_RL": [
+       0.25132319540951253,
+       0.4973536091809749,
+       0.25132319540951253
+      ]
+     }
+    ],
+    "tripod_per_leg_posture": [
+     {
+      "height_m": 0.6,
+      "rod_force_n": 1406.0993980276894,
+      "corner_counts": [
+       152.0,
+       100.0
+      ],
+      "middle_counts": [
+       104.0,
+       124.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.2624576168816728,
+       0.47508476623665435
+      ]
+     },
+     {
+      "height_m": 0.65,
+      "rod_force_n": 1500.4944579996898,
+      "corner_counts": [
+       244.0,
+       128.0
+      ],
+      "middle_counts": [
+       188.0,
+       156.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.2642418332700595,
+       0.471516333459881
+      ]
+     },
+     {
+      "height_m": 0.7,
+      "rod_force_n": 1573.0328294649985,
+      "corner_counts": [
+       328.0,
+       156.0
+      ],
+      "middle_counts": [
+       268.0,
+       188.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.26586753028754156,
+       0.46826493942491687
+      ]
+     },
+     {
+      "height_m": 0.74,
+      "rod_force_n": 1625.622796165167,
+      "corner_counts": [
+       392.0,
+       180.0
+      ],
+      "middle_counts": [
+       332.0,
+       216.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.26714717433645613,
+       0.46570565132708774
+      ]
+     },
+     {
+      "height_m": 0.8,
+      "rod_force_n": 1681.3927814864871,
+      "corner_counts": [
+       492.0,
+       224.0
+      ],
+      "middle_counts": [
+       416.0,
+       256.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.26892530881994986,
+       0.4621493823601002
+      ]
+     },
+     {
+      "height_m": 0.9,
+      "rod_force_n": 1738.3216321002983,
+      "corner_counts": [
+       620.0,
+       292.0
+      ],
+      "middle_counts": [
+       540.0,
+       324.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.271838139303502,
+       0.4563237213929961
+      ]
+     },
+     {
+      "height_m": 0.913,
+      "rod_force_n": 1744.9386700651212,
+      "corner_counts": [
+       640.0,
+       304.0
+      ],
+      "middle_counts": [
+       560.0,
+       336.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.2723557029131464,
+       0.4552885941737071
+      ]
+     },
+     {
+      "height_m": 1.0,
+      "rod_force_n": 1769.098852722102,
+      "corner_counts": [
+       736.0,
+       372.0
+      ],
+      "middle_counts": [
+       648.0,
+       396.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.27528564181426585,
+       0.4494287163714683
+      ]
+     },
+     {
+      "height_m": 1.064,
+      "rod_force_n": 1779.2949411155766,
+      "corner_counts": [
+       796.0,
+       424.0
+      ],
+      "middle_counts": [
+       716.0,
+       448.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.2766033995096808,
+       0.4467932009806383
+      ]
+     },
+     {
+      "height_m": 1.15,
+      "rod_force_n": 1781.020279172556,
+      "corner_counts": [
+       876.0,
+       504.0
+      ],
+      "middle_counts": [
+       812.0,
+       532.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.2786410347439689,
+       0.4427179305120622
+      ]
+     },
+     {
+      "height_m": 1.25,
+      "rod_force_n": 1781.3461346370295,
+      "corner_counts": [
+       948.0,
+       600.0
+      ],
+      "middle_counts": [
+       888.0,
+       612.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.2798305567366021,
+       0.44033888652679576
+      ]
+     },
+     {
+      "height_m": 1.289,
+      "rod_force_n": 1779.910029675293,
+      "corner_counts": [
+       972.0,
+       636.0
+      ],
+      "middle_counts": [
+       928.0,
+       660.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.27956466414091863,
+       0.4408706717181628
+      ]
+     },
+     {
+      "height_m": 1.35,
+      "rod_force_n": 1818.2693498894062,
+      "corner_counts": [
+       1004.0,
+       696.0
+      ],
+      "middle_counts": [
+       972.0,
+       716.0
+      ],
+      "foot_load_fraction_corner_middle": [
+       0.27666365141513927,
+       0.4466726971697215
+      ]
+     }
+    ]
+   }
+  }
+ },
+ "neutral_pose": {
+  "hip_counts": 534.0,
+  "knee_counts": 390.0,
+  "root_h_m": 0.915187725628924,
+  "rod_force_six_feet_mu0_n": 848.9858220544884
+ }
+}

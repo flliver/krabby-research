@@ -1,0 +1,18 @@
+{
+ "stage": "sn",
+ "halt_lines": [
+  "stand.D1.G3.walkstop stand falls (count) es1 <= max(1, Z1's count)",
+  "stand.D1.G3.walkstop stand falls (count) es2 <= max(1, Z1's count)"
+ ],
+ "body_height": {
+  "rule": "the user's 2026-11-09 11:53 decision: a failed body-height line re-anchors on the R and HOLD controls when each fails the same line against REFS; the head passes within the tolerance of each control (STAND_REPAIR.md section 4)",
+  "lines": [],
+  "covered": []
+ },
+ "remaining": [
+  "stand.D1.G3.walkstop stand falls (count) es1 <= max(1, Z1's count)",
+  "stand.D1.G3.walkstop stand falls (count) es2 <= max(1, Z1's count)"
+ ],
+ "reanchored": false,
+ "decided_at": "2026-11-29T11:31:54"
+}

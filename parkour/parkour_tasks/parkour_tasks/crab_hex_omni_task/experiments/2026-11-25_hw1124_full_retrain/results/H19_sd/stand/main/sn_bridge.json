@@ -1,0 +1,56 @@
+{
+ "field_hard__omni@1": {
+  "identity": false,
+  "meta_fails": [],
+  "refs_stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19_sd/stand/main/phase2/lr/REFS_HW_d76f9f50/field_hard__omni/seed001/2026-11-28_04-52-19",
+  "sn_stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19_sd/stand/main/phase2/lr/SN_HW_d76f9f50_sn_s19/field_hard__omni/seed001/2026-11-28_06-01-17",
+  "swap_live": {
+   "episodes": 100,
+   "fails": [],
+   "off_stand_series_clean": true,
+   "pre_entry_episodes_checked": 0,
+   "pre_entry_matches_refs": true,
+   "stand_actions_equal_stand_net": true,
+   "stand_mode_share": 0.13866415398110646,
+   "stand_steps": 47500,
+   "stand_steps_differ_from_s1": 47500
+  },
+  "verdict": "PASS"
+ },
+ "suite__omni@1": {
+  "identity": false,
+  "meta_fails": [],
+  "refs_stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19_sd/stand/main/phase2/lr/REFS_HW_d76f9f50/suite__omni/seed001/2026-11-28_04-42-58",
+  "sn_stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19_sd/stand/main/phase2/lr/SN_HW_d76f9f50_sn_s19/suite__omni/seed001/2026-11-28_05-51-44",
+  "swap_live": {
+   "episodes": 1000,
+   "fails": [],
+   "off_stand_series_clean": true,
+   "pre_entry_episodes_checked": 0,
+   "pre_entry_matches_refs": true,
+   "stand_actions_equal_stand_net": true,
+   "stand_mode_share": 0.30322580645161273,
+   "stand_steps": 235000,
+   "stand_steps_differ_from_s1": 235000
+  },
+  "verdict": "PASS"
+ },
+ "walkstop__omni@1": {
+  "identity": false,
+  "meta_fails": [],
+  "refs_stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19_sd/stand/main/phase2/lr/REFS_HW_d76f9f50/walkstop__omni/seed001/2026-11-28_04-49-47",
+  "sn_stamp": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19_sd/stand/main/phase2/lr/SN_HW_d76f9f50_sn_s19/walkstop__omni/seed001/2026-11-28_05-58-40",
+  "swap_live": {
+   "episodes": 100,
+   "fails": [],
+   "off_stand_series_clean": true,
+   "pre_entry_episodes_checked": 100,
+   "pre_entry_matches_refs": true,
+   "stand_actions_equal_stand_net": true,
+   "stand_mode_share": 0.6486486486486487,
+   "stand_steps": 180000,
+   "stand_steps_differ_from_s1": 180000
+  },
+  "verdict": "PASS"
+ }
+}

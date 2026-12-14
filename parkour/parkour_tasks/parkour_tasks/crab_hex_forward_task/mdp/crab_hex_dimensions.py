@@ -36,6 +36,7 @@ import it directly (sys.path insertion of this directory, same pattern as
 """
 
 import math
+import os
 
 IN_TO_M = 0.0254
 LB_TO_KG = 0.45359237
@@ -46,7 +47,18 @@ LB_TO_KG = 0.45359237
 BODY_LENGTH_X_IN = 28.0  # travel-direction dimension; the leg rows run along this side
 BODY_WIDTH_Y_IN = 48.0  # lateral dimension between the two leg-bearing side faces
 BODY_HEIGHT_IN = 12.5
-BODY_MASS_LB = 350.0  # all-inclusive (batteries, electronics, yaw gearmotors)
+# 2026-11-16 body-mass correction (user): the 350 lb all-inclusive figure of the 2026-08-20 session
+# is superseded. Wood frame ~84 lb + six Z5D120 yaw gearmotors (assumed 11 lb each; no published
+# weight -- comparable 90 mm 120 W gearmotors with a 5GU head list 4-5 kg) + ~44 lb of batteries
+# = 194 lb (main plant). The no-battery body (150 lb) is plant ``A15+B_nobatt`` (and the 500 N hip
+# plant ``A15+B_yh8hip``). Every plant generated before this date (incl. the trained policies of
+# record) used LEGACY_BODY_MASS_LB; the ``A15+B_350lb`` plant keeps that body.
+BODY_FRAME_MASS_LB = 84.0
+YAW_GEARMOTOR_MASS_LB = 11.0  # assumed (user, 2026-11-16) pending a weighing
+BATTERY_MASS_LB = 44.0
+BODY_NO_BATTERY_MASS_LB = BODY_FRAME_MASS_LB + 6.0 * YAW_GEARMOTOR_MASS_LB  # 150.0
+BODY_MASS_LB = BODY_NO_BATTERY_MASS_LB + BATTERY_MASS_LB  # 194.0
+LEGACY_BODY_MASS_LB = 350.0  # 2026-08-20 all-inclusive (batteries, electronics, yaw gearmotors)
 
 BODY_SIZE_M = (
     BODY_LENGTH_X_IN * IN_TO_M,  # 0.7112
@@ -82,9 +94,14 @@ PLY_THICKNESS_IN = 1.0
 HIP_PLATE_LENGTH_IN = 25.667  # CAD part length — runs VERTICALLY
 HIP_PLATE_WIDTH_IN = 5.0  # horizontal outboard extent from the side face
 FEMUR_PIVOT_FROM_PLATE_TOP_IN = 22.334  # top tip -> femur pivot, CAD ("tip to hinge")
-FEMUR_PIVOT_OUTBOARD_IN = 2.5  # middle of the plate width, from the wall
+LEGACY_FEMUR_PIVOT_OUTBOARD_IN = 2.5  # middle of the plate width, from the wall (CAD)
 # Femur pivot is 3.25 in below the body bottom face.
-FEMUR_PIVOT_BELOW_BODY_IN = 3.25
+LEGACY_FEMUR_PIVOT_BELOW_BODY_IN = 3.25
+# The femur pivot of the RUNTIME leg geometry (see "Leg geometry" below): these names are re-bound there to the
+# selected geometry's pivot (the 2026-11-24 measured leg's is ~3.2 in outboard in its plane and 2.57 in ABOVE the belly). The plate
+# invariant and the link mass model below always use the LEGACY (CAD) pivot, so the USD generator stays env-free.
+FEMUR_PIVOT_OUTBOARD_IN = LEGACY_FEMUR_PIVOT_OUTBOARD_IN
+FEMUR_PIVOT_BELOW_BODY_IN = LEGACY_FEMUR_PIVOT_BELOW_BODY_IN
 # Linear-actuator rear anchors on the plate:
 HIP_ACT_ANCHOR_FROM_TOP_TIP_IN = 2.08  # CAD small hole near the plate's TOP tip
 
@@ -95,7 +112,7 @@ FEMUR_PIVOT_Z_M = -(BODY_HEIGHT_IN / 2.0 + FEMUR_PIVOT_BELOW_BODY_IN) * IN_TO_M
 # 3.25 in below a 12.5 in body, 22.334 in below the top of a 25.667 in plate =>
 # top tip = +half-plate-length). Assert so a future measurement change that breaks the
 # symmetry is noticed rather than silently mis-centered.
-HIP_PLATE_CENTER_Z_M = FEMUR_PIVOT_Z_M + (
+HIP_PLATE_CENTER_Z_M = -(BODY_HEIGHT_IN / 2.0 + LEGACY_FEMUR_PIVOT_BELOW_BODY_IN) * IN_TO_M + (
     FEMUR_PIVOT_FROM_PLATE_TOP_IN - HIP_PLATE_LENGTH_IN / 2.0
 ) * IN_TO_M
 assert abs(HIP_PLATE_CENTER_Z_M) < 1e-3, (
@@ -129,10 +146,109 @@ TIBIA_PART_LENGTH_IN = TIBIA_ABOVE_KNEE_IN + TIBIA_KNEE_TO_TOE_IN  # 39.33
 # Joint ranges of motion (hardware conventions, 2026-08-20)
 # --------------------------------------------------------------------------------------
 YAW_THROW_DEG = 25.0  # +-25 deg, measured; supersedes the SVG-derived 28.54 deg
+# LEGACY (2026-08-20) pitch ranges -- every trained policy. The measured 2026-11-24 leg has its own
+# (``HW_*`` below); the module-level ranges follow ``KRABBY_LEG_GEOMETRY`` (see "Leg geometry").
 # Hip: measured from vertical-UP; 45 deg = femur raised/retracted, 150 deg = down/extended.
-HIP_ROM_FROM_UP_DEG = (45.0, 150.0)
+LEGACY_HIP_ROM_FROM_UP_DEG = (45.0, 150.0)
 # Knee: interior femur-tibia angle; 140 deg = extended, 5 deg = retracted/folded.
-KNEE_INTERIOR_ROM_DEG = (5.0, 140.0)
+LEGACY_KNEE_INTERIOR_ROM_DEG = (5.0, 140.0)
+
+# --------------------------------------------------------------------------------------
+# Leg geometry (2026-11-24): which pitch linkage + joint ranges the plant has.
+# --------------------------------------------------------------------------------------
+# ``KRABBY_LEG_GEOMETRY`` (read once, at import, like KRABBY_HIP_ACTUATOR; plant ``A15+B_hw1124`` sets it):
+#   ``legacy``        (default) the 2026-08-20 CAD/estimate linkage every trained policy used;
+#   ``hw_2026_11_24`` the leg MEASURED on the robot on 2026-11-24 (docs/leg-geometry-measurements-2026-11-24.md and
+#                     the laptop's DATA replies the same day): femur pivot ~3.0 in outboard and 2.5-2.65 in ABOVE the belly
+#                     (the CAD has 2.5 out, 3.25 below; the hip plate rides ~5.8 in higher with it); hip 42 deg up .. 68 deg down over its 1069 counts (203 mm of
+#                     rod, 5.27 counts/mm); the FEMUR-mounted knee (interior 19 deg at the curl stop .. 133 deg at full
+#                     retraction over 779 counts, 146 mm, its anchor in the femur's outer hole); both pitch actuators the
+#                     YH8-523D class (500 N rated).
+# Link lengths (femur 23.0 in measured) and the CAD outlines are the same in both. The numbers below are refit v2
+# (``crab_hex_omni_task/experiments/2026-11-24_stand_retrain/results/refit_leg_v4.json``; a unit test pins the copy).
+# The HIP linkage is an EQUIVALENT rigid four-bar fitted to the measured femur angle vs hall counts (tape, phone and
+# square at counts 0 / 478 / 482 / 612 / 846 / 1069) and the measured rod travel; its side lengths are NOT the robot's
+# (the measured 15.9 / 4.75 in triangle pinned at the femur bolt cannot reproduce the angles -- the real rotation axis
+# is under investigation). By virtual work its rod travel per radian is the real one, so rod speed and rod force map to
+# hip speed and torque correctly for a rigid joint; the ~2 deg of compliance seen under the leg's own weight is not
+# modelled. The knee is a physical fit (anchor measured 17.14 in from the knee) to six tibia inclinations; its four-bar
+# cannot follow their shape exactly: tibia directions within ~4.7 deg, the interior angles read at 508-706 3.2-6.9 deg low.
+LEG_GEOMETRY_LEGACY = "legacy"
+LEG_GEOMETRY_HW_2026_11_24 = "hw_2026_11_24"
+LEG_GEOMETRIES = (LEG_GEOMETRY_LEGACY, LEG_GEOMETRY_HW_2026_11_24)
+LEG_GEOMETRY_NAME = os.environ.get("KRABBY_LEG_GEOMETRY", "").strip() or LEG_GEOMETRY_LEGACY
+if LEG_GEOMETRY_NAME not in LEG_GEOMETRIES:
+    raise ValueError(f"KRABBY_LEG_GEOMETRY={LEG_GEOMETRY_NAME!r}; known: {LEG_GEOMETRIES}")
+
+# Hall encoders on both pitch actuators (firmware hallcal-1123: both edges of hall A, direction from B).
+HALL_COUNTS_PER_MM = 5.33
+HW_HIP_FULL_COUNTS = 1069  # switch to switch; count 0 = rod retracted = femur curled up (FR measured 1070)
+HW_KNEE_FULL_COUNTS = 779  # count 0 = the leg's own curl stop (rod extended); 779 = rod retracted (switch); 779-790 seen
+HW_FIT_2026_11_24 = {
+    # hip (EQUIVALENT linkage, see above): rod from an anchor (uA outboard, zA up from the femur pivot) to a femur pin at
+    # radius a_f, dp deg from the femur axis toward its upper edge; Lh0 = equivalent pin-to-pin at count 0 (only its
+    # TRAVEL, counts / hip_cpm, is physical); hip_cpm = the hip's hall counts per mm of rod (label 203.2 mm over 1069 counts = 5.26; ruler 5.34-5.44).
+    "a_f": 6.7296,
+    "dp": -3.18149,
+    "uA": 0.678564,
+    "zA": 6.69509,
+    "Lh0": 5.16579,
+    "hip_cpm": 5.27336,
+    # knee (on the femur): anchor D in from the knee toward the pivot, on the femur axis (measured: the outer femur hole);
+    # tibia lever pin at radius r above the knee, dk deg from the tibia axis toward its actuator-arm edge; b0 = interior
+    # angle at count 0 (the curl stop).
+    "r": 3.44963,
+    "dk": 17.0837,
+    "D": 17.1406,
+    "b0": 19.5308,
+    # femur pivot: pu outboard of the side wall IN THE LEG PLANE (the ruler's 3.0 in is pu * cos(leg yaw); measured yaw 13.2 deg), ph relative to the
+    # belly plane (+ up), inches (measured +2.5 tape / +2.65 diagonal)
+    "pu": 3.04196,
+    "ph": 2.56103,
+}
+
+
+def hw_hip_rod_in(counts: float) -> float:
+    """Measured leg: hip pin-to-pin rod length (in, fit-equivalent) at hip hall ``counts``."""
+    return HW_FIT_2026_11_24["Lh0"] + counts / HW_FIT_2026_11_24["hip_cpm"] / 25.4
+
+
+def hw_hip_deg(counts: float) -> float:
+    """Measured leg: femur angle below horizontal (sim convention, deg) at hip hall ``counts`` (fitted_leg.hip_angle_deg)."""
+    p = HW_FIT_2026_11_24
+    mag_a = math.hypot(p["uA"], p["zA"])
+    cos_arg = (mag_a * mag_a + p["a_f"] ** 2 - hw_hip_rod_in(counts) ** 2) / (2.0 * mag_a * p["a_f"])
+    return math.degrees(math.acos(max(-1.0, min(1.0, cos_arg))) - math.atan2(p["zA"], p["uA"])) + p["dp"]
+
+
+def hw_knee_rod_in(counts: float) -> float:
+    """Measured leg: knee pin-to-pin rod length (in) at knee hall ``counts`` (the rod SHORTENS as counts rise)."""
+    p = HW_FIT_2026_11_24
+    rod0 = math.sqrt(p["D"] ** 2 + p["r"] ** 2 + 2.0 * p["r"] * p["D"] * math.cos(math.radians(p["b0"] + p["dk"])))
+    return rod0 - counts / HALL_COUNTS_PER_MM / 25.4
+
+
+def hw_knee_interior_deg(counts: float) -> float:
+    """Measured leg: interior femur-tibia angle (deg) at knee hall ``counts`` (fitted_leg.knee_interior_deg)."""
+    p = HW_FIT_2026_11_24
+    rod = hw_knee_rod_in(counts)
+    cos_arg = (rod * rod - p["D"] ** 2 - p["r"] ** 2) / (2.0 * p["r"] * p["D"])
+    return math.degrees(math.acos(max(-1.0, min(1.0, cos_arg)))) - p["dk"]
+
+
+# Measured ranges = the angles at the hall ends (count 0 / full), i.e. exactly the rod window the linkage clamps to.
+HW_HIP_ROM_FROM_UP_DEG = (hw_hip_deg(0) + 90.0, hw_hip_deg(HW_HIP_FULL_COUNTS) + 90.0)  # (22.0, 160.7)
+HW_KNEE_INTERIOR_ROM_DEG = (hw_knee_interior_deg(0), hw_knee_interior_deg(HW_KNEE_FULL_COUNTS))  # (8.0, 133.7)
+
+
+def pitch_rom_deg(geometry: str) -> tuple[tuple[float, float], tuple[float, float]]:
+    """(hip ROM from vertical-up, knee interior ROM), degrees, of a leg geometry (env-free: the USD generator uses it)."""
+    if geometry == LEG_GEOMETRY_LEGACY:
+        return LEGACY_HIP_ROM_FROM_UP_DEG, LEGACY_KNEE_INTERIOR_ROM_DEG
+    if geometry == LEG_GEOMETRY_HW_2026_11_24:
+        return HW_HIP_ROM_FROM_UP_DEG, HW_KNEE_INTERIOR_ROM_DEG
+    raise ValueError(f"unknown leg geometry {geometry!r}; known: {LEG_GEOMETRIES}")
+
 
 # Sim conventions (unchanged from the existing model):
 #   hip:  0 = femur horizontal, positive = femur down  => sim = 90 - angle_from_down
@@ -141,13 +257,54 @@ KNEE_INTERIOR_ROM_DEG = (5.0, 140.0)
 #         (left legs)                                   => sim = 90 - interior
 #   Right legs (FR/MR/RR) carry a 180-deg Z frame flip (localRot0 = (0,0,1,0)), so their
 #   knee limits mirror: R = (-L_upper, -L_lower).
-_HIP_FROM_DOWN_DEG = (180.0 - HIP_ROM_FROM_UP_DEG[1], 180.0 - HIP_ROM_FROM_UP_DEG[0])
-HIP_SIM_LIMITS_DEG = (90.0 - _HIP_FROM_DOWN_DEG[1], 90.0 - _HIP_FROM_DOWN_DEG[0])
-KNEE_SIM_LIMITS_LEFT_DEG = (
-    90.0 - KNEE_INTERIOR_ROM_DEG[1],
-    90.0 - KNEE_INTERIOR_ROM_DEG[0],
-)
-KNEE_SIM_LIMITS_RIGHT_DEG = (-KNEE_SIM_LIMITS_LEFT_DEG[1], -KNEE_SIM_LIMITS_LEFT_DEG[0])
+def pitch_sim_limits_deg(geometry: str) -> tuple[tuple[float, float], tuple[float, float], tuple[float, float]]:
+    """(hip, left knee, right knee) sim joint limits in degrees of a leg geometry (env-free)."""
+    hip_rom, knee_rom = pitch_rom_deg(geometry)
+    hip_from_down = (180.0 - hip_rom[1], 180.0 - hip_rom[0])
+    hip = (90.0 - hip_from_down[1], 90.0 - hip_from_down[0])
+    knee_left = (90.0 - knee_rom[1], 90.0 - knee_rom[0])
+    knee_right = (-knee_left[1], -knee_left[0])
+    return hip, knee_left, knee_right
+
+
+# Runtime ranges of the selected geometry (what the linkage, sh_kin and the readers see).
+HIP_ROM_FROM_UP_DEG, KNEE_INTERIOR_ROM_DEG = pitch_rom_deg(LEG_GEOMETRY_NAME)
+HIP_SIM_LIMITS_DEG, KNEE_SIM_LIMITS_LEFT_DEG, KNEE_SIM_LIMITS_RIGHT_DEG = pitch_sim_limits_deg(LEG_GEOMETRY_NAME)
+
+
+# Hip plate of the measured leg (DATA p2, 2026-11-24): its BOTTOM end is ~flush with the belly (0-0.25 in above it) and its
+# top ~24 in above the belly (the CAD plate is centred on the body, 6.6 in past both faces, and 25.667 in long -- the real one
+# looks ~1.7 in shorter; the USD keeps the CAD length and places the bottom end, the end the curled tibia passes).
+HW_HIP_PLATE_BOTTOM_ABOVE_BELLY_IN = 0.125
+
+
+def hip_plate_center_z_m(geometry: str) -> float:
+    """Hip plate centre height relative to the body centre (m) of a leg geometry (env-free)."""
+    if geometry == LEG_GEOMETRY_LEGACY:
+        return HIP_PLATE_CENTER_Z_M
+    if geometry == LEG_GEOMETRY_HW_2026_11_24:
+        return (-BODY_HEIGHT_IN / 2.0 + HW_HIP_PLATE_BOTTOM_ABOVE_BELLY_IN + HIP_PLATE_LENGTH_IN / 2.0) * IN_TO_M
+    raise ValueError(f"unknown leg geometry {geometry!r}; known: {LEG_GEOMETRIES}")
+
+
+def femur_pivot_in(geometry: str) -> tuple[float, float]:
+    """(outboard of the side wall, below the belly plane) of the femur pivot, inches, of a leg geometry (env-free)."""
+    if geometry == LEG_GEOMETRY_LEGACY:
+        return LEGACY_FEMUR_PIVOT_OUTBOARD_IN, LEGACY_FEMUR_PIVOT_BELOW_BODY_IN
+    if geometry == LEG_GEOMETRY_HW_2026_11_24:
+        return HW_FIT_2026_11_24["pu"], -HW_FIT_2026_11_24["ph"]
+    raise ValueError(f"unknown leg geometry {geometry!r}; known: {LEG_GEOMETRIES}")
+
+
+def femur_pivot_m(geometry: str) -> tuple[float, float]:
+    """(outboard of the side wall, z relative to the body centre) of the femur pivot, metres (env-free)."""
+    out_in, below_in = femur_pivot_in(geometry)
+    return out_in * IN_TO_M, -(BODY_HEIGHT_IN / 2.0 + below_in) * IN_TO_M
+
+
+# Runtime pivot of the selected geometry (foot FK, sh_kin and the readers use these names).
+FEMUR_PIVOT_OUTBOARD_IN, FEMUR_PIVOT_BELOW_BODY_IN = femur_pivot_in(LEG_GEOMETRY_NAME)
+FEMUR_PIVOT_OUTBOARD_M, FEMUR_PIVOT_Z_M = femur_pivot_m(LEG_GEOMETRY_NAME)
 # Passive Body_Hip hard stop: wide enough that the soft limit (0.9x) clears the cam throw.
 YAW_HARD_LIMIT_DEG = 28.0  # soft = 25.2 deg > 25.0 deg cam throw
 
@@ -159,21 +316,75 @@ YAW_HARD_LIMIT_DEG = 28.0  # soft = 25.2 deg > 25.0 deg cam throw
 # Actuators (user-confirmed against hardware/Uno-v0.2/motor-sourcing-summary.md)
 # --------------------------------------------------------------------------------------
 # Hip-pitch: Sunline SLA08-24 (label: SLA08-24-100-200, 24 V, IP65, max 10 A).
-HIP_ACTUATOR = {
+HIP_ACTUATOR_SLA08 = {
     "force_n": 2000.0,
     "stroke_m": 0.200,
     "speed_loaded_m_s": 0.028,
     "retracted_len_m": 0.450,  # from the label's trailing -450; verify on hardware
     "mass_kg_est": 3.0,
 }
-# Knee: Yuhuang YH8-523D.
-KNEE_ACTUATOR = {
+# 2026-11-16 hip swap candidate (user): Yuhuang YH8-523D-203.2-333.2-24-40-500-HALL (label: stroke
+# 203.2 mm, 24 V, 40 mm/s, 500 N, 80 W, duty max 10 % / 2 min per 18 min). 333.2 mm retracted
+# pin-to-pin is read from the part number -- verify on hardware. Loaded speed 33 mm/s is the
+# sourcing doc's YH8-523D figure at 500 N (the label's 40 mm/s is the no-load class).
+HIP_ACTUATOR_YH8_500 = {
+    "force_n": 500.0,
+    "stroke_m": 0.2032,
+    "speed_loaded_m_s": 0.033,
+    "retracted_len_m": 0.3332,
+    "mass_kg_est": 1.5,
+}
+# ``KRABBY_HIP_ACTUATOR`` selects the hip-pitch actuator for the LINKAGE (rod window, rod speed,
+# rated force, anchor -- see crab_hex_linkage): ``sla08`` (default, every trained policy) or
+# ``yh8_500`` (plant ``A15+B_yh8hip``). Link MASSES never follow it: the USD is generated from the
+# measured 26.2 lb leg built with the SLA08 (see _RAW_LINK_KG), so the generator stays env-free.
+HIP_ACTUATORS = {"sla08": HIP_ACTUATOR_SLA08, "yh8_500": HIP_ACTUATOR_YH8_500}
+HIP_ACTUATOR_NAME = os.environ.get("KRABBY_HIP_ACTUATOR", "").strip() or "sla08"
+if HIP_ACTUATOR_NAME not in HIP_ACTUATORS:
+    raise ValueError(f"KRABBY_HIP_ACTUATOR={HIP_ACTUATOR_NAME!r}; known: {sorted(HIP_ACTUATORS)}")
+HIP_ACTUATOR = HIP_ACTUATORS[HIP_ACTUATOR_NAME]
+# Knee: Yuhuang YH8-523D. (LEGACY window: the hip-plate-era estimate every trained policy used. The link
+# masses always use this dict, so the USD generator stays env-free.)
+LEGACY_KNEE_ACTUATOR = {
     "force_n": 500.0,
     "stroke_m": 0.200,
     "speed_loaded_m_s": 0.033,
     "retracted_len_m": 0.450,  # assumed same class; verify on hardware
     "mass_kg_est": 1.5,
 }
+KNEE_ACTUATOR = LEGACY_KNEE_ACTUATOR
+
+# Measured leg (KRABBY_LEG_GEOMETRY=hw_2026_11_24): both pitch actuators are the YH8-523D class (the owner swapped the
+# hips to the knees' smaller motor; 2026-11-24). Rod windows are the measured hall travel (hip 1069 counts = the label's
+# 203.2 mm; knee 779 counts = 146.2 mm at 5.33 counts/mm from the leg's curl stop to the retracted switch), placed where the
+# refit puts them; the hip's absolute lengths are those of its EQUIVALENT linkage (only the travel is physical). Speeds are
+# the 2026-11-24 mid-stroke measurements at PWM 200 (the highest in use) with the leg hanging: hip 27.8 out / 25.5 back ->
+# 26.6 mm/s, knee 33.2 / 33.8 -> 33.5 mm/s; under load they slow (the knee crawled ~3 mm/s lifting the outstretched leg at
+# PWM 128), which this model does not derate. Force is the YH8-523D's 500 N rating, pending the bench push (MEAS f1).
+HW_HIP_ACTUATOR = {
+    "force_n": 500.0,
+    "stroke_m": HW_HIP_FULL_COUNTS / HW_FIT_2026_11_24["hip_cpm"] / 1000.0,
+    "speed_loaded_m_s": 0.0266,
+    "retracted_len_m": hw_hip_rod_in(0) * IN_TO_M,
+    "mass_kg_est": HIP_ACTUATOR_YH8_500["mass_kg_est"],
+}
+HW_KNEE_ACTUATOR = {
+    "force_n": 500.0,
+    "stroke_m": HW_KNEE_FULL_COUNTS / HALL_COUNTS_PER_MM / 1000.0,
+    "speed_loaded_m_s": 0.0335,
+    "retracted_len_m": hw_knee_rod_in(HW_KNEE_FULL_COUNTS) * IN_TO_M,  # the knee rod is SHORTEST at full counts
+    "mass_kg_est": LEGACY_KNEE_ACTUATOR["mass_kg_est"],
+}
+if LEG_GEOMETRY_NAME == LEG_GEOMETRY_HW_2026_11_24:
+    # the measured leg carries the YH8-523D hip: refuse a contradictory KRABBY_HIP_ACTUATOR (plant A15+B_hw1124
+    # sets yh8_500, which also keeps the scene config's hip-actuator import check consistent)
+    if HIP_ACTUATOR_NAME != "yh8_500":
+        raise ValueError(
+            f"KRABBY_LEG_GEOMETRY={LEG_GEOMETRY_NAME!r} needs KRABBY_HIP_ACTUATOR=yh8_500 (got {HIP_ACTUATOR_NAME!r}); "
+            "use KRABBY_PLANT=A15+B_hw1124"
+        )
+    HIP_ACTUATOR = HW_HIP_ACTUATOR
+    KNEE_ACTUATOR = HW_KNEE_ACTUATOR
 # Yaw: 24 V brushed gearmotor through the Whitworth quick-return crank.
 YAW_MOTOR = {"speed_rpm": 30.0, "torque_nm": 20.0}
 # Commanded-speed acceleration limit for the cam channels (gait-formation Phase 0):
@@ -219,8 +430,11 @@ _TIBIA_PLY_KG = _ply_mass_kg(
 )
 
 # Both actuator bodies ride on the hip beam (anchored on its top edge).
+# NOTE(knee-mount, 2026-11-24): on the robot the KNEE actuator rides on the femur, not the hip
+# plate (crab_hex_linkage.KNEE_MOUNT_FEMUR). Its mass is still booked to the hip link here and
+# in the generated USD; moving it to the femur is a plant (asset) change, not yet made.
 _RAW_LINK_KG = {
-    "hip": _HIP_PLY_KG + HIP_ACTUATOR["mass_kg_est"] + KNEE_ACTUATOR["mass_kg_est"],
+    "hip": _HIP_PLY_KG + HIP_ACTUATOR_SLA08["mass_kg_est"] + LEGACY_KNEE_ACTUATOR["mass_kg_est"],
     "femur": _FEMUR_PLY_KG,
     "tibia": _TIBIA_PLY_KG,
 }
@@ -233,7 +447,9 @@ LEG_MASS_KG = LEG_MASS_LB * LB_TO_KG
 # above), so each leg's prims -- links + footpad + camshaft -- sum to exactly the measured
 # weight and the body keeps its full measured mass.
 BODY_MASS_KG = BODY_MASS_LB * LB_TO_KG
-TOTAL_MASS_KG = BODY_MASS_KG + 6.0 * LEG_MASS_KG  # 230.06
+TOTAL_MASS_KG = BODY_MASS_KG + 6.0 * LEG_MASS_KG  # 159.30 (230.06 before 2026-11-16)
+LEGACY_BODY_MASS_KG = LEGACY_BODY_MASS_LB * LB_TO_KG
+LEGACY_TOTAL_MASS_KG = LEGACY_BODY_MASS_KG + 6.0 * LEG_MASS_KG  # 230.06
 
 # Hip-link center of mass in the PLATE plane, as signed fractions of the plate's width
 # (positive = outboard of the plate center) and length (positive = up from the plate
@@ -247,17 +463,17 @@ _PLATE_HALF_LEN_IN = HIP_PLATE_LENGTH_IN / 2.0
 _PIVOT_Z_FROM_CENTER_IN = _PLATE_HALF_LEN_IN - FEMUR_PIVOT_FROM_PLATE_TOP_IN  # -9.50
 _HIP_ACT_ANCHOR_Z_IN = _PLATE_HALF_LEN_IN - HIP_ACT_ANCHOR_FROM_TOP_TIP_IN  # +10.75
 _HIP_ACT_CG_Z_IN = _HIP_ACT_ANCHOR_Z_IN - 0.35 * (_HIP_ACT_ANCHOR_Z_IN - _PIVOT_Z_FROM_CENTER_IN)
-_KNEE_ACT_CG_Y_FROM_WALL_IN = FEMUR_PIVOT_OUTBOARD_IN + 2.333  # near the outboard edge
+_KNEE_ACT_CG_Y_FROM_WALL_IN = LEGACY_FEMUR_PIVOT_OUTBOARD_IN + 2.333  # near the outboard edge
 
 _HIP_COM_Y_FROM_WALL_IN = (
     _HIP_PLY_KG * (HIP_PLATE_WIDTH_IN / 2.0)
-    + HIP_ACTUATOR["mass_kg_est"] * FEMUR_PIVOT_OUTBOARD_IN
-    + KNEE_ACTUATOR["mass_kg_est"] * _KNEE_ACT_CG_Y_FROM_WALL_IN
+    + HIP_ACTUATOR_SLA08["mass_kg_est"] * LEGACY_FEMUR_PIVOT_OUTBOARD_IN
+    + LEGACY_KNEE_ACTUATOR["mass_kg_est"] * _KNEE_ACT_CG_Y_FROM_WALL_IN
 ) / _RAW_LINK_KG["hip"]
 _HIP_COM_Z_FROM_CENTER_IN = (
     _HIP_PLY_KG * 0.0
-    + HIP_ACTUATOR["mass_kg_est"] * _HIP_ACT_CG_Z_IN
-    + KNEE_ACTUATOR["mass_kg_est"] * _PIVOT_Z_FROM_CENTER_IN
+    + HIP_ACTUATOR_SLA08["mass_kg_est"] * _HIP_ACT_CG_Z_IN
+    + LEGACY_KNEE_ACTUATOR["mass_kg_est"] * _PIVOT_Z_FROM_CENTER_IN
 ) / _RAW_LINK_KG["hip"]
 
 HIP_COM_WIDTH_FRACTION = (_HIP_COM_Y_FROM_WALL_IN - HIP_PLATE_WIDTH_IN / 2.0) / HIP_PLATE_WIDTH_IN
@@ -268,8 +484,8 @@ HIP_COM_LENGTH_FRACTION = _HIP_COM_Z_FROM_CENTER_IN / HIP_PLATE_LENGTH_IN
 # frame: (b, z) with +b = the WALL/hinge side of the mid-width line, z up from the plate
 # center. The hip actuator hangs mid-width; the knee actuator sits ~2.33 in OUTBOARD of
 # mid-width (negative b) at pivot height.
-HIP_ACT_POINT_MASS_KG = HIP_ACTUATOR["mass_kg_est"] * _MASS_SCALE
-KNEE_ACT_POINT_MASS_KG = KNEE_ACTUATOR["mass_kg_est"] * _MASS_SCALE
+HIP_ACT_POINT_MASS_KG = HIP_ACTUATOR_SLA08["mass_kg_est"] * _MASS_SCALE
+KNEE_ACT_POINT_MASS_KG = LEGACY_KNEE_ACTUATOR["mass_kg_est"] * _MASS_SCALE
 HIP_ACT_CG_PLATE_IN = (0.0, _HIP_ACT_CG_Z_IN)
 KNEE_ACT_CG_PLATE_IN = (-(_KNEE_ACT_CG_Y_FROM_WALL_IN - HIP_PLATE_WIDTH_IN / 2.0), _PIVOT_Z_FROM_CENTER_IN)
 

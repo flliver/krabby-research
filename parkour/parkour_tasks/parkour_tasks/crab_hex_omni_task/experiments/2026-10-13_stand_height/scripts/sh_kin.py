@@ -41,6 +41,7 @@ from __future__ import annotations
 
 import importlib.util
 import math
+import os
 import sys
 from pathlib import Path
 
@@ -51,6 +52,32 @@ HERE = Path(__file__).resolve().parent
 TASKS = HERE.parents[3]
 FWD_MDP = TASKS / "crab_hex_forward_task" / "mdp"
 DIMS_PATH = FWD_MDP / "crab_hex_dimensions.py"
+#: NOTE(hw1124 retrain step 3): the plants' settled heights (``crab_hex_phases.SETTLED_ROOT_Z_M``, the ONE source)
+PHASES_PATH = TASKS / "crab_hex_forward_task" / "config" / "crab_hex" / "crab_hex_phases.py"
+_PHASES_MOD = "_sh_crab_hex_phases"
+
+
+def _load_phases():
+    """``crab_hex_phases`` by path (stdlib only; a dataclass module, so registered in ``sys.modules`` under the private
+    name ``sh_core.load_phases`` uses too)."""
+    mod = sys.modules.get(_PHASES_MOD)
+    if mod is not None:
+        return mod
+    spec = importlib.util.spec_from_file_location(_PHASES_MOD, str(PHASES_PATH))
+    if spec is None or spec.loader is None:  # pragma: no cover
+        raise ImportError(f"sh_kin: cannot load {PHASES_PATH}")
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[_PHASES_MOD] = mod
+    old = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True
+    try:
+        spec.loader.exec_module(mod)
+    except BaseException:
+        sys.modules.pop(_PHASES_MOD, None)
+        raise
+    finally:
+        sys.dont_write_bytecode = old
+    return mod
 
 
 def _load_dims():
@@ -91,12 +118,59 @@ TIBIA_LEN_M = dims.TIBIA_KNEE_TO_TOE_M
 KNEE_LEVER_M = dims.TIBIA_ACT_LEVER_IN * IN_TO_M
 HIP_ANCHOR_U_M = 0.0
 HIP_ANCHOR_D_M = -21.0 * IN_TO_M
+
+
+def _shifted_hip_anchor(actuator):
+    """crab_hex_linkage._shifted_hip_anchor, same formula (2026-11-16 hip swap, KRABBY_HIP_ACTUATOR): a hip
+    actuator of a different pin-to-pin length hangs from a hole moved along the SLA08's mid-stroke rod line by the
+    retracted-length difference. Identity for the SLA08 (every trained plant stays bit-exact)."""
+    shift = dims.HIP_ACTUATOR_SLA08["retracted_len_m"] - actuator["retracted_len_m"]
+    if shift == 0.0:
+        return HIP_ANCHOR_U_M, HIP_ANCHOR_D_M
+    a = FEMUR_ATTACH_R_M
+    mag_a = math.hypot(HIP_ANCHOR_U_M, HIP_ANCHOR_D_M)
+    beta = math.atan2(HIP_ANCHOR_D_M, HIP_ANCHOR_U_M)
+    mid = dims.HIP_ACTUATOR_SLA08["retracted_len_m"] + dims.HIP_ACTUATOR_SLA08["stroke_m"] / 2.0
+    th0 = beta + math.acos((a * a + mag_a * mag_a - mid * mid) / (2.0 * a * mag_a))
+    du, dd = a * math.cos(th0) - HIP_ANCHOR_U_M, a * math.sin(th0) - HIP_ANCHOR_D_M
+    norm = math.hypot(du, dd)
+    return HIP_ANCHOR_U_M + shift * du / norm, HIP_ANCHOR_D_M + shift * dd / norm
+
+
+# the anchor of the actuator this process runs (it must match crab_hex_linkage's: same dims, same formula)
+HIP_ANCHOR_U_M, HIP_ANCHOR_D_M = _shifted_hip_anchor(dims.HIP_ACTUATOR)
 KNEE_ANCHOR_U_M = 2.333 * IN_TO_M
 KNEE_ANCHOR_D_M = -(dims.HIP_PLATE_WIDTH_IN / 2.0) * IN_TO_M
 HIP_LEN_MIN_M = dims.HIP_ACTUATOR["retracted_len_m"]
 HIP_LEN_MAX_M = HIP_LEN_MIN_M + dims.HIP_ACTUATOR["stroke_m"]
 KNEE_LEN_MIN_M = dims.KNEE_ACTUATOR["retracted_len_m"]
 KNEE_LEN_MAX_M = KNEE_LEN_MIN_M + dims.KNEE_ACTUATOR["stroke_m"]
+
+# The leg MEASURED on the robot on 2026-11-24 (KRABBY_LEG_GEOMETRY=hw_2026_11_24, plant A15+B_hw1124): crab_hex_linkage's
+# measured-leg branch, re-stated here -- the hip's EQUIVALENT linkage (fitted pin radius, pin phase and anchor) and the
+# FEMUR-mounted knee (anchor on the femur axis, phased lever; no hip -> knee coupling). The legacy path above is untouched
+# (bit-identical for every recorded stand stamp). A unit test pins these functions to the torch linkage on that plant.
+HW_LEG = dims.LEG_GEOMETRY_NAME == dims.LEG_GEOMETRY_HW_2026_11_24
+HIP_PIN_PHASE_RAD = 0.0
+KNEE_LEVER_PHASE_RAD = 0.0
+if os.environ.get("KRABBY_PLANT", "").strip() == "A15+B_hw1124" and not HW_LEG:
+    raise RuntimeError("sh_kin: KRABBY_PLANT=A15+B_hw1124 but the leg geometry was not expanded (KRABBY_LEG_GEOMETRY); "
+                       "load it after the plant env is set (the package import or crab_hex_phases.activate_phase)")
+if HW_LEG:
+    _HW = dims.HW_FIT_2026_11_24
+    FEMUR_ATTACH_R_M = _HW["a_f"] * IN_TO_M
+    KNEE_LEVER_M = _HW["r"] * IN_TO_M
+    HIP_PIN_PHASE_RAD = -math.radians(_HW["dp"])
+    HIP_ANCHOR_U_M, HIP_ANCHOR_D_M = _HW["uA"] * IN_TO_M, -_HW["zA"] * IN_TO_M
+    KNEE_LEVER_PHASE_RAD = math.radians(_HW["dk"])
+    #: knee pivot minus the femur-mounted anchor, femur frame (s along the femur, n its toe-side normal): (D, 0)
+    _KW_S, _KW_N = _HW["D"] * IN_TO_M, 0.0
+    _KW = math.hypot(_KW_S, _KW_N)
+    _KPSI = math.atan2(_KW_N, _KW_S)
+    #: settled root height at the zero action on A15+B_hw1124 (settle_isaac.py: 0.9097 m on a bare ground plane; the
+    #: same test reads the legacy plant 3.7 mm under its in-env 1.064, so 0.9097 + 0.0037; 2026-11-24): read from
+    #: ``crab_hex_phases.SETTLED_ROOT_Z_M`` (the one source, 0.9134)
+    H_SETTLED = float(_load_phases().settled_root_z_m(dims.LEG_GEOMETRY_HW_2026_11_24))
 HIP_FORCE_N = dims.HIP_ACTUATOR["force_n"]
 KNEE_FORCE_N = dims.KNEE_ACTUATOR["force_n"]
 HIP_SPEED_M_S = dims.HIP_ACTUATOR["speed_loaded_m_s"]
@@ -133,7 +207,7 @@ def _f(x):
 # ===================================================================================== hip linkage
 def hip_len(th):
     """Hip rod pin-to-pin length (m) at hip angle ``th`` (rad)."""
-    th = _f(th)
+    th = _f(th) + HIP_PIN_PHASE_RAD if HIP_PIN_PHASE_RAD else _f(th)
     pu = FEMUR_ATTACH_R_M * np.cos(th) - HIP_ANCHOR_U_M
     pd = FEMUR_ATTACH_R_M * np.sin(th) - HIP_ANCHOR_D_M
     return np.sqrt(pu * pu + pd * pd)
@@ -145,12 +219,13 @@ def hip_angle(length):
     mag_a = math.hypot(HIP_ANCHOR_U_M, HIP_ANCHOR_D_M)
     beta = math.atan2(HIP_ANCHOR_D_M, HIP_ANCHOR_U_M)
     cos_arg = (a * a + mag_a * mag_a - _f(length) ** 2) / (2.0 * a * mag_a)
-    return beta + np.arccos(np.clip(cos_arg, -1.0, 1.0))
+    pin = beta + np.arccos(np.clip(cos_arg, -1.0, 1.0))
+    return pin - HIP_PIN_PHASE_RAD if HIP_PIN_PHASE_RAD else pin
 
 
 def dLh_dth(th):
     """SIGNED dL_hip/dtheta_h (m/rad); > 0 over the ROM (rod extends as the femur goes down)."""
-    th = _f(th)
+    th = _f(th) + HIP_PIN_PHASE_RAD if HIP_PIN_PHASE_RAD else _f(th)
     pu = FEMUR_ATTACH_R_M * np.cos(th) - HIP_ANCHOR_U_M
     pd = FEMUR_ATTACH_R_M * np.sin(th) - HIP_ANCHOR_D_M
     return (pu * (-FEMUR_ATTACH_R_M * np.sin(th)) + pd * (FEMUR_ATTACH_R_M * np.cos(th))) / np.sqrt(pu * pu + pd * pd)
@@ -165,14 +240,27 @@ def _knee_vec(th, tk):
     return lu - KNEE_ANCHOR_U_M, ld - KNEE_ANCHOR_D_M
 
 
+def _knee_femur_rod(tk):
+    """Measured leg: rod (s, n) from the femur-mounted anchor to the phased tibia lever pin (crab_hex_linkage)."""
+    t = _f(tk) - KNEE_LEVER_PHASE_RAD
+    return _KW_S + KNEE_LEVER_M * np.sin(t), _KW_N - KNEE_LEVER_M * np.cos(t)
+
+
 def knee_len(th, tk):
     """Knee rod length (m) at hip ``th`` and knee ``tk`` (left convention)."""
+    if HW_LEG:
+        rs, rn = _knee_femur_rod(np.broadcast_arrays(_f(th), _f(tk))[1])
+        return np.sqrt(rs * rs + rn * rn)
     ru, rd = _knee_vec(th, tk)
     return np.sqrt(ru * ru + rd * rd)
 
 
 def knee_angle(length, th):
     """Knee angle (left convention) that gives rod ``length`` at hip ``th`` (the linkage's closed form)."""
+    if HW_LEG:
+        length = np.broadcast_arrays(_f(th), _f(length))[1]
+        sin_arg = (length ** 2 - _KW * _KW - KNEE_LEVER_M ** 2) / (2.0 * KNEE_LEVER_M * _KW)
+        return KNEE_LEVER_PHASE_RAD + _KPSI + np.arcsin(np.clip(sin_arg, -1.0, 1.0))
     th = _f(th)
     ku = FEMUR_LEN_M * np.cos(th) - KNEE_ANCHOR_U_M
     kd = FEMUR_LEN_M * np.sin(th) - KNEE_ANCHOR_D_M
@@ -185,6 +273,11 @@ def knee_angle(length, th):
 
 def dLk_dtk(th, tk):
     """SIGNED dL_knee/dtheta_k at fixed hip (m/rad); > 0 on the operating branch (folding extends the knee rod)."""
+    if HW_LEG:
+        tk_b = np.broadcast_arrays(_f(th), _f(tk))[1]
+        rs, rn = _knee_femur_rod(tk_b)
+        t = tk_b - KNEE_LEVER_PHASE_RAD
+        return (rs * KNEE_LEVER_M * np.cos(t) + rn * KNEE_LEVER_M * np.sin(t)) / np.sqrt(rs * rs + rn * rn)
     phi = _f(th) + _f(tk)
     ru, rd = _knee_vec(th, tk)
     return (ru * KNEE_LEVER_M * np.cos(phi) + rd * KNEE_LEVER_M * np.sin(phi)) / np.sqrt(ru * ru + rd * rd)
@@ -192,6 +285,8 @@ def dLk_dtk(th, tk):
 
 def dLk_dth(th, tk):
     """SIGNED dL_knee/dtheta_h at fixed knee (m/rad) -- the coupling (= ``crab_hex_linkage.knee_hip_coupling``)."""
+    if HW_LEG:  # femur-mounted: the anchor pitches with the femur
+        return np.zeros(np.broadcast_arrays(_f(th), _f(tk))[0].shape)
     th = _f(th)
     phi = th + _f(tk)
     ru, rd = _knee_vec(th, tk)

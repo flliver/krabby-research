@@ -1,0 +1,19 @@
+{
+ "stage": "sel",
+ "verdict": "SELECTED",
+ "student_run": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_student/2026-11-28_01-46-26_H19_sd_STT_s19",
+ "pick": {
+  "cand": "c29059",
+  "ckpt": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_student/2026-11-28_01-46-26_H19_sd_STT_s19/model_29059.pt",
+  "sha256": "1d2c500e56765cc249ea45bbe0a07b4cef01fed34c11d9f0f2176385791e565d",
+  "iter": 29059,
+  "teacher": "TEACHER",
+  "policy": "PICK"
+ },
+ "injected": {
+  "by": "short post-T* dry (CHARTER D16)",
+  "real_verdict": "missing",
+  "reader_rc": 7,
+  "what": "SELECTED = the student run's newest checkpoint"
+ }
+}

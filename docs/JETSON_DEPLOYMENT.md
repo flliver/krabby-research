@@ -364,13 +364,15 @@ sudo docker run --rm --runtime=nvidia  -v /path/to/checkpoints:/workspace/checkp
 
 The examples above deploy a Go2 `.pt` through `compute/parkour` (`OnPolicyRunnerWithExtractor`). The crab-hex
 policies of record are documented with their tasks: the forward policy in
-`parkour/parkour_tasks/parkour_tasks/crab_hex_forward_task/policy/README.md`, and the omni policy of record (walker
-c1, depth student, stand network) in `parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/policy/README.md`.
-The omni student's deploy export (`policy/rt_12_student/`: `policy.onnx` + `depth_latest.onnx` +
+`parkour/parkour_tasks/parkour_tasks/crab_hex_forward_task/policy/README.md`, and the omni policy of record (H19 on
+the measured-leg plant `A15+B_hw1124`: walker TDR, depth student, stand network) in
+`parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/policy/README.md`.
+The omni student's deploy export (`policy/h19_11_student/`: `policy.onnx` + `depth_latest.onnx` +
 `omni_student_io.json` -- a 1149-d observation, 4 x 58 x 87 depth images and a host-side GRU state; the io file is
-byte-identical to c31000's and F19's, so a host only swaps the two ONNX files) has no
+byte-identical to C1S's, c31000's and F19's, so a host only swaps the two ONNX files) has no
 consumer in `compute/parkour` or the locomotion image yet, and the walker + stand-network pair has no export
-path (followups `two_network_export`, `camera_use_unverified` in that README).
+path (followups `two_network_export`, `camera_use_unverified` in that README). Every H19 net is force-free (rod loads
+4-16 x the 500 N rating in sim; followup `force_free_rods`): a sim reference for the measured leg, not a hardware release.
 
 ## Troubleshooting
 

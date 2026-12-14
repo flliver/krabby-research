@@ -38,12 +38,17 @@ done
 
 UNIT="cands-$(basename "$CDIR")-$(date +%s)"
 echo "$UNIT"
+# A service unit (--unit without --scope) starts from the user manager's environment, so the caller's PYTHONPATH never
+# reaches the driver; ``scripts.*`` and ``parkour_isaaclab.*`` would then resolve through the editable .pth to the MAIN
+# checkout while this checkout's code is only partly on the path (a mixed tree). Pin THIS checkout explicitly; in the
+# main checkout it equals the .pth.
 exec systemd-run --user --unit "$UNIT" \
   -p OOMPolicy=continue \
   -p MemoryMax=48G \
   -p MemorySwapMax=0 \
   -p KillMode=mixed \
   -p TimeoutStopSec=360 \
+  --setenv=PYTHONPATH="$REPO_ROOT/parkour/parkour_tasks:$REPO_ROOT/parkour" \
   --working-directory "$REPO_ROOT" \
   /home/nickmagus/krabby/isaac_venv/bin/python \
   "$(cd "$(dirname "$0")" && pwd)/run_candidates.py" --unit "$UNIT" "$@"

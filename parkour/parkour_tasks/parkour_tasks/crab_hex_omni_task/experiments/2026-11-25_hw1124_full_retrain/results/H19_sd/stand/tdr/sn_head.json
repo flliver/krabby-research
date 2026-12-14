@@ -1,0 +1,35 @@
+{
+ "stage": "sn",
+ "name": "SN_HW_de6dcb7a_sn_s19",
+ "ckpt": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19_sd/stand/tdr/stand_network/runs/SN_HW_de6dcb7a_sn_s19/model_20.pt",
+ "sha256": "0d816d5a86d115175524d2a9e288ac2ac6b612cad6ad89cbd95164937d2d6b37",
+ "train_log": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19_sd/stand/tdr/stand_network/runs/SN_HW_de6dcb7a_sn_s19/train_log.jsonl",
+ "krabby_env_sha256": "a52e1703068e09c297bbb211aa4898e1b4f89ca993fab6834144c89f9e3827fd",
+ "krabby_env_vs_f19": "equal except the worktree RSI bank path (bytes identical)",
+ "status": {
+  "arm": "mask",
+  "checkpoints": [
+   "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19_sd/stand/tdr/stand_network/runs/SN_HW_de6dcb7a_sn_s19/model_20.pt"
+  ],
+  "final_checkpoint": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19_sd/stand/tdr/stand_network/runs/SN_HW_de6dcb7a_sn_s19/model_20.pt",
+  "iterations_run": 20,
+  "iterations_schedule": 20,
+  "mode": "dagger",
+  "opt_steps": 320,
+  "s_per_iter": 1.4542560696601867,
+  "status": "done",
+  "student_forwards": 480,
+  "wall_s": 29.085120916366577
+ },
+ "args": [
+  "--mode",
+  "dagger",
+  "--arm",
+  "mask",
+  "--seed",
+  "19",
+  "--iterations",
+  "20"
+ ],
+ "recorded_at": "2026-11-28T02:46:11"
+}

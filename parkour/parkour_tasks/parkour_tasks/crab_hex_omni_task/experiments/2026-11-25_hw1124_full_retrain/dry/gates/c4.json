@@ -1,0 +1,249 @@
+{
+ "run": "dry",
+ "stage": "c4",
+ "read_at": "2026-11-26T12:46:00",
+ "thresholds": {
+  "file": "thresholds_v1_2_hw1124.json",
+  "version": "v1.2",
+  "sha256": "ae86f9619c1948f2af26f808f9a9718f81e250c46c2bfd5e5b81145947ad1e2b"
+ },
+ "verdict": "HALT",
+ "gate0": [],
+ "decisive": [
+  {
+   "id": "c4.floor.survival.fwd.es1",
+   "statistic": "translate survival, fwd",
+   "value": 1.0,
+   "line": 0.8,
+   "direction": ">=",
+   "pass": true,
+   "missing": false,
+   "rate": 9.36303261930304e-16,
+   "unvalidated": false,
+   "env_seed": 1,
+   "thresholds_id": "c4.floor.survival.fwd.es1"
+  },
+  {
+   "id": "c4.floor.ratio.fwd.es1",
+   "statistic": "translate ratio, fwd",
+   "value": -0.014041052461429117,
+   "line": 0.5,
+   "direction": ">=",
+   "pass": false,
+   "missing": false,
+   "rate": 0.00821241353743709,
+   "unvalidated": true,
+   "env_seed": 1,
+   "thresholds_id": "c4.floor.ratio.fwd.es1"
+  },
+  {
+   "id": "c4.floor.survival.side.es1",
+   "statistic": "translate survival, side",
+   "value": 1.0,
+   "line": 0.8,
+   "direction": ">=",
+   "pass": true,
+   "missing": false,
+   "rate": 0.0,
+   "unvalidated": true,
+   "env_seed": 1,
+   "thresholds_id": "c4.floor.survival.side.es1"
+  },
+  {
+   "id": "c4.floor.ratio.side.es1",
+   "statistic": "translate ratio, side",
+   "value": 0.004660921280691304,
+   "line": 0.5,
+   "direction": ">=",
+   "pass": false,
+   "missing": false,
+   "rate": 0.0055616355267688895,
+   "unvalidated": false,
+   "env_seed": 1,
+   "thresholds_id": "c4.floor.ratio.side.es1"
+  },
+  {
+   "id": "c4.floor.survival.back.es1",
+   "statistic": "translate survival, back",
+   "value": 1.0,
+   "line": 0.8,
+   "direction": ">=",
+   "pass": true,
+   "missing": false,
+   "rate": 1.8460462444714898e-14,
+   "unvalidated": false,
+   "env_seed": 1,
+   "thresholds_id": "c4.floor.survival.back.es1"
+  },
+  {
+   "id": "c4.floor.ratio.back.es1",
+   "statistic": "translate ratio, back",
+   "value": 0.018076063652891643,
+   "line": 0.5,
+   "direction": ">=",
+   "pass": false,
+   "missing": false,
+   "rate": 0.015576776110174707,
+   "unvalidated": true,
+   "env_seed": 1,
+   "thresholds_id": "c4.floor.ratio.back.es1"
+  },
+  {
+   "id": "c4.floor.side22_notslow",
+   "thresholds_id": "c4.floor.side22_notslow",
+   "statistic": "side22_25lr feet_ss class, both hands not SLOW / DEAD",
+   "value": [
+    "DEAD",
+    "DEAD"
+   ],
+   "medians": {
+    "lat_l_022": 0.007292267438193526,
+    "lat_r_022": 0.012836726504182019,
+    "lat_l_025": 0.006871458546508021,
+    "lat_r_025": 0.013112381909931067
+   },
+   "line": "notslow",
+   "pass": false,
+   "missing": false,
+   "rate": 0.0724599038767888,
+   "unvalidated": false
+  },
+  {
+   "id": "c4.live_collapse",
+   "statistic": "live rules (unvalidated)",
+   "value": 0,
+   "pass": true,
+   "unvalidated": true,
+   "rate": null
+  }
+ ],
+ "halt_lines": [
+  "c4.floor.ratio.fwd.es1",
+  "c4.floor.ratio.side.es1",
+  "c4.floor.ratio.back.es1",
+  "c4.floor.side22_notslow"
+ ],
+ "watch_flags": [
+  {
+   "id": "c4.floor.ratio.fwd.es1",
+   "why": "misses the STANDARD (0.90 / 0.70 / FAST-FAST) line (WATCH)",
+   "value": -0.014041052461429117,
+   "line": 0.7
+  },
+  {
+   "id": "c4.floor.ratio.side.es1",
+   "why": "misses the STANDARD (0.90 / 0.70 / FAST-FAST) line (WATCH)",
+   "value": 0.004660921280691304,
+   "line": 0.7
+  },
+  {
+   "id": "c4.floor.ratio.back.es1",
+   "why": "misses the STANDARD (0.90 / 0.70 / FAST-FAST) line (WATCH)",
+   "value": 0.018076063652891643,
+   "line": 0.7
+  },
+  {
+   "id": "c4.floor.side22_fastfast",
+   "why": "misses the STANDARD (0.90 / 0.70 / FAST-FAST) line (WATCH)",
+   "value": [
+    "DEAD",
+    "DEAD"
+   ],
+   "line": "fastfast"
+  }
+ ],
+ "watch": {
+  "side22@1": {
+   "class": [
+    "DEAD",
+    "DEAD"
+   ],
+   "median": {
+    "lat_l_022": 0.007292267438193526,
+    "lat_r_022": 0.012836726504182019,
+    "lat_l_025": 0.006871458546508021,
+    "lat_r_025": 0.013112381909931067
+   }
+  },
+  "suite@1": {
+   "back": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": 0.018076063652891643,
+    "facing_closed": null,
+    "yaw_progress": -0.00041549391606571776,
+    "tripod": 0.21463910632531313
+   },
+   "diag": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": -0.011816507963959699,
+    "facing_closed": null,
+    "yaw_progress": -0.015254002920119091,
+    "tripod": 0.21653230524127243
+   },
+   "fwd": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": -0.014041052461429117,
+    "facing_closed": null,
+    "yaw_progress": -0.009071928288661487,
+    "tripod": 0.21211321139428185
+   },
+   "move_turn": {
+    "n": 200,
+    "survival": 0.995,
+    "ratio": 0.000704478798763205,
+    "facing_closed": 0.014904941740316813,
+    "yaw_progress": 0.0018879847737495463,
+    "tripod": 0.22476842391909804
+   },
+   "side": {
+    "n": 200,
+    "survival": 1.0,
+    "ratio": 0.004660921280691304,
+    "facing_closed": null,
+    "yaw_progress": -0.00834993178213301,
+    "tripod": 0.20063014184575662
+   },
+   "stand": {
+    "n": 100,
+    "survival": 1.0,
+    "ratio": null,
+    "facing_closed": null,
+    "yaw_progress": -0.002954073979154877,
+    "tripod": 0.043831428396769706
+   },
+   "turn": {
+    "n": 200,
+    "survival": 1.0,
+    "ratio": null,
+    "facing_closed": -0.007746443407125159,
+    "yaw_progress": -0.00104411068989369,
+    "tripod": 0.17679991554738445
+   }
+  }
+ },
+ "trained_categories": [
+  "stand",
+  "fwd",
+  "side",
+  "back",
+  "turn",
+  "move_turn"
+ ],
+ "head": {
+  "stage": "c4",
+  "chain": "dry_c4",
+  "xid": "X02",
+  "seed": "19",
+  "ckpt": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-11-26_12-32-32_seed19_X02_c4_A15pB_hw1124/model_38.pt",
+  "sha256": "35ba81d0e00bd6da19c12fc7a1bfbd2ac0a5617cbc8f03309b388508a1820c5d",
+  "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_flat_walk/2026-11-26_12-32-32_seed19_X02_c4_A15pB_hw1124",
+  "iteration": 38,
+  "code_sha": "84c0272bb57f71857f361d52242e2e243792f9b8ad365ea5c49b62be4225786d",
+  "eval_sha": "04bbbfe034031e11f0c9df6b276f4c9aae0fbed0a40014e29dc41c7f61b3ef17",
+  "driver_stamp": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/gait_eval/omni_phases/dry/seed19_X02_c4_A15pB_hw1124/suite__omni/seed001/2026-11-26_17-34-31",
+  "recorded_at": "2026-11-26T12:42:21"
+ }
+}

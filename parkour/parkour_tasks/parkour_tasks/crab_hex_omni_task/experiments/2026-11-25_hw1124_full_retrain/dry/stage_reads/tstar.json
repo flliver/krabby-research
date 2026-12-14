@@ -1,0 +1,91 @@
+{
+ "stage": "p3a",
+ "ckpt": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-26_16-08-34_seed19_X07_p3a_A15pB_hw1124/model_133.pt",
+ "sha256": "e8f1fc4e3d6ea85c02ba0befd808fb912752661531e8145dca515d724dce90f1",
+ "run_dir": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-26_16-08-34_seed19_X07_p3a_A15pB_hw1124",
+ "iteration": 133,
+ "max_stable": null,
+ "candidates": [
+  {
+   "stage": "p3a",
+   "max_stable": null,
+   "zero_kg": "FAIL",
+   "accepted": true,
+   "max_margin_used": 0.0
+  }
+ ],
+ "considered": [
+  {
+   "stage": "p3a",
+   "status": "accepted",
+   "max_stable": null,
+   "zero_kg": "FAIL",
+   "zero_kg_fails": [
+    "track_err fwd suite es1: no 99 % guard entry for cat.fwd.ratio",
+    "track_err side suite es1: no 99 % guard entry for cat.side.ratio",
+    "track_err back suite es1: no 99 % guard entry for cat.back.ratio",
+    "track_err diag suite es1: no 99 % guard entry for cat.diag.ratio",
+    "ratio move_turn suite es1: no 99 % guard entry for cat.move_turn.ratio",
+    "track_err fwd suite es2: no 99 % guard entry for cat.fwd.ratio",
+    "track_err side suite es2: no 99 % guard entry for cat.side.ratio",
+    "track_err back suite es2: no 99 % guard entry for cat.back.ratio",
+    "track_err diag suite es2: no 99 % guard entry for cat.diag.ratio",
+    "ratio move_turn suite es2: no 99 % guard entry for cat.move_turn.ratio"
+   ],
+   "max_margin_used": 0.0,
+   "zero_kg_watch": [
+    "|ratio-1| move_turn suite es1: worse by 0.0738 > margin 0.0066 (WATCH)",
+    "|ratio-1| move_turn suite es2: worse by 0.0862 > margin 0.0251 (WATCH)"
+   ],
+   "accepted": true,
+   "eligible": true,
+   "gate": "parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/dry/gates/p3a.json",
+   "halt": {
+    "class": "FAIL",
+    "status": "accepted",
+    "record": "parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/dry/halts/p3a.1.json"
+   },
+   "chosen": true,
+   "why": "CHOSEN: the highest max_stable (None) among the eligible heads; paired 0-kg check FAIL (max margin use 0.00; fails: track_err fwd suite es1: no 99 % guard entry for cat.fwd.ratio; track_err side suite es1: no 99 % guard entry for cat.side.ratio; track_err back suite es1: no 99 % guard entry for cat.back.ratio; track_err diag suite es1: no 99 % guard entry for cat.diag.ratio; ratio move_turn suite es1: no 99 % guard entry for cat.move_turn.ratio; track_err fwd suite es2: no 99 % guard entry for cat.fwd.ratio; track_err side suite es2: no 99 % guard entry for cat.side.ratio; track_err back suite es2: no 99 % guard entry for cat.back.ratio; track_err diag suite es2: no 99 % guard entry for cat.diag.ratio; ratio move_turn suite es2: no 99 % guard entry for cat.move_turn.ratio); its 0-kg HALT was accepted as chance by the user (disclosed)"
+  },
+  {
+   "stage": "p3b",
+   "status": "ceiling",
+   "max_stable": null,
+   "zero_kg": "FAIL",
+   "zero_kg_fails": [
+    "track_err fwd suite es1: no 99 % guard entry for cat.fwd.ratio",
+    "track_err side suite es1: no 99 % guard entry for cat.side.ratio",
+    "track_err back suite es1: no 99 % guard entry for cat.back.ratio",
+    "track_err diag suite es1: no 99 % guard entry for cat.diag.ratio",
+    "ratio move_turn suite es1: no 99 % guard entry for cat.move_turn.ratio",
+    "track_err fwd suite es2: no 99 % guard entry for cat.fwd.ratio",
+    "track_err side suite es2: no 99 % guard entry for cat.side.ratio",
+    "track_err back suite es2: no 99 % guard entry for cat.back.ratio",
+    "track_err diag suite es2: no 99 % guard entry for cat.diag.ratio",
+    "ratio move_turn suite es2: no 99 % guard entry for cat.move_turn.ratio"
+   ],
+   "max_margin_used": 0.0,
+   "zero_kg_watch": [
+    "|ratio-1| move_turn suite es1: worse by 0.0696 > margin 0.0051 (WATCH)",
+    "|ratio-1| move_turn suite es2: worse by 0.0835 > margin 0.0240 (WATCH)"
+   ],
+   "accepted": false,
+   "eligible": false,
+   "gate": "parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/dry/gates/p3b.json",
+   "halt": null,
+   "chosen": false,
+   "why": "EXCLUDED: paired 0-kg check FAIL (max margin use 0.00; fails: track_err fwd suite es1: no 99 % guard entry for cat.fwd.ratio; track_err side suite es1: no 99 % guard entry for cat.side.ratio; track_err back suite es1: no 99 % guard entry for cat.back.ratio; track_err diag suite es1: no 99 % guard entry for cat.diag.ratio; ratio move_turn suite es1: no 99 % guard entry for cat.move_turn.ratio; track_err fwd suite es2: no 99 % guard entry for cat.fwd.ratio; track_err side suite es2: no 99 % guard entry for cat.side.ratio; track_err back suite es2: no 99 % guard entry for cat.back.ratio; track_err diag suite es2: no 99 % guard entry for cat.diag.ratio; ratio move_turn suite es2: no 99 % guard entry for cat.move_turn.ratio), and no HALT of it was accepted as chance (status ceiling; a payload ceiling stage never HALTs, so this 0-kg FAIL reached no HALT)"
+  }
+ ],
+ "not_trained": [
+  {
+   "stage": "p3c",
+   "status": "skipped",
+   "why": "not considered: no trained head (status skipped: ['p3b'] ended without a head to build on)"
+  }
+ ],
+ "rule": "PLAN Payload -> T*: the trained payload head with the highest max_stable that passes its paired 0-kg check -- or whose 0-kg HALT the user accepted as chance -- tried in descending max_stable (ties to the earlier stage); HALT only if none passes",
+ "driver_stamp": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/gait_eval/omni_phases/dry/seed19_X07_p3a_A15pB_hw1124/suite__omni/seed001/2026-11-26_21-10-34",
+ "label": "sim plant, force side not enforced"
+}

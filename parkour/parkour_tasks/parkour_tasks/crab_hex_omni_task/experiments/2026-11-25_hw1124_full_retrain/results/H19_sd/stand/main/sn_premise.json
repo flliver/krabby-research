@@ -1,0 +1,102 @@
+{
+ "window": [
+  6,
+  10
+ ],
+ "rc": 0,
+ "premise": {
+  "beta_r": {
+   "exit_fall": {
+    "k": 0,
+    "n": 0,
+    "p": null,
+    "se": null
+   },
+   "fall": {
+    "k": 0,
+    "n": 0,
+    "p": null,
+    "se": null
+   },
+   "falls_before_takeover": 0,
+   "homed": {
+    "k": 0,
+    "n": 0,
+    "p": null,
+    "se": null
+   },
+   "n": 0,
+   "trim_band_down_legs": {
+    "k": 0,
+    "n": 0,
+    "p": null,
+    "se": null
+   }
+  },
+  "control": {
+   "exit_fall": {
+    "k": 0,
+    "n": 0,
+    "p": null,
+    "se": null
+   },
+   "fall": {
+    "k": 0,
+    "n": 0,
+    "p": null,
+    "se": null
+   },
+   "falls_before_takeover": 0,
+   "homed": {
+    "k": 0,
+    "n": 0,
+    "p": null,
+    "se": null
+   },
+   "n": 0,
+   "trim_band_down_legs": {
+    "k": 0,
+    "n": 0,
+    "p": null,
+    "se": null
+   }
+  },
+  "min_sched_s": 4.0,
+  "ratio": null,
+  "stop": null,
+  "student": {
+   "exit_fall": {
+    "k": 0,
+    "n": 0,
+    "p": null,
+    "se": null
+   },
+   "fall": {
+    "k": 0,
+    "n": 0,
+    "p": null,
+    "se": null
+   },
+   "falls_before_takeover": 0,
+   "homed": {
+    "k": 0,
+    "n": 0,
+    "p": null,
+    "se": null
+   },
+   "n": 0,
+   "trim_band_down_legs": {
+    "k": 0,
+    "n": 0,
+    "p": null,
+    "se": null
+   }
+  },
+  "window": [
+   6,
+   10
+  ]
+ },
+ "at": "2026-11-28T00:46:38",
+ "post_run": true
+}

@@ -42,6 +42,7 @@ Decisions recorded here for CHARTER section 3 (made by the step-4 builder where 
 """
 from __future__ import annotations
 
+import os
 import json
 import math
 import re
@@ -53,7 +54,21 @@ CAMPAIGN = HERE.parent
 REPO = HERE.parents[6]
 TASK_ID = "Isaac-Crab-Hex-Omni-Teacher-v0"
 PRESET = "2a"
-PLANT = "A15+B"
+#: the trainer's plant. Default A15+B (every recorded stand run). NOTE(stand1, 2026-11-24): ``SN_PLANT`` opts into the
+#: leg measured on the robot, ``A15+B_hw1124`` (its PLANT_ENV adds the leg geometry at the package import); nothing else.
+#: NOTE(hw1124 full retrain, PLAN step 3, 2026-11-26): the PARENT's ``KRABBY_PLANT`` is honoured too (it was overridden
+#: by DRIVER_ENV's A15+B before: a stand stage launched on the hw plant trained the legacy leg, quietly). Order:
+#: ``SN_PLANT``, else ``KRABBY_PLANT``, else ``A15+B`` (unset -> the legacy default, unchanged); both set and different
+#: -> refused. The trainer child gets the same value back through DRIVER_ENV, so it resolves the same plant.
+_SN_PLANT = os.environ.get("SN_PLANT", "").strip()
+_PARENT_PLANT = os.environ.get("KRABBY_PLANT", "").strip()
+if _SN_PLANT and _PARENT_PLANT and _SN_PLANT != _PARENT_PLANT:
+    raise ValueError(f"SN_PLANT={_SN_PLANT!r} but KRABBY_PLANT={_PARENT_PLANT!r}: name one stand plant")
+PLANT = _SN_PLANT or _PARENT_PLANT or "A15+B"
+#: the plants the stand pipeline is ported to (SN_PLANT opts into these only); a parent KRABBY_PLANT that is another
+#: LEGACY-LEG plant of crab_hex_phases.PLANTS (e.g. A15+B_350lb, the record's 350 lb body) is honoured as the run plant
+#: (a reader loading this spec under it compares stamps to it), checked once _phases exists (below)
+STAND_PLANTS = ("A15+B", "A15+B_hw1124")
 S1_CKPT = REPO / "parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-07_07-50-10_seed18_X08_p2a_A15pB/model_19994.pt"
 S1_SHA256 = "968cc550989919cdc3fa36ae047379febabee5659cde0ed4d099195acb13c23c"
 S1_AGENT_YAML = S1_CKPT.parent / "params" / "agent.yaml"
@@ -62,6 +77,76 @@ REFS_ENV_STAMP = REPO / "parkour/outputs/omni_plan/phase2/lr/REFS_S1_s18/suite__
 CANDIDATES = HERE.parents[1] / "2026-10-07_omni_phase2" / "candidates.yaml"
 OVERLAY_CHAIN = "P2__S1_s18"
 DEFAULT_RUNS = REPO / "parkour/outputs/omni_plan/stand_network/runs"
+#: NOTE(hw1124 full retrain, PLAN step 3): the forward task's plant table (pure Python; PLANT_ENV), for
+#: :func:`expand_plant_env`
+PHASES_PATH = HERE.parents[3] / "crab_hex_forward_task" / "config" / "crab_hex" / "crab_hex_phases.py"
+_PHASES_MOD = "_sh_crab_hex_phases"          # the private name sh_core / sh_kin register too
+
+
+def _phases():
+    """``crab_hex_phases`` by path (stdlib only; a dataclass module, registered in ``sys.modules`` while it runs)."""
+    import importlib.util  # noqa: PLC0415
+    import sys  # noqa: PLC0415
+
+    mod = sys.modules.get(_PHASES_MOD)
+    if mod is not None:
+        return mod
+    spec = importlib.util.spec_from_file_location(_PHASES_MOD, str(PHASES_PATH))
+    if spec is None or spec.loader is None:  # pragma: no cover
+        raise ImportError(f"sn_dagger_spec: cannot load {PHASES_PATH}")
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[_PHASES_MOD] = mod
+    old = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True
+    try:
+        spec.loader.exec_module(mod)
+    except BaseException:
+        sys.modules.pop(_PHASES_MOD, None)
+        raise
+    finally:
+        sys.dont_write_bytecode = old
+    return mod
+
+
+def plant_problem(plant: str, from_sn_plant: bool) -> str | None:
+    """Why plant cannot be the stand run plant (None = it can). NOTE(hw1124 integration, 2026-11-26): the import
+    refuses only a conflict (SN_PLANT vs KRABBY_PLANT, above), an SN_PLANT outside :data:`STAND_PLANTS`, an unknown
+    plant name, or a measured-leg plant the stand port does not cover -- never a legacy-leg variant plant."""
+    if plant in STAND_PLANTS:
+        return None
+    if from_sn_plant:
+        return f"SN_PLANT opts into the stand pipeline's plants {STAND_PLANTS} only"
+    ph = _phases()
+    if plant not in getattr(ph, "PLANTS", {}):
+        return "not a plant of crab_hex_phases.PLANTS"
+    if (ph.PLANT_ENV.get(plant) or {}).get("KRABBY_LEG_GEOMETRY"):
+        return "a measured-leg plant the stand port does not cover (only A15+B_hw1124 is ported)"
+    return None
+
+
+_PLANT_PROBLEM = plant_problem(PLANT, bool(_SN_PLANT))
+if _PLANT_PROBLEM:
+    raise ValueError(f"stand plant {PLANT!r} (SN_PLANT / KRABBY_PLANT): {_PLANT_PROBLEM}")
+
+
+def expand_plant_env(environ=None) -> dict:
+    """The run plant's env for the by-path geometry modules (NOTE(hw1124 retrain step 3)). The table / ground stand-up
+    tests load ``sn_table_core`` / ``sh_core`` / ``sh_kin`` before Kit, and those follow ``KRABBY_LEG_GEOMETRY`` at their
+    import -- but a table test starts from a KRABBY-free base (its queue unsets every ``KRABBY_*``; the eval stamp's env
+    replaces them only later), so without this they would load the LEGACY hulls / walking height / posture map while the
+    sim runs the measured leg (quiet). Sets :data:`PLANT`'s ``KRABBY_PLANT`` + ``crab_hex_phases.PLANT_ENV`` knobs with
+    ``setdefault`` in ``environ`` (default ``os.environ``; explicit values win) and returns what it set: NOTHING for
+    ``A15+B`` (legacy runs bit-identical); for ``A15+B_hw1124`` its leg geometry, hip actuator and spawn z."""
+    env = os.environ if environ is None else environ
+    extra = dict(_phases().PLANT_ENV.get(PLANT, {}))
+    if not extra:
+        return {}
+    applied = {}
+    for k, v in {"KRABBY_PLANT": PLANT, **extra}.items():
+        if k not in env:
+            env[k] = v
+            applied[k] = v
+    return applied
 
 MODES = ("dagger", "recover_probe")
 #: PLAN D1 / D3: the one screened arm pair -> the actor-side stand mask flag

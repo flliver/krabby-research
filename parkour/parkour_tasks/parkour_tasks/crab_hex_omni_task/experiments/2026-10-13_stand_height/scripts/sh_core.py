@@ -114,6 +114,7 @@ import hashlib
 import importlib.util
 import json
 import math
+import os
 import sys
 from pathlib import Path
 
@@ -126,7 +127,12 @@ REPO = HERE.parents[6]
 PRED_SCRIPTS = TASK / "experiments" / "2026-10-11_stand_network" / "scripts"
 SN_COMMON_PATH = PRED_SCRIPTS / "sn_common.py"
 SH_KIN_PATH = HERE / "sh_kin.py"
-FACTS_JSON = CAMPAIGN / "facts.json"
+#: NOTE(stand1, 2026-11-24): the stand pipeline on the leg measured on the robot (plant A15+B_hw1124, set by the trainer's
+#: SN_PLANT -> KRABBY_PLANT; the package import expands it to KRABBY_LEG_GEOMETRY). Read from the env at import, like the
+#: plant's own modules: its own frozen facts and settled height. Default (legacy) bit-identical.
+HW_LEG = (os.environ.get("KRABBY_LEG_GEOMETRY", "").strip() == "hw_2026_11_24"
+          or os.environ.get("KRABBY_PLANT", "").strip() == "A15+B_hw1124")
+FACTS_JSON = CAMPAIGN / ("facts_hw1124.json" if HW_LEG else "facts.json")
 #: the DEFAULT warm start (PLAN H4) = A-mask s17, the stand network of record when this campaign ran (2026-10-13 ..
 #: 10-15). HISTORICAL since the 2026-10-24 F19 bake: A-mask s17 is ``superseded:`` SN_Amask_s17 in policy/manifest.yaml
 #: (this sha = its files[0].sha256; the file stays in stand_net/). The stand network of record is the manifest's
@@ -156,9 +162,40 @@ def _load_by_path(path: Path, name: str):
 
 #: the predecessor's ONE stand-net input module (torch-free at import; R loaded by path inside its functions)
 SN = _load_by_path(SN_COMMON_PATH, "_sh_core_sn_common")
+#: NOTE(hw1124 retrain step 3): the forward task's plant table (pure Python), the ONE source of the plants' settled
+#: heights (``crab_hex_phases.SETTLED_ROOT_Z_M``)
+PHASES_PATH = TASK.parent / "crab_hex_forward_task" / "config" / "crab_hex" / "crab_hex_phases.py"
+_PHASES_MOD = "_sh_crab_hex_phases"
+
+
+def load_phases():
+    """``crab_hex_phases`` by path (stdlib only). It defines a dataclass, so its private instance is registered in
+    ``sys.modules`` (under ``_sh_crab_hex_phases``, shared with ``sh_kin``) while it executes and stays there."""
+    mod = sys.modules.get(_PHASES_MOD)
+    if mod is not None:
+        return mod
+    spec = importlib.util.spec_from_file_location(_PHASES_MOD, str(PHASES_PATH))
+    if spec is None or spec.loader is None:  # pragma: no cover
+        raise ImportError(f"sh_core: cannot load {PHASES_PATH}")
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[_PHASES_MOD] = mod
+    old = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True
+    try:
+        spec.loader.exec_module(mod)
+    except BaseException:
+        sys.modules.pop(_PHASES_MOD, None)
+        raise
+    finally:
+        sys.dont_write_bytecode = old
+    return mod
 
 # ===================================================================================== constants
 H_SETTLED = 1.064            #: walking height: the settled sim root height at the zero action; q(H_SETTLED) = 0
+if HW_LEG:
+    #: A15+B_hw1124's: ``crab_hex_phases.SETTLED_ROOT_Z_M`` (the ONE source; the 2026-11-24 settle test + the legacy
+    #: in-env offset; facts_hw1124.json ``frozen.h_settled_m`` must agree -- checked below)
+    H_SETTLED = float(load_phases().settled_root_z_m("hw_2026_11_24"))
 HEIGHT_OBS_SCALE = 0.4       #: stand-net input column 15 = (h_cmd_limited - H_SETTLED) / HEIGHT_OBS_SCALE
 HEIGHT_RATE_M_S = 0.08       #: the h_cmd rate limiter
 HEIGHT_COL = 15              #: the hidden clock column the height command is written into (stand-net input only)
@@ -214,10 +251,47 @@ def _read_frozen() -> dict:
 FROZEN = _read_frozen()
 H_MIN = float(FROZEN["h_min_m"])
 H_MAX = float(FROZEN["h_max_m"])
+if "h_settled_m" in FROZEN and float(FROZEN["h_settled_m"]) != H_SETTLED:
+    raise RuntimeError(f"sh_core: {FACTS_JSON.name} frozen h_settled_m {FROZEN['h_settled_m']} != the plant's settled "
+                       f"height {H_SETTLED} (crab_hex_phases.SETTLED_ROOT_Z_M)")
 if not H_MIN < H_SETTLED < H_MAX:
     raise RuntimeError(f"sh_core: frozen range [{H_MIN}, {H_MAX}] does not contain the walking height {H_SETTLED}")
-#: H6 restore timeout (PLAN formula): the longest ramp to walking height from below + 1 s
-RESTORE_TIMEOUT_S = (H_SETTLED - H_MIN) / HEIGHT_RATE_M_S + 1.0
+#: H6 restore timeout (PLAN formula): the longest ramp to walking height from below + 1 s. NOTE(hw1124 retrain step
+#: 3): the formula's intent is the LONGEST restore ramp (audit pass 1: "restore timeout < restore"); on the legacy plant
+#: that is from below (0.345 m vs 0.282 m above: bit-identical), on A15+B_hw1124 from above (1.289 - 0.9134 = 0.3756 m
+#: vs 0.3114 m below), so the timeout is 5.695 s there, not 4.89 s (a restore from h_max would time out)
+RESTORE_TIMEOUT_S = max(H_SETTLED - H_MIN, H_MAX - H_SETTLED) / HEIGHT_RATE_M_S + 1.0
+
+# ===================================================================================== table-start geometry
+# NOTE(hw1124 full retrain, PLAN step 3, 2026-11-26): the facts.json table rule (``c_table_ground.table_range.rule``)
+# stated once, so the measured leg's values are DERIVED, not copied. Every term is the chassis box or a latch / restore
+# threshold -- none is a leg dimension -- EXCEPT the walking height: on a table the robot spawns with its belly
+# ``TABLE_SPAWN_CLEARANCE_M`` above the top (the legs, plates and femur hulls are outboard of the side walls, clear of the
+# 0.90 x 0.70 table by >= 0.15 m on both plants: sn_table_core.table_leg_clearance, pinned by the tests).
+#: the chassis box's half height (belly below the root): 0.3175 / 2, the SAME body box on A15+B and A15+B_hw1124
+TABLE_BODY_HALF_Z_M = 0.15875
+#: table spawn: belly this far above the top (sn_table_core.SPAWN_CLEARANCE_M)
+TABLE_SPAWN_CLEARANCE_M = 0.005
+#: restore / "up" margin: the belly clears the top by this at the commanded (and the walking) height
+BELLY_RESTORE_GAP_M = 0.10
+
+
+def mm_up(x: float) -> float:
+    """``x`` rounded UP to the mm (the legacy margins' rounding: 0.26375 -> 0.264)."""
+    return math.ceil(round(float(x) * 1000.0, 6)) / 1000.0
+
+
+def table_cmd_margin_m() -> float:
+    """H5: table starts draw ``h_cmd >= top + margin``: belly + restore gap + spawn clearance = 0.15875 + 0.10 + 0.005
+    = 0.26375 -> 0.264 (the legacy literal; the same on the measured leg: no leg term)."""
+    return mm_up(TABLE_BODY_HALF_Z_M + BELLY_RESTORE_GAP_M + TABLE_SPAWN_CLEARANCE_M)
+
+
+def restore_top_max_m(h_settled: float | None = None) -> float:
+    """The highest table a restore to walking height clears by the gap: ``H_SETTLED - belly - 0.10`` (legacy 0.80525,
+    which the frozen 0.805 is; A15+B_hw1124 0.9134 - 0.15875 - 0.10 = 0.65465)."""
+    h = H_SETTLED if h_settled is None else float(h_settled)
+    return h - TABLE_BODY_HALF_Z_M - BELLY_RESTORE_GAP_M
 
 
 def steps_for(seconds: float, dt: float) -> int:
@@ -232,7 +306,11 @@ _CACHE: dict = {}
 def _kin():
     """``sh_kin`` (numpy; the posture map and the linkage), loaded by path on first use."""
     if "kin" not in _CACHE:
-        _CACHE["kin"] = _load_by_path(SH_KIN_PATH, "_sh_core_kin")
+        K = _load_by_path(SH_KIN_PATH, "_sh_core_kin")
+        if bool(getattr(K, "HW_LEG", False)) != HW_LEG or K.H_SETTLED != H_SETTLED:
+            raise RuntimeError(f"sh_core: sh_kin runs leg geometry hw={getattr(K, 'HW_LEG', False)} H_SETTLED "
+                               f"{K.H_SETTLED} but sh_core hw={HW_LEG} {H_SETTLED}: set the plant before either loads")
+        _CACHE["kin"] = K
     return _CACHE["kin"]
 
 
@@ -243,6 +321,7 @@ def _geom() -> dict:
         th0 = float(K.TH0)
         _CACHE["geom"] = {"th0": th0, "r": float(K.FEMUR_ATTACH_R_M), "au": float(K.HIP_ANCHOR_U_M),
                           "ad": float(K.HIP_ANCHOR_D_M), "rod_ref": float(K.hip_len(th0)),
+                          "phase": float(getattr(K, "HIP_PIN_PHASE_RAD", 0.0)),
                           "dL_dth_ref": float(K.dLh_dth(th0))}
     return _CACHE["geom"]
 
@@ -682,6 +761,8 @@ def hip_rod_dev(obs):
 
     g = _geom()
     th = obs[:, list(HIP_POS_OBS_COLS)].to(torch.float64) + g["th0"]
+    if g["phase"]:  # the measured leg's hip pin sits off the femur axis (sh_kin.hip_len); legacy 0 -> bit-identical
+        th = th + g["phase"]
     pu = g["r"] * torch.cos(th) - g["au"]
     pd = g["r"] * torch.sin(th) - g["ad"]
     return torch.sqrt(pu * pu + pd * pd) - g["rod_ref"]
@@ -869,9 +950,18 @@ def warm_start_state(path=STAND_NET_CKPT, *, sha256: str | None = STAND_NET_SHA2
     if sha256 is not None and got != sha256:
         raise RuntimeError(f"warm_start_state: {path} sha256 {got[:12]} != pinned {sha256[:12]}")
     ck = torch.load(str(path), map_location="cpu", weights_only=False)
-    sd, norm = zero_height_column(ck["model_state_dict"])
-    rec = {"source": str(path), "sha256": got, "zeroed": f"{WARM_ZERO_KEY}[:, {HEIGHT_COL}]",
+    # NOTE(stand1, 2026-11-24): SH_KEEP_HEIGHT_COL=1 keeps the height column -- a FINE-TUNE from an already
+    # height-commanded net (SH_RT) must not forget its height input; default (unset) zeroes it as before.
+    keep = os.environ.get("SH_KEEP_HEIGHT_COL", "").strip() == "1"
+    if keep:
+        sd = {k: (v.detach().clone() if torch.is_tensor(v) else v) for k, v in ck["model_state_dict"].items()}
+        norm = float(sd[WARM_ZERO_KEY][:, HEIGHT_COL].norm())
+    else:
+        sd, norm = zero_height_column(ck["model_state_dict"])
+    rec = {"source": str(path), "sha256": got, "zeroed": None if keep else f"{WARM_ZERO_KEY}[:, {HEIGHT_COL}]",
            "w15_norm_before": norm, "iter": ck.get("iter")}
+    if keep:
+        rec["kept_height_col"] = True
     return {"model_state_dict": sd,
             "estimator_state_dict": {k: v.detach().clone() for k, v in ck["estimator_state_dict"].items()},
             "iter": ck.get("iter"), "infos": ck.get("infos"), "warm_start": rec}

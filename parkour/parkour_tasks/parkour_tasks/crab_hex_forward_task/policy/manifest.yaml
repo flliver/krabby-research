@@ -3,7 +3,9 @@
 # --check) and tests/unit/test_policy_of_record.py. Changes only on a user bake decision: edit here, --sync, commit.
 # sha256 / evals were sourced from the producing campaigns' state.json when this file was created (2026-09-09).
 task: crab_hex_forward_task
-plant: A15+B
+# plant: renamed A15+B -> A15+B_350lb 2026-12-14 when the 2026-11-16 body-mass correction (A15+B = 194 lb) reached
+# main; the lineage was trained on the 350 lb body, whose bytes are plant A15+B_350lb.
+plant: A15+B_350lb
 current: 3a_student
 baked: '2026-09-09 (user decision: bake 3a as the phase-3 head and stop there)'
 assets:

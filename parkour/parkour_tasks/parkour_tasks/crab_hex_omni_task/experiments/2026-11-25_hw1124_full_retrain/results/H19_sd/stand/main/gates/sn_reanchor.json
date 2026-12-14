@@ -1,0 +1,173 @@
+{
+ "stage": "sn",
+ "halt_lines": [
+  "stand.D1.G1.off_ground_share suite es1",
+  "stand.D1.G1.hover_episodes_per_100 suite es1",
+  "stand.D1.G1.clearance_m suite es2",
+  "stand.D1.G1.off_ground_share suite es2",
+  "stand.D1.G1.hover_episodes_per_100 suite es2",
+  "stand.D1.G1.ks_m_s suite es2",
+  "stand.D1.G2.homed walkstop es1",
+  "stand.D1.G2.settled walkstop es1",
+  "stand.D1.G2.post_settle_ks_m_s walkstop es1",
+  "stand.D1.G2.homed walkstop es2",
+  "stand.D1.G2.settled walkstop es2",
+  "stand.D1.G2.median settle walkstop es2 <= probe + 1.0 s",
+  "stand.D1.G2.post_settle_ks_m_s walkstop es2",
+  "stand.D1.G3.walkstop stand falls (count) es1 <= max(1, Z1's count)",
+  "stand.D1.G3.walkstop stand falls (count) es2 <= max(1, Z1's count)",
+  "stand.D1.G3.suite stand falls es2 == 0",
+  "stand.D1.G3.walkstop exit-handover falls within 2 s es2 <= max(1, R's)",
+  "stand.D1.G4.field_hard es1+2+3+4 completion >= REFS - max(0.05, 2 SE)",
+  "stand.D1.G4.field_hard__omni@1-4 stand-fall rate <= HOLD + 2 SE(diff)",
+  "stand.D1.G5.walkstop onset median es1 <= REFS + max(0.3, band)",
+  "stand.D1.G5.walkstop onset median es2 <= REFS + max(0.3, band)",
+  "stand.D1.G5.walkstop onset stalls es2 <= REFS + 1",
+  "stand.D1.G5.walkstop onset median pooled es1+es2 <= REFS + max(0.3, band) (p2s_cost)",
+  "stand.D1.G5.suite es1 |body height - REFS| <= 0.03",
+  "stand.D1.G5.walkstop es1 |body height - REFS| <= 0.03",
+  "stand.D1.G5.suite es2 |body height - REFS| <= 0.03",
+  "stand.D1.G5.walkstop es2 |body height - REFS| <= 0.03"
+ ],
+ "body_height": {
+  "rule": "the user's 2026-11-09 11:53 decision: a failed body-height line re-anchors on the R and HOLD controls when each fails the same line against REFS; the head passes within the tolerance of each control (STAND_REPAIR.md section 4)",
+  "lines": [
+   {
+    "id": "stand.D1.G5.suite es1 |body height - REFS| <= 0.03",
+    "key": "suite es1",
+    "tol": 0.03,
+    "head": 0.89406,
+    "refs": 0.93336,
+    "controls": {
+     "R": {
+      "height": 0.9186,
+      "refs": 0.93336,
+      "control_fails_same_line": false,
+      "same_refs": true,
+      "head_minus_control": -0.024540000000000006,
+      "head_within_tol": true
+     },
+     "HOLD": {
+      "height": 0.9186,
+      "refs": 0.93336,
+      "control_fails_same_line": false,
+      "same_refs": true,
+      "head_minus_control": -0.024540000000000006,
+      "head_within_tol": true
+     }
+    },
+    "reanchored": false
+   },
+   {
+    "id": "stand.D1.G5.walkstop es1 |body height - REFS| <= 0.03",
+    "key": "walkstop es1",
+    "tol": 0.03,
+    "head": 0.89049,
+    "refs": 0.93375,
+    "controls": {
+     "R": {
+      "height": 0.91556,
+      "refs": 0.93375,
+      "control_fails_same_line": false,
+      "same_refs": true,
+      "head_minus_control": -0.025070000000000037,
+      "head_within_tol": true
+     },
+     "HOLD": {
+      "height": 0.91689,
+      "refs": 0.93375,
+      "control_fails_same_line": false,
+      "same_refs": true,
+      "head_minus_control": -0.02639999999999998,
+      "head_within_tol": true
+     }
+    },
+    "reanchored": false
+   },
+   {
+    "id": "stand.D1.G5.suite es2 |body height - REFS| <= 0.03",
+    "key": "suite es2",
+    "tol": 0.03,
+    "head": null,
+    "refs": null,
+    "controls": {
+     "R": {
+      "height": null,
+      "refs": null,
+      "control_fails_same_line": false,
+      "same_refs": false,
+      "head_minus_control": null,
+      "head_within_tol": false
+     },
+     "HOLD": {
+      "height": null,
+      "refs": null,
+      "control_fails_same_line": false,
+      "same_refs": false,
+      "head_minus_control": null,
+      "head_within_tol": false
+     }
+    },
+    "reanchored": false
+   },
+   {
+    "id": "stand.D1.G5.walkstop es2 |body height - REFS| <= 0.03",
+    "key": "walkstop es2",
+    "tol": 0.03,
+    "head": null,
+    "refs": null,
+    "controls": {
+     "R": {
+      "height": null,
+      "refs": null,
+      "control_fails_same_line": false,
+      "same_refs": false,
+      "head_minus_control": null,
+      "head_within_tol": false
+     },
+     "HOLD": {
+      "height": null,
+      "refs": null,
+      "control_fails_same_line": false,
+      "same_refs": false,
+      "head_minus_control": null,
+      "head_within_tol": false
+     }
+    },
+    "reanchored": false
+   }
+  ],
+  "covered": []
+ },
+ "remaining": [
+  "stand.D1.G1.off_ground_share suite es1",
+  "stand.D1.G1.hover_episodes_per_100 suite es1",
+  "stand.D1.G1.clearance_m suite es2",
+  "stand.D1.G1.off_ground_share suite es2",
+  "stand.D1.G1.hover_episodes_per_100 suite es2",
+  "stand.D1.G1.ks_m_s suite es2",
+  "stand.D1.G2.homed walkstop es1",
+  "stand.D1.G2.settled walkstop es1",
+  "stand.D1.G2.post_settle_ks_m_s walkstop es1",
+  "stand.D1.G2.homed walkstop es2",
+  "stand.D1.G2.settled walkstop es2",
+  "stand.D1.G2.median settle walkstop es2 <= probe + 1.0 s",
+  "stand.D1.G2.post_settle_ks_m_s walkstop es2",
+  "stand.D1.G3.walkstop stand falls (count) es1 <= max(1, Z1's count)",
+  "stand.D1.G3.walkstop stand falls (count) es2 <= max(1, Z1's count)",
+  "stand.D1.G3.suite stand falls es2 == 0",
+  "stand.D1.G3.walkstop exit-handover falls within 2 s es2 <= max(1, R's)",
+  "stand.D1.G4.field_hard es1+2+3+4 completion >= REFS - max(0.05, 2 SE)",
+  "stand.D1.G4.field_hard__omni@1-4 stand-fall rate <= HOLD + 2 SE(diff)",
+  "stand.D1.G5.walkstop onset median es1 <= REFS + max(0.3, band)",
+  "stand.D1.G5.walkstop onset median es2 <= REFS + max(0.3, band)",
+  "stand.D1.G5.walkstop onset stalls es2 <= REFS + 1",
+  "stand.D1.G5.walkstop onset median pooled es1+es2 <= REFS + max(0.3, band) (p2s_cost)",
+  "stand.D1.G5.suite es1 |body height - REFS| <= 0.03",
+  "stand.D1.G5.walkstop es1 |body height - REFS| <= 0.03",
+  "stand.D1.G5.suite es2 |body height - REFS| <= 0.03",
+  "stand.D1.G5.walkstop es2 |body height - REFS| <= 0.03"
+ ],
+ "reanchored": false,
+ "decided_at": "2026-11-28T01:07:07"
+}
