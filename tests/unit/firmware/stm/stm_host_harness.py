@@ -16,7 +16,7 @@ from firmware.stm import codec, ids
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 LIB_PATH = stm_host_library_candidates()[0]
-UNO_BENCH = REPO_ROOT / "firmware" / "stm" / "uno-v0.3" / "bench"
+UNO_BENCH = REPO_ROOT / "firmware" / "stm" / "bench"
 
 LEG_P = ctypes.POINTER(Leg)
 U8_P = ctypes.POINTER(ctypes.c_uint8)

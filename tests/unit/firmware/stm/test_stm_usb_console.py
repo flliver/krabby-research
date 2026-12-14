@@ -1,8 +1,8 @@
 """USB console (plan D6) in core/usb_console.c + core/safety.c, through libkrabby_stm_host.
 
-The request/reply bytes are Denny's protocol (firmware/stm/uno-v0.3/docs/APPLICATION_PROTOCOL.md);
+The request/reply bytes are Denny's protocol (firmware/stm/docs/APPLICATION_PROTOCOL.md);
 its worked examples are the golden vectors below. Several tests drive the console with Denny's own
-host library, uno-v0.3/tools/krabby.py, unchanged, over a fake serial link that feeds each written
+host library, firmware/stm/tools/krabby.py, unchanged, over a fake serial link that feeds each written
 byte to the firmware's line assembler (as the board's CDC poll does) and returns its reply lines.
 Timing constants (watchdog, hold-off, reboot window) come from the board config or the library's
 exported constants, never repeated here.
@@ -19,7 +19,7 @@ import pytest
 
 from tests.unit.firmware.stm.stm_host_harness import REPO_ROOT, Board, exported_u32, load_stm_host_lib
 
-TOOLS = REPO_ROOT / "firmware" / "stm" / "uno-v0.3" / "tools"
+TOOLS = REPO_ROOT / "firmware" / "stm" / "tools"
 
 # Denny's opcodes and result codes (APPLICATION_PROTOCOL.md).
 VERSION, STATUS, SENSORS, GET, SET, DEFAULTS, SAVE, LOAD, ARM, DISARM, MOTOR, REBOOT_ARM, REBOOT_NOW, UID = range(1, 15)

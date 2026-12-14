@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Produce **`krabby_leg_app.elf`** for STM32G474 leg boards: the merged leg firmware in **`firmware/stm/{core,board,sim}`** (core safety and protocol, board drivers incl. the USB console, host sim), linked with the CubeMX project under **`firmware/stm/uno-v0.3/`** as its linker script, startup, HAL, USB device stack and OpenBLT layout source. `uno-v0.3/App/` (Denny's bench application) is **not** built here; it stays as the frozen bench reference image.
+Produce **`krabby_leg_app.elf`** for STM32G474 leg boards: the merged leg firmware in **`firmware/stm/{core,board,sim}`** (core safety and protocol, board drivers incl. the USB console, host sim), linked with the CubeMX project under **`firmware/stm/cubemx/`** as its linker script, startup, HAL, USB device stack and OpenBLT layout source. Denny's original bench application (`App/`) was removed; it is on `main` @ 9e0734d6 under `firmware/stm/uno-v0.3/App/`.
 
 ## What you need
 
@@ -10,10 +10,10 @@ Produce **`krabby_leg_app.elf`** for STM32G474 leg boards: the merged leg firmwa
 |------|--------|
 | **CMake** | ≥ 3.22 (same as `firmware/Makefile`) |
 | **ARM GNU toolchain** | `arm-none-eabi-gcc`, `arm-none-eabi-g++`, `arm-none-eabi-objcopy` on **`PATH`**, plus newlib (the link uses `--specs=nano.specs`; Debian/Ubuntu: `libnewlib-arm-none-eabi`) |
-| **Repo paths** | `firmware/stm/uno-v0.3/` present (linker, startup, HAL sources) |
+| **Repo paths** | `firmware/stm/cubemx/` present (linker, startup, HAL sources) |
 | **Generated DBC C** | `firmware/stm/dbc/generated/` — run `make -C firmware stm-dbc` if missing |
 
-Ninja is **not** required for `make -C firmware stm-build` (default CMake generator is fine). Full builds inside **`firmware/stm/uno-v0.3/`** may use Ninja; see that tree’s README.
+Ninja is **not** required for `make -C firmware stm-build` (default CMake generator is fine). The bootloader build (`firmware/stm/bootloader/README.md`) uses Ninja.
 
 Reference firmware was audited with **ST GNU 14.3.1+st.2**; the merged image was built here with Ubuntu's **GCC 13.2.1** (`gcc-arm-none-eabi` + `libnewlib-arm-none-eabi`). Other recent **arm-none-eabi** GCC 12–14 builds are usually fine.
 
@@ -74,6 +74,6 @@ Current merged image at `-Os` with the USB console: **FLASH 52,804 B** of the 11
 | Topic | Path |
 |--------|------|
 | OpenBLT / flash layout | [FLASH.md](./FLASH.md), `firmware/stm/bootloader/README.md` |
-| Reference motor/bootloader builds | `firmware/stm/uno-v0.3/README.md` |
+| Bootloader build; v0.3 bring-up history | `firmware/stm/bootloader/README.md`; `firmware/stm/docs/history/UNO_V03_README.md` |
 | Board port (files, hardware glue) | `firmware/stm/board/README.md` |
 | Sim twin | `firmware/stm/sim/README.md` |

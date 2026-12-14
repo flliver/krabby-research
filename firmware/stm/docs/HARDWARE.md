@@ -93,7 +93,7 @@ Per joint **`#` ∈ {1, 2, 3}** (schematic motor index):
 
 ### Node switch (leg identity)
 
-Three switches `SW1.1`–`SW1.3` on `NODE_ID0`–`NODE_ID2`, active-low (closed pulls the pin low and sets the bit). Read at boot by the application (`board/board_pins_stm32.c`, from `uno-v0.3/App/Src/board.c`) and by OpenBLT (`uno-v0.3/Bootloader/main.c`), in the same order:
+Three switches `SW1.1`–`SW1.3` on `NODE_ID0`–`NODE_ID2`, active-low (closed pulls the pin low and sets the bit). Read at boot by the application (`board/board_pins_stm32.c`, from `uno-v0.3/App/Src/board.c`) and by OpenBLT (`bootloader/main.c`), in the same order:
 
 | Net | Switch | Pin | Bit | Weight |
 |-----|--------|-----|-----|--------|

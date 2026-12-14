@@ -90,4 +90,4 @@ Motor page (1..3):
 
 Node page fields 12 and 13 do not exist (a `GET`/`SET` there returns result 2). Saved images of schema 2 and 3 load and migrate (`FLASH.md`).
 
-Drive polarity and profile details remain in `HARDWARE.md` and `firmware/stm/uno-v0.3/`.
+Drive polarity and profile details remain in `HARDWARE.md` and `firmware/stm/board/`.
