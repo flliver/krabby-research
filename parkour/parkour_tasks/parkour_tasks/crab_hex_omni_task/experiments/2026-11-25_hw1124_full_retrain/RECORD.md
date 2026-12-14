@@ -4,6 +4,8 @@ Recorded on main 2026-12-14. The experiment's full tree is not on main; it is on
 `robot-stand-network-retrain` at `0809db28`, under
 `parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-25_hw1124_full_retrain/`.
 
+Tagged on origin 2026-12-14: `exp/hw1124-full-retrain-2026-11-30` (`0809db28`). The tag keeps this exact tree reachable if the branch is deleted.
+
 - **Outcome:** worked. The whole omni lineage was retrained from scratch on plant `A15+B_hw1124`, as run H19,
   and every stage was gated. On 2026-11-30 Nick answered "Yes, bake", and H19 was baked as the omni policy of
   record in the branch's `policy/` (commit 0809db28). Nothing was pushed or merged, and main's `policy/` is

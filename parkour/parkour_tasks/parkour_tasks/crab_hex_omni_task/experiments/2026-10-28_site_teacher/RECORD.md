@@ -3,6 +3,8 @@
 Recorded on main 2026-12-14. The experiment's full tree is not on main; it is on branch `worktree-sen0581-cameras` at
 `2a3e3c51`, under `parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-28_site_teacher/`.
 
+Tagged on origin 2026-12-14: `exp/sen0581-cameras-site-teacher-2026-10-31` (`2a3e3c51`). The tag keeps this exact tree reachable if the branch is deleted.
+
 - **Outcome:** failed (not accepted). At the step-9 gate read (seed A p3b `model_28992.pt` vs T\*, es1–2) gates a,
   b, c and d FAIL and e passes; Nick decided on 2026-10-31 to close the campaign (decision 4). Nothing was baked,
   bundled or pushed; T\* (F19 p3b `model_25992`) stays the comparison teacher and F19 the omni policy of record.

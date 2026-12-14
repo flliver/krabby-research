@@ -5,6 +5,8 @@ Recorded on main 2026-12-14. The experiment's full tree is not on main; it is on
 `parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-30_leg_slop/`.
 The branch was cut from `robot-stand-network-retrain` @ 0809db28 (the H19 bake).
 
+Tagged on origin 2026-12-14: `exp/leg-slop-2026-12-02` (`f7f41a29`). The tag keeps this exact tree reachable if the branch is deleted.
+
 - **Outcome:** failed. The goal, a stand net that stands and holds height on the real sloppy legs, was not
   reached. The slop model itself was built and verified. The zero-shot sweep then showed that no retraining can fix
   the standing height on the robot runner's inputs. On 2026-12-02 Nick chose D3 = A: no training and no

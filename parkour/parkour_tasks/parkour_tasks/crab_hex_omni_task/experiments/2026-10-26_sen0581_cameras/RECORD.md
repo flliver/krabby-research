@@ -3,6 +3,8 @@
 Recorded on main 2026-12-14. The experiment's full tree is not on main; it is on branch `worktree-sen0581-cameras` at
 `2a3e3c51`, under `parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-26_sen0581_cameras/`.
 
+Tagged on origin 2026-12-14: `exp/sen0581-cameras-site-teacher-2026-10-31` (`2a3e3c51`). The tag keeps this exact tree reachable if the branch is deleted.
+
 - **Outcome:** worked. The campaign delivered its STOP-C recommendation (S2 belly-edge side cameras, E1 end cameras,
   BINN 1) and a default-off SEN0581 sensor model; the learned reconstruction probe did not separate the finalist rigs,
   so the placement ranking rests on visibility, clearance and floor-strike measurements (REPORT.md "Recommendation").

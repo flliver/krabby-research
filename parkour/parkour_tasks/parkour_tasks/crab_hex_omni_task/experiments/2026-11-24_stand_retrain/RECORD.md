@@ -6,6 +6,8 @@ Recorded on main 2026-12-14. The experiment's full tree is not on main; it is on
 It ran as card job "REQ stand1", posted by the desktop build host for the robot-laptop session. Nick steered every
 decision point.
 
+Tagged on origin 2026-12-14: `exp/hw1124-full-retrain-2026-11-30` (`0809db28`). The tag keeps this exact tree reachable if the branch is deleted.
+
 - **Outcome:** worked. It built the opt-in measured-leg plant `A15+B_hw1124`, which matches the robot's
   measurements. A short, force-free fine-tune of the stand net on that plant matched its teacher. The report scopes
   the net as "a kinematic reference, not something to run on the robot as is".

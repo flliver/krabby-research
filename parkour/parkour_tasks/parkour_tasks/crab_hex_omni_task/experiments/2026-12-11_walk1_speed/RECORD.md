@@ -3,6 +3,8 @@
 Recorded on main 2026-12-14. The experiment's full tree is not on main; it is on branch `claude/walk1-1d285d` at
 `85a46a39`, under `parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-12-11_walk1_speed/`.
 
+Tagged on origin 2026-12-14: `exp/walk1-speed-2026-12-12` (`85a46a39`). The tag keeps this exact tree reachable if the branch is deleted.
+
 - **Outcome:** failed. The first sweep answered "yes at 0.15 m/s" by the plan's rule on an idealised current-robot plant,
   but on sn3's L1 plant through the robot's servo the untuned TDR walker does not walk: a few cm of shuffle through the fw3
   servo, and with a v0.3-boards model it goes farther but most 30-s walks fall.

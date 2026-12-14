@@ -3,6 +3,8 @@
 Recorded on main 2026-12-14. The experiment's full tree is not on main; it is on branch `worktree-sen0581-cameras` at
 `2a3e3c51`, under `parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-27_s81_student/`.
 
+Tagged on origin 2026-12-14: `exp/sen0581-cameras-site-teacher-2026-10-31` (`2a3e3c51`). The tag keeps this exact tree reachable if the branch is deleted.
+
 - **Outcome:** worked, for what it tested. The pre-registered "no regression" test against T\* passed (3 of 3
   checkpoints, suite floors PASS); camera use was not detectable (zero-depth control as good, window difference
   −0.007, SE 0.025), and with this teacher that null does not show the cameras are unused (REPORT.md lines 3–6).

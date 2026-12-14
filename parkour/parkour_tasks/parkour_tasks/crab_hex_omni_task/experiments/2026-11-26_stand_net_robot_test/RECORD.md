@@ -7,6 +7,8 @@ byte-identical to the copies below), under
 files, `CARD_runner_A1-A3.md` included, are untracked in the main checkout on this machine at that path; the card is on no
 branch. The branch is local only.
 
+Tagged on origin 2026-12-14: `exp/stand-net-robot-runner-2026-12-02` (`496761b8`). The tag keeps this exact tree reachable if the branch is deleted.
+
 - **Outcome:** inconclusive. The files record a provisional plan, its three audit passes and the card for the desktop part
   (A1-A3); as written they say nothing had been built, run or committed. The plan's robot stages (B-D) are not recorded as
   run. The desktop part was built afterwards: `runner/REPORT.md` on branch `stand-net-robot-runner` @ 496761b8 (REQ run1,

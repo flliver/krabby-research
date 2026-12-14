@@ -5,6 +5,8 @@ Recorded on main 2026-12-14. The experiment's full tree is not on main; it is on
 `parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-24_leg_geometry_fit/`
 (added in commit 5fb6439b, 2026-11-24).
 
+Tagged on origin 2026-12-14: `exp/hw1124-full-retrain-2026-11-30` (`0809db28`). The tag keeps this exact tree reachable if the branch is deleted.
+
 - **Outcome:** inconclusive. The fit is a provisional first model of the front-left (FL) leg. It rested on the
   CAD femur pivot, which a measurement later the same day showed to be wrong, and it was superseded that day by the
   refits in `2026-11-24_stand_retrain` (final: refit v4).

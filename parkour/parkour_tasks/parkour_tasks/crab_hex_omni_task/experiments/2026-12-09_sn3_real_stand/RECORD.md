@@ -5,6 +5,8 @@ Recorded on main 2026-12-14. The experiment's full tree is not on main; it is on
 `parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-12-09_sn3_real_stand/`. The robot's run-11 data
 and the laptop's RUN11-REPORT.md are in `sn3-run11-20261211.zip` on branch `origin/sn3-run11-data-20261211` at `347d21ac`.
 
+Tagged on origin 2026-12-14: `exp/sn3-run11-replay-2026-12-11` (`be22d77a`) and `exp/sn3-real-stand-2026-12-10` (`4ed68eea`). The tag keeps this exact tree reachable if the branch is deleted. The second tag is the stand net as exported, before the run-11 replay.
+
 - **Outcome:** failed. The stand net passed its sim gates (G3 excepted, accepted as a known limit) and was exported, but on
   the real robot run 11 (2026-12-11) ended "NET: NOT PASSED", and the sim replay of that run did not reproduce it.
 - **Question:** REQ sn3 (laptop, 2026-12-07), PLAN-DRAFT steps 4-5: build the posture map, bands and current-sense function
