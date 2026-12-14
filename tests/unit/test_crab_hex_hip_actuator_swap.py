@@ -43,7 +43,7 @@ def _probe(actuator: str | None) -> dict:
     env = {k: v for k, v in os.environ.items() if k != "KRABBY_HIP_ACTUATOR"}
     if actuator is not None:
         env["KRABBY_HIP_ACTUATOR"] = actuator
-    out = subprocess.run([sys.executable, "-c", _PROBE, str(MDP)], env=env, capture_output=True, text=True,
+    out = subprocess.run([sys.executable, "-B", "-c", _PROBE, str(MDP)], env=env, capture_output=True, text=True,
                          check=True)
     return json.loads(out.stdout)
 
@@ -95,7 +95,7 @@ def test_link_masses_do_not_follow_the_actuator_knob(sla08, yh8):
 
 def test_unknown_actuator_fails_loudly():
     env = dict(os.environ, KRABBY_HIP_ACTUATOR="nope")
-    r = subprocess.run([sys.executable, "-c", f"import sys; sys.path.insert(0, {str(MDP)!r}); import crab_hex_dimensions"],
+    r = subprocess.run([sys.executable, "-B", "-c", f"import sys; sys.path.insert(0, {str(MDP)!r}); import crab_hex_dimensions"],
                        env=env, capture_output=True, text=True)
     assert r.returncode != 0 and "KRABBY_HIP_ACTUATOR" in r.stderr
 
@@ -154,7 +154,7 @@ def test_stand_height_kinematics_copy_matches_the_linkage(actuator):
     env = {k: v for k, v in os.environ.items() if k != "KRABBY_HIP_ACTUATOR"}
     if actuator:
         env["KRABBY_HIP_ACTUATOR"] = actuator
-    out = subprocess.run([sys.executable, "-c", _SH_PROBE, str(MDP), str(SH_SCRIPTS)], env=env, capture_output=True,
+    out = subprocess.run([sys.executable, "-B", "-c", _SH_PROBE, str(MDP), str(SH_SCRIPTS)], env=env, capture_output=True,
                          text=True, check=True)
     r = json.loads(out.stdout)
     assert r["sh"] == pytest.approx(r["link"], abs=1e-12) and r["win"] == pytest.approx(r["link_win"], abs=1e-12)

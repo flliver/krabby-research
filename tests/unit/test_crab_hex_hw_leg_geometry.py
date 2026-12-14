@@ -81,7 +81,7 @@ print(json.dumps(out))
 def _run(env_extra: dict[str, str], code: str = _PROBE) -> subprocess.CompletedProcess:
     env = {k: v for k, v in os.environ.items() if k not in ("KRABBY_LEG_GEOMETRY", "KRABBY_HIP_ACTUATOR")}
     env.update(env_extra)
-    return subprocess.run([sys.executable, "-c", code, str(MDP), str(FIT_DIR), str(REFIT_SCRIPTS), str(REFIT_V1)],
+    return subprocess.run([sys.executable, "-B", "-c", code, str(MDP), str(FIT_DIR), str(REFIT_SCRIPTS), str(REFIT_V1)],
                           env=env, capture_output=True, text=True)
 
 
@@ -277,7 +277,7 @@ def test_stand_kinematics_follow_the_measured_leg():
     sh = REPO / "parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-10-13_stand_height/scripts"
     env = {k: v for k, v in os.environ.items() if k not in ("KRABBY_LEG_GEOMETRY", "KRABBY_HIP_ACTUATOR", "KRABBY_PLANT")}
     env.update(HW_ENV, KRABBY_PLANT="A15+B_hw1124")
-    out = subprocess.run([sys.executable, "-c", _SH_KIN_PROBE, str(MDP), str(sh)], env=env, capture_output=True, text=True)
+    out = subprocess.run([sys.executable, "-B", "-c", _SH_KIN_PROBE, str(MDP), str(sh)], env=env, capture_output=True, text=True)
     assert out.returncode == 0, out.stderr
     r = json.loads(out.stdout)
     assert r["hw"] and r["core_hw"] and r["facts"] == "facts_hw1124.json" and r["h_settled"] == [0.9134, 0.9134]
@@ -287,6 +287,6 @@ def test_stand_kinematics_follow_the_measured_leg():
     assert r["h_range"] == [0.602, 1.289]
     # the plant set without its expansion is refused, not silently legacy
     env2 = {k: v for k, v in env.items() if k != "KRABBY_LEG_GEOMETRY"}
-    out2 = subprocess.run([sys.executable, "-c", "import sys; sys.path.insert(0, sys.argv[1]); import sh_kin", str(sh)],
+    out2 = subprocess.run([sys.executable, "-B", "-c", "import sys; sys.path.insert(0, sys.argv[1]); import sh_kin", str(sh)],
                           env=env2, capture_output=True, text=True)
     assert out2.returncode != 0 and "not expanded" in out2.stderr
