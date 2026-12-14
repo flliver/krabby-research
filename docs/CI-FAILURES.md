@@ -56,7 +56,7 @@ Open the Discord link (or Actions) and check which **stage** failed: for Artifac
 
 1. Open **View run** from Discord (or [Actions](https://github.com/flliver/krabby-research/actions)) for the failed commit.
 2. Open the red job → failed step (match **Failed steps** in Discord when present) → read the log (not only the annotation summary).
-3. Fix forward with a PR to `main` (or a commit to the relevant `release/*` branch / tag; see [CONTRIBUTING.md](../CONTRIBUTING.md)). Prefer fixing the cause over blind re-runs.
+3. Fix forward with a PR to `main` (see [CONTRIBUTING.md](../CONTRIBUTING.md)); for a `release/*` branch or a tag, follow [PUBLISHING.md](PUBLISHING.md). Prefer fixing the cause over blind re-runs.
 4. **Re-run** a failed job only for flakes (network, runner blip, registry rate limit). Re-run does not help if tests or the build are wrong.
 5. Confirm the follow-up:
    - Firmware: S3 `https://krabby-firmware-public.s3.amazonaws.com/<channel>/latest.json` (e.g. channel `main`).
@@ -68,10 +68,10 @@ Open the Discord link (or Actions) and check which **stage** failed: for Artifac
 
 | Symptom | Likely cause | What to do |
 | --- | --- | --- |
-| Discord `FAIL: unit-tests` | A test under `tests/unit/` failed, or wheel build / install before pytest failed | Open **View run** → job `test`; fix the failing test or package install; push / update the PR. Workflow: `.github/workflows/test-unit.yml`. |
+| Discord `FAIL: unit-tests` | A test under `tests/unit/` failed, or wheel build / install before pytest failed | Open **View run** → job `test`; fix the failing test or package install in a PR (update the open one, or open a fix PR if `main` is red). Workflow: `.github/workflows/test-unit.yml`. |
 | Discord `FAIL: firmware-tests` | Native C++ firmware tests, coverage gate, or Python firmware tests failed | Open **View run** → job `test`; fix firmware tests. Workflow: `.github/workflows/test-firmware.yml`. (Publish-firmware runs a similar suite before S3 upload.) |
-| Discord `FAIL: publish-firmware` | Firmware tests, compile, or S3 upload failed | Open **View run**; fix the named step; push again. Scheduled daily builds use `release/*`, so they can stay green while `main` is red. |
-| Discord `FAIL: publish-locomotion` | Docker build/push, OIDC, or smoke (`--teleop-ip`) failed | Fix Dockerfile/pins or AWS role; push again. Artifact health will not run until this is green. |
+| Discord `FAIL: publish-firmware` | Firmware tests, compile, or S3 upload failed | Open **View run**; fix the named step in a PR to `main` (`release/*`: see [PUBLISHING.md](PUBLISHING.md)). Scheduled daily builds use `release/*`, so they can stay green while `main` is red. |
+| Discord `FAIL: publish-locomotion` | Docker build/push, OIDC, or smoke (`--teleop-ip`) failed | Fix Dockerfile/pins or AWS role in a PR to `main` (`release/*`: see [PUBLISHING.md](PUBLISHING.md)). Artifact health will not run until this is green. |
 | Discord `FAIL: publish-packages` | Package tests or PyPI/`twine` upload failed for a `*-v*` tag | Open **View run**; fix tests or trusted-publisher / version; retag or push a new tag per [PUBLISHING.md](PUBLISHING.md). Workflow: `.github/workflows/publish-packages.yml`. |
 | Discord `FAIL: artifact-health` with `locomotion-image` and hint mentions **rate limit** / `toomanyrequests` | ECR Public (or Docker) pull quota exhausted despite OIDC login — rare shared-runner flake | **Re-run** the Artifact health job (Actions → Re-run failed jobs). Not an image bug. |
 | Discord `FAIL: artifact-health` with `locomotion-image` (other) | ECR pull or `--help` / `--teleop-ip` smoke failed | Confirm the tag exists in ECR; inspect `--help` in the log; fix image or smoke expectation. |
