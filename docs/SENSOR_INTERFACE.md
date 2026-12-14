@@ -154,7 +154,7 @@ Pipelines use **appsrc** as the source. You must push buffers (e.g. from ZED SDK
 - **ToF leg cameras (SEN0581-spec)**: With **`--enable-hal-cameras`** or **`--teleop-ip`** (teleop implies cameras), `hal.server.isaac.main` calls `attach_sim_rgbd_sensors_to_scene_cfg`, which adds pinhole depth cameras `belly_left_tof`, `belly_right_tof`, and `rear_tof` (100×100, 20 fps, 70°×60° FOV, clip 0.15–1.5 m, rendered `distance_to_camera` so the robot body is visible). `IsaacSensorInterface` maps each to a depth-only catalog row plus `{id}_gray16_depth`. Use **`--enable-hal-cameras`** for headless integration tests that need depth without teleop.
 - **Radar and extras**: Add matching synthetic sensors in the scene and extend `IsaacSensorInterface` (or pass `configured_sensors=`) so `list_sensors()` includes them with the same IDs as on Jetson. Pipeline generation remains the same; you feed frames from the sim into `appsrc`.
 
-Validation: `images/isaacsim/test_runner.py` test `test_isaacsim_tof_cameras`; leg-visibility walk preview at `scripts/isaac/walk_tof_preview.py`.
+Validation: `images/isaacsim/test_runner.py` test `test_isaacsim_tof_cameras`; leg-visibility walk preview at `scripts/isaac/walk_tof_preview.py`. Orin / teleop / S3 index: [TOF_LEG_CAMERAS.md](TOF_LEG_CAMERAS.md).
 
 ## Adding new sensor backends
 

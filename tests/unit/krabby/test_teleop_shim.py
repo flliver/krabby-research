@@ -116,3 +116,67 @@ class TestTeleopSignalingShim:
             assert asyncio.run(_recv_buffered()) == early
         finally:
             shim.stop()
+
+    def test_viewer_session_active_from_signaling_not_robot_edge(self) -> None:
+        mqtt = _FakeMqtt()
+        import socket
+
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            s.bind(("127.0.0.1", 0))
+            port = s.getsockname()[1]
+
+        shim = TeleopSignalingShim(host="127.0.0.1", port=port)
+        thing = "robot-a"
+        try:
+            shim.start(mqtt, thing)
+            assert not shim.viewer_session_active()
+            assert not shim.robot_edge_connected()
+
+            async def _dial_edge_only() -> None:
+                async with aiohttp.ClientSession() as session:
+                    async with session.ws_connect(f"http://127.0.0.1:{port}/ws/robot") as ws:
+                        deadline = time.monotonic() + 2.0
+                        while time.monotonic() < deadline and not shim.robot_edge_connected():
+                            await asyncio.sleep(0.05)
+                        assert shim.robot_edge_connected()
+                        # HAL dial alone must not look like a portal viewer session.
+                        assert not shim.viewer_session_active()
+                        mqtt.inject(
+                            signaling_in_topic(thing),
+                            json.dumps({"type": "hello", "role": "browser", "version": 1}),
+                        )
+                        deadline = time.monotonic() + 2.0
+                        while time.monotonic() < deadline and not shim.viewer_session_active():
+                            await asyncio.sleep(0.05)
+                        assert shim.viewer_session_active()
+                        # Keep the socket open briefly so disconnect cleanup is clean.
+                        await asyncio.sleep(0.05)
+                        assert ws.closed is False
+
+            asyncio.run(_dial_edge_only())
+        finally:
+            shim.stop()
+            assert not shim.viewer_session_active()
+
+    def test_viewer_session_expires_after_idle(self) -> None:
+        mqtt = _FakeMqtt()
+        import socket
+
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            s.bind(("127.0.0.1", 0))
+            port = s.getsockname()[1]
+
+        shim = TeleopSignalingShim(host="127.0.0.1", port=port)
+        shim._viewer_session_idle_s = 0.15
+        thing = "robot-a"
+        try:
+            shim.start(mqtt, thing)
+            mqtt.inject(signaling_in_topic(thing), json.dumps({"type": "offer", "sdp": "v=0"}))
+            assert shim.viewer_session_active()
+            time.sleep(0.25)
+            assert not shim.viewer_session_active()
+            # Keepalive ping refreshes the session window.
+            mqtt.inject(signaling_in_topic(thing), json.dumps({"type": "ping", "t": 1}))
+            assert shim.viewer_session_active()
+        finally:
+            shim.stop()

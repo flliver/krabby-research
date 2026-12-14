@@ -113,6 +113,7 @@ def main() -> None:
             observation_bind,
             command_bind,
             stm=args.stm,
+            stm_max_duty=args.stm_max_duty,
         )
         # Cameras feed RGB-D observations (inference) and teleop video.
         hal_server.initialize_cameras()

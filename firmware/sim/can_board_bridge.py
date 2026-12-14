@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ctypes
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -17,6 +18,10 @@ def _repo_root() -> Path:
 
 
 def stm_host_library_candidates() -> list[Path]:
+    """KRABBY_STM_HOST_LIB (a built library path) wins over the default make host-stm output."""
+    override = os.environ.get("KRABBY_STM_HOST_LIB")
+    if override:
+        return [Path(override)]
     root = _repo_root()
     name = "krabby_stm_host.dll" if sys.platform == "win32" else "libkrabby_stm_host.so"
     return [
@@ -87,6 +92,13 @@ class StmBoardBridge:
             ctypes.POINTER(ctypes.c_uint8),
         ]
         lib.krabby_sim_last_tx.restype = ctypes.c_int
+        lib.krabby_sim_pop_tx.argtypes = [
+            ctypes.POINTER(Leg),
+            ctypes.POINTER(ctypes.c_uint32),
+            ctypes.POINTER(ctypes.c_uint8),
+            ctypes.POINTER(ctypes.c_uint8),
+        ]
+        lib.krabby_sim_pop_tx.restype = ctypes.c_int
         lib.krabby_sim_set_pot.argtypes = [
             ctypes.POINTER(Leg),
             ctypes.c_int,
@@ -144,6 +156,21 @@ class StmBoardBridge:
         if rc != 0 or length.value == 0:
             return None
         return int(can_id.value), bytes(buf[: length.value])
+
+    def drain_tx(self, leg: Leg) -> list[tuple[int, bytes]]:
+        """Every frame the leg sent since the last drain, oldest first (STATUS, TELEMETRY, ...)."""
+        frames: list[tuple[int, bytes]] = []
+        can_id = ctypes.c_uint32()
+        length = ctypes.c_uint8()
+        buf = (ctypes.c_uint8 * 64)()
+        while self._lib.krabby_sim_pop_tx(
+            ctypes.byref(leg),
+            ctypes.byref(can_id),
+            buf,
+            ctypes.byref(length),
+        ):
+            frames.append((int(can_id.value), bytes(buf[: length.value])))
+        return frames
 
     def set_pot(self, leg: Leg, motor_index: int, raw_adc: int) -> None:
         self._lib.krabby_sim_set_pot(

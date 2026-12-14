@@ -4,6 +4,8 @@ Depth-only USB-serial cameras (DFRobot SEN0581 / Sipeed Meta Sense Lite). Offici
 hardware docs: [DFRobot SEN0581 wiki](https://wiki.dfrobot.com/sen0581/),
 [Sipeed MetaSense-A010 AT reference](http://wiki.sipeed.com/hardware/en/metasense/metasense-a010/at_command_en.html).
 
+Sim, teleop, and recordings index: [TOF_LEG_CAMERAS.md](TOF_LEG_CAMERAS.md).
+
 ## How it fits together
 
 ```text

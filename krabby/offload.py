@@ -2,9 +2,10 @@
 
 Uploads closed collector segments from the bags directory to S3 using temporary
 credentials from the IoT Credentials Provider (device certificate). Never reads
-the active segment; pauses while a teleop edge WebSocket is connected; rate-limits
-upload throughput; resumes after crash/network loss (aborts incomplete multipart
-and retries the file cleanly).
+the active segment; pauses while a portal teleop viewer session is active (not
+merely when locomotion has dialed the local teleop edge); rate-limits upload
+throughput; resumes after crash/network loss (aborts incomplete multipart and
+retries the file cleanly).
 """
 
 from __future__ import annotations

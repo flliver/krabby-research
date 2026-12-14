@@ -25,6 +25,12 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 CONTROL_RATE_HZ = 100.0
+# With no new joint command for this long, the loop sends zero duty once (STM boards).
+# Covers override-off, a frozen stick and a lost browser alike; the board's own 250 ms
+# command timeout stays the backstop. 0.2 s, not 0.1: the fleet teleop data channel's
+# worst command gap is ~70-140 ms (bench re-check 2026-12-13), and 0.1 s cut in mid-drive.
+IDLE_ZERO_S = 0.2
+DEFAULT_STM_MAX_DUTY = 0.3
 
 
 def add_common_args(parser: argparse.ArgumentParser) -> None:
@@ -68,6 +74,15 @@ def add_common_args(parser: argparse.ArgumentParser) -> None:
         action="store_true",
         help="Use STM CAN leg boards (KrabbyStmMCUSDK) instead of Mega serial MCU SDK.",
     )
+    parser.add_argument(
+        "--stm-max-duty",
+        type=float,
+        default=DEFAULT_STM_MAX_DUTY,
+        help=(
+            "With --stm, full command (±1) maps to ±this duty, in (0, 1] "
+            f"(default: {DEFAULT_STM_MAX_DUTY}). Raise it per robot for loaded runs."
+        ),
+    )
 
 
 def configure_logging(level_name: str) -> None:
@@ -94,6 +109,7 @@ def create_hal_server(
     *,
     stm: bool = False,
     stm_virtual: bool = False,
+    stm_max_duty: float = 1.0,
 ) -> JetsonHalServer:
     """Build and initialize the HAL server with sensors and actuators (cameras are left to the caller)."""
     model_definition = PARKOUR_MODEL_OBSERVATION_DEFINITION
@@ -104,6 +120,7 @@ def create_hal_server(
         robot_definition=robot_definition,
         stm=stm,
         stm_virtual=stm_virtual,
+        stm_max_duty=stm_max_duty,
     )
     hal_server.initialize()
     hal_server.initialize_sensors()
@@ -163,10 +180,16 @@ def start_data_collector(
 
 
 def run_control_loop(hal_server: JetsonHalServer, is_running: Callable[[], bool]) -> None:
-    """Publish observations and apply the latest joint command at CONTROL_RATE_HZ until stopped."""
+    """Publish observations and apply the latest joint command at CONTROL_RATE_HZ until stopped.
+
+    After IDLE_ZERO_S with no new command, the actuators get one zero command
+    (``hal_server.stop_actuators()``); the next command resumes driving.
+    """
     logger.info(f"Starting production loop at {CONTROL_RATE_HZ} Hz")
     period_s = 1.0 / CONTROL_RATE_HZ
     lag_warning_count = 0
+    last_command_ns: Optional[int] = None
+    zeroed = True  # nothing to stop before the first command
 
     try:
         while is_running():
@@ -179,7 +202,16 @@ def run_control_loop(hal_server: JetsonHalServer, is_running: Callable[[], bool]
             command = hal_server.get_joint_command(timeout_ms=0)
             if command is not None:
                 hal_server.apply_command(command)
-            # If no new command available, the last command remains in effect.
+                last_command_ns = time.time_ns()
+                zeroed = False
+            elif (
+                not zeroed
+                and last_command_ns is not None
+                and (time.time_ns() - last_command_ns) / 1e9 > IDLE_ZERO_S
+            ):
+                logger.info("No joint command for %.0f ms: sending zero duty", IDLE_ZERO_S * 1000.0)
+                hal_server.stop_actuators()
+                zeroed = True
 
             loop_duration_s = (time.time_ns() - loop_start_ns) / 1e9
             sleep_time = max(0.0, period_s - loop_duration_s)

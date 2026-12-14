@@ -2,7 +2,7 @@
 
 Jetson or Isaac HAL with **`--teleop-ip HOST`** runs an **outbound** WebSocket client to **`ws://HOST:9000/ws/robot`** (built by **`build_robot_signaling_ws_url`** in **`teleop/edge/robot_settings.py`**) and answers **SDP** with **HAL-backed** video. **`hal.server.teleop_portal_signaling`** runs inside the HAL process: a **`HalClient`** poll thread samples **`rgbd_by_catalog_id`** for WebRTC video, and (when commands are enabled) **`ControlLoop` (`INPUT_CONTROLLER_WEBRTC`)** maps browser gamepad state to joint commands. The reference **operator server** is **`krabby-teleop-portal`** (wheel root: **`teleop/portal/`**): **HTTP** UI, **`GET /api/teleop-config`**, FIFO relay **`/ws/browser`** ↔ **`/ws/robot`**. After **offer/answer**, media is **browser ↔ robot** (ICE/STUN/TURN as negotiated).
 
-See also **[controller/cli/README.md](../controller/cli/README.md)** (local **`krabby-uno`** / **`krabby-uno-sim`** vs portal teleop).
+See also **[controller/cli/README.md](../controller/cli/README.md)** (local **`krabby-uno`** / **`krabby-uno-sim`** vs portal teleop). ToF leg-camera tiles and internet validation checklist: **[TOF_LEG_CAMERAS.md](TOF_LEG_CAMERAS.md)**.
 
 **Two packages:** **`krabby-teleop-edge`** (wheel root: **`teleop/edge/`**) on robots only; **`krabby-teleop-portal`** (wheel root: **`teleop/portal/`**) on the operator host. Robot code calls **`teleop.edge.robot_settings.build_teleop_edge_settings()`** and **`portal_client_loop`** / **`run_robot_signaling_loop`**. The portal calls **`teleop.portal.settings.build_portal_auth_settings()`**, **`teleop.portal.ice_config.build_browser_ice_config()`**, and **`teleop.portal.relay.create_portal_app`**. Dev helpers: **`scripts/run_teleop_portal_x86_docker.sh`** (portal in Docker) and HAL **`--teleop-ip`** on Jetson or Isaac; unit tests under **`tests/unit/teleop/`**.
 
@@ -225,10 +225,11 @@ The UI reports two different latency signals:
 #### Glass-to-glass measurement method
 
 1. **Clock sync:** run NTP (or chrony) on the robot and operator host. Offset estimation in the portal adds tens of milliseconds of error when clocks drift.
-2. **Setup:** open the portal viewer with **1** or **4** recvonly video lines (catalog ids in offer order). Wait until ICE is connected and video is rendering (~10 s warmup).
-3. **Sample:** every **2 s** the portal sends **ping**; **pong** includes **`capture_timestamps_ns`** per active catalog id and the HUD updates **g2g~** ms for the first selected stream.
-4. **Record:** collect **30** g2g samples (~60 s). Compute **p50** and **p95** (helpers in **`teleop.edge.latency.summarize_g2g_samples`**).
-5. **Pass criteria:** p95 ≤ target for the stream count under test.
+2. **Network (fleet / internet check):** put the **operator** on a path independent of the robot LAN (e.g. laptop/Mac on a **phone cellular hotspot**). Use the **fleet portal** against the enrolled thing so ICE can exercise STUN/TURN — not same-Wi‑Fi LAN teleop.
+3. **Setup:** open the portal viewer with **1**, **4**, or **all five** recvonly video lines (front RGB + front depth + three ToF; catalog ids in offer order). Wait until ICE is connected and video is rendering (~10 s warmup).
+4. **Sample:** every **2 s** the portal sends **ping**; **pong** includes **`capture_timestamps_ns`** per active catalog id and the HUD updates **g2g~** ms for the first selected stream.
+5. **Record:** collect **30** g2g samples (~60 s). Compute **p50** and **p95** (helpers in **`teleop.edge.latency.summarize_g2g_samples`**).
+6. **Pass criteria:** p95 ≤ target for the stream count under test (1- and 4-stream rows above; five streams are the ToF baseline — see [TOF_LEG_CAMERAS.md](TOF_LEG_CAMERAS.md)).
 
 **Formula** (implemented in **`teleop.edge.latency.estimate_g2g_ms`**):
 
@@ -260,7 +261,7 @@ pytest tests/unit/teleop/test_qos.py -v
 |---------|--------|
 | **`--teleop-ip` but no video** | Portal running at **`HOST:9000`**; FIFO pair (one browser, one robot); HAL cameras initialized. |
 | **403** on portal | **`teleop.portal.settings.HTTP_TOKEN`** on the portal host and same value in **`robot_settings.HTTP_AUTH_TOKEN`** (query **`?token=`** on robot WS URL). |
-| **ICE failed** | **TURN** entries in **`teleop.portal.ice_config`** (browser) and matching **`robot_settings.STUN_TURN_SERVERS`** (robot); verify in browser devtools. |
+| **ICE failed** | **TURN** entries in **`teleop.portal.ice_config`** (browser) and matching **`robot_settings.STUN_TURN_SERVERS`** (robot); verify in browser devtools. **Fleet portal:** browser gets ICE from **`GET /api/teleop/ice-servers`** (coturn on the fleet host). If relay candidates show a **private** VPC IP, coturn likely did not load `/etc/krabby-fleet/turnserver.conf` — directory must be traversable (`0755`) and conf `root:turnserver` `0640` (`push-fleet-apps.sh`); see [fleet/SETUP-FLEET.md](../fleet/SETUP-FLEET.md). |
 | **too many recvonly video m-lines** | Lower stream count or raise **`robot_settings.MAX_VIDEO_M_LINES`**. |
 | **Video works but robot does not move (Isaac)** | Enable **operator_override** in the portal when **`--joystick`** or inference is also active; check HAL logs for **`teleop control latency`**. |
 | **Video works but robot does not move (Jetson portal)** | Use **`--control-source portal --teleop-ip`**; connect WebRTC; drive with portal gamepad/virtual controls and override on. |

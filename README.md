@@ -130,6 +130,7 @@ Host setup for kit bring-up is **this quick-start** (`krabby install` above), no
 
 | Document | Contents |
 |----------|----------|
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Branches and pull requests: how changes reach `main` (people and coding agents) |
 | [docs/CI-FAILURES.md](docs/CI-FAILURES.md) | What to do when publish / Artifact health / Discord CI fails |
 | [docs/JETSON_DEPLOYMENT.md](docs/JETSON_DEPLOYMENT.md) | Advanced Jetson: SSH, GPU Docker, ZED, custom policy deploy (not kit install) |
 | [firmware/SETUP.md](firmware/SETUP.md) | S3 firmware store, V protocol, three-board update procedure |

@@ -22,6 +22,7 @@ import json
 import os
 import sys
 import threading
+import time
 from typing import Any, Deque
 
 # Match teleop.edge.robot_settings.build_robot_signaling_ws_url defaults so
@@ -32,6 +33,28 @@ DEFAULT_WS_PATH = "/ws/robot"
 
 # Bound pending cloud→robot frames while the edge agent is reconnecting.
 _PENDING_MAX = 64
+
+# Offload "teleop session active" tracks portal viewer signaling, not merely HAL
+# dialing this shim. Browser pings every ~2s; expire a few intervals after silence.
+_VIEWER_SESSION_IDLE_S = 10.0
+# Cloud → robot (MQTT signaling/in): viewer hello / WebRTC offer / keepalive ping.
+_VIEWER_SESSION_TYPES_IN = frozenset(
+    {"hello", "offer", "ping", "candidate", "ice", "ice-candidate"}
+)
+# Robot → cloud (signaling/out): confirms a viewer handshake is in progress.
+_VIEWER_SESSION_TYPES_OUT = frozenset({"hello_ack", "answer"})
+
+
+def _signaling_msg_type(text: str) -> str | None:
+    try:
+        parsed = json.loads(text)
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(parsed, dict):
+        return None
+    raw = parsed.get("type")
+    return str(raw) if raw is not None and raw != "" else None
+
 
 def _signaling_trace_enabled() -> bool:
     """Per-frame MQTT/WS logs (incl. ping). Off by default — set ``KRABBY_TELEOP_SIGNALING_TRACE=1`` to debug."""
@@ -53,13 +76,7 @@ def _log_signaling_frame(*, direction: str, topic: str, text: str) -> None:
             flush=True,
         )
         return
-    msg_type: str | None = None
-    try:
-        parsed = json.loads(text)
-        if isinstance(parsed, dict):
-            msg_type = str(parsed.get("type") or "")
-    except json.JSONDecodeError:
-        pass
+    msg_type = _signaling_msg_type(text)
     if msg_type in (None, "", "ping", "pong"):
         return
     print(
@@ -121,14 +138,39 @@ class TeleopSignalingShim:
         self._lock = threading.Lock()
         self._start_error: BaseException | None = None
         self._qos_at_least_once: Any = None
+        # Monotonic deadline: portal viewer signaling seen recently (bags offload busy).
+        self._viewer_session_until = 0.0
+        self._viewer_session_idle_s = _VIEWER_SESSION_IDLE_S
 
     @property
     def ws_url(self) -> str:
         return local_signaling_ws_url(host=self._host, port=self._port, path=self._path)
 
     def robot_edge_connected(self) -> bool:
+        """True when locomotion HAL has dialed ``/ws/robot`` (ready for teleop)."""
         ws = self._robot_ws
         return ws is not None and not getattr(ws, "closed", True)
+
+    def viewer_session_active(self) -> bool:
+        """True while a portal viewer teleop session looks active.
+
+        Driven by signaling traffic (``hello`` / ``offer`` / viewer ``ping``, plus
+        ``hello_ack`` / ``answer``), not by :meth:`robot_edge_connected`. Fleet HAL
+        stays dialed whenever locomotion is up; bags offload should only pause for a
+        real viewer session so background upload can drain with the stack running.
+        """
+        with self._lock:
+            return time.monotonic() < self._viewer_session_until
+
+    def _note_viewer_session_frame(self, text: str, *, inbound: bool) -> None:
+        msg_type = _signaling_msg_type(text)
+        if msg_type is None:
+            return
+        interesting = _VIEWER_SESSION_TYPES_IN if inbound else _VIEWER_SESSION_TYPES_OUT
+        if msg_type not in interesting:
+            return
+        with self._lock:
+            self._viewer_session_until = time.monotonic() + self._viewer_session_idle_s
 
     def start(self, connection: Any, thing_name: str) -> None:
         """Subscribe MQTT ``…/signaling/in`` and serve the local ``/ws/robot`` endpoint."""
@@ -206,6 +248,8 @@ class TeleopSignalingShim:
             self._thread = None
         self._loop = None
         self._ready.clear()
+        with self._lock:
+            self._viewer_session_until = 0.0
 
     def _maybe_cold_start_locomotion(self) -> None:
         if self.robot_edge_connected():
@@ -221,6 +265,7 @@ class TeleopSignalingShim:
             print(f"[err] teleop signaling/in: non-utf8 payload on {topic}", file=sys.stderr)
             return
         _log_signaling_frame(direction="in", topic=topic, text=text)
+        self._note_viewer_session_frame(text, inbound=True)
         self._maybe_cold_start_locomotion()
         loop = self._loop
         if loop is None or not loop.is_running():
@@ -256,6 +301,7 @@ class TeleopSignalingShim:
                 ),
                 timeout=10.0,
             )
+            self._note_viewer_session_frame(text, inbound=False)
             _log_signaling_frame(direction="out", topic=self._out_topic, text=text)
         except Exception as exc:
             print(

@@ -46,7 +46,7 @@ No enroll steps live in this file. Per-device onboarding is only
 [`ENROLL.md`](ENROLL.md) (same path used for Orin cold-start fleet bring-up).
 
 - Enroll one Orin: [`ENROLL.md`](ENROLL.md) — needs
-  **`krabby-launcher` ≥ 0.1.26** (`enroll` / `agent`, fleet teleop signaling, bench `teleop_control_echo`)
+  **`krabby-launcher` ≥ 0.1.27** (`enroll` / `agent`, fleet teleop signaling, bench `teleop_control_echo`)
 - After enroll (agent + fleet HAL / portal teleop): [`FIELD-TELEOP.md`](FIELD-TELEOP.md) —
   enrolled hosts use `krabby run` (not a second enroll guide)
 - One SSH source → one Orin: [`SSH-TUNNEL.md`](SSH-TUNNEL.md)
@@ -155,6 +155,13 @@ Secrets Manager). The fleet service mints per-session credentials
 (`username = expiry:sub`, `credential = base64(hmac-sha1(secret, username))`,
 default TTL 1h) and returns them from `GET /api/teleop/ice-servers` together
 with Google public STUN.
+
+`push-fleet-apps.sh` writes `/etc/krabby-fleet/turnserver.conf` as
+`root:turnserver` mode `0640` and keeps `/etc/krabby-fleet` mode `0755` so the
+`turnserver` user can traverse the directory and read the conf. Secret env files
+in that directory stay `0640` (not world-readable). If coturn cannot read the
+conf it falls back to package defaults and may advertise a **private** relay IP,
+which breaks public-internet teleop.
 
 ### Force-relay verification
 

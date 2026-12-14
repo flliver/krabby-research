@@ -45,13 +45,13 @@ Single numbering scheme for leg boards, CAN, CLI, and firmware. Corner strings (
 | Layer | Identity |
 |-------|----------|
 | Firmware, DBC | **`leg_id`**, **`joint_id`**, no HAL strings |
-| **`krabby-firmware-stm`** | **`duty <leg> <j1> <j2> <j3>`** (float duties) |
+| **`krabby-firmware-stm`** | **`duty <leg> <j1> <j2> <j3>`** (float duties, streamed at 50 Hz until Ctrl-C or `--duration`) |
 | HAL / GUI with `--stm` | Duty **−1…1** after mapper; wire via **`SET_DUTY`** |
 
 ## Reference
 
 ```text
-krabby-firmware-stm --virtual duty 1 0.5 0 0   # leg 1, Y duty 0.5, H/K hold
+krabby-firmware-stm --virtual duty 1 0.5 0 0   # leg 1, Y duty 0.5, H/K hold; streams until Ctrl-C
 ```
 
 Switch **1…6** equals **`leg_id`** when valid (`PROVISIONING.md`).

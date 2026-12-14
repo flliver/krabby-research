@@ -230,7 +230,9 @@ class FleetServiceStack(Stack):
             "mkdir -p /etc/caddy /etc/krabby-fleet /opt/krabby-fleet-service "
             "/opt/krabby-fleet-portal /opt/krabby-fleet-portal-src /var/lib/caddy",
             "chown caddy:caddy /var/lib/caddy",
-            "chown root:krabby-fleet /etc/krabby-fleet && chmod 0750 /etc/krabby-fleet",
+            # 0755 so turnserver can traverse to turnserver.conf; secret files
+            # are still 0640 (set by push-fleet-apps.sh).
+            "chown root:krabby-fleet /etc/krabby-fleet && chmod 0755 /etc/krabby-fleet",
             # Provisioning-time config (this stack's domainName), not app
             # code -- baked in here rather than shipped as a repo artifact,
             # since it's specific to this deployment.
@@ -610,6 +612,35 @@ class FleetServiceStack(Stack):
                     "iot:Receive",
                 ],
                 resources=["*"],
+            )
+        )
+        # Bench E2E: control-plane bags-offload check
+        # (test_control_plane_bags_upload_resources). Read-only.
+        github_actions_role.add_to_policy(
+            iam.PolicyStatement(
+                sid="FleetCiBagsRoleAliasRead",
+                actions=["iot:DescribeRoleAlias"],
+                resources=[
+                    f"arn:aws:iot:{self.region}:{self.account}:rolealias/KrabBagsRoleAlias",
+                ],
+            )
+        )
+        github_actions_role.add_to_policy(
+            iam.PolicyStatement(
+                sid="FleetCiCfnListExports",
+                # ListExports has no resource-level permissions.
+                actions=["cloudformation:ListExports"],
+                resources=["*"],
+            )
+        )
+        github_actions_role.add_to_policy(
+            iam.PolicyStatement(
+                sid="FleetCiBagsBucketHead",
+                # s3:HeadBucket is authorized as s3:ListBucket on the bucket.
+                actions=["s3:ListBucket"],
+                resources=[
+                    Fn.join("", ["arn:aws:s3:::", Fn.import_value("KrabBagsBucketName")]),
+                ],
             )
         )
 

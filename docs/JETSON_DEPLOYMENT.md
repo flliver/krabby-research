@@ -291,7 +291,7 @@ Unplug and replug the ZED, then retry.
 
 **Container requirements for ZED on Jetson:** ZED uses USB/libusb access, so run the locomotion container with `-v /dev:/dev` and `--privileged` (using only `--device /dev/video0` is insufficient). SEN0581 udev symlinks are also passed via `--device /dev/krabby-tof-*` when present.
 
-**SEN0581 ToF:** USB-serial depth cameras. On every new Orin, plug the three units and run **`sudo krabby install`** — it writes per-robot `/etc/krabby/sen0581.json` (serial → mount role) and generates `/etc/udev/rules.d/99-krabby-sen0581.rules` so `/dev/krabby-tof-*` exist. HAL catalog paths are the same on all robots; only the JSON is robot-local. Details: [SEN0581_SETUP.md](SEN0581_SETUP.md).
+**SEN0581 ToF:** USB-serial depth cameras. On every new Orin, plug the three units and run **`sudo krabby install`** — it writes per-robot `/etc/krabby/sen0581.json` (serial → mount role) and generates `/etc/udev/rules.d/99-krabby-sen0581.rules` so `/dev/krabby-tof-*` exist. HAL catalog paths are the same on all robots; only the JSON is robot-local. Details: [SEN0581_SETUP.md](SEN0581_SETUP.md). Full path (sim, teleop, recordings): [TOF_LEG_CAMERAS.md](TOF_LEG_CAMERAS.md).
 
 **MaixSense-A075V:** Optional RGB-D over HTTP (no ZED SDK); driver remains available for lab/front swaps. Host bring-up: [MAIXSENSE_A075V_SETUP.md](MAIXSENSE_A075V_SETUP.md).
 

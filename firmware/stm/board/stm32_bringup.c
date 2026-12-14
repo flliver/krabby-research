@@ -5,6 +5,7 @@
 #include "hw_handles.h"
 
 #include "stm32_cubemx_init.h"
+#include "board_pins_stm32.h"
 
 #include "stm32g4xx_hal.h"
 
@@ -18,16 +19,19 @@ extern TIM_HandleTypeDef htim2;
 extern TIM_HandleTypeDef htim5;
 extern TIM_HandleTypeDef htim8;
 
-static void system_clock_config(void);
 static void mx_fdcan2_init(void);
 
+/* uno-v0.3/Src/main.c Error_Handler: every driver asleep, then halt. */
 void Error_Handler(void) {
+    board_stm32_emergency_sleep();
     __disable_irq();
     for (;;) {
     }
 }
 
-static void system_clock_config(void) {
+/* uno-v0.3/Src/main.c SystemClock_Config (HSE -> PLL; HSI48 on for USB). Public
+ * under its CubeMX name: uno-v0.3/Src/usbd_conf.c calls it on a low-power USB resume. */
+void SystemClock_Config(void) {
     RCC_OscInitTypeDef osc = {0};
     RCC_ClkInitTypeDef clk = {0};
 
@@ -85,7 +89,7 @@ static void mx_fdcan2_init(void) {
 void stm32_hw_init(void) {
     SCB->VTOR = KRABBY_APPLICATION_BASE;
     HAL_Init();
-    system_clock_config();
+    SystemClock_Config();
     stm32_cubemx_periph_init();
     mx_fdcan2_init();
 }

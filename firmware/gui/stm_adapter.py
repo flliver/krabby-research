@@ -3,17 +3,26 @@
 from __future__ import annotations
 
 import logging
+import threading
 import time
-from typing import Any, Dict, Optional
+from typing import Any, Callable, Dict, Optional
 
 from firmware.interfaces.joint_telemetry import ActuatorConnection, JointTelemetry
 from firmware.krabby_mcu import JOINT_GROUP_NAMES
 from firmware.stm import ids
-from firmware.stm.mcu_can import KrabbyMCUCANSDK
+from firmware.stm.mcu_can import CalibrationOutcome, KrabbyMCUCANSDK
 
 logger = logging.getLogger("KrabbyStmGuiAdapter")
 
 _PWM_SCALE = 255.0
+
+# Jog dead-man: a nonzero jog held longer than this is zeroed by ``keepalive``. With the 50 Hz
+# resend a lost button-release would otherwise keep the joint driving (the board's 250 ms
+# timeout no longer stops it).
+MAX_JOG_S = 10.0
+
+# Indirection so tests can run the dead-man on a fake clock.
+_monotonic = time.monotonic
 
 
 class _StmCanTarget:
@@ -86,6 +95,37 @@ def _board_info_ready(board_info: dict[int, dict[str, Any]]) -> bool:
     return False
 
 
+# One line per ``CalibrationOutcome`` for the GUI (state ``report`` -> the board's result).
+_REPORT_TEXT = {
+    ids.CONFIG_RESULT_OK: "OK: calibration_min/max written and saved",
+    ids.CONFIG_RESULT_BUSY_ARMED: (
+        "BUSY_ARMED: endpoints are in RAM only, the save was refused (a duty was applied); "
+        "save the config from the CLI"
+    ),
+    ids.CONFIG_RESULT_HARDWARE: "HARDWARE: flash write failed, endpoints are not saved",
+    ids.CONFIG_RESULT_RANGE_MODE: (
+        "RANGE_MODE: span too small or negative (check the polarity); endpoints not saved"
+    ),
+}
+_STATE_TEXT = {
+    "ended": "ended: CALIBRATING dropped with no report (aborted, or the report was lost)",
+    "not_started": (
+        "not_started: the board never reported CALIBRATING (needs a provisioned node and "
+        "no latched fault)"
+    ),
+    "timeout": "timeout: still calibrating when the wait ran out; the board stops on its own",
+}
+
+
+def describe_calibration(joint_name: str, outcome: CalibrationOutcome) -> str:
+    """One-line result of ``KrabbyMCUCANSDK.calibrate`` for the GUI."""
+    if outcome.state == "report" and outcome.report is not None:
+        report = outcome.report
+        text = _REPORT_TEXT.get(report.result, f"{report.result_name} ({report.result})")
+        return f"{joint_name}: {text} (span {report.span})"
+    return f"{joint_name}: {_STATE_TEXT.get(outcome.state, outcome.state)}"
+
+
 def _joint_telemetry_from_leg(
     name: str, leg_fields: dict[str, Any], joint_id: int
 ) -> Optional[JointTelemetry]:
@@ -124,6 +164,11 @@ class KrabbyStmGuiAdapter:
         self.last_error: Optional[BaseException] = None
         self.last_cmd: Dict[str, Optional[float]] = {}
         self.role_last_seen: Dict[str, float] = {}
+        # Set while ``sdk.calibrate`` runs: it sends its own all-zero keep-alives, so the GUI's
+        # resend and jogs stay out of its way.
+        self._calibrating = threading.Event()
+        self._jog_since: Dict[str, float] = {}  # joint name -> monotonic time its nonzero jog began
+        self._keepalive_failing = False
 
     @property
     def joints(self) -> Dict[str, Optional[JointTelemetry]]:
@@ -143,7 +188,38 @@ class KrabbyStmGuiAdapter:
             return False
 
     def close(self) -> None:
+        """Final all-zero frame, then close the buses."""
+        try:
+            self.send_command_joints_hold()
+        except Exception:
+            logger.warning("closing zero SET_DUTY failed", exc_info=True)
         self._sdk.close()
+
+    def keepalive(self) -> None:
+        """Retransmit the cached duties (call at 50 Hz while connected).
+
+        The board stops every motor 250 ms after its last SET_DUTY, so a held jog needs this
+        stream; a released one is just zeros. Skipped while a calibration runs.
+        """
+        if self._calibrating.is_set():
+            return
+        now = _monotonic()
+        for name, since in list(self._jog_since.items()):
+            if now - since > MAX_JOG_S:
+                logger.warning(
+                    "jog %s held longer than %.0f s (lost button release?): zeroed", name, MAX_JOG_S
+                )
+                self.send_command_jog(name, 0)  # drops it from _jog_since: logs once
+        try:
+            self._sdk.resend_duties()
+            if self._keepalive_failing:
+                self._keepalive_failing = False
+                self.last_error = None
+        except Exception as exc:
+            self.last_error = exc
+            if not self._keepalive_failing:  # once per outage, not 50 times a second
+                logger.warning("keep-alive SET_DUTY failed: %s", exc)
+            self._keepalive_failing = True
 
     def read_version(self, timeout: float = 1.0) -> Optional[str]:
         """Wait for ``BOARD_INFO`` and return a Mega-shaped ``VER`` line."""
@@ -165,29 +241,81 @@ class KrabbyStmGuiAdapter:
     def send_command_jog(self, joint_name: str, pwm: int) -> None:
         if joint_name not in _GUI_JOINT_MAP:
             raise ValueError(f"unknown joint name: {joint_name!r}")
+        if self._calibrating.is_set():
+            logger.warning("jog %s ignored: a calibration is running", joint_name)
+            return
         leg_id, joint_id = _GUI_JOINT_MAP[joint_name]
         duties = self._leg_duties(leg_id)
         duties[joint_id - 1] = _duty_from_pwm(pwm)
         self._sdk.set_duty(leg_id, duties[0], duties[1], duties[2])
         self.last_cmd[joint_name] = _duty_from_pwm(pwm)
+        if _duty_from_pwm(pwm) != 0.0:
+            self._jog_since[joint_name] = _monotonic()
+        else:
+            self._jog_since.pop(joint_name, None)
         logger.debug(
             "CMD -> jog %s pwm=%s duty=%s", joint_name, pwm, self.last_cmd[joint_name]
         )
 
+    def stop_all_jogs(self) -> None:
+        """Safety net (focus lost, pointer left a held button, release anywhere): zero every
+        duty; ``keepalive`` then streams the zeros."""
+        self.send_command_joints_hold()
+
     def send_command_joints_hold(self) -> None:
         self._sdk.set_duties([0.0] * 18)
+        self._jog_since.clear()
         for name in _GUI_JOINT_MAP:
             self.last_cmd[name] = 0.0
         logger.info("CMD -> hold (all duties zero)")
 
-    def send_calibration_for_joint(self, joint_name: str) -> None:
+    @staticmethod
+    def is_yaw_joint(joint_name: str) -> bool:
+        """Joint 1 (hip yaw): calibration sweeps it between its stops, so the GUI confirms."""
+        return _GUI_JOINT_MAP.get(joint_name, (0, 0))[1] == 1
+
+    @property
+    def calibrating(self) -> bool:
+        return self._calibrating.is_set()
+
+    def start_calibration(
+        self,
+        joint_name: str,
+        on_done: Callable[[Optional[CalibrationOutcome], Optional[BaseException]], None],
+    ) -> threading.Thread:
+        """Run ``sdk.calibrate`` for one joint on a worker thread (any joint, yaw included).
+
+        Call from the GUI thread: it zeroes every duty and pauses ``keepalive`` before the
+        worker starts, so nothing else streams while the SDK sends its own zero keep-alives.
+        ``on_done(outcome, error)`` runs on the worker thread, after the resend is back on.
+        """
         if joint_name not in _GUI_JOINT_MAP:
             raise ValueError(f"unknown joint name: {joint_name!r}")
+        if self._calibrating.is_set():
+            raise RuntimeError("a calibration is already running")
         leg_id, joint_id = _GUI_JOINT_MAP[joint_name]
-        if joint_id == 1:
-            raise ValueError("calibration not supported for joint 1 (yaw)")
-        self._sdk.send_calibration(leg_id, joint_id)
+        self._calibrating.set()
+        try:
+            self.send_command_joints_hold()
+        except Exception:
+            self._calibrating.clear()
+            raise
         logger.info("CMD -> calibrate leg %s joint %s (%s)", leg_id, joint_id, joint_name)
+
+        def _work() -> None:
+            outcome: Optional[CalibrationOutcome] = None
+            error: Optional[BaseException] = None
+            try:
+                outcome = self._sdk.calibrate(leg_id, joint_id)
+            except BaseException as exc:  # noqa: BLE001 - reported to the caller
+                error = exc
+            finally:
+                self._calibrating.clear()
+            on_done(outcome, error)
+
+        thread = threading.Thread(target=_work, name=f"gui-calibrate-{joint_name}", daemon=True)
+        thread.start()
+        return thread
 
     def refresh_joints_from_telemetry(self) -> None:
         telem = self._sdk.telemetry

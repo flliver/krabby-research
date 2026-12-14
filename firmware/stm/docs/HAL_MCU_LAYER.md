@@ -24,13 +24,16 @@ Contract between **`hal/`** and leg CAN transport when **`--stm`** / **`KRABBY_M
 ### `KrabbyStmMCUSDK` (target)
 
 - Build table from **`mcu_joints`** → `(leg_id, joint_id)`.
-- **`apply_command`:** clamp to **±1.0**, one **`set_duties()`** → **`SET_DUTY`** each tick.
+- **`apply_command`:** clamp to **±1.0**, scale by **`max_duty`**, one **`set_duties()`** → **`SET_DUTY`** per new command. The board stops 250 ms after the last `SET_DUTY` (auto-resumes on the next), so a command source must keep sending (zero duties included) while the robot is meant to be live.
+- **Jetson HAL `--stm-max-duty`** (default **0.3**): full command (±1) maps to ±this duty. Raise it per robot for loaded runs. The library default (`KrabbyStmMCUSDK(max_duty=1.0)`, Isaac fullsim) is unscaled.
+- **Idle zero:** the Jetson control loop sends one all-zero `SET_DUTY` after **200 ms** with no new command (override off, frozen stick, lost browser). The board's 250 ms timeout stays the backstop. 200 ms clears the fleet data channel's worst command gap (~70-140 ms on the bench); 100 ms cut in mid-drive.
+- **`stop()` / `close()`:** one all-zero `SET_DUTY` on every bus that still works; a failed bus is logged and skipped. `close()` runs it first, so every HAL exit zeros the boards.
 - **`connect`:** dual bus or `virtual=True` on `vcan0`.
 - Reader fills **`joints[name]`** from **`TELEMETRY_*`** decode.
 
 ### Dual-bus send
 
-Every **`SET_DUTY`** goes to **both** `can0` and `can1`; boards ignore other legs’ bytes (`CAN_PROTOCOL.md`).
+Every **`SET_DUTY`** goes to every robot bus (`KRABBY_CAN_INTERFACES`, default `can0,can1`); boards ignore other legs’ bytes (`CAN_PROTOCOL.md`). A failed send raises `CanSendError` naming the channel; the HAL then exits, and its `close()` zeros the buses that still work.
 
 ### Isaac fullsim
 
@@ -38,7 +41,7 @@ Every **`SET_DUTY`** goes to **both** `can0` and `can1`; boards ignore other leg
 
 ### Gamepad / model with `--stm`
 
-Mappers pass **duty** (full stick → **1.0**); without `--stm`, Mega serial still uses radian → PWM encoding.
+Mappers pass **duty** (full stick → **1.0**, then scaled by `--stm-max-duty` in the Jetson HAL); without `--stm`, Mega serial still uses radian → PWM encoding.
 
 ### Regression
 

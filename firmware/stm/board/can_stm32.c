@@ -24,6 +24,7 @@ static can_rx_queue_t s_rx_queue;
 #include "hw_handles.h"
 
 #include "stm32_bringup.h"
+#include "board_pins_stm32.h"
 
 static const uint8_t s_fdcan_dlc_bytes[16] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 12, 16, 20, 24, 32, 48, 64};
 
@@ -75,6 +76,15 @@ void HAL_FDCAN_RxFifo0Callback(FDCAN_HandleTypeDef *can, uint32_t flags) {
         uint8_t payload[64];
         if (HAL_FDCAN_GetRxMessage(can, FDCAN_RX_FIFO0, &header, payload) != HAL_OK) {
             break;
+        }
+        /* uno-v0.3 App/Src/can_bridge.c:81-89, unchanged: the same XCP CONNECT re-entry as
+           OpenBLT's demo application (0x667 + node switch, 2 bytes, first 0xFF). The
+           bootloader then accepts the host's repeated CONNECT request. */
+        if (header.IdType == FDCAN_STANDARD_ID && header.RxFrameType == FDCAN_DATA_FRAME &&
+            header.Identifier == 0x667U + board_stm32_node_switch() &&
+            header.DataLength == FDCAN_DLC_BYTES_2 && payload[0] == 0xFFU) {
+            board_stm32_emergency_sleep();
+            NVIC_SystemReset();
         }
         if (header.IdType != FDCAN_STANDARD_ID || header.RxFrameType != FDCAN_DATA_FRAME) {
             continue;

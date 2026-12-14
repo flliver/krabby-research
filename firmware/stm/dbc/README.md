@@ -1,8 +1,18 @@
 # `krabby.dbc`
 
-Leg-board CAN bus schema: 19 CAN-FD messages, 11-bit IDs (`VFrameFormat` = StandardCAN_FD).
+Leg-board CAN bus schema: 37 CAN-FD messages (1.1.0), 11-bit IDs (`VFrameFormat` = StandardCAN_FD).
 
 **Integrity pin:** `krabby.sha256`
+
+## Related docs
+
+| File | Role |
+|------|------|
+| `krabby.bus.pseudo.json` | Hand-maintained logical object model |
+| `krabby.bus.pseudo.example.json` | Example decoded payloads (fictional values) |
+| `generated/krabby.schema.json` | Bit-accurate snapshot (re-export when DBC changes) |
+| `../docs/KRABBY_DBC_REFERENCE.md` | How the schema docs relate |
+| `../docs/CAN_PROTOCOL.md` | Buses, IDs, integration |
 
 ## Regenerate
 

@@ -98,6 +98,63 @@ class TestKrabbyStmMCUSDK:
         with pytest.raises(RuntimeError, match="not connected"):
             sdk.apply_command(_joint_command({}))
 
+    def test_max_duty_scales_the_full_command_range(self, mock_sdk_cls: MagicMock):
+        mock_sdk = mock_sdk_cls.return_value
+        mcu_joints = KRABBY_HEX_DEFINITION.get_mcu_joints()
+        sdk = KrabbyStmMCUSDK(mcu_joints=mcu_joints, auto_connect=False, max_duty=0.3)
+        sdk.connect()
+
+        values = {name: 0.0 for name in mcu_joints}
+        values["FL_hip_yaw"] = 1.0
+        values["RR_knee"] = -1.0
+        values["ML_hip_pitch"] = 2.0  # clamped to 1.0 first, then scaled
+        values["MR_knee"] = 0.5
+        sdk.apply_command(_joint_command(values))
+
+        duties = tuple(mock_sdk.set_duties.call_args[0][0])
+        assert duties[mcu_joints.index("FL_hip_yaw")] == pytest.approx(0.3)
+        assert duties[mcu_joints.index("RR_knee")] == pytest.approx(-0.3)
+        assert duties[mcu_joints.index("ML_hip_pitch")] == pytest.approx(0.3)
+        assert duties[mcu_joints.index("MR_knee")] == pytest.approx(0.15)
+        assert max(abs(d) for d in duties) <= 0.3 + 1e-9
+
+    @pytest.mark.parametrize("bad", [0.0, -0.3, 1.5])
+    def test_max_duty_out_of_range_is_rejected(self, mock_sdk_cls: MagicMock, bad: float):
+        with pytest.raises(ValueError, match="max_duty"):
+            KrabbyStmMCUSDK(
+                mcu_joints=KRABBY_HEX_DEFINITION.get_mcu_joints(),
+                auto_connect=False,
+                max_duty=bad,
+            )
+
+    def test_stop_zeros_every_bus_and_close_zeros_first(self, mock_sdk_cls: MagicMock):
+        mock_sdk = mock_sdk_cls.return_value
+        mock_sdk.stop.return_value = []
+        order: list[str] = []
+        mock_sdk.stop.side_effect = lambda: order.append("stop") or []
+        mock_sdk.close.side_effect = lambda: order.append("close")
+        sdk = KrabbyStmMCUSDK(
+            mcu_joints=KRABBY_HEX_DEFINITION.get_mcu_joints(), auto_connect=False
+        )
+        sdk.stop()
+        mock_sdk.stop.assert_not_called()  # not connected: nothing to zero
+        sdk.connect()
+        sdk.stop()
+        assert order == ["stop"]
+        sdk.close()
+        assert order == ["stop", "stop", "close"]
+
+    def test_close_still_closes_when_zeroing_raises(self, mock_sdk_cls: MagicMock):
+        mock_sdk = mock_sdk_cls.return_value
+        mock_sdk.stop.side_effect = RuntimeError("bus gone")
+        sdk = KrabbyStmMCUSDK(
+            mcu_joints=KRABBY_HEX_DEFINITION.get_mcu_joints(), auto_connect=False
+        )
+        sdk.connect()
+        sdk.close()
+        mock_sdk.close.assert_called_once()
+        assert sdk._bus_up is False
+
 
 def _jetson_server_config():
     import uuid
@@ -139,7 +196,10 @@ class TestJetsonHalStmWiring:
                 mcu_joints=robot_definition.get_mcu_joints(),
                 virtual=True,
                 auto_connect=False,
+                max_duty=1.0,
             )
+            server.stop_actuators()
+            mock_stm_cls.return_value.stop.assert_called_once_with()
             mock_serial_cls.assert_not_called()
             assert server._mcusdk is mock_stm_cls.return_value
         finally:
@@ -164,6 +224,9 @@ class TestJetsonHalStmWiring:
         try:
             mock_serial_cls.assert_called_once()
             mock_stm_cls.assert_not_called()
+            # The Mega path takes positions: no "zero" is sent there.
+            server.stop_actuators()
+            mock_serial_cls.return_value.stop.assert_not_called()
         finally:
             server.close()
 
@@ -181,11 +244,13 @@ class TestJetsonHalStmWiring:
             "inproc://cmd",
             stm=True,
             stm_virtual=True,
+            stm_max_duty=0.3,
         )
 
         _, kwargs = mock_server_cls.call_args
         assert kwargs["stm"] is True
         assert kwargs["stm_virtual"] is True
+        assert kwargs["stm_max_duty"] == 0.3
         mock_instance.initialize.assert_called_once()
         mock_instance.initialize_sensors.assert_called_once()
         mock_instance.initialize_actuators.assert_called_once()
@@ -199,3 +264,13 @@ class TestJetsonHalStmWiring:
         add_common_args(parser)
         assert parser.parse_args([]).stm is False
         assert parser.parse_args(["--stm"]).stm is True
+
+    def test_common_args_stm_max_duty_default_and_override(self):
+        import argparse
+
+        from hal.server.jetson.runtime import add_common_args
+
+        parser = argparse.ArgumentParser()
+        add_common_args(parser)
+        assert parser.parse_args([]).stm_max_duty == pytest.approx(0.3)
+        assert parser.parse_args(["--stm-max-duty", "0.55"]).stm_max_duty == pytest.approx(0.55)

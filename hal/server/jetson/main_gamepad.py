@@ -66,6 +66,7 @@ def main() -> None:
             observation_bind,
             command_bind,
             stm=args.stm,
+            stm_max_duty=args.stm_max_duty,
         )
         warn_if_mcu_missing(hal_server)
         logger.info("HAL server initialized")

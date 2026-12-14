@@ -1,0 +1,146 @@
+{
+  "bus": {
+    "physical": "CAN-FD",
+    "arbitration_bitrate_bps": 1000000,
+    "data_bitrate_bps": 5000000,
+    "can_id_bits": 11,
+    "max_payload_bytes": 64
+  },
+  "nodes": [
+    "KRABBY_HOST",
+    "LEG_NODE"
+  ],
+  "topology": {
+    "can0_leg_ids": [1, 3, 5],
+    "can1_leg_ids": [2, 4, 6]
+  },
+  "joints": {
+    "joint_id_1": { "letter": "Y", "joint_index": 0 },
+    "joint_id_2": { "letter": "H", "joint_index": 1 },
+    "joint_id_3": { "letter": "K", "joint_index": 2 }
+  },
+  "messages": {
+    "SET_DUTY": {
+      "dbc_name": "SET_DUTY",
+      "can_id": "0x100",
+      "length_bytes": 36,
+      "payload": {
+        "range_per_joint": [-1.0, 1.0],
+        "signals": {
+          "pattern": "L{leg_id}_J{joint_id}"
+        }
+      }
+    },
+    "CALIBRATE": {
+      "dbc_name_pattern": "CALIBRATE_{leg_id}",
+      "can_id_pattern": "0x180 + leg_id",
+      "leg_id_range": [1, 6],
+      "length_bytes": 1,
+      "payload": {
+        "joint": {
+          "type": "uint8",
+          "allowed_values": [1, 2, 3]
+        }
+      }
+    },
+    "TELEMETRY": {
+      "dbc_name_pattern": "TELEMETRY_{leg_id}",
+      "can_id_pattern": "0x200 + leg_id",
+      "leg_id_range": [1, 6],
+      "rate_hz": 20,
+      "length_bytes": 48,
+      "payload": {
+        "per_joint_pattern": "J{joint_id}_*",
+        "joint_fields": {
+          "HALL": { "type": "int32" },
+          "DUTY": { "type": "float", "range": [-1.0, 1.0] },
+          "POT": { "type": "uint12", "range": [0, 4095] },
+          "FAULT": { "type": "bool" },
+          "CALIBRATING": { "type": "bool" },
+          "CALIBRATED": { "type": "bool" },
+          "POSITION": { "type": "float64", "range": [0.0, 1.0] }
+        }
+      }
+    },
+    "STATUS": {
+      "dbc_name_pattern": "STATUS_{leg_id}",
+      "can_id_pattern": "0x280 + leg_id",
+      "leg_id_range": [1, 6],
+      "rate_hz": 20,
+      "length_bytes": 24,
+      "payload": {
+        "uptime_ms": { "type": "uint32" },
+        "node_flags": {
+          "type": "bitfield",
+          "byte": 4,
+          "bits": ["READY", "NO_CONFIG", "CMD_TIMEOUT", "FAULT_LATCHED", "SENSOR_ERROR", "NODE_INVALID"]
+        },
+        "per_joint_pattern": "J{joint_id}_*",
+        "joint_fields": {
+          "flags": {
+            "type": "bitfield",
+            "bytes": [5, 6, 7],
+            "bits": ["ACTIVE", "LOWER", "UPPER", "INHIBITED", "DRIVER_FAULT", "POT_STUCK"]
+          },
+          "CURRENT_MA": { "type": "uint16", "bytes": [8, 12, 16] },
+          "DAC_CODE": { "type": "uint16", "range": [0, 4095], "bytes": [10, 14, 18] }
+        },
+        "reserved_bytes": [20, 21, 22, 23]
+      }
+    },
+    "CONFIG_REQUEST": {
+      "dbc_name_pattern": "CONFIG_REQUEST_{leg_id}",
+      "can_id_pattern": "0x400 + leg_id",
+      "leg_id_range": [1, 6],
+      "direction": "host -> leg",
+      "length_bytes": 8,
+      "payload": {
+        "seq": { "type": "uint8" },
+        "op": { "type": "uint8", "values": { "1": "GET", "2": "SET", "3": "SAVE", "4": "LOAD", "5": "DEFAULTS" } },
+        "page": { "type": "uint8", "range": [0, 3], "all_pages": 255, "note": "255 only for DEFAULTS" },
+        "field": { "type": "uint8", "range": [0, 13] },
+        "value": { "type": "int32" }
+      }
+    },
+    "CONFIG_REPLY": {
+      "dbc_name_pattern": "CONFIG_REPLY_{leg_id}",
+      "can_id_pattern": "0x480 + leg_id",
+      "leg_id_range": [1, 6],
+      "direction": "leg -> host",
+      "length_bytes": 12,
+      "payload": {
+        "seq": { "type": "uint8" },
+        "op": { "type": "uint8" },
+        "page": { "type": "uint8" },
+        "field": { "type": "uint8" },
+        "result": {
+          "type": "uint8",
+          "values": {
+            "0": "OK",
+            "1": "FORMAT",
+            "2": "RANGE_MODE",
+            "3": "DISARMED",
+            "4": "HARDWARE",
+            "5": "NO_SAVED_CONFIG",
+            "6": "REBOOT_AUTH",
+            "7": "BUSY_ARMED"
+          }
+        },
+        "value": { "type": "int32", "byte_offset": 8 }
+      }
+    },
+    "BOARD_INFO": {
+      "dbc_name_pattern": "BOARD_INFO_{leg_id}",
+      "can_id_pattern": "0x300 + leg_id",
+      "leg_id_range": [1, 6],
+      "rate_hz": 1,
+      "length_bytes": 8,
+      "payload": {
+        "major": { "type": "uint8" },
+        "minor": { "type": "uint8" },
+        "patch": { "type": "uint8" },
+        "commit": { "type": "uint32" }
+      }
+    }
+  }
+}

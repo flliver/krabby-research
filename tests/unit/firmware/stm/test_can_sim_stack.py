@@ -64,3 +64,32 @@ def test_bridge_last_tx_after_telemetry(stm_bridge: StmBoardBridge) -> None:
     assert tx is not None
     frame_id, _payload = tx
     assert frame_id == ids.telemetry_can_id(2)
+
+def test_route_rx_config_request_one_leg() -> None:
+    legs = tuple(Leg() for _ in range(6))
+    hits: list[int] = []
+
+    def inject(leg: Leg, can_id: int, data: bytes) -> None:
+        hits.append(legs.index(leg))
+
+    frame_id, data = codec.encode_config_request(4, 1, ids.CONFIG_OP_GET, 0, 1)
+    route_rx_to_legs(frame_id, data, legs, inject)
+    assert hits == [3]
+
+
+def test_bridge_drain_tx_carries_status_telemetry_and_config_reply(stm_bridge: StmBoardBridge) -> None:
+    """One tick can send several frames; the sim forwards all of them in order."""
+    leg = stm_bridge.create_leg(3)
+    stm_bridge.drain_tx(leg)
+    frame_id, data = codec.encode_config_request(3, 9, ids.CONFIG_OP_GET, 0, 1)
+    stm_bridge.inject_rx(leg, frame_id, data)
+    now = 1_000_000_000  # far from any other test's telemetry schedule: STATUS/TELEMETRY due
+    stm_bridge.set_tick_ms(now)
+    stm_bridge.app_tick(leg, now)
+    frames = stm_bridge.drain_tx(leg)
+    frame_ids = [fid for fid, _payload in frames]
+    assert frame_ids[:3] == [ids.config_reply_can_id(3), ids.status_can_id(3), ids.telemetry_can_id(3)]
+    assert set(frame_ids[3:]) <= {ids.board_info_can_id(3)}
+    reply = codec.decode_config_reply(3, frames[0][1])
+    assert (reply["seq"], reply["result"], reply["value"]) == (9, ids.CONFIG_RESULT_OK, 25)
+    assert stm_bridge.drain_tx(leg) == []

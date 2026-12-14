@@ -56,7 +56,7 @@ STM_DBC_GEN   := $(STM_DBC_DIR)/generated
 STM_SRC_DIR   := $(CURDIR)/stm
 STM_FW_BUILD  := $(BUILD_DIR)/stm-leg
 STM_HOST_BUILD := $(BUILD_DIR)/stm-host
-KRABBY_HW_FIRMWARE := $(REPO_ROOT)/firmware/stm/uno-v0.3
+KRABBY_HW_FIRMWARE := $(REPO_ROOT)/firmware/stm/cubemx
 ARM_NONE_EABI_GCC := $(shell command -v arm-none-eabi-gcc 2>/dev/null)
 
 # Always bake in the 256-byte serial RX buffer. The leader forwards ~200-byte
@@ -89,10 +89,13 @@ endif
 .PHONY: arduino-core fetch-libs compile-firmware upload-firmware flash-remote host-actuator test-native test-native-coverage test-firmware test-firmware-isaac stm-dbc stm-build stm-firmware host-stm
 
 # MCU leg firmware (KRABBY_STM_BUILD_FIRMWARE=ON). App link base must stay aligned with
-# OpenBLT layout in firmware/stm/uno-v0.3/ (see firmware/stm/docs/FLASH.md).
+# OpenBLT layout in firmware/stm/bootloader/ (see firmware/stm/docs/FLASH.md).
+# Ninja is pinned: the generator sets the link order, so a Unix Makefiles build gives the
+# same code at different addresses. The released and bench-flashed images are Ninja builds.
+# A build dir configured earlier with another generator must be deleted first.
 stm-build:
 ifdef ARM_NONE_EABI_GCC
-	$(CMAKE) -S "$(STM_SRC_DIR)" -B "$(STM_FW_BUILD)" -DKRABBY_STM_BUILD_FIRMWARE=ON \
+	$(CMAKE) -S "$(STM_SRC_DIR)" -B "$(STM_FW_BUILD)" -G Ninja -DKRABBY_STM_BUILD_FIRMWARE=ON \
 		-DCMAKE_TOOLCHAIN_FILE="$(STM_SRC_DIR)/cmake/gcc-arm-none-eabi.cmake" \
 		-DKRABBY_HW_FIRMWARE="$(KRABBY_HW_FIRMWARE)"
 	$(CMAKE) --build "$(STM_FW_BUILD)" --target krabby_leg_app
