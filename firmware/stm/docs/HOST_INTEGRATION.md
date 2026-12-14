@@ -46,7 +46,7 @@ Python package layout, **`krabby-firmware-stm`** CLI, and CAN SDK on the Orin or
 | Variable | Purpose |
 |----------|---------|
 | `KRABBY_MCU_STM` | `1` → CAN SDK in HAL/GUI when wired |
-| `KRABBY_CAN_IFACES` | Robot: `can0,can1` |
+| `KRABBY_CAN_INTERFACES` | Robot interfaces, comma-separated (default `can0,can1`; e.g. `can0` on a one-bus bench) |
 | `KRABBY_CAN_IFACE` | Single iface / `vcan0` |
 | `KRABBY_CAN_BRS` | Host TX bit-rate switch; `0` / `off` / `false` sends FD frames at 1 Mbit/s throughout (default on) |
 

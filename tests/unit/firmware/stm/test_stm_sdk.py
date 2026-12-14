@@ -21,11 +21,76 @@ def test_set_duty_updates_only_one_leg() -> None:
     assert sent.data[0:2] == (500).to_bytes(2, "little", signed=True)
 
 
-def test_interfaces_for_virtual() -> None:
+def test_interfaces_for_virtual(monkeypatch) -> None:
     from firmware.stm import can_transport
 
+    monkeypatch.delenv("KRABBY_CAN_INTERFACES", raising=False)
+    monkeypatch.delenv("KRABBY_CAN_IFACE", raising=False)
     assert can_transport.interfaces_for_mode(virtual=True) == ("vcan0",)
     assert can_transport.interfaces_for_mode(virtual=False) == ("can0", "can1")
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("can0", ("can0",)),
+        ("can1", ("can1",)),
+        (" can0 , can1 ", ("can0", "can1")),
+        ("can0,,", ("can0",)),
+        ("", ("can0", "can1")),
+        (" , ", ("can0", "can1")),
+    ],
+)
+def test_robot_interfaces_follow_krabby_can_interfaces(monkeypatch, raw, expected) -> None:
+    from firmware.stm import can_transport
+
+    monkeypatch.setenv("KRABBY_CAN_INTERFACES", raw)
+    assert can_transport.interfaces_for_mode(virtual=False) == expected
+    # The virtual/sim interface keeps its own variable.
+    monkeypatch.delenv("KRABBY_CAN_IFACE", raising=False)
+    assert can_transport.interfaces_for_mode(virtual=True) == ("vcan0",)
+
+
+def _two_bus_sdk(can1_fails: bool) -> tuple[KrabbyMCUCANSDK, mock.Mock, mock.Mock]:
+    sdk = KrabbyMCUCANSDK(virtual=False)
+    can0, can1 = mock.Mock(), mock.Mock()
+    if can1_fails:
+        can1.send.side_effect = OSError("No buffer space available")
+    sdk._buses = [can0, can1]  # noqa: SLF001
+    sdk._buses_by_channel = {"can0": can0, "can1": can1}  # noqa: SLF001
+    return sdk, can0, can1
+
+
+def test_stop_zeros_the_buses_that_still_work(caplog) -> None:
+    sdk, can0, can1 = _two_bus_sdk(can1_fails=True)
+    sdk._duty[0] = [0.5, 0.0, 0.0]  # noqa: SLF001 — a live nonzero command
+    with caplog.at_level("ERROR"):
+        failed = sdk.stop()
+    assert failed == ["can1"]
+    sent = can0.send.call_args[0][0]
+    assert sent.arbitration_id == ids.set_duty_can_id()
+    assert not any(sent.data), "can0 must get an all-zero SET_DUTY"
+    assert can1.send.called
+    assert "can1" in caplog.text
+    assert sdk._duty == [[0.0, 0.0, 0.0] for _ in range(6)]  # noqa: SLF001
+
+
+def test_stop_with_every_bus_up_reports_no_failures() -> None:
+    sdk, can0, can1 = _two_bus_sdk(can1_fails=False)
+    assert sdk.stop() == []
+    assert not any(can0.send.call_args[0][0].data)
+    assert not any(can1.send.call_args[0][0].data)
+
+
+def test_a_failed_duty_send_raises_naming_its_channel() -> None:
+    from firmware.stm.mcu_can import CanSendError
+
+    sdk, can0, _can1 = _two_bus_sdk(can1_fails=True)
+    with pytest.raises(CanSendError, match="can1") as info:
+        sdk.set_duty(1, 0.5, 0.0, 0.0)
+    assert info.value.channel == "can1"
+    assert isinstance(info.value, OSError)
+    assert can0.send.called
 
 
 def test_connect_opens_buses(monkeypatch) -> None:

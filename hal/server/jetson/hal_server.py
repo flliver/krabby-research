@@ -142,6 +142,7 @@ class JetsonHalServer(HalServerBase):
         mcu_auto_connect: bool = True,
         stm: bool = False,
         stm_virtual: bool = False,
+        stm_max_duty: float = 1.0,
     ):
         """Initialize Jetson HAL server.
 
@@ -157,6 +158,7 @@ class JetsonHalServer(HalServerBase):
             mcu_auto_connect: If True, automatically connect to MCU on initialization.
             stm: If True, use STM CAN ``KrabbyStmMCUSDK`` instead of serial Mega SDK.
             stm_virtual: When ``stm`` is True, pass ``virtual=True`` to the CAN SDK (vcan sim).
+            stm_max_duty: When ``stm`` is True, full command (±1) maps to ±this duty.
         """
         super().__init__(config)
         self.observation_dimensions = observation_dimensions
@@ -194,6 +196,7 @@ class JetsonHalServer(HalServerBase):
 
         # Initialize MCU SDK when robot definition has MCU joints (serial Mega or STM CAN).
         self._mcusdk: Optional[KrabbyMCUSDK] = None
+        self._stm = stm
         mcu_joints = self.robot_definition.get_mcu_joints()
         if mcu_joints:
             sdk_label = "KrabbyStmMCUSDK" if stm else "KrabbyMCUSDK"
@@ -205,6 +208,7 @@ class JetsonHalServer(HalServerBase):
                         mcu_joints=mcu_joints,
                         virtual=stm_virtual,
                         auto_connect=mcu_auto_connect,
+                        max_duty=stm_max_duty,
                     )
                 else:
                     self._mcusdk = KrabbyMCUSDK(
@@ -769,6 +773,14 @@ class JetsonHalServer(HalServerBase):
                 f"[JOINT COMMAND] MCU SDK not available. Command not sent. "
                 f"timestamp={command.timestamp_ns}, joint_pos={list(cmd_dict.values())}"
             )
+
+    def stop_actuators(self) -> None:
+        """Send zero duty to every STM leg board (no-op without the STM CAN SDK).
+
+        The serial Mega path takes positions, so it has no safe "zero" and is left alone.
+        """
+        if self._stm and self._mcusdk is not None:
+            self._mcusdk.stop()
 
     def close(self) -> None:
         """Close camera, MCU connection, and all server resources."""

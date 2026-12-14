@@ -432,3 +432,72 @@ def test_control_handler_stale_payload_does_not_change_operator_override(wired_t
     # Dropped before any state is touched: the override flag is still the fresh one.
     send_gate = teleop_portal_signaling.ControlLoop.call_args.args[0].command_send_gate
     assert send_gate() is True
+
+
+def _catalog_state(bootstrap: list[str]):
+    from hal.server.teleop_portal_signaling import _ViewerCatalogIds
+
+    settings = TeleopEdgeSettings(
+        mode="off",
+        server_signaling_ws_url=None,
+        server_reconnect_s=1.0,
+        max_video_m_lines=8,
+        stun_turn_servers=[],
+    )
+    return _ViewerCatalogIds(bootstrap, settings)
+
+
+_BOOT5 = [
+    "front_rgbd",
+    "front_rgbd_gray16_depth",
+    "belly_left_tof_gray16_depth",
+    "belly_right_tof_gray16_depth",
+    "rear_tof_gray16_depth",
+]
+
+
+def test_empty_catalog_ids_with_one_line_gets_the_default_camera() -> None:
+    # The fleet page sends [] with one recvonly line to mean "the robot's default camera".
+    state = _catalog_state(_BOOT5)
+    state.apply_from_payload({"type": "offer", "catalog_ids": []})
+    assert state.ids_for_track_count(1) == ["front_rgbd"]
+    assert state.catalog_id_for_track(0) == "front_rgbd"
+    assert state.catalog_id_for_track(1) == ""
+
+
+def test_no_catalog_ids_field_takes_the_first_n_bootstrap_ids() -> None:
+    state = _catalog_state(_BOOT5)
+    state.apply_from_payload({"type": "offer"})
+    assert state.ids_for_track_count(3) == _BOOT5[:3]
+    # A later offer with more lines widens again from the bootstrap, not the trimmed list.
+    assert state.ids_for_track_count(5) == _BOOT5
+
+
+def test_explicit_catalog_ids_are_not_trimmed() -> None:
+    picked = _BOOT5[1:]
+    state = _catalog_state(_BOOT5)
+    state.apply_from_payload({"type": "offer", "catalog_ids": picked})
+    # Mismatch kept: the offer validator still rejects 1 line against 4 explicit ids.
+    assert state.ids_for_track_count(1) == picked
+    # Reverting with [] lets the default-camera rule apply again.
+    state.apply_from_payload({"type": "offer", "catalog_ids": []})
+    assert state.ids_for_track_count(1) == ["front_rgbd"]
+
+
+def test_more_lines_than_bootstrap_ids_leaves_the_list_alone() -> None:
+    state = _catalog_state(_BOOT5[:2])
+    assert state.ids_for_track_count(4) == _BOOT5[:2]
+    assert state.ids_for_track_count(0) == _BOOT5[:2]
+
+
+def test_jetson_default_camera_is_the_front_rgb_stream() -> None:
+    from hal.server.jetson.sensor_backend_jetson import JETSON_SENSOR_CATALOG
+    from hal.server.rgbd_recording_catalog import (
+        catalog_channels_from_hal_catalog,
+        teleop_bootstrap_ids_from_catalog_channels,
+    )
+
+    boot = teleop_bootstrap_ids_from_catalog_channels(
+        catalog_channels_from_hal_catalog(JETSON_SENSOR_CATALOG)
+    )
+    assert boot[0] == "front_rgbd"

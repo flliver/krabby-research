@@ -57,10 +57,12 @@ class InProcessVirtualCanFdBus:
 
 
 def default_interfaces() -> tuple[str, ...]:
+    """Robot CAN interfaces: ``KRABBY_CAN_INTERFACES`` (comma-separated), else can0 + can1."""
     import os
 
-    raw = os.environ.get("KRABBY_CAN_INTERFACES", "can0")
-    return tuple(iface.strip() for iface in raw.split(",") if iface.strip())
+    raw = os.environ.get("KRABBY_CAN_INTERFACES", "")
+    ifaces = tuple(iface.strip() for iface in raw.split(",") if iface.strip())
+    return ifaces or ROBOT_INTERFACES
 
 
 def interfaces_for_mode(*, virtual: bool) -> tuple[str, ...]:
@@ -68,7 +70,7 @@ def interfaces_for_mode(*, virtual: bool) -> tuple[str, ...]:
         import os
 
         return (os.environ.get("KRABBY_CAN_IFACE", VIRTUAL_INTERFACE),)
-    return ROBOT_INTERFACES
+    return default_interfaces()
 
 
 def open_socketcan_fd(channel: str, **extra: Any):

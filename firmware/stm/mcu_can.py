@@ -28,6 +28,14 @@ class ConfigTimeoutError(TimeoutError):
     """No matching CONFIG_REPLY arrived in time."""
 
 
+class CanSendError(OSError):
+    """A SET_DUTY send failed on one bus (``channel`` names it)."""
+
+    def __init__(self, channel: str, cause: BaseException) -> None:
+        super().__init__(f"SET_DUTY send failed on {channel}: {cause}")
+        self.channel = channel
+
+
 @dataclass(frozen=True)
 class ConfigReply:
     """One CONFIG_REPLY_n (echoed seq/op/page/field, result code, value)."""
@@ -267,6 +275,17 @@ class KrabbyMCUCANSDK:
             self._duty = [[0.0, 0.0, 0.0] for _ in range(6)]
             self._transmit_set_duty_locked()
 
+    def stop(self) -> list[str]:
+        """Zero every duty and send one all-zero SET_DUTY on each bus, best effort.
+
+        A bus whose send fails is logged and skipped, so the buses that still work get
+        their zero frame (a dead bus's legs stop on the board's own command timeout).
+        Returns the channels whose send failed.
+        """
+        with self._lock:
+            self._duty = [[0.0, 0.0, 0.0] for _ in range(6)]
+            return self._transmit_set_duty_locked(best_effort=True)
+
     def calibrate(
         self,
         leg_id: int,
@@ -445,14 +464,35 @@ class KrabbyMCUCANSDK:
             return
         can_transport.send_fd_frame(bus, frame_id, data)
 
-    def _transmit_set_duty_locked(self) -> None:
+    def _channel_of(self, index: int, bus: Any) -> str:
+        for channel, known in self._buses_by_channel.items():
+            if known is bus:
+                return channel
+        return f"bus[{index}]"
+
+    def _transmit_set_duty_locked(self, *, best_effort: bool = False) -> list[str]:
+        """Send the cached grid on every bus.
+
+        Normally the first failed send raises :class:`CanSendError` naming its channel (the
+        caller stops). With *best_effort* every bus is tried and the failed channels are
+        logged and returned instead.
+        """
         if not self._buses:
-            return
+            return []
         grid = tuple(tuple(row) for row in self._duty)
         payload = codec.set_duty_values_from_grid(grid)
         frame_id, data = codec.encode_set_duty(payload)
-        for bus in self._buses:
-            can_transport.send_fd_frame(bus, frame_id, data)
+        failed: list[str] = []
+        for index, bus in enumerate(self._buses):
+            try:
+                can_transport.send_fd_frame(bus, frame_id, data)
+            except Exception as exc:
+                channel = self._channel_of(index, bus)
+                if not best_effort:
+                    raise CanSendError(channel, exc) from exc
+                logger.error("SET_DUTY send failed on %s: %s", channel, exc)
+                failed.append(channel)
+        return failed
 
     def _on_message(self, msg: Any) -> None:
         can_id = int(msg.arbitration_id)

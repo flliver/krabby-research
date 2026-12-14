@@ -256,6 +256,7 @@ class _ViewerCatalogIds:
         self._teleop_settings = teleop_settings
         self._lock = threading.Lock()
         self._active = list(bootstrap)
+        self._viewer_picked = False  # True once the browser sent a non-empty ``catalog_ids``
 
     def apply_from_payload(self, payload: dict[str, Any]) -> None:
         parsed = parse_viewer_catalog_ids_from_payload(
@@ -266,6 +267,20 @@ class _ViewerCatalogIds:
         new_ids = list(self._bootstrap) if not parsed else list(parsed)
         with self._lock:
             self._active = new_ids
+            self._viewer_picked = bool(parsed)
+
+    def ids_for_track_count(self, track_count: int) -> list[str]:
+        """Active ids for an offer with *track_count* recvonly video lines.
+
+        When the browser has not picked ids (no ``catalog_ids`` yet, or ``[]``), an offer
+        with fewer lines than the bootstrap list gets the first *track_count* bootstrap ids:
+        the page sends ``[]`` with one line to mean "the robot's default camera". An
+        explicit list is returned unchanged, so it must still match the line count.
+        """
+        with self._lock:
+            if not self._viewer_picked and 1 <= track_count <= len(self._bootstrap):
+                self._active = list(self._bootstrap[:track_count])
+        return self.snapshot_poll_ids()
 
     def snapshot_poll_ids(self) -> list[str]:
         with self._lock:
@@ -347,7 +362,7 @@ def start_hal_teleop_signaling_thread(
         ]
 
         def _validate_sensor_pipeline_binding(track_count: int) -> None:
-            selected = catalog_state.snapshot_poll_ids()
+            selected = catalog_state.ids_for_track_count(track_count)
             if len(selected) != track_count:
                 raise ValueError(
                     "offer rejected: recvonly video m-line count "
