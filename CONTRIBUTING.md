@@ -4,19 +4,18 @@ How changes reach `main`, for people and for their coding agents. If you use an
 agent, point it at this file. The model is trunk-based development with
 [short-lived feature branches](https://trunkbaseddevelopment.com/short-lived-feature-branches/).
 
-## The rules
+## Branches and PRs
 
 - **Small, frequent, independent PRs.** Each merges on its own and leaves `main` working.
 - **A branch is about a day or two of one developer's work.** That is how you scope
   a change before you start, not a cutoff: a branch that runs over still finishes
   what it set out to do. Work that won't fit becomes several PRs.
-- **CI is the gate for a working `main`.** Unit tests and Firmware tests must be
-  green on the PR before it merges (Fleet CI is advisory). Whoever breaks `main`
-  fixes it, with a PR like any other change; see [docs/CI-FAILURES.md](docs/CI-FAILURES.md).
+- **CI is the gate for a working `main`.** The `Unit tests` and `Firmware tests`
+  workflows (each runs a job named `test`) must be green on the PR before it
+  merges. Fleet CI, including its own `Unit tests` job, is advisory. Whoever
+  breaks `main` fixes it, with a PR like any other change; see
+  [docs/CI-FAILURES.md](docs/CI-FAILURES.md).
 - **The author reviews and merges their own PR.** No second human reviewer is required.
-
-## Day to day
-
 - **One change, one branch, one PR**, cut from a freshly fetched `main`, with one
   developer (and their own agents) writing to it.
 - **Avoid scope creep on an open branch.** What the change needs in order to work
@@ -54,8 +53,8 @@ This keeps review fast when agents write most of the code
 
 ## Experiment records
 
-A failed or abandoned run's code never merges, so without a record nobody knows
-it was tried. When a training run, sweep or eval ends, kept or not, land a short
+A failed or abandoned run's code often never merges, so without a record nobody
+knows it was tried. When a training run, sweep or eval ends, kept or not, land a short
 record on `main`: the question, what ran (commit, config, command), the result,
 and what not to repeat. Use the
 task's `experiments/` folder ([docs/FOLDER_LAYOUT.md](docs/FOLDER_LAYOUT.md#experiments-and-the-keep-set)).

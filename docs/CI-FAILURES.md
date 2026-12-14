@@ -56,7 +56,7 @@ Open the Discord link (or Actions) and check which **stage** failed: for Artifac
 
 1. Open **View run** from Discord (or [Actions](https://github.com/flliver/krabby-research/actions)) for the failed commit.
 2. Open the red job → failed step (match **Failed steps** in Discord when present) → read the log (not only the annotation summary).
-3. Fix forward on a new commit to `main` (or the relevant `release/*` branch / PR / tag). Prefer fixing the cause over blind re-runs.
+3. Fix forward with a PR to `main` (or a commit to the relevant `release/*` branch / tag; see [CONTRIBUTING.md](../CONTRIBUTING.md)). Prefer fixing the cause over blind re-runs.
 4. **Re-run** a failed job only for flakes (network, runner blip, registry rate limit). Re-run does not help if tests or the build are wrong.
 5. Confirm the follow-up:
    - Firmware: S3 `https://krabby-firmware-public.s3.amazonaws.com/<channel>/latest.json` (e.g. channel `main`).
