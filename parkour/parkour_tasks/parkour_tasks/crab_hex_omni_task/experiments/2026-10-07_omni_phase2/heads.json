@@ -1,0 +1,26 @@
+{
+  "seed18": {
+    "X02:p2a_cal": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-06_18-25-03_seed18_X02_p2a_cal_A15pB/model_15394.pt",
+    "X03:p2a_cal": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-06_18-36-36_seed18_X03_p2a_cal_A15pB/model_15394.pt",
+    "X04:p2a_cal": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-06_21-59-10_seed18_X04_p2a_cal_A15pB/model_15394.pt",
+    "X05:p2a_cal": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-06_22-25-50_seed18_X05_p2a_cal_A15pB/model_15394.pt",
+    "X06:p2a": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-07_00-59-10_seed18_X06_p2a_A15pB/model_19994.pt",
+    "X07:p2a": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-07_04-27-49_seed18_X07_p2a_A15pB/model_19994.pt",
+    "X08:p2a": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-07_07-50-10_seed18_X08_p2a_A15pB/model_19994.pt",
+    "X09:p2a": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-07_11-52-19_seed18_X09_p2a_A15pB/model_19994.pt",
+    "X12:p2b": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-08_03-41-54_seed18_X12_p2b_A15pB/model_24993.pt",
+    "X13:p2b": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-08_07-20-14_seed18_X13_p2b_A15pB/model_24993.pt",
+    "X14:p2b": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-08_10-57-24_seed18_X14_p2b_A15pB/model_24993.pt",
+    "X15:p2s": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-09_01-18-22_seed18_X15_p2s_A15pB/model_24993.pt",
+    "X16:p2r": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-09_18-12-04_seed18_X16_p2r_A15pB/model_24993.pt",
+    "X17:p2r": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-10_12-18-22_seed18_X17_p2r_A15pB/model_24993.pt",
+    "X18:p2r": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-10_19-01-45_seed18_X18_p2r_A15pB/model_24993.pt",
+    "X20:p2r": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-11_09-13-29_seed18_X20_p2r_A15pB/model_24993.pt"
+  },
+  "seed16": {
+    "X10:p2a": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-07_15-34-26_seed16_X10_p2a_A15pB/model_19994.pt"
+  },
+  "seed17": {
+    "X11:p2a": "/home/nickmagus/krabby/krabby-research/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-10-07_19-05-32_seed17_X11_p2a_A15pB/model_19994.pt"
+  }
+}
