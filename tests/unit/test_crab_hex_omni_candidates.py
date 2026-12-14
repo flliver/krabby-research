@@ -7646,7 +7646,10 @@ def _presuite_state(rc, b0_recipe) -> dict:
     """The REAL paused ladder's key set (``$LAD/state.json``, read only) with a pre-suite record: a
     recorded ``code_sha`` and no ``eval_sha``, and B0's s3 screen under that code."""
     real = json.loads((LADDER / "state.json").read_text())["ladder"]
-    assert "code_sha" in real and "eval_sha" not in real, "the paused ladder is pre-suite"
+    # The tracked record is post-suite since the 2026-09-21 eval migration; drop the keys it added.
+    post_suite = ("code_sha_aliases", "eval_sha", "eval_sha_history", "reevals", "stage_trace_v2")
+    real = {k: v for k, v in real.items() if k not in post_suite}
+    assert "code_sha" in real, "the ladder record carries a code_sha"
     lad = {k: copy.deepcopy(v) if not isinstance(v, (dict, list)) else type(v)() for k, v in real.items()}
     lad.update(code_sha="PRESUITE", candidates_sha256=None, d03=0.42)
     lad["experiments"] = {"X01": exp("X01", "baseline", "B0", "3", b0_recipe, b0_recipe,
