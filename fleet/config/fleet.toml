@@ -43,7 +43,10 @@ github_actions_role_arn = "arn:aws:iam::632914961627:role/krabby-fleet-ci"
 # domainName comes from [fleet].domain above.
 [deploy]
 hosted_zone_name = "krabbyco.com"
-github_owner = "flliver"
+github_owner = "Krabby-Company"
+# Numeric ID of that org (gh api orgs/Krabby-Company --jq .id). GitHub puts it in the OIDC
+# `sub` claim ("repo:OWNER@OWNER-ID/REPO@REPO-ID:..."); the CI role trusts any repo of this org.
+github_owner_id = "369120051"
 github_repo = "krabby-research"
 github_branch = "main"
 github_oidc_provider_arn = "arn:aws:iam::632914961627:oidc-provider/token.actions.githubusercontent.com"

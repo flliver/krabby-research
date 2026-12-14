@@ -31,7 +31,7 @@ Index: [`README.md`](README.md).
    ```bash
    ./scripts/deploy-fleet-service.sh \
      -c domainName=... -c hostedZoneName=... \
-     -c githubOwner=... -c githubRepo=... -c githubBranch=... \
+     -c githubOwner=... -c githubOwnerId=... -c githubRepo=... -c githubBranch=... \
      -c githubOidcProviderArn=... -c cdkBootstrapQualifier=...
    ```
 
@@ -367,7 +367,7 @@ cd fleet/infra && source .venv/bin/activate
 ./scripts/deploy-control-plane.sh
 ./scripts/deploy-fleet-service.sh \
   -c domainName=... -c hostedZoneName=... \
-  -c githubOwner=... -c githubRepo=... -c githubBranch=... \
+  -c githubOwner=... -c githubOwnerId=... -c githubRepo=... -c githubBranch=... \
   -c githubOidcProviderArn=... -c cdkBootstrapQualifier=...
 ```
 

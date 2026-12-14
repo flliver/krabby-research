@@ -3,7 +3,7 @@
 # (see ./scripts/setup-venv.sh). Puts project-local Node + cdk CLI on PATH.
 #
 # Requires the same -c context as deploy-fleet-service.sh (domainName,
-# hostedZoneName, githubOwner, githubRepo, githubBranch,
+# hostedZoneName, githubOwner, githubOwnerId, githubRepo, githubBranch,
 # githubOidcProviderArn, cdkBootstrapQualifier) -- CDK has to construct the
 # stack to destroy it (see fleet/infra/fleet-service.md).
 #

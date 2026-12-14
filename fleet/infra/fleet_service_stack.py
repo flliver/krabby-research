@@ -451,6 +451,7 @@ class FleetServiceStack(Stack):
         # would fail deploy with EntityAlreadyExists.
         _github_ctx_keys = (
             "githubOwner",
+            "githubOwnerId",
             "githubRepo",
             "githubBranch",
             "githubOidcProviderArn",
@@ -467,6 +468,7 @@ class FleetServiceStack(Stack):
                 + " (see fleet/infra/fleet-service.md)"
             )
         github_owner = _github_ctx["githubOwner"]
+        github_owner_id = _github_ctx["githubOwnerId"]
         github_repo = _github_ctx["githubRepo"]
         github_branch = _github_ctx["githubBranch"]
         github_oidc_provider_arn = _github_ctx["githubOidcProviderArn"]
@@ -476,20 +478,29 @@ class FleetServiceStack(Stack):
         github_oidc_provider = iam.OpenIdConnectProvider.from_open_id_connect_provider_arn(
             self, "GitHubOidcProvider", github_oidc_provider_arn,
         )
-        # Trust: default-branch pushes + same-repo pull_request subjects.
-        # Fork PRs do not match these `sub` values (fork sub uses the fork
-        # owner/repo). repository claim is a second belt against confused deputy.
+        # Trust: any repository of the org, pinned by the org's numeric ID.
+        # GitHub's immutable subject format (repos created, renamed or
+        # transferred after 2026-07-15) is
+        # "repo:OWNER@OWNER-ID/REPO@REPO-ID:<context>"; "@" cannot appear in
+        # owner or repo names. The "*" covers the repo name and ID, so in EVERY
+        # repo of the org, any job running on the default branch (push,
+        # schedule, workflow_run, workflow_dispatch, issue-triggered events)
+        # and any pull_request job may assume this role, if its workflow asks
+        # for id-token: write. Fork PRs are kept out by GitHub, not by this
+        # policy: their runs get a read-only token without id-token: write
+        # (fleet-ci.yml also checks head.repo). The pinned ID keeps a
+        # re-registered org name out.
+        github_org_sub_prefix = f"repo:{github_owner}@{github_owner_id}/*"
         github_actions_principal = iam.OpenIdConnectPrincipal(
             github_oidc_provider,
             conditions={
                 "StringEquals": {
                     f"{_GITHUB_OIDC_ISSUER}:aud": "sts.amazonaws.com",
-                    f"{_GITHUB_OIDC_ISSUER}:repository": github_repo_slug,
                 },
                 "StringLike": {
                     f"{_GITHUB_OIDC_ISSUER}:sub": [
-                        f"repo:{github_repo_slug}:ref:refs/heads/{github_branch}",
-                        f"repo:{github_repo_slug}:pull_request",
+                        f"{github_org_sub_prefix}:ref:refs/heads/{github_branch}",
+                        f"{github_org_sub_prefix}:pull_request",
                     ],
                 },
             },

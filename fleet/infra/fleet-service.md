@@ -15,8 +15,9 @@ line rather than environment variables or hardcoded constants.
 | `hostedZoneName` | `{hosted-zone-name}` | The Route 53 hosted zone that owns the domain above -- its ID is resolved via a live AWS lookup at synth time, not supplied directly |
 | `cognitoDomainPrefix` (optional) | `{cognito-domain-prefix}` | Cognito Hosted UI domain prefix — must be globally unique across AWS; defaults to `krabby-fleet-<account-id>` if unset |
 | `githubOwner` | `{github-owner}` | GitHub org/user for Actions OIDC trust (`krabby-fleet-ci`) |
-| `githubRepo` | `{github-repo}` | GitHub repo name for Actions OIDC trust |
-| `githubBranch` | `{github-branch}` | Branch whose pushes may assume the role (also trusts same-repo `pull_request`) |
+| `githubOwnerId` | `{github-owner-id}` | Numeric ID of that org (`gh api orgs/{github-owner} --jq .id`; for a user account, `gh api users/{github-owner} --jq .id`). The trust is pinned to it: `sub` must match `repo:{github-owner}@{github-owner-id}/*:...`, so every repo of the org is trusted |
+| `githubRepo` | `{github-repo}` | GitHub repo name (role description only; the trust is org-wide) |
+| `githubBranch` | `{github-branch}` | Branch whose jobs may assume the role, in any repo of the org: pushes and every other event that runs on that branch (also trusts `pull_request` jobs) |
 | `githubOidcProviderArn` | `{github-oidc-provider-arn}` | Existing account GitHub OIDC IdP ARN to import (this stack does **not** create a second IdP — one per issuer URL per account) |
 | `cdkBootstrapQualifier` | `{cdk-bootstrap-qualifier}` | Qualifier used when granting `sts:AssumeRole` on CDK bootstrap roles |
 
@@ -29,6 +30,7 @@ source .venv/bin/activate
   -c domainName={domain-name} \
   -c hostedZoneName={hosted-zone-name} \
   -c githubOwner={github-owner} \
+  -c githubOwnerId={github-owner-id} \
   -c githubRepo={github-repo} \
   -c githubBranch={github-branch} \
   -c githubOidcProviderArn={github-oidc-provider-arn} \
@@ -84,7 +86,7 @@ AWS credentials to resolve at synth time.
 | `FleetPoolDomain` | Cognito Hosted UI domain | `cognitoDomainPrefix` (or the account-scoped default). |
 | `FleetOperatorClient` | `AWS::Cognito::UserPoolClient` | App client name `krabby-fleet`. Supports `USER_SRP_AUTH` and OAuth authorization-code + PKCE (no client secret). |
 | `CognitoUserPoolIdParam` / `CognitoAppClientIdParam` | `AWS::SSM::Parameter` (`/krabby/fleet/cognito-user-pool-id`, `/krabby/fleet/cognito-app-client-id`) | The user pool ID and app client ID above, published to SSM Parameter Store so `krabby-fleet-service`'s JWT middleware can read them at runtime and know which pool/client to validate tokens against. Instance role has read access. |
-| `FleetGitHubActionsRole` | `AWS::IAM::Role` (`krabby-fleet-ci`) | GitHub Actions OIDC role for `fleet-ci.yml` / `fleet-deploy.yml` / `fleet-ci-rotate-cognito.yml`. Trusts the configured `githubOwner`/`githubRepo` branch pushes and same-repo `pull_request` subjects (not forks); imports the account's existing GitHub OIDC provider ARN from context. Permissions: assume CDK bootstrap roles, `cloudformation:DescribeStacks` + SSM Run Command for post-deploy, Cognito admin on this pool (incl. CI password rotation), authenticated pull from ECR Public (localproxy image), IoT/Secure Tunneling/teleop MQTT for bench E2E, and read access for the control-plane bags E2E check (`iot:DescribeRoleAlias` on `KrabBagsRoleAlias`, `cloudformation:ListExports`, `s3:ListBucket` on the bags bucket via the `KrabBagsBucketName` import). |
+| `FleetGitHubActionsRole` | `AWS::IAM::Role` (`krabby-fleet-ci`) | GitHub Actions OIDC role for `fleet-ci.yml` / `fleet-deploy.yml` / `fleet-ci-rotate-cognito.yml`. Trusts jobs on `githubBranch` and `pull_request` jobs of any repo in the configured org, pinned by `githubOwnerId`. Fork PRs are excluded by GitHub's token permissions for fork runs, not by the trust policy; imports the account's existing GitHub OIDC provider ARN from context. Permissions: assume CDK bootstrap roles, `cloudformation:DescribeStacks` + SSM Run Command for post-deploy, Cognito admin on this pool (incl. CI password rotation), authenticated pull from ECR Public (localproxy image), IoT/Secure Tunneling/teleop MQTT for bench E2E, and read access for the control-plane bags E2E check (`iot:DescribeRoleAlias` on `KrabBagsRoleAlias`, `cloudformation:ListExports`, `s3:ListBucket` on the bags bucket via the `KrabBagsBucketName` import). |
 | `FleetServiceInstanceId`, `FleetServicePublicIp`, `FleetServiceDomainName`, `FleetCognitoUserPoolId`, `FleetCognitoUserPoolClientId`, `FleetCognitoDomain`, `FleetGitHubActionsRoleArn` (outputs) | `CfnOutput` | Console visibility. Cognito IDs and `FleetGitHubActionsRoleArn` are also exported for cross-stack / workflow use. |
 
 ## Remove the stack
@@ -96,6 +98,7 @@ source .venv/bin/activate
   -c domainName={domain-name} \
   -c hostedZoneName={hosted-zone-name} \
   -c githubOwner={github-owner} \
+  -c githubOwnerId={github-owner-id} \
   -c githubRepo={github-repo} \
   -c githubBranch={github-branch} \
   -c githubOidcProviderArn={github-oidc-provider-arn} \

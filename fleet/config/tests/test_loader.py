@@ -41,6 +41,7 @@ def test_load_fleet_config_derives_urls(tmp_path):
         [deploy]
         hosted_zone_name = "example.com"
         github_owner = "acme"
+        github_owner_id = "424242"
         github_repo = "krabby-research"
         github_branch = "main"
         github_oidc_provider_arn = "arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com"
@@ -60,6 +61,7 @@ def test_load_fleet_config_derives_urls(tmp_path):
         "-c", "domainName=fleet.example.com",
         "-c", "hostedZoneName=example.com",
         "-c", "githubOwner=acme",
+        "-c", "githubOwnerId=424242",
         "-c", "githubRepo=krabby-research",
         "-c", "githubBranch=main",
         "-c", "githubOidcProviderArn=arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com",
@@ -68,6 +70,7 @@ def test_load_fleet_config_derives_urls(tmp_path):
     env = cfg.as_env()
     assert env["FLEET_CDK_DOMAIN_NAME"] == "fleet.example.com"
     assert env["FLEET_CDK_BOOTSTRAP_QUALIFIER"] == "hnb659fds"
+    assert env["FLEET_CDK_GITHUB_OWNER_ID"] == "424242"
 
 
 def test_as_env(tmp_path):
