@@ -4,7 +4,7 @@ How changes reach `main`, for people and for their coding agents. If you use an
 agent, point it at this file. The model is trunk-based development with
 [short-lived feature branches](https://trunkbaseddevelopment.com/short-lived-feature-branches/).
 
-## Agreed by the team (2026-12-14)
+## The rules
 
 - **Small, frequent, independent PRs.** Each merges on its own and leaves `main` working.
 - **A branch is about a day or two of one developer's work.** That is how you scope
@@ -15,7 +15,7 @@ agent, point it at this file. The model is trunk-based development with
   fixes it, with a PR like any other change; see [docs/CI-FAILURES.md](docs/CI-FAILURES.md).
 - **The author reviews and merges their own PR.** No second human reviewer is required.
 
-## How we work to that
+## Day to day
 
 - **One change, one branch, one PR**, cut from a freshly fetched `main`, with one
   developer (and their own agents) writing to it.
@@ -39,10 +39,10 @@ agent, point it at this file. The model is trunk-based development with
   day or two counts development, not run time, and the branch takes no new work
   while it waits. Merge `main` in as usual.
 
-## Recommended: AI-led review
+## AI-led review
 
-Not part of the team agreement; a suggestion for keeping review fast when agents
-write most of the code ([continuous review](https://trunkbaseddevelopment.com/continuous-review/)).
+This keeps review fast when agents write most of the code
+([continuous review](https://trunkbaseddevelopment.com/continuous-review/)).
 
 - Before merging, have an agent that **did not write the change** review the PR,
   given the diff and the PR description, not the authoring session's reasoning.
@@ -52,10 +52,10 @@ write most of the code ([continuous review](https://trunkbaseddevelopment.com/co
   settles any disagreement with the reviewer. It adds no human approval step.
 - It doesn't replace CI or tests.
 
-## Recommended: experiment records
+## Experiment records
 
-Also not part of the team agreement. A failed or abandoned run's code never
-merges, so without a record nobody knows it was tried. When a training run,
-sweep or eval ends, kept or not, land a short record on `main`: the question,
-what ran (commit, config, command), the result, and what not to repeat. Use the
+A failed or abandoned run's code never merges, so without a record nobody knows
+it was tried. When a training run, sweep or eval ends, kept or not, land a short
+record on `main`: the question, what ran (commit, config, command), the result,
+and what not to repeat. Use the
 task's `experiments/` folder ([docs/FOLDER_LAYOUT.md](docs/FOLDER_LAYOUT.md#experiments-and-the-keep-set)).
