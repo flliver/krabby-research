@@ -1,0 +1,25 @@
+campaign: 2026-11-07_rod_speed_dr
+era: B
+dates: 2026-11-07..2026-11-10
+question: Does per-env rod-speed DR in teacher training remove the DR stress sweep's one FRAGILE term (rod slew
+  ×0.7 at 90 kg fails for both the F19 student and T*), judged at a teacher gate G1 against a no-DR control and
+  old T*, and, on a G1 PASS, at a student gate G2 after re-distilling the depth student?
+verdict: 'BAKED 2026-11-09 (user: "Bake as proposed", 23:08; bake done 2026-11-10 00:56): G1 PASS, student c31000
+  selected, G2 PASS; TDR, c31000 and SH_RSD_TDR + SN_RSD_TDR became the omni policy of record and F19 was superseded
+  (REPORT.md status; CHARTER.md section 6, 2026-11-09 23:08 and 2026-11-10 00:56 entries). SUPERSEDED 2026-11-14
+  by the rough-terrain pairing (c1, C1S, SH_RT); TDR stays a live stage as c1''s resume point, and the student and
+  stand-net files are kept (policy/manifest.yaml superseded: RSD).'
+plant: A15+B
+aliases: []
+records:
+- REPORT.md
+- CHARTER.md
+- BAKE_PLAN.md
+- STAND_REPAIR.md
+- results/g1.md
+- results/g2.md
+head:
+  policy: rsd_9_p3b_rodspeed_dr/model_28991.pt
+  why: TDR (T* + 3000 iterations of rod-speed DR), the omni teacher of record 2026-11-09..2026-11-14; superseded
+    as current by c1 but kept as a live stage (c1's resume point); its student c31000 (rsd_10_student/) and stand
+    nets (rsd_stand_net/) are superseded, files kept

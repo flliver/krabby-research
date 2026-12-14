@@ -224,3 +224,11 @@ The student keeps all of c1's ledge_down gain and gives back about a third of it
 9. **Housekeeping.**
    - Reconcile `readout.g_line`'s `and not le_noise` clause with the frozen rule text before reuse [11 06:50].
    - The heading-drift note at 33000 (73 fwd holds) is not investigated [11 08:15].
+
+## Don't repeat (added 2026-12-14)
+
+Added when the experiment records were brought in line with CONTRIBUTING.md; drawn from the records cited, no new analysis.
+
+- Don't run the long rough-terrain fine-tune for gains: RT_s19 at +5999 iterations was NOT ACCEPTED (G FAIL, only slopes gained and ledge_down regressed; R FAIL on 4 tracking lines), while the early c1 (+509) passed G on fresh seeds (REPORT.md §1 items 2–3).
+- Don't treat c1 as a recipe: it is one seed and one checkpoint, seed 20 never gained on both kinds, and a seed-2 replicate is the stated follow-up (REPORT.md §5 "One seed, one checkpoint", §7 item 5).
+- Don't cut the flat and field retention tiles to 0.15 each: the yaw drop appeared within about 400 iterations and the mix is its likely cause (supported, not proven); the follow-up is an env-only arm with flat + field ≈ 0.4 (REPORT.md §5 "Yaw at its R floor", §7 item 3).

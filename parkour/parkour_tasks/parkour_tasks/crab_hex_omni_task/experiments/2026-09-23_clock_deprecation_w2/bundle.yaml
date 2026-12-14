@@ -1,0 +1,19 @@
+campaign: 2026-09-23_clock_deprecation_w2
+era: B
+dates: 2026-09-23..
+question: 'Wave 2: does a hard clock cut (clock rewards to ε 0.001, clock observation zeroed) on the mature c6 policy,
+  run for 4000 further iterations with no new command category, make the gait less rigid against the same iterations
+  with the clock held (twin X0x)?'
+verdict: ADOPTED 2026-09-25 — candidate W baked as the omni phase-1 head of record (user overruled the driver's
+  D05 move_turn floor REJECT; formation-seed-2 confirm waived). SUPERSEDED 2026-10-06 by the side-first B head (2026-10-01_ppo_construction
+  row).
+plant: A15+B
+aliases: []
+records:
+- CHARTER.md
+- REPORT.md
+- MOVE_TURN_MECHANISM.md
+- WAVE2_METRICS.md
+head:
+  none: 'W (5_c6x_clockfree/model_11995.pt) was baked 2026-09-25 but superseded 2026-10-06; its files left policy/
+    (policy/manifest.yaml superseded: W holds the source runs, sha256 and the last commit that has them)'

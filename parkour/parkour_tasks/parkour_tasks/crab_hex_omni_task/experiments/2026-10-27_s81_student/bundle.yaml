@@ -1,0 +1,13 @@
+campaign: 2026-10-27_s81_student
+era: B
+dates: "2026-10-27..2026-10-28"
+question: Does the omni depth student, distilled from T* with F19's recipe, train and hold up against T* on the new
+  M_ZED_S2_E1 rig (ZED 2i + three SEN0581), and does it use the cameras (zero-depth control)?
+verdict: 'Closed 2026-10-28: no regression PASS (3 of 3 checkpoints, window 0.897 vs line 0.808, suite floors PASS);
+  camera use not detectable (window rig - zero -0.007, SE 0.025), which with this teacher does not show the cameras are
+  unused. (RECORD.md; full records on branch worktree-sen0581-cameras @ 2a3e3c51)'
+plant: not stated in the records
+aliases: []
+records: [RECORD.md]
+head:
+  none: "a 1009-iteration, one-seed test training (trains and holds up, not an F19-grade selection); nothing pushed, checkpoints only in the campaign worktree's parkour/logs"

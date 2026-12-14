@@ -1,0 +1,16 @@
+campaign: 2026-12-11_walk1_speed
+era: B
+dates: "2026-12-11..2026-12-12"
+question: Is there a forward velocity at which the current robot (no depth, no velocity sensor) can take a few steps with
+  the current stand network on a slightly uneven stone driveway (Nick, 2026-12-11)? Eval-only sim sweep of the TDR walker.
+verdict: 'FAILED (last result 2026-12-12). The idealised sweep passed at 0.05-0.10 m/s (0.92 at 0.15), but on sn3''s L1 plant
+  through the fw3 servo the untuned TDR only shuffles a few cm, and a v0.3-boards model moves farther but falls in most
+  30-s walks; a fine-tune against the v0.3 controller is needed (RECORD.md; full records on branch claude/walk1-1d285d
+  @ 85a46a39)'
+plant: A15+B_hw1124 with current-robot stress settings (128.0 kg, rod speed 0.7) for walk1; sn3's L1 plant (159.3 kg,
+  slop) for walk1b
+aliases: []
+records: [RECORD.md]
+head:
+  none: "eval only, no training; the walker evaluated is TDR policy/h19_10_p3c_rodspeed_dr/model_31990.pt (sha256
+    a3b201c1...)"

@@ -1,0 +1,22 @@
+campaign: 2026-10-15_body_cmd
+era: B
+dates: 2026-10-15..2026-10-16
+question: Can the omni walker, retrained from scratch under pure robot-frame velocity commands (vx, vy, wz) with
+  the facing target and its observation removed, turn at a commanded rate across the robot's measured envelope,
+  hold heading on straight commands, and keep the facing lineage's translation and obstacle performance, at ≥ 2
+  of 3 training seeds (PLAN gates 0–7)?
+verdict: 'STOPPED 2026-10-16 (user: "Stop this campaign for now."; resumable; nothing baked, nothing pushed) after
+  the seed-18 pilot walked every direction but never acquired rotation in 9 500 iterations of turning stages; the
+  facing walker S1 behind the body_hold mapper already tracks robot-frame yaw rates (CHARTER.md section 3, 2026-10-16
+  entries, and section 4).'
+plant: A15+B
+aliases: []
+records:
+- CHARTER.md
+- PLAN.md
+- anchor_numbers.md
+- envelope_freeze.md
+- step4_replay.md
+head:
+  none: stopped before any adoption; the seed-18 pilot heads (X04 .. X09) walk but do not turn (CHARTER.md section
+    4)

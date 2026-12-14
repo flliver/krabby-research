@@ -382,3 +382,11 @@ Step 0 (the lit review) and every read (calibration, heads, observe, premise) ra
 
   With no arguments, `sn_eval_rows.sh` runs the identity bridge (S1 as the stand checkpoint, mask 0, `SN_ID_s18`).
   **Play / video:** there is no two-network viewer yet; see option 2.
+
+## Don't repeat (added 2026-12-14)
+
+Added when the experiment records were brought in line with CONTRIBUTING.md; drawn from the records cited, no new analysis.
+
+- Don't key a deployed stand switch on the eval's latched stand slot: it keeps reading TURN after any facing change (7 of the 10 stands in the 2026-10-13 video), a case the eval rows never exercised; key it on an explicit stand command (CHARTER.md §3, 2026-10-13 "Deployment finding"; ../2026-10-13_stand_height/REPORT.md §10, still not built there).
+- Don't read G2's post-settle "taps" as visible tapping: they are mostly sub-millimetre load flicker across the 50 N line, so A-full's G2 failure (1.14 vs 1.0) is a load-flicker difference (CHARTER.md §3, 2026-10-13 entry on what the post-settle taps / steps are physically).
+- Don't count on A-mask for re-steps from a large cam offset: its HOLD cam trim is under-fit and homing comes from re-steps (REPORT.md §10), and in the rod_min table stand-up test it fell 2 / 32 where R fell 0, a re-step the eval never saw (CHARTER.md §3, 2026-10-13 "table stand-up test").

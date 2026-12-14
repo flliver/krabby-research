@@ -1,0 +1,16 @@
+campaign: 2026-11-26_stand_net_robot_test
+era: B
+dates: "2026-11-26..2026-11-26"
+question: A provisional plan to run the measured-leg stand net (model_1500) from the laptop on the real robot, safely, to
+  learn whether the pipeline works on hardware, whether the net leaves a passive floor stand alone, and what limits
+  height changes under load.
+verdict: 'INCONCLUSIVE (plan only). Audited in three passes on 2026-11-26 (13, 13, 5 blocking; pass 3 not re-audited, Nick
+  stopped there); the files record nothing built or run, and later real-robot stand work is under
+  2026-12-09_sn3_real_stand (RECORD.md; PLAN.md and AUDIT.md on branch stand-net-robot-runner @ 496761b8;
+  CARD_runner_A1-A3.md untracked in the main checkout only)'
+plant: A15+B_hw1124 (the 159 kg plant model; the robot had never been weighed)
+aliases: []
+records: [RECORD.md]
+head:
+  none: "a test plan, no training; the net it names is SH_HW1124_FT_s19/model_1500.pt (sha256 57d8e8bb...), a run output
+    outside git"

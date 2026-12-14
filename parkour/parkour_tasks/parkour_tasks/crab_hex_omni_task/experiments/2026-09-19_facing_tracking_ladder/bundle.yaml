@@ -1,0 +1,23 @@
+campaign: 2026-09-19_facing_tracking_ladder
+era: B
+dates: 2026-09-19..
+question: Every omni head since 1c-004 walks in every commanded world direction but sacrifices facing for translation.
+  Does a ranked ladder of candidate recipes, each screened once at equal compute against the recipe the ladder has
+  already adopted, improve facing AND translation together, and which of the five established mechanisms is the
+  binding one?
+verdict: 'No close recorded in the campaign''s records (last entry: PLAN_AMENDMENTS.md item 40, 2026-09-22: D13
+  C1e clear REJECT against C1d, awaiting the user''s confirm/overrule). Along the way: D05 C1 and D06 C1b REJECT
+  by their stage floors and a user pause on 2026-09-19 (CHARTER.md log); C1d adopted with D12 overruled and the
+  scope narrowed to the C1 question on 2026-09-22 (PLAN_AMENDMENTS.md items 38-39).'
+plant: A15+B
+aliases: []
+records:
+- CHARTER.md
+- PLAN_AMENDMENTS.md
+- REPORT.md
+- CHANGELOG.md
+- PLAN_2026-09-21_per_category_eval.md
+- ledger.json
+head:
+  none: no checkpoint baked; C1d (X08) was adopted inside the ladder only, and the screen heads stay under parkour/logs
+    (the tracked heads.json lists the 2026-09-19 runs)

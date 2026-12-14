@@ -1,0 +1,24 @@
+campaign: 2026-10-01_ppo_construction
+era: B
+dates: 2026-10-01..2026-10-06
+question: Do PPO-construction changes (a bounded mean, a gradient-passing σ, lower entropy; arm B adds action_rate
+  0) let a network trained on both lateral directions form the direction-flipped rod stroke (FAST side walking)
+  without breaking the one-direction gait -- and (CHARTER 11-13) does that side gait survive the phase-1 chain (FB6k,
+  P1-B6, side-first)?
+verdict: 'BAKED 2026-10-06 — the side-first B recipe (FB6k → P1 c4 → c5 → c6 → c6x) is the omni phase-1 recipe of
+  record; head = SF__B_rest_s18 (seeds 16/17/18 all FAST/FAST; s18 chosen by the pre-stated rule). C0 side-first
+  control n=1 (s17/s18 cancelled by the user). Record: REPORT.md section Close (2026-10-06). SUPERSEDED 2026-10-24
+  by the F19 lineage (f19_1_s1 .. f19_8_p3b_payload180), user decision in experiments/2026-10-16_task4_pipeline;
+  the seed-18 stage files stay in policy/ (policy/manifest.yaml superseded: S1_s18).'
+plant: A15+B
+aliases: []
+records:
+- CHARTER.md
+- REPORT.md
+- CHANGELOG.md
+- sf/sfB_read.md
+- state.json
+head:
+  policy: 5_c6x_clockfree/model_14995.pt
+  why: 'SF__B_rest_s18 c6x model_14995, the omni phase-1 head baked 2026-10-06 (stages 1_fb6k .. 4_c6 beside it);
+    superseded-but-kept: part of the seed-18 lineage S1_s18, superseded 2026-10-24 by F19, its files stay in policy/'

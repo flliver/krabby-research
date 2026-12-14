@@ -1,0 +1,14 @@
+campaign: 2026-11-24_stand_retrain
+era: B
+dates: "2026-11-24..2026-11-24"
+question: Can the sim leg be brought in line with the 2026-11-24 robot measurements as a new plant, and does the
+  stand net of record (SH_RT) fine-tune on it to match its teacher?
+verdict: 'Worked, 2026-11-24: opt-in plant A15+B_hw1124 (refit v4) reproduces the ruler poses and belly-contact
+  facts, and the 1500-iteration force-free fine-tune SH_HW1124_FT_s19 matches R_h on it (reached / homed / fell
+  0.856 / 0.801 / 0); a kinematic reference only, not a robot net (six-foot statics need 493-692 N per rod vs a ~500 N rating)
+  (RECORD.md; full records on branch robot-stand-network-retrain @ 0809db28)'
+plant: A15+B_hw1124
+aliases: []
+records: [RECORD.md]
+head:
+  none: "not baked; the fine-tune checkpoint SH_HW1124_FT_s19 model_1500.pt is in the main checkout's parkour/outputs/omni_plan/stand_height_stand1/runs/ and the records live on branch robot-stand-network-retrain, not on main"

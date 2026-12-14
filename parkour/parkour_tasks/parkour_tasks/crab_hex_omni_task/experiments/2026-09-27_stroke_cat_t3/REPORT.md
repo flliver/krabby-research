@@ -112,3 +112,10 @@ Driver: `parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/tool
 
 >>> ENTRY X02:t3
 
+## Don't repeat (added 2026-12-14)
+
+Added when the experiment records were brought in line with CONTRIBUTING.md; drawn from the records cited, no new analysis.
+
+- Don't use the stroke reward again to lengthen omni side strides: three dose regimes in two settings (W fine-tune, t3 formation) all failed, and at matched speed the stroke term pays less for longer side strides, about half of that through the slip gate (../2026-09-27_stroke_cat_W/CLOSE.md, "What the line has now tested", "Mechanism" and "For the user" item 1).
+- Try instead: test the premise of why omni side walking is slow and short, starting with the zero-GPU speed-matched comparison with the sideways head; the candidate levers are the side speed command range and tracking economy, the slip gate / stance definition on side, and the curriculum (../2026-09-27_stroke_cat_W/CLOSE.md, "For the user" item 2).
+- Don't read a dose smoke on the raw per-category r: the t3 smoke's raw side r (4.61) was a one-iteration telemetry spike; use a dwell-weighted or spike-robust r (../2026-09-27_stroke_cat_W/CLOSE.md, "Process notes"; WINDOW0_t3.md, "Dose smoke").

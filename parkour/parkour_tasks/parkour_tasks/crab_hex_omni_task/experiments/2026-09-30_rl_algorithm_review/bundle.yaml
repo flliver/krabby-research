@@ -1,0 +1,19 @@
+campaign: 2026-09-30_rl_algorithm_review
+era: B
+dates: 2026-09-30..2026-09-30
+question: 'Is PPO, or its hyper-parameters, limiting Krabby: is another RL algorithm family worth testing, and which
+  parts of the PPO construction deserve a controlled test? (CPU-only review of 602 PPO runs plus the literature
+  review.)'
+verdict: 'Decision report 2026-09-30, CPU-only (nothing launched, trained or baked): keep PPO, no other algorithm
+  family is worth testing now; the construction around PPO (unbounded mean behind the executed clip, σ behind a
+  zero-gradient clamp, per-minibatch KL rule) is broken and gets one pre-registered bundled test (REPORT.md section
+  1 Verdict and section 9).'
+plant: A15+B
+aliases: []
+records:
+- REPORT.md
+- DOSSIER.md
+- artifacts/decision/REPORT_draft1.md
+- artifacts/decision/check.json
+head:
+  none: 'a CPU-only review: no checkpoint was trained or baked (REPORT.md: nothing here launches a run)'

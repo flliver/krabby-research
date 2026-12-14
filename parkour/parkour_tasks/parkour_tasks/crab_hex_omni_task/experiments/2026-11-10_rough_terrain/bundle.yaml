@@ -1,0 +1,24 @@
+campaign: 2026-11-10_rough_terrain
+era: B
+dates: 2026-11-10..2026-11-15
+question: Can a blind fine-tune of TDR on a traversable rough-terrain mix (slopes, hills, ledges and steps, potholes,
+  gravel and rubble; no walls; rod-speed DR kept) gain on at least k = 2 gated terrain kinds without regressing
+  any (gate G) while retaining completion, tracking and turning (gate R), and carry through to a depth student and
+  re-paired stand nets?
+verdict: 'BAKED 2026-11-14 (user: "Yes, bake", 23:25; done 2026-11-15 01:50 in local commit B): the full run was
+  NOT ACCEPTED, but the early checkpoint c1 (+509 iterations) passed G on fresh seeds and was taken forward by a
+  disclosed overrule of R tracking; c1, its student C1S and SH/SN_RT are the omni policy of record (REPORT.md status
+  and section 1; CHARTER.md 2026-11-15 01:50 BAKE DONE). Current in policy/manifest.yaml (current: rt_11_p3b_rough).'
+plant: A15+B
+aliases: []
+records:
+- REPORT.md
+- CHARTER.md
+- PLAN.md
+- BAKE_PLAN.md
+- short_arm/ARM.md
+- p2/P2.md
+head:
+  policy: rt_11_p3b_rough/model_29500.pt
+  why: 'c1 = RT_s19 model_29500, the current omni teacher and shipping head (current: rt_11_p3b_rough); its student
+    C1S is bundled as ONNX exports in rt_12_student/, and SH_RT / SN_RT in rt_stand_net/'

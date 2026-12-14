@@ -1,0 +1,14 @@
+campaign: 2026-10-26_sen0581_cameras
+era: B
+dates: "2026-10-26..2026-10-27"
+question: Where and at what angle should four SEN0581 depth cameras go on the omni robot (Nick's spots between the
+  rear legs and below the centre hip), and could a low camera hit the floor? Built a default-off SEN0581 sensor
+  model, then ranked mounts on visibility, clearance and floor strike and by a learned terrain-reconstruction probe.
+verdict: 'STOP-C recommendation 2026-10-27: S2 belly-edge side cameras + E1 end cameras (E1 vs E2 conditional on the
+  benched far limit) + BINN 1; S3 fallback, S4 not recommended as built; the learned probe did not separate the
+  finalists. (RECORD.md; full records on branch worktree-sen0581-cameras @ 2a3e3c51)'
+plant: A15+B
+aliases: []
+records: [RECORD.md]
+head:
+  none: "a camera placement and sensor-model study; it trained no policy (the Phase C nets are terrain-reconstruction probes)"

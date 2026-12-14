@@ -1,0 +1,19 @@
+campaign: 2026-09-27_stroke_cat_W
+era: B
+dates: 2026-09-27..2026-09-28
+question: On W (the clock-free omni head of record), does a per-category loaded stance-stroke income (each category
+  dosed to 10 % of its own tracking income) land its dose, lengthen side/diag steps beyond band, and clear every
+  block and guard against the reused baseline B, for a further 4000 iterations forked from W?
+verdict: 'CLOSED 2026-09-28: both gates (W and t3) FAIL and nothing is adopted; the knob KRABBY_OMNI_STROKE_CAT_W
+  stays in the tree default-off (CLOSE.md).'
+plant: A15+B
+aliases: []
+records:
+- CLOSE.md
+- GATE_W.md
+- CHARTER.md
+- WINDOW0.md
+- REPORT.md
+- CHANGELOG.md
+head:
+  none: both gates failed and nothing was adopted; no checkpoint baked

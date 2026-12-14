@@ -1,0 +1,20 @@
+campaign: 2026-09-26_stroke_posture
+era: B
+dates: 2026-09-25..2026-09-26
+question: 'A screen of one extra omni phase-1 stage after the head of record W: is the replaced (per-foot stance-stroke)
+  stride term alive and command-general, and does stroke income (arm S) or re-centring (arm P) lengthen omni side
+  steps?'
+verdict: 'DONE 2026-09-26 (SA6 close): the replaced stride term is alive and command-general, but neither lever
+  lengthened side steps at the planned doses in 4000 iterations from W; S (D05) and P (D06) were both clear REJECTs
+  (CLOSE.md).'
+plant: A15+B
+aliases: []
+records:
+- CLOSE.md
+- CHARTER.md
+- REPORT.md
+- SA0_DECISIONS.md
+- REPLAY_GATE.md
+- CHANGELOG.md
+head:
+  none: both arms rejected; nothing adopted, the knobs stay in the tree default-off (CLOSE.md)

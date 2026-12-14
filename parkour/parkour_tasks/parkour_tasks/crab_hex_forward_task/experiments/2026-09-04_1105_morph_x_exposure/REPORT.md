@@ -353,3 +353,10 @@ Reporting contract: blocks terminated by `>>> ENTRY <marker>` markers.
 A15+B has the stronger two-seed envelope on every obstacle column and the best gait scores; B is the simpler hardware change (re-hinge only) and still 2–3× better than golden. A15 (shims only, one seed) is competitive on the flat canary but 0.16–0.28 behind on obstacles.
 >>> ENTRY campaign complete
 
+## Don't repeat (added 2026-12-14)
+
+Added when the experiment records were brought in line with CONTRIBUTING.md; drawn from the records cited, no new analysis.
+
+- Don't expect the walking-slot formation config (STAND_FRAC 0.2) to help the golden plant: it is not a free improvement there (canary 0.46, 54 nose-down falls) though it turned the wider plants around (CHANGELOG.md, "2026-09-04 15:50" and "2026-09-05 10:23 — P1 COMPLETE").
+- Don't arm the PLAN H mid-segment live backstop (flat failure share > control + 0.10) on from-scratch formation arms: it aborted A10 on a noisy 2.5k formation-phase share against an unstable golden control, and was removed, keeping only the soundness smoke (CHANGELOG.md, "2026-09-04 19:35").
+- Don't judge a wide plant's 40-s / 10-s-hold formation from one seed at 5k: on seed 2 both B and A15+B landed in the backward-pitch basin, and the stage-2 obstacle window repaired it (B 0.29→0.69, A15+B 0.33→0.95); 40-s episodes are usable only with the promotion fractions scaled by 20/40 (REPORT.md, "CAMPAIGN COMPLETE", "Longer episodes judged").

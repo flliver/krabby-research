@@ -1,0 +1,19 @@
+campaign: 2026-11-06_dr_stress_sweep
+era: B
+dates: 2026-11-06..2026-11-07
+question: Is the F19 depth student, frozen, robust to each plausible sim-to-real discrepancy that F19's DR does
+  not cover? One plant or sensor parameter is moved at a time, beyond its plausible band, against the Task 4 stability
+  lines (rung 1 of the DR review).
+verdict: 'COMPLETE 2026-11-07, eval only; nothing adopted, baked or pushed (REPORT.md status and section 1): one
+  FRAGILE term, rod speed under 90 kg (×0.7 fails both seeds, and T* fails the same cells), so rod-speed DR U(0.6,
+  1.35) is recommended for teacher training; every other banded term is ROBUST.'
+plant: A15+B
+aliases: []
+records:
+- REPORT.md
+- CHARTER.md
+- results/table.md
+- results/teacher.md
+- results/table.json
+head:
+  none: an eval-only sweep of the frozen F19 student (model_28000) with a T* follow-up; nothing was trained

@@ -1,0 +1,21 @@
+campaign: 2026-09-22_gait_motion_quality
+era: B
+dates: 2026-09-23..
+question: The user reports extra motion in the gait across all modes (at stand the legs cycle whether or not motion
+  is needed). Does each lever of a fine-tune ladder on X08:c6 make the incumbent quieter (block Q BETTER) without
+  costing facing, translation, speed, slip or survival?
+verdict: 'No close recorded in the campaign''s records (last entry: ANALYSIS_M1_saturation.md, 2026-09-23): D05
+  M1 (the σ reset) was a clear REJECT, the ladder parked at await_user:M2, and the user chose "stop and rethink
+  σ" and asked for an M1 fine-tune plan (CHANGELOG.md 2026-09-23 05:18; ANALYSIS_M1_saturation.md).'
+plant: A15+B
+aliases: []
+records:
+- CHARTER.md
+- ANALYSIS_M1_saturation.md
+- REPORT.md
+- CHANGELOG.md
+- REPLAY_GATE.md
+- state.json
+head:
+  none: 'nothing adopted: M1 (X03, a fork of X08:c6) was rejected and the ladder parked before M2 ran; no checkpoint
+    baked'

@@ -1,0 +1,13 @@
+campaign: 2026-11-24_leg_geometry_fit
+era: B
+dates: "2026-11-24..2026-11-24"
+question: What are the real front-left leg's hip and knee angle maps against hall counts, fitted to the
+  2026-11-24 ruler poses and belly-contact facts, so the sim leg can match the hardware?
+verdict: 'Inconclusive, 2026-11-24: a provisional numpy fit (RMS 1.35 in per coordinate) on the CAD femur pivot,
+  superseded the same day by the refits in 2026-11-24_stand_retrain once the pivot was measured above the belly
+  (RECORD.md; full records on branch robot-stand-network-retrain @ 0809db28)'
+plant: not a sim plant run; a numpy fit on the repo's CAD body and leg dimensions (the source of A15+B_hw1124 plant v1, 70555412)
+aliases: []
+records: [RECORD.md]
+head:
+  none: "no checkpoint: a geometry fit only; fitted_leg.py and fit_results.json live on branch robot-stand-network-retrain, not on main"
