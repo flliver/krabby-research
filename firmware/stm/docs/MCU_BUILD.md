@@ -9,11 +9,12 @@ Produce **`krabby_leg_app.elf`** for STM32G474 leg boards: the merged leg firmwa
 | Item | Notes |
 |------|--------|
 | **CMake** | ≥ 3.22 (same as `firmware/Makefile`) |
+| **Ninja** | on **`PATH`** (Debian/Ubuntu: `ninja-build`); `stm-build` configures with `-G Ninja` |
 | **ARM GNU toolchain** | `arm-none-eabi-gcc`, `arm-none-eabi-g++`, `arm-none-eabi-objcopy` on **`PATH`**, plus newlib (the link uses `--specs=nano.specs`; Debian/Ubuntu: `libnewlib-arm-none-eabi`) |
 | **Repo paths** | `firmware/stm/cubemx/` present (linker, startup, HAL sources) |
 | **Generated DBC C** | `firmware/stm/dbc/generated/` — run `make -C firmware stm-dbc` if missing |
 
-Ninja is **not** required for `make -C firmware stm-build` (default CMake generator is fine). The bootloader build (`firmware/stm/bootloader/README.md`) uses Ninja.
+`make -C firmware stm-build` pins the **Ninja** generator. The generator decides the order of objects on the link line, so a Unix Makefiles build of the same source gives the same code at different addresses and a different `.bin`/`.srec` hash. Ninja reproduces the exported and bench-flashed images byte for byte. If `firmware/build/stm-leg` was configured earlier with another generator, delete it first. The bootloader build (`firmware/stm/bootloader/README.md`) uses Ninja too.
 
 Reference firmware was audited with **ST GNU 14.3.1+st.2**; the merged image was built here with Ubuntu's **GCC 13.2.1** (`gcc-arm-none-eabi` + `libnewlib-arm-none-eabi`). Other recent **arm-none-eabi** GCC 12–14 builds are usually fine.
 
@@ -23,7 +24,7 @@ Reference firmware was audited with **ST GNU 14.3.1+st.2**; the merged image was
 
 ```bash
 sudo apt update
-sudo apt install gcc-arm-none-eabi binutils-arm-none-eabi libnewlib-arm-none-eabi
+sudo apt install gcc-arm-none-eabi binutils-arm-none-eabi libnewlib-arm-none-eabi ninja-build
 arm-none-eabi-gcc --version
 ```
 
@@ -32,7 +33,7 @@ Distro packages are often older; for parity with the reference audit, use the [S
 ### macOS
 
 ```bash
-brew install arm-none-eabi-gcc
+brew install arm-none-eabi-gcc ninja
 arm-none-eabi-gcc --version
 ```
 

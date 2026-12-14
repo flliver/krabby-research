@@ -90,9 +90,12 @@ endif
 
 # MCU leg firmware (KRABBY_STM_BUILD_FIRMWARE=ON). App link base must stay aligned with
 # OpenBLT layout in firmware/stm/bootloader/ (see firmware/stm/docs/FLASH.md).
+# Ninja is pinned: the generator sets the link order, so a Unix Makefiles build gives the
+# same code at different addresses. The released and bench-flashed images are Ninja builds.
+# A build dir configured earlier with another generator must be deleted first.
 stm-build:
 ifdef ARM_NONE_EABI_GCC
-	$(CMAKE) -S "$(STM_SRC_DIR)" -B "$(STM_FW_BUILD)" -DKRABBY_STM_BUILD_FIRMWARE=ON \
+	$(CMAKE) -S "$(STM_SRC_DIR)" -B "$(STM_FW_BUILD)" -G Ninja -DKRABBY_STM_BUILD_FIRMWARE=ON \
 		-DCMAKE_TOOLCHAIN_FILE="$(STM_SRC_DIR)/cmake/gcc-arm-none-eabi.cmake" \
 		-DKRABBY_HW_FIRMWARE="$(KRABBY_HW_FIRMWARE)"
 	$(CMAKE) --build "$(STM_FW_BUILD)" --target krabby_leg_app
