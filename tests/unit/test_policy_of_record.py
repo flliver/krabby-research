@@ -57,7 +57,7 @@ def _tracked() -> set[str]:
 def test_manifest_and_files_are_consistent():
     tool = _tool()
     m = tool.load_manifest()
-    assert m["task"] == "crab_hex_forward_task" and m["plant"] == "A15+B"
+    assert m["task"] == "crab_hex_forward_task" and m["plant"] == "A15+B_350lb"
     problems = tool.check(m)
     assert not problems, problems
 

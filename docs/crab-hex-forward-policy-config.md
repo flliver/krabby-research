@@ -135,7 +135,9 @@ From **`krabby-research/parkour`**:
 
 ```bash
 export PYTHONPATH="$(pwd)/parkour_tasks:${PYTHONPATH}"
-# No plant variable needed for the main plant (assets/crab.usda, A15+B). Do NOT export KRABBY_HEX_USD_PATH.
+# The main plant (assets/crab.usda, A15+B) needs no plant variable, but since 2026-11-16 it has a 194 lb body: the forward
+# policy of record was trained on the 350 lb body, so replay or extend it with KRABBY_PLANT=A15+B_350lb (--plant A15+B_350lb).
+# Do NOT export KRABBY_HEX_USD_PATH.
 
 # Tests (from krabby-research root; runtime smokes skip unless RUN_CRAB_HEX_RUNTIME_SMOKE=1)
 cd /absolute/path/to/krabby-research
@@ -145,7 +147,7 @@ RUN_CRAB_HEX_RUNTIME_SMOKE=1 /path/to/IsaacLab/isaaclab.sh -p -m pytest tests/in
 RUN_CRAB_HEX_CFG_IDENTITY=1 python -m pytest tests/integration/test_crab_hex_phase_configs.py -v
 
 # Paradigm phases (pipeline of record: 1a -> 2a -> 2b -> 2c -> 3a), one preset per phase.
-# KRABBY_PLANT=A15+B is optional here (it is the default).
+# KRABBY_PLANT=A15+B is optional here (it is the default, 194 lb); the shipped lineage ran on KRABBY_PLANT=A15+B_350lb.
 KRABBY_PHASE=1a python scripts/rsl_rl/train.py --task Isaac-Crab-Hex-Flat-Walk-v0 --headless --num_envs 256 --seed 3 --max_iterations 5000
 KRABBY_PHASE=2a python scripts/rsl_rl/train.py --task Isaac-Crab-Hex-Teacher-v0 --headless --num_envs 256 --seed 3 --max_iterations 5000 --resume --checkpoint <1a head>
 KRABBY_PHASE=3a python scripts/rsl_rl/train.py --task Isaac-Crab-Hex-Student-v0 --headless --num_envs 192 --seed 3 --max_iterations 5000 --resume --checkpoint <2c head>
