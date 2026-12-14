@@ -17,3 +17,4 @@ records:
 - CHANGELOG.md
 head:
   none: both gates failed and nothing was adopted; no checkpoint baked
+paths_note: false

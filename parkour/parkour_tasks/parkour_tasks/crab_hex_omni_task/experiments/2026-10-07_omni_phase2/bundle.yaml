@@ -21,3 +21,4 @@ head:
   policy: 6_p2a_field/model_19994.pt
   why: 'P2__S1_s18 (S1 s18), the omni phase-2 head of record baked 2026-10-08; superseded-but-kept: superseded 2026-10-24
     by the F19 lineage, the file stays in policy/ (the Task 4 lock pins it)'
+paths_note: false

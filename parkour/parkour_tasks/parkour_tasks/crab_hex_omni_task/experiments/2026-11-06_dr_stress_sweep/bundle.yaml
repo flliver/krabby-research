@@ -17,3 +17,4 @@ records:
 - results/table.json
 head:
   none: an eval-only sweep of the frozen F19 student (model_28000) with a T* follow-up; nothing was trained
+paths_note: false

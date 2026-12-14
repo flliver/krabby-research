@@ -11,3 +11,4 @@ aliases: []
 records: [RECORD.md]
 head:
   none: "a 1009-iteration, one-seed test training (trains and holds up, not an F19-grade selection); nothing pushed, checkpoints only in the campaign worktree's parkour/logs"
+paths_note: false

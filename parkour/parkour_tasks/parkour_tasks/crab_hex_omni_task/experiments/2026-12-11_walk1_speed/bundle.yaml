@@ -14,3 +14,4 @@ records: [RECORD.md]
 head:
   none: "eval only, no training; the walker evaluated is TDR policy/h19_10_p3c_rodspeed_dr/model_31990.pt (sha256
     a3b201c1...)"
+paths_note: false

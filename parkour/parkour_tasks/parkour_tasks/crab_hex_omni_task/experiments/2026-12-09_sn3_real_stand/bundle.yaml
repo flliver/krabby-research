@@ -15,3 +15,4 @@ head:
   none: "the student train_v2/model_200.pt (sha256 cf12c0fd...) is a run output outside git; its ONNX export is in
     exports/step5/ on branch robot-stand-network-retrain-real-r11, and the robot ran export d7bc9ce7
     (sn3-step5-exports-20261210)"
+paths_note: false

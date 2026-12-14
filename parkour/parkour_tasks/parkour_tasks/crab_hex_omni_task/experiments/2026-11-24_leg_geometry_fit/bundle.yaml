@@ -11,3 +11,4 @@ aliases: []
 records: [RECORD.md]
 head:
   none: "no checkpoint: a geometry fit only; fitted_leg.py and fit_results.json live on branch robot-stand-network-retrain, not on main"
+paths_note: false

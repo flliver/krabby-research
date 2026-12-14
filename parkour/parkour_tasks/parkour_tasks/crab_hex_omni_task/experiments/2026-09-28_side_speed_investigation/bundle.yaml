@@ -14,3 +14,4 @@ records:
 - CPU1_lineage.txt
 head:
   none: read-only investigation; nothing was trained
+paths_note: false

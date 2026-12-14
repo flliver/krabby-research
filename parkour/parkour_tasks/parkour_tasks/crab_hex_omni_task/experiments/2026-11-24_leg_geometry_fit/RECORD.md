@@ -40,8 +40,9 @@ Recorded on main 2026-12-14. The experiment's full tree is not on main; it is on
   - The knee-0 hip sweep did NOT reproduce the belly contact: the folded tibia met another link first.
   - The laptop's DATA p1 then put the femur pivot ABOVE the belly, not 3.25 in below it. The CHARTER puts the
     difference at 5.75 in higher. Its entry for plant v1 ends "Superseded by the measured pivot".
-  - The README marks the fit "provisional", with pose A suspect and the hip near dead centre above about 1000
-    counts.
+  - `docs/leg-geometry-measurements-2026-11-24.md` on the branch marks the measurements "provisional" and pose A
+    suspect; the fit's README warns it is not a reviewed library, especially above about 1000 hip counts, where the hip
+    linkage is near dead centre.
 - **What it means:** this was the first step toward plant `A15+B_hw1124`. The femur-mounted knee and the
   5.33 counts/mm scale carried forward. The fitted linkage numbers and the CAD pivot did not. Use refit v4 instead
   (`2026-11-24_stand_retrain/results/refit_leg_v4.json`). Its ranges are hip -42.3 to +67.9 deg and knee interior

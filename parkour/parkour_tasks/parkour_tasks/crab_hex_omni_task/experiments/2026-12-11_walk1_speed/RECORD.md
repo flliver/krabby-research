@@ -35,13 +35,15 @@ Recorded on main 2026-12-14. The experiment's full tree is not on main; it is on
   - Tables: `results/walk1_table.{md,json}`, `results/walk1b_*`; run outputs under `parkour/outputs/omni_plan/walk1/` and
     `walk1b*/` in the main checkout (git-ignored).
 - **How we know:** the success rule fixed in CHARTER.md before any sweep (no fall, dx >= 0.3 m, standing at the end; walk1b's
-  rule in REPORT.md adds no belly-table contact after hand-in), the distance and fall columns of the walk1b tables, and every run's asserts passing (the
-  run json's `all_asserts_pass`; walk1b's K1 gate reproduced sn3's eval).
+  rule in REPORT.md adds no belly-table contact after hand-in), the distance and fall columns of the walk1b tables, and the run jsons' `all_asserts_pass`: true for every run except
+  walk1b's full arm-S run, whose json records an `enc_from_obs` FAIL (3.68 counts against the 3-count line). walk1b's K1 gate
+  reproduced sn3's eval.
 - **Corrections in the records:** `KRABBY_STRESS_VXY_ZERO` alone does not hide velocity from TDR (2 x true velocity also
   reaches it at obs cols 197-199), so this run zeroed those too; any earlier "no velocity sensor" result that used only the
   knob on a 75-prop teacher is affected. walk1b's failure text was corrected 2026-12-12 from the logs: belly contacts start
-  mostly at sn3's hand-back, none in TDR's opening 3 s (not "while TDR rocks"). The full S run's `enc_from_obs` line was
-  changed post hoc (recorded in REPORT.md).
+  mostly at sn3's hand-back, none in TDR's opening 3 s (not "while TDR rocks"). The `enc_from_obs` line was
+  relaxed post hoc to the 6-count skip zone for arm D only; arm S's json keeps its FAIL on the old line (REPORT.md, "One
+  post-hoc change").
 - **What it means:** the REPORT's answer is that the v0.3 boards remove the controller limits, but this untuned TDR is not a
   stable walker on the soft-leg, 159-kg, sn3-pose plant; swapping the boards alone gives no robot walk, and a fine-tune is
   still needed. The hip rod forces, not balance, are the likely limit on the real robot.

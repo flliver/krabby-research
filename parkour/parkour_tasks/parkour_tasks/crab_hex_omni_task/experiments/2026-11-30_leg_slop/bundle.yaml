@@ -12,3 +12,4 @@ aliases: []
 records: [RECORD.md]
 head:
   none: "no checkpoint: zero-shot sweep of the H19 SH and R_h only (D3 = A, no training); records live on branch robot-stand-network-retrain-leg-slop, not on main"
+paths_note: false

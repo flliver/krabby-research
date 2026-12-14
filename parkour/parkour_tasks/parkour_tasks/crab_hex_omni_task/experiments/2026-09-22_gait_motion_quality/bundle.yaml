@@ -19,3 +19,4 @@ records:
 head:
   none: 'nothing adopted: M1 (X03, a fork of X08:c6) was rejected and the ladder parked before M2 ran; no checkpoint
     baked'
+paths_note: false

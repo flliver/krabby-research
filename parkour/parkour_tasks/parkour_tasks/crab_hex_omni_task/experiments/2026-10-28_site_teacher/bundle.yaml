@@ -12,3 +12,4 @@ aliases: []
 records: [RECORD.md]
 head:
   none: "not accepted; the seed-A p3b model_28992.pt is not a head (T* F19 p3b model_25992 stays the comparison teacher)"
+paths_note: false

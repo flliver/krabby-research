@@ -12,3 +12,4 @@ aliases: []
 records: [RECORD.md]
 head:
   none: "a camera placement and sensor-model study; it trained no policy (the Phase C nets are terrain-reconstruction probes)"
+paths_note: false

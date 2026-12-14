@@ -12,3 +12,4 @@ aliases: []
 records: [RECORD.md]
 head:
   none: "not baked; the fine-tune checkpoint SH_HW1124_FT_s19 model_1500.pt is in the main checkout's parkour/outputs/omni_plan/stand_height_stand1/runs/ and the records live on branch robot-stand-network-retrain, not on main"
+paths_note: false

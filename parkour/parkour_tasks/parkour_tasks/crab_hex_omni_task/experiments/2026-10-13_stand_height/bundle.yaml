@@ -22,3 +22,4 @@ head:
   policy: stand_net/model_5000.pt
   why: SH_T17 model_5000, the stand network of record 2026-10-15..2026-10-24 (beside S1 s18); superseded-but-kept
     (the Task 4 lock pins it); seeds SH_T16 / SH_T18 not bundled
+paths_note: false

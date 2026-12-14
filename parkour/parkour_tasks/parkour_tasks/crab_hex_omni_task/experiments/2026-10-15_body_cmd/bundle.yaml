@@ -20,3 +20,4 @@ records:
 head:
   none: stopped before any adoption; the seed-18 pilot heads (X04 .. X09) walk but do not turn (CHARTER.md section
     4)
+paths_note: false

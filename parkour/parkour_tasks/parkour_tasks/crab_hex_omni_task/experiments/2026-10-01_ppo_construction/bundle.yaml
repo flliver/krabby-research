@@ -22,3 +22,4 @@ head:
   policy: 5_c6x_clockfree/model_14995.pt
   why: 'SF__B_rest_s18 c6x model_14995, the omni phase-1 head baked 2026-10-06 (stages 1_fb6k .. 4_c6 beside it);
     superseded-but-kept: part of the seed-18 lineage S1_s18, superseded 2026-10-24 by F19, its files stay in policy/'
+paths_note: false

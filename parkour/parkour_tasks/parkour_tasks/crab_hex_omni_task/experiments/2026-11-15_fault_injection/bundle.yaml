@@ -18,3 +18,4 @@ records:
 - results_followup/verdicts.md
 head:
   none: an eval-only fault sweep of C1S (rt_12_student) and c1; nothing was trained
+paths_note: false

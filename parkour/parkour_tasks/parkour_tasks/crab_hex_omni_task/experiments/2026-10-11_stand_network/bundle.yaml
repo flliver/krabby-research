@@ -22,3 +22,4 @@ head:
   policy: stand_net/model_4000.pt
   why: A-mask s17 (SN_Amask_s17 model_4000), the stand network of record 2026-10-13..2026-10-15; superseded-but-kept
     as SH_T17's warm-start ancestor
+paths_note: false

@@ -386,7 +386,9 @@ def index_text() -> str:
         "gait diagrams — in place for era-A campaigns, copied under `evals/` for era-B campaigns whose evals ran in",
         "`parkour/logs/`), the reference RSI banks (`banks:`, tracked at the campaign top level), and **one checkpoint",
         "of record** per campaign under `<campaign>/head/` (sha-verified copy + provenance README). Campaigns that",
-        "never baked a head carry a `none` entry or a pointer to the campaign whose head they used.",
+        "never baked a head carry a `none` entry or a pointer to the campaign whose head they used; a head that lives",
+        "in the task's policy folder is shown as a `../policy/` link. An experiment whose branch has not merged has only",
+        "a `RECORD.md` here, naming the branch and commit that hold its full tree.",
         "",
         "**Forward/sideways lineage:** reference numbers and the shared MDP live in `../../crab_hex_forward_task/` "
         "(`policy/manifest.yaml`, README) and `../../crab_hex_sideways_task/`.",

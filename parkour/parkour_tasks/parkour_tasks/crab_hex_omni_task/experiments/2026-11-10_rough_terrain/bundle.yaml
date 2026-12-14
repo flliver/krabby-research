@@ -22,3 +22,4 @@ head:
   policy: rt_11_p3b_rough/model_29500.pt
   why: 'c1 = RT_s19 model_29500, the current omni teacher and shipping head (current: rt_11_p3b_rough); its student
     C1S is bundled as ONNX exports in rt_12_student/, and SH_RT / SN_RT in rt_stand_net/'
+paths_note: false

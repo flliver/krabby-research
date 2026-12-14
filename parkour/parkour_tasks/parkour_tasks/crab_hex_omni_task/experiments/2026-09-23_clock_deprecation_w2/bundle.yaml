@@ -17,3 +17,4 @@ records:
 head:
   none: 'W (5_c6x_clockfree/model_11995.pt) was baked 2026-09-25 but superseded 2026-10-06; its files left policy/
     (policy/manifest.yaml superseded: W holds the source runs, sha256 and the last commit that has them)'
+paths_note: false

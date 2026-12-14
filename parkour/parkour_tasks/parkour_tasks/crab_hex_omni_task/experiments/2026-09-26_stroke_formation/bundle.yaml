@@ -16,3 +16,4 @@ records:
 - state.json
 head:
   none: Stage 1 t3 screens only (B_f, S_f, P_f at seeds 3 and 2); the stop rule ended the campaign without a bake
+paths_note: false

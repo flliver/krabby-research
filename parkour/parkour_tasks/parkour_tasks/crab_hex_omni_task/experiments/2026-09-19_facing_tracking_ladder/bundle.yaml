@@ -21,3 +21,4 @@ records:
 head:
   none: no checkpoint baked; C1d (X08) was adopted inside the ladder only, and the screen heads stay under parkour/logs
     (the tracked heads.json lists the 2026-09-19 runs)
+paths_note: false

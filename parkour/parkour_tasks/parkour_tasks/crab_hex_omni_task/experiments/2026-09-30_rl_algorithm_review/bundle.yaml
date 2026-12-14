@@ -17,3 +17,4 @@ records:
 - artifacts/decision/check.json
 head:
   none: 'a CPU-only review: no checkpoint was trained or baked (REPORT.md: nothing here launches a run)'
+paths_note: false

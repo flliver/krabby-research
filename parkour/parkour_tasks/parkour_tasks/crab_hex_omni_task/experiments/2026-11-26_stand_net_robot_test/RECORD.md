@@ -8,12 +8,14 @@ files, `CARD_runner_A1-A3.md` included, are untracked in the main checkout on th
 branch. The branch is local only.
 
 - **Outcome:** inconclusive. The files record a provisional plan, its three audit passes and the card for the desktop part
-  (A1-A3); as written they say nothing had been built, run or committed. The plan's execution is not recorded in these
-  files. Later real-robot stand work is recorded under `2026-12-09_sn3_real_stand`.
+  (A1-A3); as written they say nothing had been built, run or committed. The plan's robot stages (B-D) are not recorded as
+  run. The desktop part was built afterwards: `runner/REPORT.md` on branch `stand-net-robot-runner` @ 496761b8 (REQ run1,
+  rounds to 2026-12-02) reports the A1-A3 laptop runner built, A2 passing in both desktop venvs and A3 passing 55 of 55
+  checks, immediate and batched. That subtree was not otherwise used for this record. Later real-robot stand work is recorded under `2026-12-09_sn3_real_stand`.
 - **Question:** run the measured-leg stand net from the laptop on the real robot, safely, and learn whether the
   sense -> net -> command pipeline works on hardware, whether the net on the robot's own sensors leaves a passive stand
   alone on the floor, and what limits height changes under load (force, the firmware position loop, or rod speed).
-- **What ran:** nothing, as of these files. Planned setup:
+- **What ran:** nothing on the robot, as of these files (desktop stages A1-A3: see Outcome). Planned setup:
   - Net (D1): the measured-leg fine-tune `SH_HW1124_FT_s19/model_1500.pt` (sha256 57d8e8bb...), with H19's stand net to
     drop in later. Plant `KRABBY_PLANT=A15+B_hw1124` (with `KRABBY_LEG_GEOMETRY=hw_2026_11_24`,
     `KRABBY_HIP_ACTUATOR=yh8_500`); stand code from `robot-stand-network-retrain` (facts at 67ae0b89; the card bases the
