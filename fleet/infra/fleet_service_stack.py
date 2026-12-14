@@ -482,10 +482,14 @@ class FleetServiceStack(Stack):
         # GitHub's immutable subject format (repos created, renamed or
         # transferred after 2026-07-15) is
         # "repo:OWNER@OWNER-ID/REPO@REPO-ID:<context>"; "@" cannot appear in
-        # owner or repo names. The "*" covers the repo name and ID, so
-        # default-branch pushes and same-repo pull_request runs of EVERY repo in
-        # the org may assume this role (fork PRs carry the fork owner's sub and
-        # do not match). The pinned ID keeps a re-registered org name out.
+        # owner or repo names. The "*" covers the repo name and ID, so in EVERY
+        # repo of the org, any job running on the default branch (push,
+        # schedule, workflow_run, workflow_dispatch, issue-triggered events)
+        # and any pull_request job may assume this role, if its workflow asks
+        # for id-token: write. Fork PRs are kept out by GitHub, not by this
+        # policy: their runs get a read-only token without id-token: write
+        # (fleet-ci.yml also checks head.repo). The pinned ID keeps a
+        # re-registered org name out.
         github_org_sub_prefix = f"repo:{github_owner}@{github_owner_id}/*"
         github_actions_principal = iam.OpenIdConnectPrincipal(
             github_oidc_provider,
