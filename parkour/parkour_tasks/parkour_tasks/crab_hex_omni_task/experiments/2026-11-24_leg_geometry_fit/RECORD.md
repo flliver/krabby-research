@@ -1,5 +1,7 @@
 # 2026-11-24_leg_geometry_fit: experiment record
 
+**Merged 2026-12-14:** the full tree is now on main in this directory (merge of `robot-stand-network-retrain` @ `0809db28`, branch `feat/hw1124-policy-of-record`); the record below was written before that merge.
+
 Recorded on main 2026-12-14. The experiment's full tree is not on main; it is on branch
 `robot-stand-network-retrain` at `0809db28`, under
 `parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-24_leg_geometry_fit/`

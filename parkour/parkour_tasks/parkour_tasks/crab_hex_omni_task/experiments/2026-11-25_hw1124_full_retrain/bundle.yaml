@@ -4,13 +4,16 @@ dates: "2026-11-25..2026-11-30"
 question: Retrained from scratch on the measured-leg plant A15+B_hw1124 with the recipe of record (walker, payload,
   rod-speed DR, rough terrain, depth student, stand nets), does every stage pass its gates, and how does the new
   lineage compare with the record's nets run zero-shot on the same plant?
-verdict: 'Worked, BAKED 2026-11-30 (Nick "Yes, bake") as the omni policy of record on the branch only: H19 (seed 19)
+verdict: 'Worked, BAKED 2026-11-30 (Nick "Yes, bake") as the omni policy of record: H19 (seed 19)
   current TDR a3b201c1, student PICK 8327babd, stand SH 3cdde4bf / SN e27177dd, non-inferior to the record on every
-  row compared; G1 FAIL-REGRESSION accepted, no rough-terrain walker, force-free; not pushed or merged
-  (RECORD.md; full records on branch robot-stand-network-retrain @ 0809db28)'
+  row compared; G1 FAIL-REGRESSION accepted, no rough-terrain walker, force-free; merged to main 2026-12-14 from robot-stand-network-retrain @ 0809db28
+  (REPORT.md; CHARTER.md; BAKE_PLAN.md)'
 plant: A15+B_hw1124
 aliases: []
-records: [RECORD.md]
+records: [RECORD.md, REPORT.md, CHARTER.md, PLAN.md, AUDIT.md, BAKE_PLAN.md]
 head:
-  none: "checkpoints live on branch robot-stand-network-retrain (policy/h19_*, baked 2026-11-30, commit 0809db28) and in the main checkout's parkour/logs/rsl_rl/ run dirs, not on main"
+  policy: h19_10_p3c_rodspeed_dr/model_31990.pt
+  why: 'TDR = H19 p3c + 3000 iterations of rod-speed DR (sha8 a3b201c1), the current omni teacher and shipping head
+    (current: h19_10_p3c_rodspeed_dr); its student PICK is bundled as ONNX exports in h19_11_student/, and SH_HW / SN_HW in
+    h19_stand_net/'
 paths_note: false
