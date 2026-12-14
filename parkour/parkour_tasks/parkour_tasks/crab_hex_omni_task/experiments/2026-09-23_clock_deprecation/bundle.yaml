@@ -1,0 +1,19 @@
+campaign: 2026-09-23_clock_deprecation
+era: B
+dates: "2026-09-23..2026-09-25"
+question: Does removing both the clock rewards and the clock observation at a C1d boundary (c4/c5/c6, each where
+  a new command category arrives) make the gait less rigid (block RIG better, both halves) without losing facing,
+  turning, speed, slip or survival, against the clock-held twin X0?
+verdict: 'Wave 1 DONE — every arm broke (A6000/A4500: side/turn foot_slip guards; A3000: move_turn survival floor
+  at c4); superseded by wave 2''s boundary choice (after c6, see below).'
+plant: A15+B
+aliases: []
+records:
+- CHARTER.md
+- REPORT.md
+- CHANGELOG.md
+- WAVE1_READOUT.md
+- state.json
+head:
+  none: wave 1 baked nothing (every arm broke); superseded by wave 2 (2026-09-23_clock_deprecation_w2)
+paths_note: false

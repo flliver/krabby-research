@@ -81,3 +81,11 @@ tippy-tap regression is a genuine cost, not an unambiguous win overall, but the 
 metric (reversal count) moved decisively in the intended direction and the secondary training
 metrics improved rather than regressed, so this passes Task 1's "revert changes that do not move
 their target metric" bar. Flagged for follow-up, not reverted.
+
+## Don't repeat (added 2026-12-14)
+
+Added when the experiment records were brought in line with CONTRIBUTING.md; drawn from the records cited, no new analysis.
+
+- Don't adopt the reversal penalty as a gait fix on its own: it raised tippy_tap_fraction (13.5% -> 31.0% flat, 14.7% -> 22.2% 2b2), a cost the verdict calls genuine and leaves for follow-up (CHANGELOG.md, "Metric delta vs baseline" gait-eval table and Verdict).
+- Don't retune `penalty_motor_direction_reversal` by itself to improve flat-walk gait: neither -0.15 nor -0.6 beat the airtime-only baseline, while turning it off and adding `reward_action_rate` -0.3 / `reward_delta_torques` -1e-6 gave the campaign's best result (../2026-08-09_0920_short_runs/CHANGELOG.md, "Exploration and results, in order" item 6 and "Combined-winners config").
+- On the teacher stack, don't zero it: carrying the reversal-off flat config up unchanged (T1) re-opened the tracking-error and camshaft-reversal concerns; T2 kept it at -0.3 and added the smoothness terms (../2026-08-09_1526_gait_tuned/CHANGELOG.md, section 2 and Verdict).

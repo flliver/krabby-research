@@ -269,3 +269,10 @@ Driver: `parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/tool
 
 >>> ENTRY X04:c1
 
+## Don't repeat (added 2026-12-14)
+
+Added when the experiment records were brought in line with CONTRIBUTING.md; drawn from the records cited, no new analysis.
+
+- Don't gate non-final curriculum stages on absolute survival floors (c2/c4 at 0.30): two identical c2 configurations scored 0.36 and 0.25 through `back`, so the floors gated on run noise; the per-category plan replaced them with per-category, band-tested floors under which neither the C1 nor the C1b rejection would have fired (CHARTER.md, Log "2026-09-19 20:14" and "2026-09-21 — PER-CATEGORY EVALUATION PLAN APPROVED").
+- Don't read a multi-stage chain against single-window B0 as a pure curriculum effect while the PPO update counter is not restored on resume: every chain stage restarts the priv_reg ramp, a confound in every chain-vs-B0 comparison (PLAN_AMENDMENTS.md, item 37 FINDING and item 38).
+- Don't assume same-seed from-scratch stages reproduce bit for bit: X09:t3 did not reproduce X08:t3, so X03:c1 == X04:c1 was not general (PLAN_AMENDMENTS.md, item 40).

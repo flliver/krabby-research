@@ -1,0 +1,25 @@
+campaign: 2026-10-13_stand_height
+era: B
+dates: 2026-10-13..2026-10-15
+question: 'Can a stand network trained by DAgger of a height-aware scripted controller R_h, acting as a residual
+  on a posture offset, pass K1–K6 at three training seeds: stand still and homed at commanded heights, raise and
+  lower between heights, stand up from retracted starts on tables and from the ground, and restore walking height
+  before handing back to S1?'
+verdict: 'BAKED 2026-10-15, campaign CLOSED (CHARTER.md section 3, 2026-10-15 entries; REPORT.md status): on the
+  user''s "Adopt SH_T17", SH_T17 became the omni stand network of record (policy/stand_net/model_5000.pt), passing
+  K1–K6 for table starts with tops of 0.635 m or higher, not from the ground. SUPERSEDED 2026-10-24 as the stand
+  network of record by SH_T4F19_sh_s19 (F19 bake); the file stays in stand_net/ (policy/manifest.yaml superseded:
+  SH_T17).'
+plant: A15+B
+aliases: []
+records:
+- CHARTER.md
+- REPORT.md
+- PLAN.md
+- head_SH_T17.md
+- step4b_read.md
+head:
+  policy: stand_net/model_5000.pt
+  why: SH_T17 model_5000, the stand network of record 2026-10-15..2026-10-24 (beside S1 s18); superseded-but-kept
+    (the Task 4 lock pins it); seeds SH_T16 / SH_T18 not bundled
+paths_note: false

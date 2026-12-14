@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Bundle a campaign's keep-set: its checkpoint of record, eval summaries, RSI banks and an index.
 
-A campaign directory under ``crab_hex_omni_task/experiments/`` MAY carry a ``bundle.yaml``
-manifest (so far: ``2026-09-16_1805_omni_formation``, ``2026-10-16_task4_pipeline``; the other rows of
-``experiments/README.md`` are hand-maintained and must be re-added after an ``--index`` run). This tool
+Every campaign directory under ``crab_hex_omni_task/experiments/`` carries a ``bundle.yaml``
+manifest; ``experiments/README.md`` is generated from them and has no hand-maintained rows. This tool
 (stdlib + PyYAML, no Isaac) turns a manifest into the tracked bundle::
 
     bundle_experiment.py <campaign_dir>...      # bundle these campaigns
@@ -35,6 +34,8 @@ Manifest (``bundle.yaml``)::
       extra_heads: [{role: teacher, source: ..., sha256: ..., dest: head/model_9998.pt}]
     # ... or  head: {none: "why there is no checkpoint of record"}
     # ... or  head: {ref: 2026-08-08_1701_stride_length_v3}   (another campaign's bake)
+    # ... or  head: {policy: rt_11_p3b_rough/model_29500.pt, why: one line}   (the head lives in the
+    #         task's policy/ folder, current or superseded-but-kept; path relative to policy/, must exist)
     banks:                                        # reference RSI banks tracked at the campaign top level
       - dest: rsi_bank_omni.npz                    # campaign-relative; the file itself is NOT copied here
         sha256: <64 hex>                           # or a TODO_* placeholder before it is pinned (--check skips it, with a note)
@@ -104,6 +105,9 @@ def load_manifest(cdir: Path) -> dict:
     for rec in b.get("records") or []:
         if not (cdir / rec).exists():
             raise SystemExit(f"{cdir.name}: record {rec} missing")
+    pol = (b["head"] or {}).get("policy")
+    if pol and not (PKG / "policy" / pol).exists():
+        raise SystemExit(f"{cdir.name}: head.policy {pol} missing under policy/")
     return b
 
 
@@ -359,6 +363,8 @@ def index_text() -> str:
                 hcell = f"`{head['dest']}` (not bundled yet)"
         elif head.get("ref"):
             hcell = f"→ [{head['ref']}]({head['ref']}/)"
+        elif head.get("policy"):
+            hcell = f"[../policy/](../policy/) (`{head['policy']}`) — {head.get('why', '')}"
         else:
             hcell = f"none — {head.get('none', '')}"
         n_evals = len({p.parent for name in ("run_meta.json", "summary.md") for p in cdir.rglob(name)})
@@ -380,7 +386,9 @@ def index_text() -> str:
         "gait diagrams — in place for era-A campaigns, copied under `evals/` for era-B campaigns whose evals ran in",
         "`parkour/logs/`), the reference RSI banks (`banks:`, tracked at the campaign top level), and **one checkpoint",
         "of record** per campaign under `<campaign>/head/` (sha-verified copy + provenance README). Campaigns that",
-        "never baked a head carry a `none` entry or a pointer to the campaign whose head they used.",
+        "never baked a head carry a `none` entry or a pointer to the campaign whose head they used; a head that lives",
+        "in the task's policy folder is shown as a `../policy/` link. An experiment whose branch has not merged has only",
+        "a `RECORD.md` here, naming the branch and commit that hold its full tree.",
         "",
         "**Forward/sideways lineage:** reference numbers and the shared MDP live in `../../crab_hex_forward_task/` "
         "(`policy/manifest.yaml`, README) and `../../crab_hex_sideways_task/`.",

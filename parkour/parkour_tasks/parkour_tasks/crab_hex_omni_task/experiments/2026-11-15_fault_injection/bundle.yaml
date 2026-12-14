@@ -1,0 +1,21 @@
+campaign: 2026-11-15_fault_injection
+era: B
+dates: 2026-11-15..2026-11-18
+question: How does the omni student of record C1S behave when a sensor, the action path or one actuator fails part-way
+  through an episode? Eval only, one fault per cell; c1 runs report-only on the action-path and actuator cells.
+verdict: 'COMPLETE 2026-11-17, eval only: nothing trained, adopted or baked (REPORT.md status). The user decided
+  the section 9 items on 2026-11-18 (distill riders 1–5, riders before any estimator head, HAL items 9.3–9.6 adopted
+  as recommended), and the 2026-11-18 follow-up batch closed (REPORT.md section 9; CHARTER.md section 10, 2026-11-18
+  entries).'
+plant: A15+B
+aliases: []
+records:
+- REPORT.md
+- CHARTER.md
+- PLAN.md
+- cells.yaml
+- results/verdicts.md
+- results_followup/verdicts.md
+head:
+  none: an eval-only fault sweep of C1S (rt_12_student) and c1; nothing was trained
+paths_note: false

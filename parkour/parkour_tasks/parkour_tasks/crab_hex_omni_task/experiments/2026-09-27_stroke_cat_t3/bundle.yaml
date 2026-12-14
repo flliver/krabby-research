@@ -1,0 +1,19 @@
+campaign: 2026-09-27_stroke_cat_t3
+era: B
+dates: 2026-09-27..2026-09-28
+question: At t3 (C1d's turn-first curriculum, clock held, trained from scratch), does a per-category loaded stance-stroke
+  income land its dose, lengthen side steps beyond band, and clear every gated block and guard against the reused
+  single-weight-screen baseline B_f over a full 3000-iteration formation run?
+verdict: 'FAIL 2026-09-28: the dose landed, but the stride test failed and health failed separately; nothing is
+  adopted and step 11 (close) is next (GATE_t3cat.md verdict).'
+plant: A15+B
+aliases: []
+records:
+- GATE_t3cat.md
+- CHARTER.md
+- WINDOW0_t3.md
+- REPORT.md
+- CHANGELOG.md
+head:
+  none: the gate failed and nothing was adopted; no checkpoint baked
+paths_note: false

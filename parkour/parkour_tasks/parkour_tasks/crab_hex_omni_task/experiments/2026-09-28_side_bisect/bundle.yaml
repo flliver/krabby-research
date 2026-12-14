@@ -1,0 +1,21 @@
+campaign: 2026-09-28_side_bisect
+era: B
+dates: 2026-09-28..2026-09-30
+question: Omni side walking is capped at about 0.10 m/s by a lean-and-shuffle gait attractor; which omni-config
+  factor forms it, bisected in side-only 1b runs trained from scratch (arms O, C, R, RC)?
+verdict: 'Handed off 2026-09-30: the user stopped the episode-length ladder (one rung, C_lr_20_rsi, SLOW on both
+  hands) and passed the tests and results to the PPO algorithm and hyperparameter session (CHARTER.md log 2026-09-30
+  21:07; HANDOFF_PPO.md). Gate answer: the slow-gait factor is in arm C''s bundle; nothing is adopted and the knobs
+  stay default-off (GATE.md).'
+plant: A15+B
+aliases: []
+records:
+- CHARTER.md
+- GATE.md
+- HANDOFF_PPO.md
+- ROOT_CAUSE.md
+- REPORT.md
+- ANALYSIS.md
+head:
+  none: investigation arms only (3000-iteration screens); nothing adopted, no checkpoint baked
+paths_note: false

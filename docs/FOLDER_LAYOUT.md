@@ -221,6 +221,16 @@ crab_hex_omni_task/
     └── tools/                        # run_phases.py + launch/heartbeat (the phase chain); run_candidates.py + ledger_cli.py + resolution.py + launch_candidates.sh (the candidate ladder); bundle_policy.py / bundle_experiment.py (policy folder + campaign bundles); record_categories.py, replay_*.py, score_reference.py (viewer / CPU tools); pipeline/ (the Task 4 pipeline: pipeline.py, distill.sh, report.py, gate_read.py, gate_row.sh, select_student.py, ...)
 ```
 
+### Experiment records and the index
+
+Every omni campaign directory carries a `bundle.yaml` (question, verdict, records, head), and
+`experiments/README.md` is generated from them by `experiments/tools/bundle_experiment.py --index`; it has no
+hand-maintained rows. A campaign whose head lives in `policy/` declares `head: {policy: <path under policy/>}`.
+An experiment whose branch has not merged still gets a directory here holding only `RECORD.md` (outcome,
+question, what ran, result, what not to repeat; it names the branch and commit that hold the full tree) and a
+`bundle.yaml`, so the index lists it ([CONTRIBUTING.md](../CONTRIBUTING.md#experiment-records)). When that branch
+merges, its tree lands beside the record.
+
 Outputs of the stand-network, phase-2, Task 4 and rough-terrain runs land under `parkour/outputs/omni_plan/{task4,stand_network,stand_height,phase2,rough_terrain,rough_terrain_p2}` (git-ignored).
 
 ### Policy of record

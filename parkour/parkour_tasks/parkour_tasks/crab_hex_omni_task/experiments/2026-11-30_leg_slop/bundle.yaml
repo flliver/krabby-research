@@ -1,0 +1,15 @@
+campaign: 2026-11-30_leg_slop
+era: B
+dates: "2026-11-30..2026-12-02"
+question: With the real legs' slop (compliance downstream of the encoders, hidden offsets, yaw backlash, actuator
+  dead zone) modelled wide and per episode in the stand-net sim and the runner's own inputs (D4), does the H19 stand
+  net stand and hold height, or does it need a retrain?
+verdict: 'Closed 2026-12-02, goal not reached: slop moves the standing height (-13..+12 cm by draw) and the runner''s
+  inputs carry no height signal, so retraining cannot fix it; Nick chose D3 = A (no training, no posture-map shift),
+  knobs default-off (RECORD.md; full records on branch robot-stand-network-retrain-leg-slop @ f7f41a29)'
+plant: A15+B_hw1124
+aliases: []
+records: [RECORD.md]
+head:
+  none: "no checkpoint: zero-shot sweep of the H19 SH and R_h only (D3 = A, no training); records live on branch robot-stand-network-retrain-leg-slop, not on main"
+paths_note: false

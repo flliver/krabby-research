@@ -1247,3 +1247,10 @@ Driver: `parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/tool
 
 >>> ENTRY X07:c6
 
+## Don't repeat (added 2026-12-14)
+
+Added when the experiment records were brought in line with CONTRIBUTING.md; drawn from the records cited, no new analysis.
+
+- Don't remove the clock at a C1d boundary where a new command category arrives (c4 move_turn, c5 omni, c6 omni_turn): all three wave-1 arms were BREAKs, and a BREAK there may be the arrival rather than the removal; wave 2 cut it on a mature c6 head in an extra stage instead (CHARTER.md, Caveats "Element arrival at every boundary"; WAVE1_READOUT.md, Summary; ../2026-09-23_clock_deprecation_w2/CHARTER.md, "The question").
+- Don't hide the clock zero-shot from a clocked head: it is destructive (X08:c6 fwd survival 0.920 → 0.410, turn `facing_closed` 0.618 → 0.185) (WAVE1_READOUT.md, Summary and "Appendix A").
+- Don't expect a never-clocked chain trained from scratch (Z) to form: it failed the t3 formation readout on both seeds (fwd and back survival 0.000), and the s2 seed had not recovered by c6 (WAVE1_READOUT.md, "Z formation readout").

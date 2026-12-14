@@ -111,3 +111,11 @@ everywhere else. The 2b2 stability regression relative to `baseline`/`motor_reve
 vs 1/0) and the unexplained tripod-score jump are the two open threads worth a closer look before
 calling this term finished, but neither outweighs the clear net improvement over v2 or the
 underlying design fix (rewarding body progress instead of joint displacement) that produced it.
+
+## Don't repeat (added 2026-12-14)
+
+Added when the experiment records were brought in line with CONTRIBUTING.md; drawn from the records cited, no new analysis.
+
+- Don't reward joint-space displacement or the swing phase in a stride term: v2 measured joint displacement with no time cost, and a foot snapping through ~195mm in a single 20ms physics step banked the same reward as a deliberate stride; v3 pays stance-phase body progress only (CHANGELOG.md, "Change (v3 design)").
+- Don't replace v3 with the v4 per-foot touchdown-to-touchdown term: v4 hit a series-best 2b2 stride (0.189 m) but regressed against v3 on tippy-tap (worst in the series), crab_failure at every stage, 2b2 slip_ratio and the forward_progress peak; check the bimodal-gait hypothesis against raw per-touchdown durations before any v5 (../2026-08-09_0106_stride_length_v4/CHANGELOG.md, "Working hypothesis for the stride-length/tippy-tap split" and Verdict).
+- Don't raise `reward_stride_length` above 0.5 on the v3 flat checkpoint: 1.0 broke completion (1 fall) and 0.75 regressed tippy past the reference (19.33%), so the weight stayed at 0.5 (../2026-08-09_0920_short_runs/CHANGELOG.md, "Exploration and results, in order" item 3).
