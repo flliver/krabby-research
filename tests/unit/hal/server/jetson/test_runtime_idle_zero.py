@@ -46,19 +46,27 @@ def _run(hal: _FakeHal, until_s: float) -> None:
 
 
 def test_idle_sends_one_zero_after_the_timeout_and_resumes_on_the_next_command() -> None:
-    hal = _FakeHal([(0.0, 0.05), (0.30, 0.32)])
-    _run(hal, 0.60)
+    hal = _FakeHal([(0.0, 0.05), (0.40, 0.42)])
+    _run(hal, 0.80)
 
     assert hal.applied, "the scripted commands must reach apply_command"
     assert len(hal.stops) == 2, f"one zero per idle period, got {hal.stops}"
-    last_cmd_1 = max(t for t in hal.applied if t < 0.2)
+    last_cmd_1 = max(t for t in hal.applied if t < 0.3)
     last_cmd_2 = max(hal.applied)
     gap_1 = hal.stops[0] - last_cmd_1
     gap_2 = hal.stops[1] - last_cmd_2
     # A zero after more than IDLE_ZERO_S, within a few 10 ms loop ticks of it.
     for gap in (gap_1, gap_2):
         assert runtime.IDLE_ZERO_S <= gap <= runtime.IDLE_ZERO_S + 0.06, (gap, hal.stops)
-    assert hal.stops[0] < 0.30 < hal.stops[1]
+    assert hal.stops[0] < 0.40 < hal.stops[1]
+
+
+def test_fleet_channel_jitter_gap_does_not_trigger_a_zero() -> None:
+    # Bench re-check 2026-12-13: the fleet data channel leaves up to ~140 ms between
+    # commands mid-drive. A 150 ms gap must not cut the drive.
+    hal = _FakeHal([(0.0, 0.05), (0.20, 0.25)])
+    _run(hal, 0.40)
+    assert hal.stops == [], hal.stops
 
 
 def test_no_zero_before_the_first_command() -> None:

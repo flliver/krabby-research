@@ -27,8 +27,9 @@ logger = logging.getLogger(__name__)
 CONTROL_RATE_HZ = 100.0
 # With no new joint command for this long, the loop sends zero duty once (STM boards).
 # Covers override-off, a frozen stick and a lost browser alike; the board's own 250 ms
-# command timeout stays the backstop.
-IDLE_ZERO_S = 0.1
+# command timeout stays the backstop. 0.2 s, not 0.1: the fleet teleop data channel's
+# worst command gap is ~70-140 ms (bench re-check 2026-12-13), and 0.1 s cut in mid-drive.
+IDLE_ZERO_S = 0.2
 DEFAULT_STM_MAX_DUTY = 0.3
 
 
