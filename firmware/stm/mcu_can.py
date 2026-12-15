@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import collections
+import functools
 import logging
 import threading
 import time
@@ -19,9 +21,27 @@ DutyGrid = list[list[float]]
 # calibration alive, resends at 50 Hz.
 STREAM_HZ = 50.0
 
-# Indirection so tests can run the pacing loops on a fake clock.
+# Indirection so tests can run the pacing loops on a fake clock. The receive stamps and the
+# robot state's ages (``firmware.stm.robot_state``) read this same hook.
 _monotonic = time.monotonic
 _sleep = time.sleep
+
+# Received-frame kinds the SDK stamps (``RxStamp``), per leg.
+RX_KINDS = ("telemetry", "status", "board_info", "config_reply")
+
+# STATUS ``uptime_ms`` is a u32. A drop from within this many ms of the top to under it is a
+# wrap (about 49.7 days of uptime), not a reboot.
+_UPTIME_WRAP_WINDOW_MS = 10_000
+_UPTIME_TOP = 1 << 32
+
+# Foreign-frame events kept for ``foreign_frames_since`` (older ones are counted as dropped).
+FOREIGN_EVENTS_KEPT = 64
+
+# Id blocks of the frames the boards act on. The SDK's own socket never receives what it
+# sent (SocketCAN's recv_own_msgs and python-can virtual's receive_own_messages are off), so
+# one of these arriving on it came from another socket: another process, or another host.
+_CALIBRATE_IDS = range(ids.CAN_ID_CALIBRATE_BASE, ids.CAN_ID_TELEMETRY_BASE)
+_CONFIG_REQUEST_IDS = range(ids.CAN_ID_CONFIG_REQUEST_BASE, ids.CAN_ID_CONFIG_REPLY_BASE)
 
 
 class ConfigTimeoutError(TimeoutError):
@@ -34,6 +54,89 @@ class CanSendError(OSError):
     def __init__(self, channel: str, cause: BaseException) -> None:
         super().__init__(f"SET_DUTY send failed on {channel}: {cause}")
         self.channel = channel
+
+
+@dataclass(frozen=True)
+class RxStamp:
+    """When the newest frame of one kind from one leg arrived, and how many have.
+
+    ``mono`` is the host monotonic clock (``_monotonic``) when the receive callback ran;
+    ``prev_mono`` the one before it (``mono - prev_mono`` is the last period). ``kernel`` is
+    python-can's ``msg.timestamp`` (SocketCAN's kernel receive time, a wall clock that jumps
+    with NTP): kept for latency figures only, never for ages. ``channel`` is the bus it came on.
+    """
+
+    count: int
+    mono: float
+    prev_mono: float | None
+    kernel: float | None
+    channel: str | None
+
+
+@dataclass(frozen=True)
+class ForeignFrame:
+    """A SET_DUTY, CALIBRATE_n or CONFIG_REQUEST_n this SDK didn't send (another sender)."""
+
+    seq: int
+    mono: float
+    kernel: float | None
+    channel: str | None
+    name: str
+    leg_id: int | None
+
+
+@dataclass(frozen=True)
+class ForeignFrames:
+    """``foreign_frames_since`` result: events newer than the caller's seq, oldest first.
+
+    ``dropped`` counts newer events no longer kept; ``last_seq`` is the newest seq so far
+    (pass it back next time).
+    """
+
+    events: tuple[ForeignFrame, ...]
+    dropped: int
+    last_seq: int
+
+
+@dataclass(frozen=True)
+class SentDuty:
+    """The SET_DUTY grid last sent on one bus (clamped duties, legs 1..6) and when."""
+
+    grid: tuple[tuple[float, float, float], ...]
+    mono: float
+
+
+@dataclass(frozen=True)
+class RxSnapshot:
+    """One consistent copy of what the SDK has received and sent (``rx_snapshot``)."""
+
+    telemetry: dict[int, dict[str, Any]]
+    status: dict[int, dict[str, Any]]
+    board_info: dict[int, dict[str, Any]]
+    stamps: dict[tuple[int, str], RxStamp]
+    uptime_resets: dict[int, int]
+    last_uptime_reset_mono: dict[int, float]
+    foreign_total: int
+    last_foreign: ForeignFrame | None
+    sent: dict[str, SentDuty]
+    channels: tuple[str, ...]
+    receive_alive: dict[str, bool]
+    error_frames: dict[str, int]
+    undecodable: dict[str, int]
+
+
+def _channel_key(channel: str | None) -> str:
+    return channel if channel is not None else "unknown"
+
+
+def _notifier_alive(notifier: Any) -> bool:
+    """False once a python-can Notifier's receive thread has died (or it was stopped)."""
+    if getattr(notifier, "exception", None) is not None:
+        return False
+    if getattr(notifier, "_stopped", False):
+        return False
+    threads = [r for r in getattr(notifier, "_readers", []) if isinstance(r, threading.Thread)]
+    return all(thread.is_alive() for thread in threads)
 
 
 @dataclass(frozen=True)
@@ -116,6 +219,7 @@ class KrabbyMCUCANSDK:
         self._buses: list[Any] = []
         self._buses_by_channel: dict[str, Any] = {}
         self._notifiers: list[Any] = []
+        self._notifiers_by_channel: dict[str, Any] = {}
         self._lock = threading.Lock()
         self._duty: DutyGrid = [[0.0, 0.0, 0.0] for _ in range(6)]
         self._telemetry: dict[int, dict[str, Any]] = {leg: {} for leg in ids.LEG_IDS}
@@ -130,6 +234,18 @@ class KrabbyMCUCANSDK:
         self._config_seq = 0
         self._config_waiting: dict[int, tuple[int, int, int, int]] = {}
         self._config_reply: dict[int, ConfigReply] = {}
+        # Receive stamps, reboots, foreign frames and what was sent (``rx_snapshot``).
+        self._stamps: dict[tuple[int, str], RxStamp] = {}
+        self._uptime_resets: dict[int, int] = {leg: 0 for leg in ids.LEG_IDS}
+        self._last_uptime_reset_mono: dict[int, float] = {}
+        self._foreign: collections.deque[ForeignFrame] = collections.deque(
+            maxlen=FOREIGN_EVENTS_KEPT
+        )
+        self._foreign_total = 0
+        self._foreign_warned: set[tuple[str, str]] = set()
+        self._sent: dict[str, SentDuty] = {}
+        self._error_frames: dict[str, int] = {}
+        self._undecodable: dict[str, int] = {}
 
     @property
     def telemetry(self) -> dict[int, dict[str, Any]]:
@@ -171,7 +287,9 @@ class KrabbyMCUCANSDK:
             bus = can_transport.open_socketcan_fd(channel)
             self._buses.append(bus)
             self._buses_by_channel[channel] = bus
-            self._notifiers.append(can.Notifier(bus, [self._on_message]))
+            notifier = can.Notifier(bus, [functools.partial(self._on_message, channel=channel)])
+            self._notifiers.append(notifier)
+            self._notifiers_by_channel[channel] = notifier
         self._connected = True
 
     def close(self) -> None:
@@ -180,9 +298,44 @@ class KrabbyMCUCANSDK:
         for bus in self._buses:
             bus.shutdown()
         self._notifiers.clear()
+        self._notifiers_by_channel.clear()
         self._buses.clear()
         self._buses_by_channel.clear()
         self._connected = False
+
+    def rx_snapshot(self) -> RxSnapshot:
+        """One consistent copy of the received frames, their stamps and what was sent.
+
+        Taken under the SDK's lock, so every field belongs to the same instant.
+        """
+        with self._lock:
+            channels = tuple(self._buses_by_channel)
+            return RxSnapshot(
+                telemetry={leg: dict(f) for leg, f in self._telemetry.items()},
+                status={leg: dict(f) for leg, f in self._status.items()},
+                board_info={leg: dict(f) for leg, f in self._board_info.items()},
+                stamps=dict(self._stamps),
+                uptime_resets=dict(self._uptime_resets),
+                last_uptime_reset_mono=dict(self._last_uptime_reset_mono),
+                foreign_total=self._foreign_total,
+                last_foreign=self._foreign[-1] if self._foreign else None,
+                sent=dict(self._sent),
+                channels=channels,
+                receive_alive={
+                    ch: _notifier_alive(n) for ch, n in self._notifiers_by_channel.items()
+                },
+                error_frames=dict(self._error_frames),
+                undecodable=dict(self._undecodable),
+            )
+
+    def foreign_frames_since(self, seq: int = 0) -> ForeignFrames:
+        """Foreign-frame events with a seq above *seq*, oldest first (see ``ForeignFrames``)."""
+        with self._lock:
+            kept = tuple(e for e in self._foreign if e.seq > seq)
+            newer = max(0, self._foreign_total - seq)
+            return ForeignFrames(
+                events=kept, dropped=max(0, newer - len(kept)), last_seq=self._foreign_total
+            )
 
     def send_calibration(self, leg_id: int, joint_id: int) -> None:
         if leg_id not in ids.LEG_IDS:
@@ -484,24 +637,99 @@ class KrabbyMCUCANSDK:
         frame_id, data = codec.encode_set_duty(payload)
         failed: list[str] = []
         for index, bus in enumerate(self._buses):
+            channel = self._channel_of(index, bus)
             try:
                 can_transport.send_fd_frame(bus, frame_id, data)
             except Exception as exc:
-                channel = self._channel_of(index, bus)
                 if not best_effort:
                     raise CanSendError(channel, exc) from exc
                 logger.error("SET_DUTY send failed on %s: %s", channel, exc)
                 failed.append(channel)
+            else:
+                self._sent[channel] = SentDuty(grid=grid, mono=_monotonic())
         return failed
 
-    def _on_message(self, msg: Any) -> None:
+    def _stamp_locked(
+        self, leg_id: int, kind: str, now: float, kernel: float | None, channel: str | None
+    ) -> None:
+        old = self._stamps.get((leg_id, kind))
+        self._stamps[(leg_id, kind)] = RxStamp(
+            count=(old.count if old else 0) + 1,
+            mono=now,
+            prev_mono=old.mono if old else None,
+            kernel=kernel,
+            channel=channel,
+        )
+
+    def _count_undecodable(self, channel: str | None, name: str, size: int) -> None:
+        logger.warning("undecodable %s frame (%d bytes)", name, size)
+        with self._lock:
+            key = _channel_key(channel)
+            self._undecodable[key] = self._undecodable.get(key, 0) + 1
+
+    @staticmethod
+    def _foreign_name(can_id: int) -> tuple[str, int | None] | None:
+        if can_id == ids.CAN_ID_SET_DUTY:
+            return "SET_DUTY", None
+        for block, base, label in (
+            (_CALIBRATE_IDS, ids.CAN_ID_CALIBRATE_BASE, "CALIBRATE"),
+            (_CONFIG_REQUEST_IDS, ids.CAN_ID_CONFIG_REQUEST_BASE, "CONFIG_REQUEST"),
+        ):
+            if can_id in block:
+                n = can_id - base
+                return f"{label}_{n}", n if n in ids.LEG_IDS else None
+        return None
+
+    def _record_foreign(
+        self, name: str, leg_id: int | None, now: float, kernel: float | None, channel: str | None
+    ) -> None:
+        key = (_channel_key(channel), name)
+        with self._lock:
+            self._foreign_total += 1
+            self._foreign.append(
+                ForeignFrame(
+                    seq=self._foreign_total,
+                    mono=now,
+                    kernel=kernel,
+                    channel=channel,
+                    name=name,
+                    leg_id=leg_id,
+                )
+            )
+            first = key not in self._foreign_warned
+            self._foreign_warned.add(key)
+        if first:
+            logger.warning(
+                "%s on %s from another sender (this SDK didn't send it)", name, key[0]
+            )
+        else:
+            logger.debug("%s on %s from another sender", name, key[0])
+
+    def _on_message(self, msg: Any, channel: str | None = None) -> None:
+        now = _monotonic()  # stamped on arrival, before any decoding
+        kernel = getattr(msg, "timestamp", None)
+        if getattr(msg, "is_error_frame", False):
+            # Before any id match: some error-class ids equal SET_DUTY (0x100) or CALIBRATE_n.
+            with self._lock:
+                key = _channel_key(channel)
+                self._error_frames[key] = self._error_frames.get(key, 0) + 1
+            return
         can_id = int(msg.arbitration_id)
         payload = bytes(msg.data)
+        foreign = self._foreign_name(can_id)
+        if foreign is not None:
+            self._record_foreign(foreign[0], foreign[1], now, kernel, channel)
+            return
         leg_id = ids.telemetry_leg_id_from_frame(can_id)
         if leg_id is not None:
-            fields = codec.decode_telemetry(leg_id, payload)
+            try:
+                fields = codec.decode_telemetry(leg_id, payload)
+            except Exception:  # noqa: BLE001 - a malformed frame must not kill the notifier
+                self._count_undecodable(channel, f"TELEMETRY_{leg_id}", len(payload))
+                return
             with self._cond:
                 self._telemetry[leg_id] = fields
+                self._stamp_locked(leg_id, "telemetry", now, kernel, channel)
                 self._cond.notify_all()
             return
         leg_id = ids.status_leg_id_from_frame(can_id)
@@ -509,11 +737,25 @@ class KrabbyMCUCANSDK:
             try:
                 fields = codec.decode_status(leg_id, payload)
             except Exception:  # noqa: BLE001 - a malformed STATUS must not kill the notifier
-                logger.warning("undecodable STATUS_%d frame (%d bytes)", leg_id, len(payload))
+                self._count_undecodable(channel, f"STATUS_{leg_id}", len(payload))
                 return
             with self._cond:
+                previous = self._status[leg_id].get("uptime_ms")
+                uptime = fields.get("uptime_ms")
+                if (
+                    previous is not None
+                    and uptime is not None
+                    and uptime < previous
+                    and not (
+                        previous >= _UPTIME_TOP - _UPTIME_WRAP_WINDOW_MS
+                        and uptime < _UPTIME_WRAP_WINDOW_MS
+                    )
+                ):
+                    self._uptime_resets[leg_id] += 1
+                    self._last_uptime_reset_mono[leg_id] = now
                 self._status[leg_id] = fields
                 self._status_count[leg_id] += 1
+                self._stamp_locked(leg_id, "status", now, kernel, channel)
                 self._cond.notify_all()
             return
         leg_id = ids.config_reply_leg_id_from_frame(can_id)
@@ -521,15 +763,22 @@ class KrabbyMCUCANSDK:
             try:
                 fields = codec.decode_config_reply(leg_id, payload)
             except Exception:  # noqa: BLE001
-                logger.warning("undecodable CONFIG_REPLY_%d frame (%d bytes)", leg_id, len(payload))
+                self._count_undecodable(channel, f"CONFIG_REPLY_{leg_id}", len(payload))
                 return
+            with self._lock:
+                self._stamp_locked(leg_id, "config_reply", now, kernel, channel)
             self._on_config_reply(leg_id, fields)
             return
         leg_id = ids.board_info_leg_id_from_frame(can_id)
         if leg_id is not None:
-            fields = codec.decode_board_info(leg_id, payload)
+            try:
+                fields = codec.decode_board_info(leg_id, payload)
+            except Exception:  # noqa: BLE001 - a malformed frame must not kill the notifier
+                self._count_undecodable(channel, f"BOARD_INFO_{leg_id}", len(payload))
+                return
             with self._lock:
                 self._board_info[leg_id] = fields
+                self._stamp_locked(leg_id, "board_info", now, kernel, channel)
 
     def _on_config_reply(self, leg_id: int, fields: dict[str, Any]) -> None:
         reply = ConfigReply(
