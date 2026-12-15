@@ -54,7 +54,7 @@ jobs:
 
       - name: Install shared Python dependencies
         run: |
-          pip install pytest pytest-cov pytest-timeout pytest-asyncio \
+          pip install pytest pytest-cov pytest-timeout pytest-asyncio pytest-xdist \
             keyboard pyserial pyyaml scipy av trimesh
           pip install torch --index-url https://download.pytorch.org/whl/cpu
           pip install rsl-rl-lib==3.1.2
@@ -85,7 +85,11 @@ jobs:
 
       - name: Run all unit tests
         run: |
-          pytest tests/unit/ -q --timeout=60 --timeout-method=thread
+          # -n auto: one worker per runner core; --dist loadfile keeps each file on one
+          # worker so module fixtures and fixed ports stay in one process.
+          # --durations=30: list the slowest tests to find what to speed up next.
+          pytest tests/unit/ -q --timeout=60 --timeout-method=thread \
+            -n auto --dist loadfile --durations=30
 
       # FAIL always; PASS only after a non-green prior run (recovery).
       - name: Discord notify
