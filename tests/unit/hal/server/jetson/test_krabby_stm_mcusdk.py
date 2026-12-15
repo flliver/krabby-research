@@ -274,3 +274,45 @@ class TestJetsonHalStmWiring:
         add_common_args(parser)
         assert parser.parse_args([]).stm_max_duty == pytest.approx(0.3)
         assert parser.parse_args(["--stm-max-duty", "0.55"]).stm_max_duty == pytest.approx(0.55)
+
+class TestKrabbyStmMCUSDKRobotState:
+    """The HAL's wrapper reads the robot state from the SDK it owns, and sends nothing."""
+
+    def test_robot_state_reads_the_sdk_without_sending(self):
+        from firmware.stm.mcu_can import KrabbyMCUCANSDK
+
+        with patch("hal.server.jetson.krabby_stm_mcusdk.KrabbyMCUCANSDK", KrabbyMCUCANSDK):
+            sdk = KrabbyStmMCUSDK(
+                mcu_joints=KRABBY_HEX_DEFINITION.get_mcu_joints(), virtual=True, auto_connect=False
+            )
+        state = sdk.robot_state(now=1.0)
+        assert state["v"] == 1
+        assert [b["present"] for b in state["boards"]] == [False] * 6
+        assert all(b["stale"] for b in state["boards"])
+        assert state["sent"]["nothing_sent_since_start"] is True
+        assert {slot["valid"] for slot in state["imu"].values()} == {False}
+        assert sdk.foreign_frames_since(0).events == ()
+
+    def test_robot_state_shows_what_apply_command_sent(self):
+        from firmware.stm.mcu_can import KrabbyMCUCANSDK
+
+        class Bus:
+            def send(self, msg):
+                pass
+
+        with patch("hal.server.jetson.krabby_stm_mcusdk.KrabbyMCUCANSDK", KrabbyMCUCANSDK):
+            sdk = KrabbyStmMCUSDK(
+                mcu_joints=KRABBY_HEX_DEFINITION.get_mcu_joints(),
+                virtual=True,
+                auto_connect=False,
+                max_duty=0.5,
+            )
+        bus = Bus()
+        sdk._sdk._buses = [bus]  # noqa: SLF001
+        sdk._sdk._buses_by_channel = {"can0": bus}  # noqa: SLF001
+        sdk._bus_up = True  # noqa: SLF001
+        names = KRABBY_HEX_DEFINITION.get_mcu_joints()
+        sdk.apply_command(_joint_command({names[0]: 1.0}))
+        sent = sdk.robot_state()["sent"]
+        assert sent["nothing_sent_since_start"] is False
+        assert sent["buses"]["can0"]["grid"][0][0] == pytest.approx(0.5)
