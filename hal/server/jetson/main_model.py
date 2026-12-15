@@ -26,8 +26,8 @@ from hal.server.jetson.runtime import (
     stop_thread,
     warn_if_mcu_missing,
 )
-from compute.parkour.inference_client import ParkourInferenceClient
-from compute.parkour.policy_interface import ModelWeights
+# inference_client and policy_interface import torch; they are imported in the
+# inference branch below so portal mode runs on a torch-free venv (the bench Orin's).
 from compute.parkour.model_definition import PARKOUR_MODEL_OBSERVATION_DEFINITION
 
 logger = logging.getLogger(__name__)
@@ -173,6 +173,9 @@ def main() -> None:
             )
 
         if args.control_source == "inference":
+            from compute.parkour.inference_client import ParkourInferenceClient
+            from compute.parkour.policy_interface import ModelWeights
+
             parkour_client = ParkourInferenceClient(
                 hal_client_config=HalClientConfig(
                     observation_endpoint=observation_bind,

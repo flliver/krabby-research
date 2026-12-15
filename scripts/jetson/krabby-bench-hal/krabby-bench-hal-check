@@ -1,0 +1,50 @@
+#!/bin/bash
+# Commit check for krabby-bench-hal, run as the HAL user from the unit's ExecStartPre in the
+# unit's WorkingDirectory (the checkout). Installed root-owned in /usr/local/sbin by install.sh.
+#
+#   krabby-bench-hal-check <python>     # <python>: the interpreter ExecStart runs
+#
+# Refuses (exit 1, so the HAL doesn't start) unless:
+#   - the working directory is the top level of a git checkout;
+#   - `git status --porcelain` is empty (untracked files count; ignored ones such as __pycache__ don't);
+#   - hal, compute, controller, teleop and firmware resolve, for <python> with the unit's
+#     environment and working directory, to packages inside the checkout.
+# It logs the commit, the env the unit got (KRABBY_CAN_INTERFACES, KRABBY_CAN_BRS, PYTHONPATH)
+# and where <python> and the packages resolve, so the journal names what ran.
+set -u
+PY=${1:?usage: krabby-bench-hal-check <python>}
+fail() { echo "krabby-bench-hal-check: REFUSED: $*"; exit 1; }
+
+WD=$(pwd -P)
+TOP=$(git -C "$WD" rev-parse --show-toplevel 2>/dev/null) || fail "$WD is not a git checkout"
+[ "$(cd "$TOP" && pwd -P)" = "$WD" ] || fail "$WD is not the checkout's top level ($TOP)"
+COMMIT=$(git -C "$WD" rev-parse --verify HEAD 2>/dev/null) || fail "$WD has no commit checked out"
+DIRTY=$(git -C "$WD" status --porcelain 2>&1) || fail "git status failed: $DIRTY"
+if [ -n "$DIRTY" ]; then
+    echo "$DIRTY" | head -n 20 | sed 's/^/krabby-bench-hal-check: dirty: /'
+    fail "the checkout at $WD has uncommitted or untracked changes"
+fi
+HEAD_REF=$(git -C "$WD" symbolic-ref -q --short HEAD || echo "detached")
+echo "krabby-bench-hal-check: commit $COMMIT ($HEAD_REF) clean, $(git -C "$WD" log -1 --format='%cI %s' "$COMMIT")"
+echo "krabby-bench-hal-check: env KRABBY_CAN_INTERFACES=${KRABBY_CAN_INTERFACES-<unset>} KRABBY_CAN_BRS=${KRABBY_CAN_BRS-<unset>} PYTHONPATH=${PYTHONPATH-<unset>}"
+echo "krabby-bench-hal-check: python $PY -> $(readlink -f "$(command -v "$PY")")"
+
+# Top-level packages only: find_spec of a top-level name runs none of its code.
+"$PY" - "$WD" <<'PYEOF' || fail "package paths are not all inside the checkout"
+import importlib.util
+import os
+import sys
+
+wd = os.path.realpath(sys.argv[1])
+sys.path.insert(0, wd)  # what `python -m` does with the working directory
+ok = True
+for name in ("hal", "compute", "controller", "teleop", "firmware"):
+    spec = importlib.util.find_spec(name)
+    locs = list(spec.submodule_search_locations or []) if spec else []
+    where = list(dict.fromkeys(os.path.realpath(p) for p in locs)) or ([os.path.realpath(spec.origin)] if spec and spec.origin else [])
+    inside = bool(where) and all(p == wd or p.startswith(wd + os.sep) for p in where)
+    print(f"krabby-bench-hal-check: module {name} -> {', '.join(where) or 'NOT FOUND'}")
+    ok = ok and inside
+sys.exit(0 if ok else 1)
+PYEOF
+echo "krabby-bench-hal-check: OK"

@@ -1,0 +1,32 @@
+# Bench Orin (nicks-bench-orin) HAL: portal teleop, STM boards over CAN.
+# Repo copy: scripts/jetson/krabby-bench-hal/ (README.md, RUNBOOK.md). Installed by install.sh,
+# which you run with sudo; nothing on main installs, enables or starts it.
+# Not bench/systemd/krabby-bench.* and not `krabby-bench install`.
+#
+# Kept as the pre-repo unit had it, so the stop test checks the same stop path: the name (the
+# sudoers stop rule names it), User, Restart=always, RestartSec=5, Conflicts, After/Wants, and the
+# default KillMode (control-group) and TimeoutStopSec (90 s).
+[Unit]
+Description=Krabby bench HAL (repo unit: portal teleop, STM CAN, duty scale 0.3) - bench Orin only
+After=network-online.target krabby-agent.service
+Wants=network-online.target krabby-agent.service
+Conflicts=krabby-locomotion.service
+
+[Service]
+Type=simple
+User=nicks-bench-orin
+EnvironmentFile=/etc/krabby/krabby-bench-hal.env
+Environment=PYTHONUNBUFFERED=1
+# The checkout, never ~/v03merge: `python -m` puts the working directory first on sys.path.
+WorkingDirectory=/home/nicks-bench-orin/krabby-hal/krabby-research
+# Named-commit rule at every start, reboots included: refuses a dirty tree or a non-checkout,
+# and logs the commit, the env and where the packages resolve. Runs as the HAL user.
+ExecStartPre=/usr/local/sbin/krabby-bench-hal-check /home/nicks-bench-orin/krabby-hal/venv/bin/python
+# Root-owned copy, never run from the user-writable checkout.
+ExecStartPre=+/usr/local/sbin/krabby-bench-can-up
+ExecStart=/home/nicks-bench-orin/krabby-hal/venv/bin/python -u -m hal.server.jetson.main --control-source portal --teleop-ip 127.0.0.1 --stm --stm-max-duty 0.3
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

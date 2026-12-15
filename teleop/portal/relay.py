@@ -49,7 +49,12 @@ async def _relay_ws(a: web.WebSocketResponse, b: web.WebSocketResponse) -> None:
 
 
 class PairingBroker:
-    """Pairs the first browser with the first robot (FIFO). Same-role waiters are queued."""
+    """Pairs the oldest waiting browser with the newest waiting robot. Same-role waiters are queued.
+
+    Robots are taken newest-first: a HAL that reconnects leaves its old socket queued, and that
+    socket can stay open (half-open) without ever reading again, so pairing FIFO would hand the
+    browser a dead robot.
+    """
 
     def __init__(self) -> None:
         self._inbox: asyncio.Queue[tuple[Role, web.WebSocketResponse, asyncio.Future[None]]] = asyncio.Queue()
@@ -91,12 +96,12 @@ class PairingBroker:
                     else:
                         robots.append((ws, done))
                 b_ws, b_done = browsers.pop(0)
-                r_ws, r_done = robots.pop(0)
+                r_ws, r_done = robots.pop()  # newest robot: older queued sockets may be stale (half-open)
                 if b_ws.closed:
                     if not b_done.done():
                         b_done.set_result(None)
                     if not r_ws.closed:
-                        robots.insert(0, (r_ws, r_done))
+                        robots.append((r_ws, r_done))  # back on the newest end
                     elif not r_done.done():
                         r_done.set_result(None)
                     continue

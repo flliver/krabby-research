@@ -1,0 +1,60 @@
+# krabby-bench-hal venv lock: the HAL's Python packages on the bench Orin, exactly.
+#
+# Target: aarch64, /usr/bin/python3 3.10.12 (Ubuntu 22.04, L4T R36.4.3), the interpreter
+# ~/v03venv used. Build with build-venv.sh, which installs this file with
+#   pip install --no-deps -r requirements.lock
+# so nothing outside it lands, then checks `pip freeze` against it.
+#
+# Source: `pip freeze` of the bench Orin's ~/v03venv, read 2026-12-14, minus the editable
+# krabby-firmware (the HAL checkout supplies `firmware` on PYTHONPATH) and pip/setuptools.
+# Exact pins it carries on purpose:
+#   cryptography==45.0.7, pyOpenSSL==25.3.0: cryptography 51 / pyOpenSSL 26 broke aiortc DTLS
+#     with Chrome on 12-13 (bench patch 5).
+# Added: pyzed and its one extra requirement, Cython (numpy is already here). pyzed isn't on
+# PyPI: it is the ZED SDK's wheel, pinned by URL and sha256 (pip refuses a mismatch). Its
+# version string is 5.1 for every 5.1.x SDK; the host ZED SDK it was checked with is 5.1.2
+# (/usr/local/zed/include/sl/Camera.hpp), installed as P1's G0b did it.
+# Not here on purpose: torch and onnxruntime (the portal HAL needs neither).
+aiohappyeyeballs==2.7.1
+aiohttp==3.14.5
+aioice==0.10.2
+aiortc==1.15.0
+aiosignal==1.4.0
+argparse-addons==0.12.0
+async-timeout==5.0.1
+attrs==26.1.0
+av==17.1.0
+bitstruct==8.24.0
+cantools==45.3.1
+cffi==2.1.1
+crccheck==1.3.1
+cryptography==45.0.7
+dataclasses-json==0.6.7
+dnspython==2.8.0
+frozenlist==1.8.0
+google-crc32c==1.9.1
+idna==3.22
+ifaddr==0.2.0
+marshmallow==3.26.2
+multidict==7.1.0
+mypy_extensions==1.2.0
+numpy==2.2.6
+packaging==26.4
+propcache==0.5.4
+pycparser==3.11
+pyee==13.0.1
+pygame==2.6.1
+pylibsrtp==1.0.0
+pyOpenSSL==25.3.0
+pyserial==3.5
+python-can==4.6.1
+PyYAML==6.0.4
+pyzmq==27.3.0
+scipy==1.15.3
+textparser==0.26.2
+typing-inspect==0.9.0
+typing_extensions==4.16.0
+wrapt==1.17.3
+yarl==1.25.1
+Cython==3.3.2
+pyzed @ https://download.stereolabs.com/zedsdk/5.1/whl/linux_aarch64/pyzed-5.1-cp310-cp310-linux_aarch64.whl#sha256=9ec30456ea2ac4c03f1e3cab3855123c658b5bc7c559a693e629e340961388e7
