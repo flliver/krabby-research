@@ -57,3 +57,9 @@ user can write.
 If the commit check refuses, the unit fails its start and `Restart=always` retries every 5 s, each
 time refusing again; nothing is sent on CAN. Anything the HAL writes into the checkout that git
 doesn't ignore would make the next start refuse too.
+
+**Known limit (accepted by Nick, 2026-12-14).** The commit check catches changes to tracked files,
+untracked files, and a folder that isn't a checkout: that covers accidental hand edits and unnamed
+code. It can't see deliberate bypasses, such as an ignored `.so` placed beside a `.py` (Python loads
+the `.so`) or an edit hidden with `git update-index --assume-unchanged`. It relies on everyone with
+access to the Orin following the robot rules in `~/krabby/CLAUDE.md`.
