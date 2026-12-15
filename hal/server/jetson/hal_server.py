@@ -102,8 +102,10 @@ class _BaseImuLog:
     """At most one log line per ``period_s`` with the base orientation the observation carries.
 
     It shows whether the primary ZED's IMU is feeding ``base_quat_w`` / ``base_ang_vel_b``
-    (``source=zed``) or the zero placeholders are (``source=placeholder``), so a bench run can
-    read the IMU from the HAL's journal: tilt the camera and the quaternion follows.
+    (``source=zed``), is enabled but has no sample yet (``source=waiting``: before the first
+    grab after the camera opens), or isn't there, so the zero placeholders are
+    (``source=placeholder``). A bench run reads the IMU from the HAL's journal this way: tilt
+    the camera and the quaternion follows.
     """
 
     def __init__(self, period_s: float = 1.0, clock=time.monotonic) -> None:
@@ -116,6 +118,7 @@ class _BaseImuLog:
         zed_imu: Optional[ZedImuSample],
         base_quat_w: np.ndarray,
         base_ang_vel_b: np.ndarray,
+        imu_expected: bool = False,
     ) -> bool:
         now = self._clock()
         if self._last is not None and now - self._last < self._period_s:
@@ -125,7 +128,7 @@ class _BaseImuLog:
         w = [float(v) for v in np.asarray(base_ang_vel_b).reshape(-1)[:3]]
         logger.info(
             "base IMU: source=%s quat_xyzw=(%+.4f, %+.4f, %+.4f, %+.4f) ang_vel_b=(%+.3f, %+.3f, %+.3f) rad/s",
-            "zed" if zed_imu is not None else "placeholder",
+            "zed" if zed_imu is not None else ("waiting" if imu_expected else "placeholder"),
             *q,
             *w,
         )
@@ -565,7 +568,12 @@ class JetsonHalServer(HalServerBase):
         if zed_imu is not None:
             base_quat_w = zed_imu.base_quat_w
             base_ang_vel_b = zed_imu.base_ang_vel_b
-        self._base_imu_log.maybe_log(zed_imu, base_quat_w, base_ang_vel_b)
+        self._base_imu_log.maybe_log(
+            zed_imu,
+            base_quat_w,
+            base_ang_vel_b,
+            imu_expected=isinstance(self.front_camera, ZedCamera) and self.front_camera.has_imu(),
+        )
 
         zed_lin_vel = _primary_zed_tracking_lin_vel_b(self.front_camera, primary_entry)
         if zed_lin_vel is not None:

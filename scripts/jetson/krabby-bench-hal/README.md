@@ -19,11 +19,11 @@ rules in `~/krabby/CLAUDE.md`.
 | `krabby-bench-hal.service` | `/etc/systemd/system/krabby-bench-hal.service` | The unit. Runs `python -m hal.server.jetson.main --control-source portal --teleop-ip 127.0.0.1 --stm --stm-max-duty 0.3` from the checkout, as `nicks-bench-orin`. Keeps the pre-repo unit's name, `Restart=always`, `RestartSec=5`, `Conflicts=krabby-locomotion.service`, and default stop settings |
 | `bench-orin.env` | `/etc/krabby/krabby-bench-hal.env` | `KRABBY_CAN_INTERFACES=can0`, `KRABBY_CAN_BRS=0`, `PYTHONPATH` = the checkout |
 | `krabby-bench-can-up` | `/usr/local/sbin/krabby-bench-can-up` | Root `ExecStartPre=+`: brings up each interface in `KRABBY_CAN_INTERFACES` at 1M/5M FD |
-| `krabby-bench-hal-check` | `/usr/local/sbin/krabby-bench-hal-check` | `ExecStartPre`, as the HAL user: refuses a dirty tree or a non-checkout; logs the commit, the env and where the packages resolve |
+| `krabby-bench-hal-check` | `/usr/local/sbin/krabby-bench-hal-check` | `ExecStartPre`, as the HAL user: refuses a dirty tree, a non-checkout, or a venv not built from the commit's lock; logs the commit, the env, the venv and where the packages resolve |
 | `install.sh` | run with sudo | Installs the four files above root-owned, `daemon-reload`, `enable`; doesn't start |
 | `requirements.lock` | — | The HAL venv, exactly: the pre-repo venv's freeze, the crypto pins, `pyzed` by URL and sha256 |
-| `build-venv.sh` | run as the HAL user | Builds `~/krabby-hal/venvs/<lock sha12>` from the lock and checks its freeze |
-| `import_smoke.py` | run at staging | Imports the portal path and `pyzed` under the unit's environment, in a scratch worktree; opens no CAN socket or camera |
+| `build-venv.sh` | run as the HAL user | Builds `~/krabby-hal/venvs/<lock sha12>` from the lock, checks its freeze and runs `pip check` |
+| `import_smoke.py` | run at staging | Imports the portal path, the `--stm` path (with its DBC) and `pyzed` under the unit's environment, in a scratch worktree; opens no CAN socket or camera |
 | `RUNBOOK.md` | — | How a pushed commit gets onto the bench Orin: preflight, stage, deploy, record, roll back |
 
 The root-run scripts are installed root-owned and never run from the checkout, which the HAL's
@@ -43,11 +43,15 @@ user can write.
 
 ## What the HAL logs that a test reads
 
-- `krabby-bench-hal-check: commit <sha> (detached) clean, …`, then the env and each package's path.
-- `krabby-bench-can-up: can0 state ERROR-ACTIVE bitrate 1000000 dbitrate 5000000`.
+- `krabby-bench-hal-check: commit <sha> (detached) clean, …`, then the env, the venv and the lock it was
+  built for, and each package's path.
+- `krabby-bench-can-up: can0 state UP state ERROR-ACTIVE bitrate 1000000 dbitrate 5000000` (the first
+  `state` is the link's, the second the CAN controller's).
 - `Starting production loop at 100.0 Hz`.
 - `base IMU: source=zed quat_xyzw=(…) ang_vel_b=(…) rad/s` once a second while the primary ZED's IMU
-  feeds the base state (`source=placeholder` when it doesn't).
+  feeds the base state. `source=waiting` means the ZED IMU is enabled but has no sample yet (normal on
+  the first tick after the camera opens); `source=placeholder` means there is no ZED IMU and the base
+  state is zeros.
 - At every stop, six `(Argus) Error EndOfFile …` lines from the ZED SDK after the camera closes: harmless.
 
 If the commit check refuses, the unit fails its start and `Restart=always` retries every 5 s, each

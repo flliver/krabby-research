@@ -56,3 +56,12 @@ def test_line_names_the_source_and_values(caplog) -> None:
     assert "ang_vel_b=(+0.010, -0.020, +0.030) rad/s" in zed_line
     assert "source=placeholder" in placeholder_line
     assert "quat_xyzw=(+0.0000, +0.0000, +0.0000, +1.0000)" in placeholder_line
+
+
+def test_expected_imu_without_a_sample_is_waiting_not_placeholder(caplog) -> None:
+    clock = _Clock()
+    log = _BaseImuLog(period_s=1.0, clock=clock)
+    with caplog.at_level(logging.INFO, logger="hal.server.jetson.hal_server"):
+        log.maybe_log(None, np.array([0.0, 0.0, 0.0, 1.0]), np.zeros(3), imu_expected=True)
+    (line,) = [r.getMessage() for r in caplog.records if r.getMessage().startswith("base IMU:")]
+    assert "source=waiting" in line

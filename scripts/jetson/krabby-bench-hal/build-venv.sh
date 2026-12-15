@@ -6,7 +6,8 @@
 #   bash build-venv.sh [lock]      # default lock: requirements.lock beside this script
 #
 # Builds ~/krabby-hal/venvs/<first 12 of the lock's sha256> with /usr/bin/python3, installs the
-# lock with --no-deps (exactly the lock), then checks `pip freeze` names exactly the lock's pins.
+# lock with --no-deps (exactly the lock), then checks `pip freeze` names exactly the lock's pins
+# and `pip check` finds every requirement met.
 # An existing complete venv for the same lock is checked again, not rebuilt. Prints the venv path, the
 # lock's sha256 and the freeze's sha256 for the test log.
 set -eu
@@ -39,6 +40,9 @@ if [ "$want" != "$have" ]; then
     echo "build-venv: freeze does not match the lock:"; diff <(echo "$want") <(echo "$have") || true
     exit 1
 fi
+# --no-deps installs exactly the lock, so a lock that leaves out a requirement would still match
+# the freeze above: pip check catches that.
+"$VENV/bin/python" -m pip check || { echo "build-venv: pip check failed: the lock misses a requirement"; exit 1; }
 "$VENV/bin/python" -c 'import pyzed.sl as sl; print("build-venv: pyzed", sl.__file__)'
 echo "build-venv: OK $VENV"
 echo "build-venv: lock sha256 $LOCK_SHA"

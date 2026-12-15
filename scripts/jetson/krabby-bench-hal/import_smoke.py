@@ -12,7 +12,10 @@ values. The runbook's "stage" step gives the exact command; in short:
 
 ``-c`` puts the working directory first on ``sys.path``, as the unit's ``-m`` does. Checks:
   - the portal path imports (``hal.server.jetson.main`` and ``main_model``, teleop signaling,
-    the edge settings, the STM CAN transport), and so does ``pyzed.sl``;
+    the edge settings), and so do the ``--stm`` path's own imports, which the HAL only makes
+    when it connects (``krabby_stm_mcusdk``, ``can``, ``cantools``, the STM codec and its
+    DBC), and ``pyzed.sl``. A missing one at HAL start only logs "MCU commands will not be
+    sent", so it is caught here;
   - every module it loaded from hal, compute, controller, teleop and firmware comes from the
     working directory, not from site-packages or another tree;
   - ``interfaces_for_mode(virtual=False) == ("can0",)`` and ``brs_enabled() is False``;
@@ -37,7 +40,13 @@ def main() -> int:
     import hal.server.jetson.main_model  # noqa: F401  (portal mode)
     import hal.server.teleop_portal_signaling  # noqa: F401
     import teleop.edge.robot_settings  # noqa: F401
-    from firmware.stm import can_transport
+    import hal.server.jetson.krabby_stm_mcusdk  # noqa: F401  (--stm)
+    import can  # noqa: F401  (imported by the STM SDK at connect)
+    import cantools  # noqa: F401
+    from firmware.stm import can_transport, codec
+
+    db = codec.load_database()  # parses the DBC; opens no socket
+    print(f"stm codec: {len(db.messages)} DBC messages from {codec.dbc_path()}")
 
     import pyzed.sl as sl
 

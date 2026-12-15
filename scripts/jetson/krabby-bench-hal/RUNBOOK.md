@@ -43,7 +43,7 @@ the census shows a `0x100` sender, or the checkout is dirty. `candump` is listen
 **2a. The commit must be on origin.** No unpushed commit goes on the robot.
 
 ```bash
-git fetch origin && git branch -r --contains "$SHA" | grep . || echo "NOT ON ORIGIN: stop"
+git fetch --prune origin && git branch -r --contains "$SHA" | grep -E '^\s*origin/' || echo "NOT ON ORIGIN: stop"
 ```
 
 **2b. Push it into the bare staging repository** (first time only: create it).
@@ -94,7 +94,12 @@ ssh bench-orin "git -C ~/krabby-hal/staging.git worktree remove --force /tmp/kra
 ## 3. Deploy (robot-affecting: Nick's yes, Nick at the robot)
 
 Nick runs the `sudo` lines in his own terminal (`ssh -t bench-orin`); Claude never types a
-password. The stop rule is the only passwordless `sudo`.
+password. The stop rule is the only passwordless `sudo`. That terminal is a new shell on the
+Orin: set the commit there first, the same as on the desktop:
+
+```bash
+SHA=<full commit hash>; S=${SHA:0:12}
+```
 
 1. **Stop the HAL** through the stop rule:
    ```bash
@@ -104,13 +109,16 @@ password. The stop rule is the only passwordless `sudo`.
    ```bash
    git clone --no-checkout ~/krabby-hal/staging.git ~/krabby-hal/krabby-research
    ```
-   Every deploy:
+   Every deploy, as one command, so a failed fetch or checkout can't leave the old commit in
+   place unnoticed:
    ```bash
-   git -C ~/krabby-hal/krabby-research fetch origin "refs/heads/staged/$S"
-   git -C ~/krabby-hal/krabby-research checkout --detach "$SHA"
-   git -C ~/krabby-hal/krabby-research status --porcelain   # must print nothing
+   [ ${#SHA} -eq 40 ] && cd ~/krabby-hal/krabby-research && \
+     git fetch origin "refs/heads/staged/$S" && git checkout --detach "$SHA" && \
+     [ "$(git rev-parse HEAD)" = "$SHA" ] && [ -z "$(git status --porcelain)" ] && \
+     echo "CHECKED OUT $SHA, clean" || echo "DEPLOY STEP 2 FAILED: stop"
    ```
-3. **Swap the venv** if 2d built a new one:
+3. **Swap the venv** if 2d built a new one. The unit's commit check refuses to start on a venv
+   that wasn't built from the checked-out commit's lock, so a missed swap fails the start, safely:
    ```bash
    ln -sfn "venvs/$(sha256sum ~/krabby-hal/krabby-research/scripts/jetson/krabby-bench-hal/requirements.lock | cut -c1-12)" ~/krabby-hal/venv
    ```
