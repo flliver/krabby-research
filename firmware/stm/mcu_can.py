@@ -34,6 +34,12 @@ RX_KINDS = ("telemetry", "status", "board_info", "config_reply")
 _UPTIME_WRAP_WINDOW_MS = 10_000
 _UPTIME_TOP = 1 << 32
 
+# A board also counts as rebooted when its uptime advanced clearly less than the host's clock
+# since its previous STATUS (it power-cycled during a receive gap, so uptime needn't go
+# backwards). The slack covers receive-thread delay and clock drift between board and host.
+_UPTIME_LAG_SLACK_MS = 1_000
+_UPTIME_LAG_SLACK_FRACTION = 0.01
+
 # Foreign-frame events kept for ``foreign_frames_since`` (older ones are counted as dropped).
 FOREIGN_EVENTS_KEPT = 64
 
@@ -246,6 +252,7 @@ class KrabbyMCUCANSDK:
         self._sent: dict[str, SentDuty] = {}
         self._error_frames: dict[str, int] = {}
         self._undecodable: dict[str, int] = {}
+        self._undecodable_warned: set[tuple[str, str]] = set()
 
     @property
     def telemetry(self) -> dict[int, dict[str, Any]]:
@@ -285,22 +292,29 @@ class KrabbyMCUCANSDK:
         codec.load_database()
         for channel in ifaces:
             bus = can_transport.open_socketcan_fd(channel)
-            self._buses.append(bus)
-            self._buses_by_channel[channel] = bus
+            with self._lock:  # rx_snapshot reads these dicts from other threads
+                self._buses.append(bus)
+                self._buses_by_channel[channel] = bus
             notifier = can.Notifier(bus, [functools.partial(self._on_message, channel=channel)])
-            self._notifiers.append(notifier)
-            self._notifiers_by_channel[channel] = notifier
+            with self._lock:
+                self._notifiers.append(notifier)
+                self._notifiers_by_channel[channel] = notifier
         self._connected = True
 
     def close(self) -> None:
-        for notifier in self._notifiers:
+        # Detach under the lock, then stop outside it: a receive callback takes the lock, so
+        # stopping (joining) a notifier while holding it could deadlock.
+        with self._lock:
+            notifiers = list(self._notifiers)
+            buses = list(self._buses)
+            self._notifiers.clear()
+            self._notifiers_by_channel.clear()
+            self._buses.clear()
+            self._buses_by_channel.clear()
+        for notifier in notifiers:
             notifier.stop()
-        for bus in self._buses:
+        for bus in buses:
             bus.shutdown()
-        self._notifiers.clear()
-        self._notifiers_by_channel.clear()
-        self._buses.clear()
-        self._buses_by_channel.clear()
         self._connected = False
 
     def rx_snapshot(self) -> RxSnapshot:
@@ -661,11 +675,30 @@ class KrabbyMCUCANSDK:
             channel=channel,
         )
 
+    @staticmethod
+    def _uptime_reset(previous: int, uptime: int, host_elapsed_s: float | None) -> bool:
+        """True if a STATUS uptime going from *previous* to *uptime* means the board restarted."""
+        wrapped = previous >= _UPTIME_TOP - _UPTIME_WRAP_WINDOW_MS and uptime < _UPTIME_WRAP_WINDOW_MS
+        if wrapped:
+            advanced = uptime + _UPTIME_TOP - previous
+        elif uptime < previous:
+            return True
+        else:
+            advanced = uptime - previous
+        if host_elapsed_s is None:
+            return False
+        host_ms = host_elapsed_s * 1000.0
+        return advanced < host_ms - _UPTIME_LAG_SLACK_MS - _UPTIME_LAG_SLACK_FRACTION * host_ms
+
     def _count_undecodable(self, channel: str | None, name: str, size: int) -> None:
-        logger.warning("undecodable %s frame (%d bytes)", name, size)
+        key = _channel_key(channel)
         with self._lock:
-            key = _channel_key(channel)
             self._undecodable[key] = self._undecodable.get(key, 0) + 1
+            first = (key, name) not in self._undecodable_warned
+            self._undecodable_warned.add((key, name))
+        # Once per (bus, frame) at WARNING: a board on another DBC revision sends 20 a second.
+        log = logger.warning if first else logger.debug
+        log("undecodable %s frame on %s (%d bytes)", name, key, size)
 
     @staticmethod
     def _foreign_name(can_id: int) -> tuple[str, int | None] | None:
@@ -742,14 +775,9 @@ class KrabbyMCUCANSDK:
             with self._cond:
                 previous = self._status[leg_id].get("uptime_ms")
                 uptime = fields.get("uptime_ms")
-                if (
-                    previous is not None
-                    and uptime is not None
-                    and uptime < previous
-                    and not (
-                        previous >= _UPTIME_TOP - _UPTIME_WRAP_WINDOW_MS
-                        and uptime < _UPTIME_WRAP_WINDOW_MS
-                    )
+                prev_stamp = self._stamps.get((leg_id, "status"))
+                if previous is not None and uptime is not None and self._uptime_reset(
+                    previous, uptime, None if prev_stamp is None else now - prev_stamp.mono
                 ):
                     self._uptime_resets[leg_id] += 1
                     self._last_uptime_reset_mono[leg_id] = now

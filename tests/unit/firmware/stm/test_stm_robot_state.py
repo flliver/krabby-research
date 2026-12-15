@@ -194,8 +194,14 @@ def test_joint_fields_follow_the_host_boards_motor_by_motor(live) -> None:
             )
 
         _wait(settled)
-        state = robot_state(sdk)
-        raw_status = sdk.status
+        for _ in range(20):  # a STATUS may land between the two reads: retry until they agree
+            before = sdk.status
+            state = robot_state(sdk)
+            raw_status = sdk.status
+            if before == raw_status:
+                break
+        else:
+            raise AssertionError("no quiet moment between STATUS frames")
 
     for leg_id, rows in values.items():
         board = _board(state, leg_id)
@@ -252,7 +258,9 @@ def test_every_joint_field_and_the_bus_land_where_they_belong(clock) -> None:
         telemetry = {f"J{j}_{k}": v for j, row in joint_values.items() for k, v in row.items()}
         status = {f"J{j}_{k}": v for j, row in status_values.items() for k, v in row.items()}
         status.update(node_flags[leg_id], uptime_ms=1000 * leg_id)
+        clock.t = 0.0
         sdk._on_message(_encode(f"STATUS_{leg_id}", **status), channel=bus)  # noqa: SLF001
+        clock.t = 0.02
         sdk._on_message(_encode(f"TELEMETRY_{leg_id}", **telemetry), channel=bus)  # noqa: SLF001
     clock.t = 0.05
     state = robot_state(sdk)
@@ -285,8 +293,8 @@ def test_every_joint_field_and_the_bus_land_where_they_belong(clock) -> None:
                 ("pot_stuck", "POT_STUCK"),
             ):
                 assert joint[key] is (sta[signal] == 1), (leg_id, joint_id, key)
-            assert joint["age_s"] == pytest.approx(0.05)
-            assert joint["status_age_s"] == pytest.approx(0.05)
+            assert joint["age_s"] == pytest.approx(0.03)  # TELEMETRY at 0.02
+            assert joint["status_age_s"] == pytest.approx(0.05)  # STATUS at 0.0
     assert "calibrated" not in set(_all_keys(state))
     json.dumps(state, allow_nan=False)
 
@@ -300,6 +308,9 @@ def test_a_board_is_stale_once_its_telemetry_is_older_than_150_ms(clock) -> None
     assert _board(robot_state(sdk, now=0.149), 1)["stale"] is False
     assert _board(robot_state(sdk, now=STALE_AFTER_S), 1)["stale"] is False
     assert _board(robot_state(sdk, now=0.151), 1)["stale"] is True
+    clock.t = 0.14
+    sdk._on_message(_encode("STATUS_1", uptime_ms=140), channel="can0")  # noqa: SLF001
+    assert _board(robot_state(sdk, now=0.151), 1)["stale"] is True, "STATUS never keeps a board fresh"
     clock.t = 0.151  # the default ``now`` reads the same clock as the stamps
     stale = _board(robot_state(sdk), 1)
     assert stale["stale"] is True
@@ -519,3 +530,70 @@ def test_sent_shows_nothing_until_a_set_duty_goes_out(clock) -> None:
     assert sent["nothing_sent_since_start"] is False
     assert sent["buses"]["can0"]["grid"][2] == [0.5, 0.0, -0.25]
     assert sent["buses"]["can0"]["age_s"] == pytest.approx(0.5)
+
+
+def test_periods_and_kernel_stamps_come_from_consecutive_frames(clock) -> None:
+    sdk = KrabbyMCUCANSDK(virtual=True)
+    sdk._on_message(_encode("TELEMETRY_2", J1_HALL=1), channel="can1")  # noqa: SLF001
+    first = _board(robot_state(sdk), 2)
+    assert first["telemetry_period_s"] is None
+    clock.t = 0.07
+    sdk._on_message(_encode("TELEMETRY_2", J1_HALL=2), channel="can1")  # noqa: SLF001
+    clock.t = 0.08
+    sdk._on_message(_encode("STATUS_2", uptime_ms=80), channel="can1")  # noqa: SLF001
+    board = _board(robot_state(sdk), 2)
+    assert board["telemetry_period_s"] == pytest.approx(0.07)
+    assert board["status_period_s"] is None
+    assert board["counts"]["telemetry"] == 2
+    stamp = sdk.rx_snapshot().stamps[(2, "telemetry")]
+    assert (stamp.mono, stamp.prev_mono, stamp.kernel, stamp.channel) == (0.07, 0.0, 1.0e9, "can1")
+    clock.t = 0.10
+    sdk._on_message(_encode("TELEMETRY_2", J1_HALL=3), channel="can1")  # noqa: SLF001
+    assert _board(robot_state(sdk), 2)["telemetry_period_s"] == pytest.approx(0.03)
+
+
+def test_a_failed_send_is_not_recorded_as_sent(clock) -> None:
+    class Bus:
+        def __init__(self, fail: bool) -> None:
+            self.fail = fail
+
+        def send(self, _msg) -> None:
+            if self.fail:
+                raise OSError("No buffer space available")
+
+    sdk = KrabbyMCUCANSDK(virtual=True)
+    can0, can1 = Bus(False), Bus(True)
+    sdk._buses = [can0, can1]  # noqa: SLF001
+    sdk._buses_by_channel = {"can0": can0, "can1": can1}  # noqa: SLF001
+    assert sdk.stop() == ["can1"]
+    with pytest.raises(mcu_can.CanSendError):
+        sdk.set_duty(1, 0.3, 0.0, 0.0)
+    sent = robot_state(sdk)["sent"]
+    assert set(sent["buses"]) == {"can0"}
+    assert sent["buses"]["can0"]["grid"][0] == [0.3, 0.0, 0.0]
+
+
+def test_a_malformed_board_info_is_counted_not_fatal(clock) -> None:
+    sdk = KrabbyMCUCANSDK(virtual=True)
+    sdk._on_message(_msg(ids.board_info_can_id(1), b"\x01\x02\x03"), channel="can0")  # noqa: SLF001
+    state = robot_state(sdk)
+    assert state["buses"]["can0"]["undecodable"] == 1
+    assert _board(state, 1)["firmware"] is None
+    assert _board(state, 1)["present"] is False
+
+
+@pytest.mark.parametrize(
+    ("gap_s", "uptime_after", "rebooted"),
+    [
+        (25.0, 20_000, True),  # power-cycled during a 25 s receive gap: uptime still rose
+        (25.0, 28_000, False),  # a 25 s gap with uptime keeping pace
+        (0.9, 3_050, False),  # a frame late by 0.85 s: inside the slack
+        (0.05, 3_050, False),  # the normal 50 ms step
+    ],
+)
+def test_a_reboot_during_a_receive_gap_is_caught(clock, gap_s, uptime_after, rebooted) -> None:
+    sdk = KrabbyMCUCANSDK(virtual=True)
+    sdk._on_message(_encode("STATUS_4", uptime_ms=3_000), channel="can1")  # noqa: SLF001
+    clock.t = gap_s
+    sdk._on_message(_encode("STATUS_4", uptime_ms=uptime_after), channel="can1")  # noqa: SLF001
+    assert _board(robot_state(sdk), 4)["rebooted"] is rebooted
