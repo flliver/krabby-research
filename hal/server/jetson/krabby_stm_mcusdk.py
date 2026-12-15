@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import logging
+from typing import Any
+
 from hal.client.data_structures.hardware import JointCommand
-from firmware.stm.mcu_can import KrabbyMCUCANSDK
+from firmware.stm import robot_state as _robot_state
+from firmware.stm.mcu_can import ForeignFrames, KrabbyMCUCANSDK
 
 logger = logging.getLogger(__name__)
 
@@ -74,6 +77,14 @@ class KrabbyStmMCUSDK:
         if not self._bus_up:
             return False
         return self._has_leg_telemetry()
+
+    def robot_state(self, now: float | None = None) -> dict[str, Any]:
+        """The boards' state from their latest frames (``firmware.stm.robot_state``); sends nothing."""
+        return _robot_state.robot_state(self._sdk, now)
+
+    def foreign_frames_since(self, seq: int = 0) -> ForeignFrames:
+        """SET_DUTY, CALIBRATE and CONFIG_REQUEST frames another sender put on the bus."""
+        return self._sdk.foreign_frames_since(seq)
 
     def apply_command(self, command: JointCommand) -> None:
         if not self._bus_up:
