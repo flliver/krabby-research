@@ -19,6 +19,7 @@ import logging
 import os
 import signal
 import socket
+import stat
 import socketserver
 import sys
 import threading
@@ -102,7 +103,9 @@ class _Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
 
 def serve_socket(rig: Any, path: Path) -> _Server:
     """Serve *rig*'s commands on an owner-only Unix socket at *path* (a thread)."""
-    if path.exists():
+    if path.exists() or path.is_symlink():
+        if not stat.S_ISSOCK(path.lstat().st_mode):
+            raise RuntimeError(f"{path}: exists and isn't a socket; not removing it")
         if _socket_alive(path):
             raise RuntimeError(f"{path}: another desk rig is already serving there")
         path.unlink()

@@ -87,7 +87,8 @@ def test_bus_objects(monkeypatch) -> None:
         require_virtual(bus)
     finally:
         bus.shutdown()
-    require_virtual(SimpleNamespace(rig_virtual=True))
+    with pytest.raises(NotVirtualError):  # a wrapper's claim alone isn't enough
+        require_virtual(SimpleNamespace(rig_virtual=True))
     with pytest.raises(NotVirtualError):
         require_virtual(SimpleNamespace(channel="can0"))
 
@@ -111,3 +112,21 @@ def test_is_virtual_never_raises(monkeypatch) -> None:
 
 def test_jetson_markers_exist_as_paths() -> None:
     assert all(isinstance(p, Path) for p in rig_guard._JETSON_MARKERS)  # noqa: SLF001
+
+
+def test_a_rig_wrapper_passes_only_around_a_virtual_bus() -> None:
+    import can
+
+    from firmware.sim.desk_rig import RigHostBus
+
+    class SocketcanBus:  # stands in for python-can's, by class name
+        channel = "can0"
+
+    assert not is_virtual(RigHostBus("can0", SocketcanBus(), lambda: False))
+    with pytest.raises(NotVirtualError):
+        require_virtual(SimpleNamespace(rig_virtual=True))  # claims it, wraps nothing
+    inner = can.Bus(interface="virtual", channel="guard-wrapper-test")
+    try:
+        assert is_virtual(RigHostBus("can0", inner, lambda: False))
+    finally:
+        inner.shutdown()

@@ -64,13 +64,16 @@ def _link_kind(channel: str) -> str | None:
 
 
 def _is_virtual_bus_object(bus: Any) -> bool:
-    """A python-can virtual bus, or a rig wrapper around one (``rig_virtual`` attribute)."""
-    if getattr(bus, "rig_virtual", False) is True:
-        return True
+    """A python-can virtual bus, or a rig wrapper (``rig_virtual``) whose ``wrapped_bus`` is one.
+
+    The wrapper's own claim isn't enough: the bus it wraps is checked too.
+    """
     try:
         from can.interfaces.virtual import VirtualBus
     except ImportError:  # pragma: no cover - python-can is a dependency of every caller
         return False
+    if getattr(bus, "rig_virtual", False) is True:
+        return isinstance(getattr(bus, "wrapped_bus", None), VirtualBus)
     return isinstance(bus, VirtualBus)
 
 

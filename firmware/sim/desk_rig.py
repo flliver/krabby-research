@@ -336,7 +336,11 @@ class RigBoards:
             for bus_name in stream.buses:
                 self._send(bus_name, imu_slots.RIG_IMU_ID_BY_SLOT[stream.slot], payload)
             stream.sent += 1
-            stream.next_at = now + stream.period_s
+            # A fixed schedule, so the pump's pass time doesn't slow the rate down; after a
+            # gap of more than one period it restarts from now rather than bursting.
+            stream.next_at += stream.period_s
+            if stream.next_at < now:
+                stream.next_at = now + stream.period_s
 
     def _receive(self) -> dict[str, list[tuple[int, bytes]]]:
         rx: dict[str, list[tuple[int, bytes]]] = {}
@@ -438,10 +442,16 @@ class RigBoards:
         except KeyError:
             raise ValueError(f"node {node} is not in layout {self.layout.name!r}") from None
 
+    @staticmethod
+    def _check_motor(motor: int) -> int:
+        if not isinstance(motor, int) or not 0 <= motor < 3:
+            raise ValueError(f"motor {motor!r} is not 0..2 (joints 1..3)")
+        return motor
+
     def set_driver_fault(self, node: int, motor: int, on: bool = True) -> None:
         """The driver's nFAULT; the board latches it once that driver is awake (driving)."""
         with self._lock:
-            self._bridge.set_fault(self._board(node).leg, motor, on)
+            self._bridge.set_fault(self._board(node).leg, self._check_motor(motor), on)
 
     def set_sensor_error(self, node: int, on: bool = True) -> None:
         with self._lock:
@@ -451,6 +461,7 @@ class RigBoards:
 
     def set_current(self, node: int, motor: int, milliamps: int | None) -> None:
         """Override the model's current for one motor (None clears the override)."""
+        self._check_motor(motor)
         with self._lock:
             board = self._board(node)
             if milliamps is None:
@@ -504,9 +515,12 @@ class RigBoards:
         if (node is None) == (bus is None):
             raise ValueError("give exactly one of node or bus")
         with self._lock:
-            for board in self._boards.values():
-                if board.node == node or board.bus == bus:
-                    board.delay_s = max(0.0, float(delay_s))
+            targets = [b for b in self._boards.values() if b.node == node or b.bus == bus]
+            if not targets:
+                what = f"node {node}" if node is not None else f"bus {bus!r}"
+                raise ValueError(f"{what} is not in layout {self.layout.name!r}")
+            for board in targets:
+                board.delay_s = max(0.0, float(delay_s))
 
     def imu_stream(
         self,
@@ -571,6 +585,11 @@ class RigHostBus:
         self.name = name
         self._bus = bus
         self._dead = dead
+
+    @property
+    def wrapped_bus(self) -> Any:
+        """The python-can bus underneath, which the guard checks is a ``VirtualBus``."""
+        return self._bus
 
     def send(self, msg: Any, timeout: float | None = None) -> None:
         if self._dead():

@@ -134,6 +134,14 @@ def test_rig_on_vcan0_drives_and_injects(rig, vcan0: str) -> None:
         hall1 = _board(sdk, 1)["joints"][0]["hall"]
         expected = model.speed(0.5) * seconds * model.params.counts_per_stroke
         assert hall1 - hall0 == pytest.approx(expected, rel=0.15)
+        # Inside the deadband nothing moves.
+        start = time.monotonic()
+        while time.monotonic() - start < 0.5:
+            sdk.set_duty(1, 0.04, 0.0, 0.0)
+            time.sleep(0.02)
+        sdk.stop()
+        time.sleep(0.15)
+        assert _board(sdk, 1)["joints"][0]["hall"] == hall1
 
         # Fault on node 2 joint 1: latched once the driver is awake.
         _cli(socket_path, "inject", "fault", "--node", "2", "--joint", "1")

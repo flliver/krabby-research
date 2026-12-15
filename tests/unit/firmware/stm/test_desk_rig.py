@@ -388,6 +388,15 @@ def test_socket_commands_reach_the_rig(tmp_path) -> None:
             assert [b["node"] for b in status["boards"]] == [1, 2]
             bad = send(cmd="freeze", node=5)
             assert not bad["ok"] and "not in layout" in bad["error"]
+            # A target that matches nothing is refused, never a silent success.
+            for req in (
+                dict(cmd="delay", node=9, ms=80),
+                dict(cmd="delay", bus="can7", ms=80),
+                dict(cmd="fault", node=1, joint=0),
+                dict(cmd="current", node=1, joint=9, ma=100),
+            ):
+                assert not send(**req)["ok"], req
+            assert send(cmd="delay", bus="can1", ms=0)["ok"]
             assert not send(cmd="nope")["ok"]
         finally:
             server.shutdown()
@@ -405,3 +414,24 @@ def test_the_cli_refuses_can0_before_opening_anything(monkeypatch, tmp_path, cap
     assert rc == 2
     assert "refused" in capsys.readouterr().err
     assert not (tmp_path / "s").exists()
+
+
+def test_serve_socket_never_removes_a_file_that_isnt_a_socket(tmp_path) -> None:
+    path = tmp_path / "notes.txt"
+    path.write_text("keep me")
+    with pytest.raises(RuntimeError, match="isn't a socket"):
+        desk_rig_cli.serve_socket(object(), path)
+    assert path.read_text() == "keep me"
+
+
+def test_an_imu_stream_keeps_the_rate_asked_for() -> None:
+    with in_process_rig("one") as rig:
+        for rate in (100.0, 400.0):
+            rig.boards.imu_stream("zed", rate_hz=rate)
+            start_sent = rig.boards.snapshot()["imu"]["zed"]["sent"]
+            start = time.monotonic()
+            time.sleep(1.0)
+            sent = rig.boards.snapshot()["imu"]["zed"]["sent"] - start_sent
+            achieved = sent / (time.monotonic() - start)
+            assert achieved == pytest.approx(rate, rel=0.05), (rate, achieved)
+            rig.boards.imu_stop("zed")
