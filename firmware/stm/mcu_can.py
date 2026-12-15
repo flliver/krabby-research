@@ -34,12 +34,6 @@ RX_KINDS = ("telemetry", "status", "board_info", "config_reply")
 _UPTIME_WRAP_WINDOW_MS = 10_000
 _UPTIME_TOP = 1 << 32
 
-# A board also counts as rebooted when its uptime advanced clearly less than the host's clock
-# since its previous STATUS (it power-cycled during a receive gap, so uptime needn't go
-# backwards). The slack covers receive-thread delay and clock drift between board and host.
-_UPTIME_LAG_SLACK_MS = 1_000
-_UPTIME_LAG_SLACK_FRACTION = 0.01
-
 # Foreign-frame events kept for ``foreign_frames_since`` (older ones are counted as dropped).
 FOREIGN_EVENTS_KEPT = 64
 
@@ -676,19 +670,14 @@ class KrabbyMCUCANSDK:
         )
 
     @staticmethod
-    def _uptime_reset(previous: int, uptime: int, host_elapsed_s: float | None) -> bool:
-        """True if a STATUS uptime going from *previous* to *uptime* means the board restarted."""
+    def _uptime_reset(previous: int, uptime: int) -> bool:
+        """True if a STATUS uptime going from *previous* to *uptime* went backwards (a restart).
+
+        Not across the u32 wrap. Known limit: a board that power-cycles during a receive gap
+        and comes back with uptime above the last one seen isn't caught.
+        """
         wrapped = previous >= _UPTIME_TOP - _UPTIME_WRAP_WINDOW_MS and uptime < _UPTIME_WRAP_WINDOW_MS
-        if wrapped:
-            advanced = uptime + _UPTIME_TOP - previous
-        elif uptime < previous:
-            return True
-        else:
-            advanced = uptime - previous
-        if host_elapsed_s is None:
-            return False
-        host_ms = host_elapsed_s * 1000.0
-        return advanced < host_ms - _UPTIME_LAG_SLACK_MS - _UPTIME_LAG_SLACK_FRACTION * host_ms
+        return uptime < previous and not wrapped
 
     def _count_undecodable(self, channel: str | None, name: str, size: int) -> None:
         key = _channel_key(channel)
@@ -775,9 +764,8 @@ class KrabbyMCUCANSDK:
             with self._cond:
                 previous = self._status[leg_id].get("uptime_ms")
                 uptime = fields.get("uptime_ms")
-                prev_stamp = self._stamps.get((leg_id, "status"))
                 if previous is not None and uptime is not None and self._uptime_reset(
-                    previous, uptime, None if prev_stamp is None else now - prev_stamp.mono
+                    previous, uptime
                 ):
                     self._uptime_resets[leg_id] += 1
                     self._last_uptime_reset_mono[leg_id] = now

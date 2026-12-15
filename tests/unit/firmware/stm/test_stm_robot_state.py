@@ -585,13 +585,13 @@ def test_a_malformed_board_info_is_counted_not_fatal(clock) -> None:
 @pytest.mark.parametrize(
     ("gap_s", "uptime_after", "rebooted"),
     [
-        (25.0, 20_000, True),  # power-cycled during a 25 s receive gap: uptime still rose
-        (25.0, 28_000, False),  # a 25 s gap with uptime keeping pace
-        (0.9, 3_050, False),  # a frame late by 0.85 s: inside the slack
+        (25.0, 2_000, True),  # back after a gap with uptime lower: a reboot
+        (2.0, 3_050, False),  # a receive stall (frames queued) is never a reboot
         (0.05, 3_050, False),  # the normal 50 ms step
+        (25.0, 20_000, False),  # known limit: a power cycle in a gap with uptime above 3 s
     ],
 )
-def test_a_reboot_during_a_receive_gap_is_caught(clock, gap_s, uptime_after, rebooted) -> None:
+def test_only_uptime_going_backwards_is_a_reboot(clock, gap_s, uptime_after, rebooted) -> None:
     sdk = KrabbyMCUCANSDK(virtual=True)
     sdk._on_message(_encode("STATUS_4", uptime_ms=3_000), channel="can1")  # noqa: SLF001
     clock.t = gap_s
