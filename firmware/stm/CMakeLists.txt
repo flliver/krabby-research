@@ -43,6 +43,7 @@ if(KRABBY_STM_HOST_LIBRARY)
         ${KRABBY_STM_DBC_GEN_DIR}/krabby.c
         ${CMAKE_CURRENT_SOURCE_DIR}/sim/board_pins_isaac.c
         ${CMAKE_CURRENT_SOURCE_DIR}/sim/can_sim.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/sim/rig_block.c
     )
     target_include_directories(krabby_stm_host PUBLIC
         ${KRABBY_STM_CORE_DIR}

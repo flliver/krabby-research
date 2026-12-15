@@ -319,6 +319,24 @@ class JetsonHalServer(HalServerBase):
             self._camera_driver,
         )
 
+        # Desk rig only (P2 B2): KRABBY_RIG_CAMERA swaps the primary camera for a stand-in that
+        # blocks like the ZED's grab(). Refused unless every CAN bus is virtual.
+        from hal.server.jetson.rig_standin_camera import (
+            RIG_CAMERA_ENV,
+            RigStandinCamera,
+            rig_camera_schedule_from_env,
+        )
+
+        rig_schedule = rig_camera_schedule_from_env()
+        if rig_schedule is not None:
+            all_virtual = getattr(self._mcusdk, "all_buses_virtual", None)
+            if not callable(all_virtual) or not all_virtual():
+                raise RuntimeError(
+                    f"{RIG_CAMERA_ENV} is set but not every CAN bus is virtual: the stand-in "
+                    "camera runs only on the desk rig (vcan or in-process virtual buses)"
+                )
+            logger.warning("%s set: primary camera is the desk rig's stand-in (%s)", RIG_CAMERA_ENV, rig_schedule)
+
         for entry in JETSON_SENSOR_CATALOG:
             if entry.type != "rgbd" or not entry.camera_driver:
                 continue
@@ -338,6 +356,16 @@ class JetsonHalServer(HalServerBase):
 
             res = entry.resolution
             fps = entry.fps
+
+            if rig_schedule is not None and entry.is_primary:
+                rgb_shape, depth_shape = _expected_rgb_depth_shapes_for_entry(entry)
+                declared = channels_for_catalog_row(entry)
+                self._hal_rgbd_cameras[entry.id] = RigStandinCamera(
+                    rig_schedule,
+                    rgb_shape if "rgb" in declared else None,
+                    depth_shape if "depth" in declared else None,
+                )
+                continue
 
             cam = create_front_rgb_depth_camera(
                 entry.camera_driver,

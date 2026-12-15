@@ -82,6 +82,12 @@ class KrabbyStmMCUSDK:
         """The boards' state from their latest frames (``firmware.stm.robot_state``); sends nothing."""
         return _robot_state.robot_state(self._sdk, now)
 
+    def all_buses_virtual(self) -> bool:
+        """True when connected and every CAN bus passed the desk rig's virtual-only guard.
+
+        Gates the rig-only hooks (the rig's IMU frames, the stand-in camera)."""
+        return self._bus_up and self._sdk.rig_imu_accepted
+
     def foreign_frames_since(self, seq: int = 0) -> ForeignFrames:
         """SET_DUTY, CALIBRATE and CONFIG_REQUEST frames another sender put on the bus."""
         return self._sdk.foreign_frames_since(seq)

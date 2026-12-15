@@ -113,6 +113,16 @@ class StmBoardBridge:
         lib.krabby_sim_set_hall.restype = None
         lib.krabby_sim_get_duty.argtypes = [ctypes.POINTER(Leg), ctypes.c_int]
         lib.krabby_sim_get_duty.restype = ctypes.c_float
+        lib.krabby_sim_set_fault.argtypes = [ctypes.POINTER(Leg), ctypes.c_int, ctypes.c_int]
+        lib.krabby_sim_set_fault.restype = None
+        lib.krabby_sim_set_current_ma.argtypes = [
+            ctypes.POINTER(Leg),
+            ctypes.c_int,
+            ctypes.c_uint16,
+        ]
+        lib.krabby_sim_set_current_ma.restype = None
+        lib.krabby_sim_set_board_errors.argtypes = [ctypes.POINTER(Leg), ctypes.c_uint8]
+        lib.krabby_sim_set_board_errors.restype = None
 
     def create_leg(self, node_id: int) -> Leg:
         pins = self._lib.board_pins_isaac_create(node_id)
@@ -188,6 +198,23 @@ class StmBoardBridge:
 
     def get_duty(self, leg: Leg, motor_index: int) -> float:
         return float(self._lib.krabby_sim_get_duty(ctypes.byref(leg), ctypes.c_int(motor_index)))
+
+    def set_fault(self, leg: Leg, motor_index: int, fault: bool) -> None:
+        """Inject (or clear) the driver's nFAULT condition; the board latches it once awake."""
+        self._lib.krabby_sim_set_fault(
+            ctypes.byref(leg), ctypes.c_int(motor_index), ctypes.c_int(1 if fault else 0)
+        )
+
+    def set_current_ma(self, leg: Leg, motor_index: int, milliamps: int) -> None:
+        """The motor current the board's IPROPI ADC reads (clamped to 0..65535 mA)."""
+        value = max(0, min(0xFFFF, int(milliamps)))
+        self._lib.krabby_sim_set_current_ma(
+            ctypes.byref(leg), ctypes.c_int(motor_index), ctypes.c_uint16(value)
+        )
+
+    def set_board_errors(self, leg: Leg, flags: int) -> None:
+        """KRABBY_BOARD_ERROR_* flags the board reports (bit 0 = sensor error)."""
+        self._lib.krabby_sim_set_board_errors(ctypes.byref(leg), ctypes.c_uint8(flags & 0xFF))
 
 
 def load_stm_board_bridge(lib_path: Path | None = None) -> StmBoardBridge:
