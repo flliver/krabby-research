@@ -22,7 +22,10 @@ Rules worth knowing before reading a field:
   ``sent``.
 - ``rebooted``: set once a board's STATUS ``uptime_ms`` went backwards since the SDK started,
   and kept for the session (``reboots`` counts them).
-- The two IMU slots stay invalid and empty here: nothing writes placeholder values into them.
+- ``imu``: two slots, ``zed`` and ``separate`` (``firmware.stm.imu_slots``). Each stays invalid
+  and empty until a source writes it (on the desk, the rig's IMU frames, accepted only when
+  every bus is virtual); nothing writes placeholder values into them. ``receive_time`` is on
+  the same clock as ``now``.
 """
 
 from __future__ import annotations
@@ -30,7 +33,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from firmware.stm import ids, mcu_can
+from firmware.stm import ids, imu_slots, mcu_can
 
 ROBOT_STATE_VERSION = 1
 
@@ -70,7 +73,7 @@ _FLAG_KEYS = {
     "pot_stuck",
 }
 
-IMU_SLOTS = ("zed", "separate")
+IMU_SLOTS = imu_slots.IMU_SLOTS
 
 
 def _age(stamp: mcu_can.RxStamp | None, now: float) -> float | None:
@@ -173,10 +176,6 @@ def _board(leg_id: int, rx: mcu_can.RxSnapshot, now: float) -> dict[str, Any]:
     }
 
 
-def _imu_slot() -> dict[str, Any]:
-    return {"valid": False, "frame": None, "values": None, "sample_time": None, "receive_time": None}
-
-
 def robot_state(sdk: mcu_can.KrabbyMCUCANSDK, now: float | None = None) -> dict[str, Any]:
     """The robot state as plain JSON types, every age against *now* (default: the SDK's clock).
 
@@ -203,7 +202,7 @@ def robot_state(sdk: mcu_can.KrabbyMCUCANSDK, now: float | None = None) -> dict[
         "now": now,
         "stale_after_s": STALE_AFTER_S,
         "boards": [_board(leg_id, rx, now) for leg_id in ids.LEG_IDS],
-        "imu": {slot: _imu_slot() for slot in IMU_SLOTS},
+        "imu": sdk.imu.snapshot(),
         "sent": {"nothing_sent_since_start": not sent, "buses": sent},
         "foreign": {
             "total": rx.foreign_total,

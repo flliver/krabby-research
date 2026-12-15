@@ -10,7 +10,7 @@ import time
 from dataclasses import dataclass
 from typing import Any
 
-from firmware.stm import can_transport, codec, ids
+from firmware.stm import can_transport, codec, ids, imu_slots
 
 logger = logging.getLogger(__name__)
 
@@ -36,6 +36,24 @@ _UPTIME_TOP = 1 << 32
 
 # Foreign-frame events kept for ``foreign_frames_since`` (older ones are counted as dropped).
 FOREIGN_EVENTS_KEPT = 64
+
+
+def _all_buses_virtual(buses: list[Any]) -> bool:
+    """True only if every bus passes the desk rig's virtual-only guard. Never raises.
+
+    Gates the rig's IMU frames (``imu_slots.RIG_IMU_IDS``). On any refusal or error (a real
+    interface, a Jetson, no ``ip``, the guard missing) the answer is False and nothing else
+    changes, so ``connect()`` behaves as before on the robot.
+    """
+    if not buses:
+        return False
+    try:
+        from firmware.sim.rig_guard import is_virtual
+
+        return all(is_virtual(bus) for bus in buses)
+    except Exception:  # noqa: BLE001 - must never break connect()
+        return False
+
 
 # Id blocks of the frames the boards act on. The SDK's own socket never receives what it
 # sent (SocketCAN's recv_own_msgs and python-can virtual's receive_own_messages are off), so
@@ -247,6 +265,10 @@ class KrabbyMCUCANSDK:
         self._error_frames: dict[str, int] = {}
         self._undecodable: dict[str, int] = {}
         self._undecodable_warned: set[tuple[str, str]] = set()
+        # The two IMU slots (``robot_state``'s ``imu``). The desk rig's IMU frames fill them only
+        # when every bus is virtual (decided at connect); P2b's IMUs write here too.
+        self.imu = imu_slots.ImuSlots()
+        self._rig_imu = False
 
     @property
     def telemetry(self) -> dict[int, dict[str, Any]]:
@@ -293,7 +315,15 @@ class KrabbyMCUCANSDK:
             with self._lock:
                 self._notifiers.append(notifier)
                 self._notifiers_by_channel[channel] = notifier
+        self._rig_imu = _all_buses_virtual(list(self._buses))
+        if self._rig_imu:
+            logger.info("every CAN bus is virtual: accepting the desk rig's IMU frames")
         self._connected = True
+
+    @property
+    def rig_imu_accepted(self) -> bool:
+        """True when ``connect()`` found every bus virtual, so rig IMU frames fill ``imu``."""
+        return self._rig_imu
 
     def close(self) -> None:
         # Detach under the lock, then stop outside it: a receive callback takes the lock, so
@@ -742,6 +772,11 @@ class KrabbyMCUCANSDK:
         if foreign is not None:
             self._record_foreign(foreign[0], foreign[1], now, kernel, channel)
             return
+        slot = imu_slots.RIG_IMU_IDS.get(can_id)
+        if slot is not None:
+            if self._rig_imu:  # on a real bus these ids mean nothing: ignored
+                self._on_rig_imu(slot, payload, now, channel)
+            return
         leg_id = ids.telemetry_leg_id_from_frame(can_id)
         if leg_id is not None:
             try:
@@ -795,6 +830,14 @@ class KrabbyMCUCANSDK:
             with self._lock:
                 self._board_info[leg_id] = fields
                 self._stamp_locked(leg_id, "board_info", now, kernel, channel)
+
+    def _on_rig_imu(self, slot: str, payload: bytes, now: float, channel: str | None) -> None:
+        try:
+            fields = imu_slots.decode_rig_imu(payload)
+        except Exception:  # noqa: BLE001 - a malformed frame must not kill the notifier
+            self._count_undecodable(channel, f"RIG_IMU_{slot}", len(payload))
+            return
+        self.imu.update(slot, receive_time=now, **fields)
 
     def _on_config_reply(self, leg_id: int, fields: dict[str, Any]) -> None:
         reply = ConfigReply(
