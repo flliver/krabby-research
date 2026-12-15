@@ -98,6 +98,64 @@ def _primary_zed_imu_sample(
     return apply_mount_to_imu_sample(raw, mount)
 
 
+class _BaseImuLog:
+    """At most one log line per ``period_s`` with the base orientation the observation carries.
+
+    It shows whether the primary ZED's IMU is feeding ``base_quat_w`` / ``base_ang_vel_b``
+    (``source=zed``), is enabled but hasn't delivered its first sample yet (``source=waiting``,
+    for at most ``waiting_s`` after the first tick that expected it: the sample is None until
+    the camera's first grab), or the zero placeholders are (``source=placeholder``: no ZED IMU,
+    no first sample within ``waiting_s``, or the IMU stopped delivering). A bench run reads the
+    IMU from the HAL's journal this way: tilt the camera and the quaternion follows.
+    """
+
+    def __init__(self, period_s: float = 1.0, waiting_s: float = 5.0, clock=time.monotonic) -> None:
+        self._period_s = period_s
+        self._waiting_s = waiting_s
+        self._clock = clock
+        self._last: Optional[float] = None
+        self._expected_since: Optional[float] = None
+        self._had_sample = False
+
+    def maybe_log(
+        self,
+        zed_imu: Optional[ZedImuSample],
+        base_quat_w: np.ndarray,
+        base_ang_vel_b: np.ndarray,
+        imu_expected: bool = False,
+    ) -> bool:
+        now = self._clock()
+        # Track every tick, logged or not, so the waiting window and first sample are exact.
+        if zed_imu is not None:
+            self._had_sample = True
+        if imu_expected and self._expected_since is None:
+            self._expected_since = now
+        if self._last is not None and now - self._last < self._period_s:
+            return False
+        self._last = now
+        q = [float(v) for v in np.asarray(base_quat_w).reshape(-1)[:4]]
+        w = [float(v) for v in np.asarray(base_ang_vel_b).reshape(-1)[:3]]
+        logger.info(
+            "base IMU: source=%s quat_xyzw=(%+.4f, %+.4f, %+.4f, %+.4f) ang_vel_b=(%+.3f, %+.3f, %+.3f) rad/s",
+            self._source(zed_imu, imu_expected, now),
+            *q,
+            *w,
+        )
+        return True
+
+    def _source(self, zed_imu: Optional[ZedImuSample], imu_expected: bool, now: float) -> str:
+        if zed_imu is not None:
+            return "zed"
+        if (
+            imu_expected
+            and not self._had_sample
+            and self._expected_since is not None
+            and now - self._expected_since < self._waiting_s
+        ):
+            return "waiting"
+        return "placeholder"
+
+
 def _primary_zed_tracking_lin_vel_b(
     front_camera: Optional[RgbDepthCamera],
     primary_entry: JetsonSensorCatalogEntry,
@@ -180,6 +238,7 @@ class JetsonHalServer(HalServerBase):
         self._last_joint_positions: Optional[dict[str, float]] = None  # from command.to_positions_dict()
         self._hal_rgbd_cameras: dict[str, RgbDepthCamera] = {}
         self._primary_catalog_id: str = front_observation_camera_catalog_entry().id
+        self._base_imu_log = _BaseImuLog()
         self._side_catalog_id: Optional[str] = None
         self._primary_chunk_missing_warned: bool = False
         self._rgbd_no_frame_logged: dict[str, bool] = {}
@@ -530,6 +589,12 @@ class JetsonHalServer(HalServerBase):
         if zed_imu is not None:
             base_quat_w = zed_imu.base_quat_w
             base_ang_vel_b = zed_imu.base_ang_vel_b
+        self._base_imu_log.maybe_log(
+            zed_imu,
+            base_quat_w,
+            base_ang_vel_b,
+            imu_expected=isinstance(self.front_camera, ZedCamera) and self.front_camera.has_imu(),
+        )
 
         zed_lin_vel = _primary_zed_tracking_lin_vel_b(self.front_camera, primary_entry)
         if zed_lin_vel is not None:

@@ -125,6 +125,61 @@ def test_zed_imu_overrides_base_state(jetson_server):
     np.testing.assert_allclose(hw_obs.base_ang_vel_b, [0.01, 0.02, 0.03])
 
 
+def test_observation_logs_base_imu_source(jetson_server, caplog):
+    """Each observation feeds the once-a-second ``base IMU:`` line (P1's bench IMU check)."""
+    h, w = 376, 672
+    mock_cam = MagicMock(spec=ZedCamera)
+    mock_cam.get_camera_frames.return_value = (
+        np.zeros((h, w, 3), dtype=np.uint8),
+        np.zeros((h, w), dtype=np.float32),
+    )
+    mock_cam.has_imu.return_value = True
+    mock_cam.has_tracking.return_value = False
+    mock_cam.get_imu_sample.return_value = ZedImuSample(
+        base_quat_w=np.array([0.1, 0.2, 0.3, 0.9], dtype=np.float32),
+        base_ang_vel_b=np.array([0.01, 0.02, 0.03], dtype=np.float32),
+    )
+    jetson_server._hal_rgbd_cameras["front_rgbd"] = mock_cam
+    jetson_server.front_camera = mock_cam
+    jetson_server._zed_imu_active = True
+    jetson_server.initialize()
+    jetson_server._build_state_vector = lambda: _state_12dof()
+
+    with caplog.at_level("INFO", logger="hal.server.jetson.hal_server"):
+        with patch.object(HalServerBase, "set_observation"):
+            jetson_server.set_observation()
+            jetson_server.set_observation()  # within the second: no second line
+
+    lines = [r.getMessage() for r in caplog.records if r.getMessage().startswith("base IMU:")]
+    assert len(lines) == 1
+    assert "source=zed" in lines[0]
+
+
+def test_first_tick_before_any_zed_imu_sample_logs_waiting(jetson_server, caplog):
+    """The ZED's IMU sample is None until its first grab: that tick says waiting, not placeholder."""
+    h, w = 376, 672
+    mock_cam = MagicMock(spec=ZedCamera)
+    mock_cam.get_camera_frames.return_value = (
+        np.zeros((h, w, 3), dtype=np.uint8),
+        np.zeros((h, w), dtype=np.float32),
+    )
+    mock_cam.has_imu.return_value = True
+    mock_cam.has_tracking.return_value = False
+    mock_cam.get_imu_sample.return_value = None
+    jetson_server._hal_rgbd_cameras["front_rgbd"] = mock_cam
+    jetson_server.front_camera = mock_cam
+    jetson_server._zed_imu_active = True
+    jetson_server.initialize()
+    jetson_server._build_state_vector = lambda: _state_12dof()
+
+    with caplog.at_level("INFO", logger="hal.server.jetson.hal_server"):
+        with patch.object(HalServerBase, "set_observation"):
+            jetson_server.set_observation()
+
+    (line,) = [r.getMessage() for r in caplog.records if r.getMessage().startswith("base IMU:")]
+    assert "source=waiting" in line
+
+
 def test_zed_tracking_overrides_base_lin_vel(jetson_server):
     h, w = 376, 672
     rgb = np.zeros((h, w, 3), dtype=np.uint8)

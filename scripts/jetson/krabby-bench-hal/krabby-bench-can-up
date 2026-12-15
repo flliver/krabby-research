@@ -1,0 +1,25 @@
+#!/bin/bash
+# Bring up the CAN interfaces krabby-bench-hal sends on: each one in KRABBY_CAN_INTERFACES
+# (comma-separated, from /etc/krabby/krabby-bench-hal.env). Runs as root from the unit's
+# ExecStartPre=+, as the root-owned copy in /usr/local/sbin (install.sh), never from the checkout.
+#
+# 1 Mbit/s nominal, 5 Mbit/s FD data (the HAL sends with BRS off, so frames go at 1 Mbit/s);
+# default sample points (0.875 is refused). Bringing a link up sends nothing.
+set -u
+ENV_FILE=/etc/krabby/krabby-bench-hal.env
+if [ -z "${KRABBY_CAN_INTERFACES:-}" ] && [ -r "$ENV_FILE" ]; then
+    KRABBY_CAN_INTERFACES=$(sed -n 's/^KRABBY_CAN_INTERFACES=//p' "$ENV_FILE" | tail -n 1)
+fi
+IFACES=${KRABBY_CAN_INTERFACES:-}
+[ -n "$IFACES" ] || { echo "krabby-bench-can-up: KRABBY_CAN_INTERFACES is empty"; exit 1; }
+
+modprobe can; modprobe can_raw; modprobe mttcan
+for IF in ${IFACES//,/ }; do
+    [[ "$IF" =~ ^can[0-9]+$ ]] || { echo "krabby-bench-can-up: refusing interface name '$IF'"; exit 1; }
+    for _ in $(seq 1 20); do [ -e "/sys/class/net/$IF" ] && break; sleep 0.5; done
+    [ -e "/sys/class/net/$IF" ] || { echo "krabby-bench-can-up: $IF missing"; exit 1; }
+    ip link set "$IF" down 2>/dev/null
+    ip link set "$IF" type can bitrate 1000000 dbitrate 5000000 fd on restart-ms 100 berr-reporting on || exit 1
+    ip link set "$IF" up || exit 1
+    echo "krabby-bench-can-up: $IF $(ip -details link show "$IF" | grep -oE "state [A-Z-]+|bitrate [0-9]+|dbitrate [0-9]+" | tr "\n" " ")"
+done
