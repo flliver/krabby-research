@@ -49,9 +49,12 @@ user can write.
   `state` is the link's, the second the CAN controller's).
 - `Starting production loop at 100.0 Hz`.
 - `base IMU: source=zed quat_xyzw=(…) ang_vel_b=(…) rad/s` once a second while the primary ZED's IMU
-  feeds the base state. `source=waiting` means the ZED IMU is enabled but has no sample yet (normal on
-  the first tick after the camera opens); `source=placeholder` means there is no ZED IMU and the base
-  state is zeros.
+  feeds the base state. Other labels, for G2 and G5:
+  - `source=waiting`: the ZED IMU is enabled but hasn't delivered its first sample. That is normal only
+    in the first 5 s after the HAL's loop starts (the sample is empty until the camera's first grab).
+  - `source=placeholder`: the base state is the zero placeholder. Either there is no ZED IMU, or it gave
+    no sample within those 5 s, or it stopped delivering after it had. After the camera opens, any
+    `placeholder` line is a fault.
 - At every stop, six `(Argus) Error EndOfFile …` lines from the ZED SDK after the camera closes: harmless.
 
 If the commit check refuses, the unit fails its start and `Restart=always` retries every 5 s, each

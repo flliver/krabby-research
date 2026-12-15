@@ -102,16 +102,20 @@ class _BaseImuLog:
     """At most one log line per ``period_s`` with the base orientation the observation carries.
 
     It shows whether the primary ZED's IMU is feeding ``base_quat_w`` / ``base_ang_vel_b``
-    (``source=zed``), is enabled but has no sample yet (``source=waiting``: before the first
-    grab after the camera opens), or isn't there, so the zero placeholders are
-    (``source=placeholder``). A bench run reads the IMU from the HAL's journal this way: tilt
-    the camera and the quaternion follows.
+    (``source=zed``), is enabled but hasn't delivered its first sample yet (``source=waiting``,
+    for at most ``waiting_s`` after the first tick that expected it: the sample is None until
+    the camera's first grab), or the zero placeholders are (``source=placeholder``: no ZED IMU,
+    no first sample within ``waiting_s``, or the IMU stopped delivering). A bench run reads the
+    IMU from the HAL's journal this way: tilt the camera and the quaternion follows.
     """
 
-    def __init__(self, period_s: float = 1.0, clock=time.monotonic) -> None:
+    def __init__(self, period_s: float = 1.0, waiting_s: float = 5.0, clock=time.monotonic) -> None:
         self._period_s = period_s
+        self._waiting_s = waiting_s
         self._clock = clock
         self._last: Optional[float] = None
+        self._expected_since: Optional[float] = None
+        self._had_sample = False
 
     def maybe_log(
         self,
@@ -121,6 +125,11 @@ class _BaseImuLog:
         imu_expected: bool = False,
     ) -> bool:
         now = self._clock()
+        # Track every tick, logged or not, so the waiting window and first sample are exact.
+        if zed_imu is not None:
+            self._had_sample = True
+        if imu_expected and self._expected_since is None:
+            self._expected_since = now
         if self._last is not None and now - self._last < self._period_s:
             return False
         self._last = now
@@ -128,11 +137,23 @@ class _BaseImuLog:
         w = [float(v) for v in np.asarray(base_ang_vel_b).reshape(-1)[:3]]
         logger.info(
             "base IMU: source=%s quat_xyzw=(%+.4f, %+.4f, %+.4f, %+.4f) ang_vel_b=(%+.3f, %+.3f, %+.3f) rad/s",
-            "zed" if zed_imu is not None else ("waiting" if imu_expected else "placeholder"),
+            self._source(zed_imu, imu_expected, now),
             *q,
             *w,
         )
         return True
+
+    def _source(self, zed_imu: Optional[ZedImuSample], imu_expected: bool, now: float) -> str:
+        if zed_imu is not None:
+            return "zed"
+        if (
+            imu_expected
+            and not self._had_sample
+            and self._expected_since is not None
+            and now - self._expected_since < self._waiting_s
+        ):
+            return "waiting"
+        return "placeholder"
 
 
 def _primary_zed_tracking_lin_vel_b(
