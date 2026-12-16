@@ -163,7 +163,7 @@ class Run:
             for number, text in lines:
                 try:
                     rows.append(parse_frame_line(text, number))
-                except ValueError:
+                except (ValueError, IndexError):
                     bad.append(number)
             self.bad_lines["frames"] = bad
             rows.sort(key=lambda r: r.mono)  # stable: equal stamps keep file order
@@ -197,10 +197,13 @@ def summary(run: Run) -> dict[str, Any]:
             if leg is not None:
                 telemetry_times[leg].append(row.mono)
     gaps = {}
+    span = (frames[0].mono, frames[-1].mono) if frames else None
     for leg, times in sorted(telemetry_times.items()):
+        # Also a board heard late, or one that stopped and never came back (to the log's end).
+        edges = [span[0], *times, span[1]] if span else times
         found = [
             {"after": round(a, 6), "gap_s": round(b - a, 4)}
-            for a, b in zip(times, times[1:])
+            for a, b in zip(edges, edges[1:])
             if b - a > GAP_S
         ]
         if found:

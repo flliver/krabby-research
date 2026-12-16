@@ -178,6 +178,16 @@ def _primary_zed_tracking_lin_vel_b(
     return tracking_lin_vel_sensor_to_base(lin_vel_sensor, mount)
 
 
+def _run_log_off() -> Any:
+    try:
+        from firmware.stm.run_log import off
+
+        return off()
+    except Exception:  # noqa: BLE001 - the firmware package missing must not stop the HAL
+        logger.warning("firmware.stm.run_log can't be imported; hal_server.run_log is None", exc_info=True)
+        return None
+
+
 class JetsonHalServer(HalServerBase):
     """HAL server for Jetson robot deployment.
 
@@ -222,7 +232,8 @@ class JetsonHalServer(HalServerBase):
                 ``KRABBY_RUN_LOG_DIR`` isn't set. With ``stm`` it taps every CAN frame.
         """
         super().__init__(config)
-        self.run_log = run_log
+        # Never None: with no run log configured, ``health()`` reads ``off`` (B4b shows it).
+        self.run_log = run_log if run_log is not None else _run_log_off()
         self.observation_dimensions = observation_dimensions
         self.action_dim = action_dim
         self.robot_definition = robot_definition

@@ -63,7 +63,7 @@ def main() -> int:
 
     with in_process_rig("bench") as rig, open(capture_path, "w", buffering=1) as capture_out:
         cap = Capture(rig, out=capture_out)
-        log = open_run_log(root, argv=sys.argv)
+        log = open_run_log(root, argv=sys.argv, floor_bytes=0)  # not the test machine's free space
         assert log.state == "up", log.health()
         say(f"dir {log.dir}")
 

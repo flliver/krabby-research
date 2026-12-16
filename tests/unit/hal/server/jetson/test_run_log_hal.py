@@ -25,15 +25,20 @@ REPO_ROOT = Path(__file__).resolve().parents[5]
 
 _HAL_CHILD = textwrap.dedent(
     """
-    import sys
+    import functools, signal, sys
     sys.path.insert(0, sys.argv[1])
     from firmware.sim.desk_rig import in_process_rig
+    from firmware.stm import run_log
+
+    # The 10 GB floor must not depend on the test machine's free space.
+    run_log.open_run_log = functools.partial(run_log.open_run_log, floor_bytes=0)
 
     with in_process_rig("one"):
         sys.argv = ["hal", "--control-source", "portal", "--teleop-ip", "127.0.0.1",
                     "--stm", "--stm-max-duty", "0.3"]
         from hal.server.jetson.main_model import main
         main()
+    print("wakeup_fd_set", signal.set_wakeup_fd(-1) != -1, flush=True)
     """
 )
 
@@ -118,6 +123,7 @@ def test_the_hal_writes_a_complete_run_log_through_its_close(tmp_path) -> None:
     tx = [f for f in frames if f.direction == "tx"]
     assert tx and tx[-1].name == "SET_DUTY" and set(tx[-1].data) == {0}, "the closing zero frame"
     assert events[-1]["frames_dropped"] == 0 and events[-1]["state"] == "up"
+    assert hal.said("wakeup_fd_set True"), "main hands the log the signal wakeup fd"
 
 
 def test_without_the_variable_the_hal_writes_nothing(tmp_path) -> None:
@@ -126,6 +132,7 @@ def test_without_the_variable_the_hal_writes_nothing(tmp_path) -> None:
     assert hal.stop() == 0
     assert not hal.said("run log")
     assert list(tmp_path.iterdir()) == []
+    assert hal.said("wakeup_fd_set False")
 
 
 def _runs_with_a_bad_folder(folder: Path) -> None:

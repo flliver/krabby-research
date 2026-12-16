@@ -33,6 +33,12 @@ def _kinds(events, kind):
     return [e for e in events if e["kind"] == kind]
 
 
+@pytest.fixture(autouse=True)
+def _plenty_of_disk(monkeypatch):
+    """The 10 GB floor must not depend on the test machine's free space (tests set their own)."""
+    monkeypatch.setattr(run_log, "_statvfs", lambda _path: SimpleNamespace(f_bavail=10**15, f_frsize=1))
+
+
 # --- the whole session on the rig --------------------------------------------------------
 
 
@@ -176,12 +182,17 @@ def test_the_floor_pauses_frames_with_an_event_and_puts_the_log_down(tmp_path, m
     health = log.health()
     assert health["frames_dropped"] == 100 and "floor" in health["reason"]
     assert (log.dir / "frames.log").stat().st_size == size
+    monkeypatch.setattr(run_log, "_statvfs", _fake_statvfs(10**12))  # space comes back
+    _feed(log, 50, start=400.0)
+    time.sleep(0.3)
+    assert (log.dir / "frames.log").stat().st_size == size, "the pause latches for the session"
+    assert log.health()["state"] == "down"
     log.close()
     events = read_run(log.dir).events()
     paused = _kinds(events, "frames_paused")
     assert len(paused) == 1 and "floor" in paused[0]["reason"]
     assert _kinds(events, "after_pause"), "events keep being written"
-    assert events[-1]["kind"] == "closed" and events[-1]["frames_dropped"] == 100
+    assert events[-1]["kind"] == "closed" and events[-1]["frames_dropped"] == 150
 
 
 def test_the_cap_pauses_frames_within_one_batch(tmp_path) -> None:
@@ -241,14 +252,17 @@ def test_the_pending_bound_drops_with_a_count_and_an_event(tmp_path, monkeypatch
     log = open_run_log(tmp_path, max_pending_frames=100)
     monkeypatch.setattr(run_log, "_file_write", slow)
     _feed(log, 500)
+    stuck = log.health()
+    assert stuck["state"] == "down" and "queue full" in stuck["reason"], "down while the writer is stuck"
     gate.set()
-    wait_for(lambda: log.health()["state"] == "down")
+    wait_for(lambda: _kinds(read_run(log.dir).events(), "frames_paused"))
     log.close()
     health = log.health()
     assert health["frames_written"] + health["frames_dropped"] == 500
-    assert health["frames_dropped"] >= 400
-    assert "queue full" in health["reason"]
-    assert len(_kinds(read_run(log.dir).events(), "frames_paused")) == 1
+    assert health["frames_written"] >= 100, "rows queued before the bound are still written"
+    run = read_run(log.dir)
+    assert len(run.frames()) == health["frames_written"]
+    assert len(_kinds(run.events(), "frames_paused")) == 1
 
 
 def test_a_slow_disk_never_blocks_the_callers(tmp_path, monkeypatch) -> None:
@@ -291,7 +305,7 @@ def test_a_slow_disk_never_blocks_the_callers(tmp_path, monkeypatch) -> None:
     log.close()
     durations.sort()
     assert durations[len(durations) // 2] < 0.001
-    assert durations[-1] < 0.05, f"a call blocked {durations[-1] * 1000:.1f} ms behind the disk"
+    assert durations[-1] < 0.005, f"a call blocked {durations[-1] * 1000:.1f} ms behind the disk"
 
 
 # --- syncing --------------------------------------------------------------------------
@@ -386,19 +400,45 @@ def test_the_environment_leaves_secrets_out() -> None:
 # --- signals, NTP, the census --------------------------------------------------------------
 
 
-def test_a_signal_through_the_wakeup_fd_or_the_handler_is_written_and_synced(tmp_path, monkeypatch) -> None:
-    synced = []
-    monkeypatch.setattr(run_log, "_fdatasync", lambda fd: synced.append(fd))
+@pytest.mark.parametrize("via", ["wakeup_fd", "handler"])
+def test_a_signal_is_written_synced_and_flushes_the_frames_at_once(tmp_path, monkeypatch, via) -> None:
+    synced: list[float] = []
+    monkeypatch.setattr(run_log, "_fdatasync", lambda fd: synced.append(time.monotonic()))
+    # Long flush window and sync period: only the signal can make these happen in time.
+    log = open_run_log(tmp_path, flush_window_s=30.0, sync_period_s=30.0)
+    wait_for(lambda: _kinds(read_run(log.dir).events(), "start"))
+    time.sleep(0.1)
+    _feed(log, 20)
+    sent = time.monotonic()
+    if via == "wakeup_fd":
+        os.write(log.wakeup_fd, bytes([15]))
+    else:
+        log.note_signal(15)
+        os.write(log._wake_w, b"\0")  # noqa: SLF001 - any wake, as the HAL's next event gives
+    wait_for(lambda: _kinds(read_run(log.dir).events(), "signal"), timeout_s=0.3)
+    wait_for(lambda: len(read_run(log.dir).frames()) == 20, timeout_s=0.3)
+    wait_for(lambda: any(t > sent for t in synced), timeout_s=0.3)
+    log.close()
+    (signal_event,) = _kinds(read_run(log.dir).events(), "signal")
+    assert signal_event["via"] == via
+
+
+def test_one_signal_by_both_routes_is_one_event_and_a_second_signal_is_another(tmp_path) -> None:
     log = open_run_log(tmp_path)
+    log.note_signal(15)  # the handler first, then its wakeup byte: once
     os.write(log.wakeup_fd, bytes([15]))
     wait_for(lambda: _kinds(read_run(log.dir).events(), "signal"), timeout_s=0.3)
-    log.note_signal(15)  # the same SIGTERM reaching its Python handler later: not twice
+    time.sleep(0.1)
+    os.write(log.wakeup_fd, bytes([2]))  # the wakeup byte first, then the handler: once
+    time.sleep(0.05)
     log.note_signal(2)
-    wait_for(lambda: len(_kinds(read_run(log.dir).events(), "signal")) == 2, timeout_s=0.5)
+    os.write(log.wakeup_fd, bytes([15]))  # a second SIGTERM: its own event
+    time.sleep(0.05)
+    log.note_signal(15)
+    time.sleep(0.3)
     log.close()
     signals = _kinds(read_run(log.dir).events(), "signal")
-    assert [(e["signum"], e["via"]) for e in signals] == [(15, "wakeup_fd"), (2, "handler")]
-    assert synced
+    assert [e["signum"] for e in signals] == [15, 2, 15]
 
 
 def test_ntp_sync_is_an_event(tmp_path, monkeypatch) -> None:
@@ -451,3 +491,125 @@ def test_the_reader_reports_a_torn_last_line_and_its_cli_runs(tmp_path, capsys) 
     assert out["torn"] == {"frames": True, "events": True} and out["frames"] == 3
     assert reader_main([str(log.dir), "frames", "--decode"]) == 0
     assert reader_main([str(log.dir), "events", "--since", "0"]) == 0
+
+
+# --- never dying, never raising, never losing count -------------------------------------------
+
+
+def test_events_json_cant_hold_are_kept_and_the_writer_lives_on(tmp_path) -> None:
+    log = open_run_log(tmp_path)
+    loop: dict = {}
+    loop["self"] = loop
+    log.event("cmd", grid={(1, 2): 0.5})
+    log.event("cmd", tree=loop)
+    log.event("mode", kind="stand")  # a field named like the envelope
+    log.update_manifest(odd={1: "a", "b": 2})
+    log.event("after")
+    wait_for(lambda: _kinds(read_run(log.dir).events(), "after"))
+    assert log.health()["state"] == "up"
+    log.close()
+    run = read_run(log.dir)
+    events = run.events()
+    assert run.event_gaps() == [] and events[-1]["kind"] == "closed"
+    cmds = _kinds(events, "cmd")
+    assert len(cmds) == 2 and all(("grid" in e) or e.get("serialization_failed") for e in cmds)
+    assert _kinds(events, "mode")[0]["field_kind"] == "stand"
+    assert run.manifest["odd"]
+
+
+def test_the_pending_events_bound_puts_the_log_down_with_an_event(tmp_path, monkeypatch) -> None:
+    real = run_log._file_write
+    gate = threading.Event()
+    log = open_run_log(tmp_path, max_pending_events=10)
+    wait_for(lambda: _kinds(read_run(log.dir).events(), "start"))
+    monkeypatch.setattr(run_log, "_file_write", lambda fd, data: (gate.wait(5.0), real(fd, data))[1])
+    for i in range(50):
+        log.event("tick", i=i)
+    assert log.health()["state"] == "down" and "events queue full" in log.health()["reason"]
+    gate.set()
+    log.close()
+    events = read_run(log.dir).events()
+    trouble = [e for e in _kinds(events, "log_trouble") if "events queue full" in e["reason"]]
+    assert len(trouble) == 1 and trouble[0]["events_dropped"] > 0
+    closed = events[-1]
+    assert closed["kind"] == "closed" and closed["events_dropped"] > 0
+    assert len(_kinds(events, "tick")) + closed["events_dropped"] == 50, "every lost event counted"
+
+
+def test_a_failing_sync_goes_down_once_without_a_loop(tmp_path, monkeypatch) -> None:
+    calls = []
+
+    def failing(fd):
+        calls.append(fd)
+        raise OSError(5, "Input/output error")
+
+    log = open_run_log(tmp_path, sync_period_s=0.2)
+    monkeypatch.setattr(run_log, "_fdatasync", failing)
+    log.event("stop", sync=True)
+    time.sleep(1.0)
+    log.close()
+    trouble = [e for e in _kinds(read_run(log.dir).events(), "log_trouble") if "sync failed" in e["reason"]]
+    assert len(trouble) == 1
+    assert log.health()["state"] == "down"
+    assert len(calls) < 30, f"{len(calls)} syncs in 1 s: a sync loop"
+
+
+def test_rows_arriving_during_close_are_written_or_counted_and_closed_is_exact(tmp_path) -> None:
+    log = open_run_log(tmp_path)
+    fed = {"frames": 0, "events": 0}
+    stop = threading.Event()
+
+    def feeder() -> None:
+        i = 0
+        while not stop.is_set():
+            log.frame_sink("rx", "can0", 0x200, i.to_bytes(8, "big"), True, False, False, 100.0 + i * 1e-4)
+            log.event("tick", i=i)
+            fed["frames"] += 1
+            fed["events"] += 1
+            i += 1
+
+    thread = threading.Thread(target=feeder)
+    thread.start()
+    time.sleep(0.3)
+    log.close()
+    time.sleep(0.05)
+    stop.set()
+    thread.join()
+    run = read_run(log.dir)
+    health = log.health()
+    on_disk = len(run.frames())
+    assert on_disk == health["frames_written"]
+    assert on_disk + health["frames_dropped"] == fed["frames"]
+    events = run.events()
+    closed = events[-1]
+    assert closed["kind"] == "closed" and closed["frames_written"] == on_disk
+    ticks = len(_kinds(events, "tick"))
+    assert ticks + log.health()["events_dropped"] == fed["events"]
+
+
+def test_sink_errors_and_a_dead_receive_thread_are_events(tmp_path) -> None:
+    log = open_run_log(tmp_path)
+    errors = {"n": 0}
+    state = {"boards": [], "buses": {"can0": {"receive_alive": True}}}
+    log._sink_errors_fn = lambda: errors["n"]  # noqa: SLF001
+    log._state_fn = lambda: state  # noqa: SLF001
+    time.sleep(0.5)
+    errors["n"] = 3
+    state = {"boards": [], "buses": {"can0": {"receive_alive": False}}}
+    wait_for(lambda: _kinds(read_run(log.dir).events(), "sink_error")
+             and _kinds(read_run(log.dir).events(), "receive_dead"), timeout_s=2.0)
+    log.close()
+    events = read_run(log.dir).events()
+    assert _kinds(events, "sink_error")[0]["sink_errors"] == 3
+    assert _kinds(events, "receive_dead")[0]["bus"] == "can0"
+
+
+def test_the_summary_names_a_board_that_went_quiet_and_never_came_back(tmp_path) -> None:
+    log = open_run_log(tmp_path)
+    tel = ids.telemetry_can_id(1)
+    for k in range(10):
+        log.frame_sink("rx", "can0", tel, bytes(64), True, False, False, 100.0 + k * 0.02)
+    log.frame_sink("rx", "can0", 0x7FF, bytes(8), False, False, False, 105.0)  # the log goes on
+    log.close()
+    gaps = summary(read_run(log.dir))["telemetry_gaps"]
+    assert gaps[1][-1]["gap_s"] > 4.0

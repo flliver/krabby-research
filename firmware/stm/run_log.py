@@ -232,7 +232,7 @@ class _EventHandler(logging.Handler):
             }
             if record.exc_info:
                 fields["exception"] = "".join(traceback.format_exception(*record.exc_info))
-            self._run_log.event("log", sync=record.levelno >= logging.ERROR, **fields)
+            self._run_log.event("log", **fields)  # synced with the next periodic sync
         except Exception:  # noqa: BLE001 - never raise into the code that logged
             pass
 
@@ -290,6 +290,19 @@ class RunLog:
         self._noted_signal: int | None = None
         self._closed = False
         self._stopping = False
+        self._sync_failed = False
+        self._writer_failed = False
+        self._events_overflowed = False
+        self._events_overflow_announced = False
+        # Signals logged from one source and not yet matched by the other (each signal arrives
+        # by the wakeup fd and by the Python handler; it is logged once, whichever is first).
+        self._signals_by_pipe: dict[int, int] = {}
+        self._signals_by_handler: dict[int, int] = {}
+        # The writer's timers (attributes so one failed pass can't lose them).
+        self._next_frames = 0.0
+        self._next_state = 0.0
+        self._next_second = 0.0
+        self._next_clock = 0.0
 
         self._frames_fd: int | None = None
         self._events_fd: int | None = None
@@ -337,18 +350,28 @@ class RunLog:
                 self._frames_dropped += 1
                 return
             if len(self._frames) >= self._max_frames:
+                # The writer is stuck: say so now (no I/O here); the writer announces it.
                 self._frames_dropped += 1
-                self._frames_paused = self._frames_paused or "pending frames queue full"
+                self._frames_paused = "pending frames queue full"
+                self._mark_down_locked("pending frames queue full")
                 return
             self._frames.append((direction, channel, can_id, data, is_fd, brs, is_error, mono))
 
-    def event(self, kind: str, *, sync: bool = False, **fields: Any) -> int:
+    def event(self, kind: str, /, *, sync: bool = False, **fields: Any) -> int:
         """Queue one event; returns its ``seq``. ``sync=True`` syncs both files once it's written.
 
         Never blocks on the disk and never raises. An event that can't be kept still uses its
-        ``seq``, so the gap shows in the file.
+        ``seq``, so the gap shows in the file. A field named like the envelope (``seq``, ``mono``,
+        ``wall``, ``ntp_synced``, ``kind``) is kept as ``field_<name>``; ``sync`` is reserved.
         """
+        return self._event(kind, sync, fields, force=False)
+
+    def _event(self, kind: str, sync: bool, fields: dict[str, Any], *, force: bool) -> int:
+        """``event``. The log's own threads (and ``force``) write past ``close()`` and past the
+        pending bound: the writer drains the queue on every pass, and its own announcements of
+        trouble must not be the rows that are lost."""
         try:
+            own = force or threading.current_thread() in (self._writer, self._syncer)
             record: dict[str, Any] = {
                 "seq": 0,
                 "mono": _mono(),
@@ -361,11 +384,14 @@ class RunLog:
             with self._lock:
                 self._seq += 1
                 record["seq"] = self._seq
-                if self._events_fd is None or self._closed:
+                if self._events_fd is None or (self._closed and not own):
                     self._events_dropped += 1
                     return self._seq
-                if len(self._events) >= self._max_events:
+                if len(self._events) >= self._max_events and not own:
                     self._events_dropped += 1
+                    if not self._events_overflowed:
+                        self._events_overflowed = True
+                        self._mark_down_locked("pending events queue full")
                     return self._seq
                 self._events.append((self._seq, record, bool(sync)))
                 seq = self._seq
@@ -402,7 +428,7 @@ class RunLog:
             for key, value in fields.items():
                 self._manifest[key] = _jsonable(value)
             self._manifest_dirty = True
-        self._wake()
+        self._sync_now.set()  # the sync thread rewrites it, off the writer's path
 
     def attach_sdk(self, sdk: Any) -> None:
         """Tap an SDK's frames, and watch its robot state and foreign frames (call before connect)."""
@@ -432,7 +458,10 @@ class RunLog:
             with self._lock:
                 if self._stopping:
                     return
+                # From here every new frame and event is counted as dropped; the writer's last
+                # pass writes what was already queued, then ``closed`` with exact totals.
                 self._stopping = True
+                self._closed = True
             if self._handler is not None:
                 logging.getLogger().removeHandler(self._handler)
             self._wake()
@@ -441,10 +470,12 @@ class RunLog:
             self._sync_now.set()
             if self._syncer is not None:
                 self._syncer.join(timeout=10.0)
+            alive = any(t is not None and t.is_alive() for t in (self._writer, self._syncer))
             with self._lock:
-                self._closed = True
                 fds = [self._frames_fd, self._events_fd, self._wake_r, self._wake_w]
-                self._frames_fd = self._events_fd = None
+                self._frames_fd = self._events_fd = self._wake_r = self._wake_w = None
+            if alive:
+                return  # a thread outlived its join: leave its fds open rather than reuse them
             for fd in fds:
                 if fd is not None:
                     try:
@@ -485,60 +516,96 @@ class RunLog:
     # -- the writer thread --
 
     def _writer_main(self) -> None:
-        next_frames = time.monotonic() + self.flush_window_s
-        next_state = time.monotonic()
-        next_second = time.monotonic()
-        next_clock = time.monotonic() + CLOCK_EVENT_S
-        signals_seen: set[int] = set()
+        now = time.monotonic()
+        self._next_frames = now + self.flush_window_s
+        self._next_state = now
+        self._next_second = now
+        self._next_clock = now + CLOCK_EVENT_S
         while True:
-            timeout = max(0.0, min(next_frames, next_state) - time.monotonic())
-            force_frames = False
             try:
-                ready, _, _ = select.select(
-                    [fd for fd in (self._wake_r, self._sig_r) if fd is not None], [], [], timeout
-                )
-            except (OSError, ValueError):
-                ready = []
-                time.sleep(min(timeout, 0.05))
-            if self._wake_r in ready:
-                self._drain(self._wake_r)
-            if self._sig_r in ready:
-                for signum in self._drain(self._sig_r):
-                    signals_seen.add(signum)
-                    self.event("signal", sync=True, signum=signum, via="wakeup_fd")
-                    force_frames = True
-            noted = self._noted_signal
-            if noted is not None:
-                self._noted_signal = None
-                if noted not in signals_seen:
-                    signals_seen.add(noted)
-                    self.event("signal", sync=True, signum=noted, via="handler")
-                    force_frames = True
-
-            now = time.monotonic()
-            if now >= next_state:
-                next_state = now + STATE_POLL_S
-                self._poll_sources()
-            if now >= next_second:
-                next_second = now + 1.0
-                self._once_a_second()
-            if now >= next_clock:
-                next_clock = now + CLOCK_EVENT_S
-                self.event("clock")
-
-            stopping = self._stopping
-            if force_frames or stopping or time.monotonic() >= next_frames:
-                self._write_frames()
-                next_frames = time.monotonic() + self.flush_window_s
-            if self._manifest_dirty:
-                self._write_manifest_now()
-            if stopping:
-                self.event("closed", sync=True, **self._totals())
-            sync = self._write_events()
-            if sync or force_frames:
-                self._sync_now.set()
-            if stopping:
+                done = self._writer_pass()
+            except Exception as exc:  # noqa: BLE001 - the writer must never die silently
+                done = self._writer_failure(exc)
+            if done:
                 return
+
+    def _writer_failure(self, exc: BaseException) -> bool:
+        """A pass raised: put the log down once, and keep going (or finish when stopping)."""
+        try:
+            if not self._writer_failed:
+                self._writer_failed = True
+                self._go_down(f"run log writer error: {exc!r}", warn=True)
+            if self._stopping:
+                self._event("closed", True, self._totals(), force=True)
+                self._write_events()
+                self._sync_now.set()
+                return True
+        except Exception:  # noqa: BLE001
+            return bool(self._stopping)
+        time.sleep(0.05)
+        return False
+
+    def _signal_seen(self, signum: int, via: str) -> bool:
+        """Log *signum* from *via* unless the other source already logged this one."""
+        mine, other = (
+            (self._signals_by_pipe, self._signals_by_handler)
+            if via == "wakeup_fd"
+            else (self._signals_by_handler, self._signals_by_pipe)
+        )
+        if other.get(signum, 0) > 0:
+            other[signum] -= 1
+            return False
+        mine[signum] = mine.get(signum, 0) + 1
+        self.event("signal", sync=True, signum=signum, via=via)
+        return True
+
+    def _writer_pass(self) -> bool:
+        """One wake of the writer; True when it is done (stopping)."""
+        timeout = max(0.0, min(self._next_frames, self._next_state) - time.monotonic())
+        force_frames = False
+        try:
+            ready, _, _ = select.select(
+                [fd for fd in (self._wake_r, self._sig_r) if fd is not None], [], [], timeout
+            )
+        except (OSError, ValueError):
+            ready = []
+            time.sleep(min(timeout, 0.05))
+        if self._wake_r is not None and self._wake_r in ready:
+            self._drain(self._wake_r)
+        if self._sig_r is not None and self._sig_r in ready:
+            for signum in self._drain(self._sig_r):
+                force_frames |= self._signal_seen(signum, "wakeup_fd")
+        noted = self._noted_signal
+        if noted is not None:
+            self._noted_signal = None
+            force_frames |= self._signal_seen(noted, "handler")
+        if self._events_overflowed and not self._events_overflow_announced:
+            self._events_overflow_announced = True
+            with self._lock:
+                dropped = self._events_dropped
+            self._go_down("pending events queue full", warn=True, events_dropped=dropped)
+
+        now = time.monotonic()
+        if now >= self._next_state:
+            self._next_state = now + STATE_POLL_S
+            self._poll_sources()
+        if now >= self._next_second:
+            self._next_second = now + 1.0
+            self._once_a_second()
+        if now >= self._next_clock:
+            self._next_clock = now + CLOCK_EVENT_S
+            self.event("clock")
+
+        stopping = self._stopping
+        if force_frames or stopping or time.monotonic() >= self._next_frames:
+            self._write_frames()
+            self._next_frames = time.monotonic() + self.flush_window_s
+        if stopping:
+            self._event("closed", True, self._totals(), force=True)
+        sync = self._write_events()
+        if sync or force_frames:
+            self._sync_now.set()
+        return stopping
 
     @staticmethod
     def _drain(fd: int | None) -> list[int]:
@@ -557,7 +624,7 @@ class RunLog:
     def _totals(self) -> dict[str, Any]:
         with self._lock:
             return {
-                "frames_written": self._frames_written + len(self._frames),
+                "frames_written": self._frames_written,
                 "frames_dropped": self._frames_dropped,
                 "frames_bytes": self._frames_bytes,
                 "events_dropped": self._events_dropped,
@@ -566,15 +633,29 @@ class RunLog:
                 "reason": self._reason,
             }
 
-    def _go_down(self, reason: str, *, kind: str = "log_trouble", **fields: Any) -> None:
-        with self._lock:
-            first = self._state == "up"
-            if first:
-                self._state = "down"
-                self._reason = reason
+    def _mark_down_locked(self, reason: str) -> bool:
+        """With the lock held: state ``down`` with *reason* if it was up. No I/O, no logging."""
+        first = self._state == "up"
         if first:
+            self._state = "down"
+            self._reason = reason
+        return first
+
+    def _go_down(
+        self,
+        reason: str,
+        *,
+        kind: str = "log_trouble",
+        sync: bool = True,
+        warn: bool = False,
+        **fields: Any,
+    ) -> None:
+        """Down, a WARNING (first time, or *warn*), and an event. Only from the log's threads."""
+        with self._lock:
+            first = self._mark_down_locked(reason)
+        if first or warn:
             logger.warning("run log down: %s (%s)", reason, self.dir)
-        self.event(kind, sync=True, reason=reason, **fields)
+        self._event(kind, sync, dict(fields, reason=reason), force=False)
 
     def _drop_and_pause(self, batch: list[tuple], reason: str | None) -> None:
         """Count *batch* as dropped, latch the pause (first reason wins), and announce it once."""
@@ -588,7 +669,7 @@ class RunLog:
                 self._pause_announced = True
             dropped = self._frames_dropped
         if announce:
-            self._go_down(str(reason), kind="frames_paused", frames_dropped=dropped)
+            self._go_down(str(reason), kind="frames_paused", warn=True, frames_dropped=dropped)
 
     def _write_frames(self) -> None:
         with self._lock:
@@ -596,10 +677,14 @@ class RunLog:
             self._frames = []
             paused = self._frames_paused
             fd = self._frames_fd
-        if paused is not None:
-            self._drop_and_pause(batch, None)  # e.g. the sink found the queue full
+            # The sink pauses on a full queue but keeps what it queued: write those rows.
+            queued_before_pause = paused == "pending frames queue full" and not self._pause_announced
+        if paused is not None and not queued_before_pause:
+            self._drop_and_pause(batch, None)
             return
         if not batch or fd is None:
+            if paused is not None:
+                self._drop_and_pause(batch, None)
             return
         try:
             data = "".join(format_frame(*row) for row in batch).encode("ascii")
@@ -627,6 +712,8 @@ class RunLog:
         with self._lock:
             self._frames_written += len(batch)
             self._frames_bytes += len(data)
+        if paused is not None:
+            self._drop_and_pause([], None)  # announce the overflow, after its queued rows
 
     def _write_events(self) -> bool:
         with self._lock:
@@ -639,12 +726,7 @@ class RunLog:
             with self._lock:
                 self._events_dropped += len(batch)
             return False
-        lines = []
-        for _seq, record, _sync in batch:
-            try:
-                lines.append(json.dumps(record, default=repr, allow_nan=False))
-            except ValueError:
-                lines.append(json.dumps(_nan_free(record), default=repr))
+        lines = [_event_line(record) for _seq, record, _sync in batch]
         data = ("\n".join(lines) + "\n").encode("utf-8")
         try:
             self._write_all(fd, data)
@@ -681,8 +763,8 @@ class RunLog:
             return
         try:
             write_manifest(self.dir, manifest)
-        except OSError as exc:
-            self._go_down(f"manifest write failed: {exc}")
+        except Exception as exc:  # noqa: BLE001
+            self._go_down(f"manifest write failed: {exc!r}")
 
     # -- sources polled by the writer --
 
@@ -776,22 +858,52 @@ class RunLog:
             self._sync_now.wait(timeout=self.sync_period_s)
             self._sync_now.clear()
             stopping = self._stopping and (self._writer is None or not self._writer.is_alive())
-            with self._lock:
-                fds = [fd for fd in (self._frames_fd, self._events_fd) if fd is not None]
-            for fd in fds:
-                try:
-                    _fdatasync(fd)
-                except OSError as exc:
-                    self._go_down(f"sync failed: {exc}")
+            try:
+                if self._manifest_dirty:
+                    self._write_manifest_now()
+                with self._lock:
+                    fds = [fd for fd in (self._frames_fd, self._events_fd) if fd is not None]
+                for fd in fds:
+                    try:
+                        _fdatasync(fd)
+                    except OSError as exc:
+                        if not self._sync_failed:  # once: a sync event here would loop
+                            self._sync_failed = True
+                            self._go_down(f"sync failed: {exc}", sync=False)
+            except Exception as exc:  # noqa: BLE001 - never die silently
+                if not self._sync_failed:
+                    self._sync_failed = True
+                    self._go_down(f"run log sync error: {exc!r}", sync=False, warn=True)
             if stopping:
                 return
+
+
+def _event_line(record: dict[str, Any]) -> str:
+    """One ``events.jsonl`` line; never raises (a field JSON can't hold is kept as its repr)."""
+    try:
+        return json.dumps(record, default=repr, allow_nan=False)
+    except ValueError:
+        pass
+    except Exception:  # noqa: BLE001 - e.g. non-string dict keys
+        pass
+    try:
+        return json.dumps(_nan_free(record), default=repr)
+    except Exception:  # noqa: BLE001 - e.g. a self-referencing field
+        envelope = {k: record.get(k) for k in _ENVELOPE if k in record}
+        fields = {k: v for k, v in record.items() if k not in _ENVELOPE}
+        try:
+            text = repr(fields)
+        except Exception:  # noqa: BLE001
+            text = "<unrepresentable>"
+        return json.dumps(dict(envelope, fields_repr=text, serialization_failed=True), default=repr)
 
 
 def _nan_free(value: Any) -> Any:
     if isinstance(value, float) and value != value:  # NaN
         return None
     if isinstance(value, dict):
-        return {k: _nan_free(v) for k, v in value.items()}
+        return {k if isinstance(k, (str, int, float, bool)) or k is None else repr(k): _nan_free(v)
+                for k, v in value.items()}
     if isinstance(value, (list, tuple)):
         return [_nan_free(v) for v in value]
     return value
@@ -891,7 +1003,12 @@ def census_of(state: dict[str, Any]) -> dict[str, Any]:
 def write_manifest(directory: Path, manifest: dict[str, Any]) -> None:
     """Write ``manifest.json`` atomically: temp file, fsync, rename, fsync the folder."""
     tmp = directory / "manifest.json.tmp"
-    data = json.dumps(_nan_free(manifest), indent=2, sort_keys=True, default=repr).encode("utf-8")
+    clean = _nan_free(manifest)
+    try:
+        text = json.dumps(clean, indent=2, sort_keys=True, default=repr)
+    except TypeError:  # keys of mixed types don't sort
+        text = json.dumps(clean, indent=2, default=repr)
+    data = text.encode("utf-8")
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_CLOEXEC", 0), 0o640)
     try:
         RunLog._write_all(fd, data)  # noqa: SLF001
@@ -899,6 +1016,10 @@ def write_manifest(directory: Path, manifest: dict[str, Any]) -> None:
     finally:
         os.close(fd)
     os.replace(tmp, directory / "manifest.json")
+    _fsync_dir(directory)
+
+
+def _fsync_dir(directory: Path) -> None:
     dfd = os.open(directory, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
     try:
         _fsync(dfd)
@@ -984,7 +1105,8 @@ def open_run_log(
         }
         manifest.update({k: _jsonable(v) for k, v in (extra or {}).items()})
         sha = commit["commit"][:12] if commit["commit"] != "unknown" else "unknown"
-        suffix = sha + ("-dirty" if commit.get("dirty") else "")
+        # Dirty unless git said clean: a status that timed out may hide local changes.
+        suffix = sha + ("" if commit.get("dirty") is False else "-dirty")
         root_path = Path(root).expanduser()
         root_path.mkdir(parents=True, exist_ok=True)
         folder = _claim_folder(root_path, suffix)
@@ -992,11 +1114,12 @@ def open_run_log(
         write_manifest(folder, manifest)
         run_log = RunLog(folder, manifest=manifest, **kwargs)
         run_log._open_files()  # noqa: SLF001
+        _fsync_dir(folder)  # the new files' entries
+        run_log._start_threads()  # noqa: SLF001
     except Exception as exc:  # noqa: BLE001 - a bad folder must never stop the HAL
         reason = f"run log not opened under {root!s}: {exc!r}"
         logger.warning("%s", reason)
         return RunLog(None, state="down", reason=reason, **kwargs)
-    run_log._start_threads()  # noqa: SLF001
     run_log.event("start", sync=True, dir=str(folder), commit=commit["commit"], dirty=commit.get("dirty"))
     return run_log
 
