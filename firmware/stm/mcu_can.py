@@ -700,8 +700,8 @@ class KrabbyMCUCANSDK:
         if bus is None:
             return
         sent_on = channel if bus is self._buses_by_channel.get(channel) else self._channel_of(0, bus)
-        brs = can_transport.brs_enabled()
-        can_transport.send_fd_frame(bus, frame_id, data, bitrate_switch=brs)
+        can_transport.send_fd_frame(bus, frame_id, data)
+        brs = can_transport.brs_enabled()  # what send_fd_frame just used
         self._tap("tx", sent_on, frame_id, bytes(data), True, brs, False, _monotonic())
 
     def _channel_of(self, index: int, bus: Any) -> str:
@@ -723,12 +723,12 @@ class KrabbyMCUCANSDK:
         payload = codec.set_duty_values_from_grid(grid)
         frame_id, data = codec.encode_set_duty(payload)
         data = bytes(data)
-        brs = can_transport.brs_enabled()
+        brs = can_transport.brs_enabled()  # what send_fd_frame uses (KRABBY_CAN_BRS)
         failed: list[str] = []
         for index, bus in enumerate(self._buses):
             channel = self._channel_of(index, bus)
             try:
-                can_transport.send_fd_frame(bus, frame_id, data, bitrate_switch=brs)
+                can_transport.send_fd_frame(bus, frame_id, data)
             except Exception as exc:
                 if not best_effort:
                     raise CanSendError(channel, exc) from exc

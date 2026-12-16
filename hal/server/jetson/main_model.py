@@ -20,6 +20,7 @@ from hal.server.jetson.runtime import (
     add_common_args,
     configure_logging,
     create_hal_server,
+    open_run_log_from_env,
     run_control_loop,
     select_robot,
     start_data_collector,
@@ -93,13 +94,21 @@ def main() -> None:
     command_bind = args.command_bind or INPROC_COMMAND_ENDPOINT
 
     running = True
+    # The session's run log, only when $KRABBY_RUN_LOG_DIR is set (None otherwise).
+    run_log = open_run_log_from_env(args)
 
     def signal_handler(_signum, _frame):
         nonlocal running
         running = False  # no logging — logger is not async-signal-safe
+        if run_log is not None:
+            run_log.note_signal(_signum)  # a plain store
 
     signal.signal(signal.SIGINT, signal_handler)
     signal.signal(signal.SIGTERM, signal_handler)
+    if run_log is not None and run_log.wakeup_fd is not None:
+        # The log sees the signal at once, even while the main thread waits in the camera's
+        # C grab and this Python handler can't run yet.
+        signal.set_wakeup_fd(run_log.wakeup_fd, warn_on_full_buffer=False)
 
     hal_server = None
     parkour_client = None
@@ -114,6 +123,7 @@ def main() -> None:
             command_bind,
             stm=args.stm,
             stm_max_duty=args.stm_max_duty,
+            run_log=run_log,
         )
         # Cameras feed RGB-D observations (inference) and teleop video.
         hal_server.initialize_cameras()
@@ -218,12 +228,16 @@ def main() -> None:
         sys.exit(1)
 
     finally:
-        stop_thread(teleop_stop, teleop_thread, "Teleop HTTP")
-        stop_thread(collector_stop, collector_thread, "HalDataCollector")
-        if parkour_client:
-            parkour_client.close()
-        if hal_server:
-            hal_server.close()
+        try:
+            stop_thread(teleop_stop, teleop_thread, "Teleop HTTP")
+            stop_thread(collector_stop, collector_thread, "HalDataCollector")
+            if parkour_client:
+                parkour_client.close()
+            if hal_server:
+                hal_server.close()  # sends the closing zero frame, which the run log keeps
+        finally:
+            if run_log is not None:
+                run_log.close()  # last, in every case
 
 
 if __name__ == "__main__":

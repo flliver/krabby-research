@@ -6,10 +6,11 @@ point can run on hosts that only have the HAL and firmware SDK installed.
 
 import argparse
 import logging
+import os
 from pathlib import Path
 import threading
 import time
-from typing import Callable, Optional
+from typing import Any, Callable, Optional
 
 from hal.server import HalServerConfig
 from hal.server.jetson import JetsonHalServer
@@ -110,6 +111,7 @@ def create_hal_server(
     stm: bool = False,
     stm_virtual: bool = False,
     stm_max_duty: float = 1.0,
+    run_log: Any = None,
 ) -> JetsonHalServer:
     """Build and initialize the HAL server with sensors and actuators (cameras are left to the caller)."""
     model_definition = PARKOUR_MODEL_OBSERVATION_DEFINITION
@@ -121,11 +123,46 @@ def create_hal_server(
         stm=stm,
         stm_virtual=stm_virtual,
         stm_max_duty=stm_max_duty,
+        run_log=run_log,
     )
     hal_server.initialize()
     hal_server.initialize_sensors()
     hal_server.initialize_actuators()
     return hal_server
+
+
+RUN_LOG_ENV = "KRABBY_RUN_LOG_DIR"
+
+
+def open_run_log_from_env(args: argparse.Namespace) -> Any:
+    """The session's run log under ``$KRABBY_RUN_LOG_DIR`` (P2 decision 6), or None when unset.
+
+    Off by default (decision 9): only a HAL whose env file names a folder writes one. Never
+    raises: a folder it can't use gives a log in state ``down`` (a warning; the HAL runs on).
+    """
+    root = os.environ.get(RUN_LOG_ENV, "").strip()
+    if not root:
+        return None
+    try:
+        from firmware.stm import run_log
+    except Exception:  # noqa: BLE001 - the firmware package missing must not stop the HAL
+        logger.warning("%s is set but firmware.stm.run_log can't be imported", RUN_LOG_ENV, exc_info=True)
+        return None
+    stm = bool(getattr(args, "stm", False))
+    log = run_log.open_run_log(
+        root,
+        extra={
+            "control_source": getattr(args, "control_source", None),
+            "stm": stm,
+            "duty_scale": getattr(args, "stm_max_duty", None) if stm else None,
+            "teleop_ip": getattr(args, "teleop_ip", None),
+        },
+    )
+    log.install_log_handler()
+    health = log.health()
+    if health["state"] == "up":
+        logger.info("run log: %s", health["dir"])
+    return log
 
 
 def warn_if_mcu_missing(hal_server: JetsonHalServer) -> None:
