@@ -8,7 +8,7 @@ import logging
 import threading
 import time
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Callable
 
 from firmware.stm import can_transport, codec, ids, imu_slots
 
@@ -60,6 +60,12 @@ def _all_buses_virtual(buses: list[Any]) -> bool:
 # one of these arriving on it came from another socket: another process, or another host.
 _CALIBRATE_IDS = range(ids.CAN_ID_CALIBRATE_BASE, ids.CAN_ID_TELEMETRY_BASE)
 _CONFIG_REQUEST_IDS = range(ids.CAN_ID_CONFIG_REQUEST_BASE, ids.CAN_ID_CONFIG_REPLY_BASE)
+
+
+# The frame tap's signature (``set_frame_sink``): direction ("rx" or "tx"), the bus's channel
+# name, the CAN id, the payload, is-FD, bit-rate switch, is-error-frame, and the frame's stamp
+# on the host monotonic clock (``_monotonic``: B1's receive stamp, or the time after the send).
+FrameSink = Callable[[str, "str | None", int, bytes, bool, bool, bool, float], None]
 
 
 class ConfigTimeoutError(TimeoutError):
@@ -141,6 +147,7 @@ class RxSnapshot:
     receive_alive: dict[str, bool]
     error_frames: dict[str, int]
     undecodable: dict[str, int]
+    sink_errors: int = 0
 
 
 def _channel_key(channel: str | None) -> str:
@@ -269,6 +276,12 @@ class KrabbyMCUCANSDK:
         # when every bus is virtual (decided at connect); P2b's IMUs write here too.
         self.imu = imu_slots.ImuSlots()
         self._rig_imu = False
+        # Optional frame tap (the run log, ``firmware.stm.run_log``): every frame received and
+        # every frame sent, raw. Set before ``connect()``. It must not block; it never raises
+        # into the SDK (counted in ``_sink_errors`` instead).
+        self._frame_sink: FrameSink | None = None
+        self._sink_errors = 0
+        self._sink_errors_lock = threading.Lock()
 
     @property
     def telemetry(self) -> dict[int, dict[str, Any]]:
@@ -296,6 +309,38 @@ class KrabbyMCUCANSDK:
         """Every end-of-calibration report received so far, oldest first."""
         with self._lock:
             return list(self._cal_reports)
+
+    def set_frame_sink(self, sink: FrameSink | None) -> None:
+        """Tap every frame received and sent (see ``FrameSink``). Call before ``connect()``.
+
+        Receive: called first in the receive callback, error frames included, with the frame's
+        receive stamp. Send: called after each send that succeeded, stamped after it. A sink
+        that raises is counted (``rx_snapshot().sink_errors``) and never reaches the SDK.
+        """
+        self._frame_sink = sink
+
+    def _tap(
+        self,
+        direction: str,
+        channel: str | None,
+        can_id: int,
+        data: bytes,
+        is_fd: bool,
+        brs: bool,
+        is_error: bool,
+        mono: float,
+    ) -> None:
+        sink = self._frame_sink
+        if sink is None:
+            return
+        try:
+            sink(direction, channel, can_id, data, is_fd, brs, is_error, mono)
+        except Exception:  # noqa: BLE001 - a raising sink would kill the receive thread
+            self._count_sink_error()
+
+    def _count_sink_error(self) -> None:
+        with self._sink_errors_lock:
+            self._sink_errors += 1
 
     def connect(self) -> None:
         if self._connected:
@@ -364,6 +409,7 @@ class KrabbyMCUCANSDK:
                 },
                 error_frames=dict(self._error_frames),
                 undecodable=dict(self._undecodable),
+                sink_errors=self._sink_errors,
             )
 
     def foreign_frames_since(self, seq: int = 0) -> ForeignFrames:
@@ -653,7 +699,10 @@ class KrabbyMCUCANSDK:
             bus = self._buses[0]
         if bus is None:
             return
-        can_transport.send_fd_frame(bus, frame_id, data)
+        sent_on = channel if bus is self._buses_by_channel.get(channel) else self._channel_of(0, bus)
+        brs = can_transport.brs_enabled()
+        can_transport.send_fd_frame(bus, frame_id, data, bitrate_switch=brs)
+        self._tap("tx", sent_on, frame_id, bytes(data), True, brs, False, _monotonic())
 
     def _channel_of(self, index: int, bus: Any) -> str:
         for channel, known in self._buses_by_channel.items():
@@ -673,18 +722,22 @@ class KrabbyMCUCANSDK:
         grid = tuple(tuple(row) for row in self._duty)
         payload = codec.set_duty_values_from_grid(grid)
         frame_id, data = codec.encode_set_duty(payload)
+        data = bytes(data)
+        brs = can_transport.brs_enabled()
         failed: list[str] = []
         for index, bus in enumerate(self._buses):
             channel = self._channel_of(index, bus)
             try:
-                can_transport.send_fd_frame(bus, frame_id, data)
+                can_transport.send_fd_frame(bus, frame_id, data, bitrate_switch=brs)
             except Exception as exc:
                 if not best_effort:
                     raise CanSendError(channel, exc) from exc
                 logger.error("SET_DUTY send failed on %s: %s", channel, exc)
                 failed.append(channel)
             else:
-                self._sent[channel] = SentDuty(grid=grid, mono=_monotonic())
+                sent_at = _monotonic()
+                self._sent[channel] = SentDuty(grid=grid, mono=sent_at)
+                self._tap("tx", channel, frame_id, data, True, brs, False, sent_at)
         return failed
 
     def _stamp_locked(
@@ -760,7 +813,22 @@ class KrabbyMCUCANSDK:
     def _on_message(self, msg: Any, channel: str | None = None) -> None:
         now = _monotonic()  # stamped on arrival, before any decoding
         kernel = getattr(msg, "timestamp", None)
-        if getattr(msg, "is_error_frame", False):
+        is_error = bool(getattr(msg, "is_error_frame", False))
+        if self._frame_sink is not None:
+            try:
+                self._tap(
+                    "rx",
+                    channel,
+                    int(msg.arbitration_id),
+                    bytes(msg.data),
+                    bool(getattr(msg, "is_fd", False)),
+                    bool(getattr(msg, "bitrate_switch", False)),
+                    is_error,
+                    now,
+                )
+            except Exception:  # noqa: BLE001 - a malformed message must not kill the notifier
+                self._count_sink_error()
+        if is_error:
             # Before any id match: some error-class ids equal SET_DUTY (0x100) or CALIBRATE_n.
             with self._lock:
                 key = _channel_key(channel)
