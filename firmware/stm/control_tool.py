@@ -36,8 +36,8 @@ the bus owner failed (a failed owner's state can still show the routine). A retu
 to teleop there is the planned end only if the last state that showed the routine had it due
 within ``PLANNED_END_SLACK_S``: a stop and a release between two states the tool saw (or states
 the HAL dropped while the tool wasn't reading) end in teleop too. Ctrl-C sends ``routine_stop``
-only once ``routine_start`` was accepted and while the routine hasn't ended (it ends whoever's
-routine is running); before that the tool sends nothing more and closes its link, which ends
+only once ``routine_start`` was accepted and while the routine hasn't ended (the HAL takes it only
+from the routine's owner); before that the tool sends nothing more and closes its link, which ends
 this connection's routine if it started. If ``routine_stop`` is refused because the routine had
 just ended, the tool waits up to ``CTRL_C_ACK_S`` for the state that shows it and reports that end
 (exit 0 for the planned end). With no state for ``NO_STATE_S`` it says so, and once
@@ -746,7 +746,7 @@ def _end_reason(core: Mapping[str, Any]) -> str:
 
 def _ctrl_c(link: Link, watch: RoutineWatch, duration_s: float) -> int:
     """Ctrl-C once routine_start was accepted: ``routine_stop``, unless the routine has already
-    ended (it would end whoever's routine is running), then how it ended. The wait for the state
+    ended, then how it ended. The wait for the state
     that shows that has a deadline: further Ctrl-Cs are ignored, and if a release follows at once
     no state shows the routine stopped."""
     if watch.end is not None:

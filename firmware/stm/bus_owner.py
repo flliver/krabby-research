@@ -13,8 +13,10 @@ send. It holds one of four states:
   release and a routine's end, commands are dropped until the page's override is seen off.
 - ``routine``: one host-side routine (``firmware.stm.routines``) owns the grid, ticked at 50 Hz.
   Teleop commands are drained and dropped. Every end but the routine's planned end latches
-  Stopped: its time limit, ``routine_stop`` (Nick, 12-16), its owner gone, a driven board stale,
-  faulted or rebooted, a board that wasn't driven appearing, or an error in the routine.
+  Stopped: its time limit, ``routine_stop`` from its owner (Nick, 12-16; only from its owner since
+  12-17, so a commander that missed its own routine's end can't stop another's; STOP stops any),
+  its owner gone, a driven board stale, faulted or rebooted, a board that wasn't driven appearing,
+  or an error in the routine.
 - ``failed``: after any exception on the owner's thread, a failed send included. A best-effort
   zero goes out, everything is refused, and ``on_fatal`` tells the HAL to exit (decision 9).
 
@@ -429,6 +431,7 @@ class BusOwner:
         )
 
     def routine_stop(self, source: str, arrival: float | None = None) -> concurrent.futures.Future:
+        """End the running routine, latched, if *source* is its owner."""
         return self._submit("routine_stop", arrival, source=source)
 
     def owner_gone(self, owner: str, reason: str, arrival: float | None = None) -> concurrent.futures.Future:
@@ -678,6 +681,9 @@ class BusOwner:
     def _cmd_routine_stop(self, cmd: _Cmd) -> Ack:
         if self.mode != "routine":
             return Ack(False, f"no routine running (mode {self.mode})")
+        source = cmd.fields.get("source")
+        if self._routine is not None and source != self._routine.owner:
+            return Ack(False, f"the routine is {self._routine.owner}'s, not {source}'s")
         self._end_routine(f"routine_stop from {cmd.fields.get('source')}", latch=True, arrival=cmd.arrival)
         return Ack(True)
 

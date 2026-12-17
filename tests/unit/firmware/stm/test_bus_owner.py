@@ -631,15 +631,29 @@ def test_time_limit(clock):
 
 def test_routine_stop_latches(clock):
     sim = ready_sim(clock)
-    assert not sim.cmd(lambda: sim.owner.routine_stop("tool")).ok
-    sim.start_zero_hold()
+    assert not sim.cmd(lambda: sim.owner.routine_stop("tool-1")).ok
+    sim.start_zero_hold(owner="tool-1")
     sim.run(0.2)
     arrival = sim.now
     n = len(sim.sent())
-    assert sim.cmd(lambda: sim.owner.routine_stop("tool", arrival=arrival)).ok
+    assert sim.cmd(lambda: sim.owner.routine_stop("tool-1", arrival=arrival)).ok
     assert sim.mode() == "stopped"
     latch = sim.sent()[n:]
     assert len(latch) == 1 and latch[0][1] == ZERO_GRID and arrival <= latch[0][0] <= arrival + 0.040
+
+
+def test_routine_stop_from_another_owner_is_refused_and_ends_nothing(clock):
+    """B5 round 2, item 2: a commander that missed its own routine's end (its downlink stalled)
+    must not end the next owner's routine with its routine_stop. STOP still stops any."""
+    sim = ready_sim(clock)
+    sim.start_zero_hold(owner="tool-2")
+    sim.run(0.2)
+    ack = sim.cmd(lambda: sim.owner.routine_stop("tool-1"))
+    assert not ack.ok and ack.reason == "the routine is tool-2's, not tool-1's", ack
+    sim.run(0.2)
+    assert sim.mode() == "routine" and not sim.log.kinds("stop")
+    assert sim.cmd(lambda: sim.owner.stop("tool-1")).ok
+    assert sim.mode() == "stopped"
 
 
 def test_owner_gone(clock):
