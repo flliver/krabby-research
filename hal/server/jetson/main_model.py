@@ -10,6 +10,7 @@ the RGB-D cameras for observations and teleop video.
 
 import argparse
 import logging
+import os
 import signal
 import sys
 import threading
@@ -127,6 +128,7 @@ def main() -> None:
     collector_stop = collector_thread = None
     teleop_stop: threading.Event | None = None
     teleop_thread: threading.Thread | None = None
+    commanders = control_socket = None
 
     try:
         hal_server = create_hal_server(
@@ -177,6 +179,12 @@ def main() -> None:
 
         transport_context = hal_server.get_transport_context()
         teleop_send_commands = args.control_source == "portal"
+        if teleop_send_commands or os.environ.get("KRABBY_CONTROL_SOCKET", "").strip():
+            # P2 B4b: the page's sessions and the tool's socket, to the bus owner (or refusing
+            # with "control core off" without it).
+            from hal.server.jetson import control_core
+
+            commanders, control_socket = control_core.start_commanders(hal_server, bus_owner, run_log)
 
         if teleop_settings is not None:
             from hal.server.teleop_portal_signaling import start_hal_teleop_signaling_thread
@@ -195,6 +203,7 @@ def main() -> None:
                 robot_definition=robot_definition,
                 send_hal_commands=teleop_send_commands,
                 stm=args.stm,
+                commanders=commanders if teleop_send_commands else None,
             )
             logger.info(
                 "Teleop outbound signaling started: mode=%s url=%s reconnect_s=%.1f "
@@ -266,6 +275,10 @@ def main() -> None:
                         run_log.wakeup_fd if run_log is not None and run_log.wakeup_fd is not None else -1,
                         warn_on_full_buffer=False,
                     )
+            if control_socket is not None:
+                control_socket.close()
+            if commanders is not None:
+                commanders.close()
             stop_thread(teleop_stop, teleop_thread, "Teleop HTTP")
             stop_thread(collector_stop, collector_thread, "HalDataCollector")
             if parkour_client:

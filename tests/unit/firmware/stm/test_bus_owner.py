@@ -385,6 +385,22 @@ def test_release_then_fresh_override_rule(clock):
     assert frames[0][1] == ((CAP, CAP, CAP),) * 6, "teleop duty clamped to the cap"
 
 
+def test_override_off_drains_a_command_pushed_before_it(clock):
+    """B4b's page pushes a frame's command, then reports that frame's override (same handler,
+    push first). A held stick's command that becomes visible just after a wake's first drain,
+    with the override off queued behind it, must not count: the override off drains first."""
+    sim = Sim(clock)
+    sim.start_boards()
+    sim.run(0.2)
+    assert sim.cmd(lambda: sim.owner.release("page")).ok
+    # The wake's own drain finds nothing; the held command is there for the next read.
+    sim.teleop_queue = [None, NONZERO]
+    sim.cmd(lambda: sim.owner.teleop_override(False))
+    sim.run(0.2)
+    assert sim.sent() == [], "the held stick's command counted after the override was seen off"
+    assert sim.owner.status()["teleop"]["dropped"] == 1
+
+
 def test_teleop_idle_zero_and_confirmed(clock):
     sim = ready_sim(clock)
     sim.teleop_queue = [(0.1,) * 18 for _ in range(5)]

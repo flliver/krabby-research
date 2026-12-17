@@ -217,17 +217,23 @@ class _ControlFreshnessGate:
         sent_ms = float(raw_sent_ms)
         if not math.isfinite(sent_ms):
             return True
+        return self.judge_ms(sent_ms) is None
+
+    def judge_ms(self, sent_ms: float) -> float | None:
+        """The rule for one finite send time, against the same baseline as ``control`` frames
+        (P2 B4b's ``release`` and ``routine_start``): None if fresh, else its age in ms (and
+        counted as dropped)."""
         offset_ms = self._now_ms() - sent_ms
         if not math.isfinite(offset_ms):
-            return True
+            return None
         with self._lock:
             if self._min_offset_ms is None or offset_ms < self._min_offset_ms:
                 self._min_offset_ms = offset_ms
             age_ms = offset_ms - self._min_offset_ms
             if age_ms > self._max_age_ms:
                 self.dropped += 1
-                return False
-        return True
+                return age_ms
+        return None
 
 
 class _OperatorOverrideGate:
@@ -246,6 +252,89 @@ class _OperatorOverrideGate:
     def get(self) -> bool:
         with self._lock:
             return self._value
+
+
+class _PageSession:
+    """One local-page session (one offer) for the P2 commanders (B4b): its owner id
+    (``page:<n>``), its liveness frames, its ``cmd`` messages and its ``state`` subscription.
+
+    Called on the signalling event loop (``teleop.edge.rtc_session.PeerSession``). A ``control``
+    frame is a liveness frame, stamped at its arrival before main's freshness check; once main's
+    path has applied it (the push to the HAL's command socket), its ``operator_override`` goes to
+    the bus owner, after the push, so a command pushed while the override was on can't count
+    after the override is seen off. Acks may come from the bus owner's thread: they are handed to
+    the loop, never sent from there.
+    """
+
+    def __init__(self, commanders: Any, apply_control: Callable[[dict[str, Any]], bool], freshness: Any) -> None:
+        from firmware.stm import control_msgs  # the commanders come from firmware.stm
+
+        self._msgs = control_msgs
+        self._commanders = commanders
+        self._apply_control = apply_control
+        self._freshness = freshness
+        self.owner = commanders.open("page")
+        self._send: Callable[[str], None] | None = None
+        self._loop: asyncio.AbstractEventLoop | None = None
+        self._subscribed = False
+        self._task: asyncio.Task | None = None
+        self._gone = False
+
+    def on_open(self, send: Callable[[str], None]) -> None:
+        self._send = send
+        self._loop = asyncio.get_running_loop()
+        self._task = self._loop.create_task(self._state_loop())
+
+    def on_message(self, payload: dict[str, Any], arrival: float) -> None:
+        kind = payload.get("type")
+        if kind == "control":
+            self._commanders.liveness.frame(
+                self.owner, arrival, self._msgs.send_time(payload.get("sent_browser_ms"))
+            )
+            admitted = self._apply_control(payload)
+            bus_owner = self._commanders.bus_owner
+            if admitted and bus_owner is not None:
+                bus_owner.teleop_override(bool(payload.get("operator_override", False)), arrival)
+        elif kind == "cmd":
+            self._commanders.handle(
+                self.owner,
+                payload,
+                arrival,
+                judge=self._freshness.judge_ms,
+                reply=self._reply,
+                subscribe=self._subscribe,
+            )
+
+    def on_gone(self, reason: str, arrival: float) -> None:
+        if self._gone:
+            return
+        self._gone = True
+        if self._task is not None:
+            self._task.cancel()
+        self._commanders.gone(self.owner, reason, arrival)
+
+    def _reply(self, msg: dict[str, Any]) -> None:
+        text = self._msgs.dumps(msg)
+        if self._loop is None or self._send is None:
+            return
+        try:
+            self._loop.call_soon_threadsafe(self._send, text)
+        except RuntimeError:
+            pass  # the loop has closed: the session is gone
+
+    def _subscribe(self, on: bool) -> None:
+        self._subscribed = on
+        if on:
+            self._send_state()
+
+    def _send_state(self) -> None:
+        self._reply(self._commanders.state(self.owner, self._freshness.dropped))
+
+    async def _state_loop(self) -> None:
+        while True:
+            await asyncio.sleep(self._msgs.STATE_PERIOD_S)
+            if self._subscribed:
+                self._send_state()
 
 
 class _ViewerCatalogIds:
@@ -306,6 +395,7 @@ def start_hal_teleop_signaling_thread(
     robot_definition: RobotDefinition,
     send_hal_commands: bool = True,
     stm: bool = False,
+    commanders: Any = None,
 ) -> threading.Thread:
     """Start outbound teleop: HalClient poll thread + asyncio signaling; stop when ``stop_event`` is set.
 
@@ -322,6 +412,11 @@ def start_hal_teleop_signaling_thread(
 
     Portal ``operator_override`` (checkbox): when enabled, teleop sends operator joint commands
     (they win over autonomy when both queue); when disabled, teleop does not send commands.
+
+    With ``commanders`` (P2 B4b, ``firmware.stm.control_link.Commanders``), each offer is a page
+    session (``_PageSession``): its ``cmd`` messages reach the bus owner, it gets ``ack`` and,
+    once asked, ``state`` on the telemetry channel, and its routine ends when it goes. Without
+    it, the control channel is main's.
     """
 
     def _thread_main() -> None:
@@ -547,7 +642,10 @@ def start_hal_teleop_signaling_thread(
         def _telemetry_getter() -> dict[str, Any] | None:
             return merge_last_control_state(get_telemetry_copy(), webrtc_input, enabled=control_echo)
 
-        def _on_control_message(payload: dict[str, Any]) -> None:
+        def _apply_control(payload: dict[str, Any]) -> bool:
+            """Main's control path; True once the frame passed the freshness gate (and its
+            command, if any, was pushed)."""
+
             def _warn_rate_limited(msg: str) -> None:
                 now = time.monotonic()
                 if now - _last_bad_control_warn_mono[0] >= 10.0:
@@ -555,7 +653,7 @@ def start_hal_teleop_signaling_thread(
                     _last_bad_control_warn_mono[0] = now
 
             if payload.get("type") != "control":
-                return
+                return False
             control_latency.observe_payload(payload)
             if not control_freshness.admit(payload):
                 _warn_rate_limited(
@@ -563,18 +661,22 @@ def start_hal_teleop_signaling_thread(
                     f"{CONTROL_MAX_AGE_MS:.0f} ms by sent_browser_ms); "
                     f"{control_freshness.dropped} dropped this session"
                 )
-                return
+                return False
             operator_override_gate.set(bool(payload.get("operator_override", False)))
             st = payload.get("state")
             if not isinstance(st, dict):
                 _warn_rate_limited("Rejected control message: missing or non-object 'state'")
-                return
+                return True
             if webrtc_input is None:
-                return
+                return True
             try:
                 webrtc_input.update_from_payload(st)
             except Exception as e:
                 _warn_rate_limited(f"Rejected control message: malformed controller payload ({e})")
+            return True
+
+        def _on_control_message(payload: dict[str, Any]) -> None:
+            _apply_control(payload)
 
         _last_bad_control_warn_mono = [0.0]
         control_latency = _ControlLatencyReporter()
@@ -594,6 +696,11 @@ def start_hal_teleop_signaling_thread(
                     telemetry_getter=_telemetry_getter,
                     telemetry_hz=20.0,
                     qos_controller=qos_controller,
+                    peer_factory=(
+                        None
+                        if commanders is None
+                        else lambda: _PageSession(commanders, _apply_control, control_freshness)
+                    ),
                 )
             )
             await asyncio.to_thread(stop_event.wait)
