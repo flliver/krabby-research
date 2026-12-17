@@ -34,6 +34,18 @@ from compute.parkour.model_definition import PARKOUR_MODEL_OBSERVATION_DEFINITIO
 
 logger = logging.getLogger(__name__)
 
+
+def _duty_cap(text: str) -> float:
+    """An argparse type: a duty cap in (0, 1]."""
+    try:
+        value = float(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"not a number: {text!r}") from None
+    if not 0.0 < value <= 1.0:  # also refuses nan
+        raise argparse.ArgumentTypeError(f"must be in (0, 1], got {text!r}")
+    return value
+
+
 INPROC_OBSERVATION_ENDPOINT = "inproc://hal_observation"
 INPROC_COMMAND_ENDPOINT = "inproc://hal_commands"
 
@@ -84,7 +96,17 @@ def main() -> None:
         help=(
             "P2 control core (off by default): one bus owner thread makes every SET_DUTY send, "
             "starting Stopped; teleop drives only after a release. Needs --control-source portal "
-            "and --stm. Routines it may start: KRABBY_ALLOWED_ROUTINES (empty by default)."
+            "and --stm. Routines it may start: KRABBY_ALLOWED_ROUTINES (empty by default). Joints it "
+            "drives: those the calibration file KRABBY_CALIBRATION_FILE lists (none by default)."
+        ),
+    )
+    parser.add_argument(
+        "--stm-routine-max-duty",
+        type=_duty_cap,
+        default=None,
+        help=(
+            "With --control-core, the routines' duty ceiling, in (0, 1] (default: --stm-max-duty, "
+            "the sticks' cap). Each routine grid is clamped to it; teleop stays at --stm-max-duty."
         ),
     )
     args = parser.parse_args()
@@ -147,7 +169,9 @@ def main() -> None:
                 nonlocal running
                 running = False  # the loop ends; main exits 1 below
 
-            bus_owner = control_core.start_control_core(hal_server, on_fatal=_owner_failed)
+            bus_owner = control_core.start_control_core(
+                hal_server, on_fatal=_owner_failed, routine_cap=args.stm_routine_max_duty
+            )
             if bus_owner is not None:
                 # The owner sees SIGTERM at once, even while the main thread waits in the
                 # camera's C grab; it forwards each signal byte to the run log's pipe.

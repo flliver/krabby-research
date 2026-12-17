@@ -11,9 +11,9 @@ per node, laid out on one or two buses (``LAYOUTS``). A pump thread runs them in
 - a simple joint model per motor (``JointModel``) turns the board's applied duty into motion:
   the pot, hall count and current the board reads next tick follow it.
 
-Injection (``RigBoards`` methods): driver fault, sensor error, current value, frozen board,
-board reboot, dead bus, delayed frames, and IMU samples (rig-only frames, see
-``firmware.stm.imu_slots``).
+Injection (``RigBoards`` methods): driver fault, sensor error, current value, pot reading,
+frozen board, board reboot, dead bus, delayed frames, a reported applied duty, muted config
+replies, and IMU samples (rig-only frames, see ``firmware.stm.imu_slots``).
 
 Two forms: ``in_process_rig`` (python-can virtual buses, for CI and in-process tests) and the
 ``vcan0`` form (``python -m firmware.sim.desk_rig_cli run``), with the HAL as its own process.
@@ -36,7 +36,7 @@ from typing import Any, Callable, Iterator
 
 from firmware.sim.can_board_bridge import Leg, StmBoardBridge
 from firmware.sim.rig_guard import NotVirtualError, require_virtual
-from firmware.stm import can_transport, ids, imu_slots
+from firmware.stm import can_transport, codec, ids, imu_slots
 
 logger = logging.getLogger(__name__)
 
@@ -176,6 +176,10 @@ class _Board:
     frozen: bool = False
     delay_s: float = 0.0
     current_override: dict[int, int] = field(default_factory=dict)
+    pot_override: dict[int, int] = field(default_factory=dict)
+    duty_report: dict[int, float] = field(default_factory=dict)  # TELEMETRY's J#_DUTY, rewritten
+    mute_config_replies: bool = False
+    config_replies_muted: int = 0
     last_set_duty_uptime_ms: int | None = None
     frames_sent: int = 0
     last_frame_lag_s: float | None = None
@@ -282,7 +286,7 @@ class RigBoards:
 
     def _apply_model_locked(self, board: _Board) -> None:
         for m, joint in enumerate(board.joints):
-            self._bridge.set_pot(board.leg, m, joint.pot)
+            self._bridge.set_pot(board.leg, m, board.pot_override.get(m, joint.pot))
             self._bridge.set_hall(board.leg, m, joint.hall)
             self._bridge.set_current_ma(
                 board.leg, m, board.current_override.get(m, joint.current_ma)
@@ -297,6 +301,11 @@ class RigBoards:
         self._bridge.set_tick_ms(uptime)
         self._bridge.app_tick(board.leg, uptime)
         for frame_id, payload in self._bridge.drain_tx(board.leg):
+            if board.mute_config_replies and ids.config_reply_leg_id_from_frame(frame_id) == board.node:
+                board.config_replies_muted += 1
+                continue
+            if board.duty_report and ids.telemetry_leg_id_from_frame(frame_id) == board.node:
+                payload = _with_reported_duty(frame_id, payload, board.duty_report)
             board.outq.append((now + board.delay_s, now, frame_id, payload))
         dt = now - board.last_model_t
         board.last_model_t = now
@@ -470,6 +479,39 @@ class RigBoards:
                 board.current_override[motor] = int(milliamps)
             self._apply_model_locked(board)
 
+    def set_pot(self, node: int, motor: int, raw: int | None) -> None:
+        """Override the pot reading the board's ADC sees for one motor (None clears it)."""
+        self._check_motor(motor)
+        with self._lock:
+            board = self._board(node)
+            if raw is None:
+                board.pot_override.pop(motor, None)
+            else:
+                board.pot_override[motor] = int(raw)
+            self._apply_model_locked(board)
+
+    def report_duty(self, node: int, motor: int, duty: float | None) -> None:
+        """Rewrite the applied duty the board's TELEMETRY reports for one motor (None clears it).
+
+        Only the report changes: the board's own drive, and the joint model, follow what it
+        really applies. For a host that must see applied duty before it acts."""
+        self._check_motor(motor)
+        with self._lock:
+            board = self._board(node)
+            if duty is None:
+                board.duty_report.pop(motor, None)
+            else:
+                board.duty_report[motor] = float(duty)
+
+    def mute_config_replies(self, node: int, muted: bool = True) -> None:
+        """The board still acts on CONFIG_REQUEST, but its CONFIG_REPLY frames are dropped."""
+        with self._lock:
+            self._board(node).mute_config_replies = muted
+
+    def config_replies_muted(self, node: int) -> int:
+        with self._lock:
+            return self._board(node).config_replies_muted
+
     def freeze(self, node: int, frozen: bool = True) -> None:
         """A frozen board stops ticking and sending; frames for it meanwhile are dropped."""
         with self._lock:
@@ -554,6 +596,16 @@ class RigBoards:
     def imu_stop(self, slot: str) -> None:
         with self._lock:
             self._imu.pop(slot, None)
+
+
+def _with_reported_duty(frame_id: int, payload: bytes, duties: dict[int, float]) -> bytes:
+    """*payload* (a TELEMETRY frame) with J#_DUTY set for each motor in *duties*, other signals
+    kept bit for bit (raw values, no scaling)."""
+    message = codec.load_database().get_message_by_frame_id(frame_id)
+    values = message.decode(payload, decode_choices=False, scaling=False)
+    for motor, duty in duties.items():
+        values[f"J{motor + 1}_DUTY"] = int(round(duty / 0.001))
+    return bytes(message.encode(values, scaling=False))
 
 
 # --- the in-process form ------------------------------------------------------------------

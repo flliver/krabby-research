@@ -362,6 +362,92 @@ def test_config_request_requires_connect() -> None:
         sdk.config_get(1, 0, 1)
 
 
+# -- P3a A1: the non-blocking pair the bus owner uses --
+
+
+def test_config_send_returns_at_once_and_poll_takes_the_matching_reply() -> None:
+    sdk, bus = _scripted_sdk()
+    ticket = sdk.config_send(1, ids.CONFIG_OP_SET, 1, 4, 150)
+    req = codec.decode_config_request(1, bytes(bus.sent[0].data))
+    assert (req["seq"], req["op"], req["page"], req["field"], req["value"]) == (ticket.seq, 2, 1, 4, 150)
+    assert ticket.key == (ticket.seq, 2, 1, 4) and ticket.value == 150
+    assert sdk.config_in_flight(1) and not sdk.config_in_flight(2)
+    assert sdk.config_poll(ticket) is None, "nothing has arrived: None, never a wait"
+    sdk._on_message(_reply_msg(1, ticket.seq, 2, 1, 5, 0, 1))  # another field: not it
+    sdk._on_message(_reply_msg(2, ticket.seq, 2, 1, 4, 0, 2))  # another leg: not it
+    assert sdk.config_poll(ticket) is None
+    sdk._on_message(_reply_msg(1, ticket.seq, 2, 1, 4, 0, 150))
+    reply = sdk.config_poll(ticket)
+    assert reply is not None and reply.ok and reply.value == 150
+    assert not sdk.config_in_flight(1), "the reply taken frees the leg"
+    assert sdk.config_poll(ticket) is None, "taken once"
+
+
+def test_config_send_one_in_flight_per_leg_and_legs_are_independent() -> None:
+    sdk, bus = _scripted_sdk()
+    first = sdk.config_send(1, ids.CONFIG_OP_GET, 0, 1)
+    with pytest.raises(mcu_can.ConfigInFlightError):
+        sdk.config_send(1, ids.CONFIG_OP_GET, 0, 2)
+    other = sdk.config_send(2, ids.CONFIG_OP_GET, 0, 1)  # leg 2 isn't held up by leg 1
+    assert len(bus.sent) == 2 and other.leg_id == 2
+    sdk.config_cancel(first)
+    assert not sdk.config_in_flight(1) and sdk.config_in_flight(2)
+    # The cancelled request's late reply is dropped, never taken for the next request.
+    second = sdk.config_send(1, ids.CONFIG_OP_GET, 0, 1)
+    sdk._on_message(_reply_msg(1, first.seq, 1, 0, 1, 0, 999))
+    assert sdk.config_poll(second) is None
+    sdk._on_message(_reply_msg(1, second.seq, 1, 0, 1, 0, 25))
+    assert sdk.config_poll(second).value == 25
+
+
+def test_config_send_failure_leaves_nothing_in_flight() -> None:
+    sdk, bus = _scripted_sdk()
+
+    def boom(msg) -> None:
+        raise OSError("bus down")
+
+    bus.on_send = boom
+    with pytest.raises(OSError):
+        sdk.config_send(1, ids.CONFIG_OP_GET, 0, 1)
+    assert not sdk.config_in_flight(1)
+    with pytest.raises(ValueError):
+        sdk.config_send(7, ids.CONFIG_OP_GET, 0, 1)
+    with pytest.raises(RuntimeError):
+        KrabbyMCUCANSDK(virtual=True).config_send(1, ids.CONFIG_OP_GET, 0, 1)
+
+
+def test_blocking_config_request_waits_only_on_its_own_leg() -> None:
+    """Leg 2's blocking request answers while leg 1's waits (one lock per leg)."""
+    sdk, bus = _scripted_sdk()
+    _answer_config(
+        sdk,
+        bus,
+        lambda leg, r: [] if leg == 1 else [_reply_msg(leg, r["seq"], r["op"], r["page"], r["field"], 0, 7)],
+    )
+    errors: list[BaseException] = []
+
+    def leg1() -> None:
+        try:
+            sdk.config_get(1, 0, 1, timeout_s=1.0)
+        except BaseException as exc:  # noqa: BLE001
+            errors.append(exc)
+
+    t = threading.Thread(target=leg1)
+    t.start()
+    try:
+        for _ in range(200):
+            if sdk.config_in_flight(1):
+                break
+            threading.Event().wait(0.005)
+        assert sdk.config_in_flight(1)
+        assert sdk.config_get(2, 0, 1, timeout_s=0.5).value == 7
+        assert t.is_alive(), "leg 1 still waiting"
+    finally:
+        t.join(2.0)
+    assert len(errors) == 1 and isinstance(errors[0], ConfigTimeoutError)
+    assert not sdk.config_in_flight(1)
+
+
 def test_calibration_report_is_recognised_and_is_not_a_config_reply() -> None:
     sdk, _bus = _scripted_sdk()
     sdk._on_message(_reply_msg(3, 0, ids.CONFIG_OP_SAVE, 2, 7, 0, 781))  # noqa: SLF001

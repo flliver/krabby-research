@@ -206,9 +206,11 @@ EOF
 ```
 
 At the gates' setup step, once Nick has wired the second board, `KRABBY_CAN_INTERFACES=can0,can1`
-(the committed `bench-orin.env` stays `can0`). The file holds only those six names: the check
-refuses any other key. The duty cap stays in the unit. Deleting the file puts the HAL back as P1
-left it.
+(the committed `bench-orin.env` stays `can0`). The check refuses any key but the seven named
+settings: P3a adds `KRABBY_CALIBRATION_FILE=/var/lib/krabby-bench-hal/calibration.json`, which
+P2's gates don't need (they drive nothing). With the control core on, teleop and routines send
+zero to every joint that file doesn't list. The duty caps (sticks 0.3, routines 1.0) stay in the
+unit. Deleting the file puts the HAL back as P1 left it.
 
 **6b and 6c. The page.** On the desktop, forward the port and open the local page (loopback only,
 never the fleet page):

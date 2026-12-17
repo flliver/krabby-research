@@ -6,11 +6,17 @@ receive stamp of the frame that showed the trigger, read back from the run log's
 ``frames.log``. The stream's end is the last SET_DUTY before at least 0.6 s with none, read from
 an independent capture (``run_log_helpers.Capture``: a second virtual bus on each rig channel,
 stamped with ``time.monotonic()``, the clock the SDK stamps with).
+
+P3a: before the owner starts, the bench SAVEs every board's config (the rig's boards boot with
+an erased page, so NO_CONFIG, until a SAVE) and gives the owner a calibration file listing every
+joint of the layout at the boards' default 100 mV, so nothing is masked unless a test says so.
+Pulse sets each driven joint's VREF before it drives (A2).
 """
 
 from __future__ import annotations
 
 import contextlib
+import json
 import threading
 import time
 from dataclasses import dataclass, field
@@ -20,12 +26,13 @@ from typing import Any, Iterator
 import can
 import pytest
 
-from firmware.sim.desk_rig import _open_virtual, in_process_rig
+from firmware.sim.desk_rig import LAYOUTS, _open_virtual, in_process_rig
+from firmware.stm import calibration_file as calfile
 from firmware.stm import codec, ids
-from firmware.stm.bus_owner import CONFIRM_WINDOW_S, NOT_CONFIRMED_WARNING, STALE_S, BusOwner
+from firmware.stm.bus_owner import CONFIRM_WINDOW_S, NOT_CONFIRMED_WARNING, STALE_S, VREF_FIELD, BusOwner
 from firmware.stm.mcu_can import CanSendError, KrabbyMCUCANSDK
 from firmware.stm.robot_state import robot_state
-from firmware.stm.routines import REGISTRY, Routine
+from firmware.stm.routines import REGISTRY, ZERO_GRID, Routine
 from firmware.stm.run_log import RunLog, open_run_log
 from firmware.stm.run_log_reader import read_run
 
@@ -49,7 +56,10 @@ FOREIGN = _foreign_payload()
 
 
 class Pulse(Routine):
-    """Test-only: +1.0 on joint 1 and -1.0 on joint 2 of every leg, so the cap shows."""
+    """Test-only: +1.0 on joint 1 and -1.0 on joint 2 of every leg, so the cap shows.
+
+    It first sets VREF (``vref_mv``, default 100) on joints 1 and 2 of each board it drives and
+    sends zero until the owner says each is ready (A2). ``drove_at``: its first nonzero tick."""
 
     name = "pulse"
     max_limit_s = 60.0
@@ -57,9 +67,43 @@ class Pulse(Routine):
     def __init__(self, args) -> None:
         super().__init__(args)
         self.hold_s = float(args.get("hold_s", 30.0))
+        self.vref_mv = int(args.get("vref_mv", 100))
+        self.handles: list[int] | None = None
+        self.replies: dict[int, Any] = {}
+        self.drove_at: float | None = None
 
     def tick(self, now, elapsed, state):
-        return None if elapsed >= self.hold_s else [(1.0, -1.0, 0.0)] * 6
+        if elapsed >= self.hold_s:
+            return None
+        ctx = self.ctx
+        if self.handles is None:
+            self.handles = [
+                ctx.config(leg, ids.CONFIG_OP_SET, j, VREF_FIELD, self.vref_mv) for leg in ctx.boards for j in (1, 2)
+            ]
+        for h in self.handles:
+            if h not in self.replies and ctx.reply(h) is not None:
+                self.replies[h] = ctx.reply(h)
+        if len(self.replies) < len(self.handles) or not all(
+            ctx.vref_ready(leg, j) for leg in ctx.boards for j in (1, 2)
+        ):
+            return ZERO_GRID
+        if self.drove_at is None:
+            self.drove_at = now
+        return [(1.0, -1.0, 0.0)] * 6
+
+
+def calibration_doc(joints, vref_mv: int = 100) -> dict[str, Any]:
+    stamp = {"date": "2026-12-17T00:00:00Z", "commit": "rig", "run_log": None}
+    return {
+        "schema": calfile.SCHEMA,
+        "joints": {calfile.joint_key(n, j): {**stamp, "saved_vref_mv": vref_mv} for n, j in joints},
+        "types": {},
+        "units": {},
+    }
+
+
+def all_joints(layout: str) -> list[tuple[int, int]]:
+    return [(n, j) for n in LAYOUTS[layout].nodes for j in ids.JOINT_IDS]
 
 
 @dataclass
@@ -71,6 +115,7 @@ class Bench:
     owner: BusOwner
     fatal: list = field(default_factory=list)
     teleop: dict = field(default_factory=lambda: {"cmd": None})
+    t0: float = 0.0  # when the owner started (the bench's own SAVEs are before it)
 
     # -- driving --
 
@@ -122,6 +167,18 @@ class Bench:
     def buses(self) -> list[str]:
         return list(self.rig.channels)
 
+    def config_rows(self) -> list[CapRow]:
+        """The owner's CONFIG_REQUEST frames (the bench's own SAVEs went before it started)."""
+        return [
+            r
+            for r in self.cap.snapshot()
+            if ids.config_request_leg_id_from_frame(r.can_id) is not None and r.mono >= self.t0
+        ]
+
+    def routine(self) -> Any:
+        run = self.owner._routine
+        return None if run is None else run.routine
+
 
 def grid(row) -> tuple[tuple[float, float, float], ...]:
     _, values = codec.decode_frame(ids.CAN_ID_SET_DUTY, row.data)
@@ -159,7 +216,22 @@ def bench(
     *,
     allowed=("zero_hold", "pulse"),
     run_log: RunLog | None = None,
+    calibration: Any = "all",
+    save: bool | tuple[int, ...] = True,
+    routine_cap: float | None = None,
+    registry: dict | None = None,
 ) -> Iterator[Bench]:
+    """*calibration*: ``"all"`` (a file listing every joint of the layout at 100 mV), a document
+    (written to a file), a ``CalibrationStore``, or None (unset). *save*: SAVE every board's
+    config before the owner starts (True), only these nodes (a tuple), or none (False)."""
+    if calibration == "all":
+        calibration = calibration_doc(all_joints(layout))
+    if isinstance(calibration, dict):
+        path = tmp_path / "calibration.json"
+        path.write_text(json.dumps(calibration))
+        calibration = calfile.CalibrationStore(str(path))
+    elif calibration is None:
+        calibration = calfile.CalibrationStore(None)
     with in_process_rig(layout) as rig:
         cap = Capture(rig, exclude=[FOREIGN])
         log = run_log if run_log is not None else open_run_log(tmp_path, argv=["b4a-rig"], floor_bytes=0)
@@ -174,10 +246,12 @@ def bench(
         owner = BusOwner(
             sdk,
             cap=CAP,
+            routine_cap=routine_cap,
+            calibration=calibration,
             teleop_source=lambda: teleop["cmd"],
             run_log=log,
             allowed=allowed,
-            registry={**REGISTRY, "pulse": Pulse},
+            registry={**REGISTRY, "pulse": Pulse, **(registry or {})},
             on_fatal=fatal.append,
         )
         b = Bench(rig, cap, sdk, log, owner, fatal, teleop)
@@ -190,6 +264,18 @@ def bench(
                 3.0,
             )
             time.sleep(0.1)  # every board's STATUS too
+            for n in nodes if save is True else (save or ()):
+                reply = sdk.config_save(n, timeout_s=1.0)  # before the owner: nothing else sends
+                assert reply.ok, reply
+            wait_for(
+                lambda: all(
+                    robot_state(sdk)["boards"][n - 1]["node_flags"]["NO_CONFIG"] is False
+                    for n in nodes
+                    if save is True or n in (save or ())
+                ),
+                1.0,
+            )
+            b.t0 = time.monotonic()
             owner.start()
             yield b
         finally:
@@ -229,7 +315,8 @@ def test_stop_from_nonzero_duty_and_the_cap(tmp_path):
         b.release_and_override()
         ack, _ = b.start("pulse", {})
         assert ack.ok, ack
-        time.sleep(0.3)
+        wait_for(lambda: b.routine().drove_at is not None, 1.0)
+        time.sleep(0.1)
         driving = b.duty_rows()[-1]
         row = grid(driving)[0]
         assert abs(row[0] - CAP) <= STEP_S and abs(row[1] + CAP) <= STEP_S, row

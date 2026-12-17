@@ -8,13 +8,16 @@ send. It holds one of four states:
   250 ms timeout as the backstop. Teleop duty and routine starts are refused until ``release``,
   which is itself refused until confirmed-off reads ``confirmed``, ``nothing_sent`` or
   ``no_boards`` (Nick, 12-16).
-- ``teleop``: duty from the teleop source (the HAL's command socket), clamped to the cap. Nothing
-  is sent when nothing arrives; one zero frame goes out after 0.2 s of silence. After start, a
-  release and a routine's end, commands are dropped until the page's override is seen off.
-- ``routine``: one host-side routine (``firmware.stm.routines``) owns the grid, ticked at 50 Hz.
+- ``teleop``: duty from the teleop source (the HAL's command socket), clamped to the sticks' cap
+  (``--stm-max-duty``). Nothing is sent when nothing arrives; one zero frame goes out after
+  0.2 s of silence. After start, a release and a routine's end, commands are dropped until the
+  page's override is seen off.
+- ``routine``: one host-side routine (``firmware.stm.routines``) owns the grid, ticked at 50 Hz,
+  clamped to the routine ceiling (``--stm-routine-max-duty``, whose default is the sticks' cap).
   Teleop commands are drained and dropped. Every end but the routine's planned end latches
   Stopped: its time limit, ``routine_stop`` (Nick, 12-16), its owner gone, a driven board stale,
-  faulted or rebooted, a board that wasn't driven appearing, or an error in the routine.
+  faulted or rebooted, a board that wasn't driven appearing, a config request refused or
+  unanswered, or an error in the routine.
 - ``failed``: after any exception on the owner's thread, a failed send included. A best-effort
   zero goes out, everything is refused, and ``on_fatal`` tells the HAL to exit (decision 9).
 
@@ -27,6 +30,23 @@ CMD_TIMEOUT clear) and its newest STATUS and TELEMETRY, both received after the 
 (the later of our last frame and the last foreign one), show CMD_TIMEOUT set and every applied
 duty 0; or it rebooted after the evidence time and reports zero duty. Otherwise the state is
 ``pending`` for 0.5 s, then ``not_confirmed`` with "NOT CONFIRMED OFF: CUT MAIN POWER".
+
+Commissioned joints only (P3a A4): teleop and routine grids are sent with zero for every joint
+the calibration file (``firmware.stm.calibration_file``) doesn't list. A listed joint counts as
+not commissioned too while its board shows NO_CONFIG, or, outside a routine, while its STATUS
+DAC code isn't the code for the VREF its record says commissioning saved. Both checks only
+listen. A commissioning routine's own joints are the one exception.
+
+Config writes (P3a A1, A2): only a routine asks, through its context, and the owner sends the
+CONFIG_REQUEST between ticks without ever waiting (``mcu_can.config_send``/``config_poll``), one
+per board at a time. From the tick a request is queued until its reply is taken, the owner
+sends that board's row as zero. It sends the request only once the board's newest TELEMETRY and
+STATUS, both received after a zero row went out, show every applied duty 0 and no fault or
+latch (a write clears FAULT_LATCHED, the sensor latch and POT_STUCK), and no NO_CONFIG unless the
+routine is commissioning a joint of that board. NO_CONFIG or a latch refuses at once; not sent
+within 0.5 s, or no reply within 0.5 s of the send, ends the routine, latched. Every request and
+reply goes in the run log. A routine drives a joint only after it has set that joint's VREF
+in this run and the board's STATUS shows the DAC code for it.
 
 Every age, window and limit is on ``mcu_can._monotonic``, the clock B1's receive stamps use.
 
@@ -50,6 +70,7 @@ from collections import deque
 from dataclasses import dataclass, field
 from typing import Any, Callable, Iterable, Mapping, Sequence
 
+from firmware.stm import calibration_file as calfile
 from firmware.stm import ids, mcu_can, routines as routines_mod
 from firmware.stm import run_log as run_log_mod
 from firmware.stm.robot_state import STALE_AFTER_S, robot_state
@@ -64,6 +85,9 @@ FATAL_EXIT_GRACE_S = 30.0  # the HAL's hard exit if it hasn't exited this long a
 CLOSE_JOIN_S = 2.0
 NOT_CONFIRMED_WARNING = "NOT CONFIRMED OFF: CUT MAIN POWER"
 ALLOWED_ROUTINES_ENV = "KRABBY_ALLOWED_ROUTINES"
+CONFIG_SEND_WITHIN_S = 0.5  # a config request not sent this long after it could have been: refused
+CONFIG_REPLY_WITHIN_S = 0.5  # no CONFIG_REPLY this long after the send: refused (A1)
+VREF_FIELD = ids.config_field_index(1, "current_vref_mv")
 
 _STOP_SIGNALS = {int(signal.SIGTERM), int(signal.SIGINT)}
 _FAULT_FLAGS = ("FAULT_LATCHED", "SENSOR_ERROR", "NODE_INVALID")
@@ -113,6 +137,36 @@ class _Stream:
 
 
 @dataclass
+class _ConfigReq:
+    """One config request a routine queued (A1)."""
+
+    handle: int
+    leg_id: int
+    op: int
+    page: int
+    field: int
+    value: int
+    queued: float
+    head_since: float | None = None  # when it became the first unsent request for its board
+    zero_sent: float | None = None  # the first SET_DUTY with its board's row zero after queueing
+    ticket: mcu_can.ConfigTicket | None = None
+    reply: mcu_can.ConfigReply | None = None
+    taken: float | None = None
+    waiting: str = "the zero row hasn't gone out"
+
+    def describe(self) -> dict[str, Any]:
+        return {
+            "handle": self.handle,
+            "leg_id": self.leg_id,
+            "op": ids.CONFIG_OP_NAMES.get(self.op, self.op),
+            "page": self.page,
+            "field": self.field,
+            "value": self.value,
+            "queued": self.queued,
+        }
+
+
+@dataclass
 class _RoutineRun:
     routine: routines_mod.Routine
     owner: str
@@ -121,6 +175,42 @@ class _RoutineRun:
     limit_s: float
     boards: tuple[int, ...]
     reboots: dict[int, int]
+    # Config requests, per board, oldest first (the first one is the one sent or about to go).
+    config: dict[int, deque] = field(default_factory=dict)
+    handles: dict[int, _ConfigReq] = field(default_factory=dict)
+    next_handle: int = 1
+    # (leg, joint) -> (VREF mV this run set with an OK reply, when the owner took that reply)
+    vref: dict[tuple[int, int], tuple[int, float]] = field(default_factory=dict)
+    state: dict[str, Any] | None = None  # the robot state of the current tick
+    tick_now: float = 0.0
+
+    def pending_boards(self) -> set[int]:
+        return {leg for leg, q in self.config.items() if q}
+
+
+class _RoutineContext:
+    """``Routine.ctx`` (``routines.RoutineContext``): the routine's way to config, on the owner's
+    thread. Every call returns at once."""
+
+    def __init__(self, owner: "BusOwner", run: _RoutineRun) -> None:
+        self._owner = owner
+        self._run = run
+
+    @property
+    def boards(self) -> tuple[int, ...]:
+        return self._run.boards
+
+    def config(self, leg_id: int, op: int, page: int = 0, field: int = 0, value: int = 0) -> int:
+        return self._owner._queue_config(self._run, leg_id, op, page, field, value)
+
+    def reply(self, handle: int) -> mcu_can.ConfigReply | None:
+        req = self._run.handles.get(handle)
+        if req is None:
+            raise KeyError(f"no config request with handle {handle!r}")
+        return req.reply
+
+    def vref_ready(self, leg_id: int, joint_id: int) -> bool:
+        return self._owner._vref_ok(self._run, self._run.state or {}, leg_id, joint_id)
 
 
 def _fresh(board: dict[str, Any]) -> bool:
@@ -321,7 +411,11 @@ class BusOwner:
     """The one sender of SET_DUTY (see the module docstring).
 
     *sdk* is a connected ``KrabbyMCUCANSDK``; nothing else may send on it while the owner runs.
-    *cap* is the HAL's duty cap (``--stm-max-duty``): every grid is clamped to it as it is sent.
+    *cap* is the sticks' duty cap (``--stm-max-duty``): every teleop grid is clamped to it.
+    *routine_cap* is the routines' ceiling (``--stm-routine-max-duty``; default *cap*): every
+    routine grid is clamped to it.
+    *calibration* is the calibration file's store (default: ``$KRABBY_CALIBRATION_FILE``); its
+    joints are the commissioned ones.
     *teleop_source* returns the newest teleop command's 18 wire duties (leg 1..6, joint 1..3), or
     None; it is called on every wake, so the command socket is drained in every state.
     *allowed* is the routine allow-list (default: ``KRABBY_ALLOWED_ROUTINES``).
@@ -335,6 +429,8 @@ class BusOwner:
         sdk: Any,
         *,
         cap: float,
+        routine_cap: float | None = None,
+        calibration: calfile.CalibrationStore | None = None,
         teleop_source: Callable[[], Sequence[float] | None] | None = None,
         run_log: Any = None,
         allowed: Iterable[str] | None = None,
@@ -346,8 +442,16 @@ class BusOwner:
         cap = float(cap)
         if not math.isfinite(cap) or not 0.0 <= cap <= 1.0:
             raise ValueError(f"cap must be within 0..1, got {cap!r}")
+        routine_cap = cap if routine_cap is None else float(routine_cap)
+        if not math.isfinite(routine_cap) or not 0.0 <= routine_cap <= 1.0:
+            raise ValueError(f"routine_cap must be within 0..1, got {routine_cap!r}")
         self._sdk = sdk
         self.cap = cap
+        self.routine_cap = routine_cap
+        self.calibration = calibration if calibration is not None else calfile.CalibrationStore.from_env()
+        self._calibration_seen: int | None = None
+        self._mask_now: dict[tuple[int, int], str] = {}
+        self._mask_logged: tuple | None = None
         self._teleop_source = teleop_source
         self._log = run_log if run_log is not None else run_log_mod.off()
         self.allowed = tuple(sorted(set(allowed_from_env() if allowed is None else allowed)))
@@ -444,10 +548,24 @@ class BusOwner:
 
     def start(self) -> "BusOwner":
         if self._thread is None:
+            loaded = self.calibration.current
             self._log.update_manifest(
-                control_core={"cap": self.cap, "allowed_routines": list(self.allowed), "tick_s": TICK_S}
+                control_core={
+                    "cap": self.cap,
+                    "routine_cap": self.routine_cap,
+                    "allowed_routines": list(self.allowed),
+                    "tick_s": TICK_S,
+                    "calibration": loaded.as_dict(),
+                }
             )
-            self._log.event("bus_owner", what="started", cap=self.cap, allowed_routines=list(self.allowed))
+            self._log.event(
+                "bus_owner",
+                what="started",
+                cap=self.cap,
+                routine_cap=self.routine_cap,
+                allowed_routines=list(self.allowed),
+            )
+            self._note_calibration()
             self._thread = threading.Thread(target=self._run, name="bus-owner", daemon=True)
             self._thread.start()
         return self
@@ -474,6 +592,10 @@ class BusOwner:
                 self._fatal(exc)
         self._closed = True
         self._refuse_queued("bus owner closed")
+        try:
+            self.calibration.close()  # a write in progress finishes first (it was confirmed)
+        except Exception:  # noqa: BLE001 - close must not raise
+            logger.exception("bus owner: closing the calibration store failed")
         if self._thread is None or not self._thread.is_alive():
             for fd in (self._wake_r, self._wake_w, self._sig_r):
                 try:
@@ -660,6 +782,7 @@ class BusOwner:
             boards=boards,
             reboots={b["leg_id"]: int(b.get("reboots") or 0) for b in fresh},
         )
+        routine.bind(_RoutineContext(self, self._routine))
         self._teleop_pending = None
         self._teleop_streaming = False
         self._set_mode("routine", f"routine_start {name} from {f.get('source')}")
@@ -748,7 +871,10 @@ class BusOwner:
     def _tick_teleop(self, now: float, present: Iterable[int]) -> None:
         if self._teleop_pending is not None:
             values, self._teleop_pending = self._teleop_pending, None
-            grid = [values[i : i + 3] for i in range(0, 18, 3)]
+            grid = [
+                tuple(0.0 if (leg, j) in self._mask_now else values[(leg - 1) * 3 + j - 1] for j in ids.JOINT_IDS)
+                for leg in ids.LEG_IDS
+            ]
             self._send(grid, ending=False, present=present)
             self._teleop_streaming = True
         elif (
@@ -765,6 +891,9 @@ class BusOwner:
         state = self._read_state(now)
         present = [b["leg_id"] for b in state["boards"] if b["present"]]
         self._check_foreign(state, present)
+        self._note_calibration()
+        self._mask_now = self._mask(state, self._routine if self.mode == "routine" else None)
+        self._note_mask(state)
         if self.mode == "routine":
             self._tick_routine(now, state, present)
         elif self.mode == "teleop":
@@ -804,10 +933,15 @@ class BusOwner:
         if reason is not None:
             self._end_routine(reason, latch=True, arrival=trigger)
             return
+        run.state, run.tick_now = state, now
+        refused = self._service_config(run, now)
+        if refused is not None:
+            self._end_routine(refused, latch=True, arrival=now)
+            return
         try:
             grid = run.routine.tick(now, now - run.start, state)
             if grid is not None:
-                grid = self._checked_grid(grid, run.boards)
+                grid = self._routine_grid(grid, run, state)
         except Exception as exc:  # noqa: BLE001 - an error in the routine ends it, latched
             logger.exception("routine %s failed", run.routine.name)
             self._end_routine(f"error in routine: {exc!r}", latch=True, arrival=now)
@@ -815,19 +949,39 @@ class BusOwner:
         if grid is None:
             self._end_routine("planned end", latch=False, arrival=now)
             return
-        self._send(grid, ending=False, present=present)
+        sent_at = self._send(grid, ending=False, present=present, cap=self.routine_cap)
+        refused = self._send_config(run, sent_at)
+        if refused is not None:
+            self._end_routine(refused, latch=True, arrival=_now())
 
-    @staticmethod
-    def _checked_grid(grid: Grid, boards: Iterable[int]) -> list[tuple[float, float, float]]:
+    def _routine_grid(self, grid: Grid, run: _RoutineRun, state: dict[str, Any]) -> list[tuple[float, float, float]]:
+        """The grid as it goes out: zero for boards not driven or with config pending, and for
+        joints not commissioned; and every nonzero duty on a joint whose VREF this run set and
+        read back (else ``ValueError``: an error in the routine)."""
         rows = [tuple(float(v) for v in row) for row in grid]
         if len(rows) != 6 or any(len(row) != 3 for row in rows):
             raise ValueError("a routine grid must be 6 rows of 3 duties")
         if not all(math.isfinite(v) for row in rows for v in row):
             raise ValueError("a routine grid value isn't a finite number")
-        driven = set(boards)
-        return [
-            rows[leg_id - 1] if leg_id in driven else (0.0, 0.0, 0.0) for leg_id in ids.LEG_IDS
-        ]
+        driven = set(run.boards) - run.pending_boards()
+        out = []
+        for leg_id in ids.LEG_IDS:
+            if leg_id not in driven:
+                out.append((0.0, 0.0, 0.0))
+                continue
+            row = []
+            for joint_id in ids.JOINT_IDS:
+                value = rows[leg_id - 1][joint_id - 1]
+                if (leg_id, joint_id) in self._mask_now:
+                    value = 0.0
+                elif value != 0.0 and not self._vref_ok(run, state, leg_id, joint_id):
+                    raise ValueError(
+                        f"joint {leg_id}.{joint_id} driven before this routine set its VREF and "
+                        "the board's STATUS showed it"
+                    )
+                row.append(value)
+            out.append((row[0], row[1], row[2]))
+        return out
 
     def _end_routine(self, reason: str, *, latch: bool, arrival: float) -> None:
         run = self._routine
@@ -837,6 +991,7 @@ class BusOwner:
             self._latch_stop(reason, "routine", arrival, routine_end=(name, run))
         else:
             self._send(routines_mod.ZERO_GRID, ending=True)
+            self._abandon_config(run, reason)
             self._log.event("routine_end", name=name, reason=reason, latched=False)
             self._set_mode("teleop", f"routine {name}: {reason}")
             self._arm_override()
@@ -846,7 +1001,11 @@ class BusOwner:
         if routine_end is None and self.mode == "routine" and self._routine is not None:
             routine_end = (self._routine.routine.name, self._routine)
             self._routine = None
-        failed = self._sdk.stop()
+        try:
+            failed = self._sdk.stop()
+        finally:
+            if routine_end is not None:  # after the zero went out, even if sending it raised
+                self._abandon_config(routine_end[1], reason)
         sent_at = _now()
         if routine_end is not None:
             self._log.event("routine_end", name=routine_end[0], reason=reason, latched=True, sync=True)
@@ -884,10 +1043,216 @@ class BusOwner:
             self._log.event("stop", reason=reason, source="second sender", arrival=arrival, sent=None, sync=True)
         return reason
 
+    # -- config requests (A1, A2) --
+
+    def _queue_config(self, run: _RoutineRun, leg_id: Any, op: Any, page: Any, field: Any, value: Any) -> int:
+        """``ctx.config``: check and queue one request; its handle. Raises on a bad request."""
+        if run is not self._routine:
+            raise RuntimeError("the routine has ended")
+        for name, v in (("leg_id", leg_id), ("op", op), ("page", page), ("field", field), ("value", value)):
+            if isinstance(v, bool) or not isinstance(v, int):
+                raise ValueError(f"config {name} must be an integer, got {v!r}")
+        if leg_id not in run.boards:
+            raise ValueError(f"config to board {leg_id}, which this routine doesn't drive {list(run.boards)}")
+        if op not in ids.CONFIG_OPS:
+            raise ValueError(f"unknown config op {op!r}")
+        if page not in ids.CONFIG_PAGES and not (op == ids.CONFIG_OP_DEFAULTS and page == ids.CONFIG_PAGE_ALL):
+            raise ValueError(f"config page {page!r} out of range")
+        if not 0 <= field <= ids.CONFIG_FIELD_MAX:
+            raise ValueError(f"config field {field!r} out of range")
+        if not -(2**31) <= value < 2**31:
+            raise ValueError(f"config value {value!r} isn't an int32")
+        req = _ConfigReq(run.next_handle, leg_id, op, page, field, value, queued=run.tick_now)
+        run.next_handle += 1
+        queue = run.config.setdefault(leg_id, deque())
+        if not queue:
+            req.head_since = run.tick_now
+        queue.append(req)
+        run.handles[req.handle] = req
+        self._log.event("config_request", what="queued", **req.describe())
+        return req.handle
+
+    def _service_config(self, run: _RoutineRun, now: float) -> str | None:
+        """Before the routine's tick: take arrived replies; a refusal's reason on a timeout."""
+        for leg_id, queue in run.config.items():
+            if not queue:
+                continue
+            req = queue[0]
+            if req.ticket is not None:
+                reply = self._sdk.config_poll(req.ticket)
+                if reply is not None:
+                    queue.popleft()
+                    req.reply, req.taken = reply, now
+                    self._note_vref(run, req, now)
+                    self._log.event(
+                        "config_reply",
+                        **req.describe(),
+                        seq=reply.seq,
+                        result=reply.result_name,
+                        reply_value=reply.value,
+                        latency_s=now - req.ticket.sent_mono,
+                    )
+                    if queue:
+                        queue[0].head_since = now
+                elif now - req.ticket.sent_mono >= CONFIG_REPLY_WITHIN_S:
+                    op = ids.CONFIG_OP_NAMES.get(req.op, req.op)
+                    return f"no CONFIG_REPLY from board {leg_id} to {op} page {req.page} field {req.field} within {CONFIG_REPLY_WITHIN_S:g} s"
+            elif req.head_since is not None and now - req.head_since >= CONFIG_SEND_WITHIN_S:
+                self._log.event("config_request", what="refused", reason=req.waiting, **req.describe())
+                return f"config request to board {leg_id} not sent within {CONFIG_SEND_WITHIN_S:g} s: {req.waiting}"
+        return None
+
+    def _send_config(self, run: _RoutineRun, zero_sent: float) -> str | None:
+        """After the grid went out: send each board's next request whose conditions hold."""
+        unsent = False
+        for queue in run.config.values():
+            for req in queue:
+                if req.zero_sent is None:
+                    req.zero_sent = zero_sent  # every board with a request pending got a zero row
+            unsent = unsent or bool(queue and queue[0].ticket is None)
+        if not unsent:
+            return None
+        now = _now()
+        state = self._read_state(now)  # the newest frames: this tick's may be 20 ms old
+        by_leg = {b["leg_id"]: b for b in state["boards"]}
+        for leg_id, queue in run.config.items():
+            if not queue or queue[0].ticket is not None:
+                continue
+            req = queue[0]
+            verdict, why = self._config_ready(run, req, by_leg.get(leg_id) or {}, now)
+            if verdict == "refuse":
+                self._log.event("config_request", what="refused", reason=why, **req.describe())
+                return f"config request to board {leg_id} refused: {why}"
+            if verdict == "wait":
+                req.waiting = why
+                continue
+            req.ticket = self._sdk.config_send(leg_id, req.op, req.page, req.field, req.value)
+            self._log.event(
+                "config_request", what="sent", seq=req.ticket.seq, sent=req.ticket.sent_mono, **req.describe()
+            )
+        return None
+
+    def _config_ready(self, run: _RoutineRun, req: _ConfigReq, board: dict[str, Any], now: float) -> tuple[str, str | None]:
+        """``("go", None)``, ``("wait", why)`` or ``("refuse", why)`` for the board's next request."""
+        if req.zero_sent is None:
+            return "wait", "the zero row hasn't gone out"
+        t_age, s_age = board.get("telemetry_age_s"), board.get("status_age_s")
+        if not board.get("present") or t_age is None or now - t_age <= req.zero_sent:
+            return "wait", "no TELEMETRY since the zero row went out"
+        if s_age is None or now - s_age <= req.zero_sent:
+            return "wait", "no STATUS since the zero row went out"
+        faults = _faults(board)
+        if faults:
+            return "refuse", "the board shows " + ", ".join(faults) + " (a write would clear it)"
+        flags = board.get("node_flags") or {}
+        if flags.get("NO_CONFIG") is not False and not self._commissions_board(run, req.leg_id):
+            return "refuse", "the board shows NO_CONFIG (only commissioning configures it)"
+        if not _all_duty_zero(board):
+            duties = [j.get("duty") for j in board.get("joints") or []]
+            return "wait", f"applied duty not 0 ({duties})"
+        return "go", None
+
+    @staticmethod
+    def _commissions_board(run: _RoutineRun, leg_id: int) -> bool:
+        routine = run.routine
+        return bool(routine.commissioning) and any(leg == leg_id for leg, _ in routine.commissioning_joints())
+
+    @staticmethod
+    def _note_vref(run: _RoutineRun, req: _ConfigReq, now: float) -> None:
+        reply = req.reply
+        if req.op == ids.CONFIG_OP_SET and req.page in ids.JOINT_IDS and req.field == VREF_FIELD:
+            if reply is not None and reply.ok and reply.value == req.value:
+                run.vref[(req.leg_id, req.page)] = (req.value, now)
+            else:
+                run.vref.pop((req.leg_id, req.page), None)
+        elif req.op in (ids.CONFIG_OP_LOAD, ids.CONFIG_OP_DEFAULTS):
+            for joint_id in ids.JOINT_IDS:
+                run.vref.pop((req.leg_id, joint_id), None)
+
+    @staticmethod
+    def _vref_ok(run: _RoutineRun, state: dict[str, Any], leg_id: int, joint_id: int) -> bool:
+        """This run set the joint's VREF (OK reply) and a STATUS received after the owner took
+        that reply shows its DAC code."""
+        record = run.vref.get((leg_id, joint_id))
+        if record is None:
+            return False
+        vref_mv, taken = record
+        board = next((b for b in state.get("boards", []) if b.get("leg_id") == leg_id), None)
+        if board is None or board.get("status_age_s") is None or "now" not in state:
+            return False
+        if state["now"] - board["status_age_s"] <= taken:
+            return False
+        joints = board.get("joints") or []
+        code = joints[joint_id - 1].get("dac_code") if len(joints) >= joint_id else None
+        return code == calfile.vref_dac_code(vref_mv)
+
+    def _abandon_config(self, run: _RoutineRun | None, reason: str) -> None:
+        """The routine ended: nothing more of its config goes out, and a late reply is dropped."""
+        if run is None:
+            return
+        for queue in run.config.values():
+            for req in queue:
+                if req.ticket is not None:
+                    self._sdk.config_cancel(req.ticket)
+                    what = "abandoned in flight"
+                else:
+                    what = "dropped"
+                self._log.event("config_request", what=what, reason=reason, **req.describe())
+            queue.clear()
+
+    # -- the commissioned mask (A4) --
+
+    def _mask(self, state: dict[str, Any], run: _RoutineRun | None) -> dict[tuple[int, int], str]:
+        """(leg, joint) -> why it gets zero. *run*: the routine, when one runs (no DAC check)."""
+        joints = self.calibration.current.calibration.joints
+        exempt: frozenset = frozenset()
+        if run is not None and run.routine.commissioning:
+            exempt = frozenset(run.routine.commissioning_joints())
+        out: dict[tuple[int, int], str] = {}
+        by_leg = {b["leg_id"]: b for b in state.get("boards", [])}
+        for leg_id in ids.LEG_IDS:
+            board = by_leg.get(leg_id) or {}
+            no_config = (board.get("node_flags") or {}).get("NO_CONFIG")
+            for joint_id in ids.JOINT_IDS:
+                key = (leg_id, joint_id)
+                if key in exempt:
+                    continue
+                record = joints.get(key)
+                if record is None:
+                    out[key] = "not commissioned"
+                elif no_config is None:
+                    out[key] = "no STATUS yet"
+                elif no_config:
+                    out[key] = "board shows NO_CONFIG"
+                elif run is None:
+                    code = (board.get("joints") or [{}] * 3)[joint_id - 1].get("dac_code")
+                    want = calfile.vref_dac_code(record.saved_vref_mv)
+                    if code != want:
+                        out[key] = f"DAC code {code}, not {want} (the {record.saved_vref_mv} mV commissioning saved)"
+        return out
+
+    def _note_mask(self, state: dict[str, Any]) -> None:
+        """Log the mask on present boards when it changes."""
+        present = {b["leg_id"] for b in state.get("boards", []) if b.get("present")}
+        masked = {calfile.joint_key(*k): why for k, why in sorted(self._mask_now.items()) if k[0] in present}
+        key = tuple(masked.items())
+        if key != self._mask_logged:
+            self._mask_logged = key
+            self._log.event("mask", mode=self.mode, masked=masked)
+
+    def _note_calibration(self) -> None:
+        version = self.calibration.version
+        if version != self._calibration_seen:
+            self._calibration_seen = version
+            self._log.event("calibration", **self.calibration.current.as_dict())
+
     # -- sending and reading --
 
-    def _send(self, grid: Grid, *, ending: bool, present: Iterable[int] | None = None) -> None:
-        cap = self.cap
+    def _send(
+        self, grid: Grid, *, ending: bool, present: Iterable[int] | None = None, cap: float | None = None
+    ) -> float:
+        """Send *grid* clamped to *cap* (default: the sticks' cap); when it went."""
+        cap = self.cap if cap is None else cap
         flat = []
         for row in grid:
             for value in row:
@@ -900,6 +1265,7 @@ class BusOwner:
         if ending and present is None:
             present = self._present_now(sent_at)
         self._confirm.on_ours(sent_at, ending, present or ())
+        return sent_at
 
     def _read_state(self, now: float) -> dict[str, Any]:
         state = robot_state(self._sdk, now)
@@ -937,6 +1303,8 @@ class BusOwner:
     def _publish_status(self, now: float) -> None:
         run = self._routine
         health = self._log.health()
+        last = self._last_state or {}
+        present = {b["leg_id"] for b in last.get("boards", []) if b.get("present")}
         status = {
             "mode": self.mode,
             "latch": None
@@ -957,6 +1325,7 @@ class BusOwner:
                 "boards": list(run.boards),
                 "limit_s": run.limit_s,
                 "time_left_s": max(0.0, run.start + run.limit_s - now),
+                "config_pending": {str(leg): len(q) for leg, q in run.config.items() if q},
             },
             "teleop": {
                 "override_seen_off": self._override_seen_off,
@@ -966,6 +1335,11 @@ class BusOwner:
             },
             "confirmed_off": self._confirm.as_dict(),
             "cap": self.cap,
+            "routine_cap": self.routine_cap,
+            "calibration": {
+                **self.calibration.current.as_dict(),
+                "masked": {calfile.joint_key(*k): why for k, why in sorted(self._mask_now.items()) if k[0] in present},
+            },
             "allowed_routines": list(self.allowed),
             "run_log": {"state": health.get("state"), "reason": health.get("reason")},
             "ticks": {
@@ -1002,6 +1376,10 @@ class BusOwner:
             self._sdk.stop()
         except Exception:  # noqa: BLE001 - best effort, the HAL is exiting anyway
             logger.exception("bus owner: best-effort zero after a failure also failed")
+        try:
+            self._abandon_config(self._routine, f"bus owner failed: {self._failed_reason}")
+        except Exception:  # noqa: BLE001
+            logger.exception("bus owner: dropping config requests after a failure failed")
         logger.error("bus owner failed: %r (the HAL exits)", exc, exc_info=exc)
         self._log.event("bus_owner", what="failed", error=repr(exc), sync=True)
         self._publish_status(_now())  # before any Ack resolves

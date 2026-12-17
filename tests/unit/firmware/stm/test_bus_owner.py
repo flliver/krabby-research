@@ -6,10 +6,19 @@ robot. Each scripted board acts on the SET_DUTY frames the owner sends as the fi
 (``firmware/stm/core/safety.c``): the newest grid row is applied, CMD_TIMEOUT sets 250 ms after
 the last SET_DUTY and the duty drops to zero, and a board fresh from boot never shows
 CMD_TIMEOUT. Boards send TELEMETRY and STATUS every 50 ms; the owner ticks every 20 ms.
+
+Each board also answers CONFIG_REQUEST at once, as ``firmware/stm/core/config.c`` does in the
+parts the owner relies on: SET of a joint's VREF (1..3000 mV) changes its STATUS DAC code and
+echoes the value; a SET clears the latches; SAVE, LOAD and DEFAULTS answer BUSY unless every
+applied duty is 0; LOAD without a saved image answers NO_SAVED_CONFIG; SAVE clears NO_CONFIG.
+The boards start configured (NO_CONFIG clear) at the default 100 mV, and the owner's
+calibration store (``FixedCal``) lists all 18 joints at 100 mV, so nothing is masked unless a
+test says so.
 """
 
 from __future__ import annotations
 
+import copy
 import math
 import os
 import signal
@@ -21,12 +30,15 @@ from typing import Any
 import pytest
 
 from firmware.stm import bus_owner as bo
+from firmware.stm import calibration_file as calfile
 from firmware.stm import codec, ids, mcu_can
 from firmware.stm.mcu_can import KrabbyMCUCANSDK
 from firmware.stm.routines import REGISTRY, ZERO_GRID, Routine, ZeroHold
 
 CAP = 0.3
 STEP_MS = 5
+VREF = bo.VREF_FIELD
+DAC_100 = calfile.vref_dac_code(100)  # 125: the boards' default 100 mV
 
 
 # --- scripted hardware ----------------------------------------------------------------------
@@ -74,13 +86,26 @@ class FakeBus:
     def __init__(self, channel: str, clock: Clock) -> None:
         self.channel = channel
         self.clock = clock
-        self.sent: list[tuple[float, bytes]] = []
+        self.frames: list[tuple[float, int, bytes]] = []
         self.fail = False
 
     def send(self, msg, timeout=None) -> None:
         if self.fail:
             raise OSError(f"{self.channel} is down")
-        self.sent.append((self.clock(), bytes(msg.data)))
+        self.frames.append((self.clock(), int(msg.arbitration_id), bytes(msg.data)))
+
+    @property
+    def sent(self) -> list[tuple[float, bytes]]:
+        """The SET_DUTY frames."""
+        return [(mono, data) for mono, frame_id, data in self.frames if frame_id == ids.CAN_ID_SET_DUTY]
+
+    def config_requests(self) -> list[tuple[float, dict[str, Any]]]:
+        out = []
+        for mono, frame_id, data in self.frames:
+            leg = ids.config_request_leg_id_from_frame(frame_id)
+            if leg is not None:
+                out.append((mono, {"leg_id": leg, **codec.decode_config_request(leg, data)}))
+        return out
 
 
 class Board:
@@ -95,6 +120,19 @@ class Board:
         self.silent = True  # sends nothing until the sim starts it
         self.driver_fault = [False, False, False]
         self.sensor_error = False
+        self.fault_latched = False
+        self.pot_stuck = [False, False, False]
+        # Config (config.c): configured at the default 100 mV, a saved image to LOAD.
+        self.no_config = False
+        self.vref_mv = [100, 100, 100]
+        self.saved_vref: list[int] | None = [100, 100, 100]
+        self.dac_override: list[int | None] = [None, None, None]  # a DAC code that doesn't follow VREF
+        self.mute_config = False  # takes requests, answers nothing
+        self.reply_result: int | None = None  # answers every request with this result
+        self.config_seen: list[tuple[float, dict[str, Any]]] = []
+        self.emits: list[tuple[float, tuple[float, float, float]]] = []  # (when, applied duty) sent
+        self.status_lag_ms = 0  # STATUS this long after TELEMETRY (0: together)
+        self.status_emits: list[float] = []
         # Broken boards, for confirmed-off's per-board reasons.
         self.stuck_duty: tuple[float, float, float] | None = None  # reports this duty regardless
         self.never_times_out = False  # CMD_TIMEOUT never sets (watchdog off)
@@ -109,9 +147,8 @@ class Board:
         self.boot = now
         self.last_set_duty = None
 
-    def emit(self, sdk: KrabbyMCUCANSDK, now: float) -> None:
-        if self.frozen or self.silent:
-            return
+    def applied(self, now: float) -> tuple[tuple[float, float, float], bool]:
+        """The applied duty and CMD_TIMEOUT, as the board would report them now."""
         last = self.last_set_duty
         timed_out = last is not None and now - last[0] >= 0.250
         duty = (0.0, 0.0, 0.0) if last is None or timed_out else last[1]
@@ -121,19 +158,76 @@ class Board:
             timed_out = True
         if self.stuck_duty is not None:
             duty = self.stuck_duty
+        return duty, timed_out
+
+    def dac(self, j: int) -> int:
+        override = self.dac_override[j - 1]
+        return calfile.vref_dac_code(self.vref_mv[j - 1]) if override is None else override
+
+    def emit(self, sdk: KrabbyMCUCANSDK, now: float, *, telemetry: bool = True, status: bool = True) -> None:
+        if self.frozen or self.silent:
+            return
+        duty, timed_out = self.applied(now)
+        if telemetry:
+            self.emits.append((now, tuple(duty)))
+        if status:
+            self.status_emits.append(now)
         tel = {}
-        status = {
+        status_fields = {
             "uptime_ms": max(1, int((now - self.boot) * 1000)),
             "READY": 1,
+            "NO_CONFIG": int(self.no_config),
             "CMD_TIMEOUT": int(timed_out),
+            "FAULT_LATCHED": int(self.fault_latched),
             "SENSOR_ERROR": int(self.sensor_error),
         }
         for j in ids.JOINT_IDS:
             tel[f"J{j}_DUTY"] = duty[j - 1]
             tel[f"J{j}_FAULT"] = int(self.driver_fault[j - 1])
-            status[f"J{j}_DRIVER_FAULT"] = int(self.driver_fault[j - 1])
-        sdk._on_message(_encode(f"TELEMETRY_{self.leg}", **tel), channel=self.channel)
-        sdk._on_message(_encode(f"STATUS_{self.leg}", **status), channel=self.channel)
+            status_fields[f"J{j}_DRIVER_FAULT"] = int(self.driver_fault[j - 1])
+            status_fields[f"J{j}_POT_STUCK"] = int(self.pot_stuck[j - 1])
+            status_fields[f"J{j}_DAC_CODE"] = self.dac(j)
+        if telemetry:
+            sdk._on_message(_encode(f"TELEMETRY_{self.leg}", **tel), channel=self.channel)
+        if status:
+            sdk._on_message(_encode(f"STATUS_{self.leg}", **status_fields), channel=self.channel)
+
+    def config(self, sdk: KrabbyMCUCANSDK, now: float, req: dict[str, Any]) -> None:
+        """Answer one CONFIG_REQUEST (see the module docstring)."""
+        if self.frozen or self.silent:
+            return
+        self.config_seen.append((now, dict(req)))
+        if self.mute_config:
+            return
+        op, page, field, value = (int(req[k]) for k in ("op", "page", "field", "value"))
+        duty_zero = all(d == 0.0 for d in self.applied(now)[0])
+        result, out = ids.CONFIG_RESULT_OK, 0
+        if op == ids.CONFIG_OP_GET:
+            out = self.vref_mv[page - 1] if page in ids.JOINT_IDS and field == VREF else 0
+        elif op == ids.CONFIG_OP_SET:
+            if page in ids.JOINT_IDS and field == VREF and not 1 <= value <= 3000:
+                result = ids.CONFIG_RESULT_RANGE_MODE
+            else:
+                if page in ids.JOINT_IDS and field == VREF:
+                    self.vref_mv[page - 1] = value
+                out = value
+                self.fault_latched = self.sensor_error = False
+                self.pot_stuck = [False, False, False]
+        elif not duty_zero:
+            result = ids.CONFIG_RESULT_BUSY_ARMED
+        elif op == ids.CONFIG_OP_SAVE:
+            self.saved_vref, self.no_config = list(self.vref_mv), False
+        elif op == ids.CONFIG_OP_LOAD:
+            if self.saved_vref is None:
+                result = ids.CONFIG_RESULT_NO_SAVED_CONFIG
+            else:
+                self.vref_mv = list(self.saved_vref)
+        elif op == ids.CONFIG_OP_DEFAULTS:
+            self.vref_mv = [100, 100, 100]
+        if self.reply_result is not None:
+            result = self.reply_result
+        frame_id, data = codec.encode_config_reply(self.leg, int(req["seq"]), op, page, field, result, out)
+        sdk._on_message(_msg(frame_id, data), channel=self.channel)
 
 
 class FakeLog:
@@ -160,8 +254,44 @@ class FakeLog:
         return [sync for k, sync, _ in self.events if k == kind]
 
 
+def cal_doc(joints=None, vref_mv: int = 100) -> dict[str, Any]:
+    """A calibration document listing *joints* ((leg, joint) pairs; default all 18) at *vref_mv*."""
+    keys = [(leg, j) for leg in ids.LEG_IDS for j in ids.JOINT_IDS] if joints is None else joints
+    stamp = {"date": "2026-12-17T00:00:00+00:00", "commit": "test", "run_log": None}
+    return {
+        "schema": calfile.SCHEMA,
+        "joints": {calfile.joint_key(leg, j): {**stamp, "saved_vref_mv": vref_mv} for leg, j in keys},
+        "types": {},
+        "units": {},
+    }
+
+
+class FixedCal:
+    """The owner's calibration store, with no file: ``set`` swaps what it holds."""
+
+    def __init__(self, doc: dict[str, Any] | None = None) -> None:
+        self.version = 0
+        self.closed = False
+        self.set(cal_doc() if doc is None else doc)
+
+    def set(self, doc: dict[str, Any] | None) -> None:
+        if doc is None:
+            self.current = calfile.Loaded("unset", None)
+        else:
+            self.current = calfile.Loaded("ok", "/test/calibration.json", calfile.check(doc), sha256="0" * 64)
+        self.version += 1
+
+    def close(self, timeout_s: float = 5.0) -> None:
+        self.closed = True
+
+
 class Pulse(Routine):
-    """A test-only routine: +1.0 on joint 1 and -1.0 on joint 2 of every leg, NaN on cue."""
+    """A test-only routine: +1.0 on joint 1 and -1.0 on joint 2 of every leg, NaN on cue.
+
+    It first sets VREF (``vref_mv``, default 100) on joints 1 and 2 of each board it drives,
+    one request at a time per board, and sends zero until the owner says each is ready; with
+    ``vref_mv`` None it drives at once. ``config``: a list of extra (leg, op, page, field,
+    value) requests sent first, their replies kept in ``replies``."""
 
     name = "pulse"
     max_limit_s = 60.0
@@ -172,6 +302,11 @@ class Pulse(Routine):
         self.nan_at = args.get("nan_at")
         self.raise_at = args.get("raise_at")
         self.bad_shape_at = args.get("bad_shape_at")
+        self.vref_mv = args.get("vref_mv", 100)
+        self.extra = list(args.get("config", ()))
+        self.handles: list[int] | None = None
+        self.replies: dict[int, Any] = {}
+        self.ready_at: float | None = None
 
     def tick(self, now, elapsed, state):
         if self.raise_at is not None and elapsed >= self.raise_at:
@@ -182,7 +317,32 @@ class Pulse(Routine):
             return [(0.0, 0.0)] * 6
         if elapsed >= self.hold_s:
             return None
+        if self.handles is None:
+            self.handles = [self.ctx.config(*req) for req in self.extra]
+            if self.vref_mv is not None:
+                for leg in self.ctx.boards:
+                    for j in (1, 2):
+                        self.handles.append(self.ctx.config(leg, ids.CONFIG_OP_SET, j, VREF, self.vref_mv))
+        for handle in self.handles:
+            if handle not in self.replies:
+                reply = self.ctx.reply(handle)
+                if reply is not None:
+                    self.replies[handle] = reply
+        if len(self.replies) < len(self.handles):
+            return ZERO_GRID
+        if self.vref_mv is not None and not all(
+            self.ctx.vref_ready(leg, j) for leg in self.ctx.boards for j in (1, 2)
+        ):
+            return ZERO_GRID
+        if self.ready_at is None:
+            self.ready_at = now
         return [(1.0, -1.0, 0.0)] * 6
+
+
+DRIVE = ((CAP, -CAP, 0.0),)  # Pulse's row on a driven board, at the cap
+# Teleop's NONZERO on the one-board layout: board 1 at the cap, and zero for legs 2..6, which
+# have shown no STATUS (so no NO_CONFIG flag to read: masked, A4).
+TELEOP_CAP_1 = ((CAP, CAP, CAP),) + ((0.0, 0.0, 0.0),) * 5
 
 
 class Sim:
@@ -197,6 +357,9 @@ class Sim:
         allowed=("zero_hold", "pulse"),
         log: FakeLog | None = None,
         forward_signal_fd: int | None = None,
+        calibration: Any = None,
+        routine_cap: float | None = None,
+        registry: dict | None = None,
     ) -> None:
         layout = layout or {"can0": (1,)}
         self.clock = clock
@@ -219,13 +382,16 @@ class Sim:
         self.log = log or FakeLog()
         self.fatal: list[BaseException] = []
         self.foreign: dict[str, Any] = {}
+        self.cal = FixedCal() if calibration is None else calibration
         self.owner = bo.BusOwner(
             self.sdk,
             cap=CAP,
+            routine_cap=routine_cap,
+            calibration=self.cal,
             teleop_source=self._teleop,
             run_log=self.log,
             allowed=allowed,
-            registry={**REGISTRY, "pulse": Pulse},
+            registry={**REGISTRY, "pulse": Pulse, **(registry or {})},
             on_fatal=self.fatal.append,
             forward_signal_fd=forward_signal_fd,
         )
@@ -250,12 +416,17 @@ class Sim:
 
     def deliver(self) -> None:
         for channel, bus in self.buses.items():
-            for mono, data in bus.sent[self.delivered[channel] :]:
-                grid = grid_of(data)
-                for board in self.boards.values():
-                    if board.channel == channel:
-                        board.receive(mono, grid)
-            self.delivered[channel] = len(bus.sent)
+            for mono, frame_id, data in bus.frames[self.delivered[channel] :]:
+                if frame_id == ids.CAN_ID_SET_DUTY:
+                    grid = grid_of(data)
+                    for board in self.boards.values():
+                        if board.channel == channel:
+                            board.receive(mono, grid)
+                    continue
+                leg = ids.config_request_leg_id_from_frame(frame_id)
+                if leg is not None and leg in self.boards:
+                    self.boards[leg].config(self.sdk, mono, codec.decode_config_request(leg, data))
+            self.delivered[channel] = len(bus.frames)
 
     def run(self, seconds: float) -> None:
         for _ in range(int(round(seconds * 1000 / STEP_MS))):
@@ -264,9 +435,7 @@ class Sim:
             for channel, grid in self.foreign.items():
                 if self.ms % 20 == 10:
                     self.foreign_frame(channel, grid)
-            for board in self.boards.values():
-                if self.ms % 50 == board.phase_ms:
-                    board.emit(self.sdk, self.now)
+            self._emit()
             if self.ms % 20 == 0:
                 self.owner.step(self.now)
                 self.deliver()
@@ -276,9 +445,15 @@ class Sim:
         for _ in range(int(round(seconds * 1000 / STEP_MS))):
             self.ms += STEP_MS
             self.clock.t = self.t0 + self.ms / 1000.0
-            for board in self.boards.values():
-                if self.ms % 50 == board.phase_ms:
-                    board.emit(self.sdk, self.now)
+            self._emit()
+
+    def _emit(self) -> None:
+        for board in self.boards.values():
+            together = board.status_lag_ms == 0
+            if self.ms % 50 == board.phase_ms:
+                board.emit(self.sdk, self.now, status=together)
+            if not together and self.ms % 50 == (board.phase_ms + board.status_lag_ms) % 50:
+                board.emit(self.sdk, self.now, telemetry=False)
 
     def until(self, predicate, limit_s: float = 3.0) -> float:
         start = self.now
@@ -307,6 +482,23 @@ class Sim:
     # reading what went out
     def sent(self, channel: str = "can0", since: float = -math.inf):
         return [(mono, grid_of(data)) for mono, data in self.buses[channel].sent if mono >= since]
+
+    def config_sent(self, channel: str = "can0", since: float = -math.inf):
+        return [(mono, req) for mono, req in self.buses[channel].config_requests() if mono >= since]
+
+    def pulse(self) -> Pulse:
+        run = self.owner._routine
+        assert run is not None and isinstance(run.routine, Pulse)
+        return run.routine
+
+    def start_pulse(self, limit_s: float = 5.0, **args):
+        ack = self.cmd(lambda: self.owner.routine_start("pulse", args, limit_s=limit_s, owner="o", source="t"))
+        assert ack.ok, ack
+        return self.pulse()
+
+    def driving(self) -> bool:
+        frames = self.sent()
+        return bool(frames) and frames[-1][1] != ZERO_GRID
 
     def confirmed(self) -> str:
         return self.owner.status()["confirmed_off"]["state"]
@@ -382,7 +574,7 @@ def test_release_then_fresh_override_rule(clock):
     sim.run(0.04)
     frames = sim.sent()
     assert len(frames) == 1
-    assert frames[0][1] == ((CAP, CAP, CAP),) * 6, "teleop duty clamped to the cap"
+    assert frames[0][1] == TELEOP_CAP_1, "teleop duty clamped to the cap"
 
 
 def test_override_off_drains_a_command_pushed_before_it(clock):
@@ -611,7 +803,7 @@ def test_zero_hold_streams_then_planned_end_rearms_override(clock):
     assert len(sim.sent()) == count, "no teleop duty until the override is seen off again"
     sim.cmd(lambda: sim.owner.teleop_override(False))
     sim.run(0.04)
-    assert sim.sent()[-1][1] == ((CAP,) * 3,) * 6
+    assert sim.sent()[-1][1] == TELEOP_CAP_1
 
 
 def test_time_limit(clock):
@@ -677,7 +869,7 @@ def test_rows_of_boards_not_driven_are_zero(clock):
     sim.boards[3].frozen = True
     sim.run(0.3)
     assert sim.cmd(lambda: sim.owner.routine_start("pulse", {}, limit_s=5, owner="o", source="t")).ok
-    sim.run(0.1)
+    sim.until(sim.driving, 0.5)  # after Pulse has set its VREFs
     grid = sim.sent()[-1][1]
     assert grid[0] == (CAP, -CAP, 0.0)
     assert all(row == (0.0, 0.0, 0.0) for n, row in enumerate(grid) if n != 0)
@@ -1021,6 +1213,9 @@ def test_events_and_status(clock):
     assert {"cmd", "ack", "mode", "routine_start", "routine_end", "teleop"} <= kinds
     status = sim.owner.status()
     assert status["cap"] == CAP and status["allowed_routines"] == ["pulse", "zero_hold"]
+    assert status["routine_cap"] == CAP, "the ceiling defaults to the sticks' cap"
+    assert status["calibration"]["state"] == "ok" and len(status["calibration"]["commissioned"]) == 18
+    assert status["calibration"]["masked"] == {}
     assert status["ticks"]["count"] > 0 and status["ticks"]["worst_period_s"] <= 0.0201
     start = sim.log.kinds("routine_start")[-1]
     assert start["boards"] == [1] and start["args"] == {"hold_s": 0.2}
@@ -1040,6 +1235,493 @@ def test_zero_hold_args():
             ZeroHold(bad)
 
 
+# --- P3a: config through the owner (A1, A2), the two caps, the commissioned mask (A4) --------
+
+SET, GET, LOAD = ids.CONFIG_OP_SET, ids.CONFIG_OP_GET, ids.CONFIG_OP_LOAD
+
+
+def scripted(fn, *, commissioning=None):
+    """A test routine whose tick is ``fn(routine, now, elapsed, state)`` (``routine.mem`` is
+    its scratch). *commissioning*: the joints it commissions, which makes it a commissioning
+    routine."""
+
+    class Scripted(Routine):
+        name = "scripted"
+        max_limit_s = 60.0
+
+        def __init__(self, args) -> None:
+            super().__init__(args)
+            self.mem: dict[str, Any] = {}
+
+        def commissioning_joints(self):
+            return frozenset(commissioning or ())
+
+        def tick(self, now, elapsed, state):
+            return fn(self, now, elapsed, state)
+
+    Scripted.commissioning = commissioning is not None
+    return Scripted
+
+
+def scripted_sim(clock, fn, *, commissioning=None, **kw) -> Sim:
+    return ready_sim(
+        clock,
+        allowed=("zero_hold", "pulse", "scripted"),
+        registry={"scripted": scripted(fn, commissioning=commissioning)},
+        **kw,
+    )
+
+
+def start_scripted(sim: Sim, limit_s: float = 5.0):
+    ack = sim.cmd(lambda: sim.owner.routine_start("scripted", {}, limit_s=limit_s, owner="o", source="t"))
+    assert ack.ok, ack
+    return sim.owner._routine.routine
+
+
+def config_events(sim: Sim, what: str | None = None) -> list[dict[str, Any]]:
+    return [f for f in sim.log.kinds("config_request") if what is None or f["what"] == what]
+
+
+def latch_reason(sim: Sim) -> str:
+    return sim.owner.status()["latch"]["reason"]
+
+
+def set_vref_then(drive, joints=((1, 1),), vref_mv=100, *, wait_ready=True):
+    """A scripted tick: SET VREF on *joints* (one request each), wait for the replies (and,
+    with *wait_ready*, for ``vref_ready``), then return ``drive(routine, now)``."""
+
+    def fn(r, now, elapsed, state):
+        m = r.mem
+        if "vref" not in m:
+            m["vref"] = [r.ctx.config(leg, SET, j, VREF, vref_mv) for leg, j in joints]
+        for h in m["vref"]:
+            if h not in m.setdefault("replies", {}):
+                reply = r.ctx.reply(h)
+                if reply is not None:
+                    m["replies"][h] = reply
+                    m["replied_at"] = now
+        if len(m["replies"]) < len(m["vref"]):
+            return ZERO_GRID
+        if wait_ready and not m.get("ready"):
+            if not all(r.ctx.vref_ready(leg, j) for leg, j in joints):
+                return ZERO_GRID
+            m["ready"] = True  # once: what comes after may change it
+        return drive(r, now)
+
+    return fn
+
+
+def test_vref_set_goes_out_after_a_zero_row_and_fresh_frames_then_the_routine_drives(clock):
+    sim = ready_sim(clock)
+    start = sim.now
+    pulse = sim.start_pulse()
+    sim.until(sim.driving, 0.5)
+    reqs = sim.config_sent()
+    assert [(r["op"], r["page"], r["field"], r["value"]) for _, r in reqs] == [(SET, 1, VREF, 100), (SET, 2, VREF, 100)]
+    first_zero = sim.sent(since=start)[0]
+    assert first_zero[1] == ZERO_GRID
+    # The first request waited for the board's TELEMETRY and STATUS received after that zero row.
+    assert any(first_zero[0] < t <= reqs[0][0] for t, _duty in sim.boards[1].emits)
+    assert [f["what"] for f in config_events(sim)] == ["queued", "queued", "sent", "sent"]
+    replies = sim.log.kinds("config_reply")
+    assert [(f["result"], f["reply_value"]) for f in replies] == [("OK", 100), ("OK", 100)]
+    assert all(0.0 <= f["latency_s"] <= 0.021 for f in replies)
+    # Drive only once a STATUS after the second reply showed the DAC code.
+    assert pulse.ready_at is not None and pulse.ready_at > reqs[1][0]
+    assert sim.sent()[-1][1] == DRIVE + ((0.0, 0.0, 0.0),) * 5
+
+
+def test_config_waits_for_a_status_after_the_zero_row_too(clock):
+    """TELEMETRY alone after the zero row isn't enough: STATUS shows the latches."""
+    sim = ready_sim(clock)
+    sim.boards[1].status_lag_ms = 10  # TELEMETRY at 10 ms past each 50, STATUS at 20
+    sim.run(0.1)
+    start = sim.now
+    sim.start_pulse()
+    sim.until(lambda: bool(sim.config_sent()), 0.3)
+    first_zero = sim.sent(since=start)[0][0]
+    sent_at = sim.config_sent()[0][0]
+    tel = [t for t, _d in sim.boards[1].emits if first_zero < t <= sent_at]
+    status = [t for t in sim.boards[1].status_emits if first_zero < t <= sent_at]
+    assert tel and status and min(tel) < min(status), "a TELEMETRY came first after the zero row"
+    assert sent_at - min(tel) >= 0.0199, "the tick after that TELEMETRY didn't send: it waited for the STATUS"
+
+
+def test_a_board_with_config_pending_gets_a_zero_row_while_the_other_keeps_driving(clock):
+    def drive(r, now):
+        m = r.mem
+        m.setdefault("drove_at", now)
+        if now - m["drove_at"] >= 0.1 and "get" not in m:
+            m["get"], m["get_at"] = r.ctx.config(2, GET, 1, VREF), now
+        if "get" in m and "got_at" not in m and r.ctx.reply(m["get"]) is not None:
+            m["got_at"] = now
+        return [(1.0, 0.0, 0.0)] * 6
+
+    sim = scripted_sim(clock, set_vref_then(drive, joints=((1, 1), (2, 1))), layout={"can0": (1, 2)})
+    r = start_scripted(sim)
+    sim.until(lambda: "got_at" in r.mem, 1.0)
+    sim.run(0.1)
+    m = r.mem
+    frames = sim.sent(since=m["drove_at"])
+    before = [g for t, g in frames if t < m["get_at"]]
+    pending = [(t, g) for t, g in frames if m["get_at"] <= t < m["got_at"]]
+    after = [g for t, g in frames if t >= m["got_at"]]
+    assert before and all(g[0] == g[1] == (CAP, 0.0, 0.0) for g in before)
+    assert pending and all(g[0] == (CAP, 0.0, 0.0) and g[1] == (0.0, 0.0, 0.0) for _, g in pending), "row 2 zero"
+    assert after and all(g[1] == (CAP, 0.0, 0.0) for g in after), "driven again once the reply is taken"
+    (get_sent,) = [t for t, req in sim.config_sent() if req["op"] == GET]
+    # Sent only after board 2's frames, received after its zero row, showed duty 0.
+    shown = [duty for t, duty in sim.boards[2].emits if m["get_at"] < t <= get_sent]
+    assert shown and shown[-1] == (0.0, 0.0, 0.0)
+
+
+def test_config_refused_when_applied_duty_never_reads_zero(clock):
+    sim = ready_sim(clock)
+    sim.boards[1].stuck_duty = (0.1, 0.0, 0.0)
+    sim.start_pulse()
+    sim.until(lambda: sim.mode() == "stopped", 1.0)
+    (queued,) = [f for f in config_events(sim, "queued") if f["page"] == 1]
+    assert "not sent within 0.5 s: applied duty not 0" in latch_reason(sim)
+    assert sim.config_sent() == [], "never sent"
+    stop = sim.log.kinds("stop")[-1]
+    assert queued["queued"] + 0.5 <= stop["arrival"] <= queued["queued"] + 0.5 + 0.021
+    assert config_events(sim, "refused") and len(config_events(sim, "dropped")) == 2
+
+
+def test_no_config_refuses_config_at_once_and_zero_hold_still_runs(clock):
+    sim = ready_sim(clock)
+    sim.boards[1].no_config = True
+    sim.run(0.1)
+    sim.start_zero_hold(hold_s=0.2, limit_s=1.0)  # P2's gate routine sends no config
+    sim.run(0.3)
+    assert sim.mode() == "teleop" and sim.log.kinds("routine_end")[-1]["reason"] == "planned end"
+    sim.cmd(lambda: sim.owner.teleop_override(False))
+    sim.start_pulse()
+    sim.until(lambda: sim.mode() == "stopped", 0.3)
+    assert "the board shows NO_CONFIG" in latch_reason(sim)
+    assert sim.config_sent() == []
+
+
+@pytest.mark.parametrize("latch", ["fault_latched", "sensor_error", "pot_stuck", "driver_fault"])
+def test_a_latch_while_config_is_pending_ends_the_routine_and_nothing_is_sent(clock, latch):
+    sim = ready_sim(clock)
+    sim.start_pulse()
+    sim.until(lambda: bool(sim.owner._routine.config.get(1)), 0.1)  # queued, not yet sent
+    assert sim.config_sent() == []
+    board = sim.boards[1]
+    if latch in ("pot_stuck", "driver_fault"):
+        getattr(board, latch)[0] = True
+    else:
+        setattr(board, latch, True)
+    sim.until(lambda: sim.mode() == "stopped", 0.3)
+    assert "board 1 faulted" in latch_reason(sim)
+    assert sim.config_sent() == [], "a write would have cleared the latch"
+    assert len(config_events(sim, "dropped")) == 2
+
+
+@pytest.mark.parametrize("latch", ["FAULT_LATCHED", "SENSOR_ERROR", "pot_stuck", "driver_fault"])
+def test_config_ready_refuses_a_latch_in_the_frames_read_just_before_the_send(clock, latch):
+    """The owner reads the state again just before sending; a latch there refuses at once."""
+    sim = ready_sim(clock)
+    sim.start_pulse()
+    sim.run(0.02)
+    run = sim.owner._routine
+    req = run.config[1][0]
+    req.zero_sent = sim.now - 0.1
+    board = copy.deepcopy(next(b for b in sim.owner._read_state(sim.now)["boards"] if b["leg_id"] == 1))
+    assert sim.owner._config_ready(run, req, board, sim.now) == ("go", None)
+    if latch.isupper():
+        board["node_flags"][latch] = True
+    else:
+        board["joints"][0][latch] = True
+    verdict, why = sim.owner._config_ready(run, req, board, sim.now)
+    assert verdict == "refuse" and "a write would clear it" in why
+
+
+def test_no_reply_within_half_a_second_ends_the_routine_latched(clock):
+    sim = ready_sim(clock)
+    sim.boards[1].mute_config = True
+    sim.start_pulse()
+    sim.until(lambda: sim.mode() == "stopped", 1.0)
+    ((sent_at, _req),) = sim.config_sent()
+    assert latch_reason(sim) == "no CONFIG_REPLY from board 1 to SET page 1 field 4 within 0.5 s"
+    stop = sim.log.kinds("stop")[-1]
+    assert sent_at + 0.5 <= stop["arrival"] <= sent_at + 0.5 + 0.021
+    assert not sim.sdk.config_in_flight(1), "given up: the leg is free"
+    assert [f["what"] for f in config_events(sim)][-2:] == ["abandoned in flight", "dropped"]
+
+
+def test_a_non_ok_reply_goes_to_the_routine(clock):
+    sim = ready_sim(clock)
+    start = sim.now
+    pulse = sim.start_pulse(vref_mv=5000, hold_s=0.5)
+    sim.until(lambda: sim.mode() == "teleop", 1.0)
+    assert sim.log.kinds("routine_end")[-1]["reason"] == "planned end"
+    assert [r.result_name for r in pulse.replies.values()] == ["RANGE_MODE", "RANGE_MODE"]
+    assert [f["result"] for f in sim.log.kinds("config_reply")] == ["RANGE_MODE", "RANGE_MODE"]
+    assert all(g == ZERO_GRID for _, g in sim.sent(since=start)), "no VREF, so no drive"
+
+
+@pytest.mark.parametrize(
+    "request_,text",
+    [
+        ((2, SET, 1, VREF, 100), "doesn't drive"),
+        ((1, 9, 1, VREF, 100), "unknown config op"),
+        ((1, SET, 7, VREF, 100), "page"),
+        ((1, SET, 1, 14, 100), "field"),
+        ((1, SET, 1, VREF, 2**31), "int32"),
+        ((True, SET, 1, VREF, 100), "integer"),
+        ((1, SET, 1, VREF, 1.5), "integer"),
+    ],
+)
+def test_a_bad_config_request_is_an_error_in_the_routine(clock, request_, text):
+    def fn(r, now, elapsed, state):
+        r.ctx.config(*request_)
+        return ZERO_GRID
+
+    sim = scripted_sim(clock, fn)
+    start_scripted(sim)
+    sim.run(0.04)
+    assert sim.mode() == "stopped"
+    assert latch_reason(sim).startswith("error in routine: ValueError(") and text in latch_reason(sim)
+    assert sim.config_sent() == []
+
+
+def test_driving_before_setting_vref_is_an_error_in_the_routine(clock):
+    sim = ready_sim(clock)
+    start = sim.now
+    sim.start_pulse(vref_mv=None)
+    sim.run(0.04)
+    assert sim.mode() == "stopped"
+    assert "joint 1.1 driven before this routine set its VREF" in latch_reason(sim)
+    assert all(g == ZERO_GRID for _, g in sim.sent(since=start)), "the grid never went out"
+
+
+def test_driving_on_the_reply_before_a_status_shows_the_dac_code_is_an_error(clock):
+    sim = scripted_sim(clock, set_vref_then(lambda r, now: [(1.0, 0.0, 0.0)] * 6, wait_ready=False))
+    start = sim.now
+    start_scripted(sim)
+    sim.until(lambda: sim.mode() == "stopped", 0.5)
+    assert "joint 1.1 driven before" in latch_reason(sim)
+    assert all(g == ZERO_GRID for _, g in sim.sent(since=start))
+
+
+def test_a_dac_code_that_doesnt_follow_the_vref_is_never_ready(clock):
+    def drive(r, now):
+        if now - r.mem["replied_at"] < 0.2:
+            assert not r.ctx.vref_ready(1, 1)
+            return ZERO_GRID
+        return [(1.0, 0.0, 0.0)] * 6
+
+    sim = scripted_sim(clock, set_vref_then(drive, wait_ready=False))
+    sim.boards[1].dac_override[0] = 300
+    sim.run(0.1)
+    sim.cmd(lambda: sim.owner.teleop_override(False))
+    start_scripted(sim)
+    sim.until(lambda: sim.mode() == "stopped", 1.0)
+    assert "joint 1.1 driven before" in latch_reason(sim)
+
+
+def test_load_forgets_the_vref_this_run_set(clock):
+    def drive(r, now):
+        m = r.mem
+        if "load" not in m:
+            m["load"] = r.ctx.config(1, LOAD)
+        if r.ctx.reply(m["load"]) is None and "loaded" not in m:
+            return ZERO_GRID
+        m["loaded"] = True
+        assert not r.ctx.vref_ready(1, 1)
+        return [(1.0, 0.0, 0.0)] * 6
+
+    sim = scripted_sim(clock, set_vref_then(drive))
+    start_scripted(sim)
+    sim.until(lambda: sim.mode() == "stopped", 1.0)
+    assert "joint 1.1 driven before" in latch_reason(sim)
+
+
+def test_teleop_sends_zero_to_joints_the_calibration_file_doesnt_list(clock):
+    sim = ready_sim(clock, calibration=FixedCal(cal_doc([(1, 1), (1, 3)])))
+    sim.teleop_queue = [NONZERO]
+    sim.run(0.04)
+    assert sim.sent()[-1][1] == ((CAP, 0.0, CAP),) + ((0.0, 0.0, 0.0),) * 5
+    calibration = sim.owner.status()["calibration"]
+    assert calibration["state"] == "ok" and calibration["commissioned"] == ["1.1", "1.3"]
+    assert calibration["masked"] == {"1.2": "not commissioned"}
+    assert sim.log.kinds("mask")[-1]["masked"] == {"1.2": "not commissioned"}
+
+
+def test_a_routine_sends_zero_to_joints_the_calibration_file_doesnt_list(clock):
+    sim = ready_sim(clock, calibration=FixedCal(cal_doc([(1, 1)])))
+    sim.start_pulse()  # drives +1.0 on joint 1 and -1.0 on joint 2
+    sim.until(sim.driving, 0.5)
+    sim.run(0.1)
+    assert sim.sent()[-1][1] == ((CAP, 0.0, 0.0),) + ((0.0, 0.0, 0.0),) * 5
+    assert sim.mode() == "routine", "masked, not an error"
+
+
+def test_no_calibration_file_masks_every_joint(clock):
+    sim = ready_sim(clock, calibration=calfile.CalibrationStore(None))
+    sim.teleop_queue = [NONZERO]
+    sim.run(0.04)
+    assert sim.sent()[-1][1] == ZERO_GRID
+    calibration = sim.owner.status()["calibration"]
+    assert calibration["state"] == "unset" and calibration["commissioned"] == []
+    assert set(calibration["masked"].values()) == {"not commissioned"}
+    assert sim.log.kinds("calibration")[0]["state"] == "unset"
+
+
+def test_teleop_masks_a_board_showing_no_config(clock):
+    sim = ready_sim(clock)
+    sim.boards[1].no_config = True
+    sim.run(0.1)
+    sim.teleop_queue = [NONZERO]
+    sim.run(0.04)
+    assert sim.sent()[-1][1] == ZERO_GRID
+    assert sim.owner.status()["calibration"]["masked"] == {f"1.{j}": "board shows NO_CONFIG" for j in (1, 2, 3)}
+
+
+def test_teleop_masks_a_joint_whose_dac_code_isnt_the_saved_vref(clock):
+    sim = ready_sim(clock)
+    sim.boards[1].dac_override[0] = 300
+    sim.run(0.1)
+    sim.teleop_queue = [NONZERO]
+    sim.run(0.04)
+    assert sim.sent()[-1][1] == ((0.0, CAP, CAP),) + ((0.0, 0.0, 0.0),) * 5
+    masked = sim.owner.status()["calibration"]["masked"]
+    assert masked == {"1.1": f"DAC code 300, not {DAC_100} (the 100 mV commissioning saved)"}
+
+
+def test_a_vref_a_routine_left_behind_masks_teleop_until_it_matches_again(clock):
+    sim = ready_sim(clock)
+    sim.start_pulse(vref_mv=150, hold_s=0.4)
+    sim.until(lambda: sim.mode() == "teleop", 1.0)
+    sim.cmd(lambda: sim.owner.teleop_override(False))
+    sim.run(0.06)
+    sim.teleop_queue = [NONZERO]
+    sim.run(0.04)
+    assert sim.sent()[-1][1] == ((0.0, 0.0, CAP),) + ((0.0, 0.0, 0.0),) * 5
+    code = calfile.vref_dac_code(150)
+    assert sim.owner.status()["calibration"]["masked"]["1.1"] == f"DAC code {code}, not {DAC_100} (the 100 mV commissioning saved)"
+    sim.boards[1].vref_mv = [100, 100, 100]  # LOAD at the next boot, say
+    sim.run(0.1)
+    sim.teleop_queue = [NONZERO]
+    sim.run(0.04)
+    assert sim.sent()[-1][1] == TELEOP_CAP_1
+
+
+def test_a_calibration_change_is_logged_and_read_at_the_next_tick(clock):
+    cal = FixedCal(cal_doc([(1, 1)]))
+    sim = ready_sim(clock, calibration=cal)
+    assert len(sim.log.kinds("calibration")) == 1
+    cal.set(cal_doc([(1, 2)]))
+    sim.run(0.02)
+    assert sim.log.kinds("calibration")[-1]["commissioned"] == ["1.2"]
+    sim.teleop_queue = [NONZERO]
+    sim.run(0.04)
+    assert sim.sent()[-1][1] == ((0.0, CAP, 0.0),) + ((0.0, 0.0, 0.0),) * 5
+
+
+def test_a_commissioning_routine_configures_and_drives_its_own_joint_only(clock):
+    """The one exception (A4): NO_CONFIG board, nothing commissioned."""
+    sim = scripted_sim(
+        clock,
+        set_vref_then(lambda r, now: [(1.0, 1.0, 1.0)] * 6, joints=((1, 3),)),
+        commissioning={(1, 3)},
+        calibration=FixedCal(cal_doc([])),
+    )
+    sim.boards[1].no_config = True
+    sim.run(0.1)
+    start_scripted(sim)
+    sim.until(sim.driving, 0.5)
+    assert sim.sent()[-1][1] == ((0.0, 0.0, CAP),) + ((0.0, 0.0, 0.0),) * 5
+    assert [r["page"] for _, r in sim.config_sent()] == [3]
+
+
+def test_a_commissioning_routine_may_not_configure_a_no_config_board_it_doesnt_commission(clock):
+    sim = scripted_sim(
+        clock,
+        set_vref_then(lambda r, now: ZERO_GRID, joints=((2, 1),)),
+        commissioning={(1, 3)},
+        layout={"can0": (1, 2)},
+    )
+    sim.boards[2].no_config = True
+    sim.run(0.1)
+    start_scripted(sim)
+    sim.until(lambda: sim.mode() == "stopped", 0.3)
+    assert "the board shows NO_CONFIG" in latch_reason(sim)
+
+
+def test_the_sticks_cap_and_the_routine_ceiling(clock):
+    sim = ready_sim(clock, routine_cap=0.6)
+    sim.teleop_queue = [NONZERO]
+    sim.run(0.04)
+    assert sim.sent()[-1][1] == TELEOP_CAP_1, "0.5 from the sticks goes out at 0.3"
+    sim.run(0.3)
+    sim.start_pulse()
+    sim.until(sim.driving, 0.5)
+    assert sim.sent()[-1][1] == ((0.6, -0.6, 0.0),) + ((0.0, 0.0, 0.0),) * 5, "1.0 from a routine at 0.6"
+    status = sim.owner.status()
+    assert status["cap"] == CAP and status["routine_cap"] == 0.6
+
+
+def test_routine_cap_defaults_to_the_sticks_cap_and_is_checked():
+    sdk = KrabbyMCUCANSDK(interfaces=["can0"])
+    assert bo.BusOwner(sdk, cap=0.3, calibration=FixedCal()).routine_cap == 0.3
+    assert bo.BusOwner(sdk, cap=0.3, routine_cap=1.0, calibration=FixedCal()).routine_cap == 1.0
+    for bad in (1.5, -0.1, math.nan):
+        with pytest.raises(ValueError, match="routine_cap"):
+            bo.BusOwner(sdk, cap=0.3, routine_cap=bad, calibration=FixedCal())
+
+
+@pytest.mark.parametrize("pending", ["in_flight", "waiting"])
+@pytest.mark.parametrize("end", ["stop", "owner_gone", "time_limit", "routine_stop", "planned_end"])
+def test_config_pending_at_the_end_is_abandoned(clock, end, pending):
+    sim = ready_sim(clock)
+    if pending == "in_flight":
+        sim.boards[1].mute_config = True
+    else:
+        sim.boards[1].stuck_duty = (0.1, 0.0, 0.0)
+    limit_s = 0.2 if end == "time_limit" else 5.0
+    hold_s = 0.2 if end == "planned_end" else 10.0
+    sim.start_pulse(limit_s=limit_s, hold_s=hold_s)
+    sim.run(0.1)
+    assert sim.owner.status()["routine"]["config_pending"] == {"1": 2}
+    assert (len(sim.config_sent()) == 1) == (pending == "in_flight")
+    n_before = len(sim.sent())
+    if end == "stop":
+        sim.cmd(lambda: sim.owner.stop("page"))
+    elif end == "owner_gone":
+        sim.cmd(lambda: sim.owner.owner_gone("o", "channel closed"))
+    elif end == "routine_stop":
+        sim.cmd(lambda: sim.owner.routine_stop("tool"))
+    else:
+        sim.until(lambda: sim.mode() != "routine", 0.3)
+    n_frames, n_config = len(sim.sent()), len(sim.config_sent())
+    assert sim.sent()[-1][1] == ZERO_GRID
+    if end in ("stop", "owner_gone", "routine_stop"):
+        assert n_frames == n_before + 1, "STOP is one zero frame"
+    sim.run(1.0)
+    assert len(sim.sent()) == n_frames, "then silence"
+    assert len(sim.config_sent()) == n_config, "no CONFIG_REQUEST after the end"
+    assert not sim.sdk.config_in_flight(1)
+    whats = [f["what"] for f in config_events(sim)][-2:]
+    assert whats == (["abandoned in flight", "dropped"] if pending == "in_flight" else ["dropped", "dropped"])
+    assert sim.mode() == ("teleop" if end == "planned_end" else "stopped")
+
+
+def test_a_failed_owner_abandons_config_in_flight(clock):
+    sim = ready_sim(clock)
+    sim.boards[1].mute_config = True
+    sim.start_pulse()
+    sim.run(0.1)
+    assert sim.sdk.config_in_flight(1)
+    sim.buses["can0"].fail = True
+    sim.run(0.04)
+    assert sim.owner.failed
+    assert not sim.sdk.config_in_flight(1)
+    assert "abandoned in flight" in [f["what"] for f in config_events(sim)]
+
+
 # --- the thread, on the real clock ----------------------------------------------------------
 
 
@@ -1053,6 +1735,8 @@ def test_thread_ticks_and_answers_on_the_real_clock():
     owner.start()
     try:
         assert log.manifest["control_core"]["tick_s"] == bo.TICK_S
+        assert log.manifest["control_core"]["routine_cap"] == CAP
+        assert log.manifest["control_core"]["calibration"]["state"] in ("unset", "missing", "ok", "bad")
         t0 = time.monotonic()
         ack = owner.stop("test").result(timeout=1.0)
         assert ack.ok and time.monotonic() - t0 < 0.040

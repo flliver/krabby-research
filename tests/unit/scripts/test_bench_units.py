@@ -27,6 +27,7 @@ SETTINGS = (
     "KRABBY_CONTROL_SOCKET",
     "KRABBY_ALLOWED_ROUTINES",
     "KRABBY_CAN_INTERFACES",
+    "KRABBY_CALIBRATION_FILE",
 )
 
 
@@ -64,10 +65,12 @@ def exec_lines(unit: dict[str, dict[str, list[str]]]) -> list[str]:
 # -- the HAL unit --
 
 
-def test_hal_exec_start_fixes_the_cap_last(hal) -> None:
+def test_hal_exec_start_fixes_both_caps_last(hal) -> None:
     (exec_start,) = hal["Service"]["ExecStart"]
-    assert exec_start.endswith(" --stm --stm-max-duty 0.3")
+    # The sticks stay 0.3; the routines' ceiling is 1.0 (P3a decision 5, Nick's answer 14).
+    assert exec_start.endswith(" --stm --stm-max-duty 0.3 --stm-routine-max-duty 1.0")
     assert exec_start.count("--stm-max-duty") == 1
+    assert exec_start.count("--stm-routine-max-duty") == 1
     assert "--control-source portal" in exec_start
     assert " -m hal.server.jetson.main " in exec_start
 
@@ -102,6 +105,13 @@ def test_hal_runtime_directory(hal) -> None:
     assert hal["Service"]["RuntimeDirectoryMode"] == ["0700"]
 
 
+def test_hal_state_directory_holds_the_calibration_file(hal) -> None:
+    # /var/lib/krabby-bench-hal/, the HAL user's, kept across restarts (P3a A5).
+    assert hal["Service"]["StateDirectory"] == ["krabby-bench-hal"]
+    example = (BENCH / "krabby-bench-hal.local.env.example").read_text()
+    assert "\nKRABBY_CALIBRATION_FILE=/var/lib/krabby-bench-hal/calibration.json\n" in example
+
+
 def test_hal_keeps_p1_settings(hal) -> None:
     service = hal["Service"]
     assert service["User"] == ["nicks-bench-orin"]
@@ -114,7 +124,7 @@ def test_hal_keeps_p1_settings(hal) -> None:
     assert hal["Unit"]["Wants"] == ["network-online.target krabby-agent.service"]
     assert hal["Install"]["WantedBy"] == ["multi-user.target"]
     # Default stop behaviour: nothing sets these.
-    for key in ("KillMode", "TimeoutStopSec", "TimeoutSec", "KillSignal", "SendSIGKILL", "RuntimeDirectoryPreserve"):
+    for key in ("KillMode", "TimeoutStopSec", "TimeoutSec", "KillSignal", "SendSIGKILL", "RuntimeDirectoryPreserve", "StateDirectoryMode"):
         assert key not in service, key
     assert service["ExecStartPre"] == [
         "/usr/local/sbin/krabby-bench-hal-check /home/nicks-bench-orin/krabby-hal/venv/bin/python",
@@ -176,7 +186,7 @@ def test_committed_env_file_is_can0_only() -> None:
     assert not any(l.startswith(("KRABBY_BENCH_", "KRABBY_RUN_LOG_DIR", "KRABBY_CONTROL_SOCKET", "KRABBY_ALLOWED_ROUTINES")) for l in lines)
 
 
-def test_example_local_file_holds_only_the_six_names_and_the_gate_values() -> None:
+def test_example_local_file_holds_only_the_seven_names_and_the_gate_values() -> None:
     lines = [l for l in (BENCH / "krabby-bench-hal.local.env.example").read_text().splitlines() if l.strip() and not l.lstrip().startswith("#")]
     values = dict(l.split("=", 1) for l in lines)
     assert sorted(values) == sorted(SETTINGS)
@@ -186,6 +196,7 @@ def test_example_local_file_holds_only_the_six_names_and_the_gate_values() -> No
     assert values["KRABBY_CONTROL_SOCKET"] == "/run/krabby-bench-hal/control.sock"
     assert values["KRABBY_ALLOWED_ROUTINES"] == "zero_hold"
     assert values["KRABBY_CAN_INTERFACES"] == "can0"
+    assert values["KRABBY_CALIBRATION_FILE"] == "/var/lib/krabby-bench-hal/calibration.json"
 
 
 # -- the commit check's local-settings section --
@@ -283,6 +294,18 @@ def test_check_refuses_a_run_log_dir_or_socket_inside_the_checkout(work: Path) -
     assert "KRABBY_RUN_LOG_DIR" in refused(run_check(work, None, {"KRABBY_RUN_LOG_DIR": "run-logs"}))  # relative: the working directory
     assert "KRABBY_CONTROL_SOCKET" in refused(run_check(work, None, {"KRABBY_CONTROL_SOCKET": str(work / "sub" / ".." / "control.sock")}))
     assert "KRABBY_RUN_LOG_DIR" in refused(run_check(work, None, {"KRABBY_RUN_LOG_DIR": str(work)}))
+    # P3a: the calibration file gets the same test (a file in the checkout dirties it).
+    assert "KRABBY_CALIBRATION_FILE" in refused(run_check(work, None, {"KRABBY_CALIBRATION_FILE": str(work / "cal.json")}))
+    assert "KRABBY_CALIBRATION_FILE" in refused(run_check(work, None, {"KRABBY_CALIBRATION_FILE": "cal.json"}))
+    sibling = run_check(work, None, {"KRABBY_CALIBRATION_FILE": "/var/lib/krabby-bench-hal/calibration.json"})
+    assert "not a git checkout" in refused(sibling)  # past the local section
+
+
+def test_check_accepts_the_calibration_file_key_in_the_local_file(work: Path) -> None:
+    line = "KRABBY_CALIBRATION_FILE=/var/lib/krabby-bench-hal/calibration.json"
+    proc = run_check(work, [line], {"KRABBY_CALIBRATION_FILE": line.split("=", 1)[1]})
+    assert "not a git checkout" in refused(proc)
+    assert "krabby-bench-hal-check: setting KRABBY_CALIBRATION_FILE=/var/lib/krabby-bench-hal/calibration.json" in proc.stdout
 
 
 def test_check_allows_a_sibling_directory_named_like_the_checkout(work: Path) -> None:
@@ -317,6 +340,7 @@ def test_check_logs_the_local_settings_then_refuses_on_git(work: Path) -> None:
         "KRABBY_CONTROL_SOCKET": "/run/krabby-bench-hal/control.sock",
         "KRABBY_ALLOWED_ROUTINES": "zero_hold",
         "KRABBY_CAN_INTERFACES": "can0",
+        "KRABBY_CALIBRATION_FILE": "<unset>",
     }.items():
         assert f"krabby-bench-hal-check: setting {name}={value}" in proc.stdout
     assert proc.stdout.index("setting KRABBY_CAN_INTERFACES") < proc.stdout.index("REFUSED")
