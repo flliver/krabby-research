@@ -422,20 +422,21 @@ def test_gone_reports_to_the_bus_owner_with_its_stamp():
     assert c.liveness.table() == []
 
 
-def test_a_gone_owners_commands_are_refused_but_stop():
+def test_a_gone_owners_commands_are_refused_but_the_stops():
     """What a session had in flight when it was reported gone starts nothing (nothing would
-    watch it); a STOP it sent still stops."""
+    watch it); a STOP or routine_stop it sent still stops, since either can only end things."""
     bus = FakeOwner()
     c = Commanders(bus)
     owner = c.open("page")
     c.gone(owner, "new offer", 1.0)
     bus.calls.clear()
-    for name in ("release", "routine_start", "routine_stop", "state"):
+    for name in ("release", "routine_start", "state"):
         replies, subs = handle(c, owner, msgs.cmd(name, "x", sent_ms=1.0, routine="zero_hold"))
         assert replies == [msgs.ack("x", name, False, "owner gone")] and subs == []
-    replies, _ = handle(c, owner, msgs.cmd("stop", "s"))
-    assert replies[0]["ok"] is True
-    assert [call[0] for call in bus.calls] == ["stop"]
+    for name in ("stop", "routine_stop"):
+        replies, _ = handle(c, owner, msgs.cmd(name, "s"))
+        assert replies[0]["ok"] is True, replies
+    assert [call[0] for call in bus.calls] == ["stop", "routine_stop"]
 
 
 def test_owner_ids_count_per_kind():

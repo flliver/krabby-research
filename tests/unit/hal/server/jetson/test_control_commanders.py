@@ -637,7 +637,8 @@ def test_a_replaced_page_session_starts_nothing():
     session.on_message(msgs.cmd("release", "b", sent_ms=5.0), 2.0)
     assert applied == [] and calls == ["owner_gone"]
     session.on_message(msgs.cmd("stop", "c"), 2.0)
-    assert calls == ["owner_gone", "stop"]
+    session.on_message(msgs.cmd("routine_stop", "d"), 2.0)
+    assert calls == ["owner_gone", "stop", "routine_stop"]
 
 
 # --- the state message ------------------------------------------------------------------------

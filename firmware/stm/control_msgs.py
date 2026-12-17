@@ -10,8 +10,12 @@ JSON object a line on the control socket (the tool):
   ``limit_s``), ``routine_stop``, and ``state`` (with ``on``, default true: the 10 Hz ``state``
   message, sent to this commander only). ``sent_ms`` is the sender's own clock in ms; any epoch
   will do, since only differences count. ``release`` and ``routine_start`` are refused without a
-  usable ``sent_ms``, or when it is stale by main's freshness rule (more than 250 ms past the
-  running minimum of arrival minus send time). STOP is never gated.
+  usable ``sent_ms``; when it is stale by main's freshness rule (more than 250 ms past the
+  running minimum of arrival minus send time); and with "no baseline yet" until the connection's
+  first timed message (a heartbeat, a control frame, or a ``release`` or ``routine_start`` with a
+  send time, this one included) arrived at least 250 ms before them. Once the transport reports a
+  commander gone (its connection closed, or a page replaced by a newer offer), its commands other
+  than ``stop`` and ``routine_stop`` are refused with "owner gone". STOP is never gated.
 - ``heartbeat`` (the tool): ``{"type": "heartbeat", "v": 1, "sent_ms": <number>}`` every 0.1 s.
   The page's liveness frames are its 50 Hz ``control`` frames (``sent_browser_ms``).
 - ``hello`` (the tool, first on its connection): ``{"type": "hello", "v": 1, "pid", "tty",

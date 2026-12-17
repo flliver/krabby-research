@@ -18,7 +18,8 @@ moment, and the bus owner ends the routine (latched). Every connected commander'
 kept, so the state shows each one's worst gap (G3 records it).
 
 ``release`` and ``routine_start`` (decision 2) need a send time, are refused when stale, and are
-refused with "no baseline yet" until the connection's first timed message arrived at least
+refused with "no baseline yet" until the connection's first timed message (a heartbeat, a
+control frame, or a ``release`` or ``routine_start`` with a send time) arrived at least
 ``FRESHNESS_MS`` before them: a running minimum can't show the message that starts it late, so a
 command sent at connect over a stalled link would otherwise pass. The tool heartbeats that long
 before sending one; the page streams control frames.
@@ -317,7 +318,7 @@ class Commanders:
 
     def gone(self, owner: str, reason: str, arrival: float) -> None:
         """The transport saw *owner* go (closed, replaced): any routine it owns ends, and its
-        later commands, other than STOP, are refused."""
+        later commands, other than ``stop`` and ``routine_stop``, are refused."""
         with self._live_lock:
             self._live.discard(owner)
         self.liveness.disconnected(owner)
@@ -369,9 +370,10 @@ class Commanders:
             return
         with self._live_lock:
             live = owner in self._live
-        if not live and name != "stop":
+        if not live and name not in ("stop", "routine_stop"):
             # A session already reported gone (a page replaced by a newer offer still delivers
             # what was in flight while its connection closes): nothing it starts would be watched.
+            # Its stops still count: either can only end things.
             refuse("owner gone")
             return
         if name == "state":
