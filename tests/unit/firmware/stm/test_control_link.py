@@ -157,6 +157,50 @@ def test_worst_gap_is_kept_for_every_owner_routine_or_not():
     assert row["frames"] == 50
 
 
+def test_each_routine_gets_its_own_baseline():
+    """A second routine's lateness counts from its own start, not from the first routine's
+    baseline: drift between the two routines doesn't end the second."""
+    w = Watch()
+    w.live.routine_started(w.owner, w.clock.t)
+    w.run(1.0)
+    w.routine_owner = None  # the first routine ended
+    w.idle(0.6)
+    w.routine_owner = w.owner
+    w.run(1.0, late_s=2.0)  # the link drifted 2 s while nothing was watched
+    w.live.routine_started(w.owner, w.clock.t)
+    w.run(2.0, late_s=2.0)
+    assert w.gone == []
+
+
+def test_a_routine_started_while_the_watchdog_checks_is_still_watched():
+    """A routine_started that lands after a check found nothing to watch, but before the watchdog
+    waits, still gets its window (no lost wakeup)."""
+    gone: list = []
+
+    class Racy(Liveness):
+        injected = False
+
+        def check(self, now):
+            nxt = super().check(now)
+            if not self.injected:
+                self.injected = True
+                started.append(time.monotonic())
+                self.routine_started("tool:1", started[0])
+            return nxt
+
+    started: list = []
+    live = Racy(owner_gone=lambda o, r, a: gone.append(a), routine_owner=lambda: "tool:1")
+    live.connected("tool:1", "tool")
+    live.start()
+    try:
+        deadline = time.monotonic() + 2.0
+        while not gone and time.monotonic() < deadline:
+            time.sleep(0.005)
+        assert gone == [pytest.approx(started[0] + msgs.WINDOW_S)]
+    finally:
+        live.close()
+
+
 def test_the_watchdog_thread_reports_on_time():
     live_gone: list = []
     live = Liveness(owner_gone=lambda o, r, a: live_gone.append((time.monotonic(), a)), routine_owner=lambda: "tool:1")
@@ -312,6 +356,22 @@ def test_gone_reports_to_the_bus_owner_with_its_stamp():
     assert c.liveness.table() == []
 
 
+def test_a_gone_owners_commands_are_refused_but_stop():
+    """What a session had in flight when it was reported gone starts nothing (nothing would
+    watch it); a STOP it sent still stops."""
+    bus = FakeOwner()
+    c = Commanders(bus)
+    owner = c.open("page")
+    c.gone(owner, "new offer", 1.0)
+    bus.calls.clear()
+    for name in ("release", "routine_start", "routine_stop", "state"):
+        replies, subs = handle(c, owner, msgs.cmd(name, "x", sent_ms=1.0, routine="zero_hold"))
+        assert replies == [msgs.ack("x", name, False, "owner gone")] and subs == []
+    replies, _ = handle(c, owner, msgs.cmd("stop", "s"))
+    assert replies[0]["ok"] is True
+    assert [call[0] for call in bus.calls] == ["stop"]
+
+
 def test_owner_ids_count_per_kind():
     c = Commanders(None)
     assert [c.open("page"), c.open("page"), c.open("tool")] == ["page:1", "page:2", "tool:1"]
@@ -369,6 +429,31 @@ def test_socket_only_when_configured(sock_dir):
     server = start_from_env(Commanders(None), {"KRABBY_CONTROL_SOCKET": str(sock_dir / "c.sock")})
     assert server is not None
     server.close()
+
+
+def test_socket_answers_deeply_nested_json_and_keeps_reading(sock_dir):
+    path = sock_dir / "c.sock"
+    bus = FakeOwner()
+    server = ControlSocket(str(path), Commanders(bus)).start()
+    try:
+        client = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        client.connect(str(path))
+        client.settimeout(2.0)
+        client.sendall(b"[" * 50000 + b"\n" + msgs.dumps(msgs.cmd("stop", "s")).encode() + b"\n")
+        lines = b""
+        while lines.count(b"\n") < 2:
+            data = client.recv(65536)
+            if not data:
+                break  # the HAL closed the connection
+            lines += data
+        assert lines.count(b"\n") >= 2, f"the connection closed after {lines!r}"
+        first, second = (json.loads(line) for line in lines.splitlines()[:2])
+        assert first["ok"] is False and first["reason"] == "not a JSON object"
+        assert second["id"] == "s" and second["ok"] is True
+        assert [call[0] for call in bus.calls] == ["stop"]
+        client.close()
+    finally:
+        server.close()
 
 
 def test_socket_closes_a_connection_on_an_overlong_line(sock_dir):

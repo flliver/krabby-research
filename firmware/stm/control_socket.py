@@ -79,12 +79,15 @@ class _Connection:
                     break
         except OSError as exc:
             reason = f"socket error: {exc}"
+        except Exception:  # noqa: BLE001 - a reader that dies must still end its owner
+            logger.exception("control socket %s: reader failed", self.owner)
+            reason = "socket closed: reader failed"
         self.close(reason, time.monotonic())
 
     def _line(self, line: bytes, arrival: float) -> None:
         try:
             msg = json.loads(line)
-        except (ValueError, UnicodeDecodeError):
+        except (ValueError, RecursionError):  # UnicodeDecodeError is a ValueError
             msg = None
         if not isinstance(msg, dict):
             self.reply(msgs.ack(None, None, False, "not a JSON object"))

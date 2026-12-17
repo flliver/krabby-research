@@ -224,7 +224,11 @@ class Liveness:
             logger.warning("commander %s gone: %s", link.owner, reason)
             self._owner_gone(link.owner, reason, deadline)
         with self._cv:
-            deadlines = [l.last_on_time + self.window_s for l in self._links.values() if l.watching]
+            return self._next_deadline()
+
+    def _next_deadline(self) -> float | None:
+        """The earliest watched deadline (call with the lock held)."""
+        deadlines = [l.last_on_time + self.window_s for l in self._links.values() if l.watching]
         return min(deadlines) if deadlines else None
 
     def _run(self) -> None:
@@ -232,14 +236,21 @@ class Liveness:
             with self._cv:
                 if self._closed:
                     return
+            failed = False
             try:
-                next_deadline = self.check(self._clock())
+                self.check(self._clock())
             except Exception:  # noqa: BLE001 - the watchdog must keep watching
                 logger.exception("commander liveness check failed")
-                next_deadline = self._clock() + 0.01
+                failed = True
             with self._cv:
                 if self._closed:
                     return
+                # Read the deadline under the lock the wait releases: a routine_started after
+                # check() returned is either seen here or notifies the wait (no lost wakeup).
+                next_deadline = self._next_deadline()
+                if failed:
+                    retry = self._clock() + 0.01
+                    next_deadline = retry if next_deadline is None else min(next_deadline, retry)
                 timeout = None if next_deadline is None else max(0.0, next_deadline - self._clock())
                 if timeout is None or timeout > 0:
                     self._cv.wait(timeout)
@@ -262,6 +273,8 @@ class Commanders:
         self._robot_state = robot_state
         self._log = run_log
         self._numbers = {"page": itertools.count(1), "tool": itertools.count(1)}
+        self._live: set[str] = set()
+        self._live_lock = threading.Lock()
         self.liveness = Liveness(owner_gone=self._timed_out, routine_owner=self._routine_owner, run_log=run_log)
 
     def start(self) -> "Commanders":
@@ -275,7 +288,9 @@ class Commanders:
 
     def open(self, kind: str, info: dict[str, Any] | None = None) -> str:
         """A new page session or socket connection: its owner id."""
-        owner = f"{kind}:{next(self._numbers[kind])}"
+        with self._live_lock:
+            owner = f"{kind}:{next(self._numbers[kind])}"
+            self._live.add(owner)
         self.liveness.connected(owner, kind, info)
         self._event("owner", owner=owner, what="connected", info=dict(info or {}))
         return owner
@@ -285,7 +300,10 @@ class Commanders:
         self._event("owner", owner=owner, what="hello", info=dict(info))
 
     def gone(self, owner: str, reason: str, arrival: float) -> None:
-        """The transport saw *owner* go (closed, replaced): any routine it owns ends."""
+        """The transport saw *owner* go (closed, replaced): any routine it owns ends, and its
+        later commands, other than STOP, are refused."""
+        with self._live_lock:
+            self._live.discard(owner)
         self.liveness.disconnected(owner)
         self._report_gone(owner, reason, arrival)
 
@@ -329,6 +347,13 @@ class Commanders:
         bad = msgs.check_cmd(msg)
         if bad is not None:
             refuse(bad)
+            return
+        with self._live_lock:
+            live = owner in self._live
+        if not live and name != "stop":
+            # A session already reported gone (a page replaced by a newer offer still delivers
+            # what was in flight while its connection closes): nothing it starts would be watched.
+            refuse("owner gone")
             return
         if name == "state":
             reply(msgs.ack(cmd_id, name, True))

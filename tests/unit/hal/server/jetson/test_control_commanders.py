@@ -32,6 +32,7 @@ pytest.importorskip("av")
 
 from aiohttp import web  # noqa: E402
 
+from firmware.stm import control_msgs as msgs  # noqa: E402
 from teleop.portal.ice_config import BrowserIceConfig  # noqa: E402
 from teleop.portal.relay import create_portal_app  # noqa: E402
 from teleop.portal.settings import PortalAuthSettings  # noqa: E402
@@ -412,11 +413,13 @@ def test_socket_client_stopped(tmp_path, portal, opened):
     tool_starts_zero_hold(tool)
     owner = routine_owner(hal)
     tool.proc.send_signal(signal.SIGSTOP)
-    last_hb = tool.heartbeats()[-1][0]
     gone = gone_event(hal, owner)
     assert gone["reason"].startswith("silent"), gone
+    last_hb = tool.heartbeats()[-1][0]  # its stdout as it was when it stopped
     live = event(hal, "liveness", owner=owner)
-    assert 0.0 <= live["last_on_time"] - last_hb <= 0.1, live
+    # The last heartbeat the HAL got is the last one printed, or one more if the tool stopped
+    # between sending it and printing it.
+    assert 0.0 <= live["last_on_time"] - last_hb <= 2 * msgs.HEARTBEAT_PERIOD_S, live
     ends_within(hal, owner, gone["arrival"], BOUND_S)
 
 
@@ -561,6 +564,63 @@ def test_held_stick_never_drives_across_a_release(tmp_path, portal, opened):
     assert status(hal)["teleop"]["override_seen_off"]
     page.override = True
     wait_until(lambda: any(not is_zero(r) for r in hal.duty_rows()), 2.0, hal.tail)
+
+
+def test_a_stale_override_off_is_not_seen_off(tmp_path, portal, opened):
+    """Only a frame main's freshness gate admits reports its override to the bus owner: a stale
+    override-off frame (dropped by the gate) must not count as the fresh override after a
+    release, or a held stick would drive without the operator toggling it."""
+    hal = open_hal(opened, tmp_path, portal)
+    page = open_page(opened, portal)
+    page.state = stick()
+    page.override = True
+    page.sending = True
+    time.sleep(0.3)
+    assert page.ack(page.cmd("release"))["ok"]
+    time.sleep(0.3)
+    stale = {"type": "control", "operator_override": False, "state": stick(on=False)}
+    page.call(page._send({**stale, "sent_browser_ms": page.now_ms() - 1000.0}))
+    time.sleep(0.3)
+    assert status(hal)["teleop"]["override_seen_off"] is False
+    assert all(is_zero(r) for r in hal.duty_rows()), "the held stick drove"
+
+
+def test_a_replaced_page_session_starts_nothing():
+    """What a page session had in flight when a newer offer replaced it (its old connection
+    still delivers while it closes) starts nothing and drives nothing; a STOP still stops."""
+    from firmware.stm.bus_owner import Ack
+    from firmware.stm.control_link import Commanders
+    from hal.server.teleop_portal_signaling import _PageSession
+
+    calls: list = []
+
+    class Owner:
+        def __getattr__(self, name):
+            def call(*args, **kwargs):
+                calls.append(name)
+                future = concurrent.futures.Future()
+                future.set_result(Ack(True))
+                return future
+
+            return call
+
+    applied: list = []
+    commanders = Commanders(Owner())
+    class Fresh:
+        dropped = 0
+
+        def judge_ms(self, sent_ms):
+            return None
+
+    session = _PageSession(commanders, lambda payload: applied.append(payload) or True, Fresh())
+    session.on_gone("new offer", 1.0)
+    assert calls == ["owner_gone"]
+    session.on_message({"type": "control", "sent_browser_ms": 5.0, "operator_override": True, "state": stick()}, 2.0)
+    session.on_message(msgs.cmd("routine_start", "a", sent_ms=5.0, routine="zero_hold"), 2.0)
+    session.on_message(msgs.cmd("release", "b", sent_ms=5.0), 2.0)
+    assert applied == [] and calls == ["owner_gone"]
+    session.on_message(msgs.cmd("stop", "c"), 2.0)
+    assert calls == ["owner_gone", "stop"]
 
 
 # --- the state message ------------------------------------------------------------------------

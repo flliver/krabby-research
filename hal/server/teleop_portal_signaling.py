@@ -288,6 +288,8 @@ class _PageSession:
     def on_message(self, payload: dict[str, Any], arrival: float) -> None:
         kind = payload.get("type")
         if kind == "control":
+            if self._gone:
+                return  # a replaced session's frames in flight: they drive nothing
             self._commanders.liveness.frame(
                 self.owner, arrival, self._msgs.send_time(payload.get("sent_browser_ms"))
             )
