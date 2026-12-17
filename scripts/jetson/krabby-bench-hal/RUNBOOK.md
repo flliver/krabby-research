@@ -276,8 +276,11 @@ with these differences:
 - **The hold:** `krabby-locomotion` (the pre-v0.3 fleet container, `Requires=docker.service`) is
   disabled and held by the bench's drop-in. Docker runs here, so a viewer's start attempt reaches
   the hold and is skipped (7d); its image stays on disk for the rollback (7e).
-- **Stop:** `sudo -n systemctl stop krabby-bench-hal krabby-locomotion`, as on the bench. The old
-  one-unit line, `… stop krabby-locomotion`, stays in the sudoers file too.
+- **Stop:** `sudo -n systemctl stop krabby-bench-hal krabby-locomotion`, as on the bench, and since
+  B1 the only passwordless line here. Sitting A kept the old one-unit line, `… stop krabby-locomotion`;
+  it was removed at B1 (Nick, 2026-12-17, "Remove it at B1"; 7c). From B2 that command alone would
+  return 0 and leave `krabby-bench-hal` running, a silent non-stop for a session holding the old
+  `CLAUDE.md` text. Without the line, sudo refuses it, and the robot rules say to tell Nick at once.
 - **Board USB:** none, ever, on this Orin: a USB `ARM` takes drive from CAN, and the old image's
   Mega path opens `/dev/ttyACM0`. The STM boards enumerate as `0483:5740`. The three ToF sensors
   are FTDI `0403:6010` (`/dev/ttyUSB*`, `/dev/krabby-tof-*`); those are expected.
@@ -296,7 +299,7 @@ ls -la /tmp/krabby-stop /tmp/10-bench-hold.conf; sha256sum /tmp/krabby-stop /tmp
 ```
 
 `/tmp/krabby-stop` is 163 B, sha256 `595d18c52219876d4cdb592b3328373dfbc283767a679ffa360633ae2285b0ea`:
-both lines, so the old one-unit line stays (P0's bench command wrote one line; this file keeps two).
+both lines, so the old one-unit line stayed until B1 (P0's bench command wrote one line; this file kept two).
 `/tmp/10-bench-hold.conf` is 58 B, sha256 `f6b14a9b7bc5ab5d0d995625192c22cb2328e46637b6db1e635cfd584355e14a`,
 identical to the bench's installed drop-in.
 
@@ -308,7 +311,8 @@ ssh -t robot-orin 'set -e; printf "%s  %s\n" 595d18c52219876d4cdb592b3328373dfbc
 
 Pass (seen 14:29): `sudo -n -l` lists both `(root) NOPASSWD: /usr/bin/systemctl stop krabby-locomotion`
 and `(root) NOPASSWD: /usr/bin/systemctl stop krabby-bench-hal krabby-locomotion`; the file is
-163 B, root 0440; `DropInPaths` names the hold; no allow file.
+163 B, root 0440; `DropInPaths` names the hold; no allow file. (The one-unit line was removed later,
+at B1: 7c.)
 
 **A2 retire the container** (Nick, robot-affecting):
 
@@ -340,6 +344,7 @@ ssh robot-orin '
                         test -e /etc/krabby/locomotion-allowed && echo "ALLOW FILE PRESENT: stop" || echo "no allow file (held)"
   echo "== container";  docker ps -a --filter "name=^krabby\$" --format "{{.Names}} {{.Status}}"; echo "(end of list)"
   echo "== stop rule";  sudo -n -l | grep -F "/usr/bin/systemctl stop krabby"
+                        echo "one-unit lines: $(sudo -n -l | grep -cF "systemctl stop krabby-locomotion")"
   echo "== board usb";  ls /dev/ttyACM* 2>/dev/null || echo "no ttyACM"; lsusb -d 0483:5740 || echo "no STM board on USB"
   echo "== units";      systemctl is-active krabby-bench-hal krabby-bench-portal krabby-agent krabby-locomotion
                         systemctl is-enabled krabby-bench-hal krabby-bench-portal krabby-locomotion
@@ -353,7 +358,9 @@ Stop and tell Nick unless:
 - `DropInPaths` names `krabby-locomotion.service.d/10-bench-hold.conf`, and there's no allow file;
 - `krabby-locomotion` is `inactive` and `disabled`;
 - the container list is empty (no `krabby` container, running or exited);
-- the stop rule lists **both** `… stop krabby-locomotion` and `… stop krabby-bench-hal krabby-locomotion`;
+- the stop rule: **before B1**, both `… stop krabby-locomotion` and `… stop krabby-bench-hal krabby-locomotion`
+  (`one-unit lines: 1`); **from B1 on**, exactly the widened line and `one-unit lines: 0`. A one-unit
+  line after B1 is a stop;
 - there's no `/dev/ttyACM*` and no `0483:5740` device;
 - `can1` is DOWN (P1r runs `can0` only);
 - there's no local env file (7, "No local env file").
@@ -364,7 +371,28 @@ query. That is expected.
 
 ### 7c. Before the HAL's first start here (B2)
 
-On the desktop, `CLAUDE.md`'s stop command for this Orin must name `krabby-bench-hal` first (Nick's
+**At B1, the stop rule loses its one-unit line** (Nick, 2026-12-17, "Remove it at B1";
+robot-affecting: Nick types the `sudo`). It lands in the same step as his `CLAUDE.md` edit, before
+B2, while no HAL runs here. As A1 did: the robot session stages the file in `/tmp`, and Nick checks
+its hash, syntax-checks it, installs it and checks the whole sudoers tree again.
+
+```bash
+timeout 40 ssh -o BatchMode=yes robot-orin 'umask 022
+printf "krabigail ALL=(root) NOPASSWD: /usr/bin/systemctl stop krabby-bench-hal krabby-locomotion\n" > /tmp/krabby-stop
+ls -la /tmp/krabby-stop; sha256sum /tmp/krabby-stop; cat /tmp/krabby-stop'
+```
+
+Expect 90 B, sha256 `d65eec243d5ced98772323c9c6f49a5c8b9dd91e2715a1a10bbe804d59cbc1c5`. Then Nick:
+
+```bash
+ssh -t robot-orin 'set -e; printf "%s  %s\n" d65eec243d5ced98772323c9c6f49a5c8b9dd91e2715a1a10bbe804d59cbc1c5 /tmp/krabby-stop | sha256sum -c; sudo visudo -cf /tmp/krabby-stop; sudo install -o root -g root -m 0440 /tmp/krabby-stop /etc/sudoers.d/krabby-stop; sudo visudo -c; echo B1 stop rule done'
+```
+
+Pass: `sudo -n -l` lists `(root) NOPASSWD: /usr/bin/systemctl stop krabby-bench-hal krabby-locomotion`
+and no one-unit line (7b's `one-unit lines: 0`); `/etc/sudoers.d/krabby-stop` is 90 B, root 0440.
+If `visudo -cf` refuses the file, `set -e` stops before the install and the old file stays.
+
+**Then `CLAUDE.md`.** On the desktop, `CLAUDE.md`'s stop command for this Orin must name `krabby-bench-hal` (Nick's
 edit, at B1). Until it does, a session reading it would stop only `krabby-locomotion`, which leaves
 this HAL running. The whole file is checked, since the stop command appears both in "The rules" and
 in the robot's section: no one-unit stop command may be left anywhere, and the widened one must be
@@ -514,9 +542,12 @@ sudo systemctl enable krabby-locomotion                      # starts at the nex
   `locomotion.json` has no `stm` key. Leave `can0` and `can1` down.
 - Starting `krabby-locomotion` now is its own yes. Without the hold, the agent starts it at the next
   `nick-orin` viewer ping, so opening that page is a start.
-- **Nick reverts the `CLAUDE.md` edit** (the robot's stop line back to `sudo -n systemctl stop krabby-locomotion`,
-  and the robot section's HAL bullets back to the fleet container).
-- Left in place, harmless: the sudoers file (both lines), the unit files (disabled), `/etc/krabby/krabby-bench-hal.env`,
+- **Nick reverts the `CLAUDE.md` edit's HAL bullets** (the robot section back to the fleet container
+  as its HAL), **but keeps the widened stop command.** Since B1 the sudoers file holds only
+  `… stop krabby-bench-hal krabby-locomotion`, which also stops `krabby-locomotion` when the
+  container is the HAL again, so the one-unit line doesn't come back. A revert to the old one-unit
+  stop command would be refused by sudo here.
+- Left in place, harmless: the sudoers file (the widened line only), the unit files (disabled), `/etc/krabby/krabby-bench-hal.env`,
   `~/krabby-hal/`, and the ZED SDK on the host.
 
 To roll back to an earlier repo commit instead, deploy that commit by sections 2 to 4 with 7's differences.
