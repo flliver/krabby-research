@@ -81,13 +81,13 @@ const keydown = (key) => (docListeners.keydown || []).forEach((l) => l.fn({ key,
 
 function board(leg, over) {
   const joint = (n) => ({ joint_id: n, name: 'ABC'[n - 1], position: 1.5, hall: 533, duty: 0, current_ma: 120, fault: false, driver_fault: false, pot_stuck: false, calibrating: false, active: true, lower: false, upper: false, inhibited: false, board_cal_bit: false, homed_this_boot: 'unknown', age_s: 0.02, status_age_s: 0.03 });
-  return Object.assign({ leg_id: leg, present: true, bus: 'can0', stale: false, telemetry_age_s: 0.02, rebooted: false, reboots: 0, last_reboot_age_s: null, node_flags: { READY: true, NO_CONFIG: false, CMD_TIMEOUT: false, FAULT_LATCHED: false, SENSOR_ERROR: false, NODE_INVALID: false }, joints: [joint(1), joint(2), joint(3)] }, over || {});
+  return Object.assign({ leg_id: leg, present: true, bus: 'can0', stale: false, telemetry_age_s: 0.02, status_age_s: 0.03, rebooted: false, reboots: 0, last_reboot_age_s: null, node_flags: { READY: true, NO_CONFIG: false, CMD_TIMEOUT: false, FAULT_LATCHED: false, SENSOR_ERROR: false, NODE_INVALID: false }, joints: [joint(1), joint(2), joint(3)] }, over || {});
 }
 function state(over) {
   return Object.assign({
     type: 'state', v: 1, you: 'page:3', freshness_dropped: 0, log: { state: 'up' },
     owners: [{ owner: 'page:3', kind: 'page', info: {}, worst_gap_s: 0.04 }],
-    core: { mode: 'stopped', latch: { reason: 'HAL started', source: 'hal', age_s: 3 }, failed: null, routine: null, confirmed_off: { state: 'nothing_sent', boards: [] } },
+    core: { mode: 'stopped', latch: { reason: 'HAL started', source: 'start', age_s: 3 }, failed: null, routine: null, confirmed_off: { state: 'nothing_sent', boards: [] } },
     robot: { v: 1, stale_after_s: 0.15, boards: [board(1), board(2, { stale: true, telemetry_age_s: 1.4, node_flags: { READY: false, NO_CONFIG: false, CMD_TIMEOUT: true, FAULT_LATCHED: true, SENSOR_ERROR: false, NODE_INVALID: false }, rebooted: true, reboots: 1 })] },
   }, over || {});
 }
@@ -153,6 +153,7 @@ elements.ctlStartZeroHold.click();
 ok(sent.length === count + 1 && sent[sent.length - 1].limit_s === 900, '898 + 2 = 900 is allowed');
 ok(elements.applyCatalogStreams.disabled === true, 'Apply disabled while a routine_start waits for its ack');
 fire(callbacks.message, { type: 'ack', v: 1, id: sent[sent.length - 1].id, name: 'routine_start', ok: true, reason: null, warnings: [], seq: 11 });
+ok(elements.applyCatalogStreams.disabled === true, 'Apply stays locked between the start\'s ok ack and the next state');
 
 // 6. This page owns a routine: Apply disabled, then enabled again after.
 const running = state({ core: { mode: 'routine', latch: null, failed: null, routine: { name: 'zero_hold', args: { hold_s: 5 }, owner: 'page:3', time_left_s: 3.21, limit_s: 7 }, confirmed_off: { state: 'streaming', boards: [] } } });
@@ -207,5 +208,26 @@ const n = sent.length;
 fire(callbacks.open);
 ok(sent.length === n + 1 && sent[sent.length - 1].name === 'state' && sent[sent.length - 1].on === true, 'state asked again on the next channel');
 ok(new Set(sent.map((m) => m.id)).size === sent.length, 'every cmd id is unique');
+
+// 12. STATUS has its own age: fresh TELEMETRY with old STATUS still marks the board.
+fire(callbacks.message, state({ robot: { v: 1, stale_after_s: 0.15, boards: [board(1, { status_age_s: 30 })] } }));
+const b1 = elements.ctlGrid.children[1];
+ok(/STATUS STALE \(30\.00 s old\)/.test(b1.children[0].textContent), 'STATUS age shown: ' + b1.children[0].textContent);
+ok(b1.children[0].getAttribute('data-stale') === '1' && b1.children[1].getAttribute('data-stale') === '1', 'old STATUS marks the board and its joints');
+
+// 13. The state goes old while the channel is open: confirmed off is not shown as current.
+fire(callbacks.message, state({ core: { mode: 'stopped', latch: null, failed: null, routine: null, confirmed_off: { state: 'confirmed', boards: [] } } }));
+ok(/Confirmed off: CONFIRMED OFF/.test(text('ctlOff')), 'confirmed off while current');
+tick(700);
+ok(/UNKNOWN/.test(text('ctlOff')) && elements.ctlOff.getAttribute('data-kind') === 'bad', 'old state: confirmed off UNKNOWN: ' + text('ctlOff'));
+
+// 14. The channel closes after a confirmed-off state: nothing keeps reading as current.
+fire(callbacks.message, state({ core: { mode: 'stopped', latch: null, failed: null, routine: null, confirmed_off: { state: 'confirmed', boards: [] } } }));
+open = false;
+fire(callbacks.close);
+tick(30000);
+ok(!/CONFIRMED OFF/.test(text('ctlOff')) && !/stopped/.test(text('ctlMode')), 'closed: no old safety line: ' + text('ctlOff') + ' / ' + text('ctlMode'));
+ok(/no current state/.test(elements.ctlGrid.children[1].children[0].textContent), 'closed: grid rows marked not current');
+ok(/state is unknown/.test(text('ctlWarnings')), 'closed warning says the state is unknown');
 
 console.log('control_panel: ' + checks + ' checks ok');

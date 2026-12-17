@@ -205,7 +205,8 @@ def run_check(work: Path, local_lines: list[str] | None, env: dict[str, str] | N
     if local_lines is not None:
         local.write_text("\n".join(local_lines) + "\n")
     args.append(str(local))  # an absent file when local_lines is None
-    base = {"PATH": os.environ["PATH"], "KRABBY_BENCH_TELEOP_URL": "ws://127.0.0.1:9100/ws/robot"}
+    # What the unit always gives it: the committed env file's can0 and the teleop URL's default.
+    base = {"PATH": os.environ["PATH"], "KRABBY_BENCH_TELEOP_URL": "ws://127.0.0.1:9100/ws/robot", "KRABBY_CAN_INTERFACES": "can0"}
     base.update(env or {})
     return subprocess.run(args, cwd=work, env=base, capture_output=True, text=True, timeout=30)
 
@@ -225,6 +226,34 @@ def test_check_refuses_an_unknown_key(work: Path) -> None:
 def test_check_refuses_a_line_that_is_not_key_value_or_continues(work: Path) -> None:
     assert "not KEY=value" in refused(run_check(work, ["--stm-max-duty 1.0"]))
     assert "backslash" in refused(run_check(work, ["KRABBY_ALLOWED_ROUTINES=zero_hold\\"]))
+
+
+def test_check_refuses_a_carriage_return_anywhere_in_the_local_file(work: Path) -> None:
+    # systemd 255's env-file parser reads a bare CR as a line break, so each of these would load a
+    # second key that bash's read never sees (review round 1, finding 3).
+    local = work.parent / "local.env"
+    for raw in (
+        "KRABBY_CAN_INTERFACES=can0\rKRABBY_CAN_BRS=1\n",
+        "# note\rLD_PRELOAD=/tmp/x.so\n",
+        "KRABBY_CAN_INTERFACES=can0\r\n",
+    ):
+        local.write_bytes(raw.encode())
+        proc = subprocess.run(
+            ["bash", str(CHECK), "python3-not-reached", str(local)],
+            cwd=work,
+            env={"PATH": os.environ["PATH"], "KRABBY_BENCH_TELEOP_URL": "127.0.0.1", "KRABBY_CAN_INTERFACES": "can0"},
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        assert "carriage return" in refused(proc), raw
+
+
+def test_check_refuses_an_empty_can_interface_list(work: Path) -> None:
+    # A local "KRABBY_CAN_INTERFACES=" empties the committed can0: the HAL would fall back to its
+    # default can0,can1 while krabby-bench-can-up brings up can0 only (review round 1, finding 2).
+    out = refused(run_check(work, ["KRABBY_CAN_INTERFACES="], {"KRABBY_CAN_INTERFACES": ""}))
+    assert "KRABBY_CAN_INTERFACES is empty" in out
 
 
 def test_check_refuses_a_bad_control_core(work: Path) -> None:

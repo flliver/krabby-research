@@ -67,6 +67,7 @@
   var acks = []; // newest first
   var versionRefusal = null; // an ack's reason refusing the version
   var startPending = false; // a routine_start sent, no ack yet
+  var startAckedOk = false; // its ack said ok, and no state has arrived since: still locked
   var hiddenAt = null; // Date.now() when the tab was hidden while this page owned a routine
   var hiddenNote = null; // shown after the tab comes back
   var gridRows = {}; // leg id -> {head, joints: [cells]}
@@ -200,6 +201,8 @@
     }
     if (name === 'routine_start') {
       startPending = false;
+      // Until the next state shows the routine, ownsRoutine() can't see it: keep Apply locked.
+      startAckedOk = !!msg.ok;
     }
     if (!msg.ok && /unsupported version/i.test(msg.reason || '')) {
       versionRefusal = msg.reason;
@@ -215,6 +218,7 @@
   function onState(msg) {
     lastState = msg;
     lastStateAt = performance.now();
+    startAckedOk = false;
     render();
   }
 
@@ -239,6 +243,11 @@
   }
 
   function onClose() {
+    // The robot's state is unknown from here on: drop it, so no line (confirmed off above all)
+    // keeps showing the last peer's value as if current. The grid's rows go back to waiting.
+    lastState = null;
+    lastStateAt = null;
+    startAckedOk = false;
     if (stopAck && stopAck.kind === 'wait') {
       stopAck = { text: stopAck.text + ' The control channel closed before its ack arrived: it may not have reached the robot.', kind: 'bad' };
     }
@@ -297,7 +306,7 @@
       addWarning(
         list,
         'bad',
-        'Control channel not open: nothing sent here reaches the robot, STOP included. Commands are disabled except STOP, which says when it was not sent.'
+        'Control channel not open: nothing sent here reaches the robot, STOP included, and the robot\'s state is unknown (the lines below show nothing until it reopens). Commands are disabled except STOP, which says when it was not sent.'
       );
     } else {
       var since = lastStateAt !== null ? ageMs(lastStateAt) : ageMs(openedAt);
@@ -380,6 +389,11 @@
   }
 
   function renderStop() {
+    if (!(ctl && ctl.onMessage)) {
+      setText(els.stopAck, 'The control hooks are missing (teleop_session.js did not load first). STOP cannot be sent from this page.');
+      setKind(els.stopAck, 'bad');
+      return;
+    }
     if (stopAck && stopAck.kind === 'wait' && pending[stopAck.id] && performance.now() - stopAck.at > 1000) {
       setText(els.stopAck, stopAck.text + ' NO ACK after ' + fmt((performance.now() - stopAck.at) / 1000, 1) + ' s: do not rely on it; cut power if the robot moves.');
       setKind(els.stopAck, 'bad');
@@ -455,6 +469,12 @@
       return;
     }
     var st = c.confirmed_off.state;
+    var age = ageMs(lastStateAt);
+    if (age !== null && age > STATE_WINDOW_MS) {
+      setText(els.offLine, 'Confirmed off: UNKNOWN — the last state (' + (OFF_TEXT[st] || st) + ') is ' + fmt(age / 1000, 1) + ' s old');
+      setKind(els.offLine, 'bad');
+      return;
+    }
     setText(els.offLine, 'Confirmed off: ' + (OFF_TEXT[st] || st));
     setKind(els.offLine, st === 'confirmed' ? 'ok' : st === 'not_confirmed' ? 'bad' : st === 'streaming' || st === 'pending' ? 'warn' : 'idle');
   }
@@ -484,7 +504,7 @@
     if (els.start) els.start.disabled = !open || startPending;
     if (els.holdS) els.holdS.disabled = !open;
     // A second offer (the camera's Apply) ends a routine this page owns (decision 3).
-    var lock = ownsRoutine() || startPending;
+    var lock = ownsRoutine() || startPending || startAckedOk;
     if (els.apply) {
       if (els.apply.disabled !== lock) {
         els.apply.disabled = lock;
@@ -564,6 +584,18 @@
     var robot = lastState ? lastState.robot : null;
     if (!robot || !robot.boards) {
       setText(els.gridNote, lastState ? 'No robot state (the HAL has no STM board link).' : 'Waiting for the robot’s state…');
+      // Rows drawn from an earlier state are not current: blank them rather than keep old values.
+      Object.keys(gridRows).forEach(function (leg) {
+        var row = gridRows[leg];
+        setText(row.headCell, 'Board ' + leg + ' · no current state');
+        row.head.setAttribute('data-stale', '1');
+        row.joints.forEach(function (r) {
+          r.cells.forEach(function (cell, i) {
+            setText(cell, i === 0 ? cell.textContent : '—');
+          });
+          r.row.setAttribute('data-stale', '1');
+        });
+      });
       return;
     }
     setText(els.gridNote, 'Boards seen: ' + robot.boards.filter(function (b) { return b.present; }).length + ' of ' + robot.boards.length + '. Values older than ' + fmt(robot.stale_after_s, 2) + ' s are marked STALE.');
@@ -581,13 +613,21 @@
       if (board.stale) {
         parts.push('STALE (telemetry ' + (board.telemetry_age_s === null ? 'never seen' : fmt(board.telemetry_age_s, 2) + ' s old') + ')');
       }
+      // STATUS fields (the board's flags, current, driver fault, inhibited) have their own age
+      // (robot_state.py): fresh TELEMETRY says nothing about them.
+      var statusStale =
+        board.present && (board.status_age_s === null || board.status_age_s === undefined || board.status_age_s > robot.stale_after_s);
+      if (statusStale) {
+        parts.push('STATUS STALE (' + (board.status_age_s === null || board.status_age_s === undefined ? 'never seen' : fmt(board.status_age_s, 2) + ' s old') + '): flags and current not current');
+      }
+      var rowStale = board.stale || statusStale;
       var flags = flagText(board.node_flags, BOARD_FLAGS, BOARD_FAULT_FLAGS);
       parts.push('flags: ' + (flags.text || 'none'));
       if (board.rebooted) {
         parts.push('REBOOTED x' + board.reboots + (board.last_reboot_age_s !== null && board.last_reboot_age_s !== undefined ? ' (' + fmt(board.last_reboot_age_s, 1) + ' s ago)' : ''));
       }
       setText(row.headCell, parts.join(' · '));
-      row.head.setAttribute('data-stale', board.stale ? '1' : '0');
+      row.head.setAttribute('data-stale', rowStale ? '1' : '0');
       row.head.setAttribute('data-fault', flags.fault || board.rebooted || !board.present ? '1' : '0');
       (board.joints || []).forEach(function (joint, idx) {
         var r = row.joints[idx];
@@ -607,7 +647,7 @@
         values.forEach(function (v, i) {
           setText(r.cells[i], v);
         });
-        r.row.setAttribute('data-stale', board.stale ? '1' : '0');
+        r.row.setAttribute('data-stale', rowStale ? '1' : '0');
         r.row.setAttribute('data-fault', jf.fault ? '1' : '0');
       });
     });
@@ -625,6 +665,13 @@
   }
 
   // ---- wiring ----
+  // STOP, the cut-power box and the warnings live in this panel, so it stays open.
+  if ('open' in root) {
+    root.open = true;
+    root.addEventListener('toggle', function () {
+      if (!root.open) root.open = true;
+    });
+  }
   if (els.stop) {
     els.stop.addEventListener('click', function () {
       doStop('button');
