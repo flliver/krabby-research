@@ -251,6 +251,13 @@ with these differences:
   `User=krabigail` and `/home/krabigail/` (nothing else changes), installs `robot-orin.env` as
   `/etc/krabby/krabby-bench-hal.env`, and enables both units; it starts neither. It prints each
   installed unit's sha256 beside the rendered copy's and the repo copy's.
+- **Hash compares (3.4, 4):** the installed unit files are the rendered ones, so they never match
+  the repo copies' sha256. Compare them against `install.sh`'s own table, which prints the rendered
+  copy's hash, or render by hand:
+  `sed -e 's#^User=nicks-bench-orin$#User=krabigail#' -e 's#/home/nicks-bench-orin/#/home/krabigail/#g' krabby-bench-hal.service | sha256sum`.
+- **Rollback:** 7e replaces section 5 (there is no `~/v03merge` here). No commit before P1r's can
+  be deployed here: its `install.sh` ignores the Orin's name and installs the bench's user and env
+  file (the start then fails, safely, as there's no such user).
 - **Env file:** `robot-orin.env`, wherever sections 2 to 4 say `bench-orin.env` (2e's smoke and
   check, 3.4's compare, 4's record). It sets `can0`, BRS off, `PYTHONPATH` in krabigail's checkout,
   and `KRABBY_BENCH_TELEOP_URL=ws://127.0.0.1:9100/ws/robot`.
@@ -354,14 +361,19 @@ query. That is expected.
 
 ### 7c. Before the HAL's first start here (B2)
 
-On the desktop, `CLAUDE.md`'s robot stop line must name `krabby-bench-hal` first (Nick's edit, at
-B1). Until it does, a session reading it would stop only `krabby-locomotion`, which leaves this HAL
-running:
+On the desktop, `CLAUDE.md`'s stop command for this Orin must name `krabby-bench-hal` first (Nick's
+edit, at B1). Until it does, a session reading it would stop only `krabby-locomotion`, which leaves
+this HAL running. The whole file is checked, since the stop command appears both in "The rules" and
+in the robot's section: no one-unit stop command may be left anywhere, and the widened one must be
+there (the widened string doesn't contain the one-unit string):
 
 ```bash
-awk '/^## The robot.s Orin/{f=1; next} /^## /{f=0} f' ~/krabby/CLAUDE.md | grep -F 'sudo -n systemctl stop krabby-bench-hal krabby-locomotion' \
-  || echo "CLAUDE.md's robot section doesn't give the widened stop command: stop"
+grep -nF 'systemctl stop krabby-locomotion' ~/krabby/CLAUDE.md && echo "a one-unit stop command is still there: stop"
+grep -qF 'sudo -n systemctl stop krabby-bench-hal krabby-locomotion' ~/krabby/CLAUDE.md || echo "no widened stop command: stop"
 ```
+
+Pass: neither line prints `stop`. A line that quotes the old one-unit sudoers rule in full also
+trips the first check (a false stop, which is safe): word it without the full command.
 
 Then, with 7b passing, the start is the bench's (3.5), local portal first:
 
@@ -382,7 +394,7 @@ ssh robot-orin '
 Pass: `setting KRABBY_BENCH_TELEOP_URL=ws://127.0.0.1:9100/ws/robot`, and the HAL's python holds a
 connection to `127.0.0.1:9100` and none to `:9000` (the shim).
 
-### 7d. G3: the stop test, then the hold probe
+### 7d. G3: the stop test, then the hold probe (robot-affecting: Nick's yes, Nick at the robot)
 
 **The stop test** is P1's G3 on the local page (P1r's plan, G3): the page at `localhost:9100`
 through the tunnel, override on and no leg selected, so the stream is all zero; a listen-only
