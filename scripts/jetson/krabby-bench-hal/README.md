@@ -5,6 +5,12 @@ v0.3 STM boards over CAN, with the ZED 2i on USB. It replaces the hand-patched `
 copy: the Orin runs a clean checkout of a pushed commit, and the unit refuses to start on
 anything else.
 
+Since P1r the robot's Orin (`krabigail`, `robot-orin`) runs the same unit, check and venv recipe,
+rendered for its user by `install.sh robot-orin`, with its own committed env file
+(`robot-orin.env`). The unit files' comments and `Description=` still say "bench Orin"; only the
+`User=` line and the `/home/…/` paths differ there. [RUNBOOK.md](RUNBOOK.md) section 7 has what
+differs on that Orin.
+
 **Not to be confused with** `bench/systemd/krabby-bench.*` or `krabby-bench install` (the
 bench harness package), or the fleet's `krabby-locomotion` container. Nothing on `main`
 installs, enables or starts this unit: no CI job, no `krabby install`/`enroll`, no watchdog.
@@ -20,13 +26,14 @@ rules in `~/krabby/CLAUDE.md`.
 | `krabby-bench-portal.service` | `/etc/systemd/system/krabby-bench-portal.service` | The local portal (the teleop page with P2's control panels): `python -m teleop.portal.main --host 127.0.0.1 --port 9100`, loopback only, as the same user from the same checkout and venv, with the same commit check. No ordering against the HAL unit. Reach it from the desktop through `ssh -L 9100:127.0.0.1:9100 bench-orin` |
 | `krabby-bench-hal.local.env.example` | not installed (the real file is `/etc/krabby/krabby-bench-hal.local.env`) | A commented example of the optional local env file Nick writes with sudo: the control core on or off, the portal URL, the run-log folder, the socket path, the routine allow-list, the CAN interfaces and the calibration file. Only those seven names are read, and `krabby-bench-hal-check` refuses any other key. Absent file: the HAL runs as P1 left it |
 | `bench-orin.env` | `/etc/krabby/krabby-bench-hal.env` | `KRABBY_CAN_INTERFACES=can0`, `KRABBY_CAN_BRS=0`, `PYTHONPATH` = the checkout. Stays `can0`: the local env file's `KRABBY_CAN_INTERFACES` overrides it, so `can1` goes in only once the second board is wired |
+| `robot-orin.env` | `/etc/krabby/krabby-bench-hal.env` on the robot's Orin (`install.sh robot-orin`) | `can0`, `KRABBY_CAN_BRS=0`, `PYTHONPATH` = krabigail's checkout, and `KRABBY_BENCH_TELEOP_URL=ws://127.0.0.1:9100/ws/robot`: the local portal, never the fleet shim (P1r decision 10) |
 | `krabby-bench-can-up` | `/usr/local/sbin/krabby-bench-can-up` | Root `ExecStartPre=+`: brings up each interface in `KRABBY_CAN_INTERFACES` at 1M/5M FD |
 | `krabby-bench-hal-check` | `/usr/local/sbin/krabby-bench-hal-check` | `ExecStartPre` (both units), as the HAL user. First the local settings: refuses a local env file with a key outside the seven names or any carriage return, a bad `KRABBY_BENCH_CONTROL_CORE` or teleop URL, a `KRABBY_CAN_INTERFACES` that isn't a list of `can<N>` names, or a run-log folder, socket or calibration file inside the checkout; logs the file's sha256 and each of the seven settings. Then refuses a dirty tree, a non-checkout, or a venv not built from the commit's lock; logs the commit, the env, the venv and where the packages resolve |
-| `install.sh` | run with sudo | Installs the five files above root-owned (never a local env file), `daemon-reload`, `enable` both units; starts neither |
+| `install.sh` | run with sudo | `install.sh [bench-orin|robot-orin]` (default `bench-orin`). Installs the five files above root-owned (never a local env file), `daemon-reload`, `enable` both units; starts neither. `bench-orin` installs the unit files byte-identical to the repo; `robot-orin` renders them with `User=krabigail` and `/home/krabigail/` and changes nothing else, and installs `robot-orin.env` |
 | `requirements.lock` | — | The HAL venv, exactly: the pre-repo venv's freeze, the crypto pins, `pyzed` by URL and sha256 |
 | `build-venv.sh` | run as the HAL user | Builds `~/krabby-hal/venvs/<lock sha12>` from the lock, checks its freeze and runs `pip check` |
 | `import_smoke.py` | run at staging | Imports the portal path, the `--stm` path (with its DBC) and `pyzed` under the unit's environment, in a scratch worktree; opens no CAN socket or camera |
-| `RUNBOOK.md` | — | How a pushed commit gets onto the bench Orin: preflight, stage, deploy, record, roll back |
+| `RUNBOOK.md` | — | How a pushed commit gets onto the bench Orin: preflight, stage, deploy, record, roll back. Section 7: the robot's Orin (its differences, sitting A as run, its preflight, G3's hold probe, its rollback) |
 
 The root-run scripts are installed root-owned and never run from the checkout, which the HAL's
 user can write.
