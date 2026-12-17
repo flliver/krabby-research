@@ -2,9 +2,24 @@
 # Commit check for krabby-bench-hal, run as the HAL user from the unit's ExecStartPre in the
 # unit's WorkingDirectory (the checkout). Installed root-owned in /usr/local/sbin by install.sh.
 #
-#   krabby-bench-hal-check <python>     # <python>: the interpreter ExecStart runs
+#   krabby-bench-hal-check <python> [local-env-path]
+#     <python>: the interpreter ExecStart runs. The unit passes only that; a test may pass another
+#     path for the local env file (default /etc/krabby/krabby-bench-hal.local.env).
 #
-# Refuses (exit 1, so the HAL doesn't start) unless:
+# The local-settings section runs first, before the git checks. It refuses (exit 1) unless:
+#   - the local env file, if it exists, holds only KEY=value lines (blank lines and # or ; comments
+#     aside) whose KEY is one of the six named settings: KRABBY_BENCH_CONTROL_CORE,
+#     KRABBY_BENCH_TELEOP_URL, KRABBY_RUN_LOG_DIR, KRABBY_CONTROL_SOCKET, KRABBY_ALLOWED_ROUTINES,
+#     KRABBY_CAN_INTERFACES (systemd would load any key, so the check enforces the list);
+#   - in the environment the unit gave it (what the HAL gets): KRABBY_BENCH_CONTROL_CORE is empty
+#     or exactly --control-core; KRABBY_BENCH_TELEOP_URL is non-empty, doesn't start with "-" and
+#     holds no whitespace; KRABBY_RUN_LOG_DIR and KRABBY_CONTROL_SOCKET are not inside the checkout
+#     (a log in the checkout dirties it, and the next start would refuse, too late);
+#     KRABBY_CAN_INTERFACES is a comma-separated list of can<N> names, none empty; and the local
+#     file holds no carriage return.
+# It logs the local file (present or absent, and its sha256) and each of the six settings.
+#
+# Then it refuses (exit 1, so the HAL doesn't start) unless:
 #   - the working directory is the top level of a git checkout;
 #   - `git status --porcelain` is empty (untracked files count; ignored ones such as __pycache__ don't);
 #   - <python>'s venv was built by build-venv.sh from this commit's requirements.lock (its
@@ -14,10 +29,62 @@
 # It logs the commit, the env the unit got (KRABBY_CAN_INTERFACES, KRABBY_CAN_BRS, PYTHONPATH)
 # and where <python> and the packages resolve, so the journal names what ran.
 set -u
-PY=${1:?usage: krabby-bench-hal-check <python>}
+PY=${1:?usage: krabby-bench-hal-check <python> [local-env-path]}
+LOCAL_ENV=${2:-/etc/krabby/krabby-bench-hal.local.env}
 fail() { echo "krabby-bench-hal-check: REFUSED: $*"; exit 1; }
 
 WD=$(pwd -P)
+
+# --- local settings (before the git checks) ---
+SETTINGS="KRABBY_BENCH_CONTROL_CORE KRABBY_BENCH_TELEOP_URL KRABBY_RUN_LOG_DIR KRABBY_CONTROL_SOCKET KRABBY_ALLOWED_ROUTINES KRABBY_CAN_INTERFACES"
+if [ -e "$LOCAL_ENV" ]; then
+    [ -f "$LOCAL_ENV" ] && [ -r "$LOCAL_ENV" ] || fail "$LOCAL_ENV exists but is not a readable file"
+    # systemd reads a bare carriage return as a line break and bash's read doesn't, so a CR could
+    # hide a second key from the loop below: refuse any CR at all.
+    if LC_ALL=C grep -q $'\r' "$LOCAL_ENV"; then fail "$LOCAL_ENV holds a carriage return (CR or CRLF line ends); write it with plain LF lines"; fi
+    n=0
+    while IFS= read -r line || [ -n "$line" ]; do
+        n=$((n + 1))
+        trimmed=${line#"${line%%[![:space:]]*}"}
+        case $trimmed in "" | "#"* | ";"*) continue ;; esac
+        case $trimmed in *\\) fail "$LOCAL_ENV line $n ends in a backslash (a continuation): $trimmed" ;; esac
+        key=${trimmed%%=*}
+        [ "$key" != "$trimmed" ] || fail "$LOCAL_ENV line $n is not KEY=value: $trimmed"
+        case " $SETTINGS " in
+            *" $key "*) ;;
+            *) fail "$LOCAL_ENV line $n: key '$key' is not one of the named settings ($SETTINGS)" ;;
+        esac
+    done < "$LOCAL_ENV"
+    echo "krabby-bench-hal-check: local env $LOCAL_ENV present, sha256 $(sha256sum "$LOCAL_ENV" | cut -c1-64)"
+else
+    echo "krabby-bench-hal-check: local env $LOCAL_ENV absent (the HAL runs as P1 left it)"
+fi
+CORE=${KRABBY_BENCH_CONTROL_CORE-}
+[ -z "$CORE" ] || [ "$CORE" = "--control-core" ] || fail "KRABBY_BENCH_CONTROL_CORE must be empty or exactly --control-core, not '$CORE'"
+URL=${KRABBY_BENCH_TELEOP_URL-}
+[ -n "$URL" ] || fail "KRABBY_BENCH_TELEOP_URL is empty or unset"
+case $URL in -*) fail "KRABBY_BENCH_TELEOP_URL starts with '-': $URL" ;; esac
+[[ "$URL" =~ [[:space:]] ]] && fail "KRABBY_BENCH_TELEOP_URL holds whitespace: '$URL'"
+# The committed env file sets can0, so an empty value can only come from the local file, and the HAL
+# would then fall back to can0,can1 while krabby-bench-can-up brings up only the committed can0.
+[ -n "${KRABBY_CAN_INTERFACES-}" ] || fail "KRABBY_CAN_INTERFACES is empty or unset (the HAL would send on its default can0,can1)"
+# Every entry a can<N>, as krabby-bench-can-up brings up: "," or " " would also leave the HAL on its
+# default while can-up's loop brings up nothing.
+IFS=, read -r -a CAN_LIST <<< "$KRABBY_CAN_INTERFACES"
+[ "${#CAN_LIST[@]}" -gt 0 ] || fail "KRABBY_CAN_INTERFACES='$KRABBY_CAN_INTERFACES' names no interface"
+for IF in "${CAN_LIST[@]}"; do
+    [[ "$IF" =~ ^can[0-9]+$ ]] || fail "KRABBY_CAN_INTERFACES='$KRABBY_CAN_INTERFACES': '$IF' is not a can<N> interface"
+done
+for name in KRABBY_RUN_LOG_DIR KRABBY_CONTROL_SOCKET; do
+    val=${!name-}
+    [ -n "$val" ] || continue
+    abs=$(realpath -m -- "$val") || fail "$name: cannot resolve '$val'"
+    case $abs in "$WD" | "$WD"/*) fail "$name=$val is inside the checkout $WD (a log or socket there dirties it)" ;; esac
+done
+for name in $SETTINGS; do
+    echo "krabby-bench-hal-check: setting $name=${!name-<unset>}"
+done
+
 TOP=$(git -C "$WD" rev-parse --show-toplevel 2>/dev/null) || fail "$WD is not a git checkout"
 [ "$(cd "$TOP" && pwd -P)" = "$WD" ] || fail "$WD is not the checkout's top level ($TOP)"
 COMMIT=$(git -C "$WD" rev-parse --verify HEAD 2>/dev/null) || fail "$WD has no commit checked out"

@@ -263,15 +263,65 @@
     scheduleTelemetryStaleCheck();
   }
 
+  /**
+   * P2's control hooks for the local page's panels (control_panel.js). ``sendCmd`` sends one JSON
+   * ``cmd`` on the open ``krabby-control-v1`` channel (false, and nothing sent, if it isn't open);
+   * the callbacks get ``ack`` and ``state`` messages from ``krabby-telemetry-v1`` and hear the
+   * control channel open and close (a new channel on each offer). Nothing else here uses them.
+   */
+  var controlMessageCallbacks = [];
+  var controlOpenCallbacks = [];
+  var controlCloseCallbacks = [];
+  var controlChannelNotifiedOpen = false;
+
+  function runControlCallbacks(list, arg) {
+    list.slice().forEach(function (fn) {
+      try {
+        fn(arg);
+      } catch (e) {
+        if (window.console) console.error('krabby control callback failed', e);
+      }
+    });
+  }
+
+  function notifyControlClosed() {
+    if (!controlChannelNotifiedOpen) return;
+    controlChannelNotifiedOpen = false;
+    runControlCallbacks(controlCloseCallbacks);
+  }
+
+  window.KrabbyTeleopControl = {
+    sendCmd: function (msg) {
+      if (!controlDc || controlDc.readyState !== 'open') return false;
+      try {
+        controlDc.send(JSON.stringify(msg));
+        return true;
+      } catch (e) {
+        return false;
+      }
+    },
+    isOpen: function () {
+      return !!(controlDc && controlDc.readyState === 'open');
+    },
+    onMessage: function (fn) { controlMessageCallbacks.push(fn); },
+    onOpen: function (fn) { controlOpenCallbacks.push(fn); },
+    onClose: function (fn) { controlCloseCallbacks.push(fn); }
+  };
+
   function attachTelemetryChannel(dc) {
     if (!dc || dc.label !== 'krabby-telemetry-v1') {
       return;
     }
     telemetryDc = dc;
     dc.onmessage = function (ev) {
+      var msg;
       try {
-        updateCockpitHud(JSON.parse(ev.data));
+        msg = JSON.parse(ev.data);
+        updateCockpitHud(msg);
       } catch (e) {}
+      if (msg && (msg.type === 'ack' || msg.type === 'state')) {
+        runControlCallbacks(controlMessageCallbacks, msg);
+      }
     };
     dc.onclose = function () {
       if (telemetryDc === dc) {
@@ -856,6 +906,7 @@
       pc = null;
     }
     stopGamepadLoop();
+    notifyControlClosed();
     controlDc = null;
     telemetryDc = null;
     resetCockpitHud();
@@ -871,12 +922,20 @@
       attachTelemetryChannel(ev.channel);
     };
     controlDc = pc.createDataChannel('krabby-control-v1', { ordered: true });
+    var thisControlDc = controlDc;
     controlDc.onopen = function () {
       startGamepadLoop();
       updateLiveConnectionStatus();
+      if (controlDc === thisControlDc) {
+        controlChannelNotifiedOpen = true;
+        runControlCallbacks(controlOpenCallbacks);
+      }
     };
     controlDc.onclose = function () {
       stopGamepadLoop();
+      if (controlDc === thisControlDc) {
+        notifyControlClosed();
+      }
     };
     pc.addEventListener('connectionstatechange', updateDebug);
     pc.addEventListener('iceconnectionstatechange', updateDebug);

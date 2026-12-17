@@ -1101,6 +1101,159 @@
       border-top: 1px solid var(--border);
       padding-top: 0.5rem;
     }
+
+    /* P2 control panel (control_panel.js) */
+    #controlPanel .ctl-warning {
+      margin: 0.5rem 0 0;
+      padding: 0.5rem 0.65rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.8rem;
+      font-weight: 600;
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      background: rgba(251, 191, 36, 0.12);
+      color: #fde68a;
+    }
+    #controlPanel .ctl-warning[data-kind="bad"] {
+      border-color: rgba(248, 113, 113, 0.6);
+      background: rgba(248, 113, 113, 0.14);
+      color: #fecaca;
+    }
+    #controlPanel .ctl-cutpower {
+      margin: 0.75rem 0 0;
+      padding: 0.9rem 0.9rem;
+      border-radius: var(--radius-sm);
+      border: 3px solid #fff;
+      background: #b91c1c;
+      color: #fff;
+      text-align: center;
+    }
+    #controlPanel .ctl-cutpower[hidden] {
+      display: none;
+    }
+    #controlPanel .ctl-cutpower-head {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+    #controlPanel .ctl-cutpower-line {
+      margin: 0.35rem 0 0;
+      font-size: 0.85rem;
+    }
+    #controlPanel button.ctl-stop {
+      display: block;
+      width: 100%;
+      margin-top: 0.85rem;
+      padding: 1rem;
+      border: 3px solid #fecaca;
+      border-radius: var(--radius-sm);
+      background: #dc2626;
+      color: #fff;
+      font: inherit;
+      font-size: 1.4rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+    }
+    #controlPanel button.ctl-stop:hover {
+      background: #ef4444;
+    }
+    #controlPanel [data-kind="ok"] { color: var(--success); }
+    #controlPanel [data-kind="warn"] { color: var(--warning); }
+    #controlPanel [data-kind="bad"] { color: var(--danger); }
+    #controlPanel .ctl-lines p {
+      margin: 0.15rem 0;
+      font-size: 0.8125rem;
+      overflow-wrap: anywhere;
+    }
+    #controlPanel .ctl-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+      margin-top: 0.75rem;
+    }
+    #controlPanel .ctl-actions button {
+      padding: 0.45rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-elevated);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.8125rem;
+      cursor: pointer;
+    }
+    #controlPanel .ctl-actions button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    #controlPanel .ctl-actions input {
+      width: 5rem;
+      padding: 0.35rem 0.4rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-deep);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.8125rem;
+    }
+    #controlPanel ul.ctl-acks {
+      list-style: none;
+      margin: 0.5rem 0 0;
+      padding: 0;
+      font-family: var(--mono);
+      font-size: 0.7rem;
+    }
+    #controlPanel ul.ctl-acks li {
+      padding: 0.1rem 0;
+      overflow-wrap: anywhere;
+    }
+    #controlPanel .ctl-grid-wrap {
+      margin-top: 0.75rem;
+      overflow-x: auto;
+    }
+    #controlPanel table.ctl-grid {
+      border-collapse: collapse;
+      width: 100%;
+      font-family: var(--mono);
+      font-size: 0.66rem;
+    }
+    #controlPanel table.ctl-grid th,
+    #controlPanel table.ctl-grid td {
+      padding: 0.1rem 0.3rem;
+      text-align: right;
+      white-space: nowrap;
+      border-bottom: 1px solid var(--border);
+    }
+    #controlPanel table.ctl-grid th:first-child,
+    #controlPanel table.ctl-grid td:first-child {
+      text-align: left;
+    }
+    #controlPanel table.ctl-grid th:nth-child(6),
+    #controlPanel table.ctl-grid td:nth-child(6) {
+      text-align: left;
+    }
+    #controlPanel table.ctl-grid tr.ctl-board-head td {
+      text-align: left;
+      padding-top: 0.4rem;
+      font-weight: 700;
+      color: var(--text);
+      background: rgba(0, 0, 0, 0.18);
+      white-space: normal;
+    }
+    #controlPanel table.ctl-grid [data-stale="1"] {
+      opacity: 0.55;
+      text-decoration: line-through;
+      text-decoration-color: rgba(248, 113, 113, 0.5);
+    }
+    #controlPanel table.ctl-grid tr.ctl-board-head[data-stale="1"] {
+      text-decoration: none;
+      color: var(--warning);
+    }
+    #controlPanel table.ctl-grid [data-fault="1"] {
+      color: var(--danger);
+      font-weight: 700;
+    }
   </style>
 </head>
 <body data-teleop-phase="idle">
@@ -1217,6 +1370,38 @@
       </div>
 
       <aside class="sidebar">
+        <details class="panel" id="controlPanel" open>
+          <summary>Robot control (stays open)</summary>
+          <div class="panel-inner">
+            <div id="ctlWarnings" aria-live="polite"></div>
+            <div class="ctl-cutpower" id="ctlCutPower" role="alert" hidden></div>
+            <button type="button" class="ctl-stop" id="ctlStop">STOP (Esc)</button>
+            <p class="hint" id="ctlStopAck" role="status" aria-live="assertive" style="margin: 0.5rem 0 0;"></p>
+            <div class="ctl-lines" style="margin-top: 0.6rem;">
+              <p id="ctlYou"></p>
+              <p id="ctlMode"></p>
+              <p id="ctlOwner"></p>
+              <p id="ctlRoutine"></p>
+              <p id="ctlLatch"></p>
+              <p id="ctlOff" role="status"></p>
+              <p id="ctlOwners" class="hint"></p>
+            </div>
+            <div class="ctl-actions">
+              <button type="button" id="ctlRelease" disabled>Release</button>
+              <label for="ctlHoldS" class="hint" style="margin: 0;">Zero-hold</label>
+              <input type="number" id="ctlHoldS" value="5" min="0.5" max="898" step="0.5" disabled aria-label="Zero-hold seconds" />
+              <span class="hint" style="margin: 0;">s</span>
+              <button type="button" id="ctlStartZeroHold" disabled>Start zero-hold</button>
+            </div>
+            <p class="hint" id="ctlLocalNote" style="margin: 0.4rem 0 0;"></p>
+            <ul class="ctl-acks" id="ctlAcks" aria-label="Command acknowledgements"></ul>
+            <p class="hint" id="ctlGridNote" style="margin: 0.75rem 0 0;"></p>
+            <div class="ctl-grid-wrap">
+              <table class="ctl-grid" id="ctlGrid" aria-label="Board and joint status"></table>
+            </div>
+          </div>
+        </details>
+
         <details class="panel" id="sensorSelectionPanel">
           <summary>Camera &amp; sensors</summary>
           <div class="panel-inner">
@@ -1304,5 +1489,6 @@
   </div>
   <script>window.TELEOP_WS_PATH = '/ws/browser';</script>
   <script src="/static/teleop_session.js"></script>
+  <script src="/static/control_panel.js"></script>
 </body>
 </html>

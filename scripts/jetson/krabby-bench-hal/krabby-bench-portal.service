@@ -1,0 +1,33 @@
+# Bench Orin (nicks-bench-orin) local portal: the page the HAL's local teleop and P2's control
+# panels are used from. Repo copy: scripts/jetson/krabby-bench-hal/ (README.md, RUNBOOK.md).
+# Installed by install.sh, which you run with sudo; nothing on main installs, enables or starts it.
+#
+# It listens on 127.0.0.1:9100 only. From the desktop you reach it through an ssh tunnel
+# (ssh -L 9100:127.0.0.1:9100 bench-orin, then http://localhost:9100). The HAL reaches it with
+# KRABBY_BENCH_TELEOP_URL=ws://127.0.0.1:9100/ws/robot in the local env file; the HAL's portal
+# client retries on its own, so there is no ordering or dependency on krabby-bench-hal.service.
+#
+# Same user, checkout and venv as the HAL unit, and the same commit check (the page served is a
+# named, clean commit too). The check reads the same env files as the HAL unit, so a bad local
+# env file refuses here as well; the portal itself uses only PYTHONPATH from them.
+[Unit]
+Description=Krabby bench local portal (127.0.0.1:9100, teleop page for krabby-bench-hal) - bench Orin only
+After=network-online.target
+
+[Service]
+Type=simple
+User=nicks-bench-orin
+EnvironmentFile=/etc/krabby/krabby-bench-hal.env
+EnvironmentFile=-/etc/krabby/krabby-bench-hal.local.env
+Environment=PYTHONUNBUFFERED=1
+# The check's defaults, as in the HAL unit (an EnvironmentFile overrides them).
+Environment=KRABBY_BENCH_TELEOP_URL=127.0.0.1
+Environment=KRABBY_BENCH_CONTROL_CORE=
+WorkingDirectory=/home/nicks-bench-orin/krabby-hal/krabby-research
+ExecStartPre=/usr/local/sbin/krabby-bench-hal-check /home/nicks-bench-orin/krabby-hal/venv/bin/python
+ExecStart=/home/nicks-bench-orin/krabby-hal/venv/bin/python -u -m teleop.portal.main --host 127.0.0.1 --port 9100
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

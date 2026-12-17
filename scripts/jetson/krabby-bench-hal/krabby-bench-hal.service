@@ -6,6 +6,18 @@
 # Kept as the pre-repo unit had it, so the stop test checks the same stop path: the name (the
 # sudoers stop rule names it), User, Restart=always, RestartSec=5, Conflicts, After/Wants, and the
 # default KillMode (control-group) and TimeoutStopSec (90 s).
+#
+# P2 (B6) adds the local env file and a runtime directory. /etc/krabby/krabby-bench-hal.local.env
+# is optional: Nick writes it with sudo (krabby-bench-hal.local.env.example), and the unit reads
+# only named settings from it. systemd loads any key a file holds, so krabby-bench-hal-check
+# refuses a key that isn't one of the six names below. Without the file the HAL runs as P1 left
+# it: the fleet shim's address, no control core, the committed env file's CAN interfaces.
+#   KRABBY_BENCH_TELEOP_URL   --teleop-ip (default 127.0.0.1; the local portal is ws://127.0.0.1:9100/ws/robot)
+#   KRABBY_BENCH_CONTROL_CORE empty, or exactly --control-core
+#   KRABBY_RUN_LOG_DIR, KRABBY_CONTROL_SOCKET, KRABBY_ALLOWED_ROUTINES, KRABBY_CAN_INTERFACES:
+#                             read by the HAL itself, no command-line part
+# The fixed arguments come last, so even a smuggled --stm-max-duty would lose (argparse keeps the
+# last), and the check refuses any other value anyway. The duty cap stays 0.3 in this file.
 [Unit]
 Description=Krabby bench HAL (repo unit: portal teleop, STM CAN, duty scale 0.3) - bench Orin only
 After=network-online.target krabby-agent.service
@@ -16,7 +28,16 @@ Conflicts=krabby-locomotion.service
 Type=simple
 User=nicks-bench-orin
 EnvironmentFile=/etc/krabby/krabby-bench-hal.env
+# Optional (the "-"), and read after the committed file, so its KRABBY_CAN_INTERFACES wins.
+EnvironmentFile=-/etc/krabby/krabby-bench-hal.local.env
 Environment=PYTHONUNBUFFERED=1
+# Defaults for the two settings that reach the command line; an EnvironmentFile overrides them.
+Environment=KRABBY_BENCH_TELEOP_URL=127.0.0.1
+Environment=KRABBY_BENCH_CONTROL_CORE=
+# /run/krabby-bench-hal/, owned by the HAL user: the control socket (B5's tool defaults to
+# /run/krabby-bench-hal/control.sock).
+RuntimeDirectory=krabby-bench-hal
+RuntimeDirectoryMode=0700
 # The checkout, never ~/v03merge: `python -m` puts the working directory first on sys.path.
 WorkingDirectory=/home/nicks-bench-orin/krabby-hal/krabby-research
 # Named-commit rule at every start, reboots included: refuses a dirty tree or a non-checkout,
@@ -24,7 +45,7 @@ WorkingDirectory=/home/nicks-bench-orin/krabby-hal/krabby-research
 ExecStartPre=/usr/local/sbin/krabby-bench-hal-check /home/nicks-bench-orin/krabby-hal/venv/bin/python
 # Root-owned copy, never run from the user-writable checkout.
 ExecStartPre=+/usr/local/sbin/krabby-bench-can-up
-ExecStart=/home/nicks-bench-orin/krabby-hal/venv/bin/python -u -m hal.server.jetson.main --control-source portal --teleop-ip 127.0.0.1 --stm --stm-max-duty 0.3
+ExecStart=/home/nicks-bench-orin/krabby-hal/venv/bin/python -u -m hal.server.jetson.main --control-source portal --teleop-ip ${KRABBY_BENCH_TELEOP_URL} $KRABBY_BENCH_CONTROL_CORE --stm --stm-max-duty 0.3
 Restart=always
 RestartSec=5
 
