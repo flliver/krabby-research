@@ -424,7 +424,8 @@ def test_gone_reports_to_the_bus_owner_with_its_stamp():
 
 def test_a_gone_owners_commands_are_refused_but_the_stops():
     """What a session had in flight when it was reported gone starts nothing (nothing would
-    watch it); a STOP or routine_stop it sent still stops, since either can only end things."""
+    watch it); a STOP or routine_stop it sent is passed on (the bus owner takes a routine_stop
+    only from the routine's owner, whose routine owner_gone has already ended)."""
     bus = FakeOwner()
     c = Commanders(bus)
     owner = c.open("page")

@@ -145,7 +145,11 @@ def test_robot_units_name_the_robot_checkout_and_venv(tmp_path: Path) -> None:
     assert "\nWorkingDirectory=/home/krabigail/krabby-hal/krabby-research\n" in hal
     assert "\nExecStartPre=/usr/local/sbin/krabby-bench-hal-check /home/krabigail/krabby-hal/venv/bin/python\n" in hal
     assert "\nExecStart=/home/krabigail/krabby-hal/venv/bin/python -u -m hal.server.jetson.main " in hal
-    assert hal.count(" --stm --stm-max-duty 0.3\n") == 1  # the cap is untouched
+    # The command line, duty caps included, is the repo's with only the home changed.
+    (repo_exec,) = [l for l in (BENCH / "krabby-bench-hal.service").read_text().splitlines() if l.startswith("ExecStart=")]
+    (robot_exec,) = [l for l in hal.splitlines() if l.startswith("ExecStart=")]
+    assert robot_exec == repo_exec.replace("/home/nicks-bench-orin/", "/home/krabigail/")
+    assert " --stm --stm-max-duty 0.3" in robot_exec
     assert "\nConflicts=krabby-locomotion.service\n" in hal
 
 

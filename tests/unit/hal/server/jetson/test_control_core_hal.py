@@ -174,13 +174,31 @@ def is_zero(row) -> bool:
     return all(v == 0 for v in values.values())
 
 
-def stream_end(rows, since: float):
+def stream_end(rows, since: float, not_before: float):
+    """The last SET_DUTY of the stream running at *since*: the first row from it that is followed
+    by a gap of ``GAP_S``, else the last row. It must not be before *not_before*, the trigger's
+    stamp: a stop's own zero goes out after its trigger, so an end before it is a stall of the
+    HAL's that only looked like the end (the stream came back), or a capture missing the zero."""
     rows = [r for r in rows if r.mono >= since]
     assert rows, "no SET_DUTY since the trigger"
-    for a, b in zip(rows, rows[1:]):
-        if b.mono - a.mono >= GAP_S:
-            return a
-    return rows[-1]
+    end = next((a for a, b in zip(rows, rows[1:]) if b.mono - a.mono >= GAP_S), rows[-1])
+    assert end.mono >= not_before, f"the stream's end is {not_before - end.mono:.3f} s before the trigger"
+    return end
+
+
+def test_stream_end_refuses_an_end_before_the_trigger():
+    """B5 round 1, M2's hole in this helper: a HAL stall 20 ms before the trigger left a 0.6 s
+    gap that was taken for the stream's end, though the stream came back after it. The end must
+    not be before the trigger."""
+    from types import SimpleNamespace
+
+    trigger = 10.0
+    stalled = [SimpleNamespace(mono=trigger - 0.1 + 0.02 * i) for i in range(5)]  # to trigger - 0.02
+    resumed = [SimpleNamespace(mono=trigger + 0.7 + 0.02 * i) for i in range(5)]
+    with pytest.raises(AssertionError, match="before the trigger"):
+        stream_end(stalled + resumed, trigger - 0.2, trigger)
+    ended = stalled + [SimpleNamespace(mono=trigger + 0.01)]
+    assert stream_end(ended, trigger - 0.2, trigger).mono == trigger + 0.01
 
 
 def _stop_events(run, reason: str):
@@ -280,11 +298,15 @@ def test_zero_hold_ticks_through_a_camera_stall_and_stop_lands_mid_stall(tmp_pat
     assert len(window) >= 45, len(window)
     gaps = [b - a for a, b in zip(window, window[1:])]
     assert max(gaps) <= BOUND_S, max(gaps)
-    end = stream_end(rows, stop["arrival"] - 0.1)
+    end = stream_end(rows, stop["arrival"] - 0.1, stop["arrival"])
     assert end.mono <= stop["arrival"] + BOUND_S and is_zero(end)
     assert stop["arrival"] < stall + 2.0, "the STOP landed during the stall"
     hal.proc.send_signal(signal.SIGTERM)
     assert hal.wait(25.0) == 0, hal.tail()
+    # A stall starting just after the trigger would leave a zero-hold frame in bound as the end:
+    # the HAL's own log of sending the stop's zero must be in bound too.
+    (logged,) = [e for e in hal.run().events() if e["kind"] == "stop" and e["arrival"] == stop["arrival"]]
+    assert logged["sent"] - stop["arrival"] <= BOUND_S, logged
 
 
 def test_a_dead_bus_mid_routine_exits_the_hal_with_1(tmp_path):
@@ -360,6 +382,48 @@ def test_the_flag_is_a_usage_error_off_portal_and_stm(tmp_path, args):
     hal = Child(tmp_path, hal_args=args)
     assert hal.wait(30.0) == 2
     assert hal.said("--control-core needs --control-source portal and --stm")
+
+
+# --- P3a: the routine ceiling and the calibration file reach the owner -----------------------
+
+
+def test_the_routine_ceiling_and_the_calibration_file_reach_the_owner(tmp_path):
+    hal = Child(
+        tmp_path,
+        hal_args=PORTAL + ["--control-core", "--stm-routine-max-duty", "1.0"],
+        extra_env={"CC_COMMISSION": "1"},
+    ).ready()
+    try:
+        status = hal.call("status")["status"]
+        assert status["cap"] == 0.3 and status["routine_cap"] == 1.0
+        calibration = status["calibration"]
+        assert calibration["state"] == "ok" and calibration["path"] == str(tmp_path / "calibration.json")
+        assert calibration["commissioned"] == ["1.1", "1.2", "1.3"]
+        assert hal.said("routine ceiling 1.00") and hal.said("commissioned ['1.1', '1.2', '1.3']")
+    finally:
+        hal.proc.send_signal(signal.SIGTERM)
+        assert hal.wait(25.0) == 0, hal.tail()
+    manifest = hal.run().manifest
+    assert manifest["control_core"]["routine_cap"] == 1.0
+    assert manifest["control_core"]["calibration"]["state"] == "ok"
+
+
+def test_without_the_flag_the_ceiling_is_the_sticks_cap_and_no_file_commissions_nothing(tmp_path):
+    hal = Child(tmp_path, extra_env={"KRABBY_CALIBRATION_FILE": ""}).ready()
+    try:
+        status = hal.call("status")["status"]
+        assert status["cap"] == 0.3 and status["routine_cap"] == 0.3
+        assert status["calibration"]["state"] == "unset" and status["calibration"]["commissioned"] == []
+    finally:
+        hal.proc.send_signal(signal.SIGTERM)
+        assert hal.wait(25.0) == 0, hal.tail()
+
+
+@pytest.mark.parametrize("value", ["0", "1.5", "nan", "x"])
+def test_a_bad_routine_ceiling_is_a_usage_error(tmp_path, value):
+    hal = Child(tmp_path, hal_args=PORTAL + ["--control-core", "--stm-routine-max-duty", value])
+    assert hal.wait(30.0) == 2
+    assert hal.said("--stm-routine-max-duty")
 
 
 def test_an_owner_that_fails_to_build_exits_1_and_drives_nothing(tmp_path):

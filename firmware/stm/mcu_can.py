@@ -72,6 +72,10 @@ class ConfigTimeoutError(TimeoutError):
     """No matching CONFIG_REPLY arrived in time."""
 
 
+class ConfigInFlightError(RuntimeError):
+    """A CONFIG_REQUEST to that leg is already waiting for its reply (one per board)."""
+
+
 class CanSendError(OSError):
     """A SET_DUTY send failed on one bus (``channel`` names it)."""
 
@@ -185,6 +189,26 @@ class ConfigReply:
 
 
 @dataclass(frozen=True)
+class ConfigTicket:
+    """One CONFIG_REQUEST_n sent by ``config_send``: what to match its reply on, and when it went.
+
+    ``sent_mono`` is on ``_monotonic``, taken after the send.
+    """
+
+    leg_id: int
+    seq: int
+    op: int
+    page: int
+    field: int
+    value: int
+    sent_mono: float
+
+    @property
+    def key(self) -> tuple[int, int, int, int]:
+        return (self.seq, self.op, self.page, self.field)
+
+
+@dataclass(frozen=True)
 class CalibrationReport:
     """Unsolicited end-of-calibration CONFIG_REPLY (seq 0, op SAVE, page joint, field 7).
 
@@ -255,7 +279,10 @@ class KrabbyMCUCANSDK:
         self._status: dict[int, dict[str, Any]] = {leg: {} for leg in ids.LEG_IDS}
         self._status_count: dict[int, int] = {leg: 0 for leg in ids.LEG_IDS}
         self._cal_reports: list[CalibrationReport] = []
-        self._config_request_lock = threading.Lock()  # one request in flight per node
+        # One CONFIG_REQUEST in flight per leg (the board's rule): ``_config_waiting`` holds its
+        # match key until the reply is taken or the request is given up. Blocking callers of one
+        # leg queue on that leg's lock; no leg's wait holds another's.
+        self._config_leg_locks: dict[int, threading.Lock] = {leg: threading.Lock() for leg in ids.LEG_IDS}
         self._config_seq = 0
         self._config_waiting: dict[int, tuple[int, int, int, int]] = {}
         self._config_reply: dict[int, ConfigReply] = {}
@@ -612,31 +639,97 @@ class KrabbyMCUCANSDK:
     ) -> ConfigReply:
         """Send one CONFIG_REQUEST_n and wait for the reply with the same seq/op/page/field.
 
-        One request is in flight at a time (the board's rule). Raises ``ConfigTimeoutError``
-        if no matching reply arrives. A non-OK ``result`` is returned, not raised.
+        Blocks up to *timeout_s*: for tools run with the HAL stopped, never for the bus owner,
+        which uses ``config_send`` and ``config_poll``. One request is in flight per leg (the
+        board's rule): a second caller for the same leg waits its turn, and another leg's
+        request isn't held up. Raises ``ConfigTimeoutError`` if no matching reply arrives. A
+        non-OK ``result`` is returned, not raised.
         """
+        if leg_id not in ids.LEG_IDS:
+            raise ValueError(f"leg_id out of range: {leg_id!r}")
         if not self._buses:
             raise RuntimeError("not connected")
-        with self._config_request_lock:
-            self._config_seq = self._config_seq % 255 + 1  # 1..255; seq 0 is the board's own
-            seq = self._config_seq
-            frame_id, data = codec.encode_config_request(leg_id, seq, op, page, field, value)
-            with self._cond:
-                self._config_waiting[leg_id] = (seq, op, page, field)
-                self._config_reply.pop(leg_id, None)
+        with self._config_leg_locks[leg_id]:
+            ticket = self.config_send(leg_id, op, page, field, value)
+            reply = None
             try:
-                self._send_on_leg_bus(leg_id, frame_id, data)
                 with self._cond:
-                    self._cond.wait_for(lambda: leg_id in self._config_reply, timeout_s)
-                    reply = self._config_reply.pop(leg_id, None)
+                    self._cond.wait_for(
+                        lambda: self._matching_reply_locked(ticket) is not None, timeout_s
+                    )
+                reply = self.config_poll(ticket)
             finally:
-                with self._cond:
-                    self._config_waiting.pop(leg_id, None)
+                if reply is None:
+                    self.config_cancel(ticket)
         if reply is None:
             raise ConfigTimeoutError(
                 f"leg {leg_id}: no CONFIG_REPLY to {ids.CONFIG_OP_NAMES.get(op, op)} "
                 f"page {page} field {field} within {timeout_s:g} s"
             )
+        return reply
+
+    def config_send(
+        self, leg_id: int, op: int, page: int = 0, field: int = 0, value: int = 0
+    ) -> ConfigTicket:
+        """Send one CONFIG_REQUEST_n and return at once: ``config_poll`` takes its reply.
+
+        Never waits for the board. Raises ``ConfigInFlightError`` while an earlier request to
+        *leg_id* is unanswered and not given up (``config_cancel``): one per board. A failed
+        send raises (and leaves nothing in flight).
+        """
+        if leg_id not in ids.LEG_IDS:
+            raise ValueError(f"leg_id out of range: {leg_id!r}")
+        if not self._buses:
+            raise RuntimeError("not connected")
+        with self._cond:
+            if leg_id in self._config_waiting:
+                raise ConfigInFlightError(f"leg {leg_id}: a CONFIG_REQUEST is already in flight")
+            seq = self._config_seq % 255 + 1  # 1..255; seq 0 is the board's own
+            frame_id, data = codec.encode_config_request(leg_id, seq, op, page, field, value)
+            self._config_seq = seq
+            key = (seq, op, page, field)
+            self._config_waiting[leg_id] = key
+            self._config_reply.pop(leg_id, None)
+        try:
+            self._send_on_leg_bus(leg_id, frame_id, data)
+        except BaseException:
+            with self._cond:
+                if self._config_waiting.get(leg_id) == key:
+                    del self._config_waiting[leg_id]
+            raise
+        return ConfigTicket(leg_id, seq, op, page, field, int(value), _monotonic())
+
+    def config_poll(self, ticket: ConfigTicket) -> ConfigReply | None:
+        """The reply to *ticket* once it has arrived (taken, so the leg is free again), else None.
+
+        Never waits.
+        """
+        with self._cond:
+            reply = self._matching_reply_locked(ticket)
+            if reply is None:
+                return None
+            del self._config_reply[ticket.leg_id]
+            if self._config_waiting.get(ticket.leg_id) == ticket.key:
+                del self._config_waiting[ticket.leg_id]
+            return reply
+
+    def config_cancel(self, ticket: ConfigTicket) -> None:
+        """Give up on *ticket*: its leg is free again, and a late reply to it is dropped."""
+        with self._cond:
+            if self._config_waiting.get(ticket.leg_id) == ticket.key:
+                del self._config_waiting[ticket.leg_id]
+            if self._matching_reply_locked(ticket) is not None:
+                del self._config_reply[ticket.leg_id]
+
+    def config_in_flight(self, leg_id: int) -> bool:
+        """True while a request to *leg_id* waits for its reply (or the reply waits to be taken)."""
+        with self._cond:
+            return leg_id in self._config_waiting
+
+    def _matching_reply_locked(self, ticket: ConfigTicket) -> ConfigReply | None:
+        reply = self._config_reply.get(ticket.leg_id)
+        if reply is None or (reply.seq, reply.op, reply.page, reply.field) != ticket.key:
+            return None
         return reply
 
     def config_get(self, leg_id: int, page: int, field: int, **kw: Any) -> ConfigReply:

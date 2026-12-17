@@ -25,7 +25,8 @@ before it say what the HAL saw), prints:
   zero, at most 40 ms after the stamp and not before it (the stop's own zero is sent after the
   stamp, so a last frame before it means the capture lacks it), and the capture shows the 0.6 s of
   quiet after it (from the next SET_DUTY, or from the capture's last line: the boards' telemetry,
-  or the end line ``capture`` writes).
+  or the end line ``capture`` writes). It also fails if the HAL logged sending its zero (``sent``)
+  more than 40 ms after the stamp, whatever the capture shows.
 
 Exit 0 if every stop passes, 1 if one fails or the run log has no stop. The stamps in the capture
 and the run log are microsecond-rounded, so the bound has 1 us of slack. A second stop less than
@@ -135,10 +136,19 @@ class StopReport:
     quiet_s: float | None = None  # how long the capture shows no SET_DUTY after last_mono
 
     @property
+    def sent_late(self) -> bool:
+        """The HAL logged sending the stop's zero later than the bound. (``sent`` is stamped after
+        the send returns, so a capture can show the zero a little before it: the capture's frame
+        isn't compared with it. Judging by it alone means a capture that missed the zero can't pass
+        a stop the HAL logged as late.)"""
+        return self.sent is not None and self.stamp is not None and self.sent - self.stamp > self.bound_s + SLACK_S
+
+    @property
     def passed(self) -> bool:
         return (
             self.elapsed_s is not None
             and -SLACK_S <= self.elapsed_s <= self.bound_s + SLACK_S
+            and not self.sent_late
             and self.last_is_zero is True
             and self.quiet_s is not None
             and self.quiet_s >= GAP_S
@@ -278,12 +288,15 @@ def format_report(r: StopReport, number: int, total: int) -> str:
         sent = f"{r.sent:.6f}"
     else:
         sent = f"{r.sent:.6f} ({(r.sent - r.stamp) * 1000.0:.1f} ms after the stamp)"
+        if r.sent_late:
+            sent += ": later than the bound"
     if r.elapsed_s is None:
         last = "none on the capture near the stamp"
     else:
         last = f"{r.last_mono:.6f} ({r.elapsed_s * 1000.0:.1f} ms after the stamp)"
         if r.elapsed_s < -SLACK_S:
             last += ": before the stamp, so the stop's own zero isn't on the capture"
+
     zero = {None: "n/a", True: "yes", False: "NO"}[r.last_is_zero]
     if r.quiet_s is None:
         quiet = "n/a"
