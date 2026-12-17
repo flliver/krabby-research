@@ -75,13 +75,16 @@ from. A venv already built for the same lock is only re-checked. It needs read a
 `/usr/local/zed` (the HAL user is in group `zed`).
 
 **2e. Import smoke and commit check, under the unit's environment,** with the commit's own env
-file, the new venv, and the scratch worktree as working directory and `PYTHONPATH`:
+file, the new venv, and the scratch worktree as working directory and `PYTHONPATH`. The check
+also gets the unit's two defaults (`KRABBY_BENCH_TELEOP_URL=127.0.0.1`, an empty
+`KRABBY_BENCH_CONTROL_CORE`) and then the local env file's lines if it exists, in the unit's order,
+so it judges what the HAL would get; it reads the local file itself too (its keys and its sha256):
 
 ```bash
 ssh bench-orin "cd /tmp/krabby-stage-$S && V=\$(readlink -f ~/krabby-hal/venvs/\$(sha256sum scripts/jetson/krabby-bench-hal/requirements.lock | cut -c1-12)) && \
   env -i HOME=\$HOME PATH=/usr/bin:/bin PYTHONUNBUFFERED=1 \$(grep -E '^[A-Z_]+=' scripts/jetson/krabby-bench-hal/bench-orin.env) PYTHONPATH=\$PWD \
     \$V/bin/python -u -c 'import runpy, sys; runpy.run_path(sys.argv[1], run_name=\"__main__\")' scripts/jetson/krabby-bench-hal/import_smoke.py && \
-  env -i HOME=\$HOME PATH=/usr/bin:/bin \$(grep -E '^[A-Z_]+=' scripts/jetson/krabby-bench-hal/bench-orin.env) PYTHONPATH=\$PWD \
+  env -i HOME=\$HOME PATH=/usr/bin:/bin KRABBY_BENCH_TELEOP_URL=127.0.0.1 KRABBY_BENCH_CONTROL_CORE= \$(grep -E '^[A-Z_]+=' scripts/jetson/krabby-bench-hal/bench-orin.env) \$(grep -sE '^[A-Z_]+=' /etc/krabby/krabby-bench-hal.local.env) PYTHONPATH=\$PWD \
     bash scripts/jetson/krabby-bench-hal/krabby-bench-hal-check \$V/bin/python"
 ```
 

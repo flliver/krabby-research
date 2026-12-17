@@ -15,7 +15,8 @@
 #     or exactly --control-core; KRABBY_BENCH_TELEOP_URL is non-empty, doesn't start with "-" and
 #     holds no whitespace; KRABBY_RUN_LOG_DIR and KRABBY_CONTROL_SOCKET are not inside the checkout
 #     (a log in the checkout dirties it, and the next start would refuse, too late);
-#     KRABBY_CAN_INTERFACES is not empty; and the local file holds no carriage return.
+#     KRABBY_CAN_INTERFACES is a comma-separated list of can<N> names, none empty; and the local
+#     file holds no carriage return.
 # It logs the local file (present or absent, and its sha256) and each of the six settings.
 #
 # Then it refuses (exit 1, so the HAL doesn't start) unless:
@@ -67,6 +68,13 @@ case $URL in -*) fail "KRABBY_BENCH_TELEOP_URL starts with '-': $URL" ;; esac
 # The committed env file sets can0, so an empty value can only come from the local file, and the HAL
 # would then fall back to can0,can1 while krabby-bench-can-up brings up only the committed can0.
 [ -n "${KRABBY_CAN_INTERFACES-}" ] || fail "KRABBY_CAN_INTERFACES is empty or unset (the HAL would send on its default can0,can1)"
+# Every entry a can<N>, as krabby-bench-can-up brings up: "," or " " would also leave the HAL on its
+# default while can-up's loop brings up nothing.
+IFS=, read -r -a CAN_LIST <<< "$KRABBY_CAN_INTERFACES"
+[ "${#CAN_LIST[@]}" -gt 0 ] || fail "KRABBY_CAN_INTERFACES='$KRABBY_CAN_INTERFACES' names no interface"
+for IF in "${CAN_LIST[@]}"; do
+    [[ "$IF" =~ ^can[0-9]+$ ]] || fail "KRABBY_CAN_INTERFACES='$KRABBY_CAN_INTERFACES': '$IF' is not a can<N> interface"
+done
 for name in KRABBY_RUN_LOG_DIR KRABBY_CONTROL_SOCKET; do
     val=${!name-}
     [ -n "$val" ] || continue

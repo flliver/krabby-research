@@ -68,6 +68,7 @@
   var versionRefusal = null; // an ack's reason refusing the version
   var startPending = false; // a routine_start sent, no ack yet
   var startAckedOk = false; // its ack said ok, and no state has arrived since: still locked
+  var heldAlarm = null; // an alarming core (not confirmed off, or failed) kept through a close
   var hiddenAt = null; // Date.now() when the tab was hidden while this page owned a routine
   var hiddenNote = null; // shown after the tab comes back
   var gridRows = {}; // leg id -> {head, joints: [cells]}
@@ -216,7 +217,11 @@
   }
 
   function onState(msg) {
+    // States come on the telemetry channel, which can outlive the control channel's close by a
+    // message: one arriving while closed would read as current, so it is dropped.
+    if (!isOpen()) return;
     lastState = msg;
+    heldAlarm = null; // a current state says for itself whether to alarm
     lastStateAt = performance.now();
     startAckedOk = false;
     render();
@@ -245,6 +250,9 @@
   function onClose() {
     // The robot's state is unknown from here on: drop it, so no line (confirmed off above all)
     // keeps showing the last peer's value as if current. The grid's rows go back to waiting.
+    // An alarm is the exception: a NOT CONFIRMED or a failed bus owner stays up until a new
+    // state arrives, because a HAL that fails exits and so closes this channel itself.
+    if (isAlarming(core())) heldAlarm = core();
     lastState = null;
     lastStateAt = null;
     startAckedOk = false;
@@ -356,8 +364,17 @@
     });
   }
 
+  function isAlarming(c) {
+    return !!(c && ((c.confirmed_off && c.confirmed_off.state === 'not_confirmed') || c.mode === 'failed'));
+  }
+
   function renderCutPower() {
     var c = core();
+    var held = false;
+    if (!c && heldAlarm) {
+      c = heldAlarm;
+      held = true;
+    }
     var box = els.cutPower;
     if (!box) return;
     var lines = [];
@@ -372,6 +389,9 @@
     }
     if (c && c.mode === 'failed') {
       lines.push('BUS OWNER FAILED: ' + (c.failed || 'no reason') + ' (the HAL exits; check the robot is off, and cut main power if it is not)');
+    }
+    if (held && lines.length) {
+      lines.push('From the last state before the control channel closed: the robot\'s state is unknown now. This stays until a new state arrives.');
     }
     var hidden = lines.length === 0;
     var key = lines.join('\n');

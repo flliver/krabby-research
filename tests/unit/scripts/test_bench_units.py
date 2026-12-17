@@ -256,6 +256,16 @@ def test_check_refuses_an_empty_can_interface_list(work: Path) -> None:
     assert "KRABBY_CAN_INTERFACES is empty" in out
 
 
+def test_check_refuses_a_can_interface_list_naming_no_can_interface(work: Path) -> None:
+    # "," or " " passed an emptiness check but leave the HAL on its can0,can1 default while
+    # krabby-bench-can-up's loop brings up nothing (review round 2, finding 3).
+    for value in (",", " ", "can0,vcan0", "can0 can1", "can0,,can1"):
+        out = refused(run_check(work, None, {"KRABBY_CAN_INTERFACES": value}))
+        assert "KRABBY_CAN_INTERFACES" in out, (value, out)
+    for value in ("can0", "can0,can1", "can0,"):  # a trailing comma: the HAL and can-up both read can0
+        assert "not a git checkout" in refused(run_check(work, None, {"KRABBY_CAN_INTERFACES": value})), value
+
+
 def test_check_refuses_a_bad_control_core(work: Path) -> None:
     out = refused(run_check(work, ["KRABBY_BENCH_CONTROL_CORE=--control-core --stm-max-duty 1.0"], {"KRABBY_BENCH_CONTROL_CORE": "--control-core --stm-max-duty 1.0"}))
     assert "KRABBY_BENCH_CONTROL_CORE" in out

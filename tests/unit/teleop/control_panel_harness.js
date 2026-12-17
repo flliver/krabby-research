@@ -230,4 +230,37 @@ ok(!/CONFIRMED OFF/.test(text('ctlOff')) && !/stopped/.test(text('ctlMode')), 'c
 ok(/no current state/.test(elements.ctlGrid.children[1].children[0].textContent), 'closed: grid rows marked not current');
 ok(/state is unknown/.test(text('ctlWarnings')), 'closed warning says the state is unknown');
 
+// 15. An alarm survives the close (round 2, finding 1): NOT CONFIRMED stays up, marked as from the
+// last state, while the reassuring lines go; a state arriving while closed is dropped (finding 2);
+// a new state on the next channel decides again.
+open = true;
+fire(callbacks.open);
+fire(callbacks.message, state({ core: { mode: 'stopped', latch: { reason: 'board 3 stale', source: 'routine', age_s: 0.5 }, failed: null, routine: null, confirmed_off: { state: 'not_confirmed', warning: 'NOT CONFIRMED OFF: CUT MAIN POWER', boards: [{ leg_id: 3, confirmed: false, reason: 'silent', faults: [] }] } } }));
+ok(elements.ctlCutPower.hidden === false, 'cut power shown while open');
+open = false;
+fire(callbacks.close);
+tick(30000);
+ok(elements.ctlCutPower.hidden === false && /CUT MAIN POWER/.test(text('ctlCutPower')) && /leg 3: silent/.test(text('ctlCutPower')), 'cut power stays up after the close: ' + text('ctlCutPower'));
+ok(/last state before the control channel closed/.test(text('ctlCutPower')), 'the held alarm says it is from the last state');
+ok(!/stopped/.test(text('ctlMode')), 'the other lines still blank after the close');
+fire(callbacks.message, state({ core: { mode: 'stopped', latch: null, failed: null, routine: null, confirmed_off: { state: 'confirmed', boards: [] } } }));
+ok(!/CONFIRMED OFF/.test(text('ctlOff')) && elements.ctlCutPower.hidden === false, 'a state arriving while closed is dropped: ' + text('ctlOff'));
+open = true;
+fire(callbacks.open);
+ok(elements.ctlCutPower.hidden === false, 'the held alarm stays until a new state arrives');
+fire(callbacks.message, state({ core: { mode: 'stopped', latch: null, failed: null, routine: null, confirmed_off: { state: 'confirmed', boards: [] } } }));
+ok(elements.ctlCutPower.hidden === true && /CONFIRMED OFF/.test(text('ctlOff')), 'a new state clears it');
+// A failed bus owner: the HAL exits and so closes the channel; the box stays.
+fire(callbacks.message, state({ core: { mode: 'failed', latch: null, failed: 'send failed on can0', routine: null, confirmed_off: { state: 'pending', boards: [] } } }));
+open = false;
+fire(callbacks.close);
+ok(elements.ctlCutPower.hidden === false && /BUS OWNER FAILED: send failed on can0/.test(text('ctlCutPower')), 'failed bus owner stays up after the close');
+// A confirmed state at close holds nothing.
+open = true;
+fire(callbacks.open);
+fire(callbacks.message, state({ core: { mode: 'stopped', latch: null, failed: null, routine: null, confirmed_off: { state: 'confirmed', boards: [] } } }));
+open = false;
+fire(callbacks.close);
+ok(elements.ctlCutPower.hidden === true, 'no alarm held after a confirmed state');
+
 console.log('control_panel: ' + checks + ' checks ok');
