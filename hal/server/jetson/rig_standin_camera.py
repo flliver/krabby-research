@@ -14,6 +14,7 @@ The HAL uses it as the primary camera when ``KRABBY_RIG_CAMERA`` is set
 from __future__ import annotations
 
 import ctypes
+import logging
 import os
 import time
 from dataclasses import dataclass
@@ -22,6 +23,8 @@ from typing import Callable, Optional
 import numpy as np
 
 RIG_CAMERA_ENV = "KRABBY_RIG_CAMERA"
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -98,6 +101,8 @@ class RigStandinCamera:
         self._clock = clock
         self._opened = clock()
         self._stalled = False
+        # When the one stall began (the clock's value as its grab started), for the tests.
+        self.stall_started_mono: Optional[float] = None
         self._rgb = None if rgb_shape is None else np.zeros(rgb_shape, dtype=np.uint8)
         self._depth = None if depth_shape is None else np.zeros(depth_shape, dtype=np.float32)
         self._ready = True
@@ -108,6 +113,12 @@ class RigStandinCamera:
         at = self.schedule.stall_at_s
         if not self._stalled and at is not None and self._clock() - self._opened >= at:
             self._stalled = True
+            self.stall_started_mono = self._clock()
+            logger.info(
+                "stand-in camera stall begins (mono=%.6f, %.3f s)",
+                self.stall_started_mono,
+                self.schedule.stall_s,
+            )
             ms += self.schedule.stall_s * 1000.0
         return ms
 
