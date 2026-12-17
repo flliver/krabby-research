@@ -8,16 +8,18 @@
 #
 # The local-settings section runs first, before the git checks. It refuses (exit 1) unless:
 #   - the local env file, if it exists, holds only KEY=value lines (blank lines and # or ; comments
-#     aside) whose KEY is one of the six named settings: KRABBY_BENCH_CONTROL_CORE,
+#     aside) whose KEY is one of the seven named settings: KRABBY_BENCH_CONTROL_CORE,
 #     KRABBY_BENCH_TELEOP_URL, KRABBY_RUN_LOG_DIR, KRABBY_CONTROL_SOCKET, KRABBY_ALLOWED_ROUTINES,
-#     KRABBY_CAN_INTERFACES (systemd would load any key, so the check enforces the list);
+#     KRABBY_CAN_INTERFACES, KRABBY_CALIBRATION_FILE (systemd would load any key, so the check
+#     enforces the list);
 #   - in the environment the unit gave it (what the HAL gets): KRABBY_BENCH_CONTROL_CORE is empty
 #     or exactly --control-core; KRABBY_BENCH_TELEOP_URL is non-empty, doesn't start with "-" and
-#     holds no whitespace; KRABBY_RUN_LOG_DIR and KRABBY_CONTROL_SOCKET are not inside the checkout
-#     (a log in the checkout dirties it, and the next start would refuse, too late);
+#     holds no whitespace; KRABBY_RUN_LOG_DIR, KRABBY_CONTROL_SOCKET and KRABBY_CALIBRATION_FILE are
+#     not inside the checkout (a log, socket or calibration file there dirties it, and the next
+#     start would refuse, too late);
 #     KRABBY_CAN_INTERFACES is a comma-separated list of can<N> names, none empty; and the local
 #     file holds no carriage return.
-# It logs the local file (present or absent, and its sha256) and each of the six settings.
+# It logs the local file (present or absent, and its sha256) and each of the seven settings.
 #
 # Then it refuses (exit 1, so the HAL doesn't start) unless:
 #   - the working directory is the top level of a git checkout;
@@ -36,7 +38,7 @@ fail() { echo "krabby-bench-hal-check: REFUSED: $*"; exit 1; }
 WD=$(pwd -P)
 
 # --- local settings (before the git checks) ---
-SETTINGS="KRABBY_BENCH_CONTROL_CORE KRABBY_BENCH_TELEOP_URL KRABBY_RUN_LOG_DIR KRABBY_CONTROL_SOCKET KRABBY_ALLOWED_ROUTINES KRABBY_CAN_INTERFACES"
+SETTINGS="KRABBY_BENCH_CONTROL_CORE KRABBY_BENCH_TELEOP_URL KRABBY_RUN_LOG_DIR KRABBY_CONTROL_SOCKET KRABBY_ALLOWED_ROUTINES KRABBY_CAN_INTERFACES KRABBY_CALIBRATION_FILE"
 if [ -e "$LOCAL_ENV" ]; then
     [ -f "$LOCAL_ENV" ] && [ -r "$LOCAL_ENV" ] || fail "$LOCAL_ENV exists but is not a readable file"
     # systemd reads a bare carriage return as a line break and bash's read doesn't, so a CR could
@@ -75,11 +77,11 @@ IFS=, read -r -a CAN_LIST <<< "$KRABBY_CAN_INTERFACES"
 for IF in "${CAN_LIST[@]}"; do
     [[ "$IF" =~ ^can[0-9]+$ ]] || fail "KRABBY_CAN_INTERFACES='$KRABBY_CAN_INTERFACES': '$IF' is not a can<N> interface"
 done
-for name in KRABBY_RUN_LOG_DIR KRABBY_CONTROL_SOCKET; do
+for name in KRABBY_RUN_LOG_DIR KRABBY_CONTROL_SOCKET KRABBY_CALIBRATION_FILE; do
     val=${!name-}
     [ -n "$val" ] || continue
     abs=$(realpath -m -- "$val") || fail "$name: cannot resolve '$val'"
-    case $abs in "$WD" | "$WD"/*) fail "$name=$val is inside the checkout $WD (a log or socket there dirties it)" ;; esac
+    case $abs in "$WD" | "$WD"/*) fail "$name=$val is inside the checkout $WD (a log, socket or calibration file there dirties it)" ;; esac
 done
 for name in $SETTINGS; do
     echo "krabby-bench-hal-check: setting $name=${!name-<unset>}"

@@ -384,6 +384,48 @@ def test_the_flag_is_a_usage_error_off_portal_and_stm(tmp_path, args):
     assert hal.said("--control-core needs --control-source portal and --stm")
 
 
+# --- P3a: the routine ceiling and the calibration file reach the owner -----------------------
+
+
+def test_the_routine_ceiling_and_the_calibration_file_reach_the_owner(tmp_path):
+    hal = Child(
+        tmp_path,
+        hal_args=PORTAL + ["--control-core", "--stm-routine-max-duty", "1.0"],
+        extra_env={"CC_COMMISSION": "1"},
+    ).ready()
+    try:
+        status = hal.call("status")["status"]
+        assert status["cap"] == 0.3 and status["routine_cap"] == 1.0
+        calibration = status["calibration"]
+        assert calibration["state"] == "ok" and calibration["path"] == str(tmp_path / "calibration.json")
+        assert calibration["commissioned"] == ["1.1", "1.2", "1.3"]
+        assert hal.said("routine ceiling 1.00") and hal.said("commissioned ['1.1', '1.2', '1.3']")
+    finally:
+        hal.proc.send_signal(signal.SIGTERM)
+        assert hal.wait(25.0) == 0, hal.tail()
+    manifest = hal.run().manifest
+    assert manifest["control_core"]["routine_cap"] == 1.0
+    assert manifest["control_core"]["calibration"]["state"] == "ok"
+
+
+def test_without_the_flag_the_ceiling_is_the_sticks_cap_and_no_file_commissions_nothing(tmp_path):
+    hal = Child(tmp_path, extra_env={"KRABBY_CALIBRATION_FILE": ""}).ready()
+    try:
+        status = hal.call("status")["status"]
+        assert status["cap"] == 0.3 and status["routine_cap"] == 0.3
+        assert status["calibration"]["state"] == "unset" and status["calibration"]["commissioned"] == []
+    finally:
+        hal.proc.send_signal(signal.SIGTERM)
+        assert hal.wait(25.0) == 0, hal.tail()
+
+
+@pytest.mark.parametrize("value", ["0", "1.5", "nan", "x"])
+def test_a_bad_routine_ceiling_is_a_usage_error(tmp_path, value):
+    hal = Child(tmp_path, hal_args=PORTAL + ["--control-core", "--stm-routine-max-duty", value])
+    assert hal.wait(30.0) == 2
+    assert hal.said("--stm-routine-max-duty")
+
+
 def test_an_owner_that_fails_to_build_exits_1_and_drives_nothing(tmp_path):
     hal = Child(tmp_path, extra_env={"CC_FAIL_OWNER": "1"})
     assert hal.wait(40.0) == 1, hal.tail()

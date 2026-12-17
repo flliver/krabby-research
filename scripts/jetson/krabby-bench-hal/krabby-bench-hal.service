@@ -10,16 +10,22 @@
 # P2 (B6) adds the local env file and a runtime directory. /etc/krabby/krabby-bench-hal.local.env
 # is optional: Nick writes it with sudo (krabby-bench-hal.local.env.example), and the unit reads
 # only named settings from it. systemd loads any key a file holds, so krabby-bench-hal-check
-# refuses a key that isn't one of the six names below. Without the file the HAL runs as P1 left
+# refuses a key that isn't one of the seven names below. Without the file the HAL runs as P1 left
 # it: the fleet shim's address, no control core, the committed env file's CAN interfaces.
 #   KRABBY_BENCH_TELEOP_URL   --teleop-ip (default 127.0.0.1; the local portal is ws://127.0.0.1:9100/ws/robot)
 #   KRABBY_BENCH_CONTROL_CORE empty, or exactly --control-core
-#   KRABBY_RUN_LOG_DIR, KRABBY_CONTROL_SOCKET, KRABBY_ALLOWED_ROUTINES, KRABBY_CAN_INTERFACES:
-#                             read by the HAL itself, no command-line part
-# The fixed arguments come last, so even a smuggled --stm-max-duty would lose (argparse keeps the
-# last), and the check refuses any other value anyway. The duty cap stays 0.3 in this file.
+#   KRABBY_RUN_LOG_DIR, KRABBY_CONTROL_SOCKET, KRABBY_ALLOWED_ROUTINES, KRABBY_CAN_INTERFACES,
+#   KRABBY_CALIBRATION_FILE:  read by the HAL itself, no command-line part
+# The fixed arguments come last, so even a smuggled --stm-max-duty or --stm-routine-max-duty would
+# lose (argparse keeps the last); the check refuses any setting that holds whitespace or starts
+# with "-" where it reaches the command line. The two duty caps live in this file only: the sticks
+# stay 0.3, and the routines' ceiling is 1.0 (P3a decision 5, Nick's answer 14), which matters only
+# with the control core on and a routine on the allow-list.
+#
+# P3a adds a state directory, /var/lib/krabby-bench-hal/, owned by the HAL user: the calibration
+# file (KRABBY_CALIBRATION_FILE=/var/lib/krabby-bench-hal/calibration.json) and its dated backups.
 [Unit]
-Description=Krabby bench HAL (repo unit: portal teleop, STM CAN, duty scale 0.3) - bench Orin only
+Description=Krabby bench HAL (repo unit: portal teleop, STM CAN, stick duty 0.3, routines 1.0) - bench Orin only
 After=network-online.target krabby-agent.service
 Wants=network-online.target krabby-agent.service
 Conflicts=krabby-locomotion.service
@@ -38,6 +44,9 @@ Environment=KRABBY_BENCH_CONTROL_CORE=
 # /run/krabby-bench-hal/control.sock).
 RuntimeDirectory=krabby-bench-hal
 RuntimeDirectoryMode=0700
+# /var/lib/krabby-bench-hal/, owned by the HAL user and kept across restarts and reboots: the
+# calibration file (P3a A5).
+StateDirectory=krabby-bench-hal
 # The checkout, never ~/v03merge: `python -m` puts the working directory first on sys.path.
 WorkingDirectory=/home/nicks-bench-orin/krabby-hal/krabby-research
 # Named-commit rule at every start, reboots included: refuses a dirty tree or a non-checkout,
@@ -45,7 +54,7 @@ WorkingDirectory=/home/nicks-bench-orin/krabby-hal/krabby-research
 ExecStartPre=/usr/local/sbin/krabby-bench-hal-check /home/nicks-bench-orin/krabby-hal/venv/bin/python
 # Root-owned copy, never run from the user-writable checkout.
 ExecStartPre=+/usr/local/sbin/krabby-bench-can-up
-ExecStart=/home/nicks-bench-orin/krabby-hal/venv/bin/python -u -m hal.server.jetson.main --control-source portal --teleop-ip ${KRABBY_BENCH_TELEOP_URL} $KRABBY_BENCH_CONTROL_CORE --stm --stm-max-duty 0.3
+ExecStart=/home/nicks-bench-orin/krabby-hal/venv/bin/python -u -m hal.server.jetson.main --control-source portal --teleop-ip ${KRABBY_BENCH_TELEOP_URL} $KRABBY_BENCH_CONTROL_CORE --stm --stm-max-duty 0.3 --stm-routine-max-duty 1.0
 Restart=always
 RestartSec=5
 

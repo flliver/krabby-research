@@ -13,6 +13,9 @@ then, and exits hard 20 s later, so a SIGKILL from the test still reaches the HA
 ``{"op": "inject", "what": "freeze|reboot|sensor_error|driver_fault", "node": n}`` acts on the rig's
 boards (B5's watch test). ``CC_CLOSE_JOIN_S`` shortens the owner's close() join. At the run log's close, from main's
 ``finally``, the child reports the process's wakeup fd (``DRIVER {"op": "wakeup_fd_at_log_close"}``).
+``CC_COMMISSION=1`` (P3a): before the HAL starts, SAVE every rig board's config (the rig boots
+them with NO_CONFIG) and point ``KRABBY_CALIBRATION_FILE`` at a file, beside the capture,
+listing every joint at the boards' default 100 mV, so teleop isn't masked.
 """
 
 from __future__ import annotations
@@ -241,6 +244,34 @@ def driver(rig) -> None:
             say(op=op, error=repr(exc))
 
 
+def _commission(rig) -> None:
+    """``CC_COMMISSION=1``: SAVE every board (nothing else sends yet) and write the file."""
+    from firmware.stm import calibration_file, ids
+    from firmware.stm.mcu_can import KrabbyMCUCANSDK
+
+    channels = tuple(name for name, _ in rig.boards.layout.buses)
+    nodes = [n for _, legs in rig.boards.layout.buses for n in legs]
+    sdk = KrabbyMCUCANSDK(interfaces=channels)
+    sdk.connect()
+    try:
+        for n in nodes:
+            reply = sdk.config_save(n, timeout_s=2.0)
+            assert reply.ok, reply
+    finally:
+        sdk.close()
+    stamp = {"date": "2026-12-17T00:00:00Z", "commit": "cc-child", "run_log": None}
+    doc = {
+        "schema": calibration_file.SCHEMA,
+        "joints": {calibration_file.joint_key(n, j): {**stamp, "saved_vref_mv": 100} for n in nodes for j in ids.JOINT_IDS},
+        "types": {},
+        "units": {},
+    }
+    path = os.path.join(os.path.dirname(os.path.abspath(CAP_PATH)), "calibration.json")
+    with open(path, "w") as f:
+        json.dump(doc, f)
+    os.environ[calibration_file.CALIBRATION_FILE_ENV] = path
+
+
 sys.argv = ["hal"] + json.loads(os.environ["CC_HAL_ARGS"])
 if LAYOUT == "vcan0":
     assert os.environ.get("KRABBY_CAN_INTERFACES") == "vcan0", "vcan0 mode opens vcan0 only"
@@ -248,6 +279,8 @@ if LAYOUT == "vcan0":
     main_model.main()
 else:
     with in_process_rig(LAYOUT) as rig:
+        if os.environ.get("CC_COMMISSION") == "1":
+            _commission(rig)
         out = open(CAP_PATH, "w", buffering=1)
         capture = Capture(rig, out=out)
         threading.Thread(target=driver, args=(rig,), name="cc-driver", daemon=True).start()

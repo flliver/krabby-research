@@ -3,6 +3,8 @@
 ``start_control_core`` builds the bus owner (``firmware.stm.bus_owner``) on the HAL's CAN SDK
 and starts its thread. From then on the owner makes every SET_DUTY send: it drains the HAL's
 command socket on every wake (the teleop source), and main's loop only publishes observations.
+Teleop is clamped to ``--stm-max-duty`` and routines to ``--stm-routine-max-duty`` (P3a A3), and
+only the joints the calibration file (``$KRABBY_CALIBRATION_FILE``) lists are driven (A4, A5).
 
 With no CAN SDK (the interface couldn't open) there is no owner and main's loop runs as
 today, sending nothing. With an SDK, any failure to build or start the owner raises, and the
@@ -28,20 +30,37 @@ def start_control_core(
     hal_server: Any,
     *,
     on_fatal: Callable[[BaseException], None],
+    routine_cap: Optional[float] = None,
 ) -> Optional[Any]:
     """Build and start the bus owner on *hal_server*'s CAN SDK; set ``hal_server.bus_owner``.
 
     Returns the owner, or None when the HAL has no CAN SDK. Raises if the owner can't be built
-    or started. *on_fatal* is called from the owner's thread after a fatal error.
+    or started. *on_fatal* is called from the owner's thread after a fatal error. *routine_cap*
+    is ``--stm-routine-max-duty`` (None: the sticks' cap).
     """
     stm = getattr(hal_server, "_mcusdk", None)
     if stm is None or not hasattr(stm, "duties_for"):
         logger.warning("--control-core: no STM CAN SDK, so no bus owner (nothing is sent)")
         return None
 
+    from firmware.stm import calibration_file
+    from firmware.stm import run_log as run_log_mod
     from firmware.stm.bus_owner import FATAL_EXIT_GRACE_S, BusOwner
 
     run_log = hal_server.run_log
+    commit: list[str] = []
+
+    def provenance() -> dict:
+        """What each calibration record is stamped with: this checkout's commit and the run log."""
+        if not commit:
+            commit.append(str(run_log_mod.commit_info().get("commit") or "unknown"))
+        folder = getattr(run_log, "dir", None) if run_log is not None and getattr(run_log, "state", None) == "up" else None
+        return {"commit": commit[0], "run_log": None if folder is None else str(folder)}
+
+    calibration = calibration_file.CalibrationStore.from_env(provenance=provenance)
+    loaded = calibration.current
+    if loaded.state == "bad":
+        logger.warning("control core: %s", loaded.warning)
 
     def teleop_source():
         """The newest command from the HAL's command socket, as 18 wire duties (or None)."""
@@ -56,6 +75,8 @@ def start_control_core(
     owner = BusOwner(
         stm.can_sdk,
         cap=stm.max_duty,
+        routine_cap=routine_cap,
+        calibration=calibration,
         teleop_source=teleop_source,
         run_log=run_log,
         on_fatal=on_fatal,
@@ -65,9 +86,14 @@ def start_control_core(
     owner.start()
     hal_server.bus_owner = owner
     logger.info(
-        "control core: bus owner started (cap %.2f, allowed routines %s); it starts Stopped",
+        "control core: bus owner started (sticks' cap %.2f, routine ceiling %.2f, allowed routines %s, "
+        "calibration file %s: %s, commissioned %s); it starts Stopped",
         owner.cap,
+        owner.routine_cap,
         list(owner.allowed) or "none",
+        loaded.path or "unset",
+        loaded.state,
+        loaded.as_dict()["commissioned"] or "none",
     )
     return owner
 

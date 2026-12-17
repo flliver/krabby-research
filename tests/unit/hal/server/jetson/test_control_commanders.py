@@ -110,7 +110,8 @@ def hal_child(tmp_path: Path, portal: Portal, *, control_core: bool = True, **kw
     args = ["--control-source", "portal", "--teleop-ip", portal.robot_url, "--stm", "--stm-max-duty", "0.3"]
     if control_core:
         args.append("--control-core")
-    env = {"CC_LOCAL_ICE": "1", "KRABBY_CONTROL_SOCKET": str(socket_path(tmp_path))}
+    # CC_COMMISSION: SAVEd boards and a calibration file, so the sticks aren't masked (P3a A4).
+    env = {"CC_LOCAL_ICE": "1", "CC_COMMISSION": "1", "KRABBY_CONTROL_SOCKET": str(socket_path(tmp_path))}
     env.update(kwargs.pop("extra_env", {}))
     return Child(tmp_path, hal_args=args, extra_env=env, **kwargs).ready()
 
