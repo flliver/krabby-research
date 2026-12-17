@@ -8,11 +8,14 @@ per node, laid out on one or two buses (``LAYOUTS``). A pump thread runs them in
   with no 10 s cap;
 - host frames the boards act on (SET_DUTY, CALIBRATE_n, CONFIG_REQUEST_n) reach every board on
   their bus within about a millisecond, and the boards' frames go back out on their bus;
-- a simple joint model per motor (``JointModel``) turns the board's applied duty into motion:
-  the pot, hall count and current the board reads next tick follow it.
+- a joint model per motor (``JointModel``, P3a A9) turns the board's applied duty and its VREF
+  (the DAC code its config applied) into motion: the pot, hall count and current the board
+  reads next tick follow it. Switch ends cut the motor, mechanical ends hold the current at the
+  VREF limit, VREF caps the current, and below a no-load current the joint doesn't move.
 
-Injection (``RigBoards`` methods): driver fault, sensor error, current value, pot reading,
-frozen board, board reboot, dead bus, delayed frames, a reported applied duty, muted config
+Injection (``RigBoards`` methods): driver fault, sensor error, current value, pot reading (a pot
+reading 0 while driven latches POT_STUCK), frozen board, board reboot, an erased config page
+(NO_CONFIG), a SAVE that doesn't hold a field, a joint's model, dead bus, delayed frames, a reported applied duty, muted config
 replies, and IMU samples (rig-only frames, see ``firmware.stm.imu_slots``).
 
 Two forms: ``in_process_rig`` (python-can virtual buses, for CI and in-process tests) and the
@@ -84,15 +87,37 @@ LAYOUTS: dict[str, Layout] = {
 }
 
 
-# --- joint model --------------------------------------------------------------------------
+# --- joint model ---------------------------------------------------------------------------
+
+END_KINDS = ("switch", "mechanical")
+VREF_MV_MAX = 3000  # the firmware's current_vref_mv maximum (config.c)
+
+
+def vref_mv_from_dac_code(code: int) -> float:
+    """The VREF (mV) a DAC code stands for: the inverse of the board's
+    ``(mV*4096*101+165000)/330000`` (``board_pins_stm32.c``), unrounded."""
+    return float(code) * 330000.0 / (4096.0 * 101.0)
 
 
 @dataclass(frozen=True)
 class JointModelParams:
-    """One motor: duty gives speed past a deadband, between two hard ends.
+    """One motor (P3a A9): duty gives speed past a deadband, VREF caps the current, and each end
+    of the stroke is a limit switch or a mechanical stop.
 
-    Position ``x`` is 0..1 of the stroke. ``counts_per_stroke``: hip actuator 200 mm at
-    5.33 counts/mm (measured 2026-11-24). P3 replaces these with the real end types.
+    Position ``x`` is 0..1 of the stroke; + is extending (x rising). ``counts_per_stroke``: hip
+    actuator 200 mm at 5.33 counts/mm (measured 2026-11-24).
+
+    - Current: free running it is ``idle_ma + ma_per_duty * |duty|``, at least ``no_load_ma``
+      and never above the limit VREF
+      sets, ``vref_mv * ma_per_vref_mv`` (the board's nominal current-sense scaling: 3000 mV is
+      about 9.9 A). With the drive off it reads ``floor_ma``, the channel's no-drive floor.
+    - ``no_load_ma``: the current the joint needs to move at all. With the VREF limit below it,
+      the joint doesn't move and the current sits at the limit.
+    - ``low_end`` / ``high_end`` (``"switch"`` or ``"mechanical"``): a switch end cuts the motor
+      (position holds, current falls to the floor); a mechanical end holds the current at the
+      VREF limit. Driving away from an end is free running again.
+    - ``drive_sign``: -1 for a motor wired so + duty retracts. ``pot_sign`` / ``hall_sign``: -1
+      for a sensor that falls as the joint extends (M2's hall count is negated in board pins).
     """
 
     deadband: float = 0.05
@@ -102,55 +127,106 @@ class JointModelParams:
     counts_per_stroke: int = 1066
     idle_ma: int = 50
     ma_per_duty: int = 2000
-    stall_ma: int = 4000
+    floor_ma: int = 0
+    ma_per_vref_mv: float = 3.3
+    no_load_ma: int = 200  # below the 330 mA a board's default 100 mV allows, so it still moves
+    low_end: str = "mechanical"
+    high_end: str = "mechanical"
+    drive_sign: int = 1
+    pot_sign: int = 1
+    hall_sign: int = 1
+
+    def __post_init__(self) -> None:
+        for name in ("low_end", "high_end"):
+            if getattr(self, name) not in END_KINDS:
+                raise ValueError(f"{name} must be one of {END_KINDS}, got {getattr(self, name)!r}")
+        for name in ("drive_sign", "pot_sign", "hall_sign"):
+            if getattr(self, name) not in (1, -1):
+                raise ValueError(f"{name} must be 1 or -1, got {getattr(self, name)!r}")
+
+
+# Rig stand-ins for the bench's two actuator types (not measurements): an SLA08 read on its pot
+# needs about 1.8 A to move (P3a's audit: no-load 1.8 A, about 545 mV); a YH8 read on its hall
+# count, 203.2 mm at 5.33 counts/mm. Both have a limit switch at each end.
+PRESETS: dict[str, JointModelParams] = {
+    "default": JointModelParams(),
+    "sla08": JointModelParams(no_load_ma=1800, low_end="switch", high_end="switch"),
+    "yh8": JointModelParams(counts_per_stroke=1083, no_load_ma=300, low_end="switch", high_end="switch"),
+}
 
 
 class JointModel:
-    """Position from applied duty; the pot, hall count and current the board reads follow it."""
+    """Position from applied duty and VREF; the pot, hall count and current the board reads
+    follow it (see ``JointModelParams``)."""
 
     def __init__(self, params: JointModelParams | None = None, x: float = 0.5) -> None:
         self.params = params or JointModelParams()
         self.x = min(1.0, max(0.0, float(x)))
         self.duty = 0.0
         self.hall_zero = 0
-        self.stalled = False
+        self.state = "idle"  # idle, free, below_no_load, or the end it is held at: switch, mechanical
+        self._current_ma = self.params.floor_ma
 
     def speed(self, duty: float) -> float:
-        """Stroke per second for an applied (electrical) duty."""
+        """Stroke per second for an applied (electrical) duty, free running (+ extends)."""
         p = self.params
         magnitude = abs(duty)
         if magnitude <= p.deadband:
             return 0.0
         scaled = min(1.0, (magnitude - p.deadband) / (1.0 - p.deadband))
-        return p.vmax_stroke_s * scaled * (1.0 if duty > 0 else -1.0)
+        return p.vmax_stroke_s * scaled * (1.0 if duty > 0 else -1.0) * p.drive_sign
 
-    def step(self, duty: float, dt: float) -> None:
+    def limit_ma(self, vref_mv: float) -> float:
+        return max(0.0, float(vref_mv)) * self.params.ma_per_vref_mv
+
+    def step(self, duty: float, dt: float, vref_mv: float = VREF_MV_MAX) -> None:
+        p = self.params
         self.duty = float(duty)
+        limit = self.limit_ma(vref_mv)
         v = self.speed(self.duty)
-        x = self.x + v * max(0.0, dt)
-        self.stalled = (v > 0 and x >= 1.0) or (v < 0 and x <= 0.0)
-        self.x = min(1.0, max(0.0, x))
+        if self.duty == 0.0:
+            self.state, self._current_ma = "idle", p.floor_ma
+            return
+        free_ma = min(float(p.idle_ma + p.ma_per_duty * abs(self.duty)), limit)
+        if v == 0.0:  # inside the deadband: driven, but nothing moves
+            self.state, self._current_ma = "idle", free_ma
+            return
+        end = p.high_end if (v > 0 and self.x >= 1.0) else p.low_end if (v < 0 and self.x <= 0.0) else None
+        if end == "switch":
+            self.state, self._current_ma = "switch", p.floor_ma  # the switch cut the motor
+        elif end == "mechanical":
+            self.state, self._current_ma = "mechanical", limit
+        elif limit < p.no_load_ma:
+            self.state, self._current_ma = "below_no_load", limit
+        else:
+            self.x = min(1.0, max(0.0, self.x + v * max(0.0, dt)))
+            # Running, it draws at least its no-load current.
+            self.state, self._current_ma = "free", min(max(float(p.no_load_ma), free_ma), limit)
+
+    @property
+    def stalled(self) -> bool:
+        """Held at an end or below the no-load current while driven."""
+        return self.state in ("switch", "mechanical", "below_no_load")
 
     @property
     def pot(self) -> int:
-        return int(round(self.params.pot_low + self.params.pot_span * self.x))
+        frac = self.x if self.params.pot_sign > 0 else 1.0 - self.x
+        return int(round(self.params.pot_low + self.params.pot_span * frac))
+
+    def _hall_raw(self) -> int:
+        return int(round(self.x * self.params.counts_per_stroke)) * self.params.hall_sign
 
     @property
     def hall(self) -> int:
-        return int(round(self.x * self.params.counts_per_stroke)) - self.hall_zero
+        return self._hall_raw() - self.hall_zero
 
     @property
     def current_ma(self) -> int:
-        p = self.params
-        if self.stalled:
-            return p.stall_ma
-        if self.duty == 0.0:
-            return 0
-        return int(round(p.idle_ma + p.ma_per_duty * abs(self.duty)))
+        return int(round(self._current_ma))
 
     def lose_encoder_zero(self) -> None:
         """A board reset restarts its hall counter at 0 wherever the joint is."""
-        self.hall_zero = int(round(self.x * self.params.counts_per_stroke))
+        self.hall_zero = self._hall_raw()
 
 
 # --- boards -------------------------------------------------------------------------------
@@ -179,6 +255,9 @@ class _Board:
     pot_override: dict[int, int] = field(default_factory=dict)
     duty_report: dict[int, float] = field(default_factory=dict)  # TELEMETRY's J#_DUTY, rewritten
     mute_config_replies: bool = False
+    # alter_next_save: (writes seen when armed, page, field, value): after the board's next SAVE,
+    # its page keeps *value* in that field instead (a SAVE that didn't hold).
+    alter_next_save: tuple[int, int, int, int] | None = None
     config_replies_muted: int = 0
     last_set_duty_uptime_ms: int | None = None
     frames_sent: int = 0
@@ -300,6 +379,14 @@ class RigBoards:
                 board.last_set_duty_uptime_ms = uptime
         self._bridge.set_tick_ms(uptime)
         self._bridge.app_tick(board.leg, uptime)
+        if board.alter_next_save is not None:
+            writes, page, fld, value = board.alter_next_save
+            if self._bridge.config_write_count(board.leg) > writes:
+                saved = self._bridge.saved_config(board.leg)
+                if saved is not None:
+                    saved[page][fld] = value
+                    self._bridge.write_saved_config(board.leg, saved)
+                board.alter_next_save = None
         for frame_id, payload in self._bridge.drain_tx(board.leg):
             if board.mute_config_replies and ids.config_reply_leg_id_from_frame(frame_id) == board.node:
                 board.config_replies_muted += 1
@@ -310,7 +397,8 @@ class RigBoards:
         dt = now - board.last_model_t
         board.last_model_t = now
         for m, joint in enumerate(board.joints):
-            joint.step(self._bridge.get_duty(board.leg, m), dt)
+            vref_mv = vref_mv_from_dac_code(self._bridge.dac_code(board.leg, m))
+            joint.step(self._bridge.get_duty(board.leg, m), dt, vref_mv)
         self._apply_model_locked(board)
 
     def _send(self, bus_name: str, frame_id: int, payload: bytes) -> bool:
@@ -430,6 +518,7 @@ class RigBoards:
                                 "hall": j.hall,
                                 "pot": j.pot,
                                 "duty": round(j.duty, 4),
+                                "state": j.state,
                                 "current_ma": board.current_override.get(m, j.current_ma),
                             }
                             for m, j in enumerate(board.joints)
@@ -456,6 +545,42 @@ class RigBoards:
         if not isinstance(motor, int) or not 0 <= motor < 3:
             raise ValueError(f"motor {motor!r} is not 0..2 (joints 1..3)")
         return motor
+
+    def set_joint(self, node: int, motor: int, params: JointModelParams, x: float | None = None) -> None:
+        """Put a new joint model on one motor (P3a A9), at *x* (default: where the old one was).
+        The board's hall counter carries on from where it is."""
+        self._check_motor(motor)
+        with self._lock:
+            board = self._board(node)
+            old = board.joints[motor]
+            joint = JointModel(params, old.x if x is None else x)
+            joint.hall_zero = joint._hall_raw() - old.hall  # noqa: SLF001
+            board.joints[motor] = joint
+            self._apply_model_locked(board)
+
+    def erase_config(self, node: int) -> None:
+        """A freshly flashed board: its config page erased, then a reset, so it boots with no
+        saved config (NO_CONFIG) and the firmware's defaults."""
+        with self._lock:
+            self._bridge.erase_config_page(self._board(node).leg)
+        self.reboot(node)
+
+    def saved_config(self, node: int) -> list[list[int]] | None:
+        """What the board's config page holds (pages x fields; page 1..3 = joint 1..3), or None."""
+        with self._lock:
+            return self._bridge.saved_config(self._board(node).leg)
+
+    def config_writes(self, node: int) -> int:
+        """How many SAVEs the board has written."""
+        with self._lock:
+            return self._bridge.config_write_count(self._board(node).leg)
+
+    def alter_next_save(self, node: int, page: int, field: int, value: int) -> None:
+        """After the board's next SAVE, its page holds *value* in (*page*, *field*) instead of
+        what it saved: a SAVE that didn't hold, for a read-back check to catch."""
+        with self._lock:
+            board = self._board(node)
+            board.alter_next_save = (self._bridge.config_write_count(board.leg), page, field, value)
 
     def set_driver_fault(self, node: int, motor: int, on: bool = True) -> None:
         """The driver's nFAULT; the board latches it once that driver is awake (driving)."""
@@ -535,8 +660,7 @@ class RigBoards:
             board.outq.clear()
             board.last_set_duty_uptime_ms = None
             for joint in board.joints:
-                joint.duty = 0.0
-                joint.stalled = False
+                joint.step(0.0, 0.0)  # the drive is off after a reset
                 joint.lose_encoder_zero()
             self._apply_model_locked(board)
 

@@ -4,6 +4,8 @@
     python -m firmware.sim.desk_rig_cli status
     python -m firmware.sim.desk_rig_cli inject fault --node 2 --joint 1
     python -m firmware.sim.desk_rig_cli inject imu --slot zed --roll 0.1
+    python -m firmware.sim.desk_rig_cli inject joint --node 1 --joint 2 --preset yh8 --hall-sign -1
+    python -m firmware.sim.desk_rig_cli inject no-config --node 1
 
 ``run`` refuses any interface that isn't vcan (``firmware.sim.rig_guard``) before it opens a
 socket, needs a time limit (``--duration``), and serves injections on an owner-only Unix
@@ -63,6 +65,19 @@ def apply_command(rig: Any, request: dict[str, Any]) -> dict[str, Any]:
         rig.freeze(int(node), on)
     elif cmd == "reboot":
         rig.reboot(int(node))
+    elif cmd == "no_config":
+        rig.erase_config(int(node))
+    elif cmd == "joint":
+        from dataclasses import replace
+
+        from firmware.sim.desk_rig import PRESETS
+
+        params = replace(
+            PRESETS[str(request.get("preset", "default"))],
+            **{k: int(request[k]) for k in ("drive_sign", "pot_sign", "hall_sign") if request.get(k) is not None},
+        )
+        x = request.get("x")
+        rig.set_joint(int(node), motor, params, None if x is None else float(x))
     elif cmd == "dead_bus":
         rig.kill_bus(str(request["bus"]), on)
     elif cmd == "delay":
@@ -210,6 +225,13 @@ def _inject_request(args: argparse.Namespace) -> dict[str, Any]:
         return {"cmd": "freeze", "node": args.node, "on": on}
     if what == "reboot":
         return {"cmd": "reboot", "node": args.node}
+    if what == "no-config":
+        return {"cmd": "no_config", "node": args.node}
+    if what == "joint":
+        return {
+            "cmd": "joint", "node": args.node, "joint": args.joint, "preset": args.preset, "x": args.x,
+            "drive_sign": args.drive_sign, "pot_sign": args.pot_sign, "hall_sign": args.hall_sign,
+        }
     if what == "dead-bus":
         return {"cmd": "dead_bus", "bus": args.bus, "on": on}
     if what == "delay":
@@ -259,6 +281,16 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--node", type=int, required=True)
         p.add_argument("--off", action="store_true")
     what.add_parser("reboot").add_argument("--node", type=int, required=True)
+    what.add_parser("no-config", help="erase the board's config page and reset it (NO_CONFIG)").add_argument(
+        "--node", type=int, required=True
+    )
+    p = what.add_parser("joint", help="put a joint model on one motor (P3a A9)")
+    p.add_argument("--node", type=int, required=True)
+    p.add_argument("--joint", type=int, choices=(1, 2, 3), required=True)
+    p.add_argument("--preset", choices=("default", "sla08", "yh8"), default="default")
+    p.add_argument("--x", type=float, default=None, help="where on the stroke, 0..1 (default: where it is)")
+    for sign in ("drive-sign", "pot-sign", "hall-sign"):
+        p.add_argument(f"--{sign}", type=int, choices=(1, -1), default=None)
     p = what.add_parser("dead-bus")
     p.add_argument("--bus", required=True)
     p.add_argument("--off", action="store_true")

@@ -46,6 +46,16 @@ class Leg(ctypes.Structure):
     ]
 
 
+# config.h: LEG_CONFIG_PAGES x LEG_CONFIG_FIELDS int32 fields, and the flash image's size.
+LEG_CONFIG_PAGES = 4
+LEG_CONFIG_FIELDS = 14
+LEG_CONFIG_IMAGE_SIZE = 16 + LEG_CONFIG_PAGES * LEG_CONFIG_FIELDS * 4
+
+
+class LegConfig(ctypes.Structure):
+    _fields_ = [("f", (ctypes.c_int32 * LEG_CONFIG_FIELDS) * LEG_CONFIG_PAGES)]
+
+
 def _ensure_built(lib_path: Path) -> None:
     if lib_path.is_file():
         return
@@ -123,6 +133,20 @@ class StmBoardBridge:
         lib.krabby_sim_set_current_ma.restype = None
         lib.krabby_sim_set_board_errors.argtypes = [ctypes.POINTER(Leg), ctypes.c_uint8]
         lib.krabby_sim_set_board_errors.restype = None
+        # The firmware core's own readers and the sim's config page (P3a A9: the rig's joint
+        # model reads each motor's DAC code; a NO_CONFIG injection erases the page).
+        lib.leg_config_dac_code.argtypes = [ctypes.POINTER(Leg), ctypes.c_int]
+        lib.leg_config_dac_code.restype = ctypes.c_uint16
+        lib.krabby_sim_config_page_load.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint8), ctypes.c_size_t]
+        lib.krabby_sim_config_page_load.restype = ctypes.c_int
+        lib.krabby_sim_config_page_read.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint8), ctypes.c_size_t]
+        lib.krabby_sim_config_page_read.restype = ctypes.c_int
+        lib.krabby_sim_config_write_count.argtypes = [ctypes.c_void_p]
+        lib.krabby_sim_config_write_count.restype = ctypes.c_uint32
+        lib.leg_config_encode_image.argtypes = [ctypes.POINTER(LegConfig), ctypes.POINTER(ctypes.c_uint8), ctypes.c_size_t]
+        lib.leg_config_encode_image.restype = ctypes.c_size_t
+        lib.leg_config_decode_image.argtypes = [ctypes.POINTER(ctypes.c_uint8), ctypes.c_size_t, ctypes.POINTER(LegConfig)]
+        lib.leg_config_decode_image.restype = ctypes.c_bool
 
     def create_leg(self, node_id: int) -> Leg:
         pins = self._lib.board_pins_isaac_create(node_id)
@@ -215,6 +239,47 @@ class StmBoardBridge:
     def set_board_errors(self, leg: Leg, flags: int) -> None:
         """KRABBY_BOARD_ERROR_* flags the board reports (bit 0 = sensor error)."""
         self._lib.krabby_sim_set_board_errors(ctypes.byref(leg), ctypes.c_uint8(flags & 0xFF))
+
+
+    def dac_code(self, leg: Leg, motor_index: int) -> int:
+        """The DAC code the board applied for a motor's ``current_vref_mv`` (its RAM config)."""
+        return int(self._lib.leg_config_dac_code(ctypes.byref(leg), ctypes.c_int(motor_index)))
+
+    def erase_config_page(self, leg: Leg) -> None:
+        """Erase the board's config page (as a fresh flash leaves it); the next app start reads
+        no saved config, so the board shows NO_CONFIG."""
+        if not leg.pins:
+            raise ValueError("leg has no pins pointer")
+        empty = (ctypes.c_uint8 * 1)()
+        if self._lib.krabby_sim_config_page_load(leg.pins, empty, 0) != 0:
+            raise RuntimeError("erasing the config page failed")
+
+
+    def config_write_count(self, leg: Leg) -> int:
+        """How many times the board has written its config page (each SAVE)."""
+        return int(self._lib.krabby_sim_config_write_count(leg.pins))
+
+    def saved_config(self, leg: Leg) -> list[list[int]] | None:
+        """The config the board's page holds (pages x fields), or None if it holds none."""
+        image = (ctypes.c_uint8 * LEG_CONFIG_IMAGE_SIZE)()
+        if self._lib.krabby_sim_config_page_read(leg.pins, image, LEG_CONFIG_IMAGE_SIZE) != 0:
+            raise RuntimeError("reading the config page failed")
+        cfg = LegConfig()
+        if not self._lib.leg_config_decode_image(image, LEG_CONFIG_IMAGE_SIZE, ctypes.byref(cfg)):
+            return None
+        return [list(page) for page in cfg.f]
+
+    def write_saved_config(self, leg: Leg, fields: list[list[int]]) -> None:
+        """Replace the board's page with an image of *fields* (pages x fields), as a SAVE would."""
+        cfg = LegConfig()
+        for p, page in enumerate(fields):
+            for f, value in enumerate(page):
+                cfg.f[p][f] = int(value)
+        image = (ctypes.c_uint8 * LEG_CONFIG_IMAGE_SIZE)()
+        if self._lib.leg_config_encode_image(ctypes.byref(cfg), image, LEG_CONFIG_IMAGE_SIZE) != LEG_CONFIG_IMAGE_SIZE:
+            raise RuntimeError("encoding the config image failed")
+        if self._lib.krabby_sim_config_page_load(leg.pins, image, LEG_CONFIG_IMAGE_SIZE) != 0:
+            raise RuntimeError("writing the config page failed")
 
 
 def load_stm_board_bridge(lib_path: Path | None = None) -> StmBoardBridge:
