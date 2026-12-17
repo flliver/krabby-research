@@ -15,9 +15,10 @@ send. It holds one of four states:
 - ``routine``: one host-side routine (``firmware.stm.routines``) owns the grid, ticked at 50 Hz,
   clamped to the routine ceiling (``--stm-routine-max-duty``, whose default is the sticks' cap).
   Teleop commands are drained and dropped. Every end but the routine's planned end latches
-  Stopped: its time limit, ``routine_stop`` (Nick, 12-16), its owner gone, a driven board stale,
-  faulted or rebooted, a board that wasn't driven appearing, a config request refused or
-  unanswered, or an error in the routine.
+  Stopped: its time limit, ``routine_stop`` from its owner (Nick, 12-16; only from its owner since
+  12-17, so a commander that missed its own routine's end can't stop another's; STOP stops any),
+  its owner gone, a driven board stale, faulted or rebooted, a board that wasn't driven appearing,
+  a config request refused or unanswered, or an error in the routine.
 - ``failed``: after any exception on the owner's thread, a failed send included. A best-effort
   zero goes out, everything is refused, and ``on_fatal`` tells the HAL to exit (decision 9).
 
@@ -88,6 +89,7 @@ ALLOWED_ROUTINES_ENV = "KRABBY_ALLOWED_ROUTINES"
 CONFIG_SEND_WITHIN_S = 0.5  # a config request not sent this long after it could have been: refused
 CONFIG_REPLY_WITHIN_S = 0.5  # no CONFIG_REPLY this long after the send: refused (A1)
 VREF_FIELD = ids.config_field_index(1, "current_vref_mv")
+MAX_FIELD_DEPTH = 16  # a command's fields nested deeper are refused (the log copy recurses)
 
 _STOP_SIGNALS = {int(signal.SIGTERM), int(signal.SIGINT)}
 _FAULT_FLAGS = ("FAULT_LATCHED", "SENSOR_ERROR", "NODE_INVALID")
@@ -535,6 +537,7 @@ class BusOwner:
         )
 
     def routine_stop(self, source: str, arrival: float | None = None) -> concurrent.futures.Future:
+        """End the running routine, latched, if *source* is its owner."""
         return self._submit("routine_stop", arrival, source=source)
 
     def owner_gone(self, owner: str, reason: str, arrival: float | None = None) -> concurrent.futures.Future:
@@ -682,9 +685,15 @@ class BusOwner:
         return future
 
     def _process(self, cmd: _Cmd) -> None:
-        if cmd.name != "teleop_override":
-            cmd.seq = self._log.event("cmd", name=cmd.name, arrival=cmd.arrival, **_jsonable(cmd.fields))
         handler = getattr(self, f"_cmd_{cmd.name}")
+        if _nested_over(cmd.fields, MAX_FIELD_DEPTH):
+            # A routine's arguments come from a commander as parsed JSON, which can nest about a
+            # thousand deep: copying them for the log would overflow the stack on this thread.
+            too_deep = f"fields nested deeper than {MAX_FIELD_DEPTH} levels"
+            cmd.seq = self._log.event("cmd", name=cmd.name, arrival=cmd.arrival, refused=too_deep)
+            handler = lambda _cmd: Ack(False, too_deep)  # noqa: E731
+        elif cmd.name != "teleop_override":
+            cmd.seq = self._log.event("cmd", name=cmd.name, arrival=cmd.arrival, **_jsonable(cmd.fields))
         self._current = cmd
         ack = handler(cmd)
         self._current = None
@@ -804,6 +813,9 @@ class BusOwner:
     def _cmd_routine_stop(self, cmd: _Cmd) -> Ack:
         if self.mode != "routine":
             return Ack(False, f"no routine running (mode {self.mode})")
+        source = cmd.fields.get("source")
+        if self._routine is not None and source != self._routine.owner:
+            return Ack(False, f"the routine is {self._routine.owner}'s, not {source}'s")
         self._end_routine(f"routine_stop from {cmd.fields.get('source')}", latch=True, arrival=cmd.arrival)
         return Ack(True)
 
@@ -1437,6 +1449,16 @@ def _now() -> float:
 def _hard_exit() -> None:
     logger.critical("bus owner failed and the HAL hasn't exited after %.0f s: exiting now", FATAL_EXIT_GRACE_S)
     os._exit(1)
+
+
+def _nested_over(value: Any, depth: int) -> bool:
+    """Whether *value*'s dicts, lists and tuples nest more than *depth* levels (recursing at most
+    *depth* + 1 deep)."""
+    if isinstance(value, dict):
+        value = list(value.values())
+    elif not isinstance(value, (list, tuple)):
+        return False
+    return depth <= 0 or any(_nested_over(v, depth - 1) for v in value)
 
 
 def _jsonable(fields: dict[str, Any]) -> dict[str, Any]:

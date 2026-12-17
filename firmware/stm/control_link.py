@@ -373,7 +373,8 @@ class Commanders:
         if not live and name not in ("stop", "routine_stop"):
             # A session already reported gone (a page replaced by a newer offer still delivers
             # what was in flight while its connection closes): nothing it starts would be watched.
-            # Its stops still count: either can only end things.
+            # Its STOP still counts. Its routine_stop is let through too, though it can do nothing
+            # now: owner_gone ended its routine, and routine_stop ends only its owner's.
             refuse("owner gone")
             return
         if name == "state":

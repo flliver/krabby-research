@@ -7,6 +7,7 @@ from __future__ import annotations
 import ast
 import copy
 import json
+import select
 import os
 import shutil
 import signal
@@ -617,8 +618,9 @@ def test_timed_retries_once_on_no_baseline_yet_and_not_on_other_refusals(hals):
 
 @pytest.mark.parametrize("when", ["during the baseline wait", "before routine_start's ack"])
 def test_ctrl_c_before_routine_start_is_answered_sends_nothing_more(hals, capsys, when):
-    """Round 1, m4: routine_stop ends whoever's routine runs, so Ctrl-C before routine_start's
-    ack sends nothing more (the tool's link closing ends its own routine, if it started)."""
+    """Round 1, m4: Ctrl-C before routine_start's ack sends nothing more (the tool's link
+    closing ends its own routine, if it started). routine_stop then ended whoever's routine ran;
+    since B5's follow-ups the HAL takes it only from the routine's owner."""
 
     def ctrl_c_in(delay_s: float) -> None:
         threading.Timer(delay_s, lambda: os.kill(os.getpid(), signal.SIGINT)).start()
@@ -733,3 +735,136 @@ def test_ctrl_c_on_a_stopped_ssh_gives_up_and_close_kills_it(capsys):
         if proc.poll() is None:
             proc.kill()
             proc.wait()
+
+
+# --- B5's round-2 items, and the rules round 2 found no test deciding -----------------------------
+
+
+def failed(reason: str = "bus owner failed: boom"):
+    """A failed bus owner's state, which can still show our routine."""
+    msg = running(28.0)
+    msg["core"].update(mode="failed", failed=reason)
+    return msg
+
+
+def test_a_bus_owner_failing_mid_routine_ends_run_with_its_reason(hals, capsys):
+    """Round 2, item 3: the failed owner's state still shows our routine. That is its end, not a
+    routine still running (which waited out the time limit, then said "past its time limit")."""
+    code, _ = run_with(hals, [running(29.0), failed()], then=failed())
+    err = capsys.readouterr().err
+    assert code == 1, err
+    assert "zero_hold ended: failed: bus owner failed: boom" in err, err
+
+
+@pytest.mark.parametrize("end_comes", [True, False])
+def test_ctrl_c_refused_because_the_routine_just_ended_reports_that_end(hals, capsys, end_comes):
+    """Round 2, item 1: Ctrl-C in the moment after the routine ended, before its state came. The
+    HAL refuses routine_stop ("no routine running"), and the tool waits for the state and reports
+    the end (here the planned one: exit 0), not the refusal. With no such state, the refusal."""
+
+    def answer(hal, cmd):
+        if cmd["name"] == "routine_stop":
+            if end_comes:
+                threading.Timer(0.2, lambda: hal.send(teleop())).start()
+            return [ack_for(cmd, ok=False, reason="no routine running (mode teleop)")]
+        return [ack_for(cmd)]
+
+    hal = ScriptedHal(answer)
+    hals.append(hal)
+    link = hal.link()
+    watch = tool.RoutineWatch()
+    link.watch(watch.feed)
+    watch.started_rx, watch.running = time.monotonic(), running(0.1)
+    try:
+        code = finishes(lambda: tool._ctrl_c(link, watch, 30.0), 3.0)
+    finally:
+        link.close()
+    out = capsys.readouterr()
+    assert hal.names() == ["routine_stop"]
+    if end_comes:
+        assert code == 0, out
+        assert "Ctrl-C after the routine ended: planned end" in out.out, out
+    else:
+        assert code == 1, out
+        assert "routine_stop refused: no routine running (mode teleop)" in out.err, out
+
+
+@pytest.mark.parametrize("duration_s, planned", [(30.0, False), (0.3, True)])
+def test_with_no_state_showing_the_routine_its_duration_decides_the_planned_end(
+    hals, capsys, duration_s, planned
+):
+    """Round 2, item 5: no state ever showed the routine, then teleop. With no time left to read,
+    the duration itself must be within PLANNED_END_SLACK_S for that to be the planned end."""
+    code, _ = run_with(hals, [], duration_s=duration_s, then=teleop())
+    out = capsys.readouterr()
+    if planned:
+        assert code == 0 and "zero_hold: planned end" in out.out, out
+    else:
+        assert code == 1 and "30.0 s before its planned end" in out.err, out
+
+
+def test_a_stale_teleop_state_right_after_the_ack_is_not_the_end(hals, capsys):
+    """Round 2, item 5: a state built just before the routine started can follow its ack. It is
+    skipped, so the routine's later states, and its planned end, decide."""
+    code, _ = run_with(hals, [teleop(), running(29.0), running(0.1)], then=teleop())
+    assert code == 0, capsys.readouterr()
+
+
+def test_until_the_routine_shows_a_teleop_state_counts_only_a_second_after_the_ack(hals, capsys):
+    """Round 2, item 5: with only teleop states after the ack, the first one a second on is the
+    end, not an earlier one and not one much later."""
+    acked = {}
+
+    def answer(hal, cmd):
+        if cmd["name"] == "routine_start":
+            acked["at"] = time.monotonic()
+            keep_sending(hal, teleop(), period_s=0.05)
+        return [ack_for(cmd)]
+
+    hal = ScriptedHal(answer)
+    hals.append(hal)
+    link = hal.link()
+    try:
+        code = finishes(lambda: tool.cmd_run_zero_hold(link, 30.0), 10.0)
+        took = time.monotonic() - acked["at"]
+    finally:
+        link.close()
+    assert code == 1, capsys.readouterr()
+    assert 1.0 <= took <= 1.5, took
+
+
+def test_run_says_so_and_exits_1_when_the_connection_closes_mid_routine(hals, capsys):
+    """Round 2, item 5: ``_follow``'s closed-link exit."""
+
+    def answer(hal, cmd):
+        if cmd["name"] == "routine_start":
+            threading.Timer(0.3, lambda: hal.theirs.shutdown(socket.SHUT_RDWR)).start()
+            return [ack_for(cmd), running(29.0)]
+        return [ack_for(cmd)]
+
+    hal = ScriptedHal(answer)
+    hals.append(hal)
+    link = hal.link()
+    try:
+        code = finishes(lambda: tool.cmd_run_zero_hold(link, 30.0), 5.0)
+    finally:
+        link.close()
+    err = capsys.readouterr().err
+    assert code == 1, err
+    assert "run: the connection closed" in err, err
+
+
+def test_a_message_cut_part_way_raises():
+    """Round 2, item 5: a write that stalls after part of a message went out would break the line
+    protocol, so it raises (the link then counts as closed); one where none went returns False."""
+    a, b = socket.socketpair()
+    try:
+        a.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 4096)
+        a.setblocking(False)
+        write = tool.deadline_writer(a.send, lambda t: select.select([], [a], [], t))
+        with pytest.raises(OSError, match="part-way"):
+            write(b"x" * (4 * 1024 * 1024), time.monotonic() + 0.3)
+        assert write(b"y" * 64, time.monotonic() + 0.1) is False  # full now: nothing goes
+    finally:
+        a.close()
+        b.close()

@@ -270,11 +270,13 @@ def tool_starts_zero_hold(tool: Tool, hold_s: float = 30.0, limit_s: float = 60.
 
 
 def ends_within(hal: Child, owner: str, stamp: float, bound_s: float) -> None:
-    """The routine's stream ended within *bound_s* of the HAL's *stamp*, with its zero last, and
-    confirmed-off follows within the confirm window."""
+    """The routine's stream ended within *bound_s* of the HAL's *stamp* and not before it, with
+    its zero last; the HAL logged sending that zero within the bound too; and confirmed-off
+    follows within the confirm window."""
     stop = wait_until(lambda: next((e for e in events(hal, "stop") if owner in e["reason"]), None), 3.0, hal.tail)
+    assert stop["sent"] - stamp <= bound_s, (stop["sent"] - stamp, stop)
     time.sleep(0.7)
-    end = stream_end(hal.duty_rows(), stamp - 0.2)
+    end = stream_end(hal.duty_rows(), stamp - 0.2, stamp)
     assert end.mono <= stamp + bound_s, (end.mono - stamp, stop)
     assert is_zero(end)
     assert status(hal)["mode"] == "stopped"
@@ -323,8 +325,9 @@ def test_stop_from_the_page_and_the_tool(tmp_path, portal, opened):
     assert ack["ok"], ack
     stop = event(hal, "stop", source=owner)
     time.sleep(0.7)
-    end = stream_end(hal.duty_rows(), stop["arrival"] - 0.2)
+    end = stream_end(hal.duty_rows(), stop["arrival"] - 0.2, stop["arrival"])
     assert end.mono <= stop["arrival"] + BOUND_S and is_zero(end)
+    assert stop["sent"] - stop["arrival"] <= BOUND_S, stop
 
     tool_starts_zero_hold(tool)
     owner = routine_owner(hal)
@@ -333,8 +336,9 @@ def test_stop_from_the_page_and_the_tool(tmp_path, portal, opened):
     assert ack["ok"], ack
     stop = event(hal, "stop", source=owner)
     time.sleep(0.7)
-    end = stream_end(hal.duty_rows(), stop["arrival"] - 0.2)
+    end = stream_end(hal.duty_rows(), stop["arrival"] - 0.2, stop["arrival"])
     assert end.mono <= stop["arrival"] + BOUND_S and is_zero(end)
+    assert stop["sent"] - stop["arrival"] <= BOUND_S, stop
 
 
 # --- the page gone: within 40 ms of the HAL's stamp ------------------------------------------

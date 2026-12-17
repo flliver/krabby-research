@@ -280,3 +280,18 @@ def test_a_capture_that_ends_too_soon_does_not_show_the_streams_end(tmp_path):
     cap.write_text(cap.read_text() + f"{stop_check.END_MARK} 10.710000\n")
     (r,) = stop_check.report(cap, log)
     assert r.quiet_s == pytest.approx(0.7, abs=1e-6) and r.passed, r
+
+
+def test_a_stop_the_hal_logged_as_late_fails_even_if_the_capture_missed_its_zero(tmp_path):
+    """B5 round 2, item 4: the capture misses the stop's zero, and the stream's last frame on it
+    lies between the stamp and a ``sent`` 100 ms on. That frame is in bound and zero (zero-hold
+    streams zeros), so it used to PASS. The HAL's own ``sent`` says the zero went out late: FAIL."""
+    stamp = 1000.5
+    r = stall_case(tmp_path, "missed", cap_rows(999.0, stamp + 0.010), sent=stamp + 0.100)
+    assert r.elapsed_s == pytest.approx(0.010, abs=1e-6) and r.last_is_zero and r.quiet_s >= 0.6, r
+    assert r.sent_late and not r.passed, r
+    text = load_stop_check().format_report(r, 1, 1)
+    assert "100.0 ms after the stamp): later than the bound" in text and "FAIL" in text, text
+    # The same capture with the zero logged in bound passes.
+    r = stall_case(tmp_path, "prompt", cap_rows(999.0, stamp + 0.010), sent=stamp + 0.005)
+    assert not r.sent_late and r.passed, r

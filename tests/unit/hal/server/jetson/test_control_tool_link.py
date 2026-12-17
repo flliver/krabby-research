@@ -336,6 +336,7 @@ def test_the_tool_stopped_ends_its_routine_within_the_window_plus_40_ms(tmp_path
     live = event(hal, "liveness", owner=owner)
     assert gone["arrival"] == pytest.approx(live["last_on_time"] + WINDOW_S, abs=1e-6)
     ends_within(hal, owner, gone["arrival"], BOUND_S)
+    check_stop_check(hal, owner)
 
 
 def test_the_relays_ssh_client_stopped_ends_its_routine_within_the_window_plus_40_ms(tmp_path, portal, opened):
@@ -347,6 +348,7 @@ def test_the_relays_ssh_client_stopped_ends_its_routine_within_the_window_plus_4
     live = event(hal, "liveness", owner=owner)
     assert gone["arrival"] == pytest.approx(live["last_on_time"] + WINDOW_S, abs=1e-6)
     ends_within(hal, owner, gone["arrival"], BOUND_S)
+    check_stop_check(hal, owner)
 
 
 def check_stop_check(hal, owner: str) -> None:
@@ -384,8 +386,9 @@ def test_ctrl_c_during_run_sends_routine_stop_and_exits_1_with_the_reason(tmp_pa
     assert "routine_stop accepted; the routine ended, Stopped: routine_stop from" in t.output(), t.output()
     assert status(hal)["mode"] == "stopped" and "routine_stop" in status(hal)["latch"]["reason"]
     time.sleep(0.7)
-    end = stream_end(hal.duty_rows(), stop["arrival"] - 0.2)
+    end = stream_end(hal.duty_rows(), stop["arrival"] - 0.2, stop["arrival"])
     assert end.mono <= stop["arrival"] + BOUND_S and is_zero(end)
+    check_stop_check(hal, owner)
 
 
 def test_run_that_ends_any_other_way_prints_the_reason_and_exits_1(tmp_path, portal, opened):

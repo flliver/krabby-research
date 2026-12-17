@@ -823,15 +823,60 @@ def test_time_limit(clock):
 
 def test_routine_stop_latches(clock):
     sim = ready_sim(clock)
-    assert not sim.cmd(lambda: sim.owner.routine_stop("tool")).ok
-    sim.start_zero_hold()
+    assert not sim.cmd(lambda: sim.owner.routine_stop("tool-1")).ok
+    sim.start_zero_hold(owner="tool-1")
     sim.run(0.2)
     arrival = sim.now
     n = len(sim.sent())
-    assert sim.cmd(lambda: sim.owner.routine_stop("tool", arrival=arrival)).ok
+    assert sim.cmd(lambda: sim.owner.routine_stop("tool-1", arrival=arrival)).ok
     assert sim.mode() == "stopped"
     latch = sim.sent()[n:]
     assert len(latch) == 1 and latch[0][1] == ZERO_GRID and arrival <= latch[0][0] <= arrival + 0.040
+
+
+def test_routine_stop_from_another_owner_is_refused_and_ends_nothing(clock):
+    """B5 round 2, item 2: a commander that missed its own routine's end (its downlink stalled)
+    must not end the next owner's routine with its routine_stop. STOP still stops any."""
+    sim = ready_sim(clock)
+    sim.start_zero_hold(owner="tool-2")
+    sim.run(0.2)
+    ack = sim.cmd(lambda: sim.owner.routine_stop("tool-1"))
+    assert not ack.ok and ack.reason == "the routine is tool-2's, not tool-1's", ack
+    sim.run(0.2)
+    assert sim.mode() == "routine" and not sim.log.kinds("stop")
+    assert sim.cmd(lambda: sim.owner.stop("tool-1")).ok
+    assert sim.mode() == "stopped"
+
+
+def nested(depth: int) -> dict:
+    """A dict *depth* levels deep (``json.loads`` on the socket's reader thread makes up to about a
+    thousand from one line on Python 3.12)."""
+    top = inner = {}
+    for _ in range(depth - 1):
+        inner["a"] = {}
+        inner = inner["a"]
+    return top
+
+
+def test_fields_nested_too_deep_are_refused_and_the_owner_stays_up(clock):
+    """B4a's crash: routine arguments nested a thousand deep parse on the socket thread, then
+    overflowed the stack copying them for the log on the owner's thread, and the owner failed.
+    They are refused now, logged without them, and the owner carries on."""
+    sim = ready_sim(clock)
+    deep_list: list = []
+    for _ in range(3000):
+        deep_list = [deep_list]
+    for x in (nested(15), nested(998), deep_list, (deep_list,)):  # 17 and 1000 levels; lists, tuples
+        args = {"hold_s": 5, "x": x}  # the fields are level 1, args level 2
+        ack = sim.cmd(lambda: sim.owner.routine_start("zero_hold", args, limit_s=10, owner="o", source="t"))
+        assert not ack.ok and ack.reason == "fields nested deeper than 16 levels", ack
+        assert sim.mode() == "teleop"
+    assert sim.log.kinds("cmd")[-1]["refused"] == "fields nested deeper than 16 levels"
+    ok = {"hold_s": 5, "x": nested(14)}  # 16 levels in all: taken (zero_hold refuses the extra key)
+    ack = sim.cmd(lambda: sim.owner.routine_start("zero_hold", ok, limit_s=10, owner="o", source="t"))
+    assert "nested" not in (ack.reason or ""), ack
+    sim.start_zero_hold()
+    assert sim.mode() == "routine"
 
 
 def test_owner_gone(clock):
@@ -1765,7 +1810,7 @@ def test_config_pending_at_the_end_is_abandoned(clock, end, pending):
     elif end == "owner_gone":
         sim.cmd(lambda: sim.owner.owner_gone("o", "channel closed"))
     elif end == "routine_stop":
-        sim.cmd(lambda: sim.owner.routine_stop("tool"))
+        assert sim.cmd(lambda: sim.owner.routine_stop("o")).ok  # from the routine's owner
     else:
         sim.until(lambda: sim.mode() != "routine", 0.3)
     n_frames, n_config = len(sim.sent()), len(sim.config_sent())

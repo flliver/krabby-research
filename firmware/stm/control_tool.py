@@ -31,13 +31,16 @@ Every write has a deadline (a heartbeat's is its period; a command's is its ack 
 stalled ssh or socket never holds the tool, its Ctrl-C or its exit.
 
 ``run`` reads every ``state`` in order on the reader thread, so a burst after a stall can't hide
-one: the routine has ended at the first state after its start with no routine of ours. A return
+one: the routine has ended at the first state after its start with no routine of ours, or with
+the bus owner failed (a failed owner's state can still show the routine). A return
 to teleop there is the planned end only if the last state that showed the routine had it due
 within ``PLANNED_END_SLACK_S``: a stop and a release between two states the tool saw (or states
 the HAL dropped while the tool wasn't reading) end in teleop too. Ctrl-C sends ``routine_stop``
-only once ``routine_start`` was accepted and while the routine hasn't ended (it ends whoever's
-routine is running); before that the tool sends nothing more and closes its link, which ends
-this connection's routine if it started. With no state for ``NO_STATE_S`` it says so, and once
+only once ``routine_start`` was accepted and while the routine hasn't ended (the HAL takes it only
+from the routine's owner); before that the tool sends nothing more and closes its link, which ends
+this connection's routine if it started. If ``routine_stop`` is refused because the routine had
+just ended, the tool waits up to ``CTRL_C_ACK_S`` for the state that shows it and reports that end
+(exit 0 for the planned end). With no state for ``NO_STATE_S`` it says so, and once
 the routine's time limit has passed with no state it gives up (exit 1).
 
 Exit codes: 0 success; 1 a refusal, a lost link, or a routine that ended other than by its
@@ -614,7 +617,7 @@ class RoutineWatch:
     """What ``run`` needs from the stream, fed every ``ack`` and ``state`` in order on the reader
     thread (``Link.watch``), so a burst after a stall can't hide a state: routine_start's accepted
     ack, the newest state that shows our routine, and the first state after the start with no
-    routine of ours (its end)."""
+    routine of ours, or with the bus owner failed (its end)."""
 
     def __init__(self) -> None:
         self.started_rx: float | None = None  # routine_start's accepted ack's arrival
@@ -632,6 +635,9 @@ class RoutineWatch:
             return
         core = msg.get("core") or {}
         routine = core.get("routine")
+        if core.get("mode") == "failed":  # the bus owner failed: the routine is over, whatever it shows
+            self.end = msg
+            return
         if routine and routine.get("owner") == msg.get("you"):
             self.running = msg
             return
@@ -740,7 +746,7 @@ def _end_reason(core: Mapping[str, Any]) -> str:
 
 def _ctrl_c(link: Link, watch: RoutineWatch, duration_s: float) -> int:
     """Ctrl-C once routine_start was accepted: ``routine_stop``, unless the routine has already
-    ended (it would end whoever's routine is running), then how it ended. The wait for the state
+    ended, then how it ended. The wait for the state
     that shows that has a deadline: further Ctrl-Cs are ignored, and if a release follows at once
     no state shows the routine stopped."""
     if watch.end is not None:
@@ -756,6 +762,12 @@ def _ctrl_c(link: Link, watch: RoutineWatch, duration_s: float) -> int:
         )
         return 1
     if not ack.get("ok"):
+        # The routine may have ended just before routine_stop arrived, its state still on the
+        # way: wait for it, and report that end instead of the refusal.
+        if link.wait_for(lambda: watch.end is not None, CTRL_C_ACK_S):
+            planned, text = run_outcome(watch, duration_s)
+            _say(f"run: Ctrl-C after the routine ended: {text}", err=not planned)
+            return 0 if planned else 1
         _say(f"run: Ctrl-C: routine_stop refused: {ack.get('reason')}", err=True)
         return 1
     link.wait_for(lambda: watch.end is not None, CTRL_C_ACK_S)
