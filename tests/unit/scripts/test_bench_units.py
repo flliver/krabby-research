@@ -1,4 +1,4 @@
-"""P2 B6: the bench Orin's unit files, install script, env files and commit check.
+"""P2 B6 and P1r: the HAL's unit files, install script, env files and commit check, for both Orins.
 
 Nothing here starts systemd, a CAN interface or a robot: the unit files are parsed as text, and
 the check script runs under bash in a temp directory (its local-settings section runs before the
@@ -158,7 +158,7 @@ def test_portal_has_no_ordering_or_conflict_with_the_hal(portal) -> None:
 
 def test_install_sh_installs_and_enables_the_portal_and_starts_nothing() -> None:
     text = (BENCH / "install.sh").read_text()
-    assert re.search(r'^install -D -m 644 -o root -g root "\$HERE/krabby-bench-portal.service" /etc/systemd/system/krabby-bench-portal.service$', text, re.M)
+    assert re.search(r'^install -D -m 644 -o root -g root "\$SRC/krabby-bench-portal.service" /etc/systemd/system/krabby-bench-portal.service$', text, re.M)
     assert re.search(r"^systemctl enable krabby-bench-hal.service krabby-bench-portal.service$", text, re.M)
     commands = [l.strip() for l in text.splitlines() if l.strip() and not l.strip().startswith(("#", "echo"))]
     systemctl = [l for l in commands if l.startswith("systemctl")]
