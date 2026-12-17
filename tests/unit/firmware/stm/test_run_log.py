@@ -168,7 +168,7 @@ def _feed(log: RunLog, n: int, start: float = 100.0) -> None:
         log.frame_sink("rx", "can0", 0x200, i.to_bytes(4, "big") * 16, True, False, False, start + i * 1e-4)
 
 
-def test_the_floor_pauses_frames_with_an_event_and_puts_the_log_down(tmp_path, monkeypatch) -> None:
+def test_the_floor_pauses_frames_and_events_with_an_event_and_puts_the_log_down(tmp_path, monkeypatch) -> None:
     log = open_run_log(tmp_path, floor_bytes=10_000)
     _feed(log, 50)
     wait_for(lambda: log.health()["frames_written"] == 50)
@@ -191,8 +191,78 @@ def test_the_floor_pauses_frames_with_an_event_and_puts_the_log_down(tmp_path, m
     events = read_run(log.dir).events()
     paused = _kinds(events, "frames_paused")
     assert len(paused) == 1 and "floor" in paused[0]["reason"]
-    assert _kinds(events, "after_pause"), "events keep being written"
+    # Events respect the floor too (B4a, Nick 12-16): one events_paused line, then only closed.
+    events_paused = _kinds(events, "events_paused")
+    assert len(events_paused) == 1 and "floor" in events_paused[0]["reason"]
+    assert not _kinds(events, "after_pause"), "events pause at the floor"
     assert events[-1]["kind"] == "closed" and events[-1]["frames_dropped"] == 150
+
+
+def _lines_with_offsets(path):
+    """Each events.jsonl line as (end byte offset, event)."""
+    out, offset = [], 0
+    with open(path, "rb") as f:
+        for raw in f:
+            offset += len(raw)
+            out.append((offset, json.loads(raw)))
+    return out
+
+
+def test_events_stop_at_their_cap_with_log_events_first(tmp_path) -> None:
+    cap = 64_000
+    log = open_run_log(tmp_path, events_cap_bytes=cap)
+    log.install_log_handler()
+    hal = logging.getLogger("hal.flood")
+    try:
+        for k in range(400):
+            hal.warning("tick %d overran: %s", k, "w" * 200)
+            log.event("stop", reason="STOP", pad="s" * 200)
+            if k % 50 == 0:
+                time.sleep(0.01)
+        wait_for(lambda: log.health()["events_paused"] and "events cap" in log.health()["events_paused"])
+        time.sleep(0.3)
+        health = log.health()
+        before_close = (log.dir / "events.jsonl").stat().st_size
+        log.event("after_cap")
+    finally:
+        log.close()
+    assert health["state"] == "down" and health["events_bytes"] == before_close
+    rows = _lines_with_offsets(log.dir / "events.jsonl")
+    paused = [(end, e) for end, e in rows if e["kind"] == "events_paused"]
+    assert [e["scope"] for _end, e in paused] == ["log", "all"]
+    cap_line = len(json.dumps(paused[-1][1]).encode()) + 1
+    assert before_close <= cap + cap_line, "the file stops at the cap, plus the one paused line"
+    last_log = max(end for end, e in rows if e["kind"] == "log")
+    assert last_log <= cap * 7 / 8, "log events stop at 7/8 of the cap"
+    stops_after = [end for end, e in rows if e["kind"] == "stop" and end > last_log]
+    assert stops_after and max(stops_after) > cap * 7 / 8, "stop events go on into the reserve"
+    assert rows[-1][1]["kind"] == "closed"
+    assert not [e for _end, e in rows if e["kind"] == "after_cap"]
+    final = log.health()
+    seqs = {e["seq"] for _end, e in rows}
+    missing = sum(1 for n in range(1, max(seqs) + 1) if n not in seqs)
+    assert final["events_dropped"] == missing > 0, "every dropped event is counted"
+
+
+def test_events_pause_at_the_floor_read_once_a_second(tmp_path, monkeypatch) -> None:
+    log = open_run_log(tmp_path, floor_bytes=10_000)
+    log.event("before")
+    wait_for(lambda: log.health()["events_written"] >= 2)
+    monkeypatch.setattr(run_log, "_statvfs", _fake_statvfs(9_999))
+    t0 = time.monotonic()
+    # No frames are fed, so only the once-a-second read can see the floor.
+    while not log.health()["events_paused"]:
+        log.event("stop", reason="STOP")
+        assert time.monotonic() - t0 < 2.5, "the floor wasn't read within a second or so"
+        time.sleep(0.05)
+    log.event("after")
+    time.sleep(0.2)
+    health = log.health()
+    log.close()
+    assert health["state"] == "down" and "floor" in health["events_paused"]
+    events = read_run(log.dir).events()
+    assert len(_kinds(events, "events_paused")) == 1 and not _kinds(events, "after")
+    assert events[-1]["kind"] == "closed"
 
 
 def test_the_cap_pauses_frames_within_one_batch(tmp_path) -> None:
