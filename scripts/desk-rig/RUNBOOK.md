@@ -113,7 +113,7 @@ Ctrl-C each process: the HAL first, then the portal, then the rig. The rig remov
 timeout 600 env PYTHONPATH=$PWD KRABBY_CAN_INTERFACES=vcan0 KRABBY_CAN_BRS=0 KRABBY_RIG_CAMERA=block_ms=33 KRABBY_ALLOWED_ROUTINES=zero_hold ~/krabby/desk-venv/bin/python -u -m hal.server.jetson.main --control-source portal --teleop-ip ws://127.0.0.1:9100/ws/robot --stm --stm-max-duty 0.3 --control-core
 ```
 
-- **It starts Stopped,** with nothing sent. Until B4b wires the page's override and the release, the local page can't release it or drive: commands from the page are drained and dropped.
+- **It starts Stopped,** with nothing sent. The local page's **Robot control** panel and B5's tool release it and start zero-hold (section 7); with `KRABBY_CONTROL_SOCKET` set the tool's socket runs too.
 - **`KRABBY_ALLOWED_ROUTINES`** is the comma-separated list of routines it may start. It is empty by default, so nothing can start. It is read once at start and recorded in the run's manifest.
 - **The cap** is `--stm-max-duty`. Every grid is clamped to it as it is sent.
 - **Stops:** STOP, a SIGTERM, a stale or faulted board, a routine's time limit and a second sender each end the stream within 40 ms and latch Stopped. Release is refused until every board reads confirmed off; at 0.5 s without that, the status reads `NOT CONFIRMED OFF: CUT MAIN POWER`.
@@ -130,6 +130,77 @@ The desk venv has the HAL's packages but no pytest, so pytest runs from `~/krabb
 ## In-process form (tests)
 
 `firmware.sim.desk_rig.in_process_rig(layout)` runs the same boards on python-can virtual buses inside one process. It supports the layouts `six`, `one`, `bench` and `robot`. It patches the SDK's opener, so `can0`, `can1` and `vcan0` map to the rig's own virtual channels. The unit tests in `tests/unit/firmware/stm/test_desk_rig*.py` use it. The vcan0 test is `tests/integration/firmware/test_desk_rig_vcan.py` (marker `socketcan`).
+
+## 7. The end-to-end check (P2 B6: the page, the tool and `stop_check` together)
+
+About an hour, at the desk, on the `vcan0` rig, on B6's branch head. It is desk-only: `vcan0`, no real CAN interface, no Orin, no fleet page. Each process gets a `timeout`. Before you start, do section 1 (no real CAN interface up; nothing else on `vcan0`).
+
+**Setup (five terminals, from the repo root).** `OUT` holds the run logs and captures, outside the checkout, so nothing dirties it:
+
+```bash
+OUT=~/krabby/desk-e2e; mkdir -p $OUT; SOCK=$XDG_RUNTIME_DIR/krabby-e2e-control.sock
+```
+
+1. **The rig** and 2. **the portal:** as in section 2.
+3. **The HAL, with the control core, the run log, the socket and zero-hold on the allow-list:**
+
+   ```bash
+   timeout 1500 env PYTHONPATH=$PWD KRABBY_CAN_INTERFACES=vcan0 KRABBY_CAN_BRS=0 KRABBY_RIG_CAMERA=block_ms=33 KRABBY_RUN_LOG_DIR=$OUT/run-logs KRABBY_CONTROL_SOCKET=$SOCK KRABBY_ALLOWED_ROUTINES=zero_hold ~/krabby/desk-venv/bin/python -u -m hal.server.jetson.main --control-source portal --teleop-ip ws://127.0.0.1:9100/ws/robot --stm --stm-max-duty 0.3 --control-core
+   ```
+
+   Its log names the run folder under `$OUT/run-logs/`. It starts Stopped.
+4. **The listen-only capture** (B5's `stop_check`; it never sends):
+
+   ```bash
+   timeout 1500 env PYTHONPATH=$PWD ~/krabby/desk-venv/bin/python scripts/desk-rig/stop_check.py capture --iface vcan0 --out $OUT/capture.jsonl --duration 1400
+   ```
+5. **The tool** (B5's `control_tool`, through its relay over `ssh localhost`), for every tool case below. The tool needs only the standard library, so it runs with the system `python3`:
+
+   ```bash
+   TOOL="timeout 300 python3 -m firmware.stm.control_tool --host localhost --remote-checkout $PWD --remote-python $HOME/krabby/desk-venv/bin/python --socket $SOCK"
+   $TOOL watch
+   ```
+
+Open the page at `http://localhost:9100` and wait for **Playing**. The **Robot control** panel should show the board grid within a second. Its **Release** button needs the stop to read confirmed off first; the HAL starts with nothing sent, so the first release is accepted.
+
+**Case 1, status.** The page's grid and the tool's `watch` should agree. Inject each fault (section 4), read both, then clear it:
+
+| Inject | Trigger | Read on the page and in `watch` |
+|---|---|---|
+| A fault | `inject fault --node 2 --joint 1` | board 2's flags show `FAULT_LATCHED` (or the joint's `fault`) in red |
+| A frozen board | `inject freeze --node 3` | board 3 marked STALE with its telemetry age growing; its joint rows struck through |
+| A reboot | `inject reboot --node 4` | board 4 reads `REBOOTED x1` and stays so |
+
+**Case 2, stops.** Each case runs with zero-hold streaming. After each one, read the page's confirmed-off line (it should say `CONFIRMED OFF` within 0.5 s, else the red cut-power warning shows), then press **Release** before the next case. The bounds are P2's, each from the HAL's own stamp: 40 ms for a trigger the HAL sees (a command, a close, a new offer, a socket closing); 0.5 s + 40 ms from the last on-time frame for a silent or late owner.
+
+Start zero-hold from the page (set **Zero-hold** seconds to 60, **Start zero-hold**) or from the tool (`$TOOL run zero-hold --duration 60`, in its own terminal), as each row says.
+
+| Case | Start from | Trigger | What to read besides `stop_check` |
+|---|---|---|---|
+| STOP from the page | page | click **STOP**, once; then again with the stream off to see an ack with nothing to stop | the STOP ack in the panel (ok, its log seq); mode `stopped`, latch reason names `page:<n>` |
+| Esc from the page | page | click into the Zero-hold seconds box, press Esc | the same as the button (Esc works from any focus) |
+| STOP from the tool | tool | in another terminal, `$TOOL stop` | the `run` exits 1 with its reason; the page's owner line showed `tool:<n>` with its pid, tty, host and `relay` |
+| The mode switch | page | tick **Operator override**, click a leg button, hold the left virtual stick forward (nonzero duty on the bus), then **Start zero-hold** | after the start's stamp + 40 ms, no nonzero `SET_DUTY` in the capture; after the routine's planned end, none until the override is unticked and ticked again. `report` lists stream ends; for this case read the capture's duties directly |
+| The tab closed | page | start, close the tab | `$TOOL status`: mode `stopped`, reason `page:<n>` gone; ends within 40 ms of the close |
+| The tab hidden | page | start, switch to another tab for about 2 s, come back | the panel's hidden-tab warning on return; the stop is `silent` or `late` within 0.5 s + 40 ms of the last on-time frame (the browser slows a hidden tab's 50 Hz frames) |
+| The tool killed | tool | `kill -9 <tool pid>` (its pid is in the page's owner line; kill that one only) | ends within 40 ms of the socket closing |
+| The tool stopped | tool | `kill -STOP <tool pid>`, wait 2 s, then `kill -KILL <tool pid>` to clean up | ends within 0.5 s + 40 ms of its last heartbeat |
+| The tool Ctrl-C'd | tool | Ctrl-C in its terminal | it sends `routine_stop`, which latches; `run` exits after the ack |
+| Its ssh link frozen | tool | `kill -STOP $(pgrep -P <tool pid> ssh)`, wait 2 s, then kill that ssh and the tool | the same 0.5 s + 40 ms bound; no heartbeats cross the frozen link |
+
+For each row:
+
+```bash
+timeout 60 env PYTHONPATH=$PWD ~/krabby/desk-venv/bin/python scripts/desk-rig/stop_check.py report --capture $OUT/capture.jsonl --run-log $OUT/run-logs/<run folder>
+```
+
+It prints, for each stop, its cause, the HAL's stamp, the time from that stamp to the last `SET_DUTY` on the capture, whether that frame is zero, and the case's bound. Write the figures into the PR.
+
+**Also check once:** while the page owns a routine, the camera **Apply selection** button is disabled (a second offer would end the routine), and it is enabled again after the routine ends.
+
+**Not run by hand.** The time limit can't be reached from the page or the tool: both set the limit 2 s past the planned end, so zero-hold ends by itself first (no latch; check that once: a 10 s zero-hold ends with mode `teleop`, not `stopped`). The time-limit stop, and the cases that need a scripted client (a second offer, a data channel closed, a late but steady page or tool), run in CI (`tests/unit/hal/server/jetson/test_control_commanders.py`, `tests/unit/firmware/stm/test_bus_owner_rig.py`).
+
+**Stop the processes** you started, in the order of section 5 (the tool and capture first). The `timeout`s end anything left.
 
 ## Note for B5
 
