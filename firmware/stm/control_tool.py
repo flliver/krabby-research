@@ -547,8 +547,11 @@ def _ctrl_c(link: Link) -> int:
         _say(f"run: Ctrl-C: routine_stop refused: {ack.get('reason')}", err=True)
         return 1
     reason = "routine_stop from this tool"
+    # Further Ctrl-Cs are ignored here, so the wait for the ended state has a deadline: if a
+    # release follows at once, no state ever shows the routine stopped.
+    deadline = time.monotonic() + CTRL_C_ACK_S
     got = link.wait_state(0, 0.3)
-    while got is not None:
+    while got is not None and time.monotonic() < deadline:
         core = got[1].get("core") or {}
         if got[2] > ack["_rx"] and not core.get("routine") and core.get("mode") == "stopped":
             reason = _end_reason(core)

@@ -389,3 +389,24 @@ def test_the_tool_imports_only_the_standard_library_and_the_schema():
     assert lines[0] == "[]", proc
     assert set(ast.literal_eval(lines[1])) <= {"firmware", "firmware.stm", "firmware.stm.version", "firmware.stm.control_msgs",
                                    "firmware.stm.control_tool"}, lines[1]
+
+
+def test_ctrl_c_stops_waiting_for_the_ended_state_after_a_second():
+    """After Ctrl-C the tool ignores further Ctrl-Cs while it reports how the routine ended. If
+    no state shows it stopped (someone released in the meantime, so the states say teleop), it
+    gives up within about a second instead of hanging."""
+
+    class Teleop:
+        seq = 0
+
+        def request(self, name, timeout=5.0, **fields):
+            return {"ok": True, "_rx": time.monotonic()}
+
+        def wait_state(self, after_seq, timeout):
+            time.sleep(0.05)
+            self.seq += 1
+            return self.seq, {"core": {"mode": "teleop", "routine": None}}, time.monotonic()
+
+    started = time.monotonic()
+    assert tool._ctrl_c(Teleop()) == 1
+    assert time.monotonic() - started < 2.0
