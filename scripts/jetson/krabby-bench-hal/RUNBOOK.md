@@ -390,23 +390,34 @@ through the tunnel, override on and no leg selected, so the stream is all zero; 
 stop; the stream ends between -0.1 s and +1.0 s; at most one more `0x100`, the closing zero; two
 minutes later both units inactive and no HAL process.
 
+Before the stop test starts, the robot session follows the journals into a file, and keeps it
+running through the hold probe. Any `krabby-locomotion` line around the stop is recorded (the local
+page doesn't reach the agent, so none is expected):
+
+```bash
+ssh robot-orin 'timeout 2400 journalctl -f -o short-monotonic --no-hostname -u krabby-agent -u krabby-locomotion -u krabby-bench-hal' > hold-journal.txt &
+```
+
 **The hold probe** runs next, with the HAL still stopped and `can0` still up. **It is judged on
 systemd's journal skip line** (Nick, 2026-12-17, "Yes, same as A3"): systemd garbage-collects the
 inactive, disabled unit as soon as a skipped start job ends, so `ConditionTimestampMonotonic` and
 `systemctl status`'s Condition line can't be relied on. They are recorded only if caught.
 
-1. **Follow the journals** (the robot session, time-limited, monotonic stamps):
+1. **Watch** (the robot session, every process time-limited; the journal follow from the stop test
+   is still running). A listen-only capture of `can0` into a file, for the whole probe:
    ```bash
-   ssh robot-orin 'timeout 1200 journalctl -f -o short-monotonic --no-hostname -u krabby-agent -u krabby-locomotion' > hold-journal.txt &
+   ssh robot-orin 'timeout 900 candump -t a can0' > hold-can.txt &
    ```
-   And A3's watcher, which stops by the stop rule if anything starts (stopping is always allowed):
+   And A3's watcher, which records both units, the container and HAL processes every 0.5 s, and
+   stops by the stop rule if anything starts (stopping is always allowed):
    ```bash
    ssh robot-orin 'end=$((SECONDS+900)); while [ $SECONDS -lt $end ]; do
      s=$(systemctl show krabby-locomotion -p ActiveState -p ConditionResult -p ConditionTimestampMonotonic | tr "\n" " ")
+     b=$(systemctl is-active krabby-bench-hal)
      c=$(docker ps -aq --filter "name=^krabby\$" | wc -l); h=$(pgrep -fc "[k]rabby run|[h]al.server.jetson.main")
-     printf "%s %s ctr=%s hal=%s\n" "$(cut -d" " -f1 /proc/uptime)" "$s" "$c" "$h"
+     printf "%s %s bench-hal=%s ctr=%s hal=%s\n" "$(cut -d" " -f1 /proc/uptime)" "$s" "$b" "$c" "$h"
      case "$s" in *ActiveState=inactive*) ;; *) sudo -n systemctl stop krabby-bench-hal krabby-locomotion; echo "STARTED: stopped";; esac
-     [ "$c" = 0 ] || { sudo -n systemctl stop krabby-bench-hal krabby-locomotion; echo "CONTAINER: stopped"; }
+     if [ "$b" != inactive ] || [ "$c" != 0 ] || [ "$h" != 0 ]; then sudo -n systemctl stop krabby-bench-hal krabby-locomotion; echo "HAL OR CONTAINER: stopped"; fi
      sleep 0.5; done' > hold-poll.txt &
    ```
 2. **Quiet first.** Nick closes the page. The robot session waits until the agent's journal has shown
@@ -422,19 +433,21 @@ inactive, disabled unit as soon as a skipped start job ends, so `ConditionTimest
      ssh robot-orin 'journalctl -b UNIT=krabby-locomotion.service JOB_TYPE=start -o json --output-fields=MESSAGE,PRIORITY,JOB_TYPE,JOB_RESULT --no-pager | tail -n 5'
      ```
      `PRIORITY` `6`, `JOB_TYPE` `start`, `JOB_RESULT` `done`; `__MONOTONIC_TIMESTAMP` just after the hello's;
-   - for two minutes after the hello: no `krabby` container, `krabby-locomotion` and `krabby-bench-hal`
-     inactive, no HAL process (the poll), and no `0x100` on `can0`:
+   - for two minutes after the hello, in `hold-poll.txt`: `ActiveState=inactive`, `bench-hal=inactive`,
+     `ctr=0` and `hal=0` on every line, and no `stopped` line;
+   - no `0x100` on `can0` in that time. `candump -t a` puts the stamp first, so the ID is field 3:
      ```bash
-     ssh robot-orin 'timeout 130 candump -t m can0' | awk '$3 ~ /^(100|00000100)$/' | head
+     awk '$3 ~ /^(100|00000100)$/' hold-can.txt | head; wc -l < hold-can.txt; tail -n 2 hold-can.txt
      ```
-     prints nothing (`candump` is listen-only);
+     The awk prints nothing. A capture with no lines at all could also mean `candump` or `ssh`
+     failed, so check the background job is still running (`jobs`) and ran for the whole window;
    - record `ConditionTimestampMonotonic` moving and the Condition line in `systemctl status` if caught.
      Not caught is not a fail.
 6. **No skip line:** the hold isn't proven. The robot session stops, brings Nick the journals, and the
    HAL stays down until he decides. **The container or the HAL starts:** Nick closes the page first,
    then the stop command runs (the watcher does it at once), and the same.
 7. Nick closes the page. After a pass, the HAL is started again on Nick's yes, before G5 (the reboot).
-   Stop the two background `ssh` jobs.
+   Stop the three background `ssh` jobs first (the watcher would stop the HAL).
 
 ### 7e. Roll back the robot's Orin (robot-affecting: Nick's yes, Nick at the robot)
 
@@ -448,6 +461,11 @@ sudo systemctl disable krabby-bench-hal krabby-bench-portal
 sudo ip link set can0 down
 ip -br link show can0; ip -br link show can1                 # both DOWN
 ls /dev/ttyACM* 2>/dev/null && echo "BOARD ON USB: stop" ; lsusb -d 0483:5740 && echo "STM BOARD ON USB: stop"
+```
+
+Go on only if both links show DOWN and neither `stop` line printed. Then, as a second paste:
+
+```bash
 sudo rm /etc/systemd/system/krabby-locomotion.service.d/10-bench-hold.conf
 sudo rmdir /etc/systemd/system/krabby-locomotion.service.d
 sudo systemctl daemon-reload

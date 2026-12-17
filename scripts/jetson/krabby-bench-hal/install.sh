@@ -19,7 +19,7 @@
 # bench-orin installs the two unit files byte-identical to the repo. robot-orin installs them
 # rendered for the robot's Orin: the line `User=nicks-bench-orin` becomes `User=krabigail` and every
 # `/home/nicks-bench-orin/` becomes `/home/krabigail/`; nothing else changes
-# (tests/unit/scripts/test_bench_units.py checks that). Each Orin gets its own committed env file.
+# (tests/unit/scripts/test_install_orins.py checks that). Each Orin gets its own committed env file.
 # It prints each installed file's sha256 beside the copy it installed from.
 set -eu
 [ "$(id -u)" = 0 ] || { echo "install.sh: run with sudo"; exit 1; }
