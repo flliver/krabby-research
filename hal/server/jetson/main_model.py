@@ -258,12 +258,14 @@ def main() -> None:
     finally:
         try:
             if bus_owner is not None:
-                bus_owner.close()  # first: STOP (if not stopped) before the joins below
-                # Its signal pipe has no reader now: hand the wakeup fd back to the run log.
-                signal.set_wakeup_fd(
-                    run_log.wakeup_fd if run_log is not None and run_log.wakeup_fd is not None else -1,
-                    warn_on_full_buffer=False,
-                )
+                # First: STOP (if not stopped) before the joins below. Once its thread has
+                # ended its signal pipe has no reader: hand the wakeup fd back to the run log.
+                # A thread still held keeps the pipe, so a signal can still reach it.
+                if bus_owner.close():
+                    signal.set_wakeup_fd(
+                        run_log.wakeup_fd if run_log is not None and run_log.wakeup_fd is not None else -1,
+                        warn_on_full_buffer=False,
+                    )
             stop_thread(teleop_stop, teleop_thread, "Teleop HTTP")
             stop_thread(collector_stop, collector_thread, "HalDataCollector")
             if parkour_client:

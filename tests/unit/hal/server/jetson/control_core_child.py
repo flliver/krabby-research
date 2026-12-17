@@ -10,6 +10,8 @@ stdin, answering each with a ``DRIVER {json}`` line on stdout: the bus owner's A
 injections, standing in for B4b's commanders. ``CC_FAIL_OWNER=1`` makes building the owner
 raise. The child has a time limit of its own (``CC_TIME_LIMIT_S``, 120 s): it SIGTERMs itself
 then, and exits hard 20 s later, so a SIGKILL from the test still reaches the HAL itself.
+``CC_CLOSE_JOIN_S`` shortens the owner's close() join. At the run log's close, from main's
+``finally``, the child reports the process's wakeup fd (``DRIVER {"op": "wakeup_fd_at_log_close"}``).
 """
 
 from __future__ import annotations
@@ -45,7 +47,31 @@ from firmware.stm import run_log  # noqa: E402
 from tests.unit.firmware.stm.run_log_helpers import Capture  # noqa: E402
 
 # The 10 GB floor must not depend on the test machine's free space.
-run_log.open_run_log = functools.partial(run_log.open_run_log, floor_bytes=0)
+_open_run_log = functools.partial(run_log.open_run_log, floor_bytes=0)
+
+
+def _open_and_report(*args, **kwargs):
+    """Open the run log; at its close (main's ``finally``, last), report the wakeup fd."""
+    log = _open_run_log(*args, **kwargs)
+    close = log.close
+
+    def close_and_report() -> None:
+        if threading.current_thread() is threading.main_thread():
+            fd = signal.set_wakeup_fd(-1)
+            signal.set_wakeup_fd(fd, warn_on_full_buffer=False)
+            owner = getattr(holder.get("hal"), "bus_owner", None)
+            say(op="wakeup_fd_at_log_close", fd=fd, run_log=log.wakeup_fd,
+                owner=None if owner is None else owner.signal_fd)
+        close()
+
+    log.close = close_and_report
+    return log
+
+
+run_log.open_run_log = _open_and_report
+
+if os.environ.get("CC_CLOSE_JOIN_S"):
+    bus_owner_mod.CLOSE_JOIN_S = float(os.environ["CC_CLOSE_JOIN_S"])
 
 if os.environ.get("CC_FAIL_OWNER") == "1":
 
@@ -108,6 +134,30 @@ def _push(hal, n: int) -> dict:
     return {"pushed": n, "blocked": blocked}
 
 
+def _hold(hal, owner) -> None:
+    """Hold the owner's thread in its teleop drain until its close() has given up on it."""
+    holding = threading.Event()
+    get = hal.get_joint_command
+
+    def held_get(*args, **kwargs):
+        while holding.is_set():
+            time.sleep(0.005)
+        return get(*args, **kwargs)
+
+    close = owner.close
+
+    def close_then_let_go(*args, **kwargs):
+        ended = close(*args, **kwargs)
+        say(op="close", ended=ended, alive=owner._thread.is_alive())
+        holding.clear()
+        owner._thread.join(2.0)
+        return ended
+
+    holding.set()
+    hal.get_joint_command = held_get
+    owner.close = close_then_let_go
+
+
 def driver(rig) -> None:
     for line in sys.stdin:
         line = line.strip()
@@ -154,6 +204,9 @@ def driver(rig) -> None:
                 say(op=op)
             elif op == "push":
                 say(op=op, **_push(hal, int(req["n"])))
+            elif op == "hold":
+                _hold(hal, owner)
+                say(op=op)
             elif op == "camera":
                 stalls = [getattr(c, "stall_started_mono", None) for c in hal._hal_rgbd_cameras.values()]
                 say(op=op, stall_started_mono=next((s for s in stalls if s is not None), None))

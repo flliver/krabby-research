@@ -126,6 +126,13 @@ class Child:
                 return reply
         raise AssertionError(f"no {op}:\n" + self.tail())
 
+    def sent(self, op: str) -> dict:
+        """The child's own ``DRIVER`` line for *op* (one it sent unasked), read once it exited."""
+        for line in self.lines:
+            if line.startswith("DRIVER ") and json.loads(line[len("DRIVER "):]).get("op") == op:
+                return json.loads(line[len("DRIVER "):])
+        raise AssertionError(f"no {op}:\n" + self.tail())
+
     def zero_hold(self, hold_s: float = 30.0) -> None:
         assert self.call("release")["ack"]["ok"]
         self.call("override_off")
@@ -206,6 +213,27 @@ def test_sigterm_mid_stall_ends_the_stream_then_one_closing_zero(tmp_path):
     assert cap_latch.mono <= stamp + BOUND_S, cap_latch.mono - stamp
     assert is_zero(cap_latch) and is_zero(cap_close)
     assert any(e["kind"] == "signal" and e["signum"] == signal.SIGTERM for e in run.events())
+    wake = hal.sent("wakeup_fd_at_log_close")
+    assert wake["fd"] == wake["run_log"] != wake["owner"], "the owner closed: the run log has it back"
+
+
+def test_a_held_owner_keeps_the_signal_pipe_and_latches_when_it_resumes(tmp_path):
+    hal = Child(tmp_path, extra_env={"CC_CLOSE_JOIN_S": "0.2"}).ready()
+    hal.zero_hold()
+    time.sleep(0.2)
+    hal.call("hold")  # the owner's thread is held in its teleop drain from its next wake
+    time.sleep(0.1)
+    hal.proc.send_signal(signal.SIGTERM)
+    assert hal.wait(25.0) == 0, hal.tail()
+    assert hal.sent("close") == {"op": "close", "ended": False, "alive": True}
+    assert hal.said("bus owner thread did not end within")
+    wake = hal.sent("wakeup_fd_at_log_close")
+    assert wake["fd"] == wake["owner"] != wake["run_log"], "a held owner keeps the signal pipe"
+    run = hal.run()
+    (stop,) = _stop_events(run, "HAL closing")
+    assert stop["source"] == "close" and stop["sent"] is not None, "its queued close latched"
+    closed = [e for e in run.events() if e["kind"] == "bus_owner" and e.get("what") == "closed"]
+    assert closed and closed[0]["mode"] == "stopped"
 
 
 def test_sigkill_then_a_restarted_hal_comes_up_stopped(tmp_path):

@@ -271,6 +271,15 @@ class Sim:
                 self.owner.step(self.now)
                 self.deliver()
 
+    def held(self, seconds: float) -> None:
+        """The owner's thread held up: the clock runs and the boards send, with no wake."""
+        for _ in range(int(round(seconds * 1000 / STEP_MS))):
+            self.ms += STEP_MS
+            self.clock.t = self.t0 + self.ms / 1000.0
+            for board in self.boards.values():
+                if self.ms % 50 == board.phase_ms:
+                    board.emit(self.sdk, self.now)
+
     def until(self, predicate, limit_s: float = 3.0) -> float:
         start = self.now
         while not predicate():
@@ -592,13 +601,14 @@ def test_zero_hold_streams_then_planned_end_rearms_override(clock):
 def test_time_limit(clock):
     sim = ready_sim(clock)
     arrival = sim.now
-    assert sim.start_zero_hold(hold_s=3.0, limit_s=1.0).ok
+    assert sim.start_zero_hold(hold_s=3.0, limit_s=1.01).ok  # between two ticks
     sim.run(1.5)
     frames = sim.sent()
     assert frames[-1][1] == ZERO_GRID
-    assert arrival + 1.0 <= frames[-1][0] <= arrival + 1.0 + 0.040
+    assert arrival + 1.01 <= frames[-1][0] <= arrival + 1.01 + 0.040
     assert sim.mode() == "stopped"
-    assert sim.owner.status()["latch"]["reason"] == "time limit (1 s)"
+    assert sim.owner.status()["latch"]["reason"] == "time limit (1.01 s)"
+    assert sim.log.kinds("stop")[-1]["arrival"] == pytest.approx(arrival + 1.01, abs=1e-9), "the limit's moment"
     end = sim.log.kinds("routine_end")[-1]
     assert end["latched"] is True and sim.log.synced("routine_end")[-1] is True
 
@@ -699,9 +709,14 @@ def test_rebooted_driven_board_ends_routine_and_confirms_by_reboot(clock):
     sim = ready_sim(clock)
     sim.start_zero_hold()
     sim.run(0.3)
-    sim.boards[1].reboot(sim.now)
+    rebooted = sim.now
+    sim.boards[1].reboot(rebooted)
+    # The first STATUS after the reboot is the frame whose uptime went back.
+    sim.until(lambda: sim.sdk.rx_snapshot().stamps[(1, "status")].mono > rebooted, 0.1)
+    shown_at = sim.sdk.rx_snapshot().stamps[(1, "status")].mono
     sim.until(lambda: sim.mode() == "stopped", 0.2)
     assert sim.owner.status()["latch"]["reason"] == "board 1 rebooted"
+    assert sim.log.kinds("stop")[-1]["arrival"] == pytest.approx(shown_at, abs=1e-9), "stamped by that frame"
     sim.until(lambda: sim.confirmed() == "confirmed", 0.6)
 
 
@@ -722,9 +737,45 @@ def test_board_appearing_mid_routine_ends_it(clock):
     assert sim2.start_zero_hold().ok
     assert sim2.owner.status()["routine"]["boards"] == [1]
     sim2.run(0.2)
+    sim2.boards[2].phase_ms = 25  # its frames fall between ticks
     sim2.start_boards(2)
+    sim2.until(lambda: (2, "status") in sim2.sdk.rx_snapshot().stamps, 0.1)
+    first = sim2.sdk.rx_snapshot().stamps[(2, "status")].mono  # its TELEMETRY came with it
     sim2.until(lambda: sim2.mode() == "stopped", 0.3)
     assert sim2.owner.status()["latch"]["reason"] == "board 2 appeared"
+    assert sim2.log.kinds("stop")[-1]["arrival"] == pytest.approx(first, abs=1e-9), "stamped by its first frame"
+
+
+@pytest.mark.parametrize("trigger", ["fault", "appeared"])
+def test_a_late_tick_never_reads_shorter_in_the_log(clock, trigger):
+    """Two frames showing the trigger before the owner looks: the stamp is its last tick."""
+    if trigger == "fault":
+        sim = ready_sim(clock)
+        board = sim.boards[1]
+    else:
+        sim = Sim(clock, layout={"can0": (1, 2)})
+        sim.start_boards(1)
+        sim.run(0.2)
+        sim.release_and_override()
+        board = sim.boards[2]
+    sim.start_zero_hold()
+    sim.run(0.3)
+    last_tick = sim.owner._last_tick
+    if trigger == "fault":
+        board.driver_fault[0] = True
+    else:
+        sim.start_boards(2)
+    first = None
+    for _ in range(26):  # held for 130 ms: two or three frames go by
+        sim.held(STEP_MS / 1000.0)
+        stamp = sim.sdk.rx_snapshot().stamps.get((board.leg, "status"))
+        if first is None and stamp is not None and stamp.mono > last_tick:
+            first = stamp.mono
+    sim.owner.step(sim.now)
+    assert sim.mode() == "stopped"
+    stop = sim.log.kinds("stop")[-1]
+    assert stop["arrival"] == pytest.approx(last_tick, abs=1e-9) and stop["arrival"] < first
+    assert stop["sent"] - stop["arrival"] >= stop["sent"] - first, "the log never shortens the delay"
 
 
 @pytest.mark.parametrize(
@@ -829,20 +880,37 @@ def test_after_sigterm_nothing_can_drive_again(clock):
     assert sim.mode() == "stopped"
 
 
-def test_release_sees_a_foreign_frame_since_the_last_tick(clock):
-    sim = ready_sim(clock)
-    sim.cmd(lambda: sim.owner.stop("page"))
-    sim.until(lambda: sim.confirmed() == "confirmed", 0.8)
-    sim.foreign_frame("can0", ((0.1, 0.0, 0.0),) + ((0.0, 0.0, 0.0),) * 5)  # no tick since
+@pytest.mark.parametrize(
+    "frame,boards",
+    [("SET_DUTY", True), ("CALIBRATE_1", True), ("CONFIG_REQUEST_1", True), ("SET_DUTY", False)],
+)
+def test_release_sees_a_foreign_frame_since_the_last_tick(clock, frame, boards):
+    if boards:
+        sim = ready_sim(clock)
+        sim.cmd(lambda: sim.owner.stop("page"))
+        sim.until(lambda: sim.confirmed() == "confirmed", 0.8)
+    else:
+        sim = Sim(clock)  # no board ever heard: release would be accepted (nothing_sent)
+        sim.run(0.2)
+    can_id = {
+        "SET_DUTY": ids.CAN_ID_SET_DUTY,
+        "CALIBRATE_1": ids.CAN_ID_CALIBRATE_BASE + 1,
+        "CONFIG_REQUEST_1": ids.CAN_ID_CONFIG_REQUEST_BASE + 1,
+    }[frame]
+    sim.foreign_frame("can0", ((0.1, 0.0, 0.0),) + ((0.0, 0.0, 0.0),) * 5, can_id=can_id)  # no tick since
     ack = sim.cmd(lambda: sim.owner.release("page"))
-    assert not ack.ok and sim.mode() == "stopped"
-    assert sim.owner.status()["latch"]["reason"] == "second sender: SET_DUTY on can0"
+    assert not ack.ok and ack.reason == f"second sender: {frame} on can0 (since the last tick)"
+    assert sim.owner.status()["latch"]["reason"] == f"second sender: {frame} on can0"
+    sim.run(0.1)
+    assert sim.mode() == "stopped", "and no later tick lets it through"
 
 
 @pytest.mark.parametrize("where", ["limit_s", "hold_s"])
-def test_a_huge_integer_argument_is_refused_not_fatal(clock, where):
+@pytest.mark.parametrize("digits", [400, 5000])  # 5000: past Python's digit limit for str()
+def test_a_huge_integer_argument_is_refused_not_fatal(clock, where, digits):
     sim = ready_sim(clock)
-    args, limit_s = ({"hold_s": 5.0}, 10**400) if where == "limit_s" else ({"hold_s": 10**400}, 10.0)
+    big = 10**digits
+    args, limit_s = ({"hold_s": 5.0}, big) if where == "limit_s" else ({"hold_s": big}, 10.0)
     ack = sim.cmd(lambda: sim.owner.routine_start("zero_hold", args, limit_s=limit_s, owner="o", source="t"))
     assert not ack.ok and not sim.owner.failed and sim.mode() == "teleop"
 
@@ -857,6 +925,18 @@ def test_commands_queued_behind_close_are_refused(clock):
     sim.owner.step(sim.now, tick=False)
     assert all(not f.result(timeout=0).ok for f in behind)
     assert sim.mode() == "stopped" and len(sim.sent()) == count
+
+
+def test_status_reads_failed_when_a_failing_command_resolves(clock):
+    sim = ready_sim(clock)
+    sim.start_zero_hold()
+    sim.run(0.1)
+    sim.buses["can0"].fail = True
+    seen = []
+    future = sim.owner.stop("page")
+    future.add_done_callback(lambda f: seen.append((f.result().ok, sim.owner.status()["mode"])))
+    sim.owner.step(sim.now, tick=False)
+    assert seen == [(False, "failed")]
 
 
 def test_status_is_published_before_the_ack_resolves(clock):

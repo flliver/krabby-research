@@ -138,19 +138,53 @@ def _stale_since(board: dict[str, Any], now: float) -> float:
     return min(stamps, default=now)
 
 
-def _fault_shown(board: dict[str, Any], now: float) -> float:
-    """The receive stamp of the newest frame that shows a fault, the earlier of STATUS (node
-    flags, ``driver_fault``, ``pot_stuck``) and TELEMETRY (a joint's ``fault`` bit)."""
+def _first_after(board: dict[str, Any], kind: str, now: float, since: float) -> float | None:
+    """B1's receive stamp of the first *kind* frame (``telemetry`` or ``status``) after *since*,
+    the owner's last tick: the newest frame's when the one before it came at or before *since*,
+    and *since* itself when more than one came after it (it bounds the first from below, so a
+    late tick never reads shorter in the log than it was). None when none came after *since*."""
+    age = board.get(f"{kind}_age_s")
+    if age is None or now - age <= since:
+        return None
+    newest = now - age
+    period = board.get(f"{kind}_period_s")
+    return newest if period is None or newest - period <= since else since
+
+
+def _fault_shown(board: dict[str, Any], now: float, since: float) -> float:
+    """When a fault first showed: the earlier of STATUS's (node flags, ``driver_fault``,
+    ``pot_stuck``) and TELEMETRY's (a joint's ``fault`` bit) first frame after *since*."""
     joints = board.get("joints") or []
-    stamps = []
-    in_status = any((board.get("node_flags") or {}).get(f) for f in _FAULT_FLAGS) or any(
+    kinds = []
+    if any((board.get("node_flags") or {}).get(f) for f in _FAULT_FLAGS) or any(
         j.get("driver_fault") or j.get("pot_stuck") for j in joints
-    )
-    if in_status and board.get("status_age_s") is not None:
-        stamps.append(now - board["status_age_s"])
-    if any(j.get("fault") for j in joints) and board.get("telemetry_age_s") is not None:
-        stamps.append(now - board["telemetry_age_s"])
+    ):
+        kinds.append("status")
+    if any(j.get("fault") for j in joints):
+        kinds.append("telemetry")
+    stamps = []
+    for kind in kinds:
+        first = _first_after(board, kind, now, since)
+        if first is None and board.get(f"{kind}_age_s") is not None:
+            first = now - board[f"{kind}_age_s"]  # no frame since the last tick: the newest
+        if first is not None:
+            stamps.append(first)
     return min(stamps, default=now)
+
+
+def _appeared_at(board: dict[str, Any], now: float, since: float) -> float:
+    """When a board became present and fresh: the later of its frame kinds' first frame after a
+    gap of more than 150 ms. A kind already fresh at *since* didn't gate it, and *since* (the
+    last tick, when it wasn't present and fresh) bounds it from below."""
+    out = since
+    for kind in ("telemetry", "status"):
+        first = _first_after(board, kind, now, since)
+        if first is None or first == since:
+            continue
+        period = board.get(f"{kind}_period_s")
+        if period is None or since - (first - period) > STALE_S:  # stale at *since*: it gated
+            out = max(out, first)
+    return out
 
 
 def _faults(board: dict[str, Any]) -> list[str]:
@@ -418,10 +452,14 @@ class BusOwner:
             self._thread.start()
         return self
 
-    def close(self, reason: str = "HAL closing") -> None:
-        """STOP if not already stopped, end the thread and join it (2 s). Idempotent."""
+    def close(self, reason: str = "HAL closing") -> bool:
+        """STOP if not already stopped, end the thread and join it (2 s). Idempotent.
+
+        Returns False if the thread is still running after the join: its queued close stays
+        queued, so the thread latches Stopped and ends when it resumes, and its signal pipe
+        must stay the process's wakeup fd until then."""
         if self._closed:
-            return
+            return self._thread is None or not self._thread.is_alive()
         self._closing = True
         if self._thread is not None and self._thread.is_alive():
             self._submit("close", None, reason=reason, want_future=False)
@@ -443,6 +481,7 @@ class BusOwner:
                 except OSError:
                     pass
         # The signal pipe's write end stays open: it may still be the process's wakeup fd.
+        return self._thread is None or not self._thread.is_alive()
 
     # -- one wake's work, on the owner's thread (``step`` drives it in tests) --
 
@@ -552,8 +591,10 @@ class BusOwner:
             return Ack(False, f"not stopped (mode {self.mode})")
         now = _now()
         state = self._read_state(now)
-        # A foreign frame since the last tick latches (and restarts the stream) before we judge.
-        self._check_foreign(state, [b["leg_id"] for b in state["boards"] if b["present"]])
+        # A foreign frame since the last tick latches (and restarts the stream), and refuses.
+        found = self._check_foreign(state, [b["leg_id"] for b in state["boards"] if b["present"]])
+        if found is not None:
+            return Ack(False, f"{found} (since the last tick)")
         confirmed = self._confirm.evaluate(now, state)
         if confirmed not in _SETTLED:
             unconfirmed = [b for b in self._confirm.boards if not b["confirmed"]]
@@ -590,7 +631,11 @@ class BusOwner:
         except OverflowError:  # an int too big for a float
             limit_ok = False
         if not limit_ok:
-            return Ack(False, f"limit_s must be in (0, {cls.max_limit_s:g}], got {limit_s!r}")
+            try:
+                got = repr(limit_s)
+            except ValueError:  # an int past Python's digit limit for str()
+                got = f"an int of {limit_s.bit_length()} bits"
+            return Ack(False, f"limit_s must be in (0, {cls.max_limit_s:g}], got {got}")
         owner = f.get("owner")
         if not isinstance(owner, str) or not owner:
             return Ack(False, "no owner given")
@@ -728,7 +773,8 @@ class BusOwner:
         assert run is not None
         by_leg = {b["leg_id"]: b for b in state["boards"]}
         # Each guard's stop is stamped with its trigger: the limit's moment, or B1's receive
-        # stamp of the frame that showed it (a board's newest, as read at this tick).
+        # stamp of the first frame that showed it since the last tick (bounded by that tick).
+        since = run.start if self._last_tick is None else max(self._last_tick, run.start)
         reason, trigger = None, now
         if now >= run.start + run.limit_s:
             reason, trigger = f"time limit ({run.limit_s:g} s)", run.start + run.limit_s
@@ -740,7 +786,7 @@ class BusOwner:
                 reason, trigger = f"board {leg_id} stale", _stale_since(board, now)
             elif _faults(board):
                 reason = f"board {leg_id} faulted: {', '.join(_faults(board))}"
-                trigger = _fault_shown(board, now)
+                trigger = _fault_shown(board, now, since)
             elif int(board.get("reboots") or 0) > run.reboots.get(leg_id, 0):
                 reason = f"board {leg_id} rebooted"
                 reboot_age = board.get("last_reboot_age_s")
@@ -749,7 +795,7 @@ class BusOwner:
             for board in state["boards"]:
                 if board["leg_id"] not in run.boards and board["present"] and _fresh(board):
                     reason = f"board {board['leg_id']} appeared"
-                    trigger = now - min(board["telemetry_age_s"], board["status_age_s"])
+                    trigger = _appeared_at(board, now, since)
                     break
         if reason is not None:
             self._end_routine(reason, latch=True, arrival=trigger)
@@ -811,11 +857,12 @@ class BusOwner:
             # Every bus that works got its zero; a failed send still exits the HAL (decision 9).
             raise mcu_can.CanSendError(failed[0], OSError("STOP's zero frame failed"))
 
-    def _check_foreign(self, state: dict[str, Any], present: list[int]) -> None:
+    def _check_foreign(self, state: dict[str, Any], present: list[int]) -> str | None:
+        """Latch on any frame from another sender since the last look; its reason, or None."""
         found = self._sdk.foreign_frames_since(self._foreign_seq)
         self._foreign_seq = found.last_seq
         if not found.events and not found.dropped:
-            return
+            return None
         zero = False
         for event in found.events:
             if self._confirm.on_foreign(event.mono, event.name == "SET_DUTY"):
@@ -831,6 +878,7 @@ class BusOwner:
         elif not str(self._latch.get("reason", "")).startswith("second sender"):
             self._latch = {"reason": reason, "source": "second sender", "arrival": arrival}
             self._log.event("stop", reason=reason, source="second sender", arrival=arrival, sent=None, sync=True)
+        return reason
 
     # -- sending and reading --
 
@@ -926,13 +974,19 @@ class BusOwner:
             self._status = status
 
     def _refuse_queued(self, reason: str) -> None:
+        """Refuse every queued command but a close, which is kept: if close() gave up on a
+        held thread, the thread still latches Stopped when it resumes."""
+        kept = []
         while True:
             try:
                 cmd = self._queue.popleft()
             except IndexError:
-                return
-            if cmd.future is not None and not cmd.future.done():
+                break
+            if cmd.name == "close":
+                kept.append(cmd)
+            elif cmd.future is not None and not cmd.future.done():
                 cmd.future.set_result(Ack(False, reason))
+        self._queue.extend(kept)
 
     def _fatal(self, exc: BaseException) -> None:
         if self.mode == "failed":
@@ -946,11 +1000,11 @@ class BusOwner:
             logger.exception("bus owner: best-effort zero after a failure also failed")
         logger.error("bus owner failed: %r (the HAL exits)", exc, exc_info=exc)
         self._log.event("bus_owner", what="failed", error=repr(exc), sync=True)
+        self._publish_status(_now())  # before any Ack resolves
         current, self._current = self._current, None
         if current is not None and current.future is not None and not current.future.done():
             current.future.set_result(Ack(False, f"bus owner failed: {self._failed_reason}", seq=current.seq))
         self._refuse_queued(f"bus owner failed: {self._failed_reason}")
-        self._publish_status(_now())
         if self._fatal_exit_grace_s is not None:
             timer = threading.Timer(self._fatal_exit_grace_s, _hard_exit)
             timer.daemon = True

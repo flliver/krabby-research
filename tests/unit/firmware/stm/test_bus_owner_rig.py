@@ -363,7 +363,10 @@ def test_faulted_driven_board(tmp_path, injection):
     first = min(shown)
     assert end.mono <= first + BOUND_S, end.mono - first
     (stop,) = log_events(log_dir, "stop")
-    assert stop["reason"].startswith("board 1 faulted") and stop["arrival"] == pytest.approx(first)
+    # Stamped by the first frame showing it, or by the last tick if a late tick let two go by:
+    # never later than that frame, so the log never reads shorter than the real delay.
+    assert stop["reason"].startswith("board 1 faulted")
+    assert first - 0.060 < stop["arrival"] <= first + 1e-4, stop["arrival"] - first
     assert stop["sent"] - stop["arrival"] <= BOUND_S, "the log shows the bound"
     assert log_events(log_dir, "routine_end")[-1]["latched"] is True
 
@@ -388,6 +391,7 @@ def test_board_appearing_mid_routine(tmp_path):
     assert end.mono <= back + BOUND_S and is_zero(end), end.mono - back
     (stop,) = log_events(log_dir, "stop")
     assert stop["reason"] == "board 3 appeared" and stop["sent"] - stop["arrival"] <= BOUND_S
+    assert back - 0.060 < stop["arrival"] <= back + 1e-4, stop["arrival"] - back
 
 
 # --- confirmed-off's edge cases -------------------------------------------------------------
