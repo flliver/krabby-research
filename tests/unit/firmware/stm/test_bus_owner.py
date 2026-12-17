@@ -311,11 +311,13 @@ class Sim:
         self.cmd(lambda: self.owner.teleop_override(False))
 
     def start_zero_hold(self, hold_s: float = 30.0, limit_s: float = 60.0, owner: str = "tool-1"):
-        return self.cmd(
+        ack = self.cmd(
             lambda: self.owner.routine_start(
                 "zero_hold", {"hold_s": hold_s}, limit_s=limit_s, owner=owner, source="test"
             )
         )
+        assert ack.ok, ack  # every case that starts one needs it running
+        return ack
 
 
 @pytest.fixture
@@ -351,7 +353,7 @@ def test_starts_stopped_sends_nothing_and_refuses(clock):
     assert status["confirmed_off"]["state"] == "nothing_sent"
     assert sim.sent() == []
     assert status["teleop"]["dropped"] >= 40  # drained every tick, dropped while stopped
-    ack = sim.start_zero_hold()
+    ack = sim.cmd(lambda: sim.owner.routine_start("zero_hold", {"hold_s": 5}, limit_s=10, owner="o", source="t"))
     assert not ack.ok and "only in teleop" in ack.reason
     assert sim.sent() == []
 
@@ -607,9 +609,11 @@ def test_routine_stop_latches(clock):
     sim.start_zero_hold()
     sim.run(0.2)
     arrival = sim.now
+    n = len(sim.sent())
     assert sim.cmd(lambda: sim.owner.routine_stop("tool", arrival=arrival)).ok
     assert sim.mode() == "stopped"
-    assert sim.sent()[-1][0] - arrival <= 0.040
+    latch = sim.sent()[n:]
+    assert len(latch) == 1 and latch[0][1] == ZERO_GRID and arrival <= latch[0][0] <= arrival + 0.040
 
 
 def test_owner_gone(clock):
@@ -619,10 +623,12 @@ def test_owner_gone(clock):
     ack = sim.cmd(lambda: sim.owner.owner_gone("page-8", "closed"))
     assert ack.ok and ack.warnings and sim.mode() == "routine"
     arrival = sim.now
+    n = len(sim.sent())
     assert sim.cmd(lambda: sim.owner.owner_gone("page-7", "channel closed", arrival=arrival)).ok
     assert sim.mode() == "stopped"
     assert sim.owner.status()["latch"]["reason"] == "owner gone: page-7 (channel closed)"
-    assert sim.sent()[-1][0] - arrival <= 0.040
+    latch = sim.sent()[n:]
+    assert len(latch) == 1 and latch[0][1] == ZERO_GRID and arrival <= latch[0][0] <= arrival + 0.040
 
 
 def test_stop_ends_routine_from_nonzero_duty(clock):
@@ -656,11 +662,14 @@ def test_stale_driven_board_ends_routine(clock):
     sim.start_zero_hold()
     sim.run(0.3)
     sim.boards[2].frozen = True
-    last_tel = sim.sdk.rx_snapshot().stamps[(2, "telemetry")].mono
+    stamps = sim.sdk.rx_snapshot().stamps
+    last_heard = min(stamps[(2, "telemetry")].mono, stamps[(2, "status")].mono)
     sim.until(lambda: sim.mode() == "stopped", 0.5)
     end = sim.sent()[-1][0]
-    assert end <= last_tel + bo.STALE_S + 0.040
+    assert end <= last_heard + bo.STALE_S + 0.040
     assert sim.owner.status()["latch"]["reason"] == "board 2 stale"
+    stop = sim.log.kinds("stop")[-1]
+    assert stop["arrival"] == pytest.approx(last_heard + bo.STALE_S), "stamped when it went stale"
     sim.until(lambda: sim.confirmed() == "not_confirmed", bo.CONFIRM_WINDOW_S + 0.05)
 
 
@@ -669,13 +678,17 @@ def test_faulted_driven_board_ends_routine_then_confirmed_with_fault(clock, inje
     sim = ready_sim(clock)
     sim.start_zero_hold()
     sim.run(0.3)
+    injected = sim.now
     if injection == "driver_fault":
         sim.boards[1].driver_fault[0] = True
     else:
         sim.boards[1].sensor_error = True
+    # The first STATUS after the injection is the first frame that shows the fault.
+    sim.until(lambda: sim.sdk.rx_snapshot().stamps[(1, "status")].mono > injected, 0.1)
+    shown_at = sim.sdk.rx_snapshot().stamps[(1, "status")].mono
     sim.until(lambda: sim.mode() == "stopped", 0.2)
-    status_at = sim.sdk.rx_snapshot().stamps[(1, "status")].mono
-    assert sim.sent()[-1][0] <= status_at + 0.040
+    assert sim.sent()[-1][0] <= shown_at + 0.040
+    assert sim.log.kinds("stop")[-1]["arrival"] == pytest.approx(shown_at), "stamped by that frame"
     assert "board 1 faulted" in sim.owner.status()["latch"]["reason"]
     sim.until(lambda: sim.confirmed() == "confirmed", 0.6)
     board = sim.owner.status()["confirmed_off"]["boards"][0]
@@ -747,6 +760,7 @@ def test_second_sender_during_zero_hold(clock):
     assert len(sim.sent()) == count + 1, "no more zeros while it keeps sending"
     assert sim.confirmed() == "not_confirmed"
     assert len(sim.log.kinds("stop")) == 1 + 0  # one latch, no stop event per tick
+    assert len(sim.log.kinds("confirmed")) <= 2, "confirmed events on changes, not per frame"
     assert not sim.cmd(lambda: sim.owner.release("page")).ok
     del sim.foreign["can0"]
     sim.until(lambda: sim.confirmed() == "confirmed", 0.6)
@@ -799,6 +813,59 @@ def test_sigterm_latches_and_forwards(clock):
     assert os.read(r, 16) == bytes([signal.SIGHUP]) and len(sim.sent()) == count
     os.close(r)
     os.close(w)
+
+
+def test_after_sigterm_nothing_can_drive_again(clock):
+    sim = ready_sim(clock)
+    sim.start_zero_hold()
+    sim.run(0.2)
+    os.write(sim.owner.signal_fd, bytes([signal.SIGTERM]))
+    sim.owner.step(sim.now, tick=False)
+    sim.until(lambda: sim.confirmed() == "confirmed", 0.8)
+    ack = sim.cmd(lambda: sim.owner.release("page"))
+    assert not ack.ok and ack.reason == "the HAL is stopping (signal SIGTERM)"
+    ack = sim.cmd(lambda: sim.owner.routine_start("zero_hold", {"hold_s": 1}, limit_s=2, owner="o", source="t"))
+    assert not ack.ok and ack.reason == "the HAL is stopping (signal SIGTERM)"
+    assert sim.mode() == "stopped"
+
+
+def test_release_sees_a_foreign_frame_since_the_last_tick(clock):
+    sim = ready_sim(clock)
+    sim.cmd(lambda: sim.owner.stop("page"))
+    sim.until(lambda: sim.confirmed() == "confirmed", 0.8)
+    sim.foreign_frame("can0", ((0.1, 0.0, 0.0),) + ((0.0, 0.0, 0.0),) * 5)  # no tick since
+    ack = sim.cmd(lambda: sim.owner.release("page"))
+    assert not ack.ok and sim.mode() == "stopped"
+    assert sim.owner.status()["latch"]["reason"] == "second sender: SET_DUTY on can0"
+
+
+@pytest.mark.parametrize("where", ["limit_s", "hold_s"])
+def test_a_huge_integer_argument_is_refused_not_fatal(clock, where):
+    sim = ready_sim(clock)
+    args, limit_s = ({"hold_s": 5.0}, 10**400) if where == "limit_s" else ({"hold_s": 10**400}, 10.0)
+    ack = sim.cmd(lambda: sim.owner.routine_start("zero_hold", args, limit_s=limit_s, owner="o", source="t"))
+    assert not ack.ok and not sim.owner.failed and sim.mode() == "teleop"
+
+
+def test_commands_queued_behind_close_are_refused(clock):
+    sim = ready_sim(clock)
+    sim.cmd(lambda: sim.owner.stop("page"))
+    sim.until(lambda: sim.confirmed() == "confirmed", 0.8)
+    count = len(sim.sent())
+    sim.owner._submit("close", None, reason="HAL closing", want_future=False)  # as close() queues it
+    behind = [sim.owner.release("page"), sim.owner.stop("page")]
+    sim.owner.step(sim.now, tick=False)
+    assert all(not f.result(timeout=0).ok for f in behind)
+    assert sim.mode() == "stopped" and len(sim.sent()) == count
+
+
+def test_status_is_published_before_the_ack_resolves(clock):
+    sim = ready_sim(clock)
+    seen = []
+    future = sim.owner.stop("page")
+    future.add_done_callback(lambda _f: seen.append(sim.owner.status()["mode"]))
+    sim.owner.step(sim.now, tick=False)
+    assert seen == ["stopped"]
 
 
 def test_dead_bus_is_fatal_and_zero_goes_out_on_the_other(clock):

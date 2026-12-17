@@ -215,7 +215,10 @@ def test_sigkill_then_a_restarted_hal_comes_up_stopped(tmp_path):
     stamp = time.monotonic()
     hal.proc.send_signal(signal.SIGKILL)
     hal.wait(10.0)
-    assert not [r for r in hal.duty_rows() if r.mono > stamp + 0.025], "the stream stops at the kill"
+    # The capture died with the process, so it can only show the stream ran up to the kill; that
+    # the bus goes quiet is judged from an outside capture on vcan0 (test_control_core_vcan.py).
+    rows = hal.duty_rows()
+    assert rows and rows[-1].mono >= stamp - 0.05, "zero-hold streamed up to the kill"
 
     again = Child(tmp_path).ready()
     try:
@@ -265,6 +268,15 @@ def test_a_dead_bus_mid_routine_exits_the_hal_with_1(tmp_path):
     assert hal.said("Bus owner failed")
     failed = [e for e in hal.run().events() if e["kind"] == "bus_owner" and e.get("what") == "failed"]
     assert failed and "can0" in failed[0]["error"]
+
+    again = Child(tmp_path, layout="bench").ready()
+    try:
+        status = again.call("status")["status"]
+        assert status["mode"] == "stopped" and status["latch"]["reason"] == "HAL started"
+        assert status["confirmed_off"]["state"] == "nothing_sent"
+    finally:
+        again.proc.send_signal(signal.SIGTERM)
+        assert again.wait(25.0) == 0, again.tail()
 
 
 def test_an_exception_in_mains_loop_stops_the_stream_before_the_joins(tmp_path):

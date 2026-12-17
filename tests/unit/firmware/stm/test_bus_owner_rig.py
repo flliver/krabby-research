@@ -263,6 +263,11 @@ def test_mode_switch_never_interleaves_teleop(tmp_path):
         time.sleep(0.1)
         resumed = [r for r in b.duty_rows() if r.mono > t_off and not is_zero(r)]
         assert resumed and resumed[0].mono <= t_off + BOUND_S
+        log_dir = b.log.dir
+    assert [e["name"] for e in log_events(log_dir, "routine_start")] == ["zero_hold"]
+    ends = log_events(log_dir, "routine_end")
+    assert [(e["reason"], e["latched"]) for e in ends] == [("planned end", False)]
+    assert [e["reason"] for e in log_events(log_dir, "stop")] == ["HAL closing"], "only the bench's close"
 
 
 def test_time_limit(tmp_path):
@@ -292,6 +297,11 @@ def test_owner_gone(tmp_path):
         end = stream_end(b.duty_rows(), arrival - 0.1)
         assert end.mono <= arrival + BOUND_S and is_zero(end)
         assert b.owner.status()["latch"]["reason"] == "owner gone: page-1 (channel closed)"
+        log_dir = b.log.dir
+    (stop,) = log_events(log_dir, "stop")
+    assert stop["reason"] == "owner gone: page-1 (channel closed)" and stop["arrival"] == arrival
+    assert stop["sent"] <= arrival + BOUND_S
+    assert log_events(log_dir, "routine_end")[-1]["latched"] is True
 
 
 # --- the guards -----------------------------------------------------------------------------
@@ -312,6 +322,10 @@ def test_stale_driven_board(tmp_path):
         status = b.owner.status()["confirmed_off"]
     last_tel = max(r.mono for r in log_frames(log_dir, "TELEMETRY_3"))
     assert end.mono <= last_tel + STALE_S + BOUND_S, end.mono - last_tel
+    (stop,) = log_events(log_dir, "stop")
+    assert stop["reason"] == "board 3 stale" and stop["arrival"] <= last_tel + STALE_S + 1e-6
+    assert stop["sent"] - stop["arrival"] <= BOUND_S, "the log shows the bound"
+    assert log_events(log_dir, "routine_end")[-1]["reason"] == "board 3 stale"
     assert "not_confirmed" in seen and seen["not_confirmed"] - end.mono <= CONFIRM_WINDOW_S + BOUND_S
     assert status["warning"] == NOT_CONFIRMED_WARNING
     assert {b_["leg_id"]: b_["reason"] for b_ in status["boards"]}[3] == "silent"
@@ -348,6 +362,32 @@ def test_faulted_driven_board(tmp_path, injection):
                 shown.append(r.mono)
     first = min(shown)
     assert end.mono <= first + BOUND_S, end.mono - first
+    (stop,) = log_events(log_dir, "stop")
+    assert stop["reason"].startswith("board 1 faulted") and stop["arrival"] == pytest.approx(first)
+    assert stop["sent"] - stop["arrival"] <= BOUND_S, "the log shows the bound"
+    assert log_events(log_dir, "routine_end")[-1]["latched"] is True
+
+
+def test_board_appearing_mid_routine(tmp_path):
+    with bench(tmp_path, "six") as b:
+        b.rig.boards.freeze(3)
+        wait_for(lambda: robot_state(b.sdk)["boards"][2]["stale"], 1.0)
+        b.release_and_override()
+        ack, _ = b.start()
+        assert ack.ok and 3 not in b.owner.status()["routine"]["boards"]
+        time.sleep(0.3)
+        thawed = time.monotonic()
+        b.rig.boards.freeze(3, frozen=False)
+        wait_for(lambda: b.mode() == "stopped", 1.0)
+        assert b.owner.status()["latch"]["reason"] == "board 3 appeared"
+        time.sleep(0.7)
+        end = stream_end(b.duty_rows(), thawed - 0.1)
+        log_dir = b.log.dir
+    # It counts as present and fresh once both its TELEMETRY and its STATUS have come back.
+    back = max(min(r.mono for r in log_frames(log_dir, name) if r.mono >= thawed) for name in ("TELEMETRY_3", "STATUS_3"))
+    assert end.mono <= back + BOUND_S and is_zero(end), end.mono - back
+    (stop,) = log_events(log_dir, "stop")
+    assert stop["reason"] == "board 3 appeared" and stop["sent"] - stop["arrival"] <= BOUND_S
 
 
 # --- confirmed-off's edge cases -------------------------------------------------------------
@@ -372,8 +412,10 @@ def test_board_frozen_before_the_stream(tmp_path):
 def test_stop_twice_then_release(tmp_path):
     with bench(tmp_path, "one") as b:
         b.release_and_override()
-        b.start()
+        ack, _ = b.start()
+        assert ack.ok, ack
         time.sleep(0.2)
+        assert b.duty_rows(), "zero-hold streams before the first STOP"
         b.stop()
         wait_for(lambda: b.confirmed() == "confirmed", 1.0)
         before = len(b.duty_rows())
@@ -403,8 +445,10 @@ def test_release_stop_without_driving_release(tmp_path):
 def test_second_sender_during_zero_hold(tmp_path):
     with bench(tmp_path, "one") as b:
         b.release_and_override()
-        b.start()
+        ack, _ = b.start()
+        assert ack.ok, ack
         time.sleep(0.2)
+        assert b.duty_rows(), "zero-hold streams before the other sender starts"
         stop = threading.Event()
         sent: list[float] = []
 
@@ -436,8 +480,8 @@ def test_second_sender_during_zero_hold(tmp_path):
         assert "confirmed" in seen
         end = stream_end(b.duty_rows(), first_foreign - 0.1)
         assert end.mono <= first_foreign + BOUND_S and is_zero(end)
-        latch_rows = [r for r in b.duty_rows() if r.mono > first_foreign]
-        assert len(latch_rows) == 1, "the latch sends one zero, then nothing while it keeps sending"
+        late = [r for r in b.duty_rows() if r.mono > first_foreign + BOUND_S]
+        assert late == [], "the latch's zero, then nothing of ours while it keeps sending"
         log_dir = b.log.dir
     stops = log_events(log_dir, "stop")
     assert len(stops) == 1 and stops[0]["source"] == "second sender"
@@ -449,7 +493,8 @@ def test_second_sender_during_zero_hold(tmp_path):
 def test_dead_bus_mid_routine(tmp_path):
     with bench(tmp_path, "bench") as b:
         b.release_and_override()
-        b.start()
+        ack, _ = b.start()
+        assert ack.ok, ack
         time.sleep(0.2)
         b.rig.boards.kill_bus("can0")
         wait_for(lambda: b.owner.failed, 1.0)

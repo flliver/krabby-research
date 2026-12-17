@@ -210,7 +210,7 @@ def _lines_with_offsets(path):
 
 def test_events_stop_at_their_cap_with_log_events_first(tmp_path) -> None:
     cap = 64_000
-    log = open_run_log(tmp_path, events_cap_bytes=cap)
+    log = open_run_log(tmp_path, events_cap_bytes=cap, floor_bytes=0)
     log.install_log_handler()
     hal = logging.getLogger("hal.flood")
     try:
@@ -242,6 +242,7 @@ def test_events_stop_at_their_cap_with_log_events_first(tmp_path) -> None:
     seqs = {e["seq"] for _end, e in rows}
     missing = sum(1 for n in range(1, max(seqs) + 1) if n not in seqs)
     assert final["events_dropped"] == missing > 0, "every dropped event is counted"
+    assert rows[-1][1]["events_dropped"] == missing, "and the closed row counts them too"
 
 
 def test_events_pause_at_the_floor_read_once_a_second(tmp_path, monkeypatch) -> None:

@@ -128,6 +128,31 @@ def _fresh(board: dict[str, Any]) -> bool:
     return t_age is not None and s_age is not None and t_age <= STALE_S and s_age <= STALE_S
 
 
+def _stale_since(board: dict[str, Any], now: float) -> float:
+    """When a board went stale: its newest TELEMETRY or STATUS stamp + 150 ms, the earlier."""
+    stamps = [
+        now - age + STALE_S
+        for age in (board.get("telemetry_age_s"), board.get("status_age_s"))
+        if age is not None and age > STALE_S
+    ]
+    return min(stamps, default=now)
+
+
+def _fault_shown(board: dict[str, Any], now: float) -> float:
+    """The receive stamp of the newest frame that shows a fault, the earlier of STATUS (node
+    flags, ``driver_fault``, ``pot_stuck``) and TELEMETRY (a joint's ``fault`` bit)."""
+    joints = board.get("joints") or []
+    stamps = []
+    in_status = any((board.get("node_flags") or {}).get(f) for f in _FAULT_FLAGS) or any(
+        j.get("driver_fault") or j.get("pot_stuck") for j in joints
+    )
+    if in_status and board.get("status_age_s") is not None:
+        stamps.append(now - board["status_age_s"])
+    if any(j.get("fault") for j in joints) and board.get("telemetry_age_s") is not None:
+        stamps.append(now - board["telemetry_age_s"])
+    return min(stamps, default=now)
+
+
 def _faults(board: dict[str, Any]) -> list[str]:
     """What a board reports as a fault: node flags, and each joint's fault bits."""
     out = [flag for flag in _FAULT_FLAGS if (board.get("node_flags") or {}).get(flag)]
@@ -315,6 +340,8 @@ class BusOwner:
         self._teleop_malformed = 0
         self._foreign_seq = 0
         self._failed_reason: str | None = None
+        # Set by SIGTERM or SIGINT: the process is going down, so nothing may drive again.
+        self._terminating: str | None = None
         self._closing = False
         self._closed = False
         self._stop_flag = False
@@ -456,6 +483,9 @@ class BusOwner:
                 self._on_signal(signum, now)
             while self._queue:
                 self._process(self._queue.popleft())
+                if self._stop_flag:  # closed: nothing queued behind the close is carried out
+                    self._refuse_queued("bus owner closed")
+                    break
             if tick and not self._stop_flag:
                 self._tick(now)
                 self._ticks += 1
@@ -500,6 +530,7 @@ class BusOwner:
         ack = Ack(ack.ok, ack.reason, ack.warnings, cmd.seq)
         self._log.event("ack", cmd_seq=cmd.seq, name=cmd.name, ok=ack.ok, reason=ack.reason, warnings=list(ack.warnings))
         if cmd.future is not None and not cmd.future.done():
+            self._publish_status(_now())  # a caller reading status after its Ack sees the change
             cmd.future.set_result(ack)
 
     def _cmd_stop(self, cmd: _Cmd) -> Ack:
@@ -515,10 +546,14 @@ class BusOwner:
         return None
 
     def _cmd_release(self, cmd: _Cmd) -> Ack:
+        if self._terminating:
+            return Ack(False, f"the HAL is stopping ({self._terminating})")
         if self.mode != "stopped":
             return Ack(False, f"not stopped (mode {self.mode})")
         now = _now()
         state = self._read_state(now)
+        # A foreign frame since the last tick latches (and restarts the stream) before we judge.
+        self._check_foreign(state, [b["leg_id"] for b in state["boards"] if b["present"]])
         confirmed = self._confirm.evaluate(now, state)
         if confirmed not in _SETTLED:
             unconfirmed = [b for b in self._confirm.boards if not b["confirmed"]]
@@ -531,6 +566,8 @@ class BusOwner:
     def _cmd_routine_start(self, cmd: _Cmd) -> Ack:
         f = cmd.fields
         name = str(f.get("routine"))
+        if self._terminating:
+            return Ack(False, f"the HAL is stopping ({self._terminating})")
         if self.mode != "teleop":
             return Ack(False, f"routines start only in teleop (mode {self.mode})")
         cls = self._registry.get(name)
@@ -540,15 +577,19 @@ class BusOwner:
             return Ack(False, f"routine {name!r} is not on the allow-list ({ALLOWED_ROUTINES_ENV})")
         try:
             routine = cls(f.get("args") or {})
-        except ValueError as exc:
+        except (ValueError, TypeError, OverflowError) as exc:
             return Ack(False, f"bad arguments: {exc}")
         limit_s = f.get("limit_s")
-        if (
-            isinstance(limit_s, bool)
-            or not isinstance(limit_s, (int, float))
-            or not math.isfinite(float(limit_s))
-            or not 0.0 < float(limit_s) <= cls.max_limit_s
-        ):
+        try:
+            limit_ok = (
+                not isinstance(limit_s, bool)
+                and isinstance(limit_s, (int, float))
+                and math.isfinite(float(limit_s))
+                and 0.0 < float(limit_s) <= cls.max_limit_s
+            )
+        except OverflowError:  # an int too big for a float
+            limit_ok = False
+        if not limit_ok:
             return Ack(False, f"limit_s must be in (0, {cls.max_limit_s:g}], got {limit_s!r}")
         owner = f.get("owner")
         if not isinstance(owner, str) or not owner:
@@ -623,6 +664,7 @@ class BusOwner:
                 name = signal.Signals(signum).name
             except ValueError:
                 name = str(signum)
+            self._terminating = f"signal {name}"
             self._latch_stop(f"signal {name}", "signal", now)
 
     # -- teleop --
@@ -685,26 +727,32 @@ class BusOwner:
         run = self._routine
         assert run is not None
         by_leg = {b["leg_id"]: b for b in state["boards"]}
-        reason = None
+        # Each guard's stop is stamped with its trigger: the limit's moment, or B1's receive
+        # stamp of the frame that showed it (a board's newest, as read at this tick).
+        reason, trigger = None, now
         if now >= run.start + run.limit_s:
-            reason = f"time limit ({run.limit_s:g} s)"
+            reason, trigger = f"time limit ({run.limit_s:g} s)", run.start + run.limit_s
         for leg_id in run.boards:
             if reason:
                 break
             board = by_leg.get(leg_id) or {}
             if not _fresh(board):
-                reason = f"board {leg_id} stale"
+                reason, trigger = f"board {leg_id} stale", _stale_since(board, now)
             elif _faults(board):
                 reason = f"board {leg_id} faulted: {', '.join(_faults(board))}"
+                trigger = _fault_shown(board, now)
             elif int(board.get("reboots") or 0) > run.reboots.get(leg_id, 0):
                 reason = f"board {leg_id} rebooted"
+                reboot_age = board.get("last_reboot_age_s")
+                trigger = now if reboot_age is None else now - reboot_age
         if reason is None:
             for board in state["boards"]:
                 if board["leg_id"] not in run.boards and board["present"] and _fresh(board):
                     reason = f"board {board['leg_id']} appeared"
+                    trigger = now - min(board["telemetry_age_s"], board["status_age_s"])
                     break
         if reason is not None:
-            self._end_routine(reason, latch=True, arrival=now)
+            self._end_routine(reason, latch=True, arrival=trigger)
             return
         try:
             grid = run.routine.tick(now, now - run.start, state)
@@ -817,10 +865,9 @@ class BusOwner:
         self._log.event("mode", old=old, new=mode, reason=reason, teleop_dropped=self._teleop_dropped)
 
     def _log_confirmed(self) -> None:
-        key = (
-            self._confirm.state,
-            tuple((b["leg_id"], b["confirmed"], b["reason"]) for b in self._confirm.boards),
-        )
+        # Keyed on state and each board's confirmed flag, not its reason: while another sender
+        # keeps sending, the reasons flip every frame.
+        key = (self._confirm.state, tuple((b["leg_id"], b["confirmed"]) for b in self._confirm.boards))
         if key == self._last_confirm_logged:
             return
         self._last_confirm_logged = key

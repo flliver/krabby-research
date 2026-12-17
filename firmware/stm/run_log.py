@@ -619,9 +619,11 @@ class RunLog:
         if force_frames or stopping or time.monotonic() >= self._next_frames:
             self._write_frames()
             self._next_frames = time.monotonic() + self.flush_window_s
-        if stopping:
-            self._event("closed", True, self._totals(), force=True)
         sync = self._write_events()
+        if stopping:
+            # After the last batch, so its totals count what the bound dropped from it.
+            self._event("closed", True, self._totals(), force=True)
+            sync = self._write_events() or sync
         if sync or force_frames:
             self._sync_now.set()
         return stopping

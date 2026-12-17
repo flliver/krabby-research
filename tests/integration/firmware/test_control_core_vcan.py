@@ -206,9 +206,11 @@ def test_another_sockets_set_duty_latches_stopped(rig, tmp_path):
     # one zero, and nothing of ours went out after it until the SIGTERM.
     first_foreign = rig.foreign()[0].mono
     ours = rig.ours()
+    assert [r for r in ours if r.mono < first_foreign], "zero-hold streamed before the other sender"
     end = stream_end([r for r in ours if r.mono < stamp], first_foreign - 0.1)
     assert end.mono <= first_foreign + BOUND_S and is_zero(end), end.mono - first_foreign
-    assert len([r for r in ours if first_foreign < r.mono < stamp]) <= 1
+    late = [r for r in ours if first_foreign + BOUND_S < r.mono < stamp]
+    assert late == [], "nothing of ours while it keeps sending, until the SIGTERM"
 
 
 def test_sigterm_mid_stall_ends_the_stream_then_one_closing_zero(rig, tmp_path):
@@ -218,9 +220,10 @@ def test_sigterm_mid_stall_ends_the_stream_then_one_closing_zero(rig, tmp_path):
     time.sleep(0.3)  # the main thread is in the camera's C wait
     stamp = _sigterm(hal)
     ours = rig.ours()
-    assert [r for r in ours if stamp - 0.1 <= r.mono <= stamp + BOUND_S], "the latch's zero"
     after = [r for r in ours if r.mono > stamp + BOUND_S]
     assert len(after) == 1 and is_zero(after[0]), "after the latch, only the close's zero"
+    latch = [r for r in ours if r.mono <= stamp + BOUND_S][-1]
+    assert stamp <= latch.mono and is_zero(latch), "the latch's zero went out after the signal"
     (stop,) = [e for e in hal.run().events() if e["kind"] == "stop" and e["reason"] == "signal SIGTERM"]
     assert stop["sent"] <= stamp + BOUND_S, stop["sent"] - stamp
 
