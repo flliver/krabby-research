@@ -227,6 +227,7 @@ def bench(
     if calibration == "all":
         calibration = calibration_doc(all_joints(layout))
     if isinstance(calibration, dict):
+        tmp_path.mkdir(parents=True, exist_ok=True)  # callers may name a folder still to make
         path = tmp_path / "calibration.json"
         path.write_text(json.dumps(calibration))
         calibration = calfile.CalibrationStore(str(path))
