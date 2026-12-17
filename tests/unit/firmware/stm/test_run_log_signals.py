@@ -19,6 +19,7 @@ from pathlib import Path
 from firmware.stm.run_log import FLUSH_WINDOW_S
 from firmware.stm.run_log_reader import read_run
 from tests.unit.firmware.stm.run_log_helpers import (
+    MATCH_TOL_S,
     by_key,
     match_log_to_capture,
     parse_cap_line,
@@ -133,16 +134,16 @@ def test_after_sigkill_events_are_complete_and_frames_lost_only_within_the_flush
     # Frames: an unbroken prefix of the capture, ending inside the flush window.
     frames = run.frames()
     capture = child.capture_rows()
-    match_log_to_capture(frames, capture)  # in order, distinct payloads, stamps within 20 ms
+    match_log_to_capture(frames, capture)  # in order, distinct payloads, stamps within MATCH_TOL_S
     for key, captured in by_key(capture).items():
         assert captured[-1].mono > killed_at - 0.1, f"{key}: the capture was live up to the kill"
     bound = killed_at - FLUSH_WINDOW_S - WRITE_SLACK_S
     for key, logged in by_key(frames).items():
         assert logged[-1].mono >= bound, f"{key}: last logged row {killed_at - logged[-1].mono:.3f} s before the kill"
-    logged_from = frames[0].mono + 0.02  # the capture started before the SDK connected
+    logged_from = frames[0].mono + MATCH_TOL_S  # the capture started before the SDK connected
     missing_early = [
         c for c in capture if logged_from < c.mono < bound and not any(
-            f.can_id == c.can_id and f.data == c.data and abs(f.mono - c.mono) <= 0.02 for f in frames
+            f.can_id == c.can_id and f.data == c.data and abs(f.mono - c.mono) <= MATCH_TOL_S for f in frames
         )
     ]
     assert missing_early == []
@@ -162,8 +163,15 @@ def test_a_slow_close_still_has_every_frame_up_to_the_signal_on_disk(tmp_path) -
     assert not any(e["kind"] == "closed" for e in events)
     frames = run.frames()
     capture = [c for c in child.capture_rows() if c.mono <= sent_at]
+    logged = by_key(frames)
     for key, captured in by_key(capture).items():
-        assert by_key(frames)[key][-1].mono >= captured[-1].mono - 0.02, key
+        if key[1] == "tx":
+            # The stream's SET_DUTY payloads are distinct: the last one sent before the signal is in
+            # the log by its bytes, with no stamp tolerance for the capture thread's lag to widen.
+            last = captured[-1]
+            assert any((f.can_id, f.data) == (last.can_id, last.data) for f in logged[key]), (key, last)
+        else:
+            assert logged[key][-1].mono >= captured[-1].mono - MATCH_TOL_S, key
     assert child.finish() == 0
 
 
