@@ -202,6 +202,33 @@ class TestJetsonHalStmWiring:
             mock_stm_cls.return_value.stop.assert_called_once_with()
             mock_serial_cls.assert_not_called()
             assert server._mcusdk is mock_stm_cls.return_value
+            # No run log configured: the server still has one, reading ``off`` (P2 B3).
+            assert server.run_log.health()["state"] == "off"
+        finally:
+            server.close()
+
+    @patch("hal.server.jetson.hal_server.KrabbyMCUSDK")
+    @patch("hal.server.jetson.krabby_stm_mcusdk.KrabbyStmMCUSDK")
+    def test_hal_server_passes_its_run_log_to_the_stm_sdk(
+        self, mock_stm_cls: MagicMock, mock_serial_cls: MagicMock
+    ):
+        from hal.server.jetson.hal_server import JetsonHalServer
+
+        cfg, obs_dims, action_dim, robot_definition = _jetson_server_config()
+        run_log = MagicMock()
+        server = JetsonHalServer(
+            cfg,
+            observation_dimensions=obs_dims,
+            action_dim=action_dim,
+            robot_definition=robot_definition,
+            mcu_auto_connect=False,
+            stm=True,
+            stm_virtual=True,
+            run_log=run_log,
+        )
+        try:
+            assert mock_stm_cls.call_args.kwargs["run_log"] is run_log
+            assert server.run_log is run_log
         finally:
             server.close()
 

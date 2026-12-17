@@ -37,6 +37,7 @@ class KrabbyStmMCUSDK:
         virtual: bool = False,
         auto_connect: bool = True,
         max_duty: float = 1.0,
+        run_log: Any = None,
     ) -> None:
         if len(mcu_joints) != 18:
             raise ValueError(
@@ -49,6 +50,14 @@ class KrabbyStmMCUSDK:
         self._max_duty = max_duty
         self._sdk = KrabbyMCUCANSDK(virtual=virtual)
         self._bus_up = False
+        # The run log (``firmware.stm.run_log``), when configured: it taps every frame from
+        # before connect. It never raises; a failure here only loses the log, never the SDK.
+        self._run_log = run_log
+        if run_log is not None:
+            try:
+                run_log.attach_sdk(self._sdk)
+            except Exception:  # noqa: BLE001
+                logger.warning("run log: could not attach to the CAN SDK", exc_info=True)
 
         logger.info(
             "KrabbyStmMCUSDK initialized (virtual=%s, auto_connect=%s, max_duty=%.2f)",
@@ -66,6 +75,11 @@ class KrabbyStmMCUSDK:
         self._sdk.connect()
         self._bus_up = True
         logger.info("STM CAN SDK connected")
+        if self._run_log is not None:
+            try:
+                self._run_log.sdk_connected(self._sdk.rx_snapshot().channels)
+            except Exception:  # noqa: BLE001
+                logger.warning("run log: could not record the CAN interfaces", exc_info=True)
         return True
 
     def _has_leg_telemetry(self) -> bool:

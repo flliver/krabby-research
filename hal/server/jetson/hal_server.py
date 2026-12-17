@@ -4,7 +4,7 @@
 
 import logging
 import time
-from typing import Optional
+from typing import Any, Optional
 
 import numpy as np
 
@@ -178,6 +178,16 @@ def _primary_zed_tracking_lin_vel_b(
     return tracking_lin_vel_sensor_to_base(lin_vel_sensor, mount)
 
 
+def _run_log_off() -> Any:
+    try:
+        from firmware.stm.run_log import off
+
+        return off()
+    except Exception:  # noqa: BLE001 - the firmware package missing must not stop the HAL
+        logger.warning("firmware.stm.run_log can't be imported; hal_server.run_log is None", exc_info=True)
+        return None
+
+
 class JetsonHalServer(HalServerBase):
     """HAL server for Jetson robot deployment.
 
@@ -201,6 +211,7 @@ class JetsonHalServer(HalServerBase):
         stm: bool = False,
         stm_virtual: bool = False,
         stm_max_duty: float = 1.0,
+        run_log: Any = None,
     ):
         """Initialize Jetson HAL server.
 
@@ -217,8 +228,12 @@ class JetsonHalServer(HalServerBase):
             stm: If True, use STM CAN ``KrabbyStmMCUSDK`` instead of serial Mega SDK.
             stm_virtual: When ``stm`` is True, pass ``virtual=True`` to the CAN SDK (vcan sim).
             stm_max_duty: When ``stm`` is True, full command (±1) maps to ±this duty.
+            run_log: The session's run log (``firmware.stm.run_log.RunLog``), or None when
+                ``KRABBY_RUN_LOG_DIR`` isn't set. With ``stm`` it taps every CAN frame.
         """
         super().__init__(config)
+        # Never None: with no run log configured, ``health()`` reads ``off`` (B4b shows it).
+        self.run_log = run_log if run_log is not None else _run_log_off()
         self.observation_dimensions = observation_dimensions
         self.action_dim = action_dim
         self.robot_definition = robot_definition
@@ -268,6 +283,8 @@ class JetsonHalServer(HalServerBase):
                         virtual=stm_virtual,
                         auto_connect=mcu_auto_connect,
                         max_duty=stm_max_duty,
+                        # Only when configured, so with no run log the SDK is built as on main.
+                        **({"run_log": run_log} if run_log is not None else {}),
                     )
                 else:
                     self._mcusdk = KrabbyMCUSDK(
