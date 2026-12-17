@@ -66,6 +66,7 @@ FATAL_EXIT_GRACE_S = 30.0  # the HAL's hard exit if it hasn't exited this long a
 CLOSE_JOIN_S = 2.0
 NOT_CONFIRMED_WARNING = "NOT CONFIRMED OFF: CUT MAIN POWER"
 ALLOWED_ROUTINES_ENV = "KRABBY_ALLOWED_ROUTINES"
+MAX_FIELD_DEPTH = 16  # a command's fields nested deeper are refused (the log copy recurses)
 
 _STOP_SIGNALS = {int(signal.SIGTERM), int(signal.SIGINT)}
 _FAULT_FLAGS = ("FAULT_LATCHED", "SENSOR_ERROR", "NODE_INVALID")
@@ -561,9 +562,15 @@ class BusOwner:
         return future
 
     def _process(self, cmd: _Cmd) -> None:
-        if cmd.name != "teleop_override":
-            cmd.seq = self._log.event("cmd", name=cmd.name, arrival=cmd.arrival, **_jsonable(cmd.fields))
         handler = getattr(self, f"_cmd_{cmd.name}")
+        if _nested_over(cmd.fields, MAX_FIELD_DEPTH):
+            # A routine's arguments come from a commander as parsed JSON, which can nest about a
+            # thousand deep: copying them for the log would overflow the stack on this thread.
+            too_deep = f"fields nested deeper than {MAX_FIELD_DEPTH} levels"
+            cmd.seq = self._log.event("cmd", name=cmd.name, arrival=cmd.arrival, refused=too_deep)
+            handler = lambda _cmd: Ack(False, too_deep)  # noqa: E731
+        elif cmd.name != "teleop_override":
+            cmd.seq = self._log.event("cmd", name=cmd.name, arrival=cmd.arrival, **_jsonable(cmd.fields))
         self._current = cmd
         ack = handler(cmd)
         self._current = None
@@ -1048,6 +1055,16 @@ def _now() -> float:
 def _hard_exit() -> None:
     logger.critical("bus owner failed and the HAL hasn't exited after %.0f s: exiting now", FATAL_EXIT_GRACE_S)
     os._exit(1)
+
+
+def _nested_over(value: Any, depth: int) -> bool:
+    """Whether *value*'s dicts, lists and tuples nest more than *depth* levels (recursing at most
+    *depth* + 1 deep)."""
+    if isinstance(value, dict):
+        value = list(value.values())
+    elif not isinstance(value, (list, tuple)):
+        return False
+    return depth <= 0 or any(_nested_over(v, depth - 1) for v in value)
 
 
 def _jsonable(fields: dict[str, Any]) -> dict[str, Any]:

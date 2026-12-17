@@ -656,6 +656,34 @@ def test_routine_stop_from_another_owner_is_refused_and_ends_nothing(clock):
     assert sim.mode() == "stopped"
 
 
+def nested(depth: int) -> dict:
+    """A dict *depth* levels deep (``json.loads`` on the socket's reader thread makes up to about a
+    thousand from one line on Python 3.12)."""
+    top = inner = {}
+    for _ in range(depth - 1):
+        inner["a"] = {}
+        inner = inner["a"]
+    return top
+
+
+def test_fields_nested_too_deep_are_refused_and_the_owner_stays_up(clock):
+    """B4a's crash: routine arguments nested a thousand deep parse on the socket thread, then
+    overflowed the stack copying them for the log on the owner's thread, and the owner failed.
+    They are refused now, logged without them, and the owner carries on."""
+    sim = ready_sim(clock)
+    for depth in (17, 1000):
+        args = {"hold_s": 5, "x": nested(depth - 2)}  # the fields are level 1, args level 2
+        ack = sim.cmd(lambda: sim.owner.routine_start("zero_hold", args, limit_s=10, owner="o", source="t"))
+        assert not ack.ok and ack.reason == "fields nested deeper than 16 levels", ack
+        assert sim.mode() == "teleop"
+    assert sim.log.kinds("cmd")[-1]["refused"] == "fields nested deeper than 16 levels"
+    ok = {"hold_s": 5, "x": nested(14)}  # 16 levels in all: taken (zero_hold refuses the extra key)
+    ack = sim.cmd(lambda: sim.owner.routine_start("zero_hold", ok, limit_s=10, owner="o", source="t"))
+    assert "nested" not in (ack.reason or ""), ack
+    sim.start_zero_hold()
+    assert sim.mode() == "routine"
+
+
 def test_owner_gone(clock):
     sim = ready_sim(clock)
     sim.start_zero_hold(owner="page-7")
