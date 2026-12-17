@@ -92,7 +92,14 @@ def by_key(rows) -> dict[tuple[str, str], list]:
     return out
 
 
-def match_log_to_capture(log_rows, cap_rows, *, tol_s: float = 0.020) -> dict[tuple[str, str], int]:
+# The capture is a thread in the same process as the log, so a row's two stamps differ by that
+# thread's scheduling lag: ~0.3 ms idle, ~10 ms on two loaded cores, 52 ms once on a shared CI
+# runner. 100 ms clears that and still fails a log that stamps at write time (up to the 200 ms
+# flush window late).
+MATCH_TOL_S = 0.100
+
+
+def match_log_to_capture(log_rows, cap_rows, *, tol_s: float = MATCH_TOL_S) -> dict[tuple[str, str], int]:
     """Assert the log's rows are the capture's, per (bus, direction), in order and within *tol_s*.
 
     For each key, the log's rows must equal an unbroken run of the capture's (same id and data,
@@ -106,14 +113,13 @@ def match_log_to_capture(log_rows, cap_rows, *, tol_s: float = 0.020) -> dict[tu
     for key, logged in logs.items():
         captured = caps.get(key, [])
         first = logged[0]
-        start = next(
-            (
-                i
-                for i, c in enumerate(captured)
-                if c.can_id == first.can_id and c.data == first.data and abs(c.mono - first.mono) <= tol_s
-            ),
-            None,
-        )
+        # The same-payload capture row closest in time, so a repeat inside the window can't anchor.
+        candidates = [
+            i
+            for i, c in enumerate(captured)
+            if c.can_id == first.can_id and c.data == first.data and abs(c.mono - first.mono) <= tol_s
+        ]
+        start = min(candidates, key=lambda i: abs(captured[i].mono - first.mono), default=None)
         assert start is not None, f"{key}: first logged row not in the capture"
         block = captured[start : start + len(logged)]
         assert len(block) == len(logged), f"{key}: capture shorter than the log ({len(block)} < {len(logged)})"
