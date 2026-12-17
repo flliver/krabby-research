@@ -228,6 +228,14 @@ def test_freshness_is_main_rule_on_the_arrival_stamp():
     assert f.judge(10.3, 1_000_300.0 + 50.0) is None  # fresher: a new minimum
 
 
+def test_freshness_counts_from_its_first_timed_message():
+    f = Freshness()
+    assert f.since_first_ms(10.0) is None
+    f.judge(10.0, 1_000_000.0)
+    f.judge(10.1, 1_000_100.0)
+    assert f.since_first_ms(10.3) == pytest.approx(300.0)
+
+
 # --- the dispatch -----------------------------------------------------------------------------
 
 
@@ -264,9 +272,17 @@ class FakeOwner:
         return {"mode": "teleop", "routine": self.routine}
 
 
-def handle(commanders, owner, msg, *, arrival=5.0, age=None):
+def handle(commanders, owner, msg, *, arrival=5.0, age=None, since=1000.0):
     replies, subs = [], []
-    commanders.handle(owner, msg, arrival, judge=lambda sent: age, reply=replies.append, subscribe=subs.append)
+    commanders.handle(
+        owner,
+        msg,
+        arrival,
+        judge=lambda sent: age,
+        since_first=lambda: since,
+        reply=replies.append,
+        subscribe=subs.append,
+    )
     return replies, subs
 
 
@@ -319,6 +335,56 @@ def test_stale_gated_commands_are_refused_and_stop_never_is():
     replies, _ = handle(c, owner, msgs.cmd("stop", "s", sent_ms=1.0), age=400.0)
     assert replies[0]["ok"] is True
     assert [call[0] for call in bus.calls] == ["stop"]
+
+
+def test_gated_commands_need_a_baseline_and_stop_never_does():
+    """A running minimum can't judge the message that starts it, so release and routine_start
+    are refused until the connection's first timed message arrived at least FRESHNESS_MS
+    earlier. STOP and routine_stop never wait for one."""
+    bus = FakeOwner()
+    c = Commanders(bus)
+    owner = c.open("tool")
+    gated = [msgs.cmd("release", "r", sent_ms=1.0), msgs.cmd("routine_start", "s", sent_ms=1.0, routine="zero_hold")]
+    for since in (None, 0.0, msgs.FRESHNESS_MS - 0.1):
+        for msg in gated:
+            replies, _ = handle(c, owner, msg, since=since)
+            assert replies[0]["ok"] is False and replies[0]["reason"].startswith("no baseline yet"), (since, replies)
+    assert bus.calls == []
+    for msg in gated:
+        replies, _ = handle(c, owner, msg, since=msgs.FRESHNESS_MS)
+        assert replies[0]["ok"] is True, replies
+    for name in ("stop", "routine_stop"):
+        replies, _ = handle(c, owner, msgs.cmd(name, "x"), since=None)
+        assert replies[0]["ok"] is True, replies
+    assert [call[0] for call in bus.calls] == ["release", "routine_start", "stop", "routine_stop"]
+
+
+def test_a_command_that_opens_the_connection_is_its_own_first_timed_message():
+    """A tool connects and at once sends release over a link stalled 3 s: that release is the
+    first message the freshness check sees, so nothing could show it late. It is refused, and it
+    starts the baseline, so the same command FRESHNESS_MS later runs."""
+    bus = FakeOwner()
+    c = Commanders(bus)
+    owner = c.open("tool")
+    f = Freshness()
+
+    def release(arrival: float, sent_ms: float) -> dict:
+        replies: list = []
+        c.handle(
+            owner,
+            msgs.cmd("release", "r", sent_ms=sent_ms),
+            arrival,
+            judge=lambda sent: f.judge(arrival, sent),
+            since_first=lambda: f.since_first_ms(arrival),
+            reply=replies.append,
+            subscribe=lambda on: None,
+        )
+        return replies[0]
+
+    assert release(10.0, 1_000_000.0 - 3000.0)["reason"].startswith("no baseline yet")
+    assert release(10.2, 1_000_200.0)["reason"].startswith("no baseline yet")
+    assert release(10.25, 1_000_250.0)["ok"] is True
+    assert [call[0] for call in bus.calls] == ["release"]
 
 
 def test_control_core_off_refuses_all_but_state():

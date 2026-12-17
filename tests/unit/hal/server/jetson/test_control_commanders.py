@@ -46,6 +46,7 @@ from tests.unit.hal.server.jetson.test_control_core_hal import (  # noqa: E402
 
 BOUND_S = 0.040  # P2's stop bound: two 20 ms ticks
 WINDOW_S = 0.5  # decision 3's liveness window
+BASELINE_S = 0.4  # the 250 ms freshness baseline release and routine_start need, with margin
 
 
 class Portal:
@@ -117,11 +118,15 @@ def hal_child(tmp_path: Path, portal: Portal, *, control_core: bool = True, **kw
 class Tool:
     """``socket_client_child.py``: a scripted tool on the HAL's control socket."""
 
-    def __init__(self, path: Path) -> None:
+    def __init__(self, path: Path, *, heartbeat: bool = True) -> None:
         self.proc = subprocess.Popen(
             [sys.executable, str(Path(__file__).with_name("socket_client_child.py")), str(REPO_ROOT), str(path)],
             cwd=REPO_ROOT,
-            env={**os.environ, "PYTHONPATH": os.pathsep.join([str(REPO_ROOT), os.environ.get("PYTHONPATH", "")])},
+            env={
+                **os.environ,
+                "PYTHONPATH": os.pathsep.join([str(REPO_ROOT), os.environ.get("PYTHONPATH", "")]),
+                "KCS_HEARTBEAT": "1" if heartbeat else "0",
+            },
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
@@ -130,7 +135,8 @@ class Tool:
         self.lines: list[str] = []
         self.sent: queue.Queue = queue.Queue()
         threading.Thread(target=self._read, daemon=True).start()
-        wait_until(lambda: self.heartbeats(), 10.0, lambda: "\n".join(self.lines))
+        ready = self.heartbeats if heartbeat else lambda: any(l.startswith("CONNECTED ") for l in list(self.lines))
+        wait_until(ready, 10.0, lambda: "\n".join(self.lines))
 
     def _read(self) -> None:
         for line in self.proc.stdout:
@@ -206,8 +212,8 @@ def open_hal(opened, tmp_path: Path, portal: Portal, **kwargs) -> Child:
     return hal
 
 
-def open_tool(opened, tmp_path: Path) -> Tool:
-    tool = Tool(socket_path(tmp_path))
+def open_tool(opened, tmp_path: Path, **kwargs) -> Tool:
+    tool = Tool(socket_path(tmp_path), **kwargs)
     opened[2].append(tool)
     return tool
 
@@ -245,7 +251,7 @@ def routine_owner(hal: Child) -> str:
 def page_starts_zero_hold(page: PageClient, hold_s: float = 30.0, limit_s: float = 60.0) -> None:
     """The page streams control frames, releases and starts zero-hold, as the panel will."""
     page.sending = True
-    time.sleep(0.2)  # a freshness baseline
+    time.sleep(BASELINE_S)
     ack = page.ack(page.cmd("release"))
     assert ack["ok"], ack
     ack = page.ack(page.cmd("routine_start", routine="zero_hold", args={"hold_s": hold_s}, limit_s=limit_s))
@@ -254,6 +260,7 @@ def page_starts_zero_hold(page: PageClient, hold_s: float = 30.0, limit_s: float
 
 
 def tool_starts_zero_hold(tool: Tool, hold_s: float = 30.0, limit_s: float = 60.0) -> None:
+    time.sleep(BASELINE_S)
     ack = tool.ack(tool.cmd("release")["id"])
     assert ack["ok"], ack
     ack = tool.ack(tool.cmd("routine_start", routine="zero_hold", args={"hold_s": hold_s}, limit_s=limit_s)["id"])
@@ -456,7 +463,7 @@ def test_socket_client_killed(tmp_path, portal, opened):
 def _drive(page: PageClient) -> None:
     """Released, override seen off, then the stick held with the override on."""
     page.sending = True
-    time.sleep(0.2)
+    time.sleep(BASELINE_S)
     assert page.ack(page.cmd("release"))["ok"]
     page.override = False
     time.sleep(0.1)
@@ -500,8 +507,11 @@ def test_freshness_drift_leaves_a_routine_running(tmp_path, portal, opened):
 def test_page_refusals(tmp_path, portal, opened):
     hal = open_hal(opened, tmp_path, portal)
     page = open_page(opened, portal)
+    # No control frames yet: the release is the session's first timed message.
+    ack = page.ack(page.cmd("release"))
+    assert not ack["ok"] and ack["reason"].startswith("no baseline yet"), ack
     page.sending = True
-    time.sleep(0.3)
+    time.sleep(BASELINE_S)
     for name in ("release", "routine_start"):
         ack = page.ack(page.cmd(name, sent_ms=None, routine="zero_hold", args={}, limit_s=5.0))
         assert not ack["ok"] and ack["reason"] == "no send time", ack
@@ -520,11 +530,15 @@ def test_page_refusals(tmp_path, portal, opened):
 
 def test_socket_refusals(tmp_path, portal, opened):
     hal = open_hal(opened, tmp_path, portal)
-    tool = open_tool(opened, tmp_path)
-    time.sleep(0.3)
+    tool = open_tool(opened, tmp_path, heartbeat=False)
     for name in ("release", "routine_start"):
         ack = tool.ack(tool.cmd(name, sent_ms=None, routine="zero_hold", args={}, limit_s=5.0)["id"])
         assert not ack["ok"] and ack["reason"] == "no send time", ack
+    # No heartbeat yet: this routine_start is the connection's first timed message.
+    ack = tool.ack(tool.cmd("routine_start", routine="zero_hold", args={}, limit_s=5.0)["id"])
+    assert not ack["ok"] and ack["reason"].startswith("no baseline yet"), ack
+    tool.request("heartbeat", on=True)
+    time.sleep(BASELINE_S)
     assert tool.ack(tool.cmd("release")["id"])["ok"]
     sent = time.time() * 1000.0 - 400.0
     ack = tool.ack(tool.cmd("routine_start", sent_ms=sent, routine="zero_hold", args={}, limit_s=5.0)["id"])
@@ -546,7 +560,7 @@ def test_held_stick_never_drives_across_a_release(tmp_path, portal, opened):
     page.state = stick()
     page.override = True
     page.sending = True
-    time.sleep(0.3)  # held while Stopped
+    time.sleep(BASELINE_S)  # held while Stopped
     assert page.ack(page.cmd("release"))["ok"]
     time.sleep(0.3)  # held after the release
     page.sending = False
@@ -575,7 +589,7 @@ def test_a_stale_override_off_is_not_seen_off(tmp_path, portal, opened):
     page.state = stick()
     page.override = True
     page.sending = True
-    time.sleep(0.3)
+    time.sleep(BASELINE_S)
     assert page.ack(page.cmd("release"))["ok"]
     time.sleep(0.3)
     stale = {"type": "control", "operator_override": False, "state": stick(on=False)}
@@ -611,6 +625,9 @@ def test_a_replaced_page_session_starts_nothing():
 
         def judge_ms(self, sent_ms):
             return None
+
+        def since_first_ms(self):
+            return 1000.0
 
     session = _PageSession(commanders, lambda payload: applied.append(payload) or True, Fresh())
     session.on_gone("new offer", 1.0)

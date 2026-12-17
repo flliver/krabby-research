@@ -17,6 +17,12 @@ that difference since the routine started. A frame with no usable send time neve
 moment, and the bus owner ends the routine (latched). Every connected commander's frame gaps are
 kept, so the state shows each one's worst gap (G3 records it).
 
+``release`` and ``routine_start`` (decision 2) need a send time, are refused when stale, and are
+refused with "no baseline yet" until the connection's first timed message arrived at least
+``FRESHNESS_MS`` before them: a running minimum can't show the message that starts it late, so a
+command sent at connect over a stalled link would otherwise pass. The tool heartbeats that long
+before sending one; the page streams control frames.
+
 Clock: ``time.monotonic`` is ``mcu_can._monotonic`` (B1's receive stamps); this module doesn't
 import ``mcu_can``, so the tool's side never needs python-can.
 """
@@ -40,18 +46,22 @@ Reply = Callable[[dict[str, Any]], None]
 class Freshness:
     """Main's freshness rule for one connection (``CONTROL_MAX_AGE_MS``, the page's
     ``_ControlFreshnessGate``), on the arrival stamp: a send time is stale when its arrival minus
-    send time is more than 250 ms past the running minimum of that difference."""
+    send time is more than 250 ms past the running minimum of that difference. It also keeps when
+    the first timed message arrived (the baseline's age, ``Commanders.handle``)."""
 
     def __init__(self, max_age_ms: float = msgs.FRESHNESS_MS) -> None:
         self._max_age_ms = max_age_ms
         self._lock = threading.Lock()
         self._min_offset_ms: float | None = None
+        self._first_arrival_s: float | None = None
         self.dropped = 0
 
     def judge(self, arrival_s: float, sent_ms: float) -> float | None:
         """None if fresh, else the age in ms (and counted as dropped)."""
         offset_ms = arrival_s * 1000.0 - sent_ms
         with self._lock:
+            if self._first_arrival_s is None:
+                self._first_arrival_s = arrival_s
             if self._min_offset_ms is None or offset_ms < self._min_offset_ms:
                 self._min_offset_ms = offset_ms
             age_ms = offset_ms - self._min_offset_ms
@@ -59,6 +69,12 @@ class Freshness:
                 self.dropped += 1
                 return age_ms
         return None
+
+    def since_first_ms(self, arrival_s: float) -> float | None:
+        """How long before *arrival_s* the first timed message arrived (None if none has)."""
+        with self._lock:
+            first = self._first_arrival_s
+        return None if first is None else (arrival_s - first) * 1000.0
 
 
 @dataclass
@@ -331,11 +347,14 @@ class Commanders:
         arrival: float,
         *,
         judge: Callable[[float], float | None],
+        since_first: Callable[[], float | None],
         reply: Reply,
         subscribe: Callable[[bool], None],
     ) -> None:
         """One ``cmd`` from *owner*, stamped *arrival*. *judge(sent_ms)* is the transport's
-        freshness rule (None if fresh, else the age in ms); *reply* gets the ``ack`` (from any
+        freshness rule (None if fresh, else the age in ms); *since_first()* is how long before
+        this command the connection's first timed message arrived, in ms (None if none has),
+        read after *judge* so a command can be its own first; *reply* gets the ``ack`` (from any
         thread, never blocking); *subscribe* turns the state message on or off."""
         cmd_id = msg.get("id")
         name = msg.get("name")
@@ -371,6 +390,12 @@ class Commanders:
             age = judge(sent)
             if age is not None:
                 refuse(f"stale by {age:.0f} ms (limit {msgs.FRESHNESS_MS:.0f} ms)")
+                return
+            since = since_first()
+            if since is None or since < msgs.FRESHNESS_MS:
+                # The running minimum can't show a connection's first messages late: judge only
+                # against a baseline at least FRESHNESS_MS old.
+                refuse(f"no baseline yet (needs {msgs.FRESHNESS_MS:.0f} ms of timed messages first)")
                 return
         if name == "stop":
             future = owner_api.stop(owner, arrival=arrival)

@@ -9,7 +9,9 @@ JSON request a line on stdin:
 - ``{"op": "shift", "ms": 600}``: heartbeats and later commands that much late;
 - ``{"op": "heartbeat", "on": false}``: stop heartbeating (the process stays up).
 
-On stdout: ``SENT {json}`` for each command, ``HB <mono> <sent_ms>`` for each heartbeat,
+With ``KCS_HEARTBEAT=0`` in its environment it starts with heartbeats off.
+
+On stdout: ``CONNECTED <mono>`` once its hello is sent, ``SENT {json}`` for each command, ``HB <mono> <sent_ms>`` for each heartbeat,
 ``RECV <mono> <line>`` for each line from the HAL, and ``EOF <mono>`` if the HAL closes.
 The child has a time limit of its own (60 s).
 """
@@ -34,7 +36,7 @@ threading.Timer(60.0, lambda: os._exit(3)).start()
 out_lock = threading.Lock()
 send_lock = threading.Lock()
 shift_ms = 0.0
-heartbeat_on = True
+heartbeat_on = os.environ.get("KCS_HEARTBEAT", "1") != "0"
 ids = itertools.count(1)
 
 
@@ -81,6 +83,7 @@ def heartbeats() -> None:
 
 
 send(msgs.hello(pid=os.getpid(), tty=None, host=socket.gethostname(), via="local"))
+say(f"CONNECTED {time.monotonic():.6f}")
 threading.Thread(target=read, daemon=True).start()
 threading.Thread(target=heartbeats, daemon=True).start()
 

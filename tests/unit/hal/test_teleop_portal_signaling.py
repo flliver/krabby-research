@@ -226,6 +226,22 @@ def test_freshness_gate_resets_per_session() -> None:
     assert gate.admit(_sent_offset(clock, 10_500.0)) is False
 
 
+def test_freshness_gate_counts_from_its_first_timed_payload() -> None:
+    """P2 B4b: release and routine_start need a baseline at least 250 ms old, so the gate keeps
+    when its session's first timed payload came; untimed payloads don't start it, and a new
+    session (reset) forgets it."""
+    gate, clock = _gate_with_clock()
+    assert gate.since_first_ms() is None
+    assert gate.admit({"type": "control", "state": {}}) is True
+    assert gate.since_first_ms() is None
+    assert gate.admit(_sent_offset(clock, 40.0)) is True
+    clock.now_ms += 300.0
+    assert gate.judge_ms(clock.now_ms - 40.0) is None
+    assert gate.since_first_ms() == 300.0
+    gate.reset()
+    assert gate.since_first_ms() is None
+
+
 def test_freshness_gate_keeps_payloads_without_a_usable_timestamp() -> None:
     """No sent_browser_ms (or an unusable one) behaves as before the gate: always applied,
     and it does not move the baseline."""

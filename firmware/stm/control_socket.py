@@ -105,6 +105,7 @@ class _Connection:
                 msg,
                 arrival,
                 judge=lambda sent: self.freshness.judge(arrival, sent),
+                since_first=lambda: self.freshness.since_first_ms(arrival),
                 reply=self.reply,
                 subscribe=self.subscribe,
             )

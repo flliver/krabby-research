@@ -191,6 +191,9 @@ class _ControlFreshnessGate:
     peer connection (and so its data channel) before it reports the new offer, and both run on
     the same event loop, so a late payload from the old channel cannot arrive after the reset
     and become the new baseline. Thread-safe.
+
+    It also keeps when the session's first timed payload came (``since_first_ms``): P2 B4b's
+    ``release`` and ``routine_start`` are refused until that baseline is 250 ms old.
     """
 
     def __init__(
@@ -202,11 +205,13 @@ class _ControlFreshnessGate:
         self._now_ms = now_ms
         self._lock = threading.Lock()
         self._min_offset_ms: float | None = None
+        self._first_ms: float | None = None
         self.dropped = 0
 
     def reset(self) -> None:
         with self._lock:
             self._min_offset_ms = None
+            self._first_ms = None
             self.dropped = 0
 
     def admit(self, payload: dict[str, Any]) -> bool:
@@ -223,10 +228,13 @@ class _ControlFreshnessGate:
         """The rule for one finite send time, against the same baseline as ``control`` frames
         (P2 B4b's ``release`` and ``routine_start``): None if fresh, else its age in ms (and
         counted as dropped)."""
-        offset_ms = self._now_ms() - sent_ms
+        now_ms = self._now_ms()
+        offset_ms = now_ms - sent_ms
         if not math.isfinite(offset_ms):
             return None
         with self._lock:
+            if self._first_ms is None:
+                self._first_ms = now_ms
             if self._min_offset_ms is None or offset_ms < self._min_offset_ms:
                 self._min_offset_ms = offset_ms
             age_ms = offset_ms - self._min_offset_ms
@@ -234,6 +242,12 @@ class _ControlFreshnessGate:
                 self.dropped += 1
                 return age_ms
         return None
+
+    def since_first_ms(self) -> float | None:
+        """How long ago this session's first timed payload was judged, in ms (None if none)."""
+        with self._lock:
+            first = self._first_ms
+        return None if first is None else self._now_ms() - first
 
 
 class _OperatorOverrideGate:
@@ -303,6 +317,7 @@ class _PageSession:
                 payload,
                 arrival,
                 judge=self._freshness.judge_ms,
+                since_first=self._freshness.since_first_ms,
                 reply=self._reply,
                 subscribe=self._subscribe,
             )
