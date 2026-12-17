@@ -10,7 +10,8 @@ stdin, answering each with a ``DRIVER {json}`` line on stdout: the bus owner's A
 injections, standing in for B4b's commanders. ``CC_FAIL_OWNER=1`` makes building the owner
 raise. The child has a time limit of its own (``CC_TIME_LIMIT_S``, 120 s): it SIGTERMs itself
 then, and exits hard 20 s later, so a SIGKILL from the test still reaches the HAL itself.
-``CC_CLOSE_JOIN_S`` shortens the owner's close() join. At the run log's close, from main's
+``{"op": "inject", "what": "freeze|reboot|sensor_error|driver_fault", "node": n}`` acts on the rig's
+boards (B5's watch test). ``CC_CLOSE_JOIN_S`` shortens the owner's close() join. At the run log's close, from main's
 ``finally``, the child reports the process's wakeup fd (``DRIVER {"op": "wakeup_fd_at_log_close"}``).
 """
 
@@ -204,6 +205,21 @@ def driver(rig) -> None:
                 at = time.monotonic()
                 rig.boards.kill_bus(req["bus"])
                 say(op=op, at=at)
+            elif op == "inject":  # a board fault, freeze or reboot on the rig (the SSH tool's watch test)
+                if rig is None:
+                    raise RuntimeError("no in-process rig (vcan0 mode)")
+                what, node, on = req["what"], int(req["node"]), req.get("on", True)
+                if what == "freeze":
+                    rig.boards.freeze(node, on)
+                elif what == "reboot":
+                    rig.boards.reboot(node)
+                elif what == "sensor_error":
+                    rig.boards.set_sensor_error(node, on)
+                elif what == "driver_fault":
+                    rig.boards.set_driver_fault(node, int(req["motor"]), on)
+                else:
+                    raise ValueError(f"unknown injection {what!r}")
+                say(op=op, what=what, node=node)
             elif op == "break_observation":
                 def _raise() -> None:
                     say(op="raised", at=time.monotonic())
