@@ -256,7 +256,8 @@ with these differences:
 - **Hash compares (3.4, 4):** the installed unit files are the rendered ones, so they never match
   the repo copies' sha256. Compare them against `install.sh`'s own table, which prints the rendered
   copy's hash, or render by hand:
-  `sed -e 's#^User=nicks-bench-orin$#User=krabigail#' -e 's#/home/nicks-bench-orin/#/home/krabigail/#g' krabby-bench-hal.service | sha256sum`.
+  `for u in krabby-bench-hal.service krabby-bench-portal.service; do sed -e 's#^User=nicks-bench-orin$#User=krabigail#' -e 's#/home/nicks-bench-orin/#/home/krabigail/#g' "$u" | sha256sum; done`
+  (both unit files are rendered).
 - **Rollback:** 7e replaces section 5 (there is no `~/v03merge` here). No commit before P1r's can
   be deployed here: its `install.sh` ignores the Orin's name and installs the bench's user and env
   file (the start then fails, safely, as there's no such user).
@@ -439,6 +440,9 @@ inactive, disabled unit as soon as a skipped start job ends, so `ConditionTimest
      if [ "$b" != inactive ] || [ "$c" != 0 ] || [ "$h" != 0 ]; then sudo -n systemctl stop krabby-bench-hal krabby-locomotion; echo "HAL OR CONTAINER: stopped"; fi
      sleep 0.5; done' > hold-poll.txt & echo "POLL_PID=$!"
    ```
+   While the watcher runs, no other command on the Orin may contain `hal.server.jetson.main` or
+   `krabby run` (no `pgrep -af …` or `ps | grep …` for them): its `pgrep -f` counts any such command
+   line as a HAL process and stops the HAL. That is a false stop, never a false pass.
 2. **Quiet first.** Nick closes the page. The robot session waits until the agent's journal has shown
    no new `type=hello` or `type=offer` for at least 60 s, and the journal no `krabby-locomotion` line
    in that time. Pings aren't logged, so this rests on the page being closed; the wait also clears
