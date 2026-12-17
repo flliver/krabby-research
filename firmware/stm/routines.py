@@ -32,7 +32,8 @@ P3a adds (A1 to A4):
 
 - **How it ended.** ``result()`` is read once at the routine's end, whatever ended it, and kept
   as the state's ``last_routine`` (with the run number, the reason and whether it latched) and as
-  the next routine's ``ctx.previous``. ``ctx.calibration`` is the calibration file as loaded, and
+  the next routine's ``ctx.previous``. ``ctx.calibration`` is the calibration file as loaded
+  (``ctx.calibration_state`` its state), and
   ``ctx.write_calibration(changes, what)`` proposes and confirms a change on the store's writer
   thread, returning a Future at once: only a routine whose operator has already confirmed may
   call it (P3a A5, A6).
@@ -81,6 +82,10 @@ class RoutineContext(Protocol):
     @property
     def calibration(self) -> calfile.Calibration:
         """The calibration file as loaded now."""
+
+    @property
+    def calibration_state(self) -> str:
+        """The calibration file's state: ``unset``, ``missing``, ``bad`` or ``ok``."""
 
     def write_calibration(self, changes: Iterable[calfile.Change], what: str) -> Any:
         """Propose and confirm *changes*; a Future of the ``WriteResult``, at once."""
@@ -176,6 +181,8 @@ def _field(name: str) -> int:
 def _int_arg(args: Mapping[str, Any], key: str, allowed: Iterable[int], default: int | None = None) -> int:
     value = args.get(key, default)
     if isinstance(value, bool) or not isinstance(value, int) or value not in allowed:
+        if isinstance(allowed, range):
+            raise ValueError(f"{key} must be an integer {allowed.start}..{allowed.stop - 1}, got {value!r}")
         raise ValueError(f"{key} must be one of {sorted(allowed)}, got {value!r}")
     return value
 
@@ -207,7 +214,8 @@ class Commission(Routine):
       the pot, hall and current through each pulse, whether each left the feedback count still,
       and which way the count went.
     - ``phase: "save"``, after the operator named the joint that moved and said + extended
-      (``moved``, ``plus_extends``), follows a clean pulse of the same joint, type, VREF and
+      (``moved``, ``plus_extends``) and confirmed the boot VREF the tool showed
+      (``boot_vref_mv``, refused if the file now gives another), follows a clean pulse of the same joint, type, VREF and
       reversal by the same commander, with no reboot between. It takes the board back to what it
       boots with (LOAD, or DEFAULTS on a board showing NO_CONFIG), checks the board's other
       joints match their records (an uncommissioned one is as it boots), sets the fields, SAVEs,
@@ -215,8 +223,12 @@ class Commission(Routine):
       set. Only then does it write the joint's record. The boot-default VREF it saves is the
       type's ``seek_vref_mv`` if the file records one, else the commissioning VREF.
 
-    A refusal is the routine's planned end with ``ok`` false and the reason in its result; a
-    pulse refusal leaves nothing saved, and a save refusal leaves the joint without a record.
+    Both phases refuse a joint that has a record (void it first: ``cal void``), and a calibration
+    file that is unset or bad (the record couldn't be written). So a joint being commissioned is
+    always uncommissioned and masked to the sticks, whatever its RAM config is left as when a
+    routine is stopped. A refusal is the routine's planned end with ``ok`` false and the reason in
+    its result; one after the routine's first SET LOADs the board's config back first. A pulse
+    refusal leaves nothing saved, and a save refusal leaves the joint without a record.
     """
 
     name = "commission"
@@ -224,7 +236,7 @@ class Commission(Routine):
     commissioning = True
 
     def __init__(self, args: Mapping[str, Any]) -> None:
-        unknown = set(args) - {"phase", "leg", "joint", "type", "vref_mv", "reversed", "moved", "plus_extends"}
+        unknown = set(args) - {"phase", "leg", "joint", "type", "vref_mv", "reversed", "moved", "plus_extends", "boot_vref_mv"}
         if unknown:
             raise ValueError(f"unknown argument(s) {sorted(unknown)}")
         super().__init__(args)
@@ -245,8 +257,9 @@ class Commission(Routine):
                 raise ValueError(f"save: the joint the operator saw move must be {self.key!r}, got {args.get('moved')!r}")
             if args.get("plus_extends") is not True:
                 raise ValueError("save: the operator must have seen + extend (plus_extends true)")
-        elif "moved" in args or "plus_extends" in args:
-            raise ValueError("moved and plus_extends belong to the save phase")
+            self.boot_vref_mv = _int_arg(args, "boot_vref_mv", range(1, COMMISSION_VREF_MAX_MV + 1))
+        elif {"moved", "plus_extends", "boot_vref_mv"} & set(args):
+            raise ValueError("moved, plus_extends and boot_vref_mv belong to the save phase")
         self._result: dict[str, Any] = {"ok": False, "phase": self.phase, "joint": self.key, "reason": "not run"}
         self._program: Iterator[Grid] | None = None
         self._now = 0.0
@@ -276,6 +289,24 @@ class Commission(Routine):
 
     def _fail(self, reason: str) -> None:
         self._result.update(ok=False, reason=reason)
+
+    def _refuse_start(self) -> str | None:
+        """Why this joint can't be commissioned now, before any config request; or None."""
+        state = self.ctx.calibration_state
+        if state in ("unset", "bad"):
+            return f"the calibration file is {state}, so no record could be written (cal show)"
+        if (self.leg, self.joint) in self.ctx.calibration.joints:
+            return (
+                f"joint {self.key} has a record: void it first (cal void {self.leg} {self.joint}), "
+                "so it stays masked while it is commissioned"
+            )
+        return None
+
+    def _put_back(self, why: str) -> Iterator[Grid]:
+        """Refuse with *why* after LOADing the board's config back (a refusal after a SET)."""
+        reply = yield from self._ask(ids.CONFIG_OP_LOAD)
+        self._result["put_back"] = reply.result_name
+        return self._fail(why)
 
     def _ask(self, op: int, page: int = 0, field: int = 0, value: int = 0) -> Iterator[Grid]:
         assert self.ctx is not None
@@ -312,6 +343,9 @@ class Commission(Routine):
             type=self.type, feedback=self.feedback, vref_mv=self.vref_mv, reversed=self.reversed,
             trace_columns=list(TRACE_COLUMNS), reason="setting the config",
         )
+        why = self._refuse_start()
+        if why:
+            return self._fail(why)
         fields = {
             "feedback_source": self.feedback_source,
             "output_reversed": self.reversed,
@@ -320,11 +354,11 @@ class Commission(Routine):
         }
         why = yield from self._set_fields(fields)
         if why:
-            return self._fail(why)
+            return (yield from self._put_back(why))
         waited_from = self._now
         while not self.ctx.vref_ready(self.leg, self.joint):
             if self._now - waited_from >= VREF_READY_WITHIN_S:
-                return self._fail(f"the board's STATUS didn't show the DAC code for {self.vref_mv} mV")
+                return (yield from self._put_back(f"the board's STATUS didn't show the DAC code for {self.vref_mv} mV"))
             yield ZERO_GRID
         pulses = []
         for sign in (1, -1):
@@ -417,7 +451,7 @@ class Commission(Routine):
 
     def _save(self) -> Iterator[Grid]:
         self._result.update(type=self.type, feedback=self.feedback, reason="checking its pulse")
-        why = self._previous_mismatch()
+        why = self._refuse_start() or self._previous_mismatch()
         if why:
             return self._fail(why)
         previous = self.ctx.previous or {}
@@ -431,6 +465,11 @@ class Commission(Routine):
             }
         except ValueError as exc:
             return self._fail(f"the calibration file: {exc}")
+        if saved_vref != self.boot_vref_mv:
+            return self._fail(
+                f"the boot VREF to save is now {saved_vref} mV, not the {self.boot_vref_mv} mV you confirmed "
+                "(the file changed): run commission again"
+            )
         # 1. Back to what the board boots with, so an uncommissioned joint SAVEs as it was.
         no_config = (self._board().get("node_flags") or {}).get("NO_CONFIG")
         self._result["reason"] = "resetting the board's config to what it boots with"
@@ -451,7 +490,7 @@ class Commission(Routine):
                     return self._fail(
                         f"joint {self.leg}.{k}'s {name} is {reply.value} on the board but {value} in its "
                         f"record, and a SAVE writes the whole board: void its record (cal void {self.leg} {k}) "
-                        "or commission it again"
+                        "and commission it again"
                     )
         # 3. Set, SAVE, and read the saved page back.
         fields = {
@@ -463,7 +502,7 @@ class Commission(Routine):
         self._result.update(fields=fields, saved_vref_mv=saved_vref, reason="setting the config")
         why = yield from self._set_fields(fields)
         if why:
-            return self._fail(why)
+            return (yield from self._put_back(why))
         self._result["reason"] = "saving"
         reply = yield from self._ask(ids.CONFIG_OP_SAVE)
         if not reply.ok:

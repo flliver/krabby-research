@@ -956,6 +956,7 @@ def cmd_commission(link: Link, leg: int, joint: int, type_name: str, vref_mv: in
     if isinstance(seek, str):
         _say(f"commission: {seek}", err=True)
         return 1
+    boot_vref = seek if seek is not None else vref_mv
     boot = f"{seek} mV (the {type_name} seek VREF)" if seek is not None else f"{vref_mv} mV (the commissioning VREF)"
     confirmed = _ask_choice(
         ask,
@@ -966,7 +967,7 @@ def cmd_commission(link: Link, leg: int, joint: int, type_name: str, vref_mv: in
     if not confirmed:
         _say("commission: not saved")
         return 1
-    args = {**args, "moved": moved, "plus_extends": True}
+    args = {**args, "moved": moved, "plus_extends": True, "boot_vref_mv": boot_vref}
     code, last = run_commission_phase(link, {**args, "phase": "save"}, SAVE_LIMIT_S)
     if code is not None:
         return code

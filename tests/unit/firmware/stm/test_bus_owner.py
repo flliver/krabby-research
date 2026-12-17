@@ -1868,9 +1868,11 @@ def test_thread_ticks_and_answers_on_the_real_clock():
 
 @pytest.mark.parametrize("pairs", [{(1.9, 3.7)}, {("1", "3")}, {(1, 3, 0)}, {(True, 3)}, {(1, 4)}, {7}])
 def test_a_malformed_commissioning_pair_ends_the_routine_latched(clock, pairs):
-    """PR 1 minor 1: ``int(1.9)`` would have exempted joint 1.1; a pair must be two ids."""
+    """PR 1 minor 1: ``int(1.9)`` would have exempted joint 1.1; a pair must be two ids. The
+    routine drives 1.3 from its first tick; nothing reaches it."""
+    drive = tuple((0.0, 0.0, CAP) if leg == 0 else (0.0, 0.0, 0.0) for leg in range(6))
 
-    class Bad(scripted(lambda r, now, elapsed, state: ZERO_GRID, commissioning={(1, 3)})):
+    class Bad(scripted(lambda r, now, elapsed, state: drive, commissioning={(1, 3)})):
         def commissioning_joints(self):
             return frozenset(pairs)
 
@@ -1880,6 +1882,7 @@ def test_a_malformed_commissioning_pair_ends_the_routine_latched(clock, pairs):
     assert sim.mode() == "stopped" and sim.fatal == []
     assert latch_reason(sim).startswith("error in routine: ValueError(")
     assert sim.log.kinds("routine_end")[-1]["latched"] is True
+    assert all(rows[0][2] == 0.0 for _, rows in sim.sent()), "no duty reached joint 1.3"
 
 
 def test_an_error_in_bind_refuses_the_start_and_drops_what_it_queued(clock):

@@ -224,6 +224,11 @@ class _RoutineContext:
         """The calibration file as loaded now (empty when it's missing, bad or unset)."""
         return self._owner.calibration.current.calibration
 
+    @property
+    def calibration_state(self) -> str:
+        """The calibration file's state now: ``unset``, ``missing``, ``bad`` or ``ok``."""
+        return self._owner.calibration.current.state
+
     def write_calibration(self, changes: Iterable[calfile.Change], what: str) -> concurrent.futures.Future:
         return self._owner._write_calibration(self._run, changes, what)
 
