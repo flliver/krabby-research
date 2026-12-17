@@ -42,7 +42,7 @@ def test_capture_lines_are_run_log_helpers_format():
         (1.5, "vcan0", ids.CAN_ID_SET_DUTY, bytes(range(8))),
         (2.25, "can1", ids.CAN_ID_CALIBRATE_BASE + 1, b"\x01"),
         (3.0, "vcan0", ids.CAN_ID_TELEMETRY_BASE + 2, b"\xff" * 12),
-        (4.0, "vcan0", ids.CAN_ID_CONFIG_REQUEST_BASE + 3, b""),
+        (4.0, "vcan0", ids.CAN_ID_CONFIG_REQUEST_BASE + 3, b"\x00\x01"),
     ]
     for mono, bus, can_id, data in samples:
         want = cap_line(CapRow(mono, bus, direction_of(can_id), can_id, data))

@@ -1,0 +1,282 @@
+"""P2 B5: how fast each stop reaches the bus. Two steps.
+
+    python scripts/desk-rig/stop_check.py capture --iface vcan0 --out FILE --duration S
+    python scripts/desk-rig/stop_check.py report --capture FILE --run-log DIR
+
+``capture`` listens on the interface and never sends: it opens it to receive, and nothing here
+calls a send. It stamps each frame with ``time.monotonic()`` when it is received (python-can's
+socketcan stamps are wall clock; the HAL's run log is on the monotonic clock, which is one clock
+across processes on this host), and writes ``run_log_helpers.cap_line``'s format, one line a frame:
+``<mono> <bus> <tx|rx> <id hex> <data hex>``.
+
+``report`` reads the HAL's run log (``firmware.stm.run_log_reader``) and, for each ``stop`` event
+(the end of a stream: its cause is the event's reason, and the ``owner`` and ``liveness`` events
+before it say what the HAL saw), prints:
+
+- the cause;
+- the HAL's stamp: the stop's ``arrival``, which is the trigger's arrival, the liveness deadline
+  (last on-time heartbeat + 0.5 s) or the time limit's start + limit, as the cause says;
+- the time from that stamp to the stream's last SET_DUTY on the capture, and whether that frame is
+  zero (the stream's end is the last SET_DUTY from 0.2 s before the stamp that is followed by a gap
+  of 0.6 s or more, as the in-process tests find it);
+- the bound, 40 ms from the stamp, and PASS or FAIL.
+
+Exit 0 if every stop passes, 1 if one fails or the run log has no stop. The stamps in the capture
+and the run log are microsecond-rounded, so the bound has 1 us of slack.
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+import time
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Callable, Sequence
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from firmware.stm import codec, ids  # noqa: E402
+
+BOUND_S = 0.040  # P2's stop bound: two 20 ms ticks
+GAP_S = 0.6  # a gap this long ends a stream
+LOOKBACK_S = 0.2  # the stream is searched from this long before the stamp
+SLACK_S = 1e-6  # the stamps are rounded to a microsecond
+
+# The ids only a host sends: the capture can't see direction, so it reads it from the id.
+_HOST_IDS = {ids.CAN_ID_SET_DUTY}
+_HOST_IDS.update(range(ids.CAN_ID_CALIBRATE_BASE, ids.CAN_ID_TELEMETRY_BASE))
+_HOST_IDS.update(range(ids.CAN_ID_CONFIG_REQUEST_BASE, ids.CAN_ID_CONFIG_REPLY_BASE))
+
+
+def direction_of(can_id: int) -> str:
+    return "tx" if can_id in _HOST_IDS else "rx"
+
+
+def cap_line(mono: float, bus: str, can_id: int, data: bytes) -> str:
+    """One capture line, in ``tests/unit/firmware/stm/run_log_helpers.cap_line``'s format."""
+    return f"{mono:.6f} {bus} {direction_of(can_id)} {can_id:X} {data.hex()}\n"
+
+
+# --- capture ----------------------------------------------------------------------------------
+
+
+def _open_socketcan(iface: str) -> Any:
+    import can
+
+    # Receive only: python-can sends nothing unless asked, and nothing below asks.
+    return can.interface.Bus(interface="socketcan", channel=iface, fd=True, receive_own_messages=False)
+
+
+def capture(
+    iface: str,
+    out: str | Path,
+    duration_s: float,
+    bus_factory: Callable[[str], Any] | None = None,
+) -> int:
+    """Listen on *iface* for *duration_s* seconds, writing a line per frame (unbuffered, so a
+    killed capture leaves what it saw). Returns the number of frames. *bus_factory* is for tests."""
+    bus = (bus_factory or _open_socketcan)(iface)
+    count = 0
+    deadline = time.monotonic() + duration_s
+    try:
+        with open(out, "w", buffering=1) as f:
+            while True:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    break
+                msg = bus.recv(min(0.1, remaining))
+                stamp = time.monotonic()
+                if msg is None or getattr(msg, "is_error_frame", False):
+                    continue
+                f.write(cap_line(stamp, iface, int(msg.arbitration_id), bytes(msg.data)))
+                count += 1
+    except KeyboardInterrupt:
+        pass
+    finally:
+        bus.shutdown()
+    return count
+
+
+# --- report -----------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class DutyRow:
+    mono: float
+    data: bytes
+
+
+@dataclass(frozen=True)
+class StopReport:
+    cause: str  # the stop event's reason
+    kind: str  # owner silent / owner late / owner <transport detail> / time limit / stop / routine_stop / ...
+    stamp: float | None  # the HAL's stamp (its monotonic clock)
+    stamp_how: str  # what the stamp is
+    last_mono: float | None  # the stream's last SET_DUTY on the capture
+    elapsed_s: float | None  # last_mono - stamp
+    last_is_zero: bool | None
+    bound_s: float
+
+    @property
+    def passed(self) -> bool:
+        return (
+            self.elapsed_s is not None
+            and self.elapsed_s <= self.bound_s + SLACK_S
+            and self.last_is_zero is True
+        )
+
+
+def read_duty_rows(path: str | Path) -> list[DutyRow]:
+    """The capture's SET_DUTY rows, oldest first. A torn or unparsable line is skipped."""
+    rows = []
+    for text in Path(path).read_text().splitlines():
+        parts = text.split()
+        if len(parts) not in (4, 5):
+            continue
+        try:
+            mono, can_id = float(parts[0]), int(parts[3], 16)
+            data = bytes.fromhex(parts[4]) if len(parts) == 5 else b""
+        except ValueError:
+            continue
+        if can_id == ids.CAN_ID_SET_DUTY:
+            rows.append(DutyRow(mono, data))
+    return sorted(rows, key=lambda r: r.mono)
+
+
+def stream_end(rows: Sequence[DutyRow], since: float) -> DutyRow | None:
+    """The last SET_DUTY of the stream running at *since*: the first row at or after it that is
+    followed by a gap of ``GAP_S`` or more, else the last row. None if there is no row."""
+    rows = [r for r in rows if r.mono >= since]
+    for a, b in zip(rows, rows[1:]):
+        if b.mono - a.mono >= GAP_S:
+            return a
+    return rows[-1] if rows else None
+
+
+def _is_zero(row: DutyRow) -> bool:
+    try:
+        decoded = codec.decode_frame(ids.CAN_ID_SET_DUTY, row.data)
+    except Exception:  # noqa: BLE001 - not a SET_DUTY we can read: not shown to be zero
+        return False
+    return decoded is not None and all(v == 0 for v in decoded[1].values())
+
+
+_OWNER_GONE = re.compile(r"^owner gone: (\S+) \((.*)\)$")
+
+
+def classify(reason: str) -> tuple[str, str | None]:
+    """The kind of a stop's reason, and the owner it names (for an owner gone)."""
+    found = _OWNER_GONE.match(reason)
+    if found:
+        owner, detail = found.groups()
+        if detail.startswith("silent"):
+            return "owner silent", owner
+        if detail.startswith("late"):
+            return "owner late", owner
+        return f"owner {detail}", owner
+    if reason.startswith("time limit"):
+        return "time limit", None
+    return re.split(r" from |: | \(", reason)[0], None
+
+
+def report(capture_path: str | Path, run_log_dir: str | Path) -> list[StopReport]:
+    """One ``StopReport`` for each ``stop`` event in the run log."""
+    from firmware.stm.run_log_reader import read_run
+
+    events = read_run(run_log_dir).events()
+    duty = read_duty_rows(capture_path)
+    reports = []
+    for index, event in enumerate(events):
+        if event.get("kind") != "stop":
+            continue
+        reason = str(event.get("reason"))
+        kind, owner = classify(reason)
+        stamp = event.get("arrival")
+        how = "the trigger's arrival"
+        if kind == "time limit":
+            how = "time limit: the routine's start + limit"
+        elif owner is not None:
+            before = [
+                e for e in events[:index] if e.get("kind") == "liveness" and e.get("owner") == owner
+            ]
+            if before and kind in ("owner silent", "owner late"):
+                live = before[-1]
+                window = float(live["gone_at"]) - float(live["last_on_time"])
+                how = f"liveness deadline: last on-time {float(live['last_on_time']):.6f} + {window:g} s"
+            else:
+                how = "the transport's arrival stamp for the owner going"
+        elif kind in ("stop", "routine_stop"):
+            how = "the command's arrival"
+        end = None if stamp is None else stream_end(duty, float(stamp) - LOOKBACK_S)
+        reports.append(
+            StopReport(
+                cause=reason,
+                kind=kind,
+                stamp=None if stamp is None else float(stamp),
+                stamp_how=how,
+                last_mono=None if end is None else end.mono,
+                elapsed_s=None if end is None or stamp is None else end.mono - float(stamp),
+                last_is_zero=None if end is None else _is_zero(end),
+                bound_s=BOUND_S,
+            )
+        )
+    return reports
+
+
+def format_report(r: StopReport, number: int, total: int) -> str:
+    stamp = "none" if r.stamp is None else f"{r.stamp:.6f}"
+    if r.elapsed_s is None:
+        last = "none on the capture near the stamp"
+    else:
+        last = f"{r.last_mono:.6f} ({r.elapsed_s * 1000.0:.1f} ms after the stamp)"
+    zero = {None: "n/a", True: "yes", False: "NO"}[r.last_is_zero]
+    verdict = "PASS" if r.passed else "FAIL"
+    return "\n".join(
+        [
+            f"stop {number} of {total}: {r.kind}",
+            f"  cause:         {r.cause}",
+            f"  HAL stamp:     {stamp} ({r.stamp_how})",
+            f"  last SET_DUTY: {last}",
+            f"  last is zero:  {zero}",
+            f"  bound:         {r.bound_s * 1000.0:.0f} ms from the stamp: {verdict}",
+        ]
+    )
+
+
+# --- command line -----------------------------------------------------------------------------
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    commands = parser.add_subparsers(dest="command", required=True)
+    cap = commands.add_parser("capture", help="listen-only capture of an interface")
+    cap.add_argument("--iface", required=True)
+    cap.add_argument("--out", required=True)
+    cap.add_argument("--duration", type=float, required=True, metavar="S")
+    rep = commands.add_parser("report", help="each stop's time from the HAL's stamp to the last SET_DUTY")
+    rep.add_argument("--capture", required=True)
+    rep.add_argument("--run-log", required=True)
+    args = parser.parse_args(argv)
+    if args.command == "capture":
+        if not args.duration > 0:
+            parser.error("--duration must be above 0")
+        count = capture(args.iface, args.out, args.duration)
+        print(f"captured {count} frames on {args.iface} into {args.out}")
+        return 0
+    reports = report(args.capture, args.run_log)
+    if not reports:
+        print("no stop events in the run log")
+        return 1
+    for n, r in enumerate(reports, start=1):
+        print(format_report(r, n, len(reports)))
+    failed = sum(1 for r in reports if not r.passed)
+    print(f"{len(reports) - failed} of {len(reports)} stops within {BOUND_S * 1000.0:.0f} ms and ending in zero")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -141,7 +141,7 @@ def test_relay_exits_when_the_socket_closes(listener):
     )
     try:
         wait_for(lambda: listener.connections)
-        listener.connections[0].close()
+        listener.connections[0].shutdown(socket.SHUT_RDWR)  # close() alone leaves a blocked recv holding it
         assert proc.wait(5) == 0
     finally:
         proc.kill()

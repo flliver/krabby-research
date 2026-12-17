@@ -134,6 +134,11 @@ def via(*args: str) -> tuple[str, ...]:
     return (*args, "--host", HOST)
 
 
+def commands(hal) -> list[str]:
+    """The commands that reached the bus owner (a closed connection's owner_gone is not one)."""
+    return [e["name"] for e in events(hal, "cmd") if e["name"] != "owner_gone"]
+
+
 def settled(hal) -> None:
     wait_until(lambda: status(hal)["confirmed_off"]["state"] in ("nothing_sent", "confirmed"), 5.0, hal.tail)
 
@@ -214,12 +219,15 @@ def test_watch_shows_every_board_with_a_fault_a_frozen_board_and_a_reboot(tmp_pa
     for n in (4, 5, 6):
         assert re.search(r"\bok\b", row(frame, n)), row(frame, n)
     # The frozen board's age grows from one frame to the next.
-    ages = [float(m.group(1)) for f in frames() if (m := re.search(r"STALE (\d+\.\d)s", row(f, 2)))]
-    assert len(ages) >= 3 and ages[-1] > ages[0], ages
+    def ages() -> list[float]:
+        return [float(m.group(1)) for f in frames() if (m := re.search(r"STALE (\d+\.\d)s", row(f, 2)))]
+
+    wait_until(lambda: len(set(ages())) >= 3, 5.0, lambda: str(ages()))
+    assert ages()[-1] > ages()[0], ages()
 
     t.proc.send_signal(signal.SIGINT)  # watch owns nothing: Ctrl-C just ends it
     assert t.wait() == 0, t.output()
-    sent = [e["name"] for e in events(hal, "cmd")]
+    sent = commands(hal)
     assert not sent, f"watch sent commands to the bus owner: {sent}"
     assert status(hal)["mode"] == "stopped"
 
@@ -234,7 +242,7 @@ def test_release_is_accepted_on_its_first_try_straight_after_connecting(tmp_path
     assert code == 0 and "release: ok" in out, out
     assert status(hal)["mode"] == "teleop"
     assert not events(hal, "cmd_refused"), events(hal, "cmd_refused")
-    assert [e["name"] for e in events(hal, "cmd")] == ["release"]
+    assert commands(hal) == ["release"]
 
 
 def test_stop_and_a_refusal_through_the_relay(tmp_path, portal, opened):
