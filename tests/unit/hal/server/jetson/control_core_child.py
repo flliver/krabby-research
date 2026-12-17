@@ -73,6 +73,15 @@ run_log.open_run_log = _open_and_report
 if os.environ.get("CC_CLOSE_JOIN_S"):
     bus_owner_mod.CLOSE_JOIN_S = float(os.environ["CC_CLOSE_JOIN_S"])
 
+if os.environ.get("CC_LOCAL_ICE") == "1":
+    # The commander tests (B4b): host candidates only, so no test reaches a public STUN
+    # server, and a quick reconnect to the test's portal after each page session.
+    from teleop.edge import robot_settings  # noqa: E402
+
+    robot_settings.BUILTIN_STUN_SERVERS = []
+    robot_settings.STUN_TURN_SERVERS = []
+    robot_settings.SERVER_RECONNECT_S = 0.5
+
 if os.environ.get("CC_FAIL_OWNER") == "1":
 
     def _failing_owner(*_a, **_k):

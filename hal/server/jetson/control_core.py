@@ -10,6 +10,10 @@ HAL exits 1 (decision 9): the flag never falls back to main's loop driving.
 
 Remove the flag once P7 has moved the fleet page onto the control core and main's loop no
 longer applies commands itself.
+
+``start_commanders`` (P2 B4b) connects the two commanders: the local page's sessions and, when
+``KRABBY_CONTROL_SOCKET`` names a path, the tool's socket. With the control core off they still
+answer: every command but ``state`` is refused with "control core off".
 """
 
 from __future__ import annotations
@@ -66,3 +70,28 @@ def start_control_core(
         list(owner.allowed) or "none",
     )
     return owner
+
+
+def start_commanders(hal_server: Any, bus_owner: Any, run_log: Any) -> tuple[Optional[Any], Optional[Any]]:
+    """The commanders (``firmware.stm.control_link``) and the control socket (or None when
+    ``KRABBY_CONTROL_SOCKET`` is unset). Returns (None, None) when ``firmware.stm`` can't be
+    imported: the page then works as on main."""
+    try:
+        from firmware.stm import control_socket
+        from firmware.stm.control_link import Commanders
+    except Exception:  # noqa: BLE001 - the firmware package missing must not stop the HAL
+        logger.warning("firmware.stm can't be imported: no P2 commanders", exc_info=True)
+        return None, None
+
+    stm = getattr(hal_server, "_mcusdk", None)
+    sdk = getattr(stm, "can_sdk", None)
+    robot = None
+    if sdk is not None:
+        from firmware.stm.robot_state import robot_state
+
+        def robot() -> dict:
+            return robot_state(sdk)
+
+    commanders = Commanders(bus_owner, robot_state=robot, run_log=run_log).start()
+    socket_server = control_socket.start_from_env(commanders)
+    return commanders, socket_server

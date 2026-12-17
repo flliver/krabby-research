@@ -11,7 +11,7 @@ from aiohttp import WSMsgType
 
 from teleop.edge.config import TeleopEdgeSettings
 from teleop.edge.qos import TeleopQosController
-from teleop.edge.rtc_session import handle_first_offer_message
+from teleop.edge.rtc_session import PeerSession, handle_first_offer_message
 from teleop.edge.sdp_util import count_video_m_lines
 
 logger = logging.getLogger(__name__)
@@ -30,6 +30,7 @@ async def run_robot_signaling_loop(
     telemetry_getter: Callable[[], dict[str, Any] | None] | None = None,
     telemetry_hz: float = 20.0,
     qos_controller: TeleopQosController | None = None,
+    peer_factory: Callable[[], PeerSession] | None = None,
 ) -> None:
     """Handle ping/hello/offer on a signaling WebSocket until close or error.
 
@@ -39,10 +40,16 @@ async def run_robot_signaling_loop(
 
     Optional ``on_signaling_json`` is invoked for each ``hello`` and ``offer`` payload (after JSON
     decode) so the robot can apply ``catalog_ids`` from the viewer before answering offers.
+
+    Optional ``peer_factory`` gives each accepted offer its own ``PeerSession`` (P2 B4b): a newer
+    offer ends the previous one (``"new offer"``, stamped when the offer arrived, before its peer
+    connection is closed), and the socket's end ends the live one (``"signalling closed"``).
     """
     pc_live: Any = None
+    peer_live: PeerSession | None = None
     try:
         async for msg in ws:
+            arrival = time.monotonic()
             if msg.type == WSMsgType.ERROR:
                 break
             if msg.type != WSMsgType.TEXT:
@@ -93,6 +100,9 @@ async def run_robot_signaling_loop(
                 continue
             if payload.get("type") != "offer":
                 continue
+            if peer_live is not None:
+                peer_live.on_gone("new offer", arrival)
+                peer_live = None
             if pc_live is not None:
                 await pc_live.close()
                 pc_live = None
@@ -108,6 +118,7 @@ async def run_robot_signaling_loop(
                 except Exception as e:
                     await ws.send_str(json.dumps({"type": "error", "message": str(e)}))
                     continue
+            peer = peer_factory() if peer_factory is not None else None
             try:
                 err_json, ans_sdp, pc = await handle_first_offer_message(
                     payload,
@@ -118,6 +129,7 @@ async def run_robot_signaling_loop(
                     telemetry_getter=telemetry_getter,
                     telemetry_hz=telemetry_hz,
                     qos_controller=qos_controller,
+                    peer=peer,
                 )
             except Exception as e:
                 logger.warning(
@@ -125,15 +137,22 @@ async def run_robot_signaling_loop(
                     e,
                     exc_info=True,
                 )
+                if peer is not None:
+                    peer.on_gone("offer failed", time.monotonic())
                 continue
             if err_json:
                 await ws.send_str(err_json)
+                if peer is not None:
+                    peer.on_gone("offer refused", time.monotonic())
                 if pc is not None:
                     await pc.close()
                 continue
             assert ans_sdp is not None and pc is not None
             pc_live = pc
+            peer_live = peer
             await ws.send_str(json.dumps({"type": "answer", "sdp": ans_sdp}))
     finally:
+        if peer_live is not None:
+            peer_live.on_gone("signalling closed", time.monotonic())
         if pc_live is not None:
             await pc_live.close()

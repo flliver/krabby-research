@@ -692,6 +692,10 @@ class BusOwner:
 
     def _cmd_teleop_override(self, cmd: _Cmd) -> None:
         if not cmd.fields.get("on") and not self._override_seen_off:
+            # The page pushes a frame's command before it reports that frame's override (B4b).
+            # Drain first, so a command pushed while the override was on, but not yet read at
+            # this wake's start, is dropped here instead of counting after the override is off.
+            self._drain_teleop(_now())
             self._override_seen_off = True
             self._log.event("teleop", what="override seen off", dropped=self._teleop_dropped)
         return None

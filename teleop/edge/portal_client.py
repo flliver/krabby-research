@@ -38,8 +38,11 @@ async def portal_client_loop(
     telemetry_getter: Optional[Callable[[], dict[str, Any] | None]] = None,
     telemetry_hz: float = 20.0,
     qos_controller: TeleopQosController | None = None,
+    peer_factory: Optional[Callable[[], Any]] = None,
 ) -> None:
-    """Reconnect forever. JSON is the same as the historical on-robot ``/ws`` signaling."""
+    """Reconnect forever. JSON is the same as the historical on-robot ``/ws`` signaling.
+
+    ``peer_factory``: see ``run_robot_signaling_loop`` (P2 B4b's page sessions)."""
     session = aiohttp.ClientSession()
     connect_url = server_signaling_ws_url_with_token(url, teleop_edge_settings)
     reconnect_s = teleop_edge_settings.server_reconnect_s
@@ -65,6 +68,7 @@ async def portal_client_loop(
                         telemetry_getter=telemetry_getter,
                         telemetry_hz=telemetry_hz,
                         qos_controller=qos_controller,
+                        peer_factory=peer_factory,
                     )
             except asyncio.CancelledError:
                 break

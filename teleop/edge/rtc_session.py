@@ -5,7 +5,8 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-from typing import Any, Callable, Optional
+import time
+from typing import Any, Callable, Optional, Protocol
 
 from aiortc import RTCPeerConnection, RTCSessionDescription
 
@@ -22,6 +23,27 @@ from teleop.edge.sdp_util import (
 logger = logging.getLogger(__name__)
 
 TelemetryGetter = Callable[[], Optional[dict[str, Any]]]
+
+CONTROL_CHANNEL_LABEL = "krabby-control-v1"
+
+
+class PeerSession(Protocol):
+    """One page session (one offer), for a robot that tells its pages apart (P2 B4b).
+
+    ``on_open(send)`` is called once on the event loop with a function that sends text on the
+    robot's ``krabby-telemetry-v1`` channel (dropped while it isn't open; loop thread only).
+    ``on_message(payload, arrival)`` gets each JSON object from ``krabby-control-v1`` with its
+    arrival on ``time.monotonic`` (the HAL's ``mcu_can._monotonic``), stamped before anything
+    else. ``on_gone(reason, arrival)`` is called when the control channel closes, the peer
+    connection closes or fails, a newer offer replaces it, or the signalling socket closes; it
+    may be called more than once (the first one counts).
+    """
+
+    def on_open(self, send: Callable[[str], None]) -> None: ...
+
+    def on_message(self, payload: dict[str, Any], arrival: float) -> None: ...
+
+    def on_gone(self, reason: str, arrival: float) -> None: ...
 
 
 async def _telemetry_send_loop(
@@ -76,12 +98,16 @@ async def create_answer_for_offer(
     telemetry_getter: TelemetryGetter | None = None,
     telemetry_hz: float = 20.0,
     qos_controller: TeleopQosController | None = None,
+    peer: PeerSession | None = None,
 ) -> tuple[str, RTCPeerConnection]:
     """Apply remote offer, attach one video track per ``m=video`` line, return (answer_sdp, pc).
 
     Caller must ``await pc.close()``. ``video_track_factory(i)`` is called once per recvonly video
     line (``i`` is 0 .. n-1). The factory must be provided when the offer requests video; there is
     no built-in synthetic source in production code.
+
+    With *peer*, control-channel messages go to ``peer.on_message`` instead of
+    ``control_message_handler``, and the session's close events to ``peer.on_gone``.
     """
     offer = RTCSessionDescription(sdp=offer_sdp, type="offer")
     rtc_cfg = rtc_configuration_from_ice_servers(ice_servers)
@@ -99,18 +125,32 @@ async def create_answer_for_offer(
         asyncio.create_task(run_qos_stats_loop(pc, qos_controller))
 
     telemetry_channel = None
-    if telemetry_getter is not None:
+    if telemetry_getter is not None or peer is not None:
         telemetry_channel = pc.createDataChannel(TELEMETRY_CHANNEL_LABEL, ordered=True)
+
+    if peer is not None:
+
+        @pc.on("connectionstatechange")
+        def _on_connection_state() -> None:
+            if pc.connectionState in ("closed", "failed"):
+                peer.on_gone(f"peer {pc.connectionState}", time.monotonic())
 
     @pc.on("datachannel")
     def _on_datachannel(channel: Any) -> None:
-        if channel.label != "krabby-control-v1":
+        if channel.label != CONTROL_CHANNEL_LABEL:
             logger.info("Ignoring unexpected data channel label=%s", getattr(channel, "label", "<unknown>"))
             return
 
+        if peer is not None:
+
+            @channel.on("close")
+            def _on_close() -> None:
+                peer.on_gone("channel closed", time.monotonic())
+
         @channel.on("message")
         def _on_message(message: Any) -> None:
-            if control_message_handler is None:
+            arrival = time.monotonic()  # first: liveness counts from the arrival
+            if control_message_handler is None and peer is None:
                 return
             if not isinstance(message, str):
                 logger.warning("Rejected control message on %s: payload is not text JSON", channel.label)
@@ -123,7 +163,10 @@ async def create_answer_for_offer(
             if not isinstance(payload, dict):
                 logger.warning("Rejected control message on %s: JSON root is not an object", channel.label)
                 return
-            control_message_handler(payload)
+            if peer is not None:
+                peer.on_message(payload, arrival)
+            else:
+                control_message_handler(payload)
     answer = await pc.createAnswer()
     await pc.setLocalDescription(answer)
     await wait_for_gathering_complete(pc)
@@ -131,6 +174,17 @@ async def create_answer_for_offer(
         asyncio.create_task(
             _telemetry_send_loop(pc, telemetry_channel, telemetry_getter, telemetry_hz)
         )
+    if peer is not None:
+        assert telemetry_channel is not None
+
+        def _send(text: str, channel: Any = telemetry_channel) -> None:
+            if getattr(channel, "readyState", "") == "open":
+                try:
+                    channel.send(text)
+                except Exception:
+                    logger.debug("teleop peer send failed", exc_info=True)
+
+        peer.on_open(_send)
     local = pc.localDescription
     assert local is not None
     return local.sdp, pc
@@ -146,6 +200,7 @@ async def handle_first_offer_message(
     telemetry_getter: TelemetryGetter | None = None,
     telemetry_hz: float = 20.0,
     qos_controller: TeleopQosController | None = None,
+    peer: PeerSession | None = None,
 ) -> tuple[str | None, str | None, RTCPeerConnection | None]:
     """Parse offer JSON. Returns (error_json, answer_sdp, pc) — only one of error or answer set."""
     if payload.get("type") != "offer":
@@ -200,5 +255,6 @@ async def handle_first_offer_message(
         telemetry_getter=telemetry_getter,
         telemetry_hz=telemetry_hz,
         qos_controller=qos_controller,
+        peer=peer,
     )
     return None, ans_sdp, pc
