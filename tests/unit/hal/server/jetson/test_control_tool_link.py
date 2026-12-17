@@ -59,7 +59,9 @@ class ToolProc:
 
     _n = 0
 
-    def __init__(self, tmp_path: Path, *args: str, socket: bool = True) -> None:
+    def __init__(
+        self, tmp_path: Path, *args: str, socket: bool = True, own_group: bool = False, extra_env: dict | None = None
+    ) -> None:
         ToolProc._n += 1
         self.pidfile = tmp_path / f"fake-ssh-{ToolProc._n}.pid"
         self.ssh_log = tmp_path / f"fake-ssh-{ToolProc._n}.json"
@@ -70,6 +72,7 @@ class ToolProc:
                 "FAKE_SSH_REPO": str(REPO_ROOT),
                 "FAKE_SSH_PIDFILE": str(self.pidfile),
                 "FAKE_SSH_LOG": str(self.ssh_log),
+                **(extra_env or {}),
             }
         )
         extra = ["--socket", str(socket_path(tmp_path))] if socket else []
@@ -81,6 +84,7 @@ class ToolProc:
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,
+            start_new_session=own_group,  # a group of its own, as a terminal's foreground job
         )
         self.chunks: list[str] = []
         self._reader = threading.Thread(target=self._read, daemon=True)
@@ -245,6 +249,18 @@ def test_release_is_accepted_on_its_first_try_straight_after_connecting(tmp_path
     assert commands(hal) == ["release"]
 
 
+def test_release_through_a_slow_ssh_is_still_accepted_on_its_first_try(tmp_path, portal, opened):
+    """ssh takes a second to connect: hello, the heartbeats and the state command wait in the pipe
+    and reach the HAL at once. The tool's wait counts from the state's ack, so the release still
+    comes 0.3 s after the HAL's first timed message (a wait from the tool's own start wouldn't)."""
+    hal = open_hal(opened, tmp_path, portal)
+    settled(hal)
+    t = open_tool(opened, tmp_path, *via("release"), extra_env={"FAKE_SSH_DELAY_S": "1.0"})
+    assert t.wait() == 0 and "release: ok" in t.output(), t.output()
+    assert not events(hal, "cmd_refused"), events(hal, "cmd_refused")
+    assert commands(hal) == ["release"]
+
+
 def test_stop_and_a_refusal_through_the_relay(tmp_path, portal, opened):
     hal = open_hal(opened, tmp_path, portal)
     released(hal, opened, tmp_path)
@@ -348,16 +364,24 @@ def check_stop_check(hal, owner: str) -> None:
 
 
 def test_ctrl_c_during_run_sends_routine_stop_and_exits_1_with_the_reason(tmp_path, portal, opened):
+    """A terminal's Ctrl-C goes to its whole foreground group: twice here, 30 ms apart. ssh runs
+    in a session of its own, so it outlives them and carries routine_stop; the second Ctrl-C
+    doesn't cut the tool short."""
     hal = open_hal(opened, tmp_path, portal)
-    t, owner = start_run(hal, opened, tmp_path)
+    released(hal, opened, tmp_path)
+    t = open_tool(opened, tmp_path, *via("run", "zero-hold", "--duration", "30"), own_group=True)
+    owner = wait_until(lambda: (status(hal)["routine"] or {}).get("owner"), 5.0, lambda: hal.tail() + t.output())
+    time.sleep(0.3)
     at = time.monotonic()
-    t.proc.send_signal(signal.SIGINT)
+    os.killpg(t.proc.pid, signal.SIGINT)
+    time.sleep(0.03)
+    os.killpg(t.proc.pid, signal.SIGINT)
     code = t.wait(5.0)
     assert time.monotonic() - at < 3.0
     assert code == 1, t.output()
     stop = event(hal, "stop")
     assert f"routine_stop from {owner}" in stop["reason"], stop
-    assert "routine_stop" in t.output(), t.output()
+    assert "routine_stop accepted; the routine ended, Stopped: routine_stop from" in t.output(), t.output()
     assert status(hal)["mode"] == "stopped" and "routine_stop" in status(hal)["latch"]["reason"]
     time.sleep(0.7)
     end = stream_end(hal.duty_rows(), stop["arrival"] - 0.2)

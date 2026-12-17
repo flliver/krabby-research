@@ -6,8 +6,10 @@ from __future__ import annotations
 
 import ast
 import copy
+import json
 import os
 import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -391,22 +393,343 @@ def test_the_tool_imports_only_the_standard_library_and_the_schema():
                                    "firmware.stm.control_tool"}, lines[1]
 
 
-def test_ctrl_c_stops_waiting_for_the_ended_state_after_a_second():
-    """After Ctrl-C the tool ignores further Ctrl-Cs while it reports how the routine ended. If
-    no state shows it stopped (someone released in the meantime, so the states say teleop), it
-    gives up within about a second instead of hanging."""
+def test_an_idle_boards_flags_are_not_a_fault_and_the_hals_faults_are():
+    """FAULT is the HAL's own list (bus_owner._FAULT_FLAGS and the joint faults). An idle rig board
+    has NO_CONFIG and CMD_TIMEOUT set (CMD_TIMEOUT whenever no stream runs): no FAULT for those."""
+    idle = board(1)
+    idle["node_flags"] = {**idle["node_flags"], "READY": False, "NO_CONFIG": True, "CMD_TIMEOUT": True}
+    row = tool.board_line(idle)
+    assert "FAULT" not in row and "CMD_TIMEOUT" not in row, row
+    assert "(NO_CONFIG, not READY)" in row, row
+    for flag in ("FAULT_LATCHED", "SENSOR_ERROR", "NODE_INVALID"):
+        faulty = board(2)
+        faulty["node_flags"] = {**faulty["node_flags"], "NO_CONFIG": True, flag: True}
+        assert f"FAULT {flag}" in tool.board_line(faulty)
 
-    class Teleop:
-        seq = 0
 
-        def request(self, name, timeout=5.0, **fields):
-            return {"ok": True, "_rx": time.monotonic()}
+def test_status_and_watch_show_each_owner_and_a_local_ones_missing_link_watch():
+    """The plan: the status shows each owner (the page, or the tool's process and terminal) and
+    its worst gap; answer 3: a local tool's says "local: no link watch, ends at its time limit"."""
+    s = state()
+    s["owners"] = [
+        {"owner": "tool:2", "kind": "tool", "info": {"pid": 4242, "tty": "/dev/pts/3", "host": "desk", "via": "local"},
+         "connected_s": 12.3, "frames": 120, "last_frame_age_s": 0.05, "worst_gap_s": 0.123, "watching": True,
+         "late_s": 0.0},
+        {"owner": "page:1", "kind": "page", "info": {}, "connected_s": 40.0, "frames": 2000,
+         "last_frame_age_s": 0.02, "worst_gap_s": 0.061, "watching": False, "late_s": 0.0},
+    ]
+    for text in ("\n".join(tool.status_lines(s)), "\n".join(tool.grid_lines(s, state_age_s=0.1))):
+        assert "owner tool:2 (you): local, host desk, pid 4242, tty /dev/pts/3" in text, text
+        assert "worst gap 0.12 s" in text and "local: no link watch, ends at its time limit" in text, text
+        assert "owner page:1; connected 40 s, worst gap 0.06 s" in text, text
+    s["owners"] = []
+    assert "owners: none" in "\n".join(tool.status_lines(s))
 
-        def wait_state(self, after_seq, timeout):
-            time.sleep(0.05)
-            self.seq += 1
-            return self.seq, {"core": {"mode": "teleop", "routine": None}}, time.monotonic()
 
+# --- run's end, Ctrl-C and a stalled link, against a scripted HAL --------------------------------
+
+
+def ack_for(cmd, ok=True, reason=None):
+    return tool.msgs.ack(cmd["id"], cmd["name"], ok, reason)
+
+
+def running(left_s: float, hold_s: float = 30.0):
+    """A state that shows our routine (zero-hold, *hold_s* planned) with *left_s* of the plan left."""
+    limit = hold_s + tool.LIMIT_MARGIN_S
+    return state(
+        mode="routine",
+        latch=None,
+        routine={"name": "zero_hold", "args": {"hold_s": hold_s}, "owner": "tool:2", "source": "tool:2",
+                 "boards": [1], "limit_s": limit, "time_left_s": limit - (hold_s - left_s)},
+    )
+
+
+def stopped(reason: str = "owner gone: tool:2 (silent for 0.5 s)"):
+    return state(mode="stopped", latch={"reason": reason, "source": "routine", "age_s": 0.1}, routine=None)
+
+
+def teleop():
+    return state(mode="teleop", latch=None, routine=None)
+
+
+class ScriptedHal:
+    """The HAL's end of a socketpair. It reads the tool's lines (``cmds`` keeps the commands) and
+    answers each command with ``answer(self, cmd)``'s messages, written in one go (a burst)."""
+
+    def __init__(self, answer=None, *, read: bool = True) -> None:
+        self.ours, self.theirs = socket.socketpair()
+        self.cmds: list[tuple[float, dict]] = []
+        self.answer = answer or (lambda hal, cmd: [ack_for(cmd)])
+        self.reading = threading.Event()
+        if read:
+            self.reading.set()
+        self._thread = threading.Thread(target=self._read, daemon=True)
+        self._thread.start()
+
+    def link(self):
+        return tool.Link.over_socket(self.ours, "local").start()
+
+    def names(self) -> list[str]:
+        return [c["name"] for _, c in self.cmds]
+
+    def send(self, *msgs) -> None:
+        self.theirs.sendall(b"".join((tool.msgs.dumps(m) + "\n").encode() for m in msgs))
+
+    def _read(self) -> None:
+        self.reading.wait()
+        try:
+            for line in self.theirs.makefile("rb"):
+                msg = json.loads(line)
+                if msg.get("type") != "cmd":
+                    continue
+                self.cmds.append((time.monotonic(), msg))
+                out = self.answer(self, msg)
+                if out:
+                    self.send(*out)
+        except (OSError, ValueError):
+            pass
+
+    def close(self) -> None:
+        for s in (self.ours, self.theirs):
+            try:
+                s.close()
+            except OSError:
+                pass
+
+
+@pytest.fixture
+def hals():
+    made = []
+    yield made
+    for hal in made:
+        hal.close()
+
+
+def finishes(fn, limit_s: float):
+    """*fn*'s result, run on a thread that must finish within *limit_s* (the old code hung)."""
+    out = {}
+    thread = threading.Thread(target=lambda: out.setdefault("value", fn()), daemon=True)
+    thread.start()
+    thread.join(limit_s)
+    assert not thread.is_alive(), f"still running after {limit_s} s"
+    return out["value"]
+
+
+def keep_sending(hal, msg, period_s: float = 0.1, for_s: float = 3.0) -> None:
+    def loop():
+        end = time.monotonic() + for_s
+        while time.monotonic() < end:
+            try:
+                hal.send(msg)
+            except OSError:
+                return
+            time.sleep(period_s)
+
+    threading.Thread(target=loop, daemon=True).start()
+
+
+def run_with(hals, after_start, duration_s: float = 30.0, then=None):
+    """``run`` against a HAL that acks everything and, after routine_start's ack, sends
+    *after_start* in the same write (then *then*, every 0.1 s)."""
+
+    def answer(hal, cmd):
+        if cmd["name"] == "routine_start":
+            if then is not None:
+                keep_sending(hal, then)
+            return [ack_for(cmd), *after_start]
+        return [ack_for(cmd)]
+
+    hal = ScriptedHal(answer)
+    hals.append(hal)
+    link = hal.link()
+    try:
+        return finishes(lambda: tool.cmd_run_zero_hold(link, duration_s), 10.0), hal
+    finally:
+        link.close()
+
+
+def test_run_reads_every_state_so_a_burst_cannot_hide_a_latched_end(hals, capsys):
+    """Round 1, M1: the routine is stopped (latched), someone releases, and the tool, stalled
+    meanwhile, gets the running, stopped and teleop states in one burst. The stopped one decides."""
+    code, _ = run_with(hals, [running(29.0)] * 3 + [stopped()] * 10 + [teleop()] * 10, then=teleop())
+    err = capsys.readouterr().err
+    assert code == 1, err
+    assert "Stopped: owner gone: tool:2 (silent for 0.5 s)" in err and "planned end" not in err, err
+
+
+def test_a_latched_end_before_any_state_showed_the_routine_still_counts(hals, capsys):
+    """Stopped within one state period of starting, then released: no state ever showed the
+    routine, and the Stopped states that came first say how it ended."""
+    code, _ = run_with(hals, [stopped("stop from page:1")] * 3, then=teleop())
+    err = capsys.readouterr().err
+    assert code == 1 and "Stopped: stop from page:1" in err, err
+
+
+def test_a_return_to_teleop_long_before_the_planned_end_is_not_the_planned_end(hals, capsys):
+    """The HAL drops states a stalled client doesn't read: the tool may see the routine running
+    with 29 s to go, then teleop. That isn't the planned end (exit 1)."""
+    code, _ = run_with(hals, [running(29.0)] * 3, then=teleop())
+    err = capsys.readouterr().err
+    assert code == 1, err
+    assert "29.0 s before its planned end" in err, err
+
+
+def test_a_return_to_teleop_at_the_planned_end_is_exit_0(hals, capsys):
+    code, _ = run_with(hals, [running(1.2), running(0.15)], then=teleop())
+    assert code == 0
+    assert "zero_hold: planned end" in capsys.readouterr().out
+
+
+def test_run_gives_up_once_no_state_comes_and_the_time_limit_has_passed(hals, capsys, monkeypatch):
+    """Round 1, m2: a frozen link (no state, the pipe still open) ends ``run`` with exit 1 once
+    the routine's time limit has passed, saying no state came."""
+    monkeypatch.setattr(tool, "GIVE_UP_S", 0.5)
     started = time.monotonic()
-    assert tool._ctrl_c(Teleop()) == 1
-    assert time.monotonic() - started < 2.0
+    code, _ = run_with(hals, [running(0.25, hold_s=0.3)], duration_s=0.3)
+    err = capsys.readouterr().err
+    assert code == 1, err
+    assert "no state from the HAL" in err and "time limit has passed" in err, err
+    assert time.monotonic() - started < 6.0
+
+
+def test_timed_retries_once_on_no_baseline_yet_and_not_on_other_refusals(hals):
+    refusals = {"release": ["no baseline yet (needs 250 ms of timed messages first)"],
+                "routine_start": ["routines start only in teleop (mode stopped)"]}
+
+    def answer(hal, cmd):
+        queue = refusals.get(cmd["name"])
+        if queue:
+            return [ack_for(cmd, ok=False, reason=queue.pop(0))]
+        return [ack_for(cmd)]
+
+    hal = ScriptedHal(answer)
+    hals.append(hal)
+    link = hal.link()
+    try:
+        assert link.timed("release")["ok"]
+        times = [t for t, c in hal.cmds if c["name"] == "release"]
+        assert len(times) == 2 and times[1] - times[0] >= tool.BASELINE_WAIT_S, times
+        ack = link.timed("routine_start", routine="zero_hold", args={"hold_s": 1.0}, limit_s=3.0)
+        assert ack["ok"] is False and hal.names().count("routine_start") == 1
+    finally:
+        link.close()
+
+
+@pytest.mark.parametrize("when", ["during the baseline wait", "before routine_start's ack"])
+def test_ctrl_c_before_routine_start_is_answered_sends_nothing_more(hals, capsys, when):
+    """Round 1, m4: routine_stop ends whoever's routine runs, so Ctrl-C before routine_start's
+    ack sends nothing more (the tool's link closing ends its own routine, if it started)."""
+
+    def ctrl_c_in(delay_s: float) -> None:
+        threading.Timer(delay_s, lambda: os.kill(os.getpid(), signal.SIGINT)).start()
+
+    def answer(hal, cmd):
+        if cmd["name"] == "state" and when == "during the baseline wait":
+            ctrl_c_in(0.1)  # inside the 0.3 s wait after this ack
+        if cmd["name"] == "routine_start":
+            ctrl_c_in(0.05)
+            time.sleep(0.3)  # the ack comes after the Ctrl-C
+        return [ack_for(cmd)]
+
+    hal = ScriptedHal(answer)
+    hals.append(hal)
+    link = hal.link()
+    try:
+        assert tool.cmd_run_zero_hold(link, 30.0) == 1
+    finally:
+        signal.signal(signal.SIGINT, signal.default_int_handler)
+        link.close()
+    time.sleep(0.3)
+    assert "routine_stop" not in hal.names(), hal.names()
+    assert "before routine_start was answered" in capsys.readouterr().err
+
+
+def test_ctrl_c_after_the_routine_ended_sends_no_routine_stop(hals, capsys):
+    hal = ScriptedHal()
+    hals.append(hal)
+    link = hal.link()
+    watch = tool.RoutineWatch()
+    watch.started_rx, watch.running, watch.end = time.monotonic(), running(0.1), teleop()
+    try:
+        assert tool._ctrl_c(link, watch, 30.0) == 0
+    finally:
+        link.close()
+    assert "routine_stop" not in hal.names()
+    assert "after the routine ended: planned end" in capsys.readouterr().out
+
+
+def test_ctrl_c_stops_waiting_for_the_ended_state_after_a_second(hals, capsys):
+    """After Ctrl-C the tool ignores further Ctrl-Cs while it reports how the routine ended. If
+    no state shows it stopped (someone released at once, so the states say teleop... and the
+    watch takes that as the end), it says routine_stop ended it, within about a second."""
+
+    def answer(hal, cmd):
+        return [ack_for(cmd)]
+
+    hal = ScriptedHal(answer)
+    hals.append(hal)
+    link = hal.link()
+    watch = tool.RoutineWatch()
+    link.watch(watch.feed)
+    watch.started_rx, watch.running = time.monotonic(), running(20.0)
+    try:
+        started = time.monotonic()
+        assert finishes(lambda: tool._ctrl_c(link, watch, 30.0), 3.0) == 1
+        assert time.monotonic() - started < 2.0
+    finally:
+        link.close()
+    assert hal.names() == ["routine_stop"]
+    assert "routine_stop accepted; the routine ended, routine_stop from this tool" in capsys.readouterr().err
+
+
+def fill_socket(sock) -> None:
+    """Fill *sock*'s send buffer until not even a byte fits (a big send failing leaves room for a
+    small one)."""
+    for size in (4096, 256, 16, 1):
+        try:
+            while True:
+                sock.send(b"x" * size, socket.MSG_DONTWAIT)
+        except BlockingIOError:
+            pass
+
+
+def test_ctrl_c_on_a_stalled_socket_gives_up_and_close_returns(hals, capsys):
+    """Round 1, m3: with the HAL not reading and the socket's buffer full, a blocked write held
+    the send lock for good, so Ctrl-C's routine_stop and close() hung. Now each write has a
+    deadline: routine_stop gives up within CTRL_C_ACK_S and close() returns."""
+    hal = ScriptedHal(read=False)
+    hals.append(hal)
+    link = hal.link()
+    fill_socket(hal.ours)
+    time.sleep(0.3)  # a heartbeat or two blocked meanwhile
+    fill_socket(hal.ours)
+    watch = tool.RoutineWatch()
+    watch.started_rx, watch.running = time.monotonic(), running(20.0)
+    assert finishes(lambda: tool._ctrl_c(link, watch, 30.0), 3.0) == 1
+    assert "no answer to routine_stop" in capsys.readouterr().err
+    finishes(link.close, 3.0)
+
+
+def test_ctrl_c_on_a_stopped_ssh_gives_up_and_close_kills_it(capsys):
+    """The same through a process's stdin: ssh stopped (SIGSTOP) with its stdin pipe full."""
+    proc = subprocess.Popen(
+        [sys.executable, "-c", "import time; time.sleep(30)"], stdin=subprocess.PIPE, stdout=subprocess.PIPE
+    )
+    try:
+        link = tool.Link.over_process(proc, "relay").start()
+        fd = proc.stdin.fileno()
+        try:
+            while True:
+                os.write(fd, b"x" * 65536)
+        except BlockingIOError:
+            pass
+        os.kill(proc.pid, signal.SIGSTOP)
+        watch = tool.RoutineWatch()
+        watch.started_rx, watch.running = time.monotonic(), running(20.0)
+        assert finishes(lambda: tool._ctrl_c(link, watch, 30.0), 3.0) == 1
+        finishes(link.close, 4.0)
+        assert proc.poll() is not None  # killed: a stopped ssh doesn't see its stdin close
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+            proc.wait()

@@ -5,7 +5,9 @@ process of its own, with no shell, and pipes its own stdin and stdout to the rel
 does. Being a process between the tool and the relay, a test can stop or kill it.
 
 ``FAKE_SSH_PIDFILE`` names a file it writes its pid to; ``FAKE_SSH_LOG``, one it writes its argv
-to as JSON. It has a time limit of its own (60 s): it exits hard, and the relay's stdin closes.
+to as JSON. ``FAKE_SSH_DELAY_S`` waits that long before starting the relay, as ssh takes time to
+connect: what the tool writes meanwhile waits in the pipe and reaches the HAL in one burst. It
+has a time limit of its own (60 s): it exits hard, and the relay's stdin closes.
 """
 
 from __future__ import annotations
@@ -16,6 +18,7 @@ import shlex
 import subprocess
 import sys
 import threading
+import time
 
 REPO = os.environ["FAKE_SSH_REPO"]
 
@@ -33,6 +36,7 @@ if "firmware.stm.control_tool" not in tokens or "relay" not in tokens:
     sys.stderr.write(f"fake ssh: not a relay command: {sys.argv[-1]!r}\n")
     os._exit(255)
 relay_args = tokens[tokens.index("relay") + 1 :]
+time.sleep(float(os.environ.get("FAKE_SSH_DELAY_S") or 0.0))
 
 relay = subprocess.Popen(
     [sys.executable, "-m", "firmware.stm.control_tool", "relay", *relay_args],

@@ -92,7 +92,10 @@ def test_capture_is_listen_only_and_stamps_with_the_monotonic_clock(tmp_path):
     thread.join(5.0)
     sender.shutdown()
     assert not thread.is_alive() and ListenOnly.sent == 0
-    rows = [parse_cap_line(l) for l in out.read_text().splitlines()]
+    lines = out.read_text().splitlines()
+    assert lines[-1].startswith(stop_check.END_MARK + " ")  # the capture's end, for the report's quiet
+    assert float(lines[-1].split()[2]) >= sent_at[-1]
+    rows = [parse_cap_line(l) for l in lines[:-1]]
     assert result == [5] and len(rows) == 5
     for n, (row, sent) in enumerate(zip(rows, sent_at)):
         assert row.data == bytes([n] * 8) and row.can_id == ids.CAN_ID_SET_DUTY
@@ -125,14 +128,21 @@ def cap_rows(start: float, end: float, last_value: float = 0.0, period: float = 
     return rows
 
 
-def write_run(tmp_path: Path, events: list[dict], rows: list[CapRow]) -> tuple[Path, Path]:
+def write_run(
+    tmp_path: Path, events: list[dict], rows: list[CapRow], tail_s: float | None = 1.0
+) -> tuple[Path, Path]:
+    """The run log and the capture. The capture goes on *tail_s* past its last row with one board
+    telemetry frame, as a real one does (the boards keep sending): None for no tail."""
     log = tmp_path / "run"
     log.mkdir()
     with open(log / "events.jsonl", "w") as f:
         for seq, event in enumerate(events, start=1):
             f.write(json.dumps({"seq": seq, **event}) + "\n")
+    rows = sorted(rows, key=lambda r: r.mono)
+    if tail_s is not None and rows:
+        rows.append(CapRow(rows[-1].mono + tail_s, "vcan0", "rx", ids.CAN_ID_TELEMETRY_BASE + 1, b"\x00" * 8))
     cap = tmp_path / "cap.txt"
-    cap.write_text("".join(cap_line(r) for r in sorted(rows, key=lambda r: r.mono)))
+    cap.write_text("".join(cap_line(r) for r in rows))
     return cap, log
 
 
@@ -201,3 +211,72 @@ def test_report_with_no_stop_or_no_frames_does_not_pass(tmp_path):
     cap, log = write_run(tmp2, [{"kind": "stop", "reason": "stop from tool:1", "source": "tool:1", "arrival": 50.0}], cap_rows(1.0, 2.0))
     (r,) = stop_check.report(cap, log)
     assert r.elapsed_s is None and not r.passed
+
+
+def stall_case(tmp_path: Path, name: str, rows, sent: float | None):
+    """One silent-owner stop at S = 1000.5, its stream recorded by *rows*."""
+    stop_check = load_stop_check()
+    d = tmp_path / name
+    d.mkdir()
+    stop = {"kind": "stop", "reason": "owner gone: tool:1 (silent for 0.5 s)", "source": "routine", "arrival": 1000.5}
+    if sent is not None:
+        stop["sent"] = sent
+    events = [
+        {"kind": "liveness", "owner": "tool:1", "reason": "silent for 0.5 s", "last_on_time": 1000.0, "gone_at": 1000.5},
+        stop,
+    ]
+    cap, log = write_run(d, events, rows)
+    (r,) = stop_check.report(cap, log)
+    return r
+
+
+@pytest.mark.parametrize("late_s", [0.3, 0.7, 1.5])
+def test_a_hal_stall_around_the_trigger_cannot_pass_for_the_streams_end(tmp_path, late_s):
+    """Round 1, M2: the stream stops 20 ms before the stamp because the HAL stalls, and its stop's
+    zero goes out *late_s* after the stamp (the event's ``sent``). A gap of 0.6 s or more used to
+    be taken for the stream's end, at -20 ms: PASS. It's measured to the zero now: FAIL."""
+    stamp = 1000.5
+    rows = cap_rows(999.0, stamp - 0.02) + cap_rows(stamp + late_s, stamp + late_s)
+    r = stall_case(tmp_path, f"late{late_s}", rows, sent=stamp + late_s)
+    assert r.elapsed_s == pytest.approx(late_s, abs=1e-6) and not r.passed, r
+
+
+def test_a_stream_that_comes_back_after_a_hole_is_measured_to_its_real_end(tmp_path):
+    stamp = 1000.5
+    rows = cap_rows(999.0, stamp - 0.02) + cap_rows(stamp + 0.63, stamp + 5.63)
+    r = stall_case(tmp_path, "hole", rows, sent=stamp + 5.63)
+    assert r.elapsed_s == pytest.approx(5.63, abs=1e-6) and not r.passed, r
+
+
+def test_a_last_frame_before_the_stamp_fails(tmp_path):
+    """With no ``sent`` (a second sender's stop) the search starts at the stamp; a stream that
+    ended before the stamp means the stop's own zero isn't on the capture: FAIL, not PASS."""
+    stamp = 1000.5
+    rows = cap_rows(999.0, stamp - 0.02) + cap_rows(stamp + 0.7, stamp + 0.7)
+    r = stall_case(tmp_path, "nosent", rows, sent=None)
+    assert r.elapsed_s == pytest.approx(-0.02, abs=1e-6) and not r.passed, r
+    text = load_stop_check().format_report(r, 1, 1)
+    assert "before the stamp" in text and "FAIL" in text
+
+
+def test_a_capture_that_ends_too_soon_does_not_show_the_streams_end(tmp_path):
+    """Round 1, m1: the capture stops 10 ms after the stamp; nothing shows the stream ended there.
+    With the zero logged 300 ms on (the reviewer's case), no stream is found near it at all."""
+    stop_check = load_stop_check()
+    for sent, name in ((10.005, "prompt"), (10.3, "late")):
+        d = tmp_path / name
+        d.mkdir()
+        events = [{"kind": "stop", "reason": "stop from tool:1", "source": "tool:1", "arrival": 10.0, "sent": sent}]
+        cap, log = write_run(d, events, cap_rows(9.0, 10.010), tail_s=None)
+        (r,) = stop_check.report(cap, log)
+        assert not r.passed, r
+    assert r.elapsed_s is None, r  # the late one
+    cap = tmp_path / "prompt" / "cap.txt"
+    log = tmp_path / "prompt" / "run"
+    (r,) = stop_check.report(cap, log)
+    assert r.quiet_s == pytest.approx(0.0) and r.elapsed_s == pytest.approx(0.010, abs=1e-6), r
+    assert "NOT SHOWN" in stop_check.format_report(r, 1, 1)
+    # The same capture with capture's end line 0.7 s on shows the quiet, and passes.
+    cap.write_text(cap.read_text() + f"{stop_check.END_MARK} 10.710000\n")
+    (r,) = stop_check.report(cap, log)
+    assert r.quiet_s == pytest.approx(0.7, abs=1e-6) and r.passed, r
