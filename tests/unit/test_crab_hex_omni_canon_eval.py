@@ -319,7 +319,8 @@ def test_canon_on_feeds_the_mirrored_obs_and_mirrors_the_action_back(lr):
         # ... and the estimator ran on the (mirrored) proprio
         assert torch.equal(est.seen[-1][i], src[:N_PROP])
         # ... and its own output is what the policy sees in the estimator slice. (Not recomputed as
-        # src[:N_PROP] @ est.w: that one-row product came out wrong on some CI runners' torch.)
+        # src[:N_PROP] @ est.w: a one-row product rounds differently from the batched one, by about
+        # allclose's default tolerance, so on some CI runners the old check failed.)
         assert torch.equal(fed[i][PRIV[0]:PRIV[1]], est.out[-1][i])
         # each row equals the single-env computation, mirrored back when on
         solo = _run_teacher_branch(src.unsqueeze(0).clone(), _Estimator(), _Policy())[0]

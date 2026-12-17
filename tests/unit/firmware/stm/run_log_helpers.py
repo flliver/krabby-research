@@ -113,13 +113,21 @@ def match_log_to_capture(log_rows, cap_rows, *, tol_s: float = MATCH_TOL_S) -> d
     for key, logged in logs.items():
         captured = caps.get(key, [])
         first = logged[0]
-        # The same-payload capture row closest in time, so a repeat inside the window can't anchor.
-        candidates = [
-            i
-            for i, c in enumerate(captured)
-            if c.can_id == first.can_id and c.data == first.data and abs(c.mono - first.mono) <= tol_s
-        ]
-        start = min(candidates, key=lambda i: abs(captured[i].mono - first.mono), default=None)
+        # Same-payload capture rows in the window, nearest first; idle telemetry repeats byte for byte
+        # every ~50 ms, so take the nearest whose following rows carry the log's payloads too.
+        candidates = sorted(
+            (
+                i
+                for i, c in enumerate(captured)
+                if c.can_id == first.can_id and c.data == first.data and abs(c.mono - first.mono) <= tol_s
+            ),
+            key=lambda i: abs(captured[i].mono - first.mono),
+        )
+        payloads = [(lg.can_id, lg.data) for lg in logged]
+        start = next(
+            (i for i in candidates if [(c.can_id, c.data) for c in captured[i : i + len(logged)]] == payloads),
+            candidates[0] if candidates else None,
+        )
         assert start is not None, f"{key}: first logged row not in the capture"
         block = captured[start : start + len(logged)]
         assert len(block) == len(logged), f"{key}: capture shorter than the log ({len(block)} < {len(logged)})"
