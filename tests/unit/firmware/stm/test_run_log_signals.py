@@ -163,8 +163,15 @@ def test_a_slow_close_still_has_every_frame_up_to_the_signal_on_disk(tmp_path) -
     assert not any(e["kind"] == "closed" for e in events)
     frames = run.frames()
     capture = [c for c in child.capture_rows() if c.mono <= sent_at]
+    logged = by_key(frames)
     for key, captured in by_key(capture).items():
-        assert by_key(frames)[key][-1].mono >= captured[-1].mono - MATCH_TOL_S, key
+        if key[1] == "tx":
+            # The stream's SET_DUTY payloads are distinct: the last one sent before the signal is in
+            # the log by its bytes, with no stamp tolerance for the capture thread's lag to widen.
+            last = captured[-1]
+            assert any((f.can_id, f.data) == (last.can_id, last.data) for f in logged[key]), (key, last)
+        else:
+            assert logged[key][-1].mono >= captured[-1].mono - MATCH_TOL_S, key
     assert child.finish() == 0
 
 
