@@ -1347,6 +1347,22 @@ def test_config_waits_for_a_status_after_the_zero_row_too(clock):
     assert sent_at - min(tel) >= 0.0199, "the tick after that TELEMETRY didn't send: it waited for the STATUS"
 
 
+def test_config_waits_for_a_telemetry_after_the_zero_row_too(clock):
+    """STATUS alone after the zero row isn't enough: TELEMETRY shows the applied duty."""
+    sim = ready_sim(clock)
+    sim.boards[1].status_lag_ms = 25  # TELEMETRY at 10 ms past each 50, STATUS at 35
+    sim.run(0.1)
+    start = sim.now
+    sim.start_pulse()
+    sim.until(lambda: bool(sim.config_sent()), 0.3)
+    first_zero = sim.sent(since=start)[0][0]
+    sent_at = sim.config_sent()[0][0]
+    tel = [t for t, _d in sim.boards[1].emits if first_zero < t]
+    status = [t for t in sim.boards[1].status_emits if first_zero < t]
+    assert min(status) < min(tel) and min(tel) - min(status) > 0.020, "a STATUS came first, a tick before TELEMETRY"
+    assert sent_at >= min(tel), "the request waited for the TELEMETRY"
+
+
 def test_a_board_with_config_pending_gets_a_zero_row_while_the_other_keeps_driving(clock):
     def drive(r, now):
         m = r.mem
@@ -1497,6 +1513,16 @@ def test_driving_before_setting_vref_is_an_error_in_the_routine(clock):
     assert all(g == ZERO_GRID for _, g in sim.sent(since=start)), "the grid never went out"
 
 
+def test_a_vref_set_on_one_joint_doesnt_let_another_joint_of_its_board_drive(clock):
+    """Decision 4 is per joint: VREF on 1.1 only, then 1.1 and 1.2 driven."""
+    sim = scripted_sim(clock, set_vref_then(lambda r, now: [(1.0, 1.0, 0.0)] * 6, joints=((1, 1),)))
+    start = sim.now
+    start_scripted(sim)
+    sim.until(lambda: sim.mode() == "stopped", 0.5)
+    assert "joint 1.2 driven before this routine set its VREF" in latch_reason(sim)
+    assert all(g == ZERO_GRID for _, g in sim.sent(since=start)), "the grid never went out"
+
+
 def test_driving_on_the_reply_before_a_status_shows_the_dac_code_is_an_error(clock):
     sim = scripted_sim(clock, set_vref_then(lambda r, now: [(1.0, 0.0, 0.0)] * 6, wait_ready=False))
     start = sim.now
@@ -1635,6 +1661,52 @@ def test_a_commissioning_routine_configures_and_drives_its_own_joint_only(clock)
     sim.until(sim.driving, 0.5)
     assert sim.sent()[-1][1] == ((0.0, 0.0, CAP),) + ((0.0, 0.0, 0.0),) * 5
     assert [r["page"] for _, r in sim.config_sent()] == [3]
+
+
+def test_a_routine_sends_zero_to_a_listed_joint_on_a_board_showing_no_config(clock):
+    """A4 inside a routine: 1.1 is listed, but its board shows NO_CONFIG; only the commissioned
+    1.3 drives."""
+    sim = scripted_sim(
+        clock,
+        set_vref_then(lambda r, now: [(1.0, 0.0, 1.0)] * 6, joints=((1, 1), (1, 3))),
+        commissioning={(1, 3)},
+        calibration=FixedCal(cal_doc([(1, 1)])),
+    )
+    sim.boards[1].no_config = True
+    sim.run(0.1)
+    start_scripted(sim)
+    sim.until(sim.driving, 0.5)
+    assert sim.sent()[-1][1] == ((0.0, 0.0, CAP),) + ((0.0, 0.0, 0.0),) * 5
+    assert sim.owner.status()["calibration"]["masked"]["1.1"] == "board shows NO_CONFIG"
+    assert sim.mode() == "routine"
+
+
+def test_an_error_in_commissioning_joints_ends_the_routine_latched(clock):
+    class Boom(scripted(lambda r, now, elapsed, state: ZERO_GRID, commissioning={(1, 3)})):
+        def commissioning_joints(self):
+            raise RuntimeError("boom")
+
+    sim = ready_sim(clock, allowed=("scripted",), registry={"scripted": Boom})
+    start_scripted(sim)
+    sim.run(0.04)
+    assert sim.mode() == "stopped" and sim.fatal == []
+    assert latch_reason(sim) == "error in routine: RuntimeError('boom')"
+    assert sim.log.kinds("routine_end")[-1]["latched"] is True
+
+
+def test_a_request_queued_from_bind_goes_out_after_the_first_zero_row(clock):
+    """``ctx`` comes before the first tick, so a routine may queue from ``bind``."""
+
+    class FromBind(scripted(lambda r, now, elapsed, state: None if r.ctx.reply(r.mem["h"]) else ZERO_GRID)):
+        def bind(self, ctx) -> None:
+            super().bind(ctx)
+            self.mem["h"] = ctx.config(1, GET, 1, VREF)
+
+    sim = ready_sim(clock, allowed=("scripted",), registry={"scripted": FromBind})
+    start_scripted(sim)
+    sim.until(lambda: sim.mode() == "teleop", 0.5)
+    assert [(r["op"], r["page"], r["field"]) for _, r in sim.config_sent()] == [(GET, 1, VREF)]
+    assert sim.log.kinds("routine_end")[-1]["reason"] == "planned end"
 
 
 def test_a_commissioning_routine_may_not_configure_a_no_config_board_it_doesnt_commission(clock):

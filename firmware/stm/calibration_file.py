@@ -49,8 +49,8 @@ PROVENANCE = ("date", "commit", "run_log")
 VREF_MV_MIN, VREF_MV_MAX = 1, 3000  # the firmware's current_vref_mv range (config.c)
 MAX_PROPOSALS = 32
 
-_JOINT_KEY = re.compile(r"^([1-6])\.([1-3])$")
-_LABEL_KEY = re.compile(r"^[A-Za-z0-9_-]{1,32}$")
+_JOINT_KEY = re.compile(r"([1-6])\.([1-3])")  # fullmatch: "$" would let a trailing newline in
+_LABEL_KEY = re.compile(r"[A-Za-z0-9_-]{1,32}")
 
 
 def vref_dac_code(vref_mv: int) -> int:
@@ -124,6 +124,13 @@ def _check_provenance(where: str, record: Mapping[str, Any]) -> None:
 
 def check(doc: Any) -> Calibration:
     """Check a parsed document; the ``Calibration`` it gives, or ``ValueError`` saying why not."""
+    try:
+        return _check(doc)
+    except RecursionError:  # copying a record nested too deep
+        raise ValueError("nested too deeply") from None
+
+
+def _check(doc: Any) -> Calibration:
     if not isinstance(doc, dict):
         raise ValueError("the top level is not a JSON object")
     unknown = sorted(set(doc) - {"schema", *SECTIONS})
@@ -136,7 +143,7 @@ def check(doc: Any) -> Calibration:
             raise ValueError(f"{section!r} must be a JSON object")
     joints: dict[tuple[int, int], JointRecord] = {}
     for key, record in doc["joints"].items():
-        match = _JOINT_KEY.match(key)
+        match = _JOINT_KEY.fullmatch(key)
         if match is None:
             raise ValueError(f"joints: key {key!r} is not '<leg 1-6>.<joint 1-3>'")
         where = f"joints[{key!r}]"
@@ -151,7 +158,7 @@ def check(doc: Any) -> Calibration:
     for section, pattern in (("types", _LABEL_KEY), ("units", _LABEL_KEY)):
         for key, record in doc[section].items():
             where = f"{section}[{key!r}]"
-            if not pattern.match(key):
+            if not pattern.fullmatch(key):
                 raise ValueError(f"{where}: the key must be 1-32 letters, digits, '_' or '-'")
             if not isinstance(record, dict):
                 raise ValueError(f"{where} is not a JSON object")
@@ -164,6 +171,8 @@ def _parse(raw: bytes) -> Calibration:
         doc = json.loads(raw.decode("utf-8"))
     except (UnicodeDecodeError, ValueError) as exc:
         raise ValueError(f"not JSON: {exc}") from None
+    except RecursionError:
+        raise ValueError("not JSON this reader takes: nested too deeply") from None
     return check(doc)
 
 

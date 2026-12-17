@@ -182,7 +182,9 @@ class _RoutineRun:
     # (leg, joint) -> (VREF mV this run set with an OK reply, when the owner took that reply)
     vref: dict[tuple[int, int], tuple[int, float]] = field(default_factory=dict)
     state: dict[str, Any] | None = None  # the robot state of the current tick
-    tick_now: float = 0.0
+    tick_now: float = 0.0  # the current tick's time (the start's, until the first tick)
+    # A commissioning routine's own joints, read from it once per tick (A4's one exception).
+    commissioning: frozenset = frozenset()
 
     def pending_boards(self) -> set[int]:
         return {leg for leg, q in self.config.items() if q}
@@ -781,6 +783,7 @@ class BusOwner:
             limit_s=float(limit_s),
             boards=boards,
             reboots={b["leg_id"]: int(b.get("reboots") or 0) for b in fresh},
+            tick_now=cmd.arrival,  # a request queued from bind() counts its wait from the start
         )
         routine.bind(_RoutineContext(self, self._routine))
         self._teleop_pending = None
@@ -892,7 +895,10 @@ class BusOwner:
         present = [b["leg_id"] for b in state["boards"] if b["present"]]
         self._check_foreign(state, present)
         self._note_calibration()
-        self._mask_now = self._mask(state, self._routine if self.mode == "routine" else None)
+        run = self._routine if self.mode == "routine" else None
+        if run is not None and not self._read_commissioning(run, now):
+            run = None  # the routine ended, latched
+        self._mask_now = self._mask(state, run)
         self._note_mask(state)
         if self.mode == "routine":
             self._tick_routine(now, state, present)
@@ -1152,10 +1158,23 @@ class BusOwner:
             return "wait", f"applied duty not 0 ({duties})"
         return "go", None
 
+    def _read_commissioning(self, run: _RoutineRun, now: float) -> bool:
+        """Read a commissioning routine's joints for this tick; an error there is an error in the
+        routine (ended latched, False)."""
+        if not run.routine.commissioning:
+            run.commissioning = frozenset()
+            return True
+        try:
+            run.commissioning = frozenset((int(leg), int(joint)) for leg, joint in run.routine.commissioning_joints())
+        except Exception as exc:  # noqa: BLE001 - an error in the routine ends it, latched
+            logger.exception("routine %s failed", run.routine.name)
+            self._end_routine(f"error in routine: {exc!r}", latch=True, arrival=now)
+            return False
+        return True
+
     @staticmethod
     def _commissions_board(run: _RoutineRun, leg_id: int) -> bool:
-        routine = run.routine
-        return bool(routine.commissioning) and any(leg == leg_id for leg, _ in routine.commissioning_joints())
+        return any(leg == leg_id for leg, _ in run.commissioning)
 
     @staticmethod
     def _note_vref(run: _RoutineRun, req: _ConfigReq, now: float) -> None:
@@ -1205,9 +1224,7 @@ class BusOwner:
     def _mask(self, state: dict[str, Any], run: _RoutineRun | None) -> dict[tuple[int, int], str]:
         """(leg, joint) -> why it gets zero. *run*: the routine, when one runs (no DAC check)."""
         joints = self.calibration.current.calibration.joints
-        exempt: frozenset = frozenset()
-        if run is not None and run.routine.commissioning:
-            exempt = frozenset(run.routine.commissioning_joints())
+        exempt = run.commissioning if run is not None else frozenset()
         out: dict[tuple[int, int], str] = {}
         by_leg = {b["leg_id"]: b for b in state.get("boards", [])}
         for leg_id in ids.LEG_IDS:

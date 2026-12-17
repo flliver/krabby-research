@@ -89,6 +89,13 @@ def _bad(**changes: Any) -> dict[str, Any]:
 _DROP = object()
 
 
+def _nested(depth: int) -> list:
+    value: list = []
+    for _ in range(depth):
+        value = [value]
+    return value
+
+
 @pytest.mark.parametrize(
     "content,why",
     [
@@ -110,6 +117,10 @@ _DROP = object()
         (_bad(joints={"1.1": {**STAMP}}), "'saved_vref_mv' must be an integer"),
         (_bad(types={"sla 08": {**STAMP}}), "the key must be"),
         (_bad(units={"H1": {"commit": "c"}}), "no 'date'"),
+        (_bad(joints={"1.1\n": {**STAMP, "saved_vref_mv": 100}}), "is not '<leg 1-6>.<joint 1-3>'"),
+        (_bad(types={"sla08\n": {**STAMP}}), "the key must be"),
+        ("[" * 200_000 + "]" * 200_000, "nested too deeply"),  # past json's own depth limit
+        (_bad(units={"H1": {**STAMP, "deep": _nested(600)}}), "nested too deeply"),  # parses; copying it doesn't
     ],
 )
 def test_a_bad_file_commissions_nothing_with_a_warning(tmp_path, content, why):
