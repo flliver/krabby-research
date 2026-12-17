@@ -1881,6 +1881,7 @@ def test_a_malformed_commissioning_pair_ends_the_routine_latched(clock, pairs):
     sim.run(0.04)
     assert sim.mode() == "stopped" and sim.fatal == []
     assert latch_reason(sim).startswith("error in routine: ValueError(")
+    assert "commissioning_joints" in latch_reason(sim), "the pair check, not the VREF-before-drive rule"
     assert sim.log.kinds("routine_end")[-1]["latched"] is True
     assert all(rows[0][2] == 0.0 for _, rows in sim.sent()), "no duty reached joint 1.3"
 
