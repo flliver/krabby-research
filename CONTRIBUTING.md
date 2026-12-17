@@ -7,9 +7,12 @@ agent, point it at this file. The model is trunk-based development with
 ## Branches and PRs
 
 - **Small, frequent, independent PRs.** Each merges on its own and leaves `main` working.
-- **A branch is about a day or two of one developer's work.** That is how you scope
-  a change before you start, not a cutoff: a branch that runs over still finishes
-  what it set out to do. Work that won't fit becomes several PRs.
+- **A branch merges within a day or two of being cut,** review wait included. Count
+  calendar time, not how long the change would take to write by hand. Scope a
+  branch before you start to one piece a reviewer can check on its own: a module,
+  a tool, a panel. That is a target, not a cutoff: a branch that runs over still
+  finishes what it set out to do. Work that won't fit becomes several PRs, landed
+  one after another.
 - **CI is the gate for a working `main`.** The `Unit tests` and `Firmware tests`
   workflows (each runs a job named `test`) must be green on the PR before it
   merges. Fleet CI, including its own `Unit tests` job, is advisory. Whoever
@@ -34,9 +37,9 @@ agent, point it at this file. The model is trunk-based development with
   leaves `main` working. Say when the flag can be removed.
 - **Replacing something in use:** put an interface over the old code, build the
   new code behind it over several PRs, switch, then delete the old code.
-- **Long training runs:** a branch may stay open while it waits on GPU time. The
-  day or two counts development, not run time, and the branch takes no new work
-  while it waits. Merge `main` in as usual.
+- **Long training runs:** a branch may stay open while it waits on GPU time.
+  Time spent waiting on a run doesn't count toward the day or two, and the branch
+  takes no new work while it waits. Merge `main` in as usual.
 
 ## AI-led review
 
