@@ -163,11 +163,12 @@ OUT=~/krabby/desk-e2e; mkdir -p $OUT; SOCK=$XDG_RUNTIME_DIR/krabby-e2e-control.s
 
 Open the page at `http://localhost:9100` and wait for **Playing**. The **Robot control** panel should show the board grid within a second. Its **Release** button needs the stop to read confirmed off first; the HAL starts with nothing sent, so the first release is accepted.
 
-**Case 1, status.** The page's grid and the tool's `watch` should agree. Inject each fault (section 4), read both, then clear it:
+**Case 1, status.** The page's grid and the tool's `watch` should agree. Inject each fault (section 4), read both, then clear it. A driver fault (`inject fault`) doesn't show at rest: it latches only once the driver is awake, so use the sensor error here. The sensor error stays latched in the board after `--off`, and every `routine_start` is refused ("faulted: board 2: SENSOR_ERROR") until it clears, so restart the rig (Ctrl-C it, start it again as in section 2) before case 2; the HAL shows each board REBOOTED, which is expected:
 
 | Inject | Trigger | Read on the page and in `watch` |
 |---|---|---|
-| A fault | `inject fault --node 2 --joint 1` | board 2's flags show `FAULT_LATCHED` (or the joint's `fault`) in red |
+| A fault | `inject sensor-error --node 2` | board 2's flags show `SENSOR_ERROR` and its joints `inhibited`, in red; `watch` shows `FAULT SENSOR_ERROR` |
+| A current | `inject current --node 5 --joint 1 --ma 3000` | board 5's joint Y reads 3000 mA (`--clear` undoes it) |
 | A frozen board | `inject freeze --node 3` | board 3 marked STALE with its telemetry age growing; its joint rows struck through |
 | A reboot | `inject reboot --node 4` | board 4 reads `REBOOTED x1` and stays so |
 
@@ -182,7 +183,7 @@ Start zero-hold from the page (set **Zero-hold** seconds to 60, **Start zero-hol
 | STOP from the tool | tool | in another terminal, `$TOOL stop` | the `run` exits 1 with its reason; the page's owner line showed `tool:<n>` with its pid, tty, host and `relay` |
 | The mode switch | page | tick **Operator override**, click a leg button, hold the left virtual stick forward (nonzero duty on the bus), then **Start zero-hold** | after the start's stamp + 40 ms, no nonzero `SET_DUTY` in the capture; after the routine's planned end, none until the override is unticked and ticked again. `report` lists stream ends; for this case read the capture's duties directly |
 | The tab closed | page | start, close the tab | `$TOOL status`: mode `stopped`, reason `page:<n>` gone; ends within 40 ms of the close |
-| The tab hidden | page | start, switch to another tab for about 2 s, come back | the panel's hidden-tab warning on return; the stop is `silent` or `late` within 0.5 s + 40 ms of the last on-time frame (the browser slows a hidden tab's 50 Hz frames) |
+| The tab hidden | page | start, switch to another tab for about 2 s, come back | the panel's hidden-tab warning on return; the stop is `silent` or `late` within 0.5 s + 40 ms of the last on-time frame (the browser slows a hidden tab's 50 Hz frames). Use a real browser (Chrome): Claude's built-in browser pane never marks a background tab hidden, so the routine runs on there |
 | The tool killed | tool | `kill -9 <tool pid>` (its pid is in the page's owner line; kill that one only) | ends within 40 ms of the socket closing |
 | The tool stopped | tool | `kill -STOP <tool pid>`, wait 2 s, then `kill -KILL <tool pid>` to clean up | ends within 0.5 s + 40 ms of its last heartbeat |
 | The tool Ctrl-C'd | tool | Ctrl-C in its terminal | it sends `routine_stop`, which latches; `run` exits after the ack |
