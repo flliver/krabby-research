@@ -407,8 +407,13 @@ running through the hold probe. Any `krabby-locomotion` line around the stop is 
 page doesn't reach the agent, so none is expected):
 
 ```bash
-ssh robot-orin 'timeout 2400 journalctl -f -o short-monotonic --no-hostname -u krabby-agent -u krabby-locomotion -u krabby-bench-hal' > hold-journal.txt &
+ssh robot-orin 'timeout 2400 journalctl -f -o short-monotonic --no-hostname -u krabby-agent -u krabby-locomotion -u krabby-bench-hal' > hold-journal.txt & echo "JOURNAL_PID=$!"
 ```
+
+Each background job here prints its local PID: record it in the test log. The robot session's
+commands run in separate shells, so `jobs` can't find these later; check and stop them by PID
+(`kill -0 <pid>`, `kill <pid>`), never by `pkill -f 'ssh robot-orin'`, which would also end Nick's
+terminal and the page's tunnel.
 
 **The hold probe** runs next, with the HAL still stopped and `can0` still up. **It is judged on
 systemd's journal skip line** (Nick, 2026-12-17, "Yes, same as A3"): systemd garbage-collects the
@@ -418,7 +423,7 @@ inactive, disabled unit as soon as a skipped start job ends, so `ConditionTimest
 1. **Watch** (the robot session, every process time-limited; the journal follow from the stop test
    is still running). A listen-only capture of `can0` into a file, for the whole probe:
    ```bash
-   ssh robot-orin 'timeout 900 candump -t a can0' > hold-can.txt &
+   ssh robot-orin 'echo "CAPTURE-START uptime $(cut -d" " -f1 /proc/uptime)"; timeout 900 candump -t a can0; echo "CAPTURE-END rc=$? uptime $(cut -d" " -f1 /proc/uptime)"' > hold-can.txt & echo "CAN_PID=$!"
    ```
    And A3's watcher, which records both units, the container and HAL processes every 0.5 s, and
    stops by the stop rule if anything starts (stopping is always allowed):
@@ -430,7 +435,7 @@ inactive, disabled unit as soon as a skipped start job ends, so `ConditionTimest
      printf "%s %s bench-hal=%s ctr=%s hal=%s\n" "$(cut -d" " -f1 /proc/uptime)" "$s" "$b" "$c" "$h"
      case "$s" in *ActiveState=inactive*) ;; *) sudo -n systemctl stop krabby-bench-hal krabby-locomotion; echo "STARTED: stopped";; esac
      if [ "$b" != inactive ] || [ "$c" != 0 ] || [ "$h" != 0 ]; then sudo -n systemctl stop krabby-bench-hal krabby-locomotion; echo "HAL OR CONTAINER: stopped"; fi
-     sleep 0.5; done' > hold-poll.txt &
+     sleep 0.5; done' > hold-poll.txt & echo "POLL_PID=$!"
    ```
 2. **Quiet first.** Nick closes the page. The robot session waits until the agent's journal has shown
    no new `type=hello` or `type=offer` for at least 60 s, and the journal no `krabby-locomotion` line
@@ -449,17 +454,31 @@ inactive, disabled unit as soon as a skipped start job ends, so `ConditionTimest
      `ctr=0` and `hal=0` on every line, and no `stopped` line;
    - no `0x100` on `can0` in that time. `candump -t a` puts the stamp first, so the ID is field 3:
      ```bash
-     awk '$3 ~ /^(100|00000100)$/' hold-can.txt | head; wc -l < hold-can.txt; tail -n 2 hold-can.txt
+     awk '$3 ~ /^(100|00000100)$/' hold-can.txt | head
      ```
-     The awk prints nothing. A capture with no lines at all could also mean `candump` or `ssh`
-     failed, so check the background job is still running (`jobs`) and ran for the whole window;
+     prints nothing;
+   - **both captures covered the whole window.** A capture that ended early shows no `0x100` and no
+     start, however many lines it has, so this is a pass condition, not a note. At or after the
+     hello + 120 s, with `H` the hello's monotonic stamp from `hold-journal.txt` (the journal's
+     monotonic clock and `/proc/uptime` agree on the Orin, which doesn't suspend):
+     ```bash
+     H=...; CAN_PID=...; POLL_PID=...   # fill in: the hello's monotonic stamp, and the PIDs step 1 printed
+     kill -0 "$CAN_PID" && kill -0 "$POLL_PID" && echo "both captures still running" || echo "A CAPTURE ENDED: re-run the probe"
+     grep -h "CAPTURE-" hold-can.txt
+     awk -v h="$H" '$1 ~ /^[0-9.]+$/ {if (f == "") f = $1; l = $1}
+       END {print "poll", f, "to", l; print ((f != "" && f <= h && l >= h + 120) ? "poll covers hello..hello+120" : "POLL SHORT: re-run the probe")}' hold-poll.txt
+     ```
+     Pass: both still running; `CAPTURE-START` at or before `H`, and no `CAPTURE-END` line; the poll
+     covers `H` to `H` + 120. Otherwise the probe is **re-run** (the HAL still stopped),
+     never passed: a short capture proves nothing either way. Re-run from step 1, so the captures restart;
    - record `ConditionTimestampMonotonic` moving and the Condition line in `systemctl status` if caught.
      Not caught is not a fail.
 6. **No skip line:** the hold isn't proven. The robot session stops, brings Nick the journals, and the
    HAL stays down until he decides. **The container or the HAL starts:** Nick closes the page first,
    then the stop command runs (the watcher does it at once), and the same.
-7. Nick closes the page. After a pass, the HAL is started again on Nick's yes, before G5 (the reboot).
-   Stop the three background `ssh` jobs first (the watcher would stop the HAL).
+7. Nick closes the page. Stop the three background jobs by PID (`kill "$CAN_PID" "$POLL_PID" "$JOURNAL_PID"`;
+   the watcher would stop the HAL). After a pass, the HAL is started again on Nick's yes, before G5
+   (the reboot).
 
 ### 7e. Roll back the robot's Orin (robot-affecting: Nick's yes, Nick at the robot)
 
