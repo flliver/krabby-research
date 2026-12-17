@@ -48,6 +48,9 @@ SECTIONS = ("joints", "types", "units")
 PROVENANCE = ("date", "commit", "run_log")
 VREF_MV_MIN, VREF_MV_MAX = 1, 3000  # the firmware's current_vref_mv range (config.c)
 MAX_PROPOSALS = 32
+# A document nests at most this many levels of objects and arrays (the top level is 1, a section
+# 2, a record 3), checked the same way by every caller, whatever its own stack depth.
+MAX_DEPTH = 16
 
 _JOINT_KEY = re.compile(r"([1-6])\.([1-3])")  # fullmatch: "$" would let a trailing newline in
 _LABEL_KEY = re.compile(r"[A-Za-z0-9_-]{1,32}")
@@ -122,17 +125,22 @@ def _check_provenance(where: str, record: Mapping[str, Any]) -> None:
         raise ValueError(f"{where}: 'run_log' must be a folder path or null")
 
 
+def nested_over(value: Any, depth: int) -> bool:
+    """Whether *value*'s objects and arrays nest more than *depth* levels (a scalar is 0 levels;
+    recursing at most *depth* + 1 deep)."""
+    if isinstance(value, Mapping):
+        value = list(value.values())
+    elif not isinstance(value, (list, tuple)):
+        return False
+    return depth <= 0 or any(nested_over(v, depth - 1) for v in value)
+
+
 def check(doc: Any) -> Calibration:
     """Check a parsed document; the ``Calibration`` it gives, or ``ValueError`` saying why not."""
-    try:
-        return _check(doc)
-    except RecursionError:  # copying a record nested too deep
-        raise ValueError("nested too deeply") from None
-
-
-def _check(doc: Any) -> Calibration:
     if not isinstance(doc, dict):
         raise ValueError("the top level is not a JSON object")
+    if nested_over(doc, MAX_DEPTH):
+        raise ValueError(f"nested deeper than {MAX_DEPTH} levels")
     unknown = sorted(set(doc) - {"schema", *SECTIONS})
     if unknown:
         raise ValueError(f"unknown top-level key(s) {unknown}")
@@ -300,6 +308,8 @@ class CalibrationStore:
                 raise ValueError(f"unknown section {change.section!r}")
             if change.record is not None and not isinstance(change.record, Mapping):
                 raise ValueError("a record must be a mapping (or None to remove)")
+            if change.record is not None and nested_over(change.record, MAX_DEPTH - 2):
+                raise ValueError(f"{change.section}[{change.key!r}] nests deeper than the file's {MAX_DEPTH} levels")
         proposal = _Proposal(uuid.uuid4().hex[:12], str(what), str(source), changes)
         with self._lock:
             if self._closed:
@@ -401,7 +411,7 @@ class CalibrationStore:
             checked = check(doc)
         except ValueError as exc:
             return WriteResult(False, f"the change doesn't check: {exc}", path=path)
-        new_raw = (json.dumps(_plain(checked.doc), indent=2, sort_keys=True) + "\n").encode()
+        new_raw = (json.dumps(plain(checked.doc), indent=2, sort_keys=True) + "\n").encode()
         folder = os.path.dirname(os.path.abspath(path))
         backup = None
         if old_raw is not None:
@@ -437,12 +447,12 @@ class CalibrationStore:
         return WriteResult(True, None, path=path, backup=backup, sha256=sha)
 
 
-def _plain(value: Any) -> Any:
+def plain(value: Any) -> Any:
     """A document's mapping proxies as plain dicts, for json."""
     if isinstance(value, Mapping):
-        return {k: _plain(v) for k, v in value.items()}
+        return {k: plain(v) for k, v in value.items()}
     if isinstance(value, (list, tuple)):
-        return [_plain(v) for v in value]
+        return [plain(v) for v in value]
     return value
 
 

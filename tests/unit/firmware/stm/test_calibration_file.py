@@ -120,7 +120,7 @@ def _nested(depth: int) -> list:
         (_bad(joints={"1.1\n": {**STAMP, "saved_vref_mv": 100}}), "is not '<leg 1-6>.<joint 1-3>'"),
         (_bad(types={"sla08\n": {**STAMP}}), "the key must be"),
         ("[" * 200_000 + "]" * 200_000, "nested too deeply"),  # past json's own depth limit
-        (_bad(units={"H1": {**STAMP, "deep": _nested(600)}}), "nested too deeply"),  # parses; copying it doesn't
+        (_bad(units={"H1": {**STAMP, "deep": _nested(600)}}), "nested deeper than 16 levels"),
     ],
 )
 def test_a_bad_file_commissions_nothing_with_a_warning(tmp_path, content, why):
@@ -319,3 +319,45 @@ def test_reload_reads_a_hand_edit(tmp_path):
     write(path, doc(j2_2=120))
     loaded = s.reload()
     assert loaded is s.current and loaded.state == "ok" and s.version == 1
+
+
+# PR 1 minor 2: one fixed depth cap, the same for a proposal and a hand-edited file. A joint
+# record sits two levels under the top (the document, then "joints"); ``_nested(k)`` is k + 1
+# levels, so a record holding it is k + 2 and the file k + 4.
+AT_CAP = 12  # the file is 16 levels
+
+
+def _deep_joint(k: int) -> calfile.Change:
+    return calfile.Change("joints", "1.1", {"saved_vref_mv": 100, "deep": _nested(k)})
+
+
+def test_a_record_at_the_depth_cap_is_written_and_reads_back(tmp_path):
+    path = tmp_path / "calibration.json"
+    s = store(path)
+    result = s.confirm(s.propose([_deep_joint(AT_CAP)], what="w", source="t")).result(timeout=5)
+    s.close()
+    assert result.ok
+    loaded = calfile.load(path)
+    assert loaded.state != "bad" and loaded.calibration.joints[(1, 1)].saved_vref_mv == 100
+    assert not calfile.nested_over(json.loads(path.read_text()), calfile.MAX_DEPTH)
+    assert calfile.nested_over(json.loads(path.read_text()), calfile.MAX_DEPTH - 1)
+
+
+def test_a_record_one_level_past_the_cap_is_refused_as_a_proposal(tmp_path):
+    s = store(tmp_path / "calibration.json")
+    with pytest.raises(ValueError, match="nests deeper than the file's 16 levels"):
+        s.propose([_deep_joint(AT_CAP + 1)], what="w", source="t")
+    s.close()
+    assert not (tmp_path / "calibration.json").exists()
+
+
+def test_a_hand_edited_file_one_level_past_the_cap_is_bad(tmp_path):
+    path = tmp_path / "calibration.json"
+    d = doc(j1_1=100)
+    d["joints"]["1.1"]["deep"] = _nested(AT_CAP + 1)
+    write(path, d)
+    loaded = calfile.load(path)
+    assert loaded.state == "bad" and "nested deeper than 16 levels" in loaded.warning
+    d["joints"]["1.1"]["deep"] = _nested(AT_CAP)
+    write(path, d)
+    assert calfile.load(path).state != "bad"

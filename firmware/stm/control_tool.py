@@ -6,6 +6,9 @@
     python -m firmware.stm.control_tool [--host ALIAS] release
     python -m firmware.stm.control_tool [--host ALIAS | --local] run zero-hold --duration S
     python -m firmware.stm.control_tool [--host ALIAS] log
+    python -m firmware.stm.control_tool [--host ALIAS | --local] commission LEG JOINT --type sla08|yh8 [--vref MV]
+    python -m firmware.stm.control_tool [--host ALIAS] cal show
+    python -m firmware.stm.control_tool [--host ALIAS] cal void LEG JOINT
     python -m firmware.stm.control_tool relay [--socket PATH]      (what ssh runs; not typed by hand)
 
 Standard library and ``firmware.stm.control_msgs`` only, so it runs from a checkout on any Python
@@ -42,6 +45,14 @@ this connection's routine if it started. If ``routine_stop`` is refused because 
 just ended, the tool waits up to ``CTRL_C_ACK_S`` for the state that shows it and reports that end
 (exit 0 for the planned end). With no state for ``NO_STATE_S`` it says so, and once
 the routine's time limit has passed with no state it gives up (exit 1).
+
+``commission`` (P3a A6) runs the ``commission`` routine's pulse phase, prints the pot, hall and
+current through each pulse, asks which joint moved and whether + extended (a + that retracted
+pulses again with reversal 1), and on a confirm runs its save phase, which saves the board's
+config, reads it back and writes the joint's record. It refuses to ask when a pulse left the
+count still, and stops when + extends but the count falls. ``cal show`` prints the calibration
+file as the HAL loaded it; ``cal void`` removes one joint's record, after a confirm, so the
+joint gets zero until it is commissioned again.
 
 Exit codes: 0 success; 1 a refusal, a lost link, or a routine that ended other than by its
 planned end; 2 a usage error.
@@ -729,8 +740,10 @@ def _follow(link: Link, watch: RoutineWatch, limit_s: float, acked_at: float) ->
         quiet_said = False
         running = watch.running
         if running is not None and now - last_said >= 1.0:
-            left = planned_left_s((running.get("core") or {}).get("routine") or {})
-            _say(f"zero_hold: {'?' if left is None else format(left, '.0f')} s left")
+            routine = (running.get("core") or {}).get("routine") or {}
+            left = planned_left_s(routine)
+            if left is not None:
+                _say(f"{routine.get('name')}: {left:.0f} s left")
             last_said = now
     return True
 
@@ -775,6 +788,233 @@ def _ctrl_c(link: Link, watch: RoutineWatch, duration_s: float) -> int:
     reason = _end_reason(core) if core.get("mode") == "stopped" else "routine_stop from this tool"
     _say(f"run: Ctrl-C: routine_stop accepted; the routine ended, {reason}", err=True)
     return 1
+
+
+# --- commissioning and the calibration file (P3a A6) -----------------------------------------
+
+COMMISSION_TYPES = {"sla08": "pot", "yh8": "hall"}  # routines.COMMISSION_TYPES' feedback
+COMMISSION_VREF_DEFAULT_MV = 500  # routines.COMMISSION_VREF_DEFAULT_MV
+COMMISSION_VREF_MAX_MV = 1000  # routines.COMMISSION_VREF_MAX_MV
+PULSE_LIMIT_S = 15.0  # the pulse phase's time limit (about 2 s of config and pulses)
+SAVE_LIMIT_S = 30.0  # the save phase's (about 20 config requests and the file's write)
+CAL_WRITE_ACK_S = 15.0  # calibration_void's ack comes once the file is written
+M2_LEADS = "On M2 the agreed remedy is swapping the encoder's A and B leads, with Nick at the bench."
+
+Ask = Callable[[str], str]
+
+
+class CommissionWatch(RoutineWatch):
+    """``RoutineWatch`` that also keeps the run number routine_start's ack carried."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.run: Any = None
+
+    def feed(self, msg: dict[str, Any], rx: float) -> None:
+        if msg.get("type") == "ack" and msg.get("name") == "routine_start" and msg.get("ok") and self.run is None:
+            self.run = (msg.get("data") or {}).get("run")
+        super().feed(msg, rx)
+
+    def last_routine(self) -> dict[str, Any] | None:
+        """The end state's ``last_routine`` if it is this run's, else None."""
+        last = ((self.end or {}).get("core") or {}).get("last_routine")
+        if not last or self.run is None or last.get("run") != self.run:
+            return None
+        return last
+
+
+def run_commission_phase(link: Link, args: dict[str, Any], limit_s: float) -> tuple[int | None, dict[str, Any] | None]:
+    """Start one commission phase and stay with it until it ends: ``(None, last_routine)`` at its
+    planned end; ``(exit code, None)`` otherwise, after saying why. Ctrl-C sends routine_stop, as
+    ``run`` does."""
+    phase = args["phase"]
+    watch = CommissionWatch()
+    link.watch(watch.feed)
+    started = False
+    try:
+        ack = link.timed("routine_start", routine="commission", args=args, limit_s=limit_s)
+        if ack is None or not ack.get("ok"):
+            return report_ack(f"commission {phase}", ack), None
+        started = True
+        if not _follow(link, watch, limit_s, ack["_rx"]):
+            return 1, None
+    except KeyboardInterrupt:
+        signal.signal(signal.SIGINT, signal.SIG_IGN)
+        if not started:
+            _say("commission: Ctrl-C before routine_start was answered: nothing more is sent", err=True)
+            return 1, None
+        if watch.end is None:
+            ack = link.request("routine_stop", timeout=CTRL_C_ACK_S)
+            link.wait_for(lambda: watch.end is not None, CTRL_C_ACK_S)
+            _say(f"commission: Ctrl-C: routine_stop {'accepted' if ack and ack.get('ok') else 'not accepted'}", err=True)
+        return 1, None
+    finally:
+        link.watch(None)
+    last = watch.last_routine()
+    if last is None:
+        _say(f"commission {phase}: it ended ({_end_reason((watch.end or {}).get('core') or {})}), "
+             "but the state doesn't say how: status or the run log does", err=True)
+        return 1, None
+    if not last.get("planned"):
+        _say(f"commission {phase} ended: {last.get('reason')}", err=True)
+        return 1, None
+    return None, last
+
+
+def _fmt(value: Any) -> str:
+    return "-" if value is None else str(value)
+
+
+def pulse_lines(result: dict[str, Any]) -> list[str]:
+    """Pot, hall and current through each pulse, from the pulse phase's result."""
+    lines = []
+    columns = result.get("trace_columns") or ["t_s", "pot", "hall", "current_ma", "duty"]
+    for pulse in result.get("pulses") or []:
+        start, end, delta = pulse.get("start") or {}, pulse.get("end") or {}, pulse.get("delta") or {}
+        lines.append(
+            f"{pulse.get('duty'):+.1f} pulse: pot {_fmt(start.get('pot'))} -> {_fmt(end.get('pot'))} "
+            f"({delta.get('pot', 0):+d}), hall {_fmt(start.get('hall'))} -> {_fmt(end.get('hall'))} "
+            f"({delta.get('hall', 0):+d}), peak {_fmt(pulse.get('peak_ma'))} mA"
+            f"{'' if pulse.get('moved') else '  STILL'}"
+        )
+        lines.append("    " + "  ".join(f"{c:>10}" for c in columns))
+        last = None
+        for row in pulse.get("trace") or []:
+            if last is not None and row[1:] == last[1:]:
+                continue  # unchanged since the last row shown (TELEMETRY comes every 50 ms)
+            lines.append("    " + "  ".join(f"{_fmt(v):>10}" for v in row))
+            last = row
+    return lines
+
+
+def _ask_choice(ask: Ask, prompt: str, choices: dict[str, Any]) -> Any:
+    """Ask until the answer is one of *choices* (case and spaces ignored); its value."""
+    while True:
+        answer = ask(prompt).strip().lower()
+        if answer in choices:
+            return choices[answer]
+        _say(f"  answer one of: {', '.join(choices)}")
+
+
+def _seek_vref(link: Link, type_name: str) -> int | None | str:
+    """The type's recorded seek VREF from the calibration file, None if none is recorded, or
+    a string saying why the file couldn't be read."""
+    ack = link.request("calibration")
+    if ack is None or not ack.get("ok"):
+        return f"the calibration file couldn't be read ({(ack or {}).get('reason')})"
+    record = (((ack.get("data") or {}).get("doc") or {}).get("types") or {}).get(type_name) or {}
+    return record.get("seek_vref_mv")
+
+
+def cmd_commission(link: Link, leg: int, joint: int, type_name: str, vref_mv: int, ask: Ask = input) -> int:
+    """A6: the pulse phase, the operator's answers, then on a confirm the save phase."""
+    key = f"{leg}.{joint}"
+    feedback = COMMISSION_TYPES[type_name]
+    reversed_ = 0
+    while True:
+        args = {"phase": "pulse", "leg": leg, "joint": joint, "type": type_name, "vref_mv": vref_mv, "reversed": reversed_}
+        _say(f"commission {key} ({type_name}, {feedback}): pulsing at {vref_mv} mV, reversal {reversed_}")
+        code, last = run_commission_phase(link, args, PULSE_LIMIT_S)
+        if code is not None:
+            return code
+        result = last.get("result") or {}
+        _say("\n".join(pulse_lines(result)))
+        if not result.get("ok"):
+            _say(f"commission: the pulse refused: {result.get('reason')}", err=True)
+            return 1
+        if result.get("still"):
+            which = " and ".join("+" if s > 0 else "-" for s in result["still"])
+            _say(
+                f"commission: the {which} pulse left the {feedback} count still, so there is nothing to ask. "
+                f"An SLA08 may not move at 500 mV (its no-load current is 1.8 A): re-run with a higher "
+                f"--vref, up to {COMMISSION_VREF_MAX_MV}. Nothing saved.",
+                err=True,
+            )
+            return 1
+        moved = ask(f"Which joint moved? (leg.joint, e.g. {key}; 'none' if none did) ").strip()
+        if moved != key:
+            _say(f"commission: you saw {moved or 'nothing'} move, not {key}: a swapped motor plug or board? Stopping; nothing saved.", err=True)
+            return 1
+        extends = _ask_choice(ask, "Did + extend it? [y/n] ", {"y": True, "yes": True, "n": False, "no": False})
+        if not extends:
+            if reversed_ == 0:
+                _say("+ retracted: setting reversal 1 and pulsing again")
+                reversed_ = 1
+                continue
+            _say("commission: + still retracts with reversal 1. Stopping: ask Nick. Nothing saved.", err=True)
+            return 1
+        if result.get("plus_feedback") != "rises" or result.get("minus_feedback") != "falls":
+            _say(
+                f"commission: + extends but the {feedback} count {result.get('plus_feedback')} on + "
+                f"(and {result.get('minus_feedback')} on -). No firmware field flips a sensor, and the board's "
+                f"travel limits need + to raise the count. Stopping: ask Nick. {M2_LEADS} Nothing saved.",
+                err=True,
+            )
+            return 1
+        break
+    seek = _seek_vref(link, type_name)
+    if isinstance(seek, str):
+        _say(f"commission: {seek}", err=True)
+        return 1
+    boot = f"{seek} mV (the {type_name} seek VREF)" if seek is not None else f"{vref_mv} mV (the commissioning VREF)"
+    confirmed = _ask_choice(
+        ask,
+        f"Save joint {key}: {type_name}, feedback {feedback}, reversal {reversed_}, travel limits off, "
+        f"boot VREF {boot}; then write its record? [y/n] ",
+        {"y": True, "yes": True, "n": False, "no": False},
+    )
+    if not confirmed:
+        _say("commission: not saved")
+        return 1
+    args = {**args, "moved": moved, "plus_extends": True}
+    code, last = run_commission_phase(link, {**args, "phase": "save"}, SAVE_LIMIT_S)
+    if code is not None:
+        return code
+    result = last.get("result") or {}
+    if result.get("readback") is not None:
+        _say("read back from the board's saved page: " + ", ".join(f"{k} {v}" for k, v in result["readback"].items()))
+    if not result.get("ok"):
+        _say(f"commission: the save refused: {result.get('reason')}", err=True)
+        return 1
+    _say(f"commission {key}: saved and recorded in {result.get('path')} (previous file kept as {result.get('backup')})")
+    return 0
+
+
+def cmd_cal_show(link: Link) -> int:
+    ack = link.request("calibration")
+    if ack is None or not ack.get("ok"):
+        return report_ack("cal show", ack)
+    data = ack.get("data") or {}
+    file = data.get("file") or {}
+    _say(f"calibration file: {file.get('state')} {file.get('path') or '(KRABBY_CALIBRATION_FILE unset)'}")
+    if file.get("warning"):
+        _say(f"warning: {file['warning']}")
+    _say(f"commissioned: {', '.join(file.get('commissioned') or []) or 'none'}")
+    for joint, why in (data.get("masked") or {}).items():
+        _say(f"masked {joint}: {why}")
+    _say(json.dumps(data.get("doc"), indent=2, sort_keys=True))
+    return 0
+
+
+def cmd_cal_void(link: Link, leg: int, joint: int, ask: Ask = input) -> int:
+    key = f"{leg}.{joint}"
+    ack = link.request("calibration")
+    if ack is None or not ack.get("ok"):
+        return report_ack("cal void", ack)
+    record = ((((ack.get("data") or {}).get("doc") or {}).get("joints")) or {}).get(key)
+    if record is None:
+        _say(f"cal void: joint {key} has no record", err=True)
+        return 1
+    _say(json.dumps({key: record}, indent=2, sort_keys=True))
+    if not _ask_choice(ask, f"Void joint {key}'s record (it then gets zero until it is commissioned again)? [y/n] ",
+                       {"y": True, "yes": True, "n": False, "no": False}):
+        _say("cal void: not voided")
+        return 1
+    ack = link.request("calibration_void", timeout=CAL_WRITE_ACK_S, leg=leg, joint=joint)
+    code = report_ack(f"cal void {key}", ack)
+    if code == 0:
+        _say(f"previous file kept as {((ack or {}).get('data') or {}).get('backup')}")
+    return code
 
 
 # --- the relay -------------------------------------------------------------------------------
@@ -858,6 +1098,23 @@ def build_parser() -> argparse.ArgumentParser:
     _add_common(run, sub=True)
     run.add_argument("routine", choices=["zero-hold"])
     run.add_argument("--duration", type=float, required=True, metavar="S", help="seconds to hold zero")
+    commission = commands.add_parser(
+        "commission", help="commission one joint: pulse it, ask what moved, save on your confirm"
+    )
+    _add_common(commission, sub=True)
+    commission.add_argument("leg", type=int, choices=range(1, 7), metavar="LEG")
+    commission.add_argument("joint", type=int, choices=range(1, 4), metavar="JOINT")
+    commission.add_argument("--type", required=True, choices=sorted(COMMISSION_TYPES), dest="actuator")
+    commission.add_argument("--vref", type=int, default=COMMISSION_VREF_DEFAULT_MV, metavar="MV",
+                            help=f"the commissioning VREF, mV (default {COMMISSION_VREF_DEFAULT_MV}, at most {COMMISSION_VREF_MAX_MV})")
+    cal = commands.add_parser("cal", help="the calibration file: show it, or void one joint's record")
+    _add_common(cal, sub=True)
+    cal_commands = cal.add_subparsers(dest="cal_command", required=True, metavar="CAL_COMMAND")
+    _add_common(cal_commands.add_parser("show", help="print the calibration file as the HAL loaded it"), sub=True)
+    void = cal_commands.add_parser("void", help="remove one joint's record (it gets zero until commissioned again)")
+    _add_common(void, sub=True)
+    void.add_argument("leg", type=int, choices=range(1, 7), metavar="LEG")
+    void.add_argument("joint", type=int, choices=range(1, 4), metavar="JOINT")
     relay_parser = commands.add_parser("relay", help="what ssh runs: pipe stdin and stdout to the socket")
     relay_parser.add_argument("--socket", metavar="PATH", default=argparse.SUPPRESS)
     return parser
@@ -870,6 +1127,11 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
         return args
     if args.host and args.local:
         parser.error("--host and --local exclude each other")
+    if args.command == "commission":
+        if not 1 <= args.vref <= COMMISSION_VREF_MAX_MV:
+            parser.error(f"--vref must be 1..{COMMISSION_VREF_MAX_MV} mV, got {args.vref}")
+        if not args.host and not args.local:
+            parser.error("commission needs --host ALIAS (through ssh, whose link the HAL watches) or --local")
     if args.command == "run":
         if not (math.isfinite(args.duration) and args.duration > 0):
             parser.error(f"--duration must be a finite number of seconds above 0, got {args.duration!r}")
@@ -905,11 +1167,11 @@ def connect(args: argparse.Namespace) -> Link | None:
         return None
 
 
-def main(argv: Sequence[str] | None = None) -> int:
+def main(argv: Sequence[str] | None = None, ask: Ask = input) -> int:
     args = parse_args(argv)
     if args.command == "relay":
         return relay(socket_path_for(args))
-    if args.command == "run" and args.local:
+    if args.command in ("run", "commission") and args.local:
         _say("local: no link watch, ends at its time limit")
     link = connect(args)
     if link is None:
@@ -925,8 +1187,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             return report_ack("stop", link.request("stop"))
         if args.command == "release":
             return report_ack("release", link.timed("release"))
+        if args.command == "commission":
+            return cmd_commission(link, args.leg, args.joint, args.actuator, args.vref, ask)
+        if args.command == "cal":
+            if args.cal_command == "show":
+                return cmd_cal_show(link)
+            return cmd_cal_void(link, args.leg, args.joint, ask)
         return cmd_run_zero_hold(link, args.duration)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, EOFError):
         return 1
     finally:
         link.close()

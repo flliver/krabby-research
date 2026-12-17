@@ -90,6 +90,7 @@ CONFIG_SEND_WITHIN_S = 0.5  # a config request not sent this long after it could
 CONFIG_REPLY_WITHIN_S = 0.5  # no CONFIG_REPLY this long after the send: refused (A1)
 VREF_FIELD = ids.config_field_index(1, "current_vref_mv")
 MAX_FIELD_DEPTH = 16  # a command's fields nested deeper are refused (the log copy recurses)
+MAX_RESULT_DEPTH = 8  # a routine's result and args are kept to this depth
 
 _STOP_SIGNALS = {int(signal.SIGTERM), int(signal.SIGINT)}
 _FAULT_FLAGS = ("FAULT_LATCHED", "SENSOR_ERROR", "NODE_INVALID")
@@ -115,9 +116,13 @@ class Ack:
     reason: str | None = None
     warnings: tuple[str, ...] = ()
     seq: int | None = None  # the command's event seq in the run log
+    data: Mapping[str, Any] | None = None  # a routine_start's run number, ``{"run": n}``
 
     def as_dict(self) -> dict[str, Any]:
-        return {"ok": self.ok, "reason": self.reason, "warnings": list(self.warnings), "seq": self.seq}
+        out = {"ok": self.ok, "reason": self.reason, "warnings": list(self.warnings), "seq": self.seq}
+        if self.data is not None:
+            out["data"] = dict(self.data)
+        return out
 
 
 @dataclass
@@ -172,6 +177,7 @@ class _ConfigReq:
 class _RoutineRun:
     routine: routines_mod.Routine
     owner: str
+    run: int  # this owner's count of routine starts: the routine's id in the state
     source: str
     start: float  # the routine_start's arrival stamp: the time limit counts from here
     limit_s: float
@@ -203,6 +209,23 @@ class _RoutineContext:
     @property
     def boards(self) -> tuple[int, ...]:
         return self._run.boards
+
+    @property
+    def owner(self) -> str:
+        return self._run.owner
+
+    @property
+    def previous(self) -> dict[str, Any] | None:
+        """How the routine before this one ended (``last_routine`` in the state), or None."""
+        return self._owner._last_routine_view(_now())
+
+    @property
+    def calibration(self) -> calfile.Calibration:
+        """The calibration file as loaded now (empty when it's missing, bad or unset)."""
+        return self._owner.calibration.current.calibration
+
+    def write_calibration(self, changes: Iterable[calfile.Change], what: str) -> concurrent.futures.Future:
+        return self._owner._write_calibration(self._run, changes, what)
 
     def config(self, leg_id: int, op: int, page: int = 0, field: int = 0, value: int = 0) -> int:
         return self._owner._queue_config(self._run, leg_id, op, page, field, value)
@@ -497,6 +520,8 @@ class BusOwner:
         self._last_confirm_logged: tuple | None = None
         self._last_state: dict[str, Any] | None = None
         self._current: _Cmd | None = None  # the command being processed, for _fatal
+        self._runs = 0  # routine starts accepted
+        self._last_routine: dict[str, Any] | None = None  # how the last routine ended
         self._publish_status(_now())
 
     # -- the API: any thread, never blocking --
@@ -699,7 +724,7 @@ class BusOwner:
         self._current = None
         if ack is None:
             return
-        ack = Ack(ack.ok, ack.reason, ack.warnings, cmd.seq)
+        ack = Ack(ack.ok, ack.reason, ack.warnings, cmd.seq, ack.data)
         self._log.event("ack", cmd_seq=cmd.seq, name=cmd.name, ok=ack.ok, reason=ack.reason, warnings=list(ack.warnings))
         if cmd.future is not None and not cmd.future.done():
             self._publish_status(_now())  # a caller reading status after its Ack sees the change
@@ -784,9 +809,10 @@ class BusOwner:
         if self._log.state == "down":
             warnings.append(f"run log down: {self._log.health().get('reason')}")
         boards = tuple(b["leg_id"] for b in fresh)
-        self._routine = _RoutineRun(
+        run = self._routine = _RoutineRun(
             routine=routine,
             owner=owner,
+            run=self._runs + 1,
             source=str(f.get("source")),
             start=cmd.arrival,
             limit_s=float(limit_s),
@@ -794,7 +820,14 @@ class BusOwner:
             reboots={b["leg_id"]: int(b.get("reboots") or 0) for b in fresh},
             tick_now=cmd.arrival,  # a request queued from bind() counts its wait from the start
         )
-        routine.bind(_RoutineContext(self, self._routine))
+        try:
+            routine.bind(_RoutineContext(self, run))
+        except Exception as exc:  # noqa: BLE001 - an error in bind() refuses the start (nothing was sent)
+            logger.exception("routine %s failed in bind", name)
+            self._routine = None
+            self._abandon_config(run, "error in routine's bind")
+            return Ack(False, f"error in routine: {exc!r}")
+        self._runs = run.run
         self._teleop_pending = None
         self._teleop_streaming = False
         self._set_mode("routine", f"routine_start {name} from {f.get('source')}")
@@ -806,9 +839,10 @@ class BusOwner:
             source=str(f.get("source")),
             limit_s=float(limit_s),
             boards=list(boards),
+            run=run.run,
             warnings=warnings,
         )
-        return Ack(True, warnings=tuple(warnings))
+        return Ack(True, warnings=tuple(warnings), data={"run": run.run})
 
     def _cmd_routine_stop(self, cmd: _Cmd) -> Ack:
         if self.mode != "routine":
@@ -1010,7 +1044,8 @@ class BusOwner:
         else:
             self._send(routines_mod.ZERO_GRID, ending=True)
             self._abandon_config(run, reason)
-            self._log.event("routine_end", name=name, reason=reason, latched=False)
+            result = self._note_end(run, reason, latched=False)
+            self._log.event("routine_end", name=name, reason=reason, latched=False, result=result)
             self._set_mode("teleop", f"routine {name}: {reason}")
             self._arm_override()
 
@@ -1026,7 +1061,8 @@ class BusOwner:
                 self._abandon_config(routine_end[1], reason)
         sent_at = _now()
         if routine_end is not None:
-            self._log.event("routine_end", name=routine_end[0], reason=reason, latched=True, sync=True)
+            result = self._note_end(routine_end[1], reason, latched=True)
+            self._log.event("routine_end", name=routine_end[0], reason=reason, latched=True, result=result, sync=True)
         self._confirm.on_ours(sent_at, True, self._present_now(sent_at))
         self._teleop_pending = None
         self._teleop_streaming = False
@@ -1177,7 +1213,7 @@ class BusOwner:
             run.commissioning = frozenset()
             return True
         try:
-            run.commissioning = frozenset((int(leg), int(joint)) for leg, joint in run.routine.commissioning_joints())
+            run.commissioning = _commissioning_pairs(run.routine.commissioning_joints())
         except Exception as exc:  # noqa: BLE001 - an error in the routine ends it, latched
             logger.exception("routine %s failed", run.routine.name)
             self._end_routine(f"error in routine: {exc!r}", latch=True, arrival=now)
@@ -1230,6 +1266,66 @@ class BusOwner:
                     what = "dropped"
                 self._log.event("config_request", what=what, reason=reason, **req.describe())
             queue.clear()
+
+    # -- routine results and the calibration file (P3a A6) --
+
+    def _note_end(self, run: _RoutineRun | None, reason: str, *, latched: bool) -> Any:
+        """Keep how *run* ended, with its ``result()``, for the state's ``last_routine`` and the
+        next routine's ``ctx.previous``; the result (or the error reading it)."""
+        if run is None:
+            return None
+        try:
+            result = _jsonable_value(run.routine.result(), MAX_RESULT_DEPTH)
+        except Exception as exc:  # noqa: BLE001 - a broken result() can't stop the end
+            logger.exception("routine %s: result() failed", run.routine.name)
+            result = {"error": f"result() failed: {exc!r}"}
+        try:
+            args = run.routine.describe()
+        except Exception as exc:  # noqa: BLE001
+            args = {"error": repr(exc)}
+        self._last_routine = {
+            "run": run.run,
+            "name": run.routine.name,
+            "owner": run.owner,
+            "args": _jsonable_value(args, MAX_RESULT_DEPTH),
+            "reason": reason,
+            "latched": latched,
+            "planned": not latched and reason == "planned end",
+            "result": result,
+            "ended": _now(),
+        }
+        return result
+
+    def _last_routine_view(self, now: float, *, deep: bool = True) -> dict[str, Any] | None:
+        """``last_routine`` with its age. The kept record is replaced, never changed in place, so
+        the status (which ``status()`` deep-copies) may share it (*deep* False)."""
+        last = self._last_routine
+        if last is None:
+            return None
+        out = {k: v for k, v in last.items() if k != "ended"}
+        if deep:
+            out = copy.deepcopy(out)
+        out["ended_age_s"] = now - last["ended"]
+        return out
+
+    def _write_calibration(self, run: _RoutineRun, changes: Iterable[calfile.Change], what: str) -> concurrent.futures.Future:
+        """``ctx.write_calibration``: propose *changes* and confirm them at once (the routine
+        runs only after its operator confirmed); a Future of the ``WriteResult``. The write is on
+        the store's writer thread: this returns at once."""
+        if run is not self._routine:
+            raise RuntimeError("the routine has ended")
+        changes = tuple(changes)
+        source = f"routine {run.routine.name} run {run.run} ({run.owner})"
+        proposal = self.calibration.propose(changes, what=what, source=source)
+        self._log.event(
+            "calibration_write",
+            what="confirmed",
+            proposal=proposal,
+            about=what,
+            source=source,
+            changes=[{"section": c.section, "key": c.key, "remove": c.record is None} for c in changes],
+        )
+        return self.calibration.confirm(proposal)
 
     # -- the commissioned mask (A4) --
 
@@ -1348,6 +1444,7 @@ class BusOwner:
             if run is None
             else {
                 "name": run.routine.name,
+                "run": run.run,
                 "args": run.routine.describe(),
                 "owner": run.owner,
                 "source": run.source,
@@ -1356,6 +1453,7 @@ class BusOwner:
                 "time_left_s": max(0.0, run.start + run.limit_s - now),
                 "config_pending": {str(leg): len(q) for leg, q in run.config.items() if q},
             },
+            "last_routine": self._last_routine_view(now, deep=False),
             "teleop": {
                 "override_seen_off": self._override_seen_off,
                 "streaming": self._teleop_streaming,
@@ -1449,6 +1547,36 @@ def _now() -> float:
 def _hard_exit() -> None:
     logger.critical("bus owner failed and the HAL hasn't exited after %.0f s: exiting now", FATAL_EXIT_GRACE_S)
     os._exit(1)
+
+
+def _commissioning_pairs(pairs: Any) -> frozenset:
+    """A commissioning routine's ``commissioning_joints()`` as a set of (leg, joint): each one a
+    pair of real ints (not bools) in range, or ``ValueError`` (an error in the routine)."""
+    out = set()
+    for pair in pairs:
+        if not isinstance(pair, (tuple, list)) or len(pair) != 2:
+            raise ValueError(f"commissioning_joints: {pair!r} is not a (leg, joint) pair")
+        leg, joint = pair
+        if any(isinstance(v, bool) or not isinstance(v, int) for v in (leg, joint)):
+            raise ValueError(f"commissioning_joints: {pair!r} is not a pair of integers")
+        if leg not in ids.LEG_IDS or joint not in ids.JOINT_IDS:
+            raise ValueError(f"commissioning_joints: {pair!r} is out of range")
+        out.add((leg, joint))
+    return frozenset(out)
+
+
+def _jsonable_value(value: Any, depth: int) -> Any:
+    """*value* as plain JSON types for the state and the log: mappings and sequences copied,
+    other non-JSON values as their repr, anything nested past *depth* as a note."""
+    if isinstance(value, (str, int, float, bool)) or value is None:
+        return value
+    if depth <= 0:
+        return "(nested too deeply)"
+    if isinstance(value, Mapping):
+        return {str(k): _jsonable_value(v, depth - 1) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_jsonable_value(v, depth - 1) for v in value]
+    return repr(value)
 
 
 def _nested_over(value: Any, depth: int) -> bool:
