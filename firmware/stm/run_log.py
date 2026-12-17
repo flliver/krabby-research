@@ -28,6 +28,13 @@ Frame logging pauses for the rest of the session when the disk falls below the f
 frames file would pass the cap, the pending queue overflows, or a write fails; every row lost
 is counted, and an event says why. Opening never raises: a bad folder gives a log in state
 ``down`` that counts what it can't write.
+
+``events.jsonl`` is bounded too (P2 B4a, Nick 12-16): it pauses for the rest of the session at
+its cap (``events_cap_bytes``, 256 MB) or below the same disk floor, with one
+``events_paused`` line, the log down, and every later event counted as dropped. ``log`` events
+(the copied HAL warnings, which are what floods) stop earlier, at 7/8 of the cap, so the last
+32 MB stay for stops, commands and routine events. The ``events_paused``, ``frames_paused`` and
+``closed`` lines are written past either bound: each comes at most once a session.
 """
 
 from __future__ import annotations
@@ -63,6 +70,10 @@ CENSUS_MIN_S = 1.0  # the census waits at least this long after connect (every b
 CENSUS_MAX_S = 3.0  # and at most this long for every board's STATUS and BOARD_INFO
 FLOOR_BYTES = 10 * 1000**3  # free space below this pauses frame logging (decision 6)
 CAP_BYTES = 2 * 1000**3  # frames.log may not pass this per session (decision 6)
+EVENTS_CAP_BYTES = 256 * 1000**2  # events.jsonl may not pass this per session (B4a)
+LOG_EVENTS_SHARE = 7 / 8  # `log` events stop at this share of the events cap (B4a)
+# Written past the events bound: each comes at most once a session.
+_UNBOUNDED_EVENTS = ("events_paused", "frames_paused", "closed")
 MAX_PENDING_FRAMES = 200_000  # about 10 minutes of the bench's frames
 MAX_PENDING_EVENTS = 50_000
 
@@ -255,6 +266,7 @@ class RunLog:
         reason: str | None = None,
         floor_bytes: int = FLOOR_BYTES,
         cap_bytes: int = CAP_BYTES,
+        events_cap_bytes: int = EVENTS_CAP_BYTES,
         flush_window_s: float = FLUSH_WINDOW_S,
         sync_period_s: float = SYNC_PERIOD_S,
         max_pending_frames: int = MAX_PENDING_FRAMES,
@@ -266,6 +278,7 @@ class RunLog:
         self._reason = reason
         self.floor_bytes = int(floor_bytes)
         self.cap_bytes = int(cap_bytes)
+        self.events_cap_bytes = int(events_cap_bytes)
         self.flush_window_s = float(flush_window_s)
         self.sync_period_s = float(sync_period_s)
         self._max_frames = int(max_pending_frames)
@@ -284,6 +297,9 @@ class RunLog:
         self._frames_bytes = 0
         self._events_dropped = 0
         self._events_written = 0
+        self._events_bytes = 0
+        self._events_paused: str | None = None  # every event but _UNBOUNDED_EVENTS
+        self._log_events_paused: str | None = None  # `log` events only (7/8 of the cap)
         self._sink_errors = 0
         self._free_bytes: int | None = None
         self._ntp: bool | None = ntp_synced()
@@ -417,9 +433,12 @@ class RunLog:
                 "free_bytes": self._free_bytes,
                 "events_written": self._events_written,
                 "events_dropped": self._events_dropped,
+                "events_bytes": self._events_bytes,
+                "events_paused": self._events_paused or self._log_events_paused,
                 "sink_errors": self._sink_errors,
                 "floor_bytes": self.floor_bytes,
                 "cap_bytes": self.cap_bytes,
+                "events_cap_bytes": self.events_cap_bytes,
             }
 
     def update_manifest(self, **fields: Any) -> None:
@@ -600,9 +619,11 @@ class RunLog:
         if force_frames or stopping or time.monotonic() >= self._next_frames:
             self._write_frames()
             self._next_frames = time.monotonic() + self.flush_window_s
-        if stopping:
-            self._event("closed", True, self._totals(), force=True)
         sync = self._write_events()
+        if stopping:
+            # After the last batch, so its totals count what the bound dropped from it.
+            self._event("closed", True, self._totals(), force=True)
+            sync = self._write_events() or sync
         if sync or force_frames:
             self._sync_now.set()
         return stopping
@@ -726,13 +747,18 @@ class RunLog:
             with self._lock:
                 self._events_dropped += len(batch)
             return False
-        lines = [_event_line(record) for _seq, record, _sync in batch]
-        data = ("\n".join(lines) + "\n").encode("utf-8")
+        lines, dropped, sync = self._bounded_events(batch)
+        if dropped:
+            with self._lock:
+                self._events_dropped += dropped
+        if not lines:
+            return False
+        data = b"".join(lines)
         try:
             self._write_all(fd, data)
         except OSError as exc:
             with self._lock:
-                self._events_dropped += len(batch)
+                self._events_dropped += len(lines)
                 self._events_fd = None
                 first = self._state == "up"
                 self._state = "down"
@@ -745,8 +771,75 @@ class RunLog:
                 pass
             return False
         with self._lock:
-            self._events_written += len(batch)
-        return any(sync for _seq, _record, sync in batch)
+            self._events_written += len(lines)
+            self._events_bytes += len(data)
+        return sync
+
+    def _bounded_events(self, batch: list[tuple]) -> tuple[list[bytes], int, bool]:
+        """Apply the events bound to *batch* (writer thread only): the lines to write, how many
+        events were dropped, and whether a kept line asks for a sync. A pause that begins here
+        puts the log down and writes its ``events_paused`` line in place, so the file passes the
+        cap by that one line at most."""
+        lines: list[bytes] = []
+        dropped = 0
+        sync = False
+        total = self._events_bytes
+        log_cap = int(self.events_cap_bytes * LOG_EVENTS_SHARE)
+        for _seq, record, want_sync in batch:
+            line = (_event_line(record) + "\n").encode("utf-8")
+            kind = record.get("kind")
+            if kind not in _UNBOUNDED_EVENTS:
+                if self._events_paused is None:
+                    free = self._free_bytes
+                    reason = None
+                    if free is not None and free < self.floor_bytes:
+                        reason = f"events paused: disk below floor ({free} < {self.floor_bytes} bytes free)"
+                    elif total + len(line) > self.events_cap_bytes:
+                        reason = f"events cap reached ({self.events_cap_bytes} bytes)"
+                    if reason is not None:
+                        with self._lock:
+                            self._events_paused = reason
+                        lines.append(self._pause_line("all", reason, dropped))
+                        total += len(lines[-1])
+                        sync = True
+                if self._events_paused is not None:
+                    dropped += 1
+                    continue
+                if kind == "log":
+                    if self._log_events_paused is None and total + len(line) > log_cap:
+                        reason = f"log events stopped at 7/8 of the events cap ({log_cap} bytes)"
+                        with self._lock:
+                            self._log_events_paused = reason
+                        lines.append(self._pause_line("log", reason, dropped))
+                        total += len(lines[-1])
+                        sync = True
+                    if self._log_events_paused is not None:
+                        dropped += 1
+                        continue
+            lines.append(line)
+            total += len(line)
+            sync = sync or bool(want_sync)
+        return lines, dropped, sync
+
+    def _pause_line(self, scope: str, reason: str, dropped_here: int) -> bytes:
+        """The ``events_paused`` line for a pause that begins now; puts the log down."""
+        with self._lock:
+            first = self._mark_down_locked(reason)
+            self._seq += 1
+            seq = self._seq
+            dropped = self._events_dropped + dropped_here
+        logger.warning("run log %s: %s (%s)", "down" if first else "still down", reason, self.dir)
+        record = {
+            "seq": seq,
+            "mono": _mono(),
+            "wall": time.time(),
+            "ntp_synced": self._ntp,
+            "kind": "events_paused",
+            "scope": scope,
+            "reason": reason,
+            "events_dropped": dropped,
+        }
+        return (_event_line(record) + "\n").encode("utf-8")
 
     @staticmethod
     def _write_all(fd: int, data: bytes) -> None:
@@ -834,6 +927,13 @@ class RunLog:
         self.event("census", sync=True, **census)
 
     def _once_a_second(self) -> None:
+        # Free space for the events' floor, even while frame logging is paused.
+        try:
+            stats = _statvfs(self.dir)
+            with self._lock:
+                self._free_bytes = stats.f_bavail * stats.f_frsize
+        except (OSError, TypeError):
+            pass
         synced = ntp_synced()
         if synced and self._ntp is False:
             self._ntp = synced
@@ -1062,6 +1162,7 @@ def open_run_log(
     environ: dict[str, str] | None = None,
     floor_bytes: int = FLOOR_BYTES,
     cap_bytes: int = CAP_BYTES,
+    events_cap_bytes: int = EVENTS_CAP_BYTES,
     flush_window_s: float = FLUSH_WINDOW_S,
     sync_period_s: float = SYNC_PERIOD_S,
     max_pending_frames: int = MAX_PENDING_FRAMES,
@@ -1071,6 +1172,7 @@ def open_run_log(
     kwargs = dict(
         floor_bytes=floor_bytes,
         cap_bytes=cap_bytes,
+        events_cap_bytes=events_cap_bytes,
         flush_window_s=flush_window_s,
         sync_period_s=sync_period_s,
         max_pending_frames=max_pending_frames,
@@ -1098,6 +1200,7 @@ def open_run_log(
             "sync_period_s": sync_period_s,
             "floor_bytes": floor_bytes,
             "cap_bytes": cap_bytes,
+            "events_cap_bytes": events_cap_bytes,
             "started_mono": _mono(),
             "started_wall": time.time(),
             "ntp_synced_at_start": ntp_synced(),

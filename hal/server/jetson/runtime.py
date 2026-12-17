@@ -216,11 +216,16 @@ def start_data_collector(
     return stop_event, thread
 
 
-def run_control_loop(hal_server: JetsonHalServer, is_running: Callable[[], bool]) -> None:
+def run_control_loop(
+    hal_server: JetsonHalServer, is_running: Callable[[], bool], bus_owner: Any = None
+) -> None:
     """Publish observations and apply the latest joint command at CONTROL_RATE_HZ until stopped.
 
     After IDLE_ZERO_S with no new command, the actuators get one zero command
     (``hal_server.stop_actuators()``); the next command resumes driving.
+
+    With *bus_owner* (``--control-core``), the loop only publishes observations: the owner
+    drains and applies commands on its own thread. The loop ends when the owner fails.
     """
     logger.info(f"Starting production loop at {CONTROL_RATE_HZ} Hz")
     period_s = 1.0 / CONTROL_RATE_HZ
@@ -230,13 +235,17 @@ def run_control_loop(hal_server: JetsonHalServer, is_running: Callable[[], bool]
 
     try:
         while is_running():
+            if bus_owner is not None and bus_owner.failed:
+                logger.error("Bus owner failed: stopping the control loop")
+                break
             loop_start_ns = time.time_ns()
 
             hal_server.set_observation()
 
             # Non-blocking: the loop sleeps out the period below, and a timed poll rounds
             # up to the ~15 ms OS timer tick on Windows, overrunning the 10 ms period.
-            command = hal_server.get_joint_command(timeout_ms=0)
+            # With the control core on, the bus owner drains the commands instead.
+            command = hal_server.get_joint_command(timeout_ms=0) if bus_owner is None else None
             if command is not None:
                 hal_server.apply_command(command)
                 last_command_ns = time.time_ns()

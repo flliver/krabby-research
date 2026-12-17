@@ -77,6 +77,15 @@ def main() -> None:
             "on a bench used for automated teleop control round-trip verification."
         ),
     )
+    parser.add_argument(
+        "--control-core",
+        action="store_true",
+        help=(
+            "P2 control core (off by default): one bus owner thread makes every SET_DUTY send, "
+            "starting Stopped; teleop drives only after a release. Needs --control-source portal "
+            "and --stm. Routines it may start: KRABBY_ALLOWED_ROUTINES (empty by default)."
+        ),
+    )
     args = parser.parse_args()
     configure_logging(args.log_level)
 
@@ -84,6 +93,8 @@ def main() -> None:
         parser.error("--checkpoint is required when --control-source inference")
     if args.control_source == "portal" and not args.teleop_ip:
         parser.error("--control-source portal requires --teleop-ip")
+    if args.control_core and (args.control_source != "portal" or not args.stm):
+        parser.error("--control-core needs --control-source portal and --stm")
 
     teleop_enabled = args.teleop_ip is not None
     robot_definition = select_robot(args.robot)
@@ -111,6 +122,7 @@ def main() -> None:
         signal.set_wakeup_fd(run_log.wakeup_fd, warn_on_full_buffer=False)
 
     hal_server = None
+    bus_owner = None
     parkour_client = None
     collector_stop = collector_thread = None
     teleop_stop: threading.Event | None = None
@@ -125,6 +137,19 @@ def main() -> None:
             stm_max_duty=args.stm_max_duty,
             run_log=run_log,
         )
+        if args.control_core:
+            # Before the cameras and the teleop thread: from here the bus owner makes every send.
+            from hal.server.jetson import control_core
+
+            def _owner_failed(_exc: BaseException) -> None:
+                nonlocal running
+                running = False  # the loop ends; main exits 1 below
+
+            bus_owner = control_core.start_control_core(hal_server, on_fatal=_owner_failed)
+            if bus_owner is not None:
+                # The owner sees SIGTERM at once, even while the main thread waits in the
+                # camera's C grab; it forwards each signal byte to the run log's pipe.
+                signal.set_wakeup_fd(bus_owner.signal_fd, warn_on_full_buffer=False)
         # Cameras feed RGB-D observations (inference) and teleop video.
         hal_server.initialize_cameras()
         warn_if_mcu_missing(hal_server)
@@ -221,7 +246,10 @@ def main() -> None:
             args, observation_bind, command_bind, transport_context
         )
 
-        run_control_loop(hal_server, lambda: running)
+        run_control_loop(hal_server, lambda: running, bus_owner=bus_owner)
+        if bus_owner is not None and bus_owner.failed:
+            logger.error("Bus owner failed (%s): exiting", bus_owner.status().get("failed"))
+            sys.exit(1)
 
     except Exception as e:
         logger.error(f"Failed to run Jetson HAL server: {e}", exc_info=True)
@@ -229,6 +257,15 @@ def main() -> None:
 
     finally:
         try:
+            if bus_owner is not None:
+                # First: STOP (if not stopped) before the joins below. Once its thread has
+                # ended its signal pipe has no reader: hand the wakeup fd back to the run log.
+                # A thread still held keeps the pipe, so a signal can still reach it.
+                if bus_owner.close():
+                    signal.set_wakeup_fd(
+                        run_log.wakeup_fd if run_log is not None and run_log.wakeup_fd is not None else -1,
+                        warn_on_full_buffer=False,
+                    )
             stop_thread(teleop_stop, teleop_thread, "Teleop HTTP")
             stop_thread(collector_stop, collector_thread, "HalDataCollector")
             if parkour_client:

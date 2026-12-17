@@ -105,6 +105,28 @@ Warn other sessions first, since they may use `vcan0` too.
 
 Ctrl-C each process: the HAL first, then the portal, then the rig. The rig removes its socket on exit. The time limits stop them anyway.
 
+## 6. The control core (`--control-core`, P2 B4a)
+
+`--control-core` (off by default) starts the bus owner: one 50 Hz thread that makes every SET_DUTY send. It needs `--control-source portal` and `--stm`; anything else is a usage error. Add it to the HAL command in section 2:
+
+```bash
+timeout 600 env PYTHONPATH=$PWD KRABBY_CAN_INTERFACES=vcan0 KRABBY_CAN_BRS=0 KRABBY_RIG_CAMERA=block_ms=33 KRABBY_ALLOWED_ROUTINES=zero_hold ~/krabby/desk-venv/bin/python -u -m hal.server.jetson.main --control-source portal --teleop-ip ws://127.0.0.1:9100/ws/robot --stm --stm-max-duty 0.3 --control-core
+```
+
+- **It starts Stopped,** with nothing sent. Until B4b wires the page's override and the release, the local page can't release it or drive: commands from the page are drained and dropped.
+- **`KRABBY_ALLOWED_ROUTINES`** is the comma-separated list of routines it may start. It is empty by default, so nothing can start. It is read once at start and recorded in the run's manifest.
+- **The cap** is `--stm-max-duty`. Every grid is clamped to it as it is sent.
+- **Stops:** STOP, a SIGTERM, a stale or faulted board, a routine's time limit and a second sender each end the stream within 40 ms and latch Stopped. Release is refused until every board reads confirmed off; at 0.5 s without that, the status reads `NOT CONFIRMED OFF: CUT MAIN POWER`.
+- **A failed send** (a dead bus) exits the HAL with code 1. It comes back up Stopped.
+
+**B4a's `vcan0` cases** (a second sender on another socket, a SIGTERM mid-stall, a restart after SIGKILL) are in `tests/integration/firmware/test_control_core_vcan.py` (marker `socketcan`). With `vcan0` up (section 1) and nothing else on it:
+
+```bash
+timeout 600 env PYTHONPATH=$PWD:$(~/krabby/desk-venv/bin/python -c 'import site; print(site.getsitepackages()[0])') KRABBY_CAN_INTERFACES=vcan0 KRABBY_CAN_BRS=0 ~/krabby/fwtest-venv/bin/python -m pytest -q tests/integration/firmware/test_control_core_vcan.py -m socketcan -rs -p no:cacheprovider
+```
+
+The desk venv has the HAL's packages but no pytest, so pytest runs from `~/krabby/fwtest-venv` with the desk venv's packages on the path (both are Python 3.12). A skip is not a pass.
+
 ## In-process form (tests)
 
 `firmware.sim.desk_rig.in_process_rig(layout)` runs the same boards on python-can virtual buses inside one process. It supports the layouts `six`, `one`, `bench` and `robot`. It patches the SDK's opener, so `can0`, `can1` and `vcan0` map to the rig's own virtual channels. The unit tests in `tests/unit/firmware/stm/test_desk_rig*.py` use it. The vcan0 test is `tests/integration/firmware/test_desk_rig_vcan.py` (marker `socketcan`).

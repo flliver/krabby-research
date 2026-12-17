@@ -268,6 +268,10 @@ class JetsonHalServer(HalServerBase):
         # GStreamer multi-sensor interface (optional)
         self._sensor_interface: Optional[SensorInterface] = None
 
+        # The bus owner (``firmware.stm.bus_owner``) when ``--control-core`` started one: it
+        # then makes every SET_DUTY send, and main's loop only publishes observations.
+        self.bus_owner: Any = None
+
         # Initialize MCU SDK when robot definition has MCU joints (serial Mega or STM CAN).
         self._mcusdk: Optional[KrabbyMCUSDK] = None
         self._stm = stm

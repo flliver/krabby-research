@@ -106,10 +106,17 @@ class KrabbyStmMCUSDK:
         """SET_DUTY, CALIBRATE and CONFIG_REQUEST frames another sender put on the bus."""
         return self._sdk.foreign_frames_since(seq)
 
-    def apply_command(self, command: JointCommand) -> None:
-        if not self._bus_up:
-            raise RuntimeError("STM CAN SDK is not connected. Call connect() first.")
+    @property
+    def can_sdk(self) -> KrabbyMCUCANSDK:
+        """The CAN SDK itself, for the bus owner (``--control-core``), which makes every send."""
+        return self._sdk
 
+    @property
+    def max_duty(self) -> float:
+        return self._max_duty
+
+    def duties_for(self, command: JointCommand) -> tuple[float, ...]:
+        """The 18 wire duties *command* maps to: each clamped to [-1, 1], times ``max_duty``."""
         cmd_dict = command.to_positions_dict()
         duties: list[float] = []
         for name in self._mcu_joints:
@@ -118,7 +125,14 @@ class KrabbyStmMCUSDK:
                     f"command must contain key {name!r} (and all names in mcu_joints)"
                 )
             duties.append(_clamp_duty(float(cmd_dict[name])) * self._max_duty)
-        self._sdk.set_duties(tuple(duties))
+        return tuple(duties)
+
+    def apply_command(self, command: JointCommand) -> None:
+        if not self._bus_up:
+            raise RuntimeError("STM CAN SDK is not connected. Call connect() first.")
+
+        duties = self.duties_for(command)
+        self._sdk.set_duties(duties)
         logger.debug(
             "KrabbyStmMCUSDK: set_duties for %d joints (timestamp_ns=%s)",
             len(duties),
