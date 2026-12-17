@@ -207,7 +207,7 @@ def test_another_sockets_set_duty_latches_stopped(rig, tmp_path):
     first_foreign = rig.foreign()[0].mono
     ours = rig.ours()
     assert [r for r in ours if r.mono < first_foreign], "zero-hold streamed before the other sender"
-    end = stream_end([r for r in ours if r.mono < stamp], first_foreign - 0.1)
+    end = stream_end([r for r in ours if r.mono < stamp], first_foreign - 0.1, first_foreign)
     assert end.mono <= first_foreign + BOUND_S and is_zero(end), end.mono - first_foreign
     late = [r for r in ours if first_foreign + BOUND_S < r.mono < stamp]
     assert late == [], "nothing of ours while it keeps sending, until the SIGTERM"
