@@ -16,11 +16,13 @@ rules in `~/krabby/CLAUDE.md`.
 
 | File | Installed as | What it is |
 |---|---|---|
-| `krabby-bench-hal.service` | `/etc/systemd/system/krabby-bench-hal.service` | The unit. Runs `python -m hal.server.jetson.main --control-source portal --teleop-ip 127.0.0.1 --stm --stm-max-duty 0.3` from the checkout, as `nicks-bench-orin`. Keeps the pre-repo unit's name, `Restart=always`, `RestartSec=5`, `Conflicts=krabby-locomotion.service`, and default stop settings |
-| `bench-orin.env` | `/etc/krabby/krabby-bench-hal.env` | `KRABBY_CAN_INTERFACES=can0`, `KRABBY_CAN_BRS=0`, `PYTHONPATH` = the checkout |
+| `krabby-bench-hal.service` | `/etc/systemd/system/krabby-bench-hal.service` | The unit. Runs `python -m hal.server.jetson.main --control-source portal --teleop-ip ${KRABBY_BENCH_TELEOP_URL} $KRABBY_BENCH_CONTROL_CORE --stm --stm-max-duty 0.3` from the checkout, as `nicks-bench-orin`; the two variables default to `127.0.0.1` and empty, and the optional local env file (below) sets them. Has a runtime directory `/run/krabby-bench-hal/` (0700) for the control socket. Keeps the pre-repo unit's name, `Restart=always`, `RestartSec=5`, `Conflicts=krabby-locomotion.service`, and default stop settings |
+| `krabby-bench-portal.service` | `/etc/systemd/system/krabby-bench-portal.service` | The local portal (the teleop page with P2's control panels): `python -m teleop.portal.main --host 127.0.0.1 --port 9100`, loopback only, as the same user from the same checkout and venv, with the same commit check. No ordering against the HAL unit. Reach it from the desktop through `ssh -L 9100:127.0.0.1:9100 bench-orin` |
+| `krabby-bench-hal.local.env.example` | not installed (the real file is `/etc/krabby/krabby-bench-hal.local.env`) | A commented example of the optional local env file Nick writes with sudo: the control core on or off, the portal URL, the run-log folder, the socket path, the routine allow-list and the CAN interfaces. Only those six names are read, and `krabby-bench-hal-check` refuses any other key. Absent file: the HAL runs as P1 left it |
+| `bench-orin.env` | `/etc/krabby/krabby-bench-hal.env` | `KRABBY_CAN_INTERFACES=can0`, `KRABBY_CAN_BRS=0`, `PYTHONPATH` = the checkout. Stays `can0`: the local env file's `KRABBY_CAN_INTERFACES` overrides it, so `can1` goes in only once the second board is wired |
 | `krabby-bench-can-up` | `/usr/local/sbin/krabby-bench-can-up` | Root `ExecStartPre=+`: brings up each interface in `KRABBY_CAN_INTERFACES` at 1M/5M FD |
-| `krabby-bench-hal-check` | `/usr/local/sbin/krabby-bench-hal-check` | `ExecStartPre`, as the HAL user: refuses a dirty tree, a non-checkout, or a venv not built from the commit's lock; logs the commit, the env, the venv and where the packages resolve |
-| `install.sh` | run with sudo | Installs the four files above root-owned, `daemon-reload`, `enable`; doesn't start |
+| `krabby-bench-hal-check` | `/usr/local/sbin/krabby-bench-hal-check` | `ExecStartPre` (both units), as the HAL user. First the local settings: refuses a local env file with a key outside the six names, a bad `KRABBY_BENCH_CONTROL_CORE` or teleop URL, or a run-log folder or socket inside the checkout; logs the file's sha256 and each of the six settings. Then refuses a dirty tree, a non-checkout, or a venv not built from the commit's lock; logs the commit, the env, the venv and where the packages resolve |
+| `install.sh` | run with sudo | Installs the five files above root-owned (never a local env file), `daemon-reload`, `enable` both units; starts neither |
 | `requirements.lock` | — | The HAL venv, exactly: the pre-repo venv's freeze, the crypto pins, `pyzed` by URL and sha256 |
 | `build-venv.sh` | run as the HAL user | Builds `~/krabby-hal/venvs/<lock sha12>` from the lock, checks its freeze and runs `pip check` |
 | `import_smoke.py` | run at staging | Imports the portal path, the `--stm` path (with its DBC) and `pyzed` under the unit's environment, in a scratch worktree; opens no CAN socket or camera |
@@ -43,8 +45,10 @@ user can write.
 
 ## What the HAL logs that a test reads
 
-- `krabby-bench-hal-check: commit <sha> (detached) clean, …`, then the env, the venv and the lock it was
-  built for, and each package's path.
+- `krabby-bench-hal-check: local env <path> present, sha256 …` (or `absent`), then one
+  `setting KRABBY_…=<value>` line for each of the six settings as the HAL gets them (`<unset>` when
+  not set), then `commit <sha> (detached) clean, …`, the env, the venv and the lock it was built for,
+  and each package's path.
 - `krabby-bench-can-up: can0 state UP state ERROR-ACTIVE bitrate 1000000 dbitrate 5000000` (the first
   `state` is the link's, the second the CAN controller's).
 - `Starting production loop at 100.0 Hz`.
