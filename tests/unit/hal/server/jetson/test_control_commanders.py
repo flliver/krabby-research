@@ -326,6 +326,7 @@ def test_stop_from_the_page_and_the_tool(tmp_path, portal, opened):
     time.sleep(0.7)
     end = stream_end(hal.duty_rows(), stop["arrival"] - 0.2, stop["arrival"])
     assert end.mono <= stop["arrival"] + BOUND_S and is_zero(end)
+    assert stop["sent"] - stop["arrival"] <= BOUND_S, stop
 
     tool_starts_zero_hold(tool)
     owner = routine_owner(hal)
@@ -336,6 +337,7 @@ def test_stop_from_the_page_and_the_tool(tmp_path, portal, opened):
     time.sleep(0.7)
     end = stream_end(hal.duty_rows(), stop["arrival"] - 0.2, stop["arrival"])
     assert end.mono <= stop["arrival"] + BOUND_S and is_zero(end)
+    assert stop["sent"] - stop["arrival"] <= BOUND_S, stop
 
 
 # --- the page gone: within 40 ms of the HAL's stamp ------------------------------------------

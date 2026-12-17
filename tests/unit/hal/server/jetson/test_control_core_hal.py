@@ -303,6 +303,10 @@ def test_zero_hold_ticks_through_a_camera_stall_and_stop_lands_mid_stall(tmp_pat
     assert stop["arrival"] < stall + 2.0, "the STOP landed during the stall"
     hal.proc.send_signal(signal.SIGTERM)
     assert hal.wait(25.0) == 0, hal.tail()
+    # A stall starting just after the trigger would leave a zero-hold frame in bound as the end:
+    # the HAL's own log of sending the stop's zero must be in bound too.
+    (logged,) = [e for e in hal.run().events() if e["kind"] == "stop" and e["arrival"] == stop["arrival"]]
+    assert logged["sent"] - stop["arrival"] <= BOUND_S, logged
 
 
 def test_a_dead_bus_mid_routine_exits_the_hal_with_1(tmp_path):

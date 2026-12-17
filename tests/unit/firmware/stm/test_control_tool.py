@@ -618,8 +618,9 @@ def test_timed_retries_once_on_no_baseline_yet_and_not_on_other_refusals(hals):
 
 @pytest.mark.parametrize("when", ["during the baseline wait", "before routine_start's ack"])
 def test_ctrl_c_before_routine_start_is_answered_sends_nothing_more(hals, capsys, when):
-    """Round 1, m4: routine_stop ends whoever's routine runs, so Ctrl-C before routine_start's
-    ack sends nothing more (the tool's link closing ends its own routine, if it started)."""
+    """Round 1, m4: Ctrl-C before routine_start's ack sends nothing more (the tool's link
+    closing ends its own routine, if it started). routine_stop then ended whoever's routine ran;
+    since B5's follow-ups the HAL takes it only from the routine's owner."""
 
     def ctrl_c_in(delay_s: float) -> None:
         threading.Timer(delay_s, lambda: os.kill(os.getpid(), signal.SIGINT)).start()

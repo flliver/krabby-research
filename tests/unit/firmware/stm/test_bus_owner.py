@@ -671,8 +671,11 @@ def test_fields_nested_too_deep_are_refused_and_the_owner_stays_up(clock):
     overflowed the stack copying them for the log on the owner's thread, and the owner failed.
     They are refused now, logged without them, and the owner carries on."""
     sim = ready_sim(clock)
-    for depth in (17, 1000):
-        args = {"hold_s": 5, "x": nested(depth - 2)}  # the fields are level 1, args level 2
+    deep_list: list = []
+    for _ in range(3000):
+        deep_list = [deep_list]
+    for x in (nested(15), nested(998), deep_list, (deep_list,)):  # 17 and 1000 levels; lists, tuples
+        args = {"hold_s": 5, "x": x}  # the fields are level 1, args level 2
         ack = sim.cmd(lambda: sim.owner.routine_start("zero_hold", args, limit_s=10, owner="o", source="t"))
         assert not ack.ok and ack.reason == "fields nested deeper than 16 levels", ack
         assert sim.mode() == "teleop"
