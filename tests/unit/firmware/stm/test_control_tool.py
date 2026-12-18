@@ -617,7 +617,7 @@ def test_timed_retries_once_on_no_baseline_yet_and_not_on_other_refusals(hals):
 
 
 @pytest.mark.parametrize("when", ["during the baseline wait", "before routine_start's ack"])
-def test_ctrl_c_before_routine_start_is_answered_sends_nothing_more(hals, capsys, when):
+def test_ctrl_c_before_routine_start_is_answered_sends_nothing_more(hals, capsys, when, monkeypatch):
     """Round 1, m4: Ctrl-C before routine_start's ack sends nothing more (the tool's link
     closing ends its own routine, if it started). routine_stop then ended whoever's routine ran;
     since B5's follow-ups the HAL takes it only from the routine's owner."""
@@ -626,12 +626,25 @@ def test_ctrl_c_before_routine_start_is_answered_sends_nothing_more(hals, capsys
         threading.Timer(delay_s, lambda: os.kill(os.getpid(), signal.SIGINT)).start()
 
     def answer(hal, cmd):
-        if cmd["name"] == "state" and when == "during the baseline wait":
-            ctrl_c_in(0.1)  # inside the 0.3 s wait after this ack
         if cmd["name"] == "routine_start":
             ctrl_c_in(0.05)
             time.sleep(0.3)  # the ack comes after the Ctrl-C
         return [ack_for(cmd)]
+
+    # Baseline wait: raise KeyboardInterrupt in the tool thread instead of a HAL-thread Timer
+    # (Timer slip under xdist load looked like a 35 s zero-hold timeout).
+    if when == "during the baseline wait":
+        real_sleep = time.sleep
+        baseline_sleeps = [0]
+
+        def sleep_interrupt(sec: float) -> None:
+            # BASELINE_WAIT_S is 0.3 s; only the first one in timed() is the pre-release wait.
+            if sec == tool.BASELINE_WAIT_S and baseline_sleeps[0] == 0:
+                baseline_sleeps[0] += 1
+                raise KeyboardInterrupt
+            real_sleep(sec)
+
+        monkeypatch.setattr(tool.time, "sleep", sleep_interrupt)
 
     hal = ScriptedHal(answer)
     hals.append(hal)
