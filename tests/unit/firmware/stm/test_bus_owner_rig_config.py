@@ -33,6 +33,7 @@ from tests.unit.firmware.stm.test_bus_owner_rig import (
     grid,
     is_zero,
     log_events,
+    log_frames,
 )
 
 TICK_S = 0.020
@@ -261,14 +262,21 @@ def test_config_pending_at_a_latching_end(tmp_path, end, pending):
                 arrival = time.monotonic()
                 assert b.owner.owner_gone("page-1", "channel closed", arrival=arrival).result(timeout=1.0).ok
         time.sleep(0.7)
-        after = duties_after(b, arrival + 1e-4)
-        assert len(after) == 1 and is_zero(after[0]) and after[0].mono <= arrival + BOUND_S, (
-            "one zero frame, then silence",
-            [r.mono - arrival for r in after],
-        )
+        rows = b.duty_rows()
         assert config_after(b, arrival) == [], "no CONFIG_REQUEST after the end"
         assert not b.sdk.config_in_flight(1)
         log_dir = b.log.dir
+    # One zero frame, then silence: the stop's own zero is the last SET_DUTY the SDK sent by the
+    # stop's "sent" stamp, and the capture holds nothing after it. A cut at the trigger's stamp
+    # misjudges both ways: the limit is checked once a tick, so a tick that starts just before it
+    # sends the routine's row just after it; and a STOP's zero can reach the capture within 0.1 ms.
+    (stop,) = log_events(log_dir, "stop")
+    n = len([r for r in log_frames(log_dir, "SET_DUTY", "tx") if r.mono <= stop["sent"]])
+    assert len(rows) == n and is_zero(rows[-1]) and arrival < rows[-1].mono <= arrival + BOUND_S, (
+        "one zero frame, then silence",
+        len(rows) - n,
+        [r.mono - arrival for r in rows if r.mono > arrival],
+    )
     whats = [e["what"] for e in log_events(log_dir, "config_request")][-2:]
     assert whats == (["abandoned in flight", "dropped"] if pending == "in_flight" else ["dropped", "dropped"])
     assert log_events(log_dir, "routine_end")[-1]["latched"] is True
