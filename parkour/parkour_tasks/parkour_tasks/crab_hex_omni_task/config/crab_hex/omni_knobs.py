@@ -286,6 +286,21 @@ def _action_mode_knobs():
     return mod
 
 
+_OBS_CONTRACT_KNOBS_PY = Path(__file__).resolve().parent / "contract_knobs.py"
+_OBS_CONTRACT_KNOBS_NAME = "crab_hex_omni_contract_knobs"
+
+
+def _obs_contract_knobs():
+    """``contract_knobs.py`` (pure), by path -- the same object for every loader of this module."""
+    mod = sys.modules.get(_OBS_CONTRACT_KNOBS_NAME)
+    if mod is None:
+        spec = importlib.util.spec_from_file_location(_OBS_CONTRACT_KNOBS_NAME, _OBS_CONTRACT_KNOBS_PY)
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[_OBS_CONTRACT_KNOBS_NAME] = mod
+        spec.loader.exec_module(mod)
+    return mod
+
+
 _TERRAIN_KNOBS_PY = Path(__file__).resolve().parents[2] / "mdp" / "omni_terrain_knobs.py"
 _TERRAIN_KNOBS_NAME = "crab_hex_omni_terrain_knobs"
 
@@ -453,6 +468,11 @@ _amk = _action_mode_knobs()
 # whitelist reason; applied by ``action_mode_knobs.apply_action_mode_knobs`` before the slop knobs.
 ACTION_MODE_VAR = _amk.ACTION_MODE_VAR
 ACTION_MODE_KNOB_PARSERS = _amk.ACTION_MODE_KNOB_PARSERS
+_ock = _obs_contract_knobs()
+# NOTE(P6a2 PR C, 2026-12-18): the observation-contract knob (contract_knobs.py, default off; needs the duty mode),
+# re-exported for the same whitelist reason; applied right after the action-mode knob.
+OBS_CONTRACT_VAR = _ock.OBS_CONTRACT_VAR
+OBS_CONTRACT_KNOB_PARSERS = _ock.OBS_CONTRACT_KNOB_PARSERS
 
 __all__ = [
     "SLOTS_VAR",
@@ -546,6 +566,8 @@ __all__ = [
     "DR_VARS", "DR_KNOB_PARSERS", "DR_ROD_SPEED_VAR",
     # the action-mode knob (action_mode_knobs.py, 2026-12-18)
     "ACTION_MODE_VAR", "ACTION_MODE_KNOB_PARSERS",
+    # the observation-contract knob (contract_knobs.py, 2026-12-18)
+    "OBS_CONTRACT_VAR", "OBS_CONTRACT_KNOB_PARSERS",
 ]
 
 SLOTS_VAR = "KRABBY_OMNI_SLOTS"
@@ -1884,6 +1906,10 @@ def apply_omni_knobs(cfg, environ=None) -> None:
     # ``actions.joint_pos.duty_actuator`` and ``terminations.cam_off_arc``). Before the slop knobs; the knobs duty mode
     # makes meaningless are refused where the action term builds, so the order of the rest does not matter.
     _amk.apply_action_mode_knobs(cfg, env)
+    # NOTE(P6a2 PR C, 2026-12-18): the observation-contract knob, default off (unset writes nothing; set, it writes
+    # ``actions.joint_pos.obs_contract``, ``observations.contract`` and ``terminations.contract_stop``). Right after the
+    # action-mode knob, whose duty mode it needs.
+    _ock.apply_obs_contract_knobs(cfg, env)
     # NOTE(leg slop, 2026-11-30): the leg-slop knobs (slop_knobs.py, KRABBY_DR_SLOP_*), default off (unset writes
     # nothing; armed, they write ``actions.joint_pos.slop_dr`` and nothing else). Path-loaded HERE, like the fault knobs,
     # so ``dir(omni_knobs)`` (the candidates driver's whitelist, the RT neutrality pin) is unchanged. Before the stress
