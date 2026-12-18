@@ -12,7 +12,9 @@ THE STAMP (one schema, written by every launched process into the run metadata i
 
 Values are the process environment's own strings (``None`` when unset); ``import_roots`` are the resolved package
 directories the process imported (for a namespace package such as ``scripts``, the portion its loaded submodules
-came from: :func:`namespace_portion`). Written as
+came from: :func:`namespace_portion`). A process with any ``KRABBY_DR_SLOP*`` knob armed (leg-slop campaign, 2026-11-30)
+also carries ``"slop": {variable: value}`` (those knobs plus ``KRABBY_DR_MASS``; :func:`slop_record`); a rigid
+process's stamp has no ``slop`` key, so it is unchanged. Written as
 ``run_meta["realized_plant"]`` (the eval harness) or ``params/realized_plant.json`` = ``{"realized_plant": <stamp>}``
 (``train.py``; :func:`write_json`).
 
@@ -167,7 +169,30 @@ def build(environ=None, roots=None) -> dict:
     environ = os.environ if environ is None else environ
     out = {k: _env_val(environ, v) for k, v in ENV_KEYS.items()}
     out["import_roots"] = {n: (roots[n] if roots is not None and n in roots else import_root(n)) for n in ROOT_NAMES}
+    slop = slop_record(environ)
+    if slop is not None:
+        out["slop"] = slop
     return out
+
+
+#: The leg-slop knobs' prefix (``crab_hex_omni_task/config/crab_hex/slop_knobs.py``) and the body-mass DR that slop
+#: cells pair with (PLAN #7).
+SLOP_PREFIX = "KRABBY_DR_SLOP"
+SLOP_MASS_VAR = "KRABBY_DR_MASS"
+
+
+def slop_record(environ) -> dict | None:
+    """The armed leg-slop plant (leg-slop campaign, 2026-11-30): ``{variable: value}`` of every non-blank
+    ``KRABBY_DR_SLOP*`` (sorted) plus ``KRABBY_DR_MASS`` when set; None when no slop knob is armed -- the stamp then has
+    no ``slop`` key at all (a rigid stamp is unchanged)."""
+    rec = {k: _env_val(environ, k) for k in sorted(environ) if str(k).startswith(SLOP_PREFIX)}
+    rec = {k: v for k, v in rec.items() if v is not None}
+    if not rec:
+        return None
+    mass = _env_val(environ, SLOP_MASS_VAR)
+    if mass is not None:
+        rec[SLOP_MASS_VAR] = mass
+    return rec
 
 
 def write_json(path, environ=None, roots=None) -> dict:
