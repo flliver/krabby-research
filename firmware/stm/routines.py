@@ -635,6 +635,11 @@ class Stroke(Routine):
       the - end (the bench SLA08's reads 0 over the rod's last 1 to 6 mm; answer 20), and the leg
       goes on to the stall rule above. The reading before is the routine's last, whichever leg
       took it, so a + leg that starts at 0 after a - leg that ended high is a drop: pot reads 0.
+      Known limit, held until the bench SLA08's pot is investigated (Nick, 12-18): the board
+      filters the pot (shift 3 on 1 ms samples), so a real drop passes through 1..30 for about
+      30 ms, and on about 60% of drops a 50 ms TELEMETRY frame lands there. The rule then takes
+      the open wiper for the dead zone, and the leg drives on to a stall and an end at 0. The
+      rig's pot has no filter, so its drops are always caught.
       An end at pot 0 is marked ``dead_zone`` (the stroke's ``low_dead_zone``).
       The board latches POT_STUCK after 1 s of + drive with the pot at 0, so a + leg that can't
       leave 0 ends at that latch or at its own 1 s dwell, whichever comes first.
