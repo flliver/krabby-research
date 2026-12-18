@@ -9,6 +9,7 @@ ids only a host sends (SET_DUTY, CALIBRATE_n, CONFIG_REQUEST_n) as the SDK's ``t
 from __future__ import annotations
 
 import os
+import queue
 import threading
 import time
 from dataclasses import dataclass
@@ -44,7 +45,11 @@ def parse_cap_line(text: str) -> CapRow:
 
 
 class Capture:
-    """Listens on every rig channel; keeps rows, and optionally writes each one unbuffered."""
+    """Listens on every rig channel; keeps rows, and optionally writes each one unbuffered.
+
+    The file is written from a thread of its own: a write can block for hundreds of ms on a busy
+    disk, and the receive threads, which stamp the rows, must not wait behind it.
+    """
 
     def __init__(self, rig, *, out: IO[str] | None = None, exclude: Iterable[bytes] = ()) -> None:
         import can
@@ -57,6 +62,11 @@ class Capture:
         self._exclude = set(exclude)
         self._buses = []
         self._notifiers = []
+        self._lines: queue.SimpleQueue[str | None] = queue.SimpleQueue()
+        self._writer = None
+        if out is not None:
+            self._writer = threading.Thread(target=self._write_lines, name="capture-writer", daemon=True)
+            self._writer.start()
         for name, channel in rig.channels.items():
             bus = _open_virtual(channel)
             self._buses.append(bus)
@@ -71,7 +81,11 @@ class Capture:
         with self._lock:
             self.rows.append(row)
         if self._out is not None:
-            self._out.write(cap_line(row))
+            self._lines.put(cap_line(row))
+
+    def _write_lines(self) -> None:
+        while (line := self._lines.get()) is not None:
+            self._out.write(line)
             self._out.flush()
 
     def snapshot(self) -> list[CapRow]:
@@ -83,6 +97,9 @@ class Capture:
             notifier.stop()
         for bus in self._buses:
             bus.shutdown()
+        if self._writer is not None:
+            self._lines.put(None)  # the receive threads have stopped: every row is queued
+            self._writer.join()
 
 
 def by_key(rows) -> dict[tuple[str, str], list]:
@@ -93,9 +110,9 @@ def by_key(rows) -> dict[tuple[str, str], list]:
 
 
 # The capture is a thread in the same process as the log, so a row's two stamps differ by that
-# thread's scheduling lag: ~0.3 ms idle, ~10 ms on two loaded cores, 52 ms once on a shared CI
-# runner. 100 ms clears that and still fails a log that stamps at write time (up to the 200 ms
-# flush window late).
+# thread's scheduling lag: ~0.3 ms idle, ~10 ms on two loaded cores. (It wrote its file in that
+# thread until 12-18, so a blocked write made its stamps late: 288 ms once on CI.) 100 ms clears
+# the lag and still fails a log that stamps at write time (up to the 200 ms flush window late).
 MATCH_TOL_S = 0.100
 
 
