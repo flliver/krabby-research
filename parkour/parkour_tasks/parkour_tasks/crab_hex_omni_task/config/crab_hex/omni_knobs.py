@@ -271,6 +271,21 @@ def _dr_knobs():
     return mod
 
 
+_ACTION_MODE_KNOBS_PY = Path(__file__).resolve().parent / "action_mode_knobs.py"
+_ACTION_MODE_KNOBS_NAME = "crab_hex_omni_action_mode_knobs"
+
+
+def _action_mode_knobs():
+    """``action_mode_knobs.py`` (pure), by path -- the same object for every loader of this module."""
+    mod = sys.modules.get(_ACTION_MODE_KNOBS_NAME)
+    if mod is None:
+        spec = importlib.util.spec_from_file_location(_ACTION_MODE_KNOBS_NAME, _ACTION_MODE_KNOBS_PY)
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[_ACTION_MODE_KNOBS_NAME] = mod
+        spec.loader.exec_module(mod)
+    return mod
+
+
 _TERRAIN_KNOBS_PY = Path(__file__).resolve().parents[2] / "mdp" / "omni_terrain_knobs.py"
 _TERRAIN_KNOBS_NAME = "crab_hex_omni_terrain_knobs"
 
@@ -433,6 +448,12 @@ DR_VARS = _drk.DR_VARS
 DR_KNOB_PARSERS = _drk.DR_KNOB_PARSERS
 DR_ROD_SPEED_VAR = _drk.ROD_SPEED_VAR
 
+_amk = _action_mode_knobs()
+# NOTE(P6a2 PR B, 2026-12-18): the action-mode knob (action_mode_knobs.py, default off), re-exported for the same
+# whitelist reason; applied by ``action_mode_knobs.apply_action_mode_knobs`` before the slop knobs.
+ACTION_MODE_VAR = _amk.ACTION_MODE_VAR
+ACTION_MODE_KNOB_PARSERS = _amk.ACTION_MODE_KNOB_PARSERS
+
 __all__ = [
     "SLOTS_VAR",
     "DIR_BAND_VAR",
@@ -523,6 +544,8 @@ __all__ = [
     "STRESS_DEPTH_LAG_VAR", "STRESS_PUSH_DV_VAR",
     # training-time DR knobs (dr_knobs.py, 2026-11-07)
     "DR_VARS", "DR_KNOB_PARSERS", "DR_ROD_SPEED_VAR",
+    # the action-mode knob (action_mode_knobs.py, 2026-12-18)
+    "ACTION_MODE_VAR", "ACTION_MODE_KNOB_PARSERS",
 ]
 
 SLOTS_VAR = "KRABBY_OMNI_SLOTS"
@@ -1857,6 +1880,10 @@ def apply_omni_knobs(cfg, environ=None) -> None:
     # the stress knobs: it refuses the stress sweep's fixed-mu variable (passed in by name: config modules may not
     # spell it), so a stress mu never reaches the replaced material event.
     _tk.apply_rt_friction_knobs(cfg, env, exclusive_with=(_srk.MU_VAR,))
+    # NOTE(P6a2 PR B, 2026-12-18): the action-mode knob, default off (unset / position writes nothing; duty writes
+    # ``actions.joint_pos.duty_actuator`` and ``terminations.cam_off_arc``). Before the slop knobs; the knobs duty mode
+    # makes meaningless are refused where the action term builds, so the order of the rest does not matter.
+    _amk.apply_action_mode_knobs(cfg, env)
     # NOTE(leg slop, 2026-11-30): the leg-slop knobs (slop_knobs.py, KRABBY_DR_SLOP_*), default off (unset writes
     # nothing; armed, they write ``actions.joint_pos.slop_dr`` and nothing else). Path-loaded HERE, like the fault knobs,
     # so ``dir(omni_knobs)`` (the candidates driver's whitelist, the RT neutrality pin) is unchanged. Before the stress
