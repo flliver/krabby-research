@@ -1526,6 +1526,16 @@ class _Child:
         return self._p(".ready").exists()
 
 
+def _await_ready(ch: _Child, timeout: float) -> None:
+    """Wait, by wall clock, until ``ch`` is past its SIGTERM setup, so that a stop raised next finds
+    the handler installed. A child is ready in ms; only a starved runner spends this, and one that
+    runs it out goes on unready: the caller then asserts ``ch.ready()``, so that case fails as
+    "not ready" rather than as a misleading "not SIGTERMed" (CI run 49406833553)."""
+    deadline = time.time() + timeout
+    while not ch.ready() and time.time() < deadline:
+        time.sleep(0.01)
+
+
 @pytest.fixture
 def child(tmp_path, monkeypatch):
     ch = _Child(tmp_path)
@@ -1788,16 +1798,23 @@ def test_train_sigterms_the_child_on_an_unexpected_exception_and_on_a_signal(drv
     """
     _patch_subprocess_layer(drv, monkeypatch, tmp_path)
     monkeypatch.setattr(drv, "TRAIN", child.script)
+    # Each stop below is raised one 50 ms tick after launch, which a loaded runner can reach before
+    # the child has installed its SIGTERM handler (rc -15, no marker, read as "not SIGTERMed"), so
+    # each waits for readiness first. Both waits and the grace are only spent by a starved child;
+    # two stops of 20 + 7 s each stay under --timeout=60.
+    monkeypatch.setattr(drv, "TERM_GRACE_S", 7)
     monkeypatch.setenv("FAKE_SLEEP", "30")
     spec = drv.ph.PHASES["1c"]
 
     def boom(*_a, **_kw):
+        _await_ready(child, 20.0)
         raise ValueError("an unexpected shape in the log")
 
     monkeypatch.setattr(drv, "dead_walker", boom)          # raises INSIDE the poll tick
     c = _campaign(drv, tmp_path)
     ckpt, status, _log = drv.train(c, spec, "tag", 5000, None, False, early_abort=True)
     assert (ckpt, status) == (None, "infra")
+    assert child.ready()                                   # past its SIGTERM setup when stopped
     assert child.signalled == int(signal.SIGTERM)          # never kill(): Kit is mid-write
     assert drv.CURRENT_CHILD is None
 
@@ -1810,11 +1827,13 @@ def test_train_sigterms_the_child_on_an_unexpected_exception_and_on_a_signal(drv
     def signalled_check():
         calls["n"] += 1
         if calls["n"] > 1:                                  # not on the pre-launch look
+            _await_ready(ch2, 20.0)
             raise KeyboardInterrupt
         return None
 
     with pytest.raises(KeyboardInterrupt):
         drv.train(c, spec, "tag", 10, None, False, interrupt_check=signalled_check)
+    assert ch2.ready()
     assert ch2.signalled == int(signal.SIGTERM)
     assert drv.CURRENT_CHILD is None
 
@@ -2443,16 +2462,17 @@ def test_train_ctrl_c_stops_the_training_child_before_it_propagates(drv, tmp_pat
     """
     _patch_subprocess_layer(drv, monkeypatch, tmp_path)
     monkeypatch.setattr(drv, "TRAIN", child.script)
-    monkeypatch.setattr(drv, "TERM_GRACE_S", 2)          # keeps the test under 5 s even if it hangs
+    # Both waits here (the grace, and the readiness wait in grab) are only spent by a starved child,
+    # which is ready and handles SIGTERM in ms. At 2 s and 500 ticks a loaded runner could run out
+    # of either (CI run 49406833553): a SIGTERM before the handler is installed, or a SIGKILL after
+    # the grace, leaves no marker and reads as "not SIGTERMed". 30 + 20 + 3 s < --timeout=60.
+    monkeypatch.setattr(drv, "TERM_GRACE_S", 20)
     monkeypatch.setenv("FAKE_SLEEP", "30")               # a real, long-lived child
     c = _campaign(drv, tmp_path)
     live: list = []
 
     def grab():
-        for _ in range(500):                             # let it install its SIGTERM handler first
-            if child.ready():
-                break
-            time.sleep(0.01)
+        _await_ready(child, 30.0)                        # let it install its SIGTERM handler first
         live.append(drv.CURRENT_CHILD)
 
     monkeypatch.setattr(drv, "time", _SleepInterrupt(time, grab))
@@ -2460,6 +2480,7 @@ def test_train_ctrl_c_stops_the_training_child_before_it_propagates(drv, tmp_pat
         with pytest.raises(KeyboardInterrupt):            # re-raised, not turned into a verdict
             drv.train(c, drv.ph.PHASES["1a"], "tag", 10, None, False)
         assert live and live[0] is not None               # the loop was reached with a live child
+        assert child.ready()                              # ... past its SIGTERM setup when stopped
         proc = live[0]
         deadline = time.time() + 3.0
         while proc.poll() is None and time.time() < deadline:
@@ -2484,16 +2505,14 @@ def test_train_system_exit_in_the_poll_loop_also_stops_the_child(drv, tmp_path, 
     """
     _patch_subprocess_layer(drv, monkeypatch, tmp_path)
     monkeypatch.setattr(drv, "TRAIN", child.script)
-    monkeypatch.setattr(drv, "TERM_GRACE_S", 2)
+    # The Ctrl-C test's margins, for the same reasons: 30 + 20 + 3 s < --timeout=60.
+    monkeypatch.setattr(drv, "TERM_GRACE_S", 20)
     monkeypatch.setenv("FAKE_SLEEP", "30")
     c = _campaign(drv, tmp_path)
     live: list = []
 
     def grab():
-        for _ in range(500):
-            if child.ready():
-                break
-            time.sleep(0.01)
+        _await_ready(child, 30.0)
         live.append(drv.CURRENT_CHILD)
 
     monkeypatch.setattr(drv, "time", _SleepInterrupt(time, grab, exc=SystemExit("bailing out")))
@@ -2501,6 +2520,7 @@ def test_train_system_exit_in_the_poll_loop_also_stops_the_child(drv, tmp_path, 
         with pytest.raises(SystemExit):
             drv.train(c, drv.ph.PHASES["1a"], "tag", 10, None, False)
         assert live and live[0] is not None
+        assert child.ready()
         proc = live[0]
         deadline = time.time() + 3.0
         while proc.poll() is None and time.time() < deadline:

@@ -20,6 +20,7 @@ from parkour_tasks.crab_hex_forward_task.mdp.crab_hex_clock_reward import (
     clock_command_speed,
     park_clock_phase,
 )
+from parkour_tasks.crab_hex_forward_task.mdp.duty_actuator import build_duty_actuator
 from parkour_tasks.crab_hex_forward_task.mdp.fault_inject import get_injector
 from parkour_tasks.crab_hex_forward_task.mdp.hip_pin_dr import build_hip_pin_dr
 from parkour_tasks.crab_hex_forward_task.mdp.rod_speed_dr import build_rod_speed_dr
@@ -232,6 +233,10 @@ class CrabHexDelayedJointPositionAction(DelayedJointPositionAction):
         self._stress_push = build_stress_push(
             cfg, self.num_envs, env.step_dt, self.device, getattr(env.cfg, "seed", None)
         )
+        # NOTE(P6a2 PR B, 2026-12-18): the duty action mode (mdp/duty_actuator.py, ``KRABBY_ACTION_MODE=duty``), DEFAULT
+        # OFF -- None unless the action-mode knob wrote ``actions.joint_pos.duty_actuator``. Each channel is then the
+        # motor's duty: the motor law replaces the rod slew step and the cam's velocity slew (``if duty is not None``).
+        self._duty = build_duty_actuator(cfg, self, env, linkage)
         # NOTE(fault-injection sweep, 2026-11-15): ONE mid-episode fault (mdp/fault_inject.py), DEFAULT OFF -- None
         # unless the omni fault knobs wrote ``env.cfg.fault_inject``. Built here (the action manager is constructed
         # before the observation manager) and shared with the observation and depth terms via the env.
@@ -295,6 +300,10 @@ class CrabHexDelayedJointPositionAction(DelayedJointPositionAction):
         staged = self.rsi_clock_staged[env_ids]
         self.clock_phase[env_ids] = torch.where(torch.isfinite(staged), staged, fresh)
         self.rsi_clock_staged[env_ids] = float("nan")
+        # Duty mode (default off): redraw the reset envs' motors, clear their boards, put their cams on the long arc.
+        duty = getattr(self, "_duty", None)
+        if duty is not None:
+            duty.reset(self, env_ids)
         # Fault injection (default off): clear the reset envs' fault state, restore A2 gains, count waves / disarm.
         fault = getattr(self, "_fault", None)
         if fault is not None:
@@ -452,6 +461,10 @@ class CrabHexDelayedJointPositionAction(DelayedJointPositionAction):
         if rod_speed_scale is not None:
             max_step_h = max_step_h * rod_speed_scale
         dlam_h = (lam_h_cmd - self._hip_rod_len).clamp(-max_step_h, max_step_h)
+        duty = getattr(self, "_duty", None)
+        if duty is not None:
+            # Duty mode (default off): the motor law's step (duty, rod load, firmware) replaces the slew.
+            dlam_h = duty.rod_dlam(self, "hip", theta_h_live, theta_k_live, knee_mount, dt)
         if slop is not None:
             # Leg slop (default off): dead zone + breakaway on the slew (no-op unless DEADZONE / BREAKAWAY are armed).
             dlam_h = slop.rod_gate("hip", lam_h_cmd, self._hip_rod_len, dlam_h, max_step_h, dt)
@@ -496,6 +509,8 @@ class CrabHexDelayedJointPositionAction(DelayedJointPositionAction):
         if rod_speed_scale is not None:
             max_step_k = max_step_k * rod_speed_scale
         dlam_k = (lam_k_cmd - self._knee_rod_len).clamp(-max_step_k, max_step_k)
+        if duty is not None:
+            dlam_k = duty.rod_dlam(self, "knee", theta_h_live, theta_k_live, knee_mount, dt)
         if slop is not None:
             dlam_k = slop.rod_gate("knee", lam_k_cmd, self._knee_rod_len, dlam_k, max_step_k, dt)
         if fault is not None:
@@ -528,6 +543,10 @@ class CrabHexDelayedJointPositionAction(DelayedJointPositionAction):
         # stiffness=0, so the position term contributes no torque), then velocity targets on
         # the 6 cam columns — processed = raw * scale + 0 offset = rad/s.
         super().apply_actions()
+        duty = getattr(self, "_duty", None)
+        if duty is not None:
+            # Duty mode (default off): this substep's SET_DUTY arrivals (each env's drawn command delay).
+            duty.begin_substep(self)
         if self._pitch_action_cols:
             self._apply_pitch_linkage()
         if self._cam_action_cols:
@@ -544,6 +563,9 @@ class CrabHexDelayedJointPositionAction(DelayedJointPositionAction):
                 # Fault injection (default off): B4 keeps the last cam command, B6 commands 0.
                 cam_cmd = fault.cam_cmd(self, cam_cmd)
             self._cam_vel_applied += (cam_cmd - self._cam_vel_applied).clamp(-max_step, max_step)
+            if duty is not None:
+                # Duty mode (default off): the yaw law's shaft speed replaces the slewed velocity command.
+                self._cam_vel_applied[:] = duty.cam_velocity(self, self._env.physics_dt)
             if fault is not None:
                 # A4: the stuck cam's target velocity is 0.
                 fault.cam_applied(self)
@@ -634,6 +656,10 @@ class CrabHexDelayedJointPositionAction(DelayedJointPositionAction):
                 vel_w = self._asset.data.root_vel_w[ids].clone()
                 vel_w[:, :2] += dvel.to(vel_w.dtype)
                 self._asset.write_root_velocity_to_sim(vel_w, env_ids=ids)
+        duty = getattr(self, "_duty", None)
+        if duty is not None:
+            # Duty mode (default off): this step's duty (the newest clipped action, capped), sent after its delay.
+            duty.on_actions(self)
 
 
 @configclass
