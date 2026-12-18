@@ -21,6 +21,7 @@ import threading
 import time
 from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any, Iterator
 
 import pytest
@@ -390,6 +391,44 @@ def test_a_pot_reading_0_ends_the_stroke(tmp_path):
         assert "POT_STUCK" in end["reason"] or "faulted" in end["reason"]
 
 
+def test_a_plus_leg_that_reads_pot_0_without_moving_confirms_no_end():
+    """No rig (its POT_STUCK latch can win the race): a stub board whose joint never moves, at a
+    stop's current, and whose pot reads 0 on the + leg's first reading."""
+    class Reply:
+        ok, result_name = True, "OK"
+
+        def __init__(self, value):
+            self.value = value
+
+    class Ctx:
+        boards = (1,)
+        calibration = SimpleNamespace(joints={(1, 1): SimpleNamespace(record={"type": "sla08"})}, doc={"types": {}})
+
+        def config(self, leg, op, page=0, field=0, value=0):
+            return value
+
+        def reply(self, handle):
+            return Reply(handle)
+
+        def vref_ready(self, leg, joint):
+            return True
+
+    routine = Stroke({"mode": "stroke", "leg": 1, "joint": 1, "vref_mv": 500, "duty": 0.5})
+    routine.bind(Ctx())
+    now, duty = 0.0, 0.0
+    for _ in range(1000):
+        joint = {"pot": 0 if duty > 0 else 600, "current_ma": 900.0 if duty else 0.0}
+        grid = routine.tick(now, now, {"boards": [{"leg_id": 1, "joints": [joint, {}, {}]}]})
+        if grid is None:
+            break
+        duty, now = grid[0][0], now + 0.02
+    result = routine.result()
+    assert result["low_end"] is None and result["ends"] == 0, "no - end confirmed"
+    assert not result["ok"] and result["reason"] == "+ leg: pot reads 0"
+    minus, plus = result["legs"]
+    assert minus["at_start"] and plus["outcome"] == "pot reads 0" and not plus["left_start"]
+
+
 # --- to a count, and to the - end -------------------------------------------------------------
 
 
@@ -449,9 +488,9 @@ def test_stop_from_the_tool_mid_stroke_at_p1s_dose(tmp_path, capsys):
 def test_seek_on_a_yh8(tmp_path, capsys):
     joint, _type, params, span, vref = PATHS["hall"]
     with hal(tmp_path) as b:
+        code_before = dac(b, joint)  # before any stroke: right after one, STATUS may still show its VREF
         assert stroke(b, joint, vref, 0.5) == 0
         ref_run = last(b)["run"]
-        code_before = dac(b, joint)
         assert seek(b, joint, ref_run) == 0
         end = last(b)
         out = capsys.readouterr().out
@@ -729,7 +768,7 @@ def test_a_stroke_from_the_minus_end_is_no_speed_reference(tmp_path, capsys):
 
 
 @pytest.mark.parametrize("rule, unit, duty, failing", [
-    ("speed", replace(SLA08, vmax_stroke_s=FAST * 1.3), 0.5, ["speed -", "speed +"]),
+    ("speed", replace(SLA08, vmax_stroke_s=FAST * 0.5), 0.5, ["speed -", "speed +"]),  # -50%: clear of tick jitter
     ("end class", replace(SLA08, high_end="mechanical"), 0.5, ["end classes"]),
     ("dose", SLA08, 0.6, ["speed: not comparable"]),
 ])
