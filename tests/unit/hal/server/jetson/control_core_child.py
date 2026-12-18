@@ -284,4 +284,7 @@ else:
         out = open(CAP_PATH, "w", buffering=1)
         capture = Capture(rig, out=out)
         threading.Thread(target=driver, args=(rig,), name="cc-driver", daemon=True).start()
-        main_model.main()
+        try:
+            main_model.main()
+        finally:
+            capture.stop()  # its file is written from a thread of its own: drain it before exit
