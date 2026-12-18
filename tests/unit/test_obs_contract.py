@@ -344,6 +344,19 @@ def test_a_starved_board_stops_the_episode_exactly_when_its_newest_frame_passes_
     assert not bool(s.stops()[0])
 
 
+def test_before_the_first_reset_the_term_is_finite():
+    """The observation manager calls the term once while it builds, before any reset (Isaac's first smoke: an all-zero
+    calibration divided by zero, and the NaN became an out-of-range index on the GPU)."""
+    s = co.ContractSampler(C, 3, "cpu", 1, _Linkage, DT, STEP, {"hip": SIM_ORDER, "knee": SIM_ORDER, "yaw": SIM_ORDER})
+    obs = s.observe(torch.zeros(3, 3))
+    assert obs.shape == (3, co.obs_dim(C)) and bool(torch.isfinite(obs).all())
+    table = C["maps"]["hip"]
+    y = torch.tensor(table["y"], dtype=torch.float64)
+    got = co.interp_map(torch.tensor([float("nan"), 0.30, 0.70]), table, y)
+    assert got.tolist() == pytest.approx([table["y"][0], table["y"][0], table["y"][-1]])
+    assert oc.interp_map(np.array([np.nan]), table).tolist() == pytest.approx([table["y"][0]])
+
+
 def test_the_reset_primes_a_running_bus():
     s, term = _sampler(n=5)
     lt = s.latest()

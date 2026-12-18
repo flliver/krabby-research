@@ -64,7 +64,8 @@ def interp_map(x, table: dict) -> np.ndarray:
     x0, x1, n = float(table["x0"]), float(table["x1"]), int(table["n"])
     y = np.asarray(table["y"], dtype=np.float64)
     dx = (x1 - x0) / (n - 1)
-    s = (np.clip(np.asarray(x, dtype=np.float64), x0, x1) - x0) / dx
+    # a NaN reading (a stop) must not become an index: it reads the map's first point
+    s = (np.clip(np.nan_to_num(np.asarray(x, dtype=np.float64), nan=x0), x0, x1) - x0) / dx
     i = np.clip(np.floor(s), 0, n - 2).astype(np.int64)
     w = s - i
     return y[i] * (1.0 - w) + y[i + 1] * w

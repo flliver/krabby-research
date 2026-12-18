@@ -120,7 +120,8 @@ def interp_map(x: torch.Tensor, table: dict, y: torch.Tensor) -> torch.Tensor:
     """``obs_contract.interp_map``: linear on the uniform grid, clamped to its ends (``y`` the table's values)."""
     x0, x1, n = float(table["x0"]), float(table["x1"]), int(table["n"])
     dx = (x1 - x0) / (n - 1)
-    s = (x.clamp(x0, x1) - x0) / dx
+    # a NaN reading (a stop) must not become an index: it reads the map's first point
+    s = (torch.nan_to_num(x, nan=x0).clamp(x0, x1) - x0) / dx
     i = torch.floor(s).clamp(0, n - 2).to(torch.long)
     w = s - i.to(s.dtype)
     return y[i] * (1.0 - w) + y[i + 1] * w
@@ -346,6 +347,13 @@ class ContractSampler:
         self.imu_mount_true = torch.eye(3, dtype=d64, device=device).expand(N, 2, 3, 3).clone()
         # the calibration view the builder converts with
         self.cal = {(typ, key): z.clone() for typ in TYPES for key in contract["calibration_fields"][typ]}
+        # nominal until the first reset draws the robot: the observation manager calls the term once at build time
+        for typ in TYPES:
+            for key, value in self.nom[typ].items():
+                if (typ, key) in self.cal:
+                    self.cal[(typ, key)][:] = float(value)
+        for typ in ("hip", "knee"):
+            self.cal[(typ, "stall_ma")][:] = 1.0
         nom_mount = torch.stack([torch.tensor(self.nom["imu"][s]["mount_rpy_rad"], dtype=d64) for s in IMU_SLOTS])
         self.mount_cal = rpy_matrix(nom_mount).to(device).expand(N, 2, 3, 3).clone()
         # sensor state

@@ -244,6 +244,13 @@ def test_each_stop(case, reason):
     assert _reasons(sdk) == [reason]
 
 
+def test_a_missing_reading_is_a_stop_not_an_exception():
+    sdk = _healthy()
+    del sdk.telemetry[2]["J2_POT"]                                          # the pot's signal missing: null in the state
+    del sdk.telemetry[5]["J3_HALL"]
+    assert _reasons(sdk) == ["pot_invalid:2", "board_stale:5"]
+
+
 def test_the_edges_of_the_stops_are_inputs():
     sdk = _healthy()
     sdk.board(4, age=0.149)
