@@ -473,6 +473,7 @@ def test_table_test_refuses_the_mass_knob(monkeypatch, tmp_path):
     monkeypatch.delenv("KRABBY_DR_MASS")
     assert not any("DR-off" in r for r in sht.pre_kit_reasons(o, []))
     env = {k: v for k, v in os.environ.items() if not k.startswith(("KRABBY_", "SH_", "SN_"))}
+    env["SH_PY"] = sys.executable  # the dry run needs no Isaac; CI has no desktop Isaac venv (P6a1, 12-18)
     sh = SCRIPTS / "sh_table_test.sh"
     r = subprocess.run(["bash", str(sh), "--dry-run", "--smoke"], capture_output=True, text=True, timeout=60,
                        env={**env, "KRABBY_DR_MASS": "-31.3:0", "SH_TABLE_OUT": str(tmp_path / "t")})
