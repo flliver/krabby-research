@@ -305,6 +305,11 @@ class CrabHexDelayedJointPositionAction(DelayedJointPositionAction):
         staged = self.rsi_clock_staged[env_ids]
         self.clock_phase[env_ids] = torch.where(torch.isfinite(staged), staged, fresh)
         self.rsi_clock_staged[env_ids] = float("nan")
+        # Hip pins (default off): redraw the reset envs' pins and rod windows from their own CPU generator. Before the
+        # duty mode's and the contract's resets (P6a2 PR D): the contract reads the new pins into its calibration view.
+        hip_pin_dr = getattr(self, "_hip_pin_dr", None)
+        if hip_pin_dr is not None:
+            hip_pin_dr.reset(env_ids)
         # Duty mode (default off): redraw the reset envs' motors, clear their boards, put their cams on the long arc.
         duty = getattr(self, "_duty", None)
         if duty is not None:
@@ -322,10 +327,6 @@ class CrabHexDelayedJointPositionAction(DelayedJointPositionAction):
         slop = getattr(self, "_slop", None)
         if slop is not None:
             slop.reset(self, env_ids)
-        # Hip pins (default off): redraw the reset envs' pins and rod windows from their own CPU generator.
-        hip_pin_dr = getattr(self, "_hip_pin_dr", None)
-        if hip_pin_dr is not None:
-            hip_pin_dr.reset(env_ids)
 
     def _cam_raw_bounds(self, env_ids, like: torch.Tensor):
         """``(scale, lo, hi)`` shaped like ``like`` (``(k, n_cam)``) for the cam columns of

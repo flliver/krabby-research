@@ -15,13 +15,15 @@ variable                           effect
                                    :data:`HALF_WIDTH_MAX`)
 =================================  ===============================================================================
 
-The default widths (PROVISIONAL: P6b sets the bands) are wide on purpose -- the SLA08's mount was never measured on the
-robot, and the pins come from the 2026-08-20 CAD estimate:
+The default widths (PROVISIONAL: P6b sets the bands) are wide on purpose -- the pins come from the 2026-08-20 CAD
+estimate, and the one mount measured on the robot (P6a2 step 5a, 12-18, front-right leg) sits off them:
 
-* body pin u +-1.0 in: the plate hole is on the CAD mid-line; 1 in covers a bracket off the line and the plate's lean;
+* body pin u +-1.25 in (P6a2 PR D; PR A's 1.0 in): the plate hole is on the CAD mid-line; the measured body pin is
+  1.06 in inboard of it (CAD hole 0.54 in), so the band covers it (Nick 12-18: "leave it and just make sure the
+  randomization range covers it"; ``hip_pin_dr.MEASURED_MOUNT_2026_12_18``);
 * body pin d +-1.5 in: the model's 21.0 in above the femur pivot is the CAD hole (20.25 in) plus the clevis, and the
   measured plate looks ~1.7 in shorter than the CAD's (``crab_hex_dimensions.HW_HIP_PLATE_BOTTOM_ABOVE_BELLY_IN``), so the
-  hole may sit up to ~1.6 in lower;
+  hole may sit up to ~1.6 in lower; the measured body pin is 0.38 in lower (inside);
 * femur pin radius +-0.5 in (~10 % of 4.74 in): the as-built knee lever came out 1.76 in off its CAD hole (3.0 vs
   4.76 in), so a CAD pin radius is not trusted to a few percent;
 * femur pin phase +-5 deg: the measured leg's own fit put its hip pin 3.2 deg off the femur axis.
@@ -29,9 +31,9 @@ robot, and the pins come from the 2026-08-20 CAD estimate:
 At the corners of these widths the hip map stays on its monotone branch at both USD stops (>= 3 deg from dead centre) and
 the rod window stays >= 120 mm: ``hip_pin_dr`` checks that at build and refuses a width that breaks it.
 
-What they cost (2026-12-18, 4096 draws): the policy's nominal command for a mid-stroke rod (550 mm) lands the drawn hip
-p50 9 deg, p95 20 deg, max 29 deg off (d alone: p95 18 deg; u 3, r 1.5, phase 5), and a robot's six hips spread p50 29
-deg. Most of d is a constant angle offset that a hip calibration at a known pose would remove; whether the draw models
+What they cost (2026-12-18, 4096 draws at PR A's u +-1.0 in; u alone is the smallest part): the policy's nominal
+command for a mid-stroke rod (550 mm) lands the drawn hip p50 9 deg, p95 20 deg, max 29 deg off (d alone: p95 18 deg;
+u 3, r 1.5, phase 5), and a robot's six hips spread p50 29 deg. Most of d is a constant angle offset that a hip calibration at a known pose would remove; whether the draw models
 the robot before or after that calibration is P6b's call.
 
 Only plant ``A15+B_hw1124_sla08`` takes the draw (the action term refuses any other leg geometry). Any OTHER
@@ -57,7 +59,7 @@ HIP_PIN_DR_ATTR = "hip_pin_dr"
 #: Spec keys, in the knob's ``U:D:R:P`` order (``hip_pin_dr.SPEC_KEYS``).
 SPEC_KEYS = ("u_in", "d_in", "r_in", "phase_deg")
 #: Provisional default half-widths (see the module docstring for why each is this wide).
-DEFAULT_HALF_WIDTHS = {"u_in": 1.0, "d_in": 1.5, "r_in": 0.5, "phase_deg": 5.0}
+DEFAULT_HALF_WIDTHS = {"u_in": 1.25, "d_in": 1.5, "r_in": 0.5, "phase_deg": 5.0}
 #: Typo-guard ceilings per key (the geometry check in ``hip_pin_dr`` is the real limit).
 HALF_WIDTH_MAX = {"u_in": 4.0, "d_in": 4.0, "r_in": 2.0, "phase_deg": 20.0}
 DEFAULT_SPELLINGS = ("1", "default")

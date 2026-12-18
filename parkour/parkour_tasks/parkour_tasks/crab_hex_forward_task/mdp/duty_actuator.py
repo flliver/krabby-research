@@ -518,18 +518,24 @@ def _signed(magnitude: torch.Tensor, plus: torch.Tensor, minus: torch.Tensor) ->
     return sign * magnitude.clamp_min(1e-4)
 
 
-def rod_forces(linkage, theta_h, theta_k, tau_h, tau_k, mount=None):
+def rod_forces(linkage, theta_h, theta_k, tau_h, tau_k, mount=None, hip_pins=None):
     """Torch twin of ``sh_kin.rod_forces``: the hip and knee rod forces (N, + = the rod pushes / extends) that hold the
     joint torques ``tau_h`` / ``tau_k`` (N.m, the actuator's torque on the joint, left-leg convention for the knee) at
     ``theta_h`` / ``theta_k`` (rad, left convention), through ``linkage`` (``crab_hex_linkage``, the active plant):
     ``tau_k = f_k dLk/dtheta_k`` and ``tau_h = f_h dLh/dtheta_h + f_k dLk/dtheta_h``.
 
     The moment arms are the linkage's own (``hip_moment_arm`` / ``knee_moment_arm``, magnitudes) with the sign of a
-    central difference of its length maps; ``knee_hip_coupling`` is signed (0 on the femur mount)."""
+    central difference of its length maps; ``knee_hip_coupling`` is signed (0 on the femur mount). ``hip_pins``
+    (``crab_hex_linkage.HipPins``; None = the plant's nominal pins, the unchanged path): a drawn hip linkage (P6a2 PR D,
+    the pin draws in duty mode), whose lever the hip force is read through."""
     mount = linkage.DEFAULT_KNEE_MOUNT if mount is None else mount
     h = 1e-4
-    a_h = _signed(linkage.hip_moment_arm(theta_h),
-                  linkage.hip_actuator_length(theta_h + h), linkage.hip_actuator_length(theta_h - h))
+    if hip_pins is None:
+        a_h = _signed(linkage.hip_moment_arm(theta_h),
+                      linkage.hip_actuator_length(theta_h + h), linkage.hip_actuator_length(theta_h - h))
+    else:
+        a_h = _signed(linkage.hip_moment_arm(theta_h, pins=hip_pins), linkage.hip_actuator_length(theta_h + h, hip_pins),
+                      linkage.hip_actuator_length(theta_h - h, hip_pins))
     a_k = _signed(linkage.knee_moment_arm(theta_h, theta_k, mount=mount),
                   linkage.knee_actuator_length(theta_h, theta_k + h, mount=mount),
                   linkage.knee_actuator_length(theta_h, theta_k - h, mount=mount))
@@ -737,6 +743,11 @@ class DutyActuator:
             return out
         lk = self.linkage
         data = term._asset.data
+        # The hip pin draws (P6a2 PR D; None while off, the unchanged path): the hip's lever (its load and the damping
+        # term) and its rod window are the drawn robot's (``hip_pin_dr``: the window is 450-650 mm cut at the USD stops
+        # through the drawn pins).
+        pin_dr = getattr(term, "_hip_pin_dr", None)
+        pins = None if pin_dr is None else pin_dr.pins
         # Isaac's applied torque is the PD's explicit estimate at the state before the physics step; PhysX's implicit
         # drive applied k dt omega less (the position error at the step's end; omega the joint's speed now). Taken
         # out, a moving rod reads its load rather than load + (k / arm^2) dt v (about 190 N at 35 mm/s on the SLA08
@@ -744,7 +755,7 @@ class DutyActuator:
         torque = data.applied_torque - data.joint_stiffness * dt * data.joint_vel
         tau_h = torque[:, term._pitch_joint_ids]
         tau_k = torque[:, term._knee_joint_ids] * term._knee_sign
-        f_h, f_k = rod_forces(lk, theta_h_live, theta_k_live, tau_h, tau_k, knee_mount)
+        f_h, f_k = rod_forces(lk, theta_h_live, theta_k_live, tau_h, tau_k, knee_mount, hip_pins=pins)
         f_h = torch.nan_to_num(f_h, nan=0.0, posinf=0.0, neginf=0.0)
         f_k = torch.nan_to_num(f_k, nan=0.0, posinf=0.0, neginf=0.0)
         # The rod's speed reaches the joint PD as its velocity target (``omega = speed / arm``), so the next read load
@@ -752,11 +763,13 @@ class DutyActuator:
         # (DutyLaw.step's force_per_speed; review round 1, D1). The hip-knee cross terms (hip_plate mount only) stay
         # explicit.
         damping = data.joint_damping
-        c_h = damping[:, term._pitch_joint_ids] / lk.hip_moment_arm(theta_h_live).clamp_min(1e-4) ** 2
+        arm_h = lk.hip_moment_arm(theta_h_live) if pins is None else lk.hip_moment_arm(theta_h_live, pins=pins)
+        c_h = damping[:, term._pitch_joint_ids] / arm_h.clamp_min(1e-4) ** 2
         c_k = damping[:, term._knee_joint_ids] / lk.knee_moment_arm(theta_h_live, theta_k_live,
                                                                      mount=knee_mount).clamp_min(1e-4) ** 2
         out = []
-        for typ, rod, f, c, lo, hi in (("hip", term._hip_rod_len, f_h, c_h, lk.HIP_LEN_MIN_M, lk.HIP_LEN_MAX_M),
+        h_lo, h_hi = (lk.HIP_LEN_MIN_M, lk.HIP_LEN_MAX_M) if pin_dr is None else pin_dr.window
+        for typ, rod, f, c, lo, hi in (("hip", term._hip_rod_len, f_h, c_h, h_lo, h_hi),
                                        ("knee", term._knee_rod_len, f_k, c_k, lk.KNEE_LEN_MIN_M, lk.KNEE_LEN_MAX_M)):
             eps = 1e-6
             law = self.laws[typ]
@@ -792,8 +805,8 @@ def build_duty_actuator(action_cfg, term, env, linkage) -> DutyActuator | None:
     """A :class:`DutyActuator` for an action cfg carrying :data:`DUTY_ACTUATOR_ATTR`, else None (the position path:
     nothing is built). Refuses every knob that slews toward a position command or reshapes the slew or the cam
     command (they have no meaning on duty): the rod-speed DR, the stress rod-speed and cam scales, the rod low-pass,
-    leg slop's dead zone / breakaway gate, and fault injection. Also refuses the hip pin draws (``hip_pin_dr``): the
-    law reads the hip's rod window and lever at the plant's nominal pins."""
+    leg slop's dead zone / breakaway gate, and fault injection. The hip pin draws (``hip_pin_dr``) ride along (P6a2 PR
+    D): the law reads the drawn robot's hip lever and rod window (:meth:`DutyActuator.rod_dlam`)."""
     spec = getattr(action_cfg, DUTY_ACTUATOR_ATTR, None)
     if not spec:
         return None
@@ -816,9 +829,6 @@ def build_duty_actuator(action_cfg, term, env, linkage) -> DutyActuator | None:
         refused.append(f"slop_dr {gate} (the leg-slop slew gate; the duty law has its own breakaway)")
     if getattr(getattr(env, "cfg", None), "fault_inject", None) is not None:
         refused.append("fault_inject (the fault knobs act on the position slew)")
-    if getattr(action_cfg, "hip_pin_dr", None):
-        refused.append("hip_pin_dr (KRABBY_DR_HIP_PINS; the duty law reads the hip's rod window and lever at the "
-                       "nominal pins)")
     if refused:
         raise ValueError("KRABBY_ACTION_MODE=duty refuses " + "; ".join(refused))
     n_legs = len(term._pitch_joint_ids)

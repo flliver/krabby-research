@@ -14,9 +14,9 @@ variable                               effect
 
 Unset or blank writes nothing and prints nothing, so a knob-off config dump is byte-identical to one built before this
 module existed. Knobs the duty law makes meaningless (the rod-speed DR, the stress rod-speed and cam scales, the rod
-low-pass, leg slop's slew gate, fault injection), and the hip pin draws (``KRABBY_DR_HIP_PINS``; the law reads the hip
-at the nominal pins), are refused when the action term builds (``build_duty_actuator``),
-whatever order the knobs were applied in. Pure at module scope (no Isaac, no torch), path-loaded and re-exported by
+low-pass, leg slop's slew gate, fault injection) are refused when the action term builds (``build_duty_actuator``),
+whatever order the knobs were applied in. The hip pin draws (``KRABBY_DR_HIP_PINS``) ride along since P6a2 PR D: the
+law reads the drawn robot's hip lever and rod window. Pure at module scope (no Isaac, no torch), path-loaded and re-exported by
 ``omni_knobs.py``; the termination's Isaac imports are lazy.
 """
 

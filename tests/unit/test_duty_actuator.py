@@ -912,7 +912,6 @@ def test_armed_builds_with_the_env_seed_and_physics_dt():
     ({"lpf_hz": 4.0}, {}, "lpf_hz"),
     ({"slop_dr": {"deadzone_counts": [5, 10], "breakaway_s": None}}, {}, "slop_dr"),
     ({}, {"fault_inject": {"knob": "B1:5"}}, "fault_inject"),
-    ({"hip_pin_dr": {"u_in": 1.0, "d_in": 1.5, "r_in": 0.5, "phase_deg": 5.0}}, {}, "hip_pin_dr"),
 ])
 def test_build_refuses_the_position_slew_knobs(cfg_kw, env_kw, match):
     with pytest.raises(ValueError, match=match):
