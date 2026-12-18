@@ -90,6 +90,7 @@ CONFIG_SEND_WITHIN_S = 0.5  # a config request not sent this long after it could
 CONFIG_REPLY_WITHIN_S = 0.5  # no CONFIG_REPLY this long after the send: refused (A1)
 VREF_FIELD = ids.config_field_index(1, "current_vref_mv")
 MAX_FIELD_DEPTH = 16  # a command's fields nested deeper are refused (the log copy recurses)
+HISTORY_RUNS = 64  # routine ends kept for ``routine_results`` (P3a's record reads its strokes')
 MAX_RESULT_DEPTH = 8  # a routine's result and args are kept to this depth
 
 _STOP_SIGNALS = {int(signal.SIGTERM), int(signal.SIGINT)}
@@ -527,6 +528,9 @@ class BusOwner:
         self._current: _Cmd | None = None  # the command being processed, for _fatal
         self._runs = 0  # routine starts accepted
         self._last_routine: dict[str, Any] | None = None  # how the last routine ended
+        # The last HISTORY_RUNS routine ends, oldest first: a tuple replaced, never changed in
+        # place, so another thread reads it with one attribute read (``routine_results``).
+        self._history: tuple[dict[str, Any], ...] = ()
         self._publish_status(_now())
 
     # -- the API: any thread, never blocking --
@@ -999,6 +1003,9 @@ class BusOwner:
             grid = run.routine.tick(now, now - run.start, state)
             if grid is not None:
                 grid = self._routine_grid(grid, run, state)
+        except routines_mod.RoutineLatch as exc:  # a limit the routine watches: latched, not an error
+            self._end_routine(str(exc), latch=True, arrival=now)
+            return
         except Exception as exc:  # noqa: BLE001 - an error in the routine ends it, latched
             logger.exception("routine %s failed", run.routine.name)
             self._end_routine(f"error in routine: {exc!r}", latch=True, arrival=now)
@@ -1050,7 +1057,7 @@ class BusOwner:
             self._send(routines_mod.ZERO_GRID, ending=True)
             self._abandon_config(run, reason)
             result = self._note_end(run, reason, latched=False)
-            self._log.event("routine_end", name=name, reason=reason, latched=False, result=result)
+            self._log.event("routine_end", name=name, run=run.run if run else None, reason=reason, latched=False, result=result)
             self._set_mode("teleop", f"routine {name}: {reason}")
             self._arm_override()
 
@@ -1067,7 +1074,8 @@ class BusOwner:
         sent_at = _now()
         if routine_end is not None:
             result = self._note_end(routine_end[1], reason, latched=True)
-            self._log.event("routine_end", name=routine_end[0], reason=reason, latched=True, result=result, sync=True)
+            run_no = routine_end[1].run if routine_end[1] is not None else None
+            self._log.event("routine_end", name=routine_end[0], run=run_no, reason=reason, latched=True, result=result, sync=True)
         self._confirm.on_ours(sent_at, True, self._present_now(sent_at))
         self._teleop_pending = None
         self._teleop_streaming = False
@@ -1299,7 +1307,21 @@ class BusOwner:
             "result": result,
             "ended": _now(),
         }
+        self._history = (*self._history[-(HISTORY_RUNS - 1):], self._last_routine)
         return result
+
+    def routine_results(self, runs: Iterable[int] | None = None) -> list[dict[str, Any]]:
+        """Any thread: the kept routine ends (the last ``HISTORY_RUNS``), oldest first, or only
+        those whose run number is in *runs*; each as ``last_routine``, with ``ended_age_s``."""
+        history, now = self._history, _now()  # one attribute read; the records are never changed
+        wanted = None if runs is None else set(runs)
+        out = []
+        for record in history:
+            if wanted is None or record["run"] in wanted:
+                view = copy.deepcopy({k: v for k, v in record.items() if k != "ended"})
+                view["ended_age_s"] = now - record["ended"]
+                out.append(view)
+        return out
 
     def _last_routine_view(self, now: float, *, deep: bool = True) -> dict[str, Any] | None:
         """``last_routine`` with its age. The kept record is replaced, never changed in place, so

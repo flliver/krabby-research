@@ -407,6 +407,13 @@ class Commanders:
         if name == "calibration_void":
             self._calibration_void(owner_api, owner, msg, arrival, refuse, reply)
             return
+        if name == "calibration_record":
+            self._calibration_record(owner_api, owner, msg, arrival, refuse, reply)
+            return
+        if name == "routine_results":
+            results = owner_api.routine_results(msg["runs"])
+            reply(msgs.ack(cmd_id, name, True, data={"results": results}))
+            return
         if name == "stop":
             future = owner_api.stop(owner, arrival=arrival)
         elif name == "release":
@@ -448,22 +455,48 @@ class Commanders:
     def _calibration_void(
         self, owner_api: Any, owner: str, msg: dict[str, Any], arrival: float, refuse: Callable[[str], None], reply: Reply
     ) -> None:
-        cmd_id, name = msg.get("id"), msg.get("name")
-        store = owner_api.calibration
         key = calibration_file.joint_key(msg["leg"], msg["joint"])
-        loaded = store.current
+        loaded = owner_api.calibration.current
         if (msg["leg"], msg["joint"]) not in loaded.calibration.joints:
             refuse(f"joint {key} has no record (the file is {loaded.state})")
             return
+        self._calibration_write(
+            owner_api, owner, msg, arrival, refuse, reply, calibration_file.Change("joints", key, None), f"void {key}"
+        )
+
+    def _calibration_record(
+        self, owner_api: Any, owner: str, msg: dict[str, Any], arrival: float, refuse: Callable[[str], None], reply: Reply
+    ) -> None:
+        """P3a A8's ``record``: one ``types`` or ``units`` record, sent after the operator's yes."""
+        section, key = msg["section"], msg["key"]
+        record = {k: v for k, v in msg["record"].items() if k not in calibration_file.PROVENANCE}
+        about = f"record {section}.{key}"
+        self._calibration_write(
+            owner_api, owner, msg, arrival, refuse, reply, calibration_file.Change(section, key, record), about
+        )
+
+    def _calibration_write(
+        self,
+        owner_api: Any,
+        owner: str,
+        msg: dict[str, Any],
+        arrival: float,
+        refuse: Callable[[str], None],
+        reply: Reply,
+        change: Any,
+        about: str,
+    ) -> None:
+        """Propose *change* and confirm it (the commander's command is the confirm); acked once
+        the store's writer thread has written it, or refused."""
+        cmd_id, name = msg.get("id"), msg.get("name")
+        store = owner_api.calibration
         try:
-            proposal = store.propose(
-                [calibration_file.Change("joints", key, None)], what=f"void {key}", source=owner
-            )
+            proposal = store.propose([change], what=about, source=owner)
             future = store.confirm(proposal)
         except (RuntimeError, ValueError) as exc:
-            refuse(f"can't void {key}: {exc}")
+            refuse(f"can't {about}: {exc}")
             return
-        self._event("calibration_write", what="confirmed", proposal=proposal, about=f"void {key}", source=owner, arrival=arrival)
+        self._event("calibration_write", what="confirmed", proposal=proposal, about=about, source=owner, arrival=arrival)
 
         def written(done) -> None:
             try:

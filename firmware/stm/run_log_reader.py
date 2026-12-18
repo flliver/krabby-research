@@ -9,8 +9,13 @@ out of order).
     python -m firmware.stm.run_log_reader <dir> summary
     python -m firmware.stm.run_log_reader <dir> frames [--decode] [--since S] [--until S]
     python -m firmware.stm.run_log_reader <dir> events [--since S] [--until S]
+    python -m firmware.stm.run_log_reader <dir> stroke [--run N]
 
-``--since``/``--until`` are seconds on the log's monotonic clock.
+``--since``/``--until`` are seconds on the log's monotonic clock. ``stroke`` (P3a A7) reads each
+``stroke`` routine's legs back from the frames (every one, or run ``--run N``'s): per leg, its
+count at each end from the board's TELEMETRY, its end current from STATUS (the median over the
+leg's last 0.3 s), the end class that current gives against the threshold the routine printed,
+and the largest duty sent to the joint; and whether they agree with what the routine reported.
 """
 
 from __future__ import annotations
@@ -229,10 +234,121 @@ def summary(run: Run) -> dict[str, Any]:
     }
 
 
+STROKE_STALL_S = 0.3  # routines.STALL_S: an end's current is read over the leg's last 0.3 s
+STROKE_COUNT = {"pot": "POT", "hall": "HALL"}
+
+
+def _median(values: list[float]) -> float | None:
+    ordered = sorted(values)
+    if not ordered:
+        return None
+    mid = len(ordered) // 2
+    return float(ordered[mid]) if len(ordered) % 2 else (ordered[mid - 1] + ordered[mid]) / 2.0
+
+
+def stroke_legs(result: dict[str, Any]) -> list[tuple[dict[str, Any], float | None, Any]]:
+    """``(leg, threshold_ma, seek step VREF or None)`` for each leg of a stroke routine's result."""
+    if result.get("mode") == "seek":
+        return [
+            (leg, step.get("threshold_ma"), step.get("vref_mv"))
+            for step in result.get("steps") or []
+            for leg in step.get("legs") or []
+        ]
+    return [(leg, result.get("threshold_ma"), None) for leg in result.get("legs") or []]
+
+
+def stroke_trace(run: Run, leg_id: int, joint_id: int, feedback: str, leg: dict[str, Any], threshold: float | None) -> dict[str, Any]:
+    """One stroke leg read back from the frames between its ``t0`` and ``t1``."""
+    t0, t1 = float(leg["t0"]), float(leg["t1"])
+    counts, currents, duties = [], [], []
+    count_key, current_key, duty_key = f"J{joint_id}_{STROKE_COUNT[feedback]}", f"J{joint_id}_CURRENT_MA", f"L{leg_id}_J{joint_id}"
+    for row in run.frames(decode_rows=True, since=t0, until=t1):
+        if row.is_error or row.fields is None:
+            continue
+        if row.direction == "rx" and ids.telemetry_leg_id_from_frame(row.can_id) == leg_id and count_key in row.fields:
+            counts.append((row.mono, int(row.fields[count_key])))
+        elif row.direction == "rx" and ids.status_leg_id_from_frame(row.can_id) == leg_id and current_key in row.fields:
+            currents.append((row.mono, float(row.fields[current_key])))
+        elif row.direction == "tx" and row.can_id == ids.CAN_ID_SET_DUTY and duty_key in row.fields:
+            duties.append(float(row.fields[duty_key]))
+    end_ma = _median([i for t, i in currents if t >= t1 - STROKE_STALL_S])
+    end_class = None
+    if end_ma is not None and threshold is not None:
+        end_class = "switch" if end_ma <= threshold else "mechanical"
+    out = {
+        "sign": leg.get("sign"),
+        "t0": t0,
+        "t1": t1,
+        "telemetry": len(counts),
+        "status": len(currents),
+        "start": counts[0][1] if counts else None,
+        "end": counts[-1][1] if counts else None,
+        "end_ma": None if end_ma is None else round(end_ma, 1),
+        "end_class": end_class,
+        "max_duty_sent": max((abs(d) for d in duties), default=None),
+        "routine": {k: leg.get(k) for k in ("outcome", "start", "end", "end_class", "stall_class", "end_ma")},
+    }
+    routine_class = leg.get("end_class") or leg.get("stall_class")
+    out["agrees"] = out["end"] == leg.get("end") and (routine_class is None or end_class == routine_class)
+    return out
+
+
+def stroke_summary(run: Run, run_no: int | None = None) -> list[dict[str, Any]]:
+    """Every ``stroke`` routine end in the log (or only run *run_no*), its legs read back."""
+    out = []
+    for event in run.events():
+        if event.get("kind") != "routine_end" or event.get("name") != "stroke":
+            continue
+        if run_no is not None and event.get("run") != run_no:
+            continue
+        result = event.get("result") or {}
+        joint = str(result.get("joint") or "")
+        if "." not in joint or result.get("feedback") not in STROKE_COUNT:
+            continue
+        leg_id, joint_id = (int(v) for v in joint.split("."))
+        legs = []
+        for leg, threshold, vref in stroke_legs(result):
+            if leg.get("t0") is None or leg.get("t1") is None:
+                continue
+            trace = stroke_trace(run, leg_id, joint_id, result["feedback"], leg, threshold)
+            trace["threshold_ma"] = threshold
+            if vref is not None:
+                trace["vref_mv"] = vref
+            legs.append(trace)
+        out.append({
+            "run": event.get("run"), "joint": joint, "mode": result.get("mode"), "type": result.get("type"),
+            "feedback": result.get("feedback"), "reason": event.get("reason"), "latched": event.get("latched"),
+            "result": result.get("reason"), "legs": legs,
+        })
+    return out
+
+
+def stroke_lines(strokes: list[dict[str, Any]]) -> list[str]:
+    lines = []
+    for stroke in strokes:
+        lines.append(
+            f"run {stroke['run']}: stroke {stroke['joint']} ({stroke['type']}, {stroke['feedback']}) {stroke['mode']}, "
+            f"ended: {stroke['reason']}{' (latched)' if stroke['latched'] else ''}; {stroke['result']}"
+        )
+        for leg in stroke["legs"]:
+            step = f"{leg['vref_mv']} mV " if "vref_mv" in leg else ""
+            side = "-" if (leg["sign"] or 0) < 0 else "+"
+            routine = leg["routine"]
+            lines.append(
+                f"  {step}{side} leg {leg['t0']:.3f}-{leg['t1']:.3f}: count {leg['start']} -> {leg['end']}, "
+                f"end current {leg['end_ma']} mA (threshold {leg['threshold_ma']}) = {leg['end_class']}; "
+                f"routine: {routine['outcome']}, {routine['start']} -> {routine['end']}, "
+                f"{routine['end_class'] or routine['stall_class']}; max duty sent {leg['max_duty_sent']}; "
+                f"{leg['telemetry']} TELEMETRY, {leg['status']} STATUS; {'agrees' if leg['agrees'] else 'DIFFERS'}"
+            )
+    return lines
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m firmware.stm.run_log_reader", description=__doc__.splitlines()[0])
     parser.add_argument("dir", type=Path)
-    parser.add_argument("what", choices=("summary", "frames", "events"))
+    parser.add_argument("what", choices=("summary", "frames", "events", "stroke"))
+    parser.add_argument("--run", type=int, default=None, help="stroke: only this routine run")
     parser.add_argument("--decode", action="store_true", help="decode frames with the DBC")
     parser.add_argument("--since", type=float, default=None)
     parser.add_argument("--until", type=float, default=None)
@@ -241,6 +357,12 @@ def main(argv: list[str] | None = None) -> int:
     out = sys.stdout
     if args.what == "summary":
         out.write(json.dumps(summary(run), indent=2, default=repr) + "\n")
+    elif args.what == "stroke":
+        strokes = stroke_summary(run, args.run)
+        if not strokes:
+            print("no stroke routine ended in this log" + (f" as run {args.run}" if args.run is not None else ""), file=sys.stderr)
+            return 1
+        out.write("\n".join(stroke_lines(strokes)) + "\n")
     elif args.what == "events":
         for event in run.events():
             mono = event.get("mono", 0.0)

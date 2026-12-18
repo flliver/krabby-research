@@ -78,6 +78,9 @@ def apply_command(rig: Any, request: dict[str, Any]) -> dict[str, Any]:
         )
         x = request.get("x")
         rig.set_joint(int(node), motor, params, None if x is None else float(x))
+    elif cmd == "jam":
+        x = request.get("x")
+        rig.jam(int(node), motor, None if x is None else float(x))
     elif cmd == "dead_bus":
         rig.kill_bus(str(request["bus"]), on)
     elif cmd == "delay":
@@ -232,6 +235,8 @@ def _inject_request(args: argparse.Namespace) -> dict[str, Any]:
             "cmd": "joint", "node": args.node, "joint": args.joint, "preset": args.preset, "x": args.x,
             "drive_sign": args.drive_sign, "pot_sign": args.pot_sign, "hall_sign": args.hall_sign,
         }
+    if what == "jam":
+        return {"cmd": "jam", "node": args.node, "joint": args.joint, "x": None if args.off else args.x}
     if what == "dead-bus":
         return {"cmd": "dead_bus", "bus": args.bus, "on": on}
     if what == "delay":
@@ -291,6 +296,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--x", type=float, default=None, help="where on the stroke, 0..1 (default: where it is)")
     for sign in ("drive-sign", "pot-sign", "hall-sign"):
         p.add_argument(f"--{sign}", type=int, choices=(1, -1), default=None)
+    p = what.add_parser("jam", help="jam a joint mid-stroke: it can't pass X, and draws the VREF limit there (P3a A7)")
+    p.add_argument("--node", type=int, required=True)
+    p.add_argument("--joint", type=int, choices=(1, 2, 3), required=True)
+    p.add_argument("--x", type=float, default=None, help="where on the stroke, 0 < X < 1")
+    p.add_argument("--off", action="store_true", help="clear the jam")
     p = what.add_parser("dead-bus")
     p.add_argument("--bus", required=True)
     p.add_argument("--off", action="store_true")
