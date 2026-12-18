@@ -118,6 +118,8 @@ class JointModelParams:
       VREF limit. Driving away from an end is free running again.
     - ``drive_sign``: -1 for a motor wired so + duty retracts. ``pot_sign`` / ``hall_sign``: -1
       for a sensor that falls as the joint extends (M2's hall count is negated in board pins).
+    - ``pot_zero_below``: a dead zone at the pot's 0 rail. It reads 0 while the joint is within this
+      share of the stroke of that end (the bench SLA08's reads 0 over the rod's last few mm).
     """
 
     deadband: float = 0.05
@@ -135,8 +137,11 @@ class JointModelParams:
     drive_sign: int = 1
     pot_sign: int = 1
     hall_sign: int = 1
+    pot_zero_below: float = 0.0
 
     def __post_init__(self) -> None:
+        if not 0.0 <= self.pot_zero_below < 1.0:
+            raise ValueError(f"pot_zero_below must be in [0, 1), got {self.pot_zero_below!r}")
         for name in ("low_end", "high_end"):
             if getattr(self, name) not in END_KINDS:
                 raise ValueError(f"{name} must be one of {END_KINDS}, got {getattr(self, name)!r}")
@@ -145,12 +150,19 @@ class JointModelParams:
                 raise ValueError(f"{name} must be 1 or -1, got {getattr(self, name)!r}")
 
 
-# Rig stand-ins for the bench's two actuator types (not measurements): an SLA08 read on its pot
-# needs about 1.8 A to move (P3a's audit: no-load 1.8 A, about 545 mV); a YH8 read on its hall
-# count, 203.2 mm at 5.33 counts/mm. Both have a limit switch at each end.
+# The bench's two actuator types. Both have a limit switch at each end.
+# - The SLA08, read on its pot, as measured at P3a's sitting 1 (12-18): the pot reads 2 at the - end
+#   and 594 at the + end, 592 counts over 200 mm, and 0 over the rod's last 1 to 6 mm before the -
+#   switch (here 3 mm, 0.015 of the stroke); it moved 164 to 176 counts/s at duty 0.5 (Y17), about
+#   0.6 strokes/s at full duty. Its no-load 1.8 A is still a stand-in (P3a's audit, about 545 mV,
+#   from a variant that doesn't exist; the bench unit moved at 500 mV).
+# - The YH8, read on its hall count, is a stand-in: 203.2 mm at 5.33 counts/mm.
 PRESETS: dict[str, JointModelParams] = {
     "default": JointModelParams(),
-    "sla08": JointModelParams(no_load_ma=1800, low_end="switch", high_end="switch"),
+    "sla08": JointModelParams(
+        pot_low=2, pot_span=592, pot_zero_below=0.015, vmax_stroke_s=0.6, no_load_ma=1800,
+        low_end="switch", high_end="switch",
+    ),
     "yh8": JointModelParams(counts_per_stroke=1083, no_load_ma=300, low_end="switch", high_end="switch"),
 }
 
@@ -230,6 +242,8 @@ class JointModel:
     @property
     def pot(self) -> int:
         frac = self.x if self.params.pot_sign > 0 else 1.0 - self.x
+        if frac < self.params.pot_zero_below:
+            return 0  # the dead zone at the pot's 0 rail
         return int(round(self.params.pot_low + self.params.pot_span * frac))
 
     def _hall_raw(self) -> int:
