@@ -2692,6 +2692,10 @@ def _f19_pre_retarget(tmp_path: Path) -> Path:
     return out / rel
 
 
+@pytest.mark.skipif(
+    os.environ.get("GITHUB_ACTIONS") == "true",
+    reason="golden F19/R18 retarget replay reads gitignored parkour/logs eval stamps; not on Actions",
+)
 def test_retarget_tstar_on_a_copy_of_the_recorded_f19_and_r18_runs(P, tspec, tmp_path, capsys):
     """CPU preview on COPIES of the real records (the eval stamps they name, read-only; no Kit): under thresholds v1.2
     F19's p3a still FAILS its paired 0-kg check (track_err diag + move_turn: its HALT stays accepted) and p3b PASSES
