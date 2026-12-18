@@ -4,18 +4,21 @@ in ``parkour_actions.py``, and the action-mode knob (``crab_hex_omni_task/config
 Pinned:
 
 * the module is pure (torch / math / hashlib) and its priors are the documented ones (datasheet ratios, the VREF limit
-  at the rating, the dead band from the motor's own constants, every centre inside its band, every entry sourced);
+  from the VREF of record, the dead band from the motor's own constants, every centre inside its band, every entry
+  sourced);
 * the law's limits and edge cases: the dead band, no-load speed linear in duty above it, speed falling linearly with
-  opposing load to zero at the stall force (the smaller of the duty's share and the current limit's force), no
-  speed-up from an assisting load, the hold and the creep (or none), breakaway (wake + start delay + ramp), the
-  same-direction restart, the reversal, the coast, the watchdog, the travel-limit refusal, the duty's wire steps;
+  opposing load on the motor's line and stalling at the current limit's force (a rated point under the cap stays on
+  the line), no speed-up from an assisting load, the hold and the creep (or none; a driven motor adds only its push),
+  breakaway (wake + start delay + ramp; keyed to the drive, not the duty's sign), the same-direction restart, the
+  reversal, the coast, the watchdog, the travel-limit refusal, the duty's wire steps;
 * the current (idle part + load part, capped) and the board's reading (scale, 12-bit ADC, the firmware's integer IIR
   re-implemented here from ``board_pins_stm32.c``, STATUS mA);
 * the rod-force twin equals ``sh_kin.rod_forces`` on both leg geometries (child processes: the plant variables never
   touch this one);
 * the long arc: its half width, the hip gain's sign on either side, the long-arc twin;
-* the action term's duty object: the command delay, the caps, the channel map (no knee sign on duty), the window
-  clamp and limits, the loads from the applied torques, the off-arc latch and the reset onto the arc; the private RNG;
+* the action term's duty object: the command delay (rounded to the substep), the caps, the channel map (no knee sign
+  on duty), the window clamp and limits, the loads from the applied torques, the load fed back through a joint PD
+  settling (no substep flip, the creep law at duty 0), the off-arc latch and the reset onto the arc; the private RNG;
 * the build refusals; the hot-path hooks are guards / guarded blocks only, and unarmed is bitwise today's path;
 * the knob: parser, default off (writes nothing), duty arms the attribute and the termination; the omni_knobs wiring
   and the driver whitelist.
@@ -110,12 +113,15 @@ def test_motor_priors_follow_the_labels():
     assert p["i_idle"][0] != 1.8 and p["v_max"][0] != pytest.approx(0.035)
     k_f, i0 = p["k_f"][0], p["i_idle"][0]
     assert p["dead_band"][0] == pytest.approx(k_f * i0 / (fs + k_f * i0))
-    assert p["t_brk"][0] == 0.23
-    # YH8-523D: 40 mm/s at 500 N, 80 W full load at 24 V
+    # v0.3 has no PWM ramp: the hip's breakaway centres on the knees' figure, the old fw3 boards' 0.23 s its top
+    assert p["t_brk"][:3] == (0.04, 0.0, 0.23)
+    # YH8-523D: 40 mm/s at 500 N on the line; the current limit from the VREF of record (1000-3000 mV), not the
+    # label's 80 W / 24 V, which put the rated point at stall (review round 1, D3)
     y = da.motor_priors("yh8", "knee")
     assert y["v_max"][1] == pytest.approx(0.040) and y["v_max"][0] == pytest.approx(0.040 * 38.0 / 33.0)
-    assert y["i_lim"][0] == pytest.approx(80.0 / 24.0)
-    assert y["k_f"][0] * (y["i_lim"][0] - y["i_idle"][0]) == pytest.approx(500.0)
+    assert y["i_lim"][:3] == pytest.approx((6.6, 3.3, 9.9))
+    assert y["k_f"][0] * (y["i_lim"][0] - y["i_idle"][0]) > 2.0 * 500.0               # the rated load under the cap
+    assert y["k_f"][0] * (80.0 / 24.0 - y["i_idle"][0]) == pytest.approx(500.0)       # k_f: the label's 80 W point
     assert y["v_max"][0] * (1.0 - 500.0 / y["f_stall"][0]) == pytest.approx(0.040)
     assert y["f_hold"][0] == 4500.0 and y["t_brk"][0] == 0.04
     # Z5D120: 7.0 A continuous; 30 rpm and 20 N.m at the cam
@@ -209,15 +215,31 @@ def test_no_load_speed_is_linear_in_duty_above_the_dead_band(duty):
     assert _settled_speed(_law(), duty) == pytest.approx(want, rel=1e-5)
 
 
-@pytest.mark.parametrize("frac", [0.0, 0.25, 0.5, 0.9, 1.0, 1.5])
-def test_speed_falls_linearly_with_opposing_load_to_zero_at_the_stall_force(frac):
-    duty = 0.55                                                                     # share 0.5: F_eff = min(2000, 1000)
-    f_eff = min(0.5 * 4000.0, 100.0 * (10.5 - 0.5))
-    assert f_eff == 1000.0                                                          # the current limit binds here
-    v = _settled_speed(_law(), duty, force=torch.tensor([[frac * f_eff]]))
-    assert v == pytest.approx(0.5 * 0.04 * max(0.0, 1.0 - frac), rel=1e-5, abs=1e-9)
-    v_neg = _settled_speed(_law(), -duty, force=torch.tensor([[-frac * f_eff]]))  # retracting against a pull
-    assert v_neg == pytest.approx(-0.5 * 0.04 * max(0.0, 1.0 - frac), rel=1e-5, abs=1e-9)
+@pytest.mark.parametrize("frac", [0.0, 0.25, 0.5, 0.9, 0.999, 1.0, 1.5])
+def test_speed_falls_on_the_line_and_stalls_at_the_current_limit(frac):
+    duty = 0.55                                                                     # share 0.5: the line ends at 2000 N
+    f_s, f_lim = 0.5 * 4000.0, 100.0 * (10.5 - 0.5)
+    assert f_lim == 1000.0                                                          # the current limit binds first
+    f = frac * f_lim
+    want = 0.5 * 0.04 * (1.0 - f / f_s) if f < f_lim else 0.0                      # on the line, then stalled
+    v = _settled_speed(_law(), duty, force=torch.tensor([[f]]))
+    assert v == pytest.approx(want, rel=1e-5, abs=1e-9)
+    v_neg = _settled_speed(_law(), -duty, force=torch.tensor([[-f]]))              # retracting against a pull
+    assert v_neg == pytest.approx(-want, rel=1e-5, abs=1e-9)
+
+
+@pytest.mark.parametrize("motor, load, want", [("yh8", 500.0, 0.040), ("yh8", 250.0, None), ("sla08", 200.0, 0.100),
+                                               ("sla08", 731.0, None)])
+def test_a_rated_point_under_the_current_limit_lies_on_the_line(motor, load, want):
+    """Review round 1, D3: the YH8's label point (40 mm/s at 500 N) at the centre, full duty; the old cap at the
+    label's 80 W / 24 V put it at stall (0 mm/s), and tilted the line below it (23 mm/s at 250 N)."""
+    pri = da.motor_priors(motor, "hip")
+    law = da.DutyLaw(da.centre_params(pri, (1, 1)))
+    v = _run(law, 1.0, 0.2, force=torch.tensor([[load]]))[1][-1]                   # past the breakaway and ramp
+    line = pri["v_max"][0] * (1.0 - load / pri["f_stall"][0])
+    assert v == pytest.approx(line, rel=1e-4)
+    if want is not None:
+        assert v == pytest.approx(want, rel=1e-4)
 
 
 def test_the_stall_force_is_the_smaller_of_the_duty_share_and_the_current_limit():
@@ -254,8 +276,20 @@ def test_past_the_hold_the_rod_creeps_back_or_never_does(f):
     assert s[-1] == pytest.approx(want, rel=1e-5) and x == pytest.approx(want * 0.1, rel=1e-4)
     never = _law(creep=0.0)
     assert _run(never, 0.0, 0.1, force=torch.tensor([[f]]))[0] == 0.0
-    driven = _law()                                                                 # a driven, stalled motor holds
-    assert _run(driven, math.copysign(0.2, f), 0.1, force=torch.tensor([[f]]))[0] == 0.0
+    # a driven, stalled motor adds its push to the hold (share 1/9 of 4000 N here), no more
+    driven = _law()
+    _, sd = _run(driven, math.copysign(0.2, f), 0.1, force=torch.tensor([[f]]))
+    assert sd[-1] == pytest.approx(-math.copysign(1e-6 * (abs(f) - 3000.0 - 4000.0 / 9.0), f), rel=1e-4)
+    assert _run(_law(), math.copysign(0.4, f), 0.1, force=torch.tensor([[f]]))[0] == 0.0   # push 1333 N: holds
+
+
+@pytest.mark.parametrize("duty", [0.001, 0.05, 0.1, -0.05])
+def test_a_duty_inside_the_dead_band_holds_what_duty_0_does(duty):
+    """Review round 1, D4: the old law held any load at any nonzero duty (a driven motor never crept)."""
+    for f in (3500.0, -4000.0):
+        x0, s0 = _run(_law(), 0.0, 0.1, force=torch.tensor([[f]]))
+        x, s = _run(_law(), duty, 0.1, force=torch.tensor([[f]]))
+        assert s0[-1] != 0.0 and s[-1] == pytest.approx(s0[-1], rel=1e-6) and x == pytest.approx(x0, rel=1e-4)
 
 
 def test_breakaway_wake_then_start_delay_then_a_linear_ramp():
@@ -298,6 +332,36 @@ def test_a_reversal_stops_the_rod_then_wakes_and_breaks_away():
     _, s = _run(law, -1.0, 0.05)
     n = int(round((da.WAKE_S + 0.01) / DT))
     assert all(v == 0.0 for v in s[:n]) and s[n] == pytest.approx(-0.04)
+
+
+def test_breakaway_and_reversal_follow_the_drive_not_the_duty_sign():
+    """Review round 1, D5: the old law keyed the start, the reversal stop and the breakaway to the duty's sign, so a
+    duty inside the dead band could skip a breakaway or stop a moving rod."""
+    # a duty inside the dead band before a drive does not skip the drive's breakaway
+    # (the dead-band duty woke the driver in that direction, so only the wake is skipped)
+    plain, primed = _law(t_brk=0.05), _law(t_brk=0.05)
+    _, s_plain = _run(plain, 0.5, 0.3)
+    _run(primed, 0.001, 0.02)
+    _, s_primed = _run(primed, 0.5, 0.3)
+    first = [next(i for i, v in enumerate(s) if v > 0) for s in (s_plain, s_primed)]
+    assert first == [int(round((da.WAKE_S + 0.05) / DT)), int(round(0.05 / DT))]
+    # a reverse duty inside the dead band coasts the rod (as duty 0), it does not stop it
+    law, ref = _law(), _law()
+    _run(law, 1.0, 0.1)
+    _run(ref, 1.0, 0.1)
+    x_rev, _ = _run(law, -0.05, 0.01)
+    x_off, _ = _run(ref, 0.0, 0.01)
+    assert x_rev == pytest.approx(x_off, rel=1e-6) and x_rev > 0.0 and float(law.v) == pytest.approx(float(ref.v))
+    # +0.5 with a one-step -0.05 every 160 ms (20 ms policy steps), breakaway 0.1 s: once moving, the rod keeps going
+    # (the old law stopped it at each -0.05 and waited out a new breakaway: under a quarter of the travel)
+    def pattern(step):
+        return -0.05 if step % 8 == 7 else 0.5
+    law = _law(t_brk=0.1)
+    x = 0.0
+    for step in range(100):                                                         # 2 s
+        x += _run(law, pattern(step), 0.02)[0]
+    steady = (0.5 - 0.1) / 0.9 * 0.04 * 2.0
+    assert x > 0.75 * steady
 
 
 def test_the_coast_decays_exponentially():
@@ -508,7 +572,8 @@ CAM_JOINTS, HIP_JOINTS, KNEE_JOINTS = list(range(0, 6)), list(range(6, 12)), lis
 class _FakeAsset:
     def __init__(self, n=N):
         self.data = SimpleNamespace(joint_pos=torch.zeros(n, 18), joint_vel=torch.zeros(n, 18),
-                                    applied_torque=torch.zeros(n, 18), default_joint_pos=torch.zeros(n, 18))
+                                    applied_torque=torch.zeros(n, 18), default_joint_pos=torch.zeros(n, 18),
+                                    joint_stiffness=torch.zeros(n, 18), joint_damping=torch.zeros(n, 18))
         self.writes = []
 
     def write_joint_state_to_sim(self, pos, vel, joint_ids=None, env_ids=None):
@@ -571,6 +636,123 @@ def test_the_command_lands_after_each_envs_delay_and_is_capped():
     assert bool(d.delivered.all())
 
 
+def test_the_realized_delay_is_the_draw_rounded_to_the_substep():
+    """Review round 1, D9: rounding the draw up to the substep gave 5, 10 or 15 ms (mean 9.2 ms), never 0."""
+    t, d = _term(), _duty()
+    d.reset(t, torch.arange(N))
+    d.delay_s[:] = torch.tensor([0.002, 0.0026, 0.007, 0.012])
+    t._action_history_buf[:, -1, 0:6] = 0.9
+    d.on_actions(t)
+    first = [None] * N
+    for k in range(4):
+        d.begin_substep(t)
+        for e in range(N):
+            if first[e] is None and float(d.laws["hip"].cmd[e, 0]) != 0.0:
+                first[e] = k
+    assert first == [0, 1, 1, 2]
+    n = 20000
+    big = _duty(n=n, seed=9)
+    big.reset(_term(n), torch.arange(n))
+    realized = torch.round(big.delay_s / 0.005).clamp(0, 3) * 0.005               # what the substeps deliver
+    tb = _term(n)
+    tb._action_history_buf[:, -1, 0:6] = 0.9
+    big.on_actions(tb)
+    land = torch.full((n,), -1.0)
+    for k in range(4):
+        big.begin_substep(tb)
+        land = torch.where((land < 0) & (big.laws["hip"].cmd[:, 0] != 0), torch.full_like(land, k * 0.005), land)
+    assert torch.equal(land, realized.float())
+    assert float(land.mean()) == pytest.approx(float(big.delay_s.mean()), abs=2e-4)
+    assert 0.05 < float((land == 0).float().mean()) < 0.15
+
+
+def _pd_plant(duty_value, load_n, steps=300, hip_params=None, damping=600.0, stiffness=16000.0, inertia=5.0):
+    """The duty actuator in a toy of Isaac's loop, every env's hips at ``duty_value`` (knees at 0): each substep
+    the law reads the previous substep's applied torque (the explicit PD estimate ``k (theta_tgt - theta) + D
+    (omega_tgt - omega)`` clipped at 1000 N.m, written before the physics step), the term sets the targets from the
+    rod (``omega_tgt = speed / arm``, as ``_apply_pitch_linkage``), and the joint steps with PhysX's implicit drive
+    against a constant rod load ``load_n`` (+ = the rod pushes; a hip in stance). Returns per-substep (the hip
+    law's load input, its speed, the rod)."""
+    t, d = _term(), _centred(_duty())
+    d.reset(t, torch.arange(N))
+    _centred(d)
+    if hip_params:
+        for k, v in hip_params.items():
+            d.laws["hip"].p[k][:] = float(v)
+    t._asset.data.joint_damping[:, HIP_JOINTS] = damping
+    t._asset.data.joint_stiffness[:, HIP_JOINTS] = stiffness
+    mount = linkage.DEFAULT_KNEE_MOUNT
+    th = linkage.hip_angle_from_length(t._hip_rod_len).double()
+    tk = linkage.knee_angle_from_length(t._knee_rod_len, th.float(), mount=mount)
+    w = torch.zeros_like(th)
+    t._action_history_buf[:, -1, 0:6] = duty_value
+    t._action_history_buf[:, -1, 6:12] = 0.0
+    arm0 = linkage.hip_moment_arm(th.float()).double()
+    th = th - load_n * arm0 / stiffness                                             # settled: the PD holds the load
+    t._asset.data.applied_torque[:, HIP_JOINTS] = (load_n * arm0).float()
+    law, seen = d.laws["hip"], []
+    step = law.step
+
+    def spy(dt, force=None, **kw):
+        seen.append(force.clone())
+        return step(dt, force=force, **kw)
+
+    law.step = spy
+    out = []
+    for i in range(steps):
+        if i % 4 == 0:
+            d.on_actions(t)
+        d.begin_substep(t)
+        dl = d.rod_dlam(t, "hip", th.float(), tk, mount, 0.005)
+        d.rod_dlam(t, "knee", th.float(), tk, mount, 0.005)
+        t._hip_rod_len += dl
+        th_tgt = linkage.hip_angle_from_length(t._hip_rod_len).double()
+        w_tgt = (dl.double() / 0.005) / linkage.hip_moment_arm(th_tgt.float()).double().clamp_min(1e-4)
+        est = (stiffness * (th_tgt - th) + damping * (w_tgt - w)).clamp(-1000.0, 1000.0)
+        t._asset.data.applied_torque[:, HIP_JOINTS] = est.float()
+        tau_load = -load_n * linkage.hip_moment_arm(th.float()).double()
+        w = (inertia * w + 0.005 * (stiffness * (th_tgt - th) + damping * w_tgt + tau_load)) \
+            / (inertia + 0.005 * damping + 0.005 ** 2 * stiffness)
+        th = th + 0.005 * w
+        t._asset.data.joint_vel[:, HIP_JOINTS] = w.float()
+        out.append((seen[-1], law.speed.clone(), t._hip_rod_len.clone()))
+    return [torch.stack(c) for c in zip(*out)], d
+
+
+SLA08_CENTRE = {k: v[0] for k, v in da.motor_priors("sla08", "hip").items() if k in da.LAW_PARAMS}
+
+
+def test_the_load_fed_back_through_the_joint_pd_settles_on_the_line():
+    """Review round 1, D1: the speed reaches the PD as its velocity target, so the next read load carries D / arm^2
+    times it; read explicitly the SLA08's speed flipped between 0 and full every substep (6.3 kN / -1.1 kN reads)."""
+    load = 610.0
+    (f, v, rod), d = _pd_plant(1.0, load, hip_params={**SLA08_CENTRE, "t_brk": 0.0})
+    f, v = f[-100:], v[-100:]
+    assert bool((f > 0).all())                                                       # never flips to assisting
+    assert float((f[1:] - f[:-1]).abs().max()) < 0.01 * load                        # no substep chatter
+    assert float((f - load).abs().max()) < 0.05 * load      # the load (+ the joint's inertia as the arm shortens)
+    p = d.laws["hip"].p
+    line = p["v_max"] * (1.0 - f / p["f_stall"])
+    assert float((v - line).abs().max()) < 0.01 * float(p["v_max"].max())         # the speed is the line's
+    assert float(v.min()) > 0.9 * float(line.min())
+    # where the line says stall (a 0.4 duty's share of 1000 N is under the load) nothing moves
+    (f2, v2, rod2), _ = _pd_plant(0.4, load, hip_params={**SLA08_CENTRE, "t_brk": 0.0})
+    assert float(v2.abs().max()) == 0.0 and float((rod2[-1] - rod2[0]).abs().max()) == 0.0
+    assert float((f2[-100:] - load).abs().max()) < 0.02 * load
+
+
+@pytest.mark.parametrize("creep", [2e-5, 5e-5])
+def test_at_duty_0_the_load_through_the_joint_pd_creeps_by_the_creep_law(creep):
+    """Review round 1, D2: read explicitly, a creep of 2e-5 m/s/N or more (loop gain D / arm^2 x creep over 1)
+    chattered and pegged the read load at the PD's effort limit."""
+    load, hold = 610.0, 300.0
+    (f, v, rod), _ = _pd_plant(0.0, load, steps=400,
+                               hip_params={**SLA08_CENTRE, "creep": creep, "f_hold": hold})
+    f, v = f[-100:], v[-100:]
+    assert float((f - load).abs().max()) < 0.03 * load                              # no limit cycle
+    assert float((v + creep * (load - hold)).abs().max()) < 0.03 * creep * (load - hold)
+
+
 def test_the_rod_step_is_the_laws_clamped_to_the_window_with_the_limits():
     t, d = _term(), _centred(_duty())
     d.reset(t, torch.arange(N))
@@ -605,7 +787,8 @@ def test_the_rod_loads_come_from_the_applied_torques_through_the_twin():
     _centred(d)
     th = linkage.hip_angle_from_length(t._hip_rod_len)
     tk = linkage.knee_angle_from_length(t._knee_rod_len, th)
-    # a hip torque whose rod force is twice the hip's current-limit force: the hip stalls extending, runs retracting
+    # a hip torque whose rod force is twice the hip's current-limit force: the hip stalls extending (and creeps back by
+    # what its push leaves over the hold), runs retracting
     f_lim = float(d.priors["hip"]["k_f"][0] * (d.priors["hip"]["i_lim"][0] - d.priors["hip"]["i_idle"][0]))
     f_h, _ = da.rod_forces(linkage, th, tk, torch.ones_like(th), torch.zeros_like(th))
     t._asset.data.applied_torque[:, HIP_JOINTS] = 2.0 * f_lim / f_h
@@ -619,7 +802,9 @@ def test_the_rod_loads_come_from_the_applied_torques_through_the_twin():
         d.begin_substep(t)
         total += d.rod_dlam(t, "hip", th, tk, linkage.DEFAULT_KNEE_MOUNT, 0.005)
         d.rod_dlam(t, "knee", th, tk, linkage.DEFAULT_KNEE_MOUNT, 0.005)
-    assert float(total[:, 0:3].abs().max()) == 0.0
+    # stalled at the limit's force, the push adds to the hold: 2 F_lim - F_hold - F_lim left over, crept back
+    hold, creep = float(d.priors["hip"]["f_hold"][0]), float(d.priors["hip"]["creep"][0])
+    assert torch.allclose(total[:, 0:3], torch.full_like(total[:, 0:3], -creep * (f_lim - hold) * 0.5), rtol=5e-3)
     assert bool((total[:, 3:6] < -0.005).all())
     assert float(d.laws["hip"].current[0, 0]) == pytest.approx(float(d.priors["hip"]["i_lim"][0]), rel=1e-5)
 
@@ -802,6 +987,9 @@ def test_the_term_builds_it_before_the_fault_injector_and_the_hooks_sit_where_th
 def _lifted(n=4, duty=...):
     t, _ = mkt._action_term(n)
     t._asset.data.applied_torque = torch.zeros(n, 12)
+    t._asset.data.joint_vel = torch.zeros(n, 12)
+    t._asset.data.joint_stiffness = torch.zeros(n, 12)
+    t._asset.data.joint_damping = torch.zeros(n, 12)
     t._asset.data.joint_pos = (torch.rand(n, 12, generator=torch.Generator().manual_seed(3)) - 0.5) * 0.3
     if duty is not ...:
         t._duty = duty

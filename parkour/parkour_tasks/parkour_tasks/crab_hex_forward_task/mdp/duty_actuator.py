@@ -16,16 +16,19 @@ The law (per joint; ``d`` is the duty the board applies, ``F`` the rod's load fo
 --------------------------------------------------------------------------------------------------------
 * ``share = clamp((|d| - d0) / (1 - d0), 0, 1)``: the part of the duty above the dead band ``d0``.
 * No-load speed ``v_nl = share * v_max``.
-* The force the motor can give: ``F_eff = min(share * F_stall, k_f * (I_lim - I_idle))``, the duty's share of the
-  motor's stall force or the force at the VREF current limit, whichever is smaller.
-* Opposing load ``F_opp = max(0, sign(d) * F)``; speed ``v = sign(d) * v_nl * max(0, 1 - F_opp / F_eff)`` (0 if
-  ``F_eff <= 0``). An assisting load does not speed it up.
-* Duty 0: the screw holds up to ``F_hold``; past it the rod creeps back at ``creep * (|F| - F_hold)``, and a robot
-  drawn as not creeping (``creep = 0``) never does. A driven, stalled motor does not creep. Holding a pose at duty 0
-  (``F_hold``, ``creep``) and driving under load (``F_stall``, ``k_f``, ``I_lim``) are separate parameters with
-  separate evidence: a robot that stood on its rods speaks to the first only.
+* Opposing load ``F_opp = max(0, sign(d) * F)``; speed on the motor's line ``v = sign(d) * v_nl * max(0, 1 - F_opp /
+  F_s)``, ``F_s = share * F_stall`` the duty's share of the motor's stall force. The VREF current limit caps the
+  force: at ``F_opp >= F_lim = k_f * (I_lim - I_idle)`` the rod stalls (the stall force is the smaller of the two; a
+  load under the cap keeps the line's speed). An assisting load does not speed it up.
+* The load: in Isaac, the previous substep's joint torque, which carries the joint PD's damping on the rod's own speed;
+  the law takes that part at this step's speed and solves for it (:meth:`DutyLaw.step`, ``force_per_speed``).
+* At rest the screw holds up to ``F_hold``, plus a driven, stalled motor's push (``min(F_s, F_lim)``, 0 inside the
+  dead band); past that the rod creeps back at ``creep * (|F| - hold)``, and a robot drawn as not creeping
+  (``creep = 0``) never does. Holding a pose (``F_hold``, ``creep``) and driving under load (``F_stall``, ``k_f``,
+  ``I_lim``) are separate parameters with separate evidence: a robot that stood on its rods speaks to the first only.
 * Breakaway: a drive that starts from rest waits ``t_brk``, then its speed ramps 0 -> 1 over ``t_ramp``. A reversal
-  stops the rod first (then wake and breakaway). Coast: at duty 0 the speed decays as ``exp(-t / tau_coast)``.
+  stops the rod first (then wake and breakaway). Coast: at duty 0 the speed decays as ``exp(-t / tau_coast)``. The
+  motor counts as driven only above the dead band: a duty inside it coasts as duty 0 does and starts no breakaway.
 * Firmware (``firmware/stm``): SET_DUTY in 0.001 steps clamped to +-1; the 250 ms watchdog (``safety.c``
   ``safety_check_timeout``: the command goes to 0 until the next SET_DUTY); with travel limits on, duty into a limit
   is refused (``evaluate``); a phase change or a start from sleep waits 2 ms asleep + 2 ms awake
@@ -106,16 +109,31 @@ MOTOR_LABELS = {
 #: The yaw's geared rated point at the cam (crab_hex_dimensions.YAW_MOTOR: 30 rpm, 20 N.m), checked by the tests.
 YAW_CAM_RATED = {"speed_rpm": 30.0, "torque_nm": 20.0}
 
+#: The VREF the board runs a motor at (mV), ``(centre, lo, hi, source)``, for a motor whose current limit comes from it
+#: (review round 1, D3, Nick 12-18: the YH8's cap from the VREF of record drawn over a range, not from the label's
+#: power; the SLA08's and the yaw's caps stay at their labels' 10 A max and 7 A continuous, the ceilings P3b's ladder
+#: steps up to).
+VREF_OF_RECORD_MV = {
+    "yh8": (2000.0, 1000.0, 3000.0,
+            "the YH8's VREF of record: none yet (P3b's full pair; which rated figure is the YH8's ceiling is still "
+            "open, P3a-PLAN). Drawn from 1000 mV (M2's VREF today, P1's dose and P3a's stroke cap: 3.3 A nominal, "
+            "the label's 80 W / 24 V full-load current, where a cap puts the rated 500 N at stall) to 3000 mV, the "
+            "DAC's top (9.9 A nominal); centre the middle"),
+}
+
 #: Each motor's stall force (N; N.m at the cam for the yaw), ``(centre, lo, hi, source)``: the one place to recentre
 #: when a measurement lands. The SLA08's is PROVISIONAL (its label gives none).
 STALL_FORCE = {
     "sla08": (1000.0, 450.0, 3000.0,
               "PROVISIONAL, two sources: (1) the rise: on these SLA08 hips the robot rose from its belly under power "
-              "(Nick 12-18), so its driving force carried the static stance rod force along the rise (11-16 estimate: "
-              "425-460 N on six feet at neutral, ~128 kg; memory hip-actuator-500n-swap.md), and the label's 200 N is "
-              "the rated load at 100 mm/s, a point on the speed-load line, not the stall end; (2) measurement pending "
-              "(Denny, 12-18). Centre 1000 N (the speed line through the label's point at the centre no-load speed), "
-              "drawn wide, 450-3000 N: the rise's pose, mass, duty and VREF are unknown"),
+              "(Nick 12-18), so its driving force carried the static stance rod force along the rise, which depends on "
+              "the toe shear: 731 N at zero shear, 343-385 N at an inward shear of 0.2 of the foot load (PR #43's "
+              "review); the label's 200 N is the rated load at 100 mm/s, a point on the speed-load line, not the stall "
+              "end; (2) measurement pending (Denny, 12-18). Centre 1000 N (the speed line through the label's point at "
+              "the centre no-load speed), drawn wide, 450-3000 N: the rise's pose, mass, duty and VREF are unknown. "
+              "The force a drawn robot's hip stalls at is lower than this band: the smaller of the drawn duty cap's "
+              "share of it and the current limit's force k_f (I_lim - I_idle), drawn apart; at the cap, median about "
+              "1020 N, 5% under 580 N, 95% about 1800 N (review round 1)"),
     "yh8": (500.0 / (1.0 - 33.0 / 38.0), 0.7 * 500.0 / (1.0 - 33.0 / 38.0), 1.3 * 500.0 / (1.0 - 33.0 / 38.0),
             "label 500 N at 40 mm/s on the line to no-load 38/33 x (the old datasheet's ratio): 500 / (1 - 33/38), "
             "+-30%"),
@@ -141,13 +159,15 @@ def _sla08() -> dict:
                                      "0.2-2 A (the old 1.8 A was the nonexistent 2000 N variant's)"),
         "i_lim": (i_max, 0.8 * i_max, 1.2 * i_max, f"{src}; the label's max current, the VREF limit's centre"),
         "f_hold": (600.0, 0.0, 2000.0, "holding a pose at duty 0, not driving: the robot stood on these SLA08 hips "
-                                       "before the 11-16 swap (Nick 12-18; powered or at rest unknown), the static "
-                                       "hip rod load at neutral of the ~128 kg robot on the legacy mount 425-460 N on "
-                                       "six feet, 870-940 N on a tripod (memory hip-actuator-500n-swap.md), and the "
-                                       "YH8 hips' passive six-leg stand did not back-drive (11-26, memory "
-                                       "robot-measured-2026-11-24.md): centre 600 N, above the six-foot load; the "
-                                       "band keeps a tail to 0 (a 100 mm/s screw may still creep), top 2000 N; the "
-                                       "2800 N self-lock was the nonexistent 2000 N variant's"),
+                                       "before the 11-16 swap (Nick 12-18; powered or at rest unknown), and the YH8 "
+                                       "hips' passive six-leg stand did not back-drive (11-26, memory "
+                                       "robot-measured-2026-11-24.md). The six-foot static hip rod load depends on "
+                                       "the toe shear: 731-751 N at zero shear (PR #43's review), about 1.7-1.8 kN in "
+                                       "PR #43's settled sim stand (outboard shear about 0.5 of vertical). Centre "
+                                       "600 N is a stand-in BELOW those loads: a centre robot drawn as creeping "
+                                       "sinks while it stands at duty 0. The band keeps a tail to 0 (a 100 mm/s "
+                                       "screw may creep), top 2000 N; the 2800 N self-lock was the nonexistent "
+                                       "2000 N variant's"),
         "creep": (5e-6, 0.0, 5e-5, "stand-in for a possibly backdrivable screw: 5 mm/s per kN past the hold at the "
                                    "centre, 50 at the top"),
         "creep_p": (0.5, None, None, "stand-in, as the YH8: half the robots never creep"),
@@ -169,8 +189,9 @@ def _yh8() -> dict:
         "k_f": (k_f, 0.8 * k_f, 1.35 * k_f, f"{src}; 500 N / (80 W / 24 V - I_idle)"),
         "i_idle": (i_idle, 0.15, 0.6, f"{src}; no-load current not on the label: 0.3 A, the desk rig's yh8 preset "
                                       "(P3a A9)"),
-        "i_lim": (i_full, 0.8 * i_full, 4.5, f"{src}; full load 80 W / 24 V = 3.3 A, the VREF limit's centre at the "
-                                             "rating; top 4.5 A, the old datasheet's full load"),
+        "i_lim": tuple(VREF_MA_PER_MV * mv / 1000.0 for mv in VREF_OF_RECORD_MV["yh8"][:3])
+                 + (f"{src}; the VREF current limit at {VREF_MA_PER_MV} mA/mV (nominal, unverified) of "
+                    f"{VREF_OF_RECORD_MV['yh8'][3]}",),
         "f_hold": (4500.0, 2250.0, 4500.0, "YH8-523D self-lock 4500 N (old datasheet; realized_plant.SELF_LOCK_N), not "
                                            "on the label: the most it holds"),
         "creep": (5e-7, 0.0, 2e-6, "stand-in, no measurement: 0.5 mm/s per kN past the hold; the old rods held "
@@ -209,8 +230,11 @@ MOTOR_PRIORS = {"sla08": _sla08(), "yh8": _yh8(), "z5d120": _z5d120()}
 #: Per-role priors that are not the motor's datasheet: ``(centre, lo, hi, source)``.
 ROLE_PRIORS = {
     "hip": {
-        "t_brk": (0.23, 0.0, 0.3, "walk1b arm V breakaway, hips 0.23 s (old fw3 boards: includes their 5 PWM / 10 ms "
-                                  "ramp, which v0.3 does not have)"),
+        "t_brk": (0.04, 0.0, 0.23, "no v0.3 hip measurement yet (P3a's strokes): centre 0.04 s, the knees' figure; "
+                                   "v0.3 has no PWM ramp, and its 12-17 yaw capture counted motion within 66-88 ms of "
+                                   "each pulse at about 20 counts/s. Top 0.23 s, walk1b arm V's hip figure from the "
+                                   "old fw3 boards (their loaded start delay less fw3's 0.234 s T-write-to-drive), "
+                                   "which includes their 5 PWM / 10 ms ramp"),
         "t_ramp": (0.02, 0.005, 0.1, "walk1b arm V ramp 0.02 s"),
         "tau_coast": (0.05, 0.02, 0.1, "sn3 old-board coast end errors 4-13 counts air-up / rated 140 counts/s"),
     },
@@ -238,7 +262,8 @@ COMMON_PRIORS = {
 ENV_PRIORS = {
     "duty_cap": (1.0, 0.7, 1.0, "routine ceiling 1.0 (DESIGN); the runtime clamp, per joint type"),
     "delay_s": (0.005, 0.0, 0.015, "stand-in, under one 20 ms policy step (each step's duty lands inside that step); "
-                                   "PR C models the bus, its 50 Hz ticks and missed ticks"),
+                                   "PR C models the bus, its 50 Hz ticks and missed ticks; realized at the nearest "
+                                   "physics substep (0, 5, 10 or 15 ms; mean 6.7 ms, the draw's)"),
     "arc_margin_rad": (math.radians(10.0), math.radians(5.0), math.radians(15.0), "stand-in"),
 }
 
@@ -315,6 +340,7 @@ class DutyLaw:
         self.ramp_t = z.clone()  # driven time since the breakaway ended
         self.phase = z.clone()  # the driver's direction (-1 / 0 asleep / +1)
         self.prev_sign = z.clone()
+        self.prev_drive = z.clone()  # the motor's drive direction last step: 0 at duty 0 or inside the dead band
         self.current = z.clone()  # true current (A), mean over the last step
         self.reading_ma = z.clone()  # the STATUS reading (mA) after the last step
         self._acc = torch.zeros(self.shape, dtype=torch.int64, device=self.device)
@@ -326,7 +352,7 @@ class DutyLaw:
         m = torch.ones(self.shape, dtype=torch.bool, device=self.device) if mask is None else \
             torch.as_tensor(mask, device=self.device).expand(self.shape)
         for name in ("cmd", "applied", "t_cmd", "v", "speed", "wake", "brk", "ramp_t", "phase", "prev_sign",
-                     "current", "reading_ma"):
+                     "prev_drive", "current", "reading_ma"):
             getattr(self, name)[m] = 0.0
         self.timed_out[m] = False
         self._acc[m] = 0
@@ -347,15 +373,23 @@ class DutyLaw:
         self.t_cmd = torch.where(m, torch.zeros_like(self.t_cmd), self.t_cmd)
         self.timed_out = self.timed_out & ~m
 
-    def step(self, dt: float, force=None, at_lower=None, at_upper=None) -> torch.Tensor:
+    def step(self, dt: float, force=None, at_lower=None, at_upper=None, force_per_speed=None) -> torch.Tensor:
         """Advance ``dt`` seconds; returns the displacement ``(N, J)`` (+ = extending / angle up).
 
         ``force``: the rod's load (+ = the rod pushes; None = no load). ``at_lower`` / ``at_upper``: bool, the joint
-        sits at that travel limit (refused only with ``travel_limits``)."""
+        sits at that travel limit (refused only with ``travel_limits``). ``force_per_speed`` (N per m/s; None = 0):
+        how much the load read next rises with this step's own mean speed (in Isaac, the joint PD's damping on the
+        rod's velocity feedforward, :meth:`DutyActuator.rod_dlam`). The law then takes the load at this step as
+        ``force + force_per_speed * (v - v_prev)`` for its own mean speed ``v`` (``v_prev``: the last step's) and solves
+        for ``v`` (implicit). Read explicitly, a stiff coupling flips the speed between 0 and full every substep
+        (review round 1, D1: loop gain about 6 on the SLA08 plant); solved this way the steady speed is the line's at
+        the steady load, and the rest of the loop (the PD's stiffness through the substep) converges monotonically,
+        its gain at most ``k dt / D`` (0.13 on the hips)."""
         p = self.p
         dt = float(dt)
         zero = torch.zeros_like(self.v)
         f = zero if force is None else torch.broadcast_to(force.to(self.dtype), self.shape)
+        c = zero if force_per_speed is None else torch.broadcast_to(force_per_speed.to(self.dtype), self.shape)
         # --- the board: watchdog, travel limits
         expired = self.t_cmd >= WATCHDOG_S - 1e-9
         self.cmd = torch.where(expired, zero, self.cmd)
@@ -370,13 +404,22 @@ class DutyLaw:
         sgn = torch.sign(applied)
         driving = sgn != 0
         start = driving & (sgn != self.prev_sign)
+        a = applied.abs()
+        d0 = p["dead_band"]
+        share = ((a - d0) / (1.0 - d0).clamp_min(1e-6)).clamp(0.0, 1.0)
+        # the motor is driven only above the dead band (review round 1, D5): its start, reversal and breakaway follow
+        # that drive, not the duty's sign; inside the band the output is on (the wake, the idle current) but the rod
+        # coasts as at duty 0
+        drive = driving & (share > 0)
+        sgn_d = torch.where(drive, sgn, zero)
+        m_start = drive & (sgn_d != self.prev_drive)
         # a reversal stops the rod first
-        v = torch.where(start & (sgn * self.v < 0), zero, self.v)
+        v = torch.where(m_start & (sgn_d * self.v < 0), zero, self.v)
         at_rest = v.abs() <= 1e-3 * p["v_max"]
         new_phase = start & (sgn != self.phase)
         wake = torch.where(new_phase, torch.full_like(v, WAKE_S), self.wake)
-        brk = torch.where(start, torch.where(at_rest, p["t_brk"], zero), self.brk)
-        ramp_t = torch.where(start & at_rest, zero, torch.where(start, p["t_ramp"], self.ramp_t))
+        brk = torch.where(m_start, torch.where(at_rest, p["t_brk"], zero), self.brk)
+        ramp_t = torch.where(m_start & at_rest, zero, torch.where(m_start, p["t_ramp"], self.ramp_t))
         self.phase = torch.where(driving, sgn, self.phase)
         # --- the step's time budget: output off (wake), breakaway (energised, static), then driving
         snap = 1e-4 * dt  # float rounding of the timers: a sliver this small is no time at all
@@ -384,23 +427,20 @@ class DutyLaw:
         brk = torch.where(brk <= snap, zero, brk)
         t_wake = torch.where(driving, torch.minimum(wake, torch.full_like(v, dt)), zero)
         left = torch.where(dt - t_wake <= snap, zero, dt - t_wake)
-        t_brk = torch.where(driving, torch.minimum(brk, left), zero)
-        active = torch.where(driving, left - t_brk, zero)
+        t_brk = torch.where(drive, torch.minimum(brk, left), zero)
+        active = torch.where(drive, left - t_brk, zero)
         active = torch.where(active <= snap, zero, active)
         self.wake = torch.where(driving, wake - t_wake, zero)
-        self.brk = torch.where(driving, brk - t_brk, zero)
+        self.brk = torch.where(drive, brk - t_brk, zero)
         # --- the law
-        a = applied.abs()
-        d0 = p["dead_band"]
-        share = ((a - d0) / (1.0 - d0).clamp_min(1e-6)).clamp(0.0, 1.0)
         v_nl = share * p["v_max"]
+        f_s = share * p["f_stall"]  # the line's end: the duty's share of the motor's stall force
+        # the VREF current limit caps the motor's force: below it the speed is the line's, at it the rod stalls
+        # (review round 1, D3: the cap no longer tilts the line, so a rated point under the cap stays on it)
         f_lim = p["k_f"] * (p["i_lim"] - p["i_idle"])
-        f_eff = torch.minimum(share * p["f_stall"], f_lim)
-        f_opp = (sgn * f).clamp_min(0.0)
-        frac = torch.where(f_eff > 0, (1.0 - f_opp / f_eff.clamp_min(1e-9)).clamp(0.0, 1.0), zero)
         # the ramp's mean over this step's driven time (exact for the linear ramp): F(s) = s^2 / 2T to T, then s - T/2
         t_r = p["t_ramp"].clamp_min(1e-9)
-        ramp_end = torch.where(driving, ramp_t + active, zero)
+        ramp_end = torch.where(drive, ramp_t + active, zero)
 
         def _ramp_integral(s):
             return torch.where(s <= t_r, s * s / (2.0 * t_r), s - 0.5 * t_r)
@@ -411,28 +451,47 @@ class DutyLaw:
                              torch.ones_like(v))
         r_end = torch.where(has_ramp, (ramp_end / t_r).clamp(0.0, 1.0), torch.ones_like(v))
         self.ramp_t = ramp_end
-        v_full = sgn * v_nl * frac
-        v_drive = v_full * r_end
-        # coast where the output is off or braking (the whole step at duty 0; the wake / breakaway part when driving)
-        t_coast = torch.where(driving, t_wake + t_brk, torch.full_like(v, dt))
+        # coast where the output is off or braking (the whole step at duty 0 or inside the dead band; the wake /
+        # breakaway part when driven)
+        t_coast = torch.where(drive, t_wake + t_brk, torch.full_like(v, dt))
         tau = p["tau_coast"].clamp_min(1e-6)
         decay = torch.exp(-t_coast / tau)
-        dx = v * tau * (1.0 - decay) + v_full * r_mean * active
+        x_coast = v * tau * (1.0 - decay)
+        # the load at this step, at the solved speed: f + c (x_coast / dt + sgn w frac - v_prev); its opposing part
+        # with no drive is p_opp, and the drive adds c w per unit frac (w: the mean driven speed at frac 1)
+        w = v_nl * r_mean * active / dt
+        p_opp = sgn * (f + c * (x_coast / dt - self.speed))
+        cw = c * w
+        frac_line = (f_s - p_opp) / (f_s + cw).clamp_min(1e-9)
+        frac_cap = torch.where(cw > 0, (f_lim - p_opp) / cw.clamp_min(1e-12),
+                               torch.where(p_opp < f_lim, torch.full_like(v, math.inf), torch.full_like(v, -math.inf)))
+        frac = torch.where(f_s > 0, torch.minimum(frac_line, frac_cap).clamp(0.0, 1.0), zero)
+        f_opp = torch.where(drive, (p_opp + cw * frac).clamp_min(0.0), zero)  # the load the drive pushes against
+        v_full = sgn_d * v_nl * frac
+        v_drive = v_full * r_end
+        dx = x_coast + v_full * r_mean * active
         v_new = torch.where(active > 0, v_drive, v * decay)
         v_new = torch.where(v_new.abs() <= 1e-3 * p["v_max"], zero, v_new)
-        # creep: at duty 0 and at rest, a load past the hold backs the rod off
-        over = f.abs() - p["f_hold"]
-        creep = torch.where((~driving) & (v_new == 0) & (over > 0), -torch.sign(f) * p["creep"] * over, zero)
+        # creep: at rest, a load past the hold backs the rod off; a driven, stalled motor adds its own push to the
+        # hold, so a duty inside the dead band holds what duty 0 does and no duty holds more than its push past it
+        # (review round 1, D4). Solved with the same load coupling: the steady speed is creep (|F| - hold).
+        f_q = f + c * (x_coast / dt - self.speed)
+        push = torch.where(drive & (sgn * f_q > 0), torch.minimum(f_s, f_lim).clamp_min(0.0), zero)
+        over = f_q.abs() - p["f_hold"] - push
+        creep = torch.where((v_new == 0) & (over > 0), -torch.sign(f_q) * p["creep"] * over / (1.0 + c * p["creep"]),
+                            zero)
         dx = dx + creep * dt
         self.v = v_new
         self.speed = dx / dt
         self.prev_sign = sgn
+        self.prev_drive = sgn_d
         # --- current (A): 0 with the output off, the stall current through the breakaway, the law's while driving
         i_low = p["i_idle"] * torch.where(d0 > 0, (a / d0.clamp_min(1e-9)).clamp(max=1.0), torch.ones_like(v))
         i_stall = torch.minimum(p["i_lim"], i_low + share * p["f_stall"] / p["k_f"].clamp_min(1e-9))
         moving = (frac > 0) & (share > 0)
         i_run = torch.where(moving, torch.minimum(p["i_lim"], i_low + f_opp / p["k_f"].clamp_min(1e-9)), i_stall)
-        self.current = torch.where(driving, (t_brk * i_stall + active * i_run) / dt, zero)
+        self.current = torch.where(drive, (t_brk * i_stall + active * i_run) / dt,
+                                   torch.where(driving, left * i_stall / dt, zero))
         self.t_cmd = self.t_cmd + dt
         self._read(dt)
         return dx
@@ -648,8 +707,10 @@ class DutyActuator:
         self.off_arc[:] = False
 
     def begin_substep(self, term) -> None:
-        """Deliver the SET_DUTY of every env whose delay has run out by this substep."""
-        due = (~self.delivered) & (self.substep * self.dt + 1e-9 >= self.delay_s)
+        """Deliver the SET_DUTY of every env whose drawn delay is nearest this substep's start (``k * dt``, k = 0
+        the step's first): the realized delay is the draw rounded to the substep, so its mean is the draw's and 0 is
+        reached (review round 1, D9: rounding up gave 5, 10 or 15 ms, mean 9.2 against the draw's 6.7)."""
+        due = (~self.delivered) & ((self.substep + 0.5) * self.dt > self.delay_s)
         if bool(due.any()):
             for t, typ in enumerate(TYPES):
                 self.laws[typ].command(self.pending[:, t], due[:, None])
@@ -665,18 +726,34 @@ class DutyActuator:
             self._knee_dlam = None
             return out
         lk = self.linkage
-        torque = term._asset.data.applied_torque
+        data = term._asset.data
+        # Isaac's applied torque is the PD's explicit estimate at the state before the physics step; PhysX's implicit
+        # drive applied k dt omega less (the position error at the step's end; omega the joint's speed now). Taken
+        # out, a moving rod reads its load rather than load + (k / arm^2) dt v (about 190 N at 35 mm/s on the SLA08
+        # hips; review round 1, D1).
+        torque = data.applied_torque - data.joint_stiffness * dt * data.joint_vel
         tau_h = torque[:, term._pitch_joint_ids]
         tau_k = torque[:, term._knee_joint_ids] * term._knee_sign
         f_h, f_k = rod_forces(lk, theta_h_live, theta_k_live, tau_h, tau_k, knee_mount)
         f_h = torch.nan_to_num(f_h, nan=0.0, posinf=0.0, neginf=0.0)
         f_k = torch.nan_to_num(f_k, nan=0.0, posinf=0.0, neginf=0.0)
+        # The rod's speed reaches the joint PD as its velocity target (``omega = speed / arm``), so the next read load
+        # carries ``D / arm^2`` times it (D: the joint's damping, N.m.s/rad): the law solves its speed with that term
+        # (DutyLaw.step's force_per_speed; review round 1, D1). The hip-knee cross terms (hip_plate mount only) stay
+        # explicit.
+        damping = data.joint_damping
+        c_h = damping[:, term._pitch_joint_ids] / lk.hip_moment_arm(theta_h_live).clamp_min(1e-4) ** 2
+        c_k = damping[:, term._knee_joint_ids] / lk.knee_moment_arm(theta_h_live, theta_k_live,
+                                                                     mount=knee_mount).clamp_min(1e-4) ** 2
         out = []
-        for typ, rod, f, lo, hi in (("hip", term._hip_rod_len, f_h, lk.HIP_LEN_MIN_M, lk.HIP_LEN_MAX_M),
-                                    ("knee", term._knee_rod_len, f_k, lk.KNEE_LEN_MIN_M, lk.KNEE_LEN_MAX_M)):
+        for typ, rod, f, c, lo, hi in (("hip", term._hip_rod_len, f_h, c_h, lk.HIP_LEN_MIN_M, lk.HIP_LEN_MAX_M),
+                                       ("knee", term._knee_rod_len, f_k, c_k, lk.KNEE_LEN_MIN_M, lk.KNEE_LEN_MAX_M)):
             eps = 1e-6
-            dx = self.laws[typ].step(dt, force=f, at_lower=rod <= lo + eps, at_upper=rod >= hi - eps)
+            law = self.laws[typ]
+            dx = law.step(dt, force=f, at_lower=rod <= lo + eps, at_upper=rod >= hi - eps,
+                          force_per_speed=torch.nan_to_num(c, nan=0.0, posinf=0.0, neginf=0.0))
             out.append((rod + dx).clamp(lo, hi) - rod)
+            law.speed = out[-1] / dt  # the speed the PD's velocity target gets: the window clamp included
         self._knee_dlam = out[1]
         return out[0]
 

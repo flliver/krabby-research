@@ -1,15 +1,15 @@
 {
  "what": "logged duty replayed through the duty law at no load; NOT a fit (P6a2 PR B)",
- "command": "python parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/tools/duty_replay.py --candump /home/nickmagus/krabby/plans/orin-stand-net/robot-tests/2026-12-17-yaw-m1-pulses.candump --joint 2.1 --role yaw --motor z5d120 --feedback hall --counts-per-turn 981 --name yaw_m1_2026-12-17 --out parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-12-18_p6a2_duty_plant/results/replay",
+ "command": "python parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/tools/duty_replay.py --candump 2026-12-17-yaw-m1-pulses.candump --joint 2.1 --role yaw --motor z5d120 --feedback hall --counts-per-turn 981 --name yaw_m1_2026-12-17 --out parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-12-18_p6a2_duty_plant/results/replay",
  "input": {
-  "path": "/home/nickmagus/krabby/plans/orin-stand-net/robot-tests/2026-12-17-yaw-m1-pulses.candump",
+  "path": "2026-12-17-yaw-m1-pulses.candump",
   "sha256": "a95600568704aac1aba46cd6acec866896bea2f8838297c49156fc8d804b7824",
   "kind": "candump -L",
   "joint": "2.1",
   "role": "yaw",
   "motor": "z5d120",
   "feedback": "hall",
-  "count_scale": "--counts-per-turn 981",
+  "count_scale": "--counts-per-turn 981, given on the command line, unverified (no calibration file)",
   "counts_per_unit": 156.13099917314932,
   "run_log_kind": null
  },
@@ -26,8 +26,8 @@
  },
  "sign": {
   "observed": -1,
-  "used": -1,
-  "note": "the law's + duty extends / turns up; the log's count ran against the duty sign, and the model's counts are drawn in the log's convention"
+  "used": 1,
+  "note": "the law's + duty extends / turns up; the model's counts are drawn with sign +1 (the law convention, never taken from the log); the log's count ran against the duty sign (each pulse's sign_agrees)"
  },
  "runs": {
   "centre": {
@@ -46,7 +46,9 @@
     "read_scale": 2.0
    },
    "read_scale": 2.0,
-   "i_lim_a": 0.329
+   "i_lim_a": 0.329,
+   "moves": false,
+   "note": "the VREF current limit (0.329 A at 100 mV) is at or under the idle current (0.5 A): no motion at any duty"
   },
   "slow": {
    "params": {
@@ -64,7 +66,9 @@
     "read_scale": 2.0
    },
    "read_scale": 2.0,
-   "i_lim_a": 0.2632
+   "i_lim_a": 0.2632,
+   "moves": false,
+   "note": "the VREF current limit (0.263 A at 100 mV) is at or under the idle current (1 A): no motion at any duty"
   },
   "fast": {
    "params": {
@@ -82,7 +86,9 @@
     "read_scale": 2.0
    },
    "read_scale": 2.0,
-   "i_lim_a": 0.3949
+   "i_lim_a": 0.3949,
+   "moves": true,
+   "note": null
   },
   "read_lo": {
    "params": {
@@ -100,7 +106,9 @@
     "read_scale": 2.0
    },
    "read_scale": 1.0,
-   "i_lim_a": 0.329
+   "i_lim_a": 0.329,
+   "moves": false,
+   "note": "the VREF current limit (0.329 A at 100 mV) is at or under the idle current (0.5 A): no motion at any duty"
   },
   "read_hi": {
    "params": {
@@ -118,7 +126,9 @@
     "read_scale": 2.0
    },
    "read_scale": 3.0,
-   "i_lim_a": 0.329
+   "i_lim_a": 0.329,
+   "moves": false,
+   "note": "the VREF current limit (0.329 A at 100 mV) is at or under the idle current (0.5 A): no motion at any duty"
   }
  },
  "priors": {
@@ -219,14 +229,15 @@
    "model_mean_reading_ma_centre": 659.0,
    "model_counts_slow": 0.0,
    "model_mean_reading_ma_slow": 526.0,
-   "model_counts_fast": 60.41,
+   "model_counts_fast": -60.41,
    "model_mean_reading_ma_fast": 499.0,
    "model_counts_read_lo": 0.0,
    "model_mean_reading_ma_read_lo": 329.0,
    "model_counts_read_hi": 0.0,
    "model_mean_reading_ma_read_hi": 986.0,
-   "counts_sits": "between the centre and the fast corner",
-   "reading_sits": "between the centre and the high read scale"
+   "sign_agrees": false,
+   "counts_sits": "8: between the centre (0, predicts no motion) and the fast corner (60.41) (magnitudes; the logged count moved AGAINST the model's sign)",
+   "reading_sits": "841.9: between the centre (659) and the high read scale (986)"
   },
   {
    "t0": 1797555733.5835,
@@ -239,14 +250,15 @@
    "model_mean_reading_ma_centre": 659.0,
    "model_counts_slow": 0.0,
    "model_mean_reading_ma_slow": 526.0,
-   "model_counts_fast": -60.41,
+   "model_counts_fast": 60.41,
    "model_mean_reading_ma_fast": 499.0,
    "model_counts_read_lo": 0.0,
    "model_mean_reading_ma_read_lo": 329.0,
    "model_counts_read_hi": 0.0,
    "model_mean_reading_ma_read_hi": 986.0,
-   "counts_sits": "between the centre and the fast corner",
-   "reading_sits": "between the centre and the high read scale"
+   "sign_agrees": false,
+   "counts_sits": "10: between the centre (0, predicts no motion) and the fast corner (60.41) (magnitudes; the logged count moved AGAINST the model's sign)",
+   "reading_sits": "749.5: between the centre (659) and the high read scale (986)"
   }
  ],
  "settle_s": 0.4,

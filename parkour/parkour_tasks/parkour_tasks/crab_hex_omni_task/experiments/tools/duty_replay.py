@@ -9,9 +9,12 @@ VREF the board reported (STATUS DAC code). It does that at the prior band's cent
 and at the reading scale's two ends, and writes, beside the logged TELEMETRY counts and STATUS current:
 
 * ``<name>.png``: commanded duty, counts and current against time, logged and modelled;
-* ``<name>.json``: per pulse (a run of nonzero SET_DUTY), the logged and modelled count change and mean current, and
-  where the log sits against the band (below the slow corner / between slow and centre / between centre and fast /
-  above the fast corner).
+* ``<name>.json``: per pulse (a run of nonzero SET_DUTY), the logged and modelled count change and mean current,
+  where the log sits against the band, with the numbers (below the slow corner / between slow and centre / between
+  centre and fast / above the fast corner; a corner that predicts no motion says so), and whether the logged count
+  moved the way the model's does (``sign_agrees``: the model's counts use ``--count-sign``, else +1, the law's
+  convention, never the log's). Paths in it are repo-relative, or the file name for a file outside the repo (its
+  sha256 is in ``input``); a count scale given on the command line is marked unverified.
 
 Nothing here touches a CAN interface: it reads files. ``--make-synthetic DIR`` writes a desk-rig-style run log (a
 stroke on an SLA08 on its pot and a YH8 on hall, P3a's sitting-1 shape) from a board model on the desktop: the duty
@@ -206,15 +209,30 @@ def _sample(sim: dict, key: str, times: list) -> list:
     return out
 
 
-def where_it_sits(logged: float, slow: float, centre: float, fast: float) -> str:
-    """Where a logged magnitude sits against the modelled slow / centre / fast magnitudes."""
+def where_it_sits(logged: float, slow: float, centre: float, fast: float, zero: str = "predicts no motion") -> str:
+    """Where a logged magnitude sits against the modelled slow / centre / fast magnitudes, with the numbers; a model
+    value of 0 is named (``zero``), so a log "between the centre and the fast corner" whose centre is 0 says so."""
+    def at(name, v):
+        return f"the {name} ({v:g}{', ' + zero if v == 0 else ''})"
+
     if logged < slow:
-        return "below the slow corner"
-    if logged <= centre:
-        return "between the slow corner and the centre"
-    if logged <= fast:
-        return "between the centre and the fast corner"
-    return "above the fast corner"
+        where = f"below {at('slow corner', slow)}"
+    elif logged <= centre:
+        where = f"between {at('slow corner', slow)} and {at('centre', centre)}"
+    elif logged <= fast:
+        where = f"between {at('centre', centre)} and {at('fast corner', fast)}"
+    else:
+        where = f"above {at('fast corner', fast)}"
+    return f"{logged:g}: {where}"
+
+
+def portable(path) -> str:
+    """``path`` relative to the repo, or its file name if it lies outside (no machine's absolute path in a result)."""
+    p = Path(path).resolve()
+    try:
+        return p.relative_to(REPO).as_posix()
+    except ValueError:
+        return p.name
 
 
 def observed_sign(series: dict) -> int:
@@ -240,18 +258,20 @@ def replay(args) -> dict:
         for key in ("duty", "count", "current"):
             s[key] = [(t, v) for t, v in s[key] if lo <= t <= hi]
     # the scale: counts per law unit (m for the rods, rad for the yaw)
+    unverified = ", given on the command line, unverified (no calibration file)"
     if args.counts_per_turn:
         counts_per_unit = args.counts_per_turn / (2.0 * math.pi)
-        scale_src = f"--counts-per-turn {args.counts_per_turn:g}"
+        scale_src = f"--counts-per-turn {args.counts_per_turn:g}{unverified}"
     elif args.counts_per_mm:
-        counts_per_unit, scale_src = args.counts_per_mm * 1000.0, f"--counts-per-mm {args.counts_per_mm:g}"
+        counts_per_unit = args.counts_per_mm * 1000.0
+        scale_src = f"--counts-per-mm {args.counts_per_mm:g}{unverified}"
     elif args.calibration:
         doc = json.loads(Path(args.calibration).read_text())
         rec = doc.get("types", {}).get(args.cal_type) or {}
         if "counts_per_mm" not in rec:
             raise SystemExit(f"{args.calibration}: types.{args.cal_type}.counts_per_mm missing")
         counts_per_unit = float(rec["counts_per_mm"]) * 1000.0
-        scale_src = f"{args.calibration} types.{args.cal_type}.counts_per_mm = {rec['counts_per_mm']}"
+        scale_src = f"{portable(args.calibration)} types.{args.cal_type}.counts_per_mm = {rec['counts_per_mm']}"
     else:
         raise SystemExit("give --counts-per-turn, --counts-per-mm or --calibration")
     unit_per_count = 1.0 / counts_per_unit
@@ -267,7 +287,7 @@ def replay(args) -> dict:
     else:
         raise SystemExit("no STATUS DAC code in the log: give --vref-mv")
     sign_seen = observed_sign(s)
-    sign = args.count_sign if args.count_sign is not None else (sign_seen or 1)
+    sign = args.count_sign if args.count_sign is not None else 1
     t_start = min(s["duty"][0][0], s["count"][0][0]) - 0.05
     t_end = max(s["duty"][-1][0], s["count"][-1][0]) + 0.05
     count0 = _at(s["count"], t_start + 0.05, s["count"][0][1])
@@ -300,11 +320,14 @@ def replay(args) -> dict:
             row[f"model_counts_{name}"] = round(m_after - m_before, 2)
             cur_m = [_sample(sim, "reading", [t])[0] for t, _ in s["current"] if t0 + CURRENT_SKIP_S <= t <= t1]
             row[f"model_mean_reading_ma_{name}"] = round(sum(cur_m) / len(cur_m), 1) if cur_m else None
+        row["sign_agrees"] = None if logged == 0 else (logged > 0) == (d * sign > 0)
         row["counts_sits"] = where_it_sits(abs(logged), abs(row["model_counts_slow"]), abs(row["model_counts_centre"]),
-                                          abs(row["model_counts_fast"]))
+                                          abs(row["model_counts_fast"])) + " (magnitudes" + (
+            "; the logged count moved AGAINST the model's sign)" if row["sign_agrees"] is False else ")")
         if row["logged_mean_reading_ma"] is not None:
             lo_r, c_r, hi_r = (row[f"model_mean_reading_ma_{k}"] for k in ("read_lo", "centre", "read_hi"))
-            row["reading_sits"] = where_it_sits(row["logged_mean_reading_ma"], lo_r, c_r, hi_r).replace(
+            row["reading_sits"] = where_it_sits(row["logged_mean_reading_ma"], lo_r, c_r, hi_r,
+                                                zero="no current").replace(
                 "slow corner", "low read scale").replace("fast corner", "high read scale")
         pulse_rows.append(row)
     src = Path(args.candump or args.run_log)
@@ -312,8 +335,9 @@ def replay(args) -> dict:
         hashlib.sha256((src / "frames.log").read_bytes()).hexdigest()
     summary = {
         "what": "logged duty replayed through the duty law at no load; NOT a fit (P6a2 PR B)",
-        "command": "python " + str(HERE.relative_to(REPO)) + " " + " ".join(shlex.quote(a) for a in args.argv),
-        "input": {"path": str(src), "sha256": digest, "kind": "candump -L" if args.candump else "run log",
+        "command": "python " + str(HERE.relative_to(REPO)) + " " + " ".join(
+            shlex.quote(portable(a) if Path(a).is_absolute() else a) for a in args.argv),
+        "input": {"path": portable(src), "sha256": digest, "kind": "candump -L" if args.candump else "run log",
                   "joint": args.joint, "role": args.role, "motor": args.motor, "feedback": args.feedback,
                   "count_scale": scale_src, "counts_per_unit": counts_per_unit,
                   "run_log_kind": (json.loads((src / "manifest.json").read_text()).get("kind")
@@ -321,11 +345,17 @@ def replay(args) -> dict:
         "board": {"vref_mv": round(vref_mv, 2), "vref_source": vref_src, "flags_seen": s["flags"],
                   "set_duty_frames": len(s["duty"]), "telemetry": len(s["count"]), "status": len(s["current"])},
         "sign": {"observed": sign_seen, "used": sign,
-                 "note": ("the law's + duty extends / turns up; the log's count ran "
+                 "note": ("the law's + duty extends / turns up; the model's counts are drawn with sign "
+                          + f"{sign:+d} ({'--count-sign' if args.count_sign is not None else 'the law convention'}"
+                          + ", never taken from the log); the log's count ran "
                           + ("with" if sign_seen > 0 else "against" if sign_seen < 0 else "without motion vs")
-                          + " the duty sign, and the model's counts are drawn in the log's convention")},
+                          + " the duty sign (each pulse's sign_agrees)")},
         "runs": {name: {"params": {k: round(float(v), 6) for k, v in run["values"].items()},
-                        "read_scale": run["read_scale"], "i_lim_a": round(run["i_lim_a"], 4)}
+                        "read_scale": run["read_scale"], "i_lim_a": round(run["i_lim_a"], 4),
+                        "moves": run["i_lim_a"] > float(run["values"]["i_idle"]),
+                        "note": (None if run["i_lim_a"] > float(run["values"]["i_idle"]) else
+                                 f"the VREF current limit ({run['i_lim_a']:.3f} A at {vref_mv:.0f} mV) is at or under "
+                                 f"the idle current ({float(run['values']['i_idle']):g} A): no motion at any duty")}
                  for name, run in runs.items()},
         "priors": {k: {"centre": v[0], "lo": v[1], "hi": v[2], "source": v[3]} for k, v in priors.items()},
         "vref_factor_ma_per_mv": {"centre": VREF_FACTOR[0], "lo": VREF_FACTOR[1], "hi": VREF_FACTOR[2],
@@ -374,8 +404,8 @@ def plot(path: Path, s: dict, runs: dict, summary: dict, count_times) -> str | N
     ax[2].legend(loc="best", fontsize=8)
     inp = summary["input"]
     fig.suptitle(f"{Path(inp['path']).name}: joint {inp['joint']} ({inp['motor']}, {inp['role']}), VREF "
-                 f"{summary['board']['vref_mv']:.0f} mV; observed count sign {summary['sign']['observed']:+d}; "
-                 "no load, not a fit", fontsize=10)
+                 f"{summary['board']['vref_mv']:.0f} mV; count sign: model {summary['sign']['used']:+d}, log "
+                 f"{summary['sign']['observed']:+d}; no load, not a fit", fontsize=10)
     fig.tight_layout()
     fig.savefig(path, dpi=110)
     plt.close(fig)

@@ -1,15 +1,15 @@
 {
  "what": "logged duty replayed through the duty law at no load; NOT a fit (P6a2 PR B)",
- "command": "python parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/tools/duty_replay.py --run-log /tmp/claude-1000/p6a2-b/syn_deskrig --joint 1.3 --role knee --motor yh8 --feedback hall --calibration /tmp/claude-1000/p6a2-b/syn_deskrig/calibration.json --cal-type yh8 --name synthetic_deskrig_yh8 --out parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-12-18_p6a2_duty_plant/results/replay",
+ "command": "python parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/tools/duty_replay.py --run-log syn_deskrig --joint 1.3 --role knee --motor yh8 --feedback hall --calibration calibration.json --cal-type yh8 --name synthetic_deskrig_yh8 --out parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-12-18_p6a2_duty_plant/results/replay",
  "input": {
-  "path": "/tmp/claude-1000/p6a2-b/syn_deskrig",
+  "path": "syn_deskrig",
   "sha256": "59d2f9a526cc7968a77b8883bc55df3576ec81bb95bf1abcbd57e79c0e533b60",
   "kind": "run log",
   "joint": "1.3",
   "role": "knee",
   "motor": "yh8",
   "feedback": "hall",
-  "count_scale": "/tmp/claude-1000/p6a2-b/syn_deskrig/calibration.json types.yh8.counts_per_mm = 5.33",
+  "count_scale": "calibration.json types.yh8.counts_per_mm = 5.33",
   "counts_per_unit": 5330.0,
   "run_log_kind": "synthetic desk-rig-style run log (P6a2 PR B duty_replay --make-synthetic)"
  },
@@ -24,7 +24,7 @@
  "sign": {
   "observed": 1,
   "used": 1,
-  "note": "the law's + duty extends / turns up; the log's count ran with the duty sign, and the model's counts are drawn in the log's convention"
+  "note": "the law's + duty extends / turns up; the model's counts are drawn with sign +1 (the law convention, never taken from the log); the log's count ran with the duty sign (each pulse's sign_agrees)"
  },
  "runs": {
   "centre": {
@@ -34,7 +34,7 @@
     "f_stall": 3800.0,
     "k_f": 164.835165,
     "i_idle": 0.3,
-    "i_lim": 3.333333,
+    "i_lim": 6.6,
     "f_hold": 4500.0,
     "creep": 0.0,
     "t_brk": 0.04,
@@ -43,7 +43,9 @@
     "read_scale": 2.0
    },
    "read_scale": 2.0,
-   "i_lim_a": 9.9003
+   "i_lim_a": 9.9003,
+   "moves": true,
+   "note": null
   },
   "slow": {
    "params": {
@@ -52,7 +54,7 @@
     "f_stall": 3800.0,
     "k_f": 164.835165,
     "i_idle": 0.6,
-    "i_lim": 3.333333,
+    "i_lim": 6.6,
     "f_hold": 4500.0,
     "creep": 0.0,
     "t_brk": 0.1,
@@ -61,7 +63,9 @@
     "read_scale": 2.0
    },
    "read_scale": 2.0,
-   "i_lim_a": 7.9203
+   "i_lim_a": 7.9203,
+   "moves": true,
+   "note": null
   },
   "fast": {
    "params": {
@@ -70,7 +74,7 @@
     "f_stall": 3800.0,
     "k_f": 164.835165,
     "i_idle": 0.15,
-    "i_lim": 3.333333,
+    "i_lim": 6.6,
     "f_hold": 4500.0,
     "creep": 0.0,
     "t_brk": 0.0,
@@ -79,7 +83,9 @@
     "read_scale": 2.0
    },
    "read_scale": 2.0,
-   "i_lim_a": 11.8804
+   "i_lim_a": 11.8804,
+   "moves": true,
+   "note": null
   },
   "read_lo": {
    "params": {
@@ -88,7 +94,7 @@
     "f_stall": 3800.0,
     "k_f": 164.835165,
     "i_idle": 0.3,
-    "i_lim": 3.333333,
+    "i_lim": 6.6,
     "f_hold": 4500.0,
     "creep": 0.0,
     "t_brk": 0.04,
@@ -97,7 +103,9 @@
     "read_scale": 2.0
    },
    "read_scale": 1.0,
-   "i_lim_a": 9.9003
+   "i_lim_a": 9.9003,
+   "moves": true,
+   "note": null
   },
   "read_hi": {
    "params": {
@@ -106,7 +114,7 @@
     "f_stall": 3800.0,
     "k_f": 164.835165,
     "i_idle": 0.3,
-    "i_lim": 3.333333,
+    "i_lim": 6.6,
     "f_hold": 4500.0,
     "creep": 0.0,
     "t_brk": 0.04,
@@ -115,7 +123,9 @@
     "read_scale": 2.0
    },
    "read_scale": 3.0,
-   "i_lim_a": 9.9003
+   "i_lim_a": 9.9003,
+   "moves": true,
+   "note": null
   }
  },
  "priors": {
@@ -144,10 +154,10 @@
    "source": "label YH8-523D: 40 mm/s, max load 500 N, 80 W full load, 24 VDC, duty cycle 10% at most (heat: not modelled); no-load current not on the label: 0.3 A, the desk rig's yh8 preset (P3a A9)"
   },
   "i_lim": {
-   "centre": 3.3333333333333335,
-   "lo": 2.666666666666667,
-   "hi": 4.5,
-   "source": "label YH8-523D: 40 mm/s, max load 500 N, 80 W full load, 24 VDC, duty cycle 10% at most (heat: not modelled); full load 80 W / 24 V = 3.3 A, the VREF limit's centre at the rating; top 4.5 A, the old datasheet's full load"
+   "centre": 6.6,
+   "lo": 3.3,
+   "hi": 9.9,
+   "source": "label YH8-523D: 40 mm/s, max load 500 N, 80 W full load, 24 VDC, duty cycle 10% at most (heat: not modelled); the VREF current limit at 3.3 mA/mV (nominal, unverified) of the YH8's VREF of record: none yet (P3b's full pair; which rated figure is the YH8's ceiling is still open, P3a-PLAN). Drawn from 1000 mV (M2's VREF today, P1's dose and P3a's stroke cap: 3.3 A nominal, the label's 80 W / 24 V full-load current, where a cap puts the rated 500 N at stall) to 3000 mV, the DAC's top (9.9 A nominal); centre the middle"
   },
   "f_hold": {
    "centre": 4500.0,
@@ -222,8 +232,9 @@
    "model_mean_reading_ma_read_lo": 300.1,
    "model_counts_read_hi": -364.46,
    "model_mean_reading_ma_read_hi": 901.0,
-   "counts_sits": "between the centre and the fast corner",
-   "reading_sits": "above the high read scale"
+   "sign_agrees": true,
+   "counts_sits": "392: between the centre (364.46) and the fast corner (464.06) (magnitudes)",
+   "reading_sits": "1249: above the high read scale (901)"
   },
   {
    "t0": 1005.0,
@@ -242,8 +253,9 @@
    "model_mean_reading_ma_read_lo": 300.0,
    "model_counts_read_hi": 142.53,
    "model_mean_reading_ma_read_hi": 901.1,
-   "counts_sits": "between the slow corner and the centre",
-   "reading_sits": "between the centre and the high read scale"
+   "sign_agrees": true,
+   "counts_sits": "142: between the slow corner (70.2) and the centre (142.53) (magnitudes)",
+   "reading_sits": "651: between the centre (600.1) and the high read scale (901.1)"
   }
  ],
  "settle_s": 0.4,

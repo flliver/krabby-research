@@ -44,10 +44,19 @@ def test_pulses_split_on_zero_change_and_gap():
 
 def test_where_it_sits():
     dr = _tool()
-    assert dr.where_it_sits(1, 2, 5, 9) == "below the slow corner"
-    assert dr.where_it_sits(3, 2, 5, 9) == "between the slow corner and the centre"
-    assert dr.where_it_sits(6, 2, 5, 9) == "between the centre and the fast corner"
-    assert dr.where_it_sits(10, 2, 5, 9) == "above the fast corner"
+    assert dr.where_it_sits(1, 2, 5, 9) == "1: below the slow corner (2)"
+    assert dr.where_it_sits(3, 2, 5, 9) == "3: between the slow corner (2) and the centre (5)"
+    assert dr.where_it_sits(6, 2, 5, 9) == "6: between the centre (5) and the fast corner (9)"
+    assert dr.where_it_sits(10, 2, 5, 9) == "10: above the fast corner (9)"
+    # review round 1, D8: a centre that predicts no motion says so (the 12-17 yaw log at 100 mV)
+    assert dr.where_it_sits(8, 0, 0, 60.41) == \
+        "8: between the centre (0, predicts no motion) and the fast corner (60.41)"
+
+
+def test_portable_paths():
+    dr = _tool()
+    assert dr.portable(dr.REPO / "firmware" / "x.log") == "firmware/x.log"
+    assert dr.portable("/somewhere/else/capture.candump") == "capture.candump"
 
 
 def test_observed_sign_follows_the_count_against_the_duty():
@@ -96,6 +105,8 @@ def _replay(root, name, *args):
 
 def _check_known_answer(summary, n_pulses):
     assert summary["sign"]["observed"] == 1 and summary["sign"]["used"] == 1
+    assert all(p["sign_agrees"] is True for p in summary["pulses"])
+    assert all(run["moves"] and run["note"] is None for run in summary["runs"].values())
     assert summary["board"]["vref_mv"] == pytest.approx(3000.0, abs=1.0)
     assert summary["board"]["vref_source"].startswith("STATUS")
     assert len(summary["pulses"]) == n_pulses
@@ -118,6 +129,10 @@ def test_the_law_board_log_replays_to_itself_on_the_pot_from_a_run_log(synthetic
     assert s["input"]["counts_per_unit"] == pytest.approx(16500.0)
     assert [p["duty"] for p in s["pulses"]] == [0.5, -0.8]
     assert s["command"].startswith("python parkour/") and "--run-log" in s["command"]
+    # no machine's absolute path in the result (review round 1, D8): files outside the repo by name
+    text = (root / "out" / "hip.json").read_text()
+    assert str(root) not in text and s["input"]["path"] == "law_log"
+    assert s["input"]["count_scale"].startswith("calibration.json types.sla08.counts_per_mm")
 
 
 def test_the_law_board_log_replays_to_itself_on_the_hall_from_a_candump(synthetic):
@@ -131,6 +146,7 @@ def test_the_law_board_log_replays_to_itself_on_the_hall_from_a_candump(syntheti
     _check_known_answer(s, 2)
     assert s["input"]["kind"] == "candump -L"
     assert [p["duty"] for p in s["pulses"]] == [-0.6, 0.3]
+    assert s["input"]["count_scale"].endswith("unverified (no calibration file)")
 
 
 def test_a_reversed_count_is_seen_and_drawn_in_the_log_convention(synthetic):
@@ -140,3 +156,25 @@ def test_a_reversed_count_is_seen_and_drawn_in_the_log_convention(synthetic):
     (p,) = s["pulses"]
     assert s["sign"]["observed"] == 1 and s["sign"]["used"] == -1
     assert p["logged_counts"] > 0 and p["model_counts_centre"] == pytest.approx(-p["logged_counts"], abs=1.0)
+    assert p["sign_agrees"] is False and "AGAINST the model's sign" in p["counts_sits"]
+
+
+def test_the_sign_is_never_taken_from_the_log(synthetic, monkeypatch):
+    """Review round 1, D8: the model's counts were drawn in the log's observed convention, so a log running against
+    the duty agreed in sign by construction. A count that runs against the duty now shows as a disagreement."""
+    root, log, _ = synthetic
+    dr = _tool()
+    series = dr.joint_series
+
+    def reversed_counts(*a, **kw):
+        out = series(*a, **kw)
+        out["count"] = [(t, -c) for t, c in out["count"]]
+        return out
+
+    monkeypatch.setattr(dr, "joint_series", reversed_counts)
+    s = _replay(root, "hip_reversed", "--run-log", str(log), "--joint", "1.2", "--role", "hip", "--motor", "sla08",
+                "--feedback", "pot", "--counts-per-mm", "16.5")
+    assert s["sign"]["observed"] == -1 and s["sign"]["used"] == 1
+    for p in s["pulses"]:
+        assert p["sign_agrees"] is False and "AGAINST the model's sign" in p["counts_sits"]
+        assert p["model_counts_centre"] == pytest.approx(-p["logged_counts"], abs=1.0)
