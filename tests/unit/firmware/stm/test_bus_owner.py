@@ -810,10 +810,22 @@ def test_time_limit(clock):
     sim = ready_sim(clock)
     arrival = sim.now
     assert sim.start_zero_hold(hold_s=3.0, limit_s=1.01).ok  # between two ticks
+    routine, ticked = sim.owner._routine.routine, []
+
+    def tick(now, elapsed, state, _tick=routine.tick):
+        ticked.append(now)
+        return _tick(now, elapsed, state)
+
+    routine.tick = tick
     sim.run(1.5)
     frames = sim.sent()
     assert frames[-1][1] == ZERO_GRID
     assert arrival + 1.01 <= frames[-1][0] <= arrival + 1.01 + 0.040
+    # The limit is checked before the routine runs: the tick that sees it runs no routine and
+    # sends no routine row, so the stop's zero is the only SET_DUTY from the limit on. (The rig
+    # test can't tell a row sent on that tick from one sent on the tick before it.)
+    assert ticked and max(ticked) < arrival + 1.01, "the routine ran on the limit's tick"
+    assert [grid for _, grid in sim.sent(since=arrival + 1.01)] == [ZERO_GRID], "the stop's zero, then silence"
     assert sim.mode() == "stopped"
     assert sim.owner.status()["latch"]["reason"] == "time limit (1.01 s)"
     assert sim.log.kinds("stop")[-1]["arrival"] == pytest.approx(arrival + 1.01, abs=1e-9), "the limit's moment"
