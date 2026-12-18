@@ -1,0 +1,117 @@
+{
+ "base_A": {
+  "tree": "origin/main fde7341b (git archive)",
+  "num_dones": 0,
+  "sha256": {
+   "actions": "1d3dd5c5d5381ee113ff57adb0e050a6d4d1eba9630754cfc117c6d82955d2a0",
+   "dones": "e2cc2a1fa6131cf4d86faa3baf78851f35a36853e2467c257b3df9d89e85cce5",
+   "init_joint_pos": "253ef05a741f09e12daa8881b81f96713fe03344c949a86527f886b4d955cfa4",
+   "init_joint_vel": "fd9243e1ba57263ed469c3bdbd7ade6ec5254e7ed924a9f5737fa44749933cc0",
+   "init_root_ang_vel_w": "ef115a0e0c15cdc41958ca46b5b14b456115f4baec5e3ca68599d2a8f435e3b8",
+   "init_root_lin_vel_w": "ef115a0e0c15cdc41958ca46b5b14b456115f4baec5e3ca68599d2a8f435e3b8",
+   "init_root_pos_w": "6d5d18522f7adc549e7f39091634cfbd2b0d3b73a7dcc9eece097a58e70935f9",
+   "init_root_quat_w": "2b83b7f8ec8aab5597a79aa5d9fbfb544fd85be7c7014ae82111bd0336f962ed",
+   "joint_pos": "d4133cb105721b187d90b571bd9790fa875f220fcfdf2a741c7938ad41e5781b",
+   "joint_vel": "21cb8b8ba53bbb36f48d318c724dc8912e43e5876cea88e3b0b1d6a1815c9208",
+   "obs": "0dfcff5c5f5668379544648fb43b5bd522cbac29b213002c67a1b0083c546914",
+   "root_ang_vel_w": "2de7eace02c173d4943b5b9cd6e98925201267e9290c418e46646fbc9d6b97e5",
+   "root_lin_vel_w": "e238ddc00b70711677f565194414eb27da02ea542ee7c4339280eba742865929",
+   "root_pos_w": "aeb50f4655b8abd017dedbbb67d8f10fa220a9d28b9e55753a095944d0e64e3b",
+   "root_quat_w": "5779630184ddf90441b5975922510cfee5998a790afcf3b2d5e529db25d206de"
+  }
+ },
+ "base_B": {
+  "tree": "origin/main fde7341b (git archive)",
+  "num_dones": 0,
+  "sha256": {
+   "actions": "1d3dd5c5d5381ee113ff57adb0e050a6d4d1eba9630754cfc117c6d82955d2a0",
+   "dones": "e2cc2a1fa6131cf4d86faa3baf78851f35a36853e2467c257b3df9d89e85cce5",
+   "init_joint_pos": "253ef05a741f09e12daa8881b81f96713fe03344c949a86527f886b4d955cfa4",
+   "init_joint_vel": "fd9243e1ba57263ed469c3bdbd7ade6ec5254e7ed924a9f5737fa44749933cc0",
+   "init_root_ang_vel_w": "ef115a0e0c15cdc41958ca46b5b14b456115f4baec5e3ca68599d2a8f435e3b8",
+   "init_root_lin_vel_w": "ef115a0e0c15cdc41958ca46b5b14b456115f4baec5e3ca68599d2a8f435e3b8",
+   "init_root_pos_w": "6d5d18522f7adc549e7f39091634cfbd2b0d3b73a7dcc9eece097a58e70935f9",
+   "init_root_quat_w": "2b83b7f8ec8aab5597a79aa5d9fbfb544fd85be7c7014ae82111bd0336f962ed",
+   "joint_pos": "d4133cb105721b187d90b571bd9790fa875f220fcfdf2a741c7938ad41e5781b",
+   "joint_vel": "21cb8b8ba53bbb36f48d318c724dc8912e43e5876cea88e3b0b1d6a1815c9208",
+   "obs": "0dfcff5c5f5668379544648fb43b5bd522cbac29b213002c67a1b0083c546914",
+   "root_ang_vel_w": "2de7eace02c173d4943b5b9cd6e98925201267e9290c418e46646fbc9d6b97e5",
+   "root_lin_vel_w": "e238ddc00b70711677f565194414eb27da02ea542ee7c4339280eba742865929",
+   "root_pos_w": "aeb50f4655b8abd017dedbbb67d8f10fa220a9d28b9e55753a095944d0e64e3b",
+   "root_quat_w": "5779630184ddf90441b5975922510cfee5998a790afcf3b2d5e529db25d206de"
+  }
+ },
+ "branch_A": {
+  "tree": "p6a2-sla08-hip (2000 N hip draft)",
+  "num_dones": 0,
+  "sha256": {
+   "actions": "1d3dd5c5d5381ee113ff57adb0e050a6d4d1eba9630754cfc117c6d82955d2a0",
+   "dones": "e2cc2a1fa6131cf4d86faa3baf78851f35a36853e2467c257b3df9d89e85cce5",
+   "init_joint_pos": "253ef05a741f09e12daa8881b81f96713fe03344c949a86527f886b4d955cfa4",
+   "init_joint_vel": "fd9243e1ba57263ed469c3bdbd7ade6ec5254e7ed924a9f5737fa44749933cc0",
+   "init_root_ang_vel_w": "ef115a0e0c15cdc41958ca46b5b14b456115f4baec5e3ca68599d2a8f435e3b8",
+   "init_root_lin_vel_w": "ef115a0e0c15cdc41958ca46b5b14b456115f4baec5e3ca68599d2a8f435e3b8",
+   "init_root_pos_w": "6d5d18522f7adc549e7f39091634cfbd2b0d3b73a7dcc9eece097a58e70935f9",
+   "init_root_quat_w": "2b83b7f8ec8aab5597a79aa5d9fbfb544fd85be7c7014ae82111bd0336f962ed",
+   "joint_pos": "d4133cb105721b187d90b571bd9790fa875f220fcfdf2a741c7938ad41e5781b",
+   "joint_vel": "21cb8b8ba53bbb36f48d318c724dc8912e43e5876cea88e3b0b1d6a1815c9208",
+   "obs": "0dfcff5c5f5668379544648fb43b5bd522cbac29b213002c67a1b0083c546914",
+   "root_ang_vel_w": "2de7eace02c173d4943b5b9cd6e98925201267e9290c418e46646fbc9d6b97e5",
+   "root_lin_vel_w": "e238ddc00b70711677f565194414eb27da02ea542ee7c4339280eba742865929",
+   "root_pos_w": "aeb50f4655b8abd017dedbbb67d8f10fa220a9d28b9e55753a095944d0e64e3b",
+   "root_quat_w": "5779630184ddf90441b5975922510cfee5998a790afcf3b2d5e529db25d206de"
+  }
+ },
+ "branch_B": {
+  "tree": "p6a2-sla08-hip (2000 N hip draft)",
+  "num_dones": 0,
+  "sha256": {
+   "actions": "1d3dd5c5d5381ee113ff57adb0e050a6d4d1eba9630754cfc117c6d82955d2a0",
+   "dones": "e2cc2a1fa6131cf4d86faa3baf78851f35a36853e2467c257b3df9d89e85cce5",
+   "init_joint_pos": "253ef05a741f09e12daa8881b81f96713fe03344c949a86527f886b4d955cfa4",
+   "init_joint_vel": "fd9243e1ba57263ed469c3bdbd7ade6ec5254e7ed924a9f5737fa44749933cc0",
+   "init_root_ang_vel_w": "ef115a0e0c15cdc41958ca46b5b14b456115f4baec5e3ca68599d2a8f435e3b8",
+   "init_root_lin_vel_w": "ef115a0e0c15cdc41958ca46b5b14b456115f4baec5e3ca68599d2a8f435e3b8",
+   "init_root_pos_w": "6d5d18522f7adc549e7f39091634cfbd2b0d3b73a7dcc9eece097a58e70935f9",
+   "init_root_quat_w": "2b83b7f8ec8aab5597a79aa5d9fbfb544fd85be7c7014ae82111bd0336f962ed",
+   "joint_pos": "d4133cb105721b187d90b571bd9790fa875f220fcfdf2a741c7938ad41e5781b",
+   "joint_vel": "21cb8b8ba53bbb36f48d318c724dc8912e43e5876cea88e3b0b1d6a1815c9208",
+   "obs": "0dfcff5c5f5668379544648fb43b5bd522cbac29b213002c67a1b0083c546914",
+   "root_ang_vel_w": "2de7eace02c173d4943b5b9cd6e98925201267e9290c418e46646fbc9d6b97e5",
+   "root_lin_vel_w": "e238ddc00b70711677f565194414eb27da02ea542ee7c4339280eba742865929",
+   "root_pos_w": "aeb50f4655b8abd017dedbbb67d8f10fa220a9d28b9e55753a095944d0e64e3b",
+   "root_quat_w": "5779630184ddf90441b5975922510cfee5998a790afcf3b2d5e529db25d206de"
+  }
+ },
+ "branch_C": {
+  "tree": "p6a2-sla08-hip (labelled 200 N hip, final code)",
+  "num_dones": 0,
+  "sha256": {
+   "actions": "1d3dd5c5d5381ee113ff57adb0e050a6d4d1eba9630754cfc117c6d82955d2a0",
+   "dones": "e2cc2a1fa6131cf4d86faa3baf78851f35a36853e2467c257b3df9d89e85cce5",
+   "init_joint_pos": "253ef05a741f09e12daa8881b81f96713fe03344c949a86527f886b4d955cfa4",
+   "init_joint_vel": "fd9243e1ba57263ed469c3bdbd7ade6ec5254e7ed924a9f5737fa44749933cc0",
+   "init_root_ang_vel_w": "ef115a0e0c15cdc41958ca46b5b14b456115f4baec5e3ca68599d2a8f435e3b8",
+   "init_root_lin_vel_w": "ef115a0e0c15cdc41958ca46b5b14b456115f4baec5e3ca68599d2a8f435e3b8",
+   "init_root_pos_w": "6d5d18522f7adc549e7f39091634cfbd2b0d3b73a7dcc9eece097a58e70935f9",
+   "init_root_quat_w": "2b83b7f8ec8aab5597a79aa5d9fbfb544fd85be7c7014ae82111bd0336f962ed",
+   "joint_pos": "d4133cb105721b187d90b571bd9790fa875f220fcfdf2a741c7938ad41e5781b",
+   "joint_vel": "21cb8b8ba53bbb36f48d318c724dc8912e43e5876cea88e3b0b1d6a1815c9208",
+   "obs": "0dfcff5c5f5668379544648fb43b5bd522cbac29b213002c67a1b0083c546914",
+   "root_ang_vel_w": "2de7eace02c173d4943b5b9cd6e98925201267e9290c418e46646fbc9d6b97e5",
+   "root_lin_vel_w": "e238ddc00b70711677f565194414eb27da02ea542ee7c4339280eba742865929",
+   "root_pos_w": "aeb50f4655b8abd017dedbbb67d8f10fa220a9d28b9e55753a095944d0e64e3b",
+   "root_quat_w": "5779630184ddf90441b5975922510cfee5998a790afcf3b2d5e529db25d206de"
+  }
+ },
+ "run": {
+  "task": "Isaac-Crab-Hex-Omni-Walk-Play-v0",
+  "ckpt_sha256": "a3b201c15c9bd7498caca0aa5ec5fba1c8e0c45151e5dee22665779685c0b572",
+  "seed": 4242,
+  "num_envs": 64,
+  "steps": 300,
+  "ckpt": "H19 TDR model_31990.pt",
+  "env_file": "experiments/2026-11-25_hw1124_full_retrain/results/H19/bake/student_play_hw1124.env"
+ },
+ "all_identical": true
+}

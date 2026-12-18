@@ -14,7 +14,9 @@ Values are the process environment's own strings (``None`` when unset); ``import
 directories the process imported (for a namespace package such as ``scripts``, the portion its loaded submodules
 came from: :func:`namespace_portion`). A process with any ``KRABBY_DR_SLOP*`` knob armed (leg-slop campaign, 2026-11-30)
 also carries ``"slop": {variable: value}`` (those knobs plus ``KRABBY_DR_MASS``; :func:`slop_record`); a rigid
-process's stamp has no ``slop`` key, so it is unchanged. Written as
+process's stamp has no ``slop`` key, so it is unchanged. Likewise a process with the hip pin draws armed (P6a2,
+``KRABBY_DR_HIP_PINS``) carries ``"hip_pins": {variable: value, "<variable>:half_widths": {...}}``
+(:func:`hip_pins_record`; the draws themselves follow from the half-widths and the env seed); without it the stamp has no ``hip_pins`` key. Written as
 ``run_meta["realized_plant"]`` (the eval harness) or ``params/realized_plant.json`` = ``{"realized_plant": <stamp>}``
 (``train.py``; :func:`write_json`).
 
@@ -26,7 +28,9 @@ legacy stamp (no leg geometry, no hip actuator, ``crab.usda`` or a variant of th
 PLANT FACTS (:func:`robot_kg`, :func:`actuator_rating`) -- the mass and the rated rod loads / speeds a payload reader
 needs, taken from the plant: the legacy plant keeps the recorded numbers (230.06 kg; hip SLA08 2000 N / 0.028 m/s, knee
 YH8-523D 500 N / 0.033 m/s); a plant with its own USD is re-summed from that USD's ``physics:mass``; the measured leg's
-actuators are ``crab_hex_dimensions.HW_HIP_ACTUATOR`` / ``HW_KNEE_ACTUATOR`` (500 N, 0.0266 / 0.0335 m/s).
+actuators are ``crab_hex_dimensions.HW_HIP_ACTUATOR`` / ``HW_KNEE_ACTUATOR`` (500 N, 0.0266 / 0.0335 m/s); the measured
+leg with the SLA08 hip (``A15+B_hw1124_sla08``, P6a2) pairs the LABELLED SLA08-24-100-200-450
+(``HIP_ACTUATOR_SLA08_24_100_200``: 200 N, 0.100 m/s, self-lock unknown -> ``None``) with that knee.
 """
 from __future__ import annotations
 
@@ -172,7 +176,27 @@ def build(environ=None, roots=None) -> dict:
     slop = slop_record(environ)
     if slop is not None:
         out["slop"] = slop
+    pins = hip_pins_record(environ)
+    if pins is not None:
+        out["hip_pins"] = pins
     return out
+
+
+#: The hip pin-draw knob's prefix (P6a2, ``crab_hex_omni_task/config/crab_hex/pin_knobs.py``).
+HIP_PINS_PREFIX = "KRABBY_DR_HIP_PIN"
+
+
+def hip_pins_record(environ) -> dict | None:
+    """The armed hip pin draws (P6a2): ``{variable: value}`` of every non-blank ``KRABBY_DR_HIP_PIN*`` (sorted); None
+    when none is set -- the stamp then has no ``hip_pins`` key (an unarmed stamp is unchanged)."""
+    rec = {k: _env_val(environ, k) for k in sorted(environ) if str(k).startswith(HIP_PINS_PREFIX)}
+    rec = {k: v for k, v in rec.items() if v is not None}
+    if not rec:
+        return None
+    # the half-widths actually used (the knob's "1" means pin_knobs' PROVISIONAL defaults, which may change)
+    armed = _load("_rp_pin_knobs", OMNI / "config/crab_hex/pin_knobs.py").parse_pin_knobs(rec)
+    rec.update({f"{k}:half_widths": v for k, v in armed.items()})
+    return rec
 
 
 #: The leg-slop knobs' prefix (``crab_hex_omni_task/config/crab_hex/slop_knobs.py``) and the body-mass DR that slop
@@ -382,11 +406,15 @@ def actuator_rating(plant) -> dict:
     extra = phases().PLANT_ENV.get(_canon_plant(plant), {})
     if extra.get("KRABBY_LEG_GEOMETRY") == d.LEG_GEOMETRY_HW_2026_11_24:
         hip, knee, hk = d.HW_HIP_ACTUATOR, d.HW_KNEE_ACTUATOR, "yh8"
+    elif extra.get("KRABBY_LEG_GEOMETRY") == d.LEG_GEOMETRY_HW_2026_11_24_SLA08:
+        # the labelled hip (Nick 12-18); its label gives no holding force and the 2800 N figure was the nonexistent
+        # 2000 N variant's, so its self-lock is unknown (None), not SELF_LOCK_N["sla08"]
+        hip, knee, hk = d.HIP_ACTUATOR_SLA08_24_100_200, d.HW_KNEE_ACTUATOR, None
     else:
         name = extra.get("KRABBY_HIP_ACTUATOR") or "sla08"
         hip, knee, hk = d.HIP_ACTUATORS[name], d.LEGACY_KNEE_ACTUATOR, ("yh8" if name == "yh8_500" else "sla08")
     return {"hip": {"force_n": float(hip["force_n"]), "speed_m_s": float(hip["speed_loaded_m_s"]),
-                    "self_lock_n": SELF_LOCK_N[hk]},
+                    "self_lock_n": None if hk is None else SELF_LOCK_N[hk]},
             "knee": {"force_n": float(knee["force_n"]), "speed_m_s": float(knee["speed_loaded_m_s"]),
                      "self_lock_n": SELF_LOCK_N["yh8"]}}
 

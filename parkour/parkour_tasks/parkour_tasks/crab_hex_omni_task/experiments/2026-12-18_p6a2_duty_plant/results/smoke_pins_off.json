@@ -1,0 +1,41 @@
+{
+ "ok": true,
+ "plant": "A15+B_hw1124_sla08",
+ "leg_geometry": "hw_2026_11_24_sla08",
+ "hip_window_m": [
+  0.45,
+  0.65
+ ],
+ "hip_default_deg": 1.5567262208513537,
+ "usd": "/home/nickmagus/krabby/wt-p6a2-a/assets/variants/crab_simple__splay15_axis2p5in_body194lb_hw1124sla08.usda",
+ "pins_knob": null,
+ "num_envs": 64,
+ "steps": 300,
+ "nan_steps": 0,
+ "dones": 0,
+ "hip_limits_deg": [
+  -48.71321993413817,
+  74.04258373525319
+ ],
+ "hip_q_min_deg": -0.21061796774254782,
+ "hip_q_max_deg": 1.678949503891756,
+ "hip_out_of_limits": 0,
+ "root_z_first_last_mean": [
+  0.9621052742004395,
+  0.9450785517692566
+ ],
+ "root_z_min_max": [
+  0.9431796669960022,
+  0.9621052742004395
+ ],
+ "root_z_last_per_env_range": [
+  0.9339448809623718,
+  0.9542879462242126
+ ],
+ "hip_err_from_default_deg_last": 1.4423456679052846,
+ "pins": null,
+ "imported": {
+  "parkour_actions": "/home/nickmagus/krabby/wt-p6a2-a/parkour/parkour_tasks/parkour_tasks/crab_hex_forward_task/mdp/parkour_actions.py",
+  "linkage": "/home/nickmagus/krabby/wt-p6a2-a/parkour/parkour_tasks/parkour_tasks/crab_hex_forward_task/mdp/crab_hex_linkage.py"
+ }
+}

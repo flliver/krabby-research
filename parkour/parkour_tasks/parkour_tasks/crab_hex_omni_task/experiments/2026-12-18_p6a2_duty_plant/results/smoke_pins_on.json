@@ -1,0 +1,81 @@
+{
+ "ok": true,
+ "plant": "A15+B_hw1124_sla08",
+ "leg_geometry": "hw_2026_11_24_sla08",
+ "hip_window_m": [
+  0.45,
+  0.65
+ ],
+ "hip_default_deg": 1.5567262208513537,
+ "usd": "/home/nickmagus/krabby/wt-p6a2-a/assets/variants/crab_simple__splay15_axis2p5in_body194lb_hw1124sla08.usda",
+ "pins_knob": "1",
+ "num_envs": 64,
+ "steps": 300,
+ "nan_steps": 0,
+ "dones": 9,
+ "hip_limits_deg": [
+  -48.71321993413817,
+  74.04258373525319
+ ],
+ "hip_q_min_deg": -22.894761654484185,
+ "hip_q_max_deg": 27.187342594993144,
+ "hip_out_of_limits": 0,
+ "root_z_first_last_mean": [
+  0.9621880650520325,
+  0.9694304466247559
+ ],
+ "root_z_min_max": [
+  0.9539530277252197,
+  0.9832229018211365
+ ],
+ "root_z_last_per_env_range": [
+  0.8670902252197266,
+  1.033610224723816
+ ],
+ "hip_err_from_default_deg_last": 24.770208657164623,
+ "pins": {
+  "offsets_abs_max": [
+   0.9948892593383789,
+   0.9973552823066711,
+   0.9696797728538513,
+   0.9979110956192017,
+   0.978007972240448,
+   0.9972541332244873,
+   1.491231918334961,
+   1.4701882600784302,
+   1.490505337715149,
+   1.4507896900177002,
+   1.4981695413589478,
+   1.4221349954605103,
+   0.49360841512680054,
+   0.49026384949684143,
+   0.4859723150730133,
+   0.4849230945110321,
+   0.49206486344337463,
+   0.4955235421657562,
+   4.969640731811523,
+   4.898556232452393,
+   4.960666656494141,
+   4.8614702224731445,
+   4.961679458618164,
+   4.887092113494873
+  ],
+  "window_lo_range_m": [
+   0.44999998807907104,
+   0.5028398036956787
+  ],
+  "window_hi_range_m": [
+   0.6016123294830322,
+   0.6499999761581421
+  ],
+  "rod_in_window": true,
+  "anchor_d_range_m": [
+   -0.5714535117149353,
+   -0.49552270770072937
+  ]
+ },
+ "imported": {
+  "parkour_actions": "/home/nickmagus/krabby/wt-p6a2-a/parkour/parkour_tasks/parkour_tasks/crab_hex_forward_task/mdp/parkour_actions.py",
+  "linkage": "/home/nickmagus/krabby/wt-p6a2-a/parkour/parkour_tasks/parkour_tasks/crab_hex_forward_task/mdp/crab_hex_linkage.py"
+ }
+}

@@ -99,7 +99,7 @@ def PH():
 def test_one_settled_height_source(PH):
     dims_txt = DIMS.read_text()
     names = re.search(r"LEG_GEOMETRIES = \((.*?)\)", dims_txt).group(1)
-    assert set(PH.SETTLED_ROOT_Z_M) == {"legacy", "hw_2026_11_24"} and "LEG_GEOMETRY_LEGACY" in names
+    assert set(PH.SETTLED_ROOT_Z_M) == {"legacy", "hw_2026_11_24", "hw_2026_11_24_sla08"} and "LEG_GEOMETRY_LEGACY" in names
     # crab_hex_phases' claim "a unit test pins the two name sets equal": the dimensions module's LEG_GEOMETRIES VALUES
     # (its LEG_GEOMETRY_* constants, parsed without importing it) == the settled-height table's keys
     consts = {t.targets[0].id: t.value.value for t in ast.parse(dims_txt).body
@@ -107,7 +107,9 @@ def test_one_settled_height_source(PH):
               and t.targets[0].id.startswith("LEG_GEOMETRY_") and isinstance(t.value, ast.Constant)}
     geoms = {consts[n.strip()] for n in names.split(",") if n.strip()}
     assert geoms == set(PH.SETTLED_ROOT_Z_M), (geoms, set(PH.SETTLED_ROOT_Z_M))
-    assert PH.SETTLED_ROOT_Z_M == {"legacy": 1.064, "hw_2026_11_24": 0.9134}
+    # (+ P6a2's SLA08-hip measured leg, pinned in test_p6a2_sla08_hip.py)
+    assert {k: v for k, v in PH.SETTLED_ROOT_Z_M.items() if k != "hw_2026_11_24_sla08"} == {"legacy": 1.064,
+                                                                                            "hw_2026_11_24": 0.9134}
     assert PH.settled_root_z_m(None) == PH.settled_root_z_m("") == PH.settled_root_z_m("legacy") == 1.064
     # the frozen facts record agrees with the code source
     fr = json.loads((SH_CAMP / "facts_hw1124.json").read_text())["frozen"]
