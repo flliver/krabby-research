@@ -150,7 +150,34 @@ case "$NAME" in SH_ID*) ;; *) [ "$IS_S1" = 0 ] || die "S1 as the stand checkpoin
 [ -f "$LAUNCHER" ] || die "no launcher $LAUNCHER"
 [ -z "${P2_ENV_EXTRA:-}" ] || die "P2_ENV_EXTRA must be empty (D5: never STAND_OBS / an env mask in P2_ENV_EXTRA), got '$P2_ENV_EXTRA'"
 env | grep -q '^P2R_' && die "P2R_* variables in the environment (the launcher refuses them)"
-env | grep -qE '^(SH_|SN_STAND_)' && die "SH_* / SN_STAND_* variables in the environment (the launcher's fallbacks; the rows pass CLI flags only)"
+env | grep -E '^(SH_|SN_STAND_)' | grep -qv '^SH_RUNNER_OBS=' && die "SH_* / SN_STAND_* variables in the environment (the launcher's fallbacks; the rows pass CLI flags only; SH_RUNNER_OBS is the one exception)"
+# NOTE(leg slop, 2026-11-30, DESIGN section 4): D4 = SH_RUNNER_OBS (zeros | live | unset) and the slop layer = every
+# KRABBY_DR_SLOP_* / KRABBY_DR_MASS in THIS environment. run_arm.sh starts the row with `env <stamp env_vars>` on top of
+# this environment, so the layer reaches the row; refused here when a layered key is in the walker stamp with a
+# different value (the stamp would win silently) or a KRABBY_DR_SLOP* name is unknown. The launcher validates and
+# records both (run_meta p2r_mode.stand_height.runner_obs / slop_env).
+case "${SH_RUNNER_OBS-}" in ''|zeros|live) ;; *) die "SH_RUNNER_OBS must be zeros, live or unset, got '$SH_RUNNER_OBS'" ;; esac
+SLOP_SPEC=$TASK/experiments/2026-10-11_stand_network/scripts/sn_dagger_spec.py
+SLOP=OK
+if env | grep -qE '^KRABBY_DR_(SLOP[A-Za-z0-9_]*|MASS)='; then
+SLOP=$(python3 -B - "$SLOP_SPEC" "$ST/run_meta.json" <<'PYEOF'
+import importlib.util, json, os, sys
+spec = importlib.util.spec_from_file_location("_sh_rows_slop_spec", sys.argv[1])
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+try:
+    layer = mod.slop_layer(os.environ)
+except ValueError as exc:
+    print(f"REFUSE {exc}")
+    sys.exit(0)
+stamp = json.load(open(sys.argv[2])).get("env_vars") or {}
+bad = mod.layer_conflicts(stamp, layer)
+print("REFUSE " + "; ".join(bad) if bad else "OK " + " ".join(f"{k}={v}" for k, v in sorted(layer.items())))
+PYEOF
+) || die "slop-layer check failed to run"
+fi
+case "$SLOP" in OK*) ;; *) die "slop layer refused: ${SLOP#REFUSE }" ;; esac
+SLOP=${SLOP#OK}; SLOP=${SLOP# }
 for spec in "${ROWS[@]}"; do
   row=${spec%@*}; es=${spec##*@}
   case "$es" in ''|*[!0-9]*|0) die "row spec '$spec' must be ROW@ES" ;; esac
@@ -175,7 +202,7 @@ NONKIT_PAT='(s[hn]_dagger\.py .*--(read|emit-env)([ =]|$))|(s[hn]_table_test\.py
 TRAINER_PAT='s[hn]_dagger\.py'
 isaac_busy() { ps -ww -eo args | grep -E "$ISAAC_PAT" | grep -qvE "$NONKIT_PAT"; }
 trainer_busy() { ps -ww -eo args | grep -E "$ISAAC_PAT" | grep -vE "$NONKIT_PAT" | grep -qE "$TRAINER_PAT"; }
-say START "$NAME" controller="$CTL" command="$CMD" restore="$RST" stand_ckpt="$SCK" mask="$MASK" deadband="${DB:-0}" rows="${ROWS[*]}"
+say START "$NAME" controller="$CTL" command="$CMD" restore="$RST" stand_ckpt="$SCK" mask="$MASK" deadband="${DB:-0}" rows="${ROWS[*]}"${SH_RUNNER_OBS:+ runner_obs=$SH_RUNNER_OBS}${SLOP:+ slop="$SLOP"}
 # the code-state guard's anchor stamp name (run_arm.sh P2_GUARD_REF): REFH_S1_s18 unless the caller names another --
 # NOTE(hw1124 full retrain, 2026-11-26): the chain's rows on A15+B_hw1124 anchor on that run's own REFS(teacher) stamp
 # (hw_p2_stand.py passes P2_GUARD_REF=REFS_HW_<sha8>); unset = REFH_S1_s18 exactly, as before

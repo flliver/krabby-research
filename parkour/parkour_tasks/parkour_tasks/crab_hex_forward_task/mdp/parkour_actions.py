@@ -22,6 +22,7 @@ from parkour_tasks.crab_hex_forward_task.mdp.crab_hex_clock_reward import (
 )
 from parkour_tasks.crab_hex_forward_task.mdp.fault_inject import get_injector
 from parkour_tasks.crab_hex_forward_task.mdp.rod_speed_dr import build_rod_speed_dr
+from parkour_tasks.crab_hex_forward_task.mdp.slop_dr import build_slop_dr
 from parkour_tasks.crab_hex_forward_task.mdp.stress_push import build_stress_push
 
 if TYPE_CHECKING:
@@ -229,6 +230,10 @@ class CrabHexDelayedJointPositionAction(DelayedJointPositionAction):
         self._fault = get_injector(env)
         if self._fault is not None:
             self._fault.bind_action_term(self)
+        # NOTE(leg slop, 2026-11-30): soft series springs, hidden offsets, dead bands, dead zone / breakaway and the
+        # rod-side joint obs (mdp/slop_dr.py, the ``KRABBY_DR_SLOP_*`` knobs), DEFAULT OFF -- None unless the omni slop
+        # knobs wrote ``actions.joint_pos.slop_dr``. Every hook below is ``if slop is not None`` (the untouched path).
+        self._slop = build_slop_dr(cfg, self, env, linkage)
 
     @property
     def rod_cmd_filtered(self) -> torch.Tensor:
@@ -280,6 +285,11 @@ class CrabHexDelayedJointPositionAction(DelayedJointPositionAction):
         fault = getattr(self, "_fault", None)
         if fault is not None:
             fault.on_reset(self, env_ids)
+        # Leg slop (default off): redraw the reset envs from its own CPU generator, clear their slew state and write
+        # their joint gains (after the fault restore, so a restored A2 gain never outlives the new draw).
+        slop = getattr(self, "_slop", None)
+        if slop is not None:
+            slop.reset(self, env_ids)
 
     def _cam_raw_bounds(self, env_ids, like: torch.Tensor):
         """``(scale, lo, hi)`` shaped like ``like`` (``(k, n_cam)``) for the cam columns of
@@ -380,6 +390,7 @@ class CrabHexDelayedJointPositionAction(DelayedJointPositionAction):
         # NOTE(knee-mount): every knee linkage call below takes the mount; the legacy default
         # "hip_plate" runs the coupled functions unchanged, "femur" makes them hip-independent.
         knee_mount = getattr(self, "knee_mount", linkage.DEFAULT_KNEE_MOUNT)
+        slop = getattr(self, "_slop", None)
         theta_h_live = self._asset.data.joint_pos[:, self._pitch_joint_ids]
         theta_k_live = self._asset.data.joint_pos[:, self._knee_joint_ids] * self._knee_sign
         if not torch.isfinite(theta_h_live).all() or not torch.isfinite(theta_k_live).all():
@@ -393,6 +404,9 @@ class CrabHexDelayedJointPositionAction(DelayedJointPositionAction):
             self._knee_rod_len[sync] = linkage.knee_actuator_length(
                 theta_h_live[sync], theta_k_live[sync], mount=knee_mount
             )
+            if slop is not None:
+                # Leg slop (default off): the live pose is PHYSICAL; the encoder rods read it minus the hidden offsets.
+                slop.resync(self, sync, theta_h_live, theta_k_live, knee_mount)
             if self._lpf_alpha is not None:
                 self._hip_rod_cmd_lpf[sync] = self._hip_rod_len[sync]
                 self._knee_rod_cmd_lpf[sync] = self._knee_rod_len[sync]
@@ -411,6 +425,9 @@ class CrabHexDelayedJointPositionAction(DelayedJointPositionAction):
         if rod_speed_scale is not None:
             max_step_h = max_step_h * rod_speed_scale
         dlam_h = (lam_h_cmd - self._hip_rod_len).clamp(-max_step_h, max_step_h)
+        if slop is not None:
+            # Leg slop (default off): dead zone + breakaway on the slew (no-op unless DEADZONE / BREAKAWAY are armed).
+            dlam_h = slop.rod_gate("hip", lam_h_cmd, self._hip_rod_len, dlam_h, max_step_h, dt)
         fault = getattr(self, "_fault", None)
         if fault is not None:
             # Fault injection (default off): B4 runaway / B6 stop / A1 lock / A3 slow rod, on the slew.
@@ -448,6 +465,8 @@ class CrabHexDelayedJointPositionAction(DelayedJointPositionAction):
         if rod_speed_scale is not None:
             max_step_k = max_step_k * rod_speed_scale
         dlam_k = (lam_k_cmd - self._knee_rod_len).clamp(-max_step_k, max_step_k)
+        if slop is not None:
+            dlam_k = slop.rod_gate("knee", lam_k_cmd, self._knee_rod_len, dlam_k, max_step_k, dt)
         if fault is not None:
             dlam_k = fault.rod_dlam(self, "knee", lam_k_cmd, self._knee_rod_len, dlam_k, max_step_k)
         self._knee_rod_len += dlam_k
@@ -464,6 +483,11 @@ class CrabHexDelayedJointPositionAction(DelayedJointPositionAction):
         self._asset.set_joint_velocity_target(
             omega_k_tgt * self._knee_sign, joint_ids=self._knee_joint_ids
         )
+        if slop is not None:
+            # Leg slop (default off): the PHYSICAL targets (hidden offsets, rest angle) and the pin-play dead band,
+            # written over the targets above; exposes the encoder-frame angles hip_rod_angle / knee_rod_angle.
+            slop.after_linkage(self, theta_h_tgt, theta_k_tgt, omega_h_tgt, omega_k_tgt, theta_h_live, theta_k_live,
+                               knee_mount)
         if fault is not None:
             # Fault injection (default off): A2's broken leg keeps its onset targets (its gains are 0).
             fault.after_linkage(self)
@@ -508,6 +532,10 @@ class CrabHexDelayedJointPositionAction(DelayedJointPositionAction):
                 theta_shaft = torch.nan_to_num(theta_shaft, nan=0.0, posinf=0.0, neginf=0.0)
                 omega_shaft = torch.nan_to_num(omega_shaft, nan=0.0, posinf=0.0, neginf=0.0)
             theta_hip, omega_hip = cam_shaft_to_hip(theta_shaft, omega_shaft)
+            slop = getattr(self, "_slop", None)
+            if slop is not None:
+                # Leg slop (default off): the yaw cam backlash, a dead band on the Body_Hip follower's targets.
+                theta_hip, omega_hip = slop.yaw_targets(self, theta_hip, omega_hip)
             self._asset.set_joint_position_target(theta_hip, joint_ids=self._cam_hip_joint_ids)
             # NOTE(cam-velocity-actions): also feed the linkage's velocity as a target — the
             # PD's damping term then acts as feedforward instead of braking against the

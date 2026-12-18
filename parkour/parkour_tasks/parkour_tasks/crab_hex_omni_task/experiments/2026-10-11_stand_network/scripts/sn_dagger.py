@@ -172,9 +172,13 @@ def emit_env(environ) -> str:
     if got != SPEC.S1_OVERLAY:
         diff = sorted(set(got.items()) ^ set(SPEC.S1_OVERLAY.items()))
         raise SystemExit(f"sn_dagger: the P2__S1_s18 overlay in candidates.yaml differs from S1_OVERLAY: {diff[:6]}")
-    env = SPEC.train_env(environ)
+    try:                                   # NOTE(leg slop, 2026-11-30): a named slop layer rides through (spec)
+        layer = SPEC.slop_layer(environ)
+        env = SPEC.train_env(environ)
+    except ValueError as exc:
+        raise SystemExit(f"sn_dagger: {exc}") from exc
     lines = [f"unset {k}" for k in sorted(environ) if str(k).startswith(("KRABBY_",) + SPEC.FORBIDDEN_PREFIXES)]
-    keys = list(SPEC.PROCESS_ENV) + list(SPEC.expected_krabby_env())
+    keys = list(SPEC.PROCESS_ENV) + list(SPEC.expected_krabby_env(layer))
     lines += [f"export {k}={shlex.quote(env[k])}" for k in keys]
     return "\n".join(lines) + "\n"
 

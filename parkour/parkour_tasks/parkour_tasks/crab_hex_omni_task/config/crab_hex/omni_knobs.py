@@ -1857,6 +1857,19 @@ def apply_omni_knobs(cfg, environ=None) -> None:
     # the stress knobs: it refuses the stress sweep's fixed-mu variable (passed in by name: config modules may not
     # spell it), so a stress mu never reaches the replaced material event.
     _tk.apply_rt_friction_knobs(cfg, env, exclusive_with=(_srk.MU_VAR,))
+    # NOTE(leg slop, 2026-11-30): the leg-slop knobs (slop_knobs.py, KRABBY_DR_SLOP_*), default off (unset writes
+    # nothing; armed, they write ``actions.joint_pos.slop_dr`` and nothing else). Path-loaded HERE, like the fault knobs,
+    # so ``dir(omni_knobs)`` (the candidates driver's whitelist, the RT neutrality pin) is unchanged. Before the stress
+    # knobs, whose gain scale the slop spring refuses (passed in by name: config modules may not spell it); the DR /
+    # motion / stroke / frame order after the stress knobs is unchanged.
+    slop_knobs = sys.modules.get("crab_hex_omni_slop_knobs")
+    if slop_knobs is None:
+        _sl_spec = importlib.util.spec_from_file_location("crab_hex_omni_slop_knobs",
+                                                          Path(__file__).resolve().parent / "slop_knobs.py")
+        slop_knobs = importlib.util.module_from_spec(_sl_spec)
+        sys.modules["crab_hex_omni_slop_knobs"] = slop_knobs
+        _sl_spec.loader.exec_module(slop_knobs)
+    slop_knobs.apply_slop_knobs(cfg, env, exclusive_with=(_srk.KPKD_VAR,))
     # NOTE(DR stress sweep, 2026-11-06): the stress knobs, default off (unset writes nothing). After the payload
     # (an armed push or leg-mass term sits beside ``events.payload_reset``) and before the last three calls.
     _srk.apply_stress_knobs(cfg, env)

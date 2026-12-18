@@ -1303,6 +1303,7 @@ class Trainer:
                "student_forwards": self.student_forwards, "wall_s": time.time() - t_start,
                SH.RESIDUAL_DEADBAND_KEY: o.deadband, "trim_branch": o.trim_branch, "trim_min": o.trim_min,
                "trim_diag_loaded": self.trim_loaded,
+               "runner_obs": SH.runner_obs_record(),       # NOTE(leg slop D4): {mode, source, counts} or None (off)
                "s_per_iter": (time.time() - t_start) / max(1, last_it + 1)}
         self.paths["status"].write_text(json.dumps(res, indent=1, sort_keys=True))
         return res
