@@ -2288,7 +2288,7 @@
     "centre": 30.0,
     "hi": 40.0,
     "unit": "mm",
-    "source": "stand-in for P3b's inset: the lower travel limit above the - switch, above the 30-count dead-zone bound (up to 10.4 mm) plus the overshoot past the limit at full duty (PR B's coast and the creep under load: up to 11.4 mm in PR C's Isaac smoke, where a 15-30 mm band let 5 of 16 robots' hips driven into the limit read the dead zone)"
+    "source": "stand-in for P3b's inset: the lower travel limit above the - switch, clearing the 30-count dead-zone bound (up to 10.4 mm) plus a coast past the limit at full duty (PR B's coast and the board's filter: 5-16 mm in PR C's Isaac smoke, where a 15-30 mm band let 5 of 16 robots' hips read the dead zone). A hip backdriven past the limit under load (the smoke: 21-23 mm, 2 of 60 robots) still reads it: a stop"
    },
    "limit_hi_inset_mm": {
     "lo": 5.0,
