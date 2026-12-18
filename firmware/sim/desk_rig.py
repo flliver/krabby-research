@@ -164,7 +164,11 @@ class JointModel:
         self.x = min(1.0, max(0.0, float(x)))
         self.duty = 0.0
         self.hall_zero = 0
-        self.state = "idle"  # idle, free, below_no_load, or the end it is held at: switch, mechanical
+        # An injected jam (``RigBoards.jam``): the joint can't pass this x either way, and held
+        # against it draws the VREF limit, as at a mechanical end.
+        self.jam_x: float | None = None
+        self.jam_from = 0  # the sign of the drive that brought it to the jam (0: not at it)
+        self.state = "idle"  # idle, free, below_no_load, jammed, or the end it is held at: switch, mechanical
         self._current_ma = self.params.floor_ma
 
     def speed(self, duty: float) -> float:
@@ -198,15 +202,30 @@ class JointModel:
             self.state, self._current_ma = "mechanical", limit
         elif limit < p.no_load_ma:
             self.state, self._current_ma = "below_no_load", limit
+        elif self._jammed(v, max(0.0, dt)):
+            self.x = self.jam_x  # driven into the jam: held there at the VREF limit
+            self.state, self._current_ma = "jammed", limit
         else:
             self.x = min(1.0, max(0.0, self.x + v * max(0.0, dt)))
             # Running, it draws at least its no-load current.
             self.state, self._current_ma = "free", min(max(float(p.no_load_ma), free_ma), limit)
 
+    def _jammed(self, v: float, dt: float) -> bool:
+        """Whether a drive at speed *v* for *dt* meets the jam (and stays held against it)."""
+        if self.jam_x is None:
+            return False
+        gap = self.jam_x - self.x
+        if gap == 0.0:
+            return self.jam_from != 0 and (v > 0) == (self.jam_from > 0)
+        if gap * v > 0 and abs(gap) <= abs(v) * dt:
+            self.jam_from = 1 if v > 0 else -1
+            return True
+        return False
+
     @property
     def stalled(self) -> bool:
         """Held at an end or below the no-load current while driven."""
-        return self.state in ("switch", "mechanical", "below_no_load")
+        return self.state in ("switch", "mechanical", "below_no_load", "jammed")
 
     @property
     def pot(self) -> int:
@@ -557,6 +576,16 @@ class RigBoards:
             joint.hall_zero = joint._hall_raw() - old.hall  # noqa: SLF001
             board.joints[motor] = joint
             self._apply_model_locked(board)
+
+    def jam(self, node: int, motor: int, x: float | None) -> None:
+        """Jam one joint at *x* (0..1 of its stroke; None clears it): it can't pass *x* either way,
+        and held against it draws the VREF limit, like a mechanical end (P3a A7's "stuck")."""
+        self._check_motor(motor)
+        if x is not None and not 0.0 < float(x) < 1.0:
+            raise ValueError(f"a jam is inside the stroke, 0 < x < 1, got {x!r}")
+        with self._lock:
+            joint = self._board(node).joints[motor]
+            joint.jam_x, joint.jam_from = (None if x is None else float(x)), 0
 
     def erase_config(self, node: int) -> None:
         """A freshly flashed board: its config page erased, then a reset, so it boots with no
