@@ -1,0 +1,245 @@
+{
+ "what": "logged duty replayed through the duty law at no load; NOT a fit (P6a2 PR B)",
+ "command": "python parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/tools/duty_replay.py --run-log /tmp/claude-1000/p6a2-b/syn_deskrig --joint 1.2 --role hip --motor sla08 --feedback pot --calibration /tmp/claude-1000/p6a2-b/syn_deskrig/calibration.json --cal-type sla08 --name synthetic_deskrig_sla08 --out parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-12-18_p6a2_duty_plant/results/replay",
+ "input": {
+  "path": "/tmp/claude-1000/p6a2-b/syn_deskrig",
+  "sha256": "503a05e8947813e71e97639fd3eeb6f79f0847a0d535c08f50d6e6902c5fb044",
+  "kind": "run log",
+  "joint": "1.2",
+  "role": "hip",
+  "motor": "sla08",
+  "feedback": "pot",
+  "count_scale": "/tmp/claude-1000/p6a2-b/syn_deskrig/calibration.json types.sla08.counts_per_mm = 16.5",
+  "counts_per_unit": 16500.0,
+  "run_log_kind": "synthetic desk-rig-style run log (P6a2 PR B duty_replay --make-synthetic)"
+ },
+ "board": {
+  "vref_mv": 3000.1,
+  "vref_source": "STATUS J2_DAC_CODE 3761 (codes seen [3761])",
+  "flags_seen": [],
+  "set_duty_frames": 500,
+  "telemetry": 200,
+  "status": 200
+ },
+ "sign": {
+  "observed": 1,
+  "used": 1,
+  "note": "the law's + duty extends / turns up; the log's count ran with the duty sign, and the model's counts are drawn in the log's convention"
+ },
+ "runs": {
+  "centre": {
+   "params": {
+    "v_max": 0.035,
+    "dead_band": 0.042056,
+    "f_stall": 10000.0,
+    "k_f": 243.902439,
+    "i_idle": 1.8,
+    "i_lim": 10.0,
+    "f_hold": 2800.0,
+    "creep": 0.0,
+    "t_brk": 0.23,
+    "t_ramp": 0.02,
+    "tau_coast": 0.05,
+    "read_scale": 2.0
+   },
+   "read_scale": 2.0,
+   "i_lim_a": 9.9003
+  },
+  "slow": {
+   "params": {
+    "v_max": 0.028,
+    "dead_band": 0.15,
+    "f_stall": 10000.0,
+    "k_f": 243.902439,
+    "i_idle": 3.6,
+    "i_lim": 10.0,
+    "f_hold": 2800.0,
+    "creep": 0.0,
+    "t_brk": 0.3,
+    "t_ramp": 0.1,
+    "tau_coast": 0.02,
+    "read_scale": 2.0
+   },
+   "read_scale": 2.0,
+   "i_lim_a": 7.9203
+  },
+  "fast": {
+   "params": {
+    "v_max": 0.042,
+    "dead_band": 0.0,
+    "f_stall": 10000.0,
+    "k_f": 243.902439,
+    "i_idle": 0.9,
+    "i_lim": 10.0,
+    "f_hold": 2800.0,
+    "creep": 0.0,
+    "t_brk": 0.0,
+    "t_ramp": 0.005,
+    "tau_coast": 0.1,
+    "read_scale": 2.0
+   },
+   "read_scale": 2.0,
+   "i_lim_a": 11.8804
+  },
+  "read_lo": {
+   "params": {
+    "v_max": 0.035,
+    "dead_band": 0.042056,
+    "f_stall": 10000.0,
+    "k_f": 243.902439,
+    "i_idle": 1.8,
+    "i_lim": 10.0,
+    "f_hold": 2800.0,
+    "creep": 0.0,
+    "t_brk": 0.23,
+    "t_ramp": 0.02,
+    "tau_coast": 0.05,
+    "read_scale": 2.0
+   },
+   "read_scale": 1.0,
+   "i_lim_a": 9.9003
+  },
+  "read_hi": {
+   "params": {
+    "v_max": 0.035,
+    "dead_band": 0.042056,
+    "f_stall": 10000.0,
+    "k_f": 243.902439,
+    "i_idle": 1.8,
+    "i_lim": 10.0,
+    "f_hold": 2800.0,
+    "creep": 0.0,
+    "t_brk": 0.23,
+    "t_ramp": 0.02,
+    "tau_coast": 0.05,
+    "read_scale": 2.0
+   },
+   "read_scale": 3.0,
+   "i_lim_a": 9.9003
+  }
+ },
+ "priors": {
+  "v_max": {
+   "centre": 0.035,
+   "lo": 0.028000000000000004,
+   "hi": 0.042,
+   "source": "SLA08 2000 N datasheet: no-load 35 mm/s, 28 mm/s at 2000 N, 1.8 A no-load, 8 A full load, 10 A label max, self-lock ~2800 N (motor-sourcing-summary.md; realized_plant.SELF_LOCK_N); DESIGN: 2000 N at 10 A; rated speed 0.028 x rho 1.250"
+  },
+  "dead_band": {
+   "centre": 0.04205607476635514,
+   "lo": 0.0,
+   "hi": 0.15,
+   "source": "centre d0 = k_f I_idle / (F_stall + k_f I_idle), a DC motor's own dead band (I_idle R / V); the band reaches 0.15: the yaw test's ~20 counts/s at 0.15 needs d0 ~ 0.12 at the centre speed (DESIGN data point, not fitted)"
+  },
+  "f_stall": {
+   "centre": 10000.000000000002,
+   "lo": 7000.000000000001,
+   "hi": 13000.000000000004,
+   "source": "SLA08 2000 N datasheet: no-load 35 mm/s, 28 mm/s at 2000 N, 1.8 A no-load, 8 A full load, 10 A label max, self-lock ~2800 N (motor-sourcing-summary.md; realized_plant.SELF_LOCK_N); DESIGN: 2000 N at 10 A; F_rated 2000 / (1 - 1/rho)"
+  },
+  "k_f": {
+   "centre": 243.90243902439028,
+   "lo": 195.12195121951223,
+   "hi": 329.26829268292687,
+   "source": "SLA08 2000 N datasheet: no-load 35 mm/s, 28 mm/s at 2000 N, 1.8 A no-load, 8 A full load, 10 A label max, self-lock ~2800 N (motor-sourcing-summary.md; realized_plant.SELF_LOCK_N); DESIGN: 2000 N at 10 A; F_rated / (I_lim - I_idle)"
+  },
+  "i_idle": {
+   "centre": 1.8,
+   "lo": 0.9,
+   "hi": 3.6,
+   "source": "SLA08 2000 N datasheet: no-load 35 mm/s, 28 mm/s at 2000 N, 1.8 A no-load, 8 A full load, 10 A label max, self-lock ~2800 N (motor-sourcing-summary.md; realized_plant.SELF_LOCK_N); DESIGN: 2000 N at 10 A"
+  },
+  "i_lim": {
+   "centre": 10.0,
+   "lo": 8.0,
+   "hi": 12.0,
+   "source": "SLA08 2000 N datasheet: no-load 35 mm/s, 28 mm/s at 2000 N, 1.8 A no-load, 8 A full load, 10 A label max, self-lock ~2800 N (motor-sourcing-summary.md; realized_plant.SELF_LOCK_N); DESIGN: 2000 N at 10 A; the VREF limit at the rating (DESIGN)"
+  },
+  "read_scale": {
+   "centre": 2.0,
+   "lo": 1.0,
+   "hi": 3.0,
+   "source": "nominal 1 (3.3 mA/mV); the yaw read 2-3x high (DESIGN)"
+  },
+  "f_hold": {
+   "centre": 2800.0,
+   "lo": 1400.0,
+   "hi": 2800.0,
+   "source": "SLA08 2000 N datasheet: no-load 35 mm/s, 28 mm/s at 2000 N, 1.8 A no-load, 8 A full load, 10 A label max, self-lock ~2800 N (motor-sourcing-summary.md; realized_plant.SELF_LOCK_N); DESIGN: 2000 N at 10 A; the self-lock rating is the most it holds"
+  },
+  "creep": {
+   "centre": 5e-07,
+   "lo": 0.0,
+   "hi": 2e-06,
+   "source": "stand-in, no measurement: 0.5 mm/s per kN past the hold; the old rods held (11-26)"
+  },
+  "t_brk": {
+   "centre": 0.23,
+   "lo": 0.0,
+   "hi": 0.3,
+   "source": "walk1b arm V breakaway, hips 0.23 s (old fw3 boards: includes their 5 PWM / 10 ms ramp, which v0.3 does not have)"
+  },
+  "t_ramp": {
+   "centre": 0.02,
+   "lo": 0.005,
+   "hi": 0.1,
+   "source": "walk1b arm V ramp 0.02 s"
+  },
+  "tau_coast": {
+   "centre": 0.05,
+   "lo": 0.02,
+   "hi": 0.1,
+   "source": "sn3 old-board coast end errors 4-13 counts air-up / rated 140 counts/s"
+  }
+ },
+ "vref_factor_ma_per_mv": {
+  "centre": 3.3,
+  "lo": 2.64,
+  "hi": 3.96,
+  "source": "nominal 3.3 mA/mV (DESIGN); +-20% stand-in"
+ },
+ "pulses": [
+  {
+   "t0": 1000.5,
+   "t1": 1003.48,
+   "duty": 0.5,
+   "frames": 150,
+   "logged_counts": 1172,
+   "logged_mean_reading_ma": 1799.0,
+   "model_counts_centre": 774.63,
+   "model_mean_reading_ma_centre": 3980.3,
+   "model_counts_slow": 507.16,
+   "model_mean_reading_ma_slow": 7487.7,
+   "model_counts_fast": 1071.12,
+   "model_mean_reading_ma_fast": 1799.0,
+   "model_counts_read_lo": 774.63,
+   "model_mean_reading_ma_read_lo": 2222.9,
+   "model_counts_read_hi": 774.63,
+   "model_mean_reading_ma_read_hi": 5685.2,
+   "counts_sits": "above the fast corner",
+   "reading_sits": "below the low read scale"
+  },
+  {
+   "t0": 1005.0,
+   "t1": 1007.98,
+   "duty": -0.8,
+   "frames": 150,
+   "logged_counts": -1954,
+   "logged_mean_reading_ma": 1799.0,
+   "model_counts_centre": -1282.11,
+   "model_mean_reading_ma_centre": 3980.3,
+   "model_counts_slow": -941.87,
+   "model_mean_reading_ma_slow": 7487.7,
+   "model_counts_fast": -1713.8,
+   "model_mean_reading_ma_fast": 1799.0,
+   "model_counts_read_lo": -1282.11,
+   "model_mean_reading_ma_read_lo": 2222.9,
+   "model_counts_read_hi": -1282.11,
+   "model_mean_reading_ma_read_hi": 5685.2,
+   "counts_sits": "above the fast corner",
+   "reading_sits": "below the low read scale"
+  }
+ ],
+ "settle_s": 0.4,
+ "current_skip_s": 0.1
+}

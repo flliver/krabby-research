@@ -49,6 +49,11 @@ STEP1_NAMES = {"SITE_GEOM", "SITE_MIX_VAR", "SITE_DIFF_VAR", "SITE_LADDER_VAR", 
 #: Added to the driver WHITELIST only by the measured-leg plant (70555412, 2026-11-24: A15+B_hw1124's PLANT_ENV
 #: expands KRABBY_LEG_GEOMETRY, so drivers must accept it; default off / unset on every legacy plant).
 HW1124_WHITELIST = {"KRABBY_LEG_GEOMETRY"}
+#: Added to the driver WHITELIST and to ``dir(omni_knobs)`` by the duty action mode (P6a2 PR B, 2026-12-18): the
+#: action-mode knob, default off (unset writes nothing), re-exported so recipes may set it.
+DUTY_WHITELIST = {"KRABBY_ACTION_MODE"}
+DUTY_NAMES = {"ACTION_MODE_VAR", "ACTION_MODE_KNOB_PARSERS", "_amk", "_action_mode_knobs", "_ACTION_MODE_KNOBS_PY",
+              "_ACTION_MODE_KNOBS_NAME"}
 
 PROBE = r'''
 import contextlib, copy, glob, importlib.util, io, json, os, sys, types
@@ -256,11 +261,11 @@ def test_the_driver_tables_gain_exactly_the_friction_knob(probes):
     for table in ("whitelist", "parsers", "dump_checks"):
         added = set(wt["rc"][table]) - set(main["rc"][table])
         removed = set(main["rc"][table]) - set(wt["rc"][table])
-        extra = HW1124_WHITELIST if table == "whitelist" else set()
+        extra = HW1124_WHITELIST | DUTY_WHITELIST if table == "whitelist" else set()
         assert added == STEP1_KNOBS | {"KRABBY_RT_FRICTION"} | extra and removed == set(), (table, added, removed)
     if "tdr_dump_verdicts" in main["rc"]:
         assert wt["rc"]["tdr_dump_verdicts"] == main["rc"]["tdr_dump_verdicts"]
         assert wt["rc"]["dump_geom"] == main["rc"]["dump_geom"] == "field"
     added = set(wt["omni_knobs_dir"]) - set(main["omni_knobs_dir"])
-    assert added == STEP1_NAMES | {"RT_FRICTION_VAR", "RT_KNOB_PARSERS"}, added
+    assert added == STEP1_NAMES | {"RT_FRICTION_VAR", "RT_KNOB_PARSERS"} | DUTY_NAMES, added
     assert not set(main["omni_knobs_dir"]) - set(wt["omni_knobs_dir"])

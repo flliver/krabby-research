@@ -1,0 +1,248 @@
+{
+ "what": "logged duty replayed through the duty law at no load; NOT a fit (P6a2 PR B)",
+ "command": "python parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/tools/duty_replay.py --candump /home/nickmagus/krabby/plans/orin-stand-net/robot-tests/2026-12-17-yaw-m1-pulses.candump --joint 2.1 --role yaw --motor z5d120 --feedback hall --counts-per-turn 981 --name yaw_m1_2026-12-17 --out parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-12-18_p6a2_duty_plant/results/replay",
+ "input": {
+  "path": "/home/nickmagus/krabby/plans/orin-stand-net/robot-tests/2026-12-17-yaw-m1-pulses.candump",
+  "sha256": "a95600568704aac1aba46cd6acec866896bea2f8838297c49156fc8d804b7824",
+  "kind": "candump -L",
+  "joint": "2.1",
+  "role": "yaw",
+  "motor": "z5d120",
+  "feedback": "hall",
+  "count_scale": "--counts-per-turn 981",
+  "counts_per_unit": 156.13099917314932,
+  "run_log_kind": null
+ },
+ "board": {
+  "vref_mv": 99.71,
+  "vref_source": "STATUS J1_DAC_CODE 125 (codes seen [125])",
+  "flags_seen": [
+   "CMD_TIMEOUT",
+   "NO_CONFIG"
+  ],
+  "set_duty_frames": 52,
+  "telemetry": 600,
+  "status": 600
+ },
+ "sign": {
+  "observed": -1,
+  "used": -1,
+  "note": "the law's + duty extends / turns up; the log's count ran against the duty sign, and the model's counts are drawn in the log's convention"
+ },
+ "runs": {
+  "centre": {
+   "params": {
+    "v_max": 3.769911,
+    "dead_band": 0.012658,
+    "f_stall": 120.0,
+    "k_f": 3.076923,
+    "i_idle": 0.5,
+    "i_lim": 7.0,
+    "f_hold": 1000000000000.0,
+    "creep": 0.0,
+    "t_brk": 0.04,
+    "t_ramp": 0.05,
+    "tau_coast": 0.03,
+    "read_scale": 2.0
+   },
+   "read_scale": 2.0,
+   "i_lim_a": 0.329
+  },
+  "slow": {
+   "params": {
+    "v_max": 3.015929,
+    "dead_band": 0.15,
+    "f_stall": 120.0,
+    "k_f": 3.076923,
+    "i_idle": 1.0,
+    "i_lim": 7.0,
+    "f_hold": 1000000000000.0,
+    "creep": 0.0,
+    "t_brk": 0.1,
+    "t_ramp": 0.2,
+    "tau_coast": 0.005,
+    "read_scale": 2.0
+   },
+   "read_scale": 2.0,
+   "i_lim_a": 0.2632
+  },
+  "fast": {
+   "params": {
+    "v_max": 4.523893,
+    "dead_band": 0.0,
+    "f_stall": 120.0,
+    "k_f": 3.076923,
+    "i_idle": 0.25,
+    "i_lim": 7.0,
+    "f_hold": 1000000000000.0,
+    "creep": 0.0,
+    "t_brk": 0.0,
+    "t_ramp": 0.01,
+    "tau_coast": 0.1,
+    "read_scale": 2.0
+   },
+   "read_scale": 2.0,
+   "i_lim_a": 0.3949
+  },
+  "read_lo": {
+   "params": {
+    "v_max": 3.769911,
+    "dead_band": 0.012658,
+    "f_stall": 120.0,
+    "k_f": 3.076923,
+    "i_idle": 0.5,
+    "i_lim": 7.0,
+    "f_hold": 1000000000000.0,
+    "creep": 0.0,
+    "t_brk": 0.04,
+    "t_ramp": 0.05,
+    "tau_coast": 0.03,
+    "read_scale": 2.0
+   },
+   "read_scale": 1.0,
+   "i_lim_a": 0.329
+  },
+  "read_hi": {
+   "params": {
+    "v_max": 3.769911,
+    "dead_band": 0.012658,
+    "f_stall": 120.0,
+    "k_f": 3.076923,
+    "i_idle": 0.5,
+    "i_lim": 7.0,
+    "f_hold": 1000000000000.0,
+    "creep": 0.0,
+    "t_brk": 0.04,
+    "t_ramp": 0.05,
+    "tau_coast": 0.03,
+    "read_scale": 2.0
+   },
+   "read_scale": 3.0,
+   "i_lim_a": 0.329
+  }
+ },
+ "priors": {
+  "v_max": {
+   "centre": 3.769911184307751,
+   "lo": 3.0159289474462008,
+   "hi": 4.5238934211693005,
+   "source": "Z5D120 24 V 120 W brushed, 60:1, 30 rpm at 20 N.m (crab_hex_dimensions.YAW_MOTOR); 7 A (DESIGN); no-load speed and current not read (the datasheet PDF is a scan): 1.2x and 0.5 A stand-ins; rated speed 3.14159 x rho 1.200"
+  },
+  "dead_band": {
+   "centre": 0.012658227848101264,
+   "lo": 0.0,
+   "hi": 0.15,
+   "source": "centre d0 = k_f I_idle / (F_stall + k_f I_idle), a DC motor's own dead band (I_idle R / V); the band reaches 0.15: the yaw test's ~20 counts/s at 0.15 needs d0 ~ 0.12 at the centre speed (DESIGN data point, not fitted)"
+  },
+  "f_stall": {
+   "centre": 120.00000000000003,
+   "lo": 84.00000000000001,
+   "hi": 156.00000000000003,
+   "source": "Z5D120 24 V 120 W brushed, 60:1, 30 rpm at 20 N.m (crab_hex_dimensions.YAW_MOTOR); 7 A (DESIGN); no-load speed and current not read (the datasheet PDF is a scan): 1.2x and 0.5 A stand-ins; F_rated 20 / (1 - 1/rho)"
+  },
+  "k_f": {
+   "centre": 3.076923076923077,
+   "lo": 2.4615384615384617,
+   "hi": 4.153846153846154,
+   "source": "Z5D120 24 V 120 W brushed, 60:1, 30 rpm at 20 N.m (crab_hex_dimensions.YAW_MOTOR); 7 A (DESIGN); no-load speed and current not read (the datasheet PDF is a scan): 1.2x and 0.5 A stand-ins; F_rated / (I_lim - I_idle)"
+  },
+  "i_idle": {
+   "centre": 0.5,
+   "lo": 0.25,
+   "hi": 1.0,
+   "source": "Z5D120 24 V 120 W brushed, 60:1, 30 rpm at 20 N.m (crab_hex_dimensions.YAW_MOTOR); 7 A (DESIGN); no-load speed and current not read (the datasheet PDF is a scan): 1.2x and 0.5 A stand-ins"
+  },
+  "i_lim": {
+   "centre": 7.0,
+   "lo": 5.6000000000000005,
+   "hi": 8.4,
+   "source": "Z5D120 24 V 120 W brushed, 60:1, 30 rpm at 20 N.m (crab_hex_dimensions.YAW_MOTOR); 7 A (DESIGN); no-load speed and current not read (the datasheet PDF is a scan): 1.2x and 0.5 A stand-ins; the VREF limit at the rating (DESIGN)"
+  },
+  "read_scale": {
+   "centre": 2.0,
+   "lo": 1.0,
+   "hi": 3.0,
+   "source": "nominal 1 (3.3 mA/mV); the yaw read 2-3x high (DESIGN)"
+  },
+  "f_hold": {
+   "centre": 1000000000000.0,
+   "lo": 1000000000000.0,
+   "hi": 1000000000000.0,
+   "source": "Z5D120 24 V 120 W brushed, 60:1, 30 rpm at 20 N.m (crab_hex_dimensions.YAW_MOTOR); 7 A (DESIGN); no-load speed and current not read (the datasheet PDF is a scan): 1.2x and 0.5 A stand-ins; no load reaches it in sim: never creeps"
+  },
+  "creep": {
+   "centre": 0.0,
+   "lo": 0.0,
+   "hi": 0.0,
+   "source": "never creeps"
+  },
+  "t_brk": {
+   "centre": 0.04,
+   "lo": 0.0,
+   "hi": 0.1,
+   "source": "stand-in (the knees' 0.04 s); no yaw measurement"
+  },
+  "t_ramp": {
+   "centre": 0.05,
+   "lo": 0.01,
+   "hi": 0.2,
+   "source": "stand-in: a gearmotor spin-up with the cam's inertia"
+  },
+  "tau_coast": {
+   "centre": 0.03,
+   "lo": 0.005,
+   "hi": 0.1,
+   "source": "stand-in; the 12-17 capture coasted under 1 count (a data point, not fitted)"
+  }
+ },
+ "vref_factor_ma_per_mv": {
+  "centre": 3.3,
+  "lo": 2.64,
+  "hi": 3.96,
+  "source": "nominal 3.3 mA/mV (DESIGN); +-20% stand-in"
+ },
+ "pulses": [
+  {
+   "t0": 1797555729.6608,
+   "t1": 1797555730.141,
+   "duty": -0.15,
+   "frames": 25,
+   "logged_counts": 8,
+   "logged_mean_reading_ma": 841.9,
+   "model_counts_centre": 0.0,
+   "model_mean_reading_ma_centre": 659.0,
+   "model_counts_slow": 0.0,
+   "model_mean_reading_ma_slow": 526.0,
+   "model_counts_fast": 60.41,
+   "model_mean_reading_ma_fast": 499.0,
+   "model_counts_read_lo": 0.0,
+   "model_mean_reading_ma_read_lo": 329.0,
+   "model_counts_read_hi": 0.0,
+   "model_mean_reading_ma_read_hi": 986.0,
+   "counts_sits": "between the centre and the fast corner",
+   "reading_sits": "between the centre and the high read scale"
+  },
+  {
+   "t0": 1797555733.5835,
+   "t1": 1797555734.0638,
+   "duty": 0.15,
+   "frames": 25,
+   "logged_counts": -10,
+   "logged_mean_reading_ma": 749.5,
+   "model_counts_centre": 0.0,
+   "model_mean_reading_ma_centre": 659.0,
+   "model_counts_slow": 0.0,
+   "model_mean_reading_ma_slow": 526.0,
+   "model_counts_fast": -60.41,
+   "model_mean_reading_ma_fast": 499.0,
+   "model_counts_read_lo": 0.0,
+   "model_mean_reading_ma_read_lo": 329.0,
+   "model_counts_read_hi": 0.0,
+   "model_mean_reading_ma_read_hi": 986.0,
+   "counts_sits": "between the centre and the fast corner",
+   "reading_sits": "between the centre and the high read scale"
+  }
+ ],
+ "settle_s": 0.4,
+ "current_skip_s": 0.1
+}
