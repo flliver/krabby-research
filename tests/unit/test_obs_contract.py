@@ -26,6 +26,7 @@ import ast
 import importlib.util
 import json
 import math
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -48,6 +49,8 @@ KNOBS_PY = OMNI / "config" / "crab_hex" / "contract_knobs.py"
 OMNI_KNOBS_PY = OMNI / "config" / "crab_hex" / "omni_knobs.py"
 RUN_CANDIDATES_PY = OMNI / "experiments" / "tools" / "run_candidates.py"
 JSON_PATH = REPO / "firmware" / "stm" / "obs_contract.json"
+BOARD_PINS_C = REPO / "firmware" / "stm" / "board" / "board_pins_stm32.c"
+SLA08_USD = REPO / "assets" / "variants" / "crab_simple__splay15_axis2p5in_body194lb_hw1124sla08.usda"
 
 
 def _load(path: Path, name: str):
@@ -203,7 +206,9 @@ def test_every_band_is_ordered_and_sourced():
 
 def test_every_trained_range_slot_is_empty_until_p6e_and_named_for_a_calibration_field():
     slots = {k: v for k, v in C["trained_ranges"].items() if isinstance(v, dict)}
-    assert slots and all(v["lo"] is None and v["hi"] is None for v in slots.values())
+    origins = {k for k, v in slots.items() if v.get("origin")}
+    assert origins == {"knee.home_count", "yaw.centre"}                  # a count frame's origin, never range-checked
+    assert all(slots[k]["lo"] is None and slots[k]["hi"] is None for k in slots.keys() - origins)
     fields = C["calibration_fields"]
     for name in slots:
         typ, key = name.split(".", 1)
@@ -213,8 +218,7 @@ def test_every_trained_range_slot_is_empty_until_p6e_and_named_for_a_calibration
             assert key in fields[typ], name
     for typ in co.TYPES:
         for key in fields[typ]:
-            if key not in ("home_count",):
-                assert f"{typ}.{key}" in slots, (typ, key)
+            assert f"{typ}.{key}" in slots, (typ, key)                   # every per-robot constant has a slot
 
 
 def test_the_current_scale_is_the_duty_actuators():
@@ -247,6 +251,23 @@ json.dump({"maps": maps, "fine": fine, "geometry": lk.LEG_GEOMETRY, "mount": lk.
 '''
 
 
+def _assert_close(a, b, path="maps"):
+    # last-digit float differences between CPUs (numpy with and without AVX-512) are not a change in the contract;
+    # keys, lengths and non-floats stay exact (test_p6a2_sla08_hip.py's q table does the same)
+    if isinstance(a, dict):
+        assert isinstance(b, dict) and a.keys() == b.keys(), path
+        for k in a:
+            _assert_close(a[k], b[k], f"{path}.{k}")
+    elif isinstance(a, list):
+        assert isinstance(b, list) and len(a) == len(b), path
+        for i, (x, y) in enumerate(zip(a, b)):
+            _assert_close(x, y, f"{path}[{i}]")
+    elif isinstance(a, float) or isinstance(b, float):
+        assert a == pytest.approx(b, rel=1e-9, abs=1e-12), path
+    else:
+        assert a == b, path
+
+
 def test_the_maps_are_the_sla08_plants_linkage(tmp_path):
     out = tmp_path / "maps.json"
     env = {"PATH": "/usr/bin:/bin", "CUDA_VISIBLE_DEVICES": "", "KRABBY_PLANT": "A15+B_hw1124_sla08",
@@ -255,12 +276,12 @@ def test_the_maps_are_the_sla08_plants_linkage(tmp_path):
                    check=True, timeout=120)
     got = json.loads(out.read_text())
     assert got["geometry"] == C["leg_geometry"] == "hw_2026_11_24_sla08" and got["mount"] == "femur"
-    assert got["k"] == C["sensors"]["yaw"]["crank_k"]
+    _assert_close(got["k"], C["sensors"]["yaw"]["crank_k"], "crank_k")
     h_lo, h_hi, k_lo, k_hi = got["windows"]
-    assert C["sensors"]["hip"]["rod_at_lower_switch_m"] == h_lo and C["sensors"]["hip"]["stroke_m"] == h_hi - h_lo
-    assert C["sensors"]["knee"]["window_m"] == [k_lo, k_hi] and C["sensors"]["knee"]["rod_at_home_m"] == k_lo
+    _assert_close([h_lo, h_hi - h_lo], [C["sensors"]["hip"]["rod_at_lower_switch_m"], C["sensors"]["hip"]["stroke_m"]])
+    _assert_close([k_lo, k_hi, k_lo], C["sensors"]["knee"]["window_m"] + [C["sensors"]["knee"]["rod_at_home_m"]])
     for typ in ("hip", "knee"):
-        assert got["maps"][typ] == C["maps"][typ], typ
+        _assert_close(got["maps"][typ], C["maps"][typ], typ)
         approx = oc.interp_map(np.array(got["fine"][typ]["x"]), C["maps"][typ])
         assert float(np.abs(approx - np.array(got["fine"][typ]["exact"])).max()) < 5e-5, typ       # 0.003 deg
         assert bool(np.all(np.diff(C["maps"][typ]["y"]) > 0)), typ                                # + rod = + angle
@@ -453,6 +474,37 @@ def test_the_pot_reads_through_the_boards_filter(shift, lag_ms):
         assert bool(s.law_flags[0, 0, b])
 
 
+#: P3a sitting 1 (plans/orin-stand-net/P3-calibration/P3a-RESULTS.md): the bench SLA08 reads 2 at its - switch and 594
+#: at its +; calipers read 36.8 mm fully in and 234 mm at the + switch (a 197.2 mm stroke); three mid points
+#: (direction, caliper mm, count): runs 1 and 2 coming up from the - switch, the + side check coming down.
+P3A_CALIPER_IN_MM, P3A_STROKE_MM = 36.8, 197.2
+P3A_MID_POINTS = [("up", 132.4, 304), ("up", 135.7, 301), ("down", 128.0, 309)]
+
+
+def test_the_pot_band_holds_the_bench_units_mid_points():
+    # review round 1: the model centres its loop on the line through the ends, and the bench unit's three mid points
+    # all sit above it, outside a +-4 mm drift. The band must hold a robot like it: some play in the band and the
+    # drift each point then needs, inside the band, on its calipered stroke and on the nominal 200 mm
+    hip, hp = C["sensors"]["hip"], C["sim"]["hip_pot"]
+    assert hp["pot_lo"]["lo"] <= 2.0 <= hp["pot_lo"]["hi"] and hp["pot_hi"]["lo"] <= 594.0 <= hp["pot_hi"]["hi"]
+    plays = torch.arange(hp["play_mm"]["lo"], hp["play_mm"]["hi"] + 1e-9, 0.25, dtype=torch.float64)
+
+    def count(x_mm, d, drift):
+        x = torch.full_like(plays, x_mm)
+        tr = {"pot_lo": 2.0, "pot_hi": 594.0, "play": plays, "drift": torch.full_like(plays, drift), "dz": 2.5}
+        follower = x - plays if d == "up" else x + plays                   # dragged from below, or from above
+        return co.pot_analog(hip["rod_at_lower_switch_m"] + x / 1000.0, follower, tr, hip)[0]
+
+    for scale in (1.0, hip["stroke_m"] * 1000.0 / P3A_STROKE_MM):
+        fits = torch.ones_like(plays, dtype=torch.bool)
+        for d, caliper, cnt in P3A_MID_POINTS:
+            x = (caliper - P3A_CALIPER_IN_MM) * scale
+            c0, c1 = count(x, d, 0.0), count(x, d, 1.0)                     # the count is linear in the drift
+            need = (cnt - c0) / (c1 - c0)
+            fits &= (need >= hp["drift_mm"]["lo"]) & (need <= hp["drift_mm"]["hi"])
+        assert bool(fits.any()), scale
+
+
 def test_the_drift_is_gone_at_the_ends_and_the_plus_switch_reads_pot_hi():
     for drift in (-4.0, 4.0):
         s, term = _sampler(n=1, seed=5)
@@ -503,6 +555,24 @@ def test_the_upper_flag_and_the_law_flags_follow_the_boards_counts_in_the_terms_
     others = [i for i in range(6) if i != _col("RL")]
     assert not up_h[:, others].any() and not up_k[:, others].any()
     assert not flags["hip"][0].any() and not flags["knee"][0].any()
+
+
+def test_the_yaw_crank_is_counter_clockwise_from_above_on_every_leg():
+    # review round 1: the contract gave no physical sign for yaw_crank. The sim's cam joints turn about their frame's
+    # Z, a frame turned about the chassis body's z only (the body unturned), so + is right-hand about the body's +Z
+    # (the contract's body frame keeps +Z): counter-clockwise from above; a + period reads it as a rising count
+    usd = SLA08_USD.read_text()
+    chassis = usd.split('def Xform "chassis"')[1].split("def ")[0]
+    assert "quatd xformOp:orient = (1, 0, 0, 0)" in chassis
+    for leg in LEGS:
+        block = usd.split(f'def PhysicsRevoluteJoint "{leg}_Body_CamShaft_RevoluteJoint"')[1].split("\n        }")[0]
+        assert 'uniform token physics:axis = "Z"' in block and "rel physics:body0 = </krabby/chassis/body>" in block
+        w, x, y, z = (float(v) for v in re.search(r"quatf physics:localRot0 = \(([^)]*)\)", block).group(1).split(","))
+        assert x == 0.0 and y == 0.0 and w > 0.9, leg                     # turned about z only, under 30 deg
+    tr = {"period": torch.tensor(981.0), "centre_err": torch.tensor(0.0)}
+    assert float(co.yaw_analog(torch.tensor(0.1), torch.tensor(0.0), tr)) > 0.0
+    note = next(f["note"] for f in C["layout"]["frame"] if f["name"] == "yaw_crank")
+    assert "counter-clockwise seen from above" in note and "sign of yaw.period" in note
 
 
 def test_the_knee_and_yaw_halls_are_integer_counts_at_the_drawn_scale():
@@ -580,6 +650,28 @@ def test_a_starved_imu_stops_once_its_sample_passes_the_bound_and_an_invalid_one
         now = float(s.t[0])
         assert bool(s.stops()[0]) == (now - last > C["stale_s"]["imu"] + 1e-9)
     assert int(s.stop_bits[0]) == co.STOP_BITS["imu_stale"] and not bool(s.stops()[2])
+
+
+def test_an_imu_sample_stamped_after_now_is_a_stop_in_the_sim_builder_too():
+    # review round 1: the sim never stamps a sample ahead (its IMUs sample in sim time), but its rule is the Orin's
+    s, term = _sampler(n=2, seed=8)
+    _quiet(s)
+    _run(s, term, 5)
+    latest = s.latest
+
+    def ahead(dt):
+        def shifted():
+            lt = latest()
+            lt["imu_sample"] = lt["imu_sample"].clone()
+            lt["imu_sample"][0, 1] = s.t[0] + dt
+            return lt
+        return shifted
+
+    s.latest = ahead(C["stale_s"]["imu_ahead"] - 0.001)
+    assert not bool(s.stops().any())
+    s.latest = ahead(C["stale_s"]["imu_ahead"] + 0.001)
+    stops = s.stops()
+    assert bool(stops[0]) and not bool(stops[1]) and int(s.stop_bits[0]) == co.STOP_BITS["imu_stale"]
 
 
 @pytest.mark.parametrize("axis, sign_roll, sign_pitch", [(0, -1.0, 0.0), (1, 0.0, -1.0)])
@@ -665,6 +757,38 @@ def test_the_history_pushes_once_per_tick_oldest_first_and_starts_full():
         frames.append(o[:fd].clone())
 
 
+def test_a_missed_ticks_frame_stays_out_of_the_history():
+    # review round 1: the robot builds no frame for a tick its bus owner missed (a late tick resyncs, bus_owner._run),
+    # so the frame the sim built for it is not pushed: the history has the robot's gap. A fill whose tick is missed
+    # fills again at the next
+    s, term = _sampler(n=1, seed=1)
+    _quiet(s)
+    fd = co.frame_dim(C)
+    cmd = torch.zeros(1, 3)
+    drive = _hip_drive(term, "FL", lambda t: 0.5 + 0.05 * t)
+    frames = [s.observe(cmd, dtype=torch.float64)[0][:fd].clone()]       # F0, the fill
+
+    def tick(missed):
+        s.miss_p[:] = 0.0
+        s.miss_left[:] = int(missed)                                      # a run of exactly one missed tick
+        _run(s, term, 1, drive=drive, observe=False)
+        assert bool(s.last_missed[0]) == missed
+        o = s.observe(cmd, dtype=torch.float64)[0]
+        frames.append(o[:fd].clone())
+        return o[-10 * fd:].reshape(10, fd)
+
+    for _ in range(3):
+        tick(False)                                                       # F1..F3, each pushing the one before
+    tick(True)                                                            # F4: tick 4 never sent, so F3 never existed
+    hist = tick(False)                                                    # F5
+    assert torch.equal(hist[-3:], torch.stack([frames[1], frames[2], frames[4]]))
+    assert not any(torch.equal(h, frames[3]) for h in hist)
+    s.reset(term, torch.tensor([0]))
+    f0 = s.observe(cmd, dtype=torch.float64)[0][:fd].clone()             # the fill after a reset ...
+    hist = tick(True)                                                     # ... whose tick is missed: fill again
+    assert torch.equal(hist, frames[-1].expand(10, fd)) and not torch.equal(frames[-1], f0)
+
+
 def test_the_draws_are_private_seeded_and_only_for_the_reset_envs():
     state = torch.get_rng_state()
     a, ta = _sampler(n=6, seed=21)
@@ -700,6 +824,36 @@ def test_the_calibration_takes_nominal_scales_and_the_drawn_robots_limits():
     assert bool((s.cal[("hip", "stall_ma")] > 0).all())
 
 
+def test_the_calibration_carries_the_maps_own_pins_and_crank_and_every_motors_vref():
+    # review round 1: decision 3's slots missed per-robot constants the runtime reads (the yaw's VREF, the hip pins,
+    # the crank K); the sim's are the maps' own (PR B refuses pin draws in duty mode)
+    s, _ = _sampler(n=3, seed=4)
+    for key in ("pin_u_in", "pin_d_in", "pin_r_in", "pin_phase_deg"):
+        assert bool((s.cal[("hip", key)] == 0.0).all()), key
+    assert bool((s.cal[("yaw", "crank_k")] == C["sensors"]["yaw"]["crank_k"]).all())
+    cal = s.calibration(1)
+    for typ, letter in (("hip", "H"), ("knee", "K"), ("yaw", "Y")):
+        assert set(cal["joints"]["4"][letter]) == set(C["calibration_fields"][typ]), typ
+
+
+def test_the_calibrations_vref_is_one_the_board_can_set():
+    # review round 1: the calibration's VREF was i_lim / 3.3 mA per mV, above what the board sets for 15% of PR B's hip
+    # draws (i_lim to 12 A). The board takes code = (mV * 4096 * 101 + 165000) / 330000 up to 4095: 3266 mV
+    src = BOARD_PINS_C.read_text()
+    assert "((uint32_t)vref_mv * 4096U * 101U + 165000U) / (3300U * 100U)" in src and "if (code > 4095U)" in src
+    code = lambda mv: (int(mv) * 4096 * 101 + 165000) // (3300 * 100)  # noqa: E731
+    assert code(co.VREF_MAX_MV) <= 4095 < code(co.VREF_MAX_MV + 1)
+    s, term = _sampler(n=4, seed=4)
+    i_lim = torch.linspace(8.0, 12.0, 24).reshape(4, 6)                   # PR B's hip i_lim band, 10 A +- 20%
+    term._duty.laws["hip"].p["i_lim"] = i_lim                             # the stand-in's laws share one dict
+    s.reset(term, torch.arange(4))
+    want = (i_lim.double() * 1000.0 / co.VREF_MA_PER_MV).clamp(max=co.VREF_MAX_MV).sort(-1).values
+    for typ in co.TYPES:
+        got = s.cal[(typ, "vref_mv")]
+        assert float(got.max()) == co.VREF_MAX_MV, typ                    # the draws over the ceiling sit at it
+        assert torch.allclose(got.sort(-1).values, want), typ
+
+
 # =============================================================================== F. the golden test
 def _kinds(reasons):
     return {r.split(":")[0] for r in reasons}
@@ -733,7 +887,8 @@ def test_the_torch_and_numpy_builders_agree_to_1e_6_with_their_stops():
             law.reading_ma = torch.floor(5000 * w[:, key:key + 6].abs())
 
     cmd = torch.rand(n, 3, generator=gen) - 0.5
-    worst, stops = 0.0, 0
+    worst, stops, skipped = 0.0, 0, 0
+    pending = None                                                       # the frame built for the next tick
     for k in range(150):
         if k == 40:
             s.starve_board([1], ["ML"])
@@ -743,17 +898,25 @@ def test_the_torch_and_numpy_builders_agree_to_1e_6_with_their_stops():
             s.invalidate_imu([3], "zed")
         if k == 80:
             s.unhome([4], "RR", "K")
-        _run(s, term, 1, drive=drive, observe=False)
+        _run(s, term, 1, drive=drive, observe=False)                     # its on_tick: was that tick sent?
+        if pending is not None:
+            states, obs_t, bits = pending
+            for e in range(n):
+                if bool(s.last_missed[e]):                               # a late tick: the Orin builds nothing
+                    skipped += 1
+                    continue
+                res = builders[e].build(states[e], cmd[e].tolist())
+                worst = max(worst, float(np.abs(res.raw["_obs"] - obs_t[e].numpy()).max()))
+                assert res.stop == bool(bits[e]), (k, e, res.reasons, int(bits[e]))
+                assert _kinds(res.reasons) == _bit_kinds(int(bits[e])), (k, e)
+                stops += res.stop
+                if res.stop:
+                    s.need_fill[e] = True                                # the env's reset after a stop refills
         obs_t = s.observe(cmd, dtype=torch.float64)
-        bits = s.stop_bits.clone()
-        for e in range(n):
-            res = builders[e].build(s.robot_state(e), cmd[e].tolist())
-            worst = max(worst, float(np.abs(res.raw["_obs"] - obs_t[e].numpy()).max()))
-            assert res.stop == bool(bits[e]), (k, e, res.reasons, int(bits[e]))
-            assert _kinds(res.reasons) == _bit_kinds(int(bits[e])), (k, e)
-            stops += res.stop
+        pending = ([s.robot_state(e) for e in range(n)], obs_t, s.stop_bits.clone())
     assert worst <= 1e-6, worst
     assert stops > 100                                                   # the injections did stop
+    assert skipped > 5                                                   # and missed ticks were in it
 
 
 def test_the_numpy_builder_refuses_the_sims_calibration_outside_a_filled_range():
@@ -926,10 +1089,11 @@ def test_on_needs_the_duty_mode_and_arms_the_action_the_group_and_the_stop(monke
         ObservationGroupCfg=ObservationGroupCfg, ObservationTermCfg=ObservationTermCfg,
         TerminationTermCfg=TerminationTermCfg))
     monkeypatch.setitem(sys.modules, "parkour_tasks.crab_hex_forward_task.mdp.contract_obs", co)
+    on = {"KRABBY_OBS_CONTRACT": "1", "KRABBY_OMNI_COMMAND_FRAME": "body"}
     with pytest.raises(RuntimeError, match="KRABBY_ACTION_MODE=duty"):
-        ck.apply_obs_contract_knobs(_cfg(), {"KRABBY_OBS_CONTRACT": "1"})
+        ck.apply_obs_contract_knobs(_cfg(), on)
     cfg = _cfg(duty_actuator={"mode": "duty"})
-    assert ck.apply_obs_contract_knobs(cfg, {"KRABBY_OBS_CONTRACT": "1"}) == 1
+    assert ck.apply_obs_contract_knobs(cfg, on) == 1
     assert cfg.actions.joint_pos.obs_contract == {"version": 1}
     group = cfg.observations.contract
     assert isinstance(group, ObservationGroupCfg) and group.concatenate_terms and not group.enable_corruption
@@ -938,6 +1102,17 @@ def test_on_needs_the_duty_mode_and_arms_the_action_the_group_and_the_stop(monke
     stop = cfg.terminations.contract_stop
     assert stop.func is co.contract_stop and stop.time_out is False
     assert "[KNOB] KRABBY_OBS_CONTRACT=1" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("frame", [None, "", "world", " World "])
+def test_on_refuses_the_world_command_frame_the_contract_has_no_facing(frame):
+    # review round 1: the contract drops facing, so under the world frame (wz a facing relay) the walker is
+    # facing-blind; omni_knobs refuses the same blindness for FACING_OBS_ENCODING=none in world mode
+    environ = {"KRABBY_OBS_CONTRACT": "1"} | ({} if frame is None else {"KRABBY_OMNI_COMMAND_FRAME": frame})
+    cfg = _cfg(duty_actuator={"mode": "duty"})
+    with pytest.raises(RuntimeError, match="KRABBY_OMNI_COMMAND_FRAME=body.*facing-blind"):
+        ck.apply_obs_contract_knobs(cfg, environ)
+    assert not hasattr(cfg.actions.joint_pos, "obs_contract")
 
 
 def test_the_build_refuses_a_plant_or_mode_the_contract_is_not_for():

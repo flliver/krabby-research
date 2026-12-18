@@ -34,7 +34,8 @@
  "stale_s": {
   "board": 0.15,
   "imu": 0.15,
-  "note": "board: robot_state.STALE_AFTER_S, three telemetry periods, on TELEMETRY and STATUS age; imu: a stand-in on the sample's age (now - sample_time) until P2b sets it"
+  "imu_ahead": 0.005,
+  "note": "board: robot_state.STALE_AFTER_S, three telemetry periods, on TELEMETRY and STATUS age; imu: a stand-in on the sample's age (now - sample_time) until P2b sets it; imu_ahead: a sample stamped more than this after now is on another clock (sample_time is host monotonic, the clock of now): a stop like a stale one, never a fresh sample"
  },
  "history_ticks": 10,
  "layout": {
@@ -142,7 +143,7 @@
     "n": 6,
     "offset": 0.0,
     "scale": 1.0,
-    "note": "the yaw motor's crank angle: 2 pi (hall - centre) / period"
+    "note": "the yaw motor's crank angle: 2 pi (hall - centre) / period. + is counter-clockwise seen from above (a right-hand turn about the body's +Z) on every leg, as the sim's cam joints turn (axis Z of a frame turned about z only). The calibration gives that sense by the sign of yaw.period: positive when the board's hall count rises as the crank turns counter-clockwise, negative when it falls (the board counts in its timer's raw direction; the 12-17 yaw test saw the count run against the duty)"
    },
    {
     "name": "yaw_angle",
@@ -150,7 +151,7 @@
     "n": 6,
     "offset": 0.0,
     "scale": 1.0,
-    "note": "the yaw joint angle from yaw_crank through the crank map, atan2(K sin, 1 + K cos)"
+    "note": "the yaw joint angle from yaw_crank through the crank map, atan2(K sin, 1 + K cos); + counter-clockwise seen from above, as yaw_crank"
    },
    {
     "name": "yaw_duty",
@@ -352,7 +353,8 @@
   "pot_invalid": "a hip pot at or above sensors.hip.invalid_counts (the board's invalid-wiper rule)",
   "hip_pot_dead_zone": "a hip pot at or below sensors.hip.dead_zone_counts: see sensors.hip.note",
   "imu_invalid": "an IMU slot invalid, in another frame than its calibration's, or missing values",
-  "imu_stale": "an IMU sample older than stale_s.imu"
+  "imu_stale": "an IMU sample older than stale_s.imu, or stamped more than stale_s.imu_ahead after now",
+  "nonfinite": "a value in the observation that is not finite (the Orin builder's guard: a calibration that divides by zero with check_ranges off); the sim's never is"
  },
  "sensors": {
   "hip": {
@@ -391,7 +393,11 @@
    "limit_hi",
    "stall_ma",
    "vref_mv",
-   "duty_cap"
+   "duty_cap",
+   "pin_u_in",
+   "pin_d_in",
+   "pin_r_in",
+   "pin_phase_deg"
   ],
   "knee": [
    "counts_per_mm",
@@ -407,7 +413,9 @@
    "centre",
    "arc_lo",
    "arc_hi",
-   "duty_cap"
+   "vref_mv",
+   "duty_cap",
+   "crank_k"
   ],
   "imu": [
    "frame",
@@ -2073,7 +2081,7 @@
   }
  },
  "trained_ranges": {
-  "note": "decision 3: the range training drew for every per-robot constant the runtime reads; P6e fills lo and hi from the training run's export; the runtime refuses to start while any is null or the calibration puts a value outside (obs_contract.check_calibration). The linkage maps and the crank map are this contract's own (leg_geometry; hip pin draws are refused in duty mode, PR B); camera mounts come with P6d's contract version.",
+  "note": "decision 3: the range training drew for every per-robot constant the runtime reads; P6e fills lo and hi from the training run's export; the runtime refuses to start while any is null or the calibration puts a value outside (obs_contract.check_calibration). Values are compared as obs_contract.calibration_values gives them (P6e's export uses the same function), each count in its joint's own frame: knee limits as counts from knee.home_count, the yaw's arc ends as counts from yaw.centre in the + crank sense ((arc - centre) * sign(period)), yaw.period as |period| (its sign is the hall's direction, layout yaw_crank). The origins (origin: true) are not range-checked: the network never sees a raw count, only counts from them. The hip pins (the measured mount's offsets from leg_geometry's pins, PR A's hip_pin_dr keys: u outboard, d down, femur pin radius r, phase) and yaw.crank_k describe the linkage and crank maps this contract carries: duty mode refuses pin draws (PR B), so the sim fills 0 and the contract's K until PR D draws the pins. A [0, 0] export then refuses a robot whose measured mount is off the geometry's (today's: about 1.06 in inboard, 0.4 in low), which is right: the maps don't describe it. Camera mounts come with P6d's contract version.",
   "hip.pot_lo": {
    "unit": "counts",
    "lo": null,
@@ -2109,18 +2117,42 @@
    "lo": null,
    "hi": null
   },
+  "hip.pin_u_in": {
+   "unit": "in",
+   "lo": null,
+   "hi": null
+  },
+  "hip.pin_d_in": {
+   "unit": "in",
+   "lo": null,
+   "hi": null
+  },
+  "hip.pin_r_in": {
+   "unit": "in",
+   "lo": null,
+   "hi": null
+  },
+  "hip.pin_phase_deg": {
+   "unit": "deg",
+   "lo": null,
+   "hi": null
+  },
   "knee.counts_per_mm": {
    "unit": "counts/mm",
    "lo": null,
    "hi": null
   },
-  "knee.limit_lo": {
+  "knee.home_count": {
    "unit": "counts",
+   "origin": true
+  },
+  "knee.limit_lo": {
+   "unit": "counts from knee.home_count",
    "lo": null,
    "hi": null
   },
   "knee.limit_hi": {
-   "unit": "counts",
+   "unit": "counts from knee.home_count",
    "lo": null,
    "hi": null
   },
@@ -2140,26 +2172,35 @@
    "hi": null
   },
   "yaw.period": {
-   "unit": "counts",
+   "unit": "counts a turn, |period|",
    "lo": null,
    "hi": null
   },
   "yaw.centre": {
    "unit": "counts",
-   "lo": null,
-   "hi": null
+   "origin": true
   },
   "yaw.arc_lo": {
-   "unit": "counts",
+   "unit": "counts from yaw.centre in the + crank sense",
    "lo": null,
    "hi": null
   },
   "yaw.arc_hi": {
-   "unit": "counts",
+   "unit": "counts from yaw.centre in the + crank sense",
+   "lo": null,
+   "hi": null
+  },
+  "yaw.vref_mv": {
+   "unit": "mV",
    "lo": null,
    "hi": null
   },
   "yaw.duty_cap": {
+   "unit": "1",
+   "lo": null,
+   "hi": null
+  },
+  "yaw.crank_k": {
    "unit": "1",
    "lo": null,
    "hi": null
@@ -2263,11 +2304,11 @@
     "source": "half the direction-dependent spread: about 10 mm at one reading, +-5 mm (P3a sitting 1 (plans/orin-stand-net/P3-calibration/P3a-RESULTS.md, ANSWERS.md 20-21): 132.4 mm at count 304 and 135.7 at 301 coming up, 128 mm at 309 coming down); a play follower, exact at each end approached from its own side (the switch ends repeat within a few counts)"
    },
    "drift_mm": {
-    "lo": -4.0,
+    "lo": -12.0,
     "centre": 0.0,
-    "hi": 4.0,
+    "hi": 12.0,
     "unit": "mm",
-    "source": "run-to-run drift, about 4 mm between two identical runs (P3a sitting 1 (plans/orin-stand-net/P3-calibration/P3a-RESULTS.md, ANSWERS.md 20-21)); drift * sin(pi x / stroke), 0 at the ends"
+    "source": "the pot's error against the straight line through its ends, drift * sin(pi x / stroke), 0 at the ends: a run-to-run drift (runs 1 and 2, the same approach, 4.2 mm apart) on top of the unit's bow. The bench SLA08's three mid points sit above that line in both directions (count 304 at 95.6 mm and 301 at 98.9 coming up, 309 at 91.2 coming down, from the - switch calipered at 36.8 mm; P3a sitting 1 (plans/orin-stand-net/P3-calibration/P3a-RESULTS.md, ANSWERS.md 20-21)): with play 3-4 mm they need +4 to +10.5 mm here, on its calipered 197.2 mm stroke or the nominal 200. A symmetric prior: one unit, and another's bow may go the other way"
    },
    "dead_zone_mm": {
     "lo": 1.0,

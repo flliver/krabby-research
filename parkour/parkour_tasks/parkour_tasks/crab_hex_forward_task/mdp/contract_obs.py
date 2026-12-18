@@ -23,7 +23,9 @@ at a steady speed; the board's flags read it too), noise, rounding. Knees and ya
 home or centre error, rounding). The drawn truth differs from the nominal calibration the builder converts with
 (``nominal_calibration``); the per-robot constants a calibration holds (travel limits, stall readings, long-arc ends)
 come from the drawn robot. The board's LOWER / UPPER flags are its own counts against its limits (pot 0 counts as
-lower: the firmware's pot-0 rule), and the motor law refuses duty into them a substep later. Duty is the law's applied
+lower: the firmware's pot-0 rule), and the motor law refuses duty into them a substep later. The calibration's VREF is
+the law's current limit, at most the board's settable 3266 mV (:data:`VREF_MAX_MV`); its hip pins are 0 and its crank
+K the contract's (the maps' own linkage; PR B refuses pin draws in duty mode). Duty is the law's applied
 duty; current is the law's STATUS reading. The rod length is the action term's rod state (the actuator's own position,
 upstream of the leg's slop); values between substeps are interpolated in time before quantization.
 
@@ -34,7 +36,8 @@ complementary filter for roll and pitch at its own rate, so body acceleration sh
 back with the nominal mount.
 
 THE BUS OWNER ticks at 50 Hz with the env step: a missed tick (drawn runs of 1..7 ticks, each followed by a sent one)
-sends no SET_DUTY, so the boards keep their last duty and the watchdog keeps counting; the command delay is PR B's.
+sends no SET_DUTY, so the boards keep their last duty and the watchdog keeps counting; the command delay is PR B's. The
+frame built for a missed tick stays out of the history, as on the Orin, where a late tick builds nothing.
 
 STOPS: a board whose newest frame is older than ``stale_s.board``, an IMU whose newest sample is older than
 ``stale_s.imu`` or invalid, a joint not calibrated, a hip pot invalid or in its dead zone. Each ends the episode
@@ -64,6 +67,9 @@ GRAVITY = 9.81
 #: The board's STATUS current scale (``duty_actuator.MA_NUM / MA_DEN``, checked by the test) and the nominal VREF limit.
 MA_NUM, MA_DEN, ADC_MAX = 3300 * 1000000, 4095 * 1430 * 212, 4095
 VREF_MA_PER_MV = 3.3
+#: The highest VREF the board sets (``board_pins_stm32.c`` ``stm32_set_current_limit``: the DAC code
+#: ``(mV * 4096 * 101 + 165000) / 330000`` must stay at or under 4095, so 3266 mV, under its 3300 mV bound).
+VREF_MAX_MV = 3266.0
 
 #: Stop reasons, as bits.
 STOP_BITS = {"board_stale": 1, "uncalibrated": 2, "pot_invalid": 4, "hip_pot_dead_zone": 8, "imu_invalid": 16,
@@ -314,6 +320,7 @@ class ContractSampler:
         self.sen, self.sim = contract["sensors"], contract["sim"]
         self.nom = contract["nominal_calibration"]
         self.stale_board, self.stale_imu = float(contract["stale_s"]["board"]), float(contract["stale_s"]["imu"])
+        self.imu_ahead = float(contract["stale_s"]["imu_ahead"])
         self.period = float(contract["rates"]["board_period_s"])
         self.history_ticks = int(contract["history_ticks"])
         self.maps_y = {typ: torch.tensor(contract["maps"][typ]["y"], dtype=torch.float64, device=device)
@@ -355,6 +362,7 @@ class ContractSampler:
                     self.cal[(typ, key)][:] = float(value)
         for typ in ("hip", "knee"):
             self.cal[(typ, "stall_ma")][:] = 1.0
+        self.cal[("yaw", "crank_k")][:] = float(self.sen["yaw"]["crank_k"])
         nom_mount = torch.stack([torch.tensor(self.nom["imu"][s]["mount_rpy_rad"], dtype=d64) for s in IMU_SLOTS])
         self.mount_cal = rpy_matrix(nom_mount).to(device).expand(N, 2, 3, 3).clone()
         # sensor state
@@ -399,6 +407,7 @@ class ContractSampler:
         self.last_frame = torch.zeros((N, fd), dtype=d64, device=device)
         self.last_t = torch.full((N,), -1.0, dtype=d64, device=device)
         self.need_fill = torch.ones(N, dtype=torch.bool, device=device)
+        self.filled_last = torch.zeros(N, dtype=torch.bool, device=device)
         self.stop_bits = torch.zeros(N, dtype=torch.long, device=device)
         self.resets = 0
 
@@ -502,7 +511,14 @@ class ContractSampler:
         for typ, err_key in (("hip", hp["stall_ma_error"]), ("knee", kh["stall_ma_error"])):
             e = _band(cols(typ, "stall_ma_error"), err_key)
             cal[(typ, "stall_ma")][ids] = stall_reading_ma(law_params[typ]) * (1.0 + e)
-            cal[(typ, "vref_mv")][ids] = law_params[typ]["i_lim"].double() * 1000.0 / VREF_MA_PER_MV
+        for typ in TYPES:
+            # the VREF the bus owner would set for the law's current limit, at most the board's settable VREF
+            vref = law_params[typ]["i_lim"].double() * 1000.0 / VREF_MA_PER_MV
+            cal[(typ, "vref_mv")][ids] = vref.clamp(max=VREF_MAX_MV)
+        # the linkage and crank this contract's maps describe: pin draws are refused in duty mode (PR B)
+        for key in ("pin_u_in", "pin_d_in", "pin_r_in", "pin_phase_deg"):
+            cal[("hip", key)][ids] = 0.0
+        cal[("yaw", "crank_k")][ids] = float(self.sen["yaw"]["crank_k"])
         for t, typ in enumerate(TYPES):
             cal[(typ, "duty_cap")][ids] = duty_cap[:, t:t + 1].double().expand(k, len(self.legs))
         centre = cal[("yaw", "centre")][ids]
@@ -524,7 +540,7 @@ class ContractSampler:
             return
         duty = term._duty
         law_params = {typ: {name: self._board_order(duty.laws[typ].p[name][ids], typ)
-                            for name in ("i_lim", "i_idle", "f_stall", "k_f", "read_scale")} for typ in ("hip", "knee")}
+                            for name in ("i_lim", "i_idle", "f_stall", "k_f", "read_scale")} for typ in TYPES}
         arc = self._board_order(duty.arc_limit[ids], "yaw")
         u, follower_u = self.redraw(ids, law_params, duty.duty_cap[ids], arc)
         tr = self.truth
@@ -634,6 +650,8 @@ class ContractSampler:
         self.ticks += self.num_envs
         self.missed += int(miss.sum())
         self.last_missed = miss
+        # a history filled from a frame whose tick is now missed never existed on the robot: fill again next tick
+        self.need_fill |= miss & self.filled_last
 
     def on_substep(self, term) -> None:
         """One physics substep, after the motor law stepped (rods at the substep's end; joint and root data at its
@@ -792,7 +810,8 @@ class ContractSampler:
         mark("pot_invalid", inval.any(-1))
         mark("hip_pot_dead_zone", ((pot <= float(self.sen["hip"]["dead_zone_counts"])) & ~inval).any(-1))
         mark("imu_invalid", (~lt["imu_ok"]).any(-1))
-        mark("imu_stale", (lt["imu_ok"] & (self.t[:, None] - lt["imu_sample"] > self.stale_imu)).any(-1))
+        age = self.t[:, None] - lt["imu_sample"]
+        mark("imu_stale", (lt["imu_ok"] & ((age > self.stale_imu) | (age < -self.imu_ahead))).any(-1))
         self.stop_bits = bits
         return raw, bits, lt
 
@@ -802,7 +821,8 @@ class ContractSampler:
 
     def observe(self, command: torch.Tensor, kind: str = "walker", dtype=torch.float32) -> torch.Tensor:
         """This tick's observation ``(N, obs_dim)`` (float32 for the env; the builder computes in float64);
-        ``command`` in the contract body frame (``(N, 3)`` for the walker). Pushes the history once per tick."""
+        ``command`` in the contract body frame (``(N, 3)`` for the walker). Pushes the history once per tick: the
+        previous tick's frame, unless the bus owner missed that tick (the robot built no frame for it)."""
         raw, _, _ = self.evaluate()
         lay = self.contract["layout"]
         start = 0
@@ -814,11 +834,14 @@ class ContractSampler:
         fill = self.need_fill
         if bool(fill.any()):
             self.hist[fill] = frame[fill][:, None, :].expand(-1, self.history_ticks, -1)
-        push = (~fill) & (self.t > self.last_t)
+        # the frame built for a tick the bus owner then missed never existed on the robot (a late tick builds
+        # nothing): it is not pushed, so the history has the gap the Orin's has
+        push = (~fill) & (self.t > self.last_t) & ~self.last_missed
         if bool(push.any()):
             self.hist[push] = torch.cat([self.hist[push][:, 1:], self.last_frame[push][:, None, :]], 1)
         self.last_frame = frame
         self.last_t = self.t.clone()
+        self.filled_last = fill.clone()
         self.need_fill[:] = False
         obs = torch.cat([frame, assemble_fields(lay["limits"], raw), assemble_fields(lay["command"][kind], raw),
                          self.hist.reshape(self.num_envs, -1)], -1)

@@ -40,10 +40,12 @@ def _calibration(**over):
     for leg in C["leg_ids"]:
         joints[str(leg)] = {
             "H": {"pot_lo": 2.0, "pot_hi": 594.0, "limit_lo": 70.0, "limit_hi": 560.0, "stall_ma": 9000.0,
-                  "vref_mv": 3030.0, "duty_cap": 1.0},
+                  "vref_mv": 3030.0, "duty_cap": 1.0, "pin_u_in": 0.0, "pin_d_in": 0.0, "pin_r_in": 0.0,
+                  "pin_phase_deg": 0.0},
             "K": {"counts_per_mm": 10.6, "home_count": 0.0, "limit_lo": 100.0, "limit_hi": 1400.0, "stall_ma": 6000.0,
                   "vref_mv": 3030.0, "duty_cap": 1.0},
-            "Y": {"period": 981.0, "centre": 0.0, "arc_lo": -280.0, "arc_hi": 280.0, "duty_cap": 1.0},
+            "Y": {"period": 981.0, "centre": 0.0, "arc_lo": -280.0, "arc_hi": 280.0, "vref_mv": 2121.0, "duty_cap": 1.0,
+                  "crank_k": C["sensors"]["yaw"]["crank_k"]},
         }
     cal = {"joints": joints,
            "imu": {"zed": {"frame": "zed", "mount_rpy_rad": [0.0, 0.0, 0.0]},
@@ -257,15 +259,91 @@ def test_the_edges_of_the_stops_are_inputs():
     sdk.board(1, pot=31)
     sdk.board(6, pot=4094)
     sdk.imu_sample("zed", age=0.149)
+    sdk.imu_sample("separate", age=-0.004)                                 # stamped 4 ms ahead: within imu_ahead
     assert _reasons(sdk) == []
 
 
+@pytest.mark.parametrize("sample_time", [NOW + 0.006, NOW + 3600.0, 1.7e9])
+def test_an_imu_sample_stamped_after_now_is_a_stop_not_a_fresh_sample(sample_time):
+    # review round 1: now - sample_time <= stale passed any negative age (a sample on another clock: an hour ahead,
+    # or epoch seconds against the host's monotonic clock)
+    sdk = _healthy()
+    sdk.imu_sample("zed", age=NOW - sample_time)
+    assert _reasons(sdk) == ["imu_stale:zed"]
+
+
+def test_a_calibration_that_divides_by_zero_is_a_stop_not_a_nan_observation():
+    # review round 1: with check_ranges off, stall_ma 0 gave a NaN current (0 / 0) and stop=False
+    cal = _calibration()
+    cal["joints"]["3"]["H"]["stall_ma"] = 0.0
+    with np.errstate(invalid="ignore", divide="ignore"):
+        res = _builder(calibration=cal).build(_state(_healthy()), [0.0, 0.0, 0.0])
+    assert res.stop and res.reasons == ["nonfinite"] and res.obs is None
+    assert not bool(np.isfinite(res.raw["_obs"]).all())
+
+
+def test_a_stop_clears_the_history_and_the_next_build_starts_afresh():
+    # review round 1: the history kept frames built during a stop; the sim's episode ends at one and the next starts
+    # with a fresh history, so the Orin's does too
+    sdk, b, cmd = _healthy(), _builder(), [0.0, 0.0, 0.0]
+    fd = oc.frame_dim(C)
+    b.build(_state(sdk), cmd)
+    sdk.board(1, pot=400)
+    b.build(_state(sdk, now=NOW + 0.02), cmd)
+    sdk.imu_sample("zed", valid=False)
+    assert b.build(_state(sdk, now=NOW + 0.04), cmd).stop
+    sdk.imu_sample("zed")
+    sdk.board(1, pot=200)
+    res = b.build(_state(sdk, now=NOW + 0.06), cmd)
+    assert not res.stop
+    assert np.array_equal(res.obs[-10 * fd:].reshape(10, fd), np.repeat(res.obs[:fd][None], 10, 0))
+
+
 # =============================================================================== decision 3
+def _moved_frames(cal, home_shift=5000.0, centre=300.0):
+    """The same robot with the knees' hall zero ``home_shift`` counts away, the yaw's centre at ``centre`` and its hall
+    counting the other way (period < 0): the counts it reports, and the limits P3 records, move with them."""
+    out = json.loads(json.dumps(cal))
+    for leg in out["joints"].values():
+        k, y = leg["K"], leg["Y"]
+        k["home_count"] += home_shift
+        k["limit_lo"] += home_shift
+        k["limit_hi"] += home_shift
+        lo, hi = y["arc_lo"] - y["centre"], y["arc_hi"] - y["centre"]
+        y["centre"], y["period"] = centre, -y["period"]
+        y["arc_lo"], y["arc_hi"] = centre - lo, centre - hi                  # the crank's - end is now the higher count
+    return out
+
+
+def test_the_trained_ranges_compare_counts_from_their_frames_origin():
+    # review round 1: knee limits and yaw arc ends were compared as absolute counts, so a robot whose hall zero or
+    # count direction differs from the sim's was refused (or a wrong one let through) for the same physical limits
+    base = _calibration()
+    moved = _moved_frames(base)
+    for name, values in oc.calibration_values(base).items():
+        if name not in ("knee.home_count", "yaw.centre"):
+            assert oc.calibration_values(moved)[name] == values, name
+    filled = _filled(base)
+    assert {k for k, v in filled["trained_ranges"].items() if isinstance(v, dict) and v.get("origin")} == {
+        "knee.home_count", "yaw.centre"}
+    oc.ContractBuilder(filled, moved)                                       # the same robot: starts
+    moved["joints"]["2"]["K"]["limit_hi"] += 10.0                           # a limit that moved: refused
+    with pytest.raises(oc.ContractRefused, match=r"knee.limit_hi: \[1410.0\] outside"):
+        oc.ContractBuilder(filled, moved)
+    sdk, sdk_moved = _healthy(), _healthy()
+    for leg in C["leg_ids"]:
+        sdk.board(leg, hall_k=500, hall_y=100)
+        sdk_moved.board(leg, hall_k=5500, hall_y=200)                       # the same rod and crank in the moved counts
+    obs = _builder().build(_state(sdk), [0, 0, 0]).obs
+    obs_moved = _builder(calibration=_moved_frames(base)).build(_state(sdk_moved), [0, 0, 0]).obs
+    assert np.allclose(obs, obs_moved, rtol=0, atol=1e-12)
+
+
 def _filled(cal, pad=1.0):
     contract = json.loads(json.dumps(C))
     values = oc.calibration_values(cal)
     for name, slot in contract["trained_ranges"].items():
-        if isinstance(slot, dict):
+        if isinstance(slot, dict) and not slot.get("origin"):
             slot["lo"], slot["hi"] = min(values[name]) - pad, max(values[name]) + pad
     return contract
 

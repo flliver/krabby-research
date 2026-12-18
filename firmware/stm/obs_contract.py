@@ -12,22 +12,26 @@ torch is never imported).
 
 The calibration it reads is the contract's calibration view (``calibration_fields`` in the JSON), one dict per robot::
 
-    {"joints": {"1": {"H": {"pot_lo", "pot_hi", "limit_lo", "limit_hi", "stall_ma", "vref_mv", "duty_cap"},
+    {"joints": {"1": {"H": {"pot_lo", "pot_hi", "limit_lo", "limit_hi", "stall_ma", "vref_mv", "duty_cap",
+                            "pin_u_in", "pin_d_in", "pin_r_in", "pin_phase_deg"},
                       "K": {"counts_per_mm", "home_count", "limit_lo", "limit_hi", "stall_ma", "vref_mv", "duty_cap"},
-                      "Y": {"period", "centre", "arc_lo", "arc_hi", "duty_cap"}}, ... "6": {...}},
+                      "Y": {"period", "centre", "arc_lo", "arc_hi", "vref_mv", "duty_cap", "crank_k"}}, ... "6": {...}},
      "imu": {"zed": {"frame", "mount_rpy_rad"}, "separate": {"frame", "mount_rpy_rad"}},
      "leg_geometry": "hw_2026_11_24_sla08"}
 
-Limits and long-arc ends are in the joint's own counts, as the board and P3 hold them. P3b-d's calibration file does not
-carry all of these yet (P3b's pairs and position frame, P3d's period, centre and long-arc ends); mapping it into this
-view is P6f's.
+Limits and long-arc ends are in the joint's own counts, as the board and P3 hold them; the trained ranges compare
+them from their frame's origin (``home_count``, ``centre``), and the yaw's ``period`` is signed: positive when the
+hall count rises as the crank turns counter-clockwise from above (the contract's + crank), negative when it falls.
+P3b-d's calibration file does not carry all of these yet (P3b's pairs and position frame, P3d's period, centre and
+long-arc ends); mapping it into this view is P6f's.
 
 Stops (decision 2: "an invalid or stale IMU, a stale board or an uncalibrated joint is a stop, never an input"; the
 names are the contract's ``stops``): a board missing, or its TELEMETRY or STATUS older than ``stale_s.board``; a knee or
 yaw not homed this boot (``homed_this_boot`` must be ``True``: their hall zero dies with a reboot, P3 decision 7); a hip
 pot at or above ``invalid_counts`` (the board's invalid-wiper rule) or at or below ``dead_zone_counts`` (see the hip
 pot note in the JSON); an IMU slot invalid, in another frame than its calibration's, missing values, or with a sample
-older than ``stale_s.imu``.
+older than ``stale_s.imu`` or stamped more than ``stale_s.imu_ahead`` after ``now`` (another clock); and a value in
+the observation that is not finite.
 """
 
 from __future__ import annotations
@@ -139,13 +143,30 @@ def obs_dim(contract: dict, kind: str = "walker") -> int:
 
 
 # ---------------------------------------------------------------------------------------------------- decision 3
+def _frame_value(typ: str, key: str, joint: dict, value):
+    """A count in its joint's own frame (the trained ranges' convention, ``trained_ranges.note``): knee limits from
+    ``home_count``; the yaw's arc ends from ``centre`` in the + crank sense; the yaw's period as ``|period|``."""
+    try:
+        if typ == "knee" and key in ("limit_lo", "limit_hi"):
+            return float(value) - float(joint["home_count"])
+        if typ == "yaw" and key in ("arc_lo", "arc_hi"):
+            return (float(value) - float(joint["centre"])) * math.copysign(1.0, float(joint["period"]))
+        if typ == "yaw" and key == "period":
+            return abs(float(value))
+    except (KeyError, TypeError, ValueError):
+        return value
+    return value
+
+
 def calibration_values(calibration: dict) -> dict:
-    """``{slot name: [values over the robot]}`` for every trained-range slot the calibration fills."""
+    """``{slot name: [values over the robot]}`` for every trained-range slot the calibration fills, each count in its
+    joint's own frame (:func:`_frame_value`; P6e's export of the trained ranges uses this function too)."""
     out: dict[str, list] = {}
     for leg in calibration["joints"].values():
         for typ in TYPES:
-            for key, value in leg[LETTER[typ]].items():
-                out.setdefault(f"{typ}.{key}", []).append(value)
+            joint = leg[LETTER[typ]]
+            for key, value in joint.items():
+                out.setdefault(f"{typ}.{key}", []).append(_frame_value(typ, key, joint, value))
     for slot in IMU_SLOTS:
         for axis, value in zip(("roll", "pitch", "yaw"), calibration["imu"][slot]["mount_rpy_rad"]):
             out.setdefault(f"imu.{slot}.mount_{axis}_rad", []).append(value)
@@ -183,8 +204,8 @@ def check_calibration(contract: dict, calibration: dict) -> list[str]:
                         f"{contract['leg_geometry']!r} (its linkage maps)")
     values = calibration_values(calibration)
     for name, slot in contract["trained_ranges"].items():
-        if not isinstance(slot, dict) or "lo" not in slot:
-            continue
+        if not isinstance(slot, dict) or slot.get("origin") or "lo" not in slot:
+            continue  # a count frame's origin is not range-checked (trained_ranges.note)
         lo, hi = slot.get("lo"), slot.get("hi")
         if lo is None or hi is None:
             problems.append(f"{name}: trained range not recorded (P6e fills it from the training run)")
@@ -217,7 +238,9 @@ class ContractBuilder:
     ``check_ranges`` (default True) refuses a calibration outside the contract's trained ranges, or a contract whose
     ranges were never recorded (:class:`ContractRefused`); tests and the desk rig may pass False. The history holds the
     last ``history_ticks`` frames: a new ``state["now"]`` pushes the previous frame, a repeated one does not, and the
-    first build fills it with its own frame (the sim's reset does the same)."""
+    first build fills it with its own frame (the sim's reset does the same). A stop clears it, so the first build
+    after one starts afresh (the sim's next episode does), and a tick the bus owner skips pushes nothing (the sim
+    pushes nothing for a missed tick either)."""
 
     def __init__(self, contract: dict, calibration: dict, *, check_ranges: bool = True):
         self.contract = contract
@@ -322,7 +345,9 @@ class ContractBuilder:
                 reasons.append(f"imu_invalid:{slot}")
                 raw[f"imu_{slot}_gyro"], raw[f"imu_{slot}_rp"] = np.zeros(3), np.zeros(2)
                 continue
-            if sample is None or not (now - float(sample)) <= stale["imu"]:
+            age = None if sample is None else now - float(sample)
+            # a sample stamped after now beyond stale_s.imu_ahead is on another clock: a stop, never a fresh sample
+            if age is None or not -float(stale["imu_ahead"]) <= age <= float(stale["imu"]):
                 reasons.append(f"imu_stale:{slot}")
             r_b, p_b, g_b = imu_to_body(roll, pitch, gyro, self._mount[slot])
             raw[f"imu_{slot}_gyro"], raw[f"imu_{slot}_rp"] = g_b, np.array([r_b, p_b])
@@ -350,7 +375,11 @@ class ContractBuilder:
             self.history = np.concatenate([self.history[1:], self._last_frame[None, :]], axis=0)
         self._last_now, self._last_frame = now, frame
         obs = assemble(self.contract, raw, self.history, kind)
+        if not reasons and not bool(np.isfinite(obs).all()):
+            reasons.append("nonfinite")  # a value no other stop explains (a calibration that divides by zero)
         stop = bool(reasons)
+        if stop:
+            self.reset()  # the next build after a stop starts the history afresh, as the sim's episode after one
         return BuildResult(None if stop else obs, stop, reasons, raw | {"_obs": obs})
 
 

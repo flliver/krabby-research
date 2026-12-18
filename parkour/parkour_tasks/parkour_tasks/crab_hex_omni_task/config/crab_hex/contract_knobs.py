@@ -4,7 +4,10 @@
 =====================================  ===============================================================================
 variable                               effect
 =====================================  ===============================================================================
-``KRABBY_OBS_CONTRACT=1``              needs ``KRABBY_ACTION_MODE=duty``. ``actions.joint_pos.obs_contract =
+``KRABBY_OBS_CONTRACT=1``              needs ``KRABBY_ACTION_MODE=duty`` and ``KRABBY_OMNI_COMMAND_FRAME=body``
+                                       (the contract carries no facing: a world-frame walker would be facing-
+                                       blind, the refusal omni_knobs makes for ``FACING_OBS_ENCODING=none`` in
+                                       world mode). ``actions.joint_pos.obs_contract =
                                        {"version": 1}`` (the board, IMU and bus sampling of
                                        ``crab_hex_forward_task/mdp/contract_obs.py``); ``observations.contract``: a
                                        group with one term, the contract's vector (``firmware/stm/obs_contract.json``,
@@ -30,6 +33,8 @@ CONTRACT_ATTR = "obs_contract"
 #: The observation group and the termination the knob installs.
 CONTRACT_GROUP = "contract"
 CONTRACT_STOP_TERM = "contract_stop"
+#: The walker's command frame (``body_knobs.COMMAND_FRAME_VAR``; blank = world): the contract needs ``body``.
+_COMMAND_FRAME_VAR = "KRABBY_OMNI_COMMAND_FRAME"
 
 __all__ = ["OBS_CONTRACT_VAR", "CONTRACT_VERSION", "CONTRACT_ATTR", "CONTRACT_GROUP", "CONTRACT_STOP_TERM",
            "parse_obs_contract", "OBS_CONTRACT_KNOB_PARSERS", "apply_obs_contract_knobs"]
@@ -88,6 +93,11 @@ def apply_obs_contract_knobs(cfg, environ=None) -> int | None:
     if not getattr(action, "duty_actuator", None):
         raise RuntimeError(f"{OBS_CONTRACT_VAR} needs KRABBY_ACTION_MODE=duty: the contract's duty, current and limit "
                            "flags are the motor law's")
+    frame = str(env.get(_COMMAND_FRAME_VAR) or "").strip().lower()
+    if frame != "body":
+        raise RuntimeError(f"{OBS_CONTRACT_VAR} needs {_COMMAND_FRAME_VAR}=body, got {frame or 'world'!r}: the "
+                           "contract carries the walker's command and no facing, so a world-frame command (wz a "
+                           "facing relay) would leave the policy facing-blind")
     setattr(action, CONTRACT_ATTR, {"version": version})
     setattr(observations, CONTRACT_GROUP, contract_group_cfg())
     setattr(terms, CONTRACT_STOP_TERM, contract_stop_term_cfg())
