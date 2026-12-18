@@ -778,7 +778,8 @@ def build_duty_actuator(action_cfg, term, env, linkage) -> DutyActuator | None:
     """A :class:`DutyActuator` for an action cfg carrying :data:`DUTY_ACTUATOR_ATTR`, else None (the position path:
     nothing is built). Refuses every knob that slews toward a position command or reshapes the slew or the cam
     command (they have no meaning on duty): the rod-speed DR, the stress rod-speed and cam scales, the rod low-pass,
-    leg slop's dead zone / breakaway gate, and fault injection."""
+    leg slop's dead zone / breakaway gate, and fault injection. Also refuses the hip pin draws (``hip_pin_dr``): the
+    law reads the hip's rod window and lever at the plant's nominal pins."""
     spec = getattr(action_cfg, DUTY_ACTUATOR_ATTR, None)
     if not spec:
         return None
@@ -801,6 +802,9 @@ def build_duty_actuator(action_cfg, term, env, linkage) -> DutyActuator | None:
         refused.append(f"slop_dr {gate} (the leg-slop slew gate; the duty law has its own breakaway)")
     if getattr(getattr(env, "cfg", None), "fault_inject", None) is not None:
         refused.append("fault_inject (the fault knobs act on the position slew)")
+    if getattr(action_cfg, "hip_pin_dr", None):
+        refused.append("hip_pin_dr (KRABBY_DR_HIP_PINS; the duty law reads the hip's rod window and lever at the "
+                       "nominal pins)")
     if refused:
         raise ValueError("KRABBY_ACTION_MODE=duty refuses " + "; ".join(refused))
     n_legs = len(term._pitch_joint_ids)
