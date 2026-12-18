@@ -54,7 +54,7 @@ jobs:
 
       - name: Install shared Python dependencies
         run: |
-          pip install pytest pytest-cov pytest-timeout pytest-asyncio \
+          pip install pytest pytest-cov pytest-timeout pytest-asyncio pytest-xdist \
             keyboard pyserial pyyaml scipy av trimesh
           pip install torch --index-url https://download.pytorch.org/whl/cpu
           pip install rsl-rl-lib==3.1.2
@@ -84,8 +84,16 @@ jobs:
           build_install bench
 
       - name: Run all unit tests
+        env:
+          # One thread per BLAS/OpenMP pool per worker; xdist runs multiple worker processes.
+          OMP_NUM_THREADS: 1
+          MKL_NUM_THREADS: 1
+          OPENBLAS_NUM_THREADS: 1
         run: |
-          pytest tests/unit/ -q --timeout=60 --timeout-method=thread
+          # -n 2 matches standard github-hosted linux (2 vCPU, 7 GiB). Avoid -n auto: if the
+          # runner SKU gains cores, auto spawns more torch-heavy workers and risks OOM.
+          pytest tests/unit/ -q --timeout=60 --timeout-method=thread \
+            -n 2 --dist loadscope
 
       # FAIL always; PASS only after a non-green prior run (recovery).
       - name: Discord notify
