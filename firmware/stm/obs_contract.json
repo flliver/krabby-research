@@ -2279,11 +2279,11 @@
     "source": "stand-in: ADC noise (sd, counts) before rounding"
    },
    "limit_lo_inset_mm": {
-    "lo": 15.0,
-    "centre": 20.0,
-    "hi": 30.0,
+    "lo": 25.0,
+    "centre": 30.0,
+    "hi": 40.0,
     "unit": "mm",
-    "source": "stand-in for P3b's inset: the lower travel limit above the - switch, above the 30-count dead-zone bound (about 10 mm) plus a coast"
+    "source": "stand-in for P3b's inset: the lower travel limit above the - switch, above the 30-count dead-zone bound (up to 10.4 mm) plus the overshoot past the limit at full duty (PR B's coast and the creep under load: up to 11.4 mm in PR C's Isaac smoke, where a 15-30 mm band let 5 of 16 robots' hips driven into the limit read the dead zone)"
    },
    "limit_hi_inset_mm": {
     "lo": 5.0,
