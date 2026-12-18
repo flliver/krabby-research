@@ -391,9 +391,15 @@ def test_a_pot_reading_0_ends_the_stroke(tmp_path):
         assert "POT_STUCK" in end["reason"] or "faulted" in end["reason"]
 
 
-def test_a_plus_leg_that_reads_pot_0_without_moving_confirms_no_end():
-    """No rig (its POT_STUCK latch can win the race): a stub board whose joint never moves, at a
-    stop's current, and whose pot reads 0 on the + leg's first reading."""
+@pytest.mark.parametrize("plus_reading, reason, outcome, left_start", [
+    # the pot reads 0 on the + leg's first reading (the rig's POT_STUCK latch can win that race)
+    (lambda n: 0, "+ leg: pot reads 0", "pot reads 0", False),
+    # one reading 5 counts off on a still + leg (second look, finding 1)
+    (lambda n: 605 if n == 5 else 600, "did not move: neither leg left its start", "end", True),
+])
+def test_a_plus_leg_that_does_not_move_confirms_no_end(plus_reading, reason, outcome, left_start):
+    """No rig: a stub board whose joint never moves, at a stop's current; *plus_reading* gives
+    the pot on the + leg's n-th reading."""
     class Reply:
         ok, result_name = True, "OK"
 
@@ -415,18 +421,19 @@ def test_a_plus_leg_that_reads_pot_0_without_moving_confirms_no_end():
 
     routine = Stroke({"mode": "stroke", "leg": 1, "joint": 1, "vref_mv": 500, "duty": 0.5})
     routine.bind(Ctx())
-    now, duty = 0.0, 0.0
+    now, duty, n = 0.0, 0.0, 0
     for _ in range(1000):
-        joint = {"pot": 0 if duty > 0 else 600, "current_ma": 900.0 if duty else 0.0}
+        n += duty > 0
+        joint = {"pot": plus_reading(n) if duty > 0 else 600, "current_ma": 900.0 if duty else 0.0}
         grid = routine.tick(now, now, {"boards": [{"leg_id": 1, "joints": [joint, {}, {}]}]})
         if grid is None:
             break
         duty, now = grid[0][0], now + 0.02
     result = routine.result()
     assert result["low_end"] is None and result["ends"] == 0, "no - end confirmed"
-    assert not result["ok"] and result["reason"] == "+ leg: pot reads 0"
+    assert not result["ok"] and result["reason"] == reason
     minus, plus = result["legs"]
-    assert minus["at_start"] and plus["outcome"] == "pot reads 0" and not plus["left_start"]
+    assert minus["at_start"] and plus["outcome"] == outcome and plus["left_start"] is left_start
 
 
 # --- to a count, and to the - end -------------------------------------------------------------

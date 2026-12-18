@@ -912,7 +912,9 @@ class Stroke(Routine):
         self._result["final_count"] = self._count()  # after any coast
         ends = [leg for leg in legs if leg["outcome"] == "end"]
         # A provisional - end (at_start) is confirmed only by a + leg that left its start.
-        confirmed = not minus.get("at_start") or (len(legs) > 1 and legs[1]["left_start"])
+        confirmed = not minus.get("at_start") or (
+            len(legs) > 1 and legs[1]["left_start"] and abs(legs[1]["travel"]) > self.tol
+        )
         if minus["outcome"] != "end":
             self._result.update(reason=f"- leg: {minus['outcome']}")
         elif self.minus_only and minus.get("at_start"):
@@ -939,7 +941,7 @@ class Stroke(Routine):
             else:
                 self._result.update(reason=f"+ leg: {plus['outcome']}")
         if not confirmed:
-            ends = [leg for leg in ends if leg is not minus]
+            ends = []  # a + leg that ends without travel past the tolerance isn't an end either
         self._result["ends"] = len(ends)
         yield from self._put_back()
 
