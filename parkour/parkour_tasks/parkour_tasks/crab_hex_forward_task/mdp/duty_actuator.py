@@ -106,27 +106,36 @@ MOTOR_LABELS = {
 #: The yaw's geared rated point at the cam (crab_hex_dimensions.YAW_MOTOR: 30 rpm, 20 N.m), checked by the tests.
 YAW_CAM_RATED = {"speed_rpm": 30.0, "torque_nm": 20.0}
 
+#: Each motor's stall force (N; N.m at the cam for the yaw), ``(centre, lo, hi, source)``: the one place to recentre
+#: when a measurement lands. The SLA08's is PROVISIONAL (its label gives none).
+STALL_FORCE = {
+    "sla08": (1000.0, 450.0, 3000.0,
+              "PROVISIONAL, two sources: (1) the rise: on these SLA08 hips the robot rose from its belly under power "
+              "(Nick 12-18), so its driving force carried the static stance rod force along the rise (11-16 estimate: "
+              "425-460 N on six feet at neutral, ~128 kg; memory hip-actuator-500n-swap.md), and the label's 200 N is "
+              "the rated load at 100 mm/s, a point on the speed-load line, not the stall end; (2) measurement pending "
+              "(Denny, 12-18). Centre 1000 N (the speed line through the label's point at the centre no-load speed), "
+              "drawn wide, 450-3000 N: the rise's pose, mass, duty and VREF are unknown"),
+    "yh8": (500.0 / (1.0 - 33.0 / 38.0), 0.7 * 500.0 / (1.0 - 33.0 / 38.0), 1.3 * 500.0 / (1.0 - 33.0 / 38.0),
+            "label 500 N at 40 mm/s on the line to no-load 38/33 x (the old datasheet's ratio): 500 / (1 - 33/38), "
+            "+-30%"),
+    "z5d120": (20.0 / (1.0 - 1.0 / 1.2), 0.7 * 20.0 / (1.0 - 1.0 / 1.2), 1.3 * 20.0 / (1.0 - 1.0 / 1.2),
+               "the cam's 20 N.m at 30 rpm on the line to a 1.2x no-load speed: 20 / (1 - 1/1.2), +-30%"),
+}
+
 
 def _sla08() -> dict:
     src = "label " + MOTOR_LABELS["sla08"]
-    v_r, f_r, i_max = 0.100, 200.0, 10.0
+    v_r, i_max = 0.100, 10.0  # the label: 100 mm/s at the 200 N load, 10 A max
     v_max = 1.25 * v_r
-    f_stall = f_r / (1.0 - v_r / v_max)  # 1000 N: the line through (0, v_max) and the label's (200 N, 100 mm/s)
+    f_stall, f_lo, f_hi, f_src = STALL_FORCE["sla08"]
     i_idle = 0.8
     k_f = f_stall / (i_max - i_idle)  # the label's 10 A max taken as the stall current
     return {
         "v_max": (v_max, v_r, 2.0 * v_r, f"{src}; no-load speed unknown above 100 mm/s: drawn wide, 1.0-2.0x the "
                                          "load speed, centre 1.25x"),
-        "f_stall": (f_stall, 450.0, 3000.0, f"{src}; the label's 200 N is the rated load at 100 mm/s, a point on the "
-                                            "speed-load line, not the stall end: on these SLA08 hips the robot rose "
-                                            "from its belly under power (Nick 12-18), so its driving force carried "
-                                            "the static stance rod force along the rise (11-16 estimate: 425-460 N "
-                                            "on six feet at neutral, ~128 kg; memory hip-actuator-500n-swap.md); "
-                                            "centre 1000 N (the speed line through the label's point at the centre "
-                                            "no-load speed), drawn wide, 450-3000 N, since the rise's pose, mass, "
-                                            "duty and VREF are unknown, until a measurement (P3b's ladder or a bench "
-                                            "push)"),
-        "k_f": (k_f, 450.0 / (i_max - i_idle), 3000.0 / (i_max - i_idle),
+        "f_stall": (f_stall, f_lo, f_hi, f"{src}; {f_src}"),
+        "k_f": (k_f, f_lo / (i_max - i_idle), f_hi / (i_max - i_idle),
                 f"{src}; F_stall / (10 A - I_idle): the label's max current taken as the stall current"),
         "i_idle": (i_idle, 0.2, 2.0, f"{src}; no-load current not on the label: 0.8 A stand-in (8% of the max), "
                                      "0.2-2 A (the old 1.8 A was the nonexistent 2000 N variant's)"),
@@ -150,13 +159,13 @@ def _yh8() -> dict:
     v_r, f_r, i_full = 0.040, 500.0, 80.0 / 24.0
     rho = 38.0 / 33.0  # the old YH8-523D datasheet's no-load / loaded speed (motor-sourcing-summary.md)
     v_max = rho * v_r
-    f_stall = f_r / (1.0 - 1.0 / rho)
+    f_stall, f_lo, f_hi, f_src = STALL_FORCE["yh8"]
     i_idle = 0.3
     k_f = f_r / (i_full - i_idle)
     return {
         "v_max": (v_max, v_r, 1.4 * v_r, f"{src}; 40 mm/s taken at the 500 N load, no-load 38/33 x (the old "
                                          "datasheet's ratio), 1.0-1.4x"),
-        "f_stall": (f_stall, 0.7 * f_stall, 1.3 * f_stall, f"{src}; 500 N / (1 - 1/rho)"),
+        "f_stall": (f_stall, f_lo, f_hi, f"{src}; {f_src}"),
         "k_f": (k_f, 0.8 * k_f, 1.35 * k_f, f"{src}; 500 N / (80 W / 24 V - I_idle)"),
         "i_idle": (i_idle, 0.15, 0.6, f"{src}; no-load current not on the label: 0.3 A, the desk rig's yh8 preset "
                                       "(P3a A9)"),
@@ -175,13 +184,13 @@ def _z5d120() -> dict:
     v_r = YAW_CAM_RATED["speed_rpm"] * 2.0 * math.pi / 60.0
     f_r, i_cont, rho = YAW_CAM_RATED["torque_nm"], 7.0, 1.2
     v_max = rho * v_r
-    f_stall = f_r / (1.0 - 1.0 / rho)
+    f_stall, f_lo, f_hi, f_src = STALL_FORCE["z5d120"]
     i_idle = 0.5
     k_f = f_r / (i_cont - i_idle)
     return {
         "v_max": (v_max, 0.8 * v_max, 1.2 * v_max, f"{src}; no-load speed not on the label: 1.2x the cam's 30 rpm "
                                                    "stand-in"),
-        "f_stall": (f_stall, 0.7 * f_stall, 1.3 * f_stall, f"{src}; 20 N.m / (1 - 1/1.2)"),
+        "f_stall": (f_stall, f_lo, f_hi, f"{src}; {f_src}"),
         "k_f": (k_f, 0.8 * k_f, 1.35 * k_f, f"{src}; 20 N.m at the cam / (7 A - I_idle)"),
         "i_idle": (i_idle, 0.25, 1.0, f"{src}; no-load current not on the label: 0.5 A stand-in"),
         "i_lim": (i_cont, 0.8 * i_cont, 1.2 * i_cont, f"{src}; 7.0 A continuous, the VREF limit's centre"),

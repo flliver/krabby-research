@@ -94,8 +94,12 @@ def test_motor_priors_follow_the_labels():
     p = da.motor_priors("sla08", "hip")
     # SLA08-24-100-200-450: 200 N at 100 mm/s, 10 A max; no-load speed and stall force unknown above them, drawn wide
     assert p["v_max"][1] == pytest.approx(0.100) and p["v_max"][2] >= 0.2
-    # the robot rose from its belly on these hips: the stall force sits above the six-foot stance rod force
+    # the robot rose from its belly on these hips: the stall force sits above the six-foot stance rod force;
+    # provisional (a measurement is pending), one named entry to recentre
     assert p["f_stall"][1] >= 425.0 and p["f_stall"][0] > 460.0 and p["f_stall"][2] >= 3000.0
+    assert p["f_stall"][:3] == da.STALL_FORCE["sla08"][:3] and "measurement pending (Denny" in p["f_stall"][3]
+    for motor in ("sla08", "yh8", "z5d120"):
+        assert da.motor_priors(motor, "hip")["f_stall"][:3] == da.STALL_FORCE[motor][:3]
     v_max, fs = p["v_max"][0], p["f_stall"][0]
     assert v_max * (1.0 - 200.0 / fs) == pytest.approx(0.100)                     # the centre line: the label's point
     assert p["i_lim"][0] == 10.0
