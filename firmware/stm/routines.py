@@ -614,10 +614,13 @@ class Stroke(Routine):
     - **An end** is a position stall, the count still (pot +-3, hall +-1) for 0.3 s, classed by
       the median current over that 0.3 s: a switch end at most the floor plus 150 mA, a
       mechanical end above it.
-    - **Not an end:** a stall that never left its start with current above the threshold is "did
-      not move"; a + stall short of 90% of the expected span is "stuck". The routine keeps
-      driving it until 1 s at the stall (the stall-dwell limit): if it frees, the leg goes on.
-      A stall that never left its start at a switch's current is the joint already at that end.
+    - **Not an end:** a + leg that never left its start "did not move"; a + stall short of 90% of
+      the expected span is "stuck". The routine keeps driving it until 1 s at the stall (the
+      stall-dwell limit): if it frees, the leg goes on. A - leg that never left its start (at
+      once at a switch's current, else after 1 s) may be the joint already at its - end: a
+      provisional end (``at_start``), accepted only if the + leg then leaves its start, so a
+      joint that moves neither way (no current, a blown fuse, below its no-load current) is
+      "did not move", never "end to end".
       The - leg starts wherever the joint is, so only the + leg (from the - end) can be judged
       short; the expected span is ``span_counts``, else the type's recorded scale times its
       nameplate stroke, or the seek's reference travel. With none, a + stall after moving is an
@@ -800,8 +803,8 @@ class Stroke(Routine):
         start = self._count()
         samples: list[tuple[float, int, float]] = []
         anchor_count, anchor_t = start, t0
-        left_start = False
-        outcome, end_class, end_ma = None, None, None
+        left_start = at_start = False
+        outcome, end_class, end_ma, still = None, None, None, 0.0
         while True:
             count, current = self._count(), self._current()
             samples.append((self._now, count, current))
@@ -826,8 +829,12 @@ class Stroke(Routine):
                 end_ma = _median(window)
                 end_class = "switch" if end_ma <= threshold else "mechanical"
                 if not left_start:
-                    if end_class == "switch":
-                        outcome = "end"  # already at a switch end: the switch cut the motor
+                    # Never left its start. On the - leg that may be the joint already at its -
+                    # end (at once at a switch's current, after the dwell at a stop's): a
+                    # provisional end, which the stroke accepts only if the + leg then moves. A
+                    # + leg starts at the - end, so there it is "did not move".
+                    if sign < 0 and (end_class == "switch" or still >= DWELL_S):
+                        outcome, at_start = "end", True
                     elif still >= DWELL_S:
                         outcome = "did not move"
                 elif sign > 0 and self.span is not None and moved < STUCK_FRACTION * self.span:
@@ -850,11 +857,14 @@ class Stroke(Routine):
             "end_ma": None if end_ma is None else round(end_ma, 1),
             "peak_ma": max((i for _t, _c, i in samples), default=None),
             "speed_cps": self._speed(samples),
+            "stalled_s": round(still, 3),
             "t0": round(t0, 6),
             "t1": round(self._now, 6),
         }
         if outcome != "end" and end_ma is not None:
             leg["stall_class"] = end_class  # the current class where it stalled, for the record
+        if at_start:
+            leg["at_start"] = True  # an end only if the + leg then leaves its start
         return leg
 
     @staticmethod
@@ -902,12 +912,18 @@ class Stroke(Routine):
         ends = [leg for leg in legs if leg["outcome"] == "end"]
         if minus["outcome"] != "end":
             self._result.update(reason=f"- leg: {minus['outcome']}")
+        elif self.minus_only and minus.get("at_start"):
+            self._result.update(
+                reason=f"- leg didn't leave its start ({minus['end_ma']} mA): already at the - end, or not driving"
+            )
         elif self.minus_only:
             self._result.update(ok=True, reason="at the - end", low_end=minus["end"], low_class=minus["end_class"])
         else:
             plus = legs[1]
             self._result.update(low_end=minus["end"], low_class=minus["end_class"])
-            if plus["outcome"] == "end":
+            if minus.get("at_start") and plus["outcome"] == "did not move":
+                self._result.update(reason="did not move: neither leg left its start", low_end=None, low_class=None)
+            elif plus["outcome"] == "end":
                 self._result.update(
                     ok=True, reason="end to end", high_end=plus["end"], high_class=plus["end_class"],
                     travel=plus["end"] - minus["end"],
@@ -918,6 +934,8 @@ class Stroke(Routine):
                 self._result.update(ok=True, reason=f"at count {self.to_count}")
             else:
                 self._result.update(reason=f"+ leg: {plus['outcome']}")
+        if minus.get("at_start") and not self._result["ok"]:
+            ends = [leg for leg in ends if leg is not minus]  # a provisional end the + leg didn't confirm
         self._result["ends"] = len(ends)
         yield from self._put_back()
 
@@ -972,6 +990,8 @@ class Stroke(Routine):
         assert ref is not None
         for leg, want in ((minus, ref["low_class"]), (plus, ref["high_class"])):
             side = "-" if leg["sign"] < 0 else "+"
+            if leg.get("at_start"):
+                return f"{side} leg: did not move"
             if leg["outcome"] != "end":
                 return f"{side} leg: {leg['outcome']}"
             if leg["end_class"] != want:

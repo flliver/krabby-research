@@ -1066,6 +1066,8 @@ def leg_line(leg: Mapping[str, Any]) -> str:
     outcome = leg.get("outcome")
     if outcome == "end":
         what = f"end {leg.get('end_class')} at {_fmt(leg.get('end_ma'))} mA"
+        if leg.get("at_start"):
+            what += " (it never left its start: an end only if the + leg then moved)"
     elif leg.get("stall_class"):
         what = f"{outcome.upper()} (stalled at {_fmt(leg.get('end_ma'))} mA, {leg.get('stall_class')} current)"
     else:
@@ -1162,6 +1164,23 @@ def _full_stroke(last: Mapping[str, Any], what: str) -> tuple[dict[str, Any] | N
     return result, None
 
 
+def _speeds(result: Mapping[str, Any]) -> dict[str, Any]:
+    """Each leg's speed, by ``minus`` and ``plus`` (None where the leg barely moved)."""
+    return {("minus" if (leg.get("sign") or 0) < 0 else "plus"): leg.get("speed_cps") for leg in result.get("legs") or []}
+
+
+def _missing_speed(result: Mapping[str, Any]) -> str | None:
+    """Why a stroke can't be a speed reference or be speed-checked, or None."""
+    speeds = _speeds(result)
+    missing = [k for k in ("minus", "plus") if not speeds.get(k)]
+    if missing:
+        return (
+            f"its {' and '.join(missing)} leg has no speed (it started at or near its end): "
+            "stroke again from mid-stroke or the + end"
+        )
+    return None
+
+
 def unit_check(result: Mapping[str, Any], type_record: Mapping[str, Any]) -> tuple[bool, list[str]]:
     """Sitting 2's check of one SLA08's stroke against the first SLA08's (the type's scale stroke):
     the same end classes, its end-to-end count within 2% of the type scale times the nameplate
@@ -1186,11 +1205,13 @@ def unit_check(result: Mapping[str, Any], type_record: Mapping[str, Any]) -> tup
             f"stroke at the first unit's {first.get('vref_mv')} mV duty {first.get('duty')}: FAIL"
         )
     else:
-        speeds = {_side(leg.get("sign")): leg.get("speed_cps") for leg in result.get("legs") or []}
+        speeds = _speeds(result)
         for side, key in (("-", "minus"), ("+", "plus")):
-            mine, theirs = speeds.get(side), (first.get("speed_cps") or {}).get(key)
-            if not mine or not theirs:
-                good, text = False, f"{_fmt(mine)} vs {_fmt(theirs)} counts/s"
+            mine, theirs = speeds.get(key), (first.get("speed_cps") or {}).get(key)
+            if not mine:
+                good, text = False, "none: this stroke's leg started at or near its end, so stroke again from mid-stroke"
+            elif not theirs:
+                good, text = False, f"the first unit's record has none ({_fmt(theirs)}): record type sla08 again"
             else:
                 rel = abs(mine) / abs(theirs) - 1.0
                 good, text = abs(rel) <= UNIT_SPEED, f"{abs(mine):.0f} vs {abs(theirs):.0f} counts/s ({rel:+.0%}, limit {UNIT_SPEED:.0%})"
@@ -1246,7 +1267,11 @@ def cmd_stroke(
             ok, lines = unit_check(result, record)
             _say(f"sitting 2's unit check against the first SLA08 (run {record['scale_stroke'].get('run')}):")
             _say("\n".join(lines))
-            _say("  unit: PASS" if ok else "  unit: FAIL - hold it off the robot; Nick decides")
+            why = _missing_speed(result)
+            if why:
+                _say(f"  unit: not comparable - {why}")
+            else:
+                _say("  unit: PASS" if ok else "  unit: FAIL - hold it off the robot; Nick decides")
     return 0 if result.get("ok") else 1
 
 
@@ -1303,6 +1328,11 @@ def cmd_seek(link: Link, leg: int, joint: int, ref_run: int, limit_s: float = SE
         _say("\n".join(seek_lines(last)))
     if code is not None:
         _say_confirmed(link)
+        if last is not None and not last.get("planned"):
+            _say(
+                f"seek {key}: ended latched; its VREF wasn't put back, so the joint stays masked to the sticks "
+                "until a stroke ends normally or the board reboots", err=True,
+            )
         return code
     result = last.get("result") or {}
     if result.get("seek_vref_mv") is None:
@@ -1382,7 +1412,10 @@ def cmd_record_type(
         if full.get("type") != type_name or mid.get("type") != type_name:
             _say(f"record type {type_name}: the strokes were types {full.get('type')} and {mid.get('type')}", err=True)
             return 1
-        if mid.get("joint") != full.get("joint") or mid.get("to_count") is None or not found[mid_run].get("planned") or not mid.get("ok") or mid.get("low_end") is None:
+        if (
+            mid.get("joint") != full.get("joint") or mid.get("to_count") is None or not found[mid_run].get("planned")
+            or not mid.get("ok") or mid.get("low_end") is None or mid.get("reason") != f"at count {mid.get('to_count')}"
+        ):
             _say(f"record type {type_name}: the mid-point run {mid_run} isn't a planned --to-count stroke of joint {full.get('joint')} ({mid.get('reason')})", err=True)
             return 1
         if full.get("low_class") != "switch" or full.get("high_class") != "switch":
@@ -1394,6 +1427,10 @@ def cmd_record_type(
         if not rod_minus < rod_mid < rod_plus:
             _say(f"record type {type_name}: the calipers need --rod-minus < --rod-mid < --rod-plus", err=True)
             return 2
+        why = _missing_speed(full)
+        if why:
+            _say(f"record type {type_name}: the scale stroke is also the speed reference for sitting 2, but {why}", err=True)
+            return 1
         travel = abs(int(full["travel"]))
         k_name = travel / stroke_mm
         k_cal = travel / (rod_plus - rod_minus)
@@ -1410,7 +1447,7 @@ def cmd_record_type(
         if not agree:
             _say(f"record type {type_name}: the two ways disagree by more than {SCALE_AGREE:.0%}: stop and ask Nick. Nothing written.", err=True)
             return 1
-        speeds = {("minus" if (leg.get("sign") or 0) < 0 else "plus"): leg.get("speed_cps") for leg in full.get("legs") or []}
+        speeds = _speeds(full)
         joint = full.get("joint")
         record.update(
             feedback=full.get("feedback"),
@@ -1427,6 +1464,13 @@ def cmd_record_type(
                 "vref_mv": full.get("vref_mv"), "duty": full.get("duty"), "speed_cps": speeds,
             },
         )
+        if seek_run is None and "seek_vref_mv" in record:
+            for stale in ("seek_vref_mv", "seek_duty", "seek"):
+                record.pop(stale, None)
+            _say(
+                f"record type {type_name}: a new scale stroke drops the old seek pair, found against the old one "
+                f"(commissioning then saves its commissioning VREF): run stroke --seek --ref-run {run} and record it"
+            )
     if seek_run is not None:
         last = found[seek_run]
         result = last.get("result") or {}
@@ -1436,10 +1480,15 @@ def cmd_record_type(
         if result.get("type") != type_name or result.get("seek_vref_mv") is None:
             _say(f"record type {type_name}: run {seek_run} has no {type_name} seek proposal ({result.get('reason')})", err=True)
             return 1
-        ref_run = (result.get("ref") or {}).get("run")
-        want_ref = run if run is not None else (existing.get("scale_stroke") or {}).get("run")
-        if ref_run != want_ref:
-            _say(f"record type {type_name}: the seek search ran against stroke run {ref_run}, not the scale stroke's {want_ref}", err=True)
+        ref = result.get("ref") or {}
+        scale = record.get("scale_stroke") or {}
+        got = (ref.get("run"), ref.get("travel"), ref.get("high_count"))
+        want = (scale.get("run"), scale.get("travel"), scale.get("high_end"))
+        if not scale or got != want:
+            _say(
+                f"record type {type_name}: the seek search ran against stroke run {got[0]} ({got[1]} counts, + end {got[2]}), "
+                f"not the scale stroke (run {want[0]}, {want[1]} counts, + end {want[2]})", err=True,
+            )
             return 1
         _say("\n".join(seek_lines(last)))
         record.update(
@@ -1497,13 +1546,17 @@ def cmd_record_unit(
     if not type_record.get("scale_stroke") or not type_record.get("counts_per_mm"):
         _say(f"record unit {label}: the sla08 type has no scale recorded yet (record type sla08 first)", err=True)
         return 1
+    why = _missing_speed(result)
+    if why:
+        _say(f"record unit {label}: sitting 2's speed check needs both legs' speed, but {why}", err=True)
+        return 1
     ok, lines = unit_check(result, type_record)
     _say(f"unit {label}, run {run}, against the first SLA08 (run {type_record['scale_stroke'].get('run')}):")
     _say("\n".join(lines))
     if not ok:
         _say(f"record unit {label}: FAILS sitting 2's check - hold it off the robot; Nick decides. Nothing written.", err=True)
         return 1
-    speeds = {("minus" if (leg.get("sign") or 0) < 0 else "plus"): leg.get("speed_cps") for leg in result.get("legs") or []}
+    speeds = _speeds(result)
     record = {
         "type": "sla08",
         "pot_low": result.get("low_end"),

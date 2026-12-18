@@ -289,7 +289,15 @@ def stroke_trace(run: Run, leg_id: int, joint_id: int, feedback: str, leg: dict[
         "routine": {k: leg.get(k) for k in ("outcome", "start", "end", "end_class", "stall_class", "end_ma")},
     }
     routine_class = leg.get("end_class") or leg.get("stall_class")
-    out["agrees"] = out["end"] == leg.get("end") and (routine_class is None or end_class == routine_class)
+    asked = abs(float(leg.get("duty") or 0.0))
+    sent = out["max_duty_sent"]
+    if sent is None:  # nothing sent: only a leg that ended on its first reading (a count already reached)
+        out["duty_agrees"] = t1 - t0 < 0.1
+    else:
+        out["duty_agrees"] = abs(sent - asked) <= 0.002  # the wire's 0.001 steps
+    out["agrees"] = (
+        out["end"] == leg.get("end") and (routine_class is None or end_class == routine_class) and out["duty_agrees"]
+    )
     return out
 
 
@@ -338,7 +346,8 @@ def stroke_lines(strokes: list[dict[str, Any]]) -> list[str]:
                 f"  {step}{side} leg {leg['t0']:.3f}-{leg['t1']:.3f}: count {leg['start']} -> {leg['end']}, "
                 f"end current {leg['end_ma']} mA (threshold {leg['threshold_ma']}) = {leg['end_class']}; "
                 f"routine: {routine['outcome']}, {routine['start']} -> {routine['end']}, "
-                f"{routine['end_class'] or routine['stall_class']}; max duty sent {leg['max_duty_sent']}; "
+                f"{routine['end_class'] or routine['stall_class']}; max duty sent {leg['max_duty_sent']}"
+                f"{'' if leg['duty_agrees'] else ' (NOT the duty the routine asked for: the routine ceiling?)'}; "
                 f"{leg['telemetry']} TELEMETRY, {leg['status']} STATUS; {'agrees' if leg['agrees'] else 'DIFFERS'}"
             )
     return lines
