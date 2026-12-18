@@ -1864,3 +1864,57 @@ def test_thread_ticks_and_answers_on_the_real_clock():
         owner.close()
     assert not owner._thread.is_alive()
     assert not owner.stop("x").result(timeout=0).ok
+
+
+@pytest.mark.parametrize("pairs", [{(1.9, 3.7)}, {("1", "3")}, {(1, 3, 0)}, {(True, 3)}, {(1, 4)}, {7}])
+def test_a_malformed_commissioning_pair_ends_the_routine_latched(clock, pairs):
+    """PR 1 minor 1: ``int(1.9)`` would have exempted joint 1.1; a pair must be two ids. The
+    routine drives 1.3 from its first tick; nothing reaches it."""
+    drive = tuple((0.0, 0.0, CAP) if leg == 0 else (0.0, 0.0, 0.0) for leg in range(6))
+
+    class Bad(scripted(lambda r, now, elapsed, state: drive, commissioning={(1, 3)})):
+        def commissioning_joints(self):
+            return frozenset(pairs)
+
+    sim = ready_sim(clock, allowed=("scripted",), registry={"scripted": Bad})
+    start_scripted(sim)
+    sim.run(0.04)
+    assert sim.mode() == "stopped" and sim.fatal == []
+    assert latch_reason(sim).startswith("error in routine: ValueError(")
+    assert "commissioning_joints" in latch_reason(sim), "the pair check, not the VREF-before-drive rule"
+    assert sim.log.kinds("routine_end")[-1]["latched"] is True
+    assert all(rows[0][2] == 0.0 for _, rows in sim.sent()), "no duty reached joint 1.3"
+
+
+def test_an_error_in_bind_refuses_the_start_and_drops_what_it_queued(clock):
+    """PR 1 minor 3: the start is refused; the owner isn't failed and nothing goes out."""
+
+    class Boom(scripted(lambda r, now, elapsed, state: ZERO_GRID)):
+        def bind(self, ctx) -> None:
+            super().bind(ctx)
+            ctx.config(1, GET, 1, VREF)
+            raise RuntimeError("boom")
+
+    sim = ready_sim(clock, allowed=("scripted",), registry={"scripted": Boom})
+    before = sim.mode()
+    ack = sim.cmd(lambda: sim.owner.routine_start("scripted", {}, limit_s=5.0, owner="o", source="t"))
+    assert not ack.ok and ack.reason == "error in routine: RuntimeError('boom')"
+    sim.run(0.2)
+    assert sim.fatal == [] and sim.owner._routine is None
+    assert sim.mode() == before
+    assert sim.config_sent() == []
+
+
+def test_a_config_request_to_a_missing_board_from_bind_refuses_the_start(clock):
+    """A ``bind`` that asks a board the run doesn't have: refused, not a failed owner."""
+
+    class Elsewhere(scripted(lambda r, now, elapsed, state: ZERO_GRID)):
+        def bind(self, ctx) -> None:
+            super().bind(ctx)
+            ctx.config(2, GET, 1, VREF)
+
+    sim = ready_sim(clock, allowed=("scripted",), registry={"scripted": Elsewhere})
+    ack = sim.cmd(lambda: sim.owner.routine_start("scripted", {}, limit_s=5.0, owner="o", source="t"))
+    assert not ack.ok and ack.reason.startswith('error in routine: ValueError("config to board 2')
+    sim.run(0.2)
+    assert sim.fatal == [] and sim.owner._routine is None and sim.config_sent() == []

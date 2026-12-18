@@ -86,6 +86,8 @@ All injections go through the rig's owner-only socket at `$XDG_RUNTIME_DIR/krabb
 | Delayed frames | `inject delay --node 5 --ms 80` (or `--bus vcan0`; `--ms 0` clears) |
 | IMU samples into a slot | `inject imu --slot zed --roll 0.1 --rate 100` (`--invalid` for invalid samples) |
 | Stop IMU samples | `inject imu-stop --slot zed` |
+| A freshly flashed board (config page erased, reset: NO_CONFIG) | `inject no-config --node 1` |
+| A joint's model (P3a A9: switch or mechanical ends, VREF limit, no-load current; signs) | `inject joint --node 1 --joint 1 --preset sla08` (`--preset yh8 --hall-sign -1` for a count that falls as it extends, `--drive-sign -1` for a motor that retracts on +) |
 
 **A dead bus on `vcan0` is silence only.** A send can't be made to fail without sudo. To see the HAL's send error, Nick can run this himself:
 

@@ -7,8 +7,11 @@ JSON object a line on the control socket (the tool):
 
 - ``cmd``: ``{"type": "cmd", "v": 1, "id": <str>, "name": <str>, "sent_ms": <number>, ...}``.
   The names are ``stop``, ``release``, ``routine_start`` (with ``routine``, ``args`` and
-  ``limit_s``), ``routine_stop``, and ``state`` (with ``on``, default true: the 10 Hz ``state``
-  message, sent to this commander only). ``sent_ms`` is the sender's own clock in ms; any epoch
+  ``limit_s``), ``routine_stop``, ``state`` (with ``on``, default true: the 10 Hz ``state``
+  message, sent to this commander only), and the calibration file's two (P3a A6):
+  ``calibration`` (its ack's ``data`` holds the file as loaded) and ``calibration_void`` (with
+  ``leg`` and ``joint``: remove that joint's record, written through the file's propose and
+  confirm; acked once the write is done). ``sent_ms`` is the sender's own clock in ms; any epoch
   will do, since only differences count. ``release`` and ``routine_start`` are refused without a
   usable ``sent_ms``; when it is stale by main's freshness rule (more than 250 ms past the
   running minimum of arrival minus send time); and with "no baseline yet" until the connection's
@@ -24,7 +27,9 @@ JSON object a line on the control socket (the tool):
 Robot to commander: on ``krabby-telemetry-v1`` (the page) or the socket (the tool):
 
 - ``ack``, for every ``cmd``, unknown names and versions included:
-  ``{"type": "ack", "v": 1, "id", "name", "ok", "reason", "warnings", "seq"}``.
+  ``{"type": "ack", "v": 1, "id", "name", "ok", "reason", "warnings", "seq"}``, and ``data`` when
+  the command answers with some (``routine_start``: ``{"run": n}``, the routine's run number in
+  the state's ``core.routine`` and ``core.last_routine``; ``calibration``: the file).
 - ``state``, every 0.1 s once asked: ``{"type": "state", "v": 1, "you", "core", "robot", "log",
   "owners", "freshness_dropped"}``. ``core`` is the bus owner's status (None with the control
   core off), ``robot`` the robot state, ``log`` the run log's health, ``owners`` each connected
@@ -49,7 +54,7 @@ STATE_PERIOD_S = 0.1  # the state message's 10 Hz
 HEARTBEAT_PERIOD_S = 0.1  # the tool's heartbeat: five in each window
 MAX_LINE_BYTES = 64 * 1024  # one socket line
 
-COMMANDS = ("stop", "release", "routine_start", "routine_stop", "state")
+COMMANDS = ("stop", "release", "routine_start", "routine_stop", "state", "calibration", "calibration_void")
 NEEDS_SEND_TIME = ("release", "routine_start")
 
 
@@ -79,6 +84,11 @@ def check_cmd(msg: dict[str, Any]) -> str | None:
             return "malformed: routine_start args must be an object"
     if name == "state" and not isinstance(msg.get("on", True), bool):
         return "malformed: state's on must be true or false"
+    if name == "calibration_void":
+        for key, top in (("leg", 6), ("joint", 3)):
+            value = msg.get(key)
+            if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= top:
+                return f"malformed: calibration_void's {key} must be an integer 1..{top}"
     return None
 
 
@@ -105,8 +115,9 @@ def ack(
     reason: str | None = None,
     warnings: Any = (),
     seq: int | None = None,
+    data: Any = None,
 ) -> dict[str, Any]:
-    return {
+    msg = {
         "type": "ack",
         "v": VERSION,
         "id": cmd_id,
@@ -116,6 +127,9 @@ def ack(
         "warnings": list(warnings),
         "seq": seq,
     }
+    if data is not None:
+        msg["data"] = data
+    return msg
 
 
 def _finite(value: Any) -> Any:

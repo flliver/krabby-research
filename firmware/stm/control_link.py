@@ -37,6 +37,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
+from firmware.stm import calibration_file
 from firmware.stm import control_msgs as msgs
 
 logger = logging.getLogger(__name__)
@@ -400,6 +401,12 @@ class Commanders:
                 # against a baseline at least FRESHNESS_MS old.
                 refuse(f"no baseline yet (needs {msgs.FRESHNESS_MS:.0f} ms of timed messages first)")
                 return
+        if name == "calibration":
+            self._calibration_show(owner_api, cmd_id, name, reply)
+            return
+        if name == "calibration_void":
+            self._calibration_void(owner_api, owner, msg, arrival, refuse, reply)
+            return
         if name == "stop":
             future = owner_api.stop(owner, arrival=arrival)
         elif name == "release":
@@ -424,9 +431,50 @@ class Commanders:
                 return
             if name == "routine_start" and result.ok:
                 self.liveness.routine_started(owner, arrival)
-            reply(msgs.ack(cmd_id, name, result.ok, result.reason, result.warnings, result.seq))
+            data = getattr(result, "data", None)
+            reply(msgs.ack(cmd_id, name, result.ok, result.reason, result.warnings, result.seq, None if data is None else dict(data)))
 
         future.add_done_callback(answered)
+
+    # -- the calibration file (P3a A6): read on this thread, written on the store's own --
+
+    @staticmethod
+    def _calibration_show(owner_api: Any, cmd_id: Any, name: Any, reply: Reply) -> None:
+        loaded = owner_api.calibration.current  # one attribute read: never blocks the owner
+        masked = (owner_api.status().get("calibration") or {}).get("masked") or {}
+        data = {"file": loaded.as_dict(), "doc": calibration_file.plain(loaded.calibration.doc), "masked": masked}
+        reply(msgs.ack(cmd_id, name, True, data=data))
+
+    def _calibration_void(
+        self, owner_api: Any, owner: str, msg: dict[str, Any], arrival: float, refuse: Callable[[str], None], reply: Reply
+    ) -> None:
+        cmd_id, name = msg.get("id"), msg.get("name")
+        store = owner_api.calibration
+        key = calibration_file.joint_key(msg["leg"], msg["joint"])
+        loaded = store.current
+        if (msg["leg"], msg["joint"]) not in loaded.calibration.joints:
+            refuse(f"joint {key} has no record (the file is {loaded.state})")
+            return
+        try:
+            proposal = store.propose(
+                [calibration_file.Change("joints", key, None)], what=f"void {key}", source=owner
+            )
+            future = store.confirm(proposal)
+        except (RuntimeError, ValueError) as exc:
+            refuse(f"can't void {key}: {exc}")
+            return
+        self._event("calibration_write", what="confirmed", proposal=proposal, about=f"void {key}", source=owner, arrival=arrival)
+
+        def written(done) -> None:
+            try:
+                result = done.result()
+            except Exception as exc:  # noqa: BLE001 - every command gets an ack
+                reply(msgs.ack(cmd_id, name, False, f"error: {exc}"))
+                return
+            self._event("calibration_write", what="written" if result.ok else "failed", proposal=proposal, reason=result.reason, backup=result.backup)
+            reply(msgs.ack(cmd_id, name, result.ok, result.reason, data={"path": result.path, "backup": result.backup}))
+
+        future.add_done_callback(written)
 
     # -- the state message --
 

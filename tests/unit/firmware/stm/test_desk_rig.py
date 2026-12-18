@@ -435,3 +435,81 @@ def test_an_imu_stream_keeps_the_rate_asked_for() -> None:
             achieved = sent / (time.monotonic() - start)
             assert achieved == pytest.approx(rate, rel=0.05), (rate, achieved)
             rig.boards.imu_stop("zed")
+
+
+# --- P3a A9: the joint model on the boards' own config, and its injections -------------------
+
+
+def test_the_boards_vref_reaches_the_joint_model() -> None:
+    """VREF is the DAC code the board's config applied: a low one caps the current the board
+    reads, and below an SLA08's no-load current the joint doesn't move."""
+    from firmware.sim.desk_rig import PRESETS
+
+    with rig_and_sdk("one") as (rig, sdk):
+        _wait(lambda: _all_present(sdk, (1,)))
+        rig.boards.set_joint(1, 0, PRESETS["sla08"])
+        assert sdk.config_set(1, 1, 4, 500, timeout_s=1.0).ok  # current_vref_mv 500: 1650 mA
+        x0 = rig.boards.joint(1, 0).x
+        _stream(sdk, 1, (0.6, 0.0, 0.0), 0.4)
+        assert rig.boards.joint(1, 0).x == x0, "below the SLA08's 1.8 A no-load current"
+        assert sdk.config_set(1, 1, 4, 1000, timeout_s=1.0).ok  # 3300 mA
+        _stream(sdk, 1, (0.6, 0.0, 0.0), 0.4)
+        assert rig.boards.joint(1, 0).x > x0
+        for vref, want in ((700, 2050), (400, 1320)):  # 1.0 draws 2050 mA free running
+            assert sdk.config_set(1, 1, 4, vref, timeout_s=1.0).ok
+            seen = []
+            start = time.monotonic()
+            while time.monotonic() - start < 0.4:
+                sdk.set_duty(1, 1.0, 0.0, 0.0)
+                seen.append(_board(sdk, 1)["joints"][0]["current_ma"])
+                time.sleep(0.02)
+            sdk.stop()
+            # Under 2310 mA; capped at 1320 mA (VREF read back from the DAC code: within a few mA).
+            assert seen[-1] == pytest.approx(want, abs=3), (vref, seen)
+
+
+def test_switch_and_mechanical_ends_on_the_rig() -> None:
+    from firmware.sim.desk_rig import JointModelParams
+
+    with rig_and_sdk("one") as (rig, sdk):
+        _wait(lambda: _all_present(sdk, (1,)))
+        rig.boards.set_joint(1, 0, JointModelParams(high_end="switch", floor_ma=30), x=1.0)
+        rig.boards.set_joint(1, 1, JointModelParams(high_end="mechanical"), x=1.0)
+        assert sdk.config_set(1, 2, 4, 400, timeout_s=1.0).ok  # joint 2: 1320 mA limit
+        start = time.monotonic()
+        while time.monotonic() - start < 0.4:
+            sdk.set_duty(1, 0.5, 0.5, 0.0)
+            time.sleep(0.02)
+        b = _board(sdk, 1)
+        sdk.stop()
+        assert rig.boards.joint(1, 0).x == 1.0 and rig.boards.joint(1, 1).x == 1.0
+        assert b["joints"][0]["current_ma"] == 30, "the switch cut the motor: the floor"
+        assert b["joints"][1]["current_ma"] == pytest.approx(1320, abs=3), "the mechanical stop: the VREF limit"
+
+
+def test_an_erased_config_page_boots_with_no_config_and_set_joint_keeps_the_count() -> None:
+    from firmware.sim.desk_rig import PRESETS
+
+    with rig_and_sdk("one") as (rig, sdk):
+        _wait(lambda: _all_present(sdk, (1,)))
+        assert sdk.config_save(1, timeout_s=1.0).ok
+        _wait(lambda: _board(sdk, 1)["node_flags"]["NO_CONFIG"] is False)
+        hall = rig.boards.joint(1, 1).hall
+        rig.boards.set_joint(1, 1, PRESETS["yh8"])
+        assert rig.boards.joint(1, 1).hall == hall, "a new model doesn't jump the board's count"
+        rig.boards.erase_config(1)
+        assert rig.boards.saved_config(1) is None
+        _wait(lambda: _board(sdk, 1)["node_flags"]["NO_CONFIG"] is True)
+
+
+def test_a_save_that_does_not_hold_a_field() -> None:
+    with rig_and_sdk("one") as (rig, sdk):
+        _wait(lambda: _all_present(sdk, (1,)))
+        writes = rig.boards.config_writes(1)
+        rig.boards.alter_next_save(1, 2, 4, 777)
+        assert sdk.config_set(1, 2, 4, 500, timeout_s=1.0).ok
+        assert sdk.config_save(1, timeout_s=1.0).ok
+        _wait(lambda: rig.boards.config_writes(1) == writes + 1)
+        _wait(lambda: rig.boards.saved_config(1)[2][4] == 777)
+        assert sdk.config_request(1, 4, timeout_s=1.0).ok  # LOAD
+        assert sdk.config_get(1, 2, 4, timeout_s=1.0).value == 777

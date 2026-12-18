@@ -1,10 +1,12 @@
-"""The desk rig's joint model: duty gives speed past a deadband, between two hard ends."""
+"""The desk rig's joint model (P2 B2; P3a A9): duty gives speed past a deadband, VREF caps the
+current, switch ends cut the motor, mechanical ends hold the current at the VREF limit, and below
+a no-load current the joint doesn't move."""
 
 from __future__ import annotations
 
 import pytest
 
-from firmware.sim.desk_rig import JointModel, JointModelParams, LAYOUTS
+from firmware.sim.desk_rig import LAYOUTS, PRESETS, JointModel, JointModelParams, vref_mv_from_dac_code
 from firmware.stm import ids
 
 
@@ -31,18 +33,80 @@ def test_pot_and_hall_follow_position() -> None:
     assert model.x == pytest.approx(0.5)
 
 
-def test_ends_clamp_and_stall_current() -> None:
-    model = JointModel(x=0.95)
-    model.step(0.5, 0.01)
-    assert not model.stalled
-    assert model.current_ma == model.params.idle_ma + model.params.ma_per_duty * 0.5
+def test_free_running_current_follows_duty_under_the_vref_limit() -> None:
+    model = JointModel(x=0.5)
+    p = model.params
+    model.step(0.5, 0.01)  # no VREF given: the firmware's 3000 mV maximum
+    assert model.state == "free" and model.current_ma == p.idle_ma + p.ma_per_duty * 0.5
+    model.step(1.0, 0.01, vref_mv=300)  # 990 mA limit, under the 2050 mA it would draw
+    assert model.state == "free" and model.current_ma == round(300 * p.ma_per_vref_mv)
+    model.step(0.0, 0.01, vref_mv=300)
+    assert model.state == "idle" and model.current_ma == p.floor_ma
+
+
+@pytest.mark.parametrize("x, duty", [(1.0, 1.0), (0.0, -1.0)])
+def test_a_switch_end_cuts_the_motor(x, duty) -> None:
+    model = JointModel(JointModelParams(low_end="switch", high_end="switch", floor_ma=40), x=x)
+    model.step(duty, 1.0, vref_mv=1000)
+    assert model.x == x, "position holds"
+    assert model.state == "switch" and model.current_ma == 40, "current falls to the floor"
+    model.step(-duty, 0.1, vref_mv=1000)  # driving away is free running again
+    assert model.state == "free" and model.x != x
+
+
+@pytest.mark.parametrize("x, duty", [(1.0, 1.0), (0.0, -1.0)])
+def test_a_mechanical_end_holds_the_current_at_the_vref_limit(x, duty) -> None:
+    model = JointModel(JointModelParams(low_end="mechanical", high_end="mechanical"), x=x)
+    for vref in (500, 1000):
+        model.step(duty, 1.0, vref_mv=vref)
+        assert model.x == x
+        assert model.state == "mechanical" and model.current_ma == round(vref * model.params.ma_per_vref_mv)
+
+
+def test_ends_come_from_running_into_them() -> None:
+    model = JointModel(JointModelParams(high_end="switch"), x=0.99)
     model.step(1.0, 1.0)
-    assert model.x == 1.0
-    assert model.stalled and model.current_ma == model.params.stall_ma
-    model.step(-1.0, 0.01)  # backing off the end is free running again
-    assert not model.stalled and model.x < 1.0
-    model.step(0.0, 0.1)
-    assert model.current_ma == 0
+    assert model.x == 1.0 and model.state == "free"  # the step that reached it
+    model.step(1.0, 0.02)
+    assert model.state == "switch" and model.stalled
+
+
+def test_below_the_no_load_current_the_joint_does_not_move() -> None:
+    params = PRESETS["sla08"]  # 1800 mA no-load
+    model = JointModel(params, x=0.5)
+    model.step(0.3, 0.4, vref_mv=500)  # 1650 mA limit
+    assert model.x == 0.5 and model.state == "below_no_load"
+    assert model.current_ma == round(500 * params.ma_per_vref_mv)
+    model.step(0.3, 0.4, vref_mv=600)  # 1980 mA
+    assert model.x > 0.5 and model.state == "free"
+
+
+def test_signs_reverse_the_motor_and_each_sensor() -> None:
+    plain = JointModel(x=0.5)
+    pot0, hall0 = plain.pot, plain.hall
+    plain.step(0.5, 0.4)
+    assert plain.x > 0.5 and plain.pot > pot0 and plain.hall > hall0
+    backwards = JointModel(JointModelParams(drive_sign=-1), x=0.5)
+    backwards.step(0.5, 0.4)
+    assert backwards.x < 0.5, "+ retracts"
+    falling = JointModel(JointModelParams(pot_sign=-1, hall_sign=-1), x=0.5)
+    pot0, hall0 = falling.pot, falling.hall
+    falling.step(0.5, 0.4)
+    assert falling.x > 0.5 and falling.pot < pot0 and falling.hall < hall0, "+ extends, both counts fall"
+
+
+def test_params_refuse_an_unknown_end_or_sign() -> None:
+    with pytest.raises(ValueError):
+        JointModelParams(low_end="spring")
+    with pytest.raises(ValueError):
+        JointModelParams(hall_sign=0)
+
+
+def test_vref_from_the_dac_code_inverts_the_boards_formula() -> None:
+    from firmware.stm.calibration_file import vref_dac_code
+
+    for mv in (100, 500, 1000, 3000):
+        assert vref_mv_from_dac_code(vref_dac_code(mv)) == pytest.approx(mv, abs=1.0)
 
 
 def test_the_pot_never_reads_zero_so_the_stuck_pot_rule_stays_quiet() -> None:
