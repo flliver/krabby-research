@@ -853,6 +853,7 @@ class Stroke(Routine):
             "start": start,
             "end": end,
             "travel": end - start,
+            "left_start": left_start,
             "end_class": end_class if outcome == "end" else None,
             "end_ma": None if end_ma is None else round(end_ma, 1),
             "peak_ma": max((i for _t, _c, i in samples), default=None),
@@ -910,6 +911,10 @@ class Stroke(Routine):
         yield from self._zero_for(SETTLE_S)
         self._result["final_count"] = self._count()  # after any coast
         ends = [leg for leg in legs if leg["outcome"] == "end"]
+        # A provisional - end (at_start) is confirmed only by a + leg that left its start.
+        confirmed = not minus.get("at_start") or (
+            len(legs) > 1 and legs[1]["left_start"] and abs(legs[1]["travel"]) > self.tol
+        )
         if minus["outcome"] != "end":
             self._result.update(reason=f"- leg: {minus['outcome']}")
         elif self.minus_only and minus.get("at_start"):
@@ -921,8 +926,9 @@ class Stroke(Routine):
         else:
             plus = legs[1]
             self._result.update(low_end=minus["end"], low_class=minus["end_class"])
-            if minus.get("at_start") and plus["outcome"] == "did not move":
-                self._result.update(reason="did not move: neither leg left its start", low_end=None, low_class=None)
+            if not confirmed:
+                why = "+ leg: pot reads 0" if plus["outcome"] == "pot reads 0" else "did not move: neither leg left its start"
+                self._result.update(reason=why, low_end=None, low_class=None)
             elif plus["outcome"] == "end":
                 self._result.update(
                     ok=True, reason="end to end", high_end=plus["end"], high_class=plus["end_class"],
@@ -934,8 +940,8 @@ class Stroke(Routine):
                 self._result.update(ok=True, reason=f"at count {self.to_count}")
             else:
                 self._result.update(reason=f"+ leg: {plus['outcome']}")
-        if minus.get("at_start") and not self._result["ok"]:
-            ends = [leg for leg in ends if leg is not minus]  # a provisional end the + leg didn't confirm
+        if not confirmed:
+            ends = []  # a + leg that ends without travel past the tolerance isn't an end either
         self._result["ends"] = len(ends)
         yield from self._put_back()
 
