@@ -1,11 +1,19 @@
 # 2026-12-09_sn3_real_stand: experiment record
 
-Recorded on main 2026-12-14. The experiment's full tree is not on main; it is on branch
-`robot-stand-network-retrain-real-r11` at `be22d77a`, under
-`parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-12-09_sn3_real_stand/`. The robot's run-11 data
-and the laptop's RUN11-REPORT.md are in `sn3-run11-20261211.zip` on branch `origin/sn3-run11-data-20261211` at `347d21ac`.
+Recorded on main 2026-12-14; the experiment's scripts, results and planning documents were landed on main 2026-12-18
+(P6a1 PR 2), at the state of the run-11 refit: this folder's other files are byte-identical to the tag
+`exp/sn3-run11-replay-2026-12-11` (`be22d77a`, on branch `robot-stand-network-retrain-real-r11`), except the two items
+below. The robot's run-11 data and the laptop's RUN11-REPORT.md are in `sn3-run11-20261211.zip` on branch
+`origin/sn3-run11-data-20261211` at `347d21ac`.
 
 Tagged on origin 2026-12-14: `exp/sn3-run11-replay-2026-12-11` (`be22d77a`) and `exp/sn3-real-stand-2026-12-10` (`4ed68eea`). The tag keeps this exact tree reachable if the branch is deleted. The second tag is the stand net as exported, before the run-11 replay.
+
+**Left on the tags, not on main (35.6 MB; main has no LFS, and this export is not run on v0.3):** the step-5 export's
+20 golden sequences `exports/step5/golden/seq_00.json` .. `seq_19.json` (34,443,603 bytes) and `exports/step5/stand_net.onnx`
+(1,172,375 bytes, sha256 455a7389c96258d8...). Both tags hold them, byte-identical, under the same paths in
+`parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-12-09_sn3_real_stand/`; the rest of
+`exports/step5/` (`golden_report.json`, `sn3_export.json`, the maps and q table) is here. The scripts are unchanged and
+keep their hard-coded desktop paths (the sn3-data bundle `~/krabby/sn3-data/bundle`, the Isaac venv).
 
 - **Outcome:** failed. The stand net passed its sim gates (G3 excepted, accepted as a known limit) and was exported, but on
   the real robot run 11 (2026-12-11) ended "NET: NOT PASSED", and the sim replay of that run did not reproduce it.
@@ -59,6 +67,6 @@ Tagged on origin 2026-12-14: `exp/sn3-run11-replay-2026-12-11` (`be22d77a`) and 
     model (the sim FR hip sits at about 2x rated while the robot's FRHL slowed to 8 c/s); leg/frame compliance and creep,
     foot slip; a front-vs-rear belly-gap reading at the end of a stand; ML floor +0.5 (best one-step point, unverified at
     the fitted point); a tilt watch after an IMU stop on the laptop runner.
-- **Source records:** on `robot-stand-network-retrain-real-r11` @ `be22d77a`, under the experiment dir: `REPORT.md`,
-  `CHARTER.md`, `STEP4_DATA.md`, `results/run11_replay/REPORT.md`; on `origin/sn3-run11-data-20261211` @ `347d21ac`:
-  `sn3-run11-20261211.zip` -> `sn3-run11-20261211/RUN11-REPORT.md`.
+- **Source records:** on main now, in this folder: `REPORT.md`, `CHARTER.md`, `STEP4_DATA.md`,
+  `results/run11_replay/REPORT.md`; the step-5 export's goldens and ONNX are on the tags (above); on
+  `origin/sn3-run11-data-20261211` @ `347d21ac`: `sn3-run11-20261211.zip` -> `sn3-run11-20261211/RUN11-REPORT.md`.
