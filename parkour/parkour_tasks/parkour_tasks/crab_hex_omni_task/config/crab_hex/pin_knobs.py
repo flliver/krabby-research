@@ -47,6 +47,8 @@ import math
 import os
 
 HIP_PINS_VAR = "KRABBY_DR_HIP_PINS"
+#: the fault-sweep cell knob (``fault_knobs.FAULT_VAR``; its B4 runaway is refused with the pin draws)
+FAULT_VAR = "KRABBY_FAULT"
 PIN_VARS = (HIP_PINS_VAR,)
 #: The prefix whose look-alikes are refused.
 _PREFIX = "KRABBY_DR_HIP_PIN"
@@ -110,6 +112,12 @@ def parse_pin_knobs(environ=None) -> dict:
         value = parser(env.get(var))
         if value is not None:
             armed[var] = value
+    # the B4 runaway fault drives the rods to the NOMINAL 450 / 650 mm ends (fault_inject.rod_dlam), past a drawn
+    # robot's own rod window and, on many draws, past its dead centre (lever clamped to 1e-4, a ~1000 rad/s velocity
+    # target): refused together
+    if armed and str(env.get(FAULT_VAR) or "").strip().upper().startswith("B4"):
+        raise ValueError(f"{HIP_PINS_VAR} cannot run with {FAULT_VAR}={env.get(FAULT_VAR)!r}: the B4 runaway drives the "
+                         "hip rods to the nominal 450 / 650 mm, past a drawn robot's rod window and dead centre")
     return armed
 
 

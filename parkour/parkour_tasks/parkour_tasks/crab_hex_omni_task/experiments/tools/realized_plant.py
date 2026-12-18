@@ -15,8 +15,8 @@ directories the process imported (for a namespace package such as ``scripts``, t
 came from: :func:`namespace_portion`). A process with any ``KRABBY_DR_SLOP*`` knob armed (leg-slop campaign, 2026-11-30)
 also carries ``"slop": {variable: value}`` (those knobs plus ``KRABBY_DR_MASS``; :func:`slop_record`); a rigid
 process's stamp has no ``slop`` key, so it is unchanged. Likewise a process with the hip pin draws armed (P6a2,
-``KRABBY_DR_HIP_PINS``) carries ``"hip_pins": {variable: value}`` (:func:`hip_pins_record`; the draws themselves follow
-from it and the env seed); without it the stamp has no ``hip_pins`` key. Written as
+``KRABBY_DR_HIP_PINS``) carries ``"hip_pins": {variable: value, "<variable>:half_widths": {...}}``
+(:func:`hip_pins_record`; the draws themselves follow from the half-widths and the env seed); without it the stamp has no ``hip_pins`` key. Written as
 ``run_meta["realized_plant"]`` (the eval harness) or ``params/realized_plant.json`` = ``{"realized_plant": <stamp>}``
 (``train.py``; :func:`write_json`).
 
@@ -191,7 +191,12 @@ def hip_pins_record(environ) -> dict | None:
     when none is set -- the stamp then has no ``hip_pins`` key (an unarmed stamp is unchanged)."""
     rec = {k: _env_val(environ, k) for k in sorted(environ) if str(k).startswith(HIP_PINS_PREFIX)}
     rec = {k: v for k, v in rec.items() if v is not None}
-    return rec or None
+    if not rec:
+        return None
+    # the half-widths actually used (the knob's "1" means pin_knobs' PROVISIONAL defaults, which may change)
+    armed = _load("_rp_pin_knobs", OMNI / "config/crab_hex/pin_knobs.py").parse_pin_knobs(rec)
+    rec.update({f"{k}:half_widths": v for k, v in armed.items()})
+    return rec
 
 
 #: The leg-slop knobs' prefix (``crab_hex_omni_task/config/crab_hex/slop_knobs.py``) and the body-mass DR that slop

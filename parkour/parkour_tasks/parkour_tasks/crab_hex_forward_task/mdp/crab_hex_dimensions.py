@@ -269,7 +269,7 @@ def sla08_hip_deg(rod_m: float) -> float:
 
 
 # hw_2026_11_24_sla08: the hip's range is the SLA08 window on those pins (-48.7 .. +74.0 deg sim; the 650 mm end is
-# ~2.5 deg short of dead centre, lever ~27 mm there); the knee's is the measured leg's.
+# ~16.0 deg (3.8 mm of rod) short of dead centre, lever ~27 mm there); the knee's is the measured leg's.
 HW_SLA08_HIP_ROM_FROM_UP_DEG = (sla08_hip_deg(SLA08_ROD_WINDOW_M[0]) + 90.0, sla08_hip_deg(SLA08_ROD_WINDOW_M[1]) + 90.0)
 
 

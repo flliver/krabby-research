@@ -22,14 +22,17 @@ P6a2 PR A (branch `p6a2-sla08-hip`, cut from main @ `fde7341b`). No training: pl
   - a same-seed rollout and a smoke, by scratch harnesses not committed (results below).
 - **Outcome** (REPORT.md):
   - feasible h = 0.500-1.345 m;
-  - the static stance hip rod is 3.7-6.2× the 200 N rating at every h. No stance fits under 200 N at 159.3 kg or at
-    128 kg; only a robot under 62 kg could;
-  - the robot rose from its belly on these hips, so their motors drove at least 731 N (static, six feet, 159.3 kg; 544 N
-    per 100 kg − 136 N), or 980 N if the rise followed q(h) from 0.50 m;
+  - with zero toe shear, the static stance hip rod is 3.7-6.2× the 200 N rating at every h. No stance fits under 200 N
+    at 159.3 kg or at 128 kg; only a robot under 62 kg could. Toe shear moves this strongly: inboard shear of ~0.3 × the
+    foot load brings the settled stance under 200 N;
+  - the robot rose from its belly on these hips. If the toe shear during the rise was zero or outboard, their motors
+    drove at least 731 N (static, six feet, 159.3 kg; 544 N per 100 kg − 136 N), or 980 N if the rise followed q(h)
+    from 0.50 m;
   - the hip lever is 27.2 mm at 650 mm, outside the band;
   - the YH8 knee passes 500 N at 0.770-1.035 m;
   - the 11-16 static estimate is reproduced once the legacy knee's coupling is dropped;
-  - Isaac's settle reads the hip at 2.3× the static model.
+  - Isaac's settle reads the hip at 2.3× the zero-shear model. Its torques imply an outboard toe shear of 0.47-0.56 ×
+    the foot load, which reproduces both its hip and its opposite-signed knee readings.
 
 ## Checks
 
@@ -55,6 +58,14 @@ With pins on:
 - the offsets reached 0.995 / 1.491 / 0.494 in and 4.97° of the 1 / 1.5 / 0.5 in and 5° half-widths.
 
 A draft run with the 2000 N / 28 mm/s hip had 6 dones. The labelled hip's 100 mm/s slew differs.
+
+The independent review (12-18) probed the same smoke on this branch's code, recording every reset. I re-counted its
+raw events (`probe.json` in the review scratchpad):
+- 64 envs, the smoke's seed: 9 dones in 8 envs, all `crab_failure` by tilt (28.7-29.3° at the reset), with every hip
+  rod inside its drawn window.
+- 256 envs: 35 envs tip (47 resets, tilt 28.7-29.6°). Of the 221 survivors, 144 end more than 4° and 6 more than 15° off
+  level.
+- Narrow widths, 0.25 / 0.25 / 0.1 in and 1°, 64 envs: none tip, and 1 survivor ends more than 4° off level.
 
 **What the default pin widths cost** (CPU, 4096 draws). The nominal command for a mid-stroke rod lands the drawn hip
 p50 9.2°, p95 19.9° and max 29.2° off, and a robot's six hips spread p50 28.5°.

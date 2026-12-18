@@ -283,7 +283,10 @@ def test_realized_plant_rating_identity_and_stamp():
     assert "hip_pins" not in st and rp.plant_problems({"realized_plant": st}, PLANT) == []
     assert rp.plant_problems({"realized_plant": st}, "A15+B_hw1124")                # not the YH8-hip plant
     st2 = rp.build({**env, "KRABBY_DR_HIP_PINS": "1"}, roots={})
-    assert st2["hip_pins"] == {"KRABBY_DR_HIP_PINS": "1"}
+    assert st2["hip_pins"] == {"KRABBY_DR_HIP_PINS": "1", "KRABBY_DR_HIP_PINS:half_widths": {
+        "u_in": 1.0, "d_in": 1.5, "r_in": 0.5, "phase_deg": 5.0}}                   # the widths used, not only "1"
+    st3 = rp.build({**env, "KRABBY_DR_HIP_PINS": "0.5:1:0.25:3"}, roots={})
+    assert st3["hip_pins"]["KRABBY_DR_HIP_PINS:half_widths"] == {"u_in": 0.5, "d_in": 1.0, "r_in": 0.25, "phase_deg": 3.0}
 
 
 # ---------------------------------------------------------------------------------------------------- the pin knob
@@ -312,6 +315,30 @@ def test_pin_knob_is_default_off_and_refuses_typos(pk):
     pk.apply_pin_knobs(cfg, {"KRABBY_DR_HIP_PINS": "1"})
     assert cfg.actions.joint_pos.hip_pin_dr == pk.DEFAULT_HALF_WIDTHS
     assert tuple(pk.SPEC_KEYS) == tuple(_load(MDP / "hip_pin_dr.py", "_p6a2_hip_pin_dr_keys").SPEC_KEYS)
+
+
+def test_pin_knob_refuses_the_b4_runaway_fault(pk):
+    fk = _load(TASKS / "crab_hex_omni_task/config/crab_hex/fault_knobs.py", "_p6a2_fault_knobs")
+    assert pk.FAULT_VAR == fk.FAULT_VAR and "B4" in fk.FAULTS
+    for level in fk.FAULTS["B4"]["levels"]:
+        with pytest.raises(ValueError, match="B4 runaway"):
+            pk.parse_pin_knobs({"KRABBY_DR_HIP_PINS": "1", "KRABBY_FAULT": f"B4:{level}"})
+    assert pk.parse_pin_knobs({"KRABBY_FAULT": "B4:0.5"}) == {}                   # the fault alone is not the knob's
+    assert pk.parse_pin_knobs({"KRABBY_DR_HIP_PINS": "1", "KRABBY_FAULT": "B6:0.5"})   # another fault rides along
+
+
+def test_b4_at_the_nominal_window_end_passes_a_drawn_robots_dead_centre():
+    """Why B4 is refused: its runaway clamps to the NOMINAL 650 mm, beyond many drawn robots' reach."""
+    code = ("import sys, json, torch; sys.path.insert(0, sys.argv[1]); import crab_hex_linkage as L, hip_pin_dr as H\n"
+            "d = H.HipPinDR({'u_in': 1.0, 'd_in': 1.5, 'r_in': 0.5, 'phase_deg': 5.0}, 256, 'cpu', 4242, linkage=L)\n"
+            "d.reset(); P = d.pins; reach = torch.hypot(P.anchor_u, P.anchor_d) + P.radius\n"
+            "th = L.hip_angle_from_length(torch.full_like(reach, L.HIP_LEN_MAX_M), P)\n"
+            "arm = L.hip_moment_arm(th, P).clamp_min(1e-4)\n"
+            "print(json.dumps([int((reach < L.HIP_LEN_MAX_M).sum()), float(arm[reach < L.HIP_LEN_MAX_M].min())]))")
+    out = _py(code, {"KRABBY_LEG_GEOMETRY": GEOM})
+    assert out.returncode == 0, out.stderr
+    n_past, arm_min = json.loads(out.stdout.strip().splitlines()[-1])
+    assert n_past > 0 and arm_min <= 1e-4 + 1e-9
 
 
 def test_omni_knobs_applies_the_pin_knob_without_changing_its_namespace():
@@ -519,6 +546,14 @@ def test_the_committed_q_table_is_the_scripts_output(tmp_path):
     assert q["plant"] == PLANT and q["h_settled_m"] == 0.9396
     assert q["hip_lever_at_window_ends_m"][1] == pytest.approx(0.0272, abs=2e-4)
     assert q["hip_actuator"]["force_n"] == 200.0 and q["hip_actuator"]["self_lock_n"] is None
+    # toe shear: the zero-shear row is the table's; Isaac's settle torques imply ~0.5 x foot load outboard, and that
+    # shear flips the knee torque's sign
+    sh = q["shear_sensitivity"]
+    assert sh["at_h"]["0.940"]["0.0"]["hip_n"] == pytest.approx(q["headline"]["settled"]["hip_rod_force_n"])
+    legs = sh["isaac_settle"]["legs"]
+    assert all(0.4 < l["shear_over_load"] < 0.6 and l["knee_torque_left_nm"] > 0 for l in legs)
+    assert sh["isaac_settle"]["model_zero_shear_torques_nm"]["knee_left"] < 0
+    assert sh["isaac_settle"]["sum_load_over_weight"] == pytest.approx(1.0, abs=0.03)
     for r in q["rows"]:
         assert r["hip_margin_n"] == pytest.approx(200.0 - abs(r["hip_rod_force_n"]))
         assert ("hip_over_rating" in r["flags"]) == (abs(r["hip_rod_force_n"]) > 200.0)

@@ -21,12 +21,33 @@ them is a follow-up. This plant's hip is `HIP_ACTUATOR_SLA08_24_100_200`. The pl
 `realized_plant.SELF_LOCK_N["sla08"]` came from the nonexistent 2000 N variant, so this plant's `self_lock_n` is `None`.
 A 100 mm/s screw may well be backdrivable.
 
-**In the sim, the 200 N does not limit anything.** The rod force enters only as a rating that readers compare against.
-The joints hold with the scene's 1000 N·m effort cap, and the rod speed (now 100 mm/s) sets the slew. A force-limited
-actuator is PR B's (the duty actuator).
+**In the sim, the 200 N limits no force.** The joints hold with the scene's 1000 N·m effort cap, and the rod speed
+(now 100 mm/s) sets the slew. A force-limited actuator is PR B's (the duty actuator).
+
+The 200 N does reach one observation. The policy's current-sense channel (`observations.py:151-161`) divides the hip rod
+force by `HIP_FORCE_N`. On this plant a stance reads 3.7× (static) to 8.9× (Isaac's PD) rated, so the channel sits at
+its 1.5 clip. With pins drawn, that channel also uses the nominal lever. Changing `observations.py` is a follow-up.
 
 Everything below is at the **nominal** pins. The per-robot pin draws (`KRABBY_DR_HIP_PINS`) are default-off and not
 used here.
+
+At the default widths the draws tip some robots in a 6 s zero-action hold (RECORD.md):
+- 35 of 256 envs end by `crab_failure`, tilted past ~28.6°;
+- 144 of the 221 survivors end more than 4° off level, and 6 more than 15°;
+- at 0.25 / 0.25 / 0.1 in and 1°, 0 of 64 tip.
+
+**The mount is unmeasured.** q(h) assumes the legacy SLA08 pins: body pin 21 in above the femur pivot on the plate's
+mid-line (u = 0), femur pin 4.74 in on the femur axis. Nothing on the robot has checked them, and q(h) is sensitive to
+them:
+- 1 in of body-pin height moves the hip ~12° at mid-stroke (+12.6° for 20 in, −11.9° for 22 in).
+- `crab_hex_dimensions` itself, on the measured leg, puts the CAD plate hole 21.15 in above the femur pivot and 0.54 in
+  inboard of it. The hole is 2.08 in below the top of a 25.667 in plate whose bottom is 0.125 in above the belly; the
+  pivot is 2.56 in above the belly and 3.04 in out.
+- With those plate-consistent pins the window maps to −52.6° … +65.6°, against −48.7° … +74.0° here. The reviewer
+  reported −66.6° … +45.8°, which I could not reproduce.
+- With the body pin 20.2 in above the pivot (u = 0), the rod reaches at most 633.5 mm, so 650 mm is unreachable.
+
+The mount check is Nick's.
 
 ## Plant numbers
 
@@ -62,8 +83,8 @@ The explorer's ~27 mm lever at L = 650 mm is confirmed (27.16 mm). The rod nears
 default reach, the body level, a flat floor, anchored to the settled height.
 
 The forces are **static** and **vertical-only**. They count the robot's weight shared evenly over six feet (or a
-tripod), plus the legs' own weight; they leave out toe friction forces. + means the rod pushes. The grid runs
-0.40-1.50 m in 5 mm steps.
+tripod), plus the legs' own weight. They assume **zero toe shear**, and every hip force below depends strongly on that
+("Toe shear" below). + means the rod pushes. The grid runs 0.40-1.50 m in 5 mm steps.
 
 The forces are linear in the robot's mass M: F(M) = (per 100 kg) × M/100 + (legs only). This matters because the robot's
 real mass is uncertain:
@@ -99,14 +120,30 @@ Every 5 mm row is in the JSON, with its margin (`hip_margin_n`), the tripod colu
 |---|---|---|
 | hip over rating | > 200 N | **every h, 0.500-1.345 m**: 3.65× at the least (731 N at h = 0.81 m) |
 | hip lever low | < 50 mm | none (the lever stays 74-120 mm) |
-| knee over rating | > 500 N | 0.770-1.035 m, peak 537 N; includes the settled height (533 N) and the high table pose (536 N) |
+| knee over rating | > 500 N | 0.770-1.035 m, peak 537 N; includes the settled height (533 N) and the high table pose (536 N). This depends on mass and shear: at 128 kg the peak is 429 N (no flag), the flag flips near 149 kg, and a toe shear of ±0.02 × the foot load moves the 159.3 kg peak to 488 N (outboard) or 586 N (inboard) |
 
 The 50 mm lever threshold is ~0.43× the mid-stroke lever. Below it, the rod force per N·m and the hip's angle per mm of
 rod are more than 2.3× mid-stroke's. The ~27 mm end lies only past h ≈ 1.47 m, outside the band.
 
-**No stance fits under 200 N anywhere along q(h): on six feet, at 159.3 kg or at 128 kg.** Only the hip's own leg
-fits, hanging with no toe load (≤ 173 N in the band). The heaviest robot whose static six-foot stance would fit under
-200 N anywhere in the band is **62 kg** (at h = 0.84 m); on a tripod it is **31 kg**.
+**With zero toe shear, no stance fits under 200 N anywhere along q(h): on six feet, at 159.3 kg or at 128 kg.** Only
+the hip's own leg fits, hanging with no toe load (≤ 173 N in the band). At zero shear, the heaviest robot whose static
+six-foot stance would fit under 200 N anywhere in the band is **62 kg** (at h = 0.84 m); on a tripod it is **31 kg**.
+
+### Toe shear
+
+A horizontal toe force enters the hip torque with about twice the lever of the vertical load. So the hip rod force
+moves a lot with toe shear s, where the shear is s × the foot load (+ outboard; `shear_sensitivity` in the JSON; six
+feet, 159.3 kg):
+
+| s | −0.4 | −0.3 | −0.2 | −0.1 | 0 | +0.2 | +0.55 |
+|---|---|---|---|---|---|---|---|
+| hip rod at the settled height (N) | 18 | 201 | 385 | 568 | 751 | 1118 | 1759 |
+| least \|hip rod\| in the band (N) | 0 | 1 | 343 | 568 | 731 | 1006 | 1437 |
+| knee rod at the settled height (N) | −1495 | −1254 | −1014 | −773 | −533 | −52 | +790 |
+
+Inboard shear of about 0.3 × the foot load (the feet pulled toward the body) brings the settled stance under 200 N.
+Outboard shear raises it. Isaac's settle sits at about +0.53 (below). Every "no stance fits" and "≥" statement in this
+report holds only for zero or outboard shear.
 
 ## Squaring this with "it stood" and "it rose"
 
@@ -122,13 +159,16 @@ Holding and rising ask different things of the actuator:
 
 The label gives neither figure. Its 200 N is a rated load.
 
-**The robot stood and rose, but no static stance fits under 200 N.** It needs 3.7-6.2× on six feet and more on a
-tripod. So the label's 200 N is a rated (continuous) load, and both the screw's holding force and the motor's push at
-the rise were well above it.
+**The robot stood and rose, but with zero or outboard toe shear no static stance fits under 200 N.** It needs
+3.7-6.2× on six feet and more on a tripod. Unless the feet were pulled inboard by ~0.3 × their load throughout, the
+label's 200 N is a rated (continuous) load, and both the screw's holding force and the motor's push at the rise were
+well above it.
 
-The rise gives a **lower bound on what these motors drove**, as evidence for P6b's stall-force band
-(`rise_lower_bound` in the JSON). The bound is static, six feet, nominal pins. The rise's pose, mass, duty and VREF are
-unknown. Uneven loading, a tripod phase, friction and acceleration only raise it.
+The rise gives a **lower bound on what these motors drove, conditional on the toe shear during the rise being zero or
+outboard**. It is evidence for P6b's stall-force band (`rise_lower_bound` in the JSON). The bound is static, six feet,
+nominal pins. The rise's pose, mass, duty, VREF and shear are unknown. Uneven loading, a tripod phase, friction,
+acceleration and outboard shear only raise it. Inboard shear lowers it: at s = −0.2 the band minimum is 343 N
+("Toe shear" above).
 
 | bound | h (m) | at 159.3 kg | per 100 kg + legs only | at 128 kg | tripod, 159.3 kg |
 |---|---|---|---|---|---|
@@ -173,19 +213,25 @@ Which rows describe the robot that rose depends on how its knee was mounted then
 a model, and the 11-24 measurement found the knee on the femur. If the knee was mounted then as it was measured, the
 measured-leg rows apply. Either way, the hip load at neutral is 575-840 N at 128 kg on six feet, far over 200 N.
 
-### Isaac's settle reads 2.3× higher still
+### Isaac's settle: 2.3× the hip force, from outboard toe shear
 
-The settle runs record the PD joint torques (`results/settle_*.json`):
+The settle runs record the PD joint torques (`results/settle_*.json`). The knee is in the left convention (signed):
 
-| | hip torque (N·m) | hip rod (N) | knee rod (N) |
-|---|---|---|---|
-| Isaac, `A15+B_hw1124_sla08`, h = 0.936 | 200-209 | 1704-1788 | 633-807 |
-| static model, h = 0.935 | 87.7 | 750 | 534 |
+| | hip torque (N·m) | hip rod (N) | knee torque (N·m) | knee rod (N) |
+|---|---|---|---|---|
+| Isaac, `A15+B_hw1124_sla08`, h = 0.936 | +200 … +209 | 1704-1788 | **+55 … +71** | 633-807 |
+| static model, zero shear, h = 0.940 | +87.7 | 751 | **−46.5** | −533 |
 
-The model counts vertical foot loads only. The sim's six position-held legs can also push against each other through
-toe friction. The stand campaign already logged an unexplained ~14 % excess in the sim's PD-torque reading on the legacy
-leg (`2026-10-13_stand_height/REPORT.md`). Here the gap is ~2.3×, the same on `A15+B_hw1124` (1688-1733 N), so it is not
-the SLA08's doing. Either reading is far over 200 N: 8.5-8.9× for Isaac's. **Which one holds is open for P4 / PR B.**
+The knee torque has the opposite sign in Isaac. `settle_isaac.py` takes `.abs()` of the rod forces, which hides that.
+
+Solved per leg from Isaac's hip and knee torques (`shear_sensitivity.isaac_settle`), each toe carries 255-279 N
+vertical, summing to 1.012 × the weight. Each also carries **131-146 N outboard shear, 0.47-0.56 × its vertical load**.
+The six position-held legs splay against toe friction. At s = +0.55, `sh_kin` reproduces both readings: hip rod 1759 N,
+knee rod +790 N. The same holds on `A15+B_hw1124` (1688-1733 N).
+
+So the 2.3× is not unexplained. It is the friction-locked splay of a position-held stance in the sim. Whether the robot
+stands with such shear depends on how its feet were set down. Every reading is over 200 N: 751 N with zero shear, 1.7-1.8
+kN with Isaac's shear.
 
 ## Checks
 

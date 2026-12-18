@@ -29,7 +29,11 @@ reproduces it).
 
 These are STATIC holding forces: what the screw must hold at duty 0 to keep the pose (the holding / self-lock force,
 which the label does not give), and the least the motor must push to rise through the pose slowly (its stall force
-must exceed it, plus friction and acceleration). They are vertical-only (no toe friction forces).
+must exceed it, plus friction and acceleration) -- ONLY with zero toe shear: every table assumes vertical foot loads.
+A horizontal toe force enters the hip torque with about twice the vertical load's lever, so the hip rod force depends
+strongly on it. ``shear_sensitivity``: the hip / knee rod forces at shear f_u = s x the foot load (+ outboard), six
+feet, 159.3 kg; and the toe forces Isaac's settle implies, solved per leg from its PD hip and knee torques
+(``results/settle_hw1124_sla08.json``, knee in the left convention, legs FL FR ML MR RL RR).
 
 A second table walks the hip's whole rod window (450..650 mm, 10 mm steps): angle and lever, independent of h.
 
@@ -127,9 +131,54 @@ def _max_kg(rows, ka, kb):
     return best
 
 
+SHEARS = (-0.4, -0.3, -0.2, -0.1, 0.0, 0.2, 0.55)
+SETTLE_JSON = CAMPAIGN / "results/settle_hw1124_sla08.json"
+
+
+def shear_sensitivity(K, h_grid) -> dict:
+    """Hip / knee rod forces (signed N, + pushes) vs toe shear s (f_u = s x foot load, + outboard), six feet, 159.3 kg:
+    at the band's low end, its zero-shear minimum (0.81 m) and the settled height, plus the band minimum |F_hip| per s;
+    and Isaac's settle back-solved for each leg's toe forces from its PD torques."""
+    import numpy as np
+
+    n6 = K.foot_load_n(6)
+    th, tk, ok = K.stance_angles(h_grid)
+    rows_ok = np.zeros(len(h_grid), dtype=bool)
+    for i in range(len(h_grid)):
+        hi = K.HIP_LEN_MIN_M - 1e-9 <= K.hip_len(th[i]) <= K.HIP_LEN_MAX_M + 1e-9
+        ki = K.KNEE_LEN_MIN_M - 1e-9 <= K.knee_len(th[i], tk[i]) <= K.KNEE_LEN_MAX_M + 1e-9
+        st = (K.HIP_STOP_LO - 1e-9 <= th[i] <= K.HIP_STOP_HI + 1e-9 and K.KNEE_STOP_LO - 1e-9 <= tk[i] <= K.KNEE_STOP_HI + 1e-9)
+        rows_ok[i] = bool(ok[i] and hi and ki and st)
+    out = {"shears": list(SHEARS), "at_h": {}, "band_min_abs_hip_n": {}}
+    for s in SHEARS:
+        fh, fk = K.rod_forces(th, tk, *K.stance_joint_torques(th, tk, n6, f_u=s * n6))
+        j = int(np.argmin(np.where(rows_ok, np.abs(fh), np.inf)))
+        out["band_min_abs_hip_n"][str(s)] = {"h_m": float(h_grid[j]), "hip_n": float(abs(fh[j]))}
+        for hq in (0.5, 0.81, K.H_SETTLED):
+            i = int(np.argmin(np.abs(h_grid - hq)))
+            out["at_h"].setdefault(f"{h_grid[i]:.3f}", {})[str(s)] = {"hip_n": float(fh[i]), "knee_n": float(fk[i])}
+    st = json.loads(SETTLE_JSON.read_text())
+    th_s, tk_s, _ = K.stance_angles(np.array([st["h_settled_m"] + 0.0037]))
+    t0 = [float(x[0]) for x in K.stance_joint_torques(th_s, tk_s, 0.0, f_u=0.0)]
+    tn = [float(x[0]) - b for x, b in zip(K.stance_joint_torques(th_s, tk_s, 1.0, f_u=0.0), t0)]
+    tu = [float(x[0]) - b for x, b in zip(K.stance_joint_torques(th_s, tk_s, 0.0, f_u=1.0), t0)]
+    A = np.array([[tn[0], tu[0]], [tn[1], tu[1]]])
+    legs = []
+    for i, (tau_h, tau_k) in enumerate(zip(st["hip_torque_nm"], st["knee_torque_nm"])):
+        tau_k_left = tau_k if i % 2 == 0 else -tau_k                  # FL FR ML MR RL RR: right legs mirror the knee
+        n, fu = np.linalg.solve(A, np.array([tau_h - t0[0], tau_k_left - t0[1]]))
+        legs.append({"hip_torque_nm": tau_h, "knee_torque_left_nm": tau_k_left, "foot_load_n": float(n),
+                     "shear_n": float(fu), "shear_over_load": float(fu / n)})
+    m0 = [float(x[0]) for x in K.stance_joint_torques(th_s, tk_s, n6, f_u=0.0)]
+    out["isaac_settle"] = {"legs": legs, "sum_load_over_weight": sum(l["foot_load_n"] for l in legs) / (6 * n6),
+                           "model_zero_shear_torques_nm": {"hip": m0[0], "knee_left": m0[1]}}
+    return out
+
+
 def _rise_bound(feas, h_settled, total_kg) -> dict:
     """The robot rose from its belly under power on these hips (Nick 12-18), so the hip motors pushed at least the static
-    stance force of some pose it rose through: a LOWER bound on what they drove (pose, mass, duty and VREF unknown).
+    stance force of some pose it rose through: a LOWER bound on what they drove (pose, mass, duty and VREF unknown), and
+    only if the toe shear during the rise was zero or outboard (inboard shear lowers the hip force; ``shear_sensitivity``).
     ``any_stand``: the least six-foot force of any feasible stance (it ended standing somewhere in the band);
     ``q_low_end_to_settled``: the most six-foot force along q(h) from the band's low end to the settled height (if the
     rise followed this posture map there). Each at 159.3 kg, per 100 kg + legs only, and at 128 kg."""
@@ -246,6 +295,7 @@ def build(K) -> dict:
                                       (("six_feet", "hip_rod_force_per_100kg_n", "hip_rod_force_leg_only_n"),
                                        ("tripod", "hip_rod_force_tripod_per_100kg_n", "hip_rod_force_tripod_leg_only_n"))},
         "rise_lower_bound": _rise_bound(feas, K.H_SETTLED, K.TOTAL_MASS_KG),
+        "shear_sensitivity": shear_sensitivity(K, h),
         "neutral_check": {"this_leg": neutral(K), "legacy_leg": _legacy_neutral(),
                           "note_2026_11_16": {"robot_kg": 128, "six_feet_n": [425, 460], "tripod_n": [870, 940],
                                               "femur_10deg_up_six_tripod_n": [670, 1320]}},

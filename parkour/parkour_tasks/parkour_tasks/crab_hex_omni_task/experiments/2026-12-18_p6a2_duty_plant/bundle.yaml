@@ -5,11 +5,13 @@ question: With the robot's real hips (SLA08-24-100-200-450 on the old mounts, 20
   measured hw1124 leg, what posture map q(h) and hip lever does the sim plant give P4, where do the stance rod forces
   pass the ratings, and can per-robot pin draws ride on it default-off?
 verdict: 'PR A built (plant A15+B_hw1124_sla08 with the labelled 200 N / 100 mm/s hip, settled 0.9396 m; pin draws
-  KRABBY_DR_HIP_PINS default-off). q(h) at nominal pins: feasible 0.500-1.345 m; the static stance hip rod is 731-1237 N
-  on six feet at 159.3 kg (3.7-6.2x the 200 N rating) and over 200 N at every h, at 128 kg too; a robot over 62 kg (31 kg
-  on a tripod) cannot stand under 200 N anywhere. The robot rose from its belly on these hips, so 200 N is a rated load
-  and the motors drove at least 731 N (static, six feet, 159.3 kg; 544 N per 100 kg - 136 N). The lever is 27.2 mm at 650 mm (outside the band). The YH8 knee passes 500 N at 0.770-1.035 m.
-  Isaac''s settle reads the hip at 2.3x the static model (REPORT.md)'
+  KRABBY_DR_HIP_PINS default-off). q(h) at nominal pins, legacy mount unmeasured: feasible 0.500-1.345 m; with zero toe
+  shear the static stance hip rod is 731-1237 N on six feet at 159.3 kg (3.7-6.2x the 200 N rating) and over 200 N at
+  every h, at 128 kg too; a robot over 62 kg (31 kg on a tripod) cannot stand under 200 N anywhere. Toe shear moves the
+  hip force strongly (inboard ~0.3 x foot load fits 200 N). The robot rose from its belly on these hips, so if the rise''s
+  shear was zero or outboard the motors drove at least 731 N (static, six feet, 159.3 kg; 544 N per 100 kg - 136 N). The
+  lever is 27.2 mm at 650 mm (outside the band). The YH8 knee passes 500 N at 0.770-1.035 m at zero shear. Isaac''s
+  settle reads the hip at 2.3x the zero-shear model from outboard toe shear of ~0.5 x foot load (REPORT.md)'
 plant: A15+B_hw1124_sla08
 aliases: []
 records: [REPORT.md, RECORD.md]
