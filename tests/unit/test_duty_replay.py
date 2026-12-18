@@ -63,7 +63,7 @@ def test_observed_sign_follows_the_count_against_the_duty():
 def test_corner_params_move_only_the_speed_parameters():
     dr = _tool()
     da = dr._load("duty_actuator__replay", dr.DUTY_PY)
-    pri = da.motor_priors("yh8", "knee", 500.0, 0.038)
+    pri = da.motor_priors("yh8", "knee")
     centre, slow, fast = (dr.corner_params(da, pri, c) for c in ("centre", "slow", "fast"))
     assert slow["v_max"] == pri["v_max"][1] and fast["v_max"] == pri["v_max"][2]
     assert slow["t_brk"] == pri["t_brk"][2] and fast["t_brk"] == pri["t_brk"][1]
@@ -136,7 +136,7 @@ def test_the_law_board_log_replays_to_itself_on_the_hall_from_a_candump(syntheti
 def test_a_reversed_count_is_seen_and_drawn_in_the_log_convention(synthetic):
     root, log, _ = synthetic
     s = _replay(root, "hip_flip", "--run-log", str(log), "--joint", "1.2", "--role", "hip", "--motor", "sla08",
-                "--feedback", "pot", "--counts-per-mm", "16.5", "--count-sign", "-1", "--until", "1004.9")
+                "--feedback", "pot", "--counts-per-mm", "16.5", "--count-sign", "-1", "--until", "1002.5")
     (p,) = s["pulses"]
     assert s["sign"]["observed"] == 1 and s["sign"]["used"] == -1
     assert p["logged_counts"] > 0 and p["model_counts_centre"] == pytest.approx(-p["logged_counts"], abs=1.0)

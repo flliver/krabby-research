@@ -90,41 +90,67 @@ def test_firmware_constants():
         assert abs(da.vref_mv_from_dac(cal.vref_dac_code(mv)) - mv) < 1.0
 
 
-def test_motor_priors_follow_the_datasheets():
-    p = da.motor_priors("sla08", "hip", 2000.0, 0.028)
-    assert p["v_max"][0] == pytest.approx(0.035)                                    # 35 mm/s no-load
-    assert p["f_stall"][0] == pytest.approx(10000.0)                                # 2000 / (1 - 28/35)
-    assert p["k_f"][0] * (p["i_lim"][0] - p["i_idle"][0]) == pytest.approx(2000.0)  # the limit's force = the rating
-    assert p["i_lim"][0] == 10.0 and p["i_idle"][0] == 1.8 and p["f_hold"][0] == 2800.0
-    assert 2000.0 / (8.0 - 1.8) <= p["k_f"][2]                                      # the 8 A full-load slope is inside
-    k_f, i0, fs = p["k_f"][0], p["i_idle"][0], p["f_stall"][0]
+def test_motor_priors_follow_the_labels():
+    p = da.motor_priors("sla08", "hip")
+    # SLA08-24-100-200-450: 200 N at 100 mm/s, 10 A max; no-load speed and stall force unknown above them, drawn wide
+    assert p["v_max"][1] == pytest.approx(0.100) and p["v_max"][2] >= 0.2
+    # the robot rose from its belly on these hips: the stall force sits above the six-foot stance rod force
+    assert p["f_stall"][1] >= 425.0 and p["f_stall"][0] > 460.0 and p["f_stall"][2] >= 3000.0
+    v_max, fs = p["v_max"][0], p["f_stall"][0]
+    assert v_max * (1.0 - 200.0 / fs) == pytest.approx(0.100)                     # the centre line: the label's point
+    assert p["i_lim"][0] == 10.0
+    assert p["k_f"][0] * (p["i_lim"][0] - p["i_idle"][0]) == pytest.approx(fs)    # 10 A taken as the stall current
+    # holding at duty 0: centred above the six-foot static stance load (425-460 N), a tail to 0 (it may creep)
+    assert p["f_hold"][0] > 460.0 and p["f_hold"][1] == 0.0 and p["creep"][2] > 0.0 and p["creep_p"][0] > 0.0
+    # the old 2000 N variant's figures are gone
+    assert p["i_idle"][0] != 1.8 and p["v_max"][0] != pytest.approx(0.035)
+    k_f, i0 = p["k_f"][0], p["i_idle"][0]
     assert p["dead_band"][0] == pytest.approx(k_f * i0 / (fs + k_f * i0))
     assert p["t_brk"][0] == 0.23
-    y = da.motor_priors("yh8", "knee", 500.0, 0.033)
-    assert y["v_max"][0] == pytest.approx(0.038) and y["f_hold"][0] == 4500.0 and y["t_brk"][0] == 0.04
-    z = da.motor_priors("z5d120", "yaw", 20.0, math.pi)
-    assert z["f_hold"][0] == da.NO_CREEP_HOLD and z["creep"] == (0.0, 0.0, 0.0, "never creeps")
-    assert z["i_lim"][0] == 7.0
+    # YH8-523D: 40 mm/s at 500 N, 80 W full load at 24 V
+    y = da.motor_priors("yh8", "knee")
+    assert y["v_max"][1] == pytest.approx(0.040) and y["v_max"][0] == pytest.approx(0.040 * 38.0 / 33.0)
+    assert y["i_lim"][0] == pytest.approx(80.0 / 24.0)
+    assert y["k_f"][0] * (y["i_lim"][0] - y["i_idle"][0]) == pytest.approx(500.0)
+    assert y["v_max"][0] * (1.0 - 500.0 / y["f_stall"][0]) == pytest.approx(0.040)
+    assert y["f_hold"][0] == 4500.0 and y["t_brk"][0] == 0.04
+    # Z5D120: 7.0 A continuous; 30 rpm and 20 N.m at the cam
+    z = da.motor_priors("z5d120", "yaw")
+    assert z["f_hold"][0] == da.NO_CREEP_HOLD and z["creep"][:3] == (0.0, 0.0, 0.0) and z["creep_p"][0] == 0.0
+    assert z["i_lim"][0] == 7.0 and z["v_max"][0] == pytest.approx(1.2 * math.pi)
+    assert z["k_f"][0] * (z["i_lim"][0] - z["i_idle"][0]) == pytest.approx(20.0)
     for pri in (p, y, z):
-        assert set(pri) == set(da.LAW_PARAMS)
+        assert set(pri) == set(da.LAW_PARAMS) | {"creep_p"}
         for name, (centre, lo, hi, src) in pri.items():
-            assert lo <= centre <= hi and isinstance(src, str) and src, name
+            assert isinstance(src, str) and src, name
+            if name != "creep_p":
+                assert lo <= centre <= hi, name
+        assert 0.0 <= pri["creep_p"][0] <= 1.0
     assert p["dead_band"][2] >= 0.12                                                 # the yaw test's ~0.12 is inside
     for name, (centre, lo, hi, src) in da.ENV_PRIORS.items():
         assert lo <= centre <= hi and src, name
     assert da.ENV_PRIORS["delay_s"][2] < 0.02                                       # under one policy step
 
 
-@pytest.mark.parametrize("name, cls", [("sla08", "sla08"), ("yh8_500", "yh8")])
-def test_law_priors_pick_the_hip_class_and_the_plant_ratings(name, cls):
-    fake = SimpleNamespace(HIP_ACTUATOR_NAME=name, HIP_ACTUATOR={"force_n": 777.0, "speed_loaded_m_s": 0.02},
-                           KNEE_ACTUATOR={"force_n": 500.0, "speed_loaded_m_s": 0.0335},
-                           YAW_MOTOR={"speed_rpm": 30.0, "torque_nm": 20.0})
+def test_the_yaw_label_and_the_repo_cam_figure_agree():
+    dims = _load(DIMS_PY, "crab_hex_dimensions__duty_test")
+    assert dims.YAW_MOTOR["speed_rpm"] == da.YAW_CAM_RATED["speed_rpm"]
+    assert dims.YAW_MOTOR["torque_nm"] == da.YAW_CAM_RATED["torque_nm"]
+    # 120 W at 3000 rpm through the 30S head's 100:1 is 38 N.m before its losses: 20 N.m is under it
+    assert da.YAW_CAM_RATED["torque_nm"] < 120.0 / (3000.0 * 2.0 * math.pi / 60.0) * 100.0
+
+
+@pytest.mark.parametrize("name, motor", [("sla08", "sla08"), ("sla08_on_hw", "sla08"), ("yh8_500", "yh8")])
+def test_law_priors_pick_the_hip_motor_and_ignore_the_legacy_constants(name, motor):
+    fake = SimpleNamespace(HIP_ACTUATOR_NAME=name, HIP_ACTUATOR={"force_n": 2000.0, "speed_loaded_m_s": 0.028},
+                           KNEE_ACTUATOR={"force_n": 1.0, "speed_loaded_m_s": 1.0},
+                           YAW_MOTOR={"speed_rpm": 1.0, "torque_nm": 1.0})
     pri = da.law_priors(fake)
-    assert pri["hip"]["v_max"][0] == pytest.approx(da.MOTOR_CLASSES[cls]["rho"] * 0.02)
-    assert pri["hip"]["f_hold"][0] == da.MOTOR_CLASSES[cls]["hold"]
-    assert pri["knee"]["v_max"][0] == pytest.approx(38.0 / 33.0 * 0.0335)
-    assert pri["yaw"]["v_max"][0] == pytest.approx(1.2 * math.pi)                   # 30 rpm = pi rad/s, no-load 1.2x
+    assert pri["hip"]["v_max"] == da.MOTOR_PRIORS[motor]["v_max"]
+    assert pri["hip"]["f_hold"] == da.MOTOR_PRIORS[motor]["f_hold"]
+    assert pri["hip"]["t_brk"] == da.ROLE_PRIORS["hip"]["t_brk"]
+    assert pri["knee"]["v_max"] == da.MOTOR_PRIORS["yh8"]["v_max"]
+    assert pri["yaw"]["v_max"][0] == pytest.approx(1.2 * math.pi)                   # the label's, not the fake dims'
 
 
 def test_triangular_bounds_and_mode():

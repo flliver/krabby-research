@@ -42,7 +42,6 @@ TASKS = HERE.parents[3]
 REPO = HERE.parents[6]
 FWD_MDP = TASKS / "crab_hex_forward_task" / "mdp"
 DUTY_PY = FWD_MDP / "duty_actuator.py"
-DIMS_PY = FWD_MDP / "crab_hex_dimensions.py"
 DEFAULT_OUT = HERE.parents[1] / "2026-12-18_p6a2_duty_plant" / "results" / "replay"
 
 #: The VREF limit's current per mV: nominal 3.3 (DESIGN), a +-20% stand-in band for the driver's regulation.
@@ -230,7 +229,6 @@ def observed_sign(series: dict) -> int:
 
 def replay(args) -> dict:
     da = _load("duty_actuator__replay", DUTY_PY)
-    dims = _load("crab_hex_dimensions__replay", DIMS_PY)
     rows = read_rows(args.candump, args.run_log)
     leg, joint = (int(v) for v in args.joint.split("."))
     s = joint_series(rows, leg, joint, args.feedback)
@@ -243,7 +241,8 @@ def replay(args) -> dict:
             s[key] = [(t, v) for t, v in s[key] if lo <= t <= hi]
     # the scale: counts per law unit (m for the rods, rad for the yaw)
     if args.counts_per_turn:
-        counts_per_unit, scale_src = args.counts_per_turn / (2.0 * math.pi), f"--counts-per-turn {args.counts_per_turn:g}"
+        counts_per_unit = args.counts_per_turn / (2.0 * math.pi)
+        scale_src = f"--counts-per-turn {args.counts_per_turn:g}"
     elif args.counts_per_mm:
         counts_per_unit, scale_src = args.counts_per_mm * 1000.0, f"--counts-per-mm {args.counts_per_mm:g}"
     elif args.calibration:
@@ -256,11 +255,8 @@ def replay(args) -> dict:
     else:
         raise SystemExit("give --counts-per-turn, --counts-per-mm or --calibration")
     unit_per_count = 1.0 / counts_per_unit
-    # the motor's priors
-    rated = {"sla08": (dims.HIP_ACTUATOR_SLA08["force_n"], dims.HIP_ACTUATOR_SLA08["speed_loaded_m_s"]),
-             "yh8": (dims.HIP_ACTUATOR_YH8_500["force_n"], dims.HIP_ACTUATOR_YH8_500["speed_loaded_m_s"]),
-             "z5d120": (dims.YAW_MOTOR["torque_nm"], dims.YAW_MOTOR["speed_rpm"] * 2.0 * math.pi / 60.0)}
-    priors = da.motor_priors(args.motor, args.role, *rated[args.motor])
+    # the motor's priors (from its label: duty_actuator.MOTOR_PRIORS)
+    priors = da.motor_priors(args.motor, args.role)
     # VREF from the board's STATUS (or given)
     dac = sorted(set(s["dac"]))
     if args.vref_mv is not None:
@@ -294,7 +290,8 @@ def replay(args) -> dict:
         after = t1 + SETTLE_S
         logged = _at(s["count"], after) - _at(s["count"], before, count0)
         cur_log = [v for t, v in s["current"] if t0 + CURRENT_SKIP_S <= t <= t1]
-        row = {"t0": round(t0, 4), "t1": round(t1, 4), "duty": d, "frames": sum(1 for t, v in s["duty"] if t0 <= t <= t1),
+        frames = sum(1 for t, _ in s["duty"] if t0 <= t <= t1)
+        row = {"t0": round(t0, 4), "t1": round(t1, 4), "duty": d, "frames": frames,
                "logged_counts": logged,
                "logged_mean_reading_ma": round(sum(cur_log) / len(cur_log), 1) if cur_log else None}
         for name, run in runs.items():
@@ -389,7 +386,7 @@ def plot(path: Path, s: dict, runs: dict, summary: dict, count_times) -> str | N
 SYN_LEG = 1
 #: The synthetic joints: (joint id, role, motor, feedback, counts per mm, start count, the duty schedule).
 SYN_JOINTS = (
-    (2, "hip", "sla08", "pot", 16.5, 2000, ((0.5, 0.0), (3.0, 0.5), (1.5, 0.0), (3.0, -0.8), (1.5, 0.0))),
+    (2, "hip", "sla08", "pot", 16.5, 1500, ((0.5, 0.0), (1.0, 0.5), (1.5, 0.0), (1.0, -0.8), (1.5, 0.0))),
     (3, "knee", "yh8", "hall", 5.33, 500, ((1.0, 0.0), (2.5, -0.6), (1.5, 0.0), (2.0, 0.3), (2.0, 0.0))),
 )
 _FD_LENGTHS = (0, 1, 2, 3, 4, 5, 6, 7, 8, 12, 16, 20, 24, 32, 48, 64)
@@ -429,16 +426,13 @@ def make_synthetic(out_dir: str, board: str = "law", vref_mv: int = 3000) -> dic
 
     codec, _ = _repo_imports()
     da = _load("duty_actuator__replay", DUTY_PY)
-    dims = _load("crab_hex_dimensions__replay", DIMS_PY)
     db = codec.load_database()
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    rated = {"sla08": (dims.HIP_ACTUATOR_SLA08["force_n"], dims.HIP_ACTUATOR_SLA08["speed_loaded_m_s"]),
-             "yh8": (dims.HIP_ACTUATOR_YH8_500["force_n"], dims.HIP_ACTUATOR_YH8_500["speed_loaded_m_s"])}
     boards = {}
     for jid, role, motor, feedback, cpm, c0, steps in SYN_JOINTS:
         if board == "law":
-            pri = da.motor_priors(motor, role, *rated[motor])
+            pri = da.motor_priors(motor, role)
             params = {k: torch.tensor([[float(pri[k][0])]], dtype=torch.float64) for k in da.LAW_PARAMS}
             params["i_lim"] = torch.tensor([[VREF_FACTOR[0] * vref_mv / 1000.0]], dtype=torch.float64)
             boards[jid] = {"law": da.DutyLaw(params, travel_limits=False), "x": 0.0}
@@ -490,7 +484,7 @@ def make_synthetic(out_dir: str, board: str = "law", vref_mv: int = 3000) -> dic
                 vals[f"J{jid}_{'POT' if feedback == 'pot' else 'HALL'}"] = boards[jid]["count"]
                 vals[f"J{jid}_DUTY"] = cmd[jid]
             can_id, data = _encode(db, f"TELEMETRY_{SYN_LEG}", vals)
-            lines.append(frame_row("rx", "can0", can_id, data, t_base + t + 0.0004))
+            lines.append(frame_row("rx", "can0", can_id, data, t_base + t + 0.0014))  # sent after the 1 ms step
         if ms % 50 == 9:  # STATUS
             vals = {"uptime_ms": ms}
             for jid, *_ in SYN_JOINTS:
@@ -498,12 +492,13 @@ def make_synthetic(out_dir: str, board: str = "law", vref_mv: int = 3000) -> dic
                 vals[f"J{jid}_DAC_CODE"] = code
             vals["J1_DAC_CODE"] = code
             can_id, data = _encode(db, f"STATUS_{SYN_LEG}", vals)
-            lines.append(frame_row("rx", "can0", can_id, data, t_base + t + 0.0004))
+            lines.append(frame_row("rx", "can0", can_id, data, t_base + t + 0.0014))  # sent after the 1 ms step
     (out / "frames.log").write_text("".join(lines))
     manifest = {"kind": "synthetic desk-rig-style run log (P6a2 PR B duty_replay --make-synthetic)", "board": board,
                 "vref_mv": vref_mv, "leg": SYN_LEG,
                 "joints": [{"joint": f"{SYN_LEG}.{j}", "role": r, "motor": m, "feedback": f, "counts_per_mm": c,
-                            "start_count": c0, "schedule": [list(s) for s in st]} for j, r, m, f, c, c0, st in SYN_JOINTS]}
+                            "start_count": c0, "schedule": [list(s) for s in st]}
+                           for j, r, m, f, c, c0, st in SYN_JOINTS]}
     (out / "manifest.json").write_text(json.dumps(manifest, indent=1) + "\n")
     cal = {"schema": 1, "joints": {}, "units": {},
            "types": {"sla08": {"counts_per_mm": 16.5, "stroke_mm": 200.0, "date": "synthetic", "commit": None,

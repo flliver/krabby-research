@@ -21,7 +21,9 @@ The law (per joint; ``d`` is the duty the board applies, ``F`` the rod's load fo
 * Opposing load ``F_opp = max(0, sign(d) * F)``; speed ``v = sign(d) * v_nl * max(0, 1 - F_opp / F_eff)`` (0 if
   ``F_eff <= 0``). An assisting load does not speed it up.
 * Duty 0: the screw holds up to ``F_hold``; past it the rod creeps back at ``creep * (|F| - F_hold)``, and a robot
-  drawn as not creeping (``creep = 0``) never does. A driven, stalled motor does not creep.
+  drawn as not creeping (``creep = 0``) never does. A driven, stalled motor does not creep. Holding a pose at duty 0
+  (``F_hold``, ``creep``) and driving under load (``F_stall``, ``k_f``, ``I_lim``) are separate parameters with
+  separate evidence: a robot that stood on its rods speaks to the first only.
 * Breakaway: a drive that starts from rest waits ``t_brk``, then its speed ramps 0 -> 1 over ``t_ramp``. A reversal
   stops the rod first (then wake and breakaway). Coast: at duty 0 the speed decays as ``exp(-t / tau_coast)``.
 * Firmware (``firmware/stm``): SET_DUTY in 0.001 steps clamped to +-1; the 250 ms watchdog (``safety.c``
@@ -46,10 +48,11 @@ What the law misses (P6a2 plan): motor inductance and heat, extra speed from an 
 yaw, and a current-limited crawl (with ``I_lim`` above ``I_idle`` the steady no-load speed is the full share; below
 it nothing moves).
 
-Priors (provisional; PR D assembles the band table and P6b sets the widths): see :func:`law_priors` and
-:data:`ENV_PRIORS`, every entry with its source. Every law parameter is drawn per env and per joint, the duty cap per
-env and joint type, the command delay per env and the arc margin per env and cam, triangular on ``(lo, centre, hi)``
-from a private CPU generator (the global RNG streams are never touched).
+Priors (provisional; PR D assembles the band table and P6b sets the widths): see :data:`MOTOR_PRIORS` (built on the
+motors' labels, 12-18: the SLA08's no-load speed, stall force and holding are not on its label and are drawn wide),
+:func:`law_priors` and :data:`ENV_PRIORS`, every entry with its source. Every law parameter is drawn per env and per
+joint, the duty cap per env and joint type, the command delay per env and the arc margin per env and cam, triangular on
+``(lo, centre, hi)`` from a private CPU generator (the global RNG streams are never touched).
 """
 
 from __future__ import annotations
@@ -86,29 +89,113 @@ def vref_mv_from_dac(code: int) -> float:
 
 
 # ------------------------------------------------------------------------------------------------ priors
-#: Motor classes: datasheet numbers (``hardware/Uno-v0.2/motor-sourcing-summary.md`` unless noted).
-#: ``rho`` = no-load / loaded speed; ``i_idle`` no-load current (A); ``i_lim`` the current at the rated force, the
-#: VREF limit's centre (DESIGN: "SLA08 2000 N at 10 A; YH8 500 N; Z5D120 7 A", and "VREF force limit: the ratings");
-#: ``hold`` the self-locking force (N) or None (never creeps).
-MOTOR_CLASSES = {
-    "sla08": {
-        "rho": 35.0 / 28.0, "i_idle": 1.8, "i_lim": 10.0, "hold": 2800.0,
-        "source": "SLA08 2000 N datasheet: no-load 35 mm/s, 28 mm/s at 2000 N, 1.8 A no-load, 8 A full load, "
-                  "10 A label max, self-lock ~2800 N (motor-sourcing-summary.md; realized_plant.SELF_LOCK_N); "
-                  "DESIGN: 2000 N at 10 A",
-    },
-    "yh8": {
-        "rho": 38.0 / 33.0, "i_idle": 0.3, "i_lim": 4.5, "hold": 4500.0,
-        "source": "YH8-523D datasheet: no-load 38 mm/s, 33 mm/s at 500 N, 4.5 A full load, self-lock 4500 N "
-                  "(motor-sourcing-summary.md; realized_plant.SELF_LOCK_N); no-load current not listed: 0.3 A, the "
-                  "desk rig's yh8 preset (P3a A9)",
-    },
-    "z5d120": {
-        "rho": 1.2, "i_idle": 0.5, "i_lim": 7.0, "hold": None,
-        "source": "Z5D120 24 V 120 W brushed, 60:1, 30 rpm at 20 N.m (crab_hex_dimensions.YAW_MOTOR); 7 A (DESIGN); "
-                  "no-load speed and current not read (the datasheet PDF is a scan): 1.2x and 0.5 A stand-ins",
-    },
+#: The motors' labels (Nick's photos, 12-18: ``plans/orin-stand-net/P3-calibration/ANSWERS.md``, "Labels"), the rated
+#: points the motor priors are built on. Not the repo's legacy figures: the SLA08 "2000 N, 28 mm/s, 8 A full load,
+#: 1.8 A no load" (``crab_hex_dimensions.HIP_ACTUATOR_SLA08``, the sourcing summary) and its 2800 N self-lock
+#: (``realized_plant.SELF_LOCK_N``) belong to a variant that does not exist (Nick, 12-18), and the "hip 26.6 mm/s at
+#: PWM 200" was measured when the repo modelled YH8 hips. PR A gives the SLA08 plant its own actuator spec; until the
+#: law reads it from there, the figures live here.
+MOTOR_LABELS = {
+    "sla08": "SLA08-24-100-200-450: load force 200 N at load speed 100 mm/s, max current 10 A, 24 VDC, stroke 200 mm, "
+             "inner limit switches; no stall force and no no-load current on the label",
+    "yh8": "YH8-523D: 40 mm/s, max load 500 N, 80 W full load, 24 VDC, duty cycle 10% at most (heat: not modelled)",
+    "z5d120": "Z5D120-24GU-30S-BM: 120 W, 24 VDC, 3000 rpm, 7.0 A continuous; at the cam 30 rpm and 20 N.m "
+              "(crab_hex_dimensions.YAW_MOTOR, the geared figure; the label's 120 W at 3000 rpm is 0.38 N.m, 38 N.m "
+              "through the 30S head's 100:1 before its losses)",
 }
+#: The yaw's geared rated point at the cam (crab_hex_dimensions.YAW_MOTOR: 30 rpm, 20 N.m), checked by the tests.
+YAW_CAM_RATED = {"speed_rpm": 30.0, "torque_nm": 20.0}
+
+
+def _sla08() -> dict:
+    src = "label " + MOTOR_LABELS["sla08"]
+    v_r, f_r, i_max = 0.100, 200.0, 10.0
+    v_max = 1.25 * v_r
+    f_stall = f_r / (1.0 - v_r / v_max)  # 1000 N: the line through (0, v_max) and the label's (200 N, 100 mm/s)
+    i_idle = 0.8
+    k_f = f_stall / (i_max - i_idle)  # the label's 10 A max taken as the stall current
+    return {
+        "v_max": (v_max, v_r, 2.0 * v_r, f"{src}; no-load speed unknown above 100 mm/s: drawn wide, 1.0-2.0x the "
+                                         "load speed, centre 1.25x"),
+        "f_stall": (f_stall, 450.0, 3000.0, f"{src}; the label's 200 N is the rated load at 100 mm/s, a point on the "
+                                            "speed-load line, not the stall end: on these SLA08 hips the robot rose "
+                                            "from its belly under power (Nick 12-18), so its driving force carried "
+                                            "the static stance rod force along the rise (11-16 estimate: 425-460 N "
+                                            "on six feet at neutral, ~128 kg; memory hip-actuator-500n-swap.md); "
+                                            "centre 1000 N (the speed line through the label's point at the centre "
+                                            "no-load speed), drawn wide, 450-3000 N, since the rise's pose, mass, "
+                                            "duty and VREF are unknown, until a measurement (P3b's ladder or a bench "
+                                            "push)"),
+        "k_f": (k_f, 450.0 / (i_max - i_idle), 3000.0 / (i_max - i_idle),
+                f"{src}; F_stall / (10 A - I_idle): the label's max current taken as the stall current"),
+        "i_idle": (i_idle, 0.2, 2.0, f"{src}; no-load current not on the label: 0.8 A stand-in (8% of the max), "
+                                     "0.2-2 A (the old 1.8 A was the nonexistent 2000 N variant's)"),
+        "i_lim": (i_max, 0.8 * i_max, 1.2 * i_max, f"{src}; the label's max current, the VREF limit's centre"),
+        "f_hold": (600.0, 0.0, 2000.0, "holding a pose at duty 0, not driving: the robot stood on these SLA08 hips "
+                                       "before the 11-16 swap (Nick 12-18; powered or at rest unknown), the static "
+                                       "hip rod load at neutral of the ~128 kg robot on the legacy mount 425-460 N on "
+                                       "six feet, 870-940 N on a tripod (memory hip-actuator-500n-swap.md), and the "
+                                       "YH8 hips' passive six-leg stand did not back-drive (11-26, memory "
+                                       "robot-measured-2026-11-24.md): centre 600 N, above the six-foot load; the "
+                                       "band keeps a tail to 0 (a 100 mm/s screw may still creep), top 2000 N; the "
+                                       "2800 N self-lock was the nonexistent 2000 N variant's"),
+        "creep": (5e-6, 0.0, 5e-5, "stand-in for a possibly backdrivable screw: 5 mm/s per kN past the hold at the "
+                                   "centre, 50 at the top"),
+        "creep_p": (0.5, None, None, "stand-in, as the YH8: half the robots never creep"),
+    }
+
+
+def _yh8() -> dict:
+    src = "label " + MOTOR_LABELS["yh8"]
+    v_r, f_r, i_full = 0.040, 500.0, 80.0 / 24.0
+    rho = 38.0 / 33.0  # the old YH8-523D datasheet's no-load / loaded speed (motor-sourcing-summary.md)
+    v_max = rho * v_r
+    f_stall = f_r / (1.0 - 1.0 / rho)
+    i_idle = 0.3
+    k_f = f_r / (i_full - i_idle)
+    return {
+        "v_max": (v_max, v_r, 1.4 * v_r, f"{src}; 40 mm/s taken at the 500 N load, no-load 38/33 x (the old "
+                                         "datasheet's ratio), 1.0-1.4x"),
+        "f_stall": (f_stall, 0.7 * f_stall, 1.3 * f_stall, f"{src}; 500 N / (1 - 1/rho)"),
+        "k_f": (k_f, 0.8 * k_f, 1.35 * k_f, f"{src}; 500 N / (80 W / 24 V - I_idle)"),
+        "i_idle": (i_idle, 0.15, 0.6, f"{src}; no-load current not on the label: 0.3 A, the desk rig's yh8 preset "
+                                      "(P3a A9)"),
+        "i_lim": (i_full, 0.8 * i_full, 4.5, f"{src}; full load 80 W / 24 V = 3.3 A, the VREF limit's centre at the "
+                                             "rating; top 4.5 A, the old datasheet's full load"),
+        "f_hold": (4500.0, 2250.0, 4500.0, "YH8-523D self-lock 4500 N (old datasheet; realized_plant.SELF_LOCK_N), not "
+                                           "on the label: the most it holds"),
+        "creep": (5e-7, 0.0, 2e-6, "stand-in, no measurement: 0.5 mm/s per kN past the hold; the old rods held "
+                                   "(11-26)"),
+        "creep_p": (0.5, None, None, "stand-in: half the robots never creep"),
+    }
+
+
+def _z5d120() -> dict:
+    src = "label " + MOTOR_LABELS["z5d120"]
+    v_r = YAW_CAM_RATED["speed_rpm"] * 2.0 * math.pi / 60.0
+    f_r, i_cont, rho = YAW_CAM_RATED["torque_nm"], 7.0, 1.2
+    v_max = rho * v_r
+    f_stall = f_r / (1.0 - 1.0 / rho)
+    i_idle = 0.5
+    k_f = f_r / (i_cont - i_idle)
+    return {
+        "v_max": (v_max, 0.8 * v_max, 1.2 * v_max, f"{src}; no-load speed not on the label: 1.2x the cam's 30 rpm "
+                                                   "stand-in"),
+        "f_stall": (f_stall, 0.7 * f_stall, 1.3 * f_stall, f"{src}; 20 N.m / (1 - 1/1.2)"),
+        "k_f": (k_f, 0.8 * k_f, 1.35 * k_f, f"{src}; 20 N.m at the cam / (7 A - I_idle)"),
+        "i_idle": (i_idle, 0.25, 1.0, f"{src}; no-load current not on the label: 0.5 A stand-in"),
+        "i_lim": (i_cont, 0.8 * i_cont, 1.2 * i_cont, f"{src}; 7.0 A continuous, the VREF limit's centre"),
+        "f_hold": (NO_CREEP_HOLD, NO_CREEP_HOLD, NO_CREEP_HOLD, f"{src}; no load reaches it in sim: never creeps"),
+        "creep": (0.0, 0.0, 0.0, "never creeps"),
+        "creep_p": (0.0, None, None, "never creeps"),
+    }
+
+
+#: A rod that never creeps holds any force.
+NO_CREEP_HOLD = 1.0e12
+#: The motor priors, ``{motor: {param: (centre, lo, hi, source)}}`` (``creep_p``: the chance a drawn robot creeps at
+#: all; the rest never do).
+MOTOR_PRIORS = {"sla08": _sla08(), "yh8": _yh8(), "z5d120": _z5d120()}
 
 #: Per-role priors that are not the motor's datasheet: ``(centre, lo, hi, source)``.
 ROLE_PRIORS = {
@@ -130,16 +217,13 @@ ROLE_PRIORS = {
     },
 }
 
-#: Shared priors (every role): ``(centre, lo, hi, source)``.
+#: Shared priors (every motor): ``(centre, lo, hi, source)``.
 COMMON_PRIORS = {
     "dead_band": (None, 0.0, 0.15, "centre d0 = k_f I_idle / (F_stall + k_f I_idle), a DC motor's own dead band "
                                    "(I_idle R / V); the band reaches 0.15: the yaw test's ~20 counts/s at 0.15 needs "
                                    "d0 ~ 0.12 at the centre speed (DESIGN data point, not fitted)"),
     "read_scale": (2.0, 1.0, 3.0, "nominal 1 (3.3 mA/mV); the yaw read 2-3x high (DESIGN)"),
-    "creep": (5e-7, 0.0, 2e-6, "stand-in, no measurement: 0.5 mm/s per kN past the hold; the old rods held (11-26)"),
 }
-#: Probability that a drawn rod creeps at all (else ``creep = 0``: it never does). Stand-in.
-CREEP_P = 0.5
 
 #: Per-env priors: ``(centre, lo, hi, source)``.
 ENV_PRIORS = {
@@ -152,41 +236,17 @@ ENV_PRIORS = {
 #: The law's per-joint parameters, in draw-column order.
 LAW_PARAMS = ("v_max", "dead_band", "f_stall", "k_f", "i_idle", "i_lim", "f_hold", "creep", "t_brk", "t_ramp",
               "tau_coast", "read_scale")
-#: A rod that never creeps holds any force.
-NO_CREEP_HOLD = 1.0e12
 
 
-def motor_priors(motor: str, role: str, rated_force: float, rated_speed: float) -> dict:
-    """``{param: (centre, lo, hi, source)}`` for one joint: a motor class, the joint's role (breakaway / coast priors)
-    and its rated force (N; N.m for the yaw) and loaded speed (m/s; rad/s for the yaw) at full duty.
-
-    The speed-vs-load line runs through ``(0, v_max)`` and ``(F_rated, v_rated)``: ``v_max = rho v_rated`` and
-    ``F_stall = F_rated / (1 - 1 / rho)``. The VREF limit's centre gives the rated force:
-    ``k_f = F_rated / (I_lim - I_idle)`` (the datasheet's full-load current would make ``k_f`` up to 1.3x higher on the
-    SLA08: inside the band)."""
-    mc = MOTOR_CLASSES[motor]
-    src = mc["source"]
-    rho, i_idle, i_lim = mc["rho"], mc["i_idle"], mc["i_lim"]
-    v_max = rho * float(rated_speed)
-    f_stall = float(rated_force) / (1.0 - 1.0 / rho)
-    k_f = float(rated_force) / (i_lim - i_idle)
-    d0 = k_f * i_idle / (f_stall + k_f * i_idle)
-    out = {
-        "v_max": (v_max, 0.8 * v_max, 1.2 * v_max, f"{src}; rated speed {rated_speed:g} x rho {rho:.3f}"),
-        "dead_band": (d0, COMMON_PRIORS["dead_band"][1], COMMON_PRIORS["dead_band"][2], COMMON_PRIORS["dead_band"][3]),
-        "f_stall": (f_stall, 0.7 * f_stall, 1.3 * f_stall, f"{src}; F_rated {rated_force:g} / (1 - 1/rho)"),
-        "k_f": (k_f, 0.8 * k_f, 1.35 * k_f, f"{src}; F_rated / (I_lim - I_idle)"),
-        "i_idle": (i_idle, 0.5 * i_idle, 2.0 * i_idle, src),
-        "i_lim": (i_lim, 0.8 * i_lim, 1.2 * i_lim, f"{src}; the VREF limit at the rating (DESIGN)"),
-        "read_scale": COMMON_PRIORS["read_scale"],
-    }
-    if mc["hold"] is None:
-        out["f_hold"] = (NO_CREEP_HOLD, NO_CREEP_HOLD, NO_CREEP_HOLD, f"{src}; no load reaches it in sim: never creeps")
-        out["creep"] = (0.0, 0.0, 0.0, "never creeps")
-    else:
-        hold = float(mc["hold"])
-        out["f_hold"] = (hold, 0.5 * hold, hold, f"{src}; the self-lock rating is the most it holds")
-        out["creep"] = COMMON_PRIORS["creep"]
+def motor_priors(motor: str, role: str) -> dict:
+    """``{param: (centre, lo, hi, source)}`` for one joint: a motor (:data:`MOTOR_PRIORS`, from its label) and the
+    joint's role (breakaway / coast priors, :data:`ROLE_PRIORS`), plus ``creep_p``."""
+    mp = MOTOR_PRIORS[motor]
+    k_f, i0, fs = mp["k_f"][0], mp["i_idle"][0], mp["f_stall"][0]
+    d0 = k_f * i0 / (fs + k_f * i0)
+    out = {k: v for k, v in mp.items()}
+    out["dead_band"] = (d0, COMMON_PRIORS["dead_band"][1], COMMON_PRIORS["dead_band"][2], COMMON_PRIORS["dead_band"][3])
+    out["read_scale"] = COMMON_PRIORS["read_scale"]
     for key, value in ROLE_PRIORS[role].items():
         out[key] = value
     return out
@@ -194,15 +254,11 @@ def motor_priors(motor: str, role: str, rated_force: float, rated_speed: float) 
 
 def law_priors(dims) -> dict:
     """``{type: {param: (centre, lo, hi, source)}}`` for the sim plant ``dims`` (``crab_hex_dimensions``): the hip's
-    motor class from ``HIP_ACTUATOR_NAME`` (``sla08`` / ``yh8_500``), its rated force and loaded speed from
-    ``HIP_ACTUATOR``; the knee a YH8 on ``KNEE_ACTUATOR``; the yaw the Z5D120 on ``YAW_MOTOR`` (cam shaft rad/s)."""
-    hip_class = "sla08" if str(dims.HIP_ACTUATOR_NAME).startswith("sla08") else "yh8"
-    yaw_speed = float(dims.YAW_MOTOR["speed_rpm"]) * 2.0 * math.pi / 60.0
-    return {
-        "hip": motor_priors(hip_class, "hip", dims.HIP_ACTUATOR["force_n"], dims.HIP_ACTUATOR["speed_loaded_m_s"]),
-        "knee": motor_priors("yh8", "knee", dims.KNEE_ACTUATOR["force_n"], dims.KNEE_ACTUATOR["speed_loaded_m_s"]),
-        "yaw": motor_priors("z5d120", "yaw", dims.YAW_MOTOR["torque_nm"], yaw_speed),
-    }
+    motor from ``HIP_ACTUATOR_NAME`` (``sla08*`` an SLA08, else a YH8, the legacy plants' hips), the knee a YH8, the
+    yaw the Z5D120. The figures are the labels' (:data:`MOTOR_PRIORS`), not the plant's legacy actuator constants."""
+    hip_motor = "sla08" if str(dims.HIP_ACTUATOR_NAME).startswith("sla08") else "yh8"
+    return {"hip": motor_priors(hip_motor, "hip"), "knee": motor_priors("yh8", "knee"),
+            "yaw": motor_priors("z5d120", "yaw")}
 
 
 def centre_params(priors: dict, shape, device="cpu", dtype=torch.float32) -> dict:
@@ -516,7 +572,8 @@ class DutyActuator:
                 idx = [col[(typ, name, leg)] for leg in range(self.n_legs)]
                 vals = triangular(u[:, idx], lo, centre, hi)
                 if name == "creep":
-                    creeps = u[:, [col[(typ, "creeps", leg)] for leg in range(self.n_legs)]] < CREEP_P
+                    p_creep = self.priors[typ]["creep_p"][0]
+                    creeps = u[:, [col[(typ, "creeps", leg)] for leg in range(self.n_legs)]] < p_creep
                     vals = torch.where(creeps, vals, torch.zeros_like(vals))
                 law.p[name][dev_ids] = vals.to(self.device, law.dtype)
         for t, typ in enumerate(TYPES):
