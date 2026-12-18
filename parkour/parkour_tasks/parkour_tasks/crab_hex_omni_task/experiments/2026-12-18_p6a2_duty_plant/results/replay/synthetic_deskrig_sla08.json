@@ -126,13 +126,13 @@
    "source": "label SLA08-24-100-200-450: load force 200 N at load speed 100 mm/s, max current 10 A, 24 VDC, stroke 200 mm, inner limit switches; no stall force and no no-load current on the label; no-load speed unknown above 100 mm/s: drawn wide, 1.0-2.0x the load speed, centre 1.25x"
   },
   "f_stall": {
-   "centre": 1000.0000000000002,
+   "centre": 1000.0,
    "lo": 450.0,
    "hi": 3000.0,
-   "source": "label SLA08-24-100-200-450: load force 200 N at load speed 100 mm/s, max current 10 A, 24 VDC, stroke 200 mm, inner limit switches; no stall force and no no-load current on the label; the label's 200 N is the rated load at 100 mm/s, a point on the speed-load line, not the stall end: on these SLA08 hips the robot rose from its belly under power (Nick 12-18), so its driving force carried the static stance rod force along the rise (11-16 estimate: 425-460 N on six feet at neutral, ~128 kg; memory hip-actuator-500n-swap.md); centre 1000 N (the speed line through the label's point at the centre no-load speed), drawn wide, 450-3000 N, since the rise's pose, mass, duty and VREF are unknown, until a measurement (P3b's ladder or a bench push)"
+   "source": "label SLA08-24-100-200-450: load force 200 N at load speed 100 mm/s, max current 10 A, 24 VDC, stroke 200 mm, inner limit switches; no stall force and no no-load current on the label; PROVISIONAL, two sources: (1) the rise: on these SLA08 hips the robot rose from its belly under power (Nick 12-18), so its driving force carried the static stance rod force along the rise (11-16 estimate: 425-460 N on six feet at neutral, ~128 kg; memory hip-actuator-500n-swap.md), and the label's 200 N is the rated load at 100 mm/s, a point on the speed-load line, not the stall end; (2) measurement pending (Denny, 12-18). Centre 1000 N (the speed line through the label's point at the centre no-load speed), drawn wide, 450-3000 N: the rise's pose, mass, duty and VREF are unknown"
   },
   "k_f": {
-   "centre": 108.69565217391307,
+   "centre": 108.69565217391305,
    "lo": 48.913043478260875,
    "hi": 326.0869565217392,
    "source": "label SLA08-24-100-200-450: load force 200 N at load speed 100 mm/s, max current 10 A, 24 VDC, stroke 200 mm, inner limit switches; no stall force and no no-load current on the label; F_stall / (10 A - I_idle): the label's max current taken as the stall current"

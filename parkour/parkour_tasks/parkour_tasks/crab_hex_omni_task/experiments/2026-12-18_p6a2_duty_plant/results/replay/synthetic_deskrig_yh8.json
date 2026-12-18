@@ -126,10 +126,10 @@
    "source": "label YH8-523D: 40 mm/s, max load 500 N, 80 W full load, 24 VDC, duty cycle 10% at most (heat: not modelled); 40 mm/s taken at the 500 N load, no-load 38/33 x (the old datasheet's ratio), 1.0-1.4x"
   },
   "f_stall": {
-   "centre": 3799.9999999999977,
-   "lo": 2659.999999999998,
-   "hi": 4939.999999999997,
-   "source": "label YH8-523D: 40 mm/s, max load 500 N, 80 W full load, 24 VDC, duty cycle 10% at most (heat: not modelled); 500 N / (1 - 1/rho)"
+   "centre": 3800.000000000001,
+   "lo": 2660.000000000001,
+   "hi": 4940.000000000001,
+   "source": "label YH8-523D: 40 mm/s, max load 500 N, 80 W full load, 24 VDC, duty cycle 10% at most (heat: not modelled); label 500 N at 40 mm/s on the line to no-load 38/33 x (the old datasheet's ratio): 500 / (1 - 33/38), +-30%"
   },
   "k_f": {
    "centre": 164.83516483516482,
@@ -168,7 +168,7 @@
    "source": "stand-in: half the robots never creep"
   },
   "dead_band": {
-   "centre": 0.012846131886954047,
+   "centre": 0.012846131886954036,
    "lo": 0.0,
    "hi": 0.15,
    "source": "centre d0 = k_f I_idle / (F_stall + k_f I_idle), a DC motor's own dead band (I_idle R / V); the band reaches 0.15: the yaw test's ~20 counts/s at 0.15 needs d0 ~ 0.12 at the centre speed (DESIGN data point, not fitted)"

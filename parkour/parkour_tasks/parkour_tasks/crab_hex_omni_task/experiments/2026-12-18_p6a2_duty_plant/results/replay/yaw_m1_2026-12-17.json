@@ -132,7 +132,7 @@
    "centre": 120.00000000000003,
    "lo": 84.00000000000001,
    "hi": 156.00000000000003,
-   "source": "label Z5D120-24GU-30S-BM: 120 W, 24 VDC, 3000 rpm, 7.0 A continuous; at the cam 30 rpm and 20 N.m (crab_hex_dimensions.YAW_MOTOR, the geared figure; the label's 120 W at 3000 rpm is 0.38 N.m, 38 N.m through the 30S head's 100:1 before its losses); 20 N.m / (1 - 1/1.2)"
+   "source": "label Z5D120-24GU-30S-BM: 120 W, 24 VDC, 3000 rpm, 7.0 A continuous; at the cam 30 rpm and 20 N.m (crab_hex_dimensions.YAW_MOTOR, the geared figure; the label's 120 W at 3000 rpm is 0.38 N.m, 38 N.m through the 30S head's 100:1 before its losses); the cam's 20 N.m at 30 rpm on the line to a 1.2x no-load speed: 20 / (1 - 1/1.2), +-30%"
   },
   "k_f": {
    "centre": 3.076923076923077,
