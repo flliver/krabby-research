@@ -2443,15 +2443,18 @@ def test_train_ctrl_c_stops_the_training_child_before_it_propagates(drv, tmp_pat
     """
     _patch_subprocess_layer(drv, monkeypatch, tmp_path)
     monkeypatch.setattr(drv, "TRAIN", child.script)
-    monkeypatch.setattr(drv, "TERM_GRACE_S", 2)          # keeps the test under 5 s even if it hangs
+    # Both waits here (the grace, and the readiness wait in grab) are only spent by a starved child,
+    # which is ready and handles SIGTERM in ms. At 2 s and 500 ticks a loaded runner could run out
+    # of either (CI run 49406833553): a SIGTERM before the handler is installed, or a SIGKILL after
+    # the grace, leaves no marker and reads as "not SIGTERMed". 30 + 20 + 3 s < --timeout=60.
+    monkeypatch.setattr(drv, "TERM_GRACE_S", 20)
     monkeypatch.setenv("FAKE_SLEEP", "30")               # a real, long-lived child
     c = _campaign(drv, tmp_path)
     live: list = []
 
     def grab():
-        for _ in range(500):                             # let it install its SIGTERM handler first
-            if child.ready():
-                break
+        deadline = time.time() + 30.0                    # let it install its SIGTERM handler first
+        while not child.ready() and time.time() < deadline:
             time.sleep(0.01)
         live.append(drv.CURRENT_CHILD)
 
@@ -2460,6 +2463,7 @@ def test_train_ctrl_c_stops_the_training_child_before_it_propagates(drv, tmp_pat
         with pytest.raises(KeyboardInterrupt):            # re-raised, not turned into a verdict
             drv.train(c, drv.ph.PHASES["1a"], "tag", 10, None, False)
         assert live and live[0] is not None               # the loop was reached with a live child
+        assert child.ready()                              # ... past its SIGTERM setup when stopped
         proc = live[0]
         deadline = time.time() + 3.0
         while proc.poll() is None and time.time() < deadline:
