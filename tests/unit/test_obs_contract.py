@@ -402,14 +402,55 @@ def test_the_pot_reads_integer_counts_low_going_up_and_exact_going_down():
     assert up and down
     for t, v in up + down:
         assert v == round(v)
+    lag = 0.007                                                          # the board's filter at a steady speed
     for t, v in up:
-        x = (rod(t) - 0.45) * 1000.0
+        x = (rod(t - lag) - 0.45) * 1000.0
         assert abs(v - (lo_t + gain * (x - 2 * play))) <= 0.5 + 1e-6, (t, v)        # 2 x play low going up
     for t, v in down:
-        x = (rod(t) - 0.45) * 1000.0
+        x = (rod(t - lag) - 0.45) * 1000.0
         assert abs(v - (lo_t + gain * x)) <= 0.5 + 1e-6, (t, v)                     # exact going down
     # the spread at one rod length is the play's, about 2 x play x gain counts
     assert 2 * play * gain > 5
+
+
+@pytest.mark.parametrize("shift, lag_ms", [(3, 7.0), (0, 0.0), (5, 31.0)])
+def test_the_pot_reads_through_the_boards_filter(shift, lag_ms):
+    """The board's 1 ms IIR, ``acc += (raw - acc) / 2^shift`` (shift 3 by default): at a steady speed the reading is
+    (2^shift - 1) ms behind the rod; a hold settles to the rod's count; the board's LOWER flag reads the filtered pot."""
+    contract = json.loads(json.dumps(C))
+    contract["sensors"]["hip"]["adc_filter"]["shift"] = shift
+    s, term = _sampler(n=1, seed=11, contract=contract)
+    _quiet(s)
+    s.truth["play"][:] = 0.0
+    lo_t, hi_t = float(s.truth["pot_lo"][0, 0]), float(s.truth["pot_hi"][0, 0])
+    gain = (hi_t - lo_t) / 200.0
+    v = 0.1                                                              # m/s, the SLA08's top speed
+
+    def rod(t):                                                          # 0.48 m, then 100 mm/s up for 1 s, hold
+        return 0.48 + v * min(max(t - 0.2, 0.0), 1.0)
+
+    frames = _frames(s, term, 100, _hip_drive(term, "FL", rod), "FL", "pot")
+    moving = [(t, c - (lo_t + gain * (rod(t) - 0.45) * 1000.0)) for t, c in frames if 0.4 < t < 1.15]
+    holding = [(t, c - (lo_t + gain * (rod(t) - 0.45) * 1000.0)) for t, c in frames if t > 1.6]
+    assert len(moving) > 10 and holding
+    lag_counts = gain * v * lag_ms                                       # counts per ms at 100 mm/s x the lag
+    assert abs(float(np.mean([e for _, e in moving])) + lag_counts) < 0.3, (shift, moving[:3])
+    assert all(abs(e) <= 0.5 + 1e-6 for _, e in holding)
+    if shift == 3:                                                       # the LOWER flag waits for the filter too
+        b = LEGS.index("FL")
+        limit = float(s.cal[("hip", "limit_lo")][0, b])
+        above = 0.45 + ((limit + 100 - lo_t) / gain) / 1000.0
+        below = 0.45 + ((limit - 100 - lo_t) / gain) / 1000.0
+        term._hip_rod_len[:, _col("FL")] = above
+        for _ in range(20):
+            s.on_substep(term)
+        assert not bool(s.law_flags[0, 0, b])
+        term._hip_rod_len[:, _col("FL")] = below
+        s.on_substep(term)
+        assert float(s.prev_analog[0, 0, b]) < limit and not bool(s.law_flags[0, 0, b])
+        for _ in range(10):
+            s.on_substep(term)
+        assert bool(s.law_flags[0, 0, b])
 
 
 def test_the_drift_is_gone_at_the_ends_and_the_plus_switch_reads_pot_hi():

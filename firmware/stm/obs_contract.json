@@ -361,6 +361,11 @@
    "stroke_m": 0.2,
    "dead_zone_counts": 30,
    "invalid_counts": 4095,
+   "adc_filter": {
+    "period_s": 0.001,
+    "shift": 3,
+    "source": "the board filters every ADC channel each 1 ms, acc += (raw * 256 - acc) / 2^shift, and reports (acc + 128) / 256 (board_pins_stm32.c krabby_adc_sample); the pot's shift is its motor's LEG_CFG_ADC_FILTER_SHIFT, default 3 (core/config.c): a lag of 7 ms at a steady speed. The current reading's filter is PR B's (duty_actuator.py IPROPI_SHIFT)"
+   },
    "note": "SLA08 pot (12-bit; 592 counts over 200 mm on the bench, about 0.34 mm a count). A reading at or below 30 counts is a stop, not an at-lower input: the pot reads 0 over the rod's last 1-4 mm and an open wiper reads 0 too, so such a reading fixes neither the rod nor the sensor (P3a saw it hit 0 short of the switch with the motor still drawing current); 30 counts is P3's dead-zone bound (ANSWERS 21, widened from about 20). With the travel limits on and inset above it (decision 9, P3b), a hip under its own drive never gets there: the board's LOWER flag and its pot-0 rule refuse the retract first, so only a backdrive past the limit, a coast past it or a wiper fault reads there, each a stop."
   },
   "knee": {

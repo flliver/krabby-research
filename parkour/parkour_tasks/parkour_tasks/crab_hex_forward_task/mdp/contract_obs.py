@@ -18,7 +18,8 @@ the board frames and IMU samples due in it, the board's travel-limit flags for t
 THE BOARDS. Each board sends one frame (STATUS + TELEMETRY) every 50 ms at its own drawn phase; the frame arrives after
 the board's drawn receive delay plus a per-frame jitter, or is dropped. Hips read the SLA08 pot (12-bit): a play
 follower (direction-dependent error, exact at each end approached from its own side), a run-to-run drift that vanishes
-at the ends, a dead zone reading 0 over the rod's last mm, noise, rounding. Knees and yaws read hall counts (scale and
+at the ends, a dead zone reading 0 over the rod's last mm, the board's 1 ms IIR (``sensors.hip.adc_filter``: 7 ms behind
+at a steady speed; the board's flags read it too), noise, rounding. Knees and yaws read hall counts (scale and
 home or centre error, rounding). The drawn truth differs from the nominal calibration the builder converts with
 (``nominal_calibration``); the per-robot constants a calibration holds (travel limits, stall readings, long-arc ends)
 come from the drawn robot. The board's LOWER / UPPER flags are its own counts against its limits (pot 0 counts as
@@ -359,6 +360,10 @@ class ContractSampler:
         # sensor state
         self.follower = z.clone()
         self.prev_analog = torch.zeros((N, 3, B), dtype=d64, device=device)
+        filt = self.sen["hip"]["adc_filter"]
+        self.n_ms = max(1, int(round(physics_dt / float(filt["period_s"]))))
+        self.pot_alpha = 1.0 / float(1 << int(filt["shift"]))
+        self.pot_filt = z.clone()  # the board's filtered pot (counts) at the substep's end
         self.law_flags = torch.zeros((N, 4, B), dtype=torch.bool, device=device)
         self.t = torch.zeros(N, dtype=d64, device=device)
         self.next_emit = z.clone()
@@ -414,7 +419,8 @@ class ContractSampler:
                 hall_k <= c[("knee", "limit_lo")], hall_k >= c[("knee", "limit_hi")])
 
     def _set_law_flags(self, term, analog) -> None:
-        lo_h, hi_h, lo_k, hi_k = self._flags(torch.round(analog[:, 0]), torch.round(analog[:, 1]))
+        """The flags on the board's filtered pot and its hall at the substep's end, for the motor law's next substep."""
+        lo_h, hi_h, lo_k, hi_k = self._flags(torch.round(self.pot_filt), torch.round(analog[:, 1]))
         self.law_flags = torch.stack([lo_h, hi_h, lo_k, hi_k], 1)
         duty = getattr(term, "_duty", None)
         if duty is not None:
@@ -545,6 +551,7 @@ class ContractSampler:
         self.follower[ids] = x + tr["play"][ids] * (2.0 * follower_u - 1.0)
         analog = self._analog(ids, rod_h, rod_k, cam)
         self.prev_analog[ids] = analog
+        self.pot_filt[ids] = analog[:, 0]  # settled: the robot was standing at the reset pose
         self._set_law_flags(term, self.prev_analog)
         # board rings: two frames, oldest in slot 0
         counts = self._quantize(analog, noise=None)
@@ -590,8 +597,10 @@ class ContractSampler:
         self.resets += 1
 
     def _quantize(self, analog: torch.Tensor, noise) -> torch.Tensor:
+        """Counts from ``analog`` (its pot the board's filtered value): a filtered pot under half a count (the dead
+        zone's zeros through the filter) reads 0 without noise."""
         pot = analog[:, 0] if noise is None else analog[:, 0] + noise
-        pot = torch.where(analog[:, 0] <= 0.0, torch.zeros_like(pot), torch.round(pot).clamp(0.0, float(ADC_MAX)))
+        pot = torch.where(analog[:, 0] < 0.5, torch.zeros_like(pot), torch.round(pot).clamp(0.0, float(ADC_MAX)))
         return torch.stack([pot, torch.round(analog[:, 1]), torch.round(analog[:, 2])], 1)
 
     def _frame_values(self, counts, duty, ma, ids) -> torch.Tensor:
@@ -655,12 +664,25 @@ class ContractSampler:
         t_prev = self.t.clone()
         self.t = self.t + dt
         analog = self._analog(slice(None), x["rod_h"], x["rod_k"], x["cam"])
+        # -- the board's pot filter, once per ms on the pot interpolated across the substep
+        n = self.n_ms
+        pot0, pot1 = self.prev_analog[:, 0], analog[:, 0]
+        f = [self.pot_filt]
+        for m in range(1, n + 1):
+            f.append(f[-1] + self.pot_alpha * (pot0 + (m / n) * (pot1 - pot0) - f[-1]))
+        self.pot_filt = f[-1]
         # -- board frames due in (t_prev, t]
         due = self.next_emit <= self.t[:, None] + 1e-12
         if bool(due.any()):
             tau = self.next_emit
-            w = ((tau - t_prev[:, None]) / dt).clamp(0.0, 1.0)[:, None, :]
-            a_tau = self.prev_analog + w * (analog - self.prev_analog)
+            w = ((tau - t_prev[:, None]) / dt).clamp(0.0, 1.0)
+            a_tau = self.prev_analog + w[:, None, :] * (analog - self.prev_analog)
+            fs = torch.stack(f, -1)                                            # (N, 6, n + 1) at the ms points
+            pos = w * n
+            i0 = torch.floor(pos).clamp(0, n - 1).to(torch.long)
+            f0 = torch.gather(fs, 2, i0[..., None]).squeeze(-1)
+            f1 = torch.gather(fs, 2, (i0 + 1)[..., None]).squeeze(-1)
+            a_tau[:, 0] = f0 + (pos - i0) * (f1 - f0)
             r = torch.rand((self.num_envs, len(self.legs), 3), generator=self.gen_dev, device=self.device,
                            dtype=torch.float64)
             noise = torch.randn((self.num_envs, len(self.legs)), generator=self.gen_dev, device=self.device,
