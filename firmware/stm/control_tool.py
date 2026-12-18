@@ -1464,7 +1464,9 @@ def cmd_record_type(
                 "vref_mv": full.get("vref_mv"), "duty": full.get("duty"), "speed_cps": speeds,
             },
         )
-        if seek_run is None and "seek_vref_mv" in record:
+        old = existing.get("scale_stroke") or {}
+        same = all(old.get(k) == record["scale_stroke"].get(k) for k in ("run", "joint", "travel", "high_end"))
+        if seek_run is None and "seek_vref_mv" in record and not same:
             for stale in ("seek_vref_mv", "seek_duty", "seek"):
                 record.pop(stale, None)
             _say(

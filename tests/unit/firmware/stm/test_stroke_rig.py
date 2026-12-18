@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import contextlib
 import gc
+import json
 import os
 import shutil
 import tempfile
@@ -292,6 +293,28 @@ def test_a_stroke_from_the_minus_switch_end_is_at_that_end(tmp_path):
     assert plus["travel"] == pytest.approx(span, abs=2)
 
 
+def test_a_to_count_already_reached_does_not_confirm_a_minus_end(tmp_path):
+    joint, _type, params, span, _vref = PATHS["hall"]
+    with hal(tmp_path) as b:  # 40 mV doesn't move a YH8; count 1 is below where it starts
+        assert stroke(b, joint, 40, 0.5, to_count=1) == 1
+        result = last(b)["result"]
+    minus, plus = result["legs"]
+    assert minus["at_start"] and plus["outcome"] == "to count" and plus["travel"] == 0
+    assert not result["ok"] and result["reason"] == "did not move: neither leg left its start"
+    assert result["low_end"] is None and result["ends"] == 0
+
+
+def test_a_plus_leg_that_moved_then_stuck_confirms_the_minus_end(tmp_path):
+    joint, _type, params, span, vref = PATHS["hall"]
+    with hal(tmp_path, x=0.0) as b:
+        b.rig.boards.jam(1, joint - 1, 0.6)
+        assert stroke(b, joint, vref, 0.5, expect_counts=span) == 1
+        result = last(b)["result"]
+    minus, plus = result["legs"]
+    assert minus["at_start"] and result["reason"] == "+ leg: stuck"
+    assert result["ends"] == 1 and result["low_end"] == minus["end"] and result["low_class"] == "switch"
+
+
 def test_a_stroke_from_a_mechanical_minus_end(tmp_path):
     joint, _type, params, span, vref = PATHS["hall"]
     mech = replace(params, low_end="mechanical", high_end="mechanical")
@@ -568,6 +591,11 @@ def test_a_new_scale_drops_the_old_seek_pair(tmp_path, capsys):
         seek_run = last(b)["run"]
         calipers_kw = dict(stroke_mm=203.2, rod_minus=100.0, rod_plus=calipers(low, low + span, k))
         assert record_type(b, type_name, run=run, mid_run=mid_run, rod_mid=calipers(low, mid_count, k), seek_run=seek_run, **calipers_kw) == 0
+        # The same scale stroke again, a caliper reading corrected: the pair stays.
+        capsys.readouterr()
+        assert record_type(b, type_name, run=run, mid_run=mid_run, rod_mid=calipers(low, mid_count, k) + 0.01, **calipers_kw) == 0
+        assert "drops the old seek pair" not in capsys.readouterr().out
+        assert file_doc(b)["types"][type_name]["seek_vref_mv"] == 400
         # A second scale stroke, recorded without a seek search: the old pair goes.
         run2, mid_run2, low2, mid_count2 = scale_strokes(b, joint, vref, span)
         capsys.readouterr()
@@ -598,8 +626,40 @@ def test_record_type_checks_the_mid_point(tmp_path, capsys):
         assert stroke(b, joint, vref, 0.5, to_count=low + span + 50) == 0
         over = last(b)
         assert over["result"]["reason"].startswith("reached the + end before count")
+        capsys.readouterr()
         assert record_type(b, type_name, mid_run=over["run"], rod_mid=calipers(low, mid_count, k), **calipers_kw) == 1
+        out = capsys.readouterr()
+        assert "isn't a planned --to-count stroke" in out.err and "DISAGREES" not in out.out, "refused as no mid point"
         assert file_doc(b)["types"] == {}
+
+
+def test_a_seek_search_after_a_hal_restart_is_matched_by_its_stroke(tmp_path, capsys):
+    """Run numbers restart with the HAL: a seek search against the new HAL's run 1 isn't one
+    against the recorded scale stroke's run 1, which was a different stroke."""
+    joint, type_name, params, span, vref = PATHS["hall"]
+    k = span / 203.2
+    path = tmp_path / "calibration.json"
+    path.write_text(json.dumps(doc()))
+    (tmp_path / "a").mkdir()
+    (tmp_path / "b").mkdir()
+    with hal(tmp_path / "a", calfile.CalibrationStore(str(path))) as b:
+        run, mid_run, low, mid_count = scale_strokes(b, joint, vref, span)
+        assert record_type(
+            b, type_name, run=run, mid_run=mid_run, stroke_mm=203.2, rod_minus=100.0,
+            rod_plus=calipers(low, low + span, k), rod_mid=calipers(low, mid_count, k),
+        ) == 0
+    longer = replace(YH8, counts_per_stroke=HALL_SPAN + 60)
+    with hal(tmp_path / "b", calfile.CalibrationStore(str(path)), models={joint: longer}) as b:
+        assert stroke(b, joint, vref, 0.5) == 0
+        assert last(b)["run"] == run, "the same run number, a different stroke"
+        assert seek(b, joint, run) == 0
+        seek_run = last(b)["run"]
+        capsys.readouterr()
+        assert record_type(b, type_name, seek_run=seek_run) == 1
+        err = capsys.readouterr().err
+        rec = file_doc(b)["types"][type_name]
+    assert f"not the scale stroke (run {run}, {span} counts" in err
+    assert "seek_vref_mv" not in rec
 
 
 def test_record_type_stops_and_asks_when_the_two_ways_disagree(tmp_path, capsys):
