@@ -22,6 +22,7 @@ from parkour_tasks.crab_hex_forward_task.mdp.crab_hex_clock_reward import (
 )
 from parkour_tasks.crab_hex_forward_task.mdp.duty_actuator import build_duty_actuator
 from parkour_tasks.crab_hex_forward_task.mdp.fault_inject import get_injector
+from parkour_tasks.crab_hex_forward_task.mdp.hip_pin_dr import build_hip_pin_dr
 from parkour_tasks.crab_hex_forward_task.mdp.rod_speed_dr import build_rod_speed_dr
 from parkour_tasks.crab_hex_forward_task.mdp.slop_dr import build_slop_dr
 from parkour_tasks.crab_hex_forward_task.mdp.stress_push import build_stress_push
@@ -214,6 +215,13 @@ class CrabHexDelayedJointPositionAction(DelayedJointPositionAction):
                 raise ValueError("actions.joint_pos carries both rod_speed_dr (KRABBY_DR_ROD_SPEED) and "
                                  "stress_rod_speed_scale (the stress rod-speed knob): refused, pick one")
             self._rod_speed_scale = self._rod_speed_dr.scale
+        # NOTE(P6a2 hip pins, 2026-12-18): per-env, per-leg SLA08 hip pin draws (mdp/hip_pin_dr.py, ``KRABBY_DR_HIP_PINS``),
+        # DEFAULT OFF -- None unless pin_knobs wrote ``actions.joint_pos.hip_pin_dr``. The hip's PHYSICAL rod <-> angle maps
+        # in ``_apply_pitch_linkage`` take its pins and its rod window; the policy's angle -> rod command keeps the nominal
+        # map (the runtime's calibration). Public ``hip_pins``: the true robot, for readers (None while off). Slop cannot
+        # ride along: it refuses every leg geometry but hw_2026_11_24, and the pins every one but hw_2026_11_24_sla08.
+        self._hip_pin_dr = build_hip_pin_dr(cfg, self.num_envs, self.device, getattr(env.cfg, "seed", None),
+                                            linkage=linkage)
         cam_scale = getattr(cfg, "stress_cam_scale", None)
         self._cam_scale = None if cam_scale is None else float(cam_scale)
         self._cam_speed_cap = None
@@ -239,6 +247,12 @@ class CrabHexDelayedJointPositionAction(DelayedJointPositionAction):
         # rod-side joint obs (mdp/slop_dr.py, the ``KRABBY_DR_SLOP_*`` knobs), DEFAULT OFF -- None unless the omni slop
         # knobs wrote ``actions.joint_pos.slop_dr``. Every hook below is ``if slop is not None`` (the untouched path).
         self._slop = build_slop_dr(cfg, self, env, linkage)
+
+    @property
+    def hip_pins(self):
+        """The drawn hip linkage (``crab_hex_linkage.HipPins`` of ``(N, 6)``), or None while the pin draws are off."""
+        dr = getattr(self, "_hip_pin_dr", None)
+        return None if dr is None else dr.pins
 
     @property
     def rod_cmd_filtered(self) -> torch.Tensor:
@@ -299,6 +313,10 @@ class CrabHexDelayedJointPositionAction(DelayedJointPositionAction):
         slop = getattr(self, "_slop", None)
         if slop is not None:
             slop.reset(self, env_ids)
+        # Hip pins (default off): redraw the reset envs' pins and rod windows from their own CPU generator.
+        hip_pin_dr = getattr(self, "_hip_pin_dr", None)
+        if hip_pin_dr is not None:
+            hip_pin_dr.reset(env_ids)
 
     def _cam_raw_bounds(self, env_ids, like: torch.Tensor):
         """``(scale, lo, hi)`` shaped like ``like`` (``(k, n_cam)``) for the cam columns of
@@ -400,6 +418,8 @@ class CrabHexDelayedJointPositionAction(DelayedJointPositionAction):
         # "hip_plate" runs the coupled functions unchanged, "femur" makes them hip-independent.
         knee_mount = getattr(self, "knee_mount", linkage.DEFAULT_KNEE_MOUNT)
         slop = getattr(self, "_slop", None)
+        # NOTE(P6a2 hip pins): the drawn hip linkage (default off: every ``if pin_dr is not None`` below is skipped).
+        pin_dr = getattr(self, "_hip_pin_dr", None)
         theta_h_live = self._asset.data.joint_pos[:, self._pitch_joint_ids]
         theta_k_live = self._asset.data.joint_pos[:, self._knee_joint_ids] * self._knee_sign
         if not torch.isfinite(theta_h_live).all() or not torch.isfinite(theta_k_live).all():
@@ -410,6 +430,9 @@ class CrabHexDelayedJointPositionAction(DelayedJointPositionAction):
         if self._rod_sync_needed.any():
             sync = self._rod_sync_needed
             self._hip_rod_len[sync] = linkage.hip_actuator_length(theta_h_live[sync])
+            if pin_dr is not None:
+                # Hip pins (default off): the physical rod of the live pose, through the drawn linkage.
+                self._hip_rod_len[sync] = linkage.hip_actuator_length(theta_h_live[sync], pins=pin_dr.rows(sync))
             self._knee_rod_len[sync] = linkage.knee_actuator_length(
                 theta_h_live[sync], theta_k_live[sync], mount=knee_mount
             )
@@ -426,6 +449,10 @@ class CrabHexDelayedJointPositionAction(DelayedJointPositionAction):
         lam_h_cmd = linkage.hip_actuator_length(theta_h_cmd).clamp(
             linkage.HIP_LEN_MIN_M, linkage.HIP_LEN_MAX_M
         )
+        if pin_dr is not None:
+            # Hip pins (default off): the command keeps the NOMINAL map (the runtime's calibration); the rod window
+            # narrows to this robot's (450-650 mm cut at the USD stops through its drawn pins).
+            lam_h_cmd = lam_h_cmd.clamp(*pin_dr.window)
         if self._lpf_alpha is not None:
             self._hip_rod_cmd_lpf = linkage.lpf_step(self._hip_rod_cmd_lpf, lam_h_cmd, self._lpf_alpha)
             lam_h_cmd = self._hip_rod_cmd_lpf
@@ -450,6 +477,10 @@ class CrabHexDelayedJointPositionAction(DelayedJointPositionAction):
         theta_h_tgt = linkage.hip_angle_from_length(self._hip_rod_len)
         # Velocity feedforward: rod speed through the (signed-positive) moment arm.
         omega_h_tgt = (dlam_h / dt) / linkage.hip_moment_arm(theta_h_tgt).clamp_min(1e-4)
+        if pin_dr is not None:
+            # Hip pins (default off): the joint target and its lever through the drawn linkage.
+            theta_h_tgt = linkage.hip_angle_from_length(self._hip_rod_len, pins=pin_dr.pins)
+            omega_h_tgt = (dlam_h / dt) / linkage.hip_moment_arm(theta_h_tgt, pins=pin_dr.pins).clamp_min(1e-4)
         self._asset.set_joint_position_target(theta_h_tgt, joint_ids=self._pitch_joint_ids)
         self._asset.set_joint_velocity_target(omega_h_tgt, joint_ids=self._pitch_joint_ids)
 

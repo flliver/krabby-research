@@ -39,7 +39,9 @@ P3a adds (A1 to A4):
   call it (P3a A5, A6).
 
 P2 ships zero-hold: it sends zero duty, proves the stops, and is the template for P3's and P4's
-routines. P3a adds ``commission`` (A6, below).
+routines. P3a adds ``commission`` (A6) and ``stroke`` (A7's strokes and A8's seek search), below.
+A routine may raise ``RoutineLatch`` from ``tick`` to end itself latched (a stroke's distance
+limit).
 """
 
 from __future__ import annotations
@@ -123,6 +125,11 @@ class Routine:
     def result(self) -> Any:
         """What the routine found, as plain JSON types: read once when it ends (any end)."""
         return None
+
+
+class RoutineLatch(Exception):
+    """Raised from a routine's ``tick`` to end it latched with this reason (not "an error in the
+    routine"): a limit the routine itself watches, such as a stroke's distance limit (P3a A7)."""
 
 
 def _positive_seconds(args: Mapping[str, Any], key: str) -> float:
@@ -547,6 +554,469 @@ class Commission(Routine):
         self._result.update(ok=True, reason="saved", record=record)
 
 
+# --- strokes and the seek search (P3a A7, A8) -----------------------------------------------
+
+STROKE_VREF_MAX_MV = COMMISSION_VREF_MAX_MV  # A7: P3a refuses a stroke VREF above 1000 mV
+STALL_S = 0.3  # a count still (STILL_COUNTS) this long is a stall
+DWELL_S = 1.0  # the stall-dwell limit: driven this long at a stall that isn't an end
+FLOOR_S = 0.3  # at zero before each stroke, reading the channel's no-drive current floor
+SWITCH_MARGIN_MA = 150  # an end's current at most the floor plus this is a switch end
+STUCK_FRACTION = 0.9  # a + stall short of this share of the expected span is "stuck"
+DISTANCE_LIMIT = 1.1  # a leg past this share of the expected span latches (A7)
+SEEK_DUTY = 0.5  # A8: fw3's validated speed
+SEEK_VREFS_MV = tuple(range(200, 1000, 100))  # 200..900: a pair needs its lower step by 800 mV
+SEEK_MARGIN_MV = 200  # the seek VREF is the lowest clean step of a clean pair plus this
+CLEAN_TRAVEL = 0.02  # a clean step's travel is within this share of the reference stroke's
+END_CLASSES = ("switch", "mechanical")
+STROKE_TYPES = {"sla08": "pot", "yh8": "hall"}  # COMMISSION_TYPES' feedback
+
+
+def _median(values: Sequence[float]) -> float | None:
+    ordered = sorted(values)
+    if not ordered:
+        return None
+    mid = len(ordered) // 2
+    return float(ordered[mid]) if len(ordered) % 2 else (ordered[mid - 1] + ordered[mid]) / 2.0
+
+
+def type_span_counts(calibration: calfile.Calibration, type_name: str) -> int | None:
+    """The type's expected end-to-end count from its recorded scale (``counts_per_mm`` times
+    the nameplate ``stroke_mm``), or None if it has no scale yet; ``ValueError`` if malformed."""
+    record = calibration.doc.get("types", {}).get(type_name) or {}
+    if "counts_per_mm" not in record and "stroke_mm" not in record:
+        return None
+    scale, stroke = record.get("counts_per_mm"), record.get("stroke_mm")
+    for key, value in (("counts_per_mm", scale), ("stroke_mm", stroke)):
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value <= 0:
+            raise ValueError(f"types[{type_name!r}].{key} must be a number above 0, got {value!r}")
+    return int(round(float(scale) * float(stroke)))
+
+
+class Stroke(Routine):
+    """A7's strokes and A8's seek search, under one registered name (sitting 1's allow-list is
+    ``commission,stroke,zero_hold``). The joint must be commissioned: its record gives the type
+    and the feedback count (the pot for an SLA08, the hall count for a YH8).
+
+    ``mode: "stroke"`` (``vref_mv`` 1..1000, ``duty`` above 0 to 1.0, at most one of ``to_count``
+    and ``minus_only``, optional ``span_counts``): SETs the joint's VREF and waits for the board's
+    STATUS to show it, reads the channel's no-drive current for 0.3 s (its floor), drives - to its
+    end, then + to its end, or + until the count reaches ``to_count``, or (``minus_only``) stops at
+    the - end. At a normal end it LOADs the board's saved config back, which puts the VREF back.
+
+    ``mode: "seek"`` (``ref``: the reference stroke's run, travel, end classes and + end count):
+    from the reference stroke's + end, at duty 0.5, steps the VREF 200, 300, ... mV, one stroke
+    each way per step (- then +), and scores each step clean when both legs reach their far end
+    with the reference's end classes and travel within 2% of the reference's. The seek VREF is the
+    lowest clean step whose next step is also clean, plus 200 mV; with no such pair by 800 mV it
+    proposes nothing (stop and ask). It stops at the first pair, or once none can come.
+
+    Each leg (A7):
+    - **An end** is a position stall, the count still (pot +-3, hall +-1) for 0.3 s, classed by
+      the median current over that 0.3 s: a switch end at most the floor plus 150 mA, a
+      mechanical end above it.
+    - **Not an end:** a + leg that never left its start "did not move"; a + stall short of 90% of
+      the expected span is "stuck". The routine keeps driving it until 1 s at the stall (the
+      stall-dwell limit): if it frees, the leg goes on. A - leg that never left its start (at
+      once at a switch's current, else after 1 s) may be the joint already at its - end: a
+      provisional end (``at_start``), accepted only if the + leg then leaves its start, so a
+      joint that moves neither way (no current, a blown fuse, below its no-load current) is
+      "did not move", never "end to end".
+      The - leg starts wherever the joint is, so only the + leg (from the - end) can be judged
+      short; the expected span is ``span_counts``, else the type's recorded scale times its
+      nameplate stroke, or the seek's reference travel. With none, a + stall after moving is an
+      end.
+    - **Limits:** a leg past 110% of the expected span latches (``RoutineLatch``); the owner's
+      time limit latches. A pot reading 0 (an open wiper; nothing inhibits a - drive then) ends
+      the stroke at once.
+
+    A did-not-move, stuck or pot-0 leg ends a stroke (the routine's planned end, its result saying
+    so); in the seek search it scores the step not clean and the search goes on. The result holds
+    the floor and threshold, each leg's start and end count, travel, outcome, end class and
+    current, speed and its span on the run log's clock (``t0``, ``t1``), and the seek's steps and
+    proposal. Its traces are in the run log (``run_log_reader <dir> stroke``).
+    """
+
+    name = "stroke"
+    max_limit_s = 1800.0  # the seek search's ~16 strokes at duty 0.5
+
+    def __init__(self, args: Mapping[str, Any]) -> None:
+        super().__init__(args)
+        self.mode = args.get("mode", "stroke")
+        common = {"mode", "leg", "joint"}
+        allowed = common | ({"vref_mv", "duty", "to_count", "minus_only", "span_counts"} if self.mode == "stroke" else {"ref"})
+        if self.mode not in ("stroke", "seek"):
+            raise ValueError(f"mode must be 'stroke' or 'seek', got {self.mode!r}")
+        unknown = set(args) - allowed
+        if unknown:
+            raise ValueError(f"unknown argument(s) for mode {self.mode!r}: {sorted(unknown)}")
+        self.leg = _int_arg(args, "leg", ids.LEG_IDS)
+        self.joint = _int_arg(args, "joint", ids.JOINT_IDS)
+        self.key = calfile.joint_key(self.leg, self.joint)
+        self.to_count: int | None = None
+        self.minus_only = False
+        self.span: int | None = None
+        self.ref: dict[str, Any] | None = None
+        if self.mode == "stroke":
+            vref = args.get("vref_mv")
+            if isinstance(vref, bool) or not isinstance(vref, int) or not 1 <= vref <= STROKE_VREF_MAX_MV:
+                raise ValueError(f"vref_mv must be an integer 1..{STROKE_VREF_MAX_MV} (P3a's stroke cap), got {vref!r}")
+            self.vref_mv = vref
+            duty = args.get("duty")
+            if isinstance(duty, bool) or not isinstance(duty, (int, float)) or not math.isfinite(duty) or not 0.0 < duty <= 1.0:
+                raise ValueError(f"duty must be a number above 0 and at most 1.0, got {duty!r}")
+            self.duty = float(duty)
+            if "to_count" in args:
+                self.to_count = _int_arg(args, "to_count", range(-1_000_000, 1_000_001))
+            minus_only = args.get("minus_only", False)
+            if not isinstance(minus_only, bool):
+                raise ValueError(f"minus_only must be true or false, got {minus_only!r}")
+            self.minus_only = minus_only
+            if self.minus_only and self.to_count is not None:
+                raise ValueError("to_count and minus_only exclude each other")
+            if "span_counts" in args:
+                self.span = _int_arg(args, "span_counts", range(1, 1_000_001))
+        else:
+            self.duty = SEEK_DUTY
+            self.ref = self._check_ref(args.get("ref"))
+            self.span = self.ref["travel"]
+        self._result: dict[str, Any] = {"ok": False, "mode": self.mode, "joint": self.key, "reason": "not run"}
+        self._program: Iterator[Grid] | None = None
+        self._now = 0.0
+        self._state: dict[str, Any] = {}
+        self.feedback = "hall"
+        self.tol = STILL_COUNTS["hall"]
+
+    @staticmethod
+    def _check_ref(ref: Any) -> dict[str, Any]:
+        if not isinstance(ref, Mapping):
+            raise ValueError(f"seek: ref must be the reference stroke's summary, got {ref!r}")
+        out = {}
+        for key in ("run", "travel", "high_count"):
+            value = ref.get(key)
+            if isinstance(value, bool) or not isinstance(value, int):
+                raise ValueError(f"seek: ref.{key} must be an integer, got {value!r}")
+            out[key] = value
+        if out["travel"] <= 0:
+            raise ValueError(f"seek: ref.travel must be above 0, got {out['travel']}")
+        for key in ("low_class", "high_class"):
+            if ref.get(key) not in END_CLASSES:
+                raise ValueError(f"seek: ref.{key} must be one of {END_CLASSES}, got {ref.get(key)!r}")
+            out[key] = ref[key]
+        unknown = set(ref) - {"run", "travel", "high_count", "low_class", "high_class"}
+        if unknown:
+            raise ValueError(f"seek: unknown ref key(s) {sorted(unknown)}")
+        return out
+
+    def bind(self, ctx: RoutineContext) -> None:
+        super().bind(ctx)
+        if self.leg not in ctx.boards:
+            raise ValueError(f"board {self.leg} isn't present and fresh (boards {list(ctx.boards)})")
+        record = ctx.calibration.joints.get((self.leg, self.joint))
+        if record is None:
+            raise ValueError(f"joint {self.key} isn't commissioned (commission it first)")
+        self.type = record.record.get("type")
+        if self.type not in STROKE_TYPES:
+            raise ValueError(f"joint {self.key}'s record has type {self.type!r}, not one of {sorted(STROKE_TYPES)}")
+        self.feedback = STROKE_TYPES[self.type]
+        self.tol = STILL_COUNTS[self.feedback]
+        if self.span is None:
+            self.span = type_span_counts(ctx.calibration, self.type)
+        self._program = self._stroke() if self.mode == "stroke" else self._seek()
+
+    def tick(self, now: float, elapsed: float, state: dict[str, Any]) -> Grid | None:
+        self._now, self._state = now, state
+        assert self._program is not None, "bind() first"
+        try:
+            return next(self._program)
+        except StopIteration:
+            return None
+
+    def result(self) -> dict[str, Any]:
+        return self._result
+
+    # -- helpers --
+
+    def _joint_reading(self) -> dict[str, Any]:
+        board = next((b for b in self._state.get("boards", []) if b.get("leg_id") == self.leg), {})
+        joints = board.get("joints") or []
+        return joints[self.joint - 1] if len(joints) >= self.joint else {}
+
+    def _count(self) -> int:
+        value = self._joint_reading().get(self.feedback)
+        if value is None:
+            raise ValueError(f"joint {self.key} has no {self.feedback} reading")
+        return int(value)
+
+    def _current(self) -> float:
+        value = self._joint_reading().get("current_ma")
+        return 0.0 if value is None else float(value)
+
+    def _grid(self, duty: float) -> Grid:
+        rows = [[0.0, 0.0, 0.0] for _ in range(6)]
+        rows[self.leg - 1][self.joint - 1] = duty
+        return rows
+
+    def _ask(self, op: int, page: int = 0, field: int = 0, value: int = 0) -> Iterator[Grid]:
+        handle = self.ctx.config(self.leg, op, page, field, value)
+        while (reply := self.ctx.reply(handle)) is None:
+            yield ZERO_GRID
+        return reply
+
+    def _zero_for(self, seconds: float) -> Iterator[Grid]:
+        t0 = self._now
+        while self._now - t0 < seconds:
+            yield ZERO_GRID
+
+    def _set_vref(self, vref_mv: int) -> Iterator[Grid]:
+        """SET the joint's VREF and wait for the board's STATUS to show it; why not, or None."""
+        reply = yield from self._ask(_SET, self.joint, _field("current_vref_mv"), vref_mv)
+        if not reply.ok or reply.value != vref_mv:
+            return f"SET current_vref_mv {vref_mv} on joint {self.key}: {reply.result_name} (the board has {reply.value})"
+        waited_from = self._now
+        while not self.ctx.vref_ready(self.leg, self.joint):
+            if self._now - waited_from >= VREF_READY_WITHIN_S:
+                return f"the board's STATUS didn't show the DAC code for {vref_mv} mV"
+            yield ZERO_GRID
+        return None
+
+    def _floor(self) -> Iterator[Grid]:
+        """The channel's no-drive current: the highest reading over FLOOR_S at zero."""
+        t0, readings = self._now, []
+        while True:
+            readings.append(self._current())
+            if self._now - t0 >= FLOOR_S:
+                break
+            yield ZERO_GRID
+        return max(readings)
+
+    def _put_back(self) -> Iterator[Grid]:
+        """LOAD the board's saved config back (decision 4): the joint's VREF is the saved one."""
+        reply = yield from self._ask(ids.CONFIG_OP_LOAD)
+        self._result["put_back"] = reply.result_name
+        if not reply.ok:
+            self._result["reason"] = f"{self._result.get('reason')}; LOAD to put the VREF back: {reply.result_name}"
+
+    def _leg(self, sign: int, threshold: float, target: int | None = None) -> Iterator[Grid]:
+        """Drive one way until an end, a not-an-end at the dwell limit, or *target*; the leg's
+        summary. Raises ``RoutineLatch`` past the distance limit."""
+        t0 = self._now
+        start = self._count()
+        samples: list[tuple[float, int, float]] = []
+        anchor_count, anchor_t = start, t0
+        left_start = at_start = False
+        outcome, end_class, end_ma, still = None, None, None, 0.0
+        while True:
+            count, current = self._count(), self._current()
+            samples.append((self._now, count, current))
+            if self.feedback == "pot" and count == 0:
+                outcome = "pot reads 0"
+                break
+            moved = abs(count - start)
+            left_start = left_start or moved > self.tol
+            if self.span is not None and moved > DISTANCE_LIMIT * self.span:
+                raise RoutineLatch(
+                    f"distance limit: joint {self.key} went {moved} counts {'+' if sign > 0 else '-'}, past "
+                    f"{DISTANCE_LIMIT:.0%} of its expected {self.span}"
+                )
+            if target is not None and count >= target:
+                outcome = "to count"
+                break
+            if abs(count - anchor_count) > self.tol:
+                anchor_count, anchor_t = count, self._now
+            still = self._now - anchor_t
+            if still >= STALL_S:
+                window = [i for t, _c, i in samples if t >= self._now - STALL_S]
+                end_ma = _median(window)
+                end_class = "switch" if end_ma <= threshold else "mechanical"
+                if not left_start:
+                    # Never left its start. On the - leg that may be the joint already at its -
+                    # end (at once at a switch's current, after the dwell at a stop's): a
+                    # provisional end, which the stroke accepts only if the + leg then moves. A
+                    # + leg starts at the - end, so there it is "did not move".
+                    if sign < 0 and (end_class == "switch" or still >= DWELL_S):
+                        outcome, at_start = "end", True
+                    elif still >= DWELL_S:
+                        outcome = "did not move"
+                elif sign > 0 and self.span is not None and moved < STUCK_FRACTION * self.span:
+                    if still >= DWELL_S:
+                        outcome = "stuck"
+                else:
+                    outcome = "end"
+                if outcome is not None:
+                    break
+            yield self._grid(sign * self.duty)
+        end = samples[-1][1]
+        leg = {
+            "sign": sign,
+            "duty": sign * self.duty,
+            "outcome": outcome,
+            "start": start,
+            "end": end,
+            "travel": end - start,
+            "left_start": left_start,
+            "end_class": end_class if outcome == "end" else None,
+            "end_ma": None if end_ma is None else round(end_ma, 1),
+            "peak_ma": max((i for _t, _c, i in samples), default=None),
+            "speed_cps": self._speed(samples),
+            "stalled_s": round(still, 3),
+            "t0": round(t0, 6),
+            "t1": round(self._now, 6),
+        }
+        if outcome != "end" and end_ma is not None:
+            leg["stall_class"] = end_class  # the current class where it stalled, for the record
+        if at_start:
+            leg["at_start"] = True  # an end only if the + leg then leaves its start
+        return leg
+
+    @staticmethod
+    def _speed(samples: list[tuple[float, int, float]]) -> float | None:
+        """Counts per second between 10% and 90% of the leg's travel, or None if it barely moved."""
+        if len(samples) < 3:
+            return None
+        start, end = samples[0][1], samples[-1][1]
+        travel = end - start
+        if abs(travel) < 20:
+            return None
+        lo, hi = start + 0.1 * travel, start + 0.9 * travel
+        crossed = lambda level: next((t for t, c, _i in samples if (c - level) * travel >= 0), None)  # noqa: E731
+        t_lo, t_hi = crossed(lo), crossed(hi)
+        if t_lo is None or t_hi is None or t_hi <= t_lo:
+            return None
+        return round(0.8 * abs(travel) / (t_hi - t_lo), 1)
+
+    # -- mode: stroke --
+
+    def _stroke(self) -> Iterator[Grid]:
+        self._result.update(
+            type=self.type, feedback=self.feedback, vref_mv=self.vref_mv, duty=self.duty,
+            to_count=self.to_count, minus_only=self.minus_only, span_counts=self.span, reason="setting the VREF",
+        )
+        why = yield from self._set_vref(self.vref_mv)
+        if why:
+            self._result["reason"] = why
+            return (yield from self._put_back())
+        self._result["reason"] = "reading the floor"
+        floor = yield from self._floor()
+        threshold = floor + SWITCH_MARGIN_MA
+        self._result.update(floor_ma=round(floor, 1), threshold_ma=round(threshold, 1), reason="driving -")
+        legs = []
+        self._result["legs"] = legs
+        minus = yield from self._leg(-1, threshold)
+        legs.append(minus)
+        if minus["outcome"] == "end" and not self.minus_only:
+            yield from self._zero_for(SETTLE_S)
+            self._result["reason"] = "driving +"
+            plus = yield from self._leg(1, threshold, self.to_count)
+            legs.append(plus)
+        yield from self._zero_for(SETTLE_S)
+        self._result["final_count"] = self._count()  # after any coast
+        ends = [leg for leg in legs if leg["outcome"] == "end"]
+        # A provisional - end (at_start) is confirmed only by a + leg that left its start.
+        confirmed = not minus.get("at_start") or (
+            len(legs) > 1 and legs[1]["left_start"] and abs(legs[1]["travel"]) > self.tol
+        )
+        if minus["outcome"] != "end":
+            self._result.update(reason=f"- leg: {minus['outcome']}")
+        elif self.minus_only and minus.get("at_start"):
+            self._result.update(
+                reason=f"- leg didn't leave its start ({minus['end_ma']} mA): already at the - end, or not driving"
+            )
+        elif self.minus_only:
+            self._result.update(ok=True, reason="at the - end", low_end=minus["end"], low_class=minus["end_class"])
+        else:
+            plus = legs[1]
+            self._result.update(low_end=minus["end"], low_class=minus["end_class"])
+            if not confirmed:
+                why = "+ leg: pot reads 0" if plus["outcome"] == "pot reads 0" else "did not move: neither leg left its start"
+                self._result.update(reason=why, low_end=None, low_class=None)
+            elif plus["outcome"] == "end":
+                self._result.update(
+                    ok=True, reason="end to end", high_end=plus["end"], high_class=plus["end_class"],
+                    travel=plus["end"] - minus["end"],
+                )
+                if self.to_count is not None:
+                    self._result["reason"] = f"reached the + end before count {self.to_count}"
+            elif plus["outcome"] == "to count":
+                self._result.update(ok=True, reason=f"at count {self.to_count}")
+            else:
+                self._result.update(reason=f"+ leg: {plus['outcome']}")
+        if not confirmed:
+            ends = []  # a + leg that ends without travel past the tolerance isn't an end either
+        self._result["ends"] = len(ends)
+        yield from self._put_back()
+
+    # -- mode: seek --
+
+    def _seek(self) -> Iterator[Grid]:
+        ref = self.ref
+        assert ref is not None
+        self._result.update(type=self.type, feedback=self.feedback, duty=self.duty, ref=ref, steps=[], reason="checking the start")
+        start = self._count()
+        near = max(self.tol, int(CLEAN_TRAVEL * ref["travel"]))
+        if abs(start - ref["high_count"]) > near:
+            self._result["reason"] = (
+                f"the joint is at count {start}, not at the reference stroke's + end ({ref['high_count']} +-{near}): "
+                "stroke it to its + end first (a board reboot also moves the hall count's zero)"
+            )
+            return
+        steps = self._result["steps"]
+        for vref in SEEK_VREFS_MV:
+            self._result["reason"] = f"step {vref} mV"
+            why = yield from self._set_vref(vref)
+            if why:
+                self._result["reason"] = why
+                return (yield from self._put_back())
+            floor = yield from self._floor()
+            threshold = floor + SWITCH_MARGIN_MA
+            minus = yield from self._leg(-1, threshold)
+            yield from self._zero_for(SETTLE_S)
+            plus = yield from self._leg(1, threshold)
+            yield from self._zero_for(SETTLE_S)
+            why_not = self._unclean(minus, plus)
+            steps.append({
+                "vref_mv": vref, "floor_ma": round(floor, 1), "threshold_ma": round(threshold, 1),
+                "clean": why_not is None, "why_not": why_not,
+                "legs": [minus, plus],
+            })
+            proposal = self._proposal(steps)
+            if proposal is not None:
+                self._result.update(ok=True, seek_vref_mv=proposal, reason=f"seek VREF {proposal} mV")
+                break
+            if vref >= SEEK_VREFS_MV[-2] and why_not is not None:
+                break  # no pair can still come by 800 mV
+        if not self._result["ok"]:
+            self._result.update(
+                seek_vref_mv=None,
+                reason=f"no two clean steps by {SEEK_VREFS_MV[-2]} mV: stop and ask (the seek VREF would pass {STROKE_VREF_MAX_MV} mV)",
+            )
+        yield from self._put_back()
+
+    def _unclean(self, minus: dict[str, Any], plus: dict[str, Any]) -> str | None:
+        ref = self.ref
+        assert ref is not None
+        for leg, want in ((minus, ref["low_class"]), (plus, ref["high_class"])):
+            side = "-" if leg["sign"] < 0 else "+"
+            if leg.get("at_start"):
+                return f"{side} leg: did not move"
+            if leg["outcome"] != "end":
+                return f"{side} leg: {leg['outcome']}"
+            if leg["end_class"] != want:
+                return f"{side} end {leg['end_class']}, the reference's is {want}"
+            off = abs(abs(leg["travel"]) - ref["travel"]) / ref["travel"]
+            if off > CLEAN_TRAVEL:
+                return f"{side} travel {abs(leg['travel'])}, {off:.1%} off the reference's {ref['travel']}"
+        return None
+
+    @staticmethod
+    def _proposal(steps: list[dict[str, Any]]) -> int | None:
+        """The lowest clean step whose next step is also clean, plus 200 mV, if at most 1000."""
+        clean = {s["vref_mv"] for s in steps if s["clean"]}
+        for vref in SEEK_VREFS_MV:
+            if vref in clean and vref + 100 in clean and vref + SEEK_MARGIN_MV <= STROKE_VREF_MAX_MV:
+                return vref + SEEK_MARGIN_MV
+        return None
+
+
 # Every routine the bus owner knows, by name. Starting one also needs its name on the
 # allow-list (``KRABBY_ALLOWED_ROUTINES``), which is empty by default.
-REGISTRY: dict[str, type[Routine]] = {ZeroHold.name: ZeroHold, Commission.name: Commission}
+REGISTRY: dict[str, type[Routine]] = {ZeroHold.name: ZeroHold, Commission.name: Commission, Stroke.name: Stroke}

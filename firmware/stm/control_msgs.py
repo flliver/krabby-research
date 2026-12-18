@@ -11,7 +11,12 @@ JSON object a line on the control socket (the tool):
   message, sent to this commander only), and the calibration file's two (P3a A6):
   ``calibration`` (its ack's ``data`` holds the file as loaded) and ``calibration_void`` (with
   ``leg`` and ``joint``: remove that joint's record, written through the file's propose and
-  confirm; acked once the write is done). ``sent_ms`` is the sender's own clock in ms; any epoch
+  confirm; acked once the write is done), and P3a's record and strokes' two (A8):
+  ``calibration_record`` (with ``section`` ``types`` or ``units``, ``key`` and ``record``: write that
+  record, replacing any there, through the same propose and confirm; the tool sends it only after
+  the operator's yes) and ``routine_results`` (with ``runs``, a list of run numbers: its ack's
+  ``data.results`` holds how each of those routines ended, from the bus owner's last 64).
+  ``sent_ms`` is the sender's own clock in ms; any epoch
   will do, since only differences count. ``release`` and ``routine_start`` are refused without a
   usable ``sent_ms``; when it is stale by main's freshness rule (more than 250 ms past the
   running minimum of arrival minus send time); and with "no baseline yet" until the connection's
@@ -54,7 +59,12 @@ STATE_PERIOD_S = 0.1  # the state message's 10 Hz
 HEARTBEAT_PERIOD_S = 0.1  # the tool's heartbeat: five in each window
 MAX_LINE_BYTES = 64 * 1024  # one socket line
 
-COMMANDS = ("stop", "release", "routine_start", "routine_stop", "state", "calibration", "calibration_void")
+COMMANDS = (
+    "stop", "release", "routine_start", "routine_stop", "state", "calibration", "calibration_void",
+    "calibration_record", "routine_results",
+)
+RECORD_SECTIONS = ("types", "units")
+MAX_RESULT_RUNS = 4  # a seek search's result is about 5 KB: four fit one socket line  # calibration_record writes these; joints are commissioning's
 NEEDS_SEND_TIME = ("release", "routine_start")
 
 
@@ -89,6 +99,19 @@ def check_cmd(msg: dict[str, Any]) -> str | None:
             value = msg.get(key)
             if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= top:
                 return f"malformed: calibration_void's {key} must be an integer 1..{top}"
+    if name == "calibration_record":
+        if msg.get("section") not in RECORD_SECTIONS:
+            return f"malformed: calibration_record's section must be one of {list(RECORD_SECTIONS)}"
+        if not isinstance(msg.get("key"), str) or not msg["key"]:
+            return "malformed: calibration_record's key must be a non-empty string"
+        if not isinstance(msg.get("record"), dict):
+            return "malformed: calibration_record's record must be an object"
+    if name == "routine_results":
+        runs = msg.get("runs")
+        if not isinstance(runs, list) or not runs or len(runs) > MAX_RESULT_RUNS or any(
+            isinstance(r, bool) or not isinstance(r, int) for r in runs
+        ):
+            return f"malformed: routine_results' runs must be a list of 1 to {MAX_RESULT_RUNS} run numbers"
     return None
 
 

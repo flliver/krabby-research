@@ -1,0 +1,511 @@
+{
+ "schema": "sn3-gates-v0",
+ "eval_dir": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/sn3_real/eval_v2",
+ "n_draw": 144,
+ "n_nominal": 16,
+ "n_fit_plant": 16,
+ "n_non_nominal": 128,
+ "n_box": 112,
+ "statistics": {},
+ "gates": {
+  "G1_level": {
+   "pass": true,
+   "roll": {
+    "n_control_tilted": 83,
+    "share_beating": 0.9879518072289156,
+    "pass": true,
+    "student_abs_median": 0.3586808294057846,
+    "control_abs_median": 1.2505101561546326,
+    "student_abs_p90": 0.8974745690822601,
+    "control_abs_p90": 2.2749576330184937,
+    "nominal_student": [
+     -0.01562829129397869,
+     0.12223906815052032,
+     0.16892914474010468,
+     0.07891682535409927,
+     0.09710124880075455,
+     0.021292978897690773,
+     0.040137745440006256,
+     0.10479559004306793,
+     0.035800300538539886,
+     0.09403176605701447,
+     0.1202140673995018,
+     0.0730876699090004,
+     0.07050558179616928,
+     0.051425859332084656,
+     -0.11554986238479614,
+     0.1410871297121048
+    ],
+    "nominal_control": [
+     -1.5403146743774414,
+     -1.4684919118881226,
+     -1.5067232847213745,
+     -1.4228049516677856,
+     -1.5593616962432861,
+     -1.5971733331680298,
+     -1.5690988302230835,
+     -1.499084711074829,
+     -1.6713920831680298,
+     -1.548309326171875,
+     -1.5264335870742798,
+     -1.5253467559814453,
+     -1.3880982398986816,
+     -1.4623242616653442,
+     -1.5664434432983398,
+     -1.490405797958374
+    ],
+    "teacher_share_beating": 0.927710843373494,
+    "teacher_abs_median": 0.22732917964458466
+   },
+   "pitch": {
+    "n_control_tilted": 127,
+    "share_beating": 1.0,
+    "pass": true,
+    "student_abs_median": 0.2087400108575821,
+    "control_abs_median": 4.578059911727905,
+    "student_abs_p90": 1.2723822355270384,
+    "control_abs_p90": 7.046074867248535,
+    "nominal_student": [
+     -0.00964340753853321,
+     -0.05113543942570686,
+     -0.34626051783561707,
+     -0.2397901713848114,
+     -0.7369216680526733,
+     -0.8921554684638977,
+     -0.3691064119338989,
+     -0.31697267293930054,
+     -0.6088004112243652,
+     -0.1943817138671875,
+     -0.42930442094802856,
+     -0.8231347799301147,
+     -0.40603041648864746,
+     -0.16278116405010223,
+     -0.022056594491004944,
+     -0.05693262815475464
+    ],
+    "nominal_control": [
+     4.165143966674805,
+     4.585907936096191,
+     4.102198123931885,
+     4.278687000274658,
+     4.065164566040039,
+     4.487146377563477,
+     4.157085418701172,
+     4.667098522186279,
+     4.398982524871826,
+     4.4781813621521,
+     4.575636386871338,
+     4.518931865692139,
+     4.420260906219482,
+     4.249659538269043,
+     4.4976487159729,
+     4.568796634674072
+    ],
+    "teacher_share_beating": 0.9606299212598425,
+    "teacher_abs_median": 0.11628847941756248
+   },
+   "rule": "non-nominal draws (box + fitted plant), |control| > 1.0 deg: share(|s| <= |c| - 0.5) >= 0.75; true tilt, mean over the hold's last 1 s"
+  },
+  "G2_belly": {
+   "n_runlike": 32,
+   "share_within_1in_runlike": 0.9375,
+   "pass": true,
+   "control_share_runlike": 1.0,
+   "box_spread_share_student": 0.6875,
+   "box_spread_share_control": 0.3482142857142857,
+   "err_median_in_runlike": 0.3524510214823522,
+   "student_rise_N_median_in": 3.749268721924828,
+   "hold_end_share_within_1in_runlike": 0.9375,
+   "rule": "run-like = nominal + fitted-plant draws: share(|rise - command| <= 1 in) >= 0.9"
+  },
+  "G3_loaded": {
+   "share_unloaded_ge_0p5s": 0.05555555555555555,
+   "pass": false,
+   "control_share": 0.0625,
+   "student_max_s_p99": 62.813620834350566
+  },
+  "G4_falls": {
+   "n_falls": 0,
+   "pass": true,
+   "control_falls": 4,
+   "student_tilt_max_deg": 7.288303852081299
+  },
+  "G5_runlike": {
+   "n_nominal": 16,
+   "policy_stops": 1,
+   "policy_stop_causes": {
+    "imu_change_gt4deg": 1,
+    "saturation_gt1s": 0,
+    "nan": 0
+   },
+   "plant_stops_student": 0,
+   "plant_stops_control": 0,
+   "pass": false,
+   "pauses_per_run_student": 1.75,
+   "pauses_per_run_control": 0.1875,
+   "pauses_by_joint_student": {
+    "FLHL": 0,
+    "FRHL": 0,
+    "MLHL": 1,
+    "MRHL": 14,
+    "RLHL": 0,
+    "RRHL": 12,
+    "FLKL": 0,
+    "FRKL": 0,
+    "MLKL": 0,
+    "MRKL": 0,
+    "RLKL": 1,
+    "RRKL": 0
+   },
+   "pauses_by_joint_control": {
+    "FLHL": 0,
+    "FRHL": 0,
+    "MLHL": 1,
+    "MRHL": 0,
+    "RLHL": 0,
+    "RRHL": 0,
+    "FLKL": 0,
+    "FRKL": 0,
+    "MLKL": 1,
+    "MRKL": 0,
+    "RLKL": 1,
+    "RRKL": 0
+   },
+   "far_hip_share_student": 0.9285714285714286,
+   "far_hip_share_student_denominator": "all pauses (0 of 0 reads 0.0 = n/a)",
+   "clamps_per_run_student": 112.0625,
+   "clamps_per_run_control": 0.0,
+   "joints_paused_at_T_end_student": 0,
+   "joints_paused_at_T_end_control": 0,
+   "paused_at_T_end_rule": "a joint still paused at T_end is NOT a plant stop (the stop flag needs 10 s of pause inside step N); it is counted here",
+   "all_draws_policy_stops": 36,
+   "all_draws_plant_stops_student": 0,
+   "all_draws_plant_stops_control": 0,
+   "all_draws_pauses_per_run_student": 1.9305555555555556,
+   "all_draws_pauses_per_run_control": 0.4236111111111111
+  },
+  "G6_onset_crouch": {
+   "n": 0,
+   "pass": true
+  }
+ },
+ "pass_all": false,
+ "n0_band": {
+  "what": "a_stand - q18(h_start) per joint over the first 1 s of N0 (motors off, h_lim held at h_start), net envs",
+  "joints": [
+   "FLHL",
+   "FRHL",
+   "MLHL",
+   "MRHL",
+   "RLHL",
+   "RRHL",
+   "FLKL",
+   "FRKL",
+   "MLKL",
+   "MRKL",
+   "RLKL",
+   "RRKL"
+  ],
+  "lo": [
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "hi": [
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ]
+ },
+ "lab_hip_min_teacher_envs": -1.0,
+ "lab_hip_min_all_envs": -1.0,
+ "fyi_before_export": {
+  "below_0p70": {
+   "what": "the teacher's per-leg height h_lim + w f_leg + I_cl below q's 0.70 m floor (QMap clamps it there): step-N ticks per env x leg (FL..RR), the active-tick count, the per-leg minimum h_leg (m); computed for every env whoever executes (host train-check item 1)",
+   "teacher_runlike": {
+    "n_envs": 32,
+    "tick_share_per_leg": {
+     "FL": 0.13270463510848127,
+     "FR": 0.0,
+     "ML": 0.0,
+     "MR": 0.0,
+     "RL": 0.0,
+     "RR": 0.0
+    },
+    "env_share_any_per_leg": {
+     "FL": 0.8125,
+     "FR": 0.0,
+     "ML": 0.0,
+     "MR": 0.0,
+     "RL": 0.0,
+     "RR": 0.0
+    },
+    "extreme_m_per_leg": {
+     "FL": 0.668135404586792,
+     "FR": 0.7167351245880127,
+     "ML": 0.7151604890823364,
+     "MR": 0.732143759727478,
+     "RL": 0.7237792015075684,
+     "RR": 0.732143759727478
+    }
+   },
+   "teacher_box": {
+    "n_envs": 112,
+    "tick_share_per_leg": {
+     "FL": 0.2109132854325162,
+     "FR": 0.00507185122569738,
+     "ML": 0.014678430543815159,
+     "MR": 0.0,
+     "RL": 0.0023598196675119754,
+     "RR": 0.0
+    },
+    "env_share_any_per_leg": {
+     "FL": 0.8125,
+     "FR": 0.044642857142857144,
+     "ML": 0.16964285714285715,
+     "MR": 0.0,
+     "RL": 0.03571428571428571,
+     "RR": 0.0
+    },
+    "extreme_m_per_leg": {
+     "FL": 0.627805233001709,
+     "FR": 0.6790769100189209,
+     "ML": 0.660557210445404,
+     "MR": 0.730661153793335,
+     "RL": 0.6680245399475098,
+     "RR": 0.730661153793335
+    }
+   },
+   "all_envs": {
+    "n_envs": 432,
+    "tick_share_per_leg": {
+     "FL": 0.2737348418438162,
+     "FR": 0.008590382789100738,
+     "ML": 0.02021239681496092,
+     "MR": 0.0,
+     "RL": 0.0040018445467163415,
+     "RR": 0.0
+    },
+    "env_share_any_per_leg": {
+     "FL": 0.8425925925925926,
+     "FR": 0.0625,
+     "ML": 0.1527777777777778,
+     "MR": 0.0,
+     "RL": 0.037037037037037035,
+     "RR": 0.0
+    },
+    "extreme_m_per_leg": {
+     "FL": 0.627805233001709,
+     "FR": 0.6710949540138245,
+     "ML": 0.6594557166099548,
+     "MR": 0.730661153793335,
+     "RL": 0.6680244207382202,
+     "RR": 0.7199182510375977
+    }
+   }
+  },
+  "above_0p90": {
+   "what": "the same height above q's 0.90 m top (QMap clamps it there too): step-N ticks per env x leg and the per-leg maximum h_leg (m) (host STEP4 check item 13)",
+   "teacher_runlike": {
+    "n_envs": 32,
+    "tick_share_per_leg": {
+     "FL": 0.0,
+     "FR": 0.0,
+     "ML": 0.0,
+     "MR": 0.04003328402366864,
+     "RL": 0.00909146942800789,
+     "RR": 0.011341222879684419
+    },
+    "env_share_any_per_leg": {
+     "FL": 0.0,
+     "FR": 0.0,
+     "ML": 0.0,
+     "MR": 0.15625,
+     "RL": 0.03125,
+     "RR": 0.09375
+    },
+    "extreme_m_per_leg": {
+     "FL": 0.8378713726997375,
+     "FR": 0.8944925665855408,
+     "ML": 0.8499959111213684,
+     "MR": 0.9469408988952637,
+     "RL": 0.9042182564735413,
+     "RR": 0.9175097942352295
+    }
+   },
+   "teacher_box": {
+    "n_envs": 112,
+    "tick_share_per_leg": {
+     "FL": 0.0,
+     "FR": 0.0031258805297266837,
+     "ML": 0.0,
+     "MR": 0.07856086221470837,
+     "RL": 0.004737249929557622,
+     "RR": 0.011640602986756832
+    },
+    "env_share_any_per_leg": {
+     "FL": 0.0,
+     "FR": 0.017857142857142856,
+     "ML": 0.0,
+     "MR": 0.38392857142857145,
+     "RL": 0.026785714285714284,
+     "RR": 0.11607142857142858
+    },
+    "extreme_m_per_leg": {
+     "FL": 0.8419101238250732,
+     "FR": 0.9270984530448914,
+     "ML": 0.8992866277694702,
+     "MR": 0.9563356637954712,
+     "RL": 0.9187058210372925,
+     "RR": 0.9215572476387024
+    }
+   },
+   "all_envs": {
+    "n_envs": 432,
+    "tick_share_per_leg": {
+     "FL": 0.0,
+     "FR": 0.005755077069179633,
+     "ML": 0.00572311710132223,
+     "MR": 0.13854874351669225,
+     "RL": 0.015032599167214552,
+     "RR": 0.037813207685002556
+    },
+    "env_share_any_per_leg": {
+     "FL": 0.0,
+     "FR": 0.018518518518518517,
+     "ML": 0.018518518518518517,
+     "MR": 0.36342592592592593,
+     "RL": 0.04861111111111111,
+     "RR": 0.1388888888888889
+    },
+    "extreme_m_per_leg": {
+     "FL": 0.8477057814598083,
+     "FR": 0.9270984530448914,
+     "ML": 0.9168060421943665,
+     "MR": 0.9563356637954712,
+     "RL": 0.9208832383155823,
+     "RR": 0.925467848777771
+    }
+   }
+  },
+  "hip_headroom": {
+   "what": "hip out counts at J0 per env x leg (FL..RR), headroom = (755 - L) - out, and step-N ticks with the hip goal on the rising cap (host train-check item 2)",
+   "cap": [
+    605.0,
+    605.0,
+    605.0,
+    605.0,
+    605.0,
+    605.0
+   ],
+   "net_runlike": {
+    "n_envs": 32,
+    "headroom_counts_median_per_leg": {
+     "FL": 154.06405639648438,
+     "FR": 56.48828125,
+     "ML": 56.542388916015625,
+     "MR": 2.81097412109375,
+     "RL": 55.419036865234375,
+     "RR": 2.3966064453125
+    },
+    "headroom_counts_min_per_leg": {
+     "FL": 112.14569091796875,
+     "FR": 35.48028564453125,
+     "ML": 35.94415283203125,
+     "MR": -2.96441650390625,
+     "RL": 13.97589111328125,
+     "RR": -2.8570556640625
+    },
+    "cap_tick_share_per_leg": {
+     "FL": 0.0,
+     "FR": 0.0004930966469428008,
+     "ML": 0.0,
+     "MR": 0.268090483234714,
+     "RL": 0.0015101084812623273,
+     "RR": 0.15631163708086784
+    },
+    "clamps_mean": 80.25
+   },
+   "teacher_runlike": {
+    "n_envs": 32,
+    "headroom_counts_median_per_leg": {
+     "FL": 156.72528076171875,
+     "FR": 56.031219482421875,
+     "ML": 60.12384033203125,
+     "MR": 3.62445068359375,
+     "RL": 55.371337890625,
+     "RR": 5.43585205078125
+    },
+    "headroom_counts_min_per_leg": {
+     "FL": 48.900146484375,
+     "FR": -1.53643798828125,
+     "ML": 38.86187744140625,
+     "MR": -2.9752197265625,
+     "RL": 0.19989013671875,
+     "RR": -0.840576171875
+    },
+    "cap_tick_share_per_leg": {
+     "FL": 0.0,
+     "FR": 0.021757889546351085,
+     "ML": 0.0,
+     "MR": 0.2803562623274162,
+     "RL": 0.024870562130177513,
+     "RR": 0.15310650887573965
+    },
+    "clamps_mean": 106.0
+   },
+   "res0_runlike": {
+    "n_envs": 32,
+    "headroom_counts_median_per_leg": {
+     "FL": 56.5079345703125,
+     "FR": 57.346466064453125,
+     "ML": 57.0435791015625,
+     "MR": 55.853729248046875,
+     "RL": 56.8779296875,
+     "RR": 54.473419189453125
+    },
+    "headroom_counts_min_per_leg": {
+     "FL": 34.16033935546875,
+     "FR": 35.565185546875,
+     "ML": 38.55609130859375,
+     "MR": 30.24932861328125,
+     "RL": 36.3946533203125,
+     "RR": 35.010986328125
+    },
+    "cap_tick_share_per_leg": {
+     "FL": 0.0,
+     "FR": 0.0,
+     "ML": 0.0,
+     "MR": 0.0,
+     "RL": 0.0,
+     "RR": 0.0
+    },
+    "clamps_mean": 0.0
+   }
+  }
+ },
+ "plant_stops_by_executor_scope": "all draws; G5 scores nominal only",
+ "plant_stops_by_executor": {
+  "net": 0,
+  "res0": 0,
+  "teacher": 0
+ }
+}

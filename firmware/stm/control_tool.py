@@ -9,6 +9,12 @@
     python -m firmware.stm.control_tool [--host ALIAS | --local] commission LEG JOINT --type sla08|yh8 [--vref MV]
     python -m firmware.stm.control_tool [--host ALIAS] cal show
     python -m firmware.stm.control_tool [--host ALIAS] cal void LEG JOINT
+    python -m firmware.stm.control_tool [--host ALIAS | --local] stroke LEG JOINT --vref MV --duty D
+        [--to-count C | --minus-only] [--expect-counts N] [--limit S]
+    python -m firmware.stm.control_tool [--host ALIAS | --local] stroke LEG JOINT --seek --ref-run N [--limit S]
+    python -m firmware.stm.control_tool [--host ALIAS] record type sla08|yh8 [--run N --mid-run M
+        --stroke-mm MM --rod-minus MM --rod-plus MM --rod-mid MM] [--seek-run K]
+    python -m firmware.stm.control_tool [--host ALIAS] record unit LABEL --run N --rod-minus MM --rod-plus MM
     python -m firmware.stm.control_tool relay [--socket PATH]      (what ssh runs; not typed by hand)
 
 Standard library and ``firmware.stm.control_msgs`` only, so it runs from a checkout on any Python
@@ -53,6 +59,17 @@ config, reads it back and writes the joint's record. It refuses to ask when a pu
 count still, and stops when + extends but the count falls. ``cal show`` prints the calibration
 file as the HAL loaded it; ``cal void`` removes one joint's record, after a confirm, so the
 joint gets zero until it is commissioned again.
+
+``stroke`` (P3a A7) runs the ``stroke`` routine: - to its end, then + to its end, or + to
+``--to-count``, or (``--minus-only``) stop at the - end, so the rod can be callipered there. It
+prints the floor and the switch threshold it used, each leg's counts, end class and current, and
+the run log's span (``run_log_reader <dir> stroke --run N`` reads the traces). A VREF above
+1000 mV is refused. For an SLA08, once the type is recorded, it also prints sitting 2's unit
+check. ``stroke --seek --ref-run N`` runs A8's seek search against the scale stroke N, from its
++ end. ``record type`` writes a type's scale (refused unless its two ways agree within 2%) and
+seek pair; ``record unit`` an SLA08's pot ends under its label (refused if it fails sitting 2's
+check). Both read the strokes by run number from the HAL (``routine_results``: its last 64
+routine ends) and write nothing without the operator's yes.
 
 Exit codes: 0 success; 1 a refusal, a lost link, or a routine that ended other than by its
 planned end; 2 a usage error.
@@ -825,39 +842,46 @@ class CommissionWatch(RoutineWatch):
 
 def run_commission_phase(link: Link, args: dict[str, Any], limit_s: float) -> tuple[int | None, dict[str, Any] | None]:
     """Start one commission phase and stay with it until it ends: ``(None, last_routine)`` at its
-    planned end; ``(exit code, None)`` otherwise, after saying why. Ctrl-C sends routine_stop, as
+    planned end; ``(exit code, ...)`` otherwise, after saying why. Ctrl-C sends routine_stop, as
     ``run`` does."""
-    phase = args["phase"]
-    watch = CommissionWatch()
+    return run_routine(link, "commission", args, limit_s, f"commission {args['phase']}")
+
+
+def run_routine(
+    link: Link, routine: str, args: dict[str, Any], limit_s: float, label: str, watch: CommissionWatch | None = None
+) -> tuple[int | None, dict[str, Any] | None]:
+    """Start *routine* and stay with it until it ends: ``(None, last_routine)`` at its planned
+    end; ``(1, last_routine or None)`` otherwise, after saying why. Ctrl-C sends routine_stop."""
+    watch = watch or CommissionWatch()
     link.watch(watch.feed)
     started = False
     try:
-        ack = link.timed("routine_start", routine="commission", args=args, limit_s=limit_s)
+        ack = link.timed("routine_start", routine=routine, args=args, limit_s=limit_s)
         if ack is None or not ack.get("ok"):
-            return report_ack(f"commission {phase}", ack), None
+            return report_ack(label, ack), None
         started = True
         if not _follow(link, watch, limit_s, ack["_rx"]):
             return 1, None
     except KeyboardInterrupt:
         signal.signal(signal.SIGINT, signal.SIG_IGN)
         if not started:
-            _say("commission: Ctrl-C before routine_start was answered: nothing more is sent", err=True)
+            _say(f"{label}: Ctrl-C before routine_start was answered: nothing more is sent", err=True)
             return 1, None
         if watch.end is None:
             ack = link.request("routine_stop", timeout=CTRL_C_ACK_S)
             link.wait_for(lambda: watch.end is not None, CTRL_C_ACK_S)
-            _say(f"commission: Ctrl-C: routine_stop {'accepted' if ack and ack.get('ok') else 'not accepted'}", err=True)
-        return 1, None
+            _say(f"{label}: Ctrl-C: routine_stop {'accepted' if ack and ack.get('ok') else 'not accepted'}", err=True)
+        return 1, watch.last_routine()
     finally:
         link.watch(None)
     last = watch.last_routine()
     if last is None:
-        _say(f"commission {phase}: it ended ({_end_reason((watch.end or {}).get('core') or {})}), "
+        _say(f"{label}: it ended ({_end_reason((watch.end or {}).get('core') or {})}), "
              "but the state doesn't say how: status or the run log does", err=True)
         return 1, None
     if not last.get("planned"):
-        _say(f"commission {phase} ended: {last.get('reason')}", err=True)
-        return 1, None
+        _say(f"{label} ended: {last.get('reason')}", err=True)
+        return 1, last
     return None, last
 
 
@@ -1018,6 +1042,541 @@ def cmd_cal_void(link: Link, leg: int, joint: int, ask: Ask = input) -> int:
     return code
 
 
+# --- strokes, the seek search and record (P3a A7, A8) -----------------------------------------
+
+STROKE_VREF_MAX_MV = 1000  # routines.STROKE_VREF_MAX_MV: P3a's stroke cap
+STROKE_LIMIT_S = 120.0  # a stroke's default time limit (--limit)
+SEEK_LIMIT_S = 900.0  # the seek search's (about 16 strokes at duty 0.5)
+STROKE_MAX_LIMIT_S = 1800.0  # routines.Stroke.max_limit_s
+SEEK_DUTY = 0.5  # routines.SEEK_DUTY
+SCALE_AGREE = 0.02  # A8: the scale's two ways agree within 2%
+UNIT_SPAN = 0.02  # sitting 2: a unit's end-to-end count within 2% of the type's
+UNIT_SPEED = 0.20  # sitting 2: a unit's speed within 20% of the first unit's
+CONFIRMED_WAIT_S = 1.5  # after a stroke ended other than by plan: wait this long for confirmed-off
+_LABEL_CHARS = set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-")
+_YES = {"y": True, "yes": True, "n": False, "no": False}
+
+
+def _side(sign: Any) -> str:
+    return "-" if (sign or 0) < 0 else "+"
+
+
+def leg_line(leg: Mapping[str, Any]) -> str:
+    """One stroke leg: its counts, outcome, end class and current, speed and run-log span."""
+    outcome = leg.get("outcome")
+    if outcome == "end":
+        what = f"end {leg.get('end_class')} at {_fmt(leg.get('end_ma'))} mA"
+        if leg.get("at_start"):
+            what += " (it never left its start: an end only if the + leg then moved)"
+    elif leg.get("stall_class"):
+        what = f"{outcome.upper()} (stalled at {_fmt(leg.get('end_ma'))} mA, {leg.get('stall_class')} current)"
+    else:
+        what = str(outcome).upper()
+    return (
+        f"{_side(leg.get('sign'))} leg at duty {leg.get('duty'):+.2f}: {_fmt(leg.get('start'))} -> {_fmt(leg.get('end'))} "
+        f"({leg.get('travel', 0):+d}), {what}, peak {_fmt(leg.get('peak_ma'))} mA, "
+        f"speed {_fmt(leg.get('speed_cps'))} counts/s, t {leg.get('t0')} to {leg.get('t1')}"
+    )
+
+
+def stroke_lines(last: Mapping[str, Any], log_dir: Any = None) -> list[str]:
+    """What a stroke found, from its ``last_routine``."""
+    result = last.get("result") or {}
+    lines = [
+        f"stroke {result.get('joint')} ({result.get('type')}, {result.get('feedback')}) at {_fmt(result.get('vref_mv'))} mV, "
+        f"duty {_fmt(result.get('duty'))}: run {last.get('run')}",
+        f"floor {_fmt(result.get('floor_ma'))} mA, switch threshold {_fmt(result.get('threshold_ma'))} mA "
+        "(an end at or under it is a switch end, over it a mechanical end)",
+    ]
+    if result.get("span_counts") is not None:
+        lines.append(f"expected span {result['span_counts']} counts (stuck under 90%, latched past 110%)")
+    lines += [leg_line(leg) for leg in result.get("legs") or []]
+    if result.get("travel") is not None:
+        lines.append(
+            f"ends: - {result.get('low_end')} ({result.get('low_class')}), + {result.get('high_end')} "
+            f"({result.get('high_class')}), travel {result.get('travel')} counts"
+        )
+    if result.get("final_count") is not None:
+        lines.append(f"count after the stroke: {result['final_count']}")
+    lines.append(f"result: {result.get('reason')}; VREF put back: {result.get('put_back', 'no')}")
+    legs = result.get("legs") or []
+    if legs:
+        where = log_dir or "<run log dir>"
+        lines.append(
+            f"run log: {where}, t {legs[0].get('t0')} to {legs[-1].get('t1')} "
+            f"(python -m firmware.stm.run_log_reader {where} stroke --run {last.get('run')})"
+        )
+    return lines
+
+
+def _log_dir(watch: RoutineWatch) -> Any:
+    for msg in (watch.end, watch.running):
+        directory = ((msg or {}).get("log") or {}).get("dir")
+        if directory:
+            return directory
+    return None
+
+
+def _say_confirmed(link: Link) -> None:
+    """After a stroke that ended other than by plan: the newest confirmed-off once it isn't
+    pending (or after CONFIRMED_WAIT_S)."""
+    deadline, seq, core = time.monotonic() + CONFIRMED_WAIT_S, 0, {}
+    while time.monotonic() < deadline:
+        got = link.wait_state(seq, max(0.0, deadline - time.monotonic()))
+        if got is None:
+            break
+        seq, state, _rx = got
+        core = state.get("core") or {}
+        if (core.get("confirmed_off") or {}).get("state") != "pending":
+            break
+    _say(f"confirmed off: {_confirmed_text(core)}; latch: {_latch_text(core)}")
+
+
+def _calibration_doc(link: Link) -> dict[str, Any] | str:
+    ack = link.request("calibration")
+    if ack is None or not ack.get("ok"):
+        return f"the calibration file couldn't be read ({(ack or {}).get('reason')})"
+    return (ack.get("data") or {}).get("doc") or {}
+
+
+def fetch_results(link: Link, runs: Sequence[int]) -> dict[int, dict[str, Any]] | str:
+    """How routines *runs* ended, from the HAL's last 64 (``routine_results``), by run; or why not."""
+    ack = link.request("routine_results", runs=list(runs))
+    if ack is None or not ack.get("ok"):
+        return f"routine_results: {(ack or {}).get('reason') or 'no answer'}"
+    found = {r.get("run"): r for r in (ack.get("data") or {}).get("results") or []}
+    missing = [r for r in runs if r not in found]
+    if missing:
+        return (
+            f"the HAL doesn't hold run(s) {missing} (it keeps the last 64 routine ends since it started; "
+            "a HAL restart forgets them): stroke again"
+        )
+    return found
+
+
+def _full_stroke(last: Mapping[str, Any], what: str) -> tuple[dict[str, Any] | None, str | None]:
+    """*last*'s result if it is a planned, end-to-end stroke; else why not."""
+    result = last.get("result") or {}
+    if last.get("name") != "stroke" or result.get("mode") != "stroke":
+        return None, f"{what} (run {last.get('run')}) isn't a stroke"
+    if not last.get("planned") or not result.get("ok") or result.get("travel") is None or result.get("to_count") is not None:
+        return None, f"{what} (run {last.get('run')}) didn't run end to end ({last.get('reason')}; {result.get('reason')})"
+    return result, None
+
+
+def _speeds(result: Mapping[str, Any]) -> dict[str, Any]:
+    """Each leg's speed, by ``minus`` and ``plus`` (None where the leg barely moved)."""
+    return {("minus" if (leg.get("sign") or 0) < 0 else "plus"): leg.get("speed_cps") for leg in result.get("legs") or []}
+
+
+def _missing_speed(result: Mapping[str, Any]) -> str | None:
+    """Why a stroke can't be a speed reference or be speed-checked, or None."""
+    speeds = _speeds(result)
+    missing = [k for k in ("minus", "plus") if not speeds.get(k)]
+    if missing:
+        return (
+            f"its {' and '.join(missing)} leg has no speed (it started at or near its end): "
+            "stroke again from mid-stroke or the + end"
+        )
+    return None
+
+
+def unit_check(result: Mapping[str, Any], type_record: Mapping[str, Any]) -> tuple[bool, list[str]]:
+    """Sitting 2's check of one SLA08's stroke against the first SLA08's (the type's scale stroke):
+    the same end classes, its end-to-end count within 2% of the type scale times the nameplate
+    stroke, and its speed within 20% of the first unit's at the same VREF, duty and direction."""
+    first = type_record.get("scale_stroke") or {}
+    lines, ok = [], True
+    classes, want = (result.get("low_class"), result.get("high_class")), (first.get("low_class"), first.get("high_class"))
+    good = classes == want
+    ok &= good
+    lines.append(f"  end classes - {classes[0]}, + {classes[1]} (first unit: - {want[0]}, + {want[1]}): {'pass' if good else 'FAIL'}")
+    span = float(type_record.get("counts_per_mm") or 0) * float(type_record.get("stroke_mm") or 0)
+    travel = abs(int(result.get("travel") or 0))
+    off = abs(travel - span) / span if span else math.inf
+    good = off <= UNIT_SPAN
+    ok &= good
+    lines.append(f"  end to end {travel} counts vs the type's {span:.0f} ({off:+.1%} off, limit {UNIT_SPAN:.0%}): {'pass' if good else 'FAIL'}")
+    same_dose = result.get("vref_mv") == first.get("vref_mv") and result.get("duty") == first.get("duty")
+    if not same_dose:
+        ok = False
+        lines.append(
+            f"  speed: not comparable, this stroke ran at {result.get('vref_mv')} mV duty {result.get('duty')}; "
+            f"stroke at the first unit's {first.get('vref_mv')} mV duty {first.get('duty')}: FAIL"
+        )
+    else:
+        speeds = _speeds(result)
+        for side, key in (("-", "minus"), ("+", "plus")):
+            mine, theirs = speeds.get(key), (first.get("speed_cps") or {}).get(key)
+            if not mine:
+                good, text = False, "none: this stroke's leg started at or near its end, so stroke again from mid-stroke"
+            elif not theirs:
+                good, text = False, f"the first unit's record has none ({_fmt(theirs)}): record type sla08 again"
+            else:
+                rel = abs(mine) / abs(theirs) - 1.0
+                good, text = abs(rel) <= UNIT_SPEED, f"{abs(mine):.0f} vs {abs(theirs):.0f} counts/s ({rel:+.0%}, limit {UNIT_SPEED:.0%})"
+            ok &= good
+            lines.append(f"  speed {side}: {text}: {'pass' if good else 'FAIL'}")
+    return ok, lines
+
+
+def _check_limit(limit_s: float) -> None:
+    if not (math.isfinite(limit_s) and 0 < limit_s <= STROKE_MAX_LIMIT_S):
+        raise ValueError(f"--limit must be in (0, {STROKE_MAX_LIMIT_S:g}] s, got {limit_s!r}")
+
+
+def cmd_stroke(
+    link: Link,
+    leg: int,
+    joint: int,
+    vref_mv: int,
+    duty: float,
+    *,
+    to_count: int | None = None,
+    minus_only: bool = False,
+    expect_counts: int | None = None,
+    limit_s: float = STROKE_LIMIT_S,
+) -> int:
+    """A7: one stroke (- to its end, then + to its end, or to a count), and what it found."""
+    args: dict[str, Any] = {"mode": "stroke", "leg": leg, "joint": joint, "vref_mv": vref_mv, "duty": duty}
+    if to_count is not None:
+        args["to_count"] = to_count
+    if minus_only:
+        args["minus_only"] = True
+    if expect_counts is not None:
+        args["span_counts"] = expect_counts
+    key = f"{leg}.{joint}"
+    _say(f"stroke {key} at {vref_mv} mV, duty {duty:g} (time limit {limit_s:g} s; Ctrl-C stops it, latched)")
+    watch = CommissionWatch()
+    code, last = run_routine(link, "stroke", args, limit_s, f"stroke {key}", watch)
+    if last is not None and last.get("name") == "stroke":
+        _say("\n".join(stroke_lines(last, _log_dir(watch))))
+    if code is not None:
+        _say_confirmed(link)
+        if last is not None and not last.get("planned"):
+            _say(
+                f"stroke {key}: ended latched; its VREF ({vref_mv} mV) wasn't put back, so the joint stays "
+                "masked to the sticks until a stroke ends normally or the board reboots", err=True,
+            )
+        return code
+    result = last.get("result") or {}
+    if result.get("type") == "sla08" and result.get("travel") is not None:
+        doc = _calibration_doc(link)
+        record = ((doc.get("types") or {}).get("sla08") if isinstance(doc, dict) else None) or {}
+        if record.get("scale_stroke"):
+            ok, lines = unit_check(result, record)
+            _say(f"sitting 2's unit check against the first SLA08 (run {record['scale_stroke'].get('run')}):")
+            _say("\n".join(lines))
+            why = _missing_speed(result)
+            if why:
+                _say(f"  unit: not comparable - {why}")
+            else:
+                _say("  unit: PASS" if ok else "  unit: FAIL - hold it off the robot; Nick decides")
+    return 0 if result.get("ok") else 1
+
+
+def seek_lines(last: Mapping[str, Any]) -> list[str]:
+    result = last.get("result") or {}
+    ref = result.get("ref") or {}
+    lines = [
+        f"seek search {result.get('joint')} ({result.get('type')}) at duty {_fmt(result.get('duty'))}: run {last.get('run')}, "
+        f"reference stroke run {ref.get('run')} ({ref.get('travel')} counts, - {ref.get('low_class')}, + {ref.get('high_class')})",
+        f"{'VREF':>6} {'floor':>6} {'thresh':>6}  {'- travel':>9} {'- end':>14}  {'+ travel':>9} {'+ end':>14}  clean",
+    ]
+    for step in result.get("steps") or []:
+        cells = []
+        for leg in step.get("legs") or []:
+            end = leg.get("end_class") if leg.get("outcome") == "end" else leg.get("outcome")
+            cells.append(f"{leg.get('travel', 0):>+9d} {str(end):>14}")
+        lines.append(
+            f"{step.get('vref_mv'):>6} {_fmt(step.get('floor_ma')):>6} {_fmt(step.get('threshold_ma')):>6}  "
+            + "  ".join(cells) + f"  {'yes' if step.get('clean') else 'no: ' + str(step.get('why_not'))}"
+        )
+    if result.get("seek_vref_mv") is not None:
+        lines.append(f"proposed seek pair: {result['seek_vref_mv']} mV at duty {_fmt(result.get('duty'))} (provisional; P3b confirms it)")
+    else:
+        lines.append(f"no proposal: {result.get('reason')}")
+    lines.append(f"VREF put back: {result.get('put_back', 'no')}")
+    return lines
+
+
+def cmd_seek(link: Link, leg: int, joint: int, ref_run: int, limit_s: float = SEEK_LIMIT_S) -> int:
+    """A8's seek search, from one command, against the scale stroke *ref_run*."""
+    key = f"{leg}.{joint}"
+    found = fetch_results(link, [ref_run])
+    if isinstance(found, str):
+        _say(f"seek {key}: {found}", err=True)
+        return 1
+    ref_last = found[ref_run]
+    ref, why = _full_stroke(ref_last, "the reference stroke")
+    if why:
+        _say(f"seek {key}: {why}", err=True)
+        return 1
+    if ref.get("joint") != key:
+        _say(f"seek {key}: the reference stroke (run {ref_run}) was joint {ref.get('joint')}", err=True)
+        return 1
+    args = {
+        "mode": "seek", "leg": leg, "joint": joint,
+        "ref": {
+            "run": ref_run, "travel": abs(int(ref["travel"])), "high_count": int(ref["high_end"]),
+            "low_class": ref["low_class"], "high_class": ref["high_class"],
+        },
+    }
+    _say(f"seek {key}: duty {SEEK_DUTY}, VREF from 200 mV in 100 mV steps (time limit {limit_s:g} s; Ctrl-C stops it, latched)")
+    code, last = run_routine(link, "stroke", args, limit_s, f"seek {key}")
+    if last is not None and last.get("name") == "stroke":
+        _say("\n".join(seek_lines(last)))
+    if code is not None:
+        _say_confirmed(link)
+        if last is not None and not last.get("planned"):
+            _say(
+                f"seek {key}: ended latched; its VREF wasn't put back, so the joint stays masked to the sticks "
+                "until a stroke ends normally or the board reboots", err=True,
+            )
+        return code
+    result = last.get("result") or {}
+    if result.get("seek_vref_mv") is None:
+        _say(f"seek {key}: stop and ask Nick ({result.get('reason')})", err=True)
+        return 1
+    return 0
+
+
+def _positive(name: str, value: Any) -> float:
+    if value is None or not math.isfinite(value) or value <= 0:
+        raise ValueError(f"{name} must be a number of mm above 0, got {value!r}")
+    return float(value)
+
+
+def _write_record(link: Link, ask: Ask, section: str, key: str, record: dict[str, Any]) -> int:
+    _say(json.dumps({f"{section}.{key}": record}, indent=2, sort_keys=True))
+    if not _ask_choice(ask, f"Write {section}.{key} to the calibration file? [y/n] ", _YES):
+        _say("record: nothing written")
+        return 1
+    ack = link.request("calibration_record", timeout=CAL_WRITE_ACK_S, section=section, key=key, record=record)
+    code = report_ack(f"record {section}.{key}", ack)
+    if code == 0:
+        _say(f"written to {((ack or {}).get('data') or {}).get('path')} (previous file kept as {((ack or {}).get('data') or {}).get('backup')})")
+    return code
+
+
+def cmd_record_type(
+    link: Link,
+    type_name: str,
+    ask: Ask = input,
+    *,
+    run: int | None = None,
+    mid_run: int | None = None,
+    stroke_mm: float | None = None,
+    rod_minus: float | None = None,
+    rod_plus: float | None = None,
+    rod_mid: float | None = None,
+    seek_run: int | None = None,
+) -> int:
+    """A8's record for an actuator type: its scale (switch-to-switch counts over the nameplate
+    stroke, checked against calipers at both ends and at a ``--to-count`` mid point, within 2%)
+    and its seek pair; written only after the operator's yes."""
+    scale_args = (run, mid_run, stroke_mm, rod_minus, rod_plus, rod_mid)
+    if all(a is None for a in scale_args) and seek_run is None:
+        _say("record type: give the scale (--run, --mid-run, --stroke-mm, --rod-minus, --rod-plus, --rod-mid), --seek-run, or both", err=True)
+        return 2
+    if any(a is None for a in scale_args) and any(a is not None for a in scale_args):
+        _say("record type: the scale needs all of --run, --mid-run, --stroke-mm, --rod-minus, --rod-plus and --rod-mid", err=True)
+        return 2
+    runs = [r for r in (run, mid_run, seek_run) if r is not None]
+    found = fetch_results(link, runs)
+    if isinstance(found, str):
+        _say(f"record type {type_name}: {found}", err=True)
+        return 1
+    doc = _calibration_doc(link)
+    if isinstance(doc, str):
+        _say(f"record type {type_name}: {doc}", err=True)
+        return 1
+    existing = dict((doc.get("types") or {}).get(type_name) or {})
+    for key in ("date", "commit", "run_log"):
+        existing.pop(key, None)
+    record = dict(existing)
+    joint = None
+    if run is not None:
+        try:
+            stroke_mm, rod_minus, rod_plus, rod_mid = (
+                _positive(n, v) for n, v in (("--stroke-mm", stroke_mm), ("--rod-minus", rod_minus), ("--rod-plus", rod_plus), ("--rod-mid", rod_mid))
+            )
+        except ValueError as exc:
+            _say(f"record type {type_name}: {exc}", err=True)
+            return 2
+        full, why = _full_stroke(found[run], "the scale stroke")
+        if why:
+            _say(f"record type {type_name}: {why}", err=True)
+            return 1
+        mid = found[mid_run].get("result") or {}
+        if full.get("type") != type_name or mid.get("type") != type_name:
+            _say(f"record type {type_name}: the strokes were types {full.get('type')} and {mid.get('type')}", err=True)
+            return 1
+        if (
+            mid.get("joint") != full.get("joint") or mid.get("to_count") is None or not found[mid_run].get("planned")
+            or not mid.get("ok") or mid.get("low_end") is None or mid.get("reason") != f"at count {mid.get('to_count')}"
+        ):
+            _say(f"record type {type_name}: the mid-point run {mid_run} isn't a planned --to-count stroke of joint {full.get('joint')} ({mid.get('reason')})", err=True)
+            return 1
+        if full.get("low_class") != "switch" or full.get("high_class") != "switch":
+            _say(
+                f"record type {type_name}: the scale stroke's ends are - {full.get('low_class')}, + {full.get('high_class')}, "
+                "not switch to switch: stop and ask Nick", err=True,
+            )
+            return 1
+        if not rod_minus < rod_mid < rod_plus:
+            _say(f"record type {type_name}: the calipers need --rod-minus < --rod-mid < --rod-plus", err=True)
+            return 2
+        why = _missing_speed(full)
+        if why:
+            _say(f"record type {type_name}: the scale stroke is also the speed reference for sitting 2, but {why}", err=True)
+            return 1
+        travel = abs(int(full["travel"]))
+        k_name = travel / stroke_mm
+        k_cal = travel / (rod_plus - rod_minus)
+        mid_count = int(mid["final_count"])
+        k_mid = abs(mid_count - int(mid["low_end"])) / (rod_mid - rod_minus)
+        _say(f"scale of joint {full.get('joint')} ({type_name}, {full.get('feedback')}):")
+        _say(f"  switch to switch: {travel} counts over the nameplate {stroke_mm:g} mm = {k_name:.4f} counts/mm")
+        agree = True
+        for what, k in (("calipers, both ends", k_cal), (f"calipers, - end to count {mid_count}", k_mid)):
+            off = k / k_name - 1.0
+            good = abs(off) <= SCALE_AGREE
+            agree &= good
+            _say(f"  {what}: {k:.4f} counts/mm ({off:+.2%}, limit {SCALE_AGREE:.0%}): {'agrees' if good else 'DISAGREES'}")
+        if not agree:
+            _say(f"record type {type_name}: the two ways disagree by more than {SCALE_AGREE:.0%}: stop and ask Nick. Nothing written.", err=True)
+            return 1
+        speeds = _speeds(full)
+        joint = full.get("joint")
+        record.update(
+            feedback=full.get("feedback"),
+            counts_per_mm=round(k_name, 4),
+            stroke_mm=stroke_mm,
+            scale={
+                "nameplate_counts_per_mm": round(k_name, 4), "caliper_counts_per_mm": round(k_cal, 4),
+                "mid_counts_per_mm": round(k_mid, 4), "mid_count": mid_count,
+                "rod_mm": {"minus": rod_minus, "plus": rod_plus, "mid": rod_mid}, "runs": {"stroke": run, "mid": mid_run},
+            },
+            scale_stroke={
+                "run": run, "joint": joint, "low_end": full.get("low_end"), "high_end": full.get("high_end"),
+                "travel": travel, "low_class": full.get("low_class"), "high_class": full.get("high_class"),
+                "vref_mv": full.get("vref_mv"), "duty": full.get("duty"), "speed_cps": speeds,
+            },
+        )
+        old = existing.get("scale_stroke") or {}
+        same = all(old.get(k) == record["scale_stroke"].get(k) for k in ("run", "joint", "travel", "high_end"))
+        if seek_run is None and "seek_vref_mv" in record and not same:
+            for stale in ("seek_vref_mv", "seek_duty", "seek"):
+                record.pop(stale, None)
+            _say(
+                f"record type {type_name}: a new scale stroke drops the old seek pair, found against the old one "
+                f"(commissioning then saves its commissioning VREF): run stroke --seek --ref-run {run} and record it"
+            )
+    if seek_run is not None:
+        last = found[seek_run]
+        result = last.get("result") or {}
+        if last.get("name") != "stroke" or result.get("mode") != "seek" or not last.get("planned"):
+            _say(f"record type {type_name}: run {seek_run} isn't a seek search that ended by plan", err=True)
+            return 1
+        if result.get("type") != type_name or result.get("seek_vref_mv") is None:
+            _say(f"record type {type_name}: run {seek_run} has no {type_name} seek proposal ({result.get('reason')})", err=True)
+            return 1
+        ref = result.get("ref") or {}
+        scale = record.get("scale_stroke") or {}
+        got = (ref.get("run"), ref.get("travel"), ref.get("high_count"))
+        want = (scale.get("run"), scale.get("travel"), scale.get("high_end"))
+        if not scale or got != want:
+            _say(
+                f"record type {type_name}: the seek search ran against stroke run {got[0]} ({got[1]} counts, + end {got[2]}), "
+                f"not the scale stroke (run {want[0]}, {want[1]} counts, + end {want[2]})", err=True,
+            )
+            return 1
+        _say("\n".join(seek_lines(last)))
+        record.update(
+            seek_vref_mv=int(result["seek_vref_mv"]),
+            seek_duty=result.get("duty"),
+            seek={
+                "run": seek_run,
+                "steps": [
+                    {
+                        "vref_mv": step.get("vref_mv"), "clean": step.get("clean"), "why_not": step.get("why_not"),
+                        "legs": [
+                            {"travel": leg.get("travel"), "outcome": leg.get("outcome"), "end_class": leg.get("end_class")}
+                            for leg in step.get("legs") or []
+                        ],
+                    }
+                    for step in result.get("steps") or []
+                ],
+            },
+        )
+    return _write_record(link, ask, "types", type_name, record)
+
+
+def cmd_record_unit(
+    link: Link, label: str, run: int, rod_minus: float, rod_plus: float, ask: Ask = input
+) -> int:
+    """One SLA08's pot ends under its label, in counts and mm, after sitting 2's unit check and
+    the operator's yes. A unit that fails is held off the robot: nothing is written."""
+    if not label or len(label) > 32 or set(label) - _LABEL_CHARS:
+        _say(f"record unit: the label must be 1-32 letters, digits, '_' or '-', got {label!r}", err=True)
+        return 2
+    try:
+        rod_minus, rod_plus = _positive("--rod-minus", rod_minus), _positive("--rod-plus", rod_plus)
+    except ValueError as exc:
+        _say(f"record unit {label}: {exc}", err=True)
+        return 2
+    if not rod_minus < rod_plus:
+        _say(f"record unit {label}: --rod-minus must be under --rod-plus", err=True)
+        return 2
+    found = fetch_results(link, [run])
+    if isinstance(found, str):
+        _say(f"record unit {label}: {found}", err=True)
+        return 1
+    result, why = _full_stroke(found[run], "the unit's stroke")
+    if why:
+        _say(f"record unit {label}: {why}", err=True)
+        return 1
+    if result.get("type") != "sla08":
+        _say(f"record unit {label}: units are SLA08s; run {run} stroked a {result.get('type')}", err=True)
+        return 1
+    doc = _calibration_doc(link)
+    if isinstance(doc, str):
+        _say(f"record unit {label}: {doc}", err=True)
+        return 1
+    type_record = (doc.get("types") or {}).get("sla08") or {}
+    if not type_record.get("scale_stroke") or not type_record.get("counts_per_mm"):
+        _say(f"record unit {label}: the sla08 type has no scale recorded yet (record type sla08 first)", err=True)
+        return 1
+    why = _missing_speed(result)
+    if why:
+        _say(f"record unit {label}: sitting 2's speed check needs both legs' speed, but {why}", err=True)
+        return 1
+    ok, lines = unit_check(result, type_record)
+    _say(f"unit {label}, run {run}, against the first SLA08 (run {type_record['scale_stroke'].get('run')}):")
+    _say("\n".join(lines))
+    if not ok:
+        _say(f"record unit {label}: FAILS sitting 2's check - hold it off the robot; Nick decides. Nothing written.", err=True)
+        return 1
+    speeds = _speeds(result)
+    record = {
+        "type": "sla08",
+        "pot_low": result.get("low_end"),
+        "pot_high": result.get("high_end"),
+        "travel": abs(int(result["travel"])),
+        "rod_mm": {"minus": rod_minus, "plus": rod_plus},
+        "low_class": result.get("low_class"),
+        "high_class": result.get("high_class"),
+        "run": run,
+        "joint": result.get("joint"),
+        "vref_mv": result.get("vref_mv"),
+        "duty": result.get("duty"),
+        "speed_cps": speeds,
+        "check": "pass",
+    }
+    return _write_record(link, ask, "units", label, record)
+
+
 # --- the relay -------------------------------------------------------------------------------
 
 
@@ -1116,6 +1675,40 @@ def build_parser() -> argparse.ArgumentParser:
     _add_common(void, sub=True)
     void.add_argument("leg", type=int, choices=range(1, 7), metavar="LEG")
     void.add_argument("joint", type=int, choices=range(1, 4), metavar="JOINT")
+    stroke = commands.add_parser("stroke", help="stroke one joint end to end (A7), or run the seek search (A8)")
+    _add_common(stroke, sub=True)
+    stroke.add_argument("leg", type=int, choices=range(1, 7), metavar="LEG")
+    stroke.add_argument("joint", type=int, choices=range(1, 4), metavar="JOINT")
+    stroke.add_argument("--vref", type=int, metavar="MV", help=f"the stroke's VREF, mV (at most {STROKE_VREF_MAX_MV})")
+    stroke.add_argument("--duty", type=float, metavar="D", help="the stroke's duty, above 0 to 1.0")
+    end = stroke.add_mutually_exclusive_group()
+    end.add_argument("--to-count", type=int, metavar="C", help="drive + only until the count reaches C")
+    end.add_argument("--minus-only", action="store_true", help="stop at the - end (to calliper the rod there)")
+    stroke.add_argument("--expect-counts", type=int, metavar="N",
+                        help="the expected end-to-end count, when the type has no recorded scale yet")
+    stroke.add_argument("--seek", action="store_true", help="the seek search (duty 0.5, VREF 200 mV up in 100 mV steps)")
+    stroke.add_argument("--ref-run", type=int, metavar="N", help="--seek: the scale stroke's run number")
+    stroke.add_argument("--limit", type=float, metavar="S", default=None,
+                        help=f"the time limit, s (default {STROKE_LIMIT_S:g}, --seek {SEEK_LIMIT_S:g}; at most {STROKE_MAX_LIMIT_S:g})")
+    record = commands.add_parser("record", help="write a type's scale and seek pair, or an SLA08's ends, after your yes")
+    _add_common(record, sub=True)
+    record_commands = record.add_subparsers(dest="record_command", required=True, metavar="WHAT")
+    rtype = record_commands.add_parser("type", help="a type's scale (two ways, within 2%%) and seek pair")
+    _add_common(rtype, sub=True)
+    rtype.add_argument("actuator", choices=sorted(COMMISSION_TYPES), metavar="TYPE")
+    rtype.add_argument("--run", type=int, metavar="N", help="the switch-to-switch scale stroke")
+    rtype.add_argument("--mid-run", type=int, metavar="M", help="the --to-count stroke the mid calliper reading was taken at")
+    rtype.add_argument("--stroke-mm", type=float, metavar="MM", help="the nameplate stroke (the YH8-523D's label: 203.2)")
+    rtype.add_argument("--rod-minus", type=float, metavar="MM", help="calipers on the rod at the - end")
+    rtype.add_argument("--rod-plus", type=float, metavar="MM", help="calipers on the rod at the + end")
+    rtype.add_argument("--rod-mid", type=float, metavar="MM", help="calipers on the rod at the --mid-run's count")
+    rtype.add_argument("--seek-run", type=int, metavar="K", help="the seek search to take the seek pair from")
+    runit = record_commands.add_parser("unit", help="an SLA08's pot ends under its label, after sitting 2's check")
+    _add_common(runit, sub=True)
+    runit.add_argument("label", metavar="LABEL", help="the label written on it (H1 ...)")
+    runit.add_argument("--run", type=int, metavar="N", required=True, help="its end-to-end stroke")
+    runit.add_argument("--rod-minus", type=float, metavar="MM", required=True, help="calipers on the rod at the - end")
+    runit.add_argument("--rod-plus", type=float, metavar="MM", required=True, help="calipers on the rod at the + end")
     relay_parser = commands.add_parser("relay", help="what ssh runs: pipe stdin and stdout to the socket")
     relay_parser.add_argument("--socket", metavar="PATH", default=argparse.SUPPRESS)
     return parser
@@ -1133,6 +1726,31 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
             parser.error(f"--vref must be 1..{COMMISSION_VREF_MAX_MV} mV, got {args.vref}")
         if not args.host and not args.local:
             parser.error("commission needs --host ALIAS (through ssh, whose link the HAL watches) or --local")
+    if args.command == "stroke":
+        if args.seek:
+            if args.ref_run is None:
+                parser.error("stroke --seek needs --ref-run N (the scale stroke's run)")
+            if any(v not in (None, False) for v in (args.vref, args.duty, args.to_count, args.minus_only, args.expect_counts)):
+                parser.error("stroke --seek takes no --vref, --duty, --to-count, --minus-only or --expect-counts (it sets its own)")
+        else:
+            if args.vref is None or args.duty is None:
+                parser.error("stroke needs --vref MV and --duty D")
+            if args.ref_run is not None:
+                parser.error("--ref-run belongs to stroke --seek")
+            if not 1 <= args.vref <= STROKE_VREF_MAX_MV:
+                parser.error(f"--vref must be 1..{STROKE_VREF_MAX_MV} mV in P3a, got {args.vref}")
+            if not (math.isfinite(args.duty) and 0 < args.duty <= 1.0):
+                parser.error(f"--duty must be above 0 and at most 1.0, got {args.duty!r}")
+            if args.expect_counts is not None and args.expect_counts <= 0:
+                parser.error(f"--expect-counts must be above 0, got {args.expect_counts}")
+        if args.limit is None:
+            args.limit = SEEK_LIMIT_S if args.seek else STROKE_LIMIT_S
+        try:
+            _check_limit(args.limit)
+        except ValueError as exc:
+            parser.error(str(exc))
+        if not args.host and not args.local:
+            parser.error("stroke needs --host ALIAS (through ssh, whose link the HAL watches) or --local")
     if args.command == "run":
         if not (math.isfinite(args.duration) and args.duration > 0):
             parser.error(f"--duration must be a finite number of seconds above 0, got {args.duration!r}")
@@ -1172,7 +1790,7 @@ def main(argv: Sequence[str] | None = None, ask: Ask = input) -> int:
     args = parse_args(argv)
     if args.command == "relay":
         return relay(socket_path_for(args))
-    if args.command in ("run", "commission") and args.local:
+    if args.command in ("run", "commission", "stroke") and args.local:
         _say("local: no link watch, ends at its time limit")
     link = connect(args)
     if link is None:
@@ -1190,6 +1808,20 @@ def main(argv: Sequence[str] | None = None, ask: Ask = input) -> int:
             return report_ack("release", link.timed("release"))
         if args.command == "commission":
             return cmd_commission(link, args.leg, args.joint, args.actuator, args.vref, ask)
+        if args.command == "stroke":
+            if args.seek:
+                return cmd_seek(link, args.leg, args.joint, args.ref_run, args.limit)
+            return cmd_stroke(
+                link, args.leg, args.joint, args.vref, args.duty, to_count=args.to_count,
+                minus_only=args.minus_only, expect_counts=args.expect_counts, limit_s=args.limit,
+            )
+        if args.command == "record":
+            if args.record_command == "unit":
+                return cmd_record_unit(link, args.label, args.run, args.rod_minus, args.rod_plus, ask)
+            return cmd_record_type(
+                link, args.actuator, ask, run=args.run, mid_run=args.mid_run, stroke_mm=args.stroke_mm,
+                rod_minus=args.rod_minus, rod_plus=args.rod_plus, rod_mid=args.rod_mid, seek_run=args.seek_run,
+            )
         if args.command == "cal":
             if args.cal_command == "show":
                 return cmd_cal_show(link)

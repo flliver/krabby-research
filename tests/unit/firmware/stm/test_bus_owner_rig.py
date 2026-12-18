@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import contextlib
 import json
+import os
 import threading
 import time
 from dataclasses import dataclass, field
@@ -284,6 +285,20 @@ def bench(
             cap.stop()
             sdk.close()
             log.close()
+            # The owner and the run log keep their signal pipes open after close, in case one is
+            # still the process's wakeup fd. No test installs one, so close them here: three fds a
+            # bench otherwise, and the unit suite's one process passes select()'s 1024.
+            # A thread that outlived its join may still select on its pipe: leave that one open.
+            alive = lambda *ts: any(t is not None and t.is_alive() for t in ts)  # noqa: E731
+            leftovers = [] if alive(owner._thread) else [owner._sig_w]
+            if run_log is None and not alive(log._writer, log._syncer):
+                leftovers += [log._sig_r, log._sig_w]
+            for fd in leftovers:
+                if fd is not None:
+                    try:
+                        os.close(fd)
+                    except OSError:
+                        pass
 
 
 # --- STOP -----------------------------------------------------------------------------------

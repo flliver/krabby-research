@@ -125,6 +125,8 @@ class MorphVariant:
             tag += f"_body{self.body_mass_lb:g}lb"
         if self.leg_geometry == dims.LEG_GEOMETRY_HW_2026_11_24:
             tag += "_hw1124"
+        elif self.leg_geometry == dims.LEG_GEOMETRY_HW_2026_11_24_SLA08:
+            tag += "_hw1124sla08"
         return tag.replace(".", "p")
 
     @property
@@ -169,6 +171,9 @@ VARIANTS: dict[str, MorphVariant] = {
     # the A15+B body (194 lb) with the leg MEASURED on the robot on 2026-11-24 (pitch ranges; plus, at run time,
     # KRABBY_LEG_GEOMETRY=hw_2026_11_24 + KRABBY_HIP_ACTUATOR=yh8_500 from the plant table)
     "A15+B_hw1124": MorphVariant(15.0, 2.5, dims.BODY_MASS_LB, dims.LEG_GEOMETRY_HW_2026_11_24),
+    # P6a2 (2026-12-18): that measured leg with the SLA08 hip on the legacy pins -- only the hip's joint range differs from
+    # A15+B_hw1124 (the SLA08 window on those pins); KRABBY_LEG_GEOMETRY=hw_2026_11_24_sla08 + KRABBY_HIP_ACTUATOR=sla08
+    "A15+B_hw1124_sla08": MorphVariant(15.0, 2.5, dims.BODY_MASS_LB, dims.LEG_GEOMETRY_HW_2026_11_24_SLA08),
     "legacy_golden": LEGACY_GOLDEN_VARIANT,
     "B": MorphVariant(0.0, 2.5, _L),
     "A10": MorphVariant(10.0, 5.5, _L),
@@ -182,6 +187,7 @@ VARIANT_NOTES = {
     "A15+B_nobatt": "A15+B with the 2026-11-16 body minus its batteries (150 lb); the USD of the 500 N hip plant A15+B_yh8hip",
     "A15+B_350lb": "the plant of record up to 2026-11-16 (350 lb all-inclusive body): every trained policy of record",
     "A15+B_hw1124": "A15+B (194 lb body) with the leg measured on the robot 2026-11-24: femur pivot and hip plate ~5.8 in higher, measured pitch ranges (refit in experiments/2026-11-24_stand_retrain); needs KRABBY_PLANT=A15+B_hw1124 (sets the linkage)",
+    "A15+B_hw1124_sla08": "A15+B_hw1124 with the robot's SLA08 hips on the legacy geometry's SLA08 pins (P6a2, 2026-12-18): hip limits from the 450-650 mm window on those pins (-48.7..+74.0 deg); needs KRABBY_PLANT=A15+B_hw1124_sla08",
     "legacy_golden": "2026-08-20 measured-hardware build (splay 0, axes 5.5 in); every head between the 2026-08-20 rebuild and the a15b lineage",
     "B": "re-hinge only", "A10": "splay only", "A15": "splay only", "A20": "splay only",
     "A10+B": "splay + re-hinge", "A20+B": "splay + re-hinge",

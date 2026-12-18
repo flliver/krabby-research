@@ -1,0 +1,106 @@
+{
+ "schema": "sn3-g5-runner-v1",
+ "eval_dir": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/sn3_real/eval_v2r",
+ "rule": "The eval's G5 statistic is the instantaneous true-tilt peak against one sample at step N's start. The laptop's runner (stand_drive.py md5 915b0416, NET_IMU_DEG 4.0) stops when d = max(|droll|, |dpitch|) > 4.0, strictly, where droll and dpitch are 1-s trailing medians of the FRONT IMU's OK frames (at least 5) minus the reference, the trailing 1-s median taken before step N's first T write; it checks every tick through J0 and the settle.",
+ "frames": {
+  "n_ticks": 4125,
+  "fired_share": 0.38999046015712685,
+  "ref_frames_min": 19,
+  "settle_s_after_J0": 1.0
+ },
+ "raw_vs_runner_student": {
+  "raw_minus_runner_deg": {
+   "min": -0.08022963850498499,
+   "median": 0.19219844432968824,
+   "max": 0.9571159134109255
+  },
+  "classification_disagreements": 7
+ },
+ "per_executor": {
+  "res0": {
+   "nominal_runner_stops": 0,
+   "nominal_runner_d_max": 2.4232729399922563,
+   "nominal_raw_tilt_dev_max": 2.7874958515167236,
+   "fit_runner_stops": 0,
+   "box_runner_stops": 23,
+   "all_runner_stops": 23,
+   "all_raw_stops": 30,
+   "all_runner_stops_through_hold": 23
+  },
+  "teacher": {
+   "nominal_runner_stops": 0,
+   "nominal_runner_d_max": 3.554615004225808,
+   "nominal_raw_tilt_dev_max": 3.7828729152679443,
+   "fit_runner_stops": 5,
+   "box_runner_stops": 72,
+   "all_runner_stops": 77,
+   "all_raw_stops": 86,
+   "all_runner_stops_through_hold": 77
+  },
+  "net": {
+   "nominal_runner_stops": 0,
+   "nominal_runner_d_max": 3.94164289021305,
+   "nominal_raw_tilt_dev_max": 4.168314456939697,
+   "fit_runner_stops": 1,
+   "box_runner_stops": 28,
+   "all_runner_stops": 29,
+   "all_raw_stops": 36,
+   "all_runner_stops_through_hold": 29
+  }
+ },
+ "student_nominal": {
+  "worst_env": 293,
+  "worst_draw": 5,
+  "worst_runner_d": 3.94164289021305,
+  "worst_raw_tilt_dev": 4.168314456939697,
+  "env_293_runner_d": 3.94164289021305,
+  "env_293_raw_tilt_dev": 4.168314456939697,
+  "runner_d_all": [
+   2.678,
+   3.406,
+   2.913,
+   2.951,
+   3.52,
+   3.942,
+   2.911,
+   2.954,
+   3.529,
+   3.462,
+   3.496,
+   3.462,
+   3.3,
+   3.095,
+   3.386,
+   2.84
+  ]
+ },
+ "G5_runner_rule": {
+  "policy_stops": 0,
+  "imu_runner_stops": 0,
+  "saturation_or_nan": 0,
+  "plant_stops_student": 0,
+  "plant_stops_control": 0,
+  "pass": true,
+  "note": "the plant-stop half is 0 vs 0 (a 10-s uncleared pause needs ~10 consecutive trips; coast-over-40 and wrong-way are not modelled)"
+ },
+ "G1_second_reading": {
+  "roll": {
+   "n_control_tilted": 83,
+   "share_as_defined": 0.9879518072289156,
+   "share_stopped_as_loss": 0.8313253012048193,
+   "share_stopped_excluded": 0.9857142857142858,
+   "n_stopped_in_population": 13,
+   "pass_as_defined": true,
+   "pass_stopped_as_loss": true
+  },
+  "pitch": {
+   "n_control_tilted": 127,
+   "share_as_defined": 1.0,
+   "share_stopped_as_loss": 0.7716535433070866,
+   "share_stopped_excluded": 1.0,
+   "n_stopped_in_population": 29,
+   "pass_as_defined": true,
+   "pass_stopped_as_loss": true
+  }
+ }
+}

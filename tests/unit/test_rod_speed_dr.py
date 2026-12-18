@@ -838,11 +838,23 @@ class _StripDutyHooks(_StripFaultHooks):
         return isinstance(s, ast.If) and ast.unparse(s.test) == "duty is not None" and not s.orelse
 
 
+class _StripPinHooks(_StripFaultHooks):
+    """The P6a2 hip pin hooks (2026-12-18, DEFAULT OFF) removed the same way: the ``pin_dr = getattr(self,
+    "_hip_pin_dr", None)`` guard and every ``if pin_dr is not None:`` block (no else)."""
+
+    @staticmethod
+    def _is_hook(s) -> bool:
+        guard = ast.unparse(ast.parse('pin_dr = getattr(self, "_hip_pin_dr", None)'))
+        if isinstance(s, ast.Assign) and ast.unparse(s) == guard:
+            return True
+        return isinstance(s, ast.If) and ast.unparse(s.test) == "pin_dr is not None" and not s.orelse
+
+
 def _method_dump(src: str, name: str) -> str:
     cls = next(n for n in ast.parse(src).body if isinstance(n, ast.ClassDef) and n.name == "CrabHexDelayedJointPositionAction")
     fn = next(n for n in cls.body if isinstance(n, ast.FunctionDef) and n.name == name)
     fn = _StripDutyHooks().visit(fn)
-    return ast.dump(_StripKneeMount().visit(_StripFaultHooks().visit(_StripSlopHooks().visit(fn))))
+    return ast.dump(_StripKneeMount().visit(_StripFaultHooks().visit(_StripSlopHooks().visit(_StripPinHooks().visit(fn)))))
 
 
 @pytest.mark.parametrize("name", ["_apply_pitch_linkage", "process_actions", "apply_actions", "_clip_raw_actions"])

@@ -1897,6 +1897,17 @@ def apply_omni_knobs(cfg, environ=None) -> None:
         sys.modules["crab_hex_omni_slop_knobs"] = slop_knobs
         _sl_spec.loader.exec_module(slop_knobs)
     slop_knobs.apply_slop_knobs(cfg, env, exclusive_with=(_srk.KPKD_VAR,))
+    # NOTE(P6a2, 2026-12-18): the SLA08 hip pin draws (pin_knobs.py, KRABBY_DR_HIP_PINS), default off (unset writes
+    # nothing; armed, they write ``actions.joint_pos.hip_pin_dr`` and nothing else). Path-loaded HERE, like the slop
+    # knobs, so ``dir(omni_knobs)`` is unchanged.
+    pin_knobs = sys.modules.get("crab_hex_omni_pin_knobs")
+    if pin_knobs is None:
+        _pn_spec = importlib.util.spec_from_file_location("crab_hex_omni_pin_knobs",
+                                                          Path(__file__).resolve().parent / "pin_knobs.py")
+        pin_knobs = importlib.util.module_from_spec(_pn_spec)
+        sys.modules["crab_hex_omni_pin_knobs"] = pin_knobs
+        _pn_spec.loader.exec_module(pin_knobs)
+    pin_knobs.apply_pin_knobs(cfg, env)
     # NOTE(DR stress sweep, 2026-11-06): the stress knobs, default off (unset writes nothing). After the payload
     # (an armed push or leg-mass term sits beside ``events.payload_reset``) and before the last three calls.
     _srk.apply_stress_knobs(cfg, env)

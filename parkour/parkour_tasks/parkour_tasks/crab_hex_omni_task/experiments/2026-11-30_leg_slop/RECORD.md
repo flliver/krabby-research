@@ -1,9 +1,11 @@
 # 2026-11-30_leg_slop: experiment record
 
-Recorded on main 2026-12-14. The experiment's full tree is not on main; it is on branch
-`robot-stand-network-retrain-leg-slop` at `f7f41a29`, under
-`parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-11-30_leg_slop/`.
-The branch was cut from `robot-stand-network-retrain` @ 0809db28 (the H19 bake).
+Recorded on main 2026-12-14; the experiment's scripts, results and planning documents were landed on main 2026-12-18
+(P6a1 PR 2). This folder's other files (`CHARTER.md`, `D3_BRIEF.md`, `PLAN.md`, `DESIGN.md`, `scripts/`, `results/`) are
+byte-identical to the tag `exp/leg-slop-2026-12-02` (`f7f41a29`, on branch `robot-stand-network-retrain-leg-slop`, which was
+cut from `robot-stand-network-retrain` @ 0809db28, the H19 bake). Nothing was left on the tag: all 20 of its files are
+here (`results/slop_params_v0.json` had already landed with the shared code in PR #40). The scripts are unchanged and keep
+their hard-coded desktop paths (the Isaac venv, the robot logs, `outputs/omni_plan/leg_slop/`).
 
 Tagged on origin 2026-12-14: `exp/leg-slop-2026-12-02` (`f7f41a29`). The tag keeps this exact tree reachable if the branch is deleted.
 
@@ -73,11 +75,5 @@ Tagged on origin 2026-12-14: `exp/leg-slop-2026-12-02` (`f7f41a29`). The tag kee
     tape-measured robot height at 2-3 commands would be a better basis.
   - Untested ideas: R_h fell less than SH at the full range (35 vs 98 / 400), and option D (run R_h on the robot)
     was offered. A full-range live-IMU cell (~12 min GPU) was offered and declined.
-- **Source records:** on `robot-stand-network-retrain-leg-slop` @ f7f41a29, under `experiments/2026-11-30_leg_slop/`:
-  - `CHARTER.md`
-  - `D3_BRIEF.md`
-  - `PLAN.md`
-  - `DESIGN.md`
-  - `results/step5_read.md`
-  - `results/step3_check.md`
-  - `results/slop_centres.md`
+- **Source records:** all on main now, in this folder: `CHARTER.md`, `D3_BRIEF.md`, `PLAN.md`, `DESIGN.md`,
+  `results/step5_read.md`, `results/step3_check.md`, `results/slop_centres.md`; the scripts are in `scripts/`.

@@ -1,0 +1,43 @@
+{
+ "schema": "sn3-pwm-robot-v0",
+ "what": "robot gate-1 mean |pwm_fw| per move (fw3 runs, hips and knees), by L; the model (sn3_wrapper) holds |PWM| = L once driven",
+ "rule": "A frame is gate-1 when it is driven (en 1 and |pwm_fw| >= 60) and the shared function's gate (sn3_cs.gate of the time\nsince the first driven frame of its stretch; a sign change or an undriven frame ends a stretch) has reached 1. Frames\nare taken inside each moves.csv record's window [t0, t0 + seconds] (CSV clock; t_csv = t_log + csv_minus_log_s from\nclock_align.csv), for the record's joint. Stdlib only; reads the bundle read-only.",
+ "summary": {
+  "L110_all": {
+   "moves": 335,
+   "gate1_frames": 7656,
+   "per_move_median": 103.66666666666667,
+   "per_move_p10": 99.38983050847457,
+   "frame_mean": 101.82275339602926
+  },
+  "L110_RUN-SU": {
+   "moves": 61,
+   "gate1_frames": 1013,
+   "per_move_median": 104.0,
+   "per_move_p10": 99.0,
+   "frame_mean": 102.22902270483712
+  },
+  "L130_all": {
+   "moves": 3,
+   "gate1_frames": 38,
+   "per_move_median": 128.52941176470588,
+   "per_move_p10": 128.46153846153845,
+   "frame_mean": 128.60526315789474
+  },
+  "L150_all": {
+   "moves": 9,
+   "gate1_frames": 64,
+   "per_move_median": 147.83333333333334,
+   "per_move_p10": 145.0,
+   "frame_mean": 147.71875
+  },
+  "L150_RUN-SU": {
+   "moves": 3,
+   "gate1_frames": 30,
+   "per_move_median": 147.83333333333334,
+   "per_move_p10": 147.2,
+   "frame_mean": 147.8
+  }
+ },
+ "n_moves": 347
+}

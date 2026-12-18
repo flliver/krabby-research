@@ -137,6 +137,12 @@ RUNNER_OBS_VAR = "SH_RUNNER_OBS"
 #: plant's own modules: its own frozen facts and settled height. Default (legacy) bit-identical.
 HW_LEG = (os.environ.get("KRABBY_LEG_GEOMETRY", "").strip() == "hw_2026_11_24"
           or os.environ.get("KRABBY_PLANT", "").strip() == "A15+B_hw1124")
+#: NOTE(P6a2, 2026-12-18): the SLA08-hip measured leg (plant A15+B_hw1124_sla08) has no stand facts of its own yet:
+#: refused here rather than silently read as the legacy leg (its posture map lives in sh_kin; the stand stack is P6's).
+if (os.environ.get("KRABBY_LEG_GEOMETRY", "").strip() == "hw_2026_11_24_sla08"
+        or os.environ.get("KRABBY_PLANT", "").strip() == "A15+B_hw1124_sla08"):
+    raise RuntimeError("sh_core: plant A15+B_hw1124_sla08 (leg geometry hw_2026_11_24_sla08) has no stand facts file; "
+                       "the stand pipeline runs on A15+B_hw1124 or the legacy plant only")
 FACTS_JSON = CAMPAIGN / ("facts_hw1124.json" if HW_LEG else "facts.json")
 #: the DEFAULT warm start (PLAN H4) = A-mask s17, the stand network of record when this campaign ran (2026-10-13 ..
 #: 10-15). HISTORICAL since the 2026-10-24 F19 bake: A-mask s17 is ``superseded:`` SN_Amask_s17 in policy/manifest.yaml
