@@ -162,12 +162,13 @@ def _sla08() -> dict:
                                        "before the 11-16 swap (Nick 12-18; powered or at rest unknown), and the YH8 "
                                        "hips' passive six-leg stand did not back-drive (11-26, memory "
                                        "robot-measured-2026-11-24.md). The six-foot static hip rod load depends on "
-                                       "the toe shear: 731-751 N at zero shear (PR #43's review), about 1.7-1.8 kN in "
-                                       "PR #43's settled sim stand (outboard shear about 0.5 of vertical). Centre "
-                                       "600 N is a stand-in BELOW those loads: a centre robot drawn as creeping "
-                                       "sinks while it stands at duty 0. The band keeps a tail to 0 (a 100 mm/s "
-                                       "screw may creep), top 2000 N; the 2800 N self-lock was the nonexistent "
-                                       "2000 N variant's"),
+                                       "the toe shear: 731-751 N at zero shear (PR #43's statics, 159 kg), 1.70-1.79 "
+                                       "kN in PR #43's position-mode Isaac settle (outboard shear about 0.5 of the "
+                                       "foot load); this duty mode's hold on the SLA08 plant read 0.31-0.76 kN per "
+                                       "hip (p10-p90, centre draws; review round 1). Centre 600 N is a stand-in, not "
+                                       "above the stance load: a creeping hip backs off until the legs share the "
+                                       "load at the holds. The band keeps a tail to 0 (a 100 mm/s screw may creep), "
+                                       "top 2000 N; the 2800 N self-lock was the nonexistent 2000 N variant's"),
         "creep": (5e-6, 0.0, 5e-5, "stand-in for a possibly backdrivable screw: 5 mm/s per kN past the hold at the "
                                    "centre, 50 at the top"),
         "creep_p": (0.5, None, None, "stand-in, as the YH8: half the robots never creep"),
