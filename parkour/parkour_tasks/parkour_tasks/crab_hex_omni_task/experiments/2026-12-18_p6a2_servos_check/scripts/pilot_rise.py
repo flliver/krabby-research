@@ -14,8 +14,14 @@ Cases (per env; every motor parameter at its prior centre, duty cap 1.0, delay 5
   b  high creep: the hips' creep at the band's top, 5e-5 m/s/N (>= 2e-5, #45's high-creep draw);
   c  the YH8 VREF of record, 1000 mV: the knees' I_lim 3.3 A (the YH8 is only the knee on this plant);
   d  the default pin widths (u 1.25 / d 1.5 / r 0.5 in, phase 5 deg), drawn per robot;
-  e  the measured mount (``hip_pin_dr.MEASURED_MOUNT_2026_12_18``, all six legs).
+  e  the measured mount (``hip_pin_dr.MEASURED_MOUNT_2026_12_18``, all six legs);
+  f  the SLA08's F_stall at the band's low end, 450 N (k_f at its centre);
+  g  the SLA08's F_stall at the band's high end, 3000 N (k_f at its centre, so the current limit's 1000 N binds);
+  g2 as g with k_f following, F_stall / (10 A - I_idle) = 326 N/A (the prior's own relation): 3000 N binds.
 Each case runs sn3's four scenario corners, table 22.5 / 24 in x rise 2 / 4 in (case d twice).
+
+Forces and saturation are reported per phase: the rise (h_lim ramping), the powered hold (T_end at h_cmd) and the
+duty-0 hold. ``--force-ff`` picks the servo's force feed-forward (``duty_servo.PRIV_FORCE_FF``, default none).
 
 Writes ``pilot.json`` (per-env results and per-case summaries) and ``trace.npz`` (per-tick series).
 
@@ -48,7 +54,10 @@ TILT = (2.6, 0.0)                       # sn3_res0.TILT_NOMINAL: pitch FL/FR end
 RATE_M_S, T_END_S, SETTLE_S, PADS_S, DUTY0_S = 0.005, 5.0, 0.8, 0.2, 3.0
 CORNERS = ((22.5, 2.0), (22.5, 4.0), (24.0, 2.0), (24.0, 4.0))
 CASES = (("a", "centre", 1), ("b", "high creep (hip creep 5e-5 m/s/N)", 1), ("c", "YH8 VREF 1000 mV (knee I_lim 3.3 A)", 1),
-         ("d", "default pin widths (drawn)", 2), ("e", "measured mount", 1))
+         ("d", "default pin widths (drawn)", 2), ("e", "measured mount", 1),
+         ("f", "SLA08 F_stall 450 N", 1), ("g", "SLA08 F_stall 3000 N (k_f centre)", 1),
+         ("g2", "SLA08 F_stall 3000 N, k_f following", 1))
+F_STALL_LO, F_STALL_HI = 450.0, 3000.0
 HIGH_CREEP = 5e-5
 YH8_VREF_OF_RECORD_MV = 1000.0
 # sn3's gates as the yardstick (not fixed here)
@@ -82,6 +91,8 @@ for p in (str(PARKOUR), str(PARKOUR / "parkour_tasks")):
 ap = argparse.ArgumentParser()
 ap.add_argument("--out", required=True)
 ap.add_argument("--seed", type=int, default=4242)
+ap.add_argument("--force-ff", default=None, help="the servo's force feed-forward (default: duty_servo.PRIV_FORCE_FF)")
+ap.add_argument("--kp", type=float, default=None, help="the servo's kp, 1/s (default: duty_servo.PRIV_KP_PER_S)")
 from isaaclab.app import AppLauncher  # noqa: E402
 
 AppLauncher.add_app_launcher_args(ap)
@@ -231,6 +242,11 @@ duty.delay_s[:] = float(da.ENV_PRIORS["delay_s"][0])
 mb, mc = case_mask("b"), case_mask("c")
 duty.laws["hip"].p["creep"][mb] = HIGH_CREEP
 duty.laws["knee"].p["i_lim"][mc] = da.VREF_MA_PER_MV * YH8_VREF_OF_RECORD_MV / 1000.0
+hp_ = duty.laws["hip"].p
+hp_["f_stall"][case_mask("f")] = F_STALL_LO
+hp_["f_stall"][case_mask("g") | case_mask("g2")] = F_STALL_HI
+mg2 = case_mask("g2")
+hp_["k_f"][mg2] = F_STALL_HI / (hp_["i_lim"][mg2] - hp_["i_idle"][mg2])
 nominal_ids = torch.nonzero(~case_mask("d") & ~case_mask("e")).flatten()
 pin_dr.set_offsets(nominal_ids.cpu())                    # a, b, c: the nominal pins
 m = hpd.MEASURED_MOUNT_2026_12_18
@@ -286,7 +302,8 @@ sc.place_pads(ids_all, floors)
 for _ in range(int(round(PADS_S / dt))):
     uw.step(zero)
 
-servo = ds.PrivilegedServo(lk, qmap, tick_s=dt)
+servo = ds.PrivilegedServo(lk, qmap, tick_s=dt, kp_per_s=ds.PRIV_KP_PER_S if args.kp is None else args.kp,
+                           force_ff=ds.PRIV_FORCE_FF if args.force_ff is None else args.force_ff)
 teacher = ds.TeacherRule(N, dev)
 teacher.reset(slice(None), floors.mean(dim=1, keepdim=True) - floors)
 z0 = robot.data.root_pos_w[:, 2].clone()
@@ -308,7 +325,7 @@ clim_any = torch.zeros(N, device=dev)
 ticks_N = torch.zeros(N, device=dev)
 z_end_N = torch.full((N,), float("nan"), device=dev)
 lift_t = torch.full((N,), float("nan"), device=dev)
-fh_all, fk_all, act_all = [], [], []
+fh_all, fk_all, ph_all, sat_all = [], [], [], []      # per tick: forces, phase (0 rise, 1 powered hold, 2 duty 0)
 tr = {k: [] for k in ("t", "z", "roll", "pitch", "gap_min", "h_lim", "duty_h", "duty_k", "rod_h", "rod_k", "tgt_h",
                       "tgt_k", "f_h", "f_k", "load_frac", "i_cl")}
 nan_seen = False
@@ -343,6 +360,8 @@ for kt in range(n_N + n_0):
     if bool(active.any()):
         fh_all.append(torch.where(on, f_h, torch.full_like(f_h, float("nan"))).cpu())
         fk_all.append(torch.where(on, f_k, torch.full_like(f_k, float("nan"))).cpu())
+    phase = torch.where(active, torch.where(t < t_ramp, 0, 1), 2)
+    ph_all.append((phase, f_h.clone(), f_k.clone(), out["hip"]["saturated"] & on, out["knee"]["saturated"] & on))
     uw.step(action(dh, dk))
     # after the step: the measurements sn3's gates read
     lf = sc.load_frac(mass_total)
@@ -377,6 +396,25 @@ def qs(x):
     return [float(torch.quantile(x, 0.5)), float(torch.quantile(x, 0.95)), float(x.max())]
 
 
+PH = torch.stack([x[0] for x in ph_all]).cpu()                # (T, N)
+PFH, PFK = (torch.stack([x[j] for x in ph_all]).abs().cpu() for j in (1, 2))      # (T, N, 6)
+PSH, PSK = (torch.stack([x[j] for x in ph_all]).cpu() for j in (3, 4))
+PHASES = ("rise", "powered_hold", "duty0")
+
+
+def by_phase(i):
+    """Per phase: hip and knee rod forces p50/p95/max (N, magnitudes) and the share of ticks each joint type's duty
+    saturated on any leg."""
+    out = {}
+    for k, name in enumerate(PHASES):
+        m = PH[:, i] == k
+        out[name] = {"ticks": int(m.sum()),
+                     "hip_force_n": qs(PFH[m, i].flatten()), "knee_force_n": qs(PFK[m, i].flatten()),
+                     "hip_sat_frac": float(PSH[m, i].any(-1).float().mean()) if bool(m.any()) else None,
+                     "knee_sat_frac": float(PSK[m, i].any(-1).float().mean()) if bool(m.any()) else None}
+    return out
+
+
 res_env = []
 for i, r in enumerate(rows):
     fh_i, fk_i = FH[:, i].abs(), FK[:, i].abs()
@@ -400,7 +438,8 @@ for i, r in enumerate(rows):
          "knee_force_over_stall_p50_p95_max": qs(fk_i / stall_k[i].cpu()),
          "hip_stall_n": [round(float(v), 1) for v in stall_h[i]], "knee_stall_n": [round(float(v), 1) for v in stall_k[i]],
          "sat_tick_frac": float(sat_any[i] / ticks_N[i].clamp_min(1)), "sat_longest_s": float(sat_max[i]),
-         "current_limited_tick_frac": float(clim_any[i] / ticks_N[i].clamp_min(1))}
+         "current_limited_tick_frac": float(clim_any[i] / ticks_N[i].clamp_min(1)),
+         "phases": by_phase(i)}
     e["fell"] = e["worst_abs_roll_pitch_deg"] > G4_DEG or e["corner_gap_min_in"] < G4_GAP_IN
     e["G2_ok"] = abs(rise_N - r["rise_in"]) <= G2_IN
     e["tilt_ok"] = e["tilt_change_deg"] <= TILT_DEG
@@ -425,7 +464,7 @@ res = {"what": "P6a2 PR D pilot (plan step 9): table rise, privileged servo, SLA
        "summary": summary, "imported": imported, "env_vars": want, "compose_notes": notes, "front": front,
        "ground": ground, "seed": args.seed, "num_envs": N, "step_dt": dt, "physics_dt": pdt, "wall_s": wall_s,
        "nan_seen": nan_seen, "mass_total_kg": float(mass_total[0]), "pin_spec": pin_dr.spec,
-       "servo": {"kp_per_s": servo.kp, "teacher": teacher.cfg, "hover_in": HOVER_M / IN, "tilt_deg": TILT},
+       "servo": {"kp_per_s": servo.kp, "force_ff": servo.force_ff, "teacher": teacher.cfg, "hover_in": HOVER_M / IN, "tilt_deg": TILT},
        "gates_yardstick": {"G2_in": G2_IN, "G4_deg": G4_DEG, "G4_gap_in": G4_GAP_IN, "G3_s": G3_S,
                            "tilt_change_deg": TILT_DEG, "unloaded_frac": UNLOADED_FRAC}}
 (out_dir / "pilot.json").write_text(json.dumps(res, indent=1))

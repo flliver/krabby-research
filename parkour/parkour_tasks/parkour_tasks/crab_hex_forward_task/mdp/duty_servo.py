@@ -7,7 +7,7 @@ Plan section 4 (``plans/orin-stand-net/P6-duty-retrain/P6a2-PLAN.md``):
   term's rod state, no delay), the episode's true motor parameters (``DutyActuator.laws[...].p``) and the true hip pins
   (``hip_pin_dr``), turns its posture targets into rod lengths through the true linkage, and inverts the motor law
   (:func:`duty_for_speed`) for the duty that moves each rod at the speed it wants: the target's own rate plus a
-  proportional pull on the rod error. Its targets come from sn3's teacher rule (:class:`TeacherRule`): q(h_lim) plus
+  proportional pull on the rod error, with no force feed-forward by default (:data:`PRIV_FORCE_FF`). Its targets come from sn3's teacher rule (:class:`TeacherRule`): q(h_lim) plus
   each leg's floor offset (ramped in over 1 s after the leg's touchdown) plus the tilt integral (gain 0.3 per 0.109 s
   goal tick on the tilt-induced hip-pivot heights once the belly is off the table, clamped +-40 mm).
 * **The posture-only servo** (:class:`PostureServo`, G3's control and decision 5's 20 Hz test). Its targets are
@@ -35,8 +35,18 @@ import torch
 #: "loaded" at 0.15 of its share; ``sn3_wrapper.LOAD_FRAC_LOADED``), and "lifted" = every belly corner 0.1 in clear.
 TEACHER = {"cl_gain": 0.3, "cl_max_m": 0.04, "goal_dt_s": 0.109, "td_ramp_s": 1.0, "load_frac_loaded": 0.15,
            "lift_gap_m": 0.1 * 0.0254}
-#: The privileged servo's proportional gain on the rod error (1/s): a 0.2 s time constant, ten 50 Hz ticks.
-PRIV_KP_PER_S = 5.0
+#: The privileged servo's proportional gain on the rod error (1/s). With no force feed-forward the rod error itself
+#: asks for the load's share of the duty, so the gain sets the lag under load: on the pilot's table rise (PR D phase 1,
+#: round 2; RECORD.md) 5/s ended the rise 2-4 in short, 15/s about 1 in, 25/s 0.6 in (1.0 in with the knees at VREF
+#: 1000 mV), 35/s 0.5 in (0.8 in); 50/s 0.4 in but left legs unloaded 0.6-0.7 s at lift-off with a 3000 N hip.
+#: 35/s is the lowest tested gain that kept every case that can rise inside sn3's +-1 in (0.7 per 50 Hz tick).
+PRIV_KP_PER_S = 35.0
+#: The privileged servo's force feed-forward: ``"none"`` (the default since PR D phase 1's second round) asks only for
+#: the speed (the target's rate plus kp x the rod error); ``"measured"`` adds the rod force it reads. With six feet on
+#: the ground the legs form a closed chain, and the force it reads is partly the motors' own push, so "measured" drove
+#: hips and knees against each other to their limits (the first pilot: duty saturated on 99 % of ticks, RECORD.md).
+PRIV_FORCE_FF = "none"
+PRIV_FORCE_FF_MODES = ("none", "measured")
 #: The posture-only servo: duty per metre of rod error and its dead band (m), a stand-in (PR D phase 1; its pilot is
 #: optional): 10 mm of error asks for full duty, 1 mm of error (about 3 pot counts) is inside the band.
 POSTURE_GAIN_PER_M = 100.0
@@ -153,14 +163,18 @@ class PrivilegedServo:
     """Rod targets through the true linkage, duty from the inverted law with the true parameters (no delay, no
     sensors). One call per 50 Hz tick: :meth:`duty` for the hips and knees of every env."""
 
-    def __init__(self, linkage, qmap: QMap, kp_per_s: float = PRIV_KP_PER_S, tick_s: float = 0.02):
+    def __init__(self, linkage, qmap: QMap, kp_per_s: float = PRIV_KP_PER_S, tick_s: float = 0.02,
+                 force_ff: str = PRIV_FORCE_FF):
+        if force_ff not in PRIV_FORCE_FF_MODES:
+            raise ValueError(f"PrivilegedServo: force_ff {force_ff!r} is not one of {PRIV_FORCE_FF_MODES}")
         self.lk, self.qmap, self.kp, self.tick_s = linkage, qmap, float(kp_per_s), float(tick_s)
+        self.force_ff = force_ff
 
     def duty(self, h_now: torch.Tensor, h_next: torch.Tensor, rod_h, rod_k, f_h, f_k, p_h: dict, p_k: dict, cap_h,
              cap_k, hip_pins=None, mount=None) -> dict:
         """``h_now`` / ``h_next``: ``(N, 6)`` per-leg posture heights now and one tick on (the target's rate);
         ``rod_*``: the true rod lengths; ``f_*``: the rods' loads (N, + = the rod pushes); ``p_*``: the laws' true
-        parameters; ``cap_*``: the duty caps. Returns ``{"hip": duty_for_speed(...), "knee": ..., "rod_h_tgt",
+        parameters; ``cap_*``: the duty caps. The loads enter the inversion only with ``force_ff="measured"``. Returns ``{"hip": duty_for_speed(...), "knee": ..., "rod_h_tgt",
         "rod_k_tgt"}``."""
         th0, tk0 = target_rods(self.lk, self.qmap, h_now, hip_pins, mount)
         th1, tk1 = target_rods(self.lk, self.qmap, h_next, hip_pins, mount)
@@ -168,7 +182,8 @@ class PrivilegedServo:
         for name, rod, t0, t1, f, p, cap in (("hip", rod_h, th0, th1, f_h, p_h, cap_h),
                                               ("knee", rod_k, tk0, tk1, f_k, p_k, cap_k)):
             v = (t1 - t0) / self.tick_s + self.kp * (t0 - rod)
-            out[name] = duty_for_speed(p, v.to(f.dtype), f, cap)
+            f_ff = f if self.force_ff == "measured" else torch.zeros_like(f)
+            out[name] = duty_for_speed(p, v.to(f.dtype), f_ff, cap)
         return out
 
 

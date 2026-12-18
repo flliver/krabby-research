@@ -289,6 +289,30 @@ def test_the_inverted_law_flags_the_cap_and_the_current_limit():
     assert out["duty"].tolist()[0][0] == pytest.approx(0.05) and out["duty"].tolist()[0][2] == 0.0
 
 
+def test_the_privileged_servo_has_no_force_feed_forward_by_default(monkeypatch):
+    """The default asks only for the speed: the rods' loads do not enter the duty (the first pilot's "measured"
+    feed-forward drove hips and knees against each other through the closed chain to their limits)."""
+    assert ds.PRIV_FORCE_FF == "none" and ds.PRIV_KP_PER_S == 35.0
+    p_h = da.centre_params(_priors("sla08", "hip"), (1, 6), dtype=torch.float64)
+    p_k = da.centre_params(_priors("yh8", "knee"), (1, 6), dtype=torch.float64)
+    rod = torch.full((1, 6), 0.5, dtype=torch.float64)
+    tgt = {0.80: rod + 0.0002, 0.81: rod + 0.0003}           # h -> rods: 0.2 mm behind, moving at 5 mm/s
+    monkeypatch.setattr(ds, "target_rods", lambda lk, qm, h, pins=None, mount=None: (tgt[round(float(h[0, 0]), 2)],) * 2)
+    h0, h1 = torch.full((1, 6), 0.80), torch.full((1, 6), 0.81)
+    f = torch.full((1, 6), 900.0, dtype=torch.float64)
+    servo = ds.PrivilegedServo(None, None)
+    assert servo.force_ff == "none"
+    out = servo.duty(h0, h1, rod, rod, f, -f, p_h, p_k, 1.0, 1.0)
+    v = 0.0001 / 0.02 + ds.PRIV_KP_PER_S * 0.0002
+    for name, p in (("hip", p_h), ("knee", p_k)):
+        want = ds.duty_for_speed(p, torch.full((1, 6), v, dtype=torch.float64), torch.zeros_like(f), 1.0)["duty"]
+        assert torch.allclose(out[name]["duty"], want)
+    meas = ds.PrivilegedServo(None, None, force_ff="measured").duty(h0, h1, rod, rod, f, -f, p_h, p_k, 1.0, 1.0)
+    assert bool((meas["hip"]["duty"] > out["hip"]["duty"] + 0.1).all())
+    with pytest.raises(ValueError, match="force_ff"):
+        ds.PrivilegedServo(None, None, force_ff="weight")
+
+
 def test_the_qmap_is_pr_as_table_between_its_feasible_rows():
     q = ds.QMap.from_json(Q_JSON)
     rows = [r for r in json.loads(Q_JSON.read_text())["rows"] if r["feasible"]]
