@@ -1812,6 +1812,7 @@ def test_config_pending_at_the_end_is_abandoned(clock, end, pending):
         sim.boards[1].stuck_duty = (0.1, 0.0, 0.0)
     limit_s = 0.2 if end == "time_limit" else 5.0
     hold_s = 0.2 if end == "planned_end" else 10.0
+    started = sim.now
     sim.start_pulse(limit_s=limit_s, hold_s=hold_s)
     sim.run(0.1)
     assert sim.owner.status()["routine"]["config_pending"] == {"1": 2}
@@ -1829,6 +1830,8 @@ def test_config_pending_at_the_end_is_abandoned(clock, end, pending):
     assert sim.sent()[-1][1] == ZERO_GRID
     if end in ("stop", "owner_gone", "routine_stop"):
         assert n_frames == n_before + 1, "STOP is one zero frame"
+    if end == "time_limit":
+        assert len(sim.sent(since=started + limit_s)) == 1, "the limit's stop is one zero frame"
     sim.run(1.0)
     assert len(sim.sent()) == n_frames, "then silence"
     assert len(sim.config_sent()) == n_config, "no CONFIG_REQUEST after the end"
