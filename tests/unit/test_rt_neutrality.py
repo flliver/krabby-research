@@ -54,6 +54,10 @@ HW1124_WHITELIST = {"KRABBY_LEG_GEOMETRY"}
 DUTY_WHITELIST = {"KRABBY_ACTION_MODE"}
 DUTY_NAMES = {"ACTION_MODE_VAR", "ACTION_MODE_KNOB_PARSERS", "_amk", "_action_mode_knobs", "_ACTION_MODE_KNOBS_PY",
               "_ACTION_MODE_KNOBS_NAME"}
+#: Added the same way by the observation contract (P6a2 PR C, 2026-12-18): its knob, default off, re-exported.
+CONTRACT_WHITELIST = {"KRABBY_OBS_CONTRACT"}
+CONTRACT_NAMES = {"OBS_CONTRACT_VAR", "OBS_CONTRACT_KNOB_PARSERS", "_ock", "_obs_contract_knobs",
+                  "_OBS_CONTRACT_KNOBS_PY", "_OBS_CONTRACT_KNOBS_NAME"}
 
 PROBE = r'''
 import contextlib, copy, glob, importlib.util, io, json, os, sys, types
@@ -261,11 +265,11 @@ def test_the_driver_tables_gain_exactly_the_friction_knob(probes):
     for table in ("whitelist", "parsers", "dump_checks"):
         added = set(wt["rc"][table]) - set(main["rc"][table])
         removed = set(main["rc"][table]) - set(wt["rc"][table])
-        extra = HW1124_WHITELIST | DUTY_WHITELIST if table == "whitelist" else set()
+        extra = HW1124_WHITELIST | DUTY_WHITELIST | CONTRACT_WHITELIST if table == "whitelist" else set()
         assert added == STEP1_KNOBS | {"KRABBY_RT_FRICTION"} | extra and removed == set(), (table, added, removed)
     if "tdr_dump_verdicts" in main["rc"]:
         assert wt["rc"]["tdr_dump_verdicts"] == main["rc"]["tdr_dump_verdicts"]
         assert wt["rc"]["dump_geom"] == main["rc"]["dump_geom"] == "field"
     added = set(wt["omni_knobs_dir"]) - set(main["omni_knobs_dir"])
-    assert added == STEP1_NAMES | {"RT_FRICTION_VAR", "RT_KNOB_PARSERS"} | DUTY_NAMES, added
+    assert added == STEP1_NAMES | {"RT_FRICTION_VAR", "RT_KNOB_PARSERS"} | DUTY_NAMES | CONTRACT_NAMES, added
     assert not set(main["omni_knobs_dir"]) - set(wt["omni_knobs_dir"])

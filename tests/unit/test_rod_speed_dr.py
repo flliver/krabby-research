@@ -850,10 +850,23 @@ class _StripPinHooks(_StripFaultHooks):
         return isinstance(s, ast.If) and ast.unparse(s.test) == "pin_dr is not None" and not s.orelse
 
 
+class _StripContractHooks(_StripFaultHooks):
+    """The P6a2 observation-contract hooks (PR C, 2026-12-18, DEFAULT OFF) removed the same way: every ``contract =
+    getattr(self, "_contract", None)`` guard and every ``if contract is not None:`` block (no else).
+    ``tests/unit/test_obs_contract.py`` pins that these are the only contract statements in the hot-path methods."""
+
+    @staticmethod
+    def _is_hook(s) -> bool:
+        guard = ast.unparse(ast.parse('contract = getattr(self, "_contract", None)'))
+        if isinstance(s, ast.Assign) and ast.unparse(s) == guard:
+            return True
+        return isinstance(s, ast.If) and ast.unparse(s.test) == "contract is not None" and not s.orelse
+
+
 def _method_dump(src: str, name: str) -> str:
     cls = next(n for n in ast.parse(src).body if isinstance(n, ast.ClassDef) and n.name == "CrabHexDelayedJointPositionAction")
     fn = next(n for n in cls.body if isinstance(n, ast.FunctionDef) and n.name == name)
-    fn = _StripDutyHooks().visit(fn)
+    fn = _StripContractHooks().visit(_StripDutyHooks().visit(fn))
     return ast.dump(_StripKneeMount().visit(_StripFaultHooks().visit(_StripSlopHooks().visit(_StripPinHooks().visit(fn)))))
 
 

@@ -20,6 +20,7 @@ from parkour_tasks.crab_hex_forward_task.mdp.crab_hex_clock_reward import (
     clock_command_speed,
     park_clock_phase,
 )
+from parkour_tasks.crab_hex_forward_task.mdp.contract_obs import build_obs_contract
 from parkour_tasks.crab_hex_forward_task.mdp.duty_actuator import build_duty_actuator
 from parkour_tasks.crab_hex_forward_task.mdp.fault_inject import get_injector
 from parkour_tasks.crab_hex_forward_task.mdp.hip_pin_dr import build_hip_pin_dr
@@ -233,6 +234,10 @@ class CrabHexDelayedJointPositionAction(DelayedJointPositionAction):
         self._stress_push = build_stress_push(
             cfg, self.num_envs, env.step_dt, self.device, getattr(env.cfg, "seed", None)
         )
+        # NOTE(P6a2 PR C, 2026-12-18): the observation contract (mdp/contract_obs.py, ``KRABBY_OBS_CONTRACT=1``, duty mode
+        # only), DEFAULT OFF -- None unless the contract knob wrote ``actions.joint_pos.obs_contract``. Its hooks are
+        # ``if contract is not None`` blocks: reset (after the duty actuator's), the end of every substep, every tick.
+        self._contract = build_obs_contract(cfg, self, env, linkage)
         # NOTE(P6a2 PR B, 2026-12-18): the duty action mode (mdp/duty_actuator.py, ``KRABBY_ACTION_MODE=duty``), DEFAULT
         # OFF -- None unless the action-mode knob wrote ``actions.joint_pos.duty_actuator``. Each channel is then the
         # motor's duty: the motor law replaces the rod slew step and the cam's velocity slew (``if duty is not None``).
@@ -304,6 +309,10 @@ class CrabHexDelayedJointPositionAction(DelayedJointPositionAction):
         duty = getattr(self, "_duty", None)
         if duty is not None:
             duty.reset(self, env_ids)
+        # Observation contract (default off): redraw the reset envs' sensors and calibration, prime their buses.
+        contract = getattr(self, "_contract", None)
+        if contract is not None:
+            contract.reset(self, env_ids)
         # Fault injection (default off): clear the reset envs' fault state, restore A2 gains, count waves / disarm.
         fault = getattr(self, "_fault", None)
         if fault is not None:
@@ -595,6 +604,11 @@ class CrabHexDelayedJointPositionAction(DelayedJointPositionAction):
             # legitimate hip motion. Without it the hip lags/overshoots at the quick-return
             # velocity peak (~0.92x shaft speed) under continuous spin.
             self._asset.set_joint_velocity_target(omega_hip, joint_ids=self._cam_hip_joint_ids)
+        contract = getattr(self, "_contract", None)
+        if contract is not None:
+            # Observation contract (default off): this substep's sensors, board frames and IMU samples, and the board's
+            # travel-limit flags for the motor law's next substep.
+            contract.on_substep(self)
 
     def process_actions(self, actions: torch.Tensor):
         # Gait-clock advance (once per env step, before physics): cadence linear in the
@@ -660,6 +674,10 @@ class CrabHexDelayedJointPositionAction(DelayedJointPositionAction):
         if duty is not None:
             # Duty mode (default off): this step's duty (the newest clipped action, capped), sent after its delay.
             duty.on_actions(self)
+        contract = getattr(self, "_contract", None)
+        if contract is not None:
+            # Observation contract (default off): the bus owner's tick; a missed one sends no SET_DUTY.
+            contract.on_tick(self)
 
 
 @configclass

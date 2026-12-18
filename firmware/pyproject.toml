@@ -41,4 +41,4 @@ package-dir = {"firmware" = ".", "firmware.interfaces" = "interfaces", "firmware
 packages = ["firmware", "firmware.interfaces", "firmware.gui", "firmware.sim", "firmware.stm", "firmware.stm.cli"]
 
 [tool.setuptools.package-data]
-"firmware.stm" = ["VERSION", "dbc/*.dbc", "dbc/*.sha256"]
+"firmware.stm" = ["VERSION", "dbc/*.dbc", "dbc/*.sha256", "obs_contract.json"]

@@ -615,6 +615,10 @@ class DutyActuator:
         self.delivered = torch.ones((self.num_envs,), dtype=torch.bool, device=device)
         self.substep = 0
         self.off_arc = torch.zeros((self.num_envs,), dtype=torch.bool, device=device)
+        # The board's travel-limit flags on its own reading, ``{"hip" | "knee": (at_lower, at_upper)}`` of ``(N, 6)``
+        # bool in the term's leg order, written each substep by the observation contract (P6a2 PR C,
+        # ``contract_obs.py``) when it is armed; None (PR B's stand-in) = the limits at the rod window's ends only.
+        self.limit_flags = None
         self._knee_dlam = None
         self.columns = draw_columns(self.n_legs)
         self.seed = duty_seed(env_seed)
@@ -707,6 +711,11 @@ class DutyActuator:
         self.substep = 0
         self.off_arc[:] = False
 
+    def skip(self, mask) -> None:
+        """This step's SET_DUTY never goes out where ``mask`` (``(N,)`` bool): a missed bus-owner tick (the observation
+        contract's draw). Those boards keep their last command, and their watchdog keeps counting."""
+        self.delivered |= torch.as_tensor(mask, dtype=torch.bool, device=self.device)
+
     def begin_substep(self, term) -> None:
         """Deliver the SET_DUTY of every env whose drawn delay is nearest this substep's start (``k * dt``, k = 0
         the step's first): the realized delay is the draw rounded to the substep, so its mean is the draw's and 0 is
@@ -751,7 +760,12 @@ class DutyActuator:
                                        ("knee", term._knee_rod_len, f_k, c_k, lk.KNEE_LEN_MIN_M, lk.KNEE_LEN_MAX_M)):
             eps = 1e-6
             law = self.laws[typ]
-            dx = law.step(dt, force=f, at_lower=rod <= lo + eps, at_upper=rod >= hi - eps,
+            at_lower, at_upper = rod <= lo + eps, rod >= hi - eps
+            flags = None if self.limit_flags is None else self.limit_flags.get(typ)
+            if flags is not None:
+                # the board's travel limits on its own counts (the observation contract), and the window's ends
+                at_lower, at_upper = at_lower | flags[0], at_upper | flags[1]
+            dx = law.step(dt, force=f, at_lower=at_lower, at_upper=at_upper,
                           force_per_speed=torch.nan_to_num(c, nan=0.0, posinf=0.0, neginf=0.0))
             out.append((rod + dx).clamp(lo, hi) - rod)
             law.speed = out[-1] / dt  # the speed the PD's velocity target gets: the window clamp included
