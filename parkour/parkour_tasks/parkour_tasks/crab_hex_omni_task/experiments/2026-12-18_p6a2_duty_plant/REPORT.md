@@ -43,8 +43,10 @@ them:
 - `crab_hex_dimensions` itself, on the measured leg, puts the CAD plate hole 21.15 in above the femur pivot and 0.54 in
   inboard of it. The hole is 2.08 in below the top of a 25.667 in plate whose bottom is 0.125 in above the belly; the
   pivot is 2.56 in above the belly and 3.04 in out.
-- With those plate-consistent pins the window maps to −52.6° … +65.6°, against −48.7° … +74.0° here. The reviewer
-  reported −66.6° … +45.8°, which I could not reproduce.
+- Carried with the plate, the body pin has two candidates, depending on which plate-fixed point the legacy 21 in pin
+  stands for. At the bare CAD hole (21.15 in above the pivot) the window maps to −52.6° … +65.6°. At the legacy model
+  pin, 0.746 in above the hole (the clevis), it lands 21.90 in above the pivot and maps to −66.5° … +45.9°, 18–28° from
+  −48.7° … +74.0° here at the window's ends. Both sit inside the default draw band (d ± 1.5 in).
 - With the body pin 20.2 in above the pivot (u = 0), the rod reaches at most 633.5 mm, so 650 mm is unreachable.
 
 The mount check is Nick's.

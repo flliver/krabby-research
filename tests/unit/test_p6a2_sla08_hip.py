@@ -536,12 +536,28 @@ def test_the_action_term_hooks_are_guarded_blocks():
 
 
 # ---------------------------------------------------------------------------------------------------- q(h) record
+def _assert_close(a, b, path="q"):
+    # last-digit float differences between CPUs (numpy with and without AVX-512) are not a change in the table
+    if isinstance(a, dict):
+        assert isinstance(b, dict) and a.keys() == b.keys(), path
+        for k in a:
+            _assert_close(a[k], b[k], f"{path}.{k}")
+    elif isinstance(a, list):
+        assert isinstance(b, list) and len(a) == len(b), path
+        for i, (x, y) in enumerate(zip(a, b)):
+            _assert_close(x, y, f"{path}[{i}]")
+    elif isinstance(a, float) or isinstance(b, float):
+        assert a == pytest.approx(b, rel=1e-9, abs=1e-12), path
+    else:
+        assert a == b, path
+
+
 def test_the_committed_q_table_is_the_scripts_output(tmp_path):
     out = tmp_path / "q.json"
     run = subprocess.run([sys.executable, "-B", str(Q_SCRIPT), "--out", str(out)], env=_env({}), capture_output=True,
                          text=True)
     assert run.returncode == 0, run.stderr
-    assert json.loads(out.read_text()) == json.loads(Q_JSON.read_text())
+    _assert_close(json.loads(out.read_text()), json.loads(Q_JSON.read_text()))
     q = json.loads(Q_JSON.read_text())
     assert q["plant"] == PLANT and q["h_settled_m"] == 0.9396
     assert q["hip_lever_at_window_ends_m"][1] == pytest.approx(0.0272, abs=2e-4)
