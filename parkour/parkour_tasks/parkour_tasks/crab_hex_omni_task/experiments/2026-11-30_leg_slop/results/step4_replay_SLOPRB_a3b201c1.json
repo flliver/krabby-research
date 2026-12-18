@@ -1,0 +1,8 @@
+{
+ "new": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/leg_slop/phase2/lr/SLOPRB_a3b201c1/hwalkstop__omni/seed001/2026-12-01_03-06-55",
+ "bake": "/home/nickmagus/krabby/krabby-research/parkour/outputs/omni_plan/hw1124_H19/stand/main/phase2/lr/SH_HW_a3b201c1_sh_s19/hwalkstop__omni/seed001/2026-11-29_19-05-21",
+ "equal": true,
+ "arrays": 4700,
+ "first_differences": [],
+ "n_files": 100
+}

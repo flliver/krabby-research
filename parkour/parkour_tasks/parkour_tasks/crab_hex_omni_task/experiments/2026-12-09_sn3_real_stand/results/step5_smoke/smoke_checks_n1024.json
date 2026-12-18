@@ -1,0 +1,64 @@
+{
+ "e83_88_unique_values": 60823,
+ "e83_88_std": 0.2545101046562195,
+ "spearman_e83mean_vs_mass": 0.022447848692536354,
+ "e83_driven_loaded_mean": -0.01478950772434473,
+ "e83_driven_unloaded_mean": -0.40286970138549805,
+ "e83_driven_loaded_minus_unloaded_by_leg": [
+  0.15361346304416656,
+  0.34090936183929443,
+  0.4085502624511719,
+  0.41177695989608765,
+  0.48506397008895874,
+  0.46779346466064453
+ ],
+ "spearman_label_end_hip_vs_f_leg": 0.8893171548843384,
+ "sign_agree_label_end_hip_f_leg_gt30mm": 0.99303138256073,
+ "copy_e83_88_equal_row": true,
+ "copy_e65_82_all_zero": true,
+ "row_e65_70_all_zero": true,
+ "row_e17_28": [
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "row_e206": 100.0,
+ "compaction_forward_max_abs": 0.0,
+ "label_hip_abs_mean": 0.28006696701049805,
+ "label_knee_abs_mean": 0.2177930474281311,
+ "f_leg_range_mm": [
+  -102.13422393798828,
+  86.04173278808594
+ ],
+ "deadband": 0.25,
+ "limiter_rate_m_s": 0.005,
+ "starts_loaded": 116206,
+ "mean_delay_s_per_start": 0.3713358694564983,
+ "pauses_per_loaded_start": 0.02144467583429427,
+ "far_hip_pause_share": 0.9578651685393258,
+ "onset_crouch_envs": 0,
+ "sat_gt1s_envs": 0,
+ "net": {
+  "warm_path": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/jolly-boyd-84f42f/parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/policy/h19_stand_net/model_5000.pt",
+  "warm_sha256": "3cdde4bfc3646583413a13f7af7c9b7934176ab069587f1ce3b4fab5f30fcc64",
+  "warm_iter": 5000,
+  "s1_estimator_equal": true,
+  "s1_path": "/home/nickmagus/krabby/krabby-research/.claude/worktrees/keen-bhaskara-c448d0/parkour/logs/rsl_rl/crab_hex_omni_teacher/2026-11-28_05-20-00_H19_TDR_s19/model_31990.pt",
+  "s1_sha256_spec": "a3b201c15c9bd7498caca0aa5ec5fba1c8e0c45151e5dee22665779685c0b572",
+  "trainable": [
+   "actor.actor_backbone",
+   "actor.scan_encoder",
+   "actor.history_encoder"
+  ],
+  "n_trainable": 269780
+ }
+}
