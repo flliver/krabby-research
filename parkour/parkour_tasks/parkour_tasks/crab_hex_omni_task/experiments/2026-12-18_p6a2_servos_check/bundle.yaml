@@ -1,0 +1,15 @@
+campaign: 2026-12-18_p6a2_servos_check
+era: B
+dates: "2026-12-18"
+question: Does the duty robot (SLA08 plant, duty mode with the hip pin draws) with the privileged servo pass sn3's
+  table rise at the bands' centre, high creep, knee VREF 1000 mV, drawn pins and the measured mount (P6a2 PR D pilot)?
+verdict: 'Pilot only (24 envs, 5 cases): all pass G2/G3/G4 and the tilt check (rise 0.13-0.39 in short, roll/pitch
+  2.6 deg, no leg unloaded, none fell), but the duty saturates on 99 % of ticks with hips at their 1000 N stall and the
+  knees at their current limit, which looks like the servo''s force feed-forward fighting through the closed chain
+  (at duty 0 the hips hold at 600 N). No pass numbers or bands fixed (RECORD.md).'
+plant: A15+B_hw1124_sla08
+aliases: []
+records: [RECORD.md]
+head:
+  none: "no checkpoint: servos and a pilot only (P6a2 PR D); no training"
+paths_note: false
