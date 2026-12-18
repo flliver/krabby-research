@@ -12,6 +12,7 @@ joint commissioned unless a test says otherwise.
 from __future__ import annotations
 
 import contextlib
+import gc
 import json
 import os
 import shutil
@@ -111,8 +112,25 @@ class Eye:
 @contextlib.contextmanager
 def hal(tmp_path: Path, calibration: Any = None, **kw: Any) -> Iterator[Any]:
     """The bench (rig, SDK, run log, bus owner) behind the HAL's commanders and control socket,
-    released to teleop; ``b.path`` is the socket, ``b.eye`` the operator."""
+    released to teleop; ``b.path`` is the socket, ``b.eye`` the operator.
+
+    A full garbage collection runs first and what it leaves is frozen out of later ones. In a
+    full run the test process holds some 300k objects by this file, and an automatic full
+    collection during a routine stopped every thread for 65 ms on a desktop, more on CI's
+    runners: long enough for the owner to find the rig's board silent past its 150 ms stale
+    window and end the routine (``board 1 stale``). The HAL's own process holds far fewer."""
     doc = empty_doc() if calibration is None else calibration
+    gc.collect()
+    gc.freeze()
+    try:
+        with _hal(tmp_path, doc, **kw) as b:
+            yield b
+    finally:
+        gc.unfreeze()
+
+
+@contextlib.contextmanager
+def _hal(tmp_path: Path, doc: Any, **kw: Any) -> Iterator[Any]:
     with bench(tmp_path, "one", allowed=("commission", "zero_hold", "set_m3"), calibration=doc, **kw) as b:
         commanders = Commanders(b.owner, robot_state=lambda: robot_state(b.sdk), run_log=b.log).start()
         folder = tempfile.mkdtemp(prefix="krc-")  # a socket path must be short
