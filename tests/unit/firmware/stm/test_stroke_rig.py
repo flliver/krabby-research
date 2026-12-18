@@ -775,7 +775,7 @@ def test_a_stroke_from_the_minus_end_is_no_speed_reference(tmp_path, capsys):
 
 
 @pytest.mark.parametrize("rule, unit, duty, failing", [
-    ("speed", replace(SLA08, vmax_stroke_s=FAST * 0.5), 0.5, ["speed -", "speed +"]),  # -50%: clear of tick jitter
+    ("speed", replace(SLA08, vmax_stroke_s=FAST * 1.8), 0.5, ["speed -", "speed +"]),
     ("end class", replace(SLA08, high_end="mechanical"), 0.5, ["end classes"]),
     ("dose", SLA08, 0.6, ["speed: not comparable"]),
 ])

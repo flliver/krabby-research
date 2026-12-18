@@ -1,0 +1,38 @@
+{
+ "schema": "sn3-bodyhip-home-v0",
+ "E17_28": [
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "E41_52": [
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "what": "E 17-28 (Body_Hip / CamShaft position pairs per leg FL FR ML MR RL RR, joint pos - default) and E 41-52 (their velocities) fed at cam home (SIM-MATCH section 3, IO-MAP rows 17-40)",
+ "derivation": "default joint pos of every Body_Hip and CamShaft joint is 0.0 (sn3_train --mode probe, probe.json); the crank map cam_shaft_to_hip(theta) = atan2(K sin theta, 1 + K cos theta) is 0 at theta = 0, so Body_Hip at its cam-0 crank value = 0 = its default: every column 0. Velocities 0 (cams frozen).",
+ "tile_flags_E11_12": [
+  0.0,
+  1.0
+ ],
+ "tile_flags_source": "the sn3 env reads (0, 1) on every env (probe.json)"
+}
