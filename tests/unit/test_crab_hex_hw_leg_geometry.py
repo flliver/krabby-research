@@ -211,9 +211,9 @@ def test_plant_table_and_generator_carry_the_measured_plant():
     assert env["KRABBY_LEG_GEOMETRY"] == "hw_2026_11_24" and env["KRABBY_HIP_ACTUATOR"] == "yh8_500"
     assert float(env["KRABBY_HEX_SPAWN_Z"]) == pytest.approx(0.940)
     assert phases.plant_name_for_path(str(HW_USD)) == "A15+B_hw1124"
-    # every other plant keeps the legacy leg
+    # every other plant keeps the legacy leg (but P6a2's SLA08-hip measured leg, test_p6a2_sla08_hip.py)
     for plant in phases.PLANTS:
-        if plant != "A15+B_hw1124":
+        if plant not in ("A15+B_hw1124", "A15+B_hw1124_sla08"):
             assert phases.PLANT_ENV.get(plant, {}).get("KRABBY_LEG_GEOMETRY") is None, plant
     ev = phases.phase_env("2a", "A15+B_hw1124") if "2a" in phases.PHASES else None
     if ev is not None:
