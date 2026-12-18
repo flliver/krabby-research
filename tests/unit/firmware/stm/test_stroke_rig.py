@@ -2,9 +2,12 @@
 ``record``, through the HAL's control socket, commanders and bus owner, to the boards' own
 firmware core and the rig's joint model (A9), and the run log's trace summary.
 
-The rig's joints run at 2 strokes a second at full duty (the presets' 0.25 would make a stroke
-take seconds): an SLA08 on M1 (pot, 3300 counts end to end) and a YH8 on M2 (hall, 1083 counts),
-both with a switch at each end, unless a test says otherwise. The calibration file lists both as
+An SLA08 on M1 and a YH8 on M2, both with a switch at each end, unless a test says otherwise. The
+SLA08 is the rig's measured one (``PRESETS["sla08"]``): its pot reads 0 in a dead zone at the - end
+and 594 at the + end, and it runs at its measured 0.6 strokes a second at full duty. At the YH8's
+FAST a reading would move 22 to 44 of its 594 counts, past the dead zone's 30-count rule (answer
+20). The YH8 (hall, 1083 counts) runs at 2 strokes a second at full duty (the preset's 0.25
+would make a stroke take seconds). The calibration file lists both as
 commissioned at the board's default 100 mV, the VREF the boards boot with, so a stroke's LOAD puts
 that back; ``test_rehearsal_on_the_rig`` commissions them from the tool instead, as sitting 1 does.
 """
@@ -40,9 +43,9 @@ from tests.unit.firmware.stm.test_bus_owner_rig import bench, grid
 
 STAMP = {"date": "2026-12-17T00:00:00Z", "commit": "rig", "run_log": None}
 FAST = 2.0  # strokes a second at full duty
-SLA08 = replace(PRESETS["sla08"], vmax_stroke_s=FAST)
+SLA08 = PRESETS["sla08"]  # the measured SLA08, at its own speed
 YH8 = replace(PRESETS["yh8"], vmax_stroke_s=FAST)
-POT_SPAN = SLA08.pot_span  # 3300
+POT_SPAN = SLA08.pot_low + SLA08.pot_span  # 594 end to end: the - end reads 0 (the dead zone), the + end 594
 HALL_SPAN = YH8.counts_per_stroke  # 1083
 # (joint, type, the rig's model, end to end in counts, a VREF that moves it)
 PATHS = {"pot": (1, "sla08", SLA08, POT_SPAN, 700), "hall": (2, "yh8", YH8, HALL_SPAN, 500)}
@@ -192,6 +195,7 @@ def test_switch_ends_end_to_end(tmp_path, capsys, path):
     assert end["planned"] and result["ok"] and result["reason"] == "end to end"
     assert result["low_class"] == result["high_class"] == "switch"
     assert result["travel"] == pytest.approx(span, abs=2)
+    assert result["low_dead_zone"] is (path == "pot"), "an SLA08's - end reads 0, in its pot's dead zone"
     assert result["floor_ma"] == 0 and result["threshold_ma"] == 150
     assert result["put_back"] == "OK"
     assert [leg["outcome"] for leg in result["legs"]] == ["end", "end"]
@@ -436,6 +440,101 @@ def test_a_plus_leg_that_does_not_move_confirms_no_end(plus_reading, reason, out
     assert minus["at_start"] and plus["outcome"] == outcome and plus["left_start"] is left_start
 
 
+# --- the SLA08's pot dead zone (answer 20, P3a PR 4) -----------------------------------------
+
+
+@pytest.mark.parametrize("duty", [0.3, 0.5])
+def test_a_stroke_reaches_the_minus_switch_through_the_pot_dead_zone(tmp_path, capsys, duty):
+    """The measured SLA08's pot reads 0 over the rod's last 3 mm before the - switch: the - leg
+    reads 0 from a reading under 30 counts, goes on, and ends at the switch's current."""
+    joint, _type, params, span, vref = PATHS["pot"]
+    with hal(tmp_path) as b:
+        assert stroke(b, joint, vref, duty) == 0
+        out = capsys.readouterr().out
+        result = last(b)["result"]
+    minus, plus = result["legs"]
+    assert result["ok"] and result["reason"] == "end to end" and result["ends"] == 2
+    assert minus["outcome"] == "end" and minus["end"] == 0 and minus["dead_zone"] is True
+    assert minus["end_class"] == "switch" and minus["end_ma"] == 0, "at the switch, not short of it"
+    assert "at_start" not in minus, "it moved into the zone: an end of its own, not a provisional one"
+    assert result["low_end"] == 0 and result["low_class"] == "switch" and result["low_dead_zone"] is True
+    assert "dead_zone" not in plus and plus["end"] == span and result["travel"] == span
+    assert "in the pot's dead zone" in out
+
+
+def test_a_stroke_that_starts_at_pot_0_has_its_minus_end_confirmed(tmp_path):
+    joint, _type, params, span, vref = PATHS["pot"]
+    with hal(tmp_path, x=0.0) as b:  # at the - switch, in the dead zone
+        assert b.rig.boards.joint(1, joint - 1).pot == 0
+        assert stroke(b, joint, vref, 0.5) == 0
+        result = last(b)["result"]
+    minus, plus = result["legs"]
+    assert minus["at_start"] and minus["end"] == 0 and minus["end_class"] == "switch" and minus["dead_zone"]
+    assert plus["start"] == 0 and plus["left_start"] and plus["end"] == span, "the + leg leaves 0: the - end is confirmed"
+    assert result["ok"] and result["reason"] == "end to end" and result["ends"] == 2
+    assert result["low_end"] == 0 and result["low_dead_zone"] is True
+
+
+def test_to_count_runs_from_the_minus_end_through_the_dead_zone(tmp_path):
+    joint, _type, params, span, vref = PATHS["pot"]
+    target = span // 2  # sitting 1's mid point was --to-count 298
+    with hal(tmp_path) as b:
+        assert stroke(b, joint, vref, 0.5, to_count=target) == 0
+        result = last(b)["result"]
+    minus, plus = result["legs"]
+    assert minus["end"] == 0 and minus["dead_zone"] and result["low_end"] == 0
+    assert result["ok"] and result["reason"] == f"at count {target}" and plus["outcome"] == "to count"
+    assert target <= result["final_count"] <= target + 20
+
+
+@pytest.mark.parametrize("sign", [-1, 1])
+def test_an_open_wiper_mid_stroke_still_ends_pot_reads_0(tmp_path, sign):
+    """A drop to 0 from high is an open wiper, not the dead zone, on either leg (answer 20). On
+    the + leg the routine sees it within a reading, long before the board's 1 s POT_STUCK."""
+    joint, _type, params, span, vref = PATHS["pot"]
+    with hal(tmp_path, x=0.9 if sign < 0 else 0.0) as b:
+        model = b.rig.boards.joint(1, joint - 1)
+
+        def wiper_off() -> None:
+            wait_for(lambda: b.routine() is not None and model.duty * sign > 0 and 200 < model.pot < 400, 10.0, 0.002)
+            b.rig.boards.set_pot(1, joint - 1, 0)
+
+        threading.Thread(target=wiper_off, daemon=True).start()
+        assert stroke(b, joint, vref, 0.5) == 1
+        end = last(b)
+        b.rig.boards.set_pot(1, joint - 1, None)
+        assert b.mode() == "teleop", "the routine's own end, not a latch"
+    result = end["result"]
+    leg = result["legs"][-1]
+    assert end["planned"] and not result["ok"] and result["reason"] == f"{'-' if sign < 0 else '+'} leg: pot reads 0"
+    assert leg["sign"] == sign and leg["outcome"] == "pot reads 0" and leg["end"] == 0
+    assert result.get("low_end") is None and result["ends"] == 0
+
+
+def test_an_open_wiper_at_rest_at_pot_0_records_no_end(tmp_path):
+    """The pot reads 0 from the start (an open wiper with the rod mid-stroke): the stroke can't
+    tell that from the dead zone. The - leg drives on, blind, to its 1 s dwell and a provisional
+    end; the + leg drives with the pot at 0 and ends at its own 1 s dwell ("did not move") or at
+    the board's POT_STUCK latch (1 s of + drive at pot 0), whichever comes first. Nick, 12-18: no
+    earlier cut-off until the bench SLA08's pot is understood. Either way no end is recorded."""
+    joint, _type, params, span, vref = PATHS["pot"]
+    with hal(tmp_path) as b:
+        b.rig.boards.set_pot(1, joint - 1, 0)
+        stroke(b, joint, vref, 0.5)
+        end = last(b)
+        b.rig.boards.set_pot(1, joint - 1, None)
+    result = end["result"]
+    minus = result["legs"][0]
+    assert minus["outcome"] == "end" and minus["at_start"] and minus["end_class"] == "mechanical"
+    assert minus["stalled_s"] == pytest.approx(1.0, abs=0.05), "driven blind to the 1 s dwell"
+    assert not result["ok"] and result.get("low_end") is None and not result.get("ends")
+    if end["planned"]:
+        assert result["reason"] == "did not move: neither leg left its start"
+        assert result["legs"][1]["outcome"] == "did not move"
+    else:
+        assert "pot_stuck" in end["reason"], end["reason"]
+
+
 # --- to a count, and to the - end -------------------------------------------------------------
 
 
@@ -510,6 +609,7 @@ def test_seek_on_a_yh8(tmp_path, capsys):
     assert "proposed seek pair: 400 mV at duty 0.5" in out
 
 
+@pytest.mark.timeout(120)  # about 40 s: SLA08 strokes at its measured speed
 def test_seek_scores_a_step_that_does_not_move_not_clean(tmp_path, capsys):
     joint, _type, params, span, vref = PATHS["pot"]
     with hal(tmp_path) as b:
@@ -522,6 +622,7 @@ def test_seek_scores_a_step_that_does_not_move_not_clean(tmp_path, capsys):
     for vref_mv in (200, 300, 400, 500):
         assert not steps[vref_mv]["clean"] and steps[vref_mv]["why_not"] == "- leg: did not move"
     assert steps[600]["clean"] and steps[700]["clean"]
+    assert all(steps[v]["legs"][0]["end"] == 0 and steps[v]["legs"][0]["dead_zone"] for v in (600, 700)), "through the dead zone"
     assert result["seek_vref_mv"] == 800
 
 
@@ -620,6 +721,7 @@ def test_record_type_writes_the_scale_and_seek_pair(tmp_path, capsys):
         rec = file_doc(b)["types"][type_name]
     assert code == 0
     assert rec["counts_per_mm"] == pytest.approx(k, rel=0.005) and rec["stroke_mm"] == 203.2
+    assert rec["scale"]["mid_gated"] is True and rec["scale_stroke"]["low_dead_zone"] is False, "a hall type keeps its mid gate"
     assert rec["seek_vref_mv"] == 400 and rec["seek_duty"] == 0.5
     assert rec["scale_stroke"]["low_class"] == rec["scale_stroke"]["high_class"] == "switch"
     assert rec["scale_stroke"]["run"] == run and rec["seek"]["run"] == seek_run
@@ -723,6 +825,31 @@ def test_record_type_stops_and_asks_when_the_two_ways_disagree(tmp_path, capsys)
     assert "DISAGREES" in out.out and "stop and ask Nick" in out.err
 
 
+def test_record_type_sla08_gates_on_its_ends_only(tmp_path, capsys):
+    """Answer 21: a pot type's mid point is a figure, not a gate; its ends still gate."""
+    joint, type_name, params, span, vref = PATHS["pot"]
+    k = span / 200.0
+    with hal(tmp_path) as b:
+        run, mid_run, low, mid_count = scale_strokes(b, joint, vref, span)
+        assert low == 0, "the - end, in the pot's dead zone"
+        rod_mid = 50.0 + (mid_count - low) / (k * 1.05)  # the mid calipers 5% off the ends'
+        kw = dict(run=run, mid_run=mid_run, rod_minus=50.0, rod_plus=calipers(low, low + span, k, 50.0), rod_mid=rod_mid)
+        # The ends 5% apart (calipers against a nameplate stroke 5% short): refused, as before.
+        assert record_type(b, type_name, stroke_mm=190.0, **kw) == 1
+        out = capsys.readouterr()
+        assert "DISAGREES" in out.out and "calipers at both ends disagree" in out.err and file_doc(b)["types"] == {}
+        assert record_type(b, type_name, stroke_mm=200.0, **kw) == 0
+        out = capsys.readouterr().out
+        rec = file_doc(b)["types"][type_name]
+    assert "a figure, not a gate for a pot type" in out and "DISAGREES" not in out
+    assert "in the pot's dead zone" in out
+    scale = rec["scale"]
+    assert scale["mid_gated"] is False and scale["mid_count"] == mid_count and scale["rod_mm"]["mid"] == rod_mid
+    assert scale["mid_counts_per_mm"] == pytest.approx(k * 1.05, rel=0.01)
+    assert rec["counts_per_mm"] == pytest.approx(k, rel=0.005)
+    assert rec["scale_stroke"]["low_end"] == 0 and rec["scale_stroke"]["low_dead_zone"] is True
+
+
 def test_record_unit_checks_each_sla08_against_the_first(tmp_path, capsys):
     joint, type_name, params, span, vref = PATHS["pot"]
     k = span / 200.0
@@ -747,9 +874,11 @@ def test_record_unit_checks_each_sla08_against_the_first(tmp_path, capsys):
     h1 = units["H1"]
     assert (h1["pot_low"], h1["pot_high"]) == (low, low + h1["travel"]) and h1["rod_mm"] == {"minus": 50.0, "plus": 250.0}
     assert h1["low_class"] == h1["high_class"] == "switch" and h1["check"] == "pass"
+    assert h1["pot_low"] == 0 and h1["low_dead_zone"] is True
     assert "end to end" in out.out and "FAIL" in out.out and "hold it off the robot" in out.err
 
 
+@pytest.mark.timeout(120)  # about 40 s: SLA08 strokes at its measured speed
 def test_a_stroke_from_the_minus_end_is_no_speed_reference(tmp_path, capsys):
     joint, type_name, params, span, vref = PATHS["pot"]
     k = span / 200.0
@@ -775,7 +904,7 @@ def test_a_stroke_from_the_minus_end_is_no_speed_reference(tmp_path, capsys):
 
 
 @pytest.mark.parametrize("rule, unit, duty, failing", [
-    ("speed", replace(SLA08, vmax_stroke_s=FAST * 1.8), 0.5, ["speed -", "speed +"]),
+    ("speed", replace(SLA08, vmax_stroke_s=SLA08.vmax_stroke_s * 1.3), 0.5, ["speed -", "speed +"]),
     ("end class", replace(SLA08, high_end="mechanical"), 0.5, ["end classes"]),
     ("dose", SLA08, 0.6, ["speed: not comparable"]),
 ])

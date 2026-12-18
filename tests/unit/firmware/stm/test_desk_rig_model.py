@@ -4,6 +4,8 @@ a no-load current the joint doesn't move."""
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from firmware.sim.desk_rig import LAYOUTS, PRESETS, JointModel, JointModelParams, vref_mv_from_dac_code
@@ -114,6 +116,23 @@ def test_the_pot_never_reads_zero_so_the_stuck_pot_rule_stays_quiet() -> None:
     assert model.pot == model.params.pot_low > 0
     model.x = 1.0
     assert model.pot <= 4095
+
+
+def test_the_measured_sla08s_pot_reads_0_in_its_dead_zone() -> None:
+    """P3a sitting 1: 2 to 594 over the stroke, and 0 over the rod's last 3 mm at the - end."""
+    p = PRESETS["sla08"]
+    assert (p.pot_low, p.pot_low + p.pot_span, p.pot_zero_below) == (2, 594, 0.015)
+    model = JointModel(p, x=0.0)
+    assert model.pot == 0, "at the - switch: in the dead zone"
+    model.x = 0.014
+    assert model.pot == 0
+    model.x = 0.016
+    assert model.pot == round(2 + 592 * 0.016) > 0
+    model.x = 1.0
+    assert model.pot == 594
+    assert JointModel(replace(p, pot_sign=-1), x=1.0).pot == 0, "the dead zone is at the pot's 0 rail"
+    with pytest.raises(ValueError):
+        JointModelParams(pot_zero_below=1.0)
 
 
 def test_losing_the_encoder_zero_restarts_the_hall_count_where_the_joint_is() -> None:

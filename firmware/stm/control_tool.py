@@ -66,10 +66,11 @@ prints the floor and the switch threshold it used, each leg's counts, end class 
 the run log's span (``run_log_reader <dir> stroke --run N`` reads the traces). A VREF above
 1000 mV is refused. For an SLA08, once the type is recorded, it also prints sitting 2's unit
 check. ``stroke --seek --ref-run N`` runs A8's seek search against the scale stroke N, from its
-+ end. ``record type`` writes a type's scale (refused unless its two ways agree within 2%) and
-seek pair; ``record unit`` an SLA08's pot ends under its label (refused if it fails sitting 2's
-check). Both read the strokes by run number from the HAL (``routine_results``: its last 64
-routine ends) and write nothing without the operator's yes.
++ end. ``record type`` writes a type's scale (refused unless the calipers agree within 2%: at both
+ends, and for a hall type at a ``--to-count`` mid point too; a pot type's mid point is shown and
+recorded as a figure, not a gate) and seek pair; ``record unit`` an SLA08's pot ends under its
+label (refused if it fails sitting 2's check). Both read the strokes by run number from the HAL
+(``routine_results``: its last 64 routine ends) and write nothing without the operator's yes.
 
 Exit codes: 0 success; 1 a refusal, a lost link, or a routine that ended other than by its
 planned end; 2 a usage error.
@@ -1049,7 +1050,7 @@ STROKE_LIMIT_S = 120.0  # a stroke's default time limit (--limit)
 SEEK_LIMIT_S = 900.0  # the seek search's (about 16 strokes at duty 0.5)
 STROKE_MAX_LIMIT_S = 1800.0  # routines.Stroke.max_limit_s
 SEEK_DUTY = 0.5  # routines.SEEK_DUTY
-SCALE_AGREE = 0.02  # A8: the scale's two ways agree within 2%
+SCALE_AGREE = 0.02  # A8: the scale's two ways agree within 2% (a pot type's: its ends only, answer 21)
 UNIT_SPAN = 0.02  # sitting 2: a unit's end-to-end count within 2% of the type's
 UNIT_SPEED = 0.20  # sitting 2: a unit's speed within 20% of the first unit's
 CONFIRMED_WAIT_S = 1.5  # after a stroke ended other than by plan: wait this long for confirmed-off
@@ -1068,6 +1069,8 @@ def leg_line(leg: Mapping[str, Any]) -> str:
         what = f"end {leg.get('end_class')} at {_fmt(leg.get('end_ma'))} mA"
         if leg.get("at_start"):
             what += " (it never left its start: an end only if the + leg then moved)"
+        if leg.get("dead_zone"):
+            what += " (pot 0: in the pot's dead zone at the - end)"
     elif leg.get("stall_class"):
         what = f"{outcome.upper()} (stalled at {_fmt(leg.get('end_ma'))} mA, {leg.get('stall_class')} current)"
     else:
@@ -1373,8 +1376,13 @@ def cmd_record_type(
     seek_run: int | None = None,
 ) -> int:
     """A8's record for an actuator type: its scale (switch-to-switch counts over the nameplate
-    stroke, checked against calipers at both ends and at a ``--to-count`` mid point, within 2%)
-    and its seek pair; written only after the operator's yes."""
+    stroke, checked within 2% against calipers at both ends, and for a hall type at a
+    ``--to-count`` mid point too) and its seek pair; written only after the operator's yes.
+
+    A pot type (the SLA08) is gated on its ends only (answer 21, 12-18): the bench SLA08's pot
+    drifted about 4 mm between two identical runs and lags the rod by direction, so only its
+    switch ends repeat. Its mid point is still taken, shown and recorded (count, mm, counts/mm),
+    as a figure, not a gate (``scale.mid_gated`` false)."""
     scale_args = (run, mid_run, stroke_mm, rod_minus, rod_plus, rod_mid)
     if all(a is None for a in scale_args) and seek_run is None:
         _say("record type: give the scale (--run, --mid-run, --stroke-mm, --rod-minus, --rod-plus, --rod-mid), --seek-run, or both", err=True)
@@ -1436,16 +1444,26 @@ def cmd_record_type(
         k_cal = travel / (rod_plus - rod_minus)
         mid_count = int(mid["final_count"])
         k_mid = abs(mid_count - int(mid["low_end"])) / (rod_mid - rod_minus)
+        mid_gated = full.get("feedback") != "pot"  # answer 21: a pot type is gated on its ends only
         _say(f"scale of joint {full.get('joint')} ({type_name}, {full.get('feedback')}):")
         _say(f"  switch to switch: {travel} counts over the nameplate {stroke_mm:g} mm = {k_name:.4f} counts/mm")
+        if full.get("low_dead_zone"):
+            _say(f"  the - end is at pot {full.get('low_end')}, in the pot's dead zone (it reads 0 over the rod's last few mm before the switch)")
         agree = True
-        for what, k in (("calipers, both ends", k_cal), (f"calipers, - end to count {mid_count}", k_mid)):
+        for what, k, gates in (
+            ("calipers, both ends", k_cal, True),
+            (f"calipers, - end to count {mid_count} ({rod_mid - rod_minus:g} mm)", k_mid, mid_gated),
+        ):
             off = k / k_name - 1.0
+            if not gates:
+                _say(f"  {what}: {k:.4f} counts/mm ({off:+.2%}): a figure, not a gate for a pot type")
+                continue
             good = abs(off) <= SCALE_AGREE
             agree &= good
             _say(f"  {what}: {k:.4f} counts/mm ({off:+.2%}, limit {SCALE_AGREE:.0%}): {'agrees' if good else 'DISAGREES'}")
         if not agree:
-            _say(f"record type {type_name}: the two ways disagree by more than {SCALE_AGREE:.0%}: stop and ask Nick. Nothing written.", err=True)
+            ways = "the two ways disagree" if mid_gated else "the calipers at both ends disagree with the nameplate"
+            _say(f"record type {type_name}: {ways} by more than {SCALE_AGREE:.0%}: stop and ask Nick. Nothing written.", err=True)
             return 1
         speeds = _speeds(full)
         joint = full.get("joint")
@@ -1455,11 +1473,12 @@ def cmd_record_type(
             stroke_mm=stroke_mm,
             scale={
                 "nameplate_counts_per_mm": round(k_name, 4), "caliper_counts_per_mm": round(k_cal, 4),
-                "mid_counts_per_mm": round(k_mid, 4), "mid_count": mid_count,
+                "mid_counts_per_mm": round(k_mid, 4), "mid_count": mid_count, "mid_gated": mid_gated,
                 "rod_mm": {"minus": rod_minus, "plus": rod_plus, "mid": rod_mid}, "runs": {"stroke": run, "mid": mid_run},
             },
             scale_stroke={
                 "run": run, "joint": joint, "low_end": full.get("low_end"), "high_end": full.get("high_end"),
+                "low_dead_zone": bool(full.get("low_dead_zone")),
                 "travel": travel, "low_class": full.get("low_class"), "high_class": full.get("high_class"),
                 "vref_mv": full.get("vref_mv"), "duty": full.get("duty"), "speed_cps": speeds,
             },
@@ -1563,6 +1582,7 @@ def cmd_record_unit(
         "type": "sla08",
         "pot_low": result.get("low_end"),
         "pot_high": result.get("high_end"),
+        "low_dead_zone": bool(result.get("low_dead_zone")),
         "travel": abs(int(result["travel"])),
         "rod_mm": {"minus": rod_minus, "plus": rod_plus},
         "low_class": result.get("low_class"),
@@ -1693,7 +1713,9 @@ def build_parser() -> argparse.ArgumentParser:
     record = commands.add_parser("record", help="write a type's scale and seek pair, or an SLA08's ends, after your yes")
     _add_common(record, sub=True)
     record_commands = record.add_subparsers(dest="record_command", required=True, metavar="WHAT")
-    rtype = record_commands.add_parser("type", help="a type's scale (two ways, within 2%%) and seek pair")
+    rtype = record_commands.add_parser(
+        "type", help="a type's scale (calipers within 2%%: both ends, and a hall type's mid point; a pot type's mid point is a figure) and seek pair",
+    )
     _add_common(rtype, sub=True)
     rtype.add_argument("actuator", choices=sorted(COMMISSION_TYPES), metavar="TYPE")
     rtype.add_argument("--run", type=int, metavar="N", help="the switch-to-switch scale stroke")

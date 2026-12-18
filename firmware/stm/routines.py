@@ -567,6 +567,9 @@ SEEK_DUTY = 0.5  # A8: fw3's validated speed
 SEEK_VREFS_MV = tuple(range(200, 1000, 100))  # 200..900: a pair needs its lower step by 800 mV
 SEEK_MARGIN_MV = 200  # the seek VREF is the lowest clean step of a clean pair plus this
 CLEAN_TRAVEL = 0.02  # a clean step's travel is within this share of the reference stroke's
+# Answer 20 (12-18): a pot reading 0 reached from at most this many counts (about 10 mm on the
+# bench SLA08), or with no reading before it, is the pot's dead zone at the - end, not an open wiper.
+POT_ZERO_FROM = 30
 END_CLASSES = ("switch", "mechanical")
 STROKE_TYPES = {"sla08": "pot", "yh8": "hall"}  # COMMISSION_TYPES' feedback
 
@@ -627,7 +630,14 @@ class Stroke(Routine):
       end.
     - **Limits:** a leg past 110% of the expected span latches (``RoutineLatch``); the owner's
       time limit latches. A pot reading 0 (an open wiper; nothing inhibits a - drive then) ends
-      the stroke at once.
+      the stroke at once, unless the routine's reading before it was at most ``POT_ZERO_FROM``
+      (30) counts, or there was none (a stroke that starts at 0): that is the pot's dead zone at
+      the - end (the bench SLA08's reads 0 over the rod's last 1 to 6 mm; answer 20), and the leg
+      goes on to the stall rule above. The reading before is the routine's last, whichever leg
+      took it, so a + leg that starts at 0 after a - leg that ended high is a drop: pot reads 0.
+      An end at pot 0 is marked ``dead_zone`` (the stroke's ``low_dead_zone``).
+      The board latches POT_STUCK after 1 s of + drive with the pot at 0, so a + leg that can't
+      leave 0 ends at that latch or at its own 1 s dwell, whichever comes first.
 
     A did-not-move, stuck or pot-0 leg ends a stroke (the routine's planned end, its result saying
     so); in the seek search it scores the step not clean and the search goes on. The result holds
@@ -683,6 +693,7 @@ class Stroke(Routine):
         self._program: Iterator[Grid] | None = None
         self._now = 0.0
         self._state: dict[str, Any] = {}
+        self._last_reading: int | None = None  # the routine's last count reading, whichever leg took it
         self.feedback = "hall"
         self.tol = STILL_COUNTS["hall"]
 
@@ -808,7 +819,11 @@ class Stroke(Routine):
         while True:
             count, current = self._count(), self._current()
             samples.append((self._now, count, current))
-            if self.feedback == "pot" and count == 0:
+            previous, self._last_reading = self._last_reading, count
+            # A pot reading 0 is an open wiper (nothing inhibits a - drive then), unless it came
+            # from near 0 or is the routine's first reading: the - end's dead zone (answer 20),
+            # where the leg goes on to the stall rule.
+            if self.feedback == "pot" and count == 0 and previous is not None and previous > POT_ZERO_FROM:
                 outcome = "pot reads 0"
                 break
             moved = abs(count - start)
@@ -866,6 +881,8 @@ class Stroke(Routine):
             leg["stall_class"] = end_class  # the current class where it stalled, for the record
         if at_start:
             leg["at_start"] = True  # an end only if the + leg then leaves its start
+        if self.feedback == "pot" and outcome == "end" and end == 0:
+            leg["dead_zone"] = True  # an end at pot 0: in the dead zone, not at a pot reading of its own
         return leg
 
     @staticmethod
@@ -922,13 +939,16 @@ class Stroke(Routine):
                 reason=f"- leg didn't leave its start ({minus['end_ma']} mA): already at the - end, or not driving"
             )
         elif self.minus_only:
-            self._result.update(ok=True, reason="at the - end", low_end=minus["end"], low_class=minus["end_class"])
+            self._result.update(
+                ok=True, reason="at the - end", low_end=minus["end"], low_class=minus["end_class"],
+                low_dead_zone=bool(minus.get("dead_zone")),
+            )
         else:
             plus = legs[1]
-            self._result.update(low_end=minus["end"], low_class=minus["end_class"])
+            self._result.update(low_end=minus["end"], low_class=minus["end_class"], low_dead_zone=bool(minus.get("dead_zone")))
             if not confirmed:
                 why = "+ leg: pot reads 0" if plus["outcome"] == "pot reads 0" else "did not move: neither leg left its start"
-                self._result.update(reason=why, low_end=None, low_class=None)
+                self._result.update(reason=why, low_end=None, low_class=None, low_dead_zone=None)
             elif plus["outcome"] == "end":
                 self._result.update(
                     ok=True, reason="end to end", high_end=plus["end"], high_class=plus["end_class"],
@@ -951,7 +971,7 @@ class Stroke(Routine):
         ref = self.ref
         assert ref is not None
         self._result.update(type=self.type, feedback=self.feedback, duty=self.duty, ref=ref, steps=[], reason="checking the start")
-        start = self._count()
+        start = self._last_reading = self._count()
         near = max(self.tol, int(CLEAN_TRAVEL * ref["travel"]))
         if abs(start - ref["high_count"]) > near:
             self._result["reason"] = (
