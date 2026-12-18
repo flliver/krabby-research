@@ -824,6 +824,7 @@ class Stroke(Routine):
             # from near 0 or is the routine's first reading: the - end's dead zone (answer 20),
             # where the leg goes on to the stall rule.
             if self.feedback == "pot" and count == 0 and previous is not None and previous > POT_ZERO_FROM:
+                self._last_reading = previous  # a later leg's 0 is still this drop
                 outcome = "pot reads 0"
                 break
             moved = abs(count - start)

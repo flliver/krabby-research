@@ -626,6 +626,37 @@ def test_seek_scores_a_step_that_does_not_move_not_clean(tmp_path, capsys):
     assert result["seek_vref_mv"] == 800
 
 
+@pytest.mark.timeout(120)  # about 30 s: SLA08 strokes at its measured speed
+def test_a_seek_drives_no_further_once_its_pot_reads_0(tmp_path):
+    """A drop to 0 in the seek's first moving step (600 mV) scores it not clean, and each later
+    leg ends at its first reading, pot 0 still a drop: nothing drives with the wiper open."""
+    joint, _type, params, span, vref = PATHS["pot"]
+    with hal(tmp_path) as b:
+        assert stroke(b, joint, vref, 0.5) == 0
+        ref_run = last(b)["run"]
+        model = b.rig.boards.joint(1, joint - 1)
+        dropped: dict[str, float] = {}
+
+        def wiper_off() -> None:
+            wait_for(lambda: b.routine() is not None and model.duty < 0 and 200 < model.pot < 400, 60.0, 0.002)
+            b.rig.boards.set_pot(1, joint - 1, 0)
+            dropped["x"] = model.x
+
+        threading.Thread(target=wiper_off, daemon=True).start()
+        assert seek(b, joint, ref_run) == 1
+        end = last(b)
+        x = model.x
+        b.rig.boards.set_pot(1, joint - 1, None)
+        assert b.mode() == "teleop", "the routine's own end, not a POT_STUCK latch"
+    result = end["result"]
+    steps = {s["vref_mv"]: s for s in result["steps"]}
+    assert steps[600]["why_not"] == "- leg: pot reads 0"
+    later = [leg for v in steps if v > 600 for leg in steps[v]["legs"]]
+    assert later and all(leg["outcome"] == "pot reads 0" for leg in later)
+    assert x == pytest.approx(dropped["x"], abs=0.03), "no drive after the drop beyond a reading's coast"
+    assert end["planned"] and result["seek_vref_mv"] is None
+
+
 def test_the_seek_search_stops_and_asks_at_its_cap(tmp_path, capsys):
     joint = 2
     stiff = replace(YH8, no_load_ma=2900)  # needs 879 mV
