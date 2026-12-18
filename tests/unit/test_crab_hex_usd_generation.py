@@ -116,7 +116,7 @@ def test_no_battery_plant_is_the_main_body_minus_the_batteries():
 
 def test_historical_variants_keep_the_350lb_body():
     for name, v in generator.VARIANTS.items():
-        if name not in ("A15+B", "A15+B_nobatt", "A15+B_hw1124"):  # hw1124 = the 194 lb A15+B body + measured leg
+        if name not in ("A15+B", "A15+B_nobatt", "A15+B_hw1124", "A15+B_hw1124_sla08"):  # hw1124*: 194 lb + measured leg
             assert v.body_mass_lb == dims.LEGACY_BODY_MASS_LB, name
             assert "_body" not in v.tag, name
 
@@ -224,6 +224,8 @@ def test_committed_variants_match_their_regeneration():
         leg = dims.LEG_GEOMETRY_LEGACY
         if tag.endswith("_hw1124"):  # the 2026-11-24 measured leg
             tag, leg = tag[: -len("_hw1124")], dims.LEG_GEOMETRY_HW_2026_11_24
+        elif tag.endswith("_hw1124sla08"):  # that leg with the SLA08 hip on the legacy pins (P6a2)
+            tag, leg = tag[: -len("_hw1124sla08")], dims.LEG_GEOMETRY_HW_2026_11_24_SLA08
         splay = float(tag.split("_")[0].replace("splay", ""))
         axis_tag, _, body_tag = tag.split("_axis")[1].partition("_body")
         axis = float(axis_tag.replace("in", "").replace("p", "."))

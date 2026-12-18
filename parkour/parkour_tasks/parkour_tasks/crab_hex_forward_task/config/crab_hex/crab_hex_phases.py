@@ -60,6 +60,9 @@ PLANTS: dict[str, str | None] = {
     # the 194 lb A15+B body with the leg MEASURED on the robot on 2026-11-24 (fitted hip linkage, femur-mounted
     # knee, YH8-523D-class pitch actuators; docs/leg-geometry-measurements-2026-11-24.md): see PLANT_ENV
     "A15+B_hw1124": "variants/crab_simple__splay15_axis2p5in_body194lb_hw1124.usda",
+    # P6a2 (2026-12-18): that measured leg with the robot's SLA08 hips on the legacy geometry's SLA08 pins (Nick 12-17),
+    # hip limits from the SLA08 window on those pins: see PLANT_ENV
+    "A15+B_hw1124_sla08": "variants/crab_simple__splay15_axis2p5in_body194lb_hw1124sla08.usda",
     # 2026-08-20 measured-hardware build (splay 0, axes 5.5 in): the "golden"/"base" plant of every
     # pre-a15b head. (``assets/crab_simple.usda`` is NOT a plant: since 2026-09-09 it is the hand-authored
     # 2026-08-09 campaign-baseline Cube model, kept for reference; no plant name maps to it.)
@@ -87,6 +90,14 @@ PLANT_ENV: dict[str, dict[str, str]] = {
         "KRABBY_HIP_ACTUATOR": "yh8_500",
         "KRABBY_HEX_SPAWN_Z": "0.940",
     },
+    # P6a2: the measured leg with the SLA08 hip on the legacy pins (KRABBY_LEG_GEOMETRY=hw_2026_11_24_sla08, which refuses
+    # any KRABBY_HIP_ACTUATOR but the default sla08, so the plant sets none). Its mid-stroke neutral (hip +1.56 deg, knee
+    # interior 78.7 deg) puts the flat-pad toe bottom 0.934 m below the root; + the same 0.029 m clearance as A15+B_hw1124
+    # -> 0.964 m. Settled height: ``SETTLED_ROOT_Z_M`` below.
+    "A15+B_hw1124_sla08": {
+        "KRABBY_LEG_GEOMETRY": "hw_2026_11_24_sla08",
+        "KRABBY_HEX_SPAWN_Z": "0.964",
+    },
 }
 
 
@@ -104,7 +115,9 @@ PLANT_ENV: dict[str, dict[str, str]] = {
 #   0.9097 m on a bare ground plane; the same test reads the legacy plant 3.7 mm under its in-env 1.064 (1.0603), so
 #   0.9097 + 0.0037 -- the hw value is TRANSFERRED to the legacy value's basis, whatever that basis is (frozen in
 #   ``2026-10-13_stand_height/facts_hw1124.json`` ``frozen.h_settled_m``; a unit test pins the two equal).
-SETTLED_ROOT_Z_M: dict[str, float] = {"legacy": 1.064, "hw_2026_11_24": 0.9134}
+# * ``hw_2026_11_24_sla08`` 0.9396 (P6a2, 2026-12-18): the same settle test on plant A15+B_hw1124_sla08 reads 0.9359 m
+#   (and A15+B_hw1124 at 0.9095 the same day), + the same 0.0037 transfer.
+SETTLED_ROOT_Z_M: dict[str, float] = {"legacy": 1.064, "hw_2026_11_24": 0.9134, "hw_2026_11_24_sla08": 0.9396}
 # The flat training terrain's surface above z = 0 (2026-08-20 hardware-morphology battery: "~18 mm above z=0 on
 # flat-walk"; the -1.05 derivation used ~0.017).
 TERRAIN_SURFACE_Z_M = 0.017

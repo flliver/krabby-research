@@ -150,18 +150,25 @@ KNEE_LEN_MAX_M = KNEE_LEN_MIN_M + dims.KNEE_ACTUATOR["stroke_m"]
 # measured-leg branch, re-stated here -- the hip's EQUIVALENT linkage (fitted pin radius, pin phase and anchor) and the
 # FEMUR-mounted knee (anchor on the femur axis, phased lever; no hip -> knee coupling). The legacy path above is untouched
 # (bit-identical for every recorded stand stamp). A unit test pins these functions to the torch linkage on that plant.
-HW_LEG = dims.LEG_GEOMETRY_NAME == dims.LEG_GEOMETRY_HW_2026_11_24
+#: NOTE(P6a2, 2026-12-18): ``hw_2026_11_24_sla08`` (plant A15+B_hw1124_sla08) is the same measured leg -- HW_LEG, the
+#: femur-mounted knee, the pivot, its own settled height -- with the SLA08 hip on the LEGACY pins above (HW_HIP_FIT False).
+HW_LEG = dims.LEG_GEOMETRY_NAME in dims.HW_LEG_GEOMETRIES
+#: the hip is the measured leg's fitted EQUIVALENT linkage (hw_2026_11_24 only)
+HW_HIP_FIT = dims.LEG_GEOMETRY_NAME in dims.HW_FIT_HIP_GEOMETRIES
 HIP_PIN_PHASE_RAD = 0.0
 KNEE_LEVER_PHASE_RAD = 0.0
-if os.environ.get("KRABBY_PLANT", "").strip() == "A15+B_hw1124" and not HW_LEG:
-    raise RuntimeError("sh_kin: KRABBY_PLANT=A15+B_hw1124 but the leg geometry was not expanded (KRABBY_LEG_GEOMETRY); "
-                       "load it after the plant env is set (the package import or crab_hex_phases.activate_phase)")
+for _plant, _geometry in (("A15+B_hw1124", dims.LEG_GEOMETRY_HW_2026_11_24),
+                          ("A15+B_hw1124_sla08", dims.LEG_GEOMETRY_HW_2026_11_24_SLA08)):
+    if os.environ.get("KRABBY_PLANT", "").strip() == _plant and dims.LEG_GEOMETRY_NAME != _geometry:
+        raise RuntimeError(f"sh_kin: KRABBY_PLANT={_plant} but the leg geometry was not expanded (KRABBY_LEG_GEOMETRY); "
+                           "load it after the plant env is set (the package import or crab_hex_phases.activate_phase)")
 if HW_LEG:
     _HW = dims.HW_FIT_2026_11_24
-    FEMUR_ATTACH_R_M = _HW["a_f"] * IN_TO_M
+    if HW_HIP_FIT:
+        FEMUR_ATTACH_R_M = _HW["a_f"] * IN_TO_M
+        HIP_PIN_PHASE_RAD = -math.radians(_HW["dp"])
+        HIP_ANCHOR_U_M, HIP_ANCHOR_D_M = _HW["uA"] * IN_TO_M, -_HW["zA"] * IN_TO_M
     KNEE_LEVER_M = _HW["r"] * IN_TO_M
-    HIP_PIN_PHASE_RAD = -math.radians(_HW["dp"])
-    HIP_ANCHOR_U_M, HIP_ANCHOR_D_M = _HW["uA"] * IN_TO_M, -_HW["zA"] * IN_TO_M
     KNEE_LEVER_PHASE_RAD = math.radians(_HW["dk"])
     #: knee pivot minus the femur-mounted anchor, femur frame (s along the femur, n its toe-side normal): (D, 0)
     _KW_S, _KW_N = _HW["D"] * IN_TO_M, 0.0
@@ -170,7 +177,8 @@ if HW_LEG:
     #: settled root height at the zero action on A15+B_hw1124 (settle_isaac.py: 0.9097 m on a bare ground plane; the
     #: same test reads the legacy plant 3.7 mm under its in-env 1.064, so 0.9097 + 0.0037; 2026-11-24): read from
     #: ``crab_hex_phases.SETTLED_ROOT_Z_M`` (the one source, 0.9134)
-    H_SETTLED = float(_load_phases().settled_root_z_m(dims.LEG_GEOMETRY_HW_2026_11_24))
+    #: (A15+B_hw1124_sla08: its own entry there)
+    H_SETTLED = float(_load_phases().settled_root_z_m(dims.LEG_GEOMETRY_NAME))
 HIP_FORCE_N = dims.HIP_ACTUATOR["force_n"]
 KNEE_FORCE_N = dims.KNEE_ACTUATOR["force_n"]
 HIP_SPEED_M_S = dims.HIP_ACTUATOR["speed_loaded_m_s"]

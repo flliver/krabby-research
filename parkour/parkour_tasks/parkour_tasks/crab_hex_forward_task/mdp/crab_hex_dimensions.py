@@ -175,7 +175,17 @@ LEGACY_KNEE_INTERIOR_ROM_DEG = (5.0, 140.0)
 # cannot follow their shape exactly: tibia directions within ~4.7 deg, the interior angles read at 508-706 3.2-6.9 deg low.
 LEG_GEOMETRY_LEGACY = "legacy"
 LEG_GEOMETRY_HW_2026_11_24 = "hw_2026_11_24"
-LEG_GEOMETRIES = (LEG_GEOMETRY_LEGACY, LEG_GEOMETRY_HW_2026_11_24)
+# P6a2 (2026-12-18): the measured leg (femur pivot, links and femur-mounted knee exactly as ``hw_2026_11_24``) with the
+# robot's SLA08 hips on the LEGACY geometry's SLA08 pins (Nick 12-17: the hips are SLA08 on the old mounts): body pin
+# 21 in above the femur pivot on the plate's mid-line, femur pin 4.74 in out on the femur axis (``SLA08_HIP_PIN_*_IN``
+# below), rod window 450-650 mm; the hip actuator is the labelled SLA08-24-100-200-450 (200 N, 100 mm/s,
+# ``HIP_ACTUATOR_SLA08_24_100_200``, Nick 12-18). Plant ``A15+B_hw1124_sla08``. Only the hip differs from hw_2026_11_24.
+LEG_GEOMETRY_HW_2026_11_24_SLA08 = "hw_2026_11_24_sla08"
+LEG_GEOMETRIES = (LEG_GEOMETRY_LEGACY, LEG_GEOMETRY_HW_2026_11_24, LEG_GEOMETRY_HW_2026_11_24_SLA08)
+# The geometries on the MEASURED leg (its femur pivot, hip plate and femur-mounted knee); which HIP they carry is
+# :data:`HW_FIT_HIP_GEOMETRIES` (the fitted equivalent linkage + YH8-523D) or the SLA08 on the legacy pins.
+HW_LEG_GEOMETRIES = (LEG_GEOMETRY_HW_2026_11_24, LEG_GEOMETRY_HW_2026_11_24_SLA08)
+HW_FIT_HIP_GEOMETRIES = (LEG_GEOMETRY_HW_2026_11_24,)
 LEG_GEOMETRY_NAME = os.environ.get("KRABBY_LEG_GEOMETRY", "").strip() or LEG_GEOMETRY_LEGACY
 if LEG_GEOMETRY_NAME not in LEG_GEOMETRIES:
     raise ValueError(f"KRABBY_LEG_GEOMETRY={LEG_GEOMETRY_NAME!r}; known: {LEG_GEOMETRIES}")
@@ -240,6 +250,28 @@ def hw_knee_interior_deg(counts: float) -> float:
 HW_HIP_ROM_FROM_UP_DEG = (hw_hip_deg(0) + 90.0, hw_hip_deg(HW_HIP_FULL_COUNTS) + 90.0)  # (22.0, 160.7)
 HW_KNEE_INTERIOR_ROM_DEG = (hw_knee_interior_deg(0), hw_knee_interior_deg(HW_KNEE_FULL_COUNTS))  # (8.0, 133.7)
 
+# The SLA08 hip's pins of the legacy geometry (crab_hex_linkage ``SLA08_HIP_ANCHOR_*`` / ``FEMUR_ATTACH_R_M`` read
+# these): femur-pivot frame, +u outboard, +d DOWN, inches. Body (plate) pin on the plate's mid-line 21 in above the
+# femur pivot; femur pin FEMUR_ACT_ATTACH_FROM_HIP_PIVOT_IN (4.74 in) out on the femur axis (phase 0).
+SLA08_HIP_PIN_U_IN = 0.0
+SLA08_HIP_PIN_D_IN = -21.0
+SLA08_ROD_WINDOW_M = (0.450, 0.650)  # the SLA08's retracted length .. + stroke (both SLA08 dicts below; module-checked)
+
+
+def sla08_hip_deg(rod_m: float) -> float:
+    """SLA08 hip on the legacy pins: sim hip angle (deg; 0 = femur horizontal, + = down) at pin-to-pin ``rod_m`` (m)
+    -- crab_hex_linkage.hip_angle_from_length's law of cosines, env-free (the USD generator's joint ranges)."""
+    a = FEMUR_ACT_ATTACH_FROM_HIP_PIVOT_IN * IN_TO_M
+    u, d = SLA08_HIP_PIN_U_IN * IN_TO_M, SLA08_HIP_PIN_D_IN * IN_TO_M
+    mag_a = math.hypot(u, d)
+    cos_arg = (a * a + mag_a * mag_a - rod_m * rod_m) / (2.0 * a * mag_a)
+    return math.degrees(math.atan2(d, u) + math.acos(max(-1.0, min(1.0, cos_arg))))
+
+
+# hw_2026_11_24_sla08: the hip's range is the SLA08 window on those pins (-48.7 .. +74.0 deg sim; the 650 mm end is
+# ~2.5 deg short of dead centre, lever ~27 mm there); the knee's is the measured leg's.
+HW_SLA08_HIP_ROM_FROM_UP_DEG = (sla08_hip_deg(SLA08_ROD_WINDOW_M[0]) + 90.0, sla08_hip_deg(SLA08_ROD_WINDOW_M[1]) + 90.0)
+
 
 def pitch_rom_deg(geometry: str) -> tuple[tuple[float, float], tuple[float, float]]:
     """(hip ROM from vertical-up, knee interior ROM), degrees, of a leg geometry (env-free: the USD generator uses it)."""
@@ -247,6 +279,8 @@ def pitch_rom_deg(geometry: str) -> tuple[tuple[float, float], tuple[float, floa
         return LEGACY_HIP_ROM_FROM_UP_DEG, LEGACY_KNEE_INTERIOR_ROM_DEG
     if geometry == LEG_GEOMETRY_HW_2026_11_24:
         return HW_HIP_ROM_FROM_UP_DEG, HW_KNEE_INTERIOR_ROM_DEG
+    if geometry == LEG_GEOMETRY_HW_2026_11_24_SLA08:
+        return HW_SLA08_HIP_ROM_FROM_UP_DEG, HW_KNEE_INTERIOR_ROM_DEG
     raise ValueError(f"unknown leg geometry {geometry!r}; known: {LEG_GEOMETRIES}")
 
 
@@ -282,7 +316,7 @@ def hip_plate_center_z_m(geometry: str) -> float:
     """Hip plate centre height relative to the body centre (m) of a leg geometry (env-free)."""
     if geometry == LEG_GEOMETRY_LEGACY:
         return HIP_PLATE_CENTER_Z_M
-    if geometry == LEG_GEOMETRY_HW_2026_11_24:
+    if geometry in HW_LEG_GEOMETRIES:
         return (-BODY_HEIGHT_IN / 2.0 + HW_HIP_PLATE_BOTTOM_ABOVE_BELLY_IN + HIP_PLATE_LENGTH_IN / 2.0) * IN_TO_M
     raise ValueError(f"unknown leg geometry {geometry!r}; known: {LEG_GEOMETRIES}")
 
@@ -291,7 +325,7 @@ def femur_pivot_in(geometry: str) -> tuple[float, float]:
     """(outboard of the side wall, below the belly plane) of the femur pivot, inches, of a leg geometry (env-free)."""
     if geometry == LEG_GEOMETRY_LEGACY:
         return LEGACY_FEMUR_PIVOT_OUTBOARD_IN, LEGACY_FEMUR_PIVOT_BELOW_BODY_IN
-    if geometry == LEG_GEOMETRY_HW_2026_11_24:
+    if geometry in HW_LEG_GEOMETRIES:
         return HW_FIT_2026_11_24["pu"], -HW_FIT_2026_11_24["ph"]
     raise ValueError(f"unknown leg geometry {geometry!r}; known: {LEG_GEOMETRIES}")
 
@@ -323,6 +357,27 @@ HIP_ACTUATOR_SLA08 = {
     "retracted_len_m": 0.450,  # from the label's trailing -450; verify on hardware
     "mass_kg_est": 3.0,
 }
+# NOTE (P6a2, 2026-12-18): the 2000 N / 28 mm/s figures above are a variant that does not exist (Nick 12-18, from the
+# actuator labels: "same as bench. there is no 2000N variant"). They stay as they are because every trained policy and
+# plant before P6a2 ran them (changing them would change the default plant); correcting them is a follow-up.
+#
+# The robot's hips as labelled (plans/orin-stand-net/P3-calibration/ANSWERS.md "Labels", 12-18): item
+# SLA08-24-100-200-450 -- stroke 200 mm (from 450 mm retracted: the same 450-650 mm window), load force 200 N, load
+# speed 100 mm/s, max current 10 A, 24 VDC, inner limit switches. Only plant A15+B_hw1124_sla08 (leg geometry
+# hw_2026_11_24_sla08) uses it. The label gives no self-lock (holding) force: a 100 mm/s screw may well be
+# backdrivable, so nothing here assumes the 2800 N of the nonexistent variant.
+HIP_ACTUATOR_SLA08_24_100_200 = {
+    "force_n": 200.0,
+    "stroke_m": 0.200,
+    "speed_loaded_m_s": 0.100,
+    "retracted_len_m": 0.450,
+    "mass_kg_est": HIP_ACTUATOR_SLA08["mass_kg_est"],  # unweighed; link masses never follow this dict
+}
+# the window the hw_2026_11_24_sla08 joint ranges were computed from (defined above them) is both SLA08 dicts'
+for _spec in (HIP_ACTUATOR_SLA08, HIP_ACTUATOR_SLA08_24_100_200):
+    if SLA08_ROD_WINDOW_M != (_spec["retracted_len_m"], _spec["retracted_len_m"] + _spec["stroke_m"]):
+        raise AssertionError("SLA08_ROD_WINDOW_M drifted from an SLA08 actuator dict")
+del _spec
 # 2026-11-16 hip swap candidate (user): Yuhuang YH8-523D-203.2-333.2-24-40-500-HALL (label: stroke
 # 203.2 mm, 24 V, 40 mm/s, 500 N, 80 W, duty max 10 % / 2 min per 18 min). 333.2 mm retracted
 # pin-to-pin is read from the part number -- verify on hardware. Loaded speed 33 mm/s is the
@@ -384,6 +439,17 @@ if LEG_GEOMETRY_NAME == LEG_GEOMETRY_HW_2026_11_24:
             "use KRABBY_PLANT=A15+B_hw1124"
         )
     HIP_ACTUATOR = HW_HIP_ACTUATOR
+    KNEE_ACTUATOR = HW_KNEE_ACTUATOR
+elif LEG_GEOMETRY_NAME == LEG_GEOMETRY_HW_2026_11_24_SLA08:
+    # the measured leg with the SLA08 hip on the legacy pins (P6a2): refuse any other KRABBY_HIP_ACTUATOR (plant
+    # A15+B_hw1124_sla08 sets none, i.e. the default sla08); the hip is the LABELLED SLA08-24-100-200-450 (200 N,
+    # 100 mm/s), not HIP_ACTUATOR_SLA08; the knee is the measured leg's
+    if HIP_ACTUATOR_NAME != "sla08":
+        raise ValueError(
+            f"KRABBY_LEG_GEOMETRY={LEG_GEOMETRY_NAME!r} carries the SLA08 hip, so it needs KRABBY_HIP_ACTUATOR=sla08 "
+            f"(got {HIP_ACTUATOR_NAME!r}); use KRABBY_PLANT=A15+B_hw1124_sla08"
+        )
+    HIP_ACTUATOR = HIP_ACTUATOR_SLA08_24_100_200
     KNEE_ACTUATOR = HW_KNEE_ACTUATOR
 # Yaw: 24 V brushed gearmotor through the Whitworth quick-return crank.
 YAW_MOTOR = {"speed_rpm": 30.0, "torque_nm": 20.0}
