@@ -24,8 +24,10 @@ home or centre error, rounding). The drawn truth differs from the nominal calibr
 (``nominal_calibration``); the per-robot constants a calibration holds (travel limits, stall readings, long-arc ends)
 come from the drawn robot. The board's LOWER / UPPER flags are its own counts against its limits (pot 0 counts as
 lower: the firmware's pot-0 rule), and the motor law refuses duty into them a substep later. The calibration's VREF is
-the law's current limit, at most the board's settable 3266 mV (:data:`VREF_MAX_MV`); its hip pins are 0 and its crank
-K the contract's (the maps' own linkage; PR B refuses pin draws in duty mode). Duty is the law's applied
+the law's current limit, at most the board's settable 3266 mV (:data:`VREF_MAX_MV`); its hip pins are the drawn robot's
+offsets from the geometry's pins (``hip_pin_dr``, P6a2 PR D; 0 while the draws are off) and its crank K the contract's.
+The builder still converts with the contract's maps (the nominal pins), as the Orin's runtime does: the pins are
+calibration data for decision 3's range check, not an input. Duty is the law's applied
 duty; current is the law's STATUS reading. The rod length is the action term's rod state (the actuator's own position,
 upstream of the leg's slop); values between substeps are interpolated in time before quantization.
 
@@ -58,6 +60,10 @@ import torch
 
 #: The action-cfg attribute the contract knob writes (absent / None = off).
 CONTRACT_ATTR = "obs_contract"
+#: The hip's pin slots in the calibration view, and the drawn offsets' columns in ``hip_pin_dr.HipPinDR.offsets``
+#: (``hip_pin_dr.DRAW_COLS``: du, dd, dr in, dphase deg), in the same order.
+PIN_SLOTS = ("pin_u_in", "pin_d_in", "pin_r_in", "pin_phase_deg")
+PIN_DRAW_COLS = ((0, 6), (6, 12), (12, 18), (18, 24))
 #: ``b"obscon"``: the private generators' salt, apart from every other private stream.
 CONTRACT_SEED_SALT = 0x6F6273636F6E
 CONTRACT_PATH = Path(__file__).resolve().parents[5] / "firmware" / "stm" / "obs_contract.json"
@@ -437,10 +443,12 @@ class ContractSampler:
             duty.limit_flags = {"hip": (lo_h[:, ih], hi_h[:, ih]), "knee": (lo_k[:, ik], hi_k[:, ik])}
 
     # -- draws
-    def redraw(self, ids: torch.Tensor, law_params: dict, duty_cap, arc_limit) -> tuple[torch.Tensor, torch.Tensor]:
+    def redraw(self, ids: torch.Tensor, law_params: dict, duty_cap, arc_limit,
+               pin_offsets: dict | None = None) -> tuple[torch.Tensor, torch.Tensor]:
         """Draw every column for ``ids`` and fill their truth and calibration (``law_params``: ``{type: {name: (k, 6)
-        board order}}``; ``duty_cap`` ``(k, 3)``; ``arc_limit`` ``(k, 6)`` rad, board order). Returns the uniforms and
-        the pot followers' starting uniforms ``(k, 6)``."""
+        board order}}``; ``duty_cap`` ``(k, 3)``; ``arc_limit`` ``(k, 6)`` rad, board order; ``pin_offsets``: ``{slot:
+        (k, 6) board order}`` for the hip slots ``pin_u_in`` .. ``pin_phase_deg``, the drawn robot's, or None = 0, the
+        geometry's own pins). Returns the uniforms and the pot followers' starting uniforms ``(k, 6)``."""
         k = int(ids.numel())
         u = torch.rand((k, len(self.columns)), generator=self.gen, dtype=torch.float64)
         col = {c: i for i, c in enumerate(self.columns)}
@@ -515,9 +523,9 @@ class ContractSampler:
             # the VREF the bus owner would set for the law's current limit, at most the board's settable VREF
             vref = law_params[typ]["i_lim"].double() * 1000.0 / VREF_MA_PER_MV
             cal[(typ, "vref_mv")][ids] = vref.clamp(max=VREF_MAX_MV)
-        # the linkage and crank this contract's maps describe: pin draws are refused in duty mode (PR B)
-        for key in ("pin_u_in", "pin_d_in", "pin_r_in", "pin_phase_deg"):
-            cal[("hip", key)][ids] = 0.0
+        # the hip pins: the drawn robot's offsets from the geometry's (P6a2 PR D; 0 = the pins the maps describe)
+        for key in PIN_SLOTS:
+            cal[("hip", key)][ids] = 0.0 if pin_offsets is None else pin_offsets[key].double()
         cal[("yaw", "crank_k")][ids] = float(self.sen["yaw"]["crank_k"])
         for t, typ in enumerate(TYPES):
             cal[(typ, "duty_cap")][ids] = duty_cap[:, t:t + 1].double().expand(k, len(self.legs))
@@ -542,7 +550,14 @@ class ContractSampler:
         law_params = {typ: {name: self._board_order(duty.laws[typ].p[name][ids], typ)
                             for name in ("i_lim", "i_idle", "f_stall", "k_f", "read_scale")} for typ in TYPES}
         arc = self._board_order(duty.arc_limit[ids], "yaw")
-        u, follower_u = self.redraw(ids, law_params, duty.duty_cap[ids], arc)
+        # the hip pin draws (P6a2 PR D; None while off): reset before this (the action term's reset order)
+        pin_dr = getattr(term, "_hip_pin_dr", None)
+        pin_offsets = None
+        if pin_dr is not None:
+            off = pin_dr.offsets[ids].to(self.device)
+            pin_offsets = {key: self._board_order(off[:, a:b], "hip")
+                           for key, (a, b) in zip(PIN_SLOTS, PIN_DRAW_COLS)}
+        u, follower_u = self.redraw(ids, law_params, duty.duty_cap[ids], arc, pin_offsets)
         tr = self.truth
         self.t[ids] = 0.0
         self.next_emit[ids] = tr["phase"][ids]
@@ -560,7 +575,8 @@ class ContractSampler:
         data = term._asset.data
         th = torch.nan_to_num(data.joint_pos[ids][:, term._pitch_joint_ids]).double()
         tk = torch.nan_to_num(data.joint_pos[ids][:, term._knee_joint_ids] * term._knee_sign).double()
-        rod_h = self._board_order(lk.hip_actuator_length(th), "hip")
+        rod_h = self._board_order(lk.hip_actuator_length(th) if pin_dr is None
+                                  else lk.hip_actuator_length(th, pins=pin_dr.rows(ids)).double(), "hip")
         rod_k = self._board_order(lk.knee_actuator_length(th, tk, mount=lk.KNEE_MOUNT_FEMUR), "knee")
         cam = self._board_order(torch.nan_to_num(data.joint_pos[ids][:, term._cam_shaft_joint_ids]).double(), "yaw")
         x = (rod_h - self.sen["hip"]["rod_at_lower_switch_m"]) * 1000.0

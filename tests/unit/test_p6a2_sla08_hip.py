@@ -284,7 +284,7 @@ def test_realized_plant_rating_identity_and_stamp():
     assert rp.plant_problems({"realized_plant": st}, "A15+B_hw1124")                # not the YH8-hip plant
     st2 = rp.build({**env, "KRABBY_DR_HIP_PINS": "1"}, roots={})
     assert st2["hip_pins"] == {"KRABBY_DR_HIP_PINS": "1", "KRABBY_DR_HIP_PINS:half_widths": {
-        "u_in": 1.0, "d_in": 1.5, "r_in": 0.5, "phase_deg": 5.0}}                   # the widths used, not only "1"
+        "u_in": 1.25, "d_in": 1.5, "r_in": 0.5, "phase_deg": 5.0}}                  # the widths used, not only "1"
     st3 = rp.build({**env, "KRABBY_DR_HIP_PINS": "0.5:1:0.25:3"}, roots={})
     assert st3["hip_pins"]["KRABBY_DR_HIP_PINS:half_widths"] == {"u_in": 0.5, "d_in": 1.0, "r_in": 0.25, "phase_deg": 3.0}
 
@@ -298,7 +298,7 @@ def pk():
 def test_pin_knob_parser(pk):
     for blank in (None, "", "  "):
         assert pk.parse_hip_pins(blank) is None
-    assert pk.parse_hip_pins("1") == pk.parse_hip_pins("default") == {"u_in": 1.0, "d_in": 1.5, "r_in": 0.5,
+    assert pk.parse_hip_pins("1") == pk.parse_hip_pins("default") == {"u_in": 1.25, "d_in": 1.5, "r_in": 0.5,
                                                                       "phase_deg": 5.0}
     assert pk.parse_hip_pins(" 0.5:1:0.25:3 ") == {"u_in": 0.5, "d_in": 1.0, "r_in": 0.25, "phase_deg": 3.0}
     for bad in ("0.5:1:0.25", "a:1:1:1", "-1:1:1:1", "1:1:1:inf", "0:0:0:0", "5:1:1:1", "1:1:1:30", "yes"):

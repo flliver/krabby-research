@@ -55,6 +55,12 @@ N_DRAW_COLS = 24
 #: from the hip map's dead centres (pin angle - anchor direction in (0, pi)) at the USD stops, checked at the corners.
 MIN_WINDOW_M = 0.120
 MIN_BRANCH_MARGIN_RAD = math.radians(3.0)
+#: The SLA08 hip mount measured on the robot (P6a2 step 5a, Nick 12-18, front-right leg, unpowered;
+#: ``plans/orin-stand-net/P6-duty-retrain/mount-check/READINGS.md``), as offsets from the nominal pins in this module's
+#: frame (in, deg; +u outboard, +d down): the body pin 1.06 in inboard and 0.38 in lower (20 5/8 in above the femur
+#: pivot against the map's 21.0); the femur pin's radius and phase were not measured (nominal). For
+#: :meth:`HipPinDR.set_offsets` (the pilot's and the check's measured-mount draw: all six legs at this leg's mount).
+MEASURED_MOUNT_2026_12_18 = {"du": -1.06, "dd": 0.38, "dr": 0.0, "dphase": 0.0}
 
 
 def hip_pin_dr_seed(env_seed) -> int:
@@ -161,6 +167,34 @@ class HipPinDR:
     def rows(self, rows):
         """:attr:`pins` restricted to ``rows`` (an index, mask or slice of envs)."""
         return self.lk.HipPins(*(t[rows] for t in self.pins))
+
+    # ------------------------------------------------------------------ an explicit draw
+    def set_offsets(self, env_ids, du=0.0, dd=0.0, dr=0.0, dphase=0.0) -> None:
+        """Set the pins of ``env_ids`` to these offsets from the nominal pins (in, in, in, deg; scalars or ``(k, 6)``),
+        with their rod windows, in place of the last draw (P6a2 PR D: e.g. :data:`MEASURED_MOUNT_2026_12_18`). Not
+        bounded by the knob's widths, but refused off the hip map's monotone branch at a USD stop or with a window under
+        :data:`MIN_WINDOW_M`, the build's corner rules. The env's next reset draws again."""
+        ids = torch.as_tensor(env_ids, dtype=torch.long).reshape(-1).to(self.pins.anchor_u.device)
+        k = int(ids.numel())
+        f64 = dict(dtype=torch.float64)
+        vals = [torch.as_tensor(x, **f64).cpu().expand(k, len(LEGS)).clone() for x in (du, dd, dr, dphase)]
+        si = [v * IN_TO_M for v in vals[:3]] + [torch.deg2rad(vals[3])]
+        new = [self.nominal[i] + si[i] for i in range(4)]
+        if bool((new[2] <= 0.0).any()):
+            raise ValueError(f"{HIP_PIN_DR_ATTR}.set_offsets: a femur pin radius <= 0")
+        beta = torch.atan2(new[1], new[0])
+        margin = torch.stack([torch.minimum(th + new[3] - beta, math.pi - (th + new[3] - beta)) for th in self.stops])
+        pins = self.lk.HipPins(*new)
+        lo = self.lk.hip_actuator_length(torch.full_like(beta, self.stops[0]), pins).clamp(min=self.lk.HIP_LEN_MIN_M)
+        hi = self.lk.hip_actuator_length(torch.full_like(beta, self.stops[1]), pins).clamp(max=self.lk.HIP_LEN_MAX_M)
+        if float(margin.min()) < MIN_BRANCH_MARGIN_RAD or float((hi - lo).min()) < MIN_WINDOW_M:
+            raise ValueError(f"{HIP_PIN_DR_ATTR}.set_offsets: {math.degrees(float(margin.min())):.2f} deg from dead "
+                             f"centre at a stop or a {1000 * float((hi - lo).min()):.1f} mm window")
+        for i in range(4):
+            self.pins[i][ids] = new[i].to(self.pins[i].dtype).to(self.pins[i].device)
+        self._fill_window(ids)
+        rec = torch.cat(vals, dim=1)                                            # (k, 24) in / deg, DRAW_COLS order
+        self.offsets[ids] = rec.to(self.offsets.dtype).to(self.offsets.device)
 
     # ------------------------------------------------------------------ draws
     def reset(self, env_ids=None) -> None:

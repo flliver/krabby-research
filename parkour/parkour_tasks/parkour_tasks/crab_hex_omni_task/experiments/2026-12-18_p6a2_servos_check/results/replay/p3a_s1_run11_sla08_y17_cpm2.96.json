@@ -1,0 +1,263 @@
+{
+ "what": "logged duty replayed through the duty law at no load; NOT a fit (P6a2 PR B)",
+ "command": "python parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/tools/duty_replay.py --run-log p3a_s1_run11_sla08_y17 --joint 1.1 --role hip --motor sla08 --feedback pot --counts-per-mm 2.96 --vref-mv 1000 --travel-limits 2:594 --name p3a_s1_run11_sla08_y17_cpm2.96 --out parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-12-18_p6a2_servos_check/results/replay",
+ "input": {
+  "path": "p3a_s1_run11_sla08_y17",
+  "sha256": "052768d14a8eb46547c3ee64da32bd70bbfb2c03f3b68af43a858609dc07945f",
+  "kind": "run log",
+  "joint": "1.1",
+  "role": "hip",
+  "motor": "sla08",
+  "feedback": "pot",
+  "count_scale": "--counts-per-mm 2.96, given on the command line, unverified (no calibration file)",
+  "counts_per_unit": 2960.0,
+  "run_log_kind": "RECONSTRUCTED run log (P6a2 PR D p3a_strokes_runlog.py): SET_DUTY from the stroke tool's leg windows, TELEMETRY / STATUS from the sitting's extracted trace (or the legs' end counts only)"
+ },
+ "board": {
+  "vref_mv": 1000.0,
+  "vref_source": "--vref-mv",
+  "flags_seen": [],
+  "set_duty_frames": 383,
+  "telemetry": 32,
+  "status": 28
+ },
+ "sign": {
+  "observed": 1,
+  "used": 1,
+  "note": "the law's + duty extends / turns up; the model's counts are drawn with sign +1 (the law convention, never taken from the log); the log's count ran with the duty sign (each pulse's sign_agrees)"
+ },
+ "runs": {
+  "centre": {
+   "params": {
+    "v_max": 0.125,
+    "dead_band": 0.08,
+    "f_stall": 1000.0,
+    "k_f": 108.695652,
+    "i_idle": 0.8,
+    "i_lim": 10.0,
+    "f_hold": 600.0,
+    "creep": 5e-06,
+    "t_brk": 0.04,
+    "t_ramp": 0.02,
+    "tau_coast": 0.05,
+    "read_scale": 2.0
+   },
+   "read_scale": 2.0,
+   "i_lim_a": 3.3,
+   "moves": true,
+   "note": null
+  },
+  "slow": {
+   "params": {
+    "v_max": 0.1,
+    "dead_band": 0.15,
+    "f_stall": 1000.0,
+    "k_f": 108.695652,
+    "i_idle": 2.0,
+    "i_lim": 10.0,
+    "f_hold": 600.0,
+    "creep": 5e-06,
+    "t_brk": 0.23,
+    "t_ramp": 0.1,
+    "tau_coast": 0.02,
+    "read_scale": 2.0
+   },
+   "read_scale": 2.0,
+   "i_lim_a": 2.64,
+   "moves": true,
+   "note": null
+  },
+  "fast": {
+   "params": {
+    "v_max": 0.2,
+    "dead_band": 0.0,
+    "f_stall": 1000.0,
+    "k_f": 108.695652,
+    "i_idle": 0.2,
+    "i_lim": 10.0,
+    "f_hold": 600.0,
+    "creep": 5e-06,
+    "t_brk": 0.0,
+    "t_ramp": 0.005,
+    "tau_coast": 0.1,
+    "read_scale": 2.0
+   },
+   "read_scale": 2.0,
+   "i_lim_a": 3.96,
+   "moves": true,
+   "note": null
+  },
+  "read_lo": {
+   "params": {
+    "v_max": 0.125,
+    "dead_band": 0.08,
+    "f_stall": 1000.0,
+    "k_f": 108.695652,
+    "i_idle": 0.8,
+    "i_lim": 10.0,
+    "f_hold": 600.0,
+    "creep": 5e-06,
+    "t_brk": 0.04,
+    "t_ramp": 0.02,
+    "tau_coast": 0.05,
+    "read_scale": 2.0
+   },
+   "read_scale": 1.0,
+   "i_lim_a": 3.3,
+   "moves": true,
+   "note": null
+  },
+  "read_hi": {
+   "params": {
+    "v_max": 0.125,
+    "dead_band": 0.08,
+    "f_stall": 1000.0,
+    "k_f": 108.695652,
+    "i_idle": 0.8,
+    "i_lim": 10.0,
+    "f_hold": 600.0,
+    "creep": 5e-06,
+    "t_brk": 0.04,
+    "t_ramp": 0.02,
+    "tau_coast": 0.05,
+    "read_scale": 2.0
+   },
+   "read_scale": 3.0,
+   "i_lim_a": 3.3,
+   "moves": true,
+   "note": null
+  }
+ },
+ "priors": {
+  "v_max": {
+   "centre": 0.125,
+   "lo": 0.1,
+   "hi": 0.2,
+   "source": "label SLA08-24-100-200-450: load force 200 N at load speed 100 mm/s, max current 10 A, 24 VDC, stroke 200 mm, inner limit switches; no stall force and no no-load current on the label; no-load speed unknown above 100 mm/s: drawn wide, 1.0-2.0x the load speed, centre 1.25x"
+  },
+  "f_stall": {
+   "centre": 1000.0,
+   "lo": 700.0,
+   "hi": 3000.0,
+   "source": "label SLA08-24-100-200-450: load force 200 N at load speed 100 mm/s, max current 10 A, 24 VDC, stroke 200 mm, inner limit switches; no stall force and no no-load current on the label; PROVISIONAL, two sources: (1) the rise: on these SLA08 hips the robot rose from its belly under power (Nick 12-18), so its driving force carried the static stance rod force along the rise, which depends on the toe shear: 731 N at zero shear, 343-385 N at an inward shear of 0.2 of the foot load (PR #43's review); the label's 200 N is the rated load at 100 mm/s, a point on the speed-load line, not the stall end; (2) measurement pending (Denny, 12-18). Centre 1000 N (the speed line through the label's point at the centre no-load speed), drawn wide: the rise's pose, mass, duty and VREF are unknown. Low end 700 N (Nick 12-18, was 450 N): in P6a2 PR D's pilot a 450 N hip never left the table, and the stance holds about 650 N a hip; provisional until Denny's measurement. High end 3000 N. The force a drawn robot's hip stalls at is lower than this band: the smaller of the drawn duty cap's share of it and the current limit's force k_f (I_lim - I_idle), drawn apart"
+  },
+  "k_f": {
+   "centre": 108.69565217391305,
+   "lo": 76.08695652173914,
+   "hi": 326.0869565217392,
+   "source": "label SLA08-24-100-200-450: load force 200 N at load speed 100 mm/s, max current 10 A, 24 VDC, stroke 200 mm, inner limit switches; no stall force and no no-load current on the label; F_stall / (10 A - I_idle): the label's max current taken as the stall current"
+  },
+  "i_idle": {
+   "centre": 0.8,
+   "lo": 0.2,
+   "hi": 2.0,
+   "source": "label SLA08-24-100-200-450: load force 200 N at load speed 100 mm/s, max current 10 A, 24 VDC, stroke 200 mm, inner limit switches; no stall force and no no-load current on the label; no-load current not on the label: 0.8 A stand-in (8% of the max), 0.2-2 A (the old 1.8 A was the nonexistent 2000 N variant's)"
+  },
+  "i_lim": {
+   "centre": 10.0,
+   "lo": 8.0,
+   "hi": 12.0,
+   "source": "label SLA08-24-100-200-450: load force 200 N at load speed 100 mm/s, max current 10 A, 24 VDC, stroke 200 mm, inner limit switches; no stall force and no no-load current on the label; the label's max current, the VREF limit's centre"
+  },
+  "f_hold": {
+   "centre": 600.0,
+   "lo": 0.0,
+   "hi": 2000.0,
+   "source": "holding a pose at duty 0, not driving: the robot stood on these SLA08 hips before the 11-16 swap (Nick 12-18; powered or at rest unknown), and the YH8 hips' passive six-leg stand did not back-drive (11-26, memory robot-measured-2026-11-24.md). The six-foot static hip rod load depends on the toe shear: 731-751 N at zero shear (PR #43's statics, 159 kg), 1.70-1.79 kN in PR #43's position-mode Isaac settle (outboard shear about 0.5 of the foot load); this duty mode's hold on the SLA08 plant read 0.31-0.76 kN per hip (p10-p90, centre draws; review round 1). Centre 600 N is a stand-in, not above the stance load: a creeping hip backs off until the legs share the load at the holds. The band keeps a tail to 0 (a 100 mm/s screw may creep), top 2000 N; the 2800 N self-lock was the nonexistent 2000 N variant's"
+  },
+  "creep": {
+   "centre": 5e-06,
+   "lo": 0.0,
+   "hi": 5e-05,
+   "source": "stand-in for a possibly backdrivable screw: 5 mm/s per kN past the hold at the centre, 50 at the top"
+  },
+  "creep_p": {
+   "centre": 0.5,
+   "lo": null,
+   "hi": null,
+   "source": "stand-in, as the YH8: half the robots never creep"
+  },
+  "dead_band": {
+   "centre": 0.08,
+   "lo": 0.0,
+   "hi": 0.15,
+   "source": "centre d0 = k_f I_idle / (F_stall + k_f I_idle), a DC motor's own dead band (I_idle R / V); the band reaches 0.15: the yaw test's ~20 counts/s at 0.15 needs d0 ~ 0.12 at the centre speed (DESIGN data point, not fitted)"
+  },
+  "read_scale": {
+   "centre": 2.0,
+   "lo": 1.0,
+   "hi": 3.0,
+   "source": "nominal 1 (3.3 mA/mV); the yaw read 2-3x high (DESIGN)"
+  },
+  "t_brk": {
+   "centre": 0.04,
+   "lo": 0.0,
+   "hi": 0.23,
+   "source": "no v0.3 hip measurement yet (P3a's strokes): centre 0.04 s, the knees' figure; v0.3 has no PWM ramp, and its 12-17 yaw capture counted motion within 66-88 ms of each pulse at about 20 counts/s. Top 0.23 s, walk1b arm V's hip figure from the old fw3 boards (their loaded start delay less fw3's 0.234 s T-write-to-drive), which includes their 5 PWM / 10 ms ramp"
+  },
+  "t_ramp": {
+   "centre": 0.02,
+   "lo": 0.005,
+   "hi": 0.1,
+   "source": "walk1b arm V ramp 0.02 s"
+  },
+  "tau_coast": {
+   "centre": 0.05,
+   "lo": 0.02,
+   "hi": 0.1,
+   "source": "sn3 old-board coast end errors 4-13 counts air-up / rated 140 counts/s"
+  }
+ },
+ "vref_factor_ma_per_mv": {
+  "centre": 3.3,
+  "lo": 2.64,
+  "hi": 3.96,
+  "source": "nominal 3.3 mA/mV (DESIGN); +-20% stand-in"
+ },
+ "pulses": [
+  {
+   "t0": 2961.13,
+   "t1": 2962.43,
+   "duty": -0.5,
+   "frames": 66,
+   "logged_counts": -155,
+   "logged_mean_reading_ma": 959.6,
+   "model_counts_centre": -161.53,
+   "model_mean_reading_ma_centre": 1147.6,
+   "model_counts_slow": -128.7,
+   "model_mean_reading_ma_slow": 4255.8,
+   "model_counts_fast": -168.07,
+   "model_mean_reading_ma_fast": 159.2,
+   "model_counts_read_lo": -161.53,
+   "model_mean_reading_ma_read_lo": 573.4,
+   "model_counts_read_hi": -161.53,
+   "model_mean_reading_ma_read_hi": 1721.2,
+   "sign_agrees": true,
+   "counts_sits": "155: between the slow corner (128.7) and the centre (161.53) (magnitudes)",
+   "reading_sits": "959.6: between the low read scale (573.4) and the centre (1147.6)"
+  },
+  {
+   "t0": 2962.77,
+   "t1": 2966.89,
+   "duty": 0.5,
+   "frames": 207,
+   "logged_counts": 593,
+   "logged_mean_reading_ma": 1083.5,
+   "model_counts_centre": 608.91,
+   "model_mean_reading_ma_centre": 1400.0,
+   "model_counts_slow": 472.41,
+   "model_mean_reading_ma_slow": 4000.0,
+   "model_counts_fast": 651.29,
+   "model_mean_reading_ma_fast": 199.0,
+   "model_counts_read_lo": 608.91,
+   "model_mean_reading_ma_read_lo": 700.0,
+   "model_counts_read_hi": 608.91,
+   "model_mean_reading_ma_read_hi": 2100.0,
+   "sign_agrees": true,
+   "counts_sits": "593: between the slow corner (472.41) and the centre (608.91) (magnitudes)",
+   "reading_sits": "1083.5: between the low read scale (700) and the centre (1400)"
+  }
+ ],
+ "settle_s": 0.4,
+ "current_skip_s": 0.1
+}
