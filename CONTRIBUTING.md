@@ -39,17 +39,20 @@ what it promises, and no more.
 - **Test behavior through the public interface,** about one test per thing the
   change promises (a rule, an acceptance check). Extend or parametrize an
   existing test before adding one.
-- **A bug fix gets a regression test** only when the bug could come back without
-  anyone noticing.
-- **No tests for** config, docs or simple glue, or for what a type checker, a
-  linter or a single run already shows.
+- **Safety behavior a change touches** (stops, latches, limits, watchdogs, auth,
+  data loss) always counts as something it promises, edge cases included.
+- **A bug fix gets a regression test** only when no existing test or check
+  would fail if the bug came back.
+- **No tests for** config, docs or simple glue, or for what a type checker or a
+  linter catches or what breaks loudly on any run.
 - **Keep `tests/unit/` fast.** Call logic directly rather than through a started
   process or real waits. A test that needs a real process, a signal or
   wall-clock timing covers one behavior; its edge cases go in direct tests.
-  Only `tests/unit/` gates a merge, so these tests stay there.
+  Of the Python tests, only `tests/unit/` gates a merge, so one CI can run
+  stays there. The firmware coverage gate still applies.
 - **A PR that adds more tests than the things it promises** says why in its
-  description. These rules are for new tests; changing existing ones is a PR
-  of its own.
+  description. These rules are for new tests. They are no reason to delete,
+  skip or loosen an existing test; that needs a plan that says so.
 
 ## Bigger changes
 
