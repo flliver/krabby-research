@@ -14,7 +14,7 @@ check, and no pass numbers or bands are fixed here.
   c and e at the 4 corners (table 22.5/24 in × rise 2/4 in), and d at 8 drawn robots over those corners. The table is
   pitched 2.6° front up; the floors are level pads (f_leg = 0); the robot starts 2 in over the table; the rise runs
   at 5 mm/s, holds 5 s, then duty 0 to the run's end (3-13 s). Every law parameter is at its prior centre, except
-  b's hip creep (5e-5 m/s/N) and c's knee I_lim (3.3 A, from VREF 1000 mV). Nominal pins except d (drawn) and e
+  b's hip creep (5e-5 m/s/N) and c's knee I_lim (3.3 A, from knee VREF 1000 mV, the sitting-1 strokes' VREF; P3 has no knee VREF of record yet). Nominal pins except d (drawn) and e
   (measured mount on all six legs). Seed 4242, 63 s of wall time.
 - **Draft band table:** `scripts/band_table.py` → `results/bands_draft.md`, generated from the code that draws each
   part.

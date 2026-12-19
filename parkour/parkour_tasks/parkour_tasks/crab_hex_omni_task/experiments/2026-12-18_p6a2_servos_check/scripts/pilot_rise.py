@@ -12,7 +12,8 @@ floor; settle 0.8 s at duty 0; then the privileged servo (``duty_servo.Privilege
 Cases (per env; every motor parameter at its prior centre, duty cap 1.0, delay 5 ms, unless the case says):
   a  centre: nominal pins;
   b  high creep: the hips' creep at the band's top, 5e-5 m/s/N (>= 2e-5, #45's high-creep draw);
-  c  the YH8 VREF of record, 1000 mV: the knees' I_lim 3.3 A (the YH8 is only the knee on this plant);
+  c  knee VREF 1000 mV (the sitting-1 strokes' VREF; there is no knee VREF of record yet): the knees' I_lim
+     3.3 A (the YH8 is only the knee on this plant);
   d  the default pin widths (u 1.25 / d 1.5 / r 0.5 in, phase 5 deg), drawn per robot;
   e  the measured mount (``hip_pin_dr.MEASURED_MOUNT_2026_12_18``, all six legs);
   f  the SLA08's F_stall at the band's low end, 450 N (k_f at its centre);
@@ -59,7 +60,7 @@ CASES = (("a", "centre", 1), ("b", "high creep (hip creep 5e-5 m/s/N)", 1), ("c"
          ("g2", "SLA08 F_stall 3000 N, k_f following", 1))
 F_STALL_LO, F_STALL_HI = 450.0, 3000.0
 HIGH_CREEP = 5e-5
-YH8_VREF_OF_RECORD_MV = 1000.0
+YH8_VREF_SITTING1_MV = 1000.0
 # sn3's gates as the yardstick (not fixed here)
 G2_IN, G4_DEG, G4_GAP_IN, G3_S, TILT_DEG = 1.0, 15.0, -0.5, 0.5, 4.0
 UNLOADED_FRAC = 0.05
@@ -241,7 +242,7 @@ duty.duty_cap[:] = float(da.ENV_PRIORS["duty_cap"][0])
 duty.delay_s[:] = float(da.ENV_PRIORS["delay_s"][0])
 mb, mc = case_mask("b"), case_mask("c")
 duty.laws["hip"].p["creep"][mb] = HIGH_CREEP
-duty.laws["knee"].p["i_lim"][mc] = da.VREF_MA_PER_MV * YH8_VREF_OF_RECORD_MV / 1000.0
+duty.laws["knee"].p["i_lim"][mc] = da.VREF_MA_PER_MV * YH8_VREF_SITTING1_MV / 1000.0
 hp_ = duty.laws["hip"].p
 hp_["f_stall"][case_mask("f")] = F_STALL_LO
 hp_["f_stall"][case_mask("g") | case_mask("g2")] = F_STALL_HI

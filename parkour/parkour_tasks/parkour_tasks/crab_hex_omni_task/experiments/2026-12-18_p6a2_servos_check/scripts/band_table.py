@@ -74,9 +74,11 @@ def rows():
         shape = "triangular, per env and joint type" if name == "duty_cap" else "triangular, per env"
         out.append(("firmware / runtime", name, c, lo, hi, shape, src, PILOT.get(("env", name), "")))
     c, lo, hi, src = da.VREF_OF_RECORD_MV["yh8"]
-    out.append(("motor law", "knee (YH8): VREF of record [mV] -> i_lim at 3.3 mA/mV", c, lo, hi,
-                "triangular (as i_lim)", src + ". #45's second look (F3): the VREFs on record are 500-1000 mV; P3's "
-                "rule caps the pair near 1010 mV (80 W); Nick 12-18: pilot at 1000 mV", "yes"))
+    out.append(("motor law", "knee (YH8): VREF band [mV] -> i_lim at 3.3 mA/mV (da.VREF_OF_RECORD_MV: the band's "
+                "centre, not a VREF of record)", c, lo, hi, "triangular (as i_lim)",
+                src + ". No knee VREF of record yet: P3a sitting 1 recorded only a provisional YH8 seek pair (400 mV "
+                "at duty 0.5), and P3b's ladder sets the knee's pair; the sitting-1 strokes ran at 1000 mV, the "
+                "pilot's case c (Nick 12-18); Nick 12-18: keep 1000-3000 mV", "yes"))
     m = hp.MEASURED_MOUNT_2026_12_18
     for key in pk.SPEC_KEYS:
         half = pk.DEFAULT_HALF_WIDTHS[key]
