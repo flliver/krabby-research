@@ -1,0 +1,101 @@
+{
+ "p3a_s1_run11_sla08_y17": {
+  "kind": "RECONSTRUCTED run log (P6a2 PR D p3a_strokes_runlog.py): SET_DUTY from the stroke tool's leg windows, TELEMETRY / STATUS from the sitting's extracted trace (or the legs' end counts only)",
+  "source_run": "000007-6dbfcfacd4dd run 11",
+  "evidence": [
+   "y17-stroke.txt",
+   "y17-trace.txt"
+  ],
+  "legs": [
+   {
+    "duty": -0.5,
+    "start": 156,
+    "end": 2,
+    "t0": 2961.129926,
+    "t1": 2962.449935
+   },
+   {
+    "duty": 0.5,
+    "start": 1,
+    "end": 594,
+    "t0": 2962.769919,
+    "t1": 2966.909955
+   }
+  ],
+  "telemetry_points": 32,
+  "status_points": 28,
+  "vref_mv": 1000
+ },
+ "p3a_s1_run1_sla08_y18b": {
+  "kind": "RECONSTRUCTED run log (P6a2 PR D p3a_strokes_runlog.py): SET_DUTY from the stroke tool's leg windows, TELEMETRY / STATUS from the sitting's extracted trace (or the legs' end counts only)",
+  "source_run": "000008-6dbfcfacd4dd run 1",
+  "evidence": [
+   "y18b-stroke.txt"
+  ],
+  "legs": [
+   {
+    "duty": -0.5,
+    "start": 36,
+    "end": 2,
+    "t0": 79.67492,
+    "t1": 80.254933
+   },
+   {
+    "duty": 0.5,
+    "start": 2,
+    "end": 298,
+    "t0": 80.555265,
+    "t1": 82.414959
+   }
+  ],
+  "telemetry_points": 4,
+  "status_points": 0,
+  "vref_mv": 1000
+ },
+ "p3a_s1_run2_sla08_y18c": {
+  "kind": "RECONSTRUCTED run log (P6a2 PR D p3a_strokes_runlog.py): SET_DUTY from the stroke tool's leg windows, TELEMETRY / STATUS from the sitting's extracted trace (or the legs' end counts only)",
+  "source_run": "000008-6dbfcfacd4dd run 2",
+  "evidence": [
+   "y18c-stroke.txt"
+  ],
+  "legs": [
+   {
+    "duty": -0.5,
+    "start": 304,
+    "end": 2,
+    "t0": 293.654954,
+    "t1": 295.854942
+   },
+   {
+    "duty": 0.5,
+    "start": 2,
+    "end": 298,
+    "t0": 296.154944,
+    "t1": 298.075486
+   }
+  ],
+  "telemetry_points": 4,
+  "status_points": 0,
+  "vref_mv": 1000
+ },
+ "p3a_s1_run3_sla08_ps1": {
+  "kind": "RECONSTRUCTED run log (P6a2 PR D p3a_strokes_runlog.py): SET_DUTY from the stroke tool's leg windows, TELEMETRY / STATUS from the sitting's extracted trace (or the legs' end counts only)",
+  "source_run": "000008-6dbfcfacd4dd run 3",
+  "evidence": [
+   "ps1-stroke.txt",
+   "ps1-trace.txt"
+  ],
+  "legs": [
+   {
+    "duty": -0.5,
+    "start": 301,
+    "end": 0,
+    "t0": 425.254948,
+    "t1": 427.134956
+   }
+  ],
+  "telemetry_points": 34,
+  "status_points": 32,
+  "vref_mv": 1000
+ }
+}

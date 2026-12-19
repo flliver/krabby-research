@@ -47,10 +47,14 @@ PRIV_KP_PER_S = 35.0
 #: hips and knees against each other to their limits (the first pilot: duty saturated on 99 % of ticks, RECORD.md).
 PRIV_FORCE_FF = "none"
 PRIV_FORCE_FF_MODES = ("none", "measured")
-#: The posture-only servo: duty per metre of rod error and its dead band (m), a stand-in (PR D phase 1; its pilot is
-#: optional): 10 mm of error asks for full duty, 1 mm of error (about 3 pot counts) is inside the band.
-POSTURE_GAIN_PER_M = 100.0
-POSTURE_DEAD_BAND_M = 0.001
+#: The posture-only servo: duty per metre of rod error and its dead band (m). Chosen by P6a2 PR D's sweep at the centre
+#: draw on sn3's floors (gains 50, 100, 200, 400, 800 /m x bands 0.5, 1, 2, 3 mm; tables 22.5 and 24 in x rises 2 and
+#: 4 in; the contract's pot model at its centre: 5 mm of play, so the hip rod reads about 7 mm short going up): no
+#: setting passed all four. 200 /m with a 3 mm band (the sweep's widest) passed three, with every rise within 1 in;
+#: the fourth (24-in table, 4-in rise) tilted 5.1 deg and unloaded a leg 1.9 s. 50 /m stopped 1.2-1.8 in short; 400 /m
+#: and up unloaded legs at the 24-in table (experiments/2026-12-18_p6a2_servos_check).
+POSTURE_GAIN_PER_M = 200.0
+POSTURE_DEAD_BAND_M = 0.003
 
 
 # ------------------------------------------------------------------------------------------------ the posture map

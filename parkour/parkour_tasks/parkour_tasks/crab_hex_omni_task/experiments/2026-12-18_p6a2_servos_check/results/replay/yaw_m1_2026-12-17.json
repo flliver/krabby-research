@@ -1,0 +1,266 @@
+{
+ "what": "logged duty replayed through the duty law at no load; NOT a fit (P6a2 PR B)",
+ "command": "python parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/tools/duty_replay.py --candump 2026-12-17-yaw-m1-pulses.candump --joint 2.1 --role yaw --motor z5d120 --feedback hall --counts-per-turn 981 --name yaw_m1_2026-12-17 --out parkour/parkour_tasks/parkour_tasks/crab_hex_omni_task/experiments/2026-12-18_p6a2_servos_check/results/replay",
+ "input": {
+  "path": "2026-12-17-yaw-m1-pulses.candump",
+  "sha256": "a95600568704aac1aba46cd6acec866896bea2f8838297c49156fc8d804b7824",
+  "kind": "candump -L",
+  "joint": "2.1",
+  "role": "yaw",
+  "motor": "z5d120",
+  "feedback": "hall",
+  "count_scale": "--counts-per-turn 981, given on the command line, unverified (no calibration file)",
+  "counts_per_unit": 156.13099917314932,
+  "run_log_kind": null
+ },
+ "board": {
+  "vref_mv": 99.71,
+  "vref_source": "STATUS J1_DAC_CODE 125 (codes seen [125])",
+  "flags_seen": [
+   "CMD_TIMEOUT",
+   "NO_CONFIG"
+  ],
+  "set_duty_frames": 52,
+  "telemetry": 600,
+  "status": 600
+ },
+ "sign": {
+  "observed": -1,
+  "used": 1,
+  "note": "the law's + duty extends / turns up; the model's counts are drawn with sign +1 (the law convention, never taken from the log); the log's count ran against the duty sign (each pulse's sign_agrees)"
+ },
+ "runs": {
+  "centre": {
+   "params": {
+    "v_max": 3.769911,
+    "dead_band": 0.012658,
+    "f_stall": 120.0,
+    "k_f": 3.076923,
+    "i_idle": 0.5,
+    "i_lim": 7.0,
+    "f_hold": 1000000000000.0,
+    "creep": 0.0,
+    "t_brk": 0.04,
+    "t_ramp": 0.05,
+    "tau_coast": 0.03,
+    "read_scale": 2.0
+   },
+   "read_scale": 2.0,
+   "i_lim_a": 0.329,
+   "moves": false,
+   "note": "the VREF current limit (0.329 A at 100 mV) is at or under the idle current (0.5 A): no motion at any duty"
+  },
+  "slow": {
+   "params": {
+    "v_max": 3.015929,
+    "dead_band": 0.15,
+    "f_stall": 120.0,
+    "k_f": 3.076923,
+    "i_idle": 1.0,
+    "i_lim": 7.0,
+    "f_hold": 1000000000000.0,
+    "creep": 0.0,
+    "t_brk": 0.1,
+    "t_ramp": 0.2,
+    "tau_coast": 0.005,
+    "read_scale": 2.0
+   },
+   "read_scale": 2.0,
+   "i_lim_a": 0.2632,
+   "moves": false,
+   "note": "the VREF current limit (0.263 A at 100 mV) is at or under the idle current (1 A): no motion at any duty"
+  },
+  "fast": {
+   "params": {
+    "v_max": 4.523893,
+    "dead_band": 0.0,
+    "f_stall": 120.0,
+    "k_f": 3.076923,
+    "i_idle": 0.25,
+    "i_lim": 7.0,
+    "f_hold": 1000000000000.0,
+    "creep": 0.0,
+    "t_brk": 0.0,
+    "t_ramp": 0.01,
+    "tau_coast": 0.1,
+    "read_scale": 2.0
+   },
+   "read_scale": 2.0,
+   "i_lim_a": 0.3949,
+   "moves": true,
+   "note": null
+  },
+  "read_lo": {
+   "params": {
+    "v_max": 3.769911,
+    "dead_band": 0.012658,
+    "f_stall": 120.0,
+    "k_f": 3.076923,
+    "i_idle": 0.5,
+    "i_lim": 7.0,
+    "f_hold": 1000000000000.0,
+    "creep": 0.0,
+    "t_brk": 0.04,
+    "t_ramp": 0.05,
+    "tau_coast": 0.03,
+    "read_scale": 2.0
+   },
+   "read_scale": 1.0,
+   "i_lim_a": 0.329,
+   "moves": false,
+   "note": "the VREF current limit (0.329 A at 100 mV) is at or under the idle current (0.5 A): no motion at any duty"
+  },
+  "read_hi": {
+   "params": {
+    "v_max": 3.769911,
+    "dead_band": 0.012658,
+    "f_stall": 120.0,
+    "k_f": 3.076923,
+    "i_idle": 0.5,
+    "i_lim": 7.0,
+    "f_hold": 1000000000000.0,
+    "creep": 0.0,
+    "t_brk": 0.04,
+    "t_ramp": 0.05,
+    "tau_coast": 0.03,
+    "read_scale": 2.0
+   },
+   "read_scale": 3.0,
+   "i_lim_a": 0.329,
+   "moves": false,
+   "note": "the VREF current limit (0.329 A at 100 mV) is at or under the idle current (0.5 A): no motion at any duty"
+  }
+ },
+ "priors": {
+  "v_max": {
+   "centre": 3.769911184307751,
+   "lo": 3.0159289474462008,
+   "hi": 4.5238934211693005,
+   "source": "label Z5D120-24GU-30S-BM: 120 W, 24 VDC, 3000 rpm, 7.0 A continuous; at the cam 30 rpm and 20 N.m (crab_hex_dimensions.YAW_MOTOR, the geared figure; the label's 120 W at 3000 rpm is 0.38 N.m, 38 N.m through the 30S head's 100:1 before its losses); no-load speed not on the label: 1.2x the cam's 30 rpm stand-in"
+  },
+  "f_stall": {
+   "centre": 120.00000000000003,
+   "lo": 84.00000000000001,
+   "hi": 156.00000000000003,
+   "source": "label Z5D120-24GU-30S-BM: 120 W, 24 VDC, 3000 rpm, 7.0 A continuous; at the cam 30 rpm and 20 N.m (crab_hex_dimensions.YAW_MOTOR, the geared figure; the label's 120 W at 3000 rpm is 0.38 N.m, 38 N.m through the 30S head's 100:1 before its losses); the cam's 20 N.m at 30 rpm on the line to a 1.2x no-load speed: 20 / (1 - 1/1.2), +-30%"
+  },
+  "k_f": {
+   "centre": 3.076923076923077,
+   "lo": 2.4615384615384617,
+   "hi": 4.153846153846154,
+   "source": "label Z5D120-24GU-30S-BM: 120 W, 24 VDC, 3000 rpm, 7.0 A continuous; at the cam 30 rpm and 20 N.m (crab_hex_dimensions.YAW_MOTOR, the geared figure; the label's 120 W at 3000 rpm is 0.38 N.m, 38 N.m through the 30S head's 100:1 before its losses); 20 N.m at the cam / (7 A - I_idle)"
+  },
+  "i_idle": {
+   "centre": 0.5,
+   "lo": 0.25,
+   "hi": 1.0,
+   "source": "label Z5D120-24GU-30S-BM: 120 W, 24 VDC, 3000 rpm, 7.0 A continuous; at the cam 30 rpm and 20 N.m (crab_hex_dimensions.YAW_MOTOR, the geared figure; the label's 120 W at 3000 rpm is 0.38 N.m, 38 N.m through the 30S head's 100:1 before its losses); no-load current not on the label: 0.5 A stand-in"
+  },
+  "i_lim": {
+   "centre": 7.0,
+   "lo": 5.6000000000000005,
+   "hi": 8.4,
+   "source": "label Z5D120-24GU-30S-BM: 120 W, 24 VDC, 3000 rpm, 7.0 A continuous; at the cam 30 rpm and 20 N.m (crab_hex_dimensions.YAW_MOTOR, the geared figure; the label's 120 W at 3000 rpm is 0.38 N.m, 38 N.m through the 30S head's 100:1 before its losses); 7.0 A continuous, the VREF limit's centre"
+  },
+  "f_hold": {
+   "centre": 1000000000000.0,
+   "lo": 1000000000000.0,
+   "hi": 1000000000000.0,
+   "source": "label Z5D120-24GU-30S-BM: 120 W, 24 VDC, 3000 rpm, 7.0 A continuous; at the cam 30 rpm and 20 N.m (crab_hex_dimensions.YAW_MOTOR, the geared figure; the label's 120 W at 3000 rpm is 0.38 N.m, 38 N.m through the 30S head's 100:1 before its losses); no load reaches it in sim: never creeps"
+  },
+  "creep": {
+   "centre": 0.0,
+   "lo": 0.0,
+   "hi": 0.0,
+   "source": "never creeps"
+  },
+  "creep_p": {
+   "centre": 0.0,
+   "lo": null,
+   "hi": null,
+   "source": "never creeps"
+  },
+  "dead_band": {
+   "centre": 0.012658227848101264,
+   "lo": 0.0,
+   "hi": 0.15,
+   "source": "centre d0 = k_f I_idle / (F_stall + k_f I_idle), a DC motor's own dead band (I_idle R / V); the band reaches 0.15: the yaw test's ~20 counts/s at 0.15 needs d0 ~ 0.12 at the centre speed (DESIGN data point, not fitted)"
+  },
+  "read_scale": {
+   "centre": 2.0,
+   "lo": 1.0,
+   "hi": 3.0,
+   "source": "nominal 1 (3.3 mA/mV); the yaw read 2-3x high (DESIGN)"
+  },
+  "t_brk": {
+   "centre": 0.04,
+   "lo": 0.0,
+   "hi": 0.1,
+   "source": "stand-in (the knees' 0.04 s); no yaw measurement"
+  },
+  "t_ramp": {
+   "centre": 0.05,
+   "lo": 0.01,
+   "hi": 0.2,
+   "source": "stand-in: a gearmotor spin-up with the cam's inertia"
+  },
+  "tau_coast": {
+   "centre": 0.03,
+   "lo": 0.005,
+   "hi": 0.1,
+   "source": "stand-in; the 12-17 capture coasted under 1 count (a data point, not fitted)"
+  }
+ },
+ "vref_factor_ma_per_mv": {
+  "centre": 3.3,
+  "lo": 2.64,
+  "hi": 3.96,
+  "source": "nominal 3.3 mA/mV (DESIGN); +-20% stand-in"
+ },
+ "pulses": [
+  {
+   "t0": 1797555729.6608,
+   "t1": 1797555730.141,
+   "duty": -0.15,
+   "frames": 25,
+   "logged_counts": 8,
+   "logged_mean_reading_ma": 841.9,
+   "model_counts_centre": 0.0,
+   "model_mean_reading_ma_centre": 659.0,
+   "model_counts_slow": 0.0,
+   "model_mean_reading_ma_slow": 526.0,
+   "model_counts_fast": -60.41,
+   "model_mean_reading_ma_fast": 499.0,
+   "model_counts_read_lo": 0.0,
+   "model_mean_reading_ma_read_lo": 329.0,
+   "model_counts_read_hi": 0.0,
+   "model_mean_reading_ma_read_hi": 986.0,
+   "sign_agrees": false,
+   "counts_sits": "8: between the centre (0, predicts no motion) and the fast corner (60.41) (magnitudes; the logged count moved AGAINST the model's sign)",
+   "reading_sits": "841.9: between the centre (659) and the high read scale (986)"
+  },
+  {
+   "t0": 1797555733.5835,
+   "t1": 1797555734.0638,
+   "duty": 0.15,
+   "frames": 25,
+   "logged_counts": -10,
+   "logged_mean_reading_ma": 749.5,
+   "model_counts_centre": 0.0,
+   "model_mean_reading_ma_centre": 659.0,
+   "model_counts_slow": 0.0,
+   "model_mean_reading_ma_slow": 526.0,
+   "model_counts_fast": 60.41,
+   "model_mean_reading_ma_fast": 499.0,
+   "model_counts_read_lo": 0.0,
+   "model_mean_reading_ma_read_lo": 329.0,
+   "model_counts_read_hi": 0.0,
+   "model_mean_reading_ma_read_hi": 986.0,
+   "sign_agrees": false,
+   "counts_sits": "10: between the centre (0, predicts no motion) and the fast corner (60.41) (magnitudes; the logged count moved AGAINST the model's sign)",
+   "reading_sits": "749.5: between the centre (659) and the high read scale (986)"
+  }
+ ],
+ "settle_s": 0.4,
+ "current_skip_s": 0.1
+}

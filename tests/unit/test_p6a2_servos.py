@@ -358,8 +358,22 @@ def test_the_posture_servo_has_a_dead_band_and_the_cap():
             return 0.43 + 0.0 * tk
 
     q = ds.QMap([0.5, 1.0], [0.0, 0.0], [0.0, 0.0])
-    sv = ds.PostureServo(_Lk, q)
+    sv = ds.PostureServo(_Lk, q, gain_per_m=100.0, dead_band_m=0.001)
     rod_h = torch.tensor([[0.5495, 0.545, 0.50, 0.56, 0.5505, 0.55]])
     out = sv.duty(torch.tensor([0.8]), rod_h, torch.full((1, 6), 0.43), 0.7, 1.0)
     assert out["hip"]["duty"].tolist()[0] == pytest.approx([0.0, 0.5, 0.7, -0.7, 0.0, 0.0])
     assert out["hip"]["saturated"].tolist()[0] == [False, False, True, True, False, False]
+
+
+def test_the_posture_servo_defaults_are_the_sweeps_pick():
+    """P6a2 PR D's sweep at the centre draw on sn3's floors: 200 /m with a 3 mm dead band passed three of the four
+    table and rise corners (none passed all four)."""
+    assert ds.POSTURE_GAIN_PER_M == 200.0 and ds.POSTURE_DEAD_BAND_M == 0.003
+    sv = ds.PostureServo(None, None)
+    assert (sv.gain, sv.band) == (200.0, 0.003)
+
+
+def test_the_sla08_stall_band_starts_at_700_n():
+    """Nick 12-18: the low end went from 450 to 700 N after a 450 N hip never left the table in PR D's pilot."""
+    centre, lo, hi = da.STALL_FORCE["sla08"][:3]
+    assert (centre, lo, hi) == (1000.0, 700.0, 3000.0)

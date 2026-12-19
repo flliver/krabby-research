@@ -1,0 +1,20 @@
+{
+ "kind": "RECONSTRUCTED run log (P6a2 PR D p3a_strokes_runlog.py): SET_DUTY from the stroke tool's leg windows, TELEMETRY / STATUS from the sitting's extracted trace (or the legs' end counts only)",
+ "source_run": "000008-6dbfcfacd4dd run 3",
+ "evidence": [
+  "ps1-stroke.txt",
+  "ps1-trace.txt"
+ ],
+ "legs": [
+  {
+   "duty": -0.5,
+   "start": 301,
+   "end": 0,
+   "t0": 425.254948,
+   "t1": 427.134956
+  }
+ ],
+ "telemetry_points": 34,
+ "status_points": 32,
+ "vref_mv": 1000
+}

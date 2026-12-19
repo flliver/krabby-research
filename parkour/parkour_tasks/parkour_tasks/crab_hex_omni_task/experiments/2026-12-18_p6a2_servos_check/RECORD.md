@@ -1,7 +1,9 @@
 # 2026-12-18_p6a2_servos_check: experiment record
 
-P6a2 PR D, phase 1 (branch `p6a2-servos-check`, cut from main @ `65168955`). No training. The pilot only: no 256-draw
-check, and no pass numbers or bands are fixed here.
+P6a2 PR D (branch `p6a2-servos-check`, cut from main @ `65168955`). No training. Phase 1: the servos and a pilot
+(below). Phase 2, after Nick's 12-18 answers: the 256-draw table-rise check with both servos, the posture servo's
+gains, and the replays ([The check](#the-check-phase-2), [Replays](#replays)). **The check runs without leg slop:**
+slop's constants are the hw1124 leg's and refuse the SLA08 plant; SLA08 slop is its own PR after PR D (Nick 12-18).
 
 - **Built** (PR D's first commit): duty mode takes the hip pin draws (rod window, load lever and damping arm read the
   drawn pins); the contract's calibration view carries the drawn pins; u's default half-width is 1.25 in, which covers
@@ -143,6 +145,118 @@ What round 2 shows:
   the centre, carry the rest.
 - **The duty-0 sink** is 0.3-1.5 mm (5 mm in c) against round 1's 5 mm. Round 1's hips were preloaded to stall and
   backed off to the hold.
+
+## The check (phase 2)
+
+**Nick's 12-18 answers** (after the pilot): keep sn3's pass numbers; the SLA08 stall band's low end goes from 450 to
+700 N (`duty_actuator.STALL_FORCE["sla08"]` = 1000 / 700 / 3000 N; a 450 N hip never left the table in the pilot;
+provisional until Denny measures it); the knee VREF band stays 1000-3000 mV; no slop in the check (its own PR after
+this one). `results/bands_draft.md` is regenerated with the 700 N end and sn3's 23.0-in table as the scenario's centre.
+
+**Setup** (`scripts/check_rise.py`; one env per draw, built once): sn3's scenario through `sn3_kit.compose` (its
+table, start event and pads): the robot on its belly on the pitched table at **sn3's hover** (the real robot's hover
+counts, `sn3_replay.HOVER`, plus sn3's U(-10, 10)-count draw per joint, through `sn3_wrapper.CountMaps` to joint
+angles, set on the SLA08 plant as they are, without sn3's hanging-sag offsets since there is no slop); after 0.8 s
+of settle, **sn3's floors**: pads at the hover toes minus `L1_CELL["clear"]` + U(-25, 25) mm, clamped at sn3's
+`floor_clear_in` for the env's table, and the teacher's `f_leg` from them; then the rise at 5 mm/s to the drawn
+rise, 5 s powered at the top, 3 s at duty 0. Plant `A15+B_hw1124_sla08` in duty mode with the hip pin draws and the
+contract armed. Draws (seed 4242; both servos see the same 420 envs):
+
+- 256 random draws from every provisional band (law, duty cap, delay, arc margin, pins, the contract's sensor and bus
+  bands, and sn3's scenario: table 22.5-24 in, rise 2-4 in, pitch 1.5-3.5°, roll ±1°, clearance ±25 mm, mass
+  128-159.3 kg, hover ±10 counts);
+- the centre (every band at its centre; sn3's nominal scenario: 23.0-in table, 3-in rise, 2.6° pitch);
+- 162 corners: the centre with one band at its low or high end, for each of the 81 drawn bands whose ends differ
+  (`pins.d_in`'s low end is the window's own edge; the contract's board phase is uniform over a period and has no
+  corner; creep's probability has no separate corner, its low end never creeps);
+- the measured mount on all six legs.
+
+The pass numbers (sn3's): **G2** the mean belly-corner gap's change over the ramp and the powered top within ±1 in of
+the drawn rise on ≥ 90 % of the random draws; **G3** a leg below 5 % of its share of the load for ≥ 0.5 s after its
+touchdown, over the rise and the powered top, on ≤ 2 % of the random draws; **G4** no env past 15° of roll or
+pitch, nor a belly corner 0.5 in into the table plane; **tilt** change ≤ 4° from the rise's start on the centre draw.
+
+**The posture servo's gain and dead band** (`results/posture_sweep.json`): the centre at the four table / rise
+corners, gains 50-800 /m × bands 0.5-3 mm, on the same floors. No setting passed all four. 200 /m with a 3 mm band
+(the sweep's widest) passed three, every rise within 1 in; the fourth (24-in table, 4-in rise) tilted 5.1° and
+unloaded a leg 1.9 s. 50 /m stopped 1.2-1.8 in short; 400 /m and up unloaded legs at the 24-in table. Pinned in
+`duty_servo.POSTURE_GAIN_PER_M` / `POSTURE_DEAD_BAND_M` and a test.
+
+### Results (`results/check_summary.md`, from `results/check_{priv,posture}.json`)
+
+| pass number | privileged servo (kp 35/s, no force feed-forward) | posture servo (200 /m, 3 mm) |
+|---|---|---|
+| G2 rise within ±1 in, ≥ 90 % | **NO**: 89.5 % (229 of 256; the 27 misses all short, 1.0-2.3 in) | **NO**: 67.2 % |
+| G3 leg unloaded ≥ 0.5 s, ≤ 2 % | **NO**: 76.6 % (after lift-off only, not a gate: 12.9 %) | **NO**: 91.8 % (after lift-off: 59.4 %) |
+| G4 no fall | yes: 0 of 420 | **NO**: 67 of 420, all random draws |
+| tilt change ≤ 4° at the centre | yes: 2.6° | **NO**: 4.3° |
+| corners passing every number | 2 of 162 | 71 of 162 |
+| measured mount | misses G3 only (leg FL 2.7 s, before lift-off) | passes all |
+
+**The privileged servo fails G2 by two draws and fails G3.** Its G3 failures are almost all one thing: the front-left
+leg, whose floor sits highest (sn3's FL clearance is 0.235 in at the 23.5-in fit table, so at the centre's 23.0-in
+table it clamps to 0: the hover toe rests on its pad). The servo's first ticks drive the legs from the hover to
+q(h_start), which presses FL into its pad (load ≥ 15 % of its share at t = 0, so the teacher counts it touched down);
+the teacher then ramps in FL's floor offset (-2.3 in at the centre) over 1 s and lifts the toe off, while the belly is
+still on the pitched table. Lift-off (all four belly corners 0.1 in clear) takes 3.5 / 6.8 / 10.1 s (p10 / p50 /
+p90): the rise is 5 mm/s, the tilt integral acts only once the belly is off, and the knees sit at their current limit
+(at the centre the knee is saturated on every rise and hold tick, at about 1040 N, its 1038 N centre limit). So FL
+waits 2.7 s unloaded at the centre and on the mount, and a leg (FL on all but one) waits 1.1-7.3 s on 160 of the 162
+corners, all of it before lift-off. The two corners that pass are `pins.d_in` high and `scenario.clear_off_mm` low
+(every floor 25 mm higher); why those two escape is not looked into here. Counted only once the belly is off the table,
+12.9 % of the random draws still unload a leg ≥ 0.5 s (22 of the 33 on ML), which also fails 2 %. For scale, sn3's own
+eval (`2026-12-09_sn3_real_stand/results/step5_eval_v2/gates.json`) also failed G3: 5.6 % of student episodes and
+6.25 % of the control's. The G2 misses are all short, by 1.0-2.3 in, and no single band explains them (the corners'
+only G2 misses: knee I_lim high, -1.36 in; clearance +25 mm, -1.11 in).
+
+**The posture servo fails every pass number** except on the centre's rise (-0.33 in) and the measured mount (passes
+all). It drives q(h_lim) on every leg whatever its floor, so on sn3's uneven floors (-1.4 to +2.4 in about the ground at the centre) the body
+tilts and legs unload. Its 67 falls are all random draws: 64 with a belly corner 0.5-1.3 in below the table plane,
+3 past 15° of roll or pitch; no corner falls. **The pot** (PR C's model, unchanged; decisions on it deferred, Nick
+12-18): at the centre the hip rod reads 6.1 mm short on average (5 mm of play: going up reads 2 × play low), p95
+7.4 mm; over the random draws the median env reads 5.0 mm short, p95 12.9 mm, worst 35 mm (drift ±12 mm and the
+pot's end errors). The short reading keeps the hip outside its dead band, so the hips run at their cap through the
+rise and the hold. 39 random envs raised a stop bit at some tick (`board_stale`, `hip_pot_dead_zone`); the posture
+servo reports them and does not act on them.
+
+**Superseded first run** (kept in the scratch evidence, not here): the first check run started every leg at a
+uniform hover, q(h_start - 2 in). sn3's clearances were fitted from the real robot's per-leg hover toes, so with a
+uniform hover the floors came out up to 2.7 in apart, and the robot rose 0.75 in too high at the centre (the mean
+floor sat 1.13 in above the ground q's height is measured from); privileged: G2 85.9 %, G3 38.3 %, tilt 5.7° at the
+centre. The runs above use sn3's hover.
+
+## Replays
+
+PR B's `experiments/tools/duty_replay.py` (no load; not a fit), `results/replay/`:
+
+- **The 12-17 yaw capture** (`2026-12-17-yaw-m1-pulses.candump`, joint 2.1, z5d120, `--counts-per-turn 981`): the
+  same result as PR B's replay (identical pulses and priors): at duty ±0.15 the model's centre predicts no motion
+  (under its dead band) and the log moved 8-10 counts, against the model's sign. The other three 12-17 captures have
+  no SET_DUTY for joint 2.1 (the harness refuses them).
+- **P3a sitting 1's SLA08 strokes** (joint 1.1, pot, VREF 1000 mV, duty ±0.5), at **2.96 and 3.00 counts/mm, marked
+  measured and unverified** (P3a's record held the SLA08's scale): run 11 (`000007`, Y17), runs 1-3 (`000008`: Y18b,
+  Y18c, PS1). The run logs stay on the bench Orin, which this PR's sessions don't reach, so
+  `scripts/p3a_strokes_runlog.py` **reconstructs** run-log folders (`results/replay/p3a_runlogs/`) from the desktop's
+  evidence (`~/krabby/desk-e2e/p3a-s1-bench-20261218/`; the folders' `frames.log` are git-ignored, so the script rebuilds
+  them from that evidence; their manifests are kept): SET_DUTY from the stroke tool's leg windows, TELEMETRY and
+  STATUS from the sitting's extracted traces (4 Hz for run 11, 20 Hz for PS1) or the legs' end counts only (Y18b,
+  Y18c). At 2.96 counts/mm:
+
+  | stroke | leg | logged counts | model slow / centre / fast | logged current (mA) | model centre (mA) |
+  |---|---|---|---|---|---|
+  | run 11 | - | -155 | -129 / -162 / -168 | 960 | 1148 |
+  | run 11 | + | +593 | +472 / +609 / +651 | 1084 | 1400 |
+  | Y18b | - | -34 | -36 / -38 / -42 | - | - |
+  | Y18b | + | +296 | +195 / +313 / +578 | - | - |
+  | Y18c | - | -302 | -236 / -306 / -310 | - | - |
+  | Y18c | + | +296 | +202 / +324 / +595 | - | - |
+  | PS1 | - | -301 | -197 / -308 / -329 | 1139 | 1456 |
+
+  Every leg's travel falls short of the centre's by 1-11 %, between the slow corner and the centre (Y18b's short
+  minus leg, which ends at the switch, sits just under the slow corner); the current readings sit between the low read scale and the centre.
+  3.00 counts/mm moves the model by under 1.5 %.
+- **PR B's synthetic desk-rig SLA08** in `duty_replay.py` (16.5 counts/mm) is unchanged: P3a PR 4's desk rig (2-594
+  counts over 200 mm, dead zone at the minus end) replaces it only once PR #49 merges, and #49 is still open.
 
 ## Same-seed checks
 
