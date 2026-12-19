@@ -270,3 +270,7 @@ Main @ `65168955` against this branch, with every new knob unset. `Isaac-Crab-He
 
 Duty mode with the pins off (`KRABBY_ACTION_MODE=duty`, 150 steps) matches main's duty mode on every array: obs
 `eea0b74c42c2720c`, 15 of 15 hashes equal.
+
+Rechecked at the PR's head `2c44f0a5` (phase 2, with main @ `0f31dc3b` merged in; #48 changed only a CI workflow): the
+three runs again match on every array, 15 of 15 hashes each (obs `0dfcff5c5f566837`, `0d492c58fd3379f5`,
+`eea0b74c42c2720c`), every module imported from this worktree.
