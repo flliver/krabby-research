@@ -31,6 +31,26 @@ agent, point it at this file. The model is trunk-based development with
 - **The PR description says** what changed, why, and how it was checked.
 - **Delete the branch after it merges.**
 
+## Tests
+
+CI time and flaky tests cost everyone, so a change adds the tests that guard
+what it promises, and no more.
+
+- **Test behavior through the public interface,** about one test per thing the
+  change promises (a rule, an acceptance check). Extend or parametrize an
+  existing test before adding one.
+- **A bug fix gets a regression test** only when the bug could come back without
+  anyone noticing.
+- **No tests for** config, docs or simple glue, or for what a type checker, a
+  linter or a single run already shows.
+- **Keep `tests/unit/` fast.** Call logic directly rather than through a started
+  process or real waits. A test that needs a real process, a signal or
+  wall-clock timing covers one behavior; its edge cases go in direct tests.
+  Only `tests/unit/` gates a merge, so these tests stay there.
+- **A PR that adds more tests than the things it promises** says why in its
+  description. These rules are for new tests; changing existing ones is a PR
+  of its own.
+
 ## Bigger changes
 
 - **Unfinished work lands behind a flag that is off by default**, so every merge
