@@ -31,6 +31,29 @@ agent, point it at this file. The model is trunk-based development with
 - **The PR description says** what changed, why, and how it was checked.
 - **Delete the branch after it merges.**
 
+## Tests
+
+CI time and flaky tests cost everyone, so a change adds the tests that guard
+what it promises, and no more.
+
+- **Test behavior through the public interface,** about one test per thing the
+  change promises (a rule, an acceptance check). Extend or parametrize an
+  existing test before adding one.
+- **Safety behavior a change touches** (stops, latches, limits, watchdogs, auth,
+  data loss) always counts as something it promises, edge cases included.
+- **A bug fix gets a regression test** only when no existing test or check
+  would fail if the bug came back.
+- **No tests for** config, docs or simple glue, or for what a type checker or a
+  linter catches or what breaks loudly on any run.
+- **Keep `tests/unit/` fast.** Call logic directly rather than through a started
+  process or real waits. A test that needs a real process, a signal or
+  wall-clock timing covers one behavior; its edge cases go in direct tests.
+  Of the Python tests, only `tests/unit/` gates a merge, so one CI can run
+  stays there. The firmware coverage gate still applies.
+- **A PR that adds more tests than the things it promises** says why in its
+  description. These rules are for new tests. They are no reason to delete,
+  skip or loosen an existing test; that needs a plan that says so.
+
 ## Bigger changes
 
 - **Unfinished work lands behind a flag that is off by default**, so every merge
